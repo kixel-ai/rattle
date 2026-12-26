@@ -55,11 +55,11 @@ bootstrap/build-static.sh OUTPUT/antt.shims libantt.a
 - Add the system libraries that the build prints. For musl there are none.
 - Pass `--build-id=sha1`. AnTT keys its cache by the executable's build id. Without one, no run can use what another cached.
 
-It has [the image's allocator](image/allocator.rs), but not [its memory functions](image/memory.rs), which are for x86-64. libc's are used instead. `bootstrap/check-static.sh` builds the library from a few shims, then links and runs a C program that calls them. To run the facade's own tests:
+It has [the image's allocator](image/allocator.rs), but not [its memory functions](image/memory.rs), which are for x86-64. libc's are used instead. `bootstrap/check-static.sh` builds the library from a few shims, then links and runs a C program that calls them. To run the facade's own tests, which also need a build id:
 
 ```sh
 WORKSPACE_ONLY=1 bootstrap/build-static.sh OUTPUT/antt.shims libantt.a
-(cd build/cargo/static && cargo test --release --package antt-facade)
+(cd build/cargo/static && RUSTFLAGS=-Clink-arg=-Wl,--build-id=sha1 cargo test --release --package antt-facade)
 ```
 
 ## What is trusted

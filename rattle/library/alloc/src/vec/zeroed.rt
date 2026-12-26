@@ -1,7 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::alloc::allocate_zeroed;
+use crate::alloc::{AllocError, allocate_zeroed};
+use crate::slot::Slots;
 use super::Vec;
 
 /// A type that has a value whose bytes are all 0.
@@ -24,6 +25,25 @@ impl<T: Zeroable> Vec<T> {
         ensures len { length result ≡ len }
     {
         T::zeroed_vec(len)
+    }
+
+    /// Allocates before producing any elements, so even a linear zero can be used.
+    pub fn try_zeroed(len: usize) -> Result<Vec<T>, AllocError>
+        ensures { (values : _) → result ≡ Ok values → values ≡ specs.vec.replicate len T-Zeroable.zero }
+    {
+        let mut slots = Slots::try_with_capacity(len)?;
+        let mut index = 0;
+        while index != len {
+            slots.put(index, T::zeroed());
+            index += 1;
+        }
+        Ok(slots.into_vec(len))
+    }
+
+    pub fn try_one_zeroed() -> Result<Vec<T>, AllocError>
+        ensures { (values : _) → result ≡ Ok values → values ≡ [ T-Zeroable.zero ] }
+    {
+        Self::try_zeroed(1)
     }
 }
 

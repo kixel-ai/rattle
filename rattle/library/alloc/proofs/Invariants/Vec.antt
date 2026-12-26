@@ -231,3 +231,13 @@ pub vec-gap-Gap-is_parametric : asked_for.vec-gap-Gap-is_parametric-goal
 vec-gap-Gap-is_parametric _ _ _ _ _ _ _ =
     (λ it. record { lower = record { has_runs = grind (lengths, run_count) } },
       λ it. record { lower = record { has_runs = grind (lengths, run_count) } })
+
+abbrev pub vec-zeroed-impl-Vec-T-try_zeroed : (g : _) → asked_for.vec-zeroed-impl-Vec-T-try_zeroed-given g
+vec-zeroed-impl-Vec-T-try_zeroed g = record {
+  loop-index = λ now.
+      now.index ≤ now.len
+      × (length now.slots ≡ now.len)
+      × IsRun now.slots 0 now.index
+      × (run now.slots 0 now.index ≡ replicate now.index g.T-Zeroable.zero);
+  loop-index-measure = λ now. now.len - now.index;
+}

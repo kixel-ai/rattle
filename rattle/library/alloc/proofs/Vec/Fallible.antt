@@ -9,10 +9,10 @@ from Rattle.core.specs.Lemmas.Unsafe.Elements use drop_at
 from Rattle.core.specs.Traits.Clone use Appends, AreClones, Relation, or_itself
 from Rattle.core.specs.Unsafe.Slot use filled, vacant
 use Rattle.alloc.crate.needs {𝓁} as needs
-from Rattle.alloc.crate.proofs.Vec.Slots use are_full, contents_filled, is_filled, run_empty, runs
+from Rattle.alloc.crate.proofs.Vec.Slots use are_full, contents_filled, is_filled, run_empty, run_is, run_put, runs
 from Rattle.alloc.specs.Runs use run
 from native.List use
-    drop, drop_left, length, length-eq-zero_iff, lengths, replicate, set, take, take_left,
+    drop, drop_left, length, length-eq-zero_iff, lengths, replicate, replicate-append-replicate, set, take, take_left,
     take_of_length-le
 from std.List use List, [], append-nil, append_assoc, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
@@ -232,3 +232,38 @@ vec-fallible-clone_into-returns g it =
     let all : take now.index other ≡ other = take_of_length-le other grind in
     (run now.slots 0 now.index, grind (runs, is_filled now.slots 0 now.index (grind lengths)),
       subst (λ originals. AreClones g.T-Clone.is_clone originals (run now.slots 0 now.index)) all now.invariant.3)
+
+pub vec-zeroed-impl-Vec-T-try_zeroed-loop-index-init :
+    needs.vec-zeroed-impl-Vec-T-try_zeroed-loop-index-init-goal
+unfolding replicate
+vec-zeroed-impl-Vec-T-try_zeroed-loop-index-init _ known =
+    let vacant = known.try_with_capacity-slots.ensures.value _ known.in_ok-slots.is in
+    (omega, grind (vacant, lengths), grind runs, run_empty _ 0 0 omega)
+
+pub vec-zeroed-impl-Vec-T-try_zeroed-loop-index-preserved :
+    needs.vec-zeroed-impl-Vec-T-try_zeroed-loop-index-preserved-goal
+unfolding replicate
+vec-zeroed-impl-Vec-T-try_zeroed-loop-index-preserved g it =
+    let now = it.loop-index in
+    let x = g.T-Zeroable.zero in
+    let more : replicate now.index x ++ [ x ] ≡ replicate it.index.result x =
+      replicate-append-replicate now.index 1 x ∙ ap (λ n. replicate n x) (sym it.index.is) in
+    let wrote = run_put now.slots now.index it.zeroed.result 0 it.index.result omega omega it.index.is in
+    (omega, grind lengths, grind runs, grind (more, wrote))
+
+pub vec-zeroed-impl-Vec-T-try_zeroed-into_vec-requires-clause-full :
+    needs.vec-zeroed-impl-Vec-T-try_zeroed-into_vec-requires-clause-full-goal
+vec-zeroed-impl-Vec-T-try_zeroed-into_vec-requires-clause-full _ it =
+    let now = it.loop-index in
+    are_full _ (run now.slots 0 it.args.len) (is_filled now.slots 0 it.args.len grind)
+
+pub vec-zeroed-impl-Vec-T-try_zeroed-returns :
+    needs.vec-zeroed-impl-Vec-T-try_zeroed-returns-goal
+vec-zeroed-impl-Vec-T-try_zeroed-returns _ it values ok =
+    let made = run_is it.loop-index.slots 0 it.args.len it.into_vec.result it.into_vec.ensures.value in
+    grind
+
+pub vec-zeroed-impl-Vec-T-try_one_zeroed-returns :
+    needs.vec-zeroed-impl-Vec-T-try_one_zeroed-returns-goal
+unfolding replicate
+vec-zeroed-impl-Vec-T-try_one_zeroed-returns _ it values ok = it.try_zeroed.ensures.value values ok

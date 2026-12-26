@@ -52,7 +52,7 @@ bootstrap/build-static.sh OUTPUT/antt.shims libantt.a
 `TARGET` picks another of Rust's targets than the machine's own, such as `aarch64-unknown-linux-musl`. To link the library:
 
 - Give `main` yourself. The library has none, and `rattle.imports` is only for our own linker.
-- Add the system libraries that the build prints. For musl there are none.
+- Add the system libraries that the build prints.
 - Pass `--build-id=sha1`. AnTT keys its cache by the executable's build id. Without one, no run can use what another cached.
 
 It has [the image's allocator](image/allocator.rs), but not [its memory functions](image/memory.rs), which are for x86-64. libc's are used instead. `bootstrap/check-static.sh` builds the library from a few shims, then links and runs a C program that calls them. To run the facade's own tests, which also need a build id:

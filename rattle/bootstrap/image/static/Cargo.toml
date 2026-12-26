@@ -1,0 +1,27 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+# antt, the facade over it and the compiler's shims, as a static library for a linker that isn't ours.
+# ../../build-static.sh puts this beside the folders that it names. Unlike ../Cargo.toml, it needs no nightly feature.
+
+[package]
+name = "antt-static"
+edition = "2024"
+
+[lib]
+path = "lib.rs"
+crate-type = ["staticlib"]
+
+[dependencies]
+antt-facade = { path = "facade" }
+
+[workspace]
+members = ["facade"]
+exclude = ["antt"]
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+# antt requires these two of any workspace that links it.
+overflow-checks = true
+package.antt-appendvec.debug-assertions = true

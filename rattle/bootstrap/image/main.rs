@@ -6,6 +6,8 @@
 #![no_main]
 
 mod allocator;
+// It is SSE2 and the string instructions of x86. Elsewhere libc's own functions stay.
+#[cfg(target_arch = "x86_64")]
 mod memory;
 
 #[path = "antt.shims"]

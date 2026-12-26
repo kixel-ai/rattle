@@ -21,6 +21,47 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 The `rattle` executable normally checks proofs itself, so a buggy compiler could accept a bad proof. For a program without `async`, assembly, or foreign code, you can instead [recheck its proofs](recheck/README.md) with AnTT alone and then compile it with the bootstrap backend.
 
+## Building with another backend
+
+Our backend only makes x86-64 code. Another one, such as rattle2's `mir2llvm` for AArch64 Linux, can compile the compiler from two parts. Nothing here is proved, and no theorem covers the result.
+
+**1. The MIR.** This runs a compiler that can build this source, by default `$RATTLE_BIN` or else `build/rattle`, and takes about a minute. An `antt` built from `../antt` has to be on the path, or in `build/cargo/release`.
+
+```sh
+bootstrap/export-compiler-mir.sh OUTPUT [RATTLE]
+```
+
+It compiles the same crates as stage 2, in the same order and with the same options, but with the step `mir` in place of `object`. The order comes from the `deps` in each `BUILD.bazel`. It writes some generated sources under `build/`, so don't run it beside `bootstrap.sh`. `OUTPUT` mustn't exist, and appears only once all of it is written:
+
+| File | Contents |
+|---|---|
+| `crates` | A line for each crate, after those of its dependencies: its name, its root module, and the names of its direct dependencies. The first is `core`, and the last is `rattle`, which has `main`. |
+| `NAME.mir` | The output of `rattle mir`: [a header](../compiler/cli/src/header.rt) that names the version of `RATTLE`, then a `(Unit, Foreign)`. The `Unit` is the crate's own functions and declarations. [`Foreign`](../compiler/backend/bodies/src/foreign.rt) is only names, with two for each of the crate's own foreign functions: the symbol that it is linked by, and that of its adapter in our backend. |
+| `NAME.interface`, `NAME.codegen-interface` | What a crate above this one is compiled against, as `--interface` and `--codegen-interface`. |
+| `antt.shims` | The output of `rattle shims` for `antt`, the one crate with an `extern "Rust"` block. It is Rust, with an `extern "C"` function for each import, whose symbol is the one in `antt.mir`'s `Foreign`. |
+| `SHA256SUMS` | The hashes of all the others. |
+
+The files name no path outside this repository, so the same source and compiler give the same bytes in any checkout.
+
+**2. The foreign code.** This compiles AnTT, [its facade](../compiler/antt-facade) and those shims to a static library. Stable Rust is enough, and it needs no Rattle compiler.
+
+```sh
+bootstrap/build-static.sh OUTPUT/antt.shims libantt.a
+```
+
+`TARGET` picks another of Rust's targets than the machine's own, such as `aarch64-unknown-linux-musl`. To link the library:
+
+- Give `main` yourself. The library has none, and `rattle.imports` is only for our own linker.
+- Add the system libraries that the build prints. For musl there are none.
+- Pass `--build-id=sha1`. AnTT keys its cache by the executable's build id. Without one, no run can use what another cached.
+
+It has [the image's allocator](image/allocator.rs), but not [its memory functions](image/memory.rs), which are for x86-64. libc's are used instead. `bootstrap/check-static.sh` builds the library from a few shims, then links and runs a C program that calls them. To run the facade's own tests:
+
+```sh
+WORKSPACE_ONLY=1 bootstrap/build-static.sh OUTPUT/antt.shims libantt.a
+(cd build/cargo/static && cargo test --release --package antt-facade)
+```
+
 ## What is trusted
 
 - AnTT and the Rust toolchain that builds it.

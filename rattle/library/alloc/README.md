@@ -1,13 +1,17 @@
 # alloc
 
-`Vec` and `Box`, for code that has no `std`. Such a crate lists `//library/alloc` in its `deps` and imports them, since this crate has no prelude. `std` has the same types, so [its README](../std/README.md) lists their limits.
+`Vec`, `Box` and `collections::VecDeque`, for code that has no `std`. Such a crate lists `//library/alloc` in its `deps` and imports them, since this crate has no prelude. `std` reexports `Vec` and `Box` and supplies its own ring-buffer deque.
 
 ```rattle
 let mut numbers = Vec::new_in(&*arena);
 let Ok(()) = numbers.try_push(7) else { return };
 ```
 
-A `try_` method gives an error when its allocator is full, and any other aborts. With `Vec`'s and `Box`'s, code can prove that it never aborts for lack of heap, as `tests/programs/allowing/fallible` does. `Vec`'s `try_push`, `try_insert`, `try_extend_from_slice`, `try_extend_from_copies` and `try_resize` are additions, as are `String`'s `try_push` and `try_push_str`. `Vec::new_in` and the other collections' `try_reserve` may still abort by contract. [An `arena`](../arena/README.md) can start from a block that it is given.
+A `try_` method gives an error when its allocator is full, and any other aborts. With `Vec`'s and `Box`'s, code can prove that it never aborts for lack of heap, as `tests/programs/allowing/fallible` does. `Vec`'s `try_push`, `try_insert`, `try_extend_from_slice`, `try_extend_from_copies` and `try_resize` are additions, as are `String`'s `try_push` and `try_push_str`. `Vec::new_in` may still abort by contract. [An `arena`](../arena/README.md) can start from a block that it is given.
+
+`Vec::try_zeroed(len)` and `Vec::try_one_zeroed()` obtain storage before calling `Zeroable::zeroed` for each element. They return `AllocError` if the buffer cannot be allocated. In a crate limited to `fallible_allocations`, the scalar constructor must also stay within that limit.
+
+`collections::VecDeque<T, A>` stores its elements in a `Vec<T, A>`, so pushing or popping at the front moves the remaining elements. Use `try_with_capacity_in` to choose an allocator. The [deque in std](../std/README.md) uses a ring buffer. Both deques keep their elements in order if `try_reserve` or `try_reserve_exact` fails, and `try_push_front` and `try_push_back` return the original element on failure. [A downstream program](../../tests/programs/allowing/fallible_collections) exercises these methods with heap aborts forbidden.
 
 `Global` has no default here, so a program that reaches it marks a static `#[global_allocator]`.
 

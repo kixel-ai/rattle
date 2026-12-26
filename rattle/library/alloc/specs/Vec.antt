@@ -17,7 +17,7 @@ from Rattle.core.specs.Sequences.Slice use AreParts
 pub from Rattle.core.specs.Sequences.Slice use HasAt, reverse, set
 from Rattle.core.specs.Unsafe.Span use IsSpan
 from RattleDescriptions.Calls use ThisCall, panic
-from RattleDescriptions.Mode use Effects
+from RattleDescriptions.Mode use Effects, fallible_allocations, keeping_to
 from RattleGenerated.Prelude.Allowed use runs_out_of_heap
 from RattleLanguage.Target use address_space
 pub from RattleLanguage.Target use address_space
@@ -300,3 +300,7 @@ mod _ ⦃D : Declarations⦄ where
             ⋆ shared_contents T (meet κ (life_of A)) z.0 (unlisted m);
     pinned = none;
   }
+
+-- The infallible zeroed_vec method of Zeroable is never called by these constructors.
+abbrev pub zeroing {𝓁} : Effects {𝓁} → Effects {𝓁}
+zeroing scalar = keeping_to fallible_allocations scalar (scalar panic)

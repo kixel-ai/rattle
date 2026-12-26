@@ -30,6 +30,7 @@ impl<T: Zeroable> Vec<T> {
     /// Allocates before producing any elements, so even a linear zero can be used.
     pub fn try_zeroed(len: usize) -> Result<Vec<T>, AllocError>
         ensures { (values : _) → result ≡ Ok values → values ≡ specs.vec.replicate len T-Zeroable.zero }
+        spec { λ run. limited_to (λ call _. specs.vec.zeroing (T-Zeroable.zeroed-allows call)) this-clauses run }
     {
         let mut slots = Slots::try_with_capacity(len)?;
         let mut index = 0;
@@ -42,6 +43,7 @@ impl<T: Zeroable> Vec<T> {
 
     pub fn try_one_zeroed() -> Result<Vec<T>, AllocError>
         ensures { (values : _) → result ≡ Ok values → values ≡ [ T-Zeroable.zero ] }
+        spec { λ run. limited_to (λ call. specs.vec.zeroing (T-Zeroable.zeroed-allows call)) this-clauses run }
     {
         Self::try_zeroed(1)
     }

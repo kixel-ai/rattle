@@ -1,0 +1,113 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A fallible double-ended queue backed by a contiguous vector.
+
+use crate::alloc::{AllocError, Allocator, Global};
+use crate::vec::Vec;
+use core::marker::Model;
+
+#[derive(Drop)]
+pub struct VecDeque<T, A: Allocator = Global> {
+    values: Vec<T, A>,
+}
+
+impl<T, A: Allocator> Model for VecDeque<T, A> {
+    ghost Value = { List T };
+    ghost VecDeque = { λ values. values };
+}
+
+impl<T> VecDeque<T> {
+    pub const fn new() -> Self
+        ensures { result ≡ [] }
+    {
+        VecDeque { values: Vec::new() }
+    }
+
+    pub fn try_with_capacity(capacity: usize) -> Result<Self, AllocError>
+        ensures { (made : _) → result ≡ Ok made → made ≡ [] }
+    {
+        Self::try_with_capacity_in(capacity, Global)
+    }
+}
+
+impl<T, A: Allocator> VecDeque<T, A> {
+    pub fn try_with_capacity_in(capacity: usize, alloc: A) -> Result<Self, AllocError>
+    where
+        A: Drop,
+        ensures { (made : _) → result ≡ Ok made → made ≡ [] }
+    {
+        let mut values = Vec::empty_in(alloc);
+        if let Err(error) = values.try_reserve_exact(capacity) {
+            values.destroy_empty();
+            return Err(error);
+        }
+        Ok(VecDeque { values })
+    }
+
+    pub fn len(&self) -> usize
+        ensures { result ≡ length self.now }
+    {
+        self.values.len()
+    }
+
+    pub fn is_empty(&self) -> bool
+        ensures { result ≡ eqb (length self.now) 0 }
+    {
+        self.values.is_empty()
+    }
+
+    pub fn capacity(&self) -> usize
+        ensures { length self.now ≤ result }
+    {
+        self.values.capacity()
+    }
+
+    pub fn try_reserve(&mut self, additional: usize) -> Result<(), AllocError>
+        ensures { self.new ≡ self.old }
+    {
+        self.values.try_reserve(additional)
+    }
+
+    pub fn try_reserve_exact(&mut self, additional: usize) -> Result<(), AllocError>
+        ensures { self.new ≡ self.old }
+    {
+        self.values.try_reserve_exact(additional)
+    }
+
+    pub fn try_push_back(&mut self, value: T) -> Result<(), T>
+        ensures {
+            ((result ≡ Ok tt) × (self.new ≡ self.old ++ [ value ]))
+            ⊎ ((result ≡ Err value) × (self.new ≡ self.old))
+        }
+    {
+        self.values.try_push(value)
+    }
+
+    pub fn try_push_front(&mut self, value: T) -> Result<(), T>
+        ensures {
+            ((result ≡ Ok tt) × (self.new ≡ value ∷ self.old))
+            ⊎ ((result ≡ Err value) × (self.new ≡ self.old))
+        }
+        panics_only_if {
+            specs.vec.InSomeCall A-Allocator.allocate-allows A-Allocator.deallocate-allows
+                A-Allocator.allocate_zeroed-allows A-Allocator.reallocate-allows
+        }
+    {
+        self.values.try_insert(0, value)
+    }
+
+    pub fn pop_back(&mut self) -> Option<T>
+        ensures last { result ≡ specs.vec.get_elem? self.old (length self.old - 1) }
+        ensures rest { self.new ≡ take (length self.old - 1) self.old }
+    {
+        self.values.pop()
+    }
+
+    pub fn pop_front(&mut self) -> Option<T>
+        ensures first { result ≡ specs.vec.get_elem? self.old 0 }
+        ensures rest { self.new ≡ drop 1 self.old }
+    {
+        if self.values.is_empty() { None } else { Some(self.values.remove(0)) }
+    }
+}

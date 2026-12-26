@@ -3,13 +3,24 @@
 
 //! Making room in a map. Its slots grow where they lie, if the allocator can do that.
 
-use super::RawMap;
+use super::{HashMap, RawMap};
+use super::lawful::LawfulMap;
+use core::hash::{BuildHasher, FoldState, Hash, hash_with};
+use core::mem;
 use super::slots::key_at;
 use crate::alloc::{AllocError, out_of_memory};
 use crate::collections::hash_table::{Cursor, FEWEST_SLOTS, HashTable, WINDOW};
 use crate::slot::{Slot, Slots};
 
 impl<K, V> RawMap<K, V> {
+    fn try_with_capacity(capacity: usize) -> Result<Self, AllocError>
+        ensures { (made : _) → result ≡ Ok made → specs.raw.IsEmpty made }
+    {
+        let table = HashTable::try_with_capacity(capacity)?;
+        let slots = Slots::try_with_capacity(table.slots())?;
+        Ok(RawMap { table, slots })
+    }
+
     #[inline(always)]
     pub(crate) fn reserve_by<H: Fn(&K) -> u64 + Unconditional + Drop>(
         &mut self,
@@ -53,6 +64,8 @@ impl<K, V> RawMap<K, V> {
     where
         H: Fn(&K) -> u64 + Unconditional + Drop,
         ensures keeps { specs.raw.Rehashes (λ key. H-Fn.post hash_of (record { now = key })) self.old self.new }
+        ensures room { result ≡ Ok tt → additional ≤ specs.raw.room self.new }
+        ensures refused { (error : _) → result ≡ Err error → self.new ≡ self.old }
     {
         if additional <= self.table.room() {
             return Ok(());
@@ -67,6 +80,7 @@ impl<K, V> RawMap<K, V> {
         H: Fn(&K) -> u64 + Unconditional + Drop,
         ensures room { (done : _) → result ≡ Ok done → additional ≤ specs.raw.room self.new }
         ensures keeps { specs.raw.Rehashes (λ key. H-Fn.post hash_of (record { now = key })) self.old self.new }
+        ensures refused { (error : _) → result ≡ Err error → self.new ≡ self.old }
     {
         let Ok(count) = self.table.next_slots(additional) else {
             return Err(AllocError)
@@ -109,6 +123,7 @@ impl<K, V> RawMap<K, V> {
         ensures room { (done : _) → result ≡ Ok done → specs.raw.room self.new ≡ count - self.old.table.len }
         ensures entries { specs.raw.entries self.new ≡ specs.raw.entries self.old }
         ensures hashes { specs.raw.KeepsHashes self.old self.new }
+        ensures refused { (error : _) → result ≡ Err error → self.new ≡ self.old }
     {
         let Ok(()) = self.slots.try_grow(count) else {
             return Err(AllocError)
@@ -217,4 +232,74 @@ fn relocate<T>(slots: &mut [Slot<T>], from: usize, to: usize)
 {
     let entry = slots[from].take();
     slots[to].put(entry);
+}
+
+impl<K: Hash, V> HashMap<K, V> {
+    pub fn try_with_capacity(capacity: usize) -> Result<Self, AllocError>
+        ensures { (made : _) → result ≡ Ok made → specs.hashed.IsEmptyMap made }
+    {
+        Self::try_with_capacity_and_hasher(capacity, FoldState)
+    }
+}
+
+impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
+    pub fn try_with_capacity_and_hasher(capacity: usize, hasher: S) -> Result<Self, AllocError>
+    where
+        S: Drop,
+        ensures { (made : _) → result ≡ Ok made → specs.hashed.IsEmptyMap made }
+    {
+        let raw = RawMap::try_with_capacity(capacity)?;
+        Ok(HashMap(LawfulMap { raw, hasher }))
+    }
+
+    /// Replaces an existing value without allocating. Returns both inputs if growth fails.
+    pub fn try_insert(&mut self, key: K, value: V) -> Result<Option<V>, (K, V)>
+    where
+        K: Eq + Drop,
+        ensures inserts {
+            let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
+            let test = K-PartialEq.eq key in
+            specs.hash.IsFunction hashes → (had : Option V) → result ≡ Ok had
+            → (had ≡ specs.hashed.lookup self.old test)
+              × specs.hashed.Assigns K-PartialEq.eq hashes test (Some value) self.old self.new
+              × specs.hashed.StoresIfNew K-PartialEq.eq key self.old self.new
+        }
+        ensures refused { (back : K × V) → result ≡ Err back → (back ≡ (key, value)) × (self.new ≡ self.old) }
+    {
+        match self.0.raw.try_insert(key, value, &self.0.hasher) {
+            Ok(had) => Ok(had),
+            Err(back) => Err(back),
+        }
+    }
+}
+
+impl<K: Hash + Eq + Drop, V> RawMap<K, V> {
+    fn try_insert<S: BuildHasher>(&mut self, key: K, value: V, hasher: &S) -> Result<Option<V>, (K, V)>
+        ensures inserts {
+            let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
+            let test = K-PartialEq.eq key in
+            specs.raw.IsValid K-PartialEq.eq hashes self.old → (had : Option V) → result ≡ Ok had
+            → (had ≡ specs.hashed.lookup (specs.raw.entries self.old) test)
+              × specs.hashed.Assigns K-PartialEq.eq hashes test (Some value)
+                  (specs.raw.entries self.old) (specs.raw.entries self.new)
+              × specs.hashed.StoresIfNew K-PartialEq.eq key (specs.raw.entries self.old) (specs.raw.entries self.new)
+        }
+        ensures hashes {
+            let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
+            specs.raw.IsHashed hashes self.old → specs.raw.IsHashed hashes self.new
+        }
+        ensures refused { (back : K × V) → result ≡ Err back → (back ≡ (key, value)) × (self.new ≡ self.old) }
+    {
+        let hash = hash_with(hasher, &key);
+        let Some(slot) = self.find::<_, S>(hash, &key) else {
+            let Ok(()) = self.try_reserve_by(1, |key: &K| -> u64
+                ensures { specs.hash.Hashes S-BuildHasher.starts K-Hash.hash key.now result }
+            { hash_with(hasher, key) }) else {
+                return Err((key, value));
+            };
+            self.put(hash, (key, value));
+            return Ok(None);
+        };
+        Ok(Some(mem::replace(self.at_mut(slot).1, value)))
+    }
 }

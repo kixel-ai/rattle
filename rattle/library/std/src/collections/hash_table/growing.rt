@@ -12,6 +12,17 @@ use core::hint::select_unpredictable;
 pub(crate) const FEWEST_SLOTS: usize = 4;
 
 impl HashTable {
+    pub(crate) fn try_with_capacity(capacity: usize) -> Result<HashTable, AllocError>
+        ensures {
+            (table : _) → result ≡ Ok table → specs.table.IsUnused table × capacity ≤ table.capacity
+        }
+    {
+        if capacity == 0 {
+            return Ok(HashTable::new());
+        }
+        HashTable::try_with_slots(slots_for(capacity, FEWEST_SLOTS)?)
+    }
+
     pub(crate) fn with_capacity(capacity: usize) -> HashTable
         ensures is_unused { specs.table.IsUnused result }
         ensures has_room { capacity ≤ result.capacity }

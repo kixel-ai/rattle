@@ -14,7 +14,8 @@ from Rattle.std.crate.proofs.Collections.Deque.Pieces use
     by_any_head, by_position, gains, halves_refilled, in_one_piece, keeps, kept_before,
     opened_front, pushed_front, turned_back
 from native.List use lengths
-from std.Path use sym, ◌∙◌
+from std.Logic use inl
+from std.Path use refl, sym, ◌∙◌
 
 pub collections-vec_deque-from_vec-invariant_of-result :
     needs.collections-vec_deque-from_vec-invariant_of-result-goal
@@ -237,3 +238,15 @@ collections-vec_deque-ring-to_start-returns-then-head-eq0-clause-full _ known =
     let straight = known.straighten-head in
     grind (by_index, by_position known.borrow-straighten.new straight.result known.args.len grind
       straight.ensures.full)
+
+pub collections-vec_deque-extending-impl-VecDeque-T-2-try_push_back-returns :
+    needs.collections-vec_deque-extending-impl-VecDeque-T-2-try_push_back-returns-goal
+collections-vec_deque-extending-impl-VecDeque-T-2-try_push_back-returns _ it =
+    inl (refl, it.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind on_rings))
+
+pub collections-vec_deque-extending-impl-VecDeque-T-2-try_push_front-returns :
+    needs.collections-vec_deque-extending-impl-VecDeque-T-2-try_push_front-returns-goal
+collections-vec_deque-extending-impl-VecDeque-T-2-try_push_front-returns _ it =
+    let before = it.fields_of-self in
+    inl (refl, grind_qf (pushed_front before.slots before.head before.len it.args.value
+        grind it.invariant_of-self.full))

@@ -4,6 +4,7 @@
 //! A `Vec`'s buffer and length, set by the caller.
 
 use super::{Header, Vec};
+use super::buffer::dangling_address;
 use crate::alloc::{Allocator, Global};
 use crate::intrinsics;
 
@@ -19,6 +20,18 @@ impl<T> Vec<T> {
 }
 
 impl<T, A: Allocator> Vec<T, A> {
+    /// Like `new`, this uses a dangling pointer and never calls the allocator.
+    pub(crate) fn empty_in(alloc: A) -> Vec<T, A>
+        ensures { result ≡ [] }
+    {
+        let address = dangling_address::<T>();
+        let buffer = unsafe { intrinsics::retype(intrinsics::with_addr(0 as *const u8, address)) };
+        Vec {
+            header: Header { buffer, capacity: 0, len: 0 },
+            alloc,
+        }
+    }
+
     /// A proof can only shorten a vector this way, which leaks the rest, since nothing lends it the spare room.
     #[inline]
     pub unsafe fn set_len(&mut self, len: usize)

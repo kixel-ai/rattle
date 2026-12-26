@@ -11,7 +11,6 @@ from Rattle.alloc.specs.Layouts use block_of
 from Rattle.alloc.specs.Lemmas.Blocks {𝓁} use block_span
 from Rattle.alloc.specs.Lemmas.Threadless {𝓁} use in_block
 use Rattle.core.contracts {𝓁} as core
-from Rattle.core.specs.Lemmas.Steps.Allocating {𝓁} use implementing_allocator
 from Rattle.core.specs.Lemmas.Steps.Allowances {𝓁} use asking_no_more
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
     and_scalar, calls_down, finding, naming_latest_pointer, naming_size, nth_number, only_starred,
@@ -466,7 +465,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let used = goals.collections-hash_table-headed-impl-Headed-H-zeroed-uses in
       let f = private.collections-hash_table-headed-impl-Headed-H-zeroed-contract in
       let K = known_by G B.callees used uses in
-      implementing_allocator src.collections-hash_table-headed-impl-Headed-H-zeroed
+      implementing_listed src.collections-hash_table-headed-impl-Headed-H-zeroed
         [ concrete_of x.H.name ] f none B x K refl refl
         λ allocates (a, _) τ t _ suits. do
           let instance allocating = allocates
@@ -498,7 +497,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (passed_on B t _ suits) (calls_down B 1)
                 (only_starred
                   (and_scalar G _ (a_usize (size_of H + n)) (and_scalar G _ (a_usize align) itself))
-                  λ _. Written.asking_at_most refl B.wanted (alignment_of S.valid_target laid))
+                  λ _. Written.asking_fallibly refl B.wanted (alignment_of S.valid_target laid))
           let Block = λ (p : Pointer). block_of bytes_at p (shape (size_of H + n) align)
           have [ "block" ] [ "block" ] (starred_part _ _ (λ p. mean (unless_null p (Block p))) v)
           naming_latest_pointer refl λ h. h

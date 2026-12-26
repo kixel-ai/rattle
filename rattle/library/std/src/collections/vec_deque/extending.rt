@@ -6,7 +6,8 @@
 use super::VecDeque;
 use super::capacity::make_room;
 use super::ring::{self, position};
-use crate::slot::Slot;
+use crate::alloc::AllocError;
+use crate::slot::{Slot, Slots};
 use core::slot::{copy_from, fill};
 
 impl<T> VecDeque<T> {
@@ -123,5 +124,55 @@ fn copy_to<T: Copy>(slots: &mut [Slot<T>], start: usize, items: &[T])
     let count = items.len();
     if count != 0 {
         copy_from(ring::part(slots, start, count), items);
+    }
+}
+
+impl<T> VecDeque<T> {
+    /// Constructs an empty deque with fallible storage.
+    pub fn try_with_capacity(capacity: usize) -> Result<VecDeque<T>, AllocError>
+        ensures { (made : _) → result ≡ Ok made → made ≡ [] }
+    {
+        Ok(VecDeque {
+            slots: Slots::try_with_capacity(capacity)?,
+            head: 0,
+            len: 0,
+        })
+    }
+
+    pub fn try_push_back(&mut self, value: T) -> Result<(), T>
+        ensures {
+            ((result ≡ Ok tt) × (self.new ≡ self.old ++ [ value ]))
+            ⊎ ((result ≡ Err value) × (self.new ≡ self.old))
+        }
+    {
+        if self.try_reserve(1).is_err() {
+            return Err(value);
+        }
+        if self.len == self.slots.capacity() {
+            return Err(value);
+        }
+        let end = position(self.slots.capacity(), self.head, self.len);
+        self.slots.put(end, value);
+        self.len += 1;
+        Ok(())
+    }
+
+    pub fn try_push_front(&mut self, value: T) -> Result<(), T>
+        ensures {
+            ((result ≡ Ok tt) × (self.new ≡ value ∷ self.old))
+            ⊎ ((result ≡ Err value) × (self.new ≡ self.old))
+        }
+    {
+        if self.try_reserve(1).is_err() {
+            return Err(value);
+        }
+        if self.len == self.slots.capacity() {
+            return Err(value);
+        }
+        let head = ring::previous(self.slots.capacity(), self.head);
+        self.slots.put(head, value);
+        self.head = head;
+        self.len += 1;
+        Ok(())
     }
 }

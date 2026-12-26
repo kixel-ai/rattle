@@ -21,7 +21,7 @@ from Rattle.alloc.specs.Vec use IsCapacity, allocation_if_any, contents
 use Rattle.alloc.types {𝓁} as types
 use Rattle.core.contracts {𝓁} as core
 from Rattle.core.specs.Lemmas.Auto use auto
-from Rattle.core.specs.Lemmas.Steps.Allocating {𝓁} use implementing_allocator
+from Rattle.core.specs.Lemmas.Steps.Listed {𝓁} use implementing_listed
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
     and_scalar, calls_down, finding, naming_latest_pointer, naming_size, nth_number, only_starred,
     rewriting_latest, starred_part, the_callee
@@ -264,7 +264,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         are_slots x.T.name (has core.slot-Slot-ownership refl)
           (K.has_types core.slot-Slot-head.id _ refl) refl in
       let blocks = has contracts.vec-block-Slots-ownership refl in
-      implementing_allocator src.vec-block-impl-Slots-T-grown [ concrete_of x.T.name ]
+      implementing_listed src.vec-block-impl-Slots-T-grown [ concrete_of x.T.name ]
         private.vec-block-impl-Slots-T-grown-contract none B x K refl refl
         λ allocates (a, _) τ t _ suits. do
           let instance allocating = allocates
@@ -332,7 +332,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       and_scalar G _ (a_usize (new * size))
                         (and_scalar G _ (a_usize align) itself))))
                   λ _.
-                    Written.asking_at_most refl B.wanted
+                    Written.asking_fallibly refl B.wanted
                       (alignment_of S.valid_target laid, mul-le-mul_right size enough))
           let q = pointer_of moved
           let Block =

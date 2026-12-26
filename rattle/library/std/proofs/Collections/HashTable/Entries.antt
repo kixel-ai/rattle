@@ -206,3 +206,18 @@ collections-hash_map-slots-impl-RawMap-K-V-2-swap_entries-returns-clause-empty g
 pub collections-hash_map-slots-key_at-returns : needs.collections-hash_map-slots-key_at-returns-goal
 collections-hash_map-slots-key_at-returns _ it =
     (it.get.result.now.1, it.element-slots.is ∙ ap some it.get.ensures.value)
+
+pub collections-hash_map-growing-impl-RawMap-K-V-try_with_capacity-invariant_of-result :
+    needs.collections-hash_map-growing-impl-RawMap-K-V-try_with_capacity-invariant_of-result-goal
+collections-hash_map-growing-impl-RawMap-K-V-try_with_capacity-invariant_of-result _ it = record {
+  is_laid_out = vacant_layout _ _ (it.try_with_capacity-table.ensures.value _ it.in_ok-table.is).0
+      (grind (it.try_with_capacity-slots.ensures.value _ it.in_ok-slots.is));
+}
+
+pub collections-hash_map-growing-impl-RawMap-K-V-try_with_capacity-returns :
+    needs.collections-hash_map-growing-impl-RawMap-K-V-try_with_capacity-returns-goal
+collections-hash_map-growing-impl-RawMap-K-V-try_with_capacity-returns g it made ok =
+    let empty = is_empty
+      (record { table = it.in_ok-table.field-0; slots = it.in_ok-slots.field-0 })
+      (ap filled (it.try_with_capacity-slots.ensures.value _ it.in_ok-slots.is) ∙ none_in_vacant _) in
+    grind

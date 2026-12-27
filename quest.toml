@@ -1,7 +1,5 @@
-# `quest test` runs the declared local/gate tasks. PRs run no CI.
-#
-# Expanded path-scoped tasks for AnTT, static bootstrap, reference frontend,
-# and Rattle library/compiler proofs are planned in `/quest/m0/quest-toml-gates.md`.
+# `just ci` runs the gate tier. PRs run no GitHub Actions CI.
+# Every task uses host tools because this repository has no root flake.nix.
 
 [repo]
 ci = false
@@ -12,3 +10,216 @@ phase = "fast"
 nix = false
 cache = false
 run = "quest check"
+
+[tests.antt-tests]
+tier = "pr"
+phase = "fast"
+nix = false
+os = ["linux", "macos"]
+cache = false
+paths = [
+  "antt/crates/**",
+  "antt/kernels/**",
+  "antt/Cargo.*",
+  "antt/lib/**",
+  "antt/port/seplogic/**",
+  "antt/port/collections/**",
+]
+run = '''
+set -euo pipefail
+export CARGO_BUILD_JOBS=1
+cd antt
+cargo test --release -p antt-appendvec
+cargo test --release -p antt-judge
+RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1' cargo test --release -p antt-elab --lib -- artifact::
+cargo test --release -p antt --test artifact_identity_oracle
+cargo test --release -p antt --test antt_report -- a_report_names_its_build_and_the_cache_files_carry_that_stamp
+cargo build --release -p antt
+"${ANTT:-target/release/antt}" check ../antt/lib
+"${ANTT:-target/release/antt}" check ../antt/lib/reals
+"${ANTT:-target/release/antt}" check ../antt/port/seplogic
+'''
+
+[tests.bootstrap-static]
+tier = "pr"
+phase = "fast"
+nix = false
+os = ["linux", "macos"]
+cache = false
+paths = [
+  "rattle/bootstrap/build-static.sh",
+  "rattle/bootstrap/check-static.sh",
+  "rattle/bootstrap/steps.sh",
+  "rattle/bootstrap/image/allocator.rs",
+  "rattle/bootstrap/image/static/**",
+  "rattle/compiler/antt-facade/**",
+  "antt/crates/**",
+  "antt/kernels/**",
+  "antt/Cargo.*",
+]
+run = "CARGO_BUILD_JOBS=1 rattle/bootstrap/check-static.sh"
+
+[tests.reference-check]
+tier = "pr"
+phase = "fast"
+nix = false
+os = ["linux", "macos"]
+cache = false
+paths = [
+  "rattle/reference/**",
+  "rattle/logic/**",
+  "antt/lib/**",
+  "rattle/library/core/src/**",
+  "rattle/library/os/src/**",
+  "rattle/library/std/src/**",
+  "rattle/bootstrap/backend/**",
+  "rattle/compiler/limits/src/**",
+  "rattle/compiler/syntax/src/**",
+  "rattle/compiler/backend/x86/assembler/src/instruction.rt",
+  "rattle/bootstrap/mounts/**",
+  "rattle/bootstrap/steps.sh",
+]
+run = '''
+set -euo pipefail
+cd rattle/reference
+mounts/generate.sh --check
+[ "${IN_JAIL:-}" ] || ../bootstrap/mounts/generate.sh
+stage0/check-library.sh
+../bootstrap/check-steps.sh
+"${ANTT:-antt}" check .
+"${ANTT:-antt}" check stage0/src
+'''
+
+[tests.rattle-library-proofs]
+tier = "gate"
+os = ["linux"]
+arch = ["x86_64"]
+nix = false
+cache = false
+paths = [
+  "rattle/library/**",
+  "rattle/logic/**",
+  "rattle/compiler/**",
+  "antt/crates/**",
+  "antt/kernels/**",
+  "antt/lib/**",
+  "antt/port/seplogic/**",
+  "antt/port/collections/**",
+]
+run = '''
+set -euo pipefail
+compiler=rattle/build/rattle
+rebuild='./bootstrap.sh build/rattle'
+if [ ! -x "$compiler" ]; then
+  echo "error: $compiler is missing or not executable; rebuild it with $rebuild" >&2
+  exit 1
+fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+antt_bin=${ANTT:-rattle/build/cargo/release/antt}
+if [ ! -x "$antt_bin" ]; then
+  antt_bin=$(command -v antt 2>/dev/null || true)
+fi
+if [ -z "$antt_bin" ] || [ ! -x "$antt_bin" ]; then
+  echo "error: cannot verify the AnTT hash used by $compiler; build AnTT, then run $rebuild" >&2
+  exit 1
+fi
+antt_bin=$(realpath "$antt_bin")
+export PATH="$(dirname "$antt_bin"):$PATH"
+expected_antt=$("$antt_bin" --version | sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
+if [ -z "$expected_antt" ] || ! strings -a "$compiler" | grep -F "$expected_antt" >/dev/null; then
+  echo "error: $compiler has no AnTT source hash matching $expected_antt" >&2
+  echo "run $rebuild" >&2
+  exit 1
+fi
+expected_compiler=$(cd rattle && source bootstrap/steps.sh && hash_compiler)
+printf 'fn main() {}\n' > "$work/stamp.rt"
+"$compiler" interface --crate-name quest_stamp --output "$work/stamp.rti" "$work/stamp.rt" >/dev/null
+actual_compiler=$(sed -n '1s/^rattle \([[:xdigit:]]\{16\}\) interface$/\1/p' "$work/stamp.rti")
+if [ -z "$actual_compiler" ] || [ "$actual_compiler" != "$expected_compiler" ]; then
+  echo "error: $compiler has compiler hash ${actual_compiler:-<missing>}, expected $expected_compiler for this tree" >&2
+  echo "rebuild it with $rebuild" >&2
+  exit 1
+fi
+flock "$PWD/rattle/build/quest-logic-hashes.lock" bash -ceu '
+  source rattle/bootstrap/steps.sh
+  hash_logic
+' | LC_ALL=C sort -u > "$work/expected-logic"
+strings -a "$compiler" |
+  grep -E '^(std|native|collections|seplogic|reals|Rattle[A-Za-z0-9]+) [[:xdigit:]]{64} ' |
+  LC_ALL=C sort -u > "$work/actual-logic"
+if ! diff -u "$work/expected-logic" "$work/actual-logic"; then
+  echo "error: $compiler has logic or AnTT library hashes from a different tree" >&2
+  echo "rebuild it with $rebuild" >&2
+  exit 1
+fi
+cd rattle
+bazel test //library/core //library/os //library/access //library/heap //library/global //library/alloc //library/std
+'''
+
+[tests.rattle-compiler-proofs]
+tier = "gate"
+os = ["linux"]
+arch = ["x86_64"]
+nix = false
+cache = false
+paths = [
+  "rattle/compiler/**",
+  "rattle/library/**",
+  "rattle/logic/**",
+  "antt/crates/**",
+  "antt/kernels/**",
+  "antt/lib/**",
+  "antt/port/seplogic/**",
+  "antt/port/collections/**",
+]
+run = '''
+set -euo pipefail
+compiler=rattle/build/rattle
+rebuild='./bootstrap.sh build/rattle'
+if [ ! -x "$compiler" ]; then
+  echo "error: $compiler is missing or not executable; rebuild it with $rebuild" >&2
+  exit 1
+fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+antt_bin=${ANTT:-rattle/build/cargo/release/antt}
+if [ ! -x "$antt_bin" ]; then
+  antt_bin=$(command -v antt 2>/dev/null || true)
+fi
+if [ -z "$antt_bin" ] || [ ! -x "$antt_bin" ]; then
+  echo "error: cannot verify the AnTT hash used by $compiler; build AnTT, then run $rebuild" >&2
+  exit 1
+fi
+antt_bin=$(realpath "$antt_bin")
+export PATH="$(dirname "$antt_bin"):$PATH"
+expected_antt=$("$antt_bin" --version | sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
+if [ -z "$expected_antt" ] || ! strings -a "$compiler" | grep -F "$expected_antt" >/dev/null; then
+  echo "error: $compiler has no AnTT source hash matching $expected_antt" >&2
+  echo "run $rebuild" >&2
+  exit 1
+fi
+expected_compiler=$(cd rattle && source bootstrap/steps.sh && hash_compiler)
+printf 'fn main() {}\n' > "$work/stamp.rt"
+"$compiler" interface --crate-name quest_stamp --output "$work/stamp.rti" "$work/stamp.rt" >/dev/null
+actual_compiler=$(sed -n '1s/^rattle \([[:xdigit:]]\{16\}\) interface$/\1/p' "$work/stamp.rti")
+if [ -z "$actual_compiler" ] || [ "$actual_compiler" != "$expected_compiler" ]; then
+  echo "error: $compiler has compiler hash ${actual_compiler:-<missing>}, expected $expected_compiler for this tree" >&2
+  echo "rebuild it with $rebuild" >&2
+  exit 1
+fi
+flock "$PWD/rattle/build/quest-logic-hashes.lock" bash -ceu '
+  source rattle/bootstrap/steps.sh
+  hash_logic
+' | LC_ALL=C sort -u > "$work/expected-logic"
+strings -a "$compiler" |
+  grep -E '^(std|native|collections|seplogic|reals|Rattle[A-Za-z0-9]+) [[:xdigit:]]{64} ' |
+  LC_ALL=C sort -u > "$work/actual-logic"
+if ! diff -u "$work/expected-logic" "$work/actual-logic"; then
+  echo "error: $compiler has logic or AnTT library hashes from a different tree" >&2
+  echo "rebuild it with $rebuild" >&2
+  exit 1
+fi
+cd rattle
+bazel test //compiler:proved //compiler:verdicts
+'''

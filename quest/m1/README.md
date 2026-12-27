@@ -8,5 +8,4 @@ Non-goals: merging unverified O3 codegen passes from `origin/perf` (parked in [`
 
 ## Required
 
-- [Add path-scoped AnTT, bootstrap, and Rattle proof gates to `quest.toml`](/quest/m0/quest-toml-gates.md)
 - [Close PR #6 compiler proof debt and verify clean bootstrap](/quest/m0/verify-pr6-compiler-and-bootstrap.md)

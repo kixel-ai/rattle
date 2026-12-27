@@ -1,7 +1,7 @@
 # port/collections: finite sets, multisets, orders and partial values
 
 A small library over `std`, ported by hand from Lean's mathlib at 51e6992e. It accepts no axiom.
-It has what `port/seplogic` and Rattle's logic stand on, and little else. For Mathlib itself, on classical axioms, take the library in `mathlib/`; a project can mount both.
+It has what `port/seplogic` and Rattle's logic stand on, and little else. Mathlib itself, on classical axioms, was the library in `antt/mathlib`, which `kixel-ai/rattle` removed; it is [still at commit 3237c1496](https://github.com/kixel-ai/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt/mathlib), and a project can mount both.
 
 Mount this folder as `collections` and write `from collections.Finset use Finset, insert`, or `use collections.Finset` and then `Finset.insert`.
 

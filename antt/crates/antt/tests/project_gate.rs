@@ -192,8 +192,6 @@ fn every_project_is_held_to_something() {
     let root = std::fs::canonicalize(&root).expect("antt's folder");
     let mut files = Vec::new();
     projects(&root, &mut files);
-    // (the Mathlib library has a check of its own)
-    files.retain(|it| !it.starts_with(root.join("mathlib")));
     let mut failures: Vec<String> = Vec::new();
     let mut met = vec![false; ELSEWHERE.len()];
     let mut limited = vec![false; STEP_LIMITS.len()];

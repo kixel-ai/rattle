@@ -1,7 +1,7 @@
 # AnTT's folder, its gate and its commands
 
 Paths are from AnTT's folder. What AnTT has today is in `docs/overview.md`.
-`mathlib/` holds Mathlib as a library, and the translator from Lean with the GRH demo; that folder has its own README and notices.
+`kixel-ai/rattle` removed `mathlib/`, which held Mathlib as a library, and the translator from Lean with the GRH demo; it is [still at commit 3237c1496](https://github.com/kixel-ai/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt/mathlib).
 
 ## Layout
 
@@ -95,7 +95,7 @@ Paths are from AnTT's folder. What AnTT has today is in `docs/overview.md`.
   a sweep which checked nothing fails too. The gate runs only its own cases; a run needs a build with debug assertions.
 - `tools/own-library-paths/` — writes the `use` paths of a project's texts whole, `from c.Top use T` for `from Top use T`, for the
   rule that looks a path's first name up in the module that writes it. It needs no antt. The gate runs its own cases, and its
-  `--check` over AnTT's folder except `mathlib/`.
+  `--check` over AnTT's folder.
 - `tools/american/` — checks that the spelling is American, and rewrites files and patches that are not.
 - `tools/front-page/` — counts the lines, fixtures and faults that `docs/overview.md` quotes, and writes them there (`--write`).
 - `tools/cfg/` — one file for each build that tests AnTT: `cargo build --config tools/cfg/NAME.toml`.

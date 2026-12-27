@@ -112,10 +112,11 @@ trap 'rm -rf "$work"' EXIT
 export CARGO_BUILD_JOBS=1 CARGO_TARGET_DIR="$work/target"
 cd rattle/reference
 mounts/generate.sh --check
+mkdir -p ../build
 [ "${IN_JAIL:-}" ] || flock ../build/quest-logic-hashes.lock ../bootstrap/mounts/generate.sh
 stage0/check-library.sh
 ../bootstrap/check-steps.sh
-cargo build --release --manifest-path ../../antt/Cargo.toml --package antt
+env -C ../../antt cargo build --release --package antt
 "$CARGO_TARGET_DIR/release/antt" check .
 "$CARGO_TARGET_DIR/release/antt" check stage0/src
 '''
@@ -136,6 +137,7 @@ paths = [
   "x86-model/**",
   "antt/crates/**",
   "antt/kernels/**",
+  "antt/Cargo.*",
   "antt/lib/**",
   "antt/port/**",
 ]
@@ -204,6 +206,7 @@ paths = [
   "rattle/logic/**",
   "antt/crates/**",
   "antt/kernels/**",
+  "antt/Cargo.*",
   "antt/lib/**",
   "antt/port/**",
 ]

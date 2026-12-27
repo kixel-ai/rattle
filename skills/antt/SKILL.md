@@ -206,7 +206,7 @@ rg -L -n '^\s*((instance|unfoldable|abbrev|pub) )*\S*append\S*( \{[^}]*\})? :' A
 antt type src/Foo.antt std.List.length-append
 ```
 
-Names follow Lean's, respelled: snake case, and a dash between two names. So `add_comm` and `le_refl`, but `zero-add`, `length-append`, `to_list`. Writing a guess is cheap: a `Scope` error offers `use` lines or a near name; pick the module of your type. A lemma that states `A ↔ B` is a pair: `.0` is `A → B`. `lib/README.md` lists the modules. For Mathlib, mount it as `mathlib/GUIDE.md` says and use `mathlib/tools/find.py`.
+Names follow Lean's, respelled: snake case, and a dash between two names. So `add_comm` and `le_refl`, but `zero-add`, `length-append`, `to_list`. Writing a guess is cheap: a `Scope` error offers `use` lines or a near name; pick the module of your type. A lemma that states `A ↔ B` is a pair: `.0` is `A → B`. `lib/README.md` lists the modules. This tree has no translation of the whole of Mathlib: `kixel-ai/rattle` removed `antt/mathlib` (commit `3237c1496` still has it). `port/collections` has finite sets, multisets, orders and partial values.
 
 ## Common errors
 

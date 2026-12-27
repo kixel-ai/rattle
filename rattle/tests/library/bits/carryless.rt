@@ -1,0 +1,91 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Carryless products agree with shifts and exclusive ors at each width, and with published vectors.
+
+#![dialect(Rust)]
+
+struct Random(u64);
+
+impl Random {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_mul(0x5851_f42d_4c95_7f2d).wrapping_add(1);
+        self.0 ^ self.0 >> 29
+    }
+
+    fn wide(&mut self) -> u128 {
+        (self.next() as u128) << 64 | self.next() as u128
+    }
+}
+
+macro_rules! agrees {
+    ($($name:ident: $T:ident;)*) => {$(
+        fn $name(a: u128, b: u128) {
+            let (a, b) = (a as $T, b as $T);
+            let (mut low, mut high): ($T, $T) = (0, 0);
+            for place in 0..$T::BITS {
+                if b >> place & 1 == 1 {
+                    low ^= a << place;
+                    if place > 0 {
+                        high ^= a >> ($T::BITS - place);
+                    }
+                }
+            }
+            assert!(a.carryless_mul(b) == low);
+            assert!(a.widening_carryless_mul(b) == (low, high));
+        }
+    )*};
+}
+
+agrees! {
+    at_8: u8;
+    at_16: u16;
+    at_32: u32;
+    at_64: u64;
+    at_128: u128;
+    at_word: usize;
+}
+
+fn at_each_width(a: u128, b: u128) {
+    at_8(a, b);
+    at_16(a, b);
+    at_32(a, b);
+    at_64(a, b);
+    at_128(a, b);
+    at_word(a, b);
+}
+
+/// From the paper by Gueron and Kounavis on Intel's instruction.
+fn published() {
+    let first = 0x7b5b_5465_7374_5665u64.widening_carryless_mul(0x4869_2853_6861_7929);
+    assert!(first == (0xd66e_e03e_410f_d4ed, 0x1d1e_1f2c_592e_7c45));
+    let second = 0x6374_6f72_5d53_475du64.widening_carryless_mul(0x5b47_7565_726f_6e5d);
+    assert!(second == (0x9296_33d5_d36f_0451, 0x1d4d_84c8_5c34_40c0));
+}
+
+/// CRC-32C a byte at a time, by Barrett's reduction. Bits are reflected, as in iSCSI.
+fn crc32c(bytes: &[u8]) -> u32 {
+    let mut crc = u32::MAX;
+    for &byte in bytes {
+        let low = crc as u8 ^ byte;
+        let quotient = low.carryless_mul(0xf1) as u64;
+        crc = crc >> 8 ^ (quotient.carryless_mul(0x1_05ec_76f1) >> 8) as u32;
+    }
+    !crc
+}
+
+const AT_COMPILE_TIME: (u8, (u8, u8)) = (0x83u8.carryless_mul(0x57), 0x83u8.widening_carryless_mul(0x57));
+
+fn main() {
+    let mut random = Random(1);
+    for _ in 0..16 {
+        at_each_width(random.wide(), random.wide());
+    }
+    for edge in [0, 1, 2, u128::MAX, 1 << 127, 1 << 63] {
+        at_each_width(edge, random.wide());
+        at_each_width(u128::MAX, edge);
+    }
+    published();
+    assert!(crc32c(b"123456789") == 0xe306_9283);
+    assert!(AT_COMPILE_TIME == (0x79, (0x79, 0x2b)));
+}

@@ -1,0 +1,20 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A prefetch does nothing that a program can see, even at an address that can't be read.
+
+#![dialect(Rust)]
+
+use std::hint::prefetch;
+
+fn main() {
+    let mut words = [1u64, 2, 3, 4];
+    prefetch(words.as_ptr());
+    prefetch(words.as_ptr().wrapping_add(4));
+    prefetch(words.as_ptr().wrapping_add(1 << 40));
+    prefetch(std::ptr::null::<u64>());
+    prefetch(std::ptr::without_provenance::<[u8; 4096]>(usize::MAX));
+    words[2] = 5;
+    prefetch(words.as_ptr());
+    assert!(words == [1, 2, 5, 4]);
+}

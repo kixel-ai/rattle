@@ -29,6 +29,8 @@ enum OnLanes {
     Compare(BinaryOp),
     Fold(BinaryOp),
     Shuffle,
+    Sha256Rounds,
+    Sha256Schedule,
 }
 
 fn on_lanes_named(name: &str) -> Option<OnLanes>
@@ -91,6 +93,8 @@ fn on_lanes_named(name: &str) -> Option<OnLanes>
         "simd_fold_add" => Some(OnLanes::Fold(BinaryOp::Add(Mode::AnyNan))),
         "simd_fold_mul" => Some(OnLanes::Fold(BinaryOp::Mul(Mode::AnyNan))),
         "simd_shuffle" => Some(OnLanes::Shuffle),
+        "simd_sha256_rounds" => Some(OnLanes::Sha256Rounds),
+        "simd_sha256_schedule" => Some(OnLanes::Sha256Schedule),
         _ => None,
     }
 }
@@ -154,6 +158,7 @@ fn of_one<'t>(it: OnLanes, lane: Ty, other: Ty, a: Operand) -> Option<VectorOp<'
         OnLanes::ToArray => Some(VectorOp::ToArray(a)),
         OnLanes::Splat => Some(VectorOp::EachLane(Rvalue::Operand(a))),
         OnLanes::ToBitmask => Some(VectorOp::ToBitmask(a)),
+        OnLanes::Sha256Schedule => Some(VectorOp::Sha256Schedule(a)),
         OnLanes::Cast => Some(VectorOp::EachLane(Rvalue::TruncatingCast(lane, other, a))),
         OnLanes::Unary(op) => Some(VectorOp::EachLane(Rvalue::Unary(op, lane, a))),
         _ => None,
@@ -169,6 +174,7 @@ fn of_two<'t>(it: OnLanes, lane: Ty, a: Operand, b: Operand) -> Option<VectorOp<
 {
     match it {
         OnLanes::Swizzle => Some(VectorOp::Swizzle(None, a, b)),
+        OnLanes::Sha256Rounds => Some(VectorOp::Sha256Rounds(a, b)),
         OnLanes::Binary(op) => Some(VectorOp::EachLane(Rvalue::Binary(op, lane, a, b))),
         OnLanes::Compare(op) => Some(VectorOp::AllOnesIf(Rvalue::Binary(op, lane, a, b))),
         OnLanes::Fold(op) => Some(VectorOp::Fold(op, a, b)),

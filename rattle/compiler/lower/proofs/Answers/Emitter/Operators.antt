@@ -43,7 +43,17 @@ emitter-operators-binary_named-returns known = elim known.after-if-eq.branch [
       rw (way.value-is, is_named way.eq-else-eq-11.ensures.value way.if-eq-else-eq-11.is)
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))) ↦
       rw (way.value-is, is_named way.eq-else-eq-12.ensures.value way.if-eq-else-eq-12.is)
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))))))) ↦
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))))) ↦
+      rw (way.value-is, is_named way.eq-else-eq-13.ensures.value way.if-eq-else-eq-13.is)
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))))) ↦
+      rw (way.value-is, is_named way.eq-else-eq-14.ensures.value way.if-eq-else-eq-14.is)
+  | inr
+        (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
+            (inl way))))))))))))))) ↦
+      rw (way.value-is, is_named way.eq-else-eq-15.ensures.value way.if-eq-else-eq-15.is)
+  | inr
+        (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
+            (inr way))))))))))))))) ↦
       let unknown =
         otherwise (λ (found : Option Intrinsic). not (is_some (binary_in found)))
           (names_of binary_operators) known.args.name.now
@@ -59,7 +69,10 @@ emitter-operators-binary_named-returns known = elim known.after-if-eq.branch [
             (differs way.eq-else-eq-9.ensures.value way.if-eq-else-eq-9.is,
             (differs way.eq-else-eq-10.ensures.value way.if-eq-else-eq-10.is,
             (differs way.eq-else-eq-11.ensures.value way.if-eq-else-eq-11.is,
-            (differs way.eq-else-eq-12.ensures.value way.if-eq-else-eq-12.is, tt)))))))))))))
+            (differs way.eq-else-eq-12.ensures.value way.if-eq-else-eq-12.is,
+            (differs way.eq-else-eq-13.ensures.value way.if-eq-else-eq-13.is,
+            (differs way.eq-else-eq-14.ensures.value way.if-eq-else-eq-14.is,
+            (differs way.eq-else-eq-15.ensures.value way.if-eq-else-eq-15.is, tt))))))))))))))))
           refl refl in
       rw way.value-is (grind_qf only unknown)
 ]

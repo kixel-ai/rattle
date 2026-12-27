@@ -91,6 +91,9 @@ binary_operators = [
   ("min", it.binary (Mir.min Mir.strict)),
   ("max", it.binary (Mir.max Mir.strict)),
   ("copy_sign", it.binary Mir.copy_sign),
+  ("bit_deposit", it.binary Mir.bit_deposit),
+  ("bit_extract", it.binary Mir.bit_extract),
+  ("carryless_mul", it.binary Mir.carryless_mul),
 ]
 
 abbrev pub operations : List (String × Intrinsic)
@@ -113,6 +116,10 @@ operations = [
   ("overflowing_sub", it.wide Mir.overflowing_sub),
   ("overflowing_mul", it.wide Mir.overflowing_mul),
   ("widening_mul", it.wide Mir.widening_mul),
+  ("widening_carryless_mul", it.wide Mir.widening_carryless_mul),
+  ("funnel_shl", it.of_mir Mir.funnel_shl),
+  ("funnel_shr", it.of_mir Mir.funnel_shr),
+  ("prefetch", it.of_mir Mir.prefetch),
 ]
 
 abbrev pub atomics : Mir.Ordering → List (String × Intrinsic)
@@ -179,6 +186,8 @@ on_lanes = [
   ("simd_fold_add", it.fold (Mir.add Mir.any_nan)),
   ("simd_fold_mul", it.fold (Mir.mul Mir.any_nan)),
   ("simd_shuffle", it.shuffle),
+  ("simd_sha256_rounds", it.sha256_rounds),
+  ("simd_sha256_schedule", it.sha256_schedule),
 ]
 
 abbrev pub vectors : List (String × Intrinsic)

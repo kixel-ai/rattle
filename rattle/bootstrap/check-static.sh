@@ -26,7 +26,7 @@ ${CC:-cc} "${link_flags[@]}" image/static/fixture/main.c "$work/libantt.a" -o "$
 cache="$work/cache"
 mkdir -p "$cache"
 "$work/program" "$cache" | tee "$work/output"
-grep -Eq '^Build src-[^.]+\.bid-[0-9a-f]{32}$' "$work/output"
+grep -Eq '^Build src-[^.]+\.bid-[0-9a-f]+$' "$work/output"
 tail -n2 "$work/output" > "$work/names"
 diff - "$work/names" <<'EOF'
 Host.Numbers

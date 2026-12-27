@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Advice for the processor or an optimizer. Only `black_box` and `spin_loop` do anything yet.
+//! Advice for the processor or an optimizer. Only `black_box`, `prefetch` and `spin_loop` do anything yet.
 
 use crate::intrinsics;
 
@@ -16,6 +16,13 @@ pub const fn black_box<T>(value: T) -> T
 #[inline]
 pub fn spin_loop() {
     intrinsics::spin_loop()
+}
+
+/// Asks the processor to bring what is at this address into its caches. It reads nothing, so the pointer
+/// can be null, dangling or past the end.
+#[inline]
+pub fn prefetch<T>(pointer: *const T) {
+    intrinsics::prefetch(pointer)
 }
 
 #[inline]

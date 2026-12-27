@@ -1,0 +1,29 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! The steps of SHA-256 (FIPS 180-4, section 6.2.2), each as one operation of MIR. x86-64-v3 has no
+//! instructions for them, so today they run as ordinary ones.
+//!
+//! A block's sixteen words, each read with its highest byte first, are the first of its schedule.
+
+use crate::intrinsics;
+use crate::simd::{u32x16, u32x4, u32x8};
+
+// O3 declines a function that has either operation, so a call keeps it out of the caller.
+
+/// Four rounds. The state is the working variables from `a` to `h`, and each word is one of the schedule
+/// plus its round's constant.
+#[inline(never)]
+pub fn rounds(state: u32x8, words: u32x4) -> u32x8
+    ensures { result ≡ specs.sha256.rounds state words }
+{
+    intrinsics::simd_sha256_rounds(state, words)
+}
+
+/// The four words of the schedule that follow these sixteen.
+#[inline(never)]
+pub fn schedule(words: u32x16) -> u32x4
+    ensures { result ≡ specs.sha256.schedule words }
+{
+    intrinsics::simd_sha256_schedule(words)
+}

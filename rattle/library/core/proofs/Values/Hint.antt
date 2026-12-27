@@ -4,6 +4,7 @@
 -- The proofs of `hint.rt`.
 from RattleGenerated.Prelude use ThisTarget
 mod Hint {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ
 use Rattle.core.contracts {𝓁} as contracts
 use Rattle.core.crate.goals {𝓁} as goals
 use Rattle.core.crate.src
@@ -12,23 +13,37 @@ from Rattle.core.specs.Lemmas.Written use with_clause
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Steps use implementing
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
-from RattleLanguage.Syntax use Ty
+from RattleDenotation.Context use gives
+from RattleDenotation.Expressions use Locals, evaluate
+from RattleDenotation.Intrinsics use intrinsic_action
+from RattleLanguage.Options use bind
+from RattleLanguage.Syntax use Intrinsic, Operand, Ty, assign, intrinsic
+from RattleLanguage.Types use Concrete
+from RattleLanguage.Value use Value
 from RattleOwnership.Model use left_of
 from RattleOwnership.Name {𝓁} use concrete_of
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Values use raw_pointer_type, unit_type
+from RattleSep.Places.Typing use unit_typed
+from RattleSep.Statements.Control {𝓁} use Activation, Knows, Stack, context_for
 from RattleSep.Statements.Conversions {𝓁} use hiding_value, pausing
 from RattleSep.Statements.Copies {𝓁} use past_copies
 from RattleSep.Statements.Known use nothing_known
-from RattleSep.Statements.Steps {𝓁} use returning
+from RattleSep.Statements.Operands {𝓁} use operand_reads
+from RattleSep.Statements.Rules {𝓁} use receive_rule, value_rule
+from RattleSep.Statements.Scalars use typed_raw
+from RattleSep.Statements.Steps {𝓁} use After, At, returning
+from RattleSep.Statements.Symbolic use Assigned, Typed, local_type, operand_in
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Proofs.SepAssertion {𝓁} use first, ◌⨾◌
 from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Plain, have, ◌>>=◌, ◌>>◌
 from RattleStatements.Proofs.Calls {𝓁} use goal_contract
 from std.List use [], ◌∷◌
-from std.Option use none
-from std.Path use refl
+from std.Logic use inl
+from std.Option use Option, none, some
+from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub hint-spin_loop-by_hand : goals.hint-spin_loop
@@ -37,6 +52,46 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         nothing_known refl refl
         λ _ _ _ _ _. do
           pausing refl
+          past_copies refl
+          returning refl
+          leaving [] refl (plain_result G Ty.unit _ _ λ _. tt)
+
+  prefetching :
+      {X : Activation} {Γ : Hypotheses} {A : Assigned} {s : Stack} {x : ℕ} {source : Operand}
+      {v : Value}
+      → ◌≡◌ {A = Option Concrete × Option Typed}
+          (local_type X.frame x, operand_in A source)
+          (some unit_type, some (raw_pointer_type, v))
+      → Plain
+          (After X Γ ((x, (unit_type, Value.unit)) ∷ A) s)
+          (At X Γ A (assign x (intrinsic Intrinsic.prefetch [ source ])) s)
+  prefetching {X} {A} {s} {x} {source} {v} e =
+      let acts : (l : Locals)
+          → Knows A l
+          → evaluate (context_for X.frame) l (intrinsic Intrinsic.prefetch [ source ])
+            ≡ gives Value.unit =
+        λ l knows.
+          let reads = operand_reads X.frame l knows source (raw_pointer_type, v) λ i. (e i).1 in
+          let is_pointer = reads.0 ∙ ap some (typed_raw reads.1).0 in
+          λ i.
+            bind (bind (is_pointer i) λ w. some [ w ])
+              (intrinsic_action (context_for X.frame) Intrinsic.prefetch) in
+      record {
+        run = λ rest. record {
+          it =
+              value_rule {r = intrinsic Intrinsic.prefetch [ source ]} Value.unit
+                (λ _ l knows. inl (acts l knows))
+                (receive_rule unit_type Value.unit (λ i. (e i).0) refl unit_typed rest.it);
+        };
+      }
+
+  pub hint-prefetch-by_hand : goals.hint-prefetch
+  hint-prefetch-by_hand G B g _ _ _ =
+      implementing src.hint-prefetch [ concrete_of g.T.name ]
+        (goal_contract contracts.hint-prefetch-contract none B g) nothing_known refl refl
+        λ _ _ _ _ _. do
+          past_copies refl
+          prefetching refl
           past_copies refl
           returning refl
           leaving [] refl (plain_result G Ty.unit _ _ λ _. tt)

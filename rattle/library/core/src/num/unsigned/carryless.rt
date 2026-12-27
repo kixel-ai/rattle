@@ -1,0 +1,35 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Products of polynomials over GF(2), as CRCs and GHASH use. Bit `i` is the coefficient of `x^i`.
+
+use super::each_unsigned;
+use crate::intrinsics;
+
+// O3 declines a function that has MIR's operation, so a call keeps it out of the caller.
+macro_rules! carryless {
+    ($($T:ident, $Signed:ident, $at:path, $least:literal, $width:expr, $half:expr;)*) => {$(
+        impl $T {
+            /// The low half of the product of `self` and `other`, whose additions are exclusive ors.
+            #[inline(never)]
+            pub const fn carryless_mul(self, other: $T) -> $T
+                ensures { $at usize_bits λ bits. result ≡ specs.bits.carryless_product bits self other }
+            {
+                intrinsics::carryless_mul(self, other)
+            }
+
+            /// The low and high halves of the product of `self` and `other`, whose additions are exclusive ors.
+            #[inline(never)]
+            pub const fn widening_carryless_mul(self, other: $T) -> ($T, $T)
+                ensures {
+                    $at usize_bits λ bits.
+                    result.0 + result.1 * 2 ^ bits ≡ specs.bits.carryless_product (2 * bits) self other
+                }
+            {
+                intrinsics::widening_carryless_mul(self, other)
+            }
+        }
+    )*};
+}
+
+each_unsigned!(carryless);

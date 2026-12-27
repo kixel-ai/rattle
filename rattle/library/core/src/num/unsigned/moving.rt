@@ -1,0 +1,49 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Moving bits by a mask, and out of two integers at once.
+
+use super::each_unsigned;
+use crate::intrinsics;
+
+macro_rules! moving {
+    ($($T:ident, $Signed:ident, $at:path, $least:literal, $width:expr, $half:expr;)*) => {$(
+        impl $T {
+            /// The low bits of `self`, spread in order over the places where `mask` is set. The others are 0.
+            #[inline]
+            pub const fn bit_deposit(self, mask: $T) -> $T
+                ensures { $at usize_bits λ bits. result ≡ specs.bits.deposited bits self mask }
+            {
+                intrinsics::bit_deposit(self, mask)
+            }
+
+            /// The bits of `self` where `mask` is set, packed in order into the low places. The others are 0.
+            #[inline]
+            pub const fn bit_extract(self, mask: $T) -> $T
+                ensures { $at usize_bits λ bits. result ≡ specs.bits.extracted bits self mask }
+            {
+                intrinsics::bit_extract(self, mask)
+            }
+
+            /// Shifts `self` to the left, and fills it from the top of `low`.
+            #[inline]
+            pub const fn funnel_shl(self, low: $T, amount: u32) -> $T
+                requires { $at usize_bits λ bits. amount < bits }
+                ensures { $at usize_bits λ bits. result ≡ specs.bits.funnel_left bits self low amount }
+            {
+                intrinsics::funnel_shl(self, low, amount)
+            }
+
+            /// Shifts `low` to the right, and fills it from the bottom of `self`.
+            #[inline]
+            pub const fn funnel_shr(self, low: $T, amount: u32) -> $T
+                requires { $at usize_bits λ bits. amount < bits }
+                ensures { $at usize_bits λ bits. result ≡ specs.bits.funnel_right bits self low amount }
+            {
+                intrinsics::funnel_shr(self, low, amount)
+            }
+        }
+    )*};
+}
+
+each_unsigned!(moving);

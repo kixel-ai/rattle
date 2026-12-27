@@ -1,0 +1,444 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The carryless products of `num/unsigned/carryless.rt`.
+from RattleGenerated.Prelude use ThisTarget
+mod Carryless {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.core.contracts {𝓁} as contracts
+use Rattle.core.crate.goals {𝓁} as goals
+from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌
+from Rattle.core.crate.proofs.Numbers.Integers.Unsigned use
+    bits_are, both_halves, fits_word, halves_fit, held, joined, number, own_type, product,
+    word_is_unsigned
+use Rattle.core.crate.src
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use scalar_owned
+from Rattle.core.specs.Lemmas.Steps.Pairs {𝓁} use pair_in, pair_type
+from Rattle.core.specs.Lemmas.Written use plain_result, with_clause
+from Rattle.core.specs.Numbers.Bits use carryless_product
+from RattleIntegers.Integer use pos
+from RattleAssertions.Assertion {𝓁} use Resources
+from RattleContracts.Steps use implementing
+from RattleContracts.Steps {𝓁, 𝓁} use leaving
+from RattleDescriptions.DataType {𝓁} use fields_use
+from RattleDescriptions.Linking.HostFacts {𝓁} use on_this_target
+from RattleLanguage.Operators use halves, wide_values
+from RattleLanguage.Options use traverse
+from RattleLanguage.Syntax use
+    IntTy, Operand, Ty, WideOp, assign, intrinsic, u128, u16, u32, u64, u8, wide
+from RattleLanguage.Target use unsigned_word
+from RattleLanguage.Types use Concrete
+from RattleLanguage.Value use aggregate, int, is_signed, to_values, width
+from RattleOwnership.Builtin {𝓁} use Scalar
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Values use int_type
+from RattleSep.Obtaining use learn
+from RattleSep.Statements.Control {𝓁} use Activation, Stack
+from RattleSep.Statements.Copies {𝓁} use past_copies
+from RattleSep.Statements.Known use nothing_known
+from RattleSep.Statements.Symbolic use Assigned, Typed, operand_in, shown_values
+from RattleSep.Statements.Steps {𝓁} use After, At, assigning, returning, rewriting, typing
+from RattleSep.Statements.Wide {𝓁} use IsPair, a_pair, widening
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, first, mono, second, ◌⨾◌
+from RattleSpecs.Proofs.SepQuantifiers use choosing
+from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Plain, ◌>>=◌, ◌>>◌
+from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleTypes.Builtin.Owned {𝓁} use scalar_out
+from RattleTyping.Givens {𝓁} use use_among
+from std.Bool use false
+from std.List use List, [], ◌∷◌
+from std.Option use none, some
+from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  -- `widening` for an unsigned type, which is then its low half's type too.
+  two_halves :
+      {X : Activation} {Γ : Hypotheses} {A : Assigned} {s : Stack} {x : ℕ} {sources : List Operand}
+      {found : List Typed} {op : WideOp} {pair : Ty} {own : Concrete} (ty : IntTy)
+      (plain : is_signed ty ≡ false) (n : ℕ)
+      → IsPair X.frame x pair (int_type ty) (int_type ty) own
+      → traverse (operand_in A) sources ≡ some found
+      → wide_values op (shown_values found) ≡ halves ty (pos n)
+      → n / 2 ^ width ty < 2 ^ width ty
+      → Plain
+          (After X Γ
+            ((x, (own,
+                aggregate own 0
+                  (to_values [ int ty (pos (n % 2 ^ width ty)), int ty (pos (n / 2 ^ width ty)) ])))
+              ∷ A)
+            s)
+          (At X Γ A (assign x (intrinsic (wide op pair) sources)) s)
+  two_halves {X} {Γ} {A} {s} {x} {sources} {op} {pair} {own} ty plain n is_pair are is small =
+      subst
+        (λ low.
+          IsPair X.frame x pair (int_type low) (int_type ty) own
+          → Plain
+              (After X Γ
+                ((x, (own,
+                    aggregate own 0 (
+                      to_values
+                        [ int low (pos (n % 2 ^ width ty)), int ty (pos (n / 2 ^ width ty)) ])))
+                  ∷ A)
+                s)
+              (At X Γ A (assign x (intrinsic (wide op pair) sources)) s))
+        (own_type ty plain) (λ it. widening ty (pos n) it are is (fits_word ty plain _ small))
+        is_pair
+
+  pub num-unsigned-carryless-impl-u8-carryless_mul-by_hand :
+      goals.num-unsigned-carryless-impl-u8-carryless_mul
+  num-unsigned-carryless-impl-u8-carryless_mul-by_hand G B g _ _ _ =
+      implementing src.num-unsigned-carryless-impl-u8-carryless_mul []
+        (goal_contract contracts.num-unsigned-carryless-impl-u8-carryless_mul-contract none B g)
+        nothing_known refl refl
+        λ _ _ _ _ _. do
+          typed_a ← typing 0 refl
+          is_a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let a = held u8 refl typed_a is_a
+          rewriting 0 refl a.value_is
+          typed_b ← typing 1 refl
+          is_b ←
+              learn [ "pre" ]
+                (first _ ⨾ second _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let b = held u8 refl typed_b is_b
+          rewriting 1 refl b.value_is
+          past_copies refl
+          assigning refl
+          past_copies refl
+          returning refl
+          leaving [] refl
+              (plain_result G (Ty.int u8) _ _ λ _. product u8 refl _ _ a.fitting b.fitting)
+
+  pub num-unsigned-carryless-impl-u8-widening_carryless_mul-by_hand :
+      goals.num-unsigned-carryless-impl-u8-widening_carryless_mul
+  num-unsigned-carryless-impl-u8-widening_carryless_mul-by_hand G B g uses _ _ =
+      let used = goals.num-unsigned-carryless-impl-u8-widening_carryless_mul-uses in
+      implementing src.num-unsigned-carryless-impl-u8-widening_carryless_mul []
+        (goal_contract contracts.num-unsigned-carryless-impl-u8-widening_carryless_mul-contract none
+          B g)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          typed_a ← typing 0 refl
+          is_a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let a = held u8 refl typed_a is_a
+          rewriting 0 refl a.value_is
+          typed_b ← typing 1 refl
+          is_b ←
+              learn [ "pre" ]
+                (first _ ⨾ second _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let b = held u8 refl typed_b is_b
+          rewriting 1 refl b.value_is
+          past_copies refl
+          let whole = carryless_product (2 * width u8) (number a) (number b)
+          two_halves u8 refl whole (a_pair refl) refl (both_halves u8 refl _ _ a.fitting b.fitting)
+              (halves_fit u8 refl (number a) (number b)).1
+          past_copies refl
+          returning refl
+          leaving [] refl (
+              add_emp
+              ⨾ mono (scalar_owned G (Ty.int u8) _) (scalar_owned G (Ty.int u8) _)
+              ⨾ pair_in ⦃builtins = G.runtime.builtins⦄ (Scalar (Ty.int u8)) (Scalar (Ty.int u8)) _
+                  (use_among G B.callees used uses (fields_use (pair_type _)) refl) _ _ _ _
+              ⨾ choosing _ _ (with_clause λ _. joined (2 ^ width u8) whole))
+
+  pub num-unsigned-carryless-impl-u16-carryless_mul-by_hand :
+      goals.num-unsigned-carryless-impl-u16-carryless_mul
+  num-unsigned-carryless-impl-u16-carryless_mul-by_hand G B g _ _ _ =
+      implementing src.num-unsigned-carryless-impl-u16-carryless_mul []
+        (goal_contract contracts.num-unsigned-carryless-impl-u16-carryless_mul-contract none B g)
+        nothing_known refl refl
+        λ _ _ _ _ _. do
+          typed_a ← typing 0 refl
+          is_a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let a = held u16 refl typed_a is_a
+          rewriting 0 refl a.value_is
+          typed_b ← typing 1 refl
+          is_b ←
+              learn [ "pre" ]
+                (first _ ⨾ second _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let b = held u16 refl typed_b is_b
+          rewriting 1 refl b.value_is
+          past_copies refl
+          assigning refl
+          past_copies refl
+          returning refl
+          leaving [] refl
+              (plain_result G (Ty.int u16) _ _ λ _. product u16 refl _ _ a.fitting b.fitting)
+
+  pub num-unsigned-carryless-impl-u16-widening_carryless_mul-by_hand :
+      goals.num-unsigned-carryless-impl-u16-widening_carryless_mul
+  num-unsigned-carryless-impl-u16-widening_carryless_mul-by_hand G B g uses _ _ =
+      let used = goals.num-unsigned-carryless-impl-u16-widening_carryless_mul-uses in
+      implementing src.num-unsigned-carryless-impl-u16-widening_carryless_mul []
+        (goal_contract contracts.num-unsigned-carryless-impl-u16-widening_carryless_mul-contract
+          none B g)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          typed_a ← typing 0 refl
+          is_a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let a = held u16 refl typed_a is_a
+          rewriting 0 refl a.value_is
+          typed_b ← typing 1 refl
+          is_b ←
+              learn [ "pre" ]
+                (first _ ⨾ second _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let b = held u16 refl typed_b is_b
+          rewriting 1 refl b.value_is
+          past_copies refl
+          let whole = carryless_product (2 * width u16) (number a) (number b)
+          two_halves u16 refl whole (a_pair refl) refl
+              (both_halves u16 refl _ _ a.fitting b.fitting)
+              (halves_fit u16 refl (number a) (number b)).1
+          past_copies refl
+          returning refl
+          leaving [] refl (
+              add_emp
+              ⨾ mono (scalar_owned G (Ty.int u16) _) (scalar_owned G (Ty.int u16) _)
+              ⨾ pair_in ⦃builtins = G.runtime.builtins⦄ (Scalar (Ty.int u16)) (Scalar (Ty.int u16))
+                  _ (use_among G B.callees used uses (fields_use (pair_type _)) refl) _ _ _ _
+              ⨾ choosing _ _ (with_clause λ _. joined (2 ^ width u16) whole))
+
+  pub num-unsigned-carryless-impl-u32-carryless_mul-by_hand :
+      goals.num-unsigned-carryless-impl-u32-carryless_mul
+  num-unsigned-carryless-impl-u32-carryless_mul-by_hand G B g _ _ _ =
+      implementing src.num-unsigned-carryless-impl-u32-carryless_mul []
+        (goal_contract contracts.num-unsigned-carryless-impl-u32-carryless_mul-contract none B g)
+        nothing_known refl refl
+        λ _ _ _ _ _. do
+          typed_a ← typing 0 refl
+          is_a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let a = held u32 refl typed_a is_a
+          rewriting 0 refl a.value_is
+          typed_b ← typing 1 refl
+          is_b ←
+              learn [ "pre" ]
+                (first _ ⨾ second _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let b = held u32 refl typed_b is_b
+          rewriting 1 refl b.value_is
+          past_copies refl
+          assigning refl
+          past_copies refl
+          returning refl
+          leaving [] refl
+              (plain_result G (Ty.int u32) _ _ λ _. product u32 refl _ _ a.fitting b.fitting)
+
+  pub num-unsigned-carryless-impl-u32-widening_carryless_mul-by_hand :
+      goals.num-unsigned-carryless-impl-u32-widening_carryless_mul
+  num-unsigned-carryless-impl-u32-widening_carryless_mul-by_hand G B g uses _ _ =
+      let used = goals.num-unsigned-carryless-impl-u32-widening_carryless_mul-uses in
+      implementing src.num-unsigned-carryless-impl-u32-widening_carryless_mul []
+        (goal_contract contracts.num-unsigned-carryless-impl-u32-widening_carryless_mul-contract
+          none B g)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          typed_a ← typing 0 refl
+          is_a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let a = held u32 refl typed_a is_a
+          rewriting 0 refl a.value_is
+          typed_b ← typing 1 refl
+          is_b ←
+              learn [ "pre" ]
+                (first _ ⨾ second _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let b = held u32 refl typed_b is_b
+          rewriting 1 refl b.value_is
+          past_copies refl
+          let whole = carryless_product (2 * width u32) (number a) (number b)
+          two_halves u32 refl whole (a_pair refl) refl
+              (both_halves u32 refl _ _ a.fitting b.fitting)
+              (halves_fit u32 refl (number a) (number b)).1
+          past_copies refl
+          returning refl
+          leaving [] refl (
+              add_emp
+              ⨾ mono (scalar_owned G (Ty.int u32) _) (scalar_owned G (Ty.int u32) _)
+              ⨾ pair_in ⦃builtins = G.runtime.builtins⦄ (Scalar (Ty.int u32)) (Scalar (Ty.int u32))
+                  _ (use_among G B.callees used uses (fields_use (pair_type _)) refl) _ _ _ _
+              ⨾ choosing _ _ (with_clause λ _. joined (2 ^ width u32) whole))
+
+  pub num-unsigned-carryless-impl-u64-carryless_mul-by_hand :
+      goals.num-unsigned-carryless-impl-u64-carryless_mul
+  num-unsigned-carryless-impl-u64-carryless_mul-by_hand G B g _ _ _ =
+      implementing src.num-unsigned-carryless-impl-u64-carryless_mul []
+        (goal_contract contracts.num-unsigned-carryless-impl-u64-carryless_mul-contract none B g)
+        nothing_known refl refl
+        λ _ _ _ _ _. do
+          typed_a ← typing 0 refl
+          is_a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let a = held u64 refl typed_a is_a
+          rewriting 0 refl a.value_is
+          typed_b ← typing 1 refl
+          is_b ←
+              learn [ "pre" ]
+                (first _ ⨾ second _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let b = held u64 refl typed_b is_b
+          rewriting 1 refl b.value_is
+          past_copies refl
+          assigning refl
+          past_copies refl
+          returning refl
+          leaving [] refl
+              (plain_result G (Ty.int u64) _ _ λ _. product u64 refl _ _ a.fitting b.fitting)
+
+  pub num-unsigned-carryless-impl-u64-widening_carryless_mul-by_hand :
+      goals.num-unsigned-carryless-impl-u64-widening_carryless_mul
+  num-unsigned-carryless-impl-u64-widening_carryless_mul-by_hand G B g uses _ _ =
+      let used = goals.num-unsigned-carryless-impl-u64-widening_carryless_mul-uses in
+      implementing src.num-unsigned-carryless-impl-u64-widening_carryless_mul []
+        (goal_contract contracts.num-unsigned-carryless-impl-u64-widening_carryless_mul-contract
+          none B g)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          typed_a ← typing 0 refl
+          is_a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let a = held u64 refl typed_a is_a
+          rewriting 0 refl a.value_is
+          typed_b ← typing 1 refl
+          is_b ←
+              learn [ "pre" ]
+                (first _ ⨾ second _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let b = held u64 refl typed_b is_b
+          rewriting 1 refl b.value_is
+          past_copies refl
+          let whole = carryless_product (2 * width u64) (number a) (number b)
+          two_halves u64 refl whole (a_pair refl) refl
+              (both_halves u64 refl _ _ a.fitting b.fitting)
+              (halves_fit u64 refl (number a) (number b)).1
+          past_copies refl
+          returning refl
+          leaving [] refl (
+              add_emp
+              ⨾ mono (scalar_owned G (Ty.int u64) _) (scalar_owned G (Ty.int u64) _)
+              ⨾ pair_in ⦃builtins = G.runtime.builtins⦄ (Scalar (Ty.int u64)) (Scalar (Ty.int u64))
+                  _ (use_among G B.callees used uses (fields_use (pair_type _)) refl) _ _ _ _
+              ⨾ choosing _ _ (with_clause λ _. joined (2 ^ width u64) whole))
+
+  pub num-unsigned-carryless-impl-u128-carryless_mul-by_hand :
+      goals.num-unsigned-carryless-impl-u128-carryless_mul
+  num-unsigned-carryless-impl-u128-carryless_mul-by_hand G B g _ _ _ =
+      implementing src.num-unsigned-carryless-impl-u128-carryless_mul []
+        (goal_contract contracts.num-unsigned-carryless-impl-u128-carryless_mul-contract none B g)
+        nothing_known refl refl
+        λ _ _ _ _ _. do
+          typed_a ← typing 0 refl
+          is_a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let a = held u128 refl typed_a is_a
+          rewriting 0 refl a.value_is
+          typed_b ← typing 1 refl
+          is_b ←
+              learn [ "pre" ]
+                (first _ ⨾ second _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let b = held u128 refl typed_b is_b
+          rewriting 1 refl b.value_is
+          past_copies refl
+          assigning refl
+          past_copies refl
+          returning refl
+          leaving [] refl
+              (plain_result G (Ty.int u128) _ _ λ _. product u128 refl _ _ a.fitting b.fitting)
+
+  pub num-unsigned-carryless-impl-u128-widening_carryless_mul-by_hand :
+      goals.num-unsigned-carryless-impl-u128-widening_carryless_mul
+  num-unsigned-carryless-impl-u128-widening_carryless_mul-by_hand G B g uses _ _ =
+      let used = goals.num-unsigned-carryless-impl-u128-widening_carryless_mul-uses in
+      implementing src.num-unsigned-carryless-impl-u128-widening_carryless_mul []
+        (goal_contract contracts.num-unsigned-carryless-impl-u128-widening_carryless_mul-contract
+          none B g)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          typed_a ← typing 0 refl
+          is_a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let a = held u128 refl typed_a is_a
+          rewriting 0 refl a.value_is
+          typed_b ← typing 1 refl
+          is_b ←
+              learn [ "pre" ]
+                (first _ ⨾ second _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let b = held u128 refl typed_b is_b
+          rewriting 1 refl b.value_is
+          past_copies refl
+          let whole = carryless_product (2 * width u128) (number a) (number b)
+          two_halves u128 refl whole (a_pair refl) refl
+              (both_halves u128 refl _ _ a.fitting b.fitting)
+              (halves_fit u128 refl (number a) (number b)).1
+          past_copies refl
+          returning refl
+          leaving [] refl (
+              add_emp
+              ⨾ mono (scalar_owned G (Ty.int u128) _) (scalar_owned G (Ty.int u128) _)
+              ⨾ pair_in ⦃builtins = G.runtime.builtins⦄ (Scalar (Ty.int u128))
+                  (Scalar (Ty.int u128)) _
+                  (use_among G B.callees used uses (fields_use (pair_type _)) refl) _ _ _ _
+              ⨾ choosing _ _ (with_clause λ _. joined (2 ^ width u128) whole))
+
+  pub num-unsigned-carryless-impl-usize-carryless_mul-by_hand :
+      goals.num-unsigned-carryless-impl-usize-carryless_mul
+  num-unsigned-carryless-impl-usize-carryless_mul-by_hand G B g uses _ _ =
+      let used = goals.num-unsigned-carryless-impl-usize-carryless_mul-uses in
+      let bits = bits_are (use_among G B.callees used uses on_this_target refl).lower.it in
+      let word = unsigned_word S.declarations.target in
+      let plain = word_is_unsigned S.declarations.target in
+      implementing src.num-unsigned-carryless-impl-usize-carryless_mul []
+        (goal_contract contracts.num-unsigned-carryless-impl-usize-carryless_mul-contract none B g)
+        nothing_known refl refl
+        λ _ _ _ _ _. do
+          typed_a ← typing 0 refl
+          is_a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let a = held word plain typed_a is_a
+          rewriting 0 refl a.value_is
+          typed_b ← typing 1 refl
+          is_b ←
+              learn [ "pre" ]
+                (first _ ⨾ second _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let b = held word plain typed_b is_b
+          rewriting 1 refl b.value_is
+          past_copies refl
+          assigning refl
+          past_copies refl
+          returning refl
+          leaving [] refl (
+              plain_result G (Ty.int word) _ _ λ _.
+                product word plain _ _ a.fitting b.fitting
+                ∙ ap (λ count. carryless_product count (number a) (number b)) bits)
+
+  pub num-unsigned-carryless-impl-usize-widening_carryless_mul-by_hand :
+      goals.num-unsigned-carryless-impl-usize-widening_carryless_mul
+  num-unsigned-carryless-impl-usize-widening_carryless_mul-by_hand G B g uses _ _ =
+      let used = goals.num-unsigned-carryless-impl-usize-widening_carryless_mul-uses in
+      let bits = bits_are (use_among G B.callees used uses on_this_target refl).lower.it in
+      let word = unsigned_word S.declarations.target in
+      let plain = word_is_unsigned S.declarations.target in
+      implementing src.num-unsigned-carryless-impl-usize-widening_carryless_mul []
+        (goal_contract contracts.num-unsigned-carryless-impl-usize-widening_carryless_mul-contract
+          none B g)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          typed_a ← typing 0 refl
+          is_a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let a = held word plain typed_a is_a
+          rewriting 0 refl a.value_is
+          typed_b ← typing 1 refl
+          is_b ←
+              learn [ "pre" ]
+                (first _ ⨾ second _ ⨾ first _ ⨾ scalar_out ⦃B = G.runtime.builtins⦄ _ _ _)
+          let b = held word plain typed_b is_b
+          rewriting 1 refl b.value_is
+          past_copies refl
+          let whole = carryless_product (2 * width word) (number a) (number b)
+          two_halves word plain whole (a_pair refl) refl
+              (both_halves word plain _ _ a.fitting b.fitting)
+              (halves_fit word plain (number a) (number b)).1
+          past_copies refl
+          returning refl
+          leaving [] refl (
+              add_emp
+              ⨾ mono (scalar_owned G (Ty.int word) _) (scalar_owned G (Ty.int word) _)
+              ⨾ pair_in ⦃builtins = G.runtime.builtins⦄ (Scalar (Ty.int word))
+                  (Scalar (Ty.int word)) _
+                  (use_among G B.callees used uses (fields_use (pair_type _)) refl) _ _ _ _
+              ⨾ choosing _ _ (
+                  with_clause λ _.
+                    subst
+                      (λ count.
+                        whole % 2 ^ width word + whole / 2 ^ width word * 2 ^ count
+                        ≡ carryless_product (2 * count) (number a) (number b))
+                      bits (joined (2 ^ width word) whole)))

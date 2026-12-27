@@ -115,6 +115,26 @@ pub fn leading_zeros<T>(value: T) -> T;
 #[intrinsic = "trailing_zeros"]
 pub(crate) fn trailing_zeros<T>(value: T) -> T;
 
+/// The low bits of `value`, spread over the places where `mask` is set.
+#[intrinsic = "bit_deposit"]
+pub(crate) fn bit_deposit<T>(value: T, mask: T) -> T;
+
+/// The bits of `value` where `mask` is set, packed into the low places.
+#[intrinsic = "bit_extract"]
+pub(crate) fn bit_extract<T>(value: T, mask: T) -> T;
+
+/// The low half of a product whose additions are exclusive ors.
+#[intrinsic = "carryless_mul"]
+pub(crate) fn carryless_mul<T>(left: T, right: T) -> T;
+
+/// The high half of `high` and `low` as one number, shifted to the left by less than the width of one.
+#[intrinsic = "funnel_shl"]
+pub(crate) fn funnel_shl<T>(high: T, low: T, amount: u32) -> T;
+
+/// The low half of `high` and `low` as one number, shifted to the right by less than the width of one.
+#[intrinsic = "funnel_shr"]
+pub(crate) fn funnel_shr<T>(high: T, low: T, amount: u32) -> T;
+
 #[intrinsic = "abs"]
 pub fn abs<T>(value: T) -> T;
 
@@ -186,6 +206,10 @@ pub(crate) fn borrowing_sub<T, Pair>(left: T, right: T, borrow: bool) -> Pair;
 #[intrinsic = "widening_mul"]
 pub(crate) fn carrying_mul_add<T, Pair>(left: T, right: T, carry: T, term: T) -> Pair;
 
+/// `Pair` has the low half of the carryless product, which is unsigned, and then the high half.
+#[intrinsic = "widening_carryless_mul"]
+pub(crate) fn widening_carryless_mul<T, Pair>(left: T, right: T) -> Pair;
+
 // ---- Vectors
 
 // A call's lane types have to be known, except between a vector and an array. Its count can be generic.
@@ -252,6 +276,25 @@ on_lanes! {
     "simd_fold_mul" simd_fold_mul<T>(start: T, lanes: Simd<T, N>) -> T;
 }
 
+/// Four rounds of SHA-256. `T` has to be `u32`, `N` to be 8 and `M` to be 4.
+#[intrinsic = "simd_sha256_rounds"]
+pub(crate) fn simd_sha256_rounds<T: SimdElement, const N: usize, const M: usize>(
+    state: Simd<T, N>,
+    words: Simd<T, M>,
+) -> Simd<T, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+    LaneCount<M>: SupportedLaneCount;
+
+/// Four words of SHA-256's message schedule. `T` has to be `u32`, `N` to be 16 and `M` to be 4.
+#[intrinsic = "simd_sha256_schedule"]
+pub(crate) fn simd_sha256_schedule<T: SimdElement, const N: usize, const M: usize>(
+    words: Simd<T, N>,
+) -> Simd<T, M>
+where
+    LaneCount<N>: SupportedLaneCount,
+    LaneCount<M>: SupportedLaneCount;
+
 // ---- Memory
 
 /// Room for a `T`, which may hold any bytes.
@@ -306,6 +349,10 @@ pub fn addr<T>(pointer: *const T) -> usize;
 
 #[intrinsic = "with_addr"]
 pub fn with_addr<T>(pointer: *const T, address: usize) -> *mut T;
+
+/// Asks the processor to load the cache line at an address, which may be any at all.
+#[intrinsic = "prefetch"]
+pub(crate) fn prefetch<T>(pointer: *const T);
 
 // ---- Threads
 

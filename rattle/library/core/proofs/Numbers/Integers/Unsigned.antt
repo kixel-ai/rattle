@@ -1,0 +1,213 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What the operations of MIR on an unsigned type's bits give, in arithmetic on natural numbers.
+
+from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
+from RattleIntegers.Integer use difference, negsuc, pos, ℤ
+from RattleLanguage.Bits use bit_at, carryless_product, deposited, extracted
+from RattleLanguage.Operators use bitwise, funnel_value, halves, int_wide, wide_values, wrap
+from RattleLanguage.Options use bind, only_if
+from RattleLanguage.Proofs.Value use eqb_IntTy_refl, fits_iff
+from RattleLanguage.Syntax use IntTy, u128, u16, u32, u64, u8, widening_carryless_mul
+from RattleLanguage.Target use PointerSize, Target, bits32, bits64, unsigned_word
+from RattleLanguage.Types use Declarations
+from RattleLanguage.Value use Value, fits, from_bits, int, is_signed, to_bits, unsigned_of, width
+from RattleOwnership.Model use Model, number_of
+from RattleOwnership.References use scalar_model
+from RattleOwnership.Values use HasType, int_type, integer_of
+from RattleSep.Proofs.Operators use count_places-le, extracted-lt, from_places-lt
+from RattleSep.Statements.Scalars use typed_int
+from RattleSpecs.ThisTarget use ThisTarget, bits_in, usize_bits
+from native.Bits use two-pow-le-two-pow, two-pow-pos
+from native.Bool use ltb
+from native.Nat use div-add-mod, div-lt_iff_lt-mul, mod-eq_of_lt, mod-lt, pow-add
+from std.Bool use Bool, cond, false, false≢true, true
+from std.List use [], ◌∷◌
+from std.Option use some
+from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- ---- The number that a value holds
+
+small_fits : (ty : IntTy) (n : ℕ) → is_signed ty ≡ false → n < 2 ^ width ty → fits ty (pos n) ≡ true
+small_fits u8 n _ small = grind_qf only small
+small_fits _ n plain small = grind_qf only (plain, small)
+
+pub below : (ty : IntTy) (n : ℤ)
+    → is_signed ty ≡ false
+    → fits ty n ≡ true
+    → (n ≡ pos (number_of (scalar_model (int ty n))))
+      × number_of (scalar_model (int ty n)) < 2 ^ width ty
+below u8 (pos n) _ inside = (refl, omega only ((fits_iff u8 (pos n)).0 inside).1)
+below ty (pos n) plain inside = (refl, grind_qf only (plain, inside, two-pow-pos (width ty)))
+below u8 (negsuc n) _ inside = absurd (omega only ((fits_iff u8 (negsuc n)).0 inside).0)
+below ty (negsuc n) plain inside = absurd (grind_qf only (plain, (fits_iff ty (negsuc n)).0 inside))
+
+pub record IsWord (ty : IntTy) (m : Model) (v : Value) : Type 0 where
+  pub value_is : v ≡ int ty (pos (number_of m))
+  pub fitting : number_of m < 2 ^ width ty
+
+abbrev pub number : {ty : IntTy} {m : Model} {v : Value} → IsWord ty m v → ℕ
+number {m} _ = number_of m
+
+pub a_word : (ty : IntTy) (m : Model) (v : Value)
+    → is_signed ty ≡ false
+    → v ≡ int ty (integer_of v)
+    → fits ty (integer_of v) ≡ true
+    → scalar_model v ≡ m
+    → IsWord ty m v
+a_word ty m v plain is_int inside is_model =
+    let (is_pos, small) = below ty (integer_of v) plain inside in
+    let same : number_of (scalar_model (int ty (integer_of v))) ≡ number_of m =
+      ap number_of (ap scalar_model (sym is_int) ∙ is_model) in
+    record {
+      value_is = is_int ∙ ap (int ty) (is_pos ∙ ap pos same);
+      fitting = subst (λ n. n < 2 ^ width ty) same small;
+    }
+
+pub held : ⦃D : Declarations⦄ (ty : IntTy) {m : Model} {v : Value}
+    → is_signed ty ≡ false
+    → HasType (int_type ty) v
+    → scalar_model v ≡ m
+    → IsWord ty m v
+held ty plain typed is_model = a_word ty _ _ plain (typed_int typed).0 (typed_int typed).1 is_model
+
+-- ---- The type `usize`, whose width a contract calls `usize_bits`
+
+pub word_is_unsigned : (target : Target) → is_signed (unsigned_word target) ≡ false
+word_is_unsigned target =
+    elim target.pointer_size
+      as (λ size. is_signed (unsigned_word (record target { pointer_size = size })) ≡ false) [
+        | bits32 ↦ refl
+        | bits64 ↦ refl
+      ]
+
+mod _ ⦃this : ThisTarget⦄ where
+  word_bits : width (unsigned_word this.target) ≡ usize_bits
+  unfolding usize_bits
+  word_bits = by_size this.target.pointer_size
+    where
+      by_size : (size : PointerSize)
+          → width (unsigned_word (record this.target { pointer_size = size })) ≡ bits_in size
+      by_size bits32 = refl
+      by_size bits64 = refl
+
+  pub bits_are :
+      {target : Target} → target ≡ this.target → width (unsigned_word target) ≡ usize_bits
+  bits_are same = ap (λ t. width (unsigned_word t)) same ∙ word_bits
+
+mod _ (ty : IntTy) (plain : is_signed ty ≡ false) where
+  pub bits_of : (n : ℕ) → n < 2 ^ width ty → to_bits ty (pos n) ≡ n
+  bits_of n small = mod-eq_of_lt small
+
+  pub of_bits : (n : ℕ) → n < 2 ^ width ty → from_bits ty n ≡ pos n
+  of_bits n small = λ i. cond (small_fits ty n plain small i) (pos n) (difference n (2 ^ width ty))
+
+  -- ---- The operations
+
+  pub on_bits : (f : ℕ → ℕ → ℕ) (a b : ℕ)
+      → a < 2 ^ width ty
+      → b < 2 ^ width ty
+      → f a b < 2 ^ width ty
+      → number_of (scalar_model (int ty (bitwise f ty (pos a) (pos b)))) ≡ f a b
+  on_bits f a b short_a short_b short =
+      ap (λ n. number_of (scalar_model (int ty (from_bits ty n))))
+        (ap₂ f (bits_of a short_a) (bits_of b short_b))
+      ∙ ap (λ n. number_of (scalar_model (int ty n))) (of_bits (f a b) short)
+
+  pub deposit : (a b : ℕ)
+      → a < 2 ^ width ty
+      → b < 2 ^ width ty
+      → number_of (scalar_model (int ty (bitwise (deposited (width ty)) ty (pos a) (pos b))))
+        ≡ deposited (width ty) a b
+  deposit a b short_a short_b =
+      on_bits (deposited (width ty)) a b short_a short_b (from_places-lt (width ty) _)
+
+  pub extract : (a b : ℕ)
+      → a < 2 ^ width ty
+      → b < 2 ^ width ty
+      → number_of (scalar_model (int ty (bitwise (extracted (width ty)) ty (pos a) (pos b))))
+        ≡ extracted (width ty) a b
+  extract a b short_a short_b =
+      let fewer = two-pow-le-two-pow _ _ (count_places-le (width ty) (bit_at b)) in
+      on_bits (extracted (width ty)) a b short_a short_b
+        (omega only (extracted-lt (width ty) a b, fewer))
+
+  pub product : (a b : ℕ)
+      → a < 2 ^ width ty
+      → b < 2 ^ width ty
+      → number_of (scalar_model
+          (int ty (bitwise (carryless_product (width ty)) ty (pos a) (pos b))))
+        ≡ carryless_product (width ty) a b
+  product a b short_a short_b =
+      on_bits (carryless_product (width ty)) a b short_a short_b (from_places-lt (width ty) _)
+
+  -- What a funnel shift gives before it is cut to the type's width.
+  abbrev pub shifted : (high low place : ℕ) → ℤ
+  shifted high low place =
+      pos ((to_bits ty (pos high) * 2 ^ width ty + to_bits ty (pos low)) / 2 ^ place)
+
+  pub funnels : (to_the_left : Bool) (amount_ty : IntTy) (high low amount : ℕ)
+      → amount < width ty
+      → funnel_value to_the_left [ int ty (pos high), int ty (pos low), int amount_ty (pos amount) ]
+        ≡ some (int ty (wrap ty (shifted high low (cond to_the_left (width ty - amount) amount))))
+  funnels to_the_left _ high low amount short =
+      let place = cond to_the_left (width ty - amount) amount in
+      let inside : ltb amount (width ty) ≡ true = grind_qf only short in
+      λ i. bind (only_if (eqb_IntTy_refl ty i) (pos low)) λ second. only_if (inside i) (
+        int ty
+          (wrap ty (pos ((to_bits ty (pos high) * 2 ^ width ty + to_bits ty second) / 2 ^ place))))
+
+  pub funneled : (high low place : ℕ)
+      → high < 2 ^ width ty
+      → low < 2 ^ width ty
+      → number_of (scalar_model (int ty (wrap ty (shifted high low place))))
+        ≡ (high * 2 ^ width ty + low) / 2 ^ place % 2 ^ width ty
+  funneled high low place short_high short_low =
+      let whole = λ (h l : ℕ). (h * 2 ^ width ty + l) / 2 ^ place % 2 ^ width ty in
+      ap (λ n. number_of (scalar_model (int ty n))) (of_bits _ (mod-lt _ (two-pow-pos (width ty))))
+      ∙ ap₂ whole (bits_of high short_high) (bits_of low short_low)
+
+  -- ---- A product of twice the width
+
+  pub own_type : unsigned_of ty ≡ ty
+  own_type = by_type ty plain
+    where
+      by_type : (own : IntTy) → is_signed own ≡ false → unsigned_of own ≡ own
+      by_type u8 _ = refl
+      by_type u16 _ = refl
+      by_type u32 _ = refl
+      by_type u64 _ = refl
+      by_type u128 _ = refl
+      by_type _ never = absurd (false≢true (sym never))
+
+  pub both_halves : (a b : ℕ)
+      → a < 2 ^ width ty
+      → b < 2 ^ width ty
+      → wide_values widening_carryless_mul [ int ty (pos a), int ty (pos b) ]
+        ≡ halves ty (pos (carryless_product (2 * width ty) a b))
+  both_halves a b short_a short_b =
+      (λ i.
+        bind (only_if (eqb_IntTy_refl ty i) (pos b))
+          λ c. int_wide widening_carryless_mul ty (pos a) c [])
+      ∙ λ i.
+          halves ty
+            (pos (carryless_product (2 * width ty) (bits_of a short_a i) (bits_of b short_b i)))
+
+  pub halves_fit : (a b : ℕ)
+      → let whole = carryless_product (2 * width ty) a b in
+        whole % 2 ^ width ty < 2 ^ width ty × whole / 2 ^ width ty < 2 ^ width ty
+  halves_fit a b =
+      let count = width ty in
+      let whole = carryless_product (2 * count) a b in
+      let squared : 2 ^ (2 * count) ≡ 2 ^ count * 2 ^ count =
+        ap (λ n. 2 ^ n) {x = 2 * count} {y = count + count} (omega only) ∙ pow-add 2 count count in
+      let short : whole < 2 ^ count * 2 ^ count =
+        subst (λ n. whole < n) squared (from_places-lt (2 * count) _) in
+      (mod-lt whole (two-pow-pos count), (div-lt_iff_lt-mul (two-pow-pos count)).1 short)
+
+  pub fits_word : (n : ℕ) → n < 2 ^ width ty → fits ty (pos n) ≡ true
+  fits_word n = small_fits ty n plain
+
+pub joined : (unit whole : ℕ) → whole % unit + whole / unit * unit ≡ whole
+joined unit whole = grind_qf only (div-add-mod whole unit)

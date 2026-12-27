@@ -1,0 +1,99 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Moving bits by a mask, and funnel shifts, agree with a loop over the bits at each width.
+
+#![dialect(Rust)]
+
+struct Random(u64);
+
+impl Random {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_mul(0x5851_f42d_4c95_7f2d).wrapping_add(1);
+        self.0 ^ self.0 >> 29
+    }
+
+    fn wide(&mut self) -> u128 {
+        (self.next() as u128) << 64 | self.next() as u128
+    }
+}
+
+macro_rules! agrees {
+    ($($name:ident: $T:ident, $amounts:expr;)*) => {$(
+        // O3 declines a function with these operations on a `u128`, so the others stay out of its way.
+        #[inline(never)]
+        fn $name(a: u128, b: u128) {
+            let (a, b) = (a as $T, b as $T);
+            let (mut spread, mut packed): ($T, $T) = (0, 0);
+            let mut from = 0;
+            for place in 0..$T::BITS {
+                if b >> place & 1 == 1 {
+                    spread |= (a >> from % $T::BITS & 1) << place;
+                    packed |= (a >> place & 1) << from % $T::BITS;
+                    from += 1;
+                }
+            }
+            assert!(a.bit_deposit(b) == spread);
+            assert!(a.bit_extract(b) == packed);
+
+            assert!(a.funnel_shl(b, 0) == a);
+            assert!(a.funnel_shr(b, 0) == b);
+            let mut amount = 1;
+            while amount < $amounts {
+                let rest = $T::BITS - amount;
+                assert!(a.funnel_shl(b, amount) == a << amount | b >> rest);
+                assert!(a.funnel_shr(b, amount) == b >> amount | a << rest);
+                amount += 1;
+            }
+        }
+    )*};
+}
+
+agrees! {
+    at_8: u8, 8;
+    at_16: u16, 16;
+    at_32: u32, 32;
+    at_64: u64, 64;
+    at_128: u128, 128;
+    // A proof knows only that a word has 32 or 64 bits.
+    at_word: usize, 32;
+}
+
+fn at_each_width(a: u128, b: u128) {
+    at_8(a, b);
+    at_16(a, b);
+    at_32(a, b);
+    at_64(a, b);
+    at_128(a, b);
+    at_word(a, b);
+}
+
+/// Computed by another program.
+fn known() {
+    assert!(0x414c_343cu32.bit_deposit(0x7ed4_d57b) == 0x3050_8078);
+    assert!(0x414c_343cu32.bit_extract(0x7ed4_d57b) == 0x0010_299c);
+    assert!(0x7311_d8a3_c2ce_6f44u64.bit_deposit(0xc9e9_c616_612e_7696) == 0xc021_8214_210e_5010);
+    assert!(0x7311_d8a3_c2ce_6f44u64.bit_extract(0xc9e9_c616_612e_7696) == 0x50e1_8fb2);
+    assert!(0x414c_343cu32.funnel_shl(0x1e2f_eb89, 15) == 0x1a1e_0f17);
+    assert!(0x414c_343cu32.funnel_shr(0x1e2f_eb89, 15) == 0x6878_3c5f);
+}
+
+const AT_COMPILE_TIME: [u8; 4] = [
+    0b101u8.bit_deposit(0b1101_0000),
+    0b1001_0110u8.bit_extract(0b1101_0000),
+    0x12u8.funnel_shl(0xab, 3),
+    0x12u8.funnel_shr(0xab, 4),
+];
+
+fn main() {
+    let mut random = Random(1);
+    for _ in 0..8 {
+        at_each_width(random.wide(), random.wide());
+    }
+    for edge in [0, 1, u128::MAX, 1 << 127] {
+        at_each_width(edge, random.wide());
+        at_each_width(random.wide(), edge);
+    }
+    known();
+    assert!(AT_COMPILE_TIME == [0b1001_0000, 0b101, 0x95, 0x2a]);
+}

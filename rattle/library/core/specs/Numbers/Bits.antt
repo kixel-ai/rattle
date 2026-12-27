@@ -6,6 +6,8 @@
 from Prim.Native.Nat use log2, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
 from RattleIeee.Bits use of_bits, to_bits
 from RattleIeee.Float use Float, binary32
+-- Bits by a mask, and products whose additions are exclusive ors.
+pub from RattleLanguage.Bits use carryless_product, deposited, extracted
 from native.List use length
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
@@ -56,6 +58,13 @@ rotate_right width n amount =
 
 abbrev pub rotate_left : (width n amount : ℕ) → ℕ
 rotate_left width n amount = rotate_right width n (width - amount % width)
+
+-- One number of `2 * width` bits is shifted, and gives its high half or its low half.
+abbrev pub funnel_left : (width high low amount : ℕ) → ℕ
+funnel_left width high low amount = (high * 2 ^ width + low) / 2 ^ (width - amount) % 2 ^ width
+
+abbrev pub funnel_right : (width high low amount : ℕ) → ℕ
+funnel_right width high low amount = (high * 2 ^ width + low) / 2 ^ amount % 2 ^ width
 
 abbrev pub of_f32 : Float → ℕ
 of_f32 = to_bits binary32

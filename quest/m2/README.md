@@ -1,8 +1,8 @@
-# AnTT soundness hardening and verified O3 codegen
+# AnTT soundness hardening, verified O3 codegen, and Linux io_uring
 
 ## Goal
 
-Harden AnTT's weakest trust boundaries by closing the open `F` (false-statement) cache and elaborator soundness bugs recorded in [`antt/docs/soundness-record.md`](/antt/docs/soundness-record.md), and finish triaging `origin/perf` by re-proving (or explicitly dropping) its 3 parked O3 codegen commits.
+Harden AnTT's weakest trust boundaries by closing the open `F` (false-statement) cache and elaborator soundness bugs recorded in [`antt/docs/soundness-record.md`](/antt/docs/soundness-record.md), finish triaging `origin/perf` by re-proving (or explicitly dropping) its 3 parked O3 codegen commits, and formally model/expose Linux `io_uring` (`#10`) for high-throughput native x86-64 relays.
 
 Non-goals: rewriting AnTT's proved kernel Lean proof (unpublished upstream) or adding new axioms to Rattle's logic/stdlib.
 

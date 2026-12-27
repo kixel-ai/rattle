@@ -169,7 +169,7 @@ A crate's `default_tactic` is `auto` or one of the sets that add to it.
 - `transmute` compares the two sizes as it runs. No access is volatile.
 - A constant is computed at other addresses than the program has. So a raw pointer's `is_null`, `wrapping_add`, `wrapping_sub` and `wrapping_offset`, and `NonNull::new`, aren't `const`. Unsafe code can still tell the two apart, by making a pointer from other pointers' bytes.
 - A constant's code can use `transmute`, `zeroed` and a `MaybeUninit`, but its value can't hold a `MaybeUninit` that has been written. Few of `ptr`'s functions are `const`.
-- Of `hint`'s functions only `spin_loop` and `black_box` do anything.
+- Of `hint`'s functions only `spin_loop`, `black_box` and, at O3, `prefetch` do anything.
 - A goal has only bounds for `size_of` and `align_of`. For the number itself, name it in a constant, as `library/core/tests/sizes` does.
 - `size_of_val` and `align_of_val` take no slice or text, and there is no raw pointer to a slice. `Cell::from_mut` isn't `const`, takes no slice, and says nothing of the value that it leaves. A function pointer can't be cast to a number, so call `ptr::fn_addr`. Only the dialect's traits compare or hash one. An `extern` one can't be compared or hashed, or passed to `fn_addr` or `fn_addr_eq`.
 - `needs_drop` asks for `Drop`, and is `false` only for a type that is dropped because it is `Copy`, and for tuples, arrays, cells and the types that show their fields, such as `Option` and `Result`, of such types. It is also `false` of a `MaybeUninit`, though a constant can't drop one whose value isn't `Copy`. An `UnsafeCell` answers as its value does. A `move` closure that borrows a `ManuallyDrop` field that isn't `Copy`, of a type with a destructor, takes the whole value.

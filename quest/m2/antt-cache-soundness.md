@@ -2,7 +2,7 @@
 
 ## Goal
 
-Eliminate the open `F` (false-statement) cache soundness bugs documented in [`antt/docs/soundness-record.md`](/antt/docs/soundness-record.md#L19-L40) (`C93`, `C104`, `C117`, `C125`) with automated regression tests, so warm-cache and incremental AnTT/Rattle proving fails closed against stale steps, concurrent writes, truncated hashes, and unlisted pass-through axioms.
+Eliminate the open `F` (false-statement) cache soundness bugs documented in [`antt/docs/soundness-record.md`](/antt/docs/soundness-record.md#L18-L25) (`C93`, `C104`, `C117`, `C125`) with automated regression tests, so warm-cache and incremental AnTT/Rattle proving fails closed against stale steps, concurrent writes, truncated hashes, and unlisted pass-through axioms.
 
 Non-goals: modifying AnTT's core type theory or closing elaborator-layer `F` bugs (owned by [`/quest/m2/antt-elaborator-axiom-soundness.md`](/quest/m2/antt-elaborator-axiom-soundness.md)).
 

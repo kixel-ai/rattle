@@ -17,7 +17,8 @@ PR #6 modified `rattle/compiler/lower`, `rattle/compiler/body`, `rattle/referenc
   - `//tests/programs/allowing/fallible_collections/...`
 - **Compiler proofs:** Run `bazel test //compiler:proved //compiler:verdicts` on `x86_64-linux` (specifically covering `driver`, `cli`, and `prover` against the updated `body`/`lower`), fixing any proof or spec breakage without adding axioms or unproved modules.
 - **Bootstrap verification & documentation:**
-  - Verify the two-step bootstrap path starting from a pre-PR-#6 compiler (build stage at `b3c879a96`, then build `HEAD`) and confirm single-step `./bootstrap.sh build/rattle` from a `HEAD` compiler produces byte-identical stages 4 and 5 (`diff --recursive --brief build/stage4 build/stage5`).
+  - Run one clean from-source `./bootstrap.sh` with **no compiler argument** on `x86_64-linux` so stage 1 exercises AnTT + `rattle/reference` (which PR #6 modified) and confirm stages 4 and 5 match byte-for-byte (`diff --recursive --brief build/stage4 build/stage5`).
+  - Also verify the two-step migration path starting from a pre-PR-#6 compiler (build stage at `b3c879a96`, then build `HEAD`) and single-step `./bootstrap.sh build/rattle` from a `HEAD` compiler.
   - Document the pre-PR-#6 -> post-PR-#6 bootstrap step in [`rattle/bootstrap/README.md`](/rattle/bootstrap/README.md) so future bootstraps from older pinned binaries don't fail mysteriously.
 
 ## Hosts

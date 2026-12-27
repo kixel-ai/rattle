@@ -15,7 +15,7 @@ Non-goals: touching `rattle/compiler/backend/codegen/optimizing/` O3 passes (par
 - **Verification & gating:**
   - Audit each commit and author any missing `.antt` proofs for `encoding`, `bodies`, `abi/layout`, and `interpreter` (only `41630c33c` currently includes a proof edit).
   - Run `bazel test //compiler:proved //compiler:verdicts` plus `//compiler/backend/abi/layout/...`, `//compiler/encoding/...`, and `//compiler/interpreter/...` tests.
-  - Verify interface/MIR byte-for-byte parity on `library/core..std` against `main` so encoding optimizations cannot change emitted MIR or interfaces.
+  - Verify interface/MIR payload byte-for-byte parity on `library/core..std` against `main` **after stripping each file's header** (since `rattle/compiler/cli/src/header.rt` embeds the compiler's own source hash in every header) so encoding optimizations cannot alter emitted MIR or interfaces.
   - Drop any individual commit whose proof obligation is disproportionate to its measured speedup, noting the decision in the PR.
 
 ## Related

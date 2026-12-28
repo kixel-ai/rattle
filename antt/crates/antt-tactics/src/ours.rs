@@ -37,6 +37,15 @@ by_spelling!(omega(), reify(), rw(back), search(), simp());
 
 pub use {grind::OPTIONS as OF_GRIND, search::OPTIONS as OF_SEARCH};
 
+/// The display mode of a refusal, shared by the tactic, the formatter and
+/// both caches that can replay an already formatted refusal.
+pub fn concise_goals() -> bool {
+    static CONCISE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *CONCISE.get_or_init(|| {
+        std::env::var_os("ANTT_CONCISE_GOALS").is_some_and(|v| !v.is_empty() && v != "0")
+    })
+}
+
 /// The prelude's lemmas that tactics name by themselves, beside the theorems of arithmetic.
 pub fn lemmas_named() -> impl Iterator<Item = String> {
     let levels = hlevel::LEVELS.map(|it| format!("Prim.Derive.{it}"));

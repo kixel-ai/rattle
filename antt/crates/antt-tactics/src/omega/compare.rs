@@ -104,7 +104,15 @@ impl Call<'_, '_, '_> {
         }
         let info = m.data(data);
         let (con_count, first_con) = (info.cons.len() as u32, info.first_con);
-        if !(2..=4).contains(&con_count) {
+        // apart_constructors builds one constant arm per constructor. Even
+        // an unused constructor with a field would require a function here.
+        if !(2..=4).contains(&con_count)
+            || info.sorts.len() != 1
+            || info
+                .cons
+                .iter()
+                .any(|c| !c.fields.is_empty() || c.dims != 0)
+        {
             return None;
         }
         let levels = m.levels(&[]);
@@ -183,7 +191,14 @@ impl Call<'_, '_, '_> {
                     let part = m.elim_part(cases, Some(esort));
                     let edata = DataId(m.aux(part));
                     let einfo = m.data(edata);
-                    if !einfo.params.is_empty() || einfo.levels > 0 || einfo.sorts.len() != 1 {
+                    if !einfo.params.is_empty()
+                        || einfo.levels > 0
+                        || einfo.sorts.len() != 1
+                        || einfo
+                            .cons
+                            .iter()
+                            .any(|c| !c.fields.is_empty() || c.dims != 0)
+                    {
                         return None;
                     }
                     let (_, shared) = m.function(part);

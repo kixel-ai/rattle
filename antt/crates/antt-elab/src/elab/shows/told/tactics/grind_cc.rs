@@ -14,14 +14,8 @@ use crate::matter::{self, Datum, NamedItem, Part, ShownTerm};
 use crate::message::{Parts, words};
 use crate::report::NoteKind;
 use crate::tactic::At;
+use antt_tactics::ours::concise_goals as concise;
 use antt_terms::syntax::{Ix, Tm as K, TmId};
-
-/// Whether refusals are shown concisely (`ANTT_CONCISE_GOALS` set to a non-empty value other than
-/// `0`), matching `grind`'s own showing in `antt-tactics`: value rows and the goal part clip at
-/// 120 bytes, pairs at 60, and at most 4 pairs are said.
-fn concise() -> bool {
-    std::env::var_os("ANTT_CONCISE_GOALS").is_some_and(|v| !v.is_empty() && v != "0")
-}
 
 fn shown_bytes() -> u32 {
     if concise() { 120 } else { 400 }

@@ -3968,6 +3968,15 @@ from std.Logic use ◌⊎◌, ◌↔◌
 from std.Bool use true, false, not
 from native.Bool use leb, ltb, eqb
 
+mod _ (a b c : ℕ) (f : ℕ → ℕ)
+    (rule : (x : ℕ) → leb x b ≡ true → x ≤ c → f x ≤ c) where
+  at_hand : leb a b ≡ true → b ≤ c → f a ≤ c
+  at_hand h k = omega (arith, rule)
+
+mod _ (a b c : ℕ) (rule : leb a b ≡ true → c ≤ 5) where
+  forward : leb a b ≡ true → c ≤ 5
+  forward h = omega (arith, rule)
+
 leb_true_iff : (m n : ℕ) → (leb m n ≡ true) ↔ (m ≤ n)
 leb_true_iff m n = omega arith
 
@@ -4033,6 +4042,21 @@ raw_gt a b = omega arith
 from std.Bool use true, false
 from native.Bool use leb, ltb
 
+from Prim.Native.Nat use compare, Ordering
+
+data Choice : Type 0 where
+  yes : Choice
+  no : Choice
+  other : ℕ → Choice
+
+abbrev choose : Ordering → Choice
+choose Ordering.lt = yes
+choose Ordering.eq = yes
+choose Ordering.gt = no
+
+unsupported : (a b : ℕ) → choose (compare a b) ≡ yes → a ≤ b
+unsupported a b h = omega arith
+
 bad1 : (a b : ℕ) → leb a b ≡ true → a < b
 bad1 a b h = omega arith
 
@@ -4040,5 +4064,6 @@ bad2 : (a b : ℕ) → ltb a b ≡ false → b < a
 bad2 a b h = omega arith
 ";
     let said = check("compare-bad", bad);
-    assert!(said.contains("2 rejected"), "{said}");
+    assert!(said.contains("3 rejected"), "{said}");
+    assert!(said.contains("TacticRefused: in `unsupported`"), "{said}");
 }

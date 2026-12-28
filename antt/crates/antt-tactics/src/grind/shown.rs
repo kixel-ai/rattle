@@ -15,17 +15,9 @@ use super::terms::{Code, Head, N};
 use super::trail::kept;
 use crate::no::Part;
 use crate::omega::kit::{K, Numerals};
+use crate::ours::concise_goals as concise;
 use antt_values::cube::FIELDS;
 use antt_values::{Cx, DefId, Entry, Name, Node, Scope, Set, Tag, Val, View};
-
-/// Whether refusals are shown concisely (`ANTT_CONCISE_GOALS` set to a non-empty value other than
-/// `0`): fewer terms, clipped shorter. The default (unset) keeps the full showing.
-fn concise() -> bool {
-    static CONCISE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *CONCISE.get_or_init(|| {
-        std::env::var_os("ANTT_CONCISE_GOALS").is_some_and(|v| !v.is_empty() && v != "0")
-    })
-}
 
 /// A term above `long()` nodes is left out, one up to `short()` counts as short, and so many bytes of a
 /// term are shown.

@@ -198,36 +198,6 @@ fn report(tag: &str, text: &str) -> BTreeMap<String, (String, String, String)> {
     declarations.iter().map(of).collect()
 }
 
-/// Like `report`, with extra environment for the `antt` process (e.g. `ANTT_CONCISE_GOALS`).
-fn report_env(
-    tag: &str,
-    text: &str,
-    envs: &[(&str, &str)],
-) -> BTreeMap<String, (String, String, String)> {
-    let out = run_with_env(
-        &["report"],
-        tag,
-        &[("Lib.antt", &format!("{HEAD}{text}"))],
-        envs,
-    );
-    let doc: serde_json::Value = serde_json::from_slice(&out.stdout).expect("stdout is JSON");
-    let text = |v: &serde_json::Value| {
-        let words = v.as_str().unwrap_or("").split_whitespace();
-        words.collect::<Vec<_>>().join(" ")
-    };
-    let declarations = doc["declarations"].as_array().expect("declarations");
-    let of = |d: &serde_json::Value| {
-        let first = &d["errors"][0];
-        let said = (
-            text(&d["status"]),
-            text(&first["matter"]["code"]),
-            text(&first["message"]),
-        );
-        (text(&d["name"]), said)
-    };
-    declarations.iter().map(of).collect()
-}
-
 /// The kernel's steps for each declaration that is admitted.
 fn kernel_steps(tag: &str, text: &str) -> BTreeMap<String, u64> {
     steps_of("kernel", tag, text)
@@ -255,15 +225,24 @@ fn run_as(command: &str, tag: &str, files: &[(&str, &str)]) -> std::process::Out
 }
 
 fn run_with(words: &[&str], tag: &str, files: &[(&str, &str)]) -> std::process::Output {
-    run_with_env(words, tag, files, &[])
+    let dir = scratch(tag, files);
+    let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+    // (one cache for the whole test program: the libraries are elaborated once)
+    let out = Command::new(common::antt_program())
+        .env(
+            "ANTT_CACHE_DIR",
+            tmp.join(format!("grind-cache-{}", std::process::id())),
+        )
+        .env("ANTT_CACHE_DEBUG", "1")
+        .args(words)
+        .arg(dir.join("Lib.antt"))
+        .output()
+        .expect("antt runs");
+    let _ = std::fs::remove_dir_all(&dir);
+    out
 }
 
-fn run_with_env(
-    words: &[&str],
-    tag: &str,
-    files: &[(&str, &str)],
-    envs: &[(&str, &str)],
-) -> std::process::Output {
+fn scratch(tag: &str, files: &[(&str, &str)]) -> PathBuf {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
@@ -283,20 +262,7 @@ fn run_with_env(
     for (name, text) in files {
         std::fs::write(dir.join(name), text).unwrap();
     }
-    // (one cache for the whole test program: the libraries are elaborated once)
-    let out = Command::new(common::antt_program())
-        .env(
-            "ANTT_CACHE_DIR",
-            tmp.join(format!("grind-cache-{}", std::process::id())),
-        )
-        .env("ANTT_CACHE_DEBUG", "1")
-        .envs(envs.iter().copied())
-        .args(words)
-        .arg(dir.join("Lib.antt"))
-        .output()
-        .expect("antt runs");
-    let _ = std::fs::remove_dir_all(&dir);
-    out
+    dir
 }
 
 /// Each goal as a declaration `g0`, `g1`, … that `grind list` is to prove: the goal, with its status, code and words.
@@ -2175,18 +2141,30 @@ fn concise_refusals_are_shorter() {
     let text = format!(
         "t : (f : ℕ → ℕ) (a b : ℕ) → {far}f ({long}) ≤ 3 → sealed b ≤ 3\nt f a b = grind arith\n"
     );
-    let full = report("concise-off", &text)["t"].2.clone();
-    let concise = report_env("concise-on", &text, &[("ANTT_CONCISE_GOALS", "1")])["t"]
-        .2
-        .clone();
-    let empty = report_env("concise-empty", &text, &[("ANTT_CONCISE_GOALS", "")])["t"]
-        .2
-        .clone();
+    let dir = scratch("concise", &[("Lib.antt", &format!("{HEAD}{text}"))]);
+    let refusal = |mode: &str| {
+        let out = Command::new(common::antt_program())
+            .env("ANTT_CACHE_DIR", dir.join("cache"))
+            .env("ANTT_CONCISE_GOALS", mode)
+            .arg("check")
+            .arg(&dir)
+            .output()
+            .unwrap();
+        let said = String::from_utf8(out.stdout).unwrap();
+        assert!(!out.status.success() && said.contains("grind"), "{said}");
+        said
+    };
+    // Change only the display mode on an already checked project. A module
+    // or declaration reused with the other mode would show the old rows.
+    let full = refusal("0");
+    let short = refusal("1");
+    let again = refusal("");
+    assert_eq!(full, again);
     assert!(
-        concise.len() < full.len(),
-        "concise: {concise}\nfull: {full}"
+        short.len() < full.len(),
+        "full: {full}\nshort: {short}\nfull again: {again}"
     );
-    assert_eq!(empty, full);
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 /// A shut definition in the goal or in a hypothesis is tried on an `unfolding` line; in a signature, where no line serves, it is named.
@@ -13716,6 +13694,21 @@ by_steps = refl
     for name in ["is_7", "left", "by_steps"] {
         assert_eq!(said[name].0, "admitted", "{name}: {}", said[name].2);
     }
+}
+
+#[test]
+fn an_equation_rule_can_ask_for_denials_at_the_wanted_pair() {
+    let said = report(
+        "ext-with-denials",
+        "
+mod _ (Key : Type 0) (lt : Key → Key → Type 0) (f : Key → ℕ)
+    (same : (x y : Key) → ¬ (lt x y) → ¬ (lt y x) → x ≡ y)
+    (none_less : (x y : Key) → lt x y → ⊥) where
+  agrees : (x y : Key) → f x ≡ f y
+  agrees x y = grind (same, none_less)
+",
+    );
+    assert_eq!(said["agrees"].0, "admitted", "{said:?}");
 }
 
 /// Same-base numeral powers past `FACTORS`, multi-quotient Euclidean mod uniqueness, and generic denial-premise / extensionality turning.

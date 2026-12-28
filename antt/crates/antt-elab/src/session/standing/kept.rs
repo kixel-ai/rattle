@@ -9,13 +9,15 @@ use crate::artifact::{Head, Says};
 use crate::wire::Wire;
 
 pub(crate) struct KeptRefusals {
+    /// Display mode in which the refusal rows were clipped.
+    concise: bool,
     /// the `head` line of the checked file that was written with them
     head: Vec<u8>,
     /// the reports of all that was not admitted, as they stood when the check was over
     pub rows: Vec<DeclReport>,
 }
 
-crate::wire!(struct KeptRefusals { head, rows });
+crate::wire!(struct KeptRefusals { concise, head, rows });
 
 /// What such a saying begins with. The bytes follow, a character for each: eight for [`room`], the value, and eight for a checksum.
 const MARK: &str = "kept ";
@@ -93,7 +95,9 @@ impl KeptRefusals {
     }
 
     pub(crate) fn read(saying: &str) -> Option<KeptRefusals> {
-        read_as(MARK, saying).filter(|kept: &KeptRefusals| !kept.rows.is_empty())
+        read_as(MARK, saying).filter(|kept: &KeptRefusals| {
+            kept.concise == antt_tactics::ours::concise_goals() && !kept.rows.is_empty()
+        })
     }
 
     /// Whether the checked file that begins with `file` is the one that they were written with.
@@ -112,7 +116,11 @@ impl KeptRefusals {
             row
         }));
         let head = Vec::new();
-        Some(KeptRefusals { head, rows })
+        Some(KeptRefusals {
+            concise: antt_tactics::ours::concise_goals(),
+            head,
+            rows,
+        })
     }
 
     /// The refusals of `report` as a line says them. `None`: one of them cannot be read back, or a declaration that was not admitted, or that the file states as refused (`refused`), would come back with no row.
@@ -140,6 +148,7 @@ impl KeptRefusals {
             row
         });
         let kept = KeptRefusals {
+            concise: antt_tactics::ours::concise_goals(),
             head: crate::artifact::seal_of(file)?.to_vec(),
             rows: rows.collect(),
         };

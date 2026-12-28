@@ -578,13 +578,15 @@ impl Search<'_, '_, '_> {
     /// Classifies a lemma into its turning role (shared with `omega`): forward denial rule, backward non-number equation rule, or
     /// key/atom lemma. Computed once when the lemma is read.
     pub(super) fn role_of(&mut self, it: &Lemma) -> TurnRole<St, (N, N)> {
-        if let Some(pattern) = self.denial_premise(it) {
+        // An extensionality rule can itself require denials. Try to prove
+        // them at a wanted equation even when neither is already at hand.
+        if let Some(pair) = self.ends_in_an_equation(it) {
+            TurnRole::Backward(pair)
+        } else if let Some(pattern) = self.denial_premise(it) {
             TurnRole::Forward {
                 pattern,
                 denied: true,
             }
-        } else if let Some((a, b)) = self.ends_in_an_equation(it) {
-            TurnRole::Backward((a, b))
         } else {
             TurnRole::AtAtoms
         }

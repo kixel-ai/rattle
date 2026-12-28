@@ -23,14 +23,14 @@ from RattleLanguage.Bits use
 from RattleLanguage.Floats use
     FloatTy, as_float, as_float_type, common_type, float_result, float_value, forget_nan, is_pattern
 from RattleLanguage.Options use bind, only_if, ◌>>=◌
-from RattleLanguage.Syntax use i16, i32, i64, u8, u16, u32
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Mode, Ty, UnaryOp, WideOp, abs, add, any_nan, bit_and, bit_deposit,
     bit_extract, bit_nand, bit_or, bit_xor, bool, canonical, carryless_mul, copy_sign, count_ones,
-    div, eq, ge, gt, i8, int, le, leading_zeros, lt, max, maximum, min, minimum, mul, ne, neg,
-    overflowing_add, overflowing_mul, overflowing_sub, raw_pointer, rem, reverse_bits, rotate_left,
-    rotate_right, saturating, shl, shr, sqrt, strict, sub, swap_bytes, three_way, to_whole,
-    trailing_zeros, unit, widening_carryless_mul, widening_mul, wrapping
+    div, eq, ge, gt, i16, i32, i64, i8, int, le, leading_zeros, lt, max, maximum, min, minimum, mul,
+    ne, neg, overflowing_add, overflowing_mul, overflowing_sub, raw_pointer, rem, reverse_bits,
+    rotate_left, rotate_right, saturating, shl, shr, sqrt, strict, sub, swap_bytes, three_way,
+    to_whole, trailing_zeros, u16, u32, u64, u8, unit, widening_carryless_mul, widening_mul,
+    wrapping
 from RattleLanguage.Value use
     Value, bits_type, bool, eqb_Format, eqb_IntTy, fits, float, from_bits, int, is_signed,
     max_value, min_value, no_provenance, ptr, to_bits, unit, unsigned_of, width
@@ -205,28 +205,44 @@ abbrev pub as_integer : IntTy → Value → Option ℤ
 as_integer ty (int own n) = only_if (eqb_IntTy own ty) n
 as_integer _ _ = none
 
--- Compute in the mathematical integers. A rounding bias must never wrap before division.
+-- ## Lanes of codecs
+
+-- These compute one lane from as many lanes of each vector as it takes. A sum, a product or a
+-- rounding bias never wraps on the way, and what they compute of these types fits a word.
+abbrev pub codec_lane : IntTy → Bool
+codec_lane i8 = true
+codec_lane u8 = true
+codec_lane i16 = true
+codec_lane u16 = true
+codec_lane i32 = true
+codec_lane u32 = true
+codec_lane _ = false
+
 abbrev pub average_lane : IntTy → Bool
 average_lane u8 = true
 average_lane u16 = true
 average_lane _ = false
 
-abbrev pub average : Ty → Value → Value → Option Value
-average (Ty.int ty) a b = do
-  x ← as_integer ty a
-  y ← as_integer ty b
-  only_if (average_lane ty) (int ty (floor_div (x +ℤ y +ℤ pos 1) 2))
+-- The mean, with ties rounded up.
+abbrev pub average : Ty → List Value → List Value → Option Value
+average (Ty.int ty) [ int own a ] [ int other b ] =
+    only_if (average_lane ty && eqb_IntTy own ty && eqb_IntTy other ty)
+      (int ty (floor_div (a +ℤ b +ℤ pos 1) 2))
 average _ _ _ = none
 
-abbrev pub narrow : Ty → Value → Option Value
-narrow (Ty.int ty) (int source n) = only_if (ltb (width ty) (width source)) (int ty (clamp ty n))
+abbrev pub narrows : (from to : IntTy) → Bool
+narrows from to = codec_lane from && ltb (width to) (width from)
+
+abbrev pub narrow : Ty → List Value → Option Value
+narrow (Ty.int ty) [ int own n ] = only_if (narrows own ty) (int ty (clamp ty n))
 narrow _ _ = none
 
--- Rounding to nearest with ties toward positive infinity. Dividing the power of two by two
--- also gives the right bias (zero) when the amount is zero.
-abbrev pub rounded_shift : Ty → Value → Value → Option Value
-rounded_shift (Ty.int ty) value (int _ amount) = bind (as_integer ty value) λ n.
-    shift strict ty amount λ k. floor_div (n +ℤ pos (2 ^ k / 2)) (2 ^ k)
+-- The nearest whole number, with ties rounded up. Half of `2 ^ 0` is 0, so an amount of zero
+-- changes nothing.
+abbrev pub rounded_shift : Ty → List Value → List Value → Option Value
+rounded_shift (Ty.int ty) [ int own n ] [ int other amount ] =
+    bind (only_if (codec_lane ty && eqb_IntTy own ty && eqb_IntTy other ty) amount)
+      λ by. shift strict ty by λ k. floor_div (n +ℤ pos (2 ^ k / 2)) (2 ^ k)
 rounded_shift _ _ _ = none
 
 abbrev pub product_lane : IntTy → Option IntTy
@@ -236,15 +252,14 @@ product_lane u16 = some u32
 product_lane i32 = some i64
 product_lane _ = none
 
-abbrev pub widened_product : Ty → Value → Value → Option Value
-widened_product (Ty.int ty) (int source x) b = do
-  wide ← product_lane source
-  y ← as_integer source b
-  only_if (eqb_IntTy wide ty) (int ty (x *ℤ y))
+abbrev pub widened_product : Ty → List Value → List Value → Option Value
+widened_product (Ty.int ty) [ int own a ] [ int other b ] =
+    bind (product_lane own)
+      λ wide. only_if (eqb_IntTy wide ty && eqb_IntTy other own) (int ty (a *ℤ b))
 widened_product _ _ _ = none
 
--- Word products can overflow only when both pairs consist of the most negative word.
--- Byte products have mixed signedness and saturate *after* adding the products.
+-- The sum of two products. Of words, it wraps, which takes four of the least number. Of bytes, it
+-- stops at the limits.
 abbrev pub pair_sum : Ty → List Value → List Value → Option Value
 pair_sum (Ty.int i32) [ int i16 a, int i16 c ] [ int i16 b, int i16 d ] =
     int_result wrapping i32 (a *ℤ b +ℤ c *ℤ d)
@@ -257,6 +272,10 @@ byte_distances [] [] = some 0
 byte_distances (int u8 a ∷ more) (int u8 b ∷ rest) =
     bind (byte_distances more rest) λ n. some (magnitude (a -ℤ b) + n)
 byte_distances _ _ = none
+
+abbrev pub distance_sum : Ty → List Value → List Value → Option Value
+distance_sum (Ty.int u64) left right = bind (byte_distances left right) λ n. some (int u64 (pos n))
+distance_sum _ _ _ = none
 
 abbrev pub carry_in : List Value → Option ℤ
 carry_in [] = some (pos 0)

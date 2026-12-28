@@ -3,10 +3,10 @@
 
 -- The operators at their edges.
 
-from Prim.Native.Nat use ◌^◌
+from Prim.Native.Nat use ◌-◌, ◌^◌
 from RattleIntegers.Integer use negative, pos
 from RattleLanguage.Operators use
-    average, binary_value, byte_distances, cast_value, constant_value, narrow, pair_sum,
+    average, binary_value, cast_value, constant_value, distance_sum, narrow, pair_sum,
     rounded_shift, truncated_value, unary_value, widened_product
 from RattleLanguage.Syntax use
     Ty, UnaryOp, abs, add, bit_and, bit_or, bit_xor, bool, count_ones, div, eq, ge, gt, i128, i16,
@@ -14,8 +14,8 @@ from RattleLanguage.Syntax use
     sub, trailing_zeros, u128, u16, u32, u64, u8, wrapping
 from RattleLanguage.Value use bool, int
 from std.Bool use false, true
-from std.Option use none, some
 from std.List use [], ◌∷◌
+from std.Option use none, some
 from std.Path use refl, ◌≡◌
 
 add_to_the_limit :
@@ -182,34 +182,76 @@ counting_trailing_zeros = refl
 zero_is_all_zeros : unary_value trailing_zeros (int u16 (pos 0)) ≡ some (int u16 (pos 16))
 zero_is_all_zeros = refl
 
-codec_average_rounds_up :
-    average (Ty.int u8) (int u8 (pos 255)) (int u8 (pos 0)) ≡ some (int u8 (pos 128))
-codec_average_rounds_up = refl
+-- ---- Codecs
 
-codec_narrow_saturates :
-    narrow (Ty.int u8) (int i16 (negative 1)) ≡ some (int u8 (pos 0))
-codec_narrow_saturates = refl
+average_rounds_up :
+    (average (Ty.int u8) [ int u8 (pos 255) ] [ int u8 (pos 0) ] ≡ some (int u8 (pos 128)))
+    × (average (Ty.int u16) [ int u16 (pos 65535) ] [ int u16 (pos 65535) ]
+        ≡ some (int u16 (pos 65535)))
+average_rounds_up = (refl, refl)
 
-codec_rounding_shift_biases_once :
-    rounded_shift (Ty.int i8) (int i8 (negative 3)) (int u8 (pos 1))
-    ≡ some (int i8 (negative 1))
-codec_rounding_shift_biases_once = refl
+no_average_of_signed_lanes : average (Ty.int i8) [ int i8 (pos 1) ] [ int i8 (pos 1) ] ≡ none
+no_average_of_signed_lanes = refl
 
-codec_widening_product_is_exact :
-    widened_product (Ty.int u16) (int u8 (pos 200)) (int u8 (pos 2))
-    ≡ some (int u16 (pos 400))
-codec_widening_product_is_exact = refl
+narrowing_stops_at_the_limits :
+    (narrow (Ty.int u8) [ int i16 (negative 1) ] ≡ some (int u8 (pos 0)))
+    × (narrow (Ty.int u8) [ int i16 (pos 256) ] ≡ some (int u8 (pos 255)))
+    × (narrow (Ty.int i8) [ int i16 (negative 32768) ] ≡ some (int i8 (negative 128)))
+    × (narrow (Ty.int i16) [ int i32 (pos 32768) ] ≡ some (int i16 (pos 32767)))
+    × (narrow (Ty.int i16) [ int u32 (pos (2 ^ 32 - 1)) ] ≡ some (int i16 (pos 32767)))
+narrowing_stops_at_the_limits = (refl, refl, refl, refl, refl)
 
-codec_signed_dot_wraps :
-    pair_sum (Ty.int i32) [ int i16 (negative 32768), int i16 (negative 32768) ]
+no_narrowing_to_the_same_width : narrow (Ty.int u16) [ int i16 (pos 1) ] ≡ none
+no_narrowing_to_the_same_width = refl
+
+shifting_rounds_up :
+    (rounded_shift (Ty.int i8) [ int i8 (negative 3) ] [ int i8 (pos 1) ]
+      ≡ some (int i8 (negative 1)))
+    × (rounded_shift (Ty.int u8) [ int u8 (pos 255) ] [ int u8 (pos 7) ] ≡ some (int u8 (pos 2)))
+    × (rounded_shift (Ty.int i32) [ int i32 (pos 2147483647) ] [ int i32 (pos 31) ]
+        ≡ some (int i32 (pos 1)))
+    × (rounded_shift (Ty.int i16) [ int i16 (negative 32768) ] [ int i16 (pos 0) ]
+        ≡ some (int i16 (negative 32768)))
+shifting_rounds_up = (refl, refl, refl, refl)
+
+no_shift_by_the_width : rounded_shift (Ty.int u8) [ int u8 (pos 1) ] [ int u8 (pos 8) ] ≡ none
+no_shift_by_the_width = refl
+
+wide_products_are_exact :
+    (widened_product (Ty.int u16) [ int u8 (pos 255) ] [ int u8 (pos 255) ]
+      ≡ some (int u16 (pos 65025)))
+    × (widened_product
+          (Ty.int i64)
+          [ int i32 (negative 2147483648) ]
+          [ int i32 (negative 2147483648) ]
+        ≡ some (int i64 (pos (2 ^ 62))))
+wide_products_are_exact = (refl, refl)
+
+pairs_of_words_wrap :
+    pair_sum
+      (Ty.int i32)
+      [ int i16 (negative 32768), int i16 (negative 32768) ]
       [ int i16 (negative 32768), int i16 (negative 32768) ]
     ≡ some (int i32 (negative 2147483648))
-codec_signed_dot_wraps = refl
+pairs_of_words_wrap = refl
 
-codec_byte_sad_sums :
-    byte_distances [ int u8 (pos 0), int u8 (pos 10) ] [ int u8 (pos 4), int u8 (pos 1) ]
-    ≡ some 13
-codec_byte_sad_sums = refl
+pairs_of_bytes_saturate :
+    (pair_sum
+        (Ty.int i16)
+        [ int u8 (pos 255), int u8 (pos 255) ]
+        [ int i8 (pos 127), int i8 (pos 127) ]
+      ≡ some (int i16 (pos 32767)))
+    × (pair_sum
+          (Ty.int i16)
+          [ int u8 (pos 255), int u8 (pos 255) ]
+          [ int i8 (negative 128), int i8 (negative 128) ]
+        ≡ some (int i16 (negative 32768)))
+pairs_of_bytes_saturate = (refl, refl)
+
+distances_add_up :
+    distance_sum (Ty.int u64) [ int u8 (pos 0), int u8 (pos 10) ] [ int u8 (pos 4), int u8 (pos 1) ]
+    ≡ some (int u64 (pos 13))
+distances_add_up = refl
 
 counting_a_negatives_ones : unary_value count_ones (int i8 (negative 2)) ≡ some (int i8 (pos 7))
 counting_a_negatives_ones = refl

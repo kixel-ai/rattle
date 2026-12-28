@@ -17,7 +17,7 @@ from RattleLinux.Vectored use list_at, list_footprint, may_list
 from RattleLinuxHost.Lists use all_listed, is_answer, is_read, same_footprint
 from RattleSep.Signature use HasCall, takes_list
 from RattleSpecs.SystemCalls use
-    AreApart, HasAddress, HasCallAs, IsAnswer, IsHeader, IsList, Message, footprint_with,
+    AreApart, HasAddress, HasCallAs, HasControl, IsAnswer, IsHeader, IsList, Message, footprint_with,
     message_footprint, takes_header
 from native.Bool use eqb, leb, ltb
 from native.List use length
@@ -71,46 +71,182 @@ same_pointer found origin p e =
     let parts = is_read found origin p e in λ i. as_pointer (parts.0 i) (parts.1 i)
 
 abbrev header_of : Message → Option Buffer → Header
-header_of it address = record { address = address; list = it.list; count = length it.buffers }
+header_of it address = record {
+  address = address;
+  list = it.list;
+  count = length it.buffers;
+  control = it.control;
+}
 
 abbrev from_fields :
     (start : Option Pointer) (size : Option ℕ) (list : Option Pointer)
-    (count control control_size : Option ℕ)
+    (count : Option ℕ) (control : Option Pointer) (control_size : Option ℕ)
     → Option Header
 from_fields a b c d e f = bind a λ start. bind b λ size. bind c λ list. bind d λ count.
     bind e λ control. bind f λ control_size.
-      only_if (eqb (control + control_size) 0 && (eqb start.address 0 || ltb 0 size)) (record {
-        address = cond (eqb start.address 0) none (some (record { start = start; size = size }));
-        list = list;
-        count = count;
-      })
+      only_if (((eqb control.address 0 && eqb control_size 0)
+          || (ltb 0 control.address && ltb 0 control_size))
+          && (eqb start.address 0 || ltb 0 size)) (record {
+            address = cond (eqb start.address 0) none
+              (some (record { start = start; size = size }));
+            list = list;
+            count = count;
+            control = cond (eqb control.address 0) none
+              (some (record { start = control; size = control_size }));
+          })
 
 mod _ (it : Message) (bytes : Bytes) where
-  abbrev with_address : (start : Option Pointer) (size : Option ℕ) → Option Header
-  with_address start size =
-      from_fields start size (some it.list) (some (length it.buffers)) (some 0) (some 0)
+  abbrev with_address : (start : Option Pointer) (size : Option ℕ)
+      (control : Option Pointer) (control_size : Option ℕ) → Option Header
+  with_address start size control control_size =
+      from_fields start size (some it.list) (some (length it.buffers))
+        control control_size
+
+  abbrev with_bytes : (start : Option Pointer) (size : Option ℕ) → Option Header
+  with_bytes start size =
+      with_address start size (as_pointer (read_digits 8 (from_offset 32 bytes))
+        (read_provenance 8 (from_offset 32 bytes))) (read_digits 8 (from_offset 40 bytes))
 
   abbrev first_pointer : Option Pointer
   first_pointer = as_pointer (read_digits 8 bytes) (read_provenance 8 bytes)
 
-  same_address : (address : Option Buffer)
+  abbrev zero_pointer : Pointer
+  zero_pointer = record { address = 0; provenance = read_provenance 8 (from_offset 32 bytes) }
+
+  zero_controls : HasControl x86_64 bytes none
+      → with_bytes first_pointer (read_digits 4 (from_offset 8 bytes))
+        ≡ with_address first_pointer (read_digits 4 (from_offset 8 bytes))
+            (some zero_pointer) (some 0)
+  zero_controls (control, control_size) =
+      let control' : read_digits 8 (from_offset 32 bytes) ≡ some 0 = control in
+      let control_size' : read_digits 8 (from_offset 40 bytes) ≡ some 0 = control_size in
+      let control_pointer : as_pointer (read_digits 8 (from_offset 32 bytes))
+          (read_provenance 8 (from_offset 32 bytes)) ≡ some zero_pointer =
+        ap (λ found. as_pointer found (read_provenance 8 (from_offset 32 bytes))) control' in
+      ap (λ found. with_address first_pointer (read_digits 4 (from_offset 8 bytes)) found
+          (read_digits 8 (from_offset 40 bytes))) control_pointer
+        ∙ ap (λ found. with_address first_pointer (read_digits 4 (from_offset 8 bytes))
+          (some zero_pointer) found) control_size'
+
+  same_control : (address : Option Buffer)
       → HasAddress x86_64 bytes address
-      → with_address first_pointer (read_digits 4 (from_offset 8 bytes))
-        ≡ some (header_of it address)
-  same_address none (start, size) = λ i.
-      with_address (as_pointer (start i) (read_provenance 8 bytes))
-        (fewer_digits 4 4 (from_offset 8 bytes) 0 omega size i)
-  same_address (some address) (start, size, not_null, not_empty, small) =
+      → (control : Option Buffer)
+      → HasControl x86_64 bytes control
+      → with_bytes first_pointer (read_digits 4 (from_offset 8 bytes))
+        ≡ some (header_of (record it { control = control }) address)
+  same_control none (start, size) none (control, control_size) =
+      zero_controls (control, control_size) ∙ λ i.
+        with_address (as_pointer (start i) (read_provenance 8 bytes))
+          (fewer_digits 4 4 (from_offset 8 bytes) 0 omega size i)
+          (some zero_pointer)
+          (some 0)
+  same_control (some address) (start, size, not_null, not_empty, small) none
+      (control, control_size) =
       let is_there : eqb address.start.address 0 ≡ false = grind_qf only not_null in
       let has_bytes : ltb 0 address.size ≡ true = grind_qf only not_empty in
       let is_read : with_address first_pointer (read_digits 4 (from_offset 8 bytes))
-          ≡ with_address (some address.start) (some address.size) =
+          (some zero_pointer) (some 0)
+          ≡ with_address (some address.start) (some address.size) (some zero_pointer) (some 0) =
         λ i.
           with_address
             (same_pointer (read_digits 8 bytes) (read_provenance 8 bytes) address.start start i)
-            (fewer_digits 4 4 (from_offset 8 bytes) address.size small size i) in
-      is_read ∙ λ i.
-      only_if (is_there i || has_bytes i) (header_of it (cond (is_there i) none (some address)))
+            (fewer_digits 4 4 (from_offset 8 bytes) address.size small size i)
+            (some zero_pointer) (some 0) in
+      zero_controls (control, control_size) ∙ is_read ∙ λ i.
+      only_if (is_there i || has_bytes i)
+        (header_of (record it { control = none }) (cond (is_there i) none (some address)))
+  same_control none (start, size) (some own)
+      (control, control_size, control_not_null, control_not_empty, control_small) =
+      let control_pointer : as_pointer (read_digits 8 (from_offset 32 bytes))
+          (read_provenance 8 (from_offset 32 bytes)) ≡ some own.start =
+        same_pointer (read_digits 8 (from_offset 32 bytes))
+          (read_provenance 8 (from_offset 32 bytes)) own.start control in
+      let control_size' : read_digits 8 (from_offset 40 bytes) ≡ some own.size = control_size in
+      let controls : with_bytes first_pointer (read_digits 4 (from_offset 8 bytes))
+          ≡ with_address first_pointer (read_digits 4 (from_offset 8 bytes))
+              (some own.start) (some own.size) =
+        ap (λ found. with_address first_pointer (read_digits 4 (from_offset 8 bytes)) found
+          (read_digits 8 (from_offset 40 bytes))) control_pointer
+          ∙ ap (λ found. with_address first_pointer (read_digits 4 (from_offset 8 bytes))
+            (some own.start) found) control_size' in
+      let address_zero : Pointer = record { address = 0; provenance = read_provenance 8 bytes } in
+      let address_path : with_address first_pointer (read_digits 4 (from_offset 8 bytes))
+          (some own.start) (some own.size)
+          ≡ with_address (some address_zero) (some 0) (some own.start) (some own.size) =
+        λ i. with_address (as_pointer (start i) (read_provenance 8 bytes))
+          (fewer_digits 4 4 (from_offset 8 bytes) 0 omega size i)
+          (some own.start) (some own.size) in
+      let control_is_there : eqb own.start.address 0 ≡ false =
+        grind_qf only control_not_null in
+      let control_value : cond (eqb own.start.address 0) none (some own)
+          ≡ some own =
+        ap (λ test. cond test none (some own)) control_is_there in
+      let condition : ((eqb own.start.address 0 && eqb own.size 0)
+          || (ltb 0 own.start.address && ltb 0 own.size))
+          && (eqb 0 0 || ltb 0 0) ≡ true =
+        grind_qf only (control_not_null, control_not_empty) in
+      controls ∙ address_path ∙ λ i.
+        (ap (λ control_value.
+            only_if (((eqb own.start.address 0 && eqb own.size 0)
+              || (ltb 0 own.start.address && ltb 0 own.size))
+              && (eqb 0 0 || ltb 0 0))
+              (header_of (record it { control = control_value }) none)) control_value
+          ∙ ap (λ test. only_if test (header_of (record it { control = some own }) none))
+            condition) i
+  same_control (some address) (start, size, not_null, not_empty, small) (some own)
+      (control, control_size, control_not_null, control_not_empty, control_small) =
+      let is_there : eqb address.start.address 0 ≡ false = grind_qf only not_null in
+      let has_bytes : ltb 0 address.size ≡ true = grind_qf only not_empty in
+      let control_pointer : as_pointer (read_digits 8 (from_offset 32 bytes))
+          (read_provenance 8 (from_offset 32 bytes)) ≡ some own.start =
+        same_pointer (read_digits 8 (from_offset 32 bytes))
+          (read_provenance 8 (from_offset 32 bytes)) own.start control in
+      let control_size' : read_digits 8 (from_offset 40 bytes) ≡ some own.size = control_size in
+      let controls : with_bytes first_pointer (read_digits 4 (from_offset 8 bytes))
+          ≡ with_address first_pointer (read_digits 4 (from_offset 8 bytes))
+              (some own.start) (some own.size) =
+        ap (λ found. with_address first_pointer (read_digits 4 (from_offset 8 bytes)) found
+          (read_digits 8 (from_offset 40 bytes))) control_pointer
+          ∙ ap (λ found. with_address first_pointer (read_digits 4 (from_offset 8 bytes))
+            (some own.start) found) control_size' in
+      let address_path : with_address first_pointer (read_digits 4 (from_offset 8 bytes))
+          (some own.start) (some own.size)
+          ≡ with_address (some address.start) (some address.size)
+              (some own.start) (some own.size) =
+        λ i.
+          with_address
+            (same_pointer (read_digits 8 bytes) (read_provenance 8 bytes) address.start start i)
+            (fewer_digits 4 4 (from_offset 8 bytes) address.size small size i)
+            (some own.start) (some own.size) in
+      let control_is_there : eqb own.start.address 0 ≡ false =
+        grind_qf only control_not_null in
+      let control_value : cond (eqb own.start.address 0) none (some own)
+          ≡ some own =
+        ap (λ test. cond test none (some own)) control_is_there in
+      let condition : (eqb own.start.address 0 && eqb own.size 0)
+          || (ltb 0 own.start.address && ltb 0 own.size) ≡ true =
+        grind_qf only (control_not_null, control_not_empty) in
+      controls ∙ address_path ∙ λ i.
+        (ap (λ control_value.
+            only_if (((eqb own.start.address 0 && eqb own.size 0)
+              || (ltb 0 own.start.address && ltb 0 own.size))
+              && (is_there i || has_bytes i))
+              (header_of (record it { control = control_value })
+                (cond (is_there i) none (some address)))) control_value
+          ∙ ap (λ test. only_if (test && (is_there i || has_bytes i))
+              (header_of (record it { control = some own })
+                (cond (is_there i) none (some address))))
+            condition) i
+
+  same_address : (address : Option Buffer)
+      → HasAddress x86_64 bytes address
+      → HasControl x86_64 bytes it.control
+      → with_bytes first_pointer (read_digits 4 (from_offset 8 bytes))
+        ≡ some (header_of it address)
+  same_address none (start, size) has_control =
+      same_control none (start, size) it.control has_control
+  same_address (some address) (start, size, not_null, not_empty, small) has_control =
+      same_control (some address) (start, size, not_null, not_empty, small) it.control has_control
 
   same_header : IsHeader x86_64 it bytes → header_in bytes ≡ some (header_of it it.address)
   same_header has =
@@ -118,42 +254,49 @@ mod _ (it : Message) (bytes : Bytes) where
       let list =
         same_pointer (read_digits 8 (from_offset 16 bytes))
           (read_provenance 8 (from_offset 16 bytes)) it.list has.list in
-      let rest : header_in bytes ≡ with_address first_pointer size = λ i.
-        from_fields first_pointer size (list i) (has.count i) (has.control i)
-          (has.control_size i) in
-      rest ∙ same_address it.address has.address
+      let control = as_pointer (read_digits 8 (from_offset 32 bytes))
+        (read_provenance 8 (from_offset 32 bytes)) in
+      let rest : header_in bytes ≡ with_bytes first_pointer size = λ i.
+        from_fields first_pointer size (list i) (has.count i) control
+          (read_digits 8 (from_offset 40 bytes)) in
+      rest ∙ same_address it.address has.address has.control
 
 mod _ (may_pass : (flags : ℕ) → Bool) (descriptor : ℕ) (start : Pointer) (flags : ℕ) where
-  abbrev with_more : (fills : Bool) → Option Buffer → Footprint → Footprint
-  with_more fills address own =
-      let others = besides_list start fills flags address in
+  abbrev with_more : (fills : Bool) → Option Buffer → Option Buffer → Footprint → Footprint
+  with_more fills address control own =
+      let others = besides_list start fills flags address control in
       record own { sent = own.sent ++ others.sent; filled = own.filled ++ others.filled }
 
-  abbrev if_passed : (fills : Bool) → Option Buffer → Footprint → Option Footprint
-  if_passed fills address own =
+  abbrev if_passed : (fills : Bool) → Option Buffer → Option Buffer → Footprint → Option Footprint
+  if_passed fills address control own =
       only_if (may_pass flags && all (may_list true (header_at start)) own.filled)
-        (with_more fills address own)
+        (with_more fills address control own)
 
   abbrev from_header : (fills : Bool) (list : Bytes) → Header → Option Footprint
   from_header fills list it =
       bind
         (list_footprint fills descriptor it.list it.count
-          (besides_list start fills flags it.address).arguments list)
-        (if_passed fills it.address)
+          (besides_list start fills flags it.address it.control).arguments list)
+        (if_passed fills it.address it.control)
 
   mod _ (it : Message) (list : Bytes) (is_list : IsList x86_64 it.buffers list) where
-    abbrev of_list : (fills : Bool) → Option Buffer → Footprint
-    of_list fills address =
-        footprint_with fills descriptor (besides_list start fills flags address).arguments
+    abbrev of_list : (fills : Bool) → Option Buffer → Option Buffer → Footprint
+    of_list fills address control =
+        footprint_with fills descriptor (besides_list start fills flags address control).arguments
           it.buffers
 
-    same_rest : (fills : Bool) (address : Option Buffer)
-        → with_more fills address (of_list fills address)
-          ≡ message_footprint x86_64 fills descriptor start flags (record it { address = address })
-    same_rest false none = refl
-    same_rest false (some _) = refl
-    same_rest true none = refl
-    same_rest true (some _) = refl
+    same_rest : (fills : Bool) (address control : Option Buffer)
+        → with_more fills address control (of_list fills address control)
+          ≡ message_footprint x86_64 fills descriptor start flags
+              (record it { address = address; control = control })
+    same_rest false none none = refl
+    same_rest false none (some _) = refl
+    same_rest false (some _) none = refl
+    same_rest false (some _) (some _) = refl
+    same_rest true none none = refl
+    same_rest true none (some x) = refl
+    same_rest true (some _) none = refl
+    same_rest true (some _) (some _) = refl
 
     clear_of_header : (fills : Bool)
         → (fills ≡ true → AreApart (header_at start) it.buffers)
@@ -170,13 +313,13 @@ mod _ (may_pass : (flags : ℕ) → Bool) (descriptor : ℕ) (start : Pointer) (
         → from_header fills list (header_of it it.address)
           ≡ some (message_footprint x86_64 fills descriptor start flags it)
     same_message fills is_short passes apart =
-        ap (λ (found : Option Footprint). bind found (if_passed fills it.address))
+        ap (λ (found : Option Footprint). bind found (if_passed fills it.address it.control))
           (same_footprint fills descriptor it.list
-            (besides_list start fills flags it.address).arguments it.buffers list is_list is_short
+            (besides_list start fills flags it.address it.control).arguments it.buffers list is_list is_short
             λ e. (apart e).0)
         ∙ λ i.
             only_if (passes i && clear_of_header fills (λ e. (apart e).1) i)
-              (same_rest fills it.address i)
+              (same_rest fills it.address it.control i)
 
 like_a_list : (fills : Bool) (test : (ℕ → ℕ) → Bool) (call : Exchange) (result : ℤ)
     → IsAnswer (takes_list fills) call result

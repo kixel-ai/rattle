@@ -33,7 +33,8 @@ from RattleSpecs.Proofs.SepAssertion {𝓁} use
 from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
 from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>◌
 from RattleSpecs.SystemCalls use
-    AreApart, HasAddress, IsHeader, IsList, Message, address_of, field_of, fields_read,
+    AreApart, HasAddress, HasControl, IsHeader, IsList, Message, address_of, control_of, field_of,
+    fields_read,
     fields_written, header_at, header_operands, list_at, message_footprint, pointer_in,
     takes_header, word_in
 from RattleTriples.Fold use Allows
@@ -86,13 +87,22 @@ mod _ (target : Target) (a b : Bytes) (agree : Agree (7 * word_bytes target) a b
       (same_pointer target _ a b agree 0 omega ∙ start, same_word target _ a b agree 1 omega ∙ size,
         not_null, not_empty, small)
 
+  same_control : (control : Option Buffer)
+      → HasControl target b control → HasControl target a control
+  same_control none (pointer, size) =
+      (same_word target _ a b agree 4 omega ∙ pointer,
+        same_word target _ a b agree 5 omega ∙ size)
+  same_control (some own) (pointer, size, not_null, not_empty, small) =
+      (same_pointer target _ a b agree 4 omega ∙ pointer,
+        same_word target _ a b agree 5 omega ∙ size,
+        not_null, not_empty, small)
+
   pub same_header : (it : Message) → IsHeader target it b → IsHeader target it a
   same_header it has = record {
     address = same_address it.address has.address;
     list = same_pointer target _ a b agree 2 omega ∙ has.list;
     count = same_word target _ a b agree 3 omega ∙ has.count;
-    control = same_word target _ a b agree 4 omega ∙ has.control;
-    control_size = same_word target _ a b agree 5 omega ∙ has.control_size;
+    control = same_control it.control has.control;
   }
 
 -- ---- The address's size, which a call that receives is sent
@@ -329,7 +339,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
             (request_made call sent)
             ((list_held whole (header_at D.target start) header
                 ∗ incoming it.buffers old
-                ∗ incoming (address_of it) λ _. room)
+                ∗ incoming (address_of it ++ control_of it) λ _. room)
               ∗ (Items ∗ T)
               ∗ setback_bound bound)
             (Items ∗ U)
@@ -340,7 +350,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
                   let done = call_made call sent z.0 code in
                   (refilled start header (7 * word_bytes D.target)
                     ∗ filled_in it.buffers old z.0
-                    ∗ filled_in (address_of it) (λ _. room) (received_after it.buffers z.0))
+                    ∗ filled_in (address_of it ++ control_of it) (λ _. room)
+                        (received_after it.buffers z.0))
                   ∗ (Items ∗ T' done)
                   ∗ setback_bound_after bound (M.outside.sets_back done)
   by_receiving can has q old room c ⦃allowed⦄ {T} may bound =
@@ -351,11 +362,11 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
       let fit = fields_fit D.target it it.address in
       let own = map (field_of start) fields in
       let rooms = λ (_ : ℕ). room in
-      let others = followed_by (address_of it) rooms (old_fields header fields) in
+      let others = followed_by (address_of it ++ control_of it) rooms (old_fields header fields) in
       let Header = list_held whole (header_at D.target start) header in
       let Items = list_held q (list_at D.target it.list (length it.buffers)) list in
       let Size = outgoing (map (field_of start) (fields_read D.target it)) sent in
-      let Rooms = incoming it.buffers old ∗ incoming (address_of it) rooms in
+      let Rooms = incoming it.buffers old ∗ incoming (address_of it ++ control_of it) rooms in
       let Unsent = (Size -∗ Header) ∗ Rooms in
       let out : Header ∗ Rooms ⊢ Size ∗ Unsent =
         mono (includes_size D.target start it header it.address) itself ⨾ assoc _ _ _ in
@@ -373,9 +384,10 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
               from [ "header", "buffers", "address" ]
               have [ "header" ] [ "fields", "gaps" ] (lend_fields start header size fields fit)
               have [ "address", "fields" ] [ "others" ]
-                  (fill_both (address_of it) own rooms (old_fields header fields))
+                  (fill_both (address_of it ++ control_of it) own rooms (old_fields header fields))
               exact [ "gaps", "buffers", "others" ]
-                  (mono itself (fill_both it.buffers (address_of it ++ own) old others)))
+                  (mono itself
+                    (fill_both it.buffers (address_of it ++ control_of it ++ own) old others)))
           (with_list call sent c.thread Items may) bound
           (size_is_spelled D.target start it header it.address has.is_header.address)
           (can.accepts _ tt))
@@ -385,12 +397,13 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
             (by do
               from [ "gaps", "filled" ]
               have [ "filled" ] [ "buffers", "others" ]
-                  (both_filled it.buffers (address_of it ++ own) old others z.0)
+                  (both_filled it.buffers (address_of it ++ control_of it ++ own) old others z.0)
               have [ "others" ] [ "address", "fields" ] (
-                  both_filled (address_of it) own rooms (old_fields header fields)
+                  both_filled (address_of it ++ control_of it) own rooms (old_fields header fields)
                     (received_after it.buffers z.0))
               have [ "fields", "gaps" ] [ "header" ] (
                   take_fields start header size fields fit
-                    (received_after (address_of it) (received_after it.buffers z.0)))
+                    (received_after (address_of it ++ control_of it)
+                      (received_after it.buffers z.0)))
               exact [ "header", "buffers", "address" ] itself)
             itself)

@@ -3,7 +3,8 @@
 
 //! Sending and receiving a list of buffers on a socket, with the peer's address.
 //!
-//! There is no control data, so no descriptor can be passed. Linux drops any that the peer sends.
+//! The wrappers below use an empty control buffer. The Linux call semantics also model ancillary
+//! control buffers for lower-level callers, while descriptor passing remains outside this API.
 
 use core::result;
 use crate::intrinsics;

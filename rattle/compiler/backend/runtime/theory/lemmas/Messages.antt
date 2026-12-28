@@ -182,7 +182,7 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (actual : ℕ → �
 mod _ (descriptor flags : ℕ) (start : Pointer) (it : Header) (address : Buffer)
     (buffers : List Buffer) where
   abbrev extras_for : (fills is_null : Bool) → Footprint
-  extras_for fills is_null = besides_list start fills flags (cond is_null none (some address))
+  extras_for fills is_null = besides_list start fills flags (cond is_null none (some address)) none
 
   abbrev footprint_for : (fills : Bool) (more : Footprint) → Footprint
   footprint_for fills more = record {
@@ -264,7 +264,7 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (word : ℕ → ℕ)
     message_is_named fills [ int u32 (pos descriptor), ptr start, int u32 (pos flags) ] contents
           footprint holds found in_header in_list =
         let (it, is_header, more) = bind_found (header_in header) _ found in
-        let options = (besides_list start fills flags it.address).arguments in
+        let options = (besides_list start fills flags it.address none).arguments in
         let (own, has_own, last) =
           bind_found (list_footprint fills descriptor it.list it.count options contents) _ more in
         let (buffers, has_buffers, checked) = bind_found (buffers_in it.count contents) _ has_own in
@@ -279,10 +279,10 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (word : ℕ → ℕ)
         let extras = extras_for descriptor flags start it has.address buffers fills is_null in
         let whole = footprint_for descriptor flags start it has.address buffers fills in
         let same : whole extras ≡ footprint =
-          ap (λ peer. whole (besides_list start fills flags peer)) (sym has.has_address)
+          ap (λ peer. whole (besides_list start fills flags peer none)) (sym has.has_address)
           ∙ ap
               (λ (part : Footprint).
-                let rest = besides_list start fills flags it.address in
+                let rest = besides_list start fills flags it.address none in
                 record part { sent = part.sent ++ rest.sent; filled = part.filled ++ rest.filled })
               is_own
           ∙ is_whole in

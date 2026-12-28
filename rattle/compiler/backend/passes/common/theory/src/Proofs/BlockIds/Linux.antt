@@ -297,6 +297,7 @@ mod _ (f : ℕ → ℕ) (apart : KeepsApart f) where
   in_header it = record it {
     address = map_some (in_buffer f) it.address;
     list = in_pointer f it.list;
+    control = map_some (in_buffer f) it.control;
   }
 
   unless_null : (is_null : Bool) (it : Buffer)
@@ -311,21 +312,30 @@ mod _ (f : ℕ → ℕ) (apart : KeepsApart f) where
     size ← via (equal (digits_stay f 4 (from_offset 8 bytes)))
     list ← via (pointer_moves (from_offset 16 bytes))
     count ← via (equal (digits_stay f 8 (from_offset 24 bytes)))
-    _ ← via (equal (digits_stay f 8 (from_offset 32 bytes)))
-    _ ← via (equal (digits_stay f 8 (from_offset 40 bytes)))
+    control ← via (pointer_moves (from_offset 32 bytes))
+    control_size ← via (equal (digits_stay f 8 (from_offset 40 bytes)))
     Options.by_test refl (
         moves_to λ i. record {
           address = unless_null (eqb start.address 0) (record { start = start; size = size }) i;
           list = in_pointer f list;
           count = count;
+          control = unless_null (eqb control.address 0)
+            (record { start = control; size = control_size }) i;
         })
 
-  others_move : (start : Pointer) (fills : Bool) (flags : ℕ) (address : Option Buffer)
-      → in_footprint f (besides_list start fills flags address)
-        ≡ besides_list (in_pointer f start) fills flags (map_some (in_buffer f) address)
-  others_move _ false _ none = refl
-  others_move _ true _ none = refl
-  others_move _ _ _ _ = refl
+  others_move : (start : Pointer) (fills : Bool) (flags : ℕ)
+      (address control : Option Buffer)
+      → in_footprint f (besides_list start fills flags address control)
+        ≡ besides_list (in_pointer f start) fills flags
+          (map_some (in_buffer f) address) (map_some (in_buffer f) control)
+  others_move _ false _ none none = refl
+  others_move _ false _ (some _) none = refl
+  others_move _ false _ none (some _) = refl
+  others_move _ false _ (some _) (some _) = refl
+  others_move _ true _ none none = refl
+  others_move _ true _ (some _) none = refl
+  others_move _ true _ none (some _) = refl
+  others_move _ true _ (some _) (some _) = refl
 
   mod _ (fills : Bool) (may_pass : ℕ → Bool) where
     mod _ (descriptor flags : ℕ) where
@@ -362,12 +372,12 @@ mod _ (f : ℕ → ℕ) (apart : KeepsApart f) where
     message_moves [ int u32 (pos descriptor), ptr start, int u32 (pos flags) ] header list =
         moved_path {g = in_footprint f} do
           it ← via (header_moves header)
-          let more = besides_list start fills flags it.address
+          let more = besides_list start fills flags it.address it.control
           subst
               (λ moved. Moved (in_footprint f) (with_others descriptor flags start it list more) (
                 with_others descriptor flags (in_pointer f start) (in_header it) (in_bytes f list)
                   moved))
-              (others_move start fills flags it.address)
+              (others_move start fills flags it.address it.control)
               (both_move descriptor flags start it list more)
     message_moves _ _ _ = refl
 

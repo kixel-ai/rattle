@@ -370,16 +370,25 @@ pub record Message : Type 0 where
   pub address : Option Buffer
   pub list : Pointer
   pub buffers : List Buffer
+  pub control : Option Buffer
 
 abbrev pub address_of : Message → List Buffer
 address_of it = elim it.address [ some address ↦ [ address ] | none ↦ [] ]
 
+abbrev pub control_of : Message → List Buffer
+control_of it = elim it.control [ some control ↦ [ control ] | none ↦ [] ]
+
 -- What a request shows of the header, with 1 for a pointer that isn't null.
-abbrev pub header_options : (fills : Bool) (address : Option Buffer) → List ℕ
-header_options false none = [ 0, 0, 0, 0 ]
-header_options false (some address) = [ 1, address.size, 0, 0 ]
-header_options true none = [ 0, 0, 0, 0, 1, 1 ]
-header_options true (some _) = [ 1, 1, 0, 0, 1, 1 ]
+abbrev pub header_options : (fills : Bool) (address control : Option Buffer) → List ℕ
+header_options false none none = [ 0, 0, 0, 0 ]
+header_options false (some address) none = [ 1, address.size, 0, 0 ]
+header_options false none (some control) = [ 0, 0, 1, control.size ]
+header_options false (some address) (some control) =
+    [ 1, address.size, 1, control.size ]
+header_options true none none = [ 0, 0, 0, 0, 1, 1 ]
+header_options true (some _) none = [ 1, 1, 0, 0, 1, 1 ]
+header_options true none (some control) = [ 0, 0, 1, control.size, 1, 1 ]
+header_options true (some _) (some control) = [ 1, 1, 1, control.size, 1, 1 ]
 
 abbrev pub header_operands : (descriptor : ℕ) (start : Pointer) (flags : ℕ) → List Value
 header_operands descriptor start flags =
@@ -413,13 +422,20 @@ mod _ (target : Target) where
       × 0 < it.size
       × it.size < 0x1_0000_0000
 
-  -- It has no control data. Its last word may be anything.
+  abbrev pub HasControl : Bytes → Option Buffer → Type 0
+  HasControl bytes none = (word_in bytes 4 ≡ some 0) × (word_in bytes 5 ≡ some 0)
+  HasControl bytes (some it) =
+      (pointer_in bytes 4 ≡ some (ptr it.start))
+      × (word_in bytes 5 ≡ some it.size)
+      × 0 < it.start.address
+      × 0 < it.size
+      × it.size < 0x1_0000_0000
+
   pub record IsHeader (it : Message) (bytes : Bytes) : Type 0 where
     pub address : HasAddress bytes it.address
     pub list : pointer_in bytes 2 ≡ some (ptr it.list)
     pub count : word_in bytes 3 ≡ some (length it.buffers)
-    pub control : word_in bytes 4 ≡ some 0
-    pub control_size : word_in bytes 5 ≡ some 0
+    pub control : HasControl bytes it.control
 
   -- A call that receives reads the address's size, if there is an address.
   abbrev pub fields_read : Message → List Range
@@ -429,16 +445,19 @@ mod _ (target : Target) where
   abbrev pub fields_written : Message → List Range
   fields_written it =
       let word = word_bytes target in
-      fields_read it ++ [ range (5 * word) word, range (6 * word) 4 ]
+      map (λ (_ : Buffer). range word 4) (address_of it)
+        ++ [ range (5 * word) word, range (6 * word) 4 ]
 
   abbrev pub message_footprint :
       (fills : Bool) (descriptor : ℕ) (start : Pointer) (flags : ℕ) → Message → Footprint
   message_footprint fills descriptor start flags it =
-      record (footprint_with fills descriptor (flags ∷ header_options fills it.address)
+      record (footprint_with fills descriptor (flags ∷ header_options fills it.address it.control)
         it.buffers) {
-          sent = cond fills (map (field_of start) (fields_read it)) (it.buffers ++ address_of it);
+          sent = cond fills (map (field_of start) (fields_read it))
+            (it.buffers ++ (address_of it ++ control_of it));
           filled =
-              cond fills (it.buffers ++ (address_of it ++ map (field_of start) (fields_written it)))
+              cond fills (it.buffers ++ (address_of it ++ control_of it
+                ++ map (field_of start) (fields_written it)))
                 [];
         }
 

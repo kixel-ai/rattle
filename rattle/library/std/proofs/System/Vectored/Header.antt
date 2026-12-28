@@ -84,6 +84,7 @@ message_for start size list buffers = record {
   address = address_at start size;
   list = list;
   buffers = buffers;
+  control = none;
 }
 
 -- ---- Bytes that a call may have overwritten
@@ -339,8 +340,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (has_word words stored 1 omega);
         list = has_pointer words stored 2 omega;
         count = has_word words stored 3 omega ∙ ap some is_count;
-        control = has_word words stored 4 omega;
-        control_size = has_word words stored 5 omega;
+        control = (has_word words stored 4 omega, has_word words stored 5 omega);
       }
 
   one_word : (h : Pointer) (words : ℕ → Pointer) (index : ℕ)

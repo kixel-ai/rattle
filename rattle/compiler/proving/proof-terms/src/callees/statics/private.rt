@@ -40,7 +40,7 @@ impl<'a> Builder<'a> {
                 );
             },
             _ if are_scalars(&constants)
-                && (!has_wide_positive(&constants) || self.knows_wide_words()) => {
+                && (!has_wide_positive(&constants) || self.plan.knows_word_size || self.planned.has_wide_pointers()) => {
                 return Ok(
                     walk.fold.value(Reading {
                         reader: x.call("any_scalar_reader", &[name]),

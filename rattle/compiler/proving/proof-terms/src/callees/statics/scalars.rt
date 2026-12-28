@@ -61,7 +61,7 @@ impl<'a> Builder<'a> {
         // An `isize` between 2^31 and 2^32 is ambiguous only while the
         // function may run on either pointer width. A function whose theorem
         // already requires 64-bit pointers has a fixed interpretation for it.
-        if has_wide_positive(constants) && !self.knows_wide_words() {
+        if has_wide_positive(constants) && !self.plan.knows_word_size && !self.planned.has_wide_pointers() {
             self.unsupported(WIDE_POSITIVE)
         } else if !are_scalars(constants) {
             self.unsupported(NOT_WHOLE)

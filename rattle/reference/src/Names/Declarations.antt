@@ -13,7 +13,7 @@ from RattleReference.Checks.Placement use check_placement, is_unsafe_in
 from RattleReference.Macros.Expansion use Call, derive_input, output_of, static_input
 from RattleReference.Macros.Pieces use inside
 from RattleReference.Names.Attributes use
-    attributes_of, defined_in, uses_in, visibility_in, visibility_of
+    attributes_of, cfg_enabled, defined_in, uses_in, visibility_in, visibility_of
 from RattleReference.Names.Bindings use is_named, name_binding, narrowest
 from RattleReference.Names.Dialect use is_rust_inside
 from RattleReference.Names.Items use
@@ -23,7 +23,7 @@ from RattleReference.Names.Macros use macro_named
 from RattleReference.Names.Outlines use
     Segment, fields_of, heading, levels_of, lone, parameters_of, unqualified, written_variants
 from RattleReference.Prelude use
-    Action, Bool, List, Option, Result, String, Text, [], after_prefix, any, expect, false, filter,
+    Action, Bool, List, Option, Result, String, Text, [], after_prefix, all, any, expect, false, filter,
     find, flat_map, get, is_empty, is_some, last_or, length, lift, list_of, map, modify, no_fuel,
     none, not, numbered, pure, same_list, same_text, skip, some, spells, suc, take, text, true,
     try_flat_map, try_map, undecided, unwrap_or, when, zero, ℕ, if◌then◌else◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌,
@@ -216,7 +216,8 @@ mod _ (files : Files) where
         output ← lift (output_of macro call)
         try_flat_map (← lift (parse_items output)) (other (length output) parent)
     ]
-  declare_item other (suc fuel) parent (Ast.declared attributes seen modifiers syntax, source) = do
+  declare_item other (suc fuel) parent (Ast.declared attributes seen modifiers syntax, source) =
+    if not (all cfg_enabled (list_of attributes)) then pure [] else do
     let id = (← get).count
     let crate_name = (item (← get) parent.crate).name
     let is_library =

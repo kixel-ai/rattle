@@ -245,7 +245,6 @@ pub struct Plan<'a> {
     values: BTreeMap<ItemId, PackedDeclaration>,
     /// Those of them that hold a negative `isize`.
     with_negative_words: BTreeSet<ItemId>,
-    with_wide_atomics: BTreeSet<ItemId>,
     /// The statics that no author describes, and that hold a cell. They aren't read-only.
     with_cells: BTreeMap<ItemId, PackedDeclaration>,
     /// Other crates' statics that hold a cell. See `lent.rt`.
@@ -313,7 +312,6 @@ impl<'a> Plan<'a> {
             read_only: BTreeMap::new(),
             values: BTreeMap::new(),
             with_negative_words: BTreeSet::new(),
-            with_wide_atomics: BTreeSet::new(),
             with_cells: BTreeMap::new(),
             lent: BTreeSet::new(),
             layouts: BTreeMap::new(),
@@ -526,9 +524,6 @@ impl<'a> Plan<'a> {
             Some(mir) => asked_of_the_host(mir, &found),
             None => OfTheHost::default(),
         };
-        if of_the_host.has_wide_atomic {
-            self.with_wide_atomics.insert(id);
-        }
         self.added.push(Added {
             id,
             name: String::from(name),

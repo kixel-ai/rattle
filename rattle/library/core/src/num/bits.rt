@@ -174,7 +174,8 @@ impl u64 {
     }
 }
 
-/// Every target that has a backend has words of 64 bits. A contract can't rest on that.
+/// The target's word width is part of the public integer API.
+#[cfg(target_pointer_width = "64")]
 impl usize {
     pub const BITS: u32 = 64;
 
@@ -190,5 +191,24 @@ impl usize {
         ensures { result ≡ specs.bits.little_endian 8 self }
     {
         (self as u64).to_le_bytes()
+    }
+}
+
+#[cfg(target_pointer_width = "32")]
+impl usize {
+    pub const BITS: u32 = 32;
+
+    #[inline]
+    pub const fn from_le_bytes(bytes: [u8; 4]) -> usize
+        ensures { result ≡ specs.bits.of_little_endian bytes % 2 ^ usize_bits }
+    {
+        truncating_cast(u32::from_le_bytes(bytes))
+    }
+
+    #[inline]
+    pub const fn to_le_bytes(self) -> [u8; 4]
+        ensures { result ≡ specs.bits.little_endian 4 self }
+    {
+        (self as u32).to_le_bytes()
     }
 }

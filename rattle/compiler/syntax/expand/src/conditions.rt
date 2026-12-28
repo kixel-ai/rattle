@@ -92,7 +92,10 @@ impl Conditions<'_> {
     /// Whether the condition in these tokens holds.
     pub(crate) fn holds(self, tokens: &Tokens, first: usize, after: usize) -> Result<bool, Error> {
         let mut words = Words::new(tokens, first, after);
-        if !self.allows_any && !(words.list.len() == 1 && words.peek() == "test") {
+        if !self.allows_any
+            && !(words.list.len() == 1 && words.peek() == "test")
+            && !is_target_condition(&words)
+        {
             return Err(Error::OtherCondition);
         }
 
@@ -138,6 +141,21 @@ impl Conditions<'_> {
             _ => false,
         })
     }
+}
+
+
+/// Target conditions are safe in contract files because each target has its own proof.
+fn is_target_condition(words: &Words<'_>) -> bool {
+    let mut has_target = false;
+    for word in &words.list {
+        match *word {
+            "all" | "any" | "not" | "(" | ")" | "," | "=" => {}
+            word if word.starts_with("target_") => has_target = true,
+            word if word.starts_with('"') && word.ends_with('"') => {}
+            _ => return false,
+        }
+    }
+    has_target
 }
 
 fn has_value(configuration: &Configuration, name: &str, value: &str) -> bool {

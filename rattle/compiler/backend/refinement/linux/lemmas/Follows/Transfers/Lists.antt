@@ -49,6 +49,7 @@ from RattleThreads.Kernel use
     Transfer, filled_with, fits_buffers, in_ranges, request_for, sent_from, transfers
 from X86.Base.Bits use Byte, toNat
 from X86.Base.Prelude use compareNat
+use X86.Base.Table
 use X86.Init
 from X86.State.Translation use AccessKind
 use X86.Std.List
@@ -66,6 +67,7 @@ from X86User.Linux.External.Signature use
 from X86User.Linux.Interface use Arg, SyscallReply
 from X86User.Linux.Mm.Freed use MmState-freedUnder, fillingFreed
 from X86User.Linux.Mm.Pages use MmState-bufferMustFault
+from X86User.Linux.Mm.Stack use MmState-unreached
 from X86User.Linux.Monad use isErrno, mapM, unpinReads
 from X86User.Linux.State use State
 from X86User.Machine.AddressSpace use Buffer
@@ -102,25 +104,6 @@ ShowsList word fills it =
         (record { name = it.name; arguments = arguments; sent = sent })
         (record { name = it.extras.name; arguments = drop it.extras.hidden arguments; sent = sent })
 
-pub record IsListCall (word : ℕ → U64) (fills : Bool) (it : ListCall) (old : ℕ → ℕ)
-    (later_args : List Marshalled) : Type 0 where
-  pub has_name : (arguments : List ℕ) → call_name (Sysno.number it.call) arguments ≡ some it.name
-  pub has_list : takes_list it.name ≡ true
-  pub is_traced : (args : List Arg) → sizes_stack it.call args ≡ false
-  pub is_listed : linux_calls it.extras.name ≡ some it.meaning
-  pub is_shown : ShowsList word fills it
-  pub sends_no_signal : List.contains it.raises Raise.sent ≡ false
-  pub suits :
-      (arguments : List ℕ) (sent : List (List ℕ)) (words : List U64) (allowed : U64 → Bool)
-      (args : List Marshalled)
-      → Suits
-          (record { name = it.extras.name; arguments = arguments; sent = sent })
-          words allowed args it.fds
-  pub has_options : map as_number (sent_args later_args) ≡ it.extras.options
-  pub has_sent : sent_in (sent_args later_args) [] ≡ read_from old it.extras.sent
-  pub is_ordinary : List.all (sent_args later_args) is_ordinary_arg ≡ true
-  pub rooms : AreRooms (targets_in later_args) (cond fills it.extras.filled [])
-
 -- What a thread in the call can tell of its buffers' pages.
 pub record HasPages (kernel : State) (wants : Transfer) : Type 0 where
   pub are_low : (address : ℕ)
@@ -133,6 +116,50 @@ pub record HasPages (kernel : State) (wants : Transfer) : Type 0 where
   pub are_intact : (ranges : List Buffer)
       → AreInside wants.filled ranges
       → List.flatMap (MmState-freedUnder kernel.mm) ranges ≡ []
+  pub is_plain : kernel.mm.shared ≡ Table.const false
+  pub are_reached : (start : U64) (size : ℕ)
+      → AreWithin [ range (toNat start) size ] wants.filled
+      → MmState-unreached kernel.mm (buffer_for AccessKind.write start size) ≡ false
+
+abbrev pub words_for : (word : ℕ → U64) → ListCall → List U64
+words_for word it = Param-truncate (word 0) Param.int ∷ word 1 ∷ word 2 ∷ it.words
+
+abbrev pub all_args :
+    (word : ℕ → U64) (list : Marshalled) (sizes : List Byte) (later_args : List Marshalled)
+    → List Marshalled
+all_args word list sizes later_args =
+    Marshalled-value (Param-truncate (word 0) Param.int)
+    ∷ list
+    ∷ Marshalled-plain (Arg.input sizes)
+    ∷ later_args
+
+-- The model's row and our table agree on the descriptors that the call may give or remove.
+abbrev pub SuitsList :
+    (word : ℕ → U64) (fills : Bool) (it : ListCall) (old : ℕ → ℕ) (later_args : List Marshalled)
+    → Type 0
+SuitsList word fills it old later_args =
+    let wants = list_transfer fills it.extras (λ i. toNat (word i)) old in
+    (kernel : State) (list : Marshalled) (sizes : List Byte) (sent : List (List ℕ))
+    (allowed : U64 → Bool)
+    → HasPages kernel wants
+    → WasListed old fills (listed old (toNat (word 2)) (toNat (word 1))) list
+    → Suits kernel
+        (record { name = it.extras.name; arguments = wants.arguments; sent = sent })
+        (words_for word it) allowed (all_args word list sizes later_args) it.fds
+
+pub record IsListCall (word : ℕ → U64) (fills : Bool) (it : ListCall) (old : ℕ → ℕ)
+    (later_args : List Marshalled) : Type 0 where
+  pub has_name : (arguments : List ℕ) → call_name (Sysno.number it.call) arguments ≡ some it.name
+  pub has_list : takes_list it.name ≡ true
+  pub is_traced : (args : List Arg) → sizes_stack it.call args ≡ false
+  pub is_listed : linux_calls it.extras.name ≡ some it.meaning
+  pub is_shown : ShowsList word fills it
+  pub sends_no_signal : List.contains it.raises Raise.sent ≡ false
+  pub suits : SuitsList word fills it old later_args
+  pub has_options : map as_number (sent_args later_args) ≡ it.extras.options
+  pub has_sent : sent_in (sent_args later_args) [] ≡ read_from old it.extras.sent
+  pub is_ordinary : List.all (sent_args later_args) is_ordinary_arg ≡ true
+  pub rooms : AreRooms (targets_in later_args) (cond fills it.extras.filled [])
 
 in_both : (memory : ℕ → ℕ) (front back : List Range)
     → (read_from memory (front ++ back) ≡ read_from memory front ++ read_from memory back)
@@ -156,7 +183,7 @@ mod _ (word : ℕ → U64) (it : ListCall) where
   number_at i = toNat (word i)
 
   abbrev pub list_words : List U64
-  list_words = Param-truncate (word 0) Param.int ∷ word 1 ∷ word 2 ∷ it.words
+  list_words = words_for word it
 
   abbrev pub list_row : (fills : Bool) → Signature
   list_row fills =
@@ -214,11 +241,7 @@ mod _ (word : ℕ → U64) (it : ListCall) where
 
   mod _ (old : ℕ → ℕ) (sizes : List Byte) (later_args : List Marshalled) where
     abbrev args_with : Marshalled → List Marshalled
-    args_with list =
-        Marshalled-value (Param-truncate (word 0) Param.int)
-        ∷ list
-        ∷ Marshalled-plain (Arg.input sizes)
-        ∷ later_args
+    args_with list = all_args word list sizes later_args
 
     record IsRequest (fills : Bool) (parts : List Range) (args : List Marshalled) : Type 0 where
       is_shown :
@@ -543,10 +566,11 @@ mod _ (word : ℕ → U64) (it : ListCall) where
                                         (fits refusals) args is_loose marshaled.is_traced
                                         (subst
                                           (λ same.
-                                            Suits same list_words (fits refusals) args it.fds)
+                                            Suits kernel same list_words (fits refusals) args
+                                              it.fds)
                                           (sym marshaled.is_named)
-                                          (row.suits asked.arguments asked.sent list_words
-                                            (fits refusals) args))
+                                          (row.suits kernel list sizes asked.sent
+                                            (fits refusals) pages was_listed))
                                         (asks_the_world marshaled own.result own.params own.locks
                                           own.raises own.fds list_words))
                                       (λ given stay is_reply.

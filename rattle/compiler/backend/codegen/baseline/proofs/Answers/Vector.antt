@@ -16,8 +16,37 @@ pub mod Aes
 pub mod Eights
 pub mod Buffer
 from Prim.Native.Nat use ◌-◌
+from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
 use Rattle.x64_backend.crate.needs {𝓁} as goal
 from Rattle.x64_backend.specs.Lemmas.Steps use emitted, known as knowledge, ◌▶◌
+
+from std.Logic use inl, inr
+
+pub vector-by_lanes-returns : goal.vector-by_lanes-returns-goal
+vector-by_lanes-returns known = elim known.after-match-op.branch [
+  | inl way ↦ grind usual
+  | inr (inl way) ↦ grind usual
+  | inr (inr (inl way)) ↦ grind usual
+  | inr (inr (inr (inl way))) ↦ grind usual
+  | inr (inr (inr (inr (inl way)))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inl way))))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inr remaining))))) ↦ elim remaining [
+      | inl way ↦ grind usual
+      | inr (inl way) ↦ grind usual
+      | inr (inr (inl way)) ↦ grind usual
+      | inr (inr (inr (inl way))) ↦ grind usual
+      | inr (inr (inr (inr (inl way)))) ↦ grind usual
+      | inr (inr (inr (inr (inr (inl way))))) ↦ grind usual
+      | inr (inr (inr (inr (inr (inr more))))) ↦ elim more [
+          | inl way ↦ grind usual
+          | inr (inl way) ↦ grind usual
+          | inr (inr (inl way)) ↦ grind usual
+          | inr (inr (inr (inl way))) ↦ grind usual
+          | inr (inr (inr (inr (inl way)))) ↦ grind usual
+          | inr (inr (inr (inr (inr way)))) ↦ grind usual
+        ]
+    ]
+]
 
 pub vector-get_lane-returns : goal.vector-get_lane-returns-goal
 vector-get_lane-returns known = (grind_qf,

@@ -8,12 +8,14 @@ use Rattle.goal_lemmas.specs.Loops as loops
 use Rattle.x64_backend.crate.given {𝓁} as goal
 from Rattle.x64_backend.specs.Emits use Adds
 use Rattle.x64_refinement.specs.Internal.Intrinsic.Aes as spec
+from RattleIntegers.Integer use pos, positive_part
+from std.Path use ◌≡◌
 
 abbrev pub vector-aes-multiply_bits : goal.vector-aes-multiply_bits-given {0}
 vector-aes-multiply_bits = record {
   loop-index = λ now.
-      loops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
-        now.index
+      loops.Ranged 0 (λ at. (now.index ≡ pos at) × (at ≤ 8))
+        (positive_part now.index)
         λ index-at.
           Adds now.args.pass.old now.pass.old
             (ForEach index-at (λ _. spec.Bit));
@@ -22,8 +24,8 @@ vector-aes-multiply_bits = record {
 abbrev pub vector-aes-raise : goal.vector-aes-raise-given {0}
 vector-aes-raise = record {
   loop-index = λ now.
-      loops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
-        now.index
+      loops.Ranged 0 (λ at. (now.index ≡ pos at) × (at ≤ 7))
+        (positive_part now.index)
         λ index-at.
           Adds now.args.pass.old now.pass.old
             (ForEach index-at (λ _. spec.Power));

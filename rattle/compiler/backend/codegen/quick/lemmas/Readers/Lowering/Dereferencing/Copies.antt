@@ -218,8 +218,10 @@ mod _ (it : Run) (made : Made) (from : Code it) (bound : ℕ) (l : Lowerer)
     transfers BulkOp.CopyBytes _ (is_one, is_int) wide fetched does = λ source same.
         copies_where (λ _ _ _. Unit) source (is_one, wide, is_int) (rw same at fetched) (λ _ _. tt)
           does
-    transfers BulkOp.FillBytes = fills
-    transfers BulkOp.ZeroizeBytes = fills
+    transfers BulkOp.FillBytes second is_scalar_value narrow fetched does =
+        fills second is_scalar_value narrow fetched does
+    transfers BulkOp.ZeroizeBytes second is_scalar_value narrow fetched does =
+        fills second is_scalar_value narrow fetched does
     transfers BulkOp.CompareBytes _ _ _ _ does = does known now
 
   pub yields_bulk :

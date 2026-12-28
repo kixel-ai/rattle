@@ -1885,3 +1885,23 @@ fn uris_and_paths() {
     assert_eq!(path_to_uri("/../a"), "file:///a");
     assert_eq!(path_to_uri("/a/b/"), "file:///a/b/");
 }
+
+#[cfg(unix)]
+#[test]
+fn a_relative_mount_takes_the_parent_of_the_link_target() {
+    use crate::server::{path_to_uri, uri_to_path};
+    let root = std::env::temp_dir().join(format!("antt-lsp-mount-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("repos/app")).unwrap();
+    std::fs::create_dir_all(root.join("work")).unwrap();
+    std::os::unix::fs::symlink("../repos/app", root.join("work/app")).unwrap();
+    let source = root.join("work/app/../M.antt");
+    std::fs::write(root.join("repos/M.antt"), "target").unwrap();
+    std::fs::write(root.join("work/M.antt"), "other").unwrap();
+    let uri = path_to_uri(source.to_str().unwrap());
+    assert!(!uri.contains("/../"));
+    assert_eq!(
+        std::fs::read_to_string(uri_to_path(&uri)).unwrap(),
+        "target"
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}

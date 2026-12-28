@@ -879,33 +879,37 @@ pub fn uri_to_path(uri: &str) -> String {
 
 pub fn path_to_uri(path: &str) -> String {
     let mut s = String::from("file://");
-    // An absolute path's `.`/`..`/empty segments are removed on the text, as RFC 3986
-    // section 5.2.4 does (#106): a path joined from a relative mount otherwise reaches the
-    // editor with its `..` segments in it, naming a second document for a file already open
-    // under its plain URI. Doing it without the file system also avoids turning `/tmp`
-    // into `/private/tmp` on macOS.
-    if let Some(rest) = path.strip_prefix('/') {
-        let mut kept: Vec<&str> = Vec::new();
+    // Collapse dot segments without changing the spelling of ordinary
+    // prefixes such as /tmp on macOS. When .. crosses a symlink, the
+    // filesystem's parent wins over the textual parent.
+    let mut normalized = String::new();
+    let path = if let Some(rest) = path.strip_prefix('/') {
         for segment in rest.split('/') {
             match segment {
                 "" | "." => {}
                 ".." => {
-                    kept.pop();
+                    let prefix = std::path::Path::new(&normalized);
+                    if prefix.is_symlink()
+                        && let Ok(target) = prefix.canonicalize()
+                        && let Some(target) = target.to_str()
+                    {
+                        normalized = target.to_owned();
+                    }
+                    normalized.truncate(normalized.rfind('/').unwrap_or(0));
                 }
-                segment => kept.push(segment),
+                segment => {
+                    normalized.push('/');
+                    normalized.push_str(segment);
+                }
             }
         }
-        for &segment in &kept {
-            s.push('/');
-            for b in segment.bytes() {
-                push_byte(&mut s, b);
-            }
+        if normalized.is_empty() || path.ends_with('/') {
+            normalized.push('/');
         }
-        if kept.is_empty() || path.ends_with('/') {
-            s.push('/');
-        }
-        return s;
-    }
+        &normalized
+    } else {
+        path
+    };
     for b in path.bytes() {
         if b == b'/' {
             s.push('/');

@@ -828,6 +828,21 @@ fn existing_unrelated_outputs_survive_an_interface_step() {
 }
 
 #[test]
+fn recognizable_old_and_truncated_outputs_can_be_regenerated() {
+    let room = Room::new("regenerated");
+    room.step("q", "q", &[], UNIT);
+    for version in [1, 2] {
+        room.write("q.iantt", format!("antt-interface {version}\n"));
+        let path = room.0.join("q.iantt.record");
+        let mut record: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        record.as_object_mut().unwrap().remove("lines");
+        room.write("q.iantt.record", record.to_string());
+        room.step("q", "q", &[], UNIT);
+    }
+}
+
+#[test]
 fn linked_parse_errors_do_not_quote_source() {
     let room = Room::new("linked-refusal");
     room.library("q", "q", &[], "pub mod Child\n");
@@ -846,7 +861,13 @@ fn linked_parse_errors_do_not_quote_source() {
         assert_ne!(status, Some(0), "{args:?}");
         assert!(!said.contains("PRIVATE_MARKER"), "{args:?} {said}");
         assert!(said.contains("symbolic link"), "{args:?} {said}");
+        assert!(said.contains("1:1: Parse"), "{args:?} {said}");
     }
+    std::os::unix::fs::symlink("plain", room.0.join("bad.core.antt")).unwrap();
+    let (status, said) = antt(&room.0, &["check", "bad.core.antt"]);
+    assert_ne!(status, Some(0), "{said}");
+    assert!(!said.contains("PRIVATE_MARKER"), "{said}");
+    assert!(said.contains("symbolic link"), "{said}");
     room.write("plain", UNIT);
     room.is(&["check", "q"], 0, "");
 }

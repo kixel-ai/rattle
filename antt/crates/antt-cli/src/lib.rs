@@ -1909,10 +1909,9 @@ fn interface_output(path: &str, record: bool) -> std::io::Result<()> {
                         })
                         && v["read"].is_array()
                         && v["checked"].is_array()
-                        && v["lines"].is_object()
                 })
         } else {
-            antt_elab::interface::is_archive(&file)?
+            antt_elab::interface::has_header(file)?
         };
         if ours {
             return Ok(());
@@ -2000,10 +1999,18 @@ fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
     let mut staged = Vec::new();
     let mut write = || {
         for (path, data) in [(&record_at[..], &record), (to, &bytes)] {
-            let new = format!("{path}.{}.new", std::process::id());
-            let mut file = std::fs::File::create_new(&new)?;
-            staged.push((new, path));
-            std::io::Write::write_all(&mut file, data)?;
+            for number in 0u64.. {
+                let new = format!("{path}.{}.{number}.new", std::process::id());
+                match std::fs::File::create_new(&new) {
+                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    opened => {
+                        let mut file = opened?;
+                        staged.push((new, path));
+                        std::io::Write::write_all(&mut file, data)?;
+                        break;
+                    }
+                }
+            }
         }
         check()?;
         for (new, path) in &staged {
@@ -6286,11 +6293,11 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
         };
     }
     let read = if antt_elab::ide::is_surface(&file) {
-        antt_elab::project::module_text(file.as_ref())
+        antt_elab::project::module_text(file.as_ref()).map(|src| (src, false))
     } else {
-        std::fs::read_to_string(&file)
+        antt_elab::project::source_text(file.as_ref())
     };
-    let src = match read {
+    let (src, linked_core) = match read {
         Ok(s) => s,
         Err(e) => {
             say(format_args!("antt: cannot read {file}: {e}"));
@@ -6714,7 +6721,12 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
                 }
             }
             Err(e) => {
-                say(format_args!("{file}:{e}"));
+                if linked_core {
+                    let pos = e.pos.map_or(String::new(), |(l, c)| format!("{l}:{c}: "));
+                    say(format_args!("{file}:{pos}source omitted (symbolic link)"));
+                } else {
+                    say(format_args!("{file}:{e}"));
+                }
                 say(format_args!("rejected [{}]", e.kind.name()));
                 // (a core file stops at its first error: a limit there is all that is known of it)
                 use antt_text::FrontErrorKind::{Kernel, ResourceLimit};

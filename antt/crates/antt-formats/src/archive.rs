@@ -9,6 +9,26 @@ use std::io::Read as _;
 
 const MAGIC: &[u8] = b"antt-interface 2\n";
 
+/// Recognize an output that can be regenerated, even from an older build or a
+/// truncated archive. Reading the interface itself still requires the exact format.
+pub fn has_header(file: impl std::io::Read) -> std::io::Result<bool> {
+    let mut bytes = std::io::BufReader::new(file).bytes();
+    for &b in b"antt-interface " {
+        if bytes.next().transpose()? != Some(b) {
+            return Ok(false);
+        }
+    }
+    let mut digits = false;
+    for byte in bytes {
+        match byte? {
+            b'0'..=b'9' => digits = true,
+            b'\n' => return Ok(digits),
+            _ => return Ok(false),
+        }
+    }
+    Ok(false)
+}
+
 pub fn sum(bytes: &[u8]) -> [u8; 32] {
     let mut h = crate::hash::Sha256::new();
     h.bytes(bytes);

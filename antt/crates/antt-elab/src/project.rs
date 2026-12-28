@@ -247,24 +247,38 @@ pub(crate) fn what_is_at(p: &Path) -> Option<std::fs::FileType> {
     p.symlink_metadata().ok().map(|it| it.file_type())
 }
 
-/// A parse error can quote both tokens and entire lines. A link in a module's path may
-/// lead outside the project, so only pass its text to diagnostics if it parses as AnTT.
-/// Check the same buffer that will be used by the ordinary reader.
-pub fn module_text(path: &Path) -> std::io::Result<String> {
+/// Read the text and tell whether any part of the path goes through a symbolic link.
+/// Such text may come from outside the project. Do not quote it in parse errors.
+pub fn source_text(path: &Path) -> std::io::Result<(String, bool)> {
     let text = std::fs::read_to_string(path)?;
     for part in path.ancestors().take_while(|p| !p.as_os_str().is_empty()) {
         if part.symlink_metadata()?.is_symlink() {
-            return antt_terms::try_with_large_stack(move |stack| {
-                crate::parse_file(&text, stack).map(|_| text).map_err(|_| {
-                    std::io::Error::new(
-                        std::io::ErrorKind::InvalidData,
-                        "a symbolic link leads to text that does not parse as AnTT",
-                    )
-                })
-            })?;
+            return Ok((text, true));
         }
     }
-    Ok(text)
+    Ok((text, false))
+}
+
+/// A parse error can quote both tokens and entire lines. Check the same buffer
+/// that will be used by the ordinary reader before it reaches those diagnostics.
+pub fn module_text(path: &Path) -> std::io::Result<String> {
+    let (text, linked) = source_text(path)?;
+    if !linked {
+        return Ok(text);
+    }
+    antt_terms::try_with_large_stack(move |stack| {
+        crate::parse_file(&text, stack).map_err(|e| {
+            let (line, column) = crate::span::LineMap::new(&text).line_col(&text, e.span.start);
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!(
+                    "{line}:{column}: {}: source omitted (symbolic link)",
+                    e.kind.name()
+                ),
+            )
+        })?;
+        Ok(text)
+    })?
 }
 
 /// What a check goes by at a path: what stands there, of a folder only whether it is a link; and whether a link leads to a file.

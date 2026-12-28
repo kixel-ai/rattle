@@ -13,8 +13,8 @@
 use crate::plugin::Plugins;
 use crate::project::{Project, Source};
 use crate::session::{Archive, Below, FileBelow, Lent};
-pub use antt_formats::archive::listed;
 use antt_formats::archive::{AGAIN, places, summed};
+pub use antt_formats::archive::{has_header, listed};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read as _;
 use std::os::unix::fs::FileExt as _;
@@ -43,12 +43,6 @@ enum Lies {
 fn length_and_time(file: &std::fs::File) -> std::io::Result<(u64, std::time::SystemTime)> {
     let it = file.metadata()?;
     Ok((it.len(), it.modified()?))
-}
-
-/// Recognise an existing output of any build by its archive directory, without reading all its parts.
-pub fn is_archive(file: &std::fs::File) -> std::io::Result<bool> {
-    let length = file.metadata()?.len();
-    Ok(places(file, length as usize, true).is_ok())
 }
 
 /// The file for `parts` ([`crate::session::HandedBack::parts`]).

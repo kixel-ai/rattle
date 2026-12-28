@@ -256,5 +256,7 @@ if ! diff -u "$work/expected-logic" "$work/actual-logic"; then
   exit 1
 fi
 cd rattle
-bazel test //compiler:proved //compiler:verdicts
+# Retention of a wipe on dead storage is outside the compiler theorem.
+bazel test //compiler:proved //compiler:verdicts \
+  //compiler/backend/tests:crypto_test //compiler/backend/tests:zeroize_test
 '''

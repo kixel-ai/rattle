@@ -194,6 +194,9 @@ impl<'src> Checker<'src> {
         requires { HasExpr self.old.cx operand }
         ensures { Builds self.old.cx self.new.cx result }
     {
+        if let Some(field) = self.moved_field(operand) {
+            return self.address_of_moved(span, is_mutable, field);
+        }
         let place = self.as_place(operand);
         let ty = self
             .cx
@@ -452,11 +455,14 @@ impl<'src> Checker<'src> {
         requires { HasExpr self.old.cx target }
         ensures { Continues self.old.cx self.new.cx result }
     {
-        let place = self.as_place(target);
+        let place = self.as_target(target);
         let Some(operator) = written else {
             return self.coerced(source, self.cx.ty(place), Rest::AssignedValue(span, place));
         };
 
+        if self.moved_field(place).is_some() {
+            return done(self.reject(span, Error::UnalignedUpdate));
+        }
         let applied = Applied {
             span,
             op: arithmetic(operator),
@@ -471,8 +477,13 @@ impl<'src> Checker<'src> {
         requires { HasExpr self.old.cx place × HasExpr self.old.cx value }
         ensures { Builds self.old.cx self.new.cx result }
     {
+        let (mut target, mut given) = (place, value);
+        if let Some(field) = self.moved_field(place) {
+            given = self.into_moved(self.cx.ty(field), value);
+            target = field;
+        }
         self.cx
-            .add(ExprKind::Assign(None, place, value), self.cx.unit(), span)
+            .add(ExprKind::Assign(None, target, given), self.cx.unit(), span)
     }
 
     fn assign_after_right(&mut self, applied: Applied, operation: Operation, value: Expr) -> Expr

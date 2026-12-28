@@ -1,0 +1,138 @@
+// Copyright 2026 Open Rattle contributors
+// SPDX-License-Identifier: Apache-2.0
+
+//! The numbers in a `packed` struct that may lie where their type isn't allowed to. The resolver
+//! declares each as `core`'s `Moved`, so `p.k` is `u32::from(p.k)`, which is a copy. The checker finds
+//! the field again where one is needed: to assign it, and for a `&raw`, which doesn't have to be aligned.
+//!
+//! Adapted from openrattleorg/rattle#1577 by noler-projects.
+
+ghost { from Rattle.typeck.specs.Forms use HasOpenVariant };
+ghost { from Rattle.typeck.specs.Ids use Builds, Grows, HasExpr, HasField, HasTy };
+ghost { from RattleLemmas.Options use IfSome };
+
+use super::OpenVariant;
+use crate::checker::Checker;
+use crate::{Error, Expr, ExprKind};
+use base::Span;
+use types::{Head, LangItem, Ty};
+
+impl Checker<'_> {
+    /// The number's type, if this is a `Moved`.
+    fn number_moved(&self, ty: Ty) -> Option<Ty>
+        requires { HasTy self.now.cx ty }
+        ensures { IfSome result (HasTy self.now.cx) }
+    {
+        if let Head::Named(id) = self.cx.head(ty)
+            && self.cx.is_lang(id, LangItem::Moved)
+            && let &[number, _, _] = self.cx.children(ty)
+        {
+            return Some(number);
+        }
+        None
+    }
+
+    pub(crate) fn is_moved(&self, ty: Ty) -> bool
+        requires { HasTy self.now.cx ty }
+    {
+        self.number_moved(ty).is_some()
+    }
+
+    /// The type that the source wrote for a field.
+    pub(crate) fn written_field_type(&self, declared: Ty) -> Ty
+        requires { HasTy self.now.cx declared }
+        ensures { HasTy self.now.cx result }
+    {
+        match self.number_moved(declared) {
+            Some(number) => number,
+            None => declared,
+        }
+    }
+
+    /// The value in a field, which is a copy if that is a `Moved`.
+    pub(crate) fn out_of_moved(&mut self, field: Expr) -> Expr
+        requires { HasExpr self.old.cx field }
+        ensures { Builds self.old.cx self.new.cx result }
+    {
+        let declared = self.cx.ty(field);
+        let Some(number) = self.number_moved(declared) else {
+            return field;
+        };
+        let span = self.cx.span(field);
+        self.trait_call(span, LangItem::From, &[number, declared], &[field])
+    }
+
+    /// What a field of type `declared` holds for this value.
+    pub(crate) fn into_moved(&mut self, declared: Ty, value: Expr) -> Expr
+        requires { HasTy self.old.cx declared × HasExpr self.old.cx value }
+        ensures { Builds self.old.cx self.new.cx result }
+    {
+        let Some(number) = self.number_moved(declared) else {
+            return value;
+        };
+        let span = self.cx.span(value);
+        self.trait_call(span, LangItem::From, &[declared, number], &[value])
+    }
+
+    /// A field that a literal gives this value.
+    pub(super) fn field_for(&mut self, begun: OpenVariant<'_>, field: (u32, Expr)) -> (u32, Expr)
+        requires { HasOpenVariant self.old.cx begun × HasField self.old.cx field }
+        ensures { Grows self.old.cx self.new.cx × HasField self.new.cx result }
+    {
+        let Some(declared) = begun.variant.fields().get(field.0 as usize) else {
+            return field;
+        };
+        let Head::Named(id) = begun.item.table().head_at(declared.ty()) else {
+            return field;
+        };
+        if !self.cx.is_lang(id, LangItem::Moved) {
+            return field;
+        }
+        let ty = self.instantiate_field(begun.span, begun.item, declared, begun.ty);
+        (field.0, self.into_moved(ty, field.1))
+    }
+
+    /// The field whose value this is, if `out_of_moved` made it. No program can name a place of
+    /// type `Moved`, so nothing else looks the same.
+    pub(crate) fn moved_field(&self, value: Expr) -> Option<Expr>
+        requires { HasExpr self.now.cx value }
+        ensures { IfSome result (HasExpr self.now.cx) }
+    {
+        if let ExprKind::Call(_, operands) = self.cx.kind(value)
+            && let &[field] = self.cx.exprs(operands)
+            && matches!(self.cx.kind(field), ExprKind::Field(..))
+            && self.is_moved(self.cx.ty(field))
+        {
+            return Some(field);
+        }
+        None
+    }
+
+    /// `&raw const p.k`, as the address of the `Moved`, which starts where its number does.
+    pub(crate) fn address_of_moved(&mut self, span: Span, is_mutable: bool, field: Expr) -> Expr
+        requires { HasExpr self.old.cx field }
+        ensures { Builds self.old.cx self.new.cx result }
+    {
+        let declared = self.cx.ty(field);
+        let number = self.written_field_type(declared);
+        let from = self
+            .cx
+            .make(Head::Pointer { is_mutable }, &[], &[declared]);
+        let to = self
+            .cx
+            .make(Head::Pointer { is_mutable }, &[], &[number]);
+        let address = self.cx.add(ExprKind::Address(field), from, span);
+        self.cx.add(ExprKind::Cast(address), to, span)
+    }
+
+    /// What `=` writes to: a place, or the value of a `Moved` that it replaces.
+    pub(crate) fn as_target(&mut self, written: Expr) -> Expr
+        requires { HasExpr self.old.cx written }
+        ensures { Builds self.old.cx self.new.cx result }
+    {
+        if self.moved_field(written).is_some() {
+            return written;
+        }
+        self.as_place(written)
+    }
+}

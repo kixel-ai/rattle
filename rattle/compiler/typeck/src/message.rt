@@ -113,6 +113,12 @@ impl Error {
                 "a slice's elements can be matched one by one, or borrowed with `name @ ..`".to_string(),
             Error::UnknownSuffix => "this suffix isn't a type of number".to_string(),
             Error::InclusiveRangeWithNoEnd => String::from("a range with `..=` needs an end"),
+            Error::UnalignedBorrow =>
+                "this number may not be aligned, since its struct is `packed`, so copy it to a variable first, or take a `&raw` pointer".to_string(),
+            Error::UnalignedUpdate =>
+                "this number may not be aligned, since its struct is `packed`, so assign the new one, as in `p.k = p.k + 1`".to_string(),
+            Error::UnalignedPattern =>
+                "this number may not be aligned, since its struct is `packed`, so read it by name instead, as in `p.k`".to_string(),
             Error::NotAPlace =>
                 "expected a variable, a field, an element or a dereference".to_string(),
             Error::UnborrowedSlice => "this has no size, so it has to be borrowed".to_string(),

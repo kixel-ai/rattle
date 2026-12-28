@@ -18,7 +18,7 @@ ghost { from Rattle.types.specs.Table use Has };
 ghost { from RattleLemmas.Results use IfOk };
 
 use crate::attributes::{
-    Attributes, check_absent, default_variant, find, is_non_exhaustive, paths,
+    Attributes, check_absent, default_variant, find, is_non_exhaustive, paths, reprs,
 };
 use crate::collect::{Declared, visibility};
 use crate::error::{Outcome, at};
@@ -35,8 +35,8 @@ pub use repr::{OwnLayout, own_layout};
 use syntax::{Bound, FieldKind, Fields, ItemKind as Written};
 use types::proved::Inference;
 use types::{
-    Definition, DropUse, Field, Form, Generics, Head, IntTy, Interner, Item, ItemKind, LangItem,
-    Origin, ProofView, Scalar, Ty, Variance, Variant, Visibility,
+    Definition, DropUse, Field, FloatTy, Form, Generics, Head, IntTy, Interner, Item, ItemKind,
+    LangItem, Origin, ProofView, Scalar, Ty, Variance, Variant, Visibility,
 };
 
 /// The type with its parameters and no variants, which is enough to mention it.
@@ -651,6 +651,11 @@ impl<'a> Variants<'a> {
 
         // Except under `repr(C)`, the public fields go first, and so do their types in the table.
         let is_in_order = keeps_order(attributes);
+        let limit = if is_in_enum {
+            None
+        } else {
+            reprs(attributes)?.packed
+        };
         let mut fields: Vec<Field> = Vec::new();
         for wants_public in [true, false] {
             let mut position = 0u32;
@@ -671,7 +676,12 @@ impl<'a> Variants<'a> {
                     .ok_or((written.span(), Error::InvalidVisibility))?;
                 if (is_in_order | (visibility == Visibility::Public)) == wants_public {
                     let name = field_name(name, position, written.span(), &fields)?;
-                    let ty = self.field_type(types, written)?;
+                    let mut ty = self.field_type(types, written)?;
+                    if let Some((limit, _)) = limit
+                        && !is_pinned
+                    {
+                        ty = self.moved(ty, limit);
+                    }
                     push_field(
                         Field::new(name, position, visibility, is_pinned, ty),
                         &mut fields,
@@ -685,6 +695,39 @@ impl<'a> Variants<'a> {
             complete_in,
         ));
         Ok(())
+    }
+
+    /// What the field of a struct that is `packed` to `limit` holds. A number that is aligned to more
+    /// is held as `core`'s `Moved`, which is aligned to the limit, so that MIR puts it where the
+    /// `packed` does.
+    fn moved(&mut self, ty: Ty, limit: u32) -> Ty
+        requires { Has self.old.table.table ty }
+        ensures keeps { Stays self.old.scope self.new.scope }
+        ensures has { Has self.new.table.table result }
+        ensures grows { Grows self.old.table.table self.new.table.table }
+        ensures variants { self.new.variants ≡ self.old.variants }
+        ensures traits { KeepsTraits self.old.table.table self.new.table.table }
+    {
+        let Head::Scalar(scalar) = self.table.table().head_at(ty) else {
+            return ty;
+        };
+        let unit = match limit {
+            1 => IntTy::U8,
+            2 => IntTy::U16,
+            4 => IntTy::U32,
+            8 => IntTy::U64,
+            _ => return ty,
+        };
+        let size = size_of_number(scalar);
+        if size <= limit {
+            return ty;
+        }
+        let Some(id) = self.scope.definitions().items().lang(LangItem::Moved) else {
+            return ty;
+        };
+        let unit = self.table.add(Head::Scalar(Scalar::Int(unit)), &[], &[]);
+        let count = self.table.add(Head::Number(size as u64), &[], &[]);
+        self.table.add(Head::Named(id), &[], &[ty, unit, count])
     }
 
     fn complete_in(&self, attributes: Attributes<'_>) -> Visibility {
@@ -732,6 +775,22 @@ impl<'a> Variants<'a> {
             )
             .ok(),
         }
+    }
+}
+
+/// Its size in bytes, which is also its alignment, or 0 if it is no number.
+fn size_of_number(scalar: Scalar) -> u32 {
+    match scalar {
+        Scalar::Int(int) => match int {
+            IntTy::U8 | IntTy::I8 => 1,
+            IntTy::U16 | IntTy::I16 => 2,
+            IntTy::U32 | IntTy::I32 => 4,
+            IntTy::U64 | IntTy::I64 | IntTy::Usize | IntTy::Isize => 8,
+            IntTy::U128 | IntTy::I128 => 16,
+        },
+        Scalar::Float(FloatTy::Binary32) => 4,
+        Scalar::Float(FloatTy::Binary64) => 8,
+        _ => 0,
     }
 }
 

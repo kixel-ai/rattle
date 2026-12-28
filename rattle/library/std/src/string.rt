@@ -14,8 +14,9 @@ pub use decoding::FromUtf16Error;
 pub use drain::Drain;
 pub use from_str::{Join, StrExt};
 
-use crate::alloc::AllocError;
+use crate::alloc::{AllocError, Allocator, Global};
 use crate::vec::Vec;
+use ::alloc::replace_with;
 use core::cmp::Ordering;
 use core::convert::Infallible;
 use core::hash::{Hash, Hasher};
@@ -25,26 +26,26 @@ use core::option::ToTarget;
 use core::str::pattern::{AnyText, Pattern};
 use core::str::{self, FromStr, Utf8Error};
 
-/// A contract sees the list of its bytes. They are always UTF-8, which `as_bytes` ensures.
+/// Its bytes are in a block of `A`'s. A contract sees their list. They are always UTF-8, which `as_bytes` ensures.
 #[derive(Drop)]
-pub struct String {
-    bytes: Vec<u8>,
+pub struct String<A: Allocator = Global> {
+    bytes: Vec<u8, A>,
     ghost is_utf8: { specs.str.is_utf8 bytes ≡ true },
 }
 
-impl Model for String {
+impl<A: Allocator> Model for String<A> {
     ghost Value = { List ℕ };
     ghost String = { λ bytes. bytes };
     ghost facts = { λ text. 2 * length text < specs.str.address_space target };
 }
 
-impl Clone for String {
+impl<A: Allocator + Copy> Clone for String<A> {
     ghost is_clone = { specs.clone.Equal };
     ghost exact = { specs.clone.always };
 
     #[inline]
-    fn clone(&self) -> String {
-        let mut copy = String::with_capacity(self.len());
+    fn clone(&self) -> String<A> {
+        let mut copy = String::with_capacity_in(self.len(), *self.allocator());
         copy.push_str(self.as_str());
         copy
     }
@@ -95,9 +96,7 @@ impl String {
     pub fn try_with_capacity(capacity: usize) -> Result<String, AllocError>
         ensures { (made : _) → result ≡ Ok made → made ≡ [] }
     {
-        let mut bytes = Vec::new();
-        bytes.try_reserve_exact(capacity)?;
-        Ok(String { bytes })
+        String::try_with_capacity_in(capacity, Global)
     }
 
     /// Copies the text, if it is UTF-8 and there is room for it.
@@ -105,15 +104,7 @@ impl String {
         ensures copies { (text : _) → result ≡ Ok text → specs.utf8.IsUtf8 bytes.now × (text ≡ bytes.now) }
         ensures explains { (error : _) → result ≡ Err error → specs.strings.Explains bytes.now error }
     {
-        let text = match str::from_utf8(bytes) {
-            Ok(text) => text,
-            Err(error) => return Err(TryFromUtf8Error::Invalid(error)),
-        };
-        let mut copy = String::new();
-        match copy.try_push_str(text) {
-            Ok(()) => Ok(copy),
-            Err(error) => Err(TryFromUtf8Error::Full(error)),
-        }
+        String::try_from_utf8_in(bytes, Global)
     }
 
     pub fn from_utf8(bytes: Vec<u8>) -> Result<String, FromUtf8Error>
@@ -133,16 +124,65 @@ impl String {
     {
         String { bytes }
     }
+}
+
+impl<A: Allocator> String<A> {
+    #[inline]
+    pub fn new_in(alloc: A) -> String<A>
+        ensures { result ≡ [] }
+    {
+        String { bytes: Vec::new_in(alloc) }
+    }
 
     #[inline]
-    pub fn into_bytes(self) -> Vec<u8>
+    pub fn with_capacity_in(capacity: usize, alloc: A) -> String<A>
+        ensures { result ≡ [] }
+    {
+        String { bytes: Vec::with_capacity_in(capacity, alloc) }
+    }
+
+    pub fn try_with_capacity_in(capacity: usize, alloc: A) -> Result<String<A>, AllocError>
+    where
+        A: Drop,
+        ensures { (made : _) → result ≡ Ok made → made ≡ [] }
+    {
+        let mut bytes = Vec::empty_in(alloc);
+        bytes.try_reserve_exact(capacity)?;
+        Ok(String { bytes })
+    }
+
+    /// Copies the text to a block of `alloc`'s, if it is UTF-8 and there is room for it.
+    pub fn try_from_utf8_in(bytes: &[u8], alloc: A) -> Result<String<A>, TryFromUtf8Error>
+    where
+        A: Drop,
+        ensures copies { (text : _) → result ≡ Ok text → specs.utf8.IsUtf8 bytes.now × (text ≡ bytes.now) }
+        ensures explains { (error : _) → result ≡ Err error → specs.strings.Explains bytes.now error }
+    {
+        let text = match str::from_utf8(bytes) {
+            Ok(text) => text,
+            Err(error) => return Err(TryFromUtf8Error::Invalid(error)),
+        };
+        let mut copy = String { bytes: Vec::empty_in(alloc) };
+        match copy.try_push_str(text) {
+            Ok(()) => Ok(copy),
+            Err(error) => Err(TryFromUtf8Error::Full(error)),
+        }
+    }
+
+    #[inline]
+    pub fn allocator(&self) -> &A {
+        self.bytes.allocator()
+    }
+
+    #[inline]
+    pub fn into_bytes(self) -> Vec<u8, A>
         ensures { result ≡ self }
     {
         self.bytes
     }
 
     #[inline]
-    pub(crate) fn into_valid(self) -> Vec<u8>
+    pub(crate) fn into_valid(self) -> Vec<u8, A>
         ensures { result ≡ self }
         ensures { specs.str.is_utf8 result ≡ true }
     {
@@ -194,13 +234,18 @@ impl String {
         if (character as u32) < 0x80 {
             return self.bytes.push(character as u8);
         }
-        let whole = core::mem::replace(self, String::new());
-        *self = whole.with_wide(character);
+        replace_with(
+            self,
+            move |whole: String<A>| -> String<A>
+                requires { 0x80 ≤ character }
+                ensures { result ≡ whole ++ specs.utf8.encode character }
+            { whole.with_wide(character) },
+        );
     }
 
     /// It takes the string by value, so nothing points to the caller's, which can stay in registers.
     #[inline(never)]
-    fn with_wide(mut self, character: char) -> String
+    fn with_wide(mut self, character: char) -> String<A>
         requires { 0x80 ≤ character }
         ensures { result ≡ self ++ specs.utf8.encode character }
     {
@@ -254,7 +299,7 @@ fn last_bits(bits: u32) -> u8
     (0x80 + bits % 0x40) as u8
 }
 
-impl String {
+impl<A: Allocator> String<A> {
     #[inline]
     pub fn truncate(&mut self, len: usize)
         ensures { self.new ≡ take len self.old }
@@ -266,13 +311,17 @@ impl String {
         }
     }
 
-    pub fn split_off(&mut self, position: usize) -> String
+    pub fn split_off(&mut self, position: usize) -> String<A>
+    where
+        A: Copy,
         ensures fits { specs.str.IsBoundary self.old position }
         ensures front { self.new ≡ take position self.old }
         ensures rest { result ≡ drop position self.old }
         panics_only_if { ¬ (specs.str.IsBoundary self.old position) }
     {
-        let rest = String::from(self.as_str().split_at(position).1);
+        let tail = self.as_str().split_at(position).1;
+        let mut rest = String::with_capacity_in(tail.len(), *self.allocator());
+        rest.push_str(tail);
         self.bytes.truncate(position);
         rest
     }
@@ -314,7 +363,7 @@ impl String {
     }
 }
 
-impl DerefStr for String {
+impl<A: Allocator> DerefStr for String<A> {
     ghost has_text = { λ it text. text ≡ it };
 
     #[inline]
@@ -413,7 +462,7 @@ impl TryFrom<Vec<u8>> for String {
     }
 }
 
-impl AsStr for String {
+impl<A: Allocator> AsStr for String<A> {
     ghost as_ref_gives = { λ it text. text ≡ it };
 
     #[inline]
@@ -422,7 +471,7 @@ impl AsStr for String {
     }
 }
 
-impl AsSlice<u8> for String {
+impl<A: Allocator> AsSlice<u8> for String<A> {
     ghost as_ref_gives = { λ it bytes. bytes ≡ it };
 
     #[inline]
@@ -433,16 +482,16 @@ impl AsSlice<u8> for String {
 
 // ---- Comparisons
 
-impl PartialEq for String {
+impl<A: Allocator> PartialEq for String<A> {
     #[inline]
-    fn eq(&self, other: &String) -> bool {
+    fn eq(&self, other: &String<A>) -> bool {
         self.as_str() == other.as_str()
     }
 }
 
-impl Eq for String {}
+impl<A: Allocator> Eq for String<A> {}
 
-impl Hash for String {
+impl<A: Allocator> Hash for String<A> {
     ghost hash = { specs.hash.text };
 
     fn hash<H: Hasher>(&self, state: &mut H) {
@@ -450,35 +499,35 @@ impl Hash for String {
     }
 }
 
-impl PartialOrd for String {
+impl<A: Allocator> PartialOrd for String<A> {
     #[inline]
-    fn partial_cmp(&self, other: &String) -> Option<Ordering> {
+    fn partial_cmp(&self, other: &String<A>) -> Option<Ordering> {
         self.as_str().partial_cmp(&other.as_str())
     }
 }
 
-impl Ord for String {
+impl<A: Allocator> Ord for String<A> {
     #[inline]
-    fn cmp(&self, other: &String) -> Ordering {
+    fn cmp(&self, other: &String<A>) -> Ordering {
         self.as_str().cmp(&other.as_str())
     }
 }
 
 // ---- Appending
 
-impl Add<&str> for String {
-    type Output = String;
+impl<A: Allocator> Add<&str> for String<A> {
+    type Output = String<A>;
 
     ghost gives = { λ start text result. result ≡ start ++ text.now };
 
     #[inline]
-    fn add(mut self, text: &str) -> String {
+    fn add(mut self, text: &str) -> String<A> {
         self.push_str(text);
         self
     }
 }
 
-impl AddAssign<&str> for String {
+impl<A: Allocator> AddAssign<&str> for String<A> {
     ghost gives = { λ start text after. after ≡ start ++ text.now };
 
     #[inline]
@@ -487,7 +536,7 @@ impl AddAssign<&str> for String {
     }
 }
 
-impl Extend<char> for String {
+impl<A: Allocator> Extend<char> for String<A> {
     ghost extend_one_gives = { λ before item after. after ≡ before ++ specs.utf8.encode item };
 
     #[partial]
@@ -503,12 +552,12 @@ impl Extend<char> for String {
     }
 
     #[inline]
-    fn extend_one(collection: &mut String, item: char) {
+    fn extend_one(collection: &mut String<A>, item: char) {
         collection.push(item);
     }
 }
 
-impl<'a> Extend<&'a char> for String {
+impl<'a, A: Allocator> Extend<&'a char> for String<A> {
     ghost extend_one_gives = { λ before item after. after ≡ before ++ specs.utf8.encode item.now };
 
     #[partial]
@@ -524,12 +573,12 @@ impl<'a> Extend<&'a char> for String {
     }
 
     #[inline]
-    fn extend_one(collection: &mut String, item: &'a char) {
+    fn extend_one(collection: &mut String<A>, item: &'a char) {
         collection.push(*item);
     }
 }
 
-impl<'a> Extend<&'a str> for String {
+impl<'a, A: Allocator> Extend<&'a str> for String<A> {
     ghost extend_one_gives = { λ before item after. after ≡ before ++ item.now };
 
     #[partial]
@@ -545,12 +594,12 @@ impl<'a> Extend<&'a str> for String {
     }
 
     #[inline]
-    fn extend_one(collection: &mut String, item: &'a str) {
+    fn extend_one(collection: &mut String<A>, item: &'a str) {
         collection.push_str(item);
     }
 }
 
-impl Extend<String> for String {
+impl<A: Allocator> Extend<String> for String<A> {
     ghost extend_one_gives = { λ before item after. after ≡ before ++ item };
 
     #[partial]
@@ -566,7 +615,7 @@ impl Extend<String> for String {
     }
 
     #[inline]
-    fn extend_one(collection: &mut String, item: String) {
+    fn extend_one(collection: &mut String<A>, item: String) {
         collection.push_str(item.as_str());
     }
 }
@@ -711,13 +760,13 @@ impl<T: crate::fmt::Display> ToString for T {
     }
 }
 
-impl<'a> ToTarget for &'a String {
+impl<'a, A: Allocator> ToTarget for &'a String<A> {
     type Target = &'a str;
 
     ghost to_target_gives = { λ it target. target.now ≡ it.now };
 
     #[inline]
-    fn to_target(it: &'a String) -> &'a str {
+    fn to_target(it: &'a String<A>) -> &'a str {
         it.as_str()
     }
 }

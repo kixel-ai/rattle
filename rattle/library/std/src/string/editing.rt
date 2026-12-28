@@ -7,11 +7,11 @@ use super::String;
 use super::splicing::sift;
 use crate::boxed::Box;
 use crate::vec::Vec;
-use core::alloc::AllocError;
+use core::alloc::{AllocError, Allocator};
 use core::ops::{Range, RangeBounds};
 use core::slice;
 
-impl String {
+impl<A: Allocator> String<A> {
     /// Without this, a call couldn't choose between `AsStr` and `AsSlice`.
     #[inline]
     pub fn as_ref(&self) -> &str
@@ -78,9 +78,11 @@ impl String {
 
     /// Nothing frees the text, so it can last as long as is needed.
     pub fn leak<'a>(self) -> &'a str
+    where
+        A: Drop + 'a,
         ensures { result.now ≡ self }
     {
-        let leaked: &'a String = Box::leak(Box::new(self));
+        let leaked: &'a String<A> = Box::leak(Box::new(self));
         leaked.as_str()
     }
 

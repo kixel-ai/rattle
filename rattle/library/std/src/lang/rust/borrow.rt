@@ -3,6 +3,7 @@
 
 //! The dialect's `Borrow`, whose parameter is what the reference points to. It has no laws.
 
+use crate::alloc::Allocator;
 use crate::borrow::{CowSized, CowSlice, CowStr};
 use crate::boxed::{Box, BoxSlice, BoxStr};
 use crate::rc::{Rc, RcSlice, RcStr};
@@ -89,7 +90,7 @@ impl BorrowStr for &str {
     }
 }
 
-impl BorrowStr for String {
+impl<A: Allocator> BorrowStr for String<A> {
     ghost has_text = { λ it text. text ≡ it };
 
     #[inline]

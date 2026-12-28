@@ -35,6 +35,10 @@ sixteen_bytes-respects_eq = hash_laws.of_nats _
 pub text-respects_eq : hash_laws.Respects cmp.text_eq hash.text
 text-respects_eq = λ x y e. hash_laws.by_value hash.text (hash_laws.same_text x y e)
 
+mod _ (A : Type 0) (A-Allocator : core.alloc-allocator-Allocator-Members A) where
+  pub string-respects_eq : hash_laws.Respects cmp.text_eq hash.text
+  string-respects_eq = text-respects_eq
+
 pub cow_str-respects_eq :
     hash_laws.Respects
       (λ (x y : Cow (RefValue (List ℕ)) (List ℕ)). cmp.text_eq (contents x) (contents y))

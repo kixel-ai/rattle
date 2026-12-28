@@ -28,14 +28,15 @@ mod _ (T : Type 0) (T-PartialEq : core.cmp-PartialEq-Members T)
   abbrev pub collections-vec_deque-impl-Ord-for-VecDeque-T-cmp : List T → List T → cmp.Ordering
   collections-vec_deque-impl-Ord-for-VecDeque-T-cmp = λ x y. cmp.list_cmp T-Ord.cmp x y
 
-abbrev pub string-impl-PartialEq-for-String-eq : List ℕ → List ℕ → Bool
-string-impl-PartialEq-for-String-eq = λ x y. cmp.text_eq x y
+mod _ (A : Type 0) (A-Allocator : core.alloc-allocator-Allocator-Members A) where
+  abbrev pub string-impl-PartialEq-for-String-A-eq : List ℕ → List ℕ → Bool
+  string-impl-PartialEq-for-String-A-eq = λ x y. cmp.text_eq x y
 
-abbrev pub string-impl-PartialOrd-for-String-partial_cmp : List ℕ → List ℕ → Option cmp.Ordering
-string-impl-PartialOrd-for-String-partial_cmp = λ x y. some (cmp.text_cmp x y)
+  abbrev pub string-impl-PartialOrd-for-String-A-partial_cmp : List ℕ → List ℕ → Option cmp.Ordering
+  string-impl-PartialOrd-for-String-A-partial_cmp = λ x y. some (cmp.text_cmp x y)
 
-abbrev pub string-impl-Ord-for-String-cmp : List ℕ → List ℕ → cmp.Ordering
-string-impl-Ord-for-String-cmp = cmp.text_cmp
+  abbrev pub string-impl-Ord-for-String-A-cmp : List ℕ → List ℕ → cmp.Ordering
+  string-impl-Ord-for-String-A-cmp = cmp.text_cmp
 
 mod _ (T : Type 0) (T-PartialEq : core.cmp-PartialEq-Members T) where
   abbrev pub sync-arc-impl-PartialEq-for-Arc-T-eq : T → T → Bool

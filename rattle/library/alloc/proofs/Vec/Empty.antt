@@ -6,7 +6,6 @@ from RattleGenerated.Prelude use ThisTarget
 mod Empty {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.alloc.contracts {𝓁} as contracts
 use Rattle.alloc.crate.goals {𝓁} as goals
-use Rattle.alloc.crate.contracts {𝓁} as private
 from Rattle.alloc.crate.proofs.Slot.Laws {𝓁} use Slots, slots_in
 from Rattle.alloc.crate.proofs.Vec.Calls {𝓁} use to_dangling_address
 from Rattle.alloc.crate.proofs.Vec.Laws {𝓁} use members, opening, vec_in
@@ -119,7 +118,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let vecs = opening G B used uses allocator T A x.A-Allocator-witness refl refl refl in
       implementing src.vec-raw_parts-impl-Vec-T-A-empty_in
         [ concrete_of T, concrete_of A, x.A-Allocator-witness ]
-        (goal_contract private.vec-raw_parts-impl-Vec-T-A-empty_in-contract none B x)
+        (goal_contract contracts.vec-raw_parts-impl-Vec-T-A-empty_in-contract none B x)
         (known_by G B.callees used uses) refl refl
         λ (a, _) τ t _ suits. do
           let instance calm = entered B t suits

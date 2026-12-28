@@ -1,0 +1,861 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The loads and stores of `simd/lanes.rt`. Each is proved for any type of lane, since only its
+-- environment has the type.
+from RattleGenerated.Prelude use ThisTarget
+mod Accesses {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
+use Rattle.core.contracts {𝓁} as contracts
+use Rattle.core.crate.goals {𝓁} as goals
+from Rattle.core.crate.proofs.Numbers.Simd.Codecs.Grouped {𝓁} use how_many
+from Rattle.core.crate.proofs.Numbers.Simd.Partly {𝓁} use
+    AreInside, lanes_out, mask_of_bits, mask_word, rooms, row, row_close, row_open, row_read,
+    row_typed, sees_loaded, sees_stored, unwritten, value_at, written, written_length
+from Rattle.core.crate.proofs.Numbers.Simd.Views {𝓁} use owns_vectors
+use Rattle.core.crate.src
+from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use
+    open_slice, slice_facts, slice_parts, slices_used
+from Rattle.core.specs.Lemmas.Written use
+    AsStated, AsWritten, Asked, asked_possible, to_clause, with_clause
+from Rattle.core.specs.Numbers.Simd use Gathers, has_bit
+use Rattle.core.types {𝓁} as types
+from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
+from RattleAssertions.Shares use whole
+from RattleContracts.Copy {𝓁} use done_reading, scalar_copies
+from RattleContracts.Steps use implementing
+from RattleContracts.Steps {𝓁, 𝓁} use after_call, leaving
+from RattleLanguage.Syntax use Function, IntTy, Ty, u64
+from RattleLanguage.Types use Concrete, Environment, a_const, instance_of, scalar, simd_of, to_args
+from RattleLanguage.Value use Pointer, Value, ptr
+from RattleOwnership.Builtin {𝓁} use HasBuiltins, Scalar, modeled_float
+from RattleOwnership.Model use Model, left_of, listed, number_of, right_of, unlisted
+from RattleOwnership.Alive {𝓁} use alive
+from RattleIeee.Float use binary32, binary64
+from RattleLanguage.Target use unsigned_word
+from RattleOwnership.Ends use Ends
+from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
+from RattleOwnership.Observations.Observing use observed
+from RattleOwnership.Meaning {𝓁} use own
+from RattleOwnership.Builtin.Simd {𝓁} use Simd
+from RattleOwnership.Source {𝓁} use decode_signed
+from RattleOwnership.Stored.Setting {𝓁} use Defines
+from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.References use decode_mut_slice, mut_name, mut_now, scalar_model
+from RattleOwnership.Tokens use Token
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Slice {𝓁} use Array, MutSlice, RefSlice
+from RattleOwnership.Values use
+    HasVariants, a_usize, int_type, non_null_type, pointer_of, raw_pointer_type, slice_length,
+    slice_start, slice_value, unit_type, usize_type
+from RattleSep.Obtaining use learn
+from RattleSep.Places.Padding {𝓁} use pick_share
+from RattleSep.Places.Typing use declared_variants
+from RattleSep.Statements.Control {𝓁} use before_body, in_function
+from RattleSep.Statements.Copies {𝓁} use converting, past_copies
+from RattleSep.Statements.LaneAccesses {𝓁} use
+    a_masked_load, a_masked_store, loading_lanes, side_by_side, storing_lanes
+from RattleSep.Statements.Lanes {𝓁} use lane_in, lane_list, listed as lanes_of, vector_of
+from RattleSep.Statements.Scalars use as_raw
+from RattleSep.Statements.Steps {𝓁} use After, assigning, returning, rewriting, typing
+from RattleLanguage.Options use bind
+from RattleSep.Statements.Known use Known
+from RattleSep.Statements.Symbolic use Outcome, field_of_value, field_type, types_of
+from RattleSep.Statements.Rules {𝓁} use frame_of
+from RattleTriples.Rule {𝓁} use Claim
+from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
+from RattleSpecs.Accounts use Thread
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Proofs.SepAssertion {𝓁} use
+    add_emp, along, applied, first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Proofs.SepObtaining use obtain
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
+from RattleSpecs.Proofs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
+from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleTypes.Builtin.Mutable {𝓁} use mut_close, mut_drop, mut_open
+from RattleTypes.Builtin.Owned {𝓁} use scalar_in, scalar_out
+from RattleTypes.Builtin.Simd {𝓁} use simd_in, simd_out, simd_type
+from RattleTypes.Lifetime use meet_left
+from RattleTypes.Model use unlisted_listed
+from RattleTypes.Slice {𝓁} use HasSlices
+from RattleTypes.Slice.Arrays {𝓁} use array_places, places_array
+from RattleTypes.Slice.Lengths {𝓁} use read_last
+from RattleTypes.Slice.References {𝓁} use ref_slice_out
+from RattleTypes.Tracking {𝓁} use ended_with, tracks_ends
+from RattleTyping.Givens {𝓁} use use_among
+from RattleTyping.Proofs.Lanes {𝓁} use same_values
+from native.Bool use ltb
+from native.List use get_elem?, length, length-map
+from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.List use List, [], map, ◌∷◌
+from std.Option use none, some
+from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- They are the same at each type.
+abbrev loading_code : Function
+loading_code = src.simd-lanes-impl-Lanes-N-for-u8-load_lanes
+
+abbrev storing_code : Function
+storing_code = src.simd-lanes-impl-Lanes-N-for-u8-store_lanes
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  mod _ ⦃builtins : HasBuiltins⦄ ⦃slices : HasSlices⦄ {id : ℕ} (defines : Defines id simd_type)
+      (K : Known) (ty : Ty) {V : Type 0} (decode : Model → V) (N : ℕ) where
+    abbrev lane : Concrete
+    lane = scalar ty
+
+    abbrev lanes_type : Concrete
+    lanes_type = simd_of lane N
+
+    abbrev slice_at : ℕ → Concrete
+    slice_at slice = instance_of slice (to_args [ lane ])
+
+    -- What the function's generic types are.
+    abbrev types_with : ℕ → Environment
+    types_with slice = [ some (a_const N), some lane, some lanes_type, some (slice_at slice),
+        some non_null_type, some raw_pointer_type ]
+
+    abbrev Seen : List Model → List V
+    Seen = map decode
+
+    abbrev Step : Type 0
+    Step = (List Concrete × Concrete) × Outcome
+
+    first_field : {c : Concrete}
+        → field_type K c 0 0 ≡ some non_null_type
+        → (p : Pointer) (n : Value)
+        → bind {B = Step}
+            (bind {B = Outcome}
+              (field_type K c 0 0)
+              λ d. some (([ c ], d), field_of_value 0 0 (slice_value c (ptr p) n)))
+            (λ (it : Outcome).
+              some ((types_of [ (c, slice_value c (ptr p) n) ], non_null_type), it))
+          ≡ some (([ c ], non_null_type), (([ c ], non_null_type), some (ptr p)))
+    first_field {c} is p n = λ i.
+        bind {B = Step}
+          (bind {B = Outcome} (is i)
+            λ d. some (([ c ], d), field_of_value 0 0 (slice_value c (ptr p) n)))
+          λ (it : Outcome). some ((types_of [ (c, slice_value c (ptr p) n) ], non_null_type), it)
+
+    load :
+        (κ : Lifetime) (τ : Token) (t : Thread) {claim : Claim} {Q : Value → Assertion}
+        {m bits k : Model} {v word other : Value} {pre : Asked {0, 𝓁}}
+        → τ.lifetime ⊑ κ
+        → HasVariants
+            (slice_at types.slice-RefSlice-head.id)
+            false
+            [ [ non_null_type, usize_type ] ]
+        → field_type K (slice_at types.slice-RefSlice-head.id) 0 0 ≡ some non_null_type
+        → ((π : Ends)
+            → AsWritten {0, 𝓁} pre π
+            → N ≤ 64
+              × ((i : ℕ)
+                  → i < N
+                  → has_bit (number_of bits) i ≡ true
+                  → i < length (Seen (unlisted m))))
+        → ((next : List Model) (w : Value)
+            → Gathers N
+                (Seen next)
+                (Seen (unlisted m))
+                (has_bit (number_of bits))
+                (λ i. i)
+                (Seen (unlisted k))
+            → own (Simd id lanes_type (Scalar ty)) (listed next) w ⊢ Q w)
+        → After
+            (record {
+              frame =
+                  frame_of S.valid_target K loading_code
+                    (types_with types.slice-RefSlice-head.id)
+                    lanes_type;
+              claim = claim;
+              post = λ w. alive τ ∗ on_thread t ∗ Q w;
+            })
+            (after_call τ t "pre"
+              ((own (RefSlice (slice_at types.slice-RefSlice-head.id) κ (Scalar ty)) m v
+                  ∗ own (Scalar (Ty.int u64)) bits word
+                  ∗ own (Simd id lanes_type (Scalar ty)) k other
+                  ∗ emp)
+                ∗ observed {𝓁, 𝓁} (AsStated {0, 𝓁} pre))
+              [])
+            [
+              (0, (slice_at types.slice-RefSlice-head.id, v)),
+              (1, (int_type u64, word)),
+              (2, (lanes_type, other)),
+            ]
+            (before_body loading_code.body in_function)
+    load κ τ t {Q} {m} {bits = b} {k} {v} {word} {other} lasts fields is_start asks done = do
+      let T = Scalar ty
+      let c = slice_at types.slice-RefSlice-head.id
+      let p = pointer_of (slice_start v)
+      let bits = number_of b
+      typed ← typing 0 refl
+      rewriting 0 refl (slice_parts fields typed).0
+      z ← learn [ "pre" ] (second _ ⨾ asked_possible _)
+      let asked = asks z.0 z.1
+      have [ "pre" ] [ "slice", "mask", "or" ] (first _ ⨾ mono itself (mono itself (first _)))
+      is ← learn [ "slice" ] (slice_facts c κ T m v)
+      is_word ← learn [ "mask" ] (scalar_out (Ty.int u64) _ word)
+      lanes ← learn [ "or" ] (simd_out defines lanes_type T k other)
+      word_typed ← typing 1 refl
+      rewriting 1 refl (mask_word word_typed is_word)
+      have [ "slice" ] [ "slice" ] (ref_slice_out c κ T m v ⨾ for_each λ _. itself)
+      update [ "slice", "alive" ] [ "slice" ]
+          (row_read ty τ (scalar_copies ty) lasts p (unlisted m))
+      w ← obtain "slice" itself
+      q ← obtain "slice" (pick_share _ _)
+      have [ "slice" ] [ "slice", "back" ] itself
+      each ← learn [ "slice" ] (row_typed ty q p w.0)
+      let active = has_bit bits
+      let as_long : length w.0 ≡ length (unlisted m) =
+          sym (length-map w.0 scalar_model) ∙ ap length w.1
+      let inside : AreInside ty N active (length w.0) =
+          λ i below on. omega only (asked.1 i below on, length-map (unlisted m) decode, as_long)
+      have [ "slice" ] [ "lanes", "close" ] (lanes_out ty q N active p w.0 (value_at w.0) inside)
+      assigning (first_field {c = c} is_start p (a_usize (slice_length v)))
+      converting refl as_raw refl
+      past_copies refl
+      loading_lanes a_masked_load q (value_at w.0) "lanes"
+          (λ _. (some lanes_type, some (lanes_type, other))) (mask_of_bits refl asked.0)
+          (side_by_side refl) (λ i below on. each i (inside i below on)) itself
+      let kept = λ (i : ℕ). cond (active i) (value_at w.0 i) (lane_in other i)
+      let new = vector_of ty N kept
+      have [ "close", "lanes" ] [ "slice" ]
+          (applied _ ⨾ along (row ty q p) (unwritten N active w.0))
+      update [ "back", "slice" ] [ "alive" ] (done_reading _ τ)
+      let next = map scalar_model (lanes_of N kept)
+      let all = same_values (lanes_of N kept)
+      have [] [ "vector" ] (
+          simd_in defines lanes_type T (listed next) new (ap length all ∙ how_many N kept,
+            ap (λ values. listed (map scalar_model values)) all, lanes.2))
+      past_copies refl
+      returning refl
+      leaving [ "vector" ] refl (
+          done next new λ i below.
+            sees_loaded decode N active w.0 (lane_list other) lanes.0 inside i below
+            ∙ ap₂
+                (λ from instead.
+                  cond (active i && ltb i (length (Seen from))) (get_elem? (Seen from) i)
+                    (get_elem? (Seen instead) i))
+                w.1 (sym (unlisted_listed _) ∙ ap unlisted lanes.1))
+
+    store :
+        (κ : Lifetime) (τ : Token) (t : Thread) {claim : Claim} {Q : Value → Assertion}
+        {k old bits : Model} {source items word : Value} {pre : Asked {0, 𝓁}}
+        → let was = unlisted (mut_now old) in
+          τ.lifetime ⊑ κ
+          → HasVariants
+              (slice_at types.slice-MutSlice-head.id)
+              false
+              [ [ non_null_type, usize_type ] ]
+          → field_type K (slice_at types.slice-MutSlice-head.id) 0 0 ≡ some non_null_type
+          → ((π : Ends)
+              → AsWritten {0, 𝓁} pre π
+              → N ≤ 64
+                × ((i : ℕ) → i < N → has_bit (number_of bits) i ≡ true → i < length (Seen was)))
+          → ((next : List Model)
+              → length next ≡ length was
+              → Gathers
+                  (length (Seen was))
+                  (Seen next)
+                  (Seen (unlisted k))
+                  (has_bit (number_of bits))
+                  (λ i. i)
+                  (Seen was)
+              → ended_with (mut_name old) (listed next) ⊢ Q Value.unit)
+          → After
+              (record {
+                frame =
+                    frame_of S.valid_target K storing_code
+                      (types_with types.slice-MutSlice-head.id)
+                      unit_type;
+                claim = claim;
+                post = λ w. alive τ ∗ on_thread t ∗ Q w;
+              })
+              (after_call τ t "pre"
+                ((own (Simd id lanes_type (Scalar ty)) k source
+                    ∗ own (MutSlice (slice_at types.slice-MutSlice-head.id) κ (Scalar ty)) old items
+                    ∗ own (Scalar (Ty.int u64)) bits word
+                    ∗ emp)
+                  ∗ observed {𝓁, 𝓁} (AsStated {0, 𝓁} pre))
+                [])
+              [
+                (0, (lanes_type, source)),
+                (1, (slice_at types.slice-MutSlice-head.id, items)),
+                (2, (int_type u64, word)),
+              ]
+              (before_body storing_code.body in_function)
+    store κ τ t {Q} {k} {old} {bits = b} {source} {items} {word} lasts fields is_start asks done =
+        do
+          let T = Scalar ty
+          let c = slice_at types.slice-MutSlice-head.id
+          let bits = number_of b
+          let p = pointer_of (slice_start items)
+          let U = Array T (slice_length items)
+          let models = unlisted (mut_now old)
+          typed ← typing 1 refl
+          rewriting 1 refl (slice_parts fields typed).0
+          z ← learn [ "pre" ] (second _ ⨾ asked_possible _)
+          let asked = asks z.0 z.1
+          have [ "pre" ] [ "source", "items", "mask" ]
+              (first _ ⨾ mono itself (mono itself (first _)))
+          is_word ← learn [ "mask" ] (scalar_out (Ty.int u64) _ word)
+          lanes ← learn [ "source" ] (simd_out defines lanes_type T k source)
+          word_typed ← typing 2 refl
+          rewriting 2 refl (mask_word word_typed is_word)
+          update [ "items", "alive" ] [ "both" ] (open_slice c τ T old items lasts)
+          is ← obtain "both" itself
+          update [ "both" ] [ "opened", "items" ]
+              (mut_open emp τ U (mut_name old) (mut_now old) (ptr p) lasts)
+          w ←
+              obtain "items"
+                (array_places T (slice_length items) (mut_now old) p ⨾ row_open ty p models)
+          let active = has_bit bits
+          let new = lane_list source
+          let after = written N active (value_at new) w.0
+          let as_long : length w.0 ≡ length models =
+              sym (length-map w.0 scalar_model) ∙ ap length w.1
+          let inside : AreInside ty N active (length w.0) =
+              λ i below on. omega only (asked.1 i below on, length-map models decode, as_long)
+          have [ "items" ] [ "lanes", "close" ]
+              (lanes_out ty whole N active p w.0 (value_at new) inside)
+          assigning (first_field {c = c} is_start p (a_usize (slice_length items)))
+          converting refl as_raw refl
+          past_copies refl
+          storing_lanes a_masked_store "lanes" (λ _. (some unit_type, some (lanes_type, source)))
+              (mask_of_bits refl asked.0) (side_by_side refl) (rooms ty N active _ (value_at w.0))
+          let next = map scalar_model after
+          let is_next : length next ≡ length models =
+              length-map after scalar_model ∙ written_length N active (value_at new) w.0 ∙ as_long
+          have [ "close", "lanes" ] [ "items" ]
+              (applied _ ⨾ row_close ty p after ⨾ places_array T next is.1 (is_next ∙ is.0.1))
+          update [ "opened", "items" ] [ "items", "alive" ]
+              (mut_close emp κ τ U (mut_name old) (listed next) (ptr p))
+          past_copies refl
+          returning refl
+          have [ "items" ] [ "ended" ]
+              (mut_drop κ U (mut_name old) (listed next) (ptr p) ⨾ tracks_ends _ _)
+          leaving [ "ended" ] refl (
+              done next is_next λ i below.
+                sees_stored decode N active w.0 new lanes.0 i (
+                  subst (λ n. i < n)
+                    (length-map models decode
+                      ∙ sym as_long
+                      ∙ sym (length-map _ decode ∙ length-map w.0 scalar_model))
+                    below)
+                ∙ ap₂
+                    (λ from instead.
+                      cond (active i && ltb i (length (Seen from))) (get_elem? (Seen from) i)
+                        (get_elem? (Seen instead) i))
+                    (sym (unlisted_listed _) ∙ ap unlisted lanes.1) w.1)
+
+  -- ---- Each type
+
+  -- The two clauses of a store, about what the slice has when its borrow ends.
+  after_store :
+      {V : Type 0} (decode : Model → V) (π : Ends) (old : Model) (next : List Model) {from : List V}
+      {active : ℕ → Bool}
+      → π (mut_name old) ≡ listed next
+      → length next ≡ length (unlisted (mut_now old))
+      → let it = decode_mut_slice (λ _. decode) π old in
+        Gathers (length it.old) (map decode next) from active (λ i. i) it.old
+        → (length it.new ≡ length it.old)
+          × Gathers (length it.old) it.new from active (λ i. i) it.old
+  after_store decode π old next ends is_long gathers =
+      let is =
+        read_last (λ _. decode) π old next ends is_long ∙ ap (map decode) (unlisted_listed next) in
+      (ap length is ∙ length-map next decode ∙ is_long ∙ sym (length-map _ decode),
+        λ i below. ap (λ all. get_elem? all i) is ∙ gathers i below)
+
+  pub simd-lanes-impl-Lanes-N-for-u8-load_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-u8-load_lanes
+  simd-lanes-impl-Lanes-N-for-u8-load_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-u8-load_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-u8-load_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-u8-load_lanes-contract none B x) K refl
+        refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          load (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.u8) number_of x.N
+            (g.0.ghost.0 0) τ t (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-RefSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.u8) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next _ gathers. choosing _ (listed next) (
+              with_clause λ _ i below.
+                ap (λ all. get_elem? (map number_of all) i) (unlisted_listed next)
+                ∙ gathers i below)
+
+  pub simd-lanes-impl-Lanes-N-for-u8-store_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-u8-store_lanes
+  simd-lanes-impl-Lanes-N-for-u8-store_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-u8-store_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-u8-store_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-u8-store_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          store (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.u8) number_of
+            x.N (g.0.ghost.0 0) τ t (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-MutSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.u8) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next is_long gathers. choosing _ (scalar_model Value.unit) (
+              add_emp
+              ⨾ mono (scalar_in Ty.unit Value.unit) (
+                  to_clause λ π e.
+                    after_store number_of π (left_of (right_of g.0.models)) next e is_long gathers))
+
+  pub simd-lanes-impl-Lanes-N-for-u16-load_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-u16-load_lanes
+  simd-lanes-impl-Lanes-N-for-u16-load_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-u16-load_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-u16-load_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-u16-load_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          load (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.u16) number_of
+            x.N (g.0.ghost.0 0) τ t (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-RefSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.u16) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next _ gathers. choosing _ (listed next) (
+              with_clause λ _ i below.
+                ap (λ all. get_elem? (map number_of all) i) (unlisted_listed next)
+                ∙ gathers i below)
+
+  pub simd-lanes-impl-Lanes-N-for-u16-store_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-u16-store_lanes
+  simd-lanes-impl-Lanes-N-for-u16-store_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-u16-store_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-u16-store_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-u16-store_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          store (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.u16) number_of
+            x.N (g.0.ghost.0 0) τ t (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-MutSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.u16) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next is_long gathers. choosing _ (scalar_model Value.unit) (
+              add_emp
+              ⨾ mono (scalar_in Ty.unit Value.unit) (
+                  to_clause λ π e.
+                    after_store number_of π (left_of (right_of g.0.models)) next e is_long gathers))
+
+  pub simd-lanes-impl-Lanes-N-for-u32-load_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-u32-load_lanes
+  simd-lanes-impl-Lanes-N-for-u32-load_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-u32-load_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-u32-load_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-u32-load_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          load (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.u32) number_of
+            x.N (g.0.ghost.0 0) τ t (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-RefSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.u32) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next _ gathers. choosing _ (listed next) (
+              with_clause λ _ i below.
+                ap (λ all. get_elem? (map number_of all) i) (unlisted_listed next)
+                ∙ gathers i below)
+
+  pub simd-lanes-impl-Lanes-N-for-u32-store_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-u32-store_lanes
+  simd-lanes-impl-Lanes-N-for-u32-store_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-u32-store_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-u32-store_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-u32-store_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          store (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.u32) number_of
+            x.N (g.0.ghost.0 0) τ t (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-MutSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.u32) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next is_long gathers. choosing _ (scalar_model Value.unit) (
+              add_emp
+              ⨾ mono (scalar_in Ty.unit Value.unit) (
+                  to_clause λ π e.
+                    after_store number_of π (left_of (right_of g.0.models)) next e is_long gathers))
+
+  pub simd-lanes-impl-Lanes-N-for-u64-load_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-u64-load_lanes
+  simd-lanes-impl-Lanes-N-for-u64-load_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-u64-load_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-u64-load_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-u64-load_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          load (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.u64) number_of
+            x.N (g.0.ghost.0 0) τ t (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-RefSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.u64) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next _ gathers. choosing _ (listed next) (
+              with_clause λ _ i below.
+                ap (λ all. get_elem? (map number_of all) i) (unlisted_listed next)
+                ∙ gathers i below)
+
+  pub simd-lanes-impl-Lanes-N-for-u64-store_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-u64-store_lanes
+  simd-lanes-impl-Lanes-N-for-u64-store_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-u64-store_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-u64-store_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-u64-store_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          store (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.u64) number_of
+            x.N (g.0.ghost.0 0) τ t (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-MutSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.u64) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next is_long gathers. choosing _ (scalar_model Value.unit) (
+              add_emp
+              ⨾ mono (scalar_in Ty.unit Value.unit) (
+                  to_clause λ π e.
+                    after_store number_of π (left_of (right_of g.0.models)) next e is_long gathers))
+
+  pub simd-lanes-impl-Lanes-N-for-usize-load_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-usize-load_lanes
+  simd-lanes-impl-Lanes-N-for-usize-load_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-usize-load_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-usize-load_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-usize-load_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          load (use_among G B.callees used uses owns_vectors refl) K
+            (Ty.int (unsigned_word S.declarations.target)) number_of x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-RefSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int (unsigned_word S.declarations.target)) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next _ gathers. choosing _ (listed next) (
+              with_clause λ _ i below.
+                ap (λ all. get_elem? (map number_of all) i) (unlisted_listed next)
+                ∙ gathers i below)
+
+  pub simd-lanes-impl-Lanes-N-for-usize-store_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-usize-store_lanes
+  simd-lanes-impl-Lanes-N-for-usize-store_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-usize-store_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-usize-store_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-usize-store_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          store (use_among G B.callees used uses owns_vectors refl) K
+            (Ty.int (unsigned_word S.declarations.target)) number_of x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-MutSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int (unsigned_word S.declarations.target)) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next is_long gathers. choosing _ (scalar_model Value.unit) (
+              add_emp
+              ⨾ mono (scalar_in Ty.unit Value.unit) (
+                  to_clause λ π e.
+                    after_store number_of π (left_of (right_of g.0.models)) next e is_long gathers))
+
+  pub simd-lanes-impl-Lanes-N-for-i8-load_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-i8-load_lanes
+  simd-lanes-impl-Lanes-N-for-i8-load_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-i8-load_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-i8-load_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-i8-load_lanes-contract none B x) K refl
+        refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          load (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.i8)
+            (decode_signed IntTy.i8) x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-RefSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.i8) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next _ gathers. choosing _ (listed next) (
+              with_clause λ _ i below.
+                ap (λ all. get_elem? (map (decode_signed IntTy.i8) all) i) (unlisted_listed next)
+                ∙ gathers i below)
+
+  pub simd-lanes-impl-Lanes-N-for-i8-store_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-i8-store_lanes
+  simd-lanes-impl-Lanes-N-for-i8-store_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-i8-store_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-i8-store_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-i8-store_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          store (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.i8)
+            (decode_signed IntTy.i8) x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-MutSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.i8) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next is_long gathers. choosing _ (scalar_model Value.unit) (
+              add_emp
+              ⨾ mono (scalar_in Ty.unit Value.unit) (
+                  to_clause λ π e.
+                    after_store (decode_signed IntTy.i8) π (left_of (right_of g.0.models)) next e
+                      is_long gathers))
+
+  pub simd-lanes-impl-Lanes-N-for-i16-load_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-i16-load_lanes
+  simd-lanes-impl-Lanes-N-for-i16-load_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-i16-load_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-i16-load_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-i16-load_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          load (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.i16)
+            (decode_signed IntTy.i16) x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-RefSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.i16) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next _ gathers. choosing _ (listed next) (
+              with_clause λ _ i below.
+                ap (λ all. get_elem? (map (decode_signed IntTy.i16) all) i) (unlisted_listed next)
+                ∙ gathers i below)
+
+  pub simd-lanes-impl-Lanes-N-for-i16-store_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-i16-store_lanes
+  simd-lanes-impl-Lanes-N-for-i16-store_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-i16-store_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-i16-store_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-i16-store_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          store (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.i16)
+            (decode_signed IntTy.i16) x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-MutSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.i16) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next is_long gathers. choosing _ (scalar_model Value.unit) (
+              add_emp
+              ⨾ mono (scalar_in Ty.unit Value.unit) (
+                  to_clause λ π e.
+                    after_store (decode_signed IntTy.i16) π (left_of (right_of g.0.models)) next e
+                      is_long gathers))
+
+  pub simd-lanes-impl-Lanes-N-for-i32-load_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-i32-load_lanes
+  simd-lanes-impl-Lanes-N-for-i32-load_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-i32-load_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-i32-load_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-i32-load_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          load (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.i32)
+            (decode_signed IntTy.i32) x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-RefSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.i32) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next _ gathers. choosing _ (listed next) (
+              with_clause λ _ i below.
+                ap (λ all. get_elem? (map (decode_signed IntTy.i32) all) i) (unlisted_listed next)
+                ∙ gathers i below)
+
+  pub simd-lanes-impl-Lanes-N-for-i32-store_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-i32-store_lanes
+  simd-lanes-impl-Lanes-N-for-i32-store_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-i32-store_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-i32-store_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-i32-store_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          store (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.i32)
+            (decode_signed IntTy.i32) x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-MutSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.i32) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next is_long gathers. choosing _ (scalar_model Value.unit) (
+              add_emp
+              ⨾ mono (scalar_in Ty.unit Value.unit) (
+                  to_clause λ π e.
+                    after_store (decode_signed IntTy.i32) π (left_of (right_of g.0.models)) next e
+                      is_long gathers))
+
+  pub simd-lanes-impl-Lanes-N-for-i64-load_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-i64-load_lanes
+  simd-lanes-impl-Lanes-N-for-i64-load_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-i64-load_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-i64-load_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-i64-load_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          load (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.i64)
+            (decode_signed IntTy.i64) x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-RefSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.i64) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next _ gathers. choosing _ (listed next) (
+              with_clause λ _ i below.
+                ap (λ all. get_elem? (map (decode_signed IntTy.i64) all) i) (unlisted_listed next)
+                ∙ gathers i below)
+
+  pub simd-lanes-impl-Lanes-N-for-i64-store_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-i64-store_lanes
+  simd-lanes-impl-Lanes-N-for-i64-store_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-i64-store_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-i64-store_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-i64-store_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          store (use_among G B.callees used uses owns_vectors refl) K (Ty.int IntTy.i64)
+            (decode_signed IntTy.i64) x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-MutSlice-head.id _ refl)
+              (to_args [ scalar (Ty.int IntTy.i64) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next is_long gathers. choosing _ (scalar_model Value.unit) (
+              add_emp
+              ⨾ mono (scalar_in Ty.unit Value.unit) (
+                  to_clause λ π e.
+                    after_store (decode_signed IntTy.i64) π (left_of (right_of g.0.models)) next e
+                      is_long gathers))
+
+  pub simd-lanes-impl-Lanes-N-for-f32-load_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-f32-load_lanes
+  simd-lanes-impl-Lanes-N-for-f32-load_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-f32-load_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-f32-load_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-f32-load_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          load (use_among G B.callees used uses owns_vectors refl) K (Ty.float binary32)
+            (modeled_float binary32) x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-RefSlice-head.id _ refl)
+              (to_args [ scalar (Ty.float binary32) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next _ gathers. choosing _ (listed next) (
+              with_clause λ _ i below.
+                ap (λ all. get_elem? (map (modeled_float binary32) all) i) (unlisted_listed next)
+                ∙ gathers i below)
+
+  pub simd-lanes-impl-Lanes-N-for-f32-store_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-f32-store_lanes
+  simd-lanes-impl-Lanes-N-for-f32-store_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-f32-store_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-f32-store_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-f32-store_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          store (use_among G B.callees used uses owns_vectors refl) K (Ty.float binary32)
+            (modeled_float binary32) x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-MutSlice-head.id _ refl)
+              (to_args [ scalar (Ty.float binary32) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next is_long gathers. choosing _ (scalar_model Value.unit) (
+              add_emp
+              ⨾ mono (scalar_in Ty.unit Value.unit) (
+                  to_clause λ π e.
+                    after_store (modeled_float binary32) π (left_of (right_of g.0.models)) next e
+                      is_long gathers))
+
+  pub simd-lanes-impl-Lanes-N-for-f64-load_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-f64-load_lanes
+  simd-lanes-impl-Lanes-N-for-f64-load_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-f64-load_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-f64-load_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-f64-load_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          load (use_among G B.callees used uses owns_vectors refl) K (Ty.float binary64)
+            (modeled_float binary64) x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-RefSlice-head.id _ refl)
+              (to_args [ scalar (Ty.float binary64) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next _ gathers. choosing _ (listed next) (
+              with_clause λ _ i below.
+                ap (λ all. get_elem? (map (modeled_float binary64) all) i) (unlisted_listed next)
+                ∙ gathers i below)
+
+  pub simd-lanes-impl-Lanes-N-for-f64-store_lanes-by_hand :
+      goals.simd-lanes-impl-Lanes-N-for-f64-store_lanes
+  simd-lanes-impl-Lanes-N-for-f64-store_lanes-by_hand G B x uses _ _ =
+      let used = goals.simd-lanes-impl-Lanes-N-for-f64-store_lanes-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.simd-lanes-impl-Lanes-N-for-f64-store_lanes [ a_const x.N ]
+        (goal_contract contracts.simd-lanes-impl-Lanes-N-for-f64-store_lanes-contract none B x) K
+        refl refl
+        λ g τ t lasts _.
+          let instance builtins = G.runtime.builtins in
+          let instance slices = slices_used G B.callees used uses refl in
+          store (use_among G B.callees used uses owns_vectors refl) K (Ty.float binary64)
+            (modeled_float binary64) x.N (g.0.ghost.0 0) τ t
+            (⊑_trans lasts (meet_left (g.0.ghost.0 0) _))
+            (declared_variants (K.has_types types.slice-MutSlice-head.id _ refl)
+              (to_args [ scalar (Ty.float binary64) ]) refl)
+            refl (λ _ asked. asked.0)
+            λ next is_long gathers. choosing _ (scalar_model Value.unit) (
+              add_emp
+              ⨾ mono (scalar_in Ty.unit Value.unit) (
+                  to_clause λ π e.
+                    after_store (modeled_float binary64) π (left_of (right_of g.0.models)) next e
+                      is_long gathers))

@@ -274,6 +274,10 @@ on_lanes! {
     "simd_round" simd_round<T>(lanes: Simd<T, N>) -> Simd<T, N>;
     "simd_fold_add" simd_fold_add<T>(start: T, lanes: Simd<T, N>) -> T;
     "simd_fold_mul" simd_fold_mul<T>(start: T, lanes: Simd<T, N>) -> T;
+    "simd_avg_round" simd_avg_round<T>(a: Simd<T, N>, b: Simd<T, N>) -> Simd<T, N>;
+    "simd_saturating_narrow" simd_saturating_narrow<T, U>(lanes: Simd<T, N>) -> Simd<U, N>;
+    "simd_rounding_shr" simd_rounding_shr<T>(value: Simd<T, N>, amount: Simd<T, N>) -> Simd<T, N>;
+    "simd_widening_mul" simd_widening_mul<T, U>(a: Simd<T, N>, b: Simd<T, N>) -> Simd<U, N>;
 }
 
 /// Four rounds of SHA-256. `T` has to be `u32`, `N` to be 8 and `M` to be 4.
@@ -294,6 +298,55 @@ pub(crate) fn simd_sha256_schedule<T: SimdElement, const N: usize, const M: usiz
 where
     LaneCount<N>: SupportedLaneCount,
     LaneCount<M>: SupportedLaneCount;
+
+/// Sums of two products each. `M` has to be twice `N`, and the types to be two `i16` and `i32`, or
+/// `u8`, `i8` and `i16`.
+#[intrinsic = "simd_dot_pairs"]
+pub(crate) fn simd_dot_pairs<
+    T: SimdElement,
+    U: SimdElement,
+    V: SimdElement,
+    const N: usize,
+    const M: usize,
+>(
+    a: Simd<T, M>,
+    b: Simd<U, M>,
+) -> Simd<V, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+    LaneCount<M>: SupportedLaneCount;
+
+/// Sums of eight distances each. `T` has to be `u8`, `U` to be `u64`, and `M` to be eight times
+/// `N`.
+#[intrinsic = "simd_sum_abs_diff"]
+pub(crate) fn simd_sum_abs_diff<T: SimdElement, U: SimdElement, const N: usize, const M: usize>(
+    a: Simd<T, M>,
+    b: Simd<T, M>,
+) -> Simd<U, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+    LaneCount<M>: SupportedLaneCount;
+
+/// Loads the lanes whose bit in `mask` is set, from where they are if the first is at `source`. It
+/// takes the others from `or`. `N` is at most 64.
+#[intrinsic = "simd_masked_load"]
+pub(crate) unsafe fn simd_masked_load<T: SimdElement, const N: usize>(
+    mask: u64,
+    source: *const T,
+    or: Simd<T, N>,
+) -> Simd<T, N>
+where
+    LaneCount<N>: SupportedLaneCount;
+
+/// Stores the lanes whose bit in `mask` is set, and touches nothing else. `N` is at most 64.
+#[intrinsic = "simd_masked_store"]
+pub(crate) unsafe fn simd_masked_store<T: SimdElement, const N: usize>(
+    mask: u64,
+    target: *mut T,
+    lanes: Simd<T, N>,
+)
+where
+    LaneCount<N>: SupportedLaneCount;
 
 // ---- Memory
 

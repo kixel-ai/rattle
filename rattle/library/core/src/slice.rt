@@ -111,8 +111,8 @@ impl<'a, T> RefSlice<'a, T> {
 /// `&'a mut [T]`
 #[lang = "mut_slice"]
 pub struct MutSlice<'a, T> {
-    start: NonNull<T>,
-    len: usize,
+    pub(crate) start: NonNull<T>,
+    pub(crate) len: usize,
 }
 
 unsafe impl<T: Send> Send for MutSlice<'_, T> {}

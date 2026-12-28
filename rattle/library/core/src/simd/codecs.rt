@@ -1,0 +1,184 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! The steps of audio and video codecs, each as one operation of MIR. x86-64, AArch64 and
+//! WebAssembly have instructions for most of them.
+
+use crate::intrinsics;
+use crate::simd::{LaneCount, Lanes, Simd, SimdElement, SupportedLaneCount};
+
+// ---- One lane from one of each vector
+
+macro_rules! averages {
+    ($($T:ident)*) => {$(
+        impl<const N: usize> Simd<$T, N>
+        where
+            LaneCount<N>: SupportedLaneCount,
+        {
+            /// The mean of each two lanes, with ties rounded up.
+            #[inline]
+            pub fn avg_round(self, other: Self) -> Self
+                ensures { result ≡ specs.simd.zip_with specs.simd.mean self other }
+            {
+                intrinsics::simd_avg_round(self, other)
+            }
+        }
+    )*};
+}
+
+averages!(u8 u16);
+
+macro_rules! rounding_shifts {
+    ($($T:ident $most:literal $bits:literal $lane:path;)*) => {$(
+        impl<const N: usize> Simd<$T, N>
+        where
+            LaneCount<N>: SupportedLaneCount,
+        {
+            /// As `>>`, but it rounds to the nearest, with ties up. A lane of `amounts` counts
+            /// modulo the width.
+            #[inline]
+            pub fn rounding_shr(self, amounts: Self) -> Self
+                ensures { result ≡ specs.simd.zip_with ( $lane ).rounding_shr self amounts }
+            {
+                self.rounding_shr_by(amounts & Self::splat($most))
+            }
+
+            #[inline]
+            fn rounding_shr_by(self, amounts: Self) -> Self
+                requires {
+                    specs.simd.AreAmounts $bits (specs.simd.map ( $lane ).to_number amounts)
+                }
+                ensures { result ≡ specs.simd.zip_with ( $lane ).rounding_shr self amounts }
+            {
+                intrinsics::simd_rounding_shr(self, amounts)
+            }
+        }
+    )*};
+}
+
+rounding_shifts! {
+    u8 7 8 specs::Numbers::Simd::u8;
+    u16 15 16 specs::Numbers::Simd::u16;
+    u32 31 32 specs::Numbers::Simd::u32;
+    i8 7 8 specs::Numbers::Simd::i8;
+    i16 15 16 specs::Numbers::Simd::i16;
+    i32 31 32 specs::Numbers::Simd::i32;
+}
+
+// ---- Lanes of another width
+
+/// `N` lanes of this type can be narrowed to `U`.
+pub trait NarrowLanes<U: SimdElement, const N: usize>: SimdElement
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    ghost narrowed: { Self → U };
+
+    fn narrow(vector: Simd<Self, N>) -> Simd<U, N>
+        ensures { result ≡ specs.simd.map narrowed vector };
+}
+
+impl<T: SimdElement, const N: usize> Simd<T, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    /// A number that doesn't fit becomes the nearest that does.
+    #[inline]
+    pub fn saturating_narrow<U: SimdElement>(self) -> Simd<U, N>
+    where
+        T: NarrowLanes<U, N>,
+        ensures { result ≡ specs.simd.map T-NarrowLanes.narrowed self }
+    {
+        T::narrow(self)
+    }
+}
+
+macro_rules! narrows {
+    ($($T:ident $from:path => $U:ident $to:path;)*) => {$(
+        impl<const N: usize> NarrowLanes<$U, N> for $T
+        where
+            LaneCount<N>: SupportedLaneCount,
+        {
+            ghost narrowed = { λ x. ( $to ).saturated (( $from ).to_number x) };
+
+            #[inline]
+            fn narrow(vector: Simd<$T, N>) -> Simd<$U, N> {
+                intrinsics::simd_saturating_narrow(vector)
+            }
+        }
+    )*};
+}
+
+narrows! {
+    i16 specs::Numbers::Simd::i16 => i8 specs::Numbers::Simd::i8;
+    i16 specs::Numbers::Simd::i16 => u8 specs::Numbers::Simd::u8;
+    u16 specs::Numbers::Simd::u16 => u8 specs::Numbers::Simd::u8;
+    i32 specs::Numbers::Simd::i32 => i16 specs::Numbers::Simd::i16;
+    i32 specs::Numbers::Simd::i32 => u16 specs::Numbers::Simd::u16;
+    u32 specs::Numbers::Simd::u32 => u16 specs::Numbers::Simd::u16;
+}
+
+macro_rules! products {
+    ($($T:ident $Wide:ident $product:path;)*) => {$(
+        impl<const N: usize> Simd<$T, N>
+        where
+            LaneCount<N>: SupportedLaneCount,
+        {
+            /// The product of each two lanes, which always fits.
+            #[inline]
+            pub fn widening_mul(self, other: Self) -> Simd<$Wide, N>
+                ensures { result ≡ specs.simd.zip_with $product self other }
+            {
+                intrinsics::simd_widening_mul(self, other)
+            }
+        }
+    )*};
+}
+
+products! {
+    u8 u16 specs::Numbers::Simd::exact_product;
+    u16 u32 specs::Numbers::Simd::exact_product;
+    i16 i32 specs::Numbers::Simd::exact_signed_product;
+    i32 i64 specs::Numbers::Simd::exact_signed_product;
+}
+
+// ---- One lane from a group of each vector
+
+macro_rules! sums {
+    ($($count:literal: $bytes:literal $words:literal $longs:literal;)*) => {$(
+        impl Simd<i16, $words> {
+            /// Each lane is the sum of two products. It wraps only where all four numbers are
+            /// `i16::MIN`.
+            #[inline]
+            pub fn dot_pairs(self, other: Self) -> Simd<i32, $count>
+                ensures { result ≡ specs.simd.in_groups $count 2 specs.simd.dot_words self other }
+            {
+                intrinsics::simd_dot_pairs(self, other)
+            }
+        }
+
+        impl Simd<u8, $bytes> {
+            /// Each lane is the sum of two products, or the nearest `i16`.
+            #[inline]
+            pub fn dot_pairs(self, other: Simd<i8, $bytes>) -> Simd<i16, $words>
+                ensures { result ≡ specs.simd.in_groups $words 2 specs.simd.dot_bytes self other }
+            {
+                intrinsics::simd_dot_pairs(self, other)
+            }
+
+            /// Each lane is the sum of how far apart eight lanes are.
+            #[inline]
+            pub fn sum_abs_diff(self, other: Self) -> Simd<u64, $longs>
+                ensures { result ≡ specs.simd.in_groups $longs 8 specs.simd.distance self other }
+            {
+                intrinsics::simd_sum_abs_diff(self, other)
+            }
+        }
+    )*};
+}
+
+sums! {
+    4: 16 8 2;
+    8: 32 16 4;
+    16: 64 32 8;
+}

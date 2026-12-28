@@ -1,0 +1,408 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The elements of a slice that a masked access reads or writes.
+mod Partly {𝓁} where
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.core.specs.Numbers.Simd use has_bit
+from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌-∗◌, ◌∗◌, ◌⊢◌
+from RattleAssertions.Derived {𝓁} use step_to
+from RattleAssertions.Quantifiers use exists, truth
+from RattleAssertions.Shares use Share, whole
+from RattleIntegers.Integer use negsuc, pos, ℤ
+from RattleLanguage.Options use only_if
+from RattleLanguage.Syntax use Operand, Ty, set_bits, u64
+from RattleLanguage.Types use Declarations, scalar
+from RattleLanguage.Value use Pointer, Value, fits, int, is_signed, width
+from RattleOwnership.Alive {𝓁} use alive
+from RattleOwnership.Builtin {𝓁} use HasBuiltins, Scalar
+from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
+from RattleOwnership.Meaning {𝓁} use own
+from RattleOwnership.Model use Model, number_of
+from RattleOwnership.Place {𝓁} use points, room, some_share
+from RattleOwnership.References use scalar_model
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Stored.World {𝓁} use world, ◌⇛◌
+from RattleOwnership.Tokens use Token, halved
+from RattleOwnership.Values use HasType, int_type, integer_of, or_else, type_size
+from RattleSep.Places.Padding {𝓁} use common_share, share_then
+from RattleSep.Obtaining use learn
+from RattleSep.Places.Laws {𝓁} use points_room, points_typed
+from RattleSep.Script {𝓁} use putting_off, resuming
+from RattleSep.Statements.Lanes {𝓁} use listed as lanes_of
+from RattleSep.Statements.Operands {𝓁} use bind_as, operand_reads
+from RattleSep.Statements.Scalars use typed_int
+from RattleSep.Statements.Symbolic use Assigned, Frame, operand_in
+from RattleSep.Statements.Vectors {𝓁} use IsMask, where_active
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Markers {𝓁} use CopyLaws, reading
+from RattleSpecs.Proofs.SepAssertion {𝓁} use
+    add_emp, alone, along, applied, assuming, comm, drop_emp, first, forget, itself, mono, second,
+    ◌⨾◌
+from RattleSpecs.Proofs.SepObtaining use obtain
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, for_each_beside, give
+from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleTriples.Locations use offset_by
+from RattleTypes.Alive {𝓁} use alive_join, alive_split
+from RattleTypes.Builtin.Owned {𝓁} use interchange, scalar_out, scalar_place_in, scalar_place_out
+from RattleTypes.Slice.Elements {𝓁} use first_element, later_element, places, shared_places
+from RattleOwnership.Slice {𝓁} use element_at
+from native.Bool use eqb, ltb
+from native.List use get_elem?, length, length-map
+from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.List use List, [], map, ◌∷◌
+from std.Option use Option, map as map_option, none, some
+from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
+
+abbrev pub value_at : List Value → ℕ → Value
+value_at values i = or_else Value.unit (get_elem? values i)
+
+-- What a masked store leaves of a row.
+abbrev pub written : (count : ℕ) (active : ℕ → Bool) (new : ℕ → Value) → List Value → List Value
+written zero _ _ values = values
+written (suc _) _ _ [] = []
+written (suc count) active new (v ∷ rest) =
+    cond (active 0) (new 0) v ∷ written count (λ i. active (suc i)) (λ i. new (suc i)) rest
+
+pub unwritten : (count : ℕ) (active : ℕ → Bool) (values : List Value)
+    → written count active (value_at values) values ≡ values
+unwritten zero _ _ = refl
+unwritten (suc _) _ [] = refl
+unwritten (suc count) active (v ∷ rest) =
+    let kept : (on : Bool) → cond on v v ≡ v = elim [ true ↦ refl | false ↦ refl ] in
+    ap₂ ◌∷◌ (kept (active 0)) (unwritten count (λ i. active (suc i)) rest)
+
+pub written_length : (count : ℕ) (active : ℕ → Bool) (new : ℕ → Value) (values : List Value)
+    → length (written count active new values) ≡ length values
+written_length zero _ _ _ = refl
+written_length (suc _) _ _ [] = refl
+written_length (suc count) active new (_ ∷ rest) =
+    ap suc (written_length count (λ i. active (suc i)) (λ i. new (suc i)) rest)
+
+-- ---- What a contract sees of them
+
+found_at : (values : List Value) (i : ℕ)
+    → i < length values
+    → get_elem? values i ≡ some (value_at values i)
+found_at [] _ never = absurd (omega only never)
+found_at (_ ∷ _) zero _ = refl
+found_at (_ ∷ rest) (suc i) below = found_at rest i (omega only below)
+
+listed_at : (count : ℕ) (lanes : ℕ → Value) (i : ℕ)
+    → i < count
+    → get_elem? (lanes_of count lanes) i ≡ some (lanes i)
+listed_at zero _ _ never = absurd (omega only never)
+listed_at (suc _) _ zero _ = refl
+listed_at (suc count) lanes (suc i) below =
+    listed_at count (λ at. lanes (suc at)) i (omega only below)
+
+written_at : (count : ℕ) (active : ℕ → Bool) (new : ℕ → Value) (values : List Value) (i : ℕ)
+    → i < length values
+    → get_elem? (written count active new values) i
+      ≡ some (cond (active i && ltb i count) (new i) (value_at values i))
+written_at zero active new values i below =
+    let off : (active i && ltb i 0) ≡ false = grind_qf in
+    found_at values i below ∙ λ j. some (cond (sym off j) (new i) (value_at values i))
+written_at (suc _) _ _ [] _ never = absurd (omega only never)
+written_at (suc count) active new (v ∷ _) zero _ =
+    let on : (active 0 && ltb 0 (suc count)) ≡ active 0 = grind_qf in
+    λ j. some (cond (sym on j) (new 0) v)
+written_at (suc count) active new (_ ∷ rest) (suc i) below =
+    let same : ltb i count ≡ ltb (suc i) (suc count) = grind_qf in
+    written_at count (λ at. active (suc at)) (λ at. new (suc at)) rest i (omega only below) ∙ λ j.
+    some (cond (active (suc i) && same j) (new (suc i)) (value_at rest i))
+
+mod _ {A : Type 0} (see : Model → A) where
+  abbrev pub seen_as : List Value → List A
+  seen_as values = map see (map scalar_model values)
+
+  seen_at : (values : List Value) (i : ℕ) (v : Value)
+      → get_elem? values i ≡ some v
+      → get_elem? (seen_as values) i ≡ some (see (scalar_model v))
+  seen_at [] _ _ never = absurd (cc only never)
+  seen_at (_ ∷ _) zero _ found = ap (map_option λ it. see (scalar_model it)) found
+  seen_at (_ ∷ rest) (suc i) v found = seen_at rest i v found
+
+  seen_length : (values : List Value) → length (seen_as values) ≡ length values
+  seen_length values = length-map _ see ∙ length-map values scalar_model
+
+  one_way : (on : Bool) (a b : Value) (left right : Option A)
+      → (on ≡ true → left ≡ some (see (scalar_model a)))
+      → (on ≡ false → right ≡ some (see (scalar_model b)))
+      → some (see (scalar_model (cond on a b))) ≡ cond on left right
+  one_way true _ _ _ _ is _ = sym (is refl)
+  one_way false _ _ _ _ _ is = sym (is refl)
+
+  pub sees_loaded : (count : ℕ) (active : ℕ → Bool) (values others : List Value)
+      → length others ≡ count
+      → ((i : ℕ) → i < count → active i ≡ true → i < length values)
+      → (i : ℕ) → i < count
+      → get_elem?
+          (seen_as
+            (lanes_of count λ at. cond (active at) (value_at values at) (value_at others at)))
+          i
+        ≡ cond
+            (active i && ltb i (length (seen_as values)))
+            (get_elem? (seen_as values) i)
+            (get_elem? (seen_as others) i)
+  sees_loaded count active values others counted inside i below =
+      let same : (active i && ltb i (length (seen_as values))) ≡ active i =
+        with_length (active i) (inside i below) in
+      seen_at (lanes_of count λ at. cond (active at) (value_at values at) (value_at others at)) i _
+        (listed_at count _ i below)
+      ∙ one_way (active i) (value_at values i) (value_at others i) _ _
+          (λ on. seen_at values i _ (found_at values i (inside i below on)))
+          (λ _. seen_at others i _ (found_at others i (omega only (below, counted))))
+      ∙ λ j. cond (sym same j) (get_elem? (seen_as values) i) (get_elem? (seen_as others) i)
+    where
+      with_length : (on : Bool)
+          → (on ≡ true → i < length values)
+          → (on && ltb i (length (seen_as values))) ≡ on
+      with_length true is = grind_qf only (is refl, seen_length values)
+      with_length false _ = refl
+
+  pub sees_stored : (count : ℕ) (active : ℕ → Bool) (values new : List Value)
+      → length new ≡ count
+      → (i : ℕ) → i < length (seen_as values)
+      → get_elem? (seen_as (written count active (value_at new) values)) i
+        ≡ cond
+            (active i && ltb i (length (seen_as new)))
+            (get_elem? (seen_as new) i)
+            (get_elem? (seen_as values) i)
+  sees_stored count active values new counted i below =
+      let is_in : i < length values = omega only (below, seen_length values) in
+      let on = active i && ltb i count in
+      seen_at (written count active (value_at new) values) i _
+        (written_at count active (value_at new) values i is_in)
+      ∙ one_way on (value_at new i) (value_at values i) _ _
+          (λ is. seen_at new i _ (found_at new i (within is)))
+          (λ _. seen_at values i _ (found_at values i is_in))
+      ∙ λ j.
+          cond (active i && ltb i (sym (seen_length new ∙ counted) j)) (get_elem? (seen_as new) i)
+            (get_elem? (seen_as values) i)
+    where
+      within : (active i && ltb i count) ≡ true → i < length new
+      within is = grind_qf only (is, counted)
+
+-- ---- The mask of an access
+
+pub mask_word : ⦃D : Declarations⦄ {v : Value} {m : Model}
+    → HasType (int_type u64) v
+    → scalar_model v ≡ m
+    → v ≡ int u64 (pos (number_of m))
+mask_word {v} {m} typed is_m =
+    let (is, fit) = typed_int typed in
+    is
+    ∙ ap (int u64) (
+        named (integer_of v) fit
+        ∙ ap (λ w. pos (number_of (scalar_model w))) (sym is)
+        ∙ ap (λ k. pos (number_of k)) is_m)
+  where
+    named : (n : ℤ) → fits u64 n ≡ true → n ≡ pos (number_of (scalar_model (int u64 n)))
+    named (pos _) _ = refl
+    named (negsuc _) never = absurd (grind_qf only never)
+
+pub mask_of_bits :
+    ⦃D : Declarations⦄ {F : Frame} {A : Assigned} {count : ℕ} {source : Operand} {bits : ℕ}
+    → operand_in A source ≡ some (int_type u64, int u64 (pos bits))
+    → count ≤ 64
+    → IsMask F A count (set_bits source) (has_bit bits)
+mask_of_bits {F} {count} {source} {bits} found short = record {
+  each = λ l knows i below.
+      let small : ltb i 64 ≡ true = grind_qf only (below, short) in
+      bind_as
+        (elim [
+          | int ty (pos n) ↦
+              only_if (not (is_signed ty) && ltb i (width ty)) (eqb (n / 2 ^ i % 2) 1)
+          | _ ↦ none
+        ])
+        (operand_reads F l knows source _ found).0
+      ∙ λ j. only_if (small j) (has_bit bits i);
+}
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
+  both_reading : (Φ Ψ : Share → Assertion) (τ : Token)
+      → reading Φ (halved τ) ∗ reading Ψ (halved τ) ⊢ reading (λ q. Φ q ∗ Ψ q) τ
+  both_reading Φ Ψ τ =
+      let back = step_to (world emp) emp (alive (halved τ)) in
+      common_share Φ Ψ back back
+      ⨾ alone
+      ⨾ share_then _ (back ∗ back) emp _ (
+          first _
+          ⨾ putting_off _ _ (
+              by do
+                begin [ "both", "_" ]
+                have [ "both" ] [ "a", "b" ] (mono alone alone)
+                update [ "a" ] [ "a" ] (resuming _)
+                update [ "b" ] [ "b" ] (resuming _)
+                finish [ "a", "b" ] (alive_join τ)))
+
+  nothing_read : (τ : Token) → alive τ ⊢ reading (λ _. emp) τ
+  unfolding some_share
+  nothing_read τ = choosing _ 0 (
+      for_all λ _.
+        add_emp ⨾ mono itself (assuming _ _ _ (first _ ⨾ putting_off _ _ (entailed (first _)))))
+
+  none_set : (count : ℕ) (active : ℕ → Bool) (Φ : ℕ → Assertion)
+      → ((i : ℕ) → i < count → active i ≡ false)
+      → emp ⊢ where_active count active Φ
+  none_set zero _ _ _ = itself
+  none_set (suc count) active Φ off =
+      let one : (on : Bool) → on ≡ false → emp ⊢ cond on (Φ 0) emp = elim [
+        | true ↦ λ never. absurd (cc only never)
+        | false ↦ λ _. itself
+      ] in
+      add_emp
+      ⨾ mono (one (active 0) (off 0 omega)) (
+          none_set count (λ i. active (suc i)) (λ i. Φ (suc i))
+            λ i below. off (suc i) (omega only below))
+
+  not_set : (on : Bool) → ¬ (on ≡ true) → on ≡ false
+  not_set true never = absurd (never refl)
+  not_set false _ = refl
+
+  -- One that is set is taken out, for the new one to go back.
+  replaced : (on : Bool) (Φ : Value → Assertion) (old new : Value)
+      → Φ old ⊢ cond on (Φ old) emp ∗ (cond on (Φ new) emp -∗ Φ (cond on new old))
+  replaced true _ _ _ = alone ⨾ mono itself (assuming _ _ _ (second _))
+  replaced false _ _ _ = add_emp ⨾ mono itself (assuming _ _ _ (first _))
+
+  side_by_side :
+      (A B C D E F : Assertion) → (A ∗ (B -∗ C)) ∗ D ∗ (E -∗ F) ⊢ (A ∗ D) ∗ (B ∗ E -∗ C ∗ F)
+  side_by_side A B C D E F =
+      interchange _ _ _ _
+      ⨾ mono itself (assuming _ _ _ (interchange _ _ _ _ ⨾ mono (applied _) (applied _)))
+
+  mod _ (ty : Ty) where
+    abbrev pub next : Pointer → Pointer
+    next p = offset_by p (type_size (scalar ty))
+
+    -- These scalars side by side.
+    abbrev pub row : Share → Pointer → List Value → Assertion
+    row _ _ [] = emp
+    row q p (v ∷ rest) = points (scalar ty) q p v ∗ row q (next p) rest
+
+    -- Only the lanes that are set need to be in the row.
+    abbrev pub AreInside : (count : ℕ) (active : ℕ → Bool) (size : ℕ) → Type 0
+    AreInside count active size = (i : ℕ) → i < count → active i ≡ true → i < size
+
+    abbrev pub at_lanes :
+        Share → (count : ℕ) (active : ℕ → Bool) → Pointer → (ℕ → Value) → Assertion
+    at_lanes q count active p values =
+        where_active count active λ i. points (scalar ty) q (element_at (Scalar ty) p i) (values i)
+
+    shifted : (q : Share) (count : ℕ) (active : ℕ → Bool) (p : Pointer) (values : ℕ → Value)
+        → at_lanes q count active (next p) values
+          ≡ where_active count active
+              λ i. points (scalar ty) q (element_at (Scalar ty) p (suc i)) (values i)
+    shifted q count active p values = λ j.
+        where_active count active
+          λ i. points (scalar ty) q (sym (later_element (Scalar ty) p i) j) (values i)
+
+    pub lanes_out :
+        (q : Share) (count : ℕ) (active : ℕ → Bool) (p : Pointer) (values : List Value)
+        (new : ℕ → Value)
+        → AreInside count active (length values)
+        → row q p values
+          ⊢ at_lanes q count active p (value_at values)
+            ∗ (at_lanes q count active p new -∗ row q p (written count active new values))
+    lanes_out _ zero _ _ _ _ _ = add_emp ⨾ mono forget (assuming _ _ _ (first _))
+    lanes_out q (suc count) active p [] new inside =
+        add_emp
+        ⨾ mono
+            (none_set (suc count) active
+              (λ i. points (scalar ty) q (element_at (Scalar ty) p i) (value_at [] i))
+              λ i below. not_set (active i) λ on. omega only (inside i below on))
+            (assuming _ _ _ (first _))
+    lanes_out q (suc count) active p (v ∷ rest) new inside =
+        let later = λ (i : ℕ). active (suc i) in
+        let from = λ (at : Pointer) (it : Value). points (scalar ty) q at it in
+        let head = replaced (active 0) (from p) v (new 0) in
+        let start = sym (first_element (Scalar ty) p) in
+        mono
+          (head
+            ⨾ along
+                (λ at.
+                  cond (active 0) (from at v) emp
+                  ∗ (cond (active 0) (from at (new 0)) emp -∗ from p (cond (active 0) (new 0) v)))
+                start)
+          (lanes_out q count later (next p) rest (λ i. new (suc i))
+              (λ i below on. omega only (inside (suc i) (omega only below) on))
+            ⨾ along
+                (λ L.
+                  L
+                  ∗ (at_lanes q count later (next p) (λ i. new (suc i))
+                      -∗ row q (next p) (written count later (λ i. new (suc i)) rest)))
+                (shifted q count later p (value_at rest))
+            ⨾ along
+                (λ N.
+                  where_active count later
+                    (λ i. from (element_at (Scalar ty) p (suc i)) (value_at rest i))
+                  ∗ (N -∗ row q (next p) (written count later (λ i. new (suc i)) rest)))
+                (shifted q count later p λ i. new (suc i)))
+        ⨾ side_by_side _ _ _ _ _ _
+
+    pub row_typed : (q : Share) (p : Pointer) (values : List Value)
+        → row q p values
+          ⊢ truth ((i : ℕ) → i < length values → HasType (scalar ty) (value_at values i))
+    row_typed _ _ [] = forget ⨾ give λ _ never. absurd (omega only never)
+    row_typed q p (v ∷ rest) =
+        mono (points_typed (scalar ty) q p v) (row_typed q (next p) rest)
+        ⨾ for_each_beside _ _ λ first_is.
+          drop_emp
+          ⨾ for_each λ later_are. give λ i.
+            elim i
+              as (λ at. at < suc (length rest) → HasType (scalar ty) (value_at (v ∷ rest) at)) [
+                | zero ↦ λ _. first_is
+                | suc before ↦ λ below. later_are before (omega only below)
+              ]
+
+    -- ---- A slice as a row
+
+    -- Reading a whole slice of scalars.
+    pub row_read : {κ : Lifetime} (τ : Token)
+        → CopyLaws (Scalar ty)
+        → τ.lifetime ⊑ κ
+        → (p : Pointer) (ms : List Model)
+        → shared_places (Scalar ty) κ p ms ∗ alive τ
+          ⇛ exists λ (z : (values : List Value) × (map scalar_model values ≡ ms)).
+            reading (λ q. row q p z.0) τ
+    row_read τ _ _ p [] = entailed (second _ ⨾ nothing_read τ ⨾ choosing _ ([], refl) itself)
+    row_read {κ} τ laws lasts p (m ∷ rest) = by do
+      begin [ "slice", "alive" ]
+      have [ "slice" ] [ "first", "rest" ] itself
+      have [ "alive" ] [ "one", "other" ] (alive_split τ)
+      update [ "first", "one" ] [ "first" ] (laws.read κ (halved τ) m p lasts)
+      update [ "rest", "other" ] [ "rest" ] (row_read (halved τ) laws lasts (next p) rest)
+      v ← obtain "first" itself
+      have [ "first" ] [ "first", "own" ] itself
+      z ← obtain "rest" itself
+      is ← learn [ "own" ] (scalar_out ty m v)
+      finish [ "first", "rest" ] (both_reading _ _ τ ⨾ choosing _ (v ∷ z.0, ap₂ ◌∷◌ is z.1) itself)
+
+    pub row_open : (p : Pointer) (ms : List Model)
+        → places (Scalar ty) p ms
+          ⊢ exists λ (z : (values : List Value) × (map scalar_model values ≡ ms)). row whole p z.0
+    row_open p [] = choosing _ ([], refl) itself
+    row_open p (m ∷ rest) =
+        mono (scalar_place_out ty m p) (row_open (next p) rest)
+        ⨾ for_each_beside _ _ λ v.
+          comm _ _ ⨾ for_each_beside _ _ λ z. choosing _ (v.0 ∷ z.0, ap₂ ◌∷◌ v.1 z.1) (comm _ _)
+
+    pub row_close : (p : Pointer) (values : List Value)
+        → row whole p values ⊢ places (Scalar ty) p (map scalar_model values)
+    row_close _ [] = itself
+    row_close p (v ∷ rest) = mono (scalar_place_in ty p v) (row_close (next p) rest)
+
+    pub rooms : (count : ℕ) (active : ℕ → Bool) (place : ℕ → Pointer) (values : ℕ → Value)
+        → where_active count active (λ i. points (scalar ty) whole (place i) (values i))
+          ⊢ where_active count active λ i. room (scalar ty) (place i)
+    rooms zero _ _ _ = itself
+    rooms (suc count) active place values =
+        let one : (on : Bool)
+            → cond on (points (scalar ty) whole (place 0) (values 0)) emp
+              ⊢ cond on (room (scalar ty) (place 0)) emp =
+          elim [ true ↦ points_room _ _ _ | false ↦ itself ] in
+        mono (one (active 0))
+          (rooms count (λ i. active (suc i)) (λ i. place (suc i)) λ i. values (suc i))

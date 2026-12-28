@@ -160,7 +160,9 @@ impl<'a> Candidates<'a> {
         Ok(Candidates { name, folders, is_path, is_denied: false })
     }
 
-    pub(super) fn next(&mut self) -> Option<Terminated> {
+    pub(super) fn next(&mut self) -> Option<Terminated>
+        ensures { elim result [ Some it ↦ specs.fs.IsString it.string | None ↦ ⊤ ] }
+    {
         let folders = self.folders.take()?;
         if self.is_path {
             return Some(Terminated::of(self.name));

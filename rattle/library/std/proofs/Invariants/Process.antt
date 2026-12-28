@@ -1,0 +1,22 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The loops over the strings that a new process starts with.
+from RattleGenerated.Prelude use ThisTarget
+mod Process {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ◌-◌
+use Rattle.std.crate.given {𝓁} as asked_for
+from native.List use length
+
+abbrev pub process-strings-name_of : asked_for.process-strings-name_of-given
+process-strings-name_of = record {
+  loop-size = λ _. Unit {0};
+  loop-size-measure = λ now. length now.entry - now.size;
+}
+
+abbrev pub process-strings-impl-Changes-add_to : asked_for.process-strings-impl-Changes-add_to-given
+process-strings-impl-Changes-add_to = record {
+  loop-inherited = λ _. Unit {0};
+  loop-inherited-measure = λ now. length now.inherited;
+  loop-name = λ _. Unit {0};
+}

@@ -41,7 +41,7 @@ take_fewer : (few many : ℕ) (all : List ℕ) → few ≤ many → take few (ta
 take_fewer few many all h = grind only (take-take few many all, h)
 
 pub string-splicing-splice-returns : needs.string-splicing-splice-returns-goal
-string-splicing-splice-returns _ it =
+string-splicing-splice-returns it =
     let old = it.args.bytes.old in
     let room = it.beyond.result.now in
     let grown : it.borrow-extend_from_bytes.new ≡ old ++ room = it.extend_from_bytes.ensures.value in
@@ -234,9 +234,9 @@ cut_within text start end front back range same is_back =
         (parted start before front sizes.0).1),
       cc only (joined, parts.1))
 
-pub string-drain-impl-Iterator-for-Drain-A-next-overflow_sub-start :
-    needs.string-drain-impl-Iterator-for-Drain-A-next-overflow_sub-start-goal
-string-drain-impl-Iterator-for-Drain-A-next-overflow_sub-start _ it =
+pub string-drain-impl-Iterator-for-Drain-next-overflow_sub-start :
+    needs.string-drain-impl-Iterator-for-Drain-next-overflow_sub-start-goal
+string-drain-impl-Iterator-for-Drain-next-overflow_sub-start it =
     let now = it.fields_of-self in
     let cut =
       cut_within (or_empty now.string).old now.unread.start now.unread.end
@@ -244,9 +244,9 @@ string-drain-impl-Iterator-for-Drain-A-next-overflow_sub-start _ it =
         (test_in it.as_bytes.ensures.is_utf8) in
     grind cut
 
-pub string-drain-impl-Iterator-for-Drain-A-next-invariant_of-self :
-    needs.string-drain-impl-Iterator-for-Drain-A-next-invariant_of-self-goal
-string-drain-impl-Iterator-for-Drain-A-next-invariant_of-self _ it =
+pub string-drain-impl-Iterator-for-Drain-next-invariant_of-self :
+    needs.string-drain-impl-Iterator-for-Drain-next-invariant_of-self-goal
+string-drain-impl-Iterator-for-Drain-next-invariant_of-self it =
     let now = it.fields_of-self in
     let cut =
       cut_within (or_empty now.string).old now.unread.start now.unread.end
@@ -254,9 +254,9 @@ string-drain-impl-Iterator-for-Drain-A-next-invariant_of-self _ it =
         (test_in it.as_bytes.ensures.is_utf8) in
     grind cut
 
-pub string-drain-impl-Iterator-for-Drain-A-next-returns :
-    needs.string-drain-impl-Iterator-for-Drain-A-next-returns-goal
-string-drain-impl-Iterator-for-Drain-A-next-returns _ it =
+pub string-drain-impl-Iterator-for-Drain-next-returns :
+    needs.string-drain-impl-Iterator-for-Drain-next-returns-goal
+string-drain-impl-Iterator-for-Drain-next-returns it =
     let now = it.fields_of-self in
     let cut =
       cut_within (or_empty now.string).old now.unread.start now.unread.end
@@ -264,9 +264,9 @@ string-drain-impl-Iterator-for-Drain-A-next-returns _ it =
         (test_in it.as_bytes.ensures.is_utf8) in
     grind cut
 
-pub string-drain-impl-DoubleEndedIterator-for-Drain-A-next_back-invariant_of-self :
-    needs.string-drain-impl-DoubleEndedIterator-for-Drain-A-next_back-invariant_of-self-goal
-string-drain-impl-DoubleEndedIterator-for-Drain-A-next_back-invariant_of-self _ it =
+pub string-drain-impl-DoubleEndedIterator-for-Drain-next_back-invariant_of-self :
+    needs.string-drain-impl-DoubleEndedIterator-for-Drain-next_back-invariant_of-self-goal
+string-drain-impl-DoubleEndedIterator-for-Drain-next_back-invariant_of-self it =
     let now = it.fields_of-self in
     let last = it.in_ok-last.field-0 in
     let cut =
@@ -274,9 +274,9 @@ string-drain-impl-DoubleEndedIterator-for-Drain-A-next_back-invariant_of-self _ 
         (encode last) it.invariant_of-self.is_unread grind (test_in (utf8_encode last grind)) in
     grind cut
 
-pub string-drain-impl-DoubleEndedIterator-for-Drain-A-next_back-returns :
-    needs.string-drain-impl-DoubleEndedIterator-for-Drain-A-next_back-returns-goal
-string-drain-impl-DoubleEndedIterator-for-Drain-A-next_back-returns _ it =
+pub string-drain-impl-DoubleEndedIterator-for-Drain-next_back-returns :
+    needs.string-drain-impl-DoubleEndedIterator-for-Drain-next_back-returns-goal
+string-drain-impl-DoubleEndedIterator-for-Drain-next_back-returns it =
     let now = it.fields_of-self in
     let last = it.in_ok-last.field-0 in
     let cut =
@@ -296,20 +296,20 @@ spliced_text old new start end range h k =
       (test_append (take start old) new (test_cut start old h range.1).0 k)
       (test_cut end old h range.2).1
 
-pub string-impl-String-A-2-replace_between-invariant_of-self :
-    needs.string-impl-String-A-2-replace_between-invariant_of-self-goal
-string-impl-String-A-2-replace_between-invariant_of-self _ it =
+pub string-impl-String-2-replace_between-invariant_of-self :
+    needs.string-impl-String-2-replace_between-invariant_of-self-goal
+string-impl-String-2-replace_between-invariant_of-self it =
     grind
       (spliced_text it.args.self.old it.args.text.now it.args.start it.args.end it.requires grind
         (test_in it.as_bytes.ensures.is_utf8))
 
-pub string-impl-String-A-2-replace_between-returns-clause-replaced :
-    needs.string-impl-String-A-2-replace_between-returns-clause-replaced-goal
-string-impl-String-A-2-replace_between-returns-clause-replaced _ it =
+pub string-impl-String-2-replace_between-returns-clause-replaced :
+    needs.string-impl-String-2-replace_between-returns-clause-replaced-goal
+string-impl-String-2-replace_between-returns-clause-replaced it =
     grind (take_fewer it.args.start it.args.end it.args.self.old it.requires.0)
 
-pub string-impl-String-A-2-remove-returns : needs.string-impl-String-A-2-remove-returns-goal
-string-impl-String-A-2-remove-returns _ it =
+pub string-impl-String-2-remove-returns : needs.string-impl-String-2-remove-returns-goal
+string-impl-String-2-remove-returns it =
     let old = it.args.self.old in
     let found = it.char_range-removed in
     (drop found.result.1 it.as_str.result.now,
@@ -317,9 +317,9 @@ string-impl-String-A-2-remove-returns _ it =
       cc only (it.replace_between.ensures.spliced, it.as_str.ensures.value,
         append-nil (take it.args.position old)))
 
-pub string-editing-impl-String-A-repeat_between-invariant_of-self :
-    needs.string-editing-impl-String-A-repeat_between-invariant_of-self-goal
-string-editing-impl-String-A-repeat_between-invariant_of-self _ it =
+pub string-editing-impl-String-repeat_between-invariant_of-self :
+    needs.string-editing-impl-String-repeat_between-invariant_of-self-goal
+string-editing-impl-String-repeat_between-invariant_of-self it =
     let old = it.args.self.old in
     let start = it.args.start in
     let end = it.args.end in

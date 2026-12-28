@@ -20,7 +20,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ optimize `RawMap`'s two-allo
 
 ## Required
 
-- [Give the hash and B-tree maps and sets an allocator parameter](/quest/m4/allocator-generic-maps-and-sets.md) - makes the table's two blocks generic in their allocator, so both `hash_map.rt` rewrites do not collide
+- [Give strings, maps and sets an allocator parameter](/quest/m4/allocator-generic-maps-and-sets.md) - makes the table's two blocks generic in their allocator, so both `hash_map.rt` rewrites do not collide
 
 ## Related
 

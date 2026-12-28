@@ -5,7 +5,6 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Casting {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-use Rattle.alloc.contracts {𝓁} as contracts
 use Rattle.alloc.crate.contracts {𝓁} as private
 use Rattle.alloc.crate.goals {𝓁} as goals
 from Rattle.alloc.crate.proofs.Vec.Laws {𝓁} use
@@ -465,7 +464,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   pub vec-gap-replace_with-by_hand : goals.vec-gap-replace_with
   vec-gap-replace_with-by_hand G B g uses met _ =
-      let f = contracts.vec-gap-replace_with-contract in
+      let f = private.vec-gap-replace_with-contract in
       let apply = private.vec-gap-apply-contract in
       let used = goals.vec-gap-replace_with-uses in
       implementing src.vec-gap-replace_with (f.at_generics S.declarations g).generic_args (goal_contract f none B g)

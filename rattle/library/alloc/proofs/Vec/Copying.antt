@@ -121,24 +121,24 @@ vec-copying-extended_by_own-returns _ it =
     let is_filled : it.borrow-deref_mut.new ≡ filled (all ++ added) = grind (filled-append all added) in
     same_values it.into_values.result (all ++ added) (sym it.into_values.ensures.value ∙ is_filled)
 
-pub vec-copying-impl-Vec-T-A-extend_with_copies-returns : needs.vec-copying-impl-Vec-T-A-extend_with_copies-returns-goal
-vec-copying-impl-Vec-T-A-extend_with_copies-returns _ it = grind (repeated_one it.args.value it.args.count)
+pub vec-copying-impl-Vec-T-extend_with_copies-returns : needs.vec-copying-impl-Vec-T-extend_with_copies-returns-goal
+vec-copying-impl-Vec-T-extend_with_copies-returns _ it = grind (repeated_one it.args.value it.args.count)
 
-pub vec-copying-impl-Vec-T-A-extend_with_copies-returns-then-count-lt32 :
-    needs.vec-copying-impl-Vec-T-A-extend_with_copies-returns-then-count-lt32-goal
-vec-copying-impl-Vec-T-A-extend_with_copies-returns-then-count-lt32 _ it =
+pub vec-copying-impl-Vec-T-extend_with_copies-returns-then-count-lt32 :
+    needs.vec-copying-impl-Vec-T-extend_with_copies-returns-then-count-lt32-goal
+vec-copying-impl-Vec-T-extend_with_copies-returns-then-count-lt32 _ it =
     grind (take_of_length-le it.args.self.old {i = it.len.result + it.args.count} omega)
 
-pub vec-copying-impl-Vec-T-A-extend_repeating-loop-left-preserved :
-    needs.vec-copying-impl-Vec-T-A-extend_repeating-loop-left-preserved-goal
-vec-copying-impl-Vec-T-A-extend_repeating-loop-left-preserved _ it =
+pub vec-copying-impl-Vec-T-extend_repeating-loop-left-preserved :
+    needs.vec-copying-impl-Vec-T-extend_repeating-loop-left-preserved-goal
+vec-copying-impl-Vec-T-extend_repeating-loop-left-preserved _ it =
     let values = it.args.values.now in
     let now = it.loop-left in
     grind (one_less values now.left omega, append_assoc now.self values (repeated values (now.left - 1)))
 
-pub vec-copying-impl-Vec-T-A-extend_repeating-returns-then-count-lt8 :
-    needs.vec-copying-impl-Vec-T-A-extend_repeating-returns-then-count-lt8-goal
-vec-copying-impl-Vec-T-A-extend_repeating-returns-then-count-lt8 _ it =
+pub vec-copying-impl-Vec-T-extend_repeating-returns-then-count-lt8 :
+    needs.vec-copying-impl-Vec-T-extend_repeating-returns-then-count-lt8-goal
+vec-copying-impl-Vec-T-extend_repeating-returns-then-count-lt8 _ it =
     let now = it.loop-left in
     let none_left : now.left ≡ 0 = omega in
     it.end-self

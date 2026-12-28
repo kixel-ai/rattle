@@ -3,7 +3,6 @@
 //! Making a string from bytes, or from the units of UTF-16.
 
 use super::{FromUtf8Error, String};
-use crate::alloc::Allocator;
 use crate::borrow::{Cow, CowStr};
 use crate::vec::Vec;
 use core::char::decode_utf16;
@@ -29,6 +28,14 @@ impl String {
         Cow::Owned(text)
     }
 
+    #[inline]
+    pub unsafe fn from_utf8_unchecked(bytes: Vec<u8>) -> String
+        requires { specs.utf8.IsUtf8 bytes }
+        ensures { result ≡ bytes }
+    {
+        String { bytes }
+    }
+
     #[partial]
     #[never_panics]
     pub fn from_utf16(units: &[u16]) -> Result<String, FromUtf16Error> {
@@ -47,16 +54,6 @@ impl String {
             text.push(decoded.unwrap_or(char::REPLACEMENT_CHARACTER));
         }
         text
-    }
-}
-
-impl<A: Allocator> String<A> {
-    #[inline]
-    pub unsafe fn from_utf8_unchecked(bytes: Vec<u8, A>) -> String<A>
-        requires { specs.utf8.IsUtf8 bytes }
-        ensures { result ≡ bytes }
-    {
-        String { bytes }
     }
 }
 

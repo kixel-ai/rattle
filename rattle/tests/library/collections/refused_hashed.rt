@@ -94,20 +94,12 @@ fn texts() {
     assert!(matches!(rationed(0, || String::try_from_utf8(b"text")), Err(TryFromUtf8Error::Full(_))));
     assert!(matches!(rationed(0, || String::try_from_utf8(b"te\xff")), Err(TryFromUtf8Error::Invalid(_))));
     assert!(rationed(1, || String::try_from_utf8(b"text")).unwrap() == "text");
-
-    let mut own = String::with_capacity_in(1, Rationed);
-    let live = LIVE.load(Relaxed);
-    own.push_str("some text of its own");
-    assert!(rationed(0, || own.try_push_str("some more, which is refused")).is_err());
-    assert!(own.as_str() == "some text of its own" && LIVE.load(Relaxed) == live);
-    let rest = own.split_off(4);
-    assert!(own.as_str() == "some" && rest.as_str() == " text of its own" && rest.clone() == rest);
 }
 
 fn boxes() {
-    assert!(rationed(0, || Box::<[u64; 9]>::try_new_zeroed()).is_err());
-    assert!(rationed(0, || Box::<[u64; 9], Rationed>::try_new_zeroed_in(Rationed)).is_err());
-    assert!(*Box::<[u64; 9], Rationed>::try_new_zeroed_in(Rationed).unwrap() == [0; 9]);
+    assert!(rationed(0, || Box::<u64>::try_new_zeroed()).is_err());
+    assert!(rationed(0, || Box::<u64, Rationed>::try_new_zeroed_in(Rationed)).is_err());
+    assert!(*Box::<u64, Rationed>::try_new_zeroed_in(Rationed).unwrap() == 0);
 }
 
 fn main() {

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use super::String;
-use crate::alloc::{Allocator, Global};
 use crate::fmt::{self, Debug, Formatter};
 use core::iter::FusedIterator;
 use core::marker::Model;
@@ -12,9 +11,9 @@ use core::slice;
 /// The characters of a range, which leaves its string when this is dropped.
 ///
 /// A contract sees the string as its lender gets it back, the string without the range, and what is left to read.
-pub struct Drain<'a, A: Allocator = Global> {
+pub struct Drain<'a> {
     /// It is `None` only once the drop has run.
-    string: Option<&'a mut String<A>>,
+    string: Option<&'a mut String>,
     start: usize,
     end: usize,
     unread: Range<usize>,
@@ -22,7 +21,7 @@ pub struct Drain<'a, A: Allocator = Global> {
     ghost is_unread: { specs.str.IsRange (specs.iter.or_empty string).old unread.start unread.end },
 }
 
-impl<'a, A: Allocator> Model for Drain<'a, A> {
+impl<'a> Model for Drain<'a> {
     ghost Value = { specs.str.Draining };
     ghost Drain = {
         λ string start end unread.
@@ -35,8 +34,8 @@ impl<'a, A: Allocator> Model for Drain<'a, A> {
     };
 }
 
-impl<A: Allocator> String<A> {
-    pub fn drain<R: RangeBounds<usize> + Drop>(&mut self, range: R) -> Drain<'_, A>
+impl String {
+    pub fn drain<R: RangeBounds<usize> + Drop>(&mut self, range: R) -> Drain<'_>
         ensures returned { self.new ≡ result.new }
         ensures others {
             specs.bound.Picks (R-RangeBounds.starts_at range) (R-RangeBounds.ends_at range) (length self.old)
@@ -58,7 +57,7 @@ impl<A: Allocator> String<A> {
     }
 }
 
-impl<A: Allocator> Drain<'_, A> {
+impl Drain<'_> {
     #[inline]
     pub fn as_str(&self) -> &str
         ensures { result.now ≡ self.now.left }
@@ -68,7 +67,7 @@ impl<A: Allocator> Drain<'_, A> {
     }
 }
 
-impl<level m, A: Allocator> Drop<m> for Drain<'_, A> {
+impl<level m> Drop<m> for Drain<'_> {
     ghost dropped = { λ it. Lift {0, m} (it.new ≡ it.others) };
 
     fn drop(&mut self) {
@@ -80,7 +79,7 @@ impl<level m, A: Allocator> Drop<m> for Drain<'_, A> {
     }
 }
 
-impl<A: Allocator> Iterator for Drain<'_, A> {
+impl Iterator for Drain<'_> {
     type Item = char;
 
     ghost next_gives = { specs.iter.Lifted (specs.str.Drains specs.utf8.IsFirst) };
@@ -106,7 +105,7 @@ impl<A: Allocator> Iterator for Drain<'_, A> {
     }
 }
 
-impl<A: Allocator> DoubleEndedIterator for Drain<'_, A> {
+impl DoubleEndedIterator for Drain<'_> {
     ghost next_back_gives = { specs.iter.Lifted (specs.str.Drains specs.utf8.IsLast) };
     ghost remaining_back = {
         record {
@@ -123,9 +122,9 @@ impl<A: Allocator> DoubleEndedIterator for Drain<'_, A> {
     }
 }
 
-impl<A: Allocator> FusedIterator for Drain<'_, A> {}
+impl FusedIterator for Drain<'_> {}
 
-impl<A: Allocator> Debug for Drain<'_, A> {
+impl Debug for Drain<'_> {
     #[partial]
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.debug_tuple("Drain").field(&self.as_str()).finish()

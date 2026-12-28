@@ -336,7 +336,7 @@ impl Debug for &str {
     }
 }
 
-impl<A: Allocator> Display for String<A> {
+impl Display for String {
     ghost shows = { λ it. Some (specs.fmt.exactly it) };
 
     fn fmt_to<W: Write>(&self, f: &mut Formatter<'_, W>) -> Result {
@@ -348,7 +348,7 @@ impl<A: Allocator> Display for String<A> {
     }
 }
 
-impl<A: Allocator> Debug for String<A> {
+impl Debug for String {
     ghost fmt_gives = { specs.debug.Gives specs.debug.text };
     ghost shows = { specs.debug.stated specs.debug.text };
 

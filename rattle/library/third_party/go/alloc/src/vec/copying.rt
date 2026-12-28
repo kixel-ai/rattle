@@ -7,7 +7,7 @@
 
 use super::Vec;
 use super::gap::replace_with;
-use crate::alloc::{Allocator, out_of_memory};
+use crate::alloc::out_of_memory;
 use core::mem::size_of;
 use core::ops::DerefSliceMut;
 use core::slot;
@@ -19,7 +19,7 @@ const MOST_BYTES: usize = 8192;
 const DOUBLED_RUNS: usize = 8;
 const DOUBLED_VALUES: usize = 32;
 
-impl<A: Allocator> Vec<u8, A> {
+impl Vec<u8> {
     #[inline]
     pub fn extend_from_bytes(&mut self, bytes: &[u8])
         ensures { self.new ≡ self.old ++ bytes.now }
@@ -28,7 +28,7 @@ impl<A: Allocator> Vec<u8, A> {
     }
 }
 
-impl<T: Copy, A: Allocator> Vec<T, A> {
+impl<T: Copy> Vec<T> {
     /// Like `extend_from_slice`, but it never calls `clone`, so generic code knows what it adds.
     #[inline]
     pub fn extend_from_copies(&mut self, values: &[T])
@@ -52,7 +52,7 @@ impl<T: Copy, A: Allocator> Vec<T, A> {
         }
         replace_with(
             self,
-            move |start: Vec<T, A>| -> Vec<T, A>
+            move |start: Vec<T>| -> Vec<T>
                 ensures { result ≡ start ++ specs.lists.repeated values.now count }
             { extended_repeating(start, values, count) },
         );
@@ -63,9 +63,7 @@ impl<T: Copy, A: Allocator> Vec<T, A> {
         ensures { self.new ≡ self.old ++ specs.vec.replicate count value }
     {
         if count < DOUBLED_VALUES {
-            // An allocator of any kind may not say how long a vector can be.
-            let Some(len) = self.len().checked_add(count) else { out_of_memory() };
-            return self.resize_with_copies(len, value);
+            return self.resize_with_copies(self.len() + count, value);
         }
         Vec::extend_repeating(self, &[value], count);
     }
@@ -82,13 +80,13 @@ impl<T: Copy, A: Allocator> Vec<T, A> {
 /// Appends copies of its elements from `start` up to `end`. It checks no bound, so it isn't a method,
 /// which would hide a trait's.
 #[inline]
-pub fn extend_from_own<T: Copy, A: Allocator>(items: &mut Vec<T, A>, start: usize, end: usize)
+pub fn extend_from_own<T: Copy>(items: &mut Vec<T>, start: usize, end: usize)
     requires { start ≤ end × end ≤ length items.old }
     ensures { items.new ≡ items.old ++ drop start (take end items.old) }
 {
     replace_with(
         items,
-        move |all: Vec<T, A>| -> Vec<T, A>
+        move |all: Vec<T>| -> Vec<T>
             requires { end ≤ length all }
             ensures { result ≡ all ++ take (end - start) (drop start all) }
         {
@@ -102,7 +100,7 @@ pub fn extend_from_own<T: Copy, A: Allocator>(items: &mut Vec<T, A>, start: usiz
 }
 
 /// Each copy doubles what is added.
-fn extended_repeating<T: Copy, A: Allocator>(mut start: Vec<T, A>, values: &[T], count: usize) -> Vec<T, A>
+fn extended_repeating<T: Copy>(mut start: Vec<T>, values: &[T], count: usize) -> Vec<T>
     ensures { result ≡ start ++ specs.lists.repeated values.now count }
 {
     let (first, len) = (start.len(), values.len());
@@ -127,7 +125,7 @@ fn extended_repeating<T: Copy, A: Allocator>(mut start: Vec<T, A>, values: &[T],
 }
 
 #[inline]
-fn extended_by_own<T: Copy, A: Allocator>(all: Vec<T, A>, first: usize, count: usize) -> Vec<T, A>
+fn extended_by_own<T: Copy>(all: Vec<T>, first: usize, count: usize) -> Vec<T>
     requires { 0 < count × first + count ≤ length all }
     ensures { result ≡ all ++ take count (drop first all) }
 {

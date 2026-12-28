@@ -2,12 +2,11 @@
 
 //! Changing the middle of a string's bytes, in place.
 
-use crate::alloc::Allocator;
 use crate::vec::Vec;
 use core::slice::copy_run;
 use core::str;
 
-pub(super) fn splice<A: Allocator>(bytes: &mut Vec<u8, A>, start: usize, end: usize, text: &[u8])
+pub(super) fn splice(bytes: &mut Vec<u8>, start: usize, end: usize, text: &[u8])
     requires { start ≤ end × end ≤ length bytes.old }
     ensures { bytes.new ≡ (take start bytes.old ++ text.now) ++ drop end bytes.old }
 {

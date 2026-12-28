@@ -24,12 +24,11 @@ from native.List use length-map
 from std.Path use refl
 
 pub string-String-facts-by_hand : ⦃R : Resources⦄ ⦃S : Setting⦄ → goals.string-String-facts
-string-String-facts-by_hand ⦃R⦄ ⦃S⦄ runtime markers callees hold builtins A witness kept A-facts
-      ϝ _ lasts is_kept parameters =
+string-String-facts-by_hand ⦃R⦄ ⦃S⦄ runtime markers callees hold builtins ϝ _ lasts _ _ =
     let instance B = builtins in
     let has = assumed_by runtime markers callees goals.string-String-facts-uses hold in
     let type = hidden.string-String-type src.string-String in
-    let name = types.string-String-name A.name witness kept in
+    let name = types.string-String-name in
     let is_string = (has (mir_type types.string-String-head.id src.string-String) refl).lower in
     let declared =
       declared_from type name
@@ -38,7 +37,7 @@ string-String-facts-by_hand ⦃R⦄ ⦃S⦄ runtime markers callees hold builtin
     let part = parameter_in vec-Vec-head (arguments_of (type_of_field S.declarations type name 0)) in
     let Any = λ (_ : Model). Unit {0} in
     let of_vec =
-      has vec-Vec-facts-use refl builtins (only_named (part 0)) A witness kept Any A-facts ϝ tt lasts
-        is_kept (by_decoding (λ _ _. tt), parameters) in
+      has vec-Vec-facts-use refl builtins (only_named (part 0)) (only_named (part 1)) _ (part 2) Any
+        Any ϝ tt lasts refl (by_decoding (λ _ _. tt), (by_decoding (λ _ _. tt), tt)) in
     by_first_field declared refl refl refl of_vec.owned of_vec.shared
       λ _ _ it. grind only (it.lower.0, length-map)

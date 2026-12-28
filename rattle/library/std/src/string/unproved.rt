@@ -4,14 +4,13 @@
 //! No clause can make a caller owe valid text when a borrow ends, so a program that reaches this gets no
 //! verdict.
 
-use crate::alloc::Allocator;
 use crate::string::String;
 use crate::vec::Vec;
 
-impl<A: Allocator> String<A> {
+impl String {
     /// The bytes have to be UTF-8 again before the string is next used.
     #[inline]
-    pub unsafe fn as_mut_vec(&mut self) -> &mut Vec<u8, A> {
+    pub unsafe fn as_mut_vec(&mut self) -> &mut Vec<u8> {
         &mut self.bytes
     }
 }

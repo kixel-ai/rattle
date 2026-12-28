@@ -341,7 +341,7 @@ fn move_down<T, A: Allocator>(slots: &mut Vec<Slot<T>, A>, kept: usize, start: u
 
 /// Nothing can see that the place is empty meanwhile, since a panic aborts.
 #[inline]
-pub fn replace_with<T, F: FnOnce(T) -> T>(place: &mut T, work: F)
+pub(super) fn replace_with<T, F: FnOnce(T) -> T>(place: &mut T, work: F)
     requires { F-FnOnce.pre work place.old }
     ensures { F-FnOnce.post work place.old place.new }
     total_if { F-FnOnce.call_once-total_if this-call work place.old }

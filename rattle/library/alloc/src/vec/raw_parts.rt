@@ -21,7 +21,7 @@ impl<T> Vec<T> {
 
 impl<T, A: Allocator> Vec<T, A> {
     /// Like `new`, this uses a dangling pointer and never calls the allocator.
-    pub fn empty_in(alloc: A) -> Vec<T, A>
+    pub(crate) fn empty_in(alloc: A) -> Vec<T, A>
         ensures { result ≡ [] }
     {
         let address = dangling_address::<T>();

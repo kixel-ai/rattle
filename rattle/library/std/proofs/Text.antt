@@ -42,8 +42,8 @@ took_front : (text : List ℕ) (found : Option ℕ) (rest : List ℕ)
 took_front _ (some c) rest took = cc only (took.1, take_left rest (encode c))
 took_front _ none rest took = cc only (took.0, take_of_length-le rest {i = length rest} omega)
 
-pub string-impl-String-A-pop-returns : needs.string-impl-String-A-pop-returns-goal
-string-impl-String-A-pop-returns _ it =
+pub string-impl-String-pop-returns : needs.string-impl-String-pop-returns-goal
+string-impl-String-pop-returns it =
     grind (took_front it.args.self.old it.next_back-last.result it.borrow-next_back.new grind)
 
 followed_by : {W Error : Type 0} (written : W → Option (List ℕ)) (failed : W → Option Bool)
@@ -134,28 +134,28 @@ string-impl-String-from_utf8-invariant_of-result it = record {
   is_utf8 = test_in {bytes = it.args.bytes} grind;
 }
 
-pub string-decoding-impl-String-A-from_utf8_unchecked-invariant_of-result :
-    needs.string-decoding-impl-String-A-from_utf8_unchecked-invariant_of-result-goal
-string-decoding-impl-String-A-from_utf8_unchecked-invariant_of-result _ it =
+pub string-decoding-impl-String-from_utf8_unchecked-invariant_of-result :
+    needs.string-decoding-impl-String-from_utf8_unchecked-invariant_of-result-goal
+string-decoding-impl-String-from_utf8_unchecked-invariant_of-result it =
     record { is_utf8 = test_in it.requires }
 
-pub string-impl-String-A-as_bytes-returns-clause-is_utf8 :
-    needs.string-impl-String-A-as_bytes-returns-clause-is_utf8-goal
-string-impl-String-A-as_bytes-returns-clause-is_utf8 _ it = test_out it.args.self.now grind
+pub string-impl-String-as_bytes-returns-clause-is_utf8 :
+    needs.string-impl-String-as_bytes-returns-clause-is_utf8-goal
+string-impl-String-as_bytes-returns-clause-is_utf8 it = test_out it.args.self.now grind
 
-pub string-impl-String-A-as_str-from_utf8_unchecked-requires :
-    needs.string-impl-String-A-as_str-from_utf8_unchecked-requires-goal
-string-impl-String-A-as_str-from_utf8_unchecked-requires _ it = test_out it.as_slice.result.now grind
+pub string-impl-String-as_str-from_utf8_unchecked-requires :
+    needs.string-impl-String-as_str-from_utf8_unchecked-requires-goal
+string-impl-String-as_str-from_utf8_unchecked-requires it = test_out it.as_slice.result.now grind
 
-pub string-impl-String-A-push_str-invariant_of-self :
-    needs.string-impl-String-A-push_str-invariant_of-self-goal
-string-impl-String-A-push_str-invariant_of-self _ it =
+pub string-impl-String-push_str-invariant_of-self :
+    needs.string-impl-String-push_str-invariant_of-self-goal
+string-impl-String-push_str-invariant_of-self it =
     grind (equal_clones,
       test_append it.args.self.old it.args.text.now grind (test_in it.as_bytes.ensures.is_utf8))
 
-pub string-editing-impl-String-A-try_push_str-invariant_of-self :
-    needs.string-editing-impl-String-A-try_push_str-invariant_of-self-goal
-string-editing-impl-String-A-try_push_str-invariant_of-self _ it =
+pub string-editing-impl-String-try_push_str-invariant_of-self :
+    needs.string-editing-impl-String-try_push_str-invariant_of-self-goal
+string-editing-impl-String-try_push_str-invariant_of-self it =
     let call = it.try_extend_from_copies in
     let joined = test_append it.args.self.old it.args.text.now grind (test_in it.as_bytes.ensures.is_utf8) in
     let bytes = it.borrow-try_extend_from_copies.new in
@@ -166,8 +166,8 @@ string-editing-impl-String-A-try_push_str-invariant_of-self _ it =
       ] refl;
     }
 
-pub string-impl-String-A-push-invariant_of-self : needs.string-impl-String-A-push-invariant_of-self-goal
-string-impl-String-A-push-invariant_of-self _ it =
+pub string-impl-String-push-invariant_of-self : needs.string-impl-String-push-invariant_of-self-goal
+string-impl-String-push-invariant_of-self it =
     let byte = it.args.character in
     grind (test_append it.args.self.old [ byte ] grind (test_ascii byte [] it.if-character-lt128.is))
 
@@ -180,8 +180,8 @@ three_more old a b c = ap (λ it. it ++ [ c ]) (two_more old a b) ∙ append_ass
 four_more : (old : List ℕ) (a b c d : ℕ) → (((old ++ [ a ]) ++ [ b ]) ++ [ c ]) ++ [ d ] ≡ old ++ [ a, b, c, d ]
 four_more old a b c d = ap (λ it. it ++ [ d ]) (three_more old a b c) ∙ append_assoc old [ a, b, c ] [ d ]
 
-pub string-impl-String-A-push_wide-invariant_of-self : needs.string-impl-String-A-push_wide-invariant_of-self-goal
-string-impl-String-A-push_wide-invariant_of-self _ it =
+pub string-impl-String-push_wide-invariant_of-self : needs.string-impl-String-push_wide-invariant_of-self-goal
+string-impl-String-push_wide-invariant_of-self it =
     let old = it.fields_of-self.bytes in
     let c = it.args.character in
     let pushed : it.borrow-push-2.new ≡ old ++ encode c =
@@ -190,8 +190,8 @@ string-impl-String-A-push_wide-invariant_of-self _ it =
         four_more old (0xf0 + c / 0x4_0000) (last_bits (c / 0x1000)) (last_bits (c / 0x40)) (last_bits c)) in
     grind only (pushed, test_append old (encode c) grind (test_in (utf8_encode c grind)))
 
-pub string-impl-String-A-push_wide-returns : needs.string-impl-String-A-push_wide-returns-goal
-string-impl-String-A-push_wide-returns _ it =
+pub string-impl-String-push_wide-returns : needs.string-impl-String-push_wide-returns-goal
+string-impl-String-push_wide-returns it =
     let old = it.fields_of-self.bytes in
     let c = it.args.character in
     let pushed : it.borrow-push-2.new ≡ old ++ encode c =
@@ -200,35 +200,35 @@ string-impl-String-A-push_wide-returns _ it =
         four_more old (0xf0 + c / 0x4_0000) (last_bits (c / 0x1000)) (last_bits (c / 0x40)) (last_bits c)) in
     grind only (pushed, it.end-self, it.fields_of-self.is)
 
-pub string-impl-String-A-pop-invariant_of-self : needs.string-impl-String-A-pop-invariant_of-self-goal
-string-impl-String-A-pop-invariant_of-self _ it = grind (test_in it.as_bytes.ensures.is_utf8,
+pub string-impl-String-pop-invariant_of-self : needs.string-impl-String-pop-invariant_of-self-goal
+string-impl-String-pop-invariant_of-self it = grind (test_in it.as_bytes.ensures.is_utf8,
     took_front it.args.self.old it.next_back-last.result it.borrow-next_back.new grind)
 
-pub string-impl-String-A-2-truncate-invariant_of-self :
-    needs.string-impl-String-A-2-truncate-invariant_of-self-goal
-string-impl-String-A-2-truncate-invariant_of-self _ it =
+pub string-impl-String-2-truncate-invariant_of-self :
+    needs.string-impl-String-2-truncate-invariant_of-self-goal
+string-impl-String-2-truncate-invariant_of-self it =
     elim it.if-len-len.branch [
       | inl h ↦ grind (test_cut it.args.len h.as_str.result.now grind h.split_at.ensures.fits).0
       | inr h ↦ grind
     ]
 
-pub string-impl-String-A-2-split_off-invariant_of-self :
-    needs.string-impl-String-A-2-split_off-invariant_of-self-goal
-string-impl-String-A-2-split_off-invariant_of-self _ it =
-    grind (test_cut it.args.position it.as_str.result.now grind it.split_at-tail.ensures.fits).0
+pub string-impl-String-2-split_off-invariant_of-self :
+    needs.string-impl-String-2-split_off-invariant_of-self-goal
+string-impl-String-2-split_off-invariant_of-self it =
+    grind (test_cut it.args.position it.as_str.result.now grind it.split_at.ensures.fits).0
 
-pub string-impl-String-A-2-truncate-returns : needs.string-impl-String-A-2-truncate-returns-goal
-string-impl-String-A-2-truncate-returns _ it =
+pub string-impl-String-2-truncate-returns : needs.string-impl-String-2-truncate-returns-goal
+string-impl-String-2-truncate-returns it =
     grind (take_of_length-le it.args.self.old {i = it.args.len})
 
-pub string-editing-impl-String-A-make_ascii_lowercase-invariant_of-self :
-    needs.string-editing-impl-String-A-make_ascii_lowercase-invariant_of-self-goal
-string-editing-impl-String-A-make_ascii_lowercase-invariant_of-self _ it =
+pub string-editing-impl-String-make_ascii_lowercase-invariant_of-self :
+    needs.string-editing-impl-String-make_ascii_lowercase-invariant_of-self-goal
+string-editing-impl-String-make_ascii_lowercase-invariant_of-self it =
     grind (test_lowercase it.args.self.old)
 
-pub string-editing-impl-String-A-make_ascii_uppercase-invariant_of-self :
-    needs.string-editing-impl-String-A-make_ascii_uppercase-invariant_of-self-goal
-string-editing-impl-String-A-make_ascii_uppercase-invariant_of-self _ it =
+pub string-editing-impl-String-make_ascii_uppercase-invariant_of-self :
+    needs.string-editing-impl-String-make_ascii_uppercase-invariant_of-self-goal
+string-editing-impl-String-make_ascii_uppercase-invariant_of-self it =
     grind (test_uppercase it.args.self.old)
 
 pub string-from_str-in_ascii_lowercase-from_valid-requires :

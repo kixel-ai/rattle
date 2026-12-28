@@ -454,7 +454,7 @@ A macro, a constant or a search for an impl may never end, so the compiler stops
 AnTT also stops, after 50 million steps on one declaration. A crate's size alone hardly gets there, but a very large function or a slow tactic can. `--max-proof-steps` (`--//bazel:max_proof_steps`) sets another limit for the whole build:
 
 - AnTT notes the limit in all that a proof step leaves, and reuses only what was made under the same one. So the logic, the standard library and every crate of a program are proved again under a new limit, and a step refuses to use contracts or a theorem that were made under another. Giving the default as a number changes nothing.
-- No proof is accepted that AnTT's rules don't allow. But what a tactic finds can depend on the limit, and an axiom's statement may leave a part for AnTT to fill in, which is [a known gap](../../antt/docs/soundness-record.md) (C116). A verdict therefore says so if it was reached under another limit than the default, and describes its axioms as they are under that limit. State an axiom with nothing left to fill in.
+- A tactic can find different proofs at different step limits. The verdict records a nondefault limit. AnTT requires explicit terms in each axiom’s statement and the declarations it uses. Write out implicit and instance arguments, avoid tactics, term blanks and `unfold … in`, and use only available operators. See [what acceptance means](../../antt/docs/what-accepted-says.md) for the remaining limitations.
 
 ### Every type has a size
 

@@ -428,6 +428,24 @@ fn an_unreadable_second_location_cannot_be_ignored() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// An editor must look again when a failed inspection becomes possible.
+#[cfg(unix)]
+#[test]
+fn repairing_a_module_path_invalidates_an_unreadable_lookup() {
+    let dir = std::env::temp_dir().join(format!("antt-looked-{}", std::process::id()));
+    let link = dir.join("loop");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::os::unix::fs::symlink("loop", &link).unwrap();
+    let inside = link.join("M.antt");
+    let looked = crate::project::Looked::noted();
+    assert!(looked.at("L.M", &inside).is_err());
+    std::fs::remove_file(&link).unwrap();
+    std::fs::create_dir(&link).unwrap();
+    std::fs::write(&inside, "").unwrap();
+    assert_eq!(looked.changed(), [(inside, "L.M".to_string())]);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// A module above a mount has a `pub` name where the mount's path goes on. Beside a type or what a line brings, the check is refused even with a filled cache.
 /// Beside a definition the direct path reads the mount, and a path through a row is refused once the mount exists.
 #[test]

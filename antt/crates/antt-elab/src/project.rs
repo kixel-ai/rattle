@@ -290,14 +290,15 @@ impl Looked {
         module: &str,
         path: &Path,
     ) -> Result<Option<std::fs::FileType>, String> {
-        let it = what_is_at(path)?;
+        let it = what_is_at(path);
         if let Some(all) = &self.0 {
-            let now = Some(stood(path, it));
+            // A failed inspection has no stable answer an editor can reuse.
+            let now = it.as_ref().ok().map(|&kind| stood(path, kind));
             let mut all = all.lock().unwrap_or_else(PoisonError::into_inner);
             let first = (all.entry(path.into())).or_insert_with(|| (module.into(), now));
             first.1.take_if(|it| Some(*it) != now);
         }
-        Ok(it)
+        it
     }
 
     /// Only a confirmed absence can let a mount, interface or record stand in for a text.

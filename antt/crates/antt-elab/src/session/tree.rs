@@ -1593,8 +1593,7 @@ impl Tree {
                 Some(part) => antt_formats::parts::its_line_has(&part.1, "\"blocks\""),
                 None => {
                     (it != module && plugins.of_module(&it).is_none())
-                        && (self.parsed(&it, resolve))
-                            .is_some_and(|it| it.2.decls.iter().any(named))
+                        && (self.parsed(&it, resolve)).is_ok_and(|it| it.2.decls.iter().any(named))
                 }
             };
             all.extend((part.iter()).flat_map(|it| crate::carried::homes_of_blocks(&it.1)));
@@ -2435,15 +2434,23 @@ impl Tree {
         let mut offered = Vec::new();
         while let Some(module) = work.pop() {
             let Ok(Some(header)) = self.header_of(&module, resolve) else {
-                if let Some(why) = Self::unseen_at_mount(&module, "cannot read the header", resolve)
-                {
+                let why = self.texts.get(&module).and_then(|(text, look)| {
+                    let why = look.header.as_ref().err()?;
+                    let path = text.path.as_ref()?;
+                    Some(format!("{}: {why}", path.display()))
+                });
+                if let Some(why) = Self::unseen_at_mount(
+                    &module,
+                    why.as_deref().unwrap_or("cannot read the header"),
+                    resolve,
+                ) {
                     return Err(why);
                 }
                 continue;
             };
             if header.of_a_text {
-                let (src, toks, cst) = self.parsed(&module, resolve).ok_or_else(|| format!(
-                    "cannot determine the names of module `{module}` because its text does not parse"
+                let (src, toks, cst) = self.parsed(&module, resolve).map_err(|why| format!(
+                    "cannot determine the names of module `{module}` because its text does not parse: {why}"
                 ))?;
                 let declared = crate::exports::list(&module, &src, &toks, &cst).into_iter();
                 let declared = declared
@@ -3187,21 +3194,30 @@ impl Tree {
 
     /// The names that the text of the module `module` declares, by their characters. `None`: it does not parse.
     fn declared_in(&self, module: &str, resolve: &mut Resolve<'_>) -> Option<Vec<String>> {
-        let (src, toks, cst) = self.parsed(module, resolve)?;
+        let (src, toks, cst) = self.parsed(module, resolve).ok()?;
         let names = cst.declares().into_iter();
         Some((names.map(|name| toks.text(&src, name).to_string())).collect())
     }
 
-    /// The text of the module `module`, parsed. `None`: it does not parse.
+    /// The text of the module `module`, parsed, or where and why reading it failed.
     fn parsed(
         &self,
         module: &str,
         resolve: &mut Resolve<'_>,
-    ) -> Option<(std::sync::Arc<str>, Tokens, Cst)> {
-        let (src, plugins) = (text_of(module, resolve).ok()?.src, resolve.plugins());
+    ) -> Result<(std::sync::Arc<str>, Tokens, Cst), String> {
+        let text = text_of(module, resolve)?;
+        let (src, plugins) = (text.src, resolve.plugins());
         let guests = crate::token::Guests::new(&plugins, self.stack);
-        let (toks, cst) = super::parse_module(&src, guests).ok()?;
-        Some((src, toks, cst))
+        let (toks, cst) = super::parse_module(&src, guests).map_err(|error| {
+            let (line, col) = crate::span::LineMap::new(&src).line_col(&src, error.span.start);
+            let path = text
+                .path
+                .as_deref()
+                .and_then(|p| p.to_str())
+                .unwrap_or(module);
+            format!("{path}:{line}:{col}: {}", error.words())
+        })?;
+        Ok((src, toks, cst))
     }
 
     /// `why`, the resolver's refusal of a path of the module `from` that begins with `first`, as the loader tells it. Of a first name that is no library's

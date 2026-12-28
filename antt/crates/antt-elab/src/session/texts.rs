@@ -548,27 +548,28 @@ impl Modules for ProjectModules {
             return Err(why);
         }
         let look = &mut |at: &std::path::Path| self.kept.what_is_at(name, at);
-        let path = self.project.file_by(&m, look)?.map(|it| it.0);
-        let why = match path {
-            None => no_plugin_for(lib),
-            Some(path) => {
+        let why = match self.project.file_by(&m, look) {
+            Err(why) => why.into(),
+            Ok(None) => no_plugin_for(lib),
+            Ok(Some((path, _))) => {
                 if let Some(why) = crate::project::Project::no_module_file(&path, look) {
-                    return Err(why);
-                }
-                match self.kept.read(&path) {
-                    Ok(src) => {
-                        let text = text(&path, &src);
-                        self.kept.keep_text(name, &path, &src);
-                        return Ok(text);
+                    why
+                } else {
+                    match self.kept.read(&path) {
+                        Ok(src) => {
+                            let text = text(&path, &src);
+                            self.kept.keep_text(name, &path, &src);
+                            return Ok(text);
+                        }
+                        Err(e) if e.kind() == std::io::ErrorKind::NotFound => format!(
+                            "not found in library `{lib}` (no file {}){}",
+                            path.display(),
+                            self.project
+                                .undeclared_hint(&m)
+                                .map_or(String::new(), |h| format!("; {h}"))
+                        ),
+                        Err(e) => format!("{}: {e}", path.display()),
                     }
-                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => format!(
-                        "not found in library `{lib}` (no file {}){}",
-                        path.display(),
-                        self.project
-                            .undeclared_hint(&m)
-                            .map_or(String::new(), |h| format!("; {h}"))
-                    ),
-                    Err(e) => format!("{}: {e}", path.display()),
                 }
             }
         };

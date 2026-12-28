@@ -17,18 +17,20 @@ from RattleDenotation.Intrinsics use
 from RattleDenotation.Operations use Builtin, Invocation, await_reply, find_thread_local, on_world
 from RattleDenotation.Vectors use
     Plan, Vector, as_all_ones, as_index, as_vector, build, fold_from, for_lanes, in_lane, is_active,
-    just, lane_of, lane_pointer, loads, plan_for, read_lane, read_lane_as, read_vector, read_words,
+    just, lane_of, lane_pointer, loads, plan_for, read_group, read_lane, read_lane_as, read_vector,
+    read_words,
     shuffled, stores, top_bit
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use read_number
 from RattleLanguage.Layout use Layout, layout_of, shape_of
 from RattleLanguage.Operators use
-    binary_mode, binary_value, cast_value, funnel_value, mul_add_value, reinterpreted_value,
-    rounded_value, saturated_value, truncated_value, unary_mode, unary_value, wide_values
-from RattleLanguage.Options use bind, is_some, only_if, traverse
+    average, binary_mode, binary_value, byte_distances, cast_value, funnel_value, mul_add_value,
+    narrow, pair_sum, reinterpreted_value, rounded_shift, rounded_value, saturated_value,
+    truncated_value, unary_mode, unary_value, widened_product, wide_values
+from RattleLanguage.Options use bind, is_some, only_if, traverse, ◌>>=◌
 from RattleLanguage.Syntax use
-    BulkOp, Intrinsic, Mask, Mode, Operand, Place, Rvalue, Ty, VectorOp, can_fetch, type_overflow,
-    u32, u64, works_on_lanes
+    BulkOp, IntTy, Intrinsic, Mask, Mode, Operand, Place, Rvalue, Ty, VectorOp, can_fetch,
+    type_overflow, u32, u64, works_on_lanes
 from RattleLanguage.Target use big_endian, has_intrinsic, signed_word
 from RattleLanguage.Types use Concrete, as_const, instantiate, lookup, same_type, variants_of
 from RattleLanguage.Value use
@@ -384,6 +386,12 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
   abbrev lane_as : Ty → Operand → (count lane : ℕ) → Option Value
   lane_as = read_lane_as context locals destination nans
 
+  abbrev group : Operand → (count lane size : ℕ) → Option (List Value)
+  group = read_group context locals destination nans
+
+  abbrev codec_lane : Operand → (count lane : ℕ) → Option Value
+  codec_lane = read_lane context locals destination nans
+
   abbrev active_in : Mask → (count lane : ℕ) → Option Bool
   active_in = is_active context locals destination nans
 
@@ -497,3 +505,58 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
   a_plan (VectorOp.sha256_rounds state words) =
       after (words_of 8 state) λ _. after (words_of 4 words) λ _. no_lanes _
   a_plan (VectorOp.sha256_schedule words) = after (words_of 16 words) λ _. no_lanes _
+  a_plan (VectorOp.avg_round a b) = built
+      (λ ty count lane. do
+        left ← codec_lane a count lane
+        right ← codec_lane b count lane
+        average ty left right >>= gives)
+      λ ty count lane.
+        after (codec_lane a count lane) λ left.
+          after (codec_lane b count lane) λ right.
+            after (average ty left right) λ _. present tt
+  a_plan (VectorOp.saturating_narrow source) = built
+      (λ ty count lane. do
+        value ← codec_lane source count lane
+        narrow ty value >>= gives)
+      λ ty count lane.
+        after (codec_lane source count lane) λ value.
+          after (narrow ty value) λ _. present tt
+  a_plan (VectorOp.rounding_shr value amount) = built
+      (λ ty count lane. do
+        number ← codec_lane value count lane
+        by ← codec_lane amount count lane
+        rounded_shift ty number by >>= gives)
+      λ ty count lane.
+        after (codec_lane value count lane) λ number.
+          after (codec_lane amount count lane) λ by.
+            after (rounded_shift ty number by) λ _. present tt
+  a_plan (VectorOp.dot_pairs a b) = built
+      (λ ty count lane. do
+        left ← group a count lane 2
+        right ← group b count lane 2
+        pair_sum ty left right >>= gives)
+      λ ty count lane.
+        after (group a count lane 2) λ left.
+          after (group b count lane 2) λ right.
+            after (pair_sum ty left right) λ _. present tt
+  a_plan (VectorOp.sum_abs_diff a b) = built
+      (λ ty count lane. do
+        left ← group a count lane 8
+        right ← group b count lane 8
+        total ← byte_distances left right
+        cond (elim ty [ Ty.int own ↦ eqb_IntTy own u64 | _ ↦ false ])
+          (gives (Value.int u64 (pos total))) none)
+      λ ty count lane.
+        after (group a count lane 8) λ left.
+          after (group b count lane 8) λ right.
+            after (byte_distances left right) λ total.
+              if_so (elim ty [ Ty.int own ↦ eqb_IntTy own u64 | _ ↦ false ]) (present tt)
+  a_plan (VectorOp.simd_widening_mul a b) = built
+      (λ ty count lane. do
+        left ← codec_lane a count lane
+        right ← codec_lane b count lane
+        widened_product ty left right >>= gives)
+      λ ty count lane.
+        after (codec_lane a count lane) λ left.
+          after (codec_lane b count lane) λ right.
+            after (widened_product ty left right) λ _. present tt

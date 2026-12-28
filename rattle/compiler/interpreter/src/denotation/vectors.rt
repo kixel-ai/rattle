@@ -860,7 +860,11 @@ impl Evaluator<'_> {
         let mut values = Vec::with_capacity(count);
         for (index, value) in values_in.iter().enumerate() {
             let amount = self.lane_of(
-                Lane { ty: value_ty, count, index },
+                Lane {
+                    ty: Concrete::scalar(Ty::Int(value_ty)),
+                    count,
+                    index,
+                },
                 amount.copy(),
             )?;
             let amount = amount.as_int()?.1;

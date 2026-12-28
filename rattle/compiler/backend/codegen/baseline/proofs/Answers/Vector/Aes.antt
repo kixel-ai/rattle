@@ -33,7 +33,9 @@ vector-aes-multiply_bits-loop-index-preserved known =
     loops.ranged_at (positive_part known.loop-index.index + 1)
       (omega only (integers, step, index-loop.stays)) (record {
       starts = omega;
-      stays = (omega only (integers, step, index-loop.stays), omega);
+      stays =
+          (omega only (integers, step, index-loop.stays),
+            omega only (rw index-loop.stays.0 at known.loop-index-test.is));
       holds = rw add-one (index-holds ⊕ known.bit.ensures.value);
     })
 
@@ -57,7 +59,9 @@ vector-aes-raise-loop-index-preserved known =
     loops.ranged_at (positive_part known.loop-index.index + 1)
       (omega only (integers, step, index-loop.stays)) (record {
       starts = omega;
-      stays = (omega only (integers, step, index-loop.stays), omega);
+      stays =
+          (omega only (integers, step, index-loop.stays),
+            omega only (rw index-loop.stays.0 at known.loop-index-test.is));
       holds = rw add-one (index-holds ⊕ known.power.ensures.value);
     })
 

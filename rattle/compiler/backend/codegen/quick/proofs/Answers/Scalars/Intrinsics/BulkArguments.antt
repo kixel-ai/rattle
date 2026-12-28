@@ -8,6 +8,7 @@ use Rattle.flat.crate.needs {𝓁} as goal
 from Rattle.flat.specs.Lemmas.Existing.Filling use has_no_arguments
 from Rattle.flat.specs.Lemmas.Existing.Words use has_scalar_argument
 from Rattle.flat.specs.Lemmas.Tables.Numbering use got
+from Rattle.flat.types use data-Form as Form
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.mir.types use operator-BulkOp as BulkOp
 from std.List use [], ◌∷◌
@@ -70,7 +71,12 @@ pub scalars-intrinsics-bulk_arguments-fill-requires :
 scalars-intrinsics-bulk_arguments-fill-requires known =
     let has = has_scalar_argument known.args.l.old in
     let to = known.is_word.ensures.value (grind_qf only known.if-not-is_word.is) in
-    let second = known.is_byte.ensures.value known.if-is_byte.is in
+    let second : (known.item-2.result.0.ty.form ≡ Form.Unsigned)
+      × (known.item-2.result.0.ty.size ≡ 1) =
+      elim known.after-match-op-3.branch [
+        | inl fill ↦ fill.is_byte.ensures.value fill.if-is_byte.is
+        | inr wipe ↦ wipe.is_byte-in-ZeroizeBytes.ensures.value wipe.if-is_byte-in-ZeroizeBytes.is
+      ] in
     let size =
       known.is_word-else-not-is_word.ensures.value
         (grind_qf only known.if-not-is_word-else-not-is_word.is) in
@@ -142,7 +148,12 @@ scalars-intrinsics-bulk_arguments-returns-clause-meaning known = elim known.afte
           let does = rw known.clear.ensures.value at way.fill.ensures.fills in
           let listed = known.args.l.old.arguments in
           let to = known.is_word.ensures.value (grind_qf only known.if-not-is_word.is) in
-          let second = way.is_byte.ensures.value way.if-is_byte.is in
+          let second : (known.item-2.result.0.ty.form ≡ Form.Unsigned)
+            × (known.item-2.result.0.ty.size ≡ 1) =
+            elim way.after-match-op-3.branch [
+              | inl fill ↦ fill.is_byte.ensures.value fill.if-is_byte.is
+              | inr wipe ↦ wipe.is_byte-in-ZeroizeBytes.ensures.value wipe.if-is_byte-in-ZeroizeBytes.is
+            ] in
           let size =
             known.is_word-else-not-is_word.ensures.value
               (grind_qf only known.if-not-is_word-else-not-is_word.is) in

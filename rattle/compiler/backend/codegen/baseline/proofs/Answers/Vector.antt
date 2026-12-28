@@ -34,15 +34,31 @@ vector-by_lanes-returns known = elim known.after-match-op.branch [
       | inl way ↦ grind usual
       | inr (inl way) ↦ grind usual
       | inr (inr (inl way)) ↦ grind usual
-      | inr (inr (inr (inl way))) ↦ grind usual
-      | inr (inr (inr (inr (inl way)))) ↦ grind usual
-      | inr (inr (inr (inr (inr (inl way))))) ↦ grind usual
+      | inr (inr (inr (inl way))) ↦
+          rw way.in-AesEncRound.is
+            (rw way.in_ok-round.is at way.round.ensures.value)
+      | inr (inr (inr (inr (inl way)))) ↦
+          rw way.in-AesEncLast.is
+            (rw way.in_ok-round-2.is at way.round-in-AesEncLast.ensures.value)
+      | inr (inr (inr (inr (inr (inl way))))) ↦
+          rw way.in-AesDecRound.is
+            (rw way.in_ok-round-3.is at way.round-in-AesDecRound.ensures.value)
       | inr (inr (inr (inr (inr (inr more))))) ↦ elim more [
-          | inl way ↦ grind usual
-          | inr (inl way) ↦ grind usual
-          | inr (inr (inl way)) ↦ grind usual
-          | inr (inr (inr (inl way))) ↦ grind usual
-          | inr (inr (inr (inr (inl way)))) ↦ grind usual
+          | inl way ↦
+              rw way.in-AesDecLast.is
+                (rw way.in_ok-round-4.is at way.round-in-AesDecLast.ensures.value)
+          | inr (inl way) ↦
+              rw way.in-AesImc.is
+                (rw way.in_ok-imc.is at way.imc.ensures.value)
+          | inr (inr (inl way)) ↦
+              rw way.in-AesKeygenAssist.is
+                (rw way.in_ok-keygen_assist.is at way.keygen_assist.ensures.value)
+          | inr (inr (inr (inl way))) ↦
+              rw way.in-Sha512Rounds.is
+                (rw way.in_ok-sha512_rounds.is at way.sha512_rounds.ensures.value)
+          | inr (inr (inr (inr (inl way)))) ↦
+              rw way.in-Sha512Schedule.is
+                (rw way.in_ok-sha512_schedule.is at way.sha512_schedule.ensures.value)
           | inr (inr (inr (inr (inr way)))) ↦ grind usual
         ]
     ]

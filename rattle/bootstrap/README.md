@@ -44,6 +44,19 @@ Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on t
 
 A change that adds another such step has to add its row here, once it has been run.
 
+## Remaking AnTT's profile
+
+AnTT is most of the time of a proof, and that time is spread over thousands of functions, none of which takes 5%. So `image/antt.profdata.gz` tells LLVM which of them run often, and it lays out and inlines the image's code by that. The profile changes neither what AnTT checks nor its integer overflow checks.
+
+LLVM ignores the counts of a function that has changed since, and those of every function if the toolchain, the image's Cargo profile or the path of a crate changes. That costs speed, and nothing else. After such a change, remake the profile, which takes about 20 minutes:
+
+```sh
+(cd ../antt && rustup component add llvm-tools)
+bootstrap/image/train.sh
+```
+
+That builds `antt` with counters and has it check AnTT's own libraries. Two runs count slightly differently, so the file is checked in, and then every checkout builds the same compiler. The profile is for the image alone: `build-static.sh` and Bazel build without it, and `../antt/tools/pgo/build.sh` makes one for a standalone `antt`.
+
 ## Rechecking proofs
 
 The `rattle` executable normally checks proofs itself, so a buggy compiler could accept a bad proof. For a program without `async`, assembly, or foreign code, you can instead [recheck its proofs](recheck/README.md) with AnTT alone and then compile it with the bootstrap backend.

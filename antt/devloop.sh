@@ -392,7 +392,7 @@ below_the_license() {
   local it
   for it; do
     echo "$(sed -E '1,2{/^(\/\/|#) Copyright /{N;N;/\n(\/\/|#) SPDX-[^\n]*\n$/d}}' "$it" \
-      | sed -zE 's~^(#![^\n]*\n)?((//|#)( [^\n]*)?\n)*(//|#) Modified by Anthropic[^\n]*\n((//|#) See NOTICE[^\n]*\n)?\n~\1~' | command sha256sum | cut -d' ' -f1)  $it"
+      | sed -zE 's~^(#![^\n]*\n)?((//|#)( [^\n]*)?\n)*(//|#) Modified by (Anthropic|Kixel)[^\n]*\n((//|#) See NOTICE[^\n]*\n)?\n~\1~' | command sha256sum | cut -d' ' -f1)  $it"
   done
 }
 for crate in crates/antt-appendvec kernels/judge kernels/proved; do

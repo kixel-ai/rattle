@@ -683,9 +683,15 @@ long answer(long number, const long *a) {
     return disturbs_terminal(a) ? -EPERM : perform(number, a);
   // Linux hangs up a process group that is orphaned while a member is stopped.
   case SYS_kill: return (int)a[1] == SIGSTOP ? -EPERM : signal_guests(a[0], a[1]);
-  case SYS_rt_sigqueueinfo:
-    if (a[2] && ((siginfo_t *)a[2])->si_code == AIMED) return -EPERM;
-    return queue_signal(a[0], a[1], (const siginfo_t *)a[2]);
+  case SYS_rt_sigqueueinfo: {
+    // As in aim, the model has already copied inStruct 48 to the runner's room.
+    // Supply a whole siginfo_t to Linux, with no stale bytes beyond that prefix.
+    siginfo_t info = {0};
+    if (!a[2]) return -EFAULT;
+    memcpy(&info, (const void *)a[2], 48);
+    if (info.si_code == AIMED) return -EPERM;
+    return queue_signal(a[0], a[1], &info);
+  }
   case SYS_pidfd_send_signal:
     if ((int)a[1] == SIGSTOP || a[2]) return -EPERM;
     return version >= SCOPES ? perform(number, a) : apart(signal_by_descriptor, a);

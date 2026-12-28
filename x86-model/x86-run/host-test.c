@@ -20,6 +20,7 @@ static void terminal_and_signals(void) {
   assert(answer(SYS_ioctl, (long[6]){terminal, TIOCSTI, 0}) == -EPERM);
   close(terminal);
 
+  assert(answer(SYS_rt_sigqueueinfo, (long[6]){getpid(), 0, 0}) == -EFAULT);
   siginfo_t reserved = {.si_code = AIMED};
   assert(answer(SYS_rt_sigqueueinfo, (long[6]){getpid(), 0, (long)&reserved}) == -EPERM);
   assert(answer(SYS_rt_tgsigqueueinfo, (long[6]){getpid(), 1, 0, (long)&reserved}) == -EPERM);

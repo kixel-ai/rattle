@@ -451,6 +451,11 @@ A build picks how deeply types may nest, with `--//bazel:max_type_depth` (`--max
 
 A macro, a constant or a search for an impl may never end, so the compiler stops at a limit and refuses the crate. The error names the option that raises the limit, such as `--max-macro-depth` (`--//bazel:max_macro_depth` in Bazel), and `rattle --help` lists them all. Crates may be built with different ones, and we know of only one that changes what a crate means: when `--max-implied-bounds` runs out, a `for<'a>` bound can silently be stated in another form. In the cases that we tried, AnTT refuses a call between two crates that disagree on it, as a "compiler bug".
 
+AnTT also stops, after 50 million steps on one declaration. A crate's size alone hardly gets there, but a very large function or a slow tactic can. `--max-proof-steps` (`--//bazel:max_proof_steps`) sets another limit for the whole build:
+
+- AnTT notes the limit in all that a proof step leaves, and reuses only what was made under the same one. So the logic, the standard library and every crate of a program are proved again under a new limit, and a step refuses to use contracts or a theorem that were made under another. Giving the default as a number changes nothing.
+- No proof is accepted that AnTT's rules don't allow. But what a tactic finds can depend on the limit, and an axiom's statement may leave a part for AnTT to fill in, which is [a known gap](../../antt/docs/soundness-record.md) (C116). A verdict therefore says so if it was reached under another limit than the default, and describes its axioms as they are under that limit. State an axiom with nothing left to fill in.
+
 ### Every type has a size
 
 A `&[T]` or a `Box<dyn Trait>` is a library struct of two words. `str`, `[T]` and `dyn Trait` aren't types, so they can be the argument only of an item that has a form for them. A crate can give [its own pointer](../tests/programs/owner/pointer/src/lib.rt) one for a `dyn`.
@@ -525,4 +530,4 @@ The READMEs of [`core`](../library/core/README.md) and [`std`](../library/std/RE
 - **Generated proofs that always check.** Some valid functions get "compiler bug: the proof generated .. doesn't check".
 - **A build-time check of generic code's types.** One that is too large, nests too deeply or contains itself may compile, and then abort as the program runs, even a proved one. [A future](../tests/language/futures/aborts) can be such a type.
 - **Debug information.** Executables name their functions, but have no line or unwind tables. An inlined function loses its name, so a profile or a breakpoint sees only its caller. With `fuel = 0` in its rule, a proved program inlines nothing, and an unproved one nothing in that crate. `rattle build --fuel 0` does that for each crate that it compiles. At O3, [a tool](../tools/frames/README.md) gives a profile the inlined functions' names. At O3, a call just before a return may be a jump, so its caller is gone from the stack too. An endless recursion may then spin, where other levels abort with a stack overflow.
-- **Proofs of very large crates.** One of 3,000 generated functions takes over half of AnTT's step limit, which `rattle` has no option to raise.
+- **Proofs of very large crates in parts.** A crate is proved as a whole, on one machine, and again after each edit. Its largest single check grows about in line with the crate: one of 20,000 generated functions, each a `u8 -> u8` with one branch and two calls, took 9% of [AnTT's step limit](#the-compiler-may-give-up), and 7 GiB of memory. Larger functions take more.

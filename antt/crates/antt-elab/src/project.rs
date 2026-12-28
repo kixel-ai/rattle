@@ -238,8 +238,19 @@ pub fn unreadable_name(name: &std::ffi::OsStr) -> Option<String> {
 pub(crate) type Look<'a> = dyn FnMut(&Path) -> Option<std::fs::FileType> + 'a;
 
 /// What stands at `p`; a link there is not followed.
+/// `Ok(None)` only when the system reports that nothing lies at `p` (`NotFound` / `NotADirectory`);
+/// `Err` when the system could not look (e.g. `PermissionDenied`, `ELOOP`, path too long).
+pub(crate) fn look_at(p: &Path) -> Result<Option<std::fs::FileType>, std::io::Error> {
+    match p.symlink_metadata() {
+        Ok(it) => Ok(Some(it.file_type())),
+        Err(e) if nothing_is_there(&e) => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// What stands at `p`; a link there is not followed.
 pub(crate) fn what_is_at(p: &Path) -> Option<std::fs::FileType> {
-    p.symlink_metadata().ok().map(|it| it.file_type())
+    look_at(p).ok().flatten()
 }
 
 /// What a check goes by at a path: what stands there, of a folder only whether it is a link; and whether a link leads to a file.

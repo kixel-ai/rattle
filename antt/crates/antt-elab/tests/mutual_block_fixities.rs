@@ -169,3 +169,20 @@ fn mutual_refuses_fixity_for_an_operator_that_a_line_below_brings() {
         );
     }
 }
+
+/// The line holds for the block around, which declares the operator above or below.
+#[test]
+fn mutual_accepts_fixity_for_an_operator_of_the_block_around() {
+    let plus = "abbrev ◌+◌ : ℕ → ℕ → ℕ\n◌+◌ m n = n\n";
+    let line = "mutual\n  infixr 6 ◌+◌\n";
+    for (above, below) in [(plus, line), (line, plus)] {
+        let text = format!(
+            "from lib.Base use ℕ, zero, suc\n\n{above}{below}\nabbrev x : ℕ\nx = zero + zero + zero\n"
+        );
+        let c = run_as("lib.Use", &text);
+        assert!(c.stopped.is_none(), "{text}\n{:?}", c.stopped);
+        for d in &c.decls {
+            assert_eq!(d.status, Status::Admitted, "{}: {:?}", d.name, d.errors);
+        }
+    }
+}

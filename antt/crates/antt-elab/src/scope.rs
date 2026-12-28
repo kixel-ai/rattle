@@ -1067,6 +1067,8 @@ pub struct Scoper<'a, 't> {
     qualified: (Vec<ops::Qualified>, usize),
     /// inside a `mutual` block: data sorts and constructors stay pending after their declaration
     in_mutual: bool,
+    /// The names in the fixity lines of `mutual` blocks that name nothing of their own block ([`Self::check_fixities_bound`]).
+    fixed_from_a_mutual: Vec<TokIx>,
     /// the group's names were checked fresh (and made pending) by `mutual` already
     skip_fresh: bool,
     /// the name at which [`Self::check_fresh_in_its_block`] last found a block's name declared again
@@ -1493,6 +1495,7 @@ impl<'a, 't> Scoper<'a, 't> {
             lifts: Vec::new(),
             qualified: Default::default(),
             in_mutual: false,
+            fixed_from_a_mutual: Vec::new(),
             skip_fresh: false,
             declared_again: std::cell::Cell::new(None),
             labels_before_as: Vec::new(),

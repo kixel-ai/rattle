@@ -90,16 +90,19 @@ impl<'a, 't> Scoper<'a, 't> {
                     }
                 });
             }
-            // (A line in a `mutual` block names what that block declares. An operator that a `use` line brings into the block around, above
-            // or below, would pass at the end of that block, [`Self::check_fixities_bound`], and the line would be dropped or hold there.)
+            // (A line in a `mutual` block names what that block or the one around it declares. For an operator that a `use` line brought,
+            // it would be dropped. Whether a line further below brings the name, the end of the block around tells.)
             if let Some(pend) = mutual_pend
                 && !self.pending[pend..].iter().any(|p| p.name == name)
             {
-                return self.finds_cold(self.span(n), |s| {
-                    crate::matter::scope::Finding::FixityOfWhatIsNotDeclaredHere {
-                        name: s.named_at(n),
-                    }
-                });
+                if self.brought_late(&name) {
+                    return self.finds_cold(self.span(n), |s| {
+                        crate::matter::scope::Finding::FixityOfWhatIsNotDeclaredHere {
+                            name: s.named_at(n),
+                        }
+                    });
+                }
+                self.fixed_from_a_mutual.push(n);
             }
             let fixity = Fixity {
                 assoc: f.assoc,
@@ -128,16 +131,18 @@ impl<'a, 't> Scoper<'a, 't> {
     /// At the end of a block, every fixity declared in it names something declared in it or a
     /// parameter of the `module _` whose body it is (spec §3.1; s2 refinement (6)). A fixity
     /// naming an ENCLOSING module's parameter was refused when written (`add_fixity`); record
-    /// bodies check their field fixities themselves (`record_decl`).
+    /// bodies check their field fixities themselves (`record_decl`). For a line in a `mutual` block, an operator that a `use` line brings
+    /// isn't declared in the block around.
     pub(super) fn check_fixities_bound(&self) -> SResult<()> {
         let frame = self.frames.last().expect("a frame");
         let mut fixities: Vec<(&String, &(Fixity, TokIx))> = frame.fixities.sorted().collect();
         fixities.sort_by_key(|(_, (_, t))| *t);
         for (name, (_, tok)) in fixities {
-            let declared = frame.names.contains_key(name)
-                || self.pending.named(name).next().is_some()
-                || self.brought_late(name)
-                || self.is_no_line(*tok);
+            let declared = !self.is_brought_past_a_mutual(name, *tok)
+                && (frame.names.contains_key(name)
+                    || self.pending.named(name).next().is_some()
+                    || self.brought_late(name)
+                    || self.is_no_line(*tok));
             let param = self.locals[frame.locals_base..]
                 .iter()
                 .any(|l| l.op_fixity && l.name.as_deref() == Some(name));
@@ -150,6 +155,12 @@ impl<'a, 't> Scoper<'a, 't> {
             }
         }
         Ok(())
+    }
+
+    /// Whether the fixity line at `tok` stands in a `mutual` block, and a `use` line of the block around brings its `name`. (The name may be in the
+    /// frame too: a line that applies a module makes a definition.)
+    fn is_brought_past_a_mutual(&self, name: &str, tok: TokIx) -> bool {
+        self.fixed_from_a_mutual.contains(&tok) && self.brought_late(name)
     }
 
     /// Whether a fixity stands at `tok` for no line: a constructor has it from those with which it shares its name.
@@ -416,7 +427,9 @@ impl<'a, 't> Scoper<'a, 't> {
                 || !top.operators.contains(name)
                     && (top.names.contains_key(name) || self.brought_late(name))
         };
-        let left = (top.fixities.sorted()).filter(|it| whole && !dies(it.0));
+        let refused =
+            |it: &(&String, &(Fixity, TokIx))| self.is_brought_past_a_mutual(it.0, it.1.1);
+        let left = (top.fixities.sorted()).filter(|it| whole && (refused(it) || !dies(it.0)));
         let mut left = Vec::from_iter(left.map(|it| (*it.1, top.operators.contains(it.0))));
         left.sort_by_key(|it| it.0.1);
         self.frames.pop(&mut self.ops);

@@ -5,7 +5,7 @@
 //! that C would declare for one of its variants. `rustc` accepts this file too, and its program prints
 //! the same.
 
-use std::mem::{align_of, size_of, transmute};
+use std::mem::{align_of, offset_of, size_of, transmute};
 
 /// All variants' fields start right after the tag.
 #[repr(C)]
@@ -116,6 +116,22 @@ struct Outer {
     message: Message,
     id: u64,
 }
+
+const LENGTH_AT: usize = offset_of!(Message, length);
+
+/// Its numbers are moved and read at compile time.
+static FIRST: Message = Message {
+    kind: 7,
+    length: 1 << 30,
+    offset: i64::MIN,
+    scale: -0.5,
+};
+
+const fn twice(message: Message) -> u32 {
+    message.length * 2
+}
+
+const TWICE: u32 = twice(FIRST);
 
 fn area(shape: Shape) -> f32 {
     match shape {
@@ -253,6 +269,12 @@ fn moved() {
     outer.message.offset = 77;
     let inner = &outer.message;
     println!("{} {} {}", outer.tag, { inner.offset }, { outer.id });
+
+    println!("{} {}", LENGTH_AT, offset_of!(Message, scale));
+    println!("{} {}", offset_of!(Wide, 1), offset_of!(Wide, 4));
+    println!("{} {}", offset_of!(Outer, id), offset_of!(Outer, message.length));
+    println!("{} {} {} {}", FIRST.kind, { FIRST.length }, { FIRST.offset }, { FIRST.scale });
+    println!("{}", TWICE);
 }
 
 fn main() {

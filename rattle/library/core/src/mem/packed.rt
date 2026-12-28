@@ -6,8 +6,8 @@
 use crate::marker::PhantomData;
 
 /// The bytes of a `T`, aligned only as an `E` is. If the `packed` allows less alignment than a number
-/// needs, the compiler gives that field this type, and calls `From` to read and to write it. What is read is
-/// what was written, by these two contracts.
+/// needs, the compiler gives that field this type, and calls `From` to read and to write it, also in a
+/// constant. What is read is what was written, by these two contracts.
 #[lang = "moved"]
 #[derive(Drop)]
 #[repr(C)]
@@ -29,7 +29,7 @@ macro_rules! integers {
             };
 
             #[inline]
-            fn from(value: $T) -> Self {
+            const fn from(value: $T) -> Self {
                 Moved { alignment: [], bytes: value.to_ne_bytes(), number: PhantomData }
             }
         }
@@ -40,7 +40,7 @@ macro_rules! integers {
             };
 
             #[inline]
-            fn from(it: Moved<$T, E, $bytes>) -> $T {
+            const fn from(it: Moved<$T, E, $bytes>) -> $T {
                 $T::from_ne_bytes(it.bytes)
             }
         }
@@ -79,7 +79,7 @@ macro_rules! floats {
             };
 
             #[inline]
-            fn from(value: $T) -> Self {
+            const fn from(value: $T) -> Self {
                 Moved { alignment: [], bytes: value.to_ne_bytes(), number: PhantomData }
             }
         }
@@ -88,7 +88,7 @@ macro_rules! floats {
             ghost from_gives = { λ it value. value ≡ $of_bits (specs.bits.of_little_endian it.bytes) };
 
             #[inline]
-            fn from(it: Moved<$T, E, $bytes>) -> $T {
+            const fn from(it: Moved<$T, E, $bytes>) -> $T {
                 $T::from_ne_bytes(it.bytes)
             }
         }

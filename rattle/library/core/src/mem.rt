@@ -15,7 +15,9 @@ pub use manually_drop::ManuallyDrop;
 pub use maybe_uninit::MaybeUninit;
 pub(crate) use swapping::MAX_HELD;
 pub use crate::offset_in_type as offset_of;
+
 pub(crate) use swapping::swap_bytes;
+
 use crate::intrinsics;
 
 #[inline]
@@ -97,7 +99,8 @@ pub fn drop<T: Drop>(value: T)
     total_if { T-Drop.drop-total_if this-call value }
     panics_only_if { T-Drop.drop-allows this-call value panic }
     spec defaults { record { ends = λ bounds. (bounds.0).0 value; panics = λ cause. inl (inl (value, cause)) } }
-{}
+{
+}
 
 /// Leaks a value. It asks for `Drop`, so that nobody loses a linear value by mistake.
 #[inline]

@@ -7,19 +7,19 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌^◌
 from Rattle.linux.specs.Lemmas.Follows.Calls use HasResult, Never, asked_for, entering
 from Rattle.linux.specs.Lemmas.Follows.Follows use Then, Wp
 from Rattle.linux.specs.Lemmas.Follows.Group use calm
+from Rattle.linux.specs.Lemmas.Follows.Mapping.Paging use guarded_is_reached
 from Rattle.linux.specs.Lemmas.Follows.Rules use own_task, wp_pure, wp_same
 from Rattle.linux.specs.Lemmas.Follows.Scene use Scene, Sees, Setup, allocator_of
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Ask use knows_part, part_of, sent_args
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Gather use buffer_for, guards_sent, null_is_zero
-from Rattle.linux.specs.Lemmas.Follows.Transfers.Grants use Suits
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Listing use no_rooms
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Lists use
-    HasPages, IsListCall, ListCall, ShowsList, has_no_bad_pointer, invokes_with_list, list_caller,
-    list_row, list_words, others_fault
+    HasPages, IsListCall, ListCall, ShowsList, SuitsList, has_no_bad_pointer, invokes_with_list,
+    list_caller, list_row, list_words, others_fault
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Passing use six_words, word_in
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Perform use
     is_usable, performs, pinned_is_low, splits_result
-from Rattle.linux.specs.Lemmas.Follows.Transfers.Phases use enters_phase
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Phases use enters_phase, filled_is_written
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Pieces use sizes_come_last, sizes_of
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Rows use Serves, call_for
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Scatter use are_intact
@@ -62,6 +62,7 @@ from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
 from native.List use length, take
 from std.Bool use Bool, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
+from std.Logic use inr
 from std.Option use some
 from std.Path use refl, subst, subst⁻¹, ◌≡◌
 
@@ -102,10 +103,7 @@ mod _ (word : ℕ → U64) where
   abbrev IsNamed : (fills : Bool) → ListCall → Type 0
   IsNamed fills it =
       (linux_calls it.extras.name ≡ some it.meaning)
-      × ((arguments : List ℕ) (sent : List (List ℕ)) (words : List U64) (allowed : U64 → Bool)
-            (args : List Marshalled)
-          → Suits (record { name = it.extras.name; arguments = arguments; sent = sent }) words
-              allowed args it.fds)
+      × ((old : ℕ → ℕ) (args : List Marshalled) → SuitsList word fills it old args)
       × ShowsList word fills it
 
   are_last : (call : Vectored) (parts : List Range)
@@ -131,15 +129,15 @@ mod _ (word : ℕ → U64) where
       by_its_kind (false, with_flags) last =
           let IsNamedIf = λ (test : Bool). IsNamed false (model_if (false, with_flags) test) in
           by_test (reports (false, with_flags) λ i. toNat (word i))
-            (λ does. subst⁻¹ IsNamedIf does (refl, λ _ _ _ _ _. (refl, λ _. refl),
+            (λ does. subst⁻¹ IsNamedIf does (refl, λ _ _ _ _ _ _ _ _ _. (refl, λ _. refl),
               λ parts sent.
                 shows_report (toNat (word 0) % 2 ^ 32) (toNat (word 2)) (toNat (word 3))
                   (toNat (word 5) % 2 ^ 32) parts sent does))
-            λ does_not. subst⁻¹ IsNamedIf does_not (refl, λ _ _ _ _ _. (refl, λ _. refl),
+            λ does_not. subst⁻¹ IsNamedIf does_not (refl, λ _ _ _ _ _ _ _ _ _. (refl, λ _. refl),
               λ parts _ has_count. shows_whole (rw does_not) refl (last parts has_count) refl)
-      by_its_kind (true, at_cursor) last = (refl, λ _ _ _ _ _. (refl, λ _. refl),
+      by_its_kind (true, at_cursor) last = (refl, λ _ _ _ _ _ _ _ _ _. (refl, λ _. refl),
           λ parts _ has_count. shows_whole refl refl (last parts has_count) refl)
-      by_its_kind _ last = (refl, λ _ _ _ _ _. (refl, λ _. refl),
+      by_its_kind _ last = (refl, λ _ _ _ _ _ _ _ _ _. (refl, λ _. refl),
           λ parts _ has_count. shows_whole refl refl (last parts has_count) refl)
 
   -- Linux ignores an offset's upper half.
@@ -165,7 +163,7 @@ mod _ (word : ℕ → U64) where
         × (mapM (marshalArg (list_words word it)) (List.zip it.params it.words)
             ≡ KernelProg.pure (option_args call))
   unfolding x86_user-specs-Proofs-Unfold-all call_table
-  by_computing _ (true, at_cursor) has_options is_named =
+  by_computing old (true, at_cursor) has_options is_named =
       (record {
         has_name = λ _. refl;
         has_list = refl;
@@ -173,14 +171,14 @@ mod _ (word : ℕ → U64) where
         is_listed = is_named.0;
         is_shown = is_named.2;
         sends_no_signal = refl;
-        suits = is_named.1;
+        suits = is_named.1 old (option_args (true, at_cursor));
         has_options = has_options;
         has_sent = refl;
         is_ordinary = refl;
         rooms = no_rooms;
       },
         refl, refl, λ _. refl, refl)
-  by_computing _ (false, at_cursor) has_options is_named =
+  by_computing old (false, at_cursor) has_options is_named =
       (record {
         has_name = λ _. refl;
         has_list = refl;
@@ -188,14 +186,14 @@ mod _ (word : ℕ → U64) where
         is_listed = is_named.0;
         is_shown = is_named.2;
         sends_no_signal = refl;
-        suits = is_named.1;
+        suits = is_named.1 old (option_args (false, at_cursor));
         has_options = has_options;
         has_sent = refl;
         is_ordinary = refl;
         rooms = no_rooms;
       },
         refl, refl, λ _. refl, refl)
-  by_computing _ _ has_options is_named =
+  by_computing old call has_options is_named =
       (record {
         has_name = λ _. refl;
         has_list = refl;
@@ -203,7 +201,7 @@ mod _ (word : ℕ → U64) where
         is_listed = is_named.0;
         is_shown = is_named.2;
         sends_no_signal = refl;
-        suits = is_named.1;
+        suits = is_named.1 old (option_args call);
         has_options = has_options;
         has_sent = refl;
         is_ordinary = refl;
@@ -243,6 +241,12 @@ mod _ (word : ℕ → U64) where
                 (is_usable sees refl (buffer_for AccessKind.read start size)
                   (guards_sent setup caller start size within) has_bytes).0;
             are_intact = λ ranges inside. are_intact setup caller ranges inside sees;
+            is_plain = sees.scene.plain.8;
+            are_reached = λ start size within.
+                guarded_is_reached (entering setup id (in_kernel registers (transfers caller.wants) entered))
+                  sees (buffer_for AccessKind.write start size)
+                  (refl, λ address inside.
+                    inr (refl, filled_is_written caller.wants address (within address (grind_qf only inside))));
           } in
           (has_no_bad_pointer word it setup slot id registers call.0 old is_valid pages
               (never_faults now.kernel),

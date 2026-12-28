@@ -8,5 +8,4 @@ Non-goals: rewriting AnTT's proved kernel Lean proof (unpublished upstream) or a
 
 ## Required
 
-- [Add path-scoped AnTT, bootstrap, and Rattle proof gates to `quest.toml`](/quest/m0/quest-toml-gates.md)
 - [Profile AnTT proving bottlenecks and land top cache/elaborator speedups](/quest/m1/antt-proving-hotspots.md)

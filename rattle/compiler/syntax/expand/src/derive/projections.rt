@@ -81,11 +81,20 @@ fn mentions<'a>(ty: Type<'a>, name: Ident<'a>) -> bool {
         return false;
     };
     for index in 0..tokens.len() {
-        if tokens.spelling(index) == name.as_str() {
+        if same_lifetime(tokens.spelling(index), name.as_str()) {
             return true;
         }
     }
     false
+}
+
+fn same_lifetime(first: &str, second: &str) -> bool {
+    match (first.strip_prefix("'"), second.strip_prefix("'")) {
+        (Some(a), Some(b)) => {
+            a.strip_prefix("r#").unwrap_or(a) == b.strip_prefix("r#").unwrap_or(b)
+        }
+        _ => false,
+    }
 }
 
 fn push_binders<'a>(ty: Type<'a>, binders: &mut Vec<Binder<'a>>) {

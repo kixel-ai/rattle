@@ -314,6 +314,9 @@ impl SimpleTypes {
 
     /// As many of its units as are as large as the number.
     fn moved_number(&self, table: &Table, ty: Ty, terms: &mut TermBuf) -> Option<mir::Ty> {
+        if !table.has(ty) {
+            return None;
+        }
         let children = table.children_at(ty);
         let (unit, size) = (*children.get(1)?, number_of(table, *children.get(2)?)?);
         if !table.has(unit) {

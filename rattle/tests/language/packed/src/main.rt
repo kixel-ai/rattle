@@ -14,7 +14,11 @@ struct Header {
 fn made(length: u32) -> u32
     ensures { result ≡ length }
 {
-    let header = Header { kind: 1, length, offset: -1 };
+    let header = Header {
+        kind: 1,
+        length,
+        offset: -1,
+    };
     header.length
 }
 
@@ -28,6 +32,14 @@ fn assigned(mut header: Header, offset: i64) -> i64
 fn main() -> u8
     ensures { result ≡ 7 }
 {
-    let header = Header { kind: 2, length: 3, offset: 4 };
-    if assigned(header, -5) == -5 && made(9) == 9 { 7 } else { 0 }
+    let header = Header {
+        kind: 2,
+        length: 3,
+        offset: 4,
+    };
+    if assigned(header, -5) == -5 && made(9) == 9 {
+        7
+    } else {
+        0
+    }
 }

@@ -41,7 +41,9 @@ impl<'m> Scope<'m> for Only<'m> {
 fn expand_format(call: &str, is_in_rs: bool) -> Result<String, Error> {
     let rules = Macro::new(
         ItemId::root("fmt"),
-        Input::source("{ ($template:expr $(, $argument:expr)* $(,)?) => { builtin # format_args $crate::fmt::eager }; }"),
+        Input::source(
+            "{ ($template:expr $(, $argument:expr)* $(,)?) => { builtin # format_args $crate::fmt::eager }; }",
+        ),
         false,
     )?;
     let configuration = Configuration::without_features(Tests::Erased);

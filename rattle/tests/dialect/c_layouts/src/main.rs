@@ -135,10 +135,19 @@ fn describe(event: &Event) -> u64 {
 
 fn enums() {
     println!("{} {}", size_of::<Shape>(), align_of::<Shape>());
-    let shape = Shape::Rectangle { width: 2.0, height: 3.5 };
+    let shape = Shape::Rectangle {
+        width: 2.0,
+        height: 3.5,
+    };
     let seen: CRectangle = unsafe { transmute(shape) };
     println!("{} {} {}", seen.tag, seen.width, seen.height);
-    let back: Shape = unsafe { transmute(CRectangle { tag: 1, width: 4.0, height: 0.5 }) };
+    let back: Shape = unsafe {
+        transmute(CRectangle {
+            tag: 1,
+            width: 4.0,
+            height: 0.5,
+        })
+    };
     println!("{} {} {}", area(back), area(Shape::Circle(1.0)), area(Shape::Nothing));
 
     println!("{} {}", size_of::<Event>(), align_of::<Event>());
@@ -148,14 +157,30 @@ fn enums() {
     let key = unsafe { *(&raw const events[1] as *const CKey) };
     println!("{} {} {}", key.tag, key.code, key.count);
     println!("{}", unsafe { *(&raw const events[2] as *const i32) });
-    let key = CKey { tag: 1, start: [], code: 6, count: 31 };
-    let moved: Event = unsafe { transmute(CMoved { tag: 0, distance: 500, button: 2 }) };
+    let key = CKey {
+        tag: 1,
+        start: [],
+        code: 6,
+        count: 31,
+    };
+    let moved: Event = unsafe {
+        transmute(CMoved {
+            tag: 0,
+            distance: 500,
+            button: 2,
+        })
+    };
     let mut changed = [moved; 2];
     unsafe { *(&raw mut changed[1] as *mut CKey) = key };
     println!("{} {} {}", describe(&changed[0]), describe(&changed[1]), describe(&events[2]));
 
     println!("{} {}", size_of::<Sample>(), align_of::<Sample>());
-    let high: CHigh = unsafe { transmute(Sample::High { level: 300, is_loud: true }) };
+    let high: CHigh = unsafe {
+        transmute(Sample::High {
+            level: 300,
+            is_loud: true,
+        })
+    };
     println!("{} {} {}", high.tag, high.level, high.is_loud);
     if let Sample::Low(level) = Sample::Low(12) {
         println!("{}", level);
@@ -168,7 +193,11 @@ fn enums() {
 
 fn structs() {
     println!("{} {}", size_of::<Header>(), align_of::<Header>());
-    let header = Header { kind: 1, length: [2, 3], flag: true };
+    let header = Header {
+        kind: 1,
+        length: [2, 3],
+        flag: true,
+    };
     let bytes: [u8; 4] = unsafe { transmute(header) };
     println!("{:?}", bytes);
 
@@ -187,7 +216,12 @@ fn structs() {
 
 fn moved() {
     println!("{} {}", size_of::<Message>(), align_of::<Message>());
-    let mut message = Message { kind: 1, length: 0x01020304, offset: -2, scale: 1.5 };
+    let mut message = Message {
+        kind: 1,
+        length: 0x01020304,
+        offset: -2,
+        scale: 1.5,
+    };
     let bytes: [u8; 17] = unsafe { transmute(message) };
     println!("{:?}", bytes);
     message.length = message.length + 1;
@@ -211,7 +245,11 @@ fn moved() {
     println!("{} {}", { changed.1 }, { changed.2 });
 
     println!("{} {}", size_of::<Outer>(), align_of::<Outer>());
-    let mut outer = Outer { tag: 1, message, id: u64::MAX };
+    let mut outer = Outer {
+        tag: 1,
+        message,
+        id: u64::MAX,
+    };
     outer.message.offset = 77;
     let inner = &outer.message;
     println!("{} {} {}", outer.tag, { inner.offset }, { outer.id });

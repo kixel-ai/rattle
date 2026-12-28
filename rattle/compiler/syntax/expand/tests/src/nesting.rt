@@ -237,10 +237,19 @@ fn a_rs_file_passes_a_clause_word_as_a_name() {
 
     // Passing one on doesn't let a macro write a contract.
     for (rules, arguments) in [
-        ("{ ($($any:tt)*) => { fn f() $($any)* {} } }", "total_if { 1 }"),
-        ("{ ($($any:tt)*) => { fn f() $($any)* {} } }", "panics_only_if { 1 }"),
+        (
+            "{ ($($any:tt)*) => { fn f() $($any)* {} } }",
+            "total_if { 1 }",
+        ),
+        (
+            "{ ($($any:tt)*) => { fn f() $($any)* {} } }",
+            "panics_only_if { 1 }",
+        ),
         ("{ ($word:ident) => { fn f() $word { 1 } {} } }", "total_if"),
-        ("{ ($($any:tt)*) => { fn f() { $($any)* } } }", "prove! { 1 }"),
+        (
+            "{ ($($any:tt)*) => { fn f() { $($any)* } } }",
+            "prove! { 1 }",
+        ),
         ("{ ($word:ident) => { fn f() { $word! { 1 } } } }", "prove"),
     ] {
         assert_eq!(expand(rules, arguments), Err(Error::WritesContract));
@@ -250,7 +259,12 @@ fn a_rs_file_passes_a_clause_word_as_a_name() {
 #[test]
 fn a_rt_file_passes_a_clause_word_that_starts_no_clause() {
     let rules = "{ ($($any:tt)*) => { struct S; } }";
-    for arguments in ["total_if", "panics_only_if: bool", "(total_if) {}", "f(total_if, 1)"] {
+    for arguments in [
+        "total_if",
+        "panics_only_if: bool",
+        "(total_if) {}",
+        "f(total_if, 1)",
+    ] {
         assert_eq!(expand_in(false, rules, arguments), Ok("struct S ;".to_string()));
     }
     for arguments in [

@@ -74,7 +74,10 @@ pub fn fits_union(items: &Items, item: &Item, held: &mut SimpleTypes) -> Result<
 
     // Each is a power of two, so the first offset after the tag that is aligned is the larger one.
     let start = greatest.max(tag);
-    if firsts.iter().any(|it| matches!(it, Some(align) if tag.max(*align) != start)) {
+    if firsts
+        .iter()
+        .any(|it| matches!(it, Some(align) if tag.max(*align) != start))
+    {
         return Err(Misfit::MovesVariant);
     }
     Ok(())

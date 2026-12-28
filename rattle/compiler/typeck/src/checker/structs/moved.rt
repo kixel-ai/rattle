@@ -115,12 +115,8 @@ impl Checker<'_> {
     {
         let declared = self.cx.ty(field);
         let number = self.written_field_type(declared);
-        let from = self
-            .cx
-            .make(Head::Pointer { is_mutable }, &[], &[declared]);
-        let to = self
-            .cx
-            .make(Head::Pointer { is_mutable }, &[], &[number]);
+        let from = self.cx.make(Head::Pointer { is_mutable }, &[], &[declared]);
+        let to = self.cx.make(Head::Pointer { is_mutable }, &[], &[number]);
         let address = self.cx.add(ExprKind::Address(field), from, span);
         self.cx.add(ExprKind::Cast(address), to, span)
     }

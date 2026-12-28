@@ -30,7 +30,10 @@ impl Resolver<'_> {
     }
 }
 
-fn passing_methods(definitions: &Definitions, declared: &[(Kind, &Declared<'_>)]) -> HashSet<ItemId> {
+fn passing_methods(
+    definitions: &Definitions,
+    declared: &[(Kind, &Declared<'_>)],
+) -> HashSet<ItemId> {
     let mut methods = HashSet::new();
     for &(_, entry) in declared {
         if let Written::Impl(written) = entry.item.kind() {
@@ -48,7 +51,11 @@ fn passing_methods(definitions: &Definitions, declared: &[(Kind, &Declared<'_>)]
 }
 
 /// The impl's method that is written here, if it passes calls on.
-fn passing_method(definitions: &Definitions, owner: ItemId, function: Function<'_>) -> Option<ItemId> {
+fn passing_method(
+    definitions: &Definitions,
+    owner: ItemId,
+    function: Function<'_>,
+) -> Option<ItemId> {
     let name = function.name().as_str();
     let access = receiver_of(function)?;
     // By `&mut self`, another trait's method that takes `&self` would be found first.

@@ -482,8 +482,7 @@ impl<'src> Checker<'src> {
             given = self.into_moved(self.cx.ty(field), value);
             target = field;
         }
-        self.cx
-            .add(ExprKind::Assign(None, target, given), self.cx.unit(), span)
+        self.cx.add(ExprKind::Assign(None, target, given), self.cx.unit(), span)
     }
 
     fn assign_after_right(&mut self, applied: Applied, operation: Operation, value: Expr) -> Expr

@@ -294,12 +294,7 @@ impl<'a> Demands<'a, '_, '_> {
         ended(member, out, outcome)
     }
 
-    fn declare(
-        &mut self,
-        member: &Member,
-        item: &Item,
-        out: &mut Output,
-    ) -> Result<(), Failure> {
+    fn declare(&mut self, member: &Member, item: &Item, out: &mut Output) -> Result<(), Failure> {
         check_declaration(self.scope, self.scratch, self.tested, item)?;
         let items = self.scope.definitions.items();
         let fits = match resolve::own_layout(member.written.item()) {

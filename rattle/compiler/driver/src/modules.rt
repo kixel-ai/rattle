@@ -87,7 +87,11 @@ impl Module {
     pub fn included_files(&self) -> Vec<(&str, &[u8])> {
         let surroundings = &self.surroundings;
         let mut files = Vec::new();
-        for (path, it) in surroundings.included_paths.iter().zip(surroundings.included.iter()) {
+        for (path, it) in surroundings
+            .included_paths
+            .iter()
+            .zip(surroundings.included.iter())
+        {
             files.push((path.as_str(), it.1.as_bytes()));
         }
         let bytes = surroundings.included_bytes.iter();

@@ -206,23 +206,28 @@ keeping len Known known = record {
 }
 
 abbrev pub skip_hints_needs : (is_closure inner_only : Bool) → Condition
-skip_hints_needs is_closure inner_only cx acc text ok bad = ok acc (past (hints_len is_closure inner_only text) text)
+skip_hints_needs is_closure inner_only cx acc text ok bad =
+    ok acc (past (hints_len is_closure inner_only text) text)
 
 pub skip_hints_sound :
-    (is_closure inner_only : Bool) → IsSound (λ mark. S.skip_hints is_closure inner_only) (skip_hints_needs is_closure inner_only)
+    (is_closure inner_only : Bool)
+    → IsSound (λ mark. S.skip_hints is_closure inner_only) (skip_hints_needs is_closure inner_only)
 unfolding S.skip_hints
 skip_hints_sound is_closure inner_only = (λ _ _ _ errors. errors,
-    λ cx base acc text ok bad. Ends.well acc (past (hints_len is_closure inner_only text) text) refl)
+    λ cx base acc text ok bad.
+      Ends.well acc (past (hints_len is_closure inner_only text) text) refl)
 
 abbrev pub skip_hints_fits : (is_closure inner_only : Bool) → FitCondition
-skip_hints_fits is_closure inner_only acc text ok = ok acc (past (hints_len is_closure inner_only text) text)
+skip_hints_fits is_closure inner_only acc text ok =
+    ok acc (past (hints_len is_closure inner_only text) text)
 
 pub skip_hints_builds :
-    (is_closure inner_only : Bool) → IsFit (λ mark. S.skip_hints is_closure inner_only) (skip_hints_fits is_closure inner_only)
+    (is_closure inner_only : Bool)
+    → IsFit (λ mark. S.skip_hints is_closure inner_only) (skip_hints_fits is_closure inner_only)
 unfolding S.skip_hints
 skip_hints_builds is_closure inner_only cx base ok state it =
-    built (past_spelled (hints_len is_closure inner_only state.rest) state.rest it.spelled) it.pushed it.above
-      it.unless_failed
+    built (past_spelled (hints_len is_closure inner_only state.rest) state.rest it.spelled) it.pushed
+      it.above it.unless_failed
 
 abbrev pub skip_hints : (is_closure inner_only : Bool) → Rule
 skip_hints is_closure inner_only = record {

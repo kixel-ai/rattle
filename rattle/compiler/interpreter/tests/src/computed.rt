@@ -17,7 +17,8 @@ use crate::build::*;
 use crate::generics::{declare_impl, declare_static};
 use interpreter::{Options, Program};
 use mir::{
-    BinaryOp, Constant, Declaration, Intrinsic, List, PackedDeclaration, Rvalue, Term, TermIndex, Ty,
+    BinaryOp, Constant, Declaration, Intrinsic, List, PackedDeclaration, Rvalue, Term, TermIndex,
+    Ty,
 };
 
 /// Its `Of<T>` is the last of these terms, and `T` comes after the impl's own parameters.
@@ -115,7 +116,10 @@ fn maps_beside_a_static(size: u64) -> bool {
     f.load(pointer, U64);
     let pages = f.map_pages(size);
     let address = f.intrinsic(U64, Intrinsic::Addr, &[pages]);
-    let is_null = f.bind(Ty::Bool, Rvalue::Binary(BinaryOp::Eq, U64, address, long(0)));
+    let is_null = f.bind(
+        Ty::Bool,
+        Rvalue::Binary(BinaryOp::Eq, U64, address, long(0)),
+    );
     f.returns(is_null);
 
     let mut program = link(vec![f]);

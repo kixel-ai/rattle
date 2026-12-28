@@ -215,12 +215,7 @@ impl<'src> Checker<'src> {
     /// The impls of the program with a `?Sized` parameter that would give one of these methods to this
     /// receiver, or to what it refers to, if a type could have no size. As `impl<T: ?Sized> A for Box<T>`
     /// does for `Box<str>`, and `for &T` for `&&str`.
-    pub(super) fn passed_over(
-        &self,
-        receiver: Ty,
-        name: &str,
-        in_scope: &[Method<'src>],
-    ) -> Passed
+    pub(super) fn passed_over(&self, receiver: Ty, name: &str, in_scope: &[Method<'src>]) -> Passed
         requires { HasTy self.now.cx receiver × All (HasMethod self.now.cx) in_scope.now }
     {
         let pointee = self.cx.as_reference(receiver);
@@ -270,8 +265,7 @@ impl<'src> Checker<'src> {
     {
         match self.cx.head(receiver) {
             Head::Named(id)
-                if self.cx.scope().origin_of(id) != id
-                    && !self.cx.scope().is_reference_form(id) =>
+                if self.cx.scope().origin_of(id) != id && !self.cx.scope().is_reference_form(id) =>
                 self.passed_over(receiver, name, in_scope),
             _ => Passed::Nothing,
         }

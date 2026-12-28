@@ -262,7 +262,10 @@ pub(super) fn after_type_argument(parser: &mut Parser<'_>, start: Mark)
     if parser.eat(Eq) {
         parser.later(&[Task::Type, Task::Close(start, Form::GenericAssociatedType)]);
     } else if parser.eat(Colon) {
-        parser.later(&[Task::BoundList(false), Task::Close(start, Form::AssociatedBound)]);
+        parser.later(&[
+            Task::BoundList(false),
+            Task::Close(start, Form::AssociatedBound),
+        ]);
     }
 }
 

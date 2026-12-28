@@ -90,8 +90,9 @@ impl Sifted {
             tokens.spelling(third),
         ) {
             Role::Inert if !is_alone(tokens, part) => return Err(Error::MalformedAttribute),
-            Role::Inert if self.is_inner && denies_collisions(tokens, part) =>
-                self.kept.push(bytes_of(tokens, part)),
+            Role::Inert if self.is_inner && denies_collisions(tokens, part) => self
+                .kept
+                .push(bytes_of(tokens, part)),
             Role::Inert => {
                 let has_text = tokens.is(second, TokenKind::Eq)
                     && tokens.is(third, TokenKind::Quoted);
@@ -214,7 +215,10 @@ fn is_alone(tokens: &Tokens, part: Stretch) -> bool {
                 return is_call == is_value && next >= part.end,
             kind if is_literal(kind) => return value_start == Some(index) && next >= part.end,
             Kind::Plain(TokenKind::Bang) if is_value => is_call = true,
-            Kind::Plain(TokenKind::Eq) if !is_value => (value_start, is_joined) = (Some(next), true),
+            Kind::Plain(TokenKind::Eq) if !is_value => (value_start, is_joined) = (
+                Some(next),
+                true,
+            ),
             Kind::Plain(TokenKind::ColonColon) => is_joined = true,
             Kind::Plain(TokenKind::Comma) => return false,
             _ if is_joined && !is_call => is_joined = false,

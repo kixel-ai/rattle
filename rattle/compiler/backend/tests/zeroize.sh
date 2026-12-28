@@ -28,9 +28,11 @@ for mode in baseline quick optimizing; do
         zero && /mov +\$0x20,%edx/ { length_set = 1 }
         length_set && /call +.*<rattle_fill>/ { filled = 1 }
         /movabs +\$0xa5a5a5a5a5a5a5a5,/ { split($3, op, ","); secret = op[2] }
-        secret && $2 == "mov" && /\(%rsp\)/ {
+        secret && $2 != "movabs" {
             split($3, op, ",")
-            if (op[1] == secret) slot[++count] = op[2]
+            if ($2 == "mov" && op[1] == secret && op[2] ~ /\(%rsp\)/) slot[++count] = op[2]
+            # For instance, lea may reuse the register for the address of this local.
+            if (op[2] == secret) secret = ""
         }
         $2 == "vxorps" {
             split($3, op, ",")

@@ -42,7 +42,8 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, itself, mono, ◌⨾◌
 from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give, picking
 from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
-from RattleSpecs.SystemCalls use HasAddress, IsHeader, Message, header_at, pointer_in, word_in
+from RattleSpecs.SystemCalls use
+    HasAddress, HasControl, IsHeader, Message, header_at, pointer_in, word_in
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use byte_at, bytes_at
 from native.Bool use eqb, leb, ltb
@@ -70,20 +71,30 @@ abbrev as_fields :
 as_fields _ _ zero = tt
 as_fields words index (suc count) = (ptr (words index), as_fields words (suc index) count)
 
-abbrev pub words_for : (start : Pointer) (size : ℕ) (list : Pointer) (count index : ℕ) → Pointer
-words_for start size list count index =
+-- A buffer for the peer's address, or for control data. It may be empty, and is null then.
+abbrev pub Extra : Type 0
+Extra = Pointer × ℕ
+
+abbrev pub words_for : (peer control : Extra) (list : Pointer) (count index : ℕ) → Pointer
+words_for peer control list count index =
     let holding = λ (n : ℕ). record list { address = n } in
-    get_or [ listed_start start size, holding size, list, holding count ] index (holding 0)
+    get_or
+      [
+        listed_start peer.0 peer.1, holding peer.1, list, holding count,
+        listed_start control.0 control.1, holding control.1
+      ]
+      index (holding 0)
 
-abbrev pub address_at : Pointer → (size : ℕ) → Option Buffer
-address_at _ zero = none
-address_at start size = some (record { start = start; size = size })
+abbrev pub buffer_at : Pointer → (size : ℕ) → Option Buffer
+buffer_at _ zero = none
+buffer_at start size = some (record { start = start; size = size })
 
-abbrev pub message_for : (start : Pointer) (size : ℕ) (list : Pointer) → List Buffer → Message
-message_for start size list buffers = record {
-  address = address_at start size;
+abbrev pub message_for : (peer control : Extra) (list : Pointer) → List Buffer → Message
+message_for peer control list buffers = record {
+  address = buffer_at peer.0 peer.1;
   list = list;
   buffers = buffers;
+  control = buffer_at control.0 control.1;
 }
 
 -- ---- Bytes that a call may have overwritten
@@ -312,15 +323,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (along (λ n. bytes_at whole h n bytes) (sym (header_size stored.place.has_layout)))
 
   pub is_header :
-      {h : Pointer} {bytes : Bytes} (start : Pointer) (size : ℕ) (list : Pointer) (count : ℕ)
+      {h : Pointer} {bytes : Bytes} (peer control : Extra) (list : Pointer) (count : ℕ)
       (buffers : List Buffer)
-      → Represents Header h (as_header (words_for start size list count)) bytes
-      → size ≤ 128
-      → (0 < size → 0 < start.address)
+      → Represents Header h (as_header (words_for peer control list count)) bytes
+      → peer.1 ≤ 128
+      → control.1 < 0x1_0000_0000
+      → (0 < peer.1 → 0 < peer.0.address)
+      → (0 < control.1 → 0 < control.0.address)
       → count ≡ length buffers
-      → IsHeader target (message_for start size list buffers) bytes
-  is_header {bytes} start size list count _ stored is_small not_null is_count =
-      let words = words_for start size list count in
+      → IsHeader target (message_for peer control list buffers) bytes
+  is_header {bytes} (start, size) (extra, room) list count _ stored is_small fits_word not_null
+        extra_not_null is_count =
+      let words = words_for (start, size) (extra, room) list count in
       record {
         address =
             (elim size
@@ -330,7 +344,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   → pointer_in target bytes 0 ≡ some (ptr (listed_start start n))
                   → word_in target bytes 0 ≡ some (listed_start start n).address
                   → word_in target bytes 1 ≡ some n
-                  → HasAddress target bytes (address_at start n)) [
+                  → HasAddress target bytes (buffer_at start n)) [
                     | zero ↦ λ _ _ _ is_null is_empty. (is_null, is_empty)
                     | suc _ ↦ λ fits is_set has_start _ has_size.
                         (has_start, has_size, is_set omega, omega, omega only fits)
@@ -339,8 +353,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (has_word words stored 1 omega);
         list = has_pointer words stored 2 omega;
         count = has_word words stored 3 omega ∙ ap some is_count;
-        control = has_word words stored 4 omega;
-        control_size = has_word words stored 5 omega;
+        control =
+            (elim room
+                as (λ n.
+                  n < 0x1_0000_0000
+                  → (0 < n → 0 < extra.address)
+                  → pointer_in target bytes 4 ≡ some (ptr (listed_start extra n))
+                  → word_in target bytes 4 ≡ some (listed_start extra n).address
+                  → word_in target bytes 5 ≡ some n
+                  → HasControl target bytes (buffer_at extra n)) [
+                    | zero ↦ λ _ _ _ is_null is_empty. (is_null, is_empty)
+                    | suc _ ↦ λ fits is_set has_start _ has_size.
+                        (has_start, has_size, is_set omega, omega, fits)
+                  ])
+              fits_word extra_not_null (has_pointer words stored 4 omega)
+              (has_word words stored 4 omega) (has_word words stored 5 omega);
       }
 
   one_word : (h : Pointer) (words : ℕ → Pointer) (index : ℕ)
@@ -368,16 +395,22 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub lends_size : (h : Pointer) (words : ℕ → Pointer) → LendsWord h words 1
   lends_size h words = one_word h words 1 omega
 
+  pub lends_room : (h : Pointer) (words : ℕ → Pointer) → LendsWord h words 5
+  lends_room h words = one_word h words 5 omega
+
   pub lends_flags : (h : Pointer) (words : ℕ → Pointer) → LendsWord h words 6
   lends_flags h words = one_word h words 6 omega
 
+  -- The three words that a call may have changed.
   pub has_places : (h : Pointer) (words : ℕ → Pointer)
       → points Header whole h (as_header words)
         ⊢ truth (
             IsPlace raw_pointer_type (field_pointer Header 0 1 h)
+            × IsPlace raw_pointer_type (field_pointer Header 0 5 h)
             × IsPlace raw_pointer_type (field_pointer Header 0 6 h))
   has_places h words = by do
     from [ "header" ]
     at_size ← learn [ "header" ] (lends_size h words ⨾ first _ ⨾ points_place _ _ _ _)
+    at_room ← learn [ "header" ] (lends_room h words ⨾ first _ ⨾ points_place _ _ _ _)
     at_flags ← learn [ "header" ] (lends_flags h words ⨾ first _ ⨾ points_place _ _ _ _)
-    exact [] (give (at_size, at_flags))
+    exact [] (give (at_size, at_room, at_flags))

@@ -463,6 +463,9 @@ fn options(
         _ => |_, _| false,
     };
 
+    let usual = CheckOptions::on(stack);
+    let limits = project.max_steps.map_or(usual.limits, |it| usual.limits.with_max_steps(it));
+
     let stand_ins = project.stand_in_tables.iter();
     let stand_ins = stand_ins.map(|it| passes::Table::Bytes(it.as_slice().into()));
     CheckOptions {
@@ -477,7 +480,8 @@ fn options(
         }))),
         keeps_records,
         session_wanted: !project.computed.is_empty(),
-        ..CheckOptions::on(stack)
+        limits,
+        ..usual
     }
 }
 

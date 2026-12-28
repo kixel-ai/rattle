@@ -1,0 +1,118 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The model and our table find the same descriptors in a message's control data.
+
+from Prim.Native.Nat use max, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Grants use same_numbers
+from Rattle.linux.specs.Observe use numbers
+from RattleLemmas.Digits use of_digits
+from RattleLinuxDescriptors.Table use
+    number_from, numbers_in, numbers_in_messages, without_errors, word_at
+from RattleX86Words.Proofs.Lanes use ofBytes-eq-ofNat
+from RattleX86Words.Proofs.Words use word_arithmetic as words
+use X86.Base.Bits
+from X86.Base.Bits use Byte, toNat
+from X86.Base.Prelude use compareNat, ◌<ᵇ◌
+from X86.Init use eqNat, ◌==◌
+from X86.Std.BitVec use toNat_lt, toNat_ofNat
+use X86.Std.List
+from X86User.Linux.Descriptors use fdsIn, fdsInControl
+from X86User.Linux.Monad use u64At
+from X86User.Machine.Interface use U64
+from native.Bool use eqb, ltb
+from native.List use drop, take
+from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Path use ap, refl, ◌∙◌, ◌≡◌
+
+pub taken : (count : ℕ) (bytes : List Byte)
+    → numbers (List.take count bytes) ≡ take count (numbers bytes)
+taken zero _ = refl
+taken (suc _) [] = refl
+taken (suc count) (first ∷ rest) = ap (toNat first ∷◌) (taken count rest)
+
+dropped : (count : ℕ) (bytes : List Byte)
+    → numbers (List.drop count bytes) ≡ drop count (numbers bytes)
+dropped zero _ = refl
+dropped (suc _) [] = refl
+dropped (suc count) (_ ∷ rest) = dropped count rest
+
+same_digits : (digits : List ℕ) → of_digits 256 digits ≡ number_from digits
+same_digits [] = refl
+same_digits (first ∷ rest) = ap (λ n. first + 256 * n) (same_digits rest)
+
+abbrev limit_for : (count : ℕ) → ℕ
+limit_for zero = 1
+limit_for (suc count) = 256 * limit_for count
+
+none_taken : (count : ℕ) → 0 < limit_for count
+none_taken zero = omega
+none_taken (suc count) = omega only (none_taken count)
+
+is_below : (count : ℕ) (bytes : List Byte)
+    → number_from (numbers (List.take count bytes)) < limit_for count
+is_below zero _ = omega
+is_below (suc count) [] = omega only (none_taken count)
+is_below (suc count) (first ∷ rest) = omega only (is_below count rest, toNat_lt first)
+
+pub word_is : (bytes : List Byte) (offset : ℕ)
+    → toNat (u64At bytes offset) ≡ word_at (numbers bytes) offset
+unfolding u64At
+word_is bytes offset =
+    let eight = List.take 8 (List.drop offset bytes) in
+    let is_number =
+      ap toNat (ofBytes-eq-ofNat 64 eight)
+      ∙ toNat_ofNat 64 _
+      ∙ ap (◌% 2 ^ 64) (same_digits (numbers eight)) in
+    let is_small : number_from (numbers eight) < 2 ^ 64 = is_below 8 (List.drop offset bytes) in
+    omega only (is_number, is_small)
+    ∙ ap number_from (taken 8 (List.drop offset bytes) ∙ ap (take 8) (dropped offset bytes))
+
+abbrev gives : U64 → Bool
+gives kind =
+    Bits.field kind 0 32 == 1 && List.contains [ 1, 4 ] (Bits.field kind 32 32)
+
+same_kind : (kind : U64)
+    → gives kind ≡ eqb (toNat kind) (1 + 2 ^ 32 * 1) || eqb (toNat kind) (1 + 2 ^ 32 * 4)
+unfolding words Bits.field
+same_kind kind = grind_qf only (toNat_lt kind)
+
+same_test : (n limit : ℕ) → n <ᵇ limit ≡ ltb n limit
+same_test _ _ = grind_qf
+
+same_filter : (all : List ℕ) → List.filter (λ n. n <ᵇ 2 ^ 31) all ≡ without_errors all
+same_filter [] = refl
+same_filter (first ∷ rest) =
+    by_either (first <ᵇ 2 ^ 31) first (List.filter (λ n. n <ᵇ 2 ^ 31) rest)
+    ∙ λ i. cond (same_test first (2 ^ 31) i) (first ∷ same_filter rest i) (same_filter rest i)
+  where
+    by_either : (test : Bool) (first : ℕ) (rest : List ℕ)
+        → elim test [ true ↦ first ∷ rest | false ↦ rest ] ≡ cond test (first ∷ rest) rest
+    by_either true _ _ = refl
+    by_either false _ _ = refl
+
+pub same_messages : (count : ℕ) (bytes : List Byte)
+    → fdsInControl bytes count ≡ numbers_in_messages count (numbers bytes)
+unfolding fdsInControl
+same_messages zero _ = refl
+same_messages (suc count) bytes =
+    let size = toNat (u64At bytes 0) in
+    let given = List.drop 16 (List.take size bytes) in
+    let same_given : fdsIn given ≡ numbers_in (drop 16 (take size (numbers bytes))) =
+      same_numbers given
+      ∙ ap numbers_in (dropped 16 (List.take size bytes) ∙ ap (drop 16) (taken size bytes)) in
+    let next = max 16 ((size + 7) / 8 * 8) in
+    let first =
+      (λ i. cond (same_kind (u64At bytes 8) i) (same_filter (same_given i) i) [])
+      ∙ λ i.
+        let size = word_is bytes 0 i in
+        let kind = word_is bytes 8 i in
+        cond (eqb kind (1 + 2 ^ 32 * 1) || eqb kind (1 + 2 ^ 32 * 4))
+          (without_errors (numbers_in (drop 16 (take size (numbers bytes))))) [] in
+    let later =
+      same_messages count (List.drop next bytes)
+      ∙ ap (numbers_in_messages count)
+          (dropped next bytes
+            ∙ λ i. drop (max 16 ((word_is bytes 0 i + 7) / 8 * 8)) (numbers bytes)) in
+    λ i. first i ++ later i

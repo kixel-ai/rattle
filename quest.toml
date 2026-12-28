@@ -121,7 +121,7 @@ env -C ../../antt cargo build --release --package antt
 "$CARGO_TARGET_DIR/release/antt" check stage0/src
 '''
 
-[tests.rattle-library-proofs]
+[tests.rattle-proofs]
 tier = "gate"
 os = ["linux"]
 arch = ["x86_64"]
@@ -188,73 +188,5 @@ if ! diff -u "$work/expected-logic" "$work/actual-logic"; then
 fi
 cd rattle
 bazel build //library/core //library/os //library/access //library/heap //library/global //library/alloc //library/std
-'''
-
-[tests.rattle-compiler-proofs]
-tier = "gate"
-os = ["linux"]
-arch = ["x86_64"]
-nix = false
-cache = false
-paths = [
-  "rattle/compiler/**",
-  "rattle/bazel/**",
-  "rattle/MODULE.bazel",
-  "rattle/bootstrap/**",
-  "x86-model/**",
-  "rattle/library/**",
-  "rattle/logic/**",
-  "antt/crates/**",
-  "antt/kernels/**",
-  "antt/Cargo.*",
-  "antt/lib/**",
-  "antt/port/**",
-]
-run = '''
-set -euo pipefail
-compiler=rattle/build/rattle
-rebuild='./bootstrap.sh build/rattle'
-if [ ! -x "$compiler" ]; then
-  echo "error: $compiler is missing or not executable; rebuild it with $rebuild" >&2
-  exit 1
-fi
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-printf 'fn main() {}\n' > "$work/stamp.rt"
-export QUEST_GATE_WORK="$work"
-flock rattle/build/quest-logic-hashes.lock bash -ceu '
-  cd rattle
-  source bootstrap/steps.sh
-  build_antt
-  export PATH="$PWD/build/cargo/release:$PATH"
-  generate_sources
-  antt_bin=$PWD/build/cargo/release/antt
-  expected_antt=$("$antt_bin" --version | sed -n '\''s/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p'\'')
-  if [ -z "$expected_antt" ] || ! strings -a "$PWD/build/rattle" | grep -F "$expected_antt" >/dev/null; then
-    echo "error: $PWD/build/rattle has no AnTT source hash matching ${expected_antt:-<missing>}" >&2
-    echo "run ./bootstrap.sh build/rattle" >&2
-    exit 1
-  fi
-  hash_compiler > "$QUEST_GATE_WORK/expected-compiler"
-  hash_logic > "$QUEST_GATE_WORK/expected-logic"
-'
-expected_compiler=$(cat "$work/expected-compiler")
-LC_ALL=C sort -u "$work/expected-logic" -o "$work/expected-logic"
-"$compiler" interface --crate-name quest_stamp --output "$work/stamp.rti" "$work/stamp.rt" >/dev/null
-actual_compiler=$(sed -n '1s/^rattle \([[:xdigit:]]\{16\}\) interface$/\1/p' "$work/stamp.rti")
-if [ -z "$actual_compiler" ] || [ "$actual_compiler" != "$expected_compiler" ]; then
-  echo "error: $compiler has compiler hash ${actual_compiler:-<missing>}, expected $expected_compiler for this tree" >&2
-  echo "rebuild it with $rebuild" >&2
-  exit 1
-fi
-strings -a "$compiler" |
-  grep -E '^(std|native|collections|seplogic|reals|Rattle[A-Za-z0-9]+) [[:xdigit:]]{64} ' |
-  LC_ALL=C sort -u > "$work/actual-logic"
-if ! diff -u "$work/expected-logic" "$work/actual-logic"; then
-  echo "error: $compiler has logic or AnTT library hashes from a different tree" >&2
-  echo "rebuild it with $rebuild" >&2
-  exit 1
-fi
-cd rattle
 bazel test //compiler:proved //compiler:verdicts
 '''

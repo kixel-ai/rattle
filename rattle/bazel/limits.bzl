@@ -33,9 +33,15 @@ LIMITS = [
     "max_macro_steps",
     "max_nested_screenings",
     "max_nested_solvers",
+    "max_proof_steps",
     "max_type_depth",
     "search_depth",
 ]
+
+# The limit that also holds as the logic is checked, since antt reuses only what was made under the same one.
+PROOF_LIMIT_ATTRIBUTES = {
+    "_limits": attr.label_list(default = ["//bazel:max_proof_steps"]),
+}
 
 LIMIT_ATTRIBUTES = {
     "_limits": attr.label_list(default = ["//bazel:" + name for name in LIMITS]),

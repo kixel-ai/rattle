@@ -10,7 +10,7 @@ changes which thread locals a function needs.
 """
 
 load(":checked.bzl", "CHECKED_ATTRIBUTES", "actions_for")
-load(":limits.bzl", "limit_words")
+load(":limits.bzl", "PROOF_LIMIT_ATTRIBUTES", "limit_words")
 load(":logic.bzl", "LogicInfo", unchecked_logic = "logic")
 load(":malloc.bzl", "MALLOC_TUNING")
 
@@ -312,7 +312,7 @@ def _checked_logic_impl(ctx):
     actions_for(ctx).run_shell(
         command = "\n".join(["set -e"] + lines + ['exec %s "$@"' % ctx.executable._rattle.path]),
         tools = [ctx.executable._rattle],
-        **_prover_action(ctx, "logic", logic, output, threads = 1 if ctx.attr.base else 8, arguments = [], inputs = bases)
+        **_prover_action(ctx, "logic", logic, output, threads = 1 if ctx.attr.base else 8, arguments = limit_words(ctx), inputs = bases)
     )
     return [
         DefaultInfo(files = depset([output])),
@@ -322,7 +322,7 @@ def _checked_logic_impl(ctx):
 checked_logic = rule(
     doc = "Checks the logic once per build of the compiler, for every crate's proofs to reuse.",
     implementation = _checked_logic_impl,
-    attrs = CHECKED_ATTRIBUTES | {
+    attrs = CHECKED_ATTRIBUTES | PROOF_LIMIT_ATTRIBUTES | {
         "axioms": attr.string_list(),
         "base": attr.label(doc = "The checked_logic of a logic that this one adds to.", providers = [LogicInfo]),
         "logic": attr.label(providers = [LogicInfo]),

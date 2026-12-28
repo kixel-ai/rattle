@@ -31,7 +31,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ close community-identified c
 
 - [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](/quest/m2/antt-cache-soundness.md) - sibling `m2` cache soundness quest
 - [Close open AnTT elaborator F-class soundness bugs (E291, E280, C116, E273)](/quest/m2/antt-elaborator-axiom-soundness.md) - sibling `m2` axiom/elaborator soundness quest
-- [Harden AnTT deserialization, dependencies, symlink errors, and x86-run sandbox](/quest/m2/antt-deserialization-and-security-hardening.md) - sibling `m2` wire/security hardening quest
 
 ## Hosts
 

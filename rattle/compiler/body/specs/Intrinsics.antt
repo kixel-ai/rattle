@@ -21,6 +21,8 @@ pub data OnLanes : Type 0 where
   -- These two are for lanes that are `u32`s.
   sha256_rounds sha256_schedule : OnLanes
   avg_round saturating_narrow rounding_shr dot_pairs sum_abs_diff simd_widening_mul : OnLanes
+  -- The lanes whose bits are set, of an array that a pointer goes to.
+  masked_load masked_store : OnLanes
   each_unary : UnaryOp → OnLanes
   each_binary compare fold : BinaryOp → OnLanes
 
@@ -107,6 +109,8 @@ vector_op lane _ [ a, b ] = elim [
 vector_op lane _ [ a, b, c ] = elim [
   | select ↦ some (Mir.VectorOp.select (Mir.top_bits a) b c)
   | select_bits ↦ some (Mir.VectorOp.select (Mir.set_bits a) b c)
+  | masked_load ↦ some (Mir.masked_load (Mir.set_bits a) b c)
+  | masked_store ↦ some (Mir.masked_store (Mir.set_bits a) b c)
   | each_mul_add ↦ some (Mir.each_lane (Mir.mul_add Mir.any_nan lane a b c))
   | _ ↦ none
 ]

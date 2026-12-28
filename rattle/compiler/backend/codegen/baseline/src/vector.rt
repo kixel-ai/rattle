@@ -10,6 +10,7 @@ ghost { use RattleLanguage.Syntax as Mir };
 ghost { from RattleLemmas.Results use OnOk };
 
 mod buffer;
+mod codecs;
 mod eights;
 mod lanes;
 mod making;
@@ -72,13 +73,6 @@ fn by_lanes(pass: &mut Codegen<'_>, local: Local, op: VectorOp<'_>) -> Result<()
         }
         VectorOp::Sha256Rounds(state, words) => sha256_rounds(pass, local, state, words)?,
         VectorOp::Sha256Schedule(words) => sha256_schedule(pass, local, words)?,
-        VectorOp::AvgRound(..)
-        | VectorOp::SaturatingNarrow(_)
-        | VectorOp::RoundingShr(..)
-        | VectorOp::WideningMul(..) => build(pass, local, op)?,
-        VectorOp::DotPairs(..) | VectorOp::SumAbsDiff(..) => {
-            return Err(Refusal::Unsupported);
-        }
         other => build(pass, local, other)?,
     }
     Ok(())

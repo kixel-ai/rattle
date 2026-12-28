@@ -8,6 +8,7 @@ use crate::program::Fixed;
 use crate::scalars::{INTEGERS, bits_type};
 use crate::values::place;
 use mir::BinaryOp::*;
+use mir::IntTy::{I16, I32, I64, I8, U16, U32, U8};
 use mir::Mode::{AnyNan, Strict, Wrapping};
 use mir::Operand::{Constant, Copy};
 use mir::{
@@ -55,7 +56,7 @@ impl Generator {
             Ty::RawPointer,
         ]);
 
-        match self.random.below(13) {
+        match self.random.below(14) {
             0 => self.integer_lanes(integer, count),
             1 => self.float_lanes(format, count),
             2 => {
@@ -70,6 +71,7 @@ impl Generator {
             7 => self.get_and_set(any, count),
             8 => self.swizzle(integer, count),
             9 => self.processor_steps(),
+            10 => self.codec_steps(count),
             3 => self.shuffle(any, count),
             4 => {
                 let op = self
@@ -226,6 +228,65 @@ impl Generator {
         let words = self.lanes(word, four, VectorOp::Sha256Schedule(block));
         self.show_vector(words, word, four);
         self.show_over(state, word, eight, VectorOp::Sha256Rounds(state, words));
+    }
+
+    fn codec_steps(&mut self, count: Count) {
+        let (from, to) = self.random.pick(&[
+            (I16, U8),
+            (I16, I8),
+            (U16, U8),
+            (I32, I16),
+            (I32, U16),
+            (U32, U8),
+        ]);
+        let source = self.any_vector(Ty::Int(from), count);
+        let narrow = self.lanes(Ty::Int(to), count, VectorOp::SaturatingNarrow(source));
+        self.show_vector(narrow, Ty::Int(to), count);
+
+        let ty = Ty::Int(self.random.pick(&[U8, U16]));
+        let (a, b) = (self.any_vector(ty, count), self.any_vector(ty, count));
+        self.show_over(a, ty, count, VectorOp::AvgRound(a, b));
+
+        // Every type here has at least eight bits.
+        let ty = Ty::Int(self.random.pick(&[I8, U8, I16, U16, I32, U32]));
+        let (value, words) = (self.any_vector(ty, count), self.any_vector(ty, count));
+        let amounts = self.each_lane(
+            ty,
+            count,
+            Rvalue::Binary(BitAnd, ty, words, Constant(ty, 7)),
+        );
+        self.show_over(value, ty, count, VectorOp::RoundingShr(value, amounts));
+
+        let (from, to) = self
+            .random
+            .pick(&[(U8, U16), (I16, I32), (U16, U32), (I32, I64)]);
+        let (a, b) = (
+            self.any_vector(Ty::Int(from), count),
+            self.any_vector(Ty::Int(from), count),
+        );
+        let product = self.lanes(Ty::Int(to), count, VectorOp::WideningMul(a, b));
+        self.show_vector(product, Ty::Int(to), count);
+
+        let (left, right, sum) = self.random.pick(&[(I16, I16, I32), (U8, I8, I16)]);
+        let pairs = self.random.pick(&[1, 4, 8]);
+        let (a, b) = (
+            self.any_vector(Ty::Int(left), Count::Fixed(2 * pairs)),
+            self.any_vector(Ty::Int(right), Count::Fixed(2 * pairs)),
+        );
+        let sums = self.lanes(
+            Ty::Int(sum),
+            Count::Fixed(pairs),
+            VectorOp::DotPairs(a, b),
+        );
+        self.show_vector(sums, Ty::Int(sum), Count::Fixed(pairs));
+
+        let groups = self.random.pick(&[1, 2, 4]);
+        let (a, b) = (
+            self.any_vector(Ty::Int(U8), Count::Fixed(8 * groups)),
+            self.any_vector(Ty::Int(U8), Count::Fixed(8 * groups)),
+        );
+        let sums = self.lanes(WORD, Count::Fixed(groups), VectorOp::SumAbsDiff(a, b));
+        self.show_vector(sums, WORD, Count::Fixed(groups));
     }
 
     fn any_mask(&mut self, count: Count) -> Mask {

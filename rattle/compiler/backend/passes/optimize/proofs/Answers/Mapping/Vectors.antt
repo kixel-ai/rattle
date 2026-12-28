@@ -13,11 +13,12 @@ from RattleMirOptimizer.Matching use
     same_binary, same_bit_cast, same_cast, same_choose_bits, same_intrinsic, same_mul_add,
     same_operand, same_rounding_cast, same_saturating_cast, same_truncating_cast, same_unary
 from RattleMirOptimizer.Vectors use
-    same_all_ones_if, same_each_lane, same_first_lanes, same_fold, same_from_array, same_gather,
-    same_get_lane, same_lane_indices, same_masked_load, same_masked_store, same_reinterpret,
-    same_scatter, same_select, same_set_bits, same_set_lane, same_sha256_rounds,
-    same_sha256_schedule, same_shuffle, same_shuffle_by, same_swizzle, same_to_array,
-    same_to_bitmask, same_to_bools, same_top_bits, same_true_lanes
+    same_all_ones_if, same_avg_round, same_dot_pairs, same_each_lane, same_first_lanes, same_fold,
+    same_from_array, same_gather, same_get_lane, same_lane_indices, same_masked_load,
+    same_masked_store, same_reinterpret, same_rounding_shr, same_saturating_narrow, same_scatter,
+    same_select, same_set_bits, same_set_lane, same_sha256_rounds, same_sha256_schedule,
+    same_shuffle, same_shuffle_by, same_simd_widening_mul, same_sum_abs_diff, same_swizzle,
+    same_to_array, same_to_bitmask, same_to_bools, same_top_bits, same_true_lanes
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl
@@ -287,12 +288,71 @@ mapping-vectors-map_vector-returns-clause-learns generics known =
                 refl))
       | inr
             (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (
-              inr (inr way))))))))))))))))))) ↦
+              inr (inl way))))))))))))))))))) ↦
           bridge.but known.args.buffer.new (
             simp (way.end-buffer, way.operation-is, way.value-is, way.operation-is_full-is)
               (rw way.in-Sha256Schedule.is λ w h.
                   let (h, p) = way.operand-in-Sha256Schedule.ensures.learns w h in
                   (h, same_sha256_schedule p),
+                refl))
+      | inr
+            (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (
+              inr (inr (inl way)))))))))))))))))))) ↦
+          bridge.but known.args.buffer.new (
+            simp (way.end-buffer, way.operation-is, way.value-is, way.operation-is_full-is)
+              (rw way.in-AvgRound.is λ w h.
+                  let (h, q) = way.operand-in-AvgRound-2.ensures.learns w h in
+                  let (h, p) = way.operand-in-AvgRound.ensures.learns w h in
+                  (h, same_avg_round p q),
+                refl))
+      | inr
+            (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (
+              inr (inr (inr (inl way))))))))))))))))))))) ↦
+          bridge.but known.args.buffer.new (
+            simp (way.end-buffer, way.operation-is, way.value-is, way.operation-is_full-is)
+              (rw way.in-SaturatingNarrow.is λ w h.
+                  let (h, p) = way.operand-in-SaturatingNarrow.ensures.learns w h in
+                  (h, same_saturating_narrow p),
+                refl))
+      | inr
+            (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (
+              inr (inr (inr (inr (inl way)))))))))))))))))))))) ↦
+          bridge.but known.args.buffer.new (
+            simp (way.end-buffer, way.operation-is, way.value-is, way.operation-is_full-is)
+              (rw way.in-RoundingShr.is λ w h.
+                  let (h, q) = way.operand-in-RoundingShr-2.ensures.learns w h in
+                  let (h, p) = way.operand-in-RoundingShr.ensures.learns w h in
+                  (h, same_rounding_shr p q),
+                refl))
+      | inr
+            (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (
+              inr (inr (inr (inr (inr (inl way))))))))))))))))))))))) ↦
+          bridge.but known.args.buffer.new (
+            simp (way.end-buffer, way.operation-is, way.value-is, way.operation-is_full-is)
+              (rw way.in-DotPairs.is λ w h.
+                  let (h, q) = way.operand-in-DotPairs-2.ensures.learns w h in
+                  let (h, p) = way.operand-in-DotPairs.ensures.learns w h in
+                  (h, same_dot_pairs p q),
+                refl))
+      | inr
+            (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (
+              inr (inr (inr (inr (inr (inr (inl way)))))))))))))))))))))))) ↦
+          bridge.but known.args.buffer.new (
+            simp (way.end-buffer, way.operation-is, way.value-is, way.operation-is_full-is)
+              (rw way.in-SumAbsDiff.is λ w h.
+                  let (h, q) = way.operand-in-SumAbsDiff-2.ensures.learns w h in
+                  let (h, p) = way.operand-in-SumAbsDiff.ensures.learns w h in
+                  (h, same_sum_abs_diff p q),
+                refl))
+      | inr
+            (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (
+              inr (inr (inr (inr (inr (inr (inr way)))))))))))))))))))))))) ↦
+          bridge.but known.args.buffer.new (
+            simp (way.end-buffer, way.operation-is, way.value-is, way.operation-is_full-is)
+              (rw way.in-WideningMul.is λ w h.
+                  let (h, q) = way.operand-in-WideningMul-2.ensures.learns w h in
+                  let (h, p) = way.operand-in-WideningMul.ensures.learns w h in
+                  (h, same_simd_widening_mul p q),
                 refl))
     ]
 

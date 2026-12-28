@@ -37,6 +37,8 @@ enum OnLanes {
     DotPairs,
     SumAbsDiff,
     WideningMul,
+    MaskedLoad,
+    MaskedStore,
 }
 
 fn on_lanes_named(name: &str) -> Option<OnLanes>
@@ -107,6 +109,8 @@ fn on_lanes_named(name: &str) -> Option<OnLanes>
         "simd_dot_pairs" => Some(OnLanes::DotPairs),
         "simd_sum_abs_diff" => Some(OnLanes::SumAbsDiff),
         "simd_widening_mul" => Some(OnLanes::WideningMul),
+        "simd_masked_load" => Some(OnLanes::MaskedLoad),
+        "simd_masked_store" => Some(OnLanes::MaskedStore),
         _ => None,
     }
 }
@@ -210,6 +214,8 @@ fn of_three<'t>(it: OnLanes, lane: Ty, a: Operand, b: Operand, c: Operand) -> Op
     match it {
         OnLanes::Select => Some(VectorOp::Select(Mask::TopBits(a), b, c)),
         OnLanes::SelectBits => Some(VectorOp::Select(Mask::SetBits(a), b, c)),
+        OnLanes::MaskedLoad => Some(VectorOp::MaskedLoad(Mask::SetBits(a), b, c)),
+        OnLanes::MaskedStore => Some(VectorOp::MaskedStore(Mask::SetBits(a), b, c)),
         OnLanes::MulAdd => Some(VectorOp::EachLane(Rvalue::MulAdd(Mode::AnyNan, lane, a, b, c))),
         _ => None,
     }

@@ -176,7 +176,15 @@ emitter-vectors-on_lanes_named-returns known =
                             rw (w.value-is,
                               at_row vectors 57 refl w.eq-else-eq-57.ensures.value
                                 w.if-eq-else-eq-57.is)
-                          | inr (inr w) ↦
+                          | inr (inr (inl w)) ↦
+                            rw (w.value-is,
+                              at_row vectors 58 refl w.eq-else-eq-58.ensures.value
+                                w.if-eq-else-eq-58.is)
+                          | inr (inr (inr (inl w))) ↦
+                            rw (w.value-is,
+                              at_row vectors 59 refl w.eq-else-eq-59.ensures.value
+                                w.if-eq-else-eq-59.is)
+                          | inr (inr (inr (inr w))) ↦
                             let unknown =
                               otherwise
                                 (λ (found : Option Intrinsic). not (is_some (on_lanes_in found)))
@@ -239,7 +247,9 @@ emitter-vectors-on_lanes_named-returns known =
                                   (differs w.eq-else-eq-55.ensures.value w.if-eq-else-eq-55.is,
                                   (differs w.eq-else-eq-56.ensures.value w.if-eq-else-eq-56.is,
                                   (differs w.eq-else-eq-57.ensures.value w.if-eq-else-eq-57.is,
-                                  tt))))))))))))))))))))))))))))))))))))))))))))))))))))
+                                  (differs w.eq-else-eq-58.ensures.value w.if-eq-else-eq-58.is,
+                                  (differs w.eq-else-eq-59.ensures.value w.if-eq-else-eq-59.is,
+                                  tt))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
                                 refl refl in
                             rw w.value-is (grind_qf only unknown)
                           ]

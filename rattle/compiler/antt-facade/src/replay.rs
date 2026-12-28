@@ -10,6 +10,7 @@ mod terms;
 
 use std::collections::BTreeMap;
 use std::collections::HashMap;
+use std::mem;
 use std::rc::Rc;
 use std::sync::LazyLock;
 
@@ -220,7 +221,8 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
 
         self.texts_with_patterns.clear();
         let block = self.block(cycle, &declared).and_then(|built| {
-            self.check_matches(&built, &self.texts_with_patterns)?;
+            let texts = mem::take(&mut self.texts_with_patterns);
+            self.check_matches(&built, &texts)?;
             Ok(built)
         });
         let minted = match block {

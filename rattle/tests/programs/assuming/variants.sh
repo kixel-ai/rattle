@@ -88,13 +88,15 @@ check_assuming() {
     edit $source 'x % 256 * 256' '«x» % 256 * 256'
     fails assuming 'an escaped name in an axiom' 'an escaped name'
 
-    edit $source 'fn main' 'const K: u16 = 1; fn main'
-    edit $source 'ensures { result ≡ x % 256' 'requires { elim (Some x) [ Some K ↦ ⊤ | None ↦ ⊥ ] } ensures { result ≡ x % 256'
+    edit $source 'fn main' 'mod inner { pub const k: u16 = 1; } fn main'
+    edit $source 'ensures { result ≡ x % 256' 'requires { elim (Some x) [ Some k ↦ ⊤ | None ↦ ⊥ ] } ensures { result ≡ x % 256'
     fails assuming "a pattern that binds a constant's name" "isn't the constant"
 
-    edit $source 'fn main' 'const ONE: u16 = 1; fn main'
-    edit $source 'ensures { result ≡ x % 256' 'requires { elim (Some x) [ Some ONE ↦ ⊤ | None ↦ ⊥ ] } ensures { result ≡ x % 256'
-    fails assuming 'a pattern that binds a name in capitals' 'would match anything in a pattern'
+    for constant in ONE N one; do
+        edit $source 'fn main' "const $constant: u16 = 1; fn main"
+        edit $source 'ensures { result ≡ x % 256' "requires { elim (Some x) [ Some $constant ↦ ⊤ | None ↦ ⊥ ] } ensures { result ≡ x % 256"
+        fails assuming "a pattern that binds the name of the constant $constant" 'would match anything in a pattern'
+    done
 
     printf 'mod specs (Holds : Type 0) where\nabbrev pub It : Type 0\nIt = Holds\n' > "$here/assuming/specs/Lib.antt"
     edit $source 'fn main' 'ghost { from Rattle.assuming.specs ⊥ use It }; fn main'

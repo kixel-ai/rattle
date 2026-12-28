@@ -10,6 +10,10 @@ use antt_elab::session::entry::PatternVariable;
 use antt_elab::span::Span;
 
 use super::Replay;
+use super::name;
+
+/// The library with the definitions of a crate's constants, structs and enums, which clauses name as `types.LIMIT`.
+const VALUES: &str = "types";
 
 const SUFFIXES: [&str; 14] = [
     "u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize", "f32",
@@ -19,7 +23,7 @@ const SUFFIXES: [&str; 14] = [
 impl<'t> Replay<'_, '_, '_, 't> {
     /// `texts` is where the authors' text with a pattern lies. antt gives no warning, since it doesn't know the code's
     /// constants and literals.
-    pub(super) fn check_matches(&self, built: &Built<'t>, texts: &[Span]) -> Result<(), Refusal> {
+    pub(super) fn check_matches(&mut self, built: &Built<'t>, texts: &[Span]) -> Result<(), Refusal> {
         if texts.is_empty() {
             return Ok(());
         }
@@ -28,7 +32,9 @@ impl<'t> Replay<'_, '_, '_, 't> {
         let is_written = |at: Span| texts.iter().any(|it| it.covers(at));
         let mut variables = built.pattern_variables(&self.names).into_iter();
         let value = variables.find(|it| {
-            may_seem_a_value(it.by) && reads_as_a_value(&it.name) && is_written(it.at)
+            may_seem_a_value(it.by)
+                && is_written(it.at)
+                && (reads_as_a_value(&it.name) || self.is_of_the_crate(&it.name, it.at))
         });
         value.map_or(Ok(()), |PatternVariable { at, name, .. }| {
             let message = format!(
@@ -37,6 +43,32 @@ impl<'t> Replay<'_, '_, '_, 't> {
             );
             Err(Refusal::new(at, message))
         })
+    }
+
+    /// Whether the crate has a constant or a type of this name, however it is spelled, such as `N` or `limit`. One in
+    /// a module is `window-N`. That is asked only of a capital, since `Point-head` is a part of `Point`'s definition.
+    fn is_of_the_crate(&mut self, spelling: &str, at: Span) -> bool {
+        let Ok(alone) = name(spelling, at) else {
+            return false;
+        };
+        let module = self.module;
+        let used = module.used.iter();
+        let mut values = used.filter(|it| it.names().last().is_some_and(|last| last == VALUES));
+        values.any(|values| {
+            let import = module.imports.get(values);
+            import.is_some_and(|import| {
+                !self.filling.named(import, &alone).is_empty()
+                    || spelling.starts_with(char::is_uppercase) && self.is_in_a_module(import, spelling)
+            })
+        })
+    }
+
+    fn is_in_a_module(&mut self, import: &str, spelling: &str) -> bool {
+        let Some(Ok(exports)) = self.filling.import(import) else {
+            return false;
+        };
+        let above = |whole: &str| whole.strip_suffix(spelling).is_some_and(|it| it.ends_with('-'));
+        exports.names.iter().any(|it| above(&it.spelling))
     }
 }
 

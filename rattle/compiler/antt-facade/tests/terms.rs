@@ -1,7 +1,5 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: a test of the variables of a macro in a pattern that takes a value apart was added (from
-// the fork of lephus, for upstream issue 376).
 
 //! What each form of generated term means, and what a snippet sees around it.
 

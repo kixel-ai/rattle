@@ -376,6 +376,75 @@ pub bind : Pair → (Pair → ℕ) → ℕ\nbind p f = f p");
     check_beside(specs, "let LIMIT = specs.LIMIT in LIMIT").unwrap();
 }
 
+/// Checks a clause of a crate whose `types` has these constants, each a number.
+fn check_with_constants(constants: &[&str], text: &str) -> Result<Vec<u8>, Error> {
+    let (types, specs) = (path(&["Host", "types"]), path(&["Host", "specs"]));
+    let mut files = Files::default();
+    let lines = "pub from Prim.Native.Nat use ℕ\n
+pub data Few : Type 0 where\n  none : Few\n  some : ℕ → Few\n
+pub few : Few\nfew = some 7\n
+pub record Pair : Type 0 where\n  pub first : ℕ\n  pub second : ℕ\n
+pub pair : Pair\npair = record { first = 1 ; second = 2 }\n
+pub on : (Pair → ℕ) → ℕ\non f = f pair\n
+pub bind : Pair → (Pair → ℕ) → ℕ\nbind p f = f p\n";
+    files.add("Lib.antt", lines, NO_LOCATION);
+
+    let number = || Term::global(specs.clone(), "ℕ");
+    let mut values = Module::default();
+    for constant in constants {
+        values.define(constant, number(), Term::Number(5), false, NO_LOCATION);
+    }
+
+    let mut module = Module::default();
+    module.use_module(types.clone());
+    module.use_module(specs.clone());
+    module.define("it", number(), Term::snippet(text, 0, CLAIM, ""), false, NO_LOCATION);
+
+    let mut project = Project::default();
+    project.add_files(&specs, files);
+    project.add_module(&types, values);
+    project.add_module(&path(&["Host", "claims"]), module);
+    check(project, "claims")
+}
+
+#[test]
+fn rejects_the_name_of_a_constant_however_it_is_spelled() {
+    let patterns = |name: &str| {
+        let pair = format!("record {{ first = {name} ; second = _ }}");
+        [
+            format!("elim specs.few [ specs.some {name} ↦ 1 | _ ↦ 0 ]"),
+            format!("let {pair} = specs.pair in 1"),
+            format!("specs.on (λ {pair}. 1)"),
+            format!(
+                "let ◌>>=◌ : specs.Pair → (specs.Pair → specs.ℕ) → specs.ℕ = specs.bind in do {pair} ← specs.pair ; 1"
+            ),
+        ]
+    };
+
+    // The names of the constants, and one that is spelled like each of them.
+    for (constant, name, other) in [
+        ("N", "N", "M"),
+        ("limit", "limit", "limits"),
+        ("Limit", "Limit", "Limits"),
+        ("window-N", "N", "M"),
+        ("Point-head", "Point-head", "head"),
+    ] {
+        for text in patterns(name) {
+            let error = check_with_constants(&[constant], &text).expect_err(&text);
+            assert!(error.message().contains("match anything"), "{text}: {error:?}");
+            assert_eq!(error.location_id(), CLAIM, "{text}: {error:?}");
+            check_with_constants(&[], &text).unwrap();
+        }
+        for text in patterns(other) {
+            check_with_constants(&[constant], &text).unwrap();
+        }
+    }
+
+    // It may be used beside a pattern, and what a pattern binds may be compared with it.
+    let text = "elim specs.few [ specs.some n ↦ types.N | _ ↦ 0 ]";
+    check_with_constants(&["N"], text).unwrap();
+}
+
 fn check_cases(is_open: bool, imported: &str, cases: &str) -> Result<Vec<u8>, Error> {
     let text = format!("λ code. elim code [ {cases} ]");
     check_size(is_open, imported, Term::snippet(&text, 0, CLAIM, ""))

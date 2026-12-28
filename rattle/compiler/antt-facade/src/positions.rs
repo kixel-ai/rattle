@@ -1,7 +1,5 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: a macro's variable is refused inside a pattern that takes a value apart (upstream issue
-// 376, by CorsenAI, as corrected in the fork of lephus).
 
 //! What a term has at each position of a λ or an application, from antt's parser alone.
 

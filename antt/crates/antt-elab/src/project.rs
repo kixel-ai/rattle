@@ -143,6 +143,7 @@ pub fn check_module_segment(segment: &str) -> Result<(), String> {
         return Err("an empty segment of a module's name".into());
     }
     if segment.contains('.') {
+        let segment = written_out(segment);
         return Err(format!(
             "`{segment}` is not one segment of a module's name: a dot separates two segments"
         ));
@@ -153,20 +154,24 @@ pub fn check_module_segment(segment: &str) -> Result<(), String> {
 /// [`check_module_name`]'s test of `seg`, one segment of `name`, which holds no dot. The error quotes `name`.
 fn check_segment(name: &str, seg: &str) -> Result<(), String> {
     if seg.is_empty() {
+        let name = written_out(name);
         return Err(format!("`{name}` has an empty segment"));
     }
     if seg == "deriving" {
+        let name = written_out(name);
         return Err(format!(
             "`{name}`: `deriving` cannot be a module name segment: it is a reserved word"
         ));
     }
     if seg.contains(antt_text::atoms::HOLE) {
+        let name = written_out(name);
         return Err(format!(
             "`{name}`: `◌` cannot stand in a module name (it marks an operator's argument place)"
         ));
     }
     // (the loader takes the longest beginning of a `use` path that is a module, and would take `a.b.*` for this one)
     if seg == "*" {
+        let name = written_out(name);
         return Err(format!(
             "`{name}`: `*` cannot be a module name segment (`from a.b use *` brings every name of the module `a.b`)"
         ));
@@ -178,6 +183,7 @@ fn check_segment(name: &str, seg: &str) -> Result<(), String> {
         .chars()
         .find(|&c| matches!(c, '/' | '\\' | ':') || !crate::token::is_name_char(c))
     {
+        let name = written_out(name);
         return Err(format!(
             "`{name}` is not a module name: the character U+{:04X} cannot stand in a segment (a segment is written like any name, with no white space and none of `( ) {{ }} ; , @ \" « »`, and may not contain `/`, `\\` or `:`): modules are named by dotted path below the library's `src/`, `Data.Vec` for `src/Data/Vec.antt`",
             c as u32
@@ -187,6 +193,7 @@ fn check_segment(name: &str, seg: &str) -> Result<(), String> {
     if (seg == "_" || seg.starts_with('?'))
         && let Err(why) = crate::names::Name::atom(seg)
     {
+        let name = written_out(name);
         return Err(format!("`{name}` is not a module name: {why}"));
     }
     Ok(())
@@ -194,7 +201,7 @@ fn check_segment(name: &str, seg: &str) -> Result<(), String> {
 
 /// Whether a reader cannot take `c` in by eye.
 fn hidden(c: char) -> bool {
-    c == '\n' || antt_text::lexer::is_forbidden(c)
+    c.is_control() || antt_text::lexer::is_forbidden(c)
 }
 
 /// `text` with each such character, quote and backslash written out.
@@ -238,6 +245,26 @@ pub(crate) type Look<'a> = dyn FnMut(&Path) -> Option<std::fs::FileType> + 'a;
 /// What stands at `p`; a link there is not followed.
 pub(crate) fn what_is_at(p: &Path) -> Option<std::fs::FileType> {
     p.symlink_metadata().ok().map(|it| it.file_type())
+}
+
+/// A parse error can quote both tokens and entire lines. A link in a module's path may
+/// lead outside the project, so only pass its text to diagnostics if it parses as AnTT.
+/// Check the same buffer that will be used by the ordinary reader.
+pub fn module_text(path: &Path) -> std::io::Result<String> {
+    let text = std::fs::read_to_string(path)?;
+    for part in path.ancestors().take_while(|p| !p.as_os_str().is_empty()) {
+        if part.symlink_metadata()?.is_symlink() {
+            return antt_terms::try_with_large_stack(move |stack| {
+                crate::parse_file(&text, stack).map(|_| text).map_err(|_| {
+                    std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "a symbolic link leads to text that does not parse as AnTT",
+                    )
+                })
+            })?;
+        }
+    }
+    Ok(text)
 }
 
 /// What a check goes by at a path: what stands there, of a folder only whether it is a link; and whether a link leads to a file.
@@ -605,7 +632,10 @@ impl Project {
     pub(crate) fn ill_mounted(&self) -> Option<String> {
         let lost = |it: &&Mount| it.by.max(it.library) >= self.libraries.len();
         if let Some(it) = self.mounts.iter().find(lost) {
-            return Some(format!("the mount at `{}` names no library", it.at));
+            return Some(format!(
+                "the mount at `{}` names no library",
+                written_out(&it.at)
+            ));
         }
         if self.mounts.is_empty() {
             return None;
@@ -656,8 +686,10 @@ impl Project {
                 _ => return None,
             };
             Some(format!(
-                "library `{name}` cannot be mounted at `{}` for library `{}`: {why}",
-                it.at, by.name
+                "library `{}` cannot be mounted at `{}` for library `{}`: {why}",
+                written_out(name),
+                written_out(&it.at),
+                written_out(&by.name)
             ))
         })
     }

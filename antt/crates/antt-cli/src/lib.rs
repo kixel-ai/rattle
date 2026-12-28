@@ -1889,6 +1889,41 @@ fn say_the_interfaces(table: &antt_elab::elab::Table) {
     }
 }
 
+/// Never follow a link for writing. The final rename replaces the link itself.
+fn interface_output(path: &str, record: bool) -> std::io::Result<()> {
+    let meta = match std::fs::symlink_metadata(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        other => other?,
+    };
+    if meta.is_symlink() {
+        return Ok(());
+    }
+    if meta.is_file() {
+        let file = std::fs::File::open(path)?;
+        let ours = if record {
+            serde_json::from_reader::<_, serde_json::Value>(std::io::BufReader::new(file))
+                .is_ok_and(|v| {
+                    v["root"].is_string()
+                        && v["wrote"].as_str().is_some_and(|sum| {
+                            sum.len() == 64 && sum.bytes().all(|b| b.is_ascii_hexdigit())
+                        })
+                        && v["read"].is_array()
+                        && v["checked"].is_array()
+                        && v["lines"].is_object()
+                })
+        } else {
+            antt_elab::interface::is_archive(&file)?
+        };
+        if ours {
+            return Ok(());
+        }
+    }
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        format!("refusing to overwrite {path}, which is not an interface output"),
+    ))
+}
+
 /// `antt interface DIR FILE`: checks the modules at DIR, and writes what they show into FILE ([`antt_elab::interface`]).
 fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
     // (a file system may ignore case)
@@ -1897,6 +1932,12 @@ fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
         say(format_args!(
             "antt: {to} looks like a source or project file, so no interface is written over it. Choose a name like `lib.iantt`."
         ));
+        return ExitCode::from(CALLED_INCORRECTLY);
+    }
+    let record_at = format!("{to}.record");
+    let check = || interface_output(to, false).and_then(|()| interface_output(&record_at, true));
+    if let Err(e) = check() {
+        say(format_args!("antt: {to}: {e}"));
         return ExitCode::from(CALLED_INCORRECTLY);
     }
     let (pf, only) = match of_a_folder(std::path::Path::new(dir)) {
@@ -1954,19 +1995,28 @@ fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
     say_the_interfaces(&session.table);
     let met = session.table.interfaces().expect("it wrote one");
     let record = antt_elab::interface::record(&root, &bytes, met);
-    // (A check that has the old file open goes on reading that. And a link in either place is replaced, not written through.)
-    let put = |at: &str, bytes: &[u8]| {
-        let new = format!("{at}.{}.new", std::process::id());
-        // (a run that was killed may have left it)
-        let _ = std::fs::remove_file(&new);
-        let mut file = std::fs::File::create_new(&new)?;
-        (std::io::Write::write_all(&mut file, bytes))
-            .and_then(|()| std::fs::rename(&new, at))
-            .inspect_err(|_| _ = std::fs::remove_file(&new))
+    // Stage both before replacing either, and check again after the project run.
+    // Only clean up files we created. A pre-existing temporary name is not ours.
+    let mut staged = Vec::new();
+    let mut write = || {
+        for (path, data) in [(&record_at[..], &record), (to, &bytes)] {
+            let new = format!("{path}.{}.new", std::process::id());
+            let mut file = std::fs::File::create_new(&new)?;
+            staged.push((new, path));
+            std::io::Write::write_all(&mut file, data)?;
+        }
+        check()?;
+        for (new, path) in &staged {
+            std::fs::rename(new, path)?;
+        }
+        Ok::<_, std::io::Error>(())
     };
-    match put(&format!("{to}.record"), &record).and_then(|()| put(to, &bytes)) {
+    match write() {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
+            for (new, _) in staged {
+                let _ = std::fs::remove_file(new);
+            }
             say(format_args!("antt: {to}: {e}"));
             ExitCode::from(CALLED_INCORRECTLY)
         }
@@ -3610,7 +3660,7 @@ fn front_ends<'a>(
 fn report(file: &str, opts: CheckOptions) -> ExitCode {
     use antt_elab::report::{goal_json, span_json};
     use serde_json::json;
-    let src = match std::fs::read_to_string(file) {
+    let src = match antt_elab::project::module_text(file.as_ref()) {
         Ok(s) => s,
         Err(e) => {
             say(format_args!("antt report: cannot read {file}: {e}"));
@@ -6235,7 +6285,12 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             print_artifact(&file, bytes, out)
         };
     }
-    let src = match std::fs::read_to_string(&file) {
+    let read = if antt_elab::ide::is_surface(&file) {
+        antt_elab::project::module_text(file.as_ref())
+    } else {
+        std::fs::read_to_string(&file)
+    };
+    let src = match read {
         Ok(s) => s,
         Err(e) => {
             say(format_args!("antt: cannot read {file}: {e}"));

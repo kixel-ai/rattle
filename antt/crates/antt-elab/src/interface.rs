@@ -45,6 +45,12 @@ fn length_and_time(file: &std::fs::File) -> std::io::Result<(u64, std::time::Sys
     Ok((it.len(), it.modified()?))
 }
 
+/// Recognise an existing output of any build by its archive directory, without reading all its parts.
+pub fn is_archive(file: &std::fs::File) -> std::io::Result<bool> {
+    let length = file.metadata()?.len();
+    Ok(places(file, length as usize, true).is_ok())
+}
+
 /// The file for `parts` ([`crate::session::HandedBack::parts`]).
 pub fn written(root: &str, parts: &[(String, Vec<u8>)]) -> Vec<u8> {
     antt_formats::archive::written(&crate::artifact::kernel_id(), root, parts)

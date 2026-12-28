@@ -802,3 +802,68 @@ fn a_shared_normal_form_names_what_an_interface_shows() {
     let nf = ["nf", "--shared", "--interfaces", "top/src/Lib.antt", "c"];
     room.is(&nf, 0, "c = s z");
 }
+
+#[test]
+fn existing_unrelated_outputs_survive_an_interface_step() {
+    let room = Room::new("preserved-outputs");
+    room.step("q", "q", &[], UNIT);
+    room.step("q", "q", &[], UNIT);
+    for (path, other) in [("q.iantt.record", "q.iantt"), ("q.iantt", "q.iantt.record")] {
+        let contents = if path.ends_with(".record") {
+            "keep this file"
+        } else {
+            "antt-interface notes"
+        };
+        let original = std::fs::read(room.0.join(path)).unwrap();
+        room.write(path, contents);
+        let before = std::fs::read(room.0.join(other)).unwrap();
+        room.is(&["interface", "q", "q.iantt"], 2, "refusing to overwrite");
+        assert_eq!(
+            std::fs::read(room.0.join(path)).unwrap(),
+            contents.as_bytes()
+        );
+        room.write(path, original);
+        assert_eq!(std::fs::read(room.0.join(other)).unwrap(), before);
+    }
+}
+
+#[test]
+fn linked_parse_errors_do_not_quote_source() {
+    let room = Room::new("linked-refusal");
+    room.library("q", "q", &[], "pub mod Child\n");
+    room.write("plain", "PRIVATE_MARKER !\n");
+    std::os::unix::fs::symlink("../../plain", room.0.join("q/src/Child.antt")).unwrap();
+    room.write("elsewhere/Child.antt", "PRIVATE_MARKER !\n");
+    std::os::unix::fs::symlink("elsewhere", room.0.join("linked")).unwrap();
+    for args in [
+        ["check", "q"],
+        ["check", "q/src/Child.antt"],
+        ["report", "q/src/Child.antt"],
+        ["check", "linked/Child.antt"],
+        ["report", "linked/Child.antt"],
+    ] {
+        let (status, said) = antt(&room.0, &args);
+        assert_ne!(status, Some(0), "{args:?}");
+        assert!(!said.contains("PRIVATE_MARKER"), "{args:?} {said}");
+        assert!(said.contains("symbolic link"), "{args:?} {said}");
+    }
+    room.write("plain", UNIT);
+    room.is(&["check", "q"], 0, "");
+}
+
+#[test]
+fn project_errors_escape_control_characters() {
+    let room = Room::new("quoted-errors");
+    for project in [
+        json!({"name":"a\nb"}),
+        json!({"name":"q","mounts":{"a\u{1b}b":"../b"}}),
+    ] {
+        room.library("b", "b", &[], UNIT);
+        room.library("q", "q", &[], UNIT);
+        room.write("q/antt-project.json", project.to_string());
+        let (status, said) = antt(&room.0, &["check", "q"]);
+        assert_eq!(status, Some(2), "{said}");
+        assert!(!said.contains("a\nb") && !said.contains('\u{1b}'), "{said}");
+        assert!(said.contains("\\u{"), "{said}");
+    }
+}

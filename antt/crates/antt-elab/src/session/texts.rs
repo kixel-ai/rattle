@@ -548,25 +548,29 @@ impl Modules for ProjectModules {
             return Err(why);
         }
         let look = &mut |at: &std::path::Path| self.kept.what_is_at(name, at);
-        let path = self.project.path_by(&m, look);
-        let why = match (self.project.no_module_file(&m, look), path) {
-            (Some(why), _) => why,
-            (None, None) => no_plugin_for(lib),
-            (None, Some(path)) => match self.kept.read(&path) {
-                Ok(src) => {
-                    let text = text(&path, &src);
-                    self.kept.keep_text(name, &path, &src);
-                    return Ok(text);
+        let path = self.project.file_by(&m, look)?.map(|it| it.0);
+        let why = match path {
+            None => no_plugin_for(lib),
+            Some(path) => {
+                if let Some(why) = crate::project::Project::no_module_file(&path, look) {
+                    return Err(why);
                 }
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => format!(
-                    "not found in library `{lib}` (no file {}){}",
-                    path.display(),
-                    self.project
-                        .undeclared_hint(&m)
-                        .map_or(String::new(), |h| format!("; {h}"))
-                ),
-                Err(e) => format!("{}: {e}", path.display()),
-            },
+                match self.kept.read(&path) {
+                    Ok(src) => {
+                        let text = text(&path, &src);
+                        self.kept.keep_text(name, &path, &src);
+                        return Ok(text);
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => format!(
+                        "not found in library `{lib}` (no file {}){}",
+                        path.display(),
+                        self.project
+                            .undeclared_hint(&m)
+                            .map_or(String::new(), |h| format!("; {h}"))
+                    ),
+                    Err(e) => format!("{}: {e}", path.display()),
+                }
+            }
         };
         self.kept.keep_missing(name, true, &why);
         Err(why)
@@ -596,12 +600,12 @@ impl Modules for ProjectModules {
             return None;
         }
         let look = &mut |at: &std::path::Path| self.kept.what_is_at(name, at);
-        let Some(path) = self.project.path_by(&m, look) else {
-            return Some(no_plugin_for(&self.project.libraries[m.library].name));
+        let why = match self.project.file_by(&m, look) {
+            Err(why) => why,
+            Ok(None) => no_plugin_for(&self.project.libraries[m.library].name),
+            Ok(Some((path, false))) => format!("it has no file ({})", path.display()),
+            Ok(Some((path, true))) => crate::project::Project::no_module_file(&path, look)?,
         };
-        let why = (self.project.no_module_file(&m, look)).or_else(|| {
-            (look(&path).is_none()).then(|| format!("it has no file ({})", path.display()))
-        })?;
         self.kept.keep_missing(name, false, &why);
         Some(why)
     }
@@ -1013,7 +1017,7 @@ pub(crate) fn resolver_under(
         }));
     };
     let (root, name) = (from.library, project.name_of(&from));
-    if let Some(why) = project.has_two_files(&from, &mut |at| looked.at(&name, at)) {
+    if let Err(why) = project.file_by(&from, &mut |at| looked.at(&name, at)) {
         let (file, why) = (file(), found::said_by_the_loader(&why));
         return Err(NoModule::of(No::ModuleHasTwoFiles { file, why }));
     }

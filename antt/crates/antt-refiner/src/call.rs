@@ -617,6 +617,9 @@ impl El<'_, '_> {
                     return Err(TypeMismatch::LevelArgumentsNotAfterTheName.at(at));
                 }
             };
+            // A match against the result can supply the argument immediately,
+            // without ever making a blank or running instance search.
+            self.filled_argument |= matches!(is, At::Omitted(_) | At::Instance(_));
             let is = match is {
                 At::Text(e)
                     if matches!(self.tree[e], Text::Blank)

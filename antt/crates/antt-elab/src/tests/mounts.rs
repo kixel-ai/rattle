@@ -363,6 +363,8 @@ fn nothing_stands_once_a_mount_meets_a_child() {
         ("", "", false, true),
         ("", "", false, true),
         ("pub mod M\n", "", false, false),
+        ("pub mod (\n", "", false, false),
+        ("pub data M : Type 0 where\n  bad : (", "", false, false),
         ("", "", false, true),
         ("", "-- no line\n", false, true),
         ("", "mod Own\n", false, true),
@@ -397,6 +399,35 @@ fn nothing_stands_once_a_mount_meets_a_child() {
 }
 
 /// A module above a mount has a `pub` name where the mount's path goes on. Beside a type or what a line brings, the check is refused even with a filled cache.
+/// Even when the ordinary file is visible, a failed lookup at the second
+/// location is not evidence that the module has a unique file.
+#[test]
+fn an_unreadable_second_location_cannot_be_ignored() {
+    let dir = std::env::temp_dir().join(format!("antt-mount-closed-{}", std::process::id()));
+    let project = project_of(&dir, &[("L", &[])]);
+    std::fs::create_dir_all(dir.join("L/M")).unwrap();
+    std::fs::write(dir.join("L/M.antt"), "").unwrap();
+    let m = project.module_named("L.M").unwrap();
+    let inside = dir.join("L/M/Lib.antt");
+    let mut look = |at: &std::path::Path| {
+        if at == inside {
+            Err("permission denied".into())
+        } else {
+            crate::project::what_is_at(at)
+        }
+    };
+    assert_eq!(
+        project.file_by(&m, &mut look).unwrap_err(),
+        "permission denied"
+    );
+    std::fs::write(inside, "").unwrap();
+    let both = project
+        .file_by(&m, &mut crate::project::what_is_at)
+        .unwrap_err();
+    assert!(both.contains("two files"), "{both}");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// Beside a definition the direct path reads the mount, and a path through a row is refused once the mount exists.
 #[test]
 fn a_name_that_a_mount_meets_has_one_meaning() {

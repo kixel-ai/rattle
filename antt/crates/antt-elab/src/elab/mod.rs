@@ -106,6 +106,8 @@ pub struct Global {
     /// for a definition: it is declared with `axiom`. To the kernel, and so to the hashes of its interface and its body, an
     /// axiom and a declaration with holes that stands in by its signature are alike: this is what tells them apart for the cache
     pub axiom: bool,
+    /// Its group, or one it used, depends on a choice that must not enter an axiom.
+    pub not_explicit: bool,
     /// for a definition: it is marked `pattern`
     pub pattern: bool,
     /// for a definition: it is marked `instance`
@@ -141,6 +143,7 @@ impl Global {
             unfoldable: false,
             private: false,
             axiom: false,
+            not_explicit: false,
             pattern: false,
             instance: false,
             lends: Vec::new(),
@@ -2006,6 +2009,7 @@ impl Table {
                 unfoldable: false,
                 private: false,
                 axiom: false,
+                not_explicit: false,
                 pattern: false,
                 instance: false,
                 lends: Vec::new(),

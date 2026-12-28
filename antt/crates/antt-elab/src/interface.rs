@@ -196,10 +196,22 @@ impl std::io::Read for Stretch<'_> {
 }
 
 /// The files `X.iantt` in and below `src`, the source root of `library`; each with the module that its place names.
-fn standing_in(src: &Path, library: &str) -> Vec<(String, PathBuf)> {
+fn standing_in(src: &Path, library: &str) -> Result<Vec<(String, PathBuf)>, String> {
     let (mut folders, mut found) = (vec![(library.to_string(), src.to_path_buf())], Vec::new());
     while let Some((module, folder)) = folders.pop() {
-        for it in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let bad = |e| format!("cannot inspect {} for interfaces: {e}", folder.display());
+        let entries = match std::fs::read_dir(&folder) {
+            Err(e)
+                if folder == src
+                    && e.kind() == std::io::ErrorKind::NotFound
+                    && crate::project::what_is_at(src)?.is_none() =>
+            {
+                continue;
+            }
+            entries => entries.map_err(bad)?,
+        };
+        for entry in entries {
+            let it = entry.map_err(bad)?;
             let name = it.file_name();
             let Some(name) = name.to_str() else { continue };
             let child = name.strip_suffix(".iantt");
@@ -210,12 +222,12 @@ fn standing_in(src: &Path, library: &str) -> Vec<(String, PathBuf)> {
             let below = (format!("{module}.{plain}"), it.path());
             match child {
                 Some(_) => found.push(below),
-                None if it.file_type().is_ok_and(|it| it.is_dir()) => folders.push(below),
+                None if it.file_type().map_err(bad)?.is_dir() => folders.push(below),
                 None => {}
             }
         }
     }
-    found
+    Ok(found)
 }
 
 /// The interfaces that `project` mounts, and those that stand in its libraries' trees if `how` looks for them, with the modules that are then not at hand. `None`: it has none.
@@ -223,9 +235,9 @@ fn standing_in(src: &Path, library: &str) -> Vec<(String, PathBuf)> {
 pub(crate) fn of(
     (project, looked): (&Project, &crate::project::Looked),
     (how, writes): (&Taken, &[&String]),
-    is_named: &mut dyn FnMut(&str) -> bool,
+    is_named: &mut dyn FnMut(&str) -> Result<bool, String>,
 ) -> Result<Option<Plugins>, String> {
-    let has_a_file = |name: &str| looked.a_file_of(name, project) == Some(true);
+    let has_a_file = |name: &str| looked.a_file_of(name, project).map(|it| it == Some(true));
     let (mut files, mut absent) = (BTreeMap::new(), BTreeSet::new());
     for library in &project.libraries {
         if let Source::Interface { file } = &library.source {
@@ -235,12 +247,13 @@ pub(crate) fn of(
         let src = library
             .src()
             .filter(|_| !matches!(how, Taken::No | Taken::Mounted));
-        for (module, file) in src.map_or(Vec::new(), |src| standing_in(src, &library.name)) {
+        let Some(src) = src else { continue };
+        for (module, file) in standing_in(src, &library.name)? {
             // (Once a folder's interface replaces its texts, the checks above read this file. The file of another module may be mounted.)
             let below =
                 |root: &&String| root.contains('.') && module.starts_with(&format!("{root}."));
             let its_own = || Interface::read(&file, false).map_or(true, |it| it.root == module);
-            if !has_a_file(&module) && is_named(&module) {
+            if !has_a_file(&module)? && is_named(&module)? {
                 files.insert(file, Some(module));
             } else if writes.iter().any(below) && its_own() {
                 let file = file.display();
@@ -275,8 +288,12 @@ pub(crate) fn of(
             };
             if project.libraries[library].src().is_some() {
                 let above = name.match_indices('.').map(|(dot, _)| &name[..dot]);
-                let mut down = above.chain([&**name]).skip(1);
-                absent.extend(down.find(|it| !has_a_file(it)).map(str::to_string));
+                for module in above.chain([&**name]).skip(1) {
+                    if !has_a_file(module)? {
+                        absent.insert(module.to_string());
+                        break;
+                    }
+                }
             }
         }
         below.push(Below {

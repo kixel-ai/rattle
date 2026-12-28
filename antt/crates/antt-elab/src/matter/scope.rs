@@ -376,6 +376,8 @@ pub enum Finding in Scope {
     UnfoldingLineUnderAnAxiom = "unfolding-line-under-an-axiom" { axiom: NamedItem },
     /// An axiom stands in a `mutual` block.
     AxiomInAMutualBlock = "axiom-in-a-mutual-block",
+    /// An axiom or a declaration it uses depends on a choice made by elaboration.
+    AxiomNeedsExplicitTerms = "axiom-needs-explicit-terms",
     /// A member of a `mutual` block is marked `unfoldable` or `abbrev`: the mark stands on the block.
     MarkOnAMemberOfAMutualBlock = "mark-on-a-member-of-a-mutual-block" { mark: MarkOfABody },
     /// A fixity line names what is no operator's name.
@@ -3462,6 +3464,9 @@ impl Worded for Finding {
             Finding::UnfoldingLineUnderAnAxiom { axiom } => {
                 ticked(to, axiom);
                 to.words(" is an axiom, which has no body, so there is nothing for an `unfolding` line to unfold in: remove the line");
+            }
+            Finding::AxiomNeedsExplicitTerms => {
+                to.words("an axiom and the declarations it uses must give all arguments explicitly and avoid tactics, `unfold … in` and signs of unavailable operators");
             }
             Finding::AxiomInAMutualBlock => {
                 to.words("an axiom stands by itself, and is no member of a `mutual` block: move it above the block");

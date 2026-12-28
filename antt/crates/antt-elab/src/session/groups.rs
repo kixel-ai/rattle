@@ -720,6 +720,7 @@ impl Elaborating {
                 .collect(),
             _ => Default::default(),
         };
+        let not_explicit = std::cell::Cell::new(false);
         let promised_row = self.ahead.resumed.as_ref().map(|it| it.row);
         let instances: crate::hash::Set<TokIx> = match &group.kind {
             ScopedKind::Mutual(members) => &members[..],
@@ -760,6 +761,7 @@ impl Elaborating {
                     unfoldable: group.sealing.unfoldable,
                     private: group.private || private_members.contains(&tok),
                     axiom: group.sealing.axiom && matches!(kernel, KernelRef::Def(_)),
+                    not_explicit: not_explicit.get(),
                     pattern: group.sealing.pattern && kind == GlobalKind::Def,
                     instance: instances.contains(&tok),
                     lends: lent_through(tk, group, tok),
@@ -771,8 +773,10 @@ impl Elaborating {
                 let g = match declared.next() {
                     None if let Some(g) = promised_row => {
                         #[expect(clippy::disallowed_methods, reason = "the group's own row")]
-                        let promised = table.whatever_the_stand(g).kernel;
-                        match promised == row.kernel {
+                        let promised = table.whatever_the_stand(g);
+                        match promised.kernel == row.kernel
+                            && promised.not_explicit == row.not_explicit
+                        {
                             true => table.keep(g),
                             false => table.break_promise(g, row),
                         }
@@ -813,6 +817,7 @@ impl Elaborating {
             {
                 let (outcome, caught) = outcome.take().expect("taken once");
                 self.caught.borrow_mut().extend(caught);
+                not_explicit.set(outcome.not_explicit);
                 self.help_and_commit(tk, scope, outcome, Some(group), &mut enter);
             }
             // a `ruleset`: nothing for the kernel, and nothing is elaborated; the members are read off the list and kept in the row
@@ -925,7 +930,7 @@ impl Elaborating {
                         }
                         enter_unadmitted(group, scope, &mut self.table, &mut enter);
                     } else {
-                        self.elaborate(tk, scope, (group, declared), &mut enter);
+                        self.elaborate(tk, scope, (group, declared), &mut enter, &not_explicit);
                     }
                 } else if members
                     .iter()
@@ -983,7 +988,7 @@ impl Elaborating {
                         }
                         enter_unadmitted(group, scope, &mut self.table, &mut enter);
                     } else {
-                        self.elaborate(tk, scope, (group, declared), &mut enter);
+                        self.elaborate(tk, scope, (group, declared), &mut enter, &not_explicit);
                     }
                 } else {
                     // data declarations and definitions in one block: refused whole — at the first
@@ -1167,7 +1172,7 @@ impl Elaborating {
                     enter_unadmitted(group, scope, &mut self.table, &mut enter);
                 }
             }
-            _ => self.elaborate(tk, scope, (group, declared), &mut enter),
+            _ => self.elaborate(tk, scope, (group, declared), &mut enter, &not_explicit),
         }
         Ok(entered)
     }

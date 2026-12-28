@@ -818,15 +818,15 @@ impl Kept {
         &mut self,
         module: &str,
         path: &std::path::Path,
-    ) -> Option<std::fs::FileType> {
+    ) -> Result<Option<std::fs::FileType>, String> {
         if let Some(known) = self.paths.get(path) {
-            return *known;
+            return Ok(*known);
         }
-        let now = self.looked.at(module, path);
+        let now = self.looked.at(module, path)?;
         if self.sources.is_some() {
             self.paths.insert(path.to_path_buf(), now);
         }
-        now
+        Ok(now)
     }
 
     pub fn forget(&mut self) {
@@ -1647,7 +1647,13 @@ impl Tree {
             let both = lacks.then(|| self.its_part_has_names_under(above, next));
             both.flatten().or_else(|| match self.children_stated(above, resolve) {
                 Ok(all) if line_of(&all, next).is_some() => None,
-                it if (lacks || it.is_err()) && text_of(above, resolve).is_err() => None,
+                it if (lacks || it.is_err()) && text_of(above, resolve).is_err() => {
+                    match Self::has_source(above, resolve) {
+                        Err(why) => Some(why),
+                        Ok(Some(true)) => Some(cannot_be_seen(above, next, &"cannot read its text")),
+                        Ok(_) => None,
+                    }
+                }
                 Ok(_) => {
                     let [of, it] = [above, next].map(crate::names::written);
                     Some(format!(
@@ -1660,13 +1666,32 @@ impl Tree {
         below.or_else(|| name.match_indices('.').find_map(on_the_way))
     }
 
-    /// Whether each module above `name` whose children can be told lists the one on the way.
-    pub(super) fn is_named(&mut self, name: &str, resolve: &mut Resolve<'_>) -> bool {
-        name.match_indices('.').all(|(dot, _)| {
+    /// A missing parent can belong to another step. An unreadable one cannot.
+    pub(super) fn is_named(
+        &mut self,
+        name: &str,
+        resolve: &mut Resolve<'_>,
+    ) -> Result<bool, String> {
+        for (dot, _) in name.match_indices('.') {
+            let above = &name[..dot];
             let next = antt_text::show::first_name(&name[dot + 1..]);
-            let all = self.children_stated(&name[..dot], resolve);
-            all.ok().is_none_or(|all| line_of(&all, next).is_some())
-        })
+            match self.children_stated(above, resolve) {
+                Ok(all) if line_of(&all, next).is_none() => return Ok(false),
+                Err(why) if Self::has_source(above, resolve)? == Some(true) => {
+                    return Err(cannot_be_seen(above, next, &why));
+                }
+                _ => {}
+            }
+        }
+        Ok(true)
+    }
+
+    fn has_source(name: &str, resolve: &mut Resolve<'_>) -> Result<Option<bool>, String> {
+        let looked = (resolve.kept()).map_or_else(Default::default, |it| it.looked.clone());
+        match resolve.project() {
+            Some((project, _)) => looked.a_file_of(name, project),
+            None => Ok(None),
+        }
     }
 
     /// The lines that were read in the modules `checked`, the `pub` ones of `shown`, and those on the way to `checked` and to `parts`.
@@ -2314,25 +2339,33 @@ impl Tree {
             let why = match child {
                 None => (self.meets_a_child(at, by, resolve).map(str::to_string))
                     .or_else(|| self.meets_a_name((at, by), &mut offered, resolve))?,
-                Some(child) => Self::meets_a_module(child, resolve)?.to_string(),
+                Some(child) => Self::meets_a_module(child, resolve)?,
             };
             Some(format!(
                 "library `{by}` has a library mounted at `{at}`, {why}"
             ))
         });
-        // (a text that was asked above, lies here and can't be read may declare what a mount stands on)
-        let looked = (resolve.kept()).map_or_else(Default::default, |it| it.looked.clone());
-        let mut unseen = self.lines.mods.sorted().filter(|it| it.1.is_err());
+        // A failed header scan is as inconclusive as a failed read. Re-reading
+        // the bytes alone cannot establish that there was no competing child.
         refused.or_else(|| {
-            unseen.find_map(|(it, _)| {
-                let there = looked.a_file_of(it, resolve.project()?.0)?;
-                (there && !resolve.plugins().lack(it)).then_some(())?;
-                let why = text_of(it, resolve).err()?;
-                Some(format!(
-                    "antt cannot see whether a library is mounted on a name of module `{it}`: {why}"
-                ))
+            self.lines.mods.sorted().find_map(|(it, children)| {
+                let why = children.as_ref().err()?;
+                Self::unseen_at_mount(it, why, resolve)
             })
         })
+    }
+
+    fn unseen_at_mount(module: &str, why: &str, resolve: &mut Resolve<'_>) -> Option<String> {
+        if resolve.plugins().lack(module) {
+            return None;
+        }
+        match Self::has_source(module, resolve) {
+            Ok(Some(true)) => Some(format!(
+                "antt cannot see whether a library is mounted on a name of module `{module}`: {why}"
+            )),
+            Ok(_) => None,
+            Err(why) => Some(why),
+        }
     }
 
     /// Of the mount `at` at the top of the tree of `by`: that a module declares a child there too, or that it lies in a library which is mounted as a child.
@@ -2369,7 +2402,7 @@ impl Tree {
     fn meets_a_name(
         &mut self,
         (at, by): (&str, &str),
-        known: &mut Map<String, Vec<String>>,
+        known: &mut Map<String, Result<Vec<String>, String>>,
         resolve: &mut Resolve<'_>,
     ) -> Option<String> {
         let mounts = resolve.mounts(by);
@@ -2383,6 +2416,10 @@ impl Tree {
             let no_child = matches!(self.child(&above, next, &above, resolve), Ok(None));
             let offered =
                 (known.entry(above)).or_insert_with_key(|above| self.offered_by(above, resolve));
+            let offered = match offered {
+                Ok(names) => names,
+                Err(why) => return Some(why.clone()),
+            };
             (no_child && offered.iter().any(|it| it == next)).then(|| format!(
                 "and module `{}` has a type, a constructor, a rule set, a block or a `pub` import named `{next}`: move the mount, or rename that item",
                 &at[..dot]
@@ -2392,16 +2429,22 @@ impl Tree {
     }
 
     /// The names that the text of `of` passes on, or declares `pub` as anything but a definition. (What a plug-in fills a module with is not known here, nor is a module of which there is only a part.)
-    fn offered_by(&mut self, of: &str, resolve: &mut Resolve<'_>) -> Vec<String> {
+    fn offered_by(&mut self, of: &str, resolve: &mut Resolve<'_>) -> Result<Vec<String>, String> {
         use crate::exports::What;
         let (mut work, mut met) = (vec![of.to_string()], std::collections::BTreeSet::new());
         let mut offered = Vec::new();
         while let Some(module) = work.pop() {
             let Ok(Some(header)) = self.header_of(&module, resolve) else {
+                if let Some(why) = Self::unseen_at_mount(&module, "cannot read the header", resolve)
+                {
+                    return Err(why);
+                }
                 continue;
             };
-            let parsed = header.of_a_text.then(|| self.parsed(&module, resolve));
-            if let Some((src, toks, cst)) = parsed.flatten() {
+            if header.of_a_text {
+                let (src, toks, cst) = self.parsed(&module, resolve).ok_or_else(|| format!(
+                    "cannot determine the names of module `{module}` because its text does not parse"
+                ))?;
                 let declared = crate::exports::list(&module, &src, &toks, &cst).into_iter();
                 let declared = declared
                     .filter(|it| module != of || !matches!(it.what, What::Def | What::Unfolding));
@@ -2436,26 +2479,28 @@ impl Tree {
                 offered.extend((path.public && !path.local.is_empty()).then(|| path.local.clone()));
             }
         }
-        offered
+        Ok(offered)
     }
 
     /// Of a mount that is the child `whole` in its library's own tree: that something else lies there. (Not of a library that is not at hand. One that no line declares leads nowhere, and harms nothing.)
-    fn meets_a_module(whole: &str, resolve: &mut Resolve<'_>) -> Option<&'static str> {
+    fn meets_a_module(whole: &str, resolve: &mut Resolve<'_>) -> Option<String> {
         if resolve.plugins().lack(whole) {
             return None;
         }
-        let looked = (resolve.kept()).map_or_else(Default::default, |it| it.looked.clone());
-        let has_a_file = |(project, _)| looked.a_file_of(whole, project);
-        let taken = resolve.project().and_then(has_a_file).unwrap_or_else(|| {
-            resolve.no_module(whole).is_none()
-                || resolve.wants_its_text(whole)
-                || resolve
-                    .children_given(whole)
-                    .is_some_and(|all| !all.is_empty())
-        });
-        taken.then_some(
-            "where a module lies too: a module comes from one place, so move one of the two",
-        )
+        let taken = match Self::has_source(whole, resolve) {
+            Err(why) => return Some(why),
+            Ok(Some(there)) => there,
+            Ok(None) => {
+                resolve.no_module(whole).is_none()
+                    || resolve.wants_its_text(whole)
+                    || resolve
+                        .children_given(whole)
+                        .is_some_and(|all| !all.is_empty())
+            }
+        };
+        taken.then(|| {
+            "where a module lies too: a module comes from one place, so move one of the two".into()
+        })
     }
 
     /// [`Tree::find`] for `path`, whose first name nothing in the scope of `from` hides; with the path from a library's name on. A path that an author wrote goes by the mounts

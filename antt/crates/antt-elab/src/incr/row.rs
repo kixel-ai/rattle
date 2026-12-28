@@ -96,6 +96,7 @@ row! {
         private: bool = |x| *x;
         /// [`crate::elab::Global::axiom`]
         axiom: bool = |x| *x;
+        not_explicit: bool = |x| *x;
         /// [`crate::elab::Global::pattern`]
         pattern: bool = |x| *x;
         /// [`crate::elab::Global::instance`]
@@ -377,6 +378,10 @@ impl Writer<'_> {
         for crate::elab::Listed { name, way, fixity } in names {
             self.s(&format!("{name} {} {fixity:?}", way.join(".")));
         }
+    }
+
+    fn not_explicit(&self, not_explicit: bool) {
+        self.s(if not_explicit { "not-explicit" } else { "" });
     }
 
     fn axiom(&self, axiom: bool) {

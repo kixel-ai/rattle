@@ -582,6 +582,7 @@ fn once(
     }
     let [all, open] = [el.m.blanks_made(), el.m.open_blanks()].map(|it| it[0]);
     made.blanks = (all, all - open);
+    made.filled_argument = el.filled_argument;
     // Telling changes no verdict.
     made.carried = el.matches.carried();
     let holes = el.holes_met() > 0;
@@ -723,6 +724,7 @@ impl<'a, 'h> El<'a, 'h> {
             sees: looks,
             tactics,
             mode,
+            filled_argument: false,
             wording: false,
             guessing: false,
             sketch: false,

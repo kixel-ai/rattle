@@ -252,6 +252,7 @@ impl Elaborating {
         enter: &mut Enter<'_>,
     ) {
         let FunctionOutcome {
+            not_explicit: _,
             name,
             report,
             mut info,

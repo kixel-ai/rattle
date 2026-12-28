@@ -37,6 +37,59 @@ impl Qualified {
 }
 
 impl<'a, 't> Scoper<'a, 't> {
+    /// Keep ordinary notation definitions legal, including ones written with
+    /// their own signs. But an axiom must not depend on how a sequence groups
+    /// after losing a candidate, even when a different operator wins.
+    pub(super) fn note_refused_sign(&mut self, sign: &str) {
+        let section = sign.contains(atoms::HOLE);
+        let part = if section {
+            let Some(part) = atoms::atoms(sign).next() else {
+                return;
+            };
+            part
+        } else {
+            sign
+        };
+        let refused = |name: &str| {
+            (!section || fixity::section_of(sign, name).is_some())
+                && self.lookup_local(name).is_none()
+                && self.is_refused_here(name)
+        };
+        let hidden = self.hidden.with_sign(part).any(refused);
+        let covered = self.frames.outward().any(|(_, frame)| {
+            frame
+                .signs_below
+                .get(part)
+                .is_some_and(|names| names.any(|name| refused(name)))
+        });
+        if hidden || covered {
+            self.group_mut().raw_ast().used_refused_sign();
+        }
+    }
+
+    /// The first sign behind a qualifier can itself resolve as a field or a
+    /// plain name. Check the operator path that the host would have refused.
+    pub(super) fn note_refused_path(&mut self, text: &str) {
+        if self.behind.is_empty() {
+            return;
+        }
+        let Some((prefix, sign)) = text.rsplit_once('.') else {
+            return;
+        };
+        let refused = self.behind.any(|(_, name), (lent, _)| {
+            let op = name.rsplit('.').next().unwrap_or(name);
+            matches!(lent, Lent::Refused(_))
+                && fixity::is_operator_name(op)
+                && atoms::atoms(op).next() == Some(sign)
+                && self
+                    .lent_as(&format!("{prefix}.{op}"))
+                    .is_some_and(|it| matches!(it.means, Lent::Refused(_)))
+        });
+        if refused {
+            self.group_mut().raw_ast().used_refused_sign();
+        }
+    }
+
     /// Runs `read` on one sequence. An operator written behind a module counts in that sequence alone.
     pub(super) fn a_sequence<T>(&mut self, read: impl FnOnce(&mut Self) -> T) -> T {
         let from = self.qualified.0.len();

@@ -2046,11 +2046,8 @@ fn walk_antt(
 ) -> std::io::Result<()> {
     let mut entries = Vec::new();
     for entry in std::fs::read_dir(dir)? {
-        match entry.and_then(|e| Ok((e.path(), e.file_type()?))) {
-            // (it has gone since the folder was listed)
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            entry => entries.push(entry?),
-        }
+        let entry = entry?;
+        entries.push((entry.path(), entry.file_type()?));
     }
     entries.sort_by(|a, b| a.0.cmp(&b.0));
     for (p, t) in entries {

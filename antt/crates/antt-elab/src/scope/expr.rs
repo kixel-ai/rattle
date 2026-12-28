@@ -1132,6 +1132,9 @@ impl<'a, 't> Scoper<'a, 't> {
         start: usize,
     ) -> SResult<SeqItem> {
         let span = self.item_span(it);
+        if let Item::QName(t) = it {
+            self.note_refused_path(self.text(*t));
+        }
         Ok(match it {
             Item::Name(t) | Item::QName(t)
                 if let Some((_, g, at)) = self.head_of_a_line.clone().filter(|it| it.0 == *t) =>
@@ -1141,6 +1144,7 @@ impl<'a, 't> Scoper<'a, 't> {
             }
             Item::Name(t) => {
                 let text = self.text(*t);
+                self.note_refused_sign(text);
                 // (escaped or not: `«then»` and `then` are one atom)
                 if self.ops_at(start).is_part(text) {
                     self.uses_the_operators_with_the_part(text);

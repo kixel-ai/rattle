@@ -3619,7 +3619,7 @@ pub(super) mod of_a_plugin {
                 libraries: vec![
                     library("top", deps),
                     library("Far", &[]),
-                    library("Fi", &[1]),
+                    library("Fi", &[1, 3]),
                     library("Oth", &[]),
                 ],
                 native_extensions: Vec::new(),
@@ -3647,7 +3647,11 @@ pub(super) mod of_a_plugin {
                 };
                 let c = check_modules(&["top".into()], &mut resolve, opts).expect("it opens");
                 let top = c.module("top").expect("reported");
-                let stop = top.stopped.as_ref().map(|e| e.words().into_owned());
+                let stop = c
+                    .module("Fi.M")
+                    .and_then(|m| m.stopped.as_ref())
+                    .or(top.stopped.as_ref())
+                    .map(|e| e.words().into_owned());
                 (top.accepted(), stop.unwrap_or_default())
             })
         };
@@ -3662,6 +3666,11 @@ pub(super) mod of_a_plugin {
             (child, None, "module `Far.S`: "),
             ("mod S\n", Some(sound.as_bytes()), "is private to `Far`"),
             ("", Some(sound.as_bytes()), "module `Far.S`: "),
+            (
+                child,
+                Some(b"pub set : Type 0\nset = Unit {0}\n"),
+                "needs the set `Far.S.set`",
+            ),
             (child, Some(renamed.as_bytes()), "needs the set `Far.S.set`"),
             (child, Some(private.as_bytes()), "needs the set `Far.S.set`"),
             (on_a_cycle, Some(b"use Far\n"), "module `Far"),
@@ -3685,6 +3694,14 @@ pub(super) mod of_a_plugin {
         for root in [&block[..], v] {
             assert!(!check(root, None, ("Fi.M.T", &[1, 2])).0, "{root}");
         }
+        // Far used to disappear entirely from the host's imports here. In that
+        // case the tactic took the caller's V instead, making same pass.
+        leaves.set(&["Fi.T.{first}", "Oth.{V}"]);
+        let (accepted, stop) = check(v, None, ("Fi.M.T", &[1, 2]));
+        assert!(
+            !accepted && stop.contains("needs the set `Far.S.set`"),
+            "{stop}"
+        );
         let (_, in_a_probe) = check(child, None, ("{! first V !}", &[1, 2]));
         assert_eq!(in_a_probe, "");
         let _ = std::fs::remove_dir_all(&dir);

@@ -191,12 +191,13 @@ impl PartialEq for Ast {
         let Ast {
             nodes,
             made,
-            // (of what `seldom` holds, only `brought` and `level_bounds` are compared)
+            // (of what `seldom` holds, compare `brought`, `level_bounds` and `refused_operator`)
             seldom: _,
             tree: _,
         } = self;
         (nodes, made, self.brought()) == (&other.nodes, &other.made, other.brought())
             && self.level_bounds() == other.level_bounds()
+            && self.used_refused_operator() == other.used_refused_operator()
     }
 }
 
@@ -205,6 +206,8 @@ impl Eq for Ast {}
 /// [`Ast::seldom`].
 #[derive(Clone, Debug, Default)]
 struct Seldom {
+    /// A sign was read while an operator with that sign was unavailable.
+    refused_operator: bool,
     /// the nodes that stand for the members of sets ([`Ast::bring`]), in rising order: they stand in no text
     brought: Vec<TmRef>,
     /// The nodes that antt made for what the text means and does not write ([`Ast::made_for_no_text`]), in rising order: what a look-up goes by, the operator of a `do` block, the rest
@@ -584,6 +587,14 @@ impl Ast {
 
     pub(crate) fn guests(&self) -> &[Guest] {
         self.seldom.as_deref().map_or(&[], |few| &few.guests)
+    }
+
+    pub(crate) fn used_refused_sign(&mut self) {
+        self.seldom_mut().refused_operator = true;
+    }
+
+    pub(crate) fn used_refused_operator(&self) -> bool {
+        self.seldom.as_ref().is_some_and(|it| it.refused_operator)
     }
 
     /// The lists, to add to. (Whoever has nothing to add does not ask: the box is made here.)
@@ -1002,6 +1013,7 @@ impl Ast {
         }
         if let Some(theirs) = &other.seldom {
             let mine = self.seldom_mut();
+            mine.refused_operator |= theirs.refused_operator;
             (mine.unwritten).extend(theirs.unwritten.iter().map(|r| TmRef(r.0 + shift)));
             (mine.whole_paths).extend(theirs.whole_paths.iter().map(|r| TmRef(r.0 + shift)));
             (mine.blocks).extend(

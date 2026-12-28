@@ -103,6 +103,7 @@ impl Out {
 
 /// One run over one group.
 struct El<'a, 'h> {
+    filled_argument: bool,
     m: &'a mut Machine<'h>,
     tree: &'a Tree,
     looks: &'a dyn Looks,

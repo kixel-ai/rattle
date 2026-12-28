@@ -16,9 +16,27 @@ use antt_tree::looks::Mark;
 use antt_tree::made::{About, Answer, Ask, Hole, HoleIs, Made, Mode, Part, Role, Signature, What};
 use antt_values::limit::caught;
 
+fn uses_unavailable_sign(group: &Scoped) -> bool {
+    let mut work = vec![group];
+    while let Some(it) = work.pop() {
+        if it.ast.used_refused_operator() {
+            return true;
+        }
+        match &it.kind {
+            ScopedKind::Mutual(ms) => work.extend(ms),
+            ScopedKind::Function { clauses, .. } => {
+                work.extend(clauses.iter().flat_map(|c| &c.where_))
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
 /// What the group in hand has put.
 #[derive(Default)]
 pub(super) struct Door {
+    not_explicit: bool,
     /// what the run evaluates with
     copy: Option<std::sync::Arc<crate::values::Loaded>>,
     /// the run is made for its recursive calls alone, and a tactic's no is passed over
@@ -443,6 +461,7 @@ impl Elaborating {
             Ok(Err(met)) => at_a_limit(antt_refiner::limit_of(met)),
             Err(met) => at_a_limit(limit(Limit::of(met.resource))),
         };
+        host.el().borrow_mut().door.not_explicit |= host.not_explicit.get() || made.filled_argument;
         host.el().borrow_mut().door.dear_calls = tactics.dearest(tree);
         if made.broke.is_empty() {
             cores.lock().expect("no panic").push((thread, worker));
@@ -884,6 +903,7 @@ impl Elaborating {
         scope: &mut GlobalTable,
         (group, declared): (&Scoped, &Declared),
         enter: &mut Enter<'_>,
+        not_explicit: &std::cell::Cell<bool>,
     ) {
         let ask = match self.ahead.turn {
             _ if declared.ahead => Ask::UpToTheOpen,
@@ -907,6 +927,7 @@ impl Elaborating {
         if let ScopedKind::Mutual(_) = group.kind {
             declared.was_ahead(tk, group);
         }
+        not_explicit.set(ran.door.not_explicit);
         self.take(tk, scope, (group, ask), ran, enter);
     }
 
@@ -1008,7 +1029,9 @@ impl Elaborating {
         if let ScopedKind::Function { clauses, .. } = &mut alone.kind {
             clauses.clear();
         }
-        self.function_by_the_core(tk, &alone)
+        // This synthetic assumption only checks the signature of an ordinary definition.
+        let ran = self.run_as(tk, &alone, Ask::Whole, self.allow_holes, false);
+        self.outcome(tk, &alone, ran)
     }
 
     /// The run in which each probe but `filled` is a bare hole, unless no type is known there: then its contents are part of the text.
@@ -1134,9 +1157,20 @@ impl Elaborating {
 
     /// One run, told. What it has put stays unless it was refused. A panic in it refuses the group.
     fn run(&mut self, tk: Toks<'_>, group: &Scoped, ask: Ask, allow_holes: bool) -> Ran {
+        self.run_as(tk, group, ask, allow_holes, group.sealing.axiom)
+    }
+
+    fn run_as(
+        &mut self,
+        tk: Toks<'_>,
+        group: &Scoped,
+        ask: Ask,
+        allow_holes: bool,
+        declared_axiom: bool,
+    ) -> Ran {
         let around = std::mem::take(&mut self.door);
         self.door.holds_calls = around.holds_calls;
-        let run = || self.run_or_break(tk, group, ask, allow_holes);
+        let run = || self.run_or_break(tk, group, ask, allow_holes, declared_axiom);
         let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run));
         let ran = ran.unwrap_or_else(|unwound| {
             let stopped = self.stopped_by_unwinding(unwound);
@@ -1189,7 +1223,14 @@ impl Elaborating {
         }
     }
 
-    fn run_or_break(&mut self, tk: Toks<'_>, group: &Scoped, ask: Ask, allow_holes: bool) -> Ran {
+    fn run_or_break(
+        &mut self,
+        tk: Toks<'_>,
+        group: &Scoped,
+        ask: Ask,
+        allow_holes: bool,
+        declared_axiom: bool,
+    ) -> Ran {
         let caught_before = self.caught.borrow().len();
         let fillings = match self.gather {
             // (a group that may have a record does not touch it)
@@ -1342,6 +1383,13 @@ impl Elaborating {
         let bare = finding::Matter::CannotInfer(finding::CannotInfer::BareHoleWhereNoTypeIsKnown);
         let no_type_at = { refusals }.find(|it| it.matter == bare);
         let no_type_at = no_type_at.map(|it| crate::elab::shows::told::span(it.at));
+        // The lowered tree includes module parameters, mutual members and local
+        // definitions. Inspect the syntax even if evaluation never visits a branch.
+        self.door.not_explicit |= uses_unavailable_sign(group)
+            || (0..tree.tms()).any(|i| {
+                use antt_tree::syntax::{Tm, TmId};
+                matches!(tree[TmId::new(i)], Tm::Call(_) | Tm::Unfold(..) | Tm::Blank)
+            });
         trees().push(tree);
         // (a data type or a record stands though what is derived from it does not)
         let stands = {
@@ -1383,6 +1431,12 @@ impl Elaborating {
             made.holes.is_empty() && made.unsolved.is_empty() || made.rows.iter().any(admitted);
         let stays = made.stop.is_none() && whole || stands;
         let stays = stays && (broke.is_none() || made.stop.is_some());
+        let refuse_axiom = declared_axiom
+            && self.door.not_explicit
+            && stays
+            && made.holes.is_empty()
+            && made.unsolved.is_empty();
+        let stays = stays && !refuse_axiom;
         if broke.is_some() && !stays {
             (made.rows.iter_mut()).for_each(|row| row.kernel = antt_tree::rows::Kernel::Unadmitted);
         }
@@ -1469,6 +1523,12 @@ impl Elaborating {
         figs.add_kernel(door.took);
         figs.steps.generated = door.generated;
         let mut told = told.unwrap_or_else(telling::nothing);
+        if refuse_axiom {
+            told.result = Err(ElabError::of(
+                first_place(tk, group),
+                crate::matter::scope::Finding::AxiomNeedsExplicitTerms,
+            ));
+        }
         if let Some(what) =
             broke.filter(|_| !told.result.as_ref().is_err_and(ElabError::blames_antt))
         {
@@ -1683,6 +1743,7 @@ impl Elaborating {
         }
         FunctionOutcome {
             name,
+            not_explicit: ran.door.not_explicit,
             report,
             info: built.info,
             filled: built.filled,

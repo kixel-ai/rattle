@@ -498,6 +498,10 @@ impl El<'_, '_> {
         what: BlankOrigin,
         role: Role,
     ) -> (BlankId, Out) {
+        self.filled_argument |= matches!(
+            what,
+            BlankOrigin::Implicit { .. } | BlankOrigin::Field { .. }
+        );
         // (a let is its value to a blank that the unifier solves)
         let k = match role {
             Role::Free => self.m.outer(cx.k, cx.k.bound),

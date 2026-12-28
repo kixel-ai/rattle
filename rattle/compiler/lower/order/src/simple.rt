@@ -84,7 +84,7 @@ impl SimpleTypes {
 
     /// Lowering gives a `char` no niche, so an enum can't count on one. A struct still sorts as if it
     /// had one, which doesn't change its size.
-    fn declare_char(&mut self, has_niche: bool) {
+    pub(crate) fn declare_char(&mut self, has_niche: bool) {
         let valid = if has_niche {
             Some((0, char::MAX as u64))
         } else {

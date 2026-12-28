@@ -40,6 +40,7 @@ pub fn fits_packed(
     };
     check_none_is_aligned(items, item, definition)?;
     held.add_held(items, item, true);
+    held.declare_char(false);
 
     for variant in definition.variants() {
         for layout in held.layouts_of(item.table(), variant) {
@@ -58,6 +59,7 @@ pub fn fits_union(items: &Items, item: &Item, held: &mut SimpleTypes) -> Result<
     };
     let tag = definition.tag().and_then(size_of).ok_or(Misfit::Unknown)?;
     held.add_held(items, item, true);
+    held.declare_char(false);
 
     let (mut firsts, mut greatest) = (Vec::new(), 1u64);
     for variant in definition.variants() {

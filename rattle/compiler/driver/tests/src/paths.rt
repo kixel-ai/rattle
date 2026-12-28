@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What a `#[path]` may not lead to.
+//! What a `#[path]`, an `include_str!` or an `include_bytes!` may not lead to.
 
 use driver::{Change, Session};
 use engine::Mode;
@@ -52,6 +52,57 @@ fn a_path_stays_in_the_crate() {
         assert_eq!(load_error(&files), "PathOutside");
     }
     assert_eq!(load_error(&[(ROOT, "#[path] mod a;")]), "PathOutside");
+}
+
+/// The paths of the files that the root includes.
+fn included_by(call: &str) -> Vec<String> {
+    let root = format!("const A: u8 = {{ {call}; 0 }};");
+    let files = memory(&[
+        (ROOT, root.as_str()),
+        ("a.bin", "a"),
+        ("src2/a.bin", "a"),
+        ("src/a.bin", "a"),
+        ("src/b/a.bin", "a"),
+    ]);
+    let mut session = open();
+    assert!(session.load(&files, ROOT, &Pool::new(1)).is_ok());
+    let mut paths = Vec::new();
+    for module in session.modules() {
+        for (path, contents) in module.included_files() {
+            assert!(contents == b"a");
+            paths.push(String::from(path));
+        }
+    }
+    paths
+}
+
+#[test]
+fn an_included_file_stays_in_the_crate() {
+    for called in ["include_str", "include_bytes"] {
+        for path in [
+            "../a.bin",
+            "..\\a.bin",
+            "b/..\\../a.bin",
+            "b\\..\\..\\a.bin",
+            "..\\src2\\a.bin",
+            "/a.bin",
+            "\\a.bin",
+            "\\\\a.bin",
+            "",
+        ] {
+            assert!(included_by(&format!("{called}!(r\"{path}\")")).is_empty());
+        }
+        for (path, full) in [
+            ("a.bin", "src/a.bin"),
+            ("b/a.bin", "src/b/a.bin"),
+            ("b\\a.bin", "src/b/a.bin"),
+            (".\\b\\..\\a.bin", "src/a.bin"),
+        ] {
+            let found = included_by(&format!("{called}!(r\"{path}\")"));
+            assert_eq!(found.len(), 1);
+            assert_eq!(found[0].as_str(), full);
+        }
+    }
 }
 
 #[test]

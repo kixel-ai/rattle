@@ -26,7 +26,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ include strictly provable na
 
 ## Related
 
-- [Lift large static array proving cap and support asm fn in conditional_verdict](/quest/m2/large-static-arrays-and-conditional-asm.md) - lifts the 65,536-scalar `MAX_PROVED_SCALARS` cap so `include_bytes!` proves cleanly on >64 KiB assets
+- [Lift large static byte-array proving cap above 65,536 scalars](/quest/m2/large-static-arrays.md) - lifts the 65,536-scalar `MAX_PROVED_SCALARS` cap so `include_bytes!` proves cleanly on >64 KiB assets
 
 ## Hosts
 

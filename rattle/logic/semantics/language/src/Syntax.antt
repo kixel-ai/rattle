@@ -223,6 +223,12 @@ pub data VectorOp : Type 0 where
   -- Steps that processors have instructions for.
   sha256_rounds : (state words : Operand) → VectorOp
   sha256_schedule : (words : Operand) → VectorOp
+  avg_round : (a b : Operand) → VectorOp  -- unsigned mean, ties up
+  saturating_narrow : Operand → VectorOp  -- clamp to the narrower destination lane
+  rounding_shr : (value amount : Operand) → VectorOp  -- scalar or per-lane amount, ties up
+  dot_pairs : (a b : Operand) → VectorOp  -- adjacent products, summed in pairs
+  sum_abs_diff : (a b : Operand) → VectorOp  -- one u64 per group of eight bytes
+  simd_widening_mul : (a b : Operand) → VectorOp  -- one double-width product per lane
 
 abbrev pub works_on_lanes : Rvalue → Bool
 works_on_lanes (operand _) = true

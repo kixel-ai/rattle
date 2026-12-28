@@ -5,12 +5,15 @@
 -- an array takes lanes of a generic type.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌^◌
+from RattleLanguage.Operators use average_lane, product_lane
 from RattleLanguage.Options use all, bind, is_some, only_if, traverse
 from RattleLanguage.Syntax use
-    IntTy, Local, Mask, Operand, Rvalue, VectorOp, all_ones_if, bool, each_lane, first_lanes, fold,
-    from_array, gather, get_lane, int, lane_indices, masked_load, masked_store, reinterpret,
-    scatter, set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, swizzle,
-    to_array, to_bitmask, to_bools, top_bits, true_lanes, u32, u64, unit, usize, works_on_lanes
+    IntTy, Local, Mask, Operand, Rvalue, VectorOp, all_ones_if, avg_round, bool, dot_pairs,
+    each_lane, first_lanes, fold, from_array, gather, get_lane, i8, i16, i32, int, lane_indices,
+    masked_load, masked_store, reinterpret, rounding_shr, saturating_narrow, scatter, set_bits, set_lane,
+    sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd_widening_mul, sum_abs_diff, swizzle,
+    to_array, to_bitmask, to_bools, top_bits, true_lanes, u8, u32, u64, unit, usize,
+    works_on_lanes
 from RattleLanguage.Value use is_signed, width
 from RattleTypeCheck.OpenTerms use
     Open, Site, Terms, array_of, holds_of, number, same, scalar, simd_of
@@ -48,6 +51,14 @@ abbrev pub has_indices : (lane count : Open) → Bool
 has_indices (scalar (int ty)) count =
     holds_of (as_number count) λ n. leb n (2 ^ (width ty - cond (is_signed ty) 1 0))
 has_indices lane _ = is_integer lane
+
+abbrev pub narrow_from : Open → Open → Bool
+narrow_from (scalar (int source)) (scalar (int target)) = ltb (width target) (width source)
+narrow_from _ _ = false
+
+abbrev pub widening_from : Open → Open → Bool
+widening_from (scalar (int ty)) target = holds_of (product_lane ty) λ wide. same target (scalar (int wide))
+widening_from _ _ = false
 
 abbrev pub is_bool : Open → Bool
 is_bool = same (scalar bool)
@@ -92,6 +103,10 @@ mod _ (site : Site) (terms : Terms) (local_type : Local → Option Open) where
     abbrev pub source_count : Operand → Option Open
     source_count source = bind (vector_in source) λ it. only_if (same it.0 lane) it.1
 
+    abbrev pub groups : (size : ℕ) → Operand → IntTy → Operand → IntTy → Bool
+    groups size a x b y = holds_of (as_number count) λ n.
+        has a (integers x (n * size)) && has b (integers y (n * size))
+
     abbrev pub makes_vector : VectorOp → Bool
     makes_vector (each_lane rvalue) = in_each_lane rvalue lane
     makes_vector (all_ones_if test) = is_integer lane && in_each_lane test (scalar bool)
@@ -120,6 +135,21 @@ mod _ (site : Site) (terms : Terms) (local_type : Local → Option Open) where
         is_mask mask count && has source pointer && fills fallback
     makes_vector (gather mask sources fallback) =
         is_mask mask count && has_lanes sources count is_pointer && fills fallback
+    makes_vector (avg_round a b) =
+        (elim lane [ scalar (int ty) ↦ average_lane ty | _ ↦ false ])
+        && has_lanes a count (same lane) && has_lanes b count (same lane)
+    makes_vector (saturating_narrow source) =
+        has_lanes source count λ own. narrow_from own lane
+    makes_vector (rounding_shr value amount) =
+        is_integer lane && has_lanes value count (same lane)
+        && (type_is amount is_integer || has_lanes amount count is_integer)
+    makes_vector (dot_pairs a b) =
+        (same lane (scalar (int i32)) && groups 2 a i16 b i16)
+        || (same lane (scalar (int i16)) && groups 2 a u8 b i8)
+    makes_vector (sum_abs_diff a b) =
+        same lane (scalar (int u64)) && groups 8 a u8 b u8
+    makes_vector (simd_widening_mul a b) =
+        has_lanes a count λ own. widening_from own lane && has_lanes b count (same own)
     makes_vector _ = false
 
   abbrev pub vector_has : VectorOp → (wanted : Open) → Bool

@@ -22,7 +22,7 @@ use crate::language::operators::{self, exact, wrapped};
 use crate::language::value::{Value, count_held};
 use crate::outcome::{Fault, Outcome, require};
 use layout::{Concrete, View};
-use mir::{BinaryOp, IntTy, Intrinsic, List, Mask, Operand, Rvalue, Ty, VectorOp};
+use mir::{BinaryOp, IntTy, Intrinsic, List, Mask, Mode, Operand, Rvalue, Ty, VectorOp};
 
 /// A lane of a vector that has `count` of this type.
 #[derive(Clone, Copy)]
@@ -138,6 +138,16 @@ impl Evaluator<'_> {
             ),
             VectorOp::Sha256Rounds(state, words) => self.sha256_rounds(context, state, words),
             VectorOp::Sha256Schedule(words) => self.sha256_schedule(context, words),
+            VectorOp::AvgRound(a, b) => self.codec_avg_round(context, destination, a, b),
+            VectorOp::SaturatingNarrow(source) => {
+                self.codec_saturating_narrow(context, destination, source)
+            }
+            VectorOp::RoundingShr(value, amount) => {
+                self.codec_rounding_shr(context, destination, value, amount)
+            }
+            VectorOp::DotPairs(a, b) => self.codec_dot_pairs(context, destination, a, b),
+            VectorOp::SumAbsDiff(a, b) => self.codec_sum_abs_diff(context, destination, a, b),
+            VectorOp::WideningMul(a, b) => self.codec_widening_mul(context, destination, a, b),
             _ => self.build(context, destination, op),
         }
     }
@@ -296,6 +306,27 @@ impl Evaluator<'_> {
     {
         let value = self.read(context, source)?;
         Ok(self.lane_of(lane, value)?)
+    }
+
+    /// Codec operations may consume twice or eight times as many source lanes as they produce.
+    /// Scalars retain the usual splat meaning.
+    fn codec_lane<level l>(
+        &mut self,
+        context: &Context,
+        source: Operand,
+        index: usize,
+    ) -> Result<Value, Outcome>
+        logic l
+        requires { (Suits {l}) self.old.types context.now }
+        ensures { (Gives {l}) self.old.types self.new.types (Fits {l}) result }
+    {
+        let value = self.read(context, source)?;
+        if let Value::Aggregate(ty, _, values, _, _) = &value
+            && let View::Simd(..) = self.types.view(*ty)
+        {
+            return Ok(pick(values, index as u128)?);
+        }
+        Ok(value)
     }
 
     /// The operand's lane has to have this lane's type.
@@ -736,5 +767,206 @@ impl Evaluator<'_> {
     {
         let earlier = self.read_numbers(context, IntTy::U32, words)?;
         self.just_words(&sha256::schedule(&earlier).ok_or(Fault::WrongType)?)
+    }
+
+    fn codec_destination(&self, destination: Concrete) -> Result<IntTy, Fault> {
+        let View::Simd(ty, _) = self.types.view(destination) else {
+            return Err(Fault::WrongType);
+        };
+        self.as_int_type(ty)
+    }
+
+    fn codec_vector(
+        &mut self,
+        context: &Context,
+        source: Operand,
+        count: usize,
+    ) -> Result<(IntTy, Vec<Value>), Outcome> {
+        let Vector { lane_type, values } = self.read_vector(context, source)?;
+        require(values.len() == count, Fault::WrongType)?;
+        Ok((self.as_int_type(lane_type)?, values))
+    }
+
+    fn codec_result_count(&self, destination: Concrete) -> Result<usize, Fault> {
+        match self.types.view(destination) {
+            View::Simd(_, count) => Ok(count as usize),
+            _ => Err(Fault::WrongType),
+        }
+    }
+
+    fn codec_avg_round<level l>(
+        &mut self,
+        context: &Context,
+        destination: Concrete,
+        a: Operand,
+        b: Operand,
+    ) -> Result<Value, Outcome>
+        logic l
+        requires { (Suits {l}) self.old.types context.now }
+        ensures { (Gives {l}) self.old.types self.new.types (Fits {l}) result }
+    {
+        let ty = self.codec_destination(destination)?;
+        require(matches!(ty, IntTy::U8 | IntTy::U16), Fault::WrongType)?;
+        let count = self.codec_result_count(destination)?;
+        let (left_ty, left) = self.codec_vector(context, a, count)?;
+        let (right_ty, right) = self.codec_vector(context, b, count)?;
+        require(left_ty == ty && right_ty == ty, Fault::WrongType)?;
+        let mut values = Vec::with_capacity(count);
+        for (left, right) in left.iter().zip(right.iter()) {
+            let left = left.as_integer(ty)?;
+            let right = right.as_integer(ty)?;
+            values.push(exact(ty, left.add(right).add(Integer::natural(1)).shr(1))?);
+        }
+        self.construct(destination, 0, values)
+    }
+
+    fn codec_saturating_narrow<level l>(
+        &mut self,
+        context: &Context,
+        destination: Concrete,
+        source: Operand,
+    ) -> Result<Value, Outcome>
+        logic l
+        requires { (Suits {l}) self.old.types context.now }
+        ensures { (Gives {l}) self.old.types self.new.types (Fits {l}) result }
+    {
+        let ty = self.codec_destination(destination)?;
+        let count = self.codec_result_count(destination)?;
+        let (source_ty, source) = self.codec_vector(context, source, count)?;
+        require(source_ty.width() > ty.width(), Fault::WrongType)?;
+        let mut values = Vec::with_capacity(count);
+        for value in source.iter() {
+            values.push(Value::Int(ty, value.as_int()?.1.clamp(ty)));
+        }
+        self.construct(destination, 0, values)
+    }
+
+    fn codec_rounding_shr<level l>(
+        &mut self,
+        context: &Context,
+        destination: Concrete,
+        value: Operand,
+        amount: Operand,
+    ) -> Result<Value, Outcome>
+        logic l
+        requires { (Suits {l}) self.old.types context.now }
+        ensures { (Gives {l}) self.old.types self.new.types (Fits {l}) result }
+    {
+        let ty = self.codec_destination(destination)?;
+        let count = self.codec_result_count(destination)?;
+        let (value_ty, values_in) = self.codec_vector(context, value, count)?;
+        require(value_ty == ty, Fault::WrongType)?;
+        let amount = self.read(context, amount)?;
+        let mut values = Vec::with_capacity(count);
+        for (index, value) in values_in.iter().enumerate() {
+            let amount = self.lane_of(
+                Lane { ty: value_ty, count, index },
+                amount.copy(),
+            )?;
+            let amount = amount.as_int()?.1;
+            let shift = operators::shift_amount(Mode::Strict, ty, amount)?;
+            let bias = Integer::new(false, 1u128.unbounded_shl(shift) >> 1);
+            let rounded = value.as_integer(ty)?.add(bias).shr(shift);
+            values.push(exact(ty, rounded)?);
+        }
+        self.construct(destination, 0, values)
+    }
+
+    fn codec_dot_pairs<level l>(
+        &mut self,
+        context: &Context,
+        destination: Concrete,
+        a: Operand,
+        b: Operand,
+    ) -> Result<Value, Outcome>
+        logic l
+        requires { (Suits {l}) self.old.types context.now }
+        ensures { (Gives {l}) self.old.types self.new.types (Fits {l}) result }
+    {
+        let ty = self.codec_destination(destination)?;
+        let count = self.codec_result_count(destination)?;
+        let (a_ty, a_values) = self.codec_vector(context, a, count.checked_mul(2).ok_or(Fault::WrongType)?)?;
+        let (b_ty, b_values) = self.codec_vector(context, b, count.checked_mul(2).ok_or(Fault::WrongType)?)?;
+        let saturating = a_ty == IntTy::U8 && b_ty == IntTy::I8;
+        require(
+            (saturating && ty == IntTy::I16)
+                || (!saturating && a_ty == IntTy::I16 && b_ty == IntTy::I16 && ty == IntTy::I32),
+            Fault::WrongType,
+        )?;
+        let mut values = Vec::with_capacity(count);
+        for index in 0..count {
+            let left0 = a_values[index * 2].as_integer(a_ty)?;
+            let left1 = a_values[index * 2 + 1].as_integer(a_ty)?;
+            let right0 = b_values[index * 2].as_integer(b_ty)?;
+            let right1 = b_values[index * 2 + 1].as_integer(b_ty)?;
+            let sum = left0.mul(right0).add(left1.mul(right1));
+            values.push(if saturating {
+                Value::Int(ty, sum.clamp(ty))
+            } else {
+                wrapped(ty, sum.to_bits(ty))
+            });
+        }
+        self.construct(destination, 0, values)
+    }
+
+    fn codec_sum_abs_diff<level l>(
+        &mut self,
+        context: &Context,
+        destination: Concrete,
+        a: Operand,
+        b: Operand,
+    ) -> Result<Value, Outcome>
+        logic l
+        requires { (Suits {l}) self.old.types context.now }
+        ensures { (Gives {l}) self.old.types self.new.types (Fits {l}) result }
+    {
+        let ty = self.codec_destination(destination)?;
+        require(ty == IntTy::U64, Fault::WrongType)?;
+        let count = self.codec_result_count(destination)?;
+        let (a_ty, a_values) = self.codec_vector(context, a, count.checked_mul(8).ok_or(Fault::WrongType)?)?;
+        let (b_ty, b_values) = self.codec_vector(context, b, count.checked_mul(8).ok_or(Fault::WrongType)?)?;
+        require(a_ty == IntTy::U8 && b_ty == IntTy::U8, Fault::WrongType)?;
+        let mut values = Vec::with_capacity(count);
+        for index in 0..count {
+            let mut total = Integer::natural(0);
+            for offset in 0..8 {
+                let left = a_values[index * 8 + offset].as_integer(IntTy::U8)?;
+                let right = b_values[index * 8 + offset].as_integer(IntTy::U8)?;
+                total = total.add(left.sub(right).abs());
+            }
+            values.push(exact(ty, total)?);
+        }
+        self.construct(destination, 0, values)
+    }
+
+    fn codec_widening_mul<level l>(
+        &mut self,
+        context: &Context,
+        destination: Concrete,
+        a: Operand,
+        b: Operand,
+    ) -> Result<Value, Outcome>
+        logic l
+        requires { (Suits {l}) self.old.types context.now }
+        ensures { (Gives {l}) self.old.types self.new.types (Fits {l}) result }
+    {
+        let ty = self.codec_destination(destination)?;
+        let count = self.codec_result_count(destination)?;
+        let (left_ty, left_values) = self.codec_vector(context, a, count)?;
+        let (right_ty, right_values) = self.codec_vector(context, b, count)?;
+        require(left_ty == right_ty, Fault::WrongType)?;
+        let expected = match left_ty {
+            IntTy::U8 => IntTy::U16,
+            IntTy::I16 => IntTy::I32,
+            IntTy::U16 => IntTy::U32,
+            IntTy::I32 => IntTy::I64,
+            _ => return Err(Outcome::Faulted(Fault::WrongType)),
+        };
+        require(ty == expected, Fault::WrongType)?;
+        let mut values = Vec::with_capacity(count);
+        for (left, right) in left_values.iter().zip(right_values.iter()) {
+            values.push(exact(ty, left.as_integer(left_ty)?.mul(right.as_integer(right_ty)?))?);
+        }
+        self.construct(destination, 0, values)
     }
 }

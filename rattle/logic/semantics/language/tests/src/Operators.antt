@@ -6,7 +6,8 @@
 from Prim.Native.Nat use ◌^◌
 from RattleIntegers.Integer use negative, pos
 from RattleLanguage.Operators use
-    binary_value, cast_value, constant_value, truncated_value, unary_value
+    average, binary_value, byte_distances, cast_value, constant_value, narrow, pair_sum,
+    rounded_shift, truncated_value, unary_value, widened_product
 from RattleLanguage.Syntax use
     Ty, UnaryOp, abs, add, bit_and, bit_or, bit_xor, bool, count_ones, div, eq, ge, gt, i128, i16,
     i32, i64, i8, int, le, leading_zeros, lt, max, mul, ne, neg, rem, saturating, shl, shr, strict,
@@ -14,6 +15,7 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Value use bool, int
 from std.Bool use false, true
 from std.Option use none, some
+from std.List use [], ◌∷◌
 from std.Path use refl, ◌≡◌
 
 add_to_the_limit :
@@ -179,6 +181,35 @@ counting_trailing_zeros = refl
 
 zero_is_all_zeros : unary_value trailing_zeros (int u16 (pos 0)) ≡ some (int u16 (pos 16))
 zero_is_all_zeros = refl
+
+codec_average_rounds_up :
+    average (Ty.int u8) (int u8 (pos 255)) (int u8 (pos 0)) ≡ some (int u8 (pos 128))
+codec_average_rounds_up = refl
+
+codec_narrow_saturates :
+    narrow (Ty.int u8) (int i16 (negative 1)) ≡ some (int u8 (pos 0))
+codec_narrow_saturates = refl
+
+codec_rounding_shift_biases_once :
+    rounded_shift (Ty.int i8) (int i8 (negative 3)) (int u8 (pos 1))
+    ≡ some (int i8 (negative 1))
+codec_rounding_shift_biases_once = refl
+
+codec_widening_product_is_exact :
+    widened_product (Ty.int u16) (int u8 (pos 200)) (int u8 (pos 2))
+    ≡ some (int u16 (pos 400))
+codec_widening_product_is_exact = refl
+
+codec_signed_dot_wraps :
+    pair_sum (Ty.int i32) [ int i16 (negative 32768), int i16 (negative 32768) ]
+      [ int i16 (negative 32768), int i16 (negative 32768) ]
+    ≡ some (int i32 (negative 2147483648))
+codec_signed_dot_wraps = refl
+
+codec_byte_sad_sums :
+    byte_distances [ int u8 (pos 0), int u8 (pos 10) ] [ int u8 (pos 4), int u8 (pos 1) ]
+    ≡ some 13
+codec_byte_sad_sums = refl
 
 counting_a_negatives_ones : unary_value count_ones (int i8 (negative 2)) ≡ some (int i8 (pos 7))
 counting_a_negatives_ones = refl

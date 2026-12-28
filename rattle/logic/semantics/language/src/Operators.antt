@@ -23,6 +23,7 @@ from RattleLanguage.Bits use
 from RattleLanguage.Floats use
     FloatTy, as_float, as_float_type, common_type, float_result, float_value, forget_nan, is_pattern
 from RattleLanguage.Options use bind, only_if, ◌>>=◌
+from RattleLanguage.Syntax use i16, i32, i64, u8, u16, u32
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Mode, Ty, UnaryOp, WideOp, abs, add, any_nan, bit_and, bit_deposit,
     bit_extract, bit_nand, bit_or, bit_xor, bool, canonical, carryless_mul, copy_sign, count_ones,
@@ -203,6 +204,59 @@ unary_value op a = bind (as_float a) λ (ty, x). float_unary op ty x
 abbrev pub as_integer : IntTy → Value → Option ℤ
 as_integer ty (int own n) = only_if (eqb_IntTy own ty) n
 as_integer _ _ = none
+
+-- Compute in the mathematical integers. A rounding bias must never wrap before division.
+abbrev pub average_lane : IntTy → Bool
+average_lane u8 = true
+average_lane u16 = true
+average_lane _ = false
+
+abbrev pub average : Ty → Value → Value → Option Value
+average (Ty.int ty) a b = do
+  x ← as_integer ty a
+  y ← as_integer ty b
+  only_if (average_lane ty) (int ty (floor_div (x +ℤ y +ℤ pos 1) 2))
+average _ _ _ = none
+
+abbrev pub narrow : Ty → Value → Option Value
+narrow (Ty.int ty) (int source n) = only_if (ltb (width ty) (width source)) (int ty (clamp ty n))
+narrow _ _ = none
+
+-- Rounding to nearest with ties toward positive infinity. Dividing the power of two by two
+-- also gives the right bias (zero) when the amount is zero.
+abbrev pub rounded_shift : Ty → Value → Value → Option Value
+rounded_shift (Ty.int ty) value (int _ amount) = bind (as_integer ty value) λ n.
+    shift strict ty amount λ k. floor_div (n +ℤ pos (2 ^ k / 2)) (2 ^ k)
+rounded_shift _ _ _ = none
+
+abbrev pub product_lane : IntTy → Option IntTy
+product_lane u8 = some u16
+product_lane i16 = some i32
+product_lane u16 = some u32
+product_lane i32 = some i64
+product_lane _ = none
+
+abbrev pub widened_product : Ty → Value → Value → Option Value
+widened_product (Ty.int ty) (int source x) b = do
+  wide ← product_lane source
+  y ← as_integer source b
+  only_if (eqb_IntTy wide ty) (int ty (x *ℤ y))
+widened_product _ _ _ = none
+
+-- Word products can overflow only when both pairs consist of the most negative word.
+-- Byte products have mixed signedness and saturate *after* adding the products.
+abbrev pub pair_sum : Ty → List Value → List Value → Option Value
+pair_sum (Ty.int i32) [ int i16 a, int i16 c ] [ int i16 b, int i16 d ] =
+    int_result wrapping i32 (a *ℤ b +ℤ c *ℤ d)
+pair_sum (Ty.int i16) [ int u8 a, int u8 c ] [ int i8 b, int i8 d ] =
+    int_result saturating i16 (a *ℤ b +ℤ c *ℤ d)
+pair_sum _ _ _ = none
+
+abbrev pub byte_distances : List Value → List Value → Option ℕ
+byte_distances [] [] = some 0
+byte_distances (int u8 a ∷ more) (int u8 b ∷ rest) =
+    bind (byte_distances more rest) λ n. some (magnitude (a -ℤ b) + n)
+byte_distances _ _ = none
 
 abbrev pub carry_in : List Value → Option ℤ
 carry_in [] = some (pos 0)

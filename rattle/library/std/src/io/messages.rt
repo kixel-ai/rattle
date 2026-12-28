@@ -130,7 +130,8 @@ pub fn receive_message(
 
 /// `receive_message`, with room for control data. Linux sends only the kinds that the socket was set to
 /// receive, and cuts what doesn't fit, with `MSG_CTRUNC` in `flags`. On a Unix socket, an `SCM_RIGHTS` holds new
-/// descriptors, which stay open until the program closes them.
+/// descriptors, which stay open until the program closes them. Nothing checks what a peer sent, so no
+/// guarantee survives receiving a special file, such as `/proc/self/mem`.
 #[partial]
 #[unconfined]
 pub fn receive_message_with(

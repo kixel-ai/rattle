@@ -4,11 +4,11 @@
 
 Add proved timed waits (`Condvar::wait_timeout` and `Condvar::wait_timeout_while`) to `std::sync::Condvar` and systematically strengthen under-specified native-`.rt` contracts across `library/core`, `library/alloc`, and `library/std` using verified community proofs—eliminating manual workarounds in downstream `kixel-ai/rattle2`, `moq`, `kodecs`, and `klaw` crates with zero new axioms.
 
-Non-goals: adding unproved `volatile` or `std::process` APIs, adding Rust-dialect (`.rs`) collection adapters (`LooseMap`/`LooseSets`/`LooseHeap`), or weakening any existing stdlib contract.
+Non-goals: adding unmodeled `read_volatile`/`write_volatile` or unproved `std::process` shims (modeled `BulkOp::zeroize_bytes` and narrow external-child `std::process::Command` have dedicated quests), adding Rust-dialect (`.rs`) collection adapters (`LooseMap`/`LooseSets`/`LooseHeap`), or weakening any existing stdlib contract.
 
 ## Plan
 
-Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ limit stdlib additions strictly to zero-axiom proved native-`.rt` APIs and contract strengthenings, deferring unmodeled `volatile` ([`anthropics/rattle#1773`](https://github.com/anthropics/rattle/issues/1773)) and `std::process` ([`anthropics/rattle#1768`](https://github.com/anthropics/rattle/issues/1768)) until modeled.
+Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ limit stdlib additions strictly to zero-axiom proved native-`.rt` APIs and contract strengthenings, keeping unmodeled `volatile` ([`anthropics/rattle#1773`](https://github.com/anthropics/rattle/issues/1773)) and unproved `std::process` ([`anthropics/rattle#1768`](https://github.com/anthropics/rattle/issues/1768)) out of this quest (handled separately via modeled `BulkOp::zeroize_bytes` in `m1` and narrow modeled external-child `std::process::Command` in `m4`).
 
 - **Proved `Condvar::wait_timeout` & `wait_timeout_while` ([`rattle/library/std/src/sync/mutex/condvar.rt`](/rattle/library/std/src/sync/mutex/condvar.rt), [`rattle/library/std/src/sync/futex.rt`](/rattle/library/std/src/sync/futex.rt)):**
   - Port [`openrattleorg/rattle#1356`](https://github.com/openrattleorg/rattle/issues/1356) (also in `rattle-foundation/rattle`): expose `WaitTimeoutResult`, `Condvar::wait_timeout`, `Condvar::wait_timeout_while`, and `MutexGuard::wait_at_most` over the existing proved `futex::wait_timeout` primitive, directly advancing `kixelated`'s wishlist [`anthropics/rattle#1774`](https://github.com/anthropics/rattle/issues/1774). Update [`rattle/library/std/README.md`](/rattle/library/std/README.md#L133) (which currently states "A `Condvar` has no timed wait").
@@ -25,6 +25,12 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ limit stdlib additions stric
   - Record Apache-2.0 provenance (repo, PR/commit SHA, author) for every ported contract and proof.
   - Add caller proof tests exercising each strengthened `ensures` clause and `Condvar::wait_timeout`.
   - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` if any compiler/logic file changes, and prove `rattle/library/{core,os,access,heap,global,alloc,std}`, `//compiler:proved`, and `//compiler:verdicts` with zero new axioms or unproved modules.
+
+## Related
+
+- [Add crypto SIMD (AES, SHA-512) and tested-retention zeroize_bytes MIR ops](/quest/m1/crypto-simd-and-zeroize-mir-ops.md) - zero-axiom secret wiping replacing unmodeled `volatile` (`#1773`)
+- [Optimize RawMap (HashMap) to a single heap allocation](/quest/m4/hashmap-single-alloc.md) - complementary `m4` stdlib performance quest
+- [Add narrow modeled external-child std::process::Command](/quest/m4/std-process-command.md) - modeled zero-axiom child spawning replacing unproved `std::process` (`#1768`)
 
 ## Hosts
 

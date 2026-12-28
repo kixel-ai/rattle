@@ -31,6 +31,10 @@ echo "Stage 0"
 # With a compiler given, antt has little to do, so it isn't worth optimizing fully.
 build_antt ${given:+--config profile.release.lto=false --config profile.release.codegen-units=16}
 generate_sources
+stamp=$(build/cargo/release/antt --version |
+  sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
+[ -n "$stamp" ] || { echo "error: can't read AnTT's source stamp" >&2; exit 1; }
+printf '%s\n' "pub const SOURCE: &[u8] = b\"$stamp\";" > build/cargo/image/antt_source_stamp.rs
 bootstrap/mounts/generate.sh
 
 echo "Stage 1"

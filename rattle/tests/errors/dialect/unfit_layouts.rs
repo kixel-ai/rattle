@@ -23,8 +23,11 @@ pub enum Generic<T> {
 #[repr(C, packed)]
 pub struct Moved {
     kind: u8,
-    length: u32,
+    letter: char,
 }
+
+#[repr(C, packed)]
+pub struct MovedPointer(u8, *const u8);
 
 #[repr(packed(4))]
 pub struct Parameter<T>(T);

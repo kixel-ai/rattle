@@ -7,7 +7,7 @@ pub mod Conversions
 pub mod Duration
 pub mod Operators
 pub mod Widths
-from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleIntegers.Integer use
     difference, floor_div, ltb_ℤ, modulo, neg_ℤ, negsuc, pos, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌-ℤ◌, ◌/ℤ◌, ◌≤ℤ◌
 from native.Bool use ltb
@@ -71,6 +71,9 @@ unsigned bits n = modulo n (2 ^ bits)
 
 abbrev pub signed : (bits : ℕ) → ℕ → ℤ
 signed bits n = cond (ltb n (2 ^ (bits - 1))) (pos n) (difference n (2 ^ bits))
+
+abbrev pub signed_low : (bits : ℕ) → ℕ → ℤ
+signed_low bits n = signed bits (n % 2 ^ bits)
 
 abbrev pub wrapped : (bits : ℕ) → ℤ → ℤ
 wrapped bits n = signed bits (unsigned bits n)

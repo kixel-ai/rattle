@@ -92,7 +92,7 @@ Rattle's `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Hash` have laws. In the dia
 
 ## Gotchas in lookup
 
-In either dialect, a call takes the first method that fits, by Rattle's types and Rattle's library. That may not be the one that you expect, and nothing warns of it yet. A verdict is about the method that runs. To be sure of one, call it through its trait, as `Trait::name(&value)`.
+In either dialect, a call takes the first method that fits, by Rattle's types and Rattle's library. That may not be the one that you expect. With `#![deny(unstable_name_collisions)]` in the crate's root, a call is refused if a method of the library's own comes before one of a trait of yours that takes the value in the same way. Rust may pick the library's too, so that can refuse a call that means the same in both. Nothing warns of the other cases below. A verdict is about the method that runs. To be sure of one, call it through its trait, as `Trait::name(&value)`.
 
 - **The library's extra methods come before your trait's,** as `try_push` on a `Vec` and `close` on a `File` do. One of a library trait, such as `call`, can make yours ambiguous. So can `is` and the three downcasts on a `dyn Error`, and `error_outline` on any error. On a `Box<dyn Error>`, `downcast_mut` comes before a `&self` method of that name from your impl for any `T: Error + ?Sized`. A few, such as `destroy_empty`, have a `requires`, which only a proof checks.
 - **A reference is `Drop`,** so calling your own `fn drop(self)` through one finds `Drop::drop`, and is refused.
@@ -221,7 +221,7 @@ Besides [what both dialects lack](../../docs/REFERENCE.md#what-is-missing), it r
 - **A closure's `as_ref()` or `borrow()` whose type is decided only after the closure,** as in `let bytes: &[u8] = run(|| text.as_ref())`. So is a `?` in such a closure that returns a `Poll`. Write the closure's result.
 - **`Sized` under another name,** as after `use std::marker::Sized as Fixed`.
 - **`extern` with no ABI,** `(..) = t`, or `|a||b| b` with no space between the two closures.
-- **An `include_str!` whose path comes from a macro,** as by `concat!`, a `$name` or another file's rule. Included files are read before any macro expands.
+- **An `include_str!` or `include_bytes!` whose path comes from a macro,** as by `concat!`, a `$name` or another file's rule. Included files are read before any macro expands.
 - **Some calls of a macro that another macro defines,** if a later `macro_rules!` has the same name. One in a body works, unless it writes an item.
 - **Importing a macro or one of `core`'s traits under a built-in derive's name,** as in `Hasher as Hash`.
 - **A few forms around macros.** A format's argument can't be named by a keyword, and a `cfg` can't leave out an argument or an element that is in parentheses. A block that a macro writes can't import a macro over an outer one of that name. A macro's call that is passed as an `$e:expr` has to write an expression, even in `$e;`, so pass it as `tt`s. A `mod name;` in a macro has [limits of its own](../../docs/MACROS.md#modules-with-files).

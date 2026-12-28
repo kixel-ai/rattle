@@ -95,6 +95,28 @@ struct Loose(u32, u8);
 #[derive(Clone, Copy)]
 struct Bytes([u8; 3]);
 
+/// The number starts at 1, where a `u32` can't be borrowed.
+#[repr(C, packed)]
+#[derive(Clone, Copy)]
+struct Message {
+    kind: u8,
+    length: u32,
+    offset: i64,
+    scale: f32,
+}
+
+#[repr(C, packed(4))]
+#[derive(Clone, Copy)]
+struct Wide(u16, u128, usize, f64, i16);
+
+/// It holds one, so its own `packed` moves nothing else.
+#[repr(C, packed(2))]
+struct Outer {
+    tag: u8,
+    message: Message,
+    id: u64,
+}
+
 fn area(shape: Shape) -> f32 {
     match shape {
         Shape::Circle(radius) => 3.0 * radius * radius,
@@ -163,7 +185,40 @@ fn structs() {
     println!("{:?}", { Bytes([8, 9, 10]).0 });
 }
 
+fn moved() {
+    println!("{} {}", size_of::<Message>(), align_of::<Message>());
+    let mut message = Message { kind: 1, length: 0x01020304, offset: -2, scale: 1.5 };
+    let bytes: [u8; 17] = unsafe { transmute(message) };
+    println!("{:?}", bytes);
+    message.length = message.length + 1;
+    message.offset = -message.offset;
+    let copy = message.length;
+    println!("{} {} {} {}", { message.kind }, copy, { message.offset }, { message.scale });
+    println!("{}", message.length == 0x01020305 && message.offset > 1);
+
+    let place = &raw mut message.length;
+    unsafe { place.write_unaligned(place.read_unaligned() * 2) };
+    println!("{}", { message.length });
+    (message.length, message.scale) = (9, 0.5);
+    let Message { kind, .. } = message;
+    println!("{} {} {}", kind, { message.length }, { message.scale });
+
+    println!("{} {}", size_of::<Wide>(), align_of::<Wide>());
+    let make: fn(u16, u128, usize, f64, i16) -> Wide = Wide;
+    let wide = make(1, u128::MAX - 1, 3, -0.25, -5);
+    println!("{} {} {} {} {}", { wide.0 }, { wide.1 }, { wide.2 }, { wide.3 }, wide.4);
+    let changed = Wide { 1: 7, ..wide };
+    println!("{} {}", { changed.1 }, { changed.2 });
+
+    println!("{} {}", size_of::<Outer>(), align_of::<Outer>());
+    let mut outer = Outer { tag: 1, message, id: u64::MAX };
+    outer.message.offset = 77;
+    let inner = &outer.message;
+    println!("{} {} {}", outer.tag, { inner.offset }, { outer.id });
+}
+
 fn main() {
     enums();
     structs();
+    moved();
 }

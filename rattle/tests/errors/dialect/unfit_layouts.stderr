@@ -16,22 +16,28 @@ error: this `repr` isn't supported on a type with generic parameters, or that ho
 17 | #[repr(C)]
    | ^
 
-error: a field that is aligned to more than its struct's `packed` allows isn't supported yet
+error: only a number can be a field that is aligned to more than its struct's `packed` allows
   --> unfit_layouts.rs:23:1
    |
 23 | #[repr(C, packed)]
    | ^
 
-error: this `repr` isn't supported on a type with generic parameters, or that holds a slice, a `dyn`, a generic type or another crate's private fields
+error: only a number can be a field that is aligned to more than its struct's `packed` allows
   --> unfit_layouts.rs:29:1
    |
-29 | #[repr(packed(4))]
+29 | #[repr(C, packed)]
+   | ^
+
+error: this `repr` isn't supported on a type with generic parameters, or that holds a slice, a `dyn`, a generic type or another crate's private fields
+  --> unfit_layouts.rs:32:1
+   |
+32 | #[repr(packed(4))]
    | ^
 
 error: a `packed` struct can't hold a type with a `repr(align)`
-  --> unfit_layouts.rs:37:1
+  --> unfit_layouts.rs:40:1
    |
-37 | #[repr(packed(2))]
+40 | #[repr(packed(2))]
    | ^
 
-found 6 errors
+found 7 errors

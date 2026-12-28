@@ -1,0 +1,31 @@
+-- Copyright 2026 Open Rattle contributors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The floats of `mem/packed.rt`: the bytes of one are read back as that float.
+from RattleGenerated.Prelude use ThisTarget
+mod Packed {𝓁} ⦃this_target : ThisTarget⦄ where
+from Rattle.core.crate.needs use
+    mem-packed-impl-From-f32-for-Moved-f32-E-4-from-returns-goal,
+    mem-packed-impl-From-f64-for-Moved-f64-E-8-from-returns-goal
+from Rattle.core.crate.proofs.Numbers.Integers.Moving use joined_again
+from Rattle.core.specs.Numbers.Bits use of_little_endian
+from RattleIeee.Bits use of_bits
+from RattleIeee.Float use binary32, binary64
+from RattleSep.Proofs.Ieee.Bits use of_bits-to_bits, to_bits-lt
+from std.Path use ap, ◌∙◌
+
+pub mem-packed-impl-From-f32-for-Moved-f32-E-4-from-returns :
+    mem-packed-impl-From-f32-for-Moved-f32-E-4-from-returns-goal {𝓁}
+mem-packed-impl-From-f32-for-Moved-f32-E-4-from-returns _ known =
+    let is = known.to_ne_bytes.ensures.value in
+    let held = known.ranges.value!.0 in
+    let back = joined_again 4 _ (to_bits-lt binary32 _ held) in
+    (is, ap (of_bits binary32) (ap of_little_endian is ∙ back) ∙ of_bits-to_bits binary32 _ held)
+
+pub mem-packed-impl-From-f64-for-Moved-f64-E-8-from-returns :
+    mem-packed-impl-From-f64-for-Moved-f64-E-8-from-returns-goal {𝓁}
+mem-packed-impl-From-f64-for-Moved-f64-E-8-from-returns _ known =
+    let is = known.to_ne_bytes.ensures.value in
+    let held = known.ranges.value!.0 in
+    let back = joined_again 8 _ (to_bits-lt binary64 _ held) in
+    (is, ap (of_bits binary64) (ap of_little_endian is ∙ back) ∙ of_bits-to_bits binary64 _ held)

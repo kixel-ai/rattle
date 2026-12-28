@@ -99,7 +99,9 @@ for option in --spec --antt --logic; do
     refuses 'would overwrite' theorem "$option" Lib=input --output input app.rt
 done
 refuses 'would overwrite' theorem --checked-logic input --output input app.rt
-refuses 'would overwrite' verdict --image image --axiom input --output input app.rt
+# A foreign axiom names a crate or item. Its image, not that name, is an input file.
+refuses 'would overwrite' verdict --image input --axiom app --output input app.rt
+refuses 'needs `--logic-hashes`' verdict --image image --axiom app --output app app.rt
 refuses 'would overwrite' interface --spec Lib=core.rtc --codegen-output core.rtc app.rt
 echo keep > out.axioms
 echo keep > out.partial

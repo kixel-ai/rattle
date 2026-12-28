@@ -8,7 +8,9 @@ Non-goals: building the maps on `Vec<_, A>` (that would grow a `HashMap` from 4 
 
 ## Plan
 
-Decided 2026-12-27 (coordinator, [PR #34](https://github.com/kixel-ai/rattle/pull/34)): ✅ split from `m1`'s seeded-hasher quest, since the maps and sets keep their data in blocks that are fixed to the global heap, with separation-logic proofs by hand, and since `String<A>` needs a change to the logic first.
+Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ fix seeded `BuildHasher` soundness/DoS-resistance and finish fallible/allocator stdlib APIs in `m1` so network-facing servers (`moq`, `kuic`, `klaw`) have proved OOM-safe, hash-flood-resistant collections.
+
+[PR #34](https://github.com/kixel-ai/rattle/pull/34) landed the seeded hashers and the `try_*` methods. The allocator parameters are what remains: the maps and sets keep their data in blocks that are fixed to the global heap, with separation-logic proofs by hand, and `String<A>` needs a change to the logic first.
 
 - **`String<A>`, after the logic's `Any` covers a type at its default arguments:**
   - Today a proof has `T: Any` only for a scalar other than `char`, `&'static str`, and a type with no parameters. Two equal `TypeId`s show only that the MIR types are the same, so `plain_name` in [`rattle/logic/descriptions/src/Generics/Any.antt`](/rattle/logic/descriptions/src/Generics/Any.antt) has to give the one name for each. `String<Global>`'s name holds `Global`'s `Allocator` evidence, which its MIR type doesn't. So `downcast_ref::<String>()` would lose its contract, and with it `std::panic::panic_any`, `std::rt::panic` and the example [`dyns/texts`](/rattle/compiler/proving/proof-terms/tests/examples/dyns/texts).
@@ -24,7 +26,8 @@ Decided 2026-12-27 (coordinator, [PR #34](https://github.com/kixel-ai/rattle/pul
 
 ## Related
 
-- [Optimize RawMap (HashMap) to a single heap allocation](/quest/m4/hashmap-single-alloc.md) - builds on this quest's generic blocks
+- [Optimize RawMap (HashMap) to a single heap allocation](/quest/m4/hashmap-single-alloc.md) - downstream `m4` layout optimization that requires this quest's `Allocator` parameter
+- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](/quest/m4/proved-stdlib-contracts-and-condvar-timeout.md) - complementary `m4` stdlib contract strengthenings
 
 ## Hosts
 

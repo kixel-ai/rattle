@@ -11,18 +11,20 @@ from RattleLanguage.Bytes use Bytes, byte_number, from_offset, read_digits, read
 from RattleLanguage.Options use all, bind, only_if
 from RattleLanguage.Target use is_report, x86_64
 from RattleLanguage.Value use Pointer, Provenance, ptr
-from RattleLinux.Messages use Header, besides_list, header_at, header_in, message
+from RattleLinux.Messages use
+    Header, besides_list, header_at, header_in, is_clear, message, only
 from RattleLinux.Translation use no_load
-from RattleLinux.Vectored use list_at, list_footprint, may_list
+from RattleLinux.Vectored use is_before, list_at, list_footprint, may_list
 from RattleLinuxHost.Lists use all_listed, is_answer, is_read, same_footprint
 from RattleSep.Signature use takes_list
 from RattleSpecs.SystemCalls use
-    AreApart, HasAddress, HasCallAs, HasControl, IsAnswer, IsHeader, IsList, Message, footprint_with,
-    message_footprint, takes_header
+    AreApart, ControlIsApart, HasAddress, HasCallAs, HasControl, IsAnswer, IsBefore, IsHeader,
+    IsList, Message, footprint_with, message_footprint, takes_header
 from native.Bool use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
-from std.List use [], append-nil, append_assoc, ◌++◌
+from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
@@ -261,23 +263,39 @@ mod _ (it : Message) (bytes : Bytes) where
           (read_digits 8 (from_offset 40 bytes)) in
       rest ∙ same_address it.address has.address has.control
 
+either_first : (control it : Buffer)
+    → IsBefore control it ⊎ IsBefore it control
+    → is_before control it || is_before it control ≡ true
+either_first _ _ (inl before) = grind_qf only before
+either_first _ _ (inr after) = grind_qf only after
+
+all_clear : (control : Buffer) (others : List Buffer)
+    → AreApart control others
+    → all (λ it. is_before control it || is_before it control) others ≡ true
+all_clear _ [] _ = refl
+all_clear control (it ∷ rest) (one, later) = λ i.
+    either_first control it one i && all_clear control rest later i
+
 mod _ (may_pass : (flags : ℕ) → Bool) (descriptor : ℕ) (start : Pointer) (flags : ℕ) where
   abbrev with_more : (fills : Bool) → Option Buffer → Option Buffer → Footprint → Footprint
   with_more fills address control own =
       let others = besides_list start fills flags address control in
       record own { sent = own.sent ++ others.sent; filled = own.filled ++ others.filled }
 
-  abbrev if_passed : (fills : Bool) → Option Buffer → Option Buffer → Footprint → Option Footprint
-  if_passed fills address control own =
-      only_if (may_pass flags && all (may_list true (header_at start)) own.filled)
-        (with_more fills address control own)
+  abbrev if_passed : (fills : Bool) → Header → Footprint → Option Footprint
+  if_passed fills it own =
+      only_if (may_pass flags && all (may_list true (header_at start)) own.filled
+        && (not fills
+          || is_clear it.control
+              (header_at start ∷ list_at it.list it.count ∷ own.filled ++ only it.address)))
+        (with_more fills it.address it.control own)
 
   abbrev from_header : (fills : Bool) (list : Bytes) → Header → Option Footprint
   from_header fills list it =
       bind
         (list_footprint fills descriptor it.list it.count
           (besides_list start fills flags it.address it.control).arguments list)
-        (if_passed fills it.address it.control)
+        (if_passed fills it)
 
   mod _ (it : Message) (list : Bytes) (is_list : IsList x86_64 it.buffers list) where
     abbrev of_list : (fills : Bool) → Option Buffer → Option Buffer → Footprint
@@ -294,9 +312,9 @@ mod _ (may_pass : (flags : ℕ) → Bool) (descriptor : ℕ) (start : Pointer) (
     same_rest false (some _) none = simp (append-nil, append_assoc)
     same_rest false (some _) (some _) = simp (append-nil, append_assoc)
     same_rest true none none = simp (append-nil, append_assoc)
-    same_rest true none (some x) = simp (append-nil, append_assoc)
+    same_rest true none (some _) = simp (append-nil, append_assoc)
     same_rest true (some _) none = simp (append-nil, append_assoc)
-    same_rest true (some x) (some y) = simp (append-nil, append_assoc)
+    same_rest true (some _) (some _) = simp (append-nil, append_assoc)
 
     clear_of_header : (fills : Bool)
         → (fills ≡ true → AreApart (header_at start) it.buffers)
@@ -304,22 +322,43 @@ mod _ (may_pass : (flags : ℕ) → Bool) (descriptor : ℕ) (start : Pointer) (
     clear_of_header false _ = refl
     clear_of_header true apart = all_listed true (header_at start) it.buffers list is_list apart
 
+    abbrev others_of : Option Buffer → List Buffer
+    others_of address =
+        header_at start ∷ list_at it.list (length it.buffers) ∷ it.buffers ++ only address
+
+    clear_of_control : (fills : Bool) (address control : Option Buffer)
+        → (fills ≡ true
+            → ControlIsApart x86_64 start (record it { address = address; control = control }))
+        → not fills
+          || is_clear control
+              (header_at start ∷ list_at it.list (length it.buffers) ∷ cond fills it.buffers []
+                ++ only address)
+          ≡ true
+    clear_of_control false _ _ _ = refl
+    clear_of_control true _ none _ = refl
+    clear_of_control true none (some control) apart =
+        all_clear control (others_of none) (apart refl)
+    clear_of_control true (some own) (some control) apart =
+        all_clear control (others_of (some own)) (apart refl)
+
     same_message : (fills : Bool)
         → length it.buffers ≤ 1024
         → may_pass flags ≡ true
         → (fills ≡ true
             → AreApart (list_at it.list (length it.buffers)) it.buffers
-              × AreApart (header_at start) it.buffers)
+              × AreApart (header_at start) it.buffers
+              × ControlIsApart x86_64 start it)
         → from_header fills list (header_of it it.address)
           ≡ some (message_footprint x86_64 fills descriptor start flags it)
     same_message fills is_short passes apart =
-        ap (λ (found : Option Footprint). bind found
-          (if_passed fills it.address it.control))
+        ap (λ (found : Option Footprint). bind found (if_passed fills (header_of it it.address)))
           (same_footprint fills descriptor it.list
-            (besides_list start fills flags it.address it.control).arguments it.buffers list is_list is_short
+            (besides_list start fills flags it.address it.control).arguments it.buffers list is_list
+            is_short
             λ e. (apart e).0)
         ∙ λ i.
-            only_if (passes i && clear_of_header fills (λ e. (apart e).1) i)
+            only_if (passes i && clear_of_header fills (λ e. (apart e).1) i
+              && clear_of_control fills it.address it.control (λ e. (apart e).2) i)
               (same_rest fills it.address it.control i)
 
 like_a_list : (fills : Bool) (test : (ℕ → ℕ) → Bool) (call : Exchange) (result : ℤ)

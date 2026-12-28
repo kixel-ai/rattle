@@ -94,7 +94,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 
   gets_its_header_back :
       (can : CanCall "recvmsg" (named "recvmsg"))
-      (has : IsMessage D.target true start it header list) (old : ℕ → Bytes) (room : Bytes)
+      (has : IsMessage D.target true start it header list) (old : ℕ → Bytes)
+      (room space : Bytes)
       → let call =
           called_with_header {test = test_of "recvmsg"} descriptor start 0 it header list refl can
             has in
@@ -106,18 +107,19 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             (request_made call sent)
             ((list_held whole (header_at D.target start) header
                 ∗ incoming it.buffers old
-                ∗ incoming (address_of it ++ control_of it) λ _. room)
+                ∗ incoming (address_of it) (λ _. room)
+                ∗ incoming (control_of it) (λ _. space))
               ∗ (Items ∗ permit why)
               ∗ setback_bound none)
             (Items ∗ permit why)
             λ _. refilled start header (7 * word_bytes D.target)
-  gets_its_header_back can has old room may =
+  gets_its_header_back can has old room space may =
       let call =
         called_with_header {test = test_of "recvmsg"} descriptor start 0 it header list refl can
           has in
       answered_then
         (by_receiving {test = test_of "recvmsg"} descriptor start 0 it header list refl can has r
-          old room claim (by_permit call (size_sent D.target header) thread why may) none)
+          old room space claim (by_permit call (size_sent D.target header) thread why may) none)
         itself λ _. for_each λ _. first _ ⨾ first _
 
 -- ---- Those premises can be met
@@ -133,7 +135,7 @@ abbrev text : Buffer
 text = record { start = pointer_into 0 16; size = 2 }
 
 abbrev control : Buffer
-control = record { start = pointer_into 4 64; size = 16 }
+control = record { start = pointer_into 4 128; size = 16 }
 
 abbrev a_message : Message
 a_message = record {
@@ -158,5 +160,6 @@ is_a_message = record {
   };
   is_list = (refl, refl, inl omega, tt);
   is_short = omega;
-  are_apart = λ _. ((inr omega, tt), (inr omega, tt));
+  are_apart = λ _. ((inr omega, tt), (inr omega, tt),
+      (inr omega, (inr omega, (inr omega, (inl omega, tt)))));
 }

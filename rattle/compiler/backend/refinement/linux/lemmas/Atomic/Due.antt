@@ -6,9 +6,9 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from RattleDenotation.Platform use Event, Exchange, SystemRequest, replied, requested
 from RattleLinuxDescriptors.Proofs.Steps use
-    bit, both_of, either_way, if_close, is_close, of_each_thread, one_fewer, times_in
+    bit, both_of, either_way, fills_some, if_close, is_close, of_each_thread, one_fewer, times_in
 from RattleLinuxDescriptors.Table use
-    Descriptors, Progress, Runs, Table, acted_on, acts, argument, fills_two, idle, is_close_of,
+    Descriptors, Progress, Runs, Table, acted_on, acts, argument, idle, is_close_of,
     may_remove, replies, requests, steps, stops, under_way, with_call, with_live
 from native.Bool use eqb
 from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
@@ -23,7 +23,7 @@ unfoldable pub closes : SystemRequest → (number : ℕ) → Bool
 closes = is_close_of
 
 unfoldable pub fills : SystemRequest → Bool
-fills = fills_two
+fills = fills_some
 
 unfoldable pub steps_of : Exchange → (number : ℕ) → ℕ
 steps_of call number = times_in number (acted_on call)

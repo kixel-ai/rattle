@@ -12,9 +12,10 @@ from RattleLanguage.Options use all, only_if, ◌>>=◌
 from RattleLanguage.Syntax use u32
 from RattleLanguage.Value use Pointer, Value, int, ptr
 from RattleLinux.Translation use no_load
-from RattleLinux.Vectored use at_cursor, list_at, list_footprint, may_list, pointer_in, vectored
+from RattleLinux.Vectored use
+    at_cursor, is_before, list_at, list_footprint, may_list, pointer_in, vectored
 from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -43,6 +44,24 @@ header_in bytes = do
       (some (record { start = control_start; size = control_size }));
   })
 
+abbrev pub only : Option Buffer → List Buffer
+only none = []
+only (some it) = [ it ]
+
+abbrev pub is_there : Option Buffer → ℕ
+is_there none = 0
+is_there (some _) = 1
+
+abbrev pub size_of : Option Buffer → ℕ
+size_of none = 0
+size_of (some it) = it.size
+
+-- `recvmsg` may read its header and its list again after it fills the control data, which says which
+-- descriptors arrived. So nothing else that the call uses may overlap that.
+abbrev pub is_clear : (control : Option Buffer) (others : List Buffer) → Bool
+is_clear none _ = true
+is_clear (some control) others = all (λ it. is_before control it || is_before it control) others
+
 mod _ (header : Pointer) where
   abbrev pub field_at : (offset size : ℕ) → Buffer
   field_at offset size = record {
@@ -50,50 +69,29 @@ mod _ (header : Pointer) where
     size = size;
   }
 
+  -- Where `recvmsg` finds the size of the address's buffer, and puts the address's own.
+  abbrev pub size_field : (address : Option Buffer) → List Buffer
+  size_field none = []
+  size_field (some _) = [ field_at 8 4 ]
+
   -- What a call has besides its list. Its options are its flags, its address, that one's size, its
-  -- control data and that one's size, with 1 for a pointer. `recvmsg` writes back the address's size,
-  -- and has two more pointers: to the control data's size and to the message's flags.
+  -- control data and that one's size, with 1 for a pointer. `recvmsg` has the address's size in
+  -- memory, and two more pointers: to the control data's size and to the message's flags. It fills
+  -- them in the order of Linux's arguments.
   abbrev pub besides_list :
       (fills : Bool) (flags : ℕ) (address control : Option Buffer) → Footprint
-  besides_list false flags none none = record {
-    arguments = [ flags, 0, 0, 0, 0 ];
-    sent = [];
+  besides_list false flags address control = record {
+    arguments = [ flags, is_there address, size_of address, is_there control, size_of control ];
+    sent = only address ++ only control;
     filled = [];
   }
-  besides_list false flags (some address) none = record {
-    arguments = [ flags, 1, address.size, 0, 0 ];
-    sent = [ address ];
-    filled = [];
-  }
-  besides_list false flags none (some control) = record {
-    arguments = [ flags, 0, 0, 1, control.size ];
-    sent = [ control ];
-    filled = [];
-  }
-  besides_list false flags (some address) (some control) = record {
-    arguments = [ flags, 1, address.size, 1, control.size ];
-    sent = [ address, control ];
-    filled = [];
-  }
-  besides_list true flags none none = record {
-    arguments = [ flags, 0, 0, 0, 0, 1, 1 ];
-    sent = [];
-    filled = [ field_at 40 8, field_at 48 4 ];
-  }
-  besides_list true flags (some address) none = record {
-    arguments = [ flags, 1, 1, 0, 0, 1, 1 ];
-    sent = [ field_at 8 4 ];
-    filled = [ address, field_at 8 4, field_at 40 8, field_at 48 4 ];
-  }
-  besides_list true flags none (some control) = record {
-    arguments = [ flags, 0, 0, 1, control.size, 1, 1 ];
-    sent = [];
-    filled = [ control, field_at 40 8, field_at 48 4 ];
-  }
-  besides_list true flags (some address) (some control) = record {
-    arguments = [ flags, 1, 1, 1, control.size, 1, 1 ];
-    sent = [ field_at 8 4 ];
-    filled = [ address, control, field_at 8 4, field_at 40 8, field_at 48 4 ];
+  besides_list true flags address control = record {
+    arguments = [ flags, is_there address, is_there address, is_there control, size_of control, 1,
+      1 ];
+    sent = size_field address;
+    filled =
+        only address
+        ++ (size_field address ++ (only control ++ [ field_at 40 8, field_at 48 4 ]));
   }
 
 abbrev pub header_at : Pointer → Buffer
@@ -106,7 +104,9 @@ mod _ (fills : Bool) (may_pass : (flags : ℕ) → Bool) where
     it ← header_in header
     let more = besides_list start fills flags it.address it.control
     own ← list_footprint fills descriptor it.list it.count more.arguments list
-    only_if (may_pass flags && all (may_list true (header_at start)) own.filled)
+    let others = header_at start ∷ list_at it.list it.count ∷ own.filled ++ only it.address
+    only_if (may_pass flags && all (may_list true (header_at start)) own.filled
+      && (not fills || is_clear it.control others))
         (record own { sent = own.sent ++ more.sent; filled = own.filled ++ more.filled })
   message_footprint _ _ _ = none
 

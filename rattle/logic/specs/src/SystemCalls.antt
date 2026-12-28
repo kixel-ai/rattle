@@ -378,17 +378,20 @@ address_of it = elim it.address [ some address ↦ [ address ] | none ↦ [] ]
 abbrev pub control_of : Message → List Buffer
 control_of it = elim it.control [ some control ↦ [ control ] | none ↦ [] ]
 
+abbrev pub is_there : Option Buffer → ℕ
+is_there none = 0
+is_there (some _) = 1
+
+abbrev pub size_of : Option Buffer → ℕ
+size_of none = 0
+size_of (some it) = it.size
+
 -- What a request shows of the header, with 1 for a pointer that isn't null.
 abbrev pub header_options : (fills : Bool) (address control : Option Buffer) → List ℕ
-header_options false none none = [ 0, 0, 0, 0 ]
-header_options false (some address) none = [ 1, address.size, 0, 0 ]
-header_options false none (some control) = [ 0, 0, 1, control.size ]
-header_options false (some address) (some control) =
-    [ 1, address.size, 1, control.size ]
-header_options true none none = [ 0, 0, 0, 0, 1, 1 ]
-header_options true (some _) none = [ 1, 1, 0, 0, 1, 1 ]
-header_options true none (some control) = [ 0, 0, 1, control.size, 1, 1 ]
-header_options true (some _) (some control) = [ 1, 1, 1, control.size, 1, 1 ]
+header_options false address control =
+    [ is_there address, size_of address, is_there control, size_of control ]
+header_options true address control =
+    [ is_there address, is_there address, is_there control, size_of control, 1, 1 ]
 
 abbrev pub header_operands : (descriptor : ℕ) (start : Pointer) (flags : ℕ) → List Value
 header_operands descriptor start flags =
@@ -441,12 +444,27 @@ mod _ (target : Target) where
   abbrev pub fields_read : Message → List Range
   fields_read it = map (λ (_ : Buffer). range (word_bytes target) 4) (address_of it)
 
-  -- It writes that back, with the control data's size and the message's flags.
-  abbrev pub fields_written : Message → List Range
-  fields_written it =
-      let word = word_bytes target in
-      map (λ (_ : Buffer). range word 4) (address_of it)
-        ++ [ range (5 * word) word, range (6 * word) 4 ]
+  -- It writes that back after the address, and these after the control data: that one's size and the
+  -- message's flags.
+  abbrev pub last_fields : List Range
+  last_fields = let word = word_bytes target in [ range (5 * word) word, range (6 * word) 4 ]
+
+  -- In the order of Linux's arguments.
+  abbrev pub others_filled : (start : Pointer) → Message → List Buffer
+  others_filled start it =
+      address_of it
+      ++ (map (field_of start) (fields_read it)
+        ++ (control_of it ++ map (field_of start) last_fields))
+
+  -- Nothing else that a call uses may overlap the control data it fills.
+  abbrev pub ControlIsApart : (start : Pointer) → Message → Type 0
+  ControlIsApart start it = elim it.control [
+    | none ↦ Unit {0}
+    | some control ↦
+        AreApart control
+          (header_at start ∷ list_at target it.list (length it.buffers) ∷ it.buffers
+            ++ address_of it)
+  ]
 
   abbrev pub message_footprint :
       (fills : Bool) (descriptor : ℕ) (start : Pointer) (flags : ℕ) → Message → Footprint
@@ -455,10 +473,7 @@ mod _ (target : Target) where
         it.buffers) {
           sent = cond fills (map (field_of start) (fields_read it))
             (it.buffers ++ (address_of it ++ control_of it));
-          filled =
-              cond fills (it.buffers ++ (address_of it ++ control_of it
-                ++ map (field_of start) (fields_written it)))
-                [];
+          filled = cond fills (it.buffers ++ others_filled start it) [];
         }
 
 -- ---- An extended attribute
@@ -538,7 +553,9 @@ LoadsList target row (takes_header fills may_pass) =
                 → length it.buffers ≤ 1024
                 → may_pass (λ index. get_or [ descriptor, length it.buffers, flags ] index 0) ≡ true
                 → (fills ≡ true
-                    → AreApart list it.buffers × AreApart (header_at target start) it.buffers)
+                    → AreApart list it.buffers
+                      × AreApart (header_at target start) it.buffers
+                      × ControlIsApart target start it)
                 → row.footprint header bytes operands
                   ≡ some (message_footprint target fills descriptor start flags it)))
 LoadsList target row (takes_attribute fills) =

@@ -72,6 +72,25 @@ after_a_failed_close = runs failing_to_close refl
 replacing_on_purpose : RunInTurn [ piped 3 4, made "dup2" [ 4, 1 ] 1 ]
 replacing_on_purpose = runs [ piped 3 4, made "dup2" [ 4, 1 ] 1 ] refl
 
+-- The control data is an SCM_RIGHTS with one descriptor. Its size and the flags come after it.
+abbrev passed : (descriptor : ℕ) → Exchange
+passed n = record {
+  request = record { name = "recvmsg"; arguments = [ 0, 1, 0, 0, 0, 1, 24, 1, 1, 1 ]; sent = [] };
+  received = [
+    [ 97 ],
+    [ 20, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, n, 0, 0, 0, 0, 0, 0, 0 ],
+    [ 24, 0, 0, 0, 0, 0, 0, 0 ],
+    [ 0, 0, 0, 0 ],
+  ];
+  result = pos 1;
+}
+
+receiving_a_descriptor : RunInTurn [ passed 3, closed 3, passed 3 ]
+receiving_a_descriptor = runs [ passed 3, closed 3, passed 3 ] refl
+
+a_received_one_is_new : ¬ (RunInTurn [ opened 3, passed 3 ])
+a_received_one_is_new = by_refuting 3 streams (in_turn 0 [ opened 3, passed 3 ]) refl
+
 -- Thread 2 opens a file and writes it while thread 1's `close` is in flight.
 abbrev raced : List Event
 raced =

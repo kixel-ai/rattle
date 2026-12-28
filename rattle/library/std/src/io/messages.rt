@@ -1,9 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Sending and receiving a list of buffers on a socket, with the peer's address.
+//! Sending and receiving a list of buffers on a socket, with the peer's address and control data.
 //!
-//! There is no control data, so no descriptor can be passed. Linux drops any that the peer sends.
+//! Control data is Linux's: `cmsghdr`s, each followed by its bytes, with both padded to a word. These
+//! functions neither build nor parse it.
 
 use core::result;
 use crate::intrinsics;
@@ -13,13 +14,15 @@ use crate::io::{Errno, IoSlice, IoSliceMut, decode};
 /// Each takes a word, and a number is held as a pointer's address.
 type Header = [*mut u8; 7];
 
-/// What `receive_message` got. Its contract covers only `count`.
+/// What a call received. Its contract covers only `count`.
 #[derive(Clone, Copy)]
 pub struct Received {
     pub count: usize,
     /// The size of the peer's whole address, which may be more than there was room for. It is 0 if `address`
     /// is empty.
     pub address_size: usize,
+    /// How much control data there is, from the start of `control`.
+    pub control_size: usize,
     /// Linux's `MSG_` flags, such as `MSG_TRUNC` if the message didn't fit.
     pub flags: usize,
 }
@@ -39,9 +42,33 @@ pub fn send_message(
     ensures { (count : ℕ) → result ≡ Ok count → count ≤ length (specs.io.joined buffers.now) }
     panics_only_if { ⊥ }
 
-    always io { specs.io.Own (specs.messages.Sends socket buffers.now address.now flags io.old) io.log }
+    always io { specs.io.Own (specs.messages.Sends socket buffers.now address.now [] flags io.old) io.log }
     ensures io {
-        (it : specs.messages.Sends socket buffers.now address.now flags io.old io.new)
+        (it : specs.messages.Sends socket buffers.now address.now [] flags io.old io.new)
+        × (result ≡ specs.io.decode Ok (λ error. Err (record { field-0 = error })) it.call.result)
+    }
+{
+    send_message_with(socket, buffers, address, &[], flags)
+}
+
+/// `send_message`, with control data, such as an `IP_PKTINFO` that picks the source address or a `UDP_SEGMENT`
+/// that splits the bytes into datagrams. Linux checks it, and an `SCM_RIGHTS` passes copies of the descriptors.
+#[partial]
+#[unconfined]
+pub fn send_message_with(
+    socket: u32,
+    buffers: &[IoSlice<'_>],
+    address: &[u8],
+    control: &[u8],
+    flags: u32,
+) -> result::Result<usize, Errno>
+    requires { length address.now ≤ 128 × (specs.messages.allows_flags "sendmsg" flags ≡ true) × length buffers.now ≤ 1024 × length control.now < 0x1_0000_0000 }
+    ensures { (count : ℕ) → result ≡ Ok count → count ≤ length (specs.io.joined buffers.now) }
+    panics_only_if { ⊥ }
+
+    always io { specs.io.Own (specs.messages.Sends socket buffers.now address.now control.now flags io.old) io.log }
+    ensures io {
+        (it : specs.messages.Sends socket buffers.now address.now control.now flags io.old io.new)
         × (result ≡ specs.io.decode Ok (λ error. Err (record { field-0 = error })) it.call.result)
     }
 {
@@ -54,15 +81,21 @@ pub fn send_message(
     } else {
         start
     };
-    let zero = intrinsics::with_addr(list, 0);
+    let room = control.len();
+    let start = control.as_ptr() as *mut u8;
+    let extra = if room == 0 {
+        intrinsics::with_addr(start, 0)
+    } else {
+        start
+    };
     let header: Header = [
         peer,
         intrinsics::with_addr(list, size),
         list,
         intrinsics::with_addr(list, count),
-        zero,
-        zero,
-        zero,
+        extra,
+        intrinsics::with_addr(list, room),
+        intrinsics::with_addr(list, 0),
     ];
     decode(unsafe { intrinsics::sendmsg(socket, &raw const header, flags) })
 }
@@ -84,16 +117,54 @@ pub fn receive_message(
     ensures at_most { (count : ℕ) → specs.messages.map_ok result (λ it. it.count) ≡ Ok count → count ≤ length (specs.vectored.contents buffers.old) }
     panics_only_if { ⊥ }
 
-    always io { specs.io.Own (specs.messages.Receives socket (specs.vectored.sizes buffers.old) (length address.old) flags io.old) io.log }
+    always io { specs.io.Own (specs.messages.Receives socket (specs.vectored.sizes buffers.old) (length address.old) 0 flags io.old) io.log }
     ensures io {
-        (it : specs.messages.Receives socket (specs.vectored.sizes buffers.old) (length address.old) flags io.old io.new)
+        (it : specs.messages.Receives socket (specs.vectored.sizes buffers.old) (length address.old) 0 flags io.old io.new)
         × specs.vectored.StartWith buffers.new it.call
         × specs.messages.HoldsAddress (length address.old) address.new it.call
         × (specs.messages.map_ok result (λ it. it.count) ≡ specs.io.decode Ok (λ error. Err (record { field-0 = error })) it.call.result)
     }
 {
+    receive_message_with(socket, buffers, address, &mut [], flags)
+}
+
+/// `receive_message`, with room for control data. Linux sends only the kinds that the socket was set to
+/// receive, and cuts what doesn't fit, with `MSG_CTRUNC` in `flags`. On a Unix socket, an `SCM_RIGHTS` holds new
+/// descriptors, which stay open until the program closes them. Nothing checks what a peer sent, so no
+/// guarantee survives receiving a special file, such as `/proc/self/mem`.
+#[partial]
+#[unconfined]
+pub fn receive_message_with(
+    socket: u32,
+    buffers: &mut [IoSliceMut<'_>],
+    address: &mut [u8],
+    control: &mut [u8],
+    flags: u32,
+) -> result::Result<Received, Errno>
+    requires { length address.old ≤ 128 × (specs.messages.allows_flags "recvmsg" flags ≡ true) × length buffers.old ≤ 1024 × length control.old < 0x1_0000_0000 }
+    ensures same_rooms { specs.vectored.AreSame buffers.old buffers.new }
+    ensures same_length { length address.new ≡ length address.old }
+    ensures same_control_length { length control.new ≡ length control.old }
+    ensures at_most { (count : ℕ) → specs.messages.map_ok result (λ it. it.count) ≡ Ok count → count ≤ length (specs.vectored.contents buffers.old) }
+    panics_only_if { ⊥ }
+
+    always io { specs.io.Own (specs.messages.Receives socket (specs.vectored.sizes buffers.old) (length address.old) (length control.old) flags io.old) io.log }
+    ensures io {
+        (it : specs.messages.Receives socket (specs.vectored.sizes buffers.old) (length address.old) (length control.old) flags io.old io.new)
+        × specs.vectored.StartWith buffers.new it.call
+        × specs.messages.HoldsAddress (length address.old) address.new it.call
+        × specs.messages.HoldsControl (length control.old) control.new it.call
+        × (specs.messages.map_ok result (λ it. it.count) ≡ specs.io.decode Ok (λ error. Err (record { field-0 = error })) it.call.result)
+    }
+{
     let count = buffers.len();
-    let list = buffers.as_mut_ptr() as *mut u8;
+    let start = buffers.as_mut_ptr() as *mut u8;
+    // An empty slice's own address could lie within `control`.
+    let list = if count == 0 {
+        intrinsics::with_addr(start, 0)
+    } else {
+        start
+    };
     let size = address.len();
     let start = address.as_mut_ptr();
     let peer = if size == 0 {
@@ -101,24 +172,36 @@ pub fn receive_message(
     } else {
         start
     };
-    let zero = intrinsics::with_addr(list, 0);
+    let room = control.len();
+    let start = control.as_mut_ptr();
+    let extra = if room == 0 {
+        intrinsics::with_addr(start, 0)
+    } else {
+        start
+    };
     let mut header: Header = [
         peer,
         intrinsics::with_addr(list, size),
         list,
         intrinsics::with_addr(list, count),
-        zero,
-        zero,
-        zero,
+        extra,
+        intrinsics::with_addr(list, room),
+        intrinsics::with_addr(list, 0),
     ];
     let answer = unsafe { intrinsics::recvmsg(socket, &raw mut header, flags) };
-    let [_, size, _, _, _, _, flags] = header;
-    decode_message(answer, intrinsics::addr(size), intrinsics::addr(flags))
+    let [_, size, _, _, _, room, flags] = header;
+    decode_message(
+        answer,
+        intrinsics::addr(size),
+        intrinsics::addr(room),
+        intrinsics::addr(flags),
+    )
 }
 
 fn decode_message(
     answer: isize,
     address_size: usize,
+    control_size: usize,
     flags: usize,
 ) -> result::Result<Received, Errno>
     requires { specs.io.IsAnswer answer }
@@ -128,6 +211,7 @@ fn decode_message(
         Ok(count) => Ok(Received {
             count,
             address_size,
+            control_size,
             flags,
         }),
         Err(error) => Err(error),

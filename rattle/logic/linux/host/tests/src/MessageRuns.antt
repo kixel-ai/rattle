@@ -100,6 +100,87 @@ a_buffer_in_the_header_faults : ending [] (main "recvmsg" 7 λ header _. header)
 unfolding call_table
 a_buffer_in_the_header_faults = refl
 
+-- ---- Control data
+
+-- The header has all of the above, and one byte of control data, which is at CONTROL.
+abbrev with_control :
+    (name : String) (control : (header list text address spare : Operand) → Operand) → Function
+with_control name control =
+    let byte = Ty.int u8 in
+    fn [] byte [ raw_pointer, raw_pointer, raw_pointer, raw_pointer, raw_pointer, isize ]
+      λ header list text address spare answer.
+        with_storage text byte (
+          with_storage address byte (
+            with_storage spare byte (
+              with_storage list (Ty.array raw_pointer 2) (
+                with_storage header (Ty.array raw_pointer 7) (
+                  store (deref (copy text) byte) (constant byte 97)
+                  ⨾ store (deref (copy address) byte) (constant byte 98)
+                  ⨾ store (deref (copy spare) byte) (constant byte 99)
+                  ⨾ storing list 2 0 [ copy text, word 1 ] (
+                      storing header 7 0
+                        [ copy address, word 1, copy list, word 1,
+                          control (copy header) (copy list) (copy text) (copy address) (copy spare),
+                          word 1 ]
+                        (calling name answer header)))
+                ⨾ skip)
+              ⨾ skip)
+            ⨾ skip)
+          ⨾ skip)
+        ⨾ return (constant byte 0)
+        ⨾ skip
+
+sends_control_data :
+    request_of [] (with_control "sendmsg" λ _ _ _ _ spare. spare)
+    ≡ some (record {
+      name = "sendmsg";
+      arguments = [ 3, 1, 0, 1, 1, 1, 1, 1 ];
+      sent = [ [ 97 ], [ 98 ], [ 99 ] ];
+    })
+unfolding call_table
+sends_control_data = refl
+
+receives_control_data :
+    request_of [] (with_control "recvmsg" λ _ _ _ _ spare. spare)
+    ≡ some (record {
+      name = "recvmsg";
+      arguments = [ 3, 1, 0, 1, 1, 1, 1, 1, 1, 1 ];
+      sent = [ [ 1, 0, 0, 0 ] ];
+    })
+unfolding call_table
+receives_control_data = refl
+
+-- Nothing is filled when a message is sent, so its parts may overlap.
+sends_a_part_twice :
+    request_of [] (with_control "sendmsg" λ _ _ text _ _. text)
+    ≡ some (record {
+      name = "sendmsg";
+      arguments = [ 3, 1, 0, 1, 1, 1, 1, 1 ];
+      sent = [ [ 97 ], [ 98 ], [ 97 ] ];
+    })
+unfolding call_table
+sends_a_part_twice = refl
+
+control_in_the_header_faults :
+    ending [] (with_control "recvmsg" λ header _ _ _ _. header) ≡ some (faulted, [])
+unfolding call_table
+control_in_the_header_faults = refl
+
+control_in_the_list_faults :
+    ending [] (with_control "recvmsg" λ _ list _ _ _. list) ≡ some (faulted, [])
+unfolding call_table
+control_in_the_list_faults = refl
+
+control_in_a_buffer_faults :
+    ending [] (with_control "recvmsg" λ _ _ text _ _. text) ≡ some (faulted, [])
+unfolding call_table
+control_in_a_buffer_faults = refl
+
+control_in_the_address_faults :
+    ending [] (with_control "recvmsg" λ _ _ _ address _. address) ≡ some (faulted, [])
+unfolding call_table
+control_in_the_address_faults = refl
+
 -- ---- Nobody has the whole of a static that isn't writable
 
 abbrev zeros : ℕ → Constants

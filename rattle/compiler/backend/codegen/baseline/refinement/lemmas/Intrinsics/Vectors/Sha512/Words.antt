@@ -1,0 +1,99 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- SHA-512's functions, as the low 64 bits of what registers compute.
+
+from Prim.Native.Nat use bit_and, bit_or, bit_xor, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
+from Rattle.assembler.specs.Machine use wrap
+from Rattle.assembler.specs.Loaded use rotate_right
+from RattleDenotation.Sha512 use add64, ch, maj, rotr64
+from native.Bits use bit_not, bit_not_of_lt, bit_xor-mod-two-pow, digit_laws, eq_of_test_bit-eq
+from native.Nat use div-le_self, mod-eq_of_lt
+from std.Bool use Bool, cond, false, true
+from std.Path use ap, ap₂, refl, ◌∙◌, ◌≡◌
+
+abbrev pub low : ℕ → ℕ
+low n = n % 2 ^ 64
+
+-- All four of the standard's sigma functions have this form.
+abbrev pub sigma : (first second last : ℕ) (last_rotates : Bool) → ℕ → ℕ
+sigma first second last last_rotates x =
+    bit_xor (bit_xor (rotr64 x first) (rotr64 x second))
+      (cond last_rotates (rotr64 x last) (x / 2 ^ last))
+
+abbrev pub shifted : (n amount : ℕ) → ℕ
+shifted n amount = n / 2 ^ (amount % 64)
+
+rotated : (x n : ℕ) → 0 < n → n < 64 → low (rotate_right x n) ≡ rotr64 x n
+rotated x n positive small =
+    let left : (64 - n % 64) % 64 ≡ 64 - n = omega only (positive, small) in
+    let right : 64 - ((64 - n % 64) % 64) ≡ n = omega only (positive, small) in
+    ap low (ap₂ (λ a b. low (x * 2 ^ a + x / 2 ^ b)) left right) ∙ omega only
+
+last_part : (rotates : Bool) (x n : ℕ)
+    → x < 2 ^ 64 → 0 < n → n < 64
+    → low (cond rotates (rotate_right x n) (shifted x n))
+      ≡ cond rotates (rotr64 x n) (x / 2 ^ n)
+last_part true x n _ positive small = rotated x n positive small
+last_part false x n fit _ small =
+    ap (λ it. low (x / 2 ^ it)) {y = n} (omega only small)
+    ∙ mod-eq_of_lt (omega only (fit, div-le_self x (2 ^ n)))
+
+pub low_sigma : (first second last : ℕ) (last_rotates : Bool) (x : ℕ)
+    → x < 2 ^ 64
+    → (0 < first) × (first < 64) × (0 < second) × (second < 64) × (0 < last) × (last < 64)
+    → low (bit_xor
+          (bit_xor (cond last_rotates (rotate_right x last) (shifted x last)) (rotate_right x first))
+          (rotate_right x second))
+      ≡ sigma first second last last_rotates x
+low_sigma first second last last_rotates x fit (a, b, c, d, e, f) =
+    bit_xor-mod-two-pow 64 _ _
+    ∙ ap₂ bit_xor
+        (bit_xor-mod-two-pow 64 _ _
+          ∙ ap₂ bit_xor (last_part last_rotates x last fit e f)
+              (rotated x first a b))
+        (rotated x second c d)
+    ∙ reordered _ _ _
+  where
+    reordered : (a b c : ℕ) → bit_xor (bit_xor c a) b ≡ bit_xor (bit_xor a b) c
+    reordered _ _ _ = eq_of_test_bit-eq _ _ λ place. simp digit_laws grind_qf
+
+chosen_at : (width x y z : ℕ)
+    → z < 2 ^ width
+    → bit_xor (bit_and (bit_xor y z) x) z ≡ bit_xor (bit_and x y) (bit_and (bit_not width x) z)
+chosen_at _ _ _ _ is_word =
+    rw (← mod-eq_of_lt is_word) (eq_of_test_bit-eq _ _ λ place. simp digit_laws grind_qf)
+
+pub chosen : (x y z : ℕ) → x < 2 ^ 64 → z < 2 ^ 64 → bit_xor (bit_and (bit_xor y z) x) z ≡ ch x y z
+chosen x y z first last =
+    chosen_at 64 x y z last
+    ∙ ap (λ it. bit_xor (bit_and x y) (bit_and it z)) (bit_not_of_lt 64 x first)
+
+pub majority : (x y z : ℕ) → bit_or (bit_and (bit_or x y) z) (bit_and x y) ≡ maj x y z
+majority _ _ _ = eq_of_test_bit-eq _ _ λ place. simp digit_laws grind_qf
+
+-- ## Sums
+
+-- What `add` leaves in a register.
+abbrev pub added : ℕ → ℕ → ℕ
+added a b = wrap (a + b + 0)
+
+pub low_sum : (a b : ℕ) → low (added a b) ≡ add64 (low a) (low b)
+low_sum _ _ = omega only
+
+pub first_sum : (rotations choice h kw : ℕ)
+    → low (added rotations (added (added choice h) kw))
+      ≡ add64 (add64 (add64 h (low rotations)) choice) kw
+first_sum _ _ _ _ = omega only
+
+pub new_e : (d sum : ℕ) → low (added d sum) ≡ add64 d (low sum)
+new_e _ _ = omega only
+
+pub new_a : (most sum rotations : ℕ)
+    → low (added most (added sum rotations)) ≡ add64 (low sum) (add64 (low rotations) most)
+new_a _ _ _ = omega only
+
+pub new_word : (w16 w7 high early : ℕ)
+    → low (added (added w16 w7) (added high early))
+      ≡ add64 (add64 (add64 (low high) w7) (low early)) w16
+new_word _ _ _ _ = omega only

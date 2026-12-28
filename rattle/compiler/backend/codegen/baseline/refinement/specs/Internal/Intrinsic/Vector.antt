@@ -25,7 +25,9 @@ from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanewise use
     CountLanes, EachLane, Fetch, FetchAll, FindLane, LaneOf, LoadBytes, LoadIndex, LoadLane,
     LoadPlain, NextLane, OnVector, StartLanes, StoreBytes, TestMask, in_lane, index_at, lane_repr,
     lanes_depth, log_size
+use Rattle.x64_refinement.specs.Internal.Intrinsic.Aes
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Sha256 use RoundsCode, ScheduleCode
+use Rattle.x64_refinement.specs.Internal.Intrinsic.Sha512
 from Rattle.x64_refinement.specs.Internal.Long use LoadLong, LongBinary, StoreLong, is_long_operand
 from Rattle.x64_refinement.specs.Internal.Memory.Repeat use LoadSize
 from Rattle.x64_refinement.specs.Internal.Number.Scalar use Binary
@@ -324,8 +326,16 @@ mod _ (plan : Plan) where
   ByLanes _ local (Mir.from_array source) = Transmute plan local source
   ByLanes _ local (Mir.to_array source) = Transmute plan local source
   ByLanes _ local (Mir.reinterpret source) = Transmute plan local source
+  ByLanes depth local (Mir.aes_enc_round x k) = Aes.Round plan depth local x k false false
+  ByLanes depth local (Mir.aes_enc_last x k) = Aes.Round plan depth local x k false true
+  ByLanes depth local (Mir.aes_dec_round x k) = Aes.Round plan depth local x k true false
+  ByLanes depth local (Mir.aes_dec_last x k) = Aes.Round plan depth local x k true true
+  ByLanes depth local (Mir.aes_imc x) = Aes.Imc plan depth local x
+  ByLanes depth local (Mir.aes_keygen_assist x rc) = Aes.Keygen plan depth local x rc
   ByLanes depth local (Mir.sha256_rounds state words) = RoundsCode plan depth local state words
   ByLanes depth local (Mir.sha256_schedule words) = ScheduleCode plan depth local words
+  ByLanes depth local (Mir.sha512_rounds state words) = Sha512.RoundsCode plan depth local state words
+  ByLanes depth local (Mir.sha512_schedule words) = Sha512.ScheduleCode plan depth local words
   ByLanes depth local operation = Build depth local operation
 
   abbrev pub VectorCode : (depth : ℕ) → Local → VectorOp → Fragment

@@ -12,6 +12,8 @@ from RattleDenotation.Vectors use
     plan_for, read_lane, read_lane_as, read_numbers, read_vector, read_words, shuffled, stores
 from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use
+    u8, u64,
+    aes_enc_round, aes_enc_last, aes_dec_round, aes_dec_last, aes_imc, aes_keygen_assist, sha512_rounds, sha512_schedule,
     IntTy, Mask, Operand, Rvalue, Ty, VectorOp, all_ones_if, each_lane, first_lanes, fold,
     from_array, gather, get_lane, lane_indices, masked_load, masked_store, reinterpret, scatter,
     select, set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, swizzle,
@@ -219,6 +221,14 @@ mod _ (context : Context) (old new : Locals) (carries : Carries old new) (destin
   kept_plan (sha256_rounds state more) =
       whole_plan (kept_bind (words 8 state) λ _. kept_then _ (words 4 more))
   kept_plan (sha256_schedule it) = whole_plan (kept_then _ (words 16 it))
+  kept_plan (aes_enc_round a b) = whole_plan (kept_bind (kept_then _ (numbers u8 a)) λ _. kept_then _ (kept_then _ (numbers u8 b)))
+  kept_plan (aes_enc_last a b) = whole_plan (kept_bind (kept_then _ (numbers u8 a)) λ _. kept_then _ (kept_then _ (numbers u8 b)))
+  kept_plan (aes_dec_round a b) = whole_plan (kept_bind (kept_then _ (numbers u8 a)) λ _. kept_then _ (kept_then _ (numbers u8 b)))
+  kept_plan (aes_dec_last a b) = whole_plan (kept_bind (kept_then _ (numbers u8 a)) λ _. kept_then _ (kept_then _ (numbers u8 b)))
+  kept_plan (aes_imc a) = whole_plan (kept_then _ (kept_then _ (numbers u8 a)))
+  kept_plan (aes_keygen_assist a b) = whole_plan (kept_bind (kept_then _ (numbers u8 a)) λ _. kept_then _ (kept_then _ (operand b)))
+  kept_plan (sha512_rounds a b) = whole_plan (kept_bind (kept_then _ (numbers u64 a)) λ _. kept_then _ (kept_then _ (numbers u64 b)))
+  kept_plan (sha512_schedule a) = whole_plan (kept_then _ (kept_then _ (numbers u64 a)))
 
 -- An operation faults if the operand that it turns into bytes has no value.
 needs_its_bytes :

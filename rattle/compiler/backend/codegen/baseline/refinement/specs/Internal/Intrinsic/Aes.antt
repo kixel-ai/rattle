@@ -1,0 +1,141 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Scalar AES fragments. The byte offsets and all the choices of instructions depend
+-- only on the operation and the lane, including the coefficients of MixColumns.
+from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌^◌
+from Rattle.assembler.specs.Assembler use ForEach, Fragment, Is, Nothing, ◌▹◌
+from Rattle.x64_refinement.specs.Instructions use
+    Address, Alu, And, Bits8, Imul, Load, Mov, R8, Rax, Rbp, Rcx, Rdi, Rdx, Reg, Rsi, ShiftImm,
+    Shl, Shr, Store, Xor
+from Rattle.x64_refinement.specs.Internal.Codegen use LoadScalar, Read, Using, Write, small
+from Rattle.x64_refinement.specs.Internal.Frame use Plan, below, deeper, plus
+from RattleLanguage.Syntax use Local, Operand
+from native.Bool use eqb
+from std.Bool use Bool, cond, false, true
+
+abbrev pub Xtime : Fragment
+Xtime =
+    Is (Mov Rcx (Reg Rax))
+    ▹ Is (ShiftImm Shr Rcx 7)
+    ▹ Is (Imul Rcx (small 0x1b))
+    ▹ Is (ShiftImm Shl Rax 1)
+    ▹ Is (Alu And Rax (small 255))
+    ▹ Is (Alu Xor Rax (Reg Rcx))
+
+abbrev pub Bit : Fragment
+Bit =
+    Is (Mov Rcx (Reg Rsi))
+    ▹ Is (Alu And Rcx (small 1))
+    ▹ Is (Imul Rcx (Reg Rax))
+    ▹ Is (Alu Xor Rdx (Reg Rcx))
+    ▹ Xtime
+    ▹ Is (ShiftImm Shr Rsi 1)
+
+abbrev pub Multiply : Fragment
+Multiply =
+    Is (Mov Rdx (small 0))
+    ▹ ForEach 8 (λ _. Bit)
+    ▹ Is (Mov Rax (Reg Rdx))
+
+abbrev pub Power : Fragment
+Power = Is (Mov Rsi (Reg Rdi)) ▹ Multiply ▹ Is (Mov Rsi (Reg Rax)) ▹ Multiply
+
+abbrev pub Inverse : Fragment
+Inverse = Is (Mov Rdi (Reg Rax)) ▹ Is (Mov Rax (small 1)) ▹ ForEach 7 (λ _. Power)
+
+abbrev pub RotateXor : ℕ → Fragment
+RotateXor right =
+    Is (Mov Rcx (Reg Rax)) ▹ Is (ShiftImm Shr Rcx right) ▹ Is (Alu Xor Rdx (Reg Rcx))
+
+abbrev pub Affine : Bool → Fragment
+Affine decrypt =
+    cond decrypt
+      (Is (Alu Xor Rax (small 0x63)) ▹ Is (Mov Rdx (small 0)))
+      (Is (Mov Rdx (Reg Rax)) ▹ Is (Alu Xor Rdx (small 0x63)))
+    ▹ Is (Imul Rax (small 257))
+    ▹ RotateXor 7
+    ▹ RotateXor 5
+    ▹ cond decrypt (RotateXor 2) (RotateXor 6 ▹ RotateXor 4)
+    ▹ Is (Mov Rax (Reg Rdx))
+    ▹ Is (Alu And Rax (small 255))
+
+abbrev pub Substitute : Address → Bool → Fragment
+Substitute source decrypt =
+    Is (Load Rax Bits8 source)
+    ▹ cond decrypt (Affine true ▹ Inverse) (Inverse ▹ Affine false)
+
+abbrev pub AddTerm : (coefficient bit : ℕ) → Fragment
+AddTerm coefficient bit =
+    cond (eqb ((coefficient / 2 ^ bit) % 2) 1) (Is (Alu Xor R8 (Reg Rax))) Nothing
+    ▹ cond (eqb bit 3) Nothing Xtime
+
+abbrev pub Term : Address → ℕ → Fragment
+Term source coefficient = Is (Load Rax Bits8 source) ▹ ForEach 4 (AddTerm coefficient)
+
+abbrev pub Mix : Address → ℕ → Bool → Fragment
+Mix source index decrypt =
+    let next = λ (i : ℕ). plus source (index / 4 * 4 + (index + i) % 4) in
+    Is (Mov R8 (small 0))
+    ▹ Term (plus source index) (cond decrypt 14 2)
+    ▹ Term (next 1) (cond decrypt 11 3)
+    ▹ Term (next 2) (cond decrypt 13 1)
+    ▹ Term (next 3) (cond decrypt 9 1)
+
+abbrev pub ShiftByte : (source shifted : Address) → Bool → ℕ → Fragment
+ShiftByte source shifted decrypt i =
+    Substitute (plus source ((i + i % 4 * cond decrypt 12 4) % 16)) decrypt
+    ▹ Is (Store Bits8 (plus shifted i) Rax)
+
+abbrev pub AddKey : (shifted keys out : Address) → Bool → Bool → ℕ → Fragment
+AddKey shifted keys out decrypt last i =
+    cond last (Is (Load R8 Bits8 (plus shifted i))) (Mix shifted i decrypt)
+    ▹ Is (Load Rax Bits8 (plus keys i))
+    ▹ Is (Alu Xor R8 (Reg Rax))
+    ▹ Is (Store Bits8 (plus out i) R8)
+
+abbrev pub InverseColumn : (source out : Address) → ℕ → Fragment
+InverseColumn source out i = Mix source i true ▹ Is (Store Bits8 (plus out i) R8)
+
+abbrev pub Assist : Plan → (source out : Address) → Operand → ℕ → Fragment
+Assist plan source out rc i =
+    Substitute (plus source (4 + i / 8 * 8 + (i + i / 4 % 2) % 4)) false
+    ▹ cond (eqb (i % 8) 4) (LoadScalar plan Rcx rc ▹ Is (Alu Xor Rax (Reg Rcx))) Nothing
+    ▹ Is (Store Bits8 (plus out i) Rax)
+
+mod _ (plan : Plan) (depth : ℕ) (local : Local) where
+  abbrev pub Round : (state key : Operand) → Bool → Bool → Fragment
+  Round state key decrypt last =
+      let first = deeper depth 16 8 in
+      let second = deeper first 16 8 in
+      let third = deeper second 16 8 in
+      let source = below Rbp first in
+      let keys = below Rbp second in
+      let shifted = below Rbp third in
+      Using plan first Nothing
+      ▹ Using plan second Nothing
+      ▹ Using plan third Nothing
+      ▹ Write plan source state
+      ▹ Write plan keys key
+      ▹ ForEach 16 (ShiftByte source shifted decrypt)
+      ▹ ForEach 16 (AddKey shifted keys source decrypt last)
+      ▹ Read plan local source
+
+  abbrev pub Imc : Operand → Fragment
+  Imc state =
+      let first = deeper depth 16 8 in
+      let second = deeper first 16 8 in
+      Using plan first Nothing
+      ▹ Using plan second Nothing
+      ▹ Write plan (below Rbp first) state
+      ▹ ForEach 16 (InverseColumn (below Rbp first) (below Rbp second))
+      ▹ Read plan local (below Rbp second)
+
+  abbrev pub Keygen : (state rc : Operand) → Fragment
+  Keygen state rc =
+      let first = deeper depth 16 8 in
+      let second = deeper first 16 8 in
+      Using plan first Nothing
+      ▹ Using plan second Nothing
+      ▹ Write plan (below Rbp first) state
+      ▹ ForEach 16 (Assist plan (below Rbp first) (below Rbp second) rc)
+      ▹ Read plan local (below Rbp second)

@@ -20,6 +20,7 @@ from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use bind, is_some, only_if, repeat
 from RattleLanguage.Proofs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
+    aes_enc_round, aes_enc_last, aes_dec_round, aes_dec_last, aes_imc, aes_keygen_assist, sha512_rounds, sha512_schedule,
     Intrinsic, Local, Mask, Operand, Rvalue, Ty, VectorOp, all_ones_if, binary, bit_cast, cast,
     choose_bits, constant, copy, each_lane, first_lanes, fold, from_array, generic, get_lane,
     intrinsic, lane_indices, masked_load, masked_store, mul_add, offset, operand, reinterpret,
@@ -60,6 +61,12 @@ numbered_vector (shuffle _ _ indices) _ = shuffle (copy 0) (copy 1) indices
 numbered_vector (shuffle_by _ _ _) _ = shuffle_by (copy 0) (copy 1) (copy 2)
 numbered_vector (swizzle block _ _) _ = swizzle block (copy 0) (copy 1)
 numbered_vector (sha256_rounds _ _) _ = sha256_rounds (copy 0) (copy 1)
+numbered_vector (aes_enc_round _ _) _ = aes_enc_round (copy 0) (copy 1)
+numbered_vector (aes_enc_last _ _) _ = aes_enc_last (copy 0) (copy 1)
+numbered_vector (aes_dec_round _ _) _ = aes_dec_round (copy 0) (copy 1)
+numbered_vector (aes_dec_last _ _) _ = aes_dec_last (copy 0) (copy 1)
+numbered_vector (aes_keygen_assist _ _) _ = aes_keygen_assist (copy 0) (copy 1)
+numbered_vector (sha512_rounds _ _) _ = sha512_rounds (copy 0) (copy 1)
 numbered_vector it _ = it
 
 abbrev pub giving : Context → Ty → List Mention → Context
@@ -364,6 +371,14 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
   plans (to_array _) = λ _. refl
   plans (sha256_rounds _ _) = λ _. refl
   plans (sha256_schedule _) = λ _. refl
+  plans (aes_enc_round _ _) = λ _. refl
+  plans (aes_enc_last _ _) = λ _. refl
+  plans (aes_dec_round _ _) = λ _. refl
+  plans (aes_dec_last _ _) = λ _. refl
+  plans (aes_imc _) = λ _. refl
+  plans (aes_keygen_assist _ _) = λ _. refl
+  plans (sha512_rounds _ _) = λ _. refl
+  plans (sha512_schedule _) = λ _. refl
   plans _ = tt
 
 abbrev running : Option Value → (ℕ → Option Plan) → Code Value

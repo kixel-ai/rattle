@@ -5,6 +5,7 @@
 
 from Prim.Native.Nat use ℕ
 from RattleLanguage.Syntax use
+    aes_enc_round, aes_enc_last, aes_dec_round, aes_dec_last, aes_imc, aes_keygen_assist, sha512_rounds, sha512_schedule,
     BinaryOp, Mask, Operand, Rvalue, VectorOp, all_ones_if, each_lane, first_lanes, fold,
     from_array, gather, get_lane, lane_indices, masked_load, masked_store, reinterpret, scatter,
     set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, swizzle, to_array,
@@ -83,3 +84,29 @@ mod _ (R : Operand → Operand → Type 0) where
         → SameVector Lanes (sha256_rounds a a') (sha256_rounds b b')
     same_sha256_schedule :
         {a b : Operand} → R a b → SameVector Lanes (sha256_schedule a) (sha256_schedule b)
+    same_aes_enc_round : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (aes_enc_round a a') (aes_enc_round b b')
+    same_aes_enc_last : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (aes_enc_last a a') (aes_enc_last b b')
+    same_aes_dec_round : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (aes_dec_round a a') (aes_dec_round b b')
+    same_aes_dec_last : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (aes_dec_last a a') (aes_dec_last b b')
+    same_aes_imc : {a b : Operand} → R a b → SameVector Lanes (aes_imc a) (aes_imc b)
+    same_aes_keygen_assist : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (aes_keygen_assist a a') (aes_keygen_assist b b')
+    same_sha512_rounds : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (sha512_rounds a a') (sha512_rounds b b')
+    same_sha512_schedule : {a b : Operand} → R a b → SameVector Lanes (sha512_schedule a) (sha512_schedule b)

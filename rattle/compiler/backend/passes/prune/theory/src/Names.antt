@@ -126,6 +126,14 @@ in_vector (Mir.masked_store mask a b) = in_mask mask ++ gather in_operand [ a, b
 in_vector (Mir.scatter mask a b) = in_mask mask ++ gather in_operand [ a, b ]
 in_vector (Mir.sha256_rounds a b) = gather in_operand [ a, b ]
 in_vector (Mir.sha256_schedule a) = in_operand a
+in_vector (Mir.aes_enc_round a b) = gather in_operand [ a, b ]
+in_vector (Mir.aes_enc_last a b) = gather in_operand [ a, b ]
+in_vector (Mir.aes_dec_round a b) = gather in_operand [ a, b ]
+in_vector (Mir.aes_dec_last a b) = gather in_operand [ a, b ]
+in_vector (Mir.aes_imc a) = in_operand a
+in_vector (Mir.aes_keygen_assist a b) = gather in_operand [ a, b ]
+in_vector (Mir.sha512_rounds a b) = gather in_operand [ a, b ]
+in_vector (Mir.sha512_schedule a) = in_operand a
 
 abbrev mutual
   pub in_statement : Statement → List Name

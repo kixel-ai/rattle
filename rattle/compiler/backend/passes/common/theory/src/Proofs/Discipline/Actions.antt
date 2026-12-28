@@ -14,6 +14,7 @@ from RattleDenotation.Intrinsics use
     as_callee, as_struct, as_word, atomic_layout, fetched, in_one_block, intrinsic_action, updating
 from RattleDenotation.Operations use find_thread_local, on_world
 from RattleDenotation.Vectors use
+    read_exact,
     Plan, as_all_ones, as_index, as_vector, bitmask, build, fold_from, for_lanes, in_lane,
     is_active, just, lane_of, lane_pointer, loads, plan_for, read_lane, read_lane_as, read_vector,
     read_words, shuffled, stores, top_bit
@@ -26,6 +27,7 @@ from RattleLanguage.Operators use
     rounded_value, saturated_value, truncated_value, unary_mode, unary_value, wide_values
 from RattleLanguage.Options use bind, is_some, only_if, traverse
 from RattleLanguage.Syntax use
+    u8,
     BinaryOp, Intrinsic, Mask, Mode, Operand, Ordering, Place, Rvalue, Ty, VectorOp, any_nan,
     can_fetch, deref, element_of, field_of, further, u32, u64, unaligned, works_on_lanes
 from RattleLanguage.Target use has_intrinsic, signed_word
@@ -458,3 +460,19 @@ mod _ {loose mode : Bool} (context : Context) where
           λ _. plan_bind (read_words context locals ty nans 4 b) λ _. record { out = tt }
     plan_is_flat (VectorOp.sha256_schedule a) _ =
         plan_bind (read_words context locals ty nans 16 a) λ _. record { out = tt }
+    plan_is_flat (VectorOp.aes_enc_round a b) _ =
+        plan_bind (read_exact context locals ty nans u8 16 a) λ _. plan_bind (read_exact context locals ty nans u8 16 b) λ _. record { out = tt }
+    plan_is_flat (VectorOp.aes_enc_last a b) _ =
+        plan_bind (read_exact context locals ty nans u8 16 a) λ _. plan_bind (read_exact context locals ty nans u8 16 b) λ _. record { out = tt }
+    plan_is_flat (VectorOp.aes_dec_round a b) _ =
+        plan_bind (read_exact context locals ty nans u8 16 a) λ _. plan_bind (read_exact context locals ty nans u8 16 b) λ _. record { out = tt }
+    plan_is_flat (VectorOp.aes_dec_last a b) _ =
+        plan_bind (read_exact context locals ty nans u8 16 a) λ _. plan_bind (read_exact context locals ty nans u8 16 b) λ _. record { out = tt }
+    plan_is_flat (VectorOp.aes_imc a) _ =
+        plan_bind (read_exact context locals ty nans u8 16 a) λ _. record { out = tt }
+    plan_is_flat (VectorOp.aes_keygen_assist a b) _ =
+        plan_bind (read_exact context locals ty nans u8 16 a) λ _. plan_bind (bind (Expressions.read context locals b) (as_number u8)) λ _. record { out = tt }
+    plan_is_flat (VectorOp.sha512_rounds a b) _ =
+        plan_bind (read_exact context locals ty nans u64 8 a) λ _. plan_bind (read_exact context locals ty nans u64 4 b) λ _. record { out = tt }
+    plan_is_flat (VectorOp.sha512_schedule a) _ =
+        plan_bind (read_exact context locals ty nans u64 16 a) λ _. record { out = tt }

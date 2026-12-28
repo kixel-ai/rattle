@@ -4,6 +4,7 @@
 -- The operands that a statement reads.
 
 from RattleLanguage.Syntax use
+    aes_enc_round, aes_enc_last, aes_dec_round, aes_dec_last, aes_imc, aes_keygen_assist, sha512_rounds, sha512_schedule,
     FunctionRef, GenericArg, Mask, Operand, Place, Rvalue, VectorOp, address_of, align_from,
     all_ones_if, binary, bit_cast, cast, choose_bits, construct, deref, each_lane, element_of,
     extract, field_of, first_lanes, fold, from_array, from_table, function, function_pointer,
@@ -84,3 +85,11 @@ vector_operands (masked_store mask a b) = [ mask_operand mask, a, b ]
 vector_operands (scatter mask a b) = [ mask_operand mask, a, b ]
 vector_operands (sha256_rounds a b) = [ a, b ]
 vector_operands (sha256_schedule a) = [ a ]
+vector_operands (aes_enc_round a b) = [ a, b ]
+vector_operands (aes_enc_last a b) = [ a, b ]
+vector_operands (aes_dec_round a b) = [ a, b ]
+vector_operands (aes_dec_last a b) = [ a, b ]
+vector_operands (aes_imc a) = [ a ]
+vector_operands (aes_keygen_assist a b) = [ a, b ]
+vector_operands (sha512_rounds a b) = [ a, b ]
+vector_operands (sha512_schedule a) = [ a ]

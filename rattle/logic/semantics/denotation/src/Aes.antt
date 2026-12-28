@@ -1,0 +1,83 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- AES, FIPS 197. As in X86.Arith.Crypto.Aes, each group of four bytes is a column,
+-- and a decryption round is a step of the equivalent inverse cipher.
+from Prim.Native.Nat use bit_or, bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌
+from native.List use get_or
+from std.List use List, [], map, ◌∷◌
+
+-- The low eight coefficients of x^8 + x^4 + x^3 + x + 1 are 0x1b.
+abbrev pub xtime : ℕ → ℕ
+xtime x = bit_xor ((2 * x) % 256) (0x1b * (x / 128))
+
+abbrev product : (bits x y : ℕ) → ℕ
+product zero _ _ = 0
+product (suc bits) x y = bit_xor (x * (y % 2)) (product bits (xtime x) (y / 2))
+
+abbrev pub mul : ℕ → ℕ → ℕ
+mul = product 8
+
+-- The exponent advances from k to 2k+2. Seven steps give x^254, including 0 for x = 0.
+abbrev power : (steps x : ℕ) → ℕ
+power zero _ = 1
+power (suc steps) x = let y = mul (power steps x) x in mul y y
+
+abbrev pub inverse : ℕ → ℕ
+inverse = power 7
+
+abbrev rotate : ℕ → ℕ → ℕ
+rotate x k = bit_or ((x * 2 ^ k) % 256) (x / 2 ^ (8 - k))
+
+abbrev xor4 : ℕ → ℕ → ℕ → ℕ → ℕ
+xor4 a b c d = bit_xor (bit_xor a b) (bit_xor c d)
+
+abbrev pub sub : ℕ → ℕ
+sub x =
+    let y = inverse x in
+    bit_xor (bit_xor y 0x63) (xor4 (rotate y 1) (rotate y 2) (rotate y 3) (rotate y 4))
+
+abbrev pub inv_sub : ℕ → ℕ
+inv_sub x =
+    let y = bit_xor x 0x63 in inverse (bit_xor (rotate y 1) (bit_xor (rotate y 3) (rotate y 6)))
+
+abbrev lanes : (ℕ → ℕ) → List ℕ
+lanes f = map f [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 ]
+
+abbrev at : List ℕ → ℕ → ℕ
+at xs i = get_or xs i 0
+
+abbrev pub shift : (step : ℕ) → List ℕ → List ℕ
+shift step xs = lanes λ i. at xs ((i + 4 * (i % 4 * step)) % 16)
+
+abbrev circulant : (a b c d : ℕ) → List ℕ → List ℕ
+circulant a b c d xs = lanes λ i.
+    let row = λ (n : ℕ). at xs (4 * (i / 4) + (i + n) % 4) in
+    xor4 (mul a (row 0)) (mul b (row 1)) (mul c (row 2)) (mul d (row 3))
+
+abbrev pub mix : List ℕ → List ℕ
+mix = circulant 2 3 1 1
+
+abbrev pub imc : List ℕ → List ℕ
+imc = circulant 14 11 13 9
+
+abbrev pub add_key : List ℕ → List ℕ → List ℕ
+add_key xs key = lanes λ i. bit_xor (at xs i) (at key i)
+
+abbrev pub enc_round : List ℕ → List ℕ → List ℕ
+enc_round xs key = add_key (mix (shift 1 (map sub xs))) key
+
+abbrev pub enc_last : List ℕ → List ℕ → List ℕ
+enc_last xs key = add_key (shift 1 (map sub xs)) key
+
+abbrev pub dec_round : List ℕ → List ℕ → List ℕ
+dec_round xs key = add_key (imc (shift 3 (map inv_sub xs))) key
+
+abbrev pub dec_last : List ℕ → List ℕ → List ℕ
+dec_last xs key = add_key (shift 3 (map inv_sub xs)) key
+
+-- SubWord on the second and fourth words, each followed by RotWord with Rcon added.
+abbrev pub keygen_assist : List ℕ → ℕ → List ℕ
+keygen_assist xs rc =
+    let s = λ (i : ℕ). sub (at xs i) in
+    [ s 4, s 5, s 6, s 7, bit_xor (s 5) rc, s 6, s 7, s 4, s 12, s 13, s 14, s 15,
+      bit_xor (s 13) rc, s 14, s 15, s 12 ]

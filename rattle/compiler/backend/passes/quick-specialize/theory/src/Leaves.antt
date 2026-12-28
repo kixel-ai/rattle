@@ -4,6 +4,7 @@
 -- The statements that are only copied, and what they mention, in the order of `mapping.rt`.
 
 from RattleLanguage.Syntax use
+    aes_enc_round, aes_enc_last, aes_dec_round, aes_dec_last, aes_imc, aes_keygen_assist, sha512_rounds, sha512_schedule,
     FunctionRef, GenericArg, Intrinsic, Local, Mask, Operand, Rvalue, Statement, TermIndex, Ty,
     VectorOp, align_from, all_ones_if, assign, atomic_load, atomic_store, binary, bit_cast,
     black_box, bulk, c_function_pointer, call, cast, choose_bits, compare_exchange, copy, deref,
@@ -152,6 +153,14 @@ vector_parts (to_array a) = some (parts (to_array gap) [ a ] [])
 vector_parts (reinterpret a) = some (parts (reinterpret gap) [ a ] [])
 vector_parts (sha256_rounds a b) = some (parts (sha256_rounds gap gap) [ a, b ] [])
 vector_parts (sha256_schedule a) = some (parts (sha256_schedule gap) [ a ] [])
+vector_parts (aes_enc_round a b) = some (parts (aes_enc_round gap gap) [ a, b ] [])
+vector_parts (aes_enc_last a b) = some (parts (aes_enc_last gap gap) [ a, b ] [])
+vector_parts (aes_dec_round a b) = some (parts (aes_dec_round gap gap) [ a, b ] [])
+vector_parts (aes_dec_last a b) = some (parts (aes_dec_last gap gap) [ a, b ] [])
+vector_parts (aes_imc a) = some (parts (aes_imc gap) [ a ] [])
+vector_parts (aes_keygen_assist a b) = some (parts (aes_keygen_assist gap gap) [ a, b ] [])
+vector_parts (sha512_rounds a b) = some (parts (sha512_rounds gap gap) [ a, b ] [])
+vector_parts (sha512_schedule a) = some (parts (sha512_schedule gap) [ a ] [])
 vector_parts _ = none
 
 abbrev pub leaf_parts : Statement → Option (Parts Statement)

@@ -10,15 +10,18 @@ from RattleDenotation.Context use
 from RattleDenotation.Expressions use Locals, evaluate, gives_in, offset_by, read
 from RattleDenotation.Operations use on_memory
 from RattleDenotation.Sha256 use rounds, schedule
+use RattleDenotation.Aes
+use RattleDenotation.Sha512
 from RattleIntegers.Integer use pos
 from RattleLanguage.MemoryOp use load, store
 from RattleLanguage.Operators use binary_mode, binary_value
 from RattleLanguage.Options use bind, is_some, only_if, traverse, ◌>>=◌
 from RattleLanguage.Syntax use
+    aes_enc_round, aes_enc_last, aes_dec_round, aes_dec_last, aes_imc, aes_keygen_assist, sha512_rounds, sha512_schedule,
     BinaryOp, IntTy, Mask, Operand, Rvalue, Ty, VectorOp, all_ones_if, each_lane, first_lanes, fold,
     from_array, gather, get_lane, int, lane_indices, load, masked_load, masked_store, reinterpret,
     scatter, select, set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd,
-    swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes, u32, u64, unit, works_on_lanes
+    swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes, u32, u64, u8, unit, works_on_lanes
 from RattleLanguage.Types use array_of, same_type, scalar, simd_of
 from RattleLanguage.Value use
     Pointer, Value, aggregate, bool, from_bits, from_values, int, is_signed, to_bits, to_values,
@@ -36,6 +39,11 @@ pub record Plan : Type 0 where
 
 abbrev pub just : Value → Option Plan
 just value = some (record { lanes = []; result = λ _. value })
+
+abbrev pub just_numbers : IntTy → List ℕ → Option Plan
+just_numbers ty xs = just (
+    aggregate (simd_of (scalar (int ty)) (length xs)) 0
+      (to_values (map (λ n. int ty (pos n)) xs)))
 
 abbrev pub just_words : List ℕ → Option Plan
 just_words words = just (
@@ -170,6 +178,10 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
   abbrev pub read_numbers : IntTy → Operand → Option (List ℕ)
   read_numbers ty source = bind (read_vector source) λ it. traverse (as_number ty) it.values
 
+  abbrev pub read_exact : IntTy → (count : ℕ) → Operand → Option (List ℕ)
+  read_exact ty count source =
+      bind (read_numbers ty source) λ xs. only_if (eqb (length xs) count) xs
+
   abbrev pub read_words : (count : ℕ) → Operand → Option (List ℕ)
   read_words count source =
       bind (read_numbers u32 source) λ words. only_if (eqb (length words) count) words
@@ -251,3 +263,33 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
     just_words (rounds variables sums)
   plan_for (sha256_schedule words) =
       bind (read_words 16 words) λ earlier. just_words (schedule earlier)
+  plan_for (aes_enc_round state key) = do
+    xs ← read_exact u8 16 state
+    y ← read_exact u8 16 key
+    just_numbers u8 (Aes.enc_round xs y)
+  plan_for (aes_enc_last state key) = do
+    xs ← read_exact u8 16 state
+    y ← read_exact u8 16 key
+    just_numbers u8 (Aes.enc_last xs y)
+  plan_for (aes_dec_round state key) = do
+    xs ← read_exact u8 16 state
+    y ← read_exact u8 16 key
+    just_numbers u8 (Aes.dec_round xs y)
+  plan_for (aes_dec_last state key) = do
+    xs ← read_exact u8 16 state
+    y ← read_exact u8 16 key
+    just_numbers u8 (Aes.dec_last xs y)
+  plan_for (aes_imc state) = do
+    xs ← read_exact u8 16 state
+    just_numbers u8 (Aes.imc xs)
+  plan_for (aes_keygen_assist state rc) = do
+    xs ← read_exact u8 16 state
+    y ← bind (read context locals rc) (as_number u8)
+    just_numbers u8 (Aes.keygen_assist xs y)
+  plan_for (sha512_rounds state words) = do
+    xs ← read_exact u64 8 state
+    y ← read_exact u64 4 words
+    just_numbers u64 (Sha512.rounds xs y)
+  plan_for (sha512_schedule words) = do
+    xs ← read_exact u64 16 words
+    just_numbers u64 (Sha512.schedule xs)

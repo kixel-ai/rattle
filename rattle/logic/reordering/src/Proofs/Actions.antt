@@ -16,6 +16,7 @@ from RattleDenotation.Intrinsics use
     as_callee, as_struct, as_word, atomic_layout, fetched, in_one_block, intrinsic_action
 from RattleDenotation.Operations use Builtin, Invocation, await_reply, find_thread_local, on_world
 from RattleDenotation.Vectors use
+    read_exact,
     Plan, Vector, as_all_ones, as_index, as_vector, build, fold_from, for_lanes, in_lane, is_active,
     just, lane_of, lane_pointer, loads, plan_for, read_lane, read_lane_as, read_vector, read_words,
     shuffled, stores, top_bit
@@ -498,3 +499,19 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
   a_plan (VectorOp.sha256_rounds state words) =
       after (words_of 8 state) λ _. after (words_of 4 words) λ _. no_lanes _
   a_plan (VectorOp.sha256_schedule words) = after (words_of 16 words) λ _. no_lanes _
+  a_plan (VectorOp.aes_enc_round a b) =
+      after (read_exact context locals destination nans u8 16 a) λ _. after (read_exact context locals destination nans u8 16 b) λ _. no_lanes _
+  a_plan (VectorOp.aes_enc_last a b) =
+      after (read_exact context locals destination nans u8 16 a) λ _. after (read_exact context locals destination nans u8 16 b) λ _. no_lanes _
+  a_plan (VectorOp.aes_dec_round a b) =
+      after (read_exact context locals destination nans u8 16 a) λ _. after (read_exact context locals destination nans u8 16 b) λ _. no_lanes _
+  a_plan (VectorOp.aes_dec_last a b) =
+      after (read_exact context locals destination nans u8 16 a) λ _. after (read_exact context locals destination nans u8 16 b) λ _. no_lanes _
+  a_plan (VectorOp.aes_imc a) =
+      after (read_exact context locals destination nans u8 16 a) λ _. no_lanes _
+  a_plan (VectorOp.aes_keygen_assist a b) =
+      after (read_exact context locals destination nans u8 16 a) λ _. after (bind (read context locals b) (as_number u8)) λ _. no_lanes _
+  a_plan (VectorOp.sha512_rounds a b) =
+      after (read_exact context locals destination nans u64 8 a) λ _. after (read_exact context locals destination nans u64 4 b) λ _. no_lanes _
+  a_plan (VectorOp.sha512_schedule a) =
+      after (read_exact context locals destination nans u64 16 a) λ _. no_lanes _

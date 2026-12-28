@@ -12,7 +12,7 @@ ghost {
 };
 ghost {
   from Rattle.to_mid.specs.Internal.Existing use
-    CallsNothing, Closes, Grows, Has, HasAddress, HasRegister, HasValue, HasWords, IsOpen,
+    CallsFor, CallsNothing, Closes, Grows, Has, HasAddress, HasRegister, HasValue, HasWords, IsOpen,
     IsSet as IsSet_, IsSound, IsWhole, Knows, Makes, MakesRegister, Opens, Stays, end_of_part,
     greatest, largest_value, named_by, needed_by_part, needed_by_value, pieces_needed_by,
     pieces_needed_by_part
@@ -25,6 +25,7 @@ ghost { from std.List use map };
 mod words;
 
 use crate::builder::{Builder, Word, number, test, word};
+use crate::call::words::call_for_effect;
 use crate::function::Lowering;
 use crate::intrinsic::{answer, nth};
 use crate::operator::integer;
@@ -36,6 +37,7 @@ use ids::{Class, Label};
 use machine::{Size, Width};
 use mid::{Addr, BinOp, Cond, Inst, Lengths, Reg, Work};
 use mir::{BulkOp, List, Local, Operand};
+use o3_graph::Target;
 
 /// A loop over the numbers below a count.
 #[derive(Clone, Copy)]
@@ -86,7 +88,7 @@ where
     requires exist { HasWords out.old words.now × IsSound out.old }
     requires given { 3 ≤ length words.now }
     ensures value { Transfers out.old out.new (bulk_op_of op) words.now result }
-    ensures exists { Makes out.old out.new result }
+    ensures exists { CallsFor out.old out.new result }
 {
     let (first, second, count) = (nth(words, 0), nth(words, 1), nth(words, 2));
 
@@ -94,7 +96,12 @@ where
         BulkOp::CopyBytes => copy_bytes(out, Work::Move, first, second, count),
         BulkOp::CopyNonoverlapping => copy_bytes(out, Work::Up, first, second, count),
         BulkOp::FillBytes => fill_bytes(out, first, second, count),
-        BulkOp::ZeroizeBytes => fill_bytes(out, first, second, count),
+        BulkOp::ZeroizeBytes => {
+            // The opaque call reads the buffer as far as the optimizer knows. It emits no
+            // instructions, but keeps stores live even when the stack frame is about to go.
+            fill_bytes(out, first, second, count);
+            call_for_effect(out, Target::Opaque, &[first]);
+        }
         BulkOp::CompareBytes => return compare_bytes(out, first, second, count),
     }
     number(0)

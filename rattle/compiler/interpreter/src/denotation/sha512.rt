@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! FIPS 180-4, sections 4.1.3 and 6.4.2. The caller adds the round constants to the words.
+
+fn round(state: [u64; 8], sum: u64) -> [u64; 8] {
+    let [a, b, c, d, e, f, g, h] = state;
+    let sigma0 = a.rotate_right(28) ^ a.rotate_right(34) ^ a.rotate_right(39);
+    let sigma1 = e.rotate_right(14) ^ e.rotate_right(18) ^ e.rotate_right(41);
+    let ch = (e & f) ^ (!e & g);
+    let maj = (a & b) ^ (a & c) ^ (b & c);
+    let t1 = h.wrapping_add(sigma1).wrapping_add(ch).wrapping_add(sum);
+    let t2 = sigma0.wrapping_add(maj);
+    [t1.wrapping_add(t2), a, b, c, d.wrapping_add(t1), e, f, g]
+}
+
+pub(crate) fn rounds(state: &[u64], sums: &[u64]) -> Option<[u64; 8]> {
+    let (&[a, b, c, d, e, f, g, h], &[i, j, k, l]) = (state, sums) else {
+        return None;
+    };
+    Some(round(round(round(round([a, b, c, d, e, f, g, h], i), j), k), l))
+}
+
+fn next(w2: u64, w7: u64, w15: u64, w16: u64) -> u64 {
+    let sigma0 = w15.rotate_right(1) ^ w15.rotate_right(8) ^ (w15 >> 7);
+    let sigma1 = w2.rotate_right(19) ^ w2.rotate_right(61) ^ (w2 >> 6);
+    sigma1.wrapping_add(w7).wrapping_add(sigma0).wrapping_add(w16)
+}
+
+pub(crate) fn schedule(w: &[u64]) -> Option<[u64; 4]> {
+    if w.len() != 16 {
+        return None;
+    }
+    let a = next(w[14], w[9], w[1], w[0]);
+    let b = next(w[15], w[10], w[2], w[1]);
+    Some([a, b, next(a, w[11], w[3], w[2]), next(b, w[12], w[4], w[3])])
+}

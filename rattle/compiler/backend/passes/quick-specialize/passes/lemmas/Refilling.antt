@@ -110,6 +110,14 @@ mod _ (it : Filling) where
   on_lanes (Mir.reinterpret a) = Mir.reinterpret (it.operand a)
   on_lanes (Mir.sha256_rounds a b) = Mir.sha256_rounds (it.operand a) (it.operand b)
   on_lanes (Mir.sha256_schedule a) = Mir.sha256_schedule (it.operand a)
+  on_lanes (Mir.aes_enc_round a b) = Mir.aes_enc_round (it.operand a) (it.operand b)
+  on_lanes (Mir.aes_enc_last a b) = Mir.aes_enc_last (it.operand a) (it.operand b)
+  on_lanes (Mir.aes_dec_round a b) = Mir.aes_dec_round (it.operand a) (it.operand b)
+  on_lanes (Mir.aes_dec_last a b) = Mir.aes_dec_last (it.operand a) (it.operand b)
+  on_lanes (Mir.aes_imc a) = Mir.aes_imc (it.operand a)
+  on_lanes (Mir.aes_keygen_assist a b) = Mir.aes_keygen_assist (it.operand a) (it.operand b)
+  on_lanes (Mir.sha512_rounds a b) = Mir.sha512_rounds (it.operand a) (it.operand b)
+  on_lanes (Mir.sha512_schedule a) = Mir.sha512_schedule (it.operand a)
   on_lanes op = op
 
   abbrev pub refilled : Local → Statement → Statement

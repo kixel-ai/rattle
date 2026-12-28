@@ -30,7 +30,7 @@ from Rattle.to_mid.specs.Lemmas.Statements.Repeating use
     once_more, repeats_in_memory, repeats_in_parts
 from Rattle.to_mid.specs.Lemmas.Statements.Transferring use
     compare_is_lowered, compare_is_transfer, copy_is_transfer, effect_is_lowered, fill_is_transfer,
-    separate_copy_is_transfer
+    separate_copy_is_transfer, zeroize_is_transfer
 from Rattle.to_mid.types use value-Value as Value
 from RattleLanguage.Syntax use bulk, compare_bytes
 from native.List use set
@@ -263,8 +263,8 @@ place-bulk-transfer-returns known =
             (fill_is_transfer _ _ _ _ (first, second, count) _ (inl refl) v11.fill_bytes.ensures.value)
       | inr (inr (inr v11)) ↦
           rw v11.in-ZeroizeBytes.is
-            (fill_is_transfer _ _ _ _ (first, second, count) _ (inr refl)
-              v11.fill_bytes-in-ZeroizeBytes.ensures.value)
+            (zeroize_is_transfer _ _ _ _ (first, second, count)
+              v11.fill_bytes-in-ZeroizeBytes.ensures.value v11.call_for_effect.ensures.value)
     ])
 
 pub place-bulk-zero-returns : goal.place-bulk-zero-returns-goal

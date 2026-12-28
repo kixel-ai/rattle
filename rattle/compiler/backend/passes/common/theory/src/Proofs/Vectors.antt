@@ -14,6 +14,7 @@ from RattleDenotation.Vectors use
 from RattleLanguage.Options use bind, only_if, traverse
 from RattleLanguage.Proofs.Options use bind_found
 from RattleLanguage.Syntax use
+    u8, u64,
     IntTy, Mask, Operand, Rvalue, Ty, VectorOp, copy, from_array, generic, shuffle, shuffle_by, u32,
     unit, works_on_lanes
 from RattleLanguage.Types use Concrete, Declarations, Environment, array_of, scalar, simd_of
@@ -27,6 +28,7 @@ from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Refines, Same, Sett
 from RattleMirOptimizer.Proofs.Renaming use
     Kept, kept_bind, kept_found, kept_then, mapped, unchanged, was_faulty, with_two
 from RattleMirOptimizer.Vectors use
+    same_aes_enc_round, same_aes_enc_last, same_aes_dec_round, same_aes_dec_last, same_aes_imc, same_aes_keygen_assist, same_sha512_rounds, same_sha512_schedule,
     SameMask, SameVector, same_all_ones_if, same_each_lane, same_first_lanes, same_fold,
     same_from_array, same_gather, same_get_lane, same_lane_indices, same_masked_load,
     same_masked_store, same_reinterpret, same_scatter, same_select, same_set_bits, same_set_lane,
@@ -349,6 +351,20 @@ mod _ {declarations : Declarations} {old_terms new_terms : Environment} {old new
       kept_bind (kept_then _ (kept_numbers u32 r))
         λ _. kept_then _ (kept_then _ (kept_numbers u32 s)))
   plans_alike (same_sha256_schedule r) = same_plan (kept_then _ (kept_then _ (kept_numbers u32 r)))
+  plans_alike (same_aes_enc_round r s) = same_plan (
+      kept_bind (kept_then _ (kept_numbers u8 r)) λ _. kept_then _ (kept_then _ (kept_numbers u8 s)))
+  plans_alike (same_aes_enc_last r s) = same_plan (
+      kept_bind (kept_then _ (kept_numbers u8 r)) λ _. kept_then _ (kept_then _ (kept_numbers u8 s)))
+  plans_alike (same_aes_dec_round r s) = same_plan (
+      kept_bind (kept_then _ (kept_numbers u8 r)) λ _. kept_then _ (kept_then _ (kept_numbers u8 s)))
+  plans_alike (same_aes_dec_last r s) = same_plan (
+      kept_bind (kept_then _ (kept_numbers u8 r)) λ _. kept_then _ (kept_then _ (kept_numbers u8 s)))
+  plans_alike (same_aes_imc r) = same_plan (kept_then _ (kept_then _ (kept_numbers u8 r)))
+  plans_alike (same_aes_keygen_assist r s) = same_plan (
+      kept_bind (kept_then _ (kept_numbers u8 r)) λ _. kept_then _ (kept_then _ (alike.reads _ _ s)))
+  plans_alike (same_sha512_rounds r s) = same_plan (
+      kept_bind (kept_then _ (kept_numbers u64 r)) λ _. kept_then _ (kept_then _ (kept_numbers u64 s)))
+  plans_alike (same_sha512_schedule r) = same_plan (kept_then _ (kept_then _ (kept_numbers u64 r)))
 
 mod _ {declarations : Declarations} {old_terms new_terms : Environment} {old new : Locals}
     {was is : Option Ty} {R : Operand → Operand → Type 0} {Lanes : Rvalue → Rvalue → Type 0}

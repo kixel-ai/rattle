@@ -16,6 +16,7 @@ from RattleMirOptimizer.Copying use is_pure, is_pure_vector
 from RattleMirOptimizer.Matching use Matching, SameIntrinsic, untyped
 from RattleMirOptimizer.Promote.Reads use mask_operand, operands_of, vector_operands
 from RattleMirOptimizer.Vectors use
+    same_aes_enc_round, same_aes_enc_last, same_aes_dec_round, same_aes_dec_last, same_aes_imc, same_aes_keygen_assist, same_sha512_rounds, same_sha512_schedule,
     SameMask, SameVector, same_all_ones_if, same_each_lane, same_first_lanes, same_fold,
     same_from_array, same_gather, same_get_lane, same_lane_indices, same_masked_load,
     same_masked_store, same_reinterpret, same_scatter, same_select, same_set_bits, same_set_lane,
@@ -71,6 +72,14 @@ mod _ {R S : Operand → Operand → Type 0} {Lanes More : Rvalue → Rvalue →
       same_scatter (mask_more r h.0) (each _ _ h.1.0 s) (each _ _ h.1.1.0 t)
   vector_more (same_sha256_rounds r s) _ h = same_sha256_rounds (each _ _ h.0 r) (each _ _ h.1.0 s)
   vector_more (same_sha256_schedule r) _ h = same_sha256_schedule (each _ _ h.0 r)
+  vector_more (same_aes_enc_round r s) _ h = same_aes_enc_round (each _ _ h.0 r) (each _ _ h.1.0 s)
+  vector_more (same_aes_enc_last r s) _ h = same_aes_enc_last (each _ _ h.0 r) (each _ _ h.1.0 s)
+  vector_more (same_aes_dec_round r s) _ h = same_aes_dec_round (each _ _ h.0 r) (each _ _ h.1.0 s)
+  vector_more (same_aes_dec_last r s) _ h = same_aes_dec_last (each _ _ h.0 r) (each _ _ h.1.0 s)
+  vector_more (same_aes_imc r) _ h = same_aes_imc (each _ _ h.0 r)
+  vector_more (same_aes_keygen_assist r s) _ h = same_aes_keygen_assist (each _ _ h.0 r) (each _ _ h.1.0 s)
+  vector_more (same_sha512_rounds r s) _ h = same_sha512_rounds (each _ _ h.0 r) (each _ _ h.1.0 s)
+  vector_more (same_sha512_schedule r) _ h = same_sha512_schedule (each _ _ h.0 r)
 
 mask_itself : (it : Mask) → SameMask Same it it
 mask_itself (Mask.true_lanes _) = same_true_lanes refl
@@ -100,6 +109,14 @@ vector_itself (VectorOp.masked_store mask _ _) = same_masked_store (mask_itself 
 vector_itself (VectorOp.scatter mask _ _) = same_scatter (mask_itself mask) refl refl
 vector_itself (VectorOp.sha256_rounds _ _) = same_sha256_rounds refl refl
 vector_itself (VectorOp.sha256_schedule _) = same_sha256_schedule refl
+vector_itself (VectorOp.aes_enc_round _ _) = same_aes_enc_round refl refl
+vector_itself (VectorOp.aes_enc_last _ _) = same_aes_enc_last refl refl
+vector_itself (VectorOp.aes_dec_round _ _) = same_aes_dec_round refl refl
+vector_itself (VectorOp.aes_dec_last _ _) = same_aes_dec_last refl refl
+vector_itself (VectorOp.aes_imc _) = same_aes_imc refl
+vector_itself (VectorOp.aes_keygen_assist _ _) = same_aes_keygen_assist refl refl
+vector_itself (VectorOp.sha512_rounds _ _) = same_sha512_rounds refl refl
+vector_itself (VectorOp.sha512_schedule _) = same_sha512_schedule refl
 
 pub lane_passes_nothing : (P : Operand → Type 0) (lane : Rvalue)
     → works_on_lanes lane ≡ true

@@ -224,6 +224,11 @@ pub data VectorOp : Type 0 where
   -- Steps that processors have instructions for.
   sha256_rounds : (state words : Operand) → VectorOp
   sha256_schedule : (words : Operand) → VectorOp
+  aes_enc_round aes_enc_last aes_dec_round aes_dec_last : (state key : Operand) → VectorOp
+  aes_imc : (state : Operand) → VectorOp
+  aes_keygen_assist : (state rc : Operand) → VectorOp
+  sha512_rounds : (state words : Operand) → VectorOp
+  sha512_schedule : (words : Operand) → VectorOp
 
 abbrev pub works_on_lanes : Rvalue → Bool
 works_on_lanes (operand _) = true

@@ -5,6 +5,7 @@
 
 from Prim.Native.Nat use suc
 from RattleLanguage.Syntax use
+    aes_enc_round, aes_enc_last, aes_dec_round, aes_dec_last, aes_imc, aes_keygen_assist, sha512_rounds, sha512_schedule,
     FunctionRef, GenericArg, Intrinsic, Local, Mask, Mode, Operand, Rvalue, Statement, Ty, VectorOp,
     align_from, all_ones_if, assign, atomic_load, atomic_store, binary, bit_cast, black_box, bulk,
     c_function_pointer, call, cast, choose_bits, compare_exchange, deref, each_lane, fetch,
@@ -419,6 +420,14 @@ refill_vector (to_array _) = of_one to_array _ λ _. refl
 refill_vector (reinterpret _) = of_one reinterpret _ λ _. refl
 refill_vector (sha256_rounds _ _) = of_two sha256_rounds _ _ λ _ _. refl
 refill_vector (sha256_schedule _) = of_one sha256_schedule _ λ _. refl
+refill_vector (aes_enc_round _ _) = of_two aes_enc_round _ _ λ _ _. refl
+refill_vector (aes_enc_last _ _) = of_two aes_enc_last _ _ λ _ _. refl
+refill_vector (aes_dec_round _ _) = of_two aes_dec_round _ _ λ _ _. refl
+refill_vector (aes_dec_last _ _) = of_two aes_dec_last _ _ λ _ _. refl
+refill_vector (aes_imc _) = of_one aes_imc _ λ _. refl
+refill_vector (aes_keygen_assist _ _) = of_two aes_keygen_assist _ _ λ _ _. refl
+refill_vector (sha512_rounds _ _) = of_two sha512_rounds _ _ λ _ _. refl
+refill_vector (sha512_schedule _) = of_one sha512_schedule _ λ _. refl
 refill_vector _ = tt
 
 -- ## Statements

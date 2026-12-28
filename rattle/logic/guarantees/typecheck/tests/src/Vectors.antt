@@ -5,6 +5,7 @@
 
 from Prim.Native.Nat use ℕ
 from RattleLanguage.Syntax use
+    aes_enc_round, aes_keygen_assist, sha512_rounds, sha512_schedule,
     IntTy, Mask, Operand, Ty, abort, all_ones_if, array, array_term, binary, bool, const_term, copy,
     each_lane, first_lanes, from_array, gather, generic, get_lane, i8, int, lane_indices, lt,
     masked_load, masked_store, operand, raw_pointer, reinterpret, scatter, select, set_bits,
@@ -99,6 +100,22 @@ and_the_schedule_gives_four :
     OnlyFirst {A = ℕ} 4 16
       λ n. passes [] [ simd (int u32) 16, simd (int u32) n ] (vector 1 (sha256_schedule (copy 0)))
 and_the_schedule_gives_four = (refl, refl)
+
+aes_uses_sixteen_bytes : OnlyFirst {A = ℕ} 16 8 λ n.
+    passes [] [ simd byte 16, simd byte n ] (vector 0 (aes_enc_round (copy 0) (copy 1)))
+aes_uses_sixteen_bytes = (refl, refl)
+
+the_round_constant_is_one_byte : OnlyFirst {A = Ty} byte (int u32) λ ty.
+    passes [] [ simd byte 16, ty ] (vector 0 (aes_keygen_assist (copy 0) (copy 1)))
+the_round_constant_is_one_byte = (refl, refl)
+
+wide_rounds_need_wide_words : OnlyFirst {A = Ty} (int u64) (int u32) λ ty.
+    passes [] [ simd (int u64) 8, simd ty 4 ] (vector 0 (sha512_rounds (copy 0) (copy 1)))
+wide_rounds_need_wide_words = (refl, refl)
+
+wide_schedule_takes_sixteen : OnlyFirst {A = ℕ} 16 8 λ n.
+    passes [] [ simd (int u64) n, simd (int u64) 4 ] (vector 1 (sha512_schedule (copy 0)))
+wide_schedule_takes_sixteen = (refl, refl)
 
 -- ---- Generic vectors. Term 0 is a type parameter, 1 a witness and 3 a const parameter.
 

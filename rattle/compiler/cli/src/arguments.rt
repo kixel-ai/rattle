@@ -430,8 +430,13 @@ impl<'a> Arguments<'a> {
 
     fn check_outputs(&self) -> Result<(), String> {
         let overwrites = |path: &str| format!("error: writing {path} would overwrite an input");
+        // The driver removes a previous verdict's list even when the next step fails.
+        let axioms = crate::disk::axioms_beside(self.output);
+        let partial = crate::disk::partial_path(self.output);
         match self.codegen_output.or(self.export_output) {
             _ if self.may_read(self.output) => Err(overwrites(self.output)),
+            _ if self.may_read(&axioms) => Err(overwrites(&axioms)),
+            _ if self.is_incremental && self.may_read(&partial) => Err(overwrites(&partial)),
             Some(path) if self.may_read(path) => Err(overwrites(path)),
             Some(path) if path == self.output => Err(format!("error: both outputs are {path}")),
             _ => Ok(()),
@@ -517,6 +522,12 @@ impl<'a> Arguments<'a> {
             || has_name(&self.contracts, path)
             || has_name(&self.records, path)
             || has_name(&self.bodies, path)
+            || has_name(&self.axioms, path)
+            || has_path(&self.spec_files, path, false)
+            || has_path(&self.antt_files, path, false)
+            || has_path(&self.logic, path, false)
+            || (matches!(self.step, Step::Build) && has_path(&self.inputs, path, true))
+            || matches!(self.checked_logic, Some(it) if it == path)
             || matches!(self.image, Some(it) if it == path)
             || matches!(self.logic_hashes, Some(it) if it == path)
             || matches!(self.profile, Some(it) if it == path)
@@ -753,6 +764,18 @@ pub fn has_name(names: &[&str], name: &str) -> bool {
     for &it in names {
         if it == name {
             return true;
+        }
+    }
+    false
+}
+
+/// NAME=PATH, with an optional list of dependencies after a build root.
+fn has_path(words: &[&str], path: &str, build: bool) -> bool {
+    for &word in words {
+        if let Some((_, value)) = word.split_once("=") {
+            if value == path || (build && matches!(value.split_once(","), Some((root, _)) if root == path)) {
+                return true;
+            }
         }
     }
     false

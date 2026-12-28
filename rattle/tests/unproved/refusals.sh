@@ -94,6 +94,20 @@ refuses 'would overwrite' bodies --interface app.rtg --export-output app.rtg app
 rm app.object
 refuses 'would overwrite' object -O3 --profile core.rtc --output core.rtc app.rt
 cmp core.rtc core.codegen-interface
+echo keep > input
+for option in --spec --antt --logic; do
+    refuses 'would overwrite' theorem "$option" Lib=input --output input app.rt
+done
+refuses 'would overwrite' theorem --checked-logic input --output input app.rt
+refuses 'would overwrite' verdict --image image --axiom input --output input app.rt
+refuses 'would overwrite' interface --spec Lib=core.rtc --codegen-output core.rtc app.rt
+echo keep > out.axioms
+echo keep > out.partial
+refuses 'would overwrite' theorem --spec Lib=out.axioms --output out app.rt
+refuses 'would overwrite' build --unproved --incremental --output out "core=$core" app=out.partial,core
+for path in input out.axioms out.partial; do
+    grep -qx keep "$path"
+done
 
 # The first crate with an error is the one that is reported, on any number of threads.
 echo 'pub fn f() -> u8 { in_a_body }' > a.rt

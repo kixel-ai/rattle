@@ -342,7 +342,8 @@ is_special_row row = has_two_rows row.number && is_special (row.name, row.call)
 
 abbrev pub has_its_address : Row → (registers : List ℕ) → Bool
 has_its_address row registers =
-    cond (is_special_row row) (sees_special row.number registers) (not (sees_special row.number registers))
+    cond (is_special_row row) (sees_special row.number registers)
+      (not (sees_special row.number registers))
 
 same_bool : (seen wanted : Bool) → cond wanted seen (not seen) ≡ true → seen ≡ wanted
 same_bool _ _ holds = grind_qf only holds

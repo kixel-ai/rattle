@@ -87,7 +87,7 @@ is_ready {types = types} sets visited count operands test holds first second =
 by_default :
     (ready : Emitter) (to : ℕ) (name : Text) (ty other : Option mir-Ty) {only : Option mir-Ty}
     {operation : Option Mir.Intrinsic}
-    → IsNoneOf name (names_of (take 15 values))
+    → IsNoneOf name (names_of (take 16 values))
     → cond (eqb (length ready.work.arguments) 1) ty None ≡ only
     → operation ≡ operation_of
         (intrinsic_named name)
@@ -374,7 +374,8 @@ emitter-calls-intrinsic-returns-in_err-vector known =
           (differs known.eq-else-eq-7.ensures.value known.if-eq-else-eq-7.is,
           (differs known.eq-else-eq-8.ensures.value known.if-eq-else-eq-8.is,
           (differs known.eq-else-eq-9.ensures.value known.if-eq-else-eq-9.is,
-          (differs known.eq-else-eq-10.ensures.value known.if-eq-else-eq-10.is, tt)))))))))))))))
+          (differs known.eq-else-eq-10.ensures.value known.if-eq-else-eq-10.is,
+          (differs known.eq-else-eq-15.ensures.value known.if-eq-else-eq-15.is, tt))))))))))))))))
         (elim known.if-type_count-eq1.branch [
           | inl it ↦ rw (← known.len-type_count.ensures.value, it.if-type_count-eq1.is, it.value-is)
           | inr it ↦ rw (← known.len-type_count.ensures.value,
@@ -458,7 +459,10 @@ emitter-calls-intrinsic-returns known =
                 w.table_of-table.ensures.value in
             expands_so _ _ _ _ ready w.set-then-eq-6.ensures.writes
               λ _. rw (is_named w.eq-else-eq-14.ensures.value w.if-eq-else-eq-14.is, ← table)
-        | inr (inr (inr (inr (inr (inr (inr w)))))) ↦
+        | inr (inr (inr (inr (inr (inr (inr (inl w))))))) ↦
+            expands_so _ _ _ _ ready w.bulk-then-eq-4.ensures.value
+              λ _. rw (is_named w.eq-else-eq-15.ensures.value w.if-eq-else-eq-15.is)
+        | inr (inr (inr (inr (inr (inr (inr (inr w))))))) ↦
             let expected =
               by_default known.borrow-gather_arguments.new known.args.to known.args.name.now
                 known.type_argument.result known.type_argument-2.result
@@ -476,7 +480,8 @@ emitter-calls-intrinsic-returns known =
                   (differs w.eq-else-eq-7.ensures.value w.if-eq-else-eq-7.is,
                   (differs w.eq-else-eq-8.ensures.value w.if-eq-else-eq-8.is,
                   (differs w.eq-else-eq-9.ensures.value w.if-eq-else-eq-9.is,
-                  (differs w.eq-else-eq-10.ensures.value w.if-eq-else-eq-10.is, tt)))))))))))))))
+                  (differs w.eq-else-eq-10.ensures.value w.if-eq-else-eq-10.is,
+                  (differs w.eq-else-eq-15.ensures.value w.if-eq-else-eq-15.is, tt))))))))))))))))
                 (elim w.if-type_count-eq1.branch [
                   | inl it ↦
                       rw

@@ -39,7 +39,7 @@ fn transfer(pass: &mut Codegen<'_>, local: Local, op: BulkOp) -> Result<(), Refu
 {
     match op {
         BulkOp::CopyNonoverlapping | BulkOp::CopyBytes => pass.call_runtime(Runtime::Copy),
-        BulkOp::FillBytes => pass.call_runtime(Runtime::Fill),
+        BulkOp::FillBytes | BulkOp::ZeroizeBytes => pass.call_runtime(Runtime::Fill),
         BulkOp::CompareBytes => {
             pass.call_runtime(Runtime::Compare);
             pass.store_scalar(local)?;

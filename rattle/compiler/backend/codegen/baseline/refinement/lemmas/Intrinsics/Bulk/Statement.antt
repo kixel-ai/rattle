@@ -3,7 +3,7 @@
 
 -- MIR loads and stores the bytes first, and the code catches up.
 
-from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌
+from Prim.Native.Nat use zero, ℕ, ◌+◌, ◌-◌, ◌<◌
 from Rattle.assembler.specs.Assembler use Placement
 from Rattle.assembler.specs.Lemmas.Bytes use stored_writes
 from Rattle.assembler.specs.Machine use Core, wrap
@@ -263,6 +263,13 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
             λ _ _ _ _ can_call next.
               run_call_fill at to s _ size (has_first, has_size) n code
                 (omega only (is_byte.1, is_small), is_small) can_call
+                λ t only_writes each. next t only_writes λ i inside. (each i inside, tt))
+    transfers BulkOp.zeroize_bytes (int u8 (pos zero)) transfer code given found =
+        subst (Goes h) (some-injective _ transfer found) (
+          by_writing h (λ _. byte 0 no_provenance) ready is_public
+            λ _ _ _ _ can_call next.
+              run_call_fill at to s _ size (has_first, has_size) 0 code
+                (omega only given.1, omega) can_call
                 λ t only_writes each. next t only_writes λ i inside. (each i inside, tt))
     transfers compare_bytes (ptr second) transfer code given found =
         let next = assigning this locals target rest in

@@ -3,7 +3,7 @@
 
 -- Intrinsics and bulk operations.
 
-from Prim.Native.Nat use ℕ
+from Prim.Native.Nat use zero, ℕ
 from RattleDenotation.Bulk use Transfer, bulk_transfer, finally, loading, transfer_of
 from RattleDenotation.Context use Action, as_number, as_usize, concrete, has_type, usize_value
 from RattleDenotation.Intrinsics use as_struct, atomic_layout, fetched, intrinsic_action, updating
@@ -252,6 +252,8 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
   transfer_is_live Mir.fill_bytes _ value _ to _ =
       agree_bind _ _ _ _ (whatever (as_number u8 value))
         λ _ _. agree_some _ ((to, λ _. tt), λ _ _. tt)
+  transfer_is_live Mir.zeroize_bytes _ (int Mir.u8 (pos zero)) _ to _ =
+      agree_some _ ((to, λ _. tt), λ _ _. tt)
   transfer_is_live Mir.compare_bytes _ (ptr _) size to from = agree_some _ (to,
       λ a _. (from,
         λ b _.

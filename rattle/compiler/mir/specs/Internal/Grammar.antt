@@ -90,7 +90,8 @@ wide_op = one_of (return WideOp.OverflowingAdd) [ return WideOp.OverflowingSub,
 unfoldable pub bulk_op : Parser BulkOp
 bulk_op =
     one_of (return BulkOp.CopyBytes)
-      [ return BulkOp.CopyNonoverlapping, return BulkOp.FillBytes, return BulkOp.CompareBytes ]
+      [ return BulkOp.CopyNonoverlapping, return BulkOp.FillBytes, return BulkOp.CompareBytes,
+        return BulkOp.ZeroizeBytes ]
 
 unfoldable pub ordering : Parser Ordering
 ordering = one_of (return Ordering.AcquireRelease) [ return Ordering.SeqCst ]

@@ -28,7 +28,7 @@ from RattleLanguage.Operators use
 from RattleLanguage.Options use bind, is_some, only_if, traverse
 from RattleLanguage.Syntax use
     BulkOp, Intrinsic, Mask, Mode, Operand, Place, Rvalue, Ty, VectorOp, can_fetch, type_overflow,
-    u32, u64, works_on_lanes
+    u8, u32, u64, works_on_lanes
 from RattleLanguage.Target use big_endian, has_intrinsic, signed_word
 from RattleLanguage.Types use Concrete, as_const, instantiate, lookup, same_type, variants_of
 from RattleLanguage.Value use
@@ -333,6 +333,7 @@ one_transfer : (how : BulkOp) (first : Pointer) (second : Value) (size : ℕ)
 one_transfer BulkOp.copy_bytes _ (ptr _) _ = present λ _. present tt
 one_transfer BulkOp.copy_nonoverlapping _ (ptr _) _ = if_so _ (present λ _. present tt)
 one_transfer BulkOp.fill_bytes _ _ _ = after _ λ _. present (present tt)
+one_transfer BulkOp.zeroize_bytes _ (Value.int u8 (pos zero)) _ = present (present tt)
 one_transfer BulkOp.compare_bytes _ (ptr _) size = present λ left right.
     after (read_number big_endian size left)
       λ _. after (read_number big_endian size right) λ _. present tt

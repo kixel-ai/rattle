@@ -424,11 +424,8 @@ mod _ (old new : Lowerer) where
             × IsNumber it now count size regs bytes)
           (IsUnder it now mark target size image)
 
-  abbrev pub Transfer : BulkOp → (to second count : ℕ) (it : Run) → Known → MirState → Type 1
-  Transfer BulkOp.CopyNonoverlapping =
-      CopiesWhere λ target source size. (source ≡ target) ⊎ AreApart source size target size
-  Transfer BulkOp.CopyBytes = CopiesWhere λ _ _ _. Unit
-  Transfer BulkOp.FillBytes = λ to word count it known now.
+  abbrev pub FillsWith : (to second count : ℕ) (it : Run) → Known → MirState → Type 1
+  FillsWith to word count it known now =
       (mark : Option ℕ) (target n size : ℕ)
       → n < 256
       → Goes it known now (behind it mark target size)
@@ -437,6 +434,13 @@ mod _ (old new : Lowerer) where
             × IsNumber it now word n regs bytes
             × IsNumber it now count size regs bytes)
           (IsUnder it now mark target size λ _. byte n no_provenance)
+
+  abbrev pub Transfer : BulkOp → (to second count : ℕ) (it : Run) → Known → MirState → Type 1
+  Transfer BulkOp.CopyNonoverlapping =
+      CopiesWhere λ target source size. (source ≡ target) ⊎ AreApart source size target size
+  Transfer BulkOp.CopyBytes = CopiesWhere λ _ _ _. Unit
+  Transfer BulkOp.FillBytes = FillsWith
+  Transfer BulkOp.ZeroizeBytes = FillsWith
   Transfer BulkOp.CompareBytes = λ _ _ _ _ _ _. ⊥ × Unit {1}
 
   abbrev pub Transfers : BulkOp → (to second count : ℕ) → Type 1

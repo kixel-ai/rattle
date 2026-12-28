@@ -104,6 +104,7 @@ mod _ (may_call : (name : String) → Bool) where
   of_transfer Mir.copy_nonoverlapping _ (ptr _) _ =
       only_when EndsAllowed _ _ λ _. holds λ _. holds refl
   of_transfer Mir.fill_bytes _ _ _ = bound EndsAllowed _ _ λ _. holds (holds refl)
+  of_transfer Mir.zeroize_bytes _ (Value.int Mir.u8 (pos zero)) _ = holds (holds refl)
   of_transfer Mir.compare_bytes _ (ptr _) size =
       holds λ left right. tested (comparing size left right) grind_qf
   of_transfer _ _ _ _ = is_none

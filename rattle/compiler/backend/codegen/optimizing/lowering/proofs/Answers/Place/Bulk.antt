@@ -258,9 +258,13 @@ place-bulk-transfer-returns known =
       | inr (inl v11) ↦ rw v11.in-CopyNonoverlapping.is (
           separate_copy_is_transfer _ _ _ _ (first, second, count)
             v11.copy_bytes-in-CopyNonoverlapping.ensures.value)
-      | inr (inr v11) ↦
+      | inr (inr (inl v11)) ↦
           rw v11.in-FillBytes.is
-            (fill_is_transfer _ _ _ _ (first, second, count) v11.fill_bytes.ensures.value)
+            (fill_is_transfer _ _ _ _ (first, second, count) _ (inl refl) v11.fill_bytes.ensures.value)
+      | inr (inr (inr v11)) ↦
+          rw v11.in-ZeroizeBytes.is
+            (fill_is_transfer _ _ _ _ (first, second, count) _ (inr refl)
+              v11.fill_bytes-in-ZeroizeBytes.ensures.value)
     ])
 
 pub place-bulk-zero-returns : goal.place-bulk-zero-returns-goal

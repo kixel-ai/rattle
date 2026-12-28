@@ -19,6 +19,7 @@ mod _ (plan : Plan) where
   Transfer _ copy_nonoverlapping = CallRuntime Runtime.Copy
   Transfer _ copy_bytes = CallRuntime Runtime.Copy
   Transfer _ fill_bytes = CallRuntime Runtime.Fill
+  Transfer _ BulkOp.zeroize_bytes = CallRuntime Runtime.Fill
   Transfer local compare_bytes = CallRuntime Runtime.Compare ▹ StoreScalar plan local
 
   abbrev pub BulkCode : Local → BulkOp → List Operand → Fragment

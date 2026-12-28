@@ -11,7 +11,7 @@ from Rattle.flat.specs.Lemmas.Tables.Numbering use got
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.mir.types use operator-BulkOp as BulkOp
 from std.List use [], ◌∷◌
-from std.Logic use inl, inr
+from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, ◌≡◌
 
 pub scalars-intrinsics-bulk_arguments-returns-then-len-ne3-clause-exists :
@@ -137,7 +137,8 @@ scalars-intrinsics-bulk_arguments-returns-clause-meaning known = elim known.afte
               refl))
     | inr later_ways ↦ elim later_ways [
       | inl way ↦
-          let is : known.args.op ≡ BulkOp.FillBytes = way.in-FillBytes.is in
+          let filling : (known.args.op ≡ BulkOp.FillBytes) ⊎ (known.args.op ≡ BulkOp.ZeroizeBytes) =
+            grind_qf in
           let does = rw known.clear.ensures.value at way.fill.ensures.fills in
           let listed = known.args.l.old.arguments in
           let to = known.is_word.ensures.value (grind_qf only known.if-not-is_word.is) in
@@ -156,7 +157,8 @@ scalars-intrinsics-bulk_arguments-returns-clause-meaning known = elim known.afte
                     (((_, got listed 0 known.item.ensures.value), to.0, to.2),
                       ((_, got listed 1 known.item-2.ensures.value), rw second.0, rw second.0),
                       ((_, got listed 2 known.item-3.ensures.value), size.0, size.2)),
-                    (to.1, rw is second, size.1), rw is does);
+                    (to.1, elim filling [ inl is ↦ rw is second | inr is ↦ rw is second ], size.1),
+                    elim filling [ inl is ↦ rw is does | inr is ↦ rw is does ]);
               },
                 refl))
       | inr way ↦ elim way.after-match-op-2.branch [

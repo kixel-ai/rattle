@@ -14,7 +14,8 @@ from Rattle.o3_graph.types use Graph
 from Rattle.o3_interface.specs.Held use memory_of
 from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_rules.specs.Lemmas.Builtins.Bulk use
-    Copies, bulk_rule, compare_transfers, copy_transfers, fill_transfers, separate_copy_transfers
+    Copies, Fills, bulk_rule, compare_transfers, copy_transfers, fill_transfers, separate_copy_transfers,
+    zeroize_transfers
 use Rattle.o3_rules.specs.Lemmas.Builtins.Memory
 from Rattle.o3_rules.specs.Lemmas.Builtins.Memory use AreShared
 from Rattle.o3_rules.specs.Lemmas.Open.Lending use closed_is_apart
@@ -132,11 +133,12 @@ mod _ {old new : Builder} (words : List Word) (first second count : Word)
           (copied known);
   }
 
-  pub fill_is_transfer :
-      FillsBytes old new first second count → Transfers old new fill_bytes words (Word.Imm 0)
-  fill_is_transfer moves = record {
+  pub fill_is_transfer : (op : BulkOp)
+      → (op ≡ fill_bytes) ⊎ (op ≡ Mir.zeroize_bytes)
+      → FillsBytes old new first second count → Transfers old new op words (Word.Imm 0)
+  fill_is_transfer op which moves = record {
     acts = acts_so _ (acts_alters moves) λ it _ from to hosts alters known now values.
-        fill_transfers it _ from to known now first second count words are_first values
+        let writes : Fills it (taken_by old) from to known first second count =
           λ later start n size is_byte may_write shared.
             alters known later _ _ _
               (λ _ bytes (set, are_bytes). (are_bytes,
@@ -144,7 +146,11 @@ mod _ {old new : Builder} (words : List Word) (first second count : Word)
                     (is_allowed can_write it later bytes start size set.start_fits may_write).0),
                 λ _ inside. rw (set.has_start, set.has_size) at inside))
               (spares_temporaries later start size hosts moves.advances.depth shared)
-              λ _ _ _ _ (set, _) _ gave. rw (set.has_start, set.has_other, set.has_size) at gave;
+              λ _ _ _ _ (set, _) _ gave. rw (set.has_start, set.has_other, set.has_size) at gave in
+        elim which [
+          | inl is ↦ rw is (fill_transfers it _ from to known now first second count words are_first values writes)
+          | inr is ↦ rw is (zeroize_transfers it _ from to known now first second count words are_first values writes)
+        ];
   }
 
   pub compare_is_transfer : (result : Word)

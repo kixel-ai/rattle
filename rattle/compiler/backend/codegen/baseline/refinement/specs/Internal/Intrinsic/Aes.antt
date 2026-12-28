@@ -5,7 +5,7 @@
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌^◌
 from Rattle.assembler.specs.Assembler use ForEach, Fragment, Is, Nothing, ◌▹◌
 from Rattle.x64_refinement.specs.Instructions use
-    Address, Alu, And, Bits8, Imul, Load, Mov, R8, Rax, Rbp, Rcx, Rdi, Rdx, Reg, Rsi, ShiftImm,
+    Address, Alu, And, Bits8, Imul, Load, Mov, R8, R9, Rax, Rbp, Rcx, Rdi, Rdx, Reg, Rsi, ShiftImm,
     Shl, Shr, Store, Xor
 from Rattle.x64_refinement.specs.Internal.Codegen use LoadScalar, Read, Using, Write, small
 from Rattle.x64_refinement.specs.Internal.Frame use Plan, below, deeper, plus
@@ -96,10 +96,10 @@ AddKey shifted keys out decrypt last i =
 abbrev pub InverseColumn : (source out : Address) → ℕ → Fragment
 InverseColumn source out i = Mix source i true ▹ Is (Store Bits8 (plus out i) R8)
 
-abbrev pub Assist : Plan → (source out : Address) → Operand → ℕ → Fragment
-Assist plan source out rc i =
+abbrev pub Assist : (source out : Address) → ℕ → Fragment
+Assist source out i =
     Substitute (plus source (4 + i / 8 * 8 + (i + i / 4 % 2) % 4)) false
-    ▹ cond (eqb (i % 8) 4) (LoadScalar plan Rcx rc ▹ Is (Alu Xor Rax (Reg Rcx))) Nothing
+    ▹ cond (eqb (i % 8) 4) (Is (Alu Xor Rax (Reg R9))) Nothing
     ▹ Is (Store Bits8 (plus out i) Rax)
 
 mod _ (plan : Plan) (depth : ℕ) (local : Local) where
@@ -137,5 +137,6 @@ mod _ (plan : Plan) (depth : ℕ) (local : Local) where
       Using plan first Nothing
       ▹ Using plan second Nothing
       ▹ Write plan (below Rbp first) state
-      ▹ ForEach 16 (Assist plan (below Rbp first) (below Rbp second) rc)
+      ▹ LoadScalar plan R9 rc
+      ▹ ForEach 16 (Assist (below Rbp first) (below Rbp second))
       ▹ Read plan local (below Rbp second)

@@ -295,6 +295,72 @@ where
     LaneCount<N>: SupportedLaneCount,
     LaneCount<M>: SupportedLaneCount;
 
+/// Four rounds of SHA-512. `T` has to be `u64`, `N` to be 8 and `M` to be 4.
+#[intrinsic = "simd_sha512_rounds"]
+pub(crate) fn simd_sha512_rounds<T: SimdElement, const N: usize, const M: usize>(
+    state: Simd<T, N>,
+    words: Simd<T, M>,
+) -> Simd<T, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+    LaneCount<M>: SupportedLaneCount;
+
+/// Four words of SHA-512's message schedule. `T` has to be `u64`, `N` to be 16 and `M` to be 4.
+#[intrinsic = "simd_sha512_schedule"]
+pub(crate) fn simd_sha512_schedule<T: SimdElement, const N: usize, const M: usize>(
+    words: Simd<T, N>,
+) -> Simd<T, M>
+where
+    LaneCount<N>: SupportedLaneCount,
+    LaneCount<M>: SupportedLaneCount;
+
+#[intrinsic = "simd_aes_enc_round"]
+pub(crate) fn simd_aes_enc_round<T: SimdElement, const N: usize>(
+    state: Simd<T, N>,
+    key: Simd<T, N>,
+) -> Simd<T, N>
+where
+    LaneCount<N>: SupportedLaneCount;
+
+#[intrinsic = "simd_aes_enc_last"]
+pub(crate) fn simd_aes_enc_last<T: SimdElement, const N: usize>(
+    state: Simd<T, N>,
+    key: Simd<T, N>,
+) -> Simd<T, N>
+where
+    LaneCount<N>: SupportedLaneCount;
+
+#[intrinsic = "simd_aes_dec_round"]
+pub(crate) fn simd_aes_dec_round<T: SimdElement, const N: usize>(
+    state: Simd<T, N>,
+    key: Simd<T, N>,
+) -> Simd<T, N>
+where
+    LaneCount<N>: SupportedLaneCount;
+
+#[intrinsic = "simd_aes_dec_last"]
+pub(crate) fn simd_aes_dec_last<T: SimdElement, const N: usize>(
+    state: Simd<T, N>,
+    key: Simd<T, N>,
+) -> Simd<T, N>
+where
+    LaneCount<N>: SupportedLaneCount;
+
+#[intrinsic = "simd_aes_imc"]
+pub(crate) fn simd_aes_imc<T: SimdElement, const N: usize>(
+    state: Simd<T, N>,
+) -> Simd<T, N>
+where
+    LaneCount<N>: SupportedLaneCount;
+
+#[intrinsic = "simd_aes_keygen_assist"]
+pub(crate) fn simd_aes_keygen_assist<T: SimdElement, const N: usize>(
+    state: Simd<T, N>,
+    rc: u8,
+) -> Simd<T, N>
+where
+    LaneCount<N>: SupportedLaneCount;
+
 // ---- Memory
 
 /// Room for a `T`, which may hold any bytes.
@@ -339,6 +405,10 @@ pub unsafe fn copy_nonoverlapping<T>(target: *mut T, source: *const T, bytes: us
 
 #[intrinsic = "fill_bytes"]
 pub unsafe fn fill_bytes(target: *mut u8, value: u8, bytes: usize);
+
+/// As for `fill_bytes`, with the extra precondition that `zero` is zero.
+#[intrinsic = "zeroize_bytes"]
+pub unsafe fn zeroize_bytes(target: *mut u8, zero: u8, bytes: usize);
 
 /// It gives -1, 0 or 1.
 #[intrinsic = "compare_bytes"]

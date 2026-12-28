@@ -1,0 +1,119 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A column term loads a byte, then accumulates a fixed linear combination of
+-- powers of x into R8. The coefficient is known at compile time.
+from Prim.Native.Nat use bit_xor, suc, zero, ℕ, ◌<◌
+from Rattle.assembler.specs.Assembler use ForEach, Is, Nothing, Placement
+from Rattle.assembler.specs.Lemmas.Bytes use load-lt
+from Rattle.assembler.specs.Machine use Core, load
+from Rattle.x64_refinement.specs.Instructions use
+    Address, Alu, R8, Rax, Rbp, Rcx, Reg, Register, Xor
+from Rattle.x64_refinement.specs.Internal.Intrinsic.Aes use AddTerm, Term, Xtime
+from Rattle.x64_refinement.specs.Lemmas.Activation use Activation, Aim, At, Heap, at_address, go
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Circuit use
+    Coefficient, factor, factor_bound, partial, selected, times_x
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Substitute use load_byte
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Slots use Place
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use Changes
+from RattleDenotation.Aes use mul, xtime
+from RattleMachine.Thread use Computation
+from native.Bits use bit_xor-zero, bit_xor_assoc
+from native.Bool use eqb
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
+
+abbrev pub changed : List Register
+changed = [ Rax, Rcx, R8 ]
+
+mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
+    {from to : ℕ} {s : Core} where
+  run_selected : (take : Bool)
+      → cond take (Is (Alu Xor R8 (Reg Rax))) Nothing at from to
+      → ((t : Core)
+          → Changes [ R8 ] s t
+          → t.register R8 ≡ cond take (bit_xor (s.register R8) (s.register Rax)) (s.register R8)
+          → At aim tree h to t)
+      → At aim tree h from s
+  run_selected false code rest =
+      at_address code (rest s (record { keeps = refl; others = λ _ _. refl }) refl)
+  run_selected true code rest =
+      go code tt tt refl
+        (rest _ (record { keeps = refl; others = λ r outside. grind_qf only outside }) refl)
+
+  run_factor : (done : Bool)
+      → cond done Nothing Xtime at from to
+      → s.register Rax < 256
+      → ((t : Core)
+          → Changes [ Rax, Rcx ] s t
+          → t.register Rax ≡ cond done (s.register Rax) (xtime (s.register Rax))
+          → At aim tree h to t)
+      → At aim tree h from s
+  run_factor true code _ rest =
+      at_address code (rest s (record { keeps = refl; others = λ _ _. refl }) refl)
+  run_factor false code bound rest = go code.first tt tt refl (
+      go code.rest.first tt tt refl (
+        go code.rest.rest.first tt tt refl (
+          go code.rest.rest.rest.first tt tt refl (
+            go code.rest.rest.rest.rest.first tt tt refl (
+              go code.rest.rest.rest.rest.rest tt tt refl (
+                rest _ (record { keeps = refl; others = λ r outside. grind_qf only outside })
+                  (times_x _ bound)))))))
+
+accumulated : (take : Bool) (start part more : ℕ)
+    → cond take (bit_xor (bit_xor start part) more) (bit_xor start part)
+      ≡ bit_xor start (cond take (bit_xor part more) part)
+accumulated true start part more = bit_xor_assoc start part more
+accumulated false _ _ _ = refl
+
+mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
+    {s : Core} (k : ℕ) (bound : s.register Rax < 256) where
+  run_terms : (n from to : ℕ)
+      → ForEach n (AddTerm k) at from to
+      → ((t : Core)
+          → Changes changed s t
+          → t.register Rax ≡ factor (s.register Rax) n
+          → t.register R8 ≡ bit_xor (s.register R8) (partial k (s.register Rax) n)
+          → At aim tree h to t)
+      → At aim tree h from s
+  run_terms zero _ _ code rest = at_address code (
+      rest s (record { keeps = refl; others = λ _ _. refl }) refl
+        (sym (bit_xor-zero (s.register R8))))
+  run_terms (suc n) from to code rest = run_terms n from _ code.first λ t earlier source so_far.
+      run_selected (selected k n) code.rest.first λ u add sum.
+        let x = s.register Rax in
+        let same = add.others Rax refl ∙ source in
+        run_factor (eqb n 3) code.rest.rest (rw same (factor_bound x n bound)) λ v step next.
+          rest v
+            (record {
+              keeps = step.keeps ∙ add.keeps ∙ earlier.keeps;
+              others = λ r spare.
+                  grind_qf only (spare, step.others r, add.others r, earlier.others r spare);
+            })
+            (next ∙ ap (λ a. cond (eqb n 3) a (xtime a)) same)
+            (step.others R8 refl
+              ∙ sum
+              ∙ ap₂ (λ a b. cond (selected k n) (bit_xor a b) a) so_far source
+              ∙ accumulated (selected k n) (s.register R8) (partial k x n) (factor x n))
+
+mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
+    {from to : ℕ} {s : Core} {base start : ℕ} {address : Address}
+    (place : Place this h Rbp base address start 1) (has_base : s.register Rbp ≡ base) where
+  pub run_term : (k : ℕ)
+      → Coefficient k
+      → Term address k at from to
+      → ((t : Core)
+          → Changes changed s t
+          → t.register R8 ≡ bit_xor (s.register R8) (mul k (load 1 start s.bytes))
+          → At aim tree h to t)
+      → At aim tree h from s
+  run_term k coefficient code rest =
+      let bound = load-lt 1 start s.bytes in
+      load_byte place has_base code.first (
+        run_terms k bound 4 _ _ code.rest λ t change _ sum.
+          rest t
+            (record {
+              keeps = change.keeps;
+              others = λ r spare. grind_qf only (spare, change.others r spare);
+            })
+            (sum ∙ ap (bit_xor (s.register R8)) (coefficient _ bound)))

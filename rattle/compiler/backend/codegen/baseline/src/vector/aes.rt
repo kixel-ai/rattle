@@ -3,6 +3,7 @@
 //! AES on x86-64-v3 without AES-NI. All loop bounds and addressing decisions below are
 //! made by the compiler. SubBytes uses field arithmetic with a fixed instruction sequence.
 
+ghost { from Rattle.assembler.specs.Assembler use ForEach };
 ghost { from Rattle.mir.specs.Meaning use operand_of };
 ghost { from Rattle.x64_backend.specs.Bounds use CanAdd };
 ghost { from Rattle.x64_backend.specs.Emits use Adds, EmitsUsing };
@@ -12,7 +13,7 @@ ghost { from RattleLemmas.Results use OnOk };
 use crate::codegen::Codegen;
 use crate::frame::plus;
 use crate::refusal::Refusal;
-use assembler::AluOp::{And, Or, Xor};
+use assembler::AluOp::{And, Xor};
 use assembler::Instruction::*;
 use assembler::Register::*;
 use assembler::Source::{Imm, Reg};
@@ -43,14 +44,37 @@ fn bit(pass: &mut Codegen<'_>)
     pass.emit(ShiftImm(ShiftOp::Shr, Rsi, 1));
 }
 
+fn multiply_bits(pass: &mut Codegen<'_>)
+    ensures { Adds pass.old pass.new (ForEach 8 (λ _. spec.Bit)) }
+{
+    for index in 0..8 {
+        bit(pass);
+    }
+}
+
 fn multiply(pass: &mut Codegen<'_>)
     ensures { Adds pass.old pass.new spec.Multiply }
 {
     pass.emit(Mov(Rdx, Imm(0)));
-    for _ in 0..8 {
-        bit(pass);
-    }
+    multiply_bits(pass);
     pass.emit(Mov(Rax, Reg(Rdx)));
+}
+
+fn power(pass: &mut Codegen<'_>)
+    ensures { Adds pass.old pass.new spec.Power }
+{
+    pass.emit(Mov(Rsi, Reg(Rdi)));
+    multiply(pass);
+    pass.emit(Mov(Rsi, Reg(Rax)));
+    multiply(pass);
+}
+
+fn raise(pass: &mut Codegen<'_>)
+    ensures { Adds pass.old pass.new (ForEach 7 (λ _. spec.Power)) }
+{
+    for index in 0..7 {
+        power(pass);
+    }
 }
 
 /// The exponent starts at zero. Seven applications of k ↦ 2(k+1) give 254.
@@ -59,12 +83,7 @@ fn inverse(pass: &mut Codegen<'_>)
 {
     pass.emit(Mov(Rdi, Reg(Rax)));
     pass.emit(Mov(Rax, Imm(1)));
-    for _ in 0..7 {
-        pass.emit(Mov(Rsi, Reg(Rdi)));
-        multiply(pass);
-        pass.emit(Mov(Rsi, Reg(Rax)));
-        multiply(pass);
-    }
+    raise(pass);
 }
 
 /// Rax now holds two adjacent copies of the byte. Take eight bits after a right shift.
@@ -112,19 +131,32 @@ fn substitute(pass: &mut Codegen<'_>, source: Address, decrypt: bool)
     }
 }
 
+fn add_term(pass: &mut Codegen<'_>, coefficient: u8, index: u32)
+    requires { index < 4 }
+    ensures { Adds pass.old pass.new (spec.AddTerm coefficient index) }
+{
+    if (coefficient >> index) & 1 != 0 {
+        pass.emit(Alu(Xor, R8, Reg(Rax)));
+    }
+    if index != 3 {
+        xtime(pass);
+    }
+}
+
+fn add_terms(pass: &mut Codegen<'_>, coefficient: u8)
+    ensures { Adds pass.old pass.new (ForEach 4 (spec.AddTerm coefficient)) }
+{
+    for index in 0..4 {
+        add_term(pass, coefficient, index);
+    }
+}
+
 /// Add one term of the MixColumns matrix product to R8. The coefficient is public.
 fn term(pass: &mut Codegen<'_>, source: Address, coefficient: u8)
     ensures { Adds pass.old pass.new (spec.Term source coefficient) }
 {
     pass.emit(Load(Rax, Width::Bits8, source));
-    for bit in 0..4 {
-        if (coefficient >> bit) & 1 != 0 {
-            pass.emit(Alu(Xor, R8, Reg(Rax)));
-        }
-        if bit < 3 {
-            xtime(pass);
-        }
-    }
+    add_terms(pass, coefficient);
 }
 
 fn mix(pass: &mut Codegen<'_>, source: Address, index: u32, decrypt: bool)
@@ -137,6 +169,100 @@ fn mix(pass: &mut Codegen<'_>, source: Address, index: u32, decrypt: bool)
     term(pass, plus(source, column + (index + 1) % 4), if decrypt { 11 } else { 3 });
     term(pass, plus(source, column + (index + 2) % 4), if decrypt { 13 } else { 1 });
     term(pass, plus(source, column + (index + 3) % 4), if decrypt { 9 } else { 1 });
+}
+
+fn shift_byte(pass: &mut Codegen<'_>, source: Address, shifted: Address, decrypt: bool, index: u32)
+    requires { CanAdd source 16 × CanAdd shifted 16 × index < 16 }
+    ensures { Adds pass.old pass.new (spec.ShiftByte source shifted decrypt index) }
+{
+    let offset = (index + (index % 4) * if decrypt { 12 } else { 4 }) % 16;
+    substitute(pass, plus(source, offset), decrypt);
+    pass.emit(Store(Width::Bits8, plus(shifted, index), Rax));
+}
+
+fn shift_bytes(pass: &mut Codegen<'_>, source: Address, shifted: Address, decrypt: bool)
+    requires { CanAdd source 16 × CanAdd shifted 16 }
+    ensures { Adds pass.old pass.new (ForEach 16 (spec.ShiftByte source shifted decrypt)) }
+{
+    for index in 0..16 {
+        shift_byte(pass, source, shifted, decrypt, index);
+    }
+}
+
+fn add_key(
+    pass: &mut Codegen<'_>,
+    shifted: Address,
+    keys: Address,
+    out: Address,
+    decrypt: bool,
+    last: bool,
+    index: u32,
+)
+    requires { CanAdd shifted 16 × CanAdd keys 16 × CanAdd out 16 × index < 16 }
+    ensures { Adds pass.old pass.new (spec.AddKey shifted keys out decrypt last index) }
+{
+    if last {
+        pass.emit(Load(R8, Width::Bits8, plus(shifted, index)));
+    } else {
+        mix(pass, shifted, index, decrypt);
+    }
+    pass.emit(Load(Rax, Width::Bits8, plus(keys, index)));
+    pass.emit(Alu(Xor, R8, Reg(Rax)));
+    pass.emit(Store(Width::Bits8, plus(out, index), R8));
+}
+
+fn add_keys(
+    pass: &mut Codegen<'_>,
+    shifted: Address,
+    keys: Address,
+    out: Address,
+    decrypt: bool,
+    last: bool,
+)
+    requires { CanAdd shifted 16 × CanAdd keys 16 × CanAdd out 16 }
+    ensures { Adds pass.old pass.new (ForEach 16 (spec.AddKey shifted keys out decrypt last)) }
+{
+    for index in 0..16 {
+        add_key(pass, shifted, keys, out, decrypt, last, index);
+    }
+}
+
+fn inverse_column(pass: &mut Codegen<'_>, source: Address, out: Address, index: u32)
+    requires { CanAdd source 16 × CanAdd out 16 × index < 16 }
+    ensures { Adds pass.old pass.new (spec.InverseColumn source out index) }
+{
+    mix(pass, source, index, true);
+    pass.emit(Store(Width::Bits8, plus(out, index), R8));
+}
+
+fn inverse_columns(pass: &mut Codegen<'_>, source: Address, out: Address)
+    requires { CanAdd source 16 × CanAdd out 16 }
+    ensures { Adds pass.old pass.new (ForEach 16 (spec.InverseColumn source out)) }
+{
+    for index in 0..16 {
+        inverse_column(pass, source, out, index);
+    }
+}
+
+fn assist_byte(pass: &mut Codegen<'_>, source: Address, out: Address, index: u32)
+    requires { CanAdd source 16 × CanAdd out 16 × index < 16 }
+    ensures { Adds pass.old pass.new (spec.Assist source out index) }
+{
+    let offset = 4 + (index / 8) * 8 + (index + (index / 4) % 2) % 4;
+    substitute(pass, plus(source, offset), false);
+    if index % 8 == 4 {
+        pass.emit(Alu(Xor, Rax, Reg(R9)));
+    }
+    pass.emit(Store(Width::Bits8, plus(out, index), Rax));
+}
+
+fn assist_bytes(pass: &mut Codegen<'_>, source: Address, out: Address)
+    requires { CanAdd source 16 × CanAdd out 16 }
+    ensures { Adds pass.old pass.new (ForEach 16 (spec.Assist source out)) }
+{
+    for index in 0..16 {
+        assist_byte(pass, source, out, index);
+    }
 }
 
 pub fn round(
@@ -157,21 +283,8 @@ pub fn round(
     let shifted = pass.temporary(16, 8)?;
     pass.write(from, state)?;
     pass.write(keys, key)?;
-    for i in 0..16 {
-        let offset = (i + (i % 4) * if decrypt { 12 } else { 4 }) % 16;
-        substitute(pass, plus(from, offset), decrypt);
-        pass.emit(Store(Width::Bits8, plus(shifted, i), Rax));
-    }
-    for i in 0..16 {
-        if last {
-            pass.emit(Load(R8, Width::Bits8, plus(shifted, i)));
-        } else {
-            mix(pass, shifted, i, decrypt);
-        }
-        pass.emit(Load(Rax, Width::Bits8, plus(keys, i)));
-        pass.emit(Alu(Xor, R8, Reg(Rax)));
-        pass.emit(Store(Width::Bits8, plus(from, i), R8));
-    }
+    shift_bytes(pass, from, shifted, decrypt);
+    add_keys(pass, shifted, keys, from, decrypt, last);
     pass.read(local, from)?;
     Ok(())
 }
@@ -185,10 +298,7 @@ pub fn imc(pass: &mut Codegen<'_>, local: Local, state: Operand) -> Result<(), R
     let from = pass.temporary(16, 8)?;
     let out = pass.temporary(16, 8)?;
     pass.write(from, state)?;
-    for i in 0..16 {
-        mix(pass, from, i, true);
-        pass.emit(Store(Width::Bits8, plus(out, i), R8));
-    }
+    inverse_columns(pass, from, out);
     pass.read(local, out)?;
     Ok(())
 }
@@ -207,15 +317,8 @@ pub fn keygen_assist(
     let from = pass.temporary(16, 8)?;
     let out = pass.temporary(16, 8)?;
     pass.write(from, state)?;
-    for i in 0..16 {
-        let offset = 4 + (i / 8) * 8 + (i + (i / 4) % 2) % 4;
-        substitute(pass, plus(from, offset), false);
-        if i % 8 == 4 {
-            pass.load_scalar(Rcx, rc)?;
-            pass.emit(Alu(Xor, Rax, Reg(Rcx)));
-        }
-        pass.emit(Store(Width::Bits8, plus(out, i), Rax));
-    }
+    pass.load_scalar(R9, rc)?;
+    assist_bytes(pass, from, out);
     pass.read(local, out)?;
     Ok(())
 }

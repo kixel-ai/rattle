@@ -1,0 +1,217 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Each pass reads one or two immutable vectors and fills a disjoint output.
+from Prim.Native.Nat use bit_xor, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.assembler.specs.Assembler use ForEach, Is, Nothing, Placement
+from Rattle.assembler.specs.Machine use Core, load, set_register
+from Rattle.x64_refinement.specs.Instructions use
+    Address, Alu, Bits8, Load, R8, R9, Rax, Rbp, Reg, Xor
+from Rattle.x64_refinement.specs.Internal.Frame use plus
+from Rattle.x64_refinement.specs.Internal.Intrinsic.Aes use
+    AddKey, Assist, InverseColumn, Mix, ShiftByte
+from Rattle.x64_refinement.specs.Lemmas.Activation use Activation, Aim, At, Heap, at_address, go
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Columns use mix_byte
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Lanes use
+    HasLanes, is_lane, still_lanes, word
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Results use
+    assisted, index, keyed_at, keygen_at, mixed, mixed_at, shifted, shifted_at, source
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Substitute use
+    load_byte, run_substitute
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Terms use changed
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Writing use
+    save, scratch, write_lanes
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Slots use
+    Place, Stores, part_of, same_bytes, same_rbp
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use Changes
+from RattleDenotation.Aes use
+    add_key, imc, imc_bytes, inv_sub, inv_sub_byte, keygen_assist, keygen_assist_bytes, mix,
+    product_byte, sub, sub_byte
+from RattleMachine.Thread use Computation
+from native.Bits use bit_xor-lt-two-pow
+from native.Bool use eqb
+from native.List use length
+from native.Nat use mod-eq_of_lt
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Logic use ◌⊎◌
+from std.Path use ap, ap₂, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
+
+abbrev pub before_key : Bool → Bool → List ℕ → List ℕ
+before_key decrypt last xs = cond last xs (mixed decrypt xs)
+
+mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
+    {from to base start : ℕ} {address : Address} {s : Core} (xs : List ℕ)
+    (place : Place this h Rbp base address start 16) (has_base : s.register Rbp ≡ base)
+    (has : HasLanes start 16 (word xs) s.bytes) where
+  prepare : (i : ℕ) (decrypt last : Bool)
+      → i < 16
+      → cond last (Is (Load R8 Bits8 (plus address i))) (Mix address i decrypt) at from to
+      → ((t : Core)
+          → Changes changed s t
+          → t.register R8 ≡ word (before_key decrypt last xs) i
+          → At aim tree h to t)
+      → At aim tree h from s
+  prepare i decrypt true inside code rest =
+      load_byte (part_of place i (start + i) 1 (refl, omega only inside)) has_base code (
+        rest _ (record { keeps = refl; others = λ r spare. grind_qf only spare })
+          (has.each i inside))
+  prepare i decrypt false inside code rest =
+      mix_byte xs place has_base has i decrypt inside code rest
+
+sub_bound : (decrypt : Bool) (x : ℕ) → cond decrypt inv_sub sub x < 256
+sub_bound true x = inv_sub_byte x
+sub_bound false x = sub_byte x
+
+before_bound : {start : ℕ} {bytes : ℕ → ℕ} (xs : List ℕ) (decrypt last : Bool)
+    → HasLanes start 16 (word xs) bytes
+    → (i : ℕ) → i < 16
+    → word (before_key decrypt last xs) i < 256
+before_bound xs _ true has i inside = is_lane has i inside
+before_bound xs true false _ i _ = imc_bytes xs i
+before_bound xs false false _ i inside = rw (mixed_at false xs i inside) (
+    bit_xor-lt-two-pow 8 _ _
+      (bit_xor-lt-two-pow 8 _ _ (product_byte 8 2 _ (omega only)) (product_byte 8 3 _ (omega only)))
+      (bit_xor-lt-two-pow 8 _ _ (product_byte 8 1 _ (omega only))
+        (product_byte 8 1 _ (omega only))))
+
+with_rc :
+    {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
+    {from to : ℕ} {s : Core} (take : Bool)
+    → cond take (Is (Alu Xor Rax (Reg R9))) Nothing at from to
+    → ((t : Core)
+        → Changes [ Rax ] s t
+        → t.register Rax ≡ cond take (bit_xor (s.register Rax) (s.register R9)) (s.register Rax)
+        → At aim tree h to t)
+    → At aim tree h from s
+with_rc true code rest =
+    go code tt tt refl
+      (rest _ (record { keeps = refl; others = λ r spare. grind_qf only spare }) refl)
+with_rc {s = s} false code rest =
+    at_address code (rest s (record { keeps = refl; others = λ _ _. refl }) refl)
+
+mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
+    {from to base start dest : ℕ} {address out : Address} {s : Core} (xs : List ℕ)
+    (place : Place this h Rbp base address start 16) (output : Place this h Rbp base out dest 16)
+    (apart : (start + 16 ≤ dest) ⊎ (dest + 16 ≤ start)) (has_base : s.register Rbp ≡ base)
+    (has : HasLanes start 16 (word xs) s.bytes) where
+  abbrev Finish : List ℕ → Type 0
+  Finish result =
+      (t : Core)
+      → Stores dest 16 scratch s t
+      → HasLanes dest 16 (word result) t.bytes
+      → At aim tree h to t
+
+  pub run_shift : (decrypt : Bool)
+      → length xs ≡ 16
+      → ForEach 16 (ShiftByte address out decrypt) at from to
+      → Finish (shifted decrypt xs)
+      → At aim tree h from s
+  run_shift decrypt count code rest =
+      write_lanes at dest (word (shifted decrypt xs)) (ShiftByte address out decrypt)
+        (λ i _ _ t inside earlier part next.
+          let j = index decrypt i in
+          let valid : j < 16 = omega only in
+          let still = still_lanes has earlier.writes (omega only (apart, inside)) in
+          run_substitute (part_of place j (start + j) 1 (refl, omega only valid))
+            (same_rbp earlier ∙ has_base) decrypt part.first
+            λ u change result.
+              save (part_of output i (dest + i) 1 (refl, omega only inside))
+                (change.others Rbp refl ∙ same_rbp earlier ∙ has_base) part.rest
+                (record {
+                  keeps = change.keeps;
+                  others = λ r spare. grind_qf only (spare, change.others r);
+                })
+                λ v more loaded.
+                  let value = result ∙ ap (cond decrypt inv_sub sub) (still.each j valid) in
+                  next v more (
+                    loaded
+                    ∙ ap (λ n. n % 256) value
+                    ∙ mod-eq_of_lt (sub_bound decrypt (word xs j))
+                    ∙ sym (shifted_at decrypt xs i count inside)))
+        16 from to (omega only) code rest
+
+  pub run_imc :
+      ForEach 16 (InverseColumn address out) at from to → Finish (imc xs) → At aim tree h from s
+  run_imc code rest =
+      write_lanes at dest (word (imc xs)) (InverseColumn address out)
+        (λ i _ _ t inside earlier part next.
+          mix_byte xs place (same_rbp earlier ∙ has_base)
+            (still_lanes has earlier.writes (omega only (apart, inside))) i true inside part.first
+            λ u change result.
+              save (part_of output i (dest + i) 1 (refl, omega only inside))
+                (change.others Rbp refl ∙ same_rbp earlier ∙ has_base) part.rest
+                (record {
+                  keeps = change.keeps;
+                  others = λ r spare. grind_qf only (spare, change.others r);
+                })
+                λ v more loaded.
+                  next v more (loaded ∙ ap (λ n. n % 256) result ∙ mod-eq_of_lt (imc_bytes xs i)))
+        16 from to (omega only) code rest
+
+  pub run_add_key : {key : Address} {other : ℕ} (keys : List ℕ)
+      → Place this h Rbp base key other 16
+      → (other + 16 ≤ dest) ⊎ (dest + 16 ≤ other)
+      → HasLanes other 16 (word keys) s.bytes
+      → (decrypt last : Bool) → ForEach 16 (AddKey address key out decrypt last) at from to
+      → Finish (add_key (before_key decrypt last xs) keys)
+      → At aim tree h from s
+  run_add_key {key} {other} keys key_place separate available decrypt last code rest =
+      let values = before_key decrypt last xs in
+      write_lanes at dest (word (add_key values keys)) (AddKey address key out decrypt last)
+        (λ i _ _ t inside earlier part next.
+          prepare xs place (same_rbp earlier ∙ has_base)
+            (still_lanes has earlier.writes (omega only (apart, inside))) i decrypt last inside
+            part.first
+            λ u change result.
+              let still = still_lanes available earlier.writes (omega only (separate, inside)) in
+              let byte = ap (load 1 (other + i)) (same_bytes change) ∙ still.each i inside in
+              let bound =
+                bit_xor-lt-two-pow 8 _ _ (before_bound xs decrypt last has i inside)
+                  (is_lane available i inside) in
+              let bp = change.others Rbp refl ∙ same_rbp earlier ∙ has_base in
+              load_byte (part_of key_place i (other + i) 1 (refl, omega only inside)) bp
+                part.rest.first
+                (go part.rest.rest.first tt tt refl (
+                  save (part_of output i (dest + i) 1 (refl, omega only inside)) bp
+                    part.rest.rest.rest
+                    (record {
+                      keeps = change.keeps;
+                      others = λ r spare. grind_qf only (spare, change.others r);
+                    })
+                    λ v more loaded. next v more (
+                      loaded
+                      ∙ ap (λ n. n % 256) (ap₂ bit_xor result byte)
+                      ∙ mod-eq_of_lt bound
+                      ∙ sym (keyed_at values keys i inside)))))
+        16 from to (omega only) code rest
+
+  pub run_assist : (rc : ℕ)
+      → s.register R9 ≡ rc
+      → rc < 256
+      → ForEach 16 (Assist address out) at from to
+      → Finish (keygen_assist xs rc)
+      → At aim tree h from s
+  run_assist rc is_rc small code rest =
+      write_lanes at dest (word (keygen_assist xs rc)) (Assist address out)
+        (λ i _ _ t inside earlier part next.
+          let j = source i in
+          let valid : j < 16 = omega only inside in
+          let still = still_lanes has earlier.writes (omega only (apart, inside)) in
+          run_substitute (part_of place j (start + j) 1 (refl, omega only valid))
+            (same_rbp earlier ∙ has_base) false part.first
+            λ u change result. with_rc (eqb (i % 8) 4) part.rest.first λ v add sum.
+              let value = result ∙ ap sub (still.each j valid) in
+              let key = change.others R9 refl ∙ earlier.others R9 refl ∙ is_rc in
+              let calculated = sum ∙ ap₂ (assisted i) key value ∙ sym (keygen_at xs rc i inside) in
+              save (part_of output i (dest + i) 1 (refl, omega only inside))
+                (add.others Rbp refl ∙ change.others Rbp refl ∙ same_rbp earlier ∙ has_base)
+                part.rest.rest
+                (record {
+                  keeps = add.keeps ∙ change.keeps;
+                  others = λ r spare. grind_qf only (spare, change.others r, add.others r);
+                })
+                λ w more loaded. next w more (
+                  loaded
+                  ∙ ap (λ n. n % 256) calculated
+                  ∙ mod-eq_of_lt (keygen_assist_bytes xs rc small i)))
+        16 from to (omega only) code rest

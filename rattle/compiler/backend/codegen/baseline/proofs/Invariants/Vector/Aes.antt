@@ -1,0 +1,80 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod Aes {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ◌-◌, ◌≤◌
+from Rattle.assembler.specs.Assembler use ForEach
+use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.x64_backend.crate.given {𝓁} as goal
+from Rattle.x64_backend.specs.Emits use Adds
+use Rattle.x64_refinement.specs.Internal.Intrinsic.Aes as spec
+
+abbrev pub vector-aes-multiply_bits : goal.vector-aes-multiply_bits-given {0}
+vector-aes-multiply_bits = record {
+  loop-index = λ now.
+      loops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
+        now.index
+        λ index-at.
+          Adds now.args.pass.old now.pass.old
+            (ForEach index-at (λ _. spec.Bit));
+}
+
+abbrev pub vector-aes-raise : goal.vector-aes-raise-given {0}
+vector-aes-raise = record {
+  loop-index = λ now.
+      loops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
+        now.index
+        λ index-at.
+          Adds now.args.pass.old now.pass.old
+            (ForEach index-at (λ _. spec.Power));
+}
+
+abbrev pub vector-aes-add_terms : goal.vector-aes-add_terms-given {0}
+vector-aes-add_terms = record {
+  loop-index = λ now.
+      loops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
+        now.index
+        λ index-at.
+          Adds now.args.pass.old now.pass.old
+            (ForEach index-at (spec.AddTerm now.coefficient));
+}
+
+abbrev pub vector-aes-shift_bytes : goal.vector-aes-shift_bytes-given {0}
+vector-aes-shift_bytes = record {
+  loop-index = λ now.
+      loops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
+        now.index
+        λ index-at.
+          Adds now.args.pass.old now.pass.old
+            (ForEach index-at (spec.ShiftByte now.source now.shifted now.decrypt));
+}
+
+abbrev pub vector-aes-add_keys : goal.vector-aes-add_keys-given {0}
+vector-aes-add_keys = record {
+  loop-index = λ now.
+      loops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
+        now.index
+        λ index-at.
+          Adds now.args.pass.old now.pass.old
+            (ForEach index-at (spec.AddKey now.shifted now.keys now.out now.decrypt now.last));
+}
+
+abbrev pub vector-aes-inverse_columns : goal.vector-aes-inverse_columns-given {0}
+vector-aes-inverse_columns = record {
+  loop-index = λ now.
+      loops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
+        now.index
+        λ index-at.
+          Adds now.args.pass.old now.pass.old
+            (ForEach index-at (spec.InverseColumn now.source now.out));
+}
+
+abbrev pub vector-aes-assist_bytes : goal.vector-aes-assist_bytes-given {0}
+vector-aes-assist_bytes = record {
+  loop-index = λ now.
+      loops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
+        now.index
+        λ index-at.
+          Adds now.args.pass.old now.pass.old
+            (ForEach index-at (spec.Assist now.source now.out));
+}

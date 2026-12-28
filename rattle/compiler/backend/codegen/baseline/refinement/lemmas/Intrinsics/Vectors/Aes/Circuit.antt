@@ -1,0 +1,95 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Arithmetic of the scalar AES sequences. The identities checked by enumeration
+-- quantify over exactly the 256 values of a byte, independently of the test vectors.
+from Prim.Native.Nat use bit_and, bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌/◌, ◌<◌, ◌^◌
+from RattleDenotation.Aes use affine, inv_affine, mul, xtime, xtime_byte
+from native.Bits use bit_and-two-pow-sub-one
+from native.Bool use eq_of_all_below, eqb
+from native.Nat use mod-eq_of_lt, mul-le-mul_left, mul_comm
+from std.Bool use Bool, cond, false, true
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+abbrev wrap : ℕ → ℕ
+wrap n = n % 2 ^ 64
+
+pub times_x :
+    (x : ℕ) → x < 256 → bit_xor (bit_and (wrap (x * 2)) 255) (wrap ((x / 128) * 27)) ≡ xtime x
+times_x =
+    eq_of_all_below 256 (λ x. bit_xor (bit_and (wrap (x * 2)) 255) (wrap ((x / 128) * 27))) xtime
+      refl
+
+pub bit_product : (x y : ℕ) → x < 256 → wrap (bit_and y 1 * x) ≡ x * (y % 2)
+bit_product x y bound =
+    ap (λ b. wrap (b * x)) (bit_and-two-pow-sub-one 1 y)
+    ∙ ap wrap (mul_comm (y % 2) x)
+    ∙ mod-eq_of_lt (omega only (bound, mul-le-mul_left {m = y % 2} {n = 1} x (omega only)))
+
+abbrev shifted : ℕ → ℕ → ℕ
+shifted x n = wrap (x * 257) / 2 ^ n
+
+abbrev forward : ℕ → ℕ
+forward x =
+    bit_and
+      (bit_xor
+        (bit_xor (bit_xor (bit_xor (bit_xor x 99) (shifted x 7)) (shifted x 5)) (shifted x 6))
+        (shifted x 4))
+      255
+
+abbrev backward : ℕ → ℕ
+backward x =
+    let y = bit_xor x 99 in
+    bit_and (bit_xor (bit_xor (bit_xor 0 (shifted y 7)) (shifted y 5)) (shifted y 2)) 255
+
+pub forward_is_affine : (x : ℕ) → x < 256 → forward x ≡ affine x
+forward_is_affine = eq_of_all_below 256 forward affine refl
+
+pub backward_is_inverse : (x : ℕ) → x < 256 → backward x ≡ inv_affine x
+backward_is_inverse = eq_of_all_below 256 backward inv_affine refl
+
+pub inverse_is_byte : (x : ℕ) → x < 256 → inv_affine x < 256
+inverse_is_byte x bound =
+    let y = bit_xor x 99 in
+    let raw = bit_xor (bit_xor (bit_xor 0 (shifted y 7)) (shifted y 5)) (shifted y 2) in
+    let masked : inv_affine x ≡ raw % 256 =
+      sym (backward_is_inverse x bound) ∙ bit_and-two-pow-sub-one 8 raw in
+    omega only masked
+
+-- A public MixColumns coefficient uses four bits. Each bit selects a term,
+-- then the next iteration doubles the multiplicand in the field.
+abbrev pub selected : (k n : ℕ) → Bool
+selected k n = eqb ((k / 2 ^ n) % 2) 1
+
+abbrev pub factor : (x n : ℕ) → ℕ
+factor x zero = x
+factor x (suc n) = cond (eqb n 3) (factor x n) (xtime (factor x n))
+
+pub factor_bound : (x n : ℕ) → x < 256 → factor x n < 256
+factor_bound _ zero bound = bound
+factor_bound x (suc n) bound =
+    let small = factor_bound x n bound in
+    let next = xtime_byte (factor x n) small in grind_qf only (small, next)
+
+abbrev pub partial : (k x n : ℕ) → ℕ
+partial _ _ zero = 0
+partial k x (suc n) =
+    let value = partial k x n in cond (selected k n) (bit_xor value (factor x n)) value
+
+abbrev pub Coefficient : ℕ → Type 0
+Coefficient k = (x : ℕ) → x < 256 → partial k x 4 ≡ mul k x
+
+pub row_0 : (decrypt : Bool) → Coefficient (cond decrypt 14 2)
+row_0 true = eq_of_all_below 256 (λ x. partial 14 x 4) (mul 14) refl
+row_0 false = eq_of_all_below 256 (λ x. partial 2 x 4) (mul 2) refl
+
+pub row_1 : (decrypt : Bool) → Coefficient (cond decrypt 11 3)
+row_1 true = eq_of_all_below 256 (λ x. partial 11 x 4) (mul 11) refl
+row_1 false = eq_of_all_below 256 (λ x. partial 3 x 4) (mul 3) refl
+
+pub row_2 : (decrypt : Bool) → Coefficient (cond decrypt 13 1)
+row_2 true = eq_of_all_below 256 (λ x. partial 13 x 4) (mul 13) refl
+row_2 false = eq_of_all_below 256 (λ x. partial 1 x 4) (mul 1) refl
+
+pub row_3 : (decrypt : Bool) → Coefficient (cond decrypt 9 1)
+row_3 true = eq_of_all_below 256 (λ x. partial 9 x 4) (mul 9) refl
+row_3 false = eq_of_all_below 256 (λ x. partial 1 x 4) (mul 1) refl

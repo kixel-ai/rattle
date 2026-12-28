@@ -27,11 +27,24 @@ for mode in baseline quick optimizing; do
         /mov +\$0x0,%esi|xor +%esi,%esi/ { zero = 1 }
         zero && /mov +\$0x20,%edx/ { length_set = 1 }
         length_set && /call +.*<rattle_fill>/ { filled = 1 }
-        /movabs +\$0xa5a5a5a5a5a5a5a5,/ { secret = 1 }
-        secret && /vxorps +%xmm0,%xmm0,%xmm0/ { clear = 1 }
-        clear && /vmovups +%xmm0,-0x38\(%rsp\)/ { first = 1 }
-        first && /vmovups +%xmm0,-0x28\(%rsp\)/ { second = 1 }
-        /ret/ { ok = (mode == "optimizing" ? second : filled); exit }
+        /movabs +\$0xa5a5a5a5a5a5a5a5,/ { split($3, op, ","); secret = op[2] }
+        secret && $2 == "mov" && /\(%rsp\)/ {
+            split($3, op, ",")
+            if (op[1] == secret) slot[++count] = op[2]
+        }
+        $2 == "vxorps" {
+            split($3, op, ",")
+            if (op[1] == op[2]) clear = op[3]
+        }
+        clear && $2 == "vmovups" {
+            split($3, op, ",")
+            if (op[1] == clear) wiped[op[2]] = 1
+        }
+        /ret/ {
+            both = count == 4 && slot[1] != slot[3] && wiped[slot[1]] && wiped[slot[3]]
+            ok = (mode == "optimizing" ? both : filled)
+            exit
+        }
         END { exit !ok }
     ' code || { echo "$mode failed to wipe the dead local"; cat code; exit 1; }
 done

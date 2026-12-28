@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! AES rounds and key expansion helpers, as in FIPS 197. Consecutive groups of four
+//! bytes are columns. The caller supplies a round key and performs the initial XOR.
+//! These operations have a scalar implementation on x86-64-v3. No timing property
+//! is part of the contract.
+
+use crate::intrinsics;
+use crate::simd::u8x16;
+
+/// SubBytes, ShiftRows, MixColumns and AddRoundKey.
+#[inline(never)]
+pub fn enc_round(state: u8x16, key: u8x16) -> u8x16
+    ensures { result ≡ specs.aes.enc_round state key }
+{
+    intrinsics::simd_aes_enc_round(state, key)
+}
+
+/// The final encryption round, omitting MixColumns.
+#[inline(never)]
+pub fn enc_last(state: u8x16, key: u8x16) -> u8x16
+    ensures { result ≡ specs.aes.enc_last state key }
+{
+    intrinsics::simd_aes_enc_last(state, key)
+}
+
+/// A round of the equivalent inverse cipher. Pass the key transformed by `imc`.
+#[inline(never)]
+pub fn dec_round(state: u8x16, key: u8x16) -> u8x16
+    ensures { result ≡ specs.aes.dec_round state key }
+{
+    intrinsics::simd_aes_dec_round(state, key)
+}
+
+/// The last inverse round. Pass the original key without applying `imc`.
+#[inline(never)]
+pub fn dec_last(state: u8x16, key: u8x16) -> u8x16
+    ensures { result ≡ specs.aes.dec_last state key }
+{
+    intrinsics::simd_aes_dec_last(state, key)
+}
+
+/// InvMixColumns, applied to each column of a round key.
+#[inline(never)]
+pub fn imc(state: u8x16) -> u8x16
+    ensures { result ≡ specs.aes.imc state }
+{
+    intrinsics::simd_aes_imc(state)
+}
+
+/// SubWord of words one and three (counting from zero), each followed by its
+/// RotWord with `rc` XORed into the first byte.
+#[inline(never)]
+pub fn keygen_assist(state: u8x16, rc: u8) -> u8x16
+    ensures { result ≡ specs.aes.keygen_assist state rc }
+{
+    intrinsics::simd_aes_keygen_assist(state, rc)
+}

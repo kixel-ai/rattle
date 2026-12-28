@@ -19,6 +19,20 @@ pub(crate) use swapping::swap_bytes;
 
 use crate::intrinsics;
 
+/// Overwrites every byte in the slice with zero.
+///
+/// The contract proves the contents on return. Backends keep the write even if no code reads the
+/// buffer again. Tests check that property of the generated code, outside the compiler theorem.
+/// This only wipes the given slice. Copies elsewhere, including registers and stack spills, may
+/// still contain the old bytes.
+#[inline]
+#[total]
+pub fn zeroize_bytes(bytes: &mut [u8])
+    ensures { specs.array.All (λ b. b ≡ 0) bytes.new }
+{
+    crate::slice::wipe(bytes)
+}
+
 #[inline]
 pub const fn size_of<T>() -> usize
     ensures { 2 * result < 2 ^ usize_bits }

@@ -23,16 +23,34 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 | Compiler built from | Steps |
 |---|---|
-| `b3c879a96` or later | `./bootstrap.sh COMPILER` |
-| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then use that compiler for the newer commit |
+| `4a029dc27` or later | `./bootstrap.sh COMPILER` |
+| `b3c879a96` through the parent of `4a029dc27` | Build `4a029dc27` first, then use that compiler for the newer commit |
+| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then follow the row above |
 
-`b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature` in `library/core/src/num/unsigned/carryless.rt`. To migrate, run this from `rattle/`, with an absolute path for `OLD`:
+The bridge at `4a029dc27` teaches both front ends the AES, SHA-512 and zeroization
+intrinsics while `library/core` still uses the earlier set. Run the commands below
+from `rattle/`, with `OLD` set to an absolute compiler path.
+
+For a compiler older than `b3c879a96`, first build that commit. It is the first
+commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds intrinsics
+for bit moves, carryless products, SHA-256 and prefetch.
 
 ```sh
-git worktree add --detach ../../rattle-b3c879a96 b3c879a96
-../../rattle-b3c879a96/rattle/bootstrap.sh OLD
-./bootstrap.sh ../../rattle-b3c879a96/rattle/build/rattle
-git worktree remove --force ../../rattle-b3c879a96
+git worktree add --detach ../.worktrees/bit-bridge b3c879a96
+../.worktrees/bit-bridge/rattle/bootstrap.sh "$OLD"
+OLD=$(realpath ../.worktrees/bit-bridge/rattle/build/rattle)
+```
+
+With a compiler from `b3c879a96` or later, build the crypto bridge and use it
+to build the current tree.
+
+```sh
+git worktree add --detach ../.worktrees/crypto-bridge 4a029dc27
+../.worktrees/crypto-bridge/rattle/bootstrap.sh "$OLD"
+./bootstrap.sh ../.worktrees/crypto-bridge/rattle/build/rattle
+git worktree remove ../.worktrees/crypto-bridge
+# If you used the older bridge, remove its checkout too.
+# git worktree remove ../.worktrees/bit-bridge
 ```
 
 Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on the source, so the result is also the same file, byte for byte, as `./bootstrap.sh` without an argument makes from that commit.

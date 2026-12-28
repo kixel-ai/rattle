@@ -1,0 +1,71 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Byte positions as used by the emitter. The result lemmas account for each of
+-- the sixteen lanes, including the two lanes that use the key schedule constant.
+from Prim.Native.Nat use bit_xor, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Lanes use word
+from RattleDenotation.Aes use add_key, imc, inv_sub, keygen_assist, mix, mul, shift, sub
+from native.Bool use eq_of_all_below, eqb
+from native.List use get_or-map_of_lt, length
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], map, ◌∷◌
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+abbrev positions : List ℕ
+positions = [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 ]
+
+lane : (f : ℕ → ℕ) (i : ℕ) → i < 16 → word (map f positions) i ≡ f i
+lane f i inside =
+    get_or-map_of_lt positions 0 0 i f inside
+    ∙ ap f (eq_of_all_below 16 (word positions) (λ j. j) refl i inside)
+
+abbrev pub shifted : Bool → List ℕ → List ℕ
+shifted decrypt xs = shift (cond decrypt 3 1) (map (cond decrypt inv_sub sub) xs)
+
+abbrev pub index : Bool → ℕ → ℕ
+index decrypt i = (i + i % 4 * cond decrypt 12 4) % 16
+
+pub shifted_at : (decrypt : Bool) (xs : List ℕ) (i : ℕ)
+    → length xs ≡ 16
+    → i < 16
+    → word (shifted decrypt xs) i ≡ cond decrypt inv_sub sub (word xs (index decrypt i))
+shifted_at decrypt xs i count inside =
+    let f = cond decrypt inv_sub sub in
+    let position = λ (j : ℕ). (j + 4 * (j % 4 * cond decrypt 3 1)) % 16 in
+    let same : position i ≡ index decrypt i = grind_qf only in
+    lane (λ j. word (map f xs) (position j)) i inside
+    ∙ ap (word (map f xs)) same
+    ∙ get_or-map_of_lt xs 0 0 (index decrypt i) f (omega only count)
+
+abbrev pub mixed : Bool → List ℕ → List ℕ
+mixed decrypt xs = cond decrypt imc mix xs
+
+abbrev pub column : List ℕ → (i n : ℕ) → ℕ
+column xs i n = word xs (i / 4 * 4 + (i + n) % 4)
+
+abbrev pub entry : Bool → List ℕ → ℕ → ℕ
+entry decrypt xs i =
+    bit_xor
+      (bit_xor (mul (cond decrypt 14 2) (word xs i)) (mul (cond decrypt 11 3) (column xs i 1)))
+      (bit_xor (mul (cond decrypt 13 1) (column xs i 2)) (mul (cond decrypt 9 1) (column xs i 3)))
+
+pub mixed_at :
+    (decrypt : Bool) (xs : List ℕ) (i : ℕ) → i < 16 → word (mixed decrypt xs) i ≡ entry decrypt xs i
+mixed_at true xs i inside = lane (entry true xs) i inside
+mixed_at false xs i inside = lane (entry false xs) i inside
+
+pub keyed_at : (xs keys : List ℕ) (i : ℕ)
+    → i < 16
+    → word (add_key xs keys) i ≡ bit_xor (word xs i) (word keys i)
+keyed_at xs keys i inside = lane (λ j. bit_xor (word xs j) (word keys j)) i inside
+
+abbrev pub source : ℕ → ℕ
+source i = 4 + i / 8 * 8 + (i + i / 4 % 2) % 4
+
+abbrev pub assisted : ℕ → ℕ → ℕ → ℕ
+assisted i rc value = cond (eqb (i % 8) 4) (bit_xor value rc) value
+
+pub keygen_at : (xs : List ℕ) (rc i : ℕ)
+    → i < 16
+    → word (keygen_assist xs rc) i ≡ assisted i rc (sub (word xs (source i)))
+keygen_at xs rc i inside = lane (λ j. assisted j rc (sub (word xs (source j)))) i inside

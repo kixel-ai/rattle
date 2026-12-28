@@ -1,0 +1,146 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod Aes {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim use rw
+from Prim.Native.Nat use ◌+◌, ◌-◌
+from Rattle.assembler.specs.Lemmas.Appends use appending
+from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
+use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.x64_backend.crate.needs {𝓁} as goal
+from Rattle.x64_backend.specs.Lemmas.Steps use ◌⊕◌
+from native.Numerals use add-one
+from std.Path use ◌≡◌
+
+pub vector-aes-multiply_bits-loop-index-preserved :
+    goal.vector-aes-multiply_bits-loop-index-preserved-goal
+vector-aes-multiply_bits-loop-index-preserved known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+      starts = omega;
+      stays = grind_qf;
+      holds = rw add-one (index-holds ⊕ known.bit.ensures.value);
+    })
+
+pub vector-aes-multiply_bits-returns : goal.vector-aes-multiply_bits-returns-goal
+vector-aes-multiply_bits-returns known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    let index-stays = index-loop.stays in
+    let done : known.loop-index.index ≡ 8 = omega only (index-stays, known.loop-index-test.is) in
+    rw known.end-pass (rw done at index-holds)
+
+pub vector-aes-raise-loop-index-preserved :
+    goal.vector-aes-raise-loop-index-preserved-goal
+vector-aes-raise-loop-index-preserved known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+      starts = omega;
+      stays = grind_qf;
+      holds = rw add-one (index-holds ⊕ known.power.ensures.value);
+    })
+
+pub vector-aes-raise-returns : goal.vector-aes-raise-returns-goal
+vector-aes-raise-returns known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    let index-stays = index-loop.stays in
+    let done : known.loop-index.index ≡ 7 = omega only (index-stays, known.loop-index-test.is) in
+    rw known.end-pass (rw done at index-holds)
+
+pub vector-aes-add_terms-loop-index-preserved :
+    goal.vector-aes-add_terms-loop-index-preserved-goal
+vector-aes-add_terms-loop-index-preserved known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+      starts = omega;
+      stays = grind_qf;
+      holds = rw add-one (index-holds ⊕ known.add_term.ensures.value);
+    })
+
+pub vector-aes-add_terms-returns : goal.vector-aes-add_terms-returns-goal
+vector-aes-add_terms-returns known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    let index-stays = index-loop.stays in
+    let done : known.loop-index.index ≡ 4 = omega only (index-stays, known.loop-index-test.is) in
+    rw known.end-pass (rw done at index-holds)
+
+pub vector-aes-shift_bytes-loop-index-preserved :
+    goal.vector-aes-shift_bytes-loop-index-preserved-goal
+vector-aes-shift_bytes-loop-index-preserved known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+      starts = omega;
+      stays = grind_qf;
+      holds = rw add-one (index-holds ⊕ known.shift_byte.ensures.value);
+    })
+
+pub vector-aes-shift_bytes-returns : goal.vector-aes-shift_bytes-returns-goal
+vector-aes-shift_bytes-returns known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    let index-stays = index-loop.stays in
+    let done : known.loop-index.index ≡ 16 = omega only (index-stays, known.loop-index-test.is) in
+    rw known.end-pass (rw done at index-holds)
+
+pub vector-aes-add_keys-loop-index-preserved :
+    goal.vector-aes-add_keys-loop-index-preserved-goal
+vector-aes-add_keys-loop-index-preserved known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+      starts = omega;
+      stays = grind_qf;
+      holds = rw add-one (index-holds ⊕ known.add_key.ensures.value);
+    })
+
+pub vector-aes-add_keys-returns : goal.vector-aes-add_keys-returns-goal
+vector-aes-add_keys-returns known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    let index-stays = index-loop.stays in
+    let done : known.loop-index.index ≡ 16 = omega only (index-stays, known.loop-index-test.is) in
+    rw known.end-pass (rw done at index-holds)
+
+pub vector-aes-inverse_columns-loop-index-preserved :
+    goal.vector-aes-inverse_columns-loop-index-preserved-goal
+vector-aes-inverse_columns-loop-index-preserved known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+      starts = omega;
+      stays = grind_qf;
+      holds = rw add-one (index-holds ⊕ known.inverse_column.ensures.value);
+    })
+
+pub vector-aes-inverse_columns-returns : goal.vector-aes-inverse_columns-returns-goal
+vector-aes-inverse_columns-returns known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    let index-stays = index-loop.stays in
+    let done : known.loop-index.index ≡ 16 = omega only (index-stays, known.loop-index-test.is) in
+    rw known.end-pass (rw done at index-holds)
+
+pub vector-aes-assist_bytes-loop-index-preserved :
+    goal.vector-aes-assist_bytes-loop-index-preserved-goal
+vector-aes-assist_bytes-loop-index-preserved known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+      starts = omega;
+      stays = grind_qf;
+      holds = rw add-one (index-holds ⊕ known.assist_byte.ensures.value);
+    })
+
+pub vector-aes-assist_bytes-returns : goal.vector-aes-assist_bytes-returns-goal
+vector-aes-assist_bytes-returns known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    let index-stays = index-loop.stays in
+    let done : known.loop-index.index ≡ 16 = omega only (index-stays, known.loop-index-test.is) in
+    rw known.end-pass (rw done at index-holds)

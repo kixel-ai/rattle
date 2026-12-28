@@ -1,0 +1,239 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Relate the private buffers of an AES statement to its MIR operands and result.
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.assembler.specs.Assembler use Placement
+from Rattle.assembler.specs.Machine use Core
+from Rattle.x64_refinement.specs.Instructions use R9
+from Rattle.x64_refinement.specs.Internal.Frame use deeper
+from Rattle.x64_refinement.specs.Internal.Intrinsic.Aes use Imc, Keygen, Round
+from Rattle.x64_refinement.specs.Lemmas.Activation use
+    Activation, Aim, At, Heap, assuming, at_address, frame_base, the_context
+from Rattle.x64_refinement.specs.Lemmas.Changes use Performs, frame_order
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Arguments use number_found
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Lanes use still_lanes
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Passes use
+    before_key, run_add_key, run_assist, run_imc, run_shift
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Results use shifted
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Saving use
+    Carrying, giving_words, planning, run_read_words, run_write_words, still_there, words_are_read
+from Rattle.x64_refinement.specs.Lemmas.Invariant use Ready, Scope, kept
+from Rattle.x64_refinement.specs.Lemmas.Operands use run_load_scalar
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Slots use deeper_bound, room_of, spills_of
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use still_ready
+from RattleDenotation.Aes use add_key, imc, keygen_assist
+from RattleDenotation.Context use as_number
+from RattleDenotation.Denotation use Flow, normally
+from RattleDenotation.Expressions use Locals, read
+from RattleDenotation.Vectors use Plan, just_numbers, plan_for, read_exact
+from RattleIntegers.Integer use pos
+from RattleLanguage.Options use bind
+from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Proofs.Value use fits_iff
+use RattleLanguage.Syntax as Mir
+from RattleLanguage.Syntax use
+    Local, Operand, Ty, aes_dec_last, aes_dec_round, aes_enc_last, aes_enc_round, aes_imc,
+    aes_keygen_assist, u8
+from RattleLanguage.Value use int
+from RattleMachine.Thread use Computation
+from std.Bool use Bool, false, true
+from std.Logic use inr
+from std.Option use some
+from std.Path use ap, refl, ◌∙◌, ◌≡◌
+
+mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Scope this)
+    (from to : ℕ) (local : Local) where
+  run_round : (state key : Operand) (decrypt last : Bool)
+      → Round this.plan scope.depth local state key decrypt last at from to
+      → (locals : Locals) (h : Heap) (s : Core) (rest : Flow → Computation)
+      → Ready scope scope.bottom locals h.shared (kept s)
+      → ((changed : Locals) (after : Heap) (t : Core)
+          → Ready scope scope.bottom changed after.shared (kept t)
+          → At aim (rest (normally changed)) after to t)
+      → (ty : Ty) (plan : Plan)
+      → (bind (read_exact (the_context this) locals ty 0 u8 16 state) λ xs.
+          bind
+            (read_exact (the_context this) locals ty 0 u8 16 key)
+            λ keys. just_numbers u8 (add_key (before_key decrypt last (shifted decrypt xs)) keys))
+        ≡ some plan
+      → At aim (Carrying this locals local rest plan) h from s
+  run_round state key decrypt last code locals h s rest ready afterwards ty plan is_plan =
+      let context = the_context this in
+      let (xs, has_xs, later) = bind_found (read_exact context locals ty 0 u8 16 state) _ is_plan in
+      let (keys, has_keys, gives) = bind_found (read_exact context locals ty 0 u8 16 key) _ later in
+      let (state_read, count) = words_are_read ready.frame ty 0 16 state xs has_xs in
+      let (key_read, key_count) = words_are_read ready.frame ty 0 16 key keys has_keys in
+      let result = add_key (before_key decrypt last (shifted decrypt xs)) keys in
+      giving_words this locals local rest result plan gives λ can_hold. assuming λ formed _.
+        let first = deeper scope.depth 16 8 in
+        let second = deeper first 16 8 in
+        let third = deeper second 16 8 in
+        let depths : (scope.depth + 16 ≤ first)
+            × (first + 16 ≤ second)
+            × (second + 16 ≤ third)
+            × (third ≤ this.plan.greatest_depth) =
+          (deeper_bound scope.depth 16, deeper_bound first 16, deeper_bound second 16,
+            code.rest.rest.first.fact) in
+        let room = room_of {h = h} ready formed scope.depth (omega only) in
+        let source = room.place first 16 (omega only depths) in
+        let key_slot = room.place second 16 (omega only depths) in
+        let work = room.place third 16 (omega only depths) in
+        let order = frame_order ready.frame in
+        let writes = code.rest.rest.rest in
+        let passes = writes.rest.rest in
+        at_address code.first.code (
+          at_address code.rest.first.code (
+            at_address code.rest.rest.first.code (
+              run_write_words at _ ready 16 source (omega only (depths, room.is_inside))
+                (omega only) xs count state writes.first state_read
+                λ t with_xs saved _.
+                  run_write_words at _ with_xs 16 key_slot (omega only (depths, room.is_inside))
+                    (omega only) keys key_count key writes.rest.first key_read
+                    λ u with_both has_key elsewhere. assuming λ still _.
+                      run_shift at xs source work (omega only (depths, room.is_inside))
+                        with_both.has_rbp
+                        (still_there saved λ a above _.
+                          elsewhere a (omega only (above, depths, order.1, order.2))
+                            (inr (omega only (above, depths, room.is_inside))))
+                        decrypt count passes.first
+                        λ v stored has_shifted. assuming λ valid _.
+                          let after_shift =
+                            still_ready still (omega only)
+                              (spills_of this scope.depth stored
+                                (omega only (depths, room.is_inside)))
+                              with_both in
+                          run_add_key at (shifted decrypt xs) work source
+                            (omega only (depths, room.is_inside)) after_shift.has_rbp has_shifted
+                            keys key_slot (omega only (depths, room.is_inside))
+                            (still_lanes has_key stored.writes
+                              (omega only (depths, room.is_inside)))
+                            decrypt last passes.rest.first
+                            λ w added has_result.
+                              run_read_words at to
+                                (still_ready valid (omega only)
+                                  (spills_of this scope.depth added
+                                    (omega only (depths, room.is_inside)))
+                                  after_shift)
+                                16 source (omega only (depths, room.is_inside)) (omega only) result
+                                refl local passes.rest.rest can_hold has_result (afterwards _ h))))
+
+  pub enc_round_performs : (state key : Operand)
+      → Round this.plan scope.depth local state key false false at from to
+      → Performs aim scope from to (Mir.vector local (aes_enc_round state key))
+  enc_round_performs state key code locals h s rest _ ready afterwards =
+      planning this locals local rest
+        (λ ty nans. plan_for (the_context this) locals ty nans (aes_enc_round state key))
+        λ ty plan _ found.
+          run_round state key false false code locals h s rest ready afterwards ty plan found
+
+  pub enc_last_performs : (state key : Operand)
+      → Round this.plan scope.depth local state key false true at from to
+      → Performs aim scope from to (Mir.vector local (aes_enc_last state key))
+  enc_last_performs state key code locals h s rest _ ready afterwards =
+      planning this locals local rest
+        (λ ty nans. plan_for (the_context this) locals ty nans (aes_enc_last state key))
+        λ ty plan _ found.
+          run_round state key false true code locals h s rest ready afterwards ty plan found
+
+  pub dec_round_performs : (state key : Operand)
+      → Round this.plan scope.depth local state key true false at from to
+      → Performs aim scope from to (Mir.vector local (aes_dec_round state key))
+  dec_round_performs state key code locals h s rest _ ready afterwards =
+      planning this locals local rest
+        (λ ty nans. plan_for (the_context this) locals ty nans (aes_dec_round state key))
+        λ ty plan _ found.
+          run_round state key true false code locals h s rest ready afterwards ty plan found
+
+  pub dec_last_performs : (state key : Operand)
+      → Round this.plan scope.depth local state key true true at from to
+      → Performs aim scope from to (Mir.vector local (aes_dec_last state key))
+  dec_last_performs state key code locals h s rest _ ready afterwards =
+      planning this locals local rest
+        (λ ty nans. plan_for (the_context this) locals ty nans (aes_dec_last state key))
+        λ ty plan _ found.
+          run_round state key true true code locals h s rest ready afterwards ty plan found
+
+  pub imc_performs : (state : Operand)
+      → Imc this.plan scope.depth local state at from to
+      → Performs aim scope from to (Mir.vector local (aes_imc state))
+  imc_performs state code locals h s rest _ ready afterwards =
+      planning this locals local rest
+        (λ ty nans. plan_for (the_context this) locals ty nans (aes_imc state))
+        λ ty plan _ found.
+          let (xs, has_xs, gives) =
+            bind_found (read_exact (the_context this) locals ty 0 u8 16 state) _ found in
+          let (is_read, count) = words_are_read ready.frame ty 0 16 state xs has_xs in
+          giving_words this locals local rest (imc xs) plan gives λ can_hold. assuming λ formed _.
+            let first = deeper scope.depth 16 8 in
+            let second = deeper first 16 8 in
+            let depths : (scope.depth + 16 ≤ first)
+                × (first + 16 ≤ second)
+                × (second ≤ this.plan.greatest_depth) =
+              (deeper_bound scope.depth 16, deeper_bound first 16, code.rest.first.fact) in
+            let room = room_of {h = h} ready formed scope.depth (omega only) in
+            let source = room.place first 16 (omega only depths) in
+            let output = room.place second 16 (omega only depths) in
+            let steps = code.rest.rest in
+            at_address code.first.code (
+              at_address code.rest.first.code (
+                run_write_words at _ ready 16 source (omega only (depths, room.is_inside))
+                  (omega only) xs count state steps.first is_read
+                  λ t with_xs has _. assuming λ still _.
+                    run_imc at xs source output (omega only (depths, room.is_inside))
+                      with_xs.has_rbp has steps.rest.first
+                      λ u stored has_result.
+                        run_read_words at to
+                          (still_ready still (omega only)
+                            (spills_of this scope.depth stored
+                              (omega only (depths, room.is_inside)))
+                            with_xs)
+                          16 output (omega only (depths, room.is_inside)) (omega only) (imc xs) refl
+                          local steps.rest.rest can_hold has_result (afterwards _ h)))
+
+  pub keygen_performs : (state rc : Operand)
+      → Keygen this.plan scope.depth local state rc at from to
+      → Performs aim scope from to (Mir.vector local (aes_keygen_assist state rc))
+  keygen_performs state rc code locals h s rest _ ready afterwards =
+      planning this locals local rest
+        (λ ty nans. plan_for (the_context this) locals ty nans (aes_keygen_assist state rc))
+        λ ty plan _ found.
+          let context = the_context this in
+          let (xs, has_xs, later) =
+            bind_found (read_exact context locals ty 0 u8 16 state) _ found in
+          let (n, has_rc, gives) =
+            bind_found (bind (read context locals rc) (as_number u8)) _ later in
+          let (value, is_rc, number) = bind_found (read context locals rc) (as_number u8) has_rc in
+          let (is_read, count) = words_are_read ready.frame ty 0 16 state xs has_xs in
+          giving_words this locals local rest (keygen_assist xs n) plan gives λ can_hold.
+            assuming λ formed _.
+              let first = deeper scope.depth 16 8 in
+              let second = deeper first 16 8 in
+              let depths : (scope.depth + 16 ≤ first)
+                  × (first + 16 ≤ second)
+                  × (second ≤ this.plan.greatest_depth) =
+                (deeper_bound scope.depth 16, deeper_bound first 16, code.rest.first.fact) in
+              let room = room_of {h = h} ready formed scope.depth (omega only) in
+              let source = room.place first 16 (omega only depths) in
+              let output = room.place second 16 (omega only depths) in
+              let steps = code.rest.rest in
+              at_address code.first.code (
+                at_address code.rest.first.code (
+                  run_write_words at _ ready 16 source (omega only (depths, room.is_inside))
+                    (omega only) xs count state steps.first is_read
+                    λ t with_xs has _. assuming λ still _.
+                      run_load_scalar at _ with_xs R9 rc (int u8 (pos n)) steps.rest.first
+                        (is_rc ∙ ap some (number_found u8 value n number))
+                        λ word represents.
+                          let small : n < 256 = omega only ((fits_iff u8 (pos n)).0 represents.0) in
+                          run_assist at xs source output (omega only (depths, room.is_inside))
+                            with_xs.has_rbp has n (omega only (small, represents.1)) small
+                            steps.rest.rest.first
+                            λ u stored has_result.
+                              run_read_words at to
+                                (still_ready still (omega only)
+                                  (spills_of this scope.depth stored
+                                    (omega only (depths, room.is_inside)))
+                                  with_xs)
+                                16 output (omega only (depths, room.is_inside)) (omega only)
+                                (keygen_assist xs n) refl local steps.rest.rest.rest can_hold
+                                has_result (afterwards _ h)))

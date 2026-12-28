@@ -31,8 +31,13 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Lending use
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Loading use lane_layout, loads_yield
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.LongFolds use run_fold_pairs
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Reading use seen, seen_vector
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Statements use
+    dec_last_performs, dec_round_performs, enc_last_performs, enc_round_performs, imc_performs,
+    keygen_performs
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Sha256.Statements use
     rounds_performs, schedule_performs
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Sha512.Statements use
+    rounds_performs as wide_rounds_perform, schedule_performs as wide_schedule_performs
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Shapes use
     array_of_vector, array_size, vector_layout, vector_of_array
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Shuffles use
@@ -77,6 +82,19 @@ from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- These operations use their own temporaries, instead of borrowing space in the output.
+record Ordinary (operation : VectorOp) : Type 0 where
+  no_aes_enc_round : (state key : Operand) → ¬ (operation ≡ Mir.aes_enc_round state key)
+  no_aes_enc_last : (state key : Operand) → ¬ (operation ≡ Mir.aes_enc_last state key)
+  no_aes_dec_round : (state key : Operand) → ¬ (operation ≡ Mir.aes_dec_round state key)
+  no_aes_dec_last : (state key : Operand) → ¬ (operation ≡ Mir.aes_dec_last state key)
+  no_aes_imc : (state : Operand) → ¬ (operation ≡ Mir.aes_imc state)
+  no_aes_keygen_assist : (state rc : Operand) → ¬ (operation ≡ Mir.aes_keygen_assist state rc)
+  no_sha256_rounds : (state words : Operand) → ¬ (operation ≡ Mir.sha256_rounds state words)
+  no_sha256_schedule : (words : Operand) → ¬ (operation ≡ Mir.sha256_schedule words)
+  no_sha512_rounds : (state words : Operand) → ¬ (operation ≡ Mir.sha512_rounds state words)
+  no_sha512_schedule : (words : Operand) → ¬ (operation ≡ Mir.sha512_schedule words)
 
 abbrev made_a_vector : Value → Option Plan
 made_a_vector = elim [
@@ -396,83 +414,82 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
 
   runs : (operation : VectorOp)
       → ByLanes this.plan scope.depth target operation at from to
-      → ((state words : Operand) → ¬ (operation ≡ Mir.sha256_rounds state words))
-      → ((words : Operand) → ¬ (operation ≡ Mir.sha256_schedule words))
+      → Ordinary operation
       → Runs operation
-  runs (Mir.each_lane rvalue) code _ _ =
+  runs (Mir.each_lane rvalue) code _ =
       let operation = Mir.each_lane rvalue in
       at_once operation λ ty plan is_type is_plan.
         builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
           each_lane_yields at aim _ locals _ it.count lane start end here ty 0 it.lane
             (lane_repr this.plan target) rvalue way
-  runs (Mir.all_ones_if test) code _ _ =
+  runs (Mir.all_ones_if test) code _ =
       let operation = Mir.all_ones_if test in
       at_once operation λ ty plan is_type is_plan.
         builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
           all_ones_yields at aim _ locals _ it.count lane start end here ty 0 it.lane
             (lane_repr this.plan target) test way
-  runs Mir.lane_indices code _ _ =
+  runs Mir.lane_indices code _ =
       let operation = Mir.lane_indices in
       at_once operation λ ty plan is_type is_plan.
         builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
           indices_yield at aim _ locals _ it.count lane start end here ty 0 it.lane
             (lane_repr this.plan target) way
-  runs (VectorOp.select mask on_true on_false) code _ _ =
+  runs (VectorOp.select mask on_true on_false) code _ =
       let operation = VectorOp.select mask on_true on_false in
       at_once operation λ ty plan is_type is_plan.
         builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
           select_yields at aim _ locals _ it.count lane start end here ty 0 it.lane
             (lane_repr this.plan target) mask on_true on_false way
-  runs (Mir.set_lane source position new) code _ _ =
+  runs (Mir.set_lane source position new) code _ =
       let operation = Mir.set_lane source position new in
       at_once operation λ ty plan is_type is_plan.
         builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
           set_lane_yields at aim _ locals _ it.count lane start end here ty 0 it.lane
             (lane_repr this.plan target) source position new way
-  runs (Mir.to_bools mask) code _ _ =
+  runs (Mir.to_bools mask) code _ =
       let operation = Mir.to_bools mask in
       at_once operation λ ty plan is_type is_plan.
         builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
           bools_yield at aim _ locals _ it.count lane start end here ty 0 it.lane
             (lane_repr this.plan target) mask way
-  runs (Mir.shuffle_by first second indices) code _ _ =
+  runs (Mir.shuffle_by first second indices) code _ =
       let operation = Mir.shuffle_by first second indices in
       at_once operation λ ty plan is_type is_plan.
         builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
           shuffle_by_yields at aim _ locals start end _ it.count lane here first second indices way
-  runs (Mir.swizzle block table indices) code _ _ =
+  runs (Mir.swizzle block table indices) code _ =
       let operation = Mir.swizzle block table indices in
       at_once operation λ ty plan is_type is_plan.
         builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
           swizzle_yields at aim _ locals start end _ it.count lane here block table indices way
-  runs (Mir.masked_load mask pointer fallback) code _ _ =
+  runs (Mir.masked_load mask pointer fallback) code _ =
       let operation = Mir.masked_load mask pointer fallback in
       at_once operation λ ty plan is_type is_plan.
         builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
           loads_yield at aim _ locals _ lane start end it ty 0 false mask pointer fallback here way
-  runs (Mir.gather mask pointers fallback) code _ _ =
+  runs (Mir.gather mask pointers fallback) code _ =
       let operation = Mir.gather mask pointers fallback in
       at_once operation λ ty plan is_type is_plan.
         builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
           loads_yield at aim _ locals _ lane start end it ty 0 true mask pointers fallback here way
-  runs (Mir.shuffle first second indices) code _ _ =
+  runs (Mir.shuffle first second indices) code _ =
       at_once (Mir.shuffle first second indices) λ ty plan is_type is_plan.
         makes ty plan _ _ code is_type is_plan λ it start end.
           shuffle_fills at aim scope locals it lends are_own is_running rest first second indices
             end start
-  runs (Mir.masked_store mask pointer source) code _ _ =
+  runs (Mir.masked_store mask pointer source) code _ =
       stores_lanes (Mir.masked_store mask pointer source) false mask pointer source code λ _ _. refl
-  runs (Mir.scatter mask pointers source) code _ _ =
+  runs (Mir.scatter mask pointers source) code _ =
       stores_lanes (Mir.scatter mask pointers source) true mask pointers source code λ _ _. refl
-  runs (Mir.reinterpret source) code _ _ = reinterprets source code
-  runs (Mir.from_array source) code _ _ = at_once (Mir.from_array source) λ _ plan _ is_plan.
+  runs (Mir.reinterpret source) code _ = reinterprets source code
+  runs (Mir.from_array source) code _ = at_once (Mir.from_array source) λ _ plan _ is_plan.
       let (value, is_read, is_it) = bind_found (read (the_context this) locals source) _ is_plan in
       from_array source value plan code is_read is_it
-  runs (Mir.to_array source) code _ _ = at_once (Mir.to_array source) λ _ plan _ is_plan.
+  runs (Mir.to_array source) code _ = at_once (Mir.to_array source) λ _ plan _ is_plan.
       let (value, is_read, is_it) = bind_found (read (the_context this) locals source) _ is_plan in
       to_array source value plan code is_read is_it
-  runs (Mir.get_lane (constant _ _) _) never _ _ = absurd never
-  runs (Mir.get_lane (copy source) position) code _ _ =
+  runs (Mir.get_lane (constant _ _) _) never _ = absurd never
+  runs (Mir.get_lane (copy source) position) code _ =
       at_once (Mir.get_lane (copy source) position) λ _ plan _ is_plan.
         let (vector, is_vector, later) = bind_found (bind (locals source) as_vector) _ is_plan in
         let (index, is_index, last) =
@@ -482,10 +499,10 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
         giving value plan h is_just λ can_hold next.
           run_get_lane at to ready target value can_hold next it position index code.code is_index
             (rw are_lanes at is_there)
-  runs (Mir.fold _ start (constant _ _)) code _ _ =
+  runs (Mir.fold _ start (constant _ _)) code _ =
       by_choice (is_long_operand this.plan start) _ _ at from to code (λ _ never. absurd never)
         λ _ never. absurd never
-  runs (Mir.fold operator start (copy source)) code _ _ =
+  runs (Mir.fold operator start (copy source)) code _ =
       at_once (Mir.fold operator start (copy source)) λ _ plan _ is_plan.
         let folding : Value → Option Plan = λ total. some (record {
           lanes = [ gives_in (binary_mode operator) total ];
@@ -515,8 +532,8 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                 run_fold_words at aim scope locals lends are_own is_running target it rest from to h
                   s ready goes_on operator start first total words is_first
                   (rw are_lanes at is_total)))
-  runs (Mir.to_bitmask (constant _ _)) never _ _ = absurd never
-  runs (Mir.to_bitmask (copy source)) code _ _ =
+  runs (Mir.to_bitmask (constant _ _)) never _ = absurd never
+  runs (Mir.to_bitmask (copy source)) code _ =
       at_once (Mir.to_bitmask (copy source)) λ _ plan _ is_plan.
         let (active, is_active, last) =
           bind_found (bind (bind (locals source) as_vector) λ it. traverse is_on it.values) _
@@ -529,17 +546,34 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
           along (pure-bind _ _) (
             run_to_bitmask at aim scope locals lends are_own is_running target it rest from to h s
               ready goes_on active code (rw are_lanes at are_on) (grind_qf only is_short)))
-  runs (Mir.sha256_rounds state words) _ is_other _ = absurd (is_other state words refl)
-  runs (Mir.sha256_schedule words) _ _ is_other = absurd (is_other words refl)
+  runs (Mir.aes_enc_round state key) _ ordinary =
+      absurd (ordinary.no_aes_enc_round state key refl)
+  runs (Mir.aes_enc_last state key) _ ordinary =
+      absurd (ordinary.no_aes_enc_last state key refl)
+  runs (Mir.aes_dec_round state key) _ ordinary =
+      absurd (ordinary.no_aes_dec_round state key refl)
+  runs (Mir.aes_dec_last state key) _ ordinary =
+      absurd (ordinary.no_aes_dec_last state key refl)
+  runs (Mir.aes_imc state) _ ordinary =
+      absurd (ordinary.no_aes_imc state refl)
+  runs (Mir.aes_keygen_assist state rc) _ ordinary =
+      absurd (ordinary.no_aes_keygen_assist state rc refl)
+  runs (Mir.sha256_rounds state words) _ ordinary =
+      absurd (ordinary.no_sha256_rounds state words refl)
+  runs (Mir.sha256_schedule words) _ ordinary =
+      absurd (ordinary.no_sha256_schedule words refl)
+  runs (Mir.sha512_rounds state words) _ ordinary =
+      absurd (ordinary.no_sha512_rounds state words refl)
+  runs (Mir.sha512_schedule words) _ ordinary =
+      absurd (ordinary.no_sha512_schedule words refl)
 
 mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Scope this)
     (from to : ℕ) (target : Local) (keeps_spares : this.lends ≡ false) where
   by_lending : (operation : VectorOp)
       → ByLanes this.plan scope.depth target operation at from to
-      → ((state words : Operand) → ¬ (operation ≡ Mir.sha256_rounds state words))
-      → ((words : Operand) → ¬ (operation ≡ Mir.sha256_schedule words))
+      → Ordinary operation
       → Performs aim scope from to (Mir.vector target operation)
-  by_lending operation code not_rounds not_schedule locals h s rest budget ready continues =
+  by_lending operation code ordinary locals h s rest budget ready continues =
       let are_own : AreOwn (lending this) locals = λ local value is_set.
         (ready.frame.has_values local value is_set).can_hold.is_own keeps_spares in
       let goes_on : GoesOn (lent_aim aim) (lent_scope scope) to rest =
@@ -551,17 +585,43 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
         opened at (lent_aim aim) (lent_scope scope) from to target locals refl refl are_own budget.0
           h s rest (ready_to_lend ready) goes_on operation
           (runs at (lent_aim aim) (lent_scope scope) from to target locals refl refl are_own
-            budget.0 h s rest (ready_to_lend ready) goes_on operation code not_rounds not_schedule))
+            budget.0 h s rest (ready_to_lend ready) goes_on operation code ordinary))
 
   by_lanes : (operation : VectorOp)
       → ByLanes this.plan scope.depth target operation at from to
       → Performs aim scope from to (Mir.vector target operation)
+  by_lanes (Mir.aes_enc_round state key) code =
+      enc_round_performs at aim scope from to target state key code
+  by_lanes (Mir.aes_enc_last state key) code =
+      enc_last_performs at aim scope from to target state key code
+  by_lanes (Mir.aes_dec_round state key) code =
+      dec_round_performs at aim scope from to target state key code
+  by_lanes (Mir.aes_dec_last state key) code =
+      dec_last_performs at aim scope from to target state key code
+  by_lanes (Mir.aes_imc state) code =
+      imc_performs at aim scope from to target state code
+  by_lanes (Mir.aes_keygen_assist state rc) code =
+      keygen_performs at aim scope from to target state rc code
   by_lanes (Mir.sha256_rounds state words) code =
       rounds_performs at aim scope from to target state words code
   by_lanes (Mir.sha256_schedule words) code =
       schedule_performs at aim scope from to target words code
-  by_lanes operation code =
-      by_lending operation code (λ _ _ never. cc only never) λ _ never. cc only never
+  by_lanes (Mir.sha512_rounds state words) code =
+      wide_rounds_perform at aim scope from to target state words code
+  by_lanes (Mir.sha512_schedule words) code =
+      wide_schedule_performs at aim scope from to target words code
+  by_lanes operation code = by_lending operation code (record {
+    no_aes_enc_round = λ _ _ never. cc only never;
+    no_aes_enc_last = λ _ _ never. cc only never;
+    no_aes_dec_round = λ _ _ never. cc only never;
+    no_aes_dec_last = λ _ _ never. cc only never;
+    no_aes_imc = λ _ never. cc only never;
+    no_aes_keygen_assist = λ _ _ never. cc only never;
+    no_sha256_rounds = λ _ _ never. cc only never;
+    no_sha256_schedule = λ _ never. cc only never;
+    no_sha512_rounds = λ _ _ never. cc only never;
+    no_sha512_schedule = λ _ never. cc only never;
+  })
 
   pub vector_performs : (operation : VectorOp)
       → VectorCode this.plan scope.depth target operation at from to

@@ -1,0 +1,154 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A field multiplication consumes one bit of the multiplier at a time. The machine
+-- carries an XOR accumulator, while the definition recurses over the remaining bits.
+from Prim.Native.Nat use bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌/◌, ◌<◌
+from Rattle.assembler.specs.Assembler use ForEach, Fragment, Placement, ◌▹◌
+from Rattle.assembler.specs.Machine use Core
+from Rattle.x64_refinement.specs.Instructions use Rax, Rcx, Rdi, Rdx, Register, Rsi
+from Rattle.x64_refinement.specs.Internal.Intrinsic.Aes use Bit, Inverse, Multiply, Power
+from Rattle.x64_refinement.specs.Lemmas.Activation use Activation, Aim, At, Heap, at_address, go
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Circuit use bit_product, times_x
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use Changes
+from RattleDenotation.Aes use
+    inverse, mul, power, power_byte, product, product_byte, xtime, xtime_byte
+from RattleMachine.Thread use Computation
+from native.Bits use bit_xor-zero, bit_xor_assoc, bit_xor_comm
+from std.List use List, [], ◌∷◌
+from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
+
+abbrev Scratch : List Register
+Scratch = [ Rax, Rcx, Rdx, Rsi ]
+
+-- Unroll a constant fragment at the beginning of its repetitions.
+unroll : {at : Placement} {from to : ℕ} (f : Fragment) (n : ℕ)
+    → ForEach (suc n) (λ _. f) at from to
+    → (f ▹ ForEach n λ _. f) at from to
+unroll {at} {from} {to} f zero code = record {
+  middle = to;
+  first = subst (λ first. f at first to) code.first code.rest;
+  rest = refl;
+}
+unroll f (suc n) code =
+    let left = unroll f n code.first in
+    record {
+      middle = left.middle;
+      first = left.first;
+      rest = record { middle = code.middle; first = left.rest; rest = code.rest };
+    }
+
+mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Computation}
+    {h : Heap} where
+  run_bit : {from to : ℕ} {s : Core}
+      → Bit at from to
+      → s.register Rax < 256
+      → ((t : Core)
+          → Changes Scratch s t
+          → t.register Rax ≡ xtime (s.register Rax)
+          → t.register Rsi ≡ s.register Rsi / 2
+          → t.register Rdx ≡ bit_xor (s.register Rdx) (s.register Rax * (s.register Rsi % 2))
+          → At aim tree h to t)
+      → At aim tree h from s
+  run_bit {s = s} code bound rest =
+      let shift = code.rest.rest.rest.rest.first in
+      go code.first tt tt refl (
+        go code.rest.first tt tt refl (
+          go code.rest.rest.first tt tt refl (
+            go code.rest.rest.rest.first tt tt refl (
+              go shift.first tt tt refl (
+                go shift.rest.first tt tt refl (
+                  go shift.rest.rest.first tt tt refl (
+                    go shift.rest.rest.rest.first tt tt refl (
+                      go shift.rest.rest.rest.rest.first tt tt refl (
+                        go shift.rest.rest.rest.rest.rest tt tt refl (
+                          go code.rest.rest.rest.rest.rest tt tt refl (
+                            rest _
+                              (record { keeps = refl; others = λ r outside. grind_qf only outside })
+                              (times_x _ bound) refl
+                              (ap (bit_xor (s.register Rdx)) (bit_product _ _ bound)))))))))))))
+
+  run_bits : {from to : ℕ} {s : Core} (n : ℕ)
+      → ForEach n (λ _. Bit) at from to
+      → s.register Rax < 256
+      → ((t : Core)
+          → Changes Scratch s t
+          → t.register Rdx ≡ bit_xor (s.register Rdx) (product n (s.register Rax) (s.register Rsi))
+          → At aim tree h to t)
+      → At aim tree h from s
+  run_bits {s = s} zero code _ rest =
+      at_address code (
+        rest s (record { keeps = refl; others = λ _ _. refl })
+          (sym (bit_xor-zero (s.register Rdx))))
+  run_bits {s = s} (suc n) code bound rest =
+      let each = unroll Bit n code in
+      run_bit each.first bound λ t change next shifted sum.
+        run_bits n each.rest (rw next (xtime_byte _ bound)) λ last more answer.
+          rest last
+            (record {
+              keeps = more.keeps ∙ change.keeps;
+              others = λ r spare. more.others r spare ∙ change.others r spare;
+            })
+            (answer
+              ∙ ap₂ bit_xor sum (ap₂ (product n) next shifted)
+              ∙ bit_xor_assoc (s.register Rdx) _ _)
+
+  pub run_multiply : {from to : ℕ} {s : Core}
+      → Multiply at from to
+      → s.register Rax < 256
+      → ((t : Core)
+          → Changes Scratch s t
+          → t.register Rax ≡ mul (s.register Rax) (s.register Rsi)
+          → At aim tree h to t)
+      → At aim tree h from s
+  run_multiply code bound rest = go code.first tt tt refl (
+      run_bits 8 code.rest.first bound λ t changed result. go code.rest.rest tt tt refl (
+        rest _
+          (record {
+            keeps = changed.keeps;
+            others = λ r outside. grind_qf only (outside, changed.others r);
+          })
+          (result ∙ bit_xor_comm 0 _ ∙ bit_xor-zero _)))
+
+  run_power : {from to : ℕ} {s : Core} (x n : ℕ)
+      → ForEach n (λ _. Power) at from to
+      → s.register Rdi ≡ x
+      → s.register Rax ≡ 1
+      → ((t : Core) → Changes Scratch s t → t.register Rax ≡ power n x → At aim tree h to t)
+      → At aim tree h from s
+  run_power {s = s} _ zero code _ start rest =
+      at_address code (rest s (record { keeps = refl; others = λ _ _. refl }) start)
+  run_power x (suc n) code saved start rest =
+      run_power x n code.first saved start λ t earlier has_power.
+        let step = code.rest in
+        go step.first tt tt refl (
+          run_multiply step.rest.first (rw has_power (power_byte n x)) λ u first gives.
+            let y = mul (power n x) x in
+            let result : u.register Rax ≡ y =
+              gives ∙ ap₂ mul has_power (earlier.others Rdi refl ∙ saved) in
+            let bound : y < 256 = product_byte 8 (power n x) x (power_byte n x) in
+            go step.rest.rest.first tt tt refl (
+              run_multiply step.rest.rest.rest (rw result bound) λ v second square.
+                rest v
+                  (record {
+                    keeps = second.keeps ∙ first.keeps ∙ earlier.keeps;
+                    others = λ r spare. grind_qf only (spare, second.others r spare,
+                        first.others r spare, earlier.others r spare);
+                  })
+                  (square ∙ ap₂ mul result result)))
+
+  pub run_inverse : {from to : ℕ} {s : Core}
+      → Inverse at from to
+      → ((t : Core)
+          → Changes [ Rax, Rcx, Rdx, Rsi, Rdi ] s t
+          → t.register Rax ≡ inverse (s.register Rax)
+          → At aim tree h to t)
+      → At aim tree h from s
+  run_inverse {s = s} code rest = go code.first tt tt refl (
+      go code.rest.first tt tt refl (
+        run_power (s.register Rax) 7 code.rest.rest refl refl λ t changed answer.
+          rest t
+            (record {
+              keeps = changed.keeps;
+              others = λ r spare. grind_qf only (spare, changed.others r);
+            })
+            answer))

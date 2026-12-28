@@ -1,0 +1,166 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The descriptors that come with a message are those that our table finds in the reply.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌
+from Rattle.linux.specs.Lemmas.Follows.Follows use range_of
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Control use same_messages, taken, word_is
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Grants use shown_by
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Passing use none_is_shared
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Words use length_of_numbers, same_length
+from Rattle.linux.specs.Lemmas.Listed use is_apart
+from Rattle.linux.specs.Observe use numbers, pieces, received_for
+from RattleDenotation.Platform use SystemRequest
+from RattleLanguage.Bytes use Range
+from RattleLanguage.Options use all
+from RattleLinux.Vectored use sizes_in
+from RattleLinuxDescriptors.Table use argument, numbers_in_messages, word_at
+from X86.Base.Bits use Byte, toNat
+from X86.Base.Prelude use compareNat
+use X86.Base.Table
+from X86.Init use !◌, if◌then◌else◌
+use X86.Std.List
+use X86.Std.Option
+from X86User.Linux.Descriptors use fdsInControl
+from X86User.Linux.External.Marshal use
+    Marshalled, State-fillsApart, disjointFrom, receivedFds, writtenFor
+from X86User.Linux.Interface use SyscallReply
+from X86User.Linux.Mm.Pages use MmState-sharedAt
+from X86User.Linux.Monad use isErrno, u64At
+from X86User.Linux.State use MmState, State
+from X86User.Machine.AddressSpace use Buffer
+from native.Bool use leb
+from native.List use get_or, length, take
+from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.List use List, [], map, ◌++◌, ◌∷◌
+from std.Option use none, some
+from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
+
+-- ## The control data misses everything else
+
+pub all_in_both : (test : Range → Bool) (front back : List Range)
+    → all test (front ++ back) ≡ true
+    → (all test front ≡ true) × (all test back ≡ true)
+all_in_both _ [] _ holds = (refl, holds)
+all_in_both test (_ ∷ front) back holds =
+    let later = all_in_both test front back (grind_qf only holds) in
+    (grind_qf only (holds, later.0), later.1)
+
+pub buffers_miss : (control : Buffer) (buffers others : List Buffer)
+    → all (is_apart (range_of control)) (map range_of buffers) ≡ true
+    → List.all others (disjointFrom control.start control.size) ≡ true
+    → List.all (buffers ++ others) (disjointFrom control.start control.size) ≡ true
+unfolding disjointFrom
+buffers_miss _ [] _ _ others = others
+buffers_miss control (_ ∷ rest) others miss last =
+    grind_qf only (miss, buffers_miss control rest others (grind_qf only miss) last)
+
+pub is_private : (mm : MmState) (parts : List Buffer)
+    → mm.shared ≡ Table.const false
+    → List.any parts (λ part. MmState-sharedAt mm (toNat part.start) part.size) ≡ false
+is_private _ [] _ = refl
+is_private mm (first ∷ rest) plain =
+    ap₂ ◌||◌ (none_is_shared mm (toNat first.start) first.size plain) (is_private mm rest plain)
+
+-- ## What a reply shows
+
+after_front : {A : Type 0} (front back : List A) (index : ℕ) (otherwise : A)
+    → get_or (front ++ back) (length front + index) otherwise ≡ get_or back index otherwise
+after_front [] back index otherwise =
+    let same : 0 + index ≡ index = omega in ap (λ n. get_or back n otherwise) same
+after_front (first ∷ front) back index otherwise =
+    let same : suc (length front) + index ≡ suc (length front + index) = omega in
+    ap (λ n. get_or (first ∷ front ++ back) n otherwise) same
+    ∙ after_front front back index otherwise
+
+either_way : (a b : Bool) → b ≡ true → a || b ≡ true
+either_way true _ _ = refl
+either_way false _ holds = holds
+
+as_many : (sizes bytes : List ℕ) → length (pieces sizes bytes) ≡ length sizes
+as_many [] _ = refl
+as_many (size ∷ rest) bytes = ap suc (as_many rest _)
+
+numbers_at : (written : List (List Byte)) (index : ℕ)
+    → get_or (map numbers written) index [] ≡ numbers (List.getD written index [])
+numbers_at [] _ = refl
+numbers_at (_ ∷ _) zero = refl
+numbers_at (_ ∷ rest) (suc index) = numbers_at rest index
+
+same_control : (size control : List Byte)
+    → let shown = List.take (toNat (u64At size 0)) control in
+      let own = take (word_at (numbers size) 0) (numbers control) in
+      numbers_in_messages (length own) own ≡ fdsInControl shown (List.length shown)
+same_control size control =
+    let shown = List.take (toNat (u64At size 0)) control in
+    let own = take (word_at (numbers size) 0) (numbers control) in
+    let same : own ≡ numbers shown =
+      ap (λ n. take n (numbers control)) (sym (word_is size 0))
+      ∙ sym (taken (toNat (u64At size 0)) control) in
+    let as_long : length own ≡ List.length shown =
+      ap length same ∙ length_of_numbers shown ∙ sym (same_length shown) in
+    ap₂ numbers_in_messages as_long same ∙ sym (same_messages (List.length shown) shown)
+
+mod _ (kernel : State) (arguments : List ℕ) (sent : List (List ℕ)) (args : List Marshalled) where
+  abbrev asked : SystemRequest
+  asked = record { name = "recvmsg"; arguments = arguments; sent = sent }
+
+  pub shows_none :
+      leb 20 (argument asked 6) ≡ false → (reply : SyscallReply) → shown_by reply asked ≡ []
+  shows_none is_small _ = rw is_small refl
+
+  at_place : (index : ℕ) (outputs : List (List Byte))
+      → argument asked 1 ≡ length (sizes_in arguments)
+      → get_or (received_for asked (map numbers outputs)) (argument asked 1 + index) []
+        ≡ numbers (List.getD outputs (suc index) [])
+  at_place _ [] _ = refl
+  at_place index (first ∷ rest) has_count =
+      let front = pieces (sizes_in arguments) (numbers first) in
+      ap (λ n. get_or (front ++ map numbers rest) (n + index) [])
+        (has_count ∙ sym (as_many (sizes_in arguments) (numbers first)))
+      ∙ after_front front (map numbers rest) index []
+      ∙ numbers_at rest index
+
+  -- Some outputs may lie between the list's and the control data.
+  pub shows_received : (earlier : ℕ)
+      → argument asked 1 ≡ length (sizes_in arguments)
+      → 2 * argument asked 3 ≡ earlier
+      → ((reply : SyscallReply)
+          → (writtenFor args reply 6 ≡ List.getD reply.outputs (suc earlier) [])
+            × (writtenFor args reply 8 ≡ List.getD reply.outputs (suc (suc earlier)) []))
+      → State-fillsApart kernel args 6 ≡ true
+      → leb 20 (argument asked 6) ≡ true
+      → (reply : SyscallReply) → isErrno reply.result ≡ false
+      → shown_by reply asked ≡ Option.getD (receivedFds kernel args 6 reply) []
+  unfolding receivedFds
+  shows_received earlier has_count has_earlier are_written fills_apart has_room reply succeeds =
+      let received = received_for asked (map numbers reply.outputs) in
+      let control = List.getD reply.outputs (suc earlier) [] in
+      let size = List.getD reply.outputs (suc (suc earlier)) [] in
+      let count = argument asked 1 in
+      let place = count + 2 * argument asked 3 in
+      let is_control : get_or received place [] ≡ numbers control =
+        ap (λ n. get_or received (count + n) []) has_earlier
+        ∙ at_place earlier reply.outputs has_count in
+      let is_next : place + 1 ≡ count + suc earlier = omega only has_earlier in
+      let is_size : get_or received (place + 1) [] ≡ numbers size =
+        ap (λ n. get_or received n []) is_next ∙ at_place (suc earlier) reply.outputs has_count in
+      let (has_control, has_size) = are_written reply in
+      let theirs = λ (control size : List Byte).
+        let shown = List.take (toNat (u64At size 0)) control in
+        fdsInControl shown (List.length shown) in
+      let is_shown =
+        ap₂ ◌&&◌ fills_apart
+          (either_way (List.isEmpty (writtenFor args reply 6)) _ (ap !◌ succeeds)) in
+      (λ i.
+        let own = take (word_at (is_size i) 0) (is_control i) in
+        cond (has_room i) (numbers_in_messages (length own) own) [])
+      ∙ same_control size control
+      ∙ ap₂ theirs (sym has_control) (sym has_size)
+      ∙ λ i.
+          Option.getD
+            (if sym is_shown i
+              then some (theirs (writtenFor args reply 6) (writtenFor args reply 8))
+              else none)
+            []

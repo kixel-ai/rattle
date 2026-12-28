@@ -23,7 +23,7 @@ from Rattle.syntax.specs.Internal.State use here, state_of
 from Rattle.syntax.specs.Internal.Steps use
     Nested, Rule, absent, close, comma, expect, keep, optional, skip, skip_group, token, ◌>>◌, ◌⇒◌,
     ◌∣◌
-from Rattle.syntax.specs.Internal.Tests use at_plain_path, at_restart
+from Rattle.syntax.specs.Internal.Tests use at_impl_generics, at_plain_path, at_restart
 from Rattle.syntax.specs.Lemmas.Grammar.Fuel use unlimited_unfolds
 from Rattle.syntax.specs.Lemmas.ItemTasks use
     closing, finished, guarded, one_more_item, opened, preceded, unguarded
@@ -231,7 +231,7 @@ parser-items-impl_item-returns-clause-order known =
         (known.eat.ensures.parses, known.if-eat.branch, known.where_clause.ensures.value) in
     let head =
       GoesOn-trans known.args.parser.old (known).after-if-at.parser known.borrow-where_clause.new
-        (GoesOn-trans known.args.parser.old known.borrow-generic_list.new (known).after-if-at.parser
+        (GoesOn-trans known.args.parser.old known.borrow-impl_generics.new (known).after-if-at.parser
           first second)
         (GoesOn-trans (known).after-if-at.parser known.borrow-impl_types.new
           known.borrow-where_clause.new third fourth) in

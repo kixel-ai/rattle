@@ -8,7 +8,7 @@ mod Tables {𝓁} where
 from Prim.Native.Nat use ℕ, ◌%◌
 from RattleDescriptions.Crate {𝓁} use Every
 from RattleGenerated.Tables {𝓁} use Table, above, entries, fork, leaf
-from RattleGuarantees.Index use tagged
+from RattleGuarantees.Index use Index, find, no_entries, tagged
 from RattleStatements.Linking.Finding {𝓁} use IfFound, each_wanted, every_apart, every_joined
 from native.Bool use eqb, ltb
 from std.Bool use false, true
@@ -24,6 +24,10 @@ leaf_for id (fork least low high) = elim (ltb id least) [
 ]
 leaf_for id (above added rest) = added ++ leaf_for id rest
 
+abbrev pub leaf_of {ℓ} : {X : Type ℓ} → Option X → Table X
+leaf_of (some found) = leaf [ found ]
+leaf_of none = leaf []
+
 -- A key is a tagged id.
 mod _ {ℓ} {X : Type ℓ} (key : X → ℕ) where
   abbrev pub with_key : (wanted : ℕ) → List X → Option X
@@ -36,23 +40,28 @@ mod _ {ℓ} {X : Type ℓ} (key : X → ℕ) where
   abbrev pub look_up : (wanted : ℕ) → Table X → Option X
   look_up wanted table = with_key wanted (leaf_for (wanted % tagged 0 1) table)
 
-  abbrev pub table_with : (wanted : ℕ) → List (Table X) → Table X
-  table_with _ [] = leaf []
-  table_with wanted (table ∷ rest) = elim (look_up wanted table) [
-    | some _ ↦ table
-    | none ↦ table_with wanted rest
-  ]
+  -- `others` has what no table has.
+  mod _ (others : Index X) where
+    abbrev pub table_with : (wanted : ℕ) → List (Table X) → Table X
+    table_with wanted [] = leaf_of (find others wanted)
+    table_with wanted (table ∷ rest) = elim (look_up wanted table) [
+      | some _ ↦ table
+      | none ↦ table_with wanted rest
+    ]
 
-  -- The table that had the last one is tried first, so a crate lists its imports crate by crate.
-  abbrev pub look_up_all : List (Table X) → List X → (last : Table X) → List (Option X)
-  look_up_all _ [] _ = []
-  look_up_all tables (one ∷ rest) last =
-      let table = table_with (key one) (last ∷ tables) in
-      look_up (key one) table ∷ look_up_all tables rest table
+    -- The table that had the last one is tried first, so a crate lists its imports crate by crate.
+    abbrev pub look_up_all : List (Table X) → List X → (last : Table X) → List (Option X)
+    look_up_all _ [] _ = []
+    look_up_all tables (one ∷ rest) last =
+        let table = table_with (key one) (last ∷ tables) in
+        look_up (key one) table ∷ look_up_all tables rest table
 
-  -- `refl` proves it.
+    -- `refl` proves it.
+    abbrev pub AreFoundAmong : List (Table X) → List X → Type ℓ
+    AreFoundAmong tables wanted = look_up_all tables wanted (leaf []) ≡ map some wanted
+
   abbrev pub AreFoundIn : List (Table X) → List X → Type ℓ
-  AreFoundIn tables wanted = look_up_all tables wanted (leaf []) ≡ map some wanted
+  AreFoundIn = AreFoundAmong no_entries
 
 mod _ {ℓ κ} {X : Type ℓ} (key : X → ℕ) (P : X → Type κ) where
   abbrev Throughout : Table X → Type κ
@@ -81,34 +90,45 @@ mod _ {ℓ κ} {X : Type ℓ} (key : X → ℕ) (P : X → Type κ) where
           | false ↦ found_with_key wanted rest each.1
         ]
 
-  in_table_with : (wanted : ℕ) (tables : List (Table X))
-      → Every Throughout tables
-      → Throughout (table_with key wanted tables)
-  in_table_with _ [] _ = tt
-  in_table_with wanted (table ∷ rest) each =
-      elim (look_up key wanted table)
-        as (λ found.
-          Throughout (elim found [ some _ ↦ table | none ↦ table_with key wanted rest ])) [
-            | some _ ↦ each.0
-            | none ↦ in_table_with wanted rest each.1
-          ]
+  mod _ (others : Index X) (in_others : (wanted : ℕ) → IfFound P (find others wanted)) where
+    in_leaf_of : (found : Option X) → IfFound P found → Throughout (leaf_of found)
+    in_leaf_of (some _) holds = (holds, tt)
+    in_leaf_of none _ = tt
 
-  each_answer : (tables : List (Table X))
-      → Every Throughout tables
-      → (wanted : List X) (last : Table X) → Throughout last
-      → Every (IfFound P) (look_up_all key tables wanted last)
-  each_answer _ _ [] _ _ = tt
-  each_answer tables each (one ∷ rest) last in_last =
-      let table = table_with key (key one) (last ∷ tables) in
-      let holds = in_table_with (key one) (last ∷ tables) (in_last, each) in
-      let id = key one % tagged 0 1 in
-      (found_with_key (key one) (leaf_for id table) (in_leaf id table holds),
-        each_answer tables each rest table holds)
+    in_table_with : (wanted : ℕ) (tables : List (Table X))
+        → Every Throughout tables
+        → Throughout (table_with key others wanted tables)
+    in_table_with wanted [] _ = in_leaf_of (find others wanted) (in_others wanted)
+    in_table_with wanted (table ∷ rest) each =
+        elim (look_up key wanted table)
+          as (λ found.
+            Throughout (elim found [ some _ ↦ table | none ↦ table_with key others wanted rest ])) [
+              | some _ ↦ each.0
+              | none ↦ in_table_with wanted rest each.1
+            ]
+
+    each_answer : (tables : List (Table X))
+        → Every Throughout tables
+        → (wanted : List X) (last : Table X) → Throughout last
+        → Every (IfFound P) (look_up_all key others tables wanted last)
+    each_answer _ _ [] _ _ = tt
+    each_answer tables each (one ∷ rest) last in_last =
+        let table = table_with key others (key one) (last ∷ tables) in
+        let holds = in_table_with (key one) (last ∷ tables) (in_last, each) in
+        let id = key one % tagged 0 1 in
+        (found_with_key (key one) (leaf_for id table) (in_leaf id table holds),
+          each_answer tables each rest table holds)
+
+    pub were_found_among : (tables : List (Table X))
+        → Every (λ table. Every P (entries table)) tables
+        → (wanted : List X) → AreFoundAmong key others tables wanted
+        → Every P wanted
+    were_found_among tables each wanted found =
+        each_wanted P wanted
+          (subst (Every (IfFound P)) found (each_answer tables each wanted (leaf []) tt))
 
   pub were_found_in : (tables : List (Table X))
       → Every (λ table. Every P (entries table)) tables
       → (wanted : List X) → AreFoundIn key tables wanted
       → Every P wanted
-  were_found_in tables each wanted found =
-      each_wanted P wanted
-        (subst (Every (IfFound P)) found (each_answer tables each wanted (leaf []) tt))
+  were_found_in = were_found_among no_entries λ _. tt

@@ -127,7 +127,15 @@ pub fn is_verified(
         proof.push("stand_ins", stand_ins());
     }
     if host.has_routines {
-        proof.push("are_only_called", linking("refl"));
+        // By `refl` alone, each function would be sought in the list of stand-ins.
+        let code = cite("RattleGuarantees", "Crates", "all_code").apply(linked_code(host));
+        proof.push(
+            "are_only_called",
+            apply_all(
+                cite("RattleSwapping", "Linking", "are_only_called"),
+                vec![stand_ins(), code, linking("refl")],
+            ),
+        );
     }
     proof.into_record()
 }

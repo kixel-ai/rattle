@@ -83,6 +83,8 @@ pub struct Project {
     /// The accepted axioms, each with where its library is.
     pub(crate) axioms: BTreeMap<RestedOn, String>,
     pub(crate) caches: Vec<PathBuf>,
+    /// The steps that one declaration may take, if not antt's default.
+    pub(crate) max_steps: Option<u64>,
     /// Each with whether the check passes it on.
     pub(crate) interfaces: Vec<(Arc<Interface>, bool)>,
     pub(crate) looking_for_damage: Vec<JoinHandle<()>>,
@@ -157,6 +159,12 @@ impl Project {
         let records = std::fs::read(folder.join(IN_CACHE)).unwrap_or_default();
         self.records.take_from(&records);
         self.caches.push(folder);
+    }
+
+    /// Each declaration may take this many steps. antt keeps the limit in all that a check leaves, and
+    /// reuses only what was made under the same one.
+    pub fn limit_steps(&mut self, steps: u64) {
+        self.max_steps = Some(steps);
     }
 
     /// Adds the libraries that an earlier check exported. The bytes are trusted.
@@ -325,6 +333,7 @@ impl Project {
             folders: self.folders.clone(),
             hashed: self.hashed.clone(),
             axioms: self.axioms.clone(),
+            max_steps: self.max_steps,
             problems: self.problems.clone(),
             ..Project::default()
         };

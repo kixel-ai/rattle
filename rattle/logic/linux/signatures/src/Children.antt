@@ -1,0 +1,20 @@
+-- The operands and answers of the calls in `../../calls/src/Children.antt`, which only another backend's
+-- runtime makes.
+
+from Prim.Native.String use String
+from RattleLinuxSignatures.Shapes use Test
+from RattleSpecs.SystemCalls use
+    CallSignature, next_usize, returns_number, sends_items, sends_string, takes_u32
+from std.List use List, [], ◌∷◌
+from std.Option use some
+
+abbrev pub child_shapes : List (String × (Test → CallSignature))
+child_shapes = [
+  ("spawn_child",
+      λ test.
+        returns_number
+          [ sends_string, sends_items (next_usize 1), takes_u32, takes_u32, takes_u32, takes_u32 ]
+          test (some 2147483648)),
+  ("wait_child", λ test. returns_number [ takes_u32, takes_u32 ] test (some 2147483648)),
+  ("kill_child", λ test. returns_number [ takes_u32 ] test (some 1)),
+]

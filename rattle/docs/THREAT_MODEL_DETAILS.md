@@ -78,6 +78,19 @@ A program that calls foreign functions lists their contracts as axioms, and its 
 - **It sees only what the contracts say.** Foreign code's own memory, threads and system calls aren't in the trace, so a claim about IO covers only Rattle's calls. We assume that it doesn't unwind or jump past Rattle, change the float mode, or use more than its stack.
 - **The logic's meaning of a contract is trusted,** as are the specs that each axiom cites.
 
+## With child processes
+
+`std::process::Command` starts another executable, and our own backend can't. So a verdict that makes an executable refuses a program that can reach one, and names the functions that do. An unproved link refuses it too. With `--mir`, the verdict is still a theorem about the program's MIR, with no axiom, but for a table of system calls that has three more, `calls_with_children` in [`logic/linux/calls/src/Children.antt`](../logic/linux/calls/src/Children.antt). A program that reaches none of the three keeps the table `linux_calls`, and so the same theorem as ever.
+
+The child is a part of the world, like a peer on a socket. It has its own address space, runs nothing of the program's MIR, and shows only in the answers of those calls and in what it does to files and pipes. So nothing is claimed of what it does, or that it ends. In the logic each call may give any answer of its form.
+
+Whatever compiles that MIR is trusted, as is its runtime. That has to do what `Children.antt` says of each call, and no proof checks that it does:
+
+- `spawn_child` runs none of the program's code in the child, and never returns there. If the executable can't be run, it says so and leaves no process.
+- The child gets the three descriptors that it was given, and none that is marked to close on `execve`. `std` marks all of its own, but not one that the program inherited or made without that mark by a raw call.
+- `kill_child` signals only a child of the program. Every theorem assumes that a program sends itself no signal, and `linux::pidfd_open` gives a descriptor of any process, even of this one. So `std` has no public function that signals a descriptor's process. `Child::kill` passes on only what `spawn_child` gave, and nothing lends that descriptor. But unsafe code can close it by its number, which another may then take, so the runtime has to refuse a process that isn't a child.
+- The end of a child sends the program a `SIGCHLD`, which has to stay ignored.
+
 ## With axioms in proofs
 
 A crate's build may [list axioms](REFERENCE.md#axioms) that its proofs can use: excluded middle, choice, or one that a library of its logic declares. Every crate above it has to list them too, and the verdict prints all that the program lists, whether or not a proof uses them. Our logic, library and compiler use none.
@@ -211,7 +224,7 @@ These are rarer:
 | [The statement of the backend's theorem](../compiler/backend/refinement/DETAILS.md#reading-order), and the model of x86-64 and Linux | Let an executable pass that doesn't match its MIR |
 | How the front end and the prover read the compiler's own source and contracts | Prove another compiler than the one that runs |
 | How the compiler reads a contract | Prove a different statement |
-| The prover's steps and the command line: that what AnTT accepted is the verdict's crates, making the executable's file, having it filled, heeding an error, closing and naming it, and writing the verdict's axioms, or those crates with `--mir` | Prove one program and compile another, or not say that a verdict is for another `--processor`, or rests on an axiom |
+| The prover's steps and the command line: that what AnTT accepted is the verdict's crates, making the executable's file, having it filled, heeding an error, closing and naming it, and writing the verdict's axioms, or those crates with `--mir` | Prove one program and compile another, or hide that a file of MIR [starts processes](#with-child-processes), or not say that a verdict is for another `--processor`, or rests on an axiom |
 | With an `asm fn`, what `logic/assembly` says of each instruction and its bytes, and the command line's passing those bytes on | Run code that doesn't do what was proved. The backend's proof checks the first against the model of x86-64 |
 | MIR's semantics, and the statements of the theorems | Make a theorem mean less than it seems to |
 | Our description of Linux's system calls | Describe a kernel other than yours |

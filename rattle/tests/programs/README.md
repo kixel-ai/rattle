@@ -21,6 +21,7 @@ Start with a program's `main`, whose contract is its claim. The build gives an e
 | `inputs/variable` | A claim about its environment | 102 | Reading another variable |
 | `cp` | A claim about two files | 0 or 1 | Copying a file onto itself. A use after close. Swapping the files. A zero byte in a path. |
 | `cp/named` | A claim about files that names the program's arguments | 0 to 2 | |
+| `children` | Running other programs with `Command`. It has a verdict only with `--mir`, for another backend, so nothing here runs it. | | An executable. Signalling the process of any descriptor. |
 | `linux/others` | Raw calls with unusual parameters | 42 | `openat2` without `O_NOCTTY`. A message of another size. |
 | `linux/unclaimed` | Raw system calls | 42 | A path with no zero. A call from total code. |
 | `linux/exists` | A claim about raw calls | 1 | Closing another descriptor. |

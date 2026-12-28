@@ -1,0 +1,13 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+load("//bazel:rules.bzl", "rattle_library")
+
+exports_files(["variants.sh"])
+
+# Our own backend can't start a process, so this has a theorem and no executable.
+rattle_library(
+    name = "children",
+    root = "src/main.rt",
+    deps = ["//library/std"],
+)

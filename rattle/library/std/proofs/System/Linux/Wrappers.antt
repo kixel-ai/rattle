@@ -40544,3 +40544,420 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       returning refl
       leaving [ "permit", "ends" ] refl (appending G _ (each_after []) answer r _ x.1 (a.ghost.1).1 λ π plain io. record { plain = plain; io = io })
 
+  pub os-linux-spawn_child-by_hand : goals.os-linux-spawn_child
+  os-linux-spawn_child-by_hand G B x uses _ granted =
+    let fact = fact_among G B.callees goals.os-linux-spawn_child-uses uses in
+    let K = known_by G B.callees goals.os-linux-spawn_child-uses uses in
+    let instance builtins = G.runtime.builtins in
+    let instance calls = host_calls (fact (of_the_host 6 SupportsSystemCalls) refl) in
+    let has = use_among G B.callees goals.os-linux-spawn_child-uses uses in
+    let instance slices = slices_used G B.callees goals.os-linux-spawn_child-uses uses refl in
+    implementing src.os-linux-spawn_child [] (goal_contract private_contracts.os-linux-spawn_child-contract none B x) K refl refl λ (a, _) τ t lasts suits. do
+      let instance calm = entered B t suits
+      have [ "pre" ] [ "arguments", "requires" ] itself
+      have [] [ "permit" ] itself
+      have [ "arguments" ] [ "0", "1", "2", "3", "4", "5", "6", "_" ] itself
+      z ← learn [ "requires" ] (asked_possible _)
+      let asked = z.1.0
+      let partly = is_false B.wanted.is_total (z.1).1
+      cases "1" (shared_cases (has options_use refl) (nth_lent (a.ghost.0 1) a.models a.values 1)) do
+        case1 ← obtain "1" itself
+        let asked-bytes_2_not_empty = transport (λ i. let bytes_2 = case1.1 z.0 i in let number_3 = nth_number a.models 2 in elim bytes_2 [ some _ ↦ 0 < number_3 | none ↦ number_3 ≡ 0 ]) asked.bytes_2_not_empty
+        let asked-bytes_2 = transport (λ i. let bytes_2 = case1.1 z.0 i in let number_3 = nth_number a.models 2 in elim bytes_2 [ some it ↦ length it.now ≡ number_3 | none ↦ Unit {0} ]) asked.bytes_2
+        let s0 = nth_lent (a.ghost.0 0) a.models a.values 0
+        let lasts0 = outlives_nth a.ghost.0 2 B.witnesses.during 0 refl lasts
+        is0 ← learn [ "0" ] (measured s0)
+        typed ← typing 0 refl
+        let parts0 = slice_is shared_bytes sent_bytes s0
+          (declared_variants (K.has_types core_types.slice-RefSlice-head.id _ refl) (to_args [ int_type u8 ]) refl) typed is0
+        rewriting 0 refl parts0.0
+        let s1 = inside (nth_lent (a.ghost.0 1) a.models a.values 1)
+        let lasts1 = outlives_nth a.ghost.0 2 B.witnesses.during 1 refl lasts
+        is1 ← learn [ "1" ] (measured s1)
+        let n2 = nth_number a.models 2
+        typed ← typing 2 refl
+        is ← learn [ "2" ] (scalar_out _ _ _)
+        rewriting 2 refl (usize_is typed is)
+        let size1 : (span sent_bytes s1).size ≡ n2 * 1 = omega only asked-bytes_2
+        let n3 = nth_number a.models 3
+        typed ← typing 3 refl
+        is ← learn [ "3" ] (scalar_out _ _ _)
+        rewriting 3 refl (u32_is typed is)
+        let n4 = nth_number a.models 4
+        typed ← typing 4 refl
+        is ← learn [ "4" ] (scalar_out _ _ _)
+        rewriting 4 refl (u32_is typed is)
+        let n5 = nth_number a.models 5
+        typed ← typing 5 refl
+        is ← learn [ "5" ] (scalar_out _ _ _)
+        rewriting 5 refl (u32_is typed is)
+        let n6 = nth_number a.models 6
+        typed ← typing 6 refl
+        is ← learn [ "6" ] (scalar_out _ _ _)
+        rewriting 6 refl (u32_is typed is)
+        _ ← invoking τ t (the_ptr G B (has the_ptr_use refl) partly) (as_slice shared_bytes sent_bytes s0) [] "field" refl
+          ⊑_static (passed_on B t _ suits) (calls_down B 1) itself
+        is ← obtain "field" itself
+        rewriting_latest refl is
+        _ ← invoking τ t (the_len G B (has the_len_use refl) partly) (as_slice shared_bytes sent_bytes s0) [] "field" refl
+          ⊑_static (passed_on B t _ suits) (calls_down B 1) itself
+        is ← obtain "field" itself
+        rewriting_latest refl is
+        rewriting 1 refl case1.0
+        assigning refl
+        switching refl
+        assigning refl
+        typed ← typing_latest refl
+        let parts1 = slice_is shared_bytes sent_bytes s1
+          (declared_variants (K.has_types core_types.slice-RefSlice-head.id _ refl) (to_args [ int_type u8 ]) refl) typed is1
+        rewriting_latest refl parts1.0
+        _ ← invoking τ t (the_ptr G B (has the_ptr_use refl) partly) (as_slice shared_bytes sent_bytes s1) [] "field" refl
+          ⊑_static (passed_on B t _ suits) (calls_down B 1) itself
+        is ← obtain "field" itself
+        rewriting_latest refl is
+        past_copies refl
+        have [ "0", "1" ] [ "sent" ] (mono itself (alone))
+        have [] [ "filled" ] (itself)
+        let can = fact (makes_system_call "spawn_child" (named "spawn_child")) refl
+        answer ← performing [ "sent", "filled", "permit", "alive", "thread" ] "after" refl (by_intrinsic refl) (
+          lending can τ (free_right λ call. granted.calls call refl) [ sending_string (span sent_bytes s0).start (span sent_bytes s0).size, sending_items (next_usize 1) (span sent_bytes s1).start n2, with_u32 n3, with_u32 n4, with_u32 n5, with_u32 n6 ] ⦃allowed = (z.1).2 (system_call "spawn_child" _) as_named⦄
+            [ 1, n2, n3, n4, n5, n6 ] refl ((a_string _ asked.string_1).1, ((omega only asked-bytes_2_not_empty, parts1.1), tt)) refl
+            can.stops (may_rest B t suits (z.1).1) [ (sends, s0), (sends, s1) ] (cc only (size1)) tt ((lasts0, (lasts1, tt)), tt) ((a_string _ asked.string_1).0, tt) λ _ _. tt)
+        r ← obtain "after" itself
+        have [ "after" ] [ "permit", "ends", "alive", "thread" ] itself
+        receiving refl refl (int_typed _ answer r.1)
+        past_copies refl
+        returning refl
+        leaving [ "permit", "ends" ] refl (plainly_as G _ (each_after []) answer r _ λ π plain. transport⁻¹ (λ i. let string_1 = as_seen π s0.model in let bytes_2 = case1.1 π i in let number_3 = nth_number a.models 2 in let number_4 = nth_number a.models 3 in let number_5 = nth_number a.models 4 in let number_6 = nth_number a.models 5 in let number_7 = nth_number a.models 6 in specs.linux.Made (specs.linux.request "spawn_child" [ specs.linux.flag bytes_2, number_3, number_4, number_5, number_6, number_7 ] ([ string_1.now ] ++ specs.linux.if_any bytes_2 (λ it. it.now))) [] (result_of answer)) plain)
+      case1 ← learn [ "1" ] itself
+      let asked-bytes_2_not_empty = transport (λ i. let bytes_2 = case1.1 z.0 i in let number_3 = nth_number a.models 2 in elim bytes_2 [ some _ ↦ 0 < number_3 | none ↦ number_3 ≡ 0 ]) asked.bytes_2_not_empty
+      let asked-bytes_2 = transport (λ i. let bytes_2 = case1.1 z.0 i in let number_3 = nth_number a.models 2 in elim bytes_2 [ some it ↦ length it.now ≡ number_3 | none ↦ Unit {0} ]) asked.bytes_2
+      let s0 = nth_lent (a.ghost.0 0) a.models a.values 0
+      let lasts0 = outlives_nth a.ghost.0 2 B.witnesses.during 0 refl lasts
+      is0 ← learn [ "0" ] (measured s0)
+      typed ← typing 0 refl
+      let parts0 = slice_is shared_bytes sent_bytes s0
+        (declared_variants (K.has_types core_types.slice-RefSlice-head.id _ refl) (to_args [ int_type u8 ]) refl) typed is0
+      rewriting 0 refl parts0.0
+      let n2 = nth_number a.models 2
+      typed ← typing 2 refl
+      is ← learn [ "2" ] (scalar_out _ _ _)
+      rewriting 2 refl (usize_is typed is)
+      let zero2 = asked-bytes_2_not_empty
+      rewriting 2 refl (is_zero zero2)
+      let n3 = nth_number a.models 3
+      typed ← typing 3 refl
+      is ← learn [ "3" ] (scalar_out _ _ _)
+      rewriting 3 refl (u32_is typed is)
+      let n4 = nth_number a.models 4
+      typed ← typing 4 refl
+      is ← learn [ "4" ] (scalar_out _ _ _)
+      rewriting 4 refl (u32_is typed is)
+      let n5 = nth_number a.models 5
+      typed ← typing 5 refl
+      is ← learn [ "5" ] (scalar_out _ _ _)
+      rewriting 5 refl (u32_is typed is)
+      let n6 = nth_number a.models 6
+      typed ← typing 6 refl
+      is ← learn [ "6" ] (scalar_out _ _ _)
+      rewriting 6 refl (u32_is typed is)
+      _ ← invoking τ t (the_ptr G B (has the_ptr_use refl) partly) (as_slice shared_bytes sent_bytes s0) [] "field" refl
+        ⊑_static (passed_on B t _ suits) (calls_down B 1) itself
+      is ← obtain "field" itself
+      rewriting_latest refl is
+      _ ← invoking τ t (the_len G B (has the_len_use refl) partly) (as_slice shared_bytes sent_bytes s0) [] "field" refl
+        ⊑_static (passed_on B t _ suits) (calls_down B 1) itself
+      is ← obtain "field" itself
+      rewriting_latest refl is
+      rewriting 1 refl case1.0
+      assigning refl
+      switching refl
+      assigning refl
+      have [ "0" ] [ "sent" ] (alone)
+      have [] [ "filled" ] (itself)
+      let can = fact (makes_system_call "spawn_child" (named "spawn_child")) refl
+      answer ← performing [ "sent", "filled", "permit", "alive", "thread" ] "after" refl (by_intrinsic refl) (
+        lending can τ (free_right λ call. granted.calls call refl) [ sending_string (span sent_bytes s0).start (span sent_bytes s0).size, sending_none (next_usize 1), with_u32 n3, with_u32 n4, with_u32 n5, with_u32 n6 ] ⦃allowed = (z.1).2 (system_call "spawn_child" _) as_named⦄
+          [ 0, 0, n3, n4, n5, n6 ] refl ((a_string _ asked.string_1).1, tt) refl
+          can.stops (may_rest B t suits (z.1).1) [ (sends, s0) ] refl tt ((lasts0, tt), tt) ((a_string _ asked.string_1).0, tt) λ _ _. tt)
+      r ← obtain "after" itself
+      have [ "after" ] [ "permit", "ends", "alive", "thread" ] itself
+      receiving refl refl (int_typed _ answer r.1)
+      past_copies refl
+      returning refl
+      leaving [ "permit", "ends" ] refl (plainly_as G _ (each_after []) answer r _ λ π plain. transport⁻¹ (λ i. let string_1 = as_seen π s0.model in let bytes_2 = case1.1 π i in let number_3 = zero2 i in let number_4 = nth_number a.models 3 in let number_5 = nth_number a.models 4 in let number_6 = nth_number a.models 5 in let number_7 = nth_number a.models 6 in specs.linux.Made (specs.linux.request "spawn_child" [ specs.linux.flag bytes_2, number_3, number_4, number_5, number_6, number_7 ] ([ string_1.now ] ++ specs.linux.if_any bytes_2 (λ it. it.now))) [] (result_of answer)) plain)
+
+  pub os-linux-spawn_child-io-by_hand : goals.os-linux-spawn_child-io
+  os-linux-spawn_child-io-by_hand G B x uses _ granted =
+    let fact = fact_among G B.callees goals.os-linux-spawn_child-uses uses in
+    let K = known_by G B.callees goals.os-linux-spawn_child-uses uses in
+    let instance builtins = G.runtime.builtins in
+    let instance calls = host_calls (fact (of_the_host 6 SupportsSystemCalls) refl) in
+    let has = use_among G B.callees goals.os-linux-spawn_child-uses uses in
+    let instance slices = slices_used G B.callees goals.os-linux-spawn_child-uses uses refl in
+    implementing src.os-linux-spawn_child [] (goal_contract private_contracts.os-linux-spawn_child-io-contract none B x) K refl refl λ (a, _) τ t lasts suits. do
+      let instance calm = entered B t suits
+      have [ "pre" ] [ "arguments", "requires", "permit" ] itself
+      have [ "arguments" ] [ "0", "1", "2", "3", "4", "5", "6", "_" ] itself
+      z ← learn [ "requires" ] (io_asked_possible _ _)
+      let asked = z.1.0.0.plain
+      let partly = is_false B.wanted.is_total (z.1).1
+      cases "1" (shared_cases (has options_use refl) (nth_lent (a.ghost.0 1) a.models a.values 1)) do
+        case1 ← obtain "1" itself
+        let asked-bytes_2_not_empty = transport (λ i. let bytes_2 = case1.1 z.0 i in let number_3 = nth_number a.models 2 in elim bytes_2 [ some _ ↦ 0 < number_3 | none ↦ number_3 ≡ 0 ]) asked.bytes_2_not_empty
+        let asked-bytes_2 = transport (λ i. let bytes_2 = case1.1 z.0 i in let number_3 = nth_number a.models 2 in elim bytes_2 [ some it ↦ length it.now ≡ number_3 | none ↦ Unit {0} ]) asked.bytes_2
+        let s0 = nth_lent (a.ghost.0 0) a.models a.values 0
+        let lasts0 = outlives_nth a.ghost.0 2 B.witnesses.during 0 refl lasts
+        is0 ← learn [ "0" ] (measured s0)
+        typed ← typing 0 refl
+        let parts0 = slice_is shared_bytes sent_bytes s0
+          (declared_variants (K.has_types core_types.slice-RefSlice-head.id _ refl) (to_args [ int_type u8 ]) refl) typed is0
+        rewriting 0 refl parts0.0
+        let s1 = inside (nth_lent (a.ghost.0 1) a.models a.values 1)
+        let lasts1 = outlives_nth a.ghost.0 2 B.witnesses.during 1 refl lasts
+        is1 ← learn [ "1" ] (measured s1)
+        let n2 = nth_number a.models 2
+        typed ← typing 2 refl
+        is ← learn [ "2" ] (scalar_out _ _ _)
+        rewriting 2 refl (usize_is typed is)
+        let size1 : (span sent_bytes s1).size ≡ n2 * 1 = omega only asked-bytes_2
+        let n3 = nth_number a.models 3
+        typed ← typing 3 refl
+        is ← learn [ "3" ] (scalar_out _ _ _)
+        rewriting 3 refl (u32_is typed is)
+        let n4 = nth_number a.models 4
+        typed ← typing 4 refl
+        is ← learn [ "4" ] (scalar_out _ _ _)
+        rewriting 4 refl (u32_is typed is)
+        let n5 = nth_number a.models 5
+        typed ← typing 5 refl
+        is ← learn [ "5" ] (scalar_out _ _ _)
+        rewriting 5 refl (u32_is typed is)
+        let n6 = nth_number a.models 6
+        typed ← typing 6 refl
+        is ← learn [ "6" ] (scalar_out _ _ _)
+        rewriting 6 refl (u32_is typed is)
+        _ ← invoking τ t (the_ptr G B (has the_ptr_use refl) partly) (as_slice shared_bytes sent_bytes s0) [] "field" refl
+          ⊑_static (passed_on B t _ suits) (calls_down B 1) itself
+        is ← obtain "field" itself
+        rewriting_latest refl is
+        _ ← invoking τ t (the_len G B (has the_len_use refl) partly) (as_slice shared_bytes sent_bytes s0) [] "field" refl
+          ⊑_static (passed_on B t _ suits) (calls_down B 1) itself
+        is ← obtain "field" itself
+        rewriting_latest refl is
+        rewriting 1 refl case1.0
+        assigning refl
+        switching refl
+        assigning refl
+        typed ← typing_latest refl
+        let parts1 = slice_is shared_bytes sent_bytes s1
+          (declared_variants (K.has_types core_types.slice-RefSlice-head.id _ refl) (to_args [ int_type u8 ]) refl) typed is1
+        rewriting_latest refl parts1.0
+        _ ← invoking τ t (the_ptr G B (has the_ptr_use refl) partly) (as_slice shared_bytes sent_bytes s1) [] "field" refl
+          ⊑_static (passed_on B t _ suits) (calls_down B 1) itself
+        is ← obtain "field" itself
+        rewriting_latest refl is
+        past_copies refl
+        have [ "0", "1" ] [ "sent" ] (mono itself (alone))
+        have [] [ "filled" ] (itself)
+        let can = fact (makes_system_call "spawn_child" (named "spawn_child")) refl
+        answer ← performing [ "sent", "filled", "permit", "alive", "thread" ] "after" refl (by_intrinsic refl) (
+          lending can τ (own_right x.1 (a.ghost.1).1) [ sending_string (span sent_bytes s0).start (span sent_bytes s0).size, sending_items (next_usize 1) (span sent_bytes s1).start n2, with_u32 n3, with_u32 n4, with_u32 n5, with_u32 n6 ] ⦃allowed = (z.1).2 (system_call "spawn_child" _) as_named⦄
+            [ 1, n2, n3, n4, n5, n6 ] refl ((a_string _ asked.string_1).1, ((omega only asked-bytes_2_not_empty, parts1.1), tt)) refl
+            can.stops (may_rest B t suits (z.1).1) [ (sends, s0), (sends, s1) ] (cc only (size1)) tt ((lasts0, (lasts1, tt)), tt) ((a_string _ asked.string_1).0, tt) (may_append_as x.1 (a.ghost.1).1 z.1.0.1 (λ i. let string_1 = as_seen z.0 s0.model in let bytes_2 = case1.1 z.0 i in let number_3 = nth_number a.models 2 in let number_4 = nth_number a.models 3 in let number_5 = nth_number a.models 4 in let number_6 = nth_number a.models 5 in let number_7 = nth_number a.models 6 in (specs.linux.request "spawn_child" [ specs.linux.flag bytes_2, number_3, number_4, number_5, number_6, number_7 ] ([ string_1.now ] ++ specs.linux.if_any bytes_2 (λ it. it.now))))))
+        r ← obtain "after" itself
+        have [ "after" ] [ "permit", "ends", "alive", "thread" ] itself
+        receiving refl refl (int_typed _ answer r.1)
+        past_copies refl
+        returning refl
+        leaving [ "permit", "ends" ] refl (appending G _ (each_after []) answer r _ x.1 (a.ghost.1).1 λ π plain io. record { plain = transport⁻¹ (λ i. let string_1 = as_seen π s0.model in let bytes_2 = case1.1 π i in let number_3 = nth_number a.models 2 in let number_4 = nth_number a.models 3 in let number_5 = nth_number a.models 4 in let number_6 = nth_number a.models 5 in let number_7 = nth_number a.models 6 in specs.linux.Made (specs.linux.request "spawn_child" [ specs.linux.flag bytes_2, number_3, number_4, number_5, number_6, number_7 ] ([ string_1.now ] ++ specs.linux.if_any bytes_2 (λ it. it.now))) [] (result_of answer)) plain; io = transport⁻¹ (λ i. let string_1 = as_seen π s0.model in let bytes_2 = case1.1 π i in let number_3 = nth_number a.models 2 in let number_4 = nth_number a.models 3 in let number_5 = nth_number a.models 4 in let number_6 = nth_number a.models 5 in let number_7 = nth_number a.models 6 in (it : specs.linux.Appends (specs.linux.request "spawn_child" [ specs.linux.flag bytes_2, number_3, number_4, number_5, number_6, number_7 ] ([ string_1.now ] ++ specs.linux.if_any bytes_2 (λ it. it.now))) (a.ghost.1).1 (log_after io.0)) × specs.linux.Gave it.call [] (result_of answer)) io })
+      case1 ← learn [ "1" ] itself
+      let asked-bytes_2_not_empty = transport (λ i. let bytes_2 = case1.1 z.0 i in let number_3 = nth_number a.models 2 in elim bytes_2 [ some _ ↦ 0 < number_3 | none ↦ number_3 ≡ 0 ]) asked.bytes_2_not_empty
+      let asked-bytes_2 = transport (λ i. let bytes_2 = case1.1 z.0 i in let number_3 = nth_number a.models 2 in elim bytes_2 [ some it ↦ length it.now ≡ number_3 | none ↦ Unit {0} ]) asked.bytes_2
+      let s0 = nth_lent (a.ghost.0 0) a.models a.values 0
+      let lasts0 = outlives_nth a.ghost.0 2 B.witnesses.during 0 refl lasts
+      is0 ← learn [ "0" ] (measured s0)
+      typed ← typing 0 refl
+      let parts0 = slice_is shared_bytes sent_bytes s0
+        (declared_variants (K.has_types core_types.slice-RefSlice-head.id _ refl) (to_args [ int_type u8 ]) refl) typed is0
+      rewriting 0 refl parts0.0
+      let n2 = nth_number a.models 2
+      typed ← typing 2 refl
+      is ← learn [ "2" ] (scalar_out _ _ _)
+      rewriting 2 refl (usize_is typed is)
+      let zero2 = asked-bytes_2_not_empty
+      rewriting 2 refl (is_zero zero2)
+      let n3 = nth_number a.models 3
+      typed ← typing 3 refl
+      is ← learn [ "3" ] (scalar_out _ _ _)
+      rewriting 3 refl (u32_is typed is)
+      let n4 = nth_number a.models 4
+      typed ← typing 4 refl
+      is ← learn [ "4" ] (scalar_out _ _ _)
+      rewriting 4 refl (u32_is typed is)
+      let n5 = nth_number a.models 5
+      typed ← typing 5 refl
+      is ← learn [ "5" ] (scalar_out _ _ _)
+      rewriting 5 refl (u32_is typed is)
+      let n6 = nth_number a.models 6
+      typed ← typing 6 refl
+      is ← learn [ "6" ] (scalar_out _ _ _)
+      rewriting 6 refl (u32_is typed is)
+      _ ← invoking τ t (the_ptr G B (has the_ptr_use refl) partly) (as_slice shared_bytes sent_bytes s0) [] "field" refl
+        ⊑_static (passed_on B t _ suits) (calls_down B 1) itself
+      is ← obtain "field" itself
+      rewriting_latest refl is
+      _ ← invoking τ t (the_len G B (has the_len_use refl) partly) (as_slice shared_bytes sent_bytes s0) [] "field" refl
+        ⊑_static (passed_on B t _ suits) (calls_down B 1) itself
+      is ← obtain "field" itself
+      rewriting_latest refl is
+      rewriting 1 refl case1.0
+      assigning refl
+      switching refl
+      assigning refl
+      have [ "0" ] [ "sent" ] (alone)
+      have [] [ "filled" ] (itself)
+      let can = fact (makes_system_call "spawn_child" (named "spawn_child")) refl
+      answer ← performing [ "sent", "filled", "permit", "alive", "thread" ] "after" refl (by_intrinsic refl) (
+        lending can τ (own_right x.1 (a.ghost.1).1) [ sending_string (span sent_bytes s0).start (span sent_bytes s0).size, sending_none (next_usize 1), with_u32 n3, with_u32 n4, with_u32 n5, with_u32 n6 ] ⦃allowed = (z.1).2 (system_call "spawn_child" _) as_named⦄
+          [ 0, 0, n3, n4, n5, n6 ] refl ((a_string _ asked.string_1).1, tt) refl
+          can.stops (may_rest B t suits (z.1).1) [ (sends, s0) ] refl tt ((lasts0, tt), tt) ((a_string _ asked.string_1).0, tt) (may_append_as x.1 (a.ghost.1).1 z.1.0.1 (λ i. let string_1 = as_seen z.0 s0.model in let bytes_2 = case1.1 z.0 i in let number_3 = zero2 i in let number_4 = nth_number a.models 3 in let number_5 = nth_number a.models 4 in let number_6 = nth_number a.models 5 in let number_7 = nth_number a.models 6 in (specs.linux.request "spawn_child" [ specs.linux.flag bytes_2, number_3, number_4, number_5, number_6, number_7 ] ([ string_1.now ] ++ specs.linux.if_any bytes_2 (λ it. it.now))))))
+      r ← obtain "after" itself
+      have [ "after" ] [ "permit", "ends", "alive", "thread" ] itself
+      receiving refl refl (int_typed _ answer r.1)
+      past_copies refl
+      returning refl
+      leaving [ "permit", "ends" ] refl (appending G _ (each_after []) answer r _ x.1 (a.ghost.1).1 λ π plain io. record { plain = transport⁻¹ (λ i. let string_1 = as_seen π s0.model in let bytes_2 = case1.1 π i in let number_3 = zero2 i in let number_4 = nth_number a.models 3 in let number_5 = nth_number a.models 4 in let number_6 = nth_number a.models 5 in let number_7 = nth_number a.models 6 in specs.linux.Made (specs.linux.request "spawn_child" [ specs.linux.flag bytes_2, number_3, number_4, number_5, number_6, number_7 ] ([ string_1.now ] ++ specs.linux.if_any bytes_2 (λ it. it.now))) [] (result_of answer)) plain; io = transport⁻¹ (λ i. let string_1 = as_seen π s0.model in let bytes_2 = case1.1 π i in let number_3 = zero2 i in let number_4 = nth_number a.models 3 in let number_5 = nth_number a.models 4 in let number_6 = nth_number a.models 5 in let number_7 = nth_number a.models 6 in (it : specs.linux.Appends (specs.linux.request "spawn_child" [ specs.linux.flag bytes_2, number_3, number_4, number_5, number_6, number_7 ] ([ string_1.now ] ++ specs.linux.if_any bytes_2 (λ it. it.now))) (a.ghost.1).1 (log_after io.0)) × specs.linux.Gave it.call [] (result_of answer)) io })
+
+  pub os-linux-wait_child-by_hand : goals.os-linux-wait_child
+  os-linux-wait_child-by_hand G B x uses _ granted =
+    let fact = fact_among G B.callees goals.os-linux-wait_child-uses uses in
+    let K = known_by G B.callees goals.os-linux-wait_child-uses uses in
+    let instance builtins = G.runtime.builtins in
+    let instance calls = host_calls (fact (of_the_host 6 SupportsSystemCalls) refl) in
+    implementing src.os-linux-wait_child [] (goal_contract private_contracts.os-linux-wait_child-contract none B x) K refl refl λ (a, _) τ t lasts suits. do
+      let instance calm = entered B t suits
+      have [ "pre" ] [ "arguments", "requires" ] itself
+      have [] [ "permit" ] itself
+      have [ "arguments" ] [ "0", "1", "_" ] itself
+      z ← learn [ "requires" ] (asked_possible _)
+      let asked = z.1.0
+      let partly = is_false B.wanted.is_total (z.1).1
+      let n0 = nth_number a.models 0
+      typed ← typing 0 refl
+      is ← learn [ "0" ] (scalar_out _ _ _)
+      rewriting 0 refl (u32_is typed is)
+      let n1 = nth_number a.models 1
+      typed ← typing 1 refl
+      is ← learn [ "1" ] (scalar_out _ _ _)
+      rewriting 1 refl (u32_is typed is)
+      have [] [ "sent" ] (itself)
+      have [] [ "filled" ] (itself)
+      let can = fact (makes_system_call "wait_child" (named "wait_child")) refl
+      answer ← performing [ "sent", "filled", "permit", "alive", "thread" ] "after" refl (by_intrinsic refl) (
+        on_numbers can τ (free_right λ call. granted.calls call refl) [ with_u32 n0, with_u32 n1 ] ⦃allowed = (z.1).2 (system_call "wait_child" _) as_named⦄
+          [ n0, n1 ] refl tt asked.may_pass
+          can.stops (may_rest B t suits (z.1).1) refl tt λ _ _. tt)
+      r ← obtain "after" itself
+      have [ "after" ] [ "permit", "ends", "alive", "thread" ] itself
+      receiving refl refl (int_typed _ answer r.1)
+      past_copies refl
+      returning refl
+      leaving [ "permit", "ends" ] refl (plainly G _ (each_after []) answer r)
+
+  pub os-linux-wait_child-io-by_hand : goals.os-linux-wait_child-io
+  os-linux-wait_child-io-by_hand G B x uses _ granted =
+    let fact = fact_among G B.callees goals.os-linux-wait_child-uses uses in
+    let K = known_by G B.callees goals.os-linux-wait_child-uses uses in
+    let instance builtins = G.runtime.builtins in
+    let instance calls = host_calls (fact (of_the_host 6 SupportsSystemCalls) refl) in
+    implementing src.os-linux-wait_child [] (goal_contract private_contracts.os-linux-wait_child-io-contract none B x) K refl refl λ (a, _) τ t lasts suits. do
+      let instance calm = entered B t suits
+      have [ "pre" ] [ "arguments", "requires", "permit" ] itself
+      have [ "arguments" ] [ "0", "1", "_" ] itself
+      z ← learn [ "requires" ] (io_asked_possible _ _)
+      let asked = z.1.0.0.plain
+      let partly = is_false B.wanted.is_total (z.1).1
+      let n0 = nth_number a.models 0
+      typed ← typing 0 refl
+      is ← learn [ "0" ] (scalar_out _ _ _)
+      rewriting 0 refl (u32_is typed is)
+      let n1 = nth_number a.models 1
+      typed ← typing 1 refl
+      is ← learn [ "1" ] (scalar_out _ _ _)
+      rewriting 1 refl (u32_is typed is)
+      have [] [ "sent" ] (itself)
+      have [] [ "filled" ] (itself)
+      let can = fact (makes_system_call "wait_child" (named "wait_child")) refl
+      answer ← performing [ "sent", "filled", "permit", "alive", "thread" ] "after" refl (by_intrinsic refl) (
+        on_numbers can τ (own_right x.1 (a.ghost.1).1) [ with_u32 n0, with_u32 n1 ] ⦃allowed = (z.1).2 (system_call "wait_child" _) as_named⦄
+          [ n0, n1 ] refl tt asked.may_pass
+          can.stops (may_rest B t suits (z.1).1) refl tt (may_append x.1 (a.ghost.1).1 _ z.1.0.1))
+      r ← obtain "after" itself
+      have [ "after" ] [ "permit", "ends", "alive", "thread" ] itself
+      receiving refl refl (int_typed _ answer r.1)
+      past_copies refl
+      returning refl
+      leaving [ "permit", "ends" ] refl (appending G _ (each_after []) answer r _ x.1 (a.ghost.1).1 λ π plain io. record { plain = plain; io = io })
+
+  pub os-linux-kill_child-by_hand : goals.os-linux-kill_child
+  os-linux-kill_child-by_hand G B x uses _ granted =
+    let fact = fact_among G B.callees goals.os-linux-kill_child-uses uses in
+    let K = known_by G B.callees goals.os-linux-kill_child-uses uses in
+    let instance builtins = G.runtime.builtins in
+    let instance calls = host_calls (fact (of_the_host 6 SupportsSystemCalls) refl) in
+    implementing src.os-linux-kill_child [] (goal_contract private_contracts.os-linux-kill_child-contract none B x) K refl refl λ (a, _) τ t lasts suits. do
+      let instance calm = entered B t suits
+      have [ "pre" ] [ "arguments", "requires" ] itself
+      have [] [ "permit" ] itself
+      have [ "arguments" ] [ "0", "_" ] itself
+      z ← learn [ "requires" ] (observed_possible _)
+      let partly = is_false B.wanted.is_total (z.1).1
+      let n0 = nth_number a.models 0
+      typed ← typing 0 refl
+      is ← learn [ "0" ] (scalar_out _ _ _)
+      rewriting 0 refl (u32_is typed is)
+      have [] [ "sent" ] (itself)
+      have [] [ "filled" ] (itself)
+      let can = fact (makes_system_call "kill_child" (named "kill_child")) refl
+      answer ← performing [ "sent", "filled", "permit", "alive", "thread" ] "after" refl (by_intrinsic refl) (
+        on_numbers can τ (free_right λ call. granted.calls call refl) [ with_u32 n0 ] ⦃allowed = (z.1).2 (system_call "kill_child" _) as_named⦄
+          [ n0 ] refl tt refl
+          can.stops (may_rest B t suits (z.1).1) refl tt λ _ _. tt)
+      r ← obtain "after" itself
+      have [ "after" ] [ "permit", "ends", "alive", "thread" ] itself
+      receiving refl refl (int_typed _ answer r.1)
+      past_copies refl
+      returning refl
+      leaving [ "permit", "ends" ] refl (plainly G _ (each_after []) answer r)
+
+  pub os-linux-kill_child-io-by_hand : goals.os-linux-kill_child-io
+  os-linux-kill_child-io-by_hand G B x uses _ granted =
+    let fact = fact_among G B.callees goals.os-linux-kill_child-uses uses in
+    let K = known_by G B.callees goals.os-linux-kill_child-uses uses in
+    let instance builtins = G.runtime.builtins in
+    let instance calls = host_calls (fact (of_the_host 6 SupportsSystemCalls) refl) in
+    implementing src.os-linux-kill_child [] (goal_contract private_contracts.os-linux-kill_child-io-contract none B x) K refl refl λ (a, _) τ t lasts suits. do
+      let instance calm = entered B t suits
+      have [ "pre" ] [ "arguments", "requires", "permit" ] itself
+      have [ "arguments" ] [ "0", "_" ] itself
+      z ← learn [ "requires" ] (observed_possible _)
+      let partly = is_false B.wanted.is_total (z.1).1
+      let n0 = nth_number a.models 0
+      typed ← typing 0 refl
+      is ← learn [ "0" ] (scalar_out _ _ _)
+      rewriting 0 refl (u32_is typed is)
+      have [] [ "sent" ] (itself)
+      have [] [ "filled" ] (itself)
+      let can = fact (makes_system_call "kill_child" (named "kill_child")) refl
+      answer ← performing [ "sent", "filled", "permit", "alive", "thread" ] "after" refl (by_intrinsic refl) (
+        on_numbers can τ (own_right x.1 (a.ghost.1).1) [ with_u32 n0 ] ⦃allowed = (z.1).2 (system_call "kill_child" _) as_named⦄
+          [ n0 ] refl tt refl
+          can.stops (may_rest B t suits (z.1).1) refl tt (may_append x.1 (a.ghost.1).1 _ z.1.0.1))
+      r ← obtain "after" itself
+      have [ "after" ] [ "permit", "ends", "alive", "thread" ] itself
+      receiving refl refl (int_typed _ answer r.1)
+      past_copies refl
+      returning refl
+      leaving [ "permit", "ends" ] refl (appending G _ (each_after []) answer r _ x.1 (a.ghost.1).1 λ π plain io. record { plain = plain; io = io })
+

@@ -1,0 +1,124 @@
+-- What crates ask of a host whose runtime also starts processes. It has all that Linux has.
+
+mod Children {𝓁} where
+from Prim.Native.String use String
+from RattleDenotation.Platform use SystemCall
+from RattleDescriptions.Linking.HostFacts {𝓁} use HasSystemCall, fact_for_call
+from RattleDescriptions.Use {𝓁} use Host
+from RattleCallTable.Linux.External.Signature use Result
+from RattleLanguage.Limits use CompilationConfig
+from RattleLanguage.Target use is_report, x86_64
+from RattleLinux.Calls use Entry, allowed
+from RattleLinux.Children use calls_with_children, child_call
+from RattleLinux.SystemCalls use linux_calls
+from RattleLinuxHost.Host {𝓁} use linux_with_children
+from RattleLinuxHost.Proofs {𝓁} use Described, Offers, described, has_row, known_with
+from RattleSpecs.SystemCalls use
+    CallSignature, HasCallAs, next_usize, returns_number, sends_items, sends_string, takes_u32
+from RattleStatements.Linking.Programs {𝓁} use HostFact, KnownHost
+from native.Bool use leb
+from std.Bool use true
+from std.List use [], map, ◌++◌, ◌∷◌
+from std.Option use Option, none, some
+from std.Path use refl, ◌∙◌, ◌≡◌
+
+-- ---- Linux's calls
+
+still_has : {name : String} {signature : CallSignature}
+    → calls_with_children name ≡ linux_calls name
+    → HasCallAs (is_report name) x86_64 linux_calls name signature
+    → HasCallAs (is_report name) x86_64 calls_with_children name signature
+still_has same has = record {
+  row = has.row;
+  listed = same ∙ has.listed;
+  kind = has.kind;
+  loads = has.loads;
+  has_footprint = has.has_footprint;
+  accepts = has.accepts;
+  stops = has.stops;
+  answers = has.answers;
+}
+
+abbrev either : (name : String) (child : Option SystemCall) → Option SystemCall
+either name child = elim child [ some it ↦ some it | none ↦ linux_calls name ]
+
+-- Nothing, if one of the new calls had Linux's name.
+abbrev OffersToo :
+    (name : String) (child : Option SystemCall) → Option (Described name) → Host → Type 0
+OffersToo name none found = Offers name found
+OffersToo _ (some _) _ = λ _. Unit {0}
+
+pub offered_too :
+    (limits : CompilationConfig) (name : String) (child : Option SystemCall)
+    (found : Option (Described name))
+    → calls_with_children name ≡ either name child
+    → OffersToo name child found (linux_with_children limits)
+offered_too _ _ none (some it) same = still_has same it.1
+offered_too _ _ none none _ = tt
+offered_too _ _ (some _) _ _ = tt
+
+abbrev call_fact :
+    (limits : CompilationConfig) (name : String) → HostFact (linux_with_children limits)
+call_fact limits name = record {
+  id = fact_for_call name;
+  Holds = OffersToo name (child_call name) (described name);
+  proof = offered_too limits name (child_call name) (described name) refl;
+}
+
+-- ---- The calls on other processes
+
+pub offers_spawn_child : (limits : CompilationConfig)
+    → HasSystemCall "spawn_child"
+        (returns_number
+          [ sends_string, sends_items (next_usize 1), takes_u32, takes_u32, takes_u32, takes_u32 ]
+          (λ _. true)
+          (some 2147483648))
+        (linux_with_children limits)
+offers_spawn_child _ =
+    (has_row {table = calls_with_children} {name = "spawn_child"} (λ _. true) Result.small
+        [ sends_string, sends_items (next_usize 1), takes_u32, takes_u32, takes_u32, takes_u32 ]
+        none tt refl).0
+      refl
+
+pub offers_wait_child : (limits : CompilationConfig)
+    → HasSystemCall "wait_child"
+        (returns_number [ takes_u32, takes_u32 ] (λ argument. leb (argument 1) 1) (some 2147483648))
+        (linux_with_children limits)
+offers_wait_child _ =
+    (has_row {table = calls_with_children} {name = "wait_child"} (λ argument. leb (argument 1) 1)
+        Result.small [ takes_u32, takes_u32 ] none tt refl).0
+      refl
+
+pub offers_kill_child : (limits : CompilationConfig)
+    → HasSystemCall "kill_child"
+        (returns_number [ takes_u32 ] (λ _. true) (some 1))
+        (linux_with_children limits)
+offers_kill_child _ =
+    (has_row {table = calls_with_children} {name = "kill_child"} (λ _. true) Result.zero
+        [ takes_u32 ] none tt refl).0
+      refl
+
+abbrev pub known_with_children :
+    (limits : CompilationConfig) → KnownHost (linux_with_children limits)
+known_with_children limits = known_with calls_with_children limits (
+    map (λ (it : Entry). call_fact limits it.0) allowed ++ [ call_fact limits "report",
+      record {
+        id = fact_for_call "spawn_child";
+        Holds = HasSystemCall "spawn_child" (
+            returns_number [ sends_string, sends_items (next_usize 1), takes_u32, takes_u32,
+                takes_u32, takes_u32 ]
+              (λ _. true) (some 2147483648));
+        proof = offers_spawn_child limits;
+      },
+      record {
+        id = fact_for_call "wait_child";
+        Holds = HasSystemCall "wait_child" (
+            returns_number [ takes_u32, takes_u32 ] (λ argument. leb (argument 1) 1)
+              (some 2147483648));
+        proof = offers_wait_child limits;
+      },
+      record {
+        id = fact_for_call "kill_child";
+        Holds = HasSystemCall "kill_child" (returns_number [ takes_u32 ] (λ _. true) (some 1));
+        proof = offers_kill_child limits;
+      } ])

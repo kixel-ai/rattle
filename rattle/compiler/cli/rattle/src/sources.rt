@@ -246,6 +246,10 @@ impl<'a> Sources<'a> {
                     "error: `{}` uses AVX-512, so this verdict needs `--processor x86-64-v4+vbmi2+vnni+vpopcntdq` (`processor` in Bazel)\n\n",
                     name.as_str()
                 ),
+                Error::NeedsMir(name) => format!(
+                    "error: `{}` starts a process or controls one, which only another backend can compile, so this verdict needs `--mir`\n    if the program never reaches it, prove its crate with `--sliced`\n\n",
+                    name.as_str()
+                ),
                 Error::KeptReference(name) => format!(
                     "error: `{}` would run its body, since its crate was proved without `--processor` (`processor` in Bazel)\n\n",
                     name.as_str()

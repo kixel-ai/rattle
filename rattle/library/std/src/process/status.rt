@@ -1,0 +1,69 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+use core::marker::Model;
+use crate::fmt::{self, Debug, Display, Formatter};
+use crate::write;
+
+/// How another process ended. A contract sees the number that Linux gives for that, as `wait4` does.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct ExitStatus(u32);
+
+impl Model for ExitStatus {
+    ghost Value = { ℕ };
+    ghost ExitStatus = { λ status. status };
+}
+
+impl ExitStatus {
+    pub(super) fn new(status: u32) -> ExitStatus
+        ensures { result ≡ status }
+    {
+        ExitStatus(status)
+    }
+
+    /// Whether it exited with the code 0.
+    pub fn success(&self) -> bool
+        ensures { result ≡ eqb self.now 0 }
+    {
+        self.0 == 0
+    }
+
+    /// The code that it exited with, or `None` if a signal ended it.
+    pub fn code(&self) -> Option<i32>
+        ensures { result ≡ cond (eqb (self.now % 128) 0) (Some (pos (self.now / 256 % 256))) None }
+    {
+        if self.0 % 128 == 0 { Some((self.0 / 256 % 256) as i32) } else { None }
+    }
+
+    /// The signal that ended it, if one did.
+    pub fn signal(&self) -> Option<i32>
+        ensures { result ≡ cond (eqb (self.now % 128) 0) None (Some (pos (self.now % 128))) }
+    {
+        if self.0 % 128 == 0 { None } else { Some((self.0 % 128) as i32) }
+    }
+}
+
+impl Debug for ExitStatus {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("ExitStatus").field(&Status(self.0)).finish()
+    }
+}
+
+#[derive(Drop)]
+struct Status(u32);
+
+impl Debug for Status {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("unix_wait_status").field(&self.0).finish()
+    }
+}
+
+impl Display for ExitStatus {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        if self.0 % 128 == 0 {
+            write!(f, "exit status: {}", self.0 / 256 % 256)
+        } else {
+            write!(f, "signal: {}", self.0 % 128)
+        }
+    }
+}

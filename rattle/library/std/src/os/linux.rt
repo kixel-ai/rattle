@@ -5756,6 +5756,61 @@ pub fn prctl_get_no_new_privs(number_1: u32, number_2: usize, number_3: usize, n
     unsafe { raw::prctl_get_no_new_privs(number_1, number_2, number_3, number_4, number_5) }
 }
 
+#[partial]
+#[unconfined]
+pub(crate) fn spawn_child(string_1: &[u8], bytes_2: Option<&[u8]>, number_3: usize, number_4: u32, number_5: u32, number_6: u32, number_7: u32) -> isize
+    requires string_1 { specs.linux.is_string string_1.now ≡ true }
+    requires bytes_2_not_empty { elim bytes_2 [ Some _ ↦ 0 < number_3 | None ↦ number_3 ≡ 0 ] }
+    requires bytes_2 { elim bytes_2 [ Some it ↦ length it.now ≡ number_3 | None ↦ ⊤ ] }
+    ensures { specs.linux.Made (specs.linux.request "spawn_child" [ specs.linux.flag bytes_2, number_3, number_4, number_5, number_6, number_7 ] ([ string_1.now ] ++ specs.linux.if_any bytes_2 (λ it. it.now))) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _ _ _. call_named "spawn_child") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "spawn_child" [ specs.linux.flag bytes_2, number_3, number_4, number_5, number_6, number_7 ] ([ string_1.now ] ++ specs.linux.if_any bytes_2 (λ it. it.now))) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "spawn_child" [ specs.linux.flag bytes_2, number_3, number_4, number_5, number_6, number_7 ] ([ string_1.now ] ++ specs.linux.if_any bytes_2 (λ it. it.now))) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    let string_1_start = string_1.as_ptr();
+    let string_1_size = string_1.len();
+    let bytes_2_start = match bytes_2 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
+    unsafe { raw::spawn_child(string_1_start, bytes_2_start, number_3, number_4, number_5, number_6, number_7, string_1_size) }
+}
+
+#[partial]
+#[unconfined]
+pub(crate) fn wait_child(number_1: u32, number_2: u32) -> isize
+    requires may_pass { specs.linux.may_pass "wait_child" [ number_1, number_2 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "wait_child" [ number_1, number_2 ] []) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _. call_named "wait_child") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "wait_child" [ number_1, number_2 ] []) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "wait_child" [ number_1, number_2 ] []) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    unsafe { raw::wait_child(number_1, number_2) }
+}
+
+#[partial]
+#[unconfined]
+pub(crate) fn kill_child(number_1: u32) -> isize
+    ensures { specs.linux.Made (specs.linux.request "kill_child" [ number_1 ] []) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _. call_named "kill_child") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "kill_child" [ number_1 ] []) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "kill_child" [ number_1 ] []) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    unsafe { raw::kill_child(number_1) }
+}
+
 mod raw {
     #[system_call = "read"]
     pub unsafe fn read(number_1: u32, buffer_2: *mut u8, buffer_2_size: usize) -> isize;
@@ -6626,4 +6681,13 @@ mod raw {
 
     #[system_call = "prctl_get_no_new_privs"]
     pub unsafe fn prctl_get_no_new_privs(number_1: u32, number_2: usize, number_3: usize, number_4: usize, number_5: usize) -> isize;
+
+    #[system_call = "spawn_child"]
+    pub unsafe fn spawn_child(string_1: *const u8, bytes_2: *const u8, number_3: usize, number_4: u32, number_5: u32, number_6: u32, number_7: u32, string_1_size: usize) -> isize;
+
+    #[system_call = "wait_child"]
+    pub unsafe fn wait_child(number_1: u32, number_2: u32) -> isize;
+
+    #[system_call = "kill_child"]
+    pub unsafe fn kill_child(number_1: u32) -> isize;
 }

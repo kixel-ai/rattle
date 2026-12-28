@@ -1,0 +1,200 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! The strings that a new process starts with.
+
+use crate::env::{self, Args};
+use crate::ffi::OsString;
+use crate::fs::path::Terminated;
+use crate::io::{self, Error, message};
+use crate::vec::Vec;
+
+const NOT_FOUND: i32 = 2;
+const ACCESS_DENIED: i32 = 13;
+const NOT_A_DIRECTORY: i32 = 20;
+
+/// Where `execvp` looks if there is no `PATH`.
+const USUAL_PATH: &[u8] = b"/bin:/usr/bin";
+
+/// Any number of strings, each with its zero. It refuses one that has a zero itself.
+#[derive(Drop)]
+pub(super) struct Strings {
+    bytes: Vec<u8>,
+    count: u32,
+}
+
+impl Strings {
+    pub(super) fn new() -> Strings {
+        Strings { bytes: Vec::new(), count: 0 }
+    }
+
+    pub(super) fn push(&mut self, text: &[u8]) -> io::Result<()> {
+        let Some(count) = self.count.checked_add(1) else {
+            return Err(Error::with_message(message!(InvalidInput, "too many arguments")));
+        };
+        check(text)?;
+        self.bytes.extend_from_bytes(text);
+        self.bytes.push(0);
+        self.count = count;
+        Ok(())
+    }
+
+    /// Adds an environment's entry, such as `LANG=C`.
+    fn push_variable(&mut self, name: &[u8], value: &[u8]) -> io::Result<()> {
+        check(name)?;
+        self.bytes.extend_from_bytes(name);
+        self.bytes.push(b'=');
+        self.push(value)
+    }
+
+    pub(super) fn bytes(&self) -> &[u8] {
+        self.bytes.as_slice()
+    }
+
+    pub(super) fn count(&self) -> u32 {
+        self.count
+    }
+}
+
+fn check(text: &[u8]) -> io::Result<()> {
+    if text.contains(&0) {
+        return Err(Error::with_message(message!(InvalidInput, "nul byte found in provided data")));
+    }
+    Ok(())
+}
+
+/// What a child's environment has besides this program's, or instead of it.
+#[derive(Clone, Drop)]
+pub(super) struct Changes {
+    is_cleared: bool,
+    /// Each name is here once, with no value if the child has no such variable.
+    variables: Vec<(OsString, Option<OsString>)>,
+}
+
+impl Changes {
+    pub(super) fn none() -> Changes {
+        Changes { is_cleared: false, variables: Vec::new() }
+    }
+
+    pub(super) fn set(&mut self, name: OsString, value: Option<OsString>) {
+        for change in self.variables.as_mut_slice() {
+            if change.0.as_encoded_bytes() == name.as_encoded_bytes() {
+                change.1 = value;
+                return;
+            }
+        }
+        self.variables.push((name, value));
+    }
+
+    pub(super) fn clear(&mut self) {
+        self.is_cleared = true;
+        self.variables.clear();
+    }
+
+    fn change(&self, name: &[u8]) -> Option<&Option<OsString>> {
+        for (own, value) in self.variables.as_slice() {
+            if own.as_encoded_bytes() == name {
+                return Some(value);
+            }
+        }
+        None
+    }
+
+    /// Adds the child's variables.
+    pub(super) fn add_to(&self, strings: &mut Strings) -> io::Result<()> {
+        if !self.is_cleared {
+            let mut inherited: Args = env::environment();
+            while let Some(entry) = inherited.next_bytes() {
+                if self.change(name_of(entry)).is_none() {
+                    strings.push(entry)?;
+                }
+            }
+        }
+        for (name, value) in self.variables.as_slice() {
+            if let Some(value) = value {
+                strings.push_variable(name.as_encoded_bytes(), value.as_encoded_bytes())?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The folders in which to look for a program, with colons between them.
+    fn path(&self) -> Option<&[u8]> {
+        match self.change(b"PATH") {
+            Some(Some(value)) => Some(value.as_encoded_bytes()),
+            Some(None) => None,
+            None if self.is_cleared => None,
+            None => env::var_bytes(b"PATH"),
+        }
+    }
+}
+
+/// An entry's text before the first `=` that isn't its first byte.
+fn name_of(entry: &[u8]) -> &[u8] {
+    let mut size = 1;
+    while size < entry.len() {
+        if entry[size] == b'=' {
+            return entry.split_at(size).0;
+        }
+        size += 1;
+    }
+    entry
+}
+
+/// The paths that a program's name may stand for, in the order to try them.
+#[derive(Drop)]
+pub(super) struct Candidates<'a> {
+    name: &'a [u8],
+    /// The folders that are left.
+    folders: Option<&'a [u8]>,
+    /// Whether the name is a path itself.
+    is_path: bool,
+    is_denied: bool,
+}
+
+impl<'a> Candidates<'a> {
+    pub(super) fn new(name: &'a [u8], changes: &'a Changes) -> io::Result<Candidates<'a>> {
+        check(name)?;
+        let is_path = name.is_empty() || name.contains(&b'/');
+        let folders = if is_path { Some(name) } else { Some(changes.path().unwrap_or(USUAL_PATH)) };
+        Ok(Candidates { name, folders, is_path, is_denied: false })
+    }
+
+    pub(super) fn next(&mut self) -> Option<Terminated> {
+        let folders = self.folders.take()?;
+        if self.is_path {
+            return Some(Terminated::of(self.name));
+        }
+
+        let mut folder = folders;
+        if let Some((first, later)) = crate::path::split_at_first(folders, b':') {
+            folder = first;
+            self.folders = Some(later);
+        }
+        let mut path = Vec::new();
+        path.extend_from_bytes(if folder.is_empty() { b"." } else { folder });
+        path.push(b'/');
+        path.extend_from_bytes(self.name);
+        Some(Terminated::of(path.as_slice()))
+    }
+
+    /// `Ok` if another candidate may still do, as after `execvp`.
+    pub(super) fn pass_over(&mut self, error: Error) -> io::Result<()> {
+        if self.is_path {
+            return Err(error);
+        }
+        match error.raw_os_error() {
+            Some(ACCESS_DENIED) => self.is_denied = true,
+            Some(NOT_FOUND | NOT_A_DIRECTORY | NAME_TOO_LONG) => {}
+            _ => return Err(error),
+        }
+        Ok(())
+    }
+
+    /// Why none of them did.
+    pub(super) fn failure(&self) -> Error {
+        Error::from_raw_os_error(if self.is_denied { ACCESS_DENIED } else { NOT_FOUND })
+    }
+}
+
+const NAME_TOO_LONG: i32 = 36;

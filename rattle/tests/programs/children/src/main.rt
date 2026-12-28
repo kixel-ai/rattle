@@ -1,0 +1,201 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Runs other programs, and checks what comes back. It returns the number of the first check that failed, or 0.
+//!
+//! Only another backend's runtime can start a process, so our own verdict is for this program's MIR.
+
+use std::io::{self, ErrorKind, Read, Write};
+use std::process::{Child, Command, Stdio};
+
+const SHELL: &str = "/bin/sh";
+
+/// A shell that runs this script. Only what each shell has built in is used.
+fn shell(script: &str) -> Command {
+    let mut command = Command::new(SHELL);
+    command.arg("-c").arg(script);
+    command
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn main() -> u8 {
+    let checks: [fn() -> io::Result<bool>; 12] = [
+        gives_output,
+        gives_codes,
+        changes_the_environment,
+        clears_the_environment,
+        talks_to_a_child,
+        kills_a_child,
+        polls_a_child,
+        reads_two_full_pipes,
+        finds_no_program,
+        refuses_zeros,
+        looks_in_the_path,
+        leaks_nothing,
+    ];
+    let mut number = 0;
+    for check in checks {
+        number += 1;
+        if !matches!(check(), Ok(true)) {
+            return number;
+        }
+    }
+    0
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn gives_output() -> io::Result<bool> {
+    let output = Command::new(SHELL)
+        .args(["-c", "echo \"$0 $1 $NAME\"; echo error >&2", "a b", ""])
+        .env("NAME", "x=y")
+        .stdout(Stdio::piped())
+        .output()?;
+    Ok(output.status.success() && output.stdout.as_slice() == b"a b  x=y\n" && output.stderr.as_slice() == b"error\n")
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn gives_codes() -> io::Result<bool> {
+    let failed = shell("exit 3").status()?;
+    let killed = shell("kill -TERM $$").status()?;
+    Ok(failed.code() == Some(3) && !failed.success() && killed.code().is_none() && killed.signal() == Some(15))
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn changes_the_environment() -> io::Result<bool> {
+    // The parent's own variables stay, but for those that are changed.
+    let mut command = shell("echo ${KEPT-none} ${CHANGED-none} ${REMOVED-none} ${BACK-none}");
+    command.env("CHANGED", "1").env("CHANGED", "2").env_remove("REMOVED").env_remove("BACK").env("BACK", "3");
+    let output = command.output()?;
+    Ok(output.stdout.as_slice() == b"inherited 2 none 3\n")
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn clears_the_environment() -> io::Result<bool> {
+    let output = shell("echo ${KEPT-none} ${EARLIER-none} $LATER").env("EARLIER", "1").env_clear().env("LATER", "2").output()?;
+    Ok(output.stdout.as_slice() == b"none none 2\n")
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn talks_to_a_child() -> io::Result<bool> {
+    let mut child = shell("while read -r line; do echo \"<$line>\"; done; echo end").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+    let (Some(mut input), Some(mut output)) = (child.stdin.take(), child.stdout.take()) else {
+        return Ok(false);
+    };
+    input.write_all(b"one\n")?;
+    let mut first = [0; 6];
+    output.read_exact(&mut first)?;
+    input.write_all(b"two\n")?;
+    // The child reads to the end only if no copy of this is left.
+    std::mem::drop(input);
+    let mut rest = Vec::new();
+    output.read_to_end(&mut rest)?;
+    Ok(first == *b"<one>\n" && rest.as_slice() == b"<two>\nend\n" && child.wait()?.success())
+}
+
+/// A child that runs until its input ends.
+#[partial]
+#[never_panics]
+#[unconfined]
+fn waiting() -> io::Result<Child> {
+    shell("read line").stdin(Stdio::piped()).spawn()
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn kills_a_child() -> io::Result<bool> {
+    let mut child = waiting()?;
+    child.kill()?;
+    let input = child.stdin.take();
+    let status = child.wait()?;
+    std::mem::drop(input);
+    // It is gone now, so nothing is signalled, and the status stays.
+    child.kill()?;
+    Ok(status.signal() == Some(9) && child.wait()? == status && child.try_wait()? == Some(status))
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn polls_a_child() -> io::Result<bool> {
+    let mut child = waiting()?;
+    let running = child.try_wait()?.is_none();
+    // `wait` closes the pipe, which ends the child's `read` with 1.
+    Ok(running && child.wait()?.code() == Some(1))
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn reads_two_full_pipes() -> io::Result<bool> {
+    // Each is more than a pipe holds, so a reader of one and then the other would wait forever.
+    let script = "x=0123456789abcdef; x=$x$x$x$x; x=$x$x$x$x; x=$x$x$x$x; i=0;
+        while [ $i != 100 ]; do echo $x >&2; i=$((i + 1)); done;
+        while [ $i != 0 ]; do echo $x; i=$((i - 1)); done";
+    let output = shell(script).output()?;
+    Ok(output.stdout.len() == 102_500 && output.stderr.len() == 102_500)
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn finds_no_program() -> io::Result<bool> {
+    Ok(fails_with(&mut Command::new("/no/such/program"), ErrorKind::NotFound)
+        && fails_with(&mut Command::new("no-such-program"), ErrorKind::NotFound)
+        && fails_with(&mut Command::new(""), ErrorKind::NotFound)
+        && fails_with(&mut Command::new("/"), ErrorKind::PermissionDenied))
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn refuses_zeros() -> io::Result<bool> {
+    Ok(fails_with(&mut Command::new("/bin/s\0h"), ErrorKind::InvalidInput)
+        && fails_with(shell("exit 0").arg("a\0b"), ErrorKind::InvalidInput)
+        && fails_with(shell("exit 0").env("a\0b", ""), ErrorKind::InvalidInput)
+        && fails_with(shell("exit 0").env("a", "\0"), ErrorKind::InvalidInput))
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn fails_with(command: &mut Command, kind: ErrorKind) -> bool {
+    matches!(command.status(), Err(error) if error.kind() == kind)
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn looks_in_the_path() -> io::Result<bool> {
+    let found = Command::new("sh").args(["-c", "exit 4"]).env("PATH", "/no/such/folder::/bin").status()?;
+    Ok(found.code() == Some(4) && fails_with(Command::new("sh").env("PATH", "/no/such/folder"), ErrorKind::NotFound))
+}
+
+/// A new descriptor has the lowest number that is free.
+#[partial]
+#[never_panics]
+#[unconfined]
+fn leaks_nothing() -> io::Result<bool> {
+    let before = std::io::pipe()?;
+    let mut count = 0;
+    while count != 20 {
+        shell("read line; echo $line").stdin(Stdio::piped()).output()?;
+        let _failed = Command::new("/no/such/program").stdin(Stdio::piped()).output();
+        count += 1;
+    }
+    let after = std::io::pipe()?;
+    use std::os::fd::AsRawFd;
+    Ok(after.0.as_raw_fd() == before.0.as_raw_fd() + 2)
+}

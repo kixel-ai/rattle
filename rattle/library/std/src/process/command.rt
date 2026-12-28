@@ -1,0 +1,301 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! What to run, and how.
+
+use crate::ffi::{AsOsStr, OsString};
+use crate::fmt::{self, Debug, Formatter};
+use crate::fs::path::Terminated;
+use crate::io::{self, PipeReader, PipeWriter, pipe};
+use crate::os::fd::OwnedFd;
+use crate::os::linux;
+use crate::process::child::{Child, ChildStderr, ChildStdin, ChildStdout, Output};
+use crate::process::strings::{Candidates, Changes, Strings};
+use crate::process::ExitStatus;
+use crate::vec::Vec;
+
+const AT_FDCWD: u32 = 0xffff_ff9c;
+const O_RDWR: u32 = 0o2;
+const O_CLOEXEC: u32 = 0x8_0000;
+
+/// A program to run, with its arguments, its environment and its standard streams.
+///
+/// Only a verdict with `--mir` takes a program that runs one, since our own backend can't start a process.
+#[derive(Clone, Drop)]
+pub struct Command {
+    program: OsString,
+    arguments: Vec<OsString>,
+    changes: Changes,
+    stdin: Option<Stdio>,
+    stdout: Option<Stdio>,
+    stderr: Option<Stdio>,
+}
+
+/// What a child has as one of its standard streams.
+#[derive(Clone, Copy, Debug)]
+pub struct Stdio(Kind);
+
+#[derive(Clone, Copy, Debug)]
+enum Kind {
+    Inherit,
+    Piped,
+    Null,
+}
+
+impl Stdio {
+    /// The same stream as this program's.
+    pub const fn inherit() -> Stdio {
+        Stdio(Kind::Inherit)
+    }
+
+    /// A new pipe, whose other end the `Child` has.
+    pub const fn piped() -> Stdio {
+        Stdio(Kind::Piped)
+    }
+
+    /// `/dev/null`.
+    pub const fn null() -> Stdio {
+        Stdio(Kind::Null)
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    fn for_input(self) -> io::Result<(Source, Option<PipeWriter>)> {
+        match self.0 {
+            Kind::Inherit => Ok((Source::Inherited, None)),
+            Kind::Null => Ok((Source::Own(open_null()?), None)),
+            Kind::Piped => {
+                let (reader, writer) = pipe()?;
+                Ok((Source::Own(OwnedFd::from(reader)), Some(writer)))
+            }
+        }
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    fn for_output(self) -> io::Result<(Source, Option<PipeReader>)> {
+        match self.0 {
+            Kind::Inherit => Ok((Source::Inherited, None)),
+            Kind::Null => Ok((Source::Own(open_null()?), None)),
+            Kind::Piped => {
+                let (reader, writer) = pipe()?;
+                Ok((Source::Own(OwnedFd::from(writer)), Some(reader)))
+            }
+        }
+    }
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn open_null() -> io::Result<OwnedFd> {
+    OwnedFd::from_answer(linux::openat(AT_FDCWD, b"/dev/null\0", O_RDWR | O_CLOEXEC, 0))
+}
+
+/// The descriptor that a child's stream is copied from. This program closes its own once the child has it.
+enum Source {
+    Inherited,
+    Own(OwnedFd),
+}
+
+impl Source {
+    /// `stream` is the number that the child knows it by.
+    fn number(&self, stream: u32) -> u32 {
+        match self {
+            Source::Inherited => stream,
+            Source::Own(it) => it.descriptor,
+        }
+    }
+}
+
+impl Drop for Source {
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    fn drop(&mut self);
+}
+
+impl Command {
+    /// A name with no slash is looked for in the folders of the child's `PATH`.
+    pub fn new<S: AsOsStr + Drop>(program: S) -> Command {
+        Command {
+            program: program.as_ref().to_os_string(),
+            arguments: Vec::new(),
+            changes: Changes::none(),
+            stdin: None,
+            stdout: None,
+            stderr: None,
+        }
+    }
+
+    pub fn arg<S: AsOsStr + Drop>(&mut self, argument: S) -> &mut Command {
+        self.arguments.push(argument.as_ref().to_os_string());
+        self
+    }
+
+    #[partial]
+    pub fn args<I, S>(&mut self, arguments: I) -> &mut Command
+    where
+        I: IntoIterator<Item = S>,
+        I::IntoIter: Drop,
+        S: AsOsStr + Drop,
+    {
+        for argument in arguments {
+            self.arguments.push(argument.as_ref().to_os_string());
+        }
+        self
+    }
+
+    pub fn env<K: AsOsStr + Drop, V: AsOsStr + Drop>(&mut self, name: K, value: V) -> &mut Command {
+        self.changes.set(name.as_ref().to_os_string(), Some(value.as_ref().to_os_string()));
+        self
+    }
+
+    #[partial]
+    pub fn envs<I, K, V>(&mut self, variables: I) -> &mut Command
+    where
+        I: IntoIterator<Item = (K, V)>,
+        I::IntoIter: Drop,
+        K: AsOsStr + Drop,
+        V: AsOsStr + Drop,
+    {
+        for (name, value) in variables {
+            self.changes.set(name.as_ref().to_os_string(), Some(value.as_ref().to_os_string()));
+        }
+        self
+    }
+
+    pub fn env_remove<K: AsOsStr + Drop>(&mut self, name: K) -> &mut Command {
+        self.changes.set(name.as_ref().to_os_string(), None);
+        self
+    }
+
+    /// The child gets only the variables that are set after this.
+    pub fn env_clear(&mut self) -> &mut Command {
+        self.changes.clear();
+        self
+    }
+
+    pub fn stdin(&mut self, stream: Stdio) -> &mut Command {
+        self.stdin = Some(stream);
+        self
+    }
+
+    pub fn stdout(&mut self, stream: Stdio) -> &mut Command {
+        self.stdout = Some(stream);
+        self
+    }
+
+    pub fn stderr(&mut self, stream: Stdio) -> &mut Command {
+        self.stderr = Some(stream);
+        self
+    }
+
+    /// Starts the program. A stream that wasn't chosen is this program's own.
+    ///
+    /// It fails if the program can't be run, or if the program's name, an argument or a variable has a zero.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn spawn(&mut self) -> io::Result<Child> {
+        self.start(Stdio::inherit(), Stdio::inherit())
+    }
+
+    /// Runs the program to its end.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn status(&mut self) -> io::Result<ExitStatus> {
+        self.spawn()?.wait()
+    }
+
+    /// Runs the program to its end, and collects what it writes. By default it reads nothing.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn output(&mut self) -> io::Result<Output> {
+        self.start(Stdio::null(), Stdio::piped())?.wait_with_output()
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    fn start(&self, input: Stdio, output: Stdio) -> io::Result<Child> {
+        let mut strings = Strings::new();
+        strings.push(self.program.as_encoded_bytes())?;
+        for argument in self.arguments.as_slice() {
+            strings.push(argument.as_encoded_bytes())?;
+        }
+        let argument_count = strings.count();
+        self.changes.add_to(&mut strings)?;
+        let candidates = Candidates::new(self.program.as_encoded_bytes(), &self.changes)?;
+
+        let (stdin, writer) = self.stdin.unwrap_or(input).for_input()?;
+        let (stdout, reader) = self.stdout.unwrap_or(output).for_output()?;
+        let (stderr, error_reader) = self.stderr.unwrap_or(output).for_output()?;
+        let streams = [stdin.number(0), stdout.number(1), stderr.number(2)];
+        let process = run_first(candidates, strings.bytes(), argument_count, streams)?;
+        Ok(Child::new(
+            process,
+            writer.map(ChildStdin),
+            reader.map(ChildStdout),
+            error_reader.map(ChildStderr),
+        ))
+    }
+}
+
+/// Runs the first candidate that is there.
+#[partial]
+#[never_panics]
+#[unconfined]
+fn run_first(
+    mut candidates: Candidates<'_>,
+    strings: &[u8],
+    argument_count: u32,
+    streams: [u32; 3],
+) -> io::Result<OwnedFd> {
+    while let Some(path) = candidates.next() {
+        match run(path, strings, argument_count, streams) {
+            Ok(process) => return Ok(process),
+            Err(error) => candidates.pass_over(error)?,
+        }
+    }
+    Err(candidates.failure())
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn run(
+    path: Terminated,
+    strings: &[u8],
+    argument_count: u32,
+    streams: [u32; 3],
+) -> io::Result<OwnedFd> {
+    let path = path.accepted()?;
+    let list = if strings.is_empty() { None } else { Some(strings) };
+    let [stdin, stdout, stderr] = streams;
+    OwnedFd::from_answer(linux::spawn_child(
+        path.as_slice(),
+        list,
+        strings.len(),
+        argument_count,
+        stdin,
+        stdout,
+        stderr,
+    ))
+}
+
+/// The program and its arguments, as for a shell but with Rust's quotes.
+impl Debug for Command {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        self.program.fmt(f)?;
+        for argument in self.arguments.as_slice() {
+            f.write_str(" ")?;
+            argument.fmt(f)?;
+        }
+        Ok(())
+    }
+}

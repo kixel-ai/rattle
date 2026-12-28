@@ -5,6 +5,7 @@
 
 mod assembling;
 pub(crate) mod assuming;
+mod children;
 mod layer;
 pub(crate) mod owners;
 mod quoting;
@@ -31,7 +32,9 @@ use crate::link::routines::Routines;
 use crate::link::slices::{add_slices, cut_to_slices};
 use crate::select::find_missing;
 use crate::target::{all_for_the_build, for_the_build};
-use crate::verdict::staged::{Host, define_crates, is_verified, program_path, quote_limits};
+use crate::verdict::staged::{
+    Host, calls_of, define_crates, is_verified, program_path, quote_limits,
+};
 use crate::{Error, Prover, Theorem};
 use antt::{Interface, Later, Module, Project, StoredInterface, Term};
 use base::{ItemId, ItemPath, Name};
@@ -48,29 +51,36 @@ pub struct Verdict<level l> logic l {
     crates: Vec<Unit>,
     main: ItemId,
     limits: CompilationConfig,
+    starts_children: bool,
     uses_avx512: bool,
     assembly: Vec<Named<Vec<u8>>>,
     references: Unit,
     kept: Vec<Name>,
     axioms: Vec<String>,
     pub ghost was_checked: {
-        ∥ (WasChecked {l}) crates main limits uses_avx512
+        ∥ (WasChecked {l}) crates main limits starts_children uses_avx512
           (map (λ it. (it.id, it.item)) assembly) axioms ∥₁
     },
 }
 
 impl Prover {
     /// Each theorem comes after those of its crate's dependencies. `proved` has each crate's interface.
+    ///
+    /// Only for another backend may `allows_children` be true, since ours can't start a process.
     pub fn check_program(
         &self,
         mut theorems: Vec<Theorem>,
         proved: &[StoredInterface],
         main_crate: &str,
         limits: CompilationConfig,
+        allows_children: bool,
         allows_avx512: bool,
     ) -> Result<Verdict, Vec<Error>>
         panics_only_if { AnttMayPanic }
-        ensures { IfOk result λ it. allows_avx512 ≡ false → it.uses_avx512 ≡ false }
+        ensures avx512 { IfOk result λ it. allows_avx512 ≡ false → it.uses_avx512 ≡ false }
+        ensures children {
+            IfOk result λ it. allows_children ≡ false → it.starts_children ≡ false
+        }
     {
         owners::check_program(&theorems)?;
         cut_to_slices(&mut theorems);
@@ -80,6 +90,7 @@ impl Prover {
             return Err(missing);
         }
 
+        let starts_children = children::check(&theorems, allows_children)?;
         let stacked = stack(&theorems)?;
         let added = find_added(&stacked).map_err(|error| vec![error])?;
         let mut project = self.project();
@@ -102,6 +113,7 @@ impl Prover {
             &assembled,
             main_crate,
             limits,
+            starts_children,
             uses_avx512,
         );
         project.add_module(program_path(), program);
@@ -117,6 +129,7 @@ impl Prover {
             crates: mir_of(layers),
             main: main_of(main_crate),
             limits,
+            starts_children,
             uses_avx512,
             assembly: assembling::code_of(assembled),
             references: routines.references(),
@@ -182,6 +195,14 @@ impl Verdict {
         ensures { result ≡ self.now.limits }
     {
         self.limits
+    }
+
+    /// Whether it may start another process, so that only another backend can compile it.
+    #[total]
+    pub fn starts_children(&self) -> bool
+        ensures { result ≡ self.now.starts_children }
+    {
+        self.starts_children
     }
 
     /// Whether the machine code may use AVX-512.
@@ -294,6 +315,7 @@ fn main_of(main_crate: &str) -> ItemId
 
 /// `theorem : IsVerified x86_64 limits linux_calls linux_loader code main main-guarantee`
 ///
+/// If the program starts processes, that has `calls_with_children` in place of `linux_calls`.
 /// With machine code, it is `IsVerifiedWith routines` of the same.
 #[never_panics]
 fn program_theorem<level l>(
@@ -304,13 +326,14 @@ fn program_theorem<level l>(
     routines: &[Assembled],
     main_crate: &str,
     limits: CompilationConfig,
+    starts_children: bool,
     uses_avx512: bool,
 ) -> Module
     logic l
     ensures stated {
         (IsStated {l})
           (definitions_of result)
-          ((statement {l}) (length routines.now) limits ((backward {l}) (path_of {l}) layers.now []) main_crate.now)
+          ((statement {l}) (length routines.now) limits starts_children ((backward {l}) (path_of {l}) layers.now []) main_crate.now)
     }
     ensures assembled {
         0 < length routines.now
@@ -321,17 +344,18 @@ fn program_theorem<level l>(
     program.take_level();
     let host = Host {
         limits,
+        starts_children,
         has_routines: !routines.is_empty(),
         has_imports: false,
     };
 
-    let about = statement(routines, Term::Innermost(0), main_crate, limits);
+    let about = statement(routines, Term::Innermost(0), main_crate, &host);
     define_crates(&mut program, theorems, added);
     let proof = is_verified(&mut program, stacked, main_crate, &host);
     let carried = quoting::carry(&mut program, layers, Term::lambda("code", about), proof);
     all_for_the_build(&mut program);
 
-    let stated = statement(routines, quoting::code(layers), main_crate, limits);
+    let stated = statement(routines, quoting::code(layers), main_crate, &host);
     let (stated, proof) = (for_the_build(stated), for_the_build(carried));
     assembling::define(&mut program, routines, uses_avx512);
     program.define_opaque("theorem", stated, proof, None);
@@ -355,11 +379,12 @@ fn statement<level l>(
     routines: &[Assembled],
     code: Term,
     main_crate: &str,
-    limits: CompilationConfig,
+    host: &Host,
 ) -> Term
     logic l
     ensures {
-        term_of result ≡ (statement_of {l}) (length routines.now) limits (term_of code) main_crate.now
+        term_of result
+        ≡ (statement_of {l}) (length routines.now) host.now.limits host.now.starts_children (term_of code) main_crate.now
     }
 {
     let contracts = ItemPath::root("Rattle")
@@ -367,8 +392,8 @@ fn statement<level l>(
         .child("contracts");
     claim(routines)
         .apply(cite("RattleLanguage", "Target", "x86_64"))
-        .apply(quote_limits(limits))
-        .apply(cite("RattleLinux", "SystemCalls", "linux_calls"))
+        .apply(quote_limits(host.limits))
+        .apply(calls_of(host.starts_children))
         .apply(cite("RattleLinuxInputs", "Inputs", "linux_loader"))
         .apply(code)
         .apply(quote_id(main_of(main_crate)))

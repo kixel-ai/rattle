@@ -30,7 +30,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ limit stdlib additions stric
 
 - [Add crypto SIMD (AES, SHA-512) and tested-retention zeroize_bytes MIR ops](/quest/m1/crypto-simd-and-zeroize-mir-ops.md) - zero-axiom secret wiping replacing unmodeled `volatile` (`#1773`)
 - [Optimize RawMap (HashMap) to a single heap allocation](/quest/m4/hashmap-single-alloc.md) - complementary `m4` stdlib performance quest
-- [Add narrow modeled external-child std::process::Command](/quest/m4/std-process-command.md) - modeled zero-axiom child spawning replacing unproved `std::process` (`#1768`)
 
 ## Hosts
 

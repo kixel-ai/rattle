@@ -55,7 +55,7 @@ fn probe(file: u32, bytes: &mut Vec<u8>) -> Result<usize, Errno>
 #[partial]
 #[never_panics]
 #[unconfined]
-fn read_more(file: u32, bytes: &mut Vec<u8>) -> Result<usize, Errno>
+pub(crate) fn read_more(file: u32, bytes: &mut Vec<u8>) -> Result<usize, Errno>
     ensures { specs.streams.Appends bytes.old bytes.new (specs.io.described result λ errno. errno.field-0) }
 
     always io { specs.io.Own (specs.descriptors.ReadsSome file io.old) io.log }

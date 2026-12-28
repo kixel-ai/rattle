@@ -13,12 +13,14 @@ sed "s|: \"\.|: \"$signatures/.|; s|RattleLinuxSignatures|Calls|; s|\"mounts\": 
   "$signatures/antt-project.json" > "$project/antt-project.json"
 cat > "$project/src/Lib.antt" << END
 from Prim.Native.String use String
+from RattleLinuxSignatures.Children use child_shapes
 from RattleLinuxSignatures.Shapes use Test, shapes
 from RattleLinuxSignatures.Signatures use starts, test_of
 from RattleSpecs.SystemCalls use CallSignature
-from std.List use List, [], map, ◌∷◌
+from std.List use List, [], map, ◌++◌, ◌∷◌
 abbrev calls : List (String × CallSignature)
-calls = map (λ (it : String × (Test → CallSignature)). (it.0, it.1 (test_of it.0))) shapes
+calls = map (λ (it : String × (Test → CallSignature)). (it.0, it.1 (test_of it.0)))
+    (shapes ++ child_shapes)
 abbrev with_starts : List String
 with_starts = map (λ (it : String × _). it.0) starts
 END
@@ -303,8 +305,11 @@ add_parameter() {
 
 unsafety() { case $call in close | close_range | dup2 | dup3) printf 'unsafe ' ;; esac; }
 
-# Only Signals::new blocks signals, since it knows that no thread has started.
-if_private() { [ $call != rt_sigprocmask_block ] || printf "$1"; }
+# Only Signals::new blocks signals, since it knows that no thread has started. Only a Child may pass its
+# descriptor to the calls on another process: kill_child on one of pidfd_open's could signal this one.
+if_private() {
+  case $call in rt_sigprocmask_block | spawn_child | wait_child | kill_child) printf "$1" ;; esac
+}
 
 # collect FUNCTION PARAMETER..: calls the function with what the parameters add.
 collect() {
@@ -519,7 +524,7 @@ names=$(grep -oP '^ *pub \K[\w-]+-by_hand' proofs/System/Linux/Wrappers.antt)
 sed -zi "s/\(Linux.Wrappers {𝓁} use\)[^\n]*\(\n [^\n]*\)*/\1 $(joined ', ' $names)/" proofs/Lib.antt
 table=../../tests/programs/linux/unclaimed/proofs/Table.antt
 replace $table "
-is_current : map (λ (it : String × _). it.0) shapes ≡
+is_current : map (λ (it : String × _). it.0) (shapes ++ child_shapes) ≡
 $(fmt -w 100 <<< "    $(list $(each '"%s"' $(cut -d ' ' -f 1 <<< "$calls")))")
 is_current = refl"
 antt fmt proofs/Lib.antt

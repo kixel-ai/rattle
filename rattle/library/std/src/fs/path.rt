@@ -12,7 +12,7 @@ const NAME_TOO_LONG: i32 = 36;
 
 /// A path as Linux takes it. One that is refused becomes the empty path, which names no file.
 #[derive(Drop)]
-pub(super) struct Terminated {
+pub(crate) struct Terminated {
     string: Vec<u8>,
     refusal: Option<Error>,
 }
@@ -31,7 +31,7 @@ impl Terminated {
         Terminated::of(path.to_path().as_slice())
     }
 
-    pub(super) fn of(text: &[u8]) -> Terminated
+    pub(crate) fn of(text: &[u8]) -> Terminated
         ensures is_string { specs.fs.IsString result.string }
         ensures if_valid { specs.fs.IsPath text.now → (result.refusal ≡ None) × (text.now ++ [ 0 ] ≡ result.string) }
     {
@@ -76,7 +76,7 @@ impl Terminated {
     }
 
     /// The string, for `os::linux`, unless it was refused.
-    pub(super) fn accepted(self) -> io::Result<Vec<u8>>
+    pub(crate) fn accepted(self) -> io::Result<Vec<u8>>
         requires { specs.fs.IsString self.string }
         ensures { (bytes : List ℕ) → result ≡ Ok bytes → specs.linux.is_string bytes ≡ true }
     {

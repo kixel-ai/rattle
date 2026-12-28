@@ -26,6 +26,7 @@ use runtime::RuntimeConfig;
 use std::fs::File;
 use std::io;
 
+/// Our own runtime starts no process, and the compiler's theorem is about programs that start none.
 #[never_panics]
 #[unconfined]
 pub fn write_executable(
@@ -34,7 +35,9 @@ pub fn write_executable(
     ids: Ids,
     config: RuntimeConfig,
     pool: &Pool,
-) -> Result<(), String> {
+) -> Result<(), String>
+    requires { verdict.now.starts_children ≡ false }
+{
     let bytes = executable(arguments, verdict, config, pool)?;
     ids.with_own()?;
 
@@ -79,7 +82,8 @@ where
     sparse_file::write_rope(file, bytes)
 }
 
-/// For another backend. It is trusted that the file has the verdict's crates, `main` and limits.
+/// For another backend. It is trusted that the file has the verdict's crates, `main` and limits. If the
+/// verdict's `starts_children`, that backend's runtime has to offer `calls_with_children`.
 #[never_panics]
 #[unconfined]
 pub fn write_mir(arguments: &Arguments<'_>, verdict: Verdict, ids: Ids) -> Result<(), String> {

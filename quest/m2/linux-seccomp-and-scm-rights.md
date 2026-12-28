@@ -4,7 +4,7 @@
 
 Expose proven, additive `std::os::linux` wrappers for two security and IPC primitives already modeled in `x86-model/x86-user`—a sound, restricted typed `seccomp` filter builder (for self-sandboxing relays and untrusted media decoders in `moq`, `kodecs`, and `klaw` without allowing filters to forge `SECCOMP_RET_ERRNO | 0` success or break runtime syscalls) and `AF_UNIX` `SCM_RIGHTS` file-descriptor passing with `MSG_CMSG_CLOEXEC` and full descriptor-table accounting (for multi-process privilege separation and zero-downtime socket handoff)—with zero new axioms.
 
-Non-goals: exposing raw arbitrary BPF `seccomp` bytecode (which could return `SECCOMP_RET_ERRNO | 0` and violate output-buffer contracts or deny runtime syscalls), duplicating general `sendmsg`/`recvmsg` cmsg control-buffer framing owned by [`/quest/m1/linux-cmsg-and-batched-udp.md`](/quest/m1/linux-cmsg-and-batched-udp.md) (`PR #25`), adding `SECCOMP_RET_USER_NOTIF` supervisor loops, or spawning child processes (owned by [`/quest/m4/std-process-command.md`](/quest/m4/std-process-command.md)).
+Non-goals: exposing raw arbitrary BPF `seccomp` bytecode (which could return `SECCOMP_RET_ERRNO | 0` and violate output-buffer contracts or deny runtime syscalls), duplicating general `sendmsg`/`recvmsg` cmsg control-buffer framing owned by [`/quest/m1/linux-cmsg-and-batched-udp.md`](/quest/m1/linux-cmsg-and-batched-udp.md) (`PR #25`), adding `SECCOMP_RET_USER_NOTIF` supervisor loops, or spawning child processes (`std::process::Command` does that, in [`rattle/library/std/src/process/`](/rattle/library/std/src/process/)).
 
 ## Plan
 
@@ -32,7 +32,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ expose `seccomp` and `AF_UNI
 ## Related
 
 - [mir2llvm: hosted Linux runtime support for io_uring, SCM_RIGHTS, and std::process::Command](https://github.com/kixel-ai/rattle2/issues/597) - companion `rattle2` `hosted.c` support for `SCM_RIGHTS`
-- [Add narrow modeled external-child std::process::Command](/quest/m4/std-process-command.md) - complementary `m4` privilege-separation/process-spawning quest
 
 ## Hosts
 

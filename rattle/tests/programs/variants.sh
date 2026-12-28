@@ -29,6 +29,7 @@ for test in $(find "$here" -path '*/proofs/Guarantee.antt'); do
 done
 edited=()
 theorem_options=()
+slices_library=yes
 verdict_options=()
 
 # Each crate's one dependency besides the library's crates.
@@ -108,16 +109,31 @@ build_crate() {
         proving_step theorem $1 "${theorem_options[@]}" $source $contracts $(antt_files $1/specs --spec) $proofs
     else
         proving_step contracts $1 $source $contracts $(antt_files $1/specs --antt) $impls &&
-            proving_step theorem $1 $source $contracts --contracts "$out/$name.contracts" $proofs &&
+            proving_step theorem $1 $(is_sliced $name && echo --sliced) $source $contracts --contracts "$out/$name.contracts" $proofs &&
             proving_step typing $1 $(outputs contracts --contracts $(below $1)) "$out/$name.theorem"
     fi
+}
+
+is_sliced() {
+    [[ $slices_library && ,$standard, == *,$1,* ]]
+}
+
+# linked NAME... A sliced crate's typing step writes only that it passed, so a verdict takes its theorem.
+linked() {
+    for name; do
+        if is_sliced $name; then
+            echo "$out/$name.theorem"
+        else
+            echo "$out/$name.typing"
+        fi
+    done
 }
 
 build() {
     local name=${1##*/}
 
     build_crate $1 &&
-        proving_step verdict $1 "${verdict_options[@]}" $(outputs typing "" $(below $1)) "$out/$name.theorem"
+        proving_step verdict $1 "${verdict_options[@]}" $(linked $(below $1)) "$out/$name.theorem"
 }
 
 restore() {
@@ -703,6 +719,7 @@ scripts=$(dirname "$0")
 source "$scripts/allowing/variants.sh"
 source "$scripts/assuming/variants.sh"
 source "$scripts/cells/variants.sh"
+source "$scripts/children/variants.sh"
 source "$scripts/counter/guard_variants.sh"
 source "$scripts/importing/variants.sh"
 source "$scripts/inputs/variants.sh"
@@ -1160,7 +1177,7 @@ check_impl_trait() {
 
 cp -r $here "$work/original"
 step logic core "${logic[@]}"
-# These aren't sliced here, so this is also the test that the whole library links.
+# As in the library's build files, a program gets only what it reaches.
 for crate in $(below std) std; do build_crate $crate; done
 
 for fact in mapping_uses thread_uses; do
@@ -1173,6 +1190,17 @@ if grep -rh '#\[system_call' "$here/core/src" | grep -v '"report"'; then
     echo "core may ask its host only to report a panic"
     exit 1
 fi
+
+# With no slices, a program gets the whole library, so this tests that all of that links. It can start processes,
+# which no executable of ours may.
+check_whole_library() {
+    slices_library=
+    for crate in $(below std) std; do build_crate $crate || return; done
+
+    fails hello 'an executable with the whole library' 'starts a process or controls one'
+    verdict_options=(--mir)
+    proves hello 'the whole library, for another backend'
+}
 
 # Each program gets its own copy, so that several are checked at once and one failure hides no other's.
 check_in_copy() {
@@ -1187,7 +1215,7 @@ check_in_copy() {
     touch "$work/passed"
 }
 
-programs=${VARIANTS:-"quadratic vec counter promised guard endless dekker queue cat echo variable cp linux replace cancel later separate families shapes lending steps triples marks allowing local destructors set allocator chosen noting writers operations boxes macros hello pointers lent_fields any impl_trait keyed text tied asm_identity assuming importing"}
+programs=${VARIANTS:-"quadratic vec counter promised guard endless dekker queue cat echo variable cp linux replace cancel later separate families shapes lending steps triples marks allowing local destructors set allocator chosen noting writers operations boxes macros hello pointers lent_fields any impl_trait keyed text tied asm_identity assuming importing children whole_library"}
 for program in $programs; do
     while (($(jobs -r | wc -l) >= 4)); do wait -n || true; done
     check_in_copy $program > "$work/$program.log" 2>&1 &

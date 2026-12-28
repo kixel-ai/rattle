@@ -18,7 +18,7 @@ use proof_terms::{Goal, Proof, SharedGoal};
 use statements::Inferred;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// A goal of a function whose goals are answered one at a time.
+/// One answer, either to a single goal or to the whole record of goals.
 #[derive(Drop)]
 struct Tried {
     /// Where antt reports the tactic's call.
@@ -27,7 +27,7 @@ struct Tried {
     text: String,
     /// The source file of a hand answer. Its original diagnostic stays at that location.
     written: Option<u32>,
-    /// Its name and whether it takes a record, unless the generator has its answer.
+    /// A single goal's name and whether it takes a record, unless the generator has its answer.
     open: Option<(String, bool)>,
     /// antt's reason, once the call has failed.
     refusal: Option<String>,
@@ -109,7 +109,7 @@ impl Answers {
         needs: &mut Module,
     ) {
         let (id, name) = (function.id(), function.name());
-        let is_whole = self.written.contains_key(&String::from(name));
+        let whole = self.written.get(&String::from(name)).map(|(_, file)| *file);
         let answers_any = self.answers_any(name, &proof.each_goal);
 
         if !proof.each_goal.is_empty() && keeps_goals_unasked(plan, id) {
@@ -143,7 +143,23 @@ impl Answers {
                 claim,
                 Some(location),
             );
-            if is_whole || !is_proved {
+            if !is_proved {
+                continue;
+            }
+            if let Some(file) = whole {
+                // A single declaration answers the whole record. Its errors
+                // need not name a particular field, so show the record once.
+                if goals.is_empty() {
+                    goals.push(Tried {
+                        key,
+                        written: Some(file),
+                        known_text: String::new(),
+                        text: proof.goals.clone(),
+                        open: None,
+                        refusal: None,
+                        lacks_tactic: false,
+                    });
+                }
                 continue;
             }
 
@@ -200,7 +216,7 @@ impl Answers {
         self.attempts.push(Attempt {
             name: Name::new(name),
             location,
-            given_text: proof.given_text.clone(),
+            given_text: if whole.is_some() { String::new() } else { proof.given_text.clone() },
             goals,
             skeleton: Some(Skeleton::of(function, proof)),
         });
@@ -390,10 +406,14 @@ impl Answers {
                     for attempt in &mut self.attempts {
                         let name = attempt.name.as_str();
                         for goal in &mut attempt.goals {
-                            if goal.written == Some(location.file())
-                                && let Some((part, _)) = &goal.open
-                                && *declaration == format!("{name}-{part}")
-                            {
+                            if goal.written != Some(location.file()) {
+                                continue;
+                            }
+                            let matches = match &goal.open {
+                                Some((part, _)) => *declaration == format!("{name}-{part}"),
+                                None => declaration.as_str() == name,
+                            };
+                            if matches {
                                 goal.refusal = Some(message.clone());
                                 return false;
                             }

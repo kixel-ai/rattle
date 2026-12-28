@@ -116,6 +116,10 @@ fn items() {
         "Trait [A] [ghost c: { x };];",
     );
     check(
+        "trait A: spec { fn f(); } trait B: C + total_if + always { fn g(); }",
+        "Trait [A] [fn f();];Trait [B] [fn g();];",
+    );
+    check(
         "impl<T> !A for *mut T { type B = u8; }",
         "Impl [*mut T] [type B = u8;];",
     );
@@ -339,6 +343,7 @@ fn an_item_in_a_body_ends_where_it_would_in_a_file() {
     check_in_body("const A: S = if b { S { c } } else { d };");
     check_in_body("#[derive(Clone)] pub(crate) struct S([u8; 2]);");
     check_in_body("struct spec {}");
+    check_in_body("trait A: spec {}");
     check_in_body("const fn f<const N: usize>() -> A<{ N }, { 1 }> where T: B, {}");
     check_in_body("unsafe fn f() requires { a } total_if { b } ensures c { d } {}");
     check_in_body("impl<const N: usize> A for *const B {}");

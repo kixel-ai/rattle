@@ -18,7 +18,7 @@ from Rattle.syntax.specs.TheConstants use operator-ASSIGNMENT as ASSIGNMENT
 from Rattle.syntax.types use
     End, Identifier, Lifetime, Number, OpenBlockLike, OpenExpression, OpenPath, OpenType, Quoted
 from RattleLemmas.Text use codes
-from std.Bool use Bool, true
+from std.Bool use Bool, false, true
 from std.List use List, []
 from std.Option use none as None, some as Some
 
@@ -59,14 +59,15 @@ binder =
 abbrev pub at_logic : Test
 at_logic = at_word (codes "logic") and second_is Identifier
 
-abbrev pub at_bound : Test
-at_bound =
+-- No clause may follow a trait's supertraits, so there a clause's word is a trait's name.
+abbrev pub at_bound : (supertraits : Bool) → Test
+at_bound supertraits =
     at Lifetime
     or next "("
     or next "?"
     or next "for" and non (second_is Quoted)
     or next "use" and second "<"
-    or at_plain_path and non at_clause and non at_logic
+    or at_plain_path and (holds supertraits or non at_clause) and non at_logic
 
 abbrev pub captures : Rule (List Text)
 captures =
@@ -85,8 +86,12 @@ bound =
     ∣ "(" ⇒ trait_bound ~ ")"
     ∣ trait_bound
 
-unfoldable pub bounds : Rule (Ast (Sort.many Sort.bound))
-bounds = while at_bound (bound <· separator "+" (non at_bound))
+unfoldable pub bounds_of : (supertraits : Bool) → Rule (Ast (Sort.many Sort.bound))
+bounds_of supertraits =
+    while (at_bound supertraits) (bound <· separator "+" (non (at_bound supertraits)))
+
+abbrev pub bounds : Rule (Ast (Sort.many Sort.bound))
+bounds = bounds_of false
 
 unfoldable pub argument : Rule (Ast Sort.argument)
 argument =

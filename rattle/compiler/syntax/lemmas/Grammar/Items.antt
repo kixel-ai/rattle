@@ -42,7 +42,7 @@ from Rattle.syntax.types use
     Mod, Mut, OpenBrace, Pound, Question, Quoted, Semicolon, Static, Struct, Trait, TypeKeyword,
     Underscore, Use, form-Form as Form, token-TokenKind as TokenKind
 from RattleLemmas.Tests use if◌then◌else◌
-from std.Bool use false
+from std.Bool use false, true
 from std.Option use get_or, none as None
 from std.Path use refl
 
@@ -56,7 +56,7 @@ trait_item = node Form.Trait (
     expect Trait
     >> token Identifier
     >> generic_list
-    >> optional_bounds
+    >> optional_bounds true
     >> where_clause
     >> item_list)
 
@@ -111,7 +111,7 @@ type_alias = node Form.TypeAlias (
     expect TypeKeyword
     >> token Identifier
     >> generic_list
-    >> optional_bounds
+    >> optional_bounds false
     >> where_clause
     >> optional Eq ty
     >> where_clause

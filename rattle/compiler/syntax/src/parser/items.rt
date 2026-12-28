@@ -471,7 +471,7 @@ fn trait_item<'src>(parser: &mut Parser<'src>, tasks: &mut Pending<ItemTask<'src
     parser.expect(Trait);
     parser.token(Identifier);
     generic_list(parser);
-    optional_bounds(parser);
+    optional_bounds(parser, true);
     where_clause(parser);
     tasks.push(ItemTask::Close(start, Form::Trait));
     item_list(parser, tasks);
@@ -556,7 +556,7 @@ fn type_alias(parser: &mut Parser<'_>)
     parser.expect(TypeKeyword);
     parser.token(Identifier);
     generic_list(parser);
-    optional_bounds(parser);
+    optional_bounds(parser, false);
     where_clause(parser);
     if parser.eat(Eq) {
         parser.run(Task::Type)

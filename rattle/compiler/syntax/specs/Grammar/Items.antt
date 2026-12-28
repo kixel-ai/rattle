@@ -9,8 +9,8 @@ from Rattle.syntax.specs.Grammar.Expressions use
     at_asm, at_macro_rules, clauses, condition, pattern_parameter
 from Rattle.syntax.specs.Grammar.Patterns use alternative
 from Rattle.syntax.specs.Grammar.Types use
-    angle_comma, argument, at_angle_end, at_logic, binder, bounds, closing_angle, expr, path, trait,
-    type
+    angle_comma, argument, at_angle_end, at_logic, binder, bounds, bounds_of, closing_angle, expr, path,
+    trait, type
 from Rattle.syntax.specs.Grammar.Words use
     abi, antt, at_pin, at_plain_path, borrow_access, hinted, identifier, lifetime, name, value_name
 from Rattle.syntax.specs.Hints use at_hinted_call, at_tool
@@ -51,6 +51,9 @@ attributes = while (next "#") attribute
 
 abbrev pub maybe_bounds : Rule (Ast (Sort.many Sort.bound))
 maybe_bounds = ":" ⇒ bounds ∣ is Ast.nil
+
+abbrev pub supertraits : Rule (Ast (Sort.many Sort.bound))
+supertraits = ":" ⇒ bounds_of true ∣ is Ast.nil
 
 abbrev pub at_level : Test
 at_level = at_word (codes "level") and second_is Identifier
@@ -209,7 +212,7 @@ declaration =
     "fn" ⇒ function None
     ∣ "struct" ⇒ struct
     ∣ "enum" ⇒ is Ast.enum_item · identifier · generics · predicates ~ "{" · list variant "}"
-    ∣ "trait" ⇒ is Ast.trait_item · identifier · generics · maybe_bounds · predicates · members
+    ∣ "trait" ⇒ is Ast.trait_item · identifier · generics · supertraits · predicates · members
     ∣ when (next "impl") impl
     ∣ "type" ⇒ is Ast.type_alias
         · identifier

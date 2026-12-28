@@ -29,9 +29,10 @@ from Rattle.syntax.specs.Notation use ◌<·◌
 from Rattle.syntax.types use
     And, CloseParen, Colon, Comma, Const, Eq, Fn, Identifier, Lifetime, Lt, Mut, OpenParen,
     SelfValue, Semicolon, Where, form-Form as Form
+from std.Bool use Bool, false
 
-abbrev pub optional_bounds : Rule
-optional_bounds = optional Colon bound_list
+abbrev pub optional_bounds : (supertraits : Bool) → Rule
+optional_bounds supertraits = optional Colon (bound_list supertraits)
 
 abbrev pub const_default : Rule
 const_default = optional Eq generic_argument
@@ -39,7 +40,7 @@ const_default = optional Eq generic_argument
 abbrev generic_steps : Rule
 generic_steps = marked λ start.
     attribute_list
-    >> (at Lifetime ⇒ keep >> optional_bounds >> close start Form.LifetimeParameter
+    >> (at Lifetime ⇒ keep >> optional_bounds false >> close start Form.LifetimeParameter
         ∣ after Const (
             token Identifier
             >> expect Colon
@@ -47,7 +48,10 @@ generic_steps = marked λ start.
             >> const_default
             >> close start Form.ConstParameter)
         ∣ at_level ⇒ skip >> token Identifier >> close start Form.LevelParameter
-        ∣ token Identifier >> optional_bounds >> optional Eq ty >> close start Form.TypeParameter)
+        ∣ token Identifier
+          >> optional_bounds false
+          >> optional Eq ty
+          >> close start Form.TypeParameter)
 
 generic_gives : Gives generic_steps (as_a Sort.generic) G.generic
 unfolding G.generic
@@ -175,7 +179,7 @@ predicate_steps = marked λ start.
     ∣ binder
       >> (at Lifetime ⇒ keep ∣ ty)
       >> expect Colon
-      >> bound_list
+      >> bound_list false
       >> close start Form.Predicate
 
 predicate_gives : Gives predicate_steps (as_a Sort.predicate) G.predicate

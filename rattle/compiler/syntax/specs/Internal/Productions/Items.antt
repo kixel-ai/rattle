@@ -26,7 +26,7 @@ from Rattle.syntax.types use
     Mod, Mut, OpenBrace, OpenBracket, OpenParen, OpenPath, Pound, Pub, Question, Quoted, SelfValue,
     Semicolon, Star, Static, Struct, Trait, TypeKeyword, Underscore, Unsafe, Use, Where,
     form-Form as Form, token-TokenKind as TokenKind
-from std.Bool use false
+from std.Bool use Bool, false, true
 
 abbrev pub attribute_name : Rule
 attribute_name =
@@ -50,8 +50,8 @@ attributes = while (at Pound) attribute
 unfoldable pub attribute_list : Rule
 attribute_list = node Form.List attributes
 
-unfoldable pub optional_bounds : Rule
-optional_bounds = optional Colon bound_list
+unfoldable pub optional_bounds : (supertraits : Bool) → Rule
+optional_bounds supertraits = optional Colon (bound_list supertraits)
 
 abbrev pub const_default : Rule
 const_default = optional Eq generic_argument
@@ -59,7 +59,7 @@ const_default = optional Eq generic_argument
 unfoldable pub generic : Rule
 generic = marked λ start.
     attribute_list
-    >> (at Lifetime ⇒ keep >> optional_bounds >> close start Form.LifetimeParameter
+    >> (at Lifetime ⇒ keep >> optional_bounds false >> close start Form.LifetimeParameter
         ∣ after Const (
             token Identifier
             >> expect Colon
@@ -67,7 +67,10 @@ generic = marked λ start.
             >> const_default
             >> close start Form.ConstParameter)
         ∣ at_level ⇒ skip >> token Identifier >> close start Form.LevelParameter
-        ∣ token Identifier >> optional_bounds >> optional Eq ty >> close start Form.TypeParameter)
+        ∣ token Identifier
+          >> optional_bounds false
+          >> optional Eq ty
+          >> close start Form.TypeParameter)
 
 abbrev pub generics : Rule
 generics = until at_angle_end (generic >> angle_comma)
@@ -82,7 +85,7 @@ predicate = marked λ start.
     ∣ binder
       >> (at Lifetime ⇒ keep ∣ ty)
       >> expect Colon
-      >> bound_list
+      >> bound_list false
       >> close start Form.Predicate
 
 unfoldable pub where_comma : Rule
@@ -210,7 +213,7 @@ trait_item = node Form.Trait (
     expect Trait
     >> token Identifier
     >> generic_list
-    >> optional_bounds
+    >> optional_bounds true
     >> where_clause
     >> item_list)
 
@@ -239,7 +242,7 @@ type_alias = node Form.TypeAlias (
     expect TypeKeyword
     >> token Identifier
     >> generic_list
-    >> optional_bounds
+    >> optional_bounds false
     >> where_clause
     >> optional Eq ty
     >> where_clause

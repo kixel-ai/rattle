@@ -8,7 +8,9 @@
 use alloc::collections::VecDeque as AllocDeque;
 use core::hash::FoldState;
 use std::alloc::Global;
-use std::collections::{HashMap, TryReserveError, VecDeque};
+use std::collections::hash_map::Entry;
+use std::collections::{HashMap, HashSet, TryReserveError, VecDeque};
+use std::string::TryFromUtf8Error;
 
 fn refused(result: Result<(), TryReserveError>) -> bool {
     result.is_err()
@@ -72,6 +74,35 @@ fn hashed() -> bool {
         && HashMap::<u8, u8>::try_with_capacity(usize::MAX).is_err()
 }
 
+fn entered() -> bool {
+    let Ok(mut map) = HashMap::<u8, u8>::try_with_capacity(0) else { return false };
+    let Ok(Entry::Vacant(entry)) = map.try_entry(1) else { return false };
+    entry.insert(2);
+    let Ok(Entry::Occupied(entry)) = map.try_entry(1) else { return false };
+    if entry.remove() != 2 || !map.is_empty() {
+        return false;
+    }
+
+    let Ok(mut set) = HashSet::<u8>::try_with_capacity(1) else { return false };
+    set.try_insert(3) == Ok(true) && set.try_insert(3) == Ok(false) && set.contains(&3)
+        && set.try_reserve(9).is_ok() && refused(set.try_reserve(usize::MAX))
+        && HashSet::<u8>::try_with_capacity(usize::MAX).is_err()
+}
+
+fn text() -> bool {
+    let Ok(mut made) = String::try_with_capacity(2) else { return false };
+    let Ok(copied) = String::try_from_utf8(b"text") else { return false };
+    let Err(TryFromUtf8Error::Invalid(_)) = String::try_from_utf8(b"te\xff") else { return false };
+    made.try_push_str("text").is_ok() && made == copied && String::try_with_capacity(usize::MAX).is_err()
+        && String::try_with_capacity_in(usize::MAX, Global).is_err()
+}
+
+fn boxed() -> bool {
+    let Ok(one) = Box::<[u64; 4]>::try_new_zeroed() else { return false };
+    let Ok(other) = Box::<u8, Global>::try_new_zeroed_in(Global) else { return false };
+    one[3] == 0 && *other == 0
+}
+
 fn zeros() -> bool {
     let Ok(values) = Vec::<u32>::try_zeroed(3) else { return false };
     let Ok(one) = Vec::<bool>::try_one_zeroed() else { return false };
@@ -88,5 +119,8 @@ fn main() -> u8
     if !ring() { return 3; }
     if !hashed() { return 4; }
     if !zeros() { return 5; }
+    if !entered() { return 6; }
+    if !text() { return 7; }
+    if !boxed() { return 8; }
     0
 }

@@ -19,20 +19,25 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 ## Migrating from an older compiler
 
-`./bootstrap.sh COMPILER` has `COMPILER` build stage 1, so its front end has to know every intrinsic that `library/core` calls. A change that adds an intrinsic therefore takes two commits: one that teaches the front ends its name (`compiler/lower` and `../reference`), and a later one that calls it from `core`. A compiler from before both can build only the first. Without an argument, `bootstrap.sh` needs none of these steps, since AnTT and the reference front end of the same commit build stage 1.
+`./bootstrap.sh COMPILER` has `COMPILER` build stage 1, so its front end has to know every intrinsic, lang item and built-in macro that `library/core` uses. A change that adds one therefore takes two commits: one that teaches the front ends its name (`compiler` and `../reference`), and a later one that uses it in `core`. A compiler from before both can build only the first. Without an argument, `bootstrap.sh` needs none of these steps, since AnTT and the reference front end of the same commit build stage 1.
 
 | Compiler built from | Steps |
 |---|---|
-| `b3c879a96` or later | `./bootstrap.sh COMPILER` |
-| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then use that compiler for the newer commit |
+| `ea8c8d3d2` or later | `./bootstrap.sh COMPILER` |
+| `b3c879a96` or later, but before `ea8c8d3d2` | Build `ea8c8d3d2` first, then use that compiler for the newer commit |
+| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96`, then `ea8c8d3d2` with that compiler, and then the newer commit with the last one |
 
-`b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature` in `library/core/src/num/unsigned/carryless.rt`. To migrate, run this from `rattle/`, with an absolute path for `OLD`:
+`b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature` in `library/core/src/num/unsigned/carryless.rt`.
+
+`ea8c8d3d2` is the last commit of [#30](https://github.com/kixel-ai/rattle/pull/30) before `core` has the lang item `moved` and calls the built-in `include_bytes`. An older compiler stops in stage 1 at the crate `core`, with `error: unknown lang item` in `library/core/src/mem/packed.rt`.
+
+To migrate past one such commit, run this from `rattle/`, with its hash for `STEP` and an absolute path for `OLD`:
 
 ```sh
-git worktree add --detach ../../rattle-b3c879a96 b3c879a96
-../../rattle-b3c879a96/rattle/bootstrap.sh OLD
-./bootstrap.sh ../../rattle-b3c879a96/rattle/build/rattle
-git worktree remove --force ../../rattle-b3c879a96
+git worktree add --detach ../../rattle-STEP STEP
+../../rattle-STEP/rattle/bootstrap.sh OLD
+./bootstrap.sh ../../rattle-STEP/rattle/build/rattle
+git worktree remove --force ../../rattle-STEP
 ```
 
 Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on the source, so the result is also the same file, byte for byte, as `./bootstrap.sh` without an argument makes from that commit.

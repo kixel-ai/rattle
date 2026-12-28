@@ -6,7 +6,8 @@
 use crate::marker::PhantomData;
 
 /// The bytes of a `T`, aligned only as an `E` is. If the `packed` allows less alignment than a number
-/// needs, the compiler gives that field this type, and calls `From` to read and to write it.
+/// needs, the compiler gives that field this type, and calls `From` to read and to write it. What is read is
+/// what was written, by these two contracts.
 #[lang = "moved"]
 #[derive(Drop)]
 #[repr(C)]
@@ -22,7 +23,9 @@ macro_rules! integers {
     ($bits_of:path, $of_bits:path: $($T:ident $bytes:literal $width:path),*) => {$(
         impl<E> From<$T> for Moved<$T, E, $bytes> {
             ghost from_gives = {
-                λ value it. it.bytes ≡ specs.bits.little_endian $bytes ( $bits_of ( $width usize_bits) value)
+                λ value it.
+                  (it.bytes ≡ specs.bits.little_endian $bytes ( $bits_of ( $width usize_bits) value))
+                  × ( $of_bits ( $width usize_bits) (specs.bits.of_little_endian it.bytes) ≡ value)
             };
 
             #[inline]
@@ -70,7 +73,9 @@ macro_rules! floats {
     ($($T:ident $bytes:literal $bits_of:path, $of_bits:path);*) => {$(
         impl<E> From<$T> for Moved<$T, E, $bytes> {
             ghost from_gives = {
-                λ value it. it.bytes ≡ specs.bits.little_endian $bytes ( $bits_of value)
+                λ value it.
+                  (it.bytes ≡ specs.bits.little_endian $bytes ( $bits_of value))
+                  × ( $of_bits (specs.bits.of_little_endian it.bytes) ≡ value)
             };
 
             #[inline]

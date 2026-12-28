@@ -211,6 +211,14 @@ back (it ∷ rest) (is_byte, are_bytes) =
     let high : (it + 256 * n) / 256 ≡ n = omega only is_byte in
     ap₂ ◌∷◌ low (ap (little_endian (length rest)) high ∙ back rest are_bytes)
 
+pub joined_again : (count n : ℕ) → n < 2 ^ (8 * count) → of_little_endian (little_endian count n) ≡ n
+joined_again zero n fits = omega
+joined_again (suc count) n fits =
+    let more : 2 ^ (8 * suc count) ≡ 2 ^ (8 * count) * 256 =
+      ap (λ it. 2 ^ it) omega ∙ pow-add 2 (8 * count) 8 in
+    let less : n / 256 < 2 ^ (8 * count) = omega in
+    ap (λ it. n % 256 + 256 * it) (joined_again count (n / 256) less) ∙ omega
+
 -- From that index on, the list's elements are these.
 abbrev pub Are : (list : List ℕ) (index : ℕ) → List ℕ → Type 0
 Are list index [] = length list ≡ index

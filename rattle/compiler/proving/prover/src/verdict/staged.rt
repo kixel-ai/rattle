@@ -130,8 +130,8 @@ pub fn is_verified(
         // By `refl` alone, each function would be sought in the list of stand-ins.
         let code = cite("RattleGuarantees", "Crates", "all_code").apply(linked_code(host));
         if host.has_imports {
-            // The conditional theorem is about MIR. Check direct calls for the backend too.
-            let indexed = cite("RattleSwapping", "Linking", "indexed").apply(stand_ins());
+            // Imported methods have MIR adapters. Only machine code needs direct calls.
+            let indexed = cite("RattleSwapping", "Linking", "indexed").apply(own("routines"));
             let direct = cite("RattleSwapping", "Linking", "PointsPast").apply(indexed).apply(code);
             by_refl(program, "are_only_called", direct);
         } else {

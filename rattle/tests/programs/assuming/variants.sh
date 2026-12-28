@@ -58,6 +58,18 @@ check_assuming() {
     cp "$out/core.theorem" "$out/core.typing"
     check_hosted_asm
 
+    # Imported methods have MIR adapters. Only the assembled routine needs a direct call.
+    edit "$source" 'fn main' "$(sed -n '/^#\[total\]/,/^}/p' "$here/asm_identity/src/main.rt")"$'\n\nfn main'
+    edit "$source" '{ 42 }' '{ same(42) }'
+    cp "$here/asm_identity/specs/Lib.antt" "$here/assuming/specs/Lib.antt"
+    edited+=(assuming/proofs/Lib.antt)
+    sed 's/Rattle\.asm_identity/Rattle.assuming/' "$here/asm_identity/proofs/Lib.antt" > "$here/assuming/proofs/Lib.antt"
+    proves assuming 'a verified routine beside a foreign type with an imported drop'
+    rm "$here/assuming/specs/Lib.antt"
+    local status=0
+    "$out/assuming.verdict" || status=$?
+    [[ $status == 42 ]]
+
     edit $source 'second(7, 84)' 'second(8, 85)'
     proves assuming 'another dividend'
     grep -q 'axiom numbers::last' "$out/assuming.verdict.axioms"

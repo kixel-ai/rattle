@@ -8,8 +8,10 @@ from Prim.Native.Nat use ℕ
 use Rattle.core.contracts {𝓁} as contracts
 use Rattle.core.crate.goals {𝓁} as goals
 from Rattle.core.crate.proofs.Numbers.Simd.Views {𝓁} use owns_vectors
+from Rattle.core.crate.proofs.Numbers.Simd.UnsignedLanes {𝓁} use
+    numbers, numbers_in, numbers_short, one_read, vector_has_type
 from Rattle.core.crate.proofs.Numbers.Simd.ByteLanes {𝓁} use
-    numbers, numbers_in, numbers_short, one_read, u8_lanes, vector, vector_has_type,
+    u8_lanes, vector,
     enc_round_planned, enc_last_planned, dec_round_planned, dec_last_planned, imc_planned, keygen_assist_planned
 use Rattle.core.crate.src
 from Rattle.core.specs.Lemmas.Written use with_clause
@@ -82,8 +84,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (λ others nans.
             enc_round_planned (context_for X.frame) (with_known A others) ty nans state key
               is_v is_w (reads_v others) (reads_w others))
-          (vector_has_type (aes.enc_round (numbers v) (numbers w))
-            (aes.enc_round_bytes (numbers v) (numbers w) (numbers_short is_w)))
+          (vector_has_type u8 refl (aes.enc_round (numbers v) (numbers w))
+            (aes.enc_round_bytes (numbers v) (numbers w) (numbers_short u8 refl is_w)))
 
     do_enc_last : {ty : Ty} {state key : Operand} {v w : Value}
         → Receives 16 ty
@@ -98,8 +100,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (λ others nans.
             enc_last_planned (context_for X.frame) (with_known A others) ty nans state key
               is_v is_w (reads_v others) (reads_w others))
-          (vector_has_type (aes.enc_last (numbers v) (numbers w))
-            (aes.enc_last_bytes (numbers v) (numbers w) (numbers_short is_w)))
+          (vector_has_type u8 refl (aes.enc_last (numbers v) (numbers w))
+            (aes.enc_last_bytes (numbers v) (numbers w) (numbers_short u8 refl is_w)))
 
     do_dec_round : {ty : Ty} {state key : Operand} {v w : Value}
         → Receives 16 ty
@@ -114,8 +116,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (λ others nans.
             dec_round_planned (context_for X.frame) (with_known A others) ty nans state key
               is_v is_w (reads_v others) (reads_w others))
-          (vector_has_type (aes.dec_round (numbers v) (numbers w))
-            (aes.dec_round_bytes (numbers v) (numbers w) (numbers_short is_w)))
+          (vector_has_type u8 refl (aes.dec_round (numbers v) (numbers w))
+            (aes.dec_round_bytes (numbers v) (numbers w) (numbers_short u8 refl is_w)))
 
     do_dec_last : {ty : Ty} {state key : Operand} {v w : Value}
         → Receives 16 ty
@@ -130,8 +132,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (λ others nans.
             dec_last_planned (context_for X.frame) (with_known A others) ty nans state key
               is_v is_w (reads_v others) (reads_w others))
-          (vector_has_type (aes.dec_last (numbers v) (numbers w))
-            (aes.dec_last_bytes (numbers v) (numbers w) (numbers_short is_w)))
+          (vector_has_type u8 refl (aes.dec_last (numbers v) (numbers w))
+            (aes.dec_last_bytes (numbers v) (numbers w) (numbers_short u8 refl is_w)))
 
     do_imc : {ty : Ty} {state : Operand} {v : Value}
         → Receives 16 ty
@@ -145,7 +147,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (λ others nans.
             imc_planned (context_for X.frame) (with_known A others) ty nans state
               is_v (reads_v others))
-          (vector_has_type (aes.imc (numbers v))
+          (vector_has_type u8 refl (aes.imc (numbers v))
             (aes.imc_bytes (numbers v)))
 
     do_keygen_assist : {ty : Ty} {state rc : Operand} {v w : Value}
@@ -161,8 +163,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (λ others nans.
             keygen_assist_planned (context_for X.frame) (with_known A others) ty nans state rc
               is_v is_w (reads_v others) (reads_w others))
-          (vector_has_type (aes.keygen_assist (numbers v) (number_of (scalar_model w)))
-            (aes.keygen_assist_bytes (numbers v) (number_of (scalar_model w)) (one_read is_w).1))
+          (vector_has_type u8 refl (aes.keygen_assist (numbers v) (number_of (scalar_model w)))
+            (aes.keygen_assist_bytes (numbers v) (number_of (scalar_model w)) (one_read u8 refl is_w).1))
 
   pub simd-aes-enc_round-by_hand : goals.simd-aes-enc_round
   simd-aes-enc_round-by_hand G B x uses _ _ =

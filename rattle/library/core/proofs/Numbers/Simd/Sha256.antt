@@ -8,9 +8,10 @@ from Prim.Native.Nat use ℕ
 use Rattle.core.contracts {𝓁} as contracts
 use Rattle.core.crate.goals {𝓁} as goals
 from Rattle.core.crate.proofs.Numbers.Simd.Views {𝓁} use owns_vectors
+from Rattle.core.crate.proofs.Numbers.Simd.UnsignedLanes {𝓁} use
+    numbers, numbers_in, numbers_short, vector_has_type
 from Rattle.core.crate.proofs.Numbers.Simd.Words {𝓁} use
-    numbers, numbers_in, numbers_short, rounds_planned, rounds_short, schedule_planned,
-    schedule_short, u32_lanes, vector, vector_has_type
+    rounds_planned, rounds_short, schedule_planned, schedule_short, u32_lanes, vector
 use Rattle.core.crate.src
 from Rattle.core.specs.Lemmas.Written use with_clause
 from RattleAssertions.Assertion {𝓁} use Resources
@@ -76,8 +77,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (λ others nans.
             rounds_planned (context_for X.frame) (with_known A others) ty nans state words is_v is_w
               (reads_v others) (reads_w others))
-          (vector_has_type (rounds (numbers v) (numbers w))
-            (rounds_short (numbers v) (numbers w) (numbers_short is_v)))
+          (vector_has_type u32 refl (rounds (numbers v) (numbers w))
+            (rounds_short (numbers v) (numbers w) (numbers_short u32 refl is_v)))
 
     four_words : {ty : Ty} {earlier : Operand} {v : Value}
         → Receives 4 ty
@@ -90,7 +91,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (λ others nans.
             schedule_planned (context_for X.frame) (with_known A others) ty nans earlier is_v
               (reads_v others))
-          (vector_has_type (schedule (numbers v)) (schedule_short (numbers v)))
+          (vector_has_type u32 refl (schedule (numbers v)) (schedule_short (numbers v)))
 
   pub simd-sha256-rounds-by_hand : goals.simd-sha256-rounds
   simd-sha256-rounds-by_hand G B x uses _ _ =

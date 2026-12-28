@@ -3,104 +3,34 @@
 
 -- Reading byte vectors and interpreting one AES operation on their lanes.
 mod ByteLanes {𝓁} where
-from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌^◌
+from Prim.Native.Nat use ℕ
 from RattleDenotation.Context use Context, as_number
 from RattleDenotation.Expressions use Locals, read
 use RattleDenotation.Aes as aes
-from RattleDenotation.Vectors use as_vector, just, just_numbers, plan_for, read_exact
-from RattleIntegers.Integer use pos
-from RattleLanguage.Options use bind, only_if, traverse
+from RattleDenotation.Vectors use just, just_numbers, plan_for
+from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use Operand, Ty, aes_enc_round, aes_enc_last, aes_dec_round, aes_dec_last, aes_imc, aes_keygen_assist, u8
 from RattleLanguage.Types use Concrete, Declarations
-from RattleLanguage.Value use Value, int
+from RattleLanguage.Value use Value
 from RattleOwnership.Model use number_of
 from RattleOwnership.References use scalar_model
-from RattleOwnership.Values use HasLayout, HasType, int_type, integer_of, or_else
-from RattleSep.Places.Typing use int_typed
-from RattleSep.Statements.Lanes {𝓁} use IsVector, lane_list, vector_of, vector_type, vector_typed
+from RattleOwnership.Values use HasType, int_type
 from RattleSep.Statements.Operands {𝓁} use bind_as
-from RattleSep.Statements.Scalars use typed_int
+from RattleSep.Statements.Lanes {𝓁} use IsVector, vector_type
 from RattleSep.Statements.Vectors {𝓁} use PlanGives
-from Rattle.core.crate.proofs.Numbers.Integers.Unsigned use below, fits_word
-from native.Bool use eqb
-from native.List use get_elem?, get_or, length
-from std.Bool use true
-from std.List use List, [], map, ◌∷◌
+use Rattle.core.crate.proofs.Numbers.Simd.UnsignedLanes {𝓁} as lanes
+from Rattle.core.crate.proofs.Numbers.Simd.UnsignedLanes {𝓁} use numbers, words_read
+from std.List use List, []
 from std.Option use some
-from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
 abbrev pub u8_lanes : ℕ → Concrete
 u8_lanes = vector_type (Ty.int u8)
 
--- The numbers in a vector's lanes, as its contract sees them.
-abbrev pub numbers : Value → List ℕ
-numbers v = map number_of (map scalar_model (lane_list v))
-
-abbrev pub numbers_in :
-    ⦃D : Declarations⦄ {lane : Ty} {count : ℕ} {v : Value} → IsVector lane count v → List ℕ
-numbers_in {v} _ = numbers v
-
--- The vector of these numbers.
 abbrev pub vector : (count : ℕ) → List ℕ → Value
-vector count all = vector_of (Ty.int u8) count λ i. int u8 (pos (get_or all i 0))
-
-abbrev pub AreShort : List ℕ → Type 0
-AreShort all = (i : ℕ) → get_or all i 0 < 2 ^ 8
-
-abbrev at : List Value → ℕ → Value
-at values i = or_else Value.unit (get_elem? values i)
+vector = lanes.vector u8
 
 mod _ ⦃D : Declarations⦄ where
-  pub one_read : {v : Value}
-      → HasType (int_type u8) v
-      → (as_number u8 v ≡ some (number_of (scalar_model v))) × number_of (scalar_model v) < 2 ^ 8
-  one_read {v} typed =
-      let (is_int, inside) = typed_int typed in
-      let (is_pos, small) = below u8 (integer_of v) refl inside in
-      let is = is_int ∙ ap (int u8) is_pos in
-      (ap (as_number u8) is ∙ ap (λ w. some (number_of (scalar_model w))) (sym is_int),
-        subst (λ w. number_of (scalar_model w) < 2 ^ 8) (sym is_int) small)
-
-  all_read : (values : List Value)
-      → ((i : ℕ) → i < length values → HasType (int_type u8) (at values i))
-      → let all = map number_of (map scalar_model values) in
-        (traverse (as_number u8) values ≡ some all) × (length all ≡ length values) × AreShort all
-  all_read [] _ = (refl, refl, λ _. omega only)
-  all_read (first ∷ rest) typed =
-      let one = one_read (typed 0 (omega only)) in
-      let others = all_read rest λ i small. typed (suc i) (omega only small) in
-      (λ i. bind (one.0 i) λ n. bind (others.0 i) λ more. some (n ∷ more), ap suc others.1,
-        elim [ zero ↦ one.1 | suc i ↦ others.2 i ])
-
-  mod _ {count : ℕ} {v : Value} (it : IsVector (Ty.int u8) count v) where
-    lanes_read :
-        (traverse (as_number u8) (lane_list v) ≡ some (numbers v))
-        × (length (numbers v) ≡ length (lane_list v))
-        × AreShort (numbers v)
-    lanes_read =
-        all_read (lane_list v) λ i small. (it.each i (subst (λ n. i < n) it.counted small)).1
-
-    pub numbers_short : AreShort (numbers v)
-    numbers_short = lanes_read.2
-
-    pub words_read : (context : Context) (locals : Locals) (ty : Ty) (nans : ℕ) (source : Operand)
-        → read context locals source ≡ some v
-        → read_exact context locals ty nans u8 count source ≡ some (numbers v)
-    words_read context locals ty nans source is_v =
-        let counted : eqb (length (numbers v)) count ≡ true =
-          grind_qf only (lanes_read.1, it.counted) in
-        bind_as (λ all. only_if (eqb (length all) count) all)
-          (bind_as (λ found. traverse (as_number u8) found.values) (bind_as as_vector is_v ∙ it.is)
-            ∙ lanes_read.0)
-        ∙ λ i. only_if (counted i) (numbers v)
-
-  pub vector_has_type : {count : ℕ} (all : List ℕ)
-      → AreShort all
-      → HasLayout (u8_lanes count)
-      → HasType (u8_lanes count) (vector count all)
-  vector_has_type all short laid =
-      vector_typed _ laid λ i _. int_typed u8 _ (fits_word u8 refl (get_or all i 0) (short i))
-
   mod _ (context : Context) (locals : Locals) (ty : Ty) (nans : ℕ) where
     pub enc_round_planned : {v w : Value} (state key : Operand)
         → IsVector (Ty.int u8) 16 v
@@ -112,8 +42,8 @@ mod _ ⦃D : Declarations⦄ where
     enc_round_planned {v} {w} state key is_v is_w reads_v reads_w =
         let result = vector 16 (aes.enc_round (numbers v) (numbers w)) in
         let planned : plan_for context locals ty nans (aes_enc_round state key) ≡ just result =
-          λ i. bind (words_read is_v context locals ty nans state reads_v i) λ all.
-            bind (words_read is_w context locals ty nans key reads_w i) λ more. just_numbers u8 (aes.enc_round all more) in
+          λ i. bind (words_read u8 refl is_v context locals ty nans state reads_v i) λ all.
+            bind (words_read u8 refl is_w context locals ty nans key reads_w i) λ more. just_numbers u8 (aes.enc_round all more) in
         subst (λ plan. PlanGives plan [] result) (sym planned) refl
 
     pub enc_last_planned : {v w : Value} (state key : Operand)
@@ -126,8 +56,8 @@ mod _ ⦃D : Declarations⦄ where
     enc_last_planned {v} {w} state key is_v is_w reads_v reads_w =
         let result = vector 16 (aes.enc_last (numbers v) (numbers w)) in
         let planned : plan_for context locals ty nans (aes_enc_last state key) ≡ just result =
-          λ i. bind (words_read is_v context locals ty nans state reads_v i) λ all.
-            bind (words_read is_w context locals ty nans key reads_w i) λ more. just_numbers u8 (aes.enc_last all more) in
+          λ i. bind (words_read u8 refl is_v context locals ty nans state reads_v i) λ all.
+            bind (words_read u8 refl is_w context locals ty nans key reads_w i) λ more. just_numbers u8 (aes.enc_last all more) in
         subst (λ plan. PlanGives plan [] result) (sym planned) refl
 
     pub dec_round_planned : {v w : Value} (state key : Operand)
@@ -140,8 +70,8 @@ mod _ ⦃D : Declarations⦄ where
     dec_round_planned {v} {w} state key is_v is_w reads_v reads_w =
         let result = vector 16 (aes.dec_round (numbers v) (numbers w)) in
         let planned : plan_for context locals ty nans (aes_dec_round state key) ≡ just result =
-          λ i. bind (words_read is_v context locals ty nans state reads_v i) λ all.
-            bind (words_read is_w context locals ty nans key reads_w i) λ more. just_numbers u8 (aes.dec_round all more) in
+          λ i. bind (words_read u8 refl is_v context locals ty nans state reads_v i) λ all.
+            bind (words_read u8 refl is_w context locals ty nans key reads_w i) λ more. just_numbers u8 (aes.dec_round all more) in
         subst (λ plan. PlanGives plan [] result) (sym planned) refl
 
     pub dec_last_planned : {v w : Value} (state key : Operand)
@@ -154,8 +84,8 @@ mod _ ⦃D : Declarations⦄ where
     dec_last_planned {v} {w} state key is_v is_w reads_v reads_w =
         let result = vector 16 (aes.dec_last (numbers v) (numbers w)) in
         let planned : plan_for context locals ty nans (aes_dec_last state key) ≡ just result =
-          λ i. bind (words_read is_v context locals ty nans state reads_v i) λ all.
-            bind (words_read is_w context locals ty nans key reads_w i) λ more. just_numbers u8 (aes.dec_last all more) in
+          λ i. bind (words_read u8 refl is_v context locals ty nans state reads_v i) λ all.
+            bind (words_read u8 refl is_w context locals ty nans key reads_w i) λ more. just_numbers u8 (aes.dec_last all more) in
         subst (λ plan. PlanGives plan [] result) (sym planned) refl
 
     pub imc_planned : {v : Value} (state : Operand)
@@ -166,7 +96,7 @@ mod _ ⦃D : Declarations⦄ where
     imc_planned {v} state is_v reads_v =
         let result = vector 16 (aes.imc (numbers v)) in
         let planned : plan_for context locals ty nans (aes_imc state) ≡ just result =
-          λ i. bind (words_read is_v context locals ty nans state reads_v i) λ all.
+          λ i. bind (words_read u8 refl is_v context locals ty nans state reads_v i) λ all.
             just_numbers u8 (aes.imc all) in
         subst (λ plan. PlanGives plan [] result) (sym planned) refl
 
@@ -180,6 +110,6 @@ mod _ ⦃D : Declarations⦄ where
     keygen_assist_planned {v} {w} state rc is_v is_w reads_v reads_w =
         let result = vector 16 (aes.keygen_assist (numbers v) (number_of (scalar_model w))) in
         let planned : plan_for context locals ty nans (aes_keygen_assist state rc) ≡ just result =
-          λ i. bind (words_read is_v context locals ty nans state reads_v i) λ all.
-            bind ((bind_as (as_number u8) reads_w ∙ (one_read is_w).0) i) λ more. just_numbers u8 (aes.keygen_assist all more) in
+          λ i. bind (words_read u8 refl is_v context locals ty nans state reads_v i) λ all.
+            bind ((bind_as (as_number u8) reads_w ∙ (lanes.one_read u8 refl is_w).0) i) λ more. just_numbers u8 (aes.keygen_assist all more) in
         subst (λ plan. PlanGives plan [] result) (sym planned) refl

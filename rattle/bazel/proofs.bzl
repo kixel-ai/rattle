@@ -10,7 +10,7 @@ changes which thread locals a function needs.
 """
 
 load(":checked.bzl", "CHECKED_ATTRIBUTES", "actions_for")
-load(":limits.bzl", "PROOF_LIMIT_ATTRIBUTES", "limit_words")
+load(":limits.bzl", "PROOF_LIMIT_ATTRIBUTES", "limit_words", "proof_limit_words")
 load(":logic.bzl", "LogicInfo", unchecked_logic = "logic")
 load(":malloc.bzl", "MALLOC_TUNING")
 
@@ -145,7 +145,7 @@ def _prover_action(ctx, step, logic, output, threads, arguments, inputs, other_o
 
 def limits_for(ctx, step):
     """A crate with `needs_type_depth` is proved at that depth, so changing the build's doesn't prove it again."""
-    return limit_words(ctx, ctx.attr.needs_type_depth if step in ("contracts", "theorem") else -1)
+    return limit_words(ctx, ctx.attr.needs_type_depth if step in ("contracts", "theorem") else -1) + proof_limit_words(ctx)
 
 def _checked(target):
     if not target[LogicInfo].checked:
@@ -312,7 +312,7 @@ def _checked_logic_impl(ctx):
     actions_for(ctx).run_shell(
         command = "\n".join(["set -e"] + lines + ['exec %s "$@"' % ctx.executable._rattle.path]),
         tools = [ctx.executable._rattle],
-        **_prover_action(ctx, "logic", logic, output, threads = 1 if ctx.attr.base else 8, arguments = limit_words(ctx), inputs = bases)
+        **_prover_action(ctx, "logic", logic, output, threads = 1 if ctx.attr.base else 8, arguments = proof_limit_words(ctx), inputs = bases)
     )
     return [
         DefaultInfo(files = depset([output])),

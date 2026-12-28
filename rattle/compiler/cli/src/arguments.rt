@@ -623,7 +623,7 @@ impl<'a> Arguments<'a> {
             "--processor" => self.uses_avx512 = parse_processor(value)?,
             "--foreign-stack" => self.foreign_stack = parse_size(value)?,
             "--threads" => self.threads = Some(parse_count(value)?),
-            "--max-proof-steps" => self.proof_steps = Some(parse_proof_steps(value)?),
+            "--max-proof-steps" => self.proof_steps = parse_proof_steps(value)?,
             "--seed" => self.seed = Some(parse_amount(value)?),
             _ => set_effort(&mut self.effort, option, value)?,
         }
@@ -826,12 +826,19 @@ fn parse_amount(word: &str) -> Result<u64, String> {
 /// antt lowers a larger limit to this one without a word.
 const MOST_PROOF_STEPS: u64 = 10_000_000_000_000_000;
 
-fn parse_proof_steps(word: &str) -> Result<u64, String> {
+const USUAL_PROOF_STEPS: u64 = 50_000_000;
+
+/// None is antt's own limit.
+fn parse_proof_steps(word: &str) -> Result<Option<u64>, String> {
     let (steps, most) = (parse_amount(word)?, MOST_PROOF_STEPS);
     if steps == 0 || steps > most {
         return Err(format!("error: `--max-proof-steps` has to be from 1 to {most}"));
     }
-    Ok(steps)
+    Ok(if steps == USUAL_PROOF_STEPS {
+        None
+    } else {
+        Some(steps)
+    })
 }
 
 fn parse_stack_size(word: &str) -> Result<u64, String> {

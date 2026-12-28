@@ -33,19 +33,23 @@ LIMITS = [
     "max_macro_steps",
     "max_nested_screenings",
     "max_nested_solvers",
-    "max_proof_steps",
     "max_type_depth",
     "search_depth",
 ]
 
-# The limit that also holds as the logic is checked, since antt reuses only what was made under the same one.
+# Only the steps that run antt take these, the logic's own among them, so another one compiles nothing again.
+PROOF_LIMITS = ["max_proof_steps"]
+
 PROOF_LIMIT_ATTRIBUTES = {
-    "_limits": attr.label_list(default = ["//bazel:max_proof_steps"]),
+    "_proof_limits": attr.label_list(default = ["//bazel:" + name for name in PROOF_LIMITS]),
 }
 
-LIMIT_ATTRIBUTES = {
+LIMIT_ATTRIBUTES = PROOF_LIMIT_ATTRIBUTES | {
     "_limits": attr.label_list(default = ["//bazel:" + name for name in LIMITS]),
 }
+
+def proof_limit_words(ctx):
+    return [word for it in ctx.attr._proof_limits for word in it[_LimitInfo].words]
 
 def limit_words(ctx, max_type_depth = -1):
     """A `max_type_depth` that isn't negative takes the place of the build's."""

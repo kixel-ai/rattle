@@ -2,8 +2,8 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# A crate's largest check grows about in line with its functions. So all of this one passes under a tenth of
-# antt's usual step limit, which it would exceed if a check grew with their square.
+# A program's largest check grows about in line with its functions. So all of these pass under a tenth of
+# antt's usual step limit, which some would exceed if they grew with their square.
 source "$(dirname "$0")/steps.sh"
 library=lib
 functions=6000
@@ -35,6 +35,7 @@ below=(--interface "$work/lib.interface" --contracts "$work/lib.contracts")
   for ((i = 1; i < functions; i++)); do
     echo "pub fn f$i(x: u8) -> u8 ensures { result ≡ x } { f$((i / 2))(x) }"
   done
+  echo "fn main() -> u8 { f$((functions - 1))(0) }"
 } > "$work/app.rt"
 echo 'from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
@@ -43,6 +44,59 @@ proving_step $steps contracts app "${below[@]}" "$work/app.rt"
 proving_step $steps theorem app "${below[@]}" --contracts "$work/app.contracts" \
   --antt "Lib.antt=$work/Lib.antt" "$work/app.rt"
 proving_step $steps typing app "${below[@]}" "$work/app.theorem"
+
+# verdict CRATE THEOREM...: links that program, whose note names the limit.
+verdict() {
+  proving_step $steps verdict "$1" "${@:2}" 2> "$work/notes" || { cat "$work/notes"; exit 1; }
+  grep -qF -- "--max-proof-steps $steps" "$work/notes"
+}
+
+proving_step $steps theorem lib --contracts "$work/lib.contracts" "$work/lib.rt"
+verdict app "$work/lib.theorem" "$work/app.theorem"
+
+# A program's link looks up each function of machine code among all of them.
+routines=3200
+{
+  for ((i = 0; i < routines; i++)); do
+    echo "#[total] asm fn r$i(_x: u64) for \"x86-64-v3\" { specs.body } {}"
+  done
+  for ((i = 0; i < routines; i += 50)); do
+    echo "fn g$i() { $(printf 'r%s(0); ' $(seq $i $((i + 49)))) }"
+  done
+  echo "fn main() -> u8 { $(printf 'g%s(); ' $(seq 0 50 $((routines - 1)))) 0 }"
+} > "$work/machine.rt"
+echo 'from RattleAssembly.Body use Body
+from RattleAssembly.Notation use mov, rax, rdi, reg, ret
+from std.List use [], ◌∷◌
+
+abbrev pub body : Body
+body = record { code = [ mov rax (reg rdi), ret ]; Claims = Unit }' > "$work/MachineSpecs.antt"
+{
+  echo 'from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+use Rattle.machine.crate.assembly as assembly
+from RattleAssembly.Machine use performs, returns
+from std.Path use refl'
+  for ((i = 0; i < routines; i++)); do
+    echo "
+pub r$i-asm-by_hand {𝓁} : assembly.r$i {𝓁}
+r$i-asm-by_hand _ _ _ _ = record {
+  result = tt;
+  left = tt;
+  is_valid = (tt, tt);
+  is_allowed = tt;
+  is_only = λ _ _ _ _. (refl, refl);
+  computes = record {
+    floats_fit = omega;
+    runs = λ _ _. performs _ _ (refl, refl) (returns (refl, tt, tt));
+  };
+}"
+  done
+} > "$work/MachineProofs.antt"
+proving_step $steps contracts machine --antt "Lib.antt=$work/MachineSpecs.antt" "$work/machine.rt"
+proving_step $steps theorem machine --contracts "$work/machine.contracts" \
+  --antt "Lib.antt=$work/MachineProofs.antt" "$work/machine.rt"
+verdict machine "$work/machine.theorem"
 
 # antt reuses nothing that was made under another limit.
 echo 'pub fn same(x: u8) -> u8 { x }' > "$work/small.rt"

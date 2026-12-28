@@ -34,7 +34,7 @@ from RattleAssertions.Shares use whole
 from RattleContracts.Crate {𝓁} use Implements
 from RattleContracts.Steps use implementing
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
-from RattleDescriptions.Linking.HostFacts {𝓁} use Has64BitPointers, SupportsAtomicPointers
+from RattleDescriptions.Linking.HostFacts {𝓁} use Has64BitAtomics, SupportsAtomicPointers
 from RattleDescriptions.Use {𝓁} use Basics, Use, UsesHold, of_the_host, the_host
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Syntax use Function, IntTy, Ty, TypeDefinition
@@ -126,8 +126,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   pub wide : (G : Basics) (B : Budget) (all : List Use)
       → UsesHold G B.callees all
-      → is_among all (of_the_host 2 Has64BitPointers)
-      → Has64BitPointers the_host
+      → is_among all (of_the_host 7 Has64BitAtomics)
+      → Has64BitAtomics the_host
   wide G B all uses found = fact_among G B.callees all uses _ found
 
   mod _ (it : Given) (T : Name) where

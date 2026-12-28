@@ -33,6 +33,11 @@ pub record SupportsAtomicPointers (host : Host) : Type 0 where
 pub record Has64BitPointers (host : Host) : Type 0 where
   pub size : host.target.pointer_size ≡ bits64
 
+-- Fact 7, for targets that provide aligned 64-bit atomics independently of pointer width.
+pub record Has64BitAtomics (host : Host) : Type 0 where
+  pub aligned : 8 ≤ host.target.int_max_align
+  pub wide : 8 ≤ host.target.max_atomic_size
+
 -- Fact 3, which every function has: its contracts are stated for the host's target.
 pub record HasTarget (stated : ThisTarget) (host : Host) : Type 0 where
   pub it : host.target ≡ stated.target

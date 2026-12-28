@@ -38,15 +38,16 @@ impl<'a> Builder<'a> {
                         law: x.call("reads_nothing", &[name]),
                     }),
                 );
-            }
-            _ if are_scalars(&constants) && !has_wide_positive(&constants) => {
+            },
+            _ if are_scalars(&constants)
+                && (!has_wide_positive(&constants) || self.knows_wide_words()) => {
                 return Ok(
                     walk.fold.value(Reading {
                         reader: x.call("any_scalar_reader", &[name]),
                         law: x.call("reads_any_scalar", &[name, x.refl()]),
                     }),
                 );
-            }
+            },
             _ => return self.unsupported(NOT_READABLE),
         };
 

@@ -58,7 +58,10 @@ impl<'a> Builder<'a> {
     }
 
     fn check_plain(&self, constants: &[Constant<'a>]) -> Result<(), Unsupported> {
-        if has_wide_positive(constants) {
+        // An `isize` between 2^31 and 2^32 is ambiguous only while the
+        // function may run on either pointer width. A function whose theorem
+        // already requires 64-bit pointers has a fixed interpretation for it.
+        if has_wide_positive(constants) && !self.knows_wide_words() {
             self.unsupported(WIDE_POSITIVE)
         } else if !are_scalars(constants) {
             self.unsupported(NOT_WHOLE)

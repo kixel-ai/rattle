@@ -16,8 +16,8 @@ from RattleDescriptions.Linking.Builtins {𝓁} use builtin_uses
 from RattleDescriptions.Linking.Crates {𝓁} use RankedFunction
 from RattleDescriptions.Linking.Goals {𝓁} use ChangingGoal, Goal, RowsGoal
 from RattleDescriptions.Linking.HostFacts {𝓁} use
-    Has64BitPointers, Supports, SupportsAtomicPointers, SupportsMapping, SupportsSystemCalls,
-    SupportsThreads, makes_system_call, on_this_target
+    Has64BitAtomics, Has64BitPointers, Supports, SupportsAtomicPointers, SupportsMapping,
+    SupportsSystemCalls, SupportsThreads, makes_system_call, on_this_target
 from RattleDescriptions.Rows {𝓁} use GenericRows, calls_rows
 from RattleDescriptions.Spec {𝓁} use SpecifiedFunction, written_offer
 from RattleDescriptions.ThreadLocal {𝓁} use ThreadLocalItem
@@ -134,6 +134,9 @@ target_uses = [ on_this_target ]
 
 abbrev pub wide_pointer_uses : Uses
 wide_pointer_uses = [ of_the_host 2 Has64BitPointers ]
+
+abbrev pub wide_atomic_uses : Uses
+wide_atomic_uses = [ of_the_host 7 Has64BitAtomics ]
 
 abbrev pub mapping_uses : Uses
 mapping_uses = [ of_the_host 4 SupportsMapping ]

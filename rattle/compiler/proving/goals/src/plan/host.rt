@@ -10,6 +10,7 @@ use mir::{IntTy, Intrinsic, PackedFunction, Ty};
 #[derive(Clone, Default, Drop)]
 pub struct OfTheHost {
     pub has_wide_word: bool,
+    pub has_wide_atomic: bool,
     maps_pages: bool,
     uses_threads: bool,
     reads_inputs: bool,
@@ -31,6 +32,9 @@ impl<'a> Plan<'a> {
         let mut groups = vec![(Group::Target, linking("target_uses"))];
         if function.of_the_host.has_wide_word || self.knows_word_size {
             groups.push((Group::WidePointers, linking("wide_pointer_uses")));
+        }
+        if function.of_the_host.has_wide_atomic {
+            groups.push((Group::WideAtomics, linking("wide_atomic_uses")));
         }
         if function.of_the_host.maps_pages {
             groups.push((Group::Mapping, linking("mapping_uses")));
@@ -77,6 +81,7 @@ pub fn asked_of_the_host(mir: &PackedFunction, mentioned: &[ItemId]) -> OfTheHos
 
     let (mut maps_pages, mut uses_threads) = (false, false);
     let mut has_wide_word = mentions::has_wide_word(mir.get());
+    let mut has_wide_atomic = false;
     let mut system_calls = Vec::new();
     for intrinsic in intrinsics {
         match intrinsic {
@@ -85,18 +90,19 @@ pub fn asked_of_the_host(mir: &PackedFunction, mentioned: &[ItemId]) -> OfTheHos
             }
             Intrinsic::Spawn | Intrinsic::Wait | Intrinsic::Wake => uses_threads = true,
             Intrinsic::SystemCall(call) => system_calls.push(call.name().to_vec()),
-            // Only a word is known to fit an atomic.
+            // 64-bit atomics have an explicit host capability, independent of pointer width.
             Intrinsic::AtomicLoad(_, ty)
             | Intrinsic::AtomicStore(_, ty)
             | Intrinsic::Swap(_, ty)
             | Intrinsic::CompareExchange(_, ty)
-            | Intrinsic::Fetch(_, _, ty) => has_wide_word |=
+            | Intrinsic::Fetch(_, _, ty) => has_wide_atomic |=
                 matches!(ty, Ty::Int(IntTy::U64 | IntTy::I64)),
             _ => {}
         }
     }
     OfTheHost {
         has_wide_word,
+        has_wide_atomic,
         maps_pages,
         uses_threads,
         reads_inputs: mentioned.contains(&ItemId::input_bounds()),

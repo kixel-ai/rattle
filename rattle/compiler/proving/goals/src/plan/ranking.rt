@@ -17,11 +17,17 @@ impl<'a> Plan<'a> {
 
         // An `async fn`'s four functions are proved with one table, so they agree on a word's size.
         let mut wide = BTreeSet::new();
+        let mut wide_atomic = BTreeSet::new();
         for function in &planned {
             if function.of_the_host.has_wide_word
                 && let Some(ty) = self.opaque_id_of(function.id)
             {
                 wide.insert(ty);
+            }
+            if function.of_the_host.has_wide_atomic
+                && let Some(ty) = self.opaque_id_of(function.id)
+            {
+                wide_atomic.insert(ty);
             }
         }
 
@@ -29,6 +35,9 @@ impl<'a> Plan<'a> {
         for mut function in planned {
             if matches!(self.opaque_id_of(function.id), Some(ty) if wide.contains(&ty)) {
                 function.of_the_host.has_wide_word = true;
+            }
+            if matches!(self.opaque_id_of(function.id), Some(ty) if wide_atomic.contains(&ty)) {
+                function.of_the_host.has_wide_atomic = true;
             }
             calls.insert(function.id, ranked_callees(function.uses()));
             self.functions.insert(function.id, function);
@@ -75,6 +84,9 @@ impl<'a> Plan<'a> {
         of_the_host.has_wide_word |= reached
             .iter()
             .any(|id| self.with_negative_words.contains(id));
+        of_the_host.has_wide_atomic |= reached
+            .iter()
+            .any(|id| self.with_wide_atomics.contains(id));
 
         let mut planned = Planned {
             id: function.id,

@@ -10,13 +10,29 @@ from RattleGuarantees.Calls use is_named
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Options use any
 from RattleLinuxDescriptors.Table use
-    Progress, Table, acted_on, argument, fills_two, given, given_if, is_among, may_remove,
+    Progress, Table, acted_on, argument, fds_in_control, fills_two, given, given_if, is_among, may_remove,
     replaces_one, returns_one, with_call
 from native.Bool use eqb, ltb
 from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 from text.TextEquality use path_by_compare
+
+-- `SCM_RIGHTS` carries one descriptor after the sixteen-byte cmsg header. The descriptor table
+-- recognizes it while ignoring an unrelated SOL_SOCKET control message.
+rights_control_is_counted :
+    fds_in_control
+      [ 20, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 7, 0, 0, 0 ]
+      1
+      ≡ [ 7 ]
+rights_control_is_counted = refl
+
+other_control_is_ignored :
+    fds_in_control
+      [ 20, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 7, 0, 0, 0 ]
+      1
+      ≡ []
+other_control_is_ignored = refl
 
 abbrev pub bit : Bool → ℕ
 bit b = cond b 1 0

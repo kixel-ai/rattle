@@ -3,7 +3,7 @@
 -- Each pass reads one or two immutable vectors and fills a disjoint output.
 from Prim.Native.Nat use bit_xor, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.assembler.specs.Assembler use ForEach, Is, Nothing, Placement
-from Rattle.assembler.specs.Machine use Core, load, set_register
+from Rattle.assembler.specs.Machine use Core, load
 from Rattle.x64_refinement.specs.Instructions use
     Address, Alu, Bits8, Load, R8, R9, Rax, Rbp, Reg, Xor
 from Rattle.x64_refinement.specs.Internal.Frame use plus
@@ -24,7 +24,7 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Slots use
     Place, Stores, part_of, same_bytes, same_rbp
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use Changes
 from RattleDenotation.Aes use
-    add_key, imc, imc_bytes, inv_sub, inv_sub_byte, keygen_assist, keygen_assist_bytes, mix,
+    add_key, imc, imc_bytes, inv_sub, inv_sub_byte, keygen_assist, keygen_assist_bytes,
     product_byte, sub, sub_byte
 from RattleMachine.Thread use Computation
 from native.Bits use bit_xor-lt-two-pow
@@ -34,7 +34,7 @@ from native.Nat use mod-eq_of_lt
 from std.Bool use Bool, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
-from std.Path use ap, ap₂, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
+from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 abbrev pub before_key : Bool → Bool → List ℕ → List ℕ
 before_key decrypt last xs = cond last xs (mixed decrypt xs)

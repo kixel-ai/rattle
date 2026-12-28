@@ -67,7 +67,7 @@ mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Com
                               (times_x _ bound) refl
                               (ap (bit_xor (s.register Rdx)) (bit_product _ _ bound)))))))))))))
 
-  run_bits : {from to : ℕ} {s : Core} (n : ℕ)
+  run_bits : (n : ℕ) {from to : ℕ} {s : Core}
       → ForEach n (λ _. Bit) at from to
       → s.register Rax < 256
       → ((t : Core)
@@ -75,11 +75,11 @@ mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Com
           → t.register Rdx ≡ bit_xor (s.register Rdx) (product n (s.register Rax) (s.register Rsi))
           → At aim tree h to t)
       → At aim tree h from s
-  run_bits {s = s} zero code _ rest =
+  run_bits zero {s = s} code _ rest =
       at_address code (
         rest s (record { keeps = refl; others = λ _ _. refl })
           (sym (bit_xor-zero (s.register Rdx))))
-  run_bits {s = s} (suc n) code bound rest =
+  run_bits (suc n) {s = s} code bound rest =
       let each = unroll Bit n code in
       run_bit each.first bound λ t change next shifted sum.
         run_bits n each.rest (rw next (xtime_byte _ bound)) λ last more answer.
@@ -109,13 +109,13 @@ mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Com
           })
           (result ∙ bit_xor_comm 0 _ ∙ bit_xor-zero _)))
 
-  run_power : {from to : ℕ} {s : Core} (x n : ℕ)
+  run_power : (x n : ℕ) {from to : ℕ} {s : Core}
       → ForEach n (λ _. Power) at from to
       → s.register Rdi ≡ x
       → s.register Rax ≡ 1
       → ((t : Core) → Changes Scratch s t → t.register Rax ≡ power n x → At aim tree h to t)
       → At aim tree h from s
-  run_power {s = s} _ zero code _ start rest =
+  run_power _ zero {s = s} code _ start rest =
       at_address code (rest s (record { keeps = refl; others = λ _ _. refl }) start)
   run_power x (suc n) code saved start rest =
       run_power x n code.first saved start λ t earlier has_power.

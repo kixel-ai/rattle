@@ -64,7 +64,7 @@ from RattleTables.Proofs.Lists use element_at
 from native.List use get_elem?
 from std.Bool use Bool, false, true
 from std.List use List, [], map, ◌∷◌
-from std.Logic use inl, inr
+from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -156,32 +156,6 @@ mod _ {old new : Builder} (words : List Word) (first second count : Word)
         ];
   }
 
-  -- A barrier changes neither the visible bytes nor the result (unit). The compiler
-  -- theorem needs only that fact. The separate backend test checks store retention.
-  pub zeroize_is_transfer : {middle : Builder}
-      → FillsBytes old middle first second count
-      → Writes middle new (CallsPlainly Target.Opaque [ first ] [] [])
-      → Transfers old new Mir.zeroize_bytes words (Word.Imm 0)
-  zeroize_is_transfer fills calls =
-      let wiped = fill_is_transfer Mir.zeroize_bytes (inr refl) fills in
-      record {
-        acts = acts_so _ (wiped.acts ▸▸ acts_by_writing calls)
-            λ it _ _ to hosts (between, gives, ((number, row, is_line), _)) known now values.
-              let barrier = ap (λ (own : Callee). own.action) (names_callee hosts number ∙ row) in
-              record {
-                finds = λ next hidden points scope Extra fits lasts settled given rest.
-                    (gives known now values).finds next hidden points scope Extra fits lasts
-                      settled given λ value middle later ready is_unit.
-                        rw is_line (
-                          knowing _ (λ _ _ (shows, _). shows)
-                            (finds_by_pausing {taken = taken_by old} number [ first ] to barrier
-                              hidden points scope Extra fits lasts ready (λ _ _ _. tt)
-                              λ _ last again still _.
-                                knowing _ (λ _ _ (shows, _). (shows, rw is_unit refl))
-                                  (rest value last (later_again later again) still is_unit)));
-              };
-      }
-
   pub compare_is_transfer : (result : Word)
       → ComparesBytes old new first second count result
       → Transfers old new compare_bytes words result
@@ -199,6 +173,37 @@ mod _ {old new : Builder} (words : List Word) (first second count : Word)
               λ _ _ _ _ (set, _) _ gave. rw (set.has_start, set.has_other, set.has_size) at gave)
           values;
   }
+
+mod _ {old new : Builder} (words : List Word) (first second count : Word)
+    (are_first : (get_elem? words 0 ≡ some first)
+      × (get_elem? words 1 ≡ some second)
+      × (get_elem? words 2 ≡ some count)) where
+  -- A barrier changes neither the visible bytes nor the result (unit). The compiler
+  -- theorem needs only that fact. The separate backend test checks store retention.
+  pub zeroize_is_transfer : {middle : Builder}
+      → FillsBytes old middle first second count
+      → Writes middle new (CallsPlainly Target.Opaque [ first ] [] [])
+      → Transfers old new Mir.zeroize_bytes words (Word.Imm 0)
+  zeroize_is_transfer fills calls =
+      let wiped = fill_is_transfer words first second count are_first Mir.zeroize_bytes
+            (inr refl) fills in
+      record {
+        acts = acts_so _ (wiped.acts ▸▸ acts_by_writing calls)
+            λ it _ _ to hosts (between, gives, ((number, row, is_line), _)) known now values.
+              let barrier = ap (λ (own : Callee). own.action) (names_callee hosts number ∙ row) in
+              record {
+                finds = λ next hidden points scope Extra fits lasts settled given rest.
+                    (gives known now values).finds next hidden points scope Extra fits lasts
+                      settled given λ value middle later ready is_unit.
+                        rw is_line (
+                          knowing _ (λ _ _ (shows, _). shows)
+                            (finds_by_pausing {taken = taken_by old} number [ first ] to barrier
+                              hidden points scope Extra fits lasts ready (λ _ _ _. tt)
+                              λ _ last again still _.
+                                knowing _ (λ _ _ (shows, _). (shows, rw is_unit refl))
+                                  (rest value last (later_again later again) still is_unit)));
+              };
+      }
 
 -- ## The statement
 

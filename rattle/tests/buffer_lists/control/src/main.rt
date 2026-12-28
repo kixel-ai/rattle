@@ -22,16 +22,20 @@ const WOULD_BLOCK: u16 = 11;
 const INVALID: u16 = 22;
 
 /// An `IP_TOS` of ECT(0).
-const MARK: [u8; 24] = [20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0];
+const MARK: [u8; 24] = [
+    20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0,
+];
 
 /// An `IP_TOS` of 256, which is no byte.
-const BAD_MARK: [u8; 24] = [20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+const BAD_MARK: [u8; 24] = [
+    20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+];
 
 /// An `IP_PKTINFO` that picks 127.0.0.2 as the source, then the `IP_TOS` above, and then a `UDP_SEGMENT` of 2.
 const ALL_THREE: [u8; 80] = [
-    28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0,
-    20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0,
-    18, 0, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 103, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0,
+    28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0,
+    0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0,
+    0, 0, 17, 0, 0, 0, 103, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0,
 ];
 
 #[partial]
@@ -67,7 +71,12 @@ fn is_refused(socket: u32, address: &[u8], control: &[u8]) -> bool
 
 #[partial]
 #[unconfined]
-fn receive(socket: u32, bytes: &mut [u8], address: &mut [u8], control: &mut [u8]) -> Result<Received, Errno>
+fn receive(
+    socket: u32,
+    bytes: &mut [u8],
+    address: &mut [u8],
+    control: &mut [u8],
+) -> Result<Received, Errno>
     requires { length address.old ≤ 128 × length control.old ≤ 128 }
     ensures same_address { length address.new ≡ length address.old }
     ensures same_control { length control.new ≡ length control.old }
@@ -163,7 +172,11 @@ fn over_unix(near: u32, far: u32, passed: u8) -> u8 {
     let Ok(message) = receive(far, &mut bytes, &mut [], &mut small) else {
         return 14;
     };
-    if message.count == 5 && message.flags == LOST_CONTROL { 0 } else { 14 }
+    if message.count == 5 && message.flags == LOST_CONTROL {
+        0
+    } else {
+        14
+    }
 }
 
 #[unconfined]

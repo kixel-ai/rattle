@@ -4,7 +4,7 @@
 
 Model `SO_ATTACH_REUSEPORT_CBPF` (`sock_fprog`) end-to-end in `x86-model/x86-user` (Lean and AnTT `attachFilter` dispatch + external row + `x86-run` confinement/validation), add the hand-written `sock_fprog` header signature, host rules, and backend refinement lemma in `rattle/logic/linux` and `rattle/compiler/backend/refinement/linux`, and expose a proven `std::os::linux` wrapper so `moq`/`kuic-sock` can steer QUIC connection IDs across `SO_REUSEPORT` worker sockets in pure Rattle with zero axioms.
 
-Non-goals: adding eBPF (`SO_ATTACH_REUSEPORT_EBPF` / `bpf()` syscall) or modifying other `setsockopt` options (owned by [`/quest/m1/linux-udp-offload-sockopts.md`](/quest/m1/linux-udp-offload-sockopts.md) and [`/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md`](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md)).
+Non-goals: adding eBPF (`SO_ATTACH_REUSEPORT_EBPF` / `bpf()` syscall) or modifying other `setsockopt` options (owned by [`/quest/m1/linux-udp-offload-sockopts.md`](/quest/m1/linux-udp-offload-sockopts.md) and [PR #37](https://github.com/kixel-ai/rattle/pull/37)).
 
 ## Plan
 
@@ -27,7 +27,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ model and expose `SO_ATTACH_
 
 ## Related
 
-- [Expose already-modeled Linux QUIC/TCP sockopts, sched_setaffinity, and AF_NETLINK](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) - sibling `m1` Linux networking quest
+- [Expose already-modeled Linux QUIC/TCP sockopts, sched_setaffinity, and AF_NETLINK](https://github.com/kixel-ai/rattle/pull/37) - sibling `m1` Linux networking work, in PR #37
 
 ## Hosts
 

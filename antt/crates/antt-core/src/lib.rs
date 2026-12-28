@@ -109,7 +109,7 @@ fn asked(more: More) -> Result<Asked, Failed> {
             return Err((2, format!("{a} is given twice")));
         }
         let mut value = || text(args.next().ok_or((2, format!("{a} takes a value")))?);
-        let number = |n: &str| n.parse::<u64>().ok().filter(|&n| n > 0);
+        let number = positive;
         let count =
             |n: String| number(&n).ok_or((2, format!("{a} takes a positive number, not {n}")));
         let size = |n: String| {
@@ -560,4 +560,17 @@ pub fn run(more: More) -> ! {
             format!("no thread with a stack of {} MiB: {e}", bytes >> 20),
         )),
     }
+}
+
+fn positive(text: &str) -> Option<u64> {
+    text.parse()
+        .ok()
+        .filter(|&n| n > 0 && !text.starts_with('+'))
+}
+
+#[test]
+fn option_counts_are_unsigned_decimal() {
+    assert_eq!(positive("64"), Some(64));
+    assert_eq!(positive("+64"), None);
+    assert_eq!(positive("0"), None);
 }

@@ -446,13 +446,12 @@ impl Hand {
             })
         });
         let packed = packed.transpose()?;
-        let notes = books::notes(&mut self.m.adv, &self.items, p, row, frame);
+        let notes = books::notes(&mut self.m.adv, &self.items, p, row, frame)?;
         // (so that a full heap is as a rule a limit of this part, and does not tear the table)
         within(|| store::make_room(&mut lasting.h, (1 << 18) + 8 * named.len()))?;
         let t = &mut *shared.lock();
         let heights = books::heights(t, p, &named)?;
-        books::enter(t, p, notes)?;
-        t.torn = true;
+        within(|| books::enter(t, p, notes))??;
         match packed {
             Some((head, whole)) => {
                 admit::shelve(lasting, &mut t.session, p, head, whole, named, &heights)

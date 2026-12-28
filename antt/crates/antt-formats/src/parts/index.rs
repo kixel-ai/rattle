@@ -78,7 +78,7 @@ pub(super) fn sum(bytes: &[u8]) -> u64 {
 }
 
 /// The marks of a row, as far as the row itself tells them.
-pub fn marks_of(row: &Value) -> u32 {
+pub fn marks_of(row: &Value) -> Result<u32, String> {
     let marks = [
         (row["kind"] == "record", RECORD),
         (row["kind"].get("field").is_some(), FIELD),
@@ -91,8 +91,14 @@ pub fn marks_of(row: &Value) -> u32 {
     ];
     // (`ModuleId::OF_THE_LINE` is `u32::MAX`)
     let line = Some(&row["module"][0]).filter(|it| it[0] == u32::MAX);
-    let levels = line.and_then(|it| it[1].as_u64()).unwrap_or(0) as u32;
-    marks.iter().filter(|it| it.0).map(|it| it.1).sum::<u32>() | levels << LEVELS_AT
+    let levels = match line {
+        None => 0,
+        Some(it) => it[1]
+            .as_u64()
+            .filter(|&n| n <= u64::from(u32::MAX >> LEVELS_AT))
+            .ok_or("level count does not fit the index")? as u32,
+    };
+    Ok(marks.iter().filter(|it| it.0).map(|it| it.1).sum::<u32>() | levels << LEVELS_AT)
 }
 
 /// The index of a part of `module`. `clusters` stand in their order from the byte `begins` of the body on; `table` is the interface line.
@@ -215,7 +221,7 @@ pub fn index_of(
                 )
             })?;
             names[at].2 = rows.len() as u32;
-            rows.push((at, marks_of(row)));
+            rows.push((at, marks_of(row)?));
         }
     }
     out[0].extend([begins as u64, 0].map(u64::to_le_bytes).as_flattened());
@@ -691,4 +697,11 @@ impl<'b> Index<'b> {
     pub fn row_at(&self, place: usize) -> Option<usize> {
         Some(self.word(Of::Names, place, 8)).filter(|row| *row != NONE as usize)
     }
+}
+
+#[test]
+fn levels_must_fit_above_the_flags() {
+    let row = |n| serde_json::json!({"module": [[u32::MAX, n, 0]]});
+    assert_eq!(marks_of(&row(0xffffff)).unwrap() >> LEVELS_AT, 0xffffff);
+    assert!(marks_of(&row(0x1000000)).is_err());
 }

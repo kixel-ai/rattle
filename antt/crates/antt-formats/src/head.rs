@@ -141,7 +141,7 @@ impl Stated {
     ) -> Result<Stated, String> {
         let mut h = self;
         let mut body_len: Option<usize> = None;
-        let mut seen_reads = false;
+        let mut singletons = std::collections::BTreeSet::new();
         while pos < bytes.len() && bytes[pos..].starts_with(b"--@ ") {
             let end = line_end(bytes, pos);
             // (by far the longest line: kept as it is, and read when somebody asks: [`Stated::interface`])
@@ -163,6 +163,25 @@ impl Stated {
                 return Err(format!(
                     "a {key} line after the head line, which does not seal it"
                 ));
+            }
+            // The list-valued lines may recur, as in antt-core's independent reader.
+            if !matches!(
+                key,
+                "import"
+                    | "saw"
+                    | "stands"
+                    | "written"
+                    | "passes"
+                    | "applies"
+                    | "covers"
+                    | "asked"
+                    | "limits"
+            ) && !singletons.insert(key)
+            {
+                return Err(format!("two {key} lines"));
+            }
+            if matches!(key, "antt-checked" | "antt-source-only") && version.is_some() {
+                return Err("two format lines".into());
             }
             match key {
                 // (checked at once, so that an older format's lines below are not misreported as
@@ -220,9 +239,7 @@ impl Stated {
                     _ => return Err(format!("bad covers line: {line}")),
                 },
                 "over-parts" => h.over_parts = true,
-                "reads" if seen_reads => return Err("two reads lines".into()),
                 "reads" => {
-                    seen_reads = true;
                     let mut parts = val.split(' ');
                     h.reads = match (parts.next(), parts.next(), parts.next(), parts.next()) {
                         (Some("complete"), Some(n), Some(b), None) => {
@@ -261,13 +278,12 @@ impl Stated {
                         (val.trim().parse()).map_err(|e| format!("bad directory line: {e}"))?
                 }
                 "limits" => h.made_under.push(MadeUnder::parse_line(val)?),
-                "natives" if h.natives.is_some() => return Err("two natives lines".into()),
                 "natives" => {
                     h.natives = Some(val.split_ascii_whitespace().map(String::from).collect())
                 }
                 "walked" => {
-                    h.walked = (walked_on(val).filter(|_| h.walked.is_empty()))
-                        .ok_or_else(|| format!("bad walked line: {line}"))?;
+                    h.walked =
+                        (walked_on(val)).ok_or_else(|| format!("bad walked line: {line}"))?;
                 }
                 "unused" => {
                     let words: Vec<&str> = val.split_ascii_whitespace().collect();
@@ -276,7 +292,7 @@ impl Stated {
                             .map_err(|e| format!("bad unused line: {e}"))
                     };
                     // (one line, of two words for each leaf)
-                    if !words.len().is_multiple_of(2) || !h.unused.is_empty() {
+                    if !words.len().is_multiple_of(2) {
                         return Err(format!("bad unused line: {line}"));
                     }
                     for row in words.chunks(2) {
@@ -288,16 +304,12 @@ impl Stated {
                     }
                 }
                 "handles" => {
-                    if !h.handles.is_empty() {
-                        return Err(format!("bad handles line: {line}"));
-                    }
                     for word in val.split_ascii_whitespace() {
                         let handle = word.parse::<u32>();
                         let handle = handle.map_err(|e| format!("bad handles line: {e}"))?;
                         h.handles.push(Handle(handle));
                     }
                 }
-                "holes" if h.holes.is_some() => return Err("two holes lines".into()),
                 "holes" => {
                     let v: Value =
                         serde_json::from_str(val).map_err(|e| format!("bad holes line: {e}"))?;
@@ -306,7 +318,6 @@ impl Stated {
                     }
                     h.holes = Some(ReportJson(v));
                 }
-                "axioms" if h.axioms.is_some() => return Err("two axioms lines".into()),
                 "axioms" => {
                     let v: Value =
                         serde_json::from_str(val).map_err(|e| format!("bad axioms line: {e}"))?;
@@ -315,9 +326,7 @@ impl Stated {
                     }
                     h.axioms = Some(ReportJson(v));
                 }
-                "rests-on" if h.rests_on.is_some() => return Err("two rests-on lines".into()),
                 "rests-on" => h.rests_on = Some(rested_on(val)?),
-                "skipped" if h.skipped.is_some() => return Err("two skipped lines".into()),
                 "skipped" => {
                     let v: Value =
                         serde_json::from_str(val).map_err(|e| format!("bad skipped line: {e}"))?;
@@ -326,7 +335,6 @@ impl Stated {
                     }
                     h.skipped = Some(ReportJson(v));
                 }
-                "refused" if !h.refused.is_empty() => return Err("two refused lines".into()),
                 "refused" => {
                     h.refused =
                         serde_json::from_str(val).map_err(|e| format!("bad refused line: {e}"))?;
@@ -340,7 +348,6 @@ impl Stated {
                         break;
                     }
                 }
-                "digest" if h.digest.is_some() => return Err("two digest lines".into()),
                 "digest" => h.digest = Some(val.to_string()),
                 "why" => h.why = val.to_string(),
                 "body" => {
@@ -957,3 +964,23 @@ impl RestedOn {
 /// Reports of declarations, in the writer's own form but for these keys of each: `name`, `kind`, `span`, and of an axiom `rests_on`. A record of a refusal has another form.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct ReportJson(pub serde_json::Value);
+
+#[test]
+fn singleton_lines_stand_once_even_when_empty() {
+    let header = |lines| format!("--@ antt-source-only {FORMAT}\n{lines}");
+    for line in [
+        "module M",
+        "content hash",
+        "unused",
+        "handles",
+        "items 0",
+        "seal x",
+        "kernel k",
+    ] {
+        let once = header(format!("--@ {line}\n"));
+        assert!(Stated::parse(once.as_bytes()).is_ok(), "{line}");
+        assert!(Stated::parse(format!("{once}--@ {line}\n").as_bytes()).is_err());
+    }
+    let repeated = header("--@ covers own M\n--@ covers own N\n".into());
+    assert!(Stated::parse(repeated.as_bytes()).is_ok());
+}

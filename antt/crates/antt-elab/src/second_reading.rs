@@ -267,19 +267,28 @@ fn take<'a>(from: &mut &'a [u8]) -> &'a [u8] {
 }
 
 /// The strings of an item's bytes, which stand first (`antt_text::binary`), and what follows them.
-fn strings(bytes: &[u8]) -> (Vec<&str>, &[u8]) {
-    fn number(rest: &mut &[u8]) -> usize {
-        let digits = 1 + rest.iter().take_while(|b| **b >= 0x80).count();
-        let (it, after) = rest.split_at(digits);
-        *rest = after;
-        (it.iter().rev()).fold(0, |n, b| n << 7 | usize::from(b & 0x7f))
+fn strings(bytes: &[u8]) -> Option<(Vec<&str>, &[u8])> {
+    let mut r = antt_bytes::bytes::Reader {
+        bytes: bytes.strip_prefix(antt_text::binary::MAGIC)?,
+        pos: 0,
+    };
+    let mut names = Vec::new();
+    for _ in 0..r.uint().ok()? {
+        names.push(r.str().ok()?);
     }
-    let mut rest = &bytes[antt_text::binary::MAGIC.len()..];
-    let all = (0..number(&mut rest)).map(|_| {
-        let n = number(&mut rest);
-        std::str::from_utf8(rest.split_off(..n).expect("a string")).expect("a string")
-    });
-    (all.collect(), rest)
+    Some((names, &r.bytes[r.pos..]))
+}
+
+#[test]
+fn string_lengths_must_fit() {
+    let mut bytes = antt_text::binary::MAGIC.to_vec();
+    bytes.extend([0x80; 9]);
+    bytes.push(2);
+    assert!(strings(&bytes).is_none());
+    assert_eq!(
+        strings(&with_strings(&["n"], &[42])),
+        Some((vec!["n"], &[42][..]))
+    );
 }
 
 fn with_strings(strings: &[&str], rest: &[u8]) -> Vec<u8> {
@@ -475,7 +484,12 @@ impl Held<'_> {
     }
 
     fn item(&mut self, name: &str, a_definition: bool, bytes: &[u8]) {
-        let (names, rest) = strings(bytes);
+        let Some((names, rest)) = strings(bytes) else {
+            self.lines
+                .push(format!("not held\t{name}\t\tinvalid string table"));
+            self.moved.insert(name.to_string());
+            return;
+        };
         let here = find(self.g, name, a_definition);
         if here.is_some_and(|it| encoded(self.g, self.table, it) == bytes)
             && !names.iter().any(|it| self.renamed.contains_key(*it))

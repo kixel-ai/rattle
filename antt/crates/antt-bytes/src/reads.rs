@@ -182,9 +182,7 @@ pub struct OwnedRead {
 pub fn encode_reads(reads: &[OwnedRead]) -> Vec<u8> {
     use crate::bytes::{put_str, put_uint};
     let mut reads: Vec<&OwnedRead> = reads.iter().collect();
-    reads.sort_by(|a, b| {
-        (&*a.read.name, a.read.kind.tag()).cmp(&(&*b.read.name, b.read.kind.tag()))
-    });
+    reads.sort_unstable_by_key(|r| (&r.read.name, r.read.kind.tag(), &r.read.hash.0, &r.owner));
     // (the reads' names are in order by now, and the owners are few)
     let owners: BTreeSet<&str> = reads.iter().filter_map(|r| r.owner.as_deref()).collect();
     let mut table: Vec<&str> = reads.iter().map(|r| &*r.read.name).collect();
@@ -405,4 +403,20 @@ pub enum Led {
     /// No name led into the module, but it declares an item that a `use` leaf brings or that a path ends in: another module passes the item on by
     /// `pub use`.
     ByAnItem,
+}
+
+#[test]
+fn read_order_breaks_ties_on_hash_and_owner() {
+    let make = |byte, owner: &str| OwnedRead {
+        read: Read {
+            kind: ReadKind::Body,
+            name: "n".into(),
+            hash: Digest([byte; 32]),
+        },
+        owner: Some(owner.into()),
+    };
+    let mut reads = [make(1, "a"), make(2, "a"), make(1, "b")];
+    let blob = encode_reads(&reads);
+    reads.reverse();
+    assert_eq!(encode_reads(&reads), blob);
 }

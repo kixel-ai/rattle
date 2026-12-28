@@ -95,7 +95,9 @@ pub fn places(
         if named && !begins.windows(says.len()).any(|it| it == says.as_bytes()) {
             return Err(damaged(()));
         }
-        parts.insert(name, place);
+        if parts.insert(name, place).is_some() {
+            return Err(damaged(()));
+        }
     }
     let mut sum = [0; 32];
     file.read_exact(&mut sum).map_err(damaged)?;
@@ -103,4 +105,11 @@ pub fn places(
         true => Ok((by, root, parts, sum)),
         false => Err(damaged(())),
     }
+}
+
+#[test]
+fn each_module_has_one_part() {
+    let parts = [("M".into(), vec![1]), ("M".into(), vec![2])];
+    assert!(listed(&written("test", "M", &parts)).is_err());
+    assert!(listed(&written("test", "M", &parts[..1])).is_ok());
 }

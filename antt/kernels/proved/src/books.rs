@@ -25,7 +25,7 @@ pub fn key_of(p: &Part) -> u64 {
 /// A definition's rank, the data declarations that a part's texts eliminate or have literals of, and what a symbol's bound entails.
 pub struct Notes(Option<u128>, Vec<u64>, Option<advice::cof::Rows>);
 
-pub fn notes(a: &mut Advice, items: &Items, p: &Part, row: T, frame: &[u8]) -> Notes {
+pub fn notes(a: &mut Advice, items: &Items, p: &Part, row: T, frame: &[u8]) -> Res<Notes> {
     let used = |n: &wire::Node| {
         if n.tag == 48 {
             items.sorts[n.a as usize]
@@ -40,7 +40,7 @@ pub fn notes(a: &mut Advice, items: &Items, p: &Part, row: T, frame: &[u8]) -> N
         Body::Def(_, 3, ..) => advice::cof::entailed(a, kid(row, 0)),
         _ => None,
     };
-    Notes(rank(p, frame), all, below)
+    Ok(Notes(rank(p, frame)?, all, below))
 }
 
 fn learn(t: &Table, key: u64, rank: Option<u128>, mut used: Vec<u64>) {
@@ -70,20 +70,35 @@ pub fn join(a: &mut Advice, t: &Table) -> Items {
     t.items.share()
 }
 
-fn rank(p: &Part, frame: &[u8]) -> Option<u128> {
+fn rank(p: &Part, frame: &[u8]) -> Res<Option<u128>> {
     let Body::Def(at, kind, ..) = p.body else {
-        return None;
+        return Ok(None);
     };
-    let bytes = &frame[at..=at + frame[at..].iter().position(|&b| b < 128)?];
+    let n = read_rank(frame.get(at..).ok_or(NO_FRAME)?)?;
     // (a seal that is open is looked through first)
-    Some(if kind == 2 {
-        u128::MAX
-    } else {
-        bytes
-            .iter()
-            .rev()
-            .fold(0, |n, &b| n << 7 | u128::from(b & 127))
-    })
+    Ok(Some(if kind == 2 { u128::MAX } else { n }))
+}
+
+fn read_rank(bytes: &[u8]) -> Res<u128> {
+    let mut rank = 0;
+    for (shift, &b) in (0..128).step_by(7).zip(bytes) {
+        want(shift != 126 || b <= 3, NO_FRAME)?;
+        rank |= u128::from(b & 127) << shift;
+        if b < 128 {
+            return Ok(rank);
+        }
+    }
+    Err(NO_FRAME)
+}
+
+#[test]
+fn rank_must_fit_even_when_followed_by_more_fields() {
+    let mut bytes = [0xff; 20];
+    bytes[18] = 3;
+    assert_eq!(read_rank(&bytes), Ok(u128::MAX));
+    bytes[18] = 4;
+    assert_eq!(read_rank(&bytes), Err(NO_FRAME));
+    assert_eq!(read_rank(&bytes[..18]), Err(NO_FRAME));
 }
 
 /// The table and id of each item that the nodes name.
@@ -148,6 +163,8 @@ pub fn enter(t: &mut Table, p: &Part, Notes(rank, used, below): Notes) -> Res {
     if let Body::Def(_, 3, ..) = p.body {
         advice::cof::install(&mut t.m.adv, p.id, below.ok_or(INVALID_SEAL)?);
     }
+    // A limit while installing grammar entries must not leave a usable partial table.
+    t.torn = true;
     learn(t, key_of(p), rank, used);
     t.items.add(p);
     t.items.trusted += usize::from(p.trusted);

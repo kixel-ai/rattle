@@ -140,7 +140,8 @@ fn each_file(
     if at.extension().is_some_and(|it| it == "a") {
         let mut archive = std::io::BufReader::new(read(at)?);
         let bad = || (1, format!("{at:?} is not a GNU archive, or is cut short"));
-        let (mut header, mut place, mut names) = ([0; 60], 8, Vec::new());
+        let (mut header, mut first, mut names) = ([0; 60], true, Vec::new());
+        let mut symbol_table = false;
         let mut others = 0;
         archive.read_exact(&mut header[..8]).map_err(|_| bad())?;
         (header[..8] == *b"!<arch>\n")
@@ -159,6 +160,15 @@ fn each_file(
             // (under the BSD name `#1/N`, or another end of the header, ar reads other bytes as the file)
             let gnu = !short.starts_with(b"#1/") && header.ends_with(b"`\n");
             gnu.then_some(()).ok_or_else(bad)?;
+            // GNU ar may put a symbol table before its long-name table.
+            if first
+                && !symbol_table
+                && matches!(short, b"/" | b"/SYM64/")
+                && !member.starts_with(b"--@ ")
+            {
+                symbol_table = true;
+                continue;
+            }
             let long = (String::from_utf8_lossy(short).strip_prefix('/'))
                 .and_then(|it| names.get(it.parse().ok()?..));
             let name = long.unwrap_or(short).iter().take(200);
@@ -168,11 +178,11 @@ fn each_file(
             let is_beside = beside.iter().any(|it| name.starts_with(it.as_bytes()));
             let name = format!("{at:?}, the member {:?}", String::from_utf8_lossy(&name));
             match member.starts_with(b"--@ ") {
-                false if place == 8 && short == b"//" => names = member.to_vec(),
+                false if first && short == b"//" => names = member.to_vec(),
                 false if is_beside => others += 1,
                 _ => take(Found::of(member), name)?,
             }
-            place += 60 + bytes.len();
+            first = false;
         }
         return Ok(counted(others, "other member"));
     }

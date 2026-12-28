@@ -66,7 +66,11 @@ impl<'a> Bytes<'a> {
         let mut n = 0u128;
         for shift in (0..128).step_by(7) {
             let b = self.byte()?;
-            n |= u128::from(b & 0x7f).checked_shl(shift)?;
+            // Only two bits remain in the nineteenth digit.
+            if shift == 126 && b > 3 {
+                return None;
+            }
+            n |= u128::from(b & 0x7f) << shift;
             if b < 0x80 {
                 return T::try_from(n).ok();
             }
@@ -148,4 +152,22 @@ pub fn skim(
         bound(None);
     }
     Some(())
+}
+
+#[test]
+fn last_digit_must_fit() {
+    let mut bytes = Vec::new();
+    put(&mut bytes, u128::MAX);
+    assert_eq!(Bytes(&bytes).number(), Some(u128::MAX));
+    for last in 4..=255 {
+        bytes[18] = last;
+        assert_eq!(Bytes(&bytes).number::<u128>(), None);
+    }
+
+    let mut bytes = Vec::new();
+    crate::bytes::put_uint(&mut bytes, u64::MAX);
+    let read = |bytes: &[u8]| crate::bytes::Reader { bytes, pos: 0 }.uint();
+    assert_eq!(read(&bytes), Ok(u64::MAX));
+    bytes[9] = 2;
+    assert!(read(&bytes).is_err());
 }

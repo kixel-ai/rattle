@@ -23,8 +23,8 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 | Compiler built from | Steps |
 |---|---|
-| `4a029dc27` or later | `./bootstrap.sh COMPILER` |
-| `b3c879a96` through the parent of `4a029dc27` | Build `4a029dc27` first, then use that compiler for the newer commit |
+| Knows the AES, SHA-512 and zeroization intrinsics introduced in [#39](https://github.com/kixel-ai/rattle/pull/39) | `./bootstrap.sh COMPILER` |
+| Knows the intrinsics from `b3c879a96` but lacks those from #39 | Build `4a029dc27` first, then use that compiler for the newer commit |
 | Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then follow the row above |
 
 The bridge at `4a029dc27` teaches both front ends the AES, SHA-512 and zeroization
@@ -41,11 +41,16 @@ git worktree add --detach ../.worktrees/bit-bridge b3c879a96
 OLD=$(realpath ../.worktrees/bit-bridge/rattle/build/rattle)
 ```
 
-With a compiler from `b3c879a96` or later, build the crypto bridge and use it
-to build the current tree.
+With a compiler that knows the intrinsics from #6 but lacks those from #39,
+build the crypto bridge and use it to build the current tree. Fetch the
+bridge by its full commit ID from this fork. It belongs to the history of
+`refs/pull/39/head`, which survives a squash merge even when the commit
+is absent from `main`.
 
 ```sh
-git worktree add --detach ../.worktrees/crypto-bridge 4a029dc27
+BRIDGE=4a029dc27a4dec3a5c4a65ca1170cdd22760f00e
+git fetch origin "$BRIDGE"
+git worktree add --detach ../.worktrees/crypto-bridge "$BRIDGE"
 ../.worktrees/crypto-bridge/rattle/bootstrap.sh "$OLD"
 ./bootstrap.sh ../.worktrees/crypto-bridge/rattle/build/rattle
 git worktree remove ../.worktrees/crypto-bridge

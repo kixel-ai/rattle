@@ -25,7 +25,7 @@ MIR is the language that source is lowered to, proved in and compiled from. Thes
 | `ieee` | `integers` | `Float`, `Round` | `Arithmetic`, `Compare`, `Convert`, `Bits` |
 | `language` | `ieee`, `integers` | `Syntax`, `Target`, `Types`, `Value`, `Floats`, `Bytes`, `Layout` and its parts, `MemoryOp` | `Operators`, `Bits`, `Options`, `Limits` |
 | `trees` | | `Node`, `Tree` | `Tree/Encoding` |
-| `denotation` | `language`, `trees` | `Operations`, `Constants`, `Tables`, `Denotation`, `Platform`, `Program` | `Context`, `Expressions`, `Intrinsics`, `Vectors`, `Sha256`, `Bulk`, `Coroutine` |
+| `denotation` | `language`, `trees` | `Operations`, `Constants`, `Tables`, `Denotation`, `Platform`, `Program` | `Context`, `Expressions`, `Intrinsics`, `Vectors`, `Aes`, `Sha256`, `Sha512`, `Bulk`, `Coroutine` |
 | `memory` | `language` | `Result`, `Memory` | `ThreadLocals` |
 | `machine` | All of those | `History`, `World`, `Machine`, `Fairness` | `Statics`, `Thread` |
 
@@ -35,7 +35,7 @@ A vector has a type of its own, so a backend needn't guess which arrays belong i
 
 A `simd` type whose count isn't a power of two, or whose lanes aren't scalars, has no layout.
 
-The type checker takes an operation on vectors at any count, but only at a concrete lane type, unless it converts to or from an array. A backend splits a vector that is wider than its registers. We expect the operations to map as follows, but no backend targets these. SSE, AVX2 and NEON are closest to wasm's column.
+The AES and SHA steps require fixed lane counts. For general vector operations the type checker accepts any count, but only at a concrete lane type, unless it converts to or from an array. A backend splits a vector that is wider than its registers. We expect the operations to map as follows, but no backend targets these. SSE, AVX2 and NEON are closest to wasm's column.
 
 | MIR | AVX-512, with BW and VBMI | wasm | SVE, at a fixed width |
 |---|---|---|---|
@@ -44,7 +44,9 @@ The type checker takes an operation on vectors at any count, but only at a concr
 | `shuffle`, `shuffle_by` | A two-source permute | A byte `shuffle`, or two `swizzle`s | Two `tbl`s |
 | `swizzle` | A masked permute | `swizzle` | `tbl` |
 | `to_bitmask` | `kmov` | `bitmask` | A short sequence |
+| The AES steps | AES-NI with scalar handling of variable round constants | Plain code | The AES extension and permutations |
 | The SHA-256 steps | The SHA extension | Plain code | The SHA-2 extension |
+| The SHA-512 steps | The SHA512 extension | Plain code | The SHA512 extension |
 | Gather and scatter | One instruction, for lanes of 32 bits or more | A branch for each lane | The same as AVX-512 |
 | Masked load and store | One instruction | A branch for each lane | One instruction |
 

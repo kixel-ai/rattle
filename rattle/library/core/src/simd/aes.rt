@@ -2,8 +2,8 @@
 
 //! AES rounds and key expansion helpers, as in FIPS 197. Consecutive groups of four
 //! bytes are columns. The caller supplies a round key and performs the initial XOR.
-//! These operations have a scalar implementation on x86-64-v3. No timing property
-//! is part of the contract.
+//! The scalar x86-64-v3 implementation computes every substitution with field
+//! arithmetic even at O3. It is slow and offers no timing guarantee.
 
 use crate::intrinsics;
 use crate::simd::u8x16;

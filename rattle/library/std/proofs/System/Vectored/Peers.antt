@@ -130,13 +130,13 @@ shows_address : (start : Pointer) (q : Share) (xs : Bytes) (flags : ℕ) (addres
     → let peer = peer_at start (length address) in
       AllSpelled peer (as_sent q xs address)
       × (all_sent peer (as_sent q xs address) ≡ unless_empty address)
-      × (flags ∷ header_options false (address_at start (length address))
+      × (flags ∷ header_options false (address_at start (length address)) none
           ≡ sending_options flags address)
 shows_address _ _ _ _ [] _ = (tt, refl, refl)
 shows_address _ _ _ _ (_ ∷ _) is_spelled = ((refl, is_spelled, tt), refl, refl)
 
 shows_room : (start : Pointer) (flags size : ℕ)
-    → flags ∷ header_options true (address_at start size) ≡ receiving_options flags size
+    → flags ∷ header_options true (address_at start size) none ≡ receiving_options flags size
 shows_room _ _ zero = refl
 shows_room _ _ (suc _) = refl
 

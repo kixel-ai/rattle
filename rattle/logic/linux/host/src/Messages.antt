@@ -15,14 +15,14 @@ from RattleLinux.Messages use Header, besides_list, header_at, header_in, messag
 from RattleLinux.Translation use no_load
 from RattleLinux.Vectored use list_at, list_footprint, may_list
 from RattleLinuxHost.Lists use all_listed, is_answer, is_read, same_footprint
-from RattleSep.Signature use HasCall, takes_list
+from RattleSep.Signature use takes_list
 from RattleSpecs.SystemCalls use
     AreApart, HasAddress, HasCallAs, HasControl, IsAnswer, IsHeader, IsList, Message, footprint_with,
     message_footprint, takes_header
 from native.Bool use eqb, leb, ltb
 from native.List use length
 from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
-from std.List use [], ◌++◌
+from std.List use [], append-nil, append_assoc, ◌++◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
@@ -289,14 +289,14 @@ mod _ (may_pass : (flags : ℕ) → Bool) (descriptor : ℕ) (start : Pointer) (
         → with_more fills address control (of_list fills address control)
           ≡ message_footprint x86_64 fills descriptor start flags
               (record it { address = address; control = control })
-    same_rest false none none = refl
-    same_rest false none (some _) = refl
-    same_rest false (some _) none = refl
-    same_rest false (some _) (some _) = refl
-    same_rest true none none = refl
-    same_rest true none (some x) = refl
-    same_rest true (some _) none = refl
-    same_rest true (some _) (some _) = refl
+    same_rest false none none = simp (append-nil, append_assoc)
+    same_rest false none (some _) = simp (append-nil, append_assoc)
+    same_rest false (some _) none = simp (append-nil, append_assoc)
+    same_rest false (some _) (some _) = simp (append-nil, append_assoc)
+    same_rest true none none = simp (append-nil, append_assoc)
+    same_rest true none (some x) = simp (append-nil, append_assoc)
+    same_rest true (some _) none = simp (append-nil, append_assoc)
+    same_rest true (some x) (some y) = simp (append-nil, append_assoc)
 
     clear_of_header : (fills : Bool)
         → (fills ≡ true → AreApart (header_at start) it.buffers)
@@ -313,7 +313,8 @@ mod _ (may_pass : (flags : ℕ) → Bool) (descriptor : ℕ) (start : Pointer) (
         → from_header fills list (header_of it it.address)
           ≡ some (message_footprint x86_64 fills descriptor start flags it)
     same_message fills is_short passes apart =
-        ap (λ (found : Option Footprint). bind found (if_passed fills it.address it.control))
+        ap (λ (found : Option Footprint). bind found
+          (if_passed fills it.address it.control))
           (same_footprint fills descriptor it.list
             (besides_list start fills flags it.address it.control).arguments it.buffers list is_list is_short
             λ e. (apart e).0)

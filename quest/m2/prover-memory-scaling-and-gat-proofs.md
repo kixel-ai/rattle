@@ -26,6 +26,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ adopt community prover scali
 
 - [Raise or mitigate AnTT's ~3,000-function crate proof ceiling](/quest/m1/raise-crate-proof-scaling-ceiling.md) - complementary `m1` step-budget controls (`PR #20`)
 - [Selectively land and re-prove `origin/perf` prover, driver, CLI, and bootstrap speedups](/quest/m1/prover-and-cli-perf.md) - sibling `m1` prover speedups (`PR #21`)
+- [Add incremental per-function verdict caching for edited crates](/quest/m2/incremental-per-fn-verdicts.md) - builds on `openrattleorg#721`'s unchanged-source skip with per-function cached certificates
 
 ## Hosts
 

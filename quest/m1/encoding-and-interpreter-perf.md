@@ -4,7 +4,7 @@
 
 Cherry-pick, fully re-prove (`//compiler:proved` and `//compiler:verdicts`), and verify the 6 encoding, ABI enum-layout, and MIR interpreter static-initialization commits from `origin/perf` (`eef352bbd`, `41630c33c`, `80851f182`, `0e07174e1`, `9dfcda83c`, `a1e950505`) with zero new axioms or unproved modules.
 
-Non-goals: touching `rattle/compiler/backend/codegen/optimizing/` O3 passes (parked in [`/quest/m2/reprove-perf-o3-codegen.md`](/quest/m2/reprove-perf-o3-codegen.md)) or deleting `origin/perf`.
+Non-goals: touching `rattle/compiler/backend/codegen/optimizing/` O3 passes (the 3 unproved `origin/perf` O3 commits were dropped under our LLVM-first short-term strategy). Once both this quest and [`/quest/m1/prover-and-cli-perf.md`](/quest/m1/prover-and-cli-perf.md) land, delete the stale `origin/perf` branch.
 
 ## Plan
 
@@ -20,8 +20,7 @@ Non-goals: touching `rattle/compiler/backend/codegen/optimizing/` O3 passes (par
 
 ## Related
 
-- [Selectively land and re-prove `origin/perf` prover, driver, CLI, and bootstrap speedups](/quest/m1/prover-and-cli-perf.md) - sibling `origin/perf` triage quest
-- [Re-prove or drop parked `origin/perf` O3 codegen commits and delete branch](/quest/m2/reprove-perf-o3-codegen.md) - handles parked O3 commits and removes `origin/perf`
+- [Selectively land and re-prove `origin/perf` prover, driver, CLI, and bootstrap speedups](/quest/m1/prover-and-cli-perf.md) - sibling `origin/perf` triage quest; delete `origin/perf` once both quests land
 
 ## Hosts
 

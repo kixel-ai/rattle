@@ -253,8 +253,6 @@ struct Frame<'a> {
     blocks: TextMap<&'a str, usize>,
     /// [`Frames::below`]
     below: layers::Below<'a>,
-    /// Candidates only. Whether a name is still covered is decided by `below`.
-    signs_below: TextMap<&'a str, TextSet<&'a str>>,
     /// fixities declared in this block, by operator name, with the declaring token
     fixities: TextMap<String, (Fixity, TokIx)>,
     /// of a `mod _` block, the operators that were declared in it

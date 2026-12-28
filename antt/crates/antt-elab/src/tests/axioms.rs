@@ -231,6 +231,11 @@ fn an_axiom_does_not_fall_back_to_a_plain_name() {
     let op = "◌F◌ : F → F → F\n◌F◌ = λ x y. x\n";
     let ordinary = check(&format!("{before}{op}"));
     assert!(ordinary.accepted(), "{:?}", ordinary.decls);
+    let escaped = check(&format!(
+        "{before}mod B where\n  axiom a : (F)\n\n  ◌F◌ : F → F → F\n  ◌F◌ = λ x y. x\n"
+    ));
+    assert_eq!(escaped.verdict(), Verdict::AcceptedWithAxioms);
+    assert_eq!(decl(&escaped, "B.a").status, Status::Axiom);
     for text in [
         "axiom ◌F◌ : F → F → F\n".to_string(),
         format!("{op}\naxiom a : Id ((F) → (F) → (F)) ◌F◌ ◌F◌\n"),

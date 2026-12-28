@@ -173,6 +173,9 @@ pub(super) struct Frames<'a> {
     open: Vec<Frame<'a>>,
     /// the blocks that have something, outermost first
     binding: Vec<u32>,
+    /// Operator candidates seen in this file, by sign. The current frames'
+    /// `below` tables decide whether a candidate still covers a name.
+    pub(super) signs_below: TextMap<&'a str, TextSet<&'a str>>,
     /// per block: the nearest block, itself or one around it, that is not the body of a `module _`: what is declared there is bound in it
     joins: Vec<u32>,
     /// the data type of each constructor that is declared here or that a line brings
@@ -573,13 +576,12 @@ impl<'a> Frames<'a> {
     /// From now on the block `at` takes these names further down.
     pub(super) fn cover(&mut self, at: usize, names: Below<'a>) {
         for (name, mut all) in names.into_sorted() {
-            let frame = self.binding_in(at);
             if is_operator_name(name) {
                 for sign in atoms::atoms(name) {
-                    frame.signs_below.entry(sign).or_default().insert(name);
+                    self.signs_below.entry(sign).or_default().insert(name);
                 }
             }
-            let below = frame.below.entry(name).or_default();
+            let below = self.binding_in(at).below.entry(name).or_default();
             all.append(below);
             *below = all;
         }

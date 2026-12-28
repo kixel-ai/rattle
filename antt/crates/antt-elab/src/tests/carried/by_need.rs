@@ -375,7 +375,9 @@ pub(super) fn a_part_is_held_to_its_checksums_as_it_is_read() {
     let text = "from Aa.Top {0} use N, k, idle1\n\npub f : N\nf = k\n";
     let index = part.windows(4).rposition(|it| it == b"APX1");
     let line = |said: &str| (part.windows(said.len())).position(|it| it == said.as_bytes());
-    let row = |name: &str| line(&format!("\"name\":\"{name}\",\"pattern\""));
+    let row = |name: &str| {
+        Some(line(&format!("\"name\":\"{name}\",\"not-explicit\"")).expect("a global row"))
+    };
     for (byte, found) in [
         (None, false),
         (Some(40), true),

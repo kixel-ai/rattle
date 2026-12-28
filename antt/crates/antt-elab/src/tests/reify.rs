@@ -16,7 +16,7 @@ data List (A : Type 0) : Type 0 where
 abbrev nth : {A : Type 0} → A → List A → ℕ → A
 nth d nil i = d
 nth d (cons x xs) zero = x
-nth d (cons x xs) (suc i) = nth d xs i
+nth {A = A} d (cons x xs) (suc i) = nth {A = A} d xs i
 
 record Ring : Type 1 where
   C : Type 0

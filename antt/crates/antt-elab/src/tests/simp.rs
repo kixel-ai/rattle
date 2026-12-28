@@ -4470,7 +4470,7 @@ const NOTHING_REWRITTEN: [(&str, &str, Option<&str>, usize); 19] = [
     ),
     // lemmas that a set brought
     (
-        "axiom g : ℕ → ℕ\naxiom h : ℕ → ℕ\naxiom if-h : (n : ℕ) → Path ℕ (h n) zero → Path ℕ (g n) n\naxiom same : (n : ℕ) → Path ℕ (h n) (h n)\nruleset Two = (if-h, same)\n\nt : (a : ℕ) → g (h a) ≡ h a\nt a = simp Two refl",
+        "axiom g : ℕ → ℕ\naxiom h : ℕ → ℕ\naxiom if-h : (n : ℕ) → ◌≡◌ {A = ℕ} (h n) zero → Path ℕ (g n) n\naxiom same : (n : ℕ) → Path ℕ (h n) (h n)\nruleset Two = (if-h, same)\n\nt : (a : ℕ) → g (h a) ≡ h a\nt a = simp Two refl",
         "`simp`: no equation of the list can be applied in the goal `g (h a) ≡ h a`. Why each equation of the list was not applied: `same` fits only where it would leave the term as it is written; a part looks like an instance of `if-h`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `h (h a) ≡ 0`. {TRIED}",
         None,
         0,

@@ -41,10 +41,16 @@ impl<'a, 't> Scoper<'a, 't> {
     /// their own signs. But an axiom must not depend on how a sequence groups
     /// after losing a candidate, even when a different operator wins.
     pub(super) fn note_refused_sign(&mut self, sign: &str) {
+        if self.is_refused_sign(sign) {
+            self.group_mut().used_refused_sign();
+        }
+    }
+
+    pub(super) fn is_refused_sign(&self, sign: &str) -> bool {
         let section = sign.contains(atoms::HOLE);
         let part = if section {
             let Some(part) = atoms::atoms(sign).next() else {
-                return;
+                return false;
             };
             part
         } else {
@@ -55,16 +61,12 @@ impl<'a, 't> Scoper<'a, 't> {
                 && self.lookup_local(name).is_none()
                 && self.is_refused_here(name)
         };
-        let hidden = self.hidden.with_sign(part).any(refused);
-        let covered = self.frames.outward().any(|(_, frame)| {
-            frame
+        self.hidden.with_sign(part).any(refused)
+            || self
+                .frames
                 .signs_below
                 .get(part)
                 .is_some_and(|names| names.any(|name| refused(name)))
-        });
-        if hidden || covered {
-            self.group_mut().used_refused_sign();
-        }
     }
 
     /// The first sign behind a qualifier can itself resolve as a field or a

@@ -272,7 +272,16 @@ impl<'a, 't> Scoper<'a, 't> {
     fn escaped_part(&self, e: ExprId, start: usize) -> Option<TokIx> {
         match self.cst.expr(e) {
             cst::Expr::Seq(items) => match items.as_slice() {
-                [Item::Name(t)] if self.ops.is_part(self.text(*t), start as u32) => Some(*t),
+                [Item::Name(t)] => {
+                    let name = self.text(*t);
+                    // A parenthesized sign is explicitly the name, even if
+                    // the operator that would take it is unavailable here.
+                    (self.ops.is_part(name, start as u32)
+                        || (!self.pattern_mode
+                            && !name.contains(atoms::HOLE)
+                            && self.is_refused_sign(name)))
+                    .then_some(*t)
+                }
                 _ => None,
             },
             _ => None,

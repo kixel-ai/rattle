@@ -10,12 +10,12 @@ use antt::Term;
 use base::ItemId;
 use quote::quote_id;
 use statements::{
-    Binding, Error, Feature, Form, Named, Selection, Sort, Terms, Value, apply_all, list, logic,
-    part_name,
+    Arguments, Binding, Error, Feature, Form, Named, Selection, Sort, Terms, Value, apply_all, list,
+    logic, part_name,
 };
 use std::collections::BTreeSet;
 use std::mem::replace;
-use types::{DataRef, HeadRef, ItemRef, KindRef, ProofView};
+use types::{BoundRef, DataRef, HeadRef, ImplRef, ItemRef, KindRef, ParameterRef, ProofView, TypeRef};
 
 /// An item of `RattleGlue.Shapes`.
 pub fn of_shapes(name: &str) -> Term {
@@ -73,6 +73,10 @@ impl<'a> Shaped<'a> {
     /// `λ D Shown. (arguments) → Shown name`
     pub fn define_cases(&self) -> Result<Term, Error> {
         let mut terms = Terms::new(self.item)?;
+        if let Some(whole) = at_defaults(&mut terms, self.item)? {
+            let shown = Term::Local(1).apply(Term::project(terms.source(&whole)?, "name"));
+            return Ok(Term::lambda("D", Term::lambda("Shown", shown)));
+        }
         let (binders, slots) = bind_arguments(&mut terms, 2)?;
         let shown = Term::Local(1).apply(slots.into_lets(own_name(&terms)));
         let each = Term::lambda("Shown", binders.into_pis(shown));
@@ -81,9 +85,73 @@ impl<'a> Shaped<'a> {
 
     /// The declarations, and then what the law holds for.
     pub fn binders(&self) -> Result<Named, Error> {
-        let (binders, _) = bind_arguments(&mut Terms::new(self.item)?, 1)?;
-        Ok(Named::new().with("D", logic("Declarations")).then(binders))
+        let mut terms = Terms::new(self.item)?;
+        let declarations = Named::new().with("D", logic("Declarations"));
+        if at_defaults(&mut terms, self.item)?.is_some() {
+            return Ok(declarations);
+        }
+        let (binders, _) = bind_arguments(&mut terms, 1)?;
+        Ok(declarations.then(binders))
     }
+}
+
+/// The type at its parameters' defaults, if it keeps an `unsafe trait`'s bound. Its first value then holds one of such
+/// a parameter's, as `String::new()` holds a `Global`, and nothing says that any other argument's value is owned.
+fn at_defaults<'a>(terms: &mut Terms<'a>, item: ItemRef<'a>) -> Result<Option<Value<'a>>, Error> {
+    let KindRef::Type(data) = item.kind() else {
+        return Ok(None);
+    };
+    if !Terms::new(item)?.scope.slots().iter().any(|it| it.sort == Sort::Kept) {
+        return Ok(None);
+    }
+
+    let (mut all, mut index) = (Arguments::none(), 0);
+    for parameter in &item.parameters() {
+        let value = match *parameter {
+            ParameterRef::Type(_) if let Some(ty) = default_of(item, index) => {
+                terms.scope.evaluate(ty, &all)?
+            }
+            ParameterRef::Witness(bound) => {
+                let subject = terms.scope.evaluate(bound.subject, &all)?;
+                let Some(it) = plain_impl(bound, &subject) else {
+                    return Err(Error::Unsupported(Feature::KeptInvariants));
+                };
+                terms.scope.reduce(HeadRef::Impl(it), Arguments::none())?
+            }
+            _ => return Err(Error::Unsupported(Feature::KeptInvariants)),
+        };
+        all.values.push(value);
+        index += 1;
+    }
+    if !item.generics().lifetimes().is_empty() {
+        return Err(Error::Unsupported(Feature::KeptInvariants));
+    }
+    Ok(Some(terms.scope.reduce(HeadRef::Named(data), all)?))
+}
+
+fn default_of(item: ItemRef<'_>, parameter: u32) -> Option<TypeRef<'_>> {
+    for (index, default) in item.generics().defaults() {
+        if *index == parameter {
+            return item.types().into_iter().find(|it| it.get() == *default);
+        }
+    }
+    None
+}
+
+/// The impl of the bound's trait for a type with no arguments, if it takes none either.
+fn plain_impl<'a>(bound: BoundRef<'a>, subject: &Value<'a>) -> Option<ImplRef<'a>> {
+    let subject = subject.as_data()?.id();
+    for item in bound.ty.item().items().all() {
+        if let KindRef::Impl(it) = item.kind()
+            && it.trait_of().is_some_and(|of| of.id() == bound.of.id())
+            && matches!(it.self_ty().head_ref(), HeadRef::Named(ty) if ty.id() == subject)
+            && item.generics().parameters().is_empty()
+            && item.generics().lifetimes().is_empty()
+        {
+            return Some(it);
+        }
+    }
+    None
 }
 
 /// A type's arguments, as the variables from `first` on, and then the value of each slot. If its name keeps its
@@ -211,14 +279,23 @@ impl<'a> Plan<'a> {
     /// The logic's `Inside`, under the type's `binders`.
     pub fn define_inside(&self, of: &Shaped<'a>) -> Result<Term, Error> {
         let mut terms = Terms::new(of.item)?;
-        let (_, slots) = bind_arguments(&mut terms, 1)?;
+        let (name, own, slots) = match at_defaults(&mut terms, of.item)? {
+            Some(whole) => {
+                let name = Term::project(terms.source(&whole)?, "name");
+                (name, whole.arguments(), Named::new())
+            }
+            None => {
+                let (_, slots) = bind_arguments(&mut terms, 1)?;
+                (own_name(&terms), terms.scope.own(), slots)
+            }
+        };
 
-        let (own, mut fields) = (terms.scope.own(), Vec::new());
+        let mut fields = Vec::new();
         if let KindRef::Type(data) = of.item.kind() {
             fields = fields_of(&mut terms, data, &own);
         }
         let inside = Named::new()
-            .with("type", own_name(&terms))
+            .with("type", name)
             .with("shape", of.shape())
             .with("laws", self.laws_among(self.uses_for_first(of)))
             .with("hidden", self.hidden_in(&mut terms, fields))
@@ -276,7 +353,12 @@ impl<'a> Plan<'a> {
         ty: &Value<'a>,
     ) -> Result<Term, Error> {
         let mut arguments = arguments_of(terms.source(ty)?);
-        if matches!(it.item.kind(), KindRef::Type(data) if data.get().keeps_invariants()) {
+        if let Some(whole) = at_defaults(terms, it.item)? {
+            if !whole.is_same_type(ty) {
+                return Err(Error::Unsupported(Feature::KeptInvariants));
+            }
+            arguments.clear();
+        } else if matches!(it.item.kind(), KindRef::Type(data) if data.get().keeps_invariants()) {
             arguments.pop();
             arguments.push(terms.bounds_of_type(it.item, &ty.arguments())?);
         }

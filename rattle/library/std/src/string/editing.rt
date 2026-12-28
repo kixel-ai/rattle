@@ -121,6 +121,8 @@ impl<A: Allocator> String<A> {
             ⊎ R-RangeBounds.start_bound-allows this-call (record { now = range }) panic
             ⊎ R-RangeBounds.end_bound-allows this-call (record { now = range }) panic
             ⊎ R-Drop.drop-allows this-call range panic
+            ⊎ specs.vec.InSomeCall A-Allocator.allocate-allows A-Allocator.deallocate-allows
+                A-Allocator.allocate_zeroed-allows A-Allocator.reallocate-allows
         }
     {
         let Range { start, end } = slice::range(range, ..self.len());
@@ -139,6 +141,8 @@ impl<A: Allocator> String<A> {
             ⊎ R-RangeBounds.start_bound-allows this-call (record { now = range }) panic
             ⊎ R-RangeBounds.end_bound-allows this-call (record { now = range }) panic
             ⊎ R-Drop.drop-allows this-call range panic
+            ⊎ specs.vec.InSomeCall A-Allocator.allocate-allows A-Allocator.deallocate-allows
+                A-Allocator.allocate_zeroed-allows A-Allocator.reallocate-allows
         }
     {
         let Range { start, end } = slice::range(range, ..self.len());

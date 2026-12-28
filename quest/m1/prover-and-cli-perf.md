@@ -4,7 +4,7 @@
 
 Cherry-pick, fully re-prove (`//compiler:proved` and `//compiler:verdicts`), and benchmark the 5 high-ROI proving, driver, CLI, and bootstrap speedups from `origin/perf` (`278ffd777`, `378cb575c`, `98363bb5c`, `9dcb0c02f`, `86117c099`), keeping every landed commit proven with zero new axioms or unproved modules.
 
-Non-goals: merging `origin/perf`'s encoding/interpreter commits (owned by [`/quest/m1/encoding-and-interpreter-perf.md`](/quest/m1/encoding-and-interpreter-perf.md)) or its O3 codegen commits (parked in [`/quest/m2/reprove-perf-o3-codegen.md`](/quest/m2/reprove-perf-o3-codegen.md)), or deleting `origin/perf` yet.
+Non-goals: merging `origin/perf`'s encoding/interpreter commits (owned by [PR #23](https://github.com/kixel-ai/rattle/pull/23)) or its O3 codegen commits (parked in [`/quest/m2/reprove-perf-o3-codegen.md`](/quest/m2/reprove-perf-o3-codegen.md)), or deleting `origin/perf` yet.
 
 ## Plan
 
@@ -24,7 +24,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ selectively triage `origin/p
 
 ## Related
 
-- [Selectively land and re-prove `origin/perf` encoding, layout, and interpreter speedups](/quest/m1/encoding-and-interpreter-perf.md) - sibling `origin/perf` triage quest
+- [Selectively land and re-prove `origin/perf` encoding, layout, and interpreter speedups](https://github.com/kixel-ai/rattle/pull/23) - sibling `origin/perf` triage quest
 - [Re-prove or drop parked `origin/perf` O3 codegen commits and delete branch](/quest/m2/reprove-perf-o3-codegen.md) - finalizes remaining O3 commits and removes `origin/perf`
 
 ## Hosts

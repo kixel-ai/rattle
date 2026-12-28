@@ -24,7 +24,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ park `origin/perf`'s 3 O3 co
 ## Required
 
 - [Selectively land and re-prove `origin/perf` prover, driver, CLI, and bootstrap speedups](/quest/m1/prover-and-cli-perf.md)
-- [Selectively land and re-prove `origin/perf` encoding, layout, and interpreter speedups](/quest/m1/encoding-and-interpreter-perf.md)
 
 ## Hosts
 

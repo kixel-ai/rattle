@@ -6,14 +6,14 @@
 --
 -- No contract or verdict assumes it. The compiler's theorem proves it of an executable's runs.
 
-from Prim.Native.Nat use max, suc, zero, ℕ, ◌*◌, ◌+◌, ◌/◌, ◌^◌
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌
 from Prim.Native.String use String
 from RattleDenotation.Platform use Event, Exchange, SystemRequest, is_refusal, replied, requested
 from RattleGuarantees.Calls use is_named
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Options use any
 from native.Bool use eqb
-from native.List use drop, get_or, length, take
+from native.List use get_or
 from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
@@ -45,9 +45,6 @@ mod _ (request : SystemRequest) where
   abbrev pub fills_two : Bool
   fills_two = is_among [ "pipe", "pipe2", "socketpair" ]
 
-  abbrev pub is_recvmsg : Bool
-  is_recvmsg = is_among [ "recvmsg" ]
-
   -- It removes the number that it is passed, and then gives it. A copy onto itself does nothing.
   abbrev pub replaces_one : Bool
   replaces_one = is_among [ "dup2", "dup3" ] && not (eqb (argument 0) (argument 1))
@@ -63,47 +60,11 @@ abbrev pub numbers_in : (bytes : List ℕ) → List ℕ
 numbers_in (a ∷ b ∷ c ∷ d ∷ rest) = (a + 256 * (b + 256 * (c + 256 * d))) ∷ numbers_in rest
 numbers_in _ = []
 
--- Ancillary control messages use a native word for their length and a pair of 32-bit words for
--- their level and type. SCM_RIGHTS and SCM_PIDFD each carry four-byte descriptor numbers after the
--- sixteen-byte header. This mirrors the host model's `fdsInControl` parser. A bounded `left` keeps
--- malformed control data from making the table recurse forever.
-abbrev pub word_in : (bytes : List ℕ) → (index : ℕ) → ℕ
-word_in bytes index =
-    get_or bytes index 0
-      + 256 * (get_or bytes (index + 1) 0
-      + 256 * (get_or bytes (index + 2) 0
-      + 256 * (get_or bytes (index + 3) 0
-      + 256 * (get_or bytes (index + 4) 0
-      + 256 * (get_or bytes (index + 5) 0
-      + 256 * (get_or bytes (index + 6) 0
-      + 256 * get_or bytes (index + 7) 0)))))))
-
-abbrev pub fds_in_control : (bytes : List ℕ) (left : ℕ) → List ℕ
-fds_in_control _ zero = []
-fds_in_control bytes (suc left) =
-    let size = word_in bytes 0 in
-    let kind = word_in bytes 8 in
-    let gives = (eqb (kind % 2 ^ 32) 1)
-      && (eqb (kind / 2 ^ 32) 1 || eqb (kind / 2 ^ 32) 4) in
-    (cond gives (numbers_in (drop 16 (take size bytes))) [])
-      ++ fds_in_control (drop (max 16 (((size + 7) / 8) * 8)) bytes) left
-
 mod _ (call : Exchange) where
-  -- `recvmsg` fills the iovec buffers first, then an optional address, then the control buffer.
-  -- The request's count and address-presence options therefore identify the control output in the
-  -- exchange without exposing the raw header pointer.
-  abbrev pub control_output : List ℕ
-  control_output =
-      cond (eqb (argument call.request 5) 0) []
-        (get_or call.received
-          (argument call.request 1 + argument call.request 3) [])
-
   abbrev pub given_otherwise : List ℕ
   given_otherwise =
-      cond (is_recvmsg call.request)
-        (fds_in_control (control_output call) (length (control_output call)))
-        (cond (replaces_one call.request) [ argument call.request 1 ]
-          (cond (fills_two call.request) (numbers_in (get_or call.received 0 [])) []))
+      cond (replaces_one call.request) [ argument call.request 1 ]
+        (cond (fills_two call.request) (numbers_in (get_or call.received 0 [])) [])
 
   abbrev pub given_if : (result : ℤ) → List ℕ
   given_if (pos n) = cond (returns_one call.request) [ n ] given_otherwise

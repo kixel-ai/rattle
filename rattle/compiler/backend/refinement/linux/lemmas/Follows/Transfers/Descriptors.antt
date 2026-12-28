@@ -407,7 +407,7 @@ mod _ (setup : Setup) (slot : ℕ) where
                       (given_is_shown reply asked number, if_success reply number fits passed))
 
         with_table : (effect : FdUse)
-            → Suits asked words allowed args effect
+            → Suits kernel asked words allowed args effect
             → IsRight (FdUse-around slot kernel words args program effect)
         unfolding FdUse-around replacingFd markingFds closingFds gettingFdLimit filledFds admitIf
             FdTable-giveAll FdTable-note FdTable-mark
@@ -435,12 +435,13 @@ mod _ (setup : Setup) (slot : ℕ) where
                         omega only
                           (ap (times_in number) (same ∙ ap fdsIn is_empty ∙ same_numbers []))))
         with_table (FdUse.receives index) suits =
-            by_cases (controlRoom words index == 0) (λ it. rw it (plainly suits.1))
+            by_cases (controlRoom words index == 0) (λ it. rw it (plainly (suits.1 it)))
               λ has_room. rw has_room (
                 with_numbers FdWork.fills _ _ _ (receivedFds kernel args index) (λ _. refl)
                   (others_agree asked FdWork.fills λ _. refl)
                   (failure_receives_none kernel args index)
-                  λ reply number _ _. omega only (ap (times_in number) (suits.1 reply)))
+                  λ reply number fits passed.
+                    omega only (ap (times_in number) (suits.2 has_room reply fits passed)))
         with_table (FdUse.replaces index _) suits =
             let own = argNat words index in
             let work = FdWork.replaces own in
@@ -535,7 +536,7 @@ mod _ (caller : Caller) (row : Signature) (kernel : State) (words : List U64) (a
       {setup : Setup} {sent : List (List ℕ)} {seen : Patch} (Also : SyscallReply → Mood → Type 0)
       → kernel.lowestFds ≡ false
       → sizes_stack row.call (sent_args args) ≡ false
-      → Suits (request_of row.call (sent_args args)) words allowed args row.fds
+      → Suits kernel (request_of row.call (sent_args args)) words allowed args row.fds
       → Wp caller.slot
           (IsReplyWith setup Also)
           Never
@@ -581,7 +582,7 @@ mod _ (caller : Caller) (row : Signature) (kernel : State) (words : List U64) (a
   pub wp_on_table : {setup : Setup} {sent : List (List ℕ)} {seen : Patch}
       → kernel.lowestFds ≡ false
       → sizes_stack row.call (sent_args args) ≡ false
-      → Suits (request_of row.call (sent_args args)) words allowed args row.fds
+      → Suits kernel (request_of row.call (sent_args args)) words allowed args row.fds
       → let Replies = Wp caller.slot (IsReply setup caller) Never in
         Replies
           (Signature-ask row caller.slot words allowed args)

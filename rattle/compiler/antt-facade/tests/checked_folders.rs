@@ -40,17 +40,34 @@ impl Build {
     }
 
     fn check_logic(&self) {
+        self.check_logic_within(None).unwrap();
+    }
+
+    fn check_logic_within(&self, steps: Option<u64>) -> Result<(), Error> {
         let mut project = Project::default();
+        steps.into_iter().for_each(|it| project.limit_steps(it));
         project.add_folder("Logic", &self.folder("src"));
         project.check_whole("Logic");
 
         // An empty interface would say that the check linked a build.
-        assert!(!self.check(project, "checked").unwrap().is_empty());
+        assert!(!self.check(project, "checked")?.is_empty());
+        Ok(())
     }
 
     /// Checks and exports a library of one file.
     fn step(&self, library: &str, below: &[&[u8]], text: &str) -> Result<Vec<u8>, Error> {
+        self.step_within(None, library, below, text)
+    }
+
+    fn step_within(
+        &self,
+        steps: Option<u64>,
+        library: &str,
+        below: &[&[u8]],
+        text: &str,
+    ) -> Result<Vec<u8>, Error> {
         let mut project = Project::default();
+        steps.into_iter().for_each(|it| project.limit_steps(it));
         project.add_folder("Logic", &self.folder("src"));
         project.add_cache(&self.folder("checked"));
         below.iter().for_each(|it| project.add_interface(it));
@@ -135,4 +152,43 @@ fn rejects_a_theorem_about_an_older_folder() {
             "{error:?}"
         );
     }
+}
+
+#[test]
+fn a_check_takes_at_most_its_steps() {
+    let build = Build::new("steps");
+    build.set_limit(1);
+    build.check_logic_within(Some(100_000)).unwrap();
+    build.step_within(Some(100_000), "Enough", &[], PROOF).unwrap();
+
+    let error = build.check_logic_within(Some(1)).unwrap_err();
+    assert!(error.message().contains("step limit"), "{error:?}");
+}
+
+#[test]
+fn refuses_what_was_made_under_another_step_limit() {
+    const USUAL: u64 = 50_000_000;
+
+    for (first, second) in [(None, Some(2 * USUAL)), (Some(2 * USUAL), None), (None, Some(USUAL / 2))] {
+        let build = Build::new(&format!("limits-{first:?}-{second:?}"));
+        build.set_limit(1);
+        build.check_logic_within(first).unwrap();
+        let theorem = build.step_within(first, "First", &[], PROOF).unwrap();
+        build.step_within(first, "Second", &[&theorem], USE).unwrap();
+
+        // Neither the logic's folder nor a new check of it makes the theorem usable.
+        let stale = build.step_within(second, "Third", &[&theorem], USE).unwrap_err();
+        build.check_logic_within(second).unwrap();
+        let fresh = build.step_within(second, "Fourth", &[&theorem], USE).unwrap_err();
+        for error in [stale, fresh] {
+            assert!(error.message().contains("other limits"), "{error:?}");
+        }
+    }
+
+    // antt's own limit is no different when it is given.
+    let build = Build::new("limits-usual");
+    build.set_limit(1);
+    build.check_logic();
+    let theorem = build.step("First", &[], PROOF).unwrap();
+    build.step_within(Some(USUAL), "Second", &[&theorem], USE).unwrap();
 }

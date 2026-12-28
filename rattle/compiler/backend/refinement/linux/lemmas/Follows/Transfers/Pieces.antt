@@ -285,18 +285,18 @@ mod _ (more : List Range) (others : List (List ℕ)) where
       filled_in_turn rest (drop part.size bytes)
         (filled_with [ part ] [ take part.size bytes ] before)
 
+pub length_of_sizes_of : (parts : List Range) → length (sizes_of parts) ≡ length parts
+length_of_sizes_of [] = refl
+length_of_sizes_of (_ ∷ rest) = ap suc (length_of_sizes_of rest)
+
 pub sizes_come_last : (descriptor count : ℕ) (options : List ℕ) (parts : List Range)
     → length parts ≡ count
     → sizes_in (descriptor ∷ count ∷ options ++ sizes_of parts) ≡ sizes_of parts
 sizes_come_last descriptor count options parts has_count =
     let front = descriptor ∷ count ∷ options in
     let has_front : length (front ++ sizes_of parts) - count ≡ length front =
-      omega only (has_count, length-append options (sizes_of parts), as_many parts) in
+      omega only (has_count, length-append options (sizes_of parts), length_of_sizes_of parts) in
     ap (λ n. drop n (front ++ sizes_of parts)) has_front ∙ (splits_front front (sizes_of parts)).1
-  where
-    as_many : (own : List Range) → length (sizes_of own) ≡ length own
-    as_many [] = refl
-    as_many (_ ∷ rest) = ap suc (as_many rest)
 
 pub pieces_are_used : (others : List (List ℕ)) (count : ℕ) (parts : List Range) (bytes : List ℕ)
     → count ≤ total_of parts

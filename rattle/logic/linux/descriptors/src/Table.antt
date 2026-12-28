@@ -6,23 +6,23 @@
 --
 -- No contract or verdict assumes it. The compiler's theorem proves it of an executable's runs.
 
-from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌
+from Prim.Native.Nat use max, suc, zero, ℕ, ◌*◌, ◌+◌, ◌/◌, ◌^◌
 from Prim.Native.String use String
 from RattleDenotation.Platform use Event, Exchange, SystemRequest, is_refusal, replied, requested
 from RattleGuarantees.Calls use is_named
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Options use any
-from native.Bool use eqb
-from native.List use get_or
+from native.Bool use eqb, leb, ltb
+from native.List use drop, get_or, length, take
 from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
 -- ---- What each call does to the table
 --
--- Any other call leaves it alone. So a call that gives descriptors in another way, such as `recvmsg`
--- with control data, or removes them, such as `close_range`, has to be listed here before a program
--- may make it. All threads share the table.
+-- Any other call leaves it alone. So a call that gives descriptors in another way, or removes them,
+-- such as `close_range`, has to be listed here before a program may make it. All threads share the
+-- table.
 
 mod _ (request : SystemRequest) where
   abbrev pub is_among : List String → Bool
@@ -45,6 +45,11 @@ mod _ (request : SystemRequest) where
   abbrev pub fills_two : Bool
   fills_two = is_among [ "pipe", "pipe2", "socketpair" ]
 
+  -- A sender may pass descriptors along with a message, and each gets a new number here. They come in
+  -- the control data, where a first one takes 20 bytes. The seventh argument is the room for that.
+  abbrev pub receives_some : Bool
+  receives_some = is_among [ "recvmsg" ] && leb 20 (argument 6)
+
   -- It removes the number that it is passed, and then gives it. A copy onto itself does nothing.
   abbrev pub replaces_one : Bool
   replaces_one = is_among [ "dup2", "dup3" ] && not (eqb (argument 0) (argument 1))
@@ -60,11 +65,47 @@ abbrev pub numbers_in : (bytes : List ℕ) → List ℕ
 numbers_in (a ∷ b ∷ c ∷ d ∷ rest) = (a + 256 * (b + 256 * (c + 256 * d))) ∷ numbers_in rest
 numbers_in _ = []
 
+-- The number that some bytes hold, lowest first.
+abbrev pub number_from : (bytes : List ℕ) → ℕ
+number_from [] = 0
+number_from (low ∷ rest) = low + 256 * number_from rest
+
+-- Eight bytes at that offset. Those past the end count as zeros.
+abbrev pub word_at : (bytes : List ℕ) (offset : ℕ) → ℕ
+word_at bytes offset = number_from (take 8 (drop offset bytes))
+
+-- A negative one is an error.
+abbrev pub without_errors : (numbers : List ℕ) → List ℕ
+without_errors [] = []
+without_errors (n ∷ rest) = cond (ltb n (2 ^ 31)) (n ∷ without_errors rest) (without_errors rest)
+
+-- The descriptors in at most COUNT control messages. Each message starts with its size, which counts
+-- the 16 bytes that come before its contents, and then has its level and its type, of four bytes
+-- each. It is padded to a multiple of 8. At level SOL_SOCKET, which is 1, a message of type
+-- SCM_RIGHTS or SCM_PIDFD, which are 1 and 4, has descriptors.
+abbrev pub numbers_in_messages : (count : ℕ) (bytes : List ℕ) → List ℕ
+numbers_in_messages zero _ = []
+numbers_in_messages (suc count) bytes =
+    let size = word_at bytes 0 in
+    let kind = word_at bytes 8 in
+    cond (eqb kind (1 + 2 ^ 32 * 1) || eqb kind (1 + 2 ^ 32 * 4))
+      (without_errors (numbers_in (drop 16 (take size bytes)))) []
+    ++ numbers_in_messages count (drop (max 16 ((size + 7) / 8 * 8)) bytes)
+
 mod _ (call : Exchange) where
+  -- They follow the list's buffers and maybe the peer's address and its size. Linux's own count of
+  -- the bytes that it put there comes next.
+  abbrev pub control_received : List ℕ
+  control_received =
+      let place = argument call.request 1 + 2 * argument call.request 3 in
+      take (word_at (get_or call.received (place + 1) []) 0) (get_or call.received place [])
+
   abbrev pub given_otherwise : List ℕ
   given_otherwise =
       cond (replaces_one call.request) [ argument call.request 1 ]
-        (cond (fills_two call.request) (numbers_in (get_or call.received 0 [])) [])
+        (cond (fills_two call.request) (numbers_in (get_or call.received 0 []))
+          (cond (receives_some call.request)
+            (numbers_in_messages (length control_received) control_received) []))
 
   abbrev pub given_if : (result : ℤ) → List ℕ
   given_if (pos n) = cond (returns_one call.request) [ n ] given_otherwise

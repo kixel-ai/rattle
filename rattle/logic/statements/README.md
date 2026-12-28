@@ -65,7 +65,7 @@ The compiler describes each function, type and crate as flat data. `../descripti
 - A generic method's measure depends on the methods that each caller gives it. So a `Floor` has a cost, from their measure to its own, and a rank raises that cost along with the measure.
 - A bound doesn't say that its `Self`, associated types and supertraits are within the build's `max_type_depth`. So a proved call may abort with `type_overflow`, even a total one. A `dyn` says it of `Self` only if a method takes `self` in place, since its box is then freed by that size.
 - A bound can't have a method with clauses about IO. Generic code can't call a bound's method under a lock.
-- A system call's parameters are numbers, sized buffers, paths and structs that it fills, or a descriptor and a list of buffers, which may be in a message's header. A message has no control data. It answers a number or an error.
+- A system call's parameters are numbers, sized buffers, paths and structs that it fills, or a descriptor and a list of buffers, which may be in a message's header. A message may also carry ancillary control data. It answers a number or an error.
 - `main` isn't given a bound on retries, so a linked program that retries a call can't be total.
 - A triple holds under each decidable list of operations that covers its `allows`, since a fold is small. So it rules out an operation only through such a list that leaves it out.
 - A handwritten row that is stated at `asked.needs` holds under any limit, so it has to ask for what it does.

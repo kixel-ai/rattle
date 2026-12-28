@@ -117,20 +117,34 @@ fields_at bytes start = record {
   control = range (word_from bytes (start + 32)) (word_from bytes (start + 40));
 }
 
+abbrev pub is_null_or_sized : (address : Range) → Bool
+is_null_or_sized address = eqb address.start 0 || ltb 0 address.size
+
+abbrev pub is_none_or_whole : (control : Range) → Bool
+is_none_or_whole control =
+    (eqb control.start 0 && eqb control.size 0) || (ltb 0 control.start && ltb 0 control.size)
+
+abbrev pub is_apart : (control it : Range) → Bool
+is_apart control it = leb (end_of control) it.start || leb (end_of it) control.start
+
 mod _ (fills : Bool) (word : ℕ → ℕ) where
-  abbrev pub message_extras : (is_null : Bool) (address : Range) → Extras
-  message_extras is_null address =
+  abbrev pub message_extras : (is_null no_control : Bool) (address control : Range) → Extras
+  message_extras is_null no_control address control =
       let size = range (word 1 + 8) 4 in
       record {
         name = (message_row fills).name;
         hidden = 0;
         options =
             word 2 % 2 ^ 32 ∷ cond is_null [ 0, 0 ] [ 1, cond fills 1 address.size ]
-            ++ 0 ∷ 0 ∷ cond fills [ 1, 1 ] [];
+            ++ (cond no_control [ 0, 0 ] [ 1, control.size ] ++ cond fills [ 1, 1 ] []);
         header = [ range (word 1) 56 ];
-        sent = cond is_null [] [ cond fills size address ];
+        sent =
+            cond is_null [] [ cond fills size address ]
+            ++ cond fills [] (cond no_control [] [ control ]);
         filled =
-            cond is_null [] [ address, size ] ++ [ range (word 1 + 40) 8, range (word 1 + 48) 4 ];
+            cond is_null [] [ address, size ]
+            ++ (cond no_control [] [ control ]
+              ++ [ range (word 1 + 40) 8, range (word 1 + 48) 4 ]);
       }
 
   -- The words that `readv` would have.
@@ -139,15 +153,22 @@ mod _ (fills : Bool) (word : ℕ → ℕ) where
 
   abbrev pub is_valid_header : Fields → (bytes : ℕ → ℕ) → Bool
   is_valid_header it bytes =
-      (eqb (end_of it.control) 0 && (eqb it.address.start 0 || ltb 0 it.address.size))
-      && all (may_be_listed true (range (word 1) 56))
-          (cond fills (listed bytes it.count it.list) [])
+      let parts = cond fills (listed bytes it.count it.list) [] in
+      (is_null_or_sized it.address && is_none_or_whole it.control)
+      && (all (may_be_listed true (range (word 1) 56)) parts
+        && (not fills
+          || (eqb it.control.start 0
+            || all (is_apart it.control)
+                (range (word 1) 56
+                  ∷ range it.list (16 * it.count)
+                  ∷ parts ++ cond (eqb it.address.start 0) [] [ it.address ]))))
 
   abbrev pub find_by_fields : Fields → (bytes : ℕ → ℕ) → Option Transfer
   find_by_fields it bytes =
       only_if (is_valid_header it bytes && is_valid_list fills (as_listed it) bytes) (
-        list_transfer fills (message_extras (eqb it.address.start 0) it.address) (as_listed it)
-          bytes)
+        list_transfer fills
+          (message_extras (eqb it.address.start 0) (eqb it.control.start 0) it.address it.control)
+          (as_listed it) bytes)
 
   abbrev pub find_message : (bytes : ℕ → ℕ) → Option Transfer
   find_message bytes = find_by_fields (fields_at bytes (word 1)) bytes

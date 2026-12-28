@@ -1,10 +1,10 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The rules for `sendmsg` and `recvmsg`, on a borrowed list and a peer's address.
+-- The rules for `sendmsg` and `recvmsg`, on a borrowed list, a peer's address and control data.
 from RattleGenerated.Prelude use ThisTarget
 mod Peers {𝓁} ⦃this_target : ThisTarget⦄ where
-from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌<◌, ◌≤◌
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.std.crate.proofs.System.Io.Steps {𝓁} use IsFilled
 from Rattle.std.crate.proofs.System.Io.Transfers {𝓁} use Counts
 from Rattle.std.crate.proofs.System.Vectored.Calls {𝓁} use
@@ -12,8 +12,8 @@ from Rattle.std.crate.proofs.System.Vectored.Calls {𝓁} use
     has_sizes, open_to_fill, was_read, while_filling
 from Rattle.std.crate.proofs.System.Vectored.Filling {𝓁} use filled_length
 from Rattle.std.crate.proofs.System.Vectored.Header {𝓁} use
-    Header, address_at, as_header, header_back, header_in, header_out, is_header, message_for,
-    words_for
+    Extra, Header, as_header, buffer_at, header_back, header_in, header_out, is_header,
+    message_for, words_for
 from Rattle.std.crate.proofs.System.Vectored.Items {𝓁} use as_bytes
 from Rattle.std.crate.proofs.System.Vectored.Layout use IsItem, word
 from Rattle.std.crate.proofs.System.Vectored.Lists {𝓁} use takes_all
@@ -21,11 +21,11 @@ from Rattle.std.crate.proofs.System.Vectored.Opening {𝓁} use
     IsMutable, IsShared, Sending, buffers_at, items_at, open_sent, refilled, room_size, to_send
 from Rattle.std.specs.System.Io use joined
 from Rattle.std.specs.System.Messages use
-    address_in, receiving_options, sending_options, unless_empty
+    address_in, control_in, is_room, receiving_options, sending_options, unless_empty
 from Rattle.std.specs.System.Vectored use listed_start
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌-∗◌, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use step_to
-from RattleAssertions.Quantifiers use exists, given
+from RattleAssertions.Quantifiers use exists, given, truth
 from RattleAssertions.Shares use Share, whole
 from RattleDenotation.Operations use system_call
 from RattleDenotation.Platform use Buffer, Event, Exchange
@@ -52,9 +52,9 @@ from RattleOwnership.Values use Represents, int_type
 from RattleSep.Obtaining use learn
 from RattleSep.Operations.BufferLists {𝓁} use list_held, list_is_apart, with_list
 from RattleSep.Operations.Messages {𝓁} use
-    IsMessage, both_back, both_sent, both_spelled, by_receiving, called_with_header, followed_by,
-    header_is_apart, holds_message, received_after, refilled as refilled_header, send_both,
-    size_sent
+    IsMessage, both_back, both_sent, both_spelled, by_receiving, called_with_header,
+    control_is_apart, control_received, followed_by, header_is_apart, holds_message,
+    received_after, refilled as refilled_header, send_both, size_sent
 from RattleSep.Operations.SystemCalls {𝓁} use
     CanCall, MayGive, Sent, Spells, asking, by_call, call_post
 from RattleSep.Places.Laws {𝓁} use points_place
@@ -73,8 +73,8 @@ from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, 
 from RattleSpecs.Proofs.SepTriple {𝓁} use frame_shift, strengthen
 from RattleSpecs.Proofs.SepTripleStarting use from_each
 from RattleSpecs.SystemCalls use
-    AreApart, IsAnswer, IsList, address_of, field_of, fields_written, header_at, header_operands,
-    header_options, list_at, takes_header
+    AreApart, ControlIsApart, IsAnswer, IsHeader, IsList, address_of, field_of, fields_read,
+    header_at, header_operands, header_options, last_fields, list_at, takes_header
 from RattleStatements.Proofs.Sessions {𝓁} use Right, by_right
 from RattleTriples.Fold use Allows
 from RattleTriples.Memory {𝓁} use bytes_at
@@ -93,59 +93,106 @@ from RattleTypes.Slice.Elements {𝓁} use shared_places
 from RattleTypes.Slice.References {𝓁} use shared_slice, shared_slice_twice
 from RattleTypes.Tracking {𝓁} use tracks_ends
 from native.Bool use eqb
-from native.List use drop, get_or, length, length-map, take
+from native.List use drop, drop-drop, drop-nil, get_or, length, length-map, take
 from std.Bool use Bool, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use none
 from std.Path use ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
 
-abbrev peer_at : Pointer → (size : ℕ) → List Buffer
-peer_at start size = address_of (message_for start size start [])
+abbrev extra_at : Pointer → (size : ℕ) → List Buffer
+extra_at start size = address_of (message_for (start, size) (start, 0) start [])
 
-abbrev pub sending_head : (socket flags : ℕ) (address : List ℕ) → Head
-sending_head socket flags address = record {
+abbrev pub sending_head : (socket flags : ℕ) (address control : List ℕ) → Head
+sending_head socket flags address control = record {
   name = "sendmsg";
   file = socket;
-  options = sending_options flags address;
+  options = sending_options flags address control;
 }
 
-abbrev pub receiving_head : (socket flags size : ℕ) → Head
-receiving_head socket flags size = record {
+abbrev pub receiving_head : (socket flags size room : ℕ) → Head
+receiving_head socket flags size room = record {
   name = "recvmsg";
   file = socket;
-  options = receiving_options flags size;
+  options = receiving_options flags size room;
 }
 
 abbrev pub a_sendmsg :
-    (socket flags : ℕ) (address : List ℕ) (buffers received : List (List ℕ)) → ℤ → Exchange
-a_sendmsg socket flags address buffers =
-    a_call (sending_head socket flags address) (map length buffers)
-      (buffers ++ unless_empty address)
+    (socket flags : ℕ) (address control : List ℕ) (buffers received : List (List ℕ))
+    → ℤ → Exchange
+a_sendmsg socket flags address control buffers =
+    a_call (sending_head socket flags address control) (map length buffers)
+      (buffers ++ (unless_empty address ++ unless_empty control))
 
-abbrev as_sent : Share → Bytes → (address : List ℕ) → ℕ → Sent
-as_sent q xs address _ = record { share = q; bytes = xs; numbers = address }
+abbrev as_sent : Share → Bytes → (contents : List ℕ) → ℕ → Sent
+as_sent q xs contents _ = record { share = q; bytes = xs; numbers = contents }
 
-shows_address : (start : Pointer) (q : Share) (xs : Bytes) (flags : ℕ) (address : List ℕ)
-    → Spells address xs
-    → let peer = peer_at start (length address) in
-      AllSpelled peer (as_sent q xs address)
-      × (all_sent peer (as_sent q xs address) ≡ unless_empty address)
-      × (flags ∷ header_options false (address_at start (length address))
-          ≡ sending_options flags address)
-shows_address _ _ _ _ [] _ = (tt, refl, refl)
-shows_address _ _ _ _ (_ ∷ _) is_spelled = ((refl, is_spelled, tt), refl, refl)
+shows_extra : (start : Pointer) (q : Share) (xs : Bytes) (contents : List ℕ)
+    → Spells contents xs
+    → let lent = extra_at start (length contents) in
+      AllSpelled lent (as_sent q xs contents)
+      × (all_sent lent (as_sent q xs contents) ≡ unless_empty contents)
+shows_extra _ _ _ [] _ = (tt, refl)
+shows_extra _ _ _ (_ ∷ _) is_spelled = ((refl, is_spelled, tt), refl)
 
-shows_room : (start : Pointer) (flags size : ℕ)
-    → flags ∷ header_options true (address_at start size) ≡ receiving_options flags size
-shows_room _ _ zero = refl
-shows_room _ _ (suc _) = refl
+shows_contents : (start extra : Pointer) (flags : ℕ) (address control : List ℕ)
+    → flags
+        ∷ header_options false
+            (buffer_at start (length address))
+            (buffer_at extra (length control))
+      ≡ sending_options flags address control
+shows_contents _ _ _ [] [] = refl
+shows_contents _ _ _ [] (_ ∷ _) = refl
+shows_contents _ _ _ (_ ∷ _) [] = refl
+shows_contents _ _ _ (_ ∷ _) (_ ∷ _) = refl
+
+shows_rooms : (start extra : Pointer) (flags size room : ℕ)
+    → flags ∷ header_options true (buffer_at start size) (buffer_at extra room)
+      ≡ receiving_options flags size room
+shows_rooms _ _ _ zero zero = refl
+shows_rooms _ _ _ zero (suc _) = refl
+shows_rooms _ _ _ (suc _) zero = refl
+shows_rooms _ _ _ (suc _) (suc _) = refl
+
+after_is_drop : (front : List Buffer) (received : List (List ℕ))
+    → received_after front received ≡ drop (length front) received
+after_is_drop [] _ = refl
+after_is_drop (_ ∷ front) [] = after_is_drop front [] ∙ drop-nil (length front)
+after_is_drop (_ ∷ front) (_ ∷ received) = after_is_drop front received
 
 -- With no room, nothing is taken either way.
-if_it_has_room : (flags size : ℕ) (rest got : List ℕ)
-    → take size got
-      ≡ take size (cond (eqb (get_or (receiving_options flags size ++ rest) 1 0) 1) got [])
-if_it_has_room _ zero _ _ = refl
-if_it_has_room _ (suc _) _ _ = refl
+finds_address : (flags size room count : ℕ) (rest : List ℕ) (received : List (List ℕ))
+    → let shown = λ (i : ℕ). get_or (0 ∷ count ∷ receiving_options flags size room ++ rest) i 0 in
+      take size (get_or (drop count received) 0 [])
+      ≡ take size (cond (eqb (shown 3) 1) (get_or (drop (shown 1) received) 0 []) [])
+finds_address _ zero _ _ _ _ = refl
+finds_address _ (suc _) _ _ _ _ = refl
+
+finds_control : (h start : Pointer) (flags size room count : ℕ) (rest : List ℕ)
+    (received : List (List ℕ)) (read : List Buffer)
+    → length read ≡ length (extra_at start size)
+    → let shown = λ (i : ℕ). get_or (0 ∷ count ∷ receiving_options flags size room ++ rest) i 0 in
+      take room
+        (get_or
+          (received_after read (received_after (extra_at start size) (drop count received)))
+          0 [])
+      ≡ take room
+          (cond (eqb (shown 5) 1) (get_or (drop (shown 1 + 2 * shown 3) received) 0 []) [])
+finds_control _ _ _ _ zero _ _ _ _ _ = refl
+finds_control _ start _ size (suc room) count _ received read as_many =
+    let extra = extra_at start size in
+    ap (λ found. take (suc room) (get_or found 0 [])) (
+      after_is_drop read _
+      ∙ ap (drop (length read)) (after_is_drop extra (drop count received))
+      ∙ drop-drop (length read) (length extra) (drop count received)
+      ∙ drop-drop (length extra + length read) count received
+      ∙ ap (λ n. drop n received) (is_twice size as_many))
+  where
+    is_twice : (size : ℕ)
+        → length read ≡ length (extra_at start size)
+        → count + (length (extra_at start size) + length read)
+          ≡ count + 2 * is_room size
+    is_twice zero same = omega only same
+    is_twice (suc _) same = omega only same
 
 as_for_list : (fills : Bool) (test : (ℕ → ℕ) → Bool) (call : Exchange) (answer : ℤ)
     → IsAnswer (takes_header fills test) call answer
@@ -155,19 +202,10 @@ as_for_list _ _ _ (negsuc _) it = it
 
 both_fit : (front back : List Buffer) (received : List (List ℕ))
     → AllFit (front ++ back) received
-    → AllFit front received
-      × AllFit back (received_after front received)
-      × (get_or (received_after front received) 0 [] ≡ get_or (drop (length front) received) 0 [])
-both_fit [] _ _ fit = (tt, fit, refl)
-both_fit (_ ∷ front) back (_ ∷ received) fit =
-    let rest = both_fit front back received fit.2 in ((fit.0, fit.1, rest.0), rest.1, rest.2)
-both_fit (_ ∷ front) back [] fit =
-    let rest = both_fit front back [] fit.2 in
-    ((fit.0, fit.1, rest.0), rest.1,
-      rest.2 ∙ elim (length front) as (λ n. get_or (drop {A = List ℕ} n []) 0 [] ≡ []) [
-        | zero ↦ refl
-        | suc _ ↦ refl
-      ])
+    → AllFit front received × AllFit back (received_after front received)
+both_fit [] _ _ fit = (tt, fit)
+both_fit (_ ∷ front) back received fit =
+    let rest = both_fit front back (drop 1 received) fit.2 in ((fit.0, fit.1, rest.0), rest.1)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slices : HasSlices⦄ where
   around :
@@ -183,33 +221,70 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
 
   as_outgoing : (start : Pointer) (q : Share) (xs : Bytes) (address : List ℕ)
       → let Own = bytes_at q start (length address) xs in
-        let Lent = outgoing (peer_at start (length address)) (as_sent q xs address) in
+        let Lent = outgoing (extra_at start (length address)) (as_sent q xs address) in
         (Own ⊢ Lent) × (Lent ⊢ Own)
   unfolding bytes_at
   as_outgoing _ _ _ [] = (itself, itself)
   as_outgoing _ _ _ (_ ∷ _) = (alone, first _)
 
   as_incoming : (start : Pointer) (size : ℕ) (xs : Bytes)
-      → bytes_at whole start size xs ⊢ incoming (peer_at start size) λ _. xs
+      → bytes_at whole start size xs ⊢ incoming (extra_at start size) λ _. xs
   as_incoming _ zero _ = forget
   as_incoming _ (suc _) _ = alone
 
   from_filled : (start : Pointer) (size : ℕ) (xs : Bytes) (received : List (List ℕ))
-      → filled_in (peer_at start size) (λ _. xs) received
+      → filled_in (extra_at start size) (λ _. xs) received
         ⊢ bytes_at whole start size (after_filling size xs (get_or received 0 []))
   unfolding bytes_at
   from_filled _ zero _ _ = itself
   from_filled _ (suc _) _ _ = first _
 
-  address_is_filled :
-      (start : Pointer) (size : ℕ) (old : Bytes) (others : List Buffer) (received : List (List ℕ))
-      → AllFit (peer_at start size ++ others) received
+  -- An empty list has no bytes, so it may be anywhere.
+  as_listed_start : (q : Share) (p : Pointer) (m n : ℕ) (bytes : Bytes)
+      → n ≡ m
+      → let At = λ (start : Pointer). list_held q (list_at S.declarations.target start n) bytes in
+        (At p ⊢ At (listed_start p m)) × (At (listed_start p m) ⊢ At p)
+  unfolding bytes_at
+  as_listed_start q p zero n bytes is_empty =
+      let no_size : 2 * word * n ≡ 0 = grind only is_empty in
+      let moving = λ (from to : Pointer).
+        along (λ size. bytes_at q from size bytes) no_size
+        ⨾ along (λ size. bytes_at q to size bytes) (sym no_size) in
+      (moving p (listed_start p 0), moving (listed_start p 0) p)
+  as_listed_start _ _ (suc _) _ _ _ = (itself, itself)
+
+  -- What `control_is_apart` leaves out: a call may have no room for control data.
+  extra_is_apart :
+      (q : Share) (h : Pointer) (peer control : Extra) (list : Pointer) (buffers : List Buffer)
+      (header bytes : Bytes) (old : ℕ → Bytes) (room space : Bytes)
+      → let target = S.declarations.target in
+        let message = message_for peer control list buffers in
+        IsHeader target message header
+        → IsList target buffers bytes
+        → (length buffers ≡ 0 → list.address ≡ 0)
+        → incoming buffers old
+            ∗ incoming (extra_at peer.0 peer.1) (λ _. room)
+            ∗ list_held whole (header_at target h) header
+            ∗ list_held q (list_at target list (length buffers)) bytes
+            ∗ incoming (extra_at control.0 control.1) (λ _. space)
+          ⊢ truth (ControlIsApart target h message)
+  extra_is_apart _ _ _ (_, zero) _ _ _ _ _ _ _ _ _ _ = forget ⨾ give tt
+  extra_is_apart q h peer (extra, suc size) list buffers header bytes old room space has is_list
+        is_null =
+      let message = message_for peer (extra, suc size) list buffers in
+      mono itself (mono itself (mono itself (mono itself (first _))))
+      ⨾ control_is_apart S.declarations.target q h message header bytes
+          (record { start = extra; size = suc size }) message.address old room space is_list omega
+          has.address is_null
+
+  extra_is_filled : (start : Pointer) (size : ℕ) (old : Bytes) (received : List (List ℕ))
+      → AllFit (extra_at start size) received
       → let got = get_or received 0 [] in
         IsFilled size
           (take size got)
           (numbers_of (listed (byte_models size (after_filling size old got))))
-  address_is_filled _ zero _ _ _ _ = (refl, refl)
-  address_is_filled _ (suc size) old _ received fit =
+  extra_is_filled _ zero _ _ _ = (refl, refl)
+  extra_is_filled _ (suc size) old received fit =
       let got = get_or received 0 [] in
       subst
         (λ it.
@@ -218,6 +293,34 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
         (sym (takes_all (suc size) got fit.0))
         (filled_length (suc size) (after_filling (suc size) old got),
           filled_start (suc size) old got (fit.0, fit.1))
+
+  close_extra :
+      {α : Lifetime} (τ : Token) (start : Pointer) (size : ℕ) (old : Bytes) (δ : ℕ)
+      (received : List (List ℕ)) {written : List ℕ}
+      → AllFit (extra_at start size) received
+      → AreNumbers size old
+      → IsArrayAt U8 size start
+      → take size (get_or received 0 []) ≡ take size written
+      → opened_mut α (Array U8 size) δ (ptr start) τ
+          ∗ filled_in (extra_at start size) (λ _. old) received
+        ⇛ observed (λ π. IsFilled size (take size written) (numbers_of (π δ))) ∗ alive τ
+  close_extra {α} τ start size old δ received fit are_numbers is_array same = by do
+      begin [ "back", "bytes" ]
+      let got = get_or received 0 []
+      let bytes = after_filling size old got
+      let new = listed (byte_models size bytes)
+      let is_filled = extra_is_filled start size old received fit
+      have [ "bytes" ] [ "bytes" ] (
+          from_filled start size old received
+          ⨾ bytes_array bytes is_array (filled_numbers size old got are_numbers))
+      update [ "back", "bytes" ] [ "bytes", "alive" ]
+          (mut_close emp α τ (Array U8 size) δ new (ptr start))
+      have [ "bytes" ] [ "ends" ] (
+          mut_drop α (Array U8 size) δ new (ptr start)
+          ⨾ tracks_ends δ new
+          ⨾ observed_mono λ _ is.
+            transport (λ i. IsFilled size (same i) (numbers_of (sym is i))) is_filled)
+      finish [ "ends", "alive" ] itself
 
   is_not_null : {κ : Lifetime} (τ : Token) (start : Pointer) (models : List Model)
       → τ.lifetime ⊑ κ
@@ -236,28 +339,32 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
     finish [ "alive" ] (give λ _. is.not_null)
 
   pub sendmsg_rule {ι} :
-      {c : Claim} {F : Assertion} {κ β α : Lifetime} {test : (ℕ → ℕ) → Bool}
+      {c : Claim} {F : Assertion} {κ β α ε : Lifetime} {test : (ℕ → ℕ) → Bool}
       (allowed : (operands : List Value) → Allows c.fold (system_call "sendmsg" operands))
       (can : CanCall "sendmsg" (takes_header false test)) (T : Name) (τ : Token)
-      (why : Right {ι}) (socket flags : ℕ) (h p start : Pointer) (models : List Model)
-      (peer : Model)
+      (why : Right {ι}) (socket flags : ℕ) (h p start extra : Pointer) (models : List Model)
+      (peer more : Model)
       → IsItem (concrete_of T)
       → IsShared T κ
-      → τ.lifetime ⊑ β × τ.lifetime ⊑ κ × τ.lifetime ⊑ α
+      → τ.lifetime ⊑ β × τ.lifetime ⊑ κ × τ.lifetime ⊑ α × τ.lifetime ⊑ ε
       → F ⊢ rests_in_call c
       → let buffers = map numbers_of models in
         let address = numbers_of peer in
+        let control = numbers_of more in
         length buffers ≤ 1024
         → length address ≤ 128
+        → length control < 0x1_0000_0000
         → ((count : ℕ) → test (λ index. get_or [ socket, count, flags ] index 0) ≡ true)
         → ((received : List (List ℕ)) (answer : ℤ)
             → Counts (length (joined buffers)) answer
-            → why.MayHear (a_sendmsg socket flags address buffers received answer))
+            → why.MayHear (a_sendmsg socket flags address control buffers received answer))
         → Triple c
             (shared_places T β p models
               ∗ shared_slice U8 α start (length address) peer
+              ∗ shared_slice U8 ε extra (length control) more
               ∗ points Header whole h
-                  (as_header (words_for start (length address) p (length buffers)))
+                  (as_header (
+                    words_for (start, length address) (extra, length control) p (length buffers)))
               ∗ why.before
               ∗ alive τ
               ∗ F)
@@ -265,34 +372,39 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
             λ answer.
               exists
                 λ (z : List (List ℕ) × IsWord answer × Counts (length (joined buffers)) answer).
-                  why.after (a_sendmsg socket flags address buffers z.0 answer)
+                  why.after (a_sendmsg socket flags address control buffers z.0 answer)
                   ∗ room Header h
                   ∗ alive τ
                   ∗ F
-  sendmsg_rule {c} {F} {α} {test} allowed can T τ why socket flags h p start models peer
-        is_item looks lasts rests is_short is_small passes may =
+  sendmsg_rule {c} {F} {α} {ε} {test} allowed can T τ why socket flags h p start extra models peer
+        more is_item looks lasts rests is_short is_small fits_word passes may =
       let target = S.declarations.target in
       let contents = map numbers_of models in
       let address = numbers_of peer in
+      let control = numbers_of more in
       let size = length address in
+      let space = length control in
       let rooms = map length contents in
       let Item = concrete_of T in
       let σ = halved τ in
+      let ρ = halved σ in
+      let words = words_for (start, size) (extra, space) p (length contents) in
       let Opened =
         (it : Sending contents) × (Share
           × ((bytes : Bytes) × IsList target (buffers_at it.starts rooms) bytes))
-        × ((bytes : Bytes) × Represents Header h
-              (as_header (words_for start size p (length contents))) bytes)
+        × ((bytes : Bytes) × Represents Header h (as_header words) bytes)
         × (Share × (xs : Bytes) × Spells address xs)
-        × (0 < size → 0 < start.address) in
+        × (Share × (xs : Bytes) × Spells control xs)
+        × (0 < size → 0 < start.address)
+        × (0 < space → 0 < extra.address) in
       let buffers = λ (z : Opened). buffers_at z.0.starts rooms in
       let is_count = λ (z : Opened). has_length z.0.starts rooms ∙ length-map contents length in
-      let message = λ (z : Opened). message_for start size p (buffers z) in
+      let message = λ (z : Opened). message_for (start, size) (extra, space) p (buffers z) in
       let is_message : (z : Opened) → IsMessage target false h (message z) (z.2).0 ((z.1).1).0 =
         λ z. record {
           is_header =
-              is_header start size p (length contents) (buffers z) (z.2).1 is_small z.4
-                (sym (is_count z));
+              is_header (start, size) (extra, space) p (length contents) (buffers z) (z.2).1
+                is_small fits_word z.5 z.6 (sym (is_count z));
           is_list = ((z.1).1).1;
           is_short = omega only (is_short, is_count z);
           are_apart = λ never. absurd (cc only never);
@@ -300,24 +412,34 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
       let callable = λ (z : Opened).
         called_with_header socket h flags (message z) (z.2).0 ((z.1).1).0 (passes _) can
           (is_message z) in
-      let to_peer = λ (z : Opened). as_sent (z.3).0 (z.3).1 address in
-      let sent = λ (z : Opened). followed_by (buffers z) z.0.sent (to_peer z) in
+      let peer_sent = λ (z : Opened). as_sent (z.3).0 (z.3).1 address in
+      let more_sent = λ (z : Opened). as_sent (z.4).0 (z.4).1 control in
+      let extras = extra_at start size ++ extra_at extra space in
+      let extras_sent = λ (z : Opened).
+        followed_by (extra_at start size) (peer_sent z) (more_sent z) in
+      let sent = λ (z : Opened). followed_by (buffers z) z.0.sent (extras_sent z) in
       let Listed =
         λ (z : Opened). list_held (z.1).0 (list_at target p (length (buffers z))) ((z.1).1).0 in
       let Held = λ (z : Opened). list_held whole (header_at target h) (z.2).0 ∗ Listed z in
-      let shown = λ (z : Opened). shows_address start (z.3).0 (z.3).1 flags address (z.3).2 in
+      let shown = λ (z : Opened). shows_extra start (z.3).0 (z.3).1 address (z.3).2 in
+      let shown_too = λ (z : Opened). shows_extra extra (z.4).0 (z.4).1 control (z.4).2 in
       let is_call : (z : Opened) (received : List (List ℕ)) (answer : ℤ)
           → call_made (callable z) (sent z) received answer
-            ≡ a_sendmsg socket flags address contents received answer =
+            ≡ a_sendmsg socket flags address control contents received answer =
         λ z received answer i. record {
           request = record {
             name = "sendmsg";
             arguments =
-                socket ∷ has_length z.0.starts rooms i ∷ (shown z).2 i
+                socket ∷ has_length z.0.starts rooms i
+                ∷ shows_contents start extra flags address control i
                 ++ has_sizes z.0.starts rooms i;
             sent =
-                (both_sent (buffers z) (peer_at start size) z.0.sent (to_peer z) ∙ λ j.
-                z.0.are_sent j ++ (shown z).1 j)
+                (both_sent (buffers z) extras z.0.sent (extras_sent z) ∙ λ j.
+                z.0.are_sent j
+                ++ (both_sent (extra_at start size) (extra_at extra space) (peer_sent z)
+                      (more_sent z)
+                    ∙ λ k. (shown z).1 k ++ (shown_too z).1 k)
+                  j)
                   i;
           };
           received = received;
@@ -326,52 +448,69 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
       let counts =
         λ (z : Opened) (earlier : List Event) (received : List (List ℕ)) (answer : ℤ)
             (may_give : MayGive (callable z) (sent z) earlier received answer).
-          counts_at_most (sending_head socket flags address) contents
-            (contents ++ unless_empty address) received answer
+          counts_at_most (sending_head socket flags address control) contents
+            (contents ++ (unless_empty address ++ unless_empty control)) received answer
             (subst (λ call. IsAnswer (takes_list false) call answer) (is_call z received answer)
               (as_for_list false test (call_made (callable z) (sent z) received answer) answer
                 (can.answers earlier _ may_give.2))) in
       around {X = Opened}
         (λ z.
-          ((outgoing (buffers z ++ peer_at start size) (sent z) ∗ emp)
+          ((outgoing (buffers z ++ extras) (sent z) ∗ emp)
             ∗ (Held z ∗ why.before)
             ∗ emp)
           ∗ F)
         (λ z.
           (Listed z -∗ items_at Item z.0.shares p (buffers z))
           ∗ step_to (world emp) (to_send Item p z.0) (alive σ)
-          ∗ step_to (world emp) (bytes_at (z.3).0 start size (z.3).1) (alive σ))
+          ∗ step_to (world emp) (bytes_at (z.3).0 start size (z.3).1) (alive ρ)
+          ∗ step_to (world emp) (bytes_at (z.4).0 extra space (z.4).1) (alive ρ))
         (λ z answer.
           call_post (callable z) (sent z) (λ _ _. uninit) (λ call. Held z ∗ why.after call) none
             answer
           ∗ F)
         (by do
-          begin [ "list", "address", "header", "permit", "alive", "thread" ]
+          begin [ "list", "address", "control", "header", "permit", "alive", "thread" ]
           have [ "address" ] [ "address", "copy" ] (shared_slice_twice U8 α start size peer)
           _ ← obtain "copy" itself
           update [ "copy", "alive" ] [ "alive" ] (is_not_null τ start (unlisted peer) lasts.2)
           not_null ← obtain "alive" itself
+          have [ "control" ] [ "control", "copy" ] (shared_slice_twice U8 ε extra space more)
+          _ ← obtain "copy" itself
+          update [ "copy", "alive" ] [ "alive" ] (is_not_null τ extra (unlisted more) lasts.3)
+          extra_not_null ← obtain "alive" itself
           have [ "alive" ] [ "alive", "spare" ] (alive_split τ)
+          have [ "spare" ] [ "spare", "last" ] (alive_split σ)
           update [ "list", "alive" ] [ "list" ] (open_sent T looks models σ p lasts.0 lasts.1)
           it ← obtain "list" itself
           have [ "list" ] [ "list", "list back" ] itself
           have [ "list" ] [ "items", "buffers" ] itself
           items ← obtain "items" (as_bytes Item is_item rooms it.starts it.shares p)
           have [ "items" ] [ "items", "items back" ] itself
-          update [ "address", "spare" ] [ "address" ] (open_bytes σ start size peer lasts.2)
+          update [ "address", "spare" ] [ "address" ] (open_bytes ρ start size peer lasts.2)
           xs ← obtain "address" itself
           have [ "address" ] [ "address", "address back" ]
               (mono (as_outgoing start xs.0 xs.1 address).0 itself)
+          update [ "control", "last" ] [ "control" ] (open_bytes ρ extra space more lasts.3)
+          ys ← obtain "control" itself
+          have [ "control" ] [ "control", "control back" ]
+              (mono (as_outgoing extra ys.0 ys.1 control).0 itself)
           header ← obtain "header" (header_out h _)
-          have [ "buffers", "address" ] [ "buffers" ] (
-              send_both (buffers_at it.starts rooms) (peer_at start size) it.sent
-                (as_sent xs.0 xs.1 address)
+          have [ "address", "control" ] [ "extras" ]
+              (send_both (extra_at start size) (extra_at extra space) (as_sent xs.0 xs.1 address)
+                (as_sent ys.0 ys.1 control))
+          have [ "buffers", "extras" ] [ "buffers" ] (
+              send_both (buffers_at it.starts rooms) extras it.sent
+                (followed_by (extra_at start size) (as_sent xs.0 xs.1 address)
+                  (as_sent ys.0 ys.1 control))
               ⨾ alone)
           have [ "header", "items" ] [ "held" ] itself
           have [ "buffers", "held", "permit" ] [ "ready" ] (mono itself alone)
           have [ "ready", "thread" ] [ "ready" ] itself
-          finish [ "ready", "items back", "list back", "address back" ]
-              (choosing _ (it, items, header, (xs.0, xs.1, xs.2), not_null) itself))
+          finish [ "ready", "items back", "list back", "address back", "control back" ]
+              (choosing _
+                (it, items, header, (xs.0, xs.1, xs.2), (ys.0, ys.1, ys.2), not_null,
+                  extra_not_null)
+                itself))
         (λ z.
           let records =
             by_right (callable z) (sent z) c.thread why can.stops
@@ -383,54 +522,63 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
               ⦃holds = holds_message socket h flags (message z) (z.2).0 ((z.1).1).0 (passes _) can
                 (is_message z) whole (z.1).0 why.before⦄
               (with_list (callable z) (sent z) c.thread (Held z) records) none
-              (both_spelled (buffers z) (peer_at start size) z.0.sent (to_peer z) z.0.spelled
-                (shown z).0)
+              (both_spelled (buffers z) extras z.0.sent (extras_sent z) z.0.spelled
+                (both_spelled (extra_at start size) (extra_at extra space) (peer_sent z)
+                  (more_sent z) (shown z).0 (shown_too z).0))
               (can.accepts _ tt)).beside
             F λ _. second _ ⨾ rests)
         λ z answer. by do
-          begin [ "after", "items back", "list back", "address back" ]
+          begin [ "after", "items back", "list back", "address back", "control back" ]
           have [ "after" ] [ "after", "thread" ] itself
           r ← obtain "after" itself
           have [ "after" ] [ "buffers", "permit", "_" ] itself
           have [ "permit" ] [ "held", "permit" ]
               (mono itself (along why.after (is_call z r.0 answer)))
           have [ "held" ] [ "header", "items" ]
-              (mono (header_back (words_for start size p (length contents)) (z.2).1) itself)
-          have [ "buffers" ] [ "buffers", "address" ] (
-              first _
-              ⨾ both_back (buffers z) (peer_at start size) z.0.sent (to_peer z)
-              ⨾ mono itself (as_outgoing start (z.3).0 (z.3).1 address).1)
+              (mono (header_back words (z.2).1) itself)
+          have [ "buffers" ] [ "buffers", "extras" ]
+              (first _ ⨾ both_back (buffers z) extras z.0.sent (extras_sent z))
+          have [ "extras" ] [ "address", "control" ] (
+              both_back (extra_at start size) (extra_at extra space) (peer_sent z) (more_sent z)
+              ⨾ mono (as_outgoing start (z.3).0 (z.3).1 address).1
+                  (as_outgoing extra (z.4).0 (z.4).1 control).1)
           have [ "items back", "items" ] [ "items" ] (applied _)
           update [ "list back", "items", "buffers" ] [ "alive" ] (resuming _)
           update [ "address back", "address" ] [ "spare" ] (resuming _)
+          update [ "control back", "control" ] [ "last" ] (resuming _)
+          have [ "spare", "last" ] [ "spare" ] (alive_join σ)
           have [ "alive", "spare" ] [ "alive" ] (alive_join τ)
           finish [ "permit", "header", "alive", "thread" ]
               (choosing _ (r.0, r.2.1, counts z r.1 r.0 answer r.2) itself)
 
   pub recvmsg_rule {ι} :
-      {c : Claim} {F : Assertion} {κ β α : Lifetime} {test : (ℕ → ℕ) → Bool}
+      {c : Claim} {F : Assertion} {κ β α ε : Lifetime} {test : (ℕ → ℕ) → Bool}
       (allowed : (operands : List Value) → Allows c.fold (system_call "recvmsg" operands))
       (can : CanCall "recvmsg" (takes_header true test)) (T : Name) (τ : Token) (why : Right {ι})
-      (socket flags : ℕ) (h p start : Pointer) (count size γ δ : ℕ) (now peer : Model)
-      (models rear : List Model)
+      (socket flags : ℕ) (h p start extra : Pointer) (count size space γ δ ζ : ℕ)
+      (now peer more : Model) (models rear : List Model)
       → IsItem (concrete_of T)
       → IsMutable T κ
-      → τ.lifetime ⊑ β × τ.lifetime ⊑ κ × τ.lifetime ⊑ α
+      → τ.lifetime ⊑ β × τ.lifetime ⊑ κ × τ.lifetime ⊑ α × τ.lifetime ⊑ ε
       → F ⊢ rests_in_call c
       → models ++ rear ≡ unlisted now
       → length (unlisted now) ≡ count
       → IsArrayAt T count p
       → length models ≤ 1024
       → size ≤ 128
+      → space < 0x1_0000_0000
       → ((listed_count : ℕ) → test (λ index. get_or [ socket, listed_count, flags ] index 0) ≡ true)
-      → let made = a_call (receiving_head socket flags size) (map room_size models) in
+      → let made = a_call (receiving_head socket flags size space) (map room_size models) in
+        let list = listed_start p (length models) in
         ((sent received : List (List ℕ)) (answer : ℤ) (old : ℕ → Bytes)
           → WasRead models old (made sent received answer)
           → why.MayHear (made sent received answer))
         → Triple c
             (own (Mut β (Array T count)) (mut γ now) (ptr p)
               ∗ own (Mut α (Array U8 size)) (mut δ peer) (ptr start)
-              ∗ points Header whole h (as_header (words_for start size p (length models)))
+              ∗ own (Mut ε (Array U8 space)) (mut ζ more) (ptr extra)
+              ∗ points Header whole h
+                  (as_header (words_for (start, size) (extra, space) list (length models)))
               ∗ why.before
               ∗ alive τ
               ∗ F)
@@ -445,37 +593,53 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
                   why.after call
                   ∗ observed (λ π.
                     (π γ ≡ listed (refilled models z.1 z.0 ++ rear))
-                    × IsFilled size (take size (address_in call)) (numbers_of (π δ)))
+                    × IsFilled size (take size (address_in call)) (numbers_of (π δ))
+                    × IsFilled space (take space (control_in call)) (numbers_of (π ζ)))
                   ∗ points Header whole h (as_header z.3)
                   ∗ alive τ
                   ∗ F
-  recvmsg_rule {c} {F} {κ} {β} {α} {test} allowed can T τ why socket flags h p start count size γ δ
-        now peer models rear is_item is_mutable lasts rests are_parts has_count is_array is_short
-        is_small passes may =
+  recvmsg_rule {c} {F} {κ} {β} {α} {ε} {test} allowed can T τ why socket flags h p start extra
+        count size space γ δ ζ now peer more models rear is_item is_mutable lasts rests are_parts
+        has_count is_array is_short is_small fits_word passes may =
       let target = S.declarations.target in
       let rooms = map room_size models in
-      let head = receiving_head socket flags size in
+      let head = receiving_head socket flags size space in
       let Item = concrete_of T in
       let σ = halved τ in
+      let ρ = halved σ in
+      let list = listed_start p (length models) in
+      let words = words_for (start, size) (extra, space) list (length models) in
+      let message_of = λ (starts : ℕ → Pointer).
+        message_for (start, size) (extra, space) list (buffers_at starts rooms) in
       let Opened =
         (it : Filling models) × (Share
           × ((bytes : Bytes) × IsList target (buffers_at it.0 rooms) bytes))
-        × ((bytes : Bytes) × Represents Header h
-              (as_header (words_for start size p (length models))) bytes)
+        × ((bytes : Bytes) × Represents Header h (as_header words) bytes)
         × ((xs : Bytes) × AreNumbers size xs × IsArrayAt U8 size start)
-        × (AreApart (list_at target p (length (buffers_at it.0 rooms))) (buffers_at it.0 rooms)
-            × AreApart (header_at target h) (buffers_at it.0 rooms)) in
+        × ((xs : Bytes) × AreNumbers space xs × IsArrayAt U8 space extra)
+        × (AreApart (list_at target list (length (buffers_at it.0 rooms))) (buffers_at it.0 rooms)
+            × AreApart (header_at target h) (buffers_at it.0 rooms)
+            × ControlIsApart target h (message_of it.0)) in
       let buffers = λ (z : Opened). buffers_at (z.0).0 rooms in
-      let is_count = λ (z : Opened). has_length (z.0).0 rooms ∙ length-map models room_size in
-      let message = λ (z : Opened). message_for start size p (buffers z) in
+      let is_count = λ (starts : ℕ → Pointer).
+        has_length starts rooms ∙ length-map models room_size in
+      let message = λ (z : Opened). message_of (z.0).0 in
+      let has_header :
+          (starts : ℕ → Pointer) (bytes : Bytes)
+          → Represents Header h (as_header words) bytes
+          → IsArrayAt U8 size start
+          → IsArrayAt U8 space extra
+          → IsHeader target (message_of starts) bytes =
+        λ starts _ stored at_start at_extra.
+          is_header (start, size) (extra, space) list (length models) (buffers_at starts rooms)
+            stored is_small fits_word (λ _. at_start.not_null) (λ _. at_extra.not_null)
+            (sym (is_count starts)) in
       let is_message : (z : Opened) → IsMessage target true h (message z) (z.2).0 ((z.1).1).0 = λ z.
         record {
-          is_header =
-              is_header start size p (length models) (buffers z) (z.2).1 is_small
-                (λ _. ((z.3).2).not_null) (sym (is_count z));
+          is_header = has_header (z.0).0 (z.2).0 (z.2).1 (z.3).2 (z.4).2;
           is_list = ((z.1).1).1;
-          is_short = omega only (is_short, is_count z);
-          are_apart = λ _. z.4;
+          is_short = omega only (is_short, is_count (z.0).0);
+          are_apart = λ _. z.5;
         } in
       let callable = λ (z : Opened).
         called_with_header socket h flags (message z) (z.2).0 ((z.1).1).0 (passes _) can
@@ -483,7 +647,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
       let sent = λ (z : Opened). size_sent target (z.2).0 in
       let shown = λ (z : Opened). (request_made (callable z) (sent z)).sent in
       let Listed =
-        λ (z : Opened). list_held (z.1).0 (list_at target p (length (buffers z))) ((z.1).1).0 in
+        λ (z : Opened).
+          list_held (z.1).0 (list_at target list (length (buffers z))) ((z.1).1).0 in
       let is_call : (z : Opened) (received : List (List ℕ)) (answer : ℤ)
           → call_made (callable z) (sent z) received answer
             ≡ a_call head rooms (shown z) received answer =
@@ -491,15 +656,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
           request = record {
             name = "recvmsg";
             arguments =
-                socket ∷ has_length (z.0).0 rooms i ∷ shows_room start flags size i
+                socket ∷ has_length (z.0).0 rooms i ∷ shows_rooms start extra flags size space i
                 ++ has_sizes (z.0).0 rooms i;
             sent = shown z;
           };
           received = received;
           result = answer;
         } in
-      let others = λ (z : Opened). map (field_of h) (fields_written target (message z)) in
-      let fit = λ (z : Opened). both_fit (buffers z) (peer_at start size ++ others z) in
+      let read = λ (z : Opened). map (field_of h) (fields_read target (message z)) in
+      let last = map (field_of h) (last_fields target) in
+      let from_control = extra_at extra space ++ last in
+      let fit = λ (z : Opened).
+        both_fit (buffers z) (extra_at start size ++ (read z ++ from_control)) in
       let was =
         λ (z : Opened) (earlier : List Event) (received : List (List ℕ)) (answer : ℤ)
             (may_give : MayGive (callable z) (sent z) earlier received answer).
@@ -512,27 +680,33 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
         (λ z.
           ((list_held whole (header_at target h) (z.2).0
               ∗ incoming (buffers z) (z.0).1
-              ∗ incoming (peer_at start size) λ _. (z.3).0)
+              ∗ incoming (extra_at start size) (λ _. (z.3).0)
+              ∗ incoming (extra_at extra space) λ _. (z.4).0)
             ∗ (Listed z ∗ why.before)
             ∗ emp)
           ∗ F)
         (λ z.
-          (Listed z -∗ items_at Item (λ _. whole) p (buffers z))
+          (list_held (z.1).0 (list_at target p (length (buffers z))) ((z.1).1).0
+            -∗ items_at Item (λ _. whole) p (buffers z))
           ∗ while_filling κ β T σ p count γ models rear z.0
-          ∗ opened_mut α (Array U8 size) δ (ptr start) σ)
+          ∗ opened_mut α (Array U8 size) δ (ptr start) ρ
+          ∗ opened_mut ε (Array U8 space) ζ (ptr extra) ρ)
         (λ z answer.
           (exists
             λ (r : (received : List (List ℕ)) × (earlier : List Event) × MayGive (callable z)
                   (sent z) earlier received answer).
               (refilled_header h (z.2).0 (7 * word)
                 ∗ filled_in (buffers z) (z.0).1 r.0
-                ∗ filled_in (peer_at start size) (λ _. (z.3).0) (received_after (buffers z) r.0))
+                ∗ filled_in (extra_at start size) (λ _. (z.3).0) (received_after (buffers z) r.0)
+                ∗ filled_in (extra_at extra space) (λ _. (z.4).0)
+                    (control_received target h (message z) r.0))
               ∗ (Listed z ∗ why.after (call_made (callable z) (sent z) r.0 answer))
               ∗ emp)
           ∗ F)
         (by do
-          begin [ "list", "address", "header", "permit", "alive", "thread" ]
+          begin [ "list", "address", "control", "header", "permit", "alive", "thread" ]
           have [ "alive" ] [ "alive", "spare" ] (alive_split τ)
+          have [ "spare" ] [ "spare", "last" ] (alive_split σ)
           update [ "list", "alive" ] [ "list" ]
               (open_to_fill κ β T σ p count γ models rear now is_mutable lasts.0 lasts.1 are_parts)
           it ← obtain "list" itself
@@ -540,22 +714,37 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
           have [ "list" ] [ "items", "buffers", "list back" ] itself
           items ← obtain "items" (as_bytes Item is_item rooms it.0 (λ _. whole) p)
           have [ "items" ] [ "items", "items back" ] itself
+          have [ "items" ] [ "items" ]
+              (as_listed_start items.0 p (length models) (length listed_buffers) (items.1).0
+                (is_count it.0)).0
           update [ "address", "spare" ] [ "address back", "address" ]
-              (mut_open emp σ (Array U8 size) δ peer (ptr start) lasts.2)
+              (mut_open emp ρ (Array U8 size) δ peer (ptr start) lasts.2)
           xs ← obtain "address" (array_bytes size peer start)
           have [ "address" ] [ "address" ] (as_incoming start size xs.0)
+          update [ "control", "last" ] [ "control back", "control" ]
+              (mut_open emp ρ (Array U8 space) ζ more (ptr extra) lasts.3)
+          ys ← obtain "control" (array_bytes space more extra)
+          have [ "control" ] [ "control" ] (as_incoming extra space ys.0)
           header ← obtain "header" (header_out h _)
           from_list ←
               learn [ "buffers", "items" ]
-                (list_is_apart target items.0 p listed_buffers (items.1).0 it.1 (items.1).1)
+                (list_is_apart target items.0 list listed_buffers (items.1).0 it.1 (items.1).1)
           from_header ←
               learn [ "buffers", "header" ] (
                 header_is_apart target whole h header.0 listed_buffers (items.1).0 it.1 (items.1).1)
-          have [ "header", "buffers", "address" ] [ "buffers" ] itself
+          from_control ←
+              learn [ "buffers", "address", "header", "items", "control" ]
+                (extra_is_apart items.0 h (start, size) (extra, space) list listed_buffers header.0
+                  (items.1).0 it.1 xs.0 ys.0 (has_header it.0 header.0 header.1 xs.3 ys.3)
+                  (items.1).1 (is_null_if_empty it.0))
+          have [ "header", "buffers", "address", "control" ] [ "buffers" ] itself
           have [ "buffers", "items", "permit" ] [ "ready" ] (mono itself alone)
           have [ "ready", "thread" ] [ "ready" ] itself
-          finish [ "ready", "items back", "list back", "address back" ]
-              (choosing _ (it, items, header, (xs.0, xs.2, xs.3), (from_list, from_header)) itself))
+          finish [ "ready", "items back", "list back", "address back", "control back" ]
+              (choosing _
+                (it, items, header, (xs.0, xs.2, xs.3), (ys.0, ys.2, ys.3),
+                  (from_list, from_header, from_control))
+                itself))
         (λ z.
           let records =
             by_right (callable z) (sent z) c.thread why can.stops
@@ -563,54 +752,88 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
                 subst why.MayHear (sym (is_call z received answer)) (
                   may (shown z) received answer (z.0).1 (was z earlier received answer may_give)) in
           (by_receiving socket h flags (message z) (z.2).0 ((z.1).1).0 (passes _) can (is_message z)
-              (z.1).0 (z.0).1 (z.3).0 c ⦃allowed = allowed _⦄ records none).beside
+              (z.1).0 (z.0).1 (z.3).0 (z.4).0 c ⦃allowed = allowed _⦄ records none).beside
             F λ _. second _ ⨾ rests)
         λ z answer. by do
-          begin [ "after", "items back", "list back", "address back" ]
+          begin [ "after", "items back", "list back", "address back", "control back" ]
           have [ "after" ] [ "after", "thread" ] itself
           r ← obtain "after" itself
+          let after = received_after (buffers z) r.0
+          let later = received_after (extra_at start size) after
+          let last_of_all = control_received target h (message z) r.0
           let fitting = fit z r.0 r.2.0
-          let rest = received_after (buffers z) r.0
-          let bytes = after_filling size (z.3).0 (get_or rest 0 [])
-          let new = listed (byte_models size bytes)
-          let is_filled =
-              subst (λ got. IsFilled size (take size got) (numbers_of new))
-                (fitting.2 ∙ ap (λ n. get_or (drop n r.0) 0 []) (has_length (z.0).0 rooms))
-                (address_is_filled start size (z.3).0 (others z) rest fitting.1)
+          let address_fits =
+              both_fit (extra_at start size) (read z ++ from_control) after fitting.1
+          let read_fits = both_fit (read z) from_control later address_fits.1
+          let control_fits = both_fit (extra_at extra space) last last_of_all read_fits.1
+          let skipped : after ≡ drop (length rooms) r.0 =
+              after_is_drop (buffers z) r.0
+              ∙ ap (λ n. drop n r.0) (has_length (z.0).0 rooms)
+          let found =
+              ap (λ got. take size (get_or got 0 [])) skipped
+              ∙ finds_address flags size space (length rooms) rooms r.0
+          let found_too =
+              ap
+                  (λ got.
+                    take space
+                      (get_or (received_after (read z) (received_after (extra_at start size) got))
+                        0 []))
+                  skipped
+              ∙ finds_control h start flags size space (length rooms) rooms r.0 (read z)
+                  (many_read size (z.0).0)
           have [ "after" ] [ "buffers", "permit", "_" ] itself
           have [ "permit" ] [ "items", "permit" ]
               (mono itself (along why.after (is_call z r.0 answer)))
-          have [ "buffers" ] [ "header", "buffers", "address" ] itself
-          words ← obtain "header" (header_in (words_for start size p (length models)) (z.2).1)
+          have [ "buffers" ] [ "header", "buffers", "address", "control" ] itself
+          new_words ← obtain "header" (header_in words (z.2).1)
+          have [ "items" ] [ "items" ]
+              (as_listed_start (z.1).0 p (length models) (length (buffers z)) ((z.1).1).0
+                (is_count (z.0).0)).1
           have [ "items back", "items" ] [ "items" ] (applied _)
           update [ "items", "buffers", "list back" ] [ "ends", "alive" ] (
               close_filled κ β T σ p count γ models rear z.0 r.0 is_mutable
                 (ap length are_parts ∙ has_count) is_array fitting.0)
-          have [ "address" ] [ "address" ] (
-              from_filled start size (z.3).0 rest
-              ⨾ bytes_array bytes (z.3).2 (filled_numbers size (z.3).0 (get_or rest 0 []) (z.3).1))
           update [ "address back", "address" ] [ "address", "spare" ]
-              (mut_close emp α σ (Array U8 size) δ new (ptr start))
-          have [ "address" ] [ "address" ] (
-              mut_drop α (Array U8 size) δ new (ptr start)
-              ⨾ tracks_ends δ new
-              ⨾ observed_mono λ _ is.
-                transport
-                  (λ i.
-                    IsFilled size
-                      (if_it_has_room flags size rooms (get_or (drop (length rooms) r.0) 0 []) i)
-                      (numbers_of (sym is i)))
-                  is_filled)
-          have [ "ends", "address" ] [ "ends" ] (observed_both _ _)
+              (close_extra ρ start size (z.3).0 δ after address_fits.0 (z.3).1 (z.3).2 found)
+          update [ "control back", "control" ] [ "control", "last" ]
+              (close_extra ρ extra space (z.4).0 ζ last_of_all control_fits.0 (z.4).1 (z.4).2
+                found_too)
+          have [ "address", "control" ] [ "extras" ] (observed_both _ _)
+          have [ "ends", "extras" ] [ "ends" ]
+              (observed_both _ _ ⨾ observed_mono λ _ all. (all.0, (all.1).0, (all.1).1))
+          have [ "spare", "last" ] [ "spare" ] (alive_join σ)
           have [ "alive", "spare" ] [ "alive" ] (alive_join τ)
           finish [ "permit", "ends", "header", "alive", "thread" ]
-              (choosing _ (r.0, (z.0).1, shown z, words, r.2.1, was z r.1 r.0 answer r.2) itself)
+              (choosing _ (r.0, (z.0).1, shown z, new_words, r.2.1, was z r.1 r.0 answer r.2)
+                itself)
+    where
+      no_models : (items : List Model)
+          → length items ≡ 0 → (listed_start p (length items)).address ≡ 0
+      no_models [] _ = refl
+      no_models (_ ∷ _) never = absurd (omega only never)
 
-  -- Both functions hold the header's first word in this local.
-  abbrev pub has_peer : (start : Pointer) (size : ℕ) → Invariant
-  has_peer start size = record {
+      is_null_if_empty : (starts : ℕ → Pointer)
+          → length (buffers_at starts (map room_size models)) ≡ 0
+          → (listed_start p (length models)).address ≡ 0
+      is_null_if_empty starts is_empty =
+          let is_count =
+            has_length starts (map room_size models) ∙ length-map models room_size in
+          no_models models (sym is_count ∙ is_empty)
+
+      many_read : (n : ℕ) (starts : ℕ → Pointer)
+          → let message =
+              message_for (start, n) (extra, space) (listed_start p (length models))
+                (buffers_at starts (map room_size models)) in
+            length (map (field_of h) (fields_read S.declarations.target message))
+            ≡ length (extra_at start n)
+      many_read zero _ = refl
+      many_read (suc _) _ = refl
+
+  -- A function holds a pointer in this local, or null if its slice is empty.
+  abbrev pub is_listed : (local : ℕ) (start : Pointer) (size : ℕ) → Invariant
+  is_listed local start size = record {
     Ghost = (it : Pointer) × (it ≡ listed_start start size);
-    locals = λ z. [ (9, ptr z.0) ];
+    locals = λ z. [ (local, ptr z.0) ];
     holds = λ _. emp;
     size = λ _. 0;
   }

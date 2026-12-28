@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The proofs of `receive_message`.
+-- The proofs of `receive_message_with`.
 from RattleGenerated.Prelude use ThisTarget
 mod Receiving {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌
@@ -28,17 +28,18 @@ from Rattle.std.crate.proofs.System.Io.Transfers {𝓁} use is_answer
 from Rattle.std.crate.proofs.System.Vectored.Calls {𝓁} use WasRead, a_call
 from Rattle.std.crate.proofs.System.Vectored.Filling {𝓁} use as_rooms
 from Rattle.std.crate.proofs.System.Vectored.Header {𝓁} use
-    Header, as_header, has_places, lends_flags, lends_size, words_for
+    Header, as_header, has_places, lends_flags, lends_room, lends_size, words_for
 from Rattle.std.crate.proofs.System.Vectored.Lists {𝓁} use both_parts, length_taken, takes_all
 from Rattle.std.crate.proofs.System.Vectored.Opening {𝓁} use room_size
-from Rattle.std.crate.proofs.System.Vectored.Peers {𝓁} use has_peer, receiving_head, recvmsg_rule
+from Rattle.std.crate.proofs.System.Vectored.Peers {𝓁} use is_listed, receiving_head, recvmsg_rule
 from Rattle.std.crate.proofs.System.Vectored.Steps {𝓁} use
     after_read, as_it_was, it_reads, known_item, len_row, len_use, mut_ptr_row, mut_ptr_use,
-    mut_slice, outlives_all, ref_slice, rooms_from
+    mut_slice, outlives_four, ref_slice, rooms_from
 from Rattle.std.crate.proofs.System.Vectored.Types {𝓁} use is_mutable
 use Rattle.std.crate.src
 from Rattle.std.specs.System.Io use IsAnswer, Scatters, count_of
-from Rattle.std.specs.System.Messages use HoldsAddress, Receives, address_in
+from Rattle.std.specs.System.Messages use
+    HoldsAddress, HoldsControl, Receives, address_in, control_in
 from Rattle.std.specs.System.Vectored use StartWith, decode_mutable, listed_start, sizes, two_words
 use Rattle.std.types {𝓁} as types
 from RattleAssertions.Assertion {𝓁} use Resources, emp, ◌⊢◌
@@ -124,16 +125,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   to_decoder :
       (G : Basics) (B : Budget) ⦃free : IsUnlimited B.wanted.may⦄ (answer : ℤ)
-      (size flags : ℕ)
+      (size room flags : ℕ)
       → IsAnswer answer
       → fits (signed_word S.declarations.target) answer ≡ true
       → emp ⊢ mean
-          ((decoding B).pre (scalars [ an_isize answer, a_usize size, a_usize flags ]))
-  to_decoder G B answer size flags is small =
+          ((decoding B).pre
+            (scalars [ an_isize answer, a_usize size, a_usize room, a_usize flags ]))
+  to_decoder G B answer size room flags is small =
       let isize = signed_word S.declarations.target in
       let usize = Ty.int (unsigned_word S.declarations.target) in
       and_scalar G (Ty.int isize) (an_isize answer)
-        (and_scalar G usize (a_usize size) (and_scalar G usize (a_usize flags) itself))
+        (and_scalar G usize (a_usize size)
+          (and_scalar G usize (a_usize room) (and_scalar G usize (a_usize flags) itself)))
       ⨾ with_plain λ _.
         Written.asking_only B.wanted
           (subst IsAnswer (sym (signed_decodes isize answer small)) is)
@@ -159,73 +162,88 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       }
 
   it_receives :
-      ⦃builtins : HasBuiltins⦄ ⦃slices : HasSlices⦄ (socket flags : ℕ) (π : Ends) (m peer : Model)
-      (sent received : List (List ℕ)) (answer : ℤ) (old : ℕ → Bytes) (before : List Exchange)
-      (count : IoResult)
+      ⦃builtins : HasBuiltins⦄ ⦃slices : HasSlices⦄ (socket flags : ℕ) (π : Ends)
+      (m peer more : Model) (sent received : List (List ℕ)) (answer : ℤ) (old : ℕ → Bytes)
+      (before : List Exchange) (count : IoResult)
       → let buffers = decode_mut_slice decode_mutable π m in
         let address = decode_mut_slice (λ _. number_of) π peer in
+        let control = decode_mut_slice (λ _. number_of) π more in
         let size = length address.old in
-        let head = receiving_head socket flags size in
+        let room = length control.old in
+        let head = receiving_head socket flags size room in
         let call = a_call head (map room_size (rooms_from 1024 head m)) sent received answer in
         length (unlisted (mut_now m)) ≤ 1024
         → WasRead (rooms_from 1024 head m) old call
         → StartWith buffers.new call
         → IsFilled size (take size (address_in call)) (numbers_of (π (mut_name peer)))
+        → IsFilled room (take room (control_in call)) (numbers_of (π (mut_name more)))
         → count ≡ as_result answer
-        → (it : Receives socket (sizes buffers.old) size flags before (before ++ [ call ]))
+        → (it : Receives socket (sizes buffers.old) size room flags before (before ++ [ call ]))
           × StartWith buffers.new it.call
           × HoldsAddress size address.new it.call
+          × HoldsControl room control.new it.call
           × (count ≡ as_result it.call.result)
-  it_receives socket flags π m peer sent received answer old before _ are_few was starts is_filled
-        is_count =
+  it_receives socket flags π m peer more sent received answer old before _ are_few was starts
+        is_filled control_is_filled is_count =
       let size = length (numbers_of (mut_now peer)) in
-      let it = with_all π (unlisted (mut_now m)) are_few (
-        it_reads 1024 (receiving_head socket flags size) π m sent received answer old before was) in
+      let room = length (numbers_of (mut_now more)) in
+      let head = receiving_head socket flags size room in
+      let it =
+        with_all π (unlisted (mut_now m)) are_few
+          (it_reads 1024 head π m sent received answer old before was) in
       (it, starts,
         subst (λ last. HoldsAddress size last it.call)
           (sym (read_as_is (λ _. number_of) π peer is_filled.0)) is_filled.1,
+        subst (λ last. HoldsControl room last it.call)
+          (sym (read_as_is (λ _. number_of) π more control_is_filled.0)) control_is_filled.1,
         is_count)
 
-  pub io-messages-receive_message-by_hand : goals.io-messages-receive_message
-  io-messages-receive_message-by_hand G B x uses _ granted =
-      let has = use_among G B.callees goals.io-messages-receive_message-uses uses in
-      let fact = fact_among G B.callees goals.io-messages-receive_message-uses uses in
-      let K = known_by G B.callees goals.io-messages-receive_message-uses uses in
+  pub io-messages-receive_message_with-by_hand : goals.io-messages-receive_message_with
+  io-messages-receive_message_with-by_hand G B x uses _ granted =
+      let has = use_among G B.callees goals.io-messages-receive_message_with-uses uses in
+      let fact = fact_among G B.callees goals.io-messages-receive_message_with-uses uses in
+      let K = known_by G B.callees goals.io-messages-receive_message_with-uses uses in
       let instance builtins = G.runtime.builtins in
       let instance slices =
-        slices_used G B.callees goals.io-messages-receive_message-uses uses refl in
+        slices_used G B.callees goals.io-messages-receive_message_with-uses uses refl in
       let instance calls = host_calls (fact (of_the_host 6 SupportsSystemCalls) refl) in
       let can = fact (makes_system_call "recvmsg" (named "recvmsg")) refl in
-      implementing_plain src.io-messages-receive_message []
-        contracts.io-messages-receive_message-contract none B x K refl refl
+      implementing_plain src.io-messages-receive_message_with []
+        contracts.io-messages-receive_message_with-contract none B x K refl refl
         λ no_limit (a, _) τ t lasts suits. do
           let instance unlimited = no_limit
           let instance calm = entered B t suits
           let T = types.io-vectored-IoSliceMut-name (a.ghost.0 1)
           let outlives =
-              outlives_all (a.ghost.0 0) (a.ghost.0 1) (a.ghost.0 2) B.witnesses.during lasts
+              outlives_four (a.ghost.0 0) (a.ghost.0 1) (a.ghost.0 2) (a.ghost.0 3)
+                B.witnesses.during lasts
           let socket = number_of (left_of a.models)
           let m = left_of (right_of a.models)
           let peer = left_of (right_of (right_of a.models))
-          let flags = number_of (left_of (right_of (right_of (right_of a.models))))
+          let more = left_of (right_of (right_of (right_of a.models)))
+          let flags = number_of (left_of (right_of (right_of (right_of (right_of a.models)))))
           let v = first_value (other_values a.values)
           let w = first_value (other_values (other_values a.values))
+          let u = first_value (other_values (other_values (other_values a.values)))
           let p = pointer_of (slice_start v)
           let start = pointer_of (slice_start w)
+          let extra = pointer_of (slice_start u)
           let size = length (numbers_of (mut_now peer))
-          let head = receiving_head socket flags size
+          let room = length (numbers_of (mut_now more))
+          let head = receiving_head socket flags size room
           have [ "pre" ] [ "arguments", "requires" ] itself
           have [] [ "permit" ] itself
-          have [ "arguments" ] [ "socket", "list", "address", "flags", "_" ] itself
+          have [ "arguments" ] [ "socket", "list", "address", "control", "flags", "_" ] itself
           z ← learn [ "requires" ] (asked_possible _)
           let partly = is_false B.wanted.is_total (z.1).1
           let asked = z.1.0
           a_socket ← typing 0 refl
           is_socket ← learn [ "socket" ] (scalar_out _ _ _)
           rewriting 0 refl (file_is a_socket is_socket)
-          some_flags ← typing 3 refl
+          some_flags ← typing 4 refl
           are_flags ← learn [ "flags" ] (scalar_out _ _ _)
-          rewriting 3 refl (file_is some_flags are_flags)
+          rewriting 4 refl (file_is some_flags are_flags)
+          some_control ← typing 3 refl
           an_address ← typing 2 refl
           a_list ← typing 1 refl
           rewriting 1 refl
@@ -256,6 +274,24 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   (to_args [ int_type u8 ]) refl)
                 an_address).0
               ∙ ap (two_words (mut_slice (int_type u8)) start) is_size)
+          update [ "control", "alive" ] [ "control" ]
+              (open_slice (mut_slice (int_type u8)) τ U8 more u outlives.3)
+          is_control ← obtain "control" itself
+          let is_room = sym (length-map (unlisted (mut_now more)) number_of ∙ is_control.0.1)
+          have [ "control" ] [ "control", "alive" ] (
+              mono
+                (along
+                  (λ n.
+                    own (Mut (a.ghost.0 3) (Array U8 n)) (mut (mut_name more) (mut_now more))
+                      (ptr extra))
+                  is_room)
+                itself)
+          rewriting 3 refl (
+              (slice_parts
+                (declared_variants (K.has_types core_types.slice-MutSlice-head.id _ refl)
+                  (to_args [ int_type u8 ]) refl)
+                some_control).0
+              ∙ ap (two_words (mut_slice (int_type u8)) extra) is_room)
           h ← reserving "header" "storage" refl
           is_place ← learn [ "header" ] (room_place _ _)
           assigning refl
@@ -287,6 +323,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           rewriting_latest refl is_field
           assigning refl
           assigning refl
+          listed ← joining (is_listed 8 p (length (take 1024 models))) [] "_" do
+            has_some ← branching refl (λ is_empty. do
+              assigning refl
+              assigning refl
+              arriving (record p { address = 0 },
+                    sym (
+                      ap (listed_start p) {x = length (take 1024 models)} {y = 0}
+                        (grind only is_empty)))
+                  [] refl itself itself tt)
+            assigning refl
+            arriving (p, sym (as_it_was p (length (take 1024 models)) (grind only has_some))) []
+                refl itself itself tt
+          rewriting 8 refl (ap ptr listed.1)
+          let list = listed_start p (length (take 1024 models))
+          assigning refl
           assigning refl
           assigning refl
           _ ←
@@ -309,7 +360,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           is_field ← obtain "field" itself
           rewriting_latest refl is_field
           assigning refl
-          picked ← joining (has_peer start size) [] "_" do
+          picked ← joining (is_listed 11 start size) [] "_" do
             has_some ← branching refl (λ is_empty. do
               assigning refl
               assigning refl
@@ -319,7 +370,43 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             assigning refl
             arriving (start, sym (as_it_was start size (grind only has_some))) [] refl itself itself
                 tt
-          rewriting 9 refl (ap ptr picked.1)
+          rewriting 11 refl (ap ptr picked.1)
+          assigning refl
+          assigning refl
+          assigning refl
+          _ ←
+              invoking τ t
+                (len_row G B partial_only (int_type u8) (has (len_use partial_only) refl)
+                  (partly, same_floor (callee_floor B 1)))
+                (two_words (ref_slice (int_type u8)) extra room) [] "field" refl ⊑_static
+                (passed_on B t _ suits) (calls_down B 1) itself
+          is_field ← obtain "field" itself
+          rewriting_latest refl is_field
+          assigning refl
+          assigning refl
+          assigning refl
+          _ ←
+              invoking τ t
+                (mut_ptr_row G B partial_only (int_type u8) (has (mut_ptr_use partial_only) refl)
+                  (partly, same_floor (callee_floor B 1)))
+                (two_words (mut_slice (int_type u8)) extra room) [] "field" refl ⊑_static
+                (passed_on B t _ suits) (calls_down B 1) itself
+          is_field ← obtain "field" itself
+          rewriting_latest refl is_field
+          assigning refl
+          picked_too ← joining (is_listed 14 extra room) [] "_" do
+            has_some ← branching refl (λ is_empty. do
+              assigning refl
+              assigning refl
+              arriving (record extra { address = 0 },
+                    sym (ap (listed_start extra) {x = room} {y = 0} (grind only is_empty)))
+                  [] refl itself itself tt)
+            assigning refl
+            arriving (extra, sym (as_it_was extra room (grind only has_some))) [] refl itself itself
+                tt
+          rewriting 14 refl (ap ptr picked_too.1)
+          assigning refl
+          assigning refl
           assigning refl
           assigning refl
           assigning refl
@@ -329,20 +416,23 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           storing "header" refl itself
           placed ←
-              learn [ "header" ] (has_places h (words_for start size p (length (take 1024 models))))
+              learn [ "header" ]
+                (has_places h
+                  (words_for (start, size) (extra, room) list (length (take 1024 models))))
           addressing refl is_place
           answer ←
-              performing [ "list", "address", "header", "permit", "alive", "thread" ] "after" refl
-                (by_intrinsic refl)
+              performing [ "list", "address", "control", "header", "permit", "alive", "thread" ] "after"
+                refl (by_intrinsic refl)
                 (recvmsg_rule (may_call_system B.wanted _) can T τ
                   (free_right λ call. granted.calls call refl) socket flags h p start
-                  (slice_length v) size (mut_name m) (mut_name peer) (mut_now m) (mut_now peer)
-                  (take 1024 models) (drop 1024 models)
+                  extra (slice_length v) size room (mut_name m) (mut_name peer) (mut_name more)
+                  (mut_now m) (mut_now peer) (mut_now more) (take 1024 models) (drop 1024 models)
                   (known_item K types.io-vectored-IoSliceMut-head.id refl refl)
                   (is_mutable (has contracts.io-vectored-IoSliceMut-ownership refl)
                     (arguments_of T))
                   outlives (may_rest B t suits (z.1).1) (both_parts 1024 models) is.0.1 is.1
-                  (omega only (length_taken 1024 models)) asked.0 (λ _. asked.1) λ _ _ _ _ _. tt)
+                  (omega only (length_taken 1024 models)) asked.0 asked.3 (λ _. asked.1)
+                  λ _ _ _ _ _. tt)
           r ← obtain "after" itself
           have [ "after" ] [ "permit", "ends", "header", "alive", "thread" ] itself
           receiving refl refl (int_typed _ answer r.4)
@@ -352,19 +442,29 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           loading_from {c = raw_pointer_type} {p = field_pointer Header 0 1 h} whole (ptr (r.3 1))
               (points Header whole h (as_header r.3)) "header" refl (lends_size h r.3)
           past_words refl
+          addressing_part {c = raw_pointer_type} {p = field_pointer Header 0 5 h} refl
+              (in_bounds 5 7 omega) (place_non_null placed.1)
+          loading_from {c = raw_pointer_type} {p = field_pointer Header 0 5 h} whole (ptr (r.3 5))
+              (points Header whole h (as_header r.3)) "header" refl (lends_room h r.3)
+          past_words refl
           addressing_part {c = raw_pointer_type} {p = field_pointer Header 0 6 h} refl
-              (in_bounds 6 7 omega) (place_non_null placed.1)
+              (in_bounds 6 7 omega) (place_non_null placed.2)
           loading_from {c = raw_pointer_type} {p = field_pointer Header 0 6 h} whole (ptr (r.3 6))
               (points Header whole h (as_header r.3)) "header" refl (lends_flags h r.3)
           past_copies refl
           assigning refl
           past_copies refl
           assigning refl
+          past_copies refl
+          assigning refl
           decoded ←
               invoking τ t (the_decoder G B (has (calls_partially decoder) refl) (z.1).1)
-                (scalars [ an_isize answer, a_usize (r.3 1).address, a_usize (r.3 6).address ]) []
-                "result" refl ⊑_static (passed_on B t _ suits) (calls_down B 1)
-                (to_decoder G B answer (r.3 1).address (r.3 6).address
+                (scalars [
+                  an_isize answer, a_usize (r.3 1).address, a_usize (r.3 5).address,
+                  a_usize (r.3 6).address
+                ])
+                [] "result" refl ⊑_static (passed_on B t _ suits) (calls_down B 1)
+                (to_decoder G B answer (r.3 1).address (r.3 5).address (r.3 6).address
                   (is_answer _ answer r.5.counts) r.4)
           result ← obtain "result" itself
           have [ "result" ] [ "result", "decoded" ] itself
@@ -383,49 +483,57 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       same_rooms = same;
                       same_length =
                           ap length (read_as_is (λ _. number_of) π peer (ends.1).0) ∙ (ends.1).0;
+                      same_control_length =
+                          ap length (read_as_is (λ _. number_of) π more (ends.2).0) ∙ (ends.2).0;
                       at_most = subst (AtMost _) (sym is_result) few;
                     };
                   }))
 
-  pub io-messages-receive_message-io-by_hand : goals.io-messages-receive_message-io
-  io-messages-receive_message-io-by_hand G B x uses _ _ =
-      let has = use_among G B.callees goals.io-messages-receive_message-uses uses in
-      let fact = fact_among G B.callees goals.io-messages-receive_message-uses uses in
-      let K = known_by G B.callees goals.io-messages-receive_message-uses uses in
+  pub io-messages-receive_message_with-io-by_hand : goals.io-messages-receive_message_with-io
+  io-messages-receive_message_with-io-by_hand G B x uses _ _ =
+      let has = use_among G B.callees goals.io-messages-receive_message_with-uses uses in
+      let fact = fact_among G B.callees goals.io-messages-receive_message_with-uses uses in
+      let K = known_by G B.callees goals.io-messages-receive_message_with-uses uses in
       let instance builtins = G.runtime.builtins in
       let instance slices =
-        slices_used G B.callees goals.io-messages-receive_message-uses uses refl in
+        slices_used G B.callees goals.io-messages-receive_message_with-uses uses refl in
       let instance calls = host_calls (fact (of_the_host 6 SupportsSystemCalls) refl) in
       let can = fact (makes_system_call "recvmsg" (named "recvmsg")) refl in
-      implementing_plain src.io-messages-receive_message []
-        contracts.io-messages-receive_message-io-contract none B x K refl refl
+      implementing_plain src.io-messages-receive_message_with []
+        contracts.io-messages-receive_message_with-io-contract none B x K refl refl
         λ no_limit (a, _) τ t lasts suits. do
           let instance unlimited = no_limit
           let instance calm = entered B t suits
           let T = types.io-vectored-IoSliceMut-name (a.ghost.0 1)
           let outlives =
-              outlives_all (a.ghost.0 0) (a.ghost.0 1) (a.ghost.0 2) B.witnesses.during lasts
+              outlives_four (a.ghost.0 0) (a.ghost.0 1) (a.ghost.0 2) (a.ghost.0 3)
+                B.witnesses.during lasts
           let socket = number_of (left_of a.models)
           let m = left_of (right_of a.models)
           let peer = left_of (right_of (right_of a.models))
-          let flags = number_of (left_of (right_of (right_of (right_of a.models))))
+          let more = left_of (right_of (right_of (right_of a.models)))
+          let flags = number_of (left_of (right_of (right_of (right_of (right_of a.models)))))
           let v = first_value (other_values a.values)
           let w = first_value (other_values (other_values a.values))
+          let u = first_value (other_values (other_values (other_values a.values)))
           let p = pointer_of (slice_start v)
           let start = pointer_of (slice_start w)
+          let extra = pointer_of (slice_start u)
           let size = length (numbers_of (mut_now peer))
-          let head = receiving_head socket flags size
+          let room = length (numbers_of (mut_now more))
+          let head = receiving_head socket flags size room
           have [ "pre" ] [ "arguments", "requires", "permit" ] itself
-          have [ "arguments" ] [ "socket", "list", "address", "flags", "_" ] itself
+          have [ "arguments" ] [ "socket", "list", "address", "control", "flags", "_" ] itself
           z ← learn [ "requires" ] (io_asked_possible _ _)
           let partly = is_false B.wanted.is_total (z.1).1
           let asked = z.1.0.0.plain
           a_socket ← typing 0 refl
           is_socket ← learn [ "socket" ] (scalar_out _ _ _)
           rewriting 0 refl (file_is a_socket is_socket)
-          some_flags ← typing 3 refl
+          some_flags ← typing 4 refl
           are_flags ← learn [ "flags" ] (scalar_out _ _ _)
-          rewriting 3 refl (file_is some_flags are_flags)
+          rewriting 4 refl (file_is some_flags are_flags)
+          some_control ← typing 3 refl
           an_address ← typing 2 refl
           a_list ← typing 1 refl
           rewriting 1 refl
@@ -456,6 +564,24 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   (to_args [ int_type u8 ]) refl)
                 an_address).0
               ∙ ap (two_words (mut_slice (int_type u8)) start) is_size)
+          update [ "control", "alive" ] [ "control" ]
+              (open_slice (mut_slice (int_type u8)) τ U8 more u outlives.3)
+          is_control ← obtain "control" itself
+          let is_room = sym (length-map (unlisted (mut_now more)) number_of ∙ is_control.0.1)
+          have [ "control" ] [ "control", "alive" ] (
+              mono
+                (along
+                  (λ n.
+                    own (Mut (a.ghost.0 3) (Array U8 n)) (mut (mut_name more) (mut_now more))
+                      (ptr extra))
+                  is_room)
+                itself)
+          rewriting 3 refl (
+              (slice_parts
+                (declared_variants (K.has_types core_types.slice-MutSlice-head.id _ refl)
+                  (to_args [ int_type u8 ]) refl)
+                some_control).0
+              ∙ ap (two_words (mut_slice (int_type u8)) extra) is_room)
           h ← reserving "header" "storage" refl
           is_place ← learn [ "header" ] (room_place _ _)
           assigning refl
@@ -487,6 +613,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           rewriting_latest refl is_field
           assigning refl
           assigning refl
+          listed ← joining (is_listed 8 p (length (take 1024 models))) [] "_" do
+            has_some ← branching refl (λ is_empty. do
+              assigning refl
+              assigning refl
+              arriving (record p { address = 0 },
+                    sym (
+                      ap (listed_start p) {x = length (take 1024 models)} {y = 0}
+                        (grind only is_empty)))
+                  [] refl itself itself tt)
+            assigning refl
+            arriving (p, sym (as_it_was p (length (take 1024 models)) (grind only has_some))) []
+                refl itself itself tt
+          rewriting 8 refl (ap ptr listed.1)
+          let list = listed_start p (length (take 1024 models))
+          assigning refl
           assigning refl
           assigning refl
           _ ←
@@ -509,7 +650,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           is_field ← obtain "field" itself
           rewriting_latest refl is_field
           assigning refl
-          picked ← joining (has_peer start size) [] "_" do
+          picked ← joining (is_listed 11 start size) [] "_" do
             has_some ← branching refl (λ is_empty. do
               assigning refl
               assigning refl
@@ -519,7 +660,43 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             assigning refl
             arriving (start, sym (as_it_was start size (grind only has_some))) [] refl itself itself
                 tt
-          rewriting 9 refl (ap ptr picked.1)
+          rewriting 11 refl (ap ptr picked.1)
+          assigning refl
+          assigning refl
+          assigning refl
+          _ ←
+              invoking τ t
+                (len_row G B partial_only (int_type u8) (has (len_use partial_only) refl)
+                  (partly, same_floor (callee_floor B 1)))
+                (two_words (ref_slice (int_type u8)) extra room) [] "field" refl ⊑_static
+                (passed_on B t _ suits) (calls_down B 1) itself
+          is_field ← obtain "field" itself
+          rewriting_latest refl is_field
+          assigning refl
+          assigning refl
+          assigning refl
+          _ ←
+              invoking τ t
+                (mut_ptr_row G B partial_only (int_type u8) (has (mut_ptr_use partial_only) refl)
+                  (partly, same_floor (callee_floor B 1)))
+                (two_words (mut_slice (int_type u8)) extra room) [] "field" refl ⊑_static
+                (passed_on B t _ suits) (calls_down B 1) itself
+          is_field ← obtain "field" itself
+          rewriting_latest refl is_field
+          assigning refl
+          picked_too ← joining (is_listed 14 extra room) [] "_" do
+            has_some ← branching refl (λ is_empty. do
+              assigning refl
+              assigning refl
+              arriving (record extra { address = 0 },
+                    sym (ap (listed_start extra) {x = room} {y = 0} (grind only is_empty)))
+                  [] refl itself itself tt)
+            assigning refl
+            arriving (extra, sym (as_it_was extra room (grind only has_some))) [] refl itself itself
+                tt
+          rewriting 14 refl (ap ptr picked_too.1)
+          assigning refl
+          assigning refl
           assigning refl
           assigning refl
           assigning refl
@@ -529,22 +706,25 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           storing "header" refl itself
           placed ←
-              learn [ "header" ] (has_places h (words_for start size p (length (take 1024 models))))
+              learn [ "header" ]
+                (has_places h
+                  (words_for (start, size) (extra, room) list (length (take 1024 models))))
           addressing refl is_place
           answer ←
-              performing [ "list", "address", "header", "permit", "alive", "thread" ] "after" refl
-                (by_intrinsic refl)
+              performing [ "list", "address", "control", "header", "permit", "alive", "thread" ] "after"
+                refl (by_intrinsic refl)
                 (recvmsg_rule (may_call_system B.wanted _) can T τ (own_right x.1 (a.ghost.1).1)
-                  socket flags h p start (slice_length v) size (mut_name m) (mut_name peer)
-                  (mut_now m) (mut_now peer) (take 1024 models) (drop 1024 models)
+                  socket flags h p start extra (slice_length v) size room (mut_name m)
+                  (mut_name peer) (mut_name more) (mut_now m) (mut_now peer) (mut_now more)
+                  (take 1024 models) (drop 1024 models)
                   (known_item K types.io-vectored-IoSliceMut-head.id refl refl)
                   (is_mutable (has contracts.io-vectored-IoSliceMut-ownership refl)
                     (arguments_of T))
                   outlives (may_rest B t suits (z.1).1) (both_parts 1024 models) is.0.1 is.1
-                  (omega only (length_taken 1024 models)) asked.0 (λ _. asked.1)
+                  (omega only (length_taken 1024 models)) asked.0 asked.3 (λ _. asked.1)
                   λ sent received answer old was.
                     may_own x.1 (a.ghost.1).1
-                      (Receives socket (sizes (as_rooms z.0 models)) size flags (a.ghost.1).1)
+                      (Receives socket (sizes (as_rooms z.0 models)) size room flags (a.ghost.1).1)
                       (λ it holds. z.1.0.1 it (record { lower = holds })) _
                       (with_all z.0 models are_few
                         (it_reads 1024 head z.0 m sent received answer old (a.ghost.1).1 was)))
@@ -557,19 +737,29 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           loading_from {c = raw_pointer_type} {p = field_pointer Header 0 1 h} whole (ptr (r.3 1))
               (points Header whole h (as_header r.3)) "header" refl (lends_size h r.3)
           past_words refl
+          addressing_part {c = raw_pointer_type} {p = field_pointer Header 0 5 h} refl
+              (in_bounds 5 7 omega) (place_non_null placed.1)
+          loading_from {c = raw_pointer_type} {p = field_pointer Header 0 5 h} whole (ptr (r.3 5))
+              (points Header whole h (as_header r.3)) "header" refl (lends_room h r.3)
+          past_words refl
           addressing_part {c = raw_pointer_type} {p = field_pointer Header 0 6 h} refl
-              (in_bounds 6 7 omega) (place_non_null placed.1)
+              (in_bounds 6 7 omega) (place_non_null placed.2)
           loading_from {c = raw_pointer_type} {p = field_pointer Header 0 6 h} whole (ptr (r.3 6))
               (points Header whole h (as_header r.3)) "header" refl (lends_flags h r.3)
           past_copies refl
           assigning refl
           past_copies refl
           assigning refl
+          past_copies refl
+          assigning refl
           decoded ←
               invoking τ t (the_decoder G B (has (calls_partially decoder) refl) (z.1).1)
-                (scalars [ an_isize answer, a_usize (r.3 1).address, a_usize (r.3 6).address ]) []
-                "result" refl ⊑_static (passed_on B t _ suits) (calls_down B 1)
-                (to_decoder G B answer (r.3 1).address (r.3 6).address
+                (scalars [
+                  an_isize answer, a_usize (r.3 1).address, a_usize (r.3 5).address,
+                  a_usize (r.3 6).address
+                ])
+                [] "result" refl ⊑_static (passed_on B t _ suits) (calls_down B 1)
+                (to_decoder G B answer (r.3 1).address (r.3 5).address (r.3 6).address
                   (is_answer _ answer r.5.counts) r.4)
           result ← obtain "result" itself
           have [ "result" ] [ "result", "decoded" ] itself
@@ -594,10 +784,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                                 same_length =
                                     ap length (read_as_is (λ _. number_of) π peer (ends.1).0)
                                     ∙ (ends.1).0;
+                                same_control_length =
+                                    ap length (read_as_is (λ _. number_of) π more (ends.2).0)
+                                    ∙ (ends.2).0;
                                 at_most = subst (AtMost _) (sym is_result) few;
                               };
                               io =
-                                  it_receives socket flags π m peer r.2 r.0 answer r.1 (a.ghost.1).1
-                                    _ are_few r.5 starts ends.1 is_result;
+                                  it_receives socket flags π m peer more r.2 r.0 answer r.1
+                                    (a.ghost.1).1 _ are_few r.5 starts ends.1 ends.2 is_result;
                             };
                           })))))

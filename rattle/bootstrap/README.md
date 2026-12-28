@@ -32,12 +32,24 @@ An older compiler stops in stage 1 at the crate `core`, with `error: this calls 
 - `b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. Without it, the error is in `library/core/src/num/unsigned/carryless.rt`.
 - `bd4c293e9` is the last commit of [#35](https://github.com/kixel-ai/rattle/pull/35) before `core` calls the intrinsics it adds, which are for the codec steps of `core::simd` and for masked accesses. Without it, the error is in `library/core/src/simd/codecs.rt`.
 
-To take one step, run this from `rattle/`, with an absolute path for `OLD`. For the first step from before `b3c879a96`, put that commit in place of `bd4c293e9`:
+From `b3c879a96` or later, run this from `rattle/`, with an absolute path for `OLD`:
 
 ```sh
-git worktree add --detach ../../rattle-bd4c293e9 bd4c293e9
-../../rattle-bd4c293e9/rattle/bootstrap.sh OLD
-./bootstrap.sh ../../rattle-bd4c293e9/rattle/build/rattle
+git worktree add --detach ../../rattle-bd4c293e9 bd4c293e9 &&
+../../rattle-bd4c293e9/rattle/bootstrap.sh OLD &&
+./bootstrap.sh ../../rattle-bd4c293e9/rattle/build/rattle &&
+git worktree remove --force ../../rattle-bd4c293e9
+```
+
+From before `b3c879a96`, run this instead:
+
+```sh
+git worktree add --detach ../../rattle-b3c879a96 b3c879a96 &&
+git worktree add --detach ../../rattle-bd4c293e9 bd4c293e9 &&
+../../rattle-b3c879a96/rattle/bootstrap.sh OLD &&
+../../rattle-bd4c293e9/rattle/bootstrap.sh "$PWD/../../rattle-b3c879a96/rattle/build/rattle" &&
+./bootstrap.sh ../../rattle-bd4c293e9/rattle/build/rattle &&
+git worktree remove --force ../../rattle-b3c879a96 &&
 git worktree remove --force ../../rattle-bd4c293e9
 ```
 

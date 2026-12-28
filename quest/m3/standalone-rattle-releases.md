@@ -15,6 +15,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ keep [`kixel-ai/rattle#8`](h
   - Collect per-platform third-party license notices into `notices/` in each archive (reusing [`rattle/bootstrap/notices.sh`](/rattle/bootstrap/notices.sh) on `x86_64-linux` and extending/mirroring it for `aarch64-linux` and `aarch64-darwin` linked Rust/libc/unwinder dependencies).
   - Include `LICENSE`, `NOTICE`, `notices/`, and a concise `README` showing direct CLI and Bazel (`rattle/build/rattle`) usage with zero `snek` or Nix dependency, explicitly documenting what is proven (64-bit Rattle MIR of `core..std` checked by AnTT) vs tested only (`mir2llvm`-compiled non-x86-64 `rattle` binaries and packaging scripts).
   - Publish `SHA256SUMS` and GitHub build provenance attestations alongside each release tag.
+  - Evaluate including an independent AnTT download-verification helper alongside [`rattle/bootstrap/recheck/README.md`](/rattle/bootstrap/recheck/README.md) (modeled on [`rattlelang/rattle`](https://github.com/rattlelang/rattle) PRs `#116`/`#117` `recheck/DOWNLOADS.md`) so consumers can verify released x86-64 binaries against a stated contract using `bin/antt` without trusting the publisher's compiler.
 - **Verification:**
   - Extract and smoke-test each platform archive in a clean environment with zero `snek` and zero Nix on `PATH`: confirm `notices/` is populated, verify `SHA256SUMS`, run `bin/antt`, and compile/prove a sample Rattle program directly via `bin/rattle` against the bundled `logic/` and `stdlib/` artifacts across every supported build mode.
 

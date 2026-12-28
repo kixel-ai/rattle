@@ -9,11 +9,11 @@ Non-goals: rewriting AnTT's general tactic heuristics outside axiom/statement po
 ## Plan
 
 - **`E291` (unreadable / deep-symlink / unparsed module fail-closed):**
-  - Fail hard on filesystem permission errors, symlink-depth limits, unparseable module headers, or broken intra-project symlinks instead of silently hiding the file and letting a mount or stale interface shadow it.
+  - Fail hard on filesystem permission errors, symlink-depth limits, unparseable module headers, or broken intra-project symlinks instead of silently hiding the file and letting a mount or stale interface shadow it. Reference implementations: [`anthropics/rattle#1616`](https://github.com/anthropics/rattle/pull/1616) and `openrattleorg/rattle` / `rattle-foundation/rattle` (`E291` in `antt-elab`); record Apache-2.0 provenance if ported.
 - **`E280` (hidden or refused operators):**
   - Note [`antt/docs/soundness-record.md:715`](/antt/docs/soundness-record.md#L715): four prior cures were tried and each broke valid notations defined from their own signs. Design a fix that preserves self-signed notations (or strictly refuses hidden/refused operator fallbacks in or beneath allowed axiom statements) rather than naively rejecting all self-signed notations.
 - **`C116` (deterministic axiom statements):**
-  - Reject tactic calls (`grind`, `simp`, `first_of`, etc.) and unforced implicits/instances/`unfold ... in` elaborations inside and beneath declared `axiom` statements (or enforce strict source/interface invariance so an axiom's elaborated term cannot depend on step limits, import order, or interface vs source checking).
+  - Reject tactic calls (`grind`, `simp`, `first_of`, etc.) and unforced implicits/instances/`unfold ... in` elaborations inside and beneath declared `axiom` statements (or enforce strict source/interface invariance so an axiom's elaborated term cannot depend on step limits, import order, or interface vs source checking). Consult the 635-axiom corpus census in [`openrattleorg/rattle#1612`](https://github.com/openrattleorg/rattle/issues/1612) to scope migration cost across `antt/lib` and `rattle/logic`.
 - **`E273` (plugin tactic set resolution):**
   - Fail closed when a library line selecting a plugin tactic's instance set is missing or altered rather than silently continuing with an empty set.
 - **Verification:**

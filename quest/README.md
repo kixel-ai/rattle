@@ -5,14 +5,16 @@
 Own and evolve `kixel-ai/rattle` (forked from frozen `anthropics/rattle` `3237c1496`) as the compiler, proof assistant (AnTT), and standard library powering [`kixel-ai/rattle2`](https://github.com/kixel-ai/rattle2) (`snek`) and our Rattle-first repositories (`moq`, `kodecs`, `klaw`):
 
 - **Verification & bootstrap guardrails first (`m0`):** Keep the repo lean (drop `antt/mathlib`), gate changes locally via path-scoped `quest.toml` checks, close PR #6's verification/bootstrap debt, and require full re-proving on compiler edits.
-- **Fast proving & real CI (`m1`):** Land selectively triaged, fully re-proved proving/CLI/encoding speedups from `origin/perf` and profile/optimize AnTT's proving and caching hot paths.
-- **Hardened soundness & verified O3 (`m2`):** Close AnTT's open `F` cache and elaborator soundness bugs from [`antt/docs/soundness-record.md`](/antt/docs/soundness-record.md), and re-prove (or explicitly drop) the remaining parked O3 codegen commits from `origin/perf`.
+- **Fast proving & real CI (`m1`):** Land selectively triaged, fully re-proved proving/CLI/encoding speedups from `origin/perf`, profile/optimize AnTT's proving and caching hot paths, and adopt verified community AnTT speedups (`#105`, `#98`, `openrattleorg#488`).
+- **Hardened soundness, prover scaling, agent DX, verified O3 & `io_uring` (`m2`):** Close AnTT's open `F` cache/elaborator soundness bugs, compiler contract-pattern (`KD-007`/`KD-008`) & lifetime soundness holes, and AnTT deserialization/security bugs; land community prover RAM/GAT scaling, tactic/refusal ergonomics, and agent-first weak-contract/JSON CLI tooling; finish parked O3 `origin/perf` re-proving and Linux `io_uring`.
 - **Standalone distribution (`m3`):** Publish standalone pre-compiled per-arch `rattle` + `stdlib` GitHub Releases usable without `snek` once `rattle2`'s multi-arch build pipeline stabilizes.
+- **Additive native stdlib, runtime hardening & FFI (`m4`):** Land strictly zero-axiom proved native-`.rt` additions from the community audit: `library/heap` VMA/reuse & `std::net` DNS/O3 hardening, `Condvar::wait_timeout` + strengthened `core`/`std` contracts, `#[repr(C)]`/`packed`/`include_bytes!` + native parser fixes, and proved AVX-512 IFMA/VBMI intrinsics.
 
 Non-goals:
 - Writing a formally verified non-x86-64 processor model or backend inside `rattle/compiler/backend` (off-x86-64 uses `rattle2`'s `mir2llvm` + `rattle/bootstrap/build-static.sh`).
 - Native Windows proving.
-- Merging unverified compiler or O3 backend patches without re-proving `//compiler:proved` and `//compiler:verdicts`.
+- Rust-dialect (`.rs`) compatibility work or bundled web/UI/GPU app stacks (`rattle2/VISION.md` commits to native `.rt` -> MIR only).
+- Merging unverified compiler, stdlib, or O3 backend patches (including unmodeled `volatile` or `std::process`) without full proving and zero new axioms.
 - Removing `x86-model/` (14 MB; `rattle/logic/linux/table/model.lock` and `rattle/bootstrap/mounts/generate.sh` directly depend on `x86-model/x86/antt` and `x86-model/x86-user/antt`).
 
 ## Plan
@@ -22,11 +24,15 @@ Decided 2026-12-27 (maintainer, `/quest-plan`):
 - ✅ Initialize `quest/` and `quest.toml` directly in `kixel-ai/rattle` so fork work is planned, reviewed, and gated as Quest PRs here (rejected: keeping `kixel-ai/rattle` quest-free with GitHub Issues only).
 - ✅ Triage `origin/perf` selectively: stage proving/CLI/encoding/interpreter wins in `m1` with full re-proving, and hold O3 codegen commits (`assign.rt`, `expand`, `simplify`, `emit`) behind separate proof verification in `m2` (rejected: dropping `origin/perf`; merging all 14 commits unverified).
 - ✅ Drop `antt/mathlib/` (389 MB / 48% of the working tree) in a dedicated commit preserving `3237c1496` ancestry (rejected: keeping `antt/mathlib/` as a benchmark).
-- ✅ Sequence milestones as `m0` hygiene/guardrails -> `m1` proving & CLI speed -> `m2` AnTT soundness/cache hardening & parked O3 `origin/perf` re-proving -> `m3` standalone pre-compiled releases (`#8`, waiting on `rattle2`'s multi-arch pipeline; rejected: soundness-first in `m1`, closing `#8` as out-of-scope).
+- ✅ Sequence milestones as `m0` hygiene/guardrails -> `m1` proving & CLI speed -> `m2` soundness/security/prover scaling/agent DX & parked O3 -> `m3` standalone pre-compiled releases (`#8`, waiting on `rattle2`'s multi-arch pipeline) -> `m4` additive native stdlib/runtime/FFI (rejected: soundness-first in `m1`, closing `#8` as out-of-scope).
+- ✅ Adopt all three native-Rattle tracks from the 2026-12-27 community fork/PR audit (Soundness & security + Prover scaling & agent DX + Native stdlib/heap/FFI) across `m1`/`m2`/`m4`, excluding Rust-dialect `.rs` compatibility, extra verified ISA backends, and bundled web/UI stacks (rejected: soundness-only; soundness+DX without stdlib/FFI; dropping).
+- ✅ Land verified community AnTT speedups (`#105` 243x `antt/judge`, `#98` `antt-appendvec`, `openrattleorg#488` SCC/parallel prelude) as a separate parallel `[M]` quest in `m1` so they do not collide with active PR `#19` (rejected: deferring to `m2`; relying solely on PR `#19`'s profiler).
+- ✅ Restrict additive stdlib/language/FFI quests strictly to zero-axiom proved additions (`Condvar::wait_timeout`, `heap`/DNS/O3/bounds fixes, `core`/`std` contracts, `include_bytes!`, `#[repr(C)]`/`packed`, AVX-512 IFMA/VBMI), deferring unmodeled `volatile` zeroization (`#1773`), `std::process` (`#1768`), and a native-Rattle proof checker spike (rejected: adding modeled `volatile`/`std::process` now; adding a native-Rattle proof checker spike now; skipping all stdlib/FFI).
 
 ### Milestones
 
 - `m0`: Foundational hygiene, `quest.toml` verification gates, and PR #6 compiler/bootstrap catch-up
-- `m1`: Proving, CLI, encoding/interpreter, and AnTT hotspot speedups for real CI
-- `m2`: AnTT cache/elaborator soundness hardening and parked `origin/perf` O3 codegen re-proving
+- `m1`: Proving, CLI, encoding/interpreter, 32-bit, batched UDP, and AnTT speedups for real CI
+- `m2`: AnTT & compiler soundness/security hardening, prover scaling, agent DX, parked `origin/perf` O3 codegen, and Linux `io_uring`
 - `m3`: Standalone pre-compiled `rattle` + `stdlib` GitHub Releases ([`kixel-ai/rattle#8`](https://github.com/kixel-ai/rattle/issues/8))
+- `m4`: Additive proved native stdlib, runtime/heap/net hardening, FFI ergonomics, and AVX-512 intrinsics

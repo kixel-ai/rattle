@@ -19,6 +19,7 @@ from Rattle.resolve.crate.needs {𝓁} use
     interface-impl-Encode-for-Contents-decode-returns-in_err-decode-5-goal,
     interface-impl-Encode-for-Contents-decode-returns-in_err-decode-6-goal,
     interface-impl-Encode-for-Contents-decode-returns-in_err-decode-7-goal,
+    interface-impl-Encode-for-Contents-decode-returns-in_err-decode-8-goal,
     interface-impl-Encode-for-Contents-decode-returns-in_err-decode-goal,
     interface-impl-Encode-for-Contents-encode-returns-goal,
     interface-push_header_mentions-loop-argument-preserved-goal,
@@ -122,14 +123,33 @@ interface-impl-Encode-for-Contents-decode-returns-in_err-decode-6 known =
 pub interface-impl-Encode-for-Contents-decode-returns-in_err-decode-7 :
     interface-impl-Encode-for-Contents-decode-returns-in_err-decode-7-goal
 interface-impl-Encode-for-Contents-decode-returns-in_err-decode-7 known =
+    bridge.but known.args.input.new (
+      simp known.end-input
+        (Reads-bind _
+            (rw known.in_ok-decode.is at (
+              (simp known.end-input at
+                (bridge.beside known.args.input.new known.decode.ensures.value)).0))
+            (Reads-bind _ (rw known.in_ok-decode-2.is at known.decode-2.ensures.value) (
+              Reads-bind _ (rw known.in_ok-decode-3.is at known.decode-3.ensures.value) (
+                Reads-bind _ (rw known.in_ok-decode-4.is at known.decode-4.ensures.value) (
+                  Reads-bind _ (rw known.in_ok-decode-5.is at known.decode-5.ensures.value) (
+                    Reads-bind _ (rw known.in_ok-decode-6.is at known.decode-6.ensures.value) (
+                      Reads-bind_fails _
+                        (rw known.in_err-decode-7.is at known.decode-7.ensures.value) grind_qf)))))),
+          refl))
+
+pub interface-impl-Encode-for-Contents-decode-returns-in_err-decode-8 :
+    interface-impl-Encode-for-Contents-decode-returns-in_err-decode-8-goal
+interface-impl-Encode-for-Contents-decode-returns-in_err-decode-8 known =
     Reads-bind _ (rw known.in_ok-decode.is at known.decode.ensures.value) (
       Reads-bind _ (rw known.in_ok-decode-2.is at known.decode-2.ensures.value) (
         Reads-bind _ (rw known.in_ok-decode-3.is at known.decode-3.ensures.value) (
           Reads-bind _ (rw known.in_ok-decode-4.is at known.decode-4.ensures.value) (
             Reads-bind _ (rw known.in_ok-decode-5.is at known.decode-5.ensures.value) (
               Reads-bind _ (rw known.in_ok-decode-6.is at known.decode-6.ensures.value) (
-                Reads-bind_fails _ (rw known.in_err-decode-7.is at known.decode-7.ensures.value)
-                  grind_qf))))))
+                Reads-bind _ (rw known.in_ok-decode-7.is at known.decode-7.ensures.value) (
+                  Reads-bind_fails _ (rw known.in_err-decode-8.is at known.decode-8.ensures.value)
+                    grind_qf)))))))
 
 pub interface-impl-Encode-for-Contents-decode-returns :
     interface-impl-Encode-for-Contents-decode-returns-goal
@@ -140,8 +160,9 @@ interface-impl-Encode-for-Contents-decode-returns known =
           Reads-bind _ (rw known.in_ok-decode-4.is at known.decode-4.ensures.value) (
             Reads-bind _ (rw known.in_ok-decode-5.is at known.decode-5.ensures.value) (
               Reads-bind _ (rw known.in_ok-decode-6.is at known.decode-6.ensures.value) (
-                Reads-bind _ (rw known.in_ok-decode-7.is at known.decode-7.ensures.value)
-                  (Reads-return _ refl refl)))))))
+                Reads-bind _ (rw known.in_ok-decode-7.is at known.decode-7.ensures.value) (
+                  Reads-bind _ (rw known.in_ok-decode-8.is at known.decode-8.ensures.value)
+                    (Reads-return _ refl refl))))))))
 
 pub interface-impl-Encode-for-Contents-encode-returns :
     interface-impl-Encode-for-Contents-encode-returns-goal
@@ -150,8 +171,9 @@ interface-impl-Encode-for-Contents-encode-returns known = Writes-bind _ known.en
       Writes-bind _ known.encode-3.ensures.value (
         Writes-bind _ known.encode-4.ensures.value (
           Writes-bind _ known.encode-5.ensures.value (
-            Writes-bind _ known.encode-6.ensures.value
-              (Writes-bind _ known.encode-7.ensures.value (Writes-return _ refl refl)))))))
+            Writes-bind _ known.encode-6.ensures.value (
+              Writes-bind _ known.encode-7.ensures.value
+                (Writes-bind _ known.encode-8.ensures.value (Writes-return _ refl refl))))))))
 
 pub interface-push_header_mentions-matches!head_at-requires :
     interface-push_header_mentions-matches!head_at-requires-goal

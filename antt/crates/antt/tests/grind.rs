@@ -61,7 +61,7 @@ ex (suc n) = ex n × ex n
 
 abbrev len {ℓ} : {A : Type ℓ} → List A → ℕ
 len [] = 0
-len (_ ∷ l) = suc (len l)
+len {A = A} (_ ∷ l) = suc (len {A = A} l)
 
 abbrev get : List ℕ → ℕ → ℕ
 get [] _ = 0
@@ -164,7 +164,7 @@ get-other (b ∷ l) (suc i) zero a n = refl
 get-other (b ∷ l) (suc i) (suc j) a n = get-other l i j a (λ e. n (ap suc e))
 
 size {ℓ} : {A : Type ℓ} → List A → ℕ
-size l = len l
+size {A = A} l = len {A = A} l
 
 size-cons {ℓ} : {A : Type ℓ} (a : A) (l : List A) → size (a ∷ l) ≡ size l + 1
 unfolding size
@@ -550,9 +550,9 @@ a_value_is_not_read = grind (arith, sz-le)
 
 abbrev Every {α π} : {X : Type α} → (X → Type π) → List X → Type π
 Every P [] = Unit {π}
-Every P (x ∷ l) = P x × Every P l
+Every {X = X} P (x ∷ l) = P x × Every {X = X} P l
 
-axiom every-++ {α π} : {X : Type α} (P : X → Type π) (l m : List X) → Every P l → Every P m → Every P (l ++ m)
+axiom every-++ {α π} : {X : Type α} (P : X → Type π) (l m : List X) → Every {X = X} P l → Every {X = X} P m → Every {X = X} P (◌++◌ {A = X} l m)
 
 by_a_family : (P : ℕ → Type 1) (l m : List ℕ) → Every P l → Every P m → Every P (l ++ (m ++ l))
 by_a_family P l m p q = grind (arith, every-++)
@@ -565,7 +565,7 @@ by_a_name P s t p q = grind (arith, every-++)
 
 axiom count {α π} : {X : Type α} → (X → Type π) → List X → ℕ
 
-axiom count-le {α π} : {X : Type α} (P : X → Type π) (l : List X) → count P l ≤ 1
+axiom count-le {α π} : {X : Type α} (P : X → Type π) (l : List X) → count {X = X} P l ≤ 1
 
 one_lambda : (l : List (Type 0)) (m : List (Type 1)) → count (λ T. T) m + count (λ T. T) l ≤ 2
 one_lambda l m = grind (arith, count-le)
@@ -576,14 +576,14 @@ Fam (suc _) = Type 0
 
 axiom K {π} : {X : Type 1} → (X → Type π) → ℕ
 
-axiom size-K {π} : {X : Type 1} (l : List X) (P : X → Type π) → size l ≤ K P
+axiom size-K {π} : {X : Type 1} (l : List X) (P : X → Type π) → size {A = X} l ≤ K {X = X} P
 
 over_another_type : (l : List ((n : ℕ) → Fam n)) → ((n : ℕ) → Fam n) ≡ (Bool → Type 0) → size l ≤ K {X = Bool → Type 0} (λ f. f true)
 over_another_type l e = grind (arith, size-K)
 
 axiom tag {ℓ} : List (Type ℓ) → ℕ
 
-axiom light {ℓ} : (P : F {ℓ}) (l : List (Type ℓ)) → len l ≡ 1 → weight P + tag l ≤ tag l
+axiom light {ℓ} : (P : F {ℓ}) (l : List (Type ℓ)) → Path ℕ (len {A = Type ℓ} l) 1 → weight P + tag l ≤ tag l
 
 at_one_level {κ} : (P : F {κ}) (R : F {0}) → tag ((ℕ → ℕ) ∷ []) ≡ 5 → weight P ≤ weight R → weight P ≤ 0
 at_one_level P R e h = grind (arith, light)
@@ -593,14 +593,14 @@ Steps A = record { pre : A → Type p; step : A → A → Type s }
 
 axiom Good {p s} : {A : Type 0} → Steps {p, s} A → A → Type 0
 
-axiom next {p s} : {A : Type 0} (g : Steps {p, s} A) (a b : A) → g.step a b → Good g a → Good g b
+axiom next {p s} : {A : Type 0} (g : Steps {p, s} A) (a b : A) → g.step a b → Good {A = A} g a → Good {A = A} g b
 
 by_fields {κ} : {A : Type 0} (g : Steps {κ, 1} A) (a b : A) → g.step a b → Good g a → Good g b
 by_fields g a b s h = grind (arith, next)
 
 axiom cost {p s} : {A : Type 0} → Steps {p, s} A → ℕ
 
-axiom cost-le {p s} : {A : Type 0} (g : Steps {p, s} A) → cost g ≤ 1
+axiom cost-le {p s} : {A : Type 0} (g : Steps {p, s} A) → cost {A = A} g ≤ 1
 
 by_a_record {κ} : (P : ℕ → Type κ) → cost (record { pre = P; step = λ x y. P x × Type 0 }) ≤ 2
 by_a_record P = grind (arith, cost-le)
@@ -617,7 +617,7 @@ too_low = grind (arith, held)
 
 axiom at {ℓ} : {A : Type ℓ} → List A → ℕ → A
 
-axiom at-++ {ℓ} : {A : Type ℓ} (l m : List A) (n i : ℕ) → size l ≡ n → n ≤ i → at (l ++ m) i ≡ at m (i - n)
+axiom at-++ {ℓ} : {A : Type ℓ} (l m : List A) (n i : ℕ) → Path ℕ (size {A = A} l) n → n ≤ i → Path A (at {A = A} (◌++◌ {A = A} l m) i) (at {A = A} m (i - n))
 
 by_an_equation : (A : Type 1) (l m : List A) (i : ℕ) → size l ≤ i → at (l ++ m) i ≡ at m (i - size l)
 by_an_equation A l m i h = grind (arith, at-++)
@@ -627,7 +627,7 @@ record Sized {ℓ} (A : Type ℓ) : Type ℓ where
 
 axiom measure {ℓ} : {A : Type ℓ} → A → ℕ
 
-axiom measure-le {ℓ} : {A : Type ℓ} ⦃s : Sized A⦄ (a : A) → measure a ≤ measure s.unit
+axiom measure-le {ℓ} : {A : Type ℓ} ⦃s : Sized A⦄ (a : A) → measure {A = A} a ≤ measure {A = A} s.unit
 
 looked_up : (A : Type 1) ⦃s : Sized A⦄ (a : A) → ((t : Sized A) → measure t.unit ≤ 3) → measure a ≤ 3
 looked_up A a h = grind (arith, measure-le)
@@ -811,7 +811,7 @@ axiom k {ℓ} : ℕ → ℕ
 
 axiom g : ℕ → ℕ
 
-axiom lem {ℓ} : (x y : ℕ) → f {ℓ} x ≡ k {ℓ} (g y)
+axiom lem {ℓ} : (x y : ℕ) → Path ℕ (f {ℓ} x) (k {ℓ} (g y))
 
 t : (a b : ℕ) → f {2} ≡ f {1} → f {1} a ≡ 7 → f {2} a ≡ 7 → k {1} (g b) ≡ 7
 t a b q e r = grind lem
@@ -845,7 +845,7 @@ fn a_law_that_regroups_is_followed_along_a_chain() {
     let said = report(
         "regroup",
         &format!(
-            "axiom op : ℕ → ℕ → ℕ\n\naxiom assoc : (a b c : ℕ) → op (op a b) c ≡ op a (op b c)\n
+            "axiom op : ℕ → ℕ → ℕ\n\naxiom assoc : (a b c : ℕ) → Path ℕ (op (op a b) c) (op a (op b c))\n
 t : ({} {} o40 : ℕ) {} → o40 ≡ op o0 ({whole})\nt = grind assoc\n",
             each(&|k| format!("c{k}")),
             each(&|k| format!("o{k}")),
@@ -864,17 +864,17 @@ fn a_level_that_is_named_in_joins_alone_is_tried() {
 
 axiom weight {ℓ h} : {M : Type ℓ} → As {ℓ, ℓ ⊔ h} M → ℕ
 
-axiom weight-le {ℓ h} : {M : Type ℓ} (P : As {ℓ, ℓ ⊔ h} M) → weight {ℓ, ℓ ⊔ h} P ≤ 3
+axiom weight-le {ℓ h} : {M : Type ℓ} (P : As {ℓ, ℓ ⊔ h} M) → weight {ℓ, ℓ ⊔ h} {M = M} P ≤ 3
 
 axiom Ent {ℓ h k} : {M : Type ℓ} → As {ℓ, h} M → As {ℓ, k} M → Type (ℓ ⊔ h ⊔ k)
 
-axiom via {ℓ h k j} : {M : Type ℓ} (P : As {ℓ, ℓ ⊔ h} M) (Q : As {ℓ, ℓ ⊔ k} M) (R : As {ℓ, ℓ ⊔ j} M) → Ent P Q → Ent Q R → Ent P R
+axiom via {ℓ h k j} : {M : Type ℓ} (P : As {ℓ, ℓ ⊔ h} M) (Q : As {ℓ, ℓ ⊔ k} M) (R : As {ℓ, ℓ ⊔ j} M) → Ent {M = M} P Q → Ent {M = M} Q R → Ent {M = M} P R
 
-axiom ent-prop {ℓ h k} : {M : Type ℓ} (P : As {ℓ, ℓ ⊔ h} M) (Q : As {ℓ, ℓ ⊔ k} M) → IsProp (Ent P Q)
+axiom ent-prop {ℓ h k} : {M : Type ℓ} (P : As {ℓ, ℓ ⊔ h} M) (Q : As {ℓ, ℓ ⊔ k} M) → IsProp (Ent {M = M} P Q)
 
 axiom F {ℓ h} : {M : Type ℓ} → As {ℓ, h} M → As {ℓ, h} M
 
-axiom F-id {ℓ h} : {M : Type ℓ} (P : As {ℓ, ℓ ⊔ h} M) → F P ≡ P
+axiom F-id {ℓ h} : {M : Type ℓ} (P : As {ℓ, ℓ ⊔ h} M) → Path (As {ℓ, ℓ ⊔ h} M) (F {M = M} P) P
 
 mod _ {κ} {M : Type κ} (P R : As {κ, κ} M) (Q S T : As {κ, κ + 1} M) where
   by_omega : weight {κ, κ} P + weight {κ, κ + 1} Q ≤ 6
@@ -897,31 +897,31 @@ mod _ {κ} {M : Type κ} (P R : As {κ, κ} M) (Q S T : As {κ, κ + 1} M) where
 
 axiom size' {h} : ℕ
 
-axiom named-alone {ℓ h} : {M : Type ℓ} (P : As {ℓ, ℓ ⊔ h} M) → weight {ℓ, h} P ≤ size' {h}
+axiom named-alone {ℓ h} : {M : Type ℓ} (P : As {ℓ, ℓ ⊔ h} M) → weight {ℓ, h} {M = M} P ≤ size' {h}
 
 stays_at_0 {κ} : {M : Type κ} (P : As {κ, κ} M) → weight {κ, 0} P ≤ size' {0}
 stays_at_0 P = grind (arith, named-alone)
 
-axiom two {ℓ m h} : {M : Type ℓ} {N : Type m} (P : As {ℓ, ℓ ⊔ h} M) (Q : As {m, m ⊔ h} N) → Ent P P → Ent Q Q
+axiom two {ℓ m h} : {M : Type ℓ} {N : Type m} (P : As {ℓ, ℓ ⊔ h} M) (Q : As {m, m ⊔ h} N) → Ent {M = M} P P → Ent {M = N} Q Q
 
 in_two_joins {κ} : {M : Type κ} {N : Type 0} (P : As {κ, κ} M) (Q : As {0, 0} N) → Ent P P → Ent Q Q
 in_two_joins P Q p = grind (arith, two)
 
-axiom both {ℓ m h} : {M : Type ℓ} {N : Type m} (P : As {ℓ, ℓ ⊔ h} M) (Q : As {m, m ⊔ h} N) → weight {ℓ, ℓ ⊔ h} P + weight {m, m ⊔ h} Q ≡ 0
+axiom both {ℓ m h} : {M : Type ℓ} {N : Type m} (P : As {ℓ, ℓ ⊔ h} M) (Q : As {m, m ⊔ h} N) → Path ℕ (weight {ℓ, ℓ ⊔ h} {M = M} P + weight {m, m ⊔ h} {M = N} Q) 0
 
 by_the_second : (M : Type 3) (N : Type 0) (P : As {3, 3} M) (Q : As {0, 2} N) → weight {3, 3} P + weight {0, 2} Q ≡ 0
 by_the_second M N P Q = simp both
 
-axiom F-up {ℓ h} : {M : Type ℓ} (P : As {ℓ, ℓ ⊔ (h + 1)} M) → F P ≡ P
+axiom F-up {ℓ h} : {M : Type ℓ} (P : As {ℓ, ℓ ⊔ (h + 1)} M) → Path (As {ℓ, ℓ ⊔ (h + 1)} M) (F {M = M} P) P
 
 one_up {κ μ} : (M : Type κ) (P : As {κ, κ ⊔ (μ + 1)} M) → F (F P) ≡ P
 one_up M P = simp F-up
 
 axiom W {a b} : Type a → ℕ
 
-axiom to-b {a b} : (A : Type a) → W {a, a ⊔ b} A ≡ size' {b}
+axiom to-b {a b} : (A : Type a) → Path ℕ (W {a, a ⊔ b} A) (size' {b})
 
-axiom to-0 {a} : (A : Type a) → W {a, a} A ≡ size' {0}
+axiom to-0 {a} : (A : Type a) → Path ℕ (W {a, a} A) (size' {0})
 
 stays_idle {κ} : (A : Type κ) → W {κ, κ} A ≡ size' {0}
 stays_idle A = simp (to-b, to-0)
@@ -1111,7 +1111,7 @@ data Q : ℕ → Type 0 where
 l : (n : ℕ) → Q (c n)
 l n = q (c n) n
 
-axiom u : (n : ℕ) → Type 0 → sealed n ≡ 0
+axiom u : (n : ℕ) → Type 0 → Path ℕ (sealed n) 0
 
 a_datum : (a : ℕ) → Q (c a)
 a_datum a = grind (l _)
@@ -1183,7 +1183,7 @@ beside_a_binder = grind (l 1)
 /// In a row, and in the lists of a row's call, a call gives by it the value that it gives alone.
 #[test]
 fn a_truncation_gives_one_value_wherever_the_call_stands() {
-    let text = "axiom wit : (n : ℕ) → Ex (λ k. n ≡ k + 1) → (k : ℕ) × k < n
+    let text = "axiom wit : (n : ℕ) → Ex (λ k. Path ℕ n (k + 1)) → (k : ℕ) × k < n
 
 abbrev alone : (n : ℕ) → Ex (λ k. n ≡ k + 1) → (k : ℕ) × k < n
 alone n h = grind
@@ -1264,7 +1264,7 @@ axiom two : (i : ℕ) → i < 8 → ℕ → i < 9 → ℕ
 
 axiom V : ℕ → Type 0
 
-axiom lemma : (a b : ℕ) → V a → a ≡ b
+axiom lemma : (a b : ℕ) → V a → Path ℕ a b
 
 axiom of : (n : ℕ) → Upto n → ℕ
 
@@ -1358,8 +1358,8 @@ numbers = record { of = λ n. n }
 instance axiom of_lists_lawful : Lawful (List ℕ) of_lists
 instance axiom numbers_lawful : Lawful ℕ numbers
 
-axiom w_of : {A : Type 0} ⦃s : Sized A⦄ (x : A) → w x ≤ s.of x
-axiom of_f : {A : Type 0} ⦃s : Sized A⦄ ⦃l : Lawful A s⦄ (x : A) → s.of (f x) ≤ s.of x
+axiom w_of : {A : Type 0} ⦃s : Sized A⦄ (x : A) → w {A = A} x ≤ s.of x
+axiom of_f : {A : Type 0} ⦃s : Sized A⦄ ⦃l : Lawful A s⦄ (x : A) → s.of (f {A = A} x) ≤ s.of x
 
 a_premise : (a : ℕ) → numbers.of (f a) ≤ numbers.of a + 1
 a_premise a = grind (arith, of_f)
@@ -1393,10 +1393,10 @@ axiom extent : Shut → ℕ → ℕ
 axiom made : ℕ → Shut
 instance axiom shut : Shut
 
-axiom last : (x : ℕ) ⦃s : Shut⦄ → w x ≤ 3
-axiom last_of : (x : ℕ) ⦃s : Shut⦄ → w x ≤ extent s x
-axiom keyed : (x : ℕ) ⦃s : Shut⦄ (y : ℕ) → w y ≤ x + extent s 0
-axiom equated : (x : ℕ) ⦃s : Shut⦄ → s ≡ made x → w x ≤ 3
+axiom last : (x : ℕ) ⦃s : Shut⦄ → w {A = ℕ} x ≤ 3
+axiom last_of : (x : ℕ) ⦃s : Shut⦄ → w {A = ℕ} x ≤ extent s x
+axiom keyed : (x : ℕ) ⦃s : Shut⦄ (y : ℕ) → w {A = ℕ} y ≤ x + extent s 0
+axiom equated : (x : ℕ) ⦃s : Shut⦄ → Path Shut s (made x) → w {A = ℕ} x ≤ 3
 
 applied : (a : ℕ) → w a ≤ 4
 applied a = grind (arith, last a)
@@ -1429,7 +1429,7 @@ abbrev branches : ℕ → ℕ → ℕ
 branches zero x = x
 branches (suc n) x = branches n (x + x + 1) + branches n (x * 3 + 1)
 
-axiom long : ⦃s : Sized ℕ⦄ (x : ℕ) → w x ≡ branches x 1
+axiom long : ⦃s : Sized ℕ⦄ (x : ℕ) → Path ℕ (w {A = ℕ} x) (branches x 1)
 
 broken_off : w {A = ℕ} 26 ≤ 3
 broken_off = grind (arith, long) steps 2000
@@ -1718,7 +1718,7 @@ slow zero m = m
 slow (suc n) m = slow n m
 
 axiom Q : List ℕ → ℕ → ℕ
-axiom l : (r : List ℕ) (a : ℕ) → Q r a ≡ 1 → go r a ≡ 7
+axiom l : (r : List ℕ) (a : ℕ) → Path ℕ (Q r a) 1 → Path ℕ (go r a) 7
 
 long : (x k y : ℕ) (xs : List ℕ) → y < 2 ^ k → Q xs (0 + x) ≡ slow 100000 1 → go (x ∷ xs) 0 ≡ 7
 long x k y xs h q = rw (l xs _ (grind_qf arith)) refl
@@ -2394,7 +2394,7 @@ abbrev add : ℕ → ℕ → ℕ
 add a zero = a
 add a (suc b) = suc (add a b)
 
-axiom add-is : (a b : ℕ) → add a b ≡ b + a
+axiom add-is : (a b : ℕ) → Path ℕ (add a b) (b + a)
 
 ",
     );
@@ -3938,9 +3938,9 @@ record Given {{F : Type 0}} (g : Two F) (f : F) : Type 0 where
 axiom Reaches : {{F : Type 0}} → Two F → F → F → Type 0
 
 record Always {{F : Type 0}} (g : Two F) (f : F) : Type 0 where
-  at : (s : F) → Reaches g f s → g.pre s
+  at : (s : F) → Reaches {{F = F}} g f s → g.pre s
 
-axiom always : {{F : Type 0}} (g : Two F) (f : F) → (ℕ → g.pre f) → Always g f
+axiom always : {{F : Type 0}} (g : Two F) (f : F) → (ℕ → g.pre f) → Always {{F = F}} g f
 
 mod _ {{F : Type 0}} (G : Two F) (Q : F → Type 0) where
   abbrev g : Two F
@@ -3960,12 +3960,12 @@ fn one_more_search_reads_cases_that_were_met_too_deep() {
     let said = report(
         "higher-up",
         &format!(
-            "axiom nil_after : {{A : Type 0}} (l : List A) → l ++ [] ≡ l
+            "axiom nil_after : {{A : Type 0}} (l : List A) → Path (List A) (◌++◌ {{A = A}} l []) l
 axiom padded : List ℕ → List ℕ
-axiom padded_is : (l : List ℕ) → padded l ≡ l ++ []
+axiom padded_is : (l : List ℕ) → Path (List ℕ) (padded l) (◌++◌ {{A = ℕ}} l [])
 axiom step : ℕ → List ℕ → List ℕ
-axiom step_step : (n m : ℕ) (l : List ℕ) → step n (step m l) ≡ step (n + m) l
-axiom step_more : (n : ℕ) (l : List ℕ) → step n l ≡ step 1 (step n l)
+axiom step_step : (n m : ℕ) (l : List ℕ) → Path (List ℕ) (step n (step m l)) (step (n + m) l)
+axiom step_more : (n : ℕ) (l : List ℕ) → Path (List ℕ) (step n l) (step 1 (step n l))
 
 abbrev twice : (ℕ → ℕ) → ℕ → ℕ
 twice f = λ n. f (f n)
@@ -3979,7 +3979,7 @@ axiom at : List ℕ → ℕ → ℕ
 axiom k : List ℕ
 axiom xs : List ℕ
 axiom p : P (step 0 k)
-axiom deep : Q (twice (twice (reading at ((k ++ k) ++ (k ++ k)))))
+axiom deep : Q (twice (twice (reading at (◌++◌ {{A = ℕ}} (◌++◌ {{A = ℕ}} k k) (◌++◌ {{A = ℕ}} k k)))))
 
 alone : padded xs ≡ xs
 alone = grind ({list})
@@ -3994,9 +3994,9 @@ map f (x ∷ l) = f x ∷ map f l
 
 axiom t : (f : ℕ → ℕ) → ex (f 0)
 axiom g : ℕ → ℕ
-axiom e : padded xs ≡ xs → ◌≡◌ {{A = ℕ → ℕ}} (λ x. 0) (λ x. x)
+axiom e : Path (List ℕ) (padded xs) xs → ◌≡◌ {{A = ℕ → ℕ}} (λ x. 0) (λ x. x)
 axiom grows : (c : ℕ) (l : List ℕ) → most l ≤ most (map (λ a. a + c) l)
-axiom w : most k ≤ most (map (λ a. a + 2) k) → g (t (λ x. 0)) ≡ g (t (λ x. x))
+axiom w : most k ≤ most (map (λ a. a + 2) k) → Path ℕ (g (t (λ x. 0))) (g (t (λ x. x)))
 late : g (t (λ x. 0)) ≡ g (t (λ x. x))
 late = grind ({list}, e, grows, w)
 "
@@ -5122,7 +5122,7 @@ g (d x) = suc (g x)
 abbrev g1 {a} : D1 {a} → ℕ
 g1 x = g {a + 16777216} x
 
-axiom step : (x y : D1 {1}) → x ≡ d y → g1 {1} x ≡ suc (g1 {1} y)
+axiom step : (x y : D1 {1}) → Path (D1 {1}) x (d y) → Path ℕ (g1 {1} x) (suc (g1 {1} y))
 
 alone : (x y : D1 {1}) → x ≡ d y → g1 {1} x ≡ suc (g1 {1} y)
 alone = grind arith
@@ -9750,11 +9750,11 @@ abbrev slow : ℕ → ℕ → ℕ
 slow zero a = a
 slow (suc n) a = slow n (a * a % 1000003 + n)
 
-axiom at_3 : (k : ℕ) → f (k + 3) ≡ slow 3000 3
+axiom at_3 : (k : ℕ) → Path ℕ (f (k + 3)) (slow 3000 3)
 
-axiom at_4 : (k : ℕ) → f (k + 4) ≡ slow 3000 4
+axiom at_4 : (k : ℕ) → Path ℕ (f (k + 4)) (slow 3000 4)
 
-axiom at_5 : (k : ℕ) → f (k + 5) ≡ slow 3000 5
+axiom at_5 : (k : ℕ) → Path ℕ (f (k + 5)) (slow 3000 5)
 
 dear_to_read : (x a b : ℕ) → a < b → b < a → Named x x
 dear_to_read x a b p q = grind (arith, at_3, at_4, at_5) steps 100000
@@ -9785,7 +9785,7 @@ not_so h = grind (arith, merely)
 #[test]
 fn a_value_that_a_premise_asks_for_is_solved_for() {
     let text = format!(
-        "{ONLY_NAMED}axiom fives : (n : ℕ) → ((k : ℕ) × n ≡ 5 * k) → P n
+        "{ONLY_NAMED}axiom fives : (n : ℕ) → ((k : ℕ) × Path ℕ n (5 * k)) → P n
 
 not_so : (p : P 35) × K p (P 36)
 not_so = grind (arith, fives)
@@ -10051,7 +10051,7 @@ axiom at_late : (x : Num) → (late x ≤ late x) × (bulk x ≤ late x)
 
 axiom at_gap : (x y : Num) → (gap x y ≤ gap x y) × (bulk x ≤ bulk y + gap x y)
 
-axiom at_under : (x y : Num) → (under x y ≡ under x y) × (under x y ≡ true → bulk x ≤ bulk y)
+axiom at_under : (x y : Num) → (Path Bool (under x y) (under x y)) × (Path Bool (under x y) true → bulk x ≤ bulk y)
 
 axiom R : ℕ → ℕ → Type 0
 

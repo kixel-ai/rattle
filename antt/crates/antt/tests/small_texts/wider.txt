@@ -1280,12 +1280,12 @@ abbrev ◌≡◌ {ℓ} : {A : Type ℓ} → A → A → Type ℓ
 ◌≡◌ {A} x y = Path A x y
 
 -- axiom
-axiom sym {ℓ} : {A : Type ℓ} {a b : A} → a ≡ b → b ≡ a
+axiom sym {ℓ} : {A : Type ℓ} {a b : A} → Path A a b → Path A b a
 -- axiom
-axiom ap {ℓ} : {A B : Type ℓ} (f : A → B) {a b : A} → a ≡ b → f a ≡ f b
+axiom ap {ℓ} : {A B : Type ℓ} (f : A → B) {a b : A} → Path A a b → Path B (f a) (f b)
 infixr 20 ◌∙◌
 -- axiom
-axiom ◌∙◌ {ℓ} : {A : Type ℓ} {a b c : A} → a ≡ b → b ≡ c → a ≡ c
+axiom ◌∙◌ {ℓ} : {A : Type ℓ} {a b c : A} → Path A a b → Path A b c → Path A a c
 
 data Box (A : Type 0) : A → Type 0 where
   box : {a : A} → Box A a
@@ -4743,7 +4743,7 @@ module _ (a : N) (b : Is (elim a [ z ↦ z | s k ↦ k ])) (q : Is _) (r : R) wh
     f_open_blank : Id (Is z) q q → N
     g_open_blank : R
     open g_open_blank use {x}
-  -- axiom
+  -- rejected Scope axiom-needs-explicit-terms
   axiom a_open_blank : Id (Is z) q q → N
   h_open_blank : Id (Is z) q q → N
   h_open_blank = λ e. y
@@ -4774,7 +4774,7 @@ module _ (a : N) (m : _) (b : Is (elim a [ z ↦ m | s k ↦ k ])) (r : R) where
     f_blank_in_case : N
     g_blank_in_case : R
     open g_blank_in_case use {x}
-  -- axiom
+  -- rejected Scope axiom-needs-explicit-terms
   axiom a_blank_in_case : N
   h_blank_in_case : N
   h_blank_in_case = y
@@ -14225,9 +14225,9 @@ data List (A : Type 0) : Type 0 where
 -- axiom
 axiom le_list : {A : Type 0} → (A → A → Type 0) → List A → List A → Type 0
 instance abbrev ord_list : {A : Type 0} ⦃o : Ord A⦄ → Ord (List A)
-ord_list ⦃o⦄ = record { le = le_list o.le }
+ord_list {A = A} ⦃o⦄ = record { le = le_list {A = A} o.le }
 -- axiom
-instance axiom law_list : (A : Type 0) ⦃o : Ord A⦄ ⦃l : Lawful A o⦄ → Lawful (List A) (ord_list {A = A})
+instance axiom law_list : (A : Type 0) ⦃o : Ord A⦄ ⦃l : Lawful A o⦄ → Lawful (List A) (ord_list {A = A} ⦃o = o⦄)
 -- axiom
 axiom f : {A : Type 0} → A → A
 -- axiom
@@ -14237,9 +14237,9 @@ axiom via : {A : Type 0} ⦃o : Ord A⦄ ⦃l : Lawful A o⦄ (x y z : A) → o.
 -- axiom
 axiom same : {A : Type 0} ⦃o : Ord A⦄ ⦃l : Lawful A o⦄ (x : A) → o.le x x
 -- axiom
-axiom mono : {A : Type 0} ⦃o : Ord A⦄ ⦃l : Lawful A o⦄ (x y : A) → o.le x y → o.le (g x) (g y)
+axiom mono : {A : Type 0} ⦃o : Ord A⦄ ⦃l : Lawful A o⦄ (x y : A) → o.le x y → o.le (g {A = A} x) (g {A = A} y)
 -- axiom
-axiom below : {A : Type 0} ⦃o : Ord A⦄ ⦃l : Lawful A o⦄ (x : A) → o.le (f x) x
+axiom below : {A : Type 0} ⦃o : Ord A⦄ ⦃l : Lawful A o⦄ (x : A) → o.le (f {A = A} x) x
 -- axiom
 axiom usea : (A : Type 0) ⦃o : Ord A⦄ ⦃l : Lawful A o⦄ → B
 

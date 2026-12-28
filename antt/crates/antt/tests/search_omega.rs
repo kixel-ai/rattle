@@ -171,7 +171,7 @@ fn it_has_the_hypotheses_their_fields_and_the_listed_statements() {
         ),
         (
             "marked",
-            "axiom k : ℕ\naxiom three : k ≡ 3\nt : k ≤ 5\nt = search (mine, ← three)\n",
+            "axiom k : ℕ\naxiom three : Path ℕ k 3\nt : k ≤ 5\nt = search (mine, ← three)\n",
         ),
         (
             "record",
@@ -294,7 +294,8 @@ fn what_omega_came_to_is_data() {
 /// `rw` and `cc` say that a native `n + 1` is no successor, and the law that they name serves.
 #[test]
 fn one_more_is_told_from_a_successor() {
-    let before = "axiom f : ℕ → ℕ\naxiom g : ℕ → ℕ → ℕ → ℕ\naxiom e : (n : ℕ) → f (suc n) ≡ n\n\n";
+    let before =
+        "axiom f : ℕ → ℕ\naxiom g : ℕ → ℕ → ℕ → ℕ\naxiom e : (n : ℕ) → Path ℕ (f (suc n)) n\n\n";
     let of = |goal: &str, by: &str| {
         let by = by.replace("LAW", "native.Numerals.add-one");
         of_t(

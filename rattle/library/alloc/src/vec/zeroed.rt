@@ -53,6 +53,11 @@ impl<T: Zeroable> Vec<T> {
 impl<T: Zeroable + Drop> Box<T> {
     pub fn try_new_zeroed() -> Result<Box<T>, AllocError>
         ensures { (made : _) → result ≡ Ok made → made ≡ T-Zeroable.zero }
+        spec {
+            λ run. limited_to
+                (λ call. specs.vec.zeroing_one (T-Zeroable.zeroed-allows call) (T-Drop.drop-allows call))
+                this-clauses run
+        }
     {
         Box::try_new_zeroed_in(Global)
     }
@@ -63,6 +68,15 @@ impl<T: Zeroable + Drop, A: Allocator> Box<T, A> {
     where
         A: Drop,
         ensures { (made : _) → result ≡ Ok made → made ≡ T-Zeroable.zero }
+        spec {
+            λ run. limited_to
+                (λ call _.
+                    specs.vec.zeroing_one_in (T-Zeroable.zeroed-allows call) (T-Drop.drop-allows call)
+                        (A-Allocator.allocate-allows call) (A-Allocator.deallocate-allows call)
+                        (A-Allocator.allocate_zeroed-allows call) (A-Allocator.reallocate-allows call)
+                        (A-Drop.drop-allows call))
+                this-clauses run
+        }
     {
         match Box::try_new_in(T::zeroed(), alloc) {
             Ok(boxed) => Ok(boxed),

@@ -34,7 +34,8 @@ generate_sources
 stamp=$(build/cargo/release/antt --version |
   sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
 [ -n "$stamp" ] || { echo "error: can't read AnTT's source stamp" >&2; exit 1; }
-printf '%s\n' "pub const SOURCE: &[u8] = b\"$stamp\";" > build/cargo/image/antt_source_stamp.rs
+mkdir -p "$workspace"
+printf '%s\n' "pub const SOURCE: &[u8] = b\"$stamp\";" > "$workspace/antt_source_stamp.rs"
 bootstrap/mounts/generate.sh
 
 echo "Stage 1"

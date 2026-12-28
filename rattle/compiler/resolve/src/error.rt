@@ -20,6 +20,8 @@ pub enum Error {
     UnqualifiedAssociatedType,
     UnknownLifetime,
     AmbiguousName,
+    /// A library's own method would run in place of one of a trait that isn't the library's.
+    HidesTraitMethod,
     DuplicateName,
     FutureNameTaken,
     HidesItem,
@@ -260,6 +262,7 @@ impl Error {
             Error::UnqualifiedAssociatedType => "this needs its trait, as in `<T as Trait>::Name`",
             Error::UnknownLifetime => "this lifetime isn't declared",
             Error::AmbiguousName => "this name could mean more than one thing",
+            Error::HidesTraitMethod => "the library's own method of this name comes before your trait's, so call it through the trait, as `Trait::name(&value)`",
             Error::DuplicateName => "this name is already taken",
             Error::FutureNameTaken =>
                 "a module with the name of an `async fn` can't have an item `future`",

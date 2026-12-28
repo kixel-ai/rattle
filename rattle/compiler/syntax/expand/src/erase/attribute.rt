@@ -90,6 +90,8 @@ impl Sifted {
             tokens.spelling(third),
         ) {
             Role::Inert if !is_alone(tokens, part) => return Err(Error::MalformedAttribute),
+            Role::Inert if self.is_inner && denies_collisions(tokens, part) =>
+                self.kept.push(bytes_of(tokens, part)),
             Role::Inert => {
                 let has_text = tokens.is(second, TokenKind::Eq)
                     && tokens.is(third, TokenKind::Quoted);
@@ -138,13 +140,28 @@ pub(super) fn role_of(name: &str, next: &str, third: &str) -> Role {
         "cfg" => Role::Condition,
         "cfg_attr" => Role::Conditional,
         "test" => Role::Test,
-        // There are no lints.
+        // There is only one lint, which `denies_collisions` finds.
         "allow" | "automatically_derived" | "deny" | "deprecated" | "expect" | "forbid" | "warn" =>
             Role::Inert,
         // The build sets the limits.
         "doc" | "recursion_limit" | "type_length_limit" => Role::Inert,
         _ => Role::Other,
     }
+}
+
+/// Whether it is a `deny` or a `forbid` that names `unstable_name_collisions`.
+fn denies_collisions(tokens: &Tokens, part: Stretch) -> bool {
+    let mut index = next_plain(tokens, part.start);
+    if !matches!(tokens.spelling(index), "deny" | "forbid") {
+        return false;
+    }
+    while index < part.end {
+        if tokens.spelling(index) == "unstable_name_collisions" {
+            return true;
+        }
+        index = next_plain(tokens, index.saturating_add(1));
+    }
+    false
 }
 
 /// The attributes that a `cfg_attr` with these arguments stands for, from the last to the first.

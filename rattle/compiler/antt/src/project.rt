@@ -305,6 +305,17 @@ impl Project {
         facade::add_cache(&mut self.raw, cache);
     }
 
+    /// How many steps each declaration's check may take. A check refuses an interface that was made with
+    /// another limit, and checks a cache's files again.
+    pub fn limit_steps<level l>(&mut self, steps: u64)
+        logic l
+        ensures { (libraries_of {l}) self.new ≡ (libraries_of {l}) self.old }
+        total_if { ⊤ }
+        panics_only_if { AnttMayPanic }
+    {
+        facade::limit_steps(&mut self.raw, steps);
+    }
+
     /// Names the function that gives the number of the greater of two levels, from their numbers.
     pub fn number_greater_level_by<level l>(&mut self, module: &ItemPath, item: &str)
         logic l

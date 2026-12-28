@@ -395,11 +395,11 @@ static int foreign(int group) {
 
 // Only the controlling terminal may be set or flushed, from its foreground, which passes only
 // among guests. None may be adopted, resized, stopped, locked, sent a break, made to signal its
-// group, switched, or have its modem lines, packet mode or console modes set.
+// group, fed input, switched, or have its modem lines, packet mode or console modes set.
 static int disturbs_terminal(const long *a) {
   long barred[] = {TIOCSCTTY, TIOCSWINSZ, FIOASYNC,    TCSBRKP,       TIOCSBRK, TIOCCBRK,
                    TIOCEXCL,  TIOCNXCL,   TIOCMBIS,    TIOCMBIC,      TIOCMSET, TIOCPKT,
-                   KDSETMODE, KDSKBMODE,  VT_ACTIVATE, VT_DISALLOCATE};
+                   KDSETMODE, KDSKBMODE,  VT_ACTIVATE, VT_DISALLOCATE, TIOCSTI};
   for (size_t i = 0; i < sizeof barred / sizeof *barred; i++)
     if (a[1] == barred[i]) return is_terminal(a[0]);
   if ((a[1] == TCXONC && a[2] != TCOON) || (a[1] == TCSBRK && a[2] == 0)) return isatty(a[0]);
@@ -467,12 +467,21 @@ static long impersonate(unsigned wanted) {
   return old;
 }
 
+// Only the runner may encode a thread-directed signal as AIMED.
+static long queue_signal(int process, int number, const siginfo_t *info) {
+  if (number == SIGSTOP) return -EPERM;
+  return stranger(process) ?: perform(SYS_rt_sigqueueinfo, (long[6]){process, number, (long)info});
+}
+
 static long aim(int process, int thread, int number, const void *given) {
   siginfo_t info = {.si_code = AIMED, .si_pid = getpid(), .si_uid = getuid()};
   if (process <= 0 || thread <= 0) return -EINVAL;
-  if (given) memcpy(&info, given, 48);
+  if (given) {
+    memcpy(&info, given, 48);
+    if (info.si_code == AIMED) return -EPERM;
+  }
   info.si_errno = thread;
-  return answer(SYS_rt_sigqueueinfo, (long[6]){process, number, (long)&info});
+  return queue_signal(process, number, &info);
 }
 
 // A thread that is named is taken to be the caller. Groups and users may only be asked about.
@@ -504,10 +513,24 @@ static long first_processor(int *processor, int *node) {
 }
 
 // The message names no peer and sets no protocol option.
-static int stays(struct msghdr *m) {
-  struct cmsghdr *c = m->msg_control ? CMSG_FIRSTHDR(m) : NULL;
-  while (c != NULL && c->cmsg_level == SOL_SOCKET) c = CMSG_NXTHDR(m, c);
-  return m->msg_name == NULL && c == NULL;
+static int stays(const struct msghdr *m) {
+  if (!m || (m->msg_name && m->msg_namelen)) return 0;
+  const unsigned char *at = m->msg_control;
+  size_t left = m->msg_controllen;
+  if (left && !at) return 0;
+  while (left) {
+    struct cmsghdr header;
+    if (left < sizeof header) return 0;
+    memcpy(&header, at, sizeof header);
+    size_t n = header.cmsg_len;
+    if (n < sizeof header || n > left || header.cmsg_level != SOL_SOCKET) return 0;
+    // The last message may lack some or all of its alignment padding.
+    size_t padding = -n % sizeof(size_t);
+    if (left - n <= padding) return 1;
+    at += n + padding;
+    left -= n + padding;
+  }
+  return 1;
 }
 
 // During the call, this word of the request at a[3] points to a[2], the copy of the buffer.
@@ -661,13 +684,14 @@ long answer(long number, const long *a) {
   // Linux hangs up a process group that is orphaned while a member is stopped.
   case SYS_kill: return (int)a[1] == SIGSTOP ? -EPERM : signal_guests(a[0], a[1]);
   case SYS_rt_sigqueueinfo:
-    return (int)a[1] == SIGSTOP ? -EPERM : stranger(a[0]) ?: perform(number, a);
+    if (a[2] && ((siginfo_t *)a[2])->si_code == AIMED) return -EPERM;
+    return queue_signal(a[0], a[1], (const siginfo_t *)a[2]);
   case SYS_pidfd_send_signal:
     if ((int)a[1] == SIGSTOP || a[2]) return -EPERM;
     return version >= SCOPES ? perform(number, a) : apart(signal_by_descriptor, a);
   case SYS_tkill: return aim(a[0], a[0], a[1], NULL);
   case SYS_tgkill: return aim(a[0], a[1], a[2], NULL);
-  case SYS_rt_tgsigqueueinfo: return aim(a[0], a[1], a[2], (void *)a[3]);
+  case SYS_rt_tgsigqueueinfo: return a[3] ? aim(a[0], a[1], a[2], (void *)a[3]) : -EFAULT;
   case SYS_getrlimit: return limits(0, a[0], NULL, (void *)a[1]) ?: a[1] ? 0 : -EFAULT;
   case SYS_setrlimit: return a[1] ? limits(0, a[0], (void *)a[1], NULL) : -EFAULT;
   case SYS_prlimit64: return limits(a[0], a[1], (void *)a[2], (void *)a[3]);
@@ -716,7 +740,7 @@ long answer(long number, const long *a) {
   case SYS_bind:
   case SYS_listen:
   case SYS_connect: return online ? perform(number, a) : -EACCES;
-  case SYS_sendto: return online || a[4] == 0 ? perform(number, a) : -EACCES;
+  case SYS_sendto: return online || !a[4] || !(int)a[5] ? perform(number, a) : -EACCES;
   case SYS_sendmsg: return online || stays((struct msghdr *)a[1]) ? perform(number, a) : -EACCES;
   case SYS_setsockopt:
     // Rebuild the filter's header from the count in a[5] and the address in a[3].

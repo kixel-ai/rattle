@@ -13,6 +13,8 @@ if grep -nwE "sorry|axiom|native_decide|unsafe|_unsafe_rec|implemented_by" -r X8
 if grep -nwE "extern|csimp" -r X86Run/Boot X86Run/Fast; then exit 1; fi
 [ -z "$BUILD_ONLY" ] || exit 0
 runner=$PWD/.lake/build/bin/x86-run examples=$PWD/../x86-user/examples
+cc -O2 -Wall -Wextra -Werror host-test.c confine.c timers.c -pthread -o .lake/host-test
+.lake/host-test
 
 observe() { { echo some input | timeout 600 "$@" && echo status 0 || echo status $?; } 2> /dev/null; }
 
@@ -34,6 +36,8 @@ boots --interpreter
 [ -z "$BOOT_ONLY" ] || exit 0  # the runs below need Landlock
 "$runner" "$examples/hello" > /dev/null  # says why, if this computer cannot run processes
 
+cc -O2 -Wall -Wextra -Werror iovec-test.c -o .lake/iovec-test
+same .lake/iovec-test
 for example in hello echo threads; do same "$examples/$example"; done
 same "$(command -v ls)" -l /usr
 same "$(command -v sha256sum)"

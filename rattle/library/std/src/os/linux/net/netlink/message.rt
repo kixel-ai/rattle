@@ -96,7 +96,9 @@ pub struct InterfaceAddress {
     /// The interface's index.
     pub interface: u32,
     pub address: IpAddr,
-    /// How many of the address's first bits its network shares.
+    /// The other end's address, if this one was given to a link between two hosts.
+    pub peer: Option<IpAddr>,
+    /// How many of the address's first bits its network shares. For IPv4 with a peer, it is of the peer's instead.
     pub prefix_length: u8,
     /// Linux's `IFA_F_*`.
     pub flags: u32,
@@ -125,7 +127,8 @@ pub struct Route {
     pub priority: u32,
     /// The address that a packet is sent from, unless its socket has one.
     pub preferred_source: Option<IpAddr>,
-    /// A packet goes to one of these. It is empty if the route sends nothing.
+    /// A packet goes to one of these. It is empty if `kind` says that none goes on. It is also empty for a route by a
+    /// nexthop object (`ip route add … nhid`) if the sysctl `net.ipv4.nexthop_compat_mode` is 0.
     pub next_hops: Vec<NextHop>,
 }
 
@@ -260,13 +263,15 @@ fn interface(body: &[u8]) -> Option<Interface> {
 fn interface_address(body: &[u8]) -> Option<InterfaceAddress> {
     let attributes = body.get(ADDRESS_BYTES..)?;
     let family = *body.get(0)?;
-    let address = match address(attributes, IFA_LOCAL, family)? {
-        Some(local) => local,
-        None => address(attributes, IFA_ADDRESS, family)??,
+    let (address, peer) = match (address(attributes, IFA_LOCAL, family)?, address(attributes, IFA_ADDRESS, family)?) {
+        (Some(local), Some(other)) => (local, if other == local { None } else { Some(other) }),
+        (Some(only), None) | (None, Some(only)) => (only, None),
+        (None, None) => return None,
     };
     Some(InterfaceAddress {
         interface: u32_at(body, 4)?,
         address,
+        peer,
         prefix_length: *body.get(1)?,
         flags: number(attributes, IFA_FLAGS)?.unwrap_or(*body.get(2)? as u32),
     })
@@ -276,7 +281,11 @@ fn route(body: &[u8]) -> Option<Route> {
     let attributes = body.get(ROUTE_BYTES..)?;
     let family = *body.get(0)?;
     let any = if family == AF_INET { IpAddr::V4(Ipv4Addr::UNSPECIFIED) } else { IpAddr::V6(Ipv6Addr::UNSPECIFIED) };
+    let kind = route_kind(*body.get(7)?);
+    // Linux names the loopback in IPv6's routes that drop.
+    let drops = matches!(kind, RouteKind::Blackhole | RouteKind::Unreachable | RouteKind::Prohibit | RouteKind::Throw);
     let next_hops = match (attribute(attributes, RTA_MULTIPATH)?, number(attributes, RTA_OIF)?) {
+        _ if drops => Vec::new(),
         (Some(hops), _) => next_hops(hops, family)?,
         (None, Some(interface)) => {
             let mut only = Vec::new();
@@ -289,7 +298,7 @@ fn route(body: &[u8]) -> Option<Route> {
         destination: Prefix { address: address(attributes, RTA_DST, family)?.unwrap_or(any), length: *body.get(1)? },
         source: Prefix { address: address(attributes, RTA_SRC, family)?.unwrap_or(any), length: *body.get(2)? },
         type_of_service: *body.get(3)?,
-        kind: route_kind(*body.get(7)?),
+        kind,
         table: number(attributes, RTA_TABLE)?.unwrap_or(*body.get(4)? as u32),
         priority: number(attributes, RTA_PRIORITY)?.unwrap_or(0),
         preferred_source: address(attributes, RTA_PREFSRC, family)?,

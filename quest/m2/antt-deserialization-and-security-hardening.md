@@ -27,7 +27,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ bundle wire/deserialization 
 
 ## Related
 
-- [Close compiler contract-pattern, lifetime, and AnTT reading soundness holes](/quest/m2/compiler-contract-and-tcb-soundness.md) - sibling `m2` soundness quest
 - [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](/quest/m2/antt-cache-soundness.md) - sibling `m2` cache soundness quest
 
 ## Hosts

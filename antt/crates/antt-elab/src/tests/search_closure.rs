@@ -51,8 +51,8 @@ record Known : Type 0 where
   p : E
   y : ℕ
   w : ℕ
-  matched : p ≡ P y
-  required : p ≡ P w
+  matched : Path E p (P y)
+  required : Path E p (P w)
 
 abbrev T : ℕ → Type 0
 T zero = ℕ → ℕ
@@ -98,7 +98,7 @@ fn what_only_the_closure_proves() {
         "it : (f : ℕ → Known) → (f zero).y ≡ (f zero).w\nit f = search (f zero)",
         "axiom known : Known\n\nit : known.y ≡ known.w\nit = search known",
         // (by declared names that are paths as they stand)
-        "axiom p : E\naxiom y : ℕ\naxiom w : ℕ\naxiom matched : p ≡ P y\naxiom required : p ≡ P w\n\nit : y ≡ w\nit = search (matched, required)",
+        "axiom p : E\naxiom y : ℕ\naxiom w : ℕ\naxiom matched : Path E p (P y)\naxiom required : Path E p (P w)\n\nit : y ≡ w\nit = search (matched, required)",
         // (A table function's arms. An equation has put a constructor in `k`'s place, and `code-of` computes there: the equation a hypothesis, a field, a field with a bound value, a `let`.)
         "it : (k : Kind) → k ≡ A → zero ≡ code-of k\nit k e = search",
         "it : (k : Kind) (c : Arm k A) → zero ≡ code-of k\nit k c = search",
@@ -256,7 +256,7 @@ fn the_notes_on_a_proof_by_the_closure() {
         notes("it : (f : ℕ → Known) → (f zero).y ≡ (f zero).w\nit f = search (f zero)".to_string());
     assert!(!record.contains("made no use of"), "{record}");
     // (beside a path that the proof did not take, before the record or after it, the path alone is told; and a listed record of which no field was taken is told)
-    let idle_path = "axiom same : zero ≡ zero\n\n";
+    let idle_path = "axiom same : Path ℕ zero zero\n\n";
     for list in ["(f zero, same)", "(same, f zero)"] {
         let beside = notes(format!(
             "{idle_path}it : (f : ℕ → Known) → (f zero).y ≡ (f zero).w\nit f = search {list}"
@@ -278,7 +278,7 @@ fn the_notes_on_a_proof_by_the_closure() {
     let other = notes("it : (c d : Known) → c.y ≡ c.w\nit c d = search d".to_string());
     assert!(other.contains("`search` made no use of `d`"), "{other}");
     // (an entry that ends in a path and rewrites nothing is told where no proof is found, which is not so here; a marked one is told in any case)
-    let wild = "axiom wild : (n : ℕ) → n ≡ zero\n\n";
+    let wild = "axiom wild : (n : ℕ) → Path ℕ n zero\n\n";
     let unmarked = notes(format!("{wild}it : {arm}\nit p y w m r = search wild"));
     assert!(!unmarked.contains("does not rewrite by"), "{unmarked}");
     let marked = notes(format!("{wild}it : {arm}\nit p y w m r = search (← wild)"));

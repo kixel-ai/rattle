@@ -685,9 +685,9 @@ record Laws : Type 0 where
 
 axiom f : ℕ → ℕ
 axiom g : ℕ → ℕ
-axiom l : (m : ℕ) → Pos m → f m ≡ m
-axiom by-laws : (L : Laws) (n : ℕ) → g n ≡ n
-axiom by-any : Any {{0}} → f zero ≡ zero
+axiom l : (m : ℕ) → Pos m → Path ℕ (f m) m
+axiom by-laws : (L : Laws) (n : ℕ) → Path ℕ (g n) n
+axiom by-any : Any {{0}} → Path ℕ (f zero) zero
 
 fact : Pos (suc zero)
 fact = pos zero
@@ -1710,9 +1710,9 @@ flip u1 = u0
 
 axiom hh {ℓ} : {D : Type ℓ} (d : D) → U
 
-axiom lq : (f : B → B) → hh {D = B → B} f ≡ u0
+axiom lq : (f : B → B) → Path U (hh {D = B → B} f) u0
 
-axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f ≡ u0
+axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → Path U (hh {D = Type (ℓ + 1) → B} f) u0
 ";
     let looks_like = |whole: &str, side: &str, stands_there: &str| {
         let named = if stands_there == "y" { "n" } else { "f" };
@@ -1809,7 +1809,7 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
     // (`ℓ + 1` alone does not settle `c`. The type of `f₂` settles `c` as `c₂`, and the other choice for `c` does not fit.)
     rows.push((
         format!(
-            "{SHAPES}\naxiom two {{ℓ ℓ'}} : {{A : Type ℓ}} {{C : Type ℓ'}} (a : A) (b : C) → U\naxiom F {{ℓ}} : (Type ℓ → B) → Type 0\naxiom lem4 {{ℓ}} : (c : Type (ℓ + 1) → B) (f : ℕ → F c) → two {{A = Type (ℓ + 1) → B}} {{C = ℕ → F c}} c f ≡ u0\nt : (c₂ : Type 1 → B) (f₂ : ℕ → F c₂) → two {{A = Type 1 → B}} {{C = ℕ → F c₂}} (λ _. tt) f₂ ≡ u0\nt c₂ f₂ = rw lem4 refl"
+            "{SHAPES}\naxiom two {{ℓ ℓ'}} : {{A : Type ℓ}} {{C : Type ℓ'}} (a : A) (b : C) → U\naxiom F {{ℓ}} : (Type ℓ → B) → Type 0\naxiom lem4 {{ℓ}} : (c : Type (ℓ + 1) → B) (f : ℕ → F c) → Path U (two {{A = Type (ℓ + 1) → B}} {{C = ℕ → F c}} c f) u0\nt : (c₂ : Type 1 → B) (f₂ : ℕ → F c₂) → two {{A = Type 1 → B}} {{C = ℕ → F c₂}} (λ _. tt) f₂ ≡ u0\nt c₂ f₂ = rw lem4 refl"
         ),
         "lem4",
         by(
@@ -2815,7 +2815,7 @@ mod _ (Q : ℕ → ℕ → Type 0) (w : ℕ → ℕ → ℕ) (is : (r : K) (m : 
 fn rw_reads_under_binders() {
     let text = format!(
         "{PRE}
-axiom hh {{ℓ}} : {{D : Type ℓ}} (d : D) → ℕ\n\naxiom lv {{ℓ}} : (f : Type ℓ → ℕ) → hh {{D = Type ℓ → ℕ}} f ≡ zero
+axiom hh {{ℓ}} : {{D : Type ℓ}} (d : D) → ℕ\n\naxiom lv {{ℓ}} : (f : Type ℓ → ℕ) → Path ℕ (hh {{D = Type ℓ → ℕ}} f) zero
 
 data Fam (c : ℕ) : Type 0 where\n  mk : Fam c
 
@@ -2908,7 +2908,7 @@ abbrev sub : ℕ → ℕ → ℕ\nsub zero n = zero\nsub (suc m) zero = suc m\ns
 
 abbrev bus : ℕ → ℕ → ℕ\nbus zero n = n\nbus (suc m) zero = m\nbus (suc m) (suc n) = bus m n
 
-axiom hh {{ℓ}} : {{D : Type ℓ}} (d : D) → ℕ\n\naxiom lv {{ℓ}} : (f : Type ℓ → ℕ) → hh {{D = Type ℓ → ℕ}} f ≡ zero
+axiom hh {{ℓ}} : {{D : Type ℓ}} (d : D) → ℕ\n\naxiom lv {{ℓ}} : (f : Type ℓ → ℕ) → Path ℕ (hh {{D = Type ℓ → ℕ}} f) zero
 
 abbrev Sub : (ℕ → Type 0) → (ℕ → Type 0) → Type 0\nSub P Q = (x : ℕ) → P x → Q x\n\naxiom on : (P Q R : ℕ → Type 0) → Sub P Q → Sub Q R → Sub P R
 

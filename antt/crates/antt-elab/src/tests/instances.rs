@@ -404,12 +404,12 @@ instance axiom list_nice : {A : Type 0} ⦃n : Nice A⦄ → Nice (List A)
 instance axiom lists_set : IsSet (List ℕ)
 instance axiom above : {n : ℕ} → Above n
 
-axiom f_id : {A : Type 0} ⦃n : Nice A⦄ (x : A) → Path A (f x) x
-axiom f_id_last : {A : Type 0} (x : A) ⦃n : Nice A⦄ → Path A (f x) x
-axiom good : {A : Type 0} ⦃n : Nice A⦄ (x : A) → Good x
-axiom good_in_a_set : {A : Type 0} ⦃s : IsSet A⦄ (x : A) → Good x
+axiom f_id : {A : Type 0} ⦃n : Nice A⦄ (x : A) → Path A (f {A = A} x) x
+axiom f_id_last : {A : Type 0} (x : A) ⦃n : Nice A⦄ → Path A (f {A = A} x) x
+axiom good : {A : Type 0} ⦃n : Nice A⦄ (x : A) → Good {A = A} x
+axiom good_in_a_set : {A : Type 0} ⦃s : IsSet A⦄ (x : A) → Good {A = A} x
 axiom mul_one : {A : Type 0} ⦃m : Monoid A⦄ ⦃l : Lawful A m⦄ (x : A) → Path A (m.mul x m.one) x
-axiom f_mul : {A : Type 0} ⦃m : Monoid A⦄ (x : A) → Path A (f x) (m.mul x m.one)
+axiom f_mul : {A : Type 0} ⦃m : Monoid A⦄ (x : A) → Path A (f {A = A} x) (m.mul x m.one)
 axiom h_id : (n : ℕ) ⦃a : Above n⦄ → Path ℕ (h n) n
 
 mod _ (a : ℕ) (xs : List ℕ) where
@@ -443,7 +443,7 @@ mod _ (a : ℕ) (xs : List ℕ) where
   the_one_listed p = simp (f_mul, product) p
 
 -- a later premise names it: what closes that premise goes before the look-up
-axiom by_laws : {A : Type 0} ⦃m : Monoid A⦄ (x : A) → Lawful A m → P (m.mul x x) → Good x
+axiom by_laws : {A : Type 0} ⦃m : Monoid A⦄ (x : A) → Lawful A m → P {A = A} (m.mul x x) → Good {A = A} x
 
 another_instance : (a : ℕ) → Lawful ℕ product → P (times a a) → Good a
 another_instance a l p = search by_laws
@@ -465,7 +465,7 @@ axiom pair : ℕ → ℕ → ℕ
 axiom one_r : {A : Type 0} ⦃m : Monoid A⦄ (x : A) → Path A (m.mul x m.one) x
 axiom all : (ℕ → List ℕ) → ℕ
 axiom under : {A : Type 0} → Nice A → ℕ → List ℕ
-axiom all_under : ⦃n : Nice ℕ⦄ → Path ℕ (all (λ x. under n x)) zero
+axiom all_under : ⦃n : Nice ℕ⦄ → Path ℕ (all (λ x. under {A = ℕ} n x)) zero
 
 a_later_match : (q : Monoid ℕ) (a b : ℕ) → P (pair (plus a zero) b) → P (pair (plus a zero) (q.mul b q.one))
 a_later_match q a b p = rw one_r p
@@ -477,7 +477,7 @@ shown_under_a_binder n g p = simp all_under p
 within_few_steps : (xs : List ℕ) → Good xs
 within_few_steps xs = search good_in_a_set steps 1000
 
-axiom f_is : {A : Type 0} ⦃n : Nice A⦄ {x : A} → Path A (f x) x
+axiom f_is : {A : Type 0} ⦃n : Nice A⦄ {x : A} → Path A (f {A = A} x) x
 axiom two : ℕ → List ℕ → ℕ
 
 at_two_types_by_cc : (a : ℕ) (xs : List ℕ) → Path ℕ (two (f a) (f xs)) (two a xs)

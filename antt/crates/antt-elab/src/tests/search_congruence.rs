@@ -106,9 +106,9 @@ fn what_the_congruence_does_not_prove() {
 fn that_search_is_the_very_last_and_is_made_only_at_need() {
     let more = "data Bool : Type 0 where\n  true : Bool\n  false : Bool\n\ndata ⊥ : Type 0 where\n\nrecord ⊤ : Type 0 where\n\n\
                 abbrev T : Bool → Type 0\nT true = ⊤\nT false = ⊥\n\ninfixl 6 ◌&&◌\n◌&&◌ : Bool → Bool → Bool\ntrue && b = b\nfalse && b = false\n\n\
-                axiom and-l : (a b : Bool) → T (a && b) → T a\naxiom f : Bool → ℕ\naxiom g : Bool → ℕ\naxiom tp : (a : Bool) → T a → f a ≡ g a\n\n\
+                axiom and-l : (a b : Bool) → T (a && b) → T a\naxiom f : Bool → ℕ\naxiom g : Bool → ℕ\naxiom tp : (a : Bool) → T a → Path ℕ (f a) (g a)\n\n\
                 axiom Le : ℕ → ℕ → Type 0\naxiom le-trans : (a b c : ℕ) → Le a b → Le b c → Le a c\naxiom Small : ℕ → Type 0\n\
-                axiom u : ℕ → ℕ\naxiom v : ℕ → ℕ\naxiom scaled : (i n : ℕ) → Le i n → Small n → Both (u i) zero ≡ Both (v i) zero\n\n";
+                axiom u : ℕ → ℕ\naxiom v : ℕ → ℕ\naxiom scaled : (i n : ℕ) → Le i n → Small n → Path Temp (Both (u i) zero) (Both (v i) zero)\n\n";
     for text in [
         // (proved by the search that runs lemmas forward; by the one that looks to every premise; by the first of all)
         "it : (a b c : Bool) → T (a && b && c) → f a ≡ g a\nit a b c t = search (and-l, tp)",

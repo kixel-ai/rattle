@@ -1454,6 +1454,11 @@ impl<'t> Group<'t> {
         self.sealing.pattern
     }
 
+    /// Record a sign whose alternative reading must not enter an axiom.
+    pub(crate) fn used_refused_sign(&mut self) {
+        self.ast.used_refused_sign();
+    }
+
     /// The raw doors compute no depth. So they are for a group under the unlimited budget, as the scope
     /// checker's own builder has it, where no depth is ever compared, and for a group that a front end
     /// has lent to the scope checker, which probes the stack itself as it descends the text.

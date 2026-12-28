@@ -6,6 +6,7 @@ Declared in `crates/antt-elab/src/matter/no_module.rs`. What the columns are: `R
 
 | Code | Variant | What was found | Fields |
 |---|---|---|---|
+| `cannot-inspect-module-files` | `CannotInspectModuleFiles` | A source location could not be inspected, so it is not known which file to check. | `file: Box<FilePath>`; `why: Box<NotYet>` |
 | `file-in-no-library-of-its-project` | `FileInNoLibraryOfItsProject` | A project file governs the file, and the file lies under the `src` of none of its libraries. `project_file`: where antt found it: always an absolute path. `libraries`: the libraries that it lists, in its order, under none of which the file lies; no word says them. | `file: Box<FilePath>`; `project_file: Box<FilePath>`; `libraries: Vec<NamedItem>` |
 | `host-says-that-the-file-is-no-module` | `HostSaysThatTheFileIsNoModule` | A host that says itself which module a text is (`ide::Surface::with_resolver`) says that this one is none. `why`: why, in the host's words, which are the whole sentence. | `file: Box<FilePath>`; `why: Box<NotYet>` |
 | `module-has-two-files` | `ModuleHasTwoFiles` | The module that the file's place makes it has a file in both of its places. | `file: Box<FilePath>`; `why: Box<NotYet>` |

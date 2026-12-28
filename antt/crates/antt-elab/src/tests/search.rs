@@ -422,7 +422,7 @@ axiom fixes {{μ ν}} : Fixes {{μ ⊔ ν}} (λ y. y)
 in-a-join {{κ}} : Fixes {{κ}} (λ y. y)
 in-a-join = search fixes
 
-axiom equal {{α}} : (A : Type α) (x y : A) → x ≡ y → Good (suc zero) → Good zero
+axiom equal {{α}} : (A : Type α) (x y : A) → Path A x y → Good (suc zero) → Good zero
 
 by-a-type {{κ}} : (P Q : As {{κ}}) → P ≡ Q → Good (suc zero) → Good zero
 by-a-type P Q e g = search equal
@@ -3109,7 +3109,7 @@ fn refusals_as_data() {
         ),
         // What a field that stands after one left unproved wanted is told.
         (
-            "axiom Q : Type 0\naxiom Q2 : ℕ → Type 0\naxiom cnd2 : ℕ → ℕ\naxiom cnd2-is : (a : ℕ) → Q2 a → cnd2 a ≡ zero\n\nrecord R (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : cnd2 a ≤ zero\n\nt : (a : ℕ) → R a\nt a = search (cnd2-is, ≤-refl)".into(),
+            "axiom Q : Type 0\naxiom Q2 : ℕ → Type 0\naxiom cnd2 : ℕ → ℕ\naxiom cnd2-is : (a : ℕ) → Q2 a → Path ℕ (cnd2 a) zero\n\nrecord R (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : cnd2 a ≤ zero\n\nt : (a : ℕ) → R a\nt a = search (cnd2-is, ≤-refl)".into(),
             "search (cnd2-is, ≤-refl)",
             no_proof(
                 "R a",
@@ -3184,7 +3184,7 @@ fn refusals_as_data() {
         ),
         // (an equation that fits a part of the goal, and the premise for want of which it was not applied)
         (
-            "axiom cond : (a : ℕ) → a ≤ zero → suc a ≡ zero\nt : (a : ℕ) → suc a ≤ zero\nt a = search cond".into(),
+            "axiom cond : (a : ℕ) → a ≤ zero → Path ℕ (suc a) zero\nt : (a : ℕ) → suc a ≤ zero\nt a = search cond".into(),
             "search cond",
             no_proof(
                 "suc a ≤ 0",
@@ -3369,14 +3369,14 @@ axiom Q : Type 0
 axiom L : Type 0
 axiom Q2 : ℕ → Type 0
 axiom cnd2 : ℕ → ℕ
-axiom cnd2-is : (a : ℕ) → Q2 a → cnd2 a ≡ zero
+axiom cnd2-is : (a : ℕ) → Q2 a → Path ℕ (cnd2 a) zero
 axiom Q3 : L → Type 0
 axiom cnd3 : L → ℕ
-axiom cnd3-is : (l : L) → Q3 l → cnd3 l ≡ zero
+axiom cnd3-is : (l : L) → Q3 l → Path ℕ (cnd3 l) zero
 axiom P2 : ℕ → (ℕ → ℕ) → Type 0
 axiom P3 : ℕ → Type 0
 axiom cnd : ℕ → ℕ
-axiom cnd-is : (a : ℕ) → Q → cnd a ≡ zero
+axiom cnd-is : (a : ℕ) → Q → Path ℕ (cnd a) zero
 axiom W2 : Type 0
 axiom mk : Q → W2
 
@@ -3775,7 +3775,7 @@ axiom lem : (T : Ty) (x : T.D) → Q T x
 it : (n : ℕ) → Q nat n\nit n = search lem
 
 axiom P : (T : Ty) → {{A : Type 0}} → A → Type 0
-axiom at-its-type : (T : Ty) (x : T.D) → P T x
+axiom at-its-type : (T : Ty) (x : T.D) → P T {{A = T.D}} x
 
 no : (p : ℕ × ℕ) → P nat p\nno p = search at-its-type
 "
@@ -3891,7 +3891,7 @@ fn a_walk_that_runs_on_is_broken_off() {
     let src = format!(
         "{PRE}
 axiom back : ℕ → ℕ
-axiom back-is : (n : ℕ) → back n ≡ n
+axiom back-is : (n : ℕ) → Path ℕ (back n) n
 
 data W : ℕ → Type 0 where
   w : (n : ℕ) → W n
@@ -3932,7 +3932,7 @@ found = search ({}waits) depth 1
 ",
         each(&|k| format!(
             "axiom l{k} : (a b c : ℕ) → a ≤ b → b ≤ c → A a → {}\n\n",
-            ["A c", "S c", "a ≡ c", "a ≤ c"][k as usize % 4]
+            ["A c", "S c", "Path ℕ a c", "a ≤ c"][k as usize % 4]
         )),
         each(&|k| format!("l{k}, ")),
     );
@@ -4117,7 +4117,7 @@ record C (A : Type 0) : Type 0 where
 
 axiom D : (A : Type 0) → C A → Type 0
 axiom G : Type 0
-axiom g : (n : ℕ) (h : suc n ≡ suc zero) ⦃i : C (K (suc n ≡ suc zero) h)⦄ (q : D ℕ i) → G
+axiom g : (n : ℕ) (h : Path ℕ (suc n) (suc zero)) ⦃i : C (K (Path ℕ (suc n) (suc zero)) h)⦄ (q : D ℕ i) → G
 
 by-refl : G
 by-refl = search g
@@ -4152,7 +4152,7 @@ fn a_rule_that_is_off_inside_serves_a_premise() {
 axiom T : Type 0
 axiom S : ℕ → Type 0
 axiom V : T → Type 0
-axiom by-refl : (a b : ℕ) → suc a ≡ suc b → T → S a
+axiom by-refl : (a b : ℕ) → Path ℕ (suc a) (suc b) → T → S a
 axiom whole : S zero → (u : T) → V u
 axiom again : (u : T) → V u → V u
 
@@ -4236,7 +4236,7 @@ Word w = B
 axiom Ok : B → Type 0
 axiom ok : {{w : ℕ}} (x : Word w) → Ok x
 axiom f : B → B
-axiom f-is : (b : B) → Ok b → f b ≡ b
+axiom f-is : (b : B) → Ok b → Path B (f b) b
 
 abbrev by-search : (n : ℕ) (x : Word zero) → Ok x
 by-search n x = search ok

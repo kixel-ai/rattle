@@ -63,7 +63,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 .is_some_and(|names| names.any(|name| refused(name)))
         });
         if hidden || covered {
-            self.group_mut().raw_ast().used_refused_sign();
+            self.group_mut().used_refused_sign();
         }
     }
 
@@ -86,7 +86,7 @@ impl<'a, 't> Scoper<'a, 't> {
                     .is_some_and(|it| matches!(it.means, Lent::Refused(_)))
         });
         if refused {
-            self.group_mut().raw_ast().used_refused_sign();
+            self.group_mut().used_refused_sign();
         }
     }
 

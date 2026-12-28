@@ -57,9 +57,9 @@ fn refused(header: &str, decls: &str, with: &str) {
 /// No tactic chooses what was left out outside its call, so the refusal begins with what to write, and where.
 #[test]
 fn a_call_that_went_without_a_blank_says_first_what_to_write() {
-    let known = "axiom P : ℕ → Type 0\naxiom f : ℕ → ℕ\naxiom lp : P zero → f zero ≡ zero\naxiom f0 : f zero ≡ zero\n\
-        axiom index : {n : ℕ} → (P n → f zero ≡ zero) → ℕ\naxiom at_f : {n : ℕ} → f n ≡ zero → ℕ\n\
-        data Bx {ℓ} : Type ℓ where\n  bx : Bx\naxiom needs : Bx {1} → f zero ≡ zero\naxiom use_l {ℓ} : (Bx {ℓ} → f zero ≡ zero) → ℕ\n";
+    let known = "axiom P : ℕ → Type 0\naxiom f : ℕ → ℕ\naxiom lp : P zero → Path ℕ (f zero) zero\naxiom f0 : Path ℕ (f zero) zero\n\
+        axiom index : {n : ℕ} → (P n → Path ℕ (f zero) zero) → ℕ\naxiom at_f : {n : ℕ} → Path ℕ (f n) zero → ℕ\n\
+        data Bx {ℓ} : Type ℓ where\n  bx : Bx\naxiom needs : Bx {1} → Path ℕ (f zero) zero\naxiom use_l {ℓ} : (Bx {ℓ} → Path ℕ (f zero) zero) → ℕ\n";
     let (n, level) = (
         "the implicit argument {n} of",
         "the level argument {ℓ} of `use_l`",
@@ -136,8 +136,8 @@ fn a_call_that_went_without_a_blank_says_first_what_to_write() {
 /// A term whose type waits under a blank at other blanks waits for that head.
 #[test]
 fn an_entry_waits_for_the_head_of_its_arguments_type() {
-    let known = "data Q {α : Type 0} (r : α → α → Type 0) : Type 0 where\n  mk : α → Q r\n\
-        axiom sound : {α : Type 0} {r : α → α → Type 0} {a b : α} → r a b → Path (Q r) (mk a) (mk b)\n\
+    let known = "data Q {α : Type 0} (r : α → α → Type 0) : Type 0 where\n  mk : α → Q {α = α} r\n\
+        axiom sound : {α : Type 0} {r : α → α → Type 0} {a b : α} → r a b → Path (Q {α = α} r) (mk a) (mk b)\n\
         t : (A : Type 0) (R : A → A → Type 0) (a b : A) (f : Q R → ℕ) → R a b → f (mk a) ≡ f (mk b)\n";
     for body in [
         "simp (sound r)",
@@ -1362,7 +1362,7 @@ pub(super) mod of_a_plugin {
 
     #[test]
     fn a_term_in_reserve_follows_any_refusal_of_a_call_with_lists_alone() {
-        let lib = "\nshut : ℕ → ℕ\nshut n = suc n\n\naxiom hard : (a : ℕ) → shut a ≡ a\naxiom loops : (a : ℕ) → shut a ≡ shut (shut a)\naxiom other : (a : ℕ) → a + a ≡ a\n\n";
+        let lib = "\nshut : ℕ → ℕ\nshut n = suc n\n\naxiom hard : (a : ℕ) → Path ℕ (shut a) a\naxiom loops : (a : ℕ) → Path ℕ (shut a) (shut (shut a))\naxiom other : (a : ℕ) → Path ℕ (a + a) a\n\n";
         let calls = [
             "search other steps 10",
             "simp loops",
@@ -1404,7 +1404,7 @@ pub(super) mod of_a_plugin {
 
     #[test]
     fn a_term_that_is_undone_is_not_read_past_the_call_that_found_nothing() {
-        let lib = "\nshut : ℕ → ℕ\nshut n = suc n\n\naxiom hard : (a : ℕ) → shut a ≡ a\n\n";
+        let lib = "\nshut : ℕ → ℕ\nshut n = suc n\n\naxiom hard : (a : ℕ) → Path ℕ (shut a) a\n\n";
         let told = |ty: &str, body: &str| {
             said(
                 &[],

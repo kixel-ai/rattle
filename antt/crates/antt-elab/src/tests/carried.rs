@@ -849,7 +849,7 @@ fn a_step_with_no_record_packs_says_and_writes_all_else_as_ever() {
 #[test]
 fn a_module_that_gets_no_file_is_reported_and_carried_as_ever() {
     let top = format!(
-        "{CC}\naxiom pub given : Path _ three three\n\npub leans : Path _ three three\nleans = given\n\npub bad : Path _ three three\nbad = three\n"
+        "{CC}\naxiom pub given : (A : Type 0) (x : A) → Path A x x\n\npub leans : Path _ three three\nleans = given _ three\n\npub bad : Path _ three three\nbad = three\n"
     );
     let made = [true, false].map(|keeps| {
         let room = Room::new("no-file");

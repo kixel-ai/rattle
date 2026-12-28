@@ -150,14 +150,14 @@ fn what_remains_after_the_last_blank_is_left() {
 #[test]
 fn what_waited_for_a_blank_is_left_when_it_is_woken() {
     let pre = format!(
-        "{SAME}data Ok (n : ℕ) : Type 0 where\n  ok : Ok n\n\naxiom k : {{n : ℕ}} → even n ≡ true → Id Bool (even n) true → Ok n\n\
-         axiom l : {{n : ℕ}} → even n ≡ true → Ok n → ℕ\naxiom m : {{n : ℕ}} (e : even n ≡ true) → e ≡ e → Ok n\naxiom of_big : Ok big\n\n\
+        "{SAME}data Ok (n : ℕ) : Type 0 where\n  ok : Ok n\n\naxiom k : {{n : ℕ}} → ◌≡◌ {{A = Bool}} (even n) true → Id Bool (even n) true → Ok n\n\
+         axiom l : {{n : ℕ}} → ◌≡◌ {{A = Bool}} (even n) true → Ok n → ℕ\naxiom m : {{n : ℕ}} (e : ◌≡◌ {{A = Bool}} (even n) true) → ◌≡◌ {{A = ◌≡◌ {{A = Bool}} (even n) true}} e e → Ok n\naxiom of_big : Ok big\n\n\
          abbrev F : Bool → Type 0\nF true = Bool\nF false = ℕ → ℕ\n\naxiom w : {{n : ℕ}} → F (even n) × ℕ → Ok n\naxiom u : (n : ℕ) → Ok n → ℕ\n\n"
     );
     let c = run(&format!(
         "{pre}p : Ok big\np = k same refl\n\nq : ℕ → ℕ × ℕ\nq x = (x, l same of_big)\n\nr : Ok big\nr = m same same\n\n\
          s : Ok (suc zero)\ns = w (fz, zero)\n\nt : ℕ\nt = u _ (k same refl)\n\n\
-         axiom late : {{n : ℕ}} → even n ≡ true → (ℕ → Ok n) → ℕ\n\nv : (even big ≡ true) × ℕ\nv = (same, late same λ _. of_big)\n"
+         axiom late : {{n : ℕ}} → ◌≡◌ {{A = Bool}} (even n) true → (ℕ → Ok n) → ℕ\n\nv : (even big ≡ true) × ℕ\nv = (same, late same λ _. of_big)\n"
     ));
     admitted(decl(&c, "p"), false);
     admitted(decl(&c, "q"), false);

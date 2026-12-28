@@ -4833,12 +4833,15 @@ fn what_inverts_at_sight_goes_before_what_is_dear() {
         each(&|k| format!("  k{k} : Kind\n")),
         each(&|k| format!("  f{k} : ℕ\n")),
         each(&|k| format!(
-            "learn s k{k} = when s.f{k} (record s {{ {} = s.{} }}) (record s {{ {} = suc s.f{k} }})\n",
+            "learn s k{k} = when {{A = St}} s.f{k} (record s {{ {} = s.{} }}) (record s {{ {} = suc s.f{k} }})\n",
             f(k + 1),
             f(k + 2),
             f(k + 2)
         )),
-        each(&|k| format!("tell s k{k} = when s.f{k} s.{} s.seed\n", f(k + 3))),
+        each(&|k| format!(
+            "tell s k{k} = when {{A = ℕ}} s.f{k} s.{} s.seed\n",
+            f(k + 3)
+        )),
         each(&|k| format!("; f{k} = zero")),
     );
     with(&text, |c| {
@@ -5027,7 +5030,8 @@ fn a_pruning_does_not_turn_on_how_much_is_read() {
 fn a_pair_that_is_read_in_part_waits_for_what_the_whole_would() {
     let blank = |of: &str| format!("(λ j. let a : ℕ = _ in let b : {of} a = _ in b)");
     let (h, e) = (blank("F"), blank("G"));
-    let unread = |x: &str| format!("Id ℕ (g (fF ({x} j))) (g (fF ({x} j)))");
+    let unread =
+        |x: &str| format!("Id ℕ (g (fF {{n = zero}} ({x} j))) (g (fF {{n = zero}} ({x} j)))");
     let (rest, to_tell) = (
         "Id ℕ (z j).c (z j).c × Id (G zero) (e j) (mkG i)",
         "Id (ℕ → G zero) e (λ j. mkG (z j)) → Id (ℕ → F zero) h (λ j. mkF) → M",

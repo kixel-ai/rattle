@@ -3968,9 +3968,9 @@ abbrev ◌≡◌ {ℓ} : {A : Type ℓ} → A → A → Type ℓ
 abbrev refl {ℓ} : {A : Type ℓ} {a : A} → a ≡ a
 refl {a = a} = λ _. a
 
-axiom +-zero : (n : ℕ) → n + zero ≡ n
+axiom +-zero : (n : ℕ) → Path ℕ (n + zero) n
 
-axiom zero-+ : (n : ℕ) → n ≡ zero + n
+axiom zero-+ : (n : ℕ) → Path ℕ n (zero + n)
 
 data T : Type 0 where
   pt : T
@@ -4311,7 +4311,7 @@ fn what_goes_on_for_ever_as_data() {
         ),
         // declared lemmas, which a set brought
         (
-            "axiom pi : ℕ → ℕ\naxiom po : ℕ → ℕ\naxiom pi-po : (n : ℕ) → pi n ≡ po n\naxiom po-pi : (n : ℕ) → po n ≡ pi n\nruleset Ring = (pi-po, po-pi)\n\nt : (f : ℕ → ℕ) (a : ℕ) → f (pi a) ≡ f (pi a)\nt f a = simp Ring refl",
+            "axiom pi : ℕ → ℕ\naxiom po : ℕ → ℕ\naxiom pi-po : (n : ℕ) → Path ℕ (pi n) (po n)\naxiom po-pi : (n : ℕ) → Path ℕ (po n) (pi n)\nruleset Ring = (pi-po, po-pi)\n\nt : (f : ℕ → ℕ) (a : ℕ) → f (pi a) ≡ f (pi a)\nt f a = simp Ring refl",
             "simp Ring refl",
             of(
                 json!({ "form": "undo-one-another", "entries": [entry("pi-po", admitted("pi-po"), json!("Ring")), entry("po-pi", admitted("po-pi"), json!("Ring"))] }),
@@ -4470,7 +4470,7 @@ const NOTHING_REWRITTEN: [(&str, &str, Option<&str>, usize); 19] = [
     ),
     // lemmas that a set brought
     (
-        "axiom g : ℕ → ℕ\naxiom h : ℕ → ℕ\naxiom if-h : (n : ℕ) → h n ≡ zero → g n ≡ n\naxiom same : (n : ℕ) → h n ≡ h n\nruleset Two = (if-h, same)\n\nt : (a : ℕ) → g (h a) ≡ h a\nt a = simp Two refl",
+        "axiom g : ℕ → ℕ\naxiom h : ℕ → ℕ\naxiom if-h : (n : ℕ) → Path ℕ (h n) zero → Path ℕ (g n) n\naxiom same : (n : ℕ) → Path ℕ (h n) (h n)\nruleset Two = (if-h, same)\n\nt : (a : ℕ) → g (h a) ≡ h a\nt a = simp Two refl",
         "`simp`: no equation of the list can be applied in the goal `g (h a) ≡ h a`. Why each equation of the list was not applied: `same` fits only where it would leave the term as it is written; a part looks like an instance of `if-h`, but the match does not settle one of its arguments, and nothing supplies that argument, whose type is `h (h a) ≡ 0`. {TRIED}",
         None,
         0,
@@ -5002,9 +5002,9 @@ abbrev sum : List → ℕ
 sum nil = zero
 sum (cons x l) = x + sum l
 
-axiom comm : (a b : ℕ) → a + b ≡ b + a
-axiom assoc : (a b c : ℕ) → (a + b) + c ≡ a + (b + c)
-axiom left_comm : (a b c : ℕ) → a + (b + c) ≡ b + (a + c)
+axiom comm : (a b : ℕ) → Path ℕ (a + b) (b + a)
+axiom assoc : (a b c : ℕ) → Path ℕ ((a + b) + c) (a + (b + c))
+axiom left_comm : (a b c : ℕ) → Path ℕ (a + (b + c)) (b + (a + c))
 
 mod _ (P : ℕ → Type 0) where
   a_let : (x : ℕ) (l : List) → P (zero + (x + (len l + sum l))) → P (len (cons x l) + sum (cons x l))

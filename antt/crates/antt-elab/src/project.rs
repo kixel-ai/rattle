@@ -235,6 +235,27 @@ pub fn unreadable_name(name: &std::ffi::OsStr) -> Option<String> {
 /// Says what stands at a path, as [`what_is_at`] does, or did earlier in the run.
 pub(crate) type Look<'a> = dyn FnMut(&Path) -> Result<Option<std::fs::FileType>, String> + 'a;
 
+/// Only a successful inspection of both locations can diagnose a duplicate.
+#[derive(Debug)]
+pub(crate) enum ModuleFileError {
+    Unreadable(String),
+    Duplicate(String),
+}
+
+impl From<String> for ModuleFileError {
+    fn from(why: String) -> Self {
+        Self::Unreadable(why)
+    }
+}
+
+impl From<ModuleFileError> for String {
+    fn from(error: ModuleFileError) -> Self {
+        match error {
+            ModuleFileError::Unreadable(why) | ModuleFileError::Duplicate(why) => why,
+        }
+    }
+}
+
 /// What stands at `p`; a link there is not followed.
 pub(crate) fn what_is_at(p: &Path) -> Result<Option<std::fs::FileType>, String> {
     match p.symlink_metadata() {
@@ -783,7 +804,7 @@ impl Project {
         &self,
         m: &ModuleRef,
         look: &mut Look<'_>,
-    ) -> Result<Option<(PathBuf, bool)>, String> {
+    ) -> Result<Option<(PathBuf, bool)>, ModuleFileError> {
         let Some(src) = self.libraries[m.library].src() else {
             return Ok(None);
         };
@@ -797,19 +818,19 @@ impl Project {
         for seg in m.name.split('.') {
             folder.push(seg);
             if look(&folder)?.is_some_and(|it| it.is_symlink()) {
-                return Err(format!(
+                return Err(ModuleFileError::Unreadable(format!(
                     "its file would be reached through {}, a symbolic link: no folder of modules is a link (a module's file stands at its real place under the source root)",
                     folder.display()
-                ));
+                )));
             }
         }
         let [beside, inside] = Self::places_at(&folder);
         match (look(&beside)?.is_some(), look(&inside)?.is_some()) {
-            (true, true) => Err(format!(
+            (true, true) => Err(ModuleFileError::Duplicate(format!(
                 "it has two files, {} and {}: remove one, or rename the second if it is a module of its own (none is called `{ROOT_FILE}`)",
                 beside.display(),
                 inside.display()
-            )),
+            ))),
             (false, true) => Ok(Some((inside, true))),
             (there, false) => Ok(Some((beside, there))),
         }

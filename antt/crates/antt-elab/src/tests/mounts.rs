@@ -398,7 +398,6 @@ fn nothing_stands_once_a_mount_meets_a_child() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A module above a mount has a `pub` name where the mount's path goes on. Beside a type or what a line brings, the check is refused even with a filled cache.
 /// Even when the ordinary file is visible, a failed lookup at the second
 /// location is not evidence that the module has a unique file.
 #[test]
@@ -416,18 +415,20 @@ fn an_unreadable_second_location_cannot_be_ignored() {
             crate::project::what_is_at(at)
         }
     };
-    assert_eq!(
-        project.file_by(&m, &mut look).unwrap_err(),
-        "permission denied"
-    );
+    use crate::project::ModuleFileError;
+    assert!(matches!(
+        project.file_by(&m, &mut look),
+        Err(ModuleFileError::Unreadable(why)) if why == "permission denied"
+    ));
     std::fs::write(inside, "").unwrap();
     let both = project
         .file_by(&m, &mut crate::project::what_is_at)
         .unwrap_err();
-    assert!(both.contains("two files"), "{both}");
+    assert!(matches!(both, ModuleFileError::Duplicate(why) if why.contains("two files")));
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// A module above a mount has a `pub` name where the mount's path goes on. Beside a type or what a line brings, the check is refused even with a filled cache.
 /// Beside a definition the direct path reads the mount, and a path through a row is refused once the mount exists.
 #[test]
 fn a_name_that_a_mount_meets_has_one_meaning() {

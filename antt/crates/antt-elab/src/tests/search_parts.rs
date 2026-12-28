@@ -164,12 +164,12 @@ one-serves-none : (x y z : ℕ) → x ≡ y → y ≡ z → (P × (x ≡ z)) × 
 one-serves-none x y z e f = search (p, q, r)
 
 axiom Flat : Type 0
-axiom mk : (x z : ℕ) → Flat → P × (x ≡ z)
+axiom mk : (x z : ℕ) → Flat → P × (Path ℕ x z)
 
 one-fitted-the-whole : (x y z : ℕ) → x ≡ y → y ≡ z → P × (x ≡ z)
 one-fitted-the-whole x y z e f = search (p, mk)
 
-axiom wild : (n : ℕ) → n ≡ zero
+axiom wild : (n : ℕ) → Path ℕ n zero
 
 one-rewrites-nothing : (x y z : ℕ) → x ≡ y → y ≡ z → (P × (x ≡ z)) × Q
 one-rewrites-nothing x y z e f = search (p, q, wild)
@@ -255,7 +255,7 @@ axiom At : ℕ → Type 0
 refused : (x y z : ℕ) → x ≡ y → y ≡ z → (x ≡ z) × ((z ≡ x) × At x)
 refused x y z e f = search
 
-axiom from-a-path : (m n : ℕ) → suc m ≡ suc n → At m × At n
+axiom from-a-path : (m n : ℕ) → Path ℕ (suc m) (suc n) → At m × At n
 
 by-a-later-search : (x y z : ℕ) → x ≡ y → y ≡ z → (x ≡ z) × (At x × At y)
 by-a-later-search x y z e f = search (from-a-path x y)
@@ -445,8 +445,8 @@ fn an_entry_that_rewrites_nothing_is_told_once() {
     let src = format!(
         "{PRE}
 axiom Flat : Type 0
-axiom wild : (n : ℕ) → n ≡ zero
-axiom wildr : (n : ℕ) → zero ≡ n
+axiom wild : (n : ℕ) → Path ℕ n zero
+axiom wildr : (n : ℕ) → Path ℕ zero n
 
 refused : (x y z : ℕ) → x ≡ y → y ≡ z → (x ≡ z) × Flat
 refused x y z e f = search (wild, ← wildr)
@@ -497,7 +497,7 @@ the-count x y z e f = search (g1, h1, h2, g2, g3) fits 2
 
 axiom fn : ℕ → ℕ
 axiom T : ℕ → Type 0
-axiom loop : (n : ℕ) → fn n ≡ fn (suc n)
+axiom loop : (n : ℕ) → Path ℕ (fn n) (fn (suc n))
 
 a-rewriting-that-was-stopped : (x y z : ℕ) → x ≡ y → y ≡ z → (x ≡ z) × T (fn zero)
 a-rewriting-that-was-stopped x y z e f = search (loop)

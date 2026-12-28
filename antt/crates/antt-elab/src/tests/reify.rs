@@ -40,7 +40,7 @@ run R env (sub a b) = R.add (run R env a) (R.neg (run R env b))
 run R env (twice a) = R.add (run R env a) (run R env a)
 run R env (same a) = run R env a
 run R env (neg a) = R.neg (run R env a)
-run R env (var i) = nth (R.lit 0) env i
+run R env (var i) = nth {A = R.C} (R.lit 0) env i
 
 abbrev One : (R : Ring) → R.C → Type 0
 One R t = (vs : List R.C) × (e : E) × Path R.C (run R vs e) t

@@ -154,9 +154,9 @@ fn a_bundle_that_unfolds_in_four_tactics() {
                 axiom pick : {A : Type 0} → A → A → A\naxiom app : (R : Row) → R.El → R.El → R.El\naxiom Late : (A : Type 0) → A → Row → Type 0\n\
                 abbrev At : (R : Row) → R.El → Type 0\nAt R x = F R.El\n\n\
                 axiom app_op : (R : Row) (a b : R.El) → Path R.El (app R a (R.op a b)) b\n\
-                axiom app_pick : (R : Row) (a b : R.El) → Path R.El (app R a (pick a b)) a\n\
+                axiom app_pick : (R : Row) (a b : R.El) → Path R.El (app R a (pick {A = R.El} a b)) a\n\
                 axiom late : (R : Row) (a b : R.El) → Late R.El (R.op a b) R\n\
-                axiom at : (R : Row) (a b : R.El) → At R (pick a b)\n\n\
+                axiom at : (R : Row) (a b : R.El) → At R (pick {A = R.El} a b)\n\n\
                 abbrev Later : (R : Row) → R.El → Type 0\nLater R x = Late R.El x R\n\n\
                 axiom later : (R : Row) (a b : R.El) → Later R (R.op a b)\n\
                 axiom g : D → D\naxiom With {ℓ} : (D → D) → D → Ops D → D → Type ℓ\n\

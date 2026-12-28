@@ -601,7 +601,7 @@ impl Modules for ProjectModules {
         }
         let look = &mut |at: &std::path::Path| self.kept.what_is_at(name, at);
         let why = match self.project.file_by(&m, look) {
-            Err(why) => why,
+            Err(why) => why.into(),
             Ok(None) => no_plugin_for(&self.project.libraries[m.library].name),
             Ok(Some((path, false))) => format!("it has no file ({})", path.display()),
             Ok(Some((path, true))) => crate::project::Project::no_module_file(&path, look)?,
@@ -1017,10 +1017,6 @@ pub(crate) fn resolver_under(
         }));
     };
     let (root, name) = (from.library, project.name_of(&from));
-    if let Err(why) = project.file_by(&from, &mut |at| looked.at(&name, at)) {
-        let (file, why) = (file(), found::said_by_the_loader(&why));
-        return Err(NoModule::of(No::ModuleHasTwoFiles { file, why }));
-    }
     if let Err(why) = project.usable_module(&from) {
         return Err(NoModule::of(No::UnusableModuleName {
             file: file(),
@@ -1028,6 +1024,20 @@ pub(crate) fn resolver_under(
             module: found::module_spelled(&name, &from.name),
             why: found::said_of_the_name_of_a_module(&why),
         }));
+    }
+    if let Err(error) = project.file_by(&from, &mut |at| looked.at(&name, at)) {
+        use crate::project::ModuleFileError;
+        let issue = match error {
+            ModuleFileError::Unreadable(why) => No::CannotInspectModuleFiles {
+                file: file(),
+                why: found::said_by_the_loader(&why),
+            },
+            ModuleFileError::Duplicate(why) => No::ModuleHasTwoFiles {
+                file: file(),
+                why: found::said_by_the_loader(&why),
+            },
+        };
+        return Err(NoModule::of(issue));
     }
     let mut modules = ProjectModules::new(project, root);
     modules.kept.looked = looked;

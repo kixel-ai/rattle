@@ -63,18 +63,22 @@ pub struct Prover {
     logic: Logic,
     cache: String,
     threads: usize,
+    /// The steps that antt may take for one declaration, if not its default.
+    max_steps: Option<u64>,
     /// The standard library's crates.
     pub(crate) library: Vec<Name>,
 }
 
 impl Prover {
-    /// Only one step may use the folder `cache` at a time.
+    /// Only one step may use the folder `cache` at a time. antt refuses an interface that was
+    /// made with other `max_steps`.
     #[never_panics]
-    pub fn new(logic: Logic, cache: &str, threads: usize) -> Self {
+    pub fn new(logic: Logic, cache: &str, threads: usize, max_steps: Option<u64>) -> Self {
         Prover {
             logic,
             cache: String::from(cache),
             threads,
+            max_steps,
             library: Vec::new(),
         }
     }
@@ -128,6 +132,9 @@ impl Prover {
         project.number_greater_level_by(&types, "level_number_max");
         if let Some(checked) = &self.logic.checked {
             project.add_cache(checked);
+        }
+        if let Some(steps) = self.max_steps {
+            project.limit_steps(steps);
         }
         project
     }

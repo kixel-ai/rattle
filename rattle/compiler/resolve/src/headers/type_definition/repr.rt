@@ -145,7 +145,7 @@ fn is_marker(items: &Items, table: &Table, ty: Ty) -> bool {
 }
 
 /// `C` alone doesn't, though it fixes the tag too.
-fn names_integer(entry: &Declared<'_>) -> Outcome<bool> {
+pub(super) fn names_integer(entry: &Declared<'_>) -> Outcome<bool> {
     for &path in &reprs(entry)? {
         if integer_of(path).is_some() {
             return Ok(true);

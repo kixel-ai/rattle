@@ -100,6 +100,7 @@ pub enum Error {
     PackedEnum,
     PackedAndAligned,
     PackedTwice,
+    DiscriminantTooWide,
     NotDerivable,
     DefaultVariant,
     UnknownLangItem,
@@ -368,6 +369,8 @@ impl Error {
             Error::PackedEnum => "only a struct can be `packed`",
             Error::PackedAndAligned => "a struct can't be both `packed` and `align`ed",
             Error::PackedTwice => "this struct is already `packed`",
+            Error::DiscriminantTooWide =>
+                "a discriminant of a `repr(C)` enum is a C `int`, so it has to fit an `i32`",
             Error::NotDerivable => "this trait can't be derived",
             Error::DefaultVariant =>
                 "`derive(Default)` on an enum goes with `#[default]` on one unit variant",

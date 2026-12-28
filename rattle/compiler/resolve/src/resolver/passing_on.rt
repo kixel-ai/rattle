@@ -26,7 +26,8 @@ impl Resolver<'_> {
     pub(super) fn note_passing_on(&mut self, declared: &[(Kind, &Declared<'_>)])
         ensures { KeepsItems self.old self.new }
     {
-        self.definitions.passing_on = passing_methods(&self.definitions, declared);
+        let own = passing_methods(&self.definitions, declared);
+        self.definitions.passing_on.extend(own);
     }
 }
 
@@ -57,12 +58,7 @@ fn passing_method(
     function: Function<'_>,
 ) -> Option<ItemId> {
     let name = function.name().as_str();
-    let access = receiver_of(function)?;
-    // By `&mut self`, another trait's method that takes `&self` would be found first.
-    let is_alone = access == Access::Shared
-        || (access == Access::Unique
-            && definitions.index().traits_with(ItemId::root(name)).len() == 1);
-    if !is_alone
+    if !matches!(receiver_of(function)?, Access::Shared | Access::Unique)
         || !is_for_pointer_to_bound(definitions.items(), owner)
         || !has_passing_body(name, function)
     {

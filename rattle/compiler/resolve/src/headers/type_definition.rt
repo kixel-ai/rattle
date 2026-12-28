@@ -29,7 +29,8 @@ use crate::{Definitions, Error, ImplError};
 use base::{ItemId, Name, checked};
 use forms::check_forms;
 use repr::{
-    align_of, check_packed, check_repr, check_transparent, fixes_layout, keeps_order, tag_of,
+    align_of, check_packed, check_repr, check_transparent, fixes_layout, keeps_order,
+    names_integer, tag_of,
 };
 pub use repr::{OwnLayout, own_layout};
 use syntax::{Bound, FieldKind, Fields, ItemKind as Written};
@@ -569,6 +570,7 @@ impl<'a> Variants<'a> {
             WrittenType::Enum(it) => it.variants(),
         };
 
+        let is_bare_c = tag.is_some() && !names_integer(entry)?;
         let mut discriminants = Vec::new();
         for index in 0..variants.len() {
             let variant = variants.element(index);
@@ -576,6 +578,7 @@ impl<'a> Variants<'a> {
                 types,
                 variant.discriminant(),
                 tag,
+                is_bare_c,
                 index,
                 &mut discriminants,
             )?;
@@ -595,6 +598,7 @@ impl<'a> Variants<'a> {
         types: &mut Inference,
         written: Option<syntax::Expr<'a>>,
         tag: Option<IntTy>,
+        is_bare_c: bool,
         index: usize,
         all: &mut Vec<(u32, Ty)>,
     ) -> Outcome<()>
@@ -609,13 +613,25 @@ impl<'a> Variants<'a> {
         let Some(value) = written else {
             return Ok(());
         };
-        let number = self
-            .scope
-            .discriminant(types, value, Scalar::Int(tag.unwrap_or(IntTy::Isize)))?;
-        all.push((
-            checked::to_u32(index),
-            intern(types, number, &mut self.table),
-        ));
+        // Beside a bare `repr(C)`, Rust still writes an `isize`.
+        let int = match tag {
+            Some(tag) if !is_bare_c => tag,
+            _ => IntTy::Isize,
+        };
+        let number = self.scope.discriminant(types, value, Scalar::Int(int))?;
+        let mut number = intern(types, number, &mut self.table);
+        if is_bare_c {
+            if let Head::Number(bits) = self.table.table().head_at(number) {
+                let bits = IntTy::I32
+                    .bits_of(IntTy::Isize.value_of(bits))
+                    .ok_or((value.span(), Error::DiscriminantTooWide))?;
+                number = self.table.add(Head::Number(bits), &[], &[]);
+            } else {
+                // The number that takes its stand-in's place would be an `isize`, so this has to run again.
+                self.scope.definitions().computed.note_that_one_matters();
+            }
+        }
+        all.push((checked::to_u32(index), number));
         Ok(())
     }
 

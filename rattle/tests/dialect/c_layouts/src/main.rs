@@ -277,8 +277,25 @@ fn moved() {
     println!("{}", TWICE);
 }
 
+const HANGUP: i32 = 1;
+
+/// Rust has these be `isize`s, though each is held as a C `int`.
+#[repr(C)]
+#[derive(Clone, Copy)]
+enum Signal {
+    Hangup = HANGUP as isize,
+    Lost = -(HANGUP as isize) - 1,
+    After,
+}
+
 fn main() {
     enums();
     structs();
     moved();
+
+    let signals = [Signal::Hangup, Signal::Lost, Signal::After];
+    println!("{} {}", size_of::<Signal>(), size_of::<[Signal; 3]>());
+    for signal in signals {
+        println!("{} {}", signal as i32, signal as i64);
+    }
 }

@@ -25,7 +25,7 @@ use expansion::SavedMacro;
 use mentions::Mentions;
 use parallel::{cheap_tasks, concat, sort_by_hash};
 use pool::Pool;
-use reach::{Shown, forms_among, macros_among, paths_among, reach};
+use reach::{Shown, forms_among, macros_among, passing_among, paths_among, reach};
 use std::sync::Arc;
 use tables::{Entries, Sorted, TABLES};
 use types::{Head, Item, ItemKind, Items, Kept, Library, Listings, Needs, Table, Ty};
@@ -55,6 +55,7 @@ struct Indexed {
     macros: List<(ItemId, SavedMacro)>,
     paths: Paths,
     forms: List<Form>,
+    passing_on: List<ItemId>,
     index: Listings,
     impls_by_home: Listings,
     /// Those that the items are from.
@@ -86,6 +87,8 @@ struct Contents {
     omitted: Omitted,
     /// Sorted by target.
     forms: List<Form>,
+    /// The methods that only call the same one on what a pointer holds, sorted.
+    passing_on: List<ItemId>,
 }
 
 impl Encode for Contents {
@@ -102,6 +105,7 @@ impl Encode for Contents {
         self.macros.encode(out);
         self.omitted.encode(out);
         self.forms.encode(out);
+        self.passing_on.encode(out);
     }
 
     #[total]
@@ -114,6 +118,7 @@ impl Encode for Contents {
             macros: List::decode(input)?,
             omitted: Omitted::decode(input)?,
             forms: List::decode(input)?,
+            passing_on: List::decode(input)?,
         })
     }
 }
@@ -211,6 +216,7 @@ impl Interface {
             macros: List::from_vec(macros_among(definitions, &ids, given)),
             omitted: (None, None),
             forms: List::new(),
+            passing_on: List::new(),
         };
         let tables = Tables::of_items_alone(List::from_vec(concat(sort_by_hash(pool, items))));
         let paths = Paths::Sorted(List::new());
@@ -255,6 +261,7 @@ impl Interface {
                 checksum_among(given, "std").filter(|_| reaches_std),
             ),
             forms: List::from_vec(forms_among(definitions, &ids, given)),
+            passing_on: List::from_vec(passing_among(definitions, &ids)),
         };
         let tables = Tables::in_parallel(List::from_vec(concat(sort_by_hash(pool, items))), pool);
         let needs = Needs::of(tables.library.clone());
@@ -278,6 +285,7 @@ impl Interface {
             macros,
             omitted,
             forms,
+            passing_on,
         } = contents;
         let Tables {
             library,
@@ -296,6 +304,7 @@ impl Interface {
             macros,
             paths,
             forms,
+            passing_on,
             index,
             impls_by_home,
             crates,
@@ -360,6 +369,7 @@ impl Interface {
             && self.targets() == other.targets()
             && self.prelude() == other.prelude()
             && self.forms() == other.forms()
+            && self.passing_on() == other.passing_on()
             && self.indexed.omitted == other.indexed.omitted
     }
 
@@ -445,6 +455,10 @@ impl Interface {
 
     pub(crate) fn forms(&self) -> &[Form] {
         self.indexed.forms.as_slice()
+    }
+
+    pub(crate) fn passing_on(&self) -> &[ItemId] {
+        self.indexed.passing_on.as_slice()
     }
 
     pub(crate) fn names(&self) -> &Arc<PublicNames> {

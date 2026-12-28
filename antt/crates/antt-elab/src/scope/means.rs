@@ -1,6 +1,5 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: correction E269 of guizo/registry/corrections.toml.
 
 //! Where a dotted name begins, and the way down from there: one walk over the graph of names (docs/elaborator/s3-scope-and-resolution.md, §3.5).
 //!
@@ -688,23 +687,35 @@ impl<'a, 't> Scoper<'a, 't> {
         }
     }
 
-    /// Whether the dotted `name` means a member of an item, and that is another thing than what `row` denotes: a row, of the same name, of the module that shares the item's spelling
-    /// ([`Self::covers`]).
-    pub(super) fn is_a_member_that_covers(&self, name: Dotted<'_>, row: &Import) -> bool {
+    /// Whether the dotted `name`, which ends in `x`, means a member of an item, and that is another thing than one of the rows `x` of `table`: the table of the module that shares the item's
+    /// spelling ([`Self::covers`]). All of them count, since a module may have several constructors of one spelling.
+    pub(super) fn is_a_member_that_covers(
+        &self,
+        name: Dotted<'_>,
+        (table, x): (&ModuleExports, &str),
+    ) -> bool {
+        let covers = |item: GlobalId| {
+            let rows = self.asked.named(table, x);
+            rows.iter().any(|row| self.covers(item, row))
+        };
         let names: Vec<&str> = name.names.split('.').collect();
         // (Not by the walk, which would count the line that brings the item as used.)
         if names.len() == 2 {
             return match self.head(name.rooted, &names, false) {
-                Head::Shared(item, _) | Head::At(At::Type(item), _) => self.covers(item, row),
+                Head::Shared(item, _) | Head::At(At::Type(item), _) => covers(item),
                 _ => false,
             };
         }
-        let Begins::Modules(table, rest) = self.path_begins(name) else {
-            return false;
-        };
-        rest.split_once('.').is_some_and(|(item, _)| {
-            (self.asked.named(&table, item).iter()).any(|it| self.covers(it.global, row))
-        })
+        match self.path_begins(name) {
+            Begins::Modules(at, rest) => rest
+                .split_once('.')
+                .is_some_and(|(item, _)| self.asked.named(&at, item).iter().any(|it| covers(it.global))),
+            // (behind the whole name of the file's own module, where a named block shares the item's spelling)
+            Begins::Own(rest) => rest.split_once('.').is_some_and(|(item, _)| {
+                matches!(self.frames.of_the_module(item), Some((_, Visible::Global(g))) if covers(*g))
+            }),
+            _ => false,
+        }
     }
 
     /// Whether `table` is that of a named block of this text.

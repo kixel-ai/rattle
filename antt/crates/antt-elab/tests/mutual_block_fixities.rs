@@ -148,3 +148,24 @@ mutual
         assert_eq!(d.status, Status::Admitted, "{}: {:?}", d.name, d.errors);
     }
 }
+
+/// Above the line that brings the operator, the fixity line would hold for the block around it.
+#[test]
+fn mutual_refuses_fixity_for_an_operator_that_a_line_below_brings() {
+    let block = |name: &str| {
+        format!(
+            "from lib.Base use ℕ, zero, suc\n\nmod {name} (m : ℕ) where\n  mutual\n    infixr 6 ◌⊕◌\n    f : ℕ → ℕ\n    f x = x\n  from lib.Param m use ◌⊕◌\n"
+        )
+    };
+    let header = "from lib.Base use ℕ, zero, suc\n\nmutual\n  infixr 6 ◌⊕◌\n  f : ℕ → ℕ\n  f x = x\n\nfrom lib.Param zero use ◌⊕◌\n";
+    for text in [&block("_"), &block("Named"), header] {
+        let c = run_as("lib.Use", text);
+        assert!(!c.accepted(), "{text}");
+        assert!(
+            has_error(&c, "is not declared in this block"),
+            "{text}\nstopped={:?} decls={:?}",
+            c.stopped,
+            c.decls
+        );
+    }
+}

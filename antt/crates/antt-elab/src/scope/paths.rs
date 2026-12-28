@@ -1,7 +1,5 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: the keyword `package` and a block named `«package»` begin different operators (fault
-// E302 of upstream's record; the correction is by manelsen, in Open Rattle).
 
 //! What a dotted name refers to, and the refusal of one that refers to nothing.
 

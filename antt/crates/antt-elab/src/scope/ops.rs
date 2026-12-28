@@ -1,8 +1,5 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: the keyword `package` and a block named `«package»` begin different operators (fault
-// E302 of upstream's record; the correction is by manelsen, in Open Rattle). Correction E269 of
-// guizo/registry/corrections.toml.
 
 //! The operators in scope, and the resolution of an application sequence by them (spec §2.4).
 
@@ -134,7 +131,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 names: &whole,
                 ..name
             };
-            if self.is_a_member_that_covers(whole, row) {
+            if self.is_a_member_that_covers(whole, (table, &row.spelling)) {
                 let item = Dotted {
                     names: before.trim_end_matches('.'),
                     ..name

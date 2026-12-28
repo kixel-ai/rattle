@@ -90,12 +90,9 @@ impl<'a, 't> Scoper<'a, 't> {
                     }
                 });
             }
-            // a fixity line inside a `mutual` block cannot re-declare fixity for an operator
-            // already brought by a late `use` line unless the block itself re-declares it:
-            // the late `use` has already run and `check_fixities_bound` allows `brought_late`
-            // names, so without this the line would be dropped in silence (R89)
+            // (A line in a `mutual` block names what that block declares. An operator that a `use` line brings into the block around, above
+            // or below, would pass at the end of that block, [`Self::check_fixities_bound`], and the line would be dropped or hold there.)
             if let Some(pend) = mutual_pend
-                && self.brought_late(&name)
                 && !self.pending[pend..].iter().any(|p| p.name == name)
             {
                 return self.finds_cold(self.span(n), |s| {

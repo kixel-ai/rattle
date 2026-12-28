@@ -1,6 +1,5 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by the Guizo project: correction E288 of guizo/registry/corrections.toml.
 
 //! What the command-line tests of `antt check DIR` share: reading the numbers out of a library's
 //! summary line, so that a test compares those and not the sentence.

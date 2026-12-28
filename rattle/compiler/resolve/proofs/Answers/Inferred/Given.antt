@@ -1,0 +1,124 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
+from RattleLemmas.Proofs.Quantifiers use All-append
+from Rattle.types.specs.Table use Has
+mod Given {𝓁} ⦃this_target : ThisTarget⦄ where
+from Rattle.resolve.crate.needs {𝓁} use
+    inferred-given-given_to_families-loop-walk-init-goal,
+    inferred-given-given_to_families-enter-requires-clause-known-goal,
+    inferred-given-given_to_families-enter-requires-clause-item-goal,
+    inferred-given-given_to_families-enter-requires-clause-has-goal,
+    inferred-given-given_to_families-enter-requires-clause-walk-goal,
+    inferred-given-given_to_families-loop-walk-preserved-goal,
+    inferred-given-enter-open-head-requires-goal,
+    inferred-given-enter-loop-index-init-goal,
+    inferred-given-enter-in_bounds-parts-goal,
+    inferred-given-enter-head_at-requires-goal,
+    inferred-given-enter-loop-index-preserved-goal,
+    inferred-given-enter-given_so_far-requires-clause-known-goal,
+    inferred-given-enter-given_so_far-requires-clause-is_type-goal,
+    inferred-given-enter-loop-index-in-Named-init-goal,
+    inferred-given-enter-cast-type_at-goal,
+    inferred-given-enter-cast-parameter-goal,
+    inferred-given-enter-in_bounds-parts-2-goal,
+    inferred-given-enter-head_at-then-type_at-len-requires-goal,
+    inferred-given-enter-loop-index-in-Named-preserved-goal,
+    inferred-given-enter-returns-goal
+
+pub inferred-given-given_to_families-loop-walk-init :
+    inferred-given-given_to_families-loop-walk-init-goal
+inferred-given-given_to_families-loop-walk-init known = grind_qf
+
+pub inferred-given-given_to_families-enter-requires-clause-known :
+    inferred-given-given_to_families-enter-requires-clause-known-goal
+inferred-given-given_to_families-enter-requires-clause-known known = grind_qf
+
+pub inferred-given-given_to_families-enter-requires-clause-item :
+    inferred-given-given_to_families-enter-requires-clause-item-goal
+inferred-given-given_to_families-enter-requires-clause-item known = grind_qf
+
+pub inferred-given-given_to_families-enter-requires-clause-has :
+    inferred-given-given_to_families-enter-requires-clause-has-goal
+inferred-given-given_to_families-enter-requires-clause-has known = grind
+
+pub inferred-given-given_to_families-enter-requires-clause-walk :
+    inferred-given-given_to_families-enter-requires-clause-walk-goal
+inferred-given-given_to_families-enter-requires-clause-walk known = grind
+
+pub inferred-given-given_to_families-loop-walk-preserved :
+    inferred-given-given_to_families-loop-walk-preserved-goal
+inferred-given-given_to_families-loop-walk-preserved known = grind_qf
+
+pub inferred-given-enter-open-head-requires : inferred-given-enter-open-head-requires-goal
+inferred-given-enter-open-head-requires known = grind_qf
+
+pub inferred-given-enter-loop-index-init : inferred-given-enter-loop-index-init-goal
+inferred-given-enter-loop-index-init known = grind_qf
+
+pub inferred-given-enter-in_bounds-parts : inferred-given-enter-in_bounds-parts-goal
+inferred-given-enter-in_bounds-parts known = grind_qf
+
+pub inferred-given-enter-head_at-requires : inferred-given-enter-head_at-requires-goal
+unfolding RattleSpecs.ThisTarget.usize_bits Rattle.types.specs.Closure.Closed.Knows Rattle.resolve.specs.Arities.IsWhole Rattle.resolve.specs.Arities.HasEachArity Rattle.resolve.specs.Inferred.Describes Rattle.base.specs.ItemIndex.positions Rattle.types.specs.Layout.Lookup.item_at Rattle.types.specs.Closure.Closed.sort_at Rattle.types.specs.Layout.Layers.positions Rattle.parallel.specs.Shards.shard Rattle.base.specs.Slots.search_from Rattle.parallel.specs.Shards.shard_of Rattle.types.specs.Layout.Layers.position_below
+inferred-given-enter-head_at-requires known =
+    let inside = bridge.element_is_inside known.open-head.result.2.now known.loop-index.index known.element-parts.value known.element-parts.is in
+    let same = bridge.element_is known.open-head.result.2.now known.loop-index.index known.element-parts.value known.element-parts.value known.element-parts.is in
+    let has : Has known.table.result.now known.element-parts.value =
+      rw (known.table.ensures.value, ← same) (known.open-head.ensures.has known.loop-index.index known.element-parts.value inside) in
+    grind (has, known.table.range-facts, known.ranges-loop-index.found-facts.1,
+      known.open-head.range-field-0-variants.Parameter, known.open-head.range-field-0-variants.Function)
+
+pub inferred-given-enter-loop-index-preserved : inferred-given-enter-loop-index-preserved-goal
+inferred-given-enter-loop-index-preserved known = grind_qf
+
+pub inferred-given-enter-given_so_far-requires-clause-known :
+    inferred-given-enter-given_so_far-requires-clause-known-goal
+inferred-given-enter-given_so_far-requires-clause-known known = grind_qf
+
+pub inferred-given-enter-given_so_far-requires-clause-is_type :
+    inferred-given-enter-given_so_far-requires-clause-is_type-goal
+unfolding Rattle.types.specs.Closure.Closed.sort_at RattleSpecs.ThisTarget.usize_bits Rattle.types.specs.Closure.Closed.Knows Rattle.types.specs.Closure.Closed.KnowsHead Rattle.resolve.specs.Arities.IsWhole Rattle.resolve.specs.Arities.IsFlawless Rattle.types.specs.Layout.Lookup.item_at Rattle.resolve.specs.Arities.HasEachArity Rattle.types.specs.Layout.Layers.positions Rattle.parallel.specs.Shards.shard Rattle.types.specs.Layout.Lookup.at_position Rattle.types.specs.Layout.Lookup.position_of RattleLemmas.Options.and_then Rattle.parallel.specs.Shards.shard_of Rattle.base.specs.Slots.search_from Rattle.types.specs.Layout.Layers.position_below
+inferred-given-enter-given_so_far-requires-clause-is_type known =
+    let (_, checked) = known.requires.item in
+    let knows = checked.0 in
+    let has-head = known.open-head.ensures.mentioned known.args.items.now knows in
+    grind_qf
+
+pub inferred-given-enter-loop-index-in-Named-init :
+    inferred-given-enter-loop-index-in-Named-init-goal
+inferred-given-enter-loop-index-in-Named-init known = grind_qf
+
+pub inferred-given-enter-cast-type_at : inferred-given-enter-cast-type_at-goal
+inferred-given-enter-cast-type_at known = grind_qf
+
+pub inferred-given-enter-cast-parameter : inferred-given-enter-cast-parameter-goal
+inferred-given-enter-cast-parameter known = grind_qf
+
+pub inferred-given-enter-in_bounds-parts-2 : inferred-given-enter-in_bounds-parts-2-goal
+inferred-given-enter-in_bounds-parts-2 known = grind_qf
+
+pub inferred-given-enter-head_at-then-type_at-len-requires :
+    inferred-given-enter-head_at-then-type_at-len-requires-goal
+unfolding RattleSpecs.ThisTarget.usize_bits Rattle.types.specs.Closure.Closed.Knows Rattle.resolve.specs.Arities.IsWhole Rattle.resolve.specs.Arities.HasEachArity Rattle.resolve.specs.Inferred.Describes Rattle.base.specs.ItemIndex.positions Rattle.types.specs.Layout.Lookup.item_at Rattle.types.specs.Closure.Closed.sort_at Rattle.types.specs.Layout.Layers.positions Rattle.parallel.specs.Shards.shard Rattle.base.specs.Slots.search_from Rattle.parallel.specs.Shards.shard_of Rattle.types.specs.Layout.Layers.position_below
+inferred-given-enter-head_at-then-type_at-len-requires known =
+    let inside = bridge.element_is_inside known.open-head.result.2.now known.in-Type.field-0 known.element-parts.value known.element-parts.is in
+    let same = bridge.element_is known.open-head.result.2.now known.in-Type.field-0 known.element-parts.value known.element-parts.value known.element-parts.is in
+    let has : Has known.table-then-type_at-len.result.now known.element-parts.value =
+      rw (known.table-then-type_at-len.ensures.value, ← same) (known.open-head.ensures.has known.in-Type.field-0 known.element-parts.value inside) in
+    grind (has, known.table-then-type_at-len.range-facts,
+      known.ranges-loop-index-in-Named.found-facts.1,
+      known.type_at.range-variants.Lifetime, known.type_at.range-variants.«Type» )
+
+pub inferred-given-enter-loop-index-in-Named-preserved :
+    inferred-given-enter-loop-index-in-Named-preserved-goal
+inferred-given-enter-loop-index-in-Named-preserved known = grind_qf
+
+pub inferred-given-enter-returns : inferred-given-enter-returns-goal
+unfolding RattleSpecs.ThisTarget.usize_bits Rattle.resolve.specs.Arities.HasEachArity Rattle.types.specs.Closure.Closed.Knows Rattle.resolve.specs.Inferred.Describes Rattle.types.specs.Layout.Lookup.item_at Rattle.base.specs.ItemIndex.positions Rattle.resolve.specs.Arities.IsWhole Rattle.types.specs.Closure.Closed.sort_at Rattle.types.specs.Layout.Layers.positions Rattle.parallel.specs.Shards.shard Rattle.base.specs.Slots.search_from Rattle.parallel.specs.Shards.shard_of Rattle.types.specs.Layout.Layers.position_below
+inferred-given-enter-returns known =
+    rw known.enter.ensures.value
+      (All-append (Has known.args.item.now.table) known.open-head.result.2.now known.args.walk.old
+        known.open-head.ensures.has known.requires.walk)

@@ -27,7 +27,7 @@ from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use scalar
 from RattleLanguage.Value use Value
 from RattleLinux.SystemCalls use
-    has_report_form, is_plain_select, is_plain_socket, is_route_socket, kinds_named, lacks_address, linux_calls,
+    has_report_form, is_plain_select, is_plain_socket, is_route_socket, kinds_named, wants_special, linux_calls,
     name_for, reads_own_limit
 from RattleLinux.Translation use Kind
 from RattleLinuxDescriptors.Table use IsRunFrom
@@ -81,7 +81,7 @@ low_halves args = map (λ it. toNat it % 2 ^ 32) args
 
 -- A command is in its register's low half, but an address is all of its own.
 abbrev pub name_in : (number : ℕ) (args : List U64) → Option String
-name_in number args = name_for number (low_halves args) (lacks_address number (map toNat args))
+name_in number args = name_for number (low_halves args) (wants_special number (map toNat args))
 
 -- No `u32` has anything in its register's upper half, which Linux ignores but a filter sees.
 abbrev pub are_clear : List Kind → (words : List ℕ) → Bool

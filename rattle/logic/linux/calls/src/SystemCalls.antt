@@ -252,19 +252,16 @@ may_pass_no_address Sysno.recvfrom (_ ∷ _ ∷ flags ∷ address ∷ _) =
     may_receive flags && eqb address 0
 may_pass_no_address _ _ = false
 
-abbrev pub has_no_address : Entry → Bool
-has_no_address it = elim (find (λ (own : Vetted). same_name own.0 it.0) vetted) [
+-- The name is for a null address or a netlink socket, and comes before the call's usual name.
+abbrev pub is_special : Entry → Bool
+is_special it = elim (find (λ (own : Vetted). same_name own.0 it.0) vetted) [
   | some (_, _, no_address) ↦ true
+  | some (_, _, only_routes) ↦ true
   | _ ↦ false
 ]
 
--- `socket` takes the families that no other name does, as far as its test allows.
-abbrev pub command_length : Entry → ℕ
-command_length (name, Sysno.socket) = cond (same_name name "socket") 0 1
-command_length (_, call) = (command_place call).1
-
 abbrev pub has_whole_command : Entry → Bool
-has_whole_command it = eqb (length (command_of it.0)) (command_length it)
+has_whole_command it = eqb (length (command_of it.0)) (command_place it.1).1
 
 abbrev pub passes_own_test : Entry → (six_arguments : List ℕ) → Bool
 passes_own_test it = elim (find (λ (own : Vetted). same_name own.0 it.0) vetted) [
@@ -284,8 +281,8 @@ may_take it arguments = has_command it arguments && passes_test it (padded argum
 -- `RLIMIT_NOFILE`, some flags of `getrandom`, and some clocks or a relative sleep.
 abbrev pub sample : Entry → List ℕ
 sample (_, Sysno.accept) = [ 0, 1 ]
-sample (name, Sysno.accept4) = cond (has_no_address (name, Sysno.accept4)) [] [ 0, 1 ]
-sample (name, Sysno.recvfrom) = cond (has_no_address (name, Sysno.recvfrom)) [] [ 0, 0, 0, 0, 1 ]
+sample (name, Sysno.accept4) = cond (is_special (name, Sysno.accept4)) [] [ 0, 1 ]
+sample (name, Sysno.recvfrom) = cond (is_special (name, Sysno.recvfrom)) [] [ 0, 0, 0, 0, 1 ]
 sample (_, Sysno.gettimeofday) = [ 1 ]
 sample (_, Sysno.splice) = [ 0, 0, 0, 0, 1 ]
 sample (_, Sysno.tee) = [ 0, 0, 1 ]
@@ -372,15 +369,17 @@ kinds_named name = elim (find (λ (it : Entry). same_name it.0 name) allowed) [
   | none ↦ []
 ]
 
--- This matters only for `recvfrom` and `accept4`.
-abbrev pub lacks_address : (wanted : ℕ) (arguments : List ℕ) → Bool
-lacks_address wanted arguments =
-    eqb (get_or arguments (cond (eqb wanted (number Sysno.recvfrom)) 4 1) 0) 0
+-- This matters only for `recvfrom` and `accept4`, whose address may be null, and `socket`, whose family is 32 bits.
+abbrev pub wants_special : (wanted : ℕ) (arguments : List ℕ) → Bool
+wants_special wanted arguments =
+    cond (eqb wanted (number Sysno.socket))
+      (eqb (get_or arguments 0 0 % 0x1_0000_0000) Abi.AF_NETLINK)
+      (eqb (get_or arguments (cond (eqb wanted (number Sysno.recvfrom)) 4 1) 0) 0)
 
-abbrev pub name_for : (wanted : ℕ) (arguments : List ℕ) (is_null : Bool) → Option String
-name_for wanted arguments is_null =
-    let fits = λ (it : Entry). (not (has_no_address it) || is_null) && has_command it arguments in
+abbrev pub name_for : (wanted : ℕ) (arguments : List ℕ) (is_wanted : Bool) → Option String
+name_for wanted arguments is_wanted =
+    let fits = λ (it : Entry). (not (is_special it) || is_wanted) && has_command it arguments in
     bind (find (λ (it : Entry). eqb (number it.1) wanted && fits it) allowed) λ it. some it.0
 
 abbrev pub call_name : (wanted : ℕ) (arguments : List ℕ) → Option String
-call_name wanted arguments = name_for wanted arguments (lacks_address wanted arguments)
+call_name wanted arguments = name_for wanted arguments (wants_special wanted arguments)

@@ -21,7 +21,7 @@ pub data Arguments : Type 0 where
   any_arguments tested : Arguments
   -- The name is for a call whose address is null, and comes before that call's usual name.
   no_address : Arguments
-  -- The name is for a socket that asks Linux about its network, and comes before `socket`.
+  -- The name is for a socket of NETLINK_ROUTE, and comes before `socket` too.
   only_routes : Arguments
 
 abbrev pub Vetted : Type 0
@@ -459,7 +459,6 @@ commands = [
   ("epoll_ctl_mod", [ 3 ]),
   ("rt_sigprocmask_block", [ 0 ]),
   ("signalfd4", [ 0xffff_ffff ]),  -- a new descriptor
-  ("socket_netlink_route", [ Abi.AF_NETLINK ]),
   ("setsockopt_reuseaddr", [ Abi.SOL_SOCKET, 2 ]),
   ("setsockopt_broadcast", [ Abi.SOL_SOCKET, 6 ]),
   ("setsockopt_keepalive", [ Abi.SOL_SOCKET, 9 ]),
@@ -571,7 +570,6 @@ command_place Sysno.prctl = (0, 1)
 command_place Sysno.quotactl = (0, 1)
 command_place Sysno.rt_sigprocmask = (0, 1)
 command_place Sysno.signalfd4 = (0, 1)
-command_place Sysno.socket = (0, 1)
 command_place Sysno.syslog = (0, 1)
 command_place Sysno.epoll_ctl = (1, 1)
 command_place Sysno.fcntl = (1, 1)

@@ -1,0 +1,406 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Writing a request and reading its answer. No bytes can make the reading panic or go on forever.
+//!
+//! A message is its size, kind, flags, sequence number and sender in 16 bytes, and then its body. The body is a
+//! header that its kind decides, and then attributes. Each of those is its size and kind in 4 bytes, and then a
+//! value. Every message and attribute starts at a multiple of 4.
+
+use crate::ffi::OsString;
+use crate::fmt::Debug;
+use crate::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use crate::slice::ToVec;
+use crate::vec::Vec;
+
+const HEADER_BYTES: usize = 16;
+const ATTRIBUTE_BYTES: usize = 4;
+const HOP_BYTES: usize = 8;
+
+/// `NLM_F_REQUEST | NLM_F_DUMP`
+const READS_ALL: u16 = 0x301;
+
+const NLM_F_DUMP_INTR: u16 = 0x10;
+const NLMSG_ERROR: u16 = 2;
+const NLMSG_DONE: u16 = 3;
+
+/// The two high bits of an attribute's kind are flags.
+const ATTRIBUTE_KINDS: u16 = 0x4000;
+
+const RTM_NEWLINK: u16 = 16;
+const RTM_NEWADDR: u16 = 20;
+const RTM_NEWROUTE: u16 = 24;
+
+/// `RTM_GETLINK`, `RTM_GETADDR` and `RTM_GETROUTE`
+pub const GET_INTERFACES: u16 = 18;
+pub const GET_ADDRESSES: u16 = 22;
+pub const GET_ROUTES: u16 = 26;
+
+/// `struct ifinfomsg`, `struct ifaddrmsg` and `struct rtmsg`
+const INTERFACE_BYTES: usize = 16;
+const ADDRESS_BYTES: usize = 8;
+const ROUTE_BYTES: usize = 12;
+
+const AF_INET: u8 = 2;
+const AF_INET6: u8 = 10;
+
+const IFF_UP: u32 = 1;
+const IFF_LOOPBACK: u32 = 8;
+
+const IFLA_ADDRESS: u16 = 1;
+const IFLA_IFNAME: u16 = 3;
+const IFLA_MTU: u16 = 4;
+
+const IFA_ADDRESS: u16 = 1;
+const IFA_LOCAL: u16 = 2;
+const IFA_FLAGS: u16 = 8;
+
+const RTM_F_CLONED: u32 = 0x200;
+
+const RTA_DST: u16 = 1;
+const RTA_SRC: u16 = 2;
+const RTA_OIF: u16 = 4;
+const RTA_GATEWAY: u16 = 5;
+const RTA_PRIORITY: u16 = 6;
+const RTA_PREFSRC: u16 = 7;
+const RTA_MULTIPATH: u16 = 9;
+const RTA_TABLE: u16 = 15;
+const RTA_VIA: u16 = 18;
+
+/// An interface of the network, such as an Ethernet card or the loopback.
+#[derive(Clone, Debug, Drop)]
+pub struct Interface {
+    /// It isn't 0.
+    pub index: u32,
+    pub name: OsString,
+    /// Linux's `IFF_*`.
+    pub flags: u32,
+    pub mtu: Option<u32>,
+    /// It is empty if there is none, and has 6 bytes for Ethernet.
+    pub hardware_address: Vec<u8>,
+}
+
+impl Interface {
+    pub fn is_up(&self) -> bool {
+        self.flags & IFF_UP != 0
+    }
+
+    pub fn is_loopback(&self) -> bool {
+        self.flags & IFF_LOOPBACK != 0
+    }
+}
+
+/// An address that this host has.
+#[derive(Clone, Copy, Debug)]
+pub struct InterfaceAddress {
+    /// The interface's index.
+    pub interface: u32,
+    pub address: IpAddr,
+    /// How many of the address's first bits its network shares.
+    pub prefix_length: u8,
+    /// Linux's `IFA_F_*`.
+    pub flags: u32,
+}
+
+/// The addresses that share the first `length` bits of this one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Prefix {
+    pub address: IpAddr,
+    pub length: u8,
+}
+
+/// Where packets to some addresses go.
+#[derive(Clone, Debug, Drop)]
+pub struct Route {
+    /// A default route's has length 0.
+    pub destination: Prefix,
+    /// The route is only for packets from here. Most have length 0, which is any address.
+    pub source: Prefix,
+    /// If it isn't 0, the route is only for packets with this type of service.
+    pub type_of_service: u8,
+    pub kind: RouteKind,
+    /// Linux's `RT_TABLE_*`. The main table is 254.
+    pub table: u32,
+    /// Of two routes that fit equally well, the lower one wins.
+    pub priority: u32,
+    /// The address that a packet is sent from, unless its socket has one.
+    pub preferred_source: Option<IpAddr>,
+    /// A packet goes to one of these. It is empty if the route sends nothing.
+    pub next_hops: Vec<NextHop>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct NextHop {
+    /// The interface's index.
+    pub interface: u32,
+    /// `None` if the destination is on the interface's own network.
+    pub gateway: Option<IpAddr>,
+}
+
+/// What happens to a packet. These are Linux's `RTN_*`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RouteKind {
+    /// It goes to the next hop.
+    Unicast,
+    /// It is for this host.
+    Local,
+    Broadcast,
+    Anycast,
+    Multicast,
+    /// It is dropped silently.
+    Blackhole,
+    /// It is dropped, and its sender hears that the host can't be reached.
+    Unreachable,
+    /// It is dropped, and its sender hears that it isn't allowed.
+    Prohibit,
+    /// The search goes on in another table.
+    Throw,
+    Other(u8),
+}
+
+// ---- Asking
+
+/// It asks for everything of a kind, for every family. All the headers may be zero, and the longest is this long.
+pub fn request(kind: u16) -> [u8; 32] {
+    let ([a, b], [c, d]) = (kind.to_le_bytes(), READS_ALL.to_le_bytes());
+    let mut request = [0; 32];
+    request[0] = 32;
+    request[4] = a;
+    request[5] = b;
+    request[6] = c;
+    request[7] = d;
+    request
+}
+
+/// Whether a `struct sockaddr_nl` is Linux's own, whose number is 0.
+pub fn is_from_linux(sender: &[u8]) -> bool {
+    u32_at(sender, 4) == Some(0)
+}
+
+/// What a datagram says about the rest of the answer.
+#[derive(Clone, Copy)]
+pub enum Progress {
+    Continues,
+    Ends,
+    /// What was asked for changed during the answer, which may therefore lack something.
+    Changed,
+    /// The number of an error.
+    Refused(i32),
+}
+
+/// `None` if a message is malformed.
+pub fn progress(datagram: &[u8]) -> Option<Progress> {
+    let mut position = 0;
+    while position < datagram.len() {
+        let message = Message::at(datagram, position)?;
+        if message.flags & NLM_F_DUMP_INTR != 0 {
+            return Some(Progress::Changed);
+        }
+        if message.kind == NLMSG_DONE || message.kind == NLMSG_ERROR {
+            // It is minus the error's number, or 0.
+            let code = u32_at(message.body, 0)?.wrapping_neg();
+            return Some(if code == 0 { Progress::Ends } else { Progress::Refused(code.cast_signed()) });
+        }
+        position = after(position, HEADER_BYTES, message.body)?;
+    }
+    Some(Progress::Continues)
+}
+
+// ---- Reading an answer. Each is `None` if a message is malformed.
+
+pub fn interfaces(answer: &[u8]) -> Option<Vec<Interface>> {
+    let (mut found, mut position) = (Vec::new(), 0);
+    while position < answer.len() {
+        let message = Message::at(answer, position)?;
+        if message.kind == RTM_NEWLINK {
+            found.push(interface(message.body)?);
+        }
+        position = after(position, HEADER_BYTES, message.body)?;
+    }
+    Some(found)
+}
+
+pub fn addresses(answer: &[u8]) -> Option<Vec<InterfaceAddress>> {
+    let (mut found, mut position) = (Vec::new(), 0);
+    while position < answer.len() {
+        let message = Message::at(answer, position)?;
+        if message.kind == RTM_NEWADDR && is_ip(*message.body.get(0)?) {
+            found.push(interface_address(message.body)?);
+        }
+        position = after(position, HEADER_BYTES, message.body)?;
+    }
+    Some(found)
+}
+
+pub fn routes(answer: &[u8]) -> Option<Vec<Route>> {
+    let (mut found, mut position) = (Vec::new(), 0);
+    while position < answer.len() {
+        let message = Message::at(answer, position)?;
+        if message.kind == RTM_NEWROUTE && is_ip(*message.body.get(0)?) && u32_at(message.body, 8)? & RTM_F_CLONED == 0 {
+            found.push(route(message.body)?);
+        }
+        position = after(position, HEADER_BYTES, message.body)?;
+    }
+    Some(found)
+}
+
+fn interface(body: &[u8]) -> Option<Interface> {
+    let attributes = body.get(INTERFACE_BYTES..)?;
+    let name = attribute(attributes, IFLA_IFNAME)??;
+    Some(Interface {
+        index: u32_at(body, 4)?,
+        name: OsString::from_vec(name.strip_suffix(b"\0").unwrap_or(name).to_vec()),
+        flags: u32_at(body, 8)?,
+        mtu: number(attributes, IFLA_MTU)?,
+        hardware_address: attribute(attributes, IFLA_ADDRESS)?.unwrap_or(&[]).to_vec(),
+    })
+}
+
+/// Between two hosts that share no network, `IFA_ADDRESS` is the other's, and `IFA_LOCAL` this one's.
+fn interface_address(body: &[u8]) -> Option<InterfaceAddress> {
+    let attributes = body.get(ADDRESS_BYTES..)?;
+    let family = *body.get(0)?;
+    let address = match address(attributes, IFA_LOCAL, family)? {
+        Some(local) => local,
+        None => address(attributes, IFA_ADDRESS, family)??,
+    };
+    Some(InterfaceAddress {
+        interface: u32_at(body, 4)?,
+        address,
+        prefix_length: *body.get(1)?,
+        flags: number(attributes, IFA_FLAGS)?.unwrap_or(*body.get(2)? as u32),
+    })
+}
+
+fn route(body: &[u8]) -> Option<Route> {
+    let attributes = body.get(ROUTE_BYTES..)?;
+    let family = *body.get(0)?;
+    let any = if family == AF_INET { IpAddr::V4(Ipv4Addr::UNSPECIFIED) } else { IpAddr::V6(Ipv6Addr::UNSPECIFIED) };
+    let next_hops = match (attribute(attributes, RTA_MULTIPATH)?, number(attributes, RTA_OIF)?) {
+        (Some(hops), _) => next_hops(hops, family)?,
+        (None, Some(interface)) => {
+            let mut only = Vec::new();
+            only.push(NextHop { interface, gateway: gateway(attributes, family)? });
+            only
+        }
+        (None, None) => Vec::new(),
+    };
+    Some(Route {
+        destination: Prefix { address: address(attributes, RTA_DST, family)?.unwrap_or(any), length: *body.get(1)? },
+        source: Prefix { address: address(attributes, RTA_SRC, family)?.unwrap_or(any), length: *body.get(2)? },
+        type_of_service: *body.get(3)?,
+        kind: route_kind(*body.get(7)?),
+        table: number(attributes, RTA_TABLE)?.unwrap_or(*body.get(4)? as u32),
+        priority: number(attributes, RTA_PRIORITY)?.unwrap_or(0),
+        preferred_source: address(attributes, RTA_PREFSRC, family)?,
+        next_hops,
+    })
+}
+
+fn route_kind(number: u8) -> RouteKind {
+    match number {
+        1 => RouteKind::Unicast,
+        2 => RouteKind::Local,
+        3 => RouteKind::Broadcast,
+        4 => RouteKind::Anycast,
+        5 => RouteKind::Multicast,
+        6 => RouteKind::Blackhole,
+        7 => RouteKind::Unreachable,
+        8 => RouteKind::Prohibit,
+        9 => RouteKind::Throw,
+        number => RouteKind::Other(number),
+    }
+}
+
+/// Each is a `struct rtnexthop`, which starts with its size and has the interface at 4, and then attributes.
+fn next_hops(hops: &[u8], family: u8) -> Option<Vec<NextHop>> {
+    let (mut found, mut position) = (Vec::new(), 0);
+    while position < hops.len() {
+        let size = u16_at(hops, position)? as usize;
+        let hop = hops.get(position..position.checked_add(size)?)?;
+        let attributes = hop.get(HOP_BYTES..)?;
+        found.push(NextHop { interface: u32_at(hop, 4)?, gateway: gateway(attributes, family)? });
+        position = after(position, HOP_BYTES, attributes)?;
+    }
+    Some(found)
+}
+
+/// `RTA_VIA` is a gateway of the other family. It starts with that family in two bytes.
+fn gateway(attributes: &[u8], family: u8) -> Option<Option<IpAddr>> {
+    match attribute(attributes, RTA_VIA)? {
+        Some(via) => Some(Some(ip_address(*via.get(0)?, via.get(2..)?)?)),
+        None => address(attributes, RTA_GATEWAY, family),
+    }
+}
+
+// ---- Messages and attributes
+
+#[derive(Clone, Copy)]
+struct Message<'a> {
+    kind: u16,
+    flags: u16,
+    body: &'a [u8],
+}
+
+impl<'a> Message<'a> {
+    fn at(bytes: &'a [u8], position: usize) -> Option<Message<'a>> {
+        let message = bytes.get(position..position.checked_add(u32_at(bytes, position)? as usize)?)?;
+        Some(Message { kind: u16_at(message, 4)?, flags: u16_at(message, 6)?, body: message.get(HEADER_BYTES..)? })
+    }
+}
+
+/// The value of the first attribute of this kind. The outer `None` means that one is malformed.
+fn attribute(attributes: &[u8], kind: u16) -> Option<Option<&[u8]>> {
+    let mut position = 0;
+    while position < attributes.len() {
+        let end = position.checked_add(u16_at(attributes, position)? as usize)?;
+        let value = attributes.get(position..end)?.get(ATTRIBUTE_BYTES..)?;
+        if u16_at(attributes, position.checked_add(2)?)? % ATTRIBUTE_KINDS == kind {
+            return Some(Some(value));
+        }
+        position = after(position, ATTRIBUTE_BYTES, value)?;
+    }
+    Some(None)
+}
+
+/// Where the next one starts, which is a multiple of 4 after this one's header and what follows that.
+fn after(position: usize, header: usize, rest: &[u8]) -> Option<usize>
+    ensures { elim result [ Some it ↦ position + header ≤ it | None ↦ ⊤ ] }
+{
+    let padding = (4 - rest.len() % 4) % 4;
+    position.checked_add(header)?.checked_add(rest.len())?.checked_add(padding)
+}
+
+fn number(attributes: &[u8], kind: u16) -> Option<Option<u32>> {
+    match attribute(attributes, kind)? {
+        Some(value) => Some(Some(u32_at(value, 0)?)),
+        None => Some(None),
+    }
+}
+
+fn address(attributes: &[u8], kind: u16, family: u8) -> Option<Option<IpAddr>> {
+    match attribute(attributes, kind)? {
+        Some(value) => Some(Some(ip_address(family, value)?)),
+        None => Some(None),
+    }
+}
+
+fn is_ip(family: u8) -> bool {
+    family == AF_INET || family == AF_INET6
+}
+
+fn ip_address(family: u8, bytes: &[u8]) -> Option<IpAddr> {
+    match family {
+        AF_INET => Some(IpAddr::V4(Ipv4Addr::from_octets(*bytes.as_array()?))),
+        AF_INET6 => Some(IpAddr::V6(Ipv6Addr::from_octets(*bytes.as_array()?))),
+        _ => None,
+    }
+}
+
+fn u16_at(bytes: &[u8], position: usize) -> Option<u16> {
+    Some(u16::from_le_bytes(*bytes.get(position..position.checked_add(2)?)?.as_array()?))
+}
+
+fn u32_at(bytes: &[u8], position: usize) -> Option<u32> {
+    Some(u32::from_le_bytes(*bytes.get(position..position.checked_add(4)?)?.as_array()?))
+}

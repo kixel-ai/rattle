@@ -24,7 +24,8 @@
 //! The clauses named `io` are a second contract, for a caller that says which system calls its program makes.
 //!
 //! A call that closes or replaces a descriptor is `unsafe`, since something else may own it.
-//! The one that blocks signals has no public function here. Use `signal::Signals`.
+//! Two have no public function here: the one that blocks signals, for which there is `signal::Signals`, and
+//! `socket_netlink_route`, whose socket could change the network, for which there is `net::interfaces` and the like.
 //!
 //! Nothing here protects a `File`'s descriptor, or 0 to 2. If a call closes or replaces one, later calls on it may
 //! reach another file. A claim still holds, since it is about the calls, and then has to allow that call and
@@ -32,6 +33,7 @@
 
 pub mod fs;
 pub mod net;
+pub mod thread;
 
 /// Only unconfined code can call this.
 #[partial]
@@ -2354,6 +2356,23 @@ pub fn connect(number_1: u32, bytes_2: Option<&[u8]>, number_3: u32) -> isize
 
 #[partial]
 #[unconfined]
+pub(crate) fn socket_netlink_route(number_1: u32, number_2: u32, number_3: u32) -> isize
+    requires may_pass { specs.linux.may_pass "socket_netlink_route" [ number_1, number_2, number_3 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "socket_netlink_route" [ number_1, number_2, number_3 ] []) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _. call_named "socket_netlink_route") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "socket_netlink_route" [ number_1, number_2, number_3 ] []) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "socket_netlink_route" [ number_1, number_2, number_3 ] []) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    unsafe { raw::socket_netlink_route(number_1, number_2, number_3) }
+}
+
+#[partial]
+#[unconfined]
 pub fn socket(number_1: u32, number_2: u32, number_3: u32) -> isize
     requires may_pass { specs.linux.may_pass "socket" [ number_1, number_2, number_3 ] ≡ true }
     ensures { specs.linux.Made (specs.linux.request "socket" [ number_1, number_2, number_3 ] []) [] result }
@@ -3420,6 +3439,26 @@ pub fn setpriority(number_1: u32, number_2: u32, number_3: u32) -> isize
     }
 {
     unsafe { raw::setpriority(number_1, number_2, number_3) }
+}
+
+#[partial]
+#[unconfined]
+pub fn sched_setaffinity(number_1: u32, number_2: u32, bytes_3: Option<&[u8]>) -> isize
+    requires bytes_3_not_empty { elim bytes_3 [ Some _ ↦ 0 < number_2 | None ↦ number_2 ≡ 0 ] }
+    requires bytes_3 { elim bytes_3 [ Some it ↦ length it.now ≡ number_2 | None ↦ ⊤ ] }
+    requires may_pass { specs.linux.may_pass "sched_setaffinity" [ number_1, number_2, specs.linux.flag bytes_3 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "sched_setaffinity" [ number_1, number_2, specs.linux.flag bytes_3 ] (specs.linux.if_any bytes_3 (λ it. it.now))) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _. call_named "sched_setaffinity") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "sched_setaffinity" [ number_1, number_2, specs.linux.flag bytes_3 ] (specs.linux.if_any bytes_3 (λ it. it.now))) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "sched_setaffinity" [ number_1, number_2, specs.linux.flag bytes_3 ] (specs.linux.if_any bytes_3 (λ it. it.now))) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    let bytes_3_start = match bytes_3 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
+    unsafe { raw::sched_setaffinity(number_1, number_2, bytes_3_start) }
 }
 
 #[partial]
@@ -4818,6 +4857,226 @@ pub fn setsockopt_ipv6_v6only(number_1: u32, number_2: u32, number_3: u32, bytes
 
 #[partial]
 #[unconfined]
+pub fn setsockopt_timestampns(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
+    requires bytes_4_not_empty { elim bytes_4 [ Some _ ↦ 0 < number_5 | None ↦ number_5 ≡ 0 ] }
+    requires bytes_4 { elim bytes_4 [ Some it ↦ length it.now ≡ number_5 | None ↦ ⊤ ] }
+    requires may_pass { specs.linux.may_pass "setsockopt_timestampns" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "setsockopt_timestampns" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_timestampns") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_timestampns" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "setsockopt_timestampns" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    let bytes_4_start = match bytes_4 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
+    unsafe { raw::setsockopt_timestampns(number_1, number_2, number_3, bytes_4_start, number_5) }
+}
+
+#[partial]
+#[unconfined]
+pub fn setsockopt_no_check(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
+    requires bytes_4_not_empty { elim bytes_4 [ Some _ ↦ 0 < number_5 | None ↦ number_5 ≡ 0 ] }
+    requires bytes_4 { elim bytes_4 [ Some it ↦ length it.now ≡ number_5 | None ↦ ⊤ ] }
+    requires may_pass { specs.linux.may_pass "setsockopt_no_check" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "setsockopt_no_check" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_no_check") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_no_check" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "setsockopt_no_check" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    let bytes_4_start = match bytes_4 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
+    unsafe { raw::setsockopt_no_check(number_1, number_2, number_3, bytes_4_start, number_5) }
+}
+
+#[partial]
+#[unconfined]
+pub fn setsockopt_busy_poll(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
+    requires bytes_4_not_empty { elim bytes_4 [ Some _ ↦ 0 < number_5 | None ↦ number_5 ≡ 0 ] }
+    requires bytes_4 { elim bytes_4 [ Some it ↦ length it.now ≡ number_5 | None ↦ ⊤ ] }
+    requires may_pass { specs.linux.may_pass "setsockopt_busy_poll" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "setsockopt_busy_poll" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_busy_poll") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_busy_poll" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "setsockopt_busy_poll" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    let bytes_4_start = match bytes_4 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
+    unsafe { raw::setsockopt_busy_poll(number_1, number_2, number_3, bytes_4_start, number_5) }
+}
+
+#[partial]
+#[unconfined]
+pub fn setsockopt_incoming_cpu(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
+    requires bytes_4_not_empty { elim bytes_4 [ Some _ ↦ 0 < number_5 | None ↦ number_5 ≡ 0 ] }
+    requires bytes_4 { elim bytes_4 [ Some it ↦ length it.now ≡ number_5 | None ↦ ⊤ ] }
+    requires may_pass { specs.linux.may_pass "setsockopt_incoming_cpu" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "setsockopt_incoming_cpu" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_incoming_cpu") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_incoming_cpu" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "setsockopt_incoming_cpu" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    let bytes_4_start = match bytes_4 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
+    unsafe { raw::setsockopt_incoming_cpu(number_1, number_2, number_3, bytes_4_start, number_5) }
+}
+
+#[partial]
+#[unconfined]
+pub fn setsockopt_notsent_lowat(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
+    requires bytes_4_not_empty { elim bytes_4 [ Some _ ↦ 0 < number_5 | None ↦ number_5 ≡ 0 ] }
+    requires bytes_4 { elim bytes_4 [ Some it ↦ length it.now ≡ number_5 | None ↦ ⊤ ] }
+    requires may_pass { specs.linux.may_pass "setsockopt_notsent_lowat" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "setsockopt_notsent_lowat" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_notsent_lowat") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_notsent_lowat" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "setsockopt_notsent_lowat" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    let bytes_4_start = match bytes_4 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
+    unsafe { raw::setsockopt_notsent_lowat(number_1, number_2, number_3, bytes_4_start, number_5) }
+}
+
+#[partial]
+#[unconfined]
+pub fn setsockopt_ip_recverr(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
+    requires bytes_4_not_empty { elim bytes_4 [ Some _ ↦ 0 < number_5 | None ↦ number_5 ≡ 0 ] }
+    requires bytes_4 { elim bytes_4 [ Some it ↦ length it.now ≡ number_5 | None ↦ ⊤ ] }
+    requires may_pass { specs.linux.may_pass "setsockopt_ip_recverr" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "setsockopt_ip_recverr" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_ip_recverr") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_ip_recverr" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "setsockopt_ip_recverr" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    let bytes_4_start = match bytes_4 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
+    unsafe { raw::setsockopt_ip_recverr(number_1, number_2, number_3, bytes_4_start, number_5) }
+}
+
+#[partial]
+#[unconfined]
+pub fn setsockopt_ipv6_mtu_discover(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
+    requires bytes_4_not_empty { elim bytes_4 [ Some _ ↦ 0 < number_5 | None ↦ number_5 ≡ 0 ] }
+    requires bytes_4 { elim bytes_4 [ Some it ↦ length it.now ≡ number_5 | None ↦ ⊤ ] }
+    requires may_pass { specs.linux.may_pass "setsockopt_ipv6_mtu_discover" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "setsockopt_ipv6_mtu_discover" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_ipv6_mtu_discover") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_ipv6_mtu_discover" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "setsockopt_ipv6_mtu_discover" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    let bytes_4_start = match bytes_4 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
+    unsafe { raw::setsockopt_ipv6_mtu_discover(number_1, number_2, number_3, bytes_4_start, number_5) }
+}
+
+#[partial]
+#[unconfined]
+pub fn setsockopt_ipv6_recverr(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
+    requires bytes_4_not_empty { elim bytes_4 [ Some _ ↦ 0 < number_5 | None ↦ number_5 ≡ 0 ] }
+    requires bytes_4 { elim bytes_4 [ Some it ↦ length it.now ≡ number_5 | None ↦ ⊤ ] }
+    requires may_pass { specs.linux.may_pass "setsockopt_ipv6_recverr" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "setsockopt_ipv6_recverr" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_ipv6_recverr") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_ipv6_recverr" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "setsockopt_ipv6_recverr" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    let bytes_4_start = match bytes_4 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
+    unsafe { raw::setsockopt_ipv6_recverr(number_1, number_2, number_3, bytes_4_start, number_5) }
+}
+
+#[partial]
+#[unconfined]
+pub fn setsockopt_ipv6_recvpktinfo(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
+    requires bytes_4_not_empty { elim bytes_4 [ Some _ ↦ 0 < number_5 | None ↦ number_5 ≡ 0 ] }
+    requires bytes_4 { elim bytes_4 [ Some it ↦ length it.now ≡ number_5 | None ↦ ⊤ ] }
+    requires may_pass { specs.linux.may_pass "setsockopt_ipv6_recvpktinfo" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "setsockopt_ipv6_recvpktinfo" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_ipv6_recvpktinfo") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_ipv6_recvpktinfo" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "setsockopt_ipv6_recvpktinfo" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    let bytes_4_start = match bytes_4 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
+    unsafe { raw::setsockopt_ipv6_recvpktinfo(number_1, number_2, number_3, bytes_4_start, number_5) }
+}
+
+#[partial]
+#[unconfined]
+pub fn setsockopt_ipv6_dontfrag(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
+    requires bytes_4_not_empty { elim bytes_4 [ Some _ ↦ 0 < number_5 | None ↦ number_5 ≡ 0 ] }
+    requires bytes_4 { elim bytes_4 [ Some it ↦ length it.now ≡ number_5 | None ↦ ⊤ ] }
+    requires may_pass { specs.linux.may_pass "setsockopt_ipv6_dontfrag" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "setsockopt_ipv6_dontfrag" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_ipv6_dontfrag") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_ipv6_dontfrag" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "setsockopt_ipv6_dontfrag" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    let bytes_4_start = match bytes_4 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
+    unsafe { raw::setsockopt_ipv6_dontfrag(number_1, number_2, number_3, bytes_4_start, number_5) }
+}
+
+#[partial]
+#[unconfined]
+pub fn setsockopt_ipv6_recvtclass(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
+    requires bytes_4_not_empty { elim bytes_4 [ Some _ ↦ 0 < number_5 | None ↦ number_5 ≡ 0 ] }
+    requires bytes_4 { elim bytes_4 [ Some it ↦ length it.now ≡ number_5 | None ↦ ⊤ ] }
+    requires may_pass { specs.linux.may_pass "setsockopt_ipv6_recvtclass" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "setsockopt_ipv6_recvtclass" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_ipv6_recvtclass") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_ipv6_recvtclass" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "setsockopt_ipv6_recvtclass" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
+        × specs.linux.Gave it.call [] result
+    }
+{
+    let bytes_4_start = match bytes_4 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
+    unsafe { raw::setsockopt_ipv6_recvtclass(number_1, number_2, number_3, bytes_4_start, number_5) }
+}
+
+#[partial]
+#[unconfined]
 pub fn setsockopt_linger(number_1: u32, number_2: u32, number_3: u32, bytes_4: &[u8], number_5: u32) -> isize
     requires bytes_4_not_empty { 0 < number_5 }
     requires bytes_4 { length bytes_4.now ≡ number_5 }
@@ -5451,6 +5710,270 @@ pub fn getsockopt_ipv6_v6only(number_1: u32, number_2: u32, number_3: u32, buffe
     let buffer_4_start = buffer_4.as_mut_ptr();
     let buffer_5_start = buffer_5.as_mut_ptr();
     unsafe { raw::getsockopt_ipv6_v6only(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+}
+
+#[partial]
+#[unconfined]
+pub fn getsockopt_timestampns(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+    requires buffer_4 { length buffer_4.old ≡ 128 }
+    requires buffer_5 { length buffer_5.old ≡ 4 }
+    requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
+    requires may_pass { specs.linux.may_pass "getsockopt_timestampns" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_timestampns" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_timestampns") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_timestampns" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_timestampns" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
+    }
+{
+    let buffer_4_start = buffer_4.as_mut_ptr();
+    let buffer_5_start = buffer_5.as_mut_ptr();
+    unsafe { raw::getsockopt_timestampns(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+}
+
+#[partial]
+#[unconfined]
+pub fn getsockopt_no_check(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+    requires buffer_4 { length buffer_4.old ≡ 128 }
+    requires buffer_5 { length buffer_5.old ≡ 4 }
+    requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
+    requires may_pass { specs.linux.may_pass "getsockopt_no_check" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_no_check" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_no_check") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_no_check" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_no_check" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
+    }
+{
+    let buffer_4_start = buffer_4.as_mut_ptr();
+    let buffer_5_start = buffer_5.as_mut_ptr();
+    unsafe { raw::getsockopt_no_check(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+}
+
+#[partial]
+#[unconfined]
+pub fn getsockopt_acceptconn(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+    requires buffer_4 { length buffer_4.old ≡ 128 }
+    requires buffer_5 { length buffer_5.old ≡ 4 }
+    requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
+    requires may_pass { specs.linux.may_pass "getsockopt_acceptconn" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_acceptconn" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_acceptconn") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_acceptconn" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_acceptconn" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
+    }
+{
+    let buffer_4_start = buffer_4.as_mut_ptr();
+    let buffer_5_start = buffer_5.as_mut_ptr();
+    unsafe { raw::getsockopt_acceptconn(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+}
+
+#[partial]
+#[unconfined]
+pub fn getsockopt_busy_poll(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+    requires buffer_4 { length buffer_4.old ≡ 128 }
+    requires buffer_5 { length buffer_5.old ≡ 4 }
+    requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
+    requires may_pass { specs.linux.may_pass "getsockopt_busy_poll" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_busy_poll" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_busy_poll") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_busy_poll" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_busy_poll" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
+    }
+{
+    let buffer_4_start = buffer_4.as_mut_ptr();
+    let buffer_5_start = buffer_5.as_mut_ptr();
+    unsafe { raw::getsockopt_busy_poll(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+}
+
+#[partial]
+#[unconfined]
+pub fn getsockopt_incoming_cpu(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+    requires buffer_4 { length buffer_4.old ≡ 128 }
+    requires buffer_5 { length buffer_5.old ≡ 4 }
+    requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
+    requires may_pass { specs.linux.may_pass "getsockopt_incoming_cpu" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_incoming_cpu" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_incoming_cpu") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_incoming_cpu" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_incoming_cpu" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
+    }
+{
+    let buffer_4_start = buffer_4.as_mut_ptr();
+    let buffer_5_start = buffer_5.as_mut_ptr();
+    unsafe { raw::getsockopt_incoming_cpu(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+}
+
+#[partial]
+#[unconfined]
+pub fn getsockopt_notsent_lowat(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+    requires buffer_4 { length buffer_4.old ≡ 128 }
+    requires buffer_5 { length buffer_5.old ≡ 4 }
+    requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
+    requires may_pass { specs.linux.may_pass "getsockopt_notsent_lowat" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_notsent_lowat" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_notsent_lowat") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_notsent_lowat" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_notsent_lowat" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
+    }
+{
+    let buffer_4_start = buffer_4.as_mut_ptr();
+    let buffer_5_start = buffer_5.as_mut_ptr();
+    unsafe { raw::getsockopt_notsent_lowat(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+}
+
+#[partial]
+#[unconfined]
+pub fn getsockopt_ip_recverr(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+    requires buffer_4 { length buffer_4.old ≡ 128 }
+    requires buffer_5 { length buffer_5.old ≡ 4 }
+    requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
+    requires may_pass { specs.linux.may_pass "getsockopt_ip_recverr" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_ip_recverr" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_ip_recverr") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_ip_recverr" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_ip_recverr" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
+    }
+{
+    let buffer_4_start = buffer_4.as_mut_ptr();
+    let buffer_5_start = buffer_5.as_mut_ptr();
+    unsafe { raw::getsockopt_ip_recverr(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+}
+
+#[partial]
+#[unconfined]
+pub fn getsockopt_ipv6_mtu_discover(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+    requires buffer_4 { length buffer_4.old ≡ 128 }
+    requires buffer_5 { length buffer_5.old ≡ 4 }
+    requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
+    requires may_pass { specs.linux.may_pass "getsockopt_ipv6_mtu_discover" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_ipv6_mtu_discover" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_ipv6_mtu_discover") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_ipv6_mtu_discover" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_ipv6_mtu_discover" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
+    }
+{
+    let buffer_4_start = buffer_4.as_mut_ptr();
+    let buffer_5_start = buffer_5.as_mut_ptr();
+    unsafe { raw::getsockopt_ipv6_mtu_discover(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+}
+
+#[partial]
+#[unconfined]
+pub fn getsockopt_ipv6_recverr(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+    requires buffer_4 { length buffer_4.old ≡ 128 }
+    requires buffer_5 { length buffer_5.old ≡ 4 }
+    requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
+    requires may_pass { specs.linux.may_pass "getsockopt_ipv6_recverr" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_ipv6_recverr" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_ipv6_recverr") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_ipv6_recverr" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_ipv6_recverr" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
+    }
+{
+    let buffer_4_start = buffer_4.as_mut_ptr();
+    let buffer_5_start = buffer_5.as_mut_ptr();
+    unsafe { raw::getsockopt_ipv6_recverr(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+}
+
+#[partial]
+#[unconfined]
+pub fn getsockopt_ipv6_recvpktinfo(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+    requires buffer_4 { length buffer_4.old ≡ 128 }
+    requires buffer_5 { length buffer_5.old ≡ 4 }
+    requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
+    requires may_pass { specs.linux.may_pass "getsockopt_ipv6_recvpktinfo" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_ipv6_recvpktinfo" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_ipv6_recvpktinfo") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_ipv6_recvpktinfo" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_ipv6_recvpktinfo" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
+    }
+{
+    let buffer_4_start = buffer_4.as_mut_ptr();
+    let buffer_5_start = buffer_5.as_mut_ptr();
+    unsafe { raw::getsockopt_ipv6_recvpktinfo(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+}
+
+#[partial]
+#[unconfined]
+pub fn getsockopt_ipv6_dontfrag(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+    requires buffer_4 { length buffer_4.old ≡ 128 }
+    requires buffer_5 { length buffer_5.old ≡ 4 }
+    requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
+    requires may_pass { specs.linux.may_pass "getsockopt_ipv6_dontfrag" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_ipv6_dontfrag" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_ipv6_dontfrag") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_ipv6_dontfrag" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_ipv6_dontfrag" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
+    }
+{
+    let buffer_4_start = buffer_4.as_mut_ptr();
+    let buffer_5_start = buffer_5.as_mut_ptr();
+    unsafe { raw::getsockopt_ipv6_dontfrag(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+}
+
+#[partial]
+#[unconfined]
+pub fn getsockopt_ipv6_recvtclass(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+    requires buffer_4 { length buffer_4.old ≡ 128 }
+    requires buffer_5 { length buffer_5.old ≡ 4 }
+    requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
+    requires may_pass { specs.linux.may_pass "getsockopt_ipv6_recvtclass" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_ipv6_recvtclass" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    panics_only_if { ⊥ }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_ipv6_recvtclass") this-clauses run }
+
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_ipv6_recvtclass" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    ensures io {
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_ipv6_recvtclass" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
+    }
+{
+    let buffer_4_start = buffer_4.as_mut_ptr();
+    let buffer_5_start = buffer_5.as_mut_ptr();
+    unsafe { raw::getsockopt_ipv6_recvtclass(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
 }
 
 #[partial]
@@ -6105,6 +6628,9 @@ mod raw {
     #[system_call = "connect"]
     pub unsafe fn connect(number_1: u32, bytes_2: *const u8, number_3: u32) -> isize;
 
+    #[system_call = "socket_netlink_route"]
+    pub unsafe fn socket_netlink_route(number_1: u32, number_2: u32, number_3: u32) -> isize;
+
     #[system_call = "socket"]
     pub unsafe fn socket(number_1: u32, number_2: u32, number_3: u32) -> isize;
 
@@ -6275,6 +6801,9 @@ mod raw {
 
     #[system_call = "setpriority"]
     pub unsafe fn setpriority(number_1: u32, number_2: u32, number_3: u32) -> isize;
+
+    #[system_call = "sched_setaffinity"]
+    pub unsafe fn sched_setaffinity(number_1: u32, number_2: u32, bytes_3: *const u8) -> isize;
 
     #[system_call = "clock_settime"]
     pub unsafe fn clock_settime(number_1: u32, bytes_2: *const u8) -> isize;
@@ -6495,6 +7024,39 @@ mod raw {
     #[system_call = "setsockopt_ipv6_v6only"]
     pub unsafe fn setsockopt_ipv6_v6only(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
 
+    #[system_call = "setsockopt_timestampns"]
+    pub unsafe fn setsockopt_timestampns(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
+
+    #[system_call = "setsockopt_no_check"]
+    pub unsafe fn setsockopt_no_check(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
+
+    #[system_call = "setsockopt_busy_poll"]
+    pub unsafe fn setsockopt_busy_poll(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
+
+    #[system_call = "setsockopt_incoming_cpu"]
+    pub unsafe fn setsockopt_incoming_cpu(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
+
+    #[system_call = "setsockopt_notsent_lowat"]
+    pub unsafe fn setsockopt_notsent_lowat(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
+
+    #[system_call = "setsockopt_ip_recverr"]
+    pub unsafe fn setsockopt_ip_recverr(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
+
+    #[system_call = "setsockopt_ipv6_mtu_discover"]
+    pub unsafe fn setsockopt_ipv6_mtu_discover(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
+
+    #[system_call = "setsockopt_ipv6_recverr"]
+    pub unsafe fn setsockopt_ipv6_recverr(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
+
+    #[system_call = "setsockopt_ipv6_recvpktinfo"]
+    pub unsafe fn setsockopt_ipv6_recvpktinfo(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
+
+    #[system_call = "setsockopt_ipv6_dontfrag"]
+    pub unsafe fn setsockopt_ipv6_dontfrag(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
+
+    #[system_call = "setsockopt_ipv6_recvtclass"]
+    pub unsafe fn setsockopt_ipv6_recvtclass(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
+
     #[system_call = "setsockopt_linger"]
     pub unsafe fn setsockopt_linger(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
 
@@ -6581,6 +7143,42 @@ mod raw {
 
     #[system_call = "getsockopt_ipv6_v6only"]
     pub unsafe fn getsockopt_ipv6_v6only(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+
+    #[system_call = "getsockopt_timestampns"]
+    pub unsafe fn getsockopt_timestampns(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+
+    #[system_call = "getsockopt_no_check"]
+    pub unsafe fn getsockopt_no_check(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+
+    #[system_call = "getsockopt_acceptconn"]
+    pub unsafe fn getsockopt_acceptconn(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+
+    #[system_call = "getsockopt_busy_poll"]
+    pub unsafe fn getsockopt_busy_poll(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+
+    #[system_call = "getsockopt_incoming_cpu"]
+    pub unsafe fn getsockopt_incoming_cpu(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+
+    #[system_call = "getsockopt_notsent_lowat"]
+    pub unsafe fn getsockopt_notsent_lowat(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+
+    #[system_call = "getsockopt_ip_recverr"]
+    pub unsafe fn getsockopt_ip_recverr(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+
+    #[system_call = "getsockopt_ipv6_mtu_discover"]
+    pub unsafe fn getsockopt_ipv6_mtu_discover(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+
+    #[system_call = "getsockopt_ipv6_recverr"]
+    pub unsafe fn getsockopt_ipv6_recverr(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+
+    #[system_call = "getsockopt_ipv6_recvpktinfo"]
+    pub unsafe fn getsockopt_ipv6_recvpktinfo(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+
+    #[system_call = "getsockopt_ipv6_dontfrag"]
+    pub unsafe fn getsockopt_ipv6_dontfrag(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+
+    #[system_call = "getsockopt_ipv6_recvtclass"]
+    pub unsafe fn getsockopt_ipv6_recvtclass(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
 
     #[system_call = "nanosleep"]
     pub unsafe fn nanosleep(bytes_1: *const u8, buffer_2: *mut u8) -> isize;

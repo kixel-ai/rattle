@@ -54,6 +54,26 @@ a_type_suits_its_protocol :
 unfolding call_table
 a_type_suits_its_protocol = refl
 
+-- 16 is AF_NETLINK, whose protocol 0 is NETLINK_ROUTE. 15 is NETLINK_KOBJECT_UEVENT.
+one_name_takes_routes :
+    map (takes "socket_netlink_route")
+      [ [ 16, 0x8_0003, 0 ], [ 16, 2, 0 ], [ 16, 1, 0 ], [ 16, 3, 15 ], [ 2, 2, 0 ], [ 17, 3, 0 ] ]
+    ≡ [ true, true, false, false, false, false ]
+unfolding call_table
+one_name_takes_routes = refl
+
+-- The thread and the mask's size.
+abbrev pins : (thread size : ℕ) → Bool
+pins thread size =
+    let mask = ptr (record { address = 8; provenance = no_provenance }) in
+    is_some (
+      bind (linux_calls "sched_setaffinity") λ it.
+        it.footprint (λ _. uninit) (λ _. uninit) [ int u32 (pos thread), int u32 (pos size), mask ])
+
+a_thread_pins_only_itself : [ pins 0 8, pins 1 8, pins 0 0 ] ≡ [ true, false, false ]
+unfolding call_table
+a_thread_pins_only_itself = refl
+
 abbrev sleeps_on : (clock : ℕ) → Bool
 sleeps_on clock =
     let pointer = λ (n : ℕ). ptr (record { address = n; provenance = no_provenance }) in
@@ -76,6 +96,12 @@ other_commands_have_no_name :
     ≡ [ some "fcntl_setfd", some "fcntl_getfl", none, none ]
 unfolding x86_user-specs-Proofs-Unfold-all call_table
 other_commands_have_no_name = refl
+
+a_family_picks_the_name :
+    map (seen_as Sysno.socket) [ [ 2, 1, 0 ], [ 16, 3, 0 ] ]
+    ≡ [ some "socket", some "socket_netlink_route" ]
+unfolding x86_user-specs-Proofs-Unfold-all call_table
+a_family_picks_the_name = refl
 
 -- ## Null pointers
 

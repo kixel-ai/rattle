@@ -1,0 +1,24 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! It leaves out what the machine decides, and so can run in any network.
+
+#![dialect(Rust)]
+
+use std::io;
+use std::os::linux::net::{interface_addresses, interfaces, routes};
+
+/// Each address and next hop is of an interface that exists, unless one was made or removed meanwhile.
+fn check() -> io::Result<()> {
+    let interfaces = interfaces()?;
+    println!("{}", interfaces.iter().any(|it| it.is_loopback() && it.name.as_bytes() == b"lo"));
+
+    let exists = |index: u32| interfaces.iter().any(|it| it.index == index);
+    println!("{}", interface_addresses()?.iter().all(|it| exists(it.interface)));
+    println!("{}", routes()?.iter().all(|it| it.next_hops.iter().all(|hop| exists(hop.interface))));
+    Ok(())
+}
+
+fn main() {
+    println!("{:?}", check());
+}

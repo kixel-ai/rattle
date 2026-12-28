@@ -303,8 +303,9 @@ add_parameter() {
 
 unsafety() { case $call in close | close_range | dup2 | dup3) printf 'unsafe ' ;; esac; }
 
-# Only Signals::new blocks signals, since it knows that no thread has started.
-if_private() { [ $call != rt_sigprocmask_block ] || printf "$1"; }
+# Only Signals::new blocks signals, since it knows that no thread has started. Only os::linux::net opens a
+# socket of netlink, since a message to it could change the network.
+if_private() { case $call in rt_sigprocmask_block | socket_netlink_route) printf "$1" ;; esac; }
 
 # collect FUNCTION PARAMETER..: calls the function with what the parameters add.
 collect() {

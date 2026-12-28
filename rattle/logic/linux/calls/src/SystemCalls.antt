@@ -17,7 +17,8 @@ from RattleLanguage.Syntax use u8
 from RattleLanguage.Value use Value, int, ptr
 from RattleLinux.Attributes use with_attribute
 from RattleLinux.Calls use
-    Vetted, any_arguments, command_index, command_place, commands, no_address, so_linger, vetted
+    Vetted, any_arguments, command_index, command_place, commands, no_address, only_routes,
+    so_linger, vetted
 pub from RattleLinux.Calls use Entry, allowed
 from RattleLinux.Messages use message
 from RattleLinux.Translation use Kind, call_with, kind_of, no_load, room_size
@@ -51,6 +52,12 @@ is_plain_socket (family ∷ kind ∷ protocol ∷ _) =
     let has_packets = eqb (kind % 16) 5 && eqb protocol 0 && eqb family Abi.AF_UNIX in
     is_family family && (is_stream || has_datagrams || has_packets)
 is_plain_socket _ = false
+
+-- Netlink's protocol 0 is NETLINK_ROUTE. Both types send and receive whole messages.
+abbrev pub is_route_socket : (arguments : List ℕ) → Bool
+is_route_socket (family ∷ kind ∷ protocol ∷ _) =
+    eqb family Abi.AF_NETLINK && any (eqb (kind % 16)) [ 2, 3 ] && eqb protocol 0
+is_route_socket _ = false
 
 -- A new limit could bring a signal, and the model overwrites the answer for the stack.
 abbrev pub reads_own_limit : (process resource new : ℕ) → Bool
@@ -127,6 +134,8 @@ may_pass Sysno.mq_open (flags ∷ mode ∷ _) = has_flag flags 0x40 || eqb mode 
 -- A process may close itself to debuggers, but not open itself again.
 may_pass Sysno.prctl (option ∷ value ∷ _) = not (eqb option Abi.PR_SET_DUMPABLE) || eqb value 0
 may_pass Sysno.setpriority (which ∷ who ∷ _) = eqb which 0 && eqb who 0  -- the calling thread
+-- The calling thread, and at least one byte of processors.
+may_pass Sysno.sched_setaffinity (thread ∷ size ∷ _) = eqb thread 0 && ltb 0 size
 may_pass Sysno.splice (_ ∷ _ ∷ _ ∷ _ ∷ size ∷ _) = ltb 0 size
 may_pass Sysno.tee (_ ∷ _ ∷ size ∷ _) = ltb 0 size
 may_pass Sysno.select (count ∷ _) = is_plain_select count 0
@@ -249,13 +258,19 @@ has_no_address it = elim (find (λ (own : Vetted). same_name own.0 it.0) vetted)
   | _ ↦ false
 ]
 
+-- `socket` takes the families that no other name does, as far as its test allows.
+abbrev pub command_length : Entry → ℕ
+command_length (name, Sysno.socket) = cond (same_name name "socket") 0 1
+command_length (_, call) = (command_place call).1
+
 abbrev pub has_whole_command : Entry → Bool
-has_whole_command it = eqb (length (command_of it.0)) (command_place it.1).1
+has_whole_command it = eqb (length (command_of it.0)) (command_length it)
 
 abbrev pub passes_own_test : Entry → (six_arguments : List ℕ) → Bool
 passes_own_test it = elim (find (λ (own : Vetted). same_name own.0 it.0) vetted) [
   | some (_, _, any_arguments) ↦ λ _. true
   | some (_, _, no_address) ↦ may_pass_no_address it.1
+  | some (_, _, only_routes) ↦ is_route_socket
   | _ ↦ may_pass it.1
 ]
 

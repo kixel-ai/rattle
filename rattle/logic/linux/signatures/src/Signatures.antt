@@ -45,6 +45,10 @@ is_plain_socket argument =
     let has_packets = eqb (argument 1 % 16) 5 && eqb (argument 2) 0 && eqb (argument 0) 1 in
     any (eqb (argument 0)) [ 1, 2, 10 ] && (is_stream || has_datagrams || has_packets)
 
+abbrev pub is_route_socket : Test
+is_route_socket argument =
+    eqb (argument 0) 16 && any (eqb (argument 1 % 16)) [ 2, 3 ] && eqb (argument 2) 0
+
 -- PR_SET_DUMPABLE takes only 0.
 abbrev pub stays_closed : Test
 stays_closed argument = not (eqb (argument 0) 4) || eqb (argument 1) 0
@@ -81,6 +85,7 @@ tests = [
   ("clock_getres", λ argument. has_only (argument 0) 7),
   ("socket", is_plain_socket),
   ("socketpair", is_plain_socket),
+  ("socket_netlink_route", is_route_socket),
   ("sendto",
       λ argument.
         has_only (argument 2) 0x7bff_ffef
@@ -125,11 +130,24 @@ tests = [
   ("getsockopt_ipv6_multicast_hops", has_room 3),
   ("getsockopt_ipv6_multicast_loop", has_room 3),
   ("getsockopt_ipv6_v6only", has_room 3),
+  ("getsockopt_timestampns", has_room 3),
+  ("getsockopt_no_check", has_room 3),
+  ("getsockopt_acceptconn", has_room 3),
+  ("getsockopt_busy_poll", has_room 3),
+  ("getsockopt_incoming_cpu", has_room 3),
+  ("getsockopt_notsent_lowat", has_room 3),
+  ("getsockopt_ip_recverr", has_room 3),
+  ("getsockopt_ipv6_mtu_discover", has_room 3),
+  ("getsockopt_ipv6_recverr", has_room 3),
+  ("getsockopt_ipv6_recvpktinfo", has_room 3),
+  ("getsockopt_ipv6_dontfrag", has_room 3),
+  ("getsockopt_ipv6_recvtclass", has_room 3),
   ("lsm_list_modules", has_room 0),
   ("recvfrom", λ argument. has_only (argument 2) 0x7dff_ffde && has_room 3 argument),
   ("clock_nanosleep",
       λ argument. has_only (argument 0) 7 && (eqb (argument 1) 0 || eqb (argument 3) 0)),
   ("setpriority", λ argument. eqb (argument 0) 0 && eqb (argument 1) 0),
+  ("sched_setaffinity", λ argument. eqb (argument 0) 0 && ltb 0 (argument 1)),
   ("epoll_pwait", λ argument. eqb (argument 3) 0),
   ("epoll_pwait2", λ argument. eqb (argument 3) 0),
   ("rt_sigprocmask_block",

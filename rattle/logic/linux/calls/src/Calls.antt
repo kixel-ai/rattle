@@ -21,6 +21,8 @@ pub data Arguments : Type 0 where
   any_arguments tested : Arguments
   -- The name is for a call whose address is null, and comes before that call's usual name.
   no_address : Arguments
+  -- The name is for a socket that asks Linux about its network, and comes before `socket`.
+  only_routes : Arguments
 
 abbrev pub Vetted : Type 0
 Vetted = String × Sysno × Arguments
@@ -168,6 +170,11 @@ vetted = [
   ("shutdown", Sysno.shutdown, any_arguments),
   ("bind", Sysno.bind, any_arguments),
   ("connect", Sysno.connect, any_arguments),
+  -- With CAP_NET_ADMIN, a message to this one could also change a device, or load a module for one. The
+  -- theorem assumes that none does, and no proof checks a message. So std keeps the call and its
+  -- descriptor to itself, and sends only RTM_GETLINK, RTM_GETADDR and RTM_GETROUTE. That is no
+  -- guarantee against a program that guesses the number, as with any other descriptor.
+  ("socket_netlink_route", Sysno.socket, only_routes),
   ("socket", Sysno.socket, tested),
   ("socketpair", Sysno.socketpair, tested),
   ("accept", Sysno.accept, tested),
@@ -232,6 +239,10 @@ vetted = [
   ("setsid", Sysno.setsid, any_arguments),
   -- Even the lowest priority gets some time.
   ("setpriority", Sysno.setpriority, tested),
+  -- Only for the calling thread. It gets less time if it shares its processors, but the fair policies
+  -- still give it some. Under a real-time policy it can starve another thread, as it already could,
+  -- and the theorem assumes that no thread is starved.
+  ("sched_setaffinity", Sysno.sched_setaffinity, tested),
   -- These change settings of the machine that the theorem doesn't use. A wait may time out after
   -- any time.
   ("clock_settime", Sysno.clock_settime, any_arguments),
@@ -317,6 +328,19 @@ vetted = [
   ("setsockopt_ipv6_add_membership", Sysno.setsockopt, any_arguments),
   ("setsockopt_ipv6_drop_membership", Sysno.setsockopt, any_arguments),
   ("setsockopt_ipv6_v6only", Sysno.setsockopt, any_arguments),
+  -- These ask for more about a packet, or tune how packets are sent and received. Queued errors come
+  -- by `recvmsg`, and no signal.
+  ("setsockopt_timestampns", Sysno.setsockopt, any_arguments),
+  ("setsockopt_no_check", Sysno.setsockopt, any_arguments),
+  ("setsockopt_busy_poll", Sysno.setsockopt, any_arguments),
+  ("setsockopt_incoming_cpu", Sysno.setsockopt, any_arguments),
+  ("setsockopt_notsent_lowat", Sysno.setsockopt, any_arguments),
+  ("setsockopt_ip_recverr", Sysno.setsockopt, any_arguments),
+  ("setsockopt_ipv6_mtu_discover", Sysno.setsockopt, any_arguments),
+  ("setsockopt_ipv6_recverr", Sysno.setsockopt, any_arguments),
+  ("setsockopt_ipv6_recvpktinfo", Sysno.setsockopt, any_arguments),
+  ("setsockopt_ipv6_dontfrag", Sysno.setsockopt, any_arguments),
+  ("setsockopt_ipv6_recvtclass", Sysno.setsockopt, any_arguments),
   -- Only to turn it off, or to a time of 0.
   ("setsockopt_linger", Sysno.setsockopt, tested),
   -- These only ask, though SO_ERROR also clears the error. SO_PEERPIDFD would give a descriptor.
@@ -348,6 +372,18 @@ vetted = [
   ("getsockopt_ipv6_multicast_hops", Sysno.getsockopt, tested),
   ("getsockopt_ipv6_multicast_loop", Sysno.getsockopt, tested),
   ("getsockopt_ipv6_v6only", Sysno.getsockopt, tested),
+  ("getsockopt_timestampns", Sysno.getsockopt, tested),
+  ("getsockopt_no_check", Sysno.getsockopt, tested),
+  ("getsockopt_acceptconn", Sysno.getsockopt, tested),
+  ("getsockopt_busy_poll", Sysno.getsockopt, tested),
+  ("getsockopt_incoming_cpu", Sysno.getsockopt, tested),
+  ("getsockopt_notsent_lowat", Sysno.getsockopt, tested),
+  ("getsockopt_ip_recverr", Sysno.getsockopt, tested),
+  ("getsockopt_ipv6_mtu_discover", Sysno.getsockopt, tested),
+  ("getsockopt_ipv6_recverr", Sysno.getsockopt, tested),
+  ("getsockopt_ipv6_recvpktinfo", Sysno.getsockopt, tested),
+  ("getsockopt_ipv6_dontfrag", Sysno.getsockopt, tested),
+  ("getsockopt_ipv6_recvtclass", Sysno.getsockopt, tested),
   -- These only wait, and use no signal.
   ("nanosleep", Sysno.nanosleep, any_arguments),
   ("clock_nanosleep", Sysno.clock_nanosleep, tested),
@@ -423,6 +459,7 @@ commands = [
   ("epoll_ctl_mod", [ 3 ]),
   ("rt_sigprocmask_block", [ 0 ]),
   ("signalfd4", [ 0xffff_ffff ]),  -- a new descriptor
+  ("socket_netlink_route", [ Abi.AF_NETLINK ]),
   ("setsockopt_reuseaddr", [ Abi.SOL_SOCKET, 2 ]),
   ("setsockopt_broadcast", [ Abi.SOL_SOCKET, 6 ]),
   ("setsockopt_keepalive", [ Abi.SOL_SOCKET, 9 ]),
@@ -450,6 +487,17 @@ commands = [
   ("setsockopt_ipv6_add_membership", [ Abi.SOL_IPV6, 20 ]),
   ("setsockopt_ipv6_drop_membership", [ Abi.SOL_IPV6, 21 ]),
   ("setsockopt_ipv6_v6only", [ Abi.SOL_IPV6, 26 ]),
+  ("setsockopt_timestampns", [ Abi.SOL_SOCKET, 35 ]),
+  ("setsockopt_no_check", [ Abi.SOL_SOCKET, 11 ]),
+  ("setsockopt_busy_poll", [ Abi.SOL_SOCKET, 46 ]),
+  ("setsockopt_incoming_cpu", [ Abi.SOL_SOCKET, 49 ]),
+  ("setsockopt_notsent_lowat", [ Abi.SOL_TCP, 25 ]),
+  ("setsockopt_ip_recverr", [ Abi.SOL_IP, 11 ]),
+  ("setsockopt_ipv6_mtu_discover", [ Abi.SOL_IPV6, 23 ]),
+  ("setsockopt_ipv6_recverr", [ Abi.SOL_IPV6, 25 ]),
+  ("setsockopt_ipv6_recvpktinfo", [ Abi.SOL_IPV6, 49 ]),
+  ("setsockopt_ipv6_dontfrag", [ Abi.SOL_IPV6, 62 ]),
+  ("setsockopt_ipv6_recvtclass", [ Abi.SOL_IPV6, 66 ]),
   ("setsockopt_linger", so_linger),
   ("getsockopt_reuseaddr", [ Abi.SOL_SOCKET, 2 ]),
   ("getsockopt_type", [ Abi.SOL_SOCKET, 3 ]),
@@ -479,6 +527,18 @@ commands = [
   ("getsockopt_ipv6_multicast_hops", [ Abi.SOL_IPV6, 18 ]),
   ("getsockopt_ipv6_multicast_loop", [ Abi.SOL_IPV6, 19 ]),
   ("getsockopt_ipv6_v6only", [ Abi.SOL_IPV6, 26 ]),
+  ("getsockopt_timestampns", [ Abi.SOL_SOCKET, 35 ]),
+  ("getsockopt_no_check", [ Abi.SOL_SOCKET, 11 ]),
+  ("getsockopt_acceptconn", [ Abi.SOL_SOCKET, 30 ]),
+  ("getsockopt_busy_poll", [ Abi.SOL_SOCKET, 46 ]),
+  ("getsockopt_incoming_cpu", [ Abi.SOL_SOCKET, 49 ]),
+  ("getsockopt_notsent_lowat", [ Abi.SOL_TCP, 25 ]),
+  ("getsockopt_ip_recverr", [ Abi.SOL_IP, 11 ]),
+  ("getsockopt_ipv6_mtu_discover", [ Abi.SOL_IPV6, 23 ]),
+  ("getsockopt_ipv6_recverr", [ Abi.SOL_IPV6, 25 ]),
+  ("getsockopt_ipv6_recvpktinfo", [ Abi.SOL_IPV6, 49 ]),
+  ("getsockopt_ipv6_dontfrag", [ Abi.SOL_IPV6, 62 ]),
+  ("getsockopt_ipv6_recvtclass", [ Abi.SOL_IPV6, 66 ]),
   ("prctl_get_dumpable", [ Abi.PR_GET_DUMPABLE ]),
   ("prctl_set_dumpable", [ Abi.PR_SET_DUMPABLE ]),
   ("prctl_get_name", [ Abi.PR_GET_NAME ]),
@@ -511,6 +571,7 @@ command_place Sysno.prctl = (0, 1)
 command_place Sysno.quotactl = (0, 1)
 command_place Sysno.rt_sigprocmask = (0, 1)
 command_place Sysno.signalfd4 = (0, 1)
+command_place Sysno.socket = (0, 1)
 command_place Sysno.syslog = (0, 1)
 command_place Sysno.epoll_ctl = (1, 1)
 command_place Sysno.fcntl = (1, 1)
@@ -570,8 +631,7 @@ left_out = [
   -- It can't take O_NOCTTY, and `open` does all that it does.
   [ Sysno.creat ],
   -- With these a program could starve its own threads.
-  [ Sysno.sched_setscheduler, Sysno.sched_setattr, Sysno.sched_setparam, Sysno.sched_setaffinity,
-      Sysno.ioprio_set ],
+  [ Sysno.sched_setscheduler, Sysno.sched_setattr, Sysno.sched_setparam, Sysno.ioprio_set ],
   -- A security module may kill the process for any of these.
   [ Sysno.setuid, Sysno.setgid, Sysno.setreuid, Sysno.setregid, Sysno.setresuid, Sysno.setresgid,
       Sysno.setfsuid, Sysno.setfsgid, Sysno.setgroups ],

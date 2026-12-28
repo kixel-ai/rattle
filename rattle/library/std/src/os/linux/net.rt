@@ -1,6 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What only Linux's sockets have.
+//! What only Linux's sockets have, and what Linux says about the network.
 
+mod netlink;
+mod options;
+
+pub use netlink::{Interface, InterfaceAddress, NextHop, Prefix, Route, RouteKind};
+pub use netlink::{interface_addresses, interfaces, routes};
+pub use options::{MtuDiscovery, SockRef};
 pub use crate::os::unix::net::address::SocketAddrExt;

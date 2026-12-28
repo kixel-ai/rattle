@@ -101,24 +101,25 @@ offers_kill_child _ =
 abbrev pub known_with_children :
     (limits : CompilationConfig) → KnownHost (linux_with_children limits)
 known_with_children limits = known_with calls_with_children limits (
-    map (λ (it : Entry). call_fact limits it.0) allowed ++ [ call_fact limits "report",
-      record {
-        id = fact_for_call "spawn_child";
-        Holds = HasSystemCall "spawn_child" (
-            returns_number [ sends_string, sends_items (next_usize 1), takes_u32, takes_u32,
-                takes_u32, takes_u32 ]
-              (λ _. true) (some 2147483648));
-        proof = offers_spawn_child limits;
-      },
-      record {
-        id = fact_for_call "wait_child";
-        Holds = HasSystemCall "wait_child" (
-            returns_number [ takes_u32, takes_u32 ] (λ argument. leb (argument 1) 1)
-              (some 2147483648));
-        proof = offers_wait_child limits;
-      },
-      record {
-        id = fact_for_call "kill_child";
-        Holds = HasSystemCall "kill_child" (returns_number [ takes_u32 ] (λ _. true) (some 1));
-        proof = offers_kill_child limits;
-      } ])
+    map (λ (it : Entry). call_fact limits it.0) allowed
+    ++ [ record {
+      id = fact_for_call "spawn_child";
+      Holds = HasSystemCall "spawn_child" (
+          returns_number
+            [ sends_string, sends_items (next_usize 1), takes_u32, takes_u32, takes_u32, takes_u32 ]
+            (λ _. true) (some 2147483648));
+      proof = offers_spawn_child limits;
+    },
+        record {
+          id = fact_for_call "wait_child";
+          Holds = HasSystemCall "wait_child" (
+              returns_number [ takes_u32, takes_u32 ] (λ argument. leb (argument 1) 1)
+                (some 2147483648));
+          proof = offers_wait_child limits;
+        },
+        record {
+          id = fact_for_call "kill_child";
+          Holds = HasSystemCall "kill_child" (returns_number [ takes_u32 ] (λ _. true) (some 1));
+          proof = offers_kill_child limits;
+        },
+        call_fact limits "report" ])

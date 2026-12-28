@@ -3,20 +3,37 @@
 mod EverySignature {𝓁} where
 from Prim.Native.String use String
 from RattleDescriptions.Linking.HostFacts {𝓁} use makes_system_call
-from RattleDescriptions.Use {𝓁} use of_the_host
+from RattleDescriptions.Use {𝓁} use Host, Use, of_the_host
 from RattleLanguage.Limits use CompilationConfig
 from RattleLinux.Proofs use call_table
-from RattleLinuxHost.Host {𝓁} use linux_host
+from RattleLinuxHost.Children {𝓁} use known_with_children
+from RattleLinuxHost.Host {𝓁} use linux_host, linux_with_children
 from RattleLinuxHost.Proofs {𝓁} use known_linux
+from RattleLinuxSignatures.Shapes use shapes
 from RattleLinuxSignatures.Signatures use all_shapes, named
-from RattleStatements.Linking.Programs {𝓁} use HostFact
-from std.List use drop, map
+from RattleStatements.Linking.Programs {𝓁} use HostFact, KnownHost
+from std.List use List, [], drop, map, ◌++◌, ◌∷◌
 from std.Path use refl, ◌≡◌
 
+abbrev names_in : {A : Type 0} → List (String × A) → List String
+names_in = map λ (it : String × _). it.0
+
+abbrev assumed : List String → List Use
+assumed = map λ name. makes_system_call name (named name)
+
+abbrev proved : {host : Host} → KnownHost host → List Use
+proved {host = host} known =
+    map (λ (it : HostFact host). of_the_host it.id it.Holds) (drop 7 known.facts)
+
+-- An executable of ours has all of them but those on a child.
 every_signature : (limits : CompilationConfig)
-    → map (λ (it : String × _). makes_system_call it.0 (named it.0)) all_shapes
-      ≡ map
-          (λ (it : HostFact (linux_host limits)). of_the_host it.id it.Holds)
-          (drop 7 (known_linux limits).facts)
+    → assumed (names_in shapes ++ [ "report" ])
+      ≡ proved {host = linux_host limits} (known_linux limits)
 unfolding call_table
 every_signature _ = refl
+
+with_children : (limits : CompilationConfig)
+    → assumed (names_in all_shapes)
+      ≡ proved {host = linux_with_children limits} (known_with_children limits)
+unfolding call_table
+with_children _ = refl

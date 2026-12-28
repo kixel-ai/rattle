@@ -68,7 +68,7 @@ const CODE: (&str, &str) = (
 );
 const THM: (&str, &str) = (
     "second/src/Thm.antt",
-    "from second.Spec use Two, Good, good\nfrom first.Proof use helper\n\npub thm : (t : Two) → Good t\nthm t = helper good\n",
+    "from second.Spec use Two, Good, good\nfrom first.Proof use helper\n\npub thm : (t : Two) → Good t\nthm t = helper {A = Good t} good\n",
 );
 
 /// A project and its cache, in a folder of one test's own that is removed when the test ends.
@@ -238,7 +238,7 @@ fn a_theorem_that_is_finished_at_another_type_is_refused_above() {
     let work = begun("type", THM_HOLED);
     let other = (
         "second/src/Thm.antt",
-        "from second.Spec use Two, b, Good, good\nfrom first.Proof use helper\n\npub thm : (t : Two) → Good b\nthm t = helper good\n",
+        "from second.Spec use Two, b, Good, good\nfrom first.Proof use helper\n\npub thm : (t : Two) → Good b\nthm t = helper {A = Good b} good\n",
     );
     work.write(&[CODE, other]);
     let (status, told) = work.finishing_check();

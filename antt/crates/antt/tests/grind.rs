@@ -9559,7 +9559,7 @@ axiom Q : ℕ → ℕ → Type 0
 
 record Named (a b : ℕ) : Type 0 where
   p : P a
-  q : K p (Q a b)
+  q : K {A = P a} p (Q a b)
 
 ";
 
@@ -9911,7 +9911,7 @@ fn nested_pairs_have_one_try_with_no_fields() {
 #[test]
 fn a_record_of_named_fields_still_comes_whole() {
     let text = format!(
-        "{ONLY_NAMED}axiom whole : (a b : ℕ) → S a → (p : P a) × K p (Q a b)
+        "{ONLY_NAMED}axiom whole : (a b : ℕ) → S a → (p : P a) × K {{A = P a}} p (Q a b)
 
 axiom otherwise : (a b : ℕ) → Sig (P a) (λ _. Q a b)
 

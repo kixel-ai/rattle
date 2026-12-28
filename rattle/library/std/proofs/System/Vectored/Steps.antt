@@ -93,6 +93,14 @@ outlives_all α β γ during lasts =
     let others = outlives_both β γ during (⊑_trans lasts (meet_right α rest)) in
     (⊑_trans lasts (meet_left α rest), others.0, others.1)
 
+pub outlives_four : {κ : Lifetime} (α β γ δ during : Lifetime)
+    → κ ⊑ meet α (meet β (meet γ (meet δ during)))
+    → κ ⊑ α × κ ⊑ β × κ ⊑ γ × κ ⊑ δ
+outlives_four α β γ δ during lasts =
+    let rest = meet β (meet γ (meet δ during)) in
+    let others = outlives_all β γ δ during (⊑_trans lasts (meet_right α rest)) in
+    (⊑_trans lasts (meet_left α rest), others.0, others.1, others.2)
+
 pub as_it_was : (start : Pointer) (size : ℕ) → 0 < size → listed_start start size ≡ start
 as_it_was _ zero has_some = absurd (omega only has_some)
 as_it_was _ (suc _) _ = refl

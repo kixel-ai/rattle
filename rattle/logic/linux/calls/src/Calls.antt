@@ -162,8 +162,8 @@ vetted = [
   -- No call here unblocks one.
   ("rt_sigprocmask_block", Sysno.rt_sigprocmask, tested),
   ("signalfd4", Sysno.signalfd4, tested),
-  -- A socket sends only SIGPIPE unless it is given an owner. With no control data, none of these
-  -- receives a descriptor from a peer.
+  -- A socket sends only SIGPIPE unless it is given an owner. Only `recvmsg` can receive a descriptor
+  -- from a peer.
   ("listen", Sysno.listen, any_arguments),
   ("shutdown", Sysno.shutdown, any_arguments),
   ("bind", Sysno.bind, any_arguments),
@@ -377,7 +377,8 @@ vetted = [
   -- No flag that `options_in` allows sends a signal or lends the process's pages.
   ("preadv2", Sysno.preadv2, tested),
   ("pwritev2", Sysno.pwritev2, tested),
-  -- With no control data, these can't pass a descriptor. Linux drops any that the peer sends.
+  -- Their control data may pass descriptors. The descriptor table counts each that `recvmsg` receives
+  -- as a new one.
   ("recvmsg", Sysno.recvmsg, tested),
   ("sendmsg", Sysno.sendmsg, tested),
   -- These are `getxattr` and `setxattr`, from a directory.

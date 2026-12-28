@@ -91,12 +91,31 @@ an_address_is_optional :
       [ [ 128, 0 ] ]
 an_address_is_optional = (refl, refl)
 
-control_data_is_refused :
+abbrev has_control : (fills : Bool) (control : List ℕ) → Bool
+has_control fills control = is_message fills 0 ([ 0, 0, 4096, 1 ] ++ control) [ 64, 8 ]
+
+control_data_is_optional :
+    Separates (has_control true) [ [ 0, 0 ], [ 128, 24 ] ] [ [ 128, 0 ], [ 0, 24 ], [] ]
+control_data_is_optional = (refl, refl)
+
+-- It may touch the buffer, the list or the header, but not overlap one.
+control_data_is_filled_apart :
     Separates
-      (λ control. is_message true 0 ([ 0, 0, 4096, 1 ] ++ control) [ 64, 8 ])
-      [ [ 0, 0 ] ]
-      [ [ 128, 24 ], [ 128, 0 ], [ 0, 24 ], [] ]
-control_data_is_refused = (refl, refl)
+      (λ start. has_control true [ start, 24 ])
+      [ 40, 72, 4072, 4112, 8168, 8248 ]
+      [ 41, 71, 4073, 4111, 8169, 8247 ]
+control_data_is_filled_apart = (refl, refl)
+
+the_address_and_control_data_are_apart :
+    Separates
+      (λ start. is_message true 0 [ 128, 16, 4096, 1, start, 24 ] [ 64, 8 ])
+      [ 104, 144 ]
+      [ 105, 143 ]
+the_address_and_control_data_are_apart = (refl, refl)
+
+control_data_may_be_sent_from_anywhere :
+    Separates (λ start. has_control false [ start, 24 ]) [ 41, 64, 4096, 8192 ] []
+control_data_may_be_sent_from_anywhere = (refl, refl)
 
 the_header_is_not_filled :
     Separates

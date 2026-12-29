@@ -29,7 +29,7 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 `b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature` in `library/core/src/num/unsigned/carryless.rt`.
 
-`47ab9f6a9` is the first commit of [#56](https://github.com/kixel-ai/rattle/pull/56), which adds the `_relaxed` atomics and `fence`. An older compiler stops in the same way, in `library/core/src/sync/atomic/plain.rt`.
+`47ab9f6a9` is the first commit of [#56](https://github.com/kixel-ai/rattle/pull/56), which adds the `_relaxed` atomics. An older compiler stops in the same way, in `library/core/src/sync/atomic/plain.rt`.
 
 To migrate, run this from `rattle/` for each `STEP` that the table names, with an absolute path for `OLD`:
 

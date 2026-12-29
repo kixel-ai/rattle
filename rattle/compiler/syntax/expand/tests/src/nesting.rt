@@ -186,7 +186,10 @@ fn comments_in_rules_and_closure_specs_hide_no_items() {
     for arguments in ["-- }\n", "\t-- }\n", "{- -}", "1 --1", "1--1"] {
         assert_eq!(expand("{ ($($t:tt)*) => {} }", arguments), Err(Error::UnsupportedInput));
     }
-    assert_eq!(expand("{ ($x:expr) => { $x - -1 } }", "2"), Ok("2 - - 1".to_string()));
+    assert_eq!(
+        expand("{ ($x:expr) => { const A: i32 = $x - -1; } }", "2"),
+        Ok("const A : i32 = | 2 | - - 1 ;".to_string())
+    );
 }
 
 #[test]

@@ -51,21 +51,9 @@ LIMIT_ATTRIBUTES = PROOF_LIMIT_ATTRIBUTES | {
 def proof_limit_words(ctx):
     return [word for it in ctx.attr._proof_limits for word in it[_LimitInfo].words]
 
-def limit_words(ctx, step, max_type_depth = -1):
-    """Forward only the limits consumed by this step."""
-    words = []
-    for it in ctx.attr._limits:
-        name = it.label.name
-        if name == "max_type_depth":
-            if max_type_depth >= 0:
-                words += ["--max-type-depth", str(max_type_depth)]
-                continue
-        elif step in ("object", "link", "imports", "export", "typing", "verdict"):
-            continue
-        elif step == "interpret":
-            if not name.startswith("max_interpreted_"):
-                continue
-        elif name == "max_interpreted_steps":
-            continue
-        words += it[_LimitInfo].words
-    return words
+def limit_words(ctx, max_type_depth = -1):
+    """A `max_type_depth` that isn't negative takes the place of the build's."""
+    if max_type_depth < 0:
+        return [word for it in ctx.attr._limits for word in it[_LimitInfo].words]
+    others = [it for it in ctx.attr._limits if it.label.name != "max_type_depth"]
+    return [word for it in others for word in it[_LimitInfo].words] + ["--max-type-depth", str(max_type_depth)]

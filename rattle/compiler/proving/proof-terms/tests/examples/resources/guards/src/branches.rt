@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Branches that change which locks are held.
+//! Branches that change which locks are held. Each has to release what it took.
 
 use std::sync::{Leveled, Mutex};
 
@@ -11,14 +11,17 @@ pub fn maybe_released(mutex: &Mutex<u8, Leveled>, early: bool, later: bool) {
     if early {
         guard.unlock();
     } else if later {
+        *guard = 2;
+        guard.unlock();
+    } else {
         guard.unlock();
     }
 }
 
 pub fn maybe_taken(mutex: &Mutex<u8, Leveled>, wanted: bool) {
-    let _guard;
     if wanted {
-        _guard = mutex.lock();
+        let guard = mutex.lock();
+        guard.unlock();
     }
 }
 
@@ -29,43 +32,47 @@ pub fn taken_again(mutex: &Mutex<u8, Leveled>, pause: bool) {
         guard = mutex.lock();
     }
     *guard = 1;
+    guard.unlock();
 }
 
 pub fn either(left: &Mutex<u8, Leveled>, right: &Mutex<u8, Leveled>, is_left: bool) {
     let mut guard = if is_left { left.lock() } else { right.lock() };
     *guard = 1;
+    guard.unlock();
 }
 
 pub fn optional(mutex: &Mutex<u8, Leveled>, wanted: bool) {
     let held = if wanted { Some(mutex.lock()) } else { None };
-    if let Some(guard) = held {
-        guard.unlock();
+    match held {
+        Some(guard) => guard.unlock(),
+        None => {}
     }
 }
 
 pub fn maybe_outer_first(outer: &Mutex<u8, Leveled>, inner: &Mutex<u8, Leveled>, is_alone: bool)
     requires { (outer.now ≡ Some 5) × (inner.now ≡ Some 3) }
 {
-    let _first;
-    let last;
     if is_alone {
-        last = inner.lock();
+        let last = inner.lock();
+        last.unlock();
     } else {
-        _first = outer.lock();
-        last = inner.lock();
+        let first = outer.lock();
+        let last = inner.lock();
+        last.unlock();
+        first.unlock();
     }
-    last.unlock();
 }
 
 pub fn backs_off(outer: &Mutex<u8, Leveled>, inner: &Mutex<u8, Leveled>, needs_both: bool)
     requires { (outer.now ≡ Some 5) × (inner.now ≡ Some 3) }
 {
-    let _first;
     let mut last = inner.lock();
     if needs_both {
         last.unlock();
-        _first = outer.lock();
+        let first = outer.lock();
         last = inner.lock();
+        first.unlock();
     }
     *last = 1;
+    last.unlock();
 }

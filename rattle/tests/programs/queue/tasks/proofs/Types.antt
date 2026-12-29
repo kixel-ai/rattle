@@ -15,7 +15,7 @@ from Rattle.tasks.crate.proofs.Queue {𝓁} use
 from Rattle.tasks.crate.proofs.Steps {𝓁} use partly
 use Rattle.tasks.specs as specs
 from Rattle.tasks.specs.Jobs use Holder, Jobs, a_task
-from Rattle.tasks.specs.Queue use AreNames, HasNoLevel, holder_in, names_from, queue_model
+from Rattle.tasks.specs.Queue use AreNames, holder_in, names_from, queue_model
 from Rattle.tasks.specs.Task use
     Tasks, boxed, call_once, drop_members, items, node_source, task_source
 from Rattle.tasks.specs.Workers use Names, Worker, fduty, fholder
@@ -89,22 +89,6 @@ pub record Scene : Type (𝓁 + 1) where
 abbrev ghosts_of : Name → Name
 ghosts_of T = only_fixed (arg_0 (dyn_parts T))
 
-abbrev pub the_lock : ChangingContract
-the_lock = std_contracts.sync-mutex-impl-Mutex-T-Leveled-lock-locking
-
-abbrev pub calls_lock : Use
-calls_lock = calls_changing partial_only the_lock
-
-pub no_new_debt : {debt : Debt} {before after : Account}
-    → Acquires debt before after
-    → debt.is_owed ≡ false
-    → before ≡ after
-no_new_debt {debt} {before} it is_free =
-    let account = λ (is_owed : Bool). record before {
-      owes = cond is_owed (obligation_for debt ∷ before.owes) before.owes;
-    } in
-    ap account (sym is_free) ∙ it.owes_it
-
 -- The members of `BoxDyn`'s `Drop`, for a task that is read as its model.
 abbrev pub task_drop : core.ops-Drop-Members {𝓁, 𝓁} Model
 task_drop =
@@ -167,7 +151,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     abbrev pub lock_name : Names → Name
     lock_name q =
         (std_contracts.sync-mutex-Mutex-source S.declarations (pending_source q)
-          (std_contracts.sync-mutex-Leveled-source S.declarations)).name
+          (std_contracts.sync-mutex-Unleveled-source S.declarations)).name
 
     abbrev pub guard_name : Names → Lifetime → Name
     guard_name q κ =
@@ -184,7 +168,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       pub lock_argument : (q : Names) (κ : Lifetime) (p : Pointer)
           → let c = concrete_of queue_name in
             has_lock c lock_name q p κ
-            ⊢ exists λ (z : (m : Model) × IsPlace c p × HasNoLevel m).
+            ⊢ exists λ (z : (m : Model) × IsPlace c p).
               own (Ref κ (lock_name q)) z.0 (ptr (field_pointer c 0 0 p))
       lock_argument q κ p =
           first _
@@ -212,25 +196,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (record { satisfied = by_fact within },
                 (record { satisfied = by_fact (pending_lives q) }, tt))))
 
-      -- With no level, `lock` leaves no debt, so it is called like any other function.
-      pub locks : (q : Names) (κ : Lifetime) (may : Builtin → Bool) (floor : Floor)
-          → UseHolds G 0 calls_lock
-          → κ ⊑ it.a
-          → let g : the_lock.function.Generics = record { T = pending_source q; T-lives = it.a } in
-            Declared (callee_at the_lock.function S.declarations g) (
-              row_at
-                (unchanging
-                  (the_lock.function.at_generics S.declarations g).callable
-                  (the_lock.change S.declarations g))
-                (partly may)
-                (record floor { during = κ }))
-      locks q κ may floor offer within =
-          let at_call = record floor { during = κ } in
-          called_unchanging G the_lock partial_only
-            (record { T = pending_source q; T-lives = it.a }) (partly may) at_call at_call offer tt
-            (record { satisfied = by_fact within },
-              (record { satisfied = by_fact (pending_lives q) }, tt))
-            (refl, same_floor at_call)
+      -- What `lock` asks.
+      pub lock_lasts : (q : Names) (floor : Floor)
+          → floor.during ⊑ it.a
+          → AreMet G false floor [
+              lasts_the_call it.a,
+              relaxed (throughout it.a) (lasts_the_call (life_in (pending_source q).name)),
+            ]
+      lock_lasts q _ within =
+          (record { satisfied = by_fact within },
+            (record { satisfied = by_fact (pending_lives q) }, tt))
 
       mod _ (defines : UseHolds G 0 contracts.Queue-ownership) where
         pub looking : (κ : Lifetime) (τ : Token) (m : Model) (v : Value)

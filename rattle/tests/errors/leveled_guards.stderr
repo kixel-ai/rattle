@@ -1,0 +1,69 @@
+error: a value that can't be dropped is lost here; pass it on, or give its type `Drop` by a derive or a bound
+ --> leveled_guards.rt:9:18
+  |
+9 |     let _guard = mutex.lock();
+  |                  ^^^^^^^^^^^^
+note: the value is at leveled_guards.rt:9:9
+  |
+9 |     let _guard = mutex.lock();
+  |         ^^^^^^
+
+error: `LeveledMutexGuard<u8>` doesn't implement `Drop`
+  --> leveled_guards.rt:13:5
+   |
+13 |     drop(mutex.lock());
+   |     ^^^^^^^^^^^^^^^^^^
+
+error: `Option<LeveledMutexGuard<u8>>` doesn't implement `Drop`, since `LeveledMutexGuard<u8>` doesn't implement `Drop`
+  --> leveled_guards.rt:17:5
+   |
+17 |     drop(Some(mutex.lock()));
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: a value that can't be dropped is lost here; pass it on, or give its type `Drop` by a derive or a bound
+  --> leveled_guards.rt:21:21
+   |
+21 |     *mutex.lock() = 1;
+   |                     ^
+note: the value is at leveled_guards.rt:21:6
+   |
+21 |     *mutex.lock() = 1;
+   |      ^^^^^^^^^^^^
+
+error: a value that can't be dropped is lost here; pass it on, or give its type `Drop` by a derive or a bound
+  --> leveled_guards.rt:27:9
+   |
+27 |         return;
+   |         ^^^^^^
+note: the value is at leveled_guards.rt:25:9
+   |
+25 |     let guard = mutex.lock();
+   |         ^^^^^
+
+error: a value that can't be dropped is lost here; pass it on, or give its type `Drop` by a derive or a bound
+  --> leveled_guards.rt:33:16
+   |
+33 |     *lock.read()
+   |                ^
+note: the value is at leveled_guards.rt:33:6
+   |
+33 |     *lock.read()
+   |      ^^^^^^^^^^^
+
+error: `LeveledRwLockWriteGuard<u8>` doesn't implement `Drop`
+  --> leveled_guards.rt:37:5
+   |
+37 |     drop(lock.write());
+   |     ^^^^^^^^^^^^^^^^^^
+
+error: a value that can't be dropped is lost here; pass it on, or give its type `Drop` by a derive or a bound
+  --> leveled_guards.rt:44:5
+   |
+44 |     pause().await;
+   |     ^^^^^^^^^^^^^
+note: the value is at leveled_guards.rt:43:9
+   |
+43 |     let guard = mutex.lock();
+   |         ^^^^^
+
+found 8 errors

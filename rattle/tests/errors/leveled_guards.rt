@@ -1,0 +1,48 @@
+// Copyright 2026 Open Rattle contributors
+// SPDX-License-Identifier: Apache-2.0
+
+// The guard of a leveled lock is linear, so each path has to unlock it.
+
+use std::sync::{Leveled, Mutex, RwLock};
+
+pub fn lost(mutex: &Mutex<u8, Leveled>) {
+    let _guard = mutex.lock();
+}
+
+pub fn dropped(mutex: &Mutex<u8, Leveled>) {
+    drop(mutex.lock());
+}
+
+pub fn in_an_option(mutex: &Mutex<u8, Leveled>) {
+    drop(Some(mutex.lock()));
+}
+
+pub fn temporary(mutex: &Mutex<u8, Leveled>) {
+    *mutex.lock() = 1;
+}
+
+pub fn returns_early(mutex: &Mutex<u8, Leveled>, early: bool) {
+    let guard = mutex.lock();
+    if early {
+        return;
+    }
+    guard.unlock();
+}
+
+pub fn read(lock: &RwLock<u8, Leveled>) -> u8 {
+    *lock.read()
+}
+
+pub fn written(lock: &RwLock<u8, Leveled>) {
+    drop(lock.write());
+}
+
+async fn pause() {}
+
+pub async fn across_an_await(mutex: &Mutex<u8, Leveled>) {
+    let guard = mutex.lock();
+    pause().await;
+    guard.unlock();
+}
+
+fn main() {}

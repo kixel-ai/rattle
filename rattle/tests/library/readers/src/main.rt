@@ -11,7 +11,9 @@ fn get(slot: &RwLock<u8, Leveled>) -> u8
     panics_only_if { ⊥ }
 {
     let guard = slot.read();
-    *guard
+    let value = *guard;
+    guard.unlock();
+    value
 }
 
 fn set(slot: &RwLock<u8, Leveled>, value: u8)
@@ -20,6 +22,7 @@ fn set(slot: &RwLock<u8, Leveled>, value: u8)
 {
     let mut guard = slot.write();
     *guard = value;
+    guard.unlock();
 }
 
 fn main() -> u8 {

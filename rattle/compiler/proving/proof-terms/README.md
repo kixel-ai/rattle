@@ -280,7 +280,6 @@ What is said of `unlock()` holds for any function whose spec is `releasing`.
 - In a total function, calling `unlock()` on a parameter's guard that has a level. Its `-owes_nothing` goal is false. Give the function the spec `releasing`.
 - Taking locks in order of rising level, even if every thread does. Give the first lock the higher level.
 - Inferring a closure's `total_if`. If it calls a function whose `total_if` reads `this-call.lock_limit`, write that clause on the closure too.
-- Holding a lock with a level across an `await`. Its `-owes_nothing` goal is false.
 - Branches that assign two guards with levels in opposite orders. An `-owes_nothing` goal is false. Put the first lock's guard in the same variable on each branch. A branch that takes both should also come before those that take one.
 - Calling `unlock()` in a total `async fn`, or in a function with clauses about IO. Drop a plain `Mutex`'s guard instead.
 - Calling `unlock()` in a function with starred clauses or a statement by hand. A call that forgets its `ensures*` doesn't count.

@@ -3,7 +3,6 @@
 
 -- What a `Queue` and the list behind its lock own.
 from Prim.Native.Nat use suc, zero, ℕ
-from Rattle.std.specs.Concurrency.Mutex use level_by
 from Rattle.tasks.specs.Jobs use Holder, IsIn, Jobs, a_task, a_worker, holder_of, job_of, the_caller
 from Rattle.tasks.specs.Workers use Names, fholder, fqueue
 from RattleLanguage.Types use Concrete, Declarations
@@ -81,14 +80,11 @@ queue_model q who = pair (number (holder_number who)) (names_model q)
 abbrev pub holder_in : (queue : Model) → Holder
 holder_in m = holder_of (number_of (left_of m))
 
-abbrev pub HasNoLevel : (mutex : Model) → Type 0
-HasNoLevel m = level_by (number_of m) ≡ none
-
 mod _ {𝓁} ⦃D : Declarations⦄ (Self : Concrete) (Lock : Names → Name {𝓁}) where
-  -- The mutex has no level, since its holder may drop a task, and that needn't end.
+  -- The mutex is a plain one, since its holder may drop a task, and that needn't end.
   abbrev pub fshared_lock : Names → Lifetime → Pointer → Formula {𝓁}
   fshared_lock q β p =
-      fsome ((m : Model) × IsPlace Self p × HasNoLevel m)
+      fsome ((m : Model) × IsPlace Self p)
         λ z. fshared (Lock q) β z.0 (field_pointer Self 0 0 p)
 
   abbrev pub freference : Names → Holder → Lifetime → Pointer → Formula {𝓁}

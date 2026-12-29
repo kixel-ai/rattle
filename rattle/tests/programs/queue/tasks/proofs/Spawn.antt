@@ -23,8 +23,8 @@ from Rattle.tasks.crate.proofs.Steps {𝓁} use
     end_loan, finds_anywhere, in_each, lend_for_call, open_list, part_by, partial_call,
     partial_callee, passing, place_is
 from Rattle.tasks.crate.proofs.Types {𝓁} use
-    Scene, calls_lock, drop_witness, drops_tasks, guard_lasts, guard_name, its_jobs, its_list,
-    its_task, lock_argument, lock_name, locks, looking, no_new_debt, padded, pending_source,
+    Scene, drop_witness, drops_tasks, guard_lasts, guard_name, its_jobs, its_list,
+    its_task, lock_argument, lock_lasts, lock_name, looking, padded, pending_source,
     queue_name, table_witness, task_drop, the_pending
 use Rattle.tasks.crate.src
 use Rattle.tasks.specs as specs
@@ -41,7 +41,6 @@ from RattleDescriptions.Calls use listing, partial_calls
 from RattleDescriptions.Linking.Refinement {𝓁} use has_consequence
 from RattleDescriptions.Pointers {𝓁} use Method, concrete_model, for_hidden, has_dyns
 from RattleDescriptions.Prototype {𝓁} use callable_in, prototype_name
-from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use Ty, known
 from RattleLanguage.Value use Value, ptr
 from RattleOwnership.Lifetime use ◌⊑◌
@@ -247,13 +246,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               found ← obtain "mutex" (lock_argument it G q κ p)
               addressing refl found.1
               guard ←
-                  invoking τ t (locks it G q κ limit floor (has calls_lock refl) in_queue)
+                  invoking τ t
+                    (callee std_contracts.sync-mutex-impl-Mutex-T-lock-contract
+                      (record { T = P; T-lives = it.a }) κ refl
+                      (tt, lock_lasts it G q (record floor { during = κ }) in_queue))
                     (passing κ tt [ found.0 ] [ ptr (field_pointer c 0 0 p) ]) [ "mutex" ] "guard"
                     refl (in_each 1 live) suits may
                     (alone
-                      ⨾ and_clauses λ _.
-                        also_within in_queue (asks_limited limit
-                          λ _ _. (tt, λ _ _ h. no_new_debt h.1 (h.0.lower.is_owed ∙ ap is_some found.2))))
+                      ⨾ and_clauses λ _. asks_limited limit tt)
               held_as ← obtain "guard" itself
               storing "slot" refl itself
               have [ "slot", "guard" ] [ "guard" ]

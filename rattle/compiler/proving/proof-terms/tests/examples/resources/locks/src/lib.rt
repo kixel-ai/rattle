@@ -3,7 +3,7 @@
 
 //! Locks with a level, taken one inside another, in a loop and around one, and locks with none.
 
-use std::sync::{Leveled, Mutex, MutexGuard};
+use std::sync::{Leveled, LeveledMutexGuard, Mutex};
 
 pub fn touch(mutex: &Mutex<bool, Leveled>)
     total_if { specs.MayLock mutex.now this-call.lock_limit }
@@ -75,12 +75,13 @@ pub fn endless<F: Fn()>(mutex: &Mutex<bool, Leveled>, work: &F)
     requires { (mutex.now ≡ None) × F-Fn.pre work.now tt }
 {
     loop {
-        let _guard = mutex.lock();
+        let guard = mutex.lock();
         work();
+        guard.unlock();
     }
 }
 
-pub fn kept<'a>(mutex: &'a Mutex<bool, Leveled>) -> MutexGuard<'a, bool>
+pub fn kept<'a>(mutex: &'a Mutex<bool, Leveled>) -> LeveledMutexGuard<'a, bool>
     requires { mutex.now ≡ None }
 {
     mutex.lock()
@@ -91,6 +92,7 @@ pub fn sometimes(mutex: &Mutex<bool, Leveled>, go: bool)
     total_if { go ≡ false }
 {
     if go {
-        let _guard = mutex.lock();
+        let guard = mutex.lock();
+        guard.unlock();
     }
 }

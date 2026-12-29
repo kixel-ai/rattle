@@ -7,7 +7,7 @@
 // Error: unlock-owes_nothing
 pub mod given_guard {
     #[total]
-    pub fn case(guard: std::sync::MutexGuard<'_, u8>) {
+    pub fn case(guard: std::sync::LeveledMutexGuard<'_, u8>) {
         guard.unlock()
     }
 }
@@ -50,20 +50,6 @@ pub mod shared_future {
 
     pub fn case(guard: std::sync::MutexGuard<'_, u8>) {
         share(&keep(guard))
-    }
-}
-
-// Limit: Holding a lock with a level across an `await`.
-// Error: has goals that its tactic doesn't prove
-pub mod across_await {
-    use std::sync::{Leveled, Mutex};
-
-    async fn pause() {}
-
-    pub async fn case(mutex: &Mutex<u8, Leveled>) {
-        let guard = mutex.lock();
-        pause().await;
-        guard.unlock()
     }
 }
 
@@ -121,24 +107,26 @@ pub mod opposite_orders {
     use std::sync::{Leveled, Mutex};
 
     pub fn case(left: &Mutex<u8, Leveled>, right: &Mutex<u8, Leveled>, is_left_first: bool) {
-        let _of_left;
-        let _of_right;
+        let of_left;
+        let of_right;
         if is_left_first {
-            _of_left = left.lock();
-            _of_right = right.lock();
+            of_left = left.lock();
+            of_right = right.lock();
         } else {
-            _of_right = right.lock();
-            _of_left = left.lock();
+            of_right = right.lock();
+            of_left = left.lock();
         }
+        of_left.unlock();
+        of_right.unlock();
     }
 }
 
 // Limit: The body of a function whose spec is `acquiring`.
 // Error: a function with no plain contract
 pub mod acquires {
-    use std::sync::{Leveled, Mutex, MutexGuard};
+    use std::sync::{Leveled, LeveledMutexGuard, Mutex};
 
-    pub fn case(mutex: &Mutex<u8, Leveled>) -> MutexGuard<'_, u8>
+    pub fn case(mutex: &Mutex<u8, Leveled>) -> LeveledMutexGuard<'_, u8>
         spec { λ run. acquiring (λ _ _. any_effects) (λ guard. guard.debt) (λ _ _. ⊥) run λ _ _ _. ⊤ }
     {
         mutex.lock()
@@ -148,9 +136,9 @@ pub mod acquires {
 // Limit: Under a plain contract, a call by a triple that takes on a debt and is given no guard, or that pays two.
 // Error: has goals that its tactic doesn't prove
 pub mod new_debt {
-    use std::sync::{Leveled, Mutex, MutexGuard};
+    use std::sync::{Leveled, LeveledMutexGuard, Mutex};
 
-    fn take(mutex: &Mutex<u8, Leveled>) -> MutexGuard<'_, u8>
+    fn take(mutex: &Mutex<u8, Leveled>) -> LeveledMutexGuard<'_, u8>
         spec {
             λ run. partial_triple (λ _ _ _. any_effects) (λ account _ _. account.owes ≡ []) run
               λ account _ _ result after. specs.Acquires result.debt account after
@@ -167,9 +155,9 @@ pub mod new_debt {
 // Limit: Under a plain contract, a call by a triple that takes on a debt and is given no guard, or that pays two.
 // Error: has goals that its tactic doesn't prove
 pub mod two_debts {
-    use std::sync::{Leveled, Mutex, MutexGuard};
+    use std::sync::{Leveled, LeveledMutexGuard, Mutex};
 
-    fn pay(first: MutexGuard<'_, u8>, second: MutexGuard<'_, u8>)
+    fn pay(first: LeveledMutexGuard<'_, u8>, second: LeveledMutexGuard<'_, u8>)
         spec {
             λ run. total_triple (λ _ _ _ _. panics_only_if (Lift ⊥)) (λ _ _ _ _. ⊤) run
               λ account _ first second _ after.

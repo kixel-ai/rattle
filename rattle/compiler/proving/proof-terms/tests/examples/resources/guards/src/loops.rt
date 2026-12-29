@@ -22,6 +22,7 @@ pub fn printing(mutex: &Mutex<u8, Leveled>)
         *guard = 9;
         println!("{}", *guard);
     }
+    guard.unlock();
 }
 
 /// It gives an invariant, and no measure.
@@ -33,17 +34,19 @@ pub fn last_small(mutex: &Mutex<u8, Leveled>) -> u8
     while *guard != 0 {
         last = 8;
     }
+    guard.unlock();
     last
 }
 
 /// It gives a measure, and no invariant. The outer loop is under no lock.
 pub fn pause_often<T>(mutex: &Mutex<T, Leveled>) {
     loop {
-        let _guard = mutex.lock();
+        let guard = mutex.lock();
         let mut left: u8 = 9;
         while left > 0 {
             left -= 1;
         }
+        guard.unlock();
     }
 }
 
@@ -54,4 +57,5 @@ pub fn count_down(mutex: &Mutex<u8, Leveled>, mut left: u8) {
         left -= 1;
         *guard = left;
     }
+    guard.unlock();
 }

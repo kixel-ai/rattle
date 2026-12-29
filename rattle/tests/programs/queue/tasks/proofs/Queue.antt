@@ -10,7 +10,7 @@ from Rattle.tasks.specs.Jobs use
     Drains, Holder, Jobs, a_task, a_worker, decode_queue, depth_of, entry_for, holder_of, job_of,
     the_caller
 from Rattle.tasks.specs.Queue use
-    AllReady, AreNames, HasNoLevel, fpending, fshared_lock, fwaiting, holder_in, holder_number,
+    AllReady, AreNames, fpending, fshared_lock, fwaiting, holder_in, holder_number,
     names_from, pending_definition, queue_definition, queue_model
 from Rattle.tasks.specs.Workers use
     Names, WasEmptied, Worker, fduty, fholder, fover, only_atom, seen_by, spawns_at
@@ -252,16 +252,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     -- `run` gets the mutex back with `shared_back`, once the queue's life has ended.
     pub lend_lock : (x : Model)
         → IsPlace c p
-        → HasNoLevel x
         → place (Lock q) x (field_pointer c 0 0 p)
           ⇛ has_lock [ q.life ]
             ∗ lender 0 [ q.life ] (flent_place (Lock q) whole x (field_pointer c 0 0 p))
-    lend_lock x is_place no_level =
+    lend_lock x is_place =
         lend_shared emp x (field_pointer c 0 0 p) [ q.life ] (Lock q)
         ▸ entailed (
             mono
               (alone
-                ⨾ mono (choosing _ (x, is_place, no_level) itself)
+                ⨾ mono (choosing _ (x, is_place) itself)
                     (included_statically (⊑_refl {α = [ q.life ]})))
               itself)
 

@@ -292,9 +292,9 @@ def _conditional_binary_impl(ctx):
     return [crate, DefaultInfo(executable = published, files = depset([published, listed])), OutputGroupInfo(_validation = proof.checks)]
 
 _STEP_ATTRIBUTES = LIMIT_ATTRIBUTES | {
-    "large": attr.bool(doc = "Its proving steps reserve more memory. Outside the library and the compiler, its theorem also has fewer threads."),
+    "large": attr.bool(doc = "Its proving steps reserve more memory. Large theorems outside the library may also use fewer threads."),
     "proof_megabytes": attr.int(doc = "The memory that each step of proving reserves, or only the theorem of a large crate, if that needs more than most."),
-    "threads": attr.int(doc = "Threads for each step, though proving uses at least 12. Raise it for a large crate.", default = 1),
+    "threads": attr.int(doc = "Threads for each step. Proving raises contracts, theorems and typing to per-step defaults, and this raises them further.", default = 1),
     # With cfg = "exec", Bazel would build and prove the compiler a second time.
     "_rattle": attr.label(default = "//bazel:rattle", executable = True, cfg = "target"),
 }

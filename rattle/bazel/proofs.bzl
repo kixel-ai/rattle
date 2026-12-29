@@ -33,7 +33,7 @@ ProofInfo = provider(
 
 # These steps keep few of their threads busy. Two theorems fill each other's gaps, and leave room for the
 # contracts that others wait for. The build setting can cap the resulting count for multi-agent hosts.
-_MOST_PROCESSORS = {"contracts": 2, "theorem": 5, "typing": 2}
+_MOST_PROCESSORS = {"contracts": 2, "theorem": 5, "typing": 2, "logic": 8, "verdict": 5}
 
 # A large crate's theorem needs more memory with each thread, and most of all when its proofs fail. The library's
 # fit, and the compiler's are proved on a machine with 32 GB.
@@ -321,7 +321,7 @@ def _checked_logic_impl(ctx):
     actions_for(ctx).run_shell(
         command = "\n".join(["set -e"] + lines + ['exec %s "$@"' % ctx.executable._rattle.path]),
         tools = [ctx.executable._rattle],
-        **_prover_action(ctx, "logic", logic, output, threads = 1 if ctx.attr.base else 8, arguments = proof_limit_words(ctx), inputs = bases)
+        **_prover_action(ctx, "logic", logic, output, threads = 8, arguments = proof_limit_words(ctx), inputs = bases)
     )
     return [
         DefaultInfo(files = depset([output])),

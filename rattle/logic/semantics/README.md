@@ -70,7 +70,8 @@ The type checker takes an operation on vectors at any count, but only at a concr
 - Within one static, a function or a table has one address.
 - An allocator's boxes share a block, so only a proof rules out going past the end of one, or using one after it's freed.
 - A `fetch` that adds or subtracts is one step. Any other is a compare-exchange loop, unless the target has an instruction for it, and need never end while other threads keep changing the value. The loop can read older writes than one step can, so it may race where one step wouldn't.
-- Every atomic acquires or releases, so there is no `Relaxed`, and the only fence is `SeqCst`.
+- `Relaxed` atomics are atomic without acquiring or releasing a thread's view. Acquire and release
+  accesses retain their synchronization, and fences are conservatively represented by `SeqCst`.
 - Atomics of different sizes on the same bytes race unless they are ordered.
 - `SeqCst` accesses share one global view, so they can order accesses that would race under acquire and release alone. Mixed with release stores, tests show them to be weaker than C++20's.
 - Only named operations can run out of stack or of room for witness tables: `reserve`, and allocating stack storage or a thread local. A function reserves its frame on entry, so a backend counts its helper routines' stack in the frame. Each may always abort. The compiler's theorem doesn't yet say when there is room.

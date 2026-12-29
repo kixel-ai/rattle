@@ -16,7 +16,7 @@ from RattleInstances.Program use Program, bare
 from RattleInstances.Thread use calls, chooses, reserves, returns
 from RattleLanguage.Bytes use read_number
 from RattleLanguage.Options use any, without
-from RattleLanguage.Syntax use acquire_release, seq_cst
+from RattleLanguage.Syntax use acquire_release, relaxed, seq_cst
 from RattleMachine.Fairness use MayHang, is_runnable, passed_over
 from RattleMachine.History use join
 use RattleMachine.Machine as Mir
@@ -87,10 +87,15 @@ mod _ (program : Program) (me : ThreadId) where
     by_request :
         (request : Request) (next : RequestAnswer request → Computation) (callers : List Caller)
         → CanMove (at_node (op (inl (on_world request)) next) callers)
+    by_request (atomic relaxed o pointer size) next callers =
+        by_result (atomic relaxed o pointer size) next callers 0
+          (nothing_newer world pointer size) _ refl
+          (after _ _ (atomic_goes program.declarations.target me world relaxed o pointer size)
+            λ _. finishes)
     by_request (atomic acquire_release o pointer size) next callers =
         by_result (atomic acquire_release o pointer size) next callers 0
           (nothing_newer world pointer size) _ refl
-          (after _ _ (atomic_goes program.declarations.target me world o pointer size)
+          (after _ _ (atomic_goes program.declarations.target me world acquire_release o pointer size)
             λ _. finishes)
     by_request (atomic seq_cst o pointer size) next callers =
         by_result (atomic seq_cst o pointer size) next callers 0 (nothing_newer world pointer size)

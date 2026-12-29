@@ -18,7 +18,7 @@ from RattleLanguage.MemoryOp use
     MemoryAnswer, MemoryOp, allocate_stack, free_stack, free_thread_local, load, map_pages, store,
     unmap_pages
 from RattleLanguage.Options use all, bind, is_some, only_if, without
-from RattleLanguage.Syntax use acquire_release, seq_cst
+from RattleLanguage.Syntax use Ordering, relaxed, acquire_release, seq_cst
 from RattleLanguage.Target use Endianness, Target, signed_word
 from RattleLanguage.Value use Pointer, Value, byte, fits, no_provenance, uninit
 from RattleMachine.History use
@@ -102,6 +102,12 @@ abbrev pub atomic_answer : (o : AtomicOp) (old : Bytes) → AtomicAnswer o
 atomic_answer (atomic_store _) _ = tt
 atomic_answer _ old = old
 
+-- Relaxed accesses are still atomic, but they do not acquire a published view or
+-- publish the caller's view to a later reader.
+abbrev pub transfers : Ordering → Bool
+transfers relaxed = false
+transfers _ = true
+
 -- What the machine chooses at each request. For an atomic or a wait it is the age of a message.
 abbrev pub RequestChoice : Request → Type 0
 RequestChoice (plain o) = MemoryChoice o
@@ -143,15 +149,15 @@ mod _ (target : Target) (me : ThreadId) where
     done (result.0, record world { memory = result.1; history = history; trace = trace })
 
   -- Memory always holds a location's latest message.
-  abbrev pub perform_atomic :
-      (o : AtomicOp) → Pointer → (size age : ℕ) → World → Result (Bytes × World)
-  perform_atomic o pointer size age world = do
+  abbrev pub perform_atomic_order :
+      Ordering → (o : AtomicOp) → Pointer → (size age : ℕ) → World → Result (Bytes × World)
+  perform_atomic_order order o pointer size age world = do
     current ← load_bytes world.memory pointer size size
     as_read ← required (access_at pointer size false true)
     let messages = messages_at as_read.location current world.history
     found ← message_at_age (world.history.views me) age messages
     require (not (needs_a_number o) || is_some (read_number target.endianness size found.bytes))
-    let acquired = cond (reads o) (learn me found.view world.history) world.history
+    let acquired = cond (transfers order && reads o) (learn me found.view world.history) world.history
     -- A compare-exchange needs writable memory even when it fails.
     _ ← cond (may_write o) (store_bytes world.memory pointer size size current) (done world.memory)
     elim (written target.endianness o size found.bytes) [
@@ -164,7 +170,7 @@ mod _ (target : Target) (me : ThreadId) where
         let new : Message = record {
           access = length world.history.accesses;
           bytes = overwrite (range 0 size) bytes λ _. uninit;
-          view = history.views me;
+          view = cond (transfers order) (history.views me) (λ _. false);
           is_update = reads o;
         }
         inserted ← insert_message new age messages
@@ -175,6 +181,12 @@ mod _ (target : Target) (me : ThreadId) where
               history = set_messages as_read.location inserted history;
             })
     ]
+
+  -- Existing acquire/release clients use this shorthand. Relaxed requests use the
+  -- order-aware operation above.
+  abbrev pub perform_atomic :
+      (o : AtomicOp) → Pointer → (size age : ℕ) → World → Result (Bytes × World)
+  perform_atomic = perform_atomic_order acquire_release
 
   -- A `SeqCst` read acquires what fences have published, and a write publishes as a fence does.
   -- A read publishes nothing, since x86's plain load can overtake the thread's release stores.
@@ -238,12 +250,15 @@ mod _ (target : Target) (me : ThreadId) where
     moved ← assumed mapped.0
     stored ← perform_plain (store moved new_size 1 loaded.0) tt mapped.1
     done (some moved, stored.1)
+  perform (atomic relaxed o pointer size) age world = do
+    result ← perform_atomic_order relaxed o pointer size age world
+    done (atomic_answer o result.0, result.1)
   perform (atomic acquire_release o pointer size) age world = do
     result ← perform_atomic o pointer size age world
     done (atomic_answer o result.0, result.1)
   perform (atomic seq_cst o pointer size) age world = do
     assume (skips_nothing_fenced world pointer size age)
-    result ← perform_atomic o pointer size age (before_seq_cst o world)
+    result ← perform_atomic_order seq_cst o pointer size age (before_seq_cst o world)
     done (atomic_answer o result.0,
         after_seq_cst (is_some (written target.endianness o size result.0)) result.1)
   perform (find_thread_local id size align) address world = do

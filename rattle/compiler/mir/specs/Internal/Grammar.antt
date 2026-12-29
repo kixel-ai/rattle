@@ -93,7 +93,7 @@ bulk_op =
       [ return BulkOp.CopyNonoverlapping, return BulkOp.FillBytes, return BulkOp.CompareBytes ]
 
 unfoldable pub ordering : Parser Ordering
-ordering = one_of (return Ordering.AcquireRelease) [ return Ordering.SeqCst ]
+ordering = one_of (return Ordering.Relaxed) [ return Ordering.AcquireRelease, return Ordering.SeqCst ]
 
 unfoldable pub intrinsic : Parser Intrinsic
 intrinsic = one_of (map2 Intrinsic-variants.Wide wide_op ty) [ return Intrinsic-variants.FunnelShl,

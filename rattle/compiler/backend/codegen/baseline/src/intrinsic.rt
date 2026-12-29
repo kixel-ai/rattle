@@ -235,7 +235,7 @@ impl<'a> Codegen<'a> {
                 self.atomic_scalar(ty)?.width(),
                 at(Rdi, 0),
             )),
-            Intrinsic::AtomicStore(Ordering::AcquireRelease, ty) => self.emit(Store(
+            Intrinsic::AtomicStore(Ordering::Relaxed | Ordering::AcquireRelease, ty) => self.emit(Store(
                 self.atomic_scalar(ty)?.width(),
                 at(Rdi, 0),
                 Rsi,

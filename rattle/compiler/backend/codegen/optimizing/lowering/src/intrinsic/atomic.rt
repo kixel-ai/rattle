@@ -60,7 +60,7 @@ where
             };
             load(out, w, words)
         }
-        Intrinsic::AtomicStore(Ordering::AcquireRelease, ty) => {
+        Intrinsic::AtomicStore(Ordering::Relaxed | Ordering::AcquireRelease, ty) => {
             let Some(w) = width(layouts, ty) else {
                 return decline(out, Declined::Operator);
             };

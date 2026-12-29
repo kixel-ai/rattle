@@ -24,7 +24,7 @@ from RattleLanguage.Options use all, any, bind, is_some, only_if
 from RattleLanguage.Proofs.Copying use stores_bytes
 from RattleLanguage.Proofs.Information use AreBytes
 from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Syntax use Ordering, Static, StaticId, acquire_release, seq_cst
+from RattleLanguage.Syntax use Ordering, Static, StaticId, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use Endianness, Target, address_space, signed_word
 from RattleLanguage.Value use BlockId, Byte, Pointer, Value, byte, fits, no_provenance, uninit
 from RattleMachine.History use
@@ -32,6 +32,7 @@ from RattleMachine.History use
     record_access, set_messages
 from RattleMachine.Statics use Placement, add_static, add_statics, initial_memory, value_of_constant
 from RattleMachine.World use
+    perform_atomic_order, transfers,
     RequestChoice, World, access_at, before_seq_cst, fill_buffers, may_write, needs_a_number,
     perform, perform_atomic, perform_plain, plain_access, reads, send_buffers, skips_nothing_fenced,
     start_call, written
@@ -288,7 +289,7 @@ mod _ (target : Target) (me : ThreadId) where
   abbrev Found : Bytes × World → Type 0
   Found it = InBytes it.1
 
-  mod _ (pointer : Pointer) (size age : ℕ) (world : World) (valid : InBytes world)
+  mod _ (order : Ordering) (pointer : Pointer) (size age : ℕ) (world : World) (valid : InBytes world)
       (is_update : Bool) (current : Bytes) (as_read : Access) (messages : List Message)
       (found : Message) (acquired : History) where
     abbrev finish : Option Bytes → Result (Bytes × World)
@@ -302,7 +303,7 @@ mod _ (target : Target) (me : ThreadId) where
         let new : Message = record {
           access = length world.history.accesses;
           bytes = overwrite (range 0 size) bytes λ _. uninit;
-          view = history.views me;
+          view = cond (transfers order) (history.views me) (λ _. false);
           is_update = is_update;
         }
         inserted ← insert_message new age messages
@@ -326,7 +327,7 @@ mod _ (target : Target) (me : ThreadId) where
               let new : Message = record {
                 access = length world.history.accesses;
                 bytes = overwrite (range 0 size) bytes λ _. uninit;
-                view = history.views me;
+                view = cond (transfers order) (history.views me) (λ _. false);
                 is_update = is_update;
               } in
               after_any Found (insert_message new age messages) _ λ _.
@@ -341,7 +342,7 @@ mod _ (target : Target) (me : ThreadId) where
       (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
       → InBytes world
       → WritesBytes (inl (on_world (atomic order o pointer size)))
-      → IfDone (perform_atomic target me o pointer size age world) Found
+      → IfDone (perform_atomic_order target me order o pointer size age world) Found
   atomic_has_bytes order o pointer size age world valid holds =
       after Found AreBytes (load_bytes world.memory pointer size size) _
         (load_has_bytes world.memory valid pointer size size)
@@ -360,9 +361,9 @@ mod _ (target : Target) (me : ThreadId) where
                       (done world.memory))
                     _
                     λ _.
-                      finish_has_bytes pointer size age world valid (reads o) current as_read
+                      finish_has_bytes order pointer size age world valid (reads o) current as_read
                         messages found
-                        (cond (reads o) (learn me found.view world.history) world.history)
+                        (cond (transfers order && reads o) (learn me found.view world.history) world.history)
                         (written target.endianness o size found.bytes)
                         (written_has_bytes target.endianness order o pointer size found.bytes holds)
                         is_current
@@ -478,6 +479,10 @@ mod _ (target : Target) (me : ThreadId) where
       after (Replied (atomic acquire_release o pointer size)) Found
         (perform_atomic target me o pointer size age world) _
         (atomic_has_bytes acquire_release o pointer size age world valid holds) λ _ it. (tt, it)
+  request_has_bytes (atomic relaxed o pointer size) age world valid holds =
+      after (Replied (atomic relaxed o pointer size)) Found
+        (perform_atomic_order target me relaxed o pointer size age world) _
+        (atomic_has_bytes relaxed o pointer size age world valid holds) λ _ it. (tt, it)
   request_has_bytes (atomic seq_cst o pointer size) age world valid holds =
       after_any (Replied (atomic seq_cst o pointer size))
         (assume (skips_nothing_fenced world pointer size age)) _

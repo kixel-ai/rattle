@@ -12,7 +12,7 @@ from RattleLanguage.Bytes use Bytes, from_list, overwrite, range, read_number
 from RattleLanguage.Layout.Scalars use is_byte
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp, load, map_pages, store, unmap_pages
 from RattleLanguage.Options use all, is_some
-from RattleLanguage.Syntax use acquire_release, seq_cst
+from RattleLanguage.Syntax use Ordering, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use Target, signed_word
 from RattleLanguage.Value use Pointer, Value, byte, fits, no_provenance, uninit
 from RattleMachine.History use
@@ -20,7 +20,7 @@ from RattleMachine.History use
     record_access, set_messages
 from RattleMachine.World use
     RequestChoice, World, access_at, before_seq_cst, fill_buffers, may_write, needs_a_number,
-    perform, perform_atomic, perform_plain, plain_access, reads, send_buffers, skips_nothing_fenced,
+    perform, perform_atomic_order, transfers, perform_plain, plain_access, reads, send_buffers, skips_nothing_fenced,
     start_call, written
 from RattleMemory.Memory use MemoryChoice, ThreadId, load_bytes, perform_memory, store_bytes
 from RattleMemory.Result use Result, assume, assumed, done, require, required, ◌>>=◌
@@ -67,7 +67,7 @@ mod _ (scene : Scene) where
               ])
               _ _ λ _. refl
 
-    mod _ (pointer : Pointer) (size age : ℕ) (is_update : Bool) (current : Bytes) (as_read : Access)
+    mod _ (pointer : Pointer) (size age : ℕ) (order : Ordering) (is_update : Bool) (current : Bytes) (as_read : Access)
         (messages : List Message) (found : Message) (acquired : History) where
       abbrev finish : World → Option Bytes → Result (Bytes × World)
       finish world result = elim result [
@@ -80,7 +80,7 @@ mod _ (scene : Scene) where
           let new : Message = record {
             access = length world.history.accesses;
             bytes = overwrite (range 0 size) bytes λ _. uninit;
-            view = history.views me;
+            view = cond (transfers order) (history.views me) (λ _. false);
             is_update = is_update;
           }
           inserted ← insert_message new age messages
@@ -107,7 +107,7 @@ mod _ (scene : Scene) where
                     (record {
                       access = length world.history.accesses;
                       bytes = overwrite (range 0 size) bytes λ _. uninit;
-                      view = history.views me;
+                      view = cond (transfers order) (history.views me) (λ _. false);
                       is_update = is_update;
                     })
                     age messages)
@@ -120,13 +120,13 @@ mod _ (scene : Scene) where
                         (cond (eqb age 0) bytes current) at)
                       (anyway _) λ _ _. refl
 
-    atomic_follows : (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
+    atomic_follows : (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
         → LiveWorld scene world
         → Clear scene pointer
         → Follows there
-            (perform_atomic target me o pointer size age world)
-            (perform_atomic target me o pointer size age (back scene world))
-    atomic_follows o pointer size age world live at =
+            (perform_atomic_order target me order o pointer size age world)
+            (perform_atomic_order target me order o pointer size age (back scene world))
+    atomic_follows order o pointer size age world live at =
         follows_with there (λ _. Unit) (load_bytes world.memory pointer size size) _ _ _
           (same_load scene world.memory live.0 pointer size size at) (anyway _)
           λ current _.
@@ -148,8 +148,8 @@ mod _ (scene : Scene) where
                         (store_follows scene world.memory live.0 pointer size size current at) refl)
                       (anyway _)
                       λ _ _.
-                        finish_follows pointer size age (reads o) current as_read messages found
-                          (cond (reads o) (learn me found.view world.history) world.history) world
+                        finish_follows pointer size age order (reads o) current as_read messages found
+                          (cond (transfers order && reads o) (learn me found.view world.history) world.history) world
                           (written target.endianness o size found.bytes) live at
 
     -- A plain operation, and then the rest.
@@ -260,15 +260,19 @@ mod _ (scene : Scene) where
                 λ moved is_live.
                   after_plain there (store moved new_size 1 loaded.0) tt mapped.1 _ c.1
                     (is_clear scene moved is_live, a.0) λ _ _. refl
+    request_follows (atomic relaxed o pointer size) age world live holds =
+        follows_after there there (λ _. Unit) (perform_atomic_order target me relaxed o pointer size age world) _
+          _ _ (atomic_follows relaxed o pointer size age world live (is_clear scene pointer holds.0))
+          (anyway _) λ _ _. refl
     request_follows (atomic acquire_release o pointer size) age world live holds =
-        follows_after there there (λ _. Unit) (perform_atomic target me o pointer size age world) _
-          _ _ (atomic_follows o pointer size age world live (is_clear scene pointer holds.0))
+        follows_after there there (λ _. Unit) (perform_atomic_order target me acquire_release o pointer size age world) _
+          _ _ (atomic_follows acquire_release o pointer size age world live (is_clear scene pointer holds.0))
           (anyway _) λ _ _. refl
     request_follows (atomic seq_cst o pointer size) age world live holds =
         let before = before_seq_cst target me o world in
         follows_any there (assume (skips_nothing_fenced world pointer size age)) _ _ λ _.
-          follows_after there there (λ _. Unit) (perform_atomic target me o pointer size age before)
-            _ _ _ (atomic_follows o pointer size age before live (is_clear scene pointer holds.0))
+          follows_after there there (λ _. Unit) (perform_atomic_order target me seq_cst o pointer size age before)
+            _ _ _ (atomic_follows seq_cst o pointer size age before live (is_clear scene pointer holds.0))
             (anyway _) λ _ _. refl
     request_follows (find_thread_local id size align) address world live _ =
         follows_after there (beside scene) (λ _. Unit)

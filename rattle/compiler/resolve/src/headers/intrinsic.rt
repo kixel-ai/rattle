@@ -47,7 +47,10 @@ pub(crate) fn has_its_signature(
 
 /// The result comes first. Lowering refuses a call to an intrinsic that it doesn't know.
 fn fits(name: &str, found: &[Is]) -> bool {
-    let expected: &[Is] = match name.strip_suffix("_seq_cst").unwrap_or(name) {
+    let expected: &[Is] = match name
+        .strip_suffix("_seq_cst")
+        .or_else(|| name.strip_suffix("_relaxed"))
+        .unwrap_or(name) {
         "abort" | "heap_overflow" => &[Is::Never],
         "size_of" | "align_of" => &[Is::Usize],
         "uninit" => &[Is::A],

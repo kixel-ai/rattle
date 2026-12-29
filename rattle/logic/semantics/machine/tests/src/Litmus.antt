@@ -10,7 +10,7 @@ from RattleDenotation.Operations use
 from RattleLanguage.Bytes use Bytes, number_bytes, read_number
 from RattleLanguage.MemoryOp use map_pages
 from RattleLanguage.Options use any
-from RattleLanguage.Syntax use acquire_release, seq_cst
+from RattleLanguage.Syntax use relaxed, acquire_release, seq_cst
 from RattleLanguage.Target use little_endian, x86_64
 from RattleLanguage.Value use Pointer, no_provenance
 from RattleMachine.History use empty_history
@@ -49,7 +49,7 @@ mod _ (page : Pointer) where
 
   abbrev pub run_line : ThreadId → Line → (age : ℕ) → World → Result (List ℕ × World)
   run_line me (weak o byte) age world =
-      perform x86_64 me (atomic acquire_release o (byte_at byte) 1) age world >>= λ it.
+      perform x86_64 me (atomic relaxed o (byte_at byte) 1) age world >>= λ it.
       done (answered o it.0, it.1)
   run_line me (strong o byte) age world =
       perform x86_64 me (atomic seq_cst o (byte_at byte) 1) age world >>= λ it.
@@ -93,7 +93,7 @@ same_numbers _ _ = false
 abbrev Ordering : Type 0
 Ordering = AtomicOp → (byte : ℕ) → Line
 
--- Acquire and release allow the outcome, and `SeqCst` doesn't.
+-- Relaxed allows store buffering, while sequential consistency forbids the all-zero outcome.
 abbrev OnlyIfWeak : (Ordering → List (List Line)) → (outcome : List ℕ) → Type 0
 OnlyIfWeak test outcome =
     (any (same_numbers outcome) (outcomes (test weak)) ≡ true)

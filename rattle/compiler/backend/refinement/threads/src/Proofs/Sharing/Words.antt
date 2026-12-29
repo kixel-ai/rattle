@@ -17,14 +17,14 @@ from RattleLanguage.Bytes use
     read_digits, read_number
 from RattleLanguage.Options use any, is_some
 from RattleLanguage.Proofs.Bytes use overwrite_inside, overwrite_outside
-from RattleLanguage.Syntax use Ordering, acquire_release, seq_cst
+from RattleLanguage.Syntax use Ordering, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use little_endian, x86_64
 from RattleLanguage.Value use BlockId, Byte, Pointer, Provenance, byte, uninit
 from RattleMachine.History use message_at_age, messages_at
 from RattleMachine.Thread use Caller, Computation, Thread
 from RattleMachine.World use
     World, access_at, atomic_answer, before_seq_cst, may_write, needs_a_number, perform,
-    perform_atomic, skips_nothing_fenced, written
+    perform_atomic, perform_atomic_order, skips_nothing_fenced, written
 from RattleMemory.Memory use
     Block, Memory, ThreadId, access, block_id, load_bytes, store_bytes, write_block
 from RattleMemory.Proofs.Memory use IfDone, if_done-bind
@@ -347,12 +347,12 @@ abbrev pub CanStore : Memory → Pointer → (size : ℕ) → Type 0
 CanStore memory pointer size =
     (bytes : Bytes) × (after : Memory) × (store_bytes memory pointer size size bytes ≡ done after)
 
-core_stores : (id : ThreadId) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
+core_stores : (id : ThreadId) (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
     → may_write o ≡ true
     → IfDone
-        (perform_atomic x86_64 id o pointer size age world)
+        (perform_atomic_order x86_64 id order o pointer size age world)
         λ _. CanStore world.memory pointer size
-core_stores id o pointer size age world is_write =
+core_stores id order o pointer size age world is_write =
     if_done-bind _ (load_bytes world.memory pointer size size) _ λ current _.
       if_done-bind _ (required (access_at pointer size false true)) _ λ as_read _.
         if_done-bind _
@@ -392,9 +392,9 @@ abbrev pub IsFitFor : AtomicOp → (size : ℕ) (old : Bytes) → Type 0
 IsFitFor o size old = not (needs_a_number o) || is_some (read_number little_endian size old) ≡ true
 
 core_finds_number :
-    (id : ThreadId) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
-    → IfDone (perform_atomic x86_64 id o pointer size age world) λ result. IsFitFor o size result.0
-core_finds_number id o pointer size age world =
+    (id : ThreadId) (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
+    → IfDone (perform_atomic_order x86_64 id order o pointer size age world) λ result. IsFitFor o size result.0
+core_finds_number id order o pointer size age world =
     if_done-bind _ (load_bytes world.memory pointer size size) _ λ current _.
       if_done-bind _ (required (access_at pointer size false true)) _ λ as_read _.
         if_done-bind _
@@ -424,14 +424,17 @@ answers_number :
         λ result. (found : Bytes) × (atomic_answer o found ≡ result.0) × IsFitFor o size found
 answers_number id acquire_release o pointer size age world =
     if_done-bind _ (perform_atomic x86_64 id o pointer size age world) _ λ result went.
-      (result.0, refl, when_done _ _ went (core_finds_number id o pointer size age world))
+      (result.0, refl, when_done _ _ went (core_finds_number id acquire_release o pointer size age world))
+answers_number id relaxed o pointer size age world =
+    if_done-bind _ (perform_atomic_order x86_64 id relaxed o pointer size age world) _ λ result went.
+      (result.0, refl, when_done _ _ went (core_finds_number id relaxed o pointer size age world))
 answers_number id seq_cst o pointer size age world =
     if_done-bind _ (assume (skips_nothing_fenced world pointer size age)) _ λ _ _.
       if_done-bind _
         (perform_atomic x86_64 id o pointer size age (before_seq_cst x86_64 id o world)) _
         λ result went. (result.0, refl,
           when_done _ _ went
-            (core_finds_number id o pointer size age (before_seq_cst x86_64 id o world)))
+            (core_finds_number id seq_cst o pointer size age (before_seq_cst x86_64 id o world)))
 
 -- A compare-exchange or an addition is undefined unless it finds a number.
 pub finds_number :
@@ -465,6 +468,7 @@ pub atomic_loads :
     → load_bytes world.memory pointer size size ≡ undefined
     → perform x86_64 id (atomic order o pointer size) 0 world ≡ undefined
 atomic_loads _ acquire_release _ _ _ _ never = rw never
+atomic_loads _ relaxed _ _ _ _ never = rw never
 atomic_loads _ seq_cst _ pointer size world never =
     rw (latest_skips_nothing world pointer size, never)
 
@@ -477,14 +481,17 @@ pub atomic_stores :
         λ _. CanStore world.memory pointer size
 atomic_stores id acquire_release o pointer size age world is_write =
     if_done-bind _ (perform_atomic x86_64 id o pointer size age world) _
-      λ _ went. when_done _ _ went (core_stores id o pointer size age world is_write)
+      λ _ went. when_done _ _ went (core_stores id acquire_release o pointer size age world is_write)
+atomic_stores id relaxed o pointer size age world is_write =
+    if_done-bind _ (perform_atomic_order x86_64 id relaxed o pointer size age world) _
+      λ _ went. when_done _ _ went (core_stores id relaxed o pointer size age world is_write)
 atomic_stores id seq_cst o pointer size age world is_write =
     if_done-bind _ (assume (skips_nothing_fenced world pointer size age)) _ λ _ _.
       if_done-bind _
         (perform_atomic x86_64 id o pointer size age (before_seq_cst x86_64 id o world)) _
         λ _ went.
           when_done _ _ went
-            (core_stores id o pointer size age (before_seq_cst x86_64 id o world) is_write)
+            (core_stores id seq_cst o pointer size age (before_seq_cst x86_64 id o world) is_write)
 
 pub divisor_is_positive : (size : ℕ) → 8 % size ≡ 0 → eqb size 0 ≡ false
 divisor_is_positive zero never = absurd (omega never)
@@ -617,6 +624,12 @@ access_fits _ _ atomic_load _ _ = record {
   wrote = λ _ never. never;
 }
 access_fits _ acquire_release (atomic_store new) false _ = record {
+  read = λ _ never. absurd (false≢true never);
+  write = λ _. refl;
+  unwritten = λ _ never. absurd (none-ne-some new (sym never));
+  wrote = λ _ _. refl;
+}
+access_fits _ relaxed (atomic_store new) false _ = record {
   read = λ _ never. absurd (false≢true never);
   write = λ _. refl;
   unwritten = λ _ never. absurd (none-ne-some new (sym never));

@@ -14,7 +14,7 @@ from RattleLanguage.Layout.Scalars use is_byte
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp
 from RattleLanguage.Options use all, any, bind, is_some, without
 from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Syntax use acquire_release, seq_cst
+from RattleLanguage.Syntax use Ordering, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use Target, signed_word
 from RattleLanguage.Value use Pointer, Value, byte, fits, no_provenance, uninit
 from RattleMachine.History use
@@ -24,7 +24,7 @@ from RattleMachine.Machine use is_asleep
 from RattleMachine.Thread use Caller, Thread, at_node
 from RattleMachine.World use
     RequestChoice, Sleeper, World, access_at, before_seq_cst, fill_buffers, left_asleep, may_write,
-    needs_a_number, perform, perform_atomic, perform_plain, plain_access, send_buffers,
+    needs_a_number, perform, perform_atomic_order, transfers, perform_plain, plain_access, send_buffers,
     skips_nothing_fenced, start_call
 from RattleMemory.Memory use
     Block, MemoryChoice, load_bytes, perform_memory, pointer_into, store_bytes
@@ -109,11 +109,11 @@ sleepers_in (done it) = it.1.sleepers
 sleepers_in _ = []
 
 mod _ (target : Target) (me : ℕ) where
-  abbrev message_for : AtomicOp → (size : ℕ) → World → Bytes → History → Message
-  message_for o size w bytes history = record {
+  abbrev message_for : Ordering → AtomicOp → (size : ℕ) → World → Bytes → History → Message
+  message_for order o size w bytes history = record {
     access = length w.history.accesses;
     bytes = overwrite (range 0 size) bytes λ _. uninit;
-    view = history.views me;
+    view = cond (transfers order) (history.views me) (λ _. false);
     is_update = RattleMachine.World.reads o;
   }
 
@@ -133,7 +133,7 @@ mod _ (target : Target) (me : ℕ) where
       sym (ap sleepers_in r)
 
   ending_stays :
-      (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (w : World) (after : Bytes × World)
+      (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (w : World) (after : Bytes × World)
       (current : Bytes) (as_read : Access) (found : Message) (acquired : History)
       (messages : List Message) (stored : Option Bytes)
       → elim stored as (λ _. Result (Bytes × World)) [
@@ -142,7 +142,7 @@ mod _ (target : Target) (me : ℕ) where
         | some bytes ↦ do
           _ ← insert_message found age messages
           history ← record_access me (record as_read { writes = true }) acquired
-          inserted ← insert_message (message_for o size w bytes history) age messages
+          inserted ← insert_message (message_for order o size w bytes history) age messages
           memory ← store_bytes w.memory pointer size size (cond (eqb age 0) bytes current)
           done (found.bytes,
               record w {
@@ -152,24 +152,24 @@ mod _ (target : Target) (me : ℕ) where
       ]
         ≡ done after
       → after.1.sleepers ≡ w.sleepers
-  ending_stays _ _ _ _ _ _ _ as_read _ acquired _ none p =
+  ending_stays _ _ _ _ _ _ _ _ as_read _ acquired _ none p =
       sym (ap sleepers_in (done_parts (record_access me as_read acquired) _ p).2)
-  ending_stays o pointer size age w _ current as_read found acquired messages (some bytes) p =
+  ending_stays order o pointer size age w _ current as_read found acquired messages (some bytes) p =
       let (_, _, p1) = done_parts (insert_message found age messages) _ p in
       let (history, _, p2) =
         done_parts (record_access me (record as_read { writes = true }) acquired) _ p1 in
       let (_, _, p3) =
-        done_parts (insert_message (message_for o size w bytes history) age messages) _ p2 in
+        done_parts (insert_message (message_for order o size w bytes history) age messages) _ p2 in
       sym (
         ap sleepers_in
           (done_parts (store_bytes w.memory pointer size size (cond (eqb age 0) bytes current)) _
             p3).2)
 
   atomic_stays :
-      (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (w : World) (after : Bytes × World)
-      → perform_atomic target me o pointer size age w ≡ done after
+      (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (w : World) (after : Bytes × World)
+      → perform_atomic_order target me order o pointer size age w ≡ done after
       → after.1.sleepers ≡ w.sleepers
-  atomic_stays o pointer size age w after p =
+  atomic_stays order o pointer size age w after p =
       let (current, _, p1) = done_parts (load_bytes w.memory pointer size size) _ p in
       let (as_read, _, p2) = done_parts (required (access_at pointer size false true)) _ p1 in
       let (found, _, p3) =
@@ -185,8 +185,8 @@ mod _ (target : Target) (me : ℕ) where
         done_parts
           (cond (may_write o) (store_bytes w.memory pointer size size current) (done w.memory)) _
           p4 in
-      let acquired = cond (RattleMachine.World.reads o) (learn me found.view w.history) w.history in
-      ending_stays o pointer size age w after current as_read found acquired
+      let acquired = cond (transfers order && RattleMachine.World.reads o) (learn me found.view w.history) w.history in
+      ending_stays order o pointer size age w after current as_read found acquired
         (messages_at as_read.location current w.history)
         (RattleMachine.World.written target.endianness o size found.bytes) p5
 
@@ -263,18 +263,22 @@ mod _ (target : Target) (me : ℕ) where
         ∙ plain_stays new (some address) freed.1 mapped c
         ∙ plain_stays unmap tt loaded.1 freed b
         ∙ plain_stays load tt w loaded a)
-  request_sleeps (atomic acquire_release o pointer size) age w after _ _ later p _ =
-      let (result, a, q) = done_parts (perform_atomic target me o pointer size age w) _ p in
+  request_sleeps (atomic relaxed o pointer size) age w after _ _ later p _ =
+      let (result, a, q) = done_parts (perform_atomic_order target me relaxed o pointer size age w) _ p in
       by_same me later w after.1
-        (sym (ap sleepers_in q) ∙ atomic_stays o pointer size age w result a)
+        (sym (ap sleepers_in q) ∙ atomic_stays relaxed o pointer size age w result a)
+  request_sleeps (atomic acquire_release o pointer size) age w after _ _ later p _ =
+      let (result, a, q) = done_parts (perform_atomic_order target me acquire_release o pointer size age w) _ p in
+      by_same me later w after.1
+        (sym (ap sleepers_in q) ∙ atomic_stays acquire_release o pointer size age w result a)
   request_sleeps (atomic seq_cst o pointer size) age w after _ _ later p _ =
       let (_, _, p1) = done_parts (assume (skips_nothing_fenced w pointer size age)) _ p in
       let (result, a, q) =
-        done_parts (perform_atomic target me o pointer size age (before_seq_cst target me o w)) _
+        done_parts (perform_atomic_order target me seq_cst o pointer size age (before_seq_cst target me o w)) _
           p1 in
       by_same me later w after.1 (
         sym (ap sleepers_in q)
-        ∙ atomic_stays o pointer size age (before_seq_cst target me o w) result a)
+        ∙ atomic_stays seq_cst o pointer size age (before_seq_cst target me o w) result a)
   request_sleeps (find_thread_local id size align) address w after _ _ later p _ =
       by_same me later w after.1 (
         sym (ap sleepers_in (done_parts (own_copy target me id size align address w.memory) _ p).2))

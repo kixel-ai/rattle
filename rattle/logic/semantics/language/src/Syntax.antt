@@ -141,7 +141,7 @@ pub data BulkOp : Type 0 where
   copy_bytes copy_nonoverlapping fill_bytes compare_bytes : BulkOp
 
 pub data Ordering : Type 0 where
-  acquire_release seq_cst : Ordering
+  relaxed acquire_release seq_cst : Ordering
 
 -- `Intrinsics.antt` has the operands and meaning of each.
 pub data Intrinsic : Type 0 where
@@ -155,7 +155,7 @@ pub data Intrinsic : Type 0 where
   map_pages unmap_pages remap_pages : Intrinsic
   atomic_load atomic_store swap compare_exchange : Ordering → Ty → Intrinsic
   fetch : BinaryOp → Ordering → Ty → Intrinsic  -- one step or a loop, by target
-  fence : Intrinsic  -- always `seq_cst`
+  fence : Intrinsic  -- conservatively lowered to `seq_cst`
   spawn wait wake : Intrinsic
   system_call : (name : String) → Intrinsic  -- only a backend knows its number
 

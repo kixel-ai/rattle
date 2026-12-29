@@ -11,7 +11,7 @@ from RattleDenotation.Platform use Buffer, SystemCall
 from RattleLanguage.Bytes use Bytes, from_list, overwrite, range, read_number
 from RattleLanguage.MemoryOp use MemoryOp, load, map_pages, store, unmap_pages
 from RattleLanguage.Options use all, is_some
-from RattleLanguage.Syntax use acquire_release, seq_cst
+from RattleLanguage.Syntax use Ordering, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use Target
 from RattleLanguage.Value use Byte, Pointer, Value, byte, no_provenance, uninit
 from RattleMachine.Fairness use passed_over
@@ -19,18 +19,18 @@ from RattleMachine.History use
     Access, History, Message, View, join, message_at_age, messages_at, same_location
 from RattleMachine.World use
     RequestChoice, World, access_at, after_seq_cst, before_seq_cst, fill_buffers, latest_writes,
-    needs_a_number, perform, perform_atomic, perform_plain, plain_access, reads, send_buffers,
+    needs_a_number, perform, perform_atomic_order, transfers, perform_plain, plain_access, reads, send_buffers,
     skips_nothing_fenced, start_call, written
 from RattleMemory.Memory use MemoryChoice, load_bytes
 from RattleMemory.Result use Result, assume, assumed, impossible, require, required, ◌>>=◌, ◌>>◌
 from RattleMirOptimizer.Proofs.Programs.Histories use
     Agree, Mirrors, SameMessage, SameView, agree_fence, agree_fenced, agree_learn, agree_messages,
     agree_wake, all_newer, both_access, both_done, either_way, mirrors_after, mirrors_assume,
-    mirrors_bind, next_number, renumber_messages, same_at_age, same_if, same_insert, same_join,
+    mirrors_bind, next_number, renumber_messages, same_at_age, same_empty, same_if, same_insert, same_join,
     same_messages_at, same_place, source_undefined, target_impossible, with_floor
 from native.Bool use ltb, ltb-eq-false_iff, ltb-eq-true_iff
 from native.List use drop, get_elem?-eq-none, get_or, length, take
-from std.Bool use Bool, false, not, true, ◌||◌
+from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -215,13 +215,19 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (w : World) (k : History) (agree : Agree e
             (λ new. lower_floor (both_access agree me new)) (both_done _ _ agree))
           _ _ λ h' k' after. both_done _ _ (answers _ _ k' after)
 
-    same_atomic : (o : AtomicOp) (pointer : Pointer) (size age : ℕ)
+    same_sent_view : (sync : Bool) {v v' : View} {count : ℕ}
+        → SameView e count v v'
+        → SameView e count (cond sync v (λ _. false)) (cond sync v' (λ _. false))
+    same_sent_view true same = same
+    same_sent_view false _ = same_empty
+
+    same_atomic : (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ)
         → HasAge w.history (access_at pointer size false true) age true
         → Mirrors
             (Answers e floor)
-            (perform_atomic target me o pointer size age w)
-            (perform_atomic target me o pointer size age (with_history w k))
-    same_atomic o pointer size age has_age = mirrors_after _ _ _ λ current.
+            (perform_atomic_order target me order o pointer size age w)
+            (perform_atomic_order target me order o pointer size age (with_history w k))
+    same_atomic order o pointer size age has_age = mirrors_after _ _ _ λ current.
         after_required _ _ _ λ as_read found.
           let ms = messages_at as_read.location current w.history in
           let ns = messages_at as_read.location current k in
@@ -232,7 +238,7 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (w : World) (k : History) (agree : Agree e
             λ m access view alike.
               let n = record m { access = access; view = view } in
               let acquired =
-                either_way (Agree e (length k.accesses)) (reads o) _ _ _ _
+                either_way (Agree e (length k.accesses)) (transfers order && reads o) _ _ _ _
                   (agree_learn exact me alike) exact in
               mirrors_after
                 (require
@@ -251,7 +257,7 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (w : World) (k : History) (agree : Agree e
                               (record {
                                 bytes = refl;
                                 is_update = refl;
-                                view = after.same.views me;
+                                view = same_sent_view (transfers order) (after.same.views me);
                               })
                               (sym (next_number agree), omega only after.enough) age ms ns later
                               young)
@@ -268,13 +274,13 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (w : World) (k : History) (agree : Agree e
                         answers _ _ k'
                           (with_floor after floor (omega only (agree.enough, after.enough)))))
 
-    old_atomic : (o : AtomicOp) (pointer : Pointer) (size age : ℕ)
+    old_atomic : (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ)
         → HasAge w.history (access_at pointer size false true) age false
         → Mirrors
             (Answers e floor)
-            (perform_atomic target me o pointer size age w)
-            (perform_atomic target me o pointer size 0 (with_history w k))
-    old_atomic o pointer size age old = mirrors_after _ _ _ λ current.
+            (perform_atomic_order target me order o pointer size age w)
+            (perform_atomic_order target me order o pointer size 0 (with_history w k))
+    old_atomic order o pointer size age old = mirrors_after _ _ _ λ current.
         after_required _ _ _ λ as_read found.
           too_old (w.history.views me) age (messages_at as_read.location current w.history) _ _
             ((ltb-eq-false_iff _ _).0 (old as_read current found))
@@ -381,7 +387,7 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
         by_age (true, young) = (age,
             mirrors_assume _ _ _ _ (skips_alike w k agree pointer size age young) (
               after_answer
-                (same_atomic (before_seq_cst target me o w) _ before target me o pointer size age
+                (same_atomic (before_seq_cst target me o w) _ before target me seq_cst o pointer size age
                   young)
                 _ _
                 λ old w k it.
@@ -391,7 +397,7 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
         by_age (false, old) = (0,
             mirrors_assume _ _ _ _ (λ _. none_skipped (with_history w k) pointer size _)
               (after_answer
-                (old_atomic (before_seq_cst target me o w) _ before target me o pointer size age
+                (old_atomic (before_seq_cst target me o w) _ before target me seq_cst o pointer size age
                   old)
                 _ _
                 λ old w k it.
@@ -403,11 +409,23 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
         → Decided w.history (access_at pointer size false true) age
         → Answered (atomic acquire_release o pointer size) age
     plain_atomic o pointer size age (true, young) = (age,
-        after_answer (same_atomic w k agree target me o pointer size age young) _ _
+        after_answer (same_atomic w k agree target me acquire_release o pointer size age young) _ _
           λ _ w k it. both_done _ _ (answers _ w k it),
         same_latest w k agree pointer size age young)
     plain_atomic o pointer size age (false, old) = (0,
-        after_answer (old_atomic w k agree target me o pointer size age old) _ _
+        after_answer (old_atomic w k agree target me acquire_release o pointer size age old) _ _
+          λ _ w k it. both_done _ _ (answers _ w k it),
+        λ _ q _ _. none_skipped (with_history w k) pointer size _)
+
+    relaxed_atomic : (o : AtomicOp) (pointer : Pointer) (size age : ℕ)
+        → Decided w.history (access_at pointer size false true) age
+        → Answered (atomic relaxed o pointer size) age
+    relaxed_atomic o pointer size age (true, young) = (age,
+        after_answer (same_atomic w k agree target me relaxed o pointer size age young) _ _
+          λ _ w k it. both_done _ _ (answers _ w k it),
+        same_latest w k agree pointer size age young)
+    relaxed_atomic o pointer size age (false, old) = (0,
+        after_answer (old_atomic w k agree target me relaxed o pointer size age old) _ _
           λ _ w k it. both_done _ _ (answers _ w k it),
         λ _ q _ _. none_skipped (with_history w k) pointer size _)
 
@@ -443,6 +461,9 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
         (choice, same_plain w k agree target me o choice, λ _ _ _ _. refl)
     same_request (remap_pages pointer size new_size) choice =
         (choice, same_remap pointer size new_size choice w k agree, λ _ _ _ _. refl)
+    same_request (atomic relaxed o pointer size) age =
+        relaxed_atomic o pointer size age
+          (decide_age w.history (access_at pointer size false true) age)
     same_request (atomic acquire_release o pointer size) age =
         plain_atomic o pointer size age
           (decide_age w.history (access_at pointer size false true) age)

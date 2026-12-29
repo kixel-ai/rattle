@@ -3,6 +3,51 @@
 
 # The cases of variants.sh for foreign functions.
 
+check_hosted_asm() {
+    local source=asm_identity/src/main.rt wide=x86-64-v4+vbmi2+vnni+vpopcntdq
+    local hosted=(--image "$here/assuming/assuming_image" --axiom asm_identity::htons)
+    local verdict_options=("${hosted[@]}") theorem_options=()
+
+    # Use the proved identity routine and a libc symbol already in the image.
+    with_import() {
+        edit asm_identity/BUILD.bazel '"//library/std"' ''
+        edit "$source" 'fn main' 'unsafe extern "C" { #[total] safe fn htons(x: u16) -> u16 ensures { result ≡ x % 256 * 256 + x / 256 }; } fn main'
+        edit "$source" 'same(0)' 'same((htons(1) % 256) as u8)'
+    }
+    wide_import() {
+        with_import
+        edit "$source" x86-64-v3 "$wide"
+        edit asm_identity/specs/Lib.antt 'reg, ret' $'reg, ret, vreg\nfrom RattleAssembly.WideNotation use vpdpbusd'
+        edit asm_identity/specs/Lib.antt 'ret ]' 'ret, vpdpbusd 0 1 (vreg 2) ]'
+    }
+
+    with_import
+    proves asm_identity 'calling a verified routine on the result of a C import'
+    [[ $(grep '^axiom ' "$out/asm_identity.verdict.axioms") == 'axiom asm_identity::htons, of the symbol `htons`' ]]
+    "$out/asm_identity.verdict"
+
+    with_import
+    edit "$source" $'{\n    x\n}' '{ let _side = htons(1); x }'
+    fails asm_identity 'a reference that calls foreign code' 'may only compute'
+
+    wide_import
+    proves asm_identity 'a hosted reference without AVX-512'
+    grep -q 'needs AVX-512' "$work/errors"
+
+    verdict_options+=("--processor" "$wide")
+    wide_import
+    fails asm_identity 'a hosted reference under an AVX-512 verdict' 'would run its body'
+
+    theorem_options=(--processor "$wide")
+    wide_import
+    proves asm_identity 'a hosted AVX-512 routine with a matching processor'
+    grep -qF "this verdict is for \`--processor $wide\`" "$work/errors"
+
+    verdict_options=("${hosted[@]}")
+    wide_import
+    fails asm_identity 'a hosted AVX-512 routine under a baseline verdict' 'this verdict needs'
+}
+
 check_assuming() {
     local source=assuming/src/main.rt image=(--image "$here/assuming/assuming_image")
     local verdict_options=("${image[@]}" --axiom assuming::swap_bytes --axiom 'assuming::text::*' --axiom numbers)
@@ -11,6 +56,19 @@ check_assuming() {
     proving_step theorem core --sliced "$here/core/src/lib.rt" \
         --contracts "$out/core.contracts" $(antt_files core/proofs --antt)
     cp "$out/core.theorem" "$out/core.typing"
+    check_hosted_asm
+
+    # Imported methods have MIR adapters. Only the assembled routine needs a direct call.
+    edit "$source" 'fn main' "$(sed -n '/^#\[total\]/,/^}/p' "$here/asm_identity/src/main.rt")"$'\n\nfn main'
+    edit "$source" '{ 42 }' '{ same(42) }'
+    cp "$here/asm_identity/specs/Lib.antt" "$here/assuming/specs/Lib.antt"
+    edited+=(assuming/proofs/Lib.antt)
+    sed 's/Rattle\.asm_identity/Rattle.assuming/' "$here/asm_identity/proofs/Lib.antt" > "$here/assuming/proofs/Lib.antt"
+    proves assuming 'a verified routine beside a foreign type with an imported drop'
+    rm "$here/assuming/specs/Lib.antt"
+    local status=0
+    "$out/assuming.verdict" || status=$?
+    [[ $status == 42 ]]
 
     edit $source 'second(7, 84)' 'second(8, 85)'
     proves assuming 'another dividend'

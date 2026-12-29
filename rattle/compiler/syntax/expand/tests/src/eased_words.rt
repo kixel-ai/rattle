@@ -55,6 +55,13 @@ fn each_word_is_a_name() {
 }
 
 #[test]
+fn a_minus_before_another_or_a_brace_is_code() {
+    assert_eq!(marked("a --b"), Some("a <->-b".to_string()));
+    assert_eq!(marked("op! {-}"), Some("op! {<->}".to_string()));
+    assert_eq!(marked("a - -b"), None);
+}
+
+#[test]
 fn a_word_outside_code_changes_nothing() {
     check(&[
         "// W",

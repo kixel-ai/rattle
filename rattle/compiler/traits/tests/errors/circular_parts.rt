@@ -51,6 +51,12 @@ impl Family for Fixed { type Of<Z> = Kept<Z>; }
 impl<X> Family for Kept<X> { type Of<Z> = Kept<Kept<Z>>; }
 impl<X: Family> Family for Moved<X> { type Of<Z> = Moved<X::Of<Z>>; }
 
+// A method may give a type with the same trait, which hides the impl that it has.
+trait Store { type Row; fn with(self) -> impl Store; }
+impl Store for Fixed { type Row = u8; fn with(self) -> impl Store { self } }
+impl<X: Store> Store for Kept<X> { type Row = X::Row; fn with(self) -> impl Store { Moved(self.0) } }
+impl<X: Store> Store for Moved<X> { type Row = X; fn with(self) -> impl Store { self.0.with() } }
+
 // Nor does this, but the check gives up on arguments that are parts of each other.
 struct Late;
 impl Swap for Late { type One = Late; type Two = Pair<Late, Late>; }

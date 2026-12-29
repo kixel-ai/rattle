@@ -3977,6 +3977,10 @@ mod _ (a b c : ℕ) (rule : leb a b ≡ true → c ≤ 5) where
   forward : leb a b ≡ true → c ≤ 5
   forward h = omega (arith, rule)
 
+mod _ (size : ℕ → ℕ) (fits : (x y : ℕ) → x ≤ 5 → leb (size x) y ≡ true) where
+  backward : (a b : ℕ) → a ≤ 5 → leb (size a) b ≡ true
+  backward a b h = omega (arith, fits)
+
 leb_true_iff : (m n : ℕ) → (leb m n ≡ true) ↔ (m ≤ n)
 leb_true_iff m n = omega arith
 

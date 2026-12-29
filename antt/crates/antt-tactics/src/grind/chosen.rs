@@ -499,9 +499,12 @@ impl Search<'_, '_, '_> {
                 ..key(3, &[main])
             }));
             return keys;
-        } else if (self.equated(it)).is_some_and(|two| within(&wanted, &BitSet::from_iter(two)))
-            || it.role.forward_denied().is_some()
-        {
+        } else if (self.equated(it)).is_some_and(|two| within(&wanted, &BitSet::from_iter(two))) {
+            return keys;
+        } else if it.role.forward_denied().is_some() {
+            // Try actual denials first. The other calls of the conclusion can
+            // still supply a pair whose denial follows from a constructor clash.
+            keys.extend(self.covering(c, &end, &wanted).map(|calls| key(6, &calls)));
             return keys;
         }
         let (settled, from_below) = match end.first() {
@@ -609,8 +612,8 @@ impl Search<'_, '_, '_> {
     }
 
     /// A premise `¬ P` (i.e. `P → ⊥`) whose negated statement `P` shows every non-type variable of the lemma.
-    /// Such rules (e.g. `parts_of_ne`, `parts_of_not-≤`) fire on denials in context (`asked_by_denials`), not on cross-products of
-    /// calls in their conclusion.
+    /// Such rules (e.g. `parts_of_ne`, `parts_of_not-≤`) fire on denials in context (`asked_by_denials`)
+    /// before trying cross-products of calls in their conclusion.
     fn denial_premise(&mut self, it: &Lemma) -> Option<St> {
         let mut wanted = BitSet::from_iter(it.variables());
         for k in it.variables().filter(|&k| it.args[k].a_type) {

@@ -13697,6 +13697,23 @@ by_steps = refl
 }
 
 #[test]
+fn a_covered_pair_can_supply_a_denial_by_constructor_clash() {
+    let said = report(
+        "derived-denial",
+        "
+mod _ (g : Option ℕ → ℕ) (sep : (x y : Option ℕ) → ¬ (x ≡ y) → g x + g y ≤ 10) where
+  apart : g none + g (some 1) ≤ 10
+  apart = grind (arith, sep)
+
+  same : g none + g none ≤ 10
+  same = grind (arith, sep)
+",
+    );
+    assert_eq!(said["apart"].0, "admitted", "{said:?}");
+    assert_eq!(said["same"].0, "rejected", "{said:?}");
+}
+
+#[test]
 fn an_equation_rule_can_ask_for_denials_at_the_wanted_pair() {
     let said = report(
         "ext-with-denials",

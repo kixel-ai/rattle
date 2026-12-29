@@ -90,7 +90,7 @@ if [ -n "${RATTLE_COMPILER_CACHE:-}" ]; then
     install -m 755 build/rattle "$cache_tmp/rattle"
     sha256sum "$cache_tmp/rattle" | cut -d' ' -f1 > "$cache_tmp/rattle.sha256"
     # Another worktree may have published this key while we were building.
-    mv --no-clobber --no-target-directory "$cache_tmp" "$cache_entry"
+    mv --no-clobber --no-target-directory "$cache_tmp" "$cache_entry" || [ -d "$cache_entry" ]
     rm -rf "$cache_tmp"
   else
     echo "warning: source inputs changed during bootstrap; not publishing RATTLE_COMPILER_CACHE entry" >&2

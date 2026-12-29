@@ -1,0 +1,137 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A finite map from numbers to models, and an entry for each of its keys. A map is the list of its slots, by key.
+from Prim.Native.Nat use suc, zero, ℕ
+from Rattle.core.specs.Threads.Algebra.Carrier use lifted
+from Rattle.core.specs.Threads.Algebra.Parts use Composition, Owned
+pub from Rattle.core.specs.Threads.Algebra.Slots use Slot, empty, only, same
+from Rattle.core.specs.Threads.Algebra.Slots use as_model, as_slot, both_slots, is_slot, same_model
+from RattleOwnership.Model use Model, number, pair
+from std.Bool use Bool, false, true, ◌&&◌
+from std.List use List, [], ◌∷◌
+from std.Path use ◌≡◌
+use Rattle.core.specs.Threads.Algebra.Owner as owner
+
+abbrev pub at : List Slot → ℕ → Slot
+at [] _ = empty
+at (first ∷ _) zero = first
+at (_ ∷ rest) (suc key) = at rest key
+
+abbrev pub put : ℕ → Slot → List Slot → List Slot
+put zero slot [] = [ slot ]
+put zero slot (_ ∷ rest) = slot ∷ rest
+put (suc key) slot [] = empty ∷ put key slot []
+put (suc key) slot (first ∷ rest) = first ∷ put key slot rest
+
+abbrev pub merged : List Slot → List Slot → List Slot
+merged [] b = b
+merged (x ∷ a) [] = x ∷ a
+merged (x ∷ a) (y ∷ b) = both_slots x y ∷ merged a b
+
+abbrev pub all_slots : List Slot → Bool
+all_slots [] = true
+all_slots (first ∷ rest) = is_slot first && all_slots rest
+
+-- Whether an entry's slot is that of the map.
+abbrev pub is_in : (map entry : Slot) → Bool
+is_in _ empty = true
+is_in (only m) (only n) = same_model m n
+is_in (same m) (same n) = same_model m n
+is_in _ _ = false
+
+abbrev pub covers : (map entries : List Slot) → Bool
+covers _ [] = true
+covers [] (first ∷ rest) = is_in empty first && covers [] rest
+covers (slot ∷ map) (first ∷ rest) = is_in slot first && covers map rest
+
+abbrev pub slots_model : List Slot → Model
+slots_model [] = number 0
+slots_model (first ∷ rest) = pair (as_model first) (slots_model rest)
+
+abbrev pub slots_in : Model → List Slot
+slots_in (number _) = []
+slots_in (pair first rest) = as_slot first ∷ slots_in rest
+
+abbrev pub authority : owner.Authority (List Slot) (List Slot)
+authority = record {
+  encode = slots_model;
+  decode = slots_in;
+  encode_part = slots_model;
+  decode_part = slots_in;
+  none = [];
+  op = merged;
+  is_part = all_slots;
+  fits = covers;
+}
+
+abbrev pub compose : Composition
+compose = lifted (owner.carrier authority)
+
+-- ---- What a contract says of an `Element<GhostMap>`
+
+abbrev pub map : (name : ℕ) → List Slot → Owned
+map name slots = record { name = name; part = owner.whole authority slots }
+
+abbrev pub entry : (name key : ℕ) → Slot → Owned
+entry name key slot = record { name = name; part = owner.part authority (put key slot []) }
+
+abbrev pub slots : Owned → List Slot
+slots it = owner.whole_in authority it.part
+
+abbrev pub entries : Owned → List Slot
+entries it = owner.part_in authority it.part
+
+-- The first key that a list has something at.
+abbrev pub first_key : List Slot → ℕ
+first_key [] = 0
+first_key (empty ∷ rest) = suc (first_key rest)
+first_key (_ ∷ _) = 0
+
+abbrev pub key : Owned → ℕ
+key it = first_key (entries it)
+
+abbrev pub slot : Owned → Slot
+slot it = at (entries it) (key it)
+
+abbrev pub model_in : Slot → Model
+model_in (only m) = m
+model_in (same m) = m
+model_in _ = number 0
+
+abbrev pub value : Owned → Model
+value it = model_in (slot it)
+
+abbrev pub IsMap : Owned → Type 0
+IsMap it = it ≡ map it.name (slots it)
+
+-- Its owner may change it.
+abbrev pub IsOnly : Owned → Type 0
+IsOnly it = it ≡ entry it.name (key it) (only (value it))
+
+-- It holds for good.
+abbrev pub IsFixed : Owned → Type 0
+IsFixed it = it ≡ entry it.name (key it) (same (value it))
+
+abbrev pub with_slot : (key : ℕ) → Slot → Owned → Owned
+with_slot key slot it = map it.name (put key slot (slots it))
+
+-- A map, and an entry of it whose owner may change it.
+abbrev pub AreOwned : (map entry : Owned) → Type 0
+AreOwned map entry = IsMap map × IsOnly entry × (map.name ≡ entry.name)
+
+-- ---- What its functions make of a part
+
+abbrev pub inserted : (key : ℕ) → Slot → Model → Model × Model
+inserted key slot m =
+    (owner.whole authority (put key slot (owner.whole_in authority m)), owner.part authority (put key slot []))
+
+abbrev pub replaced : (Slot → Slot) → Model → Model × Model
+replaced change m =
+    let mine = owner.part_in authority m in
+    let key = first_key mine in
+    inserted key (change (at mine key)) m
+
+abbrev pub removed : Model → Model
+removed m =
+    owner.whole authority (put (first_key (owner.part_in authority m)) empty (owner.whole_in authority m))

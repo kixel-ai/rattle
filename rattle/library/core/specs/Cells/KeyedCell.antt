@@ -6,7 +6,8 @@ mod KeyedCell {𝓁} where
 pub from Rattle.core.specs.Cells.FirstValue use FirstValue
 from Rattle.core.specs.Cells.PlainCell {𝓁} use content_in
 from RattleLanguage.Types use Concrete, Declarations
-from RattleLanguage.Value use Pointer
+from RattleLanguage.Value use Pointer, Value
+from RattleOwnership.Builtin {𝓁} use freadable
 from RattleOwnership.Formula {𝓁} use Definition, Formula, fborrow, fhere, fown, ftrue
 from RattleOwnership.Formula.Binders use fgiven, fsome
 from RattleOwnership.Formula.Forms {𝓁} use fplace
@@ -18,8 +19,13 @@ from RattleSpecs.Threads {𝓁} use fthread_cell
 from std.Option use none
 from std.Path use ◌≡◌
 
-abbrev pub owns_nothing : Definition
-owns_nothing = record { owned = λ _ _. ftrue; lent = λ _ _ _. ftrue; pinned = none }
+-- It owns nothing, and can be read through a `&`, so that it can be `Copy`.
+abbrev pub seen : (Self : Concrete) → Definition
+seen Self = record {
+  owned = λ _ _. ftrue;
+  lent = λ β _ p. fsome Value λ v. freadable Self β p v;
+  pinned = none;
+}
 
 -- The model of an entry's first field.
 abbrev pub first_in : Model → Model

@@ -1,0 +1,294 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The laws of shares by rationals.
+from Rattle.core.specs.Lemmas.Threads.Algebra.Carrier use IsCarrier, both_true, is_algebra, joined, may_become, may_split
+from Rattle.core.specs.Lemmas.Threads.Algebra.Slots use is_same_model, same_itself
+from Rattle.core.specs.Threads.Algebra.Frac use IsPartOf, IsShare, Portion, amount, both, carrier, compose, is_portion, is_some, number_in, number_model, part, plus, portion_model, share, taking, too_much, value
+from Rattle.core.specs.Threads.Algebra.Parts use IsAlgebra, IsValid, MayBecome, MaySplit, Owned, composed, is_valid
+from Rattle.core.specs.Threads.Algebra.Slots use same_model
+from Prim.Native.Nat use ℕ
+from RattleOwnership.Model use Model
+from native.Rat use add-neg, add-zero, add_assoc, add_comm, add_mono, leb, leb→≤, lowest, mk, mk-lowest, neg, total, ℚ, ≤_trans, ≤→leb, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, 𝟘, 𝟙
+from native.Rat.Dec use T
+from native.Rat.Frac use ext, frac
+from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub number_back : (q : ℚ) → number_in (number_model q) ≡ q
+number_back q =
+    ap mk (ext (frac (lowest q).plus (lowest q).minus _) (lowest q) refl refl (omega (lowest q).den-pos))
+    ∙ mk-lowest q
+
+-- ---- Order
+
+T_true : (b : Bool) → b ≡ true → T b
+T_true b e = subst T (sym e) tt
+
+true_T : (b : Bool) → T b → b ≡ true
+true_T true _ = refl
+true_T false h = absurd h
+
+pub is_positive : (q : ℚ) → is_some q ≡ true → 𝟘 < q
+is_positive q e h = no_longer (leb q 𝟘) e (true_T (leb q 𝟘) (≤→leb q 𝟘 h))
+  where
+    no_longer : (b : Bool) → not b ≡ true → b ≡ true → ⊥
+    no_longer true e _ = cc only e
+    no_longer false _ e = cc only e
+
+pub when_positive : (q : ℚ) → 𝟘 < q → is_some q ≡ true
+when_positive q h = go (leb q 𝟘) refl
+  where
+    go : (b : Bool) → leb q 𝟘 ≡ b → not b ≡ true
+    go true e = absurd (h (leb→≤ q 𝟘 (T_true (leb q 𝟘) e)))
+    go false _ = refl
+
+at_most_one : (q : ℚ) → leb q 𝟙 ≡ true → q ≤ 𝟙
+at_most_one q e = leb→≤ q 𝟙 (T_true (leb q 𝟙) e)
+
+when_at_most_one : (q : ℚ) → q ≤ 𝟙 → leb q 𝟙 ≡ true
+when_at_most_one q h = true_T (leb q 𝟙) (≤→leb q 𝟙 h)
+
+zero-add : (q : ℚ) → 𝟘 + q ≡ q
+zero-add q = add_comm 𝟘 q ∙ add-zero q
+
+-- A positive number more is more.
+pub grows : (p q : ℚ) → 𝟘 < p → q ≤ p + q
+grows p q h = subst (λ x. x ≤ p + q) (zero-add q) (add_mono 𝟘 p q (total p 𝟘 h))
+
+pub sum_positive : (p q : ℚ) → 𝟘 < p → 𝟘 < q → 𝟘 < p + q
+sum_positive p q hp hq small = hq (≤_trans q (p + q) 𝟘 (grows p q hp) small)
+
+both_some : (p q : ℚ) → is_some p ≡ true → is_some q ≡ true → is_some (p + q) ≡ true
+both_some p q hp hq = when_positive (p + q) (sum_positive p q (is_positive p hp) (is_positive q hq))
+
+cancels : (p q : ℚ) → q + (p - q) ≡ p
+cancels p q =
+    ap (λ x. q + x) (add_comm p (neg q))
+    ∙ sym (add_assoc q (neg q) p)
+    ∙ ap (λ x. x + p) (add-neg q)
+    ∙ zero-add p
+
+pub taken_apart : (p q : ℚ) → q + (p - q) ≡ p
+taken_apart = cancels
+
+pub rest_positive : (p q : ℚ) → q < p → 𝟘 < p - q
+rest_positive p q h small =
+    h (subst (λ x. x ≤ q) (add_comm (p - q) q ∙ cancels p q)
+      (subst (λ x. p - q + q ≤ x) (zero-add q) (add_mono (p - q) 𝟘 q small)))
+
+-- ---- The algebra
+
+abbrev agree : (p q : ℚ) (m n : Model) → Bool
+agree p q m n = is_some p && (is_some q && same_model m n)
+
+pub agreed : (p q : ℚ) (m n : Model) → agree p q m n ≡ true
+    → (is_some p ≡ true) × (is_some q ≡ true) × (m ≡ n)
+agreed p q m n e =
+    let (a, rest) = both_true (is_some p) _ e in
+    let (b, c) = both_true (is_some q) _ rest in
+    (a, b, is_same_model m n c)
+
+agrees : (p q : ℚ) (m n : Model) → is_some p ≡ true → is_some q ≡ true → m ≡ n → agree p q m n ≡ true
+agrees p q m n a b c =
+    ap (λ t. t && (is_some q && same_model m n)) a
+    ∙ ap (λ t. t && same_model m n) b
+    ∙ ap (λ x. same_model m x) (sym c)
+    ∙ same_itself m
+
+or_false : (b : Bool) → ¬ (b ≡ true) → b ≡ false
+or_false true never = absurd (never refl)
+or_false false _ = refl
+
+pub both_give : (p q : ℚ) (m n : Model) → agree p q m n ≡ true → both (part p m) (part q n) ≡ part (p + q) m
+both_give p q m n e = ap (λ t. cond t (part (p + q) m) too_much) e
+
+clashes : (p q : ℚ) (m n : Model) → ¬ (agree p q m n ≡ true) → both (part p m) (part q n) ≡ too_much
+clashes p q m n never = ap (λ t. cond t (part (p + q) m) too_much) (or_false _ never)
+
+after_too_much : (a : Portion) → both a too_much ≡ too_much
+after_too_much (part _ _) = refl
+after_too_much too_much = refl
+
+commute : (a b : Portion) → both a b ≡ both b a
+commute (part p m) (part q n) = go (agree p q m n) refl
+  where
+    go : (t : Bool) → agree p q m n ≡ t → both (part p m) (part q n) ≡ both (part q n) (part p m)
+    go true e =
+        let (a, b, c) = agreed p q m n e in
+        both_give p q m n e
+        ∙ (λ i. part (add_comm p q i) (c i))
+        ∙ sym (both_give q p n m (agrees q p n m b a (sym c)))
+    go false e =
+        clashes p q m n (λ f. let clash = sym e ∙ f in cc only clash)
+        ∙ sym (clashes q p n m λ f.
+            let (a, b, c) = agreed q p n m f in
+            let clash = sym e ∙ agrees p q m n b a (sym c) in
+            cc only clash)
+commute (part _ _) too_much = refl
+commute too_much (part _ _) = refl
+commute too_much too_much = refl
+
+associate : (a b c : Portion) → both (both a b) c ≡ both a (both b c)
+associate too_much _ _ = refl
+associate (part _ _) too_much _ = refl
+associate (part p m) (part q n) too_much = after_too_much _
+associate (part p m) (part q n) (part r o) = go (agree p q m n) (agree q r n o) refl refl
+  where
+    go : (s t : Bool)
+        → agree p q m n ≡ s
+        → agree q r n o ≡ t
+        → both (both (part p m) (part q n)) (part r o) ≡ both (part p m) (both (part q n) (part r o))
+    go true true e f =
+        let (a, b, c) = agreed p q m n e in
+        let (_, b', d) = agreed q r n o f in
+        ap (λ x. both x (part r o)) (both_give p q m n e)
+        ∙ both_give (p + q) r m o (agrees (p + q) r m o (both_some p q a b) b' (c ∙ d))
+        ∙ ap (λ x. part x m) (add_assoc p q r)
+        ∙ sym (both_give p (q + r) m n (agrees p (q + r) m n a (both_some q r b b') c))
+        ∙ ap (λ x. both (part p m) x) (sym (both_give q r n o f))
+    go true false e f =
+        let (_, b, c) = agreed p q m n e in
+        ap (λ x. both x (part r o)) (both_give p q m n e)
+        ∙ clashes (p + q) r m o (λ g.
+            let (_, r_is, d) = agreed (p + q) r m o g in
+            let clash = sym f ∙ agrees q r n o b r_is (sym c ∙ d) in
+            cc only clash)
+        ∙ ap (λ x. both (part p m) x) (sym (clashes q r n o λ g. let clash = sym f ∙ g in cc only clash))
+    go false true e f =
+        let (b, _, _) = agreed q r n o f in
+        ap (λ x. both x (part r o)) (clashes p q m n λ g. let clash = sym e ∙ g in cc only clash)
+        ∙ sym (clashes p (q + r) m n λ g.
+            let (a, _, c) = agreed p (q + r) m n g in
+            let clash = sym e ∙ agrees p q m n a b c in
+            cc only clash)
+        ∙ ap (λ x. both (part p m) x) (sym (both_give q r n o f))
+    go false false e f =
+        ap (λ x. both x (part r o)) (clashes p q m n λ g. let clash = sym e ∙ g in cc only clash)
+        ∙ ap (λ x. both (part p m) x) (sym (clashes q r n o λ g. let clash = sym f ∙ g in cc only clash))
+
+have_parts : (a b : Portion) → is_portion (both a b) ≡ true → is_portion b ≡ true
+have_parts too_much _ e = absurd (cc only e)
+have_parts (part _ _) too_much e = absurd (cc only e)
+have_parts (part p m) (part q n) e = go (agree p q m n) refl
+  where
+    go : (t : Bool) → agree p q m n ≡ t → is_portion (part q n) ≡ true
+    go true f =
+        let (a, b, _) = agreed p q m n f in
+        let small = (both_true (is_some (p + q)) _ (ap is_portion (sym (both_give p q m n f)) ∙ e)).1 in
+        ap (λ t. t && leb q 𝟙) b
+        ∙ when_at_most_one q (≤_trans q (p + q) 𝟙 (grows p q (is_positive p a)) (at_most_one (p + q) small))
+    go false f =
+        let clash = ap is_portion (sym (clashes p q m n λ g. let no_longer = sym f ∙ g in cc only no_longer)) ∙ e in
+        absurd (cc only clash)
+
+pub is_carrier : IsCarrier carrier
+is_carrier = record {
+  commutes = commute;
+  associates = associate;
+  has_parts = have_parts;
+  encodes = elim [ part _ _ ↦ refl | too_much ↦ refl ];
+  reads_back = elim [
+    | part q m ↦ λ _ i. part (number_back q i) m
+    | too_much ↦ λ e. absurd (cc only e)
+  ];
+}
+
+-- ---- Splits and updates
+
+pub is_a_portion : (q : ℚ) (m : Model) → 𝟘 < q → q ≤ 𝟙 → is_portion (part q m) ≡ true
+is_a_portion q m low high = ap (λ t. t && leb q 𝟙) (when_positive q low) ∙ when_at_most_one q high
+
+pub in_two : (p q : ℚ) (m : Model) → 𝟘 < q → q < p → both (part q m) (part (p - q) m) ≡ part p m
+in_two p q m low less =
+    both_give q (p - q) m m
+      (agrees q (p - q) m m (when_positive q low) (when_positive (p - q) (rest_positive p q less)) refl)
+    ∙ ap (λ x. part x m) (cancels p q)
+
+-- Nothing exists beside all of it.
+pub alone : (m n : Model) (c : Portion)
+    → is_portion (both (part 𝟙 m) c) ≡ true
+    → is_portion (both (part 𝟙 n) c) ≡ true
+alone _ _ too_much e = absurd (cc only e)
+alone m n (part q o) e = go (agree 𝟙 q m o) refl
+  where
+    go : (t : Bool) → agree 𝟙 q m o ≡ t → is_portion (both (part 𝟙 n) (part q o)) ≡ true
+    go true f =
+        let (_, b, _) = agreed 𝟙 q m o f in
+        let small = (both_true (is_some (𝟙 + q)) _ (ap is_portion (sym (both_give 𝟙 q m o f)) ∙ e)).1 in
+        absurd (
+          is_positive q b (
+            subst (λ x. x ≤ 𝟘) (add_assoc q 𝟙 (neg 𝟙) ∙ ap (λ x. q + x) (add-neg 𝟙) ∙ add-zero q) (
+              subst (λ x. q + 𝟙 + neg 𝟙 ≤ x) (add-neg 𝟙)
+                (add_mono (q + 𝟙) 𝟙 (neg 𝟙) (subst (λ x. x ≤ 𝟙) (add_comm 𝟙 q) (at_most_one (𝟙 + q) small))))))
+    go false f =
+        let clash = ap is_portion (sym (clashes 𝟙 q m o λ g. let no_longer = sym f ∙ g in cc only no_longer)) ∙ e in
+        absurd (cc only clash)
+
+-- ---- Of an `Element`
+
+pub it_is_algebra : IsAlgebra compose
+it_is_algebra = is_algebra is_carrier
+
+reads : (a : Owned) → IsShare a → a.part ≡ portion_model (part (amount a) (value a))
+reads _ is i = (is.0 i).part
+
+pub may_take : (a : Owned) (some : ℚ) → IsShare a → IsPartOf some (amount a) → MaySplit compose a.part (taking some a.part)
+may_take a some is (low, less) =
+    let p = amount a in
+    let m = value a in
+    let both_ways : both (part (p - some) m) (part some m) ≡ part p m =
+      is_carrier.commutes (part (p - some) m) (part some m) ∙ in_two p some m low less in
+    subst (λ o. MaySplit compose o (portion_model (part (p - some) m), portion_model (part some m))) (sym (reads a is))
+      (may_split is_carrier (part p m) (part (p - some) m) (part some m) is.1 (ap is_portion both_ways ∙ is.1)
+        λ d e. ap (λ t. is_portion (both t d)) both_ways ∙ e)
+
+is_all : (m : Model) → is_portion (part 𝟙 m) ≡ true
+unfolding leb native.Rat.◌//◌
+is_all _ = refl
+
+pub may_set : (a : Owned) (new : Model) → a ≡ share a.name 𝟙 (value a) → MayBecome compose a.part (portion_model (part 𝟙 new))
+may_set a new is =
+    subst (λ o. MayBecome compose o (portion_model (part 𝟙 new))) (sym λ i. (is i).part)
+      (may_become is_carrier (part 𝟙 (value a)) (part 𝟙 new) (is_all (value a)) (is_all new) (alone (value a) new))
+
+mod _ (a b : Owned) (is_a : IsShare a) (is_b : IsShare b) (e : IsValid (composed compose a.part b.part)) where
+  together : composed compose a.part b.part
+      ≡ composed compose (portion_model (part (amount a) (value a))) (portion_model (part (amount b) (value b)))
+  together i = composed compose (reads a is_a i) (reads b is_b i)
+
+  shown : (is_portion (both (part (amount a) (value a)) (part (amount b) (value b))) ≡ true)
+      × (composed compose a.part b.part
+        ≡ portion_model (both (part (amount a) (value a)) (part (amount b) (value b))))
+  shown =
+      let (fits, same) = joined is_carrier (part (amount a) (value a)) (part (amount b) (value b)) is_a.1 is_b.1
+          (ap is_valid (sym together) ∙ e) in
+      (fits, together ∙ same)
+
+  they_agree : agree (amount a) (amount b) (value a) (value b) ≡ true
+  they_agree = go (agree (amount a) (amount b) (value a) (value b)) refl
+    where
+      go : (t : Bool) → agree (amount a) (amount b) (value a) (value b) ≡ t
+          → agree (amount a) (amount b) (value a) (value b) ≡ true
+      go true f = f
+      go false f =
+          let clash = ap is_portion (sym (clashes (amount a) (amount b) (value a) (value b)
+              λ g. let no_longer = sym f ∙ g in cc only no_longer)) ∙ shown.0 in
+          absurd (cc only clash)
+
+  pub one_value : value a ≡ value b
+  one_value = (agreed (amount a) (amount b) (value a) (value b) they_agree).2
+
+  pub sum_is : composed compose a.part b.part ≡ portion_model (part (plus (amount a) (amount b)) (value a))
+  sum_is = shown.1 ∙ ap portion_model (both_give (amount a) (amount b) (value a) (value b) they_agree)
+
+  pub sum_fits : is_portion (part (plus (amount a) (amount b)) (value a)) ≡ true
+  sum_fits = ap is_portion (sym (both_give (amount a) (amount b) (value a) (value b) they_agree)) ∙ shown.0
+
+  pub may_part : MaySplit compose (composed compose a.part b.part) (a.part, b.part)
+  may_part = (e, λ _ valid. valid)
+
+pub is_share : (name : ℕ) (q : ℚ) (m : Model) → is_portion (part q m) ≡ true → IsShare (share name q m)
+is_share name q m fits =
+    let back = number_back q in
+    (λ i. share name (sym back i) m, ap (λ p. is_portion (part p m)) back ∙ fits)

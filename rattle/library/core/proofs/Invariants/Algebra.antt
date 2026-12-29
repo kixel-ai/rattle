@@ -5,7 +5,15 @@ from RattleGenerated.Prelude use ThisTarget
 mod Algebra {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌
 use Rattle.core.crate.given {𝓁} as given
+use Rattle.core.specs.Threads.Algebra.AuthAdd as auth_add
+use Rattle.core.specs.Threads.Algebra.Frac as frac
+use Rattle.core.specs.Threads.Algebra.GhostMap as ghost_map
 from Rattle.core.specs.Threads.Algebra.Halves use halved, whole
+use Rattle.core.specs.Threads.Algebra.MonoNat as mono_nat
+use Rattle.core.specs.Threads.Algebra.Owner as owner
+from Rattle.core.specs.Threads.Algebra.Slots use as_model, only, same
+from RattleOwnership.Model use nil
+from std.List use []
 from Rattle.core.specs.Threads.Algebra.Parts use invalid
 
 abbrev pub algebra-impl-Element-A-take :
@@ -33,4 +41,177 @@ algebra-impl-Element-Halves-update ghosts = record {
 abbrev pub algebra-impl-Element-Halves-advance : given.algebra-impl-Element-Halves-advance-given
 algebra-impl-Element-Halves-advance = record {
   update-ghosts = record { change = λ count. count + 1 };
+}
+
+abbrev pub algebra-excl-impl-Element-Excl-own :
+    (ghosts : _) → given.algebra-excl-impl-Element-Excl-own-given ghosts
+algebra-excl-impl-Element-Excl-own ghosts = record {
+  new-ghosts = record { part = as_model (only ghosts.value) };
+}
+
+abbrev pub algebra-excl-impl-Element-Excl-update :
+    (ghosts : _) → given.algebra-excl-impl-Element-Excl-update-given ghosts
+algebra-excl-impl-Element-Excl-update ghosts = record {
+  updated-self-ghosts = record { change = λ _. as_model (only ghosts.value) };
+}
+
+abbrev pub algebra-excl-impl-Element-Excl-exclude : given.algebra-excl-impl-Element-Excl-exclude-given
+algebra-excl-impl-Element-Excl-exclude = record {
+  exchange-ghosts = record { parts = λ m. (m, m) };
+}
+
+abbrev pub algebra-agree-impl-Element-Agree-agreed :
+    (ghosts : _) → given.algebra-agree-impl-Element-Agree-agreed-given ghosts
+algebra-agree-impl-Element-Agree-agreed ghosts = record {
+  new-ghosts = record { part = as_model (same ghosts.value) };
+}
+
+abbrev pub algebra-agree-impl-Element-Agree-duplicate : given.algebra-agree-impl-Element-Agree-duplicate-given
+algebra-agree-impl-Element-Agree-duplicate = record {
+  split-left-ghosts = record { parts = λ m. (m, m) };
+}
+
+abbrev pub algebra-agree-impl-Element-Agree-agree : given.algebra-agree-impl-Element-Agree-agree-given
+algebra-agree-impl-Element-Agree-agree = record {
+  exchange-ghosts = record { parts = λ m. (m, m) };
+}
+
+abbrev pub algebra-one_shot-impl-Element-OneShot-pending : given.algebra-one_shot-impl-Element-OneShot-pending-given
+algebra-one_shot-impl-Element-OneShot-pending = record {
+  new-ghosts = record { part = as_model (only nil) };
+}
+
+abbrev pub algebra-one_shot-impl-Element-OneShot-shoot :
+    (ghosts : _) → given.algebra-one_shot-impl-Element-OneShot-shoot-given ghosts
+algebra-one_shot-impl-Element-OneShot-shoot ghosts = record {
+  updated-self-ghosts = record { change = λ _. as_model (same ghosts.value) };
+}
+
+abbrev pub algebra-one_shot-impl-Element-OneShot-duplicate : given.algebra-one_shot-impl-Element-OneShot-duplicate-given
+algebra-one_shot-impl-Element-OneShot-duplicate = record {
+  split-left-ghosts = record { parts = λ m. (m, m) };
+}
+
+abbrev pub algebra-one_shot-impl-Element-OneShot-agree : given.algebra-one_shot-impl-Element-OneShot-agree-given
+algebra-one_shot-impl-Element-OneShot-agree = record {
+  exchange-ghosts = record { parts = λ m. (m, m) };
+}
+
+abbrev pub algebra-frac-impl-Element-Frac-all :
+    (ghosts : _) → given.algebra-frac-impl-Element-Frac-all-given ghosts
+algebra-frac-impl-Element-Frac-all ghosts = record {
+  new-ghosts = record { part = frac.portion_model (frac.part frac.𝟙 ghosts.value) };
+}
+
+abbrev pub algebra-frac-impl-Element-Frac-split_off :
+    (ghosts : _) → given.algebra-frac-impl-Element-Frac-split_off-given ghosts
+algebra-frac-impl-Element-Frac-split_off ghosts = record {
+  split-left-ghosts = record { parts = frac.taking ghosts.amount };
+}
+
+abbrev pub algebra-frac-impl-Element-Frac-kept : given.algebra-frac-impl-Element-Frac-kept-given
+algebra-frac-impl-Element-Frac-kept = record {
+  split-ghosts = λ args. record { parts = λ _. (args.self.part, args.other.part) };
+}
+
+abbrev pub algebra-frac-impl-Element-Frac-update :
+    (ghosts : _) → given.algebra-frac-impl-Element-Frac-update-given ghosts
+algebra-frac-impl-Element-Frac-update ghosts = record {
+  updated-self-ghosts = record { change = λ _. frac.portion_model (frac.part frac.𝟙 ghosts.value) };
+}
+
+abbrev pub algebra-mono_nat-impl-Element-MonoNat-counter :
+    (ghosts : _) → given.algebra-mono_nat-impl-Element-MonoNat-counter-given ghosts
+algebra-mono_nat-impl-Element-MonoNat-counter ghosts = record {
+  new-ghosts = record { part = owner.whole mono_nat.authority ghosts.count };
+}
+
+abbrev pub algebra-mono_nat-impl-Element-MonoNat-advance :
+    (ghosts : _) → given.algebra-mono_nat-impl-Element-MonoNat-advance-given ghosts
+algebra-mono_nat-impl-Element-MonoNat-advance ghosts = record {
+  updated-self-ghosts = record { change = λ _. owner.whole mono_nat.authority ghosts.count };
+}
+
+abbrev pub algebra-mono_nat-impl-Element-MonoNat-witness : given.algebra-mono_nat-impl-Element-MonoNat-witness-given
+algebra-mono_nat-impl-Element-MonoNat-witness = record {
+  split-left-ghosts = record { parts = mono_nat.witnessed };
+}
+
+abbrev pub algebra-mono_nat-impl-Element-MonoNat-duplicate : given.algebra-mono_nat-impl-Element-MonoNat-duplicate-given
+algebra-mono_nat-impl-Element-MonoNat-duplicate = record {
+  split-left-ghosts = record { parts = λ m. (m, m) };
+}
+
+abbrev pub algebra-mono_nat-impl-Element-MonoNat-bound_le : given.algebra-mono_nat-impl-Element-MonoNat-bound_le-given
+algebra-mono_nat-impl-Element-MonoNat-bound_le = record {
+  exchange-ghosts = record { parts = owner.apart mono_nat.authority };
+}
+
+abbrev pub algebra-auth_add-impl-Element-AuthAdd-total : given.algebra-auth_add-impl-Element-AuthAdd-total-given
+algebra-auth_add-impl-Element-AuthAdd-total = record {
+  new-ghosts = record { part = owner.whole auth_add.authority (0, 0) };
+}
+
+abbrev pub algebra-auth_add-impl-Element-AuthAdd-add_fragment : given.algebra-auth_add-impl-Element-AuthAdd-add_fragment-given
+algebra-auth_add-impl-Element-AuthAdd-add_fragment = record {
+  split-total-ghosts = record { parts = auth_add.one_more };
+}
+
+abbrev pub algebra-auth_add-impl-Element-AuthAdd-inc :
+    (ghosts : _) → given.algebra-auth_add-impl-Element-AuthAdd-inc-given ghosts
+algebra-auth_add-impl-Element-AuthAdd-inc ghosts = record {
+  exchange-ghosts = record { parts = auth_add.raised ghosts.by };
+}
+
+abbrev pub algebra-auth_add-impl-Element-AuthAdd-dec :
+    (ghosts : _) → given.algebra-auth_add-impl-Element-AuthAdd-dec-given ghosts
+algebra-auth_add-impl-Element-AuthAdd-dec ghosts = record {
+  exchange-ghosts = record { parts = auth_add.lowered ghosts.by };
+}
+
+abbrev pub algebra-auth_add-impl-Element-AuthAdd-agree_le : given.algebra-auth_add-impl-Element-AuthAdd-agree_le-given
+algebra-auth_add-impl-Element-AuthAdd-agree_le = record {
+  exchange-ghosts = record { parts = owner.apart auth_add.authority };
+}
+
+abbrev pub algebra-auth_add-impl-Element-AuthAdd-reclaim : given.algebra-auth_add-impl-Element-AuthAdd-reclaim-given
+algebra-auth_add-impl-Element-AuthAdd-reclaim = record {
+  updated-self-ghosts = λ _. record { change = auth_add.reclaimed };
+}
+
+abbrev pub algebra-ghost_map-impl-Element-GhostMap-empty_map : given.algebra-ghost_map-impl-Element-GhostMap-empty_map-given
+algebra-ghost_map-impl-Element-GhostMap-empty_map = record {
+  new-ghosts = record { part = owner.whole ghost_map.authority [] };
+}
+
+abbrev pub algebra-ghost_map-impl-Element-GhostMap-insert :
+    (ghosts : _) → given.algebra-ghost_map-impl-Element-GhostMap-insert-given ghosts
+algebra-ghost_map-impl-Element-GhostMap-insert ghosts = record {
+  split-map-ghosts = record { parts = ghost_map.inserted ghosts.key (only ghosts.value) };
+}
+
+abbrev pub algebra-ghost_map-impl-Element-GhostMap-update_key :
+    (ghosts : _) → given.algebra-ghost_map-impl-Element-GhostMap-update_key-given ghosts
+algebra-ghost_map-impl-Element-GhostMap-update_key ghosts = record {
+  exchange-ghosts = record { parts = ghost_map.replaced λ _. only ghosts.value };
+}
+
+abbrev pub algebra-ghost_map-impl-Element-GhostMap-fix_key : given.algebra-ghost_map-impl-Element-GhostMap-fix_key-given
+algebra-ghost_map-impl-Element-GhostMap-fix_key = record {
+  exchange-ghosts = record { parts = ghost_map.replaced λ old. same (ghost_map.model_in old) };
+}
+
+abbrev pub algebra-ghost_map-impl-Element-GhostMap-duplicate : given.algebra-ghost_map-impl-Element-GhostMap-duplicate-given
+algebra-ghost_map-impl-Element-GhostMap-duplicate = record {
+  split-left-ghosts = record { parts = λ m. (m, m) };
+}
+
+abbrev pub algebra-ghost_map-impl-Element-GhostMap-remove : given.algebra-ghost_map-impl-Element-GhostMap-remove-given
+algebra-ghost_map-impl-Element-GhostMap-remove = record {
+  updated-self-ghosts = λ _. record { change = ghost_map.removed };
+}
+
+abbrev pub algebra-ghost_map-impl-Element-GhostMap-lookup_agrees : given.algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-given
+algebra-ghost_map-impl-Element-GhostMap-lookup_agrees = record {
+  exchange-ghosts = record { parts = owner.apart ghost_map.authority };
 }

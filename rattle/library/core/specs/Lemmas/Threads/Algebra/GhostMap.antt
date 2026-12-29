@@ -1,0 +1,392 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The laws of a finite map and its entries.
+from Prim.Native.Nat use one, suc, zero, ℕ
+from Rattle.core.specs.Lemmas.Threads.Algebra.Carrier use both_true, is_algebra
+from Rattle.core.specs.Lemmas.Threads.Algebra.Owner use IsAuthority, exchanged, given_back, is_carrier, may_copy, may_update, met, taken_in
+from Rattle.core.specs.Lemmas.Threads.Algebra.Slots use is_same_model, same_itself, slot_back, slots_associate, slots_commute, slots_have_parts
+from Rattle.core.specs.Threads.Algebra.GhostMap use AreOwned, IsFixed, IsMap, IsOnly, all_slots, at, authority, compose, covers, entries, entry, first_key, is_in, key, merged, put, slot, slots, slots_in, slots_model, value, with_slot
+from Rattle.core.specs.Threads.Algebra.Parts use IsAlgebra, IsValid, MayBecome, MaySplit, Owned, composed
+from Rattle.core.specs.Threads.Algebra.Slots use Slot, both_slots, clash, empty, is_slot, only, same, same_model
+from RattleOwnership.Model use Model
+from native.Decide use ℕ_discrete
+from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.List use List, [], ◌∷◌
+from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+use Rattle.core.specs.Threads.Algebra.GhostMap as spec
+use Rattle.core.specs.Threads.Algebra.Owner as owner
+
+merged_commute : (a b : List Slot) → merged a b ≡ merged b a
+merged_commute [] [] = refl
+merged_commute [] (_ ∷ _) = refl
+merged_commute (_ ∷ _) [] = refl
+merged_commute (x ∷ a) (y ∷ b) = λ i. slots_commute x y i ∷ merged_commute a b i
+
+merged_associate : (a b c : List Slot) → merged (merged a b) c ≡ merged a (merged b c)
+merged_associate [] _ _ = refl
+merged_associate (_ ∷ _) [] _ = refl
+merged_associate (_ ∷ _) (_ ∷ _) [] = refl
+merged_associate (x ∷ a) (y ∷ b) (z ∷ c) =
+    λ i. slots_associate x y z i ∷ merged_associate a b c i
+
+at_merged : (a b : List Slot) (k : ℕ) → at (merged a b) k ≡ both_slots (at a k) (at b k)
+at_merged [] _ _ = refl
+at_merged (x ∷ _) [] zero = slots_commute empty x
+at_merged (_ ∷ a) [] (suc k) = slots_commute empty (at a k)
+at_merged (_ ∷ _) (_ ∷ _) zero = refl
+at_merged (_ ∷ a) (_ ∷ b) (suc k) = at_merged a b k
+
+pub at_put_same : (k : ℕ) (s : Slot) (a : List Slot) → at (put k s a) k ≡ s
+at_put_same zero _ [] = refl
+at_put_same zero _ (_ ∷ _) = refl
+at_put_same (suc k) s [] = at_put_same k s []
+at_put_same (suc k) s (_ ∷ a) = at_put_same k s a
+
+pub at_put_other : (k j : ℕ) (s : Slot) (a : List Slot) → j ≢ k → at (put k s a) j ≡ at a j
+at_put_other zero zero _ _ apart = absurd (apart refl)
+at_put_other zero (suc _) _ [] _ = refl
+at_put_other zero (suc _) _ (_ ∷ _) _ = refl
+at_put_other (suc _) zero _ [] _ = refl
+at_put_other (suc _) zero _ (_ ∷ _) _ = refl
+at_put_other (suc k) (suc j) s [] apart = at_put_other k j s [] (λ e. apart (ap suc e))
+at_put_other (suc k) (suc j) s (_ ∷ a) apart = at_put_other k j s a (λ e. apart (ap suc e))
+
+pub first_key_only : (k : ℕ) (m : Model) → first_key (put k (only m) []) ≡ k
+first_key_only zero _ = refl
+first_key_only (suc k) m = ap suc (first_key_only k m)
+
+pub first_key_same : (k : ℕ) (m : Model) → first_key (put k (same m) []) ≡ k
+first_key_same zero _ = refl
+first_key_same (suc k) m = ap suc (first_key_same k m)
+
+pub slots_back : (a : List Slot) → slots_in (slots_model a) ≡ a
+slots_back [] = refl
+slots_back (x ∷ a) = λ i. slot_back x i ∷ slots_back a i
+
+-- ---- At each key
+
+is_in_slot : (s f : Slot) → is_in s f ≡ true → is_slot f ≡ true
+is_in_slot _ empty _ = refl
+is_in_slot _ (only _) _ = refl
+is_in_slot _ (same _) _ = refl
+is_in_slot empty clash e = absurd (cc only e)
+is_in_slot (only _) clash e = absurd (cc only e)
+is_in_slot (same _) clash e = absurd (cc only e)
+is_in_slot clash clash e = absurd (cc only e)
+
+-- A slot that has something is the only one at its key, or agrees with the others.
+is_in_parts : (s f g : Slot) → is_in s (both_slots f g) ≡ true → is_in s g ≡ true
+is_in_parts _ _ empty _ = refl
+is_in_parts _ empty (only _) e = e
+is_in_parts _ empty (same _) e = e
+is_in_parts s f clash e = absurd (never (is_slot_of f (is_in_slot s _ e)))
+  where
+    never : false ≡ true → ⊥
+    never e = cc only e
+    is_slot_of : (f : Slot) → is_slot (both_slots f clash) ≡ true → false ≡ true
+    is_slot_of empty e = e
+    is_slot_of (only _) e = e
+    is_slot_of (same _) e = e
+    is_slot_of clash e = e
+is_in_parts s (only _) (only _) e = absurd (let h = is_in_slot s clash e in cc only h)
+is_in_parts s (only _) (same _) e = absurd (let h = is_in_slot s clash e in cc only h)
+is_in_parts s (same _) (only _) e = absurd (let h = is_in_slot s clash e in cc only h)
+is_in_parts s clash (only _) e = absurd (let h = is_in_slot s clash e in cc only h)
+is_in_parts s clash (same _) e = absurd (let h = is_in_slot s clash e in cc only h)
+is_in_parts s (same m) (same n) e = go (same_model m n) refl
+  where
+    go : (t : Bool) → same_model m n ≡ t → is_in s (same n) ≡ true
+    go true f =
+        ap (λ x. is_in s (same x)) (sym (is_same_model m n f))
+        ∙ ap (λ b. is_in s (cond b (same m) clash)) (sym f)
+        ∙ e
+    go false f =
+        let h = is_in_slot s clash (ap (λ b. is_in s (cond b (same m) clash)) (sym f) ∙ e) in
+        absurd (cc only h)
+
+pub covers_at : (a f : List Slot) → covers a f ≡ true → (k : ℕ) → is_in (at a k) (at f k) ≡ true
+covers_at _ [] _ _ = refl
+covers_at [] (x ∷ f) e zero = (both_true _ (covers [] f) e).0
+covers_at [] (x ∷ f) e (suc k) = covers_at [] f (both_true _ (covers [] f) e).1 k
+covers_at (s ∷ a) (x ∷ f) e zero = (both_true (is_in s x) _ e).0
+covers_at (s ∷ a) (x ∷ f) e (suc k) = covers_at a f (both_true (is_in s x) _ e).1 k
+
+covers_if : (a f : List Slot) → ((k : ℕ) → is_in (at a k) (at f k) ≡ true) → covers a f ≡ true
+covers_if _ [] _ = refl
+covers_if [] (x ∷ f) each =
+    ap (λ b. b && covers [] f) (each 0) ∙ covers_if [] f (λ k. each (suc k))
+covers_if (s ∷ a) (x ∷ f) each =
+    ap (λ b. b && covers a f) (each 0) ∙ covers_if a f (λ k. each (suc k))
+
+all_at : (f : List Slot) → all_slots f ≡ true → (k : ℕ) → is_slot (at f k) ≡ true
+all_at [] _ _ = refl
+all_at (x ∷ f) e zero = (both_true (is_slot x) _ e).0
+all_at (x ∷ f) e (suc k) = all_at f (both_true (is_slot x) _ e).1 k
+
+all_if : (f : List Slot) → ((k : ℕ) → is_slot (at f k) ≡ true) → all_slots f ≡ true
+all_if [] _ = refl
+all_if (x ∷ f) each = ap (λ b. b && all_slots f) (each 0) ∙ all_if f (λ k. each (suc k))
+
+pub laws : IsAuthority authority
+laws = record {
+  commutes = merged_commute;
+  associates = merged_associate;
+  none-op = λ _. refl;
+  has_parts = λ a b e.
+      all_if b λ k.
+        slots_have_parts (at a k) (at b k) (ap is_slot (sym (at_merged a b k)) ∙ all_at (merged a b) e k);
+  fits_parts = λ x a b e.
+      covers_if x b λ k.
+        is_in_parts (at x k) (at a k) (at b k)
+          (ap (is_in (at x k)) (sym (at_merged a b k)) ∙ covers_at x (merged a b) e k);
+  are_parts = λ x a e. all_if a λ k. is_in_slot (at x k) (at a k) (covers_at x a e k);
+  reads_back = slots_back;
+  reads_part = slots_back;
+}
+
+-- ---- Updates
+
+-- A change at one key only has to suit what others have at that key.
+changed_at : (k : ℕ) (x y f g others : List Slot)
+    → ((j : ℕ) → j ≢ k → at y j ≡ at x j)
+    → ((j : ℕ) → j ≢ k → at g j ≡ at f j)
+    → ((o : Slot) → is_in (at x k) (both_slots (at f k) o) ≡ true → is_in (at y k) (both_slots (at g k) o) ≡ true)
+    → covers x (merged f others) ≡ true
+    → covers y (merged g others) ≡ true
+changed_at k x y f g others same_map same_entries kept e =
+    covers_if y (merged g others) λ j.
+      let before : is_in (at x j) (both_slots (at f j) (at others j)) ≡ true =
+        ap (is_in (at x j)) (sym (at_merged f others j)) ∙ covers_at x (merged f others) e j in
+      let after : is_in (at y j) (both_slots (at g j) (at others j)) ≡ true =
+        elim (ℕ_discrete j k) [
+          | yes here ↦
+              ap (λ n. is_in (at y n) (both_slots (at g n) (at others n))) here
+              ∙ kept (at others k)
+                  (ap (λ n. is_in (at x n) (both_slots (at f n) (at others n))) (sym here) ∙ before)
+          | no apart ↦
+              (λ i. is_in (same_map j apart i) (both_slots (same_entries j apart i) (at others j)))
+              ∙ before
+        ] in
+      ap (is_in (at y j)) (at_merged g others j) ∙ after
+
+nothing_beside : (s : Slot) (m : Model) (o : Slot) → is_in s (both_slots (only m) o) ≡ true → o ≡ empty
+nothing_beside _ _ empty _ = refl
+nothing_beside s _ (only _) e = absurd (let h = is_in_slot s clash e in cc only h)
+nothing_beside s _ (same _) e = absurd (let h = is_in_slot s clash e in cc only h)
+nothing_beside s _ clash e = absurd (let h = is_in_slot s clash e in cc only h)
+
+nothing_there : (o : Slot) → is_in empty o ≡ true → o ≡ empty
+nothing_there empty _ = refl
+nothing_there (only _) e = absurd (cc only e)
+nothing_there (same _) e = absurd (cc only e)
+nothing_there clash e = absurd (cc only e)
+
+pub is_itself : (s : Slot) → is_slot s ≡ true → is_in s s ≡ true
+is_itself empty _ = refl
+is_itself (only m) _ = same_itself m
+is_itself (same m) _ = same_itself m
+is_itself clash e = absurd (cc only e)
+
+after_empty : (a : Slot) → both_slots a empty ≡ a
+after_empty empty = refl
+after_empty (only _) = refl
+after_empty (same _) = refl
+after_empty clash = refl
+
+alone_at : (s o : Slot) → is_slot s ≡ true → o ≡ empty → is_in s (both_slots s o) ≡ true
+alone_at s o is e = ap (λ t. is_in s (both_slots s t)) e ∙ ap (is_in s) (after_empty s) ∙ is_itself s is
+
+-- A new key's entry.
+pub inserted : (k : ℕ) (s : Slot) (x others : List Slot)
+    → is_slot s ≡ true
+    → at x k ≡ empty
+    → covers x (merged [] others) ≡ true
+    → covers (put k s x) (merged (put k s []) others) ≡ true
+inserted k s x others is free =
+    changed_at k x (put k s x) [] (put k s []) others (λ j apart. at_put_other k j s x apart)
+      (λ j apart. at_put_other k j s [] apart)
+      λ o e.
+        (λ i. is_in (at_put_same k s x i) (both_slots (at_put_same k s [] i) o))
+        ∙ alone_at s o is (nothing_there o (ap (λ t. is_in t o) (sym free) ∙ e))
+
+-- Whoever has an exclusive entry may put any other there.
+pub replaced : (k : ℕ) (m : Model) (s : Slot) (x others : List Slot)
+    → is_slot s ≡ true
+    → covers x (merged (put k (only m) []) others) ≡ true
+    → covers (put k s x) (merged (put k s []) others) ≡ true
+replaced k m s x others is =
+    changed_at k x (put k s x) (put k (only m) []) (put k s []) others
+      (λ j apart. at_put_other k j s x apart)
+      (λ j apart. at_put_other k j s [] apart ∙ sym (at_put_other k j (only m) [] apart))
+      λ o e.
+        (λ i. is_in (at_put_same k s x i) (both_slots (at_put_same k s [] i) o))
+        ∙ alone_at s o is (
+            nothing_beside (at x k) m o
+              (ap (λ t. is_in (at x k) (both_slots t o)) (sym (at_put_same k (only m) [])) ∙ e))
+
+pub removed : (k : ℕ) (m : Model) (x others : List Slot)
+    → covers x (merged (put k (only m) []) others) ≡ true
+    → covers (put k empty x) (merged [] others) ≡ true
+removed k m x others =
+    changed_at k x (put k empty x) (put k (only m) []) [] others
+      (λ j apart. at_put_other k j empty x apart)
+      (λ j apart. sym (at_put_other k j (only m) [] apart))
+      λ o e.
+        ap (λ t. is_in t o) (at_put_same k empty x)
+        ∙ alone_at empty o refl (
+            nothing_beside (at x k) m o
+              (ap (λ t. is_in (at x k) (both_slots t o)) (sym (at_put_same k (only m) [])) ∙ e))
+
+pub copied : (k : ℕ) (m : Model) → merged (put k (same m) []) (put k (same m) []) ≡ put k (same m) []
+copied zero m = ap (λ b. [ cond b (same m) clash ]) (same_itself m)
+copied (suc k) m = ap (λ rest. empty ∷ rest) (copied k m)
+
+pub put_is_part : (k : ℕ) (s : Slot) → is_slot s ≡ true → all_slots (put k s []) ≡ true
+put_is_part zero s e = ap (λ b. b && true) e
+put_is_part (suc k) s e = put_is_part k s e
+
+-- An entry is what the map has at its key.
+pub entry_agrees : (k : ℕ) (s : Slot) (x : List Slot)
+    → s ≢ empty
+    → covers x (put k s []) ≡ true
+    → at x k ≡ s
+entry_agrees k s x some_slot e =
+    is_that (at x k) s some_slot (ap (is_in (at x k)) (sym (at_put_same k s [])) ∙ covers_at x (put k s []) e k)
+  where
+    is_that : (a s : Slot) → s ≢ empty → is_in a s ≡ true → a ≡ s
+    is_that _ empty some_slot _ = absurd (some_slot refl)
+    is_that (only m) (only n) _ e = ap only (is_same_model m n e)
+    is_that (same m) (same n) _ e = ap same (is_same_model m n e)
+    is_that a clash _ e = absurd (let h = is_in_slot a clash e in cc only h)
+    is_that empty (only _) _ e = absurd (cc only e)
+    is_that empty (same _) _ e = absurd (cc only e)
+    is_that (only _) (same _) _ e = absurd (cc only e)
+    is_that (same _) (only _) _ e = absurd (cc only e)
+    is_that clash (only _) _ e = absurd (cc only e)
+    is_that clash (same _) _ e = absurd (cc only e)
+
+-- ---- Of an `Element`
+
+pub it_is_algebra : IsAlgebra compose
+it_is_algebra = is_algebra (is_carrier laws)
+
+pub may_insert : (a : Owned) (k : ℕ) (m : Model)
+    → IsMap a
+    → at (slots a) k ≡ empty
+    → MaySplit compose a.part (spec.inserted k (only m) a.part)
+may_insert a k m is free =
+    subst (λ p. MaySplit compose p (spec.inserted k (only m) p)) (sym λ i. (is i).part)
+      (subst (MaySplit compose (owner.whole authority (slots a)))
+        (sym (ap (λ x. (owner.whole authority (put k (only m) x), owner.part authority (put k (only m) [])))
+            (slots_back (slots a))))
+        (may_update laws (slots a) (put k (only m) (slots a)) [] (put k (only m) []) refl
+          λ others. inserted k (only m) (slots a) others refl free))
+
+pub inserts : (a : Owned) (k : ℕ) (s : Slot)
+    → IsMap a
+    → spec.inserted k s a.part ≡ ((with_slot k s a).part, (entry a.name k s).part)
+inserts _ _ _ _ = refl
+
+pub may_duplicate : (a : Owned) → IsFixed a → MaySplit compose a.part (a.part, a.part)
+may_duplicate a is =
+    let k = key a in
+    let m = value a in
+    subst (λ p. MaySplit compose p (p, p)) (sym λ i. (is i).part)
+      (may_copy laws (put k (same m) []) (put_is_part k (same m) refl) (copied k m))
+
+-- What the functions that take an owned entry read from the two together.
+mod _ (x : List Slot) (k : ℕ) (m : Model) where
+  read_entry : let mine = slots_in (slots_model (put k (only m) [])) in
+      (first_key mine ≡ k) × (at mine (first_key mine) ≡ only m)
+  read_entry =
+      let back = slots_back (put k (only m) []) in
+      let here = ap first_key back ∙ first_key_only k m in
+      (here, (λ i. at (back i) (here i)) ∙ at_put_same k (only m) [])
+
+  reads_replaced : (change : Slot → Slot)
+      → spec.replaced change ((owner.carrier authority).encode (owner.one x, put k (only m) []))
+        ≡ (owner.whole authority (put k (change (only m)) x), owner.part authority (put k (change (only m)) []))
+  reads_replaced change =
+      let (here, there) = read_entry in
+      λ i.
+        (owner.whole authority (put (here i) (change (there i)) ((slots_back x) i)),
+          owner.part authority (put (here i) (change (there i)) []))
+
+  reads_removed : spec.removed ((owner.carrier authority).encode (owner.one x, put k (only m) []))
+      ≡ owner.whole authority (put k empty x)
+  reads_removed = let here = read_entry.0 in λ i. owner.whole authority (put (here i) empty ((slots_back x) i))
+
+mod _ (a b : Owned) (are : AreOwned a b) where
+  mod _ (change : Slot → Slot) where
+    pub may_change : is_slot (change (only (value b))) ≡ true → let whole = composed compose a.part b.part in
+        IsValid whole → MaySplit compose whole (spec.replaced change whole)
+    may_change is =
+        exchanged laws (slots a) (put (key b) (only (value b)) []) (λ i. (are.0 i).part) (λ i. (are.1 i).part)
+          (put (key b) (change (only (value b))) (slots a)) (put (key b) (change (only (value b))) []) (spec.replaced change)
+          (reads_replaced (slots a) (key b) (value b) change)
+          λ others. replaced (key b) (value b) (change (only (value b))) (slots a) others is
+
+    pub changes : let whole = composed compose a.part b.part in
+        IsValid whole
+        → spec.replaced change whole
+          ≡ ((with_slot (key b) (change (only (value b))) a).part, (entry b.name (key b) (change (only (value b)))).part)
+    changes =
+        given_back laws (slots a) (put (key b) (only (value b)) []) (λ i. (are.0 i).part) (λ i. (are.1 i).part)
+          (put (key b) (change (only (value b))) (slots a)) (put (key b) (change (only (value b))) []) (spec.replaced change)
+          (reads_replaced (slots a) (key b) (value b) change)
+
+  pub may_remove : let whole = composed compose a.part b.part in
+      IsValid whole → MayBecome compose whole (spec.removed whole)
+  may_remove =
+      taken_in laws (slots a) (put (key b) (only (value b)) []) (λ i. (are.0 i).part) (λ i. (are.1 i).part) (put (key b) empty (slots a)) spec.removed
+        (reads_removed (slots a) (key b) (value b)) refl
+        λ others. removed (key b) (value b) (slots a) others
+
+  pub removes : let whole = composed compose a.part b.part in
+      IsValid whole → spec.removed whole ≡ (with_slot (key b) empty a).part
+  removes e =
+      ap spec.removed (met laws (slots a) (put (key b) (only (value b)) []) (λ i. (are.0 i).part) (λ i. (are.1 i).part) e).1
+      ∙ reads_removed (slots a) (key b) (value b)
+
+-- An entry of either kind.
+abbrev Held : Owned → Type 0
+Held b = (s : Slot) × (s ≢ empty) × (b ≡ entry b.name (key b) s) × (slot b ≡ s)
+
+reads_slot : (b : Owned) (s : Slot)
+    → b ≡ entry b.name (key b) s
+    → slot b ≡ s
+reads_slot b s is =
+    let mine : entries b ≡ put (key b) s [] =
+      (λ i. entries (is i)) ∙ slots_back (put (key b) s []) in
+    ap (λ f. at f (key b)) mine ∙ at_put_same (key b) s []
+
+held : (b : Owned) → IsOnly b ⊎ IsFixed b → Held b
+held b (inl is) = (only (value b), (λ e. cc only e), is, reads_slot b (only (value b)) is)
+held b (inr is) = (same (value b), (λ e. cc only e), is, reads_slot b (same (value b)) is)
+
+mod _ (a b : Owned) (is_a : IsMap a) (is_b : IsOnly b ⊎ IsFixed b) where
+  reads_both : (f : List Slot)
+      → owner.apart authority ((owner.carrier authority).encode (owner.one (slots a), f))
+        ≡ (owner.whole authority (slots a), owner.part authority f)
+  reads_both f i = (owner.whole authority ((slots_back (slots a)) i), owner.part authority ((slots_back f) i))
+
+  pub may_look : let whole = composed compose a.part b.part in
+      IsValid whole → MaySplit compose whole (owner.apart authority whole)
+  may_look =
+      let (s, _, is, _) = held b is_b in
+      exchanged laws (slots a) (put (key b) s []) (λ i. (is_a i).part) (λ i. (is i).part) (slots a) (put (key b) s []) (owner.apart authority) (reads_both (put (key b) s []))
+        λ _ e. e
+
+  pub looks : let whole = composed compose a.part b.part in
+      IsValid whole → owner.apart authority whole ≡ (a.part, b.part)
+  looks e =
+      let (s, _, is, _) = held b is_b in
+      given_back laws (slots a) (put (key b) s []) (λ i. (is_a i).part) (λ i. (is i).part) (slots a) (put (key b) s []) (owner.apart authority) (reads_both (put (key b) s [])) e
+      ∙ sym λ i. ((is_a i).part, (is i).part)
+
+  pub finds : IsValid (composed compose a.part b.part) → at (slots a) (key b) ≡ slot b
+  finds e =
+      let (s, some_slot, is, its) = held b is_b in
+      entry_agrees (key b) s (slots a) some_slot (met laws (slots a) (put (key b) s []) (λ i. (is_a i).part) (λ i. (is i).part) e).0 ∙ sym its

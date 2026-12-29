@@ -1,0 +1,118 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A sum, and shares of it. The total also counts the shares, so whoever has them all knows the sum.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌
+from Rattle.core.specs.Threads.Algebra.Carrier use lifted
+from Rattle.core.specs.Threads.Algebra.Parts use Composition, Owned
+from RattleOwnership.Model use Model, left_of, number, number_of, pair, right_of
+from native.Bool use eqb, leb, ltb
+from std.Bool use Bool, not, true, ◌&&◌, ◌||◌
+from std.Option use Option, none, some
+from std.Path use ◌≡◌
+use Rattle.core.specs.Threads.Algebra.Owner as owner
+
+abbrev pub numbers : ℕ × ℕ → Model
+numbers (a, b) = pair (number a) (number b)
+
+abbrev pub numbers_in : Model → ℕ × ℕ
+numbers_in m = (number_of (left_of m), number_of (right_of m))
+
+-- What some shares add to the sum, and how many they are beside the first.
+abbrev pub Shares : Type 0
+Shares = Option (ℕ × ℕ)
+
+abbrev pub added : Shares → Shares → Shares
+added none b = b
+added (some a) none = some a
+added (some a) (some b) = some (a.0 + b.0, suc (a.1 + b.1))
+
+abbrev pub shares_model : Shares → Model
+shares_model none = number 0
+shares_model (some a) = numbers a
+
+abbrev pub shares_in : Model → Shares
+shares_in (number _) = none
+shares_in m = some (numbers_in m)
+
+-- They are no more than the total says, and all of them make its sum.
+abbrev pub fits : ℕ × ℕ → Shares → Bool
+fits (sum, count) none = not (eqb count 0) || eqb sum 0
+fits (sum, count) (some (a, more)) = leb a sum && (ltb more count && (not (eqb (suc more) count) || eqb a sum))
+
+abbrev pub authority : owner.Authority (ℕ × ℕ) Shares
+authority = record {
+  encode = numbers;
+  decode = numbers_in;
+  encode_part = shares_model;
+  decode_part = shares_in;
+  none = none;
+  op = added;
+  is_part = λ _. true;
+  fits = fits;
+}
+
+abbrev pub compose : Composition
+compose = lifted (owner.carrier authority)
+
+-- ---- What a contract says of an `Element<AuthAdd>`
+
+-- The total of `count` shares.
+abbrev pub total : (name sum count : ℕ) → Owned
+total name sum count = record { name = name; part = owner.whole authority (sum, count) }
+
+-- `before (suc n)` computes to n.
+abbrev pub before : ℕ → ℕ
+before zero = zero
+before (suc n) = n
+
+-- One owner's shares, which are `count` of them.
+abbrev pub share : (name sum count : ℕ) → Owned
+share name sum count = record { name = name; part = owner.part authority (some (sum, before count)) }
+
+abbrev pub total_sum : Owned → ℕ
+total_sum it = (owner.whole_in authority it.part).0
+
+abbrev pub total_count : Owned → ℕ
+total_count it = (owner.whole_in authority it.part).1
+
+abbrev pub share_sum : Owned → ℕ
+share_sum it = (numbers_in (right_of it.part)).0
+
+abbrev pub share_count : Owned → ℕ
+share_count it = suc (numbers_in (right_of it.part)).1
+
+abbrev pub IsTotal : Owned → Type 0
+IsTotal it = it ≡ total it.name (total_sum it) (total_count it)
+
+abbrev pub IsShare : Owned → Type 0
+IsShare it = it ≡ share it.name (share_sum it) (share_count it)
+
+-- One is the other's total.
+abbrev pub AreBoth : (total share : Owned) → Type 0
+AreBoth total share = IsTotal total × IsShare share × (total.name ≡ share.name)
+
+-- ---- What its functions make of a part
+
+abbrev pub one_more : Model → Model × Model
+one_more m =
+    let (sum, count) = owner.whole_in authority m in
+    (owner.whole authority (sum, count + 1), owner.part authority (some (0, 0)))
+
+abbrev changed : (ℕ → ℕ) → Model → Model × Model
+changed change m =
+    let (sum, count) = owner.whole_in authority m in
+    let (mine, more) = numbers_in (right_of m) in
+    (owner.whole authority (change sum, count), owner.part authority (some (change mine, more)))
+
+abbrev pub raised : (by : ℕ) → Model → Model × Model
+raised by = changed λ n. n + by
+
+abbrev pub lowered : (by : ℕ) → Model → Model × Model
+lowered by = changed λ n. n - by
+
+abbrev pub reclaimed : Model → Model
+reclaimed m =
+    let (sum, count) = owner.whole_in authority m in
+    let (mine, more) = numbers_in (right_of m) in
+    owner.whole authority (sum - mine, count - suc more)

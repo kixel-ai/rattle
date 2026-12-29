@@ -1,0 +1,24 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- An algebra over a type of your own. Its elements are encoded as models, and only the valid ones exist.
+from Rattle.core.specs.Threads.Algebra.Parts use Composition, invalid, is_valid
+from RattleOwnership.Model use Model, left_of, right_of
+from std.Bool use Bool, cond, ◌&&◌
+
+pub record Carrier (A : Type 0) : Type 0 where
+  pub encode : A → Model
+  pub decode : Model → A
+  pub op : A → A → A
+  pub is_whole : A → Bool
+
+mod _ {A : Type 0} (C : Carrier A) where
+  -- Whether two encoded parts may exist at once.
+  abbrev pub fit : Model → Model → Bool
+  fit a b = is_valid a && (is_valid b && C.is_whole (C.op (C.decode a) (C.decode b)))
+
+  abbrev pub lifted : Composition
+  lifted both =
+      let a = left_of both in
+      let b = right_of both in
+      cond (fit a b) (C.encode (C.op (C.decode a) (C.decode b))) invalid

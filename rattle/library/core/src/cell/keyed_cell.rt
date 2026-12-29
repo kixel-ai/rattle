@@ -54,6 +54,16 @@ impl<T: HasKey> KeyedCell<T> {
         value
     }
 
+    /// A copy of the value.
+    #[inline]
+    pub fn get(&self) -> T
+    where
+        T: Copy,
+        ensures { T-HasKey.key result ≡ T-HasKey.key self.now.first }
+    {
+        self.0.get().value
+    }
+
     /// Replace the value, then drop the old one outside the cell.
     #[inline]
     pub fn set(&self, value: T)
@@ -79,7 +89,7 @@ impl<T: HasKey> KeyedCell<T> {
 }
 
 /// An `impl Owns` can't cite `HasKey`. So this does, and the cell only keeps `first` the same.
-#[derive(Drop)]
+#[derive(Copy, Drop)]
 #[keyed_by(HasKey)]
 struct Entry<T: HasKey> {
     first: Seen<T>,
@@ -96,8 +106,10 @@ unsafe impl<T> Owns for Seen<T> {
     ghost Value = { specs.keyed_cell.Model × T };
     ghost decode = { λ ends model. (model, T-decode ends model) };
     ghost agrees = { true };
-    ghost definition = { specs.keyed_cell.owns_nothing };
+    ghost definition = { specs.keyed_cell.seen Self-mir };
 }
+
+impl<T> Copy for Seen<T> {}
 
 unsafe impl<T> Send for Seen<T> {}
 
@@ -160,6 +172,15 @@ impl<T: HasKey> EntryCell<Entry<T>> {
         let EntryCell { value } = self;
         let UnsafeCell(content) = value;
         content
+    }
+
+    #[inline]
+    fn get(&self) -> Entry<T>
+    where
+        Entry<T>: Copy,
+        ensures { result.first ≡ self.now.first }
+    {
+        unsafe { intrinsics::load(&raw const self.value as *const Entry<T>) }
     }
 
     #[inline]

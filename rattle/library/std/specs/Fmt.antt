@@ -128,10 +128,9 @@ abbrev pub Shows : {Error : Type 0} (text : Text) (before after : Formatter (Lis
 Shows text before after result = WritesSome (λ it. some it) (λ _. some false) text before after result
 
 -- What a function that takes a `String`'s formatter gives. No outcome is an error.
-abbrev pub Showing : Type 0 → Type 1
-Showing Error = MutValue (Formatter (List ℕ)) → Result (Unit {0}) Error → Type 0
-
-abbrev pub AllPass : {Error : Type 0} (gives : Showing Error) → Type 0
+abbrev pub AllPass {ℓ} : {Error : Type 0}
+    (gives : MutValue (Formatter (List ℕ)) → Result (Unit {0}) Error → Type ℓ)
+    → Type ℓ
 AllPass gives = (f : _) (result : _) → gives f result → Passes (λ _. some false) f.old f.new result
 
 pub record Arguments : Type 0 where

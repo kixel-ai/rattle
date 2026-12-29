@@ -6,10 +6,11 @@
 set -euo pipefail
 shopt -s inherit_errexit
 
-[ "$#" = 1 ] || { echo "usage: $0 SEED" >&2; exit 2; }
-seed=$(realpath "$1")
+[ "$#" -le 1 ] || { echo "usage: $0 [SEED]" >&2; exit 2; }
+seed=$(realpath -- "${1-$(dirname "$0")/build/rattle}")
 [ -f "$seed" ] && [ -x "$seed" ] || { echo "error: no executable seed at $seed" >&2; exit 1; }
 cd "$(dirname "$0")"
+[ ! "$seed" -ef build/rattle-dev ] || { echo "error: use a seed other than build/rattle-dev" >&2; exit 1; }
 source bootstrap/steps.sh
 mkdir -p build
 exec 9>build/quest-logic-hashes.lock
@@ -23,6 +24,7 @@ fast=(--config profile.release.lto=false --config profile.release.codegen-units=
 echo 'Generating sources'
 build_antt "${fast[@]}"
 generate_sources
+bootstrap/mounts/generate.sh
 
 # One compiler invocation at a time, regardless of the machine's core count. Reuse only
 # complete outputs of the same seed, scripts, crate sources and transitive dependencies.
@@ -34,6 +36,7 @@ labels=$(crates compiler/cli/rattle)
 for crate in $labels; do
   id=$(name "$crate")
   src=$(root "$crate")
+  [ -f "$src" ] || { echo "error: missing or ambiguous root for $crate" >&2; exit 1; }
   deps=$(dependencies "$crate")
   key=$({
     printf '%s\n' "$common" "$crate" "$src"
@@ -43,8 +46,8 @@ for crate in $labels; do
   keys[$crate]=$key
   files=("$id".{interface,codegen-interface,object})
   if [ -f "$cache/$id.inputs" ] && [ "$(cat "$cache/$id.inputs")" = "$key" ]; then
-    (cd "$cache" && sha256sum "${files[@]}") | cmp - "$cache/$id.outputs"
-    cp "$cache/$id".{interface,codegen-interface,object} "$work/"
+    (cd "$cache" && require_plain_files "${files[@]}" "$id.outputs" && sha256sum "${files[@]}") | cmp - "$cache/$id.outputs"
+    cp "${files[@]/#/$cache/}" "$work/"
   else
     echo "  Compiling $id"
     source_step "$seed" "$work" "$crate" interface

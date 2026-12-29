@@ -102,6 +102,41 @@ check_allowing() {
     edit $fallible/src/main.rt 'numbers.try_push(1).is_ok()' 'numbers.push(1); true'
     fails $fallible 'a push under a ban on running out' push-allowed
 
+    local budgeted=allowing/budgeted placed=allowing/placed
+
+    edit $budgeted/src/main.rt 'numbers.try_push(number).is_ok()' 'numbers.push(number); true'
+    fails $budgeted 'a push that may abort beside a listed call' saving-save push-effects
+
+    edit $budgeted/src/main.rt 'std::thread::sleep(' 'let _ = Vec::<u8>::try_with_capacity(1); std::thread::sleep('
+    fails $budgeted 'asking for memory where only calls are listed' resting-rest try_with_capacity-effects
+
+    edit $budgeted/specs/Budgets.antt '"nanosleep"' '"clock_gettime"'
+    fails $budgeted 'a constant that names another call' sleep-effects
+
+    edit $budgeted/specs/Budgets.antt 'fallible_calls_named [ nap ]' 'only_calls_named [ nap ]'
+    edit $budgeted/specs/Budgets.antt 'use fallible_calls_named' 'use only_calls_named'
+    fails $budgeted 'a constant with a tighter budget' saving-save try_push-effects
+
+    edit $placed/src/main.rt '    number / 2' '    *Box::new(number / 2)'
+    fails $placed 'a total function that allocates past its limit' half new-allowed
+
+    edit $placed/src/main.rt 'if x < y { y } else { x }' '100 / x'
+    fails $placed 'a function that panics past its mark' larger
+
+    edit $placed/src/main.rt $'fn score(&self) -> u8 {\n        84' $'fn score(&self) -> u8 {\n        *Box::new(84)'
+    fails $placed "an impl that does more than its trait's limit" score new-allowed
+
+    edit $placed/src/main.rt $'T {\n        value' $'T {\n        *Box::new(value)'
+    fails $placed "a generic impl that does more than its trait's limit" keep
+
+    edit $placed/src/main.rt '        first
+' '        *Box::new(first)
+'
+    fails $placed 'a generic impl that does more than its own limit' pick
+
+    edit $placed/src/main.rt '        half(it)' '        *Box::new(half(it))'
+    fails $placed 'a closure that allocates past its limit' new-allowed
+
     local system=allowing/system
 
     edit $system/src/main.rt 'std::env::var("ALLOWING")' 'std::env::current_dir()'

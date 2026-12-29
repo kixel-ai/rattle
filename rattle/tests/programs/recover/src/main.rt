@@ -1,19 +1,25 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! Return the first write's count, but finish the greeting even after a short write or EINTR.
+//! Finish each line after a short write or EINTR. Report whether recovery was needed.
 
 use std::io;
 
 #[unconfined]
 fn main() -> u8 {
-    let text = b"ready\n";
-    let written = match io::write(1, text) {
-        Ok(count) => count,
-        Err(io::Errno(4)) => 0,
-        Err(_) => return 255,
-    };
-    if io::write_all(1, text.split_at(written).1).is_err() {
-        return 255;
+    let mut recovered = false;
+    for &letter in b"abcdefghijklmnopqrstuvwxyz" {
+        let line = [letter, b'\n'];
+        let written = match io::write(1, &line) {
+            Ok(count) => count,
+            Err(io::Errno(4)) => 0,
+            Err(_) => return 2,
+        };
+        if written < line.len() {
+            if io::write_all(1, line.split_at(written).1).is_err() {
+                return 2;
+            }
+            recovered = true;
+        }
     }
-    written as u8
+    if recovered { 1 } else { 0 }
 }

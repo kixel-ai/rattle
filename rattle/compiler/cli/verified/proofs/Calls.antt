@@ -148,7 +148,7 @@ mod _ {before after : List Exchange} where
     was_reported {rest} moved ended (it, is) =
         let gave = answered {error = error} it.call.result (sym is_ok ∙ is) in
         let silent : output_of 1 it.call ≡ [] =
-          rw (it.name, it.arguments) refl in
+          rw (it.name, it.arguments) (grind only it.not_empty) in
         (record {
           only_streams = report_is_standard moved.only_streams it;
           none_failed = succeeds it.call it.is_next gave moved.none_failed;

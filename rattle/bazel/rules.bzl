@@ -201,7 +201,10 @@ def _unproved_objects(ctx, crate):
 
 def _prove(ctx, is_program):
     is_shared = not (is_program or ctx.attr.keeps_tests)
-    return prove_crate(ctx, [dep[CrateInfo].interface for dep in ctx.attr.deps], _for_constants(ctx), is_shared)
+    # Proof steps record the crate's own interface.  It must be made with the
+    # same dependency layouts as the interface step, even when the source does
+    # not const-evaluate them.
+    return prove_crate(ctx, [dep[CrateInfo].interface for dep in ctx.attr.deps], [dep[CrateInfo].codegen_interface for dep in ctx.attr.deps], is_shared)
 
 def _verdict(ctx, options, bodies, listed):
     interfaces = [dep[CrateInfo].interface for dep in ctx.attr.deps] if is_io_harness(ctx) else []

@@ -91,14 +91,14 @@ streams-write_output-report-requires known = record {
 pub streams-write_output-loop-rest-preserved : goal.streams-write_output-loop-rest-preserved-goal
 streams-write_output-loop-rest-preserved known =
     let (done, is_all, (moved, ended)) = known.loop-rest.invariant in
-    let count = known.in-Ok.field-0 in
+    let count = known.in-Ok-write.field-0 in
     let rest = known.loop-rest.rest.now in
     let left : known.split_at-rest.result.1.now ≡ drop count rest = cc in
     (done ++ take count rest,
       append_assoc done _ _
         ∙ ap (done ++◌) (ap (take count rest ++◌) left ∙ take-drop count rest)
         ∙ is_all,
-      was_written {error = λ n. record { field-0 = n }} known.in-Ok.is moved ended
+      was_written {error = λ n. record { field-0 = n }} known.in-Ok-write.is moved ended
         known.write-count.ensures.io)
 
 pub streams-write_output-returns : goal.streams-write_output-returns-goal

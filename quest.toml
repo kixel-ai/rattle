@@ -1,5 +1,7 @@
 # `just ci` runs the gate tier. PRs run no GitHub Actions CI.
-# Every task uses host tools because this repository has no root flake.nix.
+# Pre-push runs this tier under the root flake's plain dev shell. Keep nix = false
+# so Quest gates on the host. Inside each gate, scripts/with-fhs runs the tools
+# directly except on NixOS, where it uses rattle-fhs or nix run .#fhs.
 
 [repo]
 ci = false
@@ -27,6 +29,7 @@ paths = [
   "antt/port/cubical/**",
 ]
 run = '''
+scripts/with-fhs <<'TASK'
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -42,6 +45,7 @@ cargo build --release -p antt
 "$CARGO_TARGET_DIR/release/antt" check ../antt/lib
 "$CARGO_TARGET_DIR/release/antt" check ../antt/lib/reals
 "$CARGO_TARGET_DIR/release/antt" check ../antt/port/seplogic
+TASK
 '''
 
 [tests.bootstrap-static]
@@ -51,6 +55,10 @@ nix = false
 os = ["linux", "macos"]
 cache = false
 paths = [
+  "flake.nix",
+  "flake.lock",
+  "scripts/with-fhs",
+  "antt/rust-toolchain.toml",
   "rattle/bootstrap/build-static.sh",
   "rattle/bootstrap/check-static.sh",
   "rattle/bootstrap/steps.sh",
@@ -62,7 +70,7 @@ paths = [
   "antt/Cargo.*",
   "rattle/bazel/rust.bzl",
 ]
-run = "CARGO_BUILD_JOBS=1 rattle/bootstrap/check-static.sh"
+run = "CARGO_BUILD_JOBS=1 scripts/with-fhs rattle/bootstrap/check-static.sh"
 
 [tests.reference-check]
 tier = "pr"
@@ -106,6 +114,7 @@ paths = [
   "rattle/bazel/rust.bzl",
 ]
 run = '''
+scripts/with-fhs <<'TASK'
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -119,6 +128,7 @@ stage0/check-library.sh
 env -C ../../antt cargo build --release --package antt
 "$CARGO_TARGET_DIR/release/antt" check .
 "$CARGO_TARGET_DIR/release/antt" check stage0/src
+TASK
 '''
 
 [tests.rattle-proofs]
@@ -142,6 +152,7 @@ paths = [
   "antt/port/**",
 ]
 run = '''
+scripts/with-fhs <<'TASK'
 set -euo pipefail
 compiler=rattle/build/rattle
 rebuild='./bootstrap.sh build/rattle'
@@ -189,4 +200,5 @@ fi
 cd rattle
 bazel build //library/core //library/os //library/access //library/heap //library/global //library/alloc //library/std
 bazel test //compiler:proved //compiler:verdicts
+TASK
 '''

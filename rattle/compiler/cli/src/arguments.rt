@@ -216,8 +216,6 @@ pub struct Arguments<'a> {
     pub writes_mir: bool,
     pub allows_fallback: bool,
     asks_for_notes: bool,
-    pub test_crates: Vec<&'a str>,
-    pub checked_axioms: Option<Vec<&'a str>>,
     pub checked_logic: Option<&'a str>,
     pub profile: Option<&'a str>,
     pub contracts: Vec<&'a str>,
@@ -279,8 +277,6 @@ impl<'a> Arguments<'a> {
             writes_mir: false,
             allows_fallback: false,
             asks_for_notes: false,
-            test_crates: Vec::new(),
-            checked_axioms: None,
             checked_logic: None,
             contracts: Vec::new(),
             antt_files: Vec::new(),
@@ -411,8 +407,7 @@ impl<'a> Arguments<'a> {
         ) || constant_limit(option);
         let single = source || matches!(option, "--interface" | "--codegen-interface" | "--tests");
         let proof = matches!(option, "--logic" | "--logic-hashes" | "--max-proof-steps" | "--axiom");
-        let reader = proof || option == "--checked-axioms" && self.checked_logic.is_some()
-            || matches!(option, "--checked-logic" | "--test-crate" | "--library-crates"
+        let reader = proof || matches!(option, "--checked-logic" | "--test-crate" | "--library-crates"
             | "--feature" | "--env" | "--edition" | "--no-debug-assertions" | "--tests");
         let compile = matches!(option, "--baseline" | "-O3" | "--fuel" | "--whole-program"
             | "--profile" | "--allow-fallback") || option == "--notes" && !matches!(self.level(), Level::Baseline);
@@ -449,11 +444,6 @@ impl<'a> Arguments<'a> {
 
     /// A build lists its crates on the command line. Proof files name their crates in their headers.
     pub fn check_crates(&self, read: &[&str]) -> Result<(), String> {
-        for &krate in &self.test_crates {
-            if krate == self.crate_name || !has_name(read, krate) {
-                return Err(format!("error: `--test-crate` names `{krate}`, which isn't a dependency"));
-            }
-        }
         for &(krate, _) in &self.features {
             self.check_listed(krate, read)?;
         }
@@ -576,14 +566,6 @@ impl<'a> Arguments<'a> {
             .with_table_space(self.table_space)
     }
 
-    pub fn keeps_tests(&self, krate: &str) -> bool {
-        if krate == self.crate_name {
-            self.tests == Tests::Kept
-        } else {
-            has_name(&self.test_crates, krate)
-        }
-    }
-
     pub fn features_of(&self, krate: &str) -> Vec<String> {
         let mut names = Vec::new();
         for &(owner, name) in &self.features {
@@ -664,21 +646,6 @@ impl<'a> Arguments<'a> {
             "--axiom" => self.axioms.push(value),
             "--logic" => self.logic.push(value),
             "--logic-hashes" => self.logic_hashes = Some(value),
-            "--test-crate" => self.test_crates.push(parse_name(value)?),
-            "--checked-axioms" => {
-                let mut names = Vec::new();
-                if !value.is_empty() {
-                    for name in value.split(',') {
-                        if !name.contains('.') || name.chars().any(|c| matches!(c as u32, 0..=31 | 127..=159))
-                            || has_name(&names, name)
-                        {
-                            return Err(String::from("error: invalid or duplicate name in `--checked-axioms`"));
-                        }
-                        names.push(name);
-                    }
-                }
-                self.checked_axioms = Some(names);
-            }
             "--checked-logic" => self.checked_logic = Some(value),
             "--contracts" => self.contracts.push(value),
             "--antt" => self.antt_files.push(value),

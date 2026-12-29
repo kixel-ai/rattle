@@ -7,7 +7,7 @@ from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.std.specs.Lemmas.Io use append_assoc, append_nothing, take-drop
 use Rattle.verified.crate.needs {𝓁} as goal
 from Rattle.verified.crate.proofs.Calls {𝓁} use
-    read_is_standard, report_is_standard, was_read, was_reported, was_written, write_is_standard
+    read_is_standard, report_is_standard, was_read, was_written, write_is_standard
 from Rattle.verified.specs.Streams use Moved
 from RattleStatements.Proofs.OwnCalls use own_steps
 from native.List use drop, length, take
@@ -62,21 +62,8 @@ streams-read_input-loop-buffer-preserved known =
 
 -- ## Writing
 
-pub streams-write_output-loop-pending-init : goal.streams-write_output-loop-pending-init-goal
-streams-write_output-loop-pending-init known = known.requires.io
-
-pub streams-write_output-write-sent-always : goal.streams-write_output-write-sent-always-goal
-streams-write_output-write-sent-always known =
-    own_steps λ _. report_is_standard known.loop-pending.invariant.0.only_streams
-
-pub streams-write_output-loop-pending-preserved : goal.streams-write_output-loop-pending-preserved-goal
-streams-write_output-loop-pending-preserved known =
-    let (moved, ended) = known.loop-pending.invariant in
-    was_reported {error = λ n. record { field-0 = n }} known.in-Ok.is moved ended
-      known.write-sent.ensures.io
-
 pub streams-write_output-loop-rest-init : goal.streams-write_output-loop-rest-init-goal
-streams-write_output-loop-rest-init known = ([], refl, known.loop-pending.invariant)
+streams-write_output-loop-rest-init known = ([], refl, known.requires.io)
 
 pub streams-write_output-write-count-always : goal.streams-write_output-write-count-always-goal
 streams-write_output-write-count-always known =

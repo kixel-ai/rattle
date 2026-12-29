@@ -10,7 +10,7 @@ from Rattle.std.specs.Lemmas.Io use
     all_and_one_more, append_nothing, count_is, is_a_read, is_a_write, or_true, read_adds_input,
     read_adds_no_output, write_adds_no_input, write_adds_output
 from Rattle.std.specs.System.Io use
-    Exchange, Reads, StartsWith, Writes, bytes_in, bytes_out, decode, is_transfer, output_of
+    Exchange, Reads, StartsWith, Writes, bytes_in, decode, is_transfer
 from Rattle.verified.specs.Streams use
     HasEnded, Moved, NoneFailed, UsesOnlyStreams, has_succeeded, is_standard
 from RattleGenerated.Prelude use Err, Ok, Result
@@ -34,13 +34,6 @@ answered : {E : Type 0} {count : ℕ} {error : ℕ → E} (answer : ℤ)
     → answer ≡ pos count
 answered (pos _) is = cc only is
 answered (negsuc _) is = absurd (cc only is)
-
--- A diagnostic on file 2 leaves the executable on file 1 unchanged.
-no_output : (before : List Exchange) (call : Exchange)
-    → output_of 1 call ≡ []
-    → bytes_out 1 (before ++ [ call ]) ≡ bytes_out 1 before
-no_output [] call empty = ap (◌++ []) empty
-no_output (first ∷ rest) call empty = ap (output_of 1 first ++◌) (no_output rest call empty)
 
 mod _ {before after : List Exchange} where
   one_more : (test : Exchange → Bool) (call : Exchange)
@@ -127,33 +120,6 @@ mod _ {before after : List Exchange} where
           reads = write_adds_no_input it 0 ∙ append_nothing _ ∙ moved.reads;
           writes = write_adds_output it ∙ λ i.
               moved.writes i ++ take (count_is it.call count gave i) rest;
-        },
-          record {
-            earlier = ended.earlier;
-            last = ended.last;
-            later = ended.later ++ [ it.call ];
-            is_split = joined _ ended.later _ ∙ ap (◌++ [ it.call ]) ended.is_split ∙ it.is_next;
-            is_read = ended.is_read;
-            is_empty = ended.is_empty;
-            is_all = write_adds_no_input it 0 ∙ append_nothing _ ∙ ended.is_all;
-          })
-
-    pub was_reported : {input output rest : List ℕ}
-        → Moved input output before
-        → HasEnded before
-        → (it : Writes 2 rest before after) × (result ≡ decode Ok
-              (λ n. Err (error n))
-              it.call.result)
-        → Moved input output after × HasEnded after
-    was_reported {rest} moved ended (it, is) =
-        let gave = answered {error = error} it.call.result (sym is_ok ∙ is) in
-        let silent : output_of 1 it.call ≡ [] =
-          rw (it.name, it.arguments) refl in
-        (record {
-          only_streams = report_is_standard moved.only_streams it;
-          none_failed = succeeds it.call it.is_next gave moved.none_failed;
-          reads = write_adds_no_input it 0 ∙ append_nothing _ ∙ moved.reads;
-          writes = ap (bytes_out 1) (sym it.is_next) ∙ no_output before it.call silent ∙ moved.writes;
         },
           record {
             earlier = ended.earlier;

@@ -214,7 +214,7 @@ impl Inputs {
     pub fn note_options(&self, arguments: &Arguments<'_>) -> Result<(), String> {
         let name = self.krate();
         let mut text = String::new();
-        if arguments.keeps_tests(name) {
+        if arguments.tests == Tests::Kept {
             text.push_str(" --tests");
         }
         if !arguments.has_debug_assertions(name) {
@@ -314,7 +314,7 @@ fn options_of(arguments: &Arguments<'_>, krate: &str) -> u64 {
     for (name, value) in &variables {
         words.push_str(&format!("\0--env {name}={value}"));
     }
-    if arguments.keeps_tests(krate) {
+    if krate == arguments.crate_name && arguments.tests == Tests::Kept {
         words.push_str("\0--tests");
     }
     checksum(words.as_bytes())

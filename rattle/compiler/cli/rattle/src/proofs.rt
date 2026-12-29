@@ -73,10 +73,7 @@ fn begin_logic(known: &KnownLogic, arguments: &Arguments<'_>) -> Result<(), Stri
 fn logic_config(arguments: &Arguments<'_>) -> Vec<u8> {
     let mut config = header::new(Kind::Proof, Versions::none());
     config.extend_from_slice(&arguments.proof_steps.unwrap_or(0).to_le_bytes());
-    let mut names = match &arguments.checked_axioms {
-        Some(names) => names.clone(),
-        None => arguments.logic_axioms.clone(),
-    };
+    let mut names = arguments.logic_axioms.clone();
     names.sort_unstable();
     for name in names {
         config.extend_from_slice(name.as_bytes());

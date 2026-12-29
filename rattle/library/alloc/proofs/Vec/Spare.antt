@@ -1,0 +1,290 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A vector lends its spare room as `MaybeUninit`s, and keeps its elements whatever is written there.
+from RattleGenerated.Prelude use ThisTarget
+mod Spare {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌≤◌
+use Rattle.alloc.crate.contracts {𝓁} as private
+use Rattle.alloc.crate.goals {𝓁} as goals
+from Rattle.alloc.crate.proofs.Vec.Asking {𝓁} use asking_within
+from Rattle.alloc.crate.proofs.Vec.Calls {𝓁} use to_slot
+from Rattle.alloc.crate.proofs.Vec.Laws {𝓁} use
+    OpensVec, members, nest_elements, open_vec, opened_vec, opening, quarter
+from Rattle.alloc.crate.proofs.Vec.Lent {𝓁} use buffered, buffered_in, buffered_parts
+use Rattle.alloc.crate.src
+from Rattle.alloc.specs.Lemmas.Lists {𝓁} use decoded_list
+from Rattle.alloc.specs.Vec use IsBuffer
+use Rattle.core.contracts {𝓁} as core
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
+    and_scalar, calls_down, only_starred, rewriting_latest, the_callee, typing_latest
+from Rattle.core.specs.Lemmas.Steps.Calling {𝓁} use asking
+from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered, passed_on
+from Rattle.core.specs.Lemmas.Steps.Invoking use invoking
+from Rattle.core.specs.Lemmas.Tokens {𝓁} use for_ever
+from Rattle.core.specs.Lemmas.Unsafe.Allocator.Kept {𝓁} use end_nest_as, nest_part
+from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use rooms, values
+from Rattle.core.specs.Lemmas.Unsafe.Memory.Rooms {𝓁} use
+    IsLaid, room_id, room_in, room_meaning, room_out
+from Rattle.core.specs.Lemmas.Unsafe.Memory.SlotLayout {𝓁} use is_slot_for
+from Rattle.core.specs.Lemmas.Unsafe.Memory.Slots {𝓁} use blanks_length
+from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use slice_parts
+from Rattle.core.specs.Lemmas.Written use fact_of, to_clause
+from Rattle.core.specs.Sequences.Slice use AreParts, borrowed_values_at, tracked_values_at
+from Rattle.core.specs.Unsafe.Allocator.Trait use Members, life_of
+from Rattle.core.specs.Unsafe.Memory use element, size_of
+use Rattle.core.types {𝓁} as core_types
+from RattleAssertions.Assertion {𝓁} use Resources, emp, ◌∗◌, ◌⊢◌
+from RattleAssertions.Quantifiers use exists, given
+from RattleContracts.Steps use implementing
+from RattleContracts.Steps {𝓁, 𝓁} use leaving
+from RattleDescriptions.Derived {𝓁} use arguments_of
+from RattleLanguage.Options use repeat
+from RattleLanguage.Types use Concrete, maybe_uninit_of, to_args
+from RattleLanguage.Value use Pointer, ptr, to_values
+from RattleOwnership.Alive {𝓁} use alive
+from RattleOwnership.Builtin {𝓁} use HasBuiltins
+from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
+from RattleOwnership.Meaning {𝓁} use mean, own
+from RattleOwnership.Model use Model, left_of, listed, nil, number, unlisted
+from RattleOwnership.Name {𝓁} use Name, concrete_of
+from RattleOwnership.Observations.Observing use observed
+from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.References use mut_name, mut_now, scalar_model
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Slice {𝓁} use HasLength
+from RattleOwnership.Stored.Setting {𝓁} use Defines
+from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
+from RattleOwnership.Tokens use Token, halved
+from RattleOwnership.Values use a_usize, first_value, pointer_of
+from RattleSep.Obtaining use learn
+from RattleSep.Places.Arrays {𝓁} use element_aligned
+from RattleSep.Places.Typing use declared_variants
+from RattleSep.Statements.Accesses {𝓁} use loading
+from RattleSep.Statements.Copies {𝓁} use converting
+from RattleSep.Statements.Effects {𝓁} use addressing
+from RattleSep.Statements.Scalars use as_raw, usize_result
+from RattleSep.Statements.Steps {𝓁} use assigning, computing, returning, sizing
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Proofs.SepAssertion {𝓁} use
+    add_emp, along, assoc, assoc', comm, forget, itself, mono, ◌⨾◌
+from RattleSpecs.Proofs.SepObtaining use obtain
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
+from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleStatements.Use {𝓁} use calls_function
+from RattleTriples.Locations use offset_by
+from RattleTypes.Alive {𝓁} use alive_join
+from RattleTypes.Lifetime use ⊑_meet
+from RattleTypes.Observing use observed_possible
+from RattleTypes.Slice.Elements {𝓁} use listed_length, unlisted_listed
+from RattleTypes.Tracking {𝓁} use follows_ends
+from RattleTyping.Givens {𝓁} use use_among
+from native.List use length
+from std.List use List, [], ◌∷◌
+from std.Option use none
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  abbrev Room : Name → Name
+  Room = core_types.mem-maybe_uninit-MaybeUninit-name
+
+  -- ---- Rooms for values, as places of `MaybeUninit`s
+
+  mod _ {T : Name} (defined : Defines room_id room_meaning) (laid : IsLaid (arguments_of (Room T))) where
+    abbrev next : Pointer → Pointer
+    next p = offset_by p (size_of (Room T))
+
+    same_step : (p : Pointer) → offset_by p (size_of T) ≡ next p
+    same_step p = ap (offset_by p) (sym laid.size)
+
+    blank_rooms : (p : Pointer) (count : ℕ) → rooms T p count ⊢ values (Room T) p (repeat count nil)
+    blank_rooms _ zero = itself
+    blank_rooms p (suc count) =
+        mono (room_in defined (arguments_of (Room T)) laid 0 p)
+          (along (λ q. rooms T q count) (same_step p) ⨾ blank_rooms (next p) count)
+
+    any_rooms : (p : Pointer) (ms : List Model) → values (Room T) p ms ⊢ rooms T p (length ms)
+    any_rooms _ [] = itself
+    any_rooms p (m ∷ rest) =
+        mono (room_out defined (arguments_of (Room T)) laid m p)
+          (any_rooms (next p) rest ⨾ along (λ q. rooms T q (length rest)) (sym (same_step p)))
+
+    spare_parts : (buffer : Pointer) (capacity len : ℕ)
+        → IsBuffer T buffer capacity
+        → len ≤ capacity
+        → AreParts (Room T) (element T buffer len) (length (repeat (capacity - len) nil))
+    spare_parts buffer capacity len (is_capacity, span) inside =
+        let spare = capacity - len in
+        let size = size_of T in
+        let count = length (repeat spare nil) in
+        let total : count * size_of (Room T) ≡ spare * size =
+          λ i. blanks_length spare nil i * laid.size i in
+        let split : capacity * size ≡ len * size + spare * size =
+          ap (λ n. n * size) {x = capacity} {y = len + spare} omega ∙ grind in
+        (omega only (span.not_null),
+          ap (λ align. (buffer.address + len * size) % align) laid.align
+          ∙ element_aligned S.valid_target (concrete_of T) buffer.address span.aligned len,
+          omega only (span.in_space, total, split),
+          omega only (is_capacity.1, total, split))
+
+  -- ---- Lending them
+
+  mod _ ⦃B : HasBuiltins⦄ {c : Concrete} {X : Members {𝓁}} {T A : Name} (vecs : OpensVec c X T A)
+      (defined : Defines room_id room_meaning) (laid : IsLaid (arguments_of (Room T))) where
+    -- The reference becomes one to the rooms after the elements, and those stay whatever it ends as.
+    lend_spare : (κ : Lifetime) (τ : Token) (γ : ℕ) (p : Pointer) (z : Pointer × ℕ × Model)
+        (models : List Model)
+        → τ.lifetime ⊑ κ
+        → κ ⊑ life_of A
+        → let len = length models in
+          opened_vec vecs κ τ γ p z len models
+          ⇛ (exists λ ε.
+              mean (borrowed_values_at (Room T) κ ε (element T z.0 len) (repeat (z.1 - len) nil))
+              ∗ observed λ π. π γ ≡ listed models)
+            ∗ alive τ
+    lend_spare κ τ γ p z models lasts implied = by do
+      let len = length models
+      let spare = z.1 - len
+      let start = element T z.0 len
+      let blanks = repeat spare nil
+      let U = Room T
+      let All = λ (w : Model). given (HasLength (length blanks) w) (values U start (unlisted w))
+      let all_of = λ (list : List Model) (e : length list ≡ length blanks).
+          along (values U start) (sym (unlisted_listed list)) ⨾ give (listed_length list e)
+      begin [ "opened", "alive", "both" ]
+      update [ "opened", "both" ] [ "nest", "contents" ]
+          (nest_elements vecs κ τ γ p z models (λ _. models) lasts implied)
+      facts ← obtain "contents" itself
+      have [ "contents" ] [ "values", "rooms" ]
+          (mono itself (blank_rooms defined laid start spare ⨾ all_of blanks refl))
+      have [ "nest", "values" ] [ "nest" ] (
+          nest_part κ _ All _ _ λ w. for_each_beside _ _ λ is.
+            comm _ _
+            ⨾ mono itself (
+                any_rooms defined laid start (unlisted w)
+                ⨾ along (rooms T start) (is.1 ∙ blanks_length spare nil))
+            ⨾ buffered_in {capacity = z.1} T z.0 models len spare refl (omega facts.0) facts.1
+            ⨾ along (buffered T z.0 z.1) (sym (unlisted_listed models))
+            ⨾ give refl)
+      update [ "nest", "rooms" ] [ "all" ] (
+          end_nest_as emp κ All _ γ (λ ε. tracked_values_at U ε start (length blanks)) (listed blanks)
+            (λ ε.
+              mono (for_each λ _. along (values U start) (unlisted_listed blanks)) itself
+              ⨾ choosing _ (blanks, refl) itself)
+            λ ε. for_each λ y. choosing _ (listed y.0) (mono (all_of y.0 y.1) itself))
+      y ← obtain "all" itself
+      have [ "all" ] [ "result", "outer", "spare" ] itself
+      have [ "outer" ] [ "link", "_", "half" ] itself
+      have [ "link" ] [ "link" ] (follows_ends γ [ y.0 ] (λ _. listed models) λ _ _ _. refl)
+      finish [ "result", "link", "half", "spare", "alive" ] (
+          assoc' _ _ _
+          ⨾ mono (choosing _ y.0 itself) (mono itself (alive_join (halved τ)) ⨾ alive_join τ))
+
+pub vec-spare-spare-by_hand : goals.vec-spare-spare
+vec-spare-spare-by_hand G B g uses met _ =
+    let source = g.T in
+    let T = source.name in
+    let A = g.A.name in
+    let used = goals.vec-spare-spare-uses in
+    let K = known_by G B.callees used uses in
+    let has = use_among G B.callees used uses in
+    let vecs =
+      opening G B used uses (members g.A-Allocator) T A g.A-Allocator-witness refl refl refl in
+    let defined = has core.mem-maybe_uninit-MaybeUninit-ownership refl in
+    let declared = K.has_types room_id _ refl in
+    implementing src.vec-spare-spare [ concrete_of T, concrete_of A, g.A-Allocator-witness ]
+      (goal_contract private.vec-spare-spare-contract none B g) K refl refl
+      λ (a, _) τ t lasts suits. do
+        let instance calm = entered B t suits
+        let κ = g.lifetime-a
+        let (lasting, (_, (bounded, (outlived, _)))) = met
+        let in_use : τ.lifetime ⊑ κ = ⊑_trans lasts (fact_of lasting.satisfied)
+        let inside = ⊑_trans lasts (⊑_trans (fact_of bounded.satisfied) (fact_of outlived.satisfied))
+        let γ = mut_name (left_of a.models)
+        let p = pointer_of (first_value a.values)
+        let models = unlisted (mut_now (left_of a.models))
+        let len = length models
+        room_laid ← sizing refl
+        let laid =
+          is_slot_for S.valid_target
+            (declared_variants {variants = [ [ maybe_uninit_of (concrete_of T) ] ]} declared
+              (to_args [ concrete_of T ]) refl)
+            declared refl room_laid
+        have [ "pre" ] [ "arguments", "requires" ] itself
+        have [ "arguments" ] [ "self", "_" ] itself
+        update [ "self", "alive" ] [ "self" ] (
+            open_vec vecs ⦃B = G.runtime.builtins⦄ κ τ (left_of a.models) (first_value a.values) in_use
+              inside)
+        is_place ← obtain "self" itself
+        old ← obtain "self" itself
+        have [ "self" ] [ "opened", "alive", "contents", "header" ] itself
+        as_asked ← obtain "requires" (observed_possible _)
+        facts ← learn [ "contents" ] (for_each λ it. forget ⨾ give it)
+        parts ← learn [ "contents" ] (buffered_parts T old.0 old.1 models)
+        let start = element T old.0 len
+        let blanks = repeat (old.1 - len) nil
+        addressing refl is_place
+        assigning refl
+        have [ "header" ] [ "buffer", "capacity", "len", "padding" ] itself
+        loading _ _ "buffer" refl itself
+        loading _ _ "len" refl itself
+        _ ←
+            asking (ptr start)
+              (to_slot G B (quarter τ) t suits used uses source refl old.0 len parts.2) refl
+        converting refl as_raw refl
+        loading _ _ "capacity" refl itself
+        loading _ _ "len" refl itself
+        computing refl (usize_result (old.1 - len) (omega only (facts.1.0.0)))
+        rewriting_latest refl (ap a_usize (sym (blanks_length (old.1 - len) nil)))
+        update [ "opened", "alive", "contents", "buffer", "capacity", "len", "padding" ]
+            [ "values", "alive" ]
+            (lend_spare vecs ⦃B = G.runtime.builtins⦄ defined laid κ τ γ p old models in_use
+              (⊑_trans (as_asked.1).3.1.0 (fact_of outlived.satisfied)))
+        ε ← obtain "values" itself
+        have [ "values" ] [ "values", "link" ] itself
+        let f = core.slice-from_raw_parts_mut-contract
+        _ ←
+            invoking _ _
+              (the_callee G B f
+                (record { T = core.mem-maybe_uninit-MaybeUninit-source S.declarations source; T-lives = [] })
+                (use_among G B.callees used uses (calls_function f) refl) (tt, (for_ever, tt)))
+              (record {
+                ghost = (λ _. κ, record { lower = record { name = ε; models = blanks } });
+                models = listed [ scalar_model (ptr start), number (length blanks) ];
+                values = to_values [ ptr start, a_usize (length blanks) ];
+              },
+                tt)
+              [ "values" ] "slice" refl (⊑_meet in_use ⊑_static) (passed_on B t _ suits)
+              (calls_down B 1)
+              (add_emp
+                ⨾ mono (give (spare_parts defined laid old.0 old.1 len facts.1 facts.0)) itself
+                ⨾ only_starred
+                    (and_scalar G _ (ptr start) (and_scalar G _ (a_usize (length blanks)) itself))
+                    λ _. asking_within B.wanted (record { lower = refl }) ⊑_static)
+        o ← obtain "slice" itself
+        have [ "slice" ] [ "slice", "_", "model" ] itself
+        _ ← obtain "slice" itself
+        typed ← typing_latest refl
+        let (is_slice, _) =
+            slice_parts
+              (declared_variants (K.has_types core.slice-MutSlice-head.id _ refl)
+                (to_args [ concrete_of (Room T) ]) refl)
+              typed
+        rewriting_latest refl is_slice
+        -- The slice is taken apart and rebuilt at each of three reborrows.
+        assigning refl
+        assigning refl
+        assigning refl
+        assigning refl
+        assigning refl
+        assigning refl
+        assigning refl
+        assigning refl
+        assigning refl
+        returning refl
+        leaving [ "slice", "link" ] refl (
+            choosing _ o.0 (
+              mono (along (own _ o.0) is_slice)
+                (to_clause λ π e. decoded_list (source.decode π) models e)))

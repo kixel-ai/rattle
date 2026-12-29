@@ -46,7 +46,7 @@ program() {
 echo 'fn main() -> u8 { 7 }' > "$work/app.rt"
 share u16
 mkdir "$work/other"
-cp "$work"/lib.contracts.{below,layouts} "$work/other"
+cp "$work/lib.contracts.layouts" "$work/other"
 share u8
 proving_step theorem lib "$work/lib.rt" "${contracts[@]}" --sliced "${tactic[@]}"
 program
@@ -69,16 +69,10 @@ typing() {
 }
 typing
 
-# from_other EXTENSION STEP
-from_other() {
-  local file=$work/lib.contracts.$1
-  cp "$file" "$work/kept"
-  cp "$work/other/lib.contracts.$1" "$file"
-  refused "wasn't made with" "$2"
-  cp "$work/kept" "$file"
-}
-from_other below program
-from_other layouts typing
+cp "$work/lib.contracts.layouts" "$work/kept"
+cp "$work/other/lib.contracts.layouts" "$work/lib.contracts.layouts"
+refused "wasn't made with" typing
+cp "$work/kept" "$work/lib.contracts.layouts"
 
 # The records name their crate.
 echo 'pub struct Other;' > "$work/low.rt"

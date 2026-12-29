@@ -5,7 +5,6 @@
 
 use core::cell::{Cell, RefCell};
 use core::marker::{PhantomData, Unconditional};
-use core::process::abort;
 use crate::error::Error;
 use crate::fmt::{self, Debug, Display, Formatter};
 
@@ -159,7 +158,7 @@ impl<T: Drop, D: Declaration<T>> LocalKey<T, D> {
     fn initialize(&self) -> Lent<T> {
         match self.try_initialize() {
             Ok(value) => value,
-            Err(_) => abort(),
+            Err(_) => core::panicking::abort("thread local initializer borrowed its own key"),
         }
     }
 
@@ -193,7 +192,12 @@ impl<T: Drop, D: Declaration<Cell<T>>> LocalKey<Cell<T>, D> {
         let cell = match unsafe { D::lent() } {
             Ok(cell) => cell,
             Err(_) if D::is_const() => self.initialize(),
-            Err(_) => return drop(D::store(Some(Cell::new(value)))),
+            Err(_) => {
+                if D::store(Some(Cell::new(value))).is_some() {
+                    core::panicking::abort("thread local value is still lent");
+                }
+                return;
+            },
         };
         unsafe { cell.with(|cell| cell.set(value)) }
     }
@@ -234,7 +238,12 @@ impl<T: Drop, D: Declaration<RefCell<T>>> LocalKey<RefCell<T>, D> {
         let cell = match unsafe { D::lent() } {
             Ok(cell) => cell,
             Err(_) if D::is_const() => self.initialize(),
-            Err(_) => return drop(D::store(Some(RefCell::new(value)))),
+            Err(_) => {
+                if D::store(Some(RefCell::new(value))).is_some() {
+                    core::panicking::abort("thread local value is still lent");
+                }
+                return;
+            },
         };
         unsafe { cell.with(|cell| *cell.borrow_mut() = value) }
     }

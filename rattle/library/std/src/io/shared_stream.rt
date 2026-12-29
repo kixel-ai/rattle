@@ -137,14 +137,15 @@ impl Stream {
         let mut yields = YIELDS_TO_A_WRITE;
         loop {
             match self.buffer_state.load(Acquire) {
-                PENDING => {}
-                BEING_WRITTEN if yields > 0 => yields -= 1,
-                _ => return,
+                EMPTY => return,
+                _ if yields == 0 => return,
+                _ => {}
             }
             if let Ok(mut guard) = self.state.try_lock() {
                 self.write_pending(&mut *guard);
                 return;
             }
+            yields -= 1;
             thread::yield_now();
         }
     }
@@ -224,6 +225,7 @@ impl Stream {
         if bytes.len() == 0 {
             return Ok(());
         }
+        self.buffer_state.store(PENDING, Release);
         if state.end.saturating_add(bytes.len()) > BUFFER_BYTES {
             self.write_pending(state)?;
         }
@@ -231,7 +233,6 @@ impl Stream {
         let end = state.end.saturating_add(bytes.len());
         state.buffer.as_mut_slice().get_mut(state.end..end).unwrap().copy_from_slice(bytes);
         state.end = end;
-        self.buffer_state.store(PENDING, Release);
         Ok(())
     }
 
@@ -291,7 +292,6 @@ fn write_once(file: u32, bytes: &[u8]) -> Result<usize>
 {
     match io::write(file, bytes) {
         Ok(count) => Ok(count),
-        Err(Errno(BAD_DESCRIPTOR)) => Ok(bytes.len()),
         Err(errno) => Err(Some(errno)),
     }
 }

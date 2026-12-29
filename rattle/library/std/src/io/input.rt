@@ -202,9 +202,7 @@ impl Read for Unbuffered {
     #[never_panics]
     #[unconfined]
     fn read_to_end(&mut self, bytes: &mut Vec<u8>) -> Result<usize> {
-        let start = bytes.len();
         match io::read_to_end(STANDARD_INPUT, bytes) {
-            Err(Errno(BAD_DESCRIPTOR)) => Ok(bytes.len() - start),
             answer => io::described(answer),
         }
     }
@@ -230,7 +228,6 @@ fn or_at_end(answer: core::result::Result<usize, Errno>) -> Result<usize>
 {
     match answer {
         Ok(count) => Ok(count),
-        Err(Errno(BAD_DESCRIPTOR)) => Ok(0),
         Err(errno) => Err(Error::from(errno)),
     }
 }

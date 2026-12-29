@@ -409,3 +409,36 @@ fn a_module_that_a_limit_stops_is_counted_once_and_at_a_limit() {
         assert_eq!(sums[key], n, "{key}: {sums}");
     }
 }
+
+/// An instance that met a limit is not passed over: a look-up that it may answer goes to no other instance, in the modules above either.
+#[test]
+fn a_look_up_beside_an_instance_that_met_a_limit_takes_no_other() {
+    let class = "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\n\
+        pub record Tag (A : Type 0) : Type 0 where\n  pub value : ℕ\n\n\
+        abbrev pub tag_of : (A : Type 0) ⦃t : Tag A⦄ → ℕ\ntag_of A ⦃t⦄ = t.value\n\n\
+        abbrev pub count : ℕ → ℕ\ncount zero = zero\ncount (suc n) = suc (count n)\n\n\
+        abbrev pub double : ℕ → ℕ\ndouble zero = zero\ndouble (suc n) = suc (suc (double n))\n\n\
+        abbrev pub big : ℕ\nbig = double (double (double (double (double (double (double (double (double (double (double (double (suc zero))))))))))))\n\n\
+        pub data Is : ℕ → Type 0 where\n  is : (n : ℕ) → Is n\n\n\
+        abbrev pub same : Is (count big) → ℕ\nsame _ = zero\n\n\
+        instance abbrev pub anything : (A : Type 0) → Tag A\nanything A = record { value = zero }\n\n\
+        instance abbrev pub of_ℕ : Tag ℕ\nof_ℕ = record { value = same (is big) }\n";
+    let uses = "from l.A use ℕ, tag_of, anything, of_ℕ\n\n\
+        pub looked : ℕ\nlooked = tag_of ℕ\n\n\
+        pub written : ℕ\nwritten = tag_of ℕ ⦃t = anything ℕ⦄\n";
+    let modules = [("A", class), ("B", uses)];
+    let args = &["--step-limit", "3000", "src/B.antt"];
+    let (code, doc) = report("instance", &modules, args);
+    assert_eq!(code, Some(3), "{doc}");
+    let all = doc["declarations"].as_array().expect("a list");
+    let status = |name: &str| {
+        let it = all.iter().find(|d| d["name"] == name).expect(name);
+        (it["status"].clone(), it["errors"][0]["kind"].clone())
+    };
+    assert_ne!(status("looked").0, "admitted", "{doc}");
+    assert_eq!(status("looked").1, "DependsOnUnadmitted", "{doc}");
+    assert_eq!(status("written").0, "admitted", "{doc}");
+    // (PREMISE: with room each is admitted)
+    let (code, said) = check("instance-room", &modules, &["src/B.antt"]);
+    assert_eq!(code, Some(0), "{said}");
+}

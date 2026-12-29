@@ -5079,6 +5079,7 @@ low a p = record { v = a; lt = p }
         "(a : ℕ) → (b : Box) × (peek b ≡ a)",
         "(a : ℕ) → a < 8 → Low",
         "(l : Low) → l.v < 8",
+        "(a b : ℕ) → mk a ≡ mk b → a ≡ b",
     ];
     let proved = [
         "(p q : Box) → p ≡ q → peek p ≡ peek q",

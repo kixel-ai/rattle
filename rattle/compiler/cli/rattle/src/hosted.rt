@@ -17,6 +17,7 @@ use layout::{ItemMap, Types};
 use object::{Definition, Object, Rope};
 use pool::Pool;
 use prover::ConditionalVerdict;
+use runtime::RuntimeConfig;
 
 #[never_panics]
 #[unconfined]
@@ -60,10 +61,11 @@ fn executable(
         .stubs(&Boundary::importing(symbols.collect(), verdict.main()), &[])
         .map_err(|error| image_error(path, &error))?;
 
-    let program = compile(arguments, verdict, &stubs, pool)?
+    let runtime = arguments.runtime().with_avx512(verdict.uses_avx512());
+    let program = compile(arguments, verdict, &stubs, runtime, pool)?
         .link_hosted(
             verdict.limits(),
-            arguments.runtime(),
+            runtime,
             arguments.foreign_stack,
             pool,
         )
@@ -79,9 +81,13 @@ fn compile(
     arguments: &Arguments<'_>,
     verdict: &ConditionalVerdict,
     stubs: &Object,
+    runtime: RuntimeConfig,
     pool: &Pool,
 ) -> Result<Unlinked, String> {
-    let mut foreign = adapters_of(verdict)?;
+    let Some(mut foreign) = assembled::definitions_of(verdict.assembly()) else {
+        return Err(String::from("error: an `asm fn` has no machine code"));
+    };
+    foreign.append(&mut adapters_of(verdict)?);
     'stubs: for batch in stubs.batches() {
         foreign.append(&mut batch.definitions().to_vec());
     }
@@ -93,7 +99,7 @@ fn compile(
         assembly: &foreign,
         main: verdict.main(),
         limits: verdict.limits(),
-        runtime: arguments.runtime(),
+        runtime,
     };
     let config = config::of(arguments).keeping_atomics();
     Ok(proved::build(arguments, program, config, pool)?.unlinked)

@@ -54,7 +54,16 @@ step logic low "${logic[@]}"
 share low '#[lang = "prelude"] pub mod prelude {}'
 share middle 'pub fn seven() -> u8 ensures { result ≡ 7 } { 7 }' low
 share high 'pub fn status() -> u8 ensures { result ≡ 7 } { middle::seven() }' low middle
-echo 'pub from native.List use lengths as default_tactic' > "$work/Lib.antt"
+cat > "$work/Lib.antt" <<'EOF'
+pub from Prim.Native.Nat use ℕ, ◌+◌
+pub from native.List use lengths as default_tactic
+pub from std.List use List, map, []
+from std.Path use ◌≡◌
+pub blank : List ℕ
+blank = map (λ x. x) []
+pub shifted : (n : ℕ) → n + 1 ≡ 1 + n
+shifted n = omega
+EOF
 records=$(printf -- '--records %s ' "$work"/{low,middle,high}.contracts.records)
 
 echo 'fn main() -> u8 ensures { result ≡ 7 } { high::status() } fn other() {}' > "$work/app.rt"
@@ -64,14 +73,54 @@ test -f "$emit/antt-project.json"
 test -x "$emit/bin/antt"
 "$emit/bin/antt" check "$emit"
 "$emit/bin/antt" info --json "$emit/proofs/Lib.antt" > "$work/info.json"
-grep -q '"edits"' "$work/info.json"
+python3 - "$work/info.json" <<'PY'
+import json, sys
+info = json.load(open(sys.argv[1]))
+assert info.get("fillings", {}).get("edits"), info
+PY
 "$emit/bin/antt" tokens "$emit/proofs/Lib.antt" > "$work/tokens.json"
 "$emit/bin/antt" report "$emit/proofs/Lib.antt" > "$work/proof-report.json"
-grep -q '"steps"' "$work/proof-report.json"
+python3 - "$work/proof-report.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+declarations = report.get("declarations", [])
+assert declarations, report
+spent = []
+for declaration in declarations:
+    memory = declaration.get("memory", {})
+    assert isinstance(memory.get("elaboration_peak_bytes"), int), declaration
+    assert isinstance(memory.get("kernel_peak_bytes"), int), declaration
+    steps = declaration.get("steps", {})
+    assert isinstance(steps.get("phases"), dict), declaration
+    if steps.get("spent") is not None:
+        spent.append(steps["spent"])
+for each in spent:
+    assert all(isinstance(each.get(key), list) for key in ("unfolded", "tactic_calls", "solved_late")), each
+assert any(each["tactic_calls"] for each in spent), report
+PY
 answers=$(find "$emit/generated" -path '*answers*' -type f -name '*.antt' -print -quit)
 test -n "$answers"
 "$emit/bin/antt" report "$answers" > "$work/answers-report.json"
-grep -q '"memory"' "$work/answers-report.json"
+python3 - "$work/answers-report.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+declarations = report.get("declarations", [])
+assert declarations, report
+for declaration in declarations:
+    memory = declaration.get("memory", {})
+    assert isinstance(memory.get("elaboration_peak_bytes"), int), declaration
+    assert isinstance(memory.get("kernel_peak_bytes"), int), declaration
+    assert isinstance(declaration.get("steps", {}).get("phases"), dict), declaration
+PY
+refused 'already exists' theorem --trial --emit-antt "$emit" $records
+# An edit of the author's file reaches the project, with no other trial.
+cp "$work/Lib.antt" "$work/Lib.kept"
+echo 'broken = missing' >> "$work/Lib.antt"
+if "$emit/bin/antt" check "$emit" > "$work/live"; then
+  echo "the project didn't see an edit"
+  exit 1
+fi
+cp "$work/Lib.kept" "$work/Lib.antt"
 refused 'needs theorem --trial' theorem --emit-antt "$work/rejected"
 
 for options in '' '--only main' "$records" "$records --only main"; do
@@ -93,8 +142,13 @@ done
 
 # A trial keeps what a file names, and what the selected functions lead to. Only a trial drops the rest.
 echo 'fn main() -> u8 { 7 } fn other() {}' > "$work/app.rt"
-echo 'from Rattle.app.crate.src use other' >> "$work/Lib.antt"
+sed -i '1i from Rattle.app.crate.src use other' "$work/Lib.antt"
 theorem --trial --only main
+
+# A project that can't be emitted hides no error of the author's, and leaves nothing behind.
+echo 'fn main() -> u8 ensures { result ≡ 8 } { 7 } fn other() {}' > "$work/app.rt"
+refused 'goal returns' theorem --trial --emit-antt "$work/unprinted" $records
+[[ ! -e $work/unprinted ]]
 
 echo 'fn helper() -> u8 ensures { result ≡ unknown } { 7 } fn main() -> u8 { helper() } fn other() {}' > "$work/app.rt"
 refused 'unknown' theorem --only main

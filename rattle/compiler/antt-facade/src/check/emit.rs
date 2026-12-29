@@ -24,6 +24,7 @@ pub(super) struct Output {
     files: BTreeMap<String, Vec<(String, String)>>,
     wanted: BTreeSet<String>,
     texts: BTreeMap<String, String>,
+    step_limit: Option<u64>,
 }
 
 impl Output {
@@ -52,6 +53,7 @@ impl Output {
             files,
             wanted,
             texts: BTreeMap::new(),
+            step_limit: project.max_steps,
         }
     }
 
@@ -122,30 +124,8 @@ impl Output {
                 } else {
                     root.join("sources").join(name)
                 };
-                fs::create_dir_all(&path)?;
-                for (file, source) in files {
-                    if file.is_empty() {
-                        fs::write(path.join("Lib.antt"), "")?;
-                        continue;
-                    }
-                    let file = Path::new(file);
-                    if !file
-                        .components()
-                        .all(|part| matches!(part, Component::Normal(_)))
-                        || file.extension() != Some("antt".as_ref())
-                        || source.is_empty()
-                    {
-                        return Err(io::Error::other(format!(
-                            "invalid AnTT source path {}",
-                            file.display()
-                        )));
-                    }
-                    let dest = path.join(file);
-                    if let Some(parent) = dest.parent() {
-                        fs::create_dir_all(parent)?;
-                    }
-                    symlink(fs::canonicalize(source)?, dest)?;
-                }
+                link_files(&path, files)?;
+                self.manifest(&path, name, Path::new("."), self.mounts(by, &paths)?)?;
                 targets.insert(name.replace(JOINER, "."), path.clone());
                 path
             } else if self.texts.contains_key(name) {
@@ -166,15 +146,13 @@ impl Output {
                     }
                     fs::write(file, text)?;
                 }
+                self.manifest(&path, name, Path::new("."), self.mounts(by, &paths)?)?;
                 targets.insert(name.replace(JOINER, "."), path.clone());
                 path
             } else {
                 root.join("interfaces").join(format!("{name}.iantt"))
             };
-            paths.push(path.clone());
-            if library.src().is_none() && path.is_dir() {
-                self.manifest(&path, name, Path::new("."), self.mounts(by, &paths)?)?;
-            }
+            paths.push(path);
         }
         write_interfaces(&root, interfaces)?;
         // Import every root, even one which none of the author's proofs happens to mention.
@@ -186,7 +164,7 @@ impl Output {
         fs::write(root.join("src/Lib.antt"), imports)?;
         self.manifest(&root, "RattleTrial", Path::new("src"), targets)?;
         project::Project::read(&root.join(PROJECT_FILE)).map_err(io::Error::other)?;
-        launcher(&root)
+        launcher(&root, self.step_limit)
     }
 
     fn mounts(&self, by: usize, paths: &[PathBuf]) -> io::Result<BTreeMap<String, PathBuf>> {
@@ -202,6 +180,17 @@ impl Output {
                 .get(mount.library)
                 .ok_or_else(|| io::Error::other("missing dependency"))?;
             mounts.insert(mount.at.clone(), path.clone());
+        }
+        // Layer libraries are intentionally set apart in the in-process layout,
+        // but a file project must mount their interfaces explicitly.
+        for &index in &self.project.libraries[by].deps {
+            let lib = &self.project.libraries[index];
+            if lib.name.ends_with("-'") {
+                let path = paths
+                    .get(index)
+                    .ok_or_else(|| io::Error::other("missing dependency"))?;
+                mounts.insert(lib.name.replace(JOINER, "."), path.clone());
+            }
         }
         Ok(mounts)
     }
@@ -224,6 +213,30 @@ impl Output {
             serde_json::to_vec_pretty(&manifest)?,
         )
     }
+}
+
+/// Links each file to the author's, so that an edit to either is seen. The folder isn't linked whole, since antt
+/// refuses a file that no `mod` names, and `proofs/Invariants.antt` is another library's.
+fn link_files(path: &Path, files: &[(String, String)]) -> io::Result<()> {
+    fs::create_dir_all(path)?;
+    for (file, source) in files {
+        if file.is_empty() {
+            fs::write(path.join("Lib.antt"), "")?;
+            continue;
+        }
+        let file = Path::new(file);
+        let is_plain = file.components().all(|part| matches!(part, Component::Normal(_)));
+        if !is_plain || file.extension() != Some("antt".as_ref()) || source.is_empty() {
+            let message = format!("invalid AnTT source path {}", file.display());
+            return Err(io::Error::other(message));
+        }
+        let dest = path.join(file);
+        if let Some(parent) = dest.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        symlink(fs::canonicalize(source)?, dest)?;
+    }
+    Ok(())
 }
 
 /// A contracts archive holds several libraries. AnTT mounts one root per .iantt.
@@ -258,19 +271,20 @@ fn write_interfaces(root: &Path, interfaces: &[(Arc<Interface>, bool)]) -> io::R
 }
 
 /// Only this executable can read its own AnTT interfaces. Limit the trust opt-in to this launcher.
-fn launcher(root: &Path) -> io::Result<()> {
+fn launcher(root: &Path, step_limit: Option<u64>) -> io::Result<()> {
     let bin = root.join("bin");
     fs::create_dir(&bin)?;
     symlink(std::env::current_exe()?, bin.join("rattle"))?;
     let path = bin.join("antt");
-    fs::write(
-        &path,
+    let limit = step_limit.map_or(String::new(), |it| format!(" --step-limit {it}"));
+    let script = format!(
         r#"#!/bin/sh
 case "$1" in
-    check|report|type|nf|print) set -- "$@" --interfaces ;;
+    check|report|type|nf|print) set -- "$@" --interfaces{limit} ;;
 esac
 exec "$(dirname "$0")/rattle" antt "$@"
-"#,
-    )?;
+"#
+    );
+    fs::write(&path, script)?;
     fs::set_permissions(path, fs::Permissions::from_mode(0o755))
 }

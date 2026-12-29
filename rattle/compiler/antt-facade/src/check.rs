@@ -249,13 +249,15 @@ fn run(
         attempt = again?;
     }
 
-    let (leaves, homes) = (attempt.leaves, project.exported_homes());
+    let (leaves, homes, output) = (attempt.leaves, project.exported_homes(), attempt.output);
     let (modules, names, mut held) = (attempt.modules, attempt.names, attempt.checked);
     drop(attempt.libraries);
     let roots = Vec::from_iter(modules.keys().chain(&project.whole));
     let Some(checked) = &mut held.0 else {
         return Err(fail("antt didn't check the project".to_string()));
     };
+    // An error that leaves every generated module whole still gets its project, to look into it with antt's tools.
+    let emitted = output.map_or(Ok(()), |it| it?.write(&interfaces)).map_err(fail);
     let Project {
         records,
         reported_alone,
@@ -276,6 +278,7 @@ fn run(
         errors.extend(found);
     }
     if !alone.is_empty() {
+        alone.extend(emitted.err().into_iter().flatten());
         return Err(alone);
     }
 
@@ -289,6 +292,8 @@ fn run(
     } else {
         errors.truncate(1);
     }
+    // What the author can mend comes first, since it is mostly why a module can't be printed.
+    errors.extend(emitted.err().into_iter().flatten());
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -358,9 +363,6 @@ fn run(
     };
 
     intact()?;
-    if let Some(output) = attempt.output {
-        output.map_err(fail)?.write(&interfaces).map_err(fail)?;
-    }
     Ok(Accepted {
         interface,
         computed,

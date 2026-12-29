@@ -86,3 +86,20 @@ pub fn dropped(ticket: Ticket) -> Ticket
     let cell = KeyedCell::new(ticket);
     cell.replace(Ticket { desk: ticket.desk, serial: 1 })
 }
+
+impl Default for Ticket {
+    ghost is_default = { λ ticket. ticket.desk ≡ 0 };
+
+    fn default() -> Ticket {
+        Ticket { desk: 0, serial: 0 }
+    }
+}
+
+/// A reset is safe on the desk whose identifier is also the default's key.
+pub fn reset(serial: u32) -> Ticket
+    ensures { result.desk ≡ 0 }
+{
+    let cell = KeyedCell::new(Ticket { desk: 0, serial: 1 });
+    cell.set(Ticket { desk: 0, serial });
+    cell.take()
+}

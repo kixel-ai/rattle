@@ -53,6 +53,29 @@ impl<T: HasKey> KeyedCell<T> {
         let Entry { first: _, value } = self.0.replace(Entry { first, value });
         value
     }
+
+    /// Replace the value, then drop the old one outside the cell.
+    #[inline]
+    pub fn set(&self, value: T)
+    where
+        T: Drop,
+        requires { T-HasKey.key value ≡ T-HasKey.key self.now.first }
+    {
+        self.replace(value);
+    }
+
+    /// Take the current value when every possible default has this cell's key.
+    #[inline]
+    pub fn take(&self) -> T
+    where
+        T: Default,
+        requires {
+            (value : T) → T-Default.is_default value → T-HasKey.key value ≡ T-HasKey.key self.now.first
+        }
+        ensures { T-HasKey.key result ≡ T-HasKey.key self.now.first }
+    {
+        self.replace(T::default())
+    }
 }
 
 /// An `impl Owns` can't cite `HasKey`. So this does, and the cell only keeps `first` the same.

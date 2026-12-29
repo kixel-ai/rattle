@@ -15,9 +15,8 @@ mod front;
 mod options;
 mod terms;
 
-use base::IdVec;
 use cli::arguments::Arguments;
-use cli::mir_file::MirFile;
+use cli::mir_file;
 use codegen::{Named, Unit};
 use options::Options;
 use pool::Pool;
@@ -35,7 +34,7 @@ fn main() -> ExitCode {
 fn run(words: &[String]) -> Result<(), String> {
     let output = match words.first().map_or("", |it| it.as_str()) {
         "mir" => mir()?,
-        "file" | "terms" => cut(words)?,
+        "file" | "terms" | "settings" => cut(words)?,
         _ => {
             let arguments = Arguments::parse(words)?;
             cli::disk::remove_old_output(arguments.output)?;
@@ -78,17 +77,20 @@ fn cut(words: &[String]) -> Result<Vec<u8>, String> {
         return Err(format!("error: can't read {path}"));
     };
     let input = read_input()?;
-    let Ok(file) = encoding::from_bytes::<MirFile>(input.as_slice()) else {
+    let (kind, payload) = mir_file::split(input.as_slice(), true)?;
+    let Ok(file) = encoding::from_bytes::<mir_file::MirFile>(payload) else {
         return Err(String::from("error: the input isn't a file of MIR"));
     };
-
-    let (settings, (crates, hints)) = file;
+    let (settings, (crates, (hints, details))) = file;
+    mir_file::check_details(kind, &details)?;
+    if form.as_str() == "settings" {
+        return Ok(encoding::to_payload(&settings));
+    }
     let chosen = choose(crates.as_slice(), wanted.as_str())?;
     if form.as_str() == "terms" {
         return Ok(terms::of_crates(chosen.as_slice()).into_bytes());
     }
-    let cut: MirFile = (settings, (IdVec::from_vec(chosen), hints));
-    Ok(encoding::to_bytes(&cut))
+    Ok(mir_file::unproved(settings, chosen, hints))
 }
 
 fn choose(crates: &[Unit], wanted: &str) -> Result<Vec<Unit>, String> {

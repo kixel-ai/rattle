@@ -150,9 +150,23 @@ require_plain_files() {
   done
 }
 
+# A supplied seed may predate the flag on these steps. Probe once before starting
+# any jobs. The small bootstrap compiler prints its usage on stderr and exits 1.
+unproved_options() {
+  local usage status=0
+  usage=$(${RUN_UNDER:-} "$1" object --help 2>&1) || status=$?
+  case "$usage" in
+    *'--unproved                required by build, link, mir, bodies and object'*) unproved=(--unproved) ;;
+    *'--unproved                allow an executable with no verdict; build and link require this'*) unproved=() ;;
+    *) echo "error: unrecognized compiler usage from $1 (status $status)" >&2; return 1 ;;
+  esac
+}
+
 # step COMPILER FOLDER CRATE STEP ARGUMENT..
 step() {
-  ${RUN_UNDER:-} "$1" "$4" --library-crates core,os,access,heap,global,alloc,std \
+  local flags=()
+  case "$4" in mir|bodies|object) flags=("${unproved[@]}") ;; esac
+  ${RUN_UNDER:-} "$1" "$4" "${flags[@]}" --library-crates core,os,access,heap,global,alloc,std \
     --crate-name "$(name "$3")" --output "$2/$(name "$3").$4" "${@:5}"
 }
 
@@ -170,6 +184,7 @@ source_step() {
 # compile COMPILER FOLDER CRATE [STEP]. Each crate waits only for the interfaces of those before it.
 compile() {
   local crate job jobs=()
+  unproved_options "$1"
   for crate in $(crates "$3"); do
     echo "  $(name "$crate")"
     source_step "$1" "$2" "$crate" "${4:-object}" &

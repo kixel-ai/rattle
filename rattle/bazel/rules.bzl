@@ -59,7 +59,7 @@ def _run_step(ctx, step, extension, arguments, inputs, other_outputs = [], least
     common.add_all(crate_words(ctx))
     common.add("--threads", threads)
     common.add("--output", output)
-    if output.extension == "unproved":
+    if step in ("build", "link", "mir", "bodies", "object"):
         common.add("--unproved")
     common.add_all(limit_words(ctx))
     if step == "object" and ctx.attr._notes[BuildSettingInfo].value:
@@ -137,7 +137,7 @@ def _compile(ctx):
     return CrateInfo(
         interface = interface,
         codegen_interface = layouts,
-        mir = depset([_run_source_step(ctx, "mir", "rtm", _for_constants(ctx))], transitive = [dep.mir for dep in deps]),
+        mir = depset([_run_source_step(ctx, "mir", "rtm", below)], transitive = [dep.mir for dep in deps]),
         objects = _above(at_o3 if ships_optimized else baseline, [dep.objects for dep in deps]),
         unoptimized_objects = _above(baseline, [dep.unoptimized_objects for dep in deps]),
         bodies = depset([bodies], transitive = [bodies_below]),

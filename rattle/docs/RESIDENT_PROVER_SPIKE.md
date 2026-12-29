@@ -10,18 +10,18 @@ The process loaded the checked-logic directory into immutable `Arc`-owned bytes 
 
 ## Results
 
-All measurements ran on `azure-x64`, `x86_64-linux`, with twelve pinned CPUs and a 24 GiB cgroup limit. The cold multi-crate comparison used the six production libraries and compared every output file, including contracts, theorem, typing, layouts, passed-contract slices, and records.
+All measurements ran on `azure-x64`, `x86_64-linux`, with twelve pinned CPUs and a 24 GiB cgroup limit. Peak values below use decimal GB because they are raw cgroup byte counts. The cold multi-crate comparison used the six production libraries and compared every output file, including contracts, theorem, typing, layouts, passed-contract slices, and records.
 
-| paired run | Bazel wall / peak | resident wall / peak | result |
+| paired run | Bazel wall / peak (GB) | resident wall / peak (GB) | result |
 | --- | ---: | ---: | --- |
 | 1 | 163.86 s / 12.75 GiB | 205.85 s / 11.69 GiB | both passed |
 | 2 | 184.20 s / 12.83 GiB | 205.90 s / 11.44 GiB | both passed |
 | 3 | 199.87 s / 12.76 GiB | 252.47 s / 11.82 GiB | both passed |
 | 4 | 169.49 s / 12.63 GiB | 270.42 s / 11.81 GiB | both passed |
 
-An additional resident run passed in 275.11 seconds with an 11.84 GiB peak. A separate no-action-cache Bazel build took 319.62 seconds and peaked at 12.67 GiB, but it ran 54 actions including bodies, interfaces, checked logic, and test theorems. That row is not an equal-work comparison and is recorded only as setup context.
+Other completed resident runs were 245.38 s / 11.90 GB, 212.43 s / 11.84 GB, 216.47 s / 11.74 GB, and 275.11 s / 11.75 GB. A separate no-action-cache Bazel build took 319.62 seconds and peaked at 12.67 GB, but it ran 54 actions including bodies, interfaces, checked logic, and test theorems. That row is not an equal-work comparison and is recorded only as setup context.
 
-The resident outputs matched the corresponding Bazel outputs byte for byte in all six crates. No new axioms were introduced by the scratch run. On equal work, the resident process used less peak memory but was 12–60% slower in these four pairs. The resident run was not a hermetic build because it reused one process and loaded the checked-logic archive once.
+The resident outputs matched the corresponding Bazel outputs byte for byte in all six crates. On equal work, the resident process used less peak memory but was 12–60% slower in these four pairs. The resident run was not a hermetic build because it reused one process and loaded the checked-logic archive once.
 
 The warm edit loop reused one process after the graph admission. The selected function was `vec-gap-impl-Gap-T-A-is_empty` in `alloc`.
 

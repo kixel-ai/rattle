@@ -324,10 +324,10 @@ def tidied(text, overload, below=()):
     return text[: start.start()] + "".join(line for _, line in lines) + body
 
 
-def antt(command, file):
+def antt(command, file, *flags):
     program = os.environ.get("ANTT", "antt")
     return subprocess.run(
-        [program, command, file.name], capture_output=True, text=True, cwd=file.parent
+        [program, command, *flags, file.name], capture_output=True, text=True, cwd=file.parent
     )
 
 
@@ -360,11 +360,11 @@ def tidy(files, old, overload):
     changed = dict.fromkeys(files)
     try:
         for file in files:
-            antt("fmt", file)
+            antt("fmt", file, "--follow-symlinks")
             file.write_text(tidied(file.read_text(), overload, takers(file)))
         for file, report in zip(files, reports(files), strict=True):
             prune(file, report)
-            antt("fmt", file)
+            antt("fmt", file, "--follow-symlinks")
         changed = {
             file: [n for n in old[file] if old[file][n] != new.get(n)]
             for file, new in kernels(files).items()

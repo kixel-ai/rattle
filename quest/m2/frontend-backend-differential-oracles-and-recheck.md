@@ -21,7 +21,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ close the untested frontend 
   - Verify whether `x86-model/x86-demo` and `x86-model/x86-examples` still run cleanly as whole-application validation evidence (per [`README.md:59-61`](/README.md#L59-L61), [`x86-model/README.md:43-52`](/x86-model/README.md#L43-L52), and `x86-model/build_all.sh`); keep working whole-application checks intact, and only propose retiring any broken/unmaintained example after running it and listing required updates to [`README.md`](/README.md), [`x86-model/README.md`](/x86-model/README.md), and [`x86-model/build_all.sh`](/x86-model/build_all.sh).
 - **Automated independent `recheck.sh` `KERNEL=both` gate ([`rattle/bootstrap/recheck/recheck.sh`](/rattle/bootstrap/recheck/recheck.sh), [`rattle/bootstrap/recheck/claims/`](/rattle/bootstrap/recheck/README.md)):**
   - Add reproducible, cgroup-memory-bounded `just recheck-cat` (`claims/cat.antt` with `--//bazel:keep_proof_caches=true` and `KERNEL=both`) and `just recheck-verified` (`claims/verified.antt` for releases/logic/kernel edits) using a **dedicated Bazel `--output_base`** (so toggling `--//bazel:keep_proof_caches=true` never invalidates the default output base's proof actions used by `rattle-proofs`).
-  - Measure wall time and peak RSS of `just recheck-cat` (`KERNEL=both`) first; promote it to a path-scoped `pr` check on `rattle/logic/**`, `rattle/bootstrap/recheck/**`, and `antt/kernels/**` only if it fits cleanly within the cgroup memory/time budget (otherwise keep it as a documented `just` / scheduled release gate), coordinating cleanly with PR `#116` (`antt-fail-closed-cli-config-and-rechecker`).
+  - Measure wall time and peak RSS of `just recheck-cat` (`KERNEL=both`) first; promote it to a path-scoped `pr` check on `rattle/logic/**`, `rattle/bootstrap/recheck/**`, and `antt/kernels/**` only if it fits cleanly within the cgroup memory/time budget (otherwise keep it as a documented `just` / scheduled release gate).
 - **Verification:**
   - Run the differential frontend/backend suite (confirming a deliberately injected lowering/interpreter mismatch fails loudly), run the `x86-model` Lean↔AnTT equivalence suite on an x86-64 Linux host with Lean/AnTT, and run `just recheck-cat` with `KERNEL=both` end to end.
   - Update [`rattle/docs/THREAT_MODEL.md`](/rattle/docs/THREAT_MODEL.md) to reflect the active automated oracles.
@@ -29,7 +29,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ close the untested frontend 
 ## Related
 
 - [Close quest.toml verification blind spots and mechanize AnTT profile invariants](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md) - sibling `m1` `quest.toml` verification gate expansion
-- [Make AnTT CLI, antt-project.json, and antt-core independent rechecker fail closed](/quest/m2/antt-fail-closed-cli-config-and-rechecker.md) - open PR `#116` hardens `recheck.sh` and `antt-core`
 - [Wire recursion-audit, stack_test, and rattle_format --check](/quest/m2/wire-assurance-gates-and-format-check.md) - open PR `#104` adds `just recheck` for AnTT libraries
 
 ## Hosts

@@ -186,7 +186,7 @@ def antt_values(antt, project, library, terms, seconds):
                 )
                 out[term["id"]] = {"status": "not admitted", "error": why}
                 continue
-            code, printed, complaint = run("nf", path, name[term["id"]])
+            code, printed, complaint = run("nf", "--partial", path, name[term["id"]])
             if code == 0:
                 out[term["id"]] = {"status": "ok", "value": printed.strip()}
             else:

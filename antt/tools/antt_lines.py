@@ -150,7 +150,7 @@ def write(path: str, text: str) -> None:
         head = LICENSE.match(old)
         text = (head[0] if head else "") + LICENSE.sub("", text)
         open(path, "w", encoding="utf-8").write(text)
-        print("written; now lay it out: antt fmt " + path)
+        print("written; now lay it out: antt fmt --follow-symlinks " + path)
 
 
 CASES = [

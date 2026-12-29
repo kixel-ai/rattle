@@ -28,7 +28,7 @@ from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered, passed_on
 from Rattle.core.specs.Lemmas.Steps.Invoking use invoking
 from Rattle.core.specs.Lemmas.Threads.ThreadCell {𝓁} use my_cells
 from Rattle.core.specs.Cells.RefCell {𝓁} use
-    Sharing, by_flag, fflag, fstate, guard_value, max_writers, sharing_of, writing
+    Sharing, by_flag, fflag, fstate, guard_value, max_readers, max_writers, reader_room, sharing_of, writing
 from Rattle.core.specs.Lemmas.Written use fact_of, to_clause, with_clause
 use Rattle.core.types {𝓁} as types
 from Rattle.core.specs.Lemmas.Steps.Listed {𝓁} use implementing_listed
@@ -121,8 +121,8 @@ ReadError = types.cell-ref_cell-BorrowError-name
 abbrev pub WriteError : Name
 WriteError = types.cell-ref_cell-BorrowMutError-name
 
-pub below_max : (count : ℕ) → leb 2147483647 (count + 0) ≡ false → count + 1 < max_writers
-below_max count e = grind
+pub below_max : (count : ℕ) → leb max_readers (count + 0) ≡ false → count + 1 < max_writers
+below_max count e = omega ((reader_room (count + 0)).0 e)
 
 pub one_less : (count : ℕ)
     → 1 ≤ count

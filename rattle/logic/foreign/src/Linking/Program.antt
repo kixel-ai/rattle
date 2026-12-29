@@ -6,20 +6,23 @@
 mod Program {κ μ (𝓁 ≥ κ ⊔ μ)} where
 from Prim.Native.Nat use ℕ
 from RattleContracts.Main {𝓁} use program_for
+from RattleDenotation.Denotation use reserving
 from RattleDenotation.Operations use for_frame
 from RattleDescriptions.Crate {𝓁} use Every
 from RattleDescriptions.Function {𝓁} use FunctionContract
 from RattleDescriptions.Program use MainContract, claim_of
 from RattleDescriptions.Use {𝓁} use Host
-from RattleForeign.Linking {𝓁} use assuming, contents_of, known_to_overflow, of_its_contract
-from RattleForeign.Verified {𝓁} use ForeignCode, Keeps
-from RattleGuarantees.Crates use CrateCode, all_code, link
+from RattleForeign.Linking {𝓁} use absent_from, assuming, contents_of, is_absent, of_its_contract
+from RattleForeign.Verified {𝓁} use ForeignCode, Keeps, beside
+from RattleGuarantees.Crates use CrateCode, all_code, link, with_id
 from RattleGuarantees.Verified use IsCorrectForAllInputs
 from RattleLanguage.Types use Declarations
 from RattleOwnership.Setting {𝓁} use
     the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleRoutines.Tree use Routine, tree_of
 from RattleSep.Statements.Control {𝓁} use past_reserve
 from RattleSpecs.Contract {𝓁} use Meets, the_logic
+from RattleSpecs.Spec {𝓁} use Trees
 from RattleStatements.Linking.Closing {κ, μ, 𝓁} use linked_is_correct
 from RattleStatements.Linking.Executable {κ, μ, 𝓁} use executable_of, is_the_link
 from RattleStatements.Linking.Launching {𝓁} use LoadsWithInputs, unlaunched
@@ -27,17 +30,24 @@ from RattleStatements.Linking.Programs {𝓁} use KnownHost, KnownHostWith, code
 from RattleStatements.Linking.Staged {𝓁} use AllImportsFound, IdsAreApart, StagedCrate, all_linked
 from RattleStatements.Linking.Staged.Program {κ, μ, 𝓁} use
     HasMain, HaveTheCode, RulesAgree, staged_links
+from RattleSwapping.Linking {𝓁} use Routines, knowing_routines
+from RattleSwapping.Row {𝓁} use IsX86, routine_meets
 from RattleTriples.Measure use no_calls
 from std.Bool use false, true
 from std.List use List, [], append-nil, ◌∷◌
+from std.Logic use inl, inr
+from std.Option use Option, none, some
 from std.Path use subst, sym, ◌∙◌, ◌≡◌
 
-mod _ (host : Host) (known : KnownHost host) (assumed : List FunctionContract)
-    (crates : List StagedCrate) (main : MainContract {κ, μ}) where
+mod _ (host : Host) (base : KnownHost host) (routines : Routines) (x86 : IsX86 host)
+    (assumed : List FunctionContract) (crates : List StagedCrate) (main : MainContract {κ, μ}) where
+  abbrev known : KnownHostWith host (RattleRoutines.Verified.trees_of routines)
+  known = knowing_routines routines base x86
+
   -- The same uses, with nothing known of the trees outside this program.
   abbrev with_trees : (trees : ForeignCode) → KnownHostWith host trees
   with_trees _ =
-      let it = known_to_overflow assumed in
+      let it = (assuming assumed known).foreign in
       record {
         valid = known.valid;
         loading = known.loading;
@@ -82,34 +92,52 @@ mod _ (host : Host) (known : KnownHost host) (assumed : List FunctionContract)
       → LoadsWithInputs known.loading.launcher.loader
           (link host.target host.limits host.system_calls code)
       → RulesAgree host (assuming assumed known) crates main
+      → absent_from assumed (with_id routines) ≡ true
       → (trees : ForeignCode) → Every (Keeps host (contents_of crates) trees) assumed
       → IsCorrectForAllInputs known.loading.launcher.loader
-          (record (link host.target host.limits host.system_calls code) { foreign = trees })
+          (record (link host.target host.limits host.system_calls code) {
+            foreign = beside routines trees;
+          })
           main.id
           λ input. claim_of main (known.loading.launcher.model input)
-  correct_assuming code limit have_code has_main found apart loads statics trees kept =
+  correct_assuming code limit have_code has_main found apart loads statics separate trees kept =
       let links =
         staged_links host (assuming assumed known) crates main code limit have_code has_main found
           apart loads statics in
-      linked_is_correct host (with_trees trees) code (all_linked crates) main limit (record {
-        same_code = links.same_code;
-        exported = links.exported;
-        distinct = links.distinct;
-        no_clash = links.no_clash;
-        foreign = record {
-          meets = λ ⦃R⦄ ⦃S⦄ G same_host same inside callee row it.
-              let (f, keeps, same_id, promised) =
-                of_its_contract G.markers (Keeps host (contents_of crates) trees) assumed kept
-                  callee row it in
-              ((links.foreign.meets G same_host same inside callee row it).0,
-                λ z arguments typed. past_reserve true for_frame _ (
-                  subst (λ id. Meets (trees id) row) same_id
-                    (keeps.meets G same_host (sym same_declarations ∙ same) inside callee row
-                      promised)
-                    z arguments typed));
-        };
-        loads = links.loads;
-        values = links.values;
-        zeros = links.zeros;
-        statics = links.statics;
-      })
+      linked_is_correct host (with_trees (beside routines trees)) code (all_linked crates) main
+        limit
+        (record {
+          same_code = links.same_code;
+          exported = links.exported;
+          distinct = links.distinct;
+          no_clash = links.no_clash;
+          foreign = record {
+            meets = λ ⦃R⦄ ⦃S⦄ G same_host same inside callee row it.
+                let at = λ (o : Option Routine).
+                  let tree = elim o as (λ _. Trees) [
+                    | some own ↦ tree_of own
+                    | none ↦ trees callee.id
+                  ] in
+                  Meets (λ args result. reserving true for_frame (tree args result)) row in
+                ((links.foreign.meets G same_host same inside callee row it).0,
+                  elim it [
+                    | inl imported ↦
+                        let (f, keeps, same_id, promised) =
+                          of_its_contract G.markers (Keeps host (contents_of crates) trees) assumed
+                            kept callee row imported in
+                        let absent =
+                          is_absent assumed (with_id routines) separate S.declarations G.markers
+                            callee row imported in
+                        subst at (sym absent) λ z arguments typed. past_reserve true for_frame _ (
+                          subst (λ id. Meets (trees id) row) same_id
+                            (keeps.meets G same_host (sym same_declarations ∙ same) inside callee
+                              row promised)
+                            z arguments typed)
+                    | inr routine ↦ subst at (sym routine.1) (routine_meets routine.0 row routine.2)
+                  ]);
+          };
+          loads = links.loads;
+          values = links.values;
+          zeros = links.zeros;
+          statics = links.statics;
+        })

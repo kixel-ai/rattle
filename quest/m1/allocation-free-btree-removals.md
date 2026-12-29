@@ -25,13 +25,16 @@ Decided 2026-12-29 (maintainer, `/quest-plan` `#109`): ✅ give B-tree removal r
   - Add proved tests under `limited_to { fallible_allocations }` exercising multi-level `BTreeMap` and `BTreeSet` removals (`remove`, `remove_entry`, `pop_first`, `pop_last`) across >128 entries, including sibling-steal, node-merge, root-collapse, and OOM-injected rebalancing cases, proving zero `heap_aborts`, exact key/value preservation, and valid B-tree ordering.
   - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`) and prove `library/core..std`, `//compiler:proved`, and `//compiler:verdicts` with zero new axioms.
 
+## Required
+
+- [Expose try_clone, Box::try_new, and missing Allows.antt contracts for VecDeque, BTreeMap, BTreeSet, and Box](/quest/m1/fallible-bounded-collections-contracts.md) - sibling `[S]` `m1` quest from `#109`; land first so `#109` closes only once all parts of `#109` are done
+
 ## Closes
 
 - [#109](https://github.com/kixel-ai/rattle/issues/109)
 
 ## Related
 
-- [Expose try_clone, Box::try_new, and missing Allows.antt contracts for VecDeque, BTreeMap, BTreeSet, and Box](/quest/m1/fallible-bounded-collections-contracts.md) - sibling `[S]` `m1` quest from `#109` for `try_clone`, `Box::try_new`, and non-allocating `VecDeque`/BTree lookup `Allows.antt` entries
 - [Support linear values in BTreeMap insert, try_put, remove, remove_entry, pop_first, and pop_last](/quest/m1/btreemap-linear-values.md) - sibling `m1` quest editing `btree_map/editing.rt`, `node.rt`, and `fallible.rt` (`#103`); coordinate cleanly
 - [Fix seeded BuildHasher contracts and finish fallible/allocator stdlib collection APIs](/quest/m1/seeded-build-hasher-and-fallible-collections.md) - open PR `#34` threads `A: Allocator` through `BTreeMap`/`BTreeSet`
 

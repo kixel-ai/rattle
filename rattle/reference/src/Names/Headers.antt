@@ -89,7 +89,7 @@ bounds_to_assume here =
 
 abbrev read_variant : Item → (is_enum : Bool) → Text → Ast Sort.fields → Result Variant
 read_variant here is_enum name given = do
-  fields ← try_flat_map (numbered (fields_of given).1) λ (index, field). elim field [
+  fields ← try_flat_map (numbered (fields_of given).1) λ (index, it). elim it [
     | Ast.real_field Ast.nil seen is_pinned label type ↦ do
       pure [
         record {

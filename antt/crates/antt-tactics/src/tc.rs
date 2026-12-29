@@ -112,7 +112,7 @@ pub struct Tc<'a, 'h> {
     /// in [`Tc::by_spelling`]
     pub(crate) spells: bool,
     /// the call names a tactic with `choose_`, so no note need tell that it has chosen data
-    pub(crate) asked_to_choose: bool,
+    pub asked_to_choose: bool,
     /// what [`Tc::allows_more`] has allowed
     pub(crate) allowed: u64,
     pub(crate) told_what_is_open: bool,

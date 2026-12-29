@@ -23,6 +23,7 @@ mkdir -p "$(dirname "$2")"
 output=$(absolute_path "$2")
 cd "$(dirname "$0")/.."
 source bootstrap/steps.sh
+export CARGO_TARGET_DIR="$PWD/build/cargo/static-target"
 # That one builds even build scripts for x86-64.
 unset RUSTC_WRAPPER
 

@@ -12,7 +12,7 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ adopt buried zero-bootstrap 
 
 - **Wire AnTT `recursion-audit` and opt-in audit configs (`quest.toml`, `justfile`):**
   - Add `antt/tools/recursion-audit/audit.sh` to `[tests.antt-tests]` in [`quest.toml`](/quest.toml#L13-L43) (already run on `antt/devloop.sh --landing`; cheap LLVM-IR call-graph recursion & stack-budget guard across 11 AnTT crates).
-  - Add explicit opt-in or path-scoped recipes (e.g., `just` targets or `quest.toml` `pr`/opt-in checks keeping memory bounded per [`/quest/m1/bound-antt-devloop-resources.md`](/quest/m1/bound-antt-devloop-resources.md)) for `antt/tools/cfg/audit-comparisons.toml` (`--cfg=antt_audit_comparisons`), `audit-read-back.toml` (`--cfg=antt_audit_read_back`), and `recheck.toml` (`--cfg=antt_recheck`) so kernel/refiner/values edits have a one-command audit workflow.
+  - Add explicit opt-in or path-scoped recipes (e.g., `just` targets or `quest.toml` `pr`/opt-in checks keeping memory bounded per the [devloop lane limits](/antt/docs/layout.md#L148-L153)) for `antt/tools/cfg/audit-comparisons.toml` (`--cfg=antt_audit_comparisons`), `audit-read-back.toml` (`--cfg=antt_audit_read_back`), and `recheck.toml` (`--cfg=antt_recheck`) so kernel/refiner/values edits have a one-command audit workflow.
 - **Wire `stack_test` and expand coverage ([`rattle/compiler/cli/tests/recursion/BUILD.bazel`](/rattle/compiler/cli/tests/recursion/BUILD.bazel), [`quest.toml`](/quest.toml)):**
   - Add `bazel test //compiler/cli/tests/recursion/...` to `[tests.rattle-proofs]` in [`quest.toml`](/quest.toml#L189-L191) (runs fast alongside `//compiler:proved` and `//compiler:verdicts`).
   - Add `stack_test` targets (with checked-in recursion allowlists and explicit stack budgets) in `rattle/compiler/cli/tests/recursion/BUILD.bazel` for `//compiler/cli/verified`, `//tools/tracer`, and `//tools/stack-depth` alongside existing `format_test` and `rattle_test`.
@@ -28,7 +28,7 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ adopt buried zero-bootstrap 
 
 ## Related
 
-- [Bound antt/devloop.sh lane concurrency, memory, and worktree cache growth](/quest/m1/bound-antt-devloop-resources.md) - PR `#73` bounds AnTT devloop/audit memory
+- https://github.com/kixel-ai/rattle/pull/73 - bounds AnTT devloop lane concurrency, memory, and worktree cache growth
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - PR `#62` also updates `quest.toml` memory/concurrency settings
 - https://github.com/kixel-ai/rattle/pull/88 - `fail-closed-rattle-cli-and-tracking.md` flips optimization fallback to opt-in `--allow-fallback` and `antt-fail-closed-cli-config-and-rechecker.md` hardens `recheck.sh`
 

@@ -6,8 +6,8 @@
 -- `BoundaryMismatch` at the clause's body. It prints the two compiled cases, the index unifier's toolkit in them, says what `q` in them is
 -- ("the proof of an index equation of this match"), and begins with where they differ. What was found ends "In plain terms: on that face what is
 -- written computes to `0`, and there it must be `suc n` (both taken with this match's index equations proved by `refl`)". In `q` the field that the
--- value is over is left as `_`: the same is said, with the rider that `n` is not in scope and how to name it, and the remark that the value is in the notation antt prints. In `r` the value is the global `two`
--- while the clause names its field `two`: it is written by its whole name. In `s` and `t` the two faces carry different values, one over
+-- value is over is left as `_`: the same is said, with the rider that `n` is not in scope and how to name it, and the remark that the value is in the notation antt prints. In `r` the value is the global `two`,
+-- which is written by its name. In `s` and `t` the two faces carry different values, one over
 -- the field left as `_`: `s`'s contents fail on `i = 0`; `t`'s fit there and fail on `i = 1` (`n` found, `m` required).
 data ℕ : Type 0 where
   zero : ℕ
@@ -36,7 +36,7 @@ q (dl _ i) = {! zero !}
 
 abbrev r : D false → ℕ
 r (df n) = two
-r (dl two i) = {! zero !}
+r (dl k i) = {! zero !}
 
 abbrev s : D2 false → ℕ
 s (df2 n) = suc n

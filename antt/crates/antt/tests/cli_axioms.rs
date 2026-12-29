@@ -822,7 +822,7 @@ fn a_ruleset_carries_the_axioms_of_its_entries() {
         ("low/src/Lib.antt", "pub mod Base\npub mod Over\n"),
         (
             "low/src/Over.antt",
-            "from low.Base use given\n\nruleset inner = (given)\n\npub ruleset laws = (inner)\n",
+            "from low.Base use given\n\npub ruleset inner = (given)\n\npub ruleset laws = (inner)\n",
         ),
         (
             "top/src/Lib.antt",

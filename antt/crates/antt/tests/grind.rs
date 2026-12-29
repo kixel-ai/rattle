@@ -5099,8 +5099,7 @@ low a p = record { v = a; lt = p }
     // (`choose_grind`, so that none is refused for its data alone)
     let each = |(i, goal)| format!("g{i} : {goal}\ng{i} = choose_grind le_prop\n\n");
     let goals = String::from_iter(refused.iter().chain(&proved).enumerate().map(each));
-    let uses =
-        "mod Shut\nfrom scratch.Shut use Box, peek, mk, Half, half, Low, low\nfrom native.Bridge use le_prop\n";
+    let uses = "mod Shut\nfrom scratch.Shut use Box, peek, mk, Half, half, Low, low\nfrom native.Bridge use le_prop\n";
     let text = format!("{uses}{HEAD}{goals}");
     let out = run("private", &[("Lib.antt", &text), ("Shut.antt", shut)]);
     let doc: serde_json::Value = serde_json::from_slice(&out.stdout).expect("stdout is JSON");
@@ -5115,9 +5114,10 @@ low a p = record { v = a; lt = p }
 }
 
 /// `rw` writes no record anew that has a field private to another module: the text that it would leave holds that field.
+/// It goes into the fields that a term already shows.
 #[test]
 fn rw_writes_no_private_field() {
-    let shut = "from Prim.Native.Nat use ℕ
+    let shut = "from Prim.Native.Nat use ℕ, ◌+◌
 
 pub record Half : Type 0 where
   pub shown : ℕ
@@ -5129,15 +5129,21 @@ peek b = b.n
 abbrev pub half : ℕ → ℕ → Half
 half a b = record { shown = a; n = b }
 
+abbrev pub after : ℕ → Half
+after a = record { shown = a + 1; n = a }
+
 pub record Whole : Type 0 where
   pub left : ℕ
   pub right : ℕ
 ";
     let text = format!(
-        "mod Shut\nfrom scratch.Shut use Half, peek, half, Whole\n{HEAD}
+        "mod Shut\nfrom scratch.Shut use Half, after, peek, half, Whole\n{HEAD}
 hidden : (P : Half → Type 0) (b : Half) (m : ℕ) → peek b ≡ m → P (half b.shown m) → P b\nhidden P b m e h = rw e h
 
 shown : (P : Half → Type 0) (b : Half) (m : ℕ) → b.shown ≡ m → P (half m (peek b)) → P b\nshown P b m e h = rw e h
+
+opened : (P : Half → Type 0) (a m : ℕ) → a + 1 ≡ m → P (half m a) → P (after a)
+opened P a m e h = rw e h
 
 whole : (P : Whole → Type 0) (p : Whole) (m : ℕ) → p.left ≡ m → P (record {{ left = m; right = p.right }}) → P p\nwhole P p m e h = rw e h
 "
@@ -5148,6 +5154,7 @@ whole : (P : Whole → Type 0) (p : Whole) (m : ℕ) → p.left ≡ m → P (rec
     for (name, status) in [
         ("hidden", "rejected"),
         ("shown", "rejected"),
+        ("opened", "admitted"),
         ("whole", "admitted"),
     ] {
         let it = all.iter().find(|d| d["name"] == name).expect(name);

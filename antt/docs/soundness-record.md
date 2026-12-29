@@ -611,7 +611,7 @@ Outputs of two states of the sources, mixed by a build, are left to the build.
 | E176 | Dec 11 | an entry of `first_of` that is no call passes where it waits | N | Dec 11: gone with the old elaborator |
 | E177 | Dec 11 | an instance whose type is an `abbrev` for a function type gets its mark | N | open (listed) |
 | E178 | Dec 11 | under `--allow-holes` an instance's mark, its privacy or a forced place is judged otherwise than once the hole is filled | N | open (listed) |
-| E179 | Dec 11 | `rw` updates, and `grind` projects, a field that is private to another module | N | Dec 29: `rw` and `grind` leave a record alone that has a field private to another module |
+| E179 | Dec 11 | `rw` updates, and `grind` projects, a field that is private to another module | N | Dec 29: `rw` and `grind` take no field of a record that has one private to another module, unless a term already shows its fields |
 | E180 | Dec 11 | `first_of` drops a call that refuses before it reads its list, so a hole and an ill-typed term pass | N | Dec 11: gone with the old elaborator |
 | E181 | Dec 11 | `pub use` of a `ruleset` that lists an unaccepted axiom passes with none listed | N | Dec 29: a check follows a `ruleset` to the axioms that its entries rest on |
 | E182 | Dec 11 | a clause on a path constructor is dropped where an index forces the value on its boundary, so a later clause wins | S | open (listed) |

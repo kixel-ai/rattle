@@ -91,7 +91,7 @@ fn the_report_gives_it_a_kind() {
     let (code, stdout, all) = p.antt(&["report", "--no-cache", "src/App.antt"]);
     assert_eq!(code, Some(1), "{all}");
     let doc: serde_json::Value = serde_json::from_str(&stdout).expect("JSON");
-    assert_eq!(doc["verdict"], "rejected-user", "{stdout}");
+    assert_eq!(doc["verdict"], "rejected:user", "{stdout}");
     let errors: Vec<&serde_json::Value> = (doc["declarations"].as_array().expect("a list").iter())
         .flat_map(|d| d["errors"].as_array().expect("a list"))
         .collect();

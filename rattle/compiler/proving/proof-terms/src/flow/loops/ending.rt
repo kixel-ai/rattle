@@ -26,7 +26,7 @@ impl<'a> Builder<'a> {
     /// A note for a loop's `-settled` goal.
     pub(crate) fn bound_text(&self, goal: &str) -> String {
         match goal.strip_suffix("-settled") {
-            Some(name) if !name.ends_with("-ghosts") => format!(
+            Some(name) if !self.is_picked_apart(name) => format!(
                 "  -- if that is false, as for a generic value's measure, give `{} : ℕ`\n",
                 self.bound_name(name)
             ),

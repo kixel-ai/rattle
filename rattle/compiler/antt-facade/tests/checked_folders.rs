@@ -81,6 +81,29 @@ impl Build {
     }
 }
 
+/// The project takes the folder as it stands, so its text is held to what a step's own is.
+#[test]
+fn refuses_a_misspelled_constructor_in_a_folder() {
+    let build = Build::new("misspelled");
+    let text = |pattern: &str| {
+        format!(
+            "pub data Res : Type 0 where\n  Err : Res → Res\n  Top : Res\n\nabbrev pub f : Res → Res\nf {pattern} = Top\n"
+        )
+    };
+    let write = |pattern: &str| {
+        std::fs::write(build.0.join("src/Lib.antt"), text(pattern)).unwrap();
+    };
+
+    write("Tpp");
+    // The second check finds what the first has left.
+    for _ in 0..2 {
+        let error = build.check_logic_within(None).unwrap_err();
+        assert!(error.message().contains("binds a variable"), "{error:?}");
+    }
+    write("_");
+    build.check_logic();
+}
+
 #[test]
 fn refuses_a_folder_that_is_not_as_it_was_hashed() {
     let build = Build::new("hashed");

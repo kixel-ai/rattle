@@ -258,6 +258,26 @@ declare -A LANE_PID=()
 declare -A LANE_STATUS=()
 mkdir -p "$ISOLATED/lanes"
 DEVLOOP_LANE_ROOT=$(mktemp -d "$ISOLATED/lanes/run.XXXXXXXX")
+exec {DEVLOOP_RUN_LOCK_FD}>>"$DEVLOOP_LANE_ROOT/.lock"
+flock --shared "$DEVLOOP_RUN_LOCK_FD"
+[[ "${DEVLOOP_KEEP_LANES:-}" == 1 ]] && : >"$DEVLOOP_LANE_ROOT/.keep"
+prune_stale_lane_runs() {
+  local run run_lock_fd
+  for run in "$ISOLATED/lanes"/run.*; do
+    [[ -d "$run" && "$run" != "$DEVLOOP_LANE_ROOT" ]] || continue
+    [[ -e "$run/.keep" ]] && continue
+    if [[ -e "$run/.lock" ]]; then
+      exec {run_lock_fd}<"$run/.lock" || continue
+      if ! flock --exclusive --nonblock "$run_lock_fd"; then
+        eval "exec ${run_lock_fd}>&-"
+        continue
+      fi
+      eval "exec ${run_lock_fd}>&-"
+    fi
+    rm -rf -- "$run" || echo "devloop.sh: could not prune stale lane root $run" >&2
+  done
+}
+prune_stale_lane_runs
 lane() {
   local existing
   while (( ${#LANE_PID[@]} >= DEVLOOP_LANE_SLOTS )); do
@@ -299,8 +319,6 @@ join() {
   cat "$DEVLOOP_LANE_ROOT/$name.out"
   if [[ "${DEVLOOP_KEEP_LANES:-}" != 1 && "$status" == 0 ]]; then
     rm -rf -- "$DEVLOOP_LANE_ROOT/$name" || echo "devloop.sh: could not remove lane $name" >&2
-  elif [[ "$status" != 0 ]]; then
-    echo "devloop.sh: retaining failed lane output at $DEVLOOP_LANE_ROOT/$name" >&2
   fi
   [[ "$status" == 0 ]] || echo "devloop.sh: the step above failed (lane $name, status $status)"
   return "$status"
@@ -336,13 +354,17 @@ cleanup_devloop_lane_root() {
   [[ "${DEVLOOP_KEEP_LANES:-}" == 1 ]] && return 0
   rm -rf -- "$DEVLOOP_LANE_ROOT" || echo "devloop.sh: could not remove lane root $DEVLOOP_LANE_ROOT" >&2
 }
+release_devloop_run_lock() {
+  flock --unlock "$DEVLOOP_RUN_LOCK_FD" || true
+  eval "exec ${DEVLOOP_RUN_LOCK_FD}>&-"
+}
 release_devloop_lock() {
   flock --unlock "$DEVLOOP_LOCK_FD" || true
   eval "exec ${DEVLOOP_LOCK_FD}>&-"
 }
 # shellcheck source=/dev/null
 source tools/workspace/own-workspace.sh
-trap 'end_lanes; cleanup_devloop_lane_root; leave_own_workspace; release_devloop_lock' EXIT
+trap 'end_lanes; release_devloop_run_lock; cleanup_devloop_lane_root; leave_own_workspace; release_devloop_lock' EXIT
 own_workspace
 
 if [[ -n "${FMT_CHECK:-}" ]]; then

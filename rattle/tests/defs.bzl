@@ -57,7 +57,7 @@ _run_test = rule(
 
 def _interpreter_test_impl(ctx):
     rattle, mir = ctx.executable._rattle, ctx.attr.program[CrateInfo].mir.to_list()
-    options = limit_words(ctx)
+    options = limit_words(ctx, "interpret")
     if ctx.attr.seed:
         options += ["--seed", ctx.attr.seed]
     if ctx.attr.unreliable:

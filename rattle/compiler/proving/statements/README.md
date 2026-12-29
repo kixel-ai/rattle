@@ -73,7 +73,7 @@ It may stand beside ghost parameters and starred clauses, and on an impl's metho
 
 ## A module's limit
 
-A crate's `specs/Allows.antt` limits many functions at once. No other file or folder of `specs/` or `proofs/` may be named `Allows`. `specs/Lib.antt` needs `pub mod Allows`. This form is provisional.
+A crate's `specs/Allows.antt` limits many functions at once. No other file or folder of `specs/` or `proofs/` may be named `Allows`. `specs/Lib.antt` needs `pub mod Allows`. The table may use zero-argument constants imported from another `specs` module, and comments are ignored while its literal list is read.
 
 ```
 from Prim.Native.String use String
@@ -96,6 +96,8 @@ A function then does only what its bounds' methods do, at any arguments, and wha
 | `fallible_allocations` | Mapping, remapping and unmapping pages, waits and wakes |
 | `allocations` | Both of those |
 | `calls_named [ "openat", "close" ]` | `allocations`, and those rows of Linux's table, with any operands |
+| `only_calls_named [ "openat", "close" ]` | just the listed calls, with heap aborts and page operations still forbidden |
+| `fallible_calls_named [ "openat", "close" ]` | the listed calls and fallible allocation operations |
 | `unrestricted`, or no entry | Anything. Such a line needs no function in its path, so it can free the tests. |
 
 - A call has no new goal if its callee, and every method of every impl that it is given, has an allowance that is no larger. Otherwise it has the goal `-effects`. A call through a pointer or a `dyn`, or in a function with `limited_to`, has `-allowed`.

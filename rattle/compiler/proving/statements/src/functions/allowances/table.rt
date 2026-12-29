@@ -1,0 +1,195 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Read literal lists, pairs and constant aliases. This is a candidate for the table, never its
+//! authority: contracts/owed checks the entire quoted list against the elaborated definition.
+
+use super::Allowance;
+use crate::Summary;
+use crate::summary::Wording;
+use antt::File;
+
+/// Quoted strings are single tokens, even when they contain punctuation or comment delimiters.
+fn tokens(source: &str) -> Option<Vec<String>> {
+    let code = String::from_utf8(syntax::antt_without_comments(source.as_bytes())).ok()?;
+    let (mut words, mut word) = (Vec::new(), String::new());
+    let (mut quoted, mut escaped) = (false, false);
+    for c in code.chars() {
+        if quoted {
+            word.push(c);
+            if c == '"' && !escaped {
+                words.push(word);
+                word = String::new();
+                quoted = false;
+            }
+            escaped = !escaped && c == '\\';
+        } else if c.is_whitespace() || "[],()=\"{}".contains(c) {
+            if !word.is_empty() {
+                words.push(word);
+                word = String::new();
+            }
+            if c == '"' {
+                quoted = true;
+            } else if !c.is_whitespace() {
+                words.push(c.to_string());
+            }
+        } else {
+            word.push(c);
+        }
+    }
+    if quoted {
+        return None;
+    }
+    if !word.is_empty() {
+        words.push(word);
+    }
+    Some(words)
+}
+
+fn string(token: &str) -> Option<&str> {
+    let value = token.strip_prefix("\"")?.strip_suffix("\"")?;
+    if value.contains("\\") { None } else { Some(value) }
+}
+
+fn take<'a>(rest: &mut &'a [String]) -> Option<&'a str> {
+    let (first, later) = rest.split_first()?;
+    *rest = later;
+    Some(first.as_str())
+}
+
+fn eat(rest: &mut &[String], wanted: &str) -> bool {
+    if rest.first().is_some_and(|it| it.as_str() == wanted) {
+        take(rest);
+        true
+    } else {
+        false
+    }
+}
+
+/// Only zero-argument definitions can be aliases. Ignore signatures, imports and unrelated strings.
+fn definition<'a>(mut words: &'a [String], name: &str) -> Option<&'a [String]> {
+    while let Some(word) = take(&mut words) {
+        if word == name && eat(&mut words, "=") {
+            return Some(words);
+        }
+    }
+    None
+}
+
+/// Follow a chain one definition at a time. Each hop consumes a distinct name.
+fn resolve<'a>(mut words: &'a [String], sources: &'a [Vec<String>]) -> Option<&'a [String]> {
+    let mut seen = Vec::new();
+    loop {
+        let name = words.first()?.as_str();
+        let short = name.rsplit_once(".").map_or(name, |it| it.1);
+        if name == "[" || name.starts_with("\"") || Allowance::named(short).is_some()
+            || ["calls_named", "only_calls_named", "fallible_calls_named"].contains(&short)
+        {
+            return Some(words);
+        }
+        if seen.contains(&name) {
+            return None;
+        }
+        seen.push(name);
+        words = sources.iter().find_map(|source| definition(source, short))?;
+    }
+}
+
+fn constant<'a>(rest: &mut &'a [String], sources: &'a [Vec<String>]) -> Option<&'a str> {
+    let token = take(rest)?;
+    if token.starts_with("\"") {
+        return string(token);
+    }
+    let short = token.rsplit_once(".").map_or(token, |it| it.1);
+    let alias = sources.iter().find_map(|source| definition(source, short))?;
+    string(resolve(alias, sources)?.first()?.as_str())
+}
+
+fn policy<'a>(mut rest: &'a [String], sources: &'a [Vec<String>]) -> Option<String> {
+    while eat(&mut rest, "(") {}
+    rest = resolve(rest, sources)?;
+    let name = take(&mut rest)?;
+    let short = name.rsplit_once(".").map_or(name, |it| it.1);
+    let allowance = match short {
+        "calls_named" => Allowance::Calling,
+        "only_calls_named" => Allowance::CallingOnly,
+        "fallible_calls_named" => Allowance::CallingFallibly,
+        _ => return Some(String::from(Allowance::named(short)?.word())),
+    };
+    let mut text = format!("{} ", allowance.word());
+    rest = resolve(rest, sources)?;
+    if !eat(&mut rest, "[") {
+        return None;
+    }
+    let mut listed = false;
+    while !eat(&mut rest, "]") {
+        let row = constant(&mut rest, sources)?;
+        if row.is_empty() || row.chars().any(|c| c.is_whitespace()) {
+            return None;
+        }
+        listed = true;
+        text.push_str(row);
+        text.push(' ');
+        if !eat(&mut rest, ",") {
+            if !eat(&mut rest, "]") {
+                return None;
+            }
+            break;
+        }
+    }
+    if !listed {
+        return None;
+    }
+    Some(text)
+}
+
+fn read(sources: &[Vec<String>]) -> Option<Summary> {
+    let mut rest = resolve(definition(sources.first()?, "allowances")?, sources)?;
+    if !eat(&mut rest, "[") {
+        return None;
+    }
+    let mut table = Summary::of_trait(Vec::new());
+    while eat(&mut rest, "(") {
+        let path = constant(&mut rest, sources)?;
+        if !eat(&mut rest, ",") || table.wordings.iter().any(|it| it.part.as_str() == path) {
+            return None;
+        }
+        let allowed = policy(rest, sources)?;
+        let mut depth = 0usize;
+        loop {
+            match take(&mut rest)? {
+                "(" => depth = depth.saturating_add(1),
+                ")" if depth == 0 => break,
+                ")" => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+        }
+        table.wordings.push(Wording::unparsed(path, allowed.as_str()));
+        if !eat(&mut rest, ",") {
+            break;
+        }
+    }
+    if table.wordings.is_empty() || !eat(&mut rest, "]") {
+        return None;
+    }
+    Some(table)
+}
+
+pub fn read_allowances(text: &str, specs: &[File]) -> Option<Summary> {
+    let mut sources = vec![tokens(text)?];
+    for file in specs {
+        let path = file.path();
+        if path == "Allows.antt" || path.starts_with("../") {
+            continue;
+        }
+        let module = path.trim_end_matches(".antt").replace("/", ".");
+        let suffix = format!(".specs.{module}");
+        if sources.first()?.iter().any(|word| {
+            word.as_str() == module.as_str() || word.ends_with(suffix.as_str())
+                || module.as_str() == "Lib" && word.ends_with(".specs")
+        }) {
+            sources.push(tokens(file.text())?);
+        }
+    }
+    read(&sources)
+}

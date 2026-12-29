@@ -10,7 +10,7 @@ pub(crate) mod misread;
 pub(crate) mod special;
 pub(crate) mod triples;
 
-use crate::clauses::beside::{BESIDE, packed};
+use crate::clauses::beside::BESIDE;
 use crate::clauses::misread::refuse_last_value;
 use crate::clauses::triples::is_one_rule;
 use crate::contents::{by_contents, by_fields};
@@ -137,7 +137,7 @@ impl<'a> Clauses<'a> {
             {
                 return Err(Error::AmbiguousName);
             }
-            if kind.as_str() == LIMIT && !is_just_a_limit(clause.text().as_str()) {
+            if kind.as_str() == LIMIT && !antt::is_just_a_limit(clause.text().as_str()) {
                 return Err(Error::NoPlace);
             }
             if kind.as_str() == BESIDE {
@@ -205,9 +205,7 @@ impl<'a> Clauses<'a> {
     }
 
     fn may_have_limit(&self) -> bool {
-        !self.written.has_mark("total")
-            && !self.written.has_mark("never_panics")
-            && !self.has(&["spec", "spec rows"])
+        !self.has(&["spec", "spec rows"])
             && !self.is_async()
     }
 
@@ -310,7 +308,7 @@ impl<'a> Clauses<'a> {
 
     pub fn spec(&self) -> Option<syntax::Term<'a>> {
         for (kind, clause) in &self.all {
-            if kind.as_str() == "spec" {
+            if kind.as_str() == "spec" && kind.as_str() != LIMIT {
                 return Some(clause.text());
             }
         }
@@ -420,6 +418,18 @@ impl<'a> Clauses<'a> {
         ])
     }
 
+    /// Give every implementation the same limit, keeping the ordinary pre- and postconditions.
+    pub fn demanding_limit(&self, method: Term) -> Term {
+        let Some((_, text)) = self.texts(LIMIT).pop() else {
+            return method;
+        };
+        let quoted = lambdas(&["_", "_", "_", "limited_to", "this-clauses"], text);
+        word("demanding_limit")
+            .apply(word("a_method").apply(method))
+            .apply(self.of_ghosts(quoted))
+            .apply(Term::lambda("_", word("refl")))
+    }
+
     /// What `main`'s claim says that the program may do, if it has a limit.
     pub fn limit_of_main(&self) -> Term {
         let Some((_, text)) = self.texts(LIMIT).pop() else {
@@ -459,7 +469,7 @@ impl<'a> Clauses<'a> {
                 .apply(limits)
                 .apply(text)
                 .apply(word("refl"));
-            let others = self.within_allowance(kind, self.without_limit(kind, values));
+            let others = self.without_limit(kind, values);
             return word("narrowed").apply(self.of_ghosts(limit)).apply(others);
         }
         self.without_limit(kind, values)
@@ -583,20 +593,6 @@ fn bounds_word(kind: &str) -> (&'static str, &'static str, &'static str) {
     }
 }
 
-/// Whether the text is `λ run. limited_to (..) this-clauses run` and no more. Anything around that could change the limit.
-fn is_just_a_limit(text: &str) -> bool
-    panics_only_if { AnttMayPanic }
-{
-    let found = antt::arguments(text, "limited_to", 0);
-    let [limit] = found.as_slice() else {
-        return false;
-    };
-
-    let (whole, limit) = (packed(text), packed(limit.as_str()));
-    whole == format!("λrun.limited_to{limit}this-clausesrun")
-        || whole == format!("λrun.limited_to({limit})this-clausesrun")
-}
-
 /// A spec's conditions bind `this-call`, the parameters and the result by position. In some
 /// triples the thread's account comes first, so a spec that mentions both sorts is refused.
 fn misplaces_a_name(text: &str, parameters: &[&str]) -> bool
@@ -686,7 +682,7 @@ fn if_same_author<'a>(function: syntax::Function<'_>, name: syntax::Ident<'a>) -
 
 /// From a word, or `calling ` and the names of calls, each followed by a space.
 pub fn describe_allowance(text: &str) -> Term {
-    let Some(listed) = text.strip_prefix("calling ") else {
+    let Some((constructor, listed)) = text.split_once(" ") else {
         return word(text);
     };
 
@@ -699,5 +695,5 @@ pub fn describe_allowance(text: &str) -> Term {
             codes.push(Term::Number(*byte as u64));
         }
     }
-    word("calling_rows").apply(list(names))
+    word(&format!("{constructor}_rows")).apply(list(names))
 }

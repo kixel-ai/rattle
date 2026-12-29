@@ -104,7 +104,7 @@ pub(crate) fn state_function<'a>(
         beside::check(written, header, summary, &role, text)?;
     }
     if let Some(text) = clauses::limit_of(written.syntax) {
-        if !conflicts::is_just_a_limit(text.as_str()) {
+        if !antt::is_just_a_limit(text.as_str()) {
             return Err(Error::SpecNotAlone);
         }
         specs::check_binders(written, header, summary, text)?;

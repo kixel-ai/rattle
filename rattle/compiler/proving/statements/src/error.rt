@@ -150,7 +150,7 @@ impl Error {
             Error::BitsInImport =>
                 "an import can't name a signed or `bool` const parameter yet; pass it in the clause",
             Error::UnclearAllowances =>
-                "`Allows.antt` must have its entries in a list after `allowances = [`, each as in `(\"slice::iter\", no_more)`, with no repeated path or block comment",
+                "`Allows.antt` needs a nonempty list of pairs such as `(\"slice::iter\", no_more)`, with distinct paths and literal or constant policies",
             Error::MarkerNeverMet =>
                 "this function has a `Send` or `Sync` bound that no proof can meet, so its contract would say nothing",
             Error::PinnedButUnpin =>
@@ -180,7 +180,7 @@ impl Error {
             Error::MisplacedBinder =>
                 "each condition of a `spec` must be one λ that has the parameters and any `result` in order, each by its own name or `_`, and only a triple may be called `partial` or `total`",
             Error::MisplacedSpec =>
-                "an `async fn` can't have a `spec`; a trait's method may have only `partial` and `total`, `main` or a closure only one of those, and an impl's method one of those, `total_if`, or `releasing` if it is a `drop`",
+                "use `limited_to` on a synchronous function without `spec rows`; for a whole spec use a supported triple",
             Error::NotOneTripleOfClauses =>
                 "a `spec` that names the other clauses must be just `λ run.` and one `partial`, `total` or `total_if` that ends in `requires run ensures`, with each condition in parentheses and no comment or tab",
             Error::MisplacedSpecOfClauses =>

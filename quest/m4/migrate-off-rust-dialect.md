@@ -1,30 +1,32 @@
-# [S] Migrate remaining production modules and non-dialect tests off Rust dialect
+# [M] Migrate production interpreter and stdlib modules off Rust dialect
 
 ## Goal
 
-Remove every remaining `#![dialect(Rust)]` and `.rs` dependency from production compiler/stdlib modules and non-dialect tests—specifically `rattle/compiler/interpreter/src/language/{operators,floats}.rt`, `rattle/library/third_party/rust/std/src/os/unix/net.rt`, and non-dialect test suites under `rattle/library/{core,std}/tests/` and `rattle/compiler/`—so nothing outside `rattle/tests/dialect/` depends on the Rust dialect, cleanly unblocking full dialect removal.
+Remove `#![dialect(Rust)]` from the 5 non-`lang/rust` production modules in `rattle/compiler/` and `rattle/library/`—`rattle/compiler/interpreter/src/language/operators.rt`, `rattle/compiler/interpreter/src/language/floats.rt`, `rattle/library/std/src/net.rt` (and its inheriting submodules under `std::net`), `rattle/library/std/src/sync/barrier.rt`, and `rattle/library/third_party/rust/std/src/os/unix/net.rt` (and `address.rt`)—so zero production compiler or standard-library code outside `lang/rust/` relies on the Rust dialect, closing the `THREAT_MODEL_DETAILS.md` interpreter NaN caveat.
 
-Non-goals: removing the `#![dialect(Rust)]` language feature, `rattle/library/{core,std}/src/lang/rust*`, or `rattle/tests/dialect/` itself (owned by [`/quest/m4/delete-rust-dialect.md`](/quest/m4/delete-rust-dialect.md)), or changing native `.rt` runtime semantics.
+Non-goals: removing the `#![dialect(Rust)]` language feature itself, deleting `rattle/library/{core,std}/src/lang/rust*`, or rewriting the ~700 `#![dialect(Rust)]` and ~380 `.rs` test/example/tool/harness files across `rattle/bazel/harness/{plain,with_io}.rt`, `rattle/compiler/test-harness/`, `rattle/tests/`, `rattle/examples/`, and `rattle/tools/`.
 
 ## Plan
 
-Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ delete `.rs` Rust-dialect support in line with `rattle2/VISION.md` ("Native `.rt` → MIR only"), split cleanly into this `[S]` migration quest followed by [`/quest/m4/delete-rust-dialect.md`](/quest/m4/delete-rust-dialect.md) in `m4` so open `m2` PRs (`#46`, `#52`) land without merge conflicts (rejected: deleting compiler dialect machinery and migrating stdlib/interpreter modules in one oversized PR; keeping `.rs` dialect support).
+Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ narrow dialect cleanup to migrating the 5 production interpreter/stdlib modules off `#![dialect(Rust)]` and drop full Rust-dialect deletion (`delete-rust-dialect.md`), since ~700 `#![dialect(Rust)]` files and ~380 `.rs` files across `bazel/harness/{plain,with_io}.rt`, `examples/`, `tools/`, and unit tests use `#![dialect(Rust)]` as test/example boilerplate (`[XL]` churn for low ROI) while migrating the 5 production modules eliminates real interpreter/stdlib dialect exposure (rejected: rewriting ~1,000 test/example/harness files for full dialect deletion; dropping dialect cleanup altogether).
 
-- **Migrate production `#![dialect(Rust)]` modules to native `.rt`:**
-  - [`/rattle/compiler/interpreter/src/language/operators.rt`](/rattle/compiler/interpreter/src/language/operators.rt) and [`/rattle/compiler/interpreter/src/language/floats.rt`](/rattle/compiler/interpreter/src/language/floats.rt): replace `#![dialect(Rust)]` with explicit checked/wrapping arithmetic and explicit NaN/float preconditions/contracts (also closing the `THREAT_MODEL_DETAILS.md` caveat that *"Two modules of the interpreter are in the dialect, so their float operations have no clause about NaN"*).
-  - [`/rattle/library/third_party/rust/std/src/os/unix/net.rt`](/rattle/library/third_party/rust/std/src/os/unix/net.rt): migrate off `#![dialect(Rust)]` to native `.rt` with explicit contracts/proofs while keeping `UnixStream`/`UnixListener`/`UnixDatagram` public APIs unchanged.
-- **Migrate non-dialect tests using `.rs` or `#![dialect(Rust)]`:**
-  - Convert or retire the `.rs` / `#![dialect(Rust)]` test cases in `rattle/compiler/interpreter/tests/src/lib.rt`, `rattle/compiler/proving/proof-terms/tests/examples/**/*.rs`, `rattle/library/core/tests/operators/src/{checked,called}.rt`, `rattle/library/std/tests/**` (`cells/lent_as_cell.rs`, `dangling/*.rs`, `system/plain_streams/src/main.rs`, `collections/ordered/src/main.rt`, `system/refused_flags/src/main.rt`, `system/dns/{messages,server}.rt`), and any dialect fixtures added by PR `#52` (`rattle/tests/unproved/contract_list/src/*.rs` if landed), preserving equivalent native `.rt` coverage for every non-dialect invariant tested.
+- **Migrate the 2 interpreter modules to native `.rt`:**
+  - [`/rattle/compiler/interpreter/src/language/operators.rt`](/rattle/compiler/interpreter/src/language/operators.rt) and [`/rattle/compiler/interpreter/src/language/floats.rt`](/rattle/compiler/interpreter/src/language/floats.rt): drop `#![dialect(Rust)]` and `use std::lang::rust::native::...`, replace dialect-implicit float/integer operations with explicit native `.rt` operations and explicit NaN/float preconditions/contracts, update `compiler/interpreter/proofs/`, and remove the corresponding dialect caveat from [`/rattle/docs/THREAT_MODEL_DETAILS.md`](/rattle/docs/THREAT_MODEL_DETAILS.md).
+- **Migrate the 3 `std` modules (and their inheriting submodules) to native `.rt`:**
+  - [`/rattle/library/std/src/sync/barrier.rt`](/rattle/library/std/src/sync/barrier.rt): drop `#![dialect(Rust)]` and use explicit wrapping/checked native arithmetic while preserving `Barrier`'s public API and `#[never_panics]`/`panics_only_if { ⊥ }` contracts.
+  - [`/rattle/library/std/src/net.rt`](/rattle/library/std/src/net.rt): drop `#![dialect(Rust)]` and `use core::lang::rust::native::...`, migrate any inheriting child modules (`dns`, `encoding`, `ip`, `lookup`, `socket_addr`, `tcp`, `udp`) that relied on the parent's `#![dialect(Rust)]`, and remove the now-redundant `#![dialect(Rattle)]` opt-outs from the 7 child modules under `std/src/net/` (`ipv4`, `ipv6`, `parse`, `show`, `socket`, `unaligned`, `dns/message`).
+  - [`/rattle/library/third_party/rust/std/src/os/unix/net.rt`](/rattle/library/third_party/rust/std/src/os/unix/net.rt) (and child `address.rt`): drop `#![dialect(Rust)]` and keep `UnixStream`/`UnixListener`/`UnixDatagram` public APIs and proofs intact.
 - **Verification:**
-  - Confirm `rg '#!\[dialect\(' rattle/compiler rattle/library` and `find rattle/compiler rattle/library -name '*.rs' -not -path 'rattle/compiler/antt-facade/*'` return zero hits.
-  - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (if compiler sources changed, confirming byte-identical stages 4 and 5) and run `bazel test //library/core/... //library/std/... //compiler/interpreter/... //compiler:proved //compiler:verdicts` with zero new axioms or unproved modules.
+  - Confirm `rg -n '^\s*#!\[dialect\(Rust\)\]' rattle/compiler rattle/library --glob '!**/tests/**' --glob '!**/lang/rust/**' --glob '!**/test-harness/**'` returns zero hits (leaving `lang/rust*`, `test-harness`, and `#![dialect(Rattle)]` / dialect-feature tests intact per Non-goals).
+  - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`).
+  - Run `quest test` (`reference-check`, `rattle-proofs`) plus `bazel test //library/std/... //compiler/interpreter/...` and confirm `//library/{core,os,access,heap,global,alloc,std}`, `//compiler:proved`, and `//compiler:verdicts` pass with zero new axioms or unproved modules.
 
 ## Related
 
-- [Delete Rust-dialect (.rs) compiler, stdlib, and test machinery](/quest/m4/delete-rust-dialect.md) - follow-up quest that deletes the dialect feature and `lang/rust` shims
-- [Add --weak-contracts linting and machine-readable JSON CLI outputs](/quest/m2/weak-contract-lints-and-json-cli.md) - open PR `#52` adds `.rs` test fixtures under `rattle/tests/unproved/contract_list/`
+- [Close compiler contract-pattern, lifetime, and AnTT reading soundness holes](/quest/m2/compiler-contract-and-tcb-soundness.md) - sibling frontend/contract soundness cleanup
+- [Harden library/heap VMA limits, std::net DNS parsing, bounds diagnostics, and O3 runtime](/quest/m4/heap-vma-and-runtime-hardening.md) - open PR `#33` also touches `std::net`
 
 ## Hosts
 
 - linux
-- x86_64 - re-proves `library/core..std`, `compiler/interpreter`, `//compiler:proved`, and `//compiler:verdicts`
+- x86_64 - rebuilds `rattle/build/rattle` and proves `library/core..std`, `compiler/interpreter`, `//compiler:proved`, and `//compiler:verdicts`

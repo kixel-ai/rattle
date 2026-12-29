@@ -28,7 +28,7 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ run a time-boxed spike for a
 - [Reduce prover memory footprint and fix GAT/trait-bound proof generation](/quest/m2/prover-memory-scaling-and-gat-proofs.md) - open PR `#55` reduces single-process prover RSS
 - [Add --weak-contracts linting and machine-readable JSON CLI outputs](/quest/m2/weak-contract-lints-and-json-cli.md) - open PR `#52` defines initial JSON diagnostic and `contract-list` schemas
 - [Add incremental per-function verdict caching for edited crates](/quest/m2/incremental-per-fn-verdicts.md) - complementary on-disk per-function cache
-- [Spike immutable CAS and manifest store for AnTT cache and Rattle interfaces](/quest/m2/spike-cas-manifest-cache.md) - complementary immutable storage layer
+- [Spike immutable CAS and manifest store for AnTT cache and Rattle interfaces](/rattle/docs/cas-manifest-spike.md) - complementary immutable storage layer
 
 ## Hosts
 

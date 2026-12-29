@@ -119,6 +119,11 @@ SHARED_FILES = {
     "tree": ["crates/antt-bytes/src/made.rs"],
 }
 
+# rules_rust carries target tags to the rustc actions. Keep these large release crates from
+# competing with proof actions for more memory than the local Bazel budget allows.
+HEAVY_RUST_CRATES = ["elab", "refiner", "tactics"]
+RUST_MEMORY_TAG = "resources:memory:4300"
+
 [
     rust_library(
         name = "antt_" + crate.replace("-", "_"),
@@ -134,6 +139,7 @@ SHARED_FILES = {
         edition = "2024",
         # The last flag wins.
         rustc_flags = FLAGS + (["-Cdebug-assertions=on"] if crate == "appendvec" else []),
+        tags = [RUST_MEMORY_TAG] if crate in HEAVY_RUST_CRATES else [],
         version = "0.0.0",
         deps = deps,
     )

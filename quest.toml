@@ -33,12 +33,12 @@ trap 'rm -rf "$work"' EXIT
 export CARGO_BUILD_JOBS=1
 export CARGO_TARGET_DIR="$work/target"
 cd antt
-cargo test --release -p antt-appendvec
-cargo test --release -p antt-judge
-RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1' cargo test --release -p antt-elab --lib -- artifact::
-cargo test --release -p antt --test artifact_identity_oracle
-cargo test --release -p antt --test antt_report -- a_report_names_its_build_and_the_cache_files_carry_that_stamp
-cargo build --release -p antt
+cargo test --release --config profile.release.lto=false -p antt-appendvec
+cargo test --release --config profile.release.lto=false -p antt-judge
+RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1' cargo test --release --config profile.release.lto=false -p antt-elab --lib -- artifact::
+cargo test --release --config profile.release.lto=false -p antt --test artifact_identity_oracle
+cargo test --release --config profile.release.lto=false -p antt --test antt_report -- a_report_names_its_build_and_the_cache_files_carry_that_stamp
+cargo build --release --config profile.release.lto=false -p antt
 "$CARGO_TARGET_DIR/release/antt" check ../antt/lib
 "$CARGO_TARGET_DIR/release/antt" check ../antt/lib/reals
 "$CARGO_TARGET_DIR/release/antt" check ../antt/port/seplogic
@@ -47,8 +47,29 @@ cargo build --release -p antt
 [tests.bootstrap-static]
 tier = "pr"
 phase = "fast"
+after = ["antt-tests"]
 nix = false
-os = ["linux", "macos"]
+os = ["linux"]
+cache = false
+paths = [
+  "rattle/bootstrap/build-static.sh",
+  "rattle/bootstrap/check-static.sh",
+  "rattle/bootstrap/steps.sh",
+  "rattle/bootstrap/image/allocator.rs",
+  "rattle/bootstrap/image/static/**",
+  "rattle/compiler/antt-facade/**",
+  "antt/crates/**",
+  "antt/kernels/**",
+  "antt/Cargo.*",
+  "rattle/bazel/rust.bzl",
+]
+run = "CARGO_BUILD_JOBS=1 rattle/bootstrap/check-static.sh"
+
+[tests.bootstrap-static-macos]
+tier = "pr"
+phase = "fast"
+nix = false
+os = ["macos"]
 cache = false
 paths = [
   "rattle/bootstrap/build-static.sh",
@@ -67,6 +88,7 @@ run = "CARGO_BUILD_JOBS=1 rattle/bootstrap/check-static.sh"
 [tests.reference-check]
 tier = "pr"
 phase = "fast"
+after = ["bootstrap-static"]
 nix = false
 os = ["linux"]
 cache = false
@@ -116,7 +138,7 @@ mkdir -p ../build
 [ "${IN_JAIL:-}" ] || flock ../build/quest-logic-hashes.lock ../bootstrap/mounts/generate.sh
 stage0/check-library.sh
 ../bootstrap/check-steps.sh
-env -C ../../antt cargo build --release --package antt
+env -C ../../antt cargo build --release --config profile.release.lto=false --package antt
 "$CARGO_TARGET_DIR/release/antt" check .
 "$CARGO_TARGET_DIR/release/antt" check stage0/src
 '''
@@ -187,6 +209,6 @@ if ! diff -u "$work/expected-logic" "$work/actual-logic"; then
   exit 1
 fi
 cd rattle
-bazel build //library/core //library/os //library/access //library/heap //library/global //library/alloc //library/std
-bazel test //compiler:proved //compiler:verdicts
+bazel --batch --local_ram_resources="$(bazel/local-ram-resources.sh)" build //library/core //library/os //library/access //library/heap //library/global //library/alloc //library/std
+bazel --batch --local_ram_resources="$(bazel/local-ram-resources.sh)" test //compiler:proved //compiler:verdicts
 '''

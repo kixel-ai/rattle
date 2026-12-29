@@ -33,7 +33,12 @@ def _library_impl(ctx):
         inputs = depset(transitive = [sources, below]),
         tools = [ctx.executable._antt, ctx.file._lay_out],
         outputs = [checked],
-        execution_requirements = {"cpu:%d" % ctx.attr.jobs: ""},
+        # The checker runs several elaboration workers in one process. Reserve its measured
+        # working set as one Bazel action so it cannot overlap an equally large theorem.
+        execution_requirements = {
+            "cpu:%d" % ctx.attr.jobs: "",
+            "resources:memory:%d" % max(4300, ctx.attr.jobs * 500): "",
+        },
         use_default_shell_env = True,
         mnemonic = "AnttCheck",
         progress_message = "Checking the antt library %{label}",

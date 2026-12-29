@@ -49,6 +49,10 @@ _DEFAULT_FUEL = -1
 # Every unproved program waits for the library's code at O3.
 _LIBRARY_THREADS = 8
 
+# A Rattle compiler action can use several gigabytes while lowering a large crate. These
+# reservations let Bazel keep those actions from competing with proof actions for the same RAM.
+_RATTLE_MEMORY_MEGABYTES = {"bodies": 4300, "object": 4300, "link": 2000}
+
 def _run_step(ctx, step, extension, arguments, inputs, other_outputs = [], least_threads = 1):
     threads = max(ctx.attr.threads, least_threads)
     output = ctx.actions.declare_file("%s.%s" % (ctx.label.name, extension))
@@ -62,13 +66,16 @@ def _run_step(ctx, step, extension, arguments, inputs, other_outputs = [], least
         common.add("--unproved")
     common.add_all(limit_words(ctx))
 
+    requirements = {"cpu:%d" % threads: ""}
+    if step in _RATTLE_MEMORY_MEGABYTES:
+        requirements["resources:memory:%d" % _RATTLE_MEMORY_MEGABYTES[step]] = ""
     ctx.actions.run(
         executable = ctx.executable._rattle,
         arguments = [common, arguments],
         inputs = inputs,
         outputs = [output] + other_outputs,
         env = MALLOC_TUNING,
-        execution_requirements = {"cpu:%d" % threads: ""},
+        execution_requirements = requirements,
         mnemonic = "Rattle" + step.title().replace("-", ""),
         progress_message = "Running the %s step of %%{label}" % step,
     )

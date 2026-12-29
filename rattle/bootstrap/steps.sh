@@ -55,11 +55,67 @@ require_same_crates() {
 # Its copy of antt's lock file changes only in the allocator.
 build_antt() {
   install -D -m 644 ../antt/Cargo.lock build/cargo/antt/Cargo.lock
-  env -C ../antt cargo build --release --package antt --target $musl "$@" \
+  local jobs
+  jobs=$(memory_jobs 4300 "${CARGO_BUILD_JOBS:-}")
+  CARGO_BUILD_JOBS=$jobs env -C ../antt cargo build --release --package antt --target $musl "$@" \
     --config "resolver.lockfile-path='$PWD/build/cargo/antt/Cargo.lock'" \
     --config "patch.crates-io.mimalloc.path='$PWD/bootstrap/image/for-antt'"
   require_same_crates build/cargo/antt/Cargo.lock
   install -D build/cargo/$musl/release/antt build/cargo/release/antt
+}
+
+# memory_available_kib returns the lower of MemAvailable and the remaining memory.max of this
+# cgroup. A missing or unlimited cgroup leaves the host value unchanged. The bootstrap runs in
+# both Linux cgroups and macOS, where the cgroup files are absent.
+memory_available_kib() {
+  local available cgroup directory maximum current remaining
+  if [ -r /proc/meminfo ]; then
+    available=$(awk '/^MemAvailable:/ { print $2; exit }' /proc/meminfo)
+  elif command -v sysctl >/dev/null 2>&1; then
+    # macOS has no /proc/meminfo. Total RAM is a conservative upper bound there.
+    available=$(( $(sysctl -n hw.memsize) / 1024 ))
+  else
+    echo "error: cannot determine available memory" >&2
+    return 1
+  fi
+  cgroup=$(awk -F: '$1 == 0 { print $3; exit }' /proc/self/cgroup 2>/dev/null || true)
+  directory=/sys/fs/cgroup$cgroup
+  if [ -n "$cgroup" ] && [ -r "$directory/memory.max" ] && [ -r "$directory/memory.current" ]; then
+    maximum=$(cat "$directory/memory.max")
+    current=$(cat "$directory/memory.current")
+    if [[ $maximum =~ ^[0-9]+$ && $current =~ ^[0-9]+$ ]]; then
+      if (( current >= maximum )); then
+        remaining=1
+      else
+        remaining=$(( (maximum - current) / 1024 ))
+        (( remaining < 1 )) && remaining=1
+      fi
+      (( remaining < available )) && available=$remaining
+    fi
+  fi
+  printf '%s\n' "$available"
+}
+
+processor_count() {
+  if command -v nproc >/dev/null 2>&1; then
+    nproc
+  else
+    getconf _NPROCESSORS_ONLN
+  fi
+}
+
+# memory_jobs MEGABYTES_PER_JOB [REQUESTED] returns a positive job count. An explicit JOBS or
+# CARGO_BUILD_JOBS value is a ceiling, and the cgroup/host memory fit is another ceiling.
+memory_jobs() {
+  local per_job_mb=$1 requested=${2:-} fit processors jobs
+  fit=$(( $(memory_available_kib) / (per_job_mb * 1024) ))
+  (( fit < 1 )) && fit=1
+  processors=$(processor_count)
+  jobs=${requested:-$processors}
+  [[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "error: job count must be a positive integer: $jobs" >&2; return 2; }
+  (( jobs > processors )) && jobs=$processors
+  (( jobs > fit )) && jobs=$fit
+  printf '%s\n' "$jobs"
 }
 
 # Writes the three crates that are computed from other sources. Their build files do the same.
@@ -137,8 +193,7 @@ compile_with_antt() {
     echo "$(name "$crate") $PWD/$(root "$crate")" $(for dependency in $(dependencies "$crate"); do name "$dependency"; done)
   done > "$1.crates"
 
-  fit=$(awk '/^MemAvailable/ { print ($2 < 4.3e6 ? 1 : int($2 / 4.3e6)) }' /proc/meminfo)
-  JOBS=${JOBS:-$((fit < $(nproc) ? fit : $(nproc)))} WORK=$PWD/$1.work SKIPPED=$PWD/bootstrap/skipped UNCOMPILED=$PWD/bootstrap/uncompiled \
+  JOBS=$(memory_jobs 4300 "${JOBS:-}") WORK=$PWD/$1.work SKIPPED=$PWD/bootstrap/skipped UNCOMPILED=$PWD/bootstrap/uncompiled \
     reference/stage0/stage0.sh --unproved "$1.crates" "$1"
 }
 
@@ -169,9 +224,11 @@ source_step() {
 
 # compile COMPILER FOLDER CRATE [STEP]. Each crate waits only for the interfaces of those before it.
 compile() {
-  local crate job jobs=()
+  local crate job limit jobs=()
+  limit=$(memory_jobs 4300 "${JOBS:-}")
   for crate in $(crates "$3"); do
     echo "  $(name "$crate")"
+    [ ${#jobs[@]} -lt "$limit" ] || { wait "${jobs[0]}"; jobs=("${jobs[@]:1}"); }
     source_step "$1" "$2" "$crate" "${4:-object}" &
     jobs+=($!)
     source_step "$1" "$2" "$crate" interface &
@@ -190,11 +247,12 @@ compile_with_prover() {
 
 # optimize COMPILER FOLDER [-O3]. It compiles the whole compiler, by default as a dev build.
 optimize() {
-  local crate job jobs=()
+  local crate job limit jobs=()
   compile "$1" "$2" compiler/cli/rattle bodies
+  limit=$(memory_jobs 4300 "${JOBS:-}")
 
   for crate in $(crates compiler/cli/rattle); do
-    [ ${#jobs[@]} -lt "$(nproc)" ] || { wait "${jobs[0]}"; jobs=("${jobs[@]:1}"); }
+    [ ${#jobs[@]} -lt "$limit" ] || { wait "${jobs[0]}"; jobs=("${jobs[@]:1}"); }
     optimize_crate "$1" "$2" "$crate" "${@:3}" &
     jobs+=($!)
   done
@@ -239,14 +297,16 @@ build_image() {
 
 # cargo_in_workspace WORKSPACE TARGET_DIR [VARIABLE=VALUE]... -- ARGUMENT... The last ones are for `cargo rustc`.
 cargo_in_workspace() {
-  local folder=$1 target_dir=$2 variables=()
+  local folder=$1 target_dir=$2 variables=() jobs
   shift 2
   while [ "$1" != -- ]; do
     variables+=("$1")
     shift
   done
   shift
+  jobs=$(memory_jobs 4300 "${CARGO_BUILD_JOBS:-}")
   env -i -C ../antt PATH="$PATH" HOME="$HOME" ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} \
+    CARGO_BUILD_JOBS="$jobs" \
     RUSTFLAGS="$RUSTFLAGS" RUSTC_WRAPPER="$RUSTC_WRAPPER" "${variables[@]}" \
     cargo rustc --release --target $musl --target-dir "$PWD/$target_dir" --manifest-path "$PWD/$folder/Cargo.toml" "$@"
   require_same_crates "$folder/Cargo.lock"

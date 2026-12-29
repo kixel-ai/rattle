@@ -473,7 +473,7 @@ row n = first_of (rw (k (unfold x in λ _. s (s z)) search), simp same)
         &[("Lib", "pub mod A\npub mod B\n"), ("A", A), ("B", B)],
     );
     let before = p.says(true);
-    assert_eq!(before.statuses, (Some(0), Some(0)));
+    assert_eq!(before.statuses, (Some(4), Some(4)));
     p.write("A", &A.replace("w = z", "w = s z"));
     let from_nothing = p.says(false);
     assert_eq!(from_nothing.statuses, (Some(1), Some(1)));

@@ -5768,6 +5768,7 @@ fn recording_never_changes_a_verdict() {
     );
     let src = src.as_str();
     let opts = |record_info, max_steps| crate::session::CheckOptions {
+        project: None,
         record_info,
         implicits_shown: false,
         no_advice: false,

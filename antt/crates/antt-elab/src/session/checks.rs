@@ -31,7 +31,7 @@ fn check_path_for(
     opts: CheckOptions,
     wanted: Option<Wanted>,
 ) -> Result<Checked, SessionRefused> {
-    let located = crate::project::Project::locate(path);
+    let located = opts.located(path);
     if opts.session_wanted || opts.record_info || opts.carry.is_some() || opts.cache.is_none() {
         return try_check_path_on(path, located, src, opts, Road::Alone);
     }
@@ -378,7 +378,7 @@ pub(crate) fn try_check_path_gathering(
     opts: CheckOptions,
     what: Gather,
 ) -> Result<Checked, SessionRefused> {
-    let located = crate::project::Project::locate(path);
+    let located = opts.located(path);
     try_check_path_on(path, located, src, opts, Road::Gathering(what))
 }
 

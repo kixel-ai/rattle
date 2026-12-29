@@ -178,10 +178,13 @@ fn a_type_is_the_same_over_the_cache() {
         "pub a : Type 1\na = Type 0\n\nhidden : Type 1\nhidden = Type 0\n",
     );
     for (file, name) in [("src/Top.antt", "b"), ("src/Par.antt", "Kid.hidden")] {
-        let fresh = p.antt(&["type", "--no-cache", file, name]);
+        if name == "b" {
+            assert_eq!(p.antt(&["type", "--no-cache", file, name]).0, 1);
+        }
+        let fresh = p.antt(&["type", "--partial", "--no-cache", file, name]);
         assert_eq!(fresh.0, 0, "{name}: {}", fresh.2);
         for run in ["cold", "warm"] {
-            let over = p.antt(&["type", "-j", "4", file, name]);
+            let over = p.antt(&["type", "--partial", "-j", "4", file, name]);
             assert_eq!((over.0, &over.1), (0, &fresh.1), "{run} {name}: {}", over.2);
         }
     }
@@ -306,23 +309,29 @@ fn what_cannot_be_printed_is_said() {
         "{out}{err}"
     );
     assert!(err.contains("built into the kernel"), "{err}");
-    // a refused declaration is not in the kernel; the rest of the file is printed, and the exit status is the check's
+    // A refused declaration is absent. Only an explicit partial print shows the rest.
     p.write("src/Main.antt", &format!("{MAIN}\nbad : Bool\nbad = Pt\n"));
     let (code, out, err) = p.antt(&["print", "--no-cache", "src/Main.antt"]);
-    assert_eq!(code, 1, "{err}");
+    assert_eq!((code, out.as_str()), (1, ""), "{err}");
+    assert!(err.contains("not every declaration was admitted"), "{err}");
+    let (code, out, err) = p.antt(&["print", "--partial", "--no-cache", "src/Main.antt"]);
+    assert_eq!(code, 0, "{err}");
     assert!(
         out.contains("sealed \"pr.Main.swap\" : ") && !out.contains("pr.Main.bad"),
         "{out}"
     );
-    assert!(err.contains("not every declaration was admitted"), "{err}");
-    // (so is it where the refused declaration itself is asked for, and the words say why it is not there)
-    let (code, out, err) = p.antt(&["print", "--no-cache", "src/Main.antt", "bad"]);
+    // Asking for the refused declaration itself still fails.
+    let (code, out, err) = p.antt(&["print", "--partial", "--no-cache", "src/Main.antt", "bad"]);
     assert_eq!((code, out.as_str()), (1, ""), "{err}");
     assert!(
         err.contains("not every declaration of src/Main.antt was admitted"),
         "{err}"
     );
-    let (code, out, _) = p.antt(&["print", "--no-cache", "src/Main.antt", "swap"]);
+    assert_eq!(
+        p.antt(&["print", "--no-cache", "src/Main.antt", "swap"]).0,
+        1
+    );
+    let (code, out, _) = p.antt(&["print", "--partial", "--no-cache", "src/Main.antt", "swap"]);
     assert!(
         code == 0 && out.contains("sealed \"pr.Main.swap\" : "),
         "{out}"

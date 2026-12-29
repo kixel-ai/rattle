@@ -17,6 +17,7 @@ use std::sync::atomic::Ordering::{Acquire, Relaxed};
 use std::sync::{Arc, Mutex};
 
 /// One for a session. (None: it could not begin, and every frame meets the limit of memory.)
+#[derive(Clone)]
 pub struct Kernel(Option<Arc<Session>>);
 
 /// It may outlive the borrow of its kernel.
@@ -95,7 +96,61 @@ impl Session {
     }
 }
 
+/// Audit of a finished session, using the kernel's own tables and wire identifiers.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Census {
+    pub on_trust: usize,
+    pub absent: usize,
+    pub without_a_body: Vec<u32>,
+}
+
 impl Kernel {
+    /// Follow declarations, types and bodies, including late gifts and bound native sorts.
+    /// Call after the last exchange. Table 0 is definitions, 1 data, 2 records.
+    pub fn census(&self, items: &[(u8, u32)]) -> Census {
+        let Some(session) = &self.0 else {
+            return Census {
+                absent: items.len(),
+                ..Census::default()
+            };
+        };
+        let g = &session.g;
+        let mut result = Census {
+            on_trust: g.trusted.load(Acquire),
+            ..Census::default()
+        };
+        let mut todo = Vec::new();
+        let mut missing = std::collections::HashSet::new();
+        for &(table, outer) in items {
+            match g.standing(table, outer) {
+                Some(id) => todo.push(id.0),
+                None => {
+                    missing.insert((table, outer));
+                }
+            }
+        }
+        result.absent = missing.len();
+        todo.extend(g.bound.iter().filter_map(|sort| Some(sort.get()?.0)));
+        let mut seen = crate::hash::Set::default();
+        while let Some(word) = todo.pop() {
+            let id = word & !MARKS;
+            if !seen.insert(id) {
+                continue;
+            }
+            let (table, outer) = g.outer(ItemId(id));
+            if g.standing(table, outer) != Some(ItemId(id)) {
+                result.absent += 1;
+            } else if matches!(g.item(id).decl, Decl::Def(_))
+                && (g.assumed(DefId(id)) || g.waits(DefId(id)))
+            {
+                result.without_a_body.push(outer);
+            }
+            todo.extend(g.named_by(id));
+        }
+        result.without_a_body.sort_unstable();
+        result
+    }
+
     pub fn open() -> Kernel {
         Kernel(within(Session::begin).ok().map(Arc::new))
     }
@@ -269,6 +324,9 @@ impl Hand {
                 Ok(said) => said.unwrap_or_else(Said::No),
                 Err(limit) => limit.map_or(Said::No(BROKE), Said::Limit),
             };
+            if from[0] & ON_TRUST != 0 && said == Said::Yes {
+                g.trusted.fetch_add(1, Relaxed);
+            }
             self.buf.pen.drop_draft(&g.terms);
             self.m.with(|m| m.pen.begin_task(m.terms));
             want(
@@ -432,10 +490,20 @@ impl Hand {
                     want(r.0.is_empty(), CUT.0)?;
                     g.may_give(d, &named)?;
                 }
-                // (as if type and body had come together, so that it counts and reads the same)
-                let whole = |m: &mut Machine| check::definition(m, g.def(d).ty, Some(body));
+                // A kind-5 statement was checked apart. As in part 9, a body
+                // over earlier items can be checked at that type directly.
+                // Keep it only after the check and the usual cycle checks.
                 let said = match tag {
-                    4 => self.task(&[], cost, |m| whole(m).map(|()| true))?,
+                    4 => self.task(&[], cost, |m| {
+                        let def = g.def(d);
+                        let earlier = named.iter().all(|&it| it & !MARKS < d.0);
+                        if earlier && def.gift.as_ref().is_some_and(|it| it.checked) {
+                            check::element(m, def.ty, body)?;
+                        } else {
+                            check::definition(m, def.ty, Some(body))?;
+                        }
+                        Ok(true)
+                    })?,
                     _ => Said::Yes,
                 };
                 if matches!(said, Said::Yes) {

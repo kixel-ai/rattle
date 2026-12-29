@@ -199,8 +199,18 @@ pub fn answer(req: &Request<'_>) -> Answer {
 
 /// [`answer`], in the session that is `held`.
 pub fn answer_in(req: &Request<'_>, held: &session::Held) -> Answer {
+    answer_under(req, held, crate::project::Snapshot::of(req.path))
+}
+
+/// Check the candidate edits under the very project used for the original analysis.
+pub fn answer_under(
+    req: &Request<'_>,
+    held: &session::Held,
+    project: crate::project::Snapshot,
+) -> Answer {
     req.limits.stack.check_thread();
     let mut runs = Runs {
+        project,
         req,
         held,
         count: 0,
@@ -558,6 +568,7 @@ pub fn edited(text: &str, changes: &[Change]) -> String {
 
 /// The elaborations of one answer.
 struct Runs<'r, 'a> {
+    project: crate::project::Snapshot,
     req: &'r Request<'a>,
     held: &'r session::Held,
     count: u32,
@@ -572,6 +583,7 @@ impl Runs<'_, '_> {
     fn check(&mut self, text: &str, what: Gather) -> Result<Checked, String> {
         self.count += 1;
         let opts = CheckOptions {
+            project: Some(self.project.clone()),
             record_info: false,
             implicits_shown: false,
             no_advice: false,
@@ -604,8 +616,16 @@ impl Runs<'_, '_> {
             kernel: None,
         };
         let path = self.req.path;
-        let by_need =
-            (opts.cache.is_some()).then(|| session::resolver_for(path, opts.limits.stack).ok());
+        let said = opts.located(path);
+        let by_need = opts.cache.is_some().then(|| {
+            session::resolver_under(
+                path,
+                said.clone(),
+                (opts.limits.stack, &opts.interfaces),
+                Default::default(),
+            )
+            .ok()
+        });
         match antt_terms::store::catch_resource_limit(|| match by_need.flatten() {
             Some((module, mut found)) => {
                 // (recording gives the names; the span lies past the end, so no type is printed)
@@ -619,7 +639,7 @@ impl Runs<'_, '_> {
                     },
                     ..opts
                 };
-                let (said, asked) = (crate::ide::said_of(path), (opts, false, what));
+                let asked = (opts, false, what);
                 let (of, at) = ((&*module, &mut *found), (&said, &Default::default()));
                 (self.held.check((path, text), of, at, &asked)).unwrap_or_else(|| {
                     let asked = (asked.0, what, false);

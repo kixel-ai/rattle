@@ -155,8 +155,10 @@ impl Busy {
 pub struct How<'k> {
     pub busy: &'k Busy,
     pub kernel: &'k dyn Kernel,
-    /// it is the proved one, which takes nothing on trust
+    /// the kernel keeps every checked body and takes nothing on trust
     pub whole: bool,
+    /// the kernel checks a seal holder's type separately from its body
+    pub separate: bool,
     pub limits: Limits,
     pub threads: usize,
     /// the bodies of seals that nothing seems to open come after their types, and those that are too large to print at the end
@@ -686,7 +688,7 @@ impl<'a> All<'a> {
                 };
                 let mut more = None;
                 match met.resource {
-                    Resource::Steps => more = of_rent(met.bytes).filter(|_| !how.whole),
+                    Resource::Steps => more = of_rent(met.bytes).filter(|_| how.separate),
                     Resource::Stack => met.limit = stack.bytes() as u64,
                     _ => {}
                 }
@@ -696,7 +698,7 @@ impl<'a> All<'a> {
                     Resource::Steps | Resource::StoreBytes | Resource::Stack | Resource::Rows => {
                         return Some(Err(said));
                     }
-                    Resource::Ids if !how.whole => Fell::Full((3, said + FULL)),
+                    Resource::Ids if how.separate => Fell::Full((3, said + FULL)),
                     Resource::Body => Fell::Opened,
                     Resource::Memory => Fell::Crowded((3, said)),
                     _ => Fell::Said((3, said + LIMITS)),
@@ -742,13 +744,13 @@ impl<'a> All<'a> {
                     }
                     let rank = m.rank + k as u128;
                     let sends = match owes {
-                        true => Sends::Type(rank, 5 - u8::from(how.whole)),
+                        true => Sends::Type(rank, 4 + u8::from(how.separate)),
                         false => Sends::Whole(rank),
                     };
                     // `antt check` has the main kernel take the type of a seal's body apart, with no symbol supposed, then judge the body and keep it.
                     // Where that makes no difference, one frame is cheaper.
                     let holds = it.kind == itag::DEF && self.items[who as usize].1 != NONE;
-                    let in_two = holds && !owes && !how.whole;
+                    let in_two = holds && !owes && how.separate;
                     let mut said = match in_two && it.supposes {
                         true => Err(String::new()),
                         false => ask(who, part::DEF + table(it), sends)?,
@@ -757,8 +759,13 @@ impl<'a> All<'a> {
                         ask(who, part::DEF, Sends::Type(rank, 5))?
                             .map_err(ends)
                             .ok()?;
-                        ask(who, part::FITS, Sends::Body)?.map_err(ends).ok()?;
-                        said = ask(who, part::GIVE | part::ON_TRUST, Sends::Body)?;
+                        let give = if how.whole {
+                            part::GIVE
+                        } else {
+                            ask(who, part::FITS, Sends::Body)?.map_err(ends).ok()?;
+                            part::GIVE | part::ON_TRUST
+                        };
+                        said = ask(who, give, Sends::Body)?;
                     }
                     said.map_err(ends).ok()?;
                     let mut woken = waiting.swap(STANDS, AcqRel);

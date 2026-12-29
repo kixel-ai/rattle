@@ -1,5 +1,32 @@
 # Editor tooling and formatter
 
+## Command status and explicit opt-ins
+
+Use `antt check DIR` to check a tree. `antt check FILE` exits 1 if a `mod`
+child would be left unchecked, even when FILE also contains declarations.
+`--single-file` explicitly restricts the check to that file and its imports.
+
+`antt print FILE [NAME]`, `antt type FILE NAME` and `antt nf FILE NAME`
+refuse answers from rejected files. `--partial` permits an answer from an
+otherwise rejected file. An answer that depends on an axiom still needs the
+project's permission or `--allow-axioms NAME,…`.
+
+`ANTT_CACHE_DIR` must be absolute or empty. An empty value disables caching,
+as does `--no-cache`. Only an unset variable permits the XDG or home default.
+A relative override is a usage error (status 2).
+
+The CLI reads each project configuration once per invocation. Unknown keys,
+empty source or mount paths, and malformed or repeated axiom names are errors.
+Absolute paths are valid. A complete project check or report rejects unused
+entries in `"axioms"`, including when the modules came from cache. A check of
+one file or subtree cannot establish that a name is unused elsewhere.
+
+`antt fmt` refuses a symlink with status 2. Pass `--follow-symlinks` to
+format its target, which can be outside the project.
+
+For independent checks of cache files, see [the core checker](core-checker.md).
+
+
 *What is built, then the design, two requirements on it, and a formatter with the two decisions it needs (ragged, not column-aligned; the OCaml separator convention).*
 
 ## What exists
@@ -303,7 +330,7 @@ library gate 3.96 → 0.67 s, port gate 5.61 → 2.75 s.
 
 ## `antt interface`, for a build in steps
 
-`antt interface DIR FILE` checks what `antt check DIR` checks (of a project's folder, its own library), and writes into FILE what those modules show. DIR may be a folder below a source root. A FILE whose name ends in `.antt` or `antt-project.json` is refused. It prints nothing of axioms or the cache, and takes no `--no-cache`: give it an empty `ANTT_CACHE_DIR`.
+`antt interface DIR FILE` checks what `antt check DIR` checks (of a project's folder, its own library), and writes into FILE what those modules show. DIR may be a folder below a source root. A FILE whose name ends in `.antt` or `antt-project.json` is refused. Use `--no-cache` to check from scratch. Assembly uses a private temporary directory for its intermediate files and removes it on return. To consume interfaces, pass `--recheck-links DIR` with the directory of build records or explicitly trust the inputs with `--trust-unlinked-interfaces`. The two flags conflict. On commands with `--interfaces`, that flag also conflicts with `--recheck-links`. DIR must be present and cannot start with a dash.
 `src/a/b.iantt` of a library `L` stands for the module `L.a.b` and all below it, if a `mod` line names that module and it has no file, and `"mounts"` takes the interface of a library in place of its folder.
 An interface leaves out a library that is mounted at a child of one of its modules: mount that library again, at the same path, in each project above.
 A body of those modules is left out, unless it opens by unfolding names that they show or names of other modules than theirs. (An `abbrev` with an `unfolding` line, or an `unfold … in`, over a name of those modules opens above only if each interface on the way shows the name as `unfoldable`.) An edit of such a body does not move the file, unless the edit changes its `unfolding` line, or the axioms or native extensions under it, or makes it name, or cease to name, a module that comes as an interface, or an interface that was read holds a part of its module. A check, `antt nf` or `antt print --standalone` that needs a body that was left out ends with exit status 3; a check's verdict is then `body-not-handed`. All steps of a build need one antt executable and one `--step-limit`.
@@ -333,7 +360,7 @@ A module is a text in the steps above its own, or an interface in all of them: w
 
 **At the top.**
 - `antt`: `version` and `kernel_build`, as in a file's report. `project`: the project file. `only`: the one library that was asked for, or null. `folder`, only where DIR lies below a source root: that folder.
-- `verdict`: one of the eleven words that `antt help` lists, the worst over every module that the session read (but for the axioms of a module that a file only passes on whole); but where that would be a word that begins with `accepted` and a library or a file was not checked, it is `no-module`. `exit_status`: 0, 1, 2 or 3; 0 if and only if `verdict` is an `accepted`. Else it is no function of `verdict`: a file that is no module makes it 1, and a library of which nothing was checked makes it 2.
+- `verdict`: one of the eleven words that `antt help` lists, the worst over every module that the session read (but for the axioms of a module that a file only passes on whole); but where that would be a word that begins with `accepted` and a library or a file was not checked, it is `no-module`. `exit_status` is 0 for `accepted` or `accepted:with-axioms` and 4 for `accepted:with-holes`. Else it is no function of `verdict`: a file that is no module makes it 1, and a library of which nothing was checked makes it 2.
 - `seconds`: the wall clock. `started_over`: whether the check began again, because a cached file that it had left unopened could not be loaded, because a declaration came upon an item or a name of such a file that had not been loaded, because an import cycle was met late, because a module that it took unread had lost one that it rests on, or because a module whose text is unchanged came out otherwise than the cache had recorded.
 - `limits`, always there: `steps`, `parts_of_very_large_terms`, `memory_bytes`, `arena_nodes`, and `process_memory_bytes` (null: none).
 - `arena`, always there: how full the session's term arena is when the check is over. For the node table and the three tables of runs (`nodes`, `args`, `fields`, `level_args`), the `entries` that it holds and the `room` that was reserved for it. A table that fills refuses what was being added ("the session's term arena is full"), and the run ends with exit status 3; `--arena-nodes N` sizes them all. A table that refused a declaration can show room left, since the room is asked for before anything is written.
@@ -555,8 +582,7 @@ holes COUNTED on its summary line instead (their goals are not worked out; a hos
 --allow-holes FILE` shows them" (one line between them where more than three imports have holes: s7 §7.2) — because a tree of erased proofs has thousands of holes and the goals being worked on are one
 file's, which checking that file shows (bare `name = ?` aside: s7 §7.2) and `antt report` lists in full; `antt report` adds `assumed` and
 `depends_on_holes` per declaration (every hole that stands under it, at any remove; also a definition whose body was refused and which stands by its signature: `depends_on_refused` lists those), `holes: {declarations, goals}` on the file and on each module,
-the verdict `accepted:with-holes`, and in its top-level `trust` the names of every definition of the session so admitted (s7 §7.1). Exit status: 0 when the verdict is `accepted`, `accepted:with-axioms` (`antt check` then ends with a line for each axiom that what was checked declares or rests on, the summary line of a file or module that declares some counts them, `, 2 axioms`, and `antt report` has them under `axioms`) or
-`accepted:with-holes`; 3, "could not tell", when it is `out-of-memory`, `out-of-stack`, `memory-limit`, `step-limit` or `body-not-handed`, or
+the verdict `accepted:with-holes`, and in its top-level `trust` the names of every definition of the session so admitted (s7 §7.1). The command exits 0 for `accepted` and `accepted:with-axioms`, 4 for `accepted:with-holes`, 3, "could not tell", when it is `out-of-memory`, `out-of-stack`, `memory-limit`, `step-limit` or `body-not-handed`, or
 `rejected:elaborator-bug`, where only an internal error in AnTT rejected or stopped anything; 2 when it is `no-module` (the file is no module of a library and was not checked; but 1 for a project that holds such a file); 1 otherwise (`rejected:user`: an error; an undetermined
 implicit; a hole in a signature; a stop for an error in the text; an axiom that is not accepted, below) — plain `antt check` on the same tree exits 1, which is the
 finishing line. One caveat for

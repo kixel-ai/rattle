@@ -39,5 +39,5 @@ mod term;
 mod text;
 mod value;
 
-pub use door::{Door, Kernel};
+pub use door::{Census, Door, Kernel};
 pub use native::operations;

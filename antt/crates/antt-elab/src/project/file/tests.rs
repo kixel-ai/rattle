@@ -240,19 +240,19 @@ fn the_hint_for_a_project_that_is_not_mounted_names_the_importers_file() {
 }
 
 #[test]
-fn unread_keys_are_collected_from_every_file() {
+fn unknown_keys_are_refused_in_mounted_projects_too() {
     let laid = Laid::new(
-        "unread",
+        "unknown",
         &[
-            (
-                "a",
-                r#"{"name": "a", "x": [{"k": 1}, {"k": 2}], "mounts": {"b": "../b"}}"#,
-            ),
+            ("a", r#"{"name": "a", "mounts": {"b": "../b"}}"#),
             ("b", r#"{"name": "b", "mount": {"a": "../a"}}"#),
         ],
     );
-    let unread = [(None, "x".into()), (Some("b".into()), "mount".into())];
-    assert_eq!(laid.read("a").unwrap().unread, unread);
+    assert!(
+        laid.read("a")
+            .unwrap_err()
+            .contains("unknown key \"mount\"")
+    );
 }
 
 #[test]

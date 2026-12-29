@@ -151,6 +151,7 @@ pub(super) fn key_prefix(opts: &CheckOptions) -> Vec<u8> {
 /// [`key_prefix`] for a session under `opts` with `--allow-holes` (`allow_holes`) or without it, whatever `opts` says of that.
 pub(super) fn key_prefix_under(opts: &CheckOptions, allow_holes: bool) -> Vec<u8> {
     let CheckOptions {
+        project: _, // used only to locate the resolver, before checking
         // (`key_context`'s `types=` holds `note_types`, and a group whose types are recorded saves no record)
         record_info: _,
         // nothing of it goes into the cache

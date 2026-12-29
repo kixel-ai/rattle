@@ -50,6 +50,8 @@ pub struct Computing {
 /// What a caller of [`check_file_with`] wants beyond the verdicts.
 #[derive(Clone, Debug)]
 pub struct CheckOptions {
+    /// For a one-file command, the same project at every lookup. Editors leave this unset.
+    pub project: Option<crate::project::Snapshot>,
     /// gather what the editor reads and a batch check does not: the elaborated type at every name
     /// occurrence ([`Checked::info`], a read-back and a print per identifier), the written
     /// signatures of the file, the prelude and the imports that its names lead into ([`Checked::signatures`]), the
@@ -359,6 +361,13 @@ pub fn enabled_by(
 }
 
 impl CheckOptions {
+    pub(crate) fn located(&self, path: &std::path::Path) -> Located {
+        match &self.project {
+            Some(snapshot) => snapshot.at(path),
+            None => crate::project::Project::locate(path),
+        }
+    }
+
     /// Whether groups may be installed from records, and leave records.
     pub(super) fn has_records(&self) -> bool {
         !self.record_info || self.types_within.is_some()
@@ -392,6 +401,7 @@ impl CheckOptions {
     /// extension and no axiom but the project file's, no cache.
     pub fn under(limits: antt_terms::store::Limits) -> CheckOptions {
         CheckOptions {
+            project: None,
             record_info: false,
             implicits_shown: false,
             no_advice: false,

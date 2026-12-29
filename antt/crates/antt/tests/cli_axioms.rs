@@ -436,7 +436,7 @@ fn what_hangs_on_an_axiom_follows_when_it_becomes_one_or_ceases_to_be() {
     work.write(&[
         (
             "antt-project.json",
-            r#"{"name":"t","src":"t","axioms":["t.Low.c","t.Low.d","t.Low.e","t.Low.f"]}"#,
+            r#"{"name":"t","src":"t","axioms":["t.Low.c","t.Low.d","t.Low.e"]}"#,
         ),
         ("t/Lib.antt", "mod Low\nmod Top\n"),
         (
@@ -478,7 +478,16 @@ fn what_hangs_on_an_axiom_follows_when_it_becomes_one_or_ceases_to_be() {
                 continue;
             }
             let run = |more: &[&str]| {
-                work.antt(&[&["check", "-j", threads], flags, more, &["."]].concat())
+                // f is an axiom on just some runs. Keep the project list valid throughout.
+                work.antt(
+                    &[
+                        &["check", "-j", threads, "--allow-axioms", "t.Low.f"],
+                        flags,
+                        more,
+                        &["."],
+                    ]
+                    .concat(),
+                )
             };
             let (warm, fresh) = (run(&[]), run(&["--no-cache"]));
             assert_eq!(warm.status.code(), fresh.status.code(), "{f} {flags:?}");
@@ -508,10 +517,10 @@ fn what_hangs_on_an_axiom_follows_when_it_becomes_one_or_ceases_to_be() {
     );
 }
 
-/// The lines of `out` that refuse an axiom, or warn of one that the project file lists.
+/// The lines of `out` that refuse an axiom, or report one the project lists but does not use.
 fn refusals(out: &Output) -> Vec<String> {
     (String::from_utf8_lossy(&out.stderr).lines())
-        .filter(|l| l.contains(": AxiomNotAccepted: ") || l.contains("warning: \"axioms\""))
+        .filter(|l| l.contains(": AxiomNotAccepted: ") || l.contains("unused axiom"))
         .map(str::to_string)
         .collect()
 }
@@ -573,7 +582,7 @@ fn an_axiom_that_is_taken_off_the_list_refuses_the_next_check_from_the_cache() {
 
 /// A file is refused at the axiom that it declares, and at the first declaration that rests on another module's. A file that imports the axiom's module and
 /// rests on nothing passes with no list. A library's own project file accepts nothing for a project that lists the library. A listed name on which nothing
-/// rests draws a warning, and a list of another form stops the run.
+/// rests refuses a full check, and a list of another form stops the run.
 #[test]
 fn a_file_and_the_list() {
     let work = Work::new("list");
@@ -600,13 +609,13 @@ fn a_file_and_the_list() {
     let status = |args: &[&str]| work.antt(args).status.code();
     assert_eq!(status(&["check", "top/src/Free.antt"]), Some(0));
     assert_eq!(status(&["check", "low"]), Some(0));
-    assert_eq!(status(&["nf", "top/src/Use.antt", "uses"]), Some(0));
+    assert_eq!(status(&["nf", "top/src/Use.antt", "uses"]), Some(1));
     let more = listing(r#"["low.Base.given","top.Use.own","low.Base.gone"]"#);
     work.write(&[("antt-project.json", &more)]);
     let out = work.antt(&["check", "."]);
-    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(out.status.code(), Some(1));
     assert!(
-        matches!(&refusals(&out)[..], [one] if one.contains("lists \"low.Base.gone\"")),
+        matches!(&refusals(&out)[..], [one] if one.contains("unused axiom \"low.Base.gone\"")),
         "{:?}",
         refusals(&out)
     );
@@ -676,7 +685,10 @@ fn a_core_file_lists_its_axioms_and_its_print_reads_back() {
             "a.core.antt: axiom: pick",
         ]
     );
-    let printed = work.antt(&["print", "a.core.antt"]).stdout;
+    assert_eq!(work.antt(&["print", "a.core.antt"]).status.code(), Some(1));
+    let printed = work
+        .antt(&["print", "--allow-axioms", "A,pick", "a.core.antt"])
+        .stdout;
     let printed = String::from_utf8(printed).expect("a text");
     assert!(
         printed.contains("axiom A : Type 1\n") && printed.contains("axiom pick {α} : "),
@@ -686,7 +698,11 @@ fn a_core_file_lists_its_axioms_and_its_print_reads_back() {
     let again = work.antt(&["check", "--allow-axioms", "A,pick", "b.core.antt"]);
     assert_eq!(again.status.code(), Some(0));
     assert_eq!(
-        String::from_utf8_lossy(&work.antt(&["print", "b.core.antt"]).stdout),
+        String::from_utf8_lossy(
+            &work
+                .antt(&["print", "--allow-axioms", "A,pick", "b.core.antt"])
+                .stdout
+        ),
         printed
     );
 }

@@ -228,7 +228,7 @@ fn served(rig: Rig) {
     let cold = text(&rig.antt(&flags("check", &["."]))).1;
     let out = rig.antt(&flags("check", &["."]));
     let warm = text(&out).1;
-    assert_eq!(out.status.code(), Some(0), "{warm}");
+    assert_eq!(out.status.code(), Some(4), "{warm}");
     // (four modules: the three and the root)
     let counts = "4 module(s) (2 with holes";
     let totals = "4 declaration(s) admitted, 3 with holes admitted by their signatures (--allow-holes), 0 not";
@@ -541,11 +541,11 @@ fn the_cache_says_how_the_sessions_terms_came_in() {
 fn filling_one_hole_elaborates_that_declaration_alone() {
     let rig = Rig::new("filled");
     let flags = ["check", "--allow-holes", "src/Top.antt"];
-    assert_eq!(rig.antt(&flags).status.code(), Some(0));
+    assert_eq!(rig.antt(&flags).status.code(), Some(4));
     rig.write("Top", &TOP.replace("first n = ?", "first n = refl"));
     let out = rig.antt(&flags);
     let (stdout, stderr) = text(&out);
-    assert_eq!(out.status.code(), Some(0), "{stderr}");
+    assert_eq!(out.status.code(), Some(4), "{stderr}");
     assert!(
         stderr.contains("2 declaration(s) admitted, 0 rejected, 1 with holes")
             && stderr.contains(", 2 of 3 declaration group(s) of this file"),
@@ -561,7 +561,7 @@ fn a_files_goals_are_whole_after_a_check_of_the_folder() {
     let rig = Rig::new("counted");
     assert_eq!(
         rig.antt(&["check", "--allow-holes", "."]).status.code(),
-        Some(0)
+        Some(4)
     );
     let file = std::fs::read(rig.artifact_of("Top")).expect("written");
     assert!(String::from_utf8_lossy(&file).contains("\"counted\":true"));
@@ -582,7 +582,7 @@ fn a_sketch_that_reads_the_constant_of_an_unfold_in_is_cached() {
     };
     let flags = ["check", "--allow-holes", "src/Top.antt"];
     rig.write("Top", &with("ℕ"));
-    assert_eq!(rig.antt(&flags).status.code(), Some(0));
+    assert_eq!(rig.antt(&flags).status.code(), Some(4));
     let (_, again) = text(&rig.antt(&flags));
     assert!(again.contains(", 2 of 2 declaration group(s)"), "{again}");
     rig.write("Top", &with("ℕ × ℕ"));
@@ -852,7 +852,7 @@ fn order(rig: Rig) {
     for target in [".", "src/Top.antt"] {
         let flags = ["--allow-holes", target];
         let cold = rig.antt(&[&["check"][..], &flags].concat());
-        assert_eq!(cold.status.code(), Some(0), "{:?}", text(&cold));
+        assert_eq!(cold.status.code(), Some(4), "{:?}", text(&cold));
         let warm = rig.antt(&[&["check"][..], &flags].concat());
         let from_source = rig.antt(&[&["check", "--no-cache"][..], &flags].concat());
         assert_eq!(text(&warm).0, text(&from_source).0, "{target}");
@@ -911,7 +911,7 @@ fn dependency(rig: Rig) {
         ("report", "app/App.antt"),
     ] {
         let cold = rig.antt(&[cmd, "--allow-holes", target]);
-        assert_eq!(cold.status.code(), Some(0), "{:?}", text(&cold));
+        assert_eq!(cold.status.code(), Some(4), "{:?}", text(&cold));
         let warm = rig.antt(&[cmd, "--allow-holes", target]);
         let from_source = rig.antt(&[cmd, "--allow-holes", "--no-cache", target]);
         if cmd == "report" {
@@ -955,7 +955,7 @@ fn a_run_without_the_flag_uses_nothing_holed_and_leaves_the_files_alone() {
 fn unflagged(rig: Rig) {
     assert_eq!(
         rig.antt(&["check", "--allow-holes", "."]).status.code(),
-        Some(0)
+        Some(4)
     );
     let before = rig.files(true);
     assert_eq!(before.len(), 4, "{before:?}");
@@ -1024,7 +1024,7 @@ fn a_forged_holes_line_brings_no_assumption_in_unreported() {
     for (flag, code, assumed) in [
         (
             &["--allow-holes"][..],
-            0,
+            4,
             serde_json::json!(["t.Base.plus-zero", "t.Top.first", "t.Top.second"]),
         ),
         (&[][..], 1, serde_json::json!([])),
@@ -1034,7 +1034,7 @@ fn a_forged_holes_line_brings_no_assumption_in_unreported() {
         rig.write("Top", &format!("{TOP}\n{rests}"));
         assert_eq!(
             rig.antt(&["check", "--allow-holes", "."]).status.code(),
-            Some(0)
+            Some(4)
         );
         with_header_lines(&rig.artifact_of("Base"), &|line| {
             if line.starts_with("--@ holes ") {
@@ -1187,7 +1187,7 @@ fn an_imported_module_s_note_on_a_goals_implicit_binders_is_left_out_with_the_go
         let checked = rig.antt(&["check", "--allow-holes", "src/Above.antt"]);
         let (out, err) = text(&checked);
         // (the import is read: a run that refused the `use` line would not print the words either)
-        assert_eq!(checked.status.code(), Some(0), "{run}: {out}{err}");
+        assert_eq!(checked.status.code(), Some(4), "{run}: {out}{err}");
         assert!(
             !out.contains(words) && !err.contains(words),
             "{run}: {out}{err}"

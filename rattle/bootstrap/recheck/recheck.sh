@@ -36,7 +36,14 @@ mkdir src claim quoted
 
 # Excluded middle and choice are declared in antt's own library. The last step fails if anything uses them.
 core() {
-  "$ANTT_CORE" --kernel "${KERNEL:-new}" -j "$JOBS" "${limits[@]}" --arena-nodes 4000000000 \
+  # These include compiler-generated modules. Compare the checked listings below
+  # with the fresh claim instead of looking for source files for those modules.
+  # Each step supplies its whole files separately, so exclude the carried parts.
+  local cache exclude=()
+  for cache in "$@"; do
+    if [[ -d "$cache/carried" ]]; then exclude+=(--exclude "$cache/carried"); fi
+  done
+  "$ANTT_CORE" --unchecked-cache-only "${exclude[@]}" --kernel "${KERNEL:-new}" -j "$JOBS" "${limits[@]}" --arena-nodes 4000000000 \
     --allow-native-ext nat,char,string --allow-axioms Prim.Axiom.lem,Prim.Axiom.ac "$@"
 }
 

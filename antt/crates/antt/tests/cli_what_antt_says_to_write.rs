@@ -115,7 +115,7 @@ fn a_line_that_a_refusal_advises_is_read_where_it_is_pasted() {
                     ),
                 ],
             );
-            let told = antt(&root, &["check", "--no-cache"]);
+            let told = antt(&root, &["check", "--single-file", "--no-cache"]);
             let _ = std::fs::remove_dir_all(&root);
             told
         };
@@ -185,7 +185,7 @@ fn what_the_refusal_of_a_top_module_says_to_write_is_read_where_it_is_pasted() {
                     ("c/src/U/c/Top.antt", ""),
                 ],
             );
-            let told = antt(&root, &["check", "--no-cache"]);
+            let told = antt(&root, &["check", "--single-file", "--no-cache"]);
             let _ = std::fs::remove_dir_all(&root);
             told
         };

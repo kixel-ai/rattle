@@ -9,6 +9,7 @@ use crate::{Failed, counted, is_under_prim, refused};
 use antt_terms::Globals;
 use antt_text::binary::{Bodyless, names_in};
 use antt_text::checksum::Xxh64;
+use antt_text::hash::Sha256;
 use antt_text::names::text_name;
 use antt_text::session::Body;
 use antt_text::{FrontErrorKind, Pool, Session};
@@ -20,9 +21,29 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::thread::ScopedJoinHandle;
 
+type Views = [String; 2];
+
+fn views(text: &str, optional: bool) -> Option<Views> {
+    let (public, all) = text.split_once(' ')?;
+    for word in [public, all] {
+        if optional && word == "-" {
+            continue;
+        }
+        let hex = word.strip_prefix("sha256:")?;
+        if hex.len() != 64 || !hex.bytes().all(|c| c.is_ascii_hexdigit()) {
+            return None;
+        }
+    }
+    Some([public.into(), all.into()])
+}
+
 /// What a checked file says of itself.
 struct Head {
     module: String,
+    library: String,
+    source: String,
+    exports: Views,
+    seen: Vec<(String, Views)>,
     imports: Vec<String>,
     saw: Vec<String>,
     natives: String,
@@ -33,20 +54,35 @@ struct Head {
 }
 
 /// A second reader of the format of `antt-elab/src/artifact.rs`. `None`: the file is damaged, has a kind of line that is not among [`LINE_KEYS`], or repeats a line that may stand once.
-fn head(bytes: &[u8]) -> Option<Head> {
+fn head(bytes: &[u8], verify: bool) -> Option<Head> {
+    let mut seal = Sha256::new();
+    let mut seen = Vec::new();
     let (mut at, mut sum) = (0, Xxh64::new());
     let (mut imports, mut saw, mut lines) = (Vec::new(), Vec::new(), BTreeMap::new());
     while !lines.contains_key("body") {
         let end = at + bytes[at..].iter().position(|&b| b == b'\n')?;
         let line = std::str::from_utf8(bytes[at..end].strip_prefix(b"--@ ")?).ok()?;
         let (key, value) = line.split_once(' ').unwrap_or((line, ""));
+        if verify && !matches!(key, "seal" | "head" | "digest" | "body") {
+            seal.bytes(&bytes[at..=end]);
+        }
         if key != "digest" {
             sum.update(&bytes[at..=end]);
         }
         at = end + 1;
         match key {
-            "import" => imports.push(value.split(' ').next()?.into()),
-            "saw" => saw.push(value.split(' ').next()?.into()),
+            "import" | "saw" => {
+                let (module, hashes) = value.split_once(' ')?;
+                if verify {
+                    seen.push((module.into(), views(hashes, true)?));
+                }
+                if key == "import" {
+                    &mut imports
+                } else {
+                    &mut saw
+                }
+                .push(module.into());
+            }
             "stands" | "written" | "passes" | "applies" | "covers" | "asked" | "limits" => {}
             _ if LINE_KEYS.split(' ').any(|it| it == key) && lines.insert(key, value).is_none() => {
             }
@@ -62,15 +98,36 @@ fn head(bytes: &[u8]) -> Option<Head> {
     // (the body: items, directory, what the module shows, reads; the digest leaves the third out)
     let body = Some(&bytes[at..]).filter(|it| Some(it.len()) == number("body"))?;
     let (rest, reads) = body.split_at(body.len().checked_sub(reads)?);
-    let rest = &rest[..rest.len().checked_sub(number("shows")?)?];
+    let (rest, shows) = rest.split_at(rest.len().checked_sub(number("shows")?)?);
     sum.update(rest);
     sum.update(reads);
     (*lines.get("digest")? == format!("xxh64:{:016x}", sum.finish())).then_some(())?;
     let is_a_part = lines.contains_key("part");
+    let mut exports = Views::default();
+    if verify {
+        // The writer length-prefixes each original header line and the whole body.
+        // The seal itself, framing lengths and fast checksums are added afterwards.
+        seal.bytes(body);
+        if *lines.get("seal")? != seal.finish().to_hex() || is_a_part {
+            return None;
+        }
+        exports = views(lines.get("exports")?, false)?;
+        let mut content = Sha256::new();
+        content.bytes(b"antt-content-2");
+        content.str(&exports[1]);
+        content.bytes(shows);
+        if *lines.get("content")? != format!("sha256:{}", content.finish().to_hex()) {
+            return None;
+        }
+    }
     let directory = if is_a_part { 0 } else { number("directory")? };
     let items = &rest[..rest.len().checked_sub(directory)?];
     Some(Head {
         module: lines.get("module")?.to_string(),
+        library: lines.get("library").copied().unwrap_or_default().into(),
+        source: lines.get("source").copied().unwrap_or_default().into(),
+        exports,
+        seen,
         imports,
         saw,
         natives: lines.get("natives").copied().unwrap_or_default().into(),
@@ -86,11 +143,30 @@ fn head(bytes: &[u8]) -> Option<Head> {
 #[derive(Default)]
 pub struct Missing {
     whole: BTreeMap<String, Arc<[u8]>>,
+    exports: BTreeMap<String, Views>,
+    seen: Vec<(String, String, Views)>,
     wanted: BTreeMap<String, String>,
     said: Vec<String>,
 }
 
 impl Missing {
+    /// Compare both recorded views, including edges across input boundaries.
+    /// A dash means the writer did not inspect that view. Missing files are
+    /// independently refused by `told`, except for the built-in texts.
+    pub fn verify(&self) -> Result<(), Failed> {
+        for (file, module, expected) in &self.seen {
+            if let Some(actual) = self.exports.get(module)
+                && expected.iter().zip(actual).any(|(e, a)| e != "-" && e != a)
+            {
+                return Err((
+                    1,
+                    format!("{file}: import or saw hash differs for {module}"),
+                ));
+            }
+        }
+        Ok(())
+    }
+
     pub fn told(self) -> Vec<String> {
         let no_file = (self.wanted.iter())
             .filter(|(m, _)| !is_under_prim(m) && !self.whole.contains_key(*m))
@@ -107,13 +183,13 @@ enum Found {
 }
 
 impl Found {
-    fn of(bytes: &[u8]) -> Found {
+    fn of(bytes: &[u8], verify: bool) -> Found {
         if bytes.is_empty() || bytes.starts_with(b"--@ antt-source-only ") {
             Found::SourceOnly
         } else if !bytes.starts_with(format!("--@ antt-checked {FORMAT}\n").as_bytes()) {
             Found::OfAnotherFormat
         } else {
-            head(bytes).map_or(Found::Damaged, |it| Found::Checked(it.into()))
+            head(bytes, verify).map_or(Found::Damaged, |it| Found::Checked(it.into()))
         }
     }
 }
@@ -130,13 +206,19 @@ pub fn read(path: &Path) -> Result<std::fs::File, Failed> {
     }
 }
 
+pub fn absolute(path: &Path) -> Result<PathBuf, Failed> {
+    std::path::absolute(path).map_err(|e| unread(path, e))
+}
+
 /// Hands `take` each checked file of a folder (and of `long/` in it) or of an `ar` archive, with what to call it. The result says what was not read.
 fn each_file(
+    asked: &crate::Asked,
     at: &Path,
     threads: usize,
     mut take: impl FnMut(Found, String) -> Result<(), Failed>,
 ) -> Result<String, Failed> {
     let mut bytes = Vec::new();
+    let verify = asked.sources.is_some();
     if at.extension().is_some_and(|it| it == "a") {
         let mut archive = std::io::BufReader::new(read(at)?);
         let bad = || (1, format!("{at:?} is not a GNU archive, or is cut short"));
@@ -170,7 +252,7 @@ fn each_file(
             match member.starts_with(b"--@ ") {
                 false if place == 8 && short == b"//" => names = member.to_vec(),
                 false if is_beside => others += 1,
-                _ => take(Found::of(member), name)?,
+                _ => take(Found::of(member, verify), name)?,
             }
             place += 60 + bytes.len();
         }
@@ -180,34 +262,79 @@ fn each_file(
         let why = "is no folder, and is not named X.core.antt or X.a";
         return Err((2, format!("{at:?} {why}")));
     }
-    let (mut folders, mut others, mut todo) = (BTreeSet::new(), 0, vec![at.to_path_buf()]);
+    let mut todo = vec![at.to_path_buf()];
+    let mut others = 0;
+    let mut excluded = Vec::new();
+    let selected = asked
+        .files
+        .iter()
+        .map(|s| absolute(Path::new(s)))
+        .collect::<Result<BTreeSet<_>, _>>()?;
     while let Some(folder) = todo.pop() {
-        // (by name, so that the output doesn't turn on the disk's order)
-        let paths: Result<BTreeSet<_>, _> =
-            (folder.read_dir()).and_then(|all| all.map(|it| Ok(it?.path())).collect());
-        let paths = paths.map_err(|e| unread(&folder, e))?.into_iter();
-        let (files, rest): (Vec<_>, Vec<_>) =
-            paths.partition(|it| it.extension().is_some_and(|it| it == "oantt"));
-        let whole = |path: &PathBuf| {
-            let mut bytes = Vec::new();
-            (read(path)?.read_to_end(&mut bytes)).map_err(|e| unread(path, e))?;
-            Ok(Found::of(&bytes))
-        };
-        for (path, it) in files.iter().zip(on_threads(threads, &files, whole)) {
-            take(it?, format!("{path:?}"))?;
-        }
-        for path in rest {
-            if path == at.join("long") {
-                todo.push(path);
-            } else if path.is_dir() {
-                folders.insert(path);
+        let paths: Result<BTreeSet<_>, _> = folder
+            .read_dir()
+            .and_then(|all| all.map(|it| Ok(it?.path())).collect());
+        let mut files = Vec::new();
+        for path in paths.map_err(|e| unread(&folder, e))? {
+            let abs = absolute(&path)?;
+            if asked.excluded.contains(&abs) {
+                excluded.push(format!(", excluded {path:?}"));
+                continue;
+            }
+            let meta = path.symlink_metadata().map_err(|e| unread(&path, e))?;
+            let uninspected = || {
+                (
+                    2,
+                    format!(
+                        "{path:?} would be uninspected: select its directory separately or pass --exclude PATH"
+                    ),
+                )
+            };
+            if meta.is_dir() {
+                if selected.contains(&abs) {
+                    continue;
+                }
+                if path == at.join("long")
+                    || path == at.join("records")
+                    || path == at.join("records/long")
+                {
+                    todo.push(path);
+                } else {
+                    return Err(uninspected());
+                }
+            } else if !meta.is_file() || path.as_os_str().as_encoded_bytes().ends_with(b".iantt") {
+                return Err(uninspected());
+            } else if path.as_os_str().as_encoded_bytes().ends_with(b".oantt") {
+                if path.starts_with(at.join("records")) {
+                    // Record packs are not kernel items. Check their kind, not just the folder.
+                    let mut prefix = [0; b"--@ antt-records ".len()];
+                    if !path
+                        .as_os_str()
+                        .as_encoded_bytes()
+                        .ends_with(b".decls.oantt")
+                        || read(&path)?.read_exact(&mut prefix).is_err()
+                        || &prefix != b"--@ antt-records "
+                    {
+                        return Err(uninspected());
+                    }
+                    others += 1;
+                } else {
+                    files.push(path);
+                }
             } else {
                 others += 1;
             }
         }
+        let whole = |path: &PathBuf| {
+            let mut bytes = Vec::new();
+            (read(path)?.read_to_end(&mut bytes)).map_err(|e| unread(path, e))?;
+            Ok(Found::of(&bytes, verify))
+        };
+        for (path, it) in files.iter().zip(on_threads(threads, &files, whole)) {
+            take(it?, format!("{path:?}"))?;
+        }
     }
-    let folders = String::from_iter(folders.iter().map(|it| format!(", the folder {it:?}")));
-    Ok(counted(others, "other file") + &folders)
+    Ok(counted(others, "other file") + &excluded.concat())
 }
 
 /// `work` of each, on so many threads, in the order of `all`.
@@ -262,10 +389,15 @@ pub struct Input<'a> {
     but: String,
 }
 
-pub fn input<'a>(at: &'a str, threads: usize, missing: &mut Missing) -> Result<Input<'a>, Failed> {
+pub fn input<'a>(
+    asked: &crate::Asked,
+    at: &'a str,
+    threads: usize,
+    missing: &mut Missing,
+) -> Result<Input<'a>, Failed> {
     let (mut modules, mut parts, mut copies) = (BTreeMap::new(), 0, 0);
     let (mut natives, mut all) = (BTreeSet::new(), Vec::new());
-    let not_read = each_file(Path::new(at), threads, |found, file| {
+    let not_read = each_file(asked, Path::new(at), threads, |found, file| {
         let mut head = match found {
             Found::SourceOnly => {
                 (missing.said).push(format!(
@@ -282,7 +414,9 @@ pub fn input<'a>(at: &'a str, threads: usize, missing: &mut Missing) -> Result<I
                 ));
             }
             Found::Damaged => {
-                let why = format!("is damaged, or has a line that format {FORMAT} does not allow");
+                let why = format!(
+                    "is damaged (digest, seal, content or header), or has a line that format {FORMAT} does not allow"
+                );
                 return Err((1, format!("{file} {why}")));
             }
             Found::Checked(it) => it,
@@ -300,6 +434,21 @@ pub fn input<'a>(at: &'a str, threads: usize, missing: &mut Missing) -> Result<I
             (missing.said).push(format!(
                 "{file} says that its module has holes, or declarations that were not admitted"
             ));
+        }
+        if let Some(project) = &asked.sources {
+            project.verify(module, &head.library, &head.source)?;
+            let first = missing
+                .exports
+                .entry(module.clone())
+                .or_insert_with(|| head.exports.clone());
+            if first != &head.exports {
+                return Err((1, format!("{file}: conflicting exports for {module}")));
+            }
+            missing.seen.extend(
+                head.seen
+                    .drain(..)
+                    .map(|(name, hashes)| (file.clone(), name, hashes)),
+            );
         }
         for it in antt_native::ALL {
             if head.natives.split(' ').any(|named| named == it.name()) {

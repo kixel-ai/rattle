@@ -114,6 +114,7 @@ pub(super) fn of_the_text(all: &CheckOptions, its: CheckOptions) -> CheckOptions
 /// All the other options, if a session under them can be held.
 fn loads_by(opts: &CheckOptions) -> Option<Vec<u8>> {
     let CheckOptions {
+        project: _, // used only to locate the resolver, before checking
         // [`of_the_text`]
         allow_holes: _,
         implicits_shown: _,

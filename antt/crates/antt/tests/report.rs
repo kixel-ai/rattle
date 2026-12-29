@@ -265,10 +265,8 @@ fn what_a_trial_unfolded_is_spelled_in_the_matter_as_the_help_spells_it() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// `--allow-holes` and the exit status (docs/tooling.md): 0 when the
-/// verdict is `accepted` or `accepted:with-holes`, 1 otherwise, for `check` (file and project) and
-/// `report`; the same trees WITHOUT the flag exit 1 — the finishing line is unchanged —; and the
-/// flag is refused (2) on a core-format file, which has no holes.
+/// Open holes under `--allow-holes` yield status 4. Without it they are refused
+/// with status 1. Core texts cannot use the flag.
 #[test]
 fn allow_holes_exit_status() {
     let root = workspace_root();
@@ -297,8 +295,8 @@ fn allow_holes_exit_status() {
     let core = "fixtures/accept/core/Church.core.antt";
     assert_eq!(
         run(&["check", "--allow-holes", holed]),
-        0,
-        "accepted:with-holes → 0"
+        4,
+        "accepted:with-holes → 4"
     );
     assert_eq!(
         run(&["check", holed]),
@@ -310,12 +308,12 @@ fn allow_holes_exit_status() {
         1,
         "a skipped declaration under the flag → 1"
     );
-    assert_eq!(run(&["report", "--allow-holes", report_fx]), 0);
+    assert_eq!(run(&["report", "--allow-holes", report_fx]), 4);
     assert_eq!(run(&["report", report_fx]), 1);
     assert_eq!(
         run(&["check", "--allow-holes", library]),
-        0,
-        "a project whose modules are accepted or with holes → 0"
+        4,
+        "a project with open holes → 4"
     );
     assert_eq!(run(&["check", library]), 1);
     assert!(
@@ -1648,7 +1646,7 @@ fn a_report_carries_an_imported_modules_diagnostics() {
 
     // under --allow-holes an import's holed declaration says that it stands in by its signature,
     // as the text's summary line does, and how many goals its own report lists
-    let doc = report(&["--no-cache", "--allow-holes", "src/App/UseHoles.antt"], 0);
+    let doc = report(&["--no-cache", "--allow-holes", "src/App/UseHoles.antt"], 4);
     let later = listed(&entry(&doc, "p.Low.Holes"), "later");
     assert_eq!(later["status"], "has-holes");
     assert_eq!(later["assumed"], true);

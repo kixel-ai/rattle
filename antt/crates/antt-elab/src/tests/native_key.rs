@@ -48,16 +48,10 @@ fn the_key_is_read_as_written() {
     assert!(naming("[]").native_extensions.is_empty());
     let read = naming(r#"["two","one"]"#);
     assert_eq!(read.native_extensions, ["two", "one"]);
-    // (it is a key that antt reads, and the note on one that it does not read lists it)
-    assert_eq!(read.unread_note(), None);
-    let note = project(r#","native-extension":["one"]"#).expect("a mistyped key");
-    let note = note.unread_note().expect("a note");
+    let error = project(r#","native-extension":["one"]"#).unwrap_err();
     assert!(
-        note.contains(r#"the key "native-extension" (mistyped?)"#)
-            && note.contains(
-                r#"It reads only "name", "src", "mounts", "native-extensions", "axioms""#
-            ),
-        "{note}"
+        error.contains(r#"unknown key "native-extension""#),
+        "{error}"
     );
     for bad in [r#""one""#, "[1]", r#"{"one":true}"#, "null"] {
         let why = project(&format!(r#","native-extensions":{bad}"#)).expect_err(bad);

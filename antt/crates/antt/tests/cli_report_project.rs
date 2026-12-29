@@ -186,7 +186,7 @@ fn cases() -> Vec<Case<'static>> {
             project: ONE_LIBRARY,
             files: &[("src/A.antt", NAT), ("src/B.antt", HOLED)],
             args: &["--no-cache", "-j", "1", "--allow-holes", "."],
-            status: 0,
+            status: 4,
             verdict: "accepted:with-holes",
             sums: [1, 3, 1, 0, 0, 0, 0, 0, 0],
             libraries: l(),
@@ -1145,7 +1145,7 @@ fn the_holes_of_a_dependency_are_counted() {
     ]);
     let said = p.antt(&["report", "--no-cache", "-j", "1", "--allow-holes", "app"]);
     let doc = said.doc();
-    assert_eq!(said.code, Some(0), "{doc}");
+    assert_eq!(said.code, Some(4), "{doc}");
     assert_eq!(
         doc["libraries"][0]["sums"]["dependencies"]["with_holes"],
         json!(1),
@@ -1525,7 +1525,7 @@ fn a_module_with_an_axiom_or_a_hole_is_told_by_its_verdict() {
     ]);
     for path in ["src/Top.antt", "."] {
         let said = p.antt(&["report", "--no-cache", "--allow-holes", path]);
-        assert_eq!(said.code, Some(0), "{path}: {}", said.stderr);
+        assert_eq!(said.code, Some(4), "{path}: {}", said.stderr);
         let doc = said.doc();
         assert_eq!(doc["verdict"], "accepted:with-holes", "{path}");
         for (name, verdict, kernel_checked) in [

@@ -28,7 +28,7 @@ paths = [
 ]
 run = '''
 set -euo pipefail
-work=$(git rev-parse --show-toplevel)/build/quest-cargo/antt-tests
+work=$(git rev-parse --show-toplevel)/rattle/build/quest-cargo/antt
 mkdir -p "$work"
 export CARGO_BUILD_JOBS=1 RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1' ANTT_CACHE_DIR="$work/antt-cache"
 export CARGO_TARGET_DIR="$work/target"
@@ -107,7 +107,7 @@ paths = [
 ]
 run = '''
 set -euo pipefail
-work=$(git rev-parse --show-toplevel)/build/quest-cargo/reference-check
+work=$(git rev-parse --show-toplevel)/rattle/build/quest-cargo/antt
 mkdir -p "$work"
 export CARGO_BUILD_JOBS=1 RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1' ANTT_CACHE_DIR="$work/antt-cache" CARGO_TARGET_DIR="$work/target"
 cd rattle/reference
@@ -157,6 +157,7 @@ if [ ! -x "$compiler" ] && [ -z "${RATTLE_COMPILER_CACHE:-}" ]; then
   echo "error: $compiler is missing or not executable; rebuild it with $rebuild" >&2
   exit 1
 fi
+mkdir -p rattle/build
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 printf 'fn main() {}\n' > "$work/stamp.rt"
@@ -174,7 +175,7 @@ flock rattle/build/quest-logic-hashes.lock bash -ceu '
   LC_ALL=C sort -u "$QUEST_GATE_WORK/expected-logic" -o "$QUEST_GATE_WORK/expected-logic"
   if [ ! -x "$PWD/build/rattle" ] && [ -n "${RATTLE_COMPILER_CACHE:-}" ]; then
     expected_compiler=$(cat "$QUEST_GATE_WORK/expected-compiler")
-    expected_logic_sha256=$(sha256sum "$QUEST_GATE_WORK/expected-logic" | cut -d' ' -f1)
+    expected_logic_sha256=$(sha256sum "$QUEST_GATE_WORK/expected-logic" | cut -d" " -f1)
     expected_image_sha256=$(hash_image)
     cache_key="$expected_antt-$expected_compiler-$expected_logic_sha256-$expected_image_sha256"
     cache_entry=$(realpath -m "$RATTLE_COMPILER_CACHE")/$cache_key
@@ -184,7 +185,7 @@ flock rattle/build/quest-logic-hashes.lock bash -ceu '
         exit 1
       }
       cached_sha=$(cat "$cache_entry/rattle.sha256")
-      actual_sha=$(sha256sum "$cache_entry/rattle" | cut -d' ' -f1)
+      actual_sha=$(sha256sum "$cache_entry/rattle" | cut -d" " -f1)
       if [ "$cached_sha" != "$actual_sha" ]; then
         echo "error: cached compiler $cache_entry/rattle failed its SHA-256 sidecar check" >&2
         exit 1

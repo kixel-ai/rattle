@@ -6,8 +6,7 @@
 # Each compiler runs under $RUN_UNDER, if that is set. That has to let it write only to its stage's folder,
 # and end all of its processes before it returns.
 
-: "${CARGO_TARGET_DIR:=$PWD/build/cargo}"
-export LC_ALL=C PATH=$PWD/build/cargo/release:$PATH CARGO_TARGET_DIR
+export LC_ALL=C PATH=$PWD/build/cargo/release:$PATH CARGO_TARGET_DIR=$PWD/build/cargo
 RUSTFLAGS=$(grep -o -- '-C[^"]*' bazel/rust.bzl | xargs)
 export RUSTFLAGS RUSTC_WRAPPER=$PWD/bootstrap/for-musl.sh
 unset CARGO_ENCODED_RUSTFLAGS
@@ -91,8 +90,8 @@ hash_image() {
       compiler/backend/abi/tables/assembly compiler/backend/abi/tables/listings \
       -type f -print
     find ../antt -maxdepth 1 -type f -name 'Cargo.*' -print
-    printf '%s\n' ../antt/rust-toolchain.toml bootstrap/for-musl.sh bazel/rust.bzl \
-      compiler/cli/rattle/profile.txt
+    printf '%s\n' ../antt/rust-toolchain.toml bootstrap/for-musl.sh bootstrap.sh bootstrap/steps.sh \
+      bazel/rust.bzl compiler/cli/rattle/profile.txt
   } | LC_ALL=C sort -u | while IFS= read -r file; do
     sha256sum "$file"
   done | sha256sum | cut -d' ' -f1

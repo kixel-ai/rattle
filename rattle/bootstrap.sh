@@ -20,6 +20,17 @@ given=${1:+$(realpath "$1")}
 cd "$(dirname "$0")"
 source bootstrap/steps.sh
 
+compiler_cache_key() {
+  local expected_antt expected_compiler expected_logic_sha256 expected_image_sha256
+  expected_antt=$(build/cargo/release/antt --version | sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
+  expected_compiler=$(hash_compiler)
+  hash_logic > build/cache-logic-hashes
+  LC_ALL=C sort -u build/cache-logic-hashes -o build/cache-logic-hashes
+  expected_logic_sha256=$(sha256sum build/cache-logic-hashes | cut -d' ' -f1)
+  expected_image_sha256=$(hash_image)
+  printf '%s-%s-%s-%s\n' "$expected_antt" "$expected_compiler" "$expected_logic_sha256" "$expected_image_sha256"
+}
+
 rm -rf build/stage{1..5}
 [ "$given" ] || rm -f build/rattle
 mkdir -p build/stage{1..5}
@@ -31,6 +42,9 @@ echo "Stage 0"
 # With a compiler given, antt has little to do, so it isn't worth optimizing fully.
 build_antt ${given:+--config profile.release.lto=false --config profile.release.codegen-units=16}
 generate_sources
+if [ -n "${RATTLE_COMPILER_CACHE:-}" ]; then
+  cache_key_at_start=$(compiler_cache_key)
+fi
 bootstrap/mounts/generate.sh
 
 echo "Stage 1"
@@ -60,23 +74,21 @@ diff --recursive --brief build/stage4 build/stage5
 install build/stage5/rattle build/rattle
 
 if [ -n "${RATTLE_COMPILER_CACHE:-}" ]; then
-  expected_antt=$(build/cargo/release/antt --version | sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
-  expected_compiler=$(hash_compiler)
-  hash_logic > build/cache-logic-hashes
-  LC_ALL=C sort -u build/cache-logic-hashes -o build/cache-logic-hashes
-  expected_logic_sha256=$(sha256sum build/cache-logic-hashes | cut -d' ' -f1)
-  expected_image_sha256=$(hash_image)
-  cache_key="$expected_antt-$expected_compiler-$expected_logic_sha256-$expected_image_sha256"
-  cache_root=$(realpath -m "$RATTLE_COMPILER_CACHE")
-  mkdir -p "$cache_root"
-  cache_tmp=$(mktemp -d "$cache_root/.rattle.XXXXXX")
-  cache_entry="$cache_root/$cache_key"
-  install -m 755 build/rattle "$cache_tmp/rattle"
-  sha256sum "$cache_tmp/rattle" | cut -d' ' -f1 > "$cache_tmp/rattle.sha256"
-  if [ ! -e "$cache_entry" ]; then
-    mv "$cache_tmp" "$cache_entry"
+  cache_key=$(compiler_cache_key)
+  if [ "$cache_key" = "$cache_key_at_start" ]; then
+    cache_root=$(realpath -m "$RATTLE_COMPILER_CACHE")
+    mkdir -p "$cache_root"
+    cache_tmp=$(mktemp -d "$cache_root/.rattle.XXXXXX")
+    cache_entry="$cache_root/$cache_key"
+    install -m 755 build/rattle "$cache_tmp/rattle"
+    sha256sum "$cache_tmp/rattle" | cut -d' ' -f1 > "$cache_tmp/rattle.sha256"
+    if [ ! -e "$cache_entry" ]; then
+      mv "$cache_tmp" "$cache_entry"
+    else
+      rm -rf "$cache_tmp"
+    fi
   else
-    rm -rf "$cache_tmp"
+    echo "warning: source inputs changed during bootstrap; not publishing RATTLE_COMPILER_CACHE entry" >&2
   fi
 fi
 echo "Stages 4 and 5 are equal. The compiler is build/rattle, and no theorem covers it."

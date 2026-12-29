@@ -3,6 +3,8 @@
 
 //! Runs other programs, and checks what comes back. It returns the number of the first check that failed, or 0.
 //!
+//! It needs `KEPT=inherited` in its environment, and `REMOVED` set to anything.
+//!
 //! Only another backend's runtime can start a process, so our own verdict is for this program's MIR.
 
 use std::io::{self, ErrorKind, Read, Write};
@@ -151,7 +153,8 @@ fn refuses_zeros() -> io::Result<bool> {
     Ok(fails_with(&mut Command::new("/bin/s\0h"), ErrorKind::InvalidInput)
         && fails_with(shell("exit 0").arg("a\0b"), ErrorKind::InvalidInput)
         && fails_with(shell("exit 0").env("a\0b", ""), ErrorKind::InvalidInput)
-        && fails_with(shell("exit 0").env("a", "\0"), ErrorKind::InvalidInput))
+        && fails_with(shell("exit 0").env("a", "\0"), ErrorKind::InvalidInput)
+        && fails_with(shell("exit 0").env_remove("a\0b"), ErrorKind::InvalidInput))
 }
 
 #[partial]
@@ -167,16 +170,29 @@ fn looks_in_the_path() -> io::Result<bool> {
     Ok(found.code() == Some(4) && fails_with(Command::new("sh").env("PATH", "/no/such/folder"), ErrorKind::NotFound))
 }
 
-/// A new descriptor has the lowest number that is free.
+/// The numbers that the next few descriptors get, which are the lowest that are free. So a leak shows as a gap,
+/// even above some that are free.
+#[partial]
+#[unconfined]
+fn free_numbers() -> io::Result<Vec<i32>> {
+    use std::os::fd::AsRawFd;
+    let (mut pipes, mut numbers) = (Vec::new(), Vec::new());
+    for _ in 0..16 {
+        let (reader, writer) = io::pipe()?;
+        numbers.push(reader.as_raw_fd());
+        numbers.push(writer.as_raw_fd());
+        pipes.push((reader, writer));
+    }
+    Ok(numbers)
+}
+
 #[partial]
 #[unconfined]
 fn leaks_nothing() -> io::Result<bool> {
-    let before = std::io::pipe()?;
+    let before = free_numbers()?;
     for _ in 0..20 {
         shell("read line; echo $line").stdin(Stdio::piped()).output()?;
         let _failed = Command::new("/no/such/program").stdin(Stdio::piped()).output();
     }
-    let after = std::io::pipe()?;
-    use std::os::fd::AsRawFd;
-    Ok(before.0.as_raw_fd().checked_add(2) == Some(after.0.as_raw_fd()))
+    Ok(before == free_numbers()?)
 }

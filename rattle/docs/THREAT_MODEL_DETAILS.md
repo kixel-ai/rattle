@@ -89,7 +89,7 @@ Whatever compiles that MIR is trusted, as is its runtime. That has to do what `C
 - `spawn_child` runs none of the program's code in the child, and never returns there. If the executable can't be run, it says so and leaves no process.
 - The child gets the three descriptors that it was given, and none that is marked to close on `execve`. `std` marks all of its own, but not one that the program inherited or made without that mark by a raw call.
 - `kill_child` signals only a child of the program. Every theorem assumes that a program sends itself no signal, and `linux::pidfd_open` gives a descriptor of any process, even of this one. So `std` has no public function that signals a descriptor's process. `Child::kill` passes on only what `spawn_child` gave, and nothing lends that descriptor. But unsafe code can close it by its number, which another may then take, so the runtime has to refuse a process that isn't a child.
-- The end of a child sends the program a `SIGCHLD`, which has to stay ignored.
+- The end of a child sends the program a `SIGCHLD`, which has to keep its default action. That does nothing, while an explicit `SIG_IGN` or `SA_NOCLDWAIT` would have Linux discard the child's status.
 
 ## With axioms in proofs
 

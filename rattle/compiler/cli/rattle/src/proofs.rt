@@ -539,6 +539,9 @@ pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     if !arguments.writes_mir {
         note_space(config)?;
     }
+    if verdict.starts_children() {
+        disk::note("this program may start processes, so its verdict assumes the runtime's part in `calls_with_children`")?;
+    }
 
     list_axioms(arguments.output, &described)?;
     let written = if arguments.writes_mir {

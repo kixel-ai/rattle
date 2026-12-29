@@ -204,7 +204,8 @@ impl Command {
         self.start(Stdio::inherit(), Stdio::inherit())
     }
 
-    /// Runs the program to its end.
+    /// Runs the program to its end. Nothing reads a stream that is `Stdio::piped()`, so as in Rust, a program
+    /// that fills one never ends. `output` reads them.
     #[partial]
     #[never_panics]
     #[unconfined]

@@ -34,7 +34,8 @@ spawn_child =
         [ Param.cString, Param.inSized 2, Param.long, Param.int, Param.int, Param.int, Param.int ])
 
 -- A descriptor from `spawn_child`, and 1 to fail with EAGAIN instead of waiting for the end. It gives
--- the status as `wait4` does, and only once: a later one fails with ECHILD.
+-- the status as `wait4` does, and only once: a later one fails with ECHILD. So SIGCHLD has to keep its
+-- default action, since Linux keeps no status for a process that ignores it by SIG_IGN.
 abbrev pub wait_child : SystemCall
 wait_child =
     call_with (λ arguments. leb (get_or arguments 1 0) 1) Result.small

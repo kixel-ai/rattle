@@ -209,7 +209,7 @@ impl Program {
         }
 
         let (main, reserve) = (self.main.clone(), tables::stack_reserve());
-        self.runtime = link::share(unproved_runtime(
+        let mut objects = unproved_runtime(
             main,
             Starter::Linux,
             &Calls::all(),
@@ -217,7 +217,9 @@ impl Program {
             self.limits,
             self.config,
             reserve,
-        ));
+        );
+        objects.push(runtime::refused_child_calls());
+        self.runtime = link::share(objects);
         self.fills = fills;
         Ok(())
     }

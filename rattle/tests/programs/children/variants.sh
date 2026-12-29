@@ -8,6 +8,10 @@ check_children() {
 
     verdict_options=(--mir)
     proves children 'its MIR, for another backend'
+    if ! grep -qF 'this program may start processes' "$work/errors"; then
+        echo '--mir did not say that the program may start processes'
+        return 1
+    fi
     if [[ $(head -c 4 "$out/children.verdict" | tr -d '\0') == $'\x7fELF' ]]; then
         echo '--mir wrote an executable'
         return 1

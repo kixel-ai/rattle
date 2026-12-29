@@ -39,9 +39,8 @@ impl Strings {
         Ok(())
     }
 
-    /// Adds an environment's entry, such as `LANG=C`.
+    /// Adds an environment's entry, such as `LANG=C`. The name has been checked.
     fn push_variable(&mut self, name: &[u8], value: &[u8]) -> io::Result<()> {
-        check(name)?;
         self.bytes.extend_from_bytes(name);
         self.bytes.push(b'=');
         self.push(value)
@@ -111,6 +110,7 @@ impl Changes {
             }
         }
         for (name, value) in self.variables.as_slice() {
+            check(name.as_encoded_bytes())?;
             if let Some(value) = value {
                 strings.push_variable(name.as_encoded_bytes(), value.as_encoded_bytes())?;
             }
@@ -187,7 +187,7 @@ impl<'a> Candidates<'a> {
         }
         match error.raw_os_error() {
             Some(ACCESS_DENIED) => self.is_denied = true,
-            Some(NOT_FOUND | NOT_A_DIRECTORY | NAME_TOO_LONG) => {}
+            Some(NOT_FOUND | NOT_A_DIRECTORY | NAME_TOO_LONG | NO_DEVICE | TIMED_OUT | STALE) => {}
             _ => return Err(error),
         }
         Ok(())
@@ -200,3 +200,8 @@ impl<'a> Candidates<'a> {
 }
 
 const NAME_TOO_LONG: i32 = 36;
+
+// A folder on a network may give these.
+const NO_DEVICE: i32 = 19;
+const TIMED_OUT: i32 = 110;
+const STALE: i32 = 116;

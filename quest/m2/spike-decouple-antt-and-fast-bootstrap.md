@@ -9,7 +9,7 @@ Measure the time to rebuild a standalone AnTT worker after a one-line edit to `a
 - Follow the [maintainer decision on PR #81](https://github.com/kixel-ai/rattle/pull/81#issuecomment-8190291847). The bounded `--dev` bootstrap and transport and identity probes are complete. Run whole proofs through the worker in this follow-up.
 - Prototype one request per project over a pipe. Keep handles and callbacks in the worker. Bound decoding and allocation by the declared project inputs and proof resources. Fail on malformed, truncated or oversized messages and worker errors.
 - Check trusted source and executable identities before any artifact lookup, bind both to the cache identity and test stale and mismatched workers against a warm cache.
-- Use identical inputs, cache state and host resources for the worker and static runs on `//library/core` and `//library/std`. Verify matching proof verdicts. Record rebuild, startup, transport, proof-step and total wall times, peak memory and the combined edit-to-core-proof time.
+- Use identical inputs, cache state and host resources for `//library/core` and `//library/std`. Verify matching proof verdicts. Record rebuild, startup, transport, proof-step and total wall times, peak memory and the combined edit-to-core-proof time.
 - Document effects on the FFI axioms, trusted code and native worker identity on Linux and Darwin. Preserve the kernel, overflow checks, reference bootstrap, five-stage landing gate and portable static build.
 
 ## Related
@@ -21,3 +21,4 @@ Measure the time to rebuild a standalone AnTT worker after a one-line edit to `a
 
 - linux
 - x86_64 - full-proof timing and memory measurements
+- macos - portability check for worker packaging when implemented

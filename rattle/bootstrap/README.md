@@ -23,16 +23,24 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 | Compiler built from | Steps |
 |---|---|
-| `b3c879a96` or later | `./bootstrap.sh COMPILER` |
-| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then use that compiler for the newer commit |
+| A commit that has `ddbdf40f0` | `./bootstrap.sh COMPILER` |
+| One that has only `b3c879a96` | Build `ddbdf40f0` first, then use that compiler for the newer commit |
+| One that has neither, such as the initial release (`3237c1496`) | Build `b3c879a96`, then `ddbdf40f0`, then the newer commit, each with the compiler before it |
 
-`b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature` in `library/core/src/num/unsigned/carryless.rt`. To migrate, run this from `rattle/`, with an absolute path for `OLD`:
+An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature`. Each of these commits is the first of a pull request, and teaches the front ends what the rest of it calls:
+
+| Commit | Adds the intrinsics for | Where an older compiler stops |
+|---|---|---|
+| `b3c879a96` of [#6](https://github.com/kixel-ai/rattle/pull/6) | Bit moves, carryless products, SHA-256 and prefetch | `library/core/src/num/unsigned/carryless.rt` |
+| `ddbdf40f0` of [#119](https://github.com/kixel-ai/rattle/pull/119) | `fetch_and`, `fetch_nand`, `fetch_or`, `fetch_xor`, `fetch_min` and `fetch_max`, also as `SeqCst` | `library/core/src/sync/atomic/updates.rt` |
+
+To build one of them, run this from `rattle/`, with its hash for `COMMIT` and an absolute path for `OLD`:
 
 ```sh
-git worktree add --detach ../../rattle-b3c879a96 b3c879a96
-../../rattle-b3c879a96/rattle/bootstrap.sh OLD
-./bootstrap.sh ../../rattle-b3c879a96/rattle/build/rattle
-git worktree remove --force ../../rattle-b3c879a96
+git worktree add --detach ../../rattle-COMMIT COMMIT
+../../rattle-COMMIT/rattle/bootstrap.sh OLD
+./bootstrap.sh ../../rattle-COMMIT/rattle/build/rattle
+git worktree remove --force ../../rattle-COMMIT
 ```
 
 Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on the source, so the result is also the same file, byte for byte, as `./bootstrap.sh` without an argument makes from that commit.

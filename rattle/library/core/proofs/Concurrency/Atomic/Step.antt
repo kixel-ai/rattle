@@ -101,16 +101,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
         → (ordered ≡ true → NoneIn (published messages) s.position.passed)
         → Stepped J p ordered P Q born U s
 
-  abbrev Answers : Pointer → (o : AtomicOp) → AtomicAnswer o → Type 0
+  abbrev pub Answers : Pointer → (o : AtomicOp) → AtomicAnswer o → Type 0
   Answers p o a = (old : Content) × (b : Bytes) × HoldsContent p old b × (atomic_answer o b ≡ a)
 
+  -- Any sum will do, as nothing here adds.
   mod _ {κ : Lifetime} {action : Operation} (J : History {𝓁}) (p : Pointer) (o : AtomicOp)
       (P : Assertion) (Q : Content → Assertion) (born : View) (τ : Token)
-      (is_within : τ.lifetime ⊑ κ) (is : IsOperation p action o) (is_kind : IsKind kind) where
-    abbrev at_first : Assertion
+      (is_within : τ.lifetime ⊑ κ) (is : IsOperation p action o) {sum : (old n : Content) → Content}
+      (is_kind : IsKind (record kind { sum = sum })) where
+    abbrev pub at_first : Assertion
     at_first = (seen born ∗ atomic_invariant κ (fword_with kind.type p born (J born))) ∗ alive τ ∗ P
 
-    abbrev at_last : AtomicAnswer o → Assertion
+    abbrev pub at_last : AtomicAnswer o → Assertion
     at_last a = alive τ ∗ exists λ (z : Answers p o a). Q z.0
 
     abbrev meanwhile : Assertion → View → OpenWord → Assertion
@@ -174,9 +176,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
         ⨾ first _
         ⨾ at_mono _ (how.numbers born x.messages)
         ⨾ at_exists _ _ _
-        ⨾ for_each λ numbers. forget ⨾ give (all_readable is_kind p x.messages numbers)
+        ⨾ for_each λ numbers. forget ⨾ give (
+          all_readable ⦃kind = record kind { sum = sum }⦄ is_kind p x.messages numbers)
 
-    word_rule : {c : Claim} (ordered : Bool)
+    pub word_rule : {c : Claim} (ordered : Bool)
         → Keeps J p action ordered P Q
         → Triple c at_first
             (requesting (Request.atomic (ordering_for ordered) o p word_size))
@@ -225,6 +228,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
     pub opens :
         (τ : Token) → τ.lifetime ⊑ κ → pre ∗ alive τ ⇛ (mean (shared_word κ p J) ∗ P) ∗ alive τ
     pub how : Keeps J p action ordered P Q
+
+  -- The same for all of the operations in turn, with nothing to keep but the word's own invariant.
+  pub record JustifiesAny (κ : Lifetime) (p : Pointer) (ordered : Bool) (pre : Assertion)
+      : Type (𝓁 + 2) where
+    pub J : History {𝓁}
+    pub opens : (τ : Token) → τ.lifetime ⊑ κ → pre ∗ alive τ ⇛ mean (shared_word κ p J) ∗ alive τ
+    pub how : (action : Operation) → Keeps J p action ordered emp λ _. emp
 
   -- The step for an atomic intrinsic. It turns the hypothesis "pre" into Q. The equations are `refl`.
   pub stepping :

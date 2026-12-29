@@ -1,0 +1,136 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+#![dialect(Rust)]
+
+use std::sync::atomic::Ordering::{AcqRel, Acquire, Relaxed, Release, SeqCst};
+use std::sync::atomic::*;
+
+const ORDERINGS: [Ordering; 5] = [Relaxed, Acquire, Release, AcqRel, SeqCst];
+
+/// Works on the middle one of three, to show that its neighbors don't change. No ordering changes a result.
+macro_rules! each_integer {
+    ($($name:ident: $T:ident;)*) => {$(
+        fn $name() {
+            let words = [0, 1, 0x55, $T::MIN, $T::MAX, !0, $T::MAX / 3];
+            let mut first = String::new();
+            for order in ORDERINGS {
+                let mut table = String::new();
+                for start in words {
+                    table.push_str(&format!("{start}:"));
+                    for operand in words {
+                        let three = [Atomic::<$T>::new(7), Atomic::<$T>::new(start), Atomic::<$T>::new(9)];
+                        let middle = &three[1];
+                        let mut found = [start; 6];
+                        assert_eq!(middle.fetch_and(operand, order), start);
+                        found[0] = middle.swap(start, order);
+                        assert_eq!(middle.fetch_nand(operand, order), start);
+                        found[1] = middle.swap(start, order);
+                        assert_eq!(middle.fetch_or(operand, order), start);
+                        found[2] = middle.swap(start, order);
+                        assert_eq!(middle.fetch_xor(operand, order), start);
+                        found[3] = middle.swap(start, order);
+                        assert_eq!(middle.fetch_max(operand, order), start);
+                        found[4] = middle.swap(start, order);
+                        assert_eq!(middle.fetch_min(operand, order), start);
+                        found[5] = middle.swap(start, order);
+                        assert_eq!((three[0].load(Relaxed), three[2].load(Relaxed)), (7, 9));
+                        table.push_str(&format!(" {found:?}"));
+                    }
+                    table.push_str("\n");
+                }
+                if first.is_empty() {
+                    print!("{}\n{table}", stringify!($T));
+                    first = table;
+                } else {
+                    assert_eq!(table, first);
+                }
+            }
+        }
+    )*};
+}
+
+each_integer! {
+    of_u8: u8;
+    of_u16: u16;
+    of_u32: u32;
+    of_u64: u64;
+    of_usize: usize;
+    of_i8: i8;
+    of_i16: i16;
+    of_i32: i32;
+    of_i64: i64;
+    of_isize: isize;
+}
+
+fn of_bool() {
+    for order in ORDERINGS {
+        for (start, operand) in [(false, false), (false, true), (true, false), (true, true)] {
+            let flag = AtomicBool::new(start);
+            let mut found = [start; 4];
+            assert_eq!(flag.fetch_and(operand, order), start);
+            found[0] = flag.swap(start, order);
+            assert_eq!(flag.fetch_nand(operand, order), start);
+            found[1] = flag.swap(start, order);
+            assert_eq!(flag.fetch_or(operand, order), start);
+            found[2] = flag.swap(start, order);
+            assert_eq!(flag.fetch_xor(operand, order), start);
+            found[3] = flag.swap(start, order);
+            println!("bool {order:?} {start} {operand}: {found:?}");
+        }
+    }
+}
+
+const THREADS: usize = 4;
+const ROUNDS: usize = 500;
+
+/// Each thread flips and sets its own bit, so a lost update shows in what the others leave.
+fn contend(order: Ordering) {
+    let (flipped, set, most, least) = (
+        AtomicU32::new(0),
+        AtomicU32::new(0),
+        AtomicI32::new(0),
+        AtomicI32::new(0),
+    );
+    std::thread::scope(|scope| {
+        for index in 0..THREADS {
+            let (flipped, set, most, least) = (&flipped, &set, &most, &least);
+            scope.spawn(move || {
+                let bit = 1 << index;
+                for round in 0..ROUNDS {
+                    let before = flipped.fetch_xor(bit, order);
+                    assert_eq!(before & bit != 0, round % 2 == 1);
+                    assert_eq!(set.fetch_or(bit, order) & bit, 0);
+                    assert_eq!(set.fetch_and(!bit, order) & bit, bit);
+                    let reached = (round * THREADS + index) as i32;
+                    most.fetch_max(reached, order);
+                    least.fetch_min(-reached, order);
+                }
+                flipped.fetch_xor(bit, order);
+            });
+        }
+    });
+    println!(
+        "{order:?} {} {} {} {}",
+        flipped.into_inner(),
+        set.into_inner(),
+        most.into_inner(),
+        least.into_inner(),
+    );
+}
+
+fn main() {
+    of_u8();
+    of_u16();
+    of_u32();
+    of_u64();
+    of_usize();
+    of_i8();
+    of_i16();
+    of_i32();
+    of_i64();
+    of_isize();
+    of_bool();
+    contend(SeqCst);
+    contend(Relaxed);
+}

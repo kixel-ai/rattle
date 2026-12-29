@@ -1,0 +1,126 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Compiles core to MIR and checks it: each atomic fetch is one `Fetch` for each ordering, and no loop.
+//!
+//!     direct LIB.rt CORE.rtm
+
+#![targets("x86_64-linux")]
+
+use cli::arguments::Arguments;
+use cli::disk;
+use cli::header::Kind;
+use codegen::{Named, Unit};
+use limits::CompilationConfig;
+use mir::{AllStatements, BinaryOp, Intrinsic, Mode, Ordering, PackedFunction, Rvalue, Statement};
+use mir_library::Foreign;
+use pool::Pool;
+use std::process::ExitCode;
+
+const INTEGERS: [&str; 10] = [
+    "u8", "u16", "u32", "u64", "usize", "i8", "i16", "i32", "i64", "isize",
+];
+
+const BITWISE: [(&str, BinaryOp); 4] = [
+    ("fetch_and", BinaryOp::BitAnd),
+    ("fetch_nand", BinaryOp::BitNand),
+    ("fetch_or", BinaryOp::BitOr),
+    ("fetch_xor", BinaryOp::BitXor),
+];
+
+const ORDERED: [(&str, BinaryOp); 2] = [
+    ("fetch_max", BinaryOp::Max(Mode::Strict)),
+    ("fetch_min", BinaryOp::Min(Mode::Strict)),
+];
+
+#[unconfined]
+fn main() -> ExitCode {
+    let words: Vec<String> = std::env::args().skip(1).collect();
+    cli::finish(run(&words))
+}
+
+#[unconfined]
+fn run(words: &[String]) -> Result<(), String> {
+    let [source, path] = words else {
+        return Err(String::from("usage: direct LIB.rt CORE.rtm"));
+    };
+    // Only the compiler that wrote a file of MIR reads it, so this one does both.
+    let mut step = Vec::new();
+    for word in [
+        "mir",
+        "--crate-name",
+        "core",
+        "--library-crates",
+        "core",
+        "--output",
+        path.as_str(),
+        source.as_str(),
+    ] {
+        step.push(String::from(word));
+    }
+    cli::compile(&Arguments::parse(&step)?, &Pool::new(1))?;
+    let (_, (unit, _)) = disk::read_with_limits::<(Unit, Foreign)>(
+        path,
+        Kind::Mir,
+        CompilationConfig::default(),
+    )?;
+
+    let mut count = 0u32;
+    for ty in INTEGERS {
+        for (name, op) in BITWISE.iter().chain(ORDERED.iter()) {
+            check(&unit, ty, name, *op)?;
+            count += 1;
+        }
+    }
+    for (name, op) in BITWISE {
+        check(&unit, "bool", name, op)?;
+        count += 1;
+    }
+    println!("{count} fetches");
+    Ok(())
+}
+
+fn check(unit: &Unit, ty: &str, name: &str, op: BinaryOp) -> Result<(), String> {
+    let (start, end) = (
+        format!("core::sync::atomic::updates::impl-Atomic-{ty}-"),
+        format!("::{name}"),
+    );
+    let mut found = unit.functions().iter().filter(|it| it
+        .name()
+        .as_str()
+        .starts_with(start.as_str())
+        && it.name().as_str().ends_with(end.as_str()));
+    let (Some(function), None) = (found.next(), found.next()) else {
+        return Err(format!("error: core should have one {start}N{end}"));
+    };
+
+    let (mut default, mut sequential) = (0u32, 0u32);
+    for statement in AllStatements::new(function.item().get().body) {
+        match statement {
+            Statement::Loop(_) => return Err(wrong(function, "has a loop")),
+            Statement::Call(..) => return Err(wrong(function, "calls a function")),
+            Statement::Assign(_, Rvalue::Intrinsic(Intrinsic::CompareExchange(..), _)) => {
+                return Err(wrong(function, "compares and exchanges"));
+            }
+            Statement::Assign(_, Rvalue::Intrinsic(Intrinsic::Fetch(own, ordering, _), _)) => {
+                if own != op {
+                    return Err(wrong(function, "fetches with another operator"));
+                }
+                match ordering {
+                    Ordering::AcquireRelease => default += 1,
+                    Ordering::SeqCst => sequential += 1,
+                }
+            }
+            _ => {}
+        }
+    }
+    if (default, sequential) == (1, 1) {
+        Ok(())
+    } else {
+        Err(wrong(function, "should have one fetch for each ordering"))
+    }
+}
+
+fn wrong(function: &Named<PackedFunction>, what: &str) -> String {
+    format!("error: {} {what}", function.name().as_str())
+}

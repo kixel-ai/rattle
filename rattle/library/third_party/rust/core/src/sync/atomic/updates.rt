@@ -1,10 +1,11 @@
 // Modified by Anthropic, 2026-12-14
 
-//! The methods that need only `load`, `exchange` and `fetch_add`.
+//! The methods that need only `load`, `exchange` and MIR's `fetch`.
 //!
-//! A partial one retries for as long as other threads write in between.
+//! A partial one retries for as long as other threads write in between, unless the target has an
+//! instruction for it.
 
-use crate::intrinsics::{addr, wrapping_sub};
+use crate::intrinsics::{self, addr, wrapping_sub};
 use crate::marker::Unconditional;
 use crate::ptr;
 use super::{Atomic, Ordering};
@@ -129,23 +130,19 @@ fn same_address<#[may_dangle] T>(one: *mut T, other: *mut T) -> bool
 
 // ---- Integers and `bool`
 
-/// Each method writes a function of what it finds, and of its operand.
-macro_rules! retrying {
-    ($T:ty; $($name:ident($old:ident, $operand:ident) = $new:expr;)*) => {
+/// Each method is one `fetch`, which writes a function of what it finds and of its operand.
+macro_rules! fetches {
+    ($T:ty; $($name:ident, $seq_cst:ident;)*) => {
         impl Atomic<$T> {$(
             #[inline]
             #[partial]
             pub fn $name(&self, operand: $T, order: Ordering) -> $T
                 panics_only_if { ⊥ }
             {
-                let $operand = operand;
-                let mut $old = self.load(Ordering::Relaxed);
-                loop {
-                    let found = self.exchange($old, $new, order);
-                    if found == $old {
-                        return found;
-                    }
-                    $old = found;
+                let word: *mut $T = unsafe { intrinsics::retype(self) };
+                match order {
+                    Ordering::SeqCst => unsafe { intrinsics::$seq_cst(word, operand) },
+                    _ => unsafe { intrinsics::$name(word, operand) },
                 }
             }
         )*}
@@ -178,12 +175,12 @@ macro_rules! bits {
             }
         }
 
-        retrying! {
+        fetches! {
             $T;
-            fetch_and(old, mask) = old & mask;
-            fetch_nand(old, mask) = !(old & mask);
-            fetch_or(old, mask) = old | mask;
-            fetch_xor(old, mask) = old ^ mask;
+            fetch_and, fetch_and_seq_cst;
+            fetch_nand, fetch_nand_seq_cst;
+            fetch_or, fetch_or_seq_cst;
+            fetch_xor, fetch_xor_seq_cst;
         }
     )*};
 }
@@ -204,10 +201,10 @@ macro_rules! integers {
     ($($T:ty),*) => {$(
         bits!($T);
 
-        retrying! {
+        fetches! {
             $T;
-            fetch_max(old, value) = if old < value { value } else { old };
-            fetch_min(old, value) = if old < value { old } else { value };
+            fetch_max, fetch_max_seq_cst;
+            fetch_min, fetch_min_seq_cst;
         }
 
         impl Atomic<$T> {

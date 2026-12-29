@@ -1,0 +1,267 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What each `fetch` but a sum writes, as an operation on what an atomic holds.
+mod Fetches {𝓁} where
+from Prim.Native.Nat use ◌-◌, ◌/◌, ◌^◌
+use Prim.Native.Nat as Nat
+from Rattle.core.crate.proofs.Concurrency.Atomic.Operations {𝓁} use as_bytes, ordering_for
+from Rattle.core.specs.Threads.Atomic use Content, word_size
+from Rattle.core.specs.Threads.AtomicWord use HoldsContent, Kind, booleans, signed
+from Rattle.core.specs.Lemmas.Threads.AtomicTypes {𝓁} use IsPrimitive
+from RattleDenotation.Intrinsics use fetched
+from RattleDenotation.Operations use AtomicOp, Request, on_world
+from RattleIntegers.Integer use ltb_ℤ, pos, ℤ
+from RattleLanguage.Bytes use Bytes
+from RattleLanguage.Layout use Layout
+from RattleLanguage.Layout.Scalars use bool_layout, int_layout
+from RattleLanguage.Operators use bitwise
+from RattleLanguage.Options use bind
+from RattleLanguage.Proofs.Value use eqb_IntTy_refl, from_bits-to_bits
+from RattleLanguage.Syntax use
+    BinaryOp, IntTy, Intrinsic, Mode, Operand, Ordering, Rvalue, Ty, bit_and, bit_nand, bit_or,
+    bit_xor, can_fetch, intrinsic, max, min, strict
+from RattleLanguage.Types use Declarations
+from RattleLanguage.Value use Pointer, Value, fits, from_bits, int, ptr, to_bits, uninit, width
+from RattleOwnership.Values use HasType, bool_type, int_type, layout_for
+from RattleSep.Places.Typing use bool_typed, int_typed, layout_is
+from RattleSep.Proofs.OneStep use may_loop
+from RattleSep.Proofs.Operators use fits-bit_and, fits-bit_or, fits-bit_xor, fits-complement
+from RattleSep.Statements.Control {𝓁} use context_for
+from RattleSep.Statements.Effects {𝓁} use Acts, fetched_bytes, updates_atomically, zero_bytes, zero_is_read
+from RattleSep.Statements.Scalars use typed_int
+from RattleSep.Statements.Symbolic use Frame
+from std.Bool use Bool, cond, false, not, true, xor, ◌&&◌, ◌||◌
+from std.List use List, [], ◌∷◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+mod _ ⦃D : Declarations⦄ where
+  -- The operator is a function of the contents. Without an instruction for it, a `fetch` retries.
+  pub record Computes (kind : Kind) (how : BinaryOp) : Type 0 where
+    pub sum : (old operand : kind.Content) → kind.Content
+    pub can : can_fetch how ≡ true
+    pub loops : (order : Ordering) (ty : Ty) (sources : List Operand)
+        → may_loop (intrinsic (Intrinsic.fetch how order ty) sources) ≡ true
+    pub is_sum : (F : Frame) (a b : kind.Content)
+        → fetched (context_for F) how (kind.value a) (kind.value b) ≡ some (kind.value (sum a b))
+    pub typed : (a b : kind.Content)
+        → HasType kind.type (kind.value a)
+        → HasType kind.type (kind.value b)
+        → HasType kind.type (kind.value (sum a b))
+    -- What a compare-exchange compares tells two contents apart.
+    pub by_bits : (a b : kind.Content)
+        → HasType kind.type (kind.value a)
+        → HasType kind.type (kind.value b)
+        → kind.bits a ≡ kind.bits b
+        → a ≡ b
+    -- MIR tries the operator on zero first.
+    pub zero : kind.Content
+    pub zero_typed : HasType kind.type (kind.value zero)
+    pub zero_decodes : (layout_for kind.type).decode zero_bytes ≡ some (kind.value zero)
+
+  abbrev pub with_sum : {kind : Kind} {how : BinaryOp} → Computes kind how → Kind
+  with_sum {kind} it = record kind { sum = it.sum }
+
+  -- ---- Integers
+
+  abbrev pub OnIntegers : BinaryOp → Type 0
+  OnIntegers bit_and = Unit {0}
+  OnIntegers bit_or = Unit {0}
+  OnIntegers bit_xor = Unit {0}
+  OnIntegers bit_nand = Unit {0}
+  OnIntegers (min strict) = Unit {0}
+  OnIntegers (max strict) = Unit {0}
+  OnIntegers _ = ⊥
+
+  zero_fits : (t : IntTy) → fits t (pos 0) ≡ true
+  zero_fits IntTy.u8 = refl
+  zero_fits _ = refl
+
+  zero_is : (t : IntTy) → from_bits t 0 ≡ pos 0
+  zero_is IntTy.u8 = refl
+  zero_is _ = refl
+
+  integer_fetch : {t : IntTy} {how : BinaryOp} (sum : (a b : ℤ) → ℤ)
+      → can_fetch how ≡ true
+      → ((order : Ordering) (ty : Ty) (sources : List Operand)
+          → may_loop (intrinsic (Intrinsic.fetch how order ty) sources) ≡ true)
+      → ((F : Frame) (a b : ℤ)
+          → fetched (context_for F) how (int t a) (int t b) ≡ some (int t (sum a b)))
+      → ((a b : ℤ) → fits t a ≡ true → fits t b ≡ true → fits t (sum a b) ≡ true)
+      → Computes (signed t) how
+  integer_fetch {t} sum can loops is_sum in_range =
+      record {
+        sum = sum;
+        can = can;
+        loops = loops;
+        is_sum = is_sum;
+        typed = λ a b x y. int_typed t (sum a b) (in_range a b (typed_int x).1 (typed_int y).1);
+        by_bits = λ a b x y e.
+            sym (from_bits-to_bits t a (typed_int x).1)
+            ∙ ap (from_bits t) e
+            ∙ from_bits-to_bits t b (typed_int y).1;
+        zero = pos 0;
+        zero_typed = int_typed t (pos 0) (zero_fits t);
+        zero_decodes =
+            ap (λ (l : Layout). l.decode zero_bytes)
+              (layout_is (int_type t) (int_layout D.target t) refl)
+            ∙ ap (λ o. bind o λ bits. some (int t (from_bits t bits)))
+                (zero_is_read D.target.endianness t)
+            ∙ ap (λ n. some (int t n)) (zero_is t);
+      }
+
+  pub integers : (t : IntTy) (how : BinaryOp) → OnIntegers how → Computes (signed t) how
+  integers t bit_and _ =
+      integer_fetch (bitwise Nat.bit_and t) refl (λ _ _ _. refl)
+        (λ _ a b i. cond (eqb_IntTy_refl t i) (some (int t (bitwise Nat.bit_and t a b))) none)
+        λ a b _ _. fits-bit_and t a b
+  integers t bit_or _ =
+      integer_fetch (bitwise Nat.bit_or t) refl (λ _ _ _. refl)
+        (λ _ a b i. cond (eqb_IntTy_refl t i) (some (int t (bitwise Nat.bit_or t a b))) none)
+        λ a b _ _. fits-bit_or t a b
+  integers t bit_xor _ =
+      integer_fetch (bitwise Nat.bit_xor t) refl (λ _ _ _. refl)
+        (λ _ a b i. cond (eqb_IntTy_refl t i) (some (int t (bitwise Nat.bit_xor t a b))) none)
+        λ a b _ _. fits-bit_xor t a b
+  integers t bit_nand _ =
+      let sum = bitwise (λ x y. 2 ^ width t - 1 - Nat.bit_and x y) t in
+      integer_fetch sum refl (λ _ _ _. refl)
+        (λ _ a b i. cond (eqb_IntTy_refl t i) (some (int t (sum a b))) none)
+        λ a b _ _. fits-complement t (Nat.bit_and (to_bits t a) (to_bits t b))
+  integers t (min strict) _ =
+      integer_fetch (λ a b. cond (ltb_ℤ b a) b a) refl (λ _ _ _. refl)
+        (λ _ a b i. cond (eqb_IntTy_refl t i) (some (int t (cond (ltb_ℤ b a) b a))) none)
+        λ a b x y. one_of (ltb_ℤ b a) y x
+    where
+      one_of : {a b : ℤ} (c : Bool)
+          → fits t a ≡ true
+          → fits t b ≡ true
+          → fits t (cond c a b) ≡ true
+      one_of true x _ = x
+      one_of false _ y = y
+  integers t (max strict) _ =
+      integer_fetch (λ a b. cond (ltb_ℤ a b) b a) refl (λ _ _ _. refl)
+        (λ _ a b i. cond (eqb_IntTy_refl t i) (some (int t (cond (ltb_ℤ a b) b a))) none)
+        λ a b x y. one_of (ltb_ℤ a b) y x
+    where
+      one_of : {a b : ℤ} (c : Bool)
+          → fits t a ≡ true
+          → fits t b ≡ true
+          → fits t (cond c a b) ≡ true
+      one_of true x _ = x
+      one_of false _ y = y
+  integers _ _ impossible = absurd impossible
+
+  -- ---- `bool`
+
+  abbrev pub OnBooleans : BinaryOp → Type 0
+  OnBooleans bit_and = Unit {0}
+  OnBooleans bit_or = Unit {0}
+  OnBooleans bit_xor = Unit {0}
+  OnBooleans bit_nand = Unit {0}
+  OnBooleans _ = ⊥
+
+  same_bits : (a b : Bool) → booleans.bits a ≡ booleans.bits b → a ≡ b
+  same_bits true true _ = refl
+  same_bits false false _ = refl
+  same_bits true false e = absurd cc
+  same_bits false true e = absurd cc
+
+  boolean_fetch : {how : BinaryOp} (sum : (a b : Bool) → Bool)
+      → can_fetch how ≡ true
+      → ((order : Ordering) (ty : Ty) (sources : List Operand)
+          → may_loop (intrinsic (Intrinsic.fetch how order ty) sources) ≡ true)
+      → ((F : Frame) (a b : Bool)
+          → fetched (context_for F) how (Value.bool a) (Value.bool b)
+            ≡ some (Value.bool (sum a b)))
+      → Computes booleans how
+  boolean_fetch sum can loops is_sum = record {
+    sum = sum;
+    can = can;
+    loops = loops;
+    is_sum = is_sum;
+    typed = λ a b _ _. bool_typed (sum a b);
+    by_bits = λ a b _ _. same_bits a b;
+    zero = false;
+    zero_typed = bool_typed false;
+    zero_decodes =
+        ap (λ (l : Layout). l.decode zero_bytes)
+          (layout_is bool_type (bool_layout D.target) refl)
+        ∙ ap
+            (λ o. bind o λ n.
+              RattleLanguage.Options.only_if (native.Bool.ltb n 2)
+                (Value.bool (native.Bool.eqb n 1)))
+            (zero_is_read D.target.endianness IntTy.u8);
+  }
+
+  pub on_booleans : (how : BinaryOp) → OnBooleans how → Computes booleans how
+  on_booleans bit_and _ = boolean_fetch (λ a b. a && b) refl (λ _ _ _. refl) λ _ _ _. refl
+  on_booleans bit_or _ = boolean_fetch (λ a b. a || b) refl (λ _ _ _. refl) λ _ _ _. refl
+  on_booleans bit_xor _ = boolean_fetch xor refl (λ _ _ _. refl) λ _ _ _. refl
+  on_booleans bit_nand _ =
+      boolean_fetch (λ a b. not (a && b)) refl (λ _ _ _. refl) λ _ _ _. refl
+  on_booleans _ impossible = absurd impossible
+
+  -- ---- MIR's `fetch`
+
+  mod _ ⦃kind : Kind⦄ where
+    -- An expression updates the word at p. It writes the sum of what it finds and n.
+    pub record Updates (F : Frame) (r : Rvalue) (values : List Value) (ordered : Bool) (p : Pointer)
+        (n : Content) : Type 0 where
+      pub change : Bytes → Bytes
+      pub result : Bytes → Option Value
+      pub does :
+          Acts F r values
+            (on_world (Request.atomic (ordering_for ordered) (AtomicOp.update change) p word_size))
+            result
+      pub writes : (old : Content) (b : Bytes)
+          → HoldsContent p old b
+          → HoldsContent p (kind.sum old n) (change b)
+      pub answers : (old : Content) (b : Bytes)
+          → HoldsContent p old b
+          → result b ≡ some (kind.value old)
+
+  pub fetches_content : {kind : Kind} {F : Frame} {sources : List Operand} {p : Pointer} {ty : Ty}
+      {layout : Layout} {how : BinaryOp} (it : Computes kind how)
+      → IsPrimitive ty kind.type layout
+      → (ordered : Bool) (n : kind.Content)
+      → HasType kind.type (kind.value n)
+      → Updates ⦃kind = with_sum it⦄ F
+          (intrinsic (Intrinsic.fetch how (ordering_for ordered) ty) sources)
+          [ ptr p, kind.value n ]
+          ordered p n
+  fetches_content {kind} {F} {p} {ty} {how} it is ordered n n_typed =
+      let layout = layout_for kind.type in
+      let written = λ (old : kind.Content) (old_typed : HasType kind.type (kind.value old)).
+        it.typed old n old_typed n_typed in
+      let gives : (old : kind.Content) (old_typed : HasType kind.type (kind.value old)) (b : Bytes)
+          → layout.decode b ≡ some (kind.value old)
+          → fetched_bytes F how layout (kind.value n) b ≡ some (written old old_typed).bytes =
+        λ old old_typed b decodes.
+          (λ i.
+            bind (bind (decodes i) λ v. fetched (context_for F) how v (kind.value n))
+              (layout.encode 0))
+          ∙ (λ i. bind (it.is_sum F old n i) (layout.encode 0))
+          ∙ (written old old_typed).encodes in
+      let change : Bytes → Bytes = λ old. elim (fetched_bytes F how layout (kind.value n) old) [
+        | some new ↦ new
+        | none ↦ λ _. uninit
+      ] in
+      record {
+        change = change;
+        result = layout.decode;
+        does =
+            updates_atomically how (ordering_for ordered) ty p (kind.value n)
+              (is.found F ∙ ap some is.decodes.is) it.can
+              (gives it.zero it.zero_typed zero_bytes it.zero_decodes);
+        writes = λ old b holds.
+            subst {A = Option Bytes}
+              (λ o.
+                HoldsContent ⦃kind = kind⦄ p (it.sum old n)
+                  (elim o as (λ _. Bytes) [ some new ↦ new | none ↦ λ _. uninit ]))
+              (sym (gives old holds.typed b holds.decodes))
+              (as_bytes ⦃kind = kind⦄ {old = old} {new = it.sum old n} holds
+                (written old holds.typed));
+        answers = λ _ _ holds. holds.decodes;
+      }

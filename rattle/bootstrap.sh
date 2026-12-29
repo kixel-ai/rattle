@@ -16,6 +16,11 @@
 
 set -euo pipefail
 
+if [ "${1:-}" = --dev ]; then
+  shift
+  exec "$(dirname "$0")/bootstrap-dev.sh" "$@"
+fi
+
 given=${1:+$(realpath "$1")}
 cd "$(dirname "$0")"
 source bootstrap/steps.sh

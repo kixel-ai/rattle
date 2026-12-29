@@ -4188,7 +4188,10 @@ impl<'a> Elab<'a> {
         let data = self.data_read(sort.data)?;
         let ty = self.stated(None, &data.sorts[sort.sort as usize].name);
         let name = self.text(tok);
-        Some(crate::report::capital_as_a_constructor_note(name, ty.as_str()))
+        Some(crate::report::capital_as_a_constructor_note(
+            name,
+            ty.as_str(),
+        ))
     }
 
     /// The data type, the constructor's name if it is only near (asked only if `or_near`), and the constructor.

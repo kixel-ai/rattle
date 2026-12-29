@@ -59,7 +59,7 @@ fn info_shows_the_goal_of_what_uses_a_hole() {
 fn a_statement_of_a_do_block_is_told_as_itself() {
     let block = |first: &str| {
         format!(
-            "from Prim use assumption\n{DATA}data M (A : Type 0) : Type 0 where\n  ret : A → M A\n\n\
+            "from Prim use choose_assumption\n{DATA}data M (A : Type 0) : Type 0 where\n  ret : A → M A\n\n\
              ◌>>◌ : {{A B : Type 0}} → M A → M B → M B\n◌>>◌ a b = b\n\n\
              ◌>>=◌ : {{A B : Type 0}} → M A → (A → M B) → M B\n◌>>=◌ (ret a) k = k a\n\n\
              r : ℕ → M ℕ\nr n = do\n  m ← ret n\n  {first}\n  ?last\n"
@@ -67,7 +67,7 @@ fn a_statement_of_a_do_block_is_told_as_itself() {
     };
     let said = check("do-hole", &block("?first"));
     assert!(said.contains(": goal ?first in `r`"), "{said}");
-    let said = check("do-call", &block("assumption"));
+    let said = check("do-call", &block("choose_assumption"));
     assert!(said.contains("RewriteUndetermined"), "{said}");
     assert!(!said.contains("is an argument here"), "{said}");
 }

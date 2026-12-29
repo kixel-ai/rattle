@@ -1287,8 +1287,7 @@ impl Elaborating {
         };
         let judged_so = judged.as_ref().map(|it| &it.1);
         if !misread
-            && let Some(entered) =
-                self.promise(tk, scope, (group, declared), &keyed, judged_so)
+            && let Some(entered) = self.promise(tk, scope, (group, declared), &keyed, judged_so)
         {
             return ControlFlow::Break(Ok(entered));
         }

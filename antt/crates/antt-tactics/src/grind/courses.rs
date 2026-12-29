@@ -325,7 +325,8 @@ fn one_search(tc: &mut Tc, call: &Call, how: &How, margin: u64) -> Result<Tm, En
     }
     if call.chose_past_a_cut.get()
         && !s.tc.asked_to_choose
-        && (call.cx, call.goal) == (s.tc.cx, s.tc.goal) {
+        && (call.cx, call.goal) == (s.tc.cx, s.tc.goal)
+    {
         let chosen = ("chosen", Part::Tm(call.cx, term));
         s.tc.note(s.tc.at, "chose-data", vec![chosen]);
     }

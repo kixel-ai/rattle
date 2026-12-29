@@ -630,10 +630,10 @@ fn each_module_is_told_as_its_own_report_and_its_importers_tell_it() {
             "src/F.antt",
             "from l.A use ℕ, zero, suc\n\nabbrev pub one : ℕ\none = suc zero\n",
         ),
-        // (a warning: `zero` is imported as `z0` alone, so the nested `zero` binds a variable)
+        // (a note of a kind that a file's report names: a tactic's term stands in an `abbrev`)
         (
             "src/G.antt",
-            "from l.A use ℕ, suc\nfrom l.A use zero as z0\n\nabbrev pub p : ℕ → ℕ\np = elim [ z0 ↦ z0 | suc zero ↦ z0 ]\n",
+            "from l.A use ℕ\n\nabbrev pub p : ℕ → ℕ\np n = choose_search\n",
         ),
         // (a note of a kind that a file's report does not name: an idle name on an `unfolding` line)
         (

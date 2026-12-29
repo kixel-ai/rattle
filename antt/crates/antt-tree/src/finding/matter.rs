@@ -5,12 +5,12 @@
 //! that a report shows: those are worked out from these, the text and the rows.
 
 use super::parts::*;
-use crate::ids::Sort;
-use crate::syntax::Var;
 use super::{
     Blank, Finding, KernelKind, Kind, Limit, Meets, Meta, Place, Said, Shown, ShownLevel, Stopped,
     Thing, Why,
 };
+use crate::ids::Sort;
+use crate::syntax::Var;
 
 super::matters! {
     BoundaryMismatch {

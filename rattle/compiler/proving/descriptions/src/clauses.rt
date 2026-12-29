@@ -205,8 +205,7 @@ impl<'a> Clauses<'a> {
     }
 
     fn may_have_limit(&self) -> bool {
-        !self.has(&["spec", "spec rows"])
-            && !self.is_async()
+        !self.has(&["spec", "spec rows"]) && !self.is_async()
     }
 
     fn refuse_last_values(&self) -> Result<(), Error> {
@@ -308,7 +307,7 @@ impl<'a> Clauses<'a> {
 
     pub fn spec(&self) -> Option<syntax::Term<'a>> {
         for (kind, clause) in &self.all {
-            if kind.as_str() == "spec" && kind.as_str() != LIMIT {
+            if kind.as_str() == "spec" {
                 return Some(clause.text());
             }
         }

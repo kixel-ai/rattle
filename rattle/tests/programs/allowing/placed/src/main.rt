@@ -1,0 +1,93 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Where `limited_to` can stand: beside a function's own mark, on a trait's method, and on a closure.
+
+#[total]
+fn half(number: u8) -> u8
+    ensures { result ≡ number / 2 }
+    spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+{
+    number / 2
+}
+
+#[never_panics]
+fn larger(x: u8, y: u8) -> u8
+    spec { λ run. limited_to (λ _ _ _. all_but system_calls) this-clauses run }
+{
+    if x < y { y } else { x }
+}
+
+/// Every impl does nothing but compute.
+trait Score {
+    fn score(&self) -> u8
+        ensures { result ≤ 100 }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run };
+
+    fn keep<T: Copy>(&self, value: T) -> T
+        ensures { result ≡ value }
+        spec { λ run. limited_to (λ _ _ _. no_effects) this-clauses run };
+}
+
+trait Pick {
+    fn pick<T: Copy>(&self, first: T, second: T) -> T
+        ensures { result ≡ first };
+}
+
+#[derive(Clone, Copy)]
+struct Plain;
+
+impl Score for Plain {
+    fn score(&self) -> u8 {
+        84
+    }
+
+    fn keep<T: Copy>(&self, value: T) -> T {
+        value
+    }
+}
+
+/// This trait asks for no limit, and the impl gives one.
+impl Pick for Plain {
+    fn pick<T: Copy>(&self, first: T, _second: T) -> T
+        spec { λ run. limited_to (λ _ _ _ _. no_effects) this-clauses run }
+    {
+        first
+    }
+}
+
+/// It rests on the trait's limits, for any impl.
+fn score_of<S: Score>(source: &S) -> u8
+    ensures { result ≤ 100 }
+    spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+{
+    source.keep(source.score())
+}
+
+/// It does only what its closure does.
+fn apply<F: Fn(u8) -> u8 + Drop>(change: &F, number: u8) -> u8
+    requires { F-Fn.pre change.now number }
+    ensures { F-Fn.post change.now number result }
+    spec { λ run. limited_to (λ this-call change number. F-Fn.call-allows this-call change number) this-clauses run }
+{
+    change(number)
+}
+
+fn answer(number: u8) -> u8
+    requires { number ≤ 100 }
+    ensures { result ≡ number / 2 }
+    spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+{
+    let change = |it: u8| -> u8
+        requires { it ≤ 100 }
+        ensures { result ≡ it / 2 }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
+        half(it)
+    };
+    apply(&change, number)
+}
+
+fn main() -> u8 {
+    answer(Plain.pick(score_of(&Plain), larger(1, 2)))
+}

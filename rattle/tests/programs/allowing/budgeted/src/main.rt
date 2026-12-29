@@ -1,0 +1,33 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! System calls without the heap's abort. `specs/Allows.antt` has the limits, by constants from `specs/Budgets.antt`.
+
+mod quiet {
+    pub fn half(number: u8) -> u8 {
+        number >> 1
+    }
+}
+
+/// It may sleep, and not even ask for memory.
+mod resting {
+    #[unconfined]
+    pub fn rest() {
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
+
+/// It may sleep and ask for memory, and hears of it when there is none.
+mod saving {
+    #[unconfined]
+    pub fn save(numbers: &mut Vec<u8>, number: u8) -> bool {
+        super::resting::rest();
+        numbers.try_push(number).is_ok()
+    }
+}
+
+#[unconfined]
+fn main() -> u8 {
+    let mut numbers = Vec::new();
+    if saving::save(&mut numbers, 84) { quiet::half(numbers[0]) } else { 1 }
+}

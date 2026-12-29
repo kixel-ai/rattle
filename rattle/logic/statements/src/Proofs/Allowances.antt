@@ -194,7 +194,8 @@ within_larger {smaller} {larger} {operation} fits it =
     record {
       fits = elim (by_extent_or_name smaller operation it.fits) [
         | inl narrow ↦ by_extent larger operation
-          (widened (without_rows smaller) (without_rows larger) _ (needs_some operation) (λ i. (fits i).0) narrow)
+          (widened (without_rows smaller) (without_rows larger) _ (needs_some operation)
+            (λ i. (fits i).0) narrow)
         | inr among ↦ by_name larger (calls_in smaller) operation
           (subst (λ names. IsCallAmong names operation) (sym (λ i. (fits i).1)) among)
       ];

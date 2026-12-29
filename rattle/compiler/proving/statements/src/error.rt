@@ -42,6 +42,8 @@ pub enum Error {
     SpecNotAlone,
     MisplacedBinder,
     MisplacedSpec,
+    LimitOnFuture,
+    LimitBesideRows,
     NotOneTripleOfClauses,
     MisplacedSpecOfClauses,
     MarkBesideSpec,
@@ -180,7 +182,11 @@ impl Error {
             Error::MisplacedBinder =>
                 "each condition of a `spec` must be one λ that has the parameters and any `result` in order, each by its own name or `_`, and only a triple may be called `partial` or `total`",
             Error::MisplacedSpec =>
-                "use `limited_to` on a synchronous function without `spec rows`; for a whole spec use a supported triple",
+                "an `async fn` can't have a `spec`; a trait's method may have only `partial` and `total`, `main` or a closure only one of those, and an impl's method one of those, `total_if`, or `releasing` if it is a `drop`",
+            Error::LimitOnFuture =>
+                "`limited_to` can't go on an `async fn`, whose limit wouldn't cover what its future does; move the limited code to a `fn` that it calls",
+            Error::LimitBesideRows =>
+                "`limited_to` can't stand beside `spec rows`, which already say what each call may do; remove one of them",
             Error::NotOneTripleOfClauses =>
                 "a `spec` that names the other clauses must be just `λ run.` and one `partial`, `total` or `total_if` that ends in `requires run ensures`, with each condition in parentheses and no comment or tab",
             Error::MisplacedSpecOfClauses =>

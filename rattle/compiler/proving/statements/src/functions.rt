@@ -85,10 +85,13 @@ pub(crate) fn state_function<'a>(
     }
 
     // This comes before any check of its binders, since a future's methods have their function's syntax.
-    if (written_spec.is_some() || clauses::limit_of(written.syntax).is_some())
-        && written.syntax.is_some_and(|it| it.is_async())
-    {
-        return Err(Error::MisplacedSpec);
+    if written.syntax.is_some_and(|it| it.is_async()) {
+        if clauses::limit_of(written.syntax).is_some() {
+            return Err(Error::LimitOnFuture);
+        }
+        if written_spec.is_some() {
+            return Err(Error::MisplacedSpec);
+        }
     }
 
     let mut terms = Terms::new(written.item)?;

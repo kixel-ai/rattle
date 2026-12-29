@@ -64,7 +64,10 @@ echo 'fn main() -> u8 { 7 }' > "$work/app.rt"
 step interface lib "$work/lib.rt"
 
 refused 'rests on the axiom `Added.postulate`' step logic lib "${logic[@]}" "${lem[@]}"
+refused 'made from other files or options' step logic lib "${logic[@]}" "${postulate[@]}"
+rm -r "$work/lib.logic"
 refused 'rests on the axiom `Prim.Axiom.lem`' step logic lib "${logic[@]}" "${postulate[@]}"
+rm -r "$work/lib.logic"
 step logic lib "${logic[@]}" "${lem[@]}" "${postulate[@]}"
 
 # check AXIOM PROOF STATEMENT. Each step keeps its cache, so the refusals also follow runs that had the axiom.

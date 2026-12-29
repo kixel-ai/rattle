@@ -62,15 +62,16 @@ prove contracts lib "$work/lib.rt"
 prove theorem lib --contracts "$work/lib.contracts" "$work/lib.rt"
 prove typing lib --contracts "$work/lib.contracts" "$work/lib.theorem"
 
-# with_older EXTENSION FILE COMMAND...
+# with_older ERROR EXTENSION FILE COMMAND...
 with_older() {
-  cp "$work/lib.contracts.$1" "$work/newer"
-  cp "$2" "$work/lib.contracts.$1"
-  refused "lib.contracts.$1 wasn't made with" "${@:3}"
-  mv "$work/newer" "$work/lib.contracts.$1"
+  cp "$work/lib.contracts.$2" "$work/newer"
+  cp "$3" "$work/lib.contracts.$2"
+  refused "lib.contracts.$2 $1" "${@:4}"
+  mv "$work/newer" "$work/lib.contracts.$2"
 }
 
-with_older layouts "$work/older.layouts" prove typing lib --contracts "$work/lib.contracts" "$work/lib.theorem"
-with_older records "$work/app.contracts.layouts" \
+with_older "wasn't made with" layouts "$work/older.layouts" prove typing lib --contracts "$work/lib.contracts" "$work/lib.theorem"
+# The contracts leave out the records, so that a new proof changes no other crate. These have their own checksum.
+with_older "is damaged" records "$work/app.contracts.layouts" \
   prove theorem lib --contracts "$work/lib.contracts" "$work/lib.rt"
 with_older below "$work/older.layouts" prove theorem lib --contracts "$work/lib.contracts" "$work/lib.rt"

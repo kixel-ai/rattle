@@ -285,10 +285,14 @@ def _hosted_binary_impl(ctx):
 
 def _check_axioms(ctx):
     """Foreign code can run with no import, as a constructor does."""
-    listed = [crate_name(ctx)] + [path.partition("::")[0] for path in ctx.attr.axioms]
-    for name in ctx.attr.crate[ForeignInfo].crates.to_list():
+    listed = [crate_name(ctx)] + ctx.attr.foreign_crates + [path.partition("::")[0] for path in ctx.attr.axioms]
+    adding = ctx.attr.crate[ForeignInfo].crates.to_list()
+    for name in ctx.attr.foreign_crates:
+        if name not in adding:
+            fail("`foreign_crates` names `%s`, which adds no foreign code to this program" % name)
+    for name in adding:
         if name not in listed:
-            fail("the crate `%s` adds foreign code to this program, so `axioms` needs a path in it" % name)
+            fail("the crate `%s` adds foreign code to this program, so `axioms` needs a path in it, or `foreign_crates` its name if it imports nothing" % name)
 
 def _conditional_binary_impl(ctx):
     _check_axioms(ctx)
@@ -377,7 +381,10 @@ _hosted_binary = rule(
 )
 _conditional_binary = rule(
     implementation = _conditional_binary_impl,
-    attrs = _LINK_ATTRIBUTES | _FALLBACK | _RUNTIME_CONFIG | PROOF_ATTRIBUTES | {"image": attr.label(executable = True, cfg = "target")},
+    attrs = _LINK_ATTRIBUTES | _FALLBACK | _RUNTIME_CONFIG | PROOF_ATTRIBUTES | {
+        "foreign_crates": attr.string_list(doc = "The crates that add foreign code to the program and import none of it."),
+        "image": attr.label(executable = True, cfg = "target"),
+    },
     executable = True,
 )
 
@@ -470,13 +477,14 @@ def rattle_library(name, deps = [], cc_deps = None, rust_deps = None, uses_core 
     _add_dev(name, attributes)
     _library(name = name, **_with_tests(name, test_deps, unproved_tests, _with_shims(name, cc_deps, rust_deps, attributes)))
 
-def rattle_binary(name, deps = [], cc_deps = None, rust_deps = None, axioms = [], stack_size = 0, table_space = 0, foreign_stack = 0, test_deps = [], unproved_tests = [], **kwargs):
+def rattle_binary(name, deps = [], cc_deps = None, rust_deps = None, axioms = [], stack_size = 0, table_space = 0, foreign_stack = 0, foreign_crates = [], test_deps = [], unproved_tests = [], **kwargs):
     """A crate with a `main`, linked into a Linux executable.
 
     The sizes are in bytes, and 0 means the compiler's default.
 
-    With `cc_deps` or `rust_deps`, libc starts it, and its verdict is conditional. `axioms` has the crates, functions or
-    modules, as `app::ffi::*`, whose foreign contracts that may assume, and NAME.verdict.axioms lists each one.
+    With `cc_deps` or `rust_deps`, libc starts it, and its verdict is conditional. `axioms` has the functions, or the crates
+    and modules, as `app::ffi::*`, whose foreign contracts that may assume, and NAME.verdict.axioms lists each one.
+    `foreign_crates` names the crates that add foreign code and import none of it, since a constructor still runs.
     Any program's `axioms` may also have the logic's, like `Prim.Axiom.lem`, which that file lists too.
     """
     _export_files(name)
@@ -485,32 +493,33 @@ def rattle_binary(name, deps = [], cc_deps = None, rust_deps = None, axioms = []
     _add_dev(name, attributes)
     config = _sizes(stack_size, table_space, foreign_stack)
     if cc_deps == None and rust_deps == None:
-        if foreign_stack or foreign:
-            fail("%s calls no foreign code, so it has no use for `foreign_stack` or foreign `axioms`" % name)
+        if foreign_stack or foreign or foreign_crates:
+            fail("%s calls no foreign code, so it has no use for `foreign_stack`, `foreign_crates` or foreign `axioms`" % name)
         _binary(name = name, **(_with_tests(name, test_deps, unproved_tests, attributes) | config))
         return
 
-    if attributes.get("proved", True) != bool(foreign):
-        fail("%s calls foreign code, so it needs either foreign `axioms` or `proved = False`" % name)
+    is_conditional = bool(foreign or foreign_crates)
+    if attributes.get("proved", True) != is_conditional:
+        fail("%s calls foreign code, so it needs either foreign `axioms` or `foreign_crates`, or `proved = False`" % name)
 
     crate = name + ".crate"
     level = {key: attributes.pop(key) for key in _LEVEL if key in attributes} | _among(attributes, _FUEL)
 
     # Each crate builds its own objects, so only a verdict can take these.
     fallback, profile = attributes.pop("fallback", False), attributes.pop("profile", None)
-    if profile and not foreign:
+    if profile and not is_conditional:
         fail("%s calls foreign code and isn't proved, so nothing would read its `profile`" % name)
     common = {key: attributes[key] for key in ["tags", "threads", "visibility"] if key in attributes}
 
     _library(name = crate, **_with_tests(name, test_deps, unproved_tests, _with_shims(name, cc_deps, rust_deps, attributes)))
 
     # A verdict does its own optimizing.
-    _imports(name = name + ".imports", crate = crate, **(common | ({} if foreign else level)))
+    _imports(name = name + ".imports", crate = crate, **(common | ({} if is_conditional else level)))
     image = _identifier(name) + "_image"
     link_image(image, crate, name + ".imports")
-    if foreign:
+    if is_conditional:
         proving = _among(attributes, ["large", "logic", "proof_megabytes"])
-        _conditional_binary(name = name, axioms = axioms, crate = crate, fallback = fallback, image = image, profile = profile, **(common | level | config | proving))
+        _conditional_binary(name = name, axioms = axioms, crate = crate, foreign_crates = foreign_crates, fallback = fallback, image = image, profile = profile, **(common | level | config | proving))
     else:
         _hosted_binary(name = name, crate = crate, image = image, **(common | level | config))
 

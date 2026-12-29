@@ -141,7 +141,7 @@ def program_test(name, status = 0, input = None, output = None, interpret = True
     So do those of a program that names a `processor`, which the machine may lack.
     With a `signal`, they send the program that one once it has printed something.
     """
-    rattle_binary(name = name, **({"fallback": False} | kwargs))
+    rattle_binary(name = name, **kwargs)
     kwargs.pop("fuel", None)
     programs = [name]
     if not kwargs.get("o3") and not kwargs.get("baseline"):
@@ -149,7 +149,7 @@ def program_test(name, status = 0, input = None, output = None, interpret = True
         programs.append(name + ".baseline")
     if optimize_too:
         for suffix, is_whole in [(".o3", True), (".o3_crates", False)]:
-            rattle_binary(name = name + suffix, **(kwargs | {"fallback": False, "o3": True, "whole_program": is_whole}))
+            rattle_binary(name = name + suffix, **(kwargs | {"o3": True, "whole_program": is_whole}))
             programs.append(name + suffix)
     for program in programs:
         _run_test(

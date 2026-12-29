@@ -65,7 +65,8 @@ def _notes_test_impl(ctx):
     found = set()
     for action in analysistest.target_actions(env):
         if action.mnemonic.startswith("Rattle"):
-            expected = ctx.attr.enabled and action.mnemonic in ctx.attr.steps
+            # The baseline generator optimizes nothing, so it has no notes and refuses the option.
+            expected = ctx.attr.enabled and action.mnemonic in ctx.attr.steps and "--baseline" not in action.argv
             asserts.equals(env, expected, "--notes" in action.argv, action.mnemonic)
             found.add(action.mnemonic)
     for step in ctx.attr.steps:

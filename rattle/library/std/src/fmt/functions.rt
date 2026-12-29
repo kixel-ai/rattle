@@ -15,28 +15,45 @@ where
     <&'a mut dyn Write as Takes<A>>::write_pieces(&arguments, &mut Formatter::plain(&mut out))
 }
 
+/// A function that shows something. A struct's invariant can't cite an `Fn` bound, so this stands in for one.
+pub trait Shower {
+    ghost gives: { Self → specs.fmt.Showing types.fmt-Error };
+
+    fn show(&self, f: &mut Formatter<'_>) -> Result
+        ensures { gives self.now f result };
+}
+
+impl<F: Fn(&mut Formatter<'_>) -> Result + Unconditional> Shower for F {
+    ghost gives = { F-Fn.post };
+
+    #[inline]
+    fn show(&self, f: &mut Formatter<'_>) -> Result {
+        self(f)
+    }
+}
+
 /// A value that a function shows.
 #[derive(Clone, Copy, Drop)]
-pub struct FromFn<F: Fn(&mut Formatter<'_>) -> Result> {
+pub struct FromFn<F: Shower> {
     function: F,
-    ghost passes: { specs.fmt.AllPass (F-Fn.post function) },
+    ghost passes: { specs.fmt.AllPass (F-Shower.gives function) },
 }
 
 /// The function may fail only if its formatter does.
-pub fn from_fn<F: Fn(&mut Formatter<'_>) -> Result>(function: F) -> FromFn<F>
+pub fn from_fn<F: Fn(&mut Formatter<'_>) -> Result + Unconditional>(function: F) -> FromFn<F>
     requires { specs.fmt.AllPass (F-Fn.post function) }
 {
     FromFn { function }
 }
 
-impl<F: Fn(&mut Formatter<'_>) -> Result + Unconditional> Display for FromFn<F> {
+impl<F: Shower> Display for FromFn<F> {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        (self.function)(f)
+        self.function.show(f)
     }
 }
 
-impl<F: Fn(&mut Formatter<'_>) -> Result + Unconditional> Debug for FromFn<F> {
+impl<F: Shower> Debug for FromFn<F> {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        (self.function)(f)
+        self.function.show(f)
     }
 }

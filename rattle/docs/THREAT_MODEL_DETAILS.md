@@ -167,7 +167,6 @@ Some claims cover less than they seem to:
 - A `const fn`'s `requires` doesn't bind a constant that calls it, and an invariant doesn't bind a value that a constant drops. A constant can also call an unproved function, and the verdict doesn't refuse it. No theorem assumes any of these, or that call's `ensures`: proofs see only the constant's final value, which has to meet its invariants. A read-only static, or a constant of a trait or an impl, owes that only where proved code uses it, so a proved library can give unproved code one that breaks it.
 - A library's theorem doesn't show the `requires` of a function that one of its statics, or an impl's constant, points to. Proved code can't call it that way, but unproved safe code can.
 - A precondition on the locks that a thread holds can contradict itself, and then any body meets the contract.
-- An impl of `Display` can meet its contract by returning an error.
 - A function needn't prove the `Unconditional` or `ExactClone` on its returned `impl Trait`. A proved caller that relies on it has to.
 - Code under `S: Dup<K>` needn't prove a `K: ExactClone` that the impl's header has, or that a method adds to the trait's `K: Clone`. Whoever picks the impl has to, so an unproved caller can pick one that breaks that code's contract.
 - Through a `dyn`, a starred clause's `Self-name` and a ghost parameter under `for<'a>` are read at `'static`.
@@ -320,7 +319,6 @@ Such a program can get a verdict, which is about the code that runs.
 - A `Display` impl's `fmt` is gathered whole before a writer sees it. So a writer that caps its output can't stop that impl from filling memory, and one that acts on each write, as an indenter does, gives other output.
 - If only later code shows an operand's type, as in `|x, y| x < y`, it gets the other's. So a later `Deref` coercion can pass over your impl for the two types. That goes for a value whose type comes from a cast to `*const _` too, in safe code as well.
 - If `w` has two impls of `AsRef`, `s.cmp(w.as_ref())` on a `&[u8]` can pick the other one.
-- An empty text from a `Display` impl or a passed `fmt::Arguments` doesn't reach the writer, so it misses that writer's error.
 - In a closure that writes through a `&mut` whose variable `p` has no `mut`, `&p` is the address of the closure's own copy.
 - A glob import can swap `core`'s silent `panic!` and assertions with `std`'s, which print. A dependency's macro can replace a prelude macro by writing a `macro_rules!` or a `use`.
 - A macro's fragment goes by Rattle's grammar, so `pin x` matches a `$p:pat`. `local_inner_macros` doesn't reach a macro that another crate's macro writes. `stringify!` spaces a few tokens in its own way, and breaks no long line. `column!` counts in bytes what a `cfg` erased from its line. `stringify!` keeps the carriage return of a line break inside a literal, and a macro's rule can fail to match such a literal or doc comment, so that another rule runs.

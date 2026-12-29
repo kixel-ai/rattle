@@ -97,7 +97,7 @@ A closure with such a triple is proved the same way, and can only be passed as a
 A plain `Mutex` has no goals. With a `Leveled` one, these have an `-owes_nothing` goal, which is false if it has a level:
 
 - One that is taken in a function that does IO, has starred clauses or a statement by hand, or is both `async` and total.
-- One whose guard is returned, or is dropped by a function with a plain contract or as part of another value. So write `guard.unlock()` for `drop(guard)`, as a note under the goal says (`resources/passed_guards.rt`).
+- One whose guard is returned, or is unlocked by another function with a plain contract (`resources/passed_guards.rt`).
 - One that a loop takes in one turn and releases in the next, or that it releases without having taken it and then goes on. It may still replace the newest guard, if that is a variable.
 - One that is held during a call that uses the function's own bounds, such as the drop of a `T`, or of an `Option<T>` that is `None`. A partial caller may pass a method that never ends, even to a total function. Move the value out, and drop it after the guard.
 

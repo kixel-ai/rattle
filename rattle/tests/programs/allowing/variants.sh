@@ -107,11 +107,11 @@ check_allowing() {
     edit $budgeted/src/main.rt 'numbers.try_push(number).is_ok()' 'numbers.push(number); true'
     fails $budgeted 'a push that may abort beside a listed call' saving-save push-effects
 
-    edit $budgeted/src/main.rt 'std::thread::sleep(' 'let _ = Vec::<u8>::try_with_capacity(1); std::thread::sleep('
+    edit $budgeted/src/main.rt 'let asked' 'let _ = Vec::<u8>::try_with_capacity(1); let asked'
     fails $budgeted 'asking for memory where only calls are listed' resting-rest try_with_capacity-effects
 
     edit $budgeted/specs/Budgets.antt '"nanosleep"' '"clock_gettime"'
-    fails $budgeted 'a constant that names another call' sleep-effects
+    fails $budgeted 'a constant that names another call' nanosleep-effects
 
     edit $budgeted/specs/Budgets.antt 'fallible_calls_named [ nap ]' 'only_calls_named [ nap ]'
     edit $budgeted/specs/Budgets.antt 'use fallible_calls_named' 'use only_calls_named'

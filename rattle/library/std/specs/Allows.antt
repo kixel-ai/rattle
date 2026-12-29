@@ -6,7 +6,7 @@ mod Allows {𝓁} where
 from Prim.Native.String use String
 from RattleDescriptions.Mode {𝓁} use
     Allowance, allocations, fallible_allocations, no_more, unrestricted
-from RattleGenerated.Prelude.Allowed {𝓁} use calls_named, only_calls_named
+from RattleGenerated.Prelude.Allowed {𝓁} use calls_named
 from std.List use List, [], ◌∷◌
 
 abbrev pub allowances : List (String × Allowance)
@@ -627,7 +627,6 @@ allowances = [
   ("os::fd::files::impl-From-File-for-OwnedFd", calls_named [ "close" ]),
   ("os::fd::files::impl-IntoRawFd-for-File", calls_named [ "close" ]),
   ("os::fd::impl-BorrowedFd-a::try_clone_to_owned", calls_named [ "fcntl_dupfd_cloexec" ]),
-  ("os::fd::owned::checked", no_more),
   ("os::fd::owned::impl-Drop-for-OwnedFd", calls_named [ "close" ]),
   ("os::fd::owned::impl-OwnedFd::copy_of", calls_named [ "fcntl_dupfd_cloexec" ]),
   ("os::fd::owned::impl-OwnedFd::try_clone", calls_named [ "fcntl_dupfd_cloexec" ]),
@@ -780,10 +779,9 @@ allowances = [
   ("thread::panicking", allocations),
   ("thread::parallelism", allocations),
   ("thread::parallelism::available_parallelism", calls_named [ "sched_getaffinity" ]),
-  ("thread::sleeping", only_calls_named [ "nanosleep" ]),
+  ("thread::sleeping", calls_named [ "nanosleep" ]),
   ("thread::yield_now", allocations),
   ("time", allocations),
-  ("time::clock::encoded", no_more),
   ("time::clock::impl-Reading::now", calls_named [ "clock_gettime" ]),
   ("time::clock::impl-Reading::try_monotonic", calls_named [ "clock_gettime" ]),
   ("time::clock::impl-Reading::try_realtime", calls_named [ "clock_gettime" ]),

@@ -28,7 +28,7 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ split `&mut T` / `&pin mut T` contract
 ## Related
 
 - [Close compiler contract-pattern, lifetime, and AnTT reading soundness holes](/quest/m2/compiler-contract-and-tcb-soundness.md) - sibling contract-soundness quest (PR `#46`)
-- [Map empty enums to ⊥ and reject vacuous equality on opaque interior-mutable types](/quest/m2/opaque-contract-values-and-empty-enums.md) - sibling type-level contract anti-misuse quest
+- [Reject vacuous equality on opaque interior-mutable types and nominal empty enums](/quest/m2/opaque-contract-values-and-empty-enums.md) - sibling type-level contract anti-misuse quest
 - [Add --weak-contracts linting and machine-readable JSON CLI outputs](/quest/m2/weak-contract-lints-and-json-cli.md) - complementary opt-in weak-contract linter (PR `#52`)
 
 ## Hosts

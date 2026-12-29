@@ -6,7 +6,8 @@
 A build proves a crate afresh after any edit. This keeps antt's cache between runs, so antt skips most of
 what hasn't changed. No build reads what it writes, so no verdict rests on that cache.
 It is a trial, so it doesn't link the proofs, check the starts of statics or assemble machine code.
-Its arguments go to the theorem step, such as `--only PREFIX`.
+Its arguments go to the theorem step, such as `--only PREFIX`, or `--emit-antt DIR` for a project that antt's own
+tools can open.
 """
 
 load(":proofs.bzl", "ProofInfo", "antt_name", "axiom_words", "contracts_below", "crate_name", "crate_words", "limits_for", "logic_for", "read_by_contracts", "selection")
@@ -25,20 +26,8 @@ cmp -s {hashes} "$state/logic" || {{ rm -rf "$state/theorem.cache"; cat {hashes}
 # bazel run starts here in the runfiles tree. The author names the output in the workspace.
 args=("$@")
 workspace=${{BUILD_WORKSPACE_DIRECTORY:-$PWD}}
-for ((i=0; i+1<$#; i++)); do
-    case ${{args[i]}} in
-        --emit-antt)
-            [[ ${{args[i+1]}} == /* || ${{args[i+1]}} == --* || -z ${{args[i+1]}} ]] || args[i+1]="$workspace/${{args[i+1]}}"
-            ;;
-        --spec|--antt)
-            value=${{args[i+1]}}
-            name=${{value%%=*}}
-            path=${{value#*=}}
-            if [[ $path != /* && $path != "$value" ]]; then
-                args[i+1]="$name=$workspace/$path"
-            fi
-            ;;
-    esac
+for ((i = 1; i < $#; i++)); do
+    [[ ${{args[i-1]}} != --emit-antt || -z ${{args[i]}} || ${{args[i]}} == [/-]* ]] || args[i]="$workspace/${{args[i]}}"
 done
 ./{rattle} theorem --threads "$(nproc)" "${{args[@]}}" --untracked --output "$state/theorem" {common} {specs} {proofs} {root}
 

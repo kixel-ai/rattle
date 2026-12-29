@@ -35,7 +35,6 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#93`): ✅ enforce `#[must_use]
 
 - [Complete Instant::try_now, env::try_args, pipe, Signals::try_wait, and PollFn contracts](/quest/m4/stdlib-io-time-pipe-signal-contracts.md) - covers the `PollFn` `ghost reaches` item from `#93`
 - [Close remaining frontend, borrowck, trait-cycle, and comment-lexer soundness holes](/quest/m2/close-frontend-lexer-and-borrowck-soundness.md) - sibling frontend/resolve hardening
-- [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](/quest/m2/fail-closed-rattle-cli-and-tracking.md) - complementary fail-closed compiler diagnostics
 
 ## Hosts
 

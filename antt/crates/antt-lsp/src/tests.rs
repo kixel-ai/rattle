@@ -361,6 +361,20 @@ fn framing_round_trips_and_skips_other_headers() {
 }
 
 #[test]
+fn framing_rejects_eof_anywhere_inside_the_headers() {
+    let at_limit = format!("X-Pad: {}", "a".repeat(8192 - "X-Pad: ".len()));
+    for truncated in [
+        at_limit.as_str(),
+        "Content-Length: 2",
+        "Content-Length: 2\r\n",
+        "X: x\r\n",
+        "Content-Length: 0\r\n\r",
+    ] {
+        assert!(read_message(&mut truncated.as_bytes()).is_err());
+    }
+}
+
+#[test]
 fn framing_rejects_an_overlong_header_line_and_a_duplicate_content_length() {
     // A header line far past the 8 KiB bound is an error, not an allocation: before this
     // bound, such a line was read whole before `Content-Length` was ever checked.

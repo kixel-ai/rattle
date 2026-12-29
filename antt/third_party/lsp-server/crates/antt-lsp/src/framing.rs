@@ -19,10 +19,15 @@ const MAX_HEADER_LINE: usize = 8 << 10;
 pub fn read_message(input: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
     let mut length: Option<usize> = None;
     let mut line = String::new();
+    let mut first = true;
     loop {
-        if read_header_line(input, &mut line)? == 0 {
+        if read_header_line(input, &mut line)? == 0 && first {
             return Ok(None);
         }
+        if !line.ends_with('\n') {
+            return Err(invalid("incomplete message headers".into()));
+        }
+        first = false;
         let l = line.trim_end_matches(['\r', '\n']);
         if l.is_empty() {
             break; // end of headers

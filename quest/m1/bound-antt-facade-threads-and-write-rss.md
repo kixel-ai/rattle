@@ -24,7 +24,6 @@ Non-goals: redesigning AnTT's kernel or wire container format (tracked in [`/que
 - [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](/quest/m2/antt-cache-soundness.md) - open PR `#45` also touches `antt-facade` interface/cache checks; coordinate cleanly
 - [Reduce prover memory footprint and fix GAT/trait-bound proof generation](/quest/m2/prover-memory-scaling-and-gat-proofs.md) - open PR `#55` reduces single-process elaborator term memory
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` bounds Bazel/Cargo/bootstrap memory
-- [Deduplicate compiler logic proofs and align Bazel prover thread scheduling](/quest/m1/deduplicate-compiler-logic-and-bazel-threads.md) - aligns Bazel `--threads` and `cpu:` reservations
 
 ## Hosts
 

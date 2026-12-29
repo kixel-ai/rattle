@@ -83,13 +83,16 @@ step "$seed" "$work" rattle imports "$work"/*.object
 echo 'Building the unprofiled AnTT image'
 workspace=build/cargo/dev-image
 lay_out_image
+stamp=$(build/cargo/release/antt --version |
+  sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
+[ -n "$stamp" ] || { echo "error: can't read AnTT's source stamp" >&2; exit 1; }
+printf '%s\n' "pub const SOURCE: &[u8] = b\"$stamp\";" > "$workspace/antt_source_stamp.rs"
 require_plain_files "$work"/{antt.shims,rattle.imports}
 cp "$work"/{antt.shims,rattle.imports} "$workspace/"
 cargo_in_workspace "$workspace" build/cargo/dev CARGO_BUILD_JOBS="$CARGO_BUILD_JOBS" -- \
   "${fast[@]}" --config profile.release.incremental=true --offline --bin image -- -Lnative=. -Clink-arg=--build-id=sha1
 link "$seed" "$work" rattle --image "build/cargo/dev/$musl/release/image"
-stamp=$(antt --version | sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
-[ -n "$stamp" ] && grep -aFq "$stamp" "$work/rattle" || { echo 'error: wrong AnTT source stamp' >&2; exit 1; }
+grep -aFq "$stamp" "$work/rattle" || { echo 'error: wrong AnTT source stamp' >&2; exit 1; }
 
 mv -T "$work/rattle" build/rattle-dev
 echo 'Built build/rattle-dev (unproved). Use bootstrap.sh for landing.'

@@ -4,7 +4,7 @@
 
 Cache verified per-function proof certificates and verdicts keyed by each function's canonical MIR body, compiler/logic digest, and transitive dependency contract hashes so editing a single function body in a large crate (`kuic_connection`, `kodecs_h264`, `rattle/library/std`, compiler crates) re-proves only the modified function and callers whose dependency contracts changed—turning multi-minute edit-prove loops into seconds without weakening soundness.
 
-Non-goals: weakening AnTT cache validation or bypassing soundness checks (strictly gated on closing open `F`-class cache and elaborator soundness bugs first), or duplicating `openrattleorg#721`'s unchanged-source reload skip tracked in [`/quest/m2/prover-memory-scaling-and-gat-proofs.md`](/quest/m2/prover-memory-scaling-and-gat-proofs.md).
+Non-goals: weakening AnTT cache validation or bypassing soundness checks (strictly gated on closing open `F`-class cache and elaborator soundness bugs first), or duplicating the driver's [existing checked-MIR reuse](/rattle/compiler/proving/PROVER-SCALING.md).
 
 ## Plan
 
@@ -29,10 +29,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ add sound per-function incre
 
 - [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](/quest/m2/antt-cache-soundness.md) - per-function caching relies on collision-resistant, fail-closed, axiom-complete AnTT cache keys
 - [Close open AnTT elaborator F-class soundness bugs (E291, E280, C116, E273)](/quest/m2/antt-elaborator-axiom-soundness.md) - cached function verdicts require deterministic axiom statements and fail-closed module reads
-
-## Related
-
-- [Reduce prover memory footprint and fix GAT/trait-bound proof generation](/quest/m2/prover-memory-scaling-and-gat-proofs.md) - complementary `m2` prover RAM reduction and `openrattleorg#721` unchanged-source MIR diffing
 
 ## Hosts
 

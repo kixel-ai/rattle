@@ -7,28 +7,6 @@ and notices are in the folder that its entry names.
 
 Ported or copied
 
-cykaan/rattle-tr (https://github.com/cykaan/rattle-tr)
-Apache-2.0. Copyright 2026 CykAAn (GitHub `cykaan`, 356963204+cykaan@users.noreply.github.com). The
-ported source commits are `8e115825221e4ade26a17527d1ad4299b49baa55`,
-`ca1192a56cb64a479399a91fb01345d733c5e6c1`, `1dd4d95f86cd1af236bbb0c6ff0bd69efbe12d9d`,
-`3a27611479260a955152f817b85ec8276a4ec6a1`, `2d279ccde5c897937835ee2b127c0d9a8bfde713`,
-`1f622220f22708a885b683c4cabb69a6724baf10`, `7493a2325aadf9398e0a229612d3b20fa4a44177`,
-`de40c3c54678bc832ace6d95b6ba8bac9ea26bb7`, `a7f68ef58b183cdb56f3da51de54b4fcf2fd937e`,
-`290c360bda4e1c66c33568b73e1c26315912ba24`, `26d73855292c1f65ea301bfd5cbde88d1cc24621`,
-`34e86cff435b5000cfa43d59ab8e88d46714e240`, `7ed13539ef01b2e2d1330232e8aa6e65d6d498c0`,
-`c8045aa4466f553f13b652384104017a3ae6a9a4`, `15599f22d154c2e4c00bd4cd1aeacc54ab3a6d2a`,
-`9d627e56395c9bcdc4b37cd659e7855e033afdd0`, `b299cb7b23fbd791dccd08fe22fe6cec78911380`,
-`f1aaf57b2f353af06f636829c2882206d0c614c5`, `033323896f351bc7d8d9f4b7b8c4e68c9d812857`,
-`ddf365bc397a50d19071cf651971fae28bcf9d45`, `ce8e6bdaab9faf891a3b4f90201f8596f41234e9`,
-`c26560770ddf8e700ca0defd0eac1b069dd10a41`, `0d85fdceb972cb2950b0018366e17ada2db74770`,
-`e94a1541ee08444a4f4a30f73cb9b7783b559ed2`, and `110759c57224eb50560bce0c786fb533146cd4e9`.
-These commits supply the boxed/shared term representation, bounded and packed contract stating,
-repeated-term sharing, and GAT/trait-bound proof generation. They were ported by Luke Curley into this
-fork with local adaptations to module paths, existing Rattle data types, proof interfaces, and regression
-crates. In particular, `bc0ed4eaf` adapts GAT family fields and loop invariants to this fork's inferred-family
-representation, and `7ce83420a` preserves those inferred-family walk bounds. The complete source commit
-mapping is also recorded in the PR description.
-
 These files stay under their projects' licenses, and each says that we modified it.
 
 Most are those that "Compared side by side", below, lists as nearly a project's code or close to it. Each is
@@ -44,6 +22,30 @@ The rest are in this section's entries. Those in the library, the compiler or an
 own third_party. The originals of memchr, lean-zip, adler2, equivalent, Rust's standard library and rustc have
 no header, and the Unicode tables have no original file. The specifications, proofs, module lists and build
 files beside them have our header, unless they are listed too.
+
+cykaan/rattle-tr (https://github.com/cykaan/rattle-tr)
+Apache-2.0. Author cykaan (356963204+cykaan@users.noreply.github.com). The
+ported source commits are `8e115825221e4ade26a17527d1ad4299b49baa55`,
+`ca1192a56cb64a479399a91fb01345d733c5e6c1`, `1dd4d95f86cd1af236bbb0c6ff0bd69efbe12d9d`,
+`3a27611479260a955152f817b85ec8276a4ec6a1`, `2d279ccde5c897937835ee2b127c0d9a8bfde713`,
+`1f622220f22708a885b683c4cabb69a6724baf10`, `7493a2325aadf9398e0a229612d3b20fa4a44177`,
+`de40c3c54678bc832ace6d95b6ba8bac9ea26bb7`, `a7f68ef58b183cdb56f3da51de54b4fcf2fd937e`,
+`290c360bda4e1c66c33568b73e1c26315912ba24`, `26d73855292c1f65ea301bfd5cbde88d1cc24621`,
+`34e86cff435b5000cfa43d59ab8e88d46714e240`, `7ed13539ef01b2e2d1330232e8aa6e65d6d498c0`,
+`c8045aa4466f553f13b652384104017a3ae6a9a4`, `15599f22d154c2e4c00bd4cd1aeacc54ab3a6d2a`,
+`9d627e56395c9bcdc4b37cd659e7855e033afdd0`, `b299cb7b23fbd791dccd08fe22fe6cec78911380`,
+`f1aaf57b2f353af06f636829c2882206d0c614c5`, `033323896f351bc7d8d9f4b7b8c4e68c9d812857`,
+`ddf365bc397a50d19071cf651971fae28bcf9d45`, `ce8e6bdaab9faf891a3b4f90201f8596f41234e9`,
+`c26560770ddf8e700ca0defd0eac1b069dd10a41`, `0d85fdceb972cb2950b0018366e17ada2db74770`,
+`e94a1541ee08444a4f4a30f73cb9b7783b559ed2`, and `110759c57224eb50560bce0c786fb533146cd4e4`.
+- compiler/antt and compiler/proving adapt term storage, packing, contract rounds and repeated terms.
+- compiler/types, compiler/resolve, compiler/proving and logic/{checker,contracts} adapt the proofs
+  of associated types, trait bounds and closures. This fork adapts the field and loop proofs in
+  compiler/types/proofs/Answers/Handles/Inner.antt, the inferred bounds in
+  compiler/resolve/proofs/Answers/Inferred/Given.antt and the lower/statement test specifications.
+- The conditional Copy proof in compiler/proving/proof-terms/src/certificate/markers.rt is local.
+  Its regression under tests/examples/markers/points/conditional follows the example reported by
+  minruixu in https://github.com/anthropics/rattle/issues/1795.
 
 memchr 2.8.3 (https://github.com/BurntSushi/memchr)
 Unlicense or MIT. Copyright (c) 2015 Andrew Gallant. See library/core/src/third_party/memchr.

@@ -15,7 +15,10 @@ use crate::terms::refusals::Flaw;
 use crate::walks::{Fold, Visit};
 use base::ItemId;
 use statements::Library;
-use types::{Access, Head, HeadRef, ImplRef, KindRef, LangItem, Level, Origin, ProofView, Scalar};
+use types::{
+    Access, Head, HeadRef, ImplRef, InnerPart, KindRef, LangItem, Level, Origin, ParameterRef,
+    ProofView, Scalar,
+};
 
 const HOLDS_OPEN_FIELDS: &str =
     "a copy of another crate's struct, if a private field holds one with a field like `T::Item`";
@@ -66,6 +69,27 @@ fn levels_of_marker(marker: ImplRef<'_>, ty: &Type<'_>) -> Vec<Level> {
         }
     }
     levels
+}
+
+/// A condition like `Z::Offset: Copy` can be on the impl alone. Match the witness
+/// passed to the struct, since its position in the impl can differ from the struct's.
+fn bounded_by_impl(marker: ImplRef<'_>, part: &InnerPart<'_>) -> bool {
+    if part.of.is_some() || part.given.is_some() || part.owner != part.parameter {
+        return false;
+    }
+    let Some(witness) = marker.self_ty().children().nth(part.owner) else {
+        return false;
+    };
+    for parameter in &marker.item().parameters() {
+        if let ParameterRef::Witness(bound) = parameter
+            && bound.of.item().lang() == Some(LangItem::Copy)
+            && bound.subject.head() == Head::Part(part.index)
+            && bound.subject.only_child().is_some_and(|owner| owner.is(witness))
+        {
+            return true;
+        }
+    }
+    false
 }
 
 impl<'a> Builder<'a> {
@@ -255,7 +279,7 @@ impl<'a> Builder<'a> {
                 for position in statements::bounded_arguments(marker, LangItem::Copy) {
                     bounded.push(self.found(ty.parts.get(position).cloned(), Flaw::NoArgument)?);
                 }
-                self.add_inner_copies(&ty, &mut bounded)?;
+                self.add_inner_copies(&ty, marker, &mut bounded)?;
                 let tested = Tested {
                     ty,
                     marker,
@@ -277,6 +301,7 @@ impl<'a> Builder<'a> {
     fn add_inner_copies(
         &mut self,
         ty: &Type<'a>,
+        marker: ImplRef<'a>,
         bounded: &mut Vec<Type<'a>>,
     ) -> Result<(), Unsupported> {
         let HeadRef::Named(data) = ty.named else {
@@ -286,12 +311,19 @@ impl<'a> Builder<'a> {
         let mut all = ty.parts.clone();
         for part in &self.seen(data).inner_parts() {
             let owner = self.found(all.get(part.owner).cloned(), Flaw::NoArgument)?;
-            let inner = self.part_of_witness(&owner, part.index);
-            if part
+            let inner = self.inner_part_of(ty, &owner, part);
+            let copied = if part
                 .of
                 .is_some_and(|of| of.item().lang() == Some(LangItem::Copy))
             {
-                let subject = self.normalized_part(&self.part_of_witness(&inner, 0));
+                Some(self.part_of_witness(&inner, 0))
+            } else if bounded_by_impl(marker, part) {
+                Some(inner.clone())
+            } else {
+                None
+            };
+            if let Some(copied) = copied {
+                let subject = self.normalized_part(&copied);
                 if !self.is_stated_among(&subject, bounded.as_slice()) {
                     bounded.push(subject);
                 }

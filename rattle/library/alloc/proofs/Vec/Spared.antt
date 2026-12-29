@@ -1,0 +1,350 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- `Vec::spared` lends a vector's header as a `Spared<T>`, which owns the whole buffer. Whatever that
+-- ends with, its first `len` slots are full, so they make a vector again.
+from RattleGenerated.Prelude use ThisTarget
+mod Spared {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌≤◌
+use Rattle.alloc.contracts {𝓁} as contracts
+use Rattle.alloc.crate.contracts {𝓁} as private
+use Rattle.alloc.crate.goals {𝓁} as goals
+use Rattle.alloc.crate.private {𝓁} as hidden
+from Rattle.alloc.crate.proofs.Slot.Converting {𝓁} use decoded_padded, held_contents
+from Rattle.alloc.crate.proofs.Slot.Laws {𝓁} use
+    Slots, block_contents, contents_block, padded, padded_length, slots_in, slots_meaning,
+    slots_out
+from Rattle.alloc.crate.proofs.Vec.Laws {𝓁} use
+    OpensVec, Vec, after_header, header_at, opening, put_together, take_apart
+from Rattle.alloc.crate.proofs.Vec.Lent {𝓁} use contents_held, global, held
+from Rattle.alloc.crate.proofs.Vec.Moving {𝓁} use Global
+from Rattle.alloc.crate.proofs.Vec.SparedLayout {𝓁} use
+    AreAlike, as_spared, header_as_spared, spared_as_header
+use Rattle.alloc.crate.src
+use Rattle.alloc.mir as mir
+from Rattle.alloc.specs.Lemmas.Lists {𝓁} use decoded_list
+from Rattle.alloc.specs.Runs use IsRun, run
+from Rattle.alloc.specs.Slots {𝓁} use start_of
+from Rattle.alloc.specs.Vec use header_type
+use Rattle.alloc.specs.Vec as vec
+use Rattle.alloc.types {𝓁} as types
+use Rattle.core.contracts {𝓁} as core
+from Rattle.core.specs.Lemmas.Objects.Tails.Structs use is_struct
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use size_by_model
+from Rattle.core.specs.Lemmas.Threads.Cells {𝓁} use struct_fields
+from Rattle.core.specs.Lemmas.Unsafe.Memory.Slots {𝓁} use AllFull, MayBeSlots, are_slots
+from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use from_fields, slice_parts
+from Rattle.core.specs.Lemmas.Written use to_clause
+from Rattle.core.specs.Unsafe.Slot use contents, filled, vacant
+from Rattle.core.specs.Unsafe.Slot.Owning use decode
+from RattleAssertions.Assertion {𝓁} use Resources, emp, ◌∗◌, ◌⊢◌
+from RattleAssertions.Quantifiers use exists, given
+from RattleAssertions.Shares use whole
+from RattleContracts.Steps use implementing
+from RattleContracts.Steps {𝓁, 𝓁} use leaving
+from RattleDescriptions.DataType {𝓁} use DataType, fields_in, fields_use, owning_fields
+from RattleDescriptions.Derived {𝓁} use arguments_of
+from RattleLanguage.Types use Concrete
+from RattleLanguage.Value use Pointer, Value, aggregate, ptr, to_values
+from RattleOwnership.Alive {𝓁} use alive
+from RattleOwnership.Builtin {𝓁} use HasBuiltins, Mut, ffields
+from RattleOwnership.Ends use Ends
+from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
+from RattleOwnership.Meaning {𝓁} use mean, own, place
+from RattleOwnership.Model use Model, left_of, listed, number, number_of, pair, right_of, unlisted
+from RattleOwnership.Name {𝓁} use Name, concrete_of, name_at
+from RattleOwnership.Observations.Observing use observed
+from RattleOwnership.Place {𝓁} use points
+from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.References use mut, mut_name, mut_now, variant
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Stored.Setting {𝓁} use Defines
+from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
+from RattleOwnership.Tokens use Token
+from RattleOwnership.Values use
+    HasLayout, IsPlace, a_usize, first_value, pointer_of, slice_length, slice_value, values_in
+from RattleSep.Obtaining use learn
+from RattleSep.Places.Fields {𝓁} use fields_points, points_fields
+from RattleSep.Places.Laws {𝓁} use points_place, points_typed
+from RattleSep.Places.Typing use fields_typed, the_variant
+from RattleSep.Statements.Effects {𝓁} use addressing
+from RattleSep.Statements.Steps {𝓁} use assigning, returning, sizing
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Proofs.SepAssertion {𝓁} use
+    add_emp, along, assoc', first, forget, itself, mono, ◌⨾◌
+from RattleSpecs.Proofs.SepObtaining use obtain
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
+from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleStatements.Proofs.DataType {𝓁} use owns_its_fields
+from RattleTypes.Builtin.Mutable {𝓁} use mut_in, mut_open, mut_out, mut_shape
+from RattleTypes.Builtin.Owned {𝓁} use data_unpack, place_in, scalar_in, scalar_out
+from RattleTypes.Lifetime use meet_left
+from RattleTypes.Observing use observed_possible
+from RattleTypes.Slice.Elements {𝓁} use unlisted_listed
+from RattleTypes.Slice.References {𝓁} use mut_onto
+from RattleTyping.Givens {𝓁} use use_among
+from RattleTyping.Proofs.Citations {𝓁} use only_variant
+from native.List use length, length-map, length-take_of_le, map-take, take
+from std.List use List, [], map, ◌++◌, ◌∷◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- ---- Lists of slots
+
+abbrev pub fulls : List Model → List Model
+fulls [] = []
+fulls (pair value _ ∷ rest) = value ∷ fulls rest
+fulls (number _ ∷ rest) = fulls rest
+
+no_more_than : {A : Type 0} (n : ℕ) (slots : List (Option A)) → length (contents (take n slots)) ≤ n
+no_more_than zero _ = omega
+no_more_than (suc _) [] = omega
+no_more_than (suc n) (some _ ∷ rest) = omega (no_more_than n rest)
+no_more_than (suc n) (none ∷ rest) = omega (no_more_than n rest)
+
+fulls_are : (ms : List Model) → AllFull ms → fulls ms ≡ map left_of ms
+fulls_are [] _ = refl
+fulls_are (pair value _ ∷ rest) all i = value ∷ fulls_are rest all i
+fulls_are (number _ ∷ _) all = absurd all
+
+front_filled : {A : Type 0} (list : List A) (spare : ℕ)
+    → contents (take (length list) (filled list ++ vacant spare)) ≡ list
+front_filled [] _ = refl
+front_filled (x ∷ rest) spare i = x ∷ front_filled rest spare i
+
+mod _ {A : Type 0} (f : Ends → Model → A) (π : Ends) where
+  contents_are : (ms : List Model) → contents (map (decode f π) ms) ≡ map (f π) (fulls ms)
+  contents_are [] = refl
+  contents_are (pair value _ ∷ rest) i = f π value ∷ contents_are rest i
+  contents_are (number _ ∷ rest) = contents_are rest
+
+  all_full : (n : ℕ) (ms : List Model)
+      → n ≤ length ms
+      → length (contents (take n (map (decode f π) ms))) ≡ n
+      → AllFull (take n ms)
+  all_full zero _ _ _ = tt
+  all_full (suc _) [] inside _ = absurd (omega only inside)
+  all_full (suc n) (pair _ _ ∷ rest) inside whole = all_full n rest omega omega
+  all_full (suc n) (number _ ∷ rest) _ whole =
+      absurd (omega (whole, no_more_than n (map (decode f π) rest)))
+
+  -- The run that a vector is lent as.
+  lent_run : (ms : List Model) (capacity : ℕ)
+      → run (map (decode f π) (unlisted (listed (padded ms capacity)))) 0 (length ms) ≡ map (f π) ms
+  unfolding run
+  lent_run ms capacity =
+      let spare = capacity - length ms in
+      (λ i.
+        contents
+          (take (sym (length-map ms (f π)) i)
+            ((ap (map (decode f π)) (unlisted_listed (padded ms capacity)) ∙ decoded_padded f π ms spare) i)))
+      ∙ front_filled (map (f π) ms) spare
+
+  is_run : (ms : List Model) (capacity : ℕ)
+      → length ms ≤ capacity
+      → IsRun (map (decode f π) (unlisted (listed (padded ms capacity)))) 0 (length ms)
+  is_run ms capacity fits =
+      let all = unlisted (listed (padded ms capacity)) in
+      let total : length (map (decode f π) all) ≡ capacity =
+        length-map all (decode f π)
+        ∙ ap length (unlisted_listed (padded ms capacity))
+        ∙ padded_length ms capacity fits in
+      (omega only (total, fits), ap length (lent_run ms capacity) ∙ length-map ms (f π))
+
+  -- What the vector ends as.
+  ended_run : (n : ℕ) (ms : List Model)
+      → map (f π) (fulls (take n ms)) ≡ run (map (decode f π) ms) 0 n
+  unfolding run
+  ended_run n ms = sym (contents_are (take n ms)) ∙ ap contents (map-take (decode f π) n ms)
+
+-- ---- The type
+
+abbrev spared : DataType
+spared = hidden.vec-spared-Spared-type mir.vec-spared-Spared
+
+abbrev Spared : Name → Name
+Spared = types.vec-spared-Spared-name
+
+abbrev state : (slots : List Model) (len : ℕ) → Model
+state slots len = variant 0 [ listed slots, number len ]
+
+abbrev slots_of : Model → List Model
+slots_of m = unlisted (left_of (right_of m))
+
+abbrev len_of : Model → ℕ
+len_of m = number_of (left_of (right_of (right_of m)))
+
+-- The values that a vector keeps.
+abbrev kept_by : Model → List Model
+kept_by m = fulls (take (len_of m) (slots_of m))
+
+raw : Ends → Model → Model
+raw _ m = m
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {c : Concrete} {T : Name}
+    (vecs : OpensVec c global T Global)
+    (blocks : Defines types.vec-block-Slots-head.id slots_meaning)
+    (slots : MayBeSlots T)
+    (defines : Defines spared.head.id (owning_fields spared S.declarations))
+    (alike : AreAlike (header_type (concrete_of T)) (concrete_of (Spared T)) (concrete_of (Slots T)))
+    where
+  spared_in : (p buffer : Pointer) (capacity : ℕ) (ms : List Model)
+      → HasLayout (concrete_of (Slot T))
+      → HasLayout (concrete_of (Spared T))
+      → header_at T p buffer capacity (length ms) ∗ mean (vec.contents T buffer capacity ms)
+        ⊢ place (Spared T) (state (padded ms capacity) (length ms)) p
+  spared_in p buffer capacity ms slot_laid laid = by do
+    let len = length ms
+    let s = slice_value (concrete_of (Slots T)) (ptr buffer) (a_usize capacity)
+    let v = as_spared alike (ptr buffer) (a_usize capacity) (a_usize len)
+    from [ "header", "contents" ]
+    facts ← learn [ "contents" ] (for_each λ h. forget ⨾ give h)
+    have [ "header" ] [ "header" ] (
+        fields_points whole p vecs.layout.inner (ptr buffer, (a_usize capacity, (a_usize len, tt)))
+        ⨾ header_as_spared alike whole p (ptr buffer) (a_usize capacity) (a_usize len) laid)
+    typed ← learn [ "header" ] (points_typed _ _ _ _)
+    let (_, (len_typed, _)) =
+        fields_typed (the_variant alike.spared_struct.fields 0 refl) (s, (a_usize len, tt)) typed
+    have [ "contents" ] [ "fields" ] (
+        contents_block (concrete_of (Slots T)) buffer capacity ms (slots slot_laid)
+        ⨾ slots_in blocks T _ s
+        ⨾ add_emp
+        ⨾ mono itself (add_emp ⨾ mono (scalar_in _ (a_usize len)) itself)
+        ⨾ from_fields spared defines (arguments_of (Spared T)) 0
+            [ listed (padded ms capacity), number len ] [ s, a_usize len ] refl
+            λ π. is_run raw π ms capacity facts.0)
+    exact [ "header", "fields" ] (place_in (state (padded ms capacity) len) p v (Spared T))
+
+  -- Whatever a `Spared<T>` ends as, it is a vector.
+  spared_out : (a m : Model) (p : Pointer)
+      → HasLayout (header_type (concrete_of T))
+      → place (Spared T) m p ∗ after_header vecs a p ⊢ place (Vec vecs) (listed (kept_by m)) p
+  spared_out a m p laid = by do
+    from [ "place", "rest" ]
+    v ← obtain "place" itself
+    have [ "place" ] [ "cell", "spared" ] itself
+    typed ← learn [ "cell" ] (points_typed _ _ _ _)
+    let ((s, (l, _)), is, (s_typed, (l_typed, _))) = struct_fields alike.spared_struct.fields typed
+    let args = arguments_of (Spared T)
+    let all = fields_in spared S.declarations args
+    have [ "spared" ] [ "fields", "holds" ] (
+        along (own (Spared T) m) (sym is) ⨾ (owns_its_fields spared defines args).opens m _)
+    (π, holds) ← obtain "holds" (observed_possible _)
+    is_data ← obtain "fields" (data_unpack _ _ m _)
+    have [ "fields" ] [ "slots", "len", "_" ] (
+        along (λ k. mean (ffields (name_at all k) (right_of m) (values_in (aggregate _ 0 (to_values [ s, l ])))))
+          (only_variant _ is_data.in_range))
+    e ← learn [ "len" ] (scalar_out _ _ _)
+    let is_len : l ≡ a_usize (len_of m) = (size_by_model l_typed).0 ∙ ap (λ n. a_usize (number_of n)) e
+    let (is_slice, _) = slice_parts alike.slots_struct.fields s_typed
+    let n = len_of m
+    let ms = slots_of m
+    let inside : n ≤ length ms = omega (holds.0, length-map ms (decode raw π))
+    let are_full = all_full raw π n ms inside holds.1
+    have [ "cell" ] [ "header" ] (
+        along (points _ whole p) (sym is ∙ λ i. aggregate (concrete_of (Spared T)) 0 (to_values [ is_slice i, is_len i ]))
+        ⨾ spared_as_header alike whole p (ptr (start_of s)) (a_usize (slice_length s)) (a_usize n) laid
+        ⨾ points_fields whole p vecs.layout.inner
+            (ptr (start_of s), (a_usize (slice_length s), (a_usize n, tt))))
+    have [ "slots" ] [ "held" ] (
+        slots_out blocks T _ s
+        ⨾ block_contents _ s n slots inside are_full
+        ⨾ contents_held T Global a (start_of s) (slice_length s) (map left_of (take n ms))
+        ⨾ along (held global T Global a (start_of s) (slice_length s)) (sym (fulls_are (take n ms) are_full)))
+    exact [ "header", "rest", "held" ] (
+        put_together vecs a p (start_of s) (slice_length s) n (kept_by m)
+          (sym (ap length (fulls_are (take n ms) are_full) ∙ length-map (take n ms) left_of
+            ∙ length-take_of_le n ms inside)))
+
+  pub lend_spared : (κ : Lifetime) (τ : Token) (m : Model) (v : Value)
+      → HasLayout (concrete_of (Slot T))
+      → HasLayout (concrete_of (Spared T))
+      → τ.lifetime ⊑ κ
+      → let ms = unlisted (mut_now m) in
+        let p = pointer_of v in
+        own (Mut κ (Vec vecs)) m v ∗ alive τ
+        ⇛ given (IsPlace c p × IsPlace (concrete_of (Spared T)) p) (
+            (exists λ (z : ℕ × ℕ).
+              own (Mut κ (Spared T)) (mut z.0 (state (padded ms z.1) (length ms))) (ptr p)
+              ∗ observed λ π. π (mut_name m) ≡ listed (kept_by (π z.0)))
+            ∗ alive τ)
+  lend_spared κ τ m v slot_laid laid lasts = by do
+    let p = pointer_of v
+    let γ = mut_name m
+    let ms = unlisted (mut_now m)
+    begin [ "self", "alive" ]
+    is_mut ← learn [ "self" ] (mut_shape κ (Vec vecs) m v)
+    have [ "self" ] [ "self" ] (
+        mut_out κ (Vec vecs) m v
+        ⨾ mut_in κ (Vec vecs) m (ptr p)
+        ⨾ along (λ n. own (Mut κ (Vec vecs)) n (ptr p)) is_mut)
+    update [ "self", "alive" ] [ "opened", "place" ]
+        (mut_open emp τ (Vec vecs) γ (mut_now m) (ptr p) lasts)
+    is_place ← learn [ "place" ] (for_each λ _. first _ ⨾ points_place _ _ _ _)
+    z ← obtain "place" (take_apart vecs (mut_now m) p)
+    have [ "place" ] [ "header", "rest", "held" ] itself
+    header_place ← learn [ "header" ] (
+        fields_points whole p vecs.layout.inner (ptr z.0, (a_usize z.1, (a_usize (length ms), tt)))
+        ⨾ points_place _ _ _ _)
+    update [ "held" ] [ "contents" ] (held_contents T z.2 z.0 z.1 ms τ (slots slot_laid).laid.inner)
+    have [ "header", "contents" ] [ "spared" ] (spared_in p z.0 z.1 ms slot_laid laid)
+    spared_place ← learn [ "spared" ] (for_each λ _. first _ ⨾ points_place _ _ _ _)
+    update [ "opened", "spared", "rest" ] [ "all" ] (
+        mut_onto emp (after_header vecs z.2 p) κ τ (Vec vecs) γ (ptr p) (Spared T)
+          (state (padded ms z.1) (length ms)) p (λ w. listed (kept_by w))
+          λ w. spared_out z.2 w p header_place.has_layout)
+    ε ← obtain "all" itself
+    have [ "all" ] [ "result", "link", "alive" ] itself
+    finish [ "result", "link", "alive" ]
+        (assoc' _ _ _ ⨾ mono (choosing _ (ε, z.1) itself) itself ⨾ give (is_place, spared_place))
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  pub vec-spared-impl-Vec-T-spared-by_hand : goals.vec-spared-impl-Vec-T-spared
+  vec-spared-impl-Vec-T-spared-by_hand G B x uses _ _ =
+      let T = x.T.name in
+      let used = goals.vec-spared-impl-Vec-T-spared-uses in
+      let has = use_among G B.callees used uses in
+      let K = known_by G B.callees used uses in
+      let defined = has core.slot-Slot-ownership refl in
+      let slots = are_slots T defined (K.has_types core.slot-Slot-head.id _ refl) refl in
+      let blocks = has contracts.vec-block-Slots-ownership refl in
+      let vecs = opening G B used uses global T Global _ refl refl refl in
+      let alike = record {
+        header_struct = is_struct K refl refl;
+        spared_struct = is_struct K refl refl;
+        slots_struct = is_struct K refl refl;
+      } in
+      implementing src.vec-spared-impl-Vec-T-spared [ concrete_of T ]
+        (goal_contract private.vec-spared-impl-Vec-T-spared-contract none B x) K refl refl
+        λ (a, _) τ _ lasts _. do
+          let instance builtins = G.runtime.builtins
+          let κ = a.ghost.0 0
+          let self = left_of a.models
+          let ms = unlisted (mut_now self)
+          let f = x.T.decode
+          have [ "pre" ] [ "self" ] (first _ ⨾ first _)
+          slot_laid ← sizing refl
+          laid ← sizing refl
+          update [ "self", "alive" ] [ "all", "alive" ] (
+              lend_spared vecs blocks slots (has (fields_use spared) refl) alike κ τ self
+                (first_value a.values) slot_laid laid (⊑_trans lasts (meet_left κ _)))
+          places ← obtain "all" itself
+          z ← obtain "all" itself
+          have [ "all" ] [ "result", "link" ] itself
+          addressing refl places.0
+          assigning refl
+          assigning refl
+          addressing refl places.1
+          returning refl
+          leaving [ "result", "link" ] refl (
+              choosing _ (mut z.0 (state (padded ms z.1) (length ms))) (
+                mono itself (
+                  to_clause λ π e. record {
+                    len = sym (length-map ms (f π));
+                    before = lent_run f π ms z.1;
+                    after =
+                        decoded_list (f π) (kept_by (π z.0)) e
+                        ∙ ended_run f π (len_of (π z.0)) (slots_of (π z.0));
+                  })))

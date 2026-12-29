@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! A vector lent as its whole buffer, so that safe code can use its spare room.
+//!
+//! A `size_of` whose result isn't used shows the logic that the type has a layout.
 
 use super::{Header, Vec};
 use super::block::Slots;
 use crate::intrinsics;
+use core::slot::Slot;
 
 /// The buffer of a `Vec<T>`, and how many elements it has. It is laid out as `Header<T>` is.
 #[repr(C)]
@@ -24,6 +27,7 @@ impl<T> Vec<T> {
         ensures before { specs.runs.run result.old.slots 0 result.old.len ≡ self.old }
         ensures after { self.new ≡ specs.runs.run result.new.slots 0 result.new.len }
     {
+        intrinsics::size_of::<Slot<T>>();
         intrinsics::size_of::<Spared<T>>();
         unsafe { &mut *(self as *mut Vec<T> as *mut Header<T> as *mut Spared<T>) }
     }

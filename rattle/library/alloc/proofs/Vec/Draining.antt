@@ -1,0 +1,22 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- `Vec::drain`, which edits the vector's own buffer.
+from RattleGenerated.Prelude use ThisTarget
+mod Draining {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.alloc.crate.needs {𝓁} as needs
+from Rattle.alloc.crate.proofs.Vec.Jumping {𝓁} use in_two
+from Rattle.alloc.crate.proofs.Vec.Slots use runs
+from native.List use drop_left, lengths, take_left
+from std.List use ◌++◌
+
+pub vec-drain-impl-Vec-T-drain-returns-clause-cuts :
+    needs.vec-drain-impl-Vec-T-drain-returns-clause-cuts-goal
+vec-drain-impl-Vec-T-drain-returns-clause-cuts _ known =
+    let (first, last, starts, ends, in_order, inside, picked) = known.range-range.ensures.value in
+    let slots = known.spared.result.old.slots in
+    let len = known.spared.result.old.len in
+    let (front, back, halves) = in_two slots 0 known.range-range.result.start len grind grind grind in
+    let (middle, tail, parts) =
+      in_two slots known.range-range.result.start known.range-range.result.end len back grind grind in
+    (first, last, starts, ends, grind (lengths, take_left, drop_left), grind (lengths, take_left, drop_left))

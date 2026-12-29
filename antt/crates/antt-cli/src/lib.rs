@@ -2232,6 +2232,9 @@ fn tally(run: &ProjectRun) -> Tally<'_> {
             }
             let its = m.verdict_were_its_axioms_accepted();
             if of_a_dependency(m, &project.libraries[lib].name).is_some() {
+                if its == Verdict::AcceptedWithHoles {
+                    amiss.holed_of_dependencies.insert(m.name.as_str());
+                }
                 s.of_deps += 1;
                 s.deps_loaded += usize::from(loaded(m));
                 // its holes are counted here, whether or not it has errors
@@ -2250,6 +2253,9 @@ fn tally(run: &ProjectRun) -> Tally<'_> {
                 continue;
             }
             s.modules += 1;
+            if its == Verdict::AcceptedWithHoles {
+                amiss.holed.insert(m.name.as_str());
+            }
             // a module loaded from its checked artifact (its source and everything beneath it
             // unchanged since the run that wrote the artifact): counted by what it
             // records, its kernel items admitted on trust, nothing of it elaborated; what there is
@@ -2357,10 +2363,11 @@ fn tally(run: &ProjectRun) -> Tally<'_> {
         false => verdict,
     };
     let mut verdict = verdict;
-    if run.full && status == 0 && !project.axioms.is_empty() {
+    if run.full && verdict.builds() && !project.axioms.is_empty() {
         let used = session.axioms_rested_on();
         for name in &project.axioms {
             if !used.iter().any(|a| a.whole_name() == *name) {
+                amiss.unused_axioms += 1;
                 say(format_args!(
                     "{}: unused axiom {name:?} in \"axioms\": take it off the list",
                     project.file.display()
@@ -2788,8 +2795,14 @@ struct Amiss<'m> {
     of_dependencies: std::collections::BTreeSet<&'m str>,
     /// as `own_at_a_limit`, for the same
     of_dependencies_at_a_limit: std::collections::BTreeSet<&'m str>,
+    /// the modules of the libraries that were checked whose verdict was accepted with holes
+    holed: std::collections::BTreeSet<&'m str>,
+    /// as `holed`, for the modules reached in dependencies
+    holed_of_dependencies: std::collections::BTreeSet<&'m str>,
     /// the modules that declare or rest on an axiom which the check does not accept
     over_axioms: std::collections::BTreeSet<&'m str>,
+    /// unused entries in a whole project's axiom allowlist
+    unused_axioms: usize,
     /// the files under a library's source root that are no modules
     no_modules: usize,
     /// the libraries of which nothing was checked: no source root, or no module under it
@@ -2829,6 +2842,9 @@ fn amiss_part(amiss: &Amiss<'_>, passes: bool) -> String {
         (n, 0) => parts.push(format!("{n} at a limit")),
         (n, stopped) => parts.push(format!("{n} at a limit ({})", stopped_early_part(stopped))),
     }
+    if !amiss.holed.is_empty() {
+        parts.push(format!("{} with holes", amiss.holed.len()));
+    }
     // (a library that was checked may be another's dependency: its modules are counted once, as its own)
     let elsewhere = amiss.of_dependencies.difference(&amiss.own).count();
     if elsewhere > 0 {
@@ -2844,11 +2860,22 @@ fn amiss_part(amiss: &Amiss<'_>, passes: bool) -> String {
             "{elsewhere} more at a limit among the dependencies"
         ));
     }
+    let elsewhere = amiss.holed_of_dependencies.difference(&amiss.holed).count();
+    if elsewhere > 0 {
+        parts.push(format!(
+            "{elsewhere} more with holes among the dependencies"
+        ));
+    }
     if !amiss.over_axioms.is_empty() {
         parts.push(format!(
             "{} over an axiom that is not accepted",
             amiss.over_axioms.len()
         ));
+    }
+    match amiss.unused_axioms {
+        0 => {}
+        1 => parts.push("1 unused axiom".to_string()),
+        n => parts.push(format!("{n} unused axioms")),
     }
     if amiss.no_modules > 0 {
         parts.push(no_modules_part(amiss.no_modules));
@@ -4578,6 +4605,7 @@ fn report_project(
         over_axioms,
         no_modules,
         libraries_unchecked,
+        ..
     } = &tally.amiss;
     let mut doc = json!({
         "antt": antt_json(),

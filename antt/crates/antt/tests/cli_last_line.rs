@@ -159,6 +159,14 @@ fn the_last_line_never_reads_as_a_pass_where_the_exit_status_is_not_0() {
             counts: "3 module(s), 2 declaration(s) admitted, 0 not".to_string(),
         },
         Case {
+            tag: "accepted-with-holes",
+            project: ONE_LIBRARY,
+            files: &[("src/A.antt", "pub x : Type 0\nx = ?\n")],
+            args: &["check", "--no-cache", "-j", "1", "--allow-holes", "."],
+            status: 4,
+            counts: "2 module(s), 1 with holes, 0 declaration(s) admitted, 0 not".to_string(),
+        },
+        Case {
             tag: "a-layout-error",
             project: ONE_LIBRARY,
             files: &[("src/A.antt", LAYOUT_ERROR), ("src/B.antt", USES_A), ("src/C.antt", NAT)],

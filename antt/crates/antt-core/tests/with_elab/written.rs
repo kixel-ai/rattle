@@ -227,6 +227,36 @@ fn a_cache_needs_a_project_and_the_same_sources() {
 }
 
 #[test]
+fn axiom_items_can_contain_slashes_but_module_paths_cannot() {
+    let dir = Scratch::new("axiom-name");
+    let project = dir.at("project");
+    dir.put(
+        "project/antt-project.json",
+        r#"{"name":"l","axioms":["l.//-comm"]}"#,
+    );
+    dir.put("project/src/Lib.antt", "axiom pub //-comm : Type 0\n");
+    let into = filled(dir.0.join("project"), dir.at("cache"));
+    ends(&["--project", &project, &into], 1, &["does not name them"]);
+    ends(
+        &[
+            "--project",
+            &project,
+            "--allow-axiom",
+            "l.//-comm",
+            "--strict-axioms",
+            &into,
+        ],
+        0,
+        &["passed"],
+    );
+    ends(
+        &["--project", &project, "--allow-axiom", "l/A.x", &into],
+        2,
+        &["invalid axiom name"],
+    );
+}
+
+#[test]
 fn mount_aliases_are_part_of_the_source_hash() {
     let dir = Scratch::new("project-alias");
     dir.put("dep/antt-project.json", r#"{"name":"base"}"#);

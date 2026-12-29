@@ -11,18 +11,34 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+fn valid_atom(part: &str) -> bool {
+    !matches!(part, "" | "_" | "deriving")
+        && !part.starts_with('?')
+        && !part.chars().any(|c| {
+            c.is_whitespace() || antt_text::lexer::is_forbidden(c) || ",;(){}⦃⦄\"«»@".contains(c)
+        })
+}
+
 pub fn valid_name(name: &str) -> bool {
     name.split('.').all(|part| {
-        !part.is_empty()
-            && !part.starts_with('?')
-            && part != "_"
-            && (!antt_text::atoms::has_a_hole(part) || antt_text::atoms::alternates(part))
-            && !part.chars().any(|c| {
-                c.is_whitespace()
-                    || antt_text::lexer::is_forbidden(c)
-                    || "/\\:,;(){}\"«»@".contains(c)
-            })
+        valid_atom(part) && part != "*" && !part.contains(['/', '\\', ':', antt_text::atoms::HOLE])
     })
+}
+
+/// Only module segments become paths. A final item may be an operator such as ◌/◌.
+/// Core texts can also declare unqualified axioms.
+pub fn valid_axiom(name: &str) -> bool {
+    use antt_text::atoms;
+    let item = match name.rsplit_once('.') {
+        Some((module, item)) if valid_name(module) => item,
+        Some(_) => return false,
+        None => name,
+    };
+    if atoms::has_a_hole(item) {
+        atoms::alternates(item) && atoms::atoms(item).all(valid_atom)
+    } else {
+        valid_atom(item)
+    }
 }
 
 /// A JSON object may repeat a key, even with a different escape. Value would
@@ -129,7 +145,13 @@ impl Sources {
                     {
                         let name = item
                             .as_str()
-                            .filter(|s| valid_name(s))
+                            .filter(|s| {
+                                if key == "axioms" {
+                                    valid_axiom(s)
+                                } else {
+                                    valid_name(s)
+                                }
+                            })
                             .ok_or_else(|| bad("invalid name"))?;
                         if !names.insert(name) || (key == "axioms" && !name.contains('.')) {
                             return Err(bad("duplicate or invalid name"));

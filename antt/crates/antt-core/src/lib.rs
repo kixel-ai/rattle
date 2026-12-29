@@ -146,7 +146,7 @@ fn asked(more: More) -> Result<Asked, Failed> {
                 let names = value()?;
                 let n = if a == "--allow-axiom" { 1 } else { usize::MAX };
                 for name in names.splitn(n, ',') {
-                    if !project::valid_name(name) || name.starts_with('-') {
+                    if !project::valid_axiom(name) || name.starts_with('-') {
                         return Err((2, format!("invalid axiom name {name:?}")));
                     }
                     if !it.allowed.insert(name.to_owned()) {

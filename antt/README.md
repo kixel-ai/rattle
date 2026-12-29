@@ -71,11 +71,10 @@ This repository contains a fast AnTT kernel and a slow AnTT kernel, the latter o
 ```sh
 export ANTT_CACHE_DIR=$(mktemp -d)
 antt check src
-antt-core --show NAME $ANTT_CACHE_DIR
+antt-core --project . --show NAME $ANTT_CACHE_DIR
 ```
 
-Here `NAME` is the fully qualified name of a definition, such as `std.Nat.add_comm`. `antt-core` rechecks the core terms that `antt check` wrote, using the slow kernel by default, and prints the elaborated form of the transitive closure of `NAME`'s type, so that you can check it against the intended statement. Note that:
-- `antt-core` does not read the project file, so any native extensions and axioms that the project uses must be passed to it via `--allow-native-ext` and `--allow-axioms`. See [the reference](docs/core-checker.md).
+Here `NAME` is the fully qualified name of a definition, such as `std.Nat.add_comm`. `antt-core` rechecks the core terms that `antt check` wrote, using the slow kernel by default, and prints the elaborated form of the transitive closure of `NAME`'s type, so that you can check it against the intended statement. `--project .` makes it verify source provenance. Native extensions and axioms must still be passed explicitly with `--allow-native-ext` and `--allow-axioms`, because the core checker does not use those project-file settings. See [the reference](docs/core-checker.md).
 - We intentionally do not pass `--interfaces` or `--recheck-links` to `antt` above, since doing so pulls in so-called interface files (as used by Rattle's Bazel integration) that act as another sort of cache.
 
 See [the overview](docs/overview.md) for a more detailed description of the trusted base and a comparison with other proof assistants.

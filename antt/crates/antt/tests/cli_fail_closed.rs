@@ -142,8 +142,13 @@ fn only_a_whole_project_can_reject_an_idle_entry() {
     project["axioms"] = serde_json::json!(["lib.gone"]);
     room.put(CONFIG, &project.to_string());
     room.run(&["check", FILE], 0);
-    assert!(room.run(&["check", "."], 1).contains("unused axiom"));
+    assert!(room.run(&["check", "."], 1).contains(", 1 unused axiom,"));
     assert!(room.run(&["report", "."], 1).contains("rejected:user"));
+    room.put(FILE, "x : Type 1\nx = ?\n");
+    assert!(
+        room.run(&["check", "--allow-holes", "."], 1)
+            .contains(", 1 with holes, 1 unused axiom,")
+    );
 }
 
 #[cfg(unix)]

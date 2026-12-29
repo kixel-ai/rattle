@@ -205,7 +205,7 @@ def _publish(ctx, linked):
     executable = ctx.actions.declare_file(ctx.label.name)
     ctx.actions.run_shell(
         # A symbolic link would lead to the next build's file before that one is proved.
-        command = 'cp "$1" "$2"',
+        command = '/bin/cp "$1" "$2"',
         arguments = [linked.path, executable.path],
         inputs = [linked],
         outputs = [executable],

@@ -2,9 +2,9 @@
 
 ## Goal
 
-Lower `core::sync::atomic`'s `fetch_and`, `fetch_or`, `fetch_xor`, `fetch_nand`, `fetch_min`, and `fetch_max` across `AtomicU8..U64`, `AtomicI8..I64`, `AtomicUsize`, `AtomicIsize`, and `AtomicBool` (bitwise ops) directly to MIR's already-modeled `Intrinsic::Fetch` operations instead of compare-exchange retry loops in [`rattle/library/third_party/rust/core/src/sync/atomic/updates.rt`](/rattle/library/third_party/rust/core/src/sync/atomic/updates.rt#L130-L223), unlocking direct LLVM `atomicrmw` lowering in `kixel-ai/rattle2`'s `mir2llvm` and eliminating redundant CAS loops on `x86_64`, with zero new axioms.
+Lower `core::sync::atomic`'s `fetch_and`, `fetch_or`, `fetch_xor`, `fetch_nand`, `fetch_min`, and `fetch_max` across `AtomicU8..U64`, `AtomicI8..I64`, `AtomicUsize`, `AtomicIsize`, and `AtomicBool` (bitwise ops) directly to MIR's already-modeled `Intrinsic::Fetch` operations instead of source-level compare-exchange retry loops in [`rattle/library/third_party/rust/core/src/sync/atomic/updates.rt`](/rattle/library/third_party/rust/core/src/sync/atomic/updates.rt#L130-L223), unlocking direct single-instruction LLVM `atomicrmw` lowering in `kixel-ai/rattle2`'s `mir2llvm` and letting Rattle's single-thread `passes/atomics` pass rewrite them to plain loads/stores on single-threaded programs (while verified multithreaded x86-64 codegen keeps its proved `cmpxchg` retry lowering per [`rattle/compiler/backend/refinement/DETAILS.md:103`](/rattle/compiler/backend/refinement/DETAILS.md#L103)), with zero new axioms.
 
-Non-goals: weakening `Ordering::Relaxed` to `monotonic` or changing `fence` semantics (owned by [`/quest/m2/relaxed-atomics-and-direct-rmw.md`](/quest/m2/relaxed-atomics-and-direct-rmw.md)), altering MIR `can_fetch` semantics (already modeled for all six operations), or changing `fetch_update` / `try_update` user-closure CAS loops.
+Non-goals: weakening `Ordering::Relaxed` to `monotonic` or changing `fence` semantics (owned by [`/quest/m2/relaxed-atomics-and-direct-rmw.md`](/quest/m2/relaxed-atomics-and-direct-rmw.md)), adding new x86-64 `LOCK AND`/`OR`/`XOR` instructions or changing `LockedOp` / x86-64 refinement for multithreaded `fetch` loops, altering MIR `can_fetch` semantics (already modeled for all six operations), or changing `fetch_update` / `try_update` user-closure CAS loops.
 
 ## Plan
 

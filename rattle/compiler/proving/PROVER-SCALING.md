@@ -45,7 +45,6 @@ quest gate bazel build //compiler/proving/proof-terms/tests/examples/markers/poi
 quest gate bazel test //compiler:proved //compiler:verdicts
 ```
 
-The first two commands pass with the rebuilt compiler. The compiler proof run
-covers 307 tests and is recorded in the PR validation when it completes. The
+The first two commands pass with the rebuilt compiler. The compiler proof run covers 307 tests, all of which pass with the rebuilt compiler. The
 conditional `Copy` regression has defining-crate, cross-crate, and reference
 control cases and reproduces anthropics/rattle#1795.

@@ -184,7 +184,8 @@ All 21 `pub ruleset`s across `rattle/library/*/specs/` (usable as `default_tacti
 | `joining`, `growing`, `removing`, `deduplicating`, `zeroing` | `Rattle.alloc.specs.Lemmas.Rules` | Targeted `Vec`/list rewrite sets (`++`, `drop`, `take`, `set`, `replicate`) |
 | `with_maps` | `Rattle.std.specs.Lemmas.Lookups` | `with_lists` + `default_hasher`, `HashMap`/`HashSet` lookups |
 | `bytes` | `Rattle.std.specs.Lemmas.Streams` | Full `take`/`drop`/`++` rewrite suite for byte slices and I/O streams |
-| `in_core`, `in_alloc`, `in_std`, `in_parts` | `Rattle.{core,alloc,std,os}.specs.Lemmas.Threadless` | `Send`/`Sync` by-hand proofs over library formulas |
+| `in_core` | `Rattle.core.specs.Lemmas.Threads.Threadless` | `Send`/`Sync` by-hand proofs over `core` formulas |
+| `in_alloc`, `in_std`, `in_parts` | `Rattle.{alloc,std,os}.specs.Lemmas.Threadless` | `Send`/`Sync` by-hand proofs over `alloc`/`std`/`os` formulas |
 
 High-value combinator lemma libraries beyond rulesets:
 

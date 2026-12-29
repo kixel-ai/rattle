@@ -21,7 +21,7 @@ A file is a module only if its parent names it: `pub mod Foo` in `src/Lib.antt` 
 ```
 antt check --allow-holes src/Foo.antt   # while working: goals and errors of one file
 antt check src                          # to finish: exit 0 means no hole and no error
-antt check --no-advice src              # faster negative tests (skips repair trials)
+antt check --no-advice src/Foo.antt     # faster negative test on one file (skips repair trials)
 antt info src/Foo.antt:12:7             # goal of a hole, type of a name, minimized `simp` list
 antt info src/Foo.antt:12:7-12:20       # type of an arbitrary subexpression span
 antt info src/Foo.antt                  # compute & verify source edits filling all `_`/implicits
@@ -245,7 +245,7 @@ A `where` helper needs a signature, takes no `unfolding` line or `abbrev`, and c
 1. If the refusal shows a `?N`, write that argument.
 2. Read the two types that it was comparing. If they should be equal, prove it as a lemma at variables and rewrite: `refl` computes both sides.
 3. Shorten the `unfolding` line, and move long `where` helpers to the top level.
-4. If a tactic "broke off" or "stopped at its own limit", give it less: `only (…)`, lemmas with arguments, a step stated as a lemma, or `let s = s.field in omega` to shadow a large record. `steps n` at the end of a call adjusts the tactic's budget: below the default (4M) it scales split/instance bounds down (which can rescue `grind` from instance blowup, though it drops its last tries), and above 4M it scales bounds up. Use `antt report` to pinpoint which phase or tactic spent steps.
+4. If a tactic "broke off" or "stopped at its own limit", give it less: `only (…)`, lemmas with arguments, a step stated as a lemma, or `let s = s.field in omega` to shadow a large record. `steps n` at the end of a call sets the tactic's step budget: `grind` and `grind_qf` default to 4,000,000 (lowering `n` below 4M shrinks split/instance bounds and can rescue `grind` from instance blowup, while raising above 4M scales bounds up), whereas `omega`, `simp`, `search`, `rw`, and `cc` default to 10,000,000 — for those, only raise `n` above 10M (smaller values end sooner and drop their last tries). Use `antt report` to pinpoint which phase or tactic spent steps.
 5. Raise `--step-limit N` only if the cost grows in proportion to the input. It rechecks the imports.
 6. Don't compute on an indexed value that `subst` or `rw` has moved.
 

@@ -649,6 +649,7 @@ It does not reach a child file, nor a module that `M` passes on without argument
 An `unfoldable pub from` line lists only names that can be unfolded; the others go on a line without the mark.
 
 `mod X (params) where`, with declarations indented below it, is a named block.
+On its first opening a brace with no type, `{u}`, is a level, so a name in ASCII letters is refused there: write `{u : P}` for an implicit parameter and `{u ≥ 0}` for a level. `{ℓ}` needs neither.
 Below it write `X.f`, or bring names back with `from X use f`; so too its instances, which are not looked up outside it until a line names them.
 Another file brings the block by `use lib.M.X`, also where it has the type `X` by `from lib.M use X`.
 In all its openings a name means one thing: what a later opening declares hides an outer name in the earlier ones too, a library or a child of that name included (write `package.`).

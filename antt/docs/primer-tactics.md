@@ -24,6 +24,9 @@ A call runs apart from its declaration: its work does not spend the declaration'
 (The calls of one `first_of` share what they compute.)
 But where an instance takes a variable that the call cannot name, such as a hidden one, the call is made again, and the declaration pays for the run that was broken off.
 To a call, `let h : T = ? in` binds a hypothesis `h`.
+`search`, `grind`, `grind_qf` and `assumption` prove, and choose no data: at a goal that may have two different elements each refuses at once, "the goal may carry data".
+Such are `ℕ`, `A ⊎ B`, `(n : ℕ) × P n`, a variable `A : Type 0`, `F n` for an unknown `F`, and `x ≡ y` in a type that is not known to be a set. An order, `⊥`, a negation, and an equation of numbers are not.
+Write the term there. Where any element serves, `choose_search`, `choose_grind`, `choose_grind_qf` and `choose_assumption` are the same tactics without that check; what is said of the four below about data holds for these.
 No tactic chooses a `_` or a left-out argument from outside its call, as `{n}` of `f` in `f (λ p. rw p)`: write the one that the refusal names.
 (But the last term of `rw e t`, checked at what the call left, may solve one.)
 Give the call less to do: list the lemma that is meant, state the step in between, or write the term.
@@ -451,7 +454,7 @@ An operator after a call ends it: `rw p ∙ q` is `(rw p) ∙ q`. One that begin
 
 ```antt
 t6 : (P : ℕ → Type 0) (step : (n : ℕ) → P n → P (suc n)) (base : P zero) → P (suc (suc zero))
-t6 P step base = search
+t6 P step base = choose_search
 
 t7 : (a b : ℕ) → a ≡ b → some a ≡ some b
 t7 a b p = search some_path
@@ -778,7 +781,7 @@ A refusal names up to twelve parts that are left, but none after one that a late
 t13 : (P : ℕ → Type 0) (n : ℕ)
     → P n × (P zero × n ≡ zero)
     → (P (suc n) → n ≡ zero × P (suc n)) × n ≡ n
-t13 P n c = assumption
+t13 P n c = choose_assumption
 ```
 
 ### `first_of (c₁, …, cₙ)`: the next call, if one is refused
@@ -806,7 +809,7 @@ Else it is the first, passing over an `omega` or `hlevel` that does not read the
 As a rule a line that begins "also tried" names each other call that stopped at a limit of its own.
 The calls share what they compute: a later call may pass only after an earlier one, or fail after it.
 If a call passes alone, put it first: it passes there too, unless a blank is open around it, or the list of a later call is refused, which is read without making that call.
-The first call that passes gives the term, so at data put first the call that you mean: `grind` may make up a value, or take `none`.
+The first call that passes gives the term, so at data put first the call that you mean: `choose_grind` may make up a value, or take `none`.
 Each refused entry makes its last tries before the next, which may cost `grind` a million steps and more.
 So put cheap calls first, `first_of (cc, grind)`, or give a call that is meant to fail fast a small `steps n`, which drops its last tries.
 

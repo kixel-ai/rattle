@@ -109,9 +109,9 @@ No command prints what a clause resolves to, and an open goal repeats the clause
 
 ### Contracts that mislead
 
-The compiler accepts each of these with no warning. They are easy to write by accident:
+The compiler accepts most of these with no warning. They are easy to write by accident:
 
-- A constant's or a parameter's name in a pattern binds a variable, so `Some LIMIT` matches any `Some`. Write `result ≡ Some types.LIMIT`. A misspelled constructor after the first case binds one too, in a clause or in `specs/`, and AnTT's warning isn't shown. So does a variant's own name inside a pattern, if its type is one of the recursive types whose fields clauses can't see. For a `Json` that recurs through a map, `Some Null` matches any `Some`.
+- A constant's or a parameter's name in a pattern binds a variable, so `Some LIMIT` matches any `Some`. Write `result ≡ Some types.LIMIT`. A misspelled constructor binds one too. AnTT refuses that in a clause or in `specs/` where the name is unused and near a constructor's, but not a name that is used or spelled quite otherwise. So does a variant's own name inside a pattern, if its type is one of the recursive types whose fields clauses can't see. For a `Json` that recurs through a map, `Some Null` matches any `Some`.
 - A variant's name, alone or as `Color::Red`, binds a variable too wherever the value isn't that enum itself, such as a reference, a cell, a wrapper or a type parameter. So `Some Color::Red` matches any `Some` of an `Option<&Color>`.
 - A literal with a suffix, a sign or quotes also binds a variable, so `Some 1u8`, `Some -1` and `Some 'a'` each match any `Some`. So does a constructor of AnTT's that isn't in scope, such as `zero`.
 - In a `let`'s pattern, `Hue::Warm` or `1u8` binds a variable too, so `let (Hue::Warm , n) = result` tests nothing, and nor does `let Warm = result`. An operator with no spaces around it is part of a name, so the pattern `x∷[]` is one variable, which matches any list, and so is `n+1`.

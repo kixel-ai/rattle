@@ -24,11 +24,29 @@ impl Write for Full {
     }
 }
 
+struct RejectEmpty;
+
+impl Write for RejectEmpty {
+    fn write_str(&mut self, text: &str) -> fmt::Result {
+        if text.is_empty() { Err(fmt::Error) } else { Ok(()) }
+    }
+}
+
+struct Empty;
+
+impl fmt::Display for Empty {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("")
+    }
+}
+
 fn literal(arguments: Arguments<'_>) -> Option<&'static str> {
     arguments.as_str()
 }
 
 fn main() {
+    // Both literals are nonempty, so only the formatted value can trigger the error.
+    assert!(write!(RejectEmpty, "a{}b", Empty).is_err());
     let mut text = String::from("a");
     let number = 7;
     println!("{:?}", fmt::write(&mut text, format_args!("b{number}c{:>3}", "d")));

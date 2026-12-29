@@ -20,6 +20,12 @@ sync-mutex-condvar-timed-impl-Condvar-wait_timeout_while _ = record {
   loop-condition = λ now. now.guard.debt.is_owed ≡ false;
 }
 
+abbrev pub sync-barrier-impl-Barrier-wait : given.sync-barrier-impl-Barrier-wait-given
+sync-barrier-impl-Barrier-wait = record {
+  loop-round = λ now. now.round.debt.is_owed ≡ false;
+  loop-round-2 = λ now. now.round.debt.is_owed ≡ false;
+}
+
 abbrev pub thread-scoped-impl-Scope-env-defer :
     (generics : _) → given.thread-scoped-impl-Scope-env-defer-given generics
 thread-scoped-impl-Scope-env-defer _ = record { prepare-ghosts = record { may_panic = true } }

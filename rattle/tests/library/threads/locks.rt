@@ -15,6 +15,21 @@ static PAIR: RwLock<(u32, u32)> = RwLock::new((0, 0));
 static TOTAL: Mutex<u32> = Mutex::new(0);
 
 fn main() {
+    assert!(Barrier::new(1).wait().is_leader());
+    // More callers than places. A fast caller can arrive while another group is still leaving.
+    let shared = Barrier::new(3);
+    let winners = AtomicUsize::new(0);
+    thread::scope(|scope| {
+        for _ in 0..9 {
+            scope.spawn(|| {
+                if shared.wait().is_leader() {
+                    winners.fetch_add(1, Relaxed);
+                }
+            });
+        }
+    });
+    assert_eq!(winners.load(Relaxed), 3);
+
     let barrier = Barrier::new(3);
     let (arrived, leaders) = (AtomicUsize::new(0), AtomicUsize::new(0));
     thread::scope(|scope| {

@@ -73,6 +73,7 @@ pub trait Display {
               | Some text ↦ specs.fmt.WritesSome (λ it. Some it) (λ _. Some false) text f.old f.new result
             ]
         }
+        ensures passes { specs.fmt.Passes (λ _. Some false) f.old f.new result }
     {
         self.fmt_to(f)
     }
@@ -85,6 +86,7 @@ pub trait Display {
               | Some text ↦ specs.fmt.WritesSome W-Write.written W-Write.failed text f.old f.new result
             ]
         }
+        ensures passes { specs.fmt.Passes W-Write.failed f.old f.new result }
     {
         let (options, depth, is_at_line_start) = (f.options, f.depth, f.is_at_line_start);
         if let Some(out) = f.out.string_for_fmt() {
@@ -165,7 +167,8 @@ pub trait Debug {
     ghost shows: { specs.debug.Stated fmt_gives } = { specs.debug.unstated fmt_gives };
 
     fn fmt(&self, f: &mut Formatter<'_>) -> Result
-        ensures { fmt_gives self.now f.old result f.new };
+        ensures { fmt_gives self.now f.old result f.new }
+        ensures passes { specs.fmt.Passes (λ _. Some false) f.old f.new result };
 }
 
 macro_rules! notations {
@@ -180,7 +183,8 @@ macro_rules! notations {
                         None ↦ ⊤
                       | Some text ↦ specs.fmt.WritesSome (λ it. Some it) (λ _. Some false) text f.old f.new result
                     ]
-                };
+                }
+                ensures passes { specs.fmt.Passes (λ _. Some false) f.old f.new result };
         }
     )*};
 }

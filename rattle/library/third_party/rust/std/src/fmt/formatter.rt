@@ -228,7 +228,7 @@ impl<W: Write> Formatter<'_, W> {
     pub fn write_str(&mut self, text: &str) -> Result
         ensures { specs.fmt.Writes W-Write.written W-Write.failed text.now self.old self.new result }
     {
-        if self.depth == 0 {
+        if self.depth == 0 || text.is_empty() {
             return self.out.write_str(text);
         }
         self.put_each(text, text.len())
@@ -256,14 +256,11 @@ impl<W: Write> Formatter<'_, W> {
         outcome
     }
 
-    /// The writer isn't called for an empty text.
+    /// Pass even empty pieces to the writer, which may fail on any call.
     #[inline]
     pub(super) fn write_any(&mut self, text: &str) -> Result
         ensures { specs.fmt.Writes W-Write.written W-Write.failed text.now self.old self.new result }
     {
-        if text.is_empty() {
-            return Ok(());
-        }
         self.write_str(text)
     }
 

@@ -160,8 +160,8 @@ The guide's `pub from .. use auto as default_tactic` is the same as a rule set o
 - A loop is named after its `for` variable, or the first variable in its condition. A label names it instead: `'scan: while` gives the field `scan`.
 - Over a slice or a `Vec`, `now.x-iterator` is the list of what `for x in` has left. Such loops are the easiest to prove, with a spec that recurs on the list. Over `a..b` there are `now.i` and `now.i-end`. For loops over indices, a spec in terms of `get_or` or `take i` fits better.
 - In total code, a `while` or a `loop` also needs `loop-i-measure`. A `for` usually doesn't.
-- A `&` variable is `now.xs.now` in an invariant, but `now.xs` in a measure. For a `&mut`, `now.v.old` is its current value, `now.args.v.old` its value on entry to the function, and a measure sees `now.v`.
-- A loop keeps only what its invariant says. Include bounds such as `now.low ≤ now.high`, lengths that stay the same, and a changed struct's own invariant.
+- A `&` variable is `now.xs.now` in an invariant, but `now.xs` in a measure. For a `&mut`, `now.v.old` is its current value, `now.args.v.old` its value on entry to the function, `now.v-initial` its value on entry to the loop (for any variable changed by the loop), and a measure sees `now.v`.
+- A loop keeps only what its invariant says. Include bounds such as `now.low ≤ now.high`, lengths that stay the same, and a changed struct's own invariant. For a measure that depends on generic `&mut` end values, give `f-loop-i-bound`; for a single loop under a leveled lock in a partial function, give `f-loop-i-measure`.
 - If `self`'s type has a `Model`, its fields are `now.fields_of-self.n`. The model's `λ` names every field, in order. A method's names start with `impl-TYPE-`.
 - A total recursive `f` needs `abbrev pub f-size` here. To drop a recursive type in total code, mark it `#[derive(Drop)] #[total]` and give `T-impl-Drop-drop-size`. Copy `rattle/tests/programs/separate/c`.
 - A generic function takes its generics first: `abbrev pub f {𝓁} : (g : _) → f-given {𝓁, _} g`.
@@ -191,15 +191,16 @@ below-append limit (x ∷ xs) ys = grind (append_assoc, below-append limit xs ys
 
 | For | Add to the rule set, or to a call of `grind` | From |
 |---|---|---|
-| `get_or`, push and pop, `==` on slices | `with_elements`, `with_lists` | `Rattle.core.specs.Lemmas.Auto` |
+| `get_or`, push and pop, `==` on slices, generic clones | `with_elements`, `with_lists`, `with_exact_clones` | `Rattle.core.specs.Lemmas.Auto` |
 | `1 << k` | `with_powers` | The same |
 | `get_or` of `++`, `take`, `drop`, `set` | `elements`, `lengths` | `native.List` |
 | `get_elem?` of those, loops over indices, swaps | `at_front`, `at_back`, `at_take`, `at_set_same`, `at_set_other`, `take_next`, `drop_next`, `swap_permutes` | The imports above |
 | One bit of a word (`test_bit`), masks | `digit_laws`, `bit_laws` | `native.Bits` |
-| Iterator adapters and `collect` | `with_iterators` | `Rattle.alloc.specs.Lemmas.Collecting` |
+| Iterator chains (`collect`, `fold`, `find`, `any`, `all`) | `with_iterators` (`alloc`) or `Listing` combinators (`core`) | `Rattle.alloc.specs.Lemmas.Collecting`, `Rattle.core.specs.Lemmas.Traits.Listing` |
 | Hash maps | `with_maps` | `Rattle.std.specs.Lemmas.Lookups` |
 | SIMD lanes | `lanes` | `Rattle.core.specs.Lemmas.Numbers.Simd` |
 | Signed division | `signed` | `Rattle.core.specs.Lemmas.Numbers.Integers.Signed` |
+| Byte slices / I/O streams, `Vec` edits | `bytes`, `joining`, `growing`, `removing`, `deduplicating`, `zeroing` | `Rattle.std.specs.Lemmas.Streams`, `Rattle.alloc.specs.Lemmas.Rules` |
 
 Look for a lemma before you prove one. [references/lemmas.md](references/lemmas.md) lists those on lists, bits and floats, and this finds others:
 
@@ -213,10 +214,10 @@ A library function's contract is in its source, as in `grep -Rn -A6 'fn swap' ra
 
 - A struct, an enum, a type parameter, a closure parameter or a `dyn` can't go out of scope unless it is `Drop` or `Copy`. Write `#[derive(Drop)]`, `T: Drop`, `impl Fn(u8) + Drop` and `Box<dyn S + Drop>`.
 - `+`, `[i]`, `as` and float operators are goals, and nothing checks them at run time.
-- Iterator chains, closures that capture `&mut`, `dyn`, `Cell` and match guards are hard to prove things about. Use `for` loops, generics, `&mut` and plain arms.
-- Raw pointers need a proof by hand, which is much more work. Where you can choose, use indices, `split_at_mut`, `Simd`, `std::slot` (`Slot`, and `Slots` on the heap) or the library's collections. Where you can't, label one block and give `f-LABEL` in `Invariants.antt`, since a label alone does nothing.
-- An impl can't add clauses. Put them on the trait, over a `ghost` member.
-- `println!` needs `#[unconfined]`, and then `main` can promise nothing. Put the contract on a function that it calls, or copy `cat` below.
+- Plain `Cell`/`RefCell`/`OnceCell`/`Mutex` are opaque in contracts, and closures that capture `&mut`, `dyn` with non-default ghosts, and match guards are harder to prove. Use `KeyedCell`/`KeyedOnce`/`KeyedMutex`/`Seen` for keyed interior mutability, `with_iterators` or `Listing` (or `for` loops) for iterators, and generics or `&mut` where simpler.
+- Raw pointers need a proof by hand, which is much more work. Where you can choose, use indices, `split_at_mut`, `Simd`, `std::slot` (`Slot`, `Slots`, `with_slots`), `alloc::Gap`, or the library's collections. Where you can't, label one block (`f-LABEL`), use a hybrid `f-CALL*-rest` proof for a single starred call, or write `f-by_hand`.
+- An impl can't add clauses. Put them on the trait, over a `ghost` member (or supply/override ghost members in `specs/Impls.antt`).
+- `println!` needs `#[unconfined]`, so `main` can't be `#[total]` or have an `ensures` (though it may still restrict effects with `limited_to`). Put functional contracts on a helper, or copy `cat` below.
 - A name in a clause's pattern binds a variable, so `Some LIMIT ↦ ..` matches anything. Write `result ≡ Some types.LIMIT`.
 
 A contract can be too weak and still prove. Cover each case of the result and the new state, then break the body on purpose and check that the build refuses it.
@@ -241,7 +242,9 @@ A contract can be too weak and still prove. Cover each case of the result and th
 | For | Read |
 |---|---|
 | A message that you don't understand | [references/errors.md](references/errors.md) |
+| Advanced contracts, ghost state, prover hooks, tools | [references/advanced.md](references/advanced.md) |
 | A large program, or fast code under a simple spec | [references/large.md](references/large.md), before you write code |
+| Float solvers (`Solve.{Rat,Real}`) and symbolic error tracking | `rattle/logic/floats/README.md` |
 | How goals and facts are named | `rattle/compiler/proving/derivation/README.md`: Goals, Answers, What a goal knows |
 | Each clause, traits, hidden parts, levels | `rattle/docs/REFERENCE.md`, then `rattle/compiler/proving/statements/README.md` |
 | "no proof can be generated yet" | `rattle/compiler/proving/proof-terms/README.md`: What is unsupported |

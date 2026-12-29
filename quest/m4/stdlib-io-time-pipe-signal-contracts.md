@@ -36,7 +36,7 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#94`): ✅ open `signalfd4` wit
 ## Related
 
 - https://github.com/kixel-ai/rattle/issues/93 - folded `core::future::PollFn` `ghost reaches` from `#93` here
-- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](/quest/m4/proved-stdlib-contracts-and-condvar-timeout.md) - PR `#32` handles `Pending::poll`
+- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](https://github.com/kixel-ai/rattle/pull/32) - PR `#32` handles `Pending::poll`
 - [Replace raw-u32 fd APIs with BorrowedFd, type os::linux buffers, and separate LoggedFile](/quest/m4/typed-fd-apis-and-linear-logged-files.md) - moves `std::io::{read, write}` to `BorrowedFd<'_>` usable directly on `PipeReader`/`PipeWriter` via `as_fd()`
 - [Complete stdlib slot, slice, Vec::try_with_capacity, arena::local::Bump, and Zeroable ergonomics](/quest/m4/stdlib-slot-slice-vec-and-arena-ergonomics.md) - sibling `m4` stdlib quest from `#94`
 - [Expose rattle interpret --unreliable and opt-in Bazel --notes forwarding](/quest/m2/cli-interpret-unreliable-and-bazel-notes.md) - sibling `m2` CLI/Bazel quest from `#94`

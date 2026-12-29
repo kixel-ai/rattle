@@ -1,0 +1,29 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+# antt's program with the image's allocator and memory functions, which ../train.sh counts with.
+# A profile names functions by symbols that hash a crate's path, its dependencies and its Cargo profile.
+# So `antt` is at the same place as in ../Cargo.toml, and the profile below has to be equal to that one's.
+
+cargo-features = ["trim-paths"]
+
+[package]
+name = "training"
+edition = "2024"
+
+[[bin]]
+name = "training"
+path = "main.rs"
+
+[dependencies]
+antt-cli = { path = "antt/crates/antt-cli" }
+
+[workspace]
+exclude = ["antt"]
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+trim-paths = "all"
+overflow-checks = true
+package.antt-appendvec.debug-assertions = true

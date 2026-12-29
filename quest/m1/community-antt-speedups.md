@@ -4,7 +4,7 @@
 
 Port and benchmark three self-contained, Apache-2.0 community AnTT speedups that are absent from `origin/perf`—[`anthropics/rattle#105`](https://github.com/anthropics/rattle/pull/105) (`antt/judge` fast leaf-set comparison for reordered conjunctions/disjunctions), [`anthropics/rattle#98`](https://github.com/anthropics/rattle/pull/98) (`antt-appendvec` precomputed index tier boundaries), and `openrattleorg#488` (SCC-split mutual blocks + parallel built-in prelude loading at `-j >= 2` in `antt-elab`)—with zero soundness regressions, preserved `overflow-checks = true`, and matched before/after benchmarks on `x86_64-linux` and `aarch64-linux`.
 
-Non-goals: relaxing AnTT kernel/step limits, duplicating profiler-driven optimizations in [`/quest/m1/antt-proving-hotspots.md`](/quest/m1/antt-proving-hotspots.md), or modifying Rattle compiler MIR/codegen passes.
+Non-goals: relaxing AnTT kernel/step limits, duplicating the profile-guided build of PR `#19`, or modifying Rattle compiler MIR/codegen passes.
 
 ## Plan
 
@@ -22,10 +22,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ land these three community A
   - Record full Apache-2.0 provenance (source repo, PR/commit SHA, original author, local changes) in commit messages.
   - Capture paired before/after wall-clock and peak-RSS measurements on `antt check` (`antt/lib`, `antt/port/seplogic`, `rattle/logic`) and `rattle/library/{core,alloc,std}`, confirming no regression on single-threaded or warm-cache runs.
   - Run `quest test` (`antt-tests`, `bootstrap-static`, `reference-check`), rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`), and confirm `rattle/library/core..std`, `//compiler:proved`, and `//compiler:verdicts` pass with zero new axioms.
-
-## Related
-
-- [Profile AnTT proving bottlenecks and land top cache/elaborator speedups](/quest/m1/antt-proving-hotspots.md) - sibling `m1` AnTT performance work (active PR `#19`); coordinate or rebase cleanly if both touch `antt-elab`
 
 ## Hosts
 

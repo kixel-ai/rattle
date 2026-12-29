@@ -19,7 +19,7 @@ use antt::{Fields, Location, Module, Term};
 use base::ItemPath;
 use goals::{Library, instances, linking};
 use limits::CompilationConfig;
-use quote::cite;
+use quote::{cite, nil};
 use statements::{Named, apply_all, list};
 
 /// An item of one of `RattleStatements.Linking`'s modules.
@@ -131,13 +131,18 @@ pub fn is_verified(
     if host.has_routines {
         // By `refl` alone, each function would be sought in the list of stand-ins.
         let code = cite("RattleGuarantees", "Crates", "all_code").apply(linked_code(host));
-        proof.push(
-            "are_only_called",
-            apply_all(
+        if host.has_imports {
+            // Imported methods have MIR adapters. Only machine code needs direct calls.
+            let indexed = cite("RattleSwapping", "Linking", "indexed").apply(own("routines"));
+            let direct = cite("RattleSwapping", "Linking", "PointsPast").apply(indexed).apply(code);
+            by_refl(program, "are_only_called", direct);
+        } else {
+            let direct = apply_all(
                 cite("RattleSwapping", "Linking", "are_only_called"),
                 vec![stand_ins(), code, linking("refl")],
-            ),
-        );
+            );
+            proof.push("are_only_called", direct);
+        }
     }
     proof.into_record()
 }
@@ -225,6 +230,11 @@ fn own(name: &str) -> Term {
 }
 
 #[never_panics]
+fn routines(host: &Host) -> Term {
+    if host.has_routines { own("routines") } else { nil() }
+}
+
+#[never_panics]
 fn on_linux(definition: Term, host: &Host) -> Term {
     let limits = host.limits;
     let (linux, known) = if host.starts_children {
@@ -239,9 +249,9 @@ fn on_linux(definition: Term, host: &Host) -> Term {
         )
     };
     let mut known = known.apply(quote_limits(limits));
-    if host.has_routines {
+    if host.has_stand_ins() {
         let knowing = cite("RattleSwapping", "Linking", "knowing_routines");
-        known = apply_all(knowing, vec![own("routines"), known, linking("refl")]);
+        known = apply_all(knowing, vec![routines(host), known, linking("refl")]);
     }
     if host.has_imports {
         known = apply_all(
@@ -398,10 +408,11 @@ fn is_correct(
             .apply(Term::Innermost(1))
             .apply(Term::Innermost(0));
         let correct = apply_all(
-            correct_assuming(&linked, main_crate, host.limits),
+            correct_assuming(&linked, main_crate, host),
             arguments,
         );
-        return correct.apply(Term::Innermost(1)).apply(kept);
+        // No import id can select a routine instead of the tree whose contract is assumed.
+        return correct.apply(linking("refl")).apply(Term::Innermost(1)).apply(kept);
     }
     if host.has_routines {
         return apply_all(
@@ -507,13 +518,16 @@ fn of_program(name: &str, linked: &[&Theorem], main_crate: &str, host: &Host) ->
 }
 
 #[never_panics]
-fn correct_assuming(linked: &[&Theorem], main_crate: &str, limits: CompilationConfig) -> Term {
+fn correct_assuming(linked: &[&Theorem], main_crate: &str, host: &Host) -> Term {
+    let limits = host.limits;
     let module = ItemPath::root("RattleForeign")
         .child("Linking")
         .child("Program");
     Term::global(&module, "correct_assuming")
         .apply(cite("RattleLinuxHost", "Host", "linux_host").apply(quote_limits(limits)))
         .apply(cite("RattleLinuxHost", "Proofs", "known_linux").apply(quote_limits(limits)))
+        .apply(routines(host))
+        .apply(linking("refl"))
         .apply(own("assumed"))
         .apply(staged_crates(linked))
         .apply(Term::global(

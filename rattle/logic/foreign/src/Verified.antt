@@ -3,7 +3,7 @@
 
 -- What the compiler checks of a program that calls foreign functions, in place of `IsVerified`:
 --
---     (foreign : ForeignCode) → Axioms foreign → IsVerifiedBeside foreign ..
+--     (foreign : ForeignCode) → Axioms foreign → IsVerifiedBeside (beside routines foreign) ..
 --
 -- It generates the record `Axioms`, which has one `Keeps` for each of those functions.
 
@@ -15,7 +15,7 @@ from RattleDenotation.Platform use SystemCall
 from RattleDescriptions.Crate {𝓁} use Contents, InProgram
 from RattleDescriptions.Function {𝓁} use FunctionContract, partial_offer, ranked_offer
 from RattleDescriptions.Use {𝓁} use Basics, Host, the_host
-from RattleGuarantees.Crates use CrateCode, link
+from RattleGuarantees.Crates use CrateCode, link, with_id
 from RattleGuarantees.Guarantee use Claim
 from RattleGuarantees.Typed use ProgramIsTyped
 from RattleGuarantees.Verified use IsCorrectForAllInputs, Loader, LoadsAlone
@@ -27,6 +27,7 @@ from RattleLanguage.Value use Callee
 from RattleOwnership.Formula {𝓁} use Row
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleRoutines.Tree use Routine, tree_of
 from RattleRoutines.Verified use only_functions
 from RattleSpecs.Contract {𝓁} use Meets
 from RattleSpecs.Markers {𝓁} use Markers
@@ -34,12 +35,16 @@ from RattleSpecs.Spec {𝓁} use Trees
 from RattleStatements.Linking.Programs {𝓁} use code_of
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
-from std.Option use Option
+from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 -- What each function with no MIR does.
 abbrev pub ForeignCode : Type 0
 ForeignCode = FunctionId → Trees
+
+-- The caller supplies trees only at ids without a verified routine.
+abbrev pub beside : List (ℕ × Routine) → ForeignCode → ForeignCode
+beside routines foreign id = elim (with_id routines id) [ some it ↦ tree_of it | none ↦ foreign id ]
 
 -- The triples that a caller may take from the contract, whether or not it has to end.
 abbrev pub Promises : FunctionContract → Declarations → Markers → Callee → Row → Type (𝓁 + 1)

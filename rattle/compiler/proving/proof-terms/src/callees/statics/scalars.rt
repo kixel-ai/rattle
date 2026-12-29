@@ -38,30 +38,28 @@ impl<'a> Builder<'a> {
         allows: &Term,
         constants: &[Constant<'a>],
     ) -> Result<Reading<'a>, Unsupported> {
-        let mut integers = Vec::new();
         for constant in constants {
             let Constant::Aggregate(_, _, fields) = constant else {
                 return self.unsupported(NOT_WHOLE);
             };
             for field in fields.clone() {
-                integers.push(field);
+                if !matches!(field, Constant::Scalar(..)) {
+                    return self.unsupported(NOT_WHOLE);
+                }
             }
         }
-        self.check_plain(&integers)?;
 
         let (x, allows) = (self.exprs, self.import(allows, &[]));
+        let size = x.field(x.field(x.the("declarations"), "target"), "pointer_size");
         let named = [self.own_givens(), self.type_name(ty), allows];
         Ok(Reading {
-            reader: x.call("integer_reader", &[allows]),
+            reader: x.call("integer_reader", &[size, allows]),
             law: x.apply(x.call("reads_integer", &named), &[x.refl(), x.refl()]),
         })
     }
 
     fn check_plain(&self, constants: &[Constant<'a>]) -> Result<(), Unsupported> {
-        // An `isize` between 2^31 and 2^32 is ambiguous only while the
-        // function may run on either pointer width. A function whose theorem
-        // already requires 64-bit pointers has a fixed interpretation for it.
-        if has_wide_positive(constants) && !self.plan.knows_word_size && !self.planned.has_wide_pointers() {
+        if has_wide_positive(constants) {
             self.unsupported(WIDE_POSITIVE)
         } else if !are_scalars(constants) {
             self.unsupported(NOT_WHOLE)

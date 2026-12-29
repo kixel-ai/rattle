@@ -13,7 +13,7 @@ from RattleDenotation.Expressions use pointer_to, scalar_value
 from RattleDenotation.Program use Program
 from RattleDescriptions.Crate {𝓁} use AnyStatic, StartsWith
 from RattleDescriptions.Linking.Constant {𝓁} use
-    AllDenote, Denotes, PointsToCode, PointsToTable, Witnesses, is_plain_scalar, scalar_with,
+    AllDenote, Denotes, PointsToCode, PointsToTable, Witnesses, is_scalar, scalar_with,
     type_of_static, witnesses_of
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Bytes
@@ -21,7 +21,7 @@ from RattleLanguage.Layout use layout_of
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use bind, is_some, only_if, repeat, traverse
 from RattleLanguage.Syntax use
-    Constant, Constants, Static, StaticId, Ty, aggregate_constant, function_constant, i32, i64,
+    Constant, Constants, Static, StaticId, Ty, aggregate_constant, function_constant,
     next_constant, no_constants, repeat_constant, scalar_constant, static_constant, table_constant
 from RattleLanguage.Target use PointerSize, Target, bits32, bits64, signed_word, unsigned_word
 from RattleLanguage.Types use
@@ -53,7 +53,7 @@ from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, ◌⨾◌
 from RattleSpecs.Proofs.SepObtaining use obtain
 from RattleSpecs.Proofs.SepQuantifiers use choosing, give
 from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, update, ◌>>=◌, ◌>>◌
-from native.Bool use eqb, leb, ltb
+from native.Bool use eqb, ltb
 from native.List use get_elem?
 from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
@@ -81,19 +81,12 @@ small_word : (size : PointerSize) (bits : ℕ)
 small_word bits32 bits small = grind_qf
 small_word bits64 bits small = grind_qf
 
-signed_word_is : (size : PointerSize) (bits : ℕ) (is_small : Bool)
+signed_word_is : (size : PointerSize) (bits : ℕ)
     → let u = signed_word (of_size size) in
-      ltb bits (2 ^ 31) ≡ is_small
-      → (is_small || leb (2 ^ 32) bits) ≡ true
-      → ltb bits (2 ^ width u) ≡ true
-      → cond is_small (Value.int u (pos bits)) (Value.int i64 (from_bits i64 bits))
-        ≡ Value.int u (from_bits u bits)
-signed_word_is bits32 bits true e _ _ =
-    ap (Value.int i32) {x = pos bits} {y = from_bits i32 bits} grind_qf
-signed_word_is bits64 bits true e _ _ =
-    ap (Value.int i64) {x = pos bits} {y = from_bits i64 bits} grind_qf
-signed_word_is bits32 _ false _ large small = absurd grind_qf
-signed_word_is bits64 _ false _ _ _ = refl
+      ltb bits (2 ^ width u) ≡ true
+      → scalar_with (of_size size) Ty.isize bits ≡ Value.int u (from_bits u bits)
+signed_word_is bits32 bits fits = grind_qf
+signed_word_is bits64 bits fits = grind_qf
 
 mod _ (C : Context) (bits : ℕ) (v : Value) where
   unfiltered : (ty known : Ty)
@@ -105,7 +98,7 @@ mod _ (C : Context) (bits : ℕ) (v : Value) where
 
   scalar_denotes : (ty : Ty)
       → scalar_value C ty bits ≡ some v
-      → is_plain_scalar ty bits ≡ true
+      → is_scalar ty ≡ true
       → scalar_with C.declarations.target ty bits ≡ v
   scalar_denotes (Ty.array _ _) _ clash = absurd (cc only clash)
   scalar_denotes (Ty.simd _ _) _ clash = absurd (cc only clash)
@@ -118,13 +111,12 @@ mod _ (C : Context) (bits : ℕ) (v : Value) where
         kept_if (ltb bits (2 ^ width u)) (Value.int u (from_bits u bits)) v
           (unfiltered Ty.usize (Ty.int u) e) in
       ap (Value.int u) (small_word C.declarations.target.pointer_size bits it.0) ∙ it.1
-  scalar_denotes Ty.isize e is_plain =
+  scalar_denotes Ty.isize e _ =
       let u = signed_word C.declarations.target in
       let it =
         kept_if (ltb bits (2 ^ width u)) (Value.int u (from_bits u bits)) v
           (unfiltered Ty.isize (Ty.int u) e) in
-      signed_word_is C.declarations.target.pointer_size bits (ltb bits (2 ^ 31)) refl is_plain it.0
-      ∙ it.1
+      signed_word_is C.declarations.target.pointer_size bits it.0 ∙ it.1
   scalar_denotes ty e _ = ap (or_else Value.unit) (unfiltered ty ty e)
 
 mod _ (P : Program) (placement : Placement P.declarations.target) (own : StaticId) (C : Context)

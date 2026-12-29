@@ -219,7 +219,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     abbrev pub integer_reading :
         (allows : ℤ → Bool) → UsesAbout G T (integer_use T allows) → IsItsItem T → Reading G T
     integer_reading allows used e = record {
-      reader = integer_reader allows;
+      reader = integer_reader S.declarations.target.pointer_size allows;
       law = λ E. reads_integer {E = E} G T allows used e;
     }
 

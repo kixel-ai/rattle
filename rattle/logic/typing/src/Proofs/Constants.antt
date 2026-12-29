@@ -6,7 +6,7 @@ mod Constants {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Proofs.Program {𝓁} use both_true
-from RattleDescriptions.Linking.Constant {𝓁} use PointsToCode, Witnesses, is_plain_scalar
+from RattleDescriptions.Linking.Constant {𝓁} use PointsToCode, Witnesses, is_scalar
 from RattleGenerated.Statics.Constants {𝓁} use
     callee_at, code_value, repeated_values, value_as, values_as
 from RattleGenerated.Statics.FirstValues {𝓁} use variant_in
@@ -108,7 +108,7 @@ mod _ (D : Declarations) where
 mod _ (D : Declarations) (E : Witnesses) where
   abbrev mutual
     pub is_exact : Concrete → Constant → Bool
-    is_exact _ (scalar_constant ty bits) = is_plain_scalar ty bits
+    is_exact _ (scalar_constant ty _) = is_scalar ty
     is_exact c (aggregate_constant _ n ks) = is_declared D c && are_exact (fields_of D c n) ks
     is_exact c (repeat_constant _ _ k) =
         is_declared D c && is_exact (first_type (fields_of D c 0)) k

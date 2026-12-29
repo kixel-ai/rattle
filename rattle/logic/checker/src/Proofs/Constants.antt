@@ -9,7 +9,7 @@ pub mod Integers
 pub mod Tables
 pub mod Repeating
 pub mod Wide
-from Prim.Native.Nat use suc, zero, ℕ, ◌^◌
+from Prim.Native.Nat use suc, zero, ℕ
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌
 from RattleAssertions.Shares use Share, half
 from RattleChecker.Goals.Constants {𝓁} use
@@ -23,19 +23,18 @@ from RattleContracts.Proofs.Program {𝓁} use both_true
 from RattleContracts.Threads.Start {𝓁} use HasStatic, the_static
 from RattleDescriptions.Crate {𝓁} use Every
 from RattleDescriptions.Linking.Constant {𝓁} use
-    IsOfVariant, Witnesses, aggregate_type, is_plain_scalar, scalar_with, type_of_static,
+    IsOfVariant, Witnesses, aggregate_type, is_plain_scalar, is_scalar, scalar_with, type_of_static,
     witnesses_of
 from RattleDescriptions.Linking.ReadOnly {𝓁} use ReadOnly, read_only_use
 from RattleDescriptions.Use {𝓁} use Use, a_static
 from RattleGuarantees.Index use find
-from RattleIntegers.Integer use pos
 from RattleLanguage.Options use repeat
 from RattleLanguage.Syntax use
-    Constant, Constants, Static, StaticId, Ty, aggregate_constant, i64, next_constant, no_constants,
+    Constant, Constants, Static, StaticId, Ty, aggregate_constant, next_constant, no_constants,
     repeat_constant, scalar_constant, static_constant
-from RattleLanguage.Target use Target, signed_word, x86_64
+from RattleLanguage.Target use Target, bits32, bits64, x86_64
 from RattleLanguage.Types use Concrete, array_of
-from RattleLanguage.Value use Pointer, Value, Values, aggregate, from_bits, next_value, to_values
+from RattleLanguage.Value use Pointer, Value, Values, aggregate, next_value, to_values
 from RattleOwnership.Atom {𝓁} use has_remainder, has_variant
 from RattleOwnership.Builtin {𝓁} use
     Character, DataOf, HasBuiltins, IsData, Ref, Scalar, concretes, data_type, ffields,
@@ -157,17 +156,18 @@ pub decode_copies : {A : Type 0} (decode : Ends → Model → A) (π : Ends) (co
 decode_copies decode π count m = decode_repeated decode π count m ∙ is_repeat count (decode π m)
 
 on_any_target : (target : Target) (ty : Ty) (bits : ℕ) (v : Value)
-    → scalar_with target ty bits ≡ v
+    → (is_scalar ty ≡ true → scalar_with target ty bits ≡ v)
+    → is_plain_scalar ty bits ≡ true
     → scalar_model v ≡ scalar_reader.read (scalar_constant ty bits)
-on_any_target target Ty.isize bits _ e =
-    let read = λ (on : Target) (b : Bool).
-      scalar_model
-        (cond b (Value.int (signed_word on) (pos bits)) (Value.int i64 (from_bits i64 bits))) in
-    ap scalar_model (sym e) ∙ elim (ltb bits (2 ^ 31)) as (λ b. read target b ≡ read x86_64 b) [
-      | true ↦ refl
-      | false ↦ refl
-    ]
-on_any_target _ _ _ _ e = ap scalar_model (sym e)
+on_any_target target Ty.isize bits _ e plain =
+    ap scalar_model (sym (e refl)) ∙
+      elim target.pointer_size
+        as (λ size. scalar_model (scalar_with (record target { pointer_size = size }) Ty.isize bits)
+          ≡ scalar_model (scalar_with x86_64 Ty.isize bits)) [
+            | bits32 ↦ grind_qf only plain
+            | bits64 ↦ refl
+          ]
+on_any_target _ _ _ _ e plain = ap scalar_model (sym (e plain))
 
 as_many : (r : ConstantReader) (count : ℕ) (ks : Constants)
     → accept_fields (repeat count r) ks ≡ true
@@ -261,7 +261,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {E : Witnesses
         finish [ "thread", "place" ] (
             mono itself (
               along (λ m. shared (Scalar ty) [] m p)
-                (on_any_target S.declarations.target its bits v (is_value e))))
+                (on_any_target S.declarations.target its bits v is_value e)))
       shares _ _ _ _ _ e _ = absurd (cc only e)
 
       owns : CanOwn (Scalar ty) scalar_reader
@@ -270,7 +270,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {E : Witnesses
           ⨾ mono itself (
               scalar_in ty v
               ⨾ along (λ m. own (Scalar ty) m v)
-                  (on_any_target S.declarations.target its bits v (is_value e))))
+                  (on_any_target S.declarations.target its bits v is_value e)))
       owns _ _ _ e _ _ = absurd (cc only e)
 
   pub reads_char : ReadsAs Character char_reader
@@ -290,7 +290,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {E : Witnesses
       is_one (scalar_constant its bits) v e is_value =
           let m = scalar_reader.read (scalar_constant its bits) in
           let both = both_true (is_plain_scalar its bits) (is_a_char m) e in
-          (on_any_target S.declarations.target its bits v (is_value both.0), tested_char m both.1)
+          (on_any_target S.declarations.target its bits v is_value both.0, tested_char m both.1)
       is_one _ _ e _ = absurd (cc only e)
 
   fields_agree : (fields : Name) (rs : List ConstantReader) (ks : Constants) (values : Values)

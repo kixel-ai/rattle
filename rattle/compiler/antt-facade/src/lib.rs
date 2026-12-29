@@ -40,6 +40,7 @@ mod term;
 mod threads;
 
 pub use check::check;
+pub use compute::ComputeError;
 pub use import_line::names_in_import;
 pub use import_line::whole_paths;
 pub use levels::Level;
@@ -77,4 +78,9 @@ const HOST: &str = "the host";
 /// the bytes.
 pub fn has_hash(bytes: &[u8], hash: &str) -> bool {
     antt_elab::artifact::sha256(bytes).strip_prefix("sha256:") == Some(hash)
+}
+
+/// Rattle can borrow a slice but cannot receive Rust's Result over the shim.
+pub fn check_for_rattle(project: Project, cache: &str, threads: usize) -> Report {
+    check(project, cache, threads).require_bytes()
 }

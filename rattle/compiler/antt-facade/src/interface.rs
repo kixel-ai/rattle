@@ -76,11 +76,12 @@ impl Part<'_> {
     }
 
     /// If that fails, the earlier interface counts as damaged.
-    fn move_to(self, to: &mut [u8]) {
+    fn move_to(self, to: &mut [u8]) -> io::Result<()> {
         match self {
             Part::Written(bytes) => to.copy_from_slice(&bytes),
-            Part::PassedOn(from, place) => _ = from.reader(place).read_exact(to),
+            Part::PassedOn(from, place) => from.reader(place).read_exact(to)?,
         }
+        Ok(())
     }
 }
 
@@ -89,7 +90,7 @@ pub(crate) fn encode_interface(
     parts: Parts<'_>,
     (floors, homes): (&Floors, &str),
     records: impl Fn(&[u8]) -> Vec<u8>,
-) -> Vec<u8> {
+) -> Result<Vec<u8>, String> {
     let mut head = (floors.encode() + homes + "\0").into_bytes();
     head.extend((parts.len() as u64).to_le_bytes());
     for (module, part) in &parts {
@@ -104,7 +105,7 @@ pub(crate) fn encode_interface(
     let start = records(&[0; HASH_LENGTH]).len() + 2 * NUMBER_LENGTH + head.len() + 8 * sums.len();
     let mut all = vec![0; start + length + HASH_LENGTH];
     let (body, last) = all[start..].split_at_mut(length);
-    move_parts(parts, body);
+    move_parts(parts, body).map_err(|error| format!("can't copy an interface part: {error}"))?;
 
     let mut hashes = vec![[0; HASH_LENGTH]; length.div_ceil(SHARE)];
     let wanted = sums.chunks_mut(SHARE / BLOCK).zip(&mut hashes);
@@ -125,18 +126,27 @@ pub(crate) fn encode_interface(
     let sum = in_hexadecimal(checksum(&[head_length.as_bytes(), &head, &hash]));
     let before = [records(&hash), sum.into(), head_length.into(), head];
     all.splice(..start, before.concat());
-    all
+    Ok(all)
 }
 
 /// Each is freed once it is copied.
-fn move_parts(parts: Parts<'_>, mut to: &mut [u8]) {
+fn move_parts(parts: Parts<'_>, mut to: &mut [u8]) -> io::Result<()> {
     let mut moves = Vec::new();
     for part in parts.into_values() {
         let (first, rest) = to.split_at_mut(part.len());
         moves.push((first, part));
         to = rest;
     }
-    shares::for_each(moves.into_iter(), |(to, part)| part.move_to(to));
+    let errors = std::sync::Mutex::new(None);
+    shares::for_each(moves.into_iter(), |(to, part)| {
+        if let Err(error) = part.move_to(to) {
+            *errors.lock().expect("interface copy error lock") = Some(error);
+        }
+    });
+    match errors.into_inner().expect("interface copy error lock") {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
 }
 
 /// Where an interface's bytes are.

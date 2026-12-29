@@ -41,6 +41,7 @@ use crate::packed::Named;
 use crate::packed::Subterm;
 use crate::positions::has_dollar_pattern;
 use crate::project::Path;
+use crate::report::UNDEFINED;
 use crate::term::Snippet;
 use crate::term::Term;
 
@@ -196,9 +197,11 @@ impl<'t> Replay<'_, '_, '_, 't> {
             }
             Term::Pair(..) => Step::Needs(Waiting::First(term.second_child()), first),
             Term::OrElse(..) => match first.head().node() {
-                Term::Global(module, item) if self.find(module, item, at).is_err() => {
-                    Step::Is(term.second_child())
-                }
+                Term::Global(module, item) => match self.find(module, item, at) {
+                    Err(error) if error.payload() == Some(UNDEFINED) => Step::Is(term.second_child()),
+                    Err(error) => return Err(error),
+                    Ok(_) => Step::Is(first),
+                },
                 _ => Step::Is(first),
             },
             Term::Universe(level) => Step::Built(group.universe(Level::num(*level), at)),

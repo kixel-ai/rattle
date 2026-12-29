@@ -77,7 +77,7 @@ fn is_accepted(positions: [usize; 3], total: usize) -> bool {
     }
     parts.add_to(&mut module, 0);
 
-    let (mut project, mut path) = (Project::default(), Path::default());
+    let (mut project, mut path) = (Project::for_rattle(), Path::default());
     path.push("Host");
     project.add_module(&path, module);
 
@@ -187,7 +187,7 @@ fn is_accepted_with(step: &str, stray: impl Fn(&mut Packer, u32)) -> bool {
     }
     module.define_sent("it", &mut terms, false, 0);
 
-    let (mut project, mut path) = (Project::default(), Path::default());
+    let (mut project, mut path) = (Project::for_rattle(), Path::default());
     path.push("Own");
     project.add_module(&path, module);
     let cache = std::env::temp_dir().join(format!("antt-facade-{}-{step}", std::process::id()));

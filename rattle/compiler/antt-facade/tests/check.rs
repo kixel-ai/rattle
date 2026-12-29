@@ -53,7 +53,7 @@ fn state(text: &str) -> Result<Vec<u8>, Error> {
     let claim = Term::pi("n", domain, Term::snippet(text, 8, CLAIM, ""));
     module.define("claim", ty, claim, false, NO_LOCATION);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&names, files);
     project.add_module(&claims, module);
     project.export(&claims);
@@ -76,7 +76,7 @@ fn prove(library: &str, claims: &[u8], text: &str) -> Result<Vec<u8>, Error> {
     let proof = Term::global(proofs.clone(), "proof");
     module.define("theorem", claim, proof, true, THEOREM);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_interface(claims);
     project.add_files(&proofs, files);
     project.add_module(&theorems, module);
@@ -91,7 +91,7 @@ fn restate(claims: &[u8], theorem: &[u8]) -> Result<Vec<u8>, Error> {
     let proof = Term::global(path(&["First", "theorems"]), "theorem");
     module.define("again", claim, proof, true, NO_LOCATION);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_interface(claims);
     project.add_interface(theorem);
     project.add_module(&path(&["Last"]), module);
@@ -144,7 +144,7 @@ fn blames_a_snippet_for_an_open_level() {
 
         let mut module = Module::default();
         module.define("claim", Term::universe_of_body(), body, false, THEOREM);
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         project.add_files(&names, files);
         project.add_module(&path(&["Host", "claims"]), module);
 
@@ -215,7 +215,7 @@ fn check_beside(specs: &str, text: &str) -> Result<Vec<u8>, Error> {
         NO_LOCATION,
     );
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&library, files);
     project.add_module(&path(&["Last"]), module);
     check(project, "beside")
@@ -300,7 +300,7 @@ fn rejects_such_a_pattern_in_text_that_never_names_the_module() {
     module.use_module(specs.clone());
     module.define("claim", ty, Term::lambda("side", body), false, CLAIM);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&specs, files);
     project.add_files(&names, opened);
     project.add_module(&path(&["Host", "claims"]), module);
@@ -325,7 +325,7 @@ fn check_passing_on(library: &str, line: &str) -> Result<Vec<u8>, Error> {
     files.add("Lib.antt", "pub mod Inner", NO_LOCATION);
     files.add("Inner.antt", line, PROOF_FILE);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_module(&types, module);
     project.add_files(&path(&["Host", library]), files);
     if library == "specs" {
@@ -386,7 +386,7 @@ fn rejects_a_module_that_hides_a_library() {
     files.add("Lib.antt", "pub mod Host", NO_LOCATION);
     files.add("Host.antt", "", PROOF_FILE);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&path(&["Host", "specs"]), files);
     let error = check(project, "hiding").unwrap_err();
     assert!(error.message().contains("begins a library's path"), "{error:?}");
@@ -422,7 +422,7 @@ fn rejects_two_files_for_one_module() {
     files.add("A.antt", "", 0);
     files.add("A/Lib.antt", "", 1);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&path(&["First"]), files);
 
     let error = check(project, "first").unwrap_err();
@@ -618,7 +618,7 @@ fn an_interface_has_just_the_items_that_are_passed_on() {
         let mut passing = Module::default();
         passing.pass_on(path(&["Bottom"]), "Kept");
 
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         let text =
             format!("pub Kept : Type 0\nKept = Unit\n\npub {other} : Type 0\n{other} = Unit");
         let mut files = Files::default();
@@ -640,7 +640,7 @@ fn an_interface_has_just_the_items_that_are_passed_on() {
             NO_LOCATION,
         );
 
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         project.add_interface(&interface("Left"));
         project.redirect(path(&["Bottom"]), path(&["Middle"]));
         project.add_module(&path(&["Top"]), top);
@@ -687,7 +687,7 @@ fn checks_every_file_of_a_whole_folder() {
             .unwrap();
         }
 
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         project.add_folder("Whole", folder.to_str().unwrap());
         project.check_whole("Whole");
 
@@ -703,7 +703,7 @@ fn checks_every_file_of_a_whole_folder() {
 #[test]
 fn refuses_a_library_that_is_given_twice() {
     let project = |below: &[u8]| {
-        let (mut project, mut files) = (Project::default(), Files::default());
+        let (mut project, mut files) = (Project::for_rattle(), Files::default());
         if !below.is_empty() {
             project.add_interface(below);
         }
@@ -745,7 +745,7 @@ r = record { x = 1 }
     upper.define("same", cite("ℕ"), same, false, NO_LOCATION);
     upper.define("other", cite("ℕ"), Term::Number(number), false, NO_LOCATION);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&library, files);
     project.add_module(&path(&["Low"]), lower);
     project.add_module(&path(&["High"]), upper);
@@ -775,7 +775,7 @@ fn a_kept_cache_sees_each_edit_of_a_snippet() {
 fn refuses_a_cache_that_saw_a_fault() {
     let cache = std::env::temp_dir().join(format!("antt-facade-fault-{}", std::process::id()));
     let is_accepted = || {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         project.add_module(&path(&["Own"]), Module::default());
         antt_facade::check(project, cache.to_str().unwrap(), 1).is_accepted()
     };

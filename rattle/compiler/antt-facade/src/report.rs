@@ -17,6 +17,7 @@ use antt_elab::session::Status;
 use antt_elab::span::Handle;
 use antt_elab::span::Span;
 
+use crate::compute::ComputeError;
 use crate::explain::explain;
 use crate::explain::explain_hole;
 use crate::handles::Handles;
@@ -38,7 +39,7 @@ pub struct Report(pub(crate) Result<Accepted, Vec<Error>>);
 #[derive(Default)]
 pub(crate) struct Accepted {
     pub(crate) interface: Vec<u8>,
-    pub(crate) computed: Vec<Vec<u8>>,
+    pub(crate) computed: Vec<Result<Vec<u8>, ComputeError>>,
     pub(crate) axioms: Vec<String>,
 }
 
@@ -56,10 +57,24 @@ impl Report {
         self.0.as_ref().map_or(0, |it| it.computed.len())
     }
 
-    /// It is empty if the definition doesn't compute to some bytes.
-    pub fn computed(&self, index: usize) -> &[u8] {
-        let bytes = self.0.as_ref().ok().and_then(|it| it.computed.get(index));
-        bytes.map_or(&[], Vec::as_slice)
+    /// A successful computation can itself be the empty list.
+    pub fn computed(&self, index: usize) -> Result<Vec<u8>, ComputeError> {
+        self.0.as_ref().map_err(|_| ComputeError::Rejected)?
+            .computed.get(index).ok_or(ComputeError::OutOfBounds(index))?.clone()
+    }
+
+    /// Rattle can borrow the bytes once every requested computation succeeded.
+    pub fn computed_bytes(&self, index: usize) -> &[u8] {
+        self.0.as_ref().expect("accepted report").computed[index].as_deref().expect("computed bytes")
+    }
+
+    pub(crate) fn require_bytes(self) -> Self {
+        let Ok(accepted) = &self.0 else { return self };
+        let errors = accepted.computed.iter().enumerate().filter_map(|(index, value)| {
+            let error = value.as_ref().err()?;
+            Some(Error::without_location(format!("computation {index} failed: {error}")))
+        }).collect::<Vec<_>>();
+        if errors.is_empty() { self } else { Report(Err(errors)) }
     }
 
     /// Each accepted axiom's name, where its library is, and its statement. A check gives none.

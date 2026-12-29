@@ -77,7 +77,7 @@ fn assert_refused(project: Project, words: &str) {
 
 #[test]
 fn a_path_has_no_dash() {
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&path("A-B"), library(""));
     assert_refused(project, "may not contain");
 }
@@ -85,7 +85,7 @@ fn a_path_has_no_dash() {
 #[test]
 fn a_folder_hides_no_library() {
     for folder in ["A", "Prim", "A-B"] {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         add_folder(&mut project, folder, "");
         project.add_files(&path("A.B"), library(""));
         assert_refused(project, "can't be named");
@@ -98,7 +98,7 @@ fn the_library_with_the_longest_path_has_the_module() {
     let cited = Term::global(path("A.B"), "inner");
     module.define("it", natural(), cited, false, 0);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&path("A"), library(""));
     project.add_files(&path("A.B"), library(&number("inner", 0)));
     project.add_module(&path("Own"), module);
@@ -108,7 +108,7 @@ fn the_library_with_the_longest_path_has_the_module() {
 #[test]
 fn a_folder_imports_only_earlier_ones() {
     let with_order = |names: [&str; 2]| {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         for name in names {
             match name {
                 "Low" => add_folder(&mut project, name, &number("low", 0)),
@@ -127,7 +127,7 @@ fn a_folder_imports_only_earlier_ones() {
 fn the_last_check_gets_a_folders_records_from_its_cache() {
     let cache = |step| own_folder(step).to_str().unwrap().to_string();
     let with_folder = || {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         add_folder(&mut project, "Low", &number("low", 0));
         project
     };
@@ -137,13 +137,13 @@ fn the_last_check_gets_a_folders_records_from_its_cache() {
     assert!(antt_facade::check(whole, &cache("whole"), 2).is_accepted());
 
     let mut exporting = with_folder();
-    exporting.add_cache(&cache("whole"));
+    exporting.add_cache(&cache("whole")).unwrap();
     exporting.add_files(&path("Middle"), library("pub from Low use low\n"));
     exporting.export(&path("Middle"));
     let exported = antt_facade::check(exporting, &cache("exporting"), 2);
 
     let mut last = with_folder();
-    last.add_cache(&cache("whole"));
+    last.add_cache(&cache("whole")).unwrap();
     last.add_interface(exported.interface());
     last.add_files(&path("User"), library("pub from Middle use low\n"));
     check(last).unwrap();
@@ -153,7 +153,7 @@ fn the_last_check_gets_a_folders_records_from_its_cache() {
 fn a_file_that_nothing_imports_is_checked() {
     let with_body = |body| {
         let text = format!("same : Type 0 → Type 0\nsame it = {body}\n");
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         let list = [("Lib.antt", "mod Inner\n"), ("Inner.antt", &text)];
         project.add_files(&path("A"), files(&list));
         check(project)
@@ -171,7 +171,7 @@ fn an_opaque_body_is_hidden() {
         module.define("it", natural(), Term::Number(0), opaque, 0);
 
         let file = "from Own use it\nfrom Prim.Native.Nat use ℕ\nholds : Id ℕ it 0\nholds = refl\n";
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         project.add_module(&path("Own"), module);
         project.add_files(&path("User"), library(file));
         check(project).is_ok()
@@ -212,19 +212,21 @@ fn only_bytes_are_computed() {
         let ty = Term::snippet("Option (List ℕ)", 0, 0, "");
         module.define("it", ty, Term::snippet(text, 0, 1, ""), false, 2);
 
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         project.add_files(&path("Lists"), library(LISTS));
         project.add_module(&path("Own"), module);
         project.compute(&path("Own"), "it");
 
         let report = report(project);
         assert!(report.is_accepted(), "{:?}", report.error(0));
-        report.computed(0).to_vec()
+        assert_eq!(report.computed(1), Err(antt_facade::ComputeError::OutOfBounds(1)));
+        report.computed(0)
     };
 
+    assert_eq!(computed("some end"), Ok(vec![]));
     let bytes = "some (more 0 (more 255 (more (suc 6) (more (suc zero) end))))";
-    assert_eq!(computed(bytes), [0, 255, 7, 1]);
+    assert_eq!(computed(bytes).unwrap(), [0, 255, 7, 1]);
     for text in ["none", "some (more 1 (more 256 end))", "some (more (suc 255) end)"] {
-        assert!(computed(text).is_empty(), "{text}");
+        assert!(computed(text).is_err(), "{text}");
     }
 }

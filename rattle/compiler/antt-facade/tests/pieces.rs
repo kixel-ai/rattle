@@ -52,7 +52,7 @@ fn large_above(least: u32, other: impl Fn(u32) -> Option<Term>) -> Module {
 }
 
 fn project_of(module: Module) -> Project {
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_module(&path(&["Own"]), module);
     project
 }
@@ -151,7 +151,7 @@ fn a_piece_never_takes_the_place_of_another() {
 #[test]
 fn a_module_never_takes_the_place_of_another() {
     for wrong in 0..2 {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         for which in 0..2 {
             let module = large(|_| (which == wrong).then_some(Term::Universe(0)));
             project.add_module(&path(&["Own"]), module);
@@ -214,7 +214,7 @@ fn a_bound_on_the_level_reaches_only_what_cites_it() {
     upper.take_level();
     upper.define("AlsoFree", sort(), own("Free"), false, 3);
     upper.define("AlsoBound", sort(), own("Bound"), false, 4);
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_interface(&interface);
     project.add_module(&path(&["Upper"]), upper);
     let file = "from Upper {0} use AlsoBound, AlsoFree\na : Type 0\na = AlsoFree\nb : Type 1\nb = AlsoBound";
@@ -344,7 +344,7 @@ fn a_piece_withholds_what_its_module_does() {
 
         let mut lower = Module::default();
         lower.define("seven", natural(), Term::Number(7), false, FILE);
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         project.add_module(&path(&["Lower"]), lower);
         project.add_module(&path(&["Own"]), module);
         check(project, "withheld")
@@ -457,7 +457,7 @@ mod layers {
 
     /// A test's checks share a cache.
     fn check(name: &str, module: Module, below: &[u8], test: &str) -> Result<Vec<u8>, Error> {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         if !below.is_empty() {
             project.add_interface(below);
         }
@@ -538,7 +538,7 @@ mod layers {
         assert!(error.message().contains("`Crate.Own.value7-it"), "{error:?}");
 
         let written = |text: &str| {
-            let (mut project, mut files) = (Project::default(), Files::default());
+            let (mut project, mut files) = (Project::for_rattle(), Files::default());
             files.add("Lib.antt", text, 5);
             project.add_interface(&below);
             project.add_files(&path("User"), files);
@@ -595,7 +595,7 @@ Claim = Same red green
     /// The false claim is about a library that its module doesn't import.
     #[test]
     fn a_refusal_names_what_is_not_imported_as_a_check_with_text_does() {
-        let mut below = Project::default();
+        let mut below = Project::for_rattle();
         for (library, text) in [("Deep.Below", DEEP), ("Near.By", NEAR)] {
             add_text(&mut below, library, text);
             below.export(&path(library));
@@ -603,7 +603,7 @@ Claim = Same red green
         let below = check(below, "below");
 
         let message = |has_text: bool, proof: &'static str| {
-            let (mut project, mut own) = (Project::default(), Module::default());
+            let (mut project, mut own) = (Project::for_rattle(), Module::default());
             project.add_interface(below.interface());
             if has_text {
                 add_text(&mut project, "Written", "");

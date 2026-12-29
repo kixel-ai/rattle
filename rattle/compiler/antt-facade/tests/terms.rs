@@ -123,7 +123,7 @@ fn check(mut module: Module, file: &str) -> Result<(), Error> {
     };
     module.open(path("Prelude"));
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&path("Prelude"), library(PRELUDE, 1));
     project.add_files(&path("Helpers"), library(HELPERS, 2));
     project.add_module(&path("Own"), module);
@@ -207,6 +207,7 @@ fn a_fallback_stands_only_for_a_missing_item() {
     assert_value(or_two(call("same", [Term::Number(1)])), 1);
     assert_value(or_two(Term::Number(1)), 1);
 
+    assert!(check_value(or_two(helper("bad name")), 2).is_err());
     assert_value(or_two(helper("missing")), 2);
     assert_value(or_two(helper("hidden")), 2);
     assert_value(or_two(call("missing", [Term::Number(1)])), 2);

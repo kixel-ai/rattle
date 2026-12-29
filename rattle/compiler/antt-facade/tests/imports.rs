@@ -112,7 +112,7 @@ fn check(text: &str, import: impl FnOnce(&mut Module)) -> Result<(), (u32, Strin
     module.withhold(SNIPPET, "later");
     import(&mut module);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     for (id, name, text) in [
         (1, "Prelude", PRELUDE),
         (2, "Specs", SPECS),
@@ -381,7 +381,7 @@ fn a_missing_name_is_reported_at_the_import() {
 
 /// Checks a file and a generated module, above a library that passes on part of an indirect one.
 fn accepts_above_indirect(file: &str, imported: &str) -> bool {
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     for (name, text) in [("Low", SPECS), ("Own", file)] {
         let mut files = Files::default();
         files.add("Lib.antt", text, 1);

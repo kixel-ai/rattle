@@ -64,7 +64,7 @@ fn with_library(test: &str, files: &[(&str, &str)], axiom: &str) -> (Project, St
         std::fs::write(folder.join(name), text).unwrap();
     }
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_folder("Added", folder.to_str().unwrap());
     project.accept_axiom(axiom);
     (project, format!("{}.cache", folder.display()))
@@ -88,7 +88,7 @@ fn statement(test: &str, text: &str, axiom: &str) -> Result<String, String> {
 
     // A library with an error has no such folder.
     if std::fs::exists(format!("{checked}/link-records")).unwrap() {
-        project.add_cache(&checked);
+        project.add_cache(&checked).unwrap();
     }
     let report = project.describe_axioms(&cache, 2);
     if !report.is_accepted() {
@@ -163,7 +163,7 @@ const LAYERED: [(&str, &str); 3] = [
 fn errors_over(test: &str, checked: Option<&str>) -> [Option<String>; 2] {
     let project = || {
         let (mut project, cache) = with_library(test, &LAYERED, "Added.Above.it");
-        checked.iter().for_each(|it| project.add_cache(it));
+        checked.iter().for_each(|it| project.add_cache(it).unwrap());
         (project, cache)
     };
 

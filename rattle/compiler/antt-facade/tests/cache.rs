@@ -34,7 +34,7 @@ fn check(first: &[(&str, &str)], cache: &std::path::Path) -> Report {
         module.define(&name, natural, body, false, 2 * index + 1);
     }
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_module(&path(&["Own"]), module);
     antt_facade::check(project, cache.to_str().unwrap(), 4)
 }
@@ -81,7 +81,7 @@ fn check_before(paths: &[&[&str]], cache: &std::path::Path) -> Report {
 
     let mut module = Module::default();
     module.define("get", ty, Term::snippet("λ later. later.n", 0, 0, ""), false, 1);
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_module(&path(&["Own"]), module);
     for names in paths {
         project.add_module(&path(names), Module::default());
@@ -116,7 +116,7 @@ fn check_while_mending(cache: &std::path::Path) -> bool {
         std::fs::remove_file(pipe).unwrap();
     });
 
-    let (mut project, mut module) = (Project::default(), Module::default());
+    let (mut project, mut module) = (Project::for_rattle(), Module::default());
     let natural = Term::global(path(&["Prim", "Native", "Nat"]), "ℕ");
     module.define("it", natural, Term::global(path(&["Base"]), "zero"), false, 0);
     project.add_folder("Base", folder.to_str().unwrap());

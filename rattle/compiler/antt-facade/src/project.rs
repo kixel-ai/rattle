@@ -76,6 +76,7 @@ pub(crate) const DAMAGED: &str = "an interface is damaged";
 
 #[derive(Default)]
 pub struct Project {
+    pub(crate) native_extensions: Vec<String>,
     pub(crate) folders: Vec<(String, PathBuf)>,
     pub(crate) hashed: Hashed,
     /// The folders' modules that are checked even if nothing imports them.
@@ -116,6 +117,25 @@ pub struct Project {
 }
 
 impl Project {
+    /// Without an explicit selection no native code is enabled.
+    pub fn allow_native_extensions(&mut self, names: &[&str]) {
+        self.native_extensions = names.iter().map(|name| (*name).to_string()).collect();
+    }
+
+    /// The compiler's logic uses these three extensions.
+    pub fn for_rattle() -> Self {
+        let mut project = Self::default();
+        project.allow_native_extensions(&["nat", "char", "string"]);
+        project
+    }
+
+    /// The Rattle shim has no Result type. Save the reason for the check to report.
+    pub fn use_checked_folder(&mut self, folder: &str) {
+        if let Err(error) = self.add_cache(folder) {
+            self.problems.push(error);
+        }
+    }
+
     /// Adds a library that is read from disk, and checked only as far as it is imported.
     pub fn add_folder(&mut self, name: &str, folder: &str) {
         self.folders.push((name.to_string(), folder.into()));
@@ -153,12 +173,17 @@ impl Project {
     }
 
     /// Takes the folders' checked files from an earlier check's cache, which is only read.
-    pub fn add_cache(&mut self, folder: &str) {
+    pub fn add_cache(&mut self, folder: &str) -> Result<(), String> {
         // The link fails unless they reach it, from here or from an interface.
         let folder = PathBuf::from(folder);
-        let records = std::fs::read(folder.join(IN_CACHE)).unwrap_or_default();
+        let records = std::fs::read(folder.join(IN_CACHE))
+            .map_err(|error| format!("can't read {}: {error}", folder.join(IN_CACHE).display()))?;
+        if !records.ends_with(b"\n") || crate::records_length(&records) != records.len() {
+            return Err(format!("invalid records in {}", folder.join(IN_CACHE).display()));
+        }
         self.records.take_from(&records);
         self.caches.push(folder);
+        Ok(())
     }
 
     /// Each declaration may take this many steps. antt keeps the limit in all that a check leaves, and
@@ -330,6 +355,7 @@ impl Project {
     /// A copy with no file, generated module or interface.
     pub(crate) fn folders_alone(&self) -> Project {
         let mut project = Project {
+            native_extensions: self.native_extensions.clone(),
             folders: self.folders.clone(),
             hashed: self.hashed.clone(),
             axioms: self.axioms.clone(),
@@ -338,7 +364,7 @@ impl Project {
             ..Project::default()
         };
         for cache in &self.caches {
-            project.add_cache(&cache.to_string_lossy());
+            project.use_checked_folder(&cache.to_string_lossy());
         }
         project
     }

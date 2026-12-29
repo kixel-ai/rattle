@@ -76,7 +76,7 @@ fn check_in(
         1,
     );
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&path(&["Logic"]), logic);
     project.add_module(&path(&["Own"]), module);
     project.add_files(&path(&["User"]), files);
@@ -140,7 +140,7 @@ fn a_snippet_cannot_name_an_unnamed_variable() {
 
 #[test]
 fn a_whole_folder_must_be_readable() {
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_folder("Missing", "/missing");
     project.check_whole("Missing");
     assert!(!antt_facade::check(project, "/missing", 1).is_accepted());
@@ -383,7 +383,7 @@ fn a_global_keeps_the_level_that_it_was_exported_at() {
     let setting = Term::global(path(&["Fixed"]), "Setting");
     module.define("It", Term::Universe(4), setting, false, 0);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&path(&["Logic"]), library(LOGIC));
     project.add_files(&path(&["Fixed"]), library("pub from Logic {3} use Setting"));
     project.add_module(&path(&["Own"]), module);

@@ -16,7 +16,6 @@ use std::sync::Arc;
 use std::sync::Once;
 
 use antt_elab::artifact::sha256;
-use antt_elab::elab::Table;
 use antt_elab::interface::Taken;
 use antt_elab::interface::record;
 use antt_elab::items::KernelItems;
@@ -157,8 +156,8 @@ fn run(
 ) -> Result<Accepted, Vec<Error>> {
     let fail = |message: String| vec![Error::without_location(message)];
 
-    if let Some(problem) = project.problems.first() {
-        return Err(fail(problem.clone()));
+    if !project.problems.is_empty() {
+        return Err(project.problems.into_iter().map(Error::without_location).collect());
     }
     if cache.join(FAULT).exists() {
         let cache = cache.display();
@@ -215,7 +214,10 @@ fn run(
     });
 
     let hashed = project.hashed.clone();
-    let has_looked = looking_for_damage.into_iter().all(|it| it.join().is_ok());
+    let mut has_looked = true;
+    for scan in looking_for_damage {
+        has_looked &= scan.join().is_ok();
+    }
     let intact = || match !has_looked || interfaces.iter().any(|(it, _)| it.was_found_damaged()) {
         true => Err(fail(DAMAGED.to_string())),
         false => hashed.intact().map_err(fail),
@@ -243,12 +245,9 @@ fn run(
     }
 
     let (leaves, homes) = (attempt.leaves, project.exported_homes());
-    let (modules, names, mut held) = (attempt.modules, attempt.names, attempt.checked);
+    let (modules, names, mut checked) = (attempt.modules, attempt.names, attempt.checked);
     drop(attempt.libraries);
     let roots = Vec::from_iter(modules.keys().chain(&project.whole));
-    let Some(checked) = &mut held.0 else {
-        return Err(fail("antt didn't check the project".to_string()));
-    };
     let Project {
         records,
         reported_alone,
@@ -269,19 +268,14 @@ fn run(
         errors.extend(found);
     }
     if !alone.is_empty() {
-        return Err(alone);
+        alone.extend(errors.into_iter().filter(|error| !error.has_location()));
+        errors = alone;
     }
 
     // An import is refused once for each snippet that it serves.
     let mut seen = HashSet::new();
     errors.retain(|it| seen.insert(it.clone()));
 
-    // An error with no location mostly repeats an earlier one, from a module that it imports.
-    if errors.iter().any(Error::has_location) {
-        errors.retain(Error::has_location);
-    } else {
-        errors.truncate(1);
-    }
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -319,24 +313,23 @@ fn run(
     let items = KernelItems::of(&checked.globals);
     let computed = wanted
         .iter()
-        .map(|(module, item)| bytes_of(items, &format!("{module}.{item}")));
-    let computed = computed.map(Option::unwrap_or_default).collect();
+        .map(|(module, item)| bytes_of(items, &format!("{module}.{item}")))
+        .collect();
 
     let names = matches!(leaves, Leaves::Cache).then(|| checked.modules.iter().map(|it| it.name.clone()));
     let names = Vec::from_iter(names.into_iter().flatten());
 
     // What the interface doesn't need goes first, to leave room for it.
     let parts = std::mem::take(&mut checked.handed_back.parts);
-    let (table, rest) = held.0.take().map(|it| (it.table, (it.globals, it.modules))).unzip();
-    drop(FreedAside(rest));
-    let table = FreedAside(table);
-    let read = table.0.as_ref().and_then(Table::interfaces);
+    let table = checked.table;
+    drop((checked.globals, checked.modules));
+    let read = table.interfaces();
     let read = || read.ok_or_else(|| fail("antt kept no record of the check".to_string()));
     let with_own = |name: &str, wrote: &[u8], read| records.encode_with(record(name, wrote, read));
     let interface = match leaves {
         Leaves::Interface(name) => {
             let (all, read) = (with_passed_on(parts, &interfaces).map_err(fail)?, read()?);
-            encode_interface(all, (&floors, &homes), |hash| with_own(&name, hash, read))
+            encode_interface(all, (&floors, &homes), |hash| with_own(&name, hash, read)).map_err(fail)?
         }
         Leaves::Cache => {
             // A build may check several sets of folders, so each is named by its sum.
@@ -377,17 +370,6 @@ fn with_passed_on(
         }
     }
     Ok(all)
-}
-
-/// Freeing a check's data takes a while, and the process can usually exit first.
-struct FreedAside<T: Send + 'static>(Option<T>);
-
-impl<T: Send + 'static> Drop for FreedAside<T> {
-    fn drop(&mut self) {
-        let held = self.0.take();
-        let free = move || antt_terms::try_with_large_stack(move |_| drop(held));
-        _ = std::thread::Builder::new().spawn(free);
-    }
 }
 
 /// Returns the modules to check, each with its location id if it is a file.
@@ -509,7 +491,7 @@ struct Attempt {
     leaves: Leaves,
     modules: BTreeMap<String, u32>,
     names: Paths,
-    checked: FreedAside<LibraryChecked>,
+    checked: LibraryChecked,
     libraries: Libraries,
 }
 
@@ -534,7 +516,7 @@ impl Attempt {
             leaves,
             modules,
             names,
-            checked: FreedAside(Some(checked)),
+            checked,
             libraries,
         })
     }
@@ -542,7 +524,7 @@ impl Attempt {
     /// Whether they may read otherwise than those of whole modules. An error in a layer names its module's other
     /// items by their paths, two pieces' errors come in another order, and a module that stopped says nothing.
     fn errors_show_layers(&self, handles: &Handles) -> bool {
-        let reports = || self.checked.0.iter().flat_map(|it| &it.modules);
+        let reports = || self.checked.modules.iter();
         let failed = reports().filter(|it| it.verdict() != Verdict::Accepted);
         let in_layers = failed.filter_map(|report| {
             let (library, _) = report.name.split_once('.')?;
@@ -563,24 +545,24 @@ impl Attempt {
     }
 
     fn has_fault(&self) -> bool {
-        self.checked.0.iter().any(|it| !it.all_caught().is_empty())
+        !self.checked.all_caught().is_empty()
     }
 
     fn has_failed(&self) -> bool {
-        let mut reports = self.checked.0.iter().flat_map(|it| &it.modules);
+        let mut reports = self.checked.modules.iter();
         reports.any(|it| !matches!(it.verdict(), Verdict::Accepted | Verdict::AcceptedWithAxioms))
     }
 
-    fn into_libraries(mut self) -> Result<Vec<Library>, String> {
-        drop(self.checked.0.take());
-        let shared = self.libraries.0.take().into_iter().flatten();
+    fn into_libraries(self) -> Result<Vec<Library>, String> {
+        drop(self.checked);
+        let shared = self.libraries.into_iter();
         let shared = shared.filter(|it| it.name != ABOVE_ALL);
         let all = shared.map(Arc::into_inner).collect::<Option<_>>();
         all.ok_or("antt still holds a library".to_string())
     }
 }
 
-type Libraries = FreedAside<Vec<Arc<Library>>>;
+type Libraries = Vec<Arc<Library>>;
 
 /// Takes the project's libraries. They outlive the resolver, which can't be freed on another thread.
 fn resolver(project: &mut Project) -> Result<(Libraries, WithPlugins<'static>), String> {
@@ -594,9 +576,8 @@ fn resolver(project: &mut Project) -> Result<(Libraries, WithPlugins<'static>), 
 
     let shared = Vec::from_iter(project.libraries.drain(..).map(Arc::new));
     let plugins = shared.iter().map(|it| it.clone() as Arc<dyn Plugin>).collect();
-    let libraries = FreedAside(Some(shared));
     let resolver = WithPlugins::new(Box::new(texts), Plugins::new(plugins)?)?;
-    Ok((libraries, resolver))
+    Ok((shared, resolver))
 }
 
 /// Returns what a project file would say: what each library may import, and by which path.
@@ -646,7 +627,7 @@ fn layout(project: &Project) -> antt::Project {
     antt::Project {
         file: PathBuf::new(),
         libraries,
-        native_extensions: ["nat", "char", "string"].map(String::from).to_vec(),
+        native_extensions: project.native_extensions.clone(),
         axioms: project.axioms.keys().map(RestedOn::whole_name).collect(),
         mounts,
         unread: Vec::new(),

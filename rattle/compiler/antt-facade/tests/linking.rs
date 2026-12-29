@@ -15,7 +15,7 @@ use antt_facade::records_length;
 
 /// Checks a library of one file, and exports it unless it is `Last`.
 fn step(library: &str, below: &[&[u8]], text: &str) -> Result<Vec<u8>, Error> {
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     below.iter().for_each(|it| project.add_interface(it));
     step_over(library, project, text)
 }
@@ -123,7 +123,7 @@ fn add_stored(project: &mut Project, interface: &[u8], is_passed_on: bool) {
 }
 
 fn step_over_stored(library: &str, below: &[(&[u8], bool)], text: &str) -> Result<Vec<u8>, Error> {
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     for (interface, is_passed_on) in below {
         add_stored(&mut project, interface, *is_passed_on);
     }
@@ -186,7 +186,7 @@ fn rejects_a_file_with_another_interface() {
     let file = std::env::temp_dir().join(format!("antt-facade-{}.other", std::process::id()));
     std::fs::write(&file, without_records(&other)).unwrap();
 
-    let (mut project, length) = (Project::default(), without_records(&other).len() as u64);
+    let (mut project, length) = (Project::for_rattle(), without_records(&other).len() as u64);
     let (path, expected) = (file.to_str().unwrap(), &without_records(&a)[..16]);
     project.add_stored_interface(&[], path, 0, length, expected, true, false);
     let error = step_over("B", project, &lemma("omega")).unwrap_err();

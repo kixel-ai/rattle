@@ -58,7 +58,7 @@ fn add_file(project: &mut Project, library: &str, text: &str) {
 
 /// The module is `Own`, between the logic and an author's file.
 fn project_of(module: Module, file: &str) -> Project {
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     add_file(&mut project, "Logic", LOGIC);
     add_file(&mut project, "Other", "from Prim.Native.Nat use ℕ\nabbrev pub one : ℕ\none = 2\n");
     project.add_module(&path("Own"), module);
@@ -158,7 +158,7 @@ fn cases_import_the_module_of_their_constructors() {
     let mut module = Module::default();
     module.define("f", global("Types", "T"), Term::cases(path("Logic"), cases), false, 0);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     add_file(&mut project, "Logic", LOGIC);
     project.add_module(&path("Types"), types);
     project.add_module(&path("Own"), module);
@@ -188,10 +188,10 @@ fn only_bytes_are_computed() {
         module.define("code", global("Logic", "Found"), code, false, 0);
         let mut project = project_of(module, "");
         project.compute(&path("Own"), "code");
-        check(project, "bytes").computed(0).to_vec()
+        check(project, "bytes").computed(0)
     };
-    assert_eq!(computed(255), [255]);
-    assert!(computed(256).is_empty());
+    assert_eq!(computed(255).unwrap(), [255]);
+    assert_eq!(computed(256), Err(antt_facade::ComputeError::Overflow));
 }
 
 /// The module is divided, so its root has only lines that pass items on.
@@ -269,7 +269,7 @@ fn exported_module(count: u32, wrong: &[u32]) -> Module {
 }
 
 fn check_exported(count: u32, wrong: &[u32]) -> Report {
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     add_file(&mut project, "Logic", LOGIC);
     project.add_module(&path("Crate.Own"), exported_module(count, wrong));
     project.export(&path("Crate.Own"));
@@ -299,7 +299,7 @@ fn a_text_finds_each_item_of_a_layered_module() {
         } else {
             module.use_module(path("Crate.Own"));
         }
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         project.add_interface(below.interface());
         project.add_module(&path("Upper"), module);
         assert!(check(project, "finds").is_accepted(), "{text}");
@@ -308,7 +308,7 @@ fn a_text_finds_each_item_of_a_layered_module() {
 
 fn exported(count: u32) -> Vec<u8> {
     let numbers = (0..count).map(|it| format!("abbrev pub n{it} : ℕ\nn{it} = 7\n"));
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     add_file(&mut project, "A", &format!("from Prim.Native.Nat use ℕ\n{}", String::from_iter(numbers)));
     project.export(&path("A"));
     check(project, &format!("exported-{count}")).interface().to_vec()
@@ -318,7 +318,7 @@ fn exported(count: u32) -> Vec<u8> {
 fn is_taken(records: &[u8], rest: &[u8], checksum: &[u8], test: &str) -> bool {
     let file = std::env::temp_dir().join(format!("antt-facade-{}-faults-{test}.stored", std::process::id()));
     std::fs::write(&file, rest).unwrap();
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_stored_interface(records, file.to_str().unwrap(), 0, rest.len() as u64, checksum, true, false);
     add_file(&mut project, "B", "");
     check(project, test).is_accepted()
@@ -363,7 +363,7 @@ fn folder(name: &str, files: &[(&str, &str)]) -> String {
 fn a_renamed_file_is_another_text() {
     let logic = folder("renamed", &[("Lib.antt", "pub mod Child\n"), ("Child.antt", "")]);
     let with_logic = || {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         project.add_folder("Logic", &logic);
         project
     };
@@ -373,7 +373,7 @@ fn a_renamed_file_is_another_text() {
 
     let is_accepted = |step| {
         let mut project = with_logic();
-        project.add_cache(&folder("checked", &[]));
+        project.add_cache(&folder("checked", &[])).unwrap();
         add_file(&mut project, "User", "from Logic.Child use\n");
         check(project, step).is_accepted()
     };

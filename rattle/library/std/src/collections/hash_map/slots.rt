@@ -127,6 +127,7 @@ impl<#[may_dangle] K, #[may_dangle] V> RawMap<K, V> {
         ensures entries { result ≡ specs.raw.entries self.old }
         ensures empty { specs.raw.IsEmpty self.new }
         ensures sizes { (length result ≡ self.old.table.len) × (self.new.table ≡ table) }
+        ensures fits { length result < 2 ^ 64 }
     {
         let slots = Slots::with_capacity(table.slots());
         self.swap_entries(table, slots)
@@ -139,6 +140,7 @@ impl<#[may_dangle] K, #[may_dangle] V> RawMap<K, V> {
         ensures entries { result ≡ specs.raw.entries self.old }
         ensures empty { specs.raw.IsEmpty self.new }
         ensures sizes { (length result ≡ self.old.table.len) × (self.new.table ≡ table) }
+        ensures fits { length result < 2 ^ 64 }
     {
         let (cursor, len) = (Cursor::new(&self.table), self.table.len());
         let slots = mem::replace(&mut self.slots, slots);

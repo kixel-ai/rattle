@@ -230,12 +230,13 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
         self.0.raw.retain(keep);
     }
 
-    /// The map is empty at once, and gets a new table of the same capacity.
+    /// The map is empty at once, without its table, which what this gives frees.
     #[inline]
     pub fn drain(&mut self) -> IntoIter<K, V>
     where
         K: Drop,
         ensures { (result ≡ specs.hashed.entries self.old) × specs.hashed.IsEmptyMap self.new }
+        ensures fits { length result < 2 ^ 64 }
     {
         self.0.raw.drain()
     }
@@ -639,6 +640,7 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
 
     pub(crate) fn drain_keys(&mut self) -> IntoKeys<K, V>
         ensures { (result ≡ specs.hashed.entries self.old) × specs.hashed.IsEmptyMap self.new }
+        ensures fits { length result < 2 ^ 64 }
     {
         Firsts(self.0.raw.drain())
     }

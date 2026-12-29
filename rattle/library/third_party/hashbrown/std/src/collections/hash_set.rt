@@ -126,6 +126,7 @@ impl<K: Hash, S: BuildHasher> HashSet<K, S> {
 
     pub fn iter(&self) -> Iter<'_, K>
         ensures keys { result ≡ specs.counted.firsts (specs.hashed.entries self.now) }
+        ensures fits { length result < 2 ^ 64 }
     {
         self.map.keys()
     }
@@ -201,9 +202,10 @@ impl<K: Hash, S: BuildHasher> HashSet<K, S> {
         });
     }
 
-    /// The set is empty at once, and gets a new table of the same capacity.
+    /// The set is empty at once, without its table, which what this gives frees.
     pub fn drain(&mut self) -> Drain<'_, K>
         ensures { (result ≡ specs.hashed.entries self.old) × specs.hashed.IsEmptySet self.new }
+        ensures fits { length result < 2 ^ 64 }
     {
         self.map.drain_keys()
     }

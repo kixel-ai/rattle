@@ -588,7 +588,7 @@ fn without(keys: &[&str], v: &Value) -> Value {
 }
 
 /// The kinds of note that `antt report FILE` names.
-const THE_EIGHT: [&str; 8] = [
+const NAMED: [&str; 9] = [
     "internal",
     "large-solution",
     "probe-not-judged",
@@ -597,16 +597,17 @@ const THE_EIGHT: [&str; 8] = [
     "variable-like-a-constructor",
     "waiting-term",
     "waited-for",
+    "tactic-read-by-others",
 ];
 
-/// An entry of a project's report, with its notes as a file's report has them: no `warning`, and a `kind` for ten kinds alone.
+/// An entry of a project's report, with its notes as a file's report has them: no `warning`, and a `kind` for the kinds of [`NAMED`] alone.
 fn as_a_files_report_tells(entry: &Value) -> Value {
     let mut entry = entry.clone();
     for d in entry["declaration_reports"].as_array_mut().expect("a list") {
         for note in d["notes"].as_array_mut().expect("a list") {
             let note = note.as_object_mut().expect("a note");
             note.remove("warning");
-            if !THE_EIGHT.contains(&note["kind"].as_str().expect("every note has its kind")) {
+            if !NAMED.contains(&note["kind"].as_str().expect("every note has its kind")) {
                 note.remove("kind");
             }
         }

@@ -1407,7 +1407,7 @@ fn the_names_of_the_constructors_are_read_for_a_near_spelling() {
         )
     };
     let texts = (&*text("Toes"), &*text("Foot"));
-    pair("near", texts, "f", "stale-iface incr.Blocks.D", &["f"]);
+    pair("near", texts, "f", "stale-scope incr.Blocks.D", &["f"]);
 }
 
 /// Source 8, both ways: a binder which nobody named is shown under no spelling that the header brings, whether or not what is printed mentions the item.

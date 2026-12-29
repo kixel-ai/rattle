@@ -2,7 +2,7 @@
 
 The long form of `README.md`. Paths are from AnTT's folder.
 
-Actively maintained in `kixel-ai/rattle` (forked from frozen upstream `anthropics/rattle` `3237c1496`; see [`VISION.md`](../../VISION.md) and [`AGENTS.md`](../../AGENTS.md)). Historical baseline figures below reflect upstream `3237c1496` unless noted otherwise.
+Actively maintained in [kixel-ai/rattle](https://github.com/kixel-ai/rattle) (forked from frozen upstream [anthropics/rattle](https://github.com/anthropics/rattle) `3237c1496`; see [`VISION.md`](../../VISION.md) and [`AGENTS.md`](../../AGENTS.md)). Historical baseline figures below reflect upstream `3237c1496` unless noted otherwise.
 
 Copyright 2026 Anthropic PBC
 

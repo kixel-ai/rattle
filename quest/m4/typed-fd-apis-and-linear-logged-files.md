@@ -8,7 +8,7 @@ Non-goals: turning Rattle's core proof-erased slice/integer preconditions (`xs[i
 
 ## Plan
 
-Decided 2026-12-28 (afk, /quest-afk): ✅ enforce fd ownership, fixed `os::linux` buffer sizes, NUL-terminated paths, and `LoggedFile` claim linearity in Rattle's type system across both proved and unproved builds (rejected: keeping bare `u32` fds and raw `&mut [u8]` slice wrappers guarded only by erased `requires`; conflating claim-tracked and unconfined `File` under one type; dropping `File::Drop` entirely for unconfined files instead of providing explicit `.close()` + linear `LoggedFile`).
+Decided 2026-12-28 (afk, /quest-afk), confirmed 2026-12-29 (maintainer, `/quest-plan`): ✅ enforce fd ownership, fixed `os::linux` buffer sizes, NUL-terminated paths, and `LoggedFile` claim linearity in Rattle's type system across both proved and unproved builds—sequenced after active `m1`/`m4` `std::os::linux` PRs (`#24`, `#36`, `#37`, `#38`) land so `generate-linux.sh` and `std/src/os/linux.rt` do not thrash mid-merge (rejected: keeping bare `u32` fds and raw `&mut [u8]` slice wrappers guarded only by erased `requires`; conflating claim-tracked and unconfined `File` under one type; dropping `File::Drop` entirely for unconfined files instead of providing explicit `.close()` + linear `LoggedFile`).
 
 - **Replace bare `u32` fds with `BorrowedFd<'_>` & reject `< 0` fds ([`rattle/library/std/src/io.rt`](/rattle/library/std/src/io.rt#L78-L153), [`vectored.rt`](/rattle/library/std/src/io/vectored.rt#L104-L239), [`messages.rt`](/rattle/library/std/src/io/messages.rt#L35-L190), [`os/fd.rt`](/rattle/library/std/src/os/fd.rt#L48-L52), [`os/fd/owned.rt`](/rattle/library/std/src/os/fd/owned.rt#L76-L81)):**
   - Change safe `std::io::{read, write, write_all, read_vectored*, write_vectored*, send_message*, receive_message*}` and safe `std::os::linux` fd wrappers to take `BorrowedFd<'_>` (moving any raw-`u32` entry points into `unsafe` / `std::os::linux::raw`), migrating the ~49 in-tree `io::*` callers.
@@ -28,9 +28,10 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ enforce fd ownership, fixed `os::linux
 
 ## Related
 
-- [Expose typed Linux seccomp filter builder and AF_UNIX SCM_RIGHTS fd passing](/quest/m2/linux-seccomp-and-scm-rights.md) - sibling fd-passing API (`SCM_RIGHTS` builds on `messages.rt` and `OwnedFd`)
+- [Expose typed Linux seccomp filter builder](/quest/m2/linux-seccomp-and-scm-rights.md) - sibling `os::linux` security API
+- [Expose proven AF_UNIX SCM_RIGHTS file-descriptor passing](/quest/m2/linux-scm-rights.md) - sibling fd-passing API (`SCM_RIGHTS` builds on `messages.rt` and `OwnedFd`)
 - [Model Linux io_uring ownership at MIR level and add proven std::os::linux::io_uring wrappers](/quest/m2/linux-io-uring.md) - sibling `os::linux` surface
-- [Add narrow modeled external-child std::process::Command](/quest/m4/std-process-command.md) - sibling `std` fd/process API (PR `#36`)
+- [Add narrow modeled external-child std::process::Command](/quest/m4/std-process-command.md) - sibling `std` fd/process API (PR `#36`); land `#24`/`#36`/`#37`/`#38` before rewriting `generate-linux.sh`
 
 ## Hosts
 

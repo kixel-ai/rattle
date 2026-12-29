@@ -11,7 +11,7 @@
 //! | A result of up to 56 bytes | `rax`, `rdx`, `rcx`, `rsi`, `rdi`, `r8` and `r9` | As a larger one, past 16 bytes |
 //! | A larger result | Its address, in `r11` | Its address, as a first argument and in `rax` |
 
-use crate::classes::{Class, Value};
+use crate::classes::{self, Class, Range, Value};
 use foreign::{Crossing, Role};
 use layout::{Concrete, Environment, Types};
 use mir::{Generics, Ty};
@@ -43,12 +43,14 @@ pub struct Plan {
     /// It is empty for a large result.
     pub(crate) results: Pieces,
     pub(crate) returned: Value,
+    /// Each parameter or result that not every pattern of bits is valid for has an entry here.
+    pub(crate) valid: Vec<Vec<Range>>,
 }
 
 impl Plan {
     #[partial]
     pub fn new(types: &mut Types<'_>, crossing: &Crossing) -> Option<Plan> {
-        let (parameters, returned) = values(types, crossing)?;
+        let (parameters, returned, valid) = values(types, crossing)?;
 
         let (mut arguments, mut results) = (Pieces::new(), Pieces::new());
         if returned.is_large() {
@@ -71,6 +73,7 @@ impl Plan {
             arguments,
             results,
             returned,
+            valid,
         })
     }
 }
@@ -78,12 +81,12 @@ impl Plan {
 /// The parameters and the result. Only a slice's elements can depend on a generic argument, and they
 /// don't matter, so any arguments will do.
 #[partial]
-fn values(types: &mut Types<'_>, crossing: &Crossing) -> Option<(Vec<Value>, Value)> {
+fn values(types: &mut Types<'_>, crossing: &Crossing) -> Option<(Vec<Value>, Value, Vec<Vec<Range>>)> {
     let header = crossing.header().get();
     let generic_args = vec![Concrete::scalar(Ty::Unit); header.generics.parameter_count as usize];
     let environment = instantiate(types, &header.generics, &generic_args)?;
 
-    let mut parameters = Vec::new();
+    let (mut parameters, mut valid) = (Vec::new(), Vec::new());
     for ty in header.parameters.clone() {
         let value = if crossing.is_slice(parameters.len()) {
             Value {
@@ -91,22 +94,34 @@ fn values(types: &mut Types<'_>, crossing: &Crossing) -> Option<(Vec<Value>, Val
                 ..Value::word()
             }
         } else {
-            Value::of(
-                types,
-                environment.resolve(ty).ok()?,
-                crossing.is_char(Some(parameters.len())),
-            )?
+            let is_char = crossing.takes_char(parameters.len());
+            value_of(types, environment.resolve(ty).ok()?, is_char, &mut valid)?
         };
         parameters.push(value);
     }
-    Some((
-        parameters,
-        Value::of(
-            types,
-            environment.resolve(header.result).ok()?,
-            crossing.is_char(None),
-        )?,
-    ))
+    let result = environment.resolve(header.result).ok()?;
+    let returned = value_of(types, result, crossing.returns_char(), &mut valid)?;
+    Some((parameters, returned, valid))
+}
+
+#[partial]
+fn value_of(
+    types: &mut Types<'_>,
+    ty: Concrete,
+    is_char: bool,
+    valid: &mut Vec<Vec<Range>>,
+) -> Option<Value> {
+    let mut value = Value::of(types, ty)?;
+    let ranges = if is_char {
+        Some(classes::chars())
+    } else {
+        classes::tags(types, ty)
+    };
+    if let Some(ranges) = ranges {
+        value.valid = Some(valid.len());
+        valid.push(ranges);
+    }
+    Some(value)
 }
 
 #[partial]

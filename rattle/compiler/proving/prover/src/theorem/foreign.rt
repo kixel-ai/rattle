@@ -14,7 +14,7 @@ use crate::hiding::Hiding;
 use antt::{Module, Project};
 use base::{IdVec, ItemId, ItemPath, Name, Span};
 use codegen::{Named, Unit};
-use descriptions::{Written, terms_around, texts_of};
+use descriptions::{Written, has_attribute, terms_around, texts_of};
 use foreign::Crossing;
 use goals::{Offer, Plan};
 use mir::PackedFunction;
@@ -30,15 +30,20 @@ pub type Foreign = Named<(Option<Linkage>, Name)>;
 
 type Linkage = (PackedFunction, IdVec<(), u8>);
 
+/// Each foreign function's.
 pub type Declarations = BTreeMap<ItemId, Declaration>;
 
+/// How an import is written.
 #[derive(Drop)]
 pub struct Declaration {
     file: u32,
     span: Span,
+    /// The text of each clause.
     clauses: Vec<String>,
+    /// Whether the clauses may use an import's terms.
     has_terms: bool,
-    opaque_pointer: bool,
+    /// Whether `#[opaque_pointer]` says that it only passes its raw pointers on.
+    has_handles: bool,
 }
 
 const HAS_A_CLAIM: &str =
@@ -47,8 +52,16 @@ const HAS_A_CLAIM: &str =
 const HAS_NO_LAYOUT: &str =
     "its header reaches a tuple or a type with no `repr`, whose layout C doesn't know";
 
+const HAS_A_BARE_POINTER: &str =
+    "its raw pointer or `NonNull` needs `requires*` or `ensures*` for memory access, or `#[opaque_pointer]` for a handle";
+
+const IS_OPAQUE: &str =
+    "// `#[opaque_pointer]` assumes that it accesses nothing behind its raw pointers and `NonNull`s.\n";
+
 const HAS_AN_UNSAFE_CELL: &str =
     "its header reaches an `UnsafeCell`, and its axiom would say that it never writes a shared one";
+
+const HAS_NO_CONTRACT: &str = "a pointer to a C function has no contract";
 
 const HAS_TERMS: &str =
     "an import around it gives terms, which its axiom wouldn't show; move one of them to another module";
@@ -63,19 +76,12 @@ pub fn find_declarations(all: &BTreeMap<ItemId, Written<'_>>) -> Declarations {
         if written.item.get().is_foreign_function() {
             let texts = texts_of(*written);
             let has_terms = !texts.is_empty() && !terms_around(*written).is_empty();
-            let attributes = written.syntax.attributes();
-            let mut opaque_pointer = false;
-            for index in 0..attributes.len() {
-                if attributes.element(index).name().as_str() == "opaque_pointer" {
-                    opaque_pointer = true;
-                }
-            }
             let declaration = Declaration {
                 file: written.file,
                 span: written.syntax.span(),
                 clauses: texts,
                 has_terms,
-                opaque_pointer,
+                has_handles: has_attribute(written.syntax.attributes(), "opaque_pointer"),
             };
             found.insert(written.item.id(), declaration);
         }
@@ -127,7 +133,7 @@ fn find_all(
                     plan,
                     item,
                     signature,
-                    declarations.get(&it.id()).is_some_and(|it| it.opaque_pointer),
+                    declarations.get(&it.id()).is_some_and(|it| it.has_handles),
                 ),
                 misreading_of(plan, declarations, it.id()),
                 linkage_of(plan, item, it.item()),
@@ -149,7 +155,7 @@ fn find_all(
     if let Some(id) = plan.items().lang(LangItem::ExternFn)
         && let Some(it) = whole.declaration(id)
     {
-        let reason = Name::new("a pointer to a C function has no contract");
+        let reason = Name::new(HAS_NO_CONTRACT);
         all.push(Named::new(id, it.name().clone(), (None, reason)));
     }
     all
@@ -161,7 +167,7 @@ fn heading(
     plan: &Plan<'_>,
     item: &Item,
     signature: &Signature,
-    opaque_pointer: bool,
+    has_handles: bool,
 ) -> Result<String, &'static str> {
     if let Some(reason) = refusal(plan, item, signature) {
         return Err(reason);
@@ -170,7 +176,7 @@ fn heading(
         return Err("it has no contract");
     };
     let starred = plan.callee(item.id()).ok_or("it has no contract")?.summary.has_starred;
-    let reached = reached_types(function, opaque_pointer, starred)?;
+    let reached = reached_types(function, has_handles, starred)?;
 
     // An alias or an import may give a name another meaning.
     let mut text = format!("// Its type is `{}`.\n", spell(function.ty()));
@@ -180,10 +186,8 @@ fn heading(
     if let Implementation::Rust(path) = signature.implementation() {
         text.push_str(&describe_path(plan, signature, path));
     }
-    if opaque_pointer {
-        text.push_str(
-            "// #[opaque_pointer] assumes raw pointers and NonNull are handles only, with no access to the pointed-to memory.\n",
-        );
+    if has_handles {
+        text.push_str(IS_OPAQUE);
     }
     Ok(text)
 }
@@ -250,13 +254,13 @@ fn has_unwritten_generics(plan: &Plan<'_>, item: &Item) -> bool {
     scope.slots().iter().any(|slot| !matches!(slot.sort, Sort::Lifetime | Sort::HiddenLifetime))
 }
 
-/// Walk both the arguments of each instantiation and the fields of each definition once.
-/// The latter can refer back to the same type through a pointer.
+/// The types whose definitions say which arguments and results are valid, or why an axiom can't have one.
+/// Those of the language's wrappers mean the same everywhere.
 #[never_panics]
 fn reached_types<'a>(
     function: FunctionRef<'a>,
-    opaque_pointer: bool,
-    starred: bool,
+    has_handles: bool,
+    is_starred: bool,
 ) -> Result<Vec<DataRef<'a>>, &'static str> {
     // Only the library can name a lang item.
     let option = function.item().items().lang(LangItem::Option);
@@ -273,25 +277,27 @@ fn reached_types<'a>(
     while let Some(ty) = pending.pop() {
         match ty.head_ref() {
             _ if is_raw_pointer(ty) => {
-                if !opaque_pointer && !starred {
-                    return Err("its raw pointer or `NonNull` needs `requires*` or `ensures*` for memory access, or `#[opaque_pointer]` for handles");
+                if !has_handles && !is_starred {
+                    return Err(HAS_A_BARE_POINTER);
                 }
-                let target = ty.children().next().ok_or(HAS_NO_LAYOUT)?;
-                if !is_handle_target(target, core, opaque_pointer) {
-                    pending.push(target);
+                if ty.children().next().is_some_and(|target| is_untyped(target, core, has_handles)) {
+                    continue;
                 }
-                continue;
+            }
+            HeadRef::Named(data) if data.item().lang() == Some(LangItem::PhantomData) => continue,
+            HeadRef::Named(data) if is_wrapper(data, core) => {
+                if has_an_unwritten_tag(ty, data) {
+                    return Err(HAS_NO_LAYOUT);
+                }
             }
             HeadRef::Named(data) => {
-                // For a language wrapper its type argument describes all the user data. In
-                // particular, the internal pointer of a borrowed slice isn't a raw handle.
-                if is_wrapper(data) {
-                    if has_an_unwritten_tag(ty, data) {
-                        return Err(HAS_NO_LAYOUT);
-                    }
-                } else if seen.insert(data.id()) {
-                    check_named(data, core)?;
+                check_named(data, core)?;
+                if has_an_unwritten_tag(ty, data) {
+                    return Err(HAS_NO_LAYOUT);
+                }
+                if seen.insert(data.id()) {
                     reached.push(data);
+                    // What a handle holds is Rust's, and its own field isn't written.
                     if data.get().rust_path().is_none() {
                         for (_, mut fields) in data.variants() {
                             pending.append(&mut fields);
@@ -326,55 +332,59 @@ fn is_raw_pointer(ty: TypeRef<'_>) -> bool {
     }
 }
 
-/// An empty enum cannot be dereferenced. Its only use here is as a handle's nominal type.
+/// Whether a pointer to it says nothing of what is there: C's `void`, or an enum with no variant, which only
+/// tells one kind of handle from another.
 #[never_panics]
-fn is_handle_target(ty: TypeRef<'_>, core: &str, opaque: bool) -> bool {
-    let HeadRef::Named(data) = ty.head_ref() else {
+fn is_untyped(target: TypeRef<'_>, core: &str, has_handles: bool) -> bool {
+    let HeadRef::Named(data) = target.head_ref() else {
         return false;
     };
-    (data.item().krate() == core && data.item().path().as_str() == "core::ffi::c_void")
-        || (opaque && data.get().is_enum() && data.get().variants().is_empty()
-            && ty.children().next().is_none() && is_just_its_fields(data))
+    let is_void = data.item().krate() == core && data.item().path().as_str() == "core::ffi::c_void";
+    let is_empty = data.get().is_enum() && data.get().variants().is_empty();
+    is_void || (has_handles && is_empty && is_just_its_fields(data))
 }
 
+/// Core's types that C sees as their argument, or as a pointer to it.
 #[never_panics]
-fn is_wrapper(data: DataRef<'_>) -> bool {
-    matches!(
-        data.item().lang(),
+fn is_wrapper(data: DataRef<'_>, core: &str) -> bool {
+    match data.item().lang() {
         Some(
-            LangItem::MaybeUninit
-            | LangItem::ManuallyDrop
-            | LangItem::Option
-            | LangItem::PhantomData
-            | LangItem::RefSlice
+            LangItem::ManuallyDrop
+            | LangItem::MaybeUninit
             | LangItem::MutSlice
-            | LangItem::RefStr
-        )
-    )
+            | LangItem::Option
+            | LangItem::RefSlice
+            | LangItem::RefStr,
+        ) => true,
+        Some(_) => false,
+        None => {
+            data.item().krate() == core
+                && matches!(
+                    data.item().path().as_str(),
+                    "core::cell::plain_cell::Cell" | "core::sync::atomic::plain::Atomic"
+                )
+        }
+    }
 }
 
 #[never_panics]
 fn check_named(data: DataRef<'_>, core: &str) -> Result<(), &'static str> {
+    // That impl may be an author's.
+    let suits_an_impl = !data.get().default_only().is_empty();
+
     if data.item().lang() == Some(LangItem::UnsafeCell) {
         Err(HAS_AN_UNSAFE_CELL)
-    } else if data.item().krate() == core && !is_core_ffi_type(data) {
-        Err(HAS_A_CLAIM)
-    } else if data.item().krate() != core && !has_a_foreign_layout(data.get()) {
+    } else if data.item().lang() == Some(LangItem::ExternFn) {
+        Err(HAS_NO_CONTRACT)
+    } else if data.item().krate() == core && !has_a_foreign_layout(data.get()) {
         Err(HAS_NO_LAYOUT)
-    } else if !data.get().default_only().is_empty() || data.get().variants().is_empty()
-        || !is_just_its_fields(data)
-    {
+    } else if suits_an_impl || data.get().variants().is_empty() || !is_just_its_fields(data) {
         Err(HAS_A_CLAIM)
+    } else if !has_a_foreign_layout(data.get()) {
+        Err(HAS_NO_LAYOUT)
     } else {
         Ok(())
     }
-}
-
-/// Core's layout is portable only for these plain definitions. Lang items are handled as wrappers
-/// while walking the type arguments, so this list covers the remaining named definitions.
-#[never_panics]
-fn is_core_ffi_type(data: DataRef<'_>) -> bool {
-    data.get().has_repr() || data.get().is_transparent()
 }
 
 #[never_panics]

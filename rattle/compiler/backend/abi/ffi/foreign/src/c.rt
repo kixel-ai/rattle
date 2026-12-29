@@ -63,66 +63,9 @@ fn can_cross<'a>(items: &'a Items, value: Type<'a>) -> bool {
             Some(inner) => matches!(inner.form(items), Form::NeverNull),
             None => false,
         },
-        Form::Fixed(item, definition) => {
-            has_one_layout(items, value)
-                && enum_values_are_contiguous(item, definition)
-                && !has_unvalidated_fields(items, item, definition)
-        }
+        Form::Fixed(..) => has_one_layout(items, value),
         _ => false,
     }
-}
-
-/// The adapter checks a bare enum's tag and a scalar `char`. It does not inspect fields inside a
-/// by-value aggregate, so reject those fields until they have equivalent checks.
-fn has_unvalidated_fields(items: &Items, item: &Item, definition: &Definition) -> bool {
-    for variant in definition.variants() {
-        for field in variant.fields() {
-            if has_unvalidated_type(items, Type::new(item, field.ty())) {
-                return true;
-            }
-        }
-    }
-    false
-}
-
-fn has_unvalidated_type(items: &Items, value: Type<'_>) -> bool {
-    match value.head() {
-        Head::Scalar(Scalar::Char) => true,
-        Head::Pointer { .. } => false,
-        Head::Named(id) => {
-            let Some(named) = items.find(id) else {
-                return true;
-            };
-            match named.kind() {
-                ItemKind::Type(definition) if definition.is_enum() => true,
-                ItemKind::Type(definition) => has_unvalidated_fields(items, named, definition),
-                _ => value
-                    .children()
-                    .iter()
-                    .any(|&ty| has_unvalidated_type(items, Type::new(value.item, ty))),
-            }
-        }
-        _ => value
-            .children()
-            .iter()
-            .any(|&ty| has_unvalidated_type(items, Type::new(value.item, ty))),
-    }
-}
-
-fn enum_values_are_contiguous(item: &Item, definition: &Definition) -> bool {
-    if !definition.is_enum() {
-        return true;
-    }
-    let Some(mut values) = definition.all_discriminants(item.own_table()) else {
-        return false;
-    };
-    values.sort();
-    for index in 1..values.len() {
-        if values[index] != values[index - 1].saturating_add(1) {
-            return false;
-        }
-    }
-    true
 }
 
 /// Whether it names a generic parameter only behind pointers.
@@ -141,6 +84,9 @@ fn has_one_layout<'a>(items: &'a Items, value: Type<'a>) -> bool {
 
 /// Whether C knows the layout of all that a function takes and returns by value. It can't see
 /// another crate's private fields. Generic structs can hold endlessly many types.
+///
+/// An adapter checks a `char` or an enum that crosses by itself, but looks inside no other value. So a
+/// field can't be either, and an enum can't have fields.
 pub(crate) fn knows_fields<'a>(
     items: &'a Items,
     item: &'a Item,
@@ -150,8 +96,10 @@ pub(crate) fn knows_fields<'a>(
         items,
         found: Vec::new(),
         opened: HashSet::new(),
+        crossing: 0,
     };
     Type::new(item, function).add_children(&mut search.found);
+    search.crossing = search.found.len();
 
     let most = items.limits().max_foreign_types;
     for position in 0..most {
@@ -174,10 +122,13 @@ struct Search<'a> {
     found: Vec<Type<'a>>,
     /// The types with no arguments whose fields have been found.
     opened: HashSet<ItemId>,
+    /// This many of the types that were found first cross by themselves. The others are inside those.
+    crossing: usize,
 }
 
 impl<'a> Search<'a> {
     fn visit(&mut self, position: usize, value: Type<'a>) -> Option<()> {
+        let is_inside = position >= self.crossing;
         match value.form(self.items) {
             Form::NeverNull => {}
             Form::Parameter(index) => {
@@ -188,6 +139,9 @@ impl<'a> Search<'a> {
                 });
             }
             _ if value.is_optional => return None,
+            Form::Scalar if is_inside && value.head() == Head::Scalar(Scalar::Char) => return None,
+            Form::Fixed(_, definition) if definition.is_enum() && (is_inside || has_fields(definition)) =>
+                return None,
             Form::Scalar | Form::Empty | Form::Slice => {}
             Form::Option => self.found.push(Type {
                 is_optional: true,
@@ -221,6 +175,10 @@ impl<'a> Search<'a> {
             }
         }
     }
+}
+
+fn has_fields(definition: &Definition) -> bool {
+    definition.variants().iter().any(|it| !it.fields().is_empty())
 }
 
 impl<'a> Type<'a> {

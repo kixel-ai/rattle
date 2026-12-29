@@ -1,0 +1,54 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+// An adapter checks no `char` or enum inside another value.
+
+#[repr(u8)]
+enum Side {
+    Left,
+    Right,
+}
+
+#[repr(u8)]
+enum Shape {
+    Circle(u8),
+    Point,
+}
+
+#[repr(C)]
+struct Letter(u8, char);
+
+#[repr(C)]
+struct Sides {
+    all: [Side; 2],
+}
+
+#[repr(C)]
+struct Of<T>(T);
+
+#[repr(C)]
+struct Node<'a> {
+    next: Option<&'a Node<'a>>,
+    letter: &'a char,
+    side: *const Side,
+}
+
+unsafe extern "C" {
+    fn letter() -> Letter;
+    fn sides(it: Sides);
+    fn shape() -> Shape;
+    fn generic() -> Of<Of<char>>;
+
+    // These can cross.
+    fn alone(it: char, side: Side) -> Side;
+    fn behind(it: Node<'_>, letter: &Letter, sides: *const Sides);
+
+    // This is checked where the pointer is made or called.
+    fn callback(it: extern "C" fn(Letter));
+}
+
+fn call(it: extern "C" fn(Letter), letter: Letter) {
+    it(letter);
+}
+
+fn main() {}

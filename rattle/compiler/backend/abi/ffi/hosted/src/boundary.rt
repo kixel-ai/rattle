@@ -3,55 +3,29 @@
 
 //! The names that a program and its image know each other by.
 
+use crate::reserved;
 use base::{ItemId, Name};
 use object::{Batch, Declaration, Object, Symbol};
 use std::collections::BTreeSet;
 
 /// What the hosted runtime calls.
-pub const LIBC: [&str; 35] = [
-    "_Exit",
-    "abort",
-    "atexit",
-    "calloc",
-    "close",
-    "creat",
-    "dup",
-    "dup2",
+pub const LIBC: [&str; 8] = [
     "exit",
-    "execve",
-    "fcntl",
-    "free",
-    "malloc",
-    "memcmp",
-    "memcpy",
-    "memmove",
-    "memset",
     "mprotect",
-    "open",
-    "openat",
     "pthread_create",
     "pthread_detach",
     "pthread_getspecific",
     "pthread_key_create",
     "pthread_self",
     "pthread_setspecific",
-    "quick_exit",
-    "read",
-    "realloc",
-    "strcmp",
-    "strcpy",
-    "strlen",
-    "strncpy",
-    "system",
-    "write",
 ];
 
 #[derive(Debug, Drop)]
 pub enum ExportError {
     Repeated(Name),
-    /// The program imports this name too, which would make the linker's binding order matter.
+    /// Some crate imports this name, and means another function by it.
     Imported(Name),
-    /// The runtime needs this name.
+    /// This is libc's name, or the program's own `main`.
     Reserved(Name),
 }
 
@@ -120,15 +94,11 @@ impl Boundary {
     fn check_exports(&self) -> Result<(), ExportError> {
         let mut seen = BTreeSet::new();
         for (name, _) in &self.exports {
-            if self
-                .imports
-                .iter()
-                .any(|it| it.as_str() == name.as_str())
-            {
-                return Err(ExportError::Imported(name.clone()));
-            }
             if self.is_reserved(name.as_str()) {
                 return Err(ExportError::Reserved(name.clone()));
+            }
+            if self.imports.iter().any(|it| it.as_str() == name.as_str()) {
+                return Err(ExportError::Imported(name.clone()));
             }
             if !seen.insert(name.as_str()) {
                 return Err(ExportError::Repeated(name.clone()));
@@ -138,12 +108,7 @@ impl Boundary {
     }
 
     fn is_reserved(&self, name: &str) -> bool {
-        for function in LIBC {
-            if name == function {
-                return true;
-            }
-        }
-        name == "main" && !self.is_library()
+        reserved::is_in_libc(name) || (name == "main" && !self.is_library())
     }
 }
 

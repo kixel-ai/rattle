@@ -1,0 +1,116 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! C gives a `char` or an enum that Rattle's type may not have. Each case runs in a child process, and has
+//! to end by a trap if the value is invalid, and to see the right value if not.
+
+/// A tag's other bytes are C's to fill.
+#[repr(u8)]
+#[derive(Clone, Copy)]
+enum Dense {
+    Zero,
+    One,
+    Two,
+}
+
+#[repr(i16)]
+#[derive(Clone, Copy)]
+enum Sparse {
+    Low = -300,
+    BelowZero = -1,
+    Zero = 0,
+    Seven = 7,
+    High = 32767,
+}
+
+/// Its gaps don't fit an instruction, and its last tag is no `i64`.
+#[repr(u64)]
+#[derive(Clone, Copy)]
+enum Wide {
+    Two = 2,
+    Middle = 1 << 40,
+    Last = u64::MAX,
+}
+
+unsafe extern "C" {
+    safe fn failures() -> i32;
+    safe fn give_char(bits: u64) -> char;
+    safe fn give_dense(bits: u64) -> Dense;
+    safe fn give_sparse(bits: u64) -> Sparse;
+    safe fn give_wide(bits: u64) -> Wide;
+    safe fn giver() -> extern "C" fn(u64) -> char;
+}
+
+fn number(it: Sparse) -> i64 {
+    match it {
+        Sparse::Low => -300,
+        Sparse::BelowZero => -1,
+        Sparse::Zero => 0,
+        Sparse::Seven => 7,
+        Sparse::High => 32767,
+    }
+}
+
+fn wide_number(it: Wide) -> i64 {
+    match it {
+        Wide::Two => 2,
+        Wide::Middle => 1 << 40,
+        Wide::Last => -1,
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn import_char(bits: u64) -> i64 {
+    give_char(bits) as i64
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pointed_char(bits: u64) -> i64 {
+    giver()(bits) as i64
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn import_dense(bits: u64) -> i64 {
+    give_dense(bits) as i64
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn import_sparse(bits: u64) -> i64 {
+    number(give_sparse(bits))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn import_wide(bits: u64) -> i64 {
+    wide_number(give_wide(bits))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn take_char(it: char) -> i64 {
+    it as i64
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn take_sparse(it: Sparse) -> i64 {
+    number(it)
+}
+
+/// The last two are on the stack, for C and for Rattle.
+#[unsafe(no_mangle)]
+pub extern "C" fn take_last(
+    a: u64,
+    b: u64,
+    c: u64,
+    d: u64,
+    e: u64,
+    f: Dense,
+    g: char,
+    h: Wide,
+) -> i64 {
+    assert!((a, b, c, d, e) == (1, 2, 3, 4, 5) && f as u8 == 2 && g == 'g');
+    wide_number(h)
+}
+
+fn main() -> u8 {
+    let _all = [Dense::Zero, Dense::One, Dense::Two];
+    failures() as u8
+}

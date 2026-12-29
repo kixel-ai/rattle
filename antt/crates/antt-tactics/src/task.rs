@@ -5,7 +5,7 @@
 
 use crate::list::{Entry, Given, Head, Is, Read};
 use crate::no::{Class, Fields, No, Part, Res};
-use crate::tc::Tc;
+use crate::tc::{Shown, Tc, Texts};
 use crate::{Code, Made};
 use antt_refiner::{Items, Solver, limit_of};
 use antt_tree::call::{self as c, Answer, Around, Follows, Said, Tactic, Task};
@@ -433,7 +433,7 @@ fn context(m: &mut Machine, looks: &dyn Looks, solver: &mut Solver, task: &Task)
 }
 
 fn given(tc: &mut Tc, call: CallId, task: &Task, terms: &Loaded) -> Given {
-    let (tree, mut all) = (tc.tree, Given::default());
+    let (tree, mut all) = (tc.tree.0, Given::default());
     all.shape = tree[call].shape;
     let count = std::cell::Cell::new(task.open.len() as u32);
     let levels = std::cell::Cell::new(task.levels.0 + task.levels.1);
@@ -559,8 +559,8 @@ fn answer(
         bound: &task.written,
         placed: &task.placed,
         entries: &task.entries,
-        tree,
-        looks,
+        tree: Texts(tree),
+        looks: Shown(looks),
         around,
         solver,
         first_pattern: task.levels.0 + task.levels.1,
@@ -631,7 +631,10 @@ fn answer(
                 tc.under_the_ceiling(ceiling, |tc| {
                     // (a lower ceiling ends the call and shortens no try, so it chooses nothing)
                     tc.ceiling += CEILING.saturating_sub(ceiling);
+                    // (the prelude's own code says at each look why it lists no read of it; a plug-in's says nothing)
+                    tc.m.notes_all_that_it_shows(!code.of_the_prelude);
                     let done = (code.run)(tc, given);
+                    tc.m.notes_all_that_it_shows(false);
                     tolls.set(tc.charged() - tc.steps());
                     done
                 })
@@ -840,14 +843,14 @@ fn named(tc: &Tc, task: &Task, terms: &Loaded) -> (&'static str, Part) {
 
 /// Whether the text names a constructor whose data type has levels or parameters of the blocks around.
 fn names_a_blocks_own(tc: &Tc, text: TmId) -> bool {
-    let (blocks, mut found) = (&tc.looks.around().blocks, false);
-    let shares = |&g: &Item| match tc.looks.row(g).kind {
-        rows::Kind::Con { sort } => tc.looks.row(sort).shared_with(blocks),
+    let (blocks, mut found) = (&tc.looks.0.around().blocks, false);
+    let shares = |&g: &Item| match tc.looks.0.row(g).kind {
+        rows::Kind::Con { sort } => tc.looks.0.row(sort).shared_with(blocks),
         _ => None,
     };
-    tc.tree.walk(text, |t| {
-        if let syntax::Tm::Con(all) = tc.tree[t] {
-            found |= tc.tree[all]
+    tc.tree.0.walk(text, |t| {
+        if let syntax::Tm::Con(all) = tc.tree.0[t] {
+            found |= tc.tree.0[all]
                 .iter()
                 .filter_map(shares)
                 .any(|it| it != (0, 0));
@@ -890,7 +893,7 @@ fn recurs(tc: &mut Tc, own: bool) -> Part {
     };
     // (what is derived for a data type has no row, and is run by a function of the text)
     let id = tc.m.outer_id(d.0).1;
-    let written = [Kernel::Def(id), Kernel::Sealed(id)].map(|it| tc.looks.row_of(it));
+    let written = [Kernel::Def(id), Kernel::Sealed(id)].map(|it| tc.looks.0.row_of(it));
     if written == [None; 2] && tc.local_name(d).is_none() && made(tc.name_of(d.0)).is_none() {
         d = tc.m.unfolded_to(d).unwrap_or(d);
     }
@@ -902,8 +905,8 @@ fn recurs(tc: &mut Tc, own: bool) -> Part {
             None
         }
     };
-    let declared = |id| tc.looks.is_declared_here(Ref(Table::Def, id));
-    let here = (made_for(whole).strip_prefix(&*tc.looks.around().prefix))
+    let declared = |id| tc.looks.0.is_declared_here(Ref(Table::Def, id));
+    let here = (made_for(whole).strip_prefix(&*tc.looks.0.around().prefix))
         .filter(|_| tc.local_name(d).is_some() || declared(tc.m.outer_id(d.0).1));
     let last = || segments(whole).map_while(written).last().unwrap_or(whole);
     let function = here.unwrap_or_else(last);
@@ -922,7 +925,7 @@ fn recurs(tc: &mut Tc, own: bool) -> Part {
         return Part::Absent;
     }
     let opened = made(holder) == Some(Made::Unfolding) || own && tc.m.is_sealed(d);
-    let prefix = &tc.looks.around().prefix;
+    let prefix = &tc.looks.0.around().prefix;
     let abroad = tc.local_name(d).is_none() && whole.split('.').next() != prefix.split('.').next();
     let bare = tc.m.name(function);
     Part::Row(vec![

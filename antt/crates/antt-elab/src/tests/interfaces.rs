@@ -348,6 +348,32 @@ fn what_opens_with_a_name_of_its_own_library_is_handed_on() {
     laid.fares("r/b", top, true, "");
 }
 
+/// An operator comes with the fixity that its module gave it. An interface that passes it on is refused once that is another, and an edit that leaves
+/// it as it is moves nothing.
+#[test]
+fn a_fixity_that_an_interface_passes_on_is_held_to_its_module() {
+    let laid = Laid::new("fixity");
+    let of = |line: &str| {
+        format!(
+            "{line}pub data N : Type 0 where\n  z : N\n  s : N → N\n\npub ◌⊖◌ : N → N → N\na ⊖ b = a\n"
+        )
+    };
+    laid.text("r/a/In", &of("infixl 40 ◌⊖◌\n\n"));
+    laid.text("r/a/Face", "pub from r.a.In use N, ◌⊖◌\n");
+    laid.gives_way(&["a/Face"]);
+    let top = "from r.a.Face use N, ◌⊖◌\n\nf : N → N → N → N\nf a b c = a ⊖ b ⊖ c\n";
+    laid.fares("r/b", top, true, "");
+    laid.text("r/a/In", &(of("infixl 40 ◌⊖◌\n\n") + "\npub more : N\nmore = z\n"));
+    laid.fares("r/b", top, true, "");
+    let why = "it passes `◌⊖◌` on as an operator of another fixity than r.a.In.◌⊖◌ has now";
+    for line in ["infixr 40 ◌⊖◌\n\n", "infixl 41 ◌⊖◌\n\n", ""] {
+        laid.text("r/a/In", &of(line));
+        laid.fares("r/b", top, false, why);
+    }
+    laid.text("r/a/In", &of("infixl 40 ◌⊖◌\n\n"));
+    laid.fares("r/b", top, true, "");
+}
+
 /// What rests on a module that met the byte budget says so, and no longer once that module does not meet it.
 #[test]
 fn the_mark_of_a_budget_goes_with_its_cause() {

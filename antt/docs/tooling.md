@@ -406,6 +406,7 @@ A module is a text in the steps above its own, or an interface in all of them: w
 | `--@ asked` | `asked` |  |
 | `--@ declarations` | `declarations` |  |
 | `--@ limits` | `made_under` |  |
+| `--@ session` | `session` |  |
 | `--@ natives` | `natives` |  |
 | `--@ walked` | `walked` |  |
 | `--@ paths` | `paths` |  |

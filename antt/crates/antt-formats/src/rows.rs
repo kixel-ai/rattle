@@ -521,6 +521,9 @@ pub struct Use {
     /// Four times the byte length of the declaring module's name, plus 1 if it was not admitted, 2 for a set, 3 for a tactic. `of` alone can come to name another row.
     pub home: usize,
     pub fixity: Option<Fixity>,
+    /// Of an operator that a part passes on: the fixity that its own module gave it as the part was written, or `None` in it for none.
+    /// A line on the way may have given it another, so this is not always `fixity`.
+    pub declared: Option<Option<Fixity>>,
     pub public: bool,
     pub unfoldable: bool,
     pub passes: Option<String>,
@@ -531,6 +534,9 @@ impl Use {
         let mut row = json!({"spelling": self.spelling, "of": self.of, "home": self.home, "fixity": self.fixity.map(Fixity::json), "pub": self.public, "unfoldable": self.unfoldable});
         if let Some(passes) = self.passes {
             row["at"] = passes.into();
+        }
+        if let Some(declared) = self.declared {
+            row["declared"] = declared.map(Fixity::json).into();
         }
         row
     }
@@ -547,6 +553,7 @@ impl Use {
             of: string(&row["of"])?,
             home: place(&row["home"])?,
             fixity: Fixity::of_json(&row["fixity"])?,
+            declared: row.get("declared").map(Fixity::of_json).transpose()?,
             public: mark(row, "pub")?,
             unfoldable: mark(row, "unfoldable")?,
             passes: passes(row.get("at"))?,

@@ -7,6 +7,7 @@ use crate::int::Int;
 use crate::list::{Entry, Is};
 use crate::tc::Tc;
 use antt_tree::rows::Kernel;
+use antt_values::globals::Extension;
 use antt_values::{ConId, DataId, DefId, Lenv, Node, Tm, Val, View};
 use num_bigint::BigUint;
 
@@ -106,8 +107,7 @@ impl Kit {
         let (bottom, le) = (pi(tc, denial)?.1, tc.m.terms.head_of(order));
         let [nat, le, bottom] = [nat, le, bottom].map(|t| Some((data(tc, t)?, t)));
         let (nat, le, bottom) = (nat?, le?, bottom?);
-        let bound = tc.looks.literals("nat")?;
-        (tc.sort_id(bound).0 == nat.0).then_some(())?;
+        (tc.m.literal_sort(Extension::Nat)? == nat.0).then_some(())?;
         Some(Kit {
             suc: ConId(tc.m.data(nat.0).first_con.0 + 1),
             numbers: tc.m.closed(Lenv::NONE, nat.1),

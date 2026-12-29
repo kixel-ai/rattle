@@ -9,11 +9,11 @@ use antt_terms::native::ExtensionRef;
 use antt_text::{FrontError, Pool, Schedule, Session};
 
 /// `artifact::FORMAT` of antt-elab.
-pub const FORMAT: u32 = 98;
+pub const FORMAT: u32 = 99;
 
 /// The kinds of line in a checked file's head.
 pub const LINE_KEYS: &str = "antt-checked seal kernel module library source part content exports shows import saw stands written passes applies covers reaches unowned over-parts \
-    imports-written not-had asked declarations limits natives walked paths unused warnings tactics handles holes axioms rests-on skipped refused notes reads items directory head interface digest body";
+    imports-written not-had asked declarations limits session natives walked paths unused warnings tactics handles holes axioms rests-on skipped refused notes reads items directory head interface digest body";
 
 pub const PRIM: &str = include_str!("../built-in/prim.core.antt");
 

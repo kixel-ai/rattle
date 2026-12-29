@@ -2118,6 +2118,7 @@ impl<'a> Checking<'a, '_> {
                     turn.of_other_options.set(
                         current
                             && (turn.made_with_more_room.get()
+                                || h.not_in(&files::made_in(self.opts)).is_some()
                                 || h.not_without(self.opts.natives).is_some()
                                 // (a run without the flag may have written it, of a hole that this run lets stand in and cannot file)
                                 || self.opts.allow_holes),
@@ -2288,7 +2289,7 @@ impl<'a> Checking<'a, '_> {
                     })
                     // (last, what the run must have. A file that holds in every other way and names an
                     // extension this run lacks gets no marker over it)
-                    .and_then(|v| match h.not_without(self.opts.natives).or_else(|| {
+                    .and_then(|v| match h.not_in(&files::made_in(self.opts)).or_else(|| h.not_without(self.opts.natives)).or_else(|| {
                         let x = (m.natives_beneath.iter()).find(|x| !self.opts.natives.contains(x))?;
                         Some(format!("its step had the native extension `{x}` beneath it, which this run has not enabled"))
                     }) {
@@ -4005,6 +4006,7 @@ impl<'a> Checking<'a, '_> {
                         .collect(),
                     unadmitted: unadmitted.map(|it| (it.skipped, it.refused)),
                     made_under: vec![m.filed_under(self.opts)],
+                    made_in: files::made_in(self.opts),
                     paths: m.facts.paths.clone(),
                     unused: m.facts.unused.clone(),
                     natives: (self.opts.natives.iter())

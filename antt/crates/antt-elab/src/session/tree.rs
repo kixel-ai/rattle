@@ -1204,6 +1204,27 @@ fn begins_a_path(first: &str, from: &str, resolve: &mut Resolve<'_>) -> bool {
         || mounts.whole(first).is_some()
 }
 
+/// Refuses the leaf `path` of a line in `from` if it brings the root of a library that `from`'s own does not declare, under that library's name: every later path could then
+/// begin with it as if it were declared. Behind the module that passes it on, or under another name, the library is in reach.
+fn brings_no_undeclared_library(
+    path: &UsePath,
+    mut led: Found,
+    from: &str,
+    resolve: &mut Resolve<'_>,
+) -> Found {
+    let whole = || led.module.as_ref().ok().filter(|_| led.all);
+    if let Some(library) = led.denotes.as_ref().or_else(whole)
+        && *library == path.local
+        && !path.for_a_term
+        && !library.contains('.')
+        && library != super::PRIM_MODULE_NAME
+        && let Err(why) = resolve.resolve_or_why(Some(from), library)
+    {
+        led.module = Err(why);
+    }
+    led
+}
+
 /// The parts that the session was handed, each read when it is first asked for, or ahead of that.
 #[derive(Default)]
 pub(crate) struct Parts {
@@ -2250,8 +2271,9 @@ impl Tree {
         }
         self.scopes
             .insert(from.to_string(), std::sync::Arc::new(heads));
-        (found.into_iter())
-            .map(|f| f.expect("each leaf has had its turn"))
+        let found = found.into_iter().map(|f| f.expect("each leaf has had its turn"));
+        (header.paths.iter().zip(found))
+            .map(|(path, led)| brings_no_undeclared_library(path, led, from, resolve))
             .collect()
     }
 

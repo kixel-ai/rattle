@@ -1343,6 +1343,7 @@ fn write_parts(
                 }
                 _ => vec![m.made_under(opts)],
             },
+            made_in: files::made_in(opts),
             natives: natives[k].iter().copied().cloned().collect(),
             not_pub: graph.tree.lines_not_pub(&m.text.name),
             interface: own.interface,

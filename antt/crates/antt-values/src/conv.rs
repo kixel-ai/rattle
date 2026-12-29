@@ -1249,7 +1249,11 @@ impl<'h> Machine<'h> {
     #[track_caller]
     pub fn is_operation(&mut self, call: Val) -> bool {
         self.assert_kind(call, |it| matches!(it, Kind::Rigid | Kind::Call | Kind::Op));
-        self.def_row(DefId(self.aux(call))).op != 0
+        let is = self.def_row(DefId(self.aux(call))).op != 0;
+        if is {
+            self.shows_native_code(self.aux(call));
+        }
+        is
     }
 
     fn held_at_its_type(&mut self, j: Judgment) -> bool {
@@ -2143,7 +2147,7 @@ impl<'a, 'h, H: Host<'h>> Conv<'a, 'h, H> {
     fn may_compute(&mut self, head: Val) -> bool {
         let m: &mut Machine = self;
         m.kind_of(head) == Some(Kind::Rigid)
-            && (m.is_operation(head) || m.lacks_its_body(DefId(m.aux(head))))
+            && (m.is_operation(head) || m.waits_for_its_body(DefId(m.aux(head))))
     }
 
     /// Places in order, the last in the loop. `named`: whether the type of place k names one that has not held.

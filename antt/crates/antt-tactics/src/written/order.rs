@@ -148,11 +148,11 @@ fn sort_name(tc: &Tc, d: DataId, sort: u32) -> String {
     if sort == 0 {
         return first.into();
     }
-    let Some(row) = tc.looks.row_of(Kernel::Sort(ids::Sort { data, sort })) else {
+    let Some(row) = tc.looks.0.row_of(Kernel::Sort(ids::Sort { data, sort })) else {
         return format!("{first} {sort}");
     };
     let bare = |it: &str| it.rsplit('.').next().unwrap_or(it).len();
-    let own = &tc.looks.row(row).name;
+    let own = &tc.looks.0.row(row).name;
     let (module, own) = (
         &first[..first.len() - bare(first)],
         &own[own.len() - bare(own)..],
@@ -165,7 +165,7 @@ fn con_name(tc: &mut Tc, c: ConId) -> String {
     let (d, _, con, _) = tc.m.con_of(c);
     let sort = sort_name(tc, d, con.sort);
     match tc.item_of(c) {
-        Some(row) => turned(&format!("{sort} {}", tc.looks.row(row).name)),
+        Some(row) => turned(&format!("{sort} {}", tc.looks.0.row(row).name)),
         None => turned(&format!("{sort} {}", tc.m.con_ref(c).at)),
     }
 }

@@ -15,12 +15,12 @@ use std::cell::RefCell;
 const TRY_AGAIN: [&str; 7] = ["rw", "rw⁻¹", "simp", "search", "grw", "cc", "omega"];
 
 pub(super) struct Calls<'h> {
-    /// with whether it is one of [`TRY_AGAIN`]
+    /// with whether it is one of [`TRY_AGAIN`], and whether it is the prelude's
     rows: Vec<(
         Item,
         Tactic,
         std::sync::Arc<dyn crate::tactic::Tactic>,
-        bool,
+        [bool; 2],
     )>,
     /// of each call
     nodes: Vec<TmId>,
@@ -113,7 +113,7 @@ impl<'h> Calls<'h> {
                     if !ours {
                         row.required = crate::tactic::TacticCaps::ALL;
                     }
-                    rows.push((item, row, code, again));
+                    rows.push((item, row, code, [again, ours]));
                 }
             }
         }
@@ -168,7 +168,7 @@ impl Tactics for Calls<'_> {
     }
 
     fn run(&self, tree: &Tree, call: CallId, task: &Task, around: &mut dyn Around) -> Answer {
-        let (_, row, code, again) =
+        let (_, row, code, [again, ours]) =
             (self.rows.iter().find(|it| it.0 == tree[call].tactic)).expect("a tactic");
         let node = self.nodes[call.ix()];
         let code = antt_tactics::Code {
@@ -178,6 +178,7 @@ impl Tactics for Calls<'_> {
             always_ends: code.always_ends(),
             unread: code.hands_back_its_proof_unread(),
             tries_again: *again,
+            of_the_prelude: *ours,
             run: &|tc, given| code.answer(tc, given),
         };
         let answer = (self.ours).answer((tree, call, tree.at(node)), (row, &code), task, around);

@@ -1660,7 +1660,7 @@ fn a_skipped_line_that_is_not_what_it_is_to_be_is_not_gone_by() {
 fn the_two_lines_of_a_file_in_part_are_read_strictly() {
     let with = |lines: &str| {
         let text = format!(
-            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n{lines}--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
+            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ session [null,null,[]]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n{lines}--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
             crate::artifact::FORMAT
         );
         crate::artifact::Header::parse(text.as_bytes())

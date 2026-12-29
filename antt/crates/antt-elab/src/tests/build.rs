@@ -624,6 +624,7 @@ impl Re<'_, '_, '_> {
                 args,
                 options,
                 own,
+                caps: _,
             } => {
                 let args = args.iter().map(|a| self.tm(g, *a)).collect();
                 let options = (options.iter())

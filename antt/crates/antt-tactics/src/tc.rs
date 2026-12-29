@@ -19,6 +19,7 @@ use antt_values::{
     At, BlankId, ConId, Cx, DataId, DefId, FIRST_BLANK, Level, Machine, Name, Node, RecId, Sort,
     Tm, Val, View, Writer,
 };
+use std::ops::Index;
 
 /// No context is so deep: variables from here on stand in none.
 pub const RIGID: u32 = 1 << 30;
@@ -26,6 +27,62 @@ pub const RIGID: u32 = 1 << 30;
 pub(crate) const UNITS: u64 = 5;
 /// By how many steps a call may move its ceiling for work that it does a second time.
 const MORE: u64 = 1_000_000;
+
+/// The texts of the group. Its instances in scope and its blocks stand in the tree too, and to see those would list no read:
+/// so a tactic of another crate gets only what it holds the number of.
+#[derive(Clone, Copy)]
+pub struct Texts<'a>(pub(crate) &'a Tree);
+
+impl Texts<'_> {
+    pub fn at(&self, text: TmId) -> Place {
+        self.0.at(text)
+    }
+    pub fn name(&self, name: antt_tree::syntax::Name) -> &str {
+        self.0.name(name)
+    }
+}
+
+impl<I> Index<I> for Texts<'_>
+where
+    Tree: Index<I>,
+{
+    type Output = <Tree as Index<I>>::Output;
+    fn index(&self, it: I) -> &Self::Output {
+        &self.0[it]
+    }
+}
+
+/// What a tactic may ask of the session. Each of these lists its read, or tells what is in the key or is the same in every
+/// session with this prelude. The rest of [`Looks`] lists none (whole items, bindings), and is for this crate alone.
+#[derive(Clone, Copy)]
+pub struct Shown<'a>(pub(crate) &'a dyn Looks);
+
+impl<'a> Shown<'a> {
+    pub fn around(&self) -> &'a antt_tree::looks::Around {
+        self.0.around()
+    }
+    pub fn row(&self, g: antt_tree::Item) -> &'a Row {
+        self.0.row(g)
+    }
+    pub fn row_of(&self, it: Kernel) -> Option<antt_tree::Item> {
+        self.0.row_of(it)
+    }
+    pub fn field(&self, record: u32, k: u32) -> Option<antt_tree::Item> {
+        self.0.field(record, k)
+    }
+    pub fn derived(&self, sort: ids::Sort) -> Option<&'a antt_tree::rows::Derived> {
+        self.0.derived(sort)
+    }
+    pub fn built_in(&self, whole: &str) -> Option<u32> {
+        self.0.built_in(whole)
+    }
+    pub fn prim(&self) -> Option<antt_tree::looks::Prim> {
+        self.0.prim()
+    }
+    pub fn for_a_test(&self, asked: antt_tree::looks::ForATest) -> Option<u64> {
+        self.0.for_a_test(asked)
+    }
+}
 
 pub struct Tc<'a, 'h> {
     pub m: &'a mut Machine<'h>,
@@ -68,8 +125,8 @@ pub struct Tc<'a, 'h> {
     pub reads_texts: bool,
     pub(crate) ways: crate::calls::Ways,
     pub(crate) unchanged: antt_values::Map<(Tm, u32), Val>,
-    pub tree: &'a Tree,
-    pub looks: &'a dyn Looks,
+    pub tree: Texts<'a>,
+    pub looks: Shown<'a>,
     pub(crate) around: &'a mut dyn Around,
     pub(crate) solver: Solver,
     /// the first level parameter that is no parameter of the declaration, nor open outside
@@ -357,7 +414,7 @@ impl<'a, 'h> Tc<'a, 'h> {
 
     /// A definition of the prelude by its whole name.
     pub fn built_in(&mut self, whole: &str) -> Option<DefId> {
-        Some(self.m.def_id(self.looks.built_in(whole)?))
+        Some(self.m.def_id(self.looks.0.built_in(whole)?))
     }
 
     pub fn sort_id(&mut self, s: ids::Sort) -> (DataId, u32) {
@@ -365,7 +422,7 @@ impl<'a, 'h> Tc<'a, 'h> {
     }
 
     pub fn row_of_def(&self, d: DefId) -> Option<&'a Row> {
-        let looks = self.looks;
+        let looks = self.looks.0;
         Some(looks.row(looks.row_of(Kernel::Def(self.m.outer_id(d.0).1))?))
     }
 
@@ -377,7 +434,7 @@ impl<'a, 'h> Tc<'a, 'h> {
             Some(Record | RecordPart) => Kernel::Record,
             _ => return false,
         };
-        let (item, looks) = (self.m.aux(head), self.looks);
+        let (item, looks) = (self.m.aux(head), self.looks.0);
         let marks = *self.brackets.entry(item).or_insert_with(|| {
             let row = looks.row_of(of(self.m.outer_id(item).1));
             let marks = row.iter().flat_map(|&it| &looks.row(it).telescope);
@@ -391,7 +448,7 @@ impl<'a, 'h> Tc<'a, 'h> {
     pub fn name_of(&self, item: u32) -> &'a str {
         let (table, id) = self.m.outer_id(item);
         let table = [ids::Table::Def, ids::Table::Data, ids::Table::Record][usize::from(table)];
-        self.looks.name_of(ids::Ref(table, id))
+        self.looks.0.name_of(ids::Ref(table, id))
     }
 
     pub fn local_name(&self, d: DefId) -> Option<&'a str> {
@@ -400,18 +457,18 @@ impl<'a, 'h> Tc<'a, 'h> {
 
     /// The call's author could not write this field.
     pub fn field_hidden(&self, r: RecId, k: u32) -> bool {
-        self.looks.field_is_hidden(self.m.outer_id(r.0).1, k)
+        self.looks.0.field_is_hidden(self.m.outer_id(r.0).1, k)
     }
 
     /// The record opens this field for the call's author.
     pub fn looks_through(&self, r: RecId, k: u32) -> bool {
-        self.looks.looks_through(self.m.outer_id(r.0).1, k, None)
+        self.looks.0.looks_through(self.m.outer_id(r.0).1, k, None)
     }
 
     pub fn unfolds_here(&mut self, d: DefId) -> bool {
         match self.is_sealed(d) {
             true => self.m.unfolds(d, self.cx.held()),
-            false => !self.looks.is_an_axiom(self.m.outer_id(d.0).1),
+            false => !self.looks.0.is_an_axiom(self.m.outer_id(d.0).1),
         }
     }
 
@@ -569,7 +626,7 @@ impl<'a, 'h> Tc<'a, 'h> {
         (self.m).every_open_in_term(stated, &mut Default::default(), &mut open);
         if let Some(open) = open.into_iter().find(own) {
             let (at, code) = (
-                self.tree.at(text),
+                self.tree.0.at(text),
                 "the type that this term is checked against still has unknowns; state it",
             );
             return Err(No::in_words(at, code).about(open));
@@ -774,7 +831,7 @@ impl<'a, 'h> Tc<'a, 'h> {
     pub(crate) fn for_an_editor<T>(&mut self, work: impl FnOnce(&mut Self) -> T) -> Option<T> {
         let (began, ceiling) = (self.steps(), self.ceiling);
         let work = |tc: &mut Self| {
-            tc.looks.passes(antt_tree::looks::Door::ForAReader);
+            tc.looks.0.passes(antt_tree::looks::Door::ForAReader);
             work(tc)
         };
         let done = antt_values::view::for_a_reader(self, |tc| tc.m, work);
@@ -937,7 +994,7 @@ impl<'a, 'h> Tc<'a, 'h> {
 
     /// A blank of this type in the call's context.
     pub fn blank(&mut self, ty: Val, at: Place) -> (BlankId, Tm, Val) {
-        let it = (self.solver).blank(self.m, self.looks, (self.cx, ty), at, true);
+        let it = (self.solver).blank(self.m, self.looks.0, (self.cx, ty), at, true);
         self.origins.push((it.0, vec![("at", Part::Place(at))]));
         it
     }
@@ -946,12 +1003,12 @@ impl<'a, 'h> Tc<'a, 'h> {
     /// If a part waits for what is open outside the call, the call gives no term.
     #[must_use]
     pub fn unify(&mut self, ty: Option<Val>, a: Val, b: Val) -> bool {
-        (self.solver).unify(self.m, self.looks, self.cx, ty, [a, b])
+        (self.solver).unify(self.m, self.looks.0, self.cx, ty, [a, b])
     }
 
     /// Gives each open blank whose type has one element that element.
     pub fn give_units(&mut self) {
-        self.solver.give_units(self.m, self.looks);
+        self.solver.give_units(self.m, self.looks.0);
     }
 
     /// The checks in the entry that waited for its blanks are run by the core; the blanks that stand for them are solved by

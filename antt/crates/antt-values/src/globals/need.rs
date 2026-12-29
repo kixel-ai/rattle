@@ -365,9 +365,17 @@ impl<'h> Machine<'h> {
 
     /// Of a definition that does not unfold: it stands by its type until its holes are filled.
     pub fn lacks_its_body(&mut self, d: DefId) -> bool {
+        if self.notes_all {
+            self.opened(d);
+        }
+        self.waits_for_its_body(d)
+    }
+
+    /// The same for evaluation.
+    pub(crate) fn waits_for_its_body(&mut self, d: DefId) -> bool {
         let outer = self.outer_id(d.0).1;
         !self.def_row(d).sealed()
-            && self.is_an_axiom(d)
+            && self.has_no_body(d)
             && self.asking(move |_, s| s.has_holes(outer))
     }
 

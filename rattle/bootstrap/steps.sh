@@ -14,7 +14,8 @@ unset CARGO_ENCODED_RUSTFLAGS
 unset ANTT TIME MAX_TYPE_DEPTH SEARCH_DEPTH MAX_MACRO_DEPTH
 musl=x86_64-unknown-linux-musl
 workspace=build/cargo/image
-image=build/cargo/$musl/release/image
+profiled=build/cargo/profiled
+image=$profiled/$musl/release/image
 
 name() {
   echo "${1##*[/:]}"
@@ -221,14 +222,34 @@ lay_out_image() {
 # From stage 2 on they share one image. So that everyone's is the same, it gets none of the caller's
 # variables. Cargo still reads its configuration files.
 build_image() {
+  local hash
+  hash=$(sha256sum < bootstrap/image/antt.profdata.gz)
+  # Cargo doesn't know of the profile, so another one needs a fresh build.
+  [ "$(cat $profiled/hash 2> /dev/null)" = "$hash" ] || rm -rf $profiled
+  mkdir -p $profiled
+  echo "$hash" > $profiled/hash
+  gzip -dc bootstrap/image/antt.profdata.gz > $profiled/antt.profdata
+
   lay_out_image
   require_plain_files build/stage2/{antt.shims,rattle.imports}
   cp build/stage2/{antt.shims,rattle.imports} $workspace
+  cargo_in_workspace $workspace $profiled IMAGE_PROFILE="$PWD/$profiled/antt.profdata" -- \
+    --offline --bin image -- -Lnative=. -Clink-arg=--build-id=sha1
+}
+
+# cargo_in_workspace WORKSPACE TARGET_DIR [VARIABLE=VALUE]... -- ARGUMENT... The last ones are for `cargo rustc`.
+cargo_in_workspace() {
+  local folder=$1 target_dir=$2 variables=()
+  shift 2
+  while [ "$1" != -- ]; do
+    variables+=("$1")
+    shift
+  done
+  shift
   env -i -C ../antt PATH="$PATH" HOME="$HOME" ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} \
-    RUSTFLAGS="$RUSTFLAGS" RUSTC_WRAPPER="$RUSTC_WRAPPER" \
-    cargo rustc --release --offline --target $musl --target-dir "$CARGO_TARGET_DIR" \
-    --manifest-path "$PWD/$workspace/Cargo.toml" --bin image -- -Lnative=. -Clink-arg=--build-id=sha1
-  require_same_crates $workspace/Cargo.lock
+    RUSTFLAGS="$RUSTFLAGS" RUSTC_WRAPPER="$RUSTC_WRAPPER" "${variables[@]}" \
+    cargo rustc --release --target $musl --target-dir "$PWD/$target_dir" --manifest-path "$PWD/$folder/Cargo.toml" "$@"
+  require_same_crates "$folder/Cargo.lock"
 }
 
 # link COMPILER FOLDER NAME OPTION..

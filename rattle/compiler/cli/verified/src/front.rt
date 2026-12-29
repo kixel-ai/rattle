@@ -59,6 +59,10 @@ fn check(
     let Some((name, rest)) = word.split_once('=') else {
         return Err(format!("error: expected NAME=ROOT, not `{word}`"));
     };
+    cli::arguments::parse_name(name)?;
+    if done.iter().any(|it| it.name == name) {
+        return Err(format!("error: duplicate crate `{name}`"));
+    }
     let mut parts = rest.split(',');
     let root = parts.next().unwrap_or("");
 

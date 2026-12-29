@@ -58,5 +58,26 @@ done
 
 diff --recursive --brief build/stage4 build/stage5
 install build/stage5/rattle build/rattle
+
+if [ -n "${RATTLE_COMPILER_CACHE:-}" ]; then
+  expected_antt=$(build/cargo/release/antt --version | sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
+  expected_compiler=$(hash_compiler)
+  hash_logic > build/cache-logic-hashes
+  LC_ALL=C sort -u build/cache-logic-hashes -o build/cache-logic-hashes
+  expected_logic_sha256=$(sha256sum build/cache-logic-hashes | cut -d' ' -f1)
+  expected_image_sha256=$(hash_image)
+  cache_key="$expected_antt-$expected_compiler-$expected_logic_sha256-$expected_image_sha256"
+  cache_root=$(realpath -m "$RATTLE_COMPILER_CACHE")
+  mkdir -p "$cache_root"
+  cache_tmp=$(mktemp -d "$cache_root/.rattle.XXXXXX")
+  cache_entry="$cache_root/$cache_key"
+  install -m 755 build/rattle "$cache_tmp/rattle"
+  sha256sum "$cache_tmp/rattle" | cut -d' ' -f1 > "$cache_tmp/rattle.sha256"
+  if [ ! -e "$cache_entry" ]; then
+    mv "$cache_tmp" "$cache_entry"
+  else
+    rm -rf "$cache_tmp"
+  fi
+fi
 echo "Stages 4 and 5 are equal. The compiler is build/rattle, and no theorem covers it."
 sha256sum build/rattle

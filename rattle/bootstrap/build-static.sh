@@ -22,6 +22,7 @@ shims=$(absolute_path "$1")
 mkdir -p "$(dirname "$2")"
 output=$(absolute_path "$2")
 cd "$(dirname "$0")/.."
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/build/cargo/static-target}"
 source bootstrap/steps.sh
 # That one builds even build scripts for x86-64.
 unset RUSTC_WRAPPER

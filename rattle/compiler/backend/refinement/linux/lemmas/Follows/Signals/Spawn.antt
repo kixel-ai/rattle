@@ -140,13 +140,13 @@ mod _ {world : Subscription} (old : ProcessState) (is_group : IsGroup world old)
 
   new_is_listed : listing group.tasks new ≡ some newcomer
   unfolding KernelTask-new
-  new_is_listed = grind_qf only is_free
+  new_is_listed = choose_grind_qf only is_free
 
   still_listed : (slot : ℕ) (it : KernelTask)
       → listing old.tasks slot ≡ some it
       → listing group.tasks slot ≡ some it
   unfolding KernelTask-new
-  still_listed slot it found = grind_qf only (found, (is_not_new slot it found).0)
+  still_listed slot it found = choose_grind_qf only (found, (is_not_new slot it found).0)
 
   new_or_old : (slot : ℕ) (it : KernelTask)
       → listing group.tasks slot ≡ some it
@@ -155,7 +155,7 @@ mod _ {world : Subscription} (old : ProcessState) (is_group : IsGroup world old)
     | inl same ↦ inl (same,
         some-injective newcomer it
           (sym new_is_listed ∙ ap (listing group.tasks) (sym same) ∙ found))
-    | inr differ ↦ inr unfold KernelTask-new in grind_qf only (found, differ)
+    | inr differ ↦ inr unfold KernelTask-new in choose_grind_qf only (found, differ)
   ]
 
   remains_listed : (slot : ℕ)
@@ -267,7 +267,7 @@ adds_if_alive _ number _ old kernel found =
       (State-pidInUse old number
         || List.any old.ending (λ it. it.tid == number)
         || Option.isSome old.groupExit)
-      (λ on. absurd (none-ne-some kernel (simp on at found))) λ off. grind_qf only off
+      (λ on. absurd (none-ne-some kernel (simp on at found))) λ off. choose_grind_qf only off
 
 mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
     (sees : Sees slot local now) (may : may_spawn now.world ≡ true) (number : U64) (new : ℕ) where
@@ -288,7 +288,7 @@ mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
           || Option.isSome now.kernel.groupExit)
         (λ on. absurd (none-ne-some kernel (simp on at found)))
         λ off.
-          let alive : now.kernel.groupExit ≡ none = grind_qf only off in
+          let alive : now.kernel.groupExit ≡ none = choose_grind_qf only off in
           let undisturbed : State-signalPending now.kernel slot
                 || List.contains now.kernel.spuriouslyWoken slot
               ≡ false =

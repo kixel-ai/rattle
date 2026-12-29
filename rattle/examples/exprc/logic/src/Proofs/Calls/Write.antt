@@ -51,7 +51,7 @@ of_admitIf : (test : SyscallReply → Bool) (reply : SyscallReply) (before after
     → admitIf test reply before ≡ some after
     → (test reply ≡ true) × (after ≡ before)
 unfolding admitIf
-of_admitIf _ _ _ _ admitted = grind_qf admitted
+of_admitIf _ _ _ _ admitted = choose_grind_qf admitted
 
 mod _ (world : Outside) (memory : Contents) (Ends : Trace → ExitStatus → Type 0)
     (Then : UserRegs → State → Trace → Type 0) (next : U64 → M UserRegs) (state : State)

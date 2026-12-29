@@ -91,11 +91,11 @@ no_steps : {executable : Executable}
     → (steps : List Step) → all is_term steps ≡ true
     → first_opcode steps ≡ end_step
     → steps ≡ []
-no_steps linked table [] _ _ = refl
-no_steps linked table (assigns destination action ∷ _) are_terms ends =
+no_steps linked tables [] _ _ = refl
+no_steps linked tables (assigns destination action ∷ _) are_terms ends =
     absurd
-      (omega only (ends, term_opcode linked table destination action (grind_qf only are_terms)))
-no_steps linked table (lays_out _ ∷ _) _ ends = absurd (omega only ends)
+      (omega only (ends, term_opcode linked tables destination action (grind_qf only are_terms)))
+no_steps linked tables (lays_out _ ∷ _) _ ends = absurd (omega only ends)
 
 no_sources : (sources : List Source) → length sources ≡ 0 → sources ≡ []
 no_sources [] _ = refl

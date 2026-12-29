@@ -91,7 +91,7 @@ tiled : (h : UserConfig) (root : Nat) (on : Bool)
 unfolding X86.Proofs.Unfold.all UserConfig-systemRegs idtBase isGdtBase
 tiled h root on =
     let off : (b : Bool) → false ≡ true → b ≡ true = λ b e. cc in
-    let held : (y : Bool) × (xfdValue h on ≡ xfdValue h y) = (on, refl) in search (off h.lass, held)
+    let held : (y : Bool) × (xfdValue h on ≡ xfdValue h y) = (on, refl) in choose_search (off h.lass, held)
 
 pub UserConfig-userMode : (h : UserConfig) (root : Nat) → UserMode h (UserConfig-systemRegs h root)
 unfolding UserConfig-systemRegs

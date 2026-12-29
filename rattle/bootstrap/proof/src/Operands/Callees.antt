@@ -51,7 +51,7 @@ witness_found : (it : Value) (witness : Concrete)
     → as_witness it ≡ some witness
     → (address : ℕ) × (it ≡ ptr
           (record { address = address; provenance = to_table address witness }))
-witness_found (ptr record { address = address; provenance = to_table origin own }) witness found =
+witness_found (ptr record { address = address; provenance = to_table origin own }) concrete found =
     let (test, same) = only_if_found (eqb address origin) own found in
     let is_origin : origin ≡ address = grind_qf only test in
     (address, λ i. ptr (record { address = address; provenance = to_table (is_origin i) (same i) }))

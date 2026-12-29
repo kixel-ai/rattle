@@ -53,8 +53,8 @@ pub settled : {A : Type 0} {within : ℕ → Option A} {needed : ℕ} {value : A
     → Settles within needed value
     → (depth : ℕ) → within depth ≡ from_depth needed depth (some value)
 settled {A} {within} {needed} it depth = elim (either_way (leb needed depth)) [
-  | inl deep ↦ it.from_then_on depth (grind_qf only deep) ∙ grind_qf only deep
-  | inr shallow ↦ it.not_before depth (grind_qf only shallow) ∙ grind_qf only shallow
+  | inl deep ↦ it.from_then_on depth (grind_qf only deep) ∙ choose_grind_qf only deep
+  | inr shallow ↦ it.not_before depth (grind_qf only shallow) ∙ choose_grind_qf only shallow
 ]
 
 mod _ (caller : Caller) (table : Table) where
@@ -279,7 +279,7 @@ mod _ (caller : Caller) (table : Table) where
             let here : result_of caller.executable.program.declarations
                   (depth_limit caller.executable) table it.now action
                 ≡ some found =
-              gives (depth_limit caller.executable) ∙ grind_qf only is_shallow in
+              gives (depth_limit caller.executable) ∙ choose_grind_qf only is_shallow in
             let fits = it.framed.fits in
             (step.has_first.1.0, step.has_first.1.1,
               put_spec caller ready (omega only has_room) may_use since_then.is_cache
@@ -327,7 +327,7 @@ mod _ (caller : Caller) (table : Table) where
           where
             both_depths : (a b depth : ℕ) (own : Option Progress)
                 → from_depth a depth (from_depth b depth own) ≡ from_depth (max a b) depth own
-            both_depths _ _ _ _ = grind_qf
+            both_depths _ _ _ _ = choose_grind_qf
 
         fails :
             (destination : Source) (action : Action) (rest : List Step)
@@ -341,7 +341,7 @@ mod _ (caller : Caller) (table : Table) where
                 (λ own.
                   from_depth it.needed depth (then_steps depth it.now destination action rest own))
                 (never depth)
-            ∙ grind_qf
+            ∙ choose_grind_qf
 
         abbrev TakesPart : Type 0
         TakesPart =
@@ -456,7 +456,7 @@ mod _ (caller : Caller) (table : Table) where
                                   (with_scratch caller 0
                                     (max (memory.scratch_word 0) (word / depth_unit))
                                     (with_tables memory tables))
-                                  (λ depth. result depth _ (settled part.settles depth) ∙ grind_qf)
+                                  (λ depth. result depth _ (settled part.settles depth) ∙ choose_grind_qf)
                                   part.is_shallow
                                   (grown caller (unchanged caller memory later.is_cache) grows)
                                   (ap tables.view.table_at (
@@ -529,7 +529,7 @@ mod _ (caller : Caller) (table : Table) where
                             same_result caller.executable.program.declarations depth
                               (depth_limit caller.executable) table walked.now action is_other
                             ∙ made.1
-                            ∙ grind_qf)
+                            ∙ choose_grind_qf)
                           omega since_then made.2 (omega only made.3.deepest) made.3.frames)
 
       pub run_terms_spec : (at : ℕ)
@@ -555,7 +555,7 @@ mod _ (caller : Caller) (table : Table) where
                     needed = 0;
                     framed = framed;
                     cursor = cursor;
-                    passes = λ _. grind_qf;
+                    passes = λ _. choose_grind_qf;
                     is_shallow = omega;
                     deepest = omega;
                     still_terms = λ terms. terms;

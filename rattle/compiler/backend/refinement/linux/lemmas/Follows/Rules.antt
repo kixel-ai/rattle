@@ -43,17 +43,17 @@ from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub assigned_own : {A : Type 0} (table : ℕ → A) (id : ℕ) (new : A) → assigned table id new id ≡ new
-assigned_own _ _ _ = grind_qf
+assigned_own _ _ _ = choose_grind_qf
 
 pub assigned_other : {A : Type 0} (table : ℕ → A) (id other : ℕ) (new : A)
     → other ≢ id
     → assigned table id new other ≡ table other
-assigned_other _ _ _ _ differ = grind_qf
+assigned_other _ _ _ _ differ = choose_grind_qf
 
 pub assigned_keeps : {A B : Type 0} (view : A → B) (table : ℕ → A) (id : ℕ) (new : A)
     → view new ≡ view (table id)
     → (other : ℕ) → view (assigned table id new other) ≡ view (table other)
-assigned_keeps view table id new same other = grind_qf
+assigned_keeps view table id new same other = choose_grind_qf
 
 pub all_snoc : {A : Type 0} (test : A → Bool) (items : List A) (last : A)
     → List.all items test ≡ true
@@ -531,7 +531,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
       wp_request (KernelReq.receive asked (admitIf fits) is_over) (pending,
         λ now sees. ((each now sees).0, (each now sees).1,
           λ found after admitted.
-            let facts : (fits found ≡ true) × (after ≡ now.kernel) = grind_qf only admitted in
+            let facts : (fits found ≡ true) × (after ≡ now.kernel) = choose_grind_qf only admitted in
             rw facts.1 ((each now sees).2 found facts.0)))
 
   pub wp_get : {Returns : State → Stay setup → Type 0}

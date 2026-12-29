@@ -423,7 +423,7 @@ is_answer :
     → IsAnswer (signature_with test kind parameters) (record call { result = result }) result
 is_answer test kind parameters call (pos count) _ h =
     is_success test (limit_of kind) parameters (record call { result = pos count }) count h
-is_answer _ _ _ _ (negsuc _) bounded h = grind_qf only (bounded, h)
+is_answer _ _ _ _ (negsuc _) bounded h = choose_grind_qf only (bounded, h)
 
 same_flags : (parameters : List Parameter) (i : ℕ)
     → (any is_a_size (params_of i parameters) ≡ any is_size_parameter parameters)

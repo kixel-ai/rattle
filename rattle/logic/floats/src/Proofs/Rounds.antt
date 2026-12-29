@@ -103,7 +103,7 @@ pub Rounds-mono :
     (f : Format) (x y : ℝ) (r s : Float) → x ≤ y → Rounds f x r → Rounds f y s → T (le r s)
 unfolding Rounds
 Rounds-mono f x y r s order first second =
-    let goal : Stable (T (le r s)) = λ doubt. grind_qf only doubt in
+    let goal : Stable (T (le r s)) = λ doubt. choose_grind_qf only doubt in
     obtain goal first λ (lo, _, lower, _, at_lo, _).
       obtain goal second λ (_, hi, _, upper, _, at_hi).
         let ends = rat_reflects lo hi (≤_trans _ x _ lower (≤_trans _ y _ order upper)) in

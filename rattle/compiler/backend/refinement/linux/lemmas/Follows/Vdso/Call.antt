@@ -604,7 +604,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (context : UserRegs) (resumes
         has_time = ((in_user_space (toNat time.start) (grind_qf only tt)).0,
             (in_user_space (toNat time.start + 15) (grind_qf only tt)).1);
         are_apart =
-            grind_qf only (in_bounds, are_apart (toNat time.start), are_apart (toNat top - 4088));
+            choose_grind_qf only (in_bounds, are_apart (toNat time.start), are_apart (toNat top - 4088));
         passes = subst (AsksOnly (Passes setup.filter)) is_own (sees.unfiltered id);
       }
 

@@ -90,7 +90,7 @@ mod _ (context : Sem.Env) where
   unfolding setTracker Regs-withTracker Regs-cetControl
   sets_tracker regs in_kernel =
       (if Regs-tracking regs then Tracker.waiting else regs.cet.kernel.tracker,
-        grind_qf only in_kernel)
+        choose_grind_qf only in_kernel)
 
   mod _ {config : UserConfig} {regs : Regs} (starting : IsStarting config regs) where
     entry_is_canonical : Segmentation.canonical regs regs.lstar ≡ true
@@ -106,7 +106,7 @@ mod _ (context : Sem.Env) where
           unfold Regs-trapDue HiddenRegs-initial PendingBreakpoint-hits ◌&&&◌ BitVec.toNat
             BitVec.ofNat in
           rw (starting.hidden, zero-bit_and) in
-        grind_qf only (starting.system.syscall, starting.system.longMode, no_trap)
+        choose_grind_qf only (starting.system.syscall, starting.system.longMode, no_trap)
 
     checks_target : checkFastTarget regs.lstar context regs ≡ Prog.ret (tt, regs)
     unfolding checkFastTarget checkTarget Sem.void Sem.lift linearAddress Segmentation.linear
@@ -116,7 +116,7 @@ mod _ (context : Sem.Env) where
         let passes : checkTarget regs.lstar context regs ≡ Prog.ret (tt, regs) =
           simp (is_user.is_long_mode, start_of_IsFlat is_user IsFlat.cs, add-zero,
             entry_is_canonical) in
-        grind_qf only passes
+        choose_grind_qf only passes
 
     sets_code :
         (monitored : Loc) × (setCode (flatCode64 regs.star.kernel ring0) ring0 context regs
@@ -124,7 +124,7 @@ mod _ (context : Sem.Env) where
     unfolding setCode selectCode widenFrom noteFarTransfer setMonitored
     sets_code =
         (if CpuModel-hasQuirk context.cpu Quirk.farTransferEndsMonitor then [] else regs.monitored,
-          grind_qf only (IsUserState-in64BitMode (IsStarting-user starting)))
+          choose_grind_qf only (IsUserState-in64BitMode (IsStarting-user starting)))
 
     sets_shadow_stack : (now : Regs)
         → (shadow_stack : U64) × (enterShadowFast regs context now
@@ -135,7 +135,7 @@ mod _ (context : Sem.Env) where
           unfold Regs-shadowEnabled Regs-cetControl CetControl-ofBits in
           rw
             ((IsStarting-user starting).in_user_mode, starting.system.noCet, bit-zero, and-false) in
-        (if Regs-shadowActive now then 0 # 64 else now.ssp, grind_qf only was_off)
+        (if Regs-shadowActive now then 0 # 64 else now.ssp, choose_grind_qf only was_off)
 
     enters_kernel :
         (monitored : Loc) × (shadow_stack : U64) × (tracker : Tracker) × (dispatch
@@ -177,7 +177,7 @@ unfolding syscallContext HiddenRegs-initial Regs-withTracker Regs-cetControl Reg
 calls context {start} next starting =
     let fetched = after_fetch start next in
     let (monitored, shadow_stack, tracker, runs) = enters_kernel context {regs = fetched} (record {
-      user = assumption only starting.user;
+      user = choose_assumption only starting.user;
       system = starting.system;
       hidden = λ i. record (starting.hidden i) { interruptShadow = InterruptShadow.none };
     }) in
@@ -201,7 +201,7 @@ calls context {start} next starting =
           flags = refl;
           systemFlags = refl;
         };
-        is_plain = assumption only starting.user;
+        is_plain = choose_assumption only starting.user;
         rip = refl;
         flags = rflags fetched;
         gpr = refl;

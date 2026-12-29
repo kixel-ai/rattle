@@ -104,7 +104,7 @@ mod _ (f : Form) (d x : Vreg) (p : Xm) (h : Real f d x p) (short : Bool) where
   whole_at : (by : Whole) → FitWhole by → has_whole short by ≡ true → Formed by → WholeAt f by d x p
   whole_at (Whole.Lanes o w) a e t = Lanes.lanes_at o w f d x p h grind_qf
   whole_at (Whole.Floats o u) a e t =
-      FloatLanes.floats_row o u f d x p h.dst h.first (grind_qf h.tied)
+      FloatLanes.floats_row o u f d x p h.dst h.first (choose_grind_qf h.tied)
         (source (enc f) (len f) p h.src)
   whole_at (Whole.Packed PackedOp.Pshufb) a e t = Sums.pshufb f d x p h.dst h.first h.src h.tied
   whole_at (Whole.Packed PackedOp.Pmaddwd) a e t = Sums.pmaddwd f d x p h.dst h.first h.src h.tied
@@ -175,12 +175,12 @@ vector256 : (k : Coding) (by : Whole) (d x : Vreg) (p : Xm)
     → has_whole false by ≡ true
     → Row k (Op.Long (Long.Vector by d x p))
 vector256 k (Whole.Packed PackedOp.Cvtdq2ps) d x p n h q a e = record {
-  out = Converts.long_cvtdq2ps k d x p grind_qf h.dst (from _ p q);
+  out = Converts.long_cvtdq2ps k d x p choose_grind_qf h.dst (from _ p q);
 }
 vector256 k (Whole.Packed PackedOp.Cvttps2dq) d x p n h q a e = record {
-  out = Converts.long_cvttps2dq k d x p grind_qf h.dst (from _ p q);
+  out = Converts.long_cvttps2dq k d x p choose_grind_qf h.dst (from _ p q);
 }
-vector256 k by d x p n h q a e = whole_256 k by d x p n (whole_at _ d x p h false by a e grind_qf)
+vector256 k by d x p n h q a e = whole_256 k by d x p n (whole_at _ d x p h false by a e choose_grind_qf)
 
 fma128 : (k : Coding) (t : Mix) (d x : Vreg) (p : Xm)
     → k ≢ Coding.Plain
@@ -285,7 +285,7 @@ vector k (Op.FloatArith o t d x p) v (e, h) =
     of_row _
       (ran k _ (Scalars.float_arith k o t d x p grind_qf h.0 h.1 (real_xm p h.2) (tied k d x h.3)))
 vector k (Op.Fma t d x p) v (e, h) =
-    of_row _ (ran k _ (Scalars.fma k t d x p h.0 h.1 (real_xm p h.2) grind_qf))
+    of_row _ (ran k _ (Scalars.fma k t d x p h.0 h.1 (real_xm p h.2) choose_grind_qf))
 vector k (Op.MixLanes t d x p) v (e, h) =
     of_row _ (row_runs k _ (fma128 k t d x p grind_qf h.0 h.1 h.2).0)
 vector k (Op.Ucomis t x p) v (e, h) =

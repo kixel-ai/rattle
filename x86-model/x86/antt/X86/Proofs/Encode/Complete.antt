@@ -274,8 +274,8 @@ module _ {α β : Type 0} where
 
   pub not_found :
       (g : α → Option β) {x : α} {xs : List α} → x ∈ xs → List.findSome? g xs ≡ none → g x ≡ none
-  not_found g ◌∈◌.head e = grind_qf
-  not_found g (◌∈◌.tail m) e = not_found g m grind_qf
+  not_found g ◌∈◌.head e = choose_grind_qf
+  not_found g (◌∈◌.tail m) e = not_found g m choose_grind_qf
 
 pub mem_range : (n first k : Nat) → first ≤ k × k < first + n → k ∈ List.range' first n
 mem_range zero first k h = absurd omega
@@ -463,12 +463,12 @@ Fits-of {w} {E} {v} k only ok =
       tuple = tuple;
       settles = λ c m. all_mem (settled E w.v.conditions v) m grind_qf;
       digit = grind_qf;
-      seen = grind_qf;
-      scale = grind_qf;
+      seen = choose_grind_qf;
+      scale = choose_grind_qf;
       rounding = grind_qf;
       rep = grind_qf;
       split = grind_qf;
-      recorded = grind_qf;
+      recorded = choose_grind_qf;
       only = only;
       ok = ok;
     }
@@ -487,10 +487,10 @@ unfolding Form.rm rmOf
 Fits-rm_cases f =
     by_option f.operands.rm
       (λ e. inr (e,
-        by_option (rmOf f.variant) (λ a. inl grind_qf)
+        by_option (rmOf f.variant) (λ a. inl choose_grind_qf)
           λ x a.
-            let b : rmOf f.variant ≡ some (Form.rm f) = grind_qf in inr (b, rmOf_eq f.variant b)))
-      λ x e. inl grind_qf
+            let b : rmOf f.variant ≡ some (Form.rm f) = choose_grind_qf in inr (b, rmOf_eq f.variant b)))
+      λ x e. inl choose_grind_qf
 
 pub Fits-ll : (f : Form) (d : Dialect) (e : f.operands.rounding ≡ none)
     → Bits.toNat (Form.head d f).ll ≡ Length-code (Form.length f)
@@ -514,7 +514,7 @@ unusual : (o h : Option Seg) (u : Seg)
     → ((s : Seg) → o ≡ some s → s ≡ Option.getD h u)
     → Option.filter (◌!= u) o ≡ none ⊎ Option.filter (◌!= u) o ≡ h × o ≡ h
 unusual none h u e = inl refl
-unusual (some s) h u e = grind_qf (e s)
+unusual (some s) h u e = choose_grind_qf (e s)
 
 module _ {w : Seen} {E : Slots} {f : Form} {n : Nat} (k : Fits w E f n) where
   pub Fits-marks :
@@ -623,7 +623,7 @@ module _ {w : Seen} {E : Slots} {f : Form} {n : Nat} (k : Fits w E f n) where
 
   pub Fits-operand :
       (e : Has E Slot.operand) → f.operands.rm ≡ some (Form.rm f) × RmField-bare (Form.rm f) ≡ false
-  Fits-operand e = grind_qf (Fits-marks.0, Fits-rm_cases f)
+  Fits-operand e = choose_grind_qf (Fits-marks.0, Fits-rm_cases f)
 
   pub Fits-kind : (e : Has E Slot.operand) (l : Lacks E Slot.loose)
       → RmField-isRegister (Form.rm f) ≡ Bits.field w.m 6 2 == 3
@@ -683,7 +683,7 @@ module _ {w : Seen} {E : Slots} {f : Form} {n : Nat} (k : Fits w E f n) where
       × ((Form.head w.d f).prefix3E ≡ true
           → w.h.prefix3E ≡ true × Option.getD w.h.seg Seg.ds ≡ Seg.ds)
   unfolding Form.head
-  Fits-seg = grind_qf (Fits-override, Fits-noTrack)
+  Fits-seg = choose_grind_qf (Fits-override, Fits-noTrack)
 
   pub Fits-rounded : (e : Option.isSome f.operands.rounding ≡ true)
       → w.h.evexB ≡ true × (lengthOf w.h w.m ≡ 2 × RmField-isRegister (Form.rm f) ≡ true)
@@ -755,7 +755,7 @@ module _ {w : Seen} {E : Slots} {f : Form} {n : Nat} (k : Fits w E f n) where
       ⊎ Form.shownLength f ≡ firstLength f.variant
         × ¬ (Has E Slot.length × w.h.encoding ≢ Encoding.legacy)
   unfolding Form.shownLength
-  Fits-shown = grind_qf (Fits-rounded, Fits-length)
+  Fits-shown = choose_grind_qf (Fits-rounded, Fits-length)
 
   pub Fits-digit_eq : (e : Lacks E Slot.reg) → RegField-number (Form.reg f) % 8 ≡ digitOf f.variant
   unfolding Form.reg digitOf
@@ -773,7 +773,7 @@ module _ {w : Seen} {E : Slots} {f : Form} {n : Nat} (k : Fits w E f n) where
         λ x e.
           let r = rmOf_eq f.variant e in
           (grind_qf (known w (When.modrm b)), (grind_qf, (RegField.plain r.0,
-            grind_qf (Fits-absent.1, Fits-digit_eq))))
+            choose_grind_qf (Fits-absent.1, Fits-digit_eq))))
 
   pub Fits-meets : (c : When) (m : c ∈ f.variant.conditions) → Form.meets w.d f c ≡ true
   unfolding settled test Form.meets
@@ -881,7 +881,7 @@ module _ {w : Seen} {E : Slots} {f : Form} {n : Nat} (k : Fits w E f n) where
               (λ sib. record (Form.writing 0 w.d f sib) { dispUnit = dispScale w.h w.v.tuple })
               (Form.rm f))
   unfolding RmField-bare RmField-isRegister RmField-isMemory Form.operandBytes rmBytes Form.writing
-  Fits-operandBytes_eq b = grind_qf Fits-scale_eq
+  Fits-operandBytes_eq b = choose_grind_qf Fits-scale_eq
 
   pub Fits-unrecorded : (e : f.operands.recorded ≡ none)
       → (ops : List Byte) × (Form.operandBytes 0 w.d f ≡ some ops
@@ -889,7 +889,7 @@ module _ {w : Seen} {E : Slots} {f : Form} {n : Nat} (k : Fits w E f n) where
   unfolding Form.writing bits modrmBytes flag Form.operandBytes RmField-bare RmField-isRegister
       RmField-isMemory
   Fits-unrecorded e =
-      by_cases (RmField-bare (Form.rm f)) (λ b. ([], grind_qf))
+      by_cases (RmField-bare (Form.rm f)) (λ b. ([], choose_grind_qf))
         λ b. elim (Fits-rm_cases f) [
           | inl a ↦
               let (rb, x) = (k.ok.rm.1.1 _ a).short in
@@ -1163,11 +1163,11 @@ module _ {d : Dialect} {h : Head} {m : Byte} {t : TupleType} where
       let same = test_modrm d h m s'.head.modrm c in
       by_cases (readsModrm s.head.evexB c)
         (λ r.
-          by_option (run DecodeM.modrm s bs) (λ q. grind_qf)
-            λ y q. grind_qf (At-read x (λ n. cc) q))
+          by_option (run DecodeM.modrm s bs) (λ q. choose_grind_qf)
+            λ y q. choose_grind_qf (At-read x (λ n. cc) q))
         λ r.
           let free : readsModrm false c ≡ false = unfold readsModrm in grind_qf in
-          grind_qf (test_free s.dialect s.head m c r)
+          choose_grind_qf (test_free s.dialect s.head m c r)
 
   allHold_at :
       (cs : List When) {s s' : DecodeState} {bs bs' : List Byte} {b : Bool}
@@ -1179,17 +1179,17 @@ module _ {d : Dialect} {h : Head} {m : Byte} {t : TupleType} where
                 → (s.head.modrm ≡ some m ⊎ List.any cs (readsModrm false) ≡ true)
                 → s'.head.modrm ≡ some m))
   unfolding Decoder.allHold monad
-  allHold_at [] x e = grind_qf
+  allHold_at [] x e = choose_grind_qf
   allHold_at (c ∷ cs) {s} {bs} x e =
       let (y, r) = of_bind _ _ (sym (run_bind s bs (When-holds c) _) ∙ e) in
       let z = holds_at c x r.0 in
-      by_cases y.0.0 (λ q. grind_qf (allHold_at cs z.1.0 (rw q at r.1))) λ q. grind_qf
+      by_cases y.0.0 (λ q. choose_grind_qf (allHold_at cs z.1.0 (rw q at r.1))) λ q. choose_grind_qf
 
   At-select :
       {s : DecodeState} {bs : List Byte} {b : Bool} {u : TupleType}
       (x : At d h m t (starting false) s bs) (e : b ≡ true → s.head.modrm ≡ some m)
       → At d h m u (starting b) (record s { tuple = u }) bs
-  At-select x e = grind_qf
+  At-select x e = choose_grind_qf
 
   firstFit_at :
       (cands : List (Variant × DecodeM Instr)) {s s' : DecodeState} {bs bs' : List Byte} {i : Instr}
@@ -1217,7 +1217,7 @@ low_register :
     → run (DecodeM.◌>>◌ Decoder.checkHighRegister p) s bs ≡ some x
     → (Dialect-is64Bit s.dialect ≡ false → s.head.v4 ≡ 0) × run p s bs ≡ some x
 unfolding Decoder.checkHighRegister monad DecodeM.amdMayIgnore DecodeM.amd
-low_register p s bs e = grind_qf
+low_register p s bs e = choose_grind_qf
 
 pub byLine_eq :
     (s : DecodeState) → byLine s ≡ firstFit (linesAt (Head.opcodeKey s.head) s.head.encoding) s
@@ -1358,7 +1358,7 @@ byLine_of d h bs e =
     by_cases (Decoder.Head-isUdWithOperand h) (λ u. none_ne (simp u at e))
       λ u.
         let (x, r) = of_bind _ _ (simp (u, Parser-feed_bind, Parser-feed_unlessOmitted) at e) in
-        let (high, y) = strict _ bs r.0 in (high, (y.0, (y.1.0, y.1.1 ∙ grind_qf r.1)))
+        let (high, y) = strict _ bs r.0 in (high, (y.0, (y.1.0, y.1.1 ∙ choose_grind_qf r.1)))
 
 pub mem_linesAt : (key : Nat) {e : Encoding} {x : Variant × DecodeM Instr} (m : x ∈ linesAt key e)
     → (l : Line) × (l ∈ lines
@@ -1394,7 +1394,7 @@ complete_of d bs {i} h e =
           head = refl;
           tuple = refl;
           fresh = λ _. refl;
-          modrm = grind_qf;
+          modrm = choose_grind_qf;
           room = omega;
         })
         e in

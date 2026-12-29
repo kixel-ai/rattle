@@ -111,8 +111,8 @@ mod _ (c : CpuModel) (apx : Bool) where
       parse_short_opcode c apx n (record h { map = 0 }) _ b lt e
   opcode_by false true n h m b rest lt both e =
       parse_escaped_opcode c apx n (record h { map = 0 }) _ b lt grind_qf
-  opcode_by true false n h m b rest lt both e = grind_qf (both refl)
-  opcode_by true true n h m b rest lt both e = grind_qf
+  opcode_by true false n h m b rest lt both e = choose_grind_qf (both refl)
+  opcode_by true true n h m b rest lt both e = choose_grind_qf
 
   abbrev Rexed : (n : ℕ) (h : Head) (bytes w : Bool) (rest : List ℕ) (r x b : ℕ) → Type 0
   Rexed n h bytes w rest r x b =

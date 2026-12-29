@@ -206,7 +206,7 @@ Decides-is_one_of (first ∷ rest) n = from first rest
   where
     from : (a : ℕ) (others : List ℕ) → Decides (is_one_of (a ∷ others) n) (OneOf (a ∷ others) n)
     from a [] = grind_qf
-    from a (b ∷ others) = grind_qf only (from b others)
+    from a (b ∷ others) = choose_grind_qf only (from b others)
 
 pub is_listed : (choices : List ℕ) (n : ℕ) → Passes (is_one_of choices n) → OneOf choices n
 is_listed choices n p = (Decides-is_one_of choices n).0 (true_of_Passes _ p)

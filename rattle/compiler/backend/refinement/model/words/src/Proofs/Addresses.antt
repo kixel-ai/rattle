@@ -61,7 +61,7 @@ mod _ (address : Bits 64) (is_low : toNat address < 2 ^ 47) where
       let bounds : (48 ≤ kept) × (kept ≤ 64) = unfold Regs-tagStart Cr4-linearBits in grind_qf in
       let same_sign : setBit address 63 (msb address) ≡ address =
         same_bits _ _ λ i inside. rw (bit-setBit, msb-eq-bit) grind_qf in
-      grind_qf only (cut_and_extended 57 omega, cut_and_extended kept bounds, same_sign)
+      choose_grind_qf only (cut_and_extended 57 omega, cut_and_extended kept bounds, same_sign)
 
 -- ## An access of several bytes
 
@@ -88,4 +88,4 @@ mod _ (regs : Regs) (address : Bits 64) (size : ℕ)
       let no_wrap : ule address last ≡ true = unfold ule in grind_qf only in_order.2 in
       simp (no_base, no_wrap, no_tag address in_order.0, no_tag last in_order.1,
           canonical_of_low address in_order.0, canonical_of_low last in_order.1)
-        grind_qf
+        choose_grind_qf

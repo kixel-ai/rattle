@@ -237,7 +237,7 @@ filter_filter : {α : Type 0} (p q r : α → Bool) (l : List α)
     → ((x : α) → r x ≡ p x && q x)
     → List.filter p (List.filter q l) ≡ List.filter r l
 filter_filter p q r [] h = refl
-filter_filter p q r (x ∷ l) h = grind_qf (filter_filter p q r l h, h x)
+filter_filter p q r (x ∷ l) h = choose_grind_qf (filter_filter p q r l h, h x)
 
 pub filter_congr : {α : Type 0} (p q : α → Bool) (l : List α)
     → ((x : α) → x ∈ l → p x ≡ q x)
@@ -275,7 +275,7 @@ Ready f p = p.phase == Phase.address || RmField-bare (Form.rm f) ≡ true
 
 pub ready : {f : Form} (c : Ctx f) (p : Pos) (e : Ready f p) → Ctx-bytes c p ≡ p.imm
 unfolding Ctx-bytes Prefixes.byteIf RmField-bare
-ready c p e = grind_qf c.notMem
+ready c p e = choose_grind_qf c.notMem
 
 -- Only the size decides 66 and W.
 unfoldable pub plainSize : (map : Nat) (v : Variant) → Bool
@@ -448,14 +448,14 @@ Carries-split {f} {c} {T} {U} {a} {b} x y k h =
     let lowU = lows_out T U y.formed in
     (Carries-part h (λ s _. seq_left T U s)
         (λ s e. one_merge s a b ∙ ap (Operands-merge _) ((apart_out x y k s).0 e) ∙ merge_blank _)
-        left (grind_qf (lowT, lowU))
+        left (choose_grind_qf (lowT, lowU))
         (grind_qf (no_seg x, no_base y (granted c.d f _ λ n m. h.needs n (right n m)))),
       Carries-part h (λ s e. seq_right T U s grind_qf)
         (λ s e.
           one_merge s a b
           ∙ ap (λ o. Operands-merge o (one s b)) ((apart_out x y k s).1 e)
           ∙ blank_merge _)
-        right (grind_qf (lowT, lowU))
+        right (choose_grind_qf (lowT, lowU))
         (grind_qf
           (no_seg y, apart_rm x y k, no_base x (granted c.d f _ λ n m. h.needs n (left n m)))))
   where

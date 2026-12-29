@@ -138,9 +138,9 @@ pub map-range'_alike : {A : Type 0} (f g : ℕ → A) (count here there : ℕ)
     → ((index : ℕ) → index < count → f (here + index) ≡ g (there + index))
     → map f (range' here count) ≡ map g (range' there count)
 map-range'_alike _ _ zero _ _ _ = refl
-map-range'_alike f g (suc count) here there alike = ap₂ ◌∷◌ (grind_qf only (alike 0 omega)) (
+map-range'_alike f g (suc count) here there alike = ap₂ ◌∷◌ (choose_grind_qf only (alike 0 omega)) (
     map-range'_alike f g count (suc here) (suc there)
-      λ index inside. grind_qf only (alike (suc index) omega))
+      λ index inside. choose_grind_qf only (alike (suc index) omega))
 
 pub map-range_congr : {A : Type 0} (f g : ℕ → A) (count : ℕ)
     → ((i : ℕ) → i < count → f i ≡ g i)

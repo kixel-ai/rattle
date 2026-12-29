@@ -127,7 +127,7 @@ Yields-peek {p} {Q} n k = record {
           head = u.head;
           tuple = u.tuple;
           fresh = λ c. u.fresh grind_qf;
-          modrm = inl (grind_qf u.modrm);
+          modrm = inl (choose_grind_qf u.modrm);
           room = u.room;
         },
         rw a k));
@@ -443,7 +443,7 @@ Seen-state w a = record {
 }
 
 pub Seen-tidy : (w : Seen) (u : List PrefixField) → Tidy (Seen-state w u).head
-Seen-tidy w _ = assumption w.parsed.tidy
+Seen-tidy w _ = choose_assumption w.parsed.tidy
 
 -- The address was read from `n` bytes.
 abbrev pub Found : (w : Seen) (A : ModrmAddress) (n : Nat) → Type 0
@@ -526,7 +526,7 @@ unfolding Spot-hasModrm
 Yields-parseAddress {w} {n} r k = record {
   out = λ z bs A s rest t e'.
       let u = z.unused in
-      let m : z.head.modrm ≡ some w.m = grind_qf t.modrm in
+      let m : z.head.modrm ≡ some w.m = choose_grind_qf t.modrm in
       let h : z.head ≡ (record w.h { modrm = some w.m }) =
         t.head ∙ λ i. record w.h { modrm = m i } in
       let same : z ≡ Seen-state w u = λ i. record z {
@@ -573,7 +573,7 @@ Yields-keepAddress {w} A {n} {Q} k = record {
             head = t.head;
             tuple = t.tuple;
             fresh = λ c. absurd (c refl);
-            modrm = inl (grind_qf t.modrm);
+            modrm = inl (choose_grind_qf t.modrm);
             room = t.room;
           }),
         k));

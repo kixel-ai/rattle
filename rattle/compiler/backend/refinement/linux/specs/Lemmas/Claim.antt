@@ -62,13 +62,13 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 -- ## Traces
 
 same_parts : (a b : List Event) (x y : Event) → a ++ [ x ] ≡ b ++ [ y ] → (a ≡ b) × (x ≡ y)
-same_parts [] [] _ _ same = (refl, grind_qf)
+same_parts [] [] _ _ same = (refl, choose_grind_qf)
 same_parts [] [ _ ] _ _ never = absurd grind_qf
 same_parts [] (_ ∷ _) _ _ never = absurd grind_qf
 same_parts [ _ ] [] _ _ never = absurd grind_qf
 same_parts (_ ∷ _) [] _ _ never = absurd grind_qf
 same_parts (_ ∷ a) (_ ∷ b) x y same =
-    let rest = same_parts a b x y grind_qf in (grind_qf rest.0, rest.1)
+    let rest = same_parts a b x y choose_grind_qf in (choose_grind_qf rest.0, rest.1)
 
 only_grows : (f : ℕ → ℕ)
     → ((time : ℕ) → f time ≤ f (suc time))

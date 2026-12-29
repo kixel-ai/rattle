@@ -105,10 +105,10 @@ mod _ {world : Subscription} {slot : ℕ} {old new : ProcessState} (is_group : I
     still_spared : IsSpared old it → IsSpared new it
     still_spared spared alive =
         kept.threats other it differ found (inl spared)
-        ∙ spared (grind_qf only (kept.ending, alive))
+        ∙ spared (choose_grind_qf only (kept.ending, alive))
 
     was_alive : new.groupExit ≡ none → old.groupExit ≡ none
-    was_alive alive = grind_qf only (kept.ending, alive)
+    was_alive alive = choose_grind_qf only (kept.ending, alive)
 
     abbrev IsAtRest : ProcessState → Type 0
     IsAtRest group = (List.contains group.spuriouslyWoken other ≡ false) × IsAtEase world group it
@@ -150,7 +150,7 @@ mod _ {world : Subscription} {slot : ℕ} {old new : ProcessState} (is_group : I
       let rest = still_cornered it found asleep due in
       (it, is_listed it found, same_traps it found ∙ no_trap, rest.0, rest.1)
   feels_kept spawning _ (may, is_calm) =
-      (may, λ alive. still_calm (is_calm (grind_qf only (kept.ending, alive))))
+      (may, λ alive. still_calm (is_calm (choose_grind_qf only (kept.ending, alive))))
   feels_kept (has_mask _) _ (it, found, no_trap, asleep, (uncut, spared, mask)) =
       let rest = still_rests it found (asleep, spared) in
       (it, is_listed it found, same_traps it found ∙ no_trap, rest.0, (uncut, rest.1, mask))
@@ -194,7 +194,7 @@ pub sees_as : {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene se
     → (mood : Mood) → Feels now.world slot mood now.kernel.current
     → Sees slot (record local { mood = mood }) now
 sees_as {now} sees mood feels =
-    assumption (sees, knows_mood sees.knows mood now.kernel.current feels)
+    choose_assumption (sees, knows_mood sees.knows mood now.kernel.current feels)
 
 pub from_mood :
     {setup : Setup} {slot : ℕ} {stay : Stay setup} {now : Scene setup} {kernel : State}
@@ -448,7 +448,7 @@ mod _ (slot : ℕ) (f : KernelTask → KernelTask) (keeps : KeepsIdentity f) whe
             λ old member. elim (same_or_not slot old.thread) [
               | inl same ↦
                   let picked : f old ≡ (if old.thread == slot then f old else old) =
-                    grind_qf only same in
+                    choose_grind_qf only same in
                   subst
                     (λ (new : KernelTask).
                       listing (updated slot f group.tasks) new.thread ≡ some new)
@@ -459,7 +459,7 @@ mod _ (slot : ℕ) (f : KernelTask → KernelTask) (keeps : KeepsIdentity f) whe
                           (ap (listing group.tasks) same ∙ it.listed.has_all old member))
               | inr differ ↦
                   let picked : old ≡ (if old.thread == slot then f old else old) =
-                    grind_qf only differ in
+                    choose_grind_qf only differ in
                   subst
                     (λ (new : KernelTask).
                       listing (updated slot f group.tasks) new.thread ≡ some new)

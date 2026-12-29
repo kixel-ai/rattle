@@ -199,7 +199,7 @@ mod _ {Good : SyscallReply → Type 0} (thread : ℕ) (state : State) (loose : I
       closingFds gettingFdLimit settingFdLimit
   Proceeds-around FdUse.keeps _ inside = inside
   Proceeds-around (FdUse.getsLimit _) _ inside = Proceeds_wrapped _ inside λ reply now _ still.
-      subst⁻¹ (LetsThrough reply) (grind_qf only still.has_no_fd_limit)
+      subst⁻¹ (LetsThrough reply) (choose_grind_qf only still.has_no_fd_limit)
         (LetsThrough.accepted {after = now} still)
   Proceeds-around FdUse.setsLimit _ inside = Proceeds-get λ _ before. Proceeds-atRequest _ (
       Proceeds_wrapped _ inside λ _ _ _ still.

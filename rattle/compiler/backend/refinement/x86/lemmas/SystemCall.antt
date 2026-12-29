@@ -201,14 +201,14 @@ mod _ (environment : Env) where
   unfolding setCode selectCode widenFrom noteFarTransfer setMonitored
   sets_code r code wide =
       (if CpuModel-hasQuirk environment.cpu Quirk.farTransferEndsMonitor then [] else r.monitored,
-        grind_qf)
+        choose_grind_qf)
 
   enters_shadow_stack : (old r : Regs)
       → Regs-shadowEnabled old ≡ false
       → (shadow_stack : Bits 64) × (enterShadowFast old environment r
           ≡ Prog.ret (tt, record r { ssp = shadow_stack }))
   unfolding enterShadowFast Regs-shadowActive setSsp
-  enters_shadow_stack old r off = (if Regs-shadowActive r then ofNat 64 0 else r.ssp, grind_qf)
+  enters_shadow_stack old r off = (if Regs-shadowActive r then ofNat 64 0 else r.ssp, choose_grind_qf)
 
   sets_tracker : (r : Regs)
       → r.cpl ≡ ring0
@@ -218,14 +218,14 @@ mod _ (environment : Env) where
   sets_tracker r level =
       let in_kernel : Regs-inUserMode r ≡ false =
         unfold Regs-inUserMode BitVec.toNat BitVec.ofNat in rw level in
-      (if Regs-tracking r then Tracker.waiting else r.cet.kernel.tracker, grind_qf only in_kernel)
+      (if Regs-tracking r then Tracker.waiting else r.cet.kernel.tracker, choose_grind_qf only in_kernel)
 
   takes_long_mode : {config : UserConfig} (r : Regs)
       → UserMode config r.system
       → NothingPending r.hidden
       → exec (Instr.far FarInstr.syscall) environment r ≡ syscallLongMode environment r
   unfolding exec run execSyscall dropHeldHits
-  takes_long_mode r user quiet = grind_qf only (user.syscall, user.longMode, no_trap_is_due r quiet)
+  takes_long_mode r user quiet = choose_grind_qf only (user.syscall, user.longMode, no_trap_is_due r quiet)
 
   enters_kernel : {config : UserConfig} (r : Regs)
       → IsOrdinary r.user

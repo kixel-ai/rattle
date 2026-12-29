@@ -417,10 +417,10 @@ mod _ {A : Type 0} where
       → get_elem? (set xs i new) j ≡ (if eqb j i then Some new else get_elem? xs j)
   slice_get-set [] i j old new is_index = cc
   slice_get-set (x ∷ xs) zero zero old new is_index = refl
-  slice_get-set (x ∷ xs) zero (suc j) old new is_index = grind_qf
-  slice_get-set (x ∷ xs) (suc i) zero old new is_index = grind_qf
+  slice_get-set (x ∷ xs) zero (suc j) old new is_index = choose_grind_qf
+  slice_get-set (x ∷ xs) (suc i) zero old new is_index = choose_grind_qf
   slice_get-set (x ∷ xs) (suc i) (suc j) old new is_index =
-      grind_qf (slice_get-set xs i j old new is_index)
+      choose_grind_qf (slice_get-set xs i j old new is_index)
 
   slice_get-last : (xs : List A) (a : A) → get_elem? (xs ++ [ a ]) (length xs) ≡ Some a
   slice_get-last [] a = refl

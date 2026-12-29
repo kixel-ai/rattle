@@ -98,7 +98,7 @@ pub is_answer : (fills : Bool) (call : Exchange) (result : ℤ)
     → IsAnswer (takes_list fills) call result
 is_answer fills call (pos count) h =
     is_used count (sizes_in call.request.arguments) (cond fills call.received call.request.sent) h
-is_answer _ _ (negsuc error) h = let it : ltb error 4095 ≡ true = h in grind_qf only it
+is_answer _ _ (negsuc error) h = let it : ltb error 4095 ≡ true = h in choose_grind_qf only it
 
 pub same_footprint :
     (fills : Bool) (descriptor : ℕ) (start : Pointer) (options : List ℕ) (buffers : List Buffer)

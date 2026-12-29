@@ -54,13 +54,13 @@ IsFirm _ = ⊥
 
 pub assigned_same :
     {A : Type 0} (table : ThreadId → A) (id : ThreadId) (new : A) → assigned table id new id ≡ new
-assigned_same table id new = grind
+assigned_same table id new = choose_grind
 
 pub assigned_other :
     {A : Type 0} (table : ThreadId → A) (id : ThreadId) (new : A) (other : ThreadId)
     → ¬ (other ≡ id)
     → assigned table id new other ≡ table other
-assigned_other table id new other differs = grind
+assigned_other table id new other differs = choose_grind
 
 pub same_or_not : (a b : ℕ) → (a ≡ b) ⊎ ¬ (a ≡ b)
 same_or_not a b = omega

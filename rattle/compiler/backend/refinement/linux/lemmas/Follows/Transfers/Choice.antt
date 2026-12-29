@@ -195,7 +195,7 @@ pub found_by_stricter : {A : Type 0} (loose strict : A → Bool) (it : A) (items
     → List.find? strict items ≡ some it
 found_by_stricter _ _ _ [] _ _ never = never
 found_by_stricter loose strict it (first ∷ rest) implies passes found =
-    grind_qf only
+    choose_grind_qf only
       (found, passes, implies first, found_by_stricter loose strict it rest implies passes)
 
 -- The model's row tests nothing here, or the same as MIR's.

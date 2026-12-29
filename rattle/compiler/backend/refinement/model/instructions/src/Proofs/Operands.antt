@@ -52,7 +52,7 @@ Wp-faultLate {env} {regs} {memory} {address} {kind} {first} {count} {effect} {Th
     let inner = with_AtFault env IsUntouched in
     let permitted : Permits inner kind first count = record { out = reaches.out.permitted.out } in
     let still_reaches : CanReach inner regs address kind first count = record {
-      out = assumption reaches.out;
+      out = choose_assumption reaches.out;
     } in
     Wp-onFault IsUntouched _
       (Wp-void (Wp-locateMem still_reaches (record { out = λ may_page. (may_page, refl) }) rest))

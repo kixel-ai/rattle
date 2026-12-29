@@ -173,7 +173,7 @@ mod _ {n : ℕ} (w : ℕ) where
         ≡ cond (contains indices i) (f i) (lane x w i)
   lane-setLanes f [] x i _ = refl
   lane-setLanes f (first ∷ rest) x i inside =
-      lane-setLanes f rest _ i inside ∙ rw (lane-splice x first (f first) i inside) grind_qf
+      lane-setLanes f rest _ i inside ∙ rw (lane-splice x first (f first) i inside) choose_grind_qf
 
   pub setLanes_all :
       w * (n / w) ≡ n
@@ -181,7 +181,7 @@ mod _ {n : ℕ} (w : ℕ) where
       → setLanes x (map (λ index. (index, f index)) (range (n / w))) ≡ ofLanes n w f
   setLanes_all divides f x = eq-ofLanes _ f divides λ i inside.
       lane-setLanes f (range (n / w)) x i (omega (before w i _ inside))
-      ∙ rw (contains-range' 0 (n / w) i) grind_qf
+      ∙ rw (contains-range' 0 (n / w) i) choose_grind_qf
 
 -- ## Bytes
 

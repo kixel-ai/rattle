@@ -98,11 +98,11 @@ bounds : (i : Inst)
     → Encodable i
     → let p = parts_of i in
       Bounds (known i p) p.force_rex p.operands × Distance (place p.operands) (constant_of i p)
-bounds (Inst.Op Coding.Plain (Op.Vector (Whole.Lanes LaneOp.Add w) d x p)) fit ok = grind_qf
-bounds (Inst.Op Coding.Vex (Op.Vector (Whole.Lanes LaneOp.Add w) d x p)) fit ok = grind_qf
+bounds (Inst.Op Coding.Plain (Op.Vector (Whole.Lanes LaneOp.Add w) d x p)) fit ok = choose_grind_qf
+bounds (Inst.Op Coding.Vex (Op.Vector (Whole.Lanes LaneOp.Add w) d x p)) fit ok = choose_grind_qf
 bounds (Inst.Op Coding.Vex (Op.Long (Long.Vector (Whole.Lanes LaneOp.Add w) d x p))) fit ok =
-    grind_qf
-bounds i fit ok = grind_qf
+    choose_grind_qf
+bounds i fit ok = choose_grind_qf
 
 plain : (t : Trailer) → IsEncodedBy (unsigned t) (tail t)
 plain Trailer.None = nothing

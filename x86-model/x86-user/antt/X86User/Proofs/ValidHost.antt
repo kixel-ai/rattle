@@ -47,7 +47,7 @@ beyond : (e : Evidence) (id leaf : Nat)
     → CpuModel-lastLeaf (plainCpu e id) leaf < leaf
     → (0xD < leaf) × (leaf < 0x80000000) ⊎ (0x80000008 < leaf)
 unfolding X86.Proofs.Unfold.all plainVendor plainModel plainLeaves plainCpu plainHost
-beyond e id leaf h = grind_qf
+beyond e id leaf h = choose_grind_qf
 
 empty : (reg : CpuidReg) → CpuidResult-get (answer 0 0 0 0) reg ≡ 0 # 32
 unfolding CpuidResult-get

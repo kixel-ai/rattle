@@ -135,13 +135,13 @@ mod _ (caller : Caller) where
               (sym has_value ∙ λ i.
                 same_values caller.executable.program.declarations (depth_limit caller.executable)
                   depth (value_table witness) now i it.row.result)
-            ∙ by_row depth (some now) (passes depth ∙ grind_qf only enough))
+            ∙ by_row depth (some now) (passes depth ∙ choose_grind_qf only enough))
 
         shallow : (limit : ℕ)
             → limit < needed + 1
             → part_of caller.executable.program.declarations limit witness index ≡ none
         shallow zero _ = refl
-        shallow (suc depth) short = lacks_part (suc depth) (passes _ ∙ grind_qf only short)
+        shallow (suc depth) short = lacks_part (suc depth) (passes _ ∙ choose_grind_qf only short)
 
   -- What resolving a part leaves alone.
   pub record KeepsOthers (before after : ℕ → ℕ) : Type 0 where
@@ -263,7 +263,7 @@ mod _ (caller : Caller) where
             ∙ walked.passes _
             ∙ ap (from_depth walked.needed ((depth_limit caller.executable) - (level + 1)))
                 (child.needs _ lacks)
-            ∙ grind_qf))
+            ∙ choose_grind_qf))
 
       goes_down :
           Awaits caller (value_table it.current.witness) recipe rest walked.now at
@@ -328,7 +328,7 @@ mod _ (caller : Caller) where
                     walked.passes _
                     ∙ let short : (depth_limit caller.executable) - level - 1 < walked.needed =
                         omega only (deep, some_left, walked.deepest, is_fresh) in
-                      grind_qf only short)
+                      choose_grind_qf only short)
               ]))
 
         fills_part :

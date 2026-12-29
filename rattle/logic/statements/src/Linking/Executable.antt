@@ -183,8 +183,8 @@ as_seen true [] = refl
 as_seen false (requested thread it ∷ rest) = ap (requested thread it ∷◌) (as_seen false rest)
 as_seen false (replied thread it ∷ rest) = ap (replied thread it ∷◌) (as_seen false rest)
 as_seen false (_ ∷ rest) = as_seen false rest
-as_seen true (requested _ _ ∷ rest) = let later = as_seen true rest in grind only later
-as_seen true (replied _ _ ∷ rest) = let later = as_seen true rest in grind only later
+as_seen true (requested _ _ ∷ rest) = let later = as_seen true rest in choose_grind only later
+as_seen true (replied _ _ ∷ rest) = let later = as_seen true rest in choose_grind only later
 as_seen true (_ ∷ rest) = as_seen true rest
 
 none_is_covered : (events : List Event) → all (is_of λ _. false) events ≡ true → [] ≡ events
@@ -197,9 +197,9 @@ all_are_claimed : (trace : List Event)
     → only_events is_claimed trace ≡ only_events (λ _. true) trace
 all_are_claimed [] _ = refl
 all_are_claimed (requested _ _ ∷ rest) each =
-    let later = all_are_claimed rest in grind only (each, later)
+    let later = all_are_claimed rest in choose_grind only (each, later)
 all_are_claimed (replied _ _ ∷ rest) each =
-    let later = all_are_claimed rest in grind only (each, later)
+    let later = all_are_claimed rest in choose_grind only (each, later)
 all_are_claimed (_ ∷ rest) each = all_are_claimed rest each
 
 -- Under a claim about IO.

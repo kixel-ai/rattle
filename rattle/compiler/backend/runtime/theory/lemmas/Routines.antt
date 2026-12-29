@@ -175,7 +175,7 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
           let runs =
             starts built.routines.remap (sym (built.entry Routine.remap_pages refl) ∙ is_at)
               (runs_remap _ (has_frame passed refl) asks) in
-          inr ((grows.0, grows.1), grind_qf only (asks, has_start, has_new, is_inside),
+          inr ((grows.0, grows.1), choose_grind_qf only (asks, has_start, has_new, is_inside),
             begins_with _ (rw (has_start, has_size, has_new) at runs) (to_remap grows)
               λ _. gives_pages [ in_word, in_word, in_word ])
 
@@ -293,7 +293,7 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
         (are_held (signature_by word_passing values (scalar Ty.unit))
           (is_private (setting_of build region) known.memory) values 0 passed.has_arguments k k
           value (omega only is_low)
-          (grind_qf only
+          (choose_grind_qf only
             (is_low, is_there, at_front 6 operands k, rw same at (at_front 6 values k))))
 
   -- The routine may also use the stack that holds any later arguments.

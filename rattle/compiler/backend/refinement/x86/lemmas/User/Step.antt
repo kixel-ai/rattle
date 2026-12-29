@@ -86,7 +86,7 @@ fetch_faults : (space : AddressSpace.AddressSpace) (rip : Bits 64)
     → AddressSpace.lookup space AccessKind.execute (toNat rip) ≡ none
     → AddressSpace.translate space rip code_read ≡ Translation.pageFault PageFaultCause.notPresent
 unfolding AddressSpace.translate
-fetch_faults _ _ missing = rw missing grind_qf
+fetch_faults _ _ missing = rw missing choose_grind_qf
 
 is_context : {start r : Regs} {resumes : Bool}
     → IsSystemCall start r

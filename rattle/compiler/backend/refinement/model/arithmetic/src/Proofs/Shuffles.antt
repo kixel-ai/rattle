@@ -136,7 +136,7 @@ shuffleGroups_self : {n : ℕ} (k : ℕ) (order : Byte) (x : Bits n)
 unfolding shuffleGroups
 shuffleGroups_self {n} k order x = ofLanes_congr n k _ _ λ i _.
     let start : 2 * i % 8 ≡ 2 * (i % 4) = omega in
-    rw (field_value, toNat-lane, start) (ap₂ (λ (z : Bits n). lane z k) grind_qf omega)
+    rw (field_value, toNat-lane, start) (ap₂ (λ (z : Bits n). lane z k) choose_grind_qf omega)
 
 pub toNat-shuffleGroups : {n : ℕ} (size : ℕ) (w : Width)
     → size / bytes w ≡ 4
@@ -204,7 +204,7 @@ shuffleBytes_by_blocks length tables indices =
         let in_its_block = lane-zipLanes 128 (pickLanes 8) tables indices block is_inside in
         let one_pick = ap (λ (z : Bits 128). lane z 8 i) in_its_block ∙ at_index _ in
         rw (lane-ofLanes _ 8 _ _ in_register, at_index _, ap picked is_block)
-          (grind_qf only (one_pick, within (picked 128), within indices,
+          (choose_grind_qf only (one_pick, within (picked 128), within indices,
             lane-zero (Length-bits length) 8 (16 * block + i)))
 
 pub IsBlockwise-shuffleBytes : IsBlockwise (λ _ _. shuffleBytes) look_up_bytes

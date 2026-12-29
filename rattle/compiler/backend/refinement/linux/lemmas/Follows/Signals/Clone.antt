@@ -275,7 +275,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
         let stay = cloning mood false entered in
         wp_bind _ _ (
           wp_await Request.threadId isThreadReply (λ x. Option.isSome x.groupExit) (λ _. refl,
-              λ now sees. (λ off. grind_qf only off,
+              λ now sees. (λ off. choose_grind_qf only off,
                 λ _. (stay.local, unchanged sees,
                   wp_bind _ _ (
                     wp_request (KernelReq.choose KernelChoice.anyErrno) λ (code : ℕ) valid.

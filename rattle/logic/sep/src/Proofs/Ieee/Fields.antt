@@ -44,7 +44,7 @@ of_fields-ones binary64 _ _ _ same = rw same refl
 of_fields-normal : (f : Format) (s : Bool) (x t : ℕ)
     → suc x < ones f
     → of_fields f s (suc x) t ≡ odd (prec f) s (hid f + t) x (low f)
-of_fields-normal f _ x _ below = cond_no (eqb (suc x) (ones f)) _ _ grind_qf
+of_fields-normal f _ x _ below = cond_no (eqb (suc x) (ones f)) _ _ choose_grind_qf
 
 -- An exponent's field is 0, all ones, or between.
 by_range : (f : Format) (s : Bool) (t : ℕ) (P : ℕ → Float → Type 0)
@@ -80,8 +80,8 @@ to_bits-special binary64 _ (suc _) below = grind_qf
 special-fits : (f : Format) (s : Bool) (t : ℕ) → T (fits f (special f s t))
 unfolding fits
 special-fits _ _ zero = tt
-special-fits binary32 _ (suc _) = grind_qf
-special-fits binary64 _ (suc _) = grind_qf
+special-fits binary32 _ (suc _) = choose_grind_qf
+special-fits binary64 _ (suc _) = choose_grind_qf
 
 shl_le : {n : ℕ} (j k : ℕ) → 2 ^ j ≤ n → 2 ^ (j + k) ≤ n * 2 ^ k
 shl_le j k reaches = rw (pow-add 2 j k) (mul-le-mul_right (2 ^ k) reaches)

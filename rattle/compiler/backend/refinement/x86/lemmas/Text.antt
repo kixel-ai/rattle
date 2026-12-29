@@ -168,7 +168,7 @@ entry_instruction host image pc is_entry =
     let cases : HasPair image pc 0x0F 0x05
         ⊎ HasPair image pc 0x0F 0x0B
         ⊎ HasPair image pc 0xCC 0x0F =
-      grind_qf only is_entry in
+      choose_grind_qf only is_entry in
     elim cases [
       | inl has ↦ inl (has.1, spells 0x0F 0x05 omega has reads_syscall)
       | inr (inl has) ↦ inr (true, has.1, spells 0x0F 0x0B omega has reads_ud2)

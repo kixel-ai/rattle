@@ -63,11 +63,11 @@ mod _ where
   fits_widens (fin s (suc m) e) held =
       Proper→fits binary64 s (suc m) e (omega only (fits→Proper binary32 s m e held))
   fits_widens (inf _) held = held
-  fits_widens (nan _ _ _) held = grind_qf
+  fits_widens (nan _ _ _) held = choose_grind_qf
 
 pub cond-fits :
     (f : Format) (b : Bool) (x y : Float) → T (fits f x) → T (fits f y) → T (fits f (cond b x y))
-cond-fits _ _ _ _ first second = grind_qf
+cond-fits _ _ _ _ first second = choose_grind_qf
 
 odd_below : (m p : ℕ) → m % 2 ≡ 1 → 0 < p → m ≤ 2 ^ p → m < 2 ^ p
 odd_below _ zero _ never _ = absurd (omega only never)
@@ -98,7 +98,7 @@ odd-fits f d s (suc q) k short within finite =
       under_bound f s _ (minus (k + zeros) (low f)) _ (odd_sign d s (suc q) k (low f)) finite)
 
 units-fits : (f : Format) (s : Bool) (q k : ℕ) → q ≤ 2 ^ prec f → T (fits f (units f s q k))
-units-fits f s q k within = grind_qf only (inf-fits f s,
+units-fits f s q k within = choose_grind_qf only (inf-fits f s,
     odd-fits f (suc (prec f)) s q k (omega only (within, pow-suc 2 (prec f), pow_pos (prec f)))
       within)
 
@@ -140,7 +140,7 @@ mod _ (f : Format) where
   rounded-fits x = built-fits (rounded_built f x)
 
   pub of_int-fits : (z : ℤ) → T (fits f (of_int f z))
-  of_int-fits _ = grind (round-fits f)
+  of_int-fits _ = choose_grind (round-fits f)
 
 pub to_whole-fits : (r : Rounding) (f : Format) (x : Float) → T (fits f (to_whole r f x))
 to_whole-fits r f x = built-fits (to_whole_built f r x)

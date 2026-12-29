@@ -124,8 +124,8 @@ mod _ (declarations : Declarations) where
       → is_complete declarations witness ≡ false
       → callee_for witness index more ≡ none
   lacks_methods _ _ (witness_of id _) partial = elim (inspect (declarations.impls id)) [
-    | inl lacks ↦ grind_qf only lacks
-    | inr (_, found) ↦ grind_qf only (found, partial)
+    | inl lacks ↦ choose_grind_qf only lacks
+    | inr (_, found) ↦ choose_grind_qf only (found, partial)
   ]
   lacks_methods _ _ (scalar _) _ = refl
   lacks_methods _ _ (array_of _ _) _ = refl

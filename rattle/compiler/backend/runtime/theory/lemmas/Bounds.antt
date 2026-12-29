@@ -78,7 +78,7 @@ mod _ (at : ℕ) (it : Bounds) (bytes : ℕ → ℕ) where
 
   pub beside_bounds :
       (address : ℕ) → in_range (range at 48) address ≡ false → with_bounds address ≡ bytes address
-  beside_bounds address outside = beside_words words at bytes address (grind_qf only outside)
+  beside_bounds address outside = beside_words words at bytes address (choose_grind_qf only outside)
 
   pub holds_bounds : (ram : ℕ → ℕ)
       → ((address : ℕ) → in_range (range at 48) address ≡ true → ram address ≡ with_bounds address)

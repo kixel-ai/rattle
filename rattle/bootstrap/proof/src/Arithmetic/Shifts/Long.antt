@@ -29,8 +29,8 @@ is_near : (k : ℕ) → k < 128 → bit_and k 64 ≡ 0 → (k < 64) × (k % 64 �
 is_near k small clear = grind_qf only (small, clear, bit_and-two-pow 6 k, test_bit_def k 6)
 
 high_is_signed : (x : ℤ) → fits i128 x ≡ true → IsSignedWord (floor_div x (2 ^ 64))
-high_is_signed (pos n) small = grind_qf only small
-high_is_signed (negsuc n) small = grind_qf only small
+high_is_signed (pos n) small = choose_grind_qf only small
+high_is_signed (negsuc n) small = choose_grind_qf only small
 
 high_word : (x : ℤ) → modulo x (2 ^ 128) / 2 ^ 64 ≡ modulo (floor_div x (2 ^ 64)) (2 ^ 64)
 high_word (pos n) = omega

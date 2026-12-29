@@ -85,7 +85,7 @@ erases_none : (test : SigInfo → Bool)
     → ((it : SigInfo) → test it ≡ false)
     → (signals : List SigInfo) → List.eraseP test signals ≡ signals
 erases_none _ _ [] = refl
-erases_none test never (first ∷ rest) = grind_qf only (never first, erases_none test never rest)
+erases_none test never (first ∷ rest) = choose_grind_qf only (never first, erases_none test never rest)
 
 mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup)
     (awake : sleeps_on stay.local.task ≡ none) where

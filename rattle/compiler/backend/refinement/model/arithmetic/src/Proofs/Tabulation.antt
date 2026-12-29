@@ -69,7 +69,7 @@ mod _ {A : Type 0} {values : List A} {count : ℕ} {a : ℕ → A} where
       → Tabulates (values ++ others) (count + more) λ i. cond (ltb i count) (a i) (b (i - count))
   Tabulates-append {others} left right = record {
     has_length = length-append values others ∙ ap₂ ◌+◌ left.has_length right.has_length;
-    entry = λ i default inside. grind_qf (left.has_length, get_or-append values others default i,
+    entry = λ i default inside. choose_grind_qf (left.has_length, get_or-append values others default i,
         get_or-append_right values others default i, left.entry i default,
         right.entry (i - count) default);
   }

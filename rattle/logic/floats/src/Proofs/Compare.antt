@@ -40,7 +40,7 @@ level_sound : (c : ℕ) (s : Bool) (a : ℕ) (t : Bool) (b : ℕ)
     → T (level s a t b)
     → signed s (a // c) ≡ signed t (b // c)
 level_sound c s a t b test =
-    let cases : ((s ≡ t) × (a ≡ b)) ⊎ ((a ≡ 0) × (b ≡ 0)) = grind_qf in
+    let cases : ((s ≡ t) × (a ≡ b)) ⊎ ((a ≡ 0) × (b ≡ 0)) = choose_grind_qf in
     elim cases [
       | inl (sign, size) ↦ λ i. signed (sign i) (size i // c)
       | inr (left, right) ↦ rw (left, right, zero-// c, signed-zero s, signed-zero t)
@@ -48,7 +48,7 @@ level_sound c s a t b test =
 
 one_of_three : (s : Bool) (a : ℕ) (t : Bool) (b : ℕ)
     → T (below s a t b) ⊎ T (level s a t b) ⊎ T (below t b s a)
-one_of_three _ _ _ _ = grind_qf
+one_of_three _ _ _ _ = choose_grind_qf
 
 -- A test that passes is right, and of `lt`, `eq` and `lt` turned around, one passes.
 Tests : Float → Float → Type 0
@@ -94,11 +94,11 @@ pub le_iff : (x y : Float) → IsFinite x → IsFinite y → T (F.le x y) ↔ (v
 unfolding Tests
 le_iff x y x_fin y_fin =
     let (lt_sound, eq_sound, cases) = tests x y x_fin y_fin in
-    let split : T (F.le x y) → T (F.lt x y) ⊎ T (F.eq x y) = grind_qf in
+    let split : T (F.le x y) → T (F.lt x y) ⊎ T (F.eq x y) = choose_grind_qf in
     (λ le. elim (split le) [
       | inl lt ↦ total _ _ (lt_sound lt)
       | inr eq ↦ ≤_of_≡ ℚ_algebra _ _ (eq_sound eq)
     ],
       λ order.
         let not_above : ¬ T (F.lt y x) = λ gt. (tests y x y_fin x_fin).0 gt order in
-        grind_qf only (cases, not_above))
+        choose_grind_qf only (cases, not_above))

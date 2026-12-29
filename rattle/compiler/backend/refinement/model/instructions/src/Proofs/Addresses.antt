@@ -131,7 +131,7 @@ mod _ {view : View} {env : Environment} {core : Core view.isa} {pc : ℕ} {regs 
           × (set_mem core (store_bytes core.mem count first value) ≡ after)
     Represents-store count first _ stores =
         (Permits_of_allowed env _ first count (rw (← represents.perm) (grind_qf only stores)),
-          grind_qf only stores)
+          choose_grind_qf only stores)
 
     pub Represents-IsAddress : {ours : view.isa.Address} {address : Address}
         → IsAddress view.isa ours address
@@ -147,7 +147,7 @@ mod _ {view : View} {env : Environment} {core : Core view.isa} {pc : ℕ} {regs 
         → 0 < count × count ≤ 4096
         → CanReach env regs address kind first count
     Represents-CanReach starts permitted bounds = record {
-      out = assumption (Represents_is_user represents);
+      out = choose_assumption (Represents_is_user represents);
     }
 
     -- ## The three steps of an access: locating, loading and storing

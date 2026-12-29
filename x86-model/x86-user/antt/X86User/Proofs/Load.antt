@@ -92,7 +92,7 @@ written_apart : (a : Nat) (bytes : List Byte) (x : Nat) (b : Byte)
 unfolding byteAfter
 written_apart a [] x b outside = refl
 written_apart a (_ ∷ bytes) x b outside =
-    rw (beq_false_of_ne x a omega) (written_apart (suc a) bytes x b grind_qf)
+    rw (beq_false_of_ne x a omega) (written_apart (suc a) bytes x b choose_grind_qf)
 
 written_within : (a : Nat) (bytes : List Byte) (i : Nat) (b : Byte)
     → i < List.length bytes
@@ -193,7 +193,7 @@ highest_induction : (P : Nat → Type 0) (low : Nat) (segments : List Elf.Segmen
 unfolding highest
 highest_induction P low [] start each = start
 highest_induction P low (first ∷ rest) start each =
-    highest_induction P (max low (Elf.Segment-pageEnd first)) rest (grind_qf (each first ◌∈◌.head))
+    highest_induction P (max low (Elf.Segment-pageEnd first)) rest (choose_grind_qf (each first ◌∈◌.head))
       λ g member. each g (◌∈◌.tail member)
 
 abbrev pub PartOf : (g s : Elf.Segment) → Type 0
@@ -440,7 +440,7 @@ first_le f e parsed movable alone =
       λ kind found.
         by_option (Elf.programHeaders f) (λ none. absurd grind_qf)
           λ headers table.
-            let made : Elf.ofHeaders f kind headers ≡ some e = grind_qf in
+            let made : Elf.ofHeaders f kind headers ≡ some e = choose_grind_qf in
             let all = List.filter Elf.ProgramHeader-isLoad headers in
             let loads =
               List.take 1 all
@@ -456,7 +456,7 @@ first_lt f e parsed =
       λ kind found.
         by_option (Elf.programHeaders f) (λ none. absurd grind_qf)
           λ headers table.
-            let made : Elf.ofHeaders f kind headers ≡ some e = grind_qf in
+            let made : Elf.ofHeaders f kind headers ≡ some e = choose_grind_qf in
             let all = List.filter Elf.ProgramHeader-isLoad headers in
             let loads =
               List.take 1 all
@@ -484,7 +484,7 @@ made_from f e table parsed =
     by_option (Elf.Kind-parse f) (λ none. absurd grind_qf)
       λ kind found.
         by_option table (λ none. absurd grind_qf)
-          λ headers same. (kind, headers, grind_qf, grind_qf)
+          λ headers same. (kind, headers, choose_grind_qf, grind_qf)
 
 Parsed-made : (f : File) (e : Elf)
     → Parsed f e
@@ -542,7 +542,7 @@ largest_induction : (P : Nat → Type 0) (low : Nat) (numbers : List Nat)
     → P (List.foldl max low numbers)
 largest_induction P low [] start each = start
 largest_induction P low (first ∷ rest) start each =
-    largest_induction P (max low first) rest (grind_qf (each first ◌∈◌.head))
+    largest_induction P (max low first) rest (choose_grind_qf (each first ◌∈◌.head))
       λ a member. each a (◌∈◌.tail member)
 
 alignment_divides : (e : Elf) → (2 ^ 63 % Elf.maxAlignment e ≡ 0) × (Elf.maxAlignment e % 4096 ≡ 0)
@@ -659,9 +659,9 @@ module _ (q : Stack.Args) (top : Nat) (room : 0 < Stack.Args-rsp q top) where
   Request-written_other a b other =
       let order = Request-order q top omega in
       simp (append-nil, written_append)
-        (written_apart _ _ a _ grind_qf
-          ∙ written_apart _ _ a _ grind_qf
-          ∙ written_apart _ _ a b grind_qf)
+        (written_apart _ _ a _ choose_grind_qf
+          ∙ written_apart _ _ a _ choose_grind_qf
+          ∙ written_apart _ _ a b choose_grind_qf)
 
   Request-written_piece : (p : Nat × List Byte)
       → p ∈ Stack.Args-pieces q top
@@ -772,7 +772,7 @@ module _ (launch : Launch) (x : LoaderChoices) where
         × (Load.legacyBase launch x < 0x2AAAAAAAB + 2 ^ 32)
   unfolding Load.mmapBase Load.legacyBase Load.stackTop Launch-baseBelow Launch-stackPages pagesFor
       taskSize
-  base_bounds boot good = grind_qf ((roomy boot launch good).0, BitVec.toNat_lt x.random)
+  base_bounds boot good = choose_grind_qf ((roomy boot launch good).0, BitVec.toNat_lt x.random)
 
   top_small : Load.stackTop launch x < 2 ^ 64
   top_small = omega places
@@ -945,7 +945,7 @@ least_induction : (P : Nat → Type 0) (high : Nat) (numbers : List Nat)
     → P (List.foldl min high numbers)
 least_induction P high [] start each = start
 least_induction P high (first ∷ rest) start each =
-    least_induction P (min high first) rest (grind_qf (each first ◌∈◌.head))
+    least_induction P (min high first) rest (choose_grind_qf (each first ◌∈◌.head))
       λ a member. each a (◌∈◌.tail member)
 
 by_empty : (P : Nat → Type 0) (xs : List Nat) (a b : Nat)
@@ -1125,7 +1125,7 @@ wanted_alone boot launch x e alone =
       grind_qf in
     rw want (elim found.side [
       | inl low ↦ inl (omega (high omega))
-      | inr up ↦ grind_qf (up.0, up.1 _ ◌∈◌.head omega λ _ none. elim none [ ])
+      | inr up ↦ choose_grind_qf (up.0, up.1 _ ◌∈◌.head omega λ _ none. elim none [ ])
     ])
 
 noRoom : (taken : List PageRange) (low high count : Nat)
@@ -1209,7 +1209,7 @@ unfolding X86.Proofs.Unfold.all Load.regs nullDataSegments
 entryRegs p l boot launch x =
     let zeroed : (g : Gpr) → g ≢ rsp → Table.get (Load.regs p l boot launch x).gpr g ≡ 0 # 64 =
       λ g other. rw (beq_false_of_ne g rsp other) in
-    search zeroed
+    choose_search zeroed
 
 all_map : {α β : Type 0} (f : α → β) (xs : List α) (g : β → Bool)
     → List.all (List.map f xs) g ≡ List.all xs λ x. g (f x)
@@ -1537,11 +1537,11 @@ module _ (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : Loa
   Checked-imageAt_place :
       (k : Nat) (m : UserPage) → imageAt p l k ≡ some m → (m.frame ≡ k) × Place k
   Checked-imageAt_place k m found = elim (imageAt_found p l k m found) [
-    | inl here ↦ (here.0, grind_qf (Fits-covers_within c.program _ here.1, Checked-program_below))
+    | inl here ↦ (here.0, choose_grind_qf (Fits-covers_within c.program _ here.1, Checked-program_below))
     | inr there ↦
         let (i, same, here) = there in
         let inside = Fits-covers_within (c.interpreter i same).0 _ here.1 in
-        (here.0, grind_qf (inside, Checked-interpreter_apart i same))
+        (here.0, choose_grind_qf (inside, Checked-interpreter_apart i same))
   ]
 
   Checked-space_mapped : (k : Nat) (m : UserPage)
@@ -1550,7 +1550,7 @@ module _ (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : Loa
   Checked-space_mapped k m mapped =
       by_option (imageAt p l k)
         (λ none. (unfold Load.pages Load.pagesWith Table.get Table.ofFn in grind_qf,
-          grind_qf (Checked-space_apart k, Checked-vdsoPages_within k, Checked-vdso_apart,
+          choose_grind_qf (Checked-space_apart k, Checked-vdsoPages_within k, Checked-vdso_apart,
             Checked-low, Checked-room, places launch x)))
         λ m' found.
           let (frame, place) = Checked-imageAt_place k m' found in
@@ -1612,7 +1612,7 @@ module _ (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : Loa
         grind_qf (Checked-vdsoPages_iff b, Checked-vdso_beside i found) in
       let main : PageRange.contains (imageSpan p) (b / 4096) ≡ false =
         grind_qf (Fits-span_iff c.program b) in
-      let free = Fits-mappingAt_none c.program (b / 4096) (grind_qf (Fits-span c.program)) in
+      let free = Fits-mappingAt_none c.program (b / 4096) (choose_grind_qf (Fits-span c.program)) in
       let mapped : Table.get (Load.pages p l boot launch x) (b / 4096)
           ≡ some (pageOf (b / 4096) g) =
         Checked-space_apart (b / 4096) (inl (omega Checked-low))
@@ -1880,7 +1880,7 @@ module _ (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : Loa
     path = Checked-path;
     stackSize =
         unfold Load.stackLow Launch-stackPages BitVec.toNat BitVec.ofNat in
-        grind_qf (Checked-rsp_eq, Checked-low, Checked-room, places launch x);
+        choose_grind_qf (Checked-rsp_eq, Checked-low, Checked-room, places launch x);
     stackRoom = λ k held below.
         by_option (Table.get (Load.pages p l boot launch x) k)
           (λ none. absurd (grind_qf (held, none)))
@@ -1927,7 +1927,7 @@ module _ (p : Image) (boot : Boot) (launch : Launch) (x : LoaderChoices) where
             else Load.place boot launch x [ p ] ((Elf.stop i.elf - Elf.start i.elf) / 4096)
               - Elf.start i.elf))
   unfolding Load.interpreter
-  interpreter_found i found = ((grind_qf, grind_qf, grind_qf), grind_qf)
+  interpreter_found i found = ((grind_qf, choose_grind_qf, choose_grind_qf), grind_qf)
 
   links :
       (Option.isNone p.elf.interpreter || Option.isSome (Elf.parseInterpreter launch.interpreter))
@@ -1935,7 +1935,7 @@ module _ (p : Image) (boot : Boot) (launch : Launch) (x : LoaderChoices) where
       → Launch-InterpreterFor launch p.elf (Load.interpreter p boot launch x)
   links ok =
       by_option (Load.interpreter p boot launch x)
-        (λ none. rw none unfold Load.interpreter in grind_qf)
+        (λ none. rw none unfold Load.interpreter in choose_grind_qf)
         λ i found. rw found (interpreter_found i found).0
 
   interpreter_fits :
@@ -1989,7 +1989,7 @@ room_bounds : (e i : Elf)
       ⊎ (Elf.needs i ≤ Elf.start e)
       ⊎ (Elf.stop e + Elf.needs i ≤ 6 * 2 ^ 40 + Elf.start i)
 unfolding Elf.leavesRoom taskSize
-room_bounds e i room = grind_qf (eq_of_beq e.kind Elf.Kind.dyn, eq_of_beq (Elf.start i) 0,
+room_bounds e i room = choose_grind_qf (eq_of_beq e.kind Elf.Kind.dyn, eq_of_beq (Elf.start i) 0,
     (leb_iff (Elf.needs i) (Elf.start e)).0,
     (leb_iff (Elf.stop e + Elf.needs i + 2 ^ 44) (taskSize / 6 + Elf.start i)).0)
 
@@ -2002,9 +2002,9 @@ spared_bounds : (e : Elf) (f : File) (i : Elf) (g : File)
 unfolding Elf.sparedBy
 spared_bounds e f i g spared =
     let reach = max (Elf.stop i) (Elf.firstAddr g / 4096 * 4096 + Elf.totalSize i) in
-    (λ fixed. grind_qf (rw fixed at spared, (leb_iff reach (Elf.start e)).0,
+    (λ fixed. choose_grind_qf (rw fixed at spared, (leb_iff reach (Elf.start e)).0,
         (leb_iff (Elf.stop e) (Elf.start i)).0),
-      λ movable. grind_qf (rw movable at spared,
+      λ movable. choose_grind_qf (rw movable at spared,
         (leb_iff reach (ELF_ET_DYN_BASE - Elf.maxAlignment e - Elf.skew e f)).0,
         (leb_iff (ELF_ET_DYN_BASE + 2 ^ 44 + Elf.stop e - Elf.start e) (Elf.start i)).0))
 
@@ -2061,18 +2061,18 @@ module _ (boot : Boot) (launch : Launch) (x : LoaderChoices) (e : Elf) where
             λ fixed. grind_qf (lowest_le_start _ i.elf (inr other),
               fits_bounds i.elf 0 (Parsed-made _ i.elf (inr other)).3),
             λ movable.
-              grind_qf (fits_bounds e (Elf.needs i.elf), room_bounds e i.elf, (bounds i.elf).0)) in
+              choose_grind_qf (fits_bounds e (Elf.needs i.elf), room_bounds e i.elf, (bounds i.elf).0)) in
       record {
         program = fits;
         fixed = grind_qf;
         movable = grind_qf;
         size = grind_qf;
         heap = grind_qf;
-        unlinked = λ none. grind_qf (rw none at links);
+        unlinked = λ none. choose_grind_qf (rw none at links);
         interpreter = λ i found.
-            interpreter_fits p boot launch x good fits i found (grind_qf (small i found));
+            interpreter_fits p boot launch x good fits i found (choose_grind_qf (small i found));
         linked = λ i found. grind_qf (small i found);
-        fits = λ i found. grind_qf (small i found, spared_bounds e f i.elf launch.interpreter);
+        fits = λ i found. choose_grind_qf (small i found, spared_bounds e f i.elf launch.interpreter);
         launch = grind_qf;
         pid = pid;
         settings = good;
@@ -2089,7 +2089,7 @@ load_loaded boot f launch x s found =
         let p = Load.program boot launch x f e in
         let l = Load.interpreter p boot launch x in
         let same : s ≡ ProcessImage-machine (Load.processImage p l boot launch x) boot launch =
-          grind_qf in
+          choose_grind_qf in
         let linked = links p boot launch x unfold Load.program in grind_qf in
         let c =
           checked boot launch x e f parsed grind_qf grind_qf grind_qf

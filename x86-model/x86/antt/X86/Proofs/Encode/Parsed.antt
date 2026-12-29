@@ -214,7 +214,7 @@ module _ (d : Dialect) (h : Head) (p : Prefixed d h) where
   withRex c e =
       (record {
         shape = refl;
-        bits = grind_qf;
+        bits = choose_grind_qf;
         plain = λ no. absurd grind_qf;
         rex = λ _. and_left _ _ e;
         seg = p.seg;
@@ -283,7 +283,7 @@ Prefixed-legacy d h h' bs rest p k c m n low len e =
     ends h _ _ (record (shaped h) { map = k; opcode = c; modrm = m })
       (ap (λ j. some (record j { map = k; opcode = c; modrm = m }, bs)) (sym p.shape) ∙ ap some e)
       (record {
-        tidy = grind_qf (p.bits, p.plain);
+        tidy = choose_grind_qf (p.bits, p.plain);
         valid = grind_qf (p.plain, p.rex, p.seg);
         vvvv = λ _. refl;
         v4 = λ _. refl;
@@ -357,7 +357,7 @@ Prefixed-rex2 d h h' bs rest p a e =
       let (al, e₃) = feed_required _ _ _ _ e₂ in
       ends h _ _ _ e₃
         (record {
-          tidy = grind_qf;
+          tidy = choose_grind_qf;
           valid =
               rex2_valid d (rex2Head h x c) a al refl refl refl refl omega
                 (p.seg (long_of_apx d a));
@@ -430,7 +430,7 @@ module _ (d : Dialect) (h h' : Head) (bs rest : List Byte) (x : Byte) (p : Prefi
       more h _ _ _ e₀ λ c r₁ e₁.
         ends h _ _ _ e₁
           (record {
-            tidy = grind_qf p.plain;
+            tidy = choose_grind_qf p.plain;
             valid = grind_qf (BitVec.toNat_lt x, p.plain, p.seg);
             vvvv = λ e. absurd cc;
             v4 = λ _. refl;
@@ -444,7 +444,7 @@ module _ (d : Dialect) (h h' : Head) (bs rest : List Byte) (x : Byte) (p : Prefi
       → Parsed d (vex3Head d h x q c)
   unfolding shapes vectorMaps
   vex3_parsed q c maps = record {
-    tidy = grind_qf (payload x q);
+    tidy = choose_grind_qf (payload x q);
     valid = grind_qf (payload x q, ll_lt q, p.seg);
     vvvv = λ e. absurd cc;
     v4 = λ _. refl;
@@ -470,7 +470,7 @@ module _ (d : Dialect) (h h' : Head) (bs rest : List Byte) (x : Byte) (p : Prefi
     map4_parsed : (Bits.field x 0 3 == 4) ≡ true → Parsed d (Head.asLegacy (evexHead d h x q z c))
     unfolding shapes
     map4_parsed m = record {
-      tidy = grind_qf (payload x q, extension x q z);
+      tidy = choose_grind_qf (payload x q, extension x q z);
       valid = grind_qf (long_of_apx d, p.seg);
       vvvv = λ e. absurd cc;
       v4 = λ e. absurd (e refl);
@@ -481,7 +481,7 @@ module _ (d : Dialect) (h h' : Head) (bs rest : List Byte) (x : Byte) (p : Prefi
     evex_parsed : (Bits.field x 0 3 == 4) ≡ false → Parsed d (evexHead d h x q z c)
     unfolding shapes
     evex_parsed m = record {
-      tidy = grind_qf (payload x q, extension x q z);
+      tidy = choose_grind_qf (payload x q, extension x q z);
       valid = grind_qf (payload x q, long_of_apx d, p.seg);
       vvvv = λ e. absurd cc;
       v4 = λ e. absurd (e refl);
@@ -553,7 +553,7 @@ module _ (d : Dialect) (h h' : Head) (rest : List Byte) (p : Prefixed d h) where
       v : (x : Byte)
           → (Dialect-is64Bit d || (Mode.hasVex d.mode && Bits.field x 6 2 == 3)) ≡ true
           → (Mode.hasVex d.mode ≡ true) × ((Dialect-is64Bit d ≡ true) ⊎ (Bits.field x 6 2 ≡ 3))
-      v x ok = grind_qf (hasVex_of_64 d)
+      v x ok = choose_grind_qf (hasVex_of_64 d)
 
       n :
           (h.rex || h.prefix66 || h.lock || h.rep != Rep.none) ≡ false

@@ -458,7 +458,7 @@ mod _ {process : ProcessImage} {boot : Boot} {file : File} {launch : Launch}
         omega only (fits, BitVec.toNat_ofNat 64 (address + 0)) in
       let facts : (address < process.stackTop)
           × (ProcessImage-byteAt process address ≡ some first) =
-        grind_qf only (rw same at (each 0 omega)) in
+        choose_grind_qf only (rw same at (each 0 omega)) in
       (here facts.0, omega only (facts.0, top_is_low valid), ap byte_or_zero facts.1,
         spelled_from (address + 1) rest (omega only above) (may_read _ (omega only above))
           (omega only fits,

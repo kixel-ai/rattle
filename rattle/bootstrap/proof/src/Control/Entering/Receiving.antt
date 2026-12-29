@@ -107,7 +107,7 @@ mod _ {linked : Linked} (this : Activation linked)
             ⊎ ((frame_pointer this + 16 ≤ slot index) × (slot index + 8 ≤ arguments_top this)))
   slot_is_inside index inside =
       let order = is_ordered this in
-      grind_qf only (inside, has_top, order.has_frame, order.has_plan, order.has_reserve)
+      choose_grind_qf only (inside, has_top, order.has_frame, order.has_plan, order.has_reserve)
 
   slot_has_word :
       (index : ℕ) → index < length this.f.parameters → load 8 (slot index) s.bytes ≡ word_for index
@@ -149,11 +149,11 @@ mod _ {linked : Linked} (this : Activation linked)
         let facts = slot_is_inside index inside in
         by_test (ltb index 6)
           (λ holds. rw holds (record {
-            can_compute = grind_qf only (holds, order.has_frame, order.has_plan);
+            can_compute = choose_grind_qf only (holds, order.has_frame, order.has_plan);
             has_value = refl;
           }))
           λ fails. rw fails (record {
-            can_compute = grind_qf only (fails, facts, order.is_inside, order.is_low,
+            can_compute = choose_grind_qf only (fails, facts, order.is_inside, order.is_low,
                 well_formed.is_mapped (arguments_top this - 1) (
                   grind_qf only
                     (order.has_reserve, order.has_frame, order.has_return, order.is_inside)));

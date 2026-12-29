@@ -62,8 +62,8 @@ parsed : {α : Type 0} (p : Parser α) (P : α → Type 0) (o : Option (List Byt
         → (y : α) × ((Parser-feed p (xs ++ bs) ≡ some (y, bs)) × P y))
     → Only immSlots (written o) × Finds immSlots (DecodeM.parse p) P (written o)
 unfolding sides Pos-uses Ctx-stateWith EncField.impossible Form.grants
-parsed p P none h = (search, λ f c q r x. absurd (cc (x.needs _ ◌∈◌.head)))
-parsed p P (some xs) h = (search,
+parsed p P none h = (choose_search, λ f c q r x. absurd (cc (x.needs _ ◌∈◌.head)))
+parsed p P (some xs) h = (choose_search,
     λ f c q r x e i.
       let (y, (k, a)) = h r xs refl in
       let q' = record q { imm = r } in
@@ -71,7 +71,7 @@ parsed p P (some xs) h = (search,
         record { imm = refl; uses = grind_qf; phase = grind_qf })))))
 
 width : (sz : Size) → Width (min (Size-bits sz) 32)
-width = grind_qf
+width = choose_grind_qf
 
 signed : {n k : Nat} {v : Bits n}
     → Width k
@@ -135,9 +135,9 @@ reach : (n r : Nat) (a b : Bool)
 unfolding rules sides Operands-merge DecField.reachable EncField.require EncField.impossible
     Form.grants Form.meets
 reach n r true true x y =
-    Puts-of id [] search refl λ f c p k. Reads-to (Reads-map _ Reads-long) grind_qf
+    Puts-of id [] choose_search refl λ f c p k. Reads-to (Reads-map _ Reads-long) grind_qf
 reach n r _ _ x y =
-    Puts-of id [] grind_qf grind_qf
+    Puts-of id [] choose_grind_qf grind_qf
       λ f c p k. Reads-to (Reads-map _ Reads-long) (grind_qf (k.needs _ ◌∈◌.head))
 
 pub Puts-is4 : {v : VReg} → Puts immSlots DecField.is4 v (EncField.is4 v)
@@ -239,7 +239,7 @@ look v k b n ok l g h =
         → let o = if b then Operands-blank else EncField.needing n in
           Only [] o × Finds [] DecodeM.head (λ h. b || ok h.encoding ≡ true) o
     seen true =
-        (search, Finds-of _ [] refl λ f c p x. (_, (p.phase, (refl, (Reads-head, grind_qf)))))
+        (choose_search, Finds-of _ [] refl λ f c p x. (_, (p.phase, (refl, (Reads-head, grind_qf)))))
     seen false = (l,
         Finds-of _ [] refl
           λ f c p x. (_, (p.phase, (sym (g c.d f) ∙ x.needs _ ◌∈◌.head, (Reads-head, grind_qf)))))
@@ -257,7 +257,7 @@ pub Puts-floatPredicate : {v : FloatPredicate}
     → Puts immSlots DecSimdField.floatPredicate v (EncSimdField.floatPredicate v)
 unfolding sides Form.grants DecSimdField.floatPredicate EncSimdField.floatPredicate
 Puts-floatPredicate {v} =
-    look _ _ _ _ (◌!= Encoding.legacy) search (λ _ _. refl)
+    look _ _ _ _ (◌!= Encoding.legacy) choose_search (λ _ _. refl)
       λ h e.
         by_cases (h.encoding == Encoding.legacy)
           (λ y. rw y (control _ _ _ _ ((predicate_back v).1 grind_qf)))
@@ -284,9 +284,9 @@ unfolding rules sides bits Form.grants DecSimdField.grid EncSimdField.grid EncFi
 Puts-grid Precision.bfloat16 {g} =
     let e : Bits.slice (byte (16 * Bits.toNat g.places)) 4 4 ≡ g.places =
       BitVec.ext _ _ (omega (BitVec.toNat_lt g.places)) in
-    Puts-bind _ Puts-imm8 ((Steps-doneIf grind_qf).out refl) refl
+    Puts-bind _ Puts-imm8 ((Steps-doneIf choose_grind_qf).out refl) refl
 Puts-grid _ {g} =
-    look _ _ _ _ (◌== Encoding.evex) search (λ _ _. refl)
+    look _ _ _ _ (◌== Encoding.evex) choose_search (λ _ _. refl)
       λ h e.
         let (x, y, z, w) = grid_back g _ e in
         control _ _ _ _ (x, λ i. record { places = y i; mode = z i; inexact = w i })
@@ -297,19 +297,19 @@ pub Puts-getmantOp : {i : Interval} {s : SignKept} {n : Negatives}
         (EncSimdField.getmantOp i s n)
 unfolding bits DecSimdField.getmantOp EncSimdField.getmantOp EncSimdField.intervalBits
     EncSimdField.signBit EncSimdField.negativesBit
-Puts-getmantOp = control _ _ _ _ grind_qf
+Puts-getmantOp = control _ _ _ _ choose_grind_qf
 
 pub Puts-rangeOp : {o : RangeOp} {s : RangeSign}
     → Puts immSlots DecSimdField.rangeOp (FloatBinaryOp.range o s) (EncSimdField.rangeOp o s)
 unfolding bits DecSimdField.rangeOp DecSimdField.selection EncSimdField.rangeOp
     EncSimdField.minmaxOp EncSimdField.rangeBits EncSimdField.rangeSignBits EncSimdField.nanBit
-Puts-rangeOp = control _ _ _ _ grind_qf
+Puts-rangeOp = control _ _ _ _ choose_grind_qf
 
 pub Puts-minmaxOp : {o : RangeOp} {s : RangeSign} {r : NanRule}
     → Puts immSlots DecSimdField.minmaxOp (FloatBinaryOp.minmax o s r) (EncSimdField.minmaxOp o s r)
 unfolding bits DecSimdField.minmaxOp DecSimdField.selection EncSimdField.minmaxOp
     EncSimdField.rangeBits EncSimdField.rangeSignBits EncSimdField.nanBit
-Puts-minmaxOp = control _ _ _ _ grind_qf
+Puts-minmaxOp = control _ _ _ _ choose_grind_qf
 
 pub Puts-sha1Stage :
     {v : Sha1Stage} → Puts immSlots DecSimdField.sha1Stage v (EncSimdField.sha1Stage v)

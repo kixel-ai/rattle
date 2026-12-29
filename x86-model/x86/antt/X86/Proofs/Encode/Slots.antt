@@ -284,7 +284,7 @@ has_seq T U s =
     ∙ ap (List.contains T s ||◌) (grind_qf (contains_filter (λ x. x != immFirst) U s))
 
 or_none : {α : Type 0} (x : Option α) → Option.or x none ≡ x
-or_none x = grind_qf
+or_none x = choose_grind_qf
 
 or_false : (x : Bool) → x || false ≡ x
 or_false x = grind_qf
@@ -379,7 +379,7 @@ unfolding fields keep
 within_of T a h k =
     by_slots
       (λ s. one_fields T s a ∙ by_cases (List.contains T s) (λ e. rw e) λ e. rw e (sym (h s e)))
-      grind_qf refl
+      choose_grind_qf refl
 
 pub Only-blank : Only [] blank
 unfolding blank wellFormed implies fields keep marked lows
@@ -435,7 +435,7 @@ pub apart_out :
 unfolding apart
 apart_out {T} {U} {a} {b} x y k s =
     let e = all_has fieldSlots (λ t. ! (List.contains T t && List.contains U t)) s k in
-    grind_qf (Only-out x s, Only-out y s, one_mark s a, one_mark s b, e)
+    choose_grind_qf (Only-out x s, Only-out y s, one_mark s a, one_mark s b, e)
 
 pub apart_rm : {T U : Slots} {a b : Operands} (x : Only T a) (y : Only U b) (k : apart T U ≡ true)
     → a.rm ≡ none ⊎ b.rm ≡ none
@@ -646,8 +646,8 @@ pub Only-widen :
 Only-widen {T} {U} {a} {e} x k l = record {
   formed = unfold widens in grind_qf;
   within =
-      within_of U a (λ s. grind_qf (Only-out x s, one_mark s a, widens_field e T U s k))
-        (grind_qf (Only-imm x, widens_has e T U imm k));
+      within_of U a (λ s. choose_grind_qf (Only-out x s, one_mark s a, widens_field e T U s k))
+        (choose_grind_qf (Only-imm x, widens_has e T U imm k));
   marked = grind_qf (x.marked, marked_widen e T U a k λ q. l (eq_of_beq _ _ q));
 }
 

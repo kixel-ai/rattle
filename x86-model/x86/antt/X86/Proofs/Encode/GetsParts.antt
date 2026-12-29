@@ -305,8 +305,8 @@ pub Gives-size :
     → Gives w sizeSlots (EncField.opSize16or32 s) 0
 unfolding parts EncField.opSize16or32
 Gives-size {w} s k = record {
-  only = assumption;
-  ok = assumption (empty w sizeSlots 0 refl,
+  only = choose_assumption;
+  ok = choose_assumption (empty w sizeSlots 0 refl,
       the {a = s}
         (λ t.
           (t == Size16To32.b16) != (Mode.codeSize w.d.mode == Size16Up.b16) ≡ true
@@ -318,8 +318,8 @@ pub Gives-wide : {w : Seen} (a : Head.Dialect-is64Bit w.d ≡ true) (b : w.h.w �
     → Gives w [ Slot.w ] (EncField.opSize Size16Up.b64) 0
 unfolding parts EncField.opSize
 Gives-wide {w} a b = record {
-  only = assumption;
-  ok = assumption (empty w [ Slot.w ] 0 refl,
+  only = choose_assumption;
+  ok = choose_assumption (empty w [ Slot.w ] 0 refl,
       all_one (Granted w [ Slot.w ]) {a = Need.holds When.only64} (refl, a));
 }
 
@@ -330,7 +330,7 @@ pub Gives-lowBit : {w : Seen}
         0
 unfolding parts Prefixes.flag
 Gives-lowBit {w} = record {
-  only = by_cases (Bits.bit w.h.opcode 0) (λ e. rw e assumption) λ e. rw e assumption;
+  only = by_cases (Bits.bit w.h.opcode 0) (λ e. rw e choose_assumption) λ e. rw e choose_assumption;
   ok = Ok-start unfold bits in grind_qf;
 }
 
@@ -347,8 +347,8 @@ unfolding parts EncField.cond
 Gives-cond {w} = record { only = only _; ok = Ok-start (cond_code w.h.opcode) }
   where
     only : (c : Cond) → S.Only [ Slot.low, Slot.low16 ] (EncField.cond c)
-    only Cond.overflow = unfold EncField.condCode in assumption
-    only _ = unfold EncField.condCode in assumption
+    only Cond.overflow = unfold EncField.condCode in choose_assumption
+    only _ = unfold EncField.condCode in choose_assumption
 
 pub Gives-addressSize :
     {w : Seen} → Gives w [ Slot.addr ] (EncField.addressSize (addressSizeOf w.d w.h.prefix67)) 0
@@ -359,8 +359,8 @@ Gives-addressSize {w} = go _ refl
         → addressSizeOf w.d w.h.prefix67 ≡ s
         → Gives w [ Slot.addr ] (record Operands-blank { addressSize = some s }) 0
     plain s e = record {
-      only = assumption;
-      ok = assumption (empty w [ Slot.addr ] 0 refl, noRm w s 0 0 omega,
+      only = choose_assumption;
+      ok = choose_assumption (empty w [ Slot.addr ] 0 refl, noRm w s 0 0 omega,
           the {a = s} (λ t. t ≢ Mode.codeSize w.d.mode → w.h.prefix67 ≡ true)
             unfold addressSizeOf in grind_qf);
     }
@@ -378,8 +378,8 @@ pub Gives-dataSeg :
     {w : Seen} → Gives w [ Slot.seg ] (EncField.dataSeg (Option.getD w.h.seg Seg.ds)) 0
 unfolding parts EncField.dataSeg
 Gives-dataSeg {w} = record {
-  only = assumption;
-  ok = assumption (empty w [ Slot.seg ] 0 refl,
+  only = choose_assumption;
+  ok = choose_assumption (empty w [ Slot.seg ] 0 refl,
       the {a = Option.getD w.h.seg Seg.ds} (λ s. s ≡ Option.getD w.h.seg Seg.ds) refl);
 }
 
@@ -387,9 +387,9 @@ pub Gives-rep : {w : Seen} (x : Rep) (k : x ≢ Rep.none → w.h.rep ≢ Rep.non
     → Gives w [ Slot.rep ] (GeneralField.rep x) 0
 unfolding parts GeneralField.rep
 Gives-rep {w} x k = record {
-  only = assumption;
+  only = choose_assumption;
   ok =
-      assumption
+      choose_assumption
         (empty w [ Slot.rep ] 0 refl, the {a = x} (λ r. r ≢ Rep.none → w.h.rep ≢ Rep.none) k);
 }
 
@@ -397,22 +397,22 @@ pub Gives-noTrack : {w : Seen} (k : w.h.prefix3E ≡ true × Option.getD w.h.seg
     → Gives w [ Slot.noTrack ] (GeneralField.tracking Tracking.noTrack) 0
 unfolding parts GeneralField.tracking
 Gives-noTrack {w} k = record {
-  only = assumption;
-  ok = assumption (empty w [ Slot.noTrack ] 0 refl, k);
+  only = choose_assumption;
+  ok = choose_assumption (empty w [ Slot.noTrack ] 0 refl, k);
 }
 
 pub Gives-lock : {w : Seen} (x : Lock) (k : x == Lock.locked ≡ true → w.h.lock ≡ true)
     → Gives w [ Slot.lock ] (EncField.lock x) 0
 unfolding parts EncField.lock
-Gives-lock {w} x k = record { only = assumption; ok = assumption (empty w [ Slot.lock ] 0 refl, k) }
+Gives-lock {w} x k = record { only = choose_assumption; ok = choose_assumption (empty w [ Slot.lock ] 0 refl, k) }
 
 pub Gives-length : {w : Seen} (x : Length) (k : Length-code x ≡ lengthOf w.h w.m)
     → Gives w [ Slot.length ] (EncField.length x) 0
 unfolding parts EncField.length
 Gives-length {w} x k = record {
-  only = assumption;
+  only = choose_assumption;
   ok =
-      assumption
+      choose_assumption
         (empty w [ Slot.length ] 0 refl, the {a = x} (λ l. Length-code l ≡ lengthOf w.h w.m) k);
 }
 
@@ -425,23 +425,23 @@ unfolding parts SystemField.x87Opcode
 Gives-recorded {w} =
     let x = BitVec.append (Bits.zext 3 w.h.opcode) w.m in
     record {
-      only = assumption;
-      ok = assumption (empty w [ Slot.recorded, Slot.modrm ] 0 refl, the {a = x} (λ y. y ≡ x) refl);
+      only = choose_assumption;
+      ok = choose_assumption (empty w [ Slot.recorded, Slot.modrm ] 0 refl, the {a = x} (λ y. y ≡ x) refl);
     }
 
 pub Gives-reg : {w : Seen} (r : RegField) (k : RegOk w r) → Gives w regSlots (EncField.inReg r) 0
 unfolding parts EncField.inReg
 Gives-reg {w} r k = record {
-  only = assumption;
-  ok = assumption (empty w regSlots 0 refl, the {a = r} (RegOk w) k);
+  only = choose_assumption;
+  ok = choose_assumption (empty w regSlots 0 refl, the {a = r} (RegOk w) k);
 }
 
 pub Gives-vvvv :
     {w : Seen} (r : RegField) (k : VvvvOk w r) → Gives w [ Slot.vvvv ] (EncField.inVvvv r) 0
 unfolding parts EncField.inVvvv
 Gives-vvvv {w} r k = record {
-  only = assumption;
-  ok = assumption (empty w [ Slot.vvvv ] 0 refl, the {a = r} (VvvvOk w) k);
+  only = choose_assumption;
+  ok = choose_assumption (empty w [ Slot.vvvv ] 0 refl, the {a = r} (VvvvOk w) k);
 }
 
 pub Gives-maskBits :
@@ -453,20 +453,20 @@ Gives-maskBits {w} {x} k =
       | inl e ↦ evex_of w (inl (k e))
       | inr e ↦ absurd cc
     ] in
-    record { only = assumption; ok = assumption (empty w [ Slot.mask ] 0 refl, m) }
+    record { only = choose_assumption; ok = choose_assumption (empty w [ Slot.mask ] 0 refl, m) }
 
 pub Gives-zeroing : {w : Seen} (x : Writemask) (k : w.h.z ≡ true)
     → Gives w maskSlots (EncField.masking (Masking.zero x)) 0
 unfolding parts EncField.masking EncField.mergeMask
 Gives-zeroing {w} x k = record {
-  only = assumption;
-  ok = assumption (empty w maskSlots 0 refl, evex_of w (inr (inl k)));
+  only = choose_assumption;
+  ok = choose_assumption (empty w maskSlots 0 refl, evex_of w (inr (inl k)));
 }
 
 pub Gives-rounding : {w : Seen} {x : Rounding} (k : Rounds w)
     → Gives w roundSlots (record Operands-blank { rounding = some x }) 0
 unfolding parts
-Gives-rounding {w} k = record { only = assumption; ok = assumption (empty w roundSlots 0 refl, k) }
+Gives-rounding {w} k = record { only = choose_assumption; ok = choose_assumption (empty w roundSlots 0 refl, k) }
 
 pub Gives-longest :
     {w : Seen} (k : Rounds w) → Gives w [ Slot.length ] (EncField.length Length.v512) 0
@@ -476,14 +476,14 @@ Gives-longest k = Gives-length _ (rw (k.0, k.1))
 pub Gives-ndBit :
     {w : Seen} (k : w.h.nd ≡ true) → Gives w [ Slot.nd ] (record Operands-blank { nd = true }) 0
 unfolding parts
-Gives-ndBit {w} k = record { only = assumption; ok = assumption (empty w [ Slot.nd ] 0 refl, k) }
+Gives-ndBit {w} k = record { only = choose_assumption; ok = choose_assumption (empty w [ Slot.nd ] 0 refl, k) }
 
 pub Gives-notMmx : {w : Seen} (k : Form.isMmx w.h ≡ false)
     → Gives w [ Slot.split ] (EncField.needing Need.notMmx) 0
 unfolding parts
 Gives-notMmx {w} k = record {
-  only = assumption;
-  ok = assumption (empty w [ Slot.split ] 0 refl,
+  only = choose_assumption;
+  ok = choose_assumption (empty w [ Slot.split ] 0 refl,
       all_one (Granted w [ Slot.split ]) {a = Need.notMmx} (k, refl));
 }
 
@@ -491,8 +491,8 @@ pub Gives-bytes : {w : Seen} {n : Nat} {xs : List Byte} (k : List.length xs ≤ 
     → Gives w immSlots (record Operands-blank { imm = xs }) n
 unfolding parts
 Gives-bytes {w} {n} k = record {
-  only = assumption;
-  ok = assumption (empty w immSlots n refl, noRm w (Mode.codeSize w.d.mode) _ n k);
+  only = choose_assumption;
+  ok = choose_assumption (empty w immSlots n refl, noRm w (Mode.codeSize w.d.mode) _ n k);
 }
 
 pub Gives-unsigned :
@@ -512,15 +512,15 @@ pub Gives-inRm :
     {w : Seen} {r : RegField} (k : RmOk w false (Mode.codeSize w.d.mode) (RmField.reg r) 0)
     → Gives w inRmSlots (EncField.inRm r) 0
 unfolding parts EncField.inRm Operands-RmField-base
-Gives-inRm {w} k = record { only = assumption; ok = assumption (empty w inRmSlots 0 refl, room k) }
+Gives-inRm {w} k = record { only = choose_assumption; ok = choose_assumption (empty w inRmSlots 0 refl, room k) }
 
 pub Gives-looseRm :
     {w : Seen} {r : RegField} (k : RmOk w true (Mode.codeSize w.d.mode) (RmField.reg r) 0)
     → Gives w (Slot.loose ∷ inRmSlots) (EncField.inRm r) 0
 unfolding parts EncField.inRm Operands-RmField-base
 Gives-looseRm {w} k = record {
-  only = assumption;
-  ok = assumption (empty w (Slot.loose ∷ inRmSlots) 0 refl, room k);
+  only = choose_assumption;
+  ok = choose_assumption (empty w (Slot.loose ∷ inRmSlots) 0 refl, room k);
 }
 
 pub Gives-anyRegister : {w : Seen} → Gives w (Slot.loose ∷ inRmSlots) EncField.anyRegister 0
@@ -533,8 +533,8 @@ Gives-anyMemory {w} =
     let b : false ≡ true → false ≡ (w.h.evexB && Option.isSome (DecodeM.broadcastBytes w.v.tuple)) =
       λ e. absurd cc in
     record {
-      only = assumption;
-      ok = assumption (empty w (Slot.loose ∷ memSlots) 0 refl,
+      only = choose_assumption;
+      ok = choose_assumption (empty w (Slot.loose ∷ memSlots) 0 refl,
           room (RmOk-anyMemory {w = w} {s = Mode.codeSize w.d.mode}), b);
     }
 
@@ -552,7 +552,7 @@ Gives-inOpcode {w} r f e =
       RmOk-opcode f (rw e (joined w.h.opcode 0 w.h.b w.parsed.tidy.b)) in
     record {
       only = record { formed = refl; within = refl; marked = listed n };
-      ok = assumption (start, room k);
+      ok = choose_assumption (start, room k);
     }
   where
     listed : (n : Nat) → marked opcodeSlots (EncField.inOpcode (RegField.plain n)) ≡ true
@@ -590,11 +590,11 @@ Gives-address {w} {T} {n} {s} {x} {b} e k c a = go s (sym e) (RmOk-mono k λ _. 
         → addressSizeOf w.d w.h.prefix67 ≡ t
         → RmOk w (List.contains T Slot.loose) t x n
         → Ok w T (Gives-addressed t seg x b) n
-    go Size16Up.b16 q r = assumption (empty w T n a, (sized _ q).addr,
+    go Size16Up.b16 q r = choose_assumption (empty w T n a, (sized _ q).addr,
         the {a = seg} (λ y. y ≡ seg) refl, room r,
         all_one (Granted w T) {a = Need.holds When.not64} ((sized _ q).needs _ List.head))
     go Size16Up.b32 q r =
-        assumption (empty w T n a, (sized _ q).addr, the {a = seg} (λ y. y ≡ seg) refl, room r)
-    go Size16Up.b64 q r = assumption (empty w T n a, (sized _ q).addr,
+        choose_assumption (empty w T n a, (sized _ q).addr, the {a = seg} (λ y. y ≡ seg) refl, room r)
+    go Size16Up.b64 q r = choose_assumption (empty w T n a, (sized _ q).addr,
         the {a = seg} (λ y. y ≡ seg) refl, room r,
         all_one (Granted w T) {a = Need.holds When.only64} ((sized _ q).needs _ List.head))

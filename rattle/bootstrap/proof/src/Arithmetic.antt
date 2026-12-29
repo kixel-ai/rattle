@@ -145,7 +145,7 @@ mod _ {scene : Scene} where
       → Means scene it n
       → GivesValue scene it v
   in_mode ty strict n {v} _ found it =
-      let same : int ty n ≡ v = grind_qf only found in rw (← same) (means_gives ty n it)
+      let same : int ty n ≡ v = choose_grind_qf only found in rw (← same) (means_gives ty n it)
   in_mode ty wrapping n _ found it = as_found found refl (means_gives_wrapped ty n it)
   in_mode _ saturating _ never _ _ = absurd (never refl)
   in_mode _ any_nan _ _ never _ = absurd (cc only never)
@@ -235,7 +235,7 @@ mod _ {scene : Scene} where
           in_mode ty mode (x /ℤ y) (λ never. cc only never) same
             (quotient_means x y first second nonzero ty p q))
     of_one_type (rem mode) {v} found code =
-        let facts : (eqb_ℤ y (pos 0) ≡ false) × (int ty (x %ℤ y) ≡ v) = grind_qf only found in
+        let facts : (eqb_ℤ y (pos 0) ≡ false) × (int ty (x %ℤ y) ≡ v) = choose_grind_qf only found in
         as_found (ap some facts.1) code
           (means_gives ty (x %ℤ y) (rest_means x y first second facts.0 ty p q))
     of_one_type (min strict) found code = as_found found code (
@@ -415,10 +415,10 @@ mod _ {scene : Scene} where
       negated = grind_qf
 
       fitting : (mode : Mode) → int_result mode ty x ≡ some v → int ty x ≡ v
-      fitting strict found = grind_qf only found
+      fitting strict found = choose_grind_qf only found
       fitting wrapping found =
           rw (RattleLanguage.Proofs.Value.from_bits-to_bits ty x p) at (some-injective _ v found)
-      fitting saturating found = grind_qf only (found, p)
+      fitting saturating found = choose_grind_qf only (found, p)
       fitting any_nan never = absurd (cc only never)
 
       absolute : (mode : Mode) (is_negative : Bool)
@@ -443,7 +443,7 @@ mod _ {scene : Scene} where
             (rw (← negated) (difference_means (pos 0) x (literal_is 0) first)))
       by_operator UnaryOp.not found code = as_found found code (not_gives ty x first)
       by_operator (abs mode) found code =
-          let it : int_result mode ty (pos (size_of x)) ≡ some v = grind_qf only found in
+          let it : int_result mode ty (pos (size_of x)) ≡ some v = choose_grind_qf only found in
           as_found refl code
             (picked_gives _ (is_negative_is ty x p first) (absolute mode _ refl it))
       by_operator leading_zeros found code = as_found found code (leading_zeros_gives ty x first)
@@ -535,7 +535,7 @@ mod _ {scene : Scene} where
             (product_means x y (long_of_denotes {n = x} a) (long_of_denotes {n = y} b)) found code
       by_two widening_mul y [ _, _ ] [ int third z, int fourth w ] (_, a) (_, b) (c, later) found
             code =
-          let it : halves_value ty (x *ℤ y +ℤ z +ℤ w) ≡ some results = grind_qf only found in
+          let it : halves_value ty (x *ℤ y +ℤ z +ℤ w) ≡ some results = choose_grind_qf only found in
           gives_halves ty (x *ℤ y +ℤ z +ℤ w)
             (sum_means (x *ℤ y +ℤ z) w
               (sum_means (x *ℤ y) z

@@ -20,38 +20,38 @@ pub is_false : (b : Bool) → T (not b) → b ≡ false
 is_false _ fails = grind_qf
 
 pub not_T : (b : Bool) → ¬ (T b) → T (not b)
-not_T _ fails = grind_qf
+not_T _ fails = choose_grind_qf
 
 pub and_l : (a b : Bool) → T (a && b) → T a
-and_l _ _ both = grind_qf
+and_l _ _ both = choose_grind_qf
 
 pub and_r : (a b : Bool) → T (a && b) → T b
-and_r _ _ both = grind_qf
+and_r _ _ both = choose_grind_qf
 
 pub and_i : (a b : Bool) → T a → T b → T (a && b)
-and_i _ _ left right = grind_qf
+and_i _ _ left right = choose_grind_qf
 
 pub cond_no : {X : Type 0} (b : Bool) (x y : X) → T (not b) → cond b x y ≡ y
-cond_no _ _ _ fails = grind_qf
+cond_no _ _ _ fails = choose_grind_qf
 
 mod _ (m n : ℕ) where
   pub leb→le : T (leb m n) → m ≤ n
   leb→le passes = grind_qf
 
   pub le→leb : m ≤ n → T (leb m n)
-  le→leb holds = grind_qf
+  le→leb holds = choose_grind_qf
 
   pub nleb→lt : T (not (leb m n)) → n < m
   nleb→lt fails = grind_qf
 
   pub lt→nleb : n < m → T (not (leb m n))
-  lt→nleb holds = grind_qf
+  lt→nleb holds = choose_grind_qf
 
   pub ltb→lt : T (ltb m n) → m < n
   ltb→lt passes = grind_qf
 
   pub lt→ltb : m < n → T (ltb m n)
-  lt→ltb holds = grind_qf
+  lt→ltb holds = choose_grind_qf
 
   pub nltb→le : T (not (ltb m n)) → n ≤ m
   nltb→le fails = grind_qf
@@ -60,7 +60,7 @@ mod _ (m n : ℕ) where
   eqb→eq passes = grind_qf
 
 pub eq→eqb : {a b : ℕ} → a ≡ b → T (eqb a b)
-eq→eqb {a} {b} same = grind_qf
+eq→eqb {a} {b} same = choose_grind_qf
 
 pub eqb_refl : (n : ℕ) → T (eqb n n)
 eqb_refl _ = eq→eqb refl

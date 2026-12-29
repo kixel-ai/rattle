@@ -198,7 +198,7 @@ mod _ {bytes body : List ℕ} {sizes : Sizes} {entry : ℕ} (sections : Sections
       → 4096 + i < s.addr + s.memSize
       → Segment-byte s (file_of bytes) (4096 + i) ≡ Bits.ofNat 8 (get_or_zero body i)
   unfolding Segment-byte
-  segment_byte covers i above below = grind_qf only (above, below, covers.contains.0,
+  segment_byte covers i above below = choose_grind_qf only (above, below, covers.contains.0,
       covers.in_file, covers.has_zeros, can_write.size, File-get-at has_body i,
       get_or-eq_default body 0 {n = i})
 

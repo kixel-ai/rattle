@@ -268,12 +268,12 @@ mod _ (may_call : (name : String) → Bool) where
     of_plan (VectorOp.shuffle_by _ _ _) =
         choose_search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.swizzle _ _ _) =
-        search (of_build, then, either, at_once, nothing, refl) depth 10
-    of_plan (VectorOp.to_bools _) = search (of_build, then, either, at_once, nothing, refl) depth 10
+        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+    of_plan (VectorOp.to_bools _) = choose_search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.masked_load _ _ _) =
-        search (of_build, then, either, at_once, nothing, refl) depth 10
+        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.gather _ _ _) =
-        search (of_build, then, either, at_once, nothing, refl) depth 10
+        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (Mir.masked_store mask pointer source) = of_stores false mask pointer source
     of_plan (Mir.scatter mask pointers source) = of_stores true mask pointers source
     of_plan (VectorOp.fold _ _ _) = choose_search (then_plan, one_lane, of_mode) depth 10

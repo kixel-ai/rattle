@@ -50,7 +50,7 @@ mod _ {X : Type 0} where
       (test : X → Bool) (xs : List X) → any test xs ≡ true → (x : X) × IsIn xs x × (test x ≡ true)
   which_passes _ [] found = cc only found
   which_passes test (first ∷ rest) found =
-      let cases : (test first ≡ true) ⊎ (any test rest ≡ true) = grind_qf only found in
+      let cases : (test first ≡ true) ⊎ (any test rest ≡ true) = choose_grind_qf only found in
       elim cases [
         | inl passes ↦ (first, first_is_in first rest, passes)
         | inr further ↦

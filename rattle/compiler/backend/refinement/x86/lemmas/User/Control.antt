@@ -20,11 +20,11 @@ from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 blanked_is_ordinary : (r : Regs) → IsOrdinary r.user → IsOrdinary (control_state r).user
 unfolding control_state nullDataSegments
-blanked_is_ordinary r ordinary = assumption ordinary
+blanked_is_ordinary r ordinary = choose_assumption ordinary
 
 ordinary_if_blanked : (r : Regs) → IsOrdinary (control_state r).user → IsOrdinary r.user
 unfolding control_state nullDataSegments
-ordinary_if_blanked r ordinary = assumption ordinary
+ordinary_if_blanked r ordinary = choose_assumption ordinary
 
 canonical_ignores_user :
     (r : Regs) (address : Bits 64) → canonical (control_state r) address ≡ canonical r address

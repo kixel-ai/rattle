@@ -179,7 +179,7 @@ mod _ (mapped : Mapped) (space : Space) (symbol_for : Routine → Option Symbol)
                   ⊎ ((may_be_written mapped address ≡ false)
                       × ((in_an_item mapped (λ _. true) address ≡ true)
                           ⊎ (in_range (pointers_range mapped) address ≡ true))))) =
-        grind_qf only (present, file_is_below mapped address present) in
+        choose_grind_qf only (present, file_is_below mapped address present) in
       elim cases [
         | inl found ↦
             let code = which_code address found in

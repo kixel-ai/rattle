@@ -416,7 +416,7 @@ mod _ (place : U64) where
               wp_await asked (wellFormedReply (may_return size) (args size))
                 (λ (kernel : State). Option.isSome kernel.groupExit)
                 (λ never. absurd (false≢true (sym never ∙ (request_facts size).0)),
-                  λ now seeing. (λ alive. grind_qf only alive,
+                  λ now seeing. (λ alive. choose_grind_qf only alive,
                     λ ending. (_,
                       hurries stay seeing refl (
                         not_alive now.kernel.groupExit

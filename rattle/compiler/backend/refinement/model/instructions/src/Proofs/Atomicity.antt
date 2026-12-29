@@ -241,7 +241,7 @@ mod _ {env : Environment} {IsAccess : Req → Type 0} {memory : Contents} {regs 
         let (not_empty, is_small) = Size-bytes_bounds size in
         let fits_page : bytes size ≤ 4096 = omega in
         let reaches : CanReach env regs address AccessKind.write first (bytes size) = record {
-          out = assumption;
+          out = choose_assumption;
         } in
         let stays_in_line : Yields (context_of env) regs
             (noteBusLock (headD places 0) (length places)) tt =

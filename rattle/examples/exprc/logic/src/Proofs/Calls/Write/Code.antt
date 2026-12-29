@@ -132,7 +132,7 @@ mod _ (fd start count : U64) (state : State) where
       let each = λ (uses : List FileUse). all_of_forall (λ _. true) uses λ _ _. refl in
       rw (inherited.is_held, inherited.any_kind, inherited.any_access, single,
           settled.opened_nothing, each)
-        grind_qf
+        choose_grind_qf
 
 pub wellFormedReply-write : (fd count : U64) (text : List Byte) (size : ℕ) (reply : SyscallReply)
     → wellFormedReply any_result (arguments fd text size count) reply ≡ true ↔ IsSent size reply
@@ -142,5 +142,5 @@ wellFormedReply-write fd count text size reply = with_outputs reply.outputs
     with_outputs : (filled : List (List Byte))
         → let it = record reply { outputs = filled } in
           wellFormedReply any_result (arguments fd text size count) it ≡ true ↔ IsSent size it
-    with_outputs [] = grind_qf (leb_iff (Bits.toNat reply.result) size)
-    with_outputs more = grind_qf (eq_of_beq 0 (List.length more))
+    with_outputs [] = choose_grind_qf (leb_iff (Bits.toNat reply.result) size)
+    with_outputs more = choose_grind_qf (eq_of_beq 0 (List.length more))

@@ -181,9 +181,9 @@ module _ {f : Form} {c : Ctx f} where
   unfolding DecField.register EncField.register EncField.highNumber EncField.gpr RegField-fits
       RegField-number Ctx-stateWith
   reads_register Size.b8 (Reg.high r) k x =
-      Reads-bind _ x (Reads-to (Reads-map _ Reads-head) grind_qf)
+      Reads-bind _ x (Reads-to (Reads-map _ Reads-head) choose_grind_qf)
   reads_register Size.b8 (Reg.low r) k x =
-      Reads-bind _ x (Reads-to (Reads-map _ Reads-head) (grind_qf (ofNumber_number r)))
+      Reads-bind _ x (Reads-to (Reads-map _ Reads-head) (choose_grind_qf (ofNumber_number r)))
   reads_register _ (Reg.low r) k x = Reads-map _ (reads_gpr r k x)
 
   pub reads_unless :
@@ -240,7 +240,7 @@ module _ {α : Type 0} {m : DecodeM α} {a : α} where
       → Puts regSlots m a (EncField.inReg r)
   unfolding sides EncField.inReg
   in_reg r h =
-      Puts-of afterModrm [] search refl
+      Puts-of afterModrm [] choose_search refl
         λ f c p x. h f c p (form_reg f r λ i. (x.same i).reg) (x.modrm refl)
 
   in_rm : (r : RegField)
@@ -248,7 +248,7 @@ module _ {α : Type 0} {m : DecodeM α} {a : α} where
       → Puts inRmSlots m a (EncField.inRm r)
   unfolding sides EncField.inRm Pos-sawRm
   in_rm r h =
-      Puts-of (λ _. Phase.address) [] search refl
+      Puts-of (λ _. Phase.address) [] choose_search refl
         λ f c p x. h f c p (form_rm f _ λ i. (x.same i).rm)
 
   in_vvvv : (r : RegField)
@@ -258,7 +258,7 @@ module _ {α : Type 0} {m : DecodeM α} {a : α} where
       → Puts [ Slot.vvvv ] m a (EncField.inVvvv r)
   unfolding sides EncField.inVvvv Pos-use
   in_vvvv r h =
-      Puts-of id [ v4, vvvv ] search refl λ f c p x. h f c p (form_vvvv f r λ i. (x.same i).vvvv)
+      Puts-of id [ v4, vvvv ] choose_search refl λ f c p x. h f c p (form_vvvv f r λ i. (x.same i).vvvv)
 
   in_opcode : (r : RegField)
       → RegField-number r < 32
@@ -345,10 +345,10 @@ unfolding sides fields DecField.vectorGpr EncField.vectorGpr EncField.rmGpr EncF
     DecodeM.amd Form.grants Form.meets Gpr-number
 Puts-vectorGpr {r = GprMem.reg r} = Puts-then _ Puts-onlyGpr λ f c q x.
     let e = form_rm f _ λ i. (x.same i).rm in
-    Reads-bind _ Reads-head (Reads-to (Reads-map _ (Reads-map _ Reads-dialect)) (rw e grind_qf))
+    Reads-bind _ Reads-head (Reads-to (Reads-map _ (Reads-map _ Reads-dialect)) (rw e choose_grind_qf))
 Puts-vectorGpr {r = GprMem.mem _} = Puts-impossible refl
 Puts-vectorGpr {r = GprMem.anyRsp} =
-    Puts-of (λ _. Phase.address) [] search refl
+    Puts-of (λ _. Phase.address) [] choose_search refl
       λ f c p x.
         let e = form_rm f _ λ i. (x.same i).rm in
         let lt : 20 < 32 = omega in
@@ -472,7 +472,7 @@ Puts-rowInReg {v = RegImm.reg (Reg.low r)} =
         Puts-then _ (Puts-vvvvGpr {r = r}) λ f c q x. Reads-bind _ Reads-head (
           Reads-bind _ (reads_unless _ (rw (form_vvvv f _ λ i. (x.same i).vvvv) grind_qf))
             Reads-pure)))
-      λ k. rw k (never search ◌∈◌.head)
+      λ k. rw k (never choose_search ◌∈◌.head)
 
 pub Puts-registerPair : {a b : Gpr}
     → Puts
@@ -486,7 +486,7 @@ unfolding rules sides fields Operands-merge DecGeneralField.registerPair
 Puts-registerPair {a} {b} =
     by_cases (a != Gpr.rsp && b != Gpr.rsp)
       (λ k. rw k (
-        Puts-of (λ _. Phase.address) [ v4, vvvv, nd ] search refl
+        Puts-of (λ _. Phase.address) [ v4, vvvv, nd ] choose_search refl
           λ f c p x.
             let v = form_vvvv f _ λ i. (x.same i).vvvv in
             let e = form_rm f _ λ i. (x.same i).rm in
@@ -499,7 +499,7 @@ Puts-registerPair {a} {b} =
                     (reads_rm _ e (gpr_lt b)))
                   (Reads-bind _ Reads-head
                     (Reads-bind _ (Reads-require (simp on k)) Reads-pure))))))
-      λ k. rw k (never search ◌∈◌.head)
+      λ k. rw k (never choose_search ◌∈◌.head)
 
 flags_back : (hi : Nat) (a b c d : Bool)
     → hi < 2
@@ -536,7 +536,7 @@ Puts-dfv {g} =
         let sum : 8 * (code / 8) + Bits.toNat (Bits.ofNat 3 code) ≡ code =
           omega (BitVec.toNat_ofNat 3 code) in
         rw e (
-          Puts-of id [ v4, vvvv, aaa ] search refl λ f c p x.
+          Puts-of id [ v4, vvvv, aaa ] choose_search refl λ f c p x.
             let mask : f.operands.mask ≡ some (Bits.ofNat 3 code) = λ i. (x.same i).mask in
             Reads-bind _ (Reads-consume aaa) (
               Reads-bind _ (reads_vvvv _ (form_vvvv f _ λ i. (x.same i).vvvv) omega)
@@ -559,7 +559,7 @@ Puts-loadableSeg = in_reg _ λ f c p e b. Reads-bind _ (Reads-modrm b) (rw (c.di
 pub Puts-x87Opcode : {v : Bits 11}
     → Puts [ Slot.recorded, Slot.modrm ] DecSystemField.x87Opcode v (EncSystemField.x87Opcode v)
 unfolding sides Ctx-stateWith DecSystemField.x87Opcode EncSystemField.x87Opcode
-Puts-x87Opcode {v} = Puts-of afterModrm [] search refl λ f c p x. Reads-bind _ Reads-head (
+Puts-x87Opcode {v} = Puts-of afterModrm [] choose_search refl λ f c p x. Reads-bind _ Reads-head (
     Reads-to (Reads-map _ (Reads-modrm (x.modrm refl)))
       (c.recorded (x.modrm refl) v λ i. (x.same i).recorded))
 
@@ -567,7 +567,7 @@ unlocked : (n : Nat)
     → n <ᵇ 32 ≡ true
     → Puts (Slot.lock ∷ regSlots) DecSystemField.controlNumber n (EncField.inReg (RegField.plain n))
 unfolding sides fields EncField.inReg DecSystemField.controlNumber DecodeM.has
-unlocked n lt = Puts-of afterModrm [] search refl λ f c p x.
+unlocked n lt = Puts-of afterModrm [] choose_search refl λ f c p x.
     let off = ap (◌&& CpuModel-has c.d.cpu Feature.altMovCr8) λ i. (x.same i).lock in
     Reads-bind _ Reads-head (
       Reads-bind _ (Reads-map _ Reads-dialect)
@@ -584,7 +584,7 @@ pub Puts-controlReg_locked : {r : ControlReg}
 unfolding sides fields EncField.inReg DecSystemField.controlReg DecSystemField.controlNumber
     EncSystemField.controlReg EncSystemField.lockedControlReg DecodeM.has DecodeM.orInvalid
     Form.grants Form.meets
-Puts-controlReg_locked {r = ControlReg.cr8} = Puts-of afterModrm [ lock ] search refl λ f c p x.
+Puts-controlReg_locked {r = ControlReg.cr8} = Puts-of afterModrm [ lock ] choose_search refl λ f c p x.
     let on = ap (◌&& CpuModel-has c.d.cpu Feature.altMovCr8) λ i. (x.same i).lock in
     let e = form_reg f _ λ i. (x.same i).reg in
     Reads-bind _

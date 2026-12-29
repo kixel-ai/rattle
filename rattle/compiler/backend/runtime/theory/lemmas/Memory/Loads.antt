@@ -61,14 +61,14 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 which_local : (id : StaticId) (size align : ℕ) (symbol : Symbol) (contents : Contents)
     → is_local id size align symbol contents ≡ true
     → (symbol ≡ Symbols.ThreadLocal id) × (contents ≡ Kinds.ThreadLocal size align)
-which_local _ _ _ (Symbols.ThreadLocal _) (Kinds.ThreadLocal _ _) matches = grind_qf only matches
+which_local _ _ _ (Symbols.ThreadLocal _) (Kinds.ThreadLocal _ _) matches = choose_grind_qf only matches
 which_local _ _ _ _ _ matches = cc only matches
 
 one_is_below : (a b : Range)
     → (0 < a.size) × (0 < b.size)
     → ((address : ℕ) → in_range a address ≡ true → in_range b address ≡ false)
     → (end_of a ≤ b.start) ⊎ (end_of b ≤ a.start)
-one_is_below a b have_bytes apart = grind_qf only (have_bytes, apart a.start, apart b.start)
+one_is_below a b have_bytes apart = choose_grind_qf only (have_bytes, apart a.start, apart b.start)
 
 pub is_in_some_item : (mapped : Mapped) (test : Contents → Bool) (address : ℕ)
     → in_an_item mapped test address ≡ true
@@ -402,7 +402,7 @@ mod _ (mapped : Mapped) (space : Space) (symbol_for : Routine → Option Symbol)
   cache_starts_zeroed is_space address inside =
       let cases : (in_range (cache_range mapped) address ≡ true)
           ⊎ (in_range image.table_space address ≡ true) =
-        grind_qf only inside in
+        choose_grind_qf only inside in
       elim cases [
         | inl in_file ↦
             keeps_file mapped space is_space address (grind_qf only in_file)
@@ -549,7 +549,7 @@ mod _ (mapped : Mapped) (space : Space) (symbol_for : Routine → Option Symbol)
                   λ address inside. grind_qf only (is_space.is_apart address inside));
           };
       main_has_region = λ address inside.
-          let is_given : IsForMain address = grind_qf only (inside, fits) in
+          let is_given : IsForMain address = choose_grind_qf only (inside, fits) in
           let not_static =
             each_fails (IsResident mapped) (has_byte address)
               (λ block ours.

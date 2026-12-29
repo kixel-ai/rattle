@@ -463,11 +463,11 @@ tidy_head d f ok =
     let ok = ok.small in
     record {
       r = grind_qf;
-      x = grind_qf;
+      x = choose_grind_qf;
       b = grind_qf;
-      x4 = grind_qf;
+      x4 = choose_grind_qf;
       vvvv = grind_qf;
-      v4 = grind_qf;
+      v4 = choose_grind_qf;
       map = grind_qf;
       rex2 = grind_qf;
       legacy = grind_qf;
@@ -598,7 +598,7 @@ module _ (d : Dialect) (f : Form) (v : Form.valid d f ≡ true) where
         vsib = λ base' index' scale' disp' q.
             let same : parts false base (some (index % 16)) scale disp
                 ≡ parts false base' (some (index' % 16)) scale' disp' =
-              grind_qf in
+              choose_grind_qf in
             (h.1 ∙ a, (ap some same,
               λ x u bs.
                 reads _ x u bs refl
@@ -943,7 +943,7 @@ module _ {E : Slots} {f : Form} (c : Ctx f) (l : Only E f.operands) (su : Suits 
 
   short : On E Slot.noLength → Form.lengthBits f ≡ 0 # 2
   unfolding noLength Form.lengthBits Form.length firstLength isStatic
-  short e = let su = su.noLength e in grind_qf ((clear l).length, (Ctx-marked c l).static)
+  short e = let su = su.noLength e in choose_grind_qf ((clear l).length, (Ctx-marked c l).static)
 
   carries : Carries c E f.operands
   carries = record {
@@ -954,7 +954,7 @@ module _ {E : Slots} {f : Form} (c : Ctx f) (l : Only E f.operands) (su : Suits 
     low = su.low;
     rep = su.rep;
     noLength = short;
-    vsib = let su = su.vsib in grind_qf ((clear l).vvvv);
+    vsib = let su = su.vsib in choose_grind_qf ((clear l).vvvv);
     long = su.long;
     seg = λ _. form_base f;
   }
@@ -1400,7 +1400,7 @@ far_load : (E : Slots) (key : Nat) (v : Variant)
       × (Form.mapOf key ≡ 0)
       × ((byte key ≡ 0xC4 # 8) ⊎ ((byte key ≡ 0xC5 # 8) ⊎ (byte key ≡ 0x62 # 8)))
 unfolding isFarLoad Form.mapOf byte
-far_load E key v e = grind_qf
+far_load E key v e = choose_grind_qf
 
 module _ {E : Slots} {f : Form} (c : Ctx f) (l : Only E f.operands) (ok : KeyOk E f)
     (su : Suits E f) where
@@ -1550,7 +1550,7 @@ calm_parts : (E : Slots) (code low : Nat) (v : Variant)
                     ⊎ (On E Slot.operand
                         × (List.all (linesAt 0xF01 Encoding.legacy) (Unfit E v) ≡ true)))))
 unfolding calm
-calm_parts E code low v e = grind_qf
+calm_parts E code low v e = choose_grind_qf
 
 patient_next : (j : Byte → Parser (Instr × DecodeState)) (b : Bool) (m : Byte)
     → Parser-patient (Parser.next j) ((byteIf b m ++ []) ++ []) ≡ true
@@ -1562,7 +1562,7 @@ module _ {E : Slots} {f : Form} (c : Ctx f) (l : Only E f.operands) (ok : KeyOk 
     (su : Suits E f) where
   rounds : (Ctx-h c).evexB ≡ true → Bits.field c.m 6 2 ≡ 3 → On E Slot.rounding × (c.rest ≡ [])
   unfolding Form.head
-  rounds a b = let ok = (clear l).rounding in let su = (valid c).broadcast in grind_qf
+  rounds a b = let ok = (clear l).rounding in let su = (valid c).broadcast in choose_grind_qf
 
   unfit :
       f.variant.encoding ≡ Encoding.legacy
@@ -1736,7 +1736,7 @@ relaxes_parts : (E : Slots) (code low : Nat) (v : Variant)
           × (firstLength v ≡ v128)
           × (alone (code, v) ≡ true))
 unfolding relaxes
-relaxes_parts E code low v e k = grind_qf
+relaxes_parts E code low v e k = choose_grind_qf
 
 same_bytes : (d : Dialect) (f : Form) (x : RmField)
     → Form.rm f ≡ x
@@ -1894,7 +1894,7 @@ module _ {E : Slots} {f : Form} (c : Ctx f) (l : Only E f.operands) (w : Ctx-Wri
           false_of_not _ λ q. cc (sym (notMemory _ reg) ∙ (valid c).broadcast q) in
         let len : Form.length (relaxed f) ≡ v128 =
           by_option f.operands.length (λ e. rw e first) λ _ e. rw e in
-        let zero : Form.lengthBits f ≡ 0 # 2 = grind_qf ((Ctx-marked c l).static s) in
+        let zero : Form.lengthBits f ≡ 0 # 2 = choose_grind_qf ((Ctx-marked c l).static s) in
         let ll : Form.lengthBits f ≡ Form.lengthBits (relaxed f) =
           zero ∙ sym (ap (λ n. Bits.ofNat 2 (Length-code n)) len) in
         let hd : Form.head c.d (relaxed f) ≡ record (Ctx-h c) { evexB = false } =

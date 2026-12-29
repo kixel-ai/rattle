@@ -549,7 +549,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
       still_has : {A : Type 0} (table : ThreadId → Option A) (own : A)
           → table id ≡ some own
           → table ≡ assigned table id (some own)
-      still_has _ _ found = fun_ext λ other. grind_qf only found
+      still_has _ _ found = fun_ext λ other. choose_grind_qf only found
   follows_unmap (for_end value not_main is_at in_sync has_none owns_nothing goes_on) removes result
         drained =
       let part = pages_under given.build it.region in

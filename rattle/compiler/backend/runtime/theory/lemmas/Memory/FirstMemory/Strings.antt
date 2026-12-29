@@ -44,7 +44,7 @@ pub is_either : (symbol : Symbol)
     → is_from_linux symbol ≡ true
     → (symbol ≡ strings_symbol) ⊎ (symbol ≡ lists_symbol)
 is_either (Symbols.Static id) is =
-    let which : (id ≡ input_bytes_id) ⊎ (id ≡ input_pointers_id) = grind_qf only is in
+    let which : (id ≡ input_bytes_id) ⊎ (id ≡ input_pointers_id) = choose_grind_qf only is in
     elim which [
       | inl same ↦ inl λ i. Symbols.Static (same i)
       | inr same ↦ inr λ i. Symbols.Static (same i)

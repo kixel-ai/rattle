@@ -59,9 +59,9 @@ mod _ (at : ℕ) (space : Space) (bytes : ℕ → ℕ) where
       → in_range (range at 112) address ≡ false
       → with_settings at space bytes address ≡ bytes address
   beside_settings address outside =
-      (stored_writes 8 (at + 16) space.stack_size with_two).keeps address (grind_qf only outside)
-      ∙ (stored_writes 8 (at + 8) space.table_size with_one).keeps address (grind_qf only outside)
-      ∙ (stored_writes 8 at space.start bytes).keeps address (grind_qf only outside)
+      (stored_writes 8 (at + 16) space.stack_size with_two).keeps address (choose_grind_qf only outside)
+      ∙ (stored_writes 8 (at + 8) space.table_size with_one).keeps address (choose_grind_qf only outside)
+      ∙ (stored_writes 8 at space.start bytes).keeps address (choose_grind_qf only outside)
 
   has_settings : (ram : ℕ → ℕ)
       → space.start + space.table_size + space.stack_size < 2 ^ 64

@@ -64,13 +64,13 @@ set_same (first ∷ rest) (suc i) a found = ap (first ∷◌) (set_same rest i a
 within_is_new : (size : ℕ) (bytes : Bytes) (start address : ℕ)
     → in_range (range start size) address ≡ true
     → overwrite (range 0 size) bytes (λ _. uninit) (address - start) ≡ bytes (address - start)
-within_is_new size bytes start address within = grind_qf
+within_is_new size bytes start address within = choose_grind_qf
 
 access_finds : (memory : Memory) (pointer : Pointer) (size : ℕ)
     → IfDone
         (access memory pointer size)
         λ (it : BlockId × Block). get_elem? memory it.0 ≡ some it.1
-access_finds memory pointer size = grind_qf
+access_finds memory pointer size = choose_grind_qf
 
 -- Storing what was loaded changes nothing.
 store_of_load : (memory after : Memory) (pointer : Pointer) (size : ℕ) (current : Bytes)
@@ -92,7 +92,7 @@ store_of_load memory after pointer size current is_loaded is_stored =
             (overwrite (range 0 size) (from_offset pointer.address contents) λ _. uninit)
             contents address
           ≡ contents address
-    restores contents address = grind_qf only tt
+    restores contents address = choose_grind_qf only tt
 
     by_cases : (aligned empty : Bool) (found : Result (BlockId × Block))
         → IfDone found (λ (it : BlockId × Block). get_elem? memory it.0 ≡ some it.1)

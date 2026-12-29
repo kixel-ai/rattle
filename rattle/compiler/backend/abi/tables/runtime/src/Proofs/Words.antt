@@ -69,7 +69,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
   is_outside size address n has =
       let it = first_byte executable size address n has in
       let fits = linked.is_placed.bytes_fit address it.0 it.2 in
-      (fits.0, fits.1, grind_qf only fits.3, grind_qf only fits.3)
+      (fits.0, fits.1, choose_grind_qf only fits.3, choose_grind_qf only fits.3)
 
   pub unit_is_outside :
       (address n : ℕ) → HasUnit executable address n → IsOutside executable address

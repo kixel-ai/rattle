@@ -42,7 +42,7 @@ require_plain_files "$shims"
 # As in lay_out_image, the paths in the crates' symbols are relative only inside the workspace.
 mkdir -p $static/facade
 mkdir -p $static/training
-install -m 644 bootstrap/image/static/{Cargo.toml,lib.rs} bootstrap/image/{allocator,memory}.rs ../antt/Cargo.lock $static
+install -m 644 bootstrap/image/static/{Cargo.toml,lib.rs} bootstrap/image/allocator.rs ../antt/Cargo.lock $static
 install -m 644 bootstrap/image/static/facade/Cargo.toml $static/facade
 install -m 644 bootstrap/image/static/training/{Cargo.toml,main.rs} $static/training
 install -m 644 "$shims" $static/antt.shims
@@ -73,16 +73,27 @@ cargo_env=(env -i -C "$static" PATH="$PATH" HOME="$HOME" RUSTFLAGS="$RUSTFLAGS")
 run_cargo() {
   local mode=$1 target_dir=$2 package=$3
   shift 3
-  local -a env_vars=()
-  [ -z "${RUSTC_WRAPPER:-}" ] || env_vars+=("RUSTC_WRAPPER=$RUSTC_WRAPPER")
+  local -a env_vars=("RUSTC_WRAPPER=${RUSTC_WRAPPER:-}")
   if [ "$mode" != plain ]; then
-    env_vars+=("RUSTC_PGO_MODE=$mode" "RUSTC_PGO_PROFILE=$pgo_profile")
+    if [ "$mode" = generate ]; then
+      env_vars+=("RUSTC_PGO_MODE=$mode" "RUSTC_PGO_PROFILE=$pgo_counts")
+    else
+      env_vars+=("RUSTC_PGO_MODE=$mode" "RUSTC_PGO_PROFILE=$pgo_profile")
+    fi
   fi
   "${cargo_env[@]}" "${env_vars[@]}" cargo rustc --release --target "$target" --target-dir "$target_dir" \
     --package "$package" "$@"
 }
 
 if [ "${PGO:-0}" = 1 ]; then
+  if [ -n "${CARGO_BUILD_JOBS:-}" ]; then
+    case "$CARGO_BUILD_JOBS" in
+      ''|*[!0-9]*|0)
+        echo "error: CARGO_BUILD_JOBS must be a positive integer for PGO=1, got $CARGO_BUILD_JOBS" >&2
+        exit 2
+        ;;
+    esac
+  fi
   merge=${LLVM_PROFDATA:-$(rustc --print target-libdir)/../bin/llvm-profdata}
   [ -x "$merge" ] || {
     echo "error: there is no llvm-profdata at $merge. Run \`rustup component add llvm-tools\`, or set LLVM_PROFDATA to a compatible binary." >&2
@@ -92,13 +103,20 @@ if [ "${PGO:-0}" = 1 ]; then
   pgo_root=$(absolute_path "$(mktemp -d build/cargo/static-pgo.XXXXXX)")
   trap 'rm -rf "$pgo_root"' EXIT
   pgo_profile=$pgo_root/antt.profdata
+  pgo_counts=$pgo_root/counts
   training_target=$pgo_root/counting
   RUSTC_WRAPPER=$PWD/bootstrap/pgo-rustc.sh
-  run_cargo generate "$training_target" antt-static-training --bin training
-  antt/tools/pgo/train.sh "$training_target/$target/release/training" "$merge" "$pgo_profile"
-  run_cargo use "$CARGO_TARGET_DIR" antt-static -- --print native-static-libs
+  case "$target" in
+    *-apple-darwin) run_cargo generate "$training_target" antt-static-training --bin training ;;
+    *) run_cargo generate "$training_target" antt-static-training --bin training -- -Clink-arg=-Wl,--build-id=sha1 ;;
+  esac
+  ../antt/tools/pgo/train.sh "$training_target/$target/release/training" "$merge" "$pgo_profile"
+  optimized_target=$pgo_root/optimized
+  run_cargo use "$optimized_target" antt-static -- --print native-static-libs
+  require_same_crates $static/Cargo.lock
+  install -m 644 "$optimized_target/$target/release/libantt_static.a" "$output"
 else
   run_cargo plain "$CARGO_TARGET_DIR" antt-static -- --print native-static-libs
+  require_same_crates $static/Cargo.lock
+  install -m 644 "$CARGO_TARGET_DIR/$target/release/libantt_static.a" "$output"
 fi
-require_same_crates $static/Cargo.lock
-install -m 644 "$CARGO_TARGET_DIR/$target/release/libantt_static.a" "$output"

@@ -18,13 +18,18 @@ core=${4:-}
 if [ -n "$core" ]; then
   core=$(absolute_path "$core")
 fi
-jobs=${CARGO_BUILD_JOBS:-1}
-case "$jobs" in
-  ''|*[!0-9]*|0)
-    echo "error: CARGO_BUILD_JOBS must be a positive integer, got $jobs" >&2
-    exit 2
-    ;;
-esac
+if [ -n "${CARGO_BUILD_JOBS:-}" ]; then
+  case "$CARGO_BUILD_JOBS" in
+    ''|*[!0-9]*|0)
+      echo "error: CARGO_BUILD_JOBS must be a positive integer, got $CARGO_BUILD_JOBS" >&2
+      exit 2
+      ;;
+    *) jobs=$CARGO_BUILD_JOBS ;;
+  esac
+else
+  # Keep the historical all-at-once training when no build bound was requested.
+  jobs=0
+fi
 work=$(mktemp -d)
 trap 'kill $(jobs -p) 2>/dev/null || true; wait; rm -rf "$work"' EXIT
 # Project files name libraries by relative paths, which Bazel's links would lead astray.
@@ -39,7 +44,7 @@ for folder in "$work"/{lib,lib/native-text,lib/reals-classical,port/*}/; do
     "$program" check -j 1 "$folder" >"$folder/log" 2>&1 &
   pids+=($!)
   folders+=("${folder#"$work"/}")
-  if [ ${#pids[@]} -ge "$jobs" ]; then
+  if [ "$jobs" -gt 0 ] && [ ${#pids[@]} -ge "$jobs" ]; then
     for index in "${!pids[@]}"; do
       if wait "${pids[$index]}"; then
         :
@@ -73,7 +78,7 @@ if [ -n "$core" ]; then
       --allow-axioms Prim.Axiom.lem,Prim.Axiom.ac "$folder/cache" >"$folder/log" 2>&1 &
     pids+=($!)
     again+=("${folder#"$work"/}")
-    if [ ${#pids[@]} -ge "$jobs" ]; then
+    if [ "$jobs" -gt 0 ] && [ ${#pids[@]} -ge "$jobs" ]; then
       for index in "${!pids[@]}"; do
         if wait "${pids[$index]}"; then
           :

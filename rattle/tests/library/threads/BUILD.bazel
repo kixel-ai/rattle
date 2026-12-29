@@ -11,13 +11,14 @@ load("//tests:defs.bzl", "errors_test", "program_test")
         const_eval = True,
         output = name + ".stdout",
         # Those owe goals or follow raw pointers, and have no proofs.
-        proved = name not in ["detaching", "pointers"],
+        proved = name not in ["detaching", "fences", "pointers"],
         root = name + ".rt",
         deps = ["//library/std"],
     )
     for name in [
         "atomics",
         "detaching",
+        "fences",
         "handles",
         "locks",
         "parking",

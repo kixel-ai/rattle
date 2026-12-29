@@ -249,7 +249,7 @@ Since generic code may lay out its types at run time, it can abort if a type is 
 
 A plain `Mutex` doesn't need any proofs, but it may deadlock. To rule this out, use a `Mutex<T, Leveled>` or `RwLock<T, Leveled>`, which gives each lock a numeric level. You then prove that your code takes locks from the highest level to the lowest and releases every guard. Rattle proves a whole program free of deadlocks only if its `main` is `#[total]` (which can't read or write), but lock levels still help in partial and async code: while a leveled guard is held, every call must be total, catching self-deadlock and blocking under a lock. Unlike in Rust, `lock()` and `join()` don't need an `unwrap()`.
 
-For waiting on condition variables with leveled locks, use `Condvar::listen` (partial) or [`std::sync::promise`](../library/std/src/sync/promise.rt) (`Condvar::promise`, total deadlock-free waits). For fork-join and scoped worker pools, `std::thread::join` gives plain postconditions and `Scope::defer` creates type-erased `Deferred` jobs. Dropping a `JoinHandle` detaches its thread, and `Relaxed` atomics behave like acquires or releases.
+For waiting on condition variables with leveled locks, use `Condvar::listen` (partial) or [`std::sync::promise`](../library/std/src/sync/promise.rt) (`Condvar::promise`, total deadlock-free waits). For fork-join and scoped worker pools, `std::thread::join` gives plain postconditions and `Scope::defer` creates type-erased `Deferred` jobs. Dropping a `JoinHandle` detaches its thread. A `Relaxed` atomic is indivisible but doesn't synchronize: to hand other memory to another thread, use `Release` with `Acquire`, or stronger.
 
 ### Pinning and async
 

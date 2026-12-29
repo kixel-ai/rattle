@@ -3,7 +3,7 @@
 
 -- A script step for a call of an atomic's method, under a history.
 mod AtomicCalls {𝓁} where
-from Prim.Native.Nat use ℕ
+from Prim.Native.Nat use ℕ, ◌<◌
 from Prim.Native.String use String
 from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use Entered
 from Rattle.core.specs.Lemmas.Steps.Invoking use invoking
@@ -56,6 +56,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
               (by_history J a.lifetime a.address a.action P Q) Q in
           (IsOneStep called T ordering asked (row_of c) → Declared f (row_of c))
           → ◌≡◌ {A = Method × Concrete} (method_for a.action, kind.type) (called, concrete_of T)
+          → 0 < a.order
           → IsCall X Γ A none (CallTarget.a_function f) x name sources c tt τ t found
           → τ.lifetime ⊑ a.lifetime
           → c.Suits tt t
@@ -67,9 +68,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
                   ((x, (c.result, v)) ∷ A)
                   s)
           → At X Γ A (Statement.call x name sources) s
-    accessing {found} τ t is_kind a J P Q keeps ⦃own⦄ word mine declared is_method is_call lasts suits may has
-          rest =
+    accessing {found} τ t is_kind a J P Q keeps ⦃own⦄ word mine declared is_method positive is_call
+          lasts suits may has rest =
         (keeping_history "law" J a.address a.action P Q keeps).run (
-          invoking {found = found} τ t (declared (history_row is_kind a J P Q is_method)) tt ⦃own = own⦄
+          invoking {found = found} τ t
+            (declared (history_row is_kind a J P Q is_method positive)) tt ⦃own = own⦄
             [ "law", word, mine ] mine is_call lasts suits may
             (mono itself has ⨾ assoc' _ _ _ ⨾ mono (comm _ _) itself ⨾ assoc _ _ _) rest)

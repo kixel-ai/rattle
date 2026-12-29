@@ -13,7 +13,7 @@ from Rattle.core.crate.proofs.Concurrency.Atomic.Code {𝓁} use
 from Rattle.core.crate.proofs.Concurrency.Atomic.Rows {𝓁} use
     a_method, adds_once, at_type, exchanges_once, loads_once, stores_once, swaps_once
 from Rattle.core.crate.proofs.Concurrency.Atomic.Safe {𝓁} use by_any_word, call_by_call
-from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Justifies
+from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Permits
 use Rattle.core.crate.src
 use Rattle.core.mir
 from Rattle.core.specs.Threads.Atomic use
@@ -37,7 +37,7 @@ from RattleContracts.Steps {𝓁, 𝓁} use leaving
 from RattleDescriptions.Linking.HostFacts {𝓁} use Has64BitPointers, SupportsAtomicPointers
 from RattleDescriptions.Use {𝓁} use Basics, Use, UsesHold, of_the_host, the_host
 from RattleLanguage.Layout use Layout
-from RattleLanguage.Syntax use Function, IntTy, Ty, TypeDefinition
+from RattleLanguage.Syntax use Function, IntTy, Ordering, Ty, TypeDefinition
 from RattleLanguage.Types use
     Concrete, Environment, concrete_type, instance_of, instantiate, to_args
 from RattleLanguage.Value use Pointer, Value, aggregate, no_values
@@ -307,17 +307,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
   a_content : {v : Value} → HasType type v → (n : its_kind.Content) × (v ≡ its_kind.value n)
   a_content {v} typed = (its_kind.content v, value_of_content is_kind typed)
 
-  an_order : {v : Value}
+  pub an_order : {v : Value}
       → it.known.types types.sync-atomic-Ordering-head.id ≡ some mir.sync-atomic-Ordering
       → HasType ordering_type v
       → (k : ℕ) × k < 5 × (v ≡ aggregate ordering_type k no_values)
   an_order has_orders =
       as_order (declared_variants (it.known.has_types _ _ has_orders) (to_args []) refl)
 
-  by_type :
-      (κ : Lifetime) (m : Model) (v : Value) (action : Operation ⦃kind = its_kind⦄) (ordered : Bool)
+  pub by_type :
+      (κ : Lifetime) (m : Model) (v : Value) (action : Operation ⦃kind = its_kind⦄) (ordered : Ordering)
       (rest clauses : Assertion)
-      → Justifies ⦃kind = its_kind⦄ (meet κ B.witnesses.during) (pointer_of v) action ordered
+      → Permits ⦃kind = its_kind⦄ (meet κ B.witnesses.during) (pointer_of v) action ordered
           ((own (Ref κ Self) m v ∗ rest) ∗ clauses)
           λ _. emp
   by_type κ m v action ordered _ _ =

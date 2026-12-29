@@ -359,6 +359,10 @@ pub(crate) fn prefetch<T>(pointer: *const T);
 #[intrinsic = "spin_loop"]
 pub fn spin_loop();
 
+/// It is `SeqCst`: it acquires what earlier fences published, and publishes what this thread has seen.
+#[intrinsic = "fence"]
+pub fn fence();
+
 #[intrinsic = "atomic_load"]
 pub unsafe fn atomic_load<T>(source: *const T) -> T;
 
@@ -377,14 +381,29 @@ pub unsafe fn fetch_add<T>(target: *mut T, amount: T) -> T;
 #[intrinsic = "atomic_load_seq_cst"]
 pub unsafe fn atomic_load_seq_cst<T>(source: *const T) -> T;
 
+#[intrinsic = "atomic_load_relaxed"]
+pub unsafe fn atomic_load_relaxed<T>(source: *const T) -> T;
+
 #[intrinsic = "atomic_store_seq_cst"]
 pub unsafe fn atomic_store_seq_cst<T>(target: *mut T, value: T);
+
+#[intrinsic = "atomic_store_relaxed"]
+pub unsafe fn atomic_store_relaxed<T>(target: *mut T, value: T);
 
 #[intrinsic = "swap_seq_cst"]
 pub unsafe fn swap_seq_cst<T>(target: *mut T, value: T) -> T;
 
+#[intrinsic = "swap_relaxed"]
+pub unsafe fn swap_relaxed<T>(target: *mut T, value: T) -> T;
+
 #[intrinsic = "compare_exchange_seq_cst"]
 pub unsafe fn compare_exchange_seq_cst<T>(target: *mut T, expected: T, new: T) -> T;
 
+#[intrinsic = "compare_exchange_relaxed"]
+pub unsafe fn compare_exchange_relaxed<T>(target: *mut T, expected: T, new: T) -> T;
+
 #[intrinsic = "fetch_add_seq_cst"]
 pub unsafe fn fetch_add_seq_cst<T>(target: *mut T, amount: T) -> T;
+
+#[intrinsic = "fetch_add_relaxed"]
+pub unsafe fn fetch_add_relaxed<T>(target: *mut T, amount: T) -> T;

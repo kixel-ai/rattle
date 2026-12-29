@@ -20,17 +20,17 @@ from Rattle.core.specs.Lemmas.Steps.Invoking use invoking
 from Rattle.core.specs.Lemmas.Steps.Unlimited {𝓁} use implementing_plain
 from Rattle.core.specs.Lemmas.Steps.Wrappers {𝓁} use
     known_start, known_struct, owned_in, starred_fact, the_row, without_parameters, without_starred
-from Rattle.core.specs.Lemmas.Threads.AtomicSharing {𝓁} use keeping_each, look_under, wrapping
+from Rattle.core.specs.Lemmas.Threads.AtomicSharing {𝓁} use look_under, wrapping
 from Rattle.core.specs.Lemmas.Threads.AtomicTypes {𝓁} use a_u32 as atomic_u32
 from Rattle.core.specs.Lemmas.Threads.Cells {𝓁} use struct_fields
 from Rattle.core.specs.Lemmas.Threads.Threadless {𝓁} use in_shared_under
 use Rattle.core.specs.Lemmas.Written
 from Rattle.core.specs.Lemmas.Written use fact_among, with_clause
-from Rattle.core.specs.Threads.Atomic use Access, adds, any_operation, before, one_step_row
+from Rattle.core.specs.Threads.Atomic use Access, adds, any_order_row, new_content, of_each
 from Rattle.core.specs.Threads.AtomicWord use
     IsJustA, WrapsAnAtomic, a_u32, as_number, is_unsigned, only_field, word_type
 use Rattle.core.types {𝓁} as core_types
-from RattleAssertions.Assertion {𝓁} use Resources, emp, ◌at◌, ◌∗◌
+from RattleAssertions.Assertion {𝓁} use Resources
 from RattleAssertions.Shares use whole
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
 from RattleContracts.Witness {𝓁} use unpinned
@@ -40,9 +40,7 @@ from RattleDescriptions.Use {𝓁} use lower_rank, of_the_host
 from RattleLanguage.Syntax use Ty, u32
 from RattleLanguage.Types use Concrete, to_args, witness_of
 from RattleLanguage.Value use Value, ptr
-from RattleMachine.History use View
 from RattleOwnership.Builtin {𝓁} use Scalar
-from RattleOwnership.Formula {𝓁} use ftrue
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use left_of, nil
 from RattleOwnership.Name {𝓁} use concrete_of
@@ -51,9 +49,7 @@ from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Source {𝓁} use unsigned_source
-from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleOwnership.Values use field_pointer, hides_niche
-from RattleSep.Derived {𝓁} use acquire
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Fields {𝓁} use points_fields, rooms_room
 from RattleSep.Places.Laws {𝓁} use points_place, points_typed
@@ -63,7 +59,7 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, alone, along, first, itself, mono, ◌⨾◌
 from RattleSpecs.Proofs.SepObtaining use obtain
 from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Proofs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
 from RattleStatements.Proofs.Calls {𝓁} use known_by
 from RattleStatements.Use {𝓁} use calls_function
 from RattleTypes.Builtin.Shared {𝓁} use ref_out
@@ -71,8 +67,8 @@ from RattleTypes.Lifetime use meet_left, ⊑_meet
 from RattleTypes.Rules.Threadless {𝓁} use by_shape, in_some
 from RattleTyping.Givens {𝓁} use use_among
 from std.List use [], ◌∷◌
-from std.Option use none
-from std.Path use ap, refl, sym, ◌≡◌
+from std.Option use none, some
+from std.Path use ap, refl, subst, sym, ◌≡◌
 
 abbrev atomic_type : Concrete
 atomic_type = concrete_of (core_types.sync-atomic-plain-Atomic-name (Scalar (Ty.int u32)))
@@ -87,21 +83,13 @@ Evens-threads-by_hand D _ _ =
       λ κ _ p. in_some _ _ λ _. in_shared_under always_even κ p (hlevel by_shape) (hlevel by_shape),
       hlevel by_shape)
 
-stays_even : (old : ℕ) → old % 2 ≡ 0 → (old + 2) % 2 ^ 32 % 2 ≡ 0
-stays_even old even = omega
+-- Whichever value the addition finds is even, and so is the one that it writes.
+adds_two : (old new : ℕ) → old % 2 ≡ 0 → new_content (adds 2) old ≡ some new → new % 2 ≡ 0
+adds_two old new even writes =
+    let is : (old + 2) % 2 ^ 32 ≡ new = cc only writes in
+    subst (λ n. n % 2 ≡ 0) is omega
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  -- Whichever value the addition finds is even, and so is the one that it writes.
-  adds_two : (old : ℕ) (W : View)
-      → mean (before (adds 2) is_even old W) ∗ emp
-        ⇛ mean (is_even old) at W ∗ mean (is_even ((old + 2) % 2 ^ 32)) ∗ mean (is_even old)
-  adds_two old W = by do
-    begin [ "found", "_" ]
-    even ← learn [ "found" ] (acquire W)
-    have [ "found" ] [ "found", "_" ] itself
-    finish [ "found" ]
-        (alone ⨾ mono itself (add_emp ⨾ mono (give (stays_even old even)) (give even)))
-
   pub impl-Evens-next-by_hand : goals.impl-Evens-next
   impl-Evens-next-by_hand G B x uses _ _ =
       let all = goals.impl-Evens-next-uses in
@@ -141,14 +129,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 known_start K (known_struct {types = [ atomic_type ]} K evens_type refl) refl refl
                   is_place.has_layout p))
           assigning refl
-          keeping_each "law" is_even (adds 2) ftrue is_even adds_two
-          have [] [ "nothing" ] itself
           _ ←
               invoking τ t
                 (the_row G B f rows (record {}) (has (calls_rows lower_rank f rows) refl) (tt, tt)
-                  (one_step_row (is_unsigned u32 refl) access _ _ ftrue is_even refl
-                    (any_operation is_even)))
-                tt [ "word", "law", "nothing" ] "found" refl is_within (passed_on B t _ suits)
+                  (any_order_row (is_unsigned u32 refl) access _ is_even refl
+                    (of_each (λ n. n % 2 ≡ 0) adds_two)))
+                tt [ "word" ] "found" refl is_within (passed_on B t _ suits)
                 (calls_down B 1) itself
           found ← obtain "found" itself
           even ← obtain "found" itself

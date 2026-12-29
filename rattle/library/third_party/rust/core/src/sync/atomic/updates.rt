@@ -108,9 +108,12 @@ impl<T> Atomic<*mut T> {
     ) -> Result<*mut T, *mut T>
         spec rows { specs.atomic.IsOneComparison new-source.name success-source.name result-source.name }
     {
-        let order = match failure {
-            Ordering::SeqCst => failure,
-            _ => success,
+        let order = match success {
+            Ordering::Relaxed => failure,
+            _ => match failure {
+                Ordering::SeqCst => failure,
+                _ => success,
+            },
         };
         let found = self.exchange(current, new, order);
         if same_address(found, current) {
@@ -166,9 +169,12 @@ macro_rules! bits {
                 ensures { elim result [ Ok found ↦ found ≡ current | Err found ↦ ¬ (found ≡ current) ] }
                 spec rows { specs.atomic.IsOneComparison new-source.name success-source.name result-source.name }
             {
-                let order = match failure {
-                    Ordering::SeqCst => failure,
-                    _ => success,
+                let order = match success {
+                    Ordering::Relaxed => failure,
+                    _ => match failure {
+                        Ordering::SeqCst => failure,
+                        _ => success,
+                    },
                 };
                 let found = self.exchange(current, new, order);
                 if found == current {

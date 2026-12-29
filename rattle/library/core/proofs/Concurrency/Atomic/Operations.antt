@@ -41,9 +41,6 @@ from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub ordering_for : (is_seq_cst : Bool) → Ordering
-ordering_for b = cond b seq_cst acquire_release
-
 unsigned_sum : (t : IntTy) (a b : ℕ)
     → is_signed t ≡ false
     → wrap t (pos a +ℤ pos b) ≡ pos ((a + b) % 2 ^ width t)
@@ -55,12 +52,12 @@ IsAnInteger (Concrete.scalar (Ty.int _)) = Unit {0}
 IsAnInteger _ = ⊥
 
 mod _ ⦃D : Declarations⦄ ⦃kind : Kind⦄ where
-  pub record Performs (F : Frame) (r : Rvalue) (values : List Value) (ordered : Bool) (p : Pointer)
+  pub record Performs (F : Frame) (r : Rvalue) (values : List Value) (ordered : Ordering) (p : Pointer)
       (action : Operation) : Type 0 where
     pub o : AtomicOp
     pub result : AtomicAnswer o → Option Value
     pub does :
-        Does F r values (on_world (Request.atomic (ordering_for ordered) o p word_size)) result
+        Does F r values (on_world (Request.atomic ordered o p word_size)) result
     pub is : IsOperation p action o
     pub answers : (old : Content) (b : Bytes)
         → HoldsContent p old b
@@ -92,9 +89,9 @@ mod _ ⦃D : Declarations⦄ ⦃kind : Kind⦄ where
   wrote_if _ false = tt
 
   mod _ {F : Frame} {sources : List Operand} {p : Pointer} {ty : Ty} {layout : Layout}
-      (is : IsPrimitive ty kind.type layout) (ordered : Bool) where
+      (is : IsPrimitive ty kind.type layout) (ordered : Ordering) where
     abbrev doing : (Ordering → Ty → Intrinsic) → Rvalue
-    doing name = intrinsic (name (ordering_for ordered) ty) sources
+    doing name = intrinsic (name ordered ty) sources
 
     pub loads_content : Performs F (doing Intrinsic.atomic_load) [ ptr p ] ordered p loads
     loads_content = record {
@@ -161,11 +158,11 @@ mod _ ⦃D : Declarations⦄ ⦃kind : Kind⦄ where
         }
 
 mod _ ⦃D : Declarations⦄ {F : Frame} {sources : List Operand} {p : Pointer} {ty : Ty}
-    (ordered : Bool) where
+    (ordered : Ordering) where
   abbrev Adds : (kind : Kind) → kind.Content → Type 0
   Adds kind n =
       Performs ⦃kind = kind⦄ F
-        (intrinsic (Intrinsic.fetch (BinaryOp.add wrapping) (ordering_for ordered) ty) sources)
+        (intrinsic (Intrinsic.fetch (BinaryOp.add wrapping) ordered ty) sources)
         [ ptr p, kind.value n ] ordered p (adds n)
 
   adds_integer : {layout : Layout} (t : IntTy) (like : Kind) (integer : like.Content → ℤ)
@@ -185,10 +182,10 @@ mod _ ⦃D : Declarations⦄ {F : Frame} {sources : List Operand} {p : Pointer} 
             subst
               (λ (l : Layout).
                 Does F
-                  (intrinsic (Intrinsic.fetch (BinaryOp.add wrapping) (ordering_for ordered) ty)
+                  (intrinsic (Intrinsic.fetch (BinaryOp.add wrapping) ordered ty)
                     sources)
                   [ ptr p, int t (integer n) ]
-                  (on_world (Request.atomic (ordering_for ordered) adding p l.size)) l.decode)
+                  (on_world (Request.atomic ordered adding p l.size)) l.decode)
               is_layout
               (adds_atomically {t = t} {n = integer n} λ i. (found i, is.is_named F.environment i));
         is = record {

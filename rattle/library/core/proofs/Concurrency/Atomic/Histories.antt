@@ -4,7 +4,7 @@
 -- Each operation keeps a word's history, with or without an invariant.
 mod Histories {𝓁} where
 from Prim.Native.Nat use ℕ
-from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Keeps, Stepped
+from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Keeping, Keeps, Stepped
 from Rattle.core.specs.Threads.Atomic use
     Content, FindsLatest, IsOperation, Operation, Wrote, adds, after, before, exchanges, is_read,
     loads, new_content, stores, swaps, word_size
@@ -32,7 +32,8 @@ from RattleSep.Obtaining use learn
 from RattleSep.Operations.Atomics {𝓁} use fenced_less, fenced_objective
 from RattleSep.Operations.SeqCst {𝓁} use NoneIn, published_by
 from RattleSep.Script {𝓁} use in_left, in_right, update_at, ◌▸◌
-from RattleSep.State.Messages {𝓁} use AtomicStep, after_writing, is_claimed, new_message, stored_by
+from RattleSep.State.Messages {𝓁} use
+    AtomicStep, OrderedStep, after_writing, is_claimed, new_message, stored_by
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     add_emp, alone, along, at_join, at_later, at_mono, at_objective, at_seen, at_split,
@@ -55,13 +56,13 @@ from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-all_found : (P : Message → Type 0) (found : Message) (passed older : List Message)
+pub all_found : (P : Message → Type 0) (found : Message) (passed older : List Message)
     → All P (passed ++ found ∷ older)
     → P found
 all_found P found [] older h = h.0
 all_found P found (_ ∷ passed) older h = all_found P found passed older h.1
 
-all_inserted : (P : Message → Type 0) (new : Message) (passed older : List Message)
+pub all_inserted : (P : Message → Type 0) (new : Message) (passed older : List Message)
     → P new
     → All P (passed ++ older)
     → All P (passed ++ new ∷ older)
@@ -131,7 +132,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   seen_if false W V _ = forget ⨾ to_view V emp_objective
 
   mod _ {o : AtomicOp} {V : View} {messages : List Message} (p : Pointer)
-      (s : AtomicStep o word_size V messages) where
+      {sync : Bool} (s : OrderedStep sync o word_size V messages) where
     pub still_numbers : (new : Option Content) (bytes : Option Bytes)
         → Wrote p new bytes
         → AllContents p messages
@@ -149,6 +150,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
         all_found (λ m. (n : Content) × HoldsContent p n m.bytes) s.position.found s.position.passed
           s.position.older (subst (AllContents p) s.position.parts h)
 
+  mod _ {o : AtomicOp} {V : View} {messages : List Message} (p : Pointer)
+      (s : AtomicStep o word_size V messages) where
     -- Why this step finds the latest message.
     abbrev pub IsLatest : Writers → (ordered : Bool) → Type 0
     IsLatest only_updates _ =
@@ -247,15 +250,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
         ⨾ at_join _ _ _
         ⨾ at_mono _ (
             choosing _ (n, s.view,
-                subst (AllContents p) later (still_numbers (some n) (some bytes) it numbers),
+                subst (AllContents p) later (still_numbers p s (some n) (some bytes) it numbers),
                 still_represents it, ⊆_right born s.view)
               itself
             ⨾ along (λ ms. mean (latest_under writers I p born ms)) (sym later))
     history_after _ _ _ _ _ _ _ _ _ _ _ _ _ none (some _) it _ = absurd it
     history_after _ _ _ _ _ _ _ _ _ _ _ _ _ (some _) none it _ = absurd it
 
-  pub keeps_any : (p : Pointer) (action : Operation) (ordered : Bool)
-      → Keeps (any_history p) p action ordered emp λ _. emp
+  pub keeps_any : {sync : Bool} (p : Pointer) (action : Operation) (ordered : Bool)
+      → Keeping sync (any_history p) p action ordered emp λ _. emp
   keeps_any p action ordered = record {
     numbers = λ _ _. itself;
     published = λ _. no_accesses;

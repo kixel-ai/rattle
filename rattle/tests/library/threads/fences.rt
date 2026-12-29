@@ -1,0 +1,64 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+#![dialect(Rust)]
+
+//! Handing over plain memory with `Relaxed` accesses, which the interpreter refuses if nothing orders it.
+
+use std::cell::UnsafeCell;
+use std::sync::atomic::Ordering::{AcqRel, Acquire, Relaxed, Release, SeqCst};
+use std::sync::atomic::{AtomicU32, fence};
+
+struct Parcel {
+    cargo: UnsafeCell<u32>,
+    flag: AtomicU32,
+}
+
+unsafe impl Sync for Parcel {}
+
+/// Whether the receiver finds nothing or all of it, whenever it looks.
+fn hands_over(send: fn(&AtomicU32), is_sent: fn(&AtomicU32) -> bool) -> bool {
+    (0..8).all(|round| {
+        let parcel = Parcel { cargo: UnsafeCell::new(0), flag: AtomicU32::new(0) };
+        let found = std::thread::scope(|scope| {
+            scope.spawn(|| {
+                unsafe { *parcel.cargo.get() = round };
+                send(&parcel.flag);
+            });
+            let receiver = scope.spawn(|| is_sent(&parcel.flag).then(|| unsafe { *parcel.cargo.get() }));
+            receiver.join().unwrap()
+        });
+        found.is_none_or(|cargo| cargo == round)
+    })
+}
+
+fn main() {
+    let by_fences = hands_over(
+        |flag| {
+            fence(Release);
+            flag.store(1, Relaxed);
+        },
+        |flag| {
+            let is_sent = flag.load(Relaxed) == 1;
+            fence(Acquire);
+            is_sent
+        },
+    );
+    let by_updates = hands_over(
+        |flag| {
+            fence(AcqRel);
+            flag.fetch_add(1, Relaxed);
+        },
+        |flag| {
+            let is_sent = flag.swap(0, Relaxed) == 1;
+            fence(SeqCst);
+            is_sent
+        },
+    );
+    // An exchange that fails acquires if its second ordering does.
+    let by_failure = hands_over(
+        |flag| flag.store(1, Release),
+        |flag| flag.compare_exchange(0, 0, Relaxed, Acquire) == Err(1),
+    );
+    println!("{by_fences} {by_updates} {by_failure}");
+}

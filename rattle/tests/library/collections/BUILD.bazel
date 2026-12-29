@@ -99,3 +99,21 @@ program_test(
     status = 7,
     deps = ["//library/std"],
 )
+
+program_test(
+    name = "leaked_drains",
+    srcs = ["leaked_drains.rt"],
+    output = "leaked_drains.stdout",
+    root = "leaked_drains.rt",
+    deps = ["//library/std"],
+)
+
+program_test(
+    name = "map_drains",
+    srcs = ["map_drains.rt"],
+    interpret = False,
+    # Its allocator has no proof.
+    proved = False,
+    root = "map_drains.rt",
+    deps = ["//library/std"],
+)

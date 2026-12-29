@@ -21,7 +21,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ keep [`kixel-ai/rattle#8`](h
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/8
+- [#8](https://github.com/kixel-ai/rattle/issues/8)
 
 ## Waiting
 

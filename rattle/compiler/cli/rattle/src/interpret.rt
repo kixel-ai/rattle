@@ -59,6 +59,7 @@ pub fn run(arguments: &Arguments<'_>) -> Result<(), String> {
     options.system_calls = runtime::system_call_names();
     options.limits = arguments.effort();
     options.seed = arguments.seed.unwrap_or(0);
+    options.is_unreliable = arguments.is_unreliable;
     let run = program.run(main, &[], &options);
     std::io::stdout().write_all(run.stdout()).map_err(
         |error| format!("error: can't print the program's output: {error}"),

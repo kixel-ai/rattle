@@ -26,7 +26,7 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ reproduce, diagnose, and fix a
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/42
+- [#42](https://github.com/kixel-ai/rattle/issues/42)
 
 ## Hosts
 

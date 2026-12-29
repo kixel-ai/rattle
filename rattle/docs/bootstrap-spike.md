@@ -54,7 +54,7 @@ The AnTT edit missed two minutes even before proving. Cargo spent 392 s on
 the CLI and 369 s on the image, compiling the elaborator twice.
 
 No worker or shared-library rebuild was measured after the AnTT edit. The
-static image alone spent 369–392 seconds compiling in that trial, so a design
+static image alone spent 369 seconds compiling in that trial, so a design
 that still rebuilds the image cannot meet two minutes. The worker and library
 probe below measured request overhead only and does not establish a decoupled
 rebuild-and-reprove turnaround.

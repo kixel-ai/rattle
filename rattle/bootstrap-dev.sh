@@ -12,8 +12,8 @@ resolve_existing() {
   case $1 in /*) realpath -- "$1" ;; *) realpath -- "$caller_dir/$1" ;; esac
 }
 case $# in
-  0) output=$script_dir/build/rattle-dev; seed=$script_dir/build/rattle ;;
-  1) output=$script_dir/build/rattle-dev; seed=$(resolve_existing "$1") ;;
+  0) seed=$script_dir/build/rattle ;;
+  1) seed=$(resolve_existing "$1") ;;
   *) echo "usage: $0 [SEED]" >&2; exit 2 ;;
 esac
 [ -f "$seed" ] && [ -x "$seed" ] || { echo "error: no executable seed at $seed" >&2; exit 1; }
@@ -75,7 +75,6 @@ for crate in $labels; do
     (cd "$work" && require_plain_files "${files[@]}" &&
       sha256sum "${files[@]}" > "$id.outputs" && echo "$key" > "$id.inputs")
     store_crate "$id"
-    cp "${files[@]/#/$cache/}" "$work/"
   fi
 done
 source_step "$seed" "$work" compiler/antt shims
@@ -92,14 +91,5 @@ link "$seed" "$work" rattle --image "build/cargo/dev/$musl/release/image"
 stamp=$(antt --version | sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
 [ -n "$stamp" ] && grep -aFq "$stamp" "$work/rattle" || { echo 'error: wrong AnTT source stamp' >&2; exit 1; }
 
-# Invalidate first so that a crash while replacing a crate cannot leave a usable entry.
-for inputs in "$work"/*.inputs; do
-  [ -f "$inputs" ] || continue
-  id=${inputs##*/}
-  id=${id%.inputs}
-  rm -f "$cache/$id.inputs"
-  mv "$work/$id".{interface,codegen-interface,object,outputs} "$cache/"
-  mv "$inputs" "$cache/"
-done
 mv -T "$work/rattle" build/rattle-dev
 echo 'Built build/rattle-dev (unproved). Use bootstrap.sh for landing.'

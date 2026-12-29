@@ -47,4 +47,15 @@ check_text() {
 
     edit $source '"né".trim()' 'unsafe { std::str::from_utf8_unchecked(b"\xff") }'
     fails text 'making text from other bytes' from_utf8_unchecked-requires
+
+    # No impl may fail by itself, even if it doesn't say what it shows.
+    local trait
+    for trait in Display Debug LowerHex Pointer; do
+        edit $source 'fn again(n: u32)' "struct Broken;
+impl std::fmt::$trait for Broken {
+    fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { Err(std::fmt::Error) }
+}
+fn again(n: u32)"
+        fails text "a $trait that fails by itself" $trait-for-Broken-fmt-returns
+    done
 }

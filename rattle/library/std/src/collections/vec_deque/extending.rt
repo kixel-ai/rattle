@@ -3,7 +3,7 @@
 
 //! Adding many elements at the back.
 
-use super::VecDeque;
+use super::{Ring, VecDeque};
 use super::capacity::make_room;
 use super::ring::{self, position};
 use crate::alloc::AllocError;
@@ -58,7 +58,7 @@ impl<T> VecDeque<T> {
             × (result ≡ false → specs.iter.Drains I-Iterator.next_gives items.old added)
         }
     {
-        let (capacity, len) = (self.slots.capacity(), self.len);
+        let (capacity, len) = (self.ring.slots.capacity(), self.ring.len);
         if len == capacity {
             let Some(item) = items.next() else {
                 return false
@@ -66,10 +66,10 @@ impl<T> VecDeque<T> {
             self.push_back(item);
             return true;
         }
-        let end = position(capacity, self.head, len);
+        let end = position(capacity, self.ring.head, len);
         let room = ring::least(capacity - len, capacity - end);
-        let count = pour(ring::part(self.slots.as_mut_slice(), end, room), items);
-        self.len = len + count;
+        let count = pour(ring::part(self.ring.slots.as_mut_slice(), end, room), items);
+        self.ring.len = len + count;
         count == room
     }
 
@@ -85,12 +85,12 @@ impl<T> VecDeque<T> {
               (specs.vec.replicate result value.now) self.new
         }
     {
-        make_room(&mut self.slots, &mut self.head, self.len, most);
-        let capacity = self.slots.capacity();
-        let end = position(capacity, self.head, self.len);
+        make_room(&mut self.ring.slots, &mut self.ring.head, self.ring.len, most);
+        let capacity = self.ring.slots.capacity();
+        let end = position(capacity, self.ring.head, self.ring.len);
         let count = ring::least(most, capacity - end);
-        fill(ring::part(self.slots.as_mut_slice(), end, count), value);
-        self.len += count;
+        fill(ring::part(self.ring.slots.as_mut_slice(), end, count), value);
+        self.ring.len += count;
         count
     }
 
@@ -101,13 +101,13 @@ impl<T> VecDeque<T> {
         ensures { self.new ≡ self.old ++ items.now }
     {
         let count = items.len();
-        make_room(&mut self.slots, &mut self.head, self.len, count);
-        let capacity = self.slots.capacity();
-        let end = position(capacity, self.head, self.len);
+        make_room(&mut self.ring.slots, &mut self.ring.head, self.ring.len, count);
+        let capacity = self.ring.slots.capacity();
+        let end = position(capacity, self.ring.head, self.ring.len);
         let (ahead, wrapped) = items.split_at(ring::least(count, capacity - end));
-        copy_to(self.slots.as_mut_slice(), end, ahead);
-        copy_to(self.slots.as_mut_slice(), 0, wrapped);
-        self.len += count;
+        copy_to(self.ring.slots.as_mut_slice(), end, ahead);
+        copy_to(self.ring.slots.as_mut_slice(), 0, wrapped);
+        self.ring.len += count;
     }
 }
 
@@ -154,10 +154,9 @@ impl<T> VecDeque<T> {
     pub fn try_with_capacity(capacity: usize) -> Result<VecDeque<T>, AllocError>
         ensures { (made : _) → result ≡ Ok made → made ≡ [] }
     {
+        let slots = Slots::try_with_capacity(capacity)?;
         Ok(VecDeque {
-            slots: Slots::try_with_capacity(capacity)?,
-            head: 0,
-            len: 0,
+            ring: Ring { slots, head: 0, len: 0 },
         })
     }
 
@@ -170,12 +169,12 @@ impl<T> VecDeque<T> {
         if self.try_reserve(1).is_err() {
             return Err(value);
         }
-        if self.len == self.slots.capacity() {
+        if self.ring.len == self.ring.slots.capacity() {
             return Err(value);
         }
-        let end = position(self.slots.capacity(), self.head, self.len);
-        self.slots.put(end, value);
-        self.len += 1;
+        let end = position(self.ring.slots.capacity(), self.ring.head, self.ring.len);
+        self.ring.slots.put(end, value);
+        self.ring.len += 1;
         Ok(())
     }
 
@@ -188,13 +187,13 @@ impl<T> VecDeque<T> {
         if self.try_reserve(1).is_err() {
             return Err(value);
         }
-        if self.len == self.slots.capacity() {
+        if self.ring.len == self.ring.slots.capacity() {
             return Err(value);
         }
-        let head = ring::previous(self.slots.capacity(), self.head);
-        self.slots.put(head, value);
-        self.head = head;
-        self.len += 1;
+        let head = ring::previous(self.ring.slots.capacity(), self.ring.head);
+        self.ring.slots.put(head, value);
+        self.ring.head = head;
+        self.ring.len += 1;
         Ok(())
     }
 }

@@ -163,7 +163,7 @@ A clause sees an `f64` as a `Float` of `RattleIeee.Float`, compares by `le x y �
 | Symbolic `binary64` error-cancellation & double-double proofs | `RattleFloats.Tracking`, `Code`, `Proofs.Tracking`, `Report` | `Code.{add,mul,fused,fast_sum,sum,product,polynomial}`, `Proofs.Tracking.accurate`, `Report.report` (for `antt nf`) |
 | Elementary function ranges & symmetries | `Rattle.core.specs.Lemmas.Numbers.Elementary` | `OfResults`, `OfAngles`, `OfExponentials`, `OfLogarithms`, `Weaker`, `Symmetries` |
 
-`//bazel:logic` already mounts `reals` (Dedekind reals `ℝ`, `reals.Analysis.*`), `text` (`text.Text*` UTF-8 laws), zero-axiom `solver` (`ring`, `field`, `field_simp`, `ideal`, `linarith`/`nlinarith`, `normal`, `NormNum`, `tauto`, `order`, and `OrderLaws` positivity/monotonicity), `collections` (`Finset`, `Multiset`, `Finsupp`, `Nat.Find` — note `bootstrap/recheck` does not mount `collections` for direct spec imports), and `seplogic`. `//antt:reals_classical` can be added via `rattle_logic`.
+`//bazel:logic` in this repository already mounts `reals` (Dedekind reals `ℝ`, `reals.Analysis.*`), `text` (`text.Text*` UTF-8 laws), zero-axiom `solver` (`ring`, `field`, `field_simp`, `ideal`, `linarith`/`nlinarith`, `normal`, `NormNum`, `tauto`, `order`, and `OrderLaws` positivity/monotonicity), `collections` (`Finset`, `Multiset`, `Finsupp`, `Nat.Find` — note `bootstrap/recheck` does not mount `collections` for direct spec imports), and `seplogic`. Downstream `snek` wiring in `rattle2`'s `rattle/steps.py` is separate. `//antt:reals_classical` can be added via `rattle_logic`.
 
 ## Stdlib rulesets and combinator libraries
 

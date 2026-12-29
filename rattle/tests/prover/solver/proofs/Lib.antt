@@ -4,16 +4,26 @@
 from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
+use Prim.Native.Nat as N
 from Prim.Native.Nat use ℕ, ◌+◌, ◌*◌, ◌<◌, ◌≤◌
+from native.Decide use dec_le, ℕ_discrete
+from solver.Algebra use Field
 from solver.NatOrder use monotone_naturals, positive_naturals
 use solver.Linarith
+from solver.Linarith use Linear, found, linarith, of_field, over, ◌&◌
 use solver.NormNum
+from solver.NormNum use Apart, apart, by_numbers
+from solver.NormNum.Numerals use Numerals
 use solver.Order
+from solver.Order use Coded, Order, absent, atoms as order_atoms, order, over as order_over, uncoded
+from solver.Ordered use Ordered
 use solver.OrderLaws
 use solver.OrderFieldLaws
 from solver.Records use ℕ_setting
 from solver.Ring use atoms, ring
-from solver.Tauto use atoms as proposition_atoms, Logic, over, tauto, types
+from solver.Tauto use atoms as proposition_atoms, Logic, over as proposition_over, tauto, types
+from std.Bool use false, true
+from std.Logic use ◌≢◌
 from std.Path use ◌≡◌
 
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
@@ -31,4 +41,56 @@ pub monotone-double : (a b : ℕ) → a ≤ b → a * 2 ≤ b * 2
 monotone-double a b h = search monotone_naturals depth 30 fits 20000
 
 pub tauto-contrapositive : {A B : Type 0} → (A → B) → ¬ B → ¬ A
-tauto-contrapositive = tauto (over (types {0})) (reify proposition_atoms) tt
+tauto-contrapositive = tauto (proposition_over (types {0})) (reify proposition_atoms) tt
+
+-- Exercise the field-oriented solver entry points that Rattle crates receive
+-- through the default `//bazel:logic` mount.
+abbrev field_apart {ℓ} : {R : Type ℓ} → (F : Field R) → (O : Ordered {ℓ, 0} F.ring) → Apart R
+field_apart F O = NormNum.of_field F (solver.Ordered.char_zero O)
+
+linarith-chain {ℓ} : {R : Type ℓ} → (F : Field R) → (O : Ordered {ℓ, 0} F.ring) →
+    (x y z : R) → O.◌≤◌ x y → O.◌<◌ y z → O.◌<◌ x z
+linarith-chain F O x y z h k =
+  linarith (over (of_field F O) & h & k) (reify atoms) found tt
+
+numerical-half {ℓ} : {R : Type ℓ} → (F : Field R) → (O : Ordered {ℓ, 0} F.ring) →
+    O.◌<◌ F.ring.semiring.𝟘 (F.◌/◌ F.ring.semiring.𝟙 (F.ring.semiring.nat 2))
+numerical-half F O = by_numbers (over (of_field F O)) (reify atoms) tt
+
+distinct-halves {ℓ} : {R : Type ℓ} → (F : Field R) → (O : Ordered {ℓ, 0} F.ring) →
+    let instance d = field_apart F O in
+    F.◌/◌ F.ring.semiring.𝟙 (F.ring.semiring.nat 2) ≢ F.◌/◌ F.ring.semiring.𝟙 (F.ring.semiring.nat 3)
+distinct-halves F O = let instance d = field_apart F O in apart (reify atoms) tt
+
+-- Exercise the reflective order solver on the native natural-number order.
+decided : {X : Type 0} → Dec X → ¬ ¬ X → X
+decided (yes x) n = x
+decided (no m) n = absurd (n m)
+
+abbrev naturals : Order {0, 0} ℕ
+naturals = record {
+  ◌≤◌ = N.◌≤◌;
+  ◌<◌ = N.◌<◌;
+  ◌≈◌ = ◌≡◌;
+  join = N.max;
+  meet = N.min;
+  top = absent 0 0;
+  bot = 0;
+  kind = record { antisym = true; total = true; joins = true; meets = true; tops = false; bots = true };
+  le_refl = λ a. omega;
+  le_trans = λ a b c h k. omega;
+  lt_iff = λ a b. (λ h. (omega, λ k. omega), λ h. omega);
+  eq_iff = λ a b. (λ e. e, λ e. e);
+  le_antisymm = λ _ a b h k. omega;
+  le_of_not_le = λ _ a b n. omega;
+  join_le_iff = λ _ a b c. (λ h. (omega, omega), λ h. omega);
+  le_meet_iff = λ _ a b c. (λ h. (omega, omega), λ h. omega);
+  le_top = absurd;
+  bot_le = λ _ a. omega;
+}
+
+abbrev on_naturals : Coded (types {0}) naturals
+on_naturals = uncoded naturals (λ a b n. decided (dec_le a b) n) λ a b n. decided (ℕ_discrete a b) n
+
+order-chain : (a b c : ℕ) → a ≤ b → b ≤ c → a ≤ c
+order-chain a b c h k = order (order_over on_naturals & h & k) (reify order_atoms) tt

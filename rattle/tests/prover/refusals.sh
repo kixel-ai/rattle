@@ -581,7 +581,7 @@ for library in $(cut -d ' ' -f 1 "$LOGIC_HASHES"); do
     declare_edit "$library"
     refuses verdict "built with another logic.*$library"
   fi
-  [[ $library != RattleSwapping ]] || is_the_compilers=false
+  [[ $library != RattleForeign ]] || is_the_compilers=false
 done
 
 # A step needs every library that is declared, and every one that is the compiler's.

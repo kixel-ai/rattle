@@ -5,22 +5,21 @@
 
 ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 
-use super::layer::{Layer, layers_of};
+use super::layer::{Assembled, Layer, layers_of};
 use super::staged::{self, Host, program_path};
-use super::{add_interfaces, add_typing, find_too_deep, main_of, mir_of, owners, quoting};
+use super::{add_interfaces, add_typing, assembling, find_too_deep, main_of, mir_of, owners, quoting};
 use crate::code::{antt_name, define_function};
 use crate::instances::{Added, find_added};
 use crate::layers::stack;
 use crate::layouts::explain_untyped;
-use crate::layouts::typing::{header_lists, header_name, header_table};
-use crate::link::routines::{STAND_INS, stand_in_theorem};
+use crate::layouts::typing::{Defined, header_name};
+use crate::link::routines::Routines;
 use crate::link::slices::{add_slices, cut_to_slices};
-use crate::link::{code_module, code_of};
 use crate::select::find_missing;
 use crate::target::{all_for_the_build, for_the_build};
 use crate::theorem::foreign::foreign_library;
 use crate::{Error, Prover, Theorem};
-use antt::{Fields, Module, Project, StoredInterface, Term};
+use antt::{Fields, Module, StoredInterface, Term};
 use base::{ItemId, Name};
 use codegen::{Named, Unit};
 use foreign::Crossing;
@@ -38,6 +37,10 @@ pub struct ConditionalVerdict {
     main: ItemId,
     limits: CompilationConfig,
     imports: Vec<Import>,
+    uses_avx512: bool,
+    assembly: Vec<Named<Vec<u8>>>,
+    references: Unit,
+    kept: Vec<Name>,
     axioms: Vec<String>,
 }
 
@@ -71,6 +74,26 @@ impl ConditionalVerdict {
     #[total]
     pub fn imports(&self) -> &[Import] {
         self.imports.as_slice()
+    }
+
+    #[total]
+    pub fn uses_avx512(&self) -> bool {
+        self.uses_avx512
+    }
+
+    #[total]
+    pub fn assembly(&self) -> &[Named<Vec<u8>>] {
+        self.assembly.as_slice()
+    }
+
+    #[total]
+    pub fn references(&self) -> &Unit {
+        &self.references
+    }
+
+    #[total]
+    pub fn kept(&self) -> &[Name] {
+        self.kept.as_slice()
     }
 
     /// Those of the logic that the proofs may use.
@@ -113,6 +136,7 @@ impl Prover {
         proved: &[StoredInterface],
         main_crate: &str,
         limits: CompilationConfig,
+        allows_avx512: bool,
     ) -> Result<ConditionalVerdict, Vec<Error>>
         panics_only_if { AnttMayPanic }
     {
@@ -133,16 +157,19 @@ impl Prover {
         add_interfaces(&mut project, proved);
         add_slices(&mut project, &theorems, &added, &stacked);
 
-        let stand_ins = add_stand_ins(&mut project, &theorems, &imports);
+        let routines = Routines::of(&theorems);
+        routines.check_processor(allows_avx512)?;
+        let stand_ins = routines.add_stand_ins(&mut project, &theorems, &imports);
         let mut typed: Vec<&Theorem> = theorems.iter().collect();
         typed.push(&stand_ins);
         add_typing(&mut project, &typed, limits);
 
         let stacked: Vec<&Theorem> = stacked.iter().map(|it| it.1).collect();
-        let layers = layers_of(&stacked);
+        let (layers, assembled) = (layers_of(&stacked), routines.assembled());
+        let uses_avx512 = assembling::uses_avx512(&assembled, allows_avx512);
         quoting::add_all(&mut project, &layers);
         let program = program_theorem(
-            &theorems, added, &stacked, &layers, &imports, main_crate, limits,
+            &theorems, added, &stacked, &layers, &imports, &assembled, main_crate, limits, uses_avx512,
         );
         project.add_module(program_path(), program);
 
@@ -159,6 +186,10 @@ impl Prover {
             main: main_of(main_crate),
             limits,
             imports,
+            uses_avx512,
+            assembly: assembling::code_of(assembled),
+            references: routines.references(),
+            kept: routines.kept(),
             axioms,
         })
     }
@@ -198,12 +229,6 @@ fn find_imports(theorems: &[Theorem]) -> Result<Vec<Import>, Vec<Error>> {
                 errors.push(Error::NoAxiom(it.name().clone(), text.clone()));
             }
         }
-
-        'assembly: for it in theorem.assembly.as_slice() {
-            if named.contains(&it.id()) {
-                errors.push(Error::NoAxiom(it.name().clone(), Name::new("it is an `asm fn`")));
-            }
-        }
     }
     if errors.is_empty() && imports.is_empty() {
         Err(vec![Error::NoImports])
@@ -229,19 +254,21 @@ fn is_for_an_import(error: &Error, imports: &[Import]) -> bool {
         .any(|it| it.function.name().as_str() == name.as_str())
 }
 
-/// Adds a crate that gives the imports their types. Only its type check reads this theorem.
-fn add_stand_ins(project: &mut Project, theorems: &[Theorem], imports: &[Import]) -> Theorem
-    panics_only_if { AnttMayPanic }
-{
-    let (mut src, mut headers) = (Module::new(), Module::new());
-    let (mut functions, mut defined) = (Vec::new(), Vec::new());
-    headers.take_level();
-
+/// An import keeps its original header in the stand-ins' crate.
+#[never_panics]
+pub(crate) fn define_imports(
+    theorems: &[Theorem],
+    imports: &[Import],
+    src: &mut Module,
+    headers: &mut Module,
+    functions: &mut Vec<Named<PackedFunction>>,
+    defined: &mut Vec<Defined>,
+) {
     for it in imports {
         let id = it.function.id();
         let name = Name::from_string(format!("import-{}", functions.len()));
         let function = Named::new(id, name, without_body(it.function.item()));
-        define_function(&mut src, &function);
+        define_function(src, &function);
         functions.push(function);
 
         headers.pass_on(
@@ -259,15 +286,6 @@ fn add_stand_ins(project: &mut Project, theorems: &[Theorem], imports: &[Import]
             );
         }
     }
-
-    let mir = Unit::new(functions, Vec::new());
-    let (lists, named) = header_lists(STAND_INS, &mir, &defined);
-    let table = header_table(STAND_INS, &[], &mir, &defined);
-    let code = code_module(code_of(STAND_INS, &[], &mir), lists, table);
-    project.add_module(Library::Src.path(STAND_INS), src);
-    project.add_module(Library::Headers.path(STAND_INS), headers);
-    project.add_module(Library::Code.path(STAND_INS), code);
-    stand_in_theorem(mir, named)
 }
 
 #[never_panics]
@@ -291,8 +309,10 @@ fn program_theorem(
     stacked: &[&Theorem],
     layers: &[Layer],
     imports: &[Import],
+    assembled: &[Assembled],
     main_crate: &str,
     limits: CompilationConfig,
+    uses_avx512: bool,
 ) -> Module {
     let mut program = Module::new();
     program.take_level();
@@ -301,17 +321,18 @@ fn program_theorem(
 
     let host = Host {
         limits,
-        has_routines: false,
+        has_routines: !assembled.is_empty(),
         has_imports: true,
     };
     staged::define_crates(&mut program, theorems, added);
     let proof = staged::is_verified(&mut program, stacked, main_crate, &host);
-    let about = Term::lambda("code", statement(Term::Innermost(2), main_crate, limits));
+    let about = Term::lambda("code", statement(Term::Innermost(2), main_crate, &host));
     let proof = Term::lambda("foreign", Term::lambda("axioms", proof));
     let carried = quoting::carry(&mut program, layers, about, proof);
     all_for_the_build(&mut program);
 
-    let stated = statement(quoting::code(layers), main_crate, limits);
+    assembling::define(&mut program, assembled, uses_avx512);
+    let stated = statement(quoting::code(layers), main_crate, &host);
     program.define_opaque(
         "theorem",
         for_the_build(stated),
@@ -384,14 +405,18 @@ fn define_axioms(
     );
 }
 
-/// `(foreign : ForeignCode) → Axioms foreign → IsVerifiedBeside foreign`, of `IsVerified`'s arguments.
+/// The imports are hypotheses. The routines in the conclusion have their own proved trees.
 #[never_panics]
-fn statement(code: Term, main_crate: &str, limits: CompilationConfig) -> Term {
+fn statement(code: Term, main_crate: &str, host: &Host) -> Term {
     let contracts = statements::Library::Contracts.path(main_crate);
+    let mut trees = Term::Innermost(1);
+    if host.has_routines {
+        trees = verified("beside").apply(own("routines")).apply(trees);
+    }
     let is_verified = verified("IsVerifiedBeside")
-        .apply(Term::Innermost(1))
+        .apply(trees)
         .apply(staged::target())
-        .apply(staged::quote_limits(limits))
+        .apply(staged::quote_limits(host.limits))
         .apply(cite("RattleLinux", "SystemCalls", "linux_calls"))
         .apply(cite("RattleLinuxInputs", "Inputs", "linux_loader"))
         .apply(code)

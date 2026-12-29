@@ -4,7 +4,7 @@
 
 Lift or stream the 65,536-scalar (`MAX_PROVED_SCALARS`) and 10,000-element (`MAX_PROVED_ELEMENTS`) static-array proving ceiling so `include_bytes!` and large `&'static [u8]` / lookup tables (>64 KiB TLS roots, codec tables, assets) prove cleanly in O(1) AnTT time without expanding hundreds of thousands of individual scalar terms.
 
-Non-goals: changing `include_bytes!`, which already exists, or supporting `asm fn` in `rattle conditional-verdict` (owned by [`/quest/m2/conditional-verdict-asm-fn.md`](/quest/m2/conditional-verdict-asm-fn.md)).
+Non-goals: changing `include_bytes!`, which already exists.
 
 ## Plan
 
@@ -17,10 +17,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ lift the static byte-blob pr
 - **Verification & bootstrap:**
   - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`).
   - Prove `rattle/library/{core,os,access,heap,global,alloc,std}`, `//compiler:proved`, and `//compiler:verdicts` with zero new axioms or unproved modules.
-
-## Related
-
-- [Support asm fn routines in rattle conditional-verdict](/quest/m2/conditional-verdict-asm-fn.md) - sibling `m2` FFI/hosted verdict fix
 
 ## Hosts
 

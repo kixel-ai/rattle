@@ -323,7 +323,6 @@ norms (e ∷ es) = norm e ∷ norms es
 abbrev pub start : Setting → List Atom → List Expr → State
 start g ats es = record { count = g.given; atoms = ats; registers = norms es }
 
-
 -- Leave room above each operand for the intermediate additions of TwoSum.
 abbrev pub max_exponent : Format → ℕ
 max_exponent fmt = Nat.◌-◌ (F.emax fmt) 23
@@ -348,10 +347,8 @@ pub mod For (fmt : Format) where
         | sum_error a b _ ↦
             let high = F.add fmt (r a) (r b) in
             let from_b = F.sub fmt high (r a) in
-            F.add fmt (F.sub fmt (r a) (F.sub fmt high from_b))
-              (F.sub fmt (r b) from_b)
-        | fast_sum_error a b _ _ ↦
-            F.add fmt (F.sub fmt (r a) (F.add fmt (r a) (r b))) (r b)
+            F.add fmt (F.sub fmt (r a) (F.sub fmt high from_b)) (F.sub fmt (r b) from_b)
+        | fast_sum_error a b _ _ ↦ F.add fmt (F.sub fmt (r a) (F.add fmt (r a) (r b))) (r b)
         | asked f _ _ _ ↦ f xs
       ]
 
@@ -394,7 +391,8 @@ pub mod For (fmt : Format) where
     allows (negate _) _ = true
     allows (div _ _ b e) it = leb (miss g st b e) (1 // 2) && leb (nat 2 * sized g st [] it) big
     allows (scale _ b k is_down) it =
-        leb (sized g st [] (of_registers g st (var b ⊕ ⊖ (con (power_of_two k is_down))))) 𝟘 && is_moderate it
+        leb (sized g st [] (of_registers g st (var b ⊕ ⊖ (con (power_of_two k is_down))))) 𝟘
+        && is_moderate it
     allows (sum_error a b _) _ =
         is_moderate (look nil st.registers a) && is_moderate (look nil st.registers b)
     allows (fast_sum_error a b _ (some m)) _ =
@@ -409,7 +407,11 @@ pub mod For (fmt : Format) where
     pushed s p it parts = record {
       count = suc st.count;
       atoms = st.atoms ++ [
-        record { least = 𝟘; most = up (error s p (sized g st p it) + sized g st p parts.1); powers = p },
+        record {
+          least = 𝟘;
+          most = up (error s p (sized g st p it) + sized g st p parts.1);
+          powers = p;
+        },
       ];
       registers = st.registers ++ [ term 𝟙 [ st.count ] parts.0 ];
     }
@@ -479,5 +481,6 @@ unfoldable pub tests : Unit {0}
 unfolding computes val fits Poly.order Poly.insert Poly.product computed Poly.merge Poly.add
     Poly.times Poly.mul norm Poly.coefficient times factor join up short merge plus by_term product
     atom_at of_monomial poly_size main_powers powers_of split all_below scoped remove by_rules pass
-    passes look run For.run filled track For.track For.accepts all_hold rules_scoped all_scoped norms accepts
+    passes look run For.run filled track For.track For.accepts all_hold rules_scoped all_scoped
+    norms accepts
 tests = tt

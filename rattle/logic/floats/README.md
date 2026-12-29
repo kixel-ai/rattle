@@ -1,6 +1,6 @@
 # RattleFloats
 
-Floating-point values as rationals and Dedekind reals, rounding error bounds, certified reflective algebraic solvers, and a symbolic `binary64` rounding-error cancellation verifier. `RattleFloats` (and AnTT's `reals`) are already mounted in `//bazel:logic`, so any Rattle crate can import them without a custom `rattle_logic`.
+Floating-point values as rationals and Dedekind reals, rounding error bounds, certified reflective algebraic solvers, and a symbolic rounding-error cancellation verifier parameterized for `binary32` and `binary64`. `RattleFloats` (and AnTT's `reals`) are already mounted in `//bazel:logic`, so any Rattle crate can import them without a custom `rattle_logic`.
 
 ## Modules
 
@@ -11,7 +11,13 @@ Floating-point values as rationals and Dedekind reals, rounding error bounds, ce
 | `RattleFloats.Proofs.*` | Lemmas for float operations (`FloatOps`), rounding (`Rounding`, `RoundRat`, `Bounds`), error-free transforms (`ErrorFree`), exact integer casts (`Whole`), comparisons (`Compare`), and square roots (`Sqrt`, `Root`) |
 | `RattleFloats.Solve.Rat` | Certified reflective `ring` and `lin` solvers over `ℚ` |
 | `RattleFloats.Solve.Real` | Certified reflective `ring` and `lin` solvers over Dedekind reals `ℝ` |
-| `RattleFloats.Tracking`, `Code`, `Tracked`, `Proofs.Tracking`, `Report` | Symbolic rounding-error cancellation & double-double verifier for straight-line `binary64` code |
+| `RattleFloats.Tracking`, `Code`, `Tracked`, `Proofs.Tracking`, `Report` | Symbolic rounding-error cancellation and double-double verifier for straight-line `binary32` or `binary64` code |
+
+## Float formats
+
+The tracking, code, report, and proof modules expose a `For fmt` namespace. Use `binary32` for `f32` kernels and `binary64` for `f64` kernels. The original top-level names remain binary64 aliases, so existing proofs keep their imports and statements. For example, a binary32 literal can be built with `RattleFloats.Code.For binary32.lit`, executed with `RattleFloats.Tracking.For binary32.run`, and checked with `RattleFloats.Proofs.Tracking.For binary32.accurate`. Bounds account for binary32's 24-bit precision, `2^-149` underflow step, and the `2^124` safe operation range.
+
+The direct API smoke tests live in `logic/floats/tests`. They check a concrete binary32 tracked program and the legacy binary64 compatibility path.
 
 ## Reflective solvers (`Solve.Rat` and `Solve.Real`)
 

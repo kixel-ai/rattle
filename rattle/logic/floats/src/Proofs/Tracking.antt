@@ -1,7 +1,27 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The original binary64 interface.
 pub mod For
-from RattleFloats.Ieee use binary64
-pub from RattleFloats.Proofs.Tracking.For binary64 use accurate
+from RattleFloats.Ieee use Float, binary64
+from RattleFloats.Proofs.Polys use count
+from RattleFloats.Tracked use AllGood, AllHold, AllSized, Are, Asks, InRanges, RulesHold, Scale
+from RattleFloats.Tracking use Atom, Claim, Setting, Step, accepts, run
+from reals.Rational.Dec use T
+from reals.Rational.Rat use ℚ
+from reals.Solver.Poly use Expr
+from std.List use List
+from std.Path use ◌≡◌
+
+-- Keep the original binary64 statement, including the opaque names accepts and run.
+pub accurate :
+    (g : Setting) (atoms : List Atom) (es : List Expr) (code : List Step) (cs : List Claim)
+    → T (accepts g atoms es code cs)
+    → (ss : List Scale) (ρ : List ℚ) (xs : List Float) → InRanges g.ranges ss
+    → g.given ≡ count ρ
+    → AllSized ss atoms ρ
+    → RulesHold ρ g.rules
+    → Are ρ es xs
+    → Asks ss code xs
+    → AllGood (run code xs) × AllHold ss ρ (run code xs) cs
+unfolding accepts run
+accurate = For.accurate binary64

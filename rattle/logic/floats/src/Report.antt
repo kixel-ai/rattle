@@ -32,7 +32,6 @@ abbrev distances : Setting → State → List Claim → List ℕ
 distances g st [] = []
 distances g st (c ∷ cs) = whole_part (distance g st c * nat (Nat.◌^◌ 2 80)) ∷ distances g st cs
 
-
 pub mod For (fmt : Format) where
   from RattleFloats.Tracking.For fmt use after
 
@@ -45,7 +44,8 @@ pub mod For (fmt : Format) where
   ]
 
   -- How many steps failed, each atom's size, each register's terms, and each distance times 2 ^ 80.
-  pub report : Setting → List Atom → List Expr → List Step → List Claim → ℕ × List ℕ × List ℕ × List ℕ
+  pub report :
+      Setting → List Atom → List Expr → List Step → List Claim → ℕ × List ℕ × List ℕ × List ℕ
   unfolding tests
   report g atoms es code cs =
       let it = reached g code (start g atoms es) in

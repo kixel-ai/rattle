@@ -8,14 +8,13 @@ from Prim.Native.Nat use suc, zero, ℕ
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, Format
 mod For (fmt : Format) where
-
+from RattleFloats.Proofs.ErrorFree use canonicalize_finite, div-fits
 from RattleFloats.Proofs.ErrorFree.Bounds use headroom, limit
 from RattleFloats.Proofs.Using use zero_good
 from RattleFloats.Support.Numbers use pow_mono
-from RattleFloats.Proofs.ErrorFree use canonicalize_finite, div-fits
 from RattleFloats.Proofs.ErrorFree.For fmt use
-    Good-neg, add_good, fast_sum_exact, fast_sum_leads, in_range,
-    mul_add_good, mul_good, scale_near, sub_good, twice_exact, two_sum_exact
+    Good-neg, add_good, fast_sum_exact, fast_sum_leads, in_range, mul_add_good, mul_good,
+    scale_near, sub_good, twice_exact, two_sum_exact
 from RattleFloats.Proofs.FloatOps use div_val
 from RattleFloats.Proofs.Polys use
     at, at-last, count, count-snoc, monomial, rules-snoc, scoped-new, scoped-suc, value,
@@ -25,8 +24,7 @@ from RattleFloats.Proofs.Weights use
     converted, factor_lem, le-up, monomial_sized, poly_sized, value-split, weight-none,
     weight_nonneg
 from RattleFloats.Solve.Rat use alike, atom, follows, lin, multiple, ring, ◌&◌, ◌✕◌
-from RattleFloats.Tracked use
-    AllHold, AllSized, InRanges, RulesHold, Scale, Sized, values, weight
+from RattleFloats.Tracked use AllHold, AllSized, InRanges, RulesHold, Scale, Sized, values, weight
 from RattleFloats.Tracked.For fmt use AllGood, Are, Ask, Asks, Good
 use RattleFloats.Tracking as Tracking
 from RattleFloats.Tracking use
@@ -38,8 +36,7 @@ from RattleFloats.Tracking.For fmt use
 from RattleFloats.Value use fl, val
 from reals.Rational.Dec use T, and_left, and_right
 from reals.Rational.Rat use abs, inv, leb, nat, neg, ℚ, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌, ◌//◌, ◌≤◌
-from reals.Rational.RatLaws use
-    //_nonneg, leb→≤, mul-inv, mul_nonneg, nat_mono, ℚ_algebra, ≤_trans
+from reals.Rational.RatLaws use //_nonneg, leb→≤, mul-inv, mul_nonneg, nat_mono, ℚ_algebra, ≤_trans
 from reals.Solver.Order use abs-add, abs-mul, abs-neg, abs-≤, abs_nonneg, neg-≤-abs, ≤-abs, ≤_refl
 use reals.Solver.Poly as Poly
 from reals.Solver.Poly use Expr, Monomial, Poly, computed, con, nil, norm, term, var, ⊖, ◌⊕◌, ◌⊗◌
@@ -396,8 +393,7 @@ mod _ (g : Setting) (ss : List Scale) (in_ranges : InRanges g.ranges ss) (ρ₀ 
           roomy _ _ _ twice (subst (λ z. abs z ≤ sized g st [] E) is (plain_size E))
             (leb→≤ _ _ (and_right _ _ t)) in
         let (fine, v) =
-          div_val fmt (r a) (r b) (good a).0 (good b).0 apart
-            (in_range _ (more_room _ room)) in
+          div_val fmt (r a) (r b) (good a).0 (good b).0 apart (in_range _ (more_room _ room)) in
         (((fine, div-fits fmt (r a) (r b)),
             positive _ _ _ _ (//_nonneg _ _) M (size_of p E).0
               (mul_nonneg _ _ (//_nonneg _ _) (covers_one p).0),
@@ -436,8 +432,7 @@ mod _ (g : Setting) (ss : List Scale) (in_ranges : InRanges g.ranges ss) (ρ₀ 
       where
         go : (x f w : ℚ) → x ≤ tiny → 𝟙 ≤ f * w → x ≤ tiny * f * w
         go x f w h k =
-            let V : 𝟘 ≤ tiny = //_nonneg _ _ in
-            lin (h & V ✕ k) (reify atom) unfold follows in tt
+            let V : 𝟘 ≤ tiny = //_nonneg _ _ in lin (h & V ✕ k) (reify atom) unfold follows in tt
     step_near (Tracking.sum_error a b s) p K t k =
         let (G, v) =
           two_sum_exact (r a) (r b) (good a) (good b) (moderate _ _ (holds a) (and_left _ _ t))

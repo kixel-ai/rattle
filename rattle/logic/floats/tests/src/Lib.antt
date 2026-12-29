@@ -1,0 +1,127 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from Prim.Native.Nat use ℕ, ◌^◌
+from RattleFloats.Code use done, fast_sum, product, scale, sum, twice
+from RattleFloats.Ieee use Float, binary32, binary64, of_bits
+from RattleFloats.Code.For binary32 use fused_polynomial, lit, polynomial
+from RattleFloats.Proofs.ErrorFree.For binary32 use in_range, product_exact
+from RattleFloats.Proofs.FloatOps use InRange
+from RattleFloats.Proofs.Tracking.For binary32 use accurate
+from RattleFloats.Report.For binary32 use report
+from RattleFloats.Tracked use AllHold
+from RattleFloats.Tracked.For binary32 use AllGood
+from RattleFloats.Tracking use Atom, Claim, Setting, Step, look, tests
+from RattleFloats.Tracking.For binary32 use accepts, run, zero_float
+from RattleFloats.Value use val
+from reals.Rational.Dec use T
+from reals.Rational.Rat use nat, neg, ℚ, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌//◌
+from reals.Solver.Poly use Expr, con, var, ◌⊕◌, ◌⊗◌
+from std.Bool use false, true
+from std.List use List, [], ◌∷◌
+from std.Path use refl, ◌≡◌
+
+abbrev empty : Setting
+empty = record { ranges = []; rules = []; rounds = 0; given = 0; small = 𝟘 }
+
+-- Binary64 callers need not unfold either the verifier or the execution.
+pub default_run : (code : List Step)
+    → T (RattleFloats.Tracking.accepts empty [] [] code [])
+    → RattleFloats.Tracked.Asks [] code []
+    → RattleFloats.Tracked.AllGood (RattleFloats.Tracking.run code [])
+default_run code t ask =
+    (RattleFloats.Proofs.Tracking.accurate empty [] [] code [] t [] [] [] tt refl tt tt tt ask).0
+
+abbrev claim : Expr → Expr → ℚ → Claim
+claim a b q = record { computed = a; wanted = b; most = q; powers = [] }
+
+-- At a tie the high register rounds to 1. The low register recovers the entire 2^-24.
+abbrev fast : List Step
+fast = (lit 0x3f800000 λ a. lit 0x33800000 λ b. fast_sum [] a b λ _. done) 0
+
+abbrev knuth : List Step
+knuth = (lit 0x33800000 λ a. lit 0x3f800000 λ b. sum a b λ _. done) 0
+
+abbrev exact_sum : List Claim
+exact_sum = [ claim (var 2 ⊕ var 3) (con (𝟙 + 1 // (2 ^ 24))) 𝟘 ]
+
+pub recovered : AllHold [] [] (run fast []) exact_sum × AllHold [] [] (run knuth []) exact_sum
+unfolding tests
+recovered = ((accurate empty [] [] fast exact_sum tt [] [] [] tt refl tt tt tt (refl, tt)).1,
+    (accurate empty [] [] knuth exact_sum tt [] [] [] tt refl tt tt tt (refl, tt)).1)
+
+pub tie :
+    (look zero_float (run fast []) 2 ≡ of_bits binary32 0x3f800000)
+    × (look zero_float (run fast []) 3 ≡ of_bits binary32 0x33800000)
+    × (look zero_float (run knuth []) 3 ≡ of_bits binary32 0x33800000)
+unfolding tests
+tie = (refl, refl, refl)
+
+-- (1 + 2^-23)^2 has a nonzero FMA residual of 2^-46.
+abbrev square : List Step
+square = (lit 0x3f800001 λ a. product a a λ _. done) 0
+
+abbrev x : Float
+x = of_bits binary32 0x3f800001
+
+pub residual :
+    let p = look zero_float (run square []) 1 in
+    let e = look zero_float (run square []) 3 in
+    AllGood (run square [])
+    × (e ≡ of_bits binary32 0x28800000)
+    × (val e ≡ val x * val x + neg (val p))
+unfolding tests
+residual = ((accurate empty [] [] square [] tt [] [] [] tt refl tt tt tt tt).0, refl,
+    (product_exact x x (tt, tt) (tt, tt) tt tt).3)
+
+-- Both Horner schemes approximate 1 + x + x² on [-1, 1].
+abbrev g : Setting
+g = record empty { given = 1 }
+
+abbrev inputs : List Atom
+inputs = [ record { least = 𝟘; most = 𝟙; powers = [] } ]
+
+abbrev coefficients : List ℕ
+coefficients = [ 0x3f800000, 0x3f800000, 0x3f800000 ]
+
+abbrev bound : ℕ → List Claim
+bound i = [ claim (var i) (con 𝟙 ⊕ var 0 ⊕ var 0 ⊗ var 0) (1 // (2 ^ 20)) ]
+
+abbrev fused : List Step
+fused = fused_polynomial 0 coefficients (λ _. done) 1
+
+pub horner :
+    T (accepts g inputs [ var 0 ] (polynomial 0 coefficients (λ _. done) 1) (bound 7))
+    × T (accepts g inputs [ var 0 ] fused (bound 5))
+unfolding tests
+horner = (tt, tt)
+
+-- For antt nf. The first field counts failed steps.
+pub diagnostics : ℕ × List ℕ × List ℕ × List ℕ
+diagnostics = report g inputs [ var 0 ] fused (bound 5)
+
+-- Half the least subnormal rounds to zero. An exact claim must fail.
+abbrev half : List Step
+half = (lit 1 λ a. lit 0x3f000000 λ b. scale a b 1 true λ _. done) 0
+
+abbrev under : ℚ → List Claim
+under q = [ claim (var 2) (con (1 // (2 ^ 150))) q ]
+
+pub subnormal :
+    (look zero_float (run half []) 2 ≡ zero_float)
+    × T (accepts empty [] [] half (under (1 // (2 ^ 149))))
+    × (accepts empty [] [] half (under 𝟘) ≡ false)
+unfolding tests
+subnormal = (refl, tt, refl)
+
+pub range_edge : InRange binary32 (nat (2 ^ 124))
+unfolding tests
+range_edge = in_range (nat (2 ^ 124)) tt
+
+-- Reject overflow, infinity, and a finite literal that cannot be represented in binary32.
+pub refused :
+    (accepts empty [] [] ((lit 0x7f000000 λ a. twice a λ _. done) 0) [] ≡ false)
+    × (accepts empty [] [] (lit 0x7f800000 (λ _. done) 0) [] ≡ false)
+    × (accepts empty [] [] [ Step.literal (of_bits binary64 0x3ff0000000000001) ] [] ≡ false)
+unfolding tests
+refused = (refl, refl, refl)

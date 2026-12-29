@@ -69,6 +69,7 @@ theorem --trial --only main
 
 echo 'fn helper() -> u8 ensures { result ≡ unknown } { 7 } fn main() -> u8 { helper() } fn other() {}' > "$work/app.rt"
 refused 'needs `--trial`' theorem --only main
+refused 'unknown' theorem
 mv "$work/errors" "$work/expected"
 refused 'unknown' theorem --trial --only main
 cmp "$work/errors" "$work/expected"

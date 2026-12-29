@@ -13,8 +13,10 @@ cd "$1"
 # step STEP CRATE ARGUMENT...
 step() {
     local options=()
-    case $1 in link | logic) ;; *) [[ " ${*:3} " == *" --library-crates "* ]] || options=(--library-crates core) ;; esac
-    "$rattle" "$1" --crate-name "$2" "${options[@]}" --output "$2.$1" "${@:3}"
+    case $1 in logic | link | imports | export | interpret) ;; *) [[ " ${*:3} " == *" --library-crates "* ]] || options=(--library-crates core) ;; esac
+    [[ " ${*:3} " == *" --output "* ]] || options+=(--output "$2.$1")
+    [[ " ${*:3} " == *" --crate-name "* ]] || options+=(--crate-name "$2")
+    "$rattle" "$1" "${options[@]}" "${@:3}"
 }
 
 # refuses MESSAGE STEP ARGUMENT...
@@ -66,6 +68,7 @@ done
 for option in '--feature ap/x' '--env ap/X=1' '--no-debug-assertions ap' '--edition ap/2021'; do
     refuses "isn't a crate of this build" build --unproved $option "core=$core" app=app.rt,core
 done
+rm app.object app.link
 for option in '--feature ap/x' '--env ap/X=1' '--no-debug-assertions ap' '--edition ap/2021'; do
     for step in interface codegen-interface shims mir expand bodies test-list 'object --baseline'; do
         refuses "this step's crate is \`app\`" $step $option app.rt
@@ -85,8 +88,8 @@ for words in 'interpret --threads 1' 'export --threads 1' 'link --unproved --sea
 done
 
 # Of two values, neither is ignored.
-for words in 'mir --output x' 'mir --crate-name x' 'mir --max-type-depth 9 --max-type-depth 9' \
-    'verdict --processor x86-64 --processor x86-64' 'object -O3 --profile x --profile x' \
+for words in 'mir --output x --output x' 'mir --crate-name x --crate-name x' 'mir --max-type-depth 9 --max-type-depth 9' \
+    'verdict --processor x86-64-v3 --processor x86-64-v3' 'object -O3 --profile x --profile x' \
     'theorem --max-proof-steps 9 --max-proof-steps 9'; do
     refuses 'only once' $words
 done
@@ -119,7 +122,6 @@ refuses 'would overwrite' logic --logic-hashes core.rtc --output core.rtc
 refuses 'both outputs' interface --codegen-output core.rtc --output core.rtc app.rt
 refuses 'both outputs' bodies --export-output app.rtg --output app.rtg app.rt
 refuses 'would overwrite' bodies --interface app.rtg --export-output app.rtg app.rt
-rm app.object
 refuses 'would overwrite' object -O3 --profile core.rtc --output core.rtc app.rt
 cmp core.rtc core.codegen-interface
 

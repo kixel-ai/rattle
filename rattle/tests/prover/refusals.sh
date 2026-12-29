@@ -14,7 +14,8 @@ run() {
   local options
   choose_options "$1" app
   [[ $is_hashed ]] || options+=($(unhashed "$1"))
-  "$RATTLE" "$1" --crate-name app "${options[@]}" --output "$work/$1" "${logic[@]}" --logic-hashes "$hashes" "${@:2}"
+  [[ $1 == expand ]] || options+=("${logic[@]}" --logic-hashes "$hashes")
+  "$RATTLE" "$1" --crate-name app "${options[@]}" --output "$work/$1" "${@:2}"
 }
 
 step() {

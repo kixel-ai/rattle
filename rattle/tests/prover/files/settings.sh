@@ -46,7 +46,7 @@ program() {
 echo 'fn main() -> u8 { 7 }' > "$work/app.rt"
 share u16
 mkdir "$work/other"
-cp "$work"/lib.contracts.* "$work/other"
+cp "$work"/lib.contracts.{below,layouts} "$work/other"
 share u8
 proving_step theorem lib "$work/lib.rt" "${contracts[@]}" --sliced "${tactic[@]}"
 program
@@ -92,7 +92,7 @@ verdict() {
   proving_step verdict app "$work"/{lib,app}.theorem "$@"
 }
 refused "doesn't take \`--unproved-module\`" verdict --unproved-module rest
-for option in -O3 '--stack-size 65536' '--fuel 1' --notes --baseline; do
+for option in "--bodies $work/bodies" -O3 '--stack-size 65536' '--fuel 1' --notes --baseline; do
   refused "doesn't take" verdict --mir $option
 done
 refused 'an option names `lob`' verdict --env lob/MODE=1

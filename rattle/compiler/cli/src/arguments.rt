@@ -442,8 +442,10 @@ impl<'a> Arguments<'a> {
                     | "--spec" | "--unproved-module" | "--if-io-tests"),
             Step::Typing => usual || reader || matches!(option, "--contracts" | "--sliced"),
             Step::Verdict => usual || reader
-                || matches!(option, "--processor" | "--bodies" | "--mir")
-                || !self.writes_mir && (compile || link || option == "--if-io-tests" && self.image.is_none()),
+                || matches!(option, "--processor" | "--mir")
+                || !self.writes_mir && (compile || link
+                    || option == "--bodies" && !matches!(self.level(), Level::Baseline)
+                    || option == "--if-io-tests" && self.image.is_none()),
         }
     }
 

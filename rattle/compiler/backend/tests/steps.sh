@@ -14,7 +14,8 @@ cd "$1"
 step() {
     local options=()
     case $1 in link | imports | export | interpret) ;; *) options=(--library-crates core) ;; esac
-    "$rattle" "$1" --crate-name "$2" "${options[@]}" --output "$2.$1" "${@:3}"
+    [[ " ${*:3} " == *" --output "* ]] || options+=(--output "$2.$1")
+    "$rattle" "$1" --crate-name "$2" "${options[@]}" "${@:3}"
 }
 
 # refuses MESSAGE STEP CRATE ARGUMENT...

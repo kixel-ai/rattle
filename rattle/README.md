@@ -63,7 +63,7 @@ This builds AnTT with Cargo, uses AnTT to build a first compiler, and then rebui
 
 For local, unproved iteration after a compiler edit, run `./bootstrap.sh --dev` to build `build/rattle-dev` from the existing `build/rattle` seed. See [the development bootstrap report](docs/bootstrap-spike.md) for its cache and trust boundaries.
 
-On a trusted single-user host, set RATTLE_COMPILER_CACHE to an external directory to let rattle-proofs reuse a verified build/rattle from another worktree. The cache is strictly opt-in. bootstrap.sh publishes an entry only after stages 4 and 5 compare byte-for-byte, keyed by the AnTT, compiler, logic, and image inputs with a SHA-256 sidecar for corruption detection. Do not use a shared or untrusted cache, since this setting controls which local compiler binary is copied into the worktree.
+On a trusted single-user host, set `RATTLE_COMPILER_CACHE` to an external directory to let `rattle-proofs` reuse a verified `build/rattle` from another worktree. The cache is strictly opt-in. `bootstrap.sh` publishes an entry only after stages 4 and 5 compare byte-for-byte, keyed by the AnTT, compiler, logic, and image inputs with a SHA-256 sidecar for corruption detection. Do not use a shared or untrusted cache, since this setting controls which local compiler binary is copied into the worktree.
 
 ## Testing
 

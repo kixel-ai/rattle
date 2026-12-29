@@ -34,7 +34,7 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ enforce compiler/AnTT freshness mechan
 
 - [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](/quest/m2/fail-closed-rattle-cli-and-tracking.md) - sibling CLI fail-closed quest
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` also edits `steps.sh` and `build-static.sh`
-- [Fast compiler rebuilds and the AnTT boundary](/rattle/docs/bootstrap-spike.md) - open PR `#81` explores fast 2-stage dev rebuilds over the same bootstrap scripts
+- [Fast compiler rebuilds and the AnTT boundary](/rattle/docs/bootstrap-spike.md) - measures direct rebuilds using the same bootstrap scripts
 
 ## Hosts
 

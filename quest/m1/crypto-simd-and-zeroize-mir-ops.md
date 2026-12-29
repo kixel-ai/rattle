@@ -33,7 +33,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ add portable AES/SHA-512 MIR
 
 - [mir2llvm & mir2rs: lower new Rattle MIR ops (codec SIMD, AES/SHA-512, zeroize_bytes, Relaxed/RMW atomics)](https://github.com/kixel-ai/rattle2/issues/596) - companion `rattle2` AES-NI/ARMv8-Crypto/SHA-512/`memset_explicit` lowering
 - [Add codec SIMD MIR ops and safe core::simd masked load/store wrappers](/quest/m1/codec-simd-mir-ops.md) - sibling `m1` MIR-op quest
-- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](/quest/m4/proved-stdlib-contracts-and-condvar-timeout.md) - complementary stdlib contracts (defers unmodeled `volatile` `#1773`)
 
 ## Hosts
 

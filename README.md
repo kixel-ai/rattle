@@ -1,9 +1,9 @@
 # Rattle
 
-Research preview. Not maintained and not accepting contributions.
+Actively maintained fork (`kixel-ai/rattle`) of frozen upstream `anthropics/rattle` (`3237c1496`). See [VISION.md](VISION.md) for direction, [AGENTS.md](AGENTS.md) for build and verification gates, and [quest/README.md](quest/README.md) for the active roadmap.
 
 > [!WARNING]
-> Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code.
+> Rattle is not externally security audited, so it should not be used for deployment or verification of untrusted or malicious code (see [the threat model](rattle/docs/THREAT_MODEL.md)).
 
 Rattle is a Rust-like, dependently-typed language with the following goals:
 

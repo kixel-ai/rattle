@@ -1,6 +1,6 @@
 # AnTT
 
-Research preview. Not maintained and not accepting contributions.
+Actively maintained in `kixel-ai/rattle` (forked from frozen upstream `anthropics/rattle` `3237c1496`). See [VISION.md](../VISION.md) and [AGENTS.md](../AGENTS.md) for fork direction and verification gates.
 
 Copyright 2026 Anthropic PBC
 

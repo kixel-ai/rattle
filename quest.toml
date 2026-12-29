@@ -5,6 +5,7 @@
 
 [repo]
 ci = false
+decisions = "orchestrator"
 
 [tests.quest-check]
 tier = "gate"
@@ -24,6 +25,7 @@ paths = [
   "antt/kernels/**",
   "antt/Cargo.*",
   "antt/lib/**",
+  "antt/third_party/**/*.antt",
   "antt/port/seplogic/**",
   "antt/port/collections/**",
   "antt/port/cubical/**",
@@ -43,6 +45,8 @@ cargo test --release --config profile.release.lto=false --config profile.release
 cargo build --release --config profile.release.lto=false --config profile.release.codegen-units=16 -p antt
 "$CARGO_TARGET_DIR/release/antt" check ../antt/lib
 "$CARGO_TARGET_DIR/release/antt" check ../antt/lib/reals
+"$CARGO_TARGET_DIR/release/antt" check ../antt/lib/solver
+"$CARGO_TARGET_DIR/release/antt" check ../antt/lib/solver/examples
 "$CARGO_TARGET_DIR/release/antt" check ../antt/port/seplogic
 '''
 

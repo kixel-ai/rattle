@@ -23,6 +23,13 @@ normal five-stage bootstrap, stage 4/5 byte comparison and full proof gates.
 The reference implementation, bootstrap proofs and AnTT overflow checks are
 unchanged. Neither the dev binary nor its local cache is evidence of a proof.
 
+To exercise a dev compiler explicitly, select the manual Bazel target. The
+default `//bazel:rattle` flag still points at the landing compiler.
+
+```sh
+bazel build --//bazel:rattle=//:development //library/core
+```
+
 ## Measurements
 
 Shared x86-64 Linux host, 2026-12-28. The build trials used eight CPUs by
@@ -45,6 +52,12 @@ compiler stamp in a fresh interface. Edits near the bottom of the graph can
 invalidate all crates. The initial compiler trial met the ten-minute target.
 The AnTT edit missed two minutes even before proving. Cargo spent 392 s on
 the CLI and 369 s on the image, compiling the elaborator twice.
+
+No worker or shared-library rebuild was measured after the AnTT edit. The
+static image alone spent 369–392 seconds compiling in that trial, so a design
+that still rebuilds the image cannot meet two minutes. The worker and library
+probe below measured request overhead only and does not establish a decoupled
+rebuild-and-reprove turnaround.
 
 ### Proving core
 

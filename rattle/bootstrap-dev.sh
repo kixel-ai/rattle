@@ -11,17 +11,10 @@ caller_dir=$(pwd -P)
 resolve_existing() {
   case $1 in /*) realpath -- "$1" ;; *) realpath -- "$caller_dir/$1" ;; esac
 }
-resolve_output() {
-  local path=$1
-  case $path in /*) ;; *) path=$caller_dir/$path ;; esac
-  mkdir -p "$(dirname "$path")"
-  printf '%s/%s\n' "$(cd "$(dirname "$path")" && pwd)" "$(basename "$path")"
-}
 case $# in
   0) output=$script_dir/build/rattle-dev; seed=$script_dir/build/rattle ;;
   1) output=$script_dir/build/rattle-dev; seed=$(resolve_existing "$1") ;;
-  2) output=$(resolve_output "$1"); seed=$(resolve_existing "$2") ;;
-  *) echo "usage: $0 [SEED | OUTPUT SEED]" >&2; exit 2 ;;
+  *) echo "usage: $0 [SEED]" >&2; exit 2 ;;
 esac
 [ -f "$seed" ] && [ -x "$seed" ] || { echo "error: no executable seed at $seed" >&2; exit 1; }
 cd "$script_dir"
@@ -44,11 +37,20 @@ bootstrap/mounts/generate.sh
 # One compiler invocation at a time, regardless of the machine's core count. Reuse only
 # complete outputs of the same seed, scripts, crate sources and transitive dependencies.
 common=$(sha256sum "$seed" bootstrap-dev.sh bootstrap/steps.sh bootstrap/mounts/generate.sh)
-generated=$(find build/compiler build/mounts build/x86-model build/call-table -type f -print0 2>/dev/null |
-  sort -z | xargs -0 -r sha256sum)
 cache=build/dev-cache
 mkdir -p "$cache"
 declare -A keys
+store_crate() {
+  local id=$1 file
+  rm -f "$cache/$id.inputs"
+  for file in "${files[@]}" "$id.outputs"; do
+    cp "$work/$file" "$cache/$file.new"
+  done
+  for file in "${files[@]}" "$id.outputs"; do
+    mv -T "$cache/$file.new" "$cache/$file"
+  done
+  mv -T "$work/$id.inputs" "$cache/$id.inputs"
+}
 labels=$(crates compiler/cli/rattle)
 for crate in $labels; do
   id=$(name "$crate")
@@ -56,7 +58,7 @@ for crate in $labels; do
   [ -f "$src" ] || { echo "error: missing or ambiguous root for $crate" >&2; exit 1; }
   deps=$(dependencies "$crate")
   key=$({
-    printf '%s\n' "$common" "$generated" "$crate" "$src"
+    printf '%s\n' "$common" "$crate" "$src"
     for dep in $deps; do echo "$dep ${keys[$dep]}"; done
     find -L "${src%/*}" -type f -print0 | sort -z | xargs -0 -r sha256sum
   } | sha256sum)
@@ -72,6 +74,8 @@ for crate in $labels; do
     source_step "$seed" "$work" "$crate" object
     (cd "$work" && require_plain_files "${files[@]}" &&
       sha256sum "${files[@]}" > "$id.outputs" && echo "$key" > "$id.inputs")
+    store_crate "$id"
+    cp "${files[@]/#/$cache/}" "$work/"
   fi
 done
 source_step "$seed" "$work" compiler/antt shims
@@ -97,6 +101,5 @@ for inputs in "$work"/*.inputs; do
   mv "$work/$id".{interface,codegen-interface,object,outputs} "$cache/"
   mv "$inputs" "$cache/"
 done
-mkdir -p "$(dirname "$output")"
-mv -T "$work/rattle" "$output"
-echo "Built $output (unproved). Use bootstrap.sh for landing."
+mv -T "$work/rattle" build/rattle-dev
+echo 'Built build/rattle-dev (unproved). Use bootstrap.sh for landing.'

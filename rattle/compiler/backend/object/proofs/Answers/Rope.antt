@@ -29,32 +29,8 @@ pub rope-impl-Clone-for-Rope-clone-returns : goal.rope-impl-Clone-for-Rope-clone
 rope-impl-Clone-for-Rope-clone-returns known =
     let restated-0 = bridge.copied known.clone.ensures.value in grind_qf
 
-pub rope-impl-Encode-for-Rope-decode-returns-in_err-read_list :
-    goal.rope-impl-Encode-for-Rope-decode-returns-in_err-read_list-goal
-rope-impl-Encode-for-Rope-decode-returns-in_err-read_list known = grind formats
-
-pub rope-impl-Encode-for-Rope-decode-returns : goal.rope-impl-Encode-for-Rope-decode-returns-goal
-rope-impl-Encode-for-Rope-decode-returns known = grind formats
-
-pub rope-impl-Encode-for-Rope-encode-returns : goal.rope-impl-Encode-for-Rope-encode-returns-goal
-rope-impl-Encode-for-Rope-encode-returns known = grind formats
-
-pub rope-impl-Encode-for-Run-decode-returns-in_err-read_long_bytes :
-    goal.rope-impl-Encode-for-Run-decode-returns-in_err-read_long_bytes-goal
-rope-impl-Encode-for-Run-decode-returns-in_err-read_long_bytes known = grind formats
-
-pub rope-impl-Encode-for-Run-decode-returns-in_err-zeros :
-    goal.rope-impl-Encode-for-Run-decode-returns-in_err-zeros-goal
-rope-impl-Encode-for-Run-decode-returns-in_err-zeros known = grind formats
-
 pub rope-impl-Encode-for-Run-decode-returns : goal.rope-impl-Encode-for-Run-decode-returns-goal
 rope-impl-Encode-for-Run-decode-returns known = grind (usual, formats)
-
-pub rope-impl-Encode-for-Run-encode-returns : goal.rope-impl-Encode-for-Run-encode-returns-goal
-rope-impl-Encode-for-Run-encode-returns known = grind formats
-
-pub rope-impl-RopeBuilder-push-returns : goal.rope-impl-RopeBuilder-push-returns-goal
-rope-impl-RopeBuilder-push-returns known = grind (usual, common_steps)
 
 pub rope-impl-RopeBuilder-push_after_zeros-returns :
     goal.rope-impl-RopeBuilder-push_after_zeros-returns-goal
@@ -67,13 +43,6 @@ rope-impl-RopeBuilder-push_after_zeros-returns known = elim known.if-zeros-lt64.
 
 pub rope-impl-RopeBuilder-push_zeros-returns : goal.rope-impl-RopeBuilder-push_zeros-returns-goal
 rope-impl-RopeBuilder-push_zeros-returns known = grind (append_assoc, replicate-append-replicate)
-
-pub rope-impl-Rope-append-invariant_of-self : goal.rope-impl-Rope-append-invariant_of-self-goal
-rope-impl-Rope-append-invariant_of-self known = grind (usual, common_steps)
-
-pub rope-impl-Rope-append-returns-clause-bytes :
-    goal.rope-impl-Rope-append-returns-clause-bytes-goal
-rope-impl-Rope-append-returns-clause-bytes known = grind (usual, common_steps)
 
 pub rope-impl-Rope-extend-loop-run-init : goal.rope-impl-Rope-extend-loop-run-init-goal
 rope-impl-Rope-extend-loop-run-init known = record {
@@ -114,12 +83,6 @@ rope-impl-Rope-from_vec-returns known = search bounds
 pub rope-impl-Rope-push-returns : goal.rope-impl-Rope-push-returns-goal
 rope-impl-Rope-push-returns known = search bounds
 
-pub rope-impl-Rope-push_run-invariant_of-self : goal.rope-impl-Rope-push_run-invariant_of-self-goal
-rope-impl-Rope-push_run-invariant_of-self known = grind (usual, common_steps)
-
-pub rope-impl-Rope-push_run-returns : goal.rope-impl-Rope-push_run-returns-goal
-rope-impl-Rope-push_run-returns known = grind (usual, common_steps)
-
 pub rope-impl-Rope-write_to-loop-run-init : goal.rope-impl-Rope-write_to-loop-run-init-goal
 rope-impl-Rope-write_to-loop-run-init known = record {
   index = 0;
@@ -139,9 +102,6 @@ rope-impl-Rope-write_to-loop-run-preserved known =
     let run-item = loops.counted_item run-loop run-same run-steps known.in-Some.field-0.now in
     loops.counted_step run-loop run-steps (grind (usual, common_steps))
 
-pub rope-impl-Rope-write_to-returns : goal.rope-impl-Rope-write_to-returns-goal
-rope-impl-Rope-write_to-returns known = grind (usual, common_steps)
-
 pub rope-impl-Rope-zeros-invariant_of-result : goal.rope-impl-Rope-zeros-invariant_of-result-goal
 rope-impl-Rope-zeros-invariant_of-result known = search bounds
 
@@ -150,10 +110,6 @@ rope-impl-Rope-zeros-returns known = search bounds
 
 pub rope-impl-Run-new-invariant_of-result : goal.rope-impl-Run-new-invariant_of-result-goal
 rope-impl-Run-new-invariant_of-result known = grind (usual, elements)
-
-pub rope-impl-Run-parts-returns-clause-in_range :
-    goal.rope-impl-Run-parts-returns-clause-in_range-goal
-rope-impl-Run-parts-returns-clause-in_range known = grind (usual, common_steps)
 
 pub rope-impl-Run-write_to-returns : goal.rope-impl-Run-write_to-returns-goal
 rope-impl-Run-write_to-returns known = grind (append_assoc,

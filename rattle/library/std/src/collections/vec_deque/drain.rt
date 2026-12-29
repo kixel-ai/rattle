@@ -138,6 +138,7 @@ impl<T> Iterator for Drain<'_, T> {
 
     ghost next_gives = { specs.vec.Drains specs.iter.YieldsFirst };
     ghost remaining = { specs.vec.drained_from_first };
+    ghost size_hint_gives = { λ it hint. hint ≡ ((length it.left), Some (length it.left)) };
 
     #[inline]
     fn next(&mut self) -> Option<T> {

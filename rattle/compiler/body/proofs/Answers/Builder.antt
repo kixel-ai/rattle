@@ -191,10 +191,6 @@ pub builder-impl-Builder-add_flag-returns-clause-keeps :
     goal.builder-impl-Builder-add_flag-returns-clause-keeps-goal
 builder-impl-Builder-add_flag-returns-clause-keeps known = search bounds
 
-pub builder-impl-Builder-add_flag-returns-clause-ranged :
-    goal.builder-impl-Builder-add_flag-returns-clause-ranged-goal
-builder-impl-Builder-add_flag-returns-clause-ranged known = grind (usual, elements)
-
 pub builder-impl-Builder-add_flag-returns-clause-extends :
     goal.builder-impl-Builder-add_flag-returns-clause-extends-goal
 builder-impl-Builder-add_flag-returns-clause-extends known = elim known.if-is_none.branch [
@@ -323,10 +319,6 @@ builder-impl-Builder-begin_arm-returns-clause-progress known =
     rw (known.end-self, known.push.ensures.value, ← is_empty)
       (is_armed _ _ _ (handles known.args.self.old.tables) _
         known.ranges.self-invariant.is_building.has_points _ known.next_point.ensures.value)
-
-pub builder-impl-Builder-begin_arm-returns-clause-ranged :
-    goal.builder-impl-Builder-begin_arm-returns-clause-ranged-goal
-builder-impl-Builder-begin_arm-returns-clause-ranged known = grind (usual, common_steps)
 
 pub builder-impl-Builder-begin_arm-returns-clause-extends :
     goal.builder-impl-Builder-begin_arm-returns-clause-extends-goal
@@ -576,10 +568,6 @@ builder-impl-Builder-declare-invariant_of-self known =
       has_few_points = known.ranges.self-invariant.has_few_points;
     }
 
-pub builder-impl-Builder-declare-returns-clause-ranged :
-    goal.builder-impl-Builder-declare-returns-clause-ranged-goal
-builder-impl-Builder-declare-returns-clause-ranged known = grind (usual, common_steps)
-
 pub builder-impl-Builder-declare-returns-clause-extends :
     goal.builder-impl-Builder-declare-returns-clause-extends-goal
 builder-impl-Builder-declare-returns-clause-extends known = bridge.but known.args.self.new (
@@ -691,17 +679,9 @@ builder-impl-Builder-place_of-returns-clause-holds known = λ _ world it agrees.
       let is_it : own.root ≡ known.args.variable = same_root ∙ λ i. record { field-0 = root i } in
       rw (← is_it) (path_of_root world it _ own is_there (same_from ∙ from))
 
-pub builder-impl-Builder-recycle-invariant_of-self :
-    goal.builder-impl-Builder-recycle-invariant_of-self-goal
-builder-impl-Builder-recycle-invariant_of-self known = grind (usual, common_steps)
-
 pub builder-impl-Builder-recycle-returns-clause-extends :
     goal.builder-impl-Builder-recycle-returns-clause-extends-goal
 builder-impl-Builder-recycle-returns-clause-extends known = search bounds
-
-pub builder-impl-Builder-require_move-returns-clause-ranged :
-    goal.builder-impl-Builder-require_move-returns-clause-ranged-goal
-builder-impl-Builder-require_move-returns-clause-ranged known = grind (usual, common_steps)
 
 pub builder-impl-Builder-require_move-returns-clause-extends :
     goal.builder-impl-Builder-require_move-returns-clause-extends-goal
@@ -716,10 +696,6 @@ builder-impl-Builder-restart-returns-clause-progress known = bridge.but known.ar
             (simp known.end-self at
               (bridge.beside known.args.self.new known.clear.ensures.value)).0)),
         refl))
-
-pub builder-impl-Builder-root_of-returns-clause-has :
-    goal.builder-impl-Builder-root_of-returns-clause-has-goal
-builder-impl-Builder-root_of-returns-clause-has known = grind (usual, elements)
 
 pub builder-impl-Builder-write-invariant_of-self :
     goal.builder-impl-Builder-write-invariant_of-self-goal
@@ -746,10 +722,6 @@ builder-impl-Builder-write-invariant_of-self known =
       has_few_points = omega;
     }
 
-pub builder-impl-Builder-write-returns-clause-adds :
-    goal.builder-impl-Builder-write-returns-clause-adds-goal
-builder-impl-Builder-write-returns-clause-adds known = grind (usual, common_steps)
-
 pub builder-impl-Builder-write-returns-clause-progress :
     goal.builder-impl-Builder-write-returns-clause-progress-goal
 builder-impl-Builder-write-returns-clause-progress known =
@@ -757,10 +729,6 @@ builder-impl-Builder-write-returns-clause-progress known =
       (is_written _ _ _ (handles known.args.self.old.tables) _
         known.ranges.self-invariant.is_building.has_points _
         (plain_is_no_await known.args.statement known.requires))
-
-pub builder-impl-Builder-write-returns-clause-ranged :
-    goal.builder-impl-Builder-write-returns-clause-ranged-goal
-builder-impl-Builder-write-returns-clause-ranged known = grind (usual, common_steps)
 
 pub builder-impl-Builder-write-returns-clause-led :
     goal.builder-impl-Builder-write-returns-clause-led-goal

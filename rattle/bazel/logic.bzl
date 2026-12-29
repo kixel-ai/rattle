@@ -46,13 +46,14 @@ def _logic_impl(ctx):
     for name, files in libraries.items():
         folder = roots[name].dirname
         paths = " ".join([file.path.removeprefix(folder + "/") for file in files])
-        lines.append("bash %s %s '%s' %s" % (ctx.file._script.path, name, folder.replace("'", "'\\''"), paths))
+        lines.append("/bin/bash %s %s '%s' %s" % (ctx.file._script.path, name, folder.replace("'", "'\\''"), paths))
 
     hashes = ctx.actions.declare_file(ctx.label.name + ".hashes")
     ctx.actions.run_shell(
         command = "set -e\nexec > %s\n%s" % (hashes.path, "\n".join(lines)),
         inputs = [ctx.file._script] + earlier + sources,
         outputs = [hashes],
+        env = {"PATH": "/usr/bin:/bin"},
     )
     info = LogicInfo(
         bases = base.bases + earlier if base else [],

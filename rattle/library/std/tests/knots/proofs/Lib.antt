@@ -3,3 +3,16 @@
 
 mod proofs {𝓁} where
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+-- A RefCell can lend its last reader, and a further reader would overflow the count.
+from Prim.Native.Nat use ◌+◌, ◌≤◌
+from Rattle.core.specs.Cells.RefCell {𝓁} use max_readers, reader_room
+from native.Bool use leb
+from std.Bool use false
+from std.Path use ◌≡◌
+
+pub last_reader : leb max_readers 2147483646 ≡ false
+last_reader = (reader_room 2147483646).1 (omega only)
+
+pub no_further_reader : leb max_readers 2147483647 ≡ false → 1 ≤ 0
+no_further_reader room = omega ((reader_room 2147483647).0 room)

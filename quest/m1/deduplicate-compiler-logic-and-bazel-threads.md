@@ -4,7 +4,7 @@
 
 Eliminate 3x redundant AnTT checking of `front_logic` (11 libraries) and 2x checking of `backend_logic`'s x86-model libraries (9 libraries) in [`rattle/compiler/BUILD.bazel`](/rattle/compiler/BUILD.bazel), use `cp --reflink=auto -RL` in [`rattle/bazel/proofs.bzl`](/rattle/bazel/proofs.bzl) for zero-copy CoW on reflink filesystems while keeping plain files, align Bazel `cpu:` reservations with actual `--threads` flags (eliminating 2.4x–12x thread oversubscription and applying `_LARGE_THEOREM_THREADS` to large/high-memory compiler targets), add an opt-in flag to lower `_RESERVED_LIBRARY_PERCENT` on high-RAM hosts while keeping the 135% default for 16 GiB machines, and remove counterproductive `GLIBC_TUNABLES` in [`rattle/bazel/malloc.bzl`](/rattle/bazel/malloc.bzl).
 
-Non-goals: changing compiler or AnTT proof semantics, eliding per-step `*.cache` directories (owned by [`/quest/m1/bound-bazel-output-footprint.md`](/quest/m1/bound-bazel-output-footprint.md)), adding Bazel `--batch` / `--local_ram_resources` or `resources:memory` on non-prover actions (owned by [`/quest/m1/bound-build-memory.md`](/quest/m1/bound-build-memory.md)), or modifying `rattle/build/rattle` (pure Bazel/Starlark change requiring zero compiler bootstrap).
+Non-goals: changing compiler or AnTT proof semantics, eliding per-step `*.cache` directories (owned by [Bound Bazel output base footprint](https://github.com/kixel-ai/rattle/issues/60)), adding Bazel `--batch` / `--local_ram_resources` or `resources:memory` on non-prover actions (owned by [`/quest/m1/bound-build-memory.md`](/quest/m1/bound-build-memory.md)), or modifying `rattle/build/rattle` (pure Bazel/Starlark change requiring zero compiler bootstrap).
 
 ## Plan
 
@@ -28,7 +28,6 @@ Non-goals: changing compiler or AnTT proof semantics, eliding per-step `*.cache`
 ## Related
 
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` also touches `rattle/bazel/proofs.bzl` and `rattle/bazel/rules.bzl`; coordinate cleanly
-- [Bound Bazel output base footprint and avoid custom /tmp output roots](/quest/m1/bound-bazel-output-footprint.md) - sibling Bazel disk-footprint quest (`#60`) also touching `rattle/bazel/proofs.bzl` and `rattle/bazel/BUILD.bazel`
 - [Bound antt-facade verification threads and eliminate write-time RSS doubling](/quest/m1/bound-antt-facade-threads-and-write-rss.md) - bounds per-interface `look_for_damage()` OS threads inside `rattle` itself
 
 ## Hosts

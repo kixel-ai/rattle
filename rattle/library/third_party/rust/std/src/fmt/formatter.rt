@@ -182,7 +182,7 @@ impl<'a, W> Formatter<'a, W> {
     pub fn write_fmt<A: Drop>(&mut self, arguments: A) -> Result
     where
         W: Takes<A>,
-        ensures passes { W-Takes.is_faithful arguments ≡ true → specs.fmt.Passes W-Write.failed self.old self.new result }
+        ensures passes { specs.fmt.Passes W-Write.failed self.old self.new result }
         ensures shows {
             specs.fmt.is_stated (W-Takes.shows arguments) ≡ true
               → specs.fmt.WritesSome W-Write.written W-Write.failed (specs.fmt.Fits (W-Takes.shows arguments))
@@ -235,7 +235,8 @@ impl<W: Write> Formatter<'_, W> {
     }
 
     pub(crate) fn call_fmt<T: Display>(&mut self, value: &T) -> Result
-        ensures {
+        ensures passes { specs.fmt.Passes W-Write.failed self.old self.new result }
+        ensures shows {
             specs.fmt.is_stated (T-Display.shows value.now) ≡ true
               → specs.fmt.WritesSome W-Write.written W-Write.failed (specs.fmt.Fits (T-Display.shows value.now))
                   self.old self.new result

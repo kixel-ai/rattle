@@ -7,42 +7,62 @@ mod Derived {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ
 use Rattle.std.crate.needs {𝓁} as needs
 from Rattle.std.crate.proofs.Text.Debug {𝓁} use Wrote, wrote_in, wrote_out
-from Rattle.std.specs.Debug use Pushes, ShowsAny, Told, done, just
-from Rattle.std.specs.Fmt use Formatter, Text, join
+from Rattle.std.specs.Debug use Giving, Pushes, ShowsAny, Stated, Told, done, just
+from Rattle.std.specs.Fmt use Formatter, Passes, Text, is_ok, join
 from Rattle.std.specs.Lemmas.Debug use shows_then
 from Rattle.std.specs.Lemmas.Fmt use writes_some
 from RattleGenerated.Prelude use Result
-from std.Bool use true
+from std.Bool use false, true
 from std.List use List, [], append-nil, append_assoc, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use refl, ◌∙◌, ◌≡◌
 
-field_of : {Error : Type 0} {so_far result outcome : Result (Unit {0}) Error} {lead : List ℕ} (shown : Option Text)
+field_adds : {Error : Type 0} {result outcome : Result (Unit {0}) Error} {lead : List ℕ} (shown : Option Text)
     (start second third end : Formatter (List ℕ))
     → Pushes lead start second
     → ShowsAny shown second outcome third
     → (end.out.new ≡ third.out.new) × (third.is_plain ≡ true → end ≡ third)
     → result ≡ outcome
+    → ShowsAny (join (just lead) shown) start result end
+field_adds none _ _ _ _ _ _ _ _ = tt
+field_adds {outcome} {lead} (some text) start second third _ led shows (kept, idle) same =
+    let (passes, writes) = shows_then _ text start second third done outcome (writes_some lead led refl) shows in
+    rw same (λ says. (kept ∙ (passes says).0, (passes says).1),
+      λ says plain ok. let it = writes says plain ok in rw (idle it.0) it)
+
+-- What a field's `fmt` gives, in the words of its `shows`.
+shown_by : {A Error : Type 0} {gives : Giving A Error} (shows : Stated gives) {it : A}
+    {before after : Formatter (List ℕ)} {result : Result (Unit {0}) Error}
+    → gives it before result after × Passes (λ _. some false) before after result
+    → ShowsAny (shows.text it) before result after × Passes (λ _. some false) before after result
+shown_by shows (gave, passes) = (shows.fits _ _ _ _ gave, passes)
+
+field_of : {Error : Type 0} {so_far result outcome : Result (Unit {0}) Error} {lead : List ℕ} (shown : Option Text)
+    (start second third end : Formatter (List ℕ))
+    → Pushes lead start second
+    → ShowsAny shown second outcome third × Passes (λ _. some false) second third outcome
+    → (end.out.new ≡ third.out.new) × (third.is_plain ≡ true → end ≡ third)
+    → result ≡ outcome
     → Told so_far (join (just lead) shown) start result end
-field_of none _ _ _ _ _ _ _ _ = record { adds = λ _. tt }
-field_of {outcome} {lead} (some text) start second third _ led shows (kept, idle) same = record {
-      adds = λ _.
-        let (passes, writes) = shows_then _ text start second third done outcome (writes_some lead led refl) shows in
-        rw same (λ says. (kept ∙ (passes says).0, (passes says).1),
-          λ says plain ok. let it = writes says plain ok in rw (idle it.0) it)
+field_of {outcome} {lead} shown start second third end led shows after same = record {
+      adds = λ _. field_adds shown start second third end led shows.0 after same;
+      passes = λ _.
+        let passed = shows.1 refl in
+        let is_fine : is_ok outcome ≡ true = grind only passed in
+        (after.0 ∙ passed.0 ∙ (led.0 refl).0, rw same is_fine);
     }
 
 pub fmt-derived-first-returns : needs.fmt-derived-first-returns-goal
 fmt-derived-first-returns g it =
     field_of (g.T-Debug.shows.text it.args.value.now) it.args.f.old it.borrow-open.new it.borrow-fmt.new it.args.f.new
-      it.open.ensures.value (g.T-Debug.shows.fits _ _ _ _ it.fmt-outcome.ensures.value) it.end_field.ensures.idle
+      it.open.ensures.value (shown_by g.T-Debug.shows it.fmt-outcome.ensures.value) it.end_field.ensures.idle
       it.end_field.ensures.same
 
 pub fmt-derived-next-returns : needs.fmt-derived-next-returns-goal
 fmt-derived-next-returns g it =
     field_of (g.T-Debug.shows.text it.args.value.now) it.args.f.old it.borrow-separate.new it.borrow-fmt.new
-      it.args.f.new it.separate.ensures.value (g.T-Debug.shows.fits _ _ _ _ it.fmt-outcome.ensures.value)
+      it.args.f.new it.separate.ensures.value (shown_by g.T-Debug.shows it.fmt-outcome.ensures.value)
       it.end_field.ensures.idle it.end_field.ensures.same
 
 pub fmt-derived-open-returns : needs.fmt-derived-open-returns-goal

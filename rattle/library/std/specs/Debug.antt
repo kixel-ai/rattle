@@ -165,6 +165,8 @@ pub record Told {Error : Type 0} (so_far : Result (Unit {0}) Error) (text : Opti
     (before : Formatter (List ℕ)) (result : Result (Unit {0}) Error) (after : Formatter (List ℕ))
     : Type 0 where
   pub adds : is_ok so_far ≡ true → ShowsAny text before result after
+  -- A `String` causes no error, whatever is shown.
+  pub passes : is_ok so_far ≡ true → (after.out.new ≡ before.out.new) × (is_ok result ≡ true)
 
 -- ---- The helpers
 
@@ -185,7 +187,12 @@ Opens heading f entries =
     (entries.formatter.new ≡ f.new) × (entries.is_ok ≡ true) × (entries.is_empty ≡ true)
     × Shows (exactly heading) f.old entries.formatter.old done
 
--- A helper goes on with the same formatter, and adds a text.
+abbrev pub Carries : (before after : Entries) → Type 0
+Carries before after =
+    before.is_ok ≡ true
+    → (after.is_ok ≡ true) × (after.formatter.old.out.new ≡ before.formatter.old.out.new)
+
+-- A helper goes on with the same formatter, and adds a text. It meets no error, even if nobody has stated the text.
 abbrev pub Adds : Option Text → (before after : Entries) → Type 0
 Adds text before after =
     (after.formatter.new ≡ before.formatter.new)
@@ -193,3 +200,4 @@ Adds text before after =
         → before.is_ok ≡ true
         → (after.is_ok ≡ true)
           × Shows (Fits text) before.formatter.old after.formatter.old done)
+    × Carries before after

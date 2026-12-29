@@ -332,12 +332,12 @@ if_stated : {W Error : Type 0} (written : W → Option (List ℕ)) (failed : W �
 if_stated _ _ none _ _ _ _ = tt
 if_stated _ _ (some _) _ _ _ writes = writes refl
 
-pub fmt-Display-fmt_to-returns : needs.fmt-Display-fmt_to-returns-goal
-fmt-Display-fmt_to-returns g it =
+pub fmt-Display-fmt_to-returns-clause-shows : needs.fmt-Display-fmt_to-returns-clause-shows-goal
+fmt-Display-fmt_to-returns-clause-shows g it =
     let shown = g.Self-Display.shows it.args.self.now in
     let outcome = it.fmt-outcome-2.result in
     let gathered =
-      gathers shown it.new-inner.result it.borrow-fmt-2.new outcome it.fmt-outcome-2.ensures.value
+      gathers shown it.new-inner.result it.borrow-fmt-2.new outcome it.fmt-outcome-2.ensures.shows
         it.close-2.ensures.value in
     if_stated g.W-Write.written g.W-Write.failed shown it.args.f.old it.args.f.new outcome
       λ is. grind (auto, gathered is)

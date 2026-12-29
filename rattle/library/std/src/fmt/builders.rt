@@ -21,7 +21,9 @@ impl<'b> Formatter<'b> {
     }
 
     /// For a tuple with no name, which may go on from one that was left `unfinished`.
-    pub(super) fn debug_fields<'a>(&'a mut self, is_start: bool) -> DebugTuple<'a, 'b> {
+    pub(super) fn debug_fields<'a>(&'a mut self, is_start: bool) -> DebugTuple<'a, 'b>
+        ensures { (result.0.formatter ≡ self) × (result.0.is_ok ≡ true) }
+    {
         let entries = Entries { formatter: self, result: Ok(()), is_empty: is_start };
         DebugTuple { entries, needs_comma: is_start }
     }
@@ -40,7 +42,9 @@ impl<'b> Formatter<'b> {
         DebugList { entries: Entries::new(self, "{"), closer: "}" }
     }
 
-    pub fn debug_map<'a>(&'a mut self) -> DebugMap<'a, 'b> {
+    pub fn debug_map<'a>(&'a mut self) -> DebugMap<'a, 'b>
+        ensures { specs.debug.Opens [ 123 ] self result }
+    {
         DebugMap { entries: Entries::new(self, "{") }
     }
 }
@@ -92,7 +96,10 @@ impl DebugStruct<'_, '_> {
         self.entries.result
     }
 
-    pub fn finish_non_exhaustive(&mut self) -> Result {
+    pub fn finish_non_exhaustive(&mut self) -> Result
+        ensures adds { specs.debug.Adds None self.old self.new }
+        ensures passes { specs.fmt.is_ok result ≡ self.new.is_ok }
+    {
         let closer = if self.entries.is_pretty() & !self.entries.is_empty { "}" } else { " }" };
         self.entries.trail_off(" { ", closer)
     }
@@ -148,11 +155,16 @@ impl DebugTuple<'_, '_> {
         self.entries.result
     }
 
-    pub fn finish_non_exhaustive(&mut self) -> Result {
+    pub fn finish_non_exhaustive(&mut self) -> Result
+        ensures adds { specs.debug.Adds None self.old.0 self.new.0 }
+        ensures passes { specs.fmt.is_ok result ≡ self.new.0.is_ok }
+    {
         self.entries.trail_off("(", ")")
     }
 
-    pub(super) fn unfinished(&self) -> Result {
+    pub(super) fn unfinished(&self) -> Result
+        ensures { specs.fmt.is_ok result ≡ self.now.0.is_ok }
+    {
         self.entries.result
     }
 }
@@ -199,6 +211,8 @@ impl DebugList<'_, '_> {
     pub fn entries<T: Debug + Drop, I: IntoIterator<Item = T>>(&mut self, values: I) -> &mut Self
     where
         I::IntoIter: Drop,
+        ensures same { result.new ≡ self.new }
+        ensures adds { specs.debug.Adds None self.old.0 result.old.0 }
         total_if {
             I-IntoIterator.into_iter-total_if this-call values
             × ((made : I-IntoIter) → I-IntoIterator.into_iter_gives values made
@@ -222,31 +236,54 @@ impl DebugList<'_, '_> {
         self.entries.result
     }
 
-    pub fn finish_non_exhaustive(&mut self) -> Result {
+    pub fn finish_non_exhaustive(&mut self) -> Result
+        ensures adds { specs.debug.Adds None self.old.0 self.new.0 }
+        ensures passes { specs.fmt.is_ok result ≡ self.new.0.is_ok }
+    {
         self.entries.trail_off("", self.closer)
     }
 }
 
 /// `{1: "a", 2: "b"}`
-#[derive(Drop)]
 pub struct DebugMap<'a, 'b> {
     entries: Entries<'a, 'b>,
 }
 
+impl<'a, 'b> Model for DebugMap<'a, 'b> {
+    ghost Value = { specs.debug.Entries };
+    ghost DebugMap = { λ entries. entries };
+}
+
+unsafe impl<#[may_dangle] 'a, #[may_dangle] 'b, level m> Drop<m> for DebugMap<'a, 'b> {
+    ghost dropped = { λ it. Lift {0, m} (it.formatter.new ≡ it.formatter.old) };
+
+    #[inline]
+    fn drop(&mut self);
+}
+
 impl DebugMap<'_, '_> {
-    pub fn entry<K: Debug, V: Debug>(&mut self, key: &K, value: &V) -> &mut Self {
+    pub fn entry<K: Debug, V: Debug>(&mut self, key: &K, value: &V) -> &mut Self
+        ensures same { result.new ≡ self.new }
+        ensures adds { specs.debug.Adds None self.old result.old }
+    {
         self.key(key).value(value)
     }
 
     /// The next call has to be `value`.
-    pub fn key<K: Debug>(&mut self, key: &K) -> &mut Self {
+    pub fn key<K: Debug>(&mut self, key: &K) -> &mut Self
+        ensures same { result.new ≡ self.new }
+        ensures adds { specs.debug.Adds None self.old result.old }
+    {
         self.entries.start("");
         self.entries.show(key);
         self.entries.push_str(": ");
         self
     }
 
-    pub fn value<V: Debug>(&mut self, value: &V) -> &mut Self {
+    pub fn value<V: Debug>(&mut self, value: &V) -> &mut Self
+        ensures same { result.new ≡ self.new }
+        ensures adds { specs.debug.Adds None self.old result.old }
+    {
         self.entries.show(value);
         self.entries.end();
         self
@@ -258,6 +295,8 @@ impl DebugMap<'_, '_> {
     where
         I: IntoIterator<Item = (K, V)>,
         I::IntoIter: Drop,
+        ensures same { result.new ≡ self.new }
+        ensures adds { specs.debug.Adds None self.old result.old }
         total_if {
             I-IntoIterator.into_iter-total_if this-call pairs
             × ((made : I-IntoIter) → I-IntoIterator.into_iter_gives pairs made
@@ -275,12 +314,18 @@ impl DebugMap<'_, '_> {
         self
     }
 
-    pub fn finish(&mut self) -> Result {
+    pub fn finish(&mut self) -> Result
+        ensures adds { specs.debug.Adds None self.old self.new }
+        ensures passes { specs.fmt.is_ok result ≡ self.new.is_ok }
+    {
         self.entries.push_str("}");
         self.entries.result
     }
 
-    pub fn finish_non_exhaustive(&mut self) -> Result {
+    pub fn finish_non_exhaustive(&mut self) -> Result
+        ensures adds { specs.debug.Adds None self.old self.new }
+        ensures passes { specs.fmt.is_ok result ≡ self.new.is_ok }
+    {
         self.entries.trail_off("", "}")
     }
 }
@@ -355,7 +400,10 @@ impl<'a, 'b> Entries<'a, 'b> {
     }
 
     /// Ends with `..`, which gets a line of its own only after an entry.
-    fn trail_off(&mut self, opener: &str, closer: &str) -> Result {
+    fn trail_off(&mut self, opener: &str, closer: &str) -> Result
+        ensures adds { specs.debug.Adds None self.old self.new }
+        ensures passes { specs.fmt.is_ok result ≡ self.new.is_ok }
+    {
         let (before, after) = match (self.is_empty, self.is_pretty()) {
             (true, _) => (opener, ""),
             (false, true) => ("    ", "\n"),

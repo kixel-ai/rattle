@@ -5,7 +5,7 @@
 from Prim.Native.Nat use ℕ
 from Rattle.std.specs.Debug use Gives, Giving, ShowsAny, Stated, Told, stated
 pub from Rattle.std.specs.Debug use closer, first_field, just, next_field
-from Rattle.std.specs.Fmt use Formatter, Text, Writes, is_ok
+from Rattle.std.specs.Fmt use Formatter, Passes, Text, Writes, is_ok
 pub from Rattle.std.specs.Fmt use join
 from Rattle.std.specs.Lemmas.Debug use shows_then
 from Rattle.std.specs.Lemmas.Fmt use writes_some
@@ -16,7 +16,7 @@ from std.Bool use Bool, cond
 pub from std.Bool use false, true
 from std.List use List
 from std.Option use Option, none, some
-from std.Path use refl, subst, sym, ◌≡◌
+from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub record Derived (Self : Type 0) : Type 1 where
   pub text : Self → Option Text
@@ -39,7 +39,20 @@ pub named : (name : List ℕ) (before : Formatter (List ℕ)) (result : Result (
     (after : Formatter (List ℕ))
     → Writes (λ it. some it) (λ _. some false) name before after result
     → Told (Ok tt) (just name) before result after
-named name _ _ _ writes = record { adds = λ _. writes_some name writes refl }
+named name _ _ _ writes = record {
+  adds = λ _. writes_some name writes refl;
+  passes = λ _. let kept = writes.0 refl in (kept.0, grind only kept.1);
+}
+
+passes_then : {start early late : Bool} {A : Type 0} {before middle after : A}
+    → (start ≡ true → (middle ≡ before) × (early ≡ true))
+    → (early ≡ true → (after ≡ middle) × (late ≡ true))
+    → start ≡ true
+    → (after ≡ before) × (late ≡ true)
+passes_then one other ok =
+    let a = one ok in
+    let b = other a.1 in
+    (b.0 ∙ a.0, b.1)
 
 pub then : {start early late : Result (Unit {0}) Error} {first second : Option Text}
     {before middle after : Formatter (List ℕ)}
@@ -51,10 +64,12 @@ then {early} {late} {first = some first} {second = some second} {before} {middle
         let shown = one.adds ok in
         let kept = (shown.0 refl).1 in
         let is_fine : is_ok early ≡ true = grind only kept in
-        shows_then first second before middle after early late shown (other.adds is_fine)
+        shows_then first second before middle after early late shown (other.adds is_fine);
+      passes = passes_then one.passes other.passes;
     }
-then {first = some _} {second = none} _ _ = record { adds = λ _. tt }
-then {first = none} _ _ = record { adds = λ _. tt }
+then {first = some _} {second = none} one other =
+    record { adds = λ _. tt; passes = passes_then one.passes other.passes }
+then {first = none} one other = record { adds = λ _. tt; passes = passes_then one.passes other.passes }
 
 if_cited : (is_cited : Bool) {text : Option Text} {result : Result (Unit {0}) Error}
     {before after : Formatter (List ℕ)}
@@ -68,7 +83,9 @@ pub at_variant : {A : Type 0} (derived : Derived A) (position : ℕ) (whole : A)
     → whole ≡ variant
     → Told (Ok tt) text before result after
     → derived.text variant ≡ cond (get_or derived.is_cited position false) text none
-    → Gives derived.text whole before result after
+    → Gives derived.text whole before result after × Passes (λ _. some false) before after result
 at_variant derived position _ {result} {before} {after} is told same =
-    subst (λ it. Gives derived.text it before result after) (sym is) (
-      subst (λ it. ShowsAny it before result after) (sym same) (if_cited _ told))
+    let (kept, is_fine) = told.passes refl in
+    (subst (λ it. Gives derived.text it before result after) (sym is) (
+      subst (λ it. ShowsAny it before result after) (sym same) (if_cited _ told)),
+      λ _. (kept, (refl, λ never. absurd (cc only (never, is_fine)))))

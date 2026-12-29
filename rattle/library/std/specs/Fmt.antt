@@ -129,7 +129,6 @@ Shows text before after result = WritesSome (λ it. some it) (λ _. some false) 
 
 pub record Arguments : Type 0 where
   pub text : List ℕ
-  pub is_ok : Bool
   -- The next hole has no options.
   pub is_plain : Bool
 
@@ -137,12 +136,6 @@ pub record Arguments : Type 0 where
 abbrev pub Fills : (shown : Option Text) (after : List ℕ) (before filled : Arguments) → Type 0
 Fills shown after before filled =
     is_stated shown ≡ true
-    → before.is_ok ≡ true
-    → (filled.is_ok ≡ true)
-      × (filled.is_plain ≡ true)
+    → (filled.is_plain ≡ true)
       × (before.is_plain ≡ true
           → (bytes : List ℕ) × Fits shown bytes × (filled.text ≡ (before.text ++ bytes) ++ after))
-
--- What setting an option keeps. Each takes the type first, so that one macro serves both.
-abbrev pub KeepsOutcome : Type 0 → (before after : Arguments) → Type 0
-KeepsOutcome _ before after = after.is_ok ≡ before.is_ok

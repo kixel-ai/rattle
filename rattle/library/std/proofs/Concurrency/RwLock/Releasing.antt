@@ -15,7 +15,8 @@ use Rattle.os.contracts {𝓁} as os_contracts
 from Rattle.os.specs.Lemmas.Lock.Basics {𝓁} use not_both
 from Rattle.os.specs.Lemmas.Semaphore {𝓁} use is_semaphore_twice
 from Rattle.os.specs.Semaphore.Whole {𝓁} use semaphore_at, to_exit, to_exit_owing, to_lighten
-use Rattle.std.crate.contracts {𝓁} as contracts
+use Rattle.std.contracts {𝓁} as contracts
+use Rattle.std.crate.contracts {𝓁} as private
 use Rattle.std.crate.goals {𝓁} as goals
 from Rattle.std.crate.proofs.Concurrency.Allocating {𝓁} use allocating_by
 from Rattle.std.crate.proofs.Concurrency.RwLock.Calls {𝓁} use exiting
@@ -470,7 +471,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let readers = has contracts.sync-rw_lock-guards-RawReadGuard-ownership refl in
       implementing_listed src.sync-rw_lock-guards-impl-RawWriteGuard-a-T-downgrade
         [ concrete_of g.T.name ]
-        contracts.sync-rw_lock-guards-impl-RawWriteGuard-a-T-downgrade-contract none B g K refl
+        private.sync-rw_lock-guards-impl-RawWriteGuard-a-T-downgrade-contract none B g K refl
         refl
         λ permitted (a, _) τ t during suits. do
           let instance allocating = may_allocate B.wanted permitted refl

@@ -26,7 +26,8 @@ from Rattle.os.specs.Lock.Promising use MayBlock, MayTake, owing
 from Rattle.os.specs.Lock.Whole use LockNames, debt, lock_field, raw_lock_type
 from Rattle.os.specs.Locking {𝓁} use acquires, to_acquire, to_drop, to_release
 use Rattle.os.types {𝓁} as os_types
-use Rattle.std.crate.contracts {𝓁} as contracts
+use Rattle.std.contracts {𝓁} as contracts
+use Rattle.std.crate.contracts {𝓁} as private
 use Rattle.std.crate.goals {𝓁} as goals
 from Rattle.std.crate.proofs.Concurrency.Allocating {𝓁} use allocating_by
 from Rattle.std.crate.proofs.Concurrency.Sync.Guards {𝓁} use lend_value
@@ -324,7 +325,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let it = the_mutex K (has contracts.sync-mutex-Mutex-ownership refl) refl in
       let defines = has contracts.sync-mutex-RawGuard-ownership refl in
       implementing_listed src.sync-mutex-impl-Mutex-T-take [ concrete_of g.T.name ]
-        contracts.sync-mutex-impl-Mutex-T-take-contract none B g K refl refl
+        private.sync-mutex-impl-Mutex-T-take-contract none B g K refl refl
         λ permitted (a, _) τ t during suits. do
           let instance allocating = may_allocate B.wanted permitted refl
           let T = g.T.name
@@ -458,7 +459,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let it = the_mutex K (has contracts.sync-mutex-Mutex-ownership refl) refl in
       let defines = has contracts.sync-mutex-RawGuard-ownership refl in
       implementing_spec src.sync-mutex-impl-Mutex-T-Leveled-take [ concrete_of g.T.name ]
-        (usual_row contracts.sync-mutex-impl-Mutex-T-Leveled-take-locking B g) K refl refl
+        (usual_row private.sync-mutex-impl-Mutex-T-Leveled-take-locking B g) K refl refl
         λ caller arguments. do
           let T = g.T.name
           let L = Leveled
@@ -563,7 +564,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let K = known_by G B.callees all uses in
       let defines = has contracts.sync-mutex-RawGuard-ownership refl in
       implementing_spec src.sync-mutex-impl-RawGuard-T-unlock [ concrete_of g.T.name ]
-        (usual_row contracts.sync-mutex-impl-RawGuard-T-unlock-locking B g) K refl refl
+        (usual_row private.sync-mutex-impl-RawGuard-T-unlock-locking B g) K refl refl
         λ caller arguments. do
           let a = caller.picked.0
           let κ = g.lifetime-0

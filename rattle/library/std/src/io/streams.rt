@@ -29,7 +29,6 @@ where
     panics_only_if {
         specs.ending.Panics (Printer-Takes.write_pieces-allows this-call)
         ⊎ ((it : A) × A-Drop.drop-allows this-call it panic)
-        ⊎ (Printer-Takes.is_faithful arguments ≡ false)
         ⊎ ((it : _) × ¬ (Printer-Write.failed it ≡ Some (not (specs.fmt.is_ok it.written))))
     }
 {
@@ -93,7 +92,6 @@ macro_rules! handle {
                 panics_only_if {
                     specs.ending.Panics (Printer-Takes.write_pieces-allows this-call)
                     ⊎ ((it : A) × A-Drop.drop-allows this-call it panic)
-                    ⊎ (Printer-Takes.is_faithful arguments ≡ false)
                     ⊎ ((it : _) × ¬ (Printer-Write.failed it ≡ Some (not (specs.fmt.is_ok it.written))))
                 }
             {

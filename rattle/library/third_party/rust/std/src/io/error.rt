@@ -88,14 +88,10 @@ pub(crate) fn described(answer: core::result::Result<usize, Errno>) -> Result<us
 }
 
 impl Error {
-    /// This keeps only the text of the error or message. It panics if showing that fails.
+    /// This keeps only the text of the error or message.
     pub fn new<E: Display + Debug + Drop>(kind: ErrorKind, error: E) -> Error
         ensures { result ≡ specs.errors.kind_number kind }
-        panics_only_if {
-            bounds-panic
-            ⊎ (specs.fmt.is_stated (E-Display.shows error) ≡ false)
-            ⊎ (specs.fmt.is_stated (E-Debug.shows.text error) ≡ false)
-        }
+        panics_only_if { bounds-panic }
     {
         let mut texts = String::with_capacity(TEXTS_CAPACITY);
         let displayed = write!(texts, "{error}");
@@ -112,11 +108,7 @@ impl Error {
 
     pub fn other<E: Display + Debug + Drop>(error: E) -> Error
         ensures { result ≡ 0 }
-        panics_only_if {
-            bounds-panic
-            ⊎ (specs.fmt.is_stated (E-Display.shows error) ≡ false)
-            ⊎ (specs.fmt.is_stated (E-Debug.shows.text error) ≡ false)
-        }
+        panics_only_if { bounds-panic }
     {
         Error::new(ErrorKind::Other, error)
     }

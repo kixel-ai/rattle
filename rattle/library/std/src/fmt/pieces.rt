@@ -16,11 +16,9 @@ pub use crate::fmt::Alignment;
 /// ones are slow to prove.
 pub trait Takes<P>: Write {
     ghost shows: { P → Option specs.fmt.Text } = { λ _. None };
-    /// Whether each hole's impl says what it `shows`, so that only the writer causes an error.
-    ghost is_faithful: { P → Bool } = { λ _. false };
 
     fn write_pieces(pieces: &P, f: &mut Formatter<'_, Self>) -> Result
-        ensures passes { is_faithful pieces.now ≡ true → specs.fmt.Passes Self-Write.failed f.old f.new result }
+        ensures passes { specs.fmt.Passes Self-Write.failed f.old f.new result }
         ensures writes {
             specs.fmt.is_stated (shows pieces.now) ≡ true
               → specs.fmt.WritesSome Self-Write.written Self-Write.failed (specs.fmt.Fits (shows pieces.now))
@@ -53,7 +51,6 @@ pub struct Start {
 
 impl<W: Write> Takes<Start> for W {
     ghost shows = { λ it. Some (specs.fmt.exactly it.text.now) };
-    ghost is_faithful = { λ _. true };
 
     #[inline]
     fn write_pieces(start: &Start, f: &mut Formatter<'_, W>) -> Result {
@@ -88,7 +85,6 @@ impl<P, T: Display, W: Takes<P>> Takes<Hole<P, T>> for W {
     ghost shows = {
         λ it. specs.fmt.hole_text (W-Takes.shows it.before) (T-Display.shows it.value) it.after.now
     };
-    ghost is_faithful = { λ it. W-Takes.is_faithful it.before && specs.fmt.is_stated (T-Display.shows it.value) };
 
     fn write_pieces(hole: &Hole<P, T>, f: &mut Formatter<'_, W>) -> Result {
         <W as Takes<P>>::write_pieces(&hole.before, f)?;
@@ -98,8 +94,6 @@ impl<P, T: Display, W: Takes<P>> Takes<Hole<P, T>> for W {
 }
 
 impl<P, T: Display, W: Takes<P>> Takes<Hole<P, T, Options>> for W {
-    ghost is_faithful = { λ it. W-Takes.is_faithful it.before && specs.fmt.is_stated (T-Display.shows it.value) };
-
     fn write_pieces(hole: &Hole<P, T, Options>, f: &mut Formatter<'_, W>) -> Result {
         <W as Takes<P>>::write_pieces(&hole.before, f)?;
         show(&hole.value, hole.options, f)?;
@@ -117,9 +111,7 @@ impl<P, T, O> Pieces for Hole<P, T, O> {
 
 #[inline]
 fn show<T: Display, W: Write>(value: &T, options: Options, f: &mut Formatter<'_, W>) -> Result
-    ensures passes {
-        specs.fmt.is_stated (T-Display.shows value.now) ≡ true → specs.fmt.Passes W-Write.failed f.old f.new result
-    }
+    ensures passes { specs.fmt.Passes W-Write.failed f.old f.new result }
     ensures shows {
         specs.fmt.has_no_options options.width options.precision options.debug_radix
             (options.has_plus || options.is_alternate) ≡ true
@@ -143,7 +135,6 @@ pub struct Arguments<P, O = ()> {
 
 impl<'a, P, W: Takes<P>> Takes<&'a Arguments<P>> for W {
     ghost shows = { λ it. W-Takes.shows it.now.pieces };
-    ghost is_faithful = { λ it. W-Takes.is_faithful it.now.pieces };
 
     fn write_pieces(arguments: &&'a Arguments<P>, f: &mut Formatter<'_, W>) -> Result {
         <W as Takes<P>>::write_pieces(&arguments.pieces, f)
@@ -173,7 +164,7 @@ where
     }
 }
 
-/// It panics if an impl returned an error, since writing to a `String` gives it no reason to.
+/// The last case of `panics_only_if` only restates `String`'s `failed`, and never holds.
 #[partial]
 pub fn format<A: Drop>(arguments: A) -> String
 where
@@ -182,6 +173,11 @@ where
         specs.fmt.is_stated (String-Takes.shows arguments) ≡ true
           → specs.fmt.is_stated (String-Write.failed []) ≡ true
           → specs.fmt.AppendsSome String-Write.written (specs.fmt.Fits (String-Takes.shows arguments)) [] result
+    }
+    panics_only_if {
+        specs.ending.Panics (String-Takes.write_pieces-allows this-call)
+        ⊎ ((it : A) × A-Drop.drop-allows this-call it panic)
+        ⊎ ((it : _) × ¬ (String-Write.failed it ≡ Some false))
     }
 {
     let mut text = String::new();
@@ -196,7 +192,8 @@ where
 
 /// Any `Arguments`, whatever its holes.
 pub trait AnyArguments {
-    fn write_all_pieces(&self, f: &mut Formatter<'_>) -> Result;
+    fn write_all_pieces(&self, f: &mut Formatter<'_>) -> Result
+        ensures { specs.fmt.Passes (λ _. Some false) f.old f.new result };
     fn as_str(&self) -> Option<&'static str>;
 }
 
@@ -398,6 +395,10 @@ impl<P> Arguments<P> {
               → specs.fmt.is_stated (String-Write.failed []) ≡ true
               → specs.fmt.AppendsSome String-Write.written (specs.fmt.Fits (String-Takes.shows self.now.pieces))
                   [] result
+        }
+        panics_only_if {
+            specs.ending.Panics (String-Takes.write_pieces-allows this-call)
+            ⊎ ((it : _) × ¬ (String-Write.failed it ≡ Some false))
         }
     {
         let mut text = String::new();

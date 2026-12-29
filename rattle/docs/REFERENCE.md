@@ -112,7 +112,7 @@ The [file header](../compiler/cli/header/src/lib.rt) starts with `rattle SOURCE_
 
 Consumers must check the compiler version, kind, checksum and attestation. These identify the producer's format and catch accidental substitutions. A writer can forge a file, so trust the writer or [recheck the proof](../bootstrap/recheck/README.md).
 
-For a single crate, `rattle mir --unproved` produces a `mir` file for `rattle interpret`. Supply one `--codegen-interface` per `--interface` for layout and frame checks. The interpreter checks the crate and dependency versions across all inputs. The `bodies` and `object` steps also require `--unproved`.
+For a single crate, `rattle mir --unproved` produces a `mir` file for `rattle interpret`. Supply one `--codegen-interface` per `--interface` for layout and frame checks. The interpreter checks the crate and dependency versions across all inputs. The `object` step also requires `--unproved`. `bodies` accepts the legacy invocation without the flag because its output is verified later by `rattle verdict`.
 
 ## Starting with no proofs
 

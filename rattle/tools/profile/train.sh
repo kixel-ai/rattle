@@ -19,7 +19,7 @@ library=(core os access global alloc heap std)
 words() {
   command=("$compiler" "$1" --library-crates core,os,access,heap,global,alloc,std --crate-name "$2"
     --output "$shared/$3" "${@:4}" --counts "$shared/all")
-  case "$1" in bodies|object) command+=(--unproved) ;; esac
+  case "$1" in object) command+=(--unproved) ;; esac
 }
 
 run() {

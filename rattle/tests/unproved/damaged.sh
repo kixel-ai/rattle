@@ -14,7 +14,7 @@ cd "$1"
 below=(--interface "$core.rti" --codegen-interface "$core.rtc")
 
 front() {
-    "$rattle" bodies --unproved --crate-name app "${below[@]}" --interface low.rti --codegen-interface low.rtc \
+    "$rattle" bodies --crate-name app "${below[@]}" --interface low.rti --codegen-interface low.rtc \
         --output out app.rt
 }
 
@@ -95,7 +95,7 @@ spoil() {
 
 publish() {
     "$rattle" interface --crate-name low "${below[@]}" --output low.rti --codegen-output low.rtc low.rt
-    "$rattle" bodies --unproved --crate-name low "${below[@]}" --output low.rtb low.rt
+    "$rattle" bodies --crate-name low "${below[@]}" --output low.rtb low.rt
     "$rattle" export --crate-name low --output low.rtg low.rtb
     "$rattle" object --unproved --crate-name low --output low.rts low.rtb "$core.rtg"
 }

@@ -49,7 +49,7 @@ cmp build/stage4/rattle build/stage5/rattle
 rm "$seed"
 ```
 
-Before each batch, `compile` in [steps.sh](steps.sh) probes that compiler's `object --help`. The old seed rejects `--unproved` on `object`, so it builds stage 1 without the flag on that step. The resulting stage 1 compiler requires the flag when it builds stage 2. Every later compiler uses it for `bodies` and `object`. The same probe selects `mir` or `mir --unproved` in `export-compiler-mir.sh`. An unknown usage message stops the build. Rebuild old artifacts before mixing steps across this change.
+Before each batch, `compile` in [steps.sh](steps.sh) probes that compiler's `object --help`. The old seed rejects `--unproved` on `object`, so it builds stage 1 without the flag on that step. The resulting stage 1 compiler requires the flag when it builds stage 2. Every later compiler uses it for `mir` and `object`; `bodies` remains a proof input and accepts the legacy invocation without the flag. The same probe selects `mir` or `mir --unproved` in `export-compiler-mir.sh`. An unknown usage message stops the build. Rebuild old artifacts before mixing steps across this change.
 
 ## Remaking AnTT's profile
 

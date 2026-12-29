@@ -22,7 +22,7 @@ compile() {
   step interface "$1" rti --codegen-output "$1.rtc" "${@:2}"
   step object "$1" rto --unproved --baseline "${@:2}"
   step mir "$1" rtm --unproved "${@:2}"
-  step bodies "$1" rtb --unproved "${@:2}"
+  step bodies "$1" rtb "${@:2}"
   step export "$1" rtg "$1.rtb"
 }
 

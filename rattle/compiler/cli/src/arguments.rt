@@ -34,7 +34,7 @@ steps:
   test-list ROOT          write each test's id and name, and how it has to end
 
 options:
-  --unproved                required by build, link, mir, bodies and object
+  --unproved                required by build, link, mir and object
   --incremental             make build run again for each line of its standard input, redoing only
                             what has changed; it prints `ok` or `failed` after each build
   --watch                   the same, but each time that one of its files changes
@@ -667,7 +667,7 @@ fn check_unproved(step: Step, is_allowed: bool) -> Result<(), String> {
             "error: this step's output has no verdict, so it needs `--unproved`",
         )),
         (false, true) => Err(String::from(
-            "error: only build, link, mir, bodies and object take `--unproved`",
+            "error: only build, link, mir and object take `--unproved`",
         )),
         _ => Ok(()),
     }
@@ -676,10 +676,11 @@ fn check_unproved(step: Step, is_allowed: bool) -> Result<(), String> {
 /// Whether the step writes code with no verdict.
 fn writes_unproved(step: Step) -> bool {
     match step {
-        Step::Build | Step::Link | Step::Mir | Step::Object | Step::Bodies => true,
+        Step::Build | Step::Link | Step::Mir | Step::Object => true,
         Step::Interface
         | Step::CodegenInterface
         | Step::Shims
+        | Step::Bodies
         | Step::Imports
         | Step::Export
         | Step::Interpret

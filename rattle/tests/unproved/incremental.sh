@@ -19,7 +19,7 @@ build_low() {
     local options=(--crate-name low --interface "$core.rti" --codegen-interface "$core.rtc" low.rt)
     "$rattle" interface --output low.rti --codegen-output low.rtc "${options[@]}"
     "$rattle" object --unproved --baseline --output low.rto "${options[@]}"
-    "$rattle" bodies --unproved --output low.rtb "${options[@]}"
+    "$rattle" bodies --output low.rtb "${options[@]}"
     "$rattle" export --crate-name low --output low.rtg low.rtb
     "$rattle" object --unproved --crate-name low --output low.rts low.rtb "$core.rtg"
 }

@@ -22,7 +22,7 @@ step() {
 for name in build interface codegen-interface shims mir bodies export object imports link \
             expand logic contracts theorem typing verdict test-list; do
     extra=()
-    case "$name" in build|link|mir|bodies|object) extra+=(--unproved) ;; esac
+    case "$name" in build|link|mir|object) extra+=(--unproved) ;; esac
     if step "$name" refused "${extra[@]}" --unreliable 2> errors; then
         echo "$name accepted --unreliable" >&2
         exit 1
@@ -53,7 +53,7 @@ same_bytes() {
     cmp /dev/null stdout.notes
 }
 
-step bodies bodies --unproved app.rt
+step bodies bodies app.rt
 same_bytes object object --unproved -O3 --library-crates app bodies
 cmp /dev/null stderr
 grep -F 'note: `app::step` stays a call in `app::main`' stderr.notes

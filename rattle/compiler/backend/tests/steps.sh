@@ -13,7 +13,7 @@ cd "$1"
 # step STEP CRATE ARGUMENT...
 step() {
     local flags=()
-    case "$1" in mir|bodies|object) flags=(--unproved) ;; esac
+    case "$1" in mir|object) flags=(--unproved) ;; esac
     "$rattle" "$1" "${flags[@]}" --crate-name "$2" --library-crates core --output "$2.$1" "${@:3}"
 }
 

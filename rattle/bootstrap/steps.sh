@@ -156,7 +156,7 @@ unproved_options() {
   local usage status=0
   usage=$(${RUN_UNDER:-} "$1" object --help 2>&1) || status=$?
   case "$usage" in
-    *'--unproved                required by build, link, mir, bodies and object'*) unproved=(--unproved) ;;
+    *'--unproved                required by build, link, mir and object'*) unproved=(--unproved) ;;
     *'--unproved                allow an executable with no verdict; build and link require this'*) unproved=() ;;
     *) echo "error: unrecognized compiler usage from $1 (status $status)" >&2; return 1 ;;
   esac
@@ -165,7 +165,7 @@ unproved_options() {
 # step COMPILER FOLDER CRATE STEP ARGUMENT..
 step() {
   local flags=()
-  case "$4" in mir|bodies|object) flags=("${unproved[@]}") ;; esac
+  case "$4" in mir|object) flags=("${unproved[@]}") ;; esac
   ${RUN_UNDER:-} "$1" "$4" "${flags[@]}" --library-crates core,os,access,heap,global,alloc,std \
     --crate-name "$(name "$3")" --output "$2/$(name "$3").$4" "${@:5}"
 }

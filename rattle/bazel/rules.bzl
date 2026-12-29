@@ -59,7 +59,7 @@ def _run_step(ctx, step, extension, arguments, inputs, other_outputs = [], least
     common.add_all(crate_words(ctx))
     common.add("--threads", threads)
     common.add("--output", output)
-    if step in ("build", "link", "mir", "bodies", "object"):
+    if step in ("build", "link", "mir", "object"):
         common.add("--unproved")
     common.add_all(limit_words(ctx))
     if step == "object" and ctx.attr._notes[BuildSettingInfo].value:

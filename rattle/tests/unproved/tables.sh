@@ -9,7 +9,7 @@ work=$1
 mkdir -p "$work"
 core=(--crate-name core --library-crates core "$(dirname "$0")/../../library/core/src/lib.rt")
 "$RATTLE" interface "${core[@]}" --output "$work/core.rti" --codegen-output "$work/core.rtc"
-"$RATTLE" bodies --unproved "${core[@]}" --output "$work/core.rtb"
+"$RATTLE" bodies "${core[@]}" --output "$work/core.rtb"
 
 for count in $(seq 64 127); do
   {
@@ -20,7 +20,7 @@ for count in $(seq 64 127); do
     for n in $(seq "$count"); do echo "x = f$n(x);"; done
     echo 'x as u8 }'
   } > "$work/app.rt"
-  "$RATTLE" bodies --unproved --crate-name app --output "$work/app.rtb" \
+  "$RATTLE" bodies --crate-name app --output "$work/app.rtb" \
     --interface "$work/core.rti" --codegen-interface "$work/core.rtc" "$work/app.rt"
   "$RATTLE" object --unproved --crate-name app --output "$work/app.rts" -O3 --whole-program "$work"/{app,core}.rtb
   "$RATTLE" link --unproved --crate-name app --output "$work/app" "$work/app.rts"

@@ -33,13 +33,15 @@ step interface core "$core"
 step codegen-interface core "$core"
 step object core --unproved --baseline "$core"
 below=(--interface core.interface --codegen-interface core.codegen-interface)
-for name in mir bodies object; do
-    extra=()
-    [[ $name != object ]] || extra+=(--baseline)
-    refuses 'needs `--unproved`' "$name" "${extra[@]}" "${below[@]}" app.rt
-    step "$name" app --unproved "${extra[@]}" "${below[@]}" app.rt
-    [[ -s app.$name ]]
-done
+refuses 'needs `--unproved`' mir "${below[@]}" app.rt
+step mir app --unproved "${below[@]}" app.rt
+[[ -s app.mir ]]
+step bodies app "${below[@]}" app.rt
+[[ -s app.bodies ]]
+refuses 'only build, link, mir and object take `--unproved`' bodies --unproved "${below[@]}" app.rt
+refuses 'needs `--unproved`' object --baseline "${below[@]}" app.rt
+step object app --unproved --baseline "${below[@]}" app.rt
+[[ -s app.object ]]
 
 needs_flag build "core=$core" app=app.rt,core
 needs_flag link {core,app}.object

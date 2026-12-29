@@ -22,7 +22,7 @@ cd "$work"
 # step DEPTH STEP OUTPUT ARGUMENT...
 step() {
   local flags=()
-  case "$2" in mir|bodies|object) flags=(--unproved) ;; esac
+  case "$2" in mir|object) flags=(--unproved) ;; esac
   "$rattle" "$2" "${flags[@]}" --crate-name app --threads 8 --max-type-depth "$1" --output "$3" "${@:4}"
 }
 

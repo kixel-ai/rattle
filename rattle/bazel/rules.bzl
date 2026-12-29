@@ -19,6 +19,7 @@ A crate is identified by its target's name alone, so two crates in one program c
 TODO(crate-ids): give each crate an id apart from its name.
 """
 
+load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load(":dev.bzl", "dev_script")
 load(":foreign.bzl", "FOREIGN_ATTRIBUTES", "ForeignInfo", "compile_shims", "foreign_info", "image_library", "link_image")
 load(":limits.bzl", "LIMIT_ATTRIBUTES", "limit_words")
@@ -61,6 +62,8 @@ def _run_step(ctx, step, extension, arguments, inputs, other_outputs = [], least
     if output.extension == "unproved":
         common.add("--unproved")
     common.add_all(limit_words(ctx))
+    if step == "object" and ctx.attr._notes[BuildSettingInfo].value:
+        common.add("--notes")
 
     ctx.actions.run(
         executable = ctx.executable._rattle,
@@ -173,15 +176,16 @@ def _profile(ctx):
 
 def _level_options(ctx):
     _check_level(ctx)
+    notes = ["--notes"] if ctx.attr._notes[BuildSettingInfo].value else []
     if ctx.attr.baseline:
-        return ["--baseline"]
+        return notes + ["--baseline"]
 
     words = ["-O3"] if ctx.attr.o3 else _fuel_options(ctx)
     if ctx.attr.whole_program:
         words.append("--whole-program")
     if not getattr(ctx.attr, "fallback", True):
         words.append("--no-fallback")
-    return words + [word for file in _profile(ctx) for word in ["--profile", file.path]]
+    return notes + words + [word for file in _profile(ctx) for word in ["--profile", file.path]]
 
 def _hints(ctx, crate):
     """The bodies that guide a verdict."""
@@ -295,6 +299,7 @@ _STEP_ATTRIBUTES = LIMIT_ATTRIBUTES | {
     "large": attr.bool(doc = "Its proving steps reserve more memory. Outside the library and the compiler, its theorem also has fewer threads."),
     "proof_megabytes": attr.int(doc = "The memory that each step of proving reserves, or only the theorem of a large crate, if that needs more than most."),
     "threads": attr.int(doc = "Threads for each step, though proving uses at least 12. Raise it for a large crate.", default = 1),
+    "_notes": attr.label(default = "//bazel:notes", providers = [BuildSettingInfo]),
     # With cfg = "exec", Bazel would build and prove the compiler a second time.
     "_rattle": attr.label(default = "//bazel:rattle", executable = True, cfg = "target"),
 }

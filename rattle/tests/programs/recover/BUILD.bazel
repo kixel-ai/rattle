@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+
+load("//bazel:rules.bzl", "rattle_binary")
+load("//tests:defs.bzl", "interpreter_test")
+
+rattle_binary(
+    name = "recover",
+    deps = ["//library/std"],
+)
+
+interpreter_test(
+    name = "reliable_test",
+    output = "output",
+    program = ":recover",
+    seed = 9,
+    status = 6,
+)
+
+interpreter_test(
+    name = "short_write_test",
+    output = "output",
+    program = ":recover",
+    seed = 9,
+    status = 2,
+    unreliable = True,
+)
+
+# This seed gets EINTR. Truncating it to 32 bits would give a full write.
+interpreter_test(
+    name = "interrupted_write_test",
+    output = "output",
+    program = ":recover",
+    seed = 4294967297,
+    status = 0,
+    unreliable = True,
+)

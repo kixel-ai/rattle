@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! Return the first write's count, but finish the greeting even after a short write or EINTR.
+
+use std::io;
+
+#[unconfined]
+fn main() -> u8 {
+    let text = b"ready\n";
+    let written = match io::write(1, text) {
+        Ok(count) => count,
+        Err(io::Errno(4)) => 0,
+        Err(_) => return 255,
+    };
+    if io::write_all(1, text.split_at(written).1).is_err() {
+        return 255;
+    }
+    written as u8
+}

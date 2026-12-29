@@ -509,7 +509,9 @@ An `Unseen` value is all that the logic records of the program's value. A clause
 
 ## Cells and locks
 
-A clause sees nothing inside a `Cell`, `RefCell`, `OnceCell`, `Mutex`, atomic or `Weak`, so any two are equal, as are such fields of another type. It does see a lock's level. `ensures { result ≡ a }` holds of a function that takes two cells and returns `b`.
+A clause sees nothing inside a plain `Cell`, `RefCell`, `OnceCell`, `Mutex`, atomic or `Weak`, so any two are equal, as are such fields of another type. It does see a lock's level. `ensures { result ≡ a }` holds of a function that takes two plain cells and returns `b`.
+
+Where a contract needs to track an invariant across interior mutation or locking, use `core::cell::KeyedCell<T: HasKey>`, `core::sync::KeyedOnce<K, T: Suits<K>>`, `std::sync::KeyedMutex<T: HasKey>`, or a ghost snapshot `core::cell::Seen<T>`, which preserve a ghost key (or snapshot) in their `Model`.
 
 ## Types and levels
 

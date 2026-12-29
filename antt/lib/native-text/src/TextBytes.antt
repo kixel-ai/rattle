@@ -172,8 +172,8 @@ encode_utf8-append_inj c d l m e =
 
 pub bytes_inj : (s t : String) → bytes s ≡ bytes t → s ≡ t
 bytes_inj [] [] e = refl
-bytes_inj [] (d ∷ t) e = grind_qf (form d)
-bytes_inj (c ∷ s) [] e = grind_qf (form c)
+bytes_inj [] (d ∷ t) e = choose_grind_qf (form d)
+bytes_inj (c ∷ s) [] e = choose_grind_qf (form c)
 bytes_inj (c ∷ s) (d ∷ t) e =
     let parts = encode_utf8-append_inj c d (bytes s) (bytes t) e in
     λ i. parts.0 i ∷ bytes_inj s t parts.1 i

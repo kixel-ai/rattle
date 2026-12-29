@@ -142,8 +142,8 @@ mod _ (extents : List Extent) where
         | inr (extent, found) ↦
             let after = round_up start extent.align + extent.size in
             rw found (elim (ℕ_discrete next i) [
-              | yes here ↦ grind_qf only (here, differ, found, is_a, offset_in_starts rest j after)
-              | no later ↦ grind_qf only (later, found, is_b, offset_in_starts rest i after,
+              | yes here ↦ choose_grind_qf only (here, differ, found, is_a, offset_in_starts rest j after)
+              | no later ↦ choose_grind_qf only (later, found, is_b, offset_in_starts rest i after,
                   offset_in_separates rest i j after a b differ (grind_qf only (reaches, later))
                     is_a is_b)
             ])

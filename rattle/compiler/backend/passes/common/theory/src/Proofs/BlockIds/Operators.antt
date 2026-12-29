@@ -74,7 +74,7 @@ shift_is_plain _ _ _ _ = when_none
 
 comparison_is_plain : (op : BinaryOp) (a b : ℤ) → Plain (comparison op a b)
 comparison_is_plain eq _ _ = when_some refl
-comparison_is_plain _ _ _ = search (when_some, when_none)
+comparison_is_plain _ _ _ = choose_search (when_some, when_none)
 
 int_binary_is_plain : (op : BinaryOp) (ty : IntTy) (a b : ℤ) → Plain (int_binary op ty a b)
 int_binary_is_plain (add mode) _ _ _ = int_result_is_plain mode _ _
@@ -96,7 +96,7 @@ int_binary_is_plain _ _ _ _ = when_some refl
 float_binary_is_plain :
     (op : BinaryOp) (ty : FloatTy) (x y : Float) → Plain (float_binary op ty x y)
 float_binary_is_plain eq _ _ _ = when_some refl
-float_binary_is_plain _ _ _ _ = search (when_some, when_none, float_result_is_plain)
+float_binary_is_plain _ _ _ _ = choose_search (when_some, when_none, float_result_is_plain)
 
 float_unary_is_plain : (op : UnaryOp) (ty : FloatTy) (x : Float) → Plain (float_unary op ty x)
 float_unary_is_plain UnaryOp.neg ty _ = float_is_plain ty _
@@ -114,38 +114,38 @@ ruleset plain_results = (when_some, when_none, in_both, after_any, float_result_
 binary_is_plain : (op : BinaryOp) (a b : Value) → Plain (binary_value op a b)
 binary_is_plain eq unit unit = when_none
 binary_is_plain _ unit unit = when_none
-binary_is_plain _ _ unit = search plain_results
-binary_is_plain _ _ _ = search plain_results
+binary_is_plain _ _ unit = choose_search plain_results
+binary_is_plain _ _ _ = choose_search plain_results
 
 unary_is_plain : (op : UnaryOp) (a : Value) → Plain (unary_value op a)
 unary_is_plain canonical unit = when_none
 unary_is_plain _ unit = when_none
-unary_is_plain _ _ = search plain_results
+unary_is_plain _ _ = choose_search plain_results
 
 cast_is_plain : (ty : Ty) (a : Value) → Plain (cast_value ty a)
 cast_is_plain usize unit = when_none
-cast_is_plain _ unit = search plain_results
-cast_is_plain _ _ = search plain_results depth 6
+cast_is_plain _ unit = choose_search plain_results
+cast_is_plain _ _ = choose_search plain_results depth 6
 
 truncated_is_plain : (ty : Ty) (a : Value) → Plain (truncated_value ty a)
 truncated_is_plain usize unit = when_none
 truncated_is_plain _ unit = when_none
-truncated_is_plain _ _ = search plain_results depth 6
+truncated_is_plain _ _ = choose_search plain_results depth 6
 
 saturated_is_plain : (ty : Ty) (a : Value) → Plain (saturated_value ty a)
 saturated_is_plain usize unit = when_none
 saturated_is_plain _ unit = when_none
-saturated_is_plain _ _ = search plain_results
+saturated_is_plain _ _ = choose_search plain_results
 
 rounded_is_plain : (mode : Mode) (ty : Ty) (a : Value) → Plain (rounded_value mode ty a)
 rounded_is_plain strict usize unit = when_none
 rounded_is_plain _ usize unit = when_none
 rounded_is_plain _ _ unit = when_none
-rounded_is_plain _ _ _ = search (plain_results, float_is_plain)
+rounded_is_plain _ _ _ = choose_search (plain_results, float_is_plain)
 
 reinterpreted_is_plain : (ty : Ty) (a : Value) → Plain (reinterpreted_value ty a)
-reinterpreted_is_plain (Ty.int _) (float _ _) = search plain_results
-reinterpreted_is_plain (Ty.float _) (int _ (pos _)) = search plain_results
+reinterpreted_is_plain (Ty.int _) (float _ _) = choose_search plain_results
+reinterpreted_is_plain (Ty.float _) (int _ (pos _)) = choose_search plain_results
 reinterpreted_is_plain _ _ = when_none
 
 wide_is_plain : (op : WideOp) (ty : IntTy) (a b : ℤ) (more : List Value)

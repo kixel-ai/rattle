@@ -56,7 +56,7 @@ data Change (before : Memory) : Memory → Type 0 where
 mod _ (memory : Memory) where
   access_finds : (pointer : Pointer) (size : ℕ)
       → IfDone (access memory pointer size) λ found. get_elem? memory found.0 ≡ some found.1
-  access_finds pointer size = grind_qf
+  access_finds pointer size = choose_grind_qf
 
   after_access : (pointer : Pointer) (size : ℕ) (next : BlockId × Block → Result Memory)
       → ((id : BlockId) (block : Block)
@@ -188,15 +188,15 @@ get_after_set : (memory : Memory) (id other : BlockId) (old new : Block)
 get_after_set [] _ _ old _ found = absurd (none-ne-some old found)
 get_after_set (_ ∷ _) zero zero _ _ _ = refl
 get_after_set (_ ∷ rest) (suc id) (suc other) old new found =
-    grind_qf only (get_after_set rest id other old new found)
-get_after_set (_ ∷ _) _ _ _ _ _ = grind_qf
+    choose_grind_qf only (get_after_set rest id other old new found)
+get_after_set (_ ∷ _) _ _ _ _ _ = choose_grind_qf
 
 get_after_add : (memory : Memory) (other : BlockId) (new : Block)
     → get_elem? (memory ++ [ new ]) other
       ≡ cond (eqb other (length memory)) (some new) (get_elem? memory other)
 get_after_add [] zero _ = refl
-get_after_add (_ ∷ rest) (suc other) new = grind_qf only (get_after_add rest other new)
-get_after_add _ _ _ = grind_qf
+get_after_add (_ ∷ rest) (suc other) new = choose_grind_qf only (get_after_add rest other new)
+get_after_add _ _ _ = choose_grind_qf
 
 all_passes : (test : Block → Bool) (memory : Memory) (id : BlockId) (block : Block)
     → all test memory ≡ true
@@ -296,9 +296,9 @@ change_keeps_freed : {before after : Memory} (freed_id : BlockId)
 change_keeps_freed _ unchanged freed = freed
 change_keeps_freed {before} k (updated id old new found (_, lived)) (block, has, dead) =
     let now = get_after_set before id k old new found in
-    (cond (eqb k id) new block, grind_qf, grind_qf)
+    (cond (eqb k id) new block, choose_grind_qf, grind_qf)
 change_keeps_freed {before} k (added new _) (block, has, dead) =
-    (block, grind_qf (get_after_add before k new, index_in_bounds before k block has), dead)
+    (block, choose_grind_qf (get_after_add before k new, index_in_bounds before k block has), dead)
 
 mod _ (target : Target) (o : MemoryOp) (choice : MemoryChoice o) (before after : Memory)
     (answer : MemoryAnswer o)

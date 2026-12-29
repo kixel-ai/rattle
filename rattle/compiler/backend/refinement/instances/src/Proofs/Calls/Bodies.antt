@@ -98,7 +98,7 @@ mod _ (may_call : (name : String) → Bool) where
   fetches : (target : Target) (how : BinaryOp) (action : Option Action)
       → Keeps may_call (run_fetch target how action)
   fetches _ _ (some (op (inl (on_world (atomic _ (AtomicOp.update _) _ _))) _)) =
-      search (then, either, triggers, or_faults, returns, by_iterate may_call, refl) depth 10
+      choose_search (then, either, triggers, or_faults, returns, by_iterate may_call, refl) depth 10
   fetches _ _ _ = or_faults none
 
   evaluates : (target : Target) (it : Rvalue) (action : Option Action)
@@ -128,7 +128,7 @@ mod _ (may_call : (name : String) → Bool) where
   loads :
       (context : Context) (ty : Ty) (held : Held) → Keeps may_call (load_constant context ty held)
   loads _ _ (by_table _) = returns _
-  loads context ty (by_static _) = search (then, triggers, acts, of_load may_call context ty, refl)
+  loads context ty (by_static _) = choose_search (then, triggers, acts, of_load may_call context ty, refl)
 
   goes_on : (rest : Locals → Tree (Op ⊕ Call) Flow)
       → ((locals : Locals) → Keeps may_call (rest locals))
@@ -140,9 +140,9 @@ mod _ (may_call : (name : String) → Bool) where
     runs_statement : (context : Context) (types : List Ty) (it : Statement)
         → statement_calls_only may_call it ≡ true
         → (locals : Locals) → Keeps may_call (run_statement context types it locals)
-    runs_statement context _ (Mir.assign _ it) allowed locals = search (then, or_faults,
+    runs_statement context _ (Mir.assign _ it) allowed locals = choose_search (then, or_faults,
         evaluates context.declarations.target it _ (of_rvalue may_call context locals it allowed))
-    runs_statement context _ (Mir.store place source) _ locals = search (then, chooses_nans,
+    runs_statement context _ (Mir.store place source) _ locals = choose_search (then, chooses_nans,
         returns, λ (nans : ℕ). acts _ (of_store may_call context locals place source nans))
     runs_statement context types (Mir.vector target it) _ locals =
         then _ _ (chooses_nans (bind (becomes_bytes it) (read context locals))) λ nans.

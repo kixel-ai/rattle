@@ -101,7 +101,7 @@ mod _ (program : Program) (placement : Placement program.declarations.target) wh
     pub byte_value : (n : ℕ)
         → value_of_constant program placement inside context (scalar_constant (Ty.int u8) n)
           ≡ only_if (ltb n 256) (Value.int u8 (pos n))
-    byte_value _ = grind_qf only
+    byte_value _ = choose_grind_qf only
 
   mod _ (more : List Static) where
     abbrev larger : Program

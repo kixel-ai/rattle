@@ -86,4 +86,4 @@ conflicts_are_ordered me new history number old found conflicting =
 pub views_grow : (me : ThreadId) (new : Access) (history : History) (id : ThreadId) (number : ℕ)
     → (history.views id number ≡ true) ⊎ ((id ≡ me) × (number ≡ length history.accesses))
     → IfDone (record_access me new history) λ after. after.views id number ≡ true
-views_grow me new history id number seen = grind_qf
+views_grow me new history id number seen = choose_grind_qf

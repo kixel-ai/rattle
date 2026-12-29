@@ -50,7 +50,7 @@ lending = fn [ non_null ] long [ non_null, long ] λ _ cell out.
     ⨾ skip
 
 lending_never_turns : NeverTurns lending
-lending_never_turns plan = grind_qf
+lending_never_turns plan = choose_grind_qf
 
 abbrev in_witness : Function
 in_witness = fn [ non_null ] long [ long ] λ table out.
@@ -59,7 +59,7 @@ in_witness = fn [ non_null ] long [ long ] λ table out.
     ⨾ skip
 
 in_witness_never_turns : NeverTurns in_witness
-in_witness_never_turns plan = grind_qf
+in_witness_never_turns plan = choose_grind_qf
 
 -- fn grow<T>() { grow::<Box<T>>() }
 abbrev growing : Function
@@ -68,13 +68,13 @@ growing =
       λ nothing. call nothing (function 0 [ known 1 ]) [] ⨾ return (copy nothing) ⨾ skip
 
 growing_never_turns : NeverTurns growing
-growing_never_turns plan = grind_qf
+growing_never_turns plan = choose_grind_qf
 
 abbrev calling_another : Function
 calling_another = fn [] long [ long ] λ out. call out (function 1 []) [] ⨾ return (copy out) ⨾ skip
 
 another_never_turns : NeverTurns calling_another
-another_never_turns plan = grind_qf
+another_never_turns plan = choose_grind_qf
 
 abbrev storing_after : Function
 storing_after = fn [ non_null ] long [ long ] λ cell out.
@@ -84,20 +84,20 @@ storing_after = fn [ non_null ] long [ long ] λ cell out.
     ⨾ skip
 
 storing_after_never_turns : NeverTurns storing_after
-storing_after_never_turns plan = grind_qf
+storing_after_never_turns plan = choose_grind_qf
 
 abbrev going_round : Function
 going_round = fn [] long [ long ] λ out. loop (call out (function 0 []) [] ⨾ skip) ⨾ skip
 
 going_round_never_turns : NeverTurns going_round
-going_round_never_turns plan = grind_qf
+going_round_never_turns plan = choose_grind_qf
 
 abbrev returning_another : Function
 returning_another =
     fn [ long ] long [ long ] λ n out. call out (function 0 []) [ copy n ] ⨾ return (copy n) ⨾ skip
 
 returning_another_never_turns : NeverTurns returning_another
-returning_another_never_turns plan = grind_qf
+returning_another_never_turns plan = choose_grind_qf
 
 -- The value to join may not have been assigned, and the call may never return.
 abbrev joining_nothing : Function
@@ -119,7 +119,7 @@ negating = fn [ long ] Ty.bool [ Ty.bool ] λ n inner.
     ⨾ skip
 
 negating_never_turns : NeverTurns negating
-negating_never_turns plan = grind_qf
+negating_never_turns plan = choose_grind_qf
 
 abbrev with_moves : Option Join → List Move → Plan
 with_moves join moves = record { join = join; moves = λ _. moves }

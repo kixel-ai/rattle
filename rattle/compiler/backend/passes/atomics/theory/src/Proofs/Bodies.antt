@@ -97,7 +97,7 @@ mod _ (context : Context) (count : ℕ) (new old : Locals) (it : Extends count n
       let (others, has, same) = bind_found (traverse (read context old) (b ∷ rest)) _ later in
       let (value, is, last) = bind_found (read context old b) _ has in
       let (_, _, final) = bind_found (traverse (read context old) rest) _ last in
-      subst Fits (grind_qf only (same, final))
+      subst Fits (choose_grind_qf only (same, final))
         (subst (IfFound Fits) is (read_fits context old b it.fitting))
   second_fits [ a ] (_ ∷ _ ∷ _) found =
       let (_, _, later) = bind_found (read context old a) _ found in absurd (grind_qf only later)
@@ -308,7 +308,7 @@ mod _ (count : ℕ) where
               | true ↦ it.each local
               | false ↦ inr refl
             ];
-    above = λ local high. grind_qf only high;
+    above = λ local high. choose_grind_qf only high;
     fitting = λ local.
         elim (ltb local count) as (λ test. IfFound Fits (cond test (old local) none)) [
           | true ↦ it.fitting local

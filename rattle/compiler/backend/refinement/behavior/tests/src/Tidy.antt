@@ -41,7 +41,7 @@ pub nothing_to_clean : (memory : Memory) (index id : ℕ)
     → is_tidy memory ≡ true
     → none ≡ bind (get_elem? memory index) (cleanup 0 id)
 nothing_to_clean [] _ _ _ = refl
-nothing_to_clean (_ ∷ _) zero _ tidy = grind_qf only tidy
+nothing_to_clean (_ ∷ _) zero _ tidy = choose_grind_qf only tidy
 nothing_to_clean (_ ∷ rest) (suc index) id tidy =
     nothing_to_clean rest index id (grind_qf only tidy)
 

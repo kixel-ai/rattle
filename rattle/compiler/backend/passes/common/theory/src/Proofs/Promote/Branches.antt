@@ -28,7 +28,7 @@ is_nothing skip _ = refl
 is_nothing _ wrong = absurd (false≢true wrong)
 
 no_arm : (arms : Arms) (bits : ℕ) → are_empty arms ≡ true → skip ≡ arm_for arms bits
-no_arm (arm _ body rest) bits empty = grind_qf only (empty, is_nothing body, no_arm rest bits)
+no_arm (arm _ body rest) bits empty = choose_grind_qf only (empty, is_nothing body, no_arm rest bits)
 no_arm (otherwise body) _ empty = is_nothing body empty
 
 pub tag_bits : (variant : ℕ) → variant < 2 ^ 32 → as_bits (int u32 (pos variant)) ≡ some variant

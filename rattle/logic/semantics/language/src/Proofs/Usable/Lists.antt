@@ -117,10 +117,10 @@ mod _ {A : Type 0} where
       (score : A → ℕ) (list : List A) (a : A) → last_best score list ≡ some a → In a list
   last_best_is_member _ [] _ found = absurd cc
   last_best_is_member score (first ∷ rest) a found = elim (split_option (last_best score rest)) [
-    | inl empty ↦ (0, grind_qf)
+    | inl empty ↦ (0, choose_grind_qf)
     | inr (later, best) ↦ elim (dec_lt (score later) (score first)) [
-      | yes worse ↦ (0, grind_qf)
-      | no better ↦ in_rest a first rest (last_best_is_member score rest a grind_qf)
+      | yes worse ↦ (0, choose_grind_qf)
+      | no better ↦ in_rest a first rest (last_best_is_member score rest a choose_grind_qf)
     ]
   ]
 
@@ -133,8 +133,8 @@ mod _ {A : Type 0} where
       (test : A → Bool) (list : List A) (a : A) → find test list ≡ some a → In a list
   find_is_member _ [] _ found = absurd cc
   find_is_member test (first ∷ rest) a found = elim (split_bool (test first)) [
-    | inl passes ↦ (0, grind_qf)
-    | inr fails ↦ in_rest a first rest (find_is_member test rest a grind_qf)
+    | inl passes ↦ (0, choose_grind_qf)
+    | inr fails ↦ in_rest a first rest (find_is_member test rest a choose_grind_qf)
   ]
 
   pub without_at : (test : A → Bool) (list : List A) (index : ℕ) (a : A)

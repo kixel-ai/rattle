@@ -82,7 +82,7 @@ mod _ (number : ℕ) where
       → AllLack number ms
       → message_at_age view age ms ≡ done it
       → it.view number ≡ false
-  found_lacks _ age ms it p q = element_lacks ms age it p (grind_qf only q)
+  found_lacks _ age ms it p q = element_lacks ms age it p (choose_grind_qf only q)
 
   spliced_lack : (count : ℕ) (new : Message) (ms : List Message)
       → new.view number ≡ false
@@ -99,7 +99,7 @@ mod _ (number : ℕ) where
       → AllLack number inserted
   inserted_lack _ zero _ _ p q is = subst (AllLack number) (result_of is) (p, q)
   inserted_lack new (suc age) ms inserted p q is =
-      let same : take (suc age) ms ++ new ∷ drop (suc age) ms ≡ inserted = grind_qf only is in
+      let same : take (suc age) ms ++ new ∷ drop (suc age) ms ≡ inserted = choose_grind_qf only is in
       subst (AllLack number) same (spliced_lack (suc age) new ms p q)
 
   current_lack : (place : Location) (current : Bytes) (h : History)

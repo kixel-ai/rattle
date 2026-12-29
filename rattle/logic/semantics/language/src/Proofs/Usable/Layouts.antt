@@ -92,7 +92,7 @@ scalar_is_number : (target : Target) (ty : Ty)
 scalar_is_number target Ty.unit =
     inl (refl, (record { align = one_is_power; niche = no_niche_is_proper 0 }, omega))
 scalar_is_number target Ty.bool =
-    inr ((record { align = one_is_power; niche = grind_qf }, omega), one_is_power)
+    inr ((record { align = one_is_power; niche = choose_grind_qf }, omega), one_is_power)
 scalar_is_number target (Ty.int ty) = inr (int_is_number target ty)
 scalar_is_number target (Ty.float format) = inr (int_is_number target (bits_type format))
 scalar_is_number target (Ty.maybe_nan format) = inr (int_is_number target (bits_type format))
@@ -166,7 +166,7 @@ restricted_is_proper _ (some (first, last)) plain fits proper =
       align = proper.0.align;
       niche = record {
         inside = omega;
-        narrow = grind_qf only fits;
+        narrow = choose_grind_qf only fits;
         few = omega only bounds;
         wraps_once = omega only start;
       };

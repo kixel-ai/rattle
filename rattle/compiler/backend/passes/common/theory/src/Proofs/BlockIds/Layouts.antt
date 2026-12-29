@@ -47,7 +47,7 @@ pub record Blind (f : BlockId → BlockId) (layout : Layout) : Type 0 where
 mod _ (f : BlockId → BlockId) where
   pub overwrite_moves : (r : Range) (new old : Bytes)
       → overwrite r (in_bytes f new) (in_bytes f old) ≡ in_bytes f (overwrite r new old)
-  overwrite_moves r new old = fun_ext λ i. grind_qf
+  overwrite_moves r new old = fun_ext λ i. choose_grind_qf
 
   number_stays : (b : Byte) → byte_number (in_byte f b) ≡ byte_number b
   number_stays uninit = refl
@@ -104,7 +104,7 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) where
 
   pub read_provenance_moves : (size : ℕ) (bytes : Bytes)
       → read_provenance size (in_bytes f bytes) ≡ in_provenance f (read_provenance size bytes)
-  read_provenance_moves size bytes = simp (provenance_moves f, sameness_stays) grind_qf
+  read_provenance_moves size bytes = simp (provenance_moves f, sameness_stays) choose_grind_qf
 
   mod _ (target : Target) where
     read_alike : (size : ℕ) (bytes : Bytes)

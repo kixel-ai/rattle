@@ -83,7 +83,7 @@ reached : {x : Local} {ty own : Ty} {part : Constant} {index : ℕ}
     → (index < 2) × (part ≡ byte 4)
 reached (its_field inner _) = let never = (at_start inner).1 in absurd (grind_qf only never)
 reached (its_element inner below) =
-    let same = (at_start inner).1 in (grind_qf only (same, below), grind_qf only same)
+    let same = (at_start inner).1 in (grind_qf only (same, below), choose_grind_qf only same)
 
 abbrev Loads : Static → Known → Ty → (index bits : ℕ) → Type 0
 Loads from known ty index bits =

@@ -94,8 +94,8 @@ mod _ (f : ℕ → ℕ) where
     same_buffer : (start : Pointer) (extent : Extent)
         → buffer_at moved (in_pointer f start) extent
           ≡ map_some (in_buffer f) (buffer_at operands start extent)
-    same_buffer _ (Extent.items index _) = rw (same_number _ index refl) grind_qf
-    same_buffer _ _ = grind_qf
+    same_buffer _ (Extent.items index _) = rw (same_number _ index refl) choose_grind_qf
+    same_buffer _ _ = choose_grind_qf
 
     adds_a_buffer : (found : Option Buffer) (extent : Extent) (start : Pointer) (it : Footprint)
         → buffer_at operands start extent ≡ found

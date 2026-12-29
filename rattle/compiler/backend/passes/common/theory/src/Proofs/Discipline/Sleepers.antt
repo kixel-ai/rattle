@@ -358,7 +358,7 @@ neat_cleanup {loose} me id found o value p =
     let (held, _, q) = bind_found found (cleanup me id) p in
     let own =
       MemoryOp.free_thread_local (pointer_into id held.addresses.start) held.addresses.size in
-    let same : own ≡ o = grind_qf only q in
+    let same : own ≡ o = choose_grind_qf only q in
     subst
       (λ it.
         Neat loose 0 false 0 false (node {E = Op ⊕ Call} (op (inl (on_memory it)) λ _. pure value)))

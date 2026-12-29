@@ -240,7 +240,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
         learned found path n known =
             let either : (facts pointer path n ≡ true)
                 ⊎ ((is_prefix path steps ≡ true) × (is_prefix steps path ≡ true) × (found ≡ n)) =
-              grind_qf only known in
+              choose_grind_qf only known in
             elim either [
               | inl before ↦ inl before
               | inr (p, q, is) ↦ inr (same_steps path steps p q, is)

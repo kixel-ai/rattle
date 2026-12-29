@@ -396,7 +396,7 @@ mod _ (declarations : Declarations) where
       let mixed : Bytes = λ i. cond (ltb i layout.size) (copy i) (bytes i) in
       let (n, reads, outside) =
         ((layout_sound declarations ty layout e).round_trip value nans copy mixed encodes
-          λ i small. grind_qf only small).1 in
+          λ i small. choose_grind_qf only small).1 in
       let start = layout.niche.bytes.start in
       (n,
         number_grows declarations.target.endianness layout.niche.bytes.size

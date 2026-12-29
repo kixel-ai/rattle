@@ -56,7 +56,7 @@ mod _ {A B : Type 0} {P : A → B → Type 0} where
   source_done (source_undefined _) _ never = absurd (never refl)
   source_done (target_impossible _) never _ = absurd (grind_qf only never)
   source_done {a} (both_done own b holds) same _ =
-      let equal : own ≡ a = grind_qf only same in (b, refl, subst (λ it. P it b) equal holds)
+      let equal : own ≡ a = choose_grind_qf only same in (b, refl, subst (λ it. P it b) equal holds)
 
 abbrev pub is_wait : Request → Bool
 is_wait (wait _ _ _) = true

@@ -96,7 +96,7 @@ starts_with_it : {r : Renaming} {y : ℕ} {ending last : Body} (first : Body)
 starts_with_it skip (falls_off _) never = sym (ap must_store never)
 starts_with_it skip (last_return _ _) never = sym (ap must_store never)
 starts_with_it (s ⨾ rest) _ p =
-    let same : storing_at 0 ≡ s = grind_qf only p in ap (λ it. must_store (it ⨾ rest)) (sym same)
+    let same : storing_at 0 ≡ s = choose_grind_qf only p in ap (λ it. must_store (it ⨾ rest)) (sym same)
 
 keeps_store : {host : Host} {g : Guest} {depth : ℕ} {old new : Body}
     → Copies host g depth old new

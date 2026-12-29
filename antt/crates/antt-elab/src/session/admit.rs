@@ -1056,12 +1056,12 @@ impl Elaborating {
 
     /// The patterns of the group that bind a variable where a definition was likely meant, one for each place.
     pub(super) fn patterns_misread(&self, declared: &Declared) -> Vec<ElabError> {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the scope check has looked at the definition's row, so the module's file has a read of it; and every run asks this anew, before it goes to the group's record"
-        )]
+        // (The scope check has looked at the definition's row, so the module's file has a read of it; and every run asks this anew, before it goes to
+        // the group's record. So the look is not noted. The definition may be another module's.)
         let a_constant = |g| {
-            let row = self.table.whatever_the_stand(g);
+            let Some(row) = self.table.as_it_is(g) else {
+                return true;
+            };
             let blocks = row.module.blocks.iter().map(|b| b.2 as usize).sum();
             row.telescope.iter().skip(blocks).all(Option::is_some)
         };

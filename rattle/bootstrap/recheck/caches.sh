@@ -3,11 +3,18 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # caches.sh FOLDER: lists, in order, the caches that `bazel build //FOLDER` left as it proved that program.
+# The build must use --//bazel:keep_proof_caches=true from its first proof action.
 
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source bootstrap/steps.sh
 bin=$(realpath "${BIN:-bazel-bin}")
+
+target=$bin/${1%:*}/$(name "$1")
+[ -d "$target.verdict.cache" ] || {
+  echo "caches.sh: $target.verdict.cache is missing; rebuild $1 with --//bazel:keep_proof_caches=true from the first proof build" >&2
+  exit 1
+}
 
 ls -d "$bin"/bazel/checked_linux_logic "$bin"/compiler/*logic 2> /dev/null
 for crate in $(crates "$1"); do

@@ -184,7 +184,10 @@ impl Stream {
                 self.keep(state, mem::take(&mut due))?;
             }
             self.write_pending(state)?;
-            self.write_out(&mut due)?;
+            self.is_writing.store(1, Release);
+            let outcome = write_directly(self.file, &mut due);
+            self.is_writing.store(0, Release);
+            outcome?;
         }
         self.keep(state, rest)
     }
@@ -246,7 +249,9 @@ impl Stream {
             return Ok(());
         }
         let mut rest = state.buffer.as_slice().split_at(state.end).0.split_at(state.start).1;
-        let outcome = self.write_out(&mut rest);
+        self.is_writing.store(1, Release);
+        let outcome = write_directly(self.file, &mut rest);
+        self.is_writing.store(0, Release);
         let left = rest.len();
         if left == 0 {
             state.start = 0;
@@ -254,19 +259,6 @@ impl Stream {
         } else {
             state.start = state.end.saturating_sub(left);
         }
-        outcome
-    }
-
-    /// `write_directly`, for the thread that has the lock.
-    #[partial]
-    #[unconfined]
-    fn write_out(&self, bytes: &mut &[u8]) -> Result<()>
-        ensures { result ≡ Ok tt → length bytes.new.now ≡ 0 }
-        panics_only_if { ⊥ }
-    {
-        self.is_writing.store(1, Release);
-        let outcome = write_directly(self.file, bytes);
-        self.is_writing.store(0, Release);
         outcome
     }
 }

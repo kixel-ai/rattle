@@ -182,109 +182,110 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assoc' _ _ _
           ⨾ mono (choosing _ y.0 itself) (mono itself (alive_join (halved τ)) ⨾ alive_join τ))
 
-pub vec-spare-spare-by_hand : goals.vec-spare-spare
-vec-spare-spare-by_hand G B g uses met _ =
-    let source = g.T in
-    let T = source.name in
-    let A = g.A.name in
-    let used = goals.vec-spare-spare-uses in
-    let K = known_by G B.callees used uses in
-    let has = use_among G B.callees used uses in
-    let vecs =
-      opening G B used uses (members g.A-Allocator) T A g.A-Allocator-witness refl refl refl in
-    let defined = has core.mem-maybe_uninit-MaybeUninit-ownership refl in
-    let declared = K.has_types room_id _ refl in
-    implementing src.vec-spare-spare [ concrete_of T, concrete_of A, g.A-Allocator-witness ]
-      (goal_contract private.vec-spare-spare-contract none B g) K refl refl
-      λ (a, _) τ t lasts suits. do
-        let instance calm = entered B t suits
-        let κ = g.lifetime-a
-        let (lasting, (_, (bounded, (outlived, _)))) = met
-        let in_use : τ.lifetime ⊑ κ = ⊑_trans lasts (fact_of lasting.satisfied)
-        let inside = ⊑_trans lasts (⊑_trans (fact_of bounded.satisfied) (fact_of outlived.satisfied))
-        let γ = mut_name (left_of a.models)
-        let p = pointer_of (first_value a.values)
-        let models = unlisted (mut_now (left_of a.models))
-        let len = length models
-        room_laid ← sizing refl
-        let laid =
-          is_slot_for S.valid_target
-            (declared_variants {variants = [ [ maybe_uninit_of (concrete_of T) ] ]} declared
-              (to_args [ concrete_of T ]) refl)
-            declared refl room_laid
-        have [ "pre" ] [ "arguments", "requires" ] itself
-        have [ "arguments" ] [ "self", "_" ] itself
-        update [ "self", "alive" ] [ "self" ] (
-            open_vec vecs ⦃B = G.runtime.builtins⦄ κ τ (left_of a.models) (first_value a.values) in_use
-              inside)
-        is_place ← obtain "self" itself
-        old ← obtain "self" itself
-        have [ "self" ] [ "opened", "alive", "contents", "header" ] itself
-        as_asked ← obtain "requires" (observed_possible _)
-        facts ← learn [ "contents" ] (for_each λ it. forget ⨾ give it)
-        parts ← learn [ "contents" ] (buffered_parts T old.0 old.1 models)
-        let start = element T old.0 len
-        let blanks = repeat (old.1 - len) nil
-        addressing refl is_place
-        assigning refl
-        have [ "header" ] [ "buffer", "capacity", "len", "padding" ] itself
-        loading _ _ "buffer" refl itself
-        loading _ _ "len" refl itself
-        _ ←
-            asking (ptr start)
-              (to_slot G B (quarter τ) t suits used uses source refl old.0 len parts.2) refl
-        converting refl as_raw refl
-        loading _ _ "capacity" refl itself
-        loading _ _ "len" refl itself
-        computing refl (usize_result (old.1 - len) (omega only (facts.1.0.0)))
-        rewriting_latest refl (ap a_usize (sym (blanks_length (old.1 - len) nil)))
-        update [ "opened", "alive", "contents", "buffer", "capacity", "len", "padding" ]
-            [ "values", "alive" ]
-            (lend_spare vecs ⦃B = G.runtime.builtins⦄ defined laid κ τ γ p old models in_use
-              (⊑_trans (as_asked.1).3.1.0 (fact_of outlived.satisfied)))
-        ε ← obtain "values" itself
-        have [ "values" ] [ "values", "link" ] itself
-        let f = core.slice-from_raw_parts_mut-contract
-        _ ←
-            invoking _ _
-              (the_callee G B f
-                (record { T = core.mem-maybe_uninit-MaybeUninit-source S.declarations source; T-lives = [] })
-                (use_among G B.callees used uses (calls_function f) refl) (tt, (for_ever, tt)))
-              (record {
-                ghost = (λ _. κ, record { lower = record { name = ε; models = blanks } });
-                models = listed [ scalar_model (ptr start), number (length blanks) ];
-                values = to_values [ ptr start, a_usize (length blanks) ];
-              },
-                tt)
-              [ "values" ] "slice" refl (⊑_meet in_use ⊑_static) (passed_on B t _ suits)
-              (calls_down B 1)
-              (add_emp
-                ⨾ mono (give (spare_parts defined laid old.0 old.1 len facts.1 facts.0)) itself
-                ⨾ only_starred
-                    (and_scalar G _ (ptr start) (and_scalar G _ (a_usize (length blanks)) itself))
-                    λ _. asking_within B.wanted (record { lower = refl }) ⊑_static)
-        o ← obtain "slice" itself
-        have [ "slice" ] [ "slice", "_", "model" ] itself
-        _ ← obtain "slice" itself
-        typed ← typing_latest refl
-        let (is_slice, _) =
-            slice_parts
-              (declared_variants (K.has_types core.slice-MutSlice-head.id _ refl)
-                (to_args [ concrete_of (Room T) ]) refl)
-              typed
-        rewriting_latest refl is_slice
-        -- The slice is taken apart and rebuilt at each of three reborrows.
-        assigning refl
-        assigning refl
-        assigning refl
-        assigning refl
-        assigning refl
-        assigning refl
-        assigning refl
-        assigning refl
-        assigning refl
-        returning refl
-        leaving [ "slice", "link" ] refl (
-            choosing _ o.0 (
-              mono (along (own _ o.0) is_slice)
-                (to_clause λ π e. decoded_list (source.decode π) models e)))
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  pub vec-spare-spare-by_hand : goals.vec-spare-spare
+  vec-spare-spare-by_hand G B g uses met _ =
+      let source = g.T in
+      let T = source.name in
+      let A = g.A.name in
+      let used = goals.vec-spare-spare-uses in
+      let K = known_by G B.callees used uses in
+      let has = use_among G B.callees used uses in
+      let vecs =
+        opening G B used uses (members g.A-Allocator) T A g.A-Allocator-witness refl refl refl in
+      let defined = has core.mem-maybe_uninit-MaybeUninit-ownership refl in
+      let declared = K.has_types room_id _ refl in
+      implementing src.vec-spare-spare [ concrete_of T, concrete_of A, g.A-Allocator-witness ]
+        (goal_contract private.vec-spare-spare-contract none B g) K refl refl
+        λ (a, _) τ t lasts suits. do
+          let instance calm = entered B t suits
+          let κ = g.lifetime-a
+          let (lasting, (_, (bounded, (outlived, _)))) = met
+          let in_use : τ.lifetime ⊑ κ = ⊑_trans lasts (fact_of lasting.satisfied)
+          let inside = ⊑_trans lasts (⊑_trans (fact_of bounded.satisfied) (fact_of outlived.satisfied))
+          let γ = mut_name (left_of a.models)
+          let p = pointer_of (first_value a.values)
+          let models = unlisted (mut_now (left_of a.models))
+          let len = length models
+          room_laid ← sizing refl
+          let laid =
+            is_slot_for S.valid_target
+              (declared_variants {variants = [ [ maybe_uninit_of (concrete_of T) ] ]} declared
+                (to_args [ concrete_of T ]) refl)
+              declared refl room_laid
+          have [ "pre" ] [ "arguments", "requires" ] itself
+          have [ "arguments" ] [ "self", "_" ] itself
+          update [ "self", "alive" ] [ "self" ] (
+              open_vec vecs ⦃B = G.runtime.builtins⦄ κ τ (left_of a.models) (first_value a.values) in_use
+                inside)
+          is_place ← obtain "self" itself
+          old ← obtain "self" itself
+          have [ "self" ] [ "opened", "alive", "contents", "header" ] itself
+          as_asked ← obtain "requires" (observed_possible _)
+          facts ← learn [ "contents" ] (for_each λ it. forget ⨾ give it)
+          parts ← learn [ "contents" ] (buffered_parts T old.0 old.1 models)
+          let start = element T old.0 len
+          let blanks = repeat (old.1 - len) nil
+          addressing refl is_place
+          assigning refl
+          have [ "header" ] [ "buffer", "capacity", "len", "padding" ] itself
+          loading _ _ "buffer" refl itself
+          loading _ _ "len" refl itself
+          _ ←
+              asking (ptr start)
+                (to_slot G B (quarter τ) t suits used uses source refl old.0 len parts.2) refl
+          converting refl as_raw refl
+          loading _ _ "capacity" refl itself
+          loading _ _ "len" refl itself
+          computing refl (usize_result (old.1 - len) (omega only (facts.1.0.0)))
+          rewriting_latest refl (ap a_usize (sym (blanks_length (old.1 - len) nil)))
+          update [ "opened", "alive", "contents", "buffer", "capacity", "len", "padding" ]
+              [ "values", "alive" ]
+              (lend_spare vecs ⦃B = G.runtime.builtins⦄ defined laid κ τ γ p old models in_use
+                (⊑_trans (as_asked.1).3.1.0 (fact_of outlived.satisfied)))
+          ε ← obtain "values" itself
+          have [ "values" ] [ "values", "link" ] itself
+          let f = core.slice-from_raw_parts_mut-contract
+          _ ←
+              invoking _ _
+                (the_callee G B f
+                  (record { T = core.mem-maybe_uninit-MaybeUninit-source S.declarations source; T-lives = [] })
+                  (use_among G B.callees used uses (calls_function f) refl) (tt, (for_ever, tt)))
+                (record {
+                  ghost = (λ _. κ, record { lower = record { name = ε; models = blanks } });
+                  models = listed [ scalar_model (ptr start), number (length blanks) ];
+                  values = to_values [ ptr start, a_usize (length blanks) ];
+                },
+                  tt)
+                [ "values" ] "slice" refl (⊑_meet in_use ⊑_static) (passed_on B t _ suits)
+                (calls_down B 1)
+                (add_emp
+                  ⨾ mono (give (spare_parts defined laid old.0 old.1 len facts.1 facts.0)) itself
+                  ⨾ only_starred
+                      (and_scalar G _ (ptr start) (and_scalar G _ (a_usize (length blanks)) itself))
+                      λ _. asking_within B.wanted (record { lower = refl }) ⊑_static)
+          o ← obtain "slice" itself
+          have [ "slice" ] [ "slice", "_", "model" ] itself
+          _ ← obtain "slice" itself
+          typed ← typing_latest refl
+          let (is_slice, _) =
+              slice_parts
+                (declared_variants (K.has_types core.slice-MutSlice-head.id _ refl)
+                  (to_args [ concrete_of (Room T) ]) refl)
+                typed
+          rewriting_latest refl is_slice
+          -- The slice is taken apart and rebuilt at each of three reborrows.
+          assigning refl
+          assigning refl
+          assigning refl
+          assigning refl
+          assigning refl
+          assigning refl
+          assigning refl
+          assigning refl
+          assigning refl
+          returning refl
+          leaving [ "slice", "link" ] refl (
+              choosing _ o.0 (
+                mono (along (own _ o.0) is_slice)
+                  (to_clause λ π e. decoded_list (source.decode π) models e)))

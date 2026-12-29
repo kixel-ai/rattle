@@ -30,7 +30,7 @@ from RattleSep.Places.Layouts use hiding
 from RattleSep.Places.Shapes use pointer_alignment, word_alignment
 from RattleSep.Places.Typing use
     aggregate_typed, field_has_layout, fields_typed, layout_is, structure_of, the_variant
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, ◌⨾◌
+from RattleSpecs.Proofs.SepAssertion {𝓁} use along, itself, ◌⨾◌
 from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
 from std.Bool use true
 from std.List use List, [], map
@@ -137,8 +137,10 @@ mod _ ⦃D : Declarations⦄ where
   abbrev word : ℕ
   word = word_bytes D.target
 
-  abbrev Start Size : Layout
+  abbrev Start : Layout
   Start = pointer_layout D.target 1
+
+  abbrev Size : Layout
   Size = int_layout D.target (unsigned_word D.target)
 
   size_is_word : Size.size ≡ word

@@ -32,9 +32,14 @@ from RattleAssertions.Assertion {𝓁} use Resources, ◌∗◌, ◌⊢◌
 from RattleContracts.Steps use implementing
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
 from RattleDescriptions.DataType {𝓁} use fields_use
+from RattleDescriptions.Calls use Floor
 from RattleDescriptions.Derived {𝓁} use arguments_of
+from RattleDescriptions.Function {𝓁} use lasts_the_call
+from RattleDescriptions.Linking.Goals {𝓁} use IsMet
+from RattleDescriptions.Use {𝓁} use Basics
 from RattleLanguage.Types use maybe_uninit_of, to_args
 from RattleLanguage.Value use Pointer, ptr
+from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Meaning {𝓁} use mean, place
 from RattleOwnership.Model use left_of, number, right_of
 from RattleOwnership.Name {𝓁} use Name, concrete_of
@@ -47,8 +52,7 @@ from RattleSep.Obtaining use learn
 from RattleSep.Places.Laws {𝓁} use raw_room, room_place
 from RattleSep.Places.Typing use declared_variants
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSep.Statements.Copies {𝓁} use converting, past_copies
-from RattleSep.Statements.Scalars use as_non_null
+from RattleSep.Statements.Copies {𝓁} use past_copies
 from RattleSep.Statements.Steps {𝓁} use assigning, returning, rewriting
 from RattleSep.Statements.Symbolic use directly
 from RattleSpecs.Contract {𝓁} use the_logic
@@ -60,15 +64,23 @@ from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
 from RattleStatements.Proofs.Floors {𝓁} use may_call_at
 from RattleStatements.Use {𝓁} use calls_function
 from RattleTyping.Givens use use_among
-from std.List use [], ◌∷◌
+from std.Bool use Bool
+from std.List use [], append-nil, ◌++◌, ◌∷◌
 from std.Option use none
-from std.Path use ap, refl, sym
+from std.Path use ap, refl, subst, sym
 
 -- `MaybeUninit<T>`
 abbrev Room : Name → Name
 Room T = types.mem-maybe_uninit-MaybeUninit-name T
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  -- What a room holds lasts as long as the value would.
+  room_met : {G : Basics} {is_total : Bool} {floor : Floor} {κ : Lifetime}
+      → IsMet G is_total floor (lasts_the_call κ)
+      → IsMet G is_total floor (lasts_the_call (κ ++ []))
+  room_met {G} {is_total} {floor} {κ} met =
+      subst (λ long. IsMet G is_total floor (lasts_the_call long)) (sym (append-nil κ)) met
+
   empty_place : (defined : Defines room_id room_meaning) (T : Name) (p : Pointer)
       → IsLaid (arguments_of (Room T))
       → room (concrete_of (Room T)) p ⊢ place (Room T) (number 0) p
@@ -100,7 +112,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (bounded_callee G B contracts.alloc-allocate_one-contract
                   (record { T = core.mem-maybe_uninit-MaybeUninit-source S.declarations x.T })
                   (has (calls_function contracts.alloc-allocate_one-contract) refl)
-                  (tt, met))
+                  (tt, (met.0, (room_met met.1, tt))))
                 (scalars []) [] "block" refl lasts (passed_on B t _ suits)
                 (may_call_at B B.witnesses.during B.witnesses.level 1)
                 (only_starred itself λ _. asking_at_most refl B.wanted tt)
@@ -141,7 +153,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           v ←
               calling_at directly
                 (to_allocate_zeroed G B τ t suits used uses
-                  (core.mem-maybe_uninit-MaybeUninit-source S.declarations x.T) refl (met.0, lasts) met.1 1)
+                  (core.mem-maybe_uninit-MaybeUninit-source S.declarations x.T) refl (met.0, lasts) (room_met met.1) 1)
                 [] "zeros" refl itself
           facts ← obtain "zeros" itself
           let p = pointer_of v
@@ -198,8 +210,6 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               declared refl at.has_layout
           rewriting 0 refl (sym z.2)
           assigning refl
-          past_copies refl
-          converting refl (as_non_null {v = ptr p} at.not_null) refl
           past_copies refl
           assigning refl
           assigning refl

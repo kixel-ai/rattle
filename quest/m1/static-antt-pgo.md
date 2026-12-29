@@ -15,7 +15,7 @@ Decided 2026-12-28 (maintainer, `/quest-import`): ✅ add opt-in build-time PGO 
   - When `PGO=1`:
     - Locate `llvm-profdata` via `${LLVM_PROFDATA:-$(rustc --print target-libdir)/../bin/llvm-profdata}` (matching [`antt/tools/pgo/build.sh`](/antt/tools/pgo/build.sh#L12-L16)) and fail loud if missing or if cross-compiling to a `$target` that cannot run the training binary natively on the build host.
     - Apply `-Cprofile-generate=...` and `-Cprofile-use=... -Cllvm-args=-pgso=false` via a minimal `RUSTC_WRAPPER` (mirroring [`rattle/bootstrap/for-musl.sh`](/rattle/bootstrap/for-musl.sh#L10-L16)) rather than `RUSTFLAGS`, keeping `ANTT_SOURCE_STAMP` identical to non-PGO builds.
-    - Preserve `overflow-checks = true` and `package.antt-appendvec.debug-assertions = true` in [`rattle/bootstrap/image/static/Cargo.toml`](/rattle/bootstrap/image/static/Cargo.toml#L22-L26) and forward/respect `CARGO_BUILD_JOBS` per [`/quest/m1/bound-build-memory.md`](/quest/m1/bound-build-memory.md).
+    - Preserve `overflow-checks = true` and `package.antt-appendvec.debug-assertions = true` in [`rattle/bootstrap/image/static/Cargo.toml`](/rattle/bootstrap/image/static/Cargo.toml#L22-L26) and forward/respect `CARGO_BUILD_JOBS` per `/quest/m1/bound-build-memory.md`.
 - **Portable training via [`antt/tools/pgo/train.sh`](/antt/tools/pgo/train.sh#L1-L44):**
   - Build the instrumented training driver in the static workspace layout (mirroring [`rattle/bootstrap/image/train.sh`](/rattle/bootstrap/image/train.sh#L1-L28) and [`rattle/bootstrap/steps.sh`](/rattle/bootstrap/steps.sh#L218-L233)) and drive it with [`antt/tools/pgo/train.sh`](/antt/tools/pgo/train.sh).
   - Fix macOS Bash 3 / BSD portability issues in [`antt/tools/pgo/train.sh`](/antt/tools/pgo/train.sh#L8-L35) (`declare -A` at line 14 and GNU `realpath -s` at line 8, matching `absolute_path()` in [`rattle/bootstrap/build-static.sh`](/rattle/bootstrap/build-static.sh#L12-L20)) so training works natively on `aarch64-darwin` as well as Linux, and bound training concurrency with `CARGO_BUILD_JOBS`.
@@ -33,7 +33,6 @@ Decided 2026-12-28 (maintainer, `/quest-import`): ✅ add opt-in build-time PGO 
 
 ## Related
 
-- [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - `CARGO_BUILD_JOBS` forwarding and memory guardrails for `build-static.sh`
 - [Publish standalone pre-compiled rattle + stdlib GitHub Releases](/quest/m3/standalone-rattle-releases.md) - downstream release pipeline that can opt into `PGO=1` for `aarch64-linux` and `aarch64-darwin`
 
 ## Hosts

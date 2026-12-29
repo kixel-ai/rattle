@@ -27,7 +27,7 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ expose `session::print_texts
 ## Related
 
 - [Add --weak-contracts linting and machine-readable JSON CLI outputs](/quest/m2/weak-contract-lints-and-json-cli.md) - PR `#52` adds `antt report --goals`, which immediately works on emitted Rattle `antt-project.json` directories
-- [Upgrade AnTT tactics, refusal diagnostics, core lemmas, macOS limits, and LSP](/quest/m2/antt-tactics-and-refusal-ergonomics.md) - PR `#50` fixes `antt-lsp` issues that benefit Rattle crates once `antt-project.json` is emitted
+- https://github.com/kixel-ai/rattle/pull/50 - fixes `antt-lsp` issues that benefit Rattle crates once `antt-project.json` is emitted
 - [Spike resident query-driven proving server and unified JSON-RPC surface](/quest/m2/spike-resident-prover-server.md) - complementary interactive proving ergonomics
 - https://github.com/kixel-ai/rattle/pull/88 - `fail-closed-rattle-cli-and-tracking.md` also updates `rattle` CLI flag validation (`--trial` / `--only`) and `antt-facade-and-host-isolation.md` touches `antt-facade`
 

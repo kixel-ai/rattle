@@ -24,7 +24,7 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ wire `antt/lib/solver` as `/
 ## Related
 
 - [Fix documentation and skill contradictions and document buried Rattle and AnTT features](/quest/m1/docs-and-skills-truthfulness-upgrade.md) - documents `solver.*` in `rattle/docs/` and `skills/`
-- [Upgrade AnTT tactics, refusal diagnostics, core lemmas, macOS limits, and LSP](/quest/m2/antt-tactics-and-refusal-ergonomics.md) - sibling AnTT library and tactic improvements
+- https://github.com/kixel-ai/rattle/pull/50 - sibling AnTT library and tactic improvements
 
 ## Hosts
 

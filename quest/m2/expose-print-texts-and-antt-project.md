@@ -29,7 +29,7 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#90`): ✅ fold `https://github
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/90
+- [#90](https://github.com/kixel-ai/rattle/issues/90)
 
 ## Related
 

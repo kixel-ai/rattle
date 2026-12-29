@@ -23,7 +23,7 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#92`): ✅ generalize `f64::rou
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/92
+- [#92](https://github.com/kixel-ai/rattle/issues/92)
 
 ## Related
 

@@ -25,7 +25,7 @@ Decided 2026-12-28 (triage, PR `#95` / `#89`): ✅ fold `https://github.com/kixe
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/89
+- [#89](https://github.com/kixel-ai/rattle/issues/89)
 
 ## Related
 

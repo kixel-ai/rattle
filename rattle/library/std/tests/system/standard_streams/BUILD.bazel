@@ -1,0 +1,27 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//bazel:rules.bzl", "rattle_binary")
+
+_ALL = [
+    "reserved",
+    "stalled",
+    "racing",
+]
+
+[
+    rattle_binary(
+        name = name,
+        srcs = [name + ".rt"],
+        root = name + ".rt",
+        deps = ["//library/std"],
+    )
+    for name in _ALL
+]
+
+sh_test(
+    name = "run_test",
+    size = "small",
+    srcs = ["run.sh"],
+    args = ["$(rootpath %s)" % it for it in _ALL],
+    data = _ALL,
+    tags = ["runs_program"],
+)

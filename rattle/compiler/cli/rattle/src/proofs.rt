@@ -39,11 +39,8 @@ const CHECKSUM_BYTES: usize = 16;
 pub fn logic(arguments: &Arguments<'_>) -> Result<(), String>
     panics_only_if { AnttMayPanic }
 {
-    if arguments.checked_logic.is_some() {
-        return Err(String::from("error: this step doesn't take `--checked-logic`"));
-    }
     let ((known, files), list) = (known_logic_of(arguments)?, list_in(arguments.output));
-    begin_logic(&known, arguments.output)?;
+    begin_logic(&known, arguments)?;
     disk::remove_old(&list)?;
     let prover = Prover::new(
         logic_of(arguments, files)?,
@@ -52,20 +49,65 @@ pub fn logic(arguments: &Arguments<'_>) -> Result<(), String>
         arguments.proof_steps,
     );
     prover.check_logic().map_err(without_sources)?;
-    disk::write(&list, &known.stamp(&[]))
+    disk::write(&list, &logic_stamp(arguments, &known))
 }
 
 /// antt trusts what the folder has already, so that has to be from these libraries too.
 #[never_panics]
 #[unconfined]
-fn begin_logic(known: &KnownLogic, folder: &str) -> Result<(), String> {
+fn begin_logic(known: &KnownLogic, arguments: &Arguments<'_>) -> Result<(), String> {
+    let folder = arguments.output;
     let begun = format!("{folder}/begun");
     let is_used = std::fs::read_dir(folder).is_ok_and(|mut it| it.next().is_some());
-    if is_used && !matches!(disk::read(&begun), Ok(list) if known.adds_to(&list)) {
-        return Err(format!("error: {folder} was made from other files; empty it"));
+    if is_used && !matches!(disk::read(&begun), Ok(list)
+        if matches!(logic_libraries(arguments, &list), Some(bytes) if known.adds_to(bytes)))
+    {
+        return Err(format!("error: {folder} was made from other files or options; empty it"));
     }
     std::fs::create_dir_all(folder).map_err(|error| disk::cannot("create", folder, &error))?;
-    disk::write(&begun, &known.stamp(&[]))
+    disk::write(&begun, &logic_stamp(arguments, known))
+}
+
+/// Keep the configuration separate from the ordered library prefix. A derived logic may add libraries.
+#[never_panics]
+fn logic_config(arguments: &Arguments<'_>) -> Vec<u8> {
+    let mut config = header::new(Kind::Proof, Versions::none());
+    config.extend_from_slice(&arguments.proof_steps.unwrap_or(0).to_le_bytes());
+    let mut names = arguments.logic_axioms.clone();
+    names.sort_unstable();
+    for name in names {
+        config.extend_from_slice(name.as_bytes());
+        config.push(b'\n');
+    }
+    config.push(0);
+    config
+}
+
+#[never_panics]
+fn logic_stamp(arguments: &Arguments<'_>, known: &KnownLogic) -> Vec<u8> {
+    let mut stamp = logic_config(arguments);
+    stamp.extend_from_slice(&known.stamp(&[]));
+    stamp
+}
+
+#[never_panics]
+fn logic_libraries<'a>(arguments: &Arguments<'_>, stamp: &'a [u8]) -> Option<&'a [u8]> {
+    let bytes = stamp.strip_prefix(logic_config(arguments).as_slice())?;
+    if bytes.last() == Some(&0) {
+        Some(bytes)
+    } else {
+        None
+    }
+}
+
+#[never_panics]
+#[unconfined]
+fn checked_logic(arguments: &Arguments<'_>, folder: &str, known: &KnownLogic) -> bool {
+    let Ok(list) = disk::read(&list_in(folder)) else {
+        return false;
+    };
+    matches!(logic_libraries(arguments, &list), Some(bytes) if known.is_within(bytes))
+        && matches!(disk::read(&format!("{folder}/begun")), Ok(begun) if begun == list)
 }
 
 /// The file that says which libraries a checked logic has.
@@ -141,7 +183,8 @@ pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     // such a change to every crate above.
     let (records, rest) = Interface::split_records(interface.as_bytes());
     let records = SharedBytes::from_vec(records.to_vec());
-    beside::write(arguments, &known, beside::RECORDS, &records, &mut inputs)?;
+    let path = format!("{}.records", arguments.output);
+    disk::write_chunks(&path, &stamped(&known, &(Name::new(arguments.crate_name), records)))?;
     write_before(&known, arguments.output, inputs, contracts, rest)
 }
 
@@ -268,6 +311,8 @@ fn read_contracts(
         }
         whole.add_to(&mut all);
     }
+    let names: Vec<&str> = interfaces.keys().map(|name| name.as_str()).collect();
+    arguments.check_crates(&names)?;
     Ok((all, interfaces))
 }
 
@@ -297,11 +342,15 @@ fn read_whole(
 ) -> Result<Whole, String> {
     let (inputs, contracts, mut interface) = read_before::<Contracts>(arguments, known, path)?;
     if own == Some(contracts.krate()) {
-        let records: SharedBytes = beside::read(known, path, beside::RECORDS, &inputs)?;
+        let path = format!("{path}.records");
+        let (owner, records): (Name, SharedBytes) = read(known, &path)?;
+        if owner.as_str() != contracts.krate() {
+            return Err(disk::damaged(&path));
+        }
         interface.records = records.as_slice().to_vec();
     }
     for other in other_records {
-        let records: SharedBytes = read(known, other)?;
+        let (_, records): (Name, SharedBytes) = read(known, other)?;
         interface.records.extend_from_slice(records.as_slice());
     }
     Ok((inputs, contracts, interface))
@@ -316,12 +365,18 @@ fn given_twice(krate: &str) -> String {
 pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     panics_only_if { AnttMayPanic }
 {
-    // Every proved build runs this with `--tests` too. With no tests there is no harness to read the output.
-    if arguments.tests == Tests::Kept && !crate::testing::has_test_code(arguments, pool)? {
+    let (prover, known) = start(arguments)?;
+    if skip_harness(arguments)? {
+        return disk::write(arguments.output, &[]);
+    }
+    // Only skip a duplicate proof when there are no test-specific obligations to check.
+    let no_tests = arguments.tests == Tests::Kept && !crate::testing::has_test_code(arguments, pool)?;
+    if no_tests && arguments.spec_files.is_empty() && arguments.contracts.is_empty()
+        && arguments.antt_files.is_empty() && arguments.only.is_empty()
+    {
         return disk::write(arguments.output, &[]);
     }
 
-    let (prover, known) = start(arguments)?;
     let (mut session, summed) = open_for_proofs(arguments, pool)?;
     let batches = session.check(pool).map_err(
         |errors|
@@ -389,7 +444,11 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     // The process is about to exit, so freeing these would only waste time.
     std::mem::forget(sources);
     std::mem::forget((bodies, mir, batches, session));
-    match proved? {
+    let proved = proved?;
+    if no_tests {
+        return disk::write(arguments.output, &[]);
+    }
+    match proved {
         Some((theorem, interface)) => write_theorem(
             &known,
             arguments.output,
@@ -487,6 +546,11 @@ pub fn typing(arguments: &Arguments<'_>) -> Result<(), String>
     }
 
     let (inputs, made, untyped, proved) = read_theorem(arguments, &known, path)?;
+    let names: Vec<&str> = interfaces.keys().map(|name| name.as_str()).collect();
+    arguments.check_crates(&names)?;
+    if inputs.krate() != arguments.crate_name {
+        return Err(format!("error: {path} is a theorem for another crate"));
+    }
     let theorem = prover
         .check_typing(
             untyped,
@@ -509,12 +573,21 @@ pub fn typing(arguments: &Arguments<'_>) -> Result<(), String>
     write_theorem(&known, arguments.output, inputs, ids, theorem, &proved)
 }
 
+#[never_panics]
+#[unconfined]
+fn skip_harness(arguments: &Arguments<'_>) -> Result<bool, String> {
+    Ok(!arguments.if_io_tests.is_empty() && !crate::testing::has_io_test(&arguments.if_io_tests)?)
+}
+
 /// antt compares the MIR in the theorems' files with what they prove.
 #[unconfined]
 pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     panics_only_if { AnttMayPanic }
 {
     let (prover, known) = start(arguments)?;
+    if skip_harness(arguments)? {
+        return disk::write(arguments.output, &[]);
+    }
     let (theorems, proved, ids) = read_theorems(arguments, &known, pool)?;
 
     let verdict = prover
@@ -573,7 +646,10 @@ fn read_theorems(
         proved.push(interface);
     }
 
+    let names: Vec<&str> = made_from.iter().map(|inputs| inputs.krate()).collect();
+    arguments.check_crates(&names)?;
     for (path, inputs) in arguments.inputs.iter().zip(&made_from) {
+        inputs.note_options(arguments)?;
         inputs.check_interfaces(path, &made_from)?;
     }
     Ok((all_layers(crates), proved, ids))
@@ -726,7 +802,7 @@ fn start(arguments: &Arguments<'_>) -> Result<(Prover, KnownLogic), String>
 
     let (mut known, files) = known_logic_of(arguments)?;
     if let Some(checked) = arguments.checked_logic
-        && !matches!(disk::read(&list_in(checked)), Ok(list) if known.is_within(&list))
+        && !checked_logic(arguments, checked, &known)
     {
         return Err(format!("error: {checked} is out of date; run the logic step again"));
     }

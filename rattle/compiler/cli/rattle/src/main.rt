@@ -69,9 +69,6 @@ fn run() -> Result<(), String>
 
     let arguments = Arguments::parse(&words)?;
     disk::remove_old_output(arguments.output)?;
-    if !arguments.if_io_tests.is_empty() && !testing::has_io_test(&arguments.if_io_tests)? {
-        return disk::write(arguments.output, &[]);
-    }
 
     // The other steps run side by side, so they don't assume that they have the machine.
     let mut threads = 1;

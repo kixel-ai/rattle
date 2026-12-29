@@ -160,7 +160,7 @@ where
         arguments,
         backend::build(program, config, &mut workers, pool),
     )?;
-    if arguments.refuses_fallback {
+    if !arguments.allows_fallback {
         check_optimized(&built.retries)?;
     }
 
@@ -175,7 +175,7 @@ fn check_optimized(retries: &[Retry]) -> Result<(), String> {
         return Ok(());
     };
     let cause = messages::build_error(&first.error, "main");
-    Err(format!("error: the first try failed, and `--no-fallback` allows no other: {cause}"))
+    Err(format!("error: the first try failed; retry requires `--allow-fallback`: {cause}"))
 }
 
 #[never_panics]

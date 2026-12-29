@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The files beside a crate's contracts. Unless the step was `--untracked`, the contracts have their checksums.
+//! The files beside a crate's contracts. The contracts always cover the layouts and passed contracts.
 
 use super::{decode, stamped};
 use crate::inputs::Inputs;
@@ -12,8 +12,6 @@ use known_logic::KnownLogic;
 
 /// The parts of other crates' contracts that these pass on.
 pub const PASSED: &str = "below";
-
-pub const RECORDS: &str = "records";
 
 pub const LAYOUTS: &str = "layouts";
 
@@ -27,7 +25,7 @@ pub fn write<T: Encode>(
     inputs: &mut Inputs,
 ) -> Result<(), String> {
     let chunks = stamped(known, value);
-    inputs.add_beside(arguments, extension, &chunks.concat());
+    inputs.add_beside(extension, &chunks.concat());
     disk::write_chunks(&format!("{}.{extension}", arguments.output), &chunks)
 }
 

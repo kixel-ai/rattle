@@ -10,6 +10,10 @@ from RattleDescriptions.Mode {𝓁} use
 from RattleGenerated.Prelude.Allowed {𝓁} use calls_named
 from std.List use List, [], ◌∷◌
 
+abbrev pub writes_file : Allowance
+writes_file = calls_named
+    [ "close", "fstat", "newfstatat", "openat", "read", "renameat2", "statx", "unlinkat", "write" ]
+
 abbrev pub allowances : List (String × Allowance)
 allowances = [
   ("", allocations),
@@ -22,7 +26,7 @@ allowances = [
   ("disk::append_tail", calls_named [ "close", "fstat", "lseek", "openat", "read" ]),
   ("disk::begin_executable", calls_named [ "newfstatat", "openat", "statx" ]),
   ("disk::create", calls_named [ "openat" ]),
-  ("disk::create_executable", calls_named [ "openat" ]),
+  ("disk::begin_file", calls_named [ "newfstatat", "openat", "statx" ]),
   ("disk::end_executable",
       calls_named
         [ "close", "fstat", "newfstatat", "openat", "read", "renameat2", "statx", "unlinkat" ]),
@@ -45,18 +49,18 @@ allowances = [
       calls_named [ "close", "fstat", "newfstatat", "openat", "read", "statx", "unlinkat" ]),
   ("disk::remove_old_output",
       calls_named [ "close", "fstat", "newfstatat", "openat", "read", "statx", "unlinkat" ]),
-  ("disk::write", calls_named [ "close", "openat", "write" ]),
-  ("disk::write_chunks", calls_named [ "close", "openat", "write" ]),
-  ("disk::write_each", calls_named [ "close", "openat", "write" ]),
-  ("disk::write_each_and_tail", calls_named [ "close", "openat", "write" ]),
+  ("disk::write", writes_file),
+  ("disk::write_chunks", writes_file),
+  ("disk::write_each", calls_named [ "write" ]),
+  ("disk::write_parts", writes_file),
   ("disk::write_executable",
       calls_named [ "close", "fstat", "newfstatat", "openat", "pwrite64", "read", "renameat2",
         "statx", "unlinkat" ]),
-  ("disk::write_interface", calls_named [ "close", "openat", "write" ]),
-  ("disk::write_layouts", calls_named [ "close", "openat", "write" ]),
+  ("disk::write_interface", writes_file),
+  ("disk::write_layouts", writes_file),
   ("disk::write_object", unrestricted),
-  ("disk::write_with_limits", calls_named [ "close", "openat", "write" ]),
-  ("disk::write_with_tail", calls_named [ "close", "openat", "write" ]),
+  ("disk::write_with_limits", writes_file),
+  ("disk::write_with_tail", writes_file),
   ("exports::impl-Export::open",
       calls_named [ "close", "fstat", "openat", "pread64", "read", "statx" ]),
   ("exports::finish", calls_named [ "close", "openat", "pread64" ]),
@@ -65,7 +69,7 @@ allowances = [
   ("exports::read_chosen", calls_named [ "close", "openat", "pread64" ]),
   ("exports::read_directory", calls_named [ "close", "fstat", "openat", "pread64", "statx" ]),
   ("exports::read_whole", calls_named [ "close", "fstat", "openat", "read" ]),
-  ("exports::write", calls_named [ "close", "openat", "write" ]),
+  ("exports::write", writes_file),
   ("finish", calls_named [ "write" ]),
   ("header::Kind::impl-Clone::clone", no_more),
   ("steps", unrestricted),
@@ -79,7 +83,7 @@ allowances = [
   ("steps::check_versions", allocations),
   ("steps::file_of_interface", allocations),
   ("steps::file_of_layouts", allocations),
-  ("steps::finish", calls_named [ "close", "openat", "write" ]),
+  ("steps::finish", writes_file),
   ("steps::image_error", allocations),
   ("steps::layouts_in", allocations),
   ("steps::link_error", allocations),

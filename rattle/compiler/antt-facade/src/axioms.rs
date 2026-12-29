@@ -82,7 +82,11 @@ fn describe(
         let name = axiom.whole_name();
         let statement = statement_of(&loaded.globals, &name, stack)?;
         let lines = statement.trim_end().replace('\n', "\n    ");
-        descriptions.push(format!("axiom {name}, in {place}\n    {lines}\n"));
+        descriptions.push(format!(
+            "axiom {}, in {}\n    {lines}\n",
+            escaped(&name),
+            escaped(place)
+        ));
     }
     Ok(descriptions)
 }
@@ -101,4 +105,17 @@ fn statement_of(globals: &Globals, name: &str, stack: StackBudget) -> Result<Str
 
 fn undeclared(name: &str) -> String {
     format!("the logic declares no axiom `{name}`")
+}
+
+fn escaped(text: &str) -> String {
+    let mut escaped = String::new();
+    for ch in text.chars() {
+        match ch {
+            '\n' => escaped.push_str("\\n"),
+            '\r' => escaped.push_str("\\r"),
+            ch if ch.is_control() => escaped.push_str(&format!("\\u{{{:x}}}", ch as u32)),
+            ch => escaped.push(ch),
+        }
+    }
+    escaped
 }

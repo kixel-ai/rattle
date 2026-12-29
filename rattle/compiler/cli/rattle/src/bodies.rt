@@ -125,7 +125,7 @@ fn accepted(
     outcome: Result<objects::Compiled, BuildError>,
 ) -> Result<Object, String> {
     let compiled = worded(arguments, outcome)?;
-    if arguments.refuses_fallback
+    if !arguments.allows_fallback
         && let Some(retry) = compiled.retries.first()
     {
         return Err(format!("error: {}", messages::build_error(&retry.error, "main")));

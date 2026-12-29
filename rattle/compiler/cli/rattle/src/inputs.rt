@@ -10,6 +10,7 @@ use base::{IdVec, Name};
 use cli::arguments::Arguments;
 use cli::disk::Summed;
 use cli::steps;
+use cli::{disk, render};
 use driver::Session;
 use encoding::stored_checksum;
 use pool::Pool;
@@ -21,7 +22,7 @@ type Pair = (Checksums, Checksums);
 
 pub type StoredInputs = ((Pair, Pair), (Pair, IdVec<(), Name>));
 
-/// A step that is `--untracked` records nothing of its own.
+/// Crate options and interface identities survive even when Bazel tracks source files.
 #[derive(Drop)]
 pub struct Inputs {
     /// These two are by path.
@@ -61,14 +62,19 @@ impl Inputs {
             own_interfaces: Checksums::new(),
             by_path: HashMap::new(),
         };
-        if arguments.is_untracked {
-            return Ok(inputs);
-        }
-
         let krate = arguments.crate_name;
         inputs
             .options
             .push((Name::new(krate), options_of(arguments, krate)));
+
+        for it in interfaces {
+            inputs
+                .read_interfaces
+                .push((it.krate.clone(), it.of_contents));
+        }
+        if arguments.no_source_hashes {
+            return Ok(inputs);
+        }
 
         inputs.add_session(session, interfaces)?;
         for (path, text) in sources.antt_files() {
@@ -80,11 +86,6 @@ impl Inputs {
             for path in &module.rival_paths() {
                 inputs.missing.push(Name::new(path));
             }
-        }
-        for it in interfaces {
-            inputs
-                .read_interfaces
-                .push((it.krate.clone(), it.of_contents));
         }
         Ok(inputs)
     }
@@ -132,16 +133,14 @@ impl Inputs {
     }
 
     #[never_panics]
-    pub fn add_beside(&mut self, arguments: &Arguments<'_>, extension: &str, contents: &[u8]) {
-        if !arguments.is_untracked {
-            self.beside.push((Name::new(extension), checksum(contents)));
-        }
+    pub fn add_beside(&mut self, extension: &str, contents: &[u8]) {
+        self.beside.push((Name::new(extension), checksum(contents)));
     }
 
     /// Whether this may be the file that was written beside these contracts.
     #[never_panics]
     pub fn had_beside(&self, extension: &str, contents: &[u8]) -> bool {
-        self.beside.is_empty() || has(&self.beside, &Name::new(extension), checksum(contents))
+        has(&self.beside, &Name::new(extension), checksum(contents))
     }
 
     /// An interface doesn't list its sources, so this makes both again for a verdict to compare.
@@ -152,14 +151,12 @@ impl Inputs {
         arguments: &Arguments<'_>,
         pool: &Pool,
     ) -> Result<(), String> {
-        if arguments.is_untracked {
-            return Ok(());
-        }
-
         // A session that is resolved for proofs has no interface.
         let (mut session, interfaces) = steps::open_summed(arguments, pool)?;
         let (interface, layouts) = steps::both_interfaces(&mut session, pool)?;
-        self.add_session(&session, &interfaces)?;
+        if !arguments.no_source_hashes {
+            self.add_session(&session, &interfaces)?;
+        }
 
         let krate = Name::new(arguments.crate_name);
         let (types, code) = (
@@ -200,9 +197,40 @@ impl Inputs {
             let krate = krate.as_str();
             if options_of(arguments, krate) != *recorded {
                 return Err(format!(
-                    "error: {proof} was made with another `--feature`, `--no-debug-assertions`, `--edition` or `--env` for `{krate}` than this step has"
+                    "error: {proof} was made with another `--feature`, `--no-debug-assertions`, `--edition` `--env` or `--tests` for `{krate}` than this step has"
                 ));
             }
+        }
+        Ok(())
+    }
+
+    #[never_panics]
+    pub fn krate(&self) -> &str {
+        self.options.as_slice().first().map_or("", |it| it.0.as_str())
+    }
+
+    #[never_panics]
+    #[unconfined]
+    pub fn note_options(&self, arguments: &Arguments<'_>) -> Result<(), String> {
+        let name = self.krate();
+        let mut text = String::new();
+        if arguments.tests == Tests::Kept {
+            text.push_str(" --tests");
+        }
+        if !arguments.has_debug_assertions(name) {
+            text.push_str(" --no-debug-assertions");
+        }
+        if let Some(year) = arguments.edition_of(name) {
+            text.push_str(&format!(" --edition {year}"));
+        }
+        for feature in arguments.features_of(name) {
+            text.push_str(&format!(" --feature {}", render::printable(&feature)));
+        }
+        for (key, _) in arguments.variables_of(name) {
+            text.push_str(&format!(" --env {}=<set>", render::printable(&key)));
+        }
+        if !text.is_empty() {
+            disk::note(&format!("this verdict uses `{name}` with{text}"))?;
         }
         Ok(())
     }
@@ -285,6 +313,9 @@ fn options_of(arguments: &Arguments<'_>, krate: &str) -> u64 {
     }
     for (name, value) in &variables {
         words.push_str(&format!("\0--env {name}={value}"));
+    }
+    if krate == arguments.crate_name && arguments.tests == Tests::Kept {
+        words.push_str("\0--tests");
     }
     checksum(words.as_bytes())
 }

@@ -45,20 +45,168 @@ fi
 
 INVOKED_FROM="$(pwd -P)"
 cd "$(dirname "$0")"
+CHECKOUT_PATH="$(pwd -P)"
 
 # A build directory for this checkout alone, whatever CARGO_TARGET_DIR says: checkouts that share one can test each
 # other's programs. It lies in the user's cache directory, where no other user can put a program. DEVLOOP_TARGET_DIR overrides.
-WS_HASH=$(pwd -P | sha256sum | cut -c1-16)
-ISOLATED="${DEVLOOP_TARGET_DIR:-${XDG_CACHE_HOME:-${HOME}/.cache}/antt-devloop/${WS_HASH}}"
+WS_HASH=$(printf '%s\n' "$CHECKOUT_PATH" | sha256sum | cut -c1-16)
+if [[ -n "${DEVLOOP_TARGET_DIR:-}" ]]; then
+  DEVLOOP_CACHE_ROOT=""
+  ISOLATED="$DEVLOOP_TARGET_DIR"
+else
+  DEVLOOP_CACHE_ROOT="${XDG_CACHE_HOME:-${HOME:-}/.cache}/antt-devloop"
+  if [[ "$DEVLOOP_CACHE_ROOT" == "/.cache/antt-devloop" ]]; then
+    echo "devloop.sh: set DEVLOOP_TARGET_DIR or HOME/XDG_CACHE_HOME before running" >&2
+    exit 2
+  fi
+  ISOLATED="$DEVLOOP_CACHE_ROOT/$WS_HASH"
+fi
 # (made absolute against the directory the script was invoked from: cargo resolves a relative
 # target dir against each crate, and a relative ANTT_CACHE_DIR names no cache directory at all)
 [[ "${ISOLATED}" = /* ]] || ISOLATED="${INVOKED_FROM}/${ISOLATED}"
+mkdir -p "$ISOLATED"
+[[ -z "$DEVLOOP_CACHE_ROOT" ]] || mkdir -p "$DEVLOOP_CACHE_ROOT"
+
+# Every run holds a shared lock for its checkout's directory. The lock keeps the startup
+# reaper from removing a run that is still alive, while allowing two invocations of the
+# same checkout to share Cargo's normal locking behavior.
+open_devloop_lock() {
+  local attempt lock_path
+  for attempt in 1 2 3; do
+    mkdir -p "$ISOLATED"
+    exec {DEVLOOP_LOCK_FD}>>"$ISOLATED/.lock"
+    flock --shared "$DEVLOOP_LOCK_FD"
+    lock_path=$(readlink "/proc/$$/fd/$DEVLOOP_LOCK_FD" 2>/dev/null || true)
+    if [[ "$lock_path" != *" (deleted)" ]]; then
+      return 0
+    fi
+    flock --unlock "$DEVLOOP_LOCK_FD" || true
+    eval "exec ${DEVLOOP_LOCK_FD}>&-"
+  done
+  echo "devloop.sh: checkout lock was removed while opening it" >&2
+  return 1
+}
+open_devloop_lock
+printf '%s\n' "$CHECKOUT_PATH" >"$ISOLATED/.workspace-path"
+
+# A cache directory is orphaned when its checkout marker points at a path that no longer
+# exists. Take the directory's lock before removing it so an active run always wins the
+# race. Directories without a marker are left alone for manual inspection.
+prune_orphaned_devloop_caches() {
+  local sibling marker workspace sibling_lock_fd
+  [[ -n "$DEVLOOP_CACHE_ROOT" && -d "$DEVLOOP_CACHE_ROOT" ]] || return 0
+  for sibling in "$DEVLOOP_CACHE_ROOT"/*; do
+    [[ -d "$sibling" && "$sibling" != "$ISOLATED" ]] || continue
+    marker="$sibling/.workspace-path"
+    [[ -f "$marker" ]] || continue
+    IFS= read -r workspace <"$marker" || true
+    [[ -n "$workspace" && ! -e "$workspace" ]] || continue
+    [[ -e "$sibling/.lock" ]] || : >"$sibling/.lock" || continue
+    exec {sibling_lock_fd}<"$sibling/.lock" || continue
+    if flock --exclusive --nonblock "$sibling_lock_fd"; then
+      rm -rf -- "$sibling" || echo "devloop.sh: could not prune orphaned cache $sibling" >&2
+    fi
+    eval "exec ${sibling_lock_fd}>&-"
+  done
+}
+prune_orphaned_devloop_caches
+
 export CARGO_TARGET_DIR="${ISOLATED}/target" CARGO_BUILD_BUILD_DIR="${ISOLATED}/build"
 # the checked-module artifact cache (docs/packaging.md §4.3a) likewise isolated and emptied, so a
 # gate never reads artifacts another build wrote nor litters ~/.cache/antt
 export ANTT_CACHE_DIR="${ISOLATED}/antt-cache"
-rm -rf "${ANTT_CACHE_DIR}"
+rm -rf -- "${ANTT_CACHE_DIR}"
 echo "== build dirs: ${ISOLATED}"
+
+memory_budget_bytes() {
+  local available pages page_size it path dir limit current remaining best
+  local limited=0
+  best=0
+  # A process can run in a systemd scope below the cgroup mount. Walk the path in
+  # /proc/self/cgroup and every parent so the scope cap is found even when the
+  # cgroup mount's root is the host hierarchy.
+  while IFS=: read -r _ _ path; do
+    [[ "$path" = /* ]] || continue
+    for dir in "/sys/fs/cgroup$path" "/sys/fs/cgroup/memory$path"; do
+      [[ -d "$dir" ]] || continue
+      while [[ "$dir" == /sys/fs/cgroup* && -d "$dir" ]]; do
+        limit=""
+        for it in "$dir/memory.max" "$dir/memory.limit_in_bytes"; do
+          if [[ -r "$it" ]]; then
+            limit=$(<"$it")
+            break
+          fi
+        done
+        if [[ "$limit" =~ ^[0-9]+$ && "$limit" -lt 1152921504606846976 ]]; then
+          current=""
+          if [[ -r "$dir/memory.stat" ]]; then
+            current=$(awk '$1 == "anon" { print $2; exit }' "$dir/memory.stat")
+          fi
+          if [[ ! "$current" =~ ^[0-9]+$ ]]; then
+            for it in "$dir/memory.current" "$dir/memory.usage_in_bytes"; do
+              if [[ -r "$it" ]]; then
+                current=$(<"$it")
+                break
+              fi
+            done
+          fi
+          [[ "$current" =~ ^[0-9]+$ ]] || current=0
+          (( limit > current )) && remaining=$((limit - current)) || remaining=0
+          if (( limited == 0 || remaining < best )); then
+            best=$remaining
+          fi
+          limited=1
+        fi
+        [[ "$dir" == /sys/fs/cgroup || "$dir" == /sys/fs/cgroup/memory ]] && break
+        dir=${dir%/*}
+      done
+    done
+  done </proc/self/cgroup
+
+  available=0
+  if [[ -r /proc/meminfo ]]; then
+    available=$(awk '/^MemAvailable:/ { print $2 * 1024; exit }' /proc/meminfo)
+  fi
+  if [[ ! "$available" =~ ^[0-9]+$ || "$available" == 0 ]]; then
+    pages=$(getconf _PHYS_PAGES 2>/dev/null || printf '0')
+    page_size=$(getconf PAGE_SIZE 2>/dev/null || printf '0')
+    [[ "$pages" =~ ^[0-9]+$ && "$page_size" =~ ^[0-9]+$ ]] && available=$((pages * page_size)) || available=0
+  fi
+  if (( limited && available > 0 )); then
+    (( best < available )) && DEVLOOP_MEMORY_BUDGET=$best || DEVLOOP_MEMORY_BUDGET=$available
+  elif (( limited )); then
+    DEVLOOP_MEMORY_BUDGET=$best
+  else
+    DEVLOOP_MEMORY_BUDGET=$available
+  fi
+  DEVLOOP_MEMORY_LIMITED=$limited
+}
+
+if [[ -n "${DEVLOOP_MAX_LANES:-}" && ! "${DEVLOOP_MAX_LANES}" =~ ^[1-9][0-9]*$ ]]; then
+  echo "devloop.sh: DEVLOOP_MAX_LANES must be a positive integer" >&2
+  exit 2
+fi
+if [[ -z "${DEVLOOP_MAX_LANES:-}" ]]; then
+  memory_budget_bytes
+  if (( DEVLOOP_MEMORY_BUDGET > 0 && DEVLOOP_MEMORY_BUDGET <= 32 * 1024 * 1024 * 1024 )); then
+    DEVLOOP_MAX_LANES=1
+  elif (( DEVLOOP_MEMORY_BUDGET > 0 && DEVLOOP_MEMORY_BUDGET <= 64 * 1024 * 1024 * 1024 )); then
+    DEVLOOP_MAX_LANES=2
+  else
+    DEVLOOP_MAX_LANES=4
+  fi
+fi
+DEVLOOP_LANE_SLOTS=$DEVLOOP_MAX_LANES
+if [[ "${CARGO_BUILD_JOBS:-}" =~ ^[1-9][0-9]*$ && "$CARGO_BUILD_JOBS" -lt "$DEVLOOP_LANE_SLOTS" ]]; then
+  DEVLOOP_LANE_SLOTS=$CARGO_BUILD_JOBS
+fi
+DEVLOOP_MAX_LANES=$DEVLOOP_LANE_SLOTS
+if [[ "${CARGO_BUILD_JOBS:-}" =~ ^[1-9][0-9]*$ ]]; then
+  DEVLOOP_CARGO_JOBS_PER_BUILD=$((CARGO_BUILD_JOBS / DEVLOOP_MAX_LANES))
+  (( DEVLOOP_CARGO_JOBS_PER_BUILD > 0 )) || DEVLOOP_CARGO_JOBS_PER_BUILD=1
+  export CARGO_BUILD_JOBS="$DEVLOOP_CARGO_JOBS_PER_BUILD"
+fi
+echo "== lane limit: ${DEVLOOP_LANE_SLOTS}${DEVLOOP_MEMORY_BUDGET:+ (memory budget ${DEVLOOP_MEMORY_BUDGET} bytes)}"
 
 LANDING=""
 KERNEL=""
@@ -107,16 +255,49 @@ fi
 # If this script ends early, the lanes that still run are ended with it, each with all that it started. They
 # stay in this script's process group, so whatever ends that group (timeout, for one) ends them too.
 declare -A LANE_PID=()
+declare -A LANE_STATUS=()
+mkdir -p "$ISOLATED/lanes"
+DEVLOOP_LANE_ROOT=$(mktemp -d "$ISOLATED/lanes/run.XXXXXXXX")
+exec {DEVLOOP_RUN_LOCK_FD}>>"$DEVLOOP_LANE_ROOT/.lock"
+flock --shared "$DEVLOOP_RUN_LOCK_FD"
+[[ "${DEVLOOP_KEEP_LANES:-}" == 1 ]] && : >"$DEVLOOP_LANE_ROOT/.keep"
+prune_stale_lane_runs() {
+  local run run_lock_fd
+  for run in "$ISOLATED/lanes"/run.*; do
+    [[ -d "$run" && "$run" != "$DEVLOOP_LANE_ROOT" ]] || continue
+    [[ -e "$run/.keep" ]] && continue
+    if [[ -e "$run/.lock" ]]; then
+      exec {run_lock_fd}<"$run/.lock" || continue
+      if ! flock --exclusive --nonblock "$run_lock_fd"; then
+        eval "exec ${run_lock_fd}>&-"
+        continue
+      fi
+      eval "exec ${run_lock_fd}>&-"
+    fi
+    rm -rf -- "$run" || echo "devloop.sh: could not prune stale lane root $run" >&2
+  done
+}
+prune_stale_lane_runs
 lane() {
-  mkdir -p "$ISOLATED"
+  local existing
+  while (( ${#LANE_PID[@]} >= DEVLOOP_LANE_SLOTS )); do
+    for existing in "${!LANE_PID[@]}"; do
+      join "$existing"
+      break
+    done
+  done
+  mkdir -p "$DEVLOOP_LANE_ROOT"
   # shellcheck disable=SC2030 # LANE is meant for the lane's shell alone
-  ( set -euo pipefail; LANE=$1; "$2" ) >"$ISOLATED/lane-$1.out" 2>&1 </dev/null &
+  ( set -euo pipefail
+    LANE=$1
+    "$2"
+  ) >"$DEVLOOP_LANE_ROOT/$1.out" 2>&1 </dev/null &
   LANE_PID[$1]=$!
 }
 # Called first in a lane: gives its cargo directories of its own, so that it waits for no other's lock.
 apart() {
   # shellcheck disable=SC2031 # this runs in the lane's shell, where LANE is set
-  export CARGO_TARGET_DIR="$ISOLATED/lanes/$LANE/target" CARGO_BUILD_BUILD_DIR="$ISOLATED/lanes/$LANE/build"
+  export CARGO_TARGET_DIR="$DEVLOOP_LANE_ROOT/$LANE/target" CARGO_BUILD_BUILD_DIR="$DEVLOOP_LANE_ROOT/$LANE/build"
 }
 # The same with no incremental cache, which would take gigabytes of disk.
 apart_and_small() {
@@ -124,12 +305,32 @@ apart_and_small() {
   export CARGO_INCREMENTAL=0
 }
 join() {
-  local status=0
-  wait "${LANE_PID[$1]}" || status=$?
-  unset "LANE_PID[$1]"
-  cat "$ISOLATED/lane-$1.out"
-  [[ "$status" == 0 ]] || echo "devloop.sh: the step above failed (lane $1, status $status)"
+  local name=$1 status=0
+  if [[ -n "${LANE_STATUS[$name]+set}" ]]; then
+    return "${LANE_STATUS[$name]}"
+  fi
+  [[ -n "${LANE_PID[$name]+set}" ]] || {
+    echo "devloop.sh: unknown lane $name" >&2
+    return 2
+  }
+  wait "${LANE_PID[$name]}" || status=$?
+  unset "LANE_PID[$name]"
+  LANE_STATUS[$name]=$status
+  cat "$DEVLOOP_LANE_ROOT/$name.out"
+  if [[ "${DEVLOOP_KEEP_LANES:-}" != 1 && "$status" == 0 ]]; then
+    rm -rf -- "$DEVLOOP_LANE_ROOT/$name" || echo "devloop.sh: could not remove lane $name" >&2
+  fi
+  [[ "$status" == 0 ]] || echo "devloop.sh: the step above failed (lane $name, status $status)"
   return "$status"
+}
+join_for_foreground() {
+  local existing background_limit=$((DEVLOOP_MAX_LANES - 1))
+  while (( ${#LANE_PID[@]} > background_limit )); do
+    for existing in "${!LANE_PID[@]}"; do
+      join "$existing"
+      break
+    done
+  done
 }
 # (the parent first, so that it starts nothing new while its children are being ended)
 end_with_children() {
@@ -139,12 +340,31 @@ end_with_children() {
   for child in $children; do end_with_children "$child"; done
 }
 end_lanes() {
-  local pid
-  for pid in "${LANE_PID[@]}"; do end_with_children "$pid"; done
+  local name pid
+  for name in "${!LANE_PID[@]}"; do
+    pid="${LANE_PID[$name]}"
+    end_with_children "$pid"
+    wait "$pid" || true
+    if [[ "${DEVLOOP_KEEP_LANES:-}" != 1 ]]; then
+      rm -rf -- "$DEVLOOP_LANE_ROOT/$name" || echo "devloop.sh: could not remove lane $name" >&2
+    fi
+  done
+}
+cleanup_devloop_lane_root() {
+  [[ "${DEVLOOP_KEEP_LANES:-}" == 1 ]] && return 0
+  rm -rf -- "$DEVLOOP_LANE_ROOT" || echo "devloop.sh: could not remove lane root $DEVLOOP_LANE_ROOT" >&2
+}
+release_devloop_run_lock() {
+  flock --unlock "$DEVLOOP_RUN_LOCK_FD" || true
+  eval "exec ${DEVLOOP_RUN_LOCK_FD}>&-"
+}
+release_devloop_lock() {
+  flock --unlock "$DEVLOOP_LOCK_FD" || true
+  eval "exec ${DEVLOOP_LOCK_FD}>&-"
 }
 # shellcheck source=/dev/null
 source tools/workspace/own-workspace.sh
-trap 'end_lanes; leave_own_workspace' EXIT
+trap 'end_lanes; release_devloop_run_lock; cleanup_devloop_lane_root; leave_own_workspace; release_devloop_lock' EXIT
 own_workspace
 
 if [[ -n "${FMT_CHECK:-}" ]]; then
@@ -348,6 +568,7 @@ echo "== the test programs are built (tools/par-tests/par_tests.py build); the l
 # removed) fails here rather than quietly skipping nothing.
 SKIPS=()
 for s in "${APPLIES[@]}"; do SKIPS+=(--skip "$s"); done
+join_for_foreground
 python3 tools/par-tests/par_tests.py build "$ISOLATED/test-programs.json" "${SKIPS[@]}" -- "${SCOPE[@]}"
 lane tests the_tests
 

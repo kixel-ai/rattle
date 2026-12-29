@@ -26,7 +26,6 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ prioritize Tier-1 `Brand` re
 
 ## Related
 
-- [Fix documentation and skill contradictions and document buried Rattle and AnTT features](/quest/m1/docs-and-skills-truthfulness-upgrade.md) - documents `Brand` and standalone `f-CALL-ghosts`
 - [Add Element::update, reusable PCM algebras to core::algebra, and leveled KeyedMutex](/quest/m4/expand-core-algebra-and-leveled-keyed-mutex.md) - complementary safe ghost-state ergonomics (`Brand` + `core::algebra` + `KeyedMutex`)
 
 ## Hosts

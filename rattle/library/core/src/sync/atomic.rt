@@ -37,7 +37,10 @@ fn full_fence() {
     crate::intrinsics::fence()
 }
 
+/// Weaker orderings need no instruction, since this orders a thread only with its own signal handlers.
 #[inline]
 pub fn compiler_fence(order: Ordering) {
-    fence(order);
+    if let Ordering::SeqCst = order {
+        full_fence();
+    }
 }

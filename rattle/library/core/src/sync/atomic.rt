@@ -23,7 +23,9 @@ pub enum Ordering {
 
 /// Reads already acquire and writes release, so only a `SeqCst` fence does anything.
 #[inline]
-pub fn fence(order: Ordering) {
+pub fn fence(order: Ordering)
+    requires { specs.atomic.IsFenceOrder order }
+{
     if let Ordering::SeqCst = order {
         // In the memory model, a `SeqCst` swap at any address acts as a fence.
         AtomicU32::new(0).swap(0, order);
@@ -31,6 +33,8 @@ pub fn fence(order: Ordering) {
 }
 
 #[inline]
-pub fn compiler_fence(order: Ordering) {
+pub fn compiler_fence(order: Ordering)
+    requires { specs.atomic.IsFenceOrder order }
+{
     fence(order);
 }

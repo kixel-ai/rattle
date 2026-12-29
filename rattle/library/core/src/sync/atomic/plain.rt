@@ -79,6 +79,7 @@ macro_rules! operations {
 
             #[inline]
             pub fn load(&self, order: Ordering) -> $T
+                requires { specs.atomic.IsLoadOrder order }
                 spec rows { specs.atomic.IsOneStep specs.atomic.load result-source.name order-source.name }
             {
                 let word: *const $T = unsafe { intrinsics::retype(self) };
@@ -90,6 +91,7 @@ macro_rules! operations {
 
             #[inline]
             pub fn store(&self, value: $T, order: Ordering)
+                requires { specs.atomic.IsStoreOrder order }
                 spec rows { specs.atomic.IsOneStep specs.atomic.store value-source.name order-source.name }
             {
                 let word: *mut $T = unsafe { intrinsics::retype(self) };

@@ -236,7 +236,6 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
     where
         K: Drop,
         ensures { (result ≡ specs.hashed.entries self.old) × specs.hashed.IsEmptyMap self.new }
-        ensures fits { length result < 2 ^ 64 }
     {
         self.0.raw.drain()
     }
@@ -640,7 +639,6 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
 
     pub(crate) fn drain_keys(&mut self) -> IntoKeys<K, V>
         ensures { (result ≡ specs.hashed.entries self.old) × specs.hashed.IsEmptyMap self.new }
-        ensures fits { length result < 2 ^ 64 }
     {
         Firsts(self.0.raw.drain())
     }

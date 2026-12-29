@@ -6,6 +6,7 @@ from Prim.Native.Nat use ℕ, ◌<◌
 from Rattle.core.specs.Threads.AtomicWord use
     AtomicInvariant, History, HoldsContent, IsJustA, IsKind, Kind, MarksAnAtomic, WrapsAnAtomic,
     Writers, any_history, history_under, only_field, only_seq_cst, only_updates, shared_word
+from Rattle.core.types use sync-atomic-Ordering as Ordering
 from RattleAssertions.Views use ◌⊆◌
 from RattleDenotation.Operations use AtomicOp
 from RattleDescriptions.Calls use Asked
@@ -29,8 +30,27 @@ from RattleTriples.State.Messages use AtomicStep, messages_after, stored_by
 from native.Bool use eqb
 from std.Bool use Bool, cond, false, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
+from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
+
+-- A failed comparison only loads, independently of the success ordering.
+abbrev pub IsLoadOrder : Ordering → Type 0
+IsLoadOrder Ordering.Release = ⊥
+IsLoadOrder Ordering.AcqRel = ⊥
+IsLoadOrder _ = Unit
+
+abbrev pub IsStoreOrder : Ordering → Type 0
+IsStoreOrder Ordering.Acquire = ⊥
+IsStoreOrder Ordering.AcqRel = ⊥
+IsStoreOrder _ = Unit
+
+abbrev pub IsFailureOrder : Ordering → Type 0
+IsFailureOrder = IsLoadOrder
+
+abbrev pub IsFenceOrder : Ordering → Type 0
+IsFenceOrder Ordering.Relaxed = ⊥
+IsFenceOrder _ = Unit
 
 pub data Method : Type 0 where
   load store swap fetch_add exchange : Method

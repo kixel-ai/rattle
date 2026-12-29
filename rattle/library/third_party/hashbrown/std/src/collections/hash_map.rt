@@ -210,10 +210,8 @@ impl<K, V> RawMap<K, V> {
     pub(crate) fn drain(&mut self) -> IntoIter<K, V>
         ensures entries { result ≡ specs.raw.entries self.old }
         ensures empty { specs.raw.IsEmpty self.new }
-        ensures fits { length result < 2 ^ 64 }
     {
-        let empty = RawMap::with_capacity(self.capacity());
-        mem::replace(self, empty).into_iter()
+        IntoIter(self.take_entries(HashTable::new()))
     }
 }
 

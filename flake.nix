@@ -88,14 +88,17 @@
               p.git
               p.pkg-config
             ];
-            extraBwrapArgs = [ "--ro-bind-try /etc/bazel.bazelrc /etc/bazel.bazelrc" ];
             extraPreBwrapCmds = ''
               if [[ ''${1-} == -- ]]; then shift; fi
               if (( $# == 0 )); then set -- bash; fi
               if [[ ''${RATTLE_IN_FHS-} == 1 ]]; then exec "$@"; fi
               # Make nested calls work even when entered through nix run.
               export PATH="''${0%/*}:$PATH"
+              # NixOS may expose the static file without the /etc symlink.
+              bazelrc=/etc/bazel.bazelrc
+              if [[ ! -e $bazelrc ]]; then bazelrc=/etc/static/bazel.bazelrc; fi
             '';
+            extraBwrapArgs = [ ''--ro-bind-try "$bazelrc" /etc/bazel.bazelrc'' ];
             profile = ''
               export RATTLE_IN_FHS=1
               ${quest.lib.mbxShellHook}

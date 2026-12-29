@@ -8,7 +8,10 @@ Non-goals: touching `codegen/baseline`, `codegen/optimizing`, or `x86-model/`, w
 
 ## Plan
 
-Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ plan concrete deletion of `codegen/quick` + `passes/quick-specialize` in `m2`, gated via `## Required` on [`/quest/m2/spike-retire-quick-backend.md`](/quest/m2/spike-retire-quick-backend.md) (PR `#83`'s measurement report) so deletion proceeds automatically once Stage-3 bootstrap numbers are recorded (rejected: leaving `quick` permanently after the spike; deleting before PR `#83` measures Stage-3 impact).
+Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ plan concrete deletion of `codegen/quick` + `passes/quick-specialize` in `m2`, gated via `## Required` on [`/quest/m2/spike-retire-quick-backend.md`](/quest/m2/spike-retire-quick-backend.md) (PR `#83`'s measurement report) and **strictly conditional on PR `#83` recommending option (a) (deletion)** under concrete Stage-3/RSS thresholds below — if PR `#83` recommends (b) splitting the prover or (c) keeping `quick`, close/drop this quest via `quest rm` instead of deleting `quick` (rejected: leaving `quick` unscheduled after the spike; deleting unconditionally regardless of PR `#83`'s recommendation).
+
+- **Go / no-go gate (from PR `#83`'s measurement report):**
+  - Proceed with deletion only if PR `#83` recommends option (a) and confirms that: (1) seeded `bootstrap.sh` Stage-3 + Stage-4 wall time stays within `+20%` of baseline (or net full-gate `bootstrap + //compiler:proved + //compiler:verdicts` wall time improves), (2) `//compiler/cli/rattle` verdict peak RSS drops meaningfully below the 27 GiB cgroup ceiling, and (3) no critical test/dev workflow requires `quick`. Otherwise abort before editing code and retire this quest with `quest rm`.
 
 - **Route `Level::Dev` to `baseline` and remove `quick` dispatch (`rattle/compiler/backend/{build,codegen,passes}/`, `rattle/compiler/cli/`):**
   - Remove `codegen/quick` and `passes/quick-specialize` dependencies from `rattle/compiler/backend/codegen`, `rattle/compiler/backend/build`, and `rattle/compiler/cli/{rattle,verified,bootstrap}`.

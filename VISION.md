@@ -16,7 +16,7 @@
 - **One clean codegen architecture — ship ASAP now, converge on full verification:**
   - **Immediate multi-arch velocity (`mir2llvm` + `mir2llvm-tv`):** route non-x86-64 targets (`aarch64-linux`, `aarch64-darwin`, `wasm32`), fast dev builds, and new SIMD/crypto/hosted-`io_uring` codegen through `kixel-ai/rattle2`'s `mir2llvm` + `mir2llvm-tv` translation validation, fed by authenticated proved MIR and sound separation-logic optimization metadata (`noalias`, `inbounds`, pre-scalarized MIR).
   - **Keep verified x86-64 O3 lean and green:** keep `x86-model` and verified `baseline`/`optimizing` x86-64 intact for self-hosting and end-to-end verified Linux binaries while deleting redundant middle layers — starting with retiring `codegen/quick` + `passes/quick-specialize` (~610k lines / 26% of the backend).
-  - **Long-term convergence:** extend end-to-end verified machine code beyond x86-64 once `mir2llvm-tv` or proved native backends pay off, without carrying duplicate unverified ISA backends in `rattle/compiler/backend`.
+  - **Long-term convergence:** extend end-to-end verified machine code beyond x86-64 only once `mir2llvm-tv` or a deliberately planned native convergence pays off; do not add any non-x86-64 ISA backend (verified or unverified) inside `rattle/compiler/backend` until that step is explicitly planned.
 - **Native Rattle only — ruthless pruning over legacy compatibility:**
   - Delete `#![dialect(Rust)]` and `lang/rust` completely (migrating test, example, tool, and harness files mechanically to native `.rt` rather than carrying a second language in the trusted frontend).
   - Delete dead upstream demos, `proves_on_build = False` crutches, regex-scraped `BUILD.bazel` shell scripts, and unproved/redundant layers whenever a cleaner architecture exists.
@@ -27,5 +27,5 @@
 
 - **No unverified shortcuts in shipped compiler, logic, or stdlib:** never merge unproved edits, new axioms, or weaker contracts to ship faster; make proving faster instead.
 - **No Rust-dialect (`.rs`) compatibility or upstream-parity shims:** native `.rt` → MIR only; make clean breaking internal changes when they yield a simpler, sounder design.
-- **No duplicate unverified ISA backends inside `rattle/compiler/backend`:** off-x86-64 ships through `mir2llvm` + `rattle/bootstrap/build-static.sh` (and `mir2llvm-tv`), not ad-hoc unproved codegen in Rattle.
+- **No non-x86-64 ISA backends inside `rattle/compiler/backend` (verified or unverified) ahead of an explicit convergence plan:** off-x86-64 ships through `mir2llvm` + `rattle/bootstrap/build-static.sh` (and `mir2llvm-tv`).
 - **No trading soundness for speed:** never disable overflow checks, weaken cache/axiom validation, or hide slow proofs behind skipped gates or stale artifacts.

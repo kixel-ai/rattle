@@ -29,7 +29,6 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ adopt scoped `PREFIX-default
 
 ## Related
 
-- [Fix documentation and skill contradictions and document buried Rattle and AnTT features](/quest/m1/docs-and-skills-truthfulness-upgrade.md) - documents `PREFIX-default_tactic` in `rattle/docs/` and `skills/rattle/`
 - [Reduce prover memory footprint and fix GAT/trait-bound proof generation](/quest/m2/prover-memory-scaling-and-gat-proofs.md) - complementary compiler proving efficiency work
 
 ## Hosts

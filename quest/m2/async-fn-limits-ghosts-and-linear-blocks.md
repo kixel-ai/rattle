@@ -28,7 +28,7 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#93`): ✅ split `limited_to`, 
 
 ## Related
 
-- https://github.com/kixel-ai/rattle/issues/93 - parent issue (tracks the sibling `[L]` `async fn` `io`/trait contract quest)
+- [#93](https://github.com/kixel-ai/rattle/issues/93) - parent issue (tracks the sibling `[L]` `async fn` `io`/trait contract quest)
 - [Diagnose silent no-op attributes and wire closure inline/cold hints](/quest/m2/diagnose-silent-noop-attributes.md) - sibling `m2` quest split from `#93`
 - [Stabilize specs/Allows.antt parsing and lift limited_to placement and composition restrictions](/quest/m2/ergonomic-allows-and-limited-to.md) - complementary `limited_to` ergonomics
 - [Make IO contracts, syscall families, Allows.antt, and spec marks fail closed](/quest/m2/fail-closed-io-and-effect-contracts.md) - sibling `m2` effect-contract hardening

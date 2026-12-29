@@ -29,7 +29,7 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#93`): ✅ enforce `#[must_use]
 
 ## Related
 
-- https://github.com/kixel-ai/rattle/issues/93 - parent issue (owned by the sibling `[L]` `async fn` `io`/trait contract quest)
+- [#93](https://github.com/kixel-ai/rattle/issues/93) - parent issue (owned by the sibling `[L]` `async fn` `io`/trait contract quest)
 - [Support limited_to and ghost parameters on async fn and #[linear] async blocks](/quest/m2/async-fn-limits-ghosts-and-linear-blocks.md) - sibling `m2` quest split from `#93`
 - [Close remaining frontend, borrowck, trait-cycle, and comment-lexer soundness holes](/quest/m2/close-frontend-lexer-and-borrowck-soundness.md) - sibling frontend/resolve hardening
 - [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](/quest/m2/fail-closed-rattle-cli-and-tracking.md) - complementary fail-closed compiler diagnostics

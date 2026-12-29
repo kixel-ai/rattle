@@ -30,7 +30,7 @@ Decided 2026-12-28 (maintainer, `/quest-import`): ✅ plan narrowed Tier A (`+=`
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/43
+- [#43](https://github.com/kixel-ai/rattle/issues/43)
 
 ## Hosts
 

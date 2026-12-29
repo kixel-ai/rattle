@@ -1,6 +1,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
 load(":limits.bzl", "LIMITS", "PROOF_LIMITS", "limit")
 load(":logic.bzl", "logic")
 load(":proofs.bzl", "checked_logic")
@@ -23,6 +24,13 @@ build_int(
 build_int(
     name = "library_reserved_percent",
     build_setting_default = 135,
+    visibility = ["//visibility:public"],
+)
+
+# Only bootstrap/recheck reads a proof step's cache after the step finishes.
+bool_flag(
+    name = "keep_proof_caches",
+    build_setting_default = False,
     visibility = ["//visibility:public"],
 )
 

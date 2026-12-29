@@ -9,6 +9,8 @@ private static that a public constant or static gets its value from. The other i
 changes which thread locals a function needs.
 """
 
+load("@bazel_skylib//lib:shell.bzl", "shell")
+load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load(":checked.bzl", "CHECKED_ATTRIBUTES", "actions_for")
 load(":limits.bzl", "PROOF_LIMIT_ATTRIBUTES", "limit_words", "proof_limit_words")
 load(":logic.bzl", "LogicInfo", unchecked_logic = "logic")
@@ -169,10 +171,29 @@ def _run_step(ctx, step, arguments, inputs, other_outputs = [], extension = None
     logic = logic_for(ctx, step)
     arguments = ["--checked-logic", logic.checked.path] + limits_for(ctx, step) + arguments
 
-    # antt trusts the cache beside a step's output. Declaring it has Bazel empty it first.
-    cache = ctx.actions.declare_directory(output.basename + ".cache")
-    action = _prover_action(ctx, step, logic, output, ctx.attr.threads, arguments, [logic.checked] + inputs, other_outputs + [cache])
-    actions_for(ctx).run(executable = ctx.executable._rattle, **action)
+    # AnTT trusts the cache beside a step's output. Either Bazel empties a declared
+    # directory for recheck, or this wrapper removes it before and after the step.
+    keep = ctx.attr._keep_proof_caches[BuildSettingInfo].value
+    if keep:
+        other_outputs = other_outputs + [ctx.actions.declare_directory(output.basename + ".cache")]
+    action = _prover_action(ctx, step, logic, output, ctx.attr.threads, arguments, [logic.checked] + inputs, other_outputs)
+    compiler = ctx.executable._rattle
+    if keep:
+        actions_for(ctx).run(executable = compiler, **action)
+    else:
+        # A local action can see an earlier declared directory, made read-only by Bazel.
+        cache = shell.quote(output.path + ".cache")
+        actions_for(ctx).run_shell(
+            command = """set -eu
+cache=%s
+chmod -R u+w "$cache" 2>/dev/null || true
+rm -rf "$cache"
+trap 'chmod -R u+w "$cache" 2>/dev/null || true; rm -rf "$cache"' EXIT
+%s "$@"
+""" % (cache, shell.quote(compiler.path)),
+            tools = [compiler],
+            **action
+        )
     return output
 
 def _in_package(file):
@@ -307,6 +328,7 @@ PROOF_ATTRIBUTES = CHECKED_ATTRIBUTES | {
     "sliced": attr.bool(doc = "Whether each verdict takes only the items that the program's unsliced crates reach, and links and type checks those again. That is faster for a large library of which programs use little."),
     "specs": attr.label_list(doc = "The files of its specs/ and lemmas/.", allow_files = [".antt"]),
     "unproved": attr.string_list(doc = "Modules, like `io-error`, that its theorem leaves out, but for what the others use. A program that needs the rest gets no verdict."),
+    "_keep_proof_caches": attr.label(default = "//bazel:keep_proof_caches", providers = [BuildSettingInfo]),
     "_linux_logic": attr.label(default = "//bazel:checked_linux_logic"),
     "_proof_threads": attr.label(default = "//bazel:proof_threads", providers = [BuildIntInfo]),
     "_library_reserved_percent": attr.label(default = "//bazel:library_reserved_percent", providers = [BuildIntInfo]),

@@ -64,17 +64,21 @@ refused 'names `lob`' program --test-crate lob
 refused 'made with another' program --test-crate lib
 
 # A file from beside another build's contracts is refused, even though no source is hashed.
-for extension in below layouts; do
-  file=$work/lib.contracts.$extension
-  if ! cmp -s "$file" "$work/other/lib.contracts.$extension"; then
-    cp "$file" "$work/kept"
-    cp "$work/other/lib.contracts.$extension" "$file"
-    refused "wasn't made with" program
-    cp "$work/kept" "$file"
-  else
-    [[ $extension == below ]]
-  fi
-done
+typing() {
+  proving_step typing lib "${contracts[@]}" "$work/lib.theorem"
+}
+typing
+
+# from_other EXTENSION STEP
+from_other() {
+  local file=$work/lib.contracts.$1
+  cp "$file" "$work/kept"
+  cp "$work/other/lib.contracts.$1" "$file"
+  refused "wasn't made with" "$2"
+  cp "$work/kept" "$file"
+}
+from_other below program
+from_other layouts typing
 
 # The records name their crate.
 echo 'pub struct Other;' > "$work/low.rt"

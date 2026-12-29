@@ -4,10 +4,8 @@
 
 # Checks that an `asm fn` has a theorem only if its machine code is proved, and what its author is told.
 source "$(dirname "$0")/steps.sh"
-logic+=(--no-source-hashes)
-
 step() {
-  "$RATTLE" "$1" --crate-name app --threads 8 --output "$work/$1" "${logic[@]}" "${@:2}" "$work/main.rt"
+  "$RATTLE" "$1" --crate-name app --threads 8 --output "$work/$1" "${logic[@]}" $(unhashed "$1") "${@:2}" "$work/main.rt"
 }
 
 # Takes the instructions, what they claim, and the file of proofs.

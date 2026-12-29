@@ -74,4 +74,4 @@ with_older "wasn't made with" layouts "$work/older.layouts" prove typing lib --c
 # The contracts leave out the records, so that a new proof changes no other crate. These have their own checksum.
 with_older "is damaged" records "$work/app.contracts.layouts" \
   prove theorem lib --contracts "$work/lib.contracts" "$work/lib.rt"
-with_older below "$work/older.layouts" prove theorem lib --contracts "$work/lib.contracts" "$work/lib.rt"
+with_older "wasn't made with" below "$work/older.layouts" prove theorem lib --contracts "$work/lib.contracts" "$work/lib.rt"

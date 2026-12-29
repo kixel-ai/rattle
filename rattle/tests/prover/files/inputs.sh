@@ -109,12 +109,14 @@ refused 'another value' 'made with another' prove_app --feature lib/a --feature 
 
 # So does whether a dependency has its tests.
 library 'pub fn status() -> u8 { 2 } #[test] fn holds() {}'
+make_interfaces --tests
 prove_lib --tests
 refused 'a library with tests' 'made with another .* for .lib.' prove_app
 prove_app --test-crate lib
 verdict --test-crate lib
 
 # A build that keeps the library current is trusted for its sources, but not for its options.
+make_interfaces --feature lib/fast
 prove_lib --feature lib/fast --no-source-hashes
 refused 'options of a build' 'made with another .* for .lib.' prove_app
 prove_app --feature lib/fast

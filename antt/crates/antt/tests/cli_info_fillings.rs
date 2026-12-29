@@ -290,7 +290,7 @@ fn under_a_cover_the_path_begins_at_the_libraries() {
         let written = text(" {c = package.scratch.Cols.red}");
         assert_eq!(changed(&u, &f), written, "{what}: {f}");
         common::write(dir.join("U.antt"), written).expect("written");
-        let out = antt(&dir, &["check", "U.antt"]);
+        let out = antt(&dir, &["check", "--single-file", "U.antt"]);
         assert_eq!(out.status.code(), Some(0), "{what}: {out:?}");
     }
     std::fs::remove_dir_all(&dir).ok();
@@ -315,7 +315,7 @@ fn a_file_with_a_glob_gets_its_fillings() {
             format!("pub mod Kid\nmod Way\n{glob}\n\nabbrev pub b : Red\nb = same {{c = red}} r\n");
         assert_eq!(changed(&u, &f), written, "{glob}: {f}");
         common::write(dir.join("U.antt"), written).expect("written");
-        let out = antt(&dir, &["check", "U.antt"]);
+        let out = antt(&dir, &["check", "--single-file", "U.antt"]);
         assert_eq!(out.status.code(), Some(0), "{glob}: {out:?}");
     }
     std::fs::remove_dir_all(&dir).ok();

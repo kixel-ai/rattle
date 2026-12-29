@@ -60,7 +60,8 @@ fn run(dir: &Path, text: &str) -> (Option<i32>, String, bool) {
 fn verdict(dir: &Path, text: &str) -> String {
     let (code, said, holes) = run(dir, text);
     match code {
-        Some(0) => {
+        // (4: with holes)
+        Some(code) if code == if holes { 4 } else { 0 } => {
             let panic = if said.contains("panicked at") {
                 " panic"
             } else {

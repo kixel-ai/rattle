@@ -143,7 +143,18 @@ fn memory_limit_refuses_the_expensive_declaration_only() {
     );
     // a normal form is a task too: `x` is admitted under 1 MiB (nothing unfolds it), and
     // computing its constructors is what outgrows the limit
-    let out = antt(&cache, &["nf", "--memory-limit", "1MiB", file, "x"]);
+    // (asked of a file without `big`: one in which a declaration met a limit gives no answer)
+    let without = dir.join("without.antt");
+    let before = SURFACE.split_once("abbrev big ").expect("it has `big`").0;
+    common::write(&without, before).unwrap();
+    let nf = ["nf", "--memory-limit", "1MiB"];
+    let out = antt(&cache, &[&nf[..], &["--partial", file, "x"]].concat());
+    assert_eq!(out.status.code(), Some(3), "{:?}", text(&out));
+    assert!(text(&out).0.is_empty(), "{:?}", text(&out));
+    let out = antt(
+        &cache,
+        &[&nf[..], &[without.to_str().unwrap(), "x"]].concat(),
+    );
     let (stdout, stderr) = text(&out);
     assert_eq!(out.status.code(), Some(3), "{stdout}{stderr}");
     assert!(

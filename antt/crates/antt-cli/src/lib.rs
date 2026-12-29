@@ -711,7 +711,7 @@ fn check_surface(
             let checked = kept_till_exit(checked);
             let status = print_surface(file, src, &checked, flagged, allow_holes, out);
             if !single_file && checked.stopped.is_none() {
-                let n = children_not_checked(src, &checked);
+                let n = children_not_checked(src, &checked, project.as_ref());
                 if n != 0 {
                     say(format_args!(
                         "{file}: {n} module(s) that its `mod` lines declare were not checked. Check the folder or pass --single-file"
@@ -877,11 +877,16 @@ fn not_a_module(file: &str, src: &str, checked: &antt_elab::session::Checked) ->
 }
 
 /// Counts the modules that `src` declares by `mod` and this check did not read.
-fn children_not_checked(src: &str, checked: &antt_elab::session::Checked) -> usize {
+fn children_not_checked(
+    src: &str,
+    checked: &antt_elab::session::Checked,
+    snapshot: Option<&antt_elab::project::Snapshot>,
+) -> usize {
     use antt_elab::token::{Rw, TokIx, TokKind};
     let (Some(here), Ok(tokens)) = (&checked.module, antt_elab::token::lex(src)) else {
         return 0;
     };
+    let project = snapshot.and_then(|it| it.project().ok()?);
     let children = (1..tokens.len() as u32)
         .filter(|k| tokens.kind(TokIx(k - 1)) == TokKind::Rw(Rw::Mod))
         .filter(|k| tokens.kind(TokIx(*k)) == TokKind::Name)
@@ -889,8 +894,12 @@ fn children_not_checked(src: &str, checked: &antt_elab::session::Checked) -> usi
         .filter(|(_, next)| !(next.opens_bracket() || *next == TokKind::Rw(Rw::Where)))
         .map(|it| it.0)
         .map(|k| antt_text::atoms::plain(tokens.text(src, TokIx(k))));
-    let is_read =
-        |child: &str| (checked.modules.iter()).any(|m| m.name == format!("{here}.{child}"));
+    let is_read = |child: &str| {
+        let child = format!("{here}.{child}");
+        // (a library that is mounted there keeps its own name)
+        let mounted = project.and_then(|it| it.mounted_at(&child));
+        (checked.modules.iter()).any(|m| m.name == mounted.unwrap_or(&child))
+    };
     children.filter(|child| !is_read(child)).count()
 }
 
@@ -1491,6 +1500,8 @@ fn rests_on(
                 .chain(checked.axioms_under(name))
                 .collect()
         }
+        // (then there is no answer, which is said instead)
+        Some((name, _)) if a_definition && !checked.is_a_definition(name) => Default::default(),
         // (the name also means a type or a constructor, which `axioms_under` finds first: so all that the session holds)
         Some(_) if a_definition => {
             let all = antt_elab::session::trust_but_for_idle_axioms(&checked.globals);
@@ -2367,7 +2378,7 @@ fn tally(run: &ProjectRun) -> Tally<'_> {
         let used = session.axioms_rested_on();
         for name in &project.axioms {
             if !used.iter().any(|a| a.whole_name() == *name) {
-                amiss.unused_axioms += 1;
+                amiss.unused_axioms.push(name.clone());
                 say(format_args!(
                     "{}: unused axiom {name:?} in \"axioms\": take it off the list",
                     project.file.display()
@@ -2802,7 +2813,7 @@ struct Amiss<'m> {
     /// the modules that declare or rest on an axiom which the check does not accept
     over_axioms: std::collections::BTreeSet<&'m str>,
     /// unused entries in a whole project's axiom allowlist
-    unused_axioms: usize,
+    unused_axioms: Vec<String>,
     /// the files under a library's source root that are no modules
     no_modules: usize,
     /// the libraries of which nothing was checked: no source root, or no module under it
@@ -2872,7 +2883,7 @@ fn amiss_part(amiss: &Amiss<'_>, passes: bool) -> String {
             amiss.over_axioms.len()
         ));
     }
-    match amiss.unused_axioms {
+    match amiss.unused_axioms.len() {
         0 => {}
         1 => parts.push("1 unused axiom".to_string()),
         n => parts.push(format!("{n} unused axioms")),
@@ -4603,9 +4614,11 @@ fn report_project(
         of_dependencies,
         of_dependencies_at_a_limit,
         over_axioms,
+        unused_axioms,
+        holed,
+        holed_of_dependencies,
         no_modules,
         libraries_unchecked,
-        ..
     } = &tally.amiss;
     let mut doc = json!({
         "antt": antt_json(),
@@ -4642,6 +4655,8 @@ fn report_project(
             "modules_with_errors_among_dependencies": of_dependencies.difference(own).count(),
             "modules_at_a_limit_among_dependencies": of_dependencies_at_a_limit.difference(own_at_a_limit).count(),
             "modules_over_axioms_not_accepted": over_axioms.len(),
+            "modules_with_holes": holed.len(),
+            "modules_with_holes_among_dependencies": holed_of_dependencies.difference(holed).count(),
             "files_that_are_no_modules": no_modules,
             "libraries_unchecked": libraries_unchecked,
         },
@@ -4669,6 +4684,9 @@ fn report_project(
         .collect();
     if !not_accepted.is_empty() {
         doc["axioms_not_accepted"] = whole_names(&Vec::from_iter(not_accepted));
+    }
+    if !unused_axioms.is_empty() {
+        doc["axioms_unused"] = unused_axioms.clone().into();
     }
     let text = serde_json::to_string_pretty(&keys_sorted(doc)).expect("a JSON value serializes");
     // (line ends inside strings are escaped and only top-level keys are indented by two, so this text occurs once)

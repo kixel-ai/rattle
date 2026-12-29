@@ -1164,7 +1164,6 @@ fn a_library_of_lines_alone_decides_what_of_two_others_can_be_named() {
         native_extensions: Vec::new(),
         axioms: Vec::new(),
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     let said = antt_terms::with_large_stack(move |stack| {
         let tables: Vec<Arc<dyn Plugin>> = vec![
@@ -1334,7 +1333,6 @@ fn a_whole_path_into_a_plugins_module_is_held_to_what_a_use_line_is() {
                 native_extensions: Vec::new(),
                 axioms: Vec::new(),
                 mounts: Vec::new(),
-                unread: Vec::new(),
             };
             let tables: Vec<Arc<dyn Plugin>> = vec![
                 Arc::new(Table("Specs", SPECS)),
@@ -1473,7 +1471,6 @@ fn no_file_that_rests_on_a_hole_is_taken_where_a_path_alone_leads_to_it() {
                 native_extensions: Vec::new(),
                 axioms: Vec::new(),
                 mounts: Vec::new(),
-                unread: Vec::new(),
             };
             let tables: Vec<Arc<dyn Plugin>> = vec![Arc::new(Table("Proofs", PROOFS))];
             let plugins = Plugins::new(tables).expect("one root");
@@ -1588,7 +1585,6 @@ fn a_child_that_a_plug_in_gives_is_shown_what_its_parent_passes_on() {
                 native_extensions: Vec::new(),
                 axioms: Vec::new(),
                 mounts: Vec::new(),
-                unread: Vec::new(),
             };
             let tables: Vec<Arc<dyn Plugin>> = vec![
                 Arc::new(Table("home", HOME)),
@@ -1643,7 +1639,6 @@ fn an_importer_under_a_plug_ins_root_is_held_to_that_librarys_dependencies() {
         native_extensions: Vec::new(),
         axioms: Vec::new(),
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     // the session's own library declares all the others
     let mut resolve = ProjectModules::new(project, 2);
@@ -1687,7 +1682,6 @@ fn of_two_libraries_of_one_name_the_sessions_own_is_the_importers() {
         native_extensions: Vec::new(),
         axioms: Vec::new(),
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     // (the second `X` does not declare `Y`, so the path begins with no library that it may name)
     let mut second = ProjectModules::new(project.clone(), 1);
@@ -1723,7 +1717,6 @@ fn an_entry_under_a_plug_ins_root_is_held_to_that_librarys_dependencies() {
             native_extensions: Vec::new(),
             axioms: Vec::new(),
             mounts: Vec::new(),
-            unread: Vec::new(),
         };
         antt_terms::with_large_stack(move |stack| {
             let tables: Vec<Arc<dyn Plugin>> = vec![
@@ -1797,7 +1790,6 @@ fn a_cycle_among_a_hosts_libraries_is_refused() {
         native_extensions: Vec::new(),
         axioms: Vec::new(),
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     let mut resolve = ProjectModules::new(project.clone(), 0);
     for from in [None, Some("a.Uses"), Some("b")] {

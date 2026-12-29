@@ -32,6 +32,7 @@ fn each_maker_gives_the_defaults_on_the_budget_that_it_is_handed() {
             shown(CheckOptions::under(limits))
         );
         let options_written_out = CheckOptions {
+            project: None,
             record_info: false,
             implicits_shown: false,
             no_advice: false,

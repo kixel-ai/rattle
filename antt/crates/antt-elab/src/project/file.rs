@@ -318,7 +318,6 @@ pub(super) fn read(file: &Path, text: &str, files: &mut super::Files) -> Result<
         native_extensions: std::mem::take(&mut top.native_extensions),
         axioms: std::mem::take(&mut top.axioms),
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     let mut reading = Reading {
         project,

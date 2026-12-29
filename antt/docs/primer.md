@@ -113,7 +113,7 @@ A FILE is checked only as a module of a library.
 An `antt-project.json` in its folder or above must name a library whose `src` holds it; where none stands there, the nearest one in or above the working directory.
 `mod` lines must lead to the file from the library's root module, `src/Lib.antt` (§4.8).
 A check of a FILE reads that file and the modules that it takes names from; of their notes and warnings it gives the number alone.
-A `mod` line alone brings no child into that check, so `antt check src/Lib.antt` can exit 0 above a child with errors.
+`antt check src/Lib.antt` is refused (exit 1) when a `mod` line names a child that it did not read; `--single-file` leaves such children out on purpose.
 Finish with `antt check src`, the folder of your library's sources.
 For a scratch file, call it `Lib.antt`, so that it is a root itself.
 Beside it put an `antt-project.json` that holds `{"name": "scratch", "src": "."}`.
@@ -264,7 +264,7 @@ A declaration left with an `unsolved ?k` is not admitted, so its users get `Depe
 In a run that elaborates the module its count line reads `0 rejected, 0 with holes, 1 with undetermined implicits`, and §2.1's filter hides it: go by the exit status, 1.
 A `_`, an implicit or a level that only a hole's filling can decide is no such slip: it stands under the hole's goal, "waits for this hole: …".
 
-### 2.5 Keeping the output short; the exit status 0, 1, 2, 3
+### 2.5 Keeping the output short; the exit status 0, 1, 2, 3, 4
 
 Everything that a command prints stays in your context.
 Two filters keep it short:
@@ -290,6 +290,8 @@ A pipe through `tail` hides the exit status, unless the shell has `set -o pipefa
 - 2: antt was called incorrectly: a flag, a file that cannot be read or is no module.
 - 3: AnTT could not tell.
   Nothing was found wrong, and a limit was met (steps, memory, the stack) or AnTT has a bug.
+- 4: accepted with holes, under `--allow-holes`.
+  The sketch stands, and is not finished.
 
 ## 3. Finding a lemma, a name, a module: ripgrep, `antt info`, `antt type`, `antt nf`
 

@@ -265,7 +265,15 @@ fn answer_by(req: &Request<'_>, runs: &mut Runs<'_, '_>) -> Answer {
         caught: Vec::new(),
     };
     // (a file that is no module of a library is not checked, whatever its text holds)
-    if let Err(why) = crate::session::resolver_for(req.path, req.limits.stack) {
+    let how = (req.limits.stack, &crate::interface::Taken::Mounted);
+    let found = crate::session::resolver_under(
+        req.path,
+        runs.project.at(req.path),
+        how,
+        Default::default(),
+    );
+    if let Err(no) = found {
+        let why = no.refusal().message.to_string();
         return stopped(placed(req.text, Span { start: 0, end: 0 }, &why), false, 0);
     }
     let (toks, cst) = match crate::parse_file(req.text, req.limits.stack) {

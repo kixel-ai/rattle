@@ -35,9 +35,9 @@ antt fmt src/Foo.antt                   # format, sort imports (`antt lsp` start
 1. Write the signature and `f x y = ?goal`, with the binders on the left. Check, and read the context and the line after `⊢`.
 2. Fill in from the outside, leaving named holes. `{! e !}` tries `e` at a goal; `rw e ?` and `simp L ?` show what is left.
 3. Read the first sentence of a refusal: it mostly says what to write, such as a `use` line, an `unfolding` line or a missing clause.
-4. Finish with `antt check src`. A check of `src/Lib.antt` skips the children that it does not import.
+4. Finish with `antt check src`. A check of `src/Lib.antt` alone is refused if it does not import every child that its `mod` lines name; `--single-file` leaves those out.
 
-Exit status: 0 accepted, 1 refused, 2 wrong call, 3 a limit was met. A `Parse` or `Layout` error voids the whole file and hides every other error, so fix it first. The cache is trusted; for a verdict on someone else's text, add `--no-cache` and read `antt print --standalone FILE THEOREM`.
+Exit status: 0 accepted, 1 refused, 2 wrong call, 3 a limit was met, 4 accepted with holes (a sketch under `--allow-holes`: not a failure, not finished). `antt type`, `antt nf` and `antt print` refuse a file with an error or a hole, unless you pass `--partial`, and an answer that rests on an axiom that is not accepted, unless you pass `--allow-axioms NAME`. A `Parse` or `Layout` error voids the whole file and hides every other error, so fix it first. The cache is trusted; for a verdict on someone else's text, add `--no-cache` and read `antt print --standalone FILE THEOREM`.
 
 In a Rattle crate there is no project file: `bazel run //PACKAGE:NAME.dev` stands for `antt check --allow-holes`, and `--//bazel:max_proof_steps=COUNT` stands for `--step-limit`, though it proves the standard library again. The `rattle` skill has the rest.
 

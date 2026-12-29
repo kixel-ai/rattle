@@ -439,7 +439,10 @@ fn check(
     *left += met.len();
     // Under --kernel both the first run does not print, but it must pass its own audit.
     if !tells && *left == 0 {
-        audit_items(asked, &audit, &all, &found).map_err(Fell::Said)?;
+        // (no other order of checks would mend what it finds)
+        if let Err(why) = audit_items(asked, &audit, &all, &found) {
+            return Ok(Err(why));
+        }
     }
     let lines = inputs.iter().enumerate().try_for_each(|(k, input)| {
         let met = Vec::from_iter(met.iter().filter(|it| it.0 == k));

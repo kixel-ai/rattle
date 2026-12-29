@@ -1373,7 +1373,6 @@ fn checked_over_libraries<T: Send + 'static>(
             native_extensions: Vec::new(),
             axioms: Vec::new(),
             mounts: Vec::new(),
-            unread: Vec::new(),
         };
         let plugins = (libraries.iter())
             .map(|(root, _, says)| Stated::new(root, says) as Arc<dyn Plugin>)
@@ -1912,7 +1911,6 @@ fn the_old_methods_lend_words_and_the_new_ones_the_data() {
         native_extensions: Vec::new(),
         axioms: Vec::new(),
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     let says: &'static [Says] = &[];
     let plugins = ["Low", "Mid", "Top"].map(|root| Stated::new(root, says) as Arc<dyn Plugin>);

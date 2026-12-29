@@ -520,7 +520,7 @@ fn what_hangs_on_an_axiom_follows_when_it_becomes_one_or_ceases_to_be() {
 /// The lines of `out` that refuse an axiom, or report one the project lists but does not use.
 fn refusals(out: &Output) -> Vec<String> {
     (String::from_utf8_lossy(&out.stderr).lines())
-        .filter(|l| l.contains(": AxiomNotAccepted: ") || l.contains("unused axiom"))
+        .filter(|l| l.contains(": AxiomNotAccepted: ") || l.contains(": unused axiom "))
         .map(str::to_string)
         .collect()
 }

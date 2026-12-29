@@ -2536,7 +2536,6 @@ fn a_host_says_which_module_a_text_is_and_no_project_file_is_asked() {
         native_extensions: Vec::new(),
         axioms: Vec::new(),
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     let made_up = dir.join("generated/Z.antt").display().to_string();
     let project_file = dir.join(crate::project::PROJECT_FILE);

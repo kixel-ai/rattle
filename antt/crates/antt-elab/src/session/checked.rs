@@ -178,6 +178,11 @@ impl Checked {
         self.found_as_written(name, |whole| self.globals.lookup(whole).filter(a_term))
     }
 
+    /// Whether `name` stands for a definition, found as [`Checked::normal_form`] finds one.
+    pub fn is_a_definition(&self, name: &str) -> bool {
+        self.lookup_written(name).is_some()
+    }
+
     /// The kernel's items for the declaration `name`, found as [`Checked::normal_form`] finds a definition ([`antt_text::session::items_named`]).
     /// Empty if the kernel holds nothing under that name.
     pub fn items_written(&self, name: &str) -> Vec<antt_terms::globals::ItemRef> {

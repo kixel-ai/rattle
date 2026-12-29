@@ -203,10 +203,10 @@ for mode in ("S", "B", "H"):
     print(
         mode,
         len(rs),
-        "exit 0:",
-        sum(1 for r in rs if r[6] == "0"),
+        "accepted:",
+        sum(1 for r in rs if r[6] in ("0", "4")),
         "| else:",
-        Counter((r[6], r[7]) for r in rs if r[6] != "0").most_common(8),
+        Counter((r[6], r[7]) for r in rs if r[6] not in ("0", "4")).most_common(8),
         "| panic",
         sum(1 for r in rs if r[8]),
     )

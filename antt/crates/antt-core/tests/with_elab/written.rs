@@ -226,6 +226,31 @@ fn a_cache_needs_a_project_and_the_same_sources() {
     ends(&[&into], 0, &["passed"]);
 }
 
+/// The extensions that come with antt add nothing to a module's source hash, so the core checker needs none of what the elaborator would add for a host's.
+#[test]
+fn a_project_with_native_extensions_is_checked_against_its_sources() {
+    let dir = Scratch::new("project-native");
+    dir.put(
+        "p/antt-project.json",
+        r#"{"name":"l","native-extensions":["nat"]}"#,
+    );
+    let text = "from Prim.Native.Nat use ℕ, suc\n\npub t : ℕ → ℕ\nt n = suc (suc n)\n";
+    dir.put("p/src/Lib.antt", text);
+    let (into, project) = (filled(dir.0.join("p"), dir.at("c")), dir.at("p"));
+    let args = [
+        "--project",
+        &project,
+        "--allow-native-ext",
+        "nat",
+        "--show",
+        "l.t",
+        &into,
+    ];
+    ends(&args, 0, &["passed"]);
+    dir.put("p/src/Lib.antt", format!("{text}\n"));
+    ends(&args, 1, &["source hash differs"]);
+}
+
 #[test]
 fn axiom_items_can_contain_slashes_but_module_paths_cannot() {
     let dir = Scratch::new("axiom-name");

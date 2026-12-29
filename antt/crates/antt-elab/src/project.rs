@@ -87,9 +87,6 @@ pub struct Project {
     pub axioms: Vec<String>,
     /// where libraries are mounted for the texts of others, or for their own
     pub mounts: Vec<Mount>,
-    /// the keys that antt does not read, each with the name of the mounted library in whose file it stands (`None`: in
-    /// [`Project::file`]), sorted within each file. They change nothing ([`Project::unread_note`])
-    pub unread: Vec<(Option<String>, String)>,
 }
 
 /// For the texts of the library `by`, the library `library` is mounted at the path `at`: they write `at` for its name, which they cannot write. It is `by` itself or one of its dependencies. What
@@ -562,25 +559,6 @@ impl Project {
         file::read(file, text, &mut Files::default())
     }
 
-    /// What to tell whoever wrote the files, if they hold a key that antt does not read: such a key is
-    /// ignored, so a mistyped `"mounts"` leaves its library with no dependencies.
-    pub fn unread_note(&self) -> Option<String> {
-        let unread = self.unread.iter().map(|(library, key)| {
-            let key = written_out(key);
-            match library {
-                Some(l) => format!("the key \"{key}\" in the file of library \"{l}\""),
-                None => format!("the key \"{key}\""),
-            }
-        });
-        (!self.unread.is_empty()).then(|| {
-            format!(
-                "note: antt ignores {} (mistyped?). It reads only {}",
-                unread.collect::<Vec<_>>().join(", "),
-                file::KEYS.map(|k| format!("\"{k}\"")).join(", ")
-            )
-        })
-    }
-
     /// `self`, if its libraries' source roots lie apart and their dependencies form no cycle.
     fn held_together(self) -> Result<Project, String> {
         let project = self;
@@ -729,6 +707,13 @@ impl Project {
             Some(format!("{name}.{below}"))
         };
         self.mounts.iter().map(child).collect()
+    }
+
+    /// The name of the library that is mounted at `child`, the whole name of a child in its own library's tree.
+    pub fn mounted_at(&self, child: &str) -> Option<&str> {
+        let mut all = self.mounts.iter().zip(self.mounted_children());
+        let (mount, _) = all.find(|it| it.1.as_deref() == Some(child))?;
+        Some(&self.libraries[mount.library].name)
     }
 
     /// The library named `name`, by position.
@@ -1290,7 +1275,6 @@ mod tests {
             native_extensions: Vec::new(),
             axioms: Vec::new(),
             mounts: Vec::new(),
-            unread: Vec::new(),
         }
     }
 
@@ -1320,7 +1304,6 @@ mod tests {
             native_extensions: Vec::new(),
             axioms: Vec::new(),
             mounts: Vec::new(),
-            unread: Vec::new(),
         };
         // (a resolver can be handed to another thread, and shared)
         fn is_send_and_sync<T: Send + Sync>() {}
@@ -1375,7 +1358,6 @@ mod tests {
             native_extensions: Vec::new(),
             axioms: Vec::new(),
             mounts: Vec::new(),
-            unread: Vec::new(),
         };
         let paths = [
             "/nowhere/a/X.antt",

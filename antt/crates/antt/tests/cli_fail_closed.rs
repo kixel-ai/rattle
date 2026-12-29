@@ -102,6 +102,54 @@ fn a_declaration_does_not_hide_an_unchecked_child() {
 }
 
 #[test]
+fn a_child_is_checked_under_the_name_of_what_is_mounted_there() {
+    let room = Room::new();
+    fs::create_dir_all(room.0.join("dep/src")).unwrap();
+    room.put("dep/antt-project.json", r#"{"name":"base"}"#);
+    room.put(
+        "dep/src/Lib.antt",
+        "pub data Two : Type 0 where\n  two : Two\n",
+    );
+    let text =
+        |head: &str, from: &str| format!("{head}from {from} use Two, two\n\nx : Two\nx = two\n");
+    room.put(CONFIG, r#"{"name":"app","mounts":{"app.base":"dep"}}"#);
+    room.put(FILE, &text("pub mod base\n\n", "app.base"));
+    room.run(&["check", FILE], 0);
+    // Nothing reads the library, so the child was not checked.
+    room.put(FILE, &format!("pub mod base\n\n{OK}"));
+    room.run(&["check", FILE], 1);
+    // A library of the child's name that is mounted elsewhere does not stand for it.
+    room.put(CONFIG, r#"{"name":"app","mounts":{"other":"dep"}}"#);
+    room.put("src/base.antt", "bad : Missing\n");
+    room.put(FILE, &text("pub mod base\n\n", "other"));
+    assert!(room.run(&["check", FILE], 1).contains("--single-file"));
+    room.run(&["check", "--single-file", FILE], 0);
+}
+
+#[test]
+fn a_name_with_no_definition_is_not_refused_over_an_axiom() {
+    let room = Room::new();
+    room.put(
+        FILE,
+        "axiom given : Type 1\n\ndata Two : Type 0 where\n  two : Two\n",
+    );
+    room.put(CONFIG, r#"{"name":"lib","axioms":["lib.given"]}"#);
+    room.run(&["check", FILE], 0);
+    room.put(
+        FILE,
+        "pub mod Base\nuse Base\n\ndata Two : Type 0 where\n  two : Two\n",
+    );
+    room.put("src/Base.antt", "axiom pub given : Type 1\n");
+    room.put(CONFIG, r#"{"name":"lib"}"#);
+    for cmd in ["type", "nf"] {
+        for name in ["Two", "mistyped"] {
+            let said = room.run(&[cmd, FILE, name], 2);
+            assert!(!said.contains("AxiomNotAccepted"), "{said}");
+        }
+    }
+}
+
+#[test]
 fn partial_answers_and_axioms_need_separate_permission() {
     let room = Room::new();
     for cmd in ["print", "type", "nf"] {
@@ -143,12 +191,18 @@ fn only_a_whole_project_can_reject_an_idle_entry() {
     room.put(CONFIG, &project.to_string());
     room.run(&["check", FILE], 0);
     assert!(room.run(&["check", "."], 1).contains(", 1 unused axiom,"));
-    assert!(room.run(&["report", "."], 1).contains("rejected:user"));
+    let report = room.run(&["report", "."], 1);
+    assert!(
+        report.contains("rejected:user") && report.contains("axioms_unused"),
+        "{report}"
+    );
     room.put(FILE, "x : Type 1\nx = ?\n");
     assert!(
         room.run(&["check", "--allow-holes", "."], 4)
             .contains(", 1 with holes,")
     );
+    let report = room.run(&["report", "--allow-holes", "."], 4);
+    assert!(report.contains("\"modules_with_holes\": 1"), "{report}");
 }
 
 #[cfg(unix)]

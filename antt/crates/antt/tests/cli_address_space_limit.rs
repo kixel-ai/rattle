@@ -134,7 +134,10 @@ fn the_limit_the_working_thread_refusal_gives_is_enough() {
         "{said}"
     );
     const GIB_IN_KIB: u64 = 1 << 20;
-    let (code, err) = under_limit(3 * GIB_IN_KIB, &["check", "--no-cache", &file]);
+    let (code, err) = under_limit(
+        3 * GIB_IN_KIB,
+        &["check", "--single-file", "--no-cache", &file],
+    );
     assert_eq!(code, Some(0), "check under 3 GiB: {err}");
     for file in [
         file.clone(),

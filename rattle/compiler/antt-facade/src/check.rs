@@ -649,6 +649,5 @@ fn layout(project: &Project) -> antt::Project {
         native_extensions: ["nat", "char", "string"].map(String::from).to_vec(),
         axioms: project.axioms.keys().map(RestedOn::whole_name).collect(),
         mounts,
-        unread: Vec::new(),
     }
 }

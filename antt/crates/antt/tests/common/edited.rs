@@ -137,7 +137,10 @@ fn run(case: &Case, under: &Under, dir: &Path) -> Result<(), String> {
     }
     let (old, new) = (dir.join("cache"), dir.join("cache-new"));
     let cold = check(dir, Some(&old), under.flags);
-    if cold.0 != Some(0) {
+    // (4: with holes)
+    let is_accepted =
+        cold.0 == Some(0) || cold.0 == Some(4) && under.flags.contains(&"--allow-holes");
+    if !is_accepted {
         return Err(format!(
             "the project does not check before the edit: {:?}",
             cold.2

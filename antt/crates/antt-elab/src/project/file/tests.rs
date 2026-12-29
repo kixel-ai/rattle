@@ -58,7 +58,6 @@ fn a_file_is_read_with_all_that_it_mounts() {
         native_extensions: vec!["nat".into()],
         axioms: vec!["base.M.f".into()],
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     assert_eq!(laid.read("app"), Ok(expected));
     // a module goes by its own library's file
@@ -262,7 +261,7 @@ fn the_first_edition_may_be_named() {
         "edition",
         &[("a", named), ("b", r#"{"name": "b", "edition": "1"}"#)],
     );
-    assert_eq!(laid.read("a").unwrap().unread_note(), None);
+    assert!(laid.read("a").is_ok());
 }
 
 #[test]

@@ -10,7 +10,7 @@ AnTT's tests (`crates/antt/tests/primer.rs`) check the snippets, the quoted outp
 ### 2.1 What to run: a file, a project, a scratch file
 
 ```
-antt check --allow-holes FILE    # your working command: one file
+antt check --allow-holes FILE    # your working command: one file; exit 4 while a hole is left
 antt check --allow-holes DIR     # the whole project (DIR holds antt-project.json), or one library of it (DIR is its `src`)
 antt check DIR                   # the finishing line: exit 0 only when no hole and no error is left (for one FILE, or one library's `src`: in it and in all that it uses)
 ```
@@ -22,7 +22,8 @@ For a scratch file, call it `Lib.antt`, so that it is a root itself, and put an 
 
 A check of the project's directory goes through every module of the library and of all that it mounts, the dependencies' hundreds included, and prints a line for each.
 A check of your library's `src` goes through your modules, and of the dependencies only what those reach.
-Both count the holes, and show their goals only under `--goals`. Or check the file to see its goals.
+A check of a FILE is refused if one of its `mod` lines declares a child that the check did not read; `--single-file` leaves such children out on purpose.
+Both checks of a folder count the holes, and show their goals only under `--goals`. Or check the file to see its goals.
 Keep only what is not finished, your modules' notes and the count lines (over the project's directory the dependencies' notes stay too):
 
 ```
@@ -504,7 +505,7 @@ An example is an implicit argument that stands in the hole's own type.
 Such a `_`, implicit or level is listed under the hole's goal ("waits for this hole: …"); the parts of one record share a line.
 In that case the declaration stands by its signature, but for an `abbrev` whose level is still open.
 
-### 2.5 Keeping the output short; the exit status 0, 1, 2, 3
+### 2.5 Keeping the output short; the exit status 0, 1, 2, 3, 4
 
 Everything a command prints stays in your context.
 Two filters keep it short:
@@ -520,6 +521,7 @@ The exit status: 0, accepted.
 1, refused: something in the text is wrong or unfinished, and it is yours to mend.
 2, antt was called incorrectly: a flag, a file that cannot be read or is no module.
 3, AnTT could not tell: nothing was found wrong, and a limit was met (steps, memory, the stack) or AnTT itself has a bug.
+4, accepted with holes, under `--allow-holes`: the sketch stands, and is not finished.
 A tactic that "broke off", or stopped at a limit of its own, gives 1.
 For a limit of the run, the line after the summary names it and the flag that raises it (for the stack it names none); a proof that computes less, or is split, also helps.
 Past `--process-memory SIZE` antt says so in one line and prints no summary.
@@ -626,8 +628,9 @@ Also read upward to the `open` lines of those sections.
   On stderr it says what the print rests on, as `antt type` does. Use `--no-cache` if the print is to rest on this run alone.
   An item that has more than 10,000 nodes when it is written out as a tree is printed with a `let` for each large part that it repeats, if that makes it much shorter.
   One that stays above 5,000,000, as a nest of constructors can, is not printed (exit status 3).
-  If a declaration of FILE was refused, `antt print FILE` prints the rest, says so on stderr, and ends with the check's exit status.
-  `antt print FILE NAME` for a NAME that is not there prints nothing and ends with that status too; for a NAME that is there it ends with status 0.
+  If a declaration of FILE was refused, or has a hole, `antt print`, `antt type` and `antt nf` give no answer and end with the check's exit status.
+  Under `--partial` they answer from what was admitted: with status 0, or, for a NAME that `antt print` does not find, with the check's. Where a limit was met there is no answer even so (3).
+  An answer that rests on an axiom which neither the project file nor `--allow-axioms` names is refused with status 1.
   Where all of FILE was admitted, a NAME that is not there ends with status 2.
 - `antt nf --shared FILE NAME` is for a normal form that is too large to print as a tree and small as a graph.
   `antt nf --shared` prints closed first-order data as the text of a module.

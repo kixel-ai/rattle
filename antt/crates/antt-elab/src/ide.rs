@@ -514,7 +514,6 @@ impl ReadText {
 struct Located {
     /// the analyzed file
     file: std::path::PathBuf,
-    /// less the keys that antt does not read, which change no analysis
     said: session::Located,
     /// where the analysis looked for modules' files
     looked: crate::project::Looked,
@@ -522,11 +521,7 @@ struct Located {
 
 /// [`Located::said`]
 pub(crate) fn said_of(file: &std::path::Path) -> session::Located {
-    let mut said = crate::project::Project::locate(file);
-    if let Ok(Some(project)) = &mut said {
-        project.unread.clear();
-    }
-    said
+    crate::project::Project::locate(file)
 }
 
 impl Located {

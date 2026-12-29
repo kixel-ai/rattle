@@ -553,7 +553,6 @@ fn why_a_use_line_names_no_module_is_told_as_data() {
         native_extensions: Vec::new(),
         axioms: Vec::new(),
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     let plugins = Plugins::new(vec![Arc::new(Shelf) as Arc<dyn Plugin>]).expect("one");
     let inner = Box::new(crate::session::ProjectModules::new(project, 0));

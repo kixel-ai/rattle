@@ -27,7 +27,7 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ fold [`kixel-ai/rattle#61`](ht
   - In [`rattle/bazel/dev.bzl`](/rattle/bazel/dev.bzl): cap `--threads` (e.g. `min($(nproc), 12)` or `RATTLE_DEV_THREADS`) instead of passing raw `$(nproc)` (which spawned 110 threads on 64-core `azure-x64`).
 - **Verification:**
   - Verify `CARGO_BUILD_JOBS=1 rattle/bootstrap/check-static.sh` runs at most 1 `rustc` at a time and passes on Linux and macOS (`bootstrap-static`).
-  - Run `quest check` and verify `quest.toml` `pr` and `gate` tasks (`antt-tests`, `bootstrap-static`, `reference-check`, and `rattle-library-proofs`/`rattle-compiler-proofs` or unified `rattle-proofs`) pass on `x86_64-linux` while measuring peak cgroup RSS (`memory.peak`) before vs after, confirming zero cgroup OOM kills and bounded peak RSS inside a 27 GiB `quest-gate` scope.
+  - Run `quest check` and verify `quest.toml` `pr` and `gate` tasks (`antt-tests`, `bootstrap-static`, `reference-check`, and `rattle-proofs`) pass on `x86_64-linux` while measuring peak cgroup RSS (`memory.peak`) before vs after, confirming zero cgroup OOM kills and bounded peak RSS inside a 27 GiB `quest-gate` scope.
   - Verify cgroup placement explicitly against the same output base in both orders: (1) direct ungated `bazel` invocation (e.g., `bazel info` / `bazel query`, leaving an idle server in `t3code-*.scope`) followed by a gated `quest.toml` proof run, and (2) gated `quest.toml` proof run followed by direct ungated `bazel`; assert via `/proc/<pid>/cgroup` that during the gated proof run both the Bazel JVM and its `rattle` actions run inside `quest-gate-*.scope` (never `t3code-*.scope`), and confirm both normal completion and cancellation of the gated run leave zero leaked persistent Bazel servers.
   - Confirm `rattle/bootstrap/build-static.sh` and `check-static.sh` preserve `overflow-checks = true` and portability across `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin`.
 
@@ -46,5 +46,5 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ fold [`kixel-ai/rattle#61`](ht
 ## Hosts
 
 - linux
-- x86_64 - runs `rattle-library-proofs`, `rattle-compiler-proofs`, `reference-check`, and `bootstrap` RSS measurements
+- x86_64 - runs `rattle-proofs`, `reference-check`, and `bootstrap` RSS measurements
 - macos - verifies `bootstrap/check-static.sh` portability

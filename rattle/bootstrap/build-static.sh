@@ -12,6 +12,10 @@ set -euo pipefail
 shopt -s inherit_errexit 2>/dev/null || true
 
 [ $# = 2 ] || { echo "usage: $0 SHIMS OUTPUT" >&2; exit 2; }
+case "${PGO:-0}" in
+  0|1) ;;
+  *) echo "error: PGO must be 0 or 1, got $PGO" >&2; exit 2 ;;
+esac
 absolute_path() {
   case "$1" in
     /*) printf '%s\n' "$1" ;;
@@ -37,18 +41,64 @@ require_plain_files "$shims"
 
 # As in lay_out_image, the paths in the crates' symbols are relative only inside the workspace.
 mkdir -p $static/facade
-install -m 644 bootstrap/image/static/{Cargo.toml,lib.rs} bootstrap/image/allocator.rs ../antt/Cargo.lock $static
+mkdir -p $static/training
+install -m 644 bootstrap/image/static/{Cargo.toml,lib.rs} bootstrap/image/{allocator,memory}.rs ../antt/Cargo.lock $static
 install -m 644 bootstrap/image/static/facade/Cargo.toml $static/facade
+install -m 644 bootstrap/image/static/training/{Cargo.toml,main.rs} $static/training
 install -m 644 "$shims" $static/antt.shims
 ln -sfn ../../../../antt $static/antt
 ln -sfn ../../../../compiler/antt-facade/src $static/facade/src
 ln -sfn ../../../../compiler/antt-facade/tests $static/facade/tests
 [ -z "${WORKSPACE_ONLY:-}" ] || exit 0
 
-# As in build_image, it gets none of the caller's variables, but for the choice of a toolchain.
-env -i -C $static PATH="$PATH" HOME="$HOME" RUSTFLAGS="$RUSTFLAGS" ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} \
-  ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} ${RUSTUP_TOOLCHAIN:+"RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN"} \
-  ${DYLD_FALLBACK_LIBRARY_PATH:+"DYLD_FALLBACK_LIBRARY_PATH=$DYLD_FALLBACK_LIBRARY_PATH"} \
-  cargo rustc --release --target "$target" --target-dir "$CARGO_TARGET_DIR" --package antt-static -- --print native-static-libs
+host_arch=$(rustc --print cfg | sed -n 's/^target_arch="\([^"]*\)"$/\1/p')
+host_os=$(rustc --print cfg | sed -n 's/^target_os="\([^"]*\)"$/\1/p')
+target_arch=$(rustc --print cfg --target "$target" | sed -n 's/^target_arch="\([^"]*\)"$/\1/p')
+target_os=$(rustc --print cfg --target "$target" | sed -n 's/^target_os="\([^"]*\)"$/\1/p')
+
+if [ "$target_arch" != "$host_arch" ] || [ "$target_os" != "$host_os" ]; then
+  [ "${PGO:-0}" != 1 ] || {
+    echo "error: PGO=1 needs a training binary that runs natively, but $target is $target_arch/$target_os on a $host_arch/$host_os host" >&2
+    exit 2
+  }
+fi
+
+cargo_env=(env -i -C "$static" PATH="$PATH" HOME="$HOME" RUSTFLAGS="$RUSTFLAGS")
+[ -z "${CARGO_HOME:-}" ] || cargo_env+=("CARGO_HOME=$CARGO_HOME")
+[ -z "${RUSTUP_HOME:-}" ] || cargo_env+=("RUSTUP_HOME=$RUSTUP_HOME")
+[ -z "${RUSTUP_TOOLCHAIN:-}" ] || cargo_env+=("RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN")
+[ -z "${DYLD_FALLBACK_LIBRARY_PATH:-}" ] || cargo_env+=("DYLD_FALLBACK_LIBRARY_PATH=$DYLD_FALLBACK_LIBRARY_PATH")
+[ -z "${CARGO_BUILD_JOBS:-}" ] || cargo_env+=("CARGO_BUILD_JOBS=$CARGO_BUILD_JOBS")
+
+run_cargo() {
+  local mode=$1 target_dir=$2 package=$3
+  shift 3
+  local -a env_vars=()
+  [ -z "${RUSTC_WRAPPER:-}" ] || env_vars+=("RUSTC_WRAPPER=$RUSTC_WRAPPER")
+  if [ "$mode" != plain ]; then
+    env_vars+=("RUSTC_PGO_MODE=$mode" "RUSTC_PGO_PROFILE=$pgo_profile")
+  fi
+  "${cargo_env[@]}" "${env_vars[@]}" cargo rustc --release --target "$target" --target-dir "$target_dir" \
+    --package "$package" "$@"
+}
+
+if [ "${PGO:-0}" = 1 ]; then
+  merge=${LLVM_PROFDATA:-$(rustc --print target-libdir)/../bin/llvm-profdata}
+  [ -x "$merge" ] || {
+    echo "error: there is no llvm-profdata at $merge. Run \`rustup component add llvm-tools\`, or set LLVM_PROFDATA to a compatible binary." >&2
+    exit 2
+  }
+
+  pgo_root=$(absolute_path "$(mktemp -d build/cargo/static-pgo.XXXXXX)")
+  trap 'rm -rf "$pgo_root"' EXIT
+  pgo_profile=$pgo_root/antt.profdata
+  training_target=$pgo_root/counting
+  RUSTC_WRAPPER=$PWD/bootstrap/pgo-rustc.sh
+  run_cargo generate "$training_target" antt-static-training --bin training
+  antt/tools/pgo/train.sh "$training_target/$target/release/training" "$merge" "$pgo_profile"
+  run_cargo use "$CARGO_TARGET_DIR" antt-static -- --print native-static-libs
+else
+  run_cargo plain "$CARGO_TARGET_DIR" antt-static -- --print native-static-libs
+fi
 require_same_crates $static/Cargo.lock
 install -m 644 "$CARGO_TARGET_DIR/$target/release/libantt_static.a" "$output"

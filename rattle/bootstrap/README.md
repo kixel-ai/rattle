@@ -98,6 +98,8 @@ WORKSPACE_ONLY=1 bootstrap/build-static.sh OUTPUT/antt.shims libantt.a
 
 On Linux, add `RUSTFLAGS=-Clink-arg=-Wl,--build-id=sha1` to that test command when its test binary needs a fixed GNU build id. On macOS no linker flag is needed. `bootstrap/check-static.sh` links the C fixture, checks its `LC_UUID` with `otool` and `dwarfdump`, prints the non-empty `src-…bid-…` identity read by AnTT, and runs the same executable twice. It requires an `.oantt` artifact after the first run and confirms that its timestamp is unchanged on the second run, which verifies cache reuse.
 
+For a native build, `PGO=1 bootstrap/build-static.sh OUTPUT/antt.shims libantt.a` can train and use an LLVM profile for the static library. It needs the `llvm-tools` Rust component, or a compatible `llvm-profdata` at the path in `LLVM_PROFDATA`. The training checks run in batches bounded by `CARGO_BUILD_JOBS`. PGO refuses a target whose architecture or operating system cannot run natively on the build host, and it leaves the generated profile in a temporary directory. The default build and `bootstrap/check-static.sh` do not need `llvm-tools`. PGO adds profile data to code generation, so its output is not reproducible across toolchains or training runs, while `ANTT_SOURCE_STAMP`, overflow checks and `antt-appendvec` debug assertions remain unchanged.
+
 ## What is trusted
 
 - AnTT and the Rust toolchain that builds it.

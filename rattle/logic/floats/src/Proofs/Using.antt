@@ -4,7 +4,7 @@
 -- What a caller of `accurate` needs around it.
 
 from Prim.Native.Nat use suc, zero, ℕ
-from RattleFloats.Ieee use Float
+from RattleFloats.Ieee use Float, Format, binary32, binary64
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌, ◌✕◌
 from RattleFloats.Tracked use AllGood, Good, InRange, values
 from RattleFloats.Tracking use Range, look, tests, zero_float
@@ -16,21 +16,35 @@ from reals.Solver.Ring use at
 from std.List use List, [], ◌∷◌
 from std.Path use refl, ◌≡◌
 
-zero_good : Good zero_float × (𝟘 ≡ val zero_float)
+pub zero_good : (fmt : Format)
+    → RattleFloats.Tracked.For.Good fmt (RattleFloats.Tracking.For.zero_float fmt)
+      × (𝟘 ≡ val (RattleFloats.Tracking.For.zero_float fmt))
 unfolding tests
-zero_good = ((tt, tt), ≤_antisymm _ _ tt tt)
+zero_good binary32 = ((tt, tt), ≤_antisymm _ _ tt tt)
+zero_good binary64 = ((tt, tt), ≤_antisymm _ _ tt tt)
+
+
+pub mod For (fmt : Format) where
+  from RattleFloats.Tracked.For fmt use Good, AllGood
+  from RattleFloats.Tracking.For fmt use zero_float
+
+  pub good_at : (xs : List Float) (i : ℕ) → AllGood xs → Good (look zero_float xs i)
+  unfolding look
+  good_at [] i h = (zero_good fmt).0
+  good_at (x ∷ xs) zero h = h.0
+  good_at (x ∷ xs) (suc i) h = good_at xs i h.1
+
+  pub value_at : (xs : List Float) (i : ℕ) → at ℚ_algebra (values xs) i ≡ val (look zero_float xs i)
+  unfolding look
+  value_at [] i = (zero_good fmt).1
+  value_at (x ∷ xs) zero = refl
+  value_at (x ∷ xs) (suc i) = value_at xs i
 
 pub good_at : (xs : List Float) (i : ℕ) → AllGood xs → Good (look zero_float xs i)
-unfolding look
-good_at [] i h = zero_good.0
-good_at (x ∷ xs) zero h = h.0
-good_at (x ∷ xs) (suc i) h = good_at xs i h.1
+good_at = For.good_at binary64
 
 pub value_at : (xs : List Float) (i : ℕ) → at ℚ_algebra (values xs) i ≡ val (look zero_float xs i)
-unfolding look
-value_at [] i = zero_good.1
-value_at (x ∷ xs) zero = refl
-value_at (x ∷ xs) (suc i) = value_at xs i
+value_at = For.value_at binary64
 
 -- A number from `least` to `r.most` is a scale.
 pub scale_of : (r : Range) (t least : ℚ)

@@ -5,8 +5,8 @@
 
 use Prim.Native.Nat as Nat
 from Prim.Native.Nat use suc, ℕ
-from RattleFloats.Ieee use size
-from RattleFloats.Tracking use Atom, Claim, Setting, State, Step, after, distance, start, tests
+from RattleFloats.Ieee use Format, binary64, size
+from RattleFloats.Tracking use Atom, Claim, Setting, State, Step, distance, start, tests
 from reals.Rational.Rat use nat, whole_part, ℚ, ◌*◌
 from reals.Solver.Poly use Expr, Poly, nil, term
 from std.List use List, [], ◌∷◌
@@ -15,14 +15,6 @@ from std.Option use none, some
 -- About how many binary places lie between the point and c's first digit, up to 200.
 abbrev pub places : ℚ → ℕ
 places c = Nat.◌-◌ 200 (size (whole_part (c * nat (Nat.◌^◌ 2 200))))
-
--- The state after the last step that passed, and how many steps are left.
-abbrev pub reached : Setting → List Step → State → State × ℕ
-reached g [] st = (st, 0)
-reached g (s ∷ code) st = elim (after g st s) [
-  | some next ↦ reached g code next
-  | none ↦ (st, suc (reached g code st).1)
-]
 
 abbrev terms : Poly → ℕ
 terms nil = 0
@@ -40,9 +32,27 @@ abbrev distances : Setting → State → List Claim → List ℕ
 distances g st [] = []
 distances g st (c ∷ cs) = whole_part (distance g st c * nat (Nat.◌^◌ 2 80)) ∷ distances g st cs
 
--- How many steps failed, each atom's size, each register's terms, and each distance times 2 ^ 80.
+
+pub mod For (fmt : Format) where
+  from RattleFloats.Tracking.For fmt use after
+
+  -- The state after the last step that passed, and how many steps are left.
+  abbrev pub reached : Setting → List Step → State → State × ℕ
+  reached g [] st = (st, 0)
+  reached g (s ∷ code) st = elim (after g st s) [
+    | some next ↦ reached g code next
+    | none ↦ (st, suc (reached g code st).1)
+  ]
+
+  -- How many steps failed, each atom's size, each register's terms, and each distance times 2 ^ 80.
+  pub report : Setting → List Atom → List Expr → List Step → List Claim → ℕ × List ℕ × List ℕ × List ℕ
+  unfolding tests
+  report g atoms es code cs =
+      let it = reached g code (start g atoms es) in
+      (it.1, errors it.0.atoms, lengths it.0.registers, distances g it.0 cs)
+
+abbrev pub reached : Setting → List Step → State → State × ℕ
+reached = For.reached binary64
+
 pub report : Setting → List Atom → List Expr → List Step → List Claim → ℕ × List ℕ × List ℕ × List ℕ
-unfolding tests
-report g atoms es code cs =
-    let it = reached g code (start g atoms es) in
-    (it.1, errors it.0.atoms, lengths it.0.registers, distances g it.0 cs)
+report = For.report binary64

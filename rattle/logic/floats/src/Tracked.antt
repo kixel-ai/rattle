@@ -4,12 +4,11 @@
 -- What the data of `Tracking` say.
 
 from Prim.Native.Nat use ℕ
-from RattleFloats.Ieee use Float, add, binary64
+from RattleFloats.Ieee use Float, Format, add, binary64
 pub from RattleFloats.Proofs.ErrorFree use Good
 from RattleFloats.Proofs.ExactSteps use Leads
 from RattleFloats.Tracking use
-    Atom, Claim, Powers, Range, Rule, Step, asked, fast_sum_error, first, look, others, result,
-    sum_error, zero_float
+    Atom, Claim, Powers, Range, Rule, Step, asked, fast_sum_error, first, look, others, sum_error
 from RattleFloats.Value use val
 from reals.Rational.Rat use abs, ℚ, 𝟘, 𝟙, ◌*◌, ◌-◌, ◌^◌, ◌≤◌
 from reals.Rational.RatLaws use ℚ_algebra
@@ -55,32 +54,9 @@ RulesHold ρ [] = Unit
 RulesHold ρ (r ∷ rules) =
     (at ℚ_algebra ρ r.0 * at ℚ_algebra ρ r.1 ≡ value ℚ_algebra ρ r.2) × RulesHold ρ rules
 
--- The arguments have the values of these expressions in atoms.
-abbrev pub Are : List ℚ → List Expr → List Float → Type 0
-Are ρ [] [] = Unit
-Are ρ (e ∷ es) (x ∷ xs) = (Good x × (val x ≡ eval ℚ_algebra ρ e)) × Are ρ es xs
-Are ρ _ _ = ⊥
-
 abbrev pub values : List Float → List ℚ
 values [] = []
 values (x ∷ xs) = val x ∷ values xs
-
-abbrev pub IsSum : ℕ → ℕ → ℕ → List Float → Type 0
-IsSum a b s xs = look zero_float xs s ≡ add binary64 (look zero_float xs a) (look zero_float xs b)
-
--- What a step leaves to its author, and then K. `IsSum` holds by `refl`.
-abbrev pub Ask : List Scale → Step → List Float → Type 0 → Type 0
-Ask ss (asked f e most p) xs K =
-    (Good (f xs) × abs (val (f xs) - eval ℚ_algebra (values xs) e) ≤ most * weight ss p) × K
-Ask _ (sum_error a b s) xs K = IsSum a b s xs × K
-Ask _ (fast_sum_error a b s (some _)) xs K = IsSum a b s xs × K
-Ask _ (fast_sum_error a b s none) xs K =
-    (IsSum a b s xs × Leads binary64 (val (look zero_float xs a)) (val (look zero_float xs b))) × K
-Ask _ _ _ K = K
-
-abbrev pub Asks : List Scale → List Step → List Float → Type 0
-Asks ss [] xs = Unit
-Asks ss (s ∷ code) xs = Ask ss s xs (Asks ss code (xs ++ [ result s xs ]))
 
 abbrev pub Holds : List Scale → List ℚ → List Float → Claim → Type 0
 Holds ss ρ xs c =
@@ -91,6 +67,51 @@ abbrev pub AllHold : List Scale → List ℚ → List Float → List Claim → T
 AllHold ss ρ xs [] = Unit
 AllHold ss ρ xs (c ∷ cs) = Holds ss ρ xs c × AllHold ss ρ xs cs
 
+
+pub mod For (fmt : Format) where
+  from RattleFloats.Tracking.For fmt use result, zero_float
+
+  abbrev pub Good : Float → Type 0
+  Good = RattleFloats.Proofs.ErrorFree.For.Good fmt
+
+  -- The arguments have the values of these expressions in atoms.
+  abbrev pub Are : List ℚ → List Expr → List Float → Type 0
+  Are ρ [] [] = Unit
+  Are ρ (e ∷ es) (x ∷ xs) = (Good x × (val x ≡ eval ℚ_algebra ρ e)) × Are ρ es xs
+  Are ρ _ _ = ⊥
+
+  abbrev pub IsSum : ℕ → ℕ → ℕ → List Float → Type 0
+  IsSum a b s xs = look zero_float xs s ≡ add fmt (look zero_float xs a) (look zero_float xs b)
+
+  -- What a step leaves to its author, and then K. `IsSum` holds by `refl`.
+  abbrev pub Ask : List Scale → Step → List Float → Type 0 → Type 0
+  Ask ss (asked f e most p) xs K =
+      (Good (f xs) × abs (val (f xs) - eval ℚ_algebra (values xs) e) ≤ most * weight ss p) × K
+  Ask _ (sum_error a b s) xs K = IsSum a b s xs × K
+  Ask _ (fast_sum_error a b s (some _)) xs K = IsSum a b s xs × K
+  Ask _ (fast_sum_error a b s none) xs K =
+      (IsSum a b s xs × Leads fmt (val (look zero_float xs a)) (val (look zero_float xs b))) × K
+  Ask _ _ _ K = K
+
+  abbrev pub Asks : List Scale → List Step → List Float → Type 0
+  Asks ss [] xs = Unit
+  Asks ss (s ∷ code) xs = Ask ss s xs (Asks ss code (xs ++ [ result s xs ]))
+
+  abbrev pub AllGood : List Float → Type 0
+  AllGood [] = Unit
+  AllGood (x ∷ xs) = Good x × AllGood xs
+
+abbrev pub Are : List ℚ → List Expr → List Float → Type 0
+Are = For.Are binary64
+
+abbrev pub IsSum : ℕ → ℕ → ℕ → List Float → Type 0
+IsSum = For.IsSum binary64
+
+abbrev pub Ask : List Scale → Step → List Float → Type 0 → Type 0
+Ask = For.Ask binary64
+
+abbrev pub Asks : List Scale → List Step → List Float → Type 0
+Asks = For.Asks binary64
+
 abbrev pub AllGood : List Float → Type 0
-AllGood [] = Unit
-AllGood (x ∷ xs) = Good x × AllGood xs
+AllGood = For.AllGood binary64

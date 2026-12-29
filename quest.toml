@@ -1,5 +1,7 @@
 # `just ci` runs the gate tier. PRs run no GitHub Actions CI.
 # Every task uses host tools because this repository has no root flake.nix.
+# Keep task result caching off. Quest checks the live tree, and the build gates
+# depend on host tools, generated files and local compiler state outside paths.
 
 [repo]
 ci = false
@@ -162,7 +164,8 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 printf 'fn main() {}\n' > "$work/stamp.rt"
 export QUEST_GATE_WORK="$work"
-flock rattle/build/quest-logic-hashes.lock bash -ceu '
+flock rattle/build/quest-logic-hashes.lock bash -euo pipefail -c '
+  shopt -s inherit_errexit
   cd rattle
   source bootstrap/steps.sh
   build_antt --config profile.release.lto=false --config profile.release.codegen-units=16
@@ -179,19 +182,22 @@ flock rattle/build/quest-logic-hashes.lock bash -ceu '
     expected_image_sha256=$(hash_image)
     cache_key="$expected_antt-$expected_compiler-$expected_logic_sha256-$expected_image_sha256"
     cache_entry=$(realpath -m "$RATTLE_COMPILER_CACHE")/$cache_key
-    if [ -e "$cache_entry/rattle" ] || [ -e "$cache_entry/rattle.sha256" ]; then
-      [ -f "$cache_entry/rattle" ] && [ -f "$cache_entry/rattle.sha256" ] || {
-        echo "error: incomplete cached compiler entry $cache_entry" >&2
-        exit 1
-      }
-      cached_sha=$(cat "$cache_entry/rattle.sha256")
-      actual_sha=$(sha256sum "$cache_entry/rattle" | cut -d" " -f1)
-      if [ "$cached_sha" != "$actual_sha" ]; then
-        echo "error: cached compiler $cache_entry/rattle failed its SHA-256 sidecar check" >&2
-        exit 1
-      fi
-      install -m 755 "$cache_entry/rattle" "$PWD/build/rattle"
+    if [ ! -d "$cache_entry" ]; then
+      echo "error: rattle/build/rattle is missing or not executable and no cached compiler matches this tree" >&2
+      echo "run ./bootstrap.sh with a trusted seed compiler" >&2
+      exit 1
     fi
+    [ -f "$cache_entry/rattle" ] && [ -f "$cache_entry/rattle.sha256" ] || {
+      echo "error: incomplete cached compiler entry $cache_entry" >&2
+      exit 1
+    }
+    cached_sha=$(cat "$cache_entry/rattle.sha256")
+    actual_sha=$(sha256sum "$cache_entry/rattle" | cut -d" " -f1)
+    if [ "$cached_sha" != "$actual_sha" ]; then
+      echo "error: cached compiler $cache_entry/rattle failed its SHA-256 sidecar check" >&2
+      exit 1
+    fi
+    install -m 755 "$cache_entry/rattle" "$PWD/build/rattle"
   fi
   if [ -z "$expected_antt" ] || ! strings -a "$PWD/build/rattle" | grep -F "$expected_antt" >/dev/null; then
     echo "error: $PWD/build/rattle has no AnTT source hash matching ${expected_antt:-<missing>}" >&2
@@ -200,7 +206,6 @@ flock rattle/build/quest-logic-hashes.lock bash -ceu '
   fi
 '
 expected_compiler=$(cat "$work/expected-compiler")
-LC_ALL=C sort -u "$work/expected-logic" -o "$work/expected-logic"
 "$compiler" interface --crate-name quest_stamp --output "$work/stamp.rti" "$work/stamp.rt" >/dev/null
 actual_compiler=$(sed -n '1s/^rattle \([[:xdigit:]]\{16\}\) interface$/\1/p' "$work/stamp.rti")
 if [ -z "$actual_compiler" ] || [ "$actual_compiler" != "$expected_compiler" ]; then

@@ -86,15 +86,14 @@ hash_compiler() {
 # deliberately broader than Cargo's source stamp so a cache entry cannot outlive a build input.
 hash_image() {
   {
-    find ../antt/crates ../antt/kernels compiler/antt-facade bootstrap/image \
+    # Some sources, including bootstrap/image/memory.rs, point into third_party.
+    find -L ../antt/crates ../antt/kernels compiler/antt-facade bootstrap/image \
       compiler/backend/abi/tables/assembly compiler/backend/abi/tables/listings \
-      -type f -print
-    find ../antt -maxdepth 1 -type f -name 'Cargo.*' -print
-    printf '%s\n' ../antt/rust-toolchain.toml bootstrap/for-musl.sh bootstrap.sh bootstrap/steps.sh \
+      ! -type d -print0
+    find ../antt -maxdepth 1 -name 'Cargo.*' -print0
+    printf '%s\0' ../antt/rust-toolchain.toml bootstrap/for-musl.sh bootstrap.sh bootstrap/steps.sh \
       bazel/rust.bzl compiler/cli/rattle/profile.txt
-  } | LC_ALL=C sort -u | while IFS= read -r file; do
-    sha256sum "$file"
-  done | sha256sum | cut -d' ' -f1
+  } | LC_ALL=C sort -zu | xargs -0 sha256sum | sha256sum | cut -d' ' -f1
 }
 
 # The license header of a file of the model of x86, if it has one. The locks' sums leave it out, so it has only comments.

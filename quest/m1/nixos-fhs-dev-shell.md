@@ -38,7 +38,6 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ add a tracked root `flake.nix`
 
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` also touches `quest.toml` and `rattle/.bazelrc`
 - [Bound Bazel output base footprint and avoid custom /tmp output roots](/quest/m1/bound-bazel-output-footprint.md) - canonical Bazel output-base rules (`#60`)
-- [Eliminate redundant Cargo/AnTT builds in quest.toml and share build/rattle across worktrees](/quest/m1/fast-quest-gates-and-shared-rattle-cache.md) - also updates `quest.toml` task definitions
 
 ## Hosts
 

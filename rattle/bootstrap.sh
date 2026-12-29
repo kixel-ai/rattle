@@ -15,6 +15,7 @@
 # That compiler is then trusted, and no stage has a theorem.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 given=${1:+$(realpath "$1")}
 cd "$(dirname "$0")"
@@ -23,6 +24,7 @@ source bootstrap/steps.sh
 compiler_cache_key() {
   local expected_antt expected_compiler expected_logic_sha256 expected_image_sha256
   expected_antt=$(build/cargo/release/antt --version | sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
+  [ -n "$expected_antt" ] || { echo "error: missing AnTT source hash" >&2; exit 1; }
   expected_compiler=$(hash_compiler)
   hash_logic > build/cache-logic-hashes
   LC_ALL=C sort -u build/cache-logic-hashes -o build/cache-logic-hashes
@@ -82,11 +84,9 @@ if [ -n "${RATTLE_COMPILER_CACHE:-}" ]; then
     cache_entry="$cache_root/$cache_key"
     install -m 755 build/rattle "$cache_tmp/rattle"
     sha256sum "$cache_tmp/rattle" | cut -d' ' -f1 > "$cache_tmp/rattle.sha256"
-    if [ ! -e "$cache_entry" ]; then
-      mv "$cache_tmp" "$cache_entry"
-    else
-      rm -rf "$cache_tmp"
-    fi
+    # Another worktree may have published this key while we were building.
+    mv --no-clobber --no-target-directory "$cache_tmp" "$cache_entry"
+    rm -rf "$cache_tmp"
   else
     echo "warning: source inputs changed during bootstrap; not publishing RATTLE_COMPILER_CACHE entry" >&2
   fi

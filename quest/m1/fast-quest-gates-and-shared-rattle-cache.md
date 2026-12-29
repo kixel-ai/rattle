@@ -8,6 +8,8 @@ Non-goals: replacing the 5-stage byte-identical `stage4 == stage5` bootstrap for
 
 ## Plan
 
+Decided 2026-12-28 (maintainer): ✅ keep `RATTLE_COMPILER_CACHE` strictly opt-in (default `rattle-proofs` behavior and trust boundary unchanged when unset) with a 4-part input-complete key (`antt` + `compiler` + `logic` + `image`), sidecar `.sha256` corruption check, and `bootstrap.sh` `stage4 == stage5`-only population (rejected: seeding only from `main`/releases, dev-only outside `rattle-proofs`, or dropping compiler caching).
+
 - **Eliminate duplicate throwaway fat-LTO Cargo compiles and `ANTT_CACHE_DIR` thrashing ([`quest.toml`](/quest.toml#L29-L45), [`quest.toml`](/quest.toml#L108-L122), [`quest.toml`](/quest.toml#L156-L171)):**
   - In `antt-tests` ([`quest.toml`](/quest.toml#L29-L45)): export `RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1'` uniformly across all `cargo test` and `cargo build` commands (eliminating line 38's mid-script `RUSTFLAGS` toggle that currently forces two full single-threaded fat-LTO workspace compiles from scratch), pass `--config profile.release.lto=false --config profile.release.codegen-units=16` (preserving `overflow-checks = true` and `antt-appendvec` debug assertions per `AGENTS.md`), reuse a persistent Cargo target dir instead of deleting `mktemp -d` on exit, and set an isolated `ANTT_CACHE_DIR="$work/antt-cache"` (or build-id-scoped cache) so ephemeral `antt` binaries neither disable caching nor thrash shared `~/.cache/antt` across concurrent agents ([`antt/crates/antt-cli/src/lib.rs`](/antt/crates/antt-cli/src/lib.rs#L156), [`antt/crates/antt-cli/src/lib.rs`](/antt/crates/antt-cli/src/lib.rs#L5459)).
   - In `reference-check` ([`quest.toml`](/quest.toml#L108-L122)): reuse the same persistent non-LTO release `antt` target dir with `RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1'` and an isolated `ANTT_CACHE_DIR` instead of building a 3rd ephemeral fat-LTO `antt` binary from scratch.
@@ -28,14 +30,6 @@ Non-goals: replacing the 5-stage byte-identical `stage4 == stage5` bootstrap for
   - Report before/after wall time for `antt-tests` and `reference-check`.
   - Verify with `RATTLE_COMPILER_CACHE` set: (1) a fresh worktree with matching compiler/AnTT/facade/image/logic hashes auto-seeds cleanly and passes `rattle-proofs`; (2) editing only a file in `rattle/compiler/antt-facade/src/`, `rattle/bootstrap/image/`, or `antt/crates/antt-process-sys/src/` (or `antt-meter`/`antt-native`) misses the cache and fails loudly with the missing-compiler error instead of seeding `main`'s binary; (3) corrupting the cached binary fails the sidecar `rattle.sha256` check before seeding; and (4) with `RATTLE_COMPILER_CACHE` unset, default behavior is unchanged.
   - Confirm a `.md`-only edit under `rattle/bootstrap/README.md` or a Lean-only edit under `x86-model/x86/lean/` no longer triggers `rattle-proofs`.
-
-## Waiting
-
-- Maintainer: Should `rattle-proofs` accept an opt-in `RATTLE_COMPILER_CACHE` populated by another worktree's `bootstrap.sh` on the same host?
-  - Opt-in via `RATTLE_COMPILER_CACHE` (Recommended) - default `rattle-proofs` behavior and trust boundary stay unchanged unless explicitly opted in on a trusted single-user host, with a 4-part input-complete key (`antt` + `compiler` + `logic` + `image`), sidecar `.sha256` corruption check, and `stage4 == stage5` population only
-  - Seed only from `main` or a published release - restricts cached compilers to merged `main` builds
-  - Development only, never in `rattle-proofs` - keeps the merge gate strictly on worktree-local `build/rattle`
-  - Drop compiler caching from this quest - keep only the `quest.toml` Cargo/AnTT/path fixes
 
 ## Related
 

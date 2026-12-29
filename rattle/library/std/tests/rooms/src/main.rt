@@ -1,0 +1,49 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A proved program can use memory that holds no value yet.
+
+use std::mem::MaybeUninit;
+
+#[total]
+fn through_zeros(number: u32) -> u32
+    ensures { result ≡ number }
+{
+    let mut room = MaybeUninit::<u32>::zeroed();
+    room.write(number);
+    unsafe { room.assume_init() }
+}
+
+#[total]
+fn boxed_over_zeros(number: u32) -> Box<u32>
+    ensures { result ≡ number }
+{
+    Box::write(Box::new_zeroed(), number)
+}
+
+#[total]
+fn boxed_over_nothing(number: u32) -> Box<u32>
+    ensures { result ≡ number }
+{
+    Box::write(Box::new_uninit(), number)
+}
+
+#[total]
+fn use_first_spare(items: &mut Vec<u32>)
+    ensures { items.new ≡ items.old }
+{
+    if let Some(room) = items.spare_capacity_mut().first_mut() {
+        room.write(9);
+    }
+}
+
+fn main() -> u8 {
+    assert_eq!(through_zeros(5), 5);
+    assert_eq!(*boxed_over_zeros(6), 6);
+    assert_eq!(*boxed_over_nothing(7), 7);
+    let mut items = Vec::with_capacity(4);
+    items.push(8);
+    use_first_spare(&mut items);
+    assert_eq!(items, [8]);
+    0
+}

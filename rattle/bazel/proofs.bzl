@@ -20,8 +20,6 @@ load(":settings.bzl", "BuildIntInfo")
 ProofInfo = provider(
     doc = "A proved crate.",
     fields = {
-        "settings": "The proof reader options for this crate's contracts.",
-        "all_settings": "A map from contract files to their proof reader options, including transitive crates.",
         "all_contracts": "A depset of its contracts and those of all the crates below it, for type checks.",
         "all_records": "A depset of what the contracts steps of it and of all the crates below it read, for trials.",
         "checks": "A depset of its theorem, its tests' and those of all the crates below it, which a proved build needs.",
@@ -84,23 +82,11 @@ def contracts_below(ctx):
     read = _library_below(ctx).values() + [dep[ProofInfo] for dep in ctx.attr.deps]
     return {it.contracts: it.passed_on for it in read}
 
-def crate_words(ctx, library_below = [], step = None):
+def crate_words(ctx, library_below = []):
     """The options that name a crate and its conditions."""
     name = crate_name(ctx)
     library = library_below + ([name] if is_library(ctx) else [])
-    words = ["--crate-name", name]
-    if step in ("imports", "link", "logic", "export"):
-        return words
-    words += ["--library-crates", ",".join(library)] if library else []
-    if step == "object":
-        return words
-    words += _configuration(ctx)
-    if getattr(ctx.attr, "keeps_tests", False) and step not in ("test-list", "build"):
-        words.append("--tests")
-    return words
-
-def _configuration(ctx):
-    name, words = crate_name(ctx), []
+    words = ["--crate-name", name] + (["--library-crates", ",".join(library)] if library else [])
     for feature in getattr(ctx.attr, "crate_features", []):
         words += ["--feature", "%s/%s" % (name, feature)]
     if not getattr(ctx.attr, "debug_assertions", True):
@@ -109,20 +95,7 @@ def _configuration(ctx):
         words += ["--edition", "%s/%s" % (name, ctx.attr.crate_edition)]
     for variable, value in getattr(ctx.attr, "crate_env", {}).items():
         words += ["--env", "%s/%s=%s" % (name, variable, value)]
-    return words
-
-def proof_settings(ctx, transitive = False):
-    """Name exactly the crates whose proof files this step will read."""
-    deps = [dep[ProofInfo] for dep in ctx.attr.deps]
-    if transitive:
-        settings = {file: words for dep in deps for file, words in dep.all_settings.items()}
-    else:
-        settings = {dep.contracts: dep.settings for dep in _library_below(ctx).values() + deps}
-    return [word for words in settings.values() for word in words]
-
-def checked_words(logic):
-    """A shared logic can use axioms that a particular crate may not."""
-    return ["--checked-axioms", ",".join(logic.axioms)]
+    return words + (["--tests"] if getattr(ctx.attr, "keeps_tests", False) else [])
 
 def axiom_words(ctx):
     return [word for name in ctx.attr.axioms for word in ["--axiom", name]]
@@ -131,9 +104,7 @@ def _prover_action(ctx, step, logic, output, threads, arguments, inputs, other_o
     """All that an action needs to run a step, but for the compiler itself."""
     common = ctx.actions.args()
     common.add(step)
-    common.add_all(crate_words(ctx, _library_below(ctx).keys() if step == "contracts" else [], step))
-    if step in ("contracts", "theorem", "typing"):
-        common.add_all(proof_settings(ctx, transitive = step == "typing"))
+    common.add_all(crate_words(ctx, _library_below(ctx).keys() if step == "contracts" else []))
     common.add("--output", output.path)
 
     # A harness has the attributes of its crate's test, but only a few functions.
@@ -183,7 +154,7 @@ def _prover_action(ctx, step, logic, output, threads, arguments, inputs, other_o
 
 def limits_for(ctx, step):
     """A crate with `needs_type_depth` is proved at that depth, so changing the build's doesn't prove it again."""
-    return limit_words(ctx, step, ctx.attr.needs_type_depth if step in ("contracts", "theorem") else -1) + proof_limit_words(ctx)
+    return limit_words(ctx, ctx.attr.needs_type_depth if step in ("contracts", "theorem") else -1) + proof_limit_words(ctx)
 
 def _checked(target):
     if not target[LogicInfo].checked:
@@ -198,7 +169,7 @@ def logic_for(ctx, step):
 def _run_step(ctx, step, arguments, inputs, other_outputs = [], extension = None):
     output = ctx.actions.declare_file("%s.%s" % (ctx.label.name, extension or step))
     logic = logic_for(ctx, step)
-    arguments = ["--checked-logic", logic.checked.path] + checked_words(logic) + limits_for(ctx, step) + arguments
+    arguments = ["--checked-logic", logic.checked.path] + limits_for(ctx, step) + arguments
 
     # AnTT trusts the cache beside a step's output. Either Bazel empties a declared
     # directory for recheck, or this wrapper removes it before and after the step.
@@ -273,7 +244,7 @@ def _run_crate_step(ctx, step, interfaces, codegen_interfaces, contracts, option
     arguments.add_all(options)
 
     # Otherwise any edit to a source would change the step's output, and so rerun its dependents.
-    arguments.add("--no-source-hashes")
+    arguments.add("--untracked")
     arguments.add(ctx.file.root)
     return _run_step(ctx, step, [arguments], ctx.files.srcs + interfaces + codegen_interfaces + contracts + other_inputs, other_outputs, extension)
 
@@ -325,17 +296,10 @@ def prove_crate(ctx, interfaces, codegen_interfaces, is_shared):
         # A verdict type checks its own slice, so it needn't wait for the whole crate's check.
         linked = untyped if ctx.attr.sliced else theorem
 
-    settings = _configuration(ctx)
-    if ctx.attr.keeps_tests:
-        settings += ["--test-crate", crate_name(ctx)]
-    all_settings = {file: words for dep in deps for file, words in dep.all_settings.items()}
-    all_settings[contracts] = settings
     if is_library(ctx):
-        library[crate_name(ctx)] = struct(contracts = contracts, passed_on = passed_on, settings = settings)
+        library[crate_name(ctx)] = struct(contracts = contracts, passed_on = passed_on)
     tests = [ctx.attr.with_tests[ProofInfo]] if ctx.attr.with_tests else []
     return ProofInfo(
-        settings = settings,
-        all_settings = all_settings,
         all_contracts = depset([contracts], transitive = [dep.all_contracts for dep in deps]),
         all_records = depset([records], transitive = [dep.all_records for dep in deps]),
         checks = depset([theorem] if ctx.attr.proves_on_build else [], transitive = [it.checks for it in deps + tests]),
@@ -352,9 +316,7 @@ def prove_and_compile(ctx, proof, options, bodies, other_inputs = [], other_outp
     """Checks `main`'s contract of the whole program, and compiles the proved MIR. `bodies` only guide the optimizer. Returns the executable's File."""
     theorems = proof.theorems.to_list()
     hints = [word for file in bodies for word in ["--bodies", file.path]]
-    # A hosted binary's own source options live on its crate rule.
-    settings = [word for file, words in proof.all_settings.items() if file != proof.contracts or hasattr(ctx.attr, "crate") for word in words]
-    return _run_step(ctx, "verdict", settings + options + _processor(ctx) + hints + [file.path for file in theorems], bodies + theorems + other_inputs, other_outputs)
+    return _run_step(ctx, "verdict", options + _processor(ctx) + hints + [file.path for file in theorems], bodies + theorems + other_inputs, other_outputs)
 
 PROOF_ATTRIBUTES = CHECKED_ATTRIBUTES | {
     "axioms": attr.string_list(doc = "The axioms that its specs and proofs may use: `Prim.Axiom.lem`, `Prim.Axiom.ac` or those of its logic's libraries. It needs all that its dependencies list."),
@@ -376,8 +338,7 @@ def _checked_logic_impl(ctx):
     logic, output = ctx.attr.logic[LogicInfo], ctx.actions.declare_directory(ctx.label.name)
 
     # The output is antt's cache, so with a copy of the base's it checks only the other libraries.
-    base = _checked(ctx.attr.base) if ctx.attr.base else None
-    bases = [base.checked] if base and sorted(base.axioms) == sorted(ctx.attr.axioms) else []
+    bases = [_checked(ctx.attr.base).checked] if ctx.attr.base else []
     lines = ["/bin/cp --reflink=auto -RL {0}/. {1}\n/bin/chmod -R u+w {1}".format(base.path, output.path) for base in bases]
     actions_for(ctx).run_shell(
         command = "\n".join(["set -e"] + lines + ['exec %s "$@"' % ctx.executable._rattle.path]),
@@ -386,7 +347,7 @@ def _checked_logic_impl(ctx):
     )
     return [
         DefaultInfo(files = depset([output])),
-        LogicInfo(bases = logic.bases, axioms = ctx.attr.axioms, checked = output, hashes = logic.hashes, roots = logic.roots, sources = logic.sources),
+        LogicInfo(bases = logic.bases, checked = output, hashes = logic.hashes, roots = logic.roots, sources = logic.sources),
     ]
 
 checked_logic = rule(

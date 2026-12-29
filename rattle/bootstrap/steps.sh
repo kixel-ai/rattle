@@ -152,9 +152,7 @@ require_plain_files() {
 
 # step COMPILER FOLDER CRATE STEP ARGUMENT..
 step() {
-  local options=()
-  case "$4" in link|imports|export) ;; *) options+=(--library-crates core,os,access,heap,global,alloc,std) ;; esac
-  ${RUN_UNDER:-} "$1" "$4" "${options[@]}" \
+  ${RUN_UNDER:-} "$1" "$4" --library-crates core,os,access,heap,global,alloc,std \
     --crate-name "$(name "$3")" --output "$2/$(name "$3").$4" "${@:5}"
 }
 

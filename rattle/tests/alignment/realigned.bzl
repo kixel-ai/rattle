@@ -19,7 +19,7 @@ $TEST_TMPDIR/program {widest}
         realign = tools[1].short_path,
         widest = ctx.attr.widest,
         name = ctx.attr.crate.label.name.split(".")[0],
-        limits = " ".join(limit_words(ctx, "link")),
+        limits = " ".join(limit_words(ctx)),
         image = " ".join(["--image " + file.short_path for file in images]),
         own = " ".join([file.short_path for file in objects if file.owner == ctx.attr.crate.label]),
         others = " ".join([file.short_path for file in objects if file.owner != ctx.attr.crate.label]),

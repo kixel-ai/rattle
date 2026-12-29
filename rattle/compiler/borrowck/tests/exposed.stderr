@@ -82,26 +82,44 @@ error: a generic type may not live long enough
 87 | fn bad_type_in_an_output<T: Copy>() { lasts(&async { None::<T> }) }
    |                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+error: a generic type may not live long enough
+  --> exposed.rt:88:45
+   |
+88 | fn bad_type_in_a_nested_output<T: Copy>() { lasts(&|| async { None::<T> }) }
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: a generic type may not live long enough
+  --> exposed.rt:89:45
+   |
+89 | fn bad_type_in_a_nested_result<T: Copy>() { lasts(&|| || None::<T>) }
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^
+
+error: a generic type may not live long enough
+  --> exposed.rt:90:40
+   |
+90 | fn bad_nested_capture<T: Copy>(x: T) { lasts(&async move { move || { let _kept = x; } }) }
+   |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
 error: a value is dropped while it is borrowed
-  --> exposed.rt:94:1
+  --> exposed.rt:97:1
    |
-94 | }
+97 | }
    | ^
-note: the borrow is at exposed.rt:92:21
+note: the borrow is at exposed.rt:95:21
    |
-92 |     made.set(Some(&*local));
+95 |     made.set(Some(&*local));
    |                     ^^^^^
 
 error: a lifetime may not live long enough
-   --> exposed.rt:103:14
+   --> exposed.rt:106:14
     |
-103 |     made.set(Some(local));
+106 |     made.set(Some(local));
     |              ^^^^^^^^^^^
 
 error: a lifetime may not live long enough
-   --> exposed.rt:107:33
+   --> exposed.rt:110:33
     |
-107 |     let (made, kept) = (slot(), makes_dyn(local).1);
+110 |     let (made, kept) = (slot(), makes_dyn(local).1);
     |                                 ^^^^^^^^^^^^^^^^
 
-found 13 errors
+found 16 errors

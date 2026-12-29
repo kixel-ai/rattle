@@ -193,6 +193,39 @@ fn comments_in_rules_and_closure_specs_hide_no_items() {
 }
 
 #[test]
+fn only_a_closures_header_has_clauses() {
+    let body = |code: &str| {
+        expand(&format!("{{ ($v:expr) => {{ const A: u8 = {{ {code} }}; }} }}"), "1")
+    };
+    // The text in its braces is code, and `$v` in it is replaced. As antt text, it couldn't have a `;`.
+    for code in [
+        "if done || canceled { return $v; }",
+        "if [a][0] | spec { return $v; }",
+        "if a.b() || always { return $v; }",
+        "match a { 1 | spec => { $v; } }",
+        "match a { | 1 | 2 => b || spec, _ => { $v; } }",
+        "a.any(|x| if canceled { $v; })",
+        "|_| for _ in spec { $v; }",
+        "a(|x| canceled || x); if spec { $v; }",
+    ] {
+        assert!(body(code).is_ok(), "{code}");
+    }
+    // A macro can't write a contract here. As code, the `--` would be refused instead.
+    for code in [
+        "|x| spec {\n -- a\n } { $v }",
+        "|x: A<B = u8>| -> u8 canceled {\n -- a\n } { $v }",
+        "|| requires { ⊤ } spec {\n -- a\n } { $v }",
+        "if a {} || spec {\n -- a\n } { $v }",
+        "a(#[cold] || spec {\n -- a\n } { $v })",
+        "break 'a || spec {\n -- a\n } { $v }",
+    ] {
+        assert_eq!(body(code), Err(Error::WritesContract), "{code}");
+    }
+    let rules = "{ ($b:block) => { const A: u8 = { $b || spec {\n -- a\n } { 1 } }; } }";
+    assert_eq!(expand(rules, "{}"), Err(Error::WritesContract));
+}
+
+#[test]
 fn a_variable_named_prove_starts_no_claim() {
     let rules = "{ ($prove:ident) => { $prove! { 1 } }; (1) => { struct One; } }";
     assert_eq!(expand(rules, "m"), Ok("struct One ;".to_string()));

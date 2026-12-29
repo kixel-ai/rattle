@@ -25,6 +25,7 @@ use crate::regions::terms::Term;
 use crate::regions::{Regions, Relations};
 use base::ItemId;
 use types::{Head, Item, ItemKind, Lifetime, Origin, Parameter, Table, Ty};
+use walk::Seen;
 
 /// What a value of a type may do with one of the type's generics.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -67,7 +68,7 @@ impl Unheld {
     #[inline]
     pub fn pause_inside(&mut self, scope: &Scope<'_>, ty: Ty) -> bool {
         let was_tracked = self.is_tracked;
-        self.is_tracked = was_tracked && holds_all(scope, ty);
+        self.is_tracked = was_tracked && holds_all(scope, scope.table, ty);
         was_tracked
     }
 
@@ -315,9 +316,8 @@ fn unheld_front(scope: &Scope<'_>, table: &Table, ty: Ty) -> Option<Front> {
 }
 
 #[cold]
-fn holds_all(scope: &Scope<'_>, ty: Ty) -> bool {
-    unheld_front(scope, scope.table, ty).is_none()
-        && block_function(scope, scope.table, ty).is_none()
+fn holds_all(scope: &Scope<'_>, table: &Table, ty: Ty) -> bool {
+    unheld_front(scope, table, ty).is_none() && block_function(scope, table, ty).is_none()
 }
 
 /// For an `async` block's future, the function that makes it from its captures. The two have the same generics.
@@ -339,8 +339,16 @@ pub enum Generic {
     Parameter(usize),
 }
 
+/// How far to look for what a type shows, from closure to closure in what each gives.
+const MAX_NESTED: u32 = 4;
+
 #[cold]
 pub fn hold_of(scope: &Scope<'_>, table: &Table, ty: Ty, generic: Generic) -> Hold {
+    hold_within(scope, table, ty, generic, MAX_NESTED)
+}
+
+/// Beyond `depth` types, everything counts.
+fn hold_within(scope: &Scope<'_>, table: &Table, ty: Ty, generic: Generic, depth: u32) -> Hold {
     let may_be_held = if let Some(front) = unheld_front(scope, table, ty) {
         match generic {
             Generic::Lifetime(index) => matches!(front.promised, Some(it) if it as usize == index),
@@ -357,7 +365,10 @@ pub fn hold_of(scope: &Scope<'_>, table: &Table, ty: Ty, generic: Generic) -> Ho
     let Head::Named(id) = table.head_at(ty) else {
         return Hold::Held;
     };
-    match shows(scope, id, generic) {
+    if depth == 0 {
+        return Hold::Shown;
+    }
+    match shows(scope, id, generic, depth - 1) {
         Some(false) => Hold::Unheld,
         Some(true) => Hold::Shown,
         None => Hold::Held,
@@ -366,7 +377,7 @@ pub fn hold_of(scope: &Scope<'_>, table: &Table, ty: Ty, generic: Generic) -> Ho
 
 /// Whether an associated type of a closure, an `async` block or a returned `impl Trait` names this generic.
 /// One that isn't written there also counts, if a bound of the function's could give it.
-fn shows(scope: &Scope<'_>, id: ItemId, generic: Generic) -> Option<bool> {
+fn shows(scope: &Scope<'_>, id: ItemId, generic: Generic, depth: u32) -> Option<bool> {
     let ItemKind::Type(definition) = scope.items.find(id)?.kind() else {
         return None;
     };
@@ -377,12 +388,14 @@ fn shows(scope: &Scope<'_>, id: ItemId, generic: Generic) -> Option<bool> {
                 return None;
             };
             let output = *parts_of(method.table(), signature.ty())?.first()?;
-            Some(mentions(method, output, generic))
+            Some(mentions(scope, method, output, generic, depth))
         }
-        Origin::Coroutine(_) => bound_shows(scope.items.find(id.child("impl-Future"))?, generic),
+        Origin::Coroutine(_) => {
+            bound_shows(scope, scope.items.find(id.child("impl-Future"))?, generic, depth)
+        }
         Origin::Opaque(_) => {
             for owner in scope.items.items().impls_of_returned(id) {
-                if bound_shows(scope.items.find(owner)?, generic)? {
+                if bound_shows(scope, scope.items.find(owner)?, generic, depth)? {
                     return Some(true);
                 }
             }
@@ -392,7 +405,7 @@ fn shows(scope: &Scope<'_>, id: ItemId, generic: Generic) -> Option<bool> {
     }
 }
 
-fn bound_shows(item: &Item, generic: Generic) -> Option<bool> {
+fn bound_shows(scope: &Scope<'_>, item: &Item, generic: Generic, depth: u32) -> Option<bool> {
     let ItemKind::Impl(it) = item.kind() else {
         return None;
     };
@@ -403,15 +416,38 @@ fn bound_shows(item: &Item, generic: Generic) -> Option<bool> {
     let arguments = item.table().children_at(bound).get(1..)?;
     // The first child is `Self`, which has every generic.
     Some(is_among(generic, item.table().lifetimes_at(bound))
-        || arguments.iter().any(|&arg| mentions(item, arg, generic)))
+        || arguments.iter().any(|&arg| mentions(scope, item, arg, generic, depth)))
 }
 
-fn mentions(item: &Item, ty: Ty, generic: Generic) -> bool {
-    let table = item.table();
-    !table.has(ty) || table.any_part(ty, |part| {
-        may_hold(table.head_at(part), item.generics().parameters(), generic)
-            || is_among(generic, table.lifetimes_at(part))
-    })
+/// Of another such type, only what that one may hold or show counts.
+fn mentions(scope: &Scope<'_>, item: &Item, ty: Ty, generic: Generic, depth: u32) -> bool {
+    let (table, parameters) = (item.table(), item.generics().parameters());
+    let (mut pending, mut seen) = (vec![ty], Seen::new());
+    while let Some(part) = pending.pop() {
+        if !seen.is_new(part) {
+            continue;
+        }
+        if !table.has(part) || may_hold(table.head_at(part), parameters, generic) {
+            return true;
+        }
+        let holds_all = holds_all(scope, table, part);
+        for (index, &lifetime) in table.lifetimes_at(part).iter().enumerate() {
+            if is_among(generic, &[lifetime])
+                && (holds_all
+                    || hold_within(scope, table, part, Generic::Lifetime(index), depth) != Hold::Unheld)
+            {
+                return true;
+            }
+        }
+        for (index, &child) in table.children_at(part).iter().enumerate() {
+            if holds_all
+                || hold_within(scope, table, part, Generic::Parameter(index), depth) != Hold::Unheld
+            {
+                pending.push(child);
+            }
+        }
+    }
+    false
 }
 
 fn may_capture(scope: &Scope<'_>, function: &Item, generic: Generic) -> Option<bool> {

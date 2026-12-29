@@ -105,3 +105,10 @@ trait BadFamily { type Of<T>; }
 impl BadFamily for str {}
 
 fn main() {}
+
+trait Nested { fn seen(&self) -> Option<&Self>; fn boxed(&self) -> Option<Box<Self>>; }
+
+impl Nested for [u8] {
+    fn seen(&self) -> Option<&[u16]> { None }
+    fn boxed(&self) -> Option<Box<[u16]>> { None }
+}

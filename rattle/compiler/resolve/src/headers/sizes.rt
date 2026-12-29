@@ -124,7 +124,7 @@ fn has_forms(
         }
         if x == expected || a.head_at(x) == b.head_at(y) {
             pairs.enter_pairs(a.children_at(x), b.children_at(y));
-        } else if matches!(a.head_at(x), Head::Function { .. }) {
+        } else if matches!(a.head_at(x), Head::Function { .. } | Head::Bound { .. }) {
             // The trait checker takes two that differ only in the lifetimes that they bind.
             return false;
         }

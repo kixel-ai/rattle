@@ -202,6 +202,7 @@ fn only_a_closures_header_has_clauses() {
         "if done || canceled { return $v; }",
         "if [a][0] | spec { return $v; }",
         "if a.b() || always { return $v; }",
+        "if a.b()? || canceled { return $v; }",
         "match a { 1 | spec => { $v; } }",
         "match a { | 1 | 2 => b || spec, _ => { $v; } }",
         "a.any(|x| if canceled { $v; })",
@@ -221,6 +222,8 @@ fn only_a_closures_header_has_clauses() {
     ] {
         assert_eq!(body(code), Err(Error::WritesContract), "{code}");
     }
+    let rules = "{ ($($b:block)?) => { const A: u8 = { $($b)? || spec {\n -- a\n } { 1 } }; } }";
+    assert_eq!(expand(rules, "{}"), Err(Error::WritesContract));
     let rules = "{ ($b:block) => { const A: u8 = { $b || spec {\n -- a\n } { 1 } }; } }";
     assert_eq!(expand(rules, "{}"), Err(Error::WritesContract));
 }

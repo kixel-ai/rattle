@@ -80,8 +80,18 @@ pub const DELIMITERS: &str = "(){}⦃⦄.;,@\"«»";
 pub const HOLE: char = '◌';
 
 /// Make an Agda-side string into a legal antt identifier: [`HOLE`] for each '_', apostrophes for primes, none of [`DELIMITERS`],
-/// no whitespace, and no part between the places reserved, a numeral, or starting with '?' or "--".
+/// no whitespace, and no part between the places reserved, a numeral, starting with '?', or with a "--" in it.
 pub fn sanitize(raw: &str) -> String {
+    let mut s = sanitize_ends(raw);
+    // antt takes no "--" in a name: it would look like a comment
+    while s.contains("--") {
+        s = s.replace("--", "-x-");
+    }
+    s
+}
+
+/// [`sanitize`], but a part may have "--" after its start.
+fn sanitize_ends(raw: &str) -> String {
     let mut s: String = (raw.replace('′', "'").replace('″', "''").replace('‴', "'''"))
         .chars()
         .map(|c| match c {
@@ -143,7 +153,7 @@ pub fn sanitize_binder(raw: &str) -> String {
     if raw.chars().all(|c| c == '_') {
         return "x".into();
     }
-    let dashed = sanitize(&raw.replace(['_', HOLE], "-"));
+    let dashed = sanitize_ends(&raw.replace(['_', HOLE], "-"));
     let last = dashed.chars().count() - 1;
     let inside = |(k, c): (usize, char)| match c {
         '-' if 0 < k && k < last => '_',
@@ -705,8 +715,7 @@ mod tests {
         }
         assert_eq!(sanitize_binder("_-_"), "x");
         assert_eq!(sanitize_binder("_-ᴺ_"), "xᴺ-");
-        // (a run of hyphens inside a name is one name to antt's lexers and to its splitter of a
-        // file into declarations: nothing is done to it)
+        // (the hyphens inside a binder are underscores)
         assert_eq!(sanitize_binder("a_-_b"), "a___b");
         // a level list goes through the same function: a level variable may begin with a hyphen
         assert_eq!(crate::antt::braced("-ℓ ℓ'"), "{ -ℓ ℓ'}");
@@ -719,6 +728,9 @@ mod tests {
     #[test]
     fn sanitizes_generated_names() {
         assert_eq!(sanitize("y.A"), "y-A");
+        assert_eq!(sanitize("a--b"), "a-x-b");
+        assert_eq!(sanitize("S.-_"), "S-x-◌");
+        assert_eq!(sanitize("a---b"), "a-x-x-b");
         assert_eq!(sanitize("_"), "x");
         assert_eq!(sanitize("1"), "n1");
         assert_eq!(sanitize("0b"), "n0b");

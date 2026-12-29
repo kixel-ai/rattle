@@ -199,6 +199,8 @@ impl<'a> Chain<'a> {
             Head::Part(index) => {
                 self.at_arguments(item.table(), stored(item, index)?, arguments.as_slice())
             }
+            // What is behind a returned `impl Trait` isn't known here, as for a witness that is given.
+            Head::Apply(_) if self.items.is_returned_impl(id) => self.left_out(),
             Head::Apply(family) => {
                 let own = children_in(self.met.table(), part)?;
                 arguments.extend_from_slice(own.as_slice().get(1..)?);
@@ -218,6 +220,9 @@ impl<'a> Chain<'a> {
         for &(_, term) in it.witnesses() {
             let part = self.at_arguments(item.table(), term, arguments.as_slice())?;
             self.pending.push(part);
+        }
+        if self.items.is_returned_impl(id) {
+            return Some(());
         }
 
         let trait_id = trait_of(item)?;

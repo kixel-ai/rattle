@@ -47,6 +47,7 @@ pub(crate) fn read_around_antt(input: Input<'_>) -> Result<(Vec<Placed>, Vec<Ant
         parameters: None,
         header: None,
         is_closure: false,
+        may_repeat: false,
     };
     let (mut list, mut texts) = (Vec::new(), Vec::new());
     let (mut from, len) = (0usize, input.as_str().len());
@@ -138,6 +139,8 @@ struct Finder {
     header: Option<usize>,
     /// Whether that is a closure's, which ends where no clause follows.
     is_closure: bool,
+    /// Whether there was a `$(`. After one, `)?` may end a repetition, which may be a whole statement.
+    may_repeat: bool,
 }
 
 impl Finder {
@@ -230,8 +233,10 @@ impl Finder {
         };
         match token.spelling() {
             "#" => previous = Previous::Pound,
+            "?" if !self.may_repeat => previous = self.previous,
             "!" if self.previous == Previous::Pound => previous = Previous::Pound,
             "(" | "[" | "{" => {
+                self.may_repeat = self.may_repeat || self.after == After::Dollar;
                 if self.previous == Previous::Pound {
                     self.attribute = Some(self.depth);
                 }

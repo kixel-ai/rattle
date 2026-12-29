@@ -7,12 +7,13 @@ use syntax::{Input, Token, TokenBuf, TokenKind};
 
 /// The same text, in which each `ensures`, `gen`, `ghost` and `requires` is a token that counts as a name.
 /// A name has one spelling, so `r#gen` becomes `gen` and two spaces. It is `None` if the text has none of
-/// them and no invisible character, and so is read as a `.rt` file's is.
+/// them, no `--` or `-}`, and no invisible character, and so is read as a `.rt` file's is.
 pub fn rs_tokens(text: &str) -> Option<TokenBuf> {
     let may_change = has_around(text, "ens", 'u', "res")
         || has_around(text, "g", 'h', "ost")
         || has_around(text, "re", 'q', "uires")
         || text.contains("--")
+        || text.contains("-}")
         || has_gen(text)
         || syntax::find_forbidden(text.as_bytes()).is_some();
     if !may_change {
@@ -34,8 +35,8 @@ pub fn rs_tokens(text: &str) -> Option<TokenBuf> {
         let is_raw = spelling == "r#gen";
         let is_name = kind.is_name_in_rs(spelling)
             && !matches!(byte_at(text.as_bytes(), end), b'"' | b'#' | b'\'');
-        // A pair of minuses is code even in a macro rule in this dialect.
-        if spelling == "-" && rest_of(text, end).starts_with(b"-")
+        // These are no comment of antt's in this dialect, even in a macro rule.
+        if spelling == "-" && matches!(byte_at(text.as_bytes(), end), b'-' | b'}')
             && let Some(minus) = Token::after(text, start).1
         {
             append(text, copied, start, &mut out);

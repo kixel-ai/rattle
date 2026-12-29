@@ -447,6 +447,7 @@ fn fits(
     ) else {
         return false;
     };
+    let impl_own = without_pointer_markers(items, in_impl, impl_own, trait_own.len());
     if in_trait.constant().is_some() != in_impl.constant().is_some()
         || trait_own.len() != impl_own.len()
         || !in_impl.generics().has_const_types_of(in_trait.generics())
@@ -481,6 +482,36 @@ fn fits(
     )
         && have_elements(&solver, inference, owner, in_impl, pairs.pointers.as_slice())
         && results_fit(&solver, inference, owner, in_trait, in_impl, pairs.results.as_slice())
+}
+
+/// Without the last ones, beyond `count`, that only say that a function pointer is `Unconditional`. The
+/// resolver adds those to such an impl's method, and a call of it shows them.
+fn without_pointer_markers<'a>(
+    items: &Items,
+    member: &Item,
+    own: &'a [Parameter],
+    count: usize,
+) -> &'a [Parameter] {
+    let mut left = own;
+    while left.len() > count
+        && let Some((Parameter::Witness(bound), front)) = left.split_last()
+        && is_pointer_marker(items, member.table(), *bound)
+    {
+        left = front;
+    }
+    left
+}
+
+fn is_pointer_marker(items: &Items, table: &Table, bound: Ty) -> bool {
+    if table.has(bound)
+        && let Head::Bound { trait_id, .. } = table.head_at(bound)
+        && let Some(&subject) = table.children_at(bound).first()
+    {
+        return items.lang(LangItem::Unconditional) == Some(trait_id)
+            && table.has(subject)
+            && matches!(table.head_at(subject), Head::Function { .. });
+    }
+    false
 }
 
 /// The types of a trait's member, each with the impl's in its place.

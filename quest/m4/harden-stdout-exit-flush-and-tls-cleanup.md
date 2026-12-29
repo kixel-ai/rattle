@@ -26,7 +26,7 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ close the `keep`/`PENDING` exit-flush 
 ## Related
 
 - [Harden library/heap VMA limits, std::net DNS parsing, bounds diagnostics, and O3 runtime](/quest/m4/heap-vma-and-runtime-hardening.md) - open PR `#33` also hardens runtime thread handling
-- [Make LeveledMutexGuard linear, fix Barrier wraparound, and harden Display/Debug contracts](/quest/m4/linear-leveled-locks-and-nonvacuous-fmt.md) - sibling `m4` stdlib API hardening quest
+- [Make LeveledMutexGuard linear, fix Barrier wraparound, and harden Display/Debug contracts](https://github.com/kixel-ai/rattle/pull/135) - sibling `m4` stdlib API hardening quest
 
 ## Hosts
 

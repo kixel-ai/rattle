@@ -7,3 +7,7 @@ Land strictly zero-axiom, fully proved native-`.rt` improvements that power `kix
 This milestone does **not** depend on `m3` (`standalone-rattle-releases.md`, which waits externally on `kixel-ai/rattle2`): `m4` quests are independently runnable whenever `m3` is waiting.
 
 Non-goals: adding unmodeled `volatile` (`read_volatile`/`write_volatile`), general `fork()`, or unproved stdlib modules, Rust-dialect (`.rs`) compatibility adapters, or non-x86-64 verified ISA backends.
+
+## Plan
+
+Decided 2026-12-29 (orchestrator): ✅ land linear leveled guards and unconditional `Passes` in [PR #135](https://github.com/kixel-ai/rattle/pull/135), and stream `Display::fmt`/`Debug::fmt` without gathering a `String` in its own quest, [`stream-display-and-debug-into-writers.md`](/quest/m4/stream-display-and-debug-into-writers.md), since that needs a hand-proved erased writer (rejected: one PR for both; making `fmt` generic over the writer).

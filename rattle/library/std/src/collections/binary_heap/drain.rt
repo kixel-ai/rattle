@@ -37,6 +37,7 @@ impl<T> Iterator for Drain<'_, T> {
 
     ghost next_gives = { specs.iter.Lifted specs.iter.YieldsFirst };
     ghost remaining = { specs.remaining.from_first λ it. it };
+    ghost size_hint_gives = { λ it hint. hint ≡ ((length it), Some (length it)) };
 
     fn next(&mut self) -> Option<T> {
         self.removed.next()

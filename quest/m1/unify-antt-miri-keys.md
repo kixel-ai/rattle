@@ -23,12 +23,12 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ unify license-stripped hashing
   - Add shell self-tests (e.g. under `antt/tools/miri/`) covering files with and without license headers, `#!` shebangs, `Modified by Anthropic` and `Modified by Kixel` notices, filenames containing spaces or special characters, `miri.sh key` == `devloop.sh` parity, and invalidation when the helper changes. Wire the self-test into `antt/devloop.sh`.
 - **Regenerate records & verify:**
   - Run all three `miri.sh` scripts on an `x86_64-linux` host with `miri` + `rust-src` installed under an isolated `RUSTUP_HOME` (keeping timed toolchains clean) to truthfully regenerate `antt/crates/antt-appendvec/miri-checked`, `antt/kernels/judge/miri-checked`, and `antt/kernels/proved/miri-checked`, and verify `antt/devloop.sh`'s Miri gate passes.
-  - Note: `ANTT_SOURCE_STAMP` in [`antt/crates/antt-elab/build.rs`](/antt/crates/antt-elab/build.rs#L124-L154) does not hash `miri.sh` or `miri-checked`, so no `./bootstrap.sh build/rattle` rebuild is needed; however [`quest.toml`](/quest.toml) path globs match `antt/crates/**` and `antt/kernels/**`, so verify `antt-tests`, `bootstrap-static`, `rattle-library-proofs`, and `rattle-compiler-proofs` pass on `x86_64-linux`.
+  - Note: `ANTT_SOURCE_STAMP` in [`antt/crates/antt-elab/build.rs`](/antt/crates/antt-elab/build.rs#L124-L154) does not hash `miri.sh` or `miri-checked`, so no `./bootstrap.sh build/rattle` rebuild is needed; however [`quest.toml`](/quest.toml) path globs match `antt/crates/**` and `antt/kernels/**`, so verify `antt-tests`, `bootstrap-static`, and `rattle-proofs` pass on `x86_64-linux`.
   - Coordinate with open PR `#29` ([`/quest/m1/community-antt-speedups.md`](/quest/m1/community-antt-speedups.md)), which also modifies `antt-appendvec` and `kernels/judge`.
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/44
+- [#44](https://github.com/kixel-ai/rattle/issues/44)
 
 ## Related
 

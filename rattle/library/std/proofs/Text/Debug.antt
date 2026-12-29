@@ -56,7 +56,7 @@ Puts bytes before after =
     × (before.is_ok ≡ true → (after.is_ok ≡ true) × Wrote bytes before.formatter.old after.formatter.old)
 
 put_out : (bytes : List ℕ) (before after : Entries) → Adds (just bytes) before after → Puts bytes before after
-put_out _ before _ (same, (adds, _)) = (same, λ ok.
+put_out _ before _ (same, adds, _) = (same, λ ok.
     let (still, (passes, writes)) = adds refl ok in
     (still, ((passes refl).0, λ plain.
       let (stays, (_, is, appends)) = writes refl plain refl in
@@ -67,10 +67,10 @@ put_in bytes before after (same, puts) = (same, λ _ ok. ((puts ok).0,
     writes_some bytes (wrote_in bytes before.formatter.old after.formatter.old done refl (puts ok).1) refl),
     λ ok. let put = puts ok in (put.0, put.1.0))
 
-pub fmt-pieces-impl-Display-for-ByDebug-T-fmt-returns-clause-shows :
-    needs.fmt-pieces-impl-Display-for-ByDebug-T-fmt-returns-clause-shows-goal
-fmt-pieces-impl-Display-for-ByDebug-T-fmt-returns-clause-shows g it =
-    g.T-Debug.shows.fits _ _ _ _ it.fmt.ensures.value.0
+pub fmt-pieces-impl-Display-for-ByDebug-T-fmt-returns :
+    needs.fmt-pieces-impl-Display-for-ByDebug-T-fmt-returns-goal
+fmt-pieces-impl-Display-for-ByDebug-T-fmt-returns g it =
+    record { shows = g.T-Debug.shows.fits _ _ _ _ it.fmt.ensures.value.0; passes = it.fmt.ensures.value.1 }
 
 -- ---- Helpers
 

@@ -16,11 +16,19 @@ where
 }
 
 /// A value that a function shows.
-#[derive(Clone, Copy, Drop)]
+#[derive(Copy, Drop)]
 #[keyed_by(Fn)]
 pub struct FromFn<F: Fn(&mut Formatter<'_>) -> Result> {
     function: F,
     ghost passes: { specs.fmt.AllPass (F-Fn.post function) },
+}
+
+/// A function's clone may give something else, so this needs one that is copied.
+impl<F: Fn(&mut Formatter<'_>) -> Result + Copy> Clone for FromFn<F> {
+    #[inline]
+    fn clone(&self) -> Self {
+        *self
+    }
 }
 
 /// The function may fail only if its formatter does.

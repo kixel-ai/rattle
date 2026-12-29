@@ -80,24 +80,27 @@ pub io-output-Write-write_fmt-impl_failed-allowed : needs.io-output-Write-write_
 io-output-Write-write_fmt-impl_failed-allowed g it _ =
     let start = record it.borrow-write_fmt.new { inner = it.args.self; error = none } in
     let passes = it.write_fmt.ensures.passes in
-    inr (inr (elim (either_way (g.AsText-Takes.is_faithful it.args.arguments)) [
-      | inl is_not ↦ inl is_not
-      | inr is ↦ elim (either_way (is_stated (g.AsText-Write-2.failed start))) [
-        | inl silent ↦ inr (start, grind only silent)
-        | inr says ↦ inr (it.borrow-write_fmt.new, grind (passes is says))
-      ]
+    inr (inr (elim (either_way (is_stated (g.AsText-Write-2.failed start))) [
+      | inl silent ↦ (start, grind only silent)
+      | inr says ↦ (it.borrow-write_fmt.new, grind (passes says))
     ]))
 
 pub io-streams-write_pieces-impl_failed-allowed : needs.io-streams-write_pieces-impl_failed-allowed-goal
 io-streams-write_pieces-impl_failed-allowed g it _ =
     let start = it.new-printer.result in
-    inr (inr (elim (either_way (g.Printer-Takes.is_faithful it.args.arguments)) [
-      | inl is_not ↦ inl is_not
-      | inr is ↦ elim (either_way (is_stated (g.Printer-Write.failed start))) [
-        | inl silent ↦ inr (start, grind only silent)
-        | inr says ↦ inr (it.borrow-write_fmt.new, grind (it.write_fmt-shown.ensures.passes is says))
-      ]
+    inr (inr (elim (either_way (is_stated (g.Printer-Write.failed start))) [
+      | inl silent ↦ (start, grind only silent)
+      | inr says ↦ (it.borrow-write_fmt.new, grind (it.write_fmt-shown.ensures.passes says))
     ]))
+
+-- ---- Formatting into a new `String`
+
+pub fmt-pieces-format-write_pieces-outcome-allowed : needs.fmt-pieces-format-write_pieces-outcome-allowed-goal
+fmt-pieces-format-write_pieces-outcome-allowed _ _ cause = inl (_, (_, cause))
+
+pub fmt-pieces-impl-Arguments-P-to_string-write_pieces-outcome-allowed :
+    needs.fmt-pieces-impl-Arguments-P-to_string-write_pieces-outcome-allowed-goal
+fmt-pieces-impl-Arguments-P-to_string-write_pieces-outcome-allowed _ _ cause = inl (_, (_, cause))
 
 -- ---- Buffers
 

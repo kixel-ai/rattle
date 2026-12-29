@@ -10,7 +10,7 @@ from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use calls_down, with_plain
 from Rattle.core.specs.Lemmas.Threads.Cells {𝓁} use cell_content, in_cell
 from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered
 from Rattle.core.specs.Lemmas.Steps.Invoking use invoking
-from Rattle.core.specs.Lemmas.Written use fact_among
+from Rattle.core.specs.Lemmas.Written use fact_among, with_clause
 use Rattle.os.contracts {𝓁} as os_contracts
 from Rattle.os.specs.Guarded use lock_at, lock_of, value_of
 from Rattle.os.specs.Lemmas.Lock.Sharing {𝓁} use IsMutex, is_lock_twice, mutex_is, mutex_value
@@ -239,9 +239,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             returning refl
             leaving [ "guard" ] refl (
                 choosing _ (pair (number 1) (pair m nil))
-                  (some_in G options (RawGuard κ T) m guard ⨾ with_plain λ _. tt)))
+                  (some_in G options (RawGuard κ T) m guard ⨾ with_clause λ _. refl)))
           assigning refl
           returning refl
           leaving [] refl (
               choosing _ (pair (number 0) nil)
-                (none_in G options (RawGuard κ T) ⨾ with_plain λ _. tt))
+                (none_in G options (RawGuard κ T) ⨾ with_clause λ _. tt))

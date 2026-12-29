@@ -173,25 +173,13 @@ impl<T> RwLock<T, Leveled> {
                 }
         }
     {
-        LeveledRwLockReadGuard::new(self.take_read())
-    }
-
-    #[partial]
-    fn take_read(&self) -> RawReadGuard<'_, T>
-        spec {
-            λ run. acquiring (λ _ _. specs.only_allocations) (λ guard. guard.debt)
-                (λ call self. specs.MayLock self.now call.lock_limit) run
-                λ _ self result. record {
-                    is_owed : result.debt.is_owed ≡ specs.mutex.is_some self.now;
-                    level : result.debt.level ≡ specs.mutex.level_or_zero self.now;
-                }
-        }
-    {
         let lock = &raw const self.lock as *mut RawLock;
         unsafe { semaphore::acquire(lock, READER, MAX_READERS, 0) };
-        RawReadGuard {
-            lock,
-            value: unsafe { &*(&raw const self.value as *const T) },
+        LeveledRwLockReadGuard {
+            raw: RawReadGuard {
+                lock,
+                value: unsafe { &*(&raw const self.value as *const T) },
+            },
         }
     }
 
@@ -206,25 +194,13 @@ impl<T> RwLock<T, Leveled> {
                 }
         }
     {
-        LeveledRwLockWriteGuard::new(self.take_write())
-    }
-
-    #[partial]
-    fn take_write(&self) -> RawWriteGuard<'_, T>
-        spec {
-            λ run. acquiring (λ _ _. specs.only_allocations) (λ guard. guard.debt)
-                (λ call self. specs.MayLock self.now call.lock_limit) run
-                λ _ self result. record {
-                    is_owed : result.debt.is_owed ≡ specs.mutex.is_some self.now;
-                    level : result.debt.level ≡ specs.mutex.level_or_zero self.now;
-                }
-        }
-    {
         let lock = &raw const self.lock as *mut RawLock;
         unsafe { semaphore::acquire(lock, WRITER, 0, 0) };
-        RawWriteGuard {
-            lock,
-            value: unsafe { &mut *(&raw const self.value as *mut T) },
+        LeveledRwLockWriteGuard {
+            raw: RawWriteGuard {
+                lock,
+                value: unsafe { &mut *(&raw const self.value as *mut T) },
+            },
         }
     }
 }

@@ -69,7 +69,7 @@ impl<T> DerefMut for MutexGuard<'_, T> {
 /// The guard of a `Leveled` mutex, whose thread has to wake whoever waits for it. It has no `Drop`, since
 /// a drop that is reached through a bound, as by `drop(guard)`, would forget that debt. Call `unlock`.
 pub struct LeveledMutexGuard<'a, T> {
-    raw: RawGuard<'a, T>,
+    pub(super) raw: RawGuard<'a, T>,
 }
 
 impl<'a, T> Model for LeveledMutexGuard<'a, T> {
@@ -78,14 +78,6 @@ impl<'a, T> Model for LeveledMutexGuard<'a, T> {
 }
 
 impl<'a, T> LeveledMutexGuard<'a, T> {
-    #[inline]
-    pub(super) fn new(raw: RawGuard<'a, T>) -> Self
-        ensures { result ≡ raw }
-        panics_only_if { ⊥ }
-    {
-        LeveledMutexGuard { raw }
-    }
-
     /// Unlocks the mutex and pays the thread's debt. Locks may be released in any order.
     #[inline]
     #[partial]

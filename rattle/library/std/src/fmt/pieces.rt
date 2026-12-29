@@ -34,10 +34,14 @@ pub trait Takes<P>: Write {
     }
 }
 
-/// Tells a format string with no holes from the others.
+/// What a format string is by itself, whatever takes it.
 pub trait Pieces {
     /// The whole text, if there are no holes.
     ghost literal: { Self → Option (List ℕ) };
+
+    /// `write_pieces` for a `String`. A bound `String: Takes<P>` wouldn't say that a `String` never fails.
+    fn show(&self, f: &mut Formatter<'_>) -> Result
+        ensures { specs.fmt.Passes (λ _. Some false) f.old f.new result };
 
     fn as_literal(&self) -> Option<&'static str>
         ensures { elim result [ Some text ↦ Some text.now | None ↦ None ] ≡ literal self.now };
@@ -65,6 +69,11 @@ impl<W: Write> Takes<Start> for W {
 
 impl Pieces for Start {
     ghost literal = { λ it. Some it.text.now };
+
+    #[inline]
+    fn show(&self, f: &mut Formatter<'_>) -> Result {
+        f.write_any(self.text)
+    }
 
     #[inline]
     fn as_literal(&self) -> Option<&'static str> {
@@ -101,8 +110,28 @@ impl<P, T: Display, W: Takes<P>> Takes<Hole<P, T, Options>> for W {
     }
 }
 
-impl<P, T, O> Pieces for Hole<P, T, O> {
+impl<P: Pieces, T: Display> Pieces for Hole<P, T> {
     ghost literal = { λ _. None };
+
+    fn show(&self, f: &mut Formatter<'_>) -> Result {
+        self.before.show(f)?;
+        show(&self.value, Options::new(), f)?;
+        f.write_any(self.after)
+    }
+
+    fn as_literal(&self) -> Option<&'static str> {
+        None
+    }
+}
+
+impl<P: Pieces, T: Display> Pieces for Hole<P, T, Options> {
+    ghost literal = { λ _. None };
+
+    fn show(&self, f: &mut Formatter<'_>) -> Result {
+        self.before.show(f)?;
+        show(&self.value, self.options, f)?;
+        f.write_any(self.after)
+    }
 
     fn as_literal(&self) -> Option<&'static str> {
         None
@@ -146,21 +175,15 @@ impl<'a, P, W: Takes<P>> Takes<&'a Arguments<P>> for W {
     }
 }
 
-impl<P> Display for Arguments<P>
-where
-    String: Takes<P>,
-{
+impl<P: Pieces> Display for Arguments<P> {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        <String as Takes<P>>::write_pieces(&self.pieces, f)
+        self.pieces.show(f)
     }
 }
 
-impl<P> Debug for Arguments<P>
-where
-    String: Takes<P>,
-{
+impl<P: Pieces> Debug for Arguments<P> {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        <String as Takes<P>>::write_pieces(&self.pieces, f)
+        self.pieces.show(f)
     }
 }
 
@@ -197,12 +220,9 @@ pub trait AnyArguments {
     fn as_str(&self) -> Option<&'static str>;
 }
 
-impl<P: Pieces> AnyArguments for Arguments<P>
-where
-    String: Takes<P>,
-{
+impl<P: Pieces> AnyArguments for Arguments<P> {
     fn write_all_pieces(&self, f: &mut Formatter<'_>) -> Result {
-        <String as Takes<P>>::write_pieces(&self.pieces, f)
+        self.pieces.show(f)
     }
 
     fn as_str(&self) -> Option<&'static str> {

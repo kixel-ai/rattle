@@ -151,25 +151,13 @@ impl<T> Mutex<T, Leveled> {
                 }
         }
     {
-        LeveledMutexGuard::new(self.take())
-    }
-
-    #[partial]
-    fn take(&self) -> RawGuard<'_, T>
-        spec {
-            λ run. acquiring (λ _ _. specs.only_allocations) (λ guard. guard.debt)
-                (λ call self. specs.MayLock self.now call.lock_limit) run
-                λ _ self result. record {
-                    is_owed : result.debt.is_owed ≡ specs.mutex.is_some self.now;
-                    level : result.debt.level ≡ specs.mutex.level_or_zero self.now;
-                }
-        }
-    {
         let lock = &raw const self.lock as *mut RawLock;
         unsafe { lock::acquire(lock) };
-        RawGuard {
-            lock,
-            value: unsafe { &mut *(&raw const self.value as *mut T) },
+        LeveledMutexGuard {
+            raw: RawGuard {
+                lock,
+                value: unsafe { &mut *(&raw const self.value as *mut T) },
+            },
         }
     }
 }

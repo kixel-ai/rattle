@@ -144,7 +144,7 @@ impl<T> Deref for RwLockReadGuard<'_, T> {
 
 /// It has no `Drop`, since its thread owes a wake-up until it calls `unlock`.
 pub struct LeveledRwLockReadGuard<'a, T> {
-    raw: RawReadGuard<'a, T>,
+    pub(super) raw: RawReadGuard<'a, T>,
 }
 
 impl<'a, T> Model for LeveledRwLockReadGuard<'a, T> {
@@ -153,14 +153,6 @@ impl<'a, T> Model for LeveledRwLockReadGuard<'a, T> {
 }
 
 impl<'a, T> LeveledRwLockReadGuard<'a, T> {
-    #[inline]
-    pub(super) fn new(raw: RawReadGuard<'a, T>) -> Self
-        ensures { result ≡ raw }
-        panics_only_if { ⊥ }
-    {
-        LeveledRwLockReadGuard { raw }
-    }
-
     /// Leaves the lock and pays the thread's debt. Locks may be left in any order.
     #[inline]
     #[partial]
@@ -244,7 +236,7 @@ impl<T> DerefMut for RwLockWriteGuard<'_, T> {
 
 /// It has no `Drop`, since its thread owes a wake-up until it calls `unlock`.
 pub struct LeveledRwLockWriteGuard<'a, T> {
-    raw: RawWriteGuard<'a, T>,
+    pub(super) raw: RawWriteGuard<'a, T>,
 }
 
 impl<'a, T> Model for LeveledRwLockWriteGuard<'a, T> {
@@ -253,14 +245,6 @@ impl<'a, T> Model for LeveledRwLockWriteGuard<'a, T> {
 }
 
 impl<'a, T> LeveledRwLockWriteGuard<'a, T> {
-    #[inline]
-    pub(super) fn new(raw: RawWriteGuard<'a, T>) -> Self
-        ensures { result ≡ raw }
-        panics_only_if { ⊥ }
-    {
-        LeveledRwLockWriteGuard { raw }
-    }
-
     /// Leaves the lock and pays the thread's debt. Locks may be left in any order.
     #[inline]
     #[partial]
@@ -276,7 +260,7 @@ impl<'a, T> LeveledRwLockWriteGuard<'a, T> {
         ensures { result ≡ this }
     {
         let LeveledRwLockWriteGuard { raw } = this;
-        LeveledRwLockReadGuard::new(RawWriteGuard::downgrade(raw))
+        LeveledRwLockReadGuard { raw: RawWriteGuard::downgrade(raw) }
     }
 }
 

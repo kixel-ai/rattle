@@ -17,6 +17,7 @@ from Rattle.os.specs.Semaphore.Whole {𝓁} use semaphore_at, to_enter, to_try_e
 use Rattle.std.contracts {𝓁} as contracts
 use Rattle.std.crate.contracts {𝓁} as private
 use Rattle.std.crate.goals {𝓁} as goals
+use Rattle.std.crate.private {𝓁} as hidden
 from Rattle.std.crate.proofs.Concurrency.Allocating {𝓁} use allocating_by
 from Rattle.std.crate.proofs.Concurrency.RwLock.Calls {𝓁} use entering
 from Rattle.std.crate.proofs.Concurrency.RwLock.Guards {𝓁} use
@@ -30,6 +31,7 @@ from Rattle.std.crate.proofs.Shared.ArcParts {𝓁} use none_in, option_type, so
 from Rattle.std.crate.proofs.Concurrency.Sync.Mutex {𝓁} use
     MayLockAt, callee_needs, is_lowest, may_acquire, never_true, same_debt, the_row, usual_row
 from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use Leveled, Unleveled
+from Rattle.std.crate.proofs.Concurrency.Sync.Leveling {𝓁} use reader_made as reader_leveled, writer_made as writer_leveled
 use Rattle.std.crate.src
 from Rattle.std.specs.Concurrency.Mutex use Guard, debt_for, guard_value, held_in, raw_level
 from Rattle.std.specs.Concurrency.RwLock {𝓁} use
@@ -46,6 +48,7 @@ from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use left_of, nil, number, number_of, pair
 from RattleOwnership.Name {𝓁} use concrete_of
 from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.References use variant
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use first_value, pointer_of
@@ -143,20 +146,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [ "guard" ] refl (choosing _ m (with_clause λ _. refl))
 
-  pub sync-rw_lock-impl-RwLock-T-Leveled-take_read-by_hand :
-      goals.sync-rw_lock-impl-RwLock-T-Leveled-take_read
-  sync-rw_lock-impl-RwLock-T-Leveled-take_read-by_hand _ _ _ _ _ _ true =
+  pub sync-rw_lock-impl-RwLock-T-Leveled-read-by_hand :
+      goals.sync-rw_lock-impl-RwLock-T-Leveled-read
+  sync-rw_lock-impl-RwLock-T-Leveled-read-by_hand _ _ _ _ _ _ true =
       λ caller. absurd (not_both refl caller.suits.3)
-  sync-rw_lock-impl-RwLock-T-Leveled-take_read-by_hand G B g uses _ _ false =
-      let all = goals.sync-rw_lock-impl-RwLock-T-Leveled-take_read-uses in
+  sync-rw_lock-impl-RwLock-T-Leveled-read-by_hand G B g uses _ _ false =
+      let all = goals.sync-rw_lock-impl-RwLock-T-Leveled-read-uses in
       let has = use_among G B.callees all uses in
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it = the_rw_lock K (has contracts.sync-rw_lock-RwLock-ownership refl) refl in
+      let packs = has hidden.sync-rw_lock-guards-LeveledRwLockReadGuard-ownership refl in
       let defines = has contracts.sync-rw_lock-guards-RawReadGuard-ownership refl in
       let T = g.T.name in
-      implementing_spec src.sync-rw_lock-impl-RwLock-T-Leveled-take_read [ concrete_of T ]
-        (usual_row private.sync-rw_lock-impl-RwLock-T-Leveled-take_read-locking B g) K refl refl
+      implementing_spec src.sync-rw_lock-impl-RwLock-T-Leveled-read [ concrete_of T ]
+        (usual_row contracts.sync-rw_lock-impl-RwLock-T-Leveled-read-locking B g) K refl refl
         λ caller arguments. do
           let a = caller.picked.0
           let t = caller.thread
@@ -211,8 +215,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           addressing_part refl refl (value_is_reference it T Leveled p is_place)
           past_copies refl
           assigning refl
-          past_copies refl
+          assigning refl
           returning refl
+          have [ "guard" ] [ "guard" ] (reader_leveled ⦃B = G.runtime.builtins⦄ packs κ T m _)
           let after =
               owing_only (owed_with (debt_for held) t.owes) (account_of t)
           let acquired : Acquires (debt_for held) caller.picked.1 after =
@@ -224,7 +229,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   mono itself (
                     add_emp
                     ⨾ mono itself (
-                        choosing _ m (
+                        choosing _ (variant 0 [ m ]) (
                           with_plain (λ _.
                             (record { lower = record { is_owed = refl; level = refl } }, acquired))
                           ⨾ mono itself alone))))))
@@ -287,11 +292,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             leaving [ "guard" ] refl (
                 choosing _ (pair (number 1) (pair m nil)) (
                   some_in G options Guard m (guard_value (reader_type T) lock c.value)
-                  ⨾ with_plain λ _. tt)))
+                  ⨾ with_clause λ _. refl)))
           assigning refl
           returning refl
           leaving [] refl
-              (choosing _ (pair (number 0) nil) (none_in G options Guard ⨾ with_plain λ _. tt))
+              (choosing _ (pair (number 0) nil) (none_in G options Guard ⨾ with_clause λ _. tt))
 
   -- ---- To write
 
@@ -354,20 +359,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [ "guard" ] refl (choosing _ m (with_clause λ _. refl))
 
-  pub sync-rw_lock-impl-RwLock-T-Leveled-take_write-by_hand :
-      goals.sync-rw_lock-impl-RwLock-T-Leveled-take_write
-  sync-rw_lock-impl-RwLock-T-Leveled-take_write-by_hand _ _ _ _ _ _ true =
+  pub sync-rw_lock-impl-RwLock-T-Leveled-write-by_hand :
+      goals.sync-rw_lock-impl-RwLock-T-Leveled-write
+  sync-rw_lock-impl-RwLock-T-Leveled-write-by_hand _ _ _ _ _ _ true =
       λ caller. absurd (not_both refl caller.suits.3)
-  sync-rw_lock-impl-RwLock-T-Leveled-take_write-by_hand G B g uses _ _ false =
-      let all = goals.sync-rw_lock-impl-RwLock-T-Leveled-take_write-uses in
+  sync-rw_lock-impl-RwLock-T-Leveled-write-by_hand G B g uses _ _ false =
+      let all = goals.sync-rw_lock-impl-RwLock-T-Leveled-write-uses in
       let has = use_among G B.callees all uses in
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it = the_rw_lock K (has contracts.sync-rw_lock-RwLock-ownership refl) refl in
+      let packs = has hidden.sync-rw_lock-guards-LeveledRwLockWriteGuard-ownership refl in
       let defines = has contracts.sync-rw_lock-guards-RawWriteGuard-ownership refl in
       let T = g.T.name in
-      implementing_spec src.sync-rw_lock-impl-RwLock-T-Leveled-take_write [ concrete_of T ]
-        (usual_row private.sync-rw_lock-impl-RwLock-T-Leveled-take_write-locking B g) K refl refl
+      implementing_spec src.sync-rw_lock-impl-RwLock-T-Leveled-write [ concrete_of T ]
+        (usual_row contracts.sync-rw_lock-impl-RwLock-T-Leveled-write-locking B g) K refl refl
         λ caller arguments. do
           let a = caller.picked.0
           let t = caller.thread
@@ -422,8 +428,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           addressing_part refl refl (value_is_reference it T Leveled p is_place)
           past_copies refl
           assigning refl
-          past_copies refl
+          assigning refl
           returning refl
+          have [ "guard" ] [ "guard" ] (writer_leveled ⦃B = G.runtime.builtins⦄ packs κ T m _)
           let after =
               owing_only (owed_with (debt_for held) t.owes) (account_of t)
           let acquired : Acquires (debt_for held) caller.picked.1 after =
@@ -435,7 +442,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   mono itself (
                     add_emp
                     ⨾ mono itself (
-                        choosing _ m (
+                        choosing _ (variant 0 [ m ]) (
                           with_plain (λ _.
                             (record { lower = record { is_owed = refl; level = refl } }, acquired))
                           ⨾ mono itself alone))))))
@@ -498,8 +505,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             leaving [ "guard" ] refl (
                 choosing _ (pair (number 1) (pair m nil)) (
                   some_in G options Guard m (guard_value (writer_type T) lock c.value)
-                  ⨾ with_plain λ _. tt)))
+                  ⨾ with_clause λ _. refl)))
           assigning refl
           returning refl
           leaving [] refl
-              (choosing _ (pair (number 0) nil) (none_in G options Guard ⨾ with_plain λ _. tt))
+              (choosing _ (pair (number 0) nil) (none_in G options Guard ⨾ with_clause λ _. tt))

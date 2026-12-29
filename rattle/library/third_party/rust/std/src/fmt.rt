@@ -552,7 +552,8 @@ impl<T: Debug> Debug for Reverse<T> {
 
 /// Lets a long tuple show its later fields beside the others.
 trait DebugFields {
-    fn fmt_fields(&self, f: &mut Formatter<'_>, is_start: bool) -> Result;
+    fn fmt_fields(&self, f: &mut Formatter<'_>, is_start: bool) -> Result
+        ensures { specs.fmt.Passes (λ _. Some false) f.old f.new result };
 }
 
 macro_rules! shown_by_field {

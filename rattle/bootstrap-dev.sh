@@ -19,10 +19,22 @@ trap 'rm -rf "$work"' EXIT
 export ANTT_CACHE_DIR=$PWD/$work/antt-cache
 export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-1}
 fast=(--config profile.release.lto=false --config profile.release.codegen-units=16)
+cgroup=$(awk -F: '$1 == 0 { print $3; exit }' /proc/self/cgroup)
+limit=$(cat "/sys/fs/cgroup${cgroup:+$cgroup}/memory.max" 2>/dev/null || echo max)
+if [[ $limit =~ ^[0-9]+$ ]]; then
+  threads=$((limit / ${RATTLE_DEV_MEMORY_PER_THREAD:-4294967296}))
+else
+  threads=$(nproc)
+fi
+(( threads < 1 )) && threads=1
+(( threads > $(nproc) )) && threads=$(nproc)
+export RATTLE_DEV_THREADS=${RATTLE_DEV_THREADS:-$threads}
+export RATTLE_DEV_IMAGE=1
 
 echo 'Generating sources'
 build_antt "${fast[@]}"
 generate_sources
+bootstrap/mounts/generate.sh
 
 # One compiler invocation at a time, regardless of the machine's core count. Reuse only
 # complete outputs of the same seed, scripts, crate sources and transitive dependencies.
@@ -37,7 +49,7 @@ for crate in $labels; do
   deps=$(dependencies "$crate")
   key=$({
     printf '%s\n' "$common" "$crate" "$src"
-    for dep in $deps; do echo "$dep ${keys[$dep]}"; done
+    for dep in $deps; do echo "$dep ${keys[$dep]:-}"; done
     find -L "${src%/*}" -type f -print0 | sort -z | xargs -0 -r sha256sum
   } | sha256sum)
   keys[$crate]=$key
@@ -63,7 +75,7 @@ lay_out_image
 require_plain_files "$work"/{antt.shims,rattle.imports}
 cp "$work"/{antt.shims,rattle.imports} "$workspace/"
 cargo_in_workspace "$workspace" build/cargo/dev CARGO_BUILD_JOBS="$CARGO_BUILD_JOBS" -- \
-  "${fast[@]}" --config profile.release.incremental=true --offline --bin image -- -Lnative=. -Clink-arg=--build-id=sha1
+  --offline --bin image -- -Lnative=. -Clink-arg=--build-id=sha1
 link "$seed" "$work" rattle --image "build/cargo/dev/$musl/release/image"
 stamp=$(antt --version | sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
 [ -n "$stamp" ] && grep -aFq "$stamp" "$work/rattle" || { echo 'error: wrong AnTT source stamp' >&2; exit 1; }
@@ -77,5 +89,5 @@ for inputs in "$work"/*.inputs; do
   mv "$work/$id".{interface,codegen-interface,object,outputs} "$cache/"
   mv "$inputs" "$cache/"
 done
-mv -T "$work/rattle" build/rattle-dev
+mv -f "$work/rattle" build/rattle-dev
 echo 'Built build/rattle-dev (unproved). Use bootstrap.sh for landing.'

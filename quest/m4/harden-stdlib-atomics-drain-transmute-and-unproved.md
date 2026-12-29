@@ -31,7 +31,7 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ close non-literal invalid `atomic::Ord
 
 - [Weaken Ordering::Relaxed to true relaxed semantics and use direct atomic RMWs](/quest/m2/relaxed-atomics-and-direct-rmw.md) - open PR `#56` weakens `Ordering::Relaxed`, making non-literal invalid ordering rejection critical
 - [Fix seeded BuildHasher contracts and finish fallible/allocator stdlib collection APIs](/quest/m1/seeded-build-hasher-and-fallible-collections.md) - PR `#34` keeps `FoldState` default on `HashMap::new()` and adds `SeededFoldState`
-- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](/quest/m4/proved-stdlib-contracts-and-condvar-timeout.md) - complementary `m4` stdlib contract hardening (PR `#32`)
+- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](https://github.com/kixel-ai/rattle/pull/32) - complementary `m4` stdlib contract hardening (PR `#32`)
 
 ## Hosts
 

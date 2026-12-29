@@ -1,0 +1,60 @@
+// Copyright 2026 Open Rattle contributors
+// SPDX-License-Identifier: Apache-2.0
+// Modified by kixel-ai, 2026.
+
+//! A timeout returns the lock. A notice lets the waiter see a change made under that lock.
+
+use std::sync::{Condvar, Mutex, WaitTimeoutResult};
+use std::thread;
+use std::time::{Duration, Instant};
+
+fn expired(status: &WaitTimeoutResult) -> bool
+    ensures { result ≡ status.now.field-0 }
+{
+    status.timed_out()
+}
+
+#[unconfined]
+fn times_out() -> bool {
+    let (value, changed) = (Mutex::new(0u8), Condvar::new());
+    let (mut guard, status) = changed.wait_timeout(value.lock(), Duration::ZERO);
+    if !expired(&status) {
+        return false;
+    }
+    *guard = 1;
+    // The predicate wins even if there is no time left.
+    let (guard, status) = changed.wait_timeout_while(guard, Duration::ZERO, |n| *n == 0);
+    if expired(&status) {
+        return false;
+    }
+    let timeout = Duration::from_millis(1);
+    let start = Instant::now();
+    let (guard, status) = changed.wait_timeout_while(guard, timeout, |n| *n == 1);
+    *guard == 1 && expired(&status) && start.elapsed() >= timeout
+}
+
+// The notifier can only change 1 to 2 once the waiter releases this mutex.
+#[unconfined]
+fn wait(state: &Mutex<u8>, changed: &Condvar) -> bool {
+    let mut guard = state.lock();
+    *guard = 1;
+    changed.notify_one();
+    let (guard, status) = changed.wait_timeout_while(guard, Duration::MAX, |n| *n != 2);
+    !expired(&status) && *guard == 2
+}
+
+fn notify(state: &Mutex<u8>, changed: &Condvar) {
+    let mut guard = changed.wait_while(state.lock(), |n| *n == 0);
+    *guard = 2;
+    changed.notify_all();
+}
+
+#[unconfined]
+fn main() -> u8 {
+    if !times_out() {
+        return 1;
+    }
+    let (state, changed) = (Mutex::new(0), Condvar::new());
+    let (noticed, ()) = thread::join(|| wait(&state, &changed), || notify(&state, &changed));
+    if noticed { 0 } else { 2 }
+}

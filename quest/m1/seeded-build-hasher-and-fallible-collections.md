@@ -27,7 +27,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ fix seeded `BuildHasher` sou
 ## Related
 
 - [Optimize RawMap (HashMap) to a single heap allocation](/quest/m4/hashmap-single-alloc.md) - downstream `m4` layout optimization that requires this quest's `Allocator` and `try_*` APIs
-- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](/quest/m4/proved-stdlib-contracts-and-condvar-timeout.md) - complementary `m4` stdlib contract strengthenings
 
 ## Hosts
 

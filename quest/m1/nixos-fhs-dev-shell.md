@@ -32,7 +32,7 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ add a tracked root `flake.nix`
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/71
+- [#71](https://github.com/kixel-ai/rattle/issues/71)
 
 ## Related
 

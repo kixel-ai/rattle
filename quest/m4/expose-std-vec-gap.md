@@ -17,19 +17,19 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#91`): ✅ plan `[S]` in `m4` (
   - Currently 8 methods are `pub` (`whole` `:51`, `close` `:68`, `len` `:79`, `is_empty` `:86`, `middle` `:106`, `first_mut` `:129`, `drop_first` `:172`, `keep_first` `:211`) and 15 are `pub(super)`.
   - Make `pub`: `new` (`:43`), `kept` (`:93`), `first` (`:113`), `last_kept` (`:121`), `neighbors_mut` (`:141`), `take_first` (`:150`), `take_last` (`:162`), `drop_middle` (`:186`), and `push` (`:198`), and add `ensures room { result.room ≡ 0 }` to `whole` (`:51`).
   - Keep `widen` (`:268`, allowed `heap_aborts` in [`rattle/library/alloc/specs/Allows.antt`](/rattle/library/alloc/specs/Allows.antt#L90-L91) and documented to leak any remaining middle) and `tight` (`:58`), `is_tight` (`:100`), `move_first` (`:221`), `pass_first` (`:233`), and `settle_first` (`:246`) `pub(super)`.
-  - Coordinate with open PR `#32` ([`proved-stdlib-contracts-and-condvar-timeout.md`](/quest/m4/proved-stdlib-contracts-and-condvar-timeout.md), which strengthens `neighbors_mut` with `first`/`last`/`writes_back`); if implementing before PR `#32` merges, carry or avoid conflicting with its `neighbors_mut` contract.
+  - Coordinate with open PR `#32` ([`proved-stdlib-contracts-and-condvar-timeout.md`](https://github.com/kixel-ai/rattle/pull/32), which strengthens `neighbors_mut` with `first`/`last`/`writes_back`); if implementing before PR `#32` merges, carry or avoid conflicting with its `neighbors_mut` contract.
 - **Verification & bootstrap:**
   - Add an in-place run-coalescing / compaction proof test using `std::vec::Gap` under `no_more` (exercising `whole`, `neighbors_mut`, `push`, `take_first`, `drop_middle`, and `close`).
   - Because editing `library/{alloc,std}` changes `hash_compiler`, rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`) and prove `//library/{core,os,access,heap,global,alloc,std}`, `//compiler:proved`, and `//compiler:verdicts` with zero new axioms. (Downstream `snek` `std.rti` bundle refresh belongs in `kixel-ai/rattle2`.)
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/91
+- [#91](https://github.com/kixel-ai/rattle/issues/91)
 
 ## Related
 
-- https://github.com/kixel-ai/rattle/issues/94 - deduplicated `Gap` visibility item from `#94` into this quest
-- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](/quest/m4/proved-stdlib-contracts-and-condvar-timeout.md) - PR `#32` strengthens `Gap::neighbors_mut`'s contract
+- [#94](https://github.com/kixel-ai/rattle/issues/94) - deduplicated `Gap` visibility item from `#94` into this quest
+- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](https://github.com/kixel-ai/rattle/pull/32) - PR `#32` strengthens `Gap::neighbors_mut`'s contract
 - [Complete stdlib slot, slice, Vec::try_with_capacity, arena::local::Bump, and Zeroable ergonomics](/quest/m4/stdlib-slot-slice-vec-and-arena-ergonomics.md) - sibling `m4` stdlib ergonomics quest
 
 ## Hosts

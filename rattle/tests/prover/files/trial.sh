@@ -58,6 +58,22 @@ echo 'pub from native.List use lengths as default_tactic' > "$work/Lib.antt"
 records=$(printf -- '--records %s ' "$work"/{low,middle,high}.contracts.records)
 
 echo 'fn main() -> u8 ensures { result ≡ 7 } { high::status() } fn other() {}' > "$work/app.rt"
+emit="$work/antt"
+theorem --trial --emit-antt "$emit" $records
+test -f "$emit/antt-project.json"
+test -x "$emit/bin/antt"
+"$emit/bin/antt" check "$emit"
+"$emit/bin/antt" info --json "$emit/proofs/Lib.antt" > "$work/info.json"
+grep -q '"edits"' "$work/info.json"
+"$emit/bin/antt" tokens "$emit/proofs/Lib.antt" > "$work/tokens.json"
+"$emit/bin/antt" report "$emit/proofs/Lib.antt" > "$work/proof-report.json"
+grep -q '"steps"' "$work/proof-report.json"
+answers=$(find "$emit/generated" -path '*answers*' -type f -name '*.antt' -print -quit)
+test -n "$answers"
+"$emit/bin/antt" report "$answers" > "$work/answers-report.json"
+grep -q '"memory"' "$work/answers-report.json"
+refused 'needs theorem --trial' theorem --emit-antt "$work/rejected"
+
 for options in '' '--only main' "$records" "$records --only main"; do
   theorem
   theorem --trial $options

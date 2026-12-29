@@ -28,6 +28,7 @@ const FIRST_LARGE_ID: usize = 0x8000_0000;
 #[derive(Drop)]
 pub struct File {
     path: String,
+    source: String,
     text: String,
     location: Location,
 }
@@ -37,9 +38,16 @@ impl File {
     pub fn new(path: &str, text: &str, location: Location) -> Self {
         File {
             path: String::from(path),
+            source: String::new(),
             text: String::from(text),
             location,
         }
+    }
+
+    /// Keep the original path even when this file becomes the root of a different library.
+    pub fn with_source(mut self, source: &str) -> Self {
+        self.source = String::from(source);
+        self
     }
 
     pub fn path(&self) -> &str {
@@ -232,6 +240,14 @@ impl Project {
             earlier_moves: Vec::new(),
             has_exports: true,
         }
+    }
+
+    /// Print this trial as an AnTT project when the check succeeds.
+    pub fn emit_antt(&mut self, directory: &str)
+        total_if { ⊤ }
+        panics_only_if { AnttMayPanic }
+    {
+        facade::emit_antt(&mut self.raw, directory);
     }
 
     /// Adds a library that antt reads from disk, and checks as far as it is imported.
@@ -789,7 +805,7 @@ fn split_files(files: Vec<File>, module: &str) -> (Vec<File>, Vec<File>) {
     let (mut outside, mut inside) = (Vec::new(), Vec::new());
     for file in files {
         match file.path_in(module) {
-            Some(path) => inside.push(File::new(path, file.text(), file.location)),
+            Some(path) => inside.push(File::new(path, file.text(), file.location).with_source(file.source.as_str())),
             None => outside.push(file),
         }
     }
@@ -843,6 +859,7 @@ fn raw_files(locations: &mut Locations, files: &[File]) -> facade::Files
             file.path.as_str(),
             file.text.as_str(),
             location_id,
+            file.source.as_str(),
         );
     }
     raw

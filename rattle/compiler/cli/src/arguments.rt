@@ -77,6 +77,7 @@ options:
   --only PREFIX             prove only the functions so named, and those that they use
   --trial                   report what is unproved, and write no theorem; the full step can still
                             fail after it, as on an asm fn's bytes
+  --emit-antt DIR           with --trial, write an AnTT project in a new directory
   --no-callees              with --trial and --only, leave the functions that those use unproved
   --records FILE            the .contracts.records of each crate below, even indirectly, which make a
                             trial over its cache faster
@@ -210,6 +211,7 @@ pub struct Arguments<'a> {
     pub is_untracked: bool,
     pub is_sliced: bool,
     pub is_trial: bool,
+    pub emit_antt: Option<&'a str>,
     pub skips_callees: bool,
     pub writes_mir: bool,
     pub refuses_fallback: bool,
@@ -270,6 +272,7 @@ impl<'a> Arguments<'a> {
             is_sliced: false,
             profile: None,
             is_trial: false,
+            emit_antt: None,
             skips_callees: false,
             writes_mir: false,
             refuses_fallback: false,
@@ -368,6 +371,14 @@ impl<'a> Arguments<'a> {
         arguments.check_mir()?;
         if arguments.is_trial && !matches!(arguments.step, Step::Theorem) {
             return Err(String::from("error: only the `theorem` step takes `--trial`"));
+        }
+        if arguments.emit_antt.is_some() {
+            if !arguments.is_trial {
+                return Err(String::from("error: --emit-antt needs theorem --trial"));
+            }
+            if !arguments.contracts.is_empty() && arguments.records.is_empty() {
+                return Err(String::from("error: --emit-antt with --contracts needs --records"));
+            }
         }
         if arguments.skips_callees && (!arguments.is_trial || arguments.only.is_empty()) {
             return Err(String::from("error: `--no-callees` needs `--trial` and `--only`"));
@@ -620,6 +631,13 @@ impl<'a> Arguments<'a> {
             "--records" => self.records.push(value),
             "--spec" => self.spec_files.push(value),
             "--only" => self.only.push(value),
+            "--emit-antt" if self.emit_antt.is_some() => {
+                return Err(String::from("error: repeated --emit-antt"));
+            }
+            "--emit-antt" if value.is_empty() || value.starts_with("--") => {
+                return Err(String::from("error: --emit-antt needs a directory"));
+            }
+            "--emit-antt" => self.emit_antt = Some(value),
             "--unproved-module" => self.unproved_modules.push(value),
             "--bodies" => self.bodies.push(value),
             "--profile" => self.profile = Some(value),

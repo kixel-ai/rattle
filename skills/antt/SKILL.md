@@ -39,7 +39,7 @@ antt fmt src/Foo.antt                   # format, sort imports (`antt lsp` start
 
 Exit status: 0 accepted, 1 refused, 2 wrong call, 3 a limit was met. A `Parse` or `Layout` error voids the whole file and hides every other error, so fix it first. The cache is trusted; for a verdict on someone else's text, add `--no-cache` and read `antt print --standalone FILE THEOREM`.
 
-In a Rattle crate there is no project file: `bazel run //PACKAGE:NAME.dev` stands for `antt check --allow-holes`, and `--//bazel:max_proof_steps=COUNT` stands for `--step-limit`, though it proves the standard library again. The `rattle` skill has the rest.
+In a Rattle crate there is no project file: `bazel run //PACKAGE:NAME.dev` stands for `antt check --allow-holes`, and `--//bazel:max_proof_steps=COUNT` stands for `--step-limit`, though it proves the standard library again. The `rattle` skill has the rest. Add `--emit-antt DIR` to a trial to emit the generated modules and manifest. Use the emitted `bin/antt` launcher for commands that read interfaces.
 
 ## A worked file
 

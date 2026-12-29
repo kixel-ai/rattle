@@ -3,6 +3,7 @@
 
 //! Runs antt on a project.
 
+mod emit;
 mod filed;
 pub(crate) mod hashed;
 mod in_place;
@@ -38,6 +39,7 @@ use antt_elab::session::Threads;
 use antt_elab::session::Verdict;
 use antt_elab::session::axioms_rested_on;
 use antt_elab::session::check_modules;
+use antt_elab::session::print_texts;
 use antt_terms::StackBudget;
 use antt_terms::native::NativeRegistry;
 use antt_terms::native::NativeSet;
@@ -179,12 +181,17 @@ fn run(
     }
 
     let filed = Filed::needed_by(&project, &cache);
-    project.stand_in_tables = add_stand_ins(&mut project.libraries, &project.homes);
+    // Keep real names and whole modules in the print, including all calls in answers.
+    if project.emit.is_none() {
+        project.stand_in_tables = add_stand_ins(&mut project.libraries, &project.homes);
+    }
 
     // antt wouldn't miss a lost definition that nothing cites, such as a description's check.
     let undivided = definition_count(&project.libraries);
     let floors = project.divide_by_floor(threads);
-    project.divide_large_modules(threads);
+    if project.emit.is_none() {
+        project.divide_large_modules(threads);
+    }
     let interfaces = std::mem::take(&mut project.interfaces);
     let looking_for_damage = std::mem::take(&mut project.looking_for_damage);
 
@@ -351,6 +358,9 @@ fn run(
     };
 
     intact()?;
+    if let Some(output) = attempt.output {
+        output.map_err(fail)?.write(&interfaces).map_err(fail)?;
+    }
     Ok(Accepted {
         interface,
         computed,
@@ -511,6 +521,7 @@ struct Attempt {
     names: Paths,
     checked: FreedAside<LibraryChecked>,
     libraries: Libraries,
+    output: Option<Result<emit::Output, String>>,
 }
 
 impl Attempt {
@@ -528,12 +539,24 @@ impl Attempt {
             project.libraries.push(last);
         }
 
+        let output = project.emit.as_ref().map(|dir| emit::Output::new(dir, project));
         let (libraries, mut resolver) = resolver(project)?;
-        let checked = check_modules(&roots, &mut resolver, options).map_err(|it| it.to_string())?;
+        let (checked, output) = if let Some(output) = output {
+            if !matches!(leaves, Leaves::Nothing) {
+                return Err("only a trial without exports can emit an AnTT project".into());
+            }
+            let printed = print_texts(&roots, &mut resolver, options).map_err(|it| it.to_string())?;
+            // Keep the original reports, including any AnTT faults, ahead of printer diagnostics.
+            (printed.checked, Some(output.with_prints(printed.prints)))
+        } else {
+            let checked = check_modules(&roots, &mut resolver, options).map_err(|it| it.to_string())?;
+            (checked, None)
+        };
         Ok(Attempt {
             leaves,
             modules,
             names,
+            output,
             checked: FreedAside(Some(checked)),
             libraries,
         })

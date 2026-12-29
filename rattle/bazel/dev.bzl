@@ -22,7 +22,25 @@ flock 9
 # A step with an axiom refuses its own file of a module that the logic has now.
 cmp -s {hashes} "$state/logic" || {{ rm -rf "$state/theorem.cache"; cat {hashes} > "$state/logic"; }}
 
-./{rattle} theorem --threads "$(nproc)" "$@" --untracked --output "$state/theorem" {common} {specs} {proofs} {root}
+# bazel run starts here in the runfiles tree. The author names the output in the workspace.
+args=("$@")
+workspace=${{BUILD_WORKSPACE_DIRECTORY:-$PWD}}
+for ((i=0; i+1<$#; i++)); do
+    case ${{args[i]}} in
+        --emit-antt)
+            [[ ${{args[i+1]}} == /* || ${{args[i+1]}} == --* || -z ${{args[i+1]}} ]] || args[i+1]="$workspace/${{args[i+1]}}"
+            ;;
+        --spec|--antt)
+            value=${{args[i+1]}}
+            name=${{value%%=*}}
+            path=${{value#*=}}
+            if [[ $path != /* && $path != "$value" ]]; then
+                args[i+1]="$name=$workspace/$path"
+            fi
+            ;;
+    esac
+done
+./{rattle} theorem --threads "$(nproc)" "${{args[@]}}" --untracked --output "$state/theorem" {common} {specs} {proofs} {root}
 
 # A trial writes nothing, unless it ends before it begins.
 [ ! -e "$state/theorem" ] || exec echo "{name} has no tests to prove."

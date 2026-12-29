@@ -240,12 +240,16 @@ fn no_syntax(bracket: &Bracket<'_>) -> Refusal {
 pub struct Files(BTreeMap<String, Vec<File>>);
 
 pub(crate) struct File {
+    pub(crate) source: String,
+    pub(crate) path: String,
     pub(crate) text: String,
     pub(crate) location_id: u32,
 }
 
 /// Stands in for a missing `Lib.antt`.
 static EMPTY: File = File {
+    source: String::new(),
+    path: String::new(),
     text: String::new(),
     location_id: NO_LOCATION,
 };
@@ -259,15 +263,19 @@ impl Default for Files {
 impl Files {
     /// Adds the file at `path` within the library, like `Lib.antt` or `Lists/Sorted.antt`.
     pub fn add(&mut self, path: &str, text: &str, location_id: u32) {
+        self.add_source(path, text, location_id, "");
+    }
+
+    pub fn add_source(&mut self, path: &str, text: &str, location_id: u32, source: &str) {
+        let file = File { source: source.into(), path: path.into(), text: text.into(), location_id };
         let path = path.strip_suffix(".antt").unwrap_or(path);
         let suffix = format!(".{}", path.replace('/', "."));
         let suffix = suffix.strip_suffix(".Lib").unwrap_or(&suffix);
 
-        let text = text.to_string();
         self.0
             .entry(suffix.to_string())
             .or_default()
-            .push(File { text, location_id });
+            .push(file);
     }
 
     /// Returns the modules that have two files, like `A.antt` and `A/Lib.antt`.

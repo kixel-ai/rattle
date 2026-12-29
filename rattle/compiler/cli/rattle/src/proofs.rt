@@ -318,6 +318,9 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
 {
     // Every proved build runs this with `--tests` too. With no tests there is no harness to read the output.
     if arguments.tests == Tests::Kept && !crate::testing::has_test_code(arguments, pool)? {
+        if arguments.emit_antt.is_some() {
+            return Err(String::from("error: no tests to emit an AnTT project for"));
+        }
         return disk::write(arguments.output, &[]);
     }
 
@@ -374,6 +377,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
                 is_sliced: arguments.is_sliced,
                 uses_avx512: arguments.uses_avx512,
                 is_trial: arguments.is_trial,
+                emit_antt: arguments.emit_antt,
                 skips_callees: arguments.skips_callees,
                 has_records: !arguments.records.is_empty(),
             },

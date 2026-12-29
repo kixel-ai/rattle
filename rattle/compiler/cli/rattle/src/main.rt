@@ -46,7 +46,7 @@ fn start() -> ExitCode
     let thread = Builder::new().stack_size(limits::WORKER_STACK_BYTES).spawn(
         ||
             panics_only_if { AnttMayPanic }
-        { cli::finish(run()) },
+        { command() },
     );
 
     match thread {
@@ -56,13 +56,30 @@ fn start() -> ExitCode
 }
 
 #[unconfined]
-fn run() -> Result<(), String>
+fn command() -> ExitCode
     panics_only_if { AnttMayPanic }
 {
     let Ok(words) = std::env::try_args() else {
-        return Err(String::from("error: can't read the arguments as UTF-8"));
+        return cli::finish(Err(String::from("error: can't read the arguments as UTF-8")));
     };
     let words: Vec<String> = words.skip(1).collect();
+    if let [step, rest @ ..] = words.as_slice()
+        && step.as_str() == "antt"
+    {
+        let mut args = String::new();
+        for word in rest {
+            args.push_str(word.as_str());
+            args.push('\0');
+        }
+        return ExitCode::from(antt::tools(&args));
+    }
+    cli::finish(run(words))
+}
+
+#[unconfined]
+fn run(words: Vec<String>) -> Result<(), String>
+    panics_only_if { AnttMayPanic }
+{
     if asks_for_help(&words) {
         return print_usage();
     }

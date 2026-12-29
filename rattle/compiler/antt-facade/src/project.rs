@@ -76,6 +76,7 @@ pub(crate) const DAMAGED: &str = "an interface is damaged";
 
 #[derive(Default)]
 pub struct Project {
+    pub(crate) emit: Option<PathBuf>,
     pub(crate) folders: Vec<(String, PathBuf)>,
     pub(crate) hashed: Hashed,
     /// The folders' modules that are checked even if nothing imports them.
@@ -116,6 +117,11 @@ pub struct Project {
 }
 
 impl Project {
+    /// Have a trial print its generated libraries alongside the live files it checked.
+    pub fn emit_antt(&mut self, dir: &str) {
+        self.emit = Some(dir.into());
+    }
+
     /// Adds a library that is read from disk, and checked only as far as it is imported.
     pub fn add_folder(&mut self, name: &str, folder: &str) {
         self.folders.push((name.to_string(), folder.into()));

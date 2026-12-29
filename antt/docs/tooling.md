@@ -4,6 +4,8 @@
 
 ## What exists
 
+A Rattle trial with `--emit-antt DIR` writes a project tree whose generated modules can be opened by AnTT tools. Its `bin/antt` launcher preserves the AnTT build identity required by interface files.
+
 `antt lsp` was built, as this plan says, ahead of the elaborator; the
 server now answers for both of AnTT's file formats:
 

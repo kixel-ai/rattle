@@ -26,12 +26,18 @@ Decided 2026-12-28 (afk, /quest-afk), confirmed 2026-12-29 (maintainer, `/quest-
   - Add unit and proof tests for: negative fd rejection (`-2`, `-100`), `BorrowedFd` type enforcement, fixed-size `os::linux::fstat`, `LoggedFile` linear close & `write_all`/`read_exact`, `File::close` error propagation, magiclink/special-file rejection, and `vectored`/`BufReader::stream_position` edge cases.
   - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` if any compiler or logic file changes (byte-identical stages 4 and 5 on `x86_64-linux`) and prove `rattle/library/{core,os,access,heap,global,alloc,std}`, `//compiler:proved`, and `//compiler:verdicts` with zero new axioms or unproved modules.
 
+## Required
+
+- [Add proven Linux UDP offload and metadata setsockopt wrappers](/quest/m1/linux-udp-offload-sockopts.md) - open PR `#24` edits `std/src/os/linux.rt`
+- [Expose Linux QUIC/TCP socket options, CPU affinity and netlink route dumps in std](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) - open PR `#37` edits `std/src/os/linux.rt` and `generate-linux.sh`
+- [Model and expose Linux SO_ATTACH_REUSEPORT_CBPF for QUIC shard steering](/quest/m1/linux-reuseport-cbpf.md) - open PR `#38` edits `std/src/os/linux.rt` and `generate-linux.sh`
+- [Add narrow modeled external-child std::process::Command](/quest/m4/std-process-command.md) - open PR `#36` edits `std/src/os/linux.rt` and `generate-linux.sh`
+
 ## Related
 
 - [Expose typed Linux seccomp filter builder](/quest/m2/linux-seccomp-and-scm-rights.md) - sibling `os::linux` security API
 - [Expose proven AF_UNIX SCM_RIGHTS file-descriptor passing](/quest/m2/linux-scm-rights.md) - sibling fd-passing API (`SCM_RIGHTS` builds on `messages.rt` and `OwnedFd`)
 - [Model Linux io_uring ownership at MIR level and add proven std::os::linux::io_uring wrappers](/quest/m2/linux-io-uring.md) - sibling `os::linux` surface
-- [Add narrow modeled external-child std::process::Command](/quest/m4/std-process-command.md) - sibling `std` fd/process API (PR `#36`); land `#24`/`#36`/`#37`/`#38` before rewriting `generate-linux.sh`
 
 ## Hosts
 

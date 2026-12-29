@@ -32,10 +32,13 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ turn PR `#77` and PR `#80`'s
   - Verify `--//bazel:keep_proof_caches=true` + `bootstrap/recheck`, `--define checked=record|take`, and `.dev` trials continue working identically.
   - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`) and run `quest test` (`antt-tests`, `bootstrap-static`, `reference-check`, `rattle-proofs`) with zero new axioms.
 
+## Required
+
+- [Close AnTT cache soundness bugs (atomic writes, input verification, transitive axiom reporting)](/quest/m2/antt-cache-soundness.md) - open PR `#45` hardens `interface.rs` and cache checks; land before adding native zstd framing
+- [Fix AnTT deserialization, security, symlink, and x86-run hardening bugs](/quest/m2/antt-deserialization-and-security-hardening.md) - open PR `#49` hardens interface deserialization bounds; land before adding bounded zstd decompression
+
 ## Related
 
-- [Close AnTT cache soundness bugs (atomic writes, input verification, transitive axiom reporting)](/quest/m2/antt-cache-soundness.md) - open PR `#45` hardens `interface.rs` and cache checks; land first
-- [Fix AnTT deserialization, security, symlink, and x86-run hardening bugs](/quest/m2/antt-deserialization-and-security-hardening.md) - open PR `#49` hardens interface deserialization bounds; land first
 - [Bound antt-facade verification threads and eliminate write-time RSS doubling](/quest/m1/bound-antt-facade-threads-and-write-rss.md) - open PR `#79` modifies `interface.rs` write memory
 - [Fix Bazel NixOS portability, prover thread scheduling, hosted processor forwarding, baseline --notes, and gate paths](/quest/m1/fix-bazel-portability-threads-processor-and-notes.md) - fixes PR `#77`'s shell wrapper in `m1` before `--no-cache` removes it here
 - [Immutable proof cache spike](/rattle/docs/cas-manifest-spike.md) - PR `#80` measurements motivating native zstd over offline CAS

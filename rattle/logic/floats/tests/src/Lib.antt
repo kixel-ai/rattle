@@ -8,10 +8,10 @@ from RattleFloats.Code.For binary32 use fused_polynomial, lit, polynomial
 from RattleFloats.Proofs.ErrorFree.For binary32 use in_range, product_exact
 from RattleFloats.Proofs.FloatOps use InRange
 from RattleFloats.Proofs.Tracking.For binary32 use accurate
-from RattleFloats.Report.For binary32 use report
+from RattleFloats.Report.For binary32 use reached, report
 from RattleFloats.Tracked use AllHold
 from RattleFloats.Tracked.For binary32 use AllGood
-from RattleFloats.Tracking use Atom, Claim, Setting, Step, look, tests
+from RattleFloats.Tracking use Atom, Claim, Setting, Step, look, start, tests
 from RattleFloats.Tracking.For binary32 use accepts, run, zero_float
 from RattleFloats.Value use val
 from reals.Rational.Dec use T
@@ -99,6 +99,11 @@ horner = (tt, tt)
 -- For antt nf. The first field counts failed steps.
 pub diagnostics : ℕ × List ℕ × List ℕ × List ℕ
 diagnostics = report g inputs [ var 0 ] fused (bound 5)
+
+-- `report` is shut, so this reads the same count from below it.
+pub no_failed_steps : (reached g fused (start g inputs [ var 0 ])).1 ≡ 0
+unfolding tests
+no_failed_steps = refl
 
 -- Half the least subnormal rounds to zero. An exact claim must fail.
 abbrev half : List Step

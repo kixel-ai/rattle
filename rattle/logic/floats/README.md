@@ -15,7 +15,7 @@ Floating-point values as rationals and Dedekind reals, rounding error bounds, ce
 
 ## Float formats
 
-The tracking, code, report, and proof modules expose a `For fmt` namespace. Use `binary32` for `f32` kernels and `binary64` for `f64` kernels. The original top-level names remain binary64 aliases, so existing proofs keep their imports and statements. For example, a binary32 literal can be built with `RattleFloats.Code.For binary32.lit`, executed with `RattleFloats.Tracking.For binary32.run`, and checked with `RattleFloats.Proofs.Tracking.For binary32.accurate`. Bounds account for binary32's 24-bit precision, `2^-149` underflow step, and the `2^124` safe operation range.
+The tracking, code, report, and proof modules expose a `For fmt` namespace. Use `binary32` for `f32` kernels and `binary64` for `f64` kernels. The original top-level names remain binary64 aliases, so existing proofs keep their imports and statements. For example, a binary32 literal can be built with `RattleFloats.Code.For binary32.lit`, executed with `RattleFloats.Tracking.For binary32.run`, and checked with `RattleFloats.Proofs.Tracking.For binary32.accurate`. For binary32, `accepts` refuses a step whose tracked size may exceed `2^104` (`2^1000` for binary64), which leaves room for the sums inside `TwoSum`. The lemmas on single operations, such as `ErrorFree.For.add_good`, go up to `2^124` (`2^1020`).
 
 `logic/floats/tests` checks binary32 programs (error-free sums and products, Horner schemes, the underflow and overflow edges) and the binary64 names. `tests/programs/f32_tracking` proves a Rattle function's error bound this way.
 
@@ -37,7 +37,7 @@ to_≡ (lin (h & of_≡ e & multiple z (of_≡ e)) (reify atom) (unfold follows 
 
 ## Symbolic error tracking (`Tracking` / `Code` / `Report`)
 
-`RattleFloats.Tracking` verifies straight-line `binary64` kernels (currently `binary64` only, not `binary32`), tracking each register as a polynomial in error atoms weighted by scale powers so earlier rounding errors can cancel (essential for FMA, `Fast2Sum`, `2Sum`, `2Prod`, and Remez polynomials):
+`RattleFloats.Tracking` verifies straight-line `binary32` or `binary64` kernels, tracking each register as a polynomial in error atoms weighted by scale powers so earlier rounding errors can cancel (essential for FMA, `Fast2Sum`, `2Sum`, `2Prod`, and Remez polynomials):
 
 - **Write the kernel** with CPS combinators in `RattleFloats.Code`: `lit`, `neg`, `twice`, `add`, `sub`, `mul`, `fused`, `div`, `scale`, `asked`, `add_loosely`/`mul_loosely`/`fused_loosely`, `polynomial`, `fused_polynomial`, and error-free/double-double pairs (`fast_sum`, `led_sum`, `near_sum`, `sum`, `product`, `pair_add`, `pair_mul`, `pair_div`, `pair_times`, `pair_neg`).
 - **Prove finiteness and error bounds in one `refl`** via `RattleFloats.Proofs.Tracking.accurate`, given `T (accepts g atoms es code cs)` by `refl`.

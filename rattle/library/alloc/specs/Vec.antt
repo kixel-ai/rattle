@@ -17,7 +17,7 @@ from Rattle.core.specs.Sequences.Slice use AreParts
 pub from Rattle.core.specs.Sequences.Slice use HasAt, reverse, set
 from Rattle.core.specs.Unsafe.Span use IsSpan
 from RattleDescriptions.Calls use ThisCall, panic
-from RattleDescriptions.Mode use Effects, at_some, fallible_allocations, keeping_to, ◌∪◌
+from RattleDescriptions.Mode use Effects, at_some, fallible_allocations, keeping_to, no_more, ◌∪◌
 from RattleGenerated.Prelude.Allowed use runs_out_of_heap
 from RattleLanguage.Target use address_space
 pub from RattleLanguage.Target use address_space
@@ -309,7 +309,7 @@ zeroing scalar = keeping_to fallible_allocations scalar (scalar panic)
 abbrev pub zeroing_one {𝓁} : {T : Type 0} (zeroed : Effects {𝓁}) (drop_it : T → Effects {𝓁}) → Effects {𝓁}
 zeroing_one zeroed drop_it = zeroing (zeroed ∪ at_some _ drop_it)
 
--- With the allocator's own methods, and its drop if there is no room.
+-- With the allocator's own methods, and its drop if there is no room. It does nothing of the global heap's.
 abbrev pub zeroing_one_in {𝓁} : {T A : Type 0} (zeroed : Effects {𝓁}) (drop_it : T → Effects {𝓁})
     → (allocate : RefValue A → ℕ → ℕ → Effects {𝓁})
     → (free : RefValue A → Pointer → ℕ → ℕ → Effects {𝓁})
@@ -318,4 +318,5 @@ abbrev pub zeroing_one_in {𝓁} : {T A : Type 0} (zeroed : Effects {𝓁}) (dro
     → (drop_allocator : A → Effects {𝓁})
     → Effects {𝓁}
 zeroing_one_in zeroed drop_it allocate free clear grow drop_allocator =
-    zeroing (zeroed ∪ at_some _ drop_it ∪ by_allocator allocate free clear grow ∪ at_some _ drop_allocator)
+    let own = zeroed ∪ at_some _ drop_it ∪ by_allocator allocate free clear grow ∪ at_some _ drop_allocator in
+    keeping_to no_more own (own panic)

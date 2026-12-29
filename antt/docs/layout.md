@@ -140,7 +140,7 @@ cargo run -p antt -- --version           # the version and the build's stamp, fo
 
 `devloop.sh` keeps each checkout's build output under
 `${XDG_CACHE_HOME:-$HOME/.cache}/antt-devloop/<hash>`. Set `DEVLOOP_TARGET_DIR` to put
-that output somewhere else, such as `$PWD/.tmp/antt-devloop`, so removing a temporary
+that output somewhere else, such as the repository root's `.tmp/antt-devloop`, so removing a temporary
 worktree removes its build output with it. The script records the checkout path and
 prunes cache directories for worktrees that no longer exist. An active run's lock keeps
 its directory from being pruned.

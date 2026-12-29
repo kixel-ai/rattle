@@ -3,19 +3,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # The tactic isn't given the law of a type that neither its goal nor proofs/ mentions.
-set -euo pipefail
-
-work=$1
-shift
-logic=(--logic-hashes "$LOGIC_HASHES")
-while (($#)); do
-  logic+=(--logic "$1=$2")
-  shift 2
-done
-mkdir -p "$work"
+source "$(dirname "$0")/steps.sh"
 
 step() {
-  "$RATTLE" "$1" --crate-name lib --library-crates lib --threads 8 --output "$work/$1" "${logic[@]}" "${@:2}"
+  local options
+  choose_options "$1" lib
+  "$RATTLE" "$1" --crate-name lib "${options[@]}" --output "$work/$1" "${logic[@]}" "${@:2}"
 }
 
 cat > "$work/lib.rt" << 'END'

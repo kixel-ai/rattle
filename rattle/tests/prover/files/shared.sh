@@ -3,21 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Two functions' closures may read one large constant, which is then among the items of both.
-set -euo pipefail
-
-work=$1
-shift
-logic=(--logic-hashes "$LOGIC_HASHES")
-while (($#)); do
-  logic+=(--logic "$1=$2")
-  shift 2
-done
-mkdir -p "$work"
-
-# step STEP CRATE ARGUMENT...
-step() {
-  "$RATTLE" "$1" --crate-name "$2" --library-crates core --threads 8 --output "$work/$2.$1" "${@:3}"
-}
+source "$(dirname "$0")/../steps.sh"
+library=core
 
 proving_step() {
   step "$@" "${logic[@]}" --checked-logic "$work/core.logic"

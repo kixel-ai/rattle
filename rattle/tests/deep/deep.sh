@@ -13,8 +13,10 @@ cd "$1"
 
 # step STEP CRATE EXTENSION ARGUMENT...
 step() {
-  "$rattle" "$1" --crate-name "$2" --library-crates core --output "$2.$3" \
-    --max-type-depth 30000 --stack-size 100000000 "${@:4}"
+  local options=(--max-type-depth 30000)
+  case $1 in link | build) options+=(--stack-size 100000000) ;; esac
+  case $1 in link | export | interpret) ;; *) options+=(--library-crates core) ;; esac
+  "$rattle" "$1" --crate-name "$2" "${options[@]}" --output "$2.$3" "${@:4}"
 }
 
 # compile CRATE ARGUMENT...

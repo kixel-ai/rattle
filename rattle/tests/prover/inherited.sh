@@ -7,7 +7,7 @@ source "$(dirname "$0")/steps.sh"
 library=lib
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --no-source-hashes
+  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" $(unhashed "$1")
 }
 
 cat > "$work/lib.rt" << 'END'

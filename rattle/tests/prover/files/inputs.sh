@@ -107,9 +107,17 @@ prove_lib --feature lib/a --feature lib/b --env lib/A=1 --env lib/B=2
 prove_app --env lib/B=2 --env lib/A=1 --feature lib/b --feature lib/a
 refused 'another value' 'made with another' prove_app --feature lib/a --feature lib/b --env lib/A=1 --env lib/B=3
 
-# A build that keeps the library current is trusted for both.
+# So does whether a dependency has its tests.
+prove_lib --tests
+refused 'a library with tests' 'made with another .* for .lib.' prove_app
+prove_app --test-crate lib
+verdict --test-crate lib
+
+# A build that keeps the library current is trusted for its sources, but not for its options.
 prove_lib --feature lib/fast --no-source-hashes
-prove_app
-verdict
+refused 'options of a build' 'made with another .* for .lib.' prove_app
+prove_app --feature lib/fast
+library 'pub fn status() -> u8 { 3 }'
+verdict --feature lib/fast
 
 exit $failed

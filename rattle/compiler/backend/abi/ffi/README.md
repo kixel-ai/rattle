@@ -92,10 +92,10 @@ The program gets a copy of the arguments and the environment that libc passes to
 
 ### With a verdict
 
-A proved binary says whose foreign contracts it takes as axioms. Each path is a crate, a function, or a module with `::*` for all that is below it, as in [this example](../../../../tests/programs/assuming).
+A proved binary says whose foreign contracts it takes as axioms. Each path is a function, or a crate or module with `::*` for all that is below it, as in [this example](../../../../tests/programs/assuming).
 
 ```starlark
-rattle_binary(name = "app", axioms = ["app::strlen", "app::ffi::*", "zlib"], cc_deps = [])
+rattle_binary(name = "app", axioms = ["app::strlen", "app::ffi::*", "zlib::*"], cc_deps = [])
 ```
 
 Each dependency with `cc_deps` or `rust_deps` needs a path even if it has no import, since a constructor runs without one. Only Bazel checks that.

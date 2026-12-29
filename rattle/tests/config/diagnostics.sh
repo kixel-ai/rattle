@@ -27,7 +27,7 @@ for name in build interface codegen-interface shims mir bodies export object imp
         echo "$name accepted --unreliable" >&2
         exit 1
     fi
-    grep -Fxq 'error: only `interpret` takes `--unreliable`' errors || { cat errors; exit 1; }
+    grep -Fxq "error: \`$name\` doesn't take \`--unreliable\` with these options" errors || { cat errors; exit 1; }
 done
 
 # This recursive call stays in the loop despite the inlining hint.

@@ -7,11 +7,14 @@
 source "$(dirname "$0")/steps.sh"
 hash_library=$(dirname "$0")/../../bazel/hash_library.sh
 hashes=$LOGIC_HASHES
-tracking=(--no-source-hashes)
+is_hashed=
 logic=("${libraries[@]}")
 
 run() {
-  "$RATTLE" "$1" --crate-name app --library-crates app --threads 8 --output "$work/$1" "${logic[@]}" --logic-hashes "$hashes" "${tracking[@]}" "${@:2}"
+  local options
+  choose_options "$1" app
+  [[ $is_hashed ]] || options+=($(unhashed "$1"))
+  "$RATTLE" "$1" --crate-name app "${options[@]}" --output "$work/$1" "${logic[@]}" --logic-hashes "$hashes" "${@:2}"
 }
 
 step() {
@@ -526,8 +529,10 @@ refuses() {
 # Takes a step of a dependency, its source, and any options.
 dependency() {
   echo "$2" > "$work/lib.rt"
-  "$RATTLE" "$1" --crate-name lib --output "$work/lib.$1" "${logic[@]}" --logic-hashes "$hashes" \
-    --checked-logic "$work/logic" "${tracking[@]}" "${@:3}" "$work/lib.rt"
+  local proving=("${logic[@]}" --logic-hashes "$hashes" --checked-logic "$work/logic")
+  [[ $1 != interface ]] || proving=()
+  [[ $is_hashed ]] || proving+=($(unhashed "$1"))
+  "$RATTLE" "$1" --crate-name lib --output "$work/lib.$1" "${proving[@]}" "${@:3}" "$work/lib.rt"
 }
 
 run logic
@@ -871,7 +876,7 @@ fails step contracts --antt "ForTests.antt=$work/ForTests.antt"
 grep -q "^error.*ForTests" "$work/errors"
 
 # By hand, a step refuses a file whose sources have changed, even if the MIR hasn't.
-tracking=()
+is_hashed=true
 echo 'before' > "$work/note.txt"
 echo 'macro_rules! include_str { ($path:literal) => { builtin # include_str }; }
 macro_rules! note { () => { include_str!("note.txt") }; }

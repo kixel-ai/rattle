@@ -12,7 +12,9 @@ cd "$1"
 
 # step STEP CRATE ARGUMENT...
 step() {
-    "$rattle" "$1" --crate-name "$2" --library-crates core --output "$2.$1" "${@:3}"
+    local options=()
+    case $1 in link | imports | export | interpret) ;; *) options=(--library-crates core) ;; esac
+    "$rattle" "$1" --crate-name "$2" "${options[@]}" --output "$2.$1" "${@:3}"
 }
 
 # refuses MESSAGE STEP CRATE ARGUMENT...
@@ -134,7 +136,8 @@ refuses 'would overwrite an input' build app --unproved -O3 --output core.rtb co
     echo 'fn main() { if black_box(false) { many(&LARGE); } }'
 } > copies.rt
 step bodies copies --interface core.interface --codegen-interface core.codegen-interface copies.rt
-step object copies -O3 copies.bodies core.export 2> note
+refuses 'retry requires `--allow-fallback`' object copies -O3 copies.bodies core.export
+step object copies -O3 --allow-fallback copies.bodies core.export 2> note
 grep -q 'no specialized copies' note
 
 # An impl for one of core's types reaches a crate that doesn't depend on the impl's own.
@@ -184,7 +187,7 @@ interpret
 mv app.interpret first
 interpret --seed 1
 ! cmp -s first app.interpret || exit 1
-refuses 'only `interpret`' mir app --seed 1 app.rs
+refuses "doesn't take \`--seed\`" mir app --seed 1 app.rs
 
 # The threads don't affect an object.
 mv core.rts alone

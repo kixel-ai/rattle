@@ -7,7 +7,7 @@ source "$(dirname "$0")/../steps.sh"
 library=lib
 
 proving_step() {
-  step "$@" "$work/$2.rt" "${logic[@]}" --checked-logic "$work/lib.logic" --no-source-hashes
+  step "$@" "$work/$2.rt" "${logic[@]}" --checked-logic "$work/lib.logic" $(unhashed "$1")
 }
 
 # refused MESSAGE COMMAND...

@@ -50,7 +50,7 @@ check_hosted_asm() {
 
 check_assuming() {
     local source=assuming/src/main.rt image=(--image "$here/assuming/assuming_image")
-    local verdict_options=("${image[@]}" --axiom assuming::swap_bytes --axiom 'assuming::text::*' --axiom numbers::*)
+    local verdict_options=("${image[@]}" --axiom assuming::swap_bytes --axiom 'assuming::text::*' --axiom "numbers::*")
 
     # A verdict with axioms refuses core's pointers to C functions, so it needs a slice of core.
     proving_step theorem core --sliced "$here/core/src/lib.rt" \
@@ -111,7 +111,7 @@ check_assuming() {
     edit $source 'fn main' 'mod swap_bytes { unsafe extern "C" { #[total] pub safe fn getpid() -> u16 ensures { result ≡ 256 }; } } fn main'
     fails assuming 'a module that is named like a listed function' '`assuming::swap_bytes::getpid`' 'no `--axiom`'
 
-    verdict_options=("${image[@]}" --axiom assuming::* --axiom numbers::*)
+    verdict_options=("${image[@]}" --axiom "assuming::*" --axiom "numbers::*")
     edit $source 'fn main' 'unsafe extern "C" { #[total] safe fn bzero(to: &mut fn() -> u8, n: usize); } fn seven() -> u8 { 7 } fn main'
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let mut f: fn() -> u8 = seven; bzero(&mut f, 0);'
     fails assuming 'an import that takes a function pointer' 'a proof would pick'
@@ -209,7 +209,7 @@ check_assuming() {
     edit $source 'exchange(&mut x, &mut y);' "$nesting"
     proves assuming 'an axiom that compares the generic fields beside them'
 
-    verdict_options=("${image[@]}" --axiom assuming::* --axiom numbers::exchange --axiom numbers::quotient)
+    verdict_options=("${image[@]}" --axiom "assuming::*" --axiom numbers::exchange --axiom numbers::quotient)
     fails assuming "a dependency's private import" '`numbers::last`' 'no `--axiom`'
 
     # A terminal would erase the lines above it.

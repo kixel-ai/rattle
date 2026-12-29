@@ -16,7 +16,9 @@ mkdir -p "$work/top"
 
 # step STEP ARGUMENT...
 step() {
-  "$RATTLE" "$1" --crate-name app --library-crates app --threads 8 --output "$work/app.$1" "${@:2}"
+  local options=()
+  [[ $1 == logic ]] || options=(--library-crates app)
+  "$RATTLE" "$1" --crate-name app "${options[@]}" --threads 8 --output "$work/app.$1" "${@:2}"
 }
 
 proving_step() {

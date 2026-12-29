@@ -8,8 +8,10 @@ size=260
 
 # step STEP CRATE ARGUMENT...
 step() {
-  "$RATTLE" "$1" --crate-name "$2" --library-crates lib --threads 8 --output "$work/$2.$1" \
-    --max-type-depth $((size + 2)) "${@:3}"
+  local options
+  choose_options "$1" lib
+  [[ $1 == logic ]] || options+=(--max-type-depth $((size + 2)))
+  "$RATTLE" "$1" --crate-name "$2" "${options[@]}" --output "$work/$2.$1" "${@:3}"
 }
 
 proving_step() {

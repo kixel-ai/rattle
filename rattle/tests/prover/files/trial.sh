@@ -3,24 +3,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # A trial reports what the theorem step does of the chosen functions, and leaves nothing that a verdict could take.
-set -euo pipefail
-
-work=$1
-shift
-logic=(--logic-hashes "$LOGIC_HASHES")
-while (($#)); do
-  logic+=(--logic "$1=$2")
-  shift 2
-done
-mkdir -p "$work"
-
-# step STEP CRATE ARGUMENT...
-step() {
-  "$RATTLE" "$1" --crate-name "$2" --library-crates low --threads 8 --output "$work/$2.$1" "${@:3}"
-}
+source "$(dirname "$0")/../steps.sh"
+library=low
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/low.logic" --no-source-hashes
+  step "$@" "${logic[@]}" --checked-logic "$work/low.logic" $(unhashed "$1")
 }
 
 # share CRATE SOURCE DEPENDENCY...
@@ -65,7 +52,7 @@ for options in '' '--only main' "$records" "$records --only main"; do
 done
 refused 'one build' theorem --trial --records "$work/high.contracts.records"
 refused 'needs `--trial`' theorem $records
-refused 'takes `--trial`' proving_step contracts app "$work/app.rt" --trial
+refused "doesn't take \`--trial\`" proving_step contracts app "$work/app.rt" --trial
 
 echo 'fn main() -> u8 ensures { result ≡ 8 } { high::status() } fn other() {}' > "$work/app.rt"
 refused 'goal returns' theorem

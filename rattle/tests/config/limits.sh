@@ -21,7 +21,9 @@ cd "$work"
 
 # step DEPTH STEP OUTPUT ARGUMENT...
 step() {
-  "$rattle" "$2" --crate-name app --threads 8 --max-type-depth "$1" --output "$3" "${@:4}"
+  local options=()
+  case $2 in export | interpret) ;; *) options=(--threads 8) ;; esac
+  "$rattle" "$2" --crate-name app "${options[@]}" --max-type-depth "$1" --output "$3" "${@:4}"
 }
 
 # refuses MESSAGE DEPTH STEP ARGUMENT...

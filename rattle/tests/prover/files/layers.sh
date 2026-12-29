@@ -3,24 +3,18 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # A crate with so many contracts that they are checked in pieces hides and passes on what a small one does.
-set -euo pipefail
-
-work=$1
-shift
-logic=(--logic-hashes "$LOGIC_HASHES")
-while (($#)); do
-  logic+=(--logic "$1=$2")
-  shift 2
-done
+source "$(dirname "$0")/../steps.sh"
 mkdir -p "$work"/{first,second}
 
 # step BUILD STEP CRATE ARGUMENT...
 step() {
-  "$RATTLE" "$2" --crate-name "$3" --library-crates lib --threads 8 --output "$work/$1/$3.$2" "${@:4}"
+  local options
+  choose_options "$2" lib
+  "$RATTLE" "$2" --crate-name "$3" "${options[@]}" --output "$work/$1/$3.$2" "${@:4}"
 }
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/first/lib.logic" --no-source-hashes
+  step "$@" "${logic[@]}" --checked-logic "$work/first/lib.logic" $(unhashed "$2")
 }
 
 # refused MESSAGE COMMAND...

@@ -49,8 +49,13 @@ intrinsic-atomic-operate-returns known = elim known.after-match-intrinsic.branch
   | inr (inl way) ↦
       let given-fact =
         performs_with _
-          (λ it _. way.width-w-in-AcquireRelease.ensures.value _ it.context way.in-Some-width.is)
-          (way.release.ensures.value (ty_of way.in-AtomicStore.field-1)) in
+          (λ it _. way.width-w-in-Relaxed.ensures.value _ it.context way.in-Some-width.is)
+          (way.release.ensures.value (ordering_of way.in-AtomicStore.field-0)
+            (ty_of way.in-AtomicStore.field-1)
+            (elim way.in-Relaxed.is [
+              | inl own ↦ rw own.is λ never. cc only never
+              | inr own ↦ rw own.is λ never. cc only never
+            ])) in
       grind_qf
   | inr (inr (inl way)) ↦
       let given-fact =

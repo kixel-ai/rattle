@@ -18,10 +18,12 @@ unfolding Grammar.ordering Shapes.ordering
 operator-impl-crate-pack-Pack-a-for-Ordering-write-returns known = record {
   value = elim known.match-self!.branch [
     | inl way ↦ search writing depth 12
-    | inr way ↦ search writing depth 12
+    | inr (inl way) ↦ search writing depth 12
+    | inr (inr way) ↦ search writing depth 12
   ];
   shape = elim known.match-self!.branch [
     | inl way ↦ search spelling depth 12
-    | inr way ↦ search spelling depth 12
+    | inr (inl way) ↦ search spelling depth 12
+    | inr (inr way) ↦ search spelling depth 12
   ];
 }

@@ -169,7 +169,7 @@ scalars-intrinsics-atomic-returns-2-clause-meaning known = λ count.
     let chosen : operation_for known.args.intrinsic ≡ some known.after-match-intrinsic.which =
       elim known.after-match-intrinsic.branch [
         | inl w ↦ grind_qf only (w.in-AtomicLoad.is, w.which-is)
-        | inr (inl w) ↦ grind_qf only (w.in-AtomicStore.is, w.in-AcquireRelease.is, w.which-is)
+        | inr (inl w) ↦ grind_qf only (w.in-AtomicStore.is, w.in-Relaxed.is, w.which-is)
         | inr (inr (inl w)) ↦ grind_qf only (w.in-AtomicStore.is, w.in-SeqCst.is, w.which-is)
         | inr (inr (inr (inl w))) ↦ grind_qf only (w.in-Swap.is, w.which-is)
         | inr (inr (inr (inr (inl w)))) ↦

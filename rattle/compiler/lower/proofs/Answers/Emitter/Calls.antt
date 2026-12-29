@@ -174,12 +174,17 @@ emitter-calls-add_arguments-returns-clause-visited known =
 abbrev suffix : Text
 suffix = codes "_seq_cst"
 
+abbrev weaker : Text
+weaker = codes "_relaxed"
+
 abbrev IsSplit : (name operation : Text) → Ordering → Type 0
 IsSplit name operation ordering =
     ((ordering ≡ Ordering.SeqCst) × (name ≡ operation ++ suffix))
-    ⊎ ((ordering ≡ Ordering.AcquireRelease)
-        × (name ≡ operation)
-        × ((front : Text) → name ≢ front ++ suffix))
+    ⊎ (((ordering ≡ Ordering.Relaxed) × (name ≡ operation ++ weaker))
+      ⊎ ((ordering ≡ Ordering.AcquireRelease)
+          × (name ≡ operation)
+          × ((front : Text) → name ≢ front ++ suffix)
+          × ((front : Text) → name ≢ front ++ weaker)))
 
 mod _ {name operation : Text} {ordering : Ordering} (ty : Mir.Ty)
     (has : it.has_atomics ty ≡ true) where
@@ -187,11 +192,15 @@ mod _ {name operation : Text} {ordering : Ordering} (ty : Mir.Ty)
       → IsSplit name operation ordering
       → operation ≡ text
       → found_in rows (text ++ suffix) ≡ Some (it.atomic (op Mir.seq_cst))
+      → found_in rows (text ++ weaker) ≡ Some (it.atomic (op Mir.relaxed))
       → found_in rows text ≡ Some (it.atomic (op Mir.acquire_release))
       → Some (op (ordering_of ordering) ty) ≡ atomic_of (intrinsic_named name) ty
-  in_arm _ (inl (strong, is_name)) is found _ =
-      rw (strong, named (is_name ∙ ap (λ front. front ++ suffix) is) ∙ found, has)
-  in_arm _ (inr (weak, is_name, _)) is _ found = rw (weak, named (is_name ∙ is) ∙ found, has)
+  in_arm _ (inl (order, is_name)) is found _ _ =
+      rw (order, named (is_name ∙ ap (λ front. front ++ suffix) is) ∙ found, has)
+  in_arm _ (inr (inl (order, is_name))) is _ found _ =
+      rw (order, named (is_name ∙ ap (λ front. front ++ weaker) is) ∙ found, has)
+  in_arm _ (inr (inr (order, is_name, _, _))) is _ _ found =
+      rw (order, named (is_name ∙ is) ∙ found, has)
 
 abbrev is_not_atomic : Option Intrinsic → Bool
 is_not_atomic (Some (it.atomic _)) = false
@@ -214,30 +223,43 @@ with_suffix = [ "atomic_load_relaxed", "atomic_store_relaxed", "swap_relaxed",
     "compare_exchange_seq_cst", "fetch_add_seq_cst", "fetch_and_seq_cst", "fetch_or_seq_cst",
     "fetch_xor_seq_cst" ]
 
-has_no_suffix : (text front : Text) → ends_with eqb text suffix ≡ false → front ++ suffix ≢ text
-has_no_suffix text front lacks same =
-    false≢true (sym lacks ∙ (rw same at (ends_with-append Decides-eqb front suffix)))
+has_no_suffix : (end text front : Text) → ends_with eqb text end ≡ false → front ++ end ≢ text
+has_no_suffix end text front lacks same =
+    false≢true (sym lacks ∙ (rw same at (ends_with-append Decides-eqb front end)))
 
 is_no_atomic : (name operation : Text) (ordering : Ordering)
     → IsSplit name operation ordering
     → IsNoneOf operation stems
     → IsNoneOf name (stems ++ with_suffix)
 is_no_atomic name operation _ (inl (_, is_name)) (a, (b, (c, (d, (e, (f, (g, (h, _)))))))) =
-    let lacks = λ (text : Text). has_no_suffix text operation in
+    let lacks = λ (text : Text). has_no_suffix suffix text operation in
     let cut =
       λ (stem : Text) (other : operation ≢ stem) (same : operation ++ suffix ≡ stem ++ suffix).
         other (append_cancel_right operation stem suffix same) in
-    subst (λ it. IsNoneOf it (stems ++ with_suffix)) (sym is_name) (lacks _ refl, (lacks _ refl,
+    subst (λ it. IsNoneOf it (stems ++ with_suffix)) (sym is_name)
+      (lacks _ refl, (lacks _ refl, (lacks _ refl, (lacks _ refl, (lacks _ refl, (lacks _ refl,
         (lacks _ refl, (lacks _ refl, (lacks _ refl, (lacks _ refl, (lacks _ refl, (lacks _ refl,
-        (cut _ a, (cut _ b, (cut _ c, (cut _ d, (cut _ e, (cut _ f, (cut _ g, (cut _ h,
-        tt))))))))))))))))
-is_no_atomic name operation _ (inr (_, is_name, lacks)) differs =
+        (lacks _ refl, (lacks _ refl, (lacks _ refl, (lacks _ refl, (cut _ a, (cut _ b, (cut _ c,
+        (cut _ d, (cut _ e, (cut _ f, (cut _ g, (cut _ h, tt))))))))))))))))))))))))
+is_no_atomic name operation _ (inr (inl (_, is_name))) (a, (b, (c, (d, (e, (f, (g, (h, _)))))))) =
+    let lacks = λ (text : Text). has_no_suffix weaker text operation in
+    let cut =
+      λ (stem : Text) (other : operation ≢ stem) (same : operation ++ weaker ≡ stem ++ weaker).
+        other (append_cancel_right operation stem weaker same) in
+    subst (λ it. IsNoneOf it (stems ++ with_suffix)) (sym is_name)
+      (lacks _ refl, (lacks _ refl, (lacks _ refl, (lacks _ refl, (lacks _ refl, (lacks _ refl,
+        (lacks _ refl, (lacks _ refl, (cut _ a, (cut _ b, (cut _ c, (cut _ d, (cut _ e, (cut _ f,
+        (cut _ g, (cut _ h, (lacks _ refl, (lacks _ refl, (lacks _ refl, (lacks _ refl,
+        (lacks _ refl, (lacks _ refl, (lacks _ refl, (lacks _ refl, tt))))))))))))))))))))))))
+is_no_atomic name operation _ (inr (inr (_, is_name, strong, weak))) differs =
     let (a, (b, (c, (d, (e, (f, (g, (h, _)))))))) =
       subst (λ it. IsNoneOf it stems) (sym is_name) differs in
-    (a, (b, (c, (d, (e, (f, (g, (h, (lacks (codes "atomic_load"), (lacks (codes "atomic_store"),
-      (lacks (codes "swap"), (lacks (codes "compare_exchange"), (lacks (codes "fetch_add"),
-      (lacks (codes "fetch_and"), (lacks (codes "fetch_or"), (lacks (codes "fetch_xor"),
-      tt))))))))))))))))
+    (a, (b, (c, (d, (e, (f, (g, (h, (weak (codes "atomic_load"), (weak (codes "atomic_store"),
+      (weak (codes "swap"), (weak (codes "compare_exchange"), (weak (codes "fetch_add"),
+      (weak (codes "fetch_and"), (weak (codes "fetch_or"), (weak (codes "fetch_xor"),
+      (strong (codes "atomic_load"), (strong (codes "atomic_store"), (strong (codes "swap"),
+      (strong (codes "compare_exchange"), (strong (codes "fetch_add"), (strong (codes "fetch_and"),
+      (strong (codes "fetch_or"), (strong (codes "fetch_xor"), tt))))))))))))))))))))))))
 
 mod _ (needle name : Text) where
   is_cut : (len : ℕ) (front : Text)
@@ -268,34 +290,48 @@ emitter-calls-atomic_named-returns known =
       | inl w ↦
           let (len, ends, front) = rw w.in-Some.is at known.strip_suffix.ensures.value in
           inl (w.value-field-1-is, rw w.value-field-0-is (is_cut suffix name len _ ends front))
-      | inr w ↦ inr (w.value-field-1-is, rw w.value-field-0-is,
-          is_whole suffix name (rw w.in-None.is at known.strip_suffix.ensures.value))
+      | inr w ↦
+          let is_not_strong =
+            is_whole suffix name (rw w.in-None.is at known.strip_suffix.ensures.value) in
+          let ends = w.strip_suffix-in-None.ensures.value in
+          let rest = w.match-strip_suffix-in-None in
+          inr (elim rest.branch [
+            | inl v ↦
+                let (len, ends, front) = rw v.in-Some-strip_suffix.is at ends in
+                inl (w.value-field-1-is ∙ v.value-field-1-is,
+                  rw (w.value-field-0-is, v.value-field-0-is) (is_cut weaker name len _ ends front))
+            | inr v ↦
+                inr (w.value-field-1-is ∙ v.value-field-1-is,
+                  rw (w.value-field-0-is, v.value-field-0-is), is_not_strong,
+                  is_whole weaker name (rw v.in-None-strip_suffix.is at ends))
+          ])
     ] in
     by_eight known.after-if-eq.branch
       (λ w.
         rw w.value-is (
-          in_arm _ has Mir.atomic_load split (is_same known.eq.ensures.value w.if-eq.is) refl refl))
+          in_arm _ has Mir.atomic_load split (is_same known.eq.ensures.value w.if-eq.is) refl refl
+            refl))
       (λ w. rw w.value-is (
         in_arm _ has Mir.atomic_store split (is_same w.eq-else-eq.ensures.value w.if-eq-else-eq.is)
-          refl refl))
+          refl refl refl))
       (λ w. rw w.value-is (
         in_arm _ has Mir.swap split (is_same w.eq-else-eq-2.ensures.value w.if-eq-else-eq-2.is) refl
-          refl))
+          refl refl))
       (λ w. rw w.value-is (
         in_arm _ has Mir.compare_exchange split
-          (is_same w.eq-else-eq-3.ensures.value w.if-eq-else-eq-3.is) refl refl))
+          (is_same w.eq-else-eq-3.ensures.value w.if-eq-else-eq-3.is) refl refl refl))
       (λ w. rw w.value-is (
         in_arm _ has (Mir.fetch (Mir.add Mir.wrapping)) split
-          (is_same w.eq-else-eq-4.ensures.value w.if-eq-else-eq-4.is) refl refl))
+          (is_same w.eq-else-eq-4.ensures.value w.if-eq-else-eq-4.is) refl refl refl))
       (λ w. rw w.value-is (
         in_arm _ has (Mir.fetch Mir.bit_and) split
-          (is_same w.eq-else-eq-5.ensures.value w.if-eq-else-eq-5.is) refl refl))
+          (is_same w.eq-else-eq-5.ensures.value w.if-eq-else-eq-5.is) refl refl refl))
       (λ w. rw w.value-is (
         in_arm _ has (Mir.fetch Mir.bit_or) split
-          (is_same w.eq-else-eq-6.ensures.value w.if-eq-else-eq-6.is) refl refl))
+          (is_same w.eq-else-eq-6.ensures.value w.if-eq-else-eq-6.is) refl refl refl))
       (λ w. rw w.value-is (
         in_arm _ has (Mir.fetch Mir.bit_xor) split
-          (is_same w.eq-else-eq-7.ensures.value w.if-eq-else-eq-7.is) refl refl))
+          (is_same w.eq-else-eq-7.ensures.value w.if-eq-else-eq-7.is) refl refl refl))
       λ w.
         let is_other : IsNoneOf cut.value-field-0.now stems =
           (differs known.eq.ensures.value w.if-eq.is,

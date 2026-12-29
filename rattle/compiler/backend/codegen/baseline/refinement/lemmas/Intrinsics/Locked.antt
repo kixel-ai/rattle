@@ -41,7 +41,7 @@ from RattleLanguage.Bytes use Bytes, Range, end_of, in_range, range, read_digits
 from RattleLanguage.Layout.Scalars use is_byte
 from RattleLanguage.Layout.Shapes use is_number
 from RattleLanguage.Options use any, bind, is_some, only_if
-from RattleLanguage.Syntax use Ordering, acquire_release, seq_cst
+from RattleLanguage.Syntax use Ordering, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use little_endian
 from RattleLanguage.Value use Byte, Pointer, Provenance, ptr, uninit
 from RattleMachine.Thread use Computation, Thread
@@ -67,6 +67,7 @@ was_required false gives = absurd (cc only gives)
 abbrev pub atomic_instruction : Ordering → AtomicOp → Width → Instruction
 atomic_instruction _ atomic_load w = Load Rax w (above Rdi 0)
 atomic_instruction order (atomic_store _) w = elim order [
+  | relaxed ↦ Store w (above Rdi 0) Rsi
   | acquire_release ↦ Store w (above Rdi 0) Rsi
   | seq_cst ↦ Locked LockedOp.Swap w (above Rdi 0) Rax
 ]
@@ -76,6 +77,7 @@ atomic_instruction _ (update_if _ _) w = Locked LockedOp.CompareSwap w (above Rd
 atomic_instruction _ _ w = Locked LockedOp.Swap w (above Rdi 0) Rax
 
 abbrev pub stored_from : Ordering → Register
+stored_from relaxed = Rsi
 stored_from acquire_release = Rsi
 stored_from seq_cst = Rax
 
@@ -151,6 +153,16 @@ mod _ (setting : Setting) (order : Ordering) (o : AtomicOp) (w : Width) (to : �
 
 does : (setting : Setting) (order : Ordering) (o : AtomicOp) (w : Width) (to : ℕ) (s : Core)
     → Does setting order o w to s (effective (above Rdi 0) s)
+does _ relaxed atomic_load w to s = record {
+  can_execute = tt;
+  suits = tt;
+  access = refl;
+  has_range = refl;
+  goes_on = refl;
+  keeps = λ _ _. refl;
+  bytes = λ _. refl;
+  answer = λ _ _ _. inl refl;
+}
 does _ acquire_release atomic_load w to s = record {
   can_execute = tt;
   suits = tt;
@@ -170,6 +182,16 @@ does _ seq_cst atomic_load w to s = record {
   keeps = λ _ _. refl;
   bytes = λ _. refl;
   answer = λ _ _ _. inl refl;
+}
+does _ relaxed (atomic_store _) w to s = record {
+  can_execute = tt;
+  suits = tt;
+  access = refl;
+  has_range = refl;
+  goes_on = refl;
+  keeps = λ _ _. refl;
+  bytes = λ _. refl;
+  answer = λ wrong. absurd (cc only wrong);
 }
 does _ acquire_release (atomic_store _) w to s = record {
   can_execute = tt;

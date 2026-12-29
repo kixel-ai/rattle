@@ -19,11 +19,10 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ wire `antt/lib/solver` as `/
   - Add a focused Rattle proof test under `rattle/tests/prover/` importing `solver` (`Ring`, `Linarith`, `NormNum`, `Order`, `Tauto`) inside a crate's `proofs/` and proving non-trivial arithmetic/ring/order goals with zero axioms.
 - **Verification:**
   - Run `quest test` (`antt-tests`, `reference-check`) on Linux and verify `bazel build //antt:solver //bazel:checked_logic` plus the new Rattle `solver` proof test pass on `x86_64-linux` with zero axioms and without needing to rebuild `rattle/build/rattle`.
-  - Confirm `rattle/docs/REFERENCE.md` and `skills/rattle/` (via [`/quest/m1/docs-and-skills-truthfulness-upgrade.md`](/quest/m1/docs-and-skills-truthfulness-upgrade.md)) stay aligned on importing `solver.*`.
+  - Confirm `rattle/docs/REFERENCE.md` and `skills/rattle/` stay aligned on importing `solver.*`.
 
 ## Related
 
-- [Fix documentation and skill contradictions and document buried Rattle and AnTT features](/quest/m1/docs-and-skills-truthfulness-upgrade.md) - documents `solver.*` in `rattle/docs/` and `skills/`
 - [Upgrade AnTT tactics, refusal diagnostics, core lemmas, macOS limits, and LSP](/quest/m2/antt-tactics-and-refusal-ergonomics.md) - sibling AnTT library and tactic improvements
 
 ## Hosts

@@ -94,7 +94,7 @@ A function's contract is made up of the following clauses and attributes.
 | `#[total]` | The function doesn't panic, and it terminates if no thread is starved. A system call may block, so total code does no IO. |
 | `#[unconfined]` | The function may exit and do any IO, such as `println!`. |
 
-You can set a default for the whole crate with `#![total]` or `#![never_panics]`, and `#[partial]` opts a function out of `#![total]`. Crates in the Rust dialect generally default to `#[unconfined]`, so they can do IO anywhere. A `main` that uses `println!` has to be unconfined, so it can't be total or have an `ensures`.
+You can set a default for the whole crate with `#![total]` or `#![never_panics]`, and `#[partial]` opts a function out of `#![total]`. Crates in the Rust dialect generally default to `#[unconfined]`, so they can do IO anywhere. An `#[unconfined]` `main` can't be total or have an `ensures`, though it may still restrict its effects with `limited_to` (such as `all_but runs_out_of_heap` to rule out heap aborts).
 
 References need a way to talk about change. For a `&`, `x.now` is the value that it points to. For a `&mut`, `x.old` is the value before the call and `x.new` is the value when the borrow ends. So this contract says that the new vector is the old one with `value` appended.
 
@@ -103,7 +103,7 @@ pub fn push(&mut self, value: T)
     ensures { self.new ≡ self.old ++ [ value ] }
 ```
 
-A contract never rules out running out of stack, and only [a special limit](../compiler/proving/statements/README.md#what-a-call-may-do) rules out running out of heap. A generic function's contract assumes that the trait methods it calls behave too. [The reference](REFERENCE.md#contracts) has the other limits, including for threads, `async` and IO.
+A contract never rules out running out of stack (check baseline binaries statically with [`tools/stack-depth`](../tools/stack-depth/README.md)), and only [a special limit](../compiler/proving/statements/README.md#what-a-call-may-do) or a crate-wide [`specs/Allows.antt`](REFERENCE.md#effects-and-allowances) rules out running out of heap. A generic function's contract assumes that the trait methods it calls behave too. [The reference](REFERENCE.md#contracts) has the other limits, including for threads, `async` and IO.
 
 Contracts can also describe [IO](../tests/programs/cat/src/main.rt), [locks](../tests/programs/counter/src/main.rt) and [cancellation](../tests/programs/cancel/src/main.rt). See [the notation table](../library/core/README.md#reading-a-contract) for how to read these, and [the contract reference](../compiler/proving/statements/README.md) for the other clauses.
 
@@ -247,9 +247,9 @@ Since generic code may lay out its types at run time, it can abort if a type is 
 
 ### Threads
 
-A plain `Mutex` doesn't need any proofs, but it may deadlock. To rule this out, use a `Mutex<T, Leveled>`, which gives each lock a numeric level. You then prove that your code takes locks from the highest level to the lowest and releases every guard. Rattle only proves a program free of deadlocks if its `main` is `#[total]`, which means that it can't read or write. Unlike in Rust, `lock()` and `join()` don't need an `unwrap()`.
+A plain `Mutex` doesn't need any proofs, but it may deadlock. To rule this out, use a `Mutex<T, Leveled>` or `RwLock<T, Leveled>`, which gives each lock a numeric level. You then prove that your code takes locks from the highest level to the lowest and releases every guard. Rattle proves a whole program free of deadlocks only if its `main` is `#[total]` (which can't read or write), but lock levels still help in partial and async code: while a leveled guard is held, every call must be total, catching self-deadlock and blocking under a lock. Unlike in Rust, `lock()` and `join()` don't need an `unwrap()`.
 
-Dropping a `JoinHandle` detaches its thread, and `Relaxed` atomics behave like acquires or releases.
+For waiting on condition variables with leveled locks, use `Condvar::listen` (partial) or [`std::sync::promise`](../library/std/src/sync/promise.rt) (`Condvar::promise`, total deadlock-free waits). For fork-join and scoped worker pools, `std::thread::join` gives plain postconditions and `Scope::defer` creates type-erased `Deferred` jobs. Dropping a `JoinHandle` detaches its thread, and `Relaxed` atomics behave like acquires or releases.
 
 ### Pinning and async
 
@@ -263,19 +263,21 @@ Pinning is part of the language, so futures are polled through `&pin mut` refere
 
 ### Other features
 
-- **Trait laws**: A handwritten `PartialEq` or `Ord` impl has to prove that it's lawful, for example that its order is transitive. Its specification goes in `specs/Impls.antt` and its proofs go in `proofs/Impls.antt`.
-- **Named impls**: A type can implement a trait in more than one way, since any crate can add [a named impl](../tests/programs/orders/README.md) such as `impl Ord for Point as ByX`.
-- **Closure contracts**: Closures have contracts too, so calling an `F: Fn(u8)` means proving its `requires`. Add an `F: Unconditional` bound to only accept closures that can always be called.
-- **Unsafe code**: `unsafe` marks the places where the borrow checker isn't enough, so we prove safety in the logic instead.
-- **Inline assembly**: [An `asm fn`](../logic/assembly/README.md) contains machine code that is verified against its contract.
-- **Borrow checking**: [The borrow checker](../compiler/borrowck/README.md) tracks loans separately along each path, so returning a borrow in one branch doesn't block the others.
+- **Scoped cleanup (`do ... finally`)**: `do { body } finally { cleanup }` runs `cleanup` on every exit from `body`, including `return`, `break`, `continue`, `?`, and `.await` cancellation, and works with linear types.
+- **Linear async futures & negative auto-traits**: `#[linear] async fn` produces a linear future that can hold linear values across `.await`, and `impl !Send` / `impl !Sync` / `impl !Unpin` opt types out cleanly.
+- **Trait laws & named impls**: A handwritten `PartialEq` or `Ord` impl has to prove that it's lawful (`specs/Impls.antt` and `proofs/Impls.antt`). Any crate can add [a named impl](../tests/programs/orders/README.md) such as `impl Ord for Point as ByX`, and structs can key invariants on a bound with `#[keyed_by(Trait)]`.
+- **Ghost state & keyed interior mutability**: [`std::algebra`](../library/core/src/algebra.rt) gives zero-cost user-defined PCM ghost state in safe code; `KeyedCell`, `KeyedOnce`, `KeyedMutex`, `Seen`, and `Brand` preserve keys and runtime-chosen invariants where plain `Cell` and `Mutex` are opaque.
+- **Safe uninitialized memory & arenas**: `std::slot::{Slot, Slots, with_slots}`, `alloc::Gap`, and [`arena::Arena`](../library/arena/README.md) support verified custom containers and lock-free bump allocation without `unsafe`.
+- **Closure contracts & declarative derives**: Closures have contracts too (add `F: Unconditional` to require no `requires`), and `macro_rules!` supports [declarative `#[derive(...)]` rules](MACROS.md#declarative-derive-macros).
+- **Unsafe code & verified assembly**: `unsafe` marks where safety is proved in separation logic, and [an `asm fn`](../logic/assembly/README.md) verifies AVX2/AVX-512 machine code against its contract.
+- **Borrow checking & tooling**: [The borrow checker](../compiler/borrowck/README.md) tracks loans path by path; [`rattle/tools/`](../tools) ships a formally verified formatter (`format`), static stack verifier (`stack-depth`), multi-threaded profiler (`tracer`), and O3 DWARF injector (`frames`).
 
-See the READMEs for [`core`](../library/core/README.md) and [`std`](../library/std/README.md) to learn about the standard library.
+See the READMEs for [`core`](../library/core/README.md), [`alloc`](../library/alloc/README.md), [`std`](../library/std/README.md), [`arena`](../library/arena/README.md), [`bump`](../library/bump/README.md), [`heap`](../library/heap/README.md), [`os`](../library/os/README.md), [`access`](../library/access/README.md), and [`global`](../library/global/README.md), and [the reference](REFERENCE.md) for the full feature list.
 
 ## What is missing
 
-- **Language features**: There is no `static mut`, `union`, `repr(packed)`, `repr(C)` on enums, `asm!`, `core::arch` or `include_bytes!`. We also don't have procedural macros, build scripts or a package manager.
-- **A full standard library**: The library has most of the usual types, but it lacks their rarer methods and can't start a process. `os::linux` only has some system calls, and it doesn't have `mmap` or `io_uring`.
+- **Language features**: There is no `static mut`, `union`, `repr(packed)`, `repr(C)` or 128-bit `repr` on enums, `asm!`, `core::arch` or `include_bytes!`. We also don't have procedural macros (though `macro_rules!` supports [declarative derives](MACROS.md#declarative-derive-macros)), build scripts or a package manager.
+- **A full standard library**: The library has most of the usual types, including verified `try_*` fallible collection methods, correctly-rounded `f64::*_nearest` and `Simd::*_faithful` math, and ~292 verified Linux syscall wrappers in `os::linux` (plus vectored/cmsg I/O in `std::io` and anonymous page mapping via `core::operations::{map_pages, unmap_pages, remap_pages}`), but it lacks rarer methods, can't start a process, and does not yet expose raw `mmap`, `mprotect`, `sigaltstack` or `io_uring`.
 - **Library contracts**: All but a few modules of the library are proven safe, but most of it doesn't have functional contracts yet. For example, you can't prove anything that depends on what some iterators yield.
 - **Verified FFI**: Calling [a foreign function](../compiler/backend/abi/ffi/README.md#with-a-verdict) takes its contract as an axiom, and no theorem covers the resulting executable. A program that foreign code calls into needs `proved = False`.
 - **Complete proof generation**: The compiler can't generate proofs for [some safe code](../compiler/proving/proof-terms/README.md#what-is-unsupported), and for some valid functions it generates a proof that doesn't check. Very large functions can also exceed AnTT's step limit, which `--//bazel:max_proof_steps` raises.

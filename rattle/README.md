@@ -72,6 +72,14 @@ bazel test --define checked=off //...              # tests, and proofs of the lo
 bazel test //compiler:proved //compiler:verdicts   # the compiler's own proofs
 ```
 
+Each proof step removes its temporary AnTT cache by default. To [recheck a verdict](bootstrap/recheck/README.md),
+build with `--//bazel:keep_proof_caches=true` from the start. After upgrading or switching back
+to the default, run `bazel clean` once to reclaim old `*.cache` directories under `bazel-bin`.
+A sandboxed step cannot see those old outputs to remove them.
+
+Keep Bazel's default output root under `~/.cache/bazel` so host cleanup can manage it.
+Avoid directing Bazel to a separate output root under `/tmp` for each checkout.
+
 The `rattle` executable checks these proofs itself, and it is not verified since it links AnTT and musl. You can [recheck the backend's proofs](bootstrap/recheck/README.md) with AnTT alone.
 
 ## Layout

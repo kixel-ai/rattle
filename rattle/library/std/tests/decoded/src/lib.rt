@@ -1,0 +1,107 @@
+// Copyright 2026 The Rattle contributors
+// SPDX-License-Identifier: Apache-2.0
+
+//! What a proof can learn from bytes and C strings that are read as text, and from a string's capacity.
+
+#![targets("x86_64-linux")]
+
+use std::borrow::Cow;
+use std::ffi::{CString, RefCStr};
+
+ghost { from Rattle.core.specs.Text.Utf8 use IsUtf8 };
+ghost { from Rattle.core.specs.Text.Utf8Chunks use IsLossy };
+ghost { from Rattle.core.specs.Text.Utf8Error use IsError };
+
+/// Bytes that are UTF-8 already are lent and not copied.
+pub fn is_lent(bytes: &[u8]) -> bool
+    requires { IsUtf8 bytes.now }
+    ensures { result ≡ true }
+{
+    matches!(String::from_utf8_lossy(bytes), Cow::Borrowed(_))
+}
+
+pub fn as_text(bytes: &[u8]) -> String
+    ensures valid { IsUtf8 bytes.now → result ≡ bytes.now }
+    ensures marked { ¬ (IsUtf8 bytes.now) → IsLossy bytes.now result }
+{
+    String::from_utf8_lossy(bytes).into_owned()
+}
+
+pub fn from_c(text: RefCStr<'_>) -> Result<&str, (usize, Option<usize>)>
+    ensures {
+        elim result [
+          | Ok it ↦ it.now ++ [ 0 ] ≡ text.now
+          | Err at ↦ (bytes : List ℕ) × (bytes ++ [ 0 ] ≡ text.now)
+              × ¬ (IsUtf8 bytes) × IsError bytes at.0 at.1
+        ]
+    }
+{
+    match text.to_str() {
+        Ok(s) => Ok(s),
+        Err(e) => Err((e.valid_up_to(), e.error_len())),
+    }
+}
+
+/// On failure a caller recovers the original C string and the location of the bad bytes.
+pub fn owned_from_c(text: CString) -> Result<String, (CString, usize, Option<usize>)>
+    ensures {
+        elim result [
+          | Ok it ↦ it ++ [ 0 ] ≡ text
+          | Err back ↦ (back.0 ≡ text) × (bytes : List ℕ) × (bytes ++ [ 0 ] ≡ text)
+              × ¬ (IsUtf8 bytes) × IsError bytes back.1 back.2
+        ]
+    }
+{
+    match text.into_string() {
+        Ok(s) => Ok(s),
+        Err(error) => {
+            let e = error.utf8_error();
+            Err((error.into_cstring(), e.valid_up_to(), e.error_len()))
+        }
+    }
+}
+
+pub fn has_room(text: &String) -> bool
+    ensures { result ≡ true }
+{
+    text.len() <= text.capacity()
+}
+
+ghost { from Rattle.core.specs.Text.Utf16 use decode, paired, replaced };
+ghost { from Rattle.std.specs.Borrow use IsMarked };
+
+pub fn strict(units: &[u16]) -> Option<String>
+    ensures { result ≡ paired (decode units.now) }
+{
+    String::from_utf16(units).ok()
+}
+
+pub fn lossy(units: &[u16]) -> String
+    ensures { result ≡ replaced (decode units.now) }
+{
+    String::from_utf16_lossy(units)
+}
+
+pub fn c_lossy(text: RefCStr<'_>) -> std::borrow::CowStr<'_>
+    ensures { (bytes : List ℕ) × (bytes ++ [ 0 ] ≡ text.now) × IsMarked bytes result }
+{
+    text.to_string_lossy()
+}
+
+pub fn os_lossy(text: &std::ffi::OsStr) -> std::borrow::CowStr<'_>
+    ensures { IsMarked text.bytes.now result }
+{
+    text.to_string_lossy()
+}
+
+pub fn room(text: &String) -> usize
+    ensures { length text.now ≤ result × 2 * result < 2 ^ usize_bits }
+{
+    text.capacity()
+}
+
+pub fn os_room(text: &std::ffi::OsString) -> usize
+    ensures { length text.now ≤ result × 2 * result < 2 ^ usize_bits }
+{
+    text.capacity()
+}

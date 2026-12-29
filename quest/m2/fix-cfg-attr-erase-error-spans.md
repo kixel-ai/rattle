@@ -37,7 +37,7 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ plan this `[S]` `m2` quest to 
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/69
+- [#69](https://github.com/kixel-ai/rattle/issues/69)
 
 ## Hosts
 

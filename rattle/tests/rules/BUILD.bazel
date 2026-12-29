@@ -3,7 +3,7 @@
 
 load("//bazel:rules.bzl", "rattle_binary", "rattle_library", "rattle_test")
 load("//tests:defs.bzl", "theorem_test")
-load(":defs.bzl", "proves_test")
+load(":defs.bzl", "proves_test", "with_notes_test", "without_notes_test")
 
 rattle_library(name = "below")
 
@@ -81,3 +81,17 @@ proves_test(
     proves = BELOW + [":proved_library"],
     target = ":theorem",
 )
+
+[
+    test(
+        name = target + "_" + mode + "_test",
+        steps = steps,
+        target_under_test = ":" + target,
+    )
+    for target, steps in [
+        ("unproved_o3", ["RattleObject", "RattleBuild"]),
+        ("proved_binary", ["RattleObject", "RattleVerdict"]),
+        ("proved_foreign", ["RattleVerdict"]),
+    ]
+    for mode, test in [("with_notes", with_notes_test), ("without_notes", without_notes_test)]
+]

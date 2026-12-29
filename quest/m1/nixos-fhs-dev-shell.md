@@ -21,7 +21,7 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ add a tracked root `flake.nix`
 - **Preserve host Cargo config, `/etc/bazel.bazelrc`, and canonical Bazel roots:**
   - Do **not** set a private `CARGO_HOME`, override `HOME`, or strip `RUSTC_WRAPPER` inside `rattle-fhs`, so host `~/.cargo/config.toml` (`mbx`, `incremental = false`, `debug = false`, `BASH_ENV = ""`) works automatically inside FHS.
   - Expose `/etc/bazel.bazelrc` inside the FHS mount namespace (explicitly bind `/etc/bazel.bazelrc` / resolved `/etc/static/bazel.bazelrc` when present on the host) so host Bazel startup options (`startup --max_idle_secs=300`) remain active.
-  - Keep Bazel's canonical user output root (`~/.cache/bazel`, aligned with [`/quest/m1/bound-bazel-output-footprint.md`](/quest/m1/bound-bazel-output-footprint.md)) — never pass `--output_user_root=<worktree>/.tmp/bazel*`.
+  - Keep Bazel's canonical user output root (`~/.cache/bazel`, aligned with [`/quest/m1/bound-bazel-output-footprint.md`](https://github.com/kixel-ai/rattle/issues/60)) — never pass `--output_user_root=<worktree>/.tmp/bazel*`.
   - Validate Bazel execution inside `rattle-fhs` with [`rattle/.bazelrc`](/rattle/.bazelrc#L5) (`--incompatible_strict_action_env`) and `bwrap` user namespaces on NixOS (`azure-x64`): confirm whether Bazel's `linux-sandbox` nests cleanly inside `buildFHSEnv` and handle any namespace/mount constraint cleanly inside `rattle-fhs` without weakening non-NixOS behavior.
 - **`quest.toml` integration and documentation:**
   - Wire [`quest.toml`](/quest.toml) tasks so on NixOS (`/etc/NIXOS` present and `RATTLE_IN_FHS` unset), tasks that need FHS (`rattle-proofs`, `reference-check`, `bootstrap-static`, and `antt-tests` as needed) execute transparently through `rattle-fhs` when on `PATH`, else fall back to `nix run .#fhs -- ...` (failing loud with a clear hint if neither `rattle-fhs` nor `nix` is available), while remaining a direct host pass-through on non-NixOS Linux (`desktop`, `fedora`) and macOS (`mini`). Keep `quest.toml` `nix = false` (or update carefully only for tasks verified under `nix develop` + `quest test` without breaking non-Nix hosts), add `flake.nix` and `flake.lock` to the `paths` of at least one fast FHS-exercising task (e.g. `bootstrap-static` or a lightweight FHS smoke gate) so future flake updates cannot land untested, and update [`quest.toml`](/quest.toml#L2)'s header comment to document the canonical flake/FHS behavior.
@@ -32,12 +32,12 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ add a tracked root `flake.nix`
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/71
+- [#71](https://github.com/kixel-ai/rattle/issues/71)
 
 ## Related
 
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` also touches `quest.toml` and `rattle/.bazelrc`
-- [Bound Bazel output base footprint and avoid custom /tmp output roots](/quest/m1/bound-bazel-output-footprint.md) - canonical Bazel output-base rules (`#60`)
+- [Bound Bazel output base footprint and avoid custom /tmp output roots](https://github.com/kixel-ai/rattle/issues/60) - canonical Bazel output-base rules (`#60`)
 - [Eliminate redundant Cargo/AnTT builds in quest.toml and share build/rattle across worktrees](/quest/m1/fast-quest-gates-and-shared-rattle-cache.md) - also updates `quest.toml` task definitions
 
 ## Hosts

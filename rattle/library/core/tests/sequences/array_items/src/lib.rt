@@ -11,6 +11,26 @@ pub fn ends(items: [u8; 3]) -> (Option<u8>, Option<u8>, usize)
     (rest.next(), rest.next_back(), rest.len())
 }
 
+pub fn empty_hint(items: [u8; 0]) -> (usize, Option<usize>)
+    ensures { result ≡ (0, Some 0) }
+{
+    items.into_iter().size_hint()
+}
+
+pub fn initial_hint<const N: usize>(items: [u8; N]) -> (usize, Option<usize>)
+    ensures { result ≡ (N, Some N) }
+{
+    items.into_iter().size_hint()
+}
+
+pub fn hint_after_next(a: u8, b: u8, c: u8) -> (usize, Option<usize>)
+    ensures { result ≡ (2, Some 2) }
+{
+    let mut rest = [a, b, c].into_iter();
+    rest.next();
+    rest.size_hint()
+}
+
 pub fn first<T: Drop>(items: [T; 1]) -> T
     ensures { items ≡ [ result ] }
 {
@@ -31,4 +51,20 @@ pub fn cleared(items: &mut [u8; 2])
     let [first, second] = items.each_mut();
     *first = *second;
     *second = 0;
+}
+
+pub fn without_first(items: [u8; 3]) -> usize
+    ensures { result ≡ 2 }
+{
+    let mut rest = items.into_iter();
+    let _first = rest.next();
+    rest.as_slice().len()
+}
+
+pub fn first_overwritten(items: [u8; 2]) -> Option<u8>
+    ensures { result ≡ Some 9 }
+{
+    let mut rest = items.into_iter();
+    rest.as_mut_slice()[0] = 9;
+    rest.next()
 }

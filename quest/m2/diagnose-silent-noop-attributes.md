@@ -4,11 +4,11 @@
 
 Eliminate silent attribute no-ops in native `.rt` crates by enforcing `#[must_use]` on discarded non-`()` expressions, rejecting `#[linear]` on non-`async` functions and unsupported `#[track_caller]` placements in native `.rt` (while preserving `.rs` dialect compatibility), and plumbing closure `#[cold]`/`#[inline]` hints through proved `syntax/src/parser/hints.rt` instead of discarding them at parse time.
 
-Non-goals: rejecting `#[must_use]` altogether or rejecting closure `#[inline]`/`#[cold]` hints in native `.rt`, breaking `.rs` dialect attribute tolerance, implementing `#[macro_derive]` cross-crate contracts or selective `#[derive_where]`/`f-defaults` (dropped from `#93`), or changing `async fn` contract clauses (tracked in sibling quests under `https://github.com/kixel-ai/rattle/issues/93`).
+Non-goals: rejecting `#[must_use]` altogether or rejecting closure `#[inline]`/`#[cold]` hints in native `.rt`, breaking `.rs` dialect attribute tolerance, implementing `#[macro_derive]` cross-crate contracts or selective `#[derive_where]`/`f-defaults` (dropped from `#93`), or adding `async fn` IO/trait/clause machinery (dropped on 2026-12-29 per `rattle2/VISION.md`'s sans-IO direction).
 
 ## Plan
 
-Decided 2026-12-28 (maintainer, `/quest-import` `#93`): ✅ split `https://github.com/kixel-ai/rattle/issues/93` into three `m2` quests (`diagnose-silent-noop-attributes`, `async-fn-limits-ghosts-and-linear-blocks`, and the `[L]` `async fn` `io`/trait contract quest tracked by `#93`), fold `PollFn` into [`stdlib-io-time-pipe-signal-contracts.md`](/quest/m4/stdlib-io-time-pipe-signal-contracts.md), and drop `Pending` (already handled in PR `#32`) and Group 3 (`#[macro_derive]` cross-crate contracts weakens auditability and contradicts `quest/README.md` deferrals; selective `#[derive_where]` deferred Dec 28; `f-defaults` low ROI).
+Decided 2026-12-28 (maintainer, `/quest-import` `#93`), amended 2026-12-29 (maintainer, `/quest-plan`): ✅ keep this `[M]` `m2` quest as the sole `## Closes` owner of [#93](https://github.com/kixel-ai/rattle/issues/93) (with `PollFn` in [`/quest/m4/stdlib-io-time-pipe-signal-contracts.md`](/quest/m4/stdlib-io-time-pipe-signal-contracts.md) and `Pending` already shipped in PR `#32`), dropping the two `async fn` quests (`async-fn-io-and-trait-contracts.md` / PR `#98` and `async-fn-limits-ghosts-and-linear-blocks.md`) to avoid permanent 5-`stated_logic`-library TCB complexity for a concurrency model `rattle2/VISION.md` replaces with single-owner sans-IO engines (rejected: carrying 5 `stated_logic` libraries of `async fn` IO/trait machinery with zero downstream callers; dropping silent no-op attribute diagnostics).
 Decided 2026-12-28 (maintainer, `/quest-import` `#93`): ✅ enforce `#[must_use]` on discarded non-`()` expressions (keeping existing valid uses in-tree), reject `#[linear]` on non-`async` `fn` and unsupported `#[track_caller]` placements in native `.rt` (preserving `.rs` dialect compatibility), and wire closure `#[cold]`/`#[inline]` hints through proved `syntax/src/parser/hints.rt` instead of silently discarding them (rejected: rejecting closure hints in native `.rt`; rejecting `#[must_use]` altogether).
 
 - **Reject `#[linear]` on non-`async` functions:**
@@ -27,10 +27,13 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#93`): ✅ enforce `#[must_use]
   - Add negative compile tests for invalid `#[linear]`, unsupported `#[track_caller]` placements, and discarded `#[must_use]` calls/values, plus positive tests for closure `#[cold]`/`#[inline]` preservation and `.rs` dialect compatibility.
   - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`) and prove `//library/{core,os,access,heap,global,alloc,std}`, `//compiler:proved`, and `//compiler:verdicts` with zero new axioms.
 
+## Closes
+
+- [#93](https://github.com/kixel-ai/rattle/issues/93)
+
 ## Related
 
-- [#93](https://github.com/kixel-ai/rattle/issues/93) - parent issue (owned by the sibling `[L]` `async fn` `io`/trait contract quest)
-- [Support limited_to and ghost parameters on async fn and #[linear] async blocks](/quest/m2/async-fn-limits-ghosts-and-linear-blocks.md) - sibling `m2` quest split from `#93`
+- [Complete Instant::try_now, env::try_args, pipe, Signals::try_wait, and PollFn contracts](/quest/m4/stdlib-io-time-pipe-signal-contracts.md) - covers the `PollFn` `ghost reaches` item from `#93`
 - [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](/quest/m2/fail-closed-rattle-cli-and-tracking.md) - complementary fail-closed compiler diagnostics
 
 ## Hosts

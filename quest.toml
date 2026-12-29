@@ -209,6 +209,5 @@ if ! diff -u "$work/expected-logic" "$work/actual-logic"; then
   exit 1
 fi
 cd rattle
-bazel --batch --local_ram_resources="$(bazel/local-ram-resources.sh)" build //library/core //library/os //library/access //library/heap //library/global //library/alloc //library/std
-bazel --batch --local_ram_resources="$(bazel/local-ram-resources.sh)" test //compiler:proved //compiler:verdicts
+bazel --batch test --local_resources=memory="$(bazel/local-ram-resources.sh)" //library/core //library/os //library/access //library/heap //library/global //library/alloc //library/std //compiler:proved //compiler:verdicts
 '''

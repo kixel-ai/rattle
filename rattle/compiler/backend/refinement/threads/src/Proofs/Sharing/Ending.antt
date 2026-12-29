@@ -90,7 +90,8 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
             ≡ some (free_thread_local pointer size) =
           elim (block_cases before.memory block) [
             | inl (found, _) ↦
-                ap (λ option. bind option (cleanup id block)) found ∙ choose_grind_qf only (uses, is_one)
+                ap (λ option. bind option (cleanup id block)) found
+                ∙ choose_grind_qf only (uses, is_one)
             | inr (_, unknown, _) ↦
                 absurd (false≢true (sym (ap (uses_region build id own.region) unknown) ∙ uses))
           ] in

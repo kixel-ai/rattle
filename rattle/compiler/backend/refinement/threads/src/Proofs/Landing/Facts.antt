@@ -225,11 +225,12 @@ mod _ {A B : Type 0} (f : A → B) where
         × (map f newer ≡ back)
   map_around [] [] _ _ same = absurd grind_qf
   map_around [] (_ ∷ _) _ _ same = absurd grind_qf
-  map_around (first ∷ rest) [] _ _ same = ([], first, rest, refl, refl, choose_grind_qf, choose_grind_qf)
+  map_around (first ∷ rest) [] _ _ same =
+      ([], first, rest, refl, refl, choose_grind_qf, choose_grind_qf)
   map_around (first ∷ rest) (head ∷ front) b back same =
       let found = map_around rest front b back choose_grind_qf in
-      (first ∷ found.0, found.1, found.2, ap (first ∷◌) found.3, choose_grind_qf only (same, found.4),
-        found.5, found.6)
+      (first ∷ found.0, found.1, found.2, ap (first ∷◌) found.3,
+        choose_grind_qf only (same, found.4), found.5, found.6)
 
   pub any_among : (test : B → Bool) (list : List A)
       → any test (map f list) ≡ true

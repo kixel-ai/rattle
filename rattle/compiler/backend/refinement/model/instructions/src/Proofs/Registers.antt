@@ -107,7 +107,8 @@ mod _ {view : View} {env : Environment} {core : Core view.isa} {pc : ℕ} {regs 
       → (value : Bits 64) → toNat value ≡ new
       → Represents view env (set_gpr core n new) pc (with_gpr regs register value) memory
   unfolding fixed_part update
-  Represents-with_gpr {n} {new} {register} represents is_register value is_new = choose_assumption agrees
+  Represents-with_gpr {n} {new} {register} represents is_register value is_new =
+      choose_assumption agrees
     where
       agrees : (other : ℕ)
           → other < 16

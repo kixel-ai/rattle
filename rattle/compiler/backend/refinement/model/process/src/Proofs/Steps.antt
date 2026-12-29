@@ -105,7 +105,8 @@ mod _ (allocator : Allocator) (scope : Scope) (isa : Isa) (host : UserConfig) wh
       → UserStep isa host (kernel allocator scope) machine index old label new memory
       → MayGoOn new
   after_UserStep (UserStep.commit _) = tt
-  after_UserStep _ = first_of (choose_assumption tt, choose_search (entries_are_answerable allocator scope))
+  after_UserStep _ =
+      first_of (choose_assumption tt, choose_search (entries_are_answerable allocator scope))
 
   after_KernelAnswer :
       {before : UserMachine interface State} {index : ℕ} {asked : KernelReq interface State}

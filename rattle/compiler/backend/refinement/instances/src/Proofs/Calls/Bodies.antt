@@ -128,7 +128,8 @@ mod _ (may_call : (name : String) → Bool) where
   loads :
       (context : Context) (ty : Ty) (held : Held) → Keeps may_call (load_constant context ty held)
   loads _ _ (by_table _) = returns _
-  loads context ty (by_static _) = choose_search (then, triggers, acts, of_load may_call context ty, refl)
+  loads context ty (by_static _) =
+      choose_search (then, triggers, acts, of_load may_call context ty, refl)
 
   goes_on : (rest : Locals → Tree (Op ⊕ Call) Flow)
       → ((locals : Locals) → Keeps may_call (rest locals))

@@ -197,7 +197,8 @@ first_more : (count : ℕ) (locals : Locals) (value : Value)
     → locals count ≡ some value
     → (x : Local) → only_first (suc count) locals x ≡ update (only_first count locals) count value x
 first_more count locals value found x =
-    choose_grind_qf (ltb-eq-true_iff x count, ltb-eq-true_iff x (suc count), eqb-eq-true_iff x count)
+    choose_grind_qf
+      (ltb-eq-true_iff x count, ltb-eq-true_iff x (suc count), eqb-eq-true_iff x count)
 
 first_all : (count : ℕ) (locals : Locals)
     → ((i : ℕ) → locals (count + i) ≡ none)

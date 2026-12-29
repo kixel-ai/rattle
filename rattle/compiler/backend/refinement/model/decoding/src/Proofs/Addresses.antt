@@ -103,8 +103,8 @@ mod _ (cpu : CpuModel) (has_apx : Bool) (head : Head) (modrm : Byte) (ordinary :
         ≡ some (displacement, rest)
       → Reads bytes (address_parts head modrm false modrm displacement) rest
   reads_without_sib bytes =
-      finds_without_sib cpu has_apx head modrm (choose_grind_qf only ordinary) _ (λ _. refl) is_memory
-        unused bytes
+      finds_without_sib cpu has_apx head modrm (choose_grind_qf only ordinary) _ (λ _. refl)
+        is_memory unused bytes
 
   pub reads_with_sib : (sib : Byte) (bytes : List Byte) {displacement : Bits 64} {rest : List Byte}
       → (rmOf modrm == 4) ≡ true
@@ -112,5 +112,5 @@ mod _ (cpu : CpuModel) (has_apx : Bool) (head : Head) (modrm : Byte) (ordinary :
         ≡ some (displacement, rest)
       → Reads (sib ∷ bytes) (address_parts head modrm true sib displacement) rest
   reads_with_sib sib bytes =
-      finds_with_sib cpu has_apx head modrm (choose_grind_qf only ordinary) _ (λ _. refl) is_memory unused
-        sib bytes
+      finds_with_sib cpu has_apx head modrm (choose_grind_qf only ordinary) _ (λ _. refl) is_memory
+        unused sib bytes

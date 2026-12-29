@@ -31,7 +31,8 @@ mod _ {X : Type 0} (keeps : ℕ → Bool) where
           → with_id (only keeps rest) id ≡ cond (keeps id) (with_id rest id) none
           → with_id (only keeps (item ∷ rest)) id ≡ cond (keeps id) (with_id (item ∷ rest) id) none
       by_tests true true p q _ =
-          let is = ap keeps (sym ((eqb-eq-true_iff item.0 id).0 q)) ∙ p in choose_grind_qf only (p, q, is)
+          let is = ap keeps (sym ((eqb-eq-true_iff item.0 id).0 q)) ∙ p in
+          choose_grind_qf only (p, q, is)
       by_tests false true p q later =
           let is = ap keeps (sym ((eqb-eq-true_iff item.0 id).0 q)) ∙ p in
           choose_grind_qf only (p, q, is, later)

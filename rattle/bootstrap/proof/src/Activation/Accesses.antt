@@ -443,7 +443,8 @@ mod _ {linked : Linked} {this : Activation linked} (h : Heap) (s : Core) {scope 
         catches_up = λ new stands elsewhere.
             let between : ℕ → ℕ = λ a. cond (in_range part a) (s.bytes a) (new a) in
             let scratched =
-              with_scratch frame well_formed between λ a. choose_grind_qf only (elsewhere a, same) in
+              with_scratch frame well_formed between
+                λ a. choose_grind_qf only (elsewhere a, same) in
             let (in_frame, grows, _) =
               frame_after_store scratched.is_laid_out.in_frame well_formed pointer size align
                 encoded memory new is_shared is_positive stores
@@ -486,7 +487,8 @@ mod _ {linked : Linked} {this : Activation linked} (h : Heap) (s : Core) {scope 
               keeps_bytes = λ _. refl;
               keeps_touched = still_touched _ h.touched;
               catches_up = λ new _ elsewhere.
-                  with_scratch frame well_formed new λ a. choose_grind_qf only (elsewhere a, is_empty);
+                  with_scratch frame well_formed new
+                    λ a. choose_grind_qf only (elsewhere a, is_empty);
             }))
         λ is_not. has_stored encoded memory (grind_qf only is_not) stores
 

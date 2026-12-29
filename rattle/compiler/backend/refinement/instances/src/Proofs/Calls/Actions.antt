@@ -231,7 +231,8 @@ mod _ (may_call : (name : String) → Bool) where
       of_rvalue (Mir.extract _ _ _) _ = tested _ grind_qf
       of_rvalue (Mir.variant_of _) _ = tested _ grind_qf
       of_rvalue _ _ =
-          choose_search (then, of_mode, of_mode Mir.any_nan, of_layout, either, at_once, refl) depth 10
+          choose_search (then, of_mode, of_mode Mir.any_nan, of_layout, either, at_once, refl) depth
+            10
 
   on_lanes : (it : Rvalue) → works_on_lanes it ≡ true → rvalue_calls_only may_call it ≡ true
   on_lanes _ works = grind_qf only works
@@ -269,7 +270,8 @@ mod _ (may_call : (name : String) → Bool) where
         choose_search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.swizzle _ _ _) =
         choose_search (of_build, then, either, at_once, nothing, refl) depth 10
-    of_plan (VectorOp.to_bools _) = choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+    of_plan (VectorOp.to_bools _) =
+        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.masked_load _ _ _) =
         choose_search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.gather _ _ _) =

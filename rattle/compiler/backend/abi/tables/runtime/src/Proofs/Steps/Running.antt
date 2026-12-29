@@ -456,7 +456,8 @@ mod _ (caller : Caller) (table : Table) where
                                   (with_scratch caller 0
                                     (max (memory.scratch_word 0) (word / depth_unit))
                                     (with_tables memory tables))
-                                  (λ depth. result depth _ (settled part.settles depth) ∙ choose_grind_qf)
+                                  (λ depth.
+                                    result depth _ (settled part.settles depth) ∙ choose_grind_qf)
                                   part.is_shallow
                                   (grown caller (unchanged caller memory later.is_cache) grows)
                                   (ap tables.view.table_at (

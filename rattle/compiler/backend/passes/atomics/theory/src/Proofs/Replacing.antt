@@ -678,7 +678,8 @@ mod _ (scene : Scene) where
                             (ap (λ a. run_rvalue (target scene) rvalue a >>= finishing scene)
                               (rw (points, it.is_read, atomic_as scene, small, can, passes))))
                         λ fails. stop (rw (points, it.is_read, atomic_as scene, small, can, fails)))
-                    λ fails. stop (choose_grind_qf only (points, atomic_as scene, small, can, fails)))
+                    λ fails.
+                      stop (choose_grind_qf only (points, atomic_as scene, small, can, fails)))
                 λ cannot. stop (choose_grind_qf only (points, atomic_as scene, small, cannot)))
             λ large. stop (choose_grind_qf only (points, atomic_as scene, large))
 

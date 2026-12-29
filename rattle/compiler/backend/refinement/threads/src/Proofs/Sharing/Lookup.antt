@@ -83,8 +83,8 @@ pub find_cases : (test : Block → Bool)
 find_cases test fails [] _ = inr (refl, λ index. ap test (block_past [] index omega) ∙ fails)
 find_cases test fails (head ∷ rest) first =
     let at_head = block_found_at (head ∷ rest) 0 refl in
-    let at_rest : (index : ℕ) → block_at (head ∷ rest) (suc index) ≡ block_at rest index =
-      λ index. choose_grind_qf only (block_cases (head ∷ rest) (suc index), block_cases rest index) in
+    let at_rest : (index : ℕ) → block_at (head ∷ rest) (suc index) ≡ block_at rest index = λ index.
+      choose_grind_qf only (block_cases (head ∷ rest) (suc index), block_cases rest index) in
     let picks : (passes : Bool)
         → test head ≡ passes
         → find_block test first (head ∷ rest)

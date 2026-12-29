@@ -578,7 +578,8 @@ mod _ {memory : Memory} {pointer : Pointer} {size : ℕ} {id : BlockId}
                   λ i. cond (is_load i) (store_bytes memory pointer size size new) (done memory);
             alike = alike_itself memory;
             has_word = λ address inside.
-                let nothing : written little_endian o size old ≡ none = choose_grind_qf only is_load in
+                let nothing : written little_endian o size old ≡ none =
+                  choose_grind_qf only is_load in
                 sym (
                   word_in_at (range pointer.address size) (block_at memory id).contents address
                     inside)

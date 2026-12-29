@@ -432,7 +432,8 @@ mod _ (it : Activation) (labels : Label → ℕ) (frame count : ℕ) (variables 
                   cond small (move (temporary (length values)) (immediate n))
                     (move_large (temporary (length values)) n)))
                 Next now) [
-                  | true ↦ λ is_small. done n _ means (choose_grind_qf only is_small) (pushing has n)
+                  | true ↦
+                      λ is_small. done n _ means (choose_grind_qf only is_small) (pushing has n)
                   | false ↦ λ _ fits. done n _ means fits (pushing has n)
                 ])
         refl

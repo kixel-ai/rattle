@@ -217,7 +217,7 @@ impl Search<'_, '_, '_> {
         if let Head::Proj(label) = self.head(x) {
             all.push((self.kid(x, 0), label, true));
         }
-        for it in self.users_of(x) {
+        for it in Vec::from_iter(self.users_of(x)) {
             if let Head::Rec(labels) = self.head(it) {
                 let ty = self.type_head(it);
                 let fields = self.fields(it).iter().zip(self.tc.m.terms.labels(labels));

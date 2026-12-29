@@ -5063,6 +5063,13 @@ peek b = b.n
 abbrev pub mk : ℕ → Box
 mk a = record { n = a }
 
+pub record Half : Type 0 where
+  pub shown : ℕ
+  n : ℕ
+
+abbrev pub half : ℕ → ℕ → Half
+half a b = record { shown = a; n = b }
+
 pub record Low : Type 0 where
   pub v : ℕ
   lt : v < 8
@@ -5080,17 +5087,20 @@ low a p = record { v = a; lt = p }
         "(a : ℕ) → a < 8 → Low",
         "(l : Low) → l.v < 8",
         "(a b : ℕ) → mk a ≡ mk b → a ≡ b",
+        "(a b c d : ℕ) → half a b ≡ half c d → b ≡ d",
     ];
     let proved = [
         "(p q : Box) → p ≡ q → peek p ≡ peek q",
         "(a b : ℕ) → a ≡ b → mk a ≡ mk b",
+        "(a b c d : ℕ) → half a b ≡ half c d → a ≡ c",
         "(p : Box) (a : ℕ) → p ≡ mk a → peek p ≡ a",
         "(a : ℕ) (p q : a < 8) (g : Low → ℕ) → g (low a p) ≡ g (low a q)",
     ];
-    let each = |(i, goal)| format!("g{i} : {goal}\ng{i} = grind le_prop\n\n");
+    // (`choose_grind`, so that none is refused for its data alone)
+    let each = |(i, goal)| format!("g{i} : {goal}\ng{i} = choose_grind le_prop\n\n");
     let goals = String::from_iter(refused.iter().chain(&proved).enumerate().map(each));
     let uses =
-        "mod Shut\nfrom scratch.Shut use Box, peek, mk, Low, low\nfrom native.Bridge use le_prop\n";
+        "mod Shut\nfrom scratch.Shut use Box, peek, mk, Half, half, Low, low\nfrom native.Bridge use le_prop\n";
     let text = format!("{uses}{HEAD}{goals}");
     let out = run("private", &[("Lib.antt", &text), ("Shut.antt", shut)]);
     let doc: serde_json::Value = serde_json::from_slice(&out.stdout).expect("stdout is JSON");
@@ -5101,6 +5111,47 @@ low a p = record { v = a; lt = p }
             .find(|d| d["name"] == format!("g{i}"))
             .expect(goal);
         assert_eq!(it["status"] == "admitted", i >= refused.len(), "{goal}");
+    }
+}
+
+/// `rw` writes no record anew that has a field private to another module: the text that it would leave holds that field.
+#[test]
+fn rw_writes_no_private_field() {
+    let shut = "from Prim.Native.Nat use ℕ
+
+pub record Half : Type 0 where
+  pub shown : ℕ
+  n : ℕ
+
+abbrev pub peek : Half → ℕ
+peek b = b.n
+
+abbrev pub half : ℕ → ℕ → Half
+half a b = record { shown = a; n = b }
+
+pub record Whole : Type 0 where
+  pub left : ℕ
+  pub right : ℕ
+";
+    let text = format!(
+        "mod Shut\nfrom scratch.Shut use Half, peek, half, Whole\n{HEAD}
+hidden : (P : Half → Type 0) (b : Half) (m : ℕ) → peek b ≡ m → P (half b.shown m) → P b\nhidden P b m e h = rw e h
+
+shown : (P : Half → Type 0) (b : Half) (m : ℕ) → b.shown ≡ m → P (half m (peek b)) → P b\nshown P b m e h = rw e h
+
+whole : (P : Whole → Type 0) (p : Whole) (m : ℕ) → p.left ≡ m → P (record {{ left = m; right = p.right }}) → P p\nwhole P p m e h = rw e h
+"
+    );
+    let out = run("rw-private", &[("Lib.antt", &text), ("Shut.antt", shut)]);
+    let doc: serde_json::Value = serde_json::from_slice(&out.stdout).expect("stdout is JSON");
+    let all = doc["declarations"].as_array().expect("declarations");
+    for (name, status) in [
+        ("hidden", "rejected"),
+        ("shown", "rejected"),
+        ("whole", "admitted"),
+    ] {
+        let it = all.iter().find(|d| d["name"] == name).expect(name);
+        assert_eq!(it["status"], status, "{it}");
     }
 }
 

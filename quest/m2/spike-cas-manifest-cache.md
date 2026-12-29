@@ -29,7 +29,6 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ run a time-boxed spike for a
 
 - [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](/quest/m2/antt-cache-soundness.md) - open PR `#45` closes immediate `F`-class cache bugs on the current format
 - [Harden AnTT deserialization, dependencies, symlink errors, and x86-run sandbox](/quest/m2/antt-deserialization-and-security-hardening.md) - open PR `#49` hardens current wire readers
-- [Bound Bazel output base footprint and avoid custom /tmp output roots](/quest/m1/bound-bazel-output-footprint.md) - Phase 1 Bazel-side dead `.cache` elision (`#60`)
 - [Add incremental per-function verdict caching for edited crates](/quest/m2/incremental-per-fn-verdicts.md) - direct consumer of canonical per-function manifest keys
 - [Spike resident query-driven proving server and unified JSON-RPC surface](/quest/m2/spike-resident-prover-server.md) - shares immutable CAS blobs in memory across crates
 

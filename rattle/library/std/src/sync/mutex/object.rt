@@ -96,8 +96,8 @@ pub struct MutexGuardDyn<'b, D> {
 }
 
 unsafe impl<'b, D> Owns for MutexGuardDyn<'b, D> {
-    ghost Value = { Unit };
-    ghost decode = { λ _ _. tt };
+    ghost Value = { Opaque };
+    ghost decode = { λ _ _. opaque_value };
     ghost definition = { specs.mutex.dyn_guard_definition Self-mir D-name lifetime-b };
 }
 

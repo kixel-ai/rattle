@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+
+load("//bazel:logic.bzl", "logic_test")
+load(":inputs.bzl", "inputs")
+
+inputs(
+    name = "library",
+    deps = [
+        "//library/core",
+        "//library/std",
+    ],
+)
+
+logic_test(
+    name = "opaque_test",
+    size = "large",
+    compiler = "//bazel:rattle",
+    data = [
+        ":library",
+        "//bazel:checked_linux_logic",
+        "//tests/prover:steps.sh",
+    ],
+    program = "opaque.sh",
+)

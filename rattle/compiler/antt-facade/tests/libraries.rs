@@ -228,3 +228,98 @@ fn only_bytes_are_computed() {
         assert!(computed(text).is_empty(), "{text}");
     }
 }
+
+#[test]
+fn opaque_comparisons_are_refused_even_from_cache() {
+    // Give the operators and carrier the same kernel names as in a Rattle check.
+    let run = |clause, at, spec| {
+        let mut project = Project::default();
+        project.add_files(&path("std"), files(&[
+            ("Lib.antt", "pub mod Path\npub mod Logic\n"),
+            ("Path.antt", "infix 4 ◌≡◌\nabbrev pub ◌≡◌ : {A : Type 0} → A → A → Type 0\na ≡ b = Id _ a b\n"),
+            ("Logic.antt", "infix 4 ◌≢◌\nabbrev pub ◌≢◌ : {A : Type 0} → A → A → Type 0\na ≢ b = ¬ (Id _ a b)\n"),
+        ]));
+        project.add_files(
+            &path("RattleGenerated"),
+            files(&[
+                ("Lib.antt", "pub mod Prelude\n"),
+                (
+                    "Prelude.antt",
+                    "pub from std.Path use ◌≡◌
+pub from std.Logic use ◌≢◌
+pub from Prim.Native.Nat use ℕ
+pub data Opaque : Type 0 where
+  opaque_value : Opaque
+abbrev pub Cell : Type 0
+Cell = Opaque
+abbrev pub Level : Type 0 → Type 0 → Type 0
+Level _ L = L
+pub record Source : Type 1 where
+  pub Value : Type 0
+  pub Hidden : Type 0
+abbrev pub source : Type 0 → Type 0 → Source
+source A B = record { Value = A; Hidden = B }
+pub record Counted : Type 0 where
+  pub id : ℕ
+  pub count : Cell
+pub data Wrap (A : Type 0) : Type 0 where
+  wrap : A → Wrap A
+",
+                ),
+            ]),
+        );
+        project.add_files(&path("Rattle.app.specs"), library(spec));
+        let mut module = Module::default();
+        module.open(path("RattleGenerated.Prelude"));
+        module.define(
+            "claim",
+            Term::Universe(0),
+            Term::snippet(clause, 0, at, ""),
+            false,
+            2,
+        );
+        project.add_module(&path("Claims"), module);
+        report(project)
+    };
+    for clause in [
+        "(x : Counted) → x.count ≡ x.count",
+        "(x : Counted) → x ≢ x",
+        "(x : Counted) → wrap x ≡ wrap x",
+        "(x : ℕ × Cell) → x ≡ x",
+        "let eq = ◌≡◌ in (x : Cell) → eq x x",
+        "(x : (source Cell ℕ).Value) → x ≡ x",
+        "let A = Cell in (x : A) → x ≡ x",
+        "let A = Cell in (x : A) → ◌≡◌ {A = A} x x",
+    ] {
+        for at in [3, 4] {
+            let r = run(clause, at, "");
+            assert!(!r.is_accepted(), "{clause}");
+            assert_eq!(r.error(0).location_id(), at, "{:?}", r.error(0));
+            assert!(
+                r.error(0).message().contains("containing `Opaque`"),
+                "{:?}",
+                r.error(0)
+            );
+        }
+    }
+    let spec = "from RattleGenerated.Prelude use Cell, ◌≡◌
+abbrev pub same : Cell → Cell → Type 0
+same a b = a ≡ b
+";
+    let named = run("(x : ℕ) → x ≡ x", 6, spec);
+    assert!(!named.is_accepted());
+    assert_eq!(named.error(0).location_id(), FIRST_FILE);
+    assert!(
+        named.error(0).message().contains("containing `Opaque`"),
+        "{:?}",
+        named.error(0)
+    );
+    for clause in [
+        "(x : Counted) → x.id ≡ x.id",
+        "(x : Level Cell ℕ) → x ≡ x",
+        "(x : (source ℕ Cell).Value) → x ≡ x",
+    ] {
+        let r = run(clause, 5, "");
+        assert!(r.is_accepted(), "{clause}: {:?}", r.error(0));
+    }
+}

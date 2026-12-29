@@ -15,8 +15,8 @@ pub struct TakeOnce<T> {
 }
 
 unsafe impl<T> Owns for TakeOnce<T> {
-    ghost Value = { Unit };
-    ghost decode = { λ _ _. tt };
+    ghost Value = { Opaque };
+    ghost decode = { λ _ _. opaque_value };
     ghost definition = { specs.taking.definition Self-mir T-name };
 }
 

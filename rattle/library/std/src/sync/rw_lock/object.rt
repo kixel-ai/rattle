@@ -108,8 +108,8 @@ pub struct RwLockReadGuardDyn<'b, D> {
 }
 
 unsafe impl<'b, D> Owns for RwLockReadGuardDyn<'b, D> {
-    ghost Value = { Unit };
-    ghost decode = { λ _ _. tt };
+    ghost Value = { Opaque };
+    ghost decode = { λ _ _. opaque_value };
     ghost definition = { specs.rw_lock.dyn_reader_definition Self-mir D-name lifetime-b };
 }
 
@@ -157,8 +157,8 @@ pub struct RwLockWriteGuardDyn<'b, D> {
 }
 
 unsafe impl<'b, D> Owns for RwLockWriteGuardDyn<'b, D> {
-    ghost Value = { Unit };
-    ghost decode = { λ _ _. tt };
+    ghost Value = { Opaque };
+    ghost decode = { λ _ _. opaque_value };
     ghost definition = { specs.rw_lock.dyn_writer_definition Self-mir D-name lifetime-b };
 }
 

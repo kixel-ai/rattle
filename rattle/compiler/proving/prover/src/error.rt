@@ -7,6 +7,7 @@ use crate::layers::Chain;
 use antt::Location;
 use base::{Diagnostics, ItemId, Name};
 use limits::CompilationConfig;
+use std::collections::BTreeSet;
 
 #[derive(Drop)]
 pub enum Error {
@@ -111,7 +112,19 @@ pub(crate) fn ill_formed() -> Vec<Error> {
 
 #[never_panics]
 pub fn from_antt(errors: Vec<antt::Error>) -> Vec<Error> {
-    errors.into_iter().map(Error::Antt).collect()
+    // A clause and the check of its translation have distinct AnTT location ids. Only
+    // here, after mapping both to the source, can we report the same rejection once.
+    let (mut seen, mut found) = (BTreeSet::new(), Vec::new());
+    for error in errors {
+        if let antt::Error::Rejected { location, message } = &error {
+            let span = location.span();
+            if !seen.insert(((location.file(), span.start()), (span.len(), message.clone()))) {
+                continue;
+            }
+        }
+        found.push(Error::Antt(error));
+    }
+    found
 }
 
 #[never_panics]

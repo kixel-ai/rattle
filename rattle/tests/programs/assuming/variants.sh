@@ -187,7 +187,7 @@ check_assuming() {
     local merging='exchange(&mut x, &mut y); let it = Counted { id: 1, count: core::cell::Cell::new(2) }; merge(&it, &it);'
     edit $source 'fn main' "$counted requires { a.now ≡ b.now }; } fn main"
     edit $source 'exchange(&mut x, &mut y);' "$merging"
-    fails assuming 'an axiom that compares cells' 'nothing inside a cell'
+    fails assuming 'an axiom that compares cells' 'containing `Opaque`'
 
     edit $source 'fn main' "$counted requires { a.now.id ≡ (b.now).id {- not a.now ≡ b.now -} }; } fn main"
     edit $source 'exchange(&mut x, &mut y);' "$merging"
@@ -196,14 +196,14 @@ check_assuming() {
 
     edit $source 'fn main' "$counted requires { Some a.now ≡ Some b.now }; } fn main"
     edit $source 'exchange(&mut x, &mut y);' "$merging"
-    fails assuming 'an axiom that compares cells under Some' 'nothing inside a cell'
+    fails assuming 'an axiom that compares cells under Some' 'containing `Opaque`'
 
     # The outer struct swaps its arguments.
     local nested='#[repr(C)] #[derive(Drop)] struct Two<A, B> { a: A, b: [B; 1] } #[repr(C)] #[derive(Drop)] struct Outer<A, B> { two: Two<B, A> } type It = Outer<core::cell::Cell<u32>, Two<u32, core::cell::Cell<u32>>>; unsafe extern "C" { #[total] #[link_name = "htons"] safe fn merge(p: &It, q: &It)'
     local nesting='exchange(&mut x, &mut y); let it = Outer { two: Two { a: Two { a: 1, b: [core::cell::Cell::new(2)] }, b: [core::cell::Cell::new(3)] } }; merge(&it, &it);'
     edit $source 'fn main' "$nested requires { p.now.two.b ≡ q.now.two.b }; } fn main"
     edit $source 'exchange(&mut x, &mut y);' "$nesting"
-    fails assuming 'an axiom that compares cells in a generic field' 'nothing inside a cell'
+    fails assuming 'an axiom that compares cells in a generic field' 'containing `Opaque`'
 
     edit $source 'fn main' "$nested requires { Some p.now.two.a.a ≡ Some q.now.two.a.a }; } fn main"
     edit $source 'exchange(&mut x, &mut y);' "$nesting"

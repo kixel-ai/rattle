@@ -3,11 +3,16 @@
 
 //! Pointers to C functions. No path leads here, so only the compiler makes one.
 
-use crate::marker::PhantomData;
+use crate::marker::{Model, PhantomData};
 
 /// `extern "C" fn(A) -> R` means `ExternFn<fn(A) -> R>`. It holds the address of code, and owns no bytes.
 #[lang = "extern_fn"]
 pub struct ExternFn<F>(&'static (), PhantomData<F>);
+
+impl<F> Model for ExternFn<F> {
+    ghost Value = { Opaque };
+    ghost ExternFn = { λ _ _. opaque_value };
+}
 
 impl<F> Copy for ExternFn<F> {}
 

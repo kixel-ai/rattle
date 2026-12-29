@@ -162,8 +162,8 @@ pub(super) struct Observer<D, C, O> {
 }
 
 unsafe impl<D, C, O> Owns for Observer<D, C, O> {
-    ghost Value = { Unit };
-    ghost decode = { λ _ _. tt };
+    ghost Value = { Opaque };
+    ghost decode = { λ _ _. opaque_value };
     ghost definition = { specs.shared_object.hidden_observer Self-mir (D-name, C-name, O-name) };
 }
 

@@ -6,7 +6,7 @@
 ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 ghost { from Rattle.encoding.specs.Format use ◌>>=◌ };
 
-use super::misread::{empty_comparison, misreading};
+use super::misread::misreading;
 use super::spelling::{spell, spell_definition};
 use crate::Crate;
 use crate::code::antt_name;
@@ -185,25 +185,7 @@ fn misreading_of(plan: &Plan<'_>, declarations: &Declarations, id: ItemId) -> Op
     }
 
     let parameters = &plan.callee(id)?.summary.parameters;
-    if let Some(KindRef::Function(function)) = plan.closed().find(id).map(|it| it.kind()) {
-        let values = values_of(function, parameters);
-        for clause in clauses {
-            if let Some(problem) = empty_comparison(clause, &values) {
-                return Some(problem);
-            }
-        }
-    }
     misreading(clauses, parameters, plan.items())
-}
-
-#[never_panics]
-fn values_of<'n, 'a>(function: FunctionRef<'a>, names: &'n [Name]) -> Vec<(&'n str, TypeRef<'a>)> {
-    let signature = function.signature();
-    let mut values = vec![("result", signature.output)];
-    for (name, ty) in names.iter().zip(signature.parameters()) {
-        values.push((name.as_str(), ty));
-    }
-    values
 }
 
 #[never_panics]

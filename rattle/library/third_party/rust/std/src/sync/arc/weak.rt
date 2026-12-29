@@ -16,8 +16,8 @@ use super::{Arc, ArcInner, WeakDyn};
 pub struct Weak<T>(NonNull<ArcInner<T>>);
 
 unsafe impl<T> Owns for Weak<T> {
-    ghost Value = { Unit };
-    ghost decode = { λ _ _. tt };
+    ghost Value = { Opaque };
+    ghost decode = { λ _ _. opaque_value };
     ghost agrees = { true };
     ghost definition = { specs.arc.weak_definition Self-mir T-name };
 }
@@ -132,8 +132,6 @@ impl<T> Weak<T> {
 }
 
 impl<T> Clone for Weak<T> {
-    ghost exact = { Some λ original _ _. λ _. original };
-
     fn clone(&self) -> Weak<T> {
         match self.counts() {
             Some(counts) => Weak::of(counts.observe()),

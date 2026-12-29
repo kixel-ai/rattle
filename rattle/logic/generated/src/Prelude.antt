@@ -37,6 +37,11 @@ pub mod Acquiring
 abbrev pub ⊤ : Type 0
 ⊤ = Unit
 
+-- A total reader still needs a value when the contract can observe neither contents nor identity.
+-- The prover recognizes this nominal type, including in a larger value, at equality applications.
+pub data Opaque : Type 0 where
+  opaque_value : Opaque
+
 infix 50 ◌>◌ ◌≥◌
 abbrev pub ◌>◌ : ℕ → ℕ → Type 0
 a > b = b < a

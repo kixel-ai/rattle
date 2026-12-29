@@ -101,8 +101,8 @@ pub struct CellRefDyn<'b, D> {
 }
 
 unsafe impl<'b, D> Owns for CellRefDyn<'b, D> {
-    ghost Value = { Unit };
-    ghost decode = { λ _ _. tt };
+    ghost Value = { Opaque };
+    ghost decode = { λ _ _. opaque_value };
     ghost definition = { specs.ref_cell.dyn_reader_definition Self-mir D-name lifetime-b };
 }
 
@@ -131,8 +131,8 @@ pub struct CellRefMutDyn<'b, D> {
 }
 
 unsafe impl<'b, D> Owns for CellRefMutDyn<'b, D> {
-    ghost Value = { Unit };
-    ghost decode = { λ _ _. tt };
+    ghost Value = { Opaque };
+    ghost decode = { λ _ _. opaque_value };
     ghost definition = { specs.ref_cell.dyn_writer_definition Self-mir D-name lifetime-b };
 }
 

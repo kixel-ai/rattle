@@ -6,6 +6,7 @@
 mod filed;
 pub(crate) mod hashed;
 mod in_place;
+mod opaque;
 mod renames;
 
 use std::collections::BTreeMap;
@@ -244,7 +245,6 @@ fn run(
 
     let (leaves, homes) = (attempt.leaves, project.exported_homes());
     let (modules, names, mut held) = (attempt.modules, attempt.names, attempt.checked);
-    drop(attempt.libraries);
     let roots = Vec::from_iter(modules.keys().chain(&project.whole));
     let Some(checked) = &mut held.0 else {
         return Err(fail("antt didn't check the project".to_string()));
@@ -268,6 +268,11 @@ fn run(
         }
         errors.extend(found);
     }
+    if errors.is_empty() {
+        let libraries = attempt.libraries.0.as_deref().expect("the attempt holds its libraries");
+        errors.extend(opaque::check(&checked.globals, libraries, &handles));
+    }
+    drop(attempt.libraries);
     if !alone.is_empty() {
         return Err(alone);
     }
@@ -464,6 +469,8 @@ fn options(
     };
 
     let usual = CheckOptions::on(stack);
+    // A cached clause may reach the body of a sealed type alias. Read it as on a cold check.
+    let read_clauses = opaque::authored(&project.libraries);
     let limits = project.max_steps.map_or(usual.limits, |it| usual.limits.with_max_steps(it));
 
     let stand_ins = project.stand_in_tables.iter();
@@ -479,7 +486,8 @@ fn options(
             antt_meter::left(u64::MAX)
         }))),
         keeps_records,
-        session_wanted: !project.computed.is_empty(),
+        session_wanted: !project.computed.is_empty() || read_clauses,
+        by_statement: !read_clauses,
         limits,
         ..usual
     }

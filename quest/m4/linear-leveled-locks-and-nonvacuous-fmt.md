@@ -25,7 +25,7 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ split linear `LeveledMutexGuard` from 
 
 ## Related
 
-- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](/quest/m4/proved-stdlib-contracts-and-condvar-timeout.md) - open PR `#32` adds `Condvar::wait_timeout` on `MutexGuard`
+- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](https://github.com/kixel-ai/rattle/pull/32) - open PR `#32` adds `Condvar::wait_timeout` on `MutexGuard`
 - [Harden stdout exit flushing, EBADF handling, and thread-local destructor cleanup](/quest/m4/harden-stdout-exit-flush-and-tls-cleanup.md) - sibling `m4` stdlib runtime hardening quest
 
 ## Hosts

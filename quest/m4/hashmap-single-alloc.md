@@ -22,10 +22,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ optimize `RawMap`'s two-allo
 
 - [Fix seeded BuildHasher contracts and finish fallible/allocator stdlib collection APIs](/quest/m1/seeded-build-hasher-and-fallible-collections.md) - adds `A: Allocator` and `try_*` APIs on `HashMap`/`HashSet` so both `hash_map.rt` rewrites do not collide
 
-## Related
-
-- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](/quest/m4/proved-stdlib-contracts-and-condvar-timeout.md) - sibling `m4` stdlib quest
-
 ## Hosts
 
 - linux

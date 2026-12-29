@@ -33,7 +33,7 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ fold [`kixel-ai/rattle#61`](ht
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/61
+- [#61](https://github.com/kixel-ai/rattle/issues/61)
 
 ## Related
 

@@ -40,7 +40,7 @@ Split 2026-12-28 (planning audit, `/quest-plan`): ✅ split the standalone nativ
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/10
+- [#10](https://github.com/kixel-ai/rattle/issues/10)
 
 ## Related
 

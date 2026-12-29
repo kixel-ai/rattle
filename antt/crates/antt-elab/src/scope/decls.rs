@@ -222,20 +222,21 @@ impl<'a, 't> Scoper<'a, 't> {
         let recorded = self.written_so_far();
         let (unfolded_around, mut below) = (self.blocks_unfold.0.len(), body);
         let header = (|| -> SResult<(crate::build::Group<'t>, Vec<Bind<'t>>)> {
-            // A reopening has already gone to block_goes_on. On a first
-            // opening use a bound to distinguish a lone ASCII level name.
+            // (a later opening never comes here. On a first one `{h}` is a level, where the text may mean a hypothesis whose type
+            // the reader has to see, so a name that is no level by its letters says which it is)
             if named.is_some_and(|name| !self.is_a_later_part(name))
-                && params.is_empty()
                 && let Some(levels) = levels
-                && levels.names.len() == 1
-                && levels.bounds.is_empty()
+                && let Some(&open) = levels.names.iter().find(|&&t| {
+                    self.text(t).is_ascii() && !levels.bounds.iter().any(|it| it.name == t)
+                })
             {
-                let name = self.text(levels.names[0]);
-                if name.chars().all(|c| c.is_ascii_lowercase()) {
-                    return self.err(self.span(levels.open), format!(
-                        "ambiguous first opening of a named block. Write `{{{name} : P}}` for a hypothesis or `{{{name} ≥ 0}}` for a level"
-                    ));
-                }
+                let name = self.text(open);
+                return self.err(
+                    self.span(open),
+                    format!(
+                        "ambiguous first opening of a named block: `{name}` would be a level here. Write `{{{name} : P}}` for a hypothesis, or `{{{name} ≥ 0}}` for a level"
+                    ),
+                );
             }
             self.check_params_not_module_params(
                 params,

@@ -6,7 +6,7 @@
 use core::mem;
 use core::sync::atomic::AtomicU32;
 use core::sync::atomic::Ordering::{Acquire, Release};
-use crate::io::{self, BAD_DESCRIPTOR, Errno, STANDARD_ERROR, STANDARD_OUTPUT};
+use crate::io::{self, Errno, STANDARD_ERROR, STANDARD_OUTPUT};
 use crate::sync::{Mutex, MutexGuard, futex};
 use crate::third_party::llvm_libc::error_texts::failed_print_text;
 use crate::thread;
@@ -17,11 +17,6 @@ const INTERRUPTED: u16 = 4;
 /// How often the end of the program yields to another thread's write of the buffer, which may be stuck.
 const YIELDS_TO_A_WRITE: u32 = 1000;
 
-// The states of the buffer.
-const EMPTY: u32 = 0;
-const PENDING: u32 = 1;
-const BEING_WRITTEN: u32 = 2;
-
 /// The error is `None` if Linux took no bytes. An `io::Error` would put its messages in every program.
 pub(crate) type Result<T> = core::result::Result<T, Option<Errno>>;
 
@@ -29,7 +24,9 @@ pub(crate) static OUTPUT: Stream = Stream::new(STANDARD_OUTPUT);
 pub(crate) static ERROR: Stream = Stream::new(STANDARD_ERROR);
 
 access::thread_local! {
+    #[uses_only()]
     static HOLDS_OUTPUT: bool = false;
+    #[uses_only()]
     static HOLDS_ERROR: bool = false;
 }
 
@@ -40,8 +37,6 @@ pub(crate) struct Stream {
     /// It is 1 while a thread may be asleep, waiting for another's holds to end.
     has_waiters: AtomicU32,
     is_buffered: AtomicU32,
-    /// It is never `PENDING` during a write, so the end of the program can wait out that state.
-    buffer_state: AtomicU32,
 }
 
 #[derive(Drop)]
@@ -64,7 +59,6 @@ impl Stream {
             state: Mutex::new(State { holds: 0, buffer: [0; BUFFER_BYTES], start: 0, end: 0 }),
             has_waiters: futex::zero(),
             is_buffered: futex::zero(),
-            buffer_state: futex::zero(),
         }
     }
 
@@ -134,15 +128,16 @@ impl Stream {
         panics_only_if { ⊥ }
     {
         self.is_buffered.store(0, Release);
+        // A writer can have split its input without copying the tail yet. Always take
+        // the same mutex, even when the buffer appears empty. Subsequent writers
+        // acquire it after our release and see that buffering is off.
         let mut yields = YIELDS_TO_A_WRITE;
         loop {
-            match self.buffer_state.load(Acquire) {
-                EMPTY => return,
-                _ if yields == 0 => return,
-                _ => {}
-            }
             if let Ok(mut guard) = self.state.try_lock() {
                 self.write_pending(&mut *guard);
+                return;
+            }
+            if yields == 0 {
                 return;
             }
             yields -= 1;
@@ -225,7 +220,6 @@ impl Stream {
         if bytes.len() == 0 {
             return Ok(());
         }
-        self.buffer_state.store(PENDING, Release);
         if state.end.saturating_add(bytes.len()) > BUFFER_BYTES {
             self.write_pending(state)?;
         }
@@ -247,15 +241,12 @@ impl Stream {
             return Ok(());
         }
         let mut rest = state.buffer.as_slice().split_at(state.end).0.split_at(state.start).1;
-        self.buffer_state.store(BEING_WRITTEN, Release);
         let outcome = write_directly(self.file, &mut rest);
         let left = rest.len();
         if left == 0 {
-            self.buffer_state.store(EMPTY, Release);
             state.start = 0;
             state.end = 0;
         } else {
-            self.buffer_state.store(PENDING, Release);
             state.start = state.end.saturating_sub(left);
         }
         outcome
@@ -283,7 +274,6 @@ pub(crate) fn write_directly(file: u32, bytes: &mut &[u8]) -> Result<()>
     }
 }
 
-/// Writing to a closed stream does nothing.
 #[partial]
 #[unconfined]
 fn write_once(file: u32, bytes: &[u8]) -> Result<usize>

@@ -4,7 +4,7 @@
 
 Cut per-PR CPU, RAM, and wall-clock waste in [`quest.toml`](/quest.toml) by eliminating 2–4 redundant throwaway fat-LTO `antt` builds, fixing `ANTT_CACHE_DIR` thrashing and shared `rattle/build/cargo` lock races, narrowing overly broad `rattle-proofs` path triggers, unifying `rattle-proofs`'s double Bazel invocation, and adding an opt-in, input-complete content-addressed `RATTLE_COMPILER_CACHE` so fresh worktrees on trusted single-user hosts that do not edit compiler/AnTT/facade/image/logic sources can reuse a `stage4 == stage5` verified `build/rattle` instead of manually seeding or running a 45-minute bootstrap.
 
-Non-goals: replacing the 5-stage byte-identical `stage4 == stage5` bootstrap for compiler/AnTT/logic landing gates (fast 2-stage dev rebuilds are tracked in [`/quest/m2/spike-decouple-antt-and-fast-bootstrap.md`](/quest/m2/spike-decouple-antt-and-fast-bootstrap.md)), weakening `AGENTS.md` proving gates, removing `.githooks/pre-push`, or disabling `overflow-checks = true` / `antt-appendvec` debug assertions.
+Non-goals: replacing the 5-stage byte-identical `stage4 == stage5` bootstrap for compiler/AnTT/logic landing gates (fast 2-stage dev rebuilds are tracked in [`/rattle/docs/bootstrap-spike.md`](/rattle/docs/bootstrap-spike.md)), weakening `AGENTS.md` proving gates, removing `.githooks/pre-push`, or disabling `overflow-checks = true` / `antt-appendvec` debug assertions.
 
 ## Plan
 
@@ -35,7 +35,7 @@ Decided 2026-12-28 (maintainer): ✅ keep `RATTLE_COMPILER_CACHE` strictly opt-i
 
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` also modifies `quest.toml` and `rattle/bootstrap/build-static.sh`; coordinate/rebase cleanly
 - [Bound Bazel output base footprint and avoid custom /tmp output roots](/quest/m1/bound-bazel-output-footprint.md) - sibling Bazel disk-footprint quest (`#60`)
-- [Spike decoupled AnTT worker and fast 2-stage dev bootstrap](/quest/m2/spike-decouple-antt-and-fast-bootstrap.md) - complementary `m2` spike for fast dev rebuilds when compiler/AnTT sources change
+- [Spike decoupled AnTT worker and fast 2-stage dev bootstrap](/rattle/docs/bootstrap-spike.md) - complementary `m2` spike for fast dev rebuilds when compiler/AnTT sources change
 
 ## Hosts
 

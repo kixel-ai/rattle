@@ -114,16 +114,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       room_out _ p =
           (for_each λ v. first _ ⨾ points_room _ p v) ⨾ room_as _ p laid.inner laid.size laid.align
 
-      pub room_in : (n : ℕ) (p : Pointer) → room (concrete_of T) p ⊢ place U (number n) p
+      -- Room for the struct itself, whatever its bytes are.
+      pub blank_in : (n : ℕ) (p : Pointer) → room c p ⊢ place U (number n) p
       unfolding points raw_bytes
-      room_in n p = by do
+      blank_in n p = by do
         from [ "room" ]
-        is_place ← learn [ "room" ] (as_outer p ⨾ room_place c p)
-        b ← obtain "room" (as_outer p ⨾ room_raw c p)
+        is_place ← learn [ "room" ] (room_place c p)
+        b ← obtain "room" (room_raw c p)
         are_bytes ← obtain "room" itself
         let v = room_value a b
         let is = represents a p b laid is_place are_bytes
         exact [ "room" ] (choosing _ v (alone ⨾ mono (choosing _ b (give is)) (empty_owned n v)))
+
+      pub room_in : (n : ℕ) (p : Pointer) → room (concrete_of T) p ⊢ place U (number n) p
+      room_in n p = as_outer p ⨾ blank_in n p
 
       pub filled_out : (m r : Model) (p : Pointer) → place U (pair m r) p ⊢ place T m p
       unfolding points

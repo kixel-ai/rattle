@@ -61,7 +61,7 @@ impl f64 {
 
     #[inline]
     pub fn sqrt(self) -> f64
-        ensures { specs.f64.forget_nan_bits result ≡ specs.f64.sqrt self }
+        ensures value { specs.f64.forget_nan_bits result ≡ specs.f64.sqrt self }
     {
         intrinsics::choose_bits(MaybeNan::new(self).sqrt())
     }

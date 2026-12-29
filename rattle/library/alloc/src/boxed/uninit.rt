@@ -1,0 +1,50 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Boxes of memory that may hold no value yet. No value goes through the stack.
+
+use super::Box;
+use core::mem::MaybeUninit;
+use crate::alloc::{Global, allocate_one, allocate_zeroed};
+use crate::intrinsics;
+
+impl<T> Box<T> {
+    pub fn new_uninit() -> Box<MaybeUninit<T>>
+        ensures { result ≡ None }
+    {
+        Box(allocate_one::<MaybeUninit<T>>(), Global)
+    }
+
+    /// Every byte is 0. As for `MaybeUninit::zeroed`, a contract sees `None`.
+    pub fn new_zeroed() -> Box<MaybeUninit<T>>
+        ensures { result ≡ None }
+    {
+        Box(allocate_zeroed::<MaybeUninit<T>>(1), Global)
+    }
+}
+
+impl<T> Box<MaybeUninit<T>> {
+    #[inline]
+    pub unsafe fn assume_init(self) -> Box<T>
+        requires { specs.slot.IsFull self }
+        ensures { self ≡ Some result }
+        total_if { ⊤ }
+        panics_only_if { ⊥ }
+        spec defaults { record { ends = λ _. tt; panics = λ cause. absurd cause } }
+    {
+        let place = self.0;
+        intrinsics::forget(self);
+        Box(unsafe { intrinsics::retype(place) }, Global)
+    }
+
+    /// It asks for `Drop`, as `MaybeUninit::write` does.
+    #[inline]
+    pub fn write(mut room: Self, value: T) -> Box<T>
+    where
+        T: Drop,
+        ensures { result ≡ value }
+    {
+        (*room).write(value);
+        unsafe { room.assume_init() }
+    }
+}

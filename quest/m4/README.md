@@ -2,7 +2,7 @@
 
 ## Goal
 
-Land strictly zero-axiom, fully proved native-`.rt` improvements that power `kixel-ai/rattle2` (`snek`), `moq`, `kodecs`, and `klaw`: `library/heap` VMA/reuse and `std::net` DNS/O3 runtime hardening, `Condvar::wait_timeout` and strengthened `core`/`alloc`/`std` contracts, single-allocation `RawMap` (`HashMap`), narrow modeled external-child `std::process::Command`, `#[repr(C)]`/`#[repr(packed)]`/`include_bytes!` plus native-`.rt` parser fixes, and already-proved community AVX-512 IFMA/VBMI/VBMI2 `asm fn` instructions.
+Land strictly zero-axiom, fully proved native-`.rt` improvements that power `kixel-ai/rattle2` (`snek`), `moq`, `kodecs`, and `klaw`, finish removing legacy layers, and begin self-hosting the proof kernel: `library/heap` VMA/reuse and `std::net` DNS/O3 runtime hardening, `Condvar::wait_timeout` and strengthened `core`/`alloc`/`std` contracts, single-allocation `RawMap` (`HashMap`), narrow modeled external-child `std::process::Command`, `#[repr(C)]`/`#[repr(packed)]`/`include_bytes!` plus native-`.rt` parser fixes, already-proved community AVX-512 IFMA/VBMI/VBMI2 `asm fn` instructions, full `#![dialect(Rust)]`/`lang/rust` deletion (after PR `#85` and `m2` migrations), burning all 12 stdlib `unproved` modules down to 0 with a mechanical `//library/...` ban, and building the foundational proved native-Rattle AnTT core kernel crate.
 
 This milestone does **not** depend on `m3` (`standalone-rattle-releases.md`, which waits externally on `kixel-ai/rattle2`): `m4` quests are independently runnable whenever `m3` is waiting.
 

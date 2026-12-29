@@ -30,7 +30,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ fix PR `#73`'s live fail-ope
 ## Related
 
 - [Unify Miri cache-key hashing across antt/devloop.sh and miri.sh](/quest/m1/unify-antt-miri-keys.md) - open PR `#75` edits `antt/devloop.sh:621-652` (non-overlapping with `L45-L370`)
-- [Wire recursion-audit, stack_test, and rattle_format --check](/quest/m2/wire-assurance-gates-and-format-check.md) - builds on bounded `antt/devloop.sh`
+- [Wire recursion-audit, stack_test, and rattle_format --check](https://github.com/kixel-ai/rattle/pull/104) - builds on bounded `antt/devloop.sh`
 
 ## Hosts
 

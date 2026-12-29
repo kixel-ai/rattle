@@ -37,7 +37,7 @@ A function with any of these overflows as it starts, which the theorem allows. `
 
 - The operations on floats that `Floats.antt` and `Scalars.antt` don't list, and those on vectors that `Vectors.antt` doesn't.
 - A constant that is reached through a `dyn`, and C function pointers.
-- An atomic `fetch` other than adding and subtracting, and an atomic of 16 bytes.
+- An atomic of 16 bytes.
 - Bit deposit and extract, carryless products, and widening products and funnel shifts of 128 bits.
 - A value that is written in several steps to one of its own operands.
 - A type that the program lacks, a frame of 1 GiB or more, or MIR too ill formed to compile.

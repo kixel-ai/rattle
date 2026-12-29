@@ -3,22 +3,83 @@
 
 -- Atomics. The address is in `rcx`, and the old value comes back in `rax`.
 
-from Prim.Native.Nat use ◌/◌
+from Prim.Native.Nat use ◌+◌, ◌-◌, ◌/◌, ◌^◌
 from Rattle.assembler.specs.Instructions use
-    Alu, Bits8, Load, Locked, LockedOp, MovAbs, Rax, Rcx, Rdx, Reg, Rsp, Sub, Width
+    Alu, And, Below, Bits8, Cmov, Cmp, Equal, Less, Load, Locked, LockedOp, Mov, MovAbs, Or, R8, R9,
+    Rax, Rcx, Rdx, Reg, Rsp, SignExtend, Sub, Width, Xor, ZeroExtend
+from Rattle.x64_refinement.specs.Internal.Codegen use has_sign, is_narrow, scalar_width
+from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bool, an_int
 from RattleDenotation.Context use Context, concrete
 from RattleLanguage.Options use bind, ◌>>=◌
-from RattleLanguage.Syntax use BinaryOp, Operand, Ty, add, sub, wrapping
+from RattleLanguage.Syntax use
+    BinaryOp, Operand, Ty, add, bit_and, bit_nand, bit_or, bit_xor, bool, i128, int, max, min,
+    strict, sub, u128, wrapping
+from RattleLanguage.Types use Concrete, scalar
 from RattleLanguage.Value use width
-from RattleMini.Code use Code, above as over, below as under, emit, ◌++◌
+from RattleMini.Code use
+    Code, above as over, below as under, emit, invalid, jump_back, jump_if, jump_if_size, jump_size,
+    nothing, size_of, ◌++◌
 from RattleMini.Frames use Home, Plan
 from RattleMini.Objects use as_integer, width_for
 from RattleMini.Statements.Calls use as_word, keep_result, put
+from std.Bool use cond
 from std.Option use Option, none, some
 
 -- A locked update of a byte that nothing uses.
 unfoldable pub fence_code : Code
 fence_code = emit (MovAbs Rax 0) ++ emit (Locked LockedOp.Add Bits8 (under Rsp 8) Rax)
+
+-- Only word-sized integers and booleans have these core intrinsics.
+abbrev pub retry_kind : Concrete → Option Scalar
+retry_kind (scalar bool) = some a_bool
+retry_kind (scalar (int u128)) = none
+retry_kind (scalar (int i128)) = none
+retry_kind (scalar (int ty)) = some (an_int ty)
+retry_kind _ = none
+
+-- A narrow cmpxchg leaves the high bits of rax unspecified.
+unfoldable pub extend_word : Scalar → Code
+extend_word kind =
+    let w = scalar_width kind in
+    cond (is_narrow w) (emit (cond (has_sign kind) (SignExtend Rax w) (ZeroExtend Rax w))) nothing
+
+unfoldable pub candidate : BinaryOp → Scalar → Code
+candidate bit_and _ = emit (Alu And Rax (Reg R8))
+candidate bit_or _ = emit (Alu Or Rax (Reg R8))
+candidate bit_xor _ = emit (Alu Xor Rax (Reg R8))
+candidate bit_nand a_bool =
+    emit (Alu And Rax (Reg R8)) ++ emit (MovAbs Rdx 1) ++ emit (Alu Xor Rax (Reg Rdx))
+candidate bit_nand kind =
+    emit (Alu And Rax (Reg R8))
+    ++ emit (MovAbs Rdx (2 ^ 64 - 1))
+    ++ emit (Alu Xor Rax (Reg Rdx))
+    ++ extend_word kind
+candidate (min strict) kind =
+    emit (Alu Cmp R8 (Reg Rax)) ++ emit (Cmov (cond (has_sign kind) Less Below) Rax R8)
+candidate (max strict) kind =
+    emit (Alu Cmp Rax (Reg R8)) ++ emit (Cmov (cond (has_sign kind) Less Below) Rax R8)
+candidate _ _ = invalid
+
+-- Keep the operand in r8 throughout, and save the guess in r9 while
+-- computing its replacement. On failure cmpxchg supplies the next guess.
+unfoldable pub prepare : BinaryOp → Scalar → Code
+prepare op kind =
+    extend_word kind
+    ++ emit (Mov R9 (Reg Rax))
+    ++ candidate op kind
+    ++ emit (Mov Rdx (Reg Rax))
+    ++ emit (Mov Rax (Reg R9))
+
+abbrev pub exchange : Scalar → Code
+exchange kind = emit (Locked LockedOp.CompareSwap (scalar_width kind) (over Rcx 0) Rdx)
+
+abbrev pub retry_body : BinaryOp → Scalar → Home → Code
+retry_body op kind result =
+    prepare op kind
+    ++ exchange kind
+    ++ jump_if Equal jump_size
+    ++ jump_back (size_of (prepare op kind) + size_of (exchange kind) + jump_if_size + jump_size)
+    ++ keep_result result
 
 mod _ (context : Context) (plan : Plan) (ty : Ty) (result : Home) where
   unfoldable pub atomic_width : Option Width
@@ -59,7 +120,26 @@ mod _ (context : Context) (plan : Plan) (ty : Ty) (result : Home) where
         ++ emit (Locked LockedOp.CompareSwap w (over Rcx 0) Rdx)
         ++ keep_result result)
 
+  unfoldable pub fetch_retry : BinaryOp → (pointer operand : Operand) → Option Code
+  fetch_retry op pointer operand = do
+    kind ← concrete context ty >>= retry_kind
+    address ← as_word context plan pointer
+    it ← as_word context plan operand
+    some (
+        put Rcx address
+        ++ put Rax it
+        ++ extend_word kind
+        ++ emit (Mov R8 (Reg Rax))
+        ++ emit (Load Rax (scalar_width kind) (over Rcx 0))
+        ++ retry_body op kind result)
+
   abbrev pub fetch_code : BinaryOp → (pointer operand : Operand) → Option Code
   fetch_code (add wrapping) pointer operand = update_code LockedOp.Add pointer operand
   fetch_code (sub wrapping) pointer operand = subtract_code pointer operand
+  fetch_code bit_and pointer operand = fetch_retry bit_and pointer operand
+  fetch_code bit_or pointer operand = fetch_retry bit_or pointer operand
+  fetch_code bit_xor pointer operand = fetch_retry bit_xor pointer operand
+  fetch_code bit_nand pointer operand = fetch_retry bit_nand pointer operand
+  fetch_code (min strict) pointer operand = fetch_retry (min strict) pointer operand
+  fetch_code (max strict) pointer operand = fetch_retry (max strict) pointer operand
   fetch_code _ _ _ = none

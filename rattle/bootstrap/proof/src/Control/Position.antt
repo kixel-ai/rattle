@@ -18,6 +18,7 @@ from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Operations use Call, Op
 from RattleFunction.Function use BothMoved, CallsThen, IsExit
 from RattleFunction.Simulation use State
+from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Syntax use Arms, Body, Operand, Statement, Ty, loop
 from RattleLanguage.Value use BlockId, Value
 from RattleMachine.Thread use Computation
@@ -27,6 +28,7 @@ from RattleMini.Commands use jump_over
 from RattleMini.Control use run_arms, run_body, run_statement
 from RattleMini.Numbers use Number
 from RattleMini.Statements.Calls use return_code
+from RattleMiniProof.Control.Atomics.Retry use Fetch, Head, at_head, end_pc
 from RattleMiniProof.Control.Claims use IsAt, body_tree, statement_tree
 from RattleMiniProof.Control.Inside use Inside, ending
 from RattleMiniProof.Control.Returned use HasReturned
@@ -151,6 +153,18 @@ mod _ {linked : Linked} (this : Activation linked) where
         → Invariant (
             state_of
               (world_at this here.scope.frames (statement_tree this (loop body) locals >>= rest) h)
+              registers s.bytes steps instructions)
+    -- A fetch is about to try again, from this guess at what is in memory.
+    at_retry : (here : Position) (position : ℕ) (rest : Flow → Computation)
+        → Continuation here position rest
+        → (it : Fetch this) → end_pc this it + position ≡ here.end
+        → (locals : Locals) (h : Heap) (s : Core) (guess : Bytes)
+        → Head this it here.scope locals h s guess
+        → (registers : this.host.chip.Registers) (steps instructions : ℕ)
+        → Shows this.host.chip registers it.pc s
+        → Invariant (
+            state_of
+              (world_at this here.scope.frames (at_head this it locals rest guess) h)
               registers s.bytes steps instructions)
     after_a_call :
         (here : Position) (to position : ℕ) (rest : Flow → Computation)

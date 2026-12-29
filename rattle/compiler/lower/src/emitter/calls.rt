@@ -715,6 +715,7 @@ fn if_typed<'t>(found: Option<Intrinsic<'t>>) -> Option<Intrinsic<'t>>
     match found {
         Some(Intrinsic::Fetch(_, _, mir::Ty::RawPointer | mir::Ty::NonNull)) => None,
         Some(Intrinsic::Fetch(BinaryOp::Add(_), _, mir::Ty::Bool)) => None,
+        Some(Intrinsic::Fetch(BinaryOp::Min(_) | BinaryOp::Max(_), _, mir::Ty::Bool)) => None,
         _ => found,
     }
 }
@@ -751,6 +752,9 @@ fn atomic_named<'t>(name: &str, ty: mir::Ty) -> Option<Intrinsic<'t>>
         "fetch_and" => Some(Intrinsic::Fetch(BinaryOp::BitAnd, ordering, ty)),
         "fetch_or" => Some(Intrinsic::Fetch(BinaryOp::BitOr, ordering, ty)),
         "fetch_xor" => Some(Intrinsic::Fetch(BinaryOp::BitXor, ordering, ty)),
+        "fetch_nand" => Some(Intrinsic::Fetch(BinaryOp::BitNand, ordering, ty)),
+        "fetch_min" => Some(Intrinsic::Fetch(BinaryOp::Min(Mode::Strict), ordering, ty)),
+        "fetch_max" => Some(Intrinsic::Fetch(BinaryOp::Max(Mode::Strict), ordering, ty)),
         _ => None,
     }
 }

@@ -6,12 +6,13 @@
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Follows use Allows, Suits, range_of
 from Rattle.assembler.specs.Instructions use
-    Bits8, Instruction, Load, Locked, LockedOp, Rax, Rcx, Rdx, Register, Width
+    Bits8, Instruction, Load, Locked, LockedOp, R8, Rax, Rcx, Rdx, Register, Width
 from Rattle.assembler.specs.Lemmas.Bytes use load-lt, stored_writes
 from Rattle.assembler.specs.Lemmas.Running use From, Goal, same_address
 from Rattle.assembler.specs.Loaded use IsUserAddress, Linked
 from Rattle.assembler.specs.Machine use
-    CanExecute, Core, MayGive, access_of, byte_count, destination, effective, execute, load, stored
+    CanExecute, Core, MayGive, access_of, byte_count, destination, effective, exchanged, execute,
+    load, stored
 from Rattle.x64_refinement.specs.Convention use word_bytes
 from Rattle.x64_refinement.specs.Lemmas.Values use
     bytes_of_low_part, word_bytes-load, word_bytes-stored
@@ -68,6 +69,7 @@ abbrev pub atomic_instruction : AtomicOp → Width → Instruction
 atomic_instruction atomic_load w = Load Rax w (above Rcx 0)
 atomic_instruction (AtomicOp.update _) w = Locked LockedOp.Add w (above Rcx 0) Rax
 atomic_instruction (compare_exchange _ _) w = Locked LockedOp.CompareSwap w (above Rcx 0) Rdx
+atomic_instruction (update_if _ _) w = Locked LockedOp.CompareSwap w (above Rcx 0) Rdx
 atomic_instruction _ w = Locked LockedOp.Swap w (above Rcx 0) Rax
 
 abbrev pub HasOperands : Encoding → (size : ℕ) → (Register → ℕ) → AtomicOp → Type 0
@@ -81,7 +83,11 @@ HasOperands Stands size register (AtomicOp.update change) =
     → Spells Stands size (change old) (word + register Rax)
 HasOperands Stands size register (compare_exchange expected new) =
     (register Rax % 256 ^ size ≡ expected) × Spells Stands size new (register Rdx)
-HasOperands _ _ _ (update_if _ _) = ⊥
+HasOperands Stands size register (update_if expected change) =
+    (register Rax % 256 ^ size ≡ expected)
+    × ((old : Bytes)
+        → Spells Stands size old expected
+        → Spells Stands size (change old) (register Rdx))
 
 abbrev pub has_answer : AtomicOp → Bool
 has_answer (atomic_store _) = false
@@ -91,6 +97,8 @@ abbrev new_word : (size : ℕ) → (Register → ℕ) → AtomicOp → (old : �
 new_word _ _ atomic_load old = old
 new_word _ register (AtomicOp.update _) old = old + register Rax
 new_word size register (compare_exchange _ _) old =
+    cond (eqb old (register Rax % 256 ^ size)) (register Rdx) old
+new_word size register (update_if _ _) old =
     cond (eqb old (register Rax % 256 ^ size)) (register Rdx) old
 new_word _ register _ _ = register Rax
 
@@ -207,7 +215,14 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (w : Width) (registe
   spells_new (swap _) operands _ = operands
   spells_new (AtomicOp.update _) adds _ =
       adds old word (omega only (is_small, is_below_word w)) spells
-  spells_new (update_if _ _) never _ = absurd never
+  spells_new (update_if expected change) (expects, is_right) is_number =
+      by_test (eqb word expected)
+        (λ matches.
+          let same : word ≡ expected = grind_qf only matches in
+          rw (is_old is_number, expects, matches)
+            (is_right old
+              (subst (Spells (Encodes Describes memory) (byte_count w) old) same spells)))
+        λ differs. rw (is_old is_number, expects, differs) spells
   spells_new (compare_exchange expected new) operands is_number =
       subst⁻¹
         (λ found.
@@ -314,6 +329,25 @@ pub has_word_size : (w : Width) → (8 % byte_count w ≡ 0) × ((0 < byte_count
 has_word_size Bits8 = (refl, omega)
 has_word_size _ = (refl, omega)
 
+-- Across the load and each compare-exchange the address and operand survive.
+-- For a conditional update the flag tests exactly the bytes returned.
+abbrev pub Outcome : AtomicOp → Width → (Register → ℕ) → Core → Type 0
+Outcome atomic_load _ s t = (t.register Rcx ≡ s Rcx) × (t.register R8 ≡ s R8)
+Outcome (update_if _ _) w s t =
+    (t.register Rcx ≡ s Rcx)
+    × (t.register R8 ≡ s R8)
+    × (t.flags ≡ exchanged (eqb (t.register Rax % 256 ^ byte_count w) (s Rax % 256 ^ byte_count w)))
+Outcome _ _ _ _ = Unit
+
+outcome : (o : AtomicOp) (w : Width) (s : Core) (to result : ℕ) (bytes : ℕ → ℕ)
+    → MayGive (atomic_instruction o w) s result
+    → Outcome o w s.register
+        (record (execute (atomic_instruction o w) to result s) { bytes = bytes })
+outcome atomic_load _ _ _ _ _ _ = (refl, refl)
+outcome (update_if _ _) w s _ _ _ gives =
+    (refl, refl, ap (λ n. exchanged (eqb n (s.register Rax % 256 ^ byte_count w))) (sym gives))
+outcome _ _ _ _ _ _ _ = tt
+
 mod _ {linked : Linked} {this : Activation linked} {goal : Goal (runner_of this.host)} (h : Heap)
     {from : ℕ} {s : Core} {scope : Scope this} {locals : Locals}
     (ready : Ready this scope locals h.memory s) where
@@ -330,6 +364,8 @@ mod _ {linked : Linked} {this : Activation linked} {goal : Goal (runner_of this.
           → HasOperands (Encodes (Described this) later) (byte_count w) s.register o)
       → ((old : Bytes) (after : Heap) (t : Core)
           → Ready this scope locals after.memory t
+          → Grows this.host.setting h.memory after.memory
+          → Outcome o w s.register t
           → (has_answer o ≡ true
               → Spells (Encodes (Described this) after.memory) (byte_count w) old (t.register Rax))
           → Invariant.At this goal scope.frames
@@ -429,6 +465,8 @@ mod _ {linked : Linked} {this : Activation linked} {goal : Goal (runner_of this.
                                 (it.keeps result);
                           frame = last_frame;
                         })
+                        (grows_transitive advances (grows_transitive advanced advances_again))
+                        (outcome o w t to result last may_give)
                         λ answers i inside.
                           let same : u.register Rax % 256 ^ count ≡ word % 256 ^ count =
                             elim (it.answer answers result may_give) [

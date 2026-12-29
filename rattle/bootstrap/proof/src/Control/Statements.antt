@@ -45,11 +45,12 @@ from RattleMiniProof.Activation.Changes use scene_of
 from RattleMiniProof.Activation.Trees use
     along, assuming, at_address, at_fault, at_root, regrouped, unless_fault
 from RattleMiniProof.Control.Atomics use IsAtomic, atomic_runs
+from RattleMiniProof.Control.Atomics.Retry use RunsWithRetries, straight_line
 from RattleMiniProof.Control.Calls use before_call
-from RattleMiniProof.Control.Claims use IsAt, IsRunBy, body_tree, statement_tree
+from RattleMiniProof.Control.Claims use IsAt, body_tree, statement_tree
 from RattleMiniProof.Control.Continuing use
     continues_before, continues_in_block, continues_in_loop, continues_in_storage, continues_past,
-    is_loop, leave
+    is_loop, leave, retries
 from RattleMiniProof.Control.Floats use float_runs
 from RattleMiniProof.Control.Position use
     Continuation, Continues, Position, Spans, after_a_call, arms_code, block_ends, body_code,
@@ -113,18 +114,21 @@ mod _ {linked : Linked} (this : Activation linked) where
       → this.plan.home target ≡ some home
       → special this.host.places this.context this.plan this.site.result_type rvalue home scope.top
         ≡ some code
-      → IsRunBy this scope (assign target rvalue) code
+      → RunsWithRetries this scope (assign target rvalue) code
   special_runs scope target home (intrinsic name operands) code is_home found =
       elim (which_intrinsic name operands home scope.top code found) [
-        | inl it ↦ routine_runs this scope target home name operands code it is_home found
+        | inl it ↦
+            straight_line this (assign target (intrinsic name operands))
+              (routine_runs this scope target home name operands code it is_home found)
         | inr it ↦ atomic_runs this scope target home name operands code it is_home found
       ]
   special_runs scope target home rvalue code is_home found =
-      float_runs this scope target home rvalue code is_home found
+      straight_line this (assign target rvalue)
+        (float_runs this scope target home rvalue code is_home found)
 
   simply_runs : (scope : Scope this) (statement : Statement) (other : Unit {0} → Option Code)
-      → ((code : Code) → other tt ≡ some code → IsRunBy this scope statement code)
-      → IsRunBy this scope statement
+      → ((code : Code) → other tt ≡ some code → RunsWithRetries this scope statement code)
+      → RunsWithRetries this scope statement
           (simply this.host.places this.context this.plan this.site.result_type statement other)
   unfolding simply
   simply_runs scope statement other runs =
@@ -132,19 +136,19 @@ mod _ {linked : Linked} (this : Activation linked) where
     where
       by_command : (found : Option Command)
           → simple this.context this.plan this.host.places statement ≡ found
-          → IsRunBy this scope statement (elim found [
+          → RunsWithRetries this scope statement (elim found [
             | some command ↦ command_code this.host.places command
             | none ↦ or_invalid (other tt)
           ])
-      by_command (some command) is_simple = λ goal locals h from s rest code ready goes_on.
+      by_command (some command) is_simple = λ goal locals h from s rest _ code ready goes_on.
           simple_is_done this scope statement command is_simple goal locals h from s rest ready
             λ changed later _ owed. record {
               from = run_owed command code owed λ t still. (goes_on changed later t still).from;
             }
-      by_command none _ = λ goal locals h from s rest code.
+      by_command none _ = λ goal locals h from s rest retry code.
           let (own, same) = valid_code (other tt) code in
-          subst⁻¹ (λ found. IsRunBy this scope statement (or_invalid found)) same (runs own same)
-            goal locals h from s rest code
+          subst⁻¹ (λ found. RunsWithRetries this scope statement (or_invalid found)) same
+            (runs own same) goal locals h from s rest retry code
 
   -- ## Leaving
 
@@ -228,12 +232,13 @@ mod _ {linked : Linked} (this : Activation linked)
           (Trees.run_arms this.context (local_types this.f) arms n locals >>= rest) h from s
 
   straight : (here : Position this) (from position : ℕ) (statement : Statement) (code : Code)
-      → IsRunBy this here.scope statement code
+      → RunsWithRetries this here.scope statement code
       → Spans this here code from position
       → Runs here from position (statement_tree this statement)
-  straight here from _ _ _ runs code rest _ continues locals h s ready =
-      runs the_goal locals h from s rest code.is_at ready
-        λ changed later t still. continues (normally changed) later _ t (code.ends, still)
+  straight here from position _ code runs spans rest after continues locals h s ready =
+      runs the_goal locals h from s rest
+        (retries this origin here position rest after locals _ spans.ends) spans.is_at ready
+        λ changed later t still. continues (normally changed) later _ t (spans.ends, still)
 
   -- The first branch is a body, and the caller deals with the second.
   branches :

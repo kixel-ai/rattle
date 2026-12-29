@@ -124,7 +124,7 @@ decodes_int target ty _ bytes _ _ found =
       refl
 
 mod _ (context : Context) (is_for_x86 : context.declarations.target ≡ x86_64) where
-  is_plain : (ty : Concrete) (layout : Layout) (w : Width)
+  pub is_plain : (ty : Concrete) (layout : Layout) (w : Width)
       → atomic_layout (record context { environment = [ some ty ] }) (Ty.generic 0) ≡ some layout
       → bind (as_integer ty) (λ own. width_for (width own / 8)) ≡ some w
       → IsPlain context.declarations ty layout w

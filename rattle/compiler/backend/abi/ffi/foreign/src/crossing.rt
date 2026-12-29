@@ -14,7 +14,7 @@ ghost { from RattleLemmas.Text use codes };
 use crate::c::{children_of, head_of};
 use base::{IdVec, ItemId, Name};
 use mir::PackedFunction;
-use types::{Head, Implementation, Item, ItemKind, Items, LangItem};
+use types::{Head, Implementation, Item, ItemKind, Items, LangItem, Scalar};
 
 /// A function that calls foreign code, or that foreign code can call.
 #[derive(Drop)]
@@ -25,6 +25,8 @@ pub struct Crossing {
     symbol: Option<Name>,
     header: PackedFunction,
     slices: IdVec<(), bool>,
+    /// Source-level `char` values are erased to `u32` in MIR and need an adapter check.
+    chars: IdVec<(), bool>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -43,8 +45,10 @@ pub enum Role {
 /// All that follows the function's id.
 type Rest = (
     (Name, u8),
-    (Option<Name>, (PackedFunction, IdVec<(), bool>)),
+    (Option<Name>, (PackedFunction, (IdVec<(), bool>, IdVec<(), bool>))),
 );
+
+type LegacyRest = ((Name, u8), (Option<Name>, (PackedFunction, IdVec<(), bool>)));
 
 impl Crossing {
     ghost { from Rattle.base.specs.Item use child_id };
@@ -82,9 +86,13 @@ impl Crossing {
             _ => return None,
         };
 
-        let (parts, mut slices) = (children_of(item, function.ty()), IdVec::new());
+        let parts = children_of(item, function.ty());
+        let (mut slices, mut chars) = (IdVec::new(), IdVec::new());
+        chars.push(parts.first().is_some_and(|ty| head_of(item, *ty) == Head::Scalar(Scalar::Char)));
         for index in 1..parts.len() {
-            slices.push(is_slice(items, head_of(item, parts[index])));
+            let head = head_of(item, parts[index]);
+            slices.push(is_slice(items, head));
+            chars.push(head == Head::Scalar(Scalar::Char));
         }
         Some(Crossing {
             function: item.id(),
@@ -93,6 +101,7 @@ impl Crossing {
             symbol,
             header,
             slices,
+            chars,
         })
     }
 
@@ -113,8 +122,9 @@ impl Crossing {
             symbol,
             header,
             slices,
+            chars,
         } = self;
-        let rest: Rest = ((name, role as u8), (symbol, (header, slices)));
+        let rest: Rest = ((name, role as u8), (symbol, (header, (slices, chars))));
 
         let mut bytes = function.to_bits().to_le_bytes().to_vec();
         bytes.append(&mut encoding::to_bytes(&rest));
@@ -133,7 +143,16 @@ impl Crossing {
     #[total]
     pub fn from_bytes(bytes: &[u8]) -> Option<Crossing> {
         let (function, rest) = split(bytes)?;
-        let ((name, number), (symbol, (header, slices))) = encoding::from_bytes::<Rest>(rest).ok()?;
+        let (name, number, symbol, header, slices, chars) =
+            if let Ok(((name, number), (symbol, (header, (slices, chars))))) =
+                encoding::from_bytes::<Rest>(rest)
+            {
+                (name, number, symbol, header, slices, chars)
+            } else {
+                let ((name, number), (symbol, (header, slices))) =
+                    encoding::from_bytes::<LegacyRest>(rest).ok()?;
+                (name, number, symbol, header, slices, IdVec::new())
+            };
 
         // An author's static can pass for a crossing, and a zero would end its entry in the image's table.
         if matches!(&symbol, Some(it) if it.as_str().as_bytes().contains(&0)) {
@@ -155,6 +174,7 @@ impl Crossing {
             symbol,
             header,
             slices,
+            chars,
         })
     }
 
@@ -188,6 +208,13 @@ impl Crossing {
     #[total]
     pub fn is_slice(&self, parameter: usize) -> bool {
         matches!(self.slices.as_slice().get(parameter), Some(&true))
+    }
+
+    /// Whether the result or parameter was a source-level `char`.
+    #[total]
+    pub fn is_char(&self, parameter: Option<usize>) -> bool {
+        let index = parameter.map_or(0, |it| it.saturating_add(1));
+        matches!(self.chars.as_slice().get(index), Some(&true))
     }
 }
 

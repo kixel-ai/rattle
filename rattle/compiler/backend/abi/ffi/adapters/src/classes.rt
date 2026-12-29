@@ -19,6 +19,14 @@ pub enum Class {
     Integer,
 }
 
+/// A value returned by C can need a validity check before MIR sees it.
+#[derive(Clone, Copy)]
+pub enum Validation {
+    Char,
+    /// A contiguous enum range, in the enum's signedness.
+    Enum { min: i64, max: i64 },
+}
+
 /// All that the two conventions ask about a type.
 #[derive(Clone, Copy)]
 pub struct Value {
@@ -32,6 +40,7 @@ pub struct Value {
     pub(crate) is_bool: bool,
     /// It is a slice's address, which C may leave null if the slice is empty.
     pub(crate) starts_slice: bool,
+    pub(crate) validation: Option<Validation>,
 }
 
 impl Value {
@@ -44,11 +53,12 @@ impl Value {
             is_signed: false,
             is_bool: false,
             starts_slice: false,
+            validation: None,
         }
     }
 
     #[partial]
-    pub fn of(types: &mut Types<'_>, ty: Concrete) -> Option<Value> {
+    pub fn of(types: &mut Types<'_>, ty: Concrete, is_char: bool) -> Option<Value> {
         let (layout, view) = (layout_of(types, ty)?, types.try_view(ty)?);
         let mut value = Value {
             size: layout.size(),
@@ -58,6 +68,7 @@ impl Value {
             is_signed: is_signed(types, view),
             is_bool: matches!(view, View::Scalar(Ty::Bool)),
             starts_slice: false,
+            validation: validation(types, view, is_char),
         };
         if value.align > 16 {
             return None;
@@ -155,4 +166,33 @@ fn is_signed(types: &Types<'_>, view: View) -> bool {
         _ => None,
     };
     matches!(int, Some(it) if it.is_signed())
+}
+
+fn validation(types: &Types<'_>, view: View, is_char: bool) -> Option<Validation> {
+    if is_char {
+        return Some(Validation::Char);
+    }
+    let View::Instance(id) = view else {
+        return None;
+    };
+    let Some(Declaration::Type(definition)) = types.declaration(id) else {
+        return None;
+    };
+    let mut numbers = Vec::new();
+    for number in definition.repr.discriminants.clone() {
+        numbers.push(number);
+    }
+    if numbers.is_empty() {
+        return None;
+    }
+    numbers.sort();
+    for index in 1..numbers.len() {
+        if numbers[index] != numbers[index - 1].saturating_add(1) {
+            return None;
+        }
+    }
+    Some(Validation::Enum {
+        min: numbers[0],
+        max: numbers[numbers.len() - 1],
+    })
 }

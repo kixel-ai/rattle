@@ -63,9 +63,66 @@ fn can_cross<'a>(items: &'a Items, value: Type<'a>) -> bool {
             Some(inner) => matches!(inner.form(items), Form::NeverNull),
             None => false,
         },
-        Form::Fixed(..) => has_one_layout(items, value),
+        Form::Fixed(item, definition) => {
+            has_one_layout(items, value)
+                && enum_values_are_contiguous(item, definition)
+                && !has_unvalidated_fields(items, item, definition)
+        }
         _ => false,
     }
+}
+
+/// The adapter checks a bare enum's tag and a scalar `char`. It does not inspect fields inside a
+/// by-value aggregate, so reject those fields until they have equivalent checks.
+fn has_unvalidated_fields(items: &Items, item: &Item, definition: &Definition) -> bool {
+    for variant in definition.variants() {
+        for field in variant.fields() {
+            if has_unvalidated_type(items, Type::new(item, field.ty())) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn has_unvalidated_type(items: &Items, value: Type<'_>) -> bool {
+    match value.head() {
+        Head::Scalar(Scalar::Char) => true,
+        Head::Pointer { .. } => false,
+        Head::Named(id) => {
+            let Some(named) = items.find(id) else {
+                return true;
+            };
+            match named.kind() {
+                ItemKind::Type(definition) if definition.is_enum() => true,
+                ItemKind::Type(definition) => has_unvalidated_fields(items, named, definition),
+                _ => value
+                    .children()
+                    .iter()
+                    .any(|&ty| has_unvalidated_type(items, Type::new(value.item, ty))),
+            }
+        }
+        _ => value
+            .children()
+            .iter()
+            .any(|&ty| has_unvalidated_type(items, Type::new(value.item, ty))),
+    }
+}
+
+fn enum_values_are_contiguous(item: &Item, definition: &Definition) -> bool {
+    if !definition.is_enum() {
+        return true;
+    }
+    let Some(mut values) = definition.all_discriminants(item.own_table()) else {
+        return false;
+    };
+    values.sort();
+    for index in 1..values.len() {
+        if values[index] != values[index - 1].saturating_add(1) {
+            return false;
+        }
+    }
+    true
 }
 
 /// Whether it names a generic parameter only behind pointers.

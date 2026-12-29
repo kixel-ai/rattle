@@ -6,14 +6,14 @@
 //! The stack arguments that it was given are at `r10`, and it saves the registers in the red zone below
 //! them. From `rsp` up, its frame has the callee's stack arguments, the result, and a red zone's room.
 
-use crate::classes::Value;
+use crate::classes::{Validation, Value};
 use crate::plan::{FLOAT_REGISTERS, Piece, Plan, Slot, WORD_REGISTERS, aligned};
 use assembler::AluOp::{Add, And, Cmp};
 use assembler::Instruction::{
-    Alu, CallIndirect, Cmov, FromXmm, Lea, Mov, MovAbs, Relative, Ret, SignExtend, Store, ToXmm,
-    ZeroExtend,
+    Alu, CallIndirect, Cmov, FromXmm, Lea, Mov, MovAbs, Relative, Ret, Set, SignExtend, Store,
+    ToXmm, ZeroExtend,
 };
-use assembler::Register::{R8, R9, R10, R11, R15, Rax, Rbp, Rcx, Rdi, Rdx, Rsi, Rsp};
+use assembler::Register::{R8, R9, R10, R11, R12, R15, Rax, Rbp, Rcx, Rdi, Rdx, Rsi, Rsp};
 use assembler::RelativeOp::{Call, Jump, JumpIf, LoadAddress};
 use assembler::Source::{Imm, Mem, Reg};
 use assembler::Width::{Bits8, Bits16, Bits32, Bits64};
@@ -207,7 +207,9 @@ impl<'a> Adapter<'a> {
         let (from, to) = self.direction.slots(piece);
         let carrier = argument_register(to);
         match self.direction {
-            _ if !piece.value.is_large() => self.load(carrier, from, piece.value),
+            _ if !piece.value.is_large() => {
+                self.load(carrier, from, piece.value, matches!(self.direction, Direction::FromC))
+            }
             Direction::FromC => {
                 let value = self.home(from, carrier);
                 self.emit(Lea(carrier, value));
@@ -270,7 +272,12 @@ impl<'a> Adapter<'a> {
         }
         'give: for &piece in plan.results.as_slice() {
             let (to, from) = self.direction.slots(piece);
-            self.load(result_register(to), from, piece.value);
+            self.load(
+                result_register(to),
+                from,
+                piece.value,
+                matches!(self.direction, Direction::ToC),
+            );
             self.deliver(to, result_register(to));
         }
     }
@@ -301,20 +308,57 @@ impl<'a> Adapter<'a> {
     }
 
     /// Some compilers expect a narrow number to be extended, and others leave any bits above it.
-    fn load(&mut self, to: Register, slot: Slot, value: Value) {
+    fn load(&mut self, to: Register, slot: Slot, value: Value, incoming: bool) {
         self.read(to, slot);
-        let width = match value.size {
-            _ if value.is_bool => return self.emit(Alu(And, to, Imm(1))),
-            1 => Bits8,
-            2 => Bits16,
-            4 => Bits32,
-            _ => return,
-        };
-        self.emit(if value.is_signed {
-            SignExtend(to, width)
-        } else {
-            ZeroExtend(to, width)
-        });
+        if value.is_bool {
+            self.emit(Alu(And, to, Imm(1)));
+        } else if let Some(width) = match value.size {
+            1 => Some(Bits8),
+            2 => Some(Bits16),
+            4 => Some(Bits32),
+            _ => None,
+        } {
+            self.emit(if value.is_signed {
+                SignExtend(to, width)
+            } else {
+                ZeroExtend(to, width)
+            });
+        }
+        if incoming {
+            self.validate(to, value);
+        }
+    }
+
+    fn validate(&mut self, value: Register, metadata: Value) {
+        let trap = Symbol::Runtime(Runtime::Overflow);
+        match metadata.validation {
+            Some(Validation::Char) => {
+                self.emit(Alu(Cmp, value, Imm(0x10ffff)));
+                self.refer(JumpIf(Condition::Above), trap);
+                self.emit(Mov(R11, Imm(0xd800)));
+                self.emit(Alu(Cmp, value, Reg(R11)));
+                self.emit(Set(Condition::AboveOrEqual, R11));
+                self.emit(ZeroExtend(R11, Bits8));
+                self.emit(Mov(R12, Imm(0xe000)));
+                self.emit(Alu(Cmp, value, Reg(R12)));
+                self.emit(Set(Condition::Below, R12));
+                self.emit(ZeroExtend(R12, Bits8));
+                self.emit(Alu(And, R11, Reg(R12)));
+                self.emit(Alu(Cmp, R11, Imm(0)));
+                self.refer(JumpIf(Condition::NotEqual), trap);
+            }
+            Some(Validation::Enum { min, max }) => {
+                let lower = if metadata.is_signed { Condition::Less } else { Condition::Below };
+                let upper = if metadata.is_signed { Condition::Greater } else { Condition::Above };
+                let low = self.number(min as u64, R11);
+                self.emit(Alu(Cmp, value, low));
+                self.refer(JumpIf(lower), trap);
+                let high = self.number(max as u64, R11);
+                self.emit(Alu(Cmp, value, high));
+                self.refer(JumpIf(upper), trap);
+            }
+            None => {}
+        }
     }
 
     fn deliver(&mut self, slot: Slot, carrier: Register) {

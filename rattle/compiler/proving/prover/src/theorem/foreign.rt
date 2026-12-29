@@ -30,9 +30,16 @@ pub type Foreign = Named<(Option<Linkage>, Name)>;
 
 type Linkage = (PackedFunction, IdVec<(), u8>);
 
-/// Each foreign function's file, where it is written there, the text of its clauses, and whether those may use an
-/// import's terms.
-pub type Declarations = BTreeMap<ItemId, (u32, Span, Vec<String>, bool)>;
+pub type Declarations = BTreeMap<ItemId, Declaration>;
+
+#[derive(Drop)]
+pub struct Declaration {
+    file: u32,
+    span: Span,
+    clauses: Vec<String>,
+    has_terms: bool,
+    opaque_pointer: bool,
+}
 
 const HAS_A_CLAIM: &str =
     "a type in its header has an invariant, a `Model`, an `Owns` or another claim that its text doesn't show";
@@ -56,7 +63,20 @@ pub fn find_declarations(all: &BTreeMap<ItemId, Written<'_>>) -> Declarations {
         if written.item.get().is_foreign_function() {
             let texts = texts_of(*written);
             let has_terms = !texts.is_empty() && !terms_around(*written).is_empty();
-            let declaration = (written.file, written.syntax.span(), texts, has_terms);
+            let attributes = written.syntax.attributes();
+            let mut opaque_pointer = false;
+            for index in 0..attributes.len() {
+                if attributes.element(index).name().as_str() == "opaque_pointer" {
+                    opaque_pointer = true;
+                }
+            }
+            let declaration = Declaration {
+                file: written.file,
+                span: written.syntax.span(),
+                clauses: texts,
+                has_terms,
+                opaque_pointer,
+            };
             found.insert(written.item.id(), declaration);
         }
     }
@@ -103,7 +123,12 @@ fn find_all(
             && (signature.is_foreign() || signature.is_extern_c())
         {
             let kept = match (
-                heading(plan, item, signature),
+                heading(
+                    plan,
+                    item,
+                    signature,
+                    declarations.get(&it.id()).is_some_and(|it| it.opaque_pointer),
+                ),
                 misreading_of(plan, declarations, it.id()),
                 linkage_of(plan, item, it.item()),
                 text_of(source, declarations, it.id()),
@@ -132,14 +157,20 @@ fn find_all(
 
 /// Comments with what the axiom assumes beyond its declaration's text. Or why it can't be an axiom.
 #[never_panics]
-fn heading(plan: &Plan<'_>, item: &Item, signature: &Signature) -> Result<String, &'static str> {
+fn heading(
+    plan: &Plan<'_>,
+    item: &Item,
+    signature: &Signature,
+    opaque_pointer: bool,
+) -> Result<String, &'static str> {
     if let Some(reason) = refusal(plan, item, signature) {
         return Err(reason);
     }
     let Some(KindRef::Function(function)) = plan.closed().find(item.id()).map(|it| it.kind()) else {
         return Err("it has no contract");
     };
-    let reached = reached_types(function)?;
+    let starred = plan.callee(item.id()).ok_or("it has no contract")?.summary.has_starred;
+    let reached = reached_types(function, opaque_pointer, starred)?;
 
     // An alias or an import may give a name another meaning.
     let mut text = format!("// Its type is `{}`.\n", spell(function.ty()));
@@ -148,6 +179,11 @@ fn heading(plan: &Plan<'_>, item: &Item, signature: &Signature) -> Result<String
     }
     if let Implementation::Rust(path) = signature.implementation() {
         text.push_str(&describe_path(plan, signature, path));
+    }
+    if opaque_pointer {
+        text.push_str(
+            "// #[opaque_pointer] assumes raw pointers and NonNull are handles only, with no access to the pointed-to memory.\n",
+        );
     }
     Ok(text)
 }
@@ -179,7 +215,7 @@ fn refusal(plan: &Plan<'_>, item: &Item, signature: &Signature) -> Option<&'stat
 
 #[never_panics]
 fn misreading_of(plan: &Plan<'_>, declarations: &Declarations, id: ItemId) -> Option<String> {
-    let (_, _, clauses, has_terms) = declarations.get(&id)?;
+    let Declaration { clauses, has_terms, .. } = declarations.get(&id)?;
     if *has_terms {
         return Some(String::from(HAS_TERMS));
     }
@@ -214,10 +250,14 @@ fn has_unwritten_generics(plan: &Plan<'_>, item: &Item) -> bool {
     scope.slots().iter().any(|slot| !matches!(slot.sort, Sort::Lifetime | Sort::HiddenLifetime))
 }
 
-/// The authors' types whose definitions say which arguments and results are valid, or why an axiom can't
-/// have one. core's and the language's types mean the same everywhere, and a raw pointer owns nothing.
+/// Walk both the arguments of each instantiation and the fields of each definition once.
+/// The latter can refer back to the same type through a pointer.
 #[never_panics]
-fn reached_types<'a>(function: FunctionRef<'a>) -> Result<Vec<DataRef<'a>>, &'static str> {
+fn reached_types<'a>(
+    function: FunctionRef<'a>,
+    opaque_pointer: bool,
+    starred: bool,
+) -> Result<Vec<DataRef<'a>>, &'static str> {
     // Only the library can name a lang item.
     let option = function.item().items().lang(LangItem::Option);
     let core = option.ok_or(HAS_A_CLAIM)?.krate();
@@ -232,17 +272,30 @@ fn reached_types<'a>(function: FunctionRef<'a>) -> Result<Vec<DataRef<'a>>, &'st
 
     while let Some(ty) = pending.pop() {
         match ty.head_ref() {
-            HeadRef::Plain(Head::Pointer { .. }) => continue,
-            HeadRef::Named(data) if owns_no_argument(data) => continue,
-            HeadRef::Named(data) => {
-                check_named(data, core)?;
-                if has_an_unwritten_tag(ty, data) {
-                    return Err(HAS_NO_LAYOUT);
+            _ if is_raw_pointer(ty) => {
+                if !opaque_pointer && !starred {
+                    return Err("its raw pointer or `NonNull` needs `requires*` or `ensures*` for memory access, or `#[opaque_pointer]` for handles");
                 }
-                if is_authored(data, core) && seen.insert(data.id()) {
+                let target = ty.children().next().ok_or(HAS_NO_LAYOUT)?;
+                if !is_handle_target(target, core, opaque_pointer) {
+                    pending.push(target);
+                }
+                continue;
+            }
+            HeadRef::Named(data) => {
+                // For a language wrapper its type argument describes all the user data. In
+                // particular, the internal pointer of a borrowed slice isn't a raw handle.
+                if is_wrapper(data) {
+                    if has_an_unwritten_tag(ty, data) {
+                        return Err(HAS_NO_LAYOUT);
+                    }
+                } else if seen.insert(data.id()) {
+                    check_named(data, core)?;
                     reached.push(data);
-                    for (_, mut fields) in data.variants() {
-                        pending.append(&mut fields);
+                    if data.get().rust_path().is_none() {
+                        for (_, mut fields) in data.variants() {
+                            pending.append(&mut fields);
+                        }
                     }
                 }
             }
@@ -265,28 +318,63 @@ fn reached_types<'a>(function: FunctionRef<'a>) -> Result<Vec<DataRef<'a>>, &'st
 }
 
 #[never_panics]
-fn owns_no_argument(data: DataRef<'_>) -> bool {
-    matches!(data.item().lang(), Some(LangItem::NonNull | LangItem::PhantomData))
+fn is_raw_pointer(ty: TypeRef<'_>) -> bool {
+    match ty.head_ref() {
+        HeadRef::Plain(Head::Pointer { .. }) => true,
+        HeadRef::Named(data) => data.item().lang() == Some(LangItem::NonNull),
+        _ => false,
+    }
+}
+
+/// An empty enum cannot be dereferenced. Its only use here is as a handle's nominal type.
+#[never_panics]
+fn is_handle_target(ty: TypeRef<'_>, core: &str, opaque: bool) -> bool {
+    let HeadRef::Named(data) = ty.head_ref() else {
+        return false;
+    };
+    (data.item().krate() == core && data.item().path().as_str() == "core::ffi::c_void")
+        || (opaque && data.get().is_enum() && data.get().variants().is_empty()
+            && ty.children().next().is_none() && is_just_its_fields(data))
+}
+
+#[never_panics]
+fn is_wrapper(data: DataRef<'_>) -> bool {
+    matches!(
+        data.item().lang(),
+        Some(
+            LangItem::MaybeUninit
+            | LangItem::ManuallyDrop
+            | LangItem::Option
+            | LangItem::PhantomData
+            | LangItem::RefSlice
+            | LangItem::MutSlice
+            | LangItem::RefStr
+        )
+    )
 }
 
 #[never_panics]
 fn check_named(data: DataRef<'_>, core: &str) -> Result<(), &'static str> {
-    // That impl may be an author's.
-    let suits_an_impl = !data.get().default_only().is_empty();
-
-    if suits_an_impl || data.get().variants().is_empty() {
-        Err(HAS_A_CLAIM)
-    } else if data.item().lang() == Some(LangItem::UnsafeCell) {
+    if data.item().lang() == Some(LangItem::UnsafeCell) {
         Err(HAS_AN_UNSAFE_CELL)
-    } else if !is_authored(data, core) {
-        Ok(())
-    } else if !is_just_its_fields(data) {
+    } else if data.item().krate() == core && !is_core_ffi_type(data) {
         Err(HAS_A_CLAIM)
-    } else if !has_a_foreign_layout(data.get()) {
+    } else if data.item().krate() != core && !has_a_foreign_layout(data.get()) {
         Err(HAS_NO_LAYOUT)
+    } else if !data.get().default_only().is_empty() || data.get().variants().is_empty()
+        || !is_just_its_fields(data)
+    {
+        Err(HAS_A_CLAIM)
     } else {
         Ok(())
     }
+}
+
+/// Core's layout is portable only for these plain definitions. Lang items are handled as wrappers
+/// while walking the type arguments, so this list covers the remaining named definitions.
+#[never_panics]
+fn is_core_ffi_type(data: DataRef<'_>) -> bool {
+    data.get().has_repr() || data.get().is_transparent()
 }
 
 #[never_panics]
@@ -322,11 +410,6 @@ fn is_never_null(ty: TypeRef<'_>) -> bool {
         HeadRef::Named(data) => data.item().lang() == Some(LangItem::NonNull),
         _ => false,
     }
-}
-
-#[never_panics]
-fn is_authored(data: DataRef<'_>, core: &str) -> bool {
-    data.item().krate() != core && data.item().lang().is_none()
 }
 
 #[never_panics]
@@ -374,7 +457,7 @@ fn linkage_of(plan: &Plan<'_>, item: &Item, function: &PackedFunction) -> Option
 
 #[never_panics]
 fn text_of(source: &Crate<'_>, declarations: &Declarations, id: ItemId) -> Option<String> {
-    let (file, span, clauses, _) = declarations.get(&id)?;
+    let Declaration { file, span, clauses, .. } = declarations.get(&id)?;
     let (file, span) = (*file, *span);
     if source.origin_of(file).is_some() {
         return None;

@@ -91,13 +91,21 @@ fn values(types: &mut Types<'_>, crossing: &Crossing) -> Option<(Vec<Value>, Val
                 ..Value::word()
             }
         } else {
-            Value::of(types, environment.resolve(ty).ok()?)?
+            Value::of(
+                types,
+                environment.resolve(ty).ok()?,
+                crossing.is_char(Some(parameters.len())),
+            )?
         };
         parameters.push(value);
     }
     Some((
         parameters,
-        Value::of(types, environment.resolve(header.result).ok()?)?,
+        Value::of(
+            types,
+            environment.resolve(header.result).ok()?,
+            crossing.is_char(None),
+        )?,
     ))
 }
 

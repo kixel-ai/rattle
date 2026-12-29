@@ -139,9 +139,7 @@ check_assuming() {
     # The image has only the program's own symbols, and no variant is run.
     edit $source 'fn main' '#[repr(u32)] enum Nine { It = 9 } type Id = Nine; #[repr(C)] struct Pid { it: Id } unsafe extern "C" { #[total] #[link_name = "htons"] safe fn getpid() -> Pid; } fn main'
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let Pid { it: Nine::It } = getpid();'
-    proves assuming 'an import whose result has one value'
-    grep -qF '// It relies on `#[repr(C)] struct assuming::Pid { it: assuming::Nine }`.' "$out/assuming.verdict.axioms"
-    grep -qF '// It relies on `#[repr(u32)] enum assuming::Nine { It = 9 }`.' "$out/assuming.verdict.axioms"
+    fails assuming 'an import whose result has an enum field' 'cannot cross'
 
     edit $source 'x % 256 * 256' '«x» % 256 * 256'
     fails assuming 'an escaped name in an axiom' 'an escaped name'
@@ -172,9 +170,14 @@ check_assuming() {
     edit $source 'ensures { result ≡ x % 256' 'requires { (lеngth : ℕ) → ⊤ } ensures { result ≡ x % 256'
     fails assuming 'a name in two alphabets' 'mixes alphabets'
 
-    edit $source 'fn main' 'enum File {} unsafe extern "C" { #[total] #[link_name = "htons"] safe fn tmpfile() -> Option<core::ptr::NonNull<File>>; } fn main'
+    edit $source 'fn main' 'enum File {} unsafe extern "C" { #[total] #[opaque_pointer] #[link_name = "htons"] safe fn tmpfile() -> Option<core::ptr::NonNull<File>>; } fn main'
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let _file = tmpfile();'
     proves assuming 'an import that gives a pointer to an empty enum'
+    grep -qF '// #[opaque_pointer] assumes raw pointers and NonNull are handles only' "$out/assuming.verdict.axioms"
+
+    edit $source 'fn main' 'unsafe extern "C" { #[total] #[link_name = "htons"] safe fn touch(pointer: *mut u8); } fn main'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(0 as *mut u8);'
+    fails assuming 'an unannotated raw-pointer import' 'raw pointer or `NonNull` needs'
 
     edit $source 'fn main' '#[repr(C)] struct File(core::marker::PhantomData<(*mut u8, u8)>); unsafe extern "C" { #[total] #[link_name = "htons"] safe fn tmpfile() -> Option<&'"'"'static File>; } fn main'
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let _file = tmpfile();'

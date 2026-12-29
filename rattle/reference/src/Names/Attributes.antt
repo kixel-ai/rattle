@@ -11,8 +11,8 @@ from RattleReference.Names.Outlines use Segment, is_just, lone, unqualified
 from RattleReference.Prelude use
     Bool, List, Option, Result, String, Text, [], any, done, false, filter_map, invalid, is_empty,
     length, list_of, map, maybe_of, none, pure, require, some, spells, take, text, try_flat_map,
-    try_map, true, not, same_text, unwrap_or, without, without_last, if◌then◌else◌, ◌&&◌, ◌++◌, ◌<◌, ◌==◌,
-    ◌>>=◌, ◌>>◌, ◌∷◌
+    try_map, true, not, same_text, undecided, unwrap_or, without, without_last, if◌then◌else◌,
+    ◌&&◌, ◌++◌, ◌<◌, ◌==◌, ◌>>=◌, ◌>>◌, ◌∷◌
 
 abbrev pub visibility_of : (address : List Id) → Ast Sort.visibility → Result Visibility
 visibility_of _ Ast.public = pure []
@@ -74,18 +74,28 @@ attributes_of in_core (Ast.attribute_named _ written value arguments) = do
     word _ = []
 attributes_of _ Ast.malformed = pure []
 
--- The reference front end is used for the x86_64 bootstrap target. Keep target
--- cfg attributes in lockstep with the compiler expander and erase branches for
--- other pointer widths before naming items.
-abbrev pub cfg_enabled : Ast Sort.attribute → Bool
-cfg_enabled (Ast.attribute_named _ name _ arguments) =
-    if not (spells "cfg" (unmarked name)) then true else
-    elim (list_of arguments) [
-      | [ Ast.binary (Ast.named path) TokenKind.Eq (Ast.literal value) ] ↦
-          is_just (text "target_pointer_width") path && same_text (text "\"64\"") value
-      | _ ↦ true
+-- Stage 1 builds for x86_64 without tests. Refuse unknown conditions before
+-- naming an item, since guessing either way can change the crate's contracts.
+abbrev pub cfg_enabled : Ast Sort.attribute → Result Bool
+cfg_enabled (Ast.attribute_named _ name value arguments) =
+    if not (spells "cfg" (unmarked name)) then pure true else
+    elim value [
+      | Ast.none ↦ elim (list_of arguments) [
+          | [ Ast.named path ] ↦
+              if is_just (text "test") path then pure false else unsupported
+          | [ Ast.binary (Ast.named path) TokenKind.Eq (Ast.literal width) ] ↦
+              if not (is_just (text "target_pointer_width") path) then unsupported
+              else if same_text (text "\"64\"") width then pure true
+              else if same_text (text "\"32\"") width then pure false
+              else unsupported
+          | _ ↦ unsupported
+        ]
+      | _ ↦ unsupported
     ]
-cfg_enabled Ast.malformed = true
+  where
+    unsupported : Result Bool
+    unsupported = undecided "an unsupported cfg condition"
+cfg_enabled Ast.malformed = pure true
 
 -- Whether an impl marks one of its parameters `#[may_dangle]`.
 abbrev pub may_dangle : Item → Bool

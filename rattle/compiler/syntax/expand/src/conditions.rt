@@ -84,7 +84,8 @@ impl Configuration {
 #[derive(Clone, Copy)]
 pub struct Conditions<'a> {
     pub configuration: &'a Configuration,
-    /// Whether the file can't have antt. Otherwise the only condition is `test`, on an item.
+    /// Whether the file can't have antt. Otherwise only `test` and a simple
+    /// `target_pointer_width` equality are allowed on an item.
     pub allows_any: bool,
 }
 
@@ -143,20 +144,12 @@ impl Conditions<'_> {
     }
 }
 
-
-/// Target conditions are safe in contract files because each target has its own proof.
+/// A simple target condition is safe in a contract file because each target has its own proof.
 fn is_target_condition(words: &Words<'_>) -> bool {
-    let mut has_target = false;
-    for word in &words.list {
-        match *word {
-            "all" | "any" | "not" | "(" | ")" | "," | "=" => {}
-            "target_pointer_width" => has_target = true,
-            word if word.starts_with("target_") => return false,
-            word if word.starts_with('"') && word.ends_with('"') => {}
-            _ => return false,
-        }
-    }
-    has_target
+    words.list.len() == 3
+        && matches!(words.list[0], "\"32\"" | "\"64\"")
+        && words.list[1] == "="
+        && words.list[2] == "target_pointer_width"
 }
 
 fn has_value(configuration: &Configuration, name: &str, value: &str) -> bool {

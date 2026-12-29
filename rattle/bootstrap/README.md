@@ -23,19 +23,36 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 | Compiler built from | Steps |
 |---|---|
-| `b3c879a96` or later | `./bootstrap.sh COMPILER` |
-| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then use that compiler for the newer commit |
+| `fc77eed97` or later with pointer-width conditions | `./bootstrap.sh COMPILER` |
+| `b3c879a96` or later without pointer-width conditions | Build the bridge below, then use it for the current tree |
+| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then build the bridge and the current tree |
 
-`b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature` in `library/core/src/num/unsigned/carryless.rt`. To migrate, run this from `rattle/`, with an absolute path for `OLD`:
+Run the steps you need from `rattle/` on x86_64 Linux. Set `SEED` to the absolute path of your existing compiler. Each bootstrap checks that its stages 4 and 5 are byte identical.
+
+**Intrinsics.** [#6](https://github.com/kixel-ai/rattle/pull/6) added bit moves, carryless products, SHA-256 and prefetch. A compiler from before `b3c879a96` stops in stage 1 at `library/core/src/num/unsigned/carryless.rt` with `error: this calls an intrinsic that doesn't exist, or has another signature`. Build the first commit of that PR to get a compiler that knows these intrinsics.
 
 ```sh
 git worktree add --detach ../../rattle-b3c879a96 b3c879a96
-../../rattle-b3c879a96/rattle/bootstrap.sh OLD
-./bootstrap.sh ../../rattle-b3c879a96/rattle/build/rattle
-git worktree remove --force ../../rattle-b3c879a96
+../../rattle-b3c879a96/rattle/bootstrap.sh "$SEED"
+SEED=$(realpath ../../rattle-b3c879a96/rattle/build/rattle)
 ```
 
-Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on the source, so the result is also the same file, byte for byte, as `./bootstrap.sh` without an argument makes from that commit.
+**Pointer width.** [#22](https://github.com/kixel-ai/rattle/pull/22) introduced `#[cfg(target_pointer_width = "64")]` and its 32-bit counterpart in `core`. Older compilers allow only `cfg(test)` in `.rt` files and stop in stage 1. Build the new front end with the three affected modules restored from the parent of `fc77eed97`. The resulting bridge compiler understands the conditions and can build the current tree.
+
+```sh
+bridge=$(realpath -m ../../rattle-fc77-bridge)
+git worktree add --detach "$bridge" fc77eed97
+git -C "$bridge" restore --source=fc77eed97^ -- \
+  rattle/library/core/src/num/bits.rt \
+  rattle/library/core/src/num/bytes.rt \
+  rattle/library/core/src/num/endian.rt
+"$bridge/rattle/bootstrap.sh" "$SEED"
+./bootstrap.sh "$bridge/rattle/build/rattle"
+git -C "$bridge" restore -- rattle/library/core/src/num
+git worktree remove "$bridge"
+```
+
+If you also built the intrinsics commit, remove its checkout with `git worktree remove ../../rattle-b3c879a96`. Bootstrapping without a seed skips both migrations.
 
 A change that adds another such step has to add its row here, once it has been run.
 

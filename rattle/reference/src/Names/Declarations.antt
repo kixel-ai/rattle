@@ -208,71 +208,74 @@ mod _ (files : Files) where
   declare_item _ (suc _) _ (Ast.declared _ _ _ (Ast.ghost_use _), _) = pure []
   declare_item _ (suc _) _ (Ast.declared _ _ _ (Ast.inner_attribute inner), _) =
       lift (attributes_of false inner) >> pure []
-  declare_item other (suc _) parent (Ast.declared _ _ _ (Ast.macro_item path input), _) = do
-    let call : Call = record { input = inside (front input); is_derive = false; locals = none }
-    elim (macro_named (← get) false parent path) [
-      | none ↦ pure [ a_call parent path call ]
-      | some macro ↦ do
-        output ← lift (output_of macro call)
-        try_flat_map (← lift (parse_items output)) (other (length output) parent)
-    ]
-  declare_item other (suc fuel) parent (Ast.declared attributes seen modifiers syntax, source) =
-    if not (all cfg_enabled (list_of attributes)) then pure [] else do
-    let id = (← get).count
-    let crate_name = (item (← get) parent.crate).name
-    let is_library =
-        parent.crate == 0
-        || spells "alloc" crate_name
-        || spells "os" crate_name
-        || spells "std" crate_name
-    defined ← lift (defined_in (list_of attributes))
-    let here : Item = record parent {
-      id = id;
-      name = if is_some defined then [] else (heading syntax).0;
-      parent = parent.id;
-      address = parent.address ++ elim syntax [ Ast.module_item _ _ ↦ [ id ] | _ ↦ [] ];
-      visibility = (← lift (visibility_in parent seen));
-      attributes =
-          filter (λ it. not (spells "derive" it.0) || is_built_in_derive it.1)
-            (← lift (try_flat_map (list_of attributes) (attributes_of is_library)));
-      uses = (← lift (try_flat_map (list_of attributes) uses_in));
-      defines = defined;
-      is_unsafe = is_unsafe_in parent modifiers syntax;
-      is_async = modifiers.is_async;
-      is_const = modifiers.is_const;
-      is_final = modifiers.is_final;
-      syntax = syntax;
-      bindings = [];
-      generics.parameters = parent.generics.parameters ++ parameters_of syntax;
-      generics.inherited = length parent.generics.parameters;
-      generics.levels = parent.generics.levels ++ levels_of syntax;
-    }
-    lift (check_placement parent here modifiers)
-    when (is_redefined (← get) here) (undecided "a module has two macros of one name")
-    elim syntax [
-      | Ast.use_item tree ↦ pure (map an_import (imports_of here tree []))
-      | _ ↦ do
-        modify λ old. push old here
-        when (not (is_some defined)) (lift (names_of here) >>= bind_in parent.id)
-        bind_in id (← lift (names_of_variants here))
-        when (is_some (attribute here "macro_export"))
-            (bind_in here.crate [ name_binding here.name [] (to_item id) macros ])
-        (contents, file) ← lift (written_inside (← get) here)
-        let around = with_dialect contents here
-        inner ←
-            try_flat_map contents
-              (elim file [ none ↦ declare_item other fuel around | some len ↦ other len around ])
-        externs ←
-            try_flat_map (rattle_externs here.syntax)
-              λ it. declare_item other fuel (record parent { is_extern = true }) (it, [])
-        items ← get
-        let call : Call = record { input = derive_input source; is_derive = true; locals = none }
-        pure (
-            inner
-            ++ externs
-            ++ (← lift (allocator_calls items parent here source))
-            ++ map (λ it. a_call parent it call) (flat_map derive_macros (list_of attributes)))
-    ]
+  declare_item other (suc _) parent (Ast.declared attributes _ _ (Ast.macro_item path input), _) = do
+    enabled ← lift (try_map (list_of attributes) cfg_enabled)
+    if not (all (λ it. it) enabled) then pure [] else do
+      let call : Call = record { input = inside (front input); is_derive = false; locals = none }
+      elim (macro_named (← get) false parent path) [
+        | none ↦ pure [ a_call parent path call ]
+        | some macro ↦ do
+          output ← lift (output_of macro call)
+          try_flat_map (← lift (parse_items output)) (other (length output) parent)
+      ]
+  declare_item other (suc fuel) parent (Ast.declared attributes seen modifiers syntax, source) = do
+    enabled ← lift (try_map (list_of attributes) cfg_enabled)
+    if not (all (λ it. it) enabled) then pure [] else do
+      let id = (← get).count
+      let crate_name = (item (← get) parent.crate).name
+      let is_library =
+          parent.crate == 0
+          || spells "alloc" crate_name
+          || spells "os" crate_name
+          || spells "std" crate_name
+      defined ← lift (defined_in (list_of attributes))
+      let here : Item = record parent {
+        id = id;
+        name = if is_some defined then [] else (heading syntax).0;
+        parent = parent.id;
+        address = parent.address ++ elim syntax [ Ast.module_item _ _ ↦ [ id ] | _ ↦ [] ];
+        visibility = (← lift (visibility_in parent seen));
+        attributes =
+            filter (λ it. not (spells "derive" it.0) || is_built_in_derive it.1)
+              (← lift (try_flat_map (list_of attributes) (attributes_of is_library)));
+        uses = (← lift (try_flat_map (list_of attributes) uses_in));
+        defines = defined;
+        is_unsafe = is_unsafe_in parent modifiers syntax;
+        is_async = modifiers.is_async;
+        is_const = modifiers.is_const;
+        is_final = modifiers.is_final;
+        syntax = syntax;
+        bindings = [];
+        generics.parameters = parent.generics.parameters ++ parameters_of syntax;
+        generics.inherited = length parent.generics.parameters;
+        generics.levels = parent.generics.levels ++ levels_of syntax;
+      }
+      lift (check_placement parent here modifiers)
+      when (is_redefined (← get) here) (undecided "a module has two macros of one name")
+      elim syntax [
+        | Ast.use_item tree ↦ pure (map an_import (imports_of here tree []))
+        | _ ↦ do
+          modify λ old. push old here
+          when (not (is_some defined)) (lift (names_of here) >>= bind_in parent.id)
+          bind_in id (← lift (names_of_variants here))
+          when (is_some (attribute here "macro_export"))
+              (bind_in here.crate [ name_binding here.name [] (to_item id) macros ])
+          (contents, file) ← lift (written_inside (← get) here)
+          let around = with_dialect contents here
+          inner ←
+              try_flat_map contents
+                (elim file [ none ↦ declare_item other fuel around | some len ↦ other len around ])
+          externs ←
+              try_flat_map (rattle_externs here.syntax)
+                λ it. declare_item other fuel (record parent { is_extern = true }) (it, [])
+          items ← get
+          let call : Call = record { input = derive_input source; is_derive = true; locals = none }
+          pure (
+              inner
+              ++ externs
+              ++ (← lift (allocator_calls items parent here source))
+              ++ map (λ it. a_call parent it call) (flat_map derive_macros (list_of attributes)))
+      ]
   declare_item _ _ _ _ = no_fuel
 
   abbrev declare_within : (texts : ℕ) → Declare

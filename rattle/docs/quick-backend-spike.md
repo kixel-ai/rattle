@@ -1,30 +1,37 @@
 # Quick backend retirement spike
 
-Measured on `azure-x64` (`x86_64-linux`), checkout `068ff45b8`, 2026-12-28.
+This report records the completed inventory and the blocked portions of the spike. It does not claim that the deletion decision is complete.
 
 ## Static inventory
 
-The two directories contain 3,280 tracked files, 610,243 tracked lines, and 27.96 MiB of tracked source. The backend contains 2,341,681 tracked lines, so the directories are 26.06% of `rattle/compiler/backend/` by tracked lines.
+Measured on `azure-x64` (`x86_64-linux`) at the claimed branch head on 2026-12-28. The two directories contain 3,280 tracked files, 610,243 tracked lines, and 27.96 MiB of tracked source. The backend contains 2,341,681 tracked lines, so the directories are 26.06% of `rattle/compiler/backend/` by tracked lines.
 
-`bazel query 'deps(//compiler:proved)'` returns 27,471 labels. 2,907 labels (10.58%) are under `backend/codegen/quick` or `backend/passes/quick-specialize`. `bazel query 'deps(//compiler:verdicts)'` returns 25,563 labels. 2,713 labels (10.61%) are under those directories. These are dependency-closure counts, so they bound the removable target surface rather than claiming all labels are independently executed proof actions.
+Rule-only dependency closures, using `bazel query 'kind(rule, deps(...))'`, are 1,465 rules for `//compiler:proved` and 714 rules for `//compiler:verdicts`. Of those, 100 proved rules and 23 verdict rules are under `backend/codegen/quick` or `backend/passes/quick-specialize`. These counts include support, test, and file-group rules. They are inventory counts, not executed-action shares.
 
 ## Measurements
 
 | Metric | Current quick tree | Baseline-route variant | Method/status |
 | --- | ---: | ---: | --- |
 | tracked source | 610,243 lines / 27.96 MiB | same | `git ls-files`, `git grep`, `stat` |
-| proved dependency closure | 2,907 / 27,471 labels | pending | `bazel query` |
-| verdict dependency closure | 2,713 / 25,563 labels | pending | `bazel query` |
-| `//compiler:proved` wall/RSS | pending | pending | full gated test was queued/blocked by host resource pressure |
-| `//compiler:verdicts` wall/RSS | pending | pending | full gated test was queued/blocked by host resource pressure |
-| Stage 3 → Stage 4 | pending | pending | seeded bootstrap jobs queued |
+| proved rule closure | 100 / 1,465 rules | pending | `bazel query` |
+| verdict rule closure | 23 / 714 rules | pending | `bazel query` |
+| `//compiler:proved` wall/RSS | pending | pending | full gated test was blocked by host resource pressure |
+| `//compiler:verdicts` wall/RSS | pending | pending | full gated test was blocked by host resource pressure |
+| `bazel-bin` disk footprint | pending | pending | no completed build output |
+| `//compiler/cli/rattle` verdict `memory.peak` | pending | pending | no completed verdict action |
+| Stage 3 → Stage 4 | pending | pending | seeded jobs were queued and stopped before Stage 3 |
+| #35/#39/#56 MIR-op duplication | pending | pending | no variant test run |
 
-The first unbounded Bazel attempt failed during analysis with `java.lang.OutOfMemoryError: unable to create native thread` in the session cgroup. It did not reach a proof action. A second attempt was bounded to one loading thread, one action, 4 GiB Bazel heap, and a 12 GiB systemd scope, but repository auto-configuration failed because that isolated scope did not inherit `PATH`; no result was counted. The measurement rows above intentionally remain pending instead of substituting those failures for timings.
+The first unbounded Bazel attempt failed during analysis with `java.lang.OutOfMemoryError: unable to create native thread` in the session cgroup. It did not reach a proof action. A bounded attempt failed repository auto-configuration before any proof action because the isolated scope did not inherit the compiler path. Neither failure is a timing result.
 
-The existing seeded bootstrap log for the same compiler family reports 35m37s before cancellation after 170/308 tests, and its control bootstrap reports matching Stage 4 and Stage 5 output. That run is not used as a quick-vs-baseline timing because it was interrupted and did not cover the target checkout’s full proof suite.
+## Feasibility
 
-## Feasibility and recommendation
+`Level::Dev` defaults through `compiler/cli/src/arguments.rt:526`, then `compiler/cli/rattle/src/config.rt:19` selects `Config::dev`, whose `Generator::Quick` reaches `quick::executable`. The whole-build path at `config.rt:29` selects `Config::dev_over_optimized_library`. The incremental path also branches on `Generator::Quick` in `compiler/cli/rattle/src/build.rt:90`, `build/fresh.rt:29`, `build/kept.rt:106`, and `build/jobs.rt:311`.
 
-The current source has three relevant paths. `Level::Dev` selects `Config::dev`, whose `Generator::Quick` calls `quick::executable`. `Level::Baseline` selects `Config::baseline`, and `objects::compile` maps that generator to `Policy::with_exposed(0)`, so per-crate object builds still compile through the specializer with zero fuel. Stage 3 calls `optimize`, which writes bodies and then optimized objects. Passing `--baseline` to that object step is rejected because it expects source roots, so a valid baseline Stage 3 transition requires changing the source-level config and recompiling the compiler before Stage 3.
+A baseline Stage 3 route does not require a compiler source change. `bootstrap.sh` can call `compile build/stage2/rattle build/stage3 compiler/cli/rattle` instead of `optimize`. `compile` uses `source_step`, which adds `--baseline` for each source-root `object` step. The `--baseline` rejection applies to the attempted `optimize`-with-bodies route, not to this source-root route. A follow-up must measure this route and the option of skipping Stage 3 and starting O3 from Stage 2.
 
-The static result supports a follow-up deletion investigation, but this spike does not justify deletion yet. The immediate next quest should implement the source-level baseline Stage 3 variant, run alternating gated measurements for both proof suites and Stage 3/4, and verify the codec SIMD, crypto SIMD, and relaxed-atomic test surfaces. Keep `quick` until those measurements are complete. Splitting `rattle-prover` from `rattle-x86` is not supported by this spike's data.
+The quick packages also have callers outside their directories. `compiler/backend/build/BUILD.bazel`, `build/objects/BUILD.bazel`, `build/specializing/BUILD.bazel`, `passes/common/resume/BUILD.bazel`, and several `build/tests/executables/*/BUILD.bazel` files reference them. The compiler CLI and verified CLI select `Config::dev` directly. These references must be removed or replaced before any deletion quest.
+
+## Recommendation
+
+The deletion decision remains open. Keep `quick` while the missing wall/RSS/disk/bootstrap/test measurements are collected. Option (b), splitting `rattle-prover` from `rattle-x86`, was not evaluated by this spike.

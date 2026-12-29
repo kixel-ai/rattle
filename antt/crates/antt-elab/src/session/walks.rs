@@ -1478,7 +1478,11 @@ pub(super) fn write(
     if it.in_name_only {
         let lines = it.imports.iter().chain(&it.saw);
         let of = (&*it.name, &*of.turn.library, &*of.turn.source_hash);
-        return crate::artifact::in_name_only(of, lines, (&it.made_under, &it.made_in, &it.natives));
+        return crate::artifact::in_name_only(
+            of,
+            lines,
+            (&it.made_under, &it.made_in, &it.natives),
+        );
     }
     let (skipped, refused) = it.unadmitted.unwrap_or_default();
     crate::artifact::write(

@@ -1778,13 +1778,15 @@ impl Header {
     /// Why a session that states `run` does not use this artifact: another kernel decided, or a host added other native extensions.
     pub fn not_in(&self, run: &MadeIn) -> Option<String> {
         let made = self.session.as_ref()?;
-        (!made.agrees_with(run)).then(|| {
-            let by = |it: &MadeIn| it.kernel.clone().unwrap_or_else(|| "the judge".into());
-            format!(
-                "its artifact was made with the kernel {} and other native extensions than this run's, which has the kernel {}",
-                by(made),
-                by(run)
-            )
+        let by = |it: &MadeIn| it.kernel.clone().unwrap_or_else(|| "the judge".into());
+        if made.kernel != run.kernel {
+            let (made, run) = (by(made), by(run));
+            return Some(format!(
+                "its artifact was made with the kernel `{made}`, and this run has the kernel `{run}`"
+            ));
+        }
+        (made.added != run.added).then(|| {
+            "its artifact was made where a host had added other native extensions to antt's own than this run has".into()
         })
     }
 

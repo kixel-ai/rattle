@@ -16375,6 +16375,60 @@ fn the_unfolding_help_goes_through_a_module_of_a_declared_library_that_passes_th
     }
 }
 
+/// A module of a library that is mounted may pass on the root of one that is not. It is in reach behind that module, or under another name, and never by its own:
+/// so no line makes the paths of later lines lead into it.
+#[test]
+fn no_line_brings_a_library_that_is_not_declared_by_its_name() {
+    const MODS: &str = "mod M0\nmod M1\nmod M2\nmod M3\nmod M4\nmod M5\nmod M6\n";
+    let tree = Tree::new(
+        "brings-undeclared",
+        &[
+            ("base/antt-project.json", r#"{"name": "base"}"#),
+            ("base/src/Lib.antt", "pub mod Deep\n"),
+            ("base/src/Deep.antt", "abbrev pub d : Type 1\nd = Type 0\n"),
+            (
+                "mid/antt-project.json",
+                r#"{"name": "mid", "mounts": {"base": "../base"}}"#,
+            ),
+            ("mid/src/Lib.antt", "pub use base\n"),
+            (
+                "app/antt-project.json",
+                r#"{"name": "app", "mounts": {"mid": "../mid"}}"#,
+            ),
+            (
+                "both/antt-project.json",
+                r#"{"name": "both", "mounts": {"mid": "../mid", "base": "../base"}}"#,
+            ),
+            ("app/src/Lib.antt", MODS),
+            ("both/src/Lib.antt", MODS),
+        ],
+    );
+    let lines = [
+        ("use mid.base\nfrom base.Deep use d", "d", false),
+        ("from mid use base\nfrom base.Deep use d", "d", false),
+        ("use mid.base", "base.Deep.d", false),
+        ("use mid.base", "mid.base.Deep.d", false),
+        ("use mid", "mid.base.Deep.d", true),
+        ("from mid.base.Deep use d", "d", true),
+        ("use mid.base as q\nfrom q.Deep use d", "d", true),
+    ];
+    for (at, (header, name, accepted)) in lines.into_iter().enumerate() {
+        let text = format!("{header}\n\nabbrev pub a : Type 1\na = {name}\n");
+        let says = |library: &str| {
+            let file = format!("{library}/src/M{at}.antt");
+            std::fs::write(tree.path(&file), &text).expect("written");
+            let it = check_file(&tree, &file);
+            let why = it.stopped.as_ref().map(|e| e.message.finding());
+            (it.accepted(), why.unwrap_or_default())
+        };
+        let (yes, why) = says("app");
+        assert_eq!(yes, accepted, "{text}\n{why}");
+        assert!(accepted || why.contains("add \"base\""), "{text}\n{why}");
+        let (yes, why) = says("both");
+        assert!(yes, "declared: {text}\n{why}");
+    }
+}
+
 /// `app` declares `base` as a dependency and imports its modules as `base.…`; `base`'s own
 /// import of its module and `app`'s meet at ONE module of the session; qualified
 /// names, kernel names and the signature notes carry the prefix; a dependency module's own

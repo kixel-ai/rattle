@@ -60,15 +60,26 @@ impl Laid {
 
     /// Of a check of `library`: the first refusal with its advice, or nothing; and the modules that were not taken from their files.
     fn checked(&self, library: &str, cached: bool) -> (String, Vec<String>) {
+        self.checked_by(library, cached, |_| {})
+    }
+
+    /// Under the options as `how` changes them.
+    fn checked_by(
+        &self,
+        library: &str,
+        cached: bool,
+        how: fn(&mut CheckOptions),
+    ) -> (String, Vec<String>) {
         let file = self.0.join(library).join(PROJECT_FILE);
         let (project, dir) = (Project::read(&file).expect("read"), self.0.join("cache"));
         antt_terms::with_large_stack(move |stack| {
-            let opts = CheckOptions {
+            let mut opts = CheckOptions {
                 cache: cached.then_some(Cache { dir, threads: 0 }),
                 interfaces: Taken::Unlinked,
                 session_wanted: false,
                 ..CheckOptions::on(stack)
             };
+            how(&mut opts);
             let modules = check_library(&project, 0, opts).expect("listed").modules;
             let refused = |m: &ModuleReport| {
                 let of_a_declaration = (m.decls.iter().filter(|d| d.status != Status::Admitted))
@@ -363,7 +374,10 @@ fn a_fixity_that_an_interface_passes_on_is_held_to_its_module() {
     laid.gives_way(&["a/Face"]);
     let top = "from r.a.Face use N, ◌⊖◌\n\nf : N → N → N → N\nf a b c = a ⊖ b ⊖ c\n";
     laid.fares("r/b", top, true, "");
-    laid.text("r/a/In", &(of("infixl 40 ◌⊖◌\n\n") + "\npub more : N\nmore = z\n"));
+    laid.text(
+        "r/a/In",
+        &(of("infixl 40 ◌⊖◌\n\n") + "\npub more : N\nmore = z\n"),
+    );
     laid.fares("r/b", top, true, "");
     let why = "it passes `◌⊖◌` on as an operator of another fixity than r.a.In.◌⊖◌ has now";
     for line in ["infixr 40 ◌⊖◌\n\n", "infixl 41 ◌⊖◌\n\n", ""] {
@@ -372,6 +386,49 @@ fn a_fixity_that_an_interface_passes_on_is_held_to_its_module() {
     }
     laid.text("r/a/In", &of("infixl 40 ◌⊖◌\n\n"));
     laid.fares("r/b", top, true, "");
+}
+
+/// Nor is an interface taken under another kernel than decided for it, or where a host has added other native extensions than it had there.
+#[test]
+fn an_interface_serves_sessions_with_its_kernel_and_its_added_extensions() {
+    use crate::session::kernel::{Given, judge};
+    fn behind(g: antt_terms::Globals) -> antt_terms::Globals {
+        let client = antt_text::door::client::Client::of(judge());
+        let granted = antt_terms::trust::TrustedAdmission::granted_by_the_user();
+        g.before(granted, client)
+    }
+    const NAMED: fn(&mut CheckOptions) = |opts| {
+        opts.kernel = Some(Given {
+            name: "another",
+            behind,
+        })
+    };
+    const ADDED: fn(&mut CheckOptions) = |opts| opts.natives = super::native_children::on();
+    let ways: [(fn(&mut CheckOptions), &str); 3] = [
+        (|_| {}, ""),
+        (NAMED, "made with the kernel"),
+        (ADDED, "added other native extensions"),
+    ];
+    for (made, (by, _)) in ways.iter().enumerate() {
+        let laid = Laid::new(&format!("made-in-{made}"));
+        let bytes = laid.interface_by("r.a", *by);
+        std::fs::remove_dir_all(laid.0.join("r/src/a")).expect("gone");
+        std::fs::remove_file(laid.0.join("r/src/a.antt")).expect("gone");
+        std::fs::write(laid.0.join("r/src/a.iantt"), bytes).expect("written");
+        laid.text("r/b", "y : Type 0\ny = r.a.T.wide\n");
+        for (taken, (by, why)) in ways.iter().enumerate() {
+            // (over a cache that the same session has filled, too)
+            for _ in 0..2 {
+                let said = laid.checked_by("r", true, *by).0;
+                let why = if taken == 0 { ways[made].1 } else { why };
+                let agree = made == taken;
+                assert!(
+                    said.is_empty() == agree && (agree || made * taken > 0 || said.contains(why)),
+                    "made {made}, taken {taken}: {said}"
+                );
+            }
+        }
+    }
 }
 
 /// What rests on a module that met the byte budget says so, and no longer once that module does not meet it.

@@ -1204,27 +1204,6 @@ fn begins_a_path(first: &str, from: &str, resolve: &mut Resolve<'_>) -> bool {
         || mounts.whole(first).is_some()
 }
 
-/// Refuses the leaf `path` of a line in `from` if it brings the root of a library that `from`'s own does not declare, under that library's name: every later path could then
-/// begin with it as if it were declared. Behind the module that passes it on, or under another name, the library is in reach.
-fn brings_no_undeclared_library(
-    path: &UsePath,
-    mut led: Found,
-    from: &str,
-    resolve: &mut Resolve<'_>,
-) -> Found {
-    let whole = || led.module.as_ref().ok().filter(|_| led.all);
-    if let Some(library) = led.denotes.as_ref().or_else(whole)
-        && *library == path.local
-        && !path.for_a_term
-        && !library.contains('.')
-        && library != super::PRIM_MODULE_NAME
-        && let Err(why) = resolve.resolve_or_why(Some(from), library)
-    {
-        led.module = Err(why);
-    }
-    led
-}
-
 /// The parts that the session was handed, each read when it is first asked for, or ahead of that.
 #[derive(Default)]
 pub(crate) struct Parts {
@@ -2271,10 +2250,61 @@ impl Tree {
         }
         self.scopes
             .insert(from.to_string(), std::sync::Arc::new(heads));
-        let found = found.into_iter().map(|f| f.expect("each leaf has had its turn"));
+        let found = found
+            .into_iter()
+            .map(|f| f.expect("each leaf has had its turn"));
         (header.paths.iter().zip(found))
-            .map(|(path, led)| brings_no_undeclared_library(path, led, from, resolve))
+            .map(|(path, led)| self.brings_no_undeclared_library(path, led, from, resolve))
             .collect()
+    }
+
+    /// Refuses the leaf `path` of a line in `from` if it brings the root of a library that `from`'s own does not declare, under that library's name: every later path could then
+    /// begin with it as if it were declared. Behind the module that passes it on, or under another name, the library is in reach.
+    fn brings_no_undeclared_library(
+        &mut self,
+        path: &UsePath,
+        mut led: Found,
+        from: &str,
+        resolve: &mut Resolve<'_>,
+    ) -> Found {
+        let Ok(module) = &led.module else {
+            return led;
+        };
+        if path.for_a_term
+            || path.syntax
+            || path.form == Some(LeafForm::Item)
+            || path.local.is_empty()
+        {
+            return led;
+        }
+        // (`None`: there are no libraries)
+        let declared = resolve.may_begin_with(from);
+        if declared.is_none_or(|all| all.contains(&path.local)) || is_builtin_module(&path.local) {
+            return led;
+        }
+        // (a walk does not ask for the row at a path's end unless it needs it)
+        let denoted = match (&led.denotes, &led.ends_in) {
+            (Some(denoted), _) => Some(denoted.clone()),
+            (None, _) if led.all => Some(module.clone()),
+            (None, Some(parent)) if !self.shows_no_row(parent, resolve) => {
+                let last = path.whole.rsplit('.').next().expect("a path has a segment");
+                match self.rows_of(&parent.clone(), resolve) {
+                    Ok(rows) => rows.and_then(|rows| rows.get(last)?.0.clone()),
+                    Err(why) => {
+                        led.module = Err(why);
+                        return led;
+                    }
+                }
+            }
+            _ => None,
+        };
+        // (a library's root has the library's name)
+        if denoted.as_ref() == Some(&path.local)
+            && let Err(why) = resolve.resolve_or_why(Some(from), &path.local)
+        {
+            led.module = Err(why);
+        }
+        led
     }
 
     /// [`Tree::find_from_the_top`], read off `other`: both bring items and differ in the last name alone, `other` ended at the module before it, and the new name is no child, mount or glob. `None`: go the long way.

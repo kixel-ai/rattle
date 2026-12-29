@@ -254,7 +254,12 @@ pub(super) fn made_in(opts: &CheckOptions) -> crate::artifact::MadeIn {
     crate::artifact::MadeIn {
         kernel: opts.kernel.map(|it| it.name.to_string()),
         added: (!added.is_empty()).then_some(added),
-        enabled: opts.natives.names().iter().map(|it| it.to_string()).collect(),
+        enabled: opts
+            .natives
+            .names()
+            .iter()
+            .map(|it| it.to_string())
+            .collect(),
     }
 }
 

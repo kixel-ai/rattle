@@ -409,8 +409,10 @@ impl<'a> El<'a, '_> {
         match self.tactic_of(call) {
             Some(it) if !self.tree[call].caps.allows(it.required) => {
                 let tactic = Thing::Item(self.tree[call].tactic);
-                Err(antt_tree::finding::Scope::TacticThatTheFrontEndRefuses { tactic }
-                    .at(self.tree[call].name_at))
+                Err(
+                    antt_tree::finding::Scope::TacticThatTheFrontEndRefuses { tactic }
+                        .at(self.tree[call].name_at),
+                )
             }
             Some(it) => {
                 // (`cap`, `first_of` and `or_else` use no set of rules, so the call's own is passed over)

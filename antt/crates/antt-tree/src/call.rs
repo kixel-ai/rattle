@@ -28,8 +28,16 @@ impl TacticCaps {
     pub const ALL: Self = Self { bits: 7 };
     pub const CONTEXT: Self = Self { bits: 4 };
 
-    pub const fn new(allow_search: bool, allow_data_choice: bool, allow_context_scan: bool) -> Self {
-        Self { bits: (allow_search as u8) | ((allow_data_choice as u8) << 1) | ((allow_context_scan as u8) << 2) }
+    pub const fn new(
+        allow_search: bool,
+        allow_data_choice: bool,
+        allow_context_scan: bool,
+    ) -> Self {
+        Self {
+            bits: (allow_search as u8)
+                | ((allow_data_choice as u8) << 1)
+                | ((allow_context_scan as u8) << 2),
+        }
     }
 
     pub const fn allows(self, required: Self) -> bool {
@@ -37,7 +45,9 @@ impl TacticCaps {
     }
 
     pub const fn intersect(self, other: Self) -> Self {
-        Self { bits: self.bits & other.bits }
+        Self {
+            bits: self.bits & other.bits,
+        }
     }
 
     pub const fn bits(self) -> u8 {
@@ -46,7 +56,9 @@ impl TacticCaps {
 }
 
 impl Default for TacticCaps {
-    fn default() -> Self { Self::ALL }
+    fn default() -> Self {
+        Self::ALL
+    }
 }
 
 bytes_struct!(TacticCaps { bits });

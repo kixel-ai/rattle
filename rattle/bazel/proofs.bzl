@@ -39,7 +39,8 @@ _PROOF_THREADS = 12
 _MOST_PROCESSORS = {"contracts": 2, "theorem": 5, "typing": 2}
 
 # A large crate's theorem needs more memory with each thread, and most of all when its proofs fail. The library's
-# fit, and the compiler's are proved on a machine with 32 GB.
+# fit, and the compiler's are proved on a machine with 32 GB. A theorem or verdict reserving at least 16 GB also
+# uses this count to stay within the gate's memory scope.
 _LARGE_THEOREM_THREADS = 4
 
 # The memory that a step takes if its proofs pass: in a crate of 3,000 lines, in the library's small crates and in its

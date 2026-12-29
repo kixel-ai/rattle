@@ -19,7 +19,7 @@ from RattleLanguage.MemoryOp use
     MemoryOp, allocate_stack, find_static, free_stack, free_thread_local, load, map_pages, store,
     unmap_pages
 from RattleLanguage.Options use all, any, is_some
-from RattleLanguage.Syntax use AbortKind, Ordering, acquire_release, relaxed, i32, seq_cst
+from RattleLanguage.Syntax use AbortKind, Ordering, acquire_release, i32, relaxed, seq_cst
 from RattleLanguage.Target use PointerSize, Target, bits32, bits64, signed_word
 from RattleLanguage.Value use Pointer, Value, fits
 from RattleMachine.History use
@@ -238,7 +238,8 @@ mod _ (target : Target) (me : ThreadId) (world : World) where
                     (store_goes world.memory pointer size size current) finishes)
                   λ _.
                     let acquired =
-                      cond (transfers order && reads o) (learn me found.view world.history) world.history in
+                      cond (transfers order && reads o) (learn me found.view world.history)
+                        world.history in
                     by_option (written target.endianness o size found.bytes)
                       (λ only_reads.
                         rw only_reads (after _ _ (record_goes me as_read acquired) λ _. finishes))

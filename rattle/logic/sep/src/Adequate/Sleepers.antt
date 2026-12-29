@@ -199,18 +199,15 @@ mod _ (test : Sleeper → Bool) (bound : ℕ) where
                   λ _ h. h
     after_any w (atomic relaxed o p size) age few =
         through _ (perform_atomic_order target me relaxed o p size age w)
-          (after_atomic relaxed o p size age w omega)
-          λ _ h. h
+          (after_atomic relaxed o p size age w omega) λ _ h. h
     after_any w (atomic acquire_release o p size) age few =
         through _ (perform_atomic_order target me acquire_release o p size age w)
-          (after_atomic acquire_release o p size age w omega)
-          λ _ h. h
+          (after_atomic acquire_release o p size age w omega) λ _ h. h
     after_any w (atomic seq_cst o p size) age few =
         past _ (assume (skips_nothing_fenced w p size age)) λ _.
           let v = before_seq_cst target me o w in
           through _ (perform_atomic_order target me seq_cst o p size age v)
-            (after_atomic seq_cst o p size age v omega)
-            λ _ h. h
+            (after_atomic seq_cst o p size age v omega) λ _ h. h
     after_any w (find_thread_local id size align) address few =
         past _ (own_copy target me id size align address w.memory) λ _. omega
     after_any w (Request.await_reply it) choice few =

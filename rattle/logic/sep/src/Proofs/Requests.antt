@@ -18,7 +18,8 @@ from RattleGuarantees.Limit use DoesOnly, RequestsOnly
 from RattleLanguage.Bytes use overwrite, range, read_number
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp, load, map_pages, store, unmap_pages
 from RattleLanguage.Options use is_some
-from RattleLanguage.Syntax use FunctionId, Ordering, acquire_release, relaxed, heap_overflow, seq_cst, user_abort
+from RattleLanguage.Syntax use
+    FunctionId, Ordering, acquire_release, heap_overflow, relaxed, seq_cst, user_abort
 from RattleLanguage.Target use Target, is_report, signed_word
 from RattleLanguage.Value use Pointer, Value, fits, uninit
 from RattleMachine.History use
@@ -30,8 +31,8 @@ from RattleMachine.Statics use initial_memory
 from RattleMachine.Thread use at_node
 from RattleMachine.World use
     RequestChoice, World, access_at, before_seq_cst, fill_buffers, may_write, needs_a_number,
-    perform, perform_atomic_order, perform_plain, plain_access, reads, refusals, send_buffers, transfers,
-    skips_nothing_fenced, start_call, written
+    perform, perform_atomic_order, perform_plain, plain_access, reads, refusals, send_buffers,
+    skips_nothing_fenced, start_call, transfers, written
 from RattleMemory.Memory use Memory, MemoryChoice, load_bytes, perform_memory, store_bytes
 from RattleMemory.Result use
     Result, assume, assumed, done, impossible, require, required, undefined, ◌>>=◌
@@ -85,34 +86,38 @@ mod _ (table : String → Option SystemCall) (fold : Fold) where
     after_atomic : (order : Ordering) (o : AtomicOp) (p : Pointer) (size age : ℕ) (w : World)
         → AsksWithin w.trace
         → IfDone (perform_atomic_order target me order o p size age w) StillAsks
-    after_atomic order o p size age w old = past (load_bytes w.memory p size size) _ StillAsks λ current.
-        past (required (access_at p size false true)) _ StillAsks λ as_read.
-          let messages = messages_at as_read.location current w.history in
-          past (message_at_age (w.history.views me) age messages) _ StillAsks λ found.
-            let acquired = cond (transfers order && reads o) (learn me found.view w.history) w.history in
-            let number = read_number target.endianness size found.bytes in
-            past (require (not (needs_a_number o) || is_some number)) _ StillAsks λ _.
-              past (cond (may_write o) (store_bytes w.memory p size size current) (done w.memory)) _
-                StillAsks
-                λ _.
-                  by_option (written target.endianness o size found.bytes)
-                    (λ only_reads.
-                      rw only_reads (past (record_access me as_read acquired) _ StillAsks λ _. old))
-                    λ bytes writes. rw writes (
-                      past (insert_message found age messages) _ StillAsks λ _.
-                        past (record_access me (record as_read { writes = true }) acquired) _
-                          StillAsks
-                          λ history.
-                            let new : Message = record {
-                              access = length w.history.accesses;
-                              bytes = overwrite (range 0 size) bytes λ _. uninit;
-                              view = cond (transfers order) (history.views me) (λ _. false);
-                              is_update = reads o;
-                            } in
-                            past (insert_message new age messages) _ StillAsks λ _.
-                              past
-                                (store_bytes w.memory p size size (cond (eqb age 0) bytes current))
-                                _ StillAsks λ _. old)
+    after_atomic order o p size age w old =
+        past (load_bytes w.memory p size size) _ StillAsks λ current.
+          past (required (access_at p size false true)) _ StillAsks λ as_read.
+            let messages = messages_at as_read.location current w.history in
+            past (message_at_age (w.history.views me) age messages) _ StillAsks λ found.
+              let acquired =
+                cond (transfers order && reads o) (learn me found.view w.history) w.history in
+              let number = read_number target.endianness size found.bytes in
+              past (require (not (needs_a_number o) || is_some number)) _ StillAsks λ _.
+                past (cond (may_write o) (store_bytes w.memory p size size current) (done w.memory))
+                  _ StillAsks
+                  λ _.
+                    by_option (written target.endianness o size found.bytes)
+                      (λ only_reads.
+                        rw only_reads
+                          (past (record_access me as_read acquired) _ StillAsks λ _. old))
+                      λ bytes writes. rw writes (
+                        past (insert_message found age messages) _ StillAsks λ _.
+                          past (record_access me (record as_read { writes = true }) acquired) _
+                            StillAsks
+                            λ history.
+                              let new : Message = record {
+                                access = length w.history.accesses;
+                                bytes = overwrite (range 0 size) bytes λ _. uninit;
+                                view = cond (transfers order) (history.views me) λ _. false;
+                                is_update = reads o;
+                              } in
+                              past (insert_message new age messages) _ StillAsks λ _.
+                                past
+                                  (store_bytes w.memory p size size
+                                    (cond (eqb age 0) bytes current))
+                                  _ StillAsks λ _. old)
       where
         by_option :
             {A G : Type 0} (it : Option A) → (it ≡ none → G) → ((a : A) → it ≡ some a → G) → G
@@ -160,13 +165,13 @@ mod _ (table : String → Option SystemCall) (fold : Fold) where
           beyond (perform_atomic_order target me relaxed o p size age w) _ StillAsks StillAsks
             (after_atomic relaxed o p size age w old) λ _ still. still
       after_request (atomic acquire_release o p size) age =
-          beyond (perform_atomic_order target me acquire_release o p size age w) _ StillAsks StillAsks
-            (after_atomic acquire_release o p size age w old) λ _ still. still
+          beyond (perform_atomic_order target me acquire_release o p size age w) _ StillAsks
+            StillAsks (after_atomic acquire_release o p size age w old) λ _ still. still
       after_request (atomic seq_cst o p size) age =
           let fenced = before_seq_cst target me o w in
           past (assume (skips_nothing_fenced w p size age)) _ StillAsks λ _.
-            beyond (perform_atomic_order target me seq_cst o p size age fenced) _ StillAsks StillAsks
-              (after_atomic seq_cst o p size age fenced old) λ _ still. still
+            beyond (perform_atomic_order target me seq_cst o p size age fenced) _ StillAsks
+              StillAsks (after_atomic seq_cst o p size age fenced old) λ _ still. still
       after_request (find_thread_local id size align) address =
           past (own_copy target me id size align address w.memory) _ StillAsks λ _. old
       after_request (wait p _ _) age =

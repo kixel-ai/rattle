@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Atomics and futexes, which may read an old value. See `World.antt`, and `Machine.antt` for who is
-//! asleep. Relaxed atomics remain atomic without transferring an acquire/release view.
+//! asleep.
 
 use crate::choices::Choices;
 use crate::denotation::encoding::decode_scalar;
@@ -16,7 +16,7 @@ use crate::machine::world::{Sleeper, World};
 use crate::outcome::Fault;
 use mir::{BinaryOp, Ordering, Ty};
 
-/// Atomic ordering is selected by each operation. Relaxed operations are monotonic.
+/// Every atomic read acquires, and every atomic write releases, unless it is `Relaxed`.
 #[derive(Drop)]
 #[partial]
 pub(crate) enum AtomicOp {

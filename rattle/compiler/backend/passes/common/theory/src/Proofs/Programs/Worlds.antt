@@ -19,15 +19,15 @@ from RattleMachine.History use
     Access, History, Message, View, join, message_at_age, messages_at, same_location
 from RattleMachine.World use
     RequestChoice, World, access_at, after_seq_cst, before_seq_cst, fill_buffers, latest_writes,
-    needs_a_number, perform, perform_atomic_order, transfers, perform_plain, plain_access, reads, send_buffers,
-    skips_nothing_fenced, start_call, written
+    needs_a_number, perform, perform_atomic_order, perform_plain, plain_access, reads, send_buffers,
+    skips_nothing_fenced, start_call, transfers, written
 from RattleMemory.Memory use MemoryChoice, load_bytes
 from RattleMemory.Result use Result, assume, assumed, impossible, require, required, ◌>>=◌, ◌>>◌
 from RattleMirOptimizer.Proofs.Programs.Histories use
     Agree, Mirrors, SameMessage, SameView, agree_fence, agree_fenced, agree_learn, agree_messages,
     agree_wake, all_newer, both_access, both_done, either_way, mirrors_after, mirrors_assume,
-    mirrors_bind, next_number, renumber_messages, same_at_age, same_empty, same_if, same_insert, same_join,
-    same_messages_at, same_place, source_undefined, target_impossible, with_floor
+    mirrors_bind, next_number, renumber_messages, same_at_age, same_empty, same_if, same_insert,
+    same_join, same_messages_at, same_place, source_undefined, target_impossible, with_floor
 from native.Bool use ltb, ltb-eq-false_iff, ltb-eq-true_iff
 from native.List use drop, get_elem?-eq-none, get_or, length, take
 from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
@@ -217,7 +217,7 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (w : World) (k : History) (agree : Agree e
 
     same_sent_view : (sync : Bool) {v v' : View} {count : ℕ}
         → SameView e count v v'
-        → SameView e count (cond sync v (λ _. false)) (cond sync v' (λ _. false))
+        → SameView e count (cond sync v λ _. false) (cond sync v' λ _. false)
     same_sent_view true same = same
     same_sent_view false _ = same_empty
 
@@ -387,8 +387,8 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
         by_age (true, young) = (age,
             mirrors_assume _ _ _ _ (skips_alike w k agree pointer size age young) (
               after_answer
-                (same_atomic (before_seq_cst target me o w) _ before target me seq_cst o pointer size age
-                  young)
+                (same_atomic (before_seq_cst target me o w) _ before target me seq_cst o pointer
+                  size age young)
                 _ _
                 λ old w k it.
                   both_done _ _ (
@@ -397,8 +397,8 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
         by_age (false, old) = (0,
             mirrors_assume _ _ _ _ (λ _. none_skipped (with_history w k) pointer size _)
               (after_answer
-                (old_atomic (before_seq_cst target me o w) _ before target me seq_cst o pointer size age
-                  old)
+                (old_atomic (before_seq_cst target me o w) _ before target me seq_cst o pointer size
+                  age old)
                 _ _
                 λ old w k it.
                   both_done _ _ (

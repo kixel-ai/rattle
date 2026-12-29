@@ -304,13 +304,15 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
             ∙ stored),
           if_hidden first (inl refl))
 
-  sent_subset : (sync : Bool) (view : View)
-      → (number : ℕ) → cond sync view (λ _. false) number ≡ true → view number ≡ true
+  sent_subset : (sync : Bool) (view : View) (number : ℕ)
+      → cond sync view (λ _. false) number ≡ true
+      → view number ≡ true
   sent_subset true _ _ it = it
   sent_subset false _ _ never = absurd (false≢true never)
 
   has_read : (o : AtomicOp) (after : World)
-      → HasPerformed holds.ghost.landed id world pointer block size current reading o acquire_release none after
+      → HasPerformed holds.ghost.landed id world pointer block size current reading o
+          acquire_release none after
       → ((number : ℕ) → after.history.fenced number ≡ true → holds.ghost.landed number ≡ true)
       → Lands real tags (record ledger { history = after.history })
   has_read _ after performed fenced =
@@ -345,7 +347,8 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
       → Covers new part
       → real.buffers id ≡ []
       → (wrote : Option Bytes)
-      → HasPerformed holds.ghost.landed id world pointer block size current reading o order wrote after
+      → HasPerformed holds.ghost.landed id world pointer block size current reading o order wrote
+          after
       → ((number : ℕ)
           → after.history.fenced number ≡ true
           → (holds.ghost.landed number ≡ true)
@@ -371,10 +374,15 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
             | inl old ↦ old
             | inr never ↦ absurd (false≢true never.0)
           ]))
-  has_locked order o old new after agrees covering is_drained (some bytes) performed fenced _ means =
-      let message = new_message ledger.history o size bytes (cond (transfers order) (after.history.views id) (λ _. false)) in
+  has_locked order o old new after agrees covering is_drained (some bytes) performed fenced _
+        means =
+      let message =
+        new_message ledger.history o size bytes
+          (cond (transfers order) (after.history.views id) λ _. false) in
       let settled = is_settled true performed.0.sees agrees in
-      let has = carries o bytes (cond (transfers order) (after.history.views id) (λ _. false)) new covering (means bytes refl) in
+      let has =
+        carries o bytes (cond (transfers order) (after.history.views id) λ _. false) new covering
+          (means bytes refl) in
       let no_back = drained_has_no_back is_drained own_cut.back own_cut.splits own_cut.passes in
       let is_all : holds.ghost.mail.pending location ≡ own_cut.front =
         own_cut.splits ∙ ap (λ list. own_cut.front ++ list) no_back ∙ append-nil own_cut.front in
@@ -393,7 +401,9 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
               → Final (AnyPuts (QueuePuts holds.ghost.queue) address) (patched new real.ram address)
                   (flat address)).
           lands_updated holds id let_go location placed.has_bytes base.first base.older settled
-            after.history performed.0 message new has (sent_subset (transfers order) (after.history.views id)) is_drained flat is_flat rewrites
+            after.history performed.0 message new has
+            (sent_subset (transfers order) (after.history.views id)) is_drained flat is_flat
+            rewrites
             λ number it. elim (fenced number it) [
               | inl before ↦ inl before
               | inr own ↦ inr own.1
@@ -401,11 +411,13 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
       latest_or_hidden bytes (locks old new) tags after own_cut.front performed.1.0
         (λ never. finish (patched new ledger.flat) (
           lock_is_latest holds id let_go location placed.has_bytes base.first base.older settled
-            after.history performed.0 message new has (sent_subset (transfers order) (after.history.views id)) is_drained
+            after.history performed.0 message new has
+            (sent_subset (transfers order) (after.history.views id)) is_drained
             λ it listed. never it (subst (IsAmong it) is_all listed)))
         λ it among. finish ledger.flat (
           lock_is_hidden holds id let_go location placed.has_bytes base.first base.older settled
-            after.history performed.0 message new has (sent_subset (transfers order) (after.history.views id)) is_drained it
+            after.history performed.0 message new has
+            (sent_subset (transfers order) (after.history.views id)) is_drained it
             (subst⁻¹ (IsAmong it) is_all among))
 
   abbrev Finishes : Ordering → (o : AtomicOp) → Action → Tags → Type 0
@@ -463,9 +475,12 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
       let after = run.0.1 in
       let performed = run.2.1 in
       let message =
-        new_message ledger.history (atomic_store bytes) size bytes (cond (transfers order) (after.history.views id) (λ _. false)) in
+        new_message ledger.history (atomic_store bytes) size bytes
+          (cond (transfers order) (after.history.views id) λ _. false) in
       let settled = is_settled true performed.0.sees agrees in
-      let has = carries (atomic_store bytes) bytes (cond (transfers order) (after.history.views id) (λ _. false)) patch covering means in
+      let has =
+        carries (atomic_store bytes) bytes
+          (cond (transfers order) (after.history.views id) λ _. false) patch covering means in
       let finish =
         λ (flat : ℕ → ℕ)
             (is_flat : (address : ℕ)
@@ -473,7 +488,8 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
                   (AnyPuts (AlsoPuts (scene_of real.ram holds.ghost ledger) id due patch) address)
                   (real.ram address) (flat address)).
           lands_released holds id let_go location placed.has_bytes base.first base.older settled
-            after.history performed.0 message patch has (sent_subset (transfers order) (after.history.views id)) due cut.front cut.back
+            after.history performed.0 message patch has
+            (sent_subset (transfers order) (after.history.views id)) due cut.front cut.back
             cut.splits is_last are_later are_earlier flat is_flat refl refl
             (subst⁻¹
               (λ list.
@@ -490,11 +506,13 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
           performed.1.0
           (λ never. finish (patched patch ledger.flat) (
             store_is_latest holds id let_go location placed.has_bytes base.first base.older settled
-              after.history performed.0 message patch has (sent_subset (transfers order) (after.history.views id)) due cut.front cut.back
+              after.history performed.0 message patch has
+              (sent_subset (transfers order) (after.history.views id)) due cut.front cut.back
               cut.splits is_last are_later are_earlier never))
           λ it among. finish ledger.flat (
             store_is_hidden holds id let_go location placed.has_bytes base.first base.older settled
-              after.history performed.0 message patch has (sent_subset (transfers order) (after.history.views id)) due cut.front cut.back
+              after.history performed.0 message patch has
+              (sent_subset (transfers order) (after.history.views id)) due cut.front cut.back
               cut.splits is_last are_later are_earlier it among))
     where
       all_earlier : (back : List Release)
@@ -577,8 +595,8 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
                 | inl before ↦ before
                 | inr never ↦ absurd (false≢true never.1)
               ]))
-      by_action new_tags agrees ordering _ _ (by_store {new} {it} {order} unfenced covering is_firm) is_defined _ retags _
-            means =
+      by_action new_tags agrees ordering _ _ (by_store {new} {it} {order} unfenced covering is_firm)
+            is_defined _ retags _ means =
           let tag = one_more_tag retags (length_after_store real id it) in
           subst⁻¹
             (λ b.
@@ -586,10 +604,10 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
                 new_tags)
             is_firm
             (subst
-              (Finishes ordering (atomic_store new)
-                (stores (record it { is_unordered = false })))
+              (Finishes ordering (atomic_store new) (stores (record it { is_unordered = false })))
               tag.2
-              (has_stored ordering new it.patch tag.0 unfenced is_defined agrees covering tag.1 (means new refl)))
+              (has_stored ordering new it.patch tag.0 unfenced is_defined agrees covering tag.1
+                (means new refl)))
       by_action _ agrees ordering op _ (by_lock {old} {new} covering) is_defined can retags
             unchanged means =
           let run = first_run ordering op is_defined in

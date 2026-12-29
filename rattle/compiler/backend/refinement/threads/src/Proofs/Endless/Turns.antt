@@ -88,14 +88,15 @@ mod _ (program : Program) (me : ThreadId) where
         (request : Request) (next : RequestAnswer request → Computation) (callers : List Caller)
         → CanMove (at_node (op (inl (on_world request)) next) callers)
     by_request (atomic relaxed o pointer size) next callers =
-        by_result (atomic relaxed o pointer size) next callers 0
-          (nothing_newer world pointer size) _ refl
+        by_result (atomic relaxed o pointer size) next callers 0 (nothing_newer world pointer size)
+          _ refl
           (after _ _ (atomic_goes program.declarations.target me world relaxed o pointer size)
             λ _. finishes)
     by_request (atomic acquire_release o pointer size) next callers =
         by_result (atomic acquire_release o pointer size) next callers 0
           (nothing_newer world pointer size) _ refl
-          (after _ _ (atomic_goes program.declarations.target me world acquire_release o pointer size)
+          (after _ _
+            (atomic_goes program.declarations.target me world acquire_release o pointer size)
             λ _. finishes)
     by_request (atomic seq_cst o pointer size) next callers =
         by_result (atomic seq_cst o pointer size) next callers 0 (nothing_newer world pointer size)

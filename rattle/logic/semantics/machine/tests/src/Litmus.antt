@@ -5,12 +5,12 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
 from RattleDenotation.Operations use
-    AtomicAnswer, AtomicOp, atomic, atomic_load, atomic_store, compare_exchange, fence, swap, wait,
-    wake
+    AtomicAnswer, AtomicOp, atomic, atomic_load, atomic_store, compare_exchange, fence, plain, swap,
+    wait, wake
 from RattleLanguage.Bytes use Bytes, number_bytes, read_number
-from RattleLanguage.MemoryOp use map_pages
+from RattleLanguage.MemoryOp use load, map_pages, store
 from RattleLanguage.Options use any
-from RattleLanguage.Syntax use relaxed, acquire_release, seq_cst
+from RattleLanguage.Syntax use Ordering, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use little_endian, x86_64
 from RattleLanguage.Value use Pointer, no_provenance
 from RattleMachine.History use empty_history
@@ -19,13 +19,13 @@ from RattleMemory.Memory use ThreadId, load_bytes, perform_memory
 from RattleMemory.Result use Result, assume, done, impossible, undefined, ◌>>=◌, ◌>>◌
 from native.Bool use eqb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bool use Bool, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use none, some
 from std.Path use refl, ◌≡◌
 
 pub data Line : Type 0 where
-  weak strong : AtomicOp → (byte : ℕ) → Line
+  loose weak strong : AtomicOp → (byte : ℕ) → Line
   a_fence : Line
 
 abbrev pub gather : {A B : Type 0} → List A → (A → List B) → List B
@@ -48,8 +48,11 @@ mod _ (page : Pointer) where
   byte_at offset = record page { address = page.address + offset }
 
   abbrev pub run_line : ThreadId → Line → (age : ℕ) → World → Result (List ℕ × World)
-  run_line me (weak o byte) age world =
+  run_line me (loose o byte) age world =
       perform x86_64 me (atomic relaxed o (byte_at byte) 1) age world >>= λ it.
+      done (answered o it.0, it.1)
+  run_line me (weak o byte) age world =
+      perform x86_64 me (atomic acquire_release o (byte_at byte) 1) age world >>= λ it.
       done (answered o it.0, it.1)
   run_line me (strong o byte) age world =
       perform x86_64 me (atomic seq_cst o (byte_at byte) 1) age world >>= λ it.
@@ -90,13 +93,14 @@ same_numbers [] [] = true
 same_numbers (a ∷ rest) (b ∷ others) = eqb a b && same_numbers rest others
 same_numbers _ _ = false
 
-abbrev Ordering : Type 0
-Ordering = AtomicOp → (byte : ℕ) → Line
+abbrev At : Type 0
+At = AtomicOp → (byte : ℕ) → Line
 
--- Relaxed allows store buffering, while sequential consistency forbids the all-zero outcome.
-abbrev OnlyIfWeak : (Ordering → List (List Line)) → (outcome : List ℕ) → Type 0
+-- `Relaxed`, and acquire and release, allow the outcome, and `SeqCst` doesn't.
+abbrev OnlyIfWeak : (At → List (List Line)) → (outcome : List ℕ) → Type 0
 OnlyIfWeak test outcome =
-    (any (same_numbers outcome) (outcomes (test weak)) ≡ true)
+    (any (same_numbers outcome) (outcomes (test loose)) ≡ true)
+    × (any (same_numbers outcome) (outcomes (test weak)) ≡ true)
     × (any (same_numbers outcome) (outcomes (test strong)) ≡ false)
 
 abbrev pub a_byte : ℕ → Bytes
@@ -109,20 +113,20 @@ store_buffering :
     OnlyIfWeak
       (λ at. [ [ at (put 1) 0, at atomic_load 1 ], [ at (put 1) 1, at atomic_load 0 ] ])
       [ 0, 0, 1, 1, 0 ]
-store_buffering = (refl, refl)
+store_buffering = (refl, refl, refl)
 
 -- The same, by a swap and a compare-exchange that fails.
 buffering_by_updates :
-    let side = λ (at : Ordering) (mine theirs : ℕ).
+    let side = λ (at : At) (mine theirs : ℕ).
       at (swap (a_byte 1)) mine ∷ at (compare_exchange 9 (a_byte 9)) theirs ∷ [] in
     OnlyIfWeak (λ at. [ side at 0 1, side at 1 0 ]) [ 0, 0, 0, 0, 1, 1, 0 ]
-buffering_by_updates = (refl, refl)
+buffering_by_updates = (refl, refl, refl)
 
 both_first_writes_win :
     OnlyIfWeak
       (λ at. [ [ at (put 1) 0, at (put 2) 1 ], [ at (put 1) 1, at (put 2) 0 ] ])
       [ 1, 1, 0 ]
-both_first_writes_win = (refl, refl)
+both_first_writes_win = (refl, refl, refl)
 
 readers_disagree :
     OnlyIfWeak
@@ -133,7 +137,40 @@ readers_disagree :
         [ at atomic_load 1, at atomic_load 0 ],
       ])
       [ 1, 0, 1, 0, 1, 1, 0 ]
-readers_disagree = (refl, refl)
+readers_disagree = (refl, refl, refl)
+
+-- One thread's writes to two bytes, which another reads the other way around. Only a reader that
+-- acquires the later write has to see the earlier one.
+overtaking :
+    let test =
+      λ (at : At). [ [ at (put 1) 0, at (put 1) 1 ], [ at atomic_load 1, at atomic_load 0 ] ] in
+    (any (same_numbers [ 1, 0, 1, 1, 0 ]) (outcomes (test loose)) ≡ true)
+    × (any (same_numbers [ 1, 0, 1, 1, 0 ]) (outcomes (test weak)) ≡ false)
+overtaking = (refl, refl)
+
+-- Two reads of one byte. A `Relaxed` read learns nothing, not even of the write it reads, so the
+-- machine lets the next one go back to an older write, as C++20 doesn't.
+going_back :
+    let test = λ (at : At). [ [ at (put 1) 0 ], [ at atomic_load 0, at atomic_load 0 ] ] in
+    (any (same_numbers [ 1, 0, 1, 0, 0 ]) (outcomes (test loose)) ≡ true)
+    × (any (same_numbers [ 1, 0, 1, 0, 0 ]) (outcomes (test weak)) ≡ false)
+going_back = (refl, refl)
+
+-- A thread's own write is never missed, even by `Relaxed` accesses.
+own_write_is_seen :
+    any (same_numbers [ 0, 1, 0, 0 ]) (outcomes [ [ loose (put 1) 0, loose atomic_load 0 ] ])
+    ≡ false
+own_write_is_seen = refl
+
+-- `Relaxed` updates are atomic: of two exchanges from 0, one finds what the other wrote.
+one_exchange_wins :
+    any (same_numbers [ 0, 0, 1, 0, 0 ]) (
+      outcomes [
+        [ loose (compare_exchange 0 (a_byte 1)) 0 ],
+        [ loose (compare_exchange 0 (a_byte 1)) 0 ],
+      ])
+    ≡ false
+one_exchange_wins = refl
 
 -- With one release store among `SeqCst` accesses, the machine allows this and C++20 doesn't.
 mixing_is_weaker :
@@ -153,22 +190,27 @@ mixing_is_weaker = refl
 abbrev Move : Type 0
 Move = ThreadId → (last_read age : ℕ) → World → Result (ℕ × World)
 
-abbrev on_word : (is_seq_cst : Bool) → AtomicOp → Pointer → Move
-on_word is_seq_cst o p me _ age world =
-    cond is_seq_cst (perform x86_64 me (atomic seq_cst o p 4) age world)
-      (perform x86_64 me (atomic acquire_release o p 4) age world)
-    >>= λ it. done (cond (any (eqb 1) (answered o it.0)) 1 0, it.1)
+abbrev reading_word : {o : AtomicOp} → Result (AtomicAnswer o × World) → Result (ℕ × World)
+reading_word {o} result = result >>= λ it. done (cond (any (eqb 1) (answered o it.0)) 1 0, it.1)
 
-abbrev handshake : (is_seq_cst : Bool) (word asleep : Pointer) → List (List Move × ℕ)
-handshake is_seq_cst word asleep =
+abbrev on_word : Ordering → AtomicOp → Pointer → Move
+on_word relaxed o p me _ age world =
+    reading_word (perform x86_64 me (atomic relaxed o p 4) age world)
+on_word acquire_release o p me _ age world =
+    reading_word (perform x86_64 me (atomic acquire_release o p 4) age world)
+on_word seq_cst o p me _ age world =
+    reading_word (perform x86_64 me (atomic seq_cst o p 4) age world)
+
+abbrev handshake : Ordering → (word asleep : Pointer) → List (List Move × ℕ)
+handshake order word asleep =
     let waits : Move =
       λ me _ age world. perform x86_64 me (wait word 0 false) age world >>= λ it. done (0, it.1) in
     let wakes : Move = λ me last_read _ world.
       perform x86_64 me (wake word.address none) (λ _. 0) world >>= λ it.
       done (0, cond (eqb last_read 1) it.1 world) in
     [
-      ([ on_word is_seq_cst (put 1) asleep, waits ], 0),
-      ([ on_word is_seq_cst (put 1) word, on_word is_seq_cst atomic_load asleep, wakes ], 0),
+      ([ on_word order (put 1) asleep, waits ], 0),
+      ([ on_word order (put 1) word, on_word order atomic_load asleep, wakes ], 0),
     ]
 
 -- Whether some run faults, or leaves a thread asleep.
@@ -189,13 +231,64 @@ goes_wrong (suc left) taken threads world =
       ])
       (below (length threads))
 
-abbrev loses_a_wake : (is_seq_cst : Bool) → Bool
-loses_a_wake is_seq_cst = elim (perform_memory x86_64 (map_pages 4096) (some 4096) []) [
+abbrev fails_on_a_page : (moves : ℕ) → (Pointer → List (List Move × ℕ)) → Bool
+fails_on_a_page moves threads = elim (perform_memory x86_64 (map_pages 4096) (some 4096) []) [
   | done (some page, memory) ↦
-      goes_wrong 5 0 (handshake is_seq_cst page (byte_at page 4))
+      goes_wrong moves 0 (threads page)
         (record { memory = memory; history = empty_history; sleepers = []; trace = [] })
   | _ ↦ true
 ]
 
-only_seq_cst_always_wakes : (loses_a_wake true ≡ false) × (loses_a_wake false ≡ true)
-only_seq_cst_always_wakes = (refl, refl)
+abbrev loses_a_wake : Ordering → Bool
+loses_a_wake order = fails_on_a_page 5 λ page. handshake order page (byte_at page 4)
+
+only_seq_cst_always_wakes :
+    (loses_a_wake seq_cst ≡ false)
+    × (loses_a_wake acquire_release ≡ true)
+    × (loses_a_wake relaxed ≡ true)
+only_seq_cst_always_wakes = (refl, refl, refl)
+
+-- ---- Handing over memory that isn't atomic
+--
+--     data = 1; [fence]; flag.store(1)  ||  if flag.load() == 1 { [fence]; read(data) }
+--
+-- It races unless the flag's write happens before its read, or a fence stands on both sides.
+
+abbrev on_data : (is_write : Bool) → Pointer → Move
+on_data true p me last_read age world =
+    assume (eqb age 0)
+    >> (perform x86_64 me (plain (store p 1 1 (a_byte 1))) tt world >>= λ it.
+        done (last_read, it.1))
+on_data false p me last_read age world =
+    assume (eqb age 0)
+    >> cond (eqb last_read 1)
+        (perform x86_64 me (plain (load p 1 1)) tt world >>= λ it. done (last_read, it.1))
+        (done (last_read, world))
+
+abbrev fence_if : Bool → Move
+fence_if b me last_read age world =
+    assume (eqb age 0)
+    >> cond b (perform x86_64 me fence tt world >>= λ it. done (last_read, it.1))
+        (done (last_read, world))
+
+abbrev hands_over : Ordering → (fences_write fences_read : Bool) → Bool
+hands_over order fences_write fences_read = not (
+    fails_on_a_page 6 λ page.
+      let beside = byte_at page 4 in
+      [
+        ([ on_data true beside, fence_if fences_write, on_word order (put 1) page ], 0),
+        ([ on_word order atomic_load page, fence_if fences_read, on_data false beside ], 0),
+      ])
+
+relaxed_hands_nothing_over : hands_over relaxed false false ≡ false
+relaxed_hands_nothing_over = refl
+
+one_fence_is_not_enough :
+    (hands_over relaxed true false ≡ false) × (hands_over relaxed false true ≡ false)
+one_fence_is_not_enough = (refl, refl)
+
+two_fences_hand_it_over : hands_over relaxed true true ≡ true
+two_fences_hand_it_over = refl
+
+acquire_release_hands_it_over : hands_over acquire_release false false ≡ true
+acquire_release_hands_it_over = refl

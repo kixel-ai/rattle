@@ -297,6 +297,22 @@ fn message_passing() {
     );
 }
 
+/// A `Relaxed` flag says nothing of the other word, unless there is a fence on both sides.
+#[test]
+#[unconfined]
+fn relaxed_accesses_pass_nothing_on() {
+    let (store, load) = (Store(Relaxed, Y, 1), Load(Relaxed, Y));
+    let unfenced = [Write(X, 7), store];
+    let hasty = [load, If(1), Read(X)];
+    let fenced = [Write(X, 7), Fence, store];
+    let careful = [load, Fence, If(1), Read(X)];
+    let unsafe_ends = [Outcome::Returned(00), RACE];
+    ends(&litmus(&[&unfenced, &hasty], &[]), &unsafe_ends);
+    ends(&litmus(&[&fenced, &hasty], &[]), &unsafe_ends);
+    ends(&litmus(&[&unfenced, &careful], &[]), &unsafe_ends);
+    reads(&[&fenced, &careful], &[], &[00, 17]);
+}
+
 #[test]
 #[unconfined]
 fn both_increments_count() {

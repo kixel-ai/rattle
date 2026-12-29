@@ -23,8 +23,8 @@ from RattleMachine.History use
 from RattleMachine.Proofs.Progress use nothing_newer
 from RattleMachine.World use
     RequestChoice, Sleeper, World, access_at, atomic_answer, before_seq_cst, fill_buffers,
-    may_write, needs_a_number, perform, perform_atomic_order, perform_plain, transfers, plain_access, reads,
-    refusals, send_buffers, sent_numbers, skips_nothing_fenced, start_call, written
+    may_write, needs_a_number, perform, perform_atomic_order, perform_plain, plain_access, reads,
+    refusals, send_buffers, sent_numbers, skips_nothing_fenced, start_call, transfers, written
 from RattleMemory.Memory use Memory, MemoryChoice, load_bytes, perform_memory, store_bytes
 from RattleMemory.Result use
     Result, assume, assumed, done, impossible, require, required, undefined, ◌>>=◌, ◌>>◌
@@ -170,7 +170,8 @@ mod _ (target : Target) where
     _ ← cond (may_write o) (store_bytes world.memory pointer size size current) (done world.memory)
     finishing pointer size current world (written target.endianness o size current)
 
-  mod _ (order : Ordering) (o : AtomicOp) (address id size : ℕ) (world : World) (it : IsAlone world) where
+  mod _ (order : Ordering) (o : AtomicOp) (address id size : ℕ) (world : World)
+      (it : IsAlone world) where
     abbrev pointer : Pointer
     pointer = record { address = address; provenance = to_block id }
 
@@ -202,7 +203,7 @@ mod _ (target : Target) where
         let new : Message = record {
           access = length world.history.accesses;
           bytes = overwrite (range 0 size) bytes λ _. uninit;
-          view = cond (transfers order) (history.views 0) (λ _. false);
+          view = cond (transfers order) (history.views 0) λ _. false;
           is_update = reads o;
         }
         memory ← store_bytes world.memory pointer size size bytes
@@ -262,8 +263,9 @@ mod _ (target : Target) where
                     (done world.memory)
                   >>= λ _.
                       ending messages found
-                        (cond (transfers order && reads o) (learn 0 found.view world.history) world.history) current
-                        (written target.endianness o size found.bytes))
+                        (cond (transfers order && reads o) (learn 0 found.view world.history)
+                          world.history)
+                        current (written target.endianness o size found.bytes))
             (require (not (needs_a_number o) || is_some (read_number target.endianness size seen))
               >>= λ _.
                   cond (may_write o) (store_bytes world.memory pointer size size current)
@@ -286,7 +288,8 @@ mod _ (target : Target) where
                     ends_simply messages found _ current
                       (written target.endianness o size found.bytes) acquired.0 acquired.1))
 
-  pub atomic_is_simple : (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size : ℕ) (world : World)
+  pub atomic_is_simple :
+      (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size : ℕ) (world : World)
       → IsAlone world
       → Exact LikeWith
           (perform_atomic_order target 0 order o pointer size 0 world)
@@ -463,7 +466,8 @@ mod _ (target : Target) where
   newest_is_simple (atomic seq_cst o pointer size) _ world it =
       alone _ tt _ _ (skips_nothing world pointer size) (
         then _ _
-          (atomic_is_simple seq_cst o pointer size (before_seq_cst target 0 o world) (after_learning it _))
+          (atomic_is_simple seq_cst o pointer size (before_seq_cst target 0 o world)
+            (after_learning it _))
           λ _ _ solo. both_done _ _ (refl, (refl, same_views _ refl refl refl solo)))
   newest_is_simple (find_thread_local id size align) address world it =
       shared (own_copy target 0 id size align address world.memory) _ _ λ found is.
@@ -511,7 +515,8 @@ mod _ (target : Target) where
       → Refused (first >>= f) s
   too_old _ f s is = subst (λ it. Refused (it >>= f) s) (sym is) (ruled_out s)
 
-  older_atomic : (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
+  older_atomic :
+      (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
       → IsAlone world
       → Refused
           (perform_atomic_order target 0 order o pointer size (suc age) world)
@@ -535,7 +540,8 @@ mod _ (target : Target) where
   any_is_simple (atomic seq_cst o pointer size) (suc age) world it = inr (
       refused_if (skips_nothing_fenced world pointer size (suc age)) _ _ (
         refused_then _ _ (
-          older_atomic seq_cst o pointer size age (before_seq_cst target 0 o world) (after_learning it _))))
+          older_atomic seq_cst o pointer size age (before_seq_cst target 0 o world)
+            (after_learning it _))))
   any_is_simple (atomic order o pointer size) zero world it =
       inl (newest_is_simple (atomic order o pointer size) 0 world it)
   any_is_simple (wait pointer _ _) (suc age) world it = inr (

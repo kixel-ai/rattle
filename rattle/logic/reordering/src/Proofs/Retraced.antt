@@ -113,7 +113,9 @@ mod _ (target : Target) (me : ThreadId) (trace : List Event) where
               (require (
                 not (needs_a_number o) || is_some (read_number target.endianness size found.bytes)))
               λ _.
-                let acquired = cond (transfers order && reads o) (learn me found.view world.history) world.history in
+                let acquired =
+                  cond (transfers order && reads o) (learn me found.view world.history)
+                    world.history in
                 through _ _ _
                   (cond (may_write o) (store_bytes world.memory pointer size size current)
                     (done world.memory))
@@ -126,7 +128,7 @@ mod _ (target : Target) (me : ThreadId) (trace : List Event) where
                             let new : Message = record {
                               access = length world.history.accesses;
                               bytes = overwrite (range 0 size) bytes λ _. uninit;
-                              view = cond (transfers order) (history.views me) (λ _. false);
+                              view = cond (transfers order) (history.views me) λ _. false;
                               is_update = reads o;
                             } in
                             through _ _ _ (insert_message new age messages) λ _.

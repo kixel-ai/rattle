@@ -97,8 +97,8 @@ pub record OrderedStep ⦃D : Declarations⦄ (sync : Bool) (o : AtomicOp) (size
 abbrev pub AtomicStep : ⦃D : Declarations⦄ → AtomicOp → ℕ → View → List Message → Type 0
 AtomicStep = OrderedStep true
 
-mod _ ⦃D : Declarations⦄ {sync : Bool} {o : AtomicOp} {size : ℕ} {V : View} {messages : List Message}
-    (s : OrderedStep sync o size V messages) where
+mod _ ⦃D : Declarations⦄ {sync : Bool} {o : AtomicOp} {size : ℕ} {V : View}
+    {messages : List Message} (s : OrderedStep sync o size V messages) where
   abbrev pub new_message : Bytes → Message
   new_message xs = record {
     access = s.access;

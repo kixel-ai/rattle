@@ -28,8 +28,8 @@ from RattleMachine.Machine use State, halted, running, stopped
 from RattleMachine.Thread use Thread
 from RattleMachine.World use
     RequestChoice, World, access_at, before_seq_cst, fill_buffers, may_write, needs_a_number,
-    perform, perform_atomic_order, perform_plain, plain_access, reads, send_buffers, skips_nothing_fenced, transfers,
-    start_call, written
+    perform, perform_atomic_order, perform_plain, plain_access, reads, send_buffers,
+    skips_nothing_fenced, start_call, transfers, written
 from RattleMemory.Memory use MemoryChoice, ThreadId, load_bytes, store_bytes
 from RattleMemory.Proofs.Memory use IfDone
 from RattleMemory.Result use
@@ -115,7 +115,8 @@ mod _ (n : ℕ) (target : Target) (me : ThreadId) where
   acquiring true _ _ long = long
   acquiring false _ _ long = long
 
-  atomic_grows : (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
+  atomic_grows :
+      (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
       → IsLong n world.history
       → Ensures (perform_atomic_order target me order o pointer size age world) (Keeps n)
   atomic_grows order o pointer size age world long =
@@ -128,7 +129,9 @@ mod _ (n : ℕ) (target : Target) (me : ThreadId) where
                 not (needs_a_number o) || is_some (read_number target.endianness size found.bytes)))
               _
               λ checked.
-                let acquired = cond (transfers order && reads o) (learn me found.view world.history) world.history in
+                let acquired =
+                  cond (transfers order && reads o) (learn me found.view world.history)
+                    world.history in
                 let still = acquiring (transfers order && reads o) found.view world.history long in
                 past
                   (cond (may_write o) (store_bytes world.memory pointer size size current)
@@ -144,7 +147,7 @@ mod _ (n : ℕ) (target : Target) (me : ThreadId) where
                             let new : Message = record {
                               access = length world.history.accesses;
                               bytes = overwrite (range 0 size) bytes λ _. uninit;
-                              view = cond (transfers order) (after.views me) (λ _. false);
+                              view = cond (transfers order) (after.views me) λ _. false;
                               is_update = reads o;
                             } in
                             past (insert_message new age messages) _ λ inserted.
@@ -187,7 +190,8 @@ mod _ (n : ℕ) (target : Target) (me : ThreadId) where
   perform_grows (atomic relaxed o pointer size) age world long =
       chain _ (atomic_grows relaxed o pointer size age world long) λ after it. record { holds = it }
   perform_grows (atomic acquire_release o pointer size) age world long =
-      chain _ (atomic_grows acquire_release o pointer size age world long) λ after it. record { holds = it }
+      chain _ (atomic_grows acquire_release o pointer size age world long)
+        λ after it. record { holds = it }
   perform_grows (atomic seq_cst o pointer size) age world long = past _ _ λ a.
       chain _ (atomic_grows seq_cst o pointer size age (before_seq_cst target me o world) long)
         λ after it. record { holds = it }

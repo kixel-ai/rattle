@@ -20,8 +20,8 @@ from RattleLanguage.Syntax use Ordering, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use Target, signed_word
 from RattleLanguage.Value use Pointer, Value, byte, fits, no_provenance, uninit
 from RattleMachine.History use
-    Access, History, Message, View, insert_message, join, learn as acquiring, message_at_age, messages_at,
-    record_access, sees_conflicts, set_messages, view_if
+    Access, History, Message, View, insert_message, join, learn as acquiring, message_at_age,
+    messages_at, record_access, sees_conflicts, set_messages, view_if
 from RattleMachine.World use
     RequestChoice, World, access_at, before_seq_cst, fill_buffers, may_write, needs_a_number,
     perform, perform_atomic_order, perform_plain, plain_access, reads, refusals, send_buffers,
@@ -116,12 +116,13 @@ mod _ (target : Target) (me : ThreadId) (w : World) (t : ThreadId) (k : ℕ)
               past (cond (may_write o) (store_bytes w.memory p size size current) (done w.memory)) _
                 λ _.
                   let acquired =
-                    cond (transfers order && reads o) (acquiring me found.view w.history) w.history in
+                    cond (transfers order && reads o) (acquiring me found.view w.history)
+                      w.history in
                   let has : acquired.views t k ≡ true = acquired_keeps order o found.view in
                   let new : Bytes → History → Message = λ xs h. record {
                     access = length w.history.accesses;
                     bytes = overwrite (range 0 size) xs λ _. uninit;
-                    view = cond (transfers order) (h.views me) (λ _. false);
+                    view = cond (transfers order) (h.views me) λ _. false;
                     is_update = reads o;
                   } in
                   elim (written target.endianness o size found.bytes)
@@ -343,8 +344,7 @@ views_grow target me request choice w answer after e t = record {
             after_atomic target me (before_seq_cst target me o w) t k
               ((acquiring_grows me (view_if (reads o) w.history.fenced) w.history t).each k
                 was_seen)
-              seq_cst
-              o)
+              seq_cst o)
           (λ o chosen later still. after_plain target me later t k still o chosen)
           (λ call reply.
             still_seen w t (perform target me (await_reply call) reply w)

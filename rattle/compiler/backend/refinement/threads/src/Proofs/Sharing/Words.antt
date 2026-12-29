@@ -347,7 +347,9 @@ abbrev pub CanStore : Memory → Pointer → (size : ℕ) → Type 0
 CanStore memory pointer size =
     (bytes : Bytes) × (after : Memory) × (store_bytes memory pointer size size bytes ≡ done after)
 
-core_stores : (id : ThreadId) (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
+core_stores :
+    (id : ThreadId) (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ)
+    (world : World)
     → may_write o ≡ true
     → IfDone
         (perform_atomic_order x86_64 id order o pointer size age world)
@@ -392,8 +394,11 @@ abbrev pub IsFitFor : AtomicOp → (size : ℕ) (old : Bytes) → Type 0
 IsFitFor o size old = not (needs_a_number o) || is_some (read_number little_endian size old) ≡ true
 
 core_finds_number :
-    (id : ThreadId) (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
-    → IfDone (perform_atomic_order x86_64 id order o pointer size age world) λ result. IsFitFor o size result.0
+    (id : ThreadId) (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ)
+    (world : World)
+    → IfDone
+        (perform_atomic_order x86_64 id order o pointer size age world)
+        λ result. IsFitFor o size result.0
 core_finds_number id order o pointer size age world =
     if_done-bind _ (load_bytes world.memory pointer size size) _ λ current _.
       if_done-bind _ (required (access_at pointer size false true)) _ λ as_read _.
@@ -423,11 +428,12 @@ answers_number :
         (perform x86_64 id (atomic order o pointer size) age world)
         λ result. (found : Bytes) × (atomic_answer o found ≡ result.0) × IsFitFor o size found
 answers_number id acquire_release o pointer size age world =
-    if_done-bind _ (perform_atomic x86_64 id o pointer size age world) _ λ result went.
-      (result.0, refl, when_done _ _ went (core_finds_number id acquire_release o pointer size age world))
+    if_done-bind _ (perform_atomic x86_64 id o pointer size age world) _ λ result went. (result.0,
+      refl, when_done _ _ went (core_finds_number id acquire_release o pointer size age world))
 answers_number id relaxed o pointer size age world =
-    if_done-bind _ (perform_atomic_order x86_64 id relaxed o pointer size age world) _ λ result went.
-      (result.0, refl, when_done _ _ went (core_finds_number id relaxed o pointer size age world))
+    if_done-bind _ (perform_atomic_order x86_64 id relaxed o pointer size age world) _
+      λ result went.
+        (result.0, refl, when_done _ _ went (core_finds_number id relaxed o pointer size age world))
 answers_number id seq_cst o pointer size age world =
     if_done-bind _ (assume (skips_nothing_fenced world pointer size age)) _ λ _ _.
       if_done-bind _
@@ -480,8 +486,8 @@ pub atomic_stores :
         (perform x86_64 id (atomic order o pointer size) age world)
         λ _. CanStore world.memory pointer size
 atomic_stores id acquire_release o pointer size age world is_write =
-    if_done-bind _ (perform_atomic x86_64 id o pointer size age world) _
-      λ _ went. when_done _ _ went (core_stores id acquire_release o pointer size age world is_write)
+    if_done-bind _ (perform_atomic x86_64 id o pointer size age world) _ λ _ went.
+      when_done _ _ went (core_stores id acquire_release o pointer size age world is_write)
 atomic_stores id relaxed o pointer size age world is_write =
     if_done-bind _ (perform_atomic_order x86_64 id relaxed o pointer size age world) _
       λ _ went. when_done _ _ went (core_stores id relaxed o pointer size age world is_write)

@@ -32,10 +32,9 @@ from RattleMachine.History use
     record_access, set_messages
 from RattleMachine.Statics use Placement, add_static, add_statics, initial_memory, value_of_constant
 from RattleMachine.World use
-    perform_atomic_order, transfers,
     RequestChoice, World, access_at, before_seq_cst, fill_buffers, may_write, needs_a_number,
-    perform, perform_atomic, perform_plain, plain_access, reads, send_buffers, skips_nothing_fenced,
-    start_call, written
+    perform, perform_atomic, perform_atomic_order, perform_plain, plain_access, reads, send_buffers,
+    skips_nothing_fenced, start_call, transfers, written
 from RattleMemory.Memory use
     Block, BlockKind, Memory, MemoryChoice, ThreadId, access, allocate, block_id, deallocate,
     find_block, holds_static, is_clear_of, is_pages, is_stack, is_thread_local, load_bytes,
@@ -289,9 +288,9 @@ mod _ (target : Target) (me : ThreadId) where
   abbrev Found : Bytes × World → Type 0
   Found it = InBytes it.1
 
-  mod _ (order : Ordering) (pointer : Pointer) (size age : ℕ) (world : World) (valid : InBytes world)
-      (is_update : Bool) (current : Bytes) (as_read : Access) (messages : List Message)
-      (found : Message) (acquired : History) where
+  mod _ (order : Ordering) (pointer : Pointer) (size age : ℕ) (world : World)
+      (valid : InBytes world) (is_update : Bool) (current : Bytes) (as_read : Access)
+      (messages : List Message) (found : Message) (acquired : History) where
     abbrev finish : Option Bytes → Result (Bytes × World)
     finish result = elim result [
       | none ↦ do
@@ -303,7 +302,7 @@ mod _ (target : Target) (me : ThreadId) where
         let new : Message = record {
           access = length world.history.accesses;
           bytes = overwrite (range 0 size) bytes λ _. uninit;
-          view = cond (transfers order) (history.views me) (λ _. false);
+          view = cond (transfers order) (history.views me) λ _. false;
           is_update = is_update;
         }
         inserted ← insert_message new age messages
@@ -327,7 +326,7 @@ mod _ (target : Target) (me : ThreadId) where
               let new : Message = record {
                 access = length world.history.accesses;
                 bytes = overwrite (range 0 size) bytes λ _. uninit;
-                view = cond (transfers order) (history.views me) (λ _. false);
+                view = cond (transfers order) (history.views me) λ _. false;
                 is_update = is_update;
               } in
               after_any Found (insert_message new age messages) _ λ _.
@@ -363,7 +362,8 @@ mod _ (target : Target) (me : ThreadId) where
                     λ _.
                       finish_has_bytes order pointer size age world valid (reads o) current as_read
                         messages found
-                        (cond (transfers order && reads o) (learn me found.view world.history) world.history)
+                        (cond (transfers order && reads o) (learn me found.view world.history)
+                          world.history)
                         (written target.endianness o size found.bytes)
                         (written_has_bytes target.endianness order o pointer size found.bytes holds)
                         is_current

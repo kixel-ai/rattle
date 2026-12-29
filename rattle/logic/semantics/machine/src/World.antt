@@ -18,7 +18,7 @@ from RattleLanguage.MemoryOp use
     MemoryAnswer, MemoryOp, allocate_stack, free_stack, free_thread_local, load, map_pages, store,
     unmap_pages
 from RattleLanguage.Options use all, bind, is_some, only_if, without
-from RattleLanguage.Syntax use Ordering, relaxed, acquire_release, seq_cst
+from RattleLanguage.Syntax use Ordering, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use Endianness, Target, signed_word
 from RattleLanguage.Value use Pointer, Value, byte, fits, no_provenance, uninit
 from RattleMachine.History use
@@ -102,8 +102,8 @@ abbrev pub atomic_answer : (o : AtomicOp) (old : Bytes) → AtomicAnswer o
 atomic_answer (atomic_store _) _ = tt
 atomic_answer _ old = old
 
--- Relaxed accesses are still atomic, but they do not acquire a published view or
--- publish the caller's view to a later reader.
+-- Whether an access passes views on. A `relaxed` one neither acquires what a write published, nor
+-- publishes what its own thread has seen.
 abbrev pub transfers : Ordering → Bool
 transfers relaxed = false
 transfers _ = true
@@ -157,7 +157,8 @@ mod _ (target : Target) (me : ThreadId) where
     let messages = messages_at as_read.location current world.history
     found ← message_at_age (world.history.views me) age messages
     require (not (needs_a_number o) || is_some (read_number target.endianness size found.bytes))
-    let acquired = cond (transfers order && reads o) (learn me found.view world.history) world.history
+    let acquired =
+        cond (transfers order && reads o) (learn me found.view world.history) world.history
     -- A compare-exchange needs writable memory even when it fails.
     _ ← cond (may_write o) (store_bytes world.memory pointer size size current) (done world.memory)
     elim (written target.endianness o size found.bytes) [
@@ -170,7 +171,7 @@ mod _ (target : Target) (me : ThreadId) where
         let new : Message = record {
           access = length world.history.accesses;
           bytes = overwrite (range 0 size) bytes λ _. uninit;
-          view = cond (transfers order) (history.views me) (λ _. false);
+          view = cond (transfers order) (history.views me) λ _. false;
           is_update = reads o;
         }
         inserted ← insert_message new age messages
@@ -182,8 +183,6 @@ mod _ (target : Target) (me : ThreadId) where
             })
     ]
 
-  -- Existing acquire/release clients use this shorthand. Relaxed requests use the
-  -- order-aware operation above.
   abbrev pub perform_atomic :
       (o : AtomicOp) → Pointer → (size age : ℕ) → World → Result (Bytes × World)
   perform_atomic = perform_atomic_order acquire_release

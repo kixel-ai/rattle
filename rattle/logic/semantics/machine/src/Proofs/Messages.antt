@@ -131,8 +131,9 @@ after_learning : (me : ThreadId) (new : Access) (b : Bool) (view : View) (histor
 after_learning me new true view history made = recording me new (learn me view history) made
 after_learning me new false _ history made = recording me new history made
 
-after_learning_order : (order : Ordering) (me : ThreadId) (new : Access) (b : Bool) (view : View)
-    (history : History) → Made history
+after_learning_order :
+    (order : Ordering) (me : ThreadId) (new : Access) (b : Bool) (view : View) (history : History)
+    → Made history
     → Gives
         (record_access me new (cond (transfers order && b) (learn me view history) history))
         (Grown history)
@@ -140,8 +141,7 @@ after_learning_order relaxed me new _ view history made =
     after_learning me new false view history made
 after_learning_order acquire_release me new b view history made =
     after_learning me new b view history made
-after_learning_order seq_cst me new b view history made =
-    after_learning me new b view history made
+after_learning_order seq_cst me new b view history made = after_learning me new b view history made
 
 inserting : (count age : ℕ) (new : Message) (list : List Message)
     → new.access < count
@@ -181,7 +181,8 @@ mod _ (target : Target) (me : ThreadId) where
       logs (some new) = still_made world.history (recording me new world.history made)
       logs none = gives made
 
-  atomic_keeps : (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
+  atomic_keeps :
+      (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
       → Made world.history
       → Gives (perform_atomic_order target me order o pointer size age world) StillMade
   atomic_keeps order o pointer size age world made =
@@ -206,7 +207,8 @@ mod _ (target : Target) (me : ThreadId) where
                       by_option (written target.endianness o size found.bytes)
                         (λ only_reads. rw only_reads (
                           after _ _
-                            (after_learning_order order me as_read (reads o) found.view world.history made)
+                            (after_learning_order order me as_read (reads o) found.view
+                              world.history made)
                             λ _ grown. gives grown.0))
                         λ bytes writes. rw writes (
                           skipping

@@ -22,8 +22,8 @@ from RattleMachine.History use
     messages_at, record_access, same_location, sees_conflicts, set_messages
 from RattleMachine.World use
     RequestChoice, World, access_at, atomic_answer, before_seq_cst, fill_buffers, may_write,
-    needs_a_number, perform, perform_atomic_order, transfers, perform_plain, plain_access, reads, send_buffers,
-    skips_nothing_fenced, start_call, written
+    needs_a_number, perform, perform_atomic_order, perform_plain, plain_access, reads, send_buffers,
+    skips_nothing_fenced, start_call, transfers, written
 from RattleMemory.Memory use Memory, MemoryChoice, ThreadId, load_bytes, perform_memory, store_bytes
 from RattleMemory.Proofs.Memory use IfDone
 from RattleMemory.Result use Result, assume, assumed, done, require, required, ◌>>=◌
@@ -200,8 +200,8 @@ mod _ (scene : Scene) where
     Found it = LiveBytes scene it.0 × LiveWorld scene it.1
 
     mod _ (pointer : Pointer) (size age : ℕ) (world : World) (live : LiveWorld scene world)
-        (at : Clear scene pointer) (order : Ordering) (is_update : Bool) (current : Bytes) (as_read : Access)
-        (messages : List Message) (found : Message) (acquired : History) where
+        (at : Clear scene pointer) (order : Ordering) (is_update : Bool) (current : Bytes)
+        (as_read : Access) (messages : List Message) (found : Message) (acquired : History) where
       abbrev finish : Option Bytes → Result (Bytes × World)
       finish result = elim result [
         | none ↦ do
@@ -213,7 +213,7 @@ mod _ (scene : Scene) where
           let new : Message = record {
             access = length world.history.accesses;
             bytes = overwrite (range 0 size) bytes λ _. uninit;
-            view = cond (transfers order) (history.views me) (λ _. false);
+            view = cond (transfers order) (history.views me) λ _. false;
             is_update = is_update;
           }
           inserted ← insert_message new age messages
@@ -244,7 +244,7 @@ mod _ (scene : Scene) where
                 let new : Message = record {
                   access = length world.history.accesses;
                   bytes = overwrite (range 0 size) bytes λ _. uninit;
-                  view = cond (transfers order) (history.views me) (λ _. false);
+                  view = cond (transfers order) (history.views me) λ _. false;
                   is_update = is_update;
                 } in
                 after Found (Every LiveMessage) (insert_message new age messages) _
@@ -263,7 +263,8 @@ mod _ (scene : Scene) where
                           every_cond (same_location other as_read.location) inserted
                             (history.messages other) are_live (later other)))
 
-    pub atomic_is_live : (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
+    pub atomic_is_live :
+        (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
         → LiveWorld scene world
         → Clear scene pointer
         → LiveAtomic scene o
@@ -290,13 +291,15 @@ mod _ (scene : Scene) where
                           (done world.memory))
                         _
                         λ _.
-                          finish_is_live pointer size age world live at order (reads o) current as_read
-                            messages found
-                            (cond (transfers order && reads o) (learn me found.view world.history) world.history)
+                          finish_is_live pointer size age world live at order (reads o) current
+                            as_read messages found
+                            (cond (transfers order && reads o) (learn me found.view world.history)
+                              world.history)
                             (written target.endianness o size found.bytes)
                             (written_is_live target.endianness o size found.bytes holds is_found)
                             is_current all_live is_found
-                            (learned_is_live (transfers order && reads o) me found.view world.history live.1)
+                            (learned_is_live (transfers order && reads o) me found.view
+                              world.history live.1)
 
     abbrev pub Replied : (request : Request) → RequestAnswer request × World → Type 0
     Replied request it = LiveReply scene request it.0 × LiveWorld scene it.1
@@ -415,19 +418,23 @@ mod _ (scene : Scene) where
     request_is_live (atomic relaxed o pointer size) age world live holds =
         after (Replied (atomic relaxed o pointer size)) Found
           (perform_atomic_order target me relaxed o pointer size age world) _
-          (atomic_is_live relaxed o pointer size age world live (is_clear scene pointer holds.0) holds.1)
+          (atomic_is_live relaxed o pointer size age world live (is_clear scene pointer holds.0)
+            holds.1)
           λ result it. (answer_is_live o result.0 it.0, it.1)
     request_is_live (atomic acquire_release o pointer size) age world live holds =
         after (Replied (atomic acquire_release o pointer size)) Found
           (perform_atomic_order target me acquire_release o pointer size age world) _
-          (atomic_is_live acquire_release o pointer size age world live (is_clear scene pointer holds.0) holds.1)
+          (atomic_is_live acquire_release o pointer size age world live
+            (is_clear scene pointer holds.0) holds.1)
           λ result it. (answer_is_live o result.0 it.0, it.1)
     request_is_live (atomic seq_cst o pointer size) age world live holds =
         after_any (Replied (atomic seq_cst o pointer size))
           (assume (skips_nothing_fenced world pointer size age)) _
           λ _.
             after (Replied (atomic seq_cst o pointer size)) Found
-              (perform_atomic_order target me seq_cst o pointer size age (before_seq_cst target me o world)) _
+              (perform_atomic_order target me seq_cst o pointer size age
+                (before_seq_cst target me o world))
+              _
               (atomic_is_live seq_cst o pointer size age (before_seq_cst target me o world) live
                 (is_clear scene pointer holds.0) holds.1)
               λ result it. (answer_is_live o result.0 it.0, it.1)

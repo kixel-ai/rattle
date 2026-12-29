@@ -70,8 +70,9 @@ The type checker takes an operation on vectors at any count, but only at a concr
 - Within one static, a function or a table has one address.
 - An allocator's boxes share a block, so only a proof rules out going past the end of one, or using one after it's freed.
 - A `fetch` that adds or subtracts is one step. Any other is a compare-exchange loop, unless the target has an instruction for it, and need never end while other threads keep changing the value. The loop can read older writes than one step can, so it may race where one step wouldn't.
-- `Relaxed` atomics are atomic without acquiring or releasing a thread's view. Acquire and release
-  accesses retain their synchronization, and fences are conservatively represented by `SeqCst`.
+- A `relaxed` access is indivisible and never races with another atomic, but it passes no view on, so it can't hand over other memory. It gives a program less than C++20's: a thread's next `relaxed` read may go back to an older write, and a `relaxed` update ends a release sequence instead of continuing it.
+- The only fence is `SeqCst`. It pairs with another fence or a `SeqCst` access, and with nothing else, so a fence before a `relaxed` store gives nothing to an `acquire_release` load of it, though C++20's release fence would.
+- A read finds only what was written before it in the run. So the machine never lets two threads each read, by `relaxed` loads, what the other writes after its own load, though C++20 and AArch64 do. A backend for a target weaker than x86-64 has to rule that out, and plain `monotonic` accesses in LLVM don't.
 - Atomics of different sizes on the same bytes race unless they are ordered.
 - `SeqCst` accesses share one global view, so they can order accesses that would race under acquire and release alone. Mixed with release stores, tests show them to be weaker than C++20's.
 - Only named operations can run out of stack or of room for witness tables: `reserve`, and allocating stack storage or a thread local. A function reserves its frame on entry, so a backend counts its helper routines' stack in the frame. Each may always abort. The compiler's theorem doesn't yet say when there is room.
@@ -85,7 +86,7 @@ The backends and the interpreter have these, but only their tests use them:
 
 - On numbers: `is_nan`, `canonical`, `minimum`, `maximum`, `bit_nand`, `bit_deposit`, `bit_extract`, `three_way`, both carryless products, and both funnel shifts.
 - On vectors: `lane_indices`, `get_lane`, `set_lane`, `shuffle_by`, `to_bools`, `reinterpret`, a `swizzle` in blocks, the masks `true_lanes` and `first_lanes`, the four masked or scattered accesses, and the SHA-256 steps. So the library moves lanes one at a time, except in `swizzle_dyn` and by literal indices.
-- On memory: `prefetch`, `offset`, `distance`, `fence`, and a bitwise `fetch`. The library's fence is a swap, and its bitwise updates are loops.
+- On memory: `prefetch`, `offset`, `distance`, and a bitwise `fetch`. The library's bitwise updates are loops.
 
 ## Not modeled
 

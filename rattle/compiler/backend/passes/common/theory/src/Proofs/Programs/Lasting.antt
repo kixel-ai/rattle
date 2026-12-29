@@ -29,8 +29,8 @@ from RattleMachine.Machine use State, halted, running, stopped
 from RattleMachine.Thread use Thread
 from RattleMachine.World use
     RequestChoice, World, access_at, before_seq_cst, fill_buffers, may_write, needs_a_number,
-    perform, perform_atomic_order, transfers, perform_plain, plain_access, reads, send_buffers, skips_nothing_fenced,
-    start_call, written
+    perform, perform_atomic_order, perform_plain, plain_access, reads, send_buffers,
+    skips_nothing_fenced, start_call, transfers, written
 from RattleMemory.Memory use
     Block, BlockKind, Memory, MemoryChoice, allocate, block_id, deallocate, find_block,
     holds_static, is_clear_of, is_pages, is_stack, is_thread_local, load_bytes, mark_exposed,
@@ -63,7 +63,8 @@ result_of p = cc only p
 mod _ {I : Type 0} (id_of : I → BlockId) (Fits : I → Block → Type 0)
     (lasts : (i : I) (new old : Block) → Outlasts new old → Fits i old → Fits i new) where
   abbrev pub AllFit : Memory → Type 0
-  AllFit memory = (i : I) → (block : Block) × (get_elem? memory (id_of i) ≡ some block) × Fits i block
+  AllFit memory =
+      (i : I) → (block : Block) × (get_elem? memory (id_of i) ≡ some block) × Fits i block
 
   mod _ (memory : Memory) (has : AllFit memory) where
     after_set : (other : BlockId) (old new : Block)
@@ -90,10 +91,9 @@ mod _ {I : Type 0} (id_of : I → BlockId) (Fits : I → Block → Type 0)
         let fits = assume (ltb (end_of new.addresses) (address_space chip)) in
         after_check (assume (ltb 0 new.addresses.start && eqb (new.addresses.start % align) 0))
           {r = fits >> (clear >> last)}
-          λ _. after_check fits {r = clear >> last} λ _.
-            after_check clear {r = last} λ _. record {
-              out = λ i. ((has i).0, snoc_old memory (id_of i) (has i).0 new (has i).1, (has i).2);
-            }
+          λ _. after_check fits {r = clear >> last} λ _. after_check clear {r = last} λ _. record {
+            out = λ i. ((has i).0, snoc_old memory (id_of i) (has i).0 new (has i).1, (has i).2);
+          }
 
     after_test : (test : Bool) (own : BlockId) (old new : Block)
         → get_elem? memory own ≡ some old
@@ -108,8 +108,8 @@ mod _ {I : Type 0} (id_of : I → BlockId) (Fits : I → Block → Type 0)
         → IfDone AllFit (store_bytes memory pointer size align bytes)
     after_storing pointer size align bytes =
         after_check (require (eqb (pointer.address % align) 0)) λ _.
-          either_done (eqb size 0) _ (λ _. has) λ _.
-            after_access memory pointer size _ λ own old _ found.
+          either_done (eqb size 0) _ (λ _. has)
+            λ _. after_access memory pointer size _ λ own old _ found.
               after_test old.writable own old
                 (record old {
                   contents = overwrite (range pointer.address size) bytes old.contents;
@@ -149,12 +149,9 @@ mod _ {I : Type 0} (id_of : I → BlockId) (Fits : I → Block → Type 0)
               | none ↦ memory
             ])
         by_block none _ = has
-        by_block (some old) p = after_set own old _ p (record {
-          kind = refl;
-          addresses = refl;
-          writable = refl;
-          contents = λ _. refl;
-        })
+        by_block (some old) p =
+            after_set own old _ p
+              (record { kind = refl; addresses = refl; writable = refl; contents = λ _. refl })
 
     abbrev Kept : {A : Type 0} → Result (A × Memory) → Type 0
     Kept {A} = IfDone λ (after : A × Memory). AllFit after.1
@@ -229,14 +226,14 @@ mod _ {I : Type 0} (id_of : I → BlockId) (Fits : I → Block → Type 0)
     message_for order o size w bytes history = record {
       access = length w.history.accesses;
       bytes = overwrite (range 0 size) bytes λ _. uninit;
-      view = cond (transfers order) (history.views me) (λ _. false);
+      view = cond (transfers order) (history.views me) λ _. false;
       is_update = reads o;
     }
 
     ending_stays :
-        (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (w : World) (after : Bytes × World)
-        (current : Bytes) (as_read : Access) (found : Message) (acquired : History)
-        (messages : List Message) (stored : Option Bytes)
+        (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (w : World)
+        (after : Bytes × World) (current : Bytes) (as_read : Access) (found : Message)
+        (acquired : History) (messages : List Message) (stored : Option Bytes)
         → elim stored as (λ _. Result (Bytes × World)) [
           | none ↦ record_access me as_read acquired >>= λ history.
               done (found.bytes, record w { history = history })
@@ -255,7 +252,8 @@ mod _ {I : Type 0} (id_of : I → BlockId) (Fits : I → Block → Type 0)
         → Stays w after.1
     ending_stays _ _ _ _ _ _ _ _ as_read _ acquired _ none p old =
         world_of (done_parts (record_access me as_read acquired) _ p).2 old
-    ending_stays order o pointer size age w _ current as_read found acquired messages (some bytes) p old =
+    ending_stays order o pointer size age w _ current as_read found acquired messages (some bytes) p
+          old =
         let (_, _, p1) = done_parts (insert_message found age messages) _ p in
         let (k, _, p2) =
           done_parts (record_access me (record as_read { writes = true }) acquired) _ p1 in
@@ -266,7 +264,8 @@ mod _ {I : Type 0} (id_of : I → BlockId) (Fits : I → Block → Type 0)
         world_of last (if_done (after_storing w.memory old pointer size size latest) stored)
 
     atomic_stays :
-        (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (w : World) (after : Bytes × World)
+        (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (w : World)
+        (after : Bytes × World)
         → perform_atomic_order chip me order o pointer size age w ≡ done after
         → Stays w after.1
     atomic_stays order o pointer size age w after p =
@@ -356,15 +355,18 @@ mod _ {I : Type 0} (id_of : I → BlockId) (Fits : I → Block → Type 0)
             plain_stays new (some address) freed.1 made c
               (plain_stays unmapping tt loaded.1 freed b (plain_stays first tt w loaded a old))))
     request_stays (atomic relaxed o pointer size) age w _ p = λ old.
-        let (result, a, q) = done_parts (perform_atomic_order chip me relaxed o pointer size age w) _ p in
+        let (result, a, q) =
+          done_parts (perform_atomic_order chip me relaxed o pointer size age w) _ p in
         world_of q (atomic_stays relaxed o pointer size age w result a old)
     request_stays (atomic acquire_release o pointer size) age w _ p = λ old.
-        let (result, a, q) = done_parts (perform_atomic_order chip me acquire_release o pointer size age w) _ p in
+        let (result, a, q) =
+          done_parts (perform_atomic_order chip me acquire_release o pointer size age w) _ p in
         world_of q (atomic_stays acquire_release o pointer size age w result a old)
     request_stays (atomic seq_cst o pointer size) age w _ p = λ old.
         let (_, _, p1) = done_parts (assume (skips_nothing_fenced w pointer size age)) _ p in
         let before = before_seq_cst chip me o w in
-        let (result, a, q) = done_parts (perform_atomic_order chip me seq_cst o pointer size age before) _ p1 in
+        let (result, a, q) =
+          done_parts (perform_atomic_order chip me seq_cst o pointer size age before) _ p1 in
         world_of q (atomic_stays seq_cst o pointer size age before result a old)
     request_stays (find_thread_local static size align) address w _ p = λ old.
         let (_, a, q) = done_parts (own_copy chip me static size align address w.memory) _ p in

@@ -442,9 +442,7 @@ coherent_write {c} {h} me id p size current xs new found passed older sized numb
     let Now = λ (m : Message). Bounded m.view (length (h.accesses ++ [ write ])) in
     let logged = is_logged passed parts in
     coherent_messages l (passed ++ new ∷ found ∷ older)
-      (all_inserted Now new (found ∷ older)
-        (λ k seen. after.views me k (viewed.each k seen))
-        passed
+      (all_inserted Now new (found ∷ older) (λ k seen. after.views me k (viewed.each k seen)) passed
         (all_weaker Early Now
           (λ m bounded k e.
             let a = bounded k e in let b = length_snoc write h.accesses in omega only (a, b))

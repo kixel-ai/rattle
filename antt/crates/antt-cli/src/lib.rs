@@ -5216,7 +5216,12 @@ fn lsp(registry: NativeRegistry, kernel: Option<kernel::Given>) -> ExitCode {
 static PROCESS_MEMORY: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
 
 fn process_memory() -> u64 {
-    PROCESS_MEMORY.get().copied().flatten().or_else(antt_meter::default_limit).unwrap_or(u64::MAX)
+    PROCESS_MEMORY
+        .get()
+        .copied()
+        .flatten()
+        .or_else(antt_meter::default_limit)
+        .unwrap_or(u64::MAX)
 }
 
 /// What is done when the process holds more than `limit` bytes: one line on

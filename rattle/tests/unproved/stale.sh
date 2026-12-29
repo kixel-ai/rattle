@@ -16,7 +16,7 @@ build() {
   done
   "$RATTLE" interface "${options[@]}" --output "$work/$1.rti" "$2"
   "$RATTLE" codegen-interface "${options[@]}" --output "$work/$1.rtl" "$2"
-  "$RATTLE" object --baseline "${options[@]}" --output "$work/$1.rto" "$2"
+  "$RATTLE" object --unproved --baseline "${options[@]}" --output "$work/$1.rto" "$2"
 }
 
 # The program sees `a` only through `b`, which is always rebuilt.
@@ -131,9 +131,9 @@ specialize() {
     below+=("$work/$dependency.$4")
   done
   build "$1" "$2" "${@:5}"
-  "$RATTLE" bodies "${options[@]}" --output "$work/$1.rtb" "$2"
+  "$RATTLE" bodies --unproved "${options[@]}" --output "$work/$1.rtb" "$2"
   "$RATTLE" export --crate-name "$1" --output "$work/$1.rtg" "$work/$1.rtb"
-  "$RATTLE" object --crate-name "$1" $3 --output "$work/$1.rts" "$work/$1.rtb" "${below[@]}"
+  "$RATTLE" object --unproved --crate-name "$1" $3 --output "$work/$1.rts" "$work/$1.rtb" "${below[@]}"
 }
 
 link_specialized() {
@@ -221,12 +221,12 @@ echo 'pub fn added() {}' >> "$work/other/src/lib.rt"
 echo 'pub use core::option::Option;' > "$work/std.rt"
 below=(--crate-name std --library-crates core,std --interface "$work/core.rti" --codegen-interface "$work/core.rtc")
 "$RATTLE" interface "${below[@]}" --output "$work/std.rti" --codegen-output "$work/std.rtc" "$work/std.rt"
-"$RATTLE" bodies "${below[@]}" --output "$work/std.rtb" "$work/std.rt"
+"$RATTLE" bodies --unproved "${below[@]}" --output "$work/std.rtb" "$work/std.rt"
 "$RATTLE" export --crate-name std --output "$work/std.rtg" "$work/std.rtb"
-"$RATTLE" object --crate-name std --output "$work/std.rts" "$work/std.rtb" "$work/core.rtg"
+"$RATTLE" object --unproved --crate-name std --output "$work/std.rts" "$work/std.rtb" "$work/core.rtg"
 cp "$work"/core.{rts,rtg} "$work/other"
 echo 'fn main() {}' > "$work/empty.rt"
-for step in interface codegen-interface bodies 'object --baseline'; do
+for step in interface codegen-interface 'mir --unproved' 'bodies --unproved' 'object --unproved --baseline'; do
   fails 'built against a `core`' "$RATTLE" $step --crate-name app --output "$work/out" \
     --interface "$work/other/core.rti" --codegen-interface "$work/other/core.rtc" \
     --interface "$work/std.rti" --codegen-interface "$work/std.rtc" "$work/empty.rt"
@@ -244,14 +244,14 @@ publish_library() {
     below+=("$work/$dependency.rtg")
   done
   "$RATTLE" interface "${options[@]}" --output "$2/$1.rti" --codegen-output "$2/$1.rtc" "$2/$1.rt"
-  "$RATTLE" bodies "${options[@]}" --output "$2/$1.rtb" "$2/$1.rt"
+  "$RATTLE" bodies --unproved "${options[@]}" --output "$2/$1.rtb" "$2/$1.rt"
   "$RATTLE" export --crate-name "$1" --output "$2/$1.rtg" "$2/$1.rtb"
-  "$RATTLE" object --crate-name "$1" --output "$2/$1.rts" "$2/$1.rtb" "${below[@]}"
+  "$RATTLE" object --unproved --crate-name "$1" --output "$2/$1.rts" "$2/$1.rtb" "${below[@]}"
 }
 
 # Takes the folder of `low`, the program and the error.
 refused_over_part() {
-  for step in interface bodies; do
+  for step in interface 'bodies --unproved'; do
     fails "$3" "$RATTLE" $step --crate-name app --output "$work/out" \
       --interface "$work/core.rti" --codegen-interface "$work/core.rtc" --interface "$1/low.rti" \
       --codegen-interface "$1/low.rtc" --interface "$work/std.rti" --codegen-interface "$work/std.rtc" "$2"

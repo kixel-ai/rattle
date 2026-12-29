@@ -18,10 +18,10 @@ build_low() {
     echo "pub const LOW: u8 = $1; pub fn low() -> u8 { $1 }" > low.rt
     local options=(--crate-name low --interface "$core.rti" --codegen-interface "$core.rtc" low.rt)
     "$rattle" interface --output low.rti --codegen-output low.rtc "${options[@]}"
-    "$rattle" object --baseline --output low.rto "${options[@]}"
-    "$rattle" bodies --output low.rtb "${options[@]}"
+    "$rattle" object --unproved --baseline --output low.rto "${options[@]}"
+    "$rattle" bodies --unproved --output low.rtb "${options[@]}"
     "$rattle" export --crate-name low --output low.rtg low.rtb
-    "$rattle" object --crate-name low --output low.rts low.rtb "$core.rtg"
+    "$rattle" object --unproved --crate-name low --output low.rts low.rtb "$core.rtg"
 }
 
 build() {

@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Checks that no step but the verdict writes an executable, unless it is given --unproved.
+# Steps that produce code without a verdict require --unproved.
 set -euo pipefail
 
 rattle=$(realpath -s "$RATTLE")
@@ -31,8 +31,15 @@ needs_flag() {
 echo 'fn main() -> u8 { 7 }' > app.rt
 step interface core "$core"
 step codegen-interface core "$core"
-step object core --baseline "$core"
-step object app --baseline --interface core.interface --codegen-interface core.codegen-interface app.rt
+step object core --unproved --baseline "$core"
+below=(--interface core.interface --codegen-interface core.codegen-interface)
+for name in mir bodies object; do
+    extra=()
+    [[ $name != object ]] || extra+=(--baseline)
+    refuses 'needs `--unproved`' "$name" "${extra[@]}" "${below[@]}" app.rt
+    step "$name" app --unproved "${extra[@]}" "${below[@]}" app.rt
+    [[ -s app.$name ]]
+done
 
 needs_flag build "core=$core" app=app.rt,core
 needs_flag link {core,app}.object
@@ -47,7 +54,7 @@ for name in core os access heap global alloc std; do
 done
 
 # The flag can't skip a verdict.
-refuses 'takes `--unproved`' verdict --unproved
+refuses 'take `--unproved`' verdict --unproved
 
 # No verdict rests on what an earlier build left in memory.
 refuses 'needs `--unproved`' build --incremental

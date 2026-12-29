@@ -15,8 +15,8 @@ publish() {
     local below=(--crate-name low --interface "$core.rti" --codegen-interface "$core.rtc")
     echo "pub fn copied<T>(_: &T) -> u8 { $2 } pub fn linked() -> u8 { $2 }" > "$1/low.rt"
     "$rattle" interface "${below[@]}" --output "$1/low.rti" --codegen-output "$1/low.rtc" "$1/low.rt"
-    "$rattle" bodies "${below[@]}" --output "$1/low.rtb" --export-output "$1/low.rtg" "$1/low.rt"
-    "$rattle" object --crate-name low --output "$1/low.rts" "$1/low.rtb" "$core.rtg"
+    "$rattle" bodies --unproved "${below[@]}" --output "$1/low.rtb" --export-output "$1/low.rtg" "$1/low.rt"
+    "$rattle" object --unproved --crate-name low --output "$1/low.rts" "$1/low.rtb" "$core.rtg"
 }
 
 publish old 1

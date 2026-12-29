@@ -10,7 +10,7 @@ tar c --format=ustar --dereference --hard-dereference -T "$PATHS" > "$out/source
 mapfile -t crates < "$CRATES"
 library=$(sed -n 's|=library/.*||p' "$CRATES" | paste -sd,)
 
-mir() { "$1" mir --threads 8 --library-crates "$library" "${crates[@]}" < "$out/sources"; }
+mir() { "$1" mir --unproved --threads 8 --library-crates "$library" "${crates[@]}" < "$out/sources"; }
 compile() { "$1" compile --threads 8 --unproved $2 < "$out/mir"; }
 
 # Writing over a copy keeps it executable, even where chmod does nothing.

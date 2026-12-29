@@ -29,7 +29,7 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#94`): ✅ plan deduplicated `#
 
 ## Related
 
-- https://github.com/kixel-ai/rattle/issues/94 - parent issue (closed by [`stdlib-io-time-pipe-signal-contracts.md`](/quest/m4/stdlib-io-time-pipe-signal-contracts.md))
+- [#94](https://github.com/kixel-ai/rattle/issues/94) - parent issue (closed by [`stdlib-io-time-pipe-signal-contracts.md`](/quest/m4/stdlib-io-time-pipe-signal-contracts.md))
 - [Expose std::vec::Gap with safe zero-allocation editing API](/quest/m4/expose-std-vec-gap.md) - deduplicated `Gap` item from `#94`
 - [Complete Instant::try_now, env::try_args, pipe, Signals::try_wait, and PollFn contracts](/quest/m4/stdlib-io-time-pipe-signal-contracts.md) - sibling `m4` quest owning `## Closes` for `#94`
 - [Fix seeded BuildHasher contracts and finish fallible/allocator stdlib collection APIs](/quest/m1/seeded-build-hasher-and-fallible-collections.md) - open PR `#34` owns `Slots<T, A>` rollover

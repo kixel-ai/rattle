@@ -89,13 +89,13 @@ Decided 2026-12-28 (maintainer, `/quest-import`):
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/93
+- [#93](https://github.com/kixel-ai/rattle/issues/93)
 
 ## Related
 
 - [Make IO contracts, syscall families, Allows.antt, and spec marks fail closed](/quest/m2/fail-closed-io-and-effect-contracts.md) - coordinates fail-closed `always io` enforcement, closed `SysCall`/`CallFamily` predicates, and non-phantom `own_calls`
 - [Stabilize specs/Allows.antt parsing and lift limited_to placement and composition restrictions](/quest/m2/ergonomic-allows-and-limited-to.md) - complementary effect-limit ergonomics for `limited_to` and `Allows.antt`
-- https://github.com/kixel-ai/rattle/issues/93 - tracks the two sibling `[M]` quests split from `#93` (silent no-op attribute diagnostics, and `async fn` `limited_to`/`ghost` params/`#[linear] async { ... }` blocks)
+- [#93](https://github.com/kixel-ai/rattle/issues/93) - tracks the two sibling `[M]` quests split from `#93` (silent no-op attribute diagnostics, and `async fn` `limited_to`/`ghost` params/`#[linear] async { ... }` blocks)
 
 ## Hosts
 

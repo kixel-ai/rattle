@@ -11,6 +11,8 @@ use core::slice;
 impl<T> Index<usize> for Vec<T> {
     type Output = T;
 
+    ghost index_gives = { specs.slice.HasAt };
+
     fn index(&self, index: usize) -> &T
         panics_only_if { length self.now ≤ index }
     {
@@ -19,6 +21,11 @@ impl<T> Index<usize> for Vec<T> {
 }
 
 impl<T> IndexMut<usize> for Vec<T> {
+    ghost index_mut_gives = {
+        λ before index found last after.
+            specs.slice.HasAt before index found × (after ≡ specs.slice.set before index last)
+    };
+
     fn index_mut(&mut self, index: usize) -> &mut T
         panics_only_if { length self.old ≤ index }
     {

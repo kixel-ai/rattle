@@ -29,7 +29,6 @@ pub struct VecDeque<T> {
 }
 
 /// Its elements start at `head`, and wrap around at the end of the slots. A `Drain` borrows it to use its other slots.
-#[derive(Drop)]
 struct Ring<T> {
     slots: Slots<T>,
     head: usize,
@@ -37,6 +36,10 @@ struct Ring<T> {
 
     ghost fits: { specs.ring.Fits slots head len },
     ghost full: { specs.ring.AreFull slots head 0 len },
+}
+
+unsafe impl<#[may_dangle] T> Drop for Ring<T> {
+    fn drop(&mut self);
 }
 
 impl<T> Model for VecDeque<T> {

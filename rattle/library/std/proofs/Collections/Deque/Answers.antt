@@ -83,9 +83,9 @@ pub collections-vec_deque-editing-impl-VecDeque-T-remove-returns-clause-rest :
 collections-vec_deque-editing-impl-VecDeque-T-remove-returns-clause-rest _ known =
     known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind on_rings)
 
-pub collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-self-ring :
-    needs.collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-self-ring-goal
-collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-self-ring _ known =
+pub collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-ring :
+    needs.collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-ring-goal
+collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-ring _ known =
     let it = known.fields_of-self.ring in
     let kept = kept_before it.slots known.borrow-as_mut_slice-2.new it.head known.args.start 0
       known.len.result grind grind in
@@ -249,4 +249,4 @@ pub collections-vec_deque-extending-impl-VecDeque-T-2-try_push_front-returns :
 collections-vec_deque-extending-impl-VecDeque-T-2-try_push_front-returns _ it =
     let before = it.fields_of-self.ring in
     inl (refl, grind_qf (pushed_front before.slots before.head before.len it.args.value
-        grind it.invariant_of-self-ring.full))
+        grind it.ranges-fields_of-self.self-ring-invariant.full))

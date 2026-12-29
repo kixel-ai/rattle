@@ -373,7 +373,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
           λ i. [ (typed_raw (as_raw typed.0)).0 i, is_k i ],
           λ v. forget ⨾ any_scalar scalar v,
           loads_once B it.known is f arguments found is_order its_kind is_kind
-            a (c.pre g) (λ _. ftrue) (by_type (g.0.ghost.0 0) _ _ a.action _ _ _))
+            a a.is_allowed (c.pre g) (λ _. ftrue) (by_type (g.0.ghost.0 0) _ _ a.action _ _ _))
 
   abbrev pub store_contract : (rest clauses : (u8_store B).Ghost → Formula) → Contract
   store_contract rest clauses = record (u8_store B) {
@@ -407,7 +407,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
           λ i. [ (typed_raw (as_raw typed.0)).0 i, is_new i, is_k i ],
           λ v. forget ⨾ any_scalar Ty.unit v,
           stores_once B it.known is f arguments found is_order its_kind is_kind
-            new a (c.pre g) (λ _. ftrue)
+            new a a.is_allowed (c.pre g) (λ _. ftrue)
             (by_type (g.0.ghost.0 0) _ _ a.action _ _ _))
 
   abbrev pub exchange_contract : (rest clauses : (u8_exchange B).Ghost → Formula) → Contract
@@ -445,7 +445,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
           λ i. [ (typed_raw (as_raw typed.0)).0 i, is_current i, is_new i, is_k i ],
           λ v. forget ⨾ any_scalar scalar v,
           exchanges_once B it.known is f arguments found is_order its_kind is_kind
-            current new a (c.pre g) (λ _. ftrue)
+            current new a a.is_allowed (c.pre g) (λ _. ftrue)
             (by_type (g.0.ghost.0 0) _ _ a.action _ _ _))
 
   abbrev pub swap_contract : (rest clauses : (u8_swap B).Ghost → Formula) → Contract
@@ -479,7 +479,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
           λ i. [ (typed_raw (as_raw typed.0)).0 i, is_new i, is_k i ],
           λ v. forget ⨾ any_scalar scalar v,
           swaps_once B it.known is f arguments found is_order its_kind is_kind
-            new a (c.pre g) (λ _. ftrue)
+            new a a.is_allowed (c.pre g) (λ _. ftrue)
             (by_type (g.0.ghost.0 0) _ _ a.action _ _ _))
 
   pub adding :
@@ -504,5 +504,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
           λ i. [ (typed_raw (as_raw typed.0)).0 i, is_amount i, is_k i ],
           λ v. forget ⨾ any_scalar scalar v,
           adds_once B it.known is f arguments found is_order {t = t} is_integer its_kind
-            is_kind amount a (c.pre g) (λ _. ftrue)
+            is_kind amount a a.is_allowed (c.pre g) (λ _. ftrue)
             (by_type (g.0.ghost.0 0) _ _ a.action _ _ _))

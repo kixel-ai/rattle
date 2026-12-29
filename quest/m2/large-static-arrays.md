@@ -4,7 +4,7 @@
 
 Lift or stream the 65,536-scalar (`MAX_PROVED_SCALARS`) and 10,000-element (`MAX_PROVED_ELEMENTS`) static-array proving ceiling so `include_bytes!` and large `&'static [u8]` / lookup tables (>64 KiB TLS roots, codec tables, assets) prove cleanly in O(1) AnTT time without expanding hundreds of thousands of individual scalar terms.
 
-Non-goals: implementing `include_bytes!`, `#[repr(C)]` enums, or `#[repr(packed)]` structs themselves (owned by [`/quest/m4/native-ffi-layout-and-parser-fixes.md`](/quest/m4/native-ffi-layout-and-parser-fixes.md)), or supporting `asm fn` in `rattle conditional-verdict` (owned by [`/quest/m2/conditional-verdict-asm-fn.md`](/quest/m2/conditional-verdict-asm-fn.md)).
+Non-goals: implementing `include_bytes!`, `#[repr(C)]` enums, or `#[repr(packed)]` structs themselves (owned by [`/quest/m4/native-ffi-layout-and-parser-fixes.md`](/quest/m4/native-ffi-layout-and-parser-fixes.md)).
 
 ## Plan
 
@@ -21,7 +21,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ lift the static byte-blob pr
 ## Related
 
 - [Add proved repr(C)/packed layouts, include_bytes!, and native .rt parser fixes](/quest/m4/native-ffi-layout-and-parser-fixes.md) - `m4` quest adding `include_bytes!`, `#[repr(C)]` enums, and `#[repr(packed)]` structs
-- [Support asm fn routines in rattle conditional-verdict](/quest/m2/conditional-verdict-asm-fn.md) - sibling `m2` FFI/hosted verdict fix
 
 ## Hosts
 

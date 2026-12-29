@@ -527,13 +527,13 @@ pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
         )
         .map_err(without_sources)?;
 
-    crate::assembly::check_references(&verdict)?;
+    crate::assembly::check_references(verdict.crates(), verdict.references())?;
     let described = prover
         .describe_axioms(verdict.axioms())
         .map_err(without_sources)?;
     note_limits(verdict.limits())?;
     note_proof_steps(arguments.proof_steps)?;
-    note_processor(&verdict)?;
+    note_processor(verdict.kept(), verdict.uses_avx512())?;
     let config = arguments.runtime();
     if !arguments.writes_mir {
         note_space(config)?;
@@ -588,14 +588,22 @@ pub fn conditional_verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(),
     let (theorems, proved, ids) = read_theorems(arguments, &known, pool)?;
 
     let verdict = prover
-        .check_assuming(theorems, &proved, arguments.crate_name, arguments.limits)
+        .check_assuming(
+            theorems,
+            &proved,
+            arguments.crate_name,
+            arguments.limits,
+            arguments.uses_avx512,
+        )
         .map_err(without_sources)?;
 
+    crate::assembly::check_references(verdict.crates(), verdict.references())?;
     let described = prover
         .describe_axioms(verdict.axioms())
         .map_err(without_sources)?;
     note_limits(verdict.limits())?;
     note_proof_steps(arguments.proof_steps)?;
+    note_processor(verdict.kept(), verdict.uses_avx512())?;
     note_space(arguments.runtime())?;
     crate::hosted::write_executable(arguments, &verdict, ids, &described, pool)
 }
@@ -639,14 +647,14 @@ fn note_proof_steps(steps: Option<u64>) -> Result<(), String> {
 
 #[never_panics]
 #[unconfined]
-fn note_processor(verdict: &prover::Verdict) -> Result<(), String> {
-    for name in verdict.kept() {
+fn note_processor(kept: &[Name], uses_avx512: bool) -> Result<(), String> {
+    for name in kept {
         disk::note(&format!(
             "`{}` needs AVX-512, so without `--processor` its body runs and not its machine code",
             name.as_str()
         ))?;
     }
-    if !verdict.uses_avx512() {
+    if !uses_avx512 {
         return Ok(());
     }
     disk::note(

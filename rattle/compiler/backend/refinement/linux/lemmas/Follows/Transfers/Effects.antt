@@ -15,7 +15,8 @@ use RattleCallTable.Linux.External.Signature as Listed
 from RattleDenotation.Platform use SystemRequest
 from RattleLinux.SystemCalls use kinds_named
 from RattleLinuxDescriptors.Table use
-    argument, fills_two, is_among, may_remove, numbers_in, returns_one
+    argument, control_received, fills_two, is_among, may_remove, numbers_in, numbers_in_messages,
+    returns_one
 from RattleLists.Cases use both_true, both_true as and_right
 from X86.Base.Bits use toNat
 use X86.Std.List
@@ -23,27 +24,29 @@ from X86User.Linux.External.Marshal use Marshalled, OutBuffer-fits, Result-allow
 from X86User.Linux.External.Signature use FdUse, Mark, Result
 from X86User.Linux.Interface use SyscallReply
 from X86User.Linux.Monad use isErrno
+from X86User.Linux.State use State
 from X86User.Machine.Interface use U64
-from native.Bool use eqb
-from native.List use get_or
+from native.Bool use eqb, leb
+from native.List use get_or, length
 from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 abbrev pub Verbs : Type 0
-Verbs = Bool × Bool × Bool × Bool
+Verbs = Bool × Bool × Bool × Bool × Bool
 
 abbrev pub verbs_of : SystemRequest → Verbs
 verbs_of it =
-    (returns_one it, is_among it [ "dup2", "dup3" ], fills_two it, is_among it [ "close" ])
+    (returns_one it, is_among it [ "dup2", "dup3" ], fills_two it, is_among it [ "close" ],
+      is_among it [ "recvmsg" ])
 
 abbrev pub verbs_for : FdUse → Verbs
-verbs_for (FdUse.returns _ _ _) = (true, false, false, false)
-verbs_for (FdUse.replaces _ _) = (false, true, false, false)
-verbs_for (FdUse.fills _ _ _ _) = (false, false, true, false)
-verbs_for (FdUse.closes _ _) = (false, false, false, true)
-verbs_for _ = (false, false, false, false)
+verbs_for (FdUse.returns _ _ _) = (true, false, false, false, false)
+verbs_for (FdUse.replaces _ _) = (false, true, false, false, false)
+verbs_for (FdUse.fills _ _ _ _) = (false, false, true, false, false)
+verbs_for (FdUse.closes _ _) = (false, false, false, true, false)
+verbs_for _ = (false, false, false, false, false)
 
 -- The arguments that decide which number a call removes.
 abbrev pub removed_at : FdUse → List ℕ
@@ -64,6 +67,7 @@ has_places operands (FdUse.fills index count _ _) =
     List.isEmpty (rooms_of toNat (List.eraseIdx operands index))
     && is_whole (4 * count) (List.get? operands index)
 has_places _ FdUse.setsLimit = false
+has_places _ (FdUse.receives _) = false  -- only `recvmsg`, which has a header
 has_places _ _ = true
 
 abbrev pub returns_replaced : FdUse → Result → Bool
@@ -125,15 +129,20 @@ mod _ (asked : SystemRequest) (verbs : Verbs) (same : verbs_of asked ≡ verbs) 
   differs = not (eqb (argument asked 0) (argument asked 1))
 
   shows : (reply : SyscallReply)
-      → shown_by reply asked
+      → let own = control_received (with_reply reply asked) in
+        shown_by reply asked
         ≡ cond verbs.0 [ toNat reply.result ] (
-            cond
-              (verbs.1 && differs)
-              [ argument asked 1 ]
-              (cond verbs.2 (numbers_in (get_or (with_reply reply asked).received 0 [])) []))
-  shows reply i = cond (same i).0 [ toNat reply.result ] (
-      cond ((same i).1 && differs) [ argument asked 1 ]
-        (cond (same i).2 (numbers_in (get_or (with_reply reply asked).received 0 [])) []))
+            cond (verbs.1 && differs) [ argument asked 1 ] (
+              cond verbs.2 (numbers_in (get_or (with_reply reply asked).received 0 [])) (
+                cond (verbs.4 && leb 20 (argument asked 6)) (numbers_in_messages (length own) own)
+                  [])))
+  shows reply i =
+      let own = control_received (with_reply reply asked) in
+      cond (same i).0 [ toNat reply.result ] (
+        cond ((same i).1 && differs) [ argument asked 1 ] (
+          cond (same i).2 (numbers_in (get_or (with_reply reply asked).received 0 [])) (
+            cond ((same i).4 && leb 20 (argument asked 6)) (numbers_in_messages (length own) own)
+              [])))
 
   removes : (number : ℕ)
       → verbs.3 && eqb (argument asked 0) number
@@ -151,7 +160,7 @@ only_item same i = get_or (same i) 0 0
 
 pub does_suit :
     {memory : ℕ → ℕ} {operands : List (Operand U64)} {args : List Marshalled}
-    (asked : SystemRequest) (words : List U64) (result : Result) (allowed : U64 → Bool)
+    (kernel : State) (asked : SystemRequest) (words : List U64) (result : Result) (allowed : U64 → Bool)
     (effect : FdUse)
     → WereRead memory operands args
     → verbs_of asked ≡ verbs_for effect
@@ -161,10 +170,11 @@ pub does_suit :
     → takes_list asked.name ≡ false
     → (returns_replaced effect result ≡ true)
       × ((it : U64) → allowed it ≡ true → isErrno it ≡ false → Result-allows words it result ≡ true)
-    → Suits asked words allowed args effect
-does_suit _ _ _ _ (FdUse.returns _ _ _) _ verbs _ _ _ _ _ = λ i. (verbs i).0
-does_suit _ _ _ _ FdUse.setsLimit _ _ never _ _ _ _ = false≢true never
-does_suit {operands} asked _ _ _ (FdUse.fills index count _ _) were_read verbs places _ as_given
+    → Suits kernel asked words allowed args effect
+does_suit _ _ _ _ _ (FdUse.returns _ _ _) _ verbs _ _ _ _ _ = λ i. (verbs i).0
+does_suit _ _ _ _ _ FdUse.setsLimit _ _ never _ _ _ _ = false≢true never
+does_suit _ _ _ _ _ (FdUse.receives _) _ _ never _ _ _ _ = absurd (false≢true never)
+does_suit {operands} _ asked _ _ _ (FdUse.fills index count _ _) were_read verbs places _ as_given
       no_list _ =
     (λ i. (verbs i).0,
       same_rooms (without_one were_read index)
@@ -176,7 +186,7 @@ does_suit {operands} asked _ _ _ (FdUse.fills index count _ _) were_read verbs p
         shows asked _ verbs reply ∙ λ i. numbers_in (get_or (is_same i) 0 []),
       was_whole were_read (4 * count) index
         ((and_right (List.isEmpty (rooms_of toNat (List.eraseIdx operands index))) _ places).1))
-does_suit asked words result _ (FdUse.replaces index mark) _ verbs places same _ _ echoes =
+does_suit _ asked words result _ (FdUse.replaces index mark) _ verbs places same _ _ echoes =
     let is_one : 1 ≡ index = grind_qf only places in
     let is_old : argument asked 0 ≡ argNat words 0 = λ i. get_or (same i) 0 0 in
     let is_own : argument asked 1 ≡ argNat words index =
@@ -188,9 +198,9 @@ does_suit asked words result _ (FdUse.replaces index mark) _ verbs places same _
       λ in_place. shown false (grind_qf only (in_place, is_old, is_own)),
       λ other. (removes asked _ verbs (argNat words index) (grind_qf only (other, is_old, is_own)),
         shown true (grind_qf only (other, is_old, is_own))))
-does_suit asked words _ _ (FdUse.closes first _) _ verbs places same _ _ _ =
+does_suit _ asked words _ _ (FdUse.closes first _) _ verbs places same _ _ _ =
     let is_zero : 0 ≡ first = grind_qf only places in
     let is_own = only_item same ∙ ap (argNat words) is_zero in
     (grind_qf only places,
       (λ i. (verbs i).3 && eqb (argument asked 0) (argNat words first)) ∙ grind_qf only is_own)
-does_suit asked _ _ _ _ _ verbs _ _ _ _ _ = (λ i. (verbs i).0, shows asked _ verbs)
+does_suit _ asked _ _ _ _ _ verbs _ _ _ _ _ = (λ i. (verbs i).0, shows asked _ verbs)

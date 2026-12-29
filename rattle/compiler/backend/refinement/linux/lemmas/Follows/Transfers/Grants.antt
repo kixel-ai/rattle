@@ -27,10 +27,10 @@ from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use i64
 from RattleLanguage.Value use from_bits
 from RattleLinuxDescriptors.Proofs.Steps use
-    acted_on_by_others, bit, close_gives_none, if_close, is_close, only_fills, only_returns,
+    acted_on_by_others, bit, close_gives_none, fills_some, if_close, is_close, only_fills, only_returns,
     times_in, unless_close
 from RattleLinuxDescriptors.Table use
-    Descriptors, argument, fills_two, given, given_if, given_otherwise, is_close_of, may_remove,
+    Descriptors, argument, given, given_if, given_otherwise, is_close_of, may_remove,
     numbers_in, returns_one
 from RattleX86Words.Proofs.Words use word_arithmetic as words
 use X86.Base.Bits
@@ -46,7 +46,7 @@ from X86User.Linux.Descriptors use
     FdTable-note, FdTable-noteUnseen, FdTable-replace, State-refuses, fdsIn, fdsInControl, giveFds,
     isRefusal, onFds, orRefusal, tryOnFds
 from X86User.Linux.External.Marshal use
-    Marshalled, OutBuffer, OutBuffer-fits, argNat, receivedFds, wellFormedReply, writtenFor
+    Marshalled, OutBuffer, OutBuffer-fits, argNat, controlRoom, receivedFds, wellFormedReply, writtenFor
 from X86User.Linux.External.Signature use FdUse
 from X86User.Linux.Interface use SyscallReply
 from X86User.Linux.Monad use isErrno, u64At
@@ -283,7 +283,7 @@ mod _ (request : SystemRequest) where
           λ it. it in
       let is_no_pipe : fills request ≡ false =
         unfold fills in
-        by_cases (fills_two request)
+        by_cases (fills_some request)
           (λ is. let it = only_fills request is in absurd (false≢true (rw (it.1, it.2) at may)))
           λ it. it in
       record {
@@ -626,15 +626,16 @@ mod _ (inherited : Descriptors) (slot : ℕ) (others : Duties) where
 
 -- The model's row and our table agree about the call.
 abbrev pub Suits :
-    SystemRequest → (words : List U64) (allowed : U64 → Bool) → List Marshalled → FdUse → Type 0
-Suits asked _ _ _ (FdUse.returns _ _ _) = returns_one asked ≡ true
-Suits asked _ _ args (FdUse.fills index count _ _) =
+    (kernel : State) → SystemRequest → (words : List U64) (allowed : U64 → Bool) → List Marshalled
+    → FdUse → Type 0
+Suits _ asked _ _ _ (FdUse.returns _ _ _) = returns_one asked ≡ true
+Suits _ asked _ _ args (FdUse.fills index count _ _) =
     (returns_one asked ≡ false)
     × (List.isEmpty (rooms_in (List.eraseIdx args index)) ≡ true)
     × ((reply : SyscallReply)
         → shown_by reply asked ≡ numbers_in (get_or (map numbers reply.outputs) 0 []))
     × IsWhole (4 * count) (room_at args index)
-Suits asked words allowed _ (FdUse.replaces index _) =
+Suits _ asked words allowed _ (FdUse.replaces index _) =
     ((result : U64)
       → allowed result ≡ true
       → isErrno result ≡ false
@@ -644,10 +645,19 @@ Suits asked words allowed _ (FdUse.replaces index _) =
     × (argNat words index == argNat words 0 ≡ false
         → (may_remove asked (argNat words index) ≡ true)
           × ((reply : SyscallReply) → shown_by reply asked ≡ [ argNat words index ]))
-Suits asked words _ _ (FdUse.closes first last) =
+Suits _ asked words _ _ (FdUse.closes first last) =
     (last ≡ first) × (is_close_of asked (argNat words first) ≡ true)
-Suits _ _ _ _ FdUse.setsLimit = ⊥
-Suits asked _ _ _ _ =
+Suits _ _ _ _ _ FdUse.setsLimit = ⊥
+Suits kernel asked words allowed args (FdUse.receives index) =
+    (returns_one asked ≡ false)
+    × (controlRoom words index == 0 ≡ true
+        → (reply : SyscallReply) → shown_by reply asked ≡ [])
+    × (controlRoom words index == 0 ≡ false
+        → (reply : SyscallReply)
+        → wellFormedReply allowed args reply ≡ true
+        → isErrno reply.result ≡ false
+        → shown_by reply asked ≡ Option.getD (receivedFds kernel args index reply) [])
+Suits _ asked _ _ _ _ =
     (returns_one asked ≡ false) × ((reply : SyscallReply) → shown_by reply asked ≡ [])
 
 pub was_admitted : (test : Bool) (old new : State)

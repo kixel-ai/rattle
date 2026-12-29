@@ -1,14 +1,19 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The goals that the generator leaves for `usable`, `write_vectored_with` and `decode_message`.
+-- The goals that the generator leaves for `usable`, `write_vectored_with`, `receive_message` and
+-- `decode_message`.
 from RattleGenerated.Prelude use ThisTarget
 mod Answers {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.std.crate.needs {𝓁} as needs
+from Rattle.std.specs.System.Messages use HoldsAddress, receiving_options
+from Rattle.std.specs.System.Vectored use AreSame, StartWith, sizes
 from native.Bool use eqb
+from native.List use length
 from std.Bool use false, true, ◌&&◌
 from std.Logic use inl, inr
-from std.Path use ◌≡◌
+from std.List use ◌++◌, ◌∷◌
+from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
 
 pub io-vectored-usable : needs.io-vectored-usable-needs
 io-vectored-usable = record {
@@ -57,6 +62,41 @@ io-vectored-write_vectored_with-io-returns known =
         sent = it.sent;
         at_most = it.at_most;
       },
+          is_result);
+    }
+
+-- No room for control data is a size of 0.
+pub io-messages-receive_message-io-returns : needs.io-messages-receive_message-io-returns-goal
+io-messages-receive_message-io-returns known =
+    let done = known.receive_message_with.ensures in
+    let args = known.args in
+    let (it, starts, holds, _, is_result) = done.io in
+    let is_empty : length known.empty_mut.result.old ≡ 0 =
+      ap length known.empty_mut.ensures.before in
+    record {
+      plain = record {
+        same_rooms = subst (AreSame args.buffers.old) (sym known.end-buffers) done.plain.same_rooms;
+        same_length = ap length known.end-address ∙ done.plain.same_length;
+        at_most = done.plain.at_most;
+      };
+      io = (record {
+        call = it.call;
+        is_next = it.is_next;
+        name = it.name;
+        arguments =
+            it.arguments
+            ∙ ap
+                (λ room.
+                  args.socket ∷ length (sizes args.buffers.old)
+                  ∷ receiving_options args.flags (length args.address.old) room
+                  ++ sizes args.buffers.old)
+                is_empty;
+        at_most = it.at_most;
+        has_bytes = it.has_bytes;
+      },
+          subst (λ rooms. StartWith rooms it.call) (sym known.end-buffers) starts,
+          subst (λ room. HoldsAddress (length args.address.old) room it.call)
+            (sym known.end-address) holds,
           is_result);
     }
 

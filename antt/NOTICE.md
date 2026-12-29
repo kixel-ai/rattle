@@ -72,7 +72,7 @@ Beside the papers in `docs/sources.md`, AnTT follows or cites these works. A lic
 | Isabelle's simplifier | BSD-3-Clause (`isabelle/COPYRIGHT`) | the design of `simp` |
 | rustc-hash | Apache-2.0 or MIT (`rustc-hash/`) | the shape of a one-line mix in hash tables |
 | Martín Escardó's notes on univalent foundations (arXiv 1911.00580) | arXiv's license to distribute; other terms were not at hand | the notion of structure in `lib/src/Sip.antt`, and a lemma of `Equiv.antt` |
-| Intel's paper "Intel SHA Extensions" (Gulley and others, 2013); FIPS 180-4 | papers, cited | `crates/antt-appendvec/src/sha_ni.rs`, `crates/antt-bytes/src/hash.rs` |
+| Intel's paper "Intel SHA Extensions" (Gulley and others, 2013); the Arm Architecture Reference Manual; FIPS 180-4 | papers, cited | `crates/antt-appendvec/src/sha_ni.rs`, `crates/antt-bytes/src/hash.rs` |
 
 Pages and fixtures quote short passages and examples of the papers, with their source.
 Hash tables, and generators of test data, in several crates multiply by constants that are known from MurmurHash3, SplitMix64, wyhash, FNV, PCG and rustc-hash. Some also have the shape of rustc-hash's one-line mix (rotate, xor, multiply). `crates/antt-text/src/pool.rs` and some tests use Marsaglia's xorshift, and some tests the constant of Vigna's xorshift64*.

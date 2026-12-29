@@ -353,7 +353,7 @@ A proof file that cites a goal starts with the first two lines, since contracts 
 
 One line in `proofs/Lib.antt` asks for [a default tactic](../compiler/proving/derivation/README.md#answers), which tries each goal that you haven't answered.
 
-Write `?` for a part that is missing, and the build prints what it needs. A probe `{! e !}` is a hole too, and the error also says whether `e` fits. In a crate, `bazel run //PACKAGE:NAME.dev` stands for the primer's `antt check --allow-holes`. AnTT's `info`, `type` and `nf` work only on an AnTT project of your own. Add `--emit-antt DIR` to a trial to write generated modules and an `antt-project.json`; the directory is relative to the Bazel workspace and must be fresh.
+Write `?` for a part that is missing, and the build prints what it needs. A probe `{! e !}` is a hole too, and the error also says whether `e` fits. In a crate, `bazel run //PACKAGE:NAME.dev` stands for the primer's `antt check --allow-holes`. AnTT's `info`, `type` and `nf` work only on an AnTT project of your own. Add `--emit-antt DIR` to a trial, optionally with `--only PREFIX`, to write the selected generated modules and an `antt-project.json`; the directory is relative to the Bazel workspace and must be fresh.
 
 To prove a fact once for several goals, state it in the body with `prove!`.
 

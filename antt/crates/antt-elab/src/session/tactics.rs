@@ -68,6 +68,7 @@ fn row_of(name: &str, code: &dyn crate::tactic::Tactic) -> Option<Tactic> {
     };
     let shapes = Vec::from_iter(code.shapes().iter().enumerate().map(shape));
     Some(Tactic {
+        required: code.required_caps(),
         name: name.into(),
         by_hypotheses: shapes.iter().any(|it| it.only),
         shapes,
@@ -107,7 +108,13 @@ impl<'h> Calls<'h> {
                 let ours = el.table.tactic_identity(number).is_empty();
                 let again = ours && !el.door.holds_calls && TRY_AGAIN.contains(&&*row.name);
                 let code = el.table.tactic(number).clone();
-                rows.extend(row_of(&row.name, &*code).map(|row| (item, row, code, again)));
+                if let Some(mut row) = row_of(&row.name, &*code) {
+                    // Plug-ins cannot grant themselves access to a restricted guest.
+                    if !ours {
+                        row.required = crate::tactic::TacticCaps::ALL;
+                    }
+                    rows.push((item, row, code, again));
+                }
             }
         }
         let made = Default::default();

@@ -2869,6 +2869,9 @@ fn scope(t: &mut T<'_, '_, '_, '_>, it: &f::Scope) -> sc::Finding {
             operator: t.bare(operator),
         },
         S::RecordOfAnOpenedFieldIsNotTold => F::RecordOfAnOpenedFieldIsNotTold,
+        S::TacticThatTheFrontEndRefuses { tactic } => F::TacticThatTheFrontEndRefuses {
+            tactic: t.named(tactic),
+        },
         S::UnfoldingOfNoDefinition { item } => F::UnfoldingOfNoDefinition {
             item: t.named(item),
         },

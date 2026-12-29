@@ -16,9 +16,45 @@ use std::collections::HashSet;
 
 pub type Root = u32;
 
+/// Permissions on a guest call. Code declares the union of what it can do,
+/// including calls from its side conditions. Unclassified code needs all three.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TacticCaps {
+    bits: u8,
+}
+
+impl TacticCaps {
+    pub const NONE: Self = Self { bits: 0 };
+    pub const ALL: Self = Self { bits: 7 };
+    pub const CONTEXT: Self = Self { bits: 4 };
+
+    pub const fn new(allow_search: bool, allow_data_choice: bool, allow_context_scan: bool) -> Self {
+        Self { bits: (allow_search as u8) | ((allow_data_choice as u8) << 1) | ((allow_context_scan as u8) << 2) }
+    }
+
+    pub const fn allows(self, required: Self) -> bool {
+        self.bits & required.bits == required.bits
+    }
+
+    pub const fn intersect(self, other: Self) -> Self {
+        Self { bits: self.bits & other.bits }
+    }
+
+    pub const fn bits(self) -> u8 {
+        self.bits
+    }
+}
+
+impl Default for TacticCaps {
+    fn default() -> Self { Self::ALL }
+}
+
+bytes_struct!(TacticCaps { bits });
+
 /// How a tactic's calls are read: the part of its row that the core goes by.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Tactic {
+    pub required: TacticCaps,
     /// as its module exports it
     pub name: String,
     pub shapes: Vec<Shape>,
@@ -667,6 +703,7 @@ pub trait Tactics {
 }
 
 bytes_struct!(Tactic {
+    required,
     name,
     shapes,
     form,

@@ -29,9 +29,9 @@ fn check(first: &[(&str, &str)], cache: &std::path::Path) -> Report {
     let first = first.iter().map(|it| (it.0.to_string(), it.1.to_string()));
     for (index, (name, text)) in (0..).zip(first.chain(numbers)) {
         let natural = Term::global(path(&["Prim", "Native", "Nat"]), "ℕ");
-        let body = Term::snippet(&text, 0, 2 * index, "");
+        let body = Term::snippet(&text, 0, Some(antt_facade::LocationId(2 * index)), "");
         module.withhold(2 * index, "hidden");
-        module.define(&name, natural, body, false, 2 * index + 1);
+        module.define(&name, natural, body, false, Some(antt_facade::LocationId(2 * index + 1)));
     }
 
     let mut project = Project::for_rattle();
@@ -67,9 +67,9 @@ fn a_new_definition_changes_only_its_own_piece() {
 fn an_error_has_the_location_id_of_this_check() {
     let cache = cache("moved");
     let report = check(&[("wrong", "Type 0")], &cache);
-    assert_eq!(report.error(0).location_id(), 0);
+    assert_eq!(report.error(0).location_id().unwrap().0, 0);
     let report = check(&[("new", "0"), ("wrong", "Type 0")], &cache);
-    assert_eq!(report.error(0).location_id(), 2);
+    assert_eq!(report.error(0).location_id().unwrap().0, 2);
 }
 
 /// Defines a function whose variable is named `later`, before the libraries at `paths`.
@@ -80,7 +80,7 @@ fn check_before(paths: &[&[&str]], cache: &std::path::Path) -> Report {
     let ty = Term::pi("it", Term::RecordType(fields), natural());
 
     let mut module = Module::default();
-    module.define("get", ty, Term::snippet("λ later. later.n", 0, 0, ""), false, 1);
+    module.define("get", ty, Term::snippet("λ later. later.n", 0, Some(antt_facade::LocationId(0)), ""), false, Some(antt_facade::LocationId(1)));
     let mut project = Project::for_rattle();
     project.add_module(&path(&["Own"]), module);
     for names in paths {
@@ -118,7 +118,7 @@ fn check_while_mending(cache: &std::path::Path) -> bool {
 
     let (mut project, mut module) = (Project::for_rattle(), Module::default());
     let natural = Term::global(path(&["Prim", "Native", "Nat"]), "ℕ");
-    module.define("it", natural, Term::global(path(&["Base"]), "zero"), false, 0);
+    module.define("it", natural, Term::global(path(&["Base"]), "zero"), false, Some(antt_facade::LocationId(0)));
     project.add_folder("Base", folder.to_str().unwrap());
     project.add_module(&path(&["Own"]), module);
     assert!(antt_facade::check(project, cache.to_str().unwrap(), 4).is_accepted());

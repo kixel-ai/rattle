@@ -103,12 +103,12 @@ fn check(text: &str, import: impl FnOnce(&mut Module)) -> Result<(), (u32, Strin
     module.open(path("Prelude"));
     module.use_module(path("Specs"));
 
-    let (mut ty, mut body) = (Term::Universe(0), Term::snippet(text, 4, SNIPPET, ""));
+    let (mut ty, mut body) = (Term::Universe(0), Term::snippet(text, 4, Some(antt_facade::LocationId(SNIPPET)), ""));
     for name in ["x", "T", "T.1"] {
         ty = Term::pi(name, Term::Universe(0), ty);
         body = Term::lambda(name, body);
     }
-    module.define("It", ty, body, false, 0);
+    module.define("It", ty, body, false, Some(antt_facade::LocationId(0)));
     module.withhold(SNIPPET, "later");
     import(&mut module);
 
@@ -120,7 +120,7 @@ fn check(text: &str, import: impl FnOnce(&mut Module)) -> Result<(), (u32, Strin
         (4, "Terms", TERMS),
     ] {
         let mut files = Files::default();
-        files.add("Lib.antt", text, id);
+        files.add("Lib.antt", text, Some(antt_facade::LocationId(id)));
         project.add_files(&path(name), files);
     }
     project.add_module(&path("Own"), module);
@@ -132,7 +132,7 @@ fn check(text: &str, import: impl FnOnce(&mut Module)) -> Result<(), (u32, Strin
         return Ok(());
     }
     let error = report.error(0);
-    Err((error.location_id(), error.message().to_string()))
+    Err((error.location_id().unwrap().0, error.message().to_string()))
 }
 
 fn with_lines(lines: &[&str], text: &str) -> Result<(), (u32, String)> {
@@ -184,9 +184,9 @@ fn it_brings_an_instance() {
 fn an_instance_serves_no_other_snippet() {
     let result = check("Fits one", |module| {
         module.import_line(SNIPPET, "from Specs use Fits, small", "", IMPORT);
-        let body = Term::snippet("Specs.Fits one", 4, OTHER_SNIPPET, "");
+        let body = Term::snippet("Specs.Fits one", 4, Some(antt_facade::LocationId(OTHER_SNIPPET)), "");
         let body = Term::apply(Term::global(path("Own"), "It"), body);
-        module.define("Later", Term::Universe(0), body, false, 0);
+        module.define("Later", Term::Universe(0), body, false, Some(antt_facade::LocationId(0)));
     });
     assert_refused(result, OTHER_SNIPPET, "no instance");
 }
@@ -384,7 +384,7 @@ fn accepts_above_indirect(file: &str, imported: &str) -> bool {
     let mut project = Project::for_rattle();
     for (name, text) in [("Low", SPECS), ("Own", file)] {
         let mut files = Files::default();
-        files.add("Lib.antt", text, 1);
+        files.add("Lib.antt", text, Some(antt_facade::LocationId(1)));
         project.add_files(&path(name), files);
 
         if name == "Low" {
@@ -396,8 +396,8 @@ fn accepts_above_indirect(file: &str, imported: &str) -> bool {
     }
 
     let mut module = Module::default();
-    let body = Term::snippet("Light", 4, SNIPPET, "");
-    module.define("It", Term::Universe(0), body, false, 0);
+    let body = Term::snippet("Light", 4, Some(antt_facade::LocationId(SNIPPET)), "");
+    module.define("It", Term::Universe(0), body, false, Some(antt_facade::LocationId(0)));
     module.import_line(SNIPPET, &format!("from {imported} use Light"), "", IMPORT);
     project.add_module(&path("Top"), module);
 

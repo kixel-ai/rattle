@@ -525,6 +525,7 @@ super::matters! {
         RecordOfAnOpenedFieldIsNotTold = "record-of-an-opened-field-is-not-told",
         /// A record value is made of a declared record, and the file may not name some of the record's fields.
         RecordValueWithPrivateFields = "record-value-with-private-fields" { record: Thing },
+        TacticThatTheFrontEndRefuses = "tactic-that-the-front-end-refuses" { tactic: Thing },
         /// An `unfolding` line, or an `unfold … in`, names what is no definition.
         UnfoldingOfNoDefinition = "unfolding-of-no-definition" { item: Thing },
         /// An `unfolding` line, or an `unfold … in`, names a definition of another module that is not marked `unfoldable`.

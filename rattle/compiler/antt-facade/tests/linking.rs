@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering;
 
 use antt_facade::Error;
 use antt_facade::Files;
-use antt_facade::NO_LOCATION;
+
 use antt_facade::Path;
 use antt_facade::Project;
 use antt_facade::records_length;
@@ -24,7 +24,7 @@ fn step_over(library: &str, mut project: Project, text: &str) -> Result<Vec<u8>,
     let (mut path, mut files) = (Path::default(), Files::default());
     path.push(library);
     let text = format!("from Prim.Native.Nat use ℕ, ◌≤◌\n{text}\npub unused : ℕ\nunused = 0\n");
-    files.add("Lib.antt", &text, NO_LOCATION);
+    files.add("Lib.antt", &text, None);
     project.add_files(&path, files);
     if library != "Last" {
         project.export(&path);

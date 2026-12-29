@@ -150,6 +150,13 @@ impl Tactics<'_> {
         task: &Task,
         around: &mut dyn Around,
     ) -> Answer {
+        if !call.0[call.1].caps.allows(code.0.required) {
+            return Answer {
+                said: Said::Declined("guest tactic capability denied".into()),
+                notes: Vec::new(),
+                steps: 0,
+            };
+        }
         let (stands, [moved, left_out]) = (task.stands, [false; 2].map(std::cell::Cell::new));
         let tried = stands.seeks || stands.tried || stands.in_a_try;
         let mut run = Run {

@@ -369,7 +369,7 @@ Not counted: a fault of the formatter (it gave another program; cured Nov 13); t
 | C71 | Dec 6 | over parts a `pub` child with no part of its own (stopped by an error, a mount, or a lower step's module) counted as absent, so a plug-in dropped the refusal of a path into it and its other term passed, where a check from the texts answers otherwise; the rest of C42 | S | Dec 6 |
 | C72 | Dec 9 | after a library gains, loses or changes a mount while another mount lies on the way to its modules, a path that a fresh check refuses, or reads as another library's, keeps its yes in the cache | S | Dec 9 |
 | C73 | Dec 11 | a host's later module has its axioms held to the accepted list under the first module's name | N | Dec 11 |
-| C74 | Dec 11 | a host's later module can take a name below an imported library, and see its private items | N | open (listed) |
+| C74 | Dec 11 | a host's later module can take a name below an imported library, and see its private items | N | closed in this change: module beginnings reject an imported library prefix |
 | C75 | Dec 11 | what a plug-in is told of a promised item whose body is refused turns on the order of threads, and so do its module's items | S | Dec 13: a stated contract of the call |
 | C76 | Dec 11 | the table of calls for read-back lists no read, so a respelled signature leaves a stale yes | S | Dec 11: gone with the old elaborator |
 | C77 | Dec 11 | an edit below that brings a function's kept clauses leaves a stale yes | S | Dec 11 |
@@ -669,7 +669,7 @@ Outputs of two states of the sources, mixed by a build, are left to the build.
 | E234 | Dec 11 | a host's line of arguments under `unfold … in` is passed on as another definition's | S | open (listed) |
 | E235 | Dec 11 | a recursive call's forced blank is read by the first copy of its clause, so the eliminator differs from its written twin's | S | Dec 11 |
 | E236 | Dec 11 | `rw` under a binder passes over an instance that holds a solved blank | S | Dec 11: gone with the old elaborator |
-| E237 | Dec 11 | a private value still reaches a public interface by a private helper's or field's type, a parent module's name or a host's tree | N | open (listed): narrowed on Dec 12 |
+| E237 | Dec 11 | a private value still reaches a public interface by a private helper's or field's type, a parent module's name or a host's tree | N | closed in this change: host-built modules run hidden-value sealing and no-definition unfolding is an error |
 | E238 | Dec 11 | `rw` passes over the first instance where an implicit type is left out | S | Dec 11: gone with the old elaborator |
 | E239 | Dec 11 | the value that `grind` takes from two hypotheses turns on the name of a bound dimension | S | Dec 11 |
 | E240 | Dec 11 | η of a hypothesis's side moves the value that `grind` gives | S | Dec 11: gone with the old elaborator |

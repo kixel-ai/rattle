@@ -63,7 +63,7 @@ use crate::project::Project;
 use crate::records::IN_CACHE;
 use crate::report::Accepted;
 use crate::report::Error;
-use crate::report::NO_LOCATION;
+use crate::report::LocationId;
 use crate::report::Paths;
 use crate::report::Report;
 use crate::report::errors_in;
@@ -126,10 +126,21 @@ pub(crate) fn load(
     threads: usize,
     stack: StackBudget,
 ) -> Result<LibraryChecked, String> {
+    let cache = active_cache(&cache, true)?;
+    for below in &project.caches {
+        refuse_fault(below)?;
+    }
     let (below, filed) = (std::iter::empty(), Filed::needed_by(&project, &cache));
     let options = CheckOptions {
         session_wanted: true,
-        ..options(&project, below, &Leaves::Nothing, cache, threads, stack)
+        ..options(
+            &project,
+            below,
+            &Leaves::Nothing,
+            cache.clone(),
+            threads,
+            stack,
+        )
     };
     let (libraries, mut resolver) = resolver(&mut project)?;
     let loaded = check_modules(modules, &mut resolver, options);
@@ -137,10 +148,21 @@ pub(crate) fn load(
     project.hashed.intact()?;
     let mut loaded = loaded.map_err(|refused| refused.to_string())?;
 
+    if !loaded.all_caught().is_empty() {
+        mark_fault(&cache, &loaded)?;
+        return Err("antt fault while loading checked modules".into());
+    }
     for report in &mut loaded.modules {
         // Nothing is proved here, so they may have any axioms.
         report.not_accepted.clear();
-        if let Some(error) = errors_in(report, None, &Paths::of(std::iter::empty()), &Handles::default()).first() {
+        if let Some(error) = errors_in(
+            report,
+            None,
+            &Paths::of(std::iter::empty()),
+            &Handles::default(),
+        )
+        .first()
+        {
             return Err(error.message().to_string());
         }
     }
@@ -157,11 +179,15 @@ fn run(
     let fail = |message: String| vec![Error::without_location(message)];
 
     if !project.problems.is_empty() {
-        return Err(project.problems.into_iter().map(Error::without_location).collect());
+        return Err(project
+            .problems
+            .into_iter()
+            .map(Error::without_location)
+            .collect());
     }
-    if cache.join(FAULT).exists() {
-        let cache = cache.display();
-        return Err(fail(format!("antt had a fault of its own in an earlier check; remove {cache}")));
+    let cache = active_cache(&cache, true).map_err(fail)?;
+    for below in &project.caches {
+        refuse_fault(below).map_err(fail)?;
     }
     if let Some(name) = project.find_shadowing_folder() {
         return Err(fail(format!("a library can't be named `{name}`")));
@@ -189,18 +215,29 @@ fn run(
 
     let leaves_nothing = matches!(Leaves::of(&project), Leaves::Nothing);
     project.has_few_mounts = leaves_nothing && project.libraries.iter().all(Library::has_no_text);
-    let (attempts, folder) = (std::cell::Cell::new(0), std::cell::RefCell::new(cache.clone()));
+    let (attempts, folder) = (
+        std::cell::Cell::new(0),
+        std::cell::RefCell::new(cache.clone()),
+    );
     let begin = |project: &mut Project| {
         attempts.set(attempts.get() + 1);
         if definition_count(&project.libraries) != undivided {
-            return Err(fail("a definition was lost in dividing its module".to_string()));
+            return Err(fail(
+                "a definition was lost in dividing its module".to_string(),
+            ));
         }
         let below = interfaces.iter().map(|(it, _)| it.clone());
-        let options = options(project, below, &Leaves::of(project), folder.borrow().clone(), threads, stack);
+        let options = options(
+            project,
+            below,
+            &Leaves::of(project),
+            folder.borrow().clone(),
+            threads,
+            stack,
+        );
         let attempt = Attempt::new(project, options).map_err(fail)?;
         if attempt.has_fault() {
-            let cannot = |error| fail(format!("can't use {}: {error}", cache.display()));
-            std::fs::write(cache.join(FAULT), []).map_err(cannot)?;
+            mark_fault(&folder.borrow(), &attempt.checked).map_err(fail)?;
         }
         Ok(attempt)
     };
@@ -287,7 +324,9 @@ fn run(
         return Err(fail(message));
     }
 
-    filed.and_then(|it| it.were_taken(&checked.modules)).map_err(fail)?;
+    filed
+        .and_then(|it| it.were_taken(&checked.modules))
+        .map_err(fail)?;
 
     // Only antt's verdict counts, so a failure that has no error above is still a failure.
     let used = axioms_rested_on(roots.iter().filter_map(|root| checked.module(root)));
@@ -316,7 +355,8 @@ fn run(
         .map(|(module, item)| bytes_of(items, &format!("{module}.{item}")))
         .collect();
 
-    let names = matches!(leaves, Leaves::Cache).then(|| checked.modules.iter().map(|it| it.name.clone()));
+    let names =
+        matches!(leaves, Leaves::Cache).then(|| checked.modules.iter().map(|it| it.name.clone()));
     let names = Vec::from_iter(names.into_iter().flatten());
 
     // What the interface doesn't need goes first, to leave room for it.
@@ -329,7 +369,8 @@ fn run(
     let interface = match leaves {
         Leaves::Interface(name) => {
             let (all, read) = (with_passed_on(parts, &interfaces).map_err(fail)?, read()?);
-            encode_interface(all, (&floors, &homes), |hash| with_own(&name, hash, read)).map_err(fail)?
+            encode_interface(all, (&floors, &homes), |hash| with_own(&name, hash, read))
+                .map_err(fail)?
         }
         Leaves::Cache => {
             // A build may check several sets of folders, so each is named by its sum.
@@ -361,7 +402,11 @@ fn with_passed_on(
     written: Vec<(String, Vec<u8>)>,
     interfaces: &[(Arc<Interface>, bool)],
 ) -> Result<Parts<'_>, String> {
-    let mut all = Parts::from_iter(written.into_iter().map(|(name, it)| (name, Part::Written(it))));
+    let mut all = Parts::from_iter(
+        written
+            .into_iter()
+            .map(|(name, it)| (name, Part::Written(it))),
+    );
     for (interface, _) in interfaces.iter().filter(|(_, is_passed_on)| *is_passed_on) {
         for (module, part) in interface.parts() {
             if all.insert(module.clone(), part).is_some() {
@@ -373,15 +418,15 @@ fn with_passed_on(
 }
 
 /// Returns the modules to check, each with its location id if it is a file.
-fn own_modules(libraries: &[Library]) -> BTreeMap<String, u32> {
+fn own_modules(libraries: &[Library]) -> BTreeMap<String, Option<LocationId>> {
     let mut modules = BTreeMap::new();
     for library in libraries {
         modules.extend(library.files().map(|(name, file)| (name, file.location_id)));
         if let Source::Pieces(_) = library.source {
-            modules.insert(library.name.clone(), NO_LOCATION);
+            modules.insert(library.name.clone(), None);
         }
         for name in library.generated().into_keys() {
-            modules.insert(name.to_string(), NO_LOCATION);
+            modules.insert(name.to_string(), None);
         }
     }
     modules
@@ -437,7 +482,10 @@ fn options(
     // A build throws its cache away, so nothing gets a record until it is checked again. But a checked
     // folder is for later steps, and a check of files that leaves nothing is there to be repeated, with
     // little change to what is generated.
-    let has_files = project.libraries.iter().any(|it| it.files().next().is_some());
+    let has_files = project
+        .libraries
+        .iter()
+        .any(|it| it.files().next().is_some());
     let keeps_records: fn(&str, bool) -> bool = match leaves {
         Leaves::Nothing if has_files => |name, was_checked| was_checked || is_piece(name),
         Leaves::Cache => |_, was_checked| was_checked,
@@ -446,7 +494,9 @@ fn options(
     };
 
     let usual = CheckOptions::on(stack);
-    let limits = project.max_steps.map_or(usual.limits, |it| usual.limits.with_max_steps(it));
+    let limits = project
+        .max_steps
+        .map_or(usual.limits, |it| usual.limits.with_max_steps(it));
 
     let stand_ins = project.stand_in_tables.iter();
     let stand_ins = stand_ins.map(|it| passes::Table::Bytes(it.as_slice().into()));
@@ -455,7 +505,12 @@ fn options(
         cache_below: caches.chain(interfaces).collect(),
         carry,
         interfaces: taken,
-        passes: project.homes.tables().into_iter().chain(stand_ins).collect(),
+        passes: project
+            .homes
+            .tables()
+            .into_iter()
+            .chain(stand_ins)
+            .collect(),
         natives: NativeSet::none_of(NativeRegistry::new(antt_native::ALL)),
         places: Some(Arc::new(Threads::new(threads, || {
             antt_meter::left(u64::MAX)
@@ -480,8 +535,61 @@ fn new_folder_in(cache: &std::path::Path) -> std::io::Result<PathBuf> {
     Err(std::io::ErrorKind::StorageFull.into())
 }
 
-/// Marks a cache in which antt may have kept what it accepted after a fault, which a later check wouldn't hear of.
+/// Each generation that saw a fault stays marked, including for projects which already
+/// attached it as a read-only cache. Never move or delete the caller's directory.
 const FAULT: &str = "fault";
+const ACTIVE: &str = "active-generation";
+
+fn mark_fault(dir: &std::path::Path, checked: &LibraryChecked) -> Result<(), String> {
+    let faults = checked.all_caught();
+    let mut report = String::new();
+    for (module, fault) in faults {
+        report.push_str(&format!(
+            "{module}\t{}\t{}\n",
+            fault.declaration, fault.what
+        ));
+    }
+    std::fs::write(dir.join(FAULT), report)
+        .map_err(|e| format!("can't mark faulty cache {}: {e}", dir.display()))
+}
+
+fn refuse_fault(dir: &std::path::Path) -> Result<(), String> {
+    match dir.join(FAULT).try_exists() {
+        Ok(false) => Ok(()),
+        Ok(true) => Err(format!("refusing quarantined cache {}", dir.display())),
+        Err(e) => Err(format!("can't inspect cache {}: {e}", dir.display())),
+    }
+}
+
+/// Publish a new, empty generation atomically before returning the fault to a writer.
+/// Readers never repair a cache or resolve an arbitrary path from the pointer file.
+pub(crate) fn active_cache(root: &std::path::Path, writer: bool) -> Result<PathBuf, String> {
+    let fail = |e| format!("can't select a cache in {}: {e}", root.display());
+    let active = root.join(ACTIVE);
+    let dir = match std::fs::read_to_string(&active) {
+        Ok(name) => {
+            let index = name
+                .strip_prefix("run-")
+                .and_then(|n| n.parse::<u32>().ok())
+                .ok_or_else(|| format!("invalid cache generation in {}", active.display()))?;
+            root.join(format!("run-{index}"))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => root.to_owned(),
+        Err(e) => return Err(fail(e)),
+    };
+    if writer && dir.join(FAULT).try_exists().map_err(fail)? {
+        let fresh = new_folder_in(root).map_err(fail)?;
+        let next = fresh.join(ACTIVE);
+        let name = fresh
+            .file_name()
+            .expect("numbered directory")
+            .as_encoded_bytes();
+        std::fs::write(&next, name).map_err(fail)?;
+        std::fs::rename(next, active).map_err(fail)?;
+    }
+    refuse_fault(&dir)?;
+    Ok(dir)
+}
 
 /// An empty library.
 const ABOVE_ALL: &str = "project-'";
@@ -489,7 +597,7 @@ const ABOVE_ALL: &str = "project-'";
 /// One run of antt.
 struct Attempt {
     leaves: Leaves,
-    modules: BTreeMap<String, u32>,
+    modules: BTreeMap<String, Option<LocationId>>,
     names: Paths,
     checked: LibraryChecked,
     libraries: Libraries,
@@ -537,7 +645,9 @@ impl Attempt {
         match &found[..] {
             [] => false,
             [(path, errors)] => {
-                errors.iter().any(|it| it.message().contains(path) || !it.has_location())
+                errors
+                    .iter()
+                    .any(|it| it.message().contains(path) || !it.has_location())
                     || reports().any(|it| it.stopped.is_some())
             }
             _ => true,
@@ -550,7 +660,12 @@ impl Attempt {
 
     fn has_failed(&self) -> bool {
         let mut reports = self.checked.modules.iter();
-        reports.any(|it| !matches!(it.verdict(), Verdict::Accepted | Verdict::AcceptedWithAxioms))
+        reports.any(|it| {
+            !matches!(
+                it.verdict(),
+                Verdict::Accepted | Verdict::AcceptedWithAxioms
+            )
+        })
     }
 
     fn into_libraries(self) -> Result<Vec<Library>, String> {
@@ -575,7 +690,10 @@ fn resolver(project: &mut Project) -> Result<(Libraries, WithPlugins<'static>), 
     }
 
     let shared = Vec::from_iter(project.libraries.drain(..).map(Arc::new));
-    let plugins = shared.iter().map(|it| it.clone() as Arc<dyn Plugin>).collect();
+    let plugins = shared
+        .iter()
+        .map(|it| it.clone() as Arc<dyn Plugin>)
+        .collect();
     let resolver = WithPlugins::new(Box::new(texts), Plugins::new(plugins)?)?;
     Ok((shared, resolver))
 }
@@ -603,7 +721,11 @@ fn layout(project: &Project) -> antt::Project {
         // antt finds the roots from the last one.
         let is_last = by + 1 == project.folders.len() + project.libraries.len();
         let imported = (project.has_few_mounts && !is_last).then(|| library.imported());
-        let is_imported = |it: &usize| imported.as_ref().is_none_or(|all| all.contains(&libraries[*it].name));
+        let is_imported = |it: &usize| {
+            imported
+                .as_ref()
+                .is_none_or(|all| all.contains(&libraries[*it].name))
+        };
         let deps = Vec::from_iter(earlier.filter(may_name).filter(is_imported));
         libraries.push(antt::Library {
             name: library.name.clone(),
@@ -614,7 +736,8 @@ fn layout(project: &Project) -> antt::Project {
         if library.at_hand() {
             let is_mounted = |it: &usize| *it >= project.folders.len() && !library.only_passes_on();
             let mounted = deps.into_iter().filter(is_mounted).chain([by]);
-            let replaced = BTreeSet::from_iter(library.sees.iter().filter_map(|it| stands_in_for(it)));
+            let replaced =
+                BTreeSet::from_iter(library.sees.iter().filter_map(|it| stands_in_for(it)));
             mounts.extend(mounted.filter_map(|library| {
                 let name = libraries[library].name.as_str();
                 let name = stands_in_for(name).or((!replaced.contains(name)).then_some(name));

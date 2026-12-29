@@ -57,7 +57,12 @@ impl Imports {
         let (mut words, mut used) = (free_words(snippet).unwrap_or_default(), BTreeMap::new());
         words.retain(|word| !is_hidden(word));
 
-        let serving = Vec::from_iter(self.serving(snippet.location_id));
+        let serving = Vec::from_iter(
+            snippet
+                .location_id
+                .into_iter()
+                .flat_map(|id| self.serving(id.0)),
+        );
         for (&id, line) in serving.into_iter().rev() {
             if line.may_be_used_by(&words) {
                 words.extend(line.words.iter().cloned());
@@ -70,7 +75,11 @@ impl Imports {
     /// Whether a snippet may use a name that is imported at the logic's level.
     pub(crate) fn give_logic_level(&self, snippet: &Snippet) -> bool {
         let gives = |line: &Line| line.generics.contains(&snippet.level);
-        self.serving(snippet.location_id).any(|it| gives(it.1))
+        snippet
+            .location_id
+            .into_iter()
+            .flat_map(|id| self.serving(id.0))
+            .any(|it| gives(it.1))
             && self.used_by(snippet, |_| false).into_values().any(gives)
     }
 
@@ -88,7 +97,7 @@ impl Imports {
         for (old, mut import) in mem::take(&mut self.written) {
             let new = relocate(old, &import);
             if let Some(terms) = &mut import.terms {
-                terms.location_id = new;
+                terms.location_id = Some(crate::LocationId(new));
             }
             moved.insert(old, new);
             self.written.insert(new, import);

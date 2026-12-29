@@ -744,8 +744,13 @@ impl Project {
         let mut errors = Vec::new();
         for index in 0..facade::error_count(&report) {
             let error = facade::error_at(&report, index);
-            let id = facade::location_id(&error);
-            errors.push(read_error(&error, locations.find(id).or(large_locations.find(id))));
+            let location = if facade::has_location(&error) {
+                let id = facade::location_id(&error);
+                locations.find(id).or(large_locations.find(id))
+            } else {
+                None
+            };
+            errors.push(read_error(&error, location));
         }
         Err(errors)
     }

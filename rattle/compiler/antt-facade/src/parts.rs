@@ -53,12 +53,18 @@ impl Parts {
         let mut finished = finished.unwrap_or_else(PoisonError::into_inner);
         finished.sort_by_key(|(position, ..)| *position);
 
-        let (mut first, mut added) = (first_location_id, 0);
+        let (mut first, mut added) = (first_location_id, 0usize);
         for (position, part, count) in finished {
             module.has_wrong_parts |= position != added;
             added += part.definitions.len();
+            let Some(next) = first.checked_add(count) else {
+                module
+                    .problems
+                    .push("location count overflow in module parts".to_string());
+                return;
+            };
             module.add_part(part, first);
-            first += count;
+            first = next;
         }
         module.has_wrong_parts |= added != self.total;
     }

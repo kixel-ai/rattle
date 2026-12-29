@@ -59,6 +59,7 @@ fn rows() -> [Tactic; 2] {
     };
     let list = &[call::Takes::List][..];
     NAMES.map(|it| Tactic {
+        required: call::TacticCaps::ALL,
         name: it.into(),
         shapes: [(list, false), (&[], false), (list, true), (&[], true)]
             .map(shape)
@@ -324,6 +325,7 @@ mod common {
                 T::Call(tactic, only, list) => {
                     let args = Vec::from_iter(list.iter().map(|it| self.term(it)));
                     let call = s::Call {
+                        caps: call::TacticCaps::ALL,
                         tactic: self.item(tactic),
                         shape: 2 * u32::from(*only) + u32::from(list.is_none()),
                         name_at: Place::default(),

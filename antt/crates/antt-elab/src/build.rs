@@ -1608,6 +1608,10 @@ impl<'t> Group<'t> {
         self.ast.len() as u32
     }
 
+    pub(crate) fn restrict_calls(&mut self, from: u32, caps: crate::tactic::TacticCaps) {
+        self.ast.restrict_calls(from, caps);
+    }
+
     pub(crate) fn made(&mut self, from: u32, by: crate::ast::Maker) {
         self.ast.made(from, by);
     }
@@ -2585,6 +2589,7 @@ impl<'t> Group<'t> {
         self.node(
             at,
             Tm::Tactic {
+                caps: crate::tactic::TacticCaps::ALL,
                 tactic,
                 shape,
                 name_at,
@@ -2604,6 +2609,7 @@ impl<'t> Group<'t> {
         self.made_for_no_text(from);
         match self.ast.get(call.at).clone() {
             Tm::Tactic {
+                caps,
                 tactic,
                 shape,
                 name_at,
@@ -2613,6 +2619,7 @@ impl<'t> Group<'t> {
             } => {
                 let own = Some(set);
                 let with = Tm::Tactic {
+                    caps,
                     tactic,
                     shape,
                     name_at,

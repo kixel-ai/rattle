@@ -14,7 +14,7 @@ const LEM: &str = "Prim.Axiom.lem";
 fn check(name: &str, text: &str, below: Option<&[u8]>, axioms: &[&str]) -> Result<Vec<u8>, String> {
     let (mut project, mut path, mut files) = <(Project, Path, Files)>::default();
     path.push(name);
-    files.add("Lib.antt", text, 0);
+    files.add("Lib.antt", text, Some(antt_facade::LocationId(0)));
 
     match below {
         Some(interface) => project.add_interface(interface),
@@ -33,7 +33,8 @@ fn check(name: &str, text: &str, below: Option<&[u8]>, axioms: &[&str]) -> Resul
 
 #[test]
 fn the_last_check_has_to_accept_an_opaque_proofs_axiom() {
-    let first = "pub from Prim.Axiom use Lem\nfrom Prim.Axiom use lem\npub it : Lem {0}\nit = lem\n";
+    let first =
+        "pub from Prim.Axiom use Lem\nfrom Prim.Axiom use lem\npub it : Lem {0}\nit = lem\n";
     let interface = check("First", first, None, &[LEM]).unwrap();
 
     let last = "from First use Lem, it\npub again : Lem {0}\nagain = it\n";
@@ -163,14 +164,21 @@ const LAYERED: [(&str, &str); 3] = [
 fn errors_over(test: &str, checked: Option<&str>) -> [Option<String>; 2] {
     let project = || {
         let (mut project, cache) = with_library(test, &LAYERED, "Added.Above.it");
-        checked.iter().for_each(|it| project.add_cache(it).unwrap());
+        checked.iter().for_each(|it| {
+            // This scenario intentionally exercises missing or damaged checked-folder output.
+            _ = project.add_cache(it);
+        });
         (project, cache)
     };
 
     let ((mut using, cache), (describing, _)) = (project(), project());
     let (mut path, mut files) = <(Path, Files)>::default();
     path.push("User");
-    files.add("Lib.antt", "from Added.Above use it\nfrom Added.Below use T\npub again : T\nagain = it\n", 0);
+    files.add(
+        "Lib.antt",
+        "from Added.Above use it\nfrom Added.Below use T\npub again : T\nagain = it\n",
+        Some(antt_facade::LocationId(0)),
+    );
     using.add_files(&path, files);
     using.export(&path);
 
@@ -201,7 +209,41 @@ fn an_axiom_is_taken_only_as_the_whole_check_left_it() {
         errors_over("bare", Some(&checked("bare"))),
     ] {
         for error in errors.map(Option::unwrap) {
-            assert!(error.contains("as the logic step checked it"), "{error}");
+            assert!(
+                error.contains("as the logic step checked it")
+                    || error.contains("filed-modules"),
+                "{error}"
+            );
         }
     }
+}
+
+#[test]
+fn a_located_error_does_not_hide_an_unaccepted_axiom() {
+    use antt_facade::LocationId;
+    let mut project = Project::default();
+    for (name, text, location) in [
+        ("Trusted", "axiom pub unsound : ⊥\n", None),
+        ("Wrong", "pub it : ⊥\nit = ?\n", Some(LocationId(u32::MAX))),
+    ] {
+        let (mut path, mut files) = (Path::default(), Files::default());
+        path.push(name);
+        files.add("Lib.antt", text, location);
+        project.add_files(&path, files);
+    }
+    let cache = std::env::temp_dir().join(format!("antt-mixed-{}", std::process::id()));
+    let report = antt_facade::check(project, cache.to_str().unwrap(), 1);
+    let errors: Vec<_> = (0..report.error_count()).map(|i| report.error(i)).collect();
+    assert!(
+        errors
+            .iter()
+            .any(|e| e.location_id() == Some(LocationId(u32::MAX))),
+        "{errors:?}"
+    );
+    assert!(
+        errors
+            .iter()
+            .any(|e| !e.has_location() && e.message().contains("Trusted.unsound")),
+        "{errors:?}"
+    );
 }

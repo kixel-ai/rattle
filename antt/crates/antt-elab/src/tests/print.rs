@@ -1304,6 +1304,8 @@ fn a_tactic_that_is_refused_is_reached_by_no_name() {
     for (text, said) in [
         ("search", "`search` is not in scope"),
         ("Prim.search", "may not be called"),
+        ("Prim.simp", "may not be called"),
+        ("Prim.rw", "may not be called"),
         ("other", "may not be called"),
         ("lent", "may not be called"),
         ("first_of (cc, other)", "may not be called"),
@@ -1316,7 +1318,7 @@ fn a_tactic_that_is_refused_is_reached_by_no_name() {
         let scope = GuestScope {
             uses: vec![GuestUse::new(path, false, GuestBrings::Item { rename })],
             globals: vec![crate::scope::Import::lent(&nm("lent"), search, None)],
-            tactics_refused: vec![nm("search")],
+            tactic_caps: crate::tactic::TacticCaps::new(false, true, true),
             ..GuestScope::default()
         };
         let mut g = h.b.group(&[], &[]);

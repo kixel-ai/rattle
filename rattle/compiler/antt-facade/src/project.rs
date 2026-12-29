@@ -13,9 +13,9 @@ use std::thread::JoinHandle;
 
 use antt_elab::session::RestedOn;
 
+use crate::check::BUILT_IN;
 use crate::check::hashed::Hashed;
 use crate::check::hashed::Texts;
-use crate::check::BUILT_IN;
 use crate::floors::Floors;
 use crate::floors::TypedBy;
 use crate::handles::Handles;
@@ -145,8 +145,15 @@ impl Project {
     /// `bytes` a zero after each file.
     pub fn hold_folder(&mut self, name: &str, paths: &str, bytes: &[u8]) {
         match Texts::new(name, paths, bytes) {
-            Some(texts) => _ = self.hashed.libraries.insert(name.to_string(), Arc::new(texts)),
-            None => self.problems.push(format!("the files of {name} don't fit their paths")),
+            Some(texts) => {
+                _ = self
+                    .hashed
+                    .libraries
+                    .insert(name.to_string(), Arc::new(texts))
+            }
+            None => self
+                .problems
+                .push(format!("the files of {name} don't fit their paths")),
         }
     }
 
@@ -175,11 +182,14 @@ impl Project {
     /// Takes the folders' checked files from an earlier check's cache, which is only read.
     pub fn add_cache(&mut self, folder: &str) -> Result<(), String> {
         // The link fails unless they reach it, from here or from an interface.
-        let folder = PathBuf::from(folder);
+        let folder = crate::check::active_cache(std::path::Path::new(folder), false)?;
         let records = std::fs::read(folder.join(IN_CACHE))
             .map_err(|error| format!("can't read {}: {error}", folder.join(IN_CACHE).display()))?;
         if !records.ends_with(b"\n") || crate::records_length(&records) != records.len() {
-            return Err(format!("invalid records in {}", folder.join(IN_CACHE).display()));
+            return Err(format!(
+                "invalid records in {}",
+                folder.join(IN_CACHE).display()
+            ));
         }
         self.records.take_from(&records);
         self.caches.push(folder);
@@ -297,6 +307,7 @@ impl Project {
 
     /// Adds a library of one generated module.
     pub fn add_module(&mut self, path: &Path, mut module: Module) {
+        self.problems.append(&mut module.problems);
         if !module.passes_on_only_names() {
             self.problems
                 .push(format!("{path} may only pass on items by their names"));
@@ -400,7 +411,10 @@ impl Project {
                 .filter(|it| is_read(it))
                 .cloned()
                 .collect();
-            let few = module.imports.iter().filter(|(_, name)| small.contains(*name));
+            let few = module
+                .imports
+                .iter()
+                .filter(|(_, name)| small.contains(*name));
             module.small = few.map(|(path, _)| path.clone()).collect();
             if module.item_count() <= MANY_ITEMS {
                 small.insert(library.name.clone());
@@ -412,29 +426,39 @@ impl Project {
         }
 
         let mut layered = Vec::from_iter(self.libraries.iter().map(|_| None));
-        threads::for_each(self.libraries.iter_mut().zip(&mut layered), threads, |(library, layered)| {
-            let is_private = !self.exports.contains(&library.name);
-            let is_computed = self.computed.iter().any(|(own, _)| *own == library.name);
-            let Source::Module(module) = &mut library.source else {
-                return;
-            };
-            if let Some(lines) = pass_on_directly(module, &self.homes) {
-                library.divide(lines);
-            } else if !is_private
-                && !is_computed
-                && let Some((layers, rest)) = in_layers(&library.name, module, threads)
-            {
-                *layered = Some(library.beside(layers_of(&library.name), layers));
-                library.divide(rest);
-            } else if let Some(pieces) = Pieces::by_level(&library.name, module, is_private, threads) {
-                library.divide(pieces);
-            }
-        });
-        let layered = layered.into_iter().enumerate().filter_map(|(index, it)| Some((index, it?)));
+        threads::for_each(
+            self.libraries.iter_mut().zip(&mut layered),
+            threads,
+            |(library, layered)| {
+                let is_private = !self.exports.contains(&library.name);
+                let is_computed = self.computed.iter().any(|(own, _)| *own == library.name);
+                let Source::Module(module) = &mut library.source else {
+                    return;
+                };
+                if let Some(lines) = pass_on_directly(module, &self.homes) {
+                    library.divide(lines);
+                } else if !is_private
+                    && !is_computed
+                    && let Some((layers, rest)) = in_layers(&library.name, module, threads)
+                {
+                    *layered = Some(library.beside(layers_of(&library.name), layers));
+                    library.divide(rest);
+                } else if let Some(pieces) =
+                    Pieces::by_level(&library.name, module, is_private, threads)
+                {
+                    library.divide(pieces);
+                }
+            },
+        );
+        let layered = layered
+            .into_iter()
+            .enumerate()
+            .filter_map(|(index, it)| Some((index, it?)));
         for (added, (index, layers)) in layered.enumerate() {
             self.add_layers(index + added, layers);
         }
-        self.exports.extend(self.homes.libraries_behind(&self.exports));
+        self.exports
+            .extend(self.homes.libraries_behind(&self.exports));
         floors.retain(|module| !private.contains(module));
         floors
     }
@@ -450,7 +474,8 @@ impl Project {
             let library = |module: &str| module.split('.').next().unwrap_or_default().to_string();
             let all = pieces.passed_on.iter().map(|it| self.homes.follow(it));
             let shown = Vec::from_iter(all.filter(|it| self.exports.contains(&library(&it.0))));
-            self.homes.insert(&owner.name, Listed::new(&owner.name, &shown, &pieces.kept));
+            self.homes
+                .insert(&owner.name, Listed::new(&owner.name, &shown, &pieces.kept));
         }
         self.libraries.insert(index, layers);
     }
@@ -510,7 +535,11 @@ impl Project {
         for (name, folder) in &self.folders {
             let below = roots.entry(name.clone()).or_default();
             if let Some(texts) = self.hashed.libraries.get(name) {
-                below.extend(texts.modules().filter_map(|it| Some(it.split('.').nth(1)?.to_string())));
+                below.extend(
+                    texts
+                        .modules()
+                        .filter_map(|it| Some(it.split('.').nth(1)?.to_string())),
+                );
                 continue;
             }
             let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
@@ -525,7 +554,7 @@ impl Project {
     }
 
     /// Returns a file that is a module at the top of its library, and would hide another library there.
-    pub(crate) fn find_shadowing_file(&self) -> Option<(u32, &str)> {
+    pub(crate) fn find_shadowing_file(&self) -> Option<(Option<crate::LocationId>, &str)> {
         self.libraries.iter().find_map(|library| {
             library.files().find_map(|(name, file)| {
                 let below = name.strip_prefix(&library.name)?.strip_prefix('.')?;
@@ -554,8 +583,9 @@ impl Project {
     fn add_library(&mut self, path: &Path, source: Source) {
         let name = path.0.join(JOINER);
         if path.0.iter().any(|name| name.contains(JOINER)) || is_set_apart(&name) {
-            self.problems
-                .push(format!("`{path}` may not contain `{JOINER}`, or end in `.'`"));
+            self.problems.push(format!(
+                "`{path}` may not contain `{JOINER}`, or end in `.'`"
+            ));
         }
         if self.has_source(&name, |it| matches!(it, Source::Interface)) {
             self.problems.push(given_both_ways(&name));

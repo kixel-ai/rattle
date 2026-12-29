@@ -52,7 +52,7 @@ fn applied(head: Term, arguments: impl IntoIterator<Item = Term>) -> Term {
 
 fn add_file(project: &mut Project, library: &str, text: &str) {
     let mut files = Files::default();
-    files.add("Lib.antt", text, 1000);
+    files.add("Lib.antt", text, Some(antt_facade::LocationId(1000)));
     project.add_files(&path(library), files);
 }
 
@@ -81,9 +81,9 @@ fn fingerprint(define: impl FnOnce(&mut Module)) -> u64 {
 #[test]
 fn a_fingerprint_has_each_part_of_a_definition() {
     let sum = |last| applied(natural(), [Term::Number(2), Term::Number(1), Term::Number(last)]);
-    let text = |text, column, id, level| Term::snippet(text, column, id, level);
+    let text = |text, column, id, level| Term::snippet(text, column, Some(antt_facade::LocationId(id)), level);
     let both = |first, second| Term::pair(text("a", 0, first, ""), text("b", 0, second, ""));
-    let plain = |ty: Term, body: Term| fingerprint(|it| it.define("x", ty, body, false, 0));
+    let plain = |ty: Term, body: Term| fingerprint(|it| it.define("x", ty, body, false, Some(antt_facade::LocationId(0))));
     let all = [
         plain(natural(), sum(1)),
         plain(natural(), sum(2)),
@@ -96,13 +96,13 @@ fn a_fingerprint_has_each_part_of_a_definition() {
         plain(natural(), text("1", 0, 5, "l")),
         plain(natural(), both(5, 6)),
         plain(natural(), both(6, 5)),
-        fingerprint(|it| it.define("y", natural(), sum(1), false, 0)),
-        fingerprint(|it| it.define("x", natural(), sum(1), true, 0)),
+        fingerprint(|it| it.define("y", natural(), sum(1), false, Some(antt_facade::LocationId(0)))),
+        fingerprint(|it| it.define("x", natural(), sum(1), true, Some(antt_facade::LocationId(0)))),
         fingerprint(|it| {
             let mut signature = Signature::above(Level::number(0));
             signature.allow_empty();
             it.set_signature(signature);
-            it.define("x", natural(), sum(1), false, 0);
+            it.define("x", natural(), sum(1), false, Some(antt_facade::LocationId(0)));
             it.set_signature(Signature::above(Level::number(0)));
         }),
     ];
@@ -129,21 +129,21 @@ fn a_term_with_many_nodes_has_its_value() {
         let expected = Term::Number(count * (count - 1) / 2);
         let mut module = Module::default();
         let claim = applied(global("Logic", "Same"), [level.remove(0), expected]);
-        module.define("sum", claim, global("Logic", "same"), true, 0);
+        module.define("sum", claim, global("Logic", "same"), true, Some(antt_facade::LocationId(0)));
         assert!(check(project_of(module, ""), "many").is_accepted(), "{count}");
     }
 }
 
 #[test]
 fn a_sent_word_keeps_its_last_character() {
-    let whole = fingerprint(|it| it.define("x", Term::variable("a'"), Term::variable("a"), false, 0));
+    let whole = fingerprint(|it| it.define("x", Term::variable("a'"), Term::variable("a"), false, Some(antt_facade::LocationId(0))));
     let sent = fingerprint(|it| {
         let mut terms = Packer::of(it);
         for name in ["a'", "a"] {
             terms.variable(name);
-            terms.finish();
+            terms.finish().unwrap();
         }
-        it.define_sent("x", &mut terms, false, 0);
+        it.define_sent("x", &mut terms, false, Some(antt_facade::LocationId(0)));
     });
     assert_eq!(whole, sent);
 }
@@ -154,9 +154,9 @@ fn cases_import_the_module_of_their_constructors() {
     cases.push("left", Term::Number(0));
     cases.push("right", Term::Number(1));
     let mut types = Module::default();
-    types.define("T", Term::Universe(0), Term::pi("_", global("Logic", "Two"), natural()), false, 0);
+    types.define("T", Term::Universe(0), Term::pi("_", global("Logic", "Two"), natural()), false, Some(antt_facade::LocationId(0)));
     let mut module = Module::default();
-    module.define("f", global("Types", "T"), Term::cases(path("Logic"), cases), false, 0);
+    module.define("f", global("Types", "T"), Term::cases(path("Logic"), cases), false, Some(antt_facade::LocationId(0)));
 
     let mut project = Project::for_rattle();
     add_file(&mut project, "Logic", LOGIC);
@@ -170,9 +170,9 @@ fn a_level_has_its_name_in_one_text() {
     let is_accepted = |second| {
         let mut module = Module::default();
         module.take_level();
-        let text = |id, level| Term::snippet("Type l", 0, id, level);
+        let text = |id, level| Term::snippet("Type l", 0, Some(antt_facade::LocationId(id)), level);
         let both = Term::pi("_", text(1, "l"), text(2, second));
-        module.define("T", Term::UniverseAboveLevel(1), both, false, 0);
+        module.define("T", Term::UniverseAboveLevel(1), both, false, Some(antt_facade::LocationId(0)));
         check(project_of(module, ""), "level").is_accepted()
     };
     assert!(is_accepted("l"));
@@ -185,7 +185,7 @@ fn only_bytes_are_computed() {
         let mut module = Module::default();
         let list = applied(global("Logic", "more"), [Term::Number(number), global("Logic", "end")]);
         let code = Term::apply(global("Logic", "found"), list);
-        module.define("code", global("Logic", "Found"), code, false, 0);
+        module.define("code", global("Logic", "Found"), code, false, Some(antt_facade::LocationId(0)));
         let mut project = project_of(module, "");
         project.compute(&path("Own"), "code");
         check(project, "bytes").computed(0)
@@ -201,9 +201,9 @@ fn an_edit_of_what_is_passed_on_is_seen() {
         let mut module = Module::default();
         module.pass_on(path(from), "one");
         for index in 0..256 {
-            module.define(&format!("n{index}"), natural(), Term::Number(1), false, index);
+            module.define(&format!("n{index}"), natural(), Term::Number(1), false, Some(antt_facade::LocationId(index)));
         }
-        module.define(kept, natural(), Term::Number(1), false, 0);
+        module.define(kept, natural(), Term::Number(1), false, Some(antt_facade::LocationId(0)));
         let file = "from Logic use Same, same\nfrom Own use kept, one\nx : Same one kept\nx = same\n";
         check(project_of(module, file), "passed").is_accepted()
     };
@@ -218,7 +218,7 @@ fn a_divided_module_passes_on_only_what_there_is() {
     let mut module = Module::default();
     module.pass_on(path("Logic"), "absent");
     for index in 0..256 {
-        module.define(&format!("n{index}"), natural(), Term::Number(1), false, index);
+        module.define(&format!("n{index}"), natural(), Term::Number(1), false, Some(antt_facade::LocationId(index)));
     }
     assert!(!check(project_of(module, ""), "absent").is_accepted());
 }
@@ -230,9 +230,9 @@ fn an_edit_of_what_an_exported_module_keeps_is_seen() {
         let mut module = Module::default();
         module.take_level();
         let claim = applied(global("Logic", "Same"), [Term::Number(number), Term::Number(1)]);
-        module.define("kept", claim, global("Logic", "same"), true, 0);
+        module.define("kept", claim, global("Logic", "same"), true, Some(antt_facade::LocationId(0)));
         module.set_signature(Signature::above(Level::number(1)));
-        module.define("moved", natural(), Term::Number(0), false, 1);
+        module.define("moved", natural(), Term::Number(0), false, Some(antt_facade::LocationId(1)));
         let mut project = project_of(module, "");
         project.export(&path("Own"));
         check(project, "kept").is_accepted()
@@ -249,7 +249,7 @@ fn the_logics_level_has_the_number_zero() {
         let mut module = Module::default();
         module.take_level();
         let claim = applied(global("Logic", "Same"), [Term::LevelNumber(level), Term::Number(number)]);
-        module.define("it", claim, global("Logic", "same"), true, 0);
+        module.define("it", claim, global("Logic", "same"), true, Some(antt_facade::LocationId(0)));
         check(project_of(module, ""), "zero").is_accepted()
     };
     assert!(is_accepted(0));
@@ -262,8 +262,8 @@ fn exported_module(count: u32, wrong: &[u32]) -> Module {
     for index in 0..count {
         let (value, ty) = (format!("value{index}-it"), format!("type{index}-it"));
         let body = if wrong.contains(&index) { global("Logic", "Two") } else { natural() };
-        module.define(&value, global("Crate.Own", &ty), Term::Number(index.into()), false, index);
-        module.define(&ty, Term::Universe(0), body, wrong.contains(&index), index);
+        module.define(&value, global("Crate.Own", &ty), Term::Number(index.into()), false, Some(antt_facade::LocationId(index)));
+        module.define(&ty, Term::Universe(0), body, wrong.contains(&index), Some(antt_facade::LocationId(index)));
     }
     module
 }
@@ -292,8 +292,8 @@ fn a_text_finds_each_item_of_a_layered_module() {
     for (text, is_imported) in [("Own.value8-it", false), ("it", true)] {
         let mut module = Module::default();
         let cited = |item| global("Crate.Own", item);
-        module.define("cited", cited("type7-it"), cited("value7-it"), false, 0);
-        module.define("written", natural(), Term::snippet(text, 0, 1, ""), false, 2);
+        module.define("cited", cited("type7-it"), cited("value7-it"), false, Some(antt_facade::LocationId(0)));
+        module.define("written", natural(), Term::snippet(text, 0, Some(antt_facade::LocationId(1)), ""), false, Some(antt_facade::LocationId(2)));
         if is_imported {
             module.import_line(1, "from Crate.Own use value8-it as it", "", 3);
         } else {

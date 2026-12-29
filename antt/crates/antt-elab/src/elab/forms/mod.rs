@@ -19,6 +19,7 @@ use antt_elab::matter::clauses::{KernelsRefusal, OnlyLines, Undetermined};
 use antt_elab::matter::reason::Reason;
 use antt_elab::matter::{HeldMessage, NamedItem, NotYet, Quoted, ShownTerm, Worded, Wording};
 use antt_elab::message::Import;
+use antt_elab::tactic::TacticCaps;
 use antt_elab::tactic::on_values::{Given, Made, Res, Tc, ours};
 use antt_elab::tactic::{Mode, Opt, Place, Reads, Runs, STEPS, Shape, Tactic};
 use fields::{NotLookedInto, Shut};
@@ -113,6 +114,10 @@ struct Assumption;
 struct Reify;
 
 impl Tactic for Cap {
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::NONE
+    }
+
     fn runs(&self) -> Option<Runs> {
         Some(Runs::Cap)
     }
@@ -139,6 +144,10 @@ impl Tactic for Cap {
 }
 
 impl Tactic for Cc {
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::CONTEXT
+    }
+
     fn passes_over_what_is_open(&self) -> bool {
         true
     }
@@ -173,6 +182,9 @@ impl Tactic for Cc {
 }
 
 impl Tactic for Grw {
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::ALL
+    }
     fn runs(&self) -> Option<Runs> {
         code(&[], Reads::Applied, false)
     }
@@ -203,6 +215,9 @@ impl Tactic for Grw {
 }
 
 impl Tactic for Rw {
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::ALL
+    }
     fn passes_over_what_is_open(&self) -> bool {
         true
     }
@@ -241,6 +256,9 @@ impl Tactic for Rw {
 }
 
 impl Tactic for RwInv {
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::ALL
+    }
     fn passes_over_what_is_open(&self) -> bool {
         true
     }
@@ -279,6 +297,9 @@ impl Tactic for RwInv {
 }
 
 impl Tactic for Simp {
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::ALL
+    }
     fn passes_over_what_is_open(&self) -> bool {
         true
     }
@@ -341,6 +362,9 @@ pub(crate) fn is_an_options_word(word: &str) -> bool {
 }
 
 impl Tactic for Search {
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::new(true, false, false)
+    }
     fn runs(&self) -> Option<Runs> {
         code(&[], Reads::OfTheRest, false)
     }
@@ -367,6 +391,9 @@ impl Tactic for Search {
 }
 
 impl Tactic for Hlevel {
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::ALL
+    }
     fn passes_over_what_is_open(&self) -> bool {
         true
     }
@@ -458,6 +485,10 @@ pub(crate) fn the_kits_line() -> Box<Import> {
 }
 
 impl Tactic for FirstOf {
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::NONE
+    }
+
     fn runs(&self) -> Option<Runs> {
         Some(Runs::FirstOf)
     }
@@ -480,6 +511,10 @@ impl Tactic for FirstOf {
 }
 
 impl Tactic for Omega {
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::CONTEXT
+    }
+
     fn passes_over_what_is_open(&self) -> bool {
         true
     }
@@ -524,6 +559,9 @@ static BOUND_OF_GRIND: [Opt; 1] = [Opt {
 }];
 
 impl Tactic for Grind {
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::ALL
+    }
     fn runs(&self) -> Option<Runs> {
         code(&[], Reads::OfTheRest, false)
     }
@@ -554,6 +592,9 @@ impl Tactic for Grind {
 }
 
 impl Tactic for GroundFacts {
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::ALL
+    }
     fn runs(&self) -> Option<Runs> {
         code(&[], Reads::OfTheRest, false)
     }

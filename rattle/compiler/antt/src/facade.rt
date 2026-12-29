@@ -63,7 +63,7 @@ unsafe extern "Rust" {
         total_if { ⊤ }
         panics_only_if { AnttMayPanic };
 
-    #[rust_name = "Term::snippet"]
+    #[rust_name = "Term::snippet_for_host"]
     pub safe fn snippet(text: &str, column: usize, location_id: u32, level: &str) -> Term
         total_if { ⊤ }
         panics_only_if { AnttMayPanic };
@@ -151,7 +151,7 @@ unsafe extern "Rust" {
         total_if { ⊤ }
         panics_only_if { AnttMayPanic };
 
-    #[rust_name = "Packer::finish"]
+    #[rust_name = "Packer::finish_for_host"]
     pub safe fn finish(terms: &mut Packer)
         total_if { ⊤ }
         panics_only_if { AnttMayPanic };
@@ -323,12 +323,13 @@ unsafe extern "Rust" {
         total_if { ⊤ }
         panics_only_if { AnttMayPanic };
 
-    #[rust_name = "Module::define_sent"]
+    #[rust_name = "Module::define_for_host"]
     pub safe fn define(
         module: &mut Module,
         name: &str,
         terms: &mut Packer,
         opaque: bool,
+        located: bool,
         location_id: u32,
     )
         total_if { ⊤ }
@@ -363,7 +364,7 @@ unsafe extern "Rust" {
         total_if { ⊤ }
         panics_only_if { AnttMayPanic };
 
-    #[rust_name = "Files::add"]
+    #[rust_name = "Files::add_for_host"]
     pub safe fn add_file(files: &mut Files, path: &str, text: &str, location_id: u32)
         total_if { ⊤ }
         panics_only_if { AnttMayPanic };
@@ -645,7 +646,12 @@ unsafe extern "Rust" {
 
     pub type Error;
 
-    #[rust_name = "Error::location_id"]
+    #[rust_name = "Error::has_location"]
+    pub safe fn has_location(error: &Error) -> bool
+        total_if { ⊤ }
+        panics_only_if { AnttMayPanic };
+
+    #[rust_name = "Error::location_number"]
     pub safe fn location_id(error: &Error) -> u32
         total_if { ⊤ }
         panics_only_if { AnttMayPanic };

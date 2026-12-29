@@ -777,9 +777,8 @@ pub struct GuestScope<'t> {
     /// Tactics of the prelude that are not open in the term, by their names. The term can still write `Prim.search`, or be lent the name by a leaf of `uses`. A name that the prelude
     /// lacks is passed over. antt's advice in such a term still writes a tactic by its bare name.
     pub tactics_not_lent: Vec<Name>,
-    /// Tactics of the prelude that the term may not call, by their names: not open in it, and refused by whatever path, leaf or lent name it reaches them. It goes by names: what
-    /// another tactic does inside (`search` also closes goals as `cc` and `omega` do; `simp` and `rw` seek side conditions as `search` does), the bare signs of cofibrations and what a plug-in builds are not held to it.
-    pub tactics_refused: Vec<Name>,
+    /// Permissions attached to every tactic node in the guest term.
+    pub tactic_caps: crate::tactic::TacticCaps,
     /// The level parameters that the term may name, each with its number as [`crate::build::Level::param`] counts. Goals and refusals show a level by the name that the group gives it, so lend that one.
     pub levels: Vec<(Name, u32)>,
     /// What may fill an omitted `⦃x⦄` in the term, beside the instances in the module's scope: each a lent thing with its projections. A set of instances is refused here: a line of the module brings it. A term that leaves out a `⦃x⦄` of
@@ -1342,6 +1341,16 @@ impl<'t> Entry<'t> {
                 "module `{module}` is one this entry's import lines loaded, directly or through another import: give the module begun here another name"
             ));
         }
+        let root = module.split('.').next().unwrap_or(module);
+        if self
+            .imported
+            .iter()
+            .any(|m| m.name.split('.').next() == Some(root))
+        {
+            return Err(format!(
+                "module `{module}` lies under the imported library `{root}`: a host or plug-in may only begin modules under its own library prefix"
+            ));
+        }
         #[expect(
             clippy::disallowed_methods,
             reason = "asked between modules or groups, never inside a group's elaboration"
@@ -1779,6 +1788,7 @@ impl<'t> Entry<'t> {
             self.in_the_scope(names, at, scope, |scoper, e| {
                 let (group, n) = scoper.guest_term(e, g.lent());
                 g.returned(group);
+                g.restrict_calls(from, scope.tactic_caps);
                 g.made(from, crate::ast::Maker::Antt(at));
                 // (nothing is said of a term that is refused, and it is no part of the module)
                 let n = n?;
@@ -2028,15 +2038,21 @@ impl<'t> Entry<'t> {
         .with_mounts(self.admit.table.home.mounts.clone());
         scoper.lent_levels = &scope.levels;
         scoper.held_as = Some(&held_as);
-        let not_open = [&scope.tactics_not_lent[..], &scope.tactics_refused].concat();
+        // Give an early scope diagnostic for a direct call. The refiner also
+        // checks every call node, including those made by guest syntax.
+        let forbidden: Vec<_> = super::prim_tactics()
+            .filter(|(_, code)| !scope.tactic_caps.allows(code.required_caps()))
+            .map(|(word, _)| Name::atom(word).expect("prelude tactic name"))
+            .collect();
+        let not_open = [&scope.tactics_not_lent[..], &forbidden].concat();
         super::import_prelude_but(&mut scoper, &self.prim_exports, &not_open);
         #[expect(
             clippy::disallowed_methods,
             reason = "the build's own table: it goes with the build, which every cached file states"
         )]
         let rows = |it: &Name| self.prim_exports.named(it.canonical());
-        let refused = scope.tactics_refused.iter().flat_map(rows);
-        scoper.tactics_refused = refused.map(|it| it.global).collect();
+        let refused = forbidden.iter().flat_map(rows);
+        scoper.restricted_rows = refused.map(|it| it.global).collect();
         let imported = scope.uses.iter().try_for_each(|u| {
             let noting = |path: &str| scoper.by_the_mounts(path);
             let u = u.by_names(&self.admit.table.home.mounts, noting, &self.module)?;
@@ -6996,6 +7012,7 @@ impl Checks<'_> {
                     args,
                     options,
                     own: _,
+                    caps: _,
                 } => {
                     self.span(*name_at)?;
                     let row = self.global(*tactic, at)?;

@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use antt_facade::Error;
 use antt_facade::Files;
-use antt_facade::NO_LOCATION;
+
 use antt_facade::Path;
 use antt_facade::Project;
 
@@ -74,7 +74,7 @@ impl Build {
 
         let (mut path, mut files) = (Path::default(), Files::default());
         path.push(library);
-        files.add("Lib.antt", text, NO_LOCATION);
+        files.add("Lib.antt", text, None);
         project.add_files(&path, files);
         project.export(&path);
         self.check(project, library)

@@ -1090,6 +1090,7 @@ impl<'a, 't> Lowering<'a, 't> {
             a::Tm::InS(it) => Tm::InS(self.tm(*it)?),
             a::Tm::OutS(it) => Tm::OutS(self.tm(*it)?),
             a::Tm::Tactic {
+                caps,
                 tactic,
                 shape,
                 name_at,
@@ -1098,6 +1099,7 @@ impl<'a, 't> Lowering<'a, 't> {
                 own,
             } => {
                 let call = Call {
+                    caps: *caps,
                     tactic: item(*tactic),
                     shape: *shape,
                     name_at: place(*name_at),

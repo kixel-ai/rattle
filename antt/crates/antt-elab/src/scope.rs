@@ -1015,8 +1015,8 @@ pub struct Scoper<'a, 't> {
     level_places: TextMap<&'a str, u32>,
     /// [`crate::session::entry::GuestScope::levels`]
     pub(crate) lent_levels: &'a [(crate::names::Name, u32)],
-    /// [`crate::session::entry::GuestScope::tactics_refused`], by their rows
-    pub(crate) tactics_refused: Vec<GlobalId>,
+    /// [`crate::session::entry::GuestScope::tactic_caps`], by their rows
+    pub(crate) restricted_rows: Vec<GlobalId>,
     /// [`Admit::held_as`], for a term that a host hands over
     pub(crate) held_as: Option<AsksTheKernel<'a>>,
     /// the bounds that a `use` line has met, by the parameter's name
@@ -1466,7 +1466,7 @@ impl<'a, 't> Scoper<'a, 't> {
             levels: Vec::new(),
             level_places: TextMap::default(),
             lent_levels: &[],
-            tactics_refused: Vec::new(),
+            restricted_rows: Vec::new(),
             held_as: None,
             bounds_read: Default::default(),
             modules: Vec::new(),

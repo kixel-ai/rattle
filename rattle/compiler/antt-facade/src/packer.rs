@@ -15,7 +15,18 @@ use crate::module::Module;
 use crate::packed::Packed;
 use crate::packed::Shared;
 use crate::project::Path;
-use crate::term::Fields;
+use crate::term::{Fields, LevelIdx, DeBruijnIdx};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PackError {
+    Arity,
+    MissingNode,
+    StrayWords,
+    IndexOverflow,
+    ExpectedPair,
+}
+
+type Pair = (Packed, Packed, Vec<Arc<Citation>>);
 use crate::term::Term;
 
 /// No text has this byte.
@@ -39,6 +50,9 @@ pub struct Packer {
     /// What the unclaimed terms cite.
     cited: Vec<Arc<Citation>>,
     finished: Vec<Packed>,
+    /// Number of nodes still required by the prefix, including the root.
+    pending: usize,
+    invalid: Option<PackError>,
 }
 
 /// A node without its children.
@@ -106,6 +120,8 @@ impl Packer {
             order: Vec::new(),
             cited: Vec::new(),
             finished: Vec::new(),
+            pending: 1,
+            invalid: None,
         }
     }
 
@@ -126,13 +142,31 @@ impl Packer {
         self.append(index);
     }
 
-    /// Ends a term. If its nodes aren't exactly one term's, it reads as one with a `Term::Missing`.
-    pub fn finish(&mut self) {
+    /// Seals exactly one complete tree. Any protocol error poisons this packer.
+    pub fn finish(&mut self) -> Result<(), PackError> {
         self.refuse_words();
+        if self.pending != 0 {
+            self.invalid.get_or_insert(PackError::Arity);
+        }
+        if self.finished.len() >= 2 {
+            self.invalid.get_or_insert(PackError::ExpectedPair);
+        }
+        if let Some(error) = self.invalid {
+            return Err(error);
+        }
         let nodes = mem::take(&mut self.nodes);
         self.finished.push(Packed::new(nodes, &self.order));
         self.order.clear();
         self.term += 1;
+        self.pending = 1;
+        Ok(())
+    }
+
+    /// The Rattle shim reports a sticky error at definition time.
+    pub fn finish_for_host(&mut self) {
+        if let Err(error) = self.finish() {
+            self.invalid = Some(error);
+        }
     }
 
     pub fn global(&mut self, item: &str) {
@@ -233,23 +267,28 @@ impl Packer {
             pending[first..].reverse();
             self.push(node);
         }
-        self.finish();
+        self.finish_for_host();
     }
 
-    /// The two finished terms, and the items that they cite, in order. Both are missing unless there are two.
-    pub(crate) fn take_pair(&mut self) -> (Packed, Packed, Vec<Arc<Citation>>) {
-        let [first, second] = mem::take(&mut self.finished).try_into().unwrap_or_default();
+    pub(crate) fn take_pair(&mut self) -> Result<Pair, PackError> {
+        self.refuse_words();
+        if let Some(error) = self.invalid {
+            return Err(error);
+        }
+        if !self.order.is_empty() {
+            return Err(PackError::Arity);
+        }
+        let [first, second] = mem::take(&mut self.finished).try_into().map_err(|_| PackError::ExpectedPair)?;
         let mut cited = mem::take(&mut self.cited);
         cited.sort_unstable();
         cited.dedup();
-        (first, second, cited)
+        Ok((first, second, cited))
     }
 
-    /// Words that no node took spoil the term.
     fn refuse_words(&mut self) {
         if !self.spelling.is_empty() {
+            self.invalid.get_or_insert(PackError::StrayWords);
             self.spelling.clear();
-            self.push(Term::Missing);
         }
     }
 
@@ -260,6 +299,21 @@ impl Packer {
 
     /// The number and the kind have fixed sizes, so nodes that are spelled alike are equal.
     fn spelled(&mut self, kind: Kind, number: u128) {
+        if matches!(kind, Kind::Local | Kind::Innermost) && u32::try_from(number).is_err() {
+            self.invalid.get_or_insert(PackError::IndexOverflow);
+            return;
+        }
+        let words = self.spelling.iter().filter(|&&byte| byte == END_OF_WORD).count();
+        let valid = match kind {
+            Kind::Cases => words >= number as usize,
+            Kind::Global | Kind::Tactic | Kind::Record | Kind::RecordType | Kind::Telescope | Kind::Data | Kind::Declared => true,
+            Kind::Variable | Kind::Lambda | Kind::Pi | Kind::Let | Kind::InstancePi | Kind::Project => words == 1,
+            _ => words == 0,
+        };
+        if !valid {
+            self.invalid.get_or_insert(PackError::StrayWords);
+            return;
+        }
         let end = self.spelling.len();
         self.spelling.extend_from_slice(&number.to_le_bytes());
         self.spelling.push(kind as u8);
@@ -287,11 +341,25 @@ impl Packer {
 
     fn append(&mut self, index: usize) {
         let seen = &mut self.seen[index];
+        if self.invalid.is_some() {
+            return;
+        }
+        if matches!(*seen.node, Term::Missing) {
+            self.invalid = Some(PackError::MissingNode);
+            return;
+        }
+        let Some(next) = self.pending.checked_sub(1).and_then(|n| n.checked_add(seen.node.child_count())) else {
+            self.invalid = Some(PackError::Arity);
+            return;
+        };
+        self.pending = next;
         let own = match seen.last {
             Some((term, own)) if term == self.term => own,
             _ => {
-                let own = self.nodes.len().try_into();
-                let own = own.expect("an index fits in 32 bits");
+                let Ok(own) = u32::try_from(self.nodes.len()) else {
+                    self.invalid = Some(PackError::IndexOverflow);
+                    return;
+                };
                 seen.last = Some((self.term, own));
                 self.nodes.push(seen.node.clone());
                 self.cited.extend(seen.cited.iter().cloned());
@@ -317,15 +385,15 @@ fn node_of(kind: Kind, number: u128, mut words: Vec<String>, paths: &mut Paths) 
         }
         fields
     };
-    let last = |words: &mut Vec<String>| words.pop().unwrap_or_default();
+    let last = |words: &mut Vec<String>| words.pop().expect("named nodes supply a word");
 
     match kind {
         Kind::Global => {
             let item = last(&mut words);
             Term::Global(paths.share(words), item)
         }
-        Kind::Local => Term::Local(number as usize),
-        Kind::Innermost => Term::Innermost(number as usize),
+        Kind::Local => Term::Local(LevelIdx(number as u32)),
+        Kind::Innermost => Term::Innermost(DeBruijnIdx(number as u32)),
         Kind::Variable => Term::Variable(last(&mut words)),
         Kind::Number => Term::Number(number),
         Kind::Apply => Term::Apply(child(), child()),
@@ -360,7 +428,7 @@ fn citations_of(node: &Term) -> Vec<Citation> {
         Term::GlobalAt(module, item, levels) => {
             vec![(module.clone(), item.clone(), Some(levels.clone()))]
         }
-        Term::Cases(module, Fields(cases)) => {
+        Term::Cases(module, Fields(cases, _)) => {
             let cite = |(name, _): &(String, Term)| (module.clone(), name.clone(), None);
             cases.iter().map(cite).collect()
         }

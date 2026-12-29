@@ -29,7 +29,7 @@ fn natural() -> Term {
 fn files(list: &[(&str, &str)]) -> Files {
     let mut files = Files::default();
     for ((name, text), location_id) in list.iter().zip(FIRST_FILE..) {
-        files.add(name, text, location_id);
+        files.add(name, text, Some(antt_facade::LocationId(location_id)));
     }
     files
 }
@@ -96,7 +96,7 @@ fn a_folder_hides_no_library() {
 fn the_library_with_the_longest_path_has_the_module() {
     let mut module = Module::default();
     let cited = Term::global(path("A.B"), "inner");
-    module.define("it", natural(), cited, false, 0);
+    module.define("it", natural(), cited, false, Some(antt_facade::LocationId(0)));
 
     let mut project = Project::for_rattle();
     project.add_files(&path("A"), library(""));
@@ -161,14 +161,14 @@ fn a_file_that_nothing_imports_is_checked() {
 
     with_body("it").unwrap();
     let error = with_body("?").unwrap_err();
-    assert_eq!(error.location_id(), FIRST_FILE + 1, "{error:?}");
+    assert_eq!(error.location_id().unwrap().0, FIRST_FILE + 1, "{error:?}");
 }
 
 #[test]
 fn an_opaque_body_is_hidden() {
     let is_seen = |opaque| {
         let mut module = Module::default();
-        module.define("it", natural(), Term::Number(0), opaque, 0);
+        module.define("it", natural(), Term::Number(0), opaque, Some(antt_facade::LocationId(0)));
 
         let file = "from Own use it\nfrom Prim.Native.Nat use ℕ\nholds : Id ℕ it 0\nholds = refl\n";
         let mut project = Project::for_rattle();
@@ -186,7 +186,7 @@ fn a_fingerprint_covers_the_module_of_an_item() {
     let fingerprint = |ty, body| {
         let [ty, body] = [ty, body].map(|module| Term::global(path(module), "it"));
         let mut module = Module::default();
-        module.define("own", ty, body, false, 0);
+        module.define("own", ty, body, false, Some(antt_facade::LocationId(0)));
         module.fingerprint().word(0)
     };
 
@@ -209,8 +209,8 @@ fn only_bytes_are_computed() {
     let computed = |text| {
         let mut module = Module::default();
         module.open(path("Lists"));
-        let ty = Term::snippet("Option (List ℕ)", 0, 0, "");
-        module.define("it", ty, Term::snippet(text, 0, 1, ""), false, 2);
+        let ty = Term::snippet("Option (List ℕ)", 0, Some(antt_facade::LocationId(0)), "");
+        module.define("it", ty, Term::snippet(text, 0, Some(antt_facade::LocationId(1)), ""), false, Some(antt_facade::LocationId(2)));
 
         let mut project = Project::for_rattle();
         project.add_files(&path("Lists"), library(LISTS));

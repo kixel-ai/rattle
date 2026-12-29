@@ -1337,6 +1337,7 @@ impl<'a> Walk<'a> {
                 .collect();
             args.extend(left_out);
             self.calls.push(Call {
+                caps: antt_tree::call::TacticCaps::ALL,
                 from: self.from,
                 to,
                 unread: why.or_else(|| args.values().find_map(Sym::unread)),
@@ -1743,6 +1744,7 @@ fn groups_read(prog: &Program, functions: &[Function], refined: bool) -> Vec<Gro
                 .collect();
             args.insert(h.slot.clone(), at_the_field);
             Call {
+                caps: antt_tree::call::TacticCaps::ALL,
                 from,
                 to: point.function,
                 args,

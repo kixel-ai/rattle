@@ -11,6 +11,15 @@ use crate::levels::Level;
 use crate::levels::Levels;
 use crate::project::Path;
 
+use crate::packer::PackError;
+use crate::report::LocationId;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct LevelIdx(pub u32);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct DeBruijnIdx(pub u32);
+
 /// A term of the surface language, so antt infers its implicit arguments.
 ///
 /// Cloning and comparing recurse, so they are only for a node without its children.
@@ -22,9 +31,9 @@ pub enum Term {
     GlobalAt(Path, String, Levels),
     /// A bound variable. The outermost binder is number 0, in a definition's type and again in its body.
     /// A binder named `_` counts too, though no snippet can name it.
-    Local(usize),
+    Local(LevelIdx),
     /// The same, where the innermost binder is number 0.
-    Innermost(usize),
+    Innermost(DeBruijnIdx),
     /// The innermost variable of this name.
     Variable(String),
     Number(u128),
@@ -101,8 +110,17 @@ impl Term {
         Term::GlobalAt(module, item.to_string(), levels)
     }
 
+    pub fn snippet_for_host(text: &str, column: usize, id: u32, level: &str) -> Term {
+        Self::snippet(text, column, Some(LocationId(id)), level)
+    }
+
     /// A term that an author wrote, starting at `column`.
-    pub fn snippet(text: &str, column: usize, location_id: u32, level: &str) -> Term {
+    pub fn snippet(
+        text: &str,
+        column: usize,
+        location_id: Option<LocationId>,
+        level: &str,
+    ) -> Term {
         Term::Snippet(Snippet {
             text: text.to_string(),
             column: column.try_into().expect("a column fits in 32 bits"),
@@ -286,7 +304,8 @@ impl Hash for Term {
                 Term::Global(module, item) => (module, item).hash(state),
                 Term::GlobalAt(module, item, levels) => (module, item, levels).hash(state),
                 Term::UniverseAt(level) | Term::LevelNumber(level) => level.hash(state),
-                Term::Local(number) | Term::Innermost(number) => number.hash(state),
+                Term::Local(number) => number.hash(state),
+                Term::Innermost(number) => number.hash(state),
                 Term::Variable(name) => name.hash(state),
                 Term::Number(number) => number.hash(state),
                 Term::Snippet(snippet) => snippet.hash(state),
@@ -308,13 +327,13 @@ impl Hash for Term {
                 | Term::OrElse(first, second) => {
                     pending.extend([(None, Some(&**second)), (None, Some(&**first))])
                 }
-                Term::RecordType(Fields(fields))
-                | Term::Telescope(Fields(fields))
-                | Term::Record(Fields(fields))
-                | Term::Tactic(_, Fields(fields))
-                | Term::Cases(_, Fields(fields))
-                | Term::Data(Fields(fields))
-                | Term::Declared(Fields(fields)) => {
+                Term::RecordType(Fields(fields, _))
+                | Term::Telescope(Fields(fields, _))
+                | Term::Record(Fields(fields, _))
+                | Term::Tactic(_, Fields(fields, _))
+                | Term::Cases(_, Fields(fields, _))
+                | Term::Data(Fields(fields, _))
+                | Term::Declared(Fields(fields, _)) => {
                     fields.len().hash(state);
                     let fields = fields.iter().rev();
                     pending.extend(fields.map(|(name, term)| (Some(name), Some(term))));
@@ -334,32 +353,49 @@ impl Preorder {
         self.0.push(node);
     }
 
-    /// If the nodes aren't exactly one term's, the result has a `Term::Missing`.
-    pub fn finish(self) -> Term {
+    pub fn finish(self) -> Result<Term, PackError> {
         let mut later = Vec::new();
         for mut node in self.0.into_iter().rev() {
+            if matches!(node, Term::Missing) {
+                return Err(PackError::MissingNode);
+            }
             for child in node.children_mut() {
-                *child = later.pop().unwrap_or_default();
+                *child = later.pop().ok_or(PackError::MissingNode)?;
             }
             later.push(node);
         }
-        <[Term; 1]>::try_from(later).map_or(Term::Missing, |[only]| only)
+        <[Term; 1]>::try_from(later)
+            .map(|[only]| only)
+            .map_err(|_| PackError::Arity)
     }
 }
 
 #[derive(Clone, Default, PartialEq, Eq)]
-pub struct Fields(pub(crate) Vec<(String, Term)>);
+pub struct Fields(pub(crate) Vec<(String, Term)>, pub(crate) Vec<usize>);
 
 impl Fields {
-    /// A field with an empty name is named by its position, from `unnamed-1`.
+    /// A real name takes priority even when sent after the anonymous field.
     pub fn push(&mut self, name: &str, term: Term) {
-        let unnamed = || format!("unnamed-{}", self.0.len() + 1);
-        let name = if name.is_empty() {
-            unnamed()
+        let position = self.0.len();
+        if name.is_empty() {
+            self.1.push(position);
+            self.0.push((self.fresh(position), term));
         } else {
-            name.to_string()
-        };
-        self.0.push((name, term));
+            self.0.push((name.to_owned(), term));
+            if name.starts_with("unnamed-")
+                && let Some(&old) = self.1.iter().find(|&&i| self.0[i].0 == name)
+            {
+                self.0[old].0 = self.fresh(old);
+            }
+        }
+    }
+
+    fn fresh(&self, position: usize) -> String {
+        let mut label = format!("unnamed-{}", position + 1);
+        while self.0.iter().any(|(existing, _)| *existing == label) {
+            label.push('_');
+        }
+        label
     }
 }
 
@@ -367,7 +403,22 @@ impl Fields {
 pub struct Snippet {
     pub(crate) text: String,
     pub(crate) column: u32,
-    pub(crate) location_id: u32,
+    pub(crate) location_id: Option<LocationId>,
     /// What it calls its module's level. If this is empty, it can't name it.
     pub(crate) level: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn user_labels_keep_their_spelling_on_either_side_of_a_synthesized_name() {
+        let mut fields = Fields::default();
+        for name in ["unnamed-2", "", "unnamed-2_"] {
+            fields.push(name, Term::Number(0));
+        }
+        let labels: Vec<_> = fields.0.iter().map(|it| it.0.as_str()).collect();
+        assert_eq!(labels, ["unnamed-2", "unnamed-2__", "unnamed-2_"]);
+    }
 }

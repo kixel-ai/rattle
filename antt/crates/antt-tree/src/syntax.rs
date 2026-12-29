@@ -542,6 +542,7 @@ pub struct Case {
 
 #[derive(Copy, Clone, Debug)]
 pub struct Call {
+    pub caps: crate::call::TacticCaps,
     pub tactic: Item,
     /// which of the tactic's shapes the call was read by
     pub shape: u32,
@@ -1141,6 +1142,7 @@ bytes_struct!(Binder { kind, vars, ty });
 bytes_struct!(Field { label, var, ty });
 bytes_struct!(Case { pat, body });
 bytes_struct!(Call {
+    caps,
     tactic,
     shape,
     name_at,

@@ -38,6 +38,7 @@ step mir app --unproved "${below[@]}" app.rt
 [[ -s app.mir ]]
 step bodies app "${below[@]}" app.rt
 [[ -s app.bodies ]]
+rm app.bodies
 refuses 'only build, link, mir and object take `--unproved`' bodies --unproved "${below[@]}" app.rt
 refuses 'needs `--unproved`' object --baseline "${below[@]}" app.rt
 step object app --unproved --baseline "${below[@]}" app.rt
@@ -101,7 +102,7 @@ refuses 'both outputs' interface --codegen-output core.rtc --output core.rtc app
 refuses 'both outputs' bodies --export-output app.rtg --output app.rtg app.rt
 refuses 'would overwrite' bodies --interface app.rtg --export-output app.rtg app.rt
 rm app.object
-refuses 'would overwrite' object -O3 --profile core.rtc --output core.rtc app.rt
+refuses 'would overwrite' object --unproved -O3 --profile core.rtc --output core.rtc app.rt
 cmp core.rtc core.codegen-interface
 
 # The first crate with an error is the one that is reported, on any number of threads.

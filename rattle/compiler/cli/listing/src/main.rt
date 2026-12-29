@@ -1,13 +1,14 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `bootstrap`'s steps, and three for rechecking a verdict. `bootstrap/recheck/listing.sh` builds it with antt.
+//! `bootstrap`'s steps, and four for rechecking a verdict. `bootstrap/recheck/listing.sh` builds it with antt.
 //!
-//!     listing mir .. < SOURCES > MIR
-//!     listing file|terms CRATES < MIR
+//!     listing mir --unproved .. < SOURCES > MIR
+//!     listing file|terms|settings CRATES < MIR
 //!
 //! The first is `verified`'s own. The others cut a file of MIR down to the items that a verdict lists, and
-//! write that as a file or as antt's terms. Each line of CRATES has the ids of one crate's items, in order.
+//! write that as a file or as antt's terms, or write only the file's limits
+//! and the id of `main`. Each line of CRATES has the ids of one crate's items, in order.
 
 #![targets("x86_64-linux")]
 

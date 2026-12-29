@@ -397,15 +397,15 @@ impl Looks for Host<'_> {
         self.seen(found).map(|g| Item(g.0))
     }
 
-    fn may_be_meant(&self, sort: Sort, name: &str, near: bool) -> Option<Item> {
+    fn may_be_meant(&self, sort: Sort, name: &str, near: bool) -> bool {
         self.seen(|seen| {
             let directory = seen.directory();
-            let row = directory.global_of_sort(rows::old_sort(sort))?;
-            let con = directory.constructor_named(row, name).or_else(|| {
-                near.then(|| directory.bare_constructor_near(row, name))?
-                    .map(|it| it.1)
-            })?;
-            Some(Item(con.0))
+            let capital = name.starts_with(|c: char| c.is_ascii_uppercase());
+            (directory.global_of_sort(rows::old_sort(sort))).is_some_and(|row| {
+                directory.constructor_named(row, name).is_some()
+                    || near && directory.bare_constructor_near(row, name).is_some()
+                    || near && capital && directory.all_capitals(row, name)
+            })
         })
     }
 

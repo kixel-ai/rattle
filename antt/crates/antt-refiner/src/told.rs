@@ -11,8 +11,8 @@ use crate::{Cx, El, Named, Res, cx};
 use antt_tree::finding::parts::{PairThatWaited, SidesThatWaited, Solvers};
 use antt_tree::finding::{
     Blank, BlankOrigin, BlankTold, BoundaryMismatch, CannotInfer, Context, Held, Holds, Kind,
-    LevelOrigin, Mark as Marked, Matter, Meta, Shown, ShownLevel, Step, Stopped as StoppedAt, Sym,
-    Thing, TypeMismatch, Unsolved, Waiting, Why,
+    LevelOrigin, Mark as Marked, Matter, Meta, Scope, Shown, ShownLevel, Step,
+    Stopped as StoppedAt, Sym, Thing, TypeMismatch, Unsolved, Waiting, Why,
 };
 use antt_tree::ids::Sort;
 use antt_tree::made::{Doing, OwnWork};
@@ -495,12 +495,12 @@ impl El<'_, '_> {
                 Later::Pattern(..) => unreachable!("taken out"),
             }
         }
-        let _ = self.look_at_patterns();
+        self.look_at_patterns();
         self.told.notes.append(&mut self.told.warnings);
     }
 
     /// Finds the variables that are spelled like constructors.
-    pub(crate) fn look_at_patterns(&mut self) -> Res {
+    pub(crate) fn look_at_patterns(&mut self) {
         let (mut bound, mut first, mut several) = (Vec::new(), Map::default(), Set::default());
         let mut dear = Vec::new();
         let of_patterns = |it: &mut Later| matches!(it, Later::Pattern(..));
@@ -529,11 +529,8 @@ impl El<'_, '_> {
             bound.extend(sort.map(|sort| (var, sort, in_a_match, shows)));
         }
         let (tree, looks, mut told) = (self.tree, self.looks, Set::default());
-        let spelled = |it: &&(Var, Sort, _, _)| {
-            looks
-                .may_be_meant(it.1, tree.name(tree[it.0].name), false)
-                .is_some()
-        };
+        let spelled =
+            |it: &&(Var, Sort, _, _)| looks.may_be_meant(it.1, tree.name(tree[it.0].name), false);
         let exact = Set::from_iter(bound.iter().filter(spelled).map(|it| it.0));
         // (a variable that the text goes on to use was meant as one)
         let named = |e| match tree[TmId::new(e)] {
@@ -543,10 +540,13 @@ impl El<'_, '_> {
         let used = std::cell::LazyCell::new(|| Set::from_iter((0..tree.tms()).filter_map(named)));
         for (var, sort, in_a_match, shows) in bound {
             // (at types that are computed, a near spelling counts only if they come to one; the very spelling goes first)
-            let near = in_a_match && (shows || !several.contains(&var)) && !exact.contains(&var);
             let info = self.tree[var];
+            let near = in_a_match
+                && !info.pun
+                && (shows || !several.contains(&var))
+                && !exact.contains(&var);
             if !told.contains(&var)
-                && (self.looks).may_be_meant(sort, self.tree.name(info.name), near).is_some()
+                && (self.looks).may_be_meant(sort, self.tree.name(info.name), near)
             {
                 told.insert(var);
                 if near && used.contains(&var) {
@@ -565,7 +565,34 @@ impl El<'_, '_> {
             let (place, kind, of) = (tree[var].at, NoteKind::VariableAtADearType(var), Vec::new());
             self.told.warnings.push(Note { place, kind, of });
         }
-        Ok(())
+    }
+
+    /// Refuses the first variable that [`Self::look_at_patterns`] found: it would match every value where one constructor was likely
+    /// meant. The others are told beside the refusal.
+    pub(crate) fn no_pattern_is_misread(&mut self) -> Res {
+        self.look_at_patterns();
+        if self.told.warnings.is_empty() {
+            return Ok(());
+        }
+        // (a declaration that stands beside a refusal does not stand beside this one)
+        self.decls.stands = false;
+        let first = self.told.warnings.remove(0);
+        let no = match first.kind {
+            NoteKind::VariableLikeAConstructor {
+                var,
+                sort,
+                in_a_match,
+            } => Scope::PatternVariableLikeAConstructor {
+                variable: var,
+                data_type: sort,
+                in_a_match,
+            },
+            NoteKind::VariableAtADearType(variable) => {
+                Scope::PatternVariableAtADearType { variable }
+            }
+            _ => unreachable!("only patterns are warned of"),
+        };
+        Err(no.at(first.place))
     }
 
     /// The goal of the hole `e`.

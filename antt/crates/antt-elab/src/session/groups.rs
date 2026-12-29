@@ -648,6 +648,41 @@ impl Elaborating {
         result
     }
 
+    /// Reports a group whose patterns are misread ([`Self::patterns_misread`]) under its first name.
+    fn reject_the_misread(
+        &mut self,
+        tk: Toks<'_>,
+        group: &Scoped,
+        first: ElabError,
+        others: Vec<ElabError>,
+    ) {
+        let mut figs = Figures::default();
+        figs.pending.kind = crate::report::DeclKind::Definition;
+        let names = group.declared_names();
+        let Some((&name, siblings)) = names.split_first() else {
+            let kind = crate::report::DeclKind::None;
+            let mut rep = DeclReport::new(String::new(), kind, first.span, Status::Rejected);
+            rep.errors = [vec![first], others].concat();
+            return self.decls.push(rep.settled());
+        };
+        self.reject(&figs, tk, name, first, Vec::new(), Vec::new());
+        let rep = self.decls.last_mut().expect("just pushed");
+        rep.errors.extend(others);
+        let ScopedKind::Mutual(_) = group.kind else {
+            return;
+        };
+        for &sibling in siblings {
+            let at = tk.span(sibling);
+            let mut rep = figs.sibling_report(tk.text(sibling).to_string(), at, Status::Rejected);
+            let because = format!(
+                "refused with its `mutual` block: see `{}`",
+                crate::names::shown(&tk.text(name))
+            );
+            rep.note(Note::new(at, NoteKind::WithItsBlock, because));
+            self.decls.push(rep.settled());
+        }
+    }
+
     /// A body that did not scope, under a signature that cannot stand in: the refusal is told as without the flag.
     pub(super) fn tell_a_body_that_did_not_scope(&mut self, tk: Toks<'_>, group: &Scoped) {
         if let ScopedKind::Function { name, clauses, .. } = &group.kind
@@ -807,6 +842,12 @@ impl Elaborating {
                 entered.push((tok, g));
                 g
             };
+        let mut misread = self.patterns_misread(declared).into_iter();
+        if let Some(first) = misread.next() {
+            enter_unadmitted(group, scope, &mut self.table, &mut enter);
+            self.reject_the_misread(tk, group, first, misread.collect());
+            return Ok(entered);
+        }
         match &group.kind {
             ScopedKind::Function { .. }
                 if let ahead::Turn::TakingIn(outcome) = &mut self.ahead.turn =>

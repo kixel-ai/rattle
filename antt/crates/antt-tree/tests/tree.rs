@@ -30,6 +30,7 @@ fn sample(from: u32, wide: u32, [g, h]: [Item; 2]) -> (Tree, TmId) {
         slot: 0,
         origin: Origin::Written,
         instance: false,
+        pun: false,
     });
     let global = |it| Tm::Global(it, Passes::default());
     let [ty, head, a, b, c] = [Tm::Blank, global(g), Tm::Var(x), global(h), global(g)]

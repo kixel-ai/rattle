@@ -959,14 +959,6 @@ impl Elaborating {
         {
             return Err(minted);
         }
-        // A pattern must be refused before promising the group or installing
-        // a cached result. Its spelling is not part of the kernel term.
-        if patterns_read.iter().any(|p| {
-            p.of_a_constant
-                .is_some_and(|g| self.table.filled(g).is_some() && self.is_promised(g))
-        }) {
-            self.settle(tk, scope);
-        }
         // the group's names are DECLARED here, before its key is taken or anything of it is
         // elaborated or installed: they have their ids and their scope checker's entries from
         // here on, and whichever road the group takes fills their rows
@@ -1060,6 +1052,27 @@ impl Elaborating {
         names.sort();
         all.sort_by(|a, b| a.0.cmp(&b.0));
         (home.operators, home.fixities) = (names.into(), all.into());
+    }
+
+    /// The patterns of the group that bind a variable where a definition was likely meant, one for each place.
+    pub(super) fn patterns_misread(&self, declared: &Declared) -> Vec<ElabError> {
+        // (the scope check has looked at the definition's row, so the module's file has a read of it)
+        let a_constant = |g| {
+            let row = self.table.whether_it_waits_or_not(g);
+            let blocks = row.module.blocks.iter().map(|b| b.2 as usize).sum();
+            row.telescope.iter().skip(blocks).all(Option::is_some)
+        };
+        let mut found: Vec<ElabError> = Vec::new();
+        for p in &declared.patterns_read {
+            if p.always
+                && crate::report::is_a_warning(&p.said)
+                && p.of_a_constant.is_none_or(a_constant)
+                && !found.iter().any(|e| e.span == p.at)
+            {
+                found.push(ElabError::new(ElabErrorKind::Scope, p.at, p.said.clone()));
+            }
+        }
+        found
     }
 
     /// The rest of a group's admission, its names declared ([`Elaborating::begin`]).
@@ -1261,14 +1274,19 @@ impl Elaborating {
         keyed: Option<Keyed>,
     ) -> ControlFlow<Entered, Option<Keyed>> {
         let again = self.may_run_again(declared, &keyed);
+        // (no record and no promise may stand for a group whose pattern is misread: a variable's name is in neither)
+        let misread = !self.patterns_misread(declared).is_empty();
         let judged = match (&keyed, &self.ahead.resumed) {
-            (Some(Ok(parts)), None) => {
+            (Some(Ok(parts)), None) if !misread => {
                 Some(self.judge_the_record(tk, scope, (group, declared), parts.0))
             }
             _ => None,
         };
         let judged_so = judged.as_ref().map(|it| &it.1);
-        if let Some(entered) = self.promise(tk, scope, (group, declared), &keyed, judged_so) {
+        if !misread
+            && let Some(entered) =
+                self.promise(tk, scope, (group, declared), &keyed, judged_so)
+        {
             return ControlFlow::Break(Ok(entered));
         }
         // (of a top-level group: where the kernel's tables stand before it)
@@ -1285,7 +1303,10 @@ impl Elaborating {
         let reports_before = self.decls.len();
         self.fields_opened = None;
         let waiting = std::mem::replace(&mut self.question_met, declared.question_met.clone());
-        let entered = self.admit_recording(tk, scope, group, declared, keyed, judged);
+        let entered = match misread {
+            true => self.admit_group(tk, scope, group, declared),
+            false => self.admit_recording(tk, scope, group, declared, keyed, judged),
+        };
         if let Some(again) = again.filter(|_| std::mem::take(&mut self.ahead.again)) {
             self.question_met = waiting;
             let keyed = self.undo_and_settle(tk, scope, declared, (again, caught_before));
@@ -1322,14 +1343,9 @@ impl Elaborating {
             (noted.filter(|n| n.kind.is_a_warning()).map(|n| n.at)).collect();
         // (in no record, since every run's scope check says it anew)
         if let Some(first) = self.decls[reports_before..].first_mut() {
-            // (the scope check has looked at the definition's row, so the module's file has a read of it)
-            let a_constant = |g| {
-                let row = self.table.whether_it_waits_or_not(g);
-                let blocks = row.module.blocks.iter().map(|b| b.2 as usize).sum();
-                row.telescope.iter().skip(blocks).all(Option::is_some)
-            };
+            // (what warns of a misread pattern has refused the group: [`Self::patterns_misread`])
             let always = (declared.patterns_read.iter())
-                .filter(|p| p.always && p.of_a_constant.is_none_or(a_constant));
+                .filter(|p| p.always && !crate::report::is_a_warning(&p.said));
             // (one warning for each place: the first)
             let new = |note: &Note| {
                 let new = !warned_at.contains(&note.at);

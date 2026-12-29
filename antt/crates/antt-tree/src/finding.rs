@@ -842,7 +842,7 @@ macro_rules! holds {
 }
 
 holds! {
-    nothing: u32, u64, bool, &'static str, str, Place, Said, Limit, Meets, KernelKind;
+    nothing: u32, u64, bool, &'static str, str, Place, Said, Limit, Meets, KernelKind, Var, crate::ids::Sort;
     within: Option, Vec;
     Shown, it, f => f(Held::Shown(*it));
     Stopped, it, f => { it.comparing.each(f); it.computing.map(|it| (it.0, it.1)).each(f) };

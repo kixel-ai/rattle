@@ -4123,24 +4123,34 @@ impl<'a> Elab<'a> {
         }
     }
 
-    /// Warns of a pattern's variable at this data type, if its name calls for that.
-    fn warns_at_a_data_type(&mut self, tok: TokIx, sort: SortRef, bound_in: BoundIn) {
+    /// What is said of a pattern's variable at this data type, whose name may have been meant for a constructor.
+    pub(super) fn said_at_a_data_type(
+        &self,
+        tok: TokIx,
+        sort: SortRef,
+        bound_in: BoundIn,
+    ) -> String {
         let in_a_match = matches!(bound_in, BoundIn::AMatch);
-        match self.constructor_of_the_sort_like(tok, sort, in_a_match) {
-            Some(like) => self.warns_of_a_variable(None, tok, like, bound_in),
-            None if in_a_match => self.a_capital_binds_at(tok, sort),
-            None => {}
-        }
+        let said = match self.constructor_of_the_sort_like(tok, sort, in_a_match) {
+            Some(like) => self.said_of_a_variable(tok, like, bound_in),
+            None => self.said_of_a_capital(tok, sort),
+        };
+        said.unwrap_or_else(|| {
+            let name = crate::names::shown(self.text(tok));
+            format!(
+                "{}`{name}` matches everything here",
+                crate::report::LIKE_A_CONSTRUCTOR_NOTE
+            )
+        })
     }
 
-    /// The warning at `tok`, by what [`Self::constructor_spelled_like`] found.
-    fn warns_of_a_variable(
-        &mut self,
-        cx: Option<&Cx>,
+    /// The same, by what [`Self::constructor_spelled_like`] found.
+    fn said_of_a_variable(
+        &self,
         tok: TokIx,
         (sort, near, c): (SortRef, Option<String>, GlobalId),
         bound_in: BoundIn,
-    ) {
+    ) -> Option<String> {
         let name = self.text(tok);
         let written = || {
             crate::elab::shows::matches_sem::forms::constructor_to_write(
@@ -4150,11 +4160,9 @@ impl<'a> Elab<'a> {
             )
         };
         // (the type as it can be written at this place: the advice is to write the constructor behind it)
-        let Some(data) = self.data_read(sort.data) else {
-            return;
-        };
-        let ty = self.stated(cx, &data.sorts[sort.sort as usize].name);
-        let note = match bound_in {
+        let data = self.data_read(sort.data)?;
+        let ty = self.stated(None, &data.sorts[sort.sort as usize].name);
+        Some(match bound_in {
             _ if let Some(near) = near => crate::report::near_a_constructor_note(
                 name,
                 ty.as_str(),
@@ -4172,25 +4180,15 @@ impl<'a> Elab<'a> {
             BoundIn::ATupleOfNames => {
                 crate::report::like_a_constructor_note_in_a_tuple(name, ty.as_str())
             }
-        };
-        let at = self.name_at(tok).span;
-        self.note_once(Note::new(at, NoteKind::VariableLikeAConstructor, note));
+        })
     }
 
-    /// Warns of an unused variable of two characters or more that begins with a Latin capital, if every constructor of its type does too and one has no explicit field.
-    fn a_capital_binds_at(&mut self, tok: TokIx, sort: SortRef) {
-        let (name, directory) = (self.text(tok), self.seen.directory());
-        if name.starts_with(|c: char| c.is_ascii_uppercase())
-            && self.toks.generated(tok).is_none_or(|(_, made)| made.given)
-            && (directory.global_of_sort(sort)).is_some_and(|row| directory.all_capitals(row, name))
-            && self.may_be_a_misspelling(tok)
-            && let Some(data) = self.data_read(sort.data)
-        {
-            let ty = self.stated(None, &data.sorts[sort.sort as usize].name);
-            let note = crate::report::capital_as_a_constructor_note(name, ty.as_str());
-            let at = self.name_at(tok).span;
-            self.note_once(Note::new(at, NoteKind::VariableLikeAConstructor, note));
-        }
+    /// The same of an unused variable of two characters or more that begins with a Latin capital, if every constructor of its type does too and one has no explicit field.
+    fn said_of_a_capital(&self, tok: TokIx, sort: SortRef) -> Option<String> {
+        let data = self.data_read(sort.data)?;
+        let ty = self.stated(None, &data.sorts[sort.sort as usize].name);
+        let name = self.text(tok);
+        Some(crate::report::capital_as_a_constructor_note(name, ty.as_str()))
     }
 
     /// The data type, the constructor's name if it is only near (asked only if `or_near`), and the constructor.
@@ -4225,20 +4223,8 @@ impl<'a> Elab<'a> {
 
     /// Whether the pattern's variable `tok` may have been meant as a constructor of another spelling.
     fn may_be_a_misspelling(&self, tok: TokIx) -> bool {
-        // (in `{x}`, short for `{x = x}`, the name is the signature's, so it is no misspelling)
-        use crate::token::{Rw, TokKind as K};
-        let name = self.text(tok);
-        let a_pun = match self.toks.toks.get(..tok.ix()).unwrap_or_default() {
-            [.., open, label, eq] if eq.kind == K::Rw(Rw::Eq) => {
-                open.kind.opens_bracket()
-                    && self.text(TokIx(tok.0 - 2)) == name
-                    && label.kind == K::Name
-            }
-            [.., open] => matches!(open.kind, K::LBrace | K::LInstance),
-            [] => false,
-        };
         // (a variable that the text goes on to use was meant as one: `zeros`, `zero'`)
-        !a_pun
+        !self.toks.is_a_pun(self.src, tok)
             && !([&self.ast].into_iter().chain(&self.where_arenas))
                 .chain(&self.arenas)
                 .any(|ast| ast.names_the_variable(self.binder_id(tok)))

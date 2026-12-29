@@ -457,7 +457,7 @@ fn once(
     let whole = |el: &mut El| {
         el.root(&mut made)?;
         if !guessing {
-            el.look_at_patterns()?;
+            el.no_pattern_is_misread()?;
         }
         match guessing && made.unsolved.is_empty() {
             true => el.guesses_are_typed(),

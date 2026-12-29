@@ -298,6 +298,7 @@ mod common {
                 slot: self.scope.len() as u32,
                 origin: s::Origin::Written,
                 instance: false,
+                pun: false,
             });
             self.scope.push((text, x));
             x

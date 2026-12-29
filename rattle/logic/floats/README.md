@@ -17,7 +17,7 @@ Floating-point values as rationals and Dedekind reals, rounding error bounds, ce
 
 The tracking, code, report, and proof modules expose a `For fmt` namespace. Use `binary32` for `f32` kernels and `binary64` for `f64` kernels. The original top-level names remain binary64 aliases, so existing proofs keep their imports and statements. For example, a binary32 literal can be built with `RattleFloats.Code.For binary32.lit`, executed with `RattleFloats.Tracking.For binary32.run`, and checked with `RattleFloats.Proofs.Tracking.For binary32.accurate`. Bounds account for binary32's 24-bit precision, `2^-149` underflow step, and the `2^124` safe operation range.
 
-The direct API smoke tests live in `logic/floats/tests`. They check a concrete binary32 tracked program and the legacy binary64 compatibility path.
+`logic/floats/tests` checks binary32 programs (error-free sums and products, Horner schemes, the underflow and overflow edges) and the binary64 names. `tests/programs/f32_tracking` proves a Rattle function's error bound this way.
 
 ## Reflective solvers (`Solve.Rat` and `Solve.Real`)
 

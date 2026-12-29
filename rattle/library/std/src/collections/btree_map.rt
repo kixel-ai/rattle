@@ -692,6 +692,7 @@ impl<K: Drop, V: Drop> Iterator for IntoIter<K, V> {
 
     ghost next_gives = { specs.iter.Lifted (specs.counted.WhileExact specs.iter.YieldsFirst) };
     ghost remaining = { specs.counted.from_first };
+    ghost size_hint_gives = { λ it hint. hint ≡ (it.len, Some it.len) };
 
     #[inline(always)]
     fn next(&mut self) -> Option<(K, V)> {

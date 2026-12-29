@@ -4,12 +4,11 @@
 //! Refuses an `asm fn` whose reference may do more than give its answer, since its machine code doesn't.
 
 use base::ItemId;
-use codegen::Named;
+use codegen::{Named, Unit};
 use mir::{
     AllStatements, Declaration, FunctionRef, Intrinsic, PackedDeclaration, PackedFunction, Rvalue,
     Statement,
 };
-use prover::Verdict;
 use std::collections::{HashMap, HashSet};
 
 type Functions<'a> = HashMap<ItemId, &'a Named<PackedFunction>>;
@@ -17,15 +16,15 @@ type Functions<'a> = HashMap<ItemId, &'a Named<PackedFunction>>;
 type Declarations<'a> = HashMap<ItemId, &'a Named<PackedDeclaration>>;
 
 #[never_panics]
-pub fn check_references(verdict: &Verdict) -> Result<(), String> {
-    let references = verdict.references().functions();
+pub fn check_references(crates: &[Unit], bodies: &Unit) -> Result<(), String> {
+    let references = bodies.functions();
     if references.is_empty() {
         return Ok(());
     }
 
     let (mut functions, mut declarations) = (HashMap::new(), HashMap::new());
     add_all(references, &mut functions);
-    'crates: for unit in verdict.crates() {
+    'crates: for unit in crates {
         add_all(unit.functions(), &mut functions);
         add_all(unit.declarations(), &mut declarations);
     }

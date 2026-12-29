@@ -1,4 +1,41 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
+from RattleGenerated.Prelude use ThisTarget
+mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+from Rattle.core.specs.Lemmas.Text.Utf8 use encode_length
+from Rattle.core.specs.Numbers.FloatText use binary32, binary64, float_of
+use Rattle.text.crate.needs {𝓁} as needs
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+from std.List use [], ◌∷◌
+from std.Logic use inl, inr
+from std.Option use none
+from std.Path use refl, ◌≡◌
+
+empty : float_of binary32 [] ≡ none
+unfolding float_of
+empty = refl
+
+invalid : float_of binary64 [ 0x21 ] ≡ none
+unfolding float_of
+invalid = refl
+
+pub empty_float-returns : needs.empty_float-returns-goal
+empty_float-returns it = elim it.match-parse.branch [
+  | inl way ↦ absurd (cc only ((it.parse.ensures.value _).0 way.in-Ok.is, empty))
+  | inr way ↦ grind only (it.parse.ensures.rejects _ way.in-Err.is, way.kind.ensures.value,
+      way.eq.ensures.value, way.value-is)
+]
+
+pub invalid_float-returns : needs.invalid_float-returns-goal
+invalid_float-returns it = elim it.match-parse.branch [
+  | inl way ↦ absurd (cc only ((it.parse.ensures.value _).0 way.in-Ok.is, invalid))
+  | inr way ↦ grind only (it.parse.ensures.rejects _ way.in-Err.is, way.kind.ensures.value,
+      way.eq.ensures.value, way.value-is)
+]
+
+pub empty_char-returns : needs.empty_char-returns-goal
+empty_char-returns it = elim it.match-parse.branch [
+  | inl way ↦ grind only ((it.parse.ensures.value _).0 way.in-Ok.is, encode_length way.in-Ok.field-0, way.value-is)
+  | inr way ↦ cc only (it.parse.ensures.rejects _ way.in-Err.is, way.was_empty.ensures.value, way.value-is)
+]

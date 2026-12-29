@@ -28,7 +28,7 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ unify license-stripped hashing
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/44
+- [#44](https://github.com/kixel-ai/rattle/issues/44)
 
 ## Related
 

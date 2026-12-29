@@ -86,6 +86,7 @@ options:
                             (default: 100 KiB)
   --threads COUNT           how many threads to use (default: 1, or for build, up to one per processor)
   --seed NUMBER             what decides the interpret step's choices, such as its schedule (default: 0)
+  --unreliable              simulate short or interrupted IO and failed maps and spawns in interpret
 
 options of build, object and verdict, which by default make a dev build. That specializes generic
 code, inlines small functions and allocates registers, and compiles quickly:
@@ -141,7 +142,7 @@ options of link and verdict:
   --stack-size BYTES   the stack size to use when `ulimit -s` is too large (default: 8 MiB)
   --table-space BYTES  room for the tables that generic code builds (default: 256 MiB)
 
-option of theorem, and of verdict with no --image:
+option of theorem and verdict:
   --processor NAME  x86-64-v3 (default) or x86-64-v4+vbmi2+vnni+vpopcntdq, which needs VBMI
                     too. A theorem has the code of each `asm fn` that runs on it, and a verdict
                     with such code holds only on it
@@ -238,6 +239,7 @@ pub struct Arguments<'a> {
     /// If it isn't antt's own default.
     pub proof_steps: Option<u64>,
     pub seed: Option<u64>,
+    pub is_unreliable: bool,
 }
 
 impl<'a> Arguments<'a> {
@@ -295,6 +297,7 @@ impl<'a> Arguments<'a> {
             threads: None,
             proof_steps: None,
             seed: None,
+            is_unreliable: false,
         };
 
         let mut allows_unproved = false;
@@ -322,6 +325,8 @@ impl<'a> Arguments<'a> {
                 arguments.writes_mir = true;
             } else if word.as_str() == "--whole-program" {
                 arguments.is_whole_program = true;
+            } else if word.as_str() == "--unreliable" {
+                arguments.is_unreliable = true;
             } else if word.as_str() == "--notes" {
                 arguments.asks_for_notes = true;
             } else if word.as_str() == "--trial" {
@@ -354,6 +359,9 @@ impl<'a> Arguments<'a> {
         }
         if arguments.seed.is_some() && !matches!(arguments.step, Step::Interpret) {
             return Err(String::from("error: only `interpret` takes `--seed`"));
+        }
+        if arguments.is_unreliable && !matches!(arguments.step, Step::Interpret) {
+            return Err(String::from("error: only `interpret` takes `--unreliable`"));
         }
         arguments.check_image()?;
         arguments.check_processor()?;
@@ -446,10 +454,10 @@ impl<'a> Arguments<'a> {
     }
 
     fn check_processor(&self) -> Result<(), String> {
-        let is_used = matches!(self.step, Step::Theorem | Step::Verdict) && self.image.is_none();
+        let is_used = matches!(self.step, Step::Theorem | Step::Verdict);
         if self.uses_avx512 && !is_used {
             return Err(String::from(
-                "error: only `theorem`, and `verdict` with no `--image`, take this `--processor`",
+                "error: only `theorem` and `verdict` take this `--processor`",
             ));
         }
         Ok(())

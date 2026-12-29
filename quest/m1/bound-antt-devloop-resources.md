@@ -22,7 +22,6 @@ Non-goals: removing any check, audit build, or test from `antt/devloop.sh`, alte
 ## Related
 
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - sibling build-system memory guardrails for `rattle/`
-- [Unify Miri cache-key hashing across antt/devloop.sh and miri.sh](/quest/m1/unify-antt-miri-keys.md) - sibling quest touching `antt/devloop.sh`
 
 ## Hosts
 

@@ -384,38 +384,8 @@ echo "== antt-appendvec, antt-judge's raw.rs and the proved kernel's heaps (unsa
 # the compiler's version), and a change to any of them without a new record fails here. The record
 # is a claim by whoever ran the script: this checks it for staleness and cannot check it for
 # truth — a tripwire against an unchecked change arriving.
-# (each taken on its own, and the key required to look like one: were both files missing, two
-# empty strings would otherwise compare equal)
-# (the key is of a file without the license lines and the blank line at its top, or behind its `#!` line; under third_party these are its source's)
-below_the_license() {
-  [[ $# -gt 0 ]] || { command sha256sum; return; }
-  local it
-  for it; do
-    echo "$(sed -E '1,2{/^(\/\/|#) Copyright /{N;N;/\n(\/\/|#) SPDX-[^\n]*\n$/d}}' "$it" \
-      | sed -zE 's~^(#![^\n]*\n)?((//|#)( [^\n]*)?\n)*(//|#) Modified by (Anthropic|Kixel)[^\n]*\n((//|#) See NOTICE[^\n]*\n)?\n~\1~' | command sha256sum | cut -d' ' -f1)  $it"
-  done
-}
-for crate in crates/antt-appendvec kernels/judge kernels/proved; do
-  MIRI_KEY=$(
-    # shellcheck disable=SC2120,SC2317 # miri.sh calls it
-    sha256sum() { below_the_license "$@"; }
-    # shellcheck disable=SC2317 # as above
-    xargs() { local it; while IFS= read -r -d '' it; do below_the_license "$it"; done; }
-    export -f sha256sum xargs below_the_license
-    bash "$crate/miri.sh" key
-  ) || MIRI_KEY=""
-  MIRI_RECORD=$(head -n 1 "$crate/miri-checked") || MIRI_RECORD=""
-  if [[ ! "$MIRI_KEY" =~ ^[0-9a-f]{64}$ || "$MIRI_KEY" != "$MIRI_RECORD" ]]; then
-    echo "THE MIRI RECORD IS STALE — $crate/miri-checked, the record of the last Miri run over that crate, no longer matches this tree."
-    echo "It covers: every file under crates/antt-appendvec but what Bazel alone reads (of antt-judge: src/raw.rs, its tests and miri.sh; of antt-proved: what its miri.sh names); the edition, the [profile.*] settings and the libc entry in Cargo.toml; libc's version in Cargo.lock; the compiler's version (rustc --version)."
-    echo "If your change touches none of these, nothing is wrong with your change: the toolchain has moved since the record was made."
-    echo "The remedy is the same either way. On a Linux machine whose toolchain has Miri (crates/antt-appendvec/miri.sh says how to get it), run"
-    echo "    bash $crate/miri.sh"
-    echo "(about four minutes), and land the two-line $crate/miri-checked it rewrites: with your change if it touched any of the above, as a change of its own otherwise."
-    exit 1
-  fi
-  echo "   ok — $(sed -n 2p "$crate/miri-checked")"
-done
+bash tools/miri/self-test.sh
+bash tools/miri/check.sh
 
 echo "== antt-terms links antt-appendvec, and libc beneath it for mmap, and nothing else"
 # Normal and build edges at ANY depth: what is compiled into, or generates, the crate that admits items —

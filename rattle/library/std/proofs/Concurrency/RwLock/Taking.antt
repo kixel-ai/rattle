@@ -14,13 +14,13 @@ use Rattle.os.contracts {𝓁} as os_contracts
 from Rattle.os.specs.Guarded use lock_of, value_of
 from Rattle.os.specs.Lemmas.Lock.Basics {𝓁} use not_both
 from Rattle.os.specs.Semaphore.Whole {𝓁} use semaphore_at, to_enter, to_try_entering, tried_it
-use Rattle.std.contracts {𝓁} as contracts
+use Rattle.std.crate.contracts {𝓁} as contracts
 use Rattle.std.crate.contracts {𝓁} as private
 use Rattle.std.crate.goals {𝓁} as goals
 from Rattle.std.crate.proofs.Concurrency.Allocating {𝓁} use allocating_by
 from Rattle.std.crate.proofs.Concurrency.RwLock.Calls {𝓁} use entering
 from Rattle.std.crate.proofs.Concurrency.RwLock.Guards {𝓁} use
-    RwLockReadGuard, RwLockWriteGuard, numbers_for, reader_made, reader_type, writer_made,
+    RawReadGuard, RawWriteGuard, numbers_for, reader_made, reader_type, writer_made,
     writer_type
 from Rattle.std.crate.proofs.Concurrency.RwLock.Phases {𝓁} use
     fa_reader, fa_writer, reader_enters, writer_enters
@@ -85,17 +85,17 @@ calls_acquire reach =
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- ---- To read
 
-  pub sync-rw_lock-impl-RwLock-T-read-by_hand : goals.sync-rw_lock-impl-RwLock-T-read
-  sync-rw_lock-impl-RwLock-T-read-by_hand G B g uses _ _ =
-      let all = goals.sync-rw_lock-impl-RwLock-T-read-uses in
+  pub sync-rw_lock-impl-RwLock-T-take_read-by_hand : goals.sync-rw_lock-impl-RwLock-T-take_read
+  sync-rw_lock-impl-RwLock-T-take_read-by_hand G B g uses _ _ =
+      let all = goals.sync-rw_lock-impl-RwLock-T-take_read-uses in
       let has = use_among G B.callees all uses in
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it = the_rw_lock K (has contracts.sync-rw_lock-RwLock-ownership refl) refl in
-      let defines = has contracts.sync-rw_lock-guards-RwLockReadGuard-ownership refl in
+      let defines = has contracts.sync-rw_lock-guards-RawReadGuard-ownership refl in
       let T = g.T.name in
-      implementing_listed src.sync-rw_lock-impl-RwLock-T-read [ concrete_of T ]
-        contracts.sync-rw_lock-impl-RwLock-T-read-contract none B g K refl refl
+      implementing_listed src.sync-rw_lock-impl-RwLock-T-take_read [ concrete_of T ]
+        contracts.sync-rw_lock-impl-RwLock-T-take_read-contract none B g K refl refl
         λ permitted (a, _) τ t during suits. do
           let instance allocating = may_allocate B.wanted permitted refl
           let κ = a.ghost.0 0
@@ -143,20 +143,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [ "guard" ] refl (choosing _ m (with_clause λ _. refl))
 
-  pub sync-rw_lock-impl-RwLock-T-Leveled-read-by_hand :
-      goals.sync-rw_lock-impl-RwLock-T-Leveled-read
-  sync-rw_lock-impl-RwLock-T-Leveled-read-by_hand _ _ _ _ _ _ true =
+  pub sync-rw_lock-impl-RwLock-T-Leveled-take_read-by_hand :
+      goals.sync-rw_lock-impl-RwLock-T-Leveled-take_read
+  sync-rw_lock-impl-RwLock-T-Leveled-take_read-by_hand _ _ _ _ _ _ true =
       λ caller. absurd (not_both refl caller.suits.3)
-  sync-rw_lock-impl-RwLock-T-Leveled-read-by_hand G B g uses _ _ false =
-      let all = goals.sync-rw_lock-impl-RwLock-T-Leveled-read-uses in
+  sync-rw_lock-impl-RwLock-T-Leveled-take_read-by_hand G B g uses _ _ false =
+      let all = goals.sync-rw_lock-impl-RwLock-T-Leveled-take_read-uses in
       let has = use_among G B.callees all uses in
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it = the_rw_lock K (has contracts.sync-rw_lock-RwLock-ownership refl) refl in
-      let defines = has contracts.sync-rw_lock-guards-RwLockReadGuard-ownership refl in
+      let defines = has contracts.sync-rw_lock-guards-RawReadGuard-ownership refl in
       let T = g.T.name in
-      implementing_spec src.sync-rw_lock-impl-RwLock-T-Leveled-read [ concrete_of T ]
-        (usual_row contracts.sync-rw_lock-impl-RwLock-T-Leveled-read-locking B g) K refl refl
+      implementing_spec src.sync-rw_lock-impl-RwLock-T-Leveled-take_read [ concrete_of T ]
+        (usual_row contracts.sync-rw_lock-impl-RwLock-T-Leveled-take_read-locking B g) K refl refl
         λ caller arguments. do
           let a = caller.picked.0
           let t = caller.thread
@@ -229,21 +229,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                             (record { lower = record { is_owed = refl; level = refl } }, acquired))
                           ⨾ mono itself alone))))))
 
-  pub sync-rw_lock-impl-RwLock-T-try_read_guard-by_hand :
-      goals.sync-rw_lock-impl-RwLock-T-try_read_guard
-  sync-rw_lock-impl-RwLock-T-try_read_guard-by_hand G B g uses _ _ =
-      let all = goals.sync-rw_lock-impl-RwLock-T-try_read_guard-uses in
+  pub sync-rw_lock-impl-RwLock-T-try_take_read-by_hand :
+      goals.sync-rw_lock-impl-RwLock-T-try_take_read
+  sync-rw_lock-impl-RwLock-T-try_take_read-by_hand G B g uses _ _ =
+      let all = goals.sync-rw_lock-impl-RwLock-T-try_take_read-uses in
       let has = use_among G B.callees all uses in
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it = the_rw_lock K (has contracts.sync-rw_lock-RwLock-ownership refl) refl in
-      let defines = has contracts.sync-rw_lock-guards-RwLockReadGuard-ownership refl in
+      let defines = has contracts.sync-rw_lock-guards-RawReadGuard-ownership refl in
       let T = g.T.name in
       let options = has (fields_use option_type) refl in
       let callee = os_contracts.semaphore-try_acquire-contract in
       let rows = os_contracts.semaphore-try_acquire-rows in
-      implementing_listed src.sync-rw_lock-impl-RwLock-T-try_read_guard [ concrete_of T ]
-        private.sync-rw_lock-impl-RwLock-T-try_read_guard-contract none B g K refl refl
+      implementing_listed src.sync-rw_lock-impl-RwLock-T-try_take_read [ concrete_of T ]
+        private.sync-rw_lock-impl-RwLock-T-try_take_read-contract none B g K refl refl
         λ _ (a, _) τ t during suits. do
           let instance calm = entered B t suits
           let κ = a.ghost.0 0
@@ -262,7 +262,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           have [] [ "way" ] (reader_enters T c)
           addressing refl is_place
           past_copies refl
-          let Guard = RwLockReadGuard κ T
+          let Guard = RawReadGuard κ T
           let trying =
               the_row G B callee rows (record {})
                 (has (calls_rows lower_rank callee rows) refl) (tt, tt)
@@ -295,17 +295,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   -- ---- To write
 
-  pub sync-rw_lock-impl-RwLock-T-write-by_hand : goals.sync-rw_lock-impl-RwLock-T-write
-  sync-rw_lock-impl-RwLock-T-write-by_hand G B g uses _ _ =
-      let all = goals.sync-rw_lock-impl-RwLock-T-write-uses in
+  pub sync-rw_lock-impl-RwLock-T-take_write-by_hand : goals.sync-rw_lock-impl-RwLock-T-take_write
+  sync-rw_lock-impl-RwLock-T-take_write-by_hand G B g uses _ _ =
+      let all = goals.sync-rw_lock-impl-RwLock-T-take_write-uses in
       let has = use_among G B.callees all uses in
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it = the_rw_lock K (has contracts.sync-rw_lock-RwLock-ownership refl) refl in
-      let defines = has contracts.sync-rw_lock-guards-RwLockWriteGuard-ownership refl in
+      let defines = has contracts.sync-rw_lock-guards-RawWriteGuard-ownership refl in
       let T = g.T.name in
-      implementing_listed src.sync-rw_lock-impl-RwLock-T-write [ concrete_of T ]
-        contracts.sync-rw_lock-impl-RwLock-T-write-contract none B g K refl refl
+      implementing_listed src.sync-rw_lock-impl-RwLock-T-take_write [ concrete_of T ]
+        contracts.sync-rw_lock-impl-RwLock-T-take_write-contract none B g K refl refl
         λ permitted (a, _) τ t during suits. do
           let instance allocating = may_allocate B.wanted permitted refl
           let κ = a.ghost.0 0
@@ -354,20 +354,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [ "guard" ] refl (choosing _ m (with_clause λ _. refl))
 
-  pub sync-rw_lock-impl-RwLock-T-Leveled-write-by_hand :
-      goals.sync-rw_lock-impl-RwLock-T-Leveled-write
-  sync-rw_lock-impl-RwLock-T-Leveled-write-by_hand _ _ _ _ _ _ true =
+  pub sync-rw_lock-impl-RwLock-T-Leveled-take_write-by_hand :
+      goals.sync-rw_lock-impl-RwLock-T-Leveled-take_write
+  sync-rw_lock-impl-RwLock-T-Leveled-take_write-by_hand _ _ _ _ _ _ true =
       λ caller. absurd (not_both refl caller.suits.3)
-  sync-rw_lock-impl-RwLock-T-Leveled-write-by_hand G B g uses _ _ false =
-      let all = goals.sync-rw_lock-impl-RwLock-T-Leveled-write-uses in
+  sync-rw_lock-impl-RwLock-T-Leveled-take_write-by_hand G B g uses _ _ false =
+      let all = goals.sync-rw_lock-impl-RwLock-T-Leveled-take_write-uses in
       let has = use_among G B.callees all uses in
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it = the_rw_lock K (has contracts.sync-rw_lock-RwLock-ownership refl) refl in
-      let defines = has contracts.sync-rw_lock-guards-RwLockWriteGuard-ownership refl in
+      let defines = has contracts.sync-rw_lock-guards-RawWriteGuard-ownership refl in
       let T = g.T.name in
-      implementing_spec src.sync-rw_lock-impl-RwLock-T-Leveled-write [ concrete_of T ]
-        (usual_row contracts.sync-rw_lock-impl-RwLock-T-Leveled-write-locking B g) K refl refl
+      implementing_spec src.sync-rw_lock-impl-RwLock-T-Leveled-take_write [ concrete_of T ]
+        (usual_row contracts.sync-rw_lock-impl-RwLock-T-Leveled-take_write-locking B g) K refl refl
         λ caller arguments. do
           let a = caller.picked.0
           let t = caller.thread
@@ -440,21 +440,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                             (record { lower = record { is_owed = refl; level = refl } }, acquired))
                           ⨾ mono itself alone))))))
 
-  pub sync-rw_lock-impl-RwLock-T-try_write_guard-by_hand :
-      goals.sync-rw_lock-impl-RwLock-T-try_write_guard
-  sync-rw_lock-impl-RwLock-T-try_write_guard-by_hand G B g uses _ _ =
-      let all = goals.sync-rw_lock-impl-RwLock-T-try_write_guard-uses in
+  pub sync-rw_lock-impl-RwLock-T-try_take_write-by_hand :
+      goals.sync-rw_lock-impl-RwLock-T-try_take_write
+  sync-rw_lock-impl-RwLock-T-try_take_write-by_hand G B g uses _ _ =
+      let all = goals.sync-rw_lock-impl-RwLock-T-try_take_write-uses in
       let has = use_among G B.callees all uses in
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it = the_rw_lock K (has contracts.sync-rw_lock-RwLock-ownership refl) refl in
-      let defines = has contracts.sync-rw_lock-guards-RwLockWriteGuard-ownership refl in
+      let defines = has contracts.sync-rw_lock-guards-RawWriteGuard-ownership refl in
       let T = g.T.name in
       let options = has (fields_use option_type) refl in
       let callee = os_contracts.semaphore-try_acquire-contract in
       let rows = os_contracts.semaphore-try_acquire-rows in
-      implementing_listed src.sync-rw_lock-impl-RwLock-T-try_write_guard [ concrete_of T ]
-        private.sync-rw_lock-impl-RwLock-T-try_write_guard-contract none B g K refl refl
+      implementing_listed src.sync-rw_lock-impl-RwLock-T-try_take_write [ concrete_of T ]
+        private.sync-rw_lock-impl-RwLock-T-try_take_write-contract none B g K refl refl
         λ _ (a, _) τ t during suits. do
           let instance calm = entered B t suits
           let κ = a.ghost.0 0
@@ -473,7 +473,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           have [] [ "way" ] (writer_enters T c)
           addressing refl is_place
           past_copies refl
-          let Guard = RwLockWriteGuard κ T
+          let Guard = RawWriteGuard κ T
           let trying =
               the_row G B callee rows (record {})
                 (has (calls_rows lower_rank callee rows) refl) (tt, tt)

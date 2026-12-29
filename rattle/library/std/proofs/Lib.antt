@@ -44,7 +44,7 @@ pub from Rattle.std.crate.proofs.Concurrency.Threads {𝓁} use
     sync-arc-Arc-threads-by_hand, sync-arc-object-counts-Owner-threads-by_hand,
     sync-arc-object-counts-Observer-threads-by_hand, sync-arc-weak-Weak-threads-by_hand,
     sync-arc-counts-Observer-threads-by_hand, sync-mutex-Mutex-threads-by_hand,
-    sync-mutex-MutexGuard-threads-by_hand, thread-JoinHandle-threads-by_hand,
+    sync-mutex-RawGuard-threads-by_hand, thread-JoinHandle-threads-by_hand,
     thread-Joiner-threads-by_hand, thread-scoped-Scope-threads-by_hand,
     thread-scoped-deferred-Deferred-threads-by_hand
 pub from Rattle.std.crate.proofs.System.CStrings {𝓁} use
@@ -430,26 +430,26 @@ pub from Rattle.std.crate.proofs.System.Linux.Wrappers {𝓁} use
     os-linux-prctl_get_no_new_privs-by_hand, os-linux-prctl_get_no_new_privs-io-by_hand
 pub from Rattle.std.crate.proofs.System.Io.Start {𝓁} use io-start_for-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.RwLock.Taking {𝓁} use
-    sync-rw_lock-impl-RwLock-T-Leveled-read-by_hand,
-    sync-rw_lock-impl-RwLock-T-Leveled-write-by_hand, sync-rw_lock-impl-RwLock-T-read-by_hand,
-    sync-rw_lock-impl-RwLock-T-try_read_guard-by_hand,
-    sync-rw_lock-impl-RwLock-T-try_write_guard-by_hand, sync-rw_lock-impl-RwLock-T-write-by_hand
+    sync-rw_lock-impl-RwLock-T-Leveled-take_read-by_hand,
+    sync-rw_lock-impl-RwLock-T-Leveled-take_write-by_hand, sync-rw_lock-impl-RwLock-T-take_read-by_hand,
+    sync-rw_lock-impl-RwLock-T-try_take_read-by_hand,
+    sync-rw_lock-impl-RwLock-T-try_take_write-by_hand, sync-rw_lock-impl-RwLock-T-take_write-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.RwLock.Releasing {𝓁} use
-    sync-rw_lock-guards-impl-Deref-for-RwLockReadGuard-T-deref-by_hand,
-    sync-rw_lock-guards-impl-Deref-for-RwLockWriteGuard-T-deref-by_hand,
-    sync-rw_lock-guards-impl-RwLockWriteGuard-a-T-downgrade-by_hand,
-    sync-rw_lock-guards-impl-DerefMut-for-RwLockWriteGuard-T-deref_mut-by_hand,
-    sync-rw_lock-guards-impl-Drop-for-RwLockReadGuard-T-drop-by_hand,
-    sync-rw_lock-guards-impl-Drop-for-RwLockReadGuard-T-drop-releasing-by_hand,
-    sync-rw_lock-guards-impl-Drop-for-RwLockWriteGuard-T-drop-by_hand,
-    sync-rw_lock-guards-impl-Drop-for-RwLockWriteGuard-T-drop-releasing-by_hand
+    sync-rw_lock-guards-impl-Deref-for-RawReadGuard-T-deref-by_hand,
+    sync-rw_lock-guards-impl-Deref-for-RawWriteGuard-T-deref-by_hand,
+    sync-rw_lock-guards-impl-RawWriteGuard-a-T-downgrade-by_hand,
+    sync-rw_lock-guards-impl-DerefMut-for-RawWriteGuard-T-deref_mut-by_hand,
+    sync-rw_lock-guards-impl-Drop-for-RawReadGuard-T-drop-by_hand,
+    sync-rw_lock-guards-impl-Drop-for-RawReadGuard-T-drop-releasing-by_hand,
+    sync-rw_lock-guards-impl-Drop-for-RawWriteGuard-T-drop-by_hand,
+    sync-rw_lock-guards-impl-Drop-for-RawWriteGuard-T-drop-releasing-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.RwLock.Owned {𝓁} use
     sync-rw_lock-impl-Drop-for-RwLock-T-L-drop-by_hand,
     sync-rw_lock-impl-RwLock-T-L-get_mut-by_hand, sync-rw_lock-impl-RwLock-T-L-into_inner-by_hand,
     sync-rw_lock-impl-RwLock-T-Leveled-with_level-by_hand, sync-rw_lock-impl-RwLock-T-new-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.RwLock.Markers {𝓁} use
-    sync-rw_lock-RwLock-threads-by_hand, sync-rw_lock-guards-RwLockReadGuard-threads-by_hand,
-    sync-rw_lock-guards-RwLockWriteGuard-threads-by_hand
+    sync-rw_lock-RwLock-threads-by_hand, sync-rw_lock-guards-RawReadGuard-threads-by_hand,
+    sync-rw_lock-guards-RawWriteGuard-threads-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.Sync.PromiseThreads {𝓁} use
     sync-promise-Flag-threads-by_hand, sync-promise-Promise-threads-by_hand,
     sync-promise-Waiter-threads-by_hand
@@ -465,8 +465,8 @@ pub from Rattle.std.crate.proofs.Concurrency.RwLock.ObjectWriter {𝓁} use
     sync-rw_lock-object-impl-DerefUnsizedMut-a-for-RwLockWriteGuardDyn-b-D-deref_mut-by_hand,
     sync-rw_lock-object-impl-Drop-for-RwLockWriteGuardDyn-D-drop-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.Sync.Condvar {𝓁} use
-    sync-mutex-condvar-timed-impl-MutexGuard-T-wait_at_most-by_hand,
-    sync-mutex-impl-MutexGuard-T-wait-by_hand
+    sync-mutex-condvar-timed-impl-RawGuard-T-wait_at_most-by_hand,
+    sync-mutex-impl-RawGuard-T-wait-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.Sync.Promises {𝓁} use
     sync-promise-impl-Brand-B-with_level-by_hand, sync-promise-impl-Condvar-promise-by_hand,
     sync-promise-impl-Promise-B-notify_all-by_hand, sync-promise-impl-Waiter-B-split-by_hand,
@@ -482,7 +482,7 @@ pub from Rattle.std.crate.proofs.Concurrency.Sync.PromiseTypes {𝓁} use
 pub from Rattle.std.crate.proofs.Concurrency.Sync.Brands {𝓁} use sync-promise-with_brand-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.Sync.AtOnce {𝓁} use
     sync-mutex-at_once-impl-Mutex-T-L-get_mut-by_hand,
-    sync-mutex-at_once-impl-Mutex-T-try_guard-by_hand
+    sync-mutex-at_once-impl-Mutex-T-try_take-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.Sync.Futex {𝓁} use
     sync-futex-timed_wait-by_hand, sync-futex-wait-by_hand, sync-futex-wake_all-by_hand,
     sync-futex-wake_one-by_hand
@@ -498,15 +498,15 @@ pub from Rattle.std.crate.proofs.Concurrency.Sync.Visits use
 pub from Rattle.std.crate.proofs.Concurrency.Sync.MutexDrop {𝓁} use
     sync-mutex-impl-Drop-for-Mutex-T-L-drop-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.Sync.Mutex {𝓁} use
-    sync-mutex-impl-Deref-for-MutexGuard-T-deref-by_hand,
-    sync-mutex-impl-DerefMut-for-MutexGuard-T-deref_mut-by_hand,
-    sync-mutex-impl-Drop-for-MutexGuard-T-drop-by_hand,
-    sync-mutex-impl-Drop-for-MutexGuard-T-drop-releasing-by_hand,
-    sync-mutex-impl-Mutex-T-L-into_inner-by_hand, sync-mutex-impl-Mutex-T-Leveled-lock-by_hand,
-    sync-mutex-impl-Mutex-T-Leveled-with_level-by_hand, sync-mutex-impl-Mutex-T-lock-by_hand,
-    sync-mutex-impl-Mutex-T-new-by_hand, sync-mutex-impl-MutexGuard-T-unlock-by_hand
+    sync-mutex-impl-Deref-for-RawGuard-T-deref-by_hand,
+    sync-mutex-impl-DerefMut-for-RawGuard-T-deref_mut-by_hand,
+    sync-mutex-impl-Drop-for-RawGuard-T-drop-by_hand,
+    sync-mutex-impl-Drop-for-RawGuard-T-drop-releasing-by_hand,
+    sync-mutex-impl-Mutex-T-L-into_inner-by_hand, sync-mutex-impl-Mutex-T-Leveled-take-by_hand,
+    sync-mutex-impl-Mutex-T-Leveled-with_level-by_hand, sync-mutex-impl-Mutex-T-take-by_hand,
+    sync-mutex-impl-Mutex-T-new-by_hand, sync-mutex-impl-RawGuard-T-unlock-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.Sync.Relocking {𝓁} use
-    sync-mutex-impl-Mutex-T-relock-by_hand
+    sync-mutex-impl-Mutex-T-retake-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.Sync.Object {𝓁} use
     sync-mutex-object-guard-by_hand, sync-mutex-object-try_guard-by_hand,
     sync-mutex-object-impl-DerefUnsized-a-for-MutexGuardDyn-b-D-deref-by_hand,

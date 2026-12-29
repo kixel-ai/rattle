@@ -2,9 +2,11 @@
 
 mod at_once;
 mod condvar;
+mod guards;
 mod object;
 
 pub use condvar::{Condvar, Listener, WaitTimeoutResult};
+pub use guards::{LeveledMutexGuard, MutexGuard};
 pub use object::{MutexGuardDyn, RefMutex};
 use core::cell::UnsafeCell;
 use core::marker::{Owns, PhantomData};
@@ -79,12 +81,19 @@ impl<T> Mutex<T> {
 
     #[partial]
     pub fn lock(&self) -> MutexGuard<'_, T>
+        panics_only_if { ⊥ }
+    {
+        MutexGuard::new(self.take())
+    }
+
+    #[partial]
+    fn take(&self) -> RawGuard<'_, T>
         ensures { result.debt.is_owed ≡ false }
         panics_only_if { ⊥ }
     {
         let lock = &raw const self.lock as *mut RawLock;
         unsafe { lock::acquire(lock) };
-        MutexGuard {
+        RawGuard {
             lock,
             value: unsafe { &mut *(&raw const self.value as *mut T) },
         }
@@ -93,12 +102,19 @@ impl<T> Mutex<T> {
     /// `lock`, after a `Condvar`'s wait. It doesn't spin.
     #[partial]
     pub(crate) fn relock(&self) -> MutexGuard<'_, T>
+        panics_only_if { ⊥ }
+    {
+        MutexGuard::new(self.retake())
+    }
+
+    #[partial]
+    fn retake(&self) -> RawGuard<'_, T>
         ensures { result.debt.is_owed ≡ false }
         panics_only_if { ⊥ }
     {
         let lock = &raw const self.lock as *mut RawLock;
         unsafe { lock::reacquire(lock) };
-        MutexGuard {
+        RawGuard {
             lock,
             value: unsafe { &mut *(&raw const self.value as *mut T) },
         }
@@ -135,9 +151,23 @@ impl<T> Mutex<T, Leveled> {
                 }
         }
     {
+        LeveledMutexGuard::new(self.take())
+    }
+
+    #[partial]
+    fn take(&self) -> RawGuard<'_, T>
+        spec {
+            λ run. acquiring (λ _ _. specs.only_allocations) (λ guard. guard.debt)
+                (λ call self. specs.MayLock self.now call.lock_limit) run
+                λ _ self result. record {
+                    is_owed : result.debt.is_owed ≡ specs.mutex.is_some self.now;
+                    level : result.debt.level ≡ specs.mutex.level_or_zero self.now;
+                }
+        }
+    {
         let lock = &raw const self.lock as *mut RawLock;
         unsafe { lock::acquire(lock) };
-        LeveledMutexGuard {
+        RawGuard {
             lock,
             value: unsafe { &mut *(&raw const self.value as *mut T) },
         }
@@ -171,59 +201,21 @@ impl<T, L> Debug for Mutex<T, L> {
     }
 }
 
-#[dyn_form(MutexGuardDyn)]
-pub struct MutexGuard<'a, T> {
+/// A guard that says what its thread owes. `MutexGuard` and `LeveledMutexGuard` wrap it.
+struct RawGuard<'a, T> {
     lock: *mut RawLock,
     value: &'a mut T,
 }
 
-unsafe impl<'a, T> Owns for MutexGuard<'a, T> {
+unsafe impl<'a, T> Owns for RawGuard<'a, T> {
     ghost Value = { specs.mutex.Guard T };
     ghost decode = { specs.mutex.decode_guard T-decode };
     ghost definition = { specs.mutex.guard_definition Self-mir T-name lifetime-a };
 }
 
-unsafe impl<T: Sync> Sync for MutexGuard<'_, T> {}
+unsafe impl<T: Sync> Sync for RawGuard<'_, T> {}
 
-/// A guard from a leveled mutex is linear. It must be explicitly unlocked, so a generic
-/// `Drop` path cannot abandon the thread's wake-up debt.
-pub struct LeveledMutexGuard<'a, T> {
-    lock: *mut RawLock,
-    value: &'a mut T,
-}
-
-unsafe impl<'a, T> Owns for LeveledMutexGuard<'a, T> {
-    ghost Value = { specs.mutex.Guard T };
-    ghost decode = { specs.mutex.decode_guard T-decode };
-    ghost definition = { specs.mutex.guard_definition Self-mir T-name lifetime-a };
-}
-
-unsafe impl<T: Sync> Sync for LeveledMutexGuard<'_, T> {}
-
-impl<T> LeveledMutexGuard<'_, T> {
-    #[partial]
-    pub fn unlock(self)
-        spec { λ run. releasing (λ _ _. specs.only_allocations) (λ _ self. self.debt) run }
-    {
-        let lock = self.lock;
-        intrinsics::forget(self);
-        unsafe { lock::release(lock) }
-    }
-}
-
-impl<T> Deref for LeveledMutexGuard<'_, T> {
-    type Target = T;
-    ghost deref_gives = { λ guard target. target ≡ guard.value };
-    fn deref(&self) -> &T { self.value }
-}
-
-impl<T> DerefMut for LeveledMutexGuard<'_, T> {
-    ghost deref_mut_gives = { λ guard target. target ≡ guard.value };
-    ghost writes_back = { λ guard value after. after ≡ record guard { value = value } };
-    fn deref_mut(&mut self) -> &mut T { self.value }
-}
-
-impl<T> MutexGuard<'_, T> {
+impl<T> RawGuard<'_, T> {
     /// Unlocks the mutex, sleeps unless the word has another value by now, and locks it again.
     #[partial]
     fn wait(self, word: &AtomicU32, expected: u32) -> Self
@@ -238,9 +230,9 @@ impl<T> MutexGuard<'_, T> {
         self
     }
 
-    /// For a `Leveled` mutex. This pays the thread's debt. Locks may be released in any order.
+    /// This pays the thread's debt.
     #[partial]
-    pub fn unlock(self)
+    fn unlock(self)
         spec { λ run. releasing (λ _ _. specs.only_allocations) (λ _ self. self.debt) run }
     {
         let lock = self.lock;
@@ -249,8 +241,9 @@ impl<T> MutexGuard<'_, T> {
     }
 }
 
-/// This unlocks the mutex too. It pays no debt if it is reached through a bound, as by `drop(guard)`.
-impl<T> Drop for MutexGuard<'_, T> {
+/// This unlocks the mutex too, and pays the debt that the guard shows. It pays none if it is reached through a bound,
+/// which is why `LeveledMutexGuard` can't be dropped.
+impl<T> Drop for RawGuard<'_, T> {
     fn drop(&mut self)
         spec { λ run. releasing (λ _ _. specs.only_allocations) (λ _ self. self.debt) run }
     {
@@ -258,7 +251,7 @@ impl<T> Drop for MutexGuard<'_, T> {
     }
 }
 
-impl<T> Deref for MutexGuard<'_, T> {
+impl<T> Deref for RawGuard<'_, T> {
     type Target = T;
 
     ghost deref_gives = { λ guard target. target ≡ guard.value };
@@ -268,7 +261,7 @@ impl<T> Deref for MutexGuard<'_, T> {
     }
 }
 
-impl<T> DerefMut for MutexGuard<'_, T> {
+impl<T> DerefMut for RawGuard<'_, T> {
     ghost deref_mut_gives = { λ guard target. target ≡ guard.value };
     ghost writes_back = { λ guard value after. after ≡ record guard { value = value } };
 

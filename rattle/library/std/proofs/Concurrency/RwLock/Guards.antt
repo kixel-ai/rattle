@@ -78,7 +78,7 @@ from std.Option use some
 from std.Path use refl, subst, sym, ◌≡◌
 
 abbrev pub reader_head : TypeHead
-reader_head = types.sync-rw_lock-guards-RwLockReadGuard-head
+reader_head = types.sync-rw_lock-guards-RawReadGuard-head
 
 abbrev pub reader_arguments : Lifetime → Name → Name
 reader_arguments κ T = type_arguments reader_head [ concrete_of T ] [] [ region κ, T ]
@@ -86,11 +86,11 @@ reader_arguments κ T = type_arguments reader_head [ concrete_of T ] [] [ region
 abbrev pub reader_type : Name → Concrete
 reader_type T = applied_to reader_head (concrete_of T)
 
-abbrev pub RwLockReadGuard : Lifetime → Name → Name
-RwLockReadGuard κ T = item (reader_type T) reader_head.id (reader_arguments κ T)
+abbrev pub RawReadGuard : Lifetime → Name → Name
+RawReadGuard κ T = item (reader_type T) reader_head.id (reader_arguments κ T)
 
 abbrev pub writer_head : TypeHead
-writer_head = types.sync-rw_lock-guards-RwLockWriteGuard-head
+writer_head = types.sync-rw_lock-guards-RawWriteGuard-head
 
 abbrev pub writer_arguments : Lifetime → Name → Name
 writer_arguments κ T = type_arguments writer_head [ concrete_of T ] [] [ region κ, T ]
@@ -98,8 +98,8 @@ writer_arguments κ T = type_arguments writer_head [ concrete_of T ] [] [ region
 abbrev pub writer_type : Name → Concrete
 writer_type T = applied_to writer_head (concrete_of T)
 
-abbrev pub RwLockWriteGuard : Lifetime → Name → Name
-RwLockWriteGuard κ T = item (writer_type T) writer_head.id (writer_arguments κ T)
+abbrev pub RawWriteGuard : Lifetime → Name → Name
+RawWriteGuard κ T = item (writer_type T) writer_head.id (writer_arguments κ T)
 
 abbrev pub numbers_for : ⦃D : Declarations⦄ (mutex : ℕ) (lock : Pointer) → Hold → Model
 numbers_for mutex lock hold =
@@ -226,7 +226,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub look_reader : {α κ : Lifetime} (T : Name) (τ : Token) (m : Model) (p : Pointer)
         → τ.lifetime ⊑ α
         → α ⊑ κ
-        → shared (RwLockReadGuard κ T) α m p ∗ alive τ
+        → shared (RawReadGuard κ T) α m p ∗ alive τ
           ⇛ guard_view (reader_type T) T α m p ∗ alive τ
     look_reader {α} {κ} T τ m p lasts implied = look _ _ _ _ _ it _ lasts λ b γ.
         for_readers T κ T
@@ -255,7 +255,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             ∗ mean (is_semaphore s (by_weight T c))
             ∗ mean (fa_reader T c ⋆ fentered (its_count s) (hold, reader_load.extra))
           ⇛ exists λ x.
-            own (RwLockReadGuard κ T) (pair x (numbers_for mutex lock hold))
+            own (RawReadGuard κ T) (pair x (numbers_for mutex lock hold))
               (guard_value (reader_type T) lock c.value)
     reader_made κ T c lock names mutex hold = by do
       begin [ "included", "lock", "mine", "entered" ]
@@ -274,7 +274,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → included κ c.lifetime
             ∗ mean (fholding reader_load (held_in (right_of m)) lock T c)
             ∗ mean (freader_of T c (left_of m))
-          ⊢ own (RwLockReadGuard κ T) m (guard_value (reader_type T) lock c.value)
+          ⊢ own (RawReadGuard κ T) m (guard_value (reader_type T) lock c.value)
     reader_again κ T c lock m = by do
       from [ "included", "lock", "mine" ]
       (ν, γ) ← obtain "mine" itself
@@ -286,7 +286,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     pub reader_ends : (κ : Lifetime) (T : Name) (τ : Token) (m : Model) (v : Value)
         → τ.lifetime ⊑ κ
-        → own (RwLockReadGuard κ T) m v ∗ alive τ
+        → own (RawReadGuard κ T) m v ∗ alive τ
           ⇛ ready_to_leave reader_load κ (held_in (right_of m)) (reader_type T) v ∗ alive τ
     reader_ends κ T τ m v lasts = by do
       begin [ "guard", "alive" ]
@@ -302,7 +302,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (mono (choosing₁ _ U (choosing _ (c, lock, names, is_here, is) itself)) itself)
 
   mod _ (is_declared :
-        S.declarations.types reader_head.id ≡ some mir.sync-rw_lock-guards-RwLockReadGuard)
+        S.declarations.types reader_head.id ≡ some mir.sync-rw_lock-guards-RawReadGuard)
       (T : Name) (q : Share) (p lock value : Pointer) where
     abbrev pub reader_at : Assertion
     reader_at = points (reader_type T) q p (guard_value (reader_type T) lock value)
@@ -342,7 +342,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (sub_args sub_fixed (sub_args (sub_region longer) (sub_args sub_fixed sub_nothing))) =
         guard_shorter (writer_holds T) (writer_type T) T m v longer
 
-    pub is_writer : (κ : Lifetime) (T : Name) → IsGuard (writer_holds T) (RwLockWriteGuard κ T) T κ
+    pub is_writer : (κ : Lifetime) (T : Name) → IsGuard (writer_holds T) (RawWriteGuard κ T) T κ
     is_writer κ T = record {
       unpacks = λ m v. unpack _ _ _ it _ (writer_varies κ T m v);
       packs = λ m v.
@@ -367,7 +367,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub look_writer : {α κ : Lifetime} (T : Name) (τ : Token) (m : Model) (p : Pointer)
         → τ.lifetime ⊑ α
         → α ⊑ κ
-        → shared (RwLockWriteGuard κ T) α m p ∗ alive τ ⇛ guard_view (writer_type T) T α m p ∗ alive τ
+        → shared (RawWriteGuard κ T) α m p ∗ alive τ ⇛ guard_view (writer_type T) T α m p ∗ alive τ
     look_writer T τ m p lasts implied =
         look _ _ _ _ _ it _ lasts (each_writer_shares T m p lasts implied)
 
@@ -378,7 +378,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             ∗ mean (is_semaphore s (by_weight T c))
             ∗ mean (fa_writer T c ⋆ fentered (its_count s) (hold, writer_load.extra))
           ⇛ exists λ x.
-            own (RwLockWriteGuard κ T) (pair x (numbers_for mutex lock hold))
+            own (RawWriteGuard κ T) (pair x (numbers_for mutex lock hold))
               (guard_value (writer_type T) lock c.value)
     writer_made κ T c lock names mutex hold = by do
       begin [ "included", "lock", "mine", "entered" ]
@@ -395,7 +395,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     pub writer_ends : (κ : Lifetime) (T : Name) (τ : Token) (m : Model) (v : Value)
         → τ.lifetime ⊑ κ
-        → own (RwLockWriteGuard κ T) m v ∗ alive τ
+        → own (RawWriteGuard κ T) m v ∗ alive τ
           ⇛ ready_to_leave writer_load κ (held_in (right_of m)) (writer_type T) v ∗ alive τ
     writer_ends κ T τ m v lasts = by do
       begin [ "guard", "alive" ]
@@ -418,7 +418,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (mono (choosing₁ _ T (choosing _ (c, lock, names, is_here, is) itself)) itself)
 
   mod _ (is_declared :
-        S.declarations.types writer_head.id ≡ some mir.sync-rw_lock-guards-RwLockWriteGuard)
+        S.declarations.types writer_head.id ≡ some mir.sync-rw_lock-guards-RawWriteGuard)
       (T : Name) (q : Share) (p lock value : Pointer) where
     abbrev pub writer_at : Assertion
     writer_at = points (writer_type T) q p (guard_value (writer_type T) lock value)

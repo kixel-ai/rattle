@@ -127,8 +127,8 @@ sync-mutex-Mutex-threads-by_hand D K a =
           (hlevel by_shape),
       hlevel (by_shape, in_parts))
 
-pub sync-mutex-MutexGuard-threads-by_hand : goals.sync-mutex-MutexGuard-threads
-sync-mutex-MutexGuard-threads-by_hand D K a =
+pub sync-mutex-RawGuard-threads-by_hand : goals.sync-mutex-RawGuard-threads
+sync-mutex-RawGuard-threads-by_hand D K a =
     let instance declarations = D in
     (hlevel by_shape, hlevel by_shape,
       λ is_sync sends m _ _.
@@ -139,7 +139,7 @@ sync-mutex-MutexGuard-threads-by_hand D K a =
                 in_both _ _
                   (in_lock {K = K}
                     (lock_at (raw_level (held_in (right_of m)).mutex) z.lower.0 z.lower.2 y.lower.0)
-                    (guarded (parameter_in types.sync-mutex-MutexGuard-head a 1) z.lower.0 z.lower.1
+                    (guarded (parameter_in types.sync-mutex-RawGuard-head a 1) z.lower.0 z.lower.1
                       z.lower.3)
                     (hlevel by_shape))
                   (hlevel (by_shape, in_parts)))))

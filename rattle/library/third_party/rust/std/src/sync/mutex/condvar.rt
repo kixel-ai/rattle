@@ -26,16 +26,14 @@ impl Condvar {
 
     /// Unlocks the mutex until the next notice. It may return sooner, so call it in a loop.
     ///
-    /// The mutex must have no level, since locking it again would be a new debt. With a level, use `listen`.
+    /// A `Leveled` mutex can't be waited for like this, since locking it again would be a new debt. Use `listen`.
     #[partial]
     pub fn wait<'a, T>(&self, guard: MutexGuard<'a, T>) -> MutexGuard<'a, T>
-        requires { guard.debt.is_owed ≡ false }
-        ensures { result.debt.is_owed ≡ false }
         panics_only_if { ⊥ }
     {
         // A notice that follows the unlock changes the count, so the wait can't miss it.
         let seen = self.notices.load(Ordering::Acquire);
-        guard.wait(&self.notices, seen)
+        MutexGuard::new(guard.into_raw().wait(&self.notices, seen))
     }
 
     #[partial]
@@ -47,8 +45,6 @@ impl Condvar {
     ) -> MutexGuard<'a, T>
     where
         F: FnMut(&mut T) -> bool + Unconditional + Drop,
-        requires { guard.debt.is_owed ≡ false }
-        ensures { result.debt.is_owed ≡ false }
     {
         while condition(&mut *guard) {
             guard = self.wait(guard);

@@ -119,7 +119,7 @@ pub(crate) struct Calling<'a> {
     pub(crate) passed_in_place: Option<(Variable<'a>, Place<'a>)>,
     pub(crate) described: CallLifetimes<'a>,
     pub(crate) call_ghosts: crate::callees::ghosts::Pick<'a>,
-    pub(crate) members_paths: Vec<(Binder<'a>, Expr<'a>)>,
+    pub(crate) members: Vec<(Binder<'a>, crate::ownership::values::Typed<'a>)>,
     pub(crate) picking: Vec<crate::callees::generic::Picking<'a>>,
     /// Kept from the last search, until `own_scope` is replaced.
     pub(crate) own_needs: Option<OwnNeeds<'a>>,
@@ -358,7 +358,7 @@ impl<'a> Builder<'a> {
                 passed_in_place: None,
                 described: CallLifetimes::new(&[]),
                 call_ghosts: crate::callees::ghosts::Pick::fixed(exprs.unit()),
-                members_paths: Vec::new(),
+                members: Vec::new(),
                 picking: Vec::new(),
                 own_needs: None,
                 own_taken: None,
@@ -560,7 +560,7 @@ impl<'a> Builder<'a> {
         self.declare_plain(
             "needs",
             Role::Abbreviation,
-            x.add(Node::UniverseAboveLevel(0)),
+            x.add(Node::UniverseAboveLevel(if self.has_members_apart() { 1 } else { 0 })),
             x.record(Braces::Declared, &goals),
         );
         if self.asked.goals.is_empty() {

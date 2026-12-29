@@ -66,12 +66,14 @@ Our backend only makes x86-64 code. Another one, such as rattle2's `mir2llvm` fo
 bootstrap/export-compiler-mir.sh OUTPUT [RATTLE]
 ```
 
+The bootstrap scripts probe the selected compiler's `object --help` output before compiling. A pre-change seed that does not know `--unproved` is used without that flag for stage 1. Stage 2 and later compilers require the flag for `mir`, `bodies` and `object`, so those stages pass it explicitly. This keeps a pre-change seed able to bootstrap the new tree while every newly emitted unproved artifact is marked as such.
+
 It compiles the same crates as stage 2, in the same order and with the same options, but with the step `mir` in place of `object`. The order comes from the `deps` in each `BUILD.bazel`. It writes some generated sources under `build/`, so don't run it beside `bootstrap.sh`. `OUTPUT` mustn't exist, and appears only once all of it is written:
 
 | File | Contents |
 |---|---|
 | `crates` | A line for each crate, after those of its dependencies: its name, its root module, and the names of its direct dependencies. The first is `core`, and the last is `rattle`, which has `main`. |
-| `NAME.mir` | The output of `rattle mir`: [a header](../compiler/cli/src/header.rt) that names the version of `RATTLE`, then a `(Unit, Foreign)`. The `Unit` is the crate's own functions and declarations. [`Foreign`](../compiler/backend/bodies/src/foreign.rt) is only names, with two for each of the crate's own foreign functions: the symbol that it is linked by, and that of its adapter in our backend. |
+| `NAME.mir` | The output of `rattle mir --unproved`, containing one crate's MIR and its foreign names. The whole-program `verdict --mir` format is separate. It carries a header kind (`proved-mir`, `conditional-mir` or `unproved-mir`) and an attestation for target/ABI, source options, axioms, foreign crossings and `asm fn` routines. External backends can inspect those fields before lowering. |
 | `NAME.interface`, `NAME.codegen-interface` | What a crate above this one is compiled against, as `--interface` and `--codegen-interface`. |
 | `antt.shims` | The output of `rattle shims` for `antt`, the one crate with an `extern "Rust"` block. It is Rust, with an `extern "C"` function for each import, whose symbol is the one in `antt.mir`'s `Foreign`. |
 | `SHA256SUMS` | The hashes of all the others. |

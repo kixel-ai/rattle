@@ -150,6 +150,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             success = 3;
             failure = 2;
             are_orders = (omega, omega);
+            is_allowed = refl;
           }
           have [ "pre" ] [ "flag" ]
               (first _ ⨾ first _ ⨾ ref_out ⦃B = G.runtime.builtins⦄ κ types.Latch-name _ _)
@@ -213,9 +214,23 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let c = concrete_of types.Latch-name
           let flag = concrete_of (core_types.sync-atomic-plain-Atomic-name (Scalar Ty.bool))
           let opening : Access =
-              record { action = swaps false; lifetime = κ; address = p; order = 3; is_order = omega }
+              record {
+                action = swaps false;
+                lifetime = κ;
+                address = p;
+                order = 3;
+                is_order = omega;
+                is_allowed = refl;
+              }
           let looking : Access =
-              record { action = loads; lifetime = κ; address = p; order = 0; is_order = omega }
+              record {
+                action = loads;
+                lifetime = κ;
+                address = p;
+                order = 0;
+                is_order = omega;
+                is_allowed = refl;
+              }
           have [ "pre" ] [ "flag", "prize" ] (
               mono (first _ ⨾ ref_out ⦃B = G.runtime.builtins⦄ κ types.Latch-name _ _) (second _))
           update [ "flag", "alive" ] [ "flag", "alive" ] (

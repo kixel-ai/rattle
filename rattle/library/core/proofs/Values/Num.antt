@@ -96,23 +96,6 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   -- ---- f64
 
-  pub num-impl-f64-sqrt-by_hand : goals.num-impl-f64-sqrt
-  num-impl-f64-sqrt-by_hand G B g _ _ _ =
-      implementing src.num-impl-f64-sqrt []
-        (goal_contract contracts.num-impl-f64-sqrt-contract none B g) nothing_known refl refl
-        λ _ _ _ _ _. do
-          typed ← typing 0 refl
-          is ← learn [ "pre" ] (first_scalar G _ _ _ _ _)
-          facts ← learn [ "pre" ] (second _ ⨾ asked_possible _)
-          let root =
-              roots (denotes_its_model (plain binary64) typed is)
-                (subst (λ b. T (not b)) (sym facts.1.0) tt)
-          past_copies refl
-          operating refl root.is
-          past_copies refl
-          returning refl
-          leaving [] refl (gives_scalar G _ _ _ λ _. record { lower = models_float root.denotes })
-
   pub num-impl-f64-abs-by_hand : goals.num-impl-f64-abs
   num-impl-f64-abs-by_hand G B g _ _ _ =
       implementing src.num-impl-f64-abs []

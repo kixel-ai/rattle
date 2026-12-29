@@ -6,6 +6,7 @@
 
 use crate::intrinsics::{addr, wrapping_sub};
 use crate::marker::Unconditional;
+use crate::panicking::abort;
 use crate::ptr;
 use super::{Atomic, Ordering};
 
@@ -115,6 +116,7 @@ impl<T> Atomic<*mut T> {
     {
         let order = match failure {
             Ordering::SeqCst => failure,
+            Ordering::Release | Ordering::AcqRel => abort("a load can't release"),
             _ => success,
         };
         let found = self.exchange(current, new, order);
@@ -174,6 +176,7 @@ macro_rules! bits {
             {
                 let order = match failure {
                     Ordering::SeqCst => failure,
+                    Ordering::Release | Ordering::AcqRel => abort("a load can't release"),
                     _ => success,
                 };
                 let found = self.exchange(current, new, order);

@@ -5,7 +5,8 @@
 
 use crate::intrinsics::{self, MaybeUninit, size_of};
 
-/// It panics if the two types' sizes differ, which only unproved code can see.
+/// The compiler refuses types of different sizes. In a function that is generic over them, it knows neither
+/// size, so unproved code panics there instead.
 #[inline]
 pub const unsafe fn transmute<From, To>(value: From) -> To
     ghost model: { specs.Model }

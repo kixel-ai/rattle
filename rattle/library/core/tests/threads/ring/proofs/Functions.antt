@@ -54,9 +54,18 @@ from std.List use [], ◌∷◌
 from std.Option use none
 from std.Path use refl, sym
 
-abbrev of_counter : Operation → Pointer → (order : ℕ) → order < 5 → Access
-of_counter action p order is_order =
-    record { action = action; lifetime = []; address = p; order = order; is_order = is_order }
+abbrev of_counter : (action : Operation) → Pointer → (order : ℕ)
+    → order < 5
+    → can_order (method_for action) order ≡ true
+    → Access
+of_counter action p order is_order allowed = record {
+  action = action;
+  lifetime = [];
+  address = p;
+  order = order;
+  is_order = is_order;
+  is_allowed = allowed;
+}
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub poll-by_hand : goals.poll
@@ -73,7 +82,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let K = passes x.T.name slot side
           let P = has_seen it.reader it.last
           let Q = polled x.T.name slot it side
-          let access = of_counter loads p 2 omega
+          let access = of_counter loads p 2 omega refl
           have [ "pre" ] [ "counter", "mine" ] (second _ ⨾ second _)
           is_place ← obtain "counter" itself
           addressing refl is_place
@@ -106,7 +115,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let n = as_number (first_value (other_values (other_values g.0.values)))
           let P = has_seen it.writer it.last ⋆ baton it ⋆ K
           let Q = λ (_ : ℕ). has_seen it.writer n
-          let access = of_counter (stores n) p 1 omega
+          let access = of_counter (stores n) p 1 omega refl
           typed ← typing 2 refl
           rewriting 2 refl (value_of_content (is_unsigned u32 refl) typed)
           have [ "pre" ] [ "arguments", "_", "counter", "seen", "baton", "slot" ] itself
@@ -147,7 +156,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let n = as_number (first_value (other_values (other_values g.0.values)))
           let P = has_seen it.writer it.last ⋆ baton it ⋆ K
           let Q = λ (_ : ℕ). has_seen it.writer n
-          let access = of_counter (stores n) p 1 omega
+          let access = of_counter (stores n) p 1 omega refl
           typed ← typing 2 refl
           rewriting 2 refl (value_of_content (is_unsigned u32 refl) typed)
           have [ "pre" ] [ "counter", "seen", "baton", "slot" ] (second _ ⨾ second _)

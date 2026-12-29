@@ -7,6 +7,7 @@
 use crate::cell::UnsafeCell;
 use crate::intrinsics;
 use crate::marker::Owns;
+use crate::panicking::abort;
 use super::Ordering;
 
 pub type AtomicBool = Atomic<bool>;
@@ -85,6 +86,7 @@ macro_rules! operations {
                 let word: *const $T = unsafe { intrinsics::retype(self) };
                 match order {
                     Ordering::SeqCst => unsafe { intrinsics::atomic_load_seq_cst(word) },
+                    Ordering::Release | Ordering::AcqRel => abort("a load can't release"),
                     _ => unsafe { intrinsics::atomic_load(word) },
                 }
             }
@@ -97,6 +99,7 @@ macro_rules! operations {
                 let word: *mut $T = unsafe { intrinsics::retype(self) };
                 match order {
                     Ordering::SeqCst => unsafe { intrinsics::atomic_store_seq_cst(word, value) },
+                    Ordering::Acquire | Ordering::AcqRel => abort("a store can't acquire"),
                     _ => unsafe { intrinsics::atomic_store(word, value) },
                 }
             }

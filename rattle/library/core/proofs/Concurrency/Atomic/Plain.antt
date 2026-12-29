@@ -8,6 +8,7 @@ mod Plain {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌<◌
 use Rattle.core.contracts {𝓁} as contracts
 use Rattle.core.crate.contracts {𝓁} as private
+from Rattle.core.crate.proofs.Concurrency.Atomic.Allowing {𝓁} use Allowed
 from Rattle.core.crate.proofs.Concurrency.Atomic.Code {𝓁} use
     as_order, code_for, last_type, ordering_type
 from Rattle.core.crate.proofs.Concurrency.Atomic.Rows {𝓁} use
@@ -17,7 +18,8 @@ from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Justifies
 use Rattle.core.crate.src
 use Rattle.core.mir
 from Rattle.core.specs.Threads.Atomic use
-    Access, Method, Operation, adds, exchanges, loads, stores, swaps
+    Access, Method, Operation, adds, can_load, can_order, can_store, exchanges, loads, method_for, stores,
+    swaps
 from Rattle.core.specs.Threads.AtomicWord use
     IsJustA, IsKind, Kind, booleans, only_field, pointers, signed
 from Rattle.core.specs.Lemmas.Threads.AtomicSharing {𝓁} use
@@ -29,7 +31,7 @@ from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
 from Rattle.core.specs.Lemmas.Written use fact_among
 use Rattle.core.types {𝓁} as types
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌-∗◌, ◌∗◌, ◌⊢◌
-from RattleAssertions.Quantifiers use exists, for_any
+from RattleAssertions.Quantifiers use exists, for_any, truth
 from RattleAssertions.Shares use whole
 from RattleContracts.Crate {𝓁} use Implements
 from RattleContracts.Steps use implementing
@@ -46,7 +48,7 @@ from RattleOwnership.Builtin {𝓁} use Mut, Ref, Scalar
 from RattleOwnership.Formula {𝓁} use Formula, fown, ftrue, ◌⋆◌
 from RattleOwnership.Formula.Binders use fobservation, fsome
 from RattleOwnership.Lifetime use Lifetime, meet
-from RattleOwnership.Meaning {𝓁} use own, place
+from RattleOwnership.Meaning {𝓁} use mean, own, place
 from RattleOwnership.Model use Model, left_of
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Observations.Observing use observed
@@ -57,7 +59,7 @@ from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use Defines
 from RattleOwnership.Values use
-    HasType, HasVariants, first_value, int_type, non_null_type, pointer_of, unit_type
+    HasType, HasVariants, first_value, int_type, non_null_type, other_values, pointer_of, unit_type
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Laws {𝓁} use lent_whole, points_lent, points_typed
 from RattleSep.Places.Offsets {𝓁} use first_field
@@ -73,7 +75,7 @@ from RattleSpecs.Forms.Picking {𝓁, 𝓁} use Contract
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     alone, along, applied, assuming, comm, first, forget, itself, mono, same, ◌⨾◌
 from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, picking
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, give, picking
 from RattleSpecs.Proofs.SepScript {𝓁} use
     by, entailed, exact as exactly, from, have, update, ◌>>=◌, ◌>>◌
 from RattleStatements.Goal {𝓁} use Budget
@@ -274,9 +276,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
 
 -- ---- The methods
 
-abbrev access : ⦃kind : Kind⦄ → Operation → Lifetime → (self : Value) (k : ℕ) → k < 5 → Access
-access action κ self k small =
-    record { action = action; lifetime = κ; address = pointer_of self; order = k; is_order = small }
+abbrev access : ⦃kind : Kind⦄ (action : Operation) → Lifetime → (self : Value) (k : ℕ) → k < 5
+    → can_order (method_for action) k ≡ true
+    → Access
+access action κ self k small allowed = record {
+  action = action;
+  lifetime = κ;
+  address = pointer_of self;
+  order = k;
+  is_order = small;
+  is_allowed = allowed;
+}
 
 -- Any kind of the right type will do, since nothing is said of the content.
 abbrev pub kind_for : Ty → Kind
@@ -349,13 +359,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
       → concrete_type S.declarations.target environment (last_type f.parameters)
         ≡ some ordering_type
       → it.known.types types.sync-atomic-Ordering-head.id ≡ some mir.sync-atomic-Ordering
+      → ((g : (u8_load B).Ghost) → mean ((load_contract rest clauses).pre g) ⊢ truth (Allowed can_load (first_value (other_values g.0.values))))
       → Implements (code_for Method.load ty f) arguments (row_of (load_contract rest clauses))
-  loading f arguments {rest} {clauses} found is_order has_orders =
+  loading f arguments {rest} {clauses} found is_order has_orders allows =
       let instance kind = its_kind in
       let c = load_contract rest clauses in
-      call_by_call (code_for Method.load ty f) arguments c λ g typed.
+      call_by_call (code_for Method.load ty f) arguments c
+        (λ g _. Allowed can_load (first_value (other_values g.0.values))) (λ g _. allows g) λ g typed allowed.
         let (k, small, is_k) = an_order has_orders typed.1.0 in
-        let a = access loads (c.during g) (first_value g.0.values) k small in
+        let a = access loads (c.during g) (first_value g.0.values) k small (allowed k is_k) in
         let call = a_method B a (c.pre g) λ _. ftrue in
         (call.arguments tt, call.post tt,
           λ i. [ (typed_raw (as_raw typed.0)).0 i, is_k i ],
@@ -380,14 +392,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
       → concrete_type S.declarations.target environment (last_type f.parameters)
         ≡ some ordering_type
       → it.known.types types.sync-atomic-Ordering-head.id ≡ some mir.sync-atomic-Ordering
+      → ((g : (u8_store B).Ghost) → mean ((store_contract rest clauses).pre g) ⊢ truth (Allowed can_store (first_value (other_values (other_values g.0.values)))))
       → Implements (code_for Method.store ty f) arguments (row_of (store_contract rest clauses))
-  storing f arguments {rest} {clauses} found is_order has_orders =
+  storing f arguments {rest} {clauses} found is_order has_orders allows =
       let instance kind = its_kind in
       let c = store_contract rest clauses in
-      call_by_call (code_for Method.store ty f) arguments c λ g typed.
+      call_by_call (code_for Method.store ty f) arguments c
+        (λ g _. Allowed can_store (first_value (other_values (other_values g.0.values)))) (λ g _. allows g) λ g typed allowed.
         let (new, is_new) = a_content typed.1.0 in
         let (k, small, is_k) = an_order has_orders typed.1.1.0 in
-        let a = access (stores new) (c.during g) (first_value g.0.values) k small in
+        let a = access (stores new) (c.during g) (first_value g.0.values) k small (allowed k is_k) in
         let call = a_method B a (c.pre g) λ _. ftrue in
         (call.arguments tt, call.post tt,
           λ i. [ (typed_raw (as_raw typed.0)).0 i, is_new i, is_k i ],
@@ -420,11 +434,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
   exchanging f arguments {rest} {clauses} found is_order has_orders =
       let instance kind = its_kind in
       let c = exchange_contract rest clauses in
-      call_by_call (code_for Method.exchange ty f) arguments c λ g typed.
+      call_by_call (code_for Method.exchange ty f) arguments c
+        (λ _ _. Unit {0}) (λ _ _. forget ⨾ give tt) λ g typed _.
         let (current, is_current) = a_content typed.1.0 in
         let (new, is_new) = a_content typed.1.1.0 in
         let (k, small, is_k) = an_order has_orders typed.1.1.1.0 in
-        let a = access (exchanges current new) (c.during g) (first_value g.0.values) k small in
+        let a = access (exchanges current new) (c.during g) (first_value g.0.values) k small refl in
         let call = a_method B a (c.pre g) λ _. ftrue in
         (call.arguments tt, call.post tt,
           λ i. [ (typed_raw (as_raw typed.0)).0 i, is_current i, is_new i, is_k i ],
@@ -454,10 +469,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
   swapping f arguments {rest} {clauses} found is_order has_orders =
       let instance kind = its_kind in
       let c = swap_contract rest clauses in
-      call_by_call (code_for Method.swap ty f) arguments c λ g typed.
+      call_by_call (code_for Method.swap ty f) arguments c
+        (λ _ _. Unit {0}) (λ _ _. forget ⨾ give tt) λ g typed _.
         let (new, is_new) = a_content typed.1.0 in
         let (k, small, is_k) = an_order has_orders typed.1.1.0 in
-        let a = access (swaps new) (c.during g) (first_value g.0.values) k small in
+        let a = access (swaps new) (c.during g) (first_value g.0.values) k small refl in
         let call = a_method B a (c.pre g) λ _. ftrue in
         (call.arguments tt, call.post tt,
           λ i. [ (typed_raw (as_raw typed.0)).0 i, is_new i, is_k i ],
@@ -478,10 +494,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
   adding {t} is_integer f arguments {rest} {clauses} found is_order has_orders =
       let instance kind = its_kind in
       let c = swap_contract rest clauses in
-      call_by_call (code_for Method.fetch_add ty f) arguments c λ g typed.
+      call_by_call (code_for Method.fetch_add ty f) arguments c
+        (λ _ _. Unit {0}) (λ _ _. forget ⨾ give tt) λ g typed _.
         let (amount, is_amount) = a_content typed.1.0 in
         let (k, small, is_k) = an_order has_orders typed.1.1.0 in
-        let a = access (adds amount) (c.during g) (first_value g.0.values) k small in
+        let a = access (adds amount) (c.during g) (first_value g.0.values) k small refl in
         let call = a_method B a (c.pre g) λ _. ftrue in
         (call.arguments tt, call.post tt,
           λ i. [ (typed_raw (as_raw typed.0)).0 i, is_amount i, is_k i ],

@@ -26,9 +26,13 @@ pub enum Ordering {
 pub fn fence(order: Ordering)
     requires { specs.atomic.IsFenceOrder order }
 {
-    if let Ordering::SeqCst = order {
+    match order {
         // In the memory model, a `SeqCst` swap at any address acts as a fence.
-        AtomicU32::new(0).swap(0, order);
+        Ordering::SeqCst => {
+            AtomicU32::new(0).swap(0, order);
+        }
+        Ordering::Relaxed => crate::panicking::abort("a relaxed fence orders nothing"),
+        _ => {}
     }
 }
 

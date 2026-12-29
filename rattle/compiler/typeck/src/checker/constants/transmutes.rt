@@ -1,0 +1,54 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! `transmute` between types of different sizes fails while compiling, as an overflow in a constant does.
+
+ghost { from Rattle.typeck.specs.Ids use Column, Grows, HasRun };
+
+use crate::checker::Checker;
+use crate::{Callee, Error, ExprKind, Run};
+use base::{ItemId, SmallVec, Span};
+use types::{Head, Scalar};
+use walk::Seen;
+
+impl Checker<'_> {
+    /// Types that depend on a parameter have no size yet, so `transmute` itself compares those.
+    pub(in crate::checker) fn check_transmutes(&mut self)
+        ensures { Grows self.old.cx self.new.cx }
+    {
+        let core = ItemId::root("core");
+        let transmute = core.child("mem").child("bytes").child("transmute");
+        let same_size = core.child("lang").child("same_size");
+        let mut index = 0;
+        while index < self.cx.len() {
+            let expr = self.cx.nth(index);
+            if let ExprKind::Call(Callee::Item(id, types), _) | ExprKind::Function(id, types) = self
+                .cx
+                .kind(expr)
+                && id == transmute
+                && !self.has_parameter(self.cx.types(types), &mut Seen::new())
+            {
+                self.compare_sizes(self.cx.span(expr), same_size, types);
+            }
+            index += 1;
+        }
+    }
+
+    /// Adds a static that nothing reads, whose value can't be computed if the sizes differ.
+    fn compare_sizes(&mut self, span: Span, same_size: ItemId, types: Run)
+        requires { HasRun self.old.cx Column.types types }
+        ensures { Grows self.old.cx self.new.cx }
+    {
+        let arguments = SmallVec::from_slice(self.cx.types(types));
+        if !self.cx.is_function(same_size)
+            || self.cx.item(same_size).generics().parameters().len() > arguments.as_slice().len()
+        {
+            return self.report(span, Error::MissingLangItem);
+        }
+        let callee = Callee::Item(same_size, self.cx.add_types(arguments.as_slice()));
+        let operands = self.cx.add_exprs(&[]);
+        let unit = self.cx.leaf(Head::Scalar(Scalar::Unit));
+        let call = self.cx.add(ExprKind::Call(callee, operands), unit, span);
+        self.cx.add_promoted(self.cx.own_id(), call);
+    }
+}

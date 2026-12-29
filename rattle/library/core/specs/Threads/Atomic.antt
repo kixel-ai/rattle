@@ -28,7 +28,7 @@ from RattleOwnership.Word use fseen
 from RattleSpecs.Forms.Picking use Contract, contract, row_of
 from RattleTriples.State.Messages use AtomicStep, messages_after, stored_by
 from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bool use Bool, cond, false, not, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -58,6 +58,19 @@ pub data Method : Type 0 where
 -- `SeqCst` is the last of `Ordering`'s five variants.
 abbrev pub is_seq_cst : (variant : ℕ) → Bool
 is_seq_cst order = eqb order 4
+
+-- A load can't release, and a store can't acquire. These say of a variant's number what `IsLoadOrder` and
+-- `IsStoreOrder` say of the variant.
+abbrev pub can_load : (variant : ℕ) → Bool
+can_load order = not (eqb order 1 || eqb order 3)
+
+abbrev pub can_store : (variant : ℕ) → Bool
+can_store order = not (eqb order 2 || eqb order 3)
+
+abbrev pub can_order : Method → (variant : ℕ) → Bool
+can_order load order = can_load order
+can_order store order = can_store order
+can_order _ _ = true
 
 abbrev pub contains {𝓁} : (self word : Value) → Formula {𝓁}
 contains self word = ftruth (only_field (only_field self) ≡ word)
@@ -191,6 +204,7 @@ mod _ ⦃kind : Kind⦄ where
     pub address : Pointer
     pub order : ℕ
     pub is_order : order < 5
+    pub is_allowed : can_order (method_for action) order ≡ true
 
   -- What is in an owner's MIR value.
   abbrev pub content_in : Value → Content
@@ -313,6 +327,8 @@ mod _ ⦃D : Declarations⦄ ⦃kind : Kind⦄ where
     pub success : ℕ
     pub failure : ℕ
     pub are_orders : success < 5 × failure < 5
+    -- A comparison that fails only loads.
+    pub is_allowed : can_load failure ≡ true
 
   -- `Ok` or `Err` of what it found.
   abbrev pub outcome : (result : Concrete) (expected old : Content) → Value

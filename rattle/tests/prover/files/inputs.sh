@@ -108,6 +108,7 @@ prove_app --env lib/B=2 --env lib/A=1 --feature lib/b --feature lib/a
 refused 'another value' 'made with another' prove_app --feature lib/a --feature lib/b --env lib/A=1 --env lib/B=3
 
 # So does whether a dependency has its tests.
+library 'pub fn status() -> u8 { 2 } #[test] fn holds() {}'
 prove_lib --tests
 refused 'a library with tests' 'made with another .* for .lib.' prove_app
 prove_app --test-crate lib

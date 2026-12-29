@@ -43,7 +43,7 @@ pub from native.List use lengths as default_tactic' > "$work/Lib.antt"
 proving_step $steps contracts app "${below[@]}" "$work/app.rt"
 proving_step $steps theorem app "${below[@]}" --contracts "$work/app.contracts" \
   --antt "Lib.antt=$work/Lib.antt" "$work/app.rt"
-proving_step $steps typing app "${below[@]}" "$work/app.theorem"
+proving_step $steps typing app --contracts "$work/lib.contracts" "$work/app.theorem"
 
 # verdict CRATE THEOREM...: links that program, whose note names the limit.
 verdict() {
@@ -102,10 +102,14 @@ verdict machine "$work/machine.theorem"
 echo 'pub fn same(x: u8) -> u8 { x }' > "$work/small.rt"
 small=("${below[@]}" "$work/small.rt")
 proving_step $steps contracts small "${small[@]}"
-told "under other limits" proving_step $((steps * 2)) theorem small "${small[@]}" --contracts "$work/small.contracts"
+told "run the logic step again" proving_step $((steps * 2)) theorem small "${small[@]}" --contracts "$work/small.contracts"
+unchecked() {
+  step "${@:2}" "${logic[@]}" --max-proof-steps "$1"
+}
+told "under other limits" unchecked $((steps * 2)) theorem small "${small[@]}" --contracts "$work/small.contracts"
 proving_step $steps theorem small "${small[@]}" --contracts "$work/small.contracts"
 
-told "step limit" proving_step 1 contracts small "${small[@]}"
+told "step limit" unchecked 1 contracts small "${small[@]}"
 for count in 0 10000000000000001; do
   told "has to be from 1 to" proving_step $count contracts small "${small[@]}"
 done

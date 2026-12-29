@@ -64,8 +64,8 @@ for library in code gathered items link private proofs src; do
   refused 'not found' prove_app --spec "Lib.antt=$work/specs.antt"
 done
 
-# A theorem that leaves out `main` gives no verdict, and the error says why.
+# Only a trial may leave out `main`, and that writes no theorem.
 echo 'fn other() {} fn main() -> u8 ensures { result ≡ 8 } { high::status() }' > "$work/app.rt"
 refused 'needs `--trial`' prove_app --only other
 prove_app --trial --only other
-refused 'in `Program`' proving_step verdict app "$work"/{lib,low,high,app}.theorem
+[[ ! -e $work/app.theorem ]]

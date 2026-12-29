@@ -186,9 +186,9 @@ def _run_step(ctx, step, arguments, inputs, other_outputs = [], extension = None
         actions_for(ctx).run_shell(
             command = """set -eu
 cache=%s
-chmod -R u+w "$cache" 2>/dev/null || true
-rm -rf "$cache"
-trap 'chmod -R u+w "$cache" 2>/dev/null || true; rm -rf "$cache"' EXIT
+/bin/chmod -R u+w "$cache" 2>/dev/null || true
+/bin/rm -rf "$cache"
+trap '/bin/chmod -R u+w "$cache" 2>/dev/null || true; /bin/rm -rf "$cache"' EXIT
 %s "$@"
 """ % (cache, shell.quote(compiler.path)),
             tools = [compiler],

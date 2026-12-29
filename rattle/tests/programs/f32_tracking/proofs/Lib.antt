@@ -3,5 +3,22 @@
 
 from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
-
+mod Quadratic
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+from Rattle.core.specs.Lemmas.Numbers.Elementary.OfExponentials use finite_no_nan
+from Rattle.core.specs.Numbers.F64 use NotNan
+from Rattle.f32_tracking.crate.needs use quadratic-returns-goal
+from Rattle.f32_tracking.crate.proofs.Quadratic use near, one
+from Rattle.f32_tracking.specs use IsNear
+from RattleFloats.Ieee use binary32, mul_add
+from std.Path use ap, subst, sym, ◌∙◌
+
+pub quadratic-returns {𝓁} : quadratic-returns-goal {𝓁}
+quadratic-returns known =
+    let x = known.args.x in
+    let (inner, outer, close) = near x known.requires.0 known.requires.1 in
+    let first = known.mul_add.ensures.number (finite_no_nan _ inner.0) in
+    let inside = ap (λ r. mul_add binary32 x r one) first in
+    let second =
+      known.mul_add-2.ensures.number (subst NotNan (sym inside) (finite_no_nan _ outer.0)) in
+    subst (λ r. IsNear r x) (sym (second ∙ inside)) (outer, close)

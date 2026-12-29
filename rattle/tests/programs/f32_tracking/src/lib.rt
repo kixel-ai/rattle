@@ -1,10 +1,13 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A small f32 contract exercises the binary32 floating-point path.
+//! An `f32` kernel whose rounding error `RattleFloats.Tracking.For binary32` bounds.
 
+/// `1 + x + x²` by Horner's rule, for `x` in `[-1, 1]`.
 #[total]
-pub fn fused() -> f32 {
-    let x: f32 = 1.0f32;
-    x.mul_add(x, 0.0f32)
+pub fn quadratic(x: f32) -> f32
+    requires { specs.IsSmall x }
+    ensures { specs.IsNear result x }
+{
+    x.mul_add(x.mul_add(1.0, 1.0), 1.0)
 }

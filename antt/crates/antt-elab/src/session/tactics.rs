@@ -12,7 +12,16 @@ use antt_tree::{Item, Tree};
 use std::cell::RefCell;
 
 /// The prelude's tactics that may make a last attempt.
-const TRY_AGAIN: [&str; 7] = ["rw", "rw⁻¹", "simp", "search", "grw", "cc", "omega"];
+const TRY_AGAIN: [&str; 8] = [
+    "rw",
+    "rw⁻¹",
+    "simp",
+    "search",
+    "choose_search",
+    "grw",
+    "cc",
+    "omega",
+];
 
 pub(super) struct Calls<'h> {
     /// with whether it is one of [`TRY_AGAIN`]
@@ -194,6 +203,10 @@ mod tests {
             ("assumption", Task, OfTheRest, "che", lists),
             ("cap", Cap, OfTheRest, "n", "S!"),
             ("cc", Task, Applied, "mhp", lists),
+            ("choose_assumption", Task, OfTheRest, "che", lists),
+            ("choose_grind", Task, OfTheRest, "ch", lists),
+            ("choose_grind_qf", Task, OfTheRest, "h", lists),
+            ("choose_search", Task, OfTheRest, "ch", lists),
             ("first_of", FirstOf, OfTheRest, "", "L"),
             ("grind", Task, OfTheRest, "ch", lists),
             ("grind_qf", Task, OfTheRest, "h", lists),

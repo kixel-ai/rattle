@@ -36,8 +36,8 @@ use antt_values::{
 };
 use hand::{Handed, Holes, Own};
 pub use plain::{
-    has_one_element_at_sight, holds_data, holds_types, is_a_statement_at_sight, is_plainly_data,
-    may_hold_data,
+    has_one_element_at_sight, holds_data, holds_types, is_a_statement_at_sight,
+    is_plainly_a_statement, is_plainly_data, may_hold_data,
 };
 use sight::Door;
 use std::cell::Cell;
@@ -357,13 +357,16 @@ struct Heard {
     notes: Range<u32>,
 }
 
-/// The answers to a group's tasks, by a hash of the call and the task. A second run takes them, but for tasks that asked something while
+/// The serialized call and task, shared between readings. Hashes only select a bucket.
+type TaskKey = (Rc<[u8]>, bool);
+
+/// The answers to a group's tasks, by the call and the task. A second run takes them, but for tasks that asked something while
 /// they ran. It makes a task again for words alone ([`Answer::with_the_words_of`]).
 #[derive(Default)]
 pub struct Answers {
-    known: Map<[u64; 2], Answer>,
+    known: Map<TaskKey, Answer>,
     /// For the run that seeks words: the no of a task that asked for look-ups alone, if it said no each time.
-    said_no: Map<[u64; 2], Option<Answer>>,
+    said_no: Map<TaskKey, Option<Answer>>,
     /// how many rows have begun
     rows: u32,
     /// where the rule for cases has met its bound
@@ -373,13 +376,15 @@ pub struct Answers {
 }
 
 impl Answers {
-    /// Keeps each answer under its key, whose last bit says whether the run had turned. It is kept for the other reading too, unless a
+    /// Keeps each answer under its key, whose flag says whether the run had turned. It is kept for the other reading too, unless a
     /// tactic asked what follows and could answer otherwise there. For a row the last answer decides.
-    fn keep(&mut self, all: Vec<([u64; 2], Answer)>, told: bool) {
-        let both =
-            |it: &([u64; 2], Answer)| matches!(it.1.said, Said::Term(_)) == (it.0[1] & 1 == 1);
+    fn keep(&mut self, all: Vec<(TaskKey, Answer)>, told: bool) {
+        let both = |it: &(TaskKey, Answer)| matches!(it.1.said, Said::Term(_)) == it.0.1;
         if !told || all.last().is_some_and(both) {
-            (self.known).extend(all.iter().map(|([a, b], it)| ([*a, b ^ 1], it.clone())));
+            (self.known).extend(
+                all.iter()
+                    .map(|((task, turned), it)| ((task.clone(), !turned), it.clone())),
+            );
         }
         self.known.extend(all);
     }
@@ -388,7 +393,7 @@ impl Answers {
 /// The tasks of a row so far, and their answers, as long as each can be kept.
 struct Row {
     number: u32,
-    answers: Option<Vec<([u64; 2], Answer)>>,
+    answers: Option<Vec<(TaskKey, Answer)>>,
     /// so many of them are not to the call in hand
     earlier: usize,
     told: bool,
@@ -1302,7 +1307,7 @@ impl El<'_, '_> {
         Follows(all.iter().filter(|it| it.1).map(|it| it.0).sum())
     }
 
-    /// The answer to a task, and the hash under which it is kept.
+    /// The answer to a task, and the key under which it is kept.
     fn answer_to(
         &mut self,
         met: &Met,
@@ -1316,8 +1321,8 @@ impl El<'_, '_> {
         task.put(&mut bytes);
         task.stands = stands;
         let turned = |it: Stands| it.follows.any(Follows::A_READING);
-        let [key, more] = values::hash::wide(&bytes);
-        let key = [key, more << 1 | u64::from(turned(stands))];
+        self.m.holds_beside(bytes.len());
+        let key: TaskKey = (bytes.into(), turned(stands));
         let again = |it: &call::Term| {
             it.unchecked && !stands.unread || stands.seeks && !it.rests.is_empty()
         };
@@ -1362,7 +1367,9 @@ impl El<'_, '_> {
                 row.told |= handed.was_told.get();
                 let apart = row.told && turned(first) != turned(stands);
                 row.answers.take_if(|_| !keeps || apart);
-                (row.answers.iter_mut()).for_each(|it| it.push((key, answer.clone())));
+                if let Some(answers) = &mut row.answers {
+                    answers.push((key, answer.clone()));
+                }
             }
             None if keeps => {
                 (self.tasks.answers).keep(vec![(key, answer.clone())], handed.was_told.get())
@@ -1478,11 +1485,11 @@ impl El<'_, '_> {
                 .filter(|_| !for_words)
                 .map_or(0, Vec::len);
         }
-        let once = |el: &mut Self, (holes, at_first), typed: &[Tm]| {
+        let once = |el: &mut Self, holes, typed: &[Tm]| {
             el.tasks.handing = Some(met.clone());
             el.m.meter.walk(met.cx.depth().into());
             el.m.leaves_matches = true;
-            let found = el.hand(met, (holes, typed), [at_first, unseen.is_some()]);
+            let found = el.hand(met, (holes, typed), unseen.is_some());
             el.m.leaves_matches = false;
             let (mut task, mut handed) = found.inspect_err(|_| el.tasks.handing = None)?;
             let seen = task.entries.iter().filter(|it| it.ty.is_some());
@@ -1512,21 +1519,13 @@ impl El<'_, '_> {
             // (the core's steps are told two and a half times)
             el.m.meter.tick_steps(asked.1.spent.get() / 5 * 2);
         };
-        let mut asked = ask(self, (Holes::Whole, true))?;
-        if asked.1.lean
-            && unseen.is_none()
-            && asked.0.1.is_none()
-            && !matches!(asked.0.0.said, Said::Term(_))
-        {
-            (self.tasks.calls.last_mut().into_iter()).for_each(|it| it.0 = None);
-            asked = ask(self, (Holes::Whole, false))?;
-        }
+        let mut asked = ask(self, Holes::Whole)?;
         let no = |it: &Answer| matches!(&it.said, Said::No(no) if no.open.is_none());
         // (what holds a hole may serve by its type)
         if asked.1.shows_a_hole
             && asked.1.checked.is_empty()
             && no(&asked.0.0)
-            && let again = ask(self, (Holes::Hidden, false))?
+            && let again = ask(self, Holes::Hidden)?
             && let Said::Term(_) = again.0.0.said
         {
             asked = again;
@@ -1535,7 +1534,7 @@ impl El<'_, '_> {
         if asked.1.hides_a_hole
             && asked.1.checked.is_empty()
             && no(&asked.0.0)
-            && let again = ask(self, (Holes::Shown, false))?
+            && let again = ask(self, Holes::Shown)?
             && let Said::No(_) = again.0.0.said
         {
             asked = again;
@@ -2601,7 +2600,7 @@ impl Around for Here<'_, '_, '_> {
 
     fn hands_the_hypotheses(&self) -> bool {
         self.handed.wanted.set(true);
-        !(self.handed.lean || self.handed.barred)
+        !self.handed.barred
     }
 
     fn bars_the_hypotheses(&self) -> bool {

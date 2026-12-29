@@ -177,7 +177,7 @@ pub(crate) fn errors_in(
     libraries: &Paths,
     handles: &Handles,
 ) -> Vec<Error> {
-    let (is_own, file) = (file.is_some(), file.unwrap_or(NO_LOCATION));
+    let file = file.unwrap_or(NO_LOCATION);
     let error_at = |span: Span, message: String| {
         let (location_id, range) = match module.placed(span) {
             Placed::Host(handle) => (handles.location_id(handle.0), None),
@@ -239,10 +239,8 @@ pub(crate) fn errors_in(
         }
     }
 
-    if is_own {
-        let refused = notes_of(module).filter(|(_, note)| is_refused(note));
-        errors.extend(refused.map(|(span, note)| error_at(*span, note.clone())));
-    }
+    let refused = notes_of(module).filter(|(_, note)| is_refused(note));
+    errors.extend(refused.map(|(span, note)| error_at(*span, note.clone())));
 
     for axiom in &module.not_accepted {
         let message = format!("this rests on the axiom `{}`", axiom.whole_name());

@@ -339,26 +339,25 @@ impl<'t> TableData<'t> {
         Some(con.global)
     }
 
-    /// Of the constructors of the sort `sort` that a bare word can match, those with no explicit field and no dimension, the one whose declared name is nearest to `name`
-    /// ([`crate::nearest`]), with that name. A name of two or three characters takes instead the first declared that is one edit away, if both begin with a capital. A name of one character takes none.
+    /// Include constructors with arguments. A misspelled constructor silently
+    /// binds a variable even when a correct spelling would require a field.
     pub(crate) fn bare_constructor_near(
         &self,
         sort: GlobalId,
         name: &str,
     ) -> Option<(String, GlobalId)> {
         self.rec.looked_at(sort);
-        // (one character: `B` beside `A` is a variable's ordinary name)
         name.chars().nth(1)?;
-        let mut bare = (self.each_looked_at(sort)?.iter())
-            .filter(|c| c.is_bare())
+        let mut cons = self
+            .each_looked_at(sort)?
+            .iter()
             .map(|c| (c.name.as_str(), c.global));
         if name.chars().nth(3).is_none() {
-            let capital = |it: &str| it.starts_with(char::is_uppercase);
-            let near =
-                |it: &str| capital(name) && capital(it) && crate::nearest::one_edit(name, it);
-            return (bare.find(|it| near(it.0))).map(|(near, c)| (near.to_string(), c));
+            let (near, c) = cons
+                .find(|it| it.0.chars().nth(1).is_some() && crate::nearest::one_edit(name, it.0))?;
+            return Some((near.to_string(), c));
         }
-        crate::nearest::nearest(name, bare).map(|(_, near, c)| (near.to_string(), c))
+        crate::nearest::nearest(name, cons).map(|(_, near, c)| (near.to_string(), c))
     }
 
     /// Whether `sort` has a constructor with no explicit field, each of its constructors begins with a Latin capital, and `name` has more than one character.

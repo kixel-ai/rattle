@@ -195,7 +195,7 @@ impl Trial<'_, '_, '_, '_> {
                     it.table(inner, &[fields, rest].concat(), its.collect(), end)
                 })
             }
-            View::Record(..) | View::RecTy(..) => {
+            View::Record(..) | View::RecTy(..) if !self.s.has_a_private_field(ty) => {
                 let m = &mut *self.s.tc.m;
                 let labels = m.terms.labels(m.labels(ty));
                 let field = |(k, &l)| (m.proj(on, l), m.field_type(ty, on, k));
@@ -293,7 +293,7 @@ impl Trial<'_, '_, '_, '_> {
                 let cod = self.s.tc.m.pi_cod(ty, value);
                 return self.against(cx, applied, cod, rest);
             }
-            View::Record(..) | View::RecTy(..) => {
+            View::Record(..) | View::RecTy(..) if !self.s.has_a_private_field(ty) => {
                 let m = &mut *self.s.tc.m;
                 let (labels, whole) = (m.terms.labels(m.labels(ty)), m.eval_in(cx.env, it));
                 let mut all_told = true;
@@ -438,6 +438,9 @@ impl Trial<'_, '_, '_, '_> {
         ty: Val,
         hint: &mut dyn FnMut(&mut Self, usize) -> Hint,
     ) -> Option<Tm> {
+        if self.s.has_a_private_field(ty) {
+            return None;
+        }
         let (mut terms, mut values) = (Vec::new(), Vec::new());
         for k in 0..self.s.tc.m.tele(ty, FIELDS).len() {
             let its = self.s.tc.m.entry_type(ty, FIELDS, k, |_, j| values[j]);

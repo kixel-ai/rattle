@@ -222,6 +222,21 @@ impl<'a, 't> Scoper<'a, 't> {
         let recorded = self.written_so_far();
         let (unfolded_around, mut below) = (self.blocks_unfold.0.len(), body);
         let header = (|| -> SResult<(crate::build::Group<'t>, Vec<Bind<'t>>)> {
+            // A reopening has already gone to block_goes_on. On a first
+            // opening use a bound to distinguish a lone ASCII level name.
+            if named.is_some_and(|name| !self.is_a_later_part(name))
+                && params.is_empty()
+                && let Some(levels) = levels
+                && levels.names.len() == 1
+                && levels.bounds.is_empty()
+            {
+                let name = self.text(levels.names[0]);
+                if name.chars().all(|c| c.is_ascii_lowercase()) {
+                    return self.err(self.span(levels.open), format!(
+                        "ambiguous first opening of a named block. Write `{{{name} : P}}` for a hypothesis or `{{{name} ≥ 0}}` for a level"
+                    ));
+                }
+            }
             self.check_params_not_module_params(
                 params,
                 &crate::matter::scope::SharesTheTelescope::ParameterOfAnInnerBlock,

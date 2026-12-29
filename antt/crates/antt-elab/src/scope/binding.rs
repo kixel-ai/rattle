@@ -88,7 +88,7 @@ impl<'a, 't> Scoper<'a, 't> {
         }
     }
 
-    /// The signatures at the file's top level that are marked `pattern`.
+    /// The signatures in this file, including in module blocks, that are marked `pattern`.
     pub(super) fn marked_here(&self) -> &[TokIx] {
         let marked = |mut d: DeclId| {
             let mut is = false;
@@ -100,8 +100,28 @@ impl<'a, 't> Scoper<'a, 't> {
                 _ => None,
             }
         };
-        (self.marked_here)
-            .get_or_init(|| self.whole.file.iter().filter_map(|&d| marked(d)).collect())
+        self.marked_here.get_or_init(|| {
+            let mut todo = self.whole.file.clone();
+            let mut signatures = Vec::new();
+            while let Some(d) = todo.pop() {
+                match self.whole.decl(d) {
+                    cst::Decl::Module { body, .. } | cst::Decl::Mutual(body) => {
+                        todo.extend(&body.items)
+                    }
+                    cst::Decl::Marked { inner, .. }
+                        if !matches!(self.whole.decl(*inner), cst::Decl::Sig { .. }) =>
+                    {
+                        if let Some(name) = marked(d) {
+                            signatures.push(name);
+                        } else {
+                            todo.push(*inner);
+                        }
+                    }
+                    _ => signatures.extend(marked(d)),
+                }
+            }
+            signatures
+        })
     }
 
     /// The definition that an unused pattern variable `name` may have been meant to match, in words, and the definition that is to be a constant for that. It is the one that
@@ -140,8 +160,14 @@ impl<'a, 't> Scoper<'a, 't> {
                 _ => None,
             });
         let brought = (self.frames.lines().flat_map(|it| &it.marked)).map(|it| (&*it.0, it.1));
-        name.chars().nth(3)?;
-        let (_, near, g) = crate::nearest::nearest(name, own.chain(brought).take(256))?;
+        name.chars().nth(1)?;
+        let mut patterns = own.chain(brought);
+        let (near, g) = if name.chars().nth(3).is_none() {
+            patterns.find(|(p, _)| crate::nearest::one_edit(name, p))?
+        } else {
+            let (_, near, g) = crate::nearest::nearest(name, patterns)?;
+            (near, g)
+        };
         // (the look makes its row a read of the module's file)
         self.globals.looks().is_a_pattern(g).then_some(())?;
         let near = shown(&near);
@@ -181,18 +207,13 @@ impl<'a, 't> Scoper<'a, 't> {
         let Some(from) = self.if_unused.first().map(|it| it.3) else {
             return;
         };
-        // (a tactic, or what fills a hole, may use a variable that was read before it without naming it)
-        let may_use = |r: &Resolution| matches!(r.kind, ResKind::Tactic | ResKind::Hole);
-        let last = self.resolutions[from..].iter().rposition(may_use);
+        // Only an explicit reference disambiguates a near spelling.
         let uses = (self.resolutions[from..].iter()).filter(|r| r.occurrence != r.site.span);
         let used: Set<Site> = uses.map(|r| r.site).collect();
         let mut unused = std::mem::take(&mut self.if_unused);
         // (a clause that gives `𝟘` back most likely means the constant)
         let a_sign = |name: &str| !name.contains(|c: char| c.is_alphabetic() || "_◌".contains(c));
-        unused.retain(|it| {
-            it.2.is_some() && a_sign(&it.0)
-                || last.is_none_or(|last| from + last < it.3) && !used.contains(&self.site(it.1))
-        });
+        unused.retain(|it| it.2.is_some() && a_sign(&it.0) || !used.contains(&self.site(it.1)));
         if unused.is_empty() {
             return;
         }

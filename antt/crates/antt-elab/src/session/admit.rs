@@ -168,6 +168,26 @@ impl Elaborating {
         let mut rows: Vec<GlobalId> = (names().map(|i| i.global).chain(lines))
             .filter(|g| self.table.whether_it_waits_or_not(*g).site.file != self.file)
             .collect();
+        // A ruleset has no kernel item. Include the dependencies of the
+        // sets declared here as well as those of public re-exports.
+        let sets = own
+            .and_its_blocks()
+            .flat_map(|it| &it.names)
+            .filter_map(|i| {
+                let row = self.table.as_it_is(i.global)?;
+                (row.kernel == KernelRef::Set && (i.public || row.site.file == self.file))
+                    .then_some(i.global)
+            })
+            .collect::<Vec<_>>();
+        let mut scope = scope;
+        if !sets.is_empty() {
+            if let Some(scope) = scope.as_deref_mut() {
+                self.takes_the_sets(sets.clone(), scope);
+            }
+            if self.not_entered.is_none() {
+                rows.extend(self.table.set_contents(sets));
+            }
+        }
         let left = match scope {
             Some(_) => self.waiting_on_no_axiom(&mut rows),
             None => Vec::new(),
@@ -938,6 +958,14 @@ impl Elaborating {
             && let Some(minted) = entry::refused(self, tk, scope, group, maker)
         {
             return Err(minted);
+        }
+        // A pattern must be refused before promising the group or installing
+        // a cached result. Its spelling is not part of the kernel term.
+        if patterns_read.iter().any(|p| {
+            p.of_a_constant
+                .is_some_and(|g| self.table.filled(g).is_some() && self.is_promised(g))
+        }) {
+            self.settle(tk, scope);
         }
         // the group's names are DECLARED here, before its key is taken or anything of it is
         // elaborated or installed: they have their ids and their scope checker's entries from

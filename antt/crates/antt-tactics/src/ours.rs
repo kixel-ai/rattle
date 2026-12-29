@@ -31,8 +31,58 @@ macro_rules! by_spelling {
         }
     )*};
 }
-by_spelling!(assumption(), cc(), grind(ground), grw(), hlevel());
-by_spelling!(omega(), reify(), rw(back), search(), simp());
+by_spelling!(cc(), grw(), hlevel());
+by_spelling!(omega(), reify(), rw(back), simp());
+
+/// Check the original goal, before the tactic enters any of its binders. A
+/// successful search is not permission to choose data, even inside first_of.
+fn proof(tc: &mut Tc, advice: &'static str, run: impl FnOnce(&mut Tc) -> Res<Made>) -> Res<Made> {
+    tc.by_spelling(|tc| {
+        let (cx, goal) = (tc.cx, tc.goal);
+        if !(tc.is_a_statement(cx, goal) || antt_refiner::is_plainly_a_statement(tc.m, cx, goal)) {
+            Err(crate::No::in_words(tc.name_at, advice))
+        } else {
+            run(tc)
+        }
+    })
+}
+
+pub fn search(tc: &mut Tc, given: Given) -> Res<Made> {
+    proof(
+        tc,
+        "the goal may carry data. Write the witness or use `choose_search`",
+        |tc| search::search(tc, given),
+    )
+}
+
+pub fn assumption(tc: &mut Tc, given: Given) -> Res<Made> {
+    proof(
+        tc,
+        "the goal may carry data. Write the witness or use `choose_assumption`",
+        |tc| assumption::assumption(tc, given),
+    )
+}
+
+pub fn grind(tc: &mut Tc, given: Given, ground: bool) -> Res<Made> {
+    let advice = if ground {
+        "the goal may carry data. Write the witness or use `choose_grind_qf`"
+    } else {
+        "the goal may carry data. Write the witness or use `choose_grind`"
+    };
+    proof(tc, advice, |tc| grind::grind(tc, given, ground))
+}
+
+pub fn choose_grind(tc: &mut Tc, given: Given, ground: bool) -> Res<Made> {
+    tc.by_spelling(|tc| grind::grind(tc, given, ground))
+}
+
+pub fn choose_search(tc: &mut Tc, given: Given) -> Res<Made> {
+    tc.by_spelling(|tc| search::search(tc, given))
+}
+
+pub fn choose_assumption(tc: &mut Tc, given: Given) -> Res<Made> {
+    tc.by_spelling(|tc| assumption::assumption(tc, given))
+}
 
 pub use {grind::OPTIONS as OF_GRIND, search::OPTIONS as OF_SEARCH};
 

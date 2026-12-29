@@ -63,8 +63,8 @@ pub trait Looks {
     fn constructor_named(&self, sort: Item, name: &str) -> Option<Item>;
     /// Whether a pattern's variable of this name may have been meant for a constructor of the data type; `near`: also one that is spelled
     /// nearly so.
-    fn may_be_meant(&self, _sort: Sort, _name: &str, _near: bool) -> bool {
-        false
+    fn may_be_meant(&self, _sort: Sort, _name: &str, _near: bool) -> Option<Item> {
+        None
     }
     /// The row of field `k`.
     fn field(&self, record: u32, k: u32) -> Option<Item>;
@@ -163,7 +163,7 @@ blind! {
     fn row_of(Kernel) -> Option<Item>;
     fn constructors(Item) -> &[Item];
     fn constructor_named(Item, &str) -> Option<Item>;
-    fn may_be_meant(Sort, &str, bool) -> bool;
+    fn may_be_meant(Sort, &str, bool) -> Option<Item>;
     fn field(u32, u32) -> Option<Item>;
     fn derived(Sort) -> Option<&Derived>;
     fn at_home(Item) -> bool;

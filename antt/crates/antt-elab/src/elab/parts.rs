@@ -410,7 +410,7 @@ impl Table {
     }
 
     /// The row `g`, whatever the stand.
-    pub(super) fn as_it_is(&self, g: GlobalId) -> Option<&Global> {
+    pub(crate) fn as_it_is(&self, g: GlobalId) -> Option<&Global> {
         match self.rows.get(self.at(g)) {
             Some(row) => row.get(),
             None => self.set_aside_as(g),

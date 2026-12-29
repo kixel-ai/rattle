@@ -5639,7 +5639,7 @@ impl MayCite {
 
 /// Enter `declared` unadmitted and report the group rejected with `err`: under its first name, or,
 /// if it has none, under no name, as a scope error outside any group is reported. `marked`: [`crate::scope::Sealing::marks`].
-fn refuse(
+pub(super) fn refuse(
     admit: &mut Elaborating,
     tk: Toks<'_>,
     table: &mut GlobalTable,

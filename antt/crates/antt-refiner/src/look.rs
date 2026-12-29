@@ -739,7 +739,12 @@ impl El<'_, '_> {
                 Some(Some(tm))
             }
             Ok(Answer::Apart(_)) => None,
-            Err(no) if !crate::drive::blames_the_text(&no) => return Err(Err(no)),
+            Err(no)
+                if no.kind() == Refused::DependsOnUnadmitted
+                    || !crate::drive::blames_the_text(&no) =>
+            {
+                return Err(Err(no));
+            }
             _ => Some(None),
         })
     }
@@ -893,10 +898,6 @@ impl El<'_, '_> {
                 Some(why) => why,
             },
             Answer::Apart(premise) => {
-                if let Some(&name) = self.tree[self.marked(cx).not_admitted].first() {
-                    let item = self.thing_named(name);
-                    return Err(DependsOnUnadmitted::NotAdmitted { item }.at(at));
-                }
                 let premise = premise.map(|it| it.0);
                 NotFilled::NoneFits { premise }
             }
@@ -974,14 +975,11 @@ impl El<'_, '_> {
     }
 
     fn looked_up(&mut self, cx: Cx, ty: Val, at: Place) -> Res<Answer> {
-        // (nobody knows what a set that was refused would bring)
-        for &name in &self.tree[self.marked(cx).not_admitted] {
-            if let Text::Global(g, _) = self.tree[name]
-                && matches!(self.looks.row(g).kind, antt_tree::rows::Kind::Set)
-            {
-                let item = self.thing_named(name);
-                return Err(DependsOnUnadmitted::NotAdmitted { item }.at(at));
-            }
+        // Refused instances have no checked type. There is no evidence
+        // that their heads are disjoint from this goal or its premises.
+        if let Some(&name) = self.tree[self.marked(cx).not_admitted].first() {
+            let item = self.thing_named(name);
+            return Err(DependsOnUnadmitted::NotAdmitted { item }.at(at));
         }
         let inside = self.looked.under_way.replace(true);
         assert!(!inside, "a look-up begins inside another");

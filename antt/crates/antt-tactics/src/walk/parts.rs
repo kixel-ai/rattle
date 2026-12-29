@@ -126,6 +126,11 @@ impl<S: Seeker> Walk<'_, S> {
     ) -> Res<Option<Tm>> {
         tc.m.meter.probe();
         let ty = Self::former(tc, p);
+        if let Some(r) = crate::fields::declared_record(tc.m, ty)
+            && crate::fields::private_field(tc, r).is_some()
+        {
+            return Ok(None);
+        }
         let typed = matches!(tc.m.kind_of(ty), Some(Kind::RecTy | Kind::Record))
             && tc.m.labels(ty) == labels;
         let part = |tc: &mut Tc, k| {

@@ -638,7 +638,7 @@ impl Search<'_, '_, '_> {
             return Vec::new();
         };
         let terms = self.tc.m.terms;
-        let plain = |&k: &usize| !terms.mentions(fields[k], 0, k as u32);
+        let plain = |&k: &usize| self.is_public(ty, k) && !terms.mentions(fields[k], 0, k as u32);
         (0..fields.len()).filter(plain).collect()
     }
 

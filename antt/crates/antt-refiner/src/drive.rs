@@ -456,6 +456,9 @@ fn once(
     el.items.writer.asked.clear();
     let whole = |el: &mut El| {
         el.root(&mut made)?;
+        if !guessing {
+            el.look_at_patterns()?;
+        }
         match guessing && made.unsolved.is_empty() {
             true => el.guesses_are_typed(),
             false => Ok(()),
@@ -590,10 +593,6 @@ fn once(
     el.items.decided = true;
     let mut decided = false;
     let told = el.telling(|el| {
-        // (a host's verdict may go by these warnings)
-        if clean && !guessing {
-            el.look_at_patterns();
-        }
         (decided, made.broke_deciding) = (true, !el.m.broke.is_empty());
         if let Some(no) = made.stop.clone().filter(|_| wording) {
             made.stop = Some(el.at_its_text(no));

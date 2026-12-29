@@ -495,12 +495,12 @@ impl El<'_, '_> {
                 Later::Pattern(..) => unreachable!("taken out"),
             }
         }
-        self.look_at_patterns();
+        let _ = self.look_at_patterns();
         self.told.notes.append(&mut self.told.warnings);
     }
 
     /// Finds the variables that are spelled like constructors.
-    pub(crate) fn look_at_patterns(&mut self) {
+    pub(crate) fn look_at_patterns(&mut self) -> Res {
         let (mut bound, mut first, mut several) = (Vec::new(), Map::default(), Set::default());
         let mut dear = Vec::new();
         let of_patterns = |it: &mut Later| matches!(it, Later::Pattern(..));
@@ -529,8 +529,11 @@ impl El<'_, '_> {
             bound.extend(sort.map(|sort| (var, sort, in_a_match, shows)));
         }
         let (tree, looks, mut told) = (self.tree, self.looks, Set::default());
-        let spelled =
-            |it: &&(Var, Sort, _, _)| looks.may_be_meant(it.1, tree.name(tree[it.0].name), false);
+        let spelled = |it: &&(Var, Sort, _, _)| {
+            looks
+                .may_be_meant(it.1, tree.name(tree[it.0].name), false)
+                .is_some()
+        };
         let exact = Set::from_iter(bound.iter().filter(spelled).map(|it| it.0));
         // (a variable that the text goes on to use was meant as one)
         let named = |e| match tree[TmId::new(e)] {
@@ -543,7 +546,7 @@ impl El<'_, '_> {
             let near = in_a_match && (shows || !several.contains(&var)) && !exact.contains(&var);
             let info = self.tree[var];
             if !told.contains(&var)
-                && (self.looks).may_be_meant(sort, self.tree.name(info.name), near)
+                && (self.looks).may_be_meant(sort, self.tree.name(info.name), near).is_some()
             {
                 told.insert(var);
                 if near && used.contains(&var) {
@@ -562,6 +565,7 @@ impl El<'_, '_> {
             let (place, kind, of) = (tree[var].at, NoteKind::VariableAtADearType(var), Vec::new());
             self.told.warnings.push(Note { place, kind, of });
         }
+        Ok(())
     }
 
     /// The goal of the hole `e`.

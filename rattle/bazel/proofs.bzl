@@ -31,8 +31,9 @@ ProofInfo = provider(
     },
 )
 
-# A step has at least this many threads unless a build setting caps it. Bazel reserves the effective count.
-_PROOF_THREADS = 12
+# These steps keep few of their threads busy. Two theorems fill each other's gaps, and leave room for the
+# contracts that others wait for. The build setting can cap the resulting count for multi-agent hosts.
+_MOST_PROCESSORS = {"contracts": 2, "theorem": 5, "typing": 2}
 
 # A large crate's theorem needs more memory with each thread, and most of all when its proofs fail. The library's
 # fit, and the compiler's are proved on a machine with 32 GB.
@@ -121,8 +122,8 @@ def _prover_action(ctx, step, logic, output, threads, arguments, inputs, other_o
     given = getattr(ctx.attr, "proof_megabytes", 0)
     if step == "theorem" or not is_large:
         megabytes = max(megabytes, given)
-    large_thread_step = step in ("theorem", "verdict") and (is_large or given >= 16000)
-    desired_threads = _LARGE_THEOREM_THREADS if large_thread_step else max(threads, _PROOF_THREADS)
+    large_thread_step = step in ("theorem", "verdict") and ((is_large and not is_library(ctx)) or given >= 16000)
+    desired_threads = _LARGE_THEOREM_THREADS if large_thread_step else max(threads, _MOST_PROCESSORS.get(step, threads))
     proof_threads = ctx.attr._proof_threads[BuildIntInfo].value
     if proof_threads < 0:
         fail("//bazel:proof_threads has to be non-negative")

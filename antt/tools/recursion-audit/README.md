@@ -82,5 +82,6 @@ tools/recursion-audit/audit.sh [DIR]
 ```
 
 It builds the crates under `DIR` (default `target/recursion-audit` under AnTT's root), apart from other builds' products, and runs the tool on them: about two minutes and 2 GB.
-It needs `rustfilt`, `llvm-cxxfilt` or `c++filt` to read the symbols.
+Before building it checks for a Rust v0 demangler (`rustfilt`, `llvm-cxxfilt` or GNU `c++filt`).
+It looks on `PATH` and also beside the resolved `cc` executable for `c++filt`.
 `recursion_audit.py --list-excused` also prints what each entry of the list takes out of the graph, for whoever reviews an entry.

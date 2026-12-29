@@ -41,8 +41,8 @@ From the repository root, run `ANTT=/path/to/antt python3 antt/tools/tidy/tidy.p
 kernel terms. Include a module's children, since it only rechecks named files.
 
 The Linux `antt-tests` gate runs the [recursion audit](../../antt/tools/recursion-audit/README.md).
-It needs Python 3 and a Rust v0 demangler on `PATH` (`rustfilt`, `llvm-cxxfilt`
-or a recent GNU `c++filt`).
+It needs Python 3 and a Rust v0 demangler. The audit also looks beside the
+resolved `cc` executable for GNU `c++filt`.
 
 For a deeper check, run one of these commands from the repository root.
 Paths are relative to `antt/` and default to `lib`. Each uses one build job,
@@ -57,4 +57,5 @@ just recheck lib/native
 The first asks the kernel to check the refiner's closed comparisons. The second
 evaluates terms after read-back and checks that their values agree. On Linux,
 [recheck](../../antt/tools/cfg/recheck.toml) asks the proved kernel for a
-second opinion. Read its `KERNELS` lines for agreement counts and limits.
+second opinion. Use a project directory such as `lib/native` to see the
+`KERNELS` agreement count. A single-file check omits this summary.

@@ -449,7 +449,9 @@ impl Formatter<'_> {
     }
 
     #[inline]
-    pub(super) fn push(&mut self, character: char) {
+    pub(super) fn push(&mut self, character: char)
+        ensures { specs.fmt.Passes {Error = ⊤} (λ _. Some false) self.old self.new (Ok tt) }
+    {
         let _ = self.put(character);
     }
 }

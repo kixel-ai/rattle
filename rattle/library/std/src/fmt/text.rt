@@ -40,7 +40,9 @@ impl Display for EscapeAscii<'_> {
 }
 
 #[partial]
-fn push_all<I: Iterator<Item = char> + Drop>(f: &mut Formatter<'_>, characters: I) -> Result {
+fn push_all<I: Iterator<Item = char> + Drop>(f: &mut Formatter<'_>, characters: I) -> Result
+    ensures { specs.fmt.Passes (λ _. Some false) f.old f.new result }
+{
     for character in characters {
         f.push(character);
     }

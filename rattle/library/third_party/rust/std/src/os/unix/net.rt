@@ -560,7 +560,9 @@ impl Debug for UnixDatagram {
 
 #[partial]
 #[unconfined]
-fn show(name: &str, socket: &Socket, f: &mut Formatter<'_>) -> fmt::Result {
+fn show(name: &str, socket: &Socket, f: &mut Formatter<'_>) -> fmt::Result
+    ensures { specs.fmt.Passes (λ _. Some false) f.old f.new result }
+{
     let mut fields = f.debug_struct(name);
     fields.field("fd", &FileDesc(&socket.0));
     if let Ok(bytes) = socket.local_address() && let Ok(address) = decode(bytes) {

@@ -117,7 +117,9 @@ fn digit_count(number: u64) -> usize {
 }
 
 #[partial]
-pub(super) fn debug_error(error: &TryFromFloatSecsError, f: &mut Formatter<'_>) -> fmt::Result {
+pub(super) fn debug_error(error: &TryFromFloatSecsError, f: &mut Formatter<'_>) -> fmt::Result
+    ensures { specs.fmt.Passes (λ _. Some false) f.old f.new result }
+{
     let kind = if error.is_negative() { Kind::Negative } else { Kind::OverflowOrNan };
     f.debug_struct("TryFromFloatSecsError").field("kind", &kind).finish()
 }

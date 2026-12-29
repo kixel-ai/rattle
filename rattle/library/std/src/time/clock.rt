@@ -115,7 +115,9 @@ impl Reading {
     }
 
     #[partial]
-    pub(super) fn debug(self, name: &str, f: &mut Formatter<'_>) -> fmt::Result {
+    pub(super) fn debug(self, name: &str, f: &mut Formatter<'_>) -> fmt::Result
+        ensures { specs.fmt.Passes (λ _. Some false) f.old f.new result }
+    {
         f.debug_struct(name).field("tv_sec", &self.secs).field("tv_nsec", &self.nanos).finish()
     }
 }

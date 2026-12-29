@@ -85,7 +85,7 @@ for depth in 12 160; do
   step $depth theorem theorem "${logic[@]}" --contracts contracts app.rt
   step $depth typing typing "${logic[@]}" theorem
   step $depth verdict proved-baseline.exe "${logic[@]}" --baseline typing
-  step $depth verdict proved-dev.exe "${logic[@]}" --no-fallback --bodies bodies typing
+  step $depth verdict proved-dev.exe "${logic[@]}" --bodies bodies typing
   step $depth verdict proved-o3.exe "${logic[@]}" -O3 --whole-program --bodies bodies typing
 
   step $depth codegen-interface layouts app.rt

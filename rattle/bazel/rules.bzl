@@ -50,19 +50,21 @@ _DEFAULT_FUEL = -1
 # Every unproved program waits for the library's code at O3.
 _LIBRARY_THREADS = 8
 
-def _run_step(ctx, step, extension, arguments, inputs, other_outputs = [], least_threads = 1):
+def _run_step(ctx, step, extension, arguments, inputs, other_outputs = [], least_threads = 1, from_source = False):
     threads = max(ctx.attr.threads, least_threads)
     output = ctx.actions.declare_file("%s.%s" % (ctx.label.name, extension))
 
     common = ctx.actions.args()
     common.add(step)
-    common.add_all(crate_words(ctx))
-    common.add("--threads", threads)
+    mode = "baseline" if from_source and step == "object" else step
+    common.add_all(crate_words(ctx, step = mode))
+    if step not in ("interpret", "export"):
+        common.add("--threads", threads)
     common.add("--output", output)
     if output.extension == "unproved":
         common.add("--unproved")
-    common.add_all(limit_words(ctx))
-    if step == "object" and ctx.attr._notes[BuildSettingInfo].value:
+    common.add_all(limit_words(ctx, mode))
+    if mode == "object" and ctx.attr._notes[BuildSettingInfo].value:
         common.add("--notes")
 
     ctx.actions.run(
@@ -86,7 +88,7 @@ def _run_source_step(ctx, step, extension, codegen_interfaces = [], other_output
     for option, file in other_outputs.items():
         arguments.add(option, file)
     arguments.add(ctx.file.root)
-    return _run_step(ctx, step, extension, arguments, ctx.files.srcs + interfaces + codegen_interfaces, other_outputs.values())
+    return _run_step(ctx, step, extension, arguments, ctx.files.srcs + interfaces + codegen_interfaces, other_outputs.values(), from_source = True)
 
 def _for_constants(ctx):
     """The codegen interfaces that every step of the crate takes. Most crates need none, and wait for none."""
@@ -178,13 +180,13 @@ def _level_options(ctx):
     _check_level(ctx)
     notes = ["--notes"] if ctx.attr._notes[BuildSettingInfo].value else []
     if ctx.attr.baseline:
-        return notes + ["--baseline"]
+        return ["--baseline"]
 
     words = ["-O3"] if ctx.attr.o3 else _fuel_options(ctx)
     if ctx.attr.whole_program:
         words.append("--whole-program")
-    if not getattr(ctx.attr, "fallback", True):
-        words.append("--no-fallback")
+    if getattr(ctx.attr, "fallback", False):
+        words.append("--allow-fallback")
     return notes + words + [word for file in _profile(ctx) for word in ["--profile", file.path]]
 
 def _hints(ctx, crate):
@@ -318,7 +320,7 @@ _LEVEL = {
 }
 
 _FALLBACK = {
-    "fallback": attr.bool(doc = "Whether O3 or a verdict may try again with fewer optimizations if its first try fails.", default = True),
+    "fallback": attr.bool(doc = "Whether O3 or a verdict may try again with fewer optimizations if its first try fails.", default = False),
     "profile": attr.label(doc = "What ran when it was last measured, which guides O3.", allow_single_file = [".txt"]),
 }
 
@@ -492,7 +494,7 @@ def rattle_binary(name, deps = [], cc_deps = None, rust_deps = None, axioms = []
     level = {key: attributes.pop(key) for key in _LEVEL if key in attributes} | _among(attributes, _FUEL)
 
     # Each crate builds its own objects, so only a verdict can take these.
-    fallback, profile = attributes.pop("fallback", True), attributes.pop("profile", None)
+    fallback, profile = attributes.pop("fallback", False), attributes.pop("profile", None)
     if profile and not foreign:
         fail("%s calls foreign code and isn't proved, so nothing would read its `profile`" % name)
     common = {key: attributes[key] for key in ["tags", "threads", "visibility"] if key in attributes}

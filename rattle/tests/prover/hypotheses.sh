@@ -79,7 +79,7 @@ by_its_law = refl
 pub ruleset default_tactic = (lengths, by_its_law)
 END
 "$RATTLE" theorem --crate-name app --library-crates lib --threads 8 --output "$work/app.theorem" "${logic[@]}" \
-  --checked-logic "$work/logic" --untracked "$work/app.rt" --interface "$work/interface" \
+  --checked-logic "$work/logic" --no-source-hashes "$work/app.rt" --interface "$work/interface" \
   --contracts "$work/contracts" --antt "Lib.antt=$work/AppProofs.antt" --spec "Lib.antt=$work/AppSpecs.antt"
 
 # The lemma may be among the invariants, so that no other file names the law.
@@ -93,6 +93,6 @@ from native.List use lengths
 pub ruleset default_tactic = (lengths, by_its_law)
 END
 "$RATTLE" theorem --crate-name app --library-crates lib --threads 8 --output "$work/app.theorem" "${logic[@]}" \
-  --checked-logic "$work/logic" --untracked "$work/app.rt" --interface "$work/interface" \
+  --checked-logic "$work/logic" --no-source-hashes "$work/app.rt" --interface "$work/interface" \
   --contracts "$work/contracts" --antt "Lib.antt=$work/AppProofs.antt" --spec "Lib.antt=$work/AppSpecs.antt" \
   --antt "Invariants.antt=$work/AppInvariants.antt"

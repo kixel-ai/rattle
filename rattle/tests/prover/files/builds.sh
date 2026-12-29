@@ -7,7 +7,7 @@ source "$(dirname "$0")/../steps.sh"
 library=lib
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --no-source-hashes
 }
 
 # prove CRATE SOURCE DEPENDENCY...
@@ -66,5 +66,6 @@ done
 
 # A theorem that leaves out `main` gives no verdict, and the error says why.
 echo 'fn other() {} fn main() -> u8 ensures { result ≡ 8 } { high::status() }' > "$work/app.rt"
-prove_app --only other
+refused 'needs `--trial`' prove_app --only other
+prove_app --trial --only other
 refused 'in `Program`' proving_step verdict app "$work"/{lib,low,high,app}.theorem

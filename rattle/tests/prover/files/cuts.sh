@@ -20,7 +20,7 @@ step() {
 }
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --no-source-hashes
 }
 
 echo '#[lang = "prelude"] pub mod prelude {}' > "$work/lib.rt"

@@ -276,7 +276,7 @@ Descriptors 0, 1 and 2 are open when the process starts. Nothing checks that. If
 - **A named impl can reach the dialect's maps and sets,** and leave their keys out of order or repeated. Such a program stays memory safe, and can get a verdict.
 - **A named impl can give one type two impls of an `unsafe trait`,** so unproved unsafe code can't count on there being only one.
 - **A contract can say something other than it appears to.** The known cases are [listed above](#contracts-that-mislead).
-- **Outside Bazel, a copied tree can have stale proofs.** A proof is refused if a file that it was made from has changed, going by its path, so a copy with absolute paths is checked against the original. With `--untracked`, a proof's own sources and options aren't checked, nor are the interfaces that it read or that its crate gives.
+- **Outside Bazel, a copied tree can have stale proofs.** A proof is refused if a file that it was made from has changed, going by its path, so a copy with absolute paths is checked against the original. With `--no-source-hashes`, raw source paths and contents are omitted, while crate options, interfaces, and proof sidecars remain checked.
 - **Outside Bazel, nothing makes you run a library's `typing` step.** Until then its theorem may rest on a false description of a static. A verdict makes that check of all that it links.
 - **A stale `.axioms` file can be left if another tool writes over a verdict's executable.** Go by the axioms that the verdict prints.
 - **An optimized build's bytes can vary between runs,** if two types have one hash.

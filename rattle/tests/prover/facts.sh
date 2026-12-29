@@ -10,7 +10,7 @@ step() {
 }
 
 proving_step() {
-  step "$@" "$work/lib.rt" "${logic[@]}" --checked-logic "$work/lib.logic" --untracked
+  step "$@" "$work/lib.rt" "${logic[@]}" --checked-logic "$work/lib.logic" --no-source-hashes
 }
 
 # prove FACT ANSWERS, for two types that hold each other and that nothing uses.

@@ -20,7 +20,7 @@ step() {
 }
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/low.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/low.logic" --no-source-hashes
 }
 
 # share CRATE SOURCE DEPENDENCY...
@@ -81,11 +81,11 @@ echo 'from Rattle.app.crate.src use other' >> "$work/Lib.antt"
 theorem --trial --only main
 
 echo 'fn helper() -> u8 ensures { result ≡ unknown } { 7 } fn main() -> u8 { helper() } fn other() {}' > "$work/app.rt"
-refused 'unknown' theorem --only main
+refused 'needs `--trial`' theorem --only main
 mv "$work/errors" "$work/expected"
 refused 'unknown' theorem --trial --only main
 cmp "$work/errors" "$work/expected"
-refused 'unknown' theorem --only other
+refused 'needs `--trial`' theorem --only other
 theorem --trial --only other
 
 # Unless it is told to leave them, a trial also proves what the chosen functions call.

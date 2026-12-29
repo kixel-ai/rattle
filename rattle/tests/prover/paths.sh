@@ -38,7 +38,7 @@ refused() {
   fi
 }
 
-only=(--only user)
+only=(--trial --only user)
 positive='fn f(x: u8) -> u8 requires { 0 < x } { x }'
 refused "$positive fn user() { apply(f, 0); }" 'goal apply-requires'
 refused "$positive fn user() { apply(f, 0); }" 'Lib.antt:5' 'apply-requires = λ _. tt'

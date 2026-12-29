@@ -20,7 +20,7 @@ step() {
 }
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/core.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/core.logic" --no-source-hashes
 }
 
 core=$(dirname "$0")/../../../library/core

@@ -21,7 +21,7 @@ lem=(--axiom Prim.Axiom.lem) ac=(--axiom Prim.Axiom.ac) postulate=(--axiom Added
 library=lib
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --no-source-hashes
 }
 
 # refused MESSAGE COMMAND...

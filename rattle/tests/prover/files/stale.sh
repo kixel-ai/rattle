@@ -7,7 +7,7 @@ source "$(dirname "$0")/../steps.sh"
 library=lib
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --no-source-hashes
 }
 
 # Only its lemmas tell what an abstract definition is, and an interface has neither one's body.
@@ -82,7 +82,7 @@ told() {
   local theorems=() options=() name message=$1
   for name in "${@:2}" app; do theorems+=("$work/$name.theorem"); done
   if [[ -n $foreign ]]; then
-    options=(--image "$work/no image" --axiom app)
+    options=(--image "$work/no image" --axiom app::*)
     message=${1:-no image}
   fi
   if proving_step verdict app "${options[@]}" "${theorems[@]}" 2> "$work/errors"; then

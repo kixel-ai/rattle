@@ -19,7 +19,7 @@ step() {
 }
 
 proving_step() {
-  step "$@" "$work/lib.rt" "${logic[@]}" --checked-logic "$work/lib.logic" --untracked
+  step "$@" "$work/lib.rt" "${logic[@]}" --checked-logic "$work/lib.logic" --no-source-hashes
 }
 
 header='from RattleGenerated.Prelude use ThisTarget

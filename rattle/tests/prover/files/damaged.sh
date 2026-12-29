@@ -14,7 +14,7 @@ step() {
 }
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/first/lib.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/first/lib.logic" --no-source-hashes
 }
 
 echo 'pub from native.List use lengths as default_tactic' > "$work/Lib.antt"

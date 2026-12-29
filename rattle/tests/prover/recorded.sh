@@ -11,7 +11,7 @@ prove() {
 }
 
 verdict() {
-  prove verdict app --fuel 0 --no-fallback "$work/app.theorem"
+  prove verdict app --fuel 0 "$work/app.theorem"
 }
 
 # refused TEXT COMMAND...

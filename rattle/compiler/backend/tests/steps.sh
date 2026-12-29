@@ -85,7 +85,7 @@ refuses 'found `-O2`' object app -O2 app.bodies
 refuses 'only one of' object app -O3 --baseline app.bodies
 refuses 'only a dev build' object app -O3 --fuel 1 app.bodies
 refuses '`--whole-program` needs' object app --whole-program app.bodies
-refuses '`--no-fallback` needs' object app --no-fallback app.bodies
+refuses '`--allow-fallback` needs' object app --allow-fallback app.bodies
 refuses 'nor `--watch`' build app --unproved -O3 --incremental app=app.rt
 refuses 'takes what `bodies` writes' object other app.rt
 

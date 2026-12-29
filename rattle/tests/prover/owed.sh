@@ -7,7 +7,7 @@ source "$(dirname "$0")/steps.sh"
 library=lib
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --no-source-hashes
 }
 
 # An antt file of a crate, with this text after the usual imports.

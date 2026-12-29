@@ -13,7 +13,7 @@ step() {
 }
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/first/lib.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/first/lib.logic" --no-source-hashes
 }
 
 # An antt file with this name, and this text after the usual imports.
@@ -55,7 +55,7 @@ prove() {
 
 # Takes theorems, each as BUILD/CRATE.
 verdict() {
-  proving_step first verdict app --fuel 0 --no-fallback $(printf "$work/%s.theorem " "$@")
+  proving_step first verdict app --fuel 0 $(printf "$work/%s.theorem " "$@")
 }
 
 # refused MESSAGE COMMAND...

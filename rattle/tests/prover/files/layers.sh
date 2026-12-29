@@ -20,7 +20,7 @@ step() {
 }
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/first/lib.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/first/lib.logic" --no-source-hashes
 }
 
 # refused MESSAGE COMMAND...

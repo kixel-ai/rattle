@@ -23,7 +23,7 @@ prove() {
   sed "$1" "$here/src/main.rt" > "$work/main.rt"
   proving_step contracts vectors "${source[@]}" --antt "Lib.antt=$here/specs/Lib.antt" &&
     proving_step theorem vectors "${source[@]}" --contracts "$work/vectors.contracts" \
-      --antt "Lib.antt=$here/proofs/Lib.antt" --only matching
+      --antt "Lib.antt=$here/proofs/Lib.antt" --trial --only matching
 }
 
 # Takes an edit, and words that its errors have.

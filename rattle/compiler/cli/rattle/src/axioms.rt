@@ -21,14 +21,14 @@ pub fn check(paths: &[&str], imports: &[Import]) -> Result<(), String> {
     let mut errors = String::new();
     for import in imports {
         let name = name_of(import);
-        if !paths.iter().any(|path| allows(path, name)) {
+        if !paths.iter().any(|path| allows(path, import)) {
             errors.push_str(&format!(
                 "error: the program takes the contract of `{name}` as an axiom, and no `--axiom` allows that\n"
             ));
         }
     }
     for path in paths {
-        if !imports.iter().any(|import| allows(path, name)) {
+        if !imports.iter().any(|import| allows(path, import)) {
             errors.push_str(&format!("error: `--axiom {path}` doesn't match a foreign function\n"));
         }
     }
@@ -42,11 +42,11 @@ fn name_of(import: &Import) -> &str {
 
 /// A function and a module can share a name, so a module's path ends in `::*`.
 #[never_panics]
-fn allows(path: &str, name: &str) -> bool {
+fn allows(path: &str, import: &Import) -> bool {
     let Some(parent) = path.strip_suffix("::*") else {
-        return path.contains("::") && name == path;
+        return path.contains("::") && name_of(import) == path;
     };
-    matches!(name.strip_prefix(parent), Some(rest) if rest.starts_with("::"))
+    import.is_in_module(parent)
 }
 
 #[never_panics]

@@ -8,6 +8,7 @@ load(":antt.bzl", "AnttLibraryInfo")
 LogicInfo = provider(
     doc = "The logic's libraries.",
     fields = {
+        "axioms": "The axioms used to check this cache, independent of each crate’s grants.",
         "bases": "The `hashes` of each logic that this one adds to, at any depth.",
         "checked": "The File of antt's cache for the libraries, if they have been checked.",
         "hashes": "The File that lists the libraries, each with a hash of its files.",
@@ -58,6 +59,7 @@ def _logic_impl(ctx):
     info = LogicInfo(
         bases = base.bases + earlier if base else [],
         checked = None,
+        axioms = [],
         hashes = hashes,
         roots = (base.roots if base else {}) | roots,
         sources = depset(sources, transitive = [base.sources] if base else []),

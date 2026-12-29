@@ -27,7 +27,7 @@ async fn user() -> u8 ensures { result ≡ 3 } {
 END
 source=(--interface "$work/core.interface" --contracts "$work/core.contracts" "$work/app.rt")
 proving_step contracts app "${source[@]}"
-fails proving_step theorem app "${source[@]}" --contracts "$work/app.contracts" --only user
+fails proving_step theorem app "${source[@]}" --contracts "$work/app.contracts" --trial --only user
 
 if ! grep -qF 'Promises same-first.result (λ result. ⟦result ≡ n⟧ where n = 1)' "$work/errors" ||
   ! grep -qF 'drop-second : ' "$work/errors" || grep -qF 'drop-second : ⟦result' "$work/errors"; then

@@ -8,7 +8,7 @@ set -euo pipefail
 
 work=$1
 shift
-logic=(--untracked --logic-hashes "$LOGIC_HASHES")
+logic=(--no-source-hashes --logic-hashes "$LOGIC_HASHES")
 while (($#)); do
     logic+=(--logic "$1=$2")
     shift 2

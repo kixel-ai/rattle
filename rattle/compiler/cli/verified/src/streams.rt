@@ -31,11 +31,18 @@ pub fn read_input() -> Option<Vec<u8>>
 }
 
 /// Returns the exit status. A write may take only some of the bytes.
-pub fn write_output(input: &[u8], output: &[u8]) -> u8
+pub fn write_output(input: &[u8], output: &[u8], notes: &[u8]) -> u8
     requires io { Moved input.now [] io.old × HasEnded io.old }
     always io { Own UsesOnlyStreams io.log }
     ensures io { result ≡ 0 → Moved input.now output.now io.new × HasEnded io.new }
 {
+    let mut pending = notes;
+    while pending.len() > 0 {
+        let Ok(sent) = io::write(ERRORS, pending) else {
+            return 1;
+        };
+        pending = pending.split_at(sent).1;
+    }
     let mut rest = output;
     while rest.len() > 0 {
         let Ok(count) = io::write(OUTPUT, rest) else {

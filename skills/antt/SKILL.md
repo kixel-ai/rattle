@@ -21,10 +21,15 @@ A file is a module only if its parent names it: `pub mod Foo` in `src/Lib.antt` 
 ```
 antt check --allow-holes src/Foo.antt   # while working: goals and errors of one file
 antt check src                          # to finish: exit 0 means no hole and no error
-antt info src/Foo.antt:12:7             # goal of a hole, type of a name, where it is defined
+antt check --no-advice src/Foo.antt     # faster negative test on one file (skips repair trials)
+antt info src/Foo.antt:12:7             # goal of a hole, type of a name, minimized `simp` list
+antt info src/Foo.antt:12:7-12:20       # type of an arbitrary subexpression span
+antt info src/Foo.antt                  # compute & verify source edits filling all `_`/implicits
 antt type src/Foo.antt NAME             # also an imported name or a path: std.List.map
-antt nf src/Foo.antt NAME               # evaluate a definition
-antt fmt src/Foo.antt                   # format, sort imports
+antt nf src/Foo.antt NAME               # evaluate a definition (`--shared` for DAG sharing, `--proofs` for proofs)
+antt report src > profile.json          # JSON step/memory/tactic profiler (see docs/slow-checks.md)
+antt tokens src/Foo.antt                # JSON semantic tokens, hover types, and `use *` provenance
+antt fmt src/Foo.antt                   # format, sort imports (`antt lsp` starts the LSP server)
 ```
 
 1. Write the signature and `f x y = ?goal`, with the binders on the left. Check, and read the context and the line after `⊢`.
@@ -118,11 +123,12 @@ todo a b p = rw p ?rest
 
 A definition does not compute for its users, not even in its own file. `twice 2 ≡ 4` by `refl` is refused until the line `unfolding twice` stands under the signature, at the signature's column. Tactics obey it too: to `omega` and `grind` a shut call is an unknown, and `simp f` opens nothing.
 
-- `unfolding f g` opens them in the body, never in the signature. `unfold f in e` opens them for one term, also in a signature.
+- `unfolding f g` opens them in the body, never in the signature. `unfold f in e` opens them for one term, also in a signature. `pub unfolding K = (f, g)` defines a reusable named unfolding set (like `ruleset`).
 - `abbrev f : …` unfolds everywhere. Use it for what a type must compute with, such as a function into `Type 0`, and for instances.
 - Outside its module and those below it, `f` can be opened only if it is `unfoldable pub` or `abbrev pub`. Otherwise use its lemmas.
 - A goal says what a stuck call waits for. Split on that variable.
 - Open little. A shut call is compared by its arguments, which is cheap and lets `_` be solved.
+- Useful surface features (see `docs/primer-language.md`): `pattern abbrev` (pattern synonyms), `do` notation with nested `(← e)` action lifting, `pub instances` bundles and local `let instance`, anonymous structural records with nested updates (`record r { p.f = a }`) and `open t use ...`, and file-level parameterized modules (`mod M {ℓ} (A : Type ℓ) where`).
 
 ## Two kinds of ℕ
 
@@ -182,18 +188,20 @@ Each takes a list `(lemma, h x)`. `omega`, `grind`, `grind_qf`, `cc`, `search` a
 
 | goal | call |
 |---|---|
-| order or equation of native numbers, linear or after multiplying out | `omega` |
+| goal in context or nested record/pair fields | `assumption L` (enters `→`/`×` cheaply without applying lemmas) |
+| order or equation of native numbers, linear or after multiplying out | `omega` (or `omega L` with custom domain bridge rules, e.g. `native.Int`'s `linear`, `division`; splits up to 16 `⊎`s) |
 | any goal from clashing numbers | `absurd omega` |
-| numbers with equations, functions, cases, `%`, products | `grind`; lemmas are listed bare |
+| numbers with equations, functions, cases, `%`, products | `grind`; lemmas are listed bare (`{! grind L !}` prints a faster `grind_qf` when one exists) |
 | code that branches on `Bool`, enums, `Option` | `grind_qf`, under `unfolding`; lemmas with their arguments |
 | a test as a fact, `ltb a b ≡ true` | `grind` |
 | `a ≡ b` from equations; constructors apart or injective | `cc` |
-| rewrite once, or until nothing fits | `rw L t`, `simp L t` |
-| apply lemmas backward; a record of easy facts | `search L` |
-| `IsProp T`, `IsSet T`, `Discrete T` | `hlevel`, `hlevel le_prop` (`native.Bridge`) |
+| rewrite once, or until nothing fits | `rw L t`, `rw⁻¹ L t`, `simp L t` (`simp` rewrites `↔` too; `antt info` on `simp` minimizes `L`) |
+| apply lemmas backward; a record of easy facts | `search L` (`depth`/`fits`/`parts`/`steps` tune budgets; `search (L, arith)` adds arithmetic) |
+| `IsProp T`, `IsSet T`, `Discrete T`, or custom structural predicates | `hlevel`, `hlevel le_prop` (`native.Bridge`), auto-derived `T.set_by_fields`/`T.discrete_by_fields` |
 | rewrite under `≤` | `grw (le_trans, h) t` |
 | several tries | `first_of (assumption, omega)`, cheap calls first |
-| ring, field, linarith | functions of `lib/solver`; see the last section of `lib/README.md` |
+| reflective solvers (ring, field, ideal, linarith/nlinarith, order, tauto, NormNum) | `reify var` + functions of `lib/solver`; see `lib/README.md` |
+| finite index range `(i : ℕ) → i < N → f i ≡ g i` | `native.Bool.eq_of_all_below N f g refl` |
 
 Try `omega`, then `grind`, before a proof by hand. In an induction, split by clauses and list the recursive call. "The goal does not follow" comes with values that break it: look there for the missing fact. `omega` treats `f (i + 1)` and `f (suc i)` as two unknowns; `grind` or `ap f omega` joins them. If `simp` rewrites too much in an induction step, use `rw` with the same list and leave out commutativity. To rewrite one occurrence, write `ap (λ x. …) p`.
 
@@ -237,7 +245,7 @@ A `where` helper needs a signature, takes no `unfolding` line or `abbrev`, and c
 1. If the refusal shows a `?N`, write that argument.
 2. Read the two types that it was comparing. If they should be equal, prove it as a lemma at variables and rewrite: `refl` computes both sides.
 3. Shorten the `unfolding` line, and move long `where` helpers to the top level.
-4. If a tactic "broke off" or "stopped at its own limit", give it less: `only (…)`, lemmas with arguments, a step stated as a lemma. No flag changes its budget; `steps n` at the end of the call does. Only raise it: below the default, the call drops its last tries.
+4. If a tactic "broke off" or "stopped at its own limit", give it less: `only (…)`, lemmas with arguments, a step stated as a lemma, or `let s = s.field in omega` to shadow a large record. `steps n` at the end of a call sets the tactic's step budget: `grind` and `grind_qf` default to 4,000,000 (lowering `n` below 4M shrinks split/instance bounds and can rescue `grind` from instance blowup, while raising above 4M scales bounds up), whereas `omega`, `simp`, `search`, `rw`, and `cc` default to 10,000,000 — for those, only raise `n` above 10M (smaller values end sooner and drop their last tries). Use `antt report` to pinpoint which phase or tactic spent steps.
 5. Raise `--step-limit N` only if the cost grows in proportion to the input. It rechecks the imports.
 6. Don't compute on an indexed value that `subst` or `rw` has moved.
 
@@ -253,6 +261,7 @@ Search by heading, `rg -n '^#' docs/primer*.md`, and read only that section.
 | paths, `IsProp`, `IsSet`, truncations | `docs/primer.md` §5 |
 | arithmetic, bits, bytes, native lists | `docs/primer.md` §6.3, §6.4, §6.10; `lib/native/src/OmegaExamples.antt` |
 | squares, `hcom`, higher inductive types | `docs/primer-cubes.md` |
-| slow checks | `docs/slow-checks.md`, `docs/primer-pitfalls.md` |
+| slow checks, `antt report`, `antt nf --shared` | `docs/slow-checks.md`, `docs/primer-pitfalls.md` |
+| `antt info FILE`, `antt tokens`, `antt lsp`, `antt-export`, `tools/tidy` | `docs/tooling.md`, `docs/export-format.md`, `tools/` |
 | checked examples to copy | `docs/primer/src/Snippets.antt`, `Toy.antt` |
 | what a verdict means | `docs/what-accepted-says.md` |

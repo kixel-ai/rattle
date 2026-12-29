@@ -18,10 +18,11 @@ All measurements ran on `azure-x64`, `x86_64-linux`, with twelve pinned CPUs and
 | 2 | 184.20 s / 12.83 GiB | 205.90 s / 11.44 GiB | both passed |
 | 3 | 199.87 s / 12.76 GiB | 252.47 s / 11.82 GiB | both passed |
 | 4 | 169.49 s / 12.63 GiB | 270.42 s / 11.81 GiB | both passed |
+| 5 | 195.31 s / 12.00 GiB | 282.22 s / 11.90 GiB | both passed |
 
 Other completed resident runs were 245.38 s / 11.90 GB, 212.43 s / 11.84 GB, 216.47 s / 11.74 GB, and 275.11 s / 11.75 GB. A separate no-action-cache Bazel build took 319.62 seconds and peaked at 12.67 GB, but it ran 54 actions including bodies, interfaces, checked logic, and test theorems. That row is not an equal-work comparison and is recorded only as setup context.
 
-The resident outputs matched the corresponding Bazel outputs byte for byte in all six crates. On equal work, the resident process used less peak memory but was 12–60% slower in these four pairs. The resident run was not a hermetic build because it reused one process and loaded the checked-logic archive once.
+The resident outputs matched the corresponding Bazel outputs byte for byte in all six crates. On equal work, the resident process used less peak memory but was 12–60% slower in these five paired runs. The resident run was not a hermetic build because it reused one process and loaded the checked-logic archive once.
 
 The warm edit loop reused one process after the graph admission. The selected function was `vec-gap-impl-Gap-T-A-is_empty` in `alloc`.
 
@@ -37,7 +38,7 @@ The warm path demonstrates process reuse and clean failure recovery. It does not
 ### Not tested
 
 - Independent per-function arena eviction after kernel admission. The prototype drops whole-action state synchronously, but does not instrument or prove eviction at function granularity.
-- Verdict and axiom equivalence. The contracts, theorem, typing, layouts, passed-contract, and records outputs matched. The attempted standalone verdict probe did not build, so no verdict artifact comparison is claimed.
+- Full multi-crate verdict and axiom equivalence. The contracts, theorem, typing, layouts, passed-contract, and records outputs matched. A temporary standalone `resident_probe` verdict comparison did build and matched the cold verdict byte for byte, but that single-crate probe does not establish equivalence for the six-crate graph or its axiom set.
 
 ## Integration design
 

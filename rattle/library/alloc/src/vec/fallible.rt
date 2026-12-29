@@ -6,11 +6,37 @@
 use super::Vec;
 use super::editing::fill;
 use super::gap::replace_with;
+use crate::alloc::Global;
 use core::alloc::{AllocError, Allocator};
 use core::ops::DerefSliceMut;
 use core::slot::{self, Slot};
 
+impl<T> Vec<T> {
+    /// An empty vector, or an error if the requested capacity overflows or cannot be allocated.
+    pub fn try_with_capacity(capacity: usize) -> Result<Self, AllocError>
+        ensures empty { (made : _) → result ≡ Ok made → made ≡ [] }
+        ensures fits { (made : _) → result ≡ Ok made → 2 * capacity < 2 ^ usize_bits }
+    {
+        Self::try_with_capacity_in(capacity, Global)
+    }
+}
+
 impl<T, A: Allocator> Vec<T, A> {
+    /// As `try_with_capacity`, dropping the allocator on failure even for linear elements.
+    pub fn try_with_capacity_in(capacity: usize, alloc: A) -> Result<Self, AllocError>
+    where
+        A: Drop,
+        ensures empty { (made : _) → result ≡ Ok made → made ≡ [] }
+        ensures fits { (made : _) → result ≡ Ok made → 2 * capacity < 2 ^ usize_bits }
+    {
+        let mut values = Vec::empty_in(alloc);
+        if let Err(error) = values.try_reserve_exact(capacity) {
+            values.destroy_empty();
+            return Err(error);
+        }
+        Ok(values)
+    }
+
     pub fn try_extend_from_copies(&mut self, values: &[T]) -> Result<(), AllocError>
     where
         T: Copy,

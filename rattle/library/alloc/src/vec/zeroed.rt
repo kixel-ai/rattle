@@ -3,6 +3,7 @@
 
 use crate::alloc::{AllocError, allocate_zeroed};
 use crate::slot::Slots;
+use core::simd::{LaneCount, Simd, SupportedLaneCount};
 use super::Vec;
 
 /// A type that has a value whose bytes are all 0.
@@ -60,7 +61,7 @@ impl<T> Vec<T> {
     }
 }
 
-// ---- Impls. A macro can't write a ghost member.
+// ---- Scalar implementations.
 
 impl Zeroable for bool {
     ghost zero = { false };
@@ -238,6 +239,291 @@ impl Zeroable for f64 {
     }
 
     fn zeroed_vec(len: usize) -> Vec<f64> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for [u8; N] {
+    ghost zero = { specs.vec.replicate N 0 };
+
+    fn zeroed() -> Self {
+        [0; N]
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for [u16; N] {
+    ghost zero = { specs.vec.replicate N 0 };
+
+    fn zeroed() -> Self {
+        [0; N]
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for [u32; N] {
+    ghost zero = { specs.vec.replicate N 0 };
+
+    fn zeroed() -> Self {
+        [0; N]
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for [u64; N] {
+    ghost zero = { specs.vec.replicate N 0 };
+
+    fn zeroed() -> Self {
+        [0; N]
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for [usize; N] {
+    ghost zero = { specs.vec.replicate N 0 };
+
+    fn zeroed() -> Self {
+        [0; N]
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for [i8; N] {
+    ghost zero = { specs.vec.replicate N (pos 0) };
+
+    fn zeroed() -> Self {
+        [0; N]
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for [i16; N] {
+    ghost zero = { specs.vec.replicate N (pos 0) };
+
+    fn zeroed() -> Self {
+        [0; N]
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for [i32; N] {
+    ghost zero = { specs.vec.replicate N (pos 0) };
+
+    fn zeroed() -> Self {
+        [0; N]
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for [i64; N] {
+    ghost zero = { specs.vec.replicate N (pos 0) };
+
+    fn zeroed() -> Self {
+        [0; N]
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for [isize; N] {
+    ghost zero = { specs.vec.replicate N (pos 0) };
+
+    fn zeroed() -> Self {
+        [0; N]
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for Simd<u8, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    ghost zero = { specs.vec.replicate N 0 };
+
+    fn zeroed() -> Self {
+        Simd::splat(0)
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for Simd<u16, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    ghost zero = { specs.vec.replicate N 0 };
+
+    fn zeroed() -> Self {
+        Simd::splat(0)
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for Simd<u32, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    ghost zero = { specs.vec.replicate N 0 };
+
+    fn zeroed() -> Self {
+        Simd::splat(0)
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for Simd<u64, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    ghost zero = { specs.vec.replicate N 0 };
+
+    fn zeroed() -> Self {
+        Simd::splat(0)
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for Simd<usize, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    ghost zero = { specs.vec.replicate N 0 };
+
+    fn zeroed() -> Self {
+        Simd::splat(0)
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for Simd<i8, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    ghost zero = { specs.vec.replicate N (pos 0) };
+
+    fn zeroed() -> Self {
+        Simd::splat(0)
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for Simd<i16, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    ghost zero = { specs.vec.replicate N (pos 0) };
+
+    fn zeroed() -> Self {
+        Simd::splat(0)
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for Simd<i32, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    ghost zero = { specs.vec.replicate N (pos 0) };
+
+    fn zeroed() -> Self {
+        Simd::splat(0)
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for Simd<i64, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    ghost zero = { specs.vec.replicate N (pos 0) };
+
+    fn zeroed() -> Self {
+        Simd::splat(0)
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for Simd<f32, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    ghost zero = { specs.vec.replicate N (specs.bits.to_f32 0) };
+
+    fn zeroed() -> Self {
+        Simd::splat(0.0)
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
+        unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
+    }
+}
+
+impl<const N: usize> Zeroable for Simd<f64, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    ghost zero = { specs.vec.replicate N (specs.f64.from_bits 0) };
+
+    fn zeroed() -> Self {
+        Simd::splat(0.0)
+    }
+
+    fn zeroed_vec(len: usize) -> Vec<Self> {
         unsafe { Vec::from_parts(allocate_zeroed(len), len, len) }
     }
 }

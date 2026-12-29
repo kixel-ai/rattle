@@ -30,7 +30,6 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#91`): ✅ plan `[S]` in `m4` (
 
 - [#94](https://github.com/kixel-ai/rattle/issues/94) - deduplicated `Gap` visibility item from `#94` into this quest
 - [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](https://github.com/kixel-ai/rattle/pull/32) - PR `#32` strengthens `Gap::neighbors_mut`'s contract
-- [Complete stdlib slot, slice, Vec::try_with_capacity, arena::local::Bump, and Zeroable ergonomics](/quest/m4/stdlib-slot-slice-vec-and-arena-ergonomics.md) - sibling `m4` stdlib ergonomics quest
 
 ## Hosts
 

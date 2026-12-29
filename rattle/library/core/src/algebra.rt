@@ -37,6 +37,16 @@ impl<A: Algebra> Element<A> {
         Element(PhantomData)
     }
 
+    /// Replace this part by one compatible with every possible frame.
+    #[inline]
+    pub fn updated(self) -> Self
+        ghost change: { specs.algebra.Model → specs.algebra.Model }
+        requires { specs.algebra.MayBecome A-Algebra.compose self.part (change self.part) }
+        ensures { result ≡ record self { part = change self.part } }
+    {
+        self
+    }
+
     /// The new parts have to fit wherever the old one did.
     #[inline]
     pub fn split(self) -> (Self, Self)

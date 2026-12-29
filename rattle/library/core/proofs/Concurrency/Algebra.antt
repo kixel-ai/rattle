@@ -88,6 +88,27 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           leaving [ "new" ] refl
               (choosing _ m (element_in it m _ ⨾ with_clause λ _. refl))
 
+  pub algebra-impl-Element-A-updated-by_hand : goals.algebra-impl-Element-A-updated
+  algebra-impl-Element-A-updated-by_hand G B x uses _ _ =
+      let K = known_by G B.callees goals.algebra-impl-Element-A-updated-uses uses in
+      let has = use_among G B.callees goals.algebra-impl-Element-A-updated-uses uses in
+      implementing src.algebra-impl-Element-A-updated [ concrete_of x.A.name, x.A-Algebra-witness ]
+        (goal_contract contracts.algebra-impl-Element-A-updated-contract none B x) K refl refl
+        λ g _ _ _ _. do
+          let A = algebra_of x.A-Algebra.compose
+          let it = has contracts.algebra-Element-ownership refl
+          let old = owned_of (left_of g.0.models)
+          let new = (ghost_of g.0).change old.part
+          let m = pair (number old.name) new
+          facts ← learn [ "pre" ] (second _ ⨾ asked_possible _)
+          have [ "pre" ] [ "self" ] (first _ ⨾ first _ ⨾ element_out it _ _)
+          update [ "self" ] [ "new" ] (
+              basic (element_becomes A old.name old.part new λ others fit.
+                (fit.0, facts.1.0 others fit.1)))
+          past_copies refl
+          returning refl
+          leaving [ "new" ] refl (choosing _ m (element_in it m _ ⨾ with_clause λ _. refl))
+
   pub algebra-impl-Element-A-split-by_hand : goals.algebra-impl-Element-A-split
   algebra-impl-Element-A-split-by_hand G B x uses _ _ =
       let K = known_by G B.callees goals.algebra-impl-Element-A-split-uses uses in

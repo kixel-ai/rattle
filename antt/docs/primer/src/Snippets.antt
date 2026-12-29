@@ -302,7 +302,7 @@ t5_iff : (P Q : ℕ → Type 0) (e : (n : ℕ) → P n ↔ Q n)
 t5_iff P Q e h = simp e h
 
 t6 : (P : ℕ → Type 0) (step : (n : ℕ) → P n → P (suc n)) (base : P zero) → P (suc (suc zero))
-t6 P step base = search
+t6 P step base = choose_search
 
 t7 : (a b : ℕ) → a ≡ b → some a ≡ some b
 t7 a b p = search some_path
@@ -332,7 +332,7 @@ t12 P h k = hlevel
 t13 : (P : ℕ → Type 0) (n : ℕ)
     → P n × (P zero × n ≡ zero)
     → (P (suc n) → n ≡ zero × P (suc n)) × n ≡ n
-t13 P n c = assumption
+t13 P n c = choose_assumption
 
 data Expr : Type 0 where
   var : ℕ → Expr

@@ -1,7 +1,5 @@
--- expect: reject [TacticRefused] by-grind
+-- expect: reject [TacticRefused] by-search
 -- message: the goal may carry data
--- also: [TacticRefused] by-grind-qf
--- also: [TacticRefused] by-search
 -- also: [TacticRefused] by-assumption
 -- also: [TacticRefused] in-first-of
 -- also: [TacticRefused] at-a-stuck-family
@@ -14,15 +12,10 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
+infixr 20 ◌⊎◌
 data ◌⊎◌ (A B : Type 0) : Type 0 where
   inl : A → A ⊎ B
   inr : B → A ⊎ B
-
-abbrev by-grind : ℕ → ℕ
-by-grind n = grind
-
-abbrev by-grind-qf : ℕ → ℕ
-by-grind-qf n = grind_qf
 
 abbrev by-search : ℕ → ℕ
 by-search n = search

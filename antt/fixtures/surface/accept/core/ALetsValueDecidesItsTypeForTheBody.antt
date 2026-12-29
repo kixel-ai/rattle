@@ -35,10 +35,10 @@ made n = tag n
 
 -- the call takes the hypothesis that it takes with the implicit argument written
 abbrev left_out : Tag two → Tag two
-left_out x = let y : Tag 2 = made 1 in assumption
+left_out x = let y : Tag 2 = made 1 in choose_assumption
 
 abbrev written : Tag two → Tag two
-written x = let y : Tag {A = ℕ} 2 = made 1 in assumption
+written x = let y : Tag {A = ℕ} 2 = made 1 in choose_assumption
 
 one_term : (x : Tag two) → left_out x ≡ written x
 one_term x = λ i. made 1
@@ -53,7 +53,7 @@ abbrev add : {A : Type 0} ⦃o : Add A⦄ → A → A → A
 add ⦃o⦄ a b = o.plus a b
 
 abbrev with_an_instance : Tag two → Tag two
-with_an_instance x = let y : Tag (add 0 2) = made 1 in assumption
+with_an_instance x = let y : Tag (add 0 2) = made 1 in choose_assumption
 
 the_same_term : (x : Tag two) → with_an_instance x ≡ written x
 the_same_term x = λ i. made 1
@@ -63,7 +63,7 @@ same n = n
 
 -- where something else is open, what waits in the type waits until the text has been read
 a_call_in_the_type : ℕ → ℕ
-a_call_in_the_type x = let w : _ = 2 in let y : Tag assumption = made 1 in same w
+a_call_in_the_type x = let w : _ = 2 in let y : Tag choose_assumption = made 1 in same w
 
 data Witness (F : ℕ → Type 0) : Type 0 where
   witness : F 1 → Witness F
@@ -77,7 +77,7 @@ first a b = a
 -- The `elim` cannot wait for `a`, so it is read again. Nothing of the first reading is left open.
 read_again : Tag two → Two → Tag two
 read_again x t =
-    first (let a : Tag 2 = made 1 in elim t [ one ↦ x | other ↦ let c : Tag 2 = made 1 in search ])
+    first (let a : Tag 2 = made 1 in elim t [ one ↦ x | other ↦ let c : Tag 2 = made 1 in choose_search ])
       one
 
 both : {F : ℕ → Type 0} {B C G : Type 0} → (B → C → G) → B → C → Witness F → G × F 1
@@ -89,5 +89,5 @@ at_ℕ = witness zero
 -- so is the call of `both`, whose comparison with the expected type waited for `F`
 a_call_is_read_again : Tag two → Tag two × ℕ
 a_call_is_read_again x =
-    first (both (λ h g. elim h [ one ↦ x | other ↦ let c : Tag 2 = made 1 in search ]) one one at_ℕ)
+    first (both (λ h g. elim h [ one ↦ x | other ↦ let c : Tag 2 = made 1 in choose_search ]) one one at_ℕ)
       one

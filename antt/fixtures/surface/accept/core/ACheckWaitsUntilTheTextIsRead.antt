@@ -41,16 +41,16 @@ data Box : Type 1 where
   box : {B : Type 0} → (B → ℕ) → B → Box
 
 abbrev left-out : ℕ → Box
-left-out x = box (λ h. search none) (suc zero)
+left-out x = box (λ h. choose_search none) (suc zero)
 
 abbrev written : ℕ → Box
-written x = box {B = ℕ} (λ h. search none) (suc zero)
+written x = box {B = ℕ} (λ h. choose_search none) (suc zero)
 
 same : (x : ℕ) → Prim.Id Box (left-out x) (written x)
 same x = Prim.refl
 
 abbrev bound : ℕ → Box
-bound x = let b = box (λ h. search none) (suc zero) in b
+bound x = let b = box (λ h. choose_search none) (suc zero) in b
 
 same-bound : (x : ℕ) → Prim.Id Box (bound x) (written x)
 same-bound x = Prim.refl

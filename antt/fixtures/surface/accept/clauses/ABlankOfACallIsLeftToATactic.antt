@@ -143,7 +143,7 @@ both l t u = zero
 -- The call stands in a try that is dropped, and the body wants an eliminator inverted.
 a_dropped_try : (xs : List ℕ) (n : ℕ) → length xs ≡ length xs
 a_dropped_try xs zero = λ _. length xs
-a_dropped_try xs (suc n) = let z : ℕ = first_of (rw (a_dropped_try _ n), assumption) in let t : Tag ℕ (length xs) = tag in let u : Tag (List ℕ) xs = tag in let w : ℕ = both _ t (search u) in λ _. length xs
+a_dropped_try xs (suc n) = let z : ℕ = first_of (rw (a_dropped_try _ n), choose_assumption) in let t : Tag ℕ (length xs) = tag in let u : Tag (List ℕ) xs = tag in let w : ℕ = both _ t (search u) in λ _. length xs
 
 in_the_first_alternative : (m n : ℕ) → n + suc m ≡ suc (n + m)
 in_the_first_alternative m zero = λ _. suc m

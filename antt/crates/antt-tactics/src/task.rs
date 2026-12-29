@@ -587,6 +587,7 @@ fn answer(
         met_a_bound: false,
         tries_again: code.tries_again,
         unchecked: false,
+        asked_to_choose: false,
         spells: false,
         allowed: 0,
         stretch: more.filter(|_| run.raised),
@@ -750,7 +751,7 @@ fn answer(
         Err(No::not_determined(at, Part::Val(tc.cx, shown), what).about(open))
     });
     // (a term over rests is the writer's own text)
-    let chooses = lists_alone && task.goal.is_some() && tc.rests.is_empty();
+    let chooses = lists_alone && !tc.asked_to_choose && task.goal.is_some() && tc.rests.is_empty();
     if let (Ok(made), true) = (&done, chooses)
         && antt_refiner::is_plainly_data(tc.m, tc.cx, tc.goal)
     {

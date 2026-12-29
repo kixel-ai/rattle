@@ -163,7 +163,7 @@ impl<'a, 't> Scoper<'a, 't> {
         name.chars().nth(1)?;
         let mut patterns = own.chain(brought);
         let (near, g) = if name.chars().nth(3).is_none() {
-            patterns.find(|(p, _)| crate::nearest::one_edit(name, p))?
+            patterns.find(|(p, _)| crate::nearest::a_short_slip(name, p))?
         } else {
             let (_, near, g) = crate::nearest::nearest(name, patterns)?;
             (near, g)

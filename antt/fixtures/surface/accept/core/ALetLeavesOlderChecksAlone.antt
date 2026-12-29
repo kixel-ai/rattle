@@ -32,7 +32,7 @@ data Q : Type 0 where
 
 -- the first entry is dropped with the `let`s that it holds
 the_next_entry : Two → Q
-the_next_entry t = first_of (assumption (id {A = ℕ} (let k = pick t 0 8 in let e = suc k in k)), assumption (q))
+the_next_entry t = first_of (choose_assumption (id {A = ℕ} (let k = pick t 0 8 in let e = suc k in k)), assumption (q))
 
 abbrev id1 : {A : Type 1} → A → A
 id1 a = a
@@ -91,7 +91,7 @@ takes f a = zero
 
 -- the `elim` tells `D`, so it does not wait for `A`, and its value is there for the text that cannot wait
 needed_at_once : Two × Two → ℕ
-needed_at_once p = takes (λ h d. let o = one in let c : Two = elim (tells d) [ one ↦ assumption | other ↦ one ] in unfold shut in (mk c).0) p
+needed_at_once p = takes (λ h d. let o = one in let c : Two = elim (tells d) [ one ↦ choose_assumption | other ↦ one ] in unfold shut in (mk c).0) p
 
 abbrev face : ((i : 𝕀) → [ (i = 0) ∨ (i = 1) ] → ℕ) → ℕ
 face f = f 0
@@ -100,7 +100,7 @@ data P (n : ℕ) : Type 0 where
   any : P n
 
 -- the text is read once for each side of the `∨`, and both readings look `⦃p⦄` up though the first one's numerals wait
-on_both_sides : (t : Two) (n : ℕ) → P (face (λ w. let i : Tag point_of = made in let k = pick t 0 8 in let e = tells k in id (assumption)))
+on_both_sides : (t : Two) (n : ℕ) → P (face (λ w. let i : Tag point_of = made in let k = pick t 0 8 in let e = tells k in id (choose_assumption)))
 on_both_sides t n = any
 
 apply : {A C : Type 0} → (A → C) → A → C

@@ -76,7 +76,7 @@ form_at_bounds : (n a b c : ℕ)
           (n ∷ᴸ []ᴸ)
           (cond (ltb n b) (two_bytes n) (cond (ltb n c) (three_bytes n) (four_bytes n))))
         (width (compare n a) (compare n b) (compare n c))
-form_at_bounds n a b c one two three four = grind_qf
+form_at_bounds n a b c one two three four = choose_grind_qf
 
 shifted : (n m : ℕ) → n < m * 64 → n / 64 < m
 shifted n m = (div-lt_iff_lt-mul (zero-lt-suc 63)).1

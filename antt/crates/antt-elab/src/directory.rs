@@ -353,8 +353,7 @@ impl<'t> TableData<'t> {
             .iter()
             .map(|c| (c.name.as_str(), c.global));
         if name.chars().nth(3).is_none() {
-            let (near, c) = cons
-                .find(|it| it.0.chars().nth(1).is_some() && crate::nearest::one_edit(name, it.0))?;
+            let (near, c) = cons.find(|it| crate::nearest::a_short_slip(name, it.0))?;
             return Some((near.to_string(), c));
         }
         crate::nearest::nearest(name, cons).map(|(_, near, c)| (near.to_string(), c))

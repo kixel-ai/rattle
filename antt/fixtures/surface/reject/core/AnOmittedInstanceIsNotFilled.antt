@@ -44,8 +44,8 @@
 -- also: [ImplicitNotDetermined] of_any_type
 -- also: [ImplicitNotDetermined] read_off_an_argument
 -- also: [ImplicitNotDetermined] out_of_a_subtype
--- also: [ImplicitRequired] any_type_where_it_unfolds
--- also: [ImplicitRequired] out_of_a_subtype_here
+-- also: [DependsOnUnadmitted] any_type_where_it_unfolds
+-- also: [DependsOnUnadmitted] out_of_a_subtype_here
 -- also: [ImplicitRequired] any_type_behind_an_abbrev
 -- The look-up takes one fit up to conversion, and solves nothing (docs/elaborator/s4-bidirectional-rules.md §4.11a).
 -- The right twin: accept/core/AnOmittedInstanceIsLookedUp.antt.
@@ -367,7 +367,7 @@ it_comes_to_another : (A : Type 0) ⦃w : Weight A⦄ → ℕ
 unfolding Synonym
 it_comes_to_another A = weight_of A
 
--- (last: a use that nothing fits would rest on these)
+-- (last: each use below these rests on them, whatever fits it)
 instance not_shown : (n : ℕ) → T ℕ
 not_shown n = record { t = n }
 

@@ -29,15 +29,15 @@ ends : (l m : List) → Tag ℕ (length l) → Tag ℕ (length m) → Path List 
 ends l m t u p = p
 
 a-tactics-goal : (xs : List) → Tag ℕ (length xs) → Tag List xs → ℕ
-a-tactics-goal xs t u = both _ t (search u)
+a-tactics-goal xs t u = both _ t (choose_search u)
 in-a-case : (xs : List) (b : Bool) → Tag ℕ (length xs) → Tag List xs → ℕ
-in-a-case xs b t u = suc (elim b [ true ↦ both _ t (search u) | false ↦ zero ])
+in-a-case xs b t u = suc (elim b [ true ↦ both _ t (choose_search u) | false ↦ zero ])
 under : (l : List) → Tag ℕ (length l) → (Tag List l → Tag List nil) → ℕ
 under l t k = zero
 a-hypothesis : (xs : List) → Tag ℕ (length xs) → (Tag List xs → Tag List nil) → ℕ
-a-hypothesis xs t f = under _ t (λ h. search f)
+a-hypothesis xs t f = under _ t (λ h. choose_search f)
 an-entry : (xs : List) → Tag ℕ (length xs) → Tag List xs
-an-entry xs t = search (same _ t)
+an-entry xs t = choose_search (same _ t)
 an-equation : (xs ys : List) → Tag ℕ (length xs) → Tag ℕ (length ys) → (p : (l m : List) → Tag ℕ (length l) → Tag ℕ (length m) → Path List l m) → Tag List ys → Tag List xs
 an-equation xs ys t u p v = rw (p _ _ t u) v
 a-where-block : (xs : List) → Tag ℕ (length xs) → ℕ

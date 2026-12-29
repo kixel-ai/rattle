@@ -73,14 +73,17 @@ pub fn grind(tc: &mut Tc, given: Given, ground: bool) -> Res<Made> {
 }
 
 pub fn choose_grind(tc: &mut Tc, given: Given, ground: bool) -> Res<Made> {
+    tc.asked_to_choose = true;
     tc.by_spelling(|tc| grind::grind(tc, given, ground))
 }
 
 pub fn choose_search(tc: &mut Tc, given: Given) -> Res<Made> {
+    tc.asked_to_choose = true;
     tc.by_spelling(|tc| search::search(tc, given))
 }
 
 pub fn choose_assumption(tc: &mut Tc, given: Given) -> Res<Made> {
+    tc.asked_to_choose = true;
     tc.by_spelling(|tc| assumption::assumption(tc, given))
 }
 

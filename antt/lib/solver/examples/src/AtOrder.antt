@@ -39,10 +39,10 @@ ruleset signs = (positive, positive_quotients)
 ruleset orders = (monotone, monotone_quotients, signs)
 
 half : (ε : R) → 𝟘 < ε → 𝟘 < ε / # 2
-half ε h = search signs depth 30 fits 20000
+half ε h = choose_search signs depth 30 fits 20000
 
 casts : (x : R) (n : ℕ) → 𝟘 < x → 𝟘 < 𝟙 / (↑ n + 𝟙) * x ^ n
-casts x n h = search signs depth 30 fits 20000
+casts x n h = choose_search signs depth 30 fits 20000
 
 nonzero : (x y : R) → x ≢ 𝟘 → 𝟘 < y → x * y ^ 3 / # 7 ≢ 𝟘
 nonzero x y h k = search signs depth 30 fits 20000
@@ -55,16 +55,16 @@ nested : (a b c y : R)
     → 𝟘 < ((a + (b + y) * (c + y)) * (a + b + y ^ 2) + c)
           / ((a * b + y) * (b * c + (a + y) / (c + y)) + a ^ 3)
         + ((a + b) * (b + c) * (a + c)) ^ 2
-nested a b c y h k l m = search signs depth 30 fits 20000
+nested a b c y h k l m = choose_search signs depth 30 fits 20000
 
 both_factors : (a b c d : R) → a ≤ b → c ≤ d → 𝟘 ≤ a → 𝟘 ≤ c → a * c + # 2 ≤ b * d + # 2
-both_factors a b c d h k p q = search orders depth 30 fits 20000
+both_factors a b c d h k p q = choose_search orders depth 30 fits 20000
 
 denominator : (a b c : R) → 𝟘 < c → c ≤ b → 𝟘 ≤ a → a / b ≤ a / c
-denominator a b c h k l = search orders depth 30 fits 20000
+denominator a b c h k l = choose_search orders depth 30 fits 20000
 
 exponents : (m n : ℕ) (x : R) → m N.≤ n → 𝟙 ≤ x → x ^ m + ↑ m ≤ x ^ n + ↑ n
-exponents m n x h k = search orders depth 30 fits 20000
+exponents m n x h k = choose_search orders depth 30 fits 20000
 
 compound : (a b c d x : R)
     → a ≤ b
@@ -73,7 +73,7 @@ compound : (a b c d x : R)
     → 𝟘 ≤ a
     → 𝟘 ≤ c
     → (a + x) ^ 2 * (c + 𝟙) / x ≤ (b + x) ^ 2 * (d + 𝟙) / x
-compound a b c d x h k p q r = search orders depth 30 fits 20000
+compound a b c d x h k p q r = choose_search orders depth 30 fits 20000
 
 instance abbrev distinct : Apart R
 distinct = NormNum.of_field (Adapter.field c) (char_zero (ordered s))
@@ -105,5 +105,5 @@ folded P x h = simp numerals (simp number-shown h)
 mean : (a b : R) → 𝟘 < a → 𝟘 < b → # 2 ≤ a / b + b / a
 mean a b h k =
     let L = Linarith.of_field (Adapter.field c) (ordered s) in
-    field_simp (at_most (Adapter.field c) (ordered s)) (reify atoms) found assumption
+    field_simp (at_most (Adapter.field c) (ordered s)) (reify atoms) found choose_assumption
       (linarith (over L & square L (a - b)) (reify atoms) found tt)

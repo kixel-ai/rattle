@@ -80,19 +80,23 @@ memory_available_kib() {
   fi
   cgroup=$(awk -F: '$1 == 0 { print $3; exit }' /proc/self/cgroup 2>/dev/null || true)
   directory=/sys/fs/cgroup$cgroup
-  if [ -n "$cgroup" ] && [ -r "$directory/memory.max" ] && [ -r "$directory/memory.current" ]; then
-    maximum=$(cat "$directory/memory.max")
-    current=$(cat "$directory/memory.current")
-    if [[ $maximum =~ ^[0-9]+$ && $current =~ ^[0-9]+$ ]]; then
-      if (( current >= maximum )); then
-        remaining=1
-      else
-        remaining=$(( (maximum - current) / 1024 ))
-        (( remaining < 1 )) && remaining=1
+  while [ -d "$directory" ]; do
+    if [ -r "$directory/memory.max" ] && [ -r "$directory/memory.current" ]; then
+      maximum=$(cat "$directory/memory.max")
+      current=$(cat "$directory/memory.current")
+      if [[ $maximum =~ ^[0-9]+$ && $current =~ ^[0-9]+$ ]]; then
+        if (( current >= maximum )); then
+          remaining=1
+        else
+          remaining=$(( (maximum - current) / 1024 ))
+          (( remaining < 1 )) && remaining=1
+        fi
+        (( remaining < available )) && available=$remaining
       fi
-      (( remaining < available )) && available=$remaining
     fi
-  fi
+    [ "$directory" = /sys/fs/cgroup ] && break
+    directory=${directory%/*}
+  done
   printf '%s\n' "$available"
 }
 
@@ -224,16 +228,26 @@ source_step() {
 
 # compile COMPILER FOLDER CRATE [STEP]. Each crate waits only for the interfaces of those before it.
 compile() {
-  local crate job limit jobs=()
+  local crate job limit object_limit interface_job jobs=()
   limit=$(memory_jobs 4300 "${JOBS:-}")
+  object_limit=$((limit - 1))
   for crate in $(crates "$3"); do
     echo "  $(name "$crate")"
-    [ ${#jobs[@]} -lt "$limit" ] || { wait "${jobs[0]}"; jobs=("${jobs[@]:1}"); }
-    source_step "$1" "$2" "$crate" "${4:-object}" &
-    jobs+=($!)
-    source_step "$1" "$2" "$crate" interface &
-    source_step "$1" "$2" "$crate" codegen-interface
-    wait $!
+    if (( object_limit > 0 )); then
+      [ ${#jobs[@]} -lt "$object_limit" ] || { wait "${jobs[0]}"; jobs=("${jobs[@]:1}"); }
+      source_step "$1" "$2" "$crate" "${4:-object}" &
+      jobs+=($!)
+      source_step "$1" "$2" "$crate" interface &
+      interface_job=$!
+      source_step "$1" "$2" "$crate" codegen-interface
+      wait "$interface_job"
+    else
+      for job in "${jobs[@]}"; do wait "$job"; done
+      jobs=()
+      source_step "$1" "$2" "$crate" interface
+      source_step "$1" "$2" "$crate" codegen-interface
+      source_step "$1" "$2" "$crate" "${4:-object}"
+    fi
   done
   for job in "${jobs[@]}"; do wait "$job"; done
 }

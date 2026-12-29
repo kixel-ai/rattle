@@ -8,32 +8,40 @@ saved by the content-addressed store (CAS). Splitting and sharing modules saved 
 
 ## What ran
 
-The [offline adapter](../../tools/cas_manifest.py) consumes trusted outputs of a
+The [offline adapter](https://github.com/kixel-ai/rattle/blob/916298aa34c0827bb70ced38b089d59d80ebb689/tools/cas_manifest.py) consumes trusted outputs of a
 successful build. It leaves the kernel, compiler, cache hit rules and wire formats alone.
-The [benchmark](../../tools/cas_manifest_bench.py) ran on a shared x86-64 Linux host
+The [benchmark](https://github.com/kixel-ai/rattle/blob/916298aa34c0827bb70ced38b089d59d80ebb689/tools/cas_manifest_bench.py) ran on a shared x86-64 Linux host
 with Python 3.14.10. The supplied compiler rejected the branch's different
 `RattleSwapping` logic, so both arms used the compiler's
 [matching source snapshot](https://github.com/kixel-ai/rattle/commit/34a4a793413422210fc59604ce146b0e7a23b843).
-The library sources and AnTT artifact and facade interface readers match the spike base.
+The benchmark used that matching compiler and source snapshot for both arms.
 The Bazel build took 252.78 s with 8,958,012 KiB peak RSS as reported by GNU time.
 It ran all seven targets with release proof reuse disabled.
 
-To reproduce, use a fresh Bazel output base with a matching compiler in
-`rattle/build/rattle`. Run from the repository root with a new scratch directory.
-Only use your own execution log. The harness replays its arguments and environment.
+The prototype and tests are archived at the measured revision. They parse only
+format 98 and the sliced library interface layout. To reproduce, start at the
+repository root with the two commits available locally and a compiler built for
+the matching source snapshot at `rattle/build/rattle`. The commands extract both
+revisions into a fresh directory. Use only a trusted execution log, since the
+harness replays its arguments and environment.
 
-```sh
+```bash
+set -euo pipefail
 tmp=$(mktemp -d)
+git archive 34a4a793413422210fc59604ce146b0e7a23b843 antt rattle x86-model | tar -x -C "$tmp"
+git archive 916298aa34c0827bb70ced38b089d59d80ebb689 tools tests | tar -x -C "$tmp"
+mkdir -p "$tmp/rattle/build"
+cp rattle/build/rattle "$tmp/rattle/build/rattle"
 (
-  cd rattle
+  cd "$tmp/rattle"
   quest gate bazel --batch build --define checked=off --jobs=8 \
     --local_resources=cpu=8 --local_resources=memory=24576 \
     --execution_log_json_file="$tmp/actions" \
     //library/core //library/os //library/access //library/heap \
     //library/global //library/alloc //library/std
 )
-quest gate python3 -B tools/cas_manifest_bench.py rattle/bazel-bin "$tmp/actions" "$tmp/run"
-python3 -B -m unittest -v tests/cas_manifest_test.py
+quest gate python3 -B "$tmp/tools/cas_manifest_bench.py" "$tmp/rattle/bazel-bin" "$tmp/actions" "$tmp/run"
+(cd "$tmp" && python3 -B -m unittest -v tests/cas_manifest_test.py)
 ```
 
 ## Retained disk
@@ -53,7 +61,7 @@ temporary reconstruction space.
 | Original without action caches | 2,839,326,805 | 2,707.88 |
 | Independent zstd level 3 frames plus sidecars | 350,435,533 | 334.28 |
 | Live CAS objects, roots and sidecars | 277,514,206 | 273.40 |
-| Full CAS objects, roots and sidecars | 1,409,069,175 | 1,370.65 |
+| Live CAS plus standalone module blobs and sidecars | 1,409,069,175 | 1,370.65 |
 
 The live store packed 3,490 parts with 2,139 distinct kernel-item payloads into
 4,423 objects and one root list (274,759,554 bytes before sidecars). Independent
@@ -90,8 +98,8 @@ tree total.
 | CAS warm | 17.38 (16.16–22.17) | 830 (807–835) | 181 (180–181) |
 
 Cold wall times and checker RSS ranges overlap. CAS reconstruction alone took 6.26 s
-(5.90–6.97) cold and 6.19 s (5.85–6.29) warm, a median 20% and 36% of the respective
-pass times. The warm penalty is visible even with the checker cache populated.
+(5.90–6.97) cold and 6.19 s (5.85–6.29) warm, or 20% and 36% of their respective
+median pass times. The warm penalty is visible even with the checker cache populated.
 These trials exercise real typing after a proof build. They do not compare full
 theorem proving, native CAS reads or direct-zstd read latency.
 
@@ -108,7 +116,7 @@ theorem proving, native CAS reads or direct-zstd read latency.
 - **C104.** Each canonical JSON stage node names the manifests of its input stages
   from the Bazel action. The adapter collects digests of format-98 `rests-on` pairs.
   A bottom-up walk recomputes the union of these and every child's axioms and checks
-  the entire canonical node. The [tests](../../tests/cas_manifest_test.py) exercise
+  the entire canonical node. The [tests](https://github.com/kixel-ai/rattle/blob/916298aa34c0827bb70ced38b089d59d80ebb689/tests/cas_manifest_test.py) exercise
   a diamond with a pass-through axiom, a forged omission and a missing leaf.
   This works only for complete edges and accurate producer declarations. A digest
   cannot detect an axiom omitted by the producer before the root was pinned.

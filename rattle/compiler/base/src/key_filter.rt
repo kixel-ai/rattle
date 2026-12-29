@@ -4,25 +4,35 @@
 //! A set of ids that any thread may add to, and that may seem to have more.
 
 use crate::ItemId;
+use std::marker::Model;
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering::Relaxed;
 
-/// Each key sets two bits. Clones share them.
+/// Each key sets two bits. Clones share them. A contract sees only whether recording is enabled.
 #[derive(Clone, Drop)]
 pub struct KeyFilter {
     words: Option<Arc<Vec<AtomicU64>>>,
+}
+
+impl Model for KeyFilter {
+    ghost Value = { Bool };
+    ghost KeyFilter = { λ words. elim words [ Some _ ↦ true | None ↦ false ] };
 }
 
 const WORDS_PER_ITEM: usize = 16;
 
 impl KeyFilter {
     /// It records nothing, and may have everything.
-    pub fn none() -> Self {
+    pub fn none() -> Self
+        ensures { result ≡ false }
+    {
         KeyFilter { words: None }
     }
 
-    pub fn for_items(count: usize) -> Self {
+    pub fn for_items(count: usize) -> Self
+        ensures { result ≡ true }
+    {
         let words = count.saturating_add(4).saturating_mul(WORDS_PER_ITEM);
         KeyFilter {
             words: Some(Arc::new((0..words).map(|_| AtomicU64::new(0)).collect())),
@@ -30,7 +40,9 @@ impl KeyFilter {
     }
 
     #[inline]
-    pub fn records(&self) -> bool {
+    pub fn records(&self) -> bool
+        ensures { result ≡ self.now }
+    {
         self.words.is_some()
     }
 

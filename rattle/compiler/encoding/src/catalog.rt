@@ -14,6 +14,7 @@ ghost { from RattleLemmas.Quantifiers use All, Contains };
 mod table;
 
 use crate::paged::{Finder, Lookup, Pages, Place};
+use std::marker::Model;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering::Relaxed;
 use table::Table;
@@ -34,6 +35,11 @@ struct File<'a> {
     finder: &'a Finder,
     are_taken: Vec<AtomicBool>,
     ghost has_flags: { length are_taken ≡ length finder.now.keys.keys },
+}
+
+impl<'a> Model for File<'a> {
+    ghost Value = { spec.File };
+    ghost File = { λ finder _. record { finder = finder } };
 }
 
 /// One of a file's rows.

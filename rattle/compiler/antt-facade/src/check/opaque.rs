@@ -62,13 +62,26 @@ pub(super) fn check(g: &Globals, libraries: &[Arc<Library>], handles: &Handles) 
         .flat_map(|l| l.files())
         .collect();
     if !files.is_empty() {
+        // Nominal declarations have their own tables. Check their fields as well as functions.
+        let names = g
+            .defs()
+            .iter()
+            .flatten()
+            .filter(|d| !matches!(d.body, DefBody::Symbol(_)))
+            .map(|d| &*d.name)
+            .chain(g.records().iter().flatten().map(|r| &*r.name))
+            .chain(
+                g.datas()
+                    .iter()
+                    .flatten()
+                    .flat_map(|d| d.sorts.iter().map(|s| &*s.name)),
+            );
         let mut definitions = BTreeMap::new();
-        for d in g.defs().iter().flatten() {
-            if let Some((module, _)) = d.name.rsplit_once('.')
+        for name in names {
+            if let Some((module, _)) = name.rsplit_once('.')
                 && let Some(file) = files.get(module)
-                && !matches!(d.body, DefBody::Symbol(_))
             {
-                definitions.insert(&*d.name, file.location_id);
+                definitions.insert(name, file.location_id);
             }
         }
         for (name, location) in definitions {
@@ -193,10 +206,17 @@ impl Check<'_> {
             Self::push_definition(&mut todo, g.def(id)?)?;
         } else {
             match g.lookup_data(name)? {
-                DataName::Record(id) => self.fields(&mut todo, g.record(id)?.fields),
+                DataName::Record(id) => {
+                    let record = g.record(id)?;
+                    todo.push((record.formation_ty, Scope::default()));
+                    self.fields(&mut todo, record.fields);
+                }
                 DataName::Sort(s) => {
-                    for c in &g.data(s.data)?.cons {
-                        self.fields(&mut todo, c.fields);
+                    let data = g.data(s.data)?;
+                    let sort = data.sorts.get(s.sort as usize)?;
+                    todo.push((sort.formation_ty, Scope::default()));
+                    for &i in &sort.cons {
+                        todo.push((data.cons.get(i as usize)?.ctor_ty, Scope::default()));
                     }
                 }
             }
@@ -237,7 +257,12 @@ impl Check<'_> {
     /// Reduce applications and projections before inspecting their children. A leveled mutex
     /// reads its level even when it protects a cell, and `source.Value` need not mention every
     /// type in the implementation of `source.decode`. If the head is stuck, inspect all children.
-    fn reduced(&self, (mut t, mut scope): Node, bindings: &mut Bindings) -> Option<Node> {
+    fn reduce(
+        &self,
+        (mut t, mut scope): Node,
+        bindings: &mut Bindings,
+        todo: &mut Vec<Node>,
+    ) -> Option<()> {
         enum Step {
             Apply(Node),
             Project(Name),
@@ -271,6 +296,31 @@ impl Check<'_> {
                     scope = bindings.bind(scope, arg);
                     t = body;
                 }
+                // A nominal record can be indexed by a whole implementation, including its
+                // proofs. Only what the fields use of that index belongs to the carrier.
+                // Records are non-recursive and field i binds the preceding i fields.
+                Tm::RecordTy(id, _) => {
+                    let record = self.g.record(id)?;
+                    if steps.len() != record.nparams() {
+                        return None;
+                    }
+                    let mut parameters = Scope::default();
+                    for step in steps.into_iter().rev() {
+                        let Step::Apply(arg) = step else { return None };
+                        parameters = bindings.bind(parameters, arg);
+                    }
+                    for i in 0..record.fields.len() {
+                        let field = ts.field(record.fields, i).1;
+                        todo.push((
+                            field,
+                            Scope {
+                                under: i as u32,
+                                ..parameters
+                            },
+                        ));
+                    }
+                    return Some(());
+                }
                 Tm::Rec(fields) => {
                     let Step::Project(name) = steps.pop()? else {
                         return None;
@@ -283,15 +333,32 @@ impl Check<'_> {
                 _ => return None,
             }
             if steps.is_empty() {
-                return Some((t, scope));
+                todo.push((t, scope));
+                return Some(());
             }
         }
     }
 
-    /// Follow aliases and nominal fields. Recursive data and shared terms form a graph. Cache
-    /// only closed walks, and only after the whole walk has succeeded.
+    /// First search the shared term graph, including every argument and local definition.
+    /// Without a possible occurrence there is no need to instantiate anything. Reducing every
+    /// application eagerly can expand a small graph of mathematical definitions exponentially.
     fn contains_opaque(&mut self, ty: Node, bindings: &mut Bindings) -> Option<bool> {
-        let mut todo = vec![ty];
+        let mut roots = vec![(ty.0, Scope::default())];
+        let mut scope = ty.1;
+        while let Some(id) = scope.binding {
+            let (parent, value) = bindings.0[id];
+            roots.push((value.0, Scope::default()));
+            scope = parent;
+        }
+        if self.walk(roots, None) == Some(false) {
+            return Some(false);
+        }
+        // An unused argument or an unrelated projection may have been the only occurrence.
+        self.walk(vec![ty], Some(bindings))
+    }
+
+    /// Follow aliases and nominal fields. Cache only closed walks, and only on success.
+    fn walk(&mut self, mut todo: Vec<Node>, mut bindings: Option<&mut Bindings>) -> Option<bool> {
         let mut seen = HashSet::new();
         let ts = self.g.terms();
         while let Some(node @ (t, scope)) = todo.pop() {
@@ -319,14 +386,18 @@ impl Check<'_> {
                         DefBody::Assumed | DefBody::Symbol(_) => {}
                     }
                 }
-                Tm::Var(i) => todo.extend(bindings.lookup(scope, i.0)),
-                Tm::Let(_, _, value, body) => {
-                    todo.push((body, bindings.bind(scope, (value, scope))))
-                }
-                Tm::App(..) | Tm::Proj(..) if let Some(body) = self.reduced(node, bindings) => {
-                    todo.push(body)
-                }
-                _ => bindings.children(self.g, node, &mut todo),
+                _ => match bindings.as_deref_mut() {
+                    None => ts.each_child(t, &mut |child| todo.push((child, scope))),
+                    Some(env) => match ts.get(t) {
+                        Tm::Var(i) => todo.extend(env.lookup(scope, i.0)),
+                        Tm::Let(_, _, value, body) => {
+                            todo.push((body, env.bind(scope, (value, scope))))
+                        }
+                        Tm::App(..) | Tm::Proj(..)
+                            if self.reduce(node, env, &mut todo).is_some() => {}
+                        _ => env.children(self.g, node, &mut todo),
+                    },
+                },
             }
         }
         self.clear.extend(

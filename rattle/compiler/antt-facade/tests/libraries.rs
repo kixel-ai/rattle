@@ -232,7 +232,7 @@ fn only_bytes_are_computed() {
 #[test]
 fn opaque_comparisons_are_refused_even_from_cache() {
     // Give the operators and carrier the same kernel names as in a Rattle check.
-    let run = |clause, at, spec| {
+    let run = |clause, at, spec: &str| {
         let mut project = Project::default();
         project.add_files(&path("std"), files(&[
             ("Lib.antt", "pub mod Path\npub mod Logic\n"),
@@ -259,6 +259,9 @@ pub record Source : Type 1 where
   pub Hidden : Type 0
 abbrev pub source : Type 0 → Type 0 → Source
 source A B = record { Value = A; Hidden = B }
+pub record Indexed (s : Source) : Type 0 where
+  pub id : ℕ
+  pub field : s.Value
 pub record Counted : Type 0 where
   pub id : ℕ
   pub count : Cell
@@ -288,6 +291,7 @@ pub data Wrap (A : Type 0) : Type 0 where
         "(x : ℕ × Cell) → x ≡ x",
         "let eq = ◌≡◌ in (x : Cell) → eq x x",
         "(x : (source Cell ℕ).Value) → x ≡ x",
+        "(x : Indexed (source Cell ℕ)) → x ≡ x",
         "let A = Cell in (x : A) → x ≡ x",
         "let A = Cell in (x : A) → ◌≡◌ {A = A} x x",
     ] {
@@ -302,22 +306,40 @@ pub data Wrap (A : Type 0) : Type 0 where
             );
         }
     }
-    let spec = "from RattleGenerated.Prelude use Cell, ◌≡◌
-abbrev pub same : Cell → Cell → Type 0
-same a b = a ≡ b
-";
-    let named = run("(x : ℕ) → x ≡ x", 6, spec);
-    assert!(!named.is_accepted());
-    assert_eq!(named.error(0).location_id(), FIRST_FILE);
-    assert!(
-        named.error(0).message().contains("containing `Opaque`"),
-        "{:?}",
-        named.error(0)
-    );
+    for declaration in [
+        "abbrev pub same : Cell → Cell → Type 0\nsame a b = a ≡ b",
+        "pub record Same (a b : Cell) : Type 0 where\n  pub same : a ≡ b",
+        "pub data Same (a b : Cell) : Type 0 where\n  same : a ≡ b → Same a b",
+        "mod _ (a : Cell) where\n  pub same : Cell → Type 0\n  same b = a ≡ b",
+    ] {
+        let spec = format!("from RattleGenerated.Prelude use Cell, ◌≡◌\n{declaration}\n");
+        let named = run("(x : ℕ) → x ≡ x", 6, &spec);
+        assert!(!named.is_accepted(), "{declaration}");
+        assert_eq!(named.error(0).location_id(), FIRST_FILE);
+        assert!(
+            named.error(0).message().contains("containing `Opaque`"),
+            "{:?}",
+            named.error(0)
+        );
+    }
+    // A type synonym can use another twice without duplicating its whole expansion.
+    let mut shared = String::from("from RattleGenerated.Prelude use ℕ, ◌≡◌\n");
+    shared.push_str("abbrev pub T0 : Type 0 → Type 0\nT0 A = A\n");
+    for i in 0..20 {
+        let next = i + 1;
+        shared.push_str(&format!(
+            "abbrev pub T{next} : Type 0 → Type 0\nT{next} A = T{i} A × T{i} A\n"
+        ));
+    }
+    shared.push_str("abbrev pub same : T20 ℕ → Type 0\nsame x = x ≡ x\n");
+    let r = run("(x : ℕ) → x ≡ x", 6, &shared);
+    assert!(r.is_accepted(), "{:?}", r.error(0));
+
     for clause in [
         "(x : Counted) → x.id ≡ x.id",
         "(x : Level Cell ℕ) → x ≡ x",
         "(x : (source ℕ Cell).Value) → x ≡ x",
+        "(x : Indexed (source ℕ Cell)) → x ≡ x",
     ] {
         let r = run(clause, 5, "");
         assert!(r.is_accepted(), "{clause}: {:?}", r.error(0));

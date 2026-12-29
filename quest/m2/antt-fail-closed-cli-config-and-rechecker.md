@@ -4,7 +4,7 @@
 
 Eliminate fail-open defaults and silent false-assurance behaviors in `antt`, `antt-core`, and `antt-project.json`: bind `antt-core` cache verification to `.antt` sources and cross-module hashes while enabling `census()` on `--kernel new` (macOS/non-Linux), reject invalid `ANTT_CACHE_DIR` / `--recheck-links` / `antt interface` invocations, return non-zero exit codes for `--allow-holes` / skipped child modules / unaccepted-axiom queries, enforce strict `antt-project.json` schema and axiom allowlist hygiene (`C126`), and refuse symlinks in `antt fmt` (`E296`).
 
-Non-goals: replacing `.oantt` with a CAS store (spiked in [`/quest/m2/spike-cas-manifest-cache.md`](/quest/m2/spike-cas-manifest-cache.md)), or duplicating PR `#45` (`C93`/`C104`/`C117`/`C125`), PR `#49` (wire deserialization, symlink parse redaction, `antt interface` overwrite protection), or PR `#52` (`antt report --goals`).
+Non-goals: replacing `.oantt` with a CAS store (spiked and archived in [`rattle/docs/cas-manifest-spike.md`](/rattle/docs/cas-manifest-spike.md) / PR `#80`), or duplicating PR `#45` (`C93`/`C104`/`C117`/`C125`), PR `#49` (wire deserialization, symlink parse redaction, `antt interface` overwrite protection), or PR `#52` (`antt report --goals`).
 
 ## Plan
 
@@ -39,7 +39,6 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ make `antt-core`, `antt` CLI cache/exi
 
 - [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](/quest/m2/antt-cache-soundness.md) - open PR `#45` hardens cache locking and link records
 - [Harden AnTT deserialization, dependencies, symlink errors, and x86-run sandbox](/quest/m2/antt-deserialization-and-security-hardening.md) - open PR `#49` hardens wire readers and symlink parse redaction
-- [Spike immutable CAS and manifest store for AnTT cache and Rattle interfaces](/quest/m2/spike-cas-manifest-cache.md) - open PR `#80` explores CAS persistence
 
 ## Hosts
 

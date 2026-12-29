@@ -755,9 +755,7 @@ fn each_module_is_told_as_its_own_report_and_its_importers_tell_it() {
         .flat_map(|d| list(&d["notes"]))
         .map(|n| n["kind"].as_str().expect("every note has its kind"))
         .collect();
-    assert_eq!(kinds, ["variable-like-a-constructor", "unfolds-nothing"]);
-    let warning = &module(&doc, "l.G")["declaration_reports"][0]["notes"][0];
-    assert_eq!(warning["warning"], json!(true), "{warning}");
+    assert_eq!(kinds, ["tactic-read-by-others", "unfolds-nothing"]);
     let noted = list(&module(&doc, "l.H")["declaration_reports"]).last();
     let idle = &noted.expect("a report")["notes"][0];
     assert!(

@@ -76,7 +76,10 @@ fn it_is_an_error_and_the_text_is_refused() {
         let (code, _, all) = p.antt(args);
         assert_eq!(code, Some(1), "{args:?}:\n{all}");
         assert_eq!(places(&all), [AT], "{args:?}:\n{all}");
-        for label in [": note: this pattern binds", ": warning: this pattern binds"] {
+        for label in [
+            ": note: this pattern binds",
+            ": warning: this pattern binds",
+        ] {
             assert!(!all.contains(label), "{args:?}:\n{all}");
         }
     }
@@ -100,8 +103,7 @@ fn the_report_gives_it_a_kind() {
 fn a_type_that_takes_too_long_is_told_over_the_cache_too() {
     let p = Project::new("dear");
     let app = "from l.Nat use ℕ, zero, suc\n\ndata Side : Type 0 where\n  up : Side\n\nabbrev Slow : ℕ → Type 0\nSlow zero = Side\nSlow (suc n) = Slow n\n\ndata Holder : Type 0 where\n  none : Holder\n  holding : Slow 200000 → Holder\n\nabbrev p : Holder → ℕ\np none = zero\np (holding op) = zero\n";
-    let says =
-        "Scope: in `p`: this pattern binds a variable at a type that takes too long to compute: `op`";
+    let says = "Scope: in `p`: this pattern binds a variable at a type that takes too long to compute: `op`";
     let before = "abbrev p : Holder → ℕ\n";
     let edited = app.replace(before, &format!("abbrev q : ℕ\nq = zero\n\n{before}"));
     for (text, at) in [(app, "16:12"), (app, "16:12"), (&edited, "19:12")] {

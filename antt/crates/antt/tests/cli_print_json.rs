@@ -292,10 +292,7 @@ fn a_folder_gives_a_line_for_each_checked_file() {
         (Some("p"), 1, 1),
         "{noted}"
     );
-    assert_eq!(
-        noted[0]["notes"][0]["kind"],
-        json!("tactic-read-by-others")
-    );
+    assert_eq!(noted[0]["notes"][0]["kind"], json!("tactic-read-by-others"));
     assert_eq!(
         noted[0]["notes"][0]["span"],
         place(NOTED, "p n = choose_search", "choose_search")

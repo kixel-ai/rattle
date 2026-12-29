@@ -296,10 +296,10 @@ fn all_the_candidates_of_a_constructor_are_in_the_key() {
         "installed",
         &[],
     );
-    // (the module's own stand as it declares them, and `search` takes the first that fits)
+    // (the module's own stand as it declares them, and `choose_search` takes the first that fits)
     let held = |first: &str, second: &str| {
         format!(
-            "{first}{second}data H : Type 1 where\n  hold : (X : Type 0) → X → H\n\nabbrev u : H\nu = search (hold, c)\n"
+            "{first}{second}data H : Type 1 where\n  hold : (X : Type 0) → X → H\n\nabbrev u : H\nu = choose_search (hold, c)\n"
         )
     };
     pair(
@@ -1059,7 +1059,7 @@ fn a_constructor_that_a_report_prints_is_a_read_of_who_shares_its_name() {
         "stale-con-shared incr.Blocks.S incr.Blocks.loop",
         &[],
     );
-    let noted = |e: &str| format!("{D}{e}abbrev found : D\nfound = search (D.c)\n");
+    let noted = |e: &str| format!("{D}{e}abbrev found : D\nfound = choose_search (D.c)\n");
     judged(
         "note",
         (&noted(""), &noted(E)),
@@ -1204,26 +1204,21 @@ fn what_a_listed_fields_type_computes_with_is_a_body_read() {
     pair("computed", (&text("N"), &text("N → N")), "g", says, &[]);
 }
 
-/// The warning of a pattern's variable that is spelled like a constructor of the type that it stands at goes by that type's
+/// Whether a pattern's variable is spelled like a constructor of the type that it stands at goes by that type's
 /// constructors' names, and by the body of each abbreviation that the type stands behind. The header brings two types and no constructor, so `suc`
-/// binds a variable in `k`, the text of a declaration `k`. When `T` comes to stand for `ℕ`, which has a constructor `suc`, or no longer does, the record
-/// of `k` is not used, and the warning comes or goes.
+/// binds a variable in `k`, the text of a declaration `k`. When `T` comes to stand for `ℕ`, which has a constructor `suc`, the record
+/// of `k` is not used, and `k` is refused. (A refused declaration leaves no record, so there is no such pair the other way.)
 fn the_abbreviation_is_a_body_read(tag: &str, k: &str) {
     let text = |t: &str| format!("from incr.Base use ℕ, Bit\n\nabbrev T : Type 0\nT = {t}\n\n{k}");
     let (bit, nat) = (text("Bit"), text("ℕ"));
-    for (text, warned) in [(&bit, false), (&nat, true)] {
-        let c = check(text, with_holes());
-        let k = c.decls.iter().find(|d| d.name == "k").expect("k");
-        assert!(k.errors.is_empty(), "{:?}", k.errors);
-        let warns = (k.notes.iter()).any(|(_, said)| antt_elab::report::is_a_warning(said));
-        assert_eq!(warns, warned, "{:?}", k.notes);
-    }
-    let says = "stale-body incr.Blocks.T";
-    pair(tag, (&bit, &nat), "k", says, &[]);
-    pair(&format!("{tag}-back"), (&nat, &bit), "k", says, &[]);
+    let c = check(&nat, with_holes());
+    let k = c.decls.iter().find(|d| d.name == "k").expect("k");
+    let misread = (k.errors.iter()).any(|e| antt_elab::report::is_a_warning(&e.words()));
+    assert!(misread, "{:?}", k.errors);
+    pair(tag, (&bit, &nat), "k", "stale-body incr.Blocks.T", &["k"]);
 }
 
-/// The variable of a λ's tuple pattern. In this text the warning's read of the body of `T` is the only one: a build of antt that does not list it installs
+/// The variable of a λ's tuple pattern. In this text that look's read of the body of `T` is the only one: a build of antt that does not list it installs
 /// the stale record of `k`. (A clause's variable would not tell: in `k suc = suc` at `T → T`, and in `k (box suc) = box suc` at a field of type `T`, the
 /// record of `k` has a body read of `T` from elsewhere too.)
 #[test]
@@ -1234,7 +1229,7 @@ fn the_abbreviation_that_a_tuple_patterns_variable_stands_behind_is_a_body_read(
     );
 }
 
-/// The variable of a case of an `elim` of a scrutinee whose patterns are flat. In this text too the warning's read of the body of `T` is the only one: a build
+/// The variable of a case of an `elim` of a scrutinee whose patterns are flat. In this text too that look's read of the body of `T` is the only one: a build
 /// of antt that does not list it installs the stale record of `k`.
 #[test]
 fn the_abbreviation_that_a_variable_of_a_flat_elim_stands_behind_is_a_body_read() {
@@ -1403,22 +1398,16 @@ fn whether_a_line_brings_an_item_under_the_word_prim_is_a_read_of_a_shown_patter
     pair("prim-shown-comes", (&brings_not, &brings), "k", says, &[]);
 }
 
-/// A warning names the nearest constructor that has no explicit field, so it reads the row of each.
+/// A variable is refused if it is near a constructor of its type, so whether it stands goes by the names of them all, also of one that has a field.
 #[test]
-fn a_near_constructor_is_a_scope_read() {
-    let text = |n: &str| {
+fn the_names_of_the_constructors_are_read_for_a_near_spelling() {
+    let text = |con: &str| {
         format!(
-            "{B}data D : B → Type 0 where\n  Foot : {n} → D n\n  Hand : B → D t\n\nabbrev f : B → D t → B\nf t Fooot = t\n"
+            "{B}data D : B → Type 0 where\n  {con} : (n : B) → D n\n  Hand : B → D t\n\nabbrev f : B → D t → B\nf t Fooot = t\n"
         )
     };
-    let texts = (&*text("(n : B)"), &*text("{n : B}"));
-    judged(
-        "near",
-        texts,
-        "f",
-        (Scope, "incr.Blocks.D incr.Blocks.Foot"),
-        Some(true),
-    );
+    let texts = (&*text("Toes"), &*text("Foot"));
+    pair("near", texts, "f", "stale-iface incr.Blocks.D", &["f"]);
 }
 
 /// Source 8, both ways: a binder which nobody named is shown under no spelling that the header brings, whether or not what is printed mentions the item.

@@ -160,7 +160,10 @@ impl Paths {
     fn put_in(&self, message: String) -> String {
         let mut found = BTreeSet::new();
         for (at, _) in self.starts.iter().flat_map(|it| message.match_indices(it)) {
-            let names = self.lengths.iter().filter_map(|it| message.get(at..at + it));
+            let names = self
+                .lengths
+                .iter()
+                .filter_map(|it| message.get(at..at + it));
             let known = names.filter_map(|it| self.positions.get_key_value(it));
             found.extend(known.map(|(name, position)| (position, name)));
         }

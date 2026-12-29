@@ -14,9 +14,9 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ run a measurement spike firs
   - Use `bazel query` and Bazel build profiles on `//compiler:proved` and `//compiler:verdicts` to measure the exact target count, proof wall time, `bazel-bin` disk footprint, and peak RSS attributable to `codegen/quick` + `passes/quick-specialize` (plus `verdict` link/check overhead in `//compiler/cli/rattle`, currently `proof_megabytes = 21500`).
   - Inventory every caller and test that selects dev/quick codegen (`Level::Dev` / `quick_specialize`), including `rattle/bootstrap.sh` Stage 3 (`optimize build/stage2/rattle build/stage3`), `rattle build --incremental`, and `//tests/...`.
 - **Throwaway feasibility variant:**
-  - In a throwaway branch/worktree, route `Level::Dev` to `baseline` (keeping `optimizing` for `-O3` and noting that `snek`/`mir2llvm` handles fast multi-arch dev builds) and measure:
+  - In a throwaway branch/worktree, route `Level::Dev` to `baseline` and remove quick-related packages from the measured proof closure (keeping `optimizing` for `-O3` and noting that `snek`/`mir2llvm` handles fast multi-arch dev builds) and measure:
     1. `//compiler:proved` and `//compiler:verdicts` wall time, disk footprint, and `//compiler/cli/rattle` verdict `memory.peak`.
-    2. `bootstrap.sh` Stage 3 → Stage 4 timing when Stage 3 uses `baseline` (or skips Stage 3 when starting from an existing O3 `build/rattle` / `mir2llvm` compiler).
+    2. `bootstrap.sh` Stage 3 → Stage 4 timing. Prefer skipping Stage 3 and timing O3 from the baseline-built Stage 2; separately check the source-root `compile build/stage2/rattle build/stage3 compiler/cli/rattle` baseline route.
     3. Any test suite regressions or MIR-op duplication savings across `#35` (codec SIMD), `#39` (crypto SIMD), and `#56` (relaxed atomics).
 - **Deliverable:**
   - Report measured before/after numbers and recommend either (a) a follow-up deletion quest retiring `codegen/quick` + `passes/quick-specialize` (with exact Stage-3 bootstrap plan), (b) splitting `rattle-prover` (MIR-only) from `rattle-x86`, or (c) keeping `quick` if Stage-3/dev tradeoffs outweigh the savings.
@@ -34,11 +34,10 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ run a measurement spike firs
 - linux
 - x86_64 - profiles `//compiler:proved`, `//compiler:verdicts`, and Stage-3 bootstrap timing
 
-## Status
 
-- Parked: static inventory is complete. The proof, RSS, disk, bootstrap, and MIR-duplication trials remain for a quiet x86_64 host.
-- The baseline proof variant must remove quick-related packages from the measured closure rather than merely rerun the same proof graph. Prefer skipping Stage 3 and timing O3 from the baseline-built Stage 2. The source-root `compile` route is a secondary feasibility check.
 
 ## Waiting
+
+- Parked: static inventory is complete. The proof, RSS, disk, bootstrap, and MIR-duplication trials remain for a quiet x86_64 host.
 
 - Maintainer (action): provide a quiet x86_64 host slot with enough cgroup memory for the two proof suites and seeded bootstrap variants. Verify that the host admits the gated jobs before rerunning this quest.

@@ -16,16 +16,29 @@ struct Parcel {
 
 unsafe impl Sync for Parcel {}
 
+impl Parcel {
+    fn fill(&self, cargo: u32) {
+        unsafe { *self.cargo.get() = cargo };
+    }
+
+    fn empty(&self) -> u32 {
+        unsafe { *self.cargo.get() }
+    }
+}
+
 /// Whether the receiver finds nothing or all of it, whenever it looks.
 fn hands_over(send: fn(&AtomicU32), is_sent: fn(&AtomicU32) -> bool) -> bool {
     (0..8).all(|round| {
-        let parcel = Parcel { cargo: UnsafeCell::new(0), flag: AtomicU32::new(0) };
+        let parcel = Parcel {
+            cargo: UnsafeCell::new(0),
+            flag: AtomicU32::new(0),
+        };
         let found = std::thread::scope(|scope| {
             scope.spawn(|| {
-                unsafe { *parcel.cargo.get() = round };
+                parcel.fill(round);
                 send(&parcel.flag);
             });
-            let receiver = scope.spawn(|| is_sent(&parcel.flag).then(|| unsafe { *parcel.cargo.get() }));
+            let receiver = scope.spawn(|| is_sent(&parcel.flag).then(|| parcel.empty()));
             receiver.join().unwrap()
         });
         found.is_none_or(|cargo| cargo == round)

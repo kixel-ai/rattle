@@ -29,7 +29,6 @@ use Rattle.os.types {𝓁} as os_types
 use Rattle.std.contracts {𝓁} as contracts
 use Rattle.std.crate.contracts {𝓁} as private
 use Rattle.std.crate.goals {𝓁} as goals
-use Rattle.std.crate.private {𝓁} as hidden
 from Rattle.std.crate.proofs.Concurrency.Allocating {𝓁} use allocating_by
 from Rattle.std.crate.proofs.Concurrency.Sync.Guards {𝓁} use lend_value
 from Rattle.std.crate.proofs.Concurrency.Sync.Leveling {𝓁} use mutex_made
@@ -459,7 +458,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it = the_mutex K (has contracts.sync-mutex-Mutex-ownership refl) refl in
-      let packs = has hidden.sync-mutex-guards-LeveledMutexGuard-ownership refl in
+      let packs = has contracts.sync-mutex-guards-LeveledMutexGuard-ownership refl in
       let defines = has contracts.sync-mutex-RawGuard-ownership refl in
       implementing_spec src.sync-mutex-impl-Mutex-T-Leveled-lock [ concrete_of g.T.name ]
         (usual_row contracts.sync-mutex-impl-Mutex-T-Leveled-lock-locking B g) K refl refl

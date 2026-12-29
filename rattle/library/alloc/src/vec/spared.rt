@@ -1,0 +1,30 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A vector lent as its whole buffer, so that safe code can use its spare room.
+
+use super::{Header, Vec};
+use super::block::Slots;
+use crate::intrinsics;
+
+/// The buffer of a `Vec<T>`, and how many elements it has. It is laid out as `Header<T>` is.
+#[repr(C)]
+pub(super) struct Spared<T> {
+    pub(super) slots: Slots<T>,
+    pub(super) len: usize,
+
+    ghost full: { specs.runs.IsRun slots 0 len },
+}
+
+impl<T> Vec<T> {
+    /// The vector ends with the first `len` slots. So one that is never closed keeps those, and leaks the rest.
+    #[inline]
+    pub(super) fn spared<'a>(&'a mut self) -> &'a mut Spared<T>
+        ensures len { result.old.len ≡ length self.old }
+        ensures before { specs.runs.run result.old.slots 0 result.old.len ≡ self.old }
+        ensures after { self.new ≡ specs.runs.run result.new.slots 0 result.new.len }
+    {
+        intrinsics::size_of::<Spared<T>>();
+        unsafe { &mut *(self as *mut Vec<T> as *mut Header<T> as *mut Spared<T>) }
+    }
+}

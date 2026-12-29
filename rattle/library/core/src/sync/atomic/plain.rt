@@ -63,6 +63,26 @@ impl<T: Copy> Atomic<T> {
     }
 }
 
+// Without a message of its own, each width's method has the same code but for its type, which its proof needs.
+
+#[cold]
+#[inline(never)]
+fn refuse_load() -> !
+    ensures { ⊥ }
+    panics_only_if { ⊤ }
+{
+    abort("a load can't release")
+}
+
+#[cold]
+#[inline(never)]
+fn refuse_store() -> !
+    ensures { ⊥ }
+    panics_only_if { ⊤ }
+{
+    abort("a store can't acquire")
+}
+
 macro_rules! operations {
     ($($T:ty $(where $Target:ident)?),*) => {$(
         impl$(<#[may_dangle] $Target>)? Atomic<$T> {
@@ -86,7 +106,7 @@ macro_rules! operations {
                 let word: *const $T = unsafe { intrinsics::retype(self) };
                 match order {
                     Ordering::SeqCst => unsafe { intrinsics::atomic_load_seq_cst(word) },
-                    Ordering::Release | Ordering::AcqRel => abort("a load can't release"),
+                    Ordering::Release | Ordering::AcqRel => refuse_load(),
                     _ => unsafe { intrinsics::atomic_load(word) },
                 }
             }
@@ -99,7 +119,7 @@ macro_rules! operations {
                 let word: *mut $T = unsafe { intrinsics::retype(self) };
                 match order {
                     Ordering::SeqCst => unsafe { intrinsics::atomic_store_seq_cst(word, value) },
-                    Ordering::Acquire | Ordering::AcqRel => abort("a store can't acquire"),
+                    Ordering::Acquire | Ordering::AcqRel => refuse_store(),
                     _ => unsafe { intrinsics::atomic_store(word, value) },
                 }
             }

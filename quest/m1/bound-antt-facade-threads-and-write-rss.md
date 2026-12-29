@@ -4,7 +4,7 @@
 
 Eliminate the ~209-thread OS thread storm in `rattle/compiler/antt-facade` (where `add_stored_interface()` spawns an unbounded OS thread per dependency/crate interface for `look_for_damage()`, ignoring `--threads`) and prevent peak-RSS doubling during final `Interface` encoding/writing in `check.rs` and `proofs.rt`, directly raising safe multi-agent concurrency on `verdict`, `typing`, and large `theorem` actions without weakening fail-closed integrity verification.
 
-Non-goals: redesigning AnTT's kernel or wire container format (tracked in [`/quest/m2/antt-cache-soundness.md`](/quest/m2/antt-cache-soundness.md) PR `#45` and [`/quest/m2/spike-cas-manifest-cache.md`](/quest/m2/spike-cas-manifest-cache.md)), or reducing elaborator term-graph memory (tracked in [`/quest/m2/prover-memory-scaling-and-gat-proofs.md`](/quest/m2/prover-memory-scaling-and-gat-proofs.md) PR `#55`).
+Non-goals: redesigning AnTT's kernel or wire container format (tracked in [`/quest/m2/antt-cache-soundness.md`](/quest/m2/antt-cache-soundness.md) PR `#45` and [`/rattle/docs/cas-manifest-spike.md`](/rattle/docs/cas-manifest-spike.md)), or reducing elaborator term-graph memory (tracked in [`/quest/m2/prover-memory-scaling-and-gat-proofs.md`](/quest/m2/prover-memory-scaling-and-gat-proofs.md) PR `#55`).
 
 ## Plan
 

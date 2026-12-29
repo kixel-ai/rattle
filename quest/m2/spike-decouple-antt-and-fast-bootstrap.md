@@ -27,7 +27,7 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ sequence this spike in `m2` 
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` also updates `rattle/bootstrap/steps.sh`
 - [Selectively land and re-prove `origin/perf` prover, driver, CLI, and bootstrap speedups](/quest/m1/prover-and-cli-perf.md) - open PR `#21` also updates `rattle/bootstrap/steps.sh`
 - [Build the static AnTT library for other backends with a profile](/quest/m1/static-antt-pgo.md) - PGO tuning for `build-static.sh`
-- [Spike immutable CAS and manifest store for AnTT cache and Rattle interfaces](/quest/m2/spike-cas-manifest-cache.md) - complementary persistence redesign
+- [Spike immutable CAS and manifest store for AnTT cache and Rattle interfaces](/rattle/docs/cas-manifest-spike.md) - complementary persistence redesign
 - [Spike resident query-driven proving server and unified JSON-RPC surface](/quest/m2/spike-resident-prover-server.md) - complementary multi-crate proving server
 
 ## Hosts

@@ -152,9 +152,7 @@ require_plain_files() {
 
 # step COMPILER FOLDER CRATE STEP ARGUMENT..
 step() {
-  local threads=()
-  [ -z "${RATTLE_DEV_THREADS:-}" ] || threads=(--threads "$RATTLE_DEV_THREADS")
-  ${RUN_UNDER:-} "$1" "$4" "${threads[@]}" --library-crates core,os,access,heap,global,alloc,std \
+  ${RUN_UNDER:-} "$1" "$4" --library-crates core,os,access,heap,global,alloc,std \
     --crate-name "$(name "$3")" --output "$2/$(name "$3").$4" "${@:5}"
 }
 
@@ -241,19 +239,16 @@ build_image() {
 
 # cargo_in_workspace WORKSPACE TARGET_DIR [VARIABLE=VALUE]... -- ARGUMENT... The last ones are for `cargo rustc`.
 cargo_in_workspace() {
-  local folder=$1 target_dir=$2 variables=() cargo_options=()
+  local folder=$1 target_dir=$2 variables=()
   shift 2
   while [ "$1" != -- ]; do
     variables+=("$1")
     shift
   done
   shift
-  if [ "${RATTLE_DEV_IMAGE:-}" ]; then
-    cargo_options+=(--config profile.release.lto=false --config profile.release.codegen-units=16 --config profile.release.incremental=true)
-  fi
   env -i -C ../antt PATH="$PATH" HOME="$HOME" ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} \
     RUSTFLAGS="$RUSTFLAGS" RUSTC_WRAPPER="$RUSTC_WRAPPER" "${variables[@]}" \
-    cargo rustc --release "${cargo_options[@]}" --target $musl --target-dir "$PWD/$target_dir" --manifest-path "$PWD/$folder/Cargo.toml" "$@"
+    cargo rustc --release --target $musl --target-dir "$PWD/$target_dir" --manifest-path "$PWD/$folder/Cargo.toml" "$@"
   require_same_crates "$folder/Cargo.lock"
 }
 

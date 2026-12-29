@@ -4147,11 +4147,11 @@ fn said(t: &mut T<'_, '_, '_, '_>, it: &Finding) -> ElabError {
         }) => {
             let sort = crate::trees::rows::old_sort(*data_type);
             let said = t.like_a_constructor(*variable, sort, *in_a_match);
-            return ElabError::new(ElabErrorKind::Scope, at, said);
+            return ElabError::new(EK::Scope, at, said);
         }
         Matter::Scope(f::Scope::PatternVariableAtADearType { variable }) => {
             let said = crate::report::at_a_dear_type_note(t.el.text(t.tok(*variable)));
-            return ElabError::new(ElabErrorKind::Scope, at, said);
+            return ElabError::new(EK::Scope, at, said);
         }
         Matter::Scope(it) => scope(t, it).into(),
         Matter::ConstructorArity(it) => match *it {

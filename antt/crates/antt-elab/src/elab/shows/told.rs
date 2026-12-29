@@ -27,7 +27,7 @@ use crate::span::Span;
 use crate::token::TokIx;
 use crate::trees::lower::Back;
 use antt_terms::level::{Level, LevelParam};
-use antt_terms::syntax::{DefId, Ix, MetaId, Name, Tm, TmId};
+use antt_terms::syntax::{DefId, Ix, MetaId, Name, SortRef, Tm, TmId};
 use antt_text::copy::Referent;
 use antt_text::door::FIRST_BLANK;
 use antt_text::refusal::Refusal;

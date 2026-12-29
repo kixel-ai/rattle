@@ -1,0 +1,23 @@
+-- expect: reject [TypeMismatch] broken
+-- also: [DependsOnUnadmitted] looked-up
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+-- `broken` would have been tried too. Whether it fits is unknown, so nothing is taken in its place.
+data ℕ : Type 0 where
+  zero : ℕ
+  suc : ℕ → ℕ
+
+record Default (A : Type 0) : Type 0 where
+  value : A
+
+instance abbrev first : Default ℕ
+first = record { value = zero }
+
+instance abbrev broken : Default ℕ
+broken = record { value = ℕ }
+
+abbrev default : {A : Type 0} ⦃d : Default A⦄ → A
+default ⦃d⦄ = d.value
+
+abbrev looked-up : ℕ
+looked-up = default

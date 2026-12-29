@@ -1,0 +1,27 @@
+-- expect: accept
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+-- The twin of reject/core/ATacticDoesNotChooseData: each call says that it may choose. A goal with one element at most needs no such word.
+data ℕ : Type 0 where
+  zero : ℕ
+  suc : ℕ → ℕ
+
+data ⊥ : Type 0 where
+
+abbrev by-grind : ℕ → ℕ
+by-grind n = choose_grind
+
+abbrev by-grind-qf : ℕ → ℕ
+by-grind-qf n = choose_grind_qf
+
+abbrev by-search : ℕ → ℕ
+by-search n = choose_search
+
+abbrev by-assumption : ℕ → ℕ
+by-assumption n = choose_assumption
+
+abbrev at-a-stuck-family : (F : ℕ → Type 0) (n : ℕ) → F n → F n → F n
+at-a-stuck-family F n x y = choose_assumption
+
+abbrev at-a-statement : (A : Type 0) → (A → ⊥) → A → ⊥
+at-a-statement A no a = search

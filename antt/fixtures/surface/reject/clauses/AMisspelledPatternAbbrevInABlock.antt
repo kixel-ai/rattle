@@ -1,0 +1,21 @@
+-- expect: reject [Scope] near
+-- also: [Scope] hidden
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+-- `pattern abbrev` counts inside a `mod` block too, and a definition that is not marked `pattern` matches nothing.
+data ℕ : Type 0 where
+  zero : ℕ
+  suc : ℕ → ℕ
+
+abbrev one : ℕ
+one = suc zero
+
+mod Names where
+  pattern abbrev nought : ℕ
+  nought = zero
+
+  abbrev near : ℕ → ℕ
+  near nougt = one
+
+  abbrev hidden : ℕ → ℕ
+  hidden one = zero

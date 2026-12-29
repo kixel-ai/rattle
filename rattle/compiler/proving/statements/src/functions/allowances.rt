@@ -214,7 +214,7 @@ fn read_allowance(word: &str) -> Option<String> {
 /// `allowances = [` opens. It is `None` if the list has anything else or nothing, a string is anywhere else,
 /// a path is there twice, or a block comment could hide a line.
 pub fn read_allowances(text: &str) -> Option<Summary> {
-    let code = without_comments(text);
+    let code = format!("\n{}", syntax::antt_code(text));
     let (before, value) = code.as_str().split_once("\nallowances =")?;
     let (mut table, mut rest) = (Summary::of_trait(Vec::new()), after_sign(value, "[")?);
     while let Some(entry) = after_sign(rest, "(") {
@@ -248,16 +248,6 @@ fn after_sign<'t>(text: &'t str, sign: &str) -> Option<&'t str> {
 
 fn after_item(text: &str) -> &str {
     after_sign(text, ",").unwrap_or(text.trim_start())
-}
-
-/// Each line has a break before it.
-fn without_comments(text: &str) -> String {
-    let mut code = String::new();
-    for line in text.lines() {
-        code.push('\n');
-        code.push_str(line.split_once("--").map_or(line, |(before, _)| before));
-    }
-    code
 }
 
 /// A path in the table that doesn't limit what it seems to. No function is in it, it is a type's, which has

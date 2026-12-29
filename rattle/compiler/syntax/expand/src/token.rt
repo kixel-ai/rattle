@@ -415,7 +415,8 @@ pub(crate) fn read(input: Input<'_>) -> Result<Vec<Placed>, Error>
     Ok(list)
 }
 
-/// The lexer lacks tokens such as `k"a"`, and would split `....` and `<->` in the wrong place.
+/// The lexer lacks tokens such as `k"a"`, and would split `....` and `<->` in the wrong place. And `--` or
+/// `-}` looks like antt's comments, though the brackets after it or in it would count.
 fn is_part_of_longer_token(kind: Kind, rest: &[u8]) -> bool {
     let (next, second) = (
         rest.first().copied().unwrap_or(0),
@@ -428,6 +429,7 @@ fn is_part_of_longer_token(kind: Kind, rest: &[u8]) -> bool {
         Kind::Plain(TokenKind::Number | TokenKind::Lifetime | TokenKind::For | TokenKind::Super) =>
             matches!(next, b'"' | b'#'),
         Kind::Plain(TokenKind::DotDot) => next == b'.' && second == b'.',
+        Kind::Plain(TokenKind::Minus) => matches!(next, b'-' | b'}'),
         Kind::Plain(TokenKind::Lt) => next == b'-' && matches!(second, b'>' | b'='),
         _ => false,
     }

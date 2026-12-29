@@ -386,6 +386,14 @@ impl Checker<'_> {
         ensures { self.new.cx ≡ self.old.cx }
     {
         let (mut searched, closures) = (Seen::new(), self.closure_spans());
+        // Unassigned locals have no expression, but still contribute to a future's layout.
+        for variable in self.cx.variables() {
+            if is_in_any(variable.name(), &closures)
+                && self.has_parameter(&[variable.ty()], &mut searched)
+            {
+                return true;
+            }
+        }
         for index in 0..self.cx.len() {
             let expr = self.cx.nth(index);
             if is_in_any(self.cx.span(expr), &closures)

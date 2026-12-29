@@ -38,6 +38,8 @@ checker-constants-impl-Checker-follow = record {
 abbrev pub checker-constants-impl-Checker-find_generic_closure :
     goal.checker-constants-impl-Checker-find_generic_closure-given {0}
 checker-constants-impl-Checker-find_generic_closure = record {
+  loop-variable = λ now.
+      loops.Counted now.variable-iterator-initial now.variable-iterator λ variable-index. Unit;
   loop-index = λ now.
       loops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
         now.index λ index-at. now.self.old.cx ≡ now.self-initial.old.cx;

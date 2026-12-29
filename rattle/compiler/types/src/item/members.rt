@@ -165,7 +165,12 @@ impl Impl {
     /// The trait of `impl Trait for str` or `for [T]`. Neither is a type, so this is no witness. It is an
     /// inherent impl of the shared reference, whose members are found only through the trait.
     pub fn unsized_trait(&self) -> Option<ItemId> {
-        self.unsized_trait
+        Some(self.unsized_trait?.0)
+    }
+
+    /// The written header, before replacing an unsized Self by its shared reference.
+    pub fn unsized_header(&self) -> Option<Ty> {
+        self.unsized_trait?.1
     }
 
     /// What the pointers in its header would be if a `?Sized` parameter had no size.
@@ -203,14 +208,19 @@ impl Impl {
         self.namesakes = List::from_vec(namesakes);
     }
 
-    pub fn set_unsized(&mut self, unsized_trait: Option<ItemId>, wide_heads: Vec<ItemId>)
+    pub fn set_unsized(
+        &mut self,
+        unsized_trait: Option<ItemId>,
+        header: Option<Ty>,
+        wide_heads: Vec<ItemId>,
+    )
         ensures {
             (self.new.self_ty ≡ self.old.self_ty)
             × (self.new.implements ≡ self.old.implements)
             × (self.new.witnesses ≡ self.old.witnesses)
         }
     {
-        self.unsized_trait = unsized_trait;
+        self.unsized_trait = unsized_trait.map(|id| (id, header));
         self.wide_heads = List::from_vec(wide_heads);
     }
 

@@ -533,12 +533,43 @@ fn splits_a_product_under_a_lambda() {
 
 #[test]
 fn finds_a_binder_out_of_place() {
-    let is_misplaced = |text| antt_facade::binds_elsewhere(text, "x", 1);
+    let is_misplaced = |text| antt_facade::binds_elsewhere(text, "x", 1).unwrap();
 
     assert!(!is_misplaced("f (λ _ x y. x) λ (a x : ℕ). x -- λ x. x"));
     assert!(is_misplaced("f (λ _ x y. x) λ _ y x. x"));
     assert!(is_misplaced("λ «x». x"));
     assert!(is_misplaced("f\n× g λ (x : ℕ). x"));
+}
+
+#[test]
+fn checks_the_names_in_each_lambda_pattern() {
+    for term in [
+        "λ (x, y). y",
+        "λ record { key = (_, (z, «x»)) }. z",
+        "λ ((_, x) : Pair). x",
+        "λ {x}. x",
+        "λ ⦃a = x⦄. x",
+        "λ (record { key = x } : R). x",
+    ] {
+        assert!(
+            antt_facade::binds_elsewhere(term, "x", 1).unwrap(),
+            "{term}"
+        );
+        assert!(
+            !antt_facade::binds_elsewhere(term, "x", 0).unwrap(),
+            "{term}"
+        );
+    }
+    assert!(!antt_facade::binds_elsewhere("λ {x = y} x. y", "x", 1).unwrap());
+    assert!(!antt_facade::binds_elsewhere("λ (a, b) x. x", "x", 1).unwrap());
+}
+
+#[test]
+fn malformed_specs_cannot_clear_the_binder_check() {
+    for text in ["λ x.", "λ (a, b. y", "λ a. «", "λ x. {-"] {
+        assert!(antt_facade::binds_elsewhere(text, "absent", 0).is_err());
+        assert!(antt_facade::misplaced_or_invalid(text, "absent", 0));
+    }
 }
 
 fn strings(names: antt_facade::Names) -> Vec<String> {

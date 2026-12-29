@@ -69,8 +69,8 @@ from_ℤ-+ℤ m (pos (U.suc n)) = from_ℤ-suc_ℤ _ ∙ ap succ (from_ℤ-+ℤ 
 from_ℤ-+ℤ m (negsuc U.zero) = from_ℤ-pred_ℤ m ∙ omega linear
 from_ℤ-+ℤ m (negsuc (U.suc n)) = from_ℤ-pred_ℤ _ ∙ ap pred (from_ℤ-+ℤ m (negsuc n)) ∙ omega linear
 
-pub from_ℤ--ℤ : (m k : Stdℤ) → from_ℤ (m M.-ℤ k) ≡ from_ℤ m - from_ℤ k
-from_ℤ--ℤ m k = from_ℤ-+ℤ m (M.neg_ℤ k) ∙ ap (from_ℤ m +◌) (from_ℤ-neg_ℤ k)
+pub «from_ℤ--ℤ» : (m k : Stdℤ) → from_ℤ (m M.-ℤ k) ≡ from_ℤ m - from_ℤ k
+«from_ℤ--ℤ» m k = from_ℤ-+ℤ m (M.neg_ℤ k) ∙ ap (from_ℤ m +◌) (from_ℤ-neg_ℤ k)
 
 once_more : (x y : ℤ) → x * succ y ≡ x * y + x
 once_more x y = rw (succ-eq-add-one, mul-add, mul-one)
@@ -87,7 +87,7 @@ from_ℤ-*ℤ m (pos (U.suc n)) =
 from_ℤ-*ℤ m (negsuc U.zero) =
     from_ℤ-neg_ℤ m ∙ sym (ap (from_ℤ m *◌) (from_ℤ-neg_ℤ (pos 1)) ∙ rw (mul-neg, mul-one))
 from_ℤ-*ℤ m (negsuc (U.suc n)) =
-    from_ℤ--ℤ _ m
+    «from_ℤ--ℤ» _ m
     ∙ ap (◌- from_ℤ m) (from_ℤ-*ℤ m (negsuc n))
     ∙ sym (ap (from_ℤ m *◌) (from_ℤ-pred_ℤ (negsuc n)) ∙ once_less _ _)
 

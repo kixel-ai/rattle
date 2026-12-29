@@ -112,7 +112,7 @@ struct Finder {
     after: After,
     /// How many brackets are open.
     depth: usize,
-    /// That of the function's header that it is in. Only there does a word such as `spec` start a clause.
+    /// That of the header that it is in, of a function or a closure. Only there does a word such as `spec` start a clause.
     header: Option<usize>,
 }
 
@@ -139,7 +139,7 @@ impl Finder {
         let is_name = token.kind() == Kind::Plain(TokenKind::Identifier);
         let is_in_header = self.header == Some(self.depth);
 
-        if after == After::Fn && (is_name || spelling == "$") {
+        if after == After::Fn && (is_name || spelling == "$") || matches!(spelling, "|" | "||") {
             self.header = Some(self.depth);
         } else if is_in_header && matches!(spelling, ";" | "{" | "}" | ")" | "]") {
             self.header = None;

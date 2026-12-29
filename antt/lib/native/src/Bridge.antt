@@ -71,12 +71,12 @@ to_ℕ-* (suc m) n =
     ∙ M.add_comm (to_ℕ n) (M.◌*◌ (to_ℕ m) (to_ℕ n))
     ∙ sym (M.suc-mul (to_ℕ m) (to_ℕ n))
 
-pub to_ℕ-- : (m n : ℕ) → to_ℕ (m - n) ≡ M.◌-◌ (to_ℕ m) (to_ℕ n)
+pub «to_ℕ--» : (m n : ℕ) → to_ℕ (m - n) ≡ M.◌-◌ (to_ℕ m) (to_ℕ n)
 unfolding to_ℕ
-to_ℕ-- m zero = ap to_ℕ (sub.zero m)
-to_ℕ-- zero (suc n) = ap to_ℕ (sub.zero-suc n) ∙ sym (M.zero-sub (M.suc (to_ℕ n)))
-to_ℕ-- (suc m) (suc n) =
-    ap to_ℕ (sub.suc-suc m n) ∙ to_ℕ-- m n ∙ sym (M.suc-sub-suc (to_ℕ m) (to_ℕ n))
+«to_ℕ--» m zero = ap to_ℕ (sub.zero m)
+«to_ℕ--» zero (suc n) = ap to_ℕ (sub.zero-suc n) ∙ sym (M.zero-sub (M.suc (to_ℕ n)))
+«to_ℕ--» (suc m) (suc n) =
+    ap to_ℕ (sub.suc-suc m n) ∙ «to_ℕ--» m n ∙ sym (M.suc-sub-suc (to_ℕ m) (to_ℕ n))
 
 pub to_ℕ-^ : (n m : ℕ) → to_ℕ (n ^ m) ≡ M.◌^◌ (to_ℕ n) (to_ℕ m)
 unfolding to_ℕ
@@ -119,8 +119,8 @@ from_ℕ-+ = from_hom₂ M.◌+◌ ◌+◌ to_ℕ-+
 pub from_ℕ-* : (m n : M.ℕ) → from_ℕ (M.◌*◌ m n) ≡ from_ℕ m * from_ℕ n
 from_ℕ-* = from_hom₂ M.◌*◌ ◌*◌ to_ℕ-*
 
-pub from_ℕ-- : (m n : M.ℕ) → from_ℕ (M.◌-◌ m n) ≡ from_ℕ m - from_ℕ n
-from_ℕ-- = from_hom₂ M.◌-◌ ◌-◌ to_ℕ--
+pub «from_ℕ--» : (m n : M.ℕ) → from_ℕ (M.◌-◌ m n) ≡ from_ℕ m - from_ℕ n
+«from_ℕ--» = from_hom₂ M.◌-◌ ◌-◌ «to_ℕ--»
 
 pub from_ℕ-^ : (m n : M.ℕ) → from_ℕ (M.◌^◌ m n) ≡ from_ℕ m ^ from_ℕ n
 from_ℕ-^ = from_hom₂ M.◌^◌ ◌^◌ to_ℕ-^

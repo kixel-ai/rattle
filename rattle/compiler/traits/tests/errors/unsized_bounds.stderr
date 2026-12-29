@@ -1,0 +1,133 @@
+error: a supertrait, or the bound of an associated type, needs an impl of `Parent`
+  --> unsized_bounds.rt:18:1
+   |
+18 | impl BadChild for [u8] {}
+   | ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `Parent`
+  --> unsized_bounds.rt:19:1
+   |
+19 | impl<T> BadChild for [Option<T>] {}
+   | ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `To<T>`
+  --> unsized_bounds.rt:26:1
+   |
+26 | impl BadToSame<u16> for str {}
+   | ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `Wide`
+  --> unsized_bounds.rt:38:1
+   |
+38 | impl BadUsesWide for [u8] {}
+   | ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `Narrow`
+  --> unsized_bounds.rt:40:1
+   |
+40 | impl BadUsesNarrow for str {}
+   | ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `First`
+  --> unsized_bounds.rt:46:1
+   |
+46 | impl BadCircle for str {}
+   | ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `LoosePartialOrd<Self>`
+  --> unsized_bounds.rt:53:1
+   |
+53 | impl<T> BadCompared for [T] {}
+   | ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `Copy`
+  --> unsized_bounds.rt:57:1
+   |
+57 | impl BadCopied for str {}
+   | ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `Clone`
+  --> unsized_bounds.rt:59:1
+   |
+59 | impl BadCloned for str {}
+   | ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `Pointer`
+  --> unsized_bounds.rt:61:1
+   |
+61 | impl BadPointer for str {}
+   | ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `Default`
+  --> unsized_bounds.rt:63:1
+   |
+63 | impl BadMade for str {}
+   | ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `Send`
+  --> unsized_bounds.rt:68:1
+   |
+68 | impl<T: Sync> BadSent for [T] {}
+   | ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `Copy`
+  --> unsized_bounds.rt:73:1
+   |
+73 | impl BadTakes<String> for str {}
+   | ^
+
+error: this member's type isn't that of `app::BadBounded::pick`
+  --> unsized_bounds.rt:78:27
+   |
+78 | impl BadBounded for str { fn pick<A, B>(&self, _a: &A, _b: &B) where B: Copy {} }
+   |                           ^
+
+error: this member's type isn't that of `app::BadItem::all`
+  --> unsized_bounds.rt:80:24
+   |
+80 | impl BadItem for str { fn all<I: Iterator<Item = u16>>(&self, _items: I) {} }
+   |                        ^
+
+error: this member's type isn't that of `app::BadGiven::same`
+  --> unsized_bounds.rt:82:29
+   |
+82 | impl BadGiven<u8> for str { fn same(&self, value: u64) -> u64 { value } }
+   |                             ^
+
+error: this member's type isn't that of `app::BadShared::take`
+  --> unsized_bounds.rt:87:27
+   |
+87 | impl BadShared for [u8] { fn take(&self, _other: &[u16]) {} }
+   |                           ^
+
+error: this member's type isn't that of `app::BadUnique::take`
+  --> unsized_bounds.rt:89:27
+   |
+89 | impl BadUnique for [u8] { fn take(&self, _other: &mut [u16]) {} }
+   |                           ^
+
+error: this member's type isn't that of `app::BadBoxed::take`
+  --> unsized_bounds.rt:91:26
+   |
+91 | impl BadBoxed for [u8] { fn take(&self, _other: Box<[u16]>) {} }
+   |                          ^
+
+error: this member's type isn't that of `app::BadHides::one`
+   --> unsized_bounds.rt:100:25
+    |
+100 | impl BadHides for str { fn one(&self) -> impl Sized { String::new() } }
+    |                         ^
+
+error: this member's type isn't that of `app::BadHidesItem::all`
+   --> unsized_bounds.rt:102:29
+    |
+102 | impl BadHidesItem for str { fn all(&self) -> impl Iterator<Item = u16> { Some(1).into_iter() } }
+    |                             ^
+
+error: this impl has no value, or a circular one, for its associated type `Of`
+   --> unsized_bounds.rt:105:1
+    |
+105 | impl BadFamily for str {}
+    | ^
+
+found 22 errors

@@ -187,7 +187,7 @@ from std.Logic use ◌≢◌, ◌⊎◌, ◌↔◌, ◌∨₁◌
 use std.Nat as M
 from std.Sip use sip
 from native.Bridge use
-    ℕ≃, to_ℕ-pred, to_ℕ-+, to_ℕ-*, to_ℕ--, to_ℕ-^, to_ℕ-min, to_ℕ-max, from_hom₁, from_hom₂, le≃
+    ℕ≃, to_ℕ-pred, to_ℕ-+, to_ℕ-*, «to_ℕ--», to_ℕ-^, to_ℕ-min, to_ℕ-max, from_hom₁, from_hom₂, le≃
 from native.DivMod use from_ℕ-/, from_ℕ-%
 from native.Str use NatType, IsNatHom, nat_univalent
 from native.Laws use CoreNatLaws
@@ -242,7 +242,7 @@ from_ℕ_hom =
       pred_hom = from_hom₁ M.pred pred to_ℕ-pred;
       add_hom = from_hom₂ M.◌+◌ ◌+◌ to_ℕ-+;
       mul_hom = from_hom₂ M.◌*◌ ◌*◌ to_ℕ-*;
-      sub_hom = from_hom₂ M.◌-◌ ◌-◌ to_ℕ--;
+      sub_hom = from_hom₂ M.◌-◌ ◌-◌ «to_ℕ--»;
       div_hom = from_ℕ-/;
       mod_hom = from_ℕ-%;
       pow_hom = from_hom₂ M.◌^◌ ◌^◌ to_ℕ-^;

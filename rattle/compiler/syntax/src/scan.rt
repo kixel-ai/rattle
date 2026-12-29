@@ -538,11 +538,13 @@ fn is_forbidden(first: u8, second: u8, third: u8) -> bool
     match first {
         b'\t' | b'\n' => false,
         b'\r' => second != b'\n',
-        0xc2 => 0x80 <= second && second <= 0x9f,
+        0xc2 => 0x80 <= second && second <= 0xa0 || second == 0xad,
         0xd8 => second == 0x9c,
-        0xe2 if second == 0x80 && third < 0xa8 => 0x8b <= third && third <= 0x8f,
-        0xe2 if second == 0x80 => third <= 0xae,
-        0xe2 if second == 0x81 => 0xa6 <= third && third <= 0xa9,
+        0xe1 => second == 0x9a && third == 0x80 || second == 0xa0 && third == 0x8e,
+        0xe2 if second == 0x80 => 0x80 <= third && third <= 0x8f || 0xa8 <= third && third <= 0xaf,
+        0xe2 if second == 0x81 => 0x9f <= third && third <= 0xaf,
+        0xe3 => second == 0x80 && third == 0x80,
+        0xef => second == 0xbb && third == 0xbf,
         _ => first.is_ascii_control(),
     }
 }

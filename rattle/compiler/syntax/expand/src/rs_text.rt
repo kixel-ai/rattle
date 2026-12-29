@@ -12,6 +12,7 @@ pub fn rs_tokens(text: &str) -> Option<TokenBuf> {
     let may_change = has_around(text, "ens", 'u', "res")
         || has_around(text, "g", 'h', "ost")
         || has_around(text, "re", 'q', "uires")
+        || text.contains("--")
         || has_gen(text)
         || syntax::find_forbidden(text.as_bytes()).is_some();
     if !may_change {
@@ -33,7 +34,14 @@ pub fn rs_tokens(text: &str) -> Option<TokenBuf> {
         let is_raw = spelling == "r#gen";
         let is_name = kind.is_name_in_rs(spelling)
             && !matches!(byte_at(text.as_bytes(), end), b'"' | b'#' | b'\'');
-        if (is_raw || is_name)
+        // A pair of minuses is code even in a macro rule in this dialect.
+        if spelling == "-" && rest_of(text, end).starts_with(b"-")
+            && let Some(minus) = Token::after(text, start).1
+        {
+            append(text, copied, start, &mut out);
+            out.push(&minus);
+            copied = end;
+        } else if (is_raw || is_name)
             && let Some(word) = Token::after(text, start.saturating_add(2 * is_raw as usize)).1
         {
             // No token looks past its stretch of source, so one that ended in `1.` would end in a float.
@@ -134,7 +142,8 @@ fn may_hold(unit: &[u8], character: &[u8]) -> bool {
     match byte_at(character, 0) {
         b'\r' => byte_at(unit, 0) == b'/' && !matches!(byte_at(unit, 2), b'/' | b'*' | b'!'),
         // U+202A to U+202E and U+2066 to U+2069 reorder what follows them.
-        0xe2 => second == 0x80 && third < 0xaa,
+        0xe2 => !(second == 0x80 && 0xaa <= third && third <= 0xae
+            || second == 0x81 && 0xa6 <= third && third <= 0xa9),
         _ => true,
     }
 }

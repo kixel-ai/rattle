@@ -4,12 +4,17 @@
 //! Three kinds of type have lifetimes that their values don't hold.
 //!
 //! A closure's type has its function's generics and its signature's lifetimes, but a closure holds only
-//! what it captures. So it outlives whatever its captures do.
+//! what it captures.
 //!
 //! An `async` block's future is like that, though its captures' lifetimes are among its own.
 //!
 //! A returned `impl Trait + 'a` has its function's generics too, but all that it holds outlives `'a`.
 //! So `'a` replaces its other arguments, both in what it outlives and in the loans that it keeps alive.
+//!
+//! An associated type may still show one of these, as `Output` is `T` for `|| T::default()`. If the closure
+//! outlives `'static`, then so does its `Output`, by the rules for lifetimes. So the closure outlives only
+//! what its associated types do. A `dyn` is no longer that type and names its associated types itself, so
+//! making one asks nothing of what is only shown.
 
 ghost { from Rattle.borrowck.specs.Ids.Tables use Grows, HasOrigin };
 ghost { from RattleLemmas.Options use IfSome };
@@ -18,14 +23,27 @@ use crate::context::Scope;
 use crate::ids::{OriginId, RegionId};
 use crate::regions::terms::Term;
 use crate::regions::{Regions, Relations};
+use base::ItemId;
 use types::{Head, Item, ItemKind, Lifetime, Origin, Parameter, Table, Ty};
+
+/// What a value of a type may do with one of the type's generics.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Hold {
+    /// Have it in a field.
+    Held,
+    /// Only have an associated type that names it.
+    Shown,
+    Unheld,
+}
 
 #[derive(Drop)]
 pub struct Unheld {
     /// Without this, every region counts as held.
     pub is_tracked: bool,
-    /// They are added in order, since only the newest regions are.
-    regions: Vec<u32>,
+    /// Whether a region that is only shown counts as held.
+    counts_shown: bool,
+    /// Each with whether it is shown. They are added in order, since only the newest regions are.
+    regions: Vec<(u32, bool)>,
     /// The locals' origins that a promised lifetime replaces, also in order.
     replaced: Vec<u32>,
 }
@@ -34,6 +52,7 @@ impl Unheld {
     pub fn new() -> Self {
         Unheld {
             is_tracked: false,
+            counts_shown: true,
             regions: Vec::new(),
             replaced: Vec::new(),
         }
@@ -53,9 +72,9 @@ impl Unheld {
     }
 
     #[inline]
-    pub fn note(&mut self, newest: RegionId, is_held: bool) {
-        if self.is_tracked && !is_held {
-            self.regions.push(newest.index());
+    pub fn note(&mut self, newest: RegionId, hold: Hold) {
+        if self.is_tracked && hold != Hold::Held {
+            self.regions.push((newest.index(), hold == Hold::Shown));
         }
     }
 
@@ -72,34 +91,39 @@ impl Unheld {
         self.replaced.binary_search(&origin.index()).is_err()
     }
 
-    /// Adds all of the newest regions but the one at the offset `held`.
-    fn add(&mut self, newest: Regions, held: Option<u32>) {
-        self.forget(newest);
+    /// Adds all of the newest regions, as part of something that is held like this.
+    fn add(&mut self, newest: Regions, hold: Hold) {
+        let own = self.regions.split_off(self.first_from(newest.start().index()));
+        let mut next = 0;
         for offset in 0..newest.len() {
-            if Some(offset) != held {
-                self.regions.push(newest.at(offset).index());
+            let region = newest.at(offset).index();
+            let mut is_shown = hold == Hold::Shown;
+            if let Some(&(first, is_own_shown)) = own.get(next)
+                && first == region
+            {
+                is_shown = is_shown && is_own_shown;
+                next += 1;
             }
+            self.regions.push((region, is_shown));
         }
     }
 
-    /// The newest regions are the lifetimes of an `async` block.
-    fn add_uncaptured(&mut self, scope: &Scope<'_>, block: &Term<'_>, newest: Regions) {
-        self.forget(newest);
+    /// The newest regions are the lifetimes of the type.
+    fn add_lifetimes(&mut self, scope: &Scope<'_>, whole: &Term<'_>, newest: Regions) {
+        self.regions.truncate(self.first_from(newest.start().index()));
         for offset in 0..newest.len() {
-            if is_uncaptured(
-                scope,
-                block.home.table,
-                block.ty,
-                Generic::Lifetime(offset as usize),
-            ) {
-                self.regions.push(newest.at(offset).index());
-            }
+            let generic = Generic::Lifetime(offset as usize);
+            let hold = hold_of(scope, whole.home.table, whole.ty, generic);
+            self.note(newest.at(offset), hold);
         }
     }
 
-    fn forget(&mut self, newest: Regions) {
-        let (Ok(older) | Err(older)) = self.regions.binary_search(&newest.start().index());
-        self.regions.truncate(older);
+    /// The place of the first that is at least this one.
+    fn first_from(&self, region: u32) -> usize
+        ensures { result ≤ length self.now.regions }
+    {
+        let (Ok(at) | Err(at)) = self.regions.binary_search_by(|it| it.0.cmp(&region));
+        at
     }
 
     /// The newest regions are a copy of `original`, from `start` on.
@@ -113,12 +137,12 @@ impl Unheld {
     #[cold]
     fn add_copy(&mut self, original: Regions, start: RegionId) {
         let first = original.start().index();
-        let (Ok(mut next) | Err(mut next)) = self.regions.binary_search(&first);
-        while let Some(&region) = self.regions.get(next)
+        let mut next = self.first_from(first);
+        while let Some(&(region, is_shown)) = self.regions.get(next)
             && region < original.end().index()
         {
             let offset = region.saturating_sub(first);
-            self.regions.push(start.index().saturating_add(offset));
+            self.regions.push((start.index().saturating_add(offset), is_shown));
             next += 1;
         }
     }
@@ -134,7 +158,10 @@ impl Unheld {
     }
 
     fn is_listed(&self, id: RegionId) -> bool {
-        self.regions.binary_search(&id.index()).is_ok()
+        match self.regions.get(self.first_from(id.index())) {
+            Some(&(region, is_shown)) => region == id.index() && !(is_shown && self.counts_shown),
+            None => false,
+        }
     }
 }
 
@@ -156,8 +183,8 @@ impl Relations {
         }
     }
 
-    /// `found` are a type's regions before its part `next`. If that is a closure's first capture, or
-    /// the end of a returned type with a promise, this gives a copy that isn't held.
+    /// `found` are a type's regions before its part `next`. If those are the lifetimes of a type that may
+    /// not hold them, this gives a copy that says so.
     #[inline(always)]
     pub fn before_part(
         &mut self,
@@ -171,35 +198,30 @@ impl Relations {
         ensures valid { result.end ≤ self.new.tables.regions }
     {
         if self.unheld.is_tracked
-            && let Some(front) = unheld_front(scope, whole.home.table, whole.ty)
-            && front.parts == next
-        {
-            return self.unheld_copy(found, front.promised);
-        }
-        if self.unheld.is_tracked
             && next == 0
-            && block_function(scope, whole.home.table, whole.ty).is_some()
+            && (unheld_front(scope, whole.home.table, whole.ty).is_some()
+                || block_function(scope, whole.home.table, whole.ty).is_some())
         {
-            return self.block_lifetimes(scope, whole, found);
+            return self.own_lifetimes(scope, whole, found);
         }
         found
     }
 
-    /// A copy of an `async` block's lifetimes that holds only those that it captures.
+    /// A copy of a type's own lifetimes, each held as the type does.
     #[cold]
-    fn block_lifetimes(&mut self, scope: &Scope<'_>, whole: &Term<'_>, own: Regions) -> Regions
+    fn own_lifetimes(&mut self, scope: &Scope<'_>, whole: &Term<'_>, own: Regions) -> Regions
         requires { own.end ≤ self.old.tables.regions }
         ensures grows { Grows self.old.tables self.new.tables }
         ensures valid { result.end ≤ self.new.tables.regions }
     {
         let start = self.copy(own);
         let copy = self.tables.regions_since(start);
-        self.unheld.add_uncaptured(scope, whole, copy);
+        self.unheld.add_lifetimes(scope, whole, copy);
         copy
     }
 
-    /// `part` are the regions of a type's part `index`. If an `async` block doesn't capture that, this gives
-    /// a copy that isn't held.
+    /// `part` are the regions of a type's part `index`. If the type may not hold that, this gives a copy that
+    /// says so.
     #[inline(always)]
     pub fn as_part(
         &mut self,
@@ -212,12 +234,13 @@ impl Relations {
         ensures grows { Grows self.old.tables self.new.tables }
         ensures valid { result.end ≤ self.new.tables.regions }
     {
-        if self.unheld.is_tracked
-            && is_uncaptured(scope, whole.home.table, whole.ty, Generic::Parameter(index))
-        {
-            return self.unheld_copy(part, None);
+        if !self.unheld.is_tracked {
+            return part;
         }
-        part
+        match hold_of(scope, whole.home.table, whole.ty, Generic::Parameter(index)) {
+            Hold::Held => part,
+            hold => self.unheld_copy(part, hold),
+        }
     }
 
     /// The regions of `other`, each held if that of `own` is.
@@ -239,15 +262,26 @@ impl Relations {
         self.tables.regions_since(start)
     }
 
+    /// Like `outlive`, for a value that becomes a `dyn`.
+    pub fn outlive_as_dyn(&mut self, longer: Regions, shorter: OriginId)
+        requires longer { longer.end ≤ self.old.tables.regions }
+        requires shorter { HasOrigin self.old.tables shorter }
+        ensures { Grows self.old.tables self.new.tables }
+    {
+        self.unheld.counts_shown = false;
+        self.outlive(longer, shorter);
+        self.unheld.counts_shown = true;
+    }
+
     #[cold]
-    fn unheld_copy(&mut self, found: Regions, held: Option<u32>) -> Regions
+    fn unheld_copy(&mut self, found: Regions, hold: Hold) -> Regions
         requires { found.end ≤ self.old.tables.regions }
         ensures grows { Grows self.old.tables self.new.tables }
         ensures valid { result.end ≤ self.new.tables.regions }
     {
         let start = self.copy(found);
         let copy = self.tables.regions_since(start);
-        self.unheld.add(copy, held);
+        self.unheld.add(copy, hold);
         copy
     }
 }
@@ -305,13 +339,79 @@ pub enum Generic {
     Parameter(usize),
 }
 
-/// Whether the type is an `async` block's future, and no capture can hold this generic.
 #[cold]
-pub fn is_uncaptured(scope: &Scope<'_>, table: &Table, ty: Ty, generic: Generic) -> bool {
-    match block_function(scope, table, ty) {
-        Some(function) => may_capture(scope, function, generic) == Some(false),
-        None => false,
+pub fn hold_of(scope: &Scope<'_>, table: &Table, ty: Ty, generic: Generic) -> Hold {
+    let may_be_held = if let Some(front) = unheld_front(scope, table, ty) {
+        match generic {
+            Generic::Lifetime(index) => matches!(front.promised, Some(it) if it as usize == index),
+            Generic::Parameter(index) => index >= front.parts,
+        }
+    } else if let Some(function) = block_function(scope, table, ty) {
+        may_capture(scope, function, generic) != Some(false)
+    } else {
+        true
+    };
+    if may_be_held || !table.has(ty) {
+        return Hold::Held;
     }
+    let Head::Named(id) = table.head_at(ty) else {
+        return Hold::Held;
+    };
+    match shows(scope, id, generic) {
+        Some(false) => Hold::Unheld,
+        Some(true) => Hold::Shown,
+        None => Hold::Held,
+    }
+}
+
+/// Whether an associated type of a closure, an `async` block or a returned `impl Trait` names this generic.
+/// One that isn't written there also counts, if a bound of the function's could give it.
+fn shows(scope: &Scope<'_>, id: ItemId, generic: Generic) -> Option<bool> {
+    let ItemKind::Type(definition) = scope.items.find(id)?.kind() else {
+        return None;
+    };
+    match definition.origin() {
+        Origin::Closure(body) => {
+            let method = scope.items.find(body)?;
+            let ItemKind::Function(signature) = method.kind() else {
+                return None;
+            };
+            let output = *parts_of(method.table(), signature.ty())?.first()?;
+            Some(mentions(method, output, generic))
+        }
+        Origin::Coroutine(_) => bound_shows(scope.items.find(id.child("impl-Future"))?, generic),
+        Origin::Opaque(_) => {
+            for owner in scope.items.items().impls_of_returned(id) {
+                if bound_shows(scope.items.find(owner)?, generic)? {
+                    return Some(true);
+                }
+            }
+            Some(false)
+        }
+        _ => None,
+    }
+}
+
+fn bound_shows(item: &Item, generic: Generic) -> Option<bool> {
+    let ItemKind::Impl(it) = item.kind() else {
+        return None;
+    };
+    let bound = it.implements()?;
+    if !item.table().has(bound) {
+        return None;
+    }
+    let arguments = item.table().children_at(bound).get(1..)?;
+    // The first child is `Self`, which has every generic.
+    Some(is_among(generic, item.table().lifetimes_at(bound))
+        || arguments.iter().any(|&arg| mentions(item, arg, generic)))
+}
+
+fn mentions(item: &Item, ty: Ty, generic: Generic) -> bool {
+    let table = item.table();
+    !table.has(ty) || table.any_part(ty, |part| {
+        may_hold(table.head_at(part), item.generics().parameters(), generic)
+            || is_among(generic, table.lifetimes_at(part))
+    })
 }
 
 fn may_capture(scope: &Scope<'_>, function: &Item, generic: Generic) -> Option<bool> {

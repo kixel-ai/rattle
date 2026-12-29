@@ -1,0 +1,107 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+// What a trait asks of an impl for `str` or a slice. Each impl of a trait whose name starts with `Bad` is refused.
+
+#![dialect(Rust)]
+
+use std::fmt::{Debug, Display};
+
+trait Parent { fn parent(&self) -> u8; }
+impl Parent for str { fn parent(&self) -> u8 { 1 } }
+impl<T: Copy> Parent for [Option<T>] { fn parent(&self) -> u8 { 2 } }
+
+trait Child: Parent {}
+impl Child for str {}
+impl<T: Copy> Child for [Option<T>] {}
+trait BadChild: Parent {}
+impl BadChild for [u8] {}
+impl<T> BadChild for [Option<T>] {}
+
+trait To<T> {}
+impl To<u8> for str {}
+trait ToSame<T>: To<T> {}
+impl ToSame<u8> for str {}
+trait BadToSame<T>: To<T> {}
+impl BadToSame<u16> for str {}
+
+// An impl for each type is one for these too, but only if it is for those with no size.
+trait Marked {}
+impl Marked for str {}
+trait Wide {}
+impl<T: ?Sized + Marked> Wide for T {}
+trait Narrow {}
+impl<T> Narrow for T {}
+trait UsesWide: Wide {}
+impl UsesWide for str {}
+trait BadUsesWide: Wide {}
+impl BadUsesWide for [u8] {}
+trait BadUsesNarrow: Narrow {}
+impl BadUsesNarrow for str {}
+trait First {}
+trait Second {}
+impl<T: ?Sized + Second> First for T {}
+impl<T: ?Sized + First> Second for T {}
+trait BadCircle: First {}
+impl BadCircle for str {}
+
+trait Shown: Display + Debug + PartialEq + Ord + std::hash::Hash {}
+impl Shown for str {}
+trait Compared: PartialOrd {}
+impl<T: PartialOrd> Compared for [T] {}
+trait BadCompared: PartialOrd {}
+impl<T> BadCompared for [T] {}
+
+// The shared reference has these, but not what it points to.
+trait BadCopied: Copy {}
+impl BadCopied for str {}
+trait BadCloned: Clone {}
+impl BadCloned for str {}
+trait BadPointer: std::fmt::Pointer {}
+impl BadPointer for str {}
+trait BadMade: Default {}
+impl BadMade for str {}
+trait Sent: Send + Sync {}
+impl Sent for str {}
+impl<T: Send + Sync> Sent for [T] {}
+trait BadSent: Send {}
+impl<T: Sync> BadSent for [T] {}
+
+trait Takes<T: Copy> { fn take(&self, value: T) -> T; }
+impl Takes<u8> for str { fn take(&self, value: u8) -> u8 { value } }
+trait BadTakes<T: Copy> {}
+impl BadTakes<String> for str {}
+
+trait Bounded { fn pick<A, B>(&self, a: &A, b: &B) -> A where A: Copy; }
+impl Bounded for str { fn pick<X, Y>(&self, a: &X, _b: &Y) -> X where X: Copy { *a } }
+trait BadBounded { fn pick<A, B>(&self, a: &A, b: &B) where A: Copy; }
+impl BadBounded for str { fn pick<A, B>(&self, _a: &A, _b: &B) where B: Copy {} }
+trait BadItem { fn all<I: Iterator<Item = u8>>(&self, items: I); }
+impl BadItem for str { fn all<I: Iterator<Item = u16>>(&self, _items: I) {} }
+trait BadGiven<T> { fn same(&self, value: T) -> T; }
+impl BadGiven<u8> for str { fn same(&self, value: u64) -> u64 { value } }
+
+trait Pointers { fn all(&self, shared: Option<&Self>, unique: &mut Self, boxed: Box<Self>); }
+impl Pointers for [u8] { fn all(&self, _s: Option<&[u8]>, _u: &mut [u8], _b: Box<[u8]>) {} }
+trait BadShared { fn take(&self, other: &Self); }
+impl BadShared for [u8] { fn take(&self, _other: &[u16]) {} }
+trait BadUnique { fn take(&self, other: &mut Self); }
+impl BadUnique for [u8] { fn take(&self, _other: &mut [u16]) {} }
+trait BadBoxed { fn take(&self, other: Box<Self>); }
+impl BadBoxed for [u8] { fn take(&self, _other: Box<[u16]>) {} }
+
+trait Hides { fn one(&self) -> impl Copy; fn all(&self) -> impl Iterator<Item = u8>; async fn wait(&self) -> u8; }
+impl Hides for str {
+    fn one(&self) -> impl Copy { 1u8 }
+    fn all(&self) -> impl Iterator<Item = u8> { Some(1).into_iter() }
+    async fn wait(&self) -> u8 { 1 }
+}
+trait BadHides { fn one(&self) -> impl Copy; }
+impl BadHides for str { fn one(&self) -> impl Sized { String::new() } }
+trait BadHidesItem { fn all(&self) -> impl Iterator<Item = u8>; }
+impl BadHidesItem for str { fn all(&self) -> impl Iterator<Item = u16> { Some(1).into_iter() } }
+
+trait BadFamily { type Of<T>; }
+impl BadFamily for str {}
+
+fn main() {}

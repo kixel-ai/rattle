@@ -24,7 +24,7 @@ use crate::proved::Solver;
 use crate::solver::Asked;
 use base::{ItemId, SmallVec};
 use types::proved::Inference;
-use types::{Access, Head, Item, ItemKind, Items, LangItem, Origin, Parameter, Part, Table, Ty};
+use types::{Access, Head, Implementation, Item, ItemKind, Items, LangItem, Origin, Parameter, Part, Table, Ty};
 use walk::Preorder;
 
 impl Solver<'_> {
@@ -361,6 +361,44 @@ fn treats_alike(items: &Items, trait_id: ItemId) -> bool {
         && !tells_types_apart(items, trait_id)
 }
 
+/// Whether what a shared reference points to has a library trait if the reference does. The library may
+/// have its impl for the reference in place of one for `str` or a slice. But a method that takes or
+/// gives `Self` in any other way is about the reference, as `Clone`'s is.
+pub(crate) fn treats_target_alike(items: &Items, trait_id: ItemId) -> bool
+    requires { IsClosed items.now }
+{
+    if !treats_alike(items, trait_id) || shows_address(items, trait_id) {
+        return false;
+    }
+    let Some(item) = items.find(trait_id) else {
+        return false;
+    };
+    let ItemKind::Trait(it) = item.kind() else {
+        return false;
+    };
+    for &id in it.methods() {
+        if let Some(method) = items.find_known(id)
+            && let ItemKind::Function(signature) = method.kind()
+            && matches!(signature.implementation(), Implementation::Required)
+            && !only_shares_self(method.table(), signature.ty())
+        {
+            return false;
+        }
+    }
+    true
+}
+
+fn only_shares_self(table: &Table, signature: Ty) -> bool
+    requires { Has table.now signature }
+{
+    for &part in table.children_at(signature) {
+        if mentions(table, part, 0) && !is_reference_to(table, part, 0) {
+            return false;
+        }
+    }
+    true
+}
+
 /// Only a pointer has this trait, so its target doesn't.
 fn shows_address(items: &Items, trait_id: ItemId) -> bool {
     matches!(items.find(trait_id), Some(item) if item.name() == "Pointer")
@@ -540,7 +578,7 @@ fn has_open_argument(inference: &Inference, bound: Ty) -> bool
 }
 
 /// The `T` of `impl<T: ?Sized> Trait for T`.
-fn unsized_subject(item: &Item, header: Ty) -> Option<u32>
+pub(crate) fn unsized_subject(item: &Item, header: Ty) -> Option<u32>
     requires header { Has item.now.table header }
     requires subject { HasChild item.now.table header }
 {

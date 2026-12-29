@@ -662,18 +662,18 @@ fn check_order(model: Written<'_>, variant: &Variant) -> Result<(), Error>
         return Err(Error::NoPlace);
     }
 
-    let mut function = "";
+    let mut function = None;
     for it in ghost_members(model.syntax) {
         if let Some(value) = it.value
             && it.name == model_member(variant)
         {
-            function = value.as_str();
+            function = Some(value.as_str());
         }
     }
 
     for (index, field) in variant.fields().iter().enumerate() {
         if field.position() as usize != index
-            || antt::binds_elsewhere(function, field.name(), index)
+            || matches!(function, Some(it) if antt::binds_elsewhere(it, field.name(), index))
         {
             return Err(Error::AmbiguousName);
         }

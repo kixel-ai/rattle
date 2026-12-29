@@ -254,7 +254,10 @@ fn part_name(items: &Items, impl_id: ItemId, index: u32) -> Option<Name> {
     let ItemKind::Impl(it) = item.kind() else {
         return None;
     };
-    let implemented = trait_of(items, item, it.implements()?)?;
+    let implemented = match it.implements() {
+        Some(header) => trait_of(items, item, header)?,
+        None => items.find(it.unsized_trait()?)?,
+    };
     let ItemKind::Trait(declared) = implemented.kind() else {
         return None;
     };

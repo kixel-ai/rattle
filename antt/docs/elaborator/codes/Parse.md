@@ -22,7 +22,7 @@ Declared in `crates/antt-elab/src/matter/parse.rs`. What the columns are: `READM
 | `comma-after-a-cofibration` | `CommaAfterACofibration` | `[ x, ]` stands where `[ x ]` is a cofibration. The error's place is the comma. | none |
 | `constructor-declares-level-parameters` | `ConstructorDeclaresLevelParameters` | A brace group stands after a constructor's name. | none |
 | `dashes-right-after-a-character` | `DashesRightAfterACharacter` | `--` stands right after a character after which it begins no comment. `not_drawn`: which character that is, if it is one that is not drawn. | `before: Quoted`; `not_drawn: Option<Box<NotYet>>` |
-| `dashes-want-a-space` | `DashesWantASpace` | `--` stands right after a dot, where a segment or a field's name is read. | none |
+| `dashes-want-a-space` | `DashesWantASpace` | `--` stands inside an unescaped name or right after a dot. | none |
 | `declaration-begins-with-do` | `DeclarationBeginsWithDo` | The word `do` stands where a declaration begins. | none |
 | `do-block-with-no-statement` | `DoBlockWithNoStatement` | A `do` has no statement after it. The error's place is the `do`. | none |
 | `dot-after-a-name-has-no-use` | `DotAfterANameHasNoUse` | A dot right after a name has after it neither a segment, nor a space, nor the end of the line. | none |

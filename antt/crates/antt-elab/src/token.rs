@@ -1002,6 +1002,7 @@ pub(crate) fn is_a_plain_word(word: &str) -> bool {
     (word.as_bytes().first()).is_some_and(u8::is_ascii_alphabetic)
         && word.bytes().all(in_a_name)
         && !word.starts_with("b'")
+        && !word.contains("--")
 }
 
 /// [`is_name_char`] of the ASCII characters: the printable ones, but for the delimiters.
@@ -1018,7 +1019,7 @@ const ASCII_IN_A_NAME: [bool; 128] = {
 //
 // THE rule (spec §2.1), for antt's own text, wherever that stands. It does not reach into the raw body of a
 // use of imported syntax, which is its plug-in's from the opener to the closer. Outside a comment and outside
-// a quoted text: `--` begins a comment to the line's end where nothing stands before it, or a space, a line's
+// a quoted text: `--` begins a comment to the line's end where nothing stands before it, or a space, a tab, a carriage return, a line's
 // end, or one of `( ) { } ⦃ ⦄ . ; , @ " »` (the delimiters but `«`), and `{-` opens a comment wherever it
 // stands, which its `-}` closes; inside one only `{-` and `-}` count, byte by byte, and they nest. A `"` begins a
 // quoted text if a `"` that no backslash takes along closes it on its line (`antt_text::quoted::extent`), and in
@@ -1031,8 +1032,9 @@ const ASCII_IN_A_NAME: [bool; 128] = {
 /// no text of antt's may hold (`is_forbidden`). In antt's text that one is refused wherever it stands, whatever the dashes
 /// after it are taken for. A host's own text may hold one.
 fn dashes_begin_a_comment(src: &str, at: usize) -> bool {
-    (src[..at].chars().next_back())
-        .is_none_or(|c| c == ' ' || c == '\n' || (is_delimiter(c) && c != ESCAPE_OPEN))
+    (src[..at].chars().next_back()).is_none_or(|c| {
+        matches!(c, ' ' | '\n' | '\t' | '\r') || (is_delimiter(c) && c != ESCAPE_OPEN)
+    })
 }
 
 /// The byte literal that stands at byte `at` of `src` as a word of its own, behind no dot: where it ends, and its number.
@@ -1973,6 +1975,9 @@ impl<'s> Lexer<'s> {
                 return Err(self.bad_char(end, c));
             }
         }
+        if let Some(offset) = self.src[at..end].find("--") {
+            return Err(self.finds(at + offset, || Finding::DashesWantASpace));
+        }
         Ok(end)
     }
 
@@ -2108,9 +2113,6 @@ impl<'s> Lexer<'s> {
                             return Err(self.too_large_for_a_projection(seg_start - 1, seg));
                         }
                         _ => {}
-                    }
-                    if seg.starts_with("--") {
-                        return Err(self.finds(seg_start, || Finding::DashesWantASpace));
                     }
                 }
                 // (a binder's dot follows, or a group's, `a.b.{c, d}`: it is the next token)
@@ -2325,9 +2327,6 @@ impl<'s> Lexer<'s> {
                     return Ok(());
                 }
                 let word = &self.src[start + 1..end];
-                if word.starts_with("--") {
-                    return Err(self.finds(start + 1, || Finding::DashesWantASpace));
-                }
                 let kind = match Numeral::read(word) {
                     Some(read) => match read
                         .map_err(|why| self.numeral_ill_formed(start + 1, why))?
@@ -2537,7 +2536,7 @@ pub(crate) fn read_alone(part: &str) -> Option<crate::matter::names::ReadAlone> 
         })
     } else if part.starts_with('?') {
         Some(ReadAlone::Hole)
-    } else if part.starts_with("--") {
+    } else if part.contains("--") {
         Some(ReadAlone::StartOfAComment)
     } else {
         None

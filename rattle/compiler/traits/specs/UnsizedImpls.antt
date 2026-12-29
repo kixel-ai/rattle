@@ -1,0 +1,24 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What the check of an impl for `str` or slices keeps.
+
+from Rattle.traits.specs.Assumptions use HasPairs
+from Rattle.traits.types use check-unsized_impls-Owner as Owner, check-unsized_impls-Pairs as Pairs
+from Rattle.types.specs.Known use IsImplIn, IsIn
+from Rattle.types.specs.Layout.Lookup use Items
+from Rattle.types.specs.Layout.Storage use Table
+from Rattle.types.specs.Ranges use HasAll
+from Rattle.types.specs.Table use Has
+
+abbrev pub IsOwner : Items → Owner → Type 0
+IsOwner items owner =
+    IsImplIn items owner.item.now
+    × Has owner.item.now.table owner.header
+    × IsIn items owner.declared.now
+
+abbrev pub IsPaired : (in_trait in_impl : Table) → Pairs → Type 0
+IsPaired in_trait in_impl pairs =
+    HasPairs in_trait in_impl pairs.alike
+    × HasAll in_impl pairs.pointers
+    × HasPairs in_trait in_impl pairs.results

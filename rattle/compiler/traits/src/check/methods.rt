@@ -136,7 +136,7 @@ fn is_derived(member: &Item) -> bool {
 }
 
 /// It is false if two parameters are of different kinds.
-fn pair_bounds(
+pub(super) fn pair_bounds(
     trait_own: &[Parameter],
     impl_own: &[Parameter],
     generics: &types::Generics,
@@ -166,7 +166,7 @@ fn pair_bounds(
 }
 
 /// Each pair has a type of the trait's member, and one of the impl's.
-fn types_agree(
+pub(super) fn types_agree(
     solver: &Solver<'_>,
     inference: &mut Inference,
     owner: &Item,
@@ -219,7 +219,7 @@ fn types_agree(
 }
 
 /// What the trait's member takes, given the parameters of the impl's.
-fn arguments_in_trait(
+pub(super) fn arguments_in_trait(
     inference: &mut Inference,
     owner: &Item,
     header: Ty,
@@ -258,7 +258,7 @@ fn receiver_of(member: &Item) -> Option<Receiver> {
 }
 
 /// A method's own parameters, which follow those of its trait or impl.
-fn parameters_after<'a>(method: &'a Item, owner: &Item) -> Result<&'a [Parameter], Error>
+pub(super) fn parameters_after<'a>(method: &'a Item, owner: &Item) -> Result<&'a [Parameter], Error>
     ensures length {
         OnOk result (length owner.now.generics.parameters ≤ length method.now.generics.parameters)
     }

@@ -94,6 +94,12 @@ impl<'src> Checker<'src> {
             return self.report(at, error);
         }
 
+        // Even a function item can turn into a closure after checking the block. Its type
+        // carries the enclosing parameters, so a static of that type has no single layout.
+        if purpose == Purpose::Number && self.names_closure(ty) {
+            return self.report(span, Error::GenericConstant);
+        }
+
         self.promote_pointed(value);
         self.promote_kept(value);
         if self.is_covariant(ty)

@@ -5,9 +5,15 @@ from RattleGenerated.Prelude use ThisTarget
 mod UnsizedImpls {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌-◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Loops as loops
+from Rattle.traits.specs.Assumptions use HasPairs
+from Rattle.traits.specs.Solving use Continues
+from Rattle.traits.specs.UnsizedImpls use IsPaired
 use Rattle.traits.crate.given {𝓁} as goal
+from Rattle.types.specs.Ranges use AddsGoals, HasAll, HasPairs as HasEach
 from Rattle.types.specs.Table use Has
-from RattleLemmas.Quantifiers use All
+from native.List use length
+from std.List use [], ◌∷◌
+from std.Path use ◌≡◌
 
 abbrev pub check-unsized_impls-bounds_self : goal.check-unsized_impls-bounds_self-given {0}
 check-unsized_impls-bounds_self = record {
@@ -34,14 +40,94 @@ check-unsized_impls-first_type = record {
         now.index λ index-at. Unit;
 }
 
-abbrev pub check-unsized_impls-fits : goal.check-unsized_impls-fits-given {0}
-check-unsized_impls-fits = record {
-  loop-pairs = λ now.
-      All (λ it. Has now.in_trait.now.table it.0) now.pairs
-      × All (λ it. Has now.in_impl.now.table it.1) now.pairs;
+abbrev pub check-unsized_impls-check_unsized_impl :
+    goal.check-unsized_impls-check_unsized_impl-given {0}
+check-unsized_impls-check_unsized_impl = record {
+  loop-index = λ now.
+      loops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
+        now.index λ index-at. Unit;
 }
 
-abbrev pub check-unsized_impls-may_take_a_form : goal.check-unsized_impls-may_take_a_form-given {0}
-check-unsized_impls-may_take_a_form = record {
-  loop-part = λ now. loops.Counted now.part-iterator-initial now.part-iterator λ part-index. Unit;
+abbrev pub check-unsized_impls-elements_have : goal.check-unsized_impls-elements_have-given {0}
+check-unsized_impls-elements_have = record {
+  loop-element = λ now.
+      Continues now.solver.now now.inference-initial.old now.inference.old
+      × HasAll now.inference.old.table now.element-iterator;
+}
+
+abbrev pub check-unsized_impls-fits : goal.check-unsized_impls-fits-given {0}
+check-unsized_impls-fits = record {
+  loop-bound = λ now.
+      IsPaired now.in_trait.now.table now.in_impl.now.table now.pairs;
+}
+
+abbrev pub check-unsized_impls-have_elements : goal.check-unsized_impls-have_elements-given {0}
+check-unsized_impls-have_elements = record {
+  loop-pointer = λ now.
+      Continues now.solver.now now.inference-initial.old now.inference.old
+      × HasAll now.in_impl.now.table now.pointer-iterator
+      × HasAll now.inference.old.table now.found
+      × AddsGoals now.inference.old.table [] now.goals;
+  loop-pointer-2 = λ now. HasAll now.inference.old.table now.pointer-iterator;
+  loop-index = λ now. Unit;
+}
+
+abbrev pub check-unsized_impls-impl-Pairs-add : goal.check-unsized_impls-impl-Pairs-add-given {0}
+check-unsized_impls-impl-Pairs-add = record {
+  loop-pairs = λ now. IsPaired now.in_trait.now.table now.in_impl.now.table now.self.old;
+}
+
+abbrev pub check-unsized_impls-meets_given : goal.check-unsized_impls-meets_given-given {0}
+check-unsized_impls-meets_given = record {
+  loop-id = λ now.
+      Continues now.solver.now now.args.inference.old now.inference.old
+      × (now.pending.old ≡ now.args.pending.old);
+  loop-id-2 = λ now. Unit;
+}
+
+abbrev pub check-unsized_impls-needs_of : goal.check-unsized_impls-needs_of-given {0}
+check-unsized_impls-needs_of = record {
+  loop-index = λ now.
+      Continues now.solver.now now.args.inference.old now.inference.old
+      × HasAll now.inference.old.table now.pending.old
+      × AddsGoals now.inference.old.table [] now.goals;
+}
+
+abbrev pub check-unsized_impls-result_fits : goal.check-unsized_impls-result_fits-given {0}
+check-unsized_impls-result_fits = record {
+  loop-index = λ now.
+      Continues now.solver.now now.args.inference.old now.inference.old
+      × HasAll now.inference.old.table now.arguments
+      × HasAll now.inference.old.table now.all
+      × HasAll now.inference.old.table now.own
+      × AddsGoals now.inference.old.table [] now.goals;
+  loop-parameter = λ now.
+      Continues now.solver.now now.args.inference.old now.inference.old
+      × HasAll now.inference.old.table now.arguments
+      × HasAll now.inference.old.table now.own
+      × AddsGoals now.inference.old.table [] now.goals;
+  loop-part = λ now.
+      Continues now.solver.now now.args.inference.old now.inference.old
+      × HasAll now.inference.old.table (now.ty ∷ now.arguments)
+      × AddsGoals now.inference.old.table [] now.goals;
+  loop-index-2 = λ now.
+      Continues now.solver.now now.args.inference.old now.inference.old
+      × HasAll now.inference.old.table (now.ty ∷ now.arguments)
+      × HasAll now.inference.old.table now.parts
+      × (length now.parts ≡ now.index)
+      × AddsGoals now.inference.old.table [] now.goals;
+}
+
+abbrev pub check-unsized_impls-results_fit : goal.check-unsized_impls-results_fit-given {0}
+check-unsized_impls-results_fit = record {
+  loop-hidden = λ now.
+      Continues now.solver.now now.inference-initial.old now.inference.old
+      × HasPairs now.in_trait.now.table now.in_impl.now.table now.hidden-iterator;
+}
+
+abbrev pub check-unsized_impls-target_meets : goal.check-unsized_impls-target_meets-given {0}
+check-unsized_impls-target_meets = record {
+  loop-pending = λ now.
+      Continues now.solver.now now.inference-initial.old now.inference.old
+      × HasAll now.inference.old.table now.pending;
 }

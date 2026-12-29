@@ -293,9 +293,13 @@ impl Impls {
         }
     }
 
+    pub(crate) fn for_unsized(&self, trait_id: ItemId) -> &[ItemId] {
+        self.get(key_of(trait_id, UNSIZED))
+    }
+
     /// Whether the trait has an impl for `str` or for slices.
     pub(crate) fn has_for_unsized(&self, items: &Items, trait_id: ItemId) -> bool {
-        for &id in self.get(key_of(trait_id, UNSIZED)) {
+        for &id in self.for_unsized(trait_id) {
             if let Some(item) = items.find(id)
                 && matches!(item.kind(), ItemKind::Impl(it) if it.unsized_trait() == Some(trait_id))
             {

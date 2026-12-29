@@ -176,6 +176,20 @@ fn a_comment_in_a_claim_hides_no_item() {
 }
 
 #[test]
+fn comments_in_rules_and_closure_specs_hide_no_items() {
+    let rules = "{ () => { -- {{\n } } #![total] m! { () => { -- }}\n } } }";
+    assert_eq!(expand(rules, ""), Err(Error::UnsupportedInput));
+    let rules = "{ () => { {- { -} } } #![total] m! { () => { {- } -} } }";
+    assert_eq!(expand(rules, ""), Err(Error::UnsupportedInput));
+    let rules = "{ () => { |x| spec {\n P\t-- {{\n } } } #![total] m! { () => { || spec {\n -- }}\n } } }";
+    assert_eq!(expand(rules, ""), Err(Error::UnbalancedBrackets));
+    for arguments in ["-- }\n", "\t-- }\n", "{- -}", "1 --1", "1--1"] {
+        assert_eq!(expand("{ ($($t:tt)*) => {} }", arguments), Err(Error::UnsupportedInput));
+    }
+    assert_eq!(expand("{ ($x:expr) => { $x - -1 } }", "2"), Ok("2 - - 1".to_string()));
+}
+
+#[test]
 fn a_variable_named_prove_starts_no_claim() {
     let rules = "{ ($prove:ident) => { $prove! { 1 } }; (1) => { struct One; } }";
     assert_eq!(expand(rules, "m"), Ok("struct One ;".to_string()));

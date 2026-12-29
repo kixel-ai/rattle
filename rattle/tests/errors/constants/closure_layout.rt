@@ -1,0 +1,28 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+// A static that a function's constant becomes has one layout for all of the function's instances. So its type
+// can't name a closure or a future of the function that has more than one.
+
+#![dialect(Rust)]
+
+use core::marker::PhantomData;
+
+struct Measured<F>(usize, PhantomData<F>);
+const fn measure<F>() -> Measured<F> { Measured(size_of::<F>(), PhantomData) }
+fn at<F>(_: &F, _: &Measured<F>) {}
+fn at_static<F>(_: &F, _: &'static Measured<F>) {}
+fn none<F>(_: &F, _: &'static Option<F>) {}
+
+macro_rules! block { ($name:ident, $ty:ty) => { async { let $name: $ty; } } }
+
+fn of_a_closure<T: 'static>(value: T) { at(&move || drop(value), &const { measure() }) }
+fn of_a_future<T: Copy + 'static>() { at_static(&async { let _never_assigned: T; }, &const { measure() }) }
+fn borrows_none<T: Copy + 'static>() { none(&async { let _never_assigned: T; }, &None) }
+fn borrows_none_by_macro<T: Copy + 'static>() { none(&block!(_never_assigned, T), &None) }
+
+// These have one layout.
+fn not_generic() { at_static(&async { let _never_assigned: u8; }, &const { measure() }); }
+fn names_no_parameter<T: Copy + 'static>() { none(&async { let _never_assigned: u8; }, &None) }
+
+fn main() {}

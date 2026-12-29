@@ -250,11 +250,12 @@ fn is_the_rest(head: Head, child: usize) -> bool {
     }
 }
 
-/// The words outside line comments.
+/// The words outside comments.
 fn words_in(text: &str) -> Vec<String> {
     let mut words = Vec::new();
-    for line in text.lines() {
-        let mut code = String::from(line.split_once("--").map_or(line, |(it, _)| it));
+    let plain = syntax::antt_code(text);
+    for line in plain.as_str().lines() {
+        let mut code = String::from(line);
         for separator in ["{", "}", "[", "]", ",", ";"] {
             code = code.replace(separator, " ");
         }

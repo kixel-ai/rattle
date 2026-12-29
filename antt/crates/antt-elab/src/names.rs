@@ -202,7 +202,7 @@ fn written_plainly(name: &str) -> Cow<'_, str> {
             return Some(escaped(seg));
         }
         if qualified {
-            let surprising = seg.starts_with("--")
+            let surprising = seg.contains("--")
                 || crate::token::Numeral::read(seg).is_some()
                 || (place == 0 && Rw::lookup(seg) == Some(Rw::Package));
             return (surprising && escapable(seg)).then(|| escaped(seg));

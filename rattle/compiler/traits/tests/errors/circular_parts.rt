@@ -1,0 +1,56 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+// An impl can't take the bound on an associated type from itself. Nothing implements `Marked`.
+
+trait Marked {}
+
+trait Has { type Part; }
+trait Copies: Has<Part: Copy> {}
+trait Sends: Has<Part: Send> {}
+trait Marks: Has<Part: Marked> {}
+
+struct Buffer<T>(*const T);
+
+trait CopiesToo: Has + Copies {}
+struct A;
+impl Has for A { type Part = Buffer<A>; }
+impl<T: CopiesToo> Copies for T {}
+impl CopiesToo for A {}
+
+trait SendsToo: Has + Sends {}
+struct B;
+impl Has for B { type Part = Buffer<B>; }
+impl<T: SendsToo> Sends for T {}
+impl SendsToo for B {}
+
+trait MarksToo: Has + Marks {}
+struct C;
+impl Has for C { type Part = Buffer<C>; }
+impl<T: MarksToo> Marks for T {}
+impl MarksToo for C {}
+
+// Each `Next` has one of its own, and yet none of these goes in a circle.
+trait Chain { type Next: Chain; }
+struct Fixed;
+impl Chain for Fixed { type Next = Fixed; }
+struct Kept<X>(X);
+impl<X: Chain> Chain for Kept<X> { type Next = Kept<X>; }
+struct Moved<X>(X);
+impl<X: Chain> Chain for Moved<X> { type Next = Moved<X::Next>; }
+struct Nested<X>(X);
+impl<X> Chain for Nested<X> { type Next = Nested<Nested<X>>; }
+
+trait Swap { type One: Swap; type Two: Swap; }
+struct Pair<X, Y>(X, Y);
+impl Swap for Fixed { type One = Fixed; type Two = Fixed; }
+impl<X: Swap, Y: Swap> Swap for Pair<X, Y> { type One = Pair<Y, X>; type Two = Pair<Y::One, X::One>; }
+
+trait Family { type Of<Z>: Family; }
+impl Family for Fixed { type Of<Z> = Kept<Z>; }
+impl<X> Family for Kept<X> { type Of<Z> = Kept<Kept<Z>>; }
+impl<X: Family> Family for Moved<X> { type Of<Z> = Moved<X::Of<Z>>; }
+
+// Nor does this, but the check gives up on arguments that are parts of each other.
+struct Late;
+impl Swap for Late { type One = Late; type Two = Pair<Late, Late>; }

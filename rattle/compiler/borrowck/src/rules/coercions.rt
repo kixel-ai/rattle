@@ -231,7 +231,7 @@ pub fn to_table(
     let hidden = relations.part_regions(scope, table_type, regions, 0);
     let object = relations.part_regions(scope, table_type, regions, 1);
     let lifetime = relations.origin_at(object, 0);
-    relations.outlive(hidden, lifetime);
+    relations.outlive_as_dyn(hidden, lifetime);
     note_object(relations, object, lifetime);
 
     if matches!(table.head_at(witness), Head::DynTable) {

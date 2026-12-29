@@ -1,0 +1,107 @@
+error: a value is dropped while it is borrowed
+  --> exposed.rt:36:1
+   |
+36 | }
+   | ^
+note: the borrow is at exposed.rt:34:21
+   |
+34 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a value is dropped while it is borrowed
+  --> exposed.rt:42:1
+   |
+42 | }
+   | ^
+note: the borrow is at exposed.rt:40:21
+   |
+40 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a value is dropped while it is borrowed
+  --> exposed.rt:48:1
+   |
+48 | }
+   | ^
+note: the borrow is at exposed.rt:46:21
+   |
+46 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a generic type may not live long enough
+  --> exposed.rt:50:1
+   |
+50 | fn bad_promise<T: Copy>() -> impl Fn() -> Slot<T> + 'static { || slot::<T>() }
+   | ^
+
+error: a value is dropped while it is borrowed
+  --> exposed.rt:56:1
+   |
+56 | }
+   | ^
+note: the borrow is at exposed.rt:54:21
+   |
+54 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a lifetime may not live long enough
+  --> exposed.rt:57:1
+   |
+57 | fn bad_hidden_item<'a>(_: &'a u8) -> impl Iterator + 'static { None::<Slot<&'a u8>>.into_iter() }
+   | ^
+
+error: a value is dropped while it is borrowed
+  --> exposed.rt:71:1
+   |
+71 | }
+   | ^
+note: the borrow is at exposed.rt:69:21
+   |
+69 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a value is dropped while it is borrowed
+  --> exposed.rt:83:1
+   |
+83 | }
+   | ^
+note: the borrow is at exposed.rt:81:21
+   |
+81 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a generic type may not live long enough
+  --> exposed.rt:86:38
+   |
+86 | fn bad_type_in_a_result<T: Copy>() { lasts(&|| None::<T>) }
+   |                                      ^^^^^^^^^^^^^^^^^^^^
+
+error: a generic type may not live long enough
+  --> exposed.rt:87:39
+   |
+87 | fn bad_type_in_an_output<T: Copy>() { lasts(&async { None::<T> }) }
+   |                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: a value is dropped while it is borrowed
+  --> exposed.rt:94:1
+   |
+94 | }
+   | ^
+note: the borrow is at exposed.rt:92:21
+   |
+92 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a lifetime may not live long enough
+   --> exposed.rt:103:14
+    |
+103 |     made.set(Some(local));
+    |              ^^^^^^^^^^^
+
+error: a lifetime may not live long enough
+   --> exposed.rt:107:33
+    |
+107 |     let (made, kept) = (slot(), makes_dyn(local).1);
+    |                                 ^^^^^^^^^^^^^^^^
+
+found 13 errors

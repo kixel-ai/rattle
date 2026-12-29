@@ -7,7 +7,7 @@
 /// A tag's other bytes are C's to fill.
 #[repr(u8)]
 #[derive(Clone, Copy)]
-enum Dense {
+pub enum Dense {
     Zero,
     One,
     Two,
@@ -15,7 +15,7 @@ enum Dense {
 
 #[repr(i16)]
 #[derive(Clone, Copy)]
-enum Sparse {
+pub enum Sparse {
     Low = -300,
     BelowZero = -1,
     Zero = 0,
@@ -26,7 +26,7 @@ enum Sparse {
 /// Its gaps don't fit an instruction, and its last tag is no `i64`.
 #[repr(u64)]
 #[derive(Clone, Copy)]
-enum Wide {
+pub enum Wide {
     Two = 2,
     Middle = 1 << 40,
     Last = u64::MAX,

@@ -161,8 +161,9 @@ fn is_signed(types: &Types<'_>, view: View) -> bool {
     matches!(int, Some(it) if it.is_signed())
 }
 
-/// The first and the last of some consecutive values of up to eight bytes, extended to all eight.
-pub type Range = (i64, i64);
+/// The first and the last of some consecutive values of up to eight bytes, extended to all eight. They may
+/// wrap around, from an `i64`'s -1 to 0.
+pub type Range = (u64, u64);
 
 /// The Unicode scalar values, which leave out the surrogates.
 pub fn chars() -> Vec<Range> {
@@ -170,6 +171,7 @@ pub fn chars() -> Vec<Range> {
 }
 
 /// The tags of an enum with a `repr`, in order.
+#[partial]
 pub fn tags(types: &Types<'_>, ty: Concrete) -> Option<Vec<Range>> {
     let View::Instance(id) = types.try_view(ty)? else {
         return None;
@@ -189,9 +191,10 @@ pub fn tags(types: &Types<'_>, ty: Concrete) -> Option<Vec<Range>> {
 
 fn join(numbers: &[i64]) -> Vec<Range> {
     let (mut ranges, mut open) = (Vec::new(), None);
-    for &number in numbers {
+    for number in numbers {
+        let number = number.cast_unsigned();
         open = match open {
-            Some((first, last)) if number == i64::wrapping_add(last, 1) => Some((first, number)),
+            Some((first, last)) if number == u64::wrapping_add(last, 1) => Some((first, number)),
             Some(range) => {
                 ranges.push(range);
                 Some((number, number))

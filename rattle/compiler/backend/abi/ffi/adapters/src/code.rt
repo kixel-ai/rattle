@@ -351,15 +351,15 @@ impl<'a> Adapter<'a> {
         self.shift(carrier, origin);
     }
 
-    fn shift(&mut self, to: Register, by: i64) {
+    fn shift(&mut self, to: Register, by: u64) {
         if by != 0 {
-            let by = self.number(by as u64, R11);
+            let by = self.number(by, R11);
             self.emit(Alu(Add, to, by));
         }
     }
 
-    fn compare(&mut self, with: Register, number: i64) {
-        let number = self.number(number as u64, R11);
+    fn compare(&mut self, with: Register, number: u64) {
+        let number = self.number(number, R11);
         self.emit(Alu(Cmp, with, number));
     }
 

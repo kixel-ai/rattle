@@ -10,6 +10,7 @@ dir=${1:-}
 [[ -z $dir || $dir == /* ]] || dir=$PWD/$dir
 cd "$(dirname "$0")/../.." || exit 2
 dir=${dir:-$PWD/target/recursion-audit}
+python3 tools/recursion-audit/recursion_audit.py --check-demangler || exit 2
 # Without optimization, so that nothing is inlined but what is marked #[inline(always)], as the stack checks are,
 # so the call graph matches the source. In directories of its own, so that other builds' products stay.
 export CARGO_TARGET_DIR="$dir/target" CARGO_BUILD_BUILD_DIR="$dir/build"

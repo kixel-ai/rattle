@@ -8,7 +8,7 @@ Non-goals: changing `rattle/compiler/` or `rattle/logic/` (`stated_logic`), alte
 
 ## Plan
 
-Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ expand `core::algebra` with `Element::update` + reusable zero-axiom PCM algebras and add leveled `KeyedMutex<T, L = Unleveled>` in `m4` (zero compiler/logic changes, zero bootstrap migration) so concurrent crates can express authoritative counters, fractional shares, latches, monotonic bounds, and ghost maps in safe Rattle instead of re-implementing ad-hoc `by_hand` `Owns` algebras (rejected: leaving `Halves` as the sole algebra in `core::algebra`; keeping `KeyedMutex` unusable in `#[total]` deadlock-free code).
+Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ expand `core::algebra` with `Element::update` + reusable zero-axiom PCM algebras and add leveled `KeyedMutex<T, L = Unleveled>` in `m4` (zero compiler/logic edits; requires standard `./bootstrap.sh build/rattle` rebuild per `hash_compiler` with no bootstrap migration) so concurrent crates can express authoritative counters, fractional shares, latches, monotonic bounds, and ghost maps in safe Rattle instead of re-implementing ad-hoc `by_hand` `Owns` algebras (rejected: leaving `Halves` as the sole algebra in `core::algebra`; keeping `KeyedMutex` unusable in `#[total]` deadlock-free code).
 
 - **Add `Element::update` in [`rattle/library/core/src/algebra.rt`](/rattle/library/core/src/algebra.rt#L18-L96) and [`rattle/library/core/proofs/Concurrency/Algebra.antt`](/rattle/library/core/proofs/Concurrency/Algebra.antt#L42-L115):**
   - Expose single-element frame-preserving update `Element::update(&mut self)` (and/or consuming `advance(self) -> Self`) whose `requires` states `MayBecome A-compose self.old self.new` (`(others) → Valid (compose self.old others) → Valid (compose self.new others)`), proved in ~25 lines of `by_hand` separation logic reusing `element_becomes` ([`rattle/logic/types/src/Rules/Algebras.antt`](/rattle/logic/types/src/Rules/Algebras.antt#L64)) — eliminating the dummy-unit `split() + drop()` workaround needed for single-owner updates.
@@ -26,7 +26,8 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ expand `core::algebra` with 
 - **Tests, docs & verification:**
   - Add proof tests under `rattle/tests/programs/keyed/` exercising `Element::update`, each new PCM algebra (including a safe-Rattle authoritative concurrent counter with zero `by_hand` `Owns`), and a `#[total]` deadlock-free program using `KeyedMutex<T, Leveled>` + `GhostMap`/`OneShot`.
   - Update [`rattle/library/core/README.md`](/rattle/library/core/README.md), [`rattle/library/std/README.md`](/rattle/library/std/README.md), and `rattle/docs/REFERENCE.md`.
-  - Prove `rattle/library/{core,os,access,heap,global,alloc,std}`, `//compiler:proved`, and `//compiler:verdicts` on `x86_64-linux` with zero new axioms and zero `rattle/build/rattle` rebuild.
+  - Because `hash_compiler()` in [`rattle/bootstrap/steps.sh`](/rattle/bootstrap/steps.sh#L77-L83) hashes `.rt` sources across `library/{core,os,access,global,alloc,heap,std}` (dependencies of `compiler/cli/rattle`), rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`; no special bootstrap migration is needed because pre-PR `rattle` compiles the additive stdlib modules directly).
+  - Run `quest test` (`reference-check`, `rattle-proofs`) confirming `rattle/library/{core,os,access,heap,global,alloc,std}`, `//compiler:proved`, and `//compiler:verdicts` pass on `x86_64-linux` with zero new axioms.
 
 ## Related
 

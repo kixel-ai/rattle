@@ -34,7 +34,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ bundle all zero-bootstrap Ba
 ## Related
 
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` also edits `rattle/bazel/proofs.bzl` and `quest.toml`
-- [Eliminate redundant Cargo/AnTT builds in quest.toml and share build/rattle across worktrees](/quest/m1/fast-quest-gates-and-shared-rattle-cache.md) - open PR `#76` also edits `quest.toml`
+- [PR #76](https://github.com/kixel-ai/rattle/pull/76) - Eliminate redundant Cargo/AnTT builds in `quest.toml` and share `build/rattle`; it also edits `quest.toml`
 - [Bound antt-facade verification threads and eliminate write-time RSS doubling](/quest/m1/bound-antt-facade-threads-and-write-rss.md) - open PR `#79` bounds `look_for_damage` scan threads alongside `proofs.bzl` thread scheduling
 - [Add --no-cache and native zstd compression for proof interfaces](/quest/m2/compress-proof-interfaces-and-no-cache.md) - Phase-2 follow-up removing PR `#77`'s shell wrapper completely once `rattle --no-cache` lands
 

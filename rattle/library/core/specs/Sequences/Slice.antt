@@ -6,7 +6,7 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Unsafe.Memory use
     IsAddressable, IsSize, align_of, element, size_of, values_at
 from RattleLanguage.Types use Declarations
-from RattleLanguage.Value use Pointer
+from RattleLanguage.Value use Pointer, Value, ptr, to_values
 from RattleOwnership.Formula use Formula, fborrow, ftracks, ◌⋆◌
 from RattleOwnership.Formula.Binders use fsome
 from RattleOwnership.Lifetime use Lifetime
@@ -14,6 +14,7 @@ from RattleOwnership.Model use Model, listed
 from RattleOwnership.Name use Name
 from RattleOwnership.References use MutValue, mut
 from RattleOwnership.Slice use fshared_places
+from RattleOwnership.Values use pointer_of, slice_length, slice_start, values_in
 from native.List use drop, get_elem?, length, take
 from std.Bool use Bool, cond
 from std.List use List, [], ◌++◌, ◌∷◌
@@ -109,6 +110,12 @@ abbrev pub mut_model : (name : ℕ) → List Model → Model
 mut_model name models = mut name (listed models)
 
 mod _ {𝓁} ⦃D : Declarations⦄ where
+  -- Both pointers retain the slice's provenance. This fact owns no memory.
+  abbrev pub PointerRange : Name {𝓁} → (slice range : Value) → Type 0
+  PointerRange T slice range =
+      let start = pointer_of (slice_start slice) in
+      values_in range ≡ to_values [ ptr start, ptr (element T start (slice_length slice)) ]
+
   abbrev pub AreParts : Name {𝓁} → Pointer → (count : ℕ) → Type 0
   AreParts T p count =
       0 < p.address

@@ -46,7 +46,7 @@ Each foreign function's contract becomes an axiom, and one false axiom voids eve
 
 ## With child processes
 
-Our own backend can't start a process, so an executable of ours never uses `std::process::Command`. For [another backend](THREAT_MODEL_DETAILS.md#with-child-processes), a program that does is only verified down to MIR. The child counts as a part of the outside world, and we trust that backend and its runtime.
+Our own backend can't start a process, so a verified executable of ours never starts a child with `std::process::Command`. For [another backend](THREAT_MODEL_DETAILS.md#with-child-processes), a program that does is only verified down to MIR. The child counts as a part of the outside world, and we trust that backend and its runtime.
 
 ## With axioms in proofs
 

@@ -34,7 +34,6 @@ Decided 2026-12-28 (maintainer): ✅ keep `RATTLE_COMPILER_CACHE` strictly opt-i
 ## Related
 
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` also modifies `quest.toml` and `rattle/bootstrap/build-static.sh`; coordinate/rebase cleanly
-- [Bound Bazel output base footprint and avoid custom /tmp output roots](/quest/m1/bound-bazel-output-footprint.md) - sibling Bazel disk-footprint quest (`#60`)
 - [Spike decoupled AnTT worker and fast 2-stage dev bootstrap](/quest/m2/spike-decouple-antt-and-fast-bootstrap.md) - complementary `m2` spike for fast dev rebuilds when compiler/AnTT sources change
 
 ## Hosts

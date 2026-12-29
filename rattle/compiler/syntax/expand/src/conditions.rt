@@ -150,7 +150,8 @@ fn is_target_condition(words: &Words<'_>) -> bool {
     for word in &words.list {
         match *word {
             "all" | "any" | "not" | "(" | ")" | "," | "=" => {}
-            word if word.starts_with("target_") => has_target = true,
+            "target_pointer_width" => has_target = true,
+            word if word.starts_with("target_") => return false,
             word if word.starts_with('"') && word.ends_with('"') => {}
             _ => return false,
         }

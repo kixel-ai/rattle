@@ -28,9 +28,11 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ adopt buried zero-bootstrap 
 
 ## Related
 
-- https://github.com/kixel-ai/rattle/pull/73 - bounds AnTT devloop lane concurrency, memory, and worktree cache growth
+- [Bound antt/devloop.sh lane concurrency, memory, and worktree cache growth](https://github.com/kixel-ai/rattle/pull/73) - merged PR `#73` bounds AnTT devloop lane concurrency, memory, and worktree cache growth
+- [Fix antt/devloop.sh fail-open lane limit, pruning races, and cgroup/end-to-end verification](/quest/m1/fix-antt-devloop-fail-open-and-races.md) - fixes PR `#73`'s fail-open and race bugs in `antt/devloop.sh`
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - PR `#62` also updates `quest.toml` memory/concurrency settings
-- https://github.com/kixel-ai/rattle/pull/88 - `fail-closed-rattle-cli-and-tracking.md` flips optimization fallback to opt-in `--allow-fallback` and `antt-fail-closed-cli-config-and-rechecker.md` hardens `recheck.sh`
+- [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](/quest/m2/fail-closed-rattle-cli-and-tracking.md) - flips optimization fallback to opt-in `--allow-fallback`
+- [Make AnTT CLI, antt-project.json, and antt-core independent rechecker fail closed](/quest/m2/antt-fail-closed-cli-config-and-rechecker.md) - hardens `recheck.sh`
 
 ## Hosts
 

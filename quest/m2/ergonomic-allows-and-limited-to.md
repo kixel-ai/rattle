@@ -4,7 +4,7 @@
 
 Promote Rattle's crate-wide `specs/Allows.antt` and per-function `limited_to` effect policies from "provisional" hacks to ergonomic, composable primitives—without duplicating PR `#88`'s `fail-closed-io-and-effect-contracts.md` soundness hardening (`SysCall`/`CallFamily`, `always io`, exempt-item refusal)—by replacing brittle raw-text parsing in `read_allowances` and `is_just_a_limit`, lifting `limited_to` placement restrictions (`#[total]`, `#[never_panics]`, trait methods, impls of generic trait methods, closures), and decoupling `calls_named` from unconditionally permitting heap aborts/`allocations`.
 
-Non-goals: duplicating PR `#88`'s replacement of stringly `is_named`/`all_but` with `SysCall`/`CallFamily` or its `Allows.antt` exempt-item/ambiguous-path checks, rewriting all 160 existing `Allows.antt` files into new Rust-attribute syntax, or lifting `async fn` `io`/`spec` restrictions (tracked separately as a follow-up issue).
+Non-goals: duplicating PR `#88`'s replacement of stringly `is_named`/`all_but` with `SysCall`/`CallFamily` or its `Allows.antt` exempt-item/ambiguous-path checks, rewriting all 160 existing `Allows.antt` files into new Rust-attribute syntax, or lifting `async fn` `io`/`spec` restrictions (dropped on 2026-12-29 per `rattle2/VISION.md`'s sans-IO direction).
 
 ## Plan
 
@@ -27,7 +27,7 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ plan post-PR-#88 `specs/Allo
 
 ## Related
 
-- https://github.com/kixel-ai/rattle/pull/88 - `fail-closed-io-and-effect-contracts.md` hardens `Allows.antt` exempt items/ambiguous paths and replaces stringly `is_named`/`all_but` with closed `SysCall`/`CallFamily` types (coordinate `Allowed.antt`/`allowances.rt` edits cleanly)
+- [Make IO contracts, syscall families, Allows.antt, and spec marks fail closed](/quest/m2/fail-closed-io-and-effect-contracts.md) - hardens `Allows.antt` exempt items/ambiguous paths and replaces stringly `is_named`/`all_but` with closed `SysCall`/`CallFamily` types (coordinate `Allowed.antt`/`allowances.rt` edits cleanly)
 
 ## Hosts
 

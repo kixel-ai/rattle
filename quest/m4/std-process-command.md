@@ -29,7 +29,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ plan narrow modeled external
 
 - [mir2llvm: hosted Linux runtime support for io_uring, SCM_RIGHTS, and std::process::Command](https://github.com/kixel-ai/rattle2/issues/597) - companion `rattle2` `hosted.c` runtime support for `Command`
 - [Expose already-modeled Linux seccomp and AF_UNIX SCM_RIGHTS fd passing](/quest/m2/linux-seccomp-and-scm-rights.md) - complementary `m2` multi-process IPC and sandboxing quest
-- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](/quest/m4/proved-stdlib-contracts-and-condvar-timeout.md) - sibling `m4` stdlib quest
 
 ## Hosts
 

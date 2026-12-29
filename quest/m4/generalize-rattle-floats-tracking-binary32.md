@@ -31,7 +31,6 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ generalize `RattleFloats.Tra
 ## Related
 
 - [Harden library/heap VMA limits, std::net DNS parsing, bounds diagnostics, and O3 runtime](/quest/m4/heap-vma-and-runtime-hardening.md) - PR `#33` also touches `rattle/logic/floats/antt-project.json`
-- [Fix documentation and skill contradictions and document buried Rattle and AnTT features](/quest/m1/docs-and-skills-truthfulness-upgrade.md) - documents `RattleFloats.Tracking`
 
 ## Hosts
 

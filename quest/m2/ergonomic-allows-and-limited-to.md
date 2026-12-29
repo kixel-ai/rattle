@@ -28,7 +28,6 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ plan post-PR-#88 `specs/Allo
 ## Related
 
 - https://github.com/kixel-ai/rattle/pull/88 - `fail-closed-io-and-effect-contracts.md` hardens `Allows.antt` exempt items/ambiguous paths and replaces stringly `is_named`/`all_but` with closed `SysCall`/`CallFamily` types (coordinate `Allowed.antt`/`allowances.rt` edits cleanly)
-- [Fix documentation and skill contradictions and document buried Rattle and AnTT features](/quest/m1/docs-and-skills-truthfulness-upgrade.md) - documents `Allows.antt` and `limited_to`
 
 ## Hosts
 

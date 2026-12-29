@@ -26,7 +26,7 @@ Decided 2026-12-27 (maintainer, `/quest-import` for [`kixel-ai/rattle#11`](https
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/11
+- [#11](https://github.com/kixel-ai/rattle/issues/11)
 
 ## Hosts
 

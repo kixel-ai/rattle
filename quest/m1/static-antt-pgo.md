@@ -29,7 +29,7 @@ Decided 2026-12-28 (maintainer, `/quest-import`): ✅ add opt-in build-time PGO 
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/41
+- [#41](https://github.com/kixel-ai/rattle/issues/41)
 
 ## Related
 

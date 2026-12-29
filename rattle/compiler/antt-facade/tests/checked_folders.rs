@@ -112,12 +112,9 @@ fn refuses_a_folder_that_is_not_as_it_was_hashed() {
         project.add_folder("Logic", &build.folder("src"));
         project.hold_folder("Logic", paths, bytes);
         project.check_whole("Logic");
-        build
-            .check(project, cache)
-            .map_err(|it| it.message().to_string())
+        build.check(project, cache).map_err(|it| it.message().to_string())
     };
-    let write =
-        |file: &str, text: &str| std::fs::write(build.0.join("src").join(file), text).unwrap();
+    let write = |file: &str, text: &str| std::fs::write(build.0.join("src").join(file), text).unwrap();
 
     write("Lib.antt", "pub mod A\n");
     write("A.antt", "");
@@ -185,9 +182,7 @@ fn a_check_takes_at_most_its_steps() {
     let build = Build::new("steps");
     build.set_limit(1);
     build.check_logic_within(Some(100_000)).unwrap();
-    build
-        .step_within(Some(100_000), "Enough", &[], PROOF)
-        .unwrap();
+    build.step_within(Some(100_000), "Enough", &[], PROOF).unwrap();
 
     let error = build.check_logic_within(Some(1)).unwrap_err();
     assert!(error.message().contains("step limit"), "{error:?}");
@@ -197,27 +192,17 @@ fn a_check_takes_at_most_its_steps() {
 fn refuses_what_was_made_under_another_step_limit() {
     const USUAL: u64 = 50_000_000;
 
-    for (first, second) in [
-        (None, Some(2 * USUAL)),
-        (Some(2 * USUAL), None),
-        (None, Some(USUAL / 2)),
-    ] {
+    for (first, second) in [(None, Some(2 * USUAL)), (Some(2 * USUAL), None), (None, Some(USUAL / 2))] {
         let build = Build::new(&format!("limits-{first:?}-{second:?}"));
         build.set_limit(1);
         build.check_logic_within(first).unwrap();
         let theorem = build.step_within(first, "First", &[], PROOF).unwrap();
-        build
-            .step_within(first, "Second", &[&theorem], USE)
-            .unwrap();
+        build.step_within(first, "Second", &[&theorem], USE).unwrap();
 
         // Neither the logic's folder nor a new check of it makes the theorem usable.
-        let stale = build
-            .step_within(second, "Third", &[&theorem], USE)
-            .unwrap_err();
+        let stale = build.step_within(second, "Third", &[&theorem], USE).unwrap_err();
         build.check_logic_within(second).unwrap();
-        let fresh = build
-            .step_within(second, "Fourth", &[&theorem], USE)
-            .unwrap_err();
+        let fresh = build.step_within(second, "Fourth", &[&theorem], USE).unwrap_err();
         for error in [stale, fresh] {
             assert!(error.message().contains("other limits"), "{error:?}");
         }
@@ -228,7 +213,5 @@ fn refuses_what_was_made_under_another_step_limit() {
     build.set_limit(1);
     build.check_logic();
     let theorem = build.step("First", &[], PROOF).unwrap();
-    build
-        .step_within(Some(USUAL), "Second", &[&theorem], USE)
-        .unwrap();
+    build.step_within(Some(USUAL), "Second", &[&theorem], USE).unwrap();
 }

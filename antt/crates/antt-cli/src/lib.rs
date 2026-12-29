@@ -2363,7 +2363,7 @@ fn tally(run: &ProjectRun) -> Tally<'_> {
         false => verdict,
     };
     let mut verdict = verdict;
-    if run.full && verdict.builds() && !project.axioms.is_empty() {
+    if run.full && status == 0 && !project.axioms.is_empty() {
         let used = session.axioms_rested_on();
         for name in &project.axioms {
             if !used.iter().any(|a| a.whole_name() == *name) {

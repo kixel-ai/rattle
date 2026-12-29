@@ -146,8 +146,8 @@ fn only_a_whole_project_can_reject_an_idle_entry() {
     assert!(room.run(&["report", "."], 1).contains("rejected:user"));
     room.put(FILE, "x : Type 1\nx = ?\n");
     assert!(
-        room.run(&["check", "--allow-holes", "."], 1)
-            .contains(", 1 with holes, 1 unused axiom,")
+        room.run(&["check", "--allow-holes", "."], 4)
+            .contains(", 1 with holes,")
     );
 }
 

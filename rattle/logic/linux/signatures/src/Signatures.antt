@@ -147,6 +147,8 @@ tests = [
   ("prctl_set_name", stays_closed),
   ("prctl_set_no_new_privs", stays_closed),
   ("prctl_get_no_new_privs", stays_closed),
+  ("seccomp_set_mode_filter", λ argument. eqb (argument 0) 1 && eqb (argument 1) 0),
+  ("seccomp_get_action_avail", λ argument. eqb (argument 0) 2),
   ("getxattr", λ argument. ltb 0 (argument 0)),
   ("lgetxattr", λ argument. ltb 0 (argument 0)),
   ("fgetxattr", λ argument. ltb 0 (argument 1)),

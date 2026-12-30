@@ -54,7 +54,7 @@ try_encode-returns-clause-wrote known = elim known.if-is_physical.branch [
                 Wrote known.args.out.old known.args.at (bytes_of known.args.inst.now)
                   way.borrow-emit.new n)
               (the-end way.emit.result end e) (rw v at way.emit.ensures.value))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub try_len-returns : goal.try_len-returns-goal
@@ -67,5 +67,5 @@ try_len-returns known = elim known.if-is_physical.branch [
       let is = rw v at way.len.ensures.value in
       let same = the-end way.len.result len e in
       (ok, sym same ∙ is, omega (same, is, (encodes known.args.inst.now fits ok).1))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]

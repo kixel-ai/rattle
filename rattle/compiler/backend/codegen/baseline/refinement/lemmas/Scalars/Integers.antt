@@ -113,21 +113,21 @@ pub and_is_bitwise : IsBitwise bit_and
 and_is_bitwise = record {
   on_low = bit_and-mod-two-pow;
   on_high = bit_and-div-two-pow;
-  on_signs = λ ones a b. grind_qf (zero-bit_and b, bit_and-zero a, bit_and_self ones);
+  on_signs = λ ones a b. choose_grind_qf (zero-bit_and b, bit_and-zero a, bit_and_self ones);
 }
 
 pub or_is_bitwise : IsBitwise bit_or
 or_is_bitwise = record {
   on_low = bit_or-mod-two-pow;
   on_high = bit_or-div-two-pow;
-  on_signs = λ ones a b. grind_qf (zero-bit_or b, bit_or-zero a, bit_or_self ones);
+  on_signs = λ ones a b. choose_grind_qf (zero-bit_or b, bit_or-zero a, bit_or_self ones);
 }
 
 pub xor_is_bitwise : IsBitwise bit_xor
 xor_is_bitwise = record {
   on_low = bit_xor-mod-two-pow;
   on_high = bit_xor-div-two-pow;
-  on_signs = λ ones a b. grind_qf (zero-bit_xor b, bit_xor-zero a, bit_xor_self ones);
+  on_signs = λ ones a b. choose_grind_qf (zero-bit_xor b, bit_xor-zero a, bit_xor_self ones);
 }
 
 abbrev value_bits : IntTy → ℕ
@@ -144,7 +144,7 @@ to_word_is_extended :
     (ty : IntTy) (n : ℤ) → IsWordSized ty → fits ty n ≡ true → IsExtended ty (to_word n)
 to_word_is_extended u128 _ never _ = absurd never
 to_word_is_extended i128 _ never _ = absurd never
-to_word_is_extended _ n _ in_range = grind_qf
+to_word_is_extended _ n _ in_range = choose_grind_qf
 
 to_word-from_bits : (ty : IntTy) (word : ℕ)
     → IsWordSized ty

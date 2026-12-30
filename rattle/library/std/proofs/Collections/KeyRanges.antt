@@ -43,7 +43,7 @@ mod _ {A : Type 0} where
   rest_of : (count : ℕ) (list back : List A) → list ≡ take count list ++ back → back ≡ drop count list
   rest_of zero _ _ parts = sym parts
   rest_of (suc _) [] _ parts = sym parts
-  rest_of (suc count) (_ ∷ rest) back parts = rest_of count rest back (grind only parts)
+  rest_of (suc count) (_ ∷ rest) back parts = rest_of count rest back (choose_grind only parts)
 
 -- ---- A cut at a position
 
@@ -73,10 +73,10 @@ mod _ {K V : Type 0} (position : ℕ) where
   child_front _ [] _ _ _ _ at _ = absurd (grind only at)
   child_front [] (_ ∷ _) (suc _) _ _ inside _ _ = absurd (grind only inside)
   child_front [] (first ∷ _) zero old _ _ at cut =
-      let same : old ≡ first = grind only at in
+      let same : old ≡ first = choose_grind only at in
       cut ∙ ap (λ (it : Node K V). take (it.rank position) it.all) same
   child_front (entry ∷ rest) (first ∷ others) zero old _ _ at cut =
-      let same : old ≡ first = grind only at in
+      let same : old ≡ first = choose_grind only at in
       cut
       ∙ ap (λ (it : Node K V). take (it.rank position) it.all) same
       ∙ sym (take_within (first.rank position) first.all (entry ∷ in_order rest others))
@@ -109,7 +109,7 @@ collections-btree_map-editing-impl-Node-K-V-3-split_off-returns-then-index-len-c
     ranked own.entries own.children it.args.gap.field-0 index own.is it.split-digit.ensures.rest
       (omega only (it.min-index.ensures.value, it.len.ensures.value, it.split-digit.ensures.digit))
       (leaf_front it.split-digit.result.1.field-0 own.entries own.children index omega omega)
-      grind
+      choose_grind
 
 pub collections-btree_map-editing-impl-Node-K-V-3-split_off-returns-clause-front :
     needs.collections-btree_map-editing-impl-Node-K-V-3-split_off-returns-clause-front-goal
@@ -121,13 +121,13 @@ collections-btree_map-editing-impl-Node-K-V-3-split_off-returns-clause-front _ i
       (omega only (it.min-index.ensures.value, it.len.ensures.value, it.split-digit.ensures.digit))
       (child_front it.split-digit.result.1.field-0 own.entries own.children index child.old child.new omega
         it.at_mut.ensures.value it.split_off-first.ensures.front)
-      grind
+      choose_grind
 
 pub collections-btree_map-by_position-impl-RawMap-K-V-2-split_off_at-returns-clause-back :
     needs.collections-btree_map-by_position-impl-RawMap-K-V-2-split_off_at-returns-clause-back-goal
 collections-btree_map-by_position-impl-RawMap-K-V-2-split_off_at-returns-clause-back _ it =
     let old = it.args.self.old in
-    rest_of (old.rank it.args.gap.field-0) old.entries it.borrow-shrink_all.new.all grind
+    rest_of (old.rank it.args.gap.field-0) old.entries it.borrow-shrink_all.new.all choose_grind
 
 -- ---- A cut at a key
 
@@ -228,4 +228,4 @@ collections-btree_map-methods-impl-RawMap-K-V-3-split_off-returns-clause-parts g
       total = g.K-Ord.total;
       guides = stays_below g.K-Borrow.borrowed g.Q-Ord.total g.K-Ord.cmp g.K-OrdKey.keeps_cmp it.args.key;
     }) valid in
-    grind (cut_at_gap query map.entries (map.rank gap.result.field-0) is_boundary.0)
+    choose_grind (cut_at_gap query map.entries (map.rank gap.result.field-0) is_boundary.0)

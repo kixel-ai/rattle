@@ -48,7 +48,7 @@ one_more m n positive =
     let split : suc m ≡ n * (m / n) + suc (m % n) = let whole = div-add-mod m n in omega in
     let quotient = ap (λ it. it / n) split ∙ mul-add-div positive (m / n) (suc (m % n)) in
     let rest = ap (λ it. it % n) split ∙ mul-add-mod_self_left n (m / n) (suc (m % n)) in
-    grind
+    choose_grind
 
 halves : (m n : ℕ) → 2 * (m / suc (suc n)) ≤ m
 halves m n =
@@ -81,8 +81,8 @@ euclid : (a b : ℤ) → ¬ (b ≡ pos 0) → Euclid a b
 euclid _ (pos zero) nonzero = absurd (nonzero refl)
 euclid (pos _) (pos (suc _)) _ = inl (grind integers)
 euclid (pos _) (negsuc _) _ = inl (grind integers)
-euclid (negsuc m) (pos (suc n)) _ = let step = one_more m (suc n) omega in grind integers
-euclid (negsuc m) (negsuc n) _ = let step = one_more m (suc n) omega in grind integers
+euclid (negsuc m) (pos (suc n)) _ = let step = one_more m (suc n) omega in choose_grind integers
+euclid (negsuc m) (negsuc n) _ = let step = one_more m (suc n) omega in choose_grind integers
 
 pub div_euclid_is : (a b : ℤ)
     → ¬ (b ≡ pos 0)

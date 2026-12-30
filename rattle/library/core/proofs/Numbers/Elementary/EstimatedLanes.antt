@@ -43,7 +43,7 @@ from std.Path use ap, subst, subst₂, ◌∙◌, ◌≡◌
 
 pub num-elementary-lanes-estimates-exp-parts-returns :
     needs.num-elementary-lanes-estimates-exp-parts-returns-goal
-num-elementary-lanes-estimates-exp-parts-returns it = unfold It.parts It.growth_terms in grind_qf
+num-elementary-lanes-estimates-exp-parts-returns it = unfold It.parts It.growth_terms in choose_grind_qf
 
 pub num-elementary-lanes-estimates-log-ln_of-returns :
     needs.num-elementary-lanes-estimates-log-ln_of-returns-goal
@@ -209,7 +209,7 @@ mod _ {count i : ℕ} (few : IsFew count) (within : i < count) where
   in_their_words Holds {a} {b} {c} {d} {e} {f} first second =
       let one = at (λ j. Holds (word a j) (word c j) (word e j)) first in
       let other = at (λ j. Holds (word b j) (word d j) (word f j)) second (i / 2) in
-      grind_qf only (one i, one (i / 2), other, few, within)
+      choose_grind_qf only (one i, one (i / 2), other, few, within)
 
 pub num-elementary-lanes-wide-narrowed_if_moderate-returns :
     needs.num-elementary-lanes-wide-narrowed_if_moderate-returns-goal
@@ -231,7 +231,7 @@ num-elementary-lanes-estimates-on_bits-returns g it =
       (to_bits binary64 (lane y i) ≡ word it.to_bits.result.lanes i)
       × It.Serves g.F-Estimated.IS_ODD g.F-Estimated.LOW g.F-Estimated.HIGH g.F-Function.gives
           (start i) (real y i) in
-    let served : Each Served = grind_qf in
+    let served : Each Served = choose_grind_qf in
     each
       (λ i.
         It.OnBits g.F-Estimated.IS_ODD g.F-Estimated.LOW g.F-Estimated.HIGH g.F-Function.gives
@@ -282,7 +282,7 @@ pub num-elementary-lanes-two-one_by_one-loop-i-preserved :
 num-elementary-lanes-two-one_by_one-loop-i-preserved g it or j within =
     let earlier = it.loop-i.invariant or j in
     let first = is_found it.args.x it.loop-i.i _ or it.element-x.is in
-    let second = is_found it.args.y it.loop-i.i _ or it.element-y.is in grind elements
+    let second = is_found it.args.y it.loop-i.i _ or it.element-y.is in choose_grind elements
 
 pub num-elementary-lanes-two-in_eights-loop-i-preserved :
     needs.num-elementary-lanes-two-in_eights-loop-i-preserved-goal
@@ -301,7 +301,7 @@ num-elementary-lanes-two-on_bits-returns g it =
       (to_bits binary64 (lane z i) ≡ word it.to_bits.result.lanes i)
       × It.ServesTwo g.F-EstimatedOfTwo.LOW g.F-OfTwo.gives (It.signed (word it.args.x.lanes i))
           (It.signed (word it.args.y.lanes i)) (real z i) in
-    let served : Each Served = grind_qf in
+    let served : Each Served = choose_grind_qf in
     each
       (λ i.
         It.OnBitsOfTwo g.F-EstimatedOfTwo.LOW g.F-OfTwo.gives (word it.args.x.lanes i)
@@ -336,14 +336,14 @@ num-elementary-lanes-two-at_once-returns-then-sure-every_lane g it i within =
     let full = test_bit-two-pow-sub-one g.N i in
     let found : g.F-OfTwo.gives (lane it.args.x i) (lane it.args.y i)
         (lane it.guess-values.result.values.lanes i) =
-      grind in
+      choose_grind in
     unfold lane in found
 
 pub num-elementary-lanes-two-at_once-filled_in-requires-clause-right :
     needs.num-elementary-lanes-two-at_once-filled_in-requires-clause-right-goal
 num-elementary-lanes-two-at_once-filled_in-requires-clause-right g it i within set =
     let right = it.guess-values.ensures.value i within in
-    let bit = bit_at it.bitand.result.lanes i in grind
+    let bit = bit_at it.bitand.result.lanes i in choose_grind
 
 pub num-elementary-lanes-two-filled_in-loop-i-preserved :
     needs.num-elementary-lanes-two-filled_in-loop-i-preserved-goal
@@ -352,7 +352,7 @@ num-elementary-lanes-two-filled_in-loop-i-preserved g it j within known =
     let skipped = it.next_zero-i.ensures.skipped j in
     let first = is_found it.args.x.now it.loop-i.i _ zero it.element-x.is in
     let second = is_found it.args.y.now it.loop-i.i _ zero it.element-y.is in
-    unfold lane in grind elements
+    unfold lane in choose_grind elements
 
 pub num-elementary-lanes-two-filled_in-returns :
     needs.num-elementary-lanes-two-filled_in-returns-goal

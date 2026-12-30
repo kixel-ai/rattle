@@ -67,7 +67,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {V : Type 0} (
       → All (contents (map (decode_slot decode π) ms)) Holds
   all_decoded [] _ _ _ _ found = absurd (grind only found)
   all_decoded (pair value _ ∷ _) π each zero item found =
-      subst Holds {x = decode π value} {y = item} (grind only found) each.0.lower
+      subst Holds {x = decode π value} {y = item} (choose_grind only found) each.0.lower
   all_decoded (pair _ _ ∷ rest) π each (suc i) item found = all_decoded rest π each.1 i item found
   all_decoded (number _ ∷ rest) π each i item found = all_decoded rest π each i item found
 

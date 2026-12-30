@@ -47,7 +47,7 @@ sums-back_over-returns-then-bits-bits known =
 
 pub sums-back_over-returns : goal.sums-back_over-returns-goal
 sums-back_over-returns known = elim known.if-writes.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ bridge.but (way.value-is 0) (
       simp way.value-is ((known.writes.ensures.value.0,
           tracks_other known.args.w _ _ _ (known.writes.ensures.value.1 way.if-writes.is)),

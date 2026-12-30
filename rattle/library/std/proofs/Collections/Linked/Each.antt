@@ -60,15 +60,15 @@ mod _ {A : Type 0} (read : Model → A) where
 mod _ {A : Type 0} (f : Model → A) where
   pub decoded_without : (ms : List Model) (i : ℕ)
       → map f (unlisted (listed (without ms i))) ≡ without (map f ms) i
-  decoded_without ms i = grind (unlisted_listed, map-append, map-take, map-drop)
+  decoded_without ms i = choose_grind (unlisted_listed, map-append, map-take, map-drop)
 
   pub decoded_with : (ms : List Model) (i : ℕ) (m : Model)
       → map f (unlisted (listed (with_one ms i m))) ≡ with_one (map f ms) i (f m)
-  decoded_with ms i m = grind (unlisted_listed, map-append, map-take, map-drop)
+  decoded_with ms i m = choose_grind (unlisted_listed, map-append, map-take, map-drop)
 
   pub decoded_rear : (front ms : List Model) (i : ℕ)
       → map f (unlisted (listed (front ++ drop i ms))) ≡ map f front ++ drop i (map f ms)
-  decoded_rear front ms i = grind (unlisted_listed, map-append, map-drop)
+  decoded_rear front ms i = choose_grind (unlisted_listed, map-append, map-drop)
 
 pub entries_agree : {A : Type 0} {limit : ℕ} {f g : Model → A}
     → AgreeBelow limit f g → AgreeBelow limit (read_entry f) (read_entry g)

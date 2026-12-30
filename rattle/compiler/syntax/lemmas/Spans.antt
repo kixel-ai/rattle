@@ -65,20 +65,20 @@ AllCover-more nodes more parents all i inside = Covers-++ nodes more _ (all i in
 AllCover-++ :
     (nodes xs ys : List Node) → AllCover nodes xs → AllCover nodes ys → AllCover nodes (xs ++ ys)
 AllCover-++ nodes xs ys left right i inside =
-    grind_qf (left i, right (i - length xs), nth-left xs ys i, nth-right xs ys i, length-++ xs ys)
+    choose_grind_qf (left i, right (i - length xs), nth-left xs ys i, nth-right xs ys i, length-++ xs ys)
 
 AllCover-take :
     (nodes xs : List Node) (count : ℕ) → AllCover nodes xs → AllCover nodes (take count xs)
 AllCover-take nodes xs count all i inside =
-    grind_qf (all i, nth-take count xs i, length-take count xs)
+    choose_grind_qf (all i, nth-take count xs i, length-take count xs)
 
 AllCover-drop :
     (nodes xs : List Node) (count : ℕ) → AllCover nodes xs → AllCover nodes (drop count xs)
 AllCover-drop nodes xs count all i inside =
-    grind_qf (all (count + i), nth-drop count xs i, length-drop count xs)
+    choose_grind_qf (all (count + i), nth-drop count xs i, length-drop count xs)
 
 AllCover-one : (nodes : List Node) (it : Node) → Covers nodes it → AllCover nodes [ it ]
-AllCover-one nodes it covers i inside = grind_qf (nth-last [] it)
+AllCover-one nodes it covers i inside = choose_grind_qf (nth-last [] it)
 
 -- `top` takes the place of the nodes from `first` on.
 abbrev pub HasTop : (first : ℕ) (top : Node) (old new : List Node) → Type 0
@@ -194,6 +194,6 @@ pub root_is_nested : (parts : Parts) (below : List Node) (root : Node)
 unfolding AreNested IsTidy
 root_is_nested parts below root is_top tidy =
     let covers : Covers parts.nodes root =
-      grind_qf (tidy.1 (length below), nth-last below root, length-++ below [ root ]) in
+      choose_grind_qf (tidy.1 (length below), nth-last below root, length-++ below [ root ]) in
     AllCover-more parts.nodes [ root ] _
       (AllCover-++ parts.nodes parts.nodes [ root ] tidy.2 (AllCover-one parts.nodes root covers))

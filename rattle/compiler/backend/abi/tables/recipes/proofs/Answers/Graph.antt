@@ -58,7 +58,7 @@ graph-impl-Graph-add_asks-loop-item-preserved known =
         (is_item known.args.asks.now item-loop.index _ omega grind_qf) omega)
 
 pub graph-impl-Graph-add_asks-returns : goal.graph-impl-Graph-add_asks-returns-goal
-graph-impl-Graph-add_asks-returns known = grind (usual, common_steps)
+graph-impl-Graph-add_asks-returns known = choose_grind (usual, common_steps)
 
 pub graph-impl-Graph-add_terms-loop-item-init : goal.graph-impl-Graph-add_terms-loop-item-init-goal
 graph-impl-Graph-add_terms-loop-item-init known = record {
@@ -80,11 +80,11 @@ graph-impl-Graph-add_terms-loop-item-preserved known =
           (rw known.in_ok-add_term.is at known.add_term.ensures.value)))
 
 pub graph-impl-Graph-add_terms-returns : goal.graph-impl-Graph-add_terms-returns-goal
-graph-impl-Graph-add_terms-returns known = search bounds
+graph-impl-Graph-add_terms-returns known = choose_search bounds
 
 pub graph-impl-Graph-evaluate-returns : goal.graph-impl-Graph-evaluate-returns-goal
 graph-impl-Graph-evaluate-returns known =
-    let made = known.build.ensures.value known.args.self.old grind_qf in grind usual
+    let made = known.build.ensures.value known.args.self.old grind_qf in choose_grind usual
 
 pub graph-impl-Graph-types-loop-item-preserved :
     goal.graph-impl-Graph-types-loop-item-preserved-goal

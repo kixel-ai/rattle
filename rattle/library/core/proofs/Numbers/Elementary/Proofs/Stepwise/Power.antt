@@ -65,7 +65,7 @@ one_fewer f v n (high, low) =
 fewer : (f : Format) (v : ℚ) (k n : ℕ) → N.◌≤◌ k n → IsModerate f (v ^ n) → IsModerate f (v ^ k)
 fewer f v k zero le h = subst (λ j. IsModerate f (v ^ j)) {x = 0} omega h
 fewer f v k (suc n) le h =
-    let order : (suc n ≡ k) ⊎ N.◌≤◌ k n = grind in
+    let order : (suc n ≡ k) ⊎ N.◌≤◌ k n = choose_grind in
     elim order [
       | inl same ↦ subst (λ j. IsModerate f (v ^ j)) same h
       | inr less ↦ fewer f v k n less (one_fewer f v n h)
@@ -104,7 +104,7 @@ finite_of_some (inf _) some = absurd (some refl)
 finite_of_some (fin _ _ _) _ = tt
 
 parity : (n : ℕ) → (N.◌%◌ n 2 ≡ 0) ⊎ (N.◌%◌ n 2 ≡ 1)
-parity n = grind
+parity n = choose_grind
 
 at_most : (k m half n : ℕ) → N.◌<◌ 0 half → N.◌+◌ k (N.◌*◌ m half) ≡ n → N.◌≤◌ m n
 at_most k m zero n never _ = absurd omega

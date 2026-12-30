@@ -54,7 +54,7 @@ pub io-buf_reader-impl-BufReader-R-2-skip-returns :
     needs.io-buf_reader-impl-BufReader-R-2-skip-returns-goal
 io-buf_reader-impl-BufReader-R-2-skip-returns _ it =
     let now = it.fields_of-self in
-    grind (lengths,
+    choose_grind (lengths,
       cut_later now.storage now.start now.end it.args.count (now.end - it.excess-left.result) grind
         grind (grind lengths))
 
@@ -62,7 +62,7 @@ pub io-buf_reader-impl-BufReader-R-2-skip_from-returns :
     needs.io-buf_reader-impl-BufReader-R-2-skip_from-returns-goal
 io-buf_reader-impl-BufReader-R-2-skip_from-returns _ it =
     let now = it.fields_of-self in
-    grind (lengths,
+    choose_grind (lengths,
       cut_later now.storage now.start now.end it.args.count (it.args.start + it.args.count) grind grind
         (grind lengths))
 
@@ -73,26 +73,26 @@ io-buf_reader-impl-BufReader-R-3-seek_relative-returns-then-distance-widen _ it 
     let count = it.unsigned_abs-distance.result in
     inr (
       inl (count, grind bytes, grind lengths, refl,
-        grind (lengths, take-take (now.start - count) now.start now.storage,
+        choose_grind (lengths, take-take (now.start - count) now.start now.storage,
           cut_earlier now.storage now.start now.end (now.start - count) omega grind grind)))
 
 pub io-buf_reader-impl-Seek-for-BufReader-R-seek-returns :
     needs.io-buf_reader-impl-Seek-for-BufReader-R-seek-returns-goal
 io-buf_reader-impl-Seek-for-BufReader-R-seek-returns _ it = rw it.in-Current.is (
     inr (
-      inl (it.in_ok-seek_inside.field-0, it.borrow-seek_inside-2.new, grind,
+      inl (it.in_ok-seek_inside.field-0, it.borrow-seek_inside-2.new, choose_grind,
         rw it.in-Current.is at it.seek_inside-3.ensures.value)))
 
 pub io-buf_reader-impl-BufReader-R-4-read_more-returns :
     needs.io-buf_reader-impl-BufReader-R-4-read_more-returns-goal
 io-buf_reader-impl-BufReader-R-4-read_more-returns _ it =
-    inr (grind, inl (_, _, rw it.in_ok-fill_buf.is at it.fill_buf.ensures.value, grind bytes))
+    inr (choose_grind, inl (_, _, rw it.in_ok-fill_buf.is at it.fill_buf.ensures.value, choose_grind bytes))
 
 pub io-buf_reader-impl-BufReader-R-4-read_more-returns-in_err-fill_buf :
     needs.io-buf_reader-impl-BufReader-R-4-read_more-returns-in_err-fill_buf-goal
 io-buf_reader-impl-BufReader-R-4-read_more-returns-in_err-fill_buf _ it =
-    let after : it.args.self.new ≡ it.borrow-fill_buf.new = grind in
-    inr (grind,
+    let after : it.args.self.new ≡ it.borrow-fill_buf.new = choose_grind in
+    inr (choose_grind,
       inr (it.in_err-fill_buf.field-0,
         rw after (rw it.in_err-fill_buf.is at it.fill_buf.ensures.value), refl))
 
@@ -100,18 +100,18 @@ pub io-buf_reader-impl-BufRead-for-BufReader-R-fill_buf-returns-in_err-count :
     needs.io-buf_reader-impl-BufRead-for-BufReader-R-fill_buf-returns-in_err-count-goal
 io-buf_reader-impl-BufRead-for-BufReader-R-fill_buf-returns-in_err-count _ it =
     inr (it.as_mut_slice.result.old, it.borrow.new, it.read-count.result, is_empty _ grind, grind,
-      grind, grind, grind, grind)
+      grind, choose_grind, choose_grind, grind)
 
 pub io-buf_reader-impl-Read-for-BufReader-R-read-returns :
     needs.io-buf_reader-impl-Read-for-BufReader-R-read-returns-goal
 io-buf_reader-impl-Read-for-BufReader-R-read-returns _ it =
     let now = it.args.self.old in
-    inr (inl omega, inl (now.unread, now, inl (omega, refl, refl), grind bytes))
+    inr (inl omega, inl (now.unread, now, inl (omega, refl, refl), choose_grind bytes))
 
 pub io-buf_reader-impl-Read-for-BufReader-R-read_to_end-returns :
     needs.io-buf_reader-impl-Read-for-BufReader-R-read_to_end-returns-goal
 io-buf_reader-impl-Read-for-BufReader-R-read_to_end-returns _ it =
-    (Ok it.in_ok-more.field-0, grind bytes, grind, grind)
+    (Ok it.in_ok-more.field-0, choose_grind bytes, choose_grind, grind)
 
 taken_at_once : {R : Type 0} (reads : Reading R ℕ) (before : Reader R) (old : List ℕ)
     → length old ≤ length before.unread
@@ -121,13 +121,13 @@ taken_at_once : {R : Type 0} (reads : Reading R ℕ) (before : Reader R) (old : 
         (take (length old) before.unread)
         (consumed before (length old))
 taken_at_once reads before [] _ =
-    let same : before ≡ consumed before 0 = grind bytes in
+    let same : before ≡ consumed before 0 = choose_grind bytes in
     subst (Received (ReadsBuffered reads) before []) same no_step
 taken_at_once _ before (first ∷ rest) fits =
     let old = first ∷ rest in
     let new = take (length old) before.unread in
     one_more [] new before no_step (old, new, Ok (length old),
-        inr (inl omega, inl (before.unread, before, inl (omega, refl, refl), grind bytes)), omega,
+        inr (inl omega, inl (before.unread, before, inl (omega, refl, refl), choose_grind bytes)), omega,
         grind bytes)
       refl
 
@@ -136,7 +136,7 @@ pub io-buf_reader-impl-Read-for-BufReader-R-read_exact-returns :
 io-buf_reader-impl-Read-for-BufReader-R-read_exact-returns g it =
     let new : it.args.buffer.new ≡ take (length it.args.buffer.old) it.args.self.old.unread =
       grind in
-    let after : it.args.self.new ≡ consumed it.args.self.old (length it.args.buffer.old) = grind in
+    let after : it.args.self.new ≡ consumed it.args.self.old (length it.args.buffer.old) = choose_grind in
     (rw (new, after) (taken_at_once g.R-Read.read_gives it.args.self.old it.args.buffer.old grind),
       it.ranges.buffer-last_length)
 
@@ -144,8 +144,8 @@ pub io-buf_reader-impl-BufRead-for-BufReader-R-fill_buf-returns :
     needs.io-buf_reader-impl-BufRead-for-BufReader-R-fill_buf-returns-goal
 io-buf_reader-impl-BufRead-for-BufReader-R-fill_buf-returns _ it = elim it.if-unread-eq0.branch [
   | inl way ↦ inr (way.as_mut_slice.result.old, way.borrow.new, way.read-count.result,
-      is_empty _ grind, grind, grind, grind, grind, grind)
-  | inr way ↦ inl (omega, grind, grind)
+      is_empty _ grind, grind, grind, choose_grind, choose_grind, grind)
+  | inr way ↦ inl (omega, grind, choose_grind)
 ]
 
 -- ---- `BufWriter` and `LineWriter`
@@ -154,12 +154,12 @@ pub io-buf_writer-impl-BufWriter-W-write_all_past_room-returns-then-len-capacity
     needs.io-buf_writer-impl-BufWriter-W-write_all_past_room-returns-then-len-capacity-goal
 io-buf_writer-impl-BufWriter-W-write_all_past_room-returns-then-len-capacity _ it = inl (tt,
     it.borrow-make_room.new,
-    rw (sym it.len.ensures.value) (rw it.in_ok-make_room.is at it.make_room.ensures.value), inl grind)
+    rw (sym it.len.ensures.value) (rw it.in_ok-make_room.is at it.make_room.ensures.value), inl choose_grind)
 
 pub io-buf_writer-impl-BufWriter-W-write_all_past_room-returns :
     needs.io-buf_writer-impl-BufWriter-W-write_all_past_room-returns-goal
 io-buf_writer-impl-BufWriter-W-write_all_past_room-returns _ it = inl (tt, it.borrow-make_room.new,
-    rw (sym it.len.ensures.value) (rw it.in_ok-make_room.is at it.make_room.ensures.value), inr grind)
+    rw (sym it.len.ensures.value) (rw it.in_ok-make_room.is at it.make_room.ensures.value), inr choose_grind)
 
 pub io-buf_writer-impl-Write-for-BufWriter-W-write_all-returns :
     needs.io-buf_writer-impl-Write-for-BufWriter-W-write_all-returns-goal
@@ -179,9 +179,9 @@ pub io-buf_writer-impl-BufWriter-W-write_pending-returns :
 io-buf_writer-impl-BufWriter-W-write_pending-returns _ it =
     let was = it.write_from-answer.ensures.value in
     let left = what_is_left _ _ _ was in
-    let inner : it.args.self.old.inner ≡ it.deref_mut-self.result.old.inner = grind in
+    let inner : it.args.self.old.inner ≡ it.deref_mut-self.result.old.inner = choose_grind in
     let given : it.args.self.old.pending ≡ it.as_slice-rest.result.now = grind in
-    let after : it.args.self.new.inner ≡ it.borrow-inner.new = grind in
+    let after : it.args.self.new.inner ≡ it.borrow-inner.new = choose_grind in
     let kept : it.args.self.new.pending ≡ it.borrow-write_from.new.now = grind in
     (rw (inner, given, after, kept) was, grind)
 
@@ -196,32 +196,32 @@ io-buf_writer-keep_last-loop-index-preserved it =
       grind (lengths, elements, get_elem?-eq-get_or it.loop-index.items 0 {n = start + index}) in
     let is_next : get_elem? (drop start all) index ≡ some byte =
       grind (lengths, get_elem?-eq-get_or (drop start all) 0 {n = index}) in
-    grind (one_more_copied index byte (drop start all) all is_next grind)
+    choose_grind (one_more_copied index byte (drop start all) all is_next grind)
 
 pub io-buf_writer-impl-Write-for-BufWriter-W-write-returns-then-len-capacity :
     needs.io-buf_writer-impl-Write-for-BufWriter-W-write-returns-then-len-capacity-goal
 io-buf_writer-impl-Write-for-BufWriter-W-write-returns-then-len-capacity _ it = inl (tt,
     it.borrow-make_room.new,
-    rw (sym it.len.ensures.value) (rw it.in_ok-make_room.is at it.make_room.ensures.value), inl grind)
+    rw (sym it.len.ensures.value) (rw it.in_ok-make_room.is at it.make_room.ensures.value), inl choose_grind)
 
 pub io-buf_writer-impl-Write-for-BufWriter-W-write-returns :
     needs.io-buf_writer-impl-Write-for-BufWriter-W-write-returns-goal
 io-buf_writer-impl-Write-for-BufWriter-W-write-returns _ it = inl (tt, it.borrow-make_room.new,
-    rw (sym it.len.ensures.value) (rw it.in_ok-make_room.is at it.make_room.ensures.value), inr grind)
+    rw (sym it.len.ensures.value) (rw it.in_ok-make_room.is at it.make_room.ensures.value), inr choose_grind)
 
 pub io-buf_writer-impl-Write-for-BufWriter-W-flush-returns :
     needs.io-buf_writer-impl-Write-for-BufWriter-W-flush-returns-goal
 io-buf_writer-impl-Write-for-BufWriter-W-flush-returns _ it =
-    inl (_, _, rw it.in_ok-write_pending.is at it.write_pending.ensures.value, grind)
+    inl (_, _, rw it.in_ok-write_pending.is at it.write_pending.ensures.value, choose_grind)
 
 pub io-buf_writer-impl-Seek-for-BufWriter-W-seek-returns :
     needs.io-buf_writer-impl-Seek-for-BufWriter-W-seek-returns-goal
 io-buf_writer-impl-Seek-for-BufWriter-W-seek-returns _ it =
-    inl (_, _, rw it.in_ok-write_pending.is at it.write_pending.ensures.value, grind)
+    inl (_, _, rw it.in_ok-write_pending.is at it.write_pending.ensures.value, choose_grind)
 
 pub io-buf_writer-write_through-returns : needs.io-buf_writer-write_through-returns-goal
 io-buf_writer-write_through-returns _ it =
-    inl (_, _, rw it.in_ok-write_pending.is at it.write_pending.ensures.value, grind)
+    inl (_, _, rw it.in_ok-write_pending.is at it.write_pending.ensures.value, choose_grind)
 
 pub io-buf_writer-pass_lines-returns : needs.io-buf_writer-pass_lines-returns-goal
 io-buf_writer-pass_lines-returns _ it = inr (inr
@@ -259,7 +259,7 @@ io-buf_writer-impl-Write-for-LineWriter-W-write-returns _ it = (_, _,
     inr (omega,
       inl (it.in_ok-written.field-0, it.borrow-write_through.new,
         rw it.fields_of-self.is (rw it.in_ok-written.is at it.write_through-written.ensures.value),
-        inr (omega, grind bytes, grind bytes))))
+        inr (omega, grind bytes, choose_grind bytes))))
 
 pub io-buf_writer-impl-Write-for-LineWriter-W-write_all-returns-in_err-pass_lines :
     needs.io-buf_writer-impl-Write-for-LineWriter-W-write_all-returns-in_err-pass_lines-goal
@@ -310,19 +310,19 @@ io-adapters-is_last-returns it = grind (is_empty it.args.bytes.now,
 pub io-adapters-impl-Iterator-for-Split-R-next-returns-in_0 :
     needs.io-adapters-impl-Iterator-for-Split-R-next-returns-in_0-goal
 io-adapters-impl-Iterator-for-Split-R-next-returns-in_0 _ it = record {
-  lower = ((it.borrow-read_until.new, grind), grind);
+  lower = ((it.borrow-read_until.new, choose_grind), grind);
 }
 
 pub io-adapters-impl-Iterator-for-Split-R-next-returns-in-Err :
     needs.io-adapters-impl-Iterator-for-Split-R-next-returns-in-Err-goal
 io-adapters-impl-Iterator-for-Split-R-next-returns-in-Err _ it = record {
-  lower = ((it.borrow-read_until.new, grind), grind);
+  lower = ((it.borrow-read_until.new, choose_grind), grind);
 }
 
 pub io-adapters-impl-Iterator-for-Split-R-next-returns :
     needs.io-adapters-impl-Iterator-for-Split-R-next-returns-goal
 io-adapters-impl-Iterator-for-Split-R-next-returns _ it = record {
-  lower = ((it.borrow-read_until.new, it.in-Ok.field-0, grind, grind,
+  lower = ((it.borrow-read_until.new, it.in-Ok.field-0, grind, choose_grind,
         elim it.if-is_last.branch [ inl way ↦ grind | inr way ↦ grind ]),
       grind);
 }
@@ -332,7 +332,7 @@ pub io-adapters-impl-Iterator-for-Lines-R-next-returns :
 io-adapters-impl-Iterator-for-Lines-R-next-returns _ it =
     let whole = it.borrow-read_line.new in
     record {
-      lower = (whole, it.in-Ok.field-0, grind, grind,
+      lower = (whole, it.in-Ok.field-0, grind, choose_grind,
           elim it.if-is_last.branch [
             | inl way ↦
                 let once = popped 10 whole _ way.borrow-pop.new omega grind way.pop.ensures.value in

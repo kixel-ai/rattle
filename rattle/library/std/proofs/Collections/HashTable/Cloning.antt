@@ -50,8 +50,8 @@ collections-hash_map-cloning-impl-RawMap-K-V-duplicate-loop-cursor-init g it =
         → content it.with_capacity-slots.result i
           ≡ cond (is_ahead whole.table it.new-cursor.result i) none (content whole.slots i) =
       λ i. elim (by_option (content own i)) [
-        | inl e ↦ grind only (e, empty i, it.fields_of-self.is)
-        | inr (_, e) ↦ grind only (e, empty i, ahead i, it.fields_of-self.is)
+        | inl e ↦ choose_grind only (e, empty i, it.fields_of-self.is)
+        | inr (_, e) ↦ choose_grind only (e, empty i, ahead i, it.fields_of-self.is)
       ] in
     (grind (layout.as_many, length-replicate), λ i e. grind only (e, ahead i, it.fields_of-self.is),
       λ i. ap is_some (same i), λ _ _. same, λ _ i. ap key_in (same i))
@@ -97,9 +97,9 @@ collections-hash_map-cloning-impl-RawMap-K-V-duplicate-loop-cursor-preserved _ i
         let same : it.clone-copy.result ≡ it.at-original.result.now = λ j.
           (keys_equal _ _ it.clone-copy.ensures.value.0 j,
             values_equal _ _ it.clone-copy.ensures.value.1 j) in
-        grind only (written i, read, same, step.passes i, now.invariant.3 keys_equal values_equal i,
+        choose_grind only (written i, read, same, step.passes i, now.invariant.3 keys_equal values_equal i,
           it.fields_of-self.is),
-      λ keys_equal i. grind (written i, read, step.passes i, now.invariant.4 keys_equal i,
+      λ keys_equal i. choose_grind (written i, read, step.passes i, now.invariant.4 keys_equal i,
         keys_equal _ _ it.clone-copy.ensures.value.0))
 
 pub collections-hash_map-cloning-impl-RawMap-K-V-duplicate-invariant_of-result :
@@ -134,8 +134,8 @@ collections-hash_map-cloning-impl-RawMap-K-V-duplicate-returns-clause-copies _ i
     let same =
       by_content (λ slot. slot) now.slots own as_many
         λ i.
-          grind only (now.invariant.3 keys_equal values_equal i, is_past i, it.fields_of-self.is) in
-    grind only (sym (unchanged now.slots) ∙ same ∙ unchanged own, same_table, it.fields_of-self.is)
+          choose_grind only (now.invariant.3 keys_equal values_equal i, is_past i, it.fields_of-self.is) in
+    choose_grind only (sym (unchanged now.slots) ∙ same ∙ unchanged own, same_table, it.fields_of-self.is)
 
 pub collections-hash_map-cloning-impl-RawMap-K-V-duplicate-returns-clause-keys :
     needs.collections-hash_map-cloning-impl-RawMap-K-V-duplicate-returns-clause-keys-goal
@@ -148,9 +148,9 @@ collections-hash_map-cloning-impl-RawMap-K-V-duplicate-returns-clause-keys _ it 
     let same_table : it.clone.result ≡ it.fields_of-self.table = grind auto in
     let keys =
       by_content key_in now.slots own as_many
-        λ i. grind only (now.invariant.4 keys_equal i, is_past i, it.fields_of-self.is) in
+        λ i. choose_grind only (now.invariant.4 keys_equal i, is_past i, it.fields_of-self.is) in
     keeps_keys
-      (grind only (same_table, it.fields_of-self.is), grind only (keys, it.fields_of-self.is))
+      (grind only (same_table, it.fields_of-self.is), choose_grind only (keys, it.fields_of-self.is))
 
 pub collections-hash_map-cloning-impl-RawMap-K-V-duplicate-new-cursor-requires :
     needs.collections-hash_map-cloning-impl-RawMap-K-V-duplicate-new-cursor-requires-goal

@@ -48,8 +48,8 @@ mod _ {K V : Type 0} where
         (take i after ≡ take i children) × (child_at i after ≡ new) × (drop (suc i) after ≡ drop (suc i) children)
         × (shape_of new ≡ shape_of old → map shape_of after ≡ map shape_of children)
   replaced [] _ _ _ at = absurd (grind only at)
-  replaced (_ ∷ _) zero _ _ at = grind only at
-  replaced (_ ∷ rest) (suc i) old new at = grind only (replaced rest i old new at)
+  replaced (_ ∷ _) zero _ _ at = choose_grind only at
+  replaced (_ ∷ rest) (suc i) old new at = choose_grind only (replaced rest i old new at)
 
   siblings : (children : List (Node K V)) (i j : ℕ) (old new : Node K V)
       → HasAt children i old
@@ -59,10 +59,10 @@ mod _ {K V : Type 0} where
         × (i < j → offset j after + length old.all ≡ offset j children + length new.all)
   unfolding offset
   siblings [] _ _ _ _ at = absurd (grind only at)
-  siblings (_ ∷ _) zero zero _ _ at = grind only at
-  siblings (_ ∷ _) zero (suc _) _ _ at = grind only at
-  siblings (_ ∷ _) (suc _) zero _ _ _ = grind only
-  siblings (_ ∷ rest) (suc i) (suc j) old new at = grind only (siblings rest i j old new at)
+  siblings (_ ∷ _) zero zero _ _ at = choose_grind only at
+  siblings (_ ∷ _) zero (suc _) _ _ at = choose_grind only at
+  siblings (_ ∷ _) (suc _) zero _ _ _ = choose_grind only
+  siblings (_ ∷ rest) (suc i) (suc j) old new at = choose_grind only (siblings rest i j old new at)
 
   lends_itself : (root : MutValue (Node K V)) → LendsUnder root root 0 57
   lends_itself root = record {
@@ -111,10 +111,10 @@ mod _ {K V : Type 0} {root tree : MutValue (Node K V)} {digits shift start end u
           before = lends.before ++ leading (take i entries) (take i children);
           after = trailing (drop i entries) (drop (suc i) children) ++ lends.after;
           was =
-              (grind only (lends.was.0, was, around entries children i inside, is_child children i _ has, append_assoc),
+              (choose_grind only (lends.was.0, was, around entries children i inside, is_child children i _ has, append_assoc),
                 grind only (lends.was.1, placed, leading_length entries children i inside, length-append));
           is =
-              grind only (lends.is, is, around entries (set children i child.new) i inside, parts.0, parts.1, parts.2,
+              choose_grind only (lends.is, is, around entries (set children i child.new) i inside, parts.0, parts.1, parts.2,
                 append_assoc);
           same_shape = λ same.
               lends.same_shape (rw (was, is) (same_shape entries entries children _ refl (parts.3 same)));
@@ -151,10 +151,10 @@ mod _ {K V : Type 0} {root tree : MutValue (Node K V)} {digits shift start end u
           before = lends.before ++ take from entries;
           after = drop to entries ++ lends.after;
           was =
-              (grind only (lends.was.0, was, in_leaf entries children leaf, in_three entries from to fits.0,
+              (choose_grind only (lends.was.0, was, in_leaf entries children leaf, in_three entries from to fits.0,
                 append_assoc),
                 grind only (lends.was.1, starts, fits, lengths));
-          is = λ _ parts _. grind only (lends.is, is, in_leaf row children leaf, parts, append_assoc);
+          is = λ _ parts _. choose_grind only (lends.is, is, in_leaf row children leaf, parts, append_assoc);
           same_shape = keeps_shape;
           in_leaf = λ _.
               (λ i inside. omega only (starts, bare i, at_digit way.under entries children was i inside),
@@ -181,7 +181,7 @@ mod _ {K V : Type 0} {root tree : MutValue (Node K V)} {digits shift start end u
         let back = in_order (drop to entries) (drop (suc from) children) in
         let with_entry : (it : K × V)
             → in_order (take from entries ++ it ∷ drop to entries) children ≡ front ++ it ∷ back = λ it.
-            grind only (append_assoc, takes_front (take from entries) (it ∷ drop to entries) from
+            choose_grind only (append_assoc, takes_front (take from entries) (it ∷ drop to entries) from
               (grind only (inside, lengths)),
               around (take from entries ++ it ∷ drop to entries) children from (grind only (inside, lengths))) in
         record {
@@ -195,13 +195,13 @@ mod _ {K V : Type 0} {root tree : MutValue (Node K V)} {digits shift start end u
           before = lends.before ++ front;
           after = back ++ lends.after;
           was =
-              (grind only (lends.was.0, was, with_entry entry, in_three entries from to (omega only one),
+              (choose_grind only (lends.was.0, was, with_entry entry, in_three entries from to (omega only one),
                   one_between entries from to entry has one, append_assoc),
                 grind only (lends.was.1, before, next_offset children from (from + 1), length-append,
                   leading_length entries children from (omega only inside)));
           is = λ part parts count.
               let (it, single) = is_single part (omega only (count refl, one)) in
-              grind only (lends.is, is, parts, with_entry it, append_assoc, single);
+              choose_grind only (lends.is, is, parts, with_entry it, append_assoc, single);
           same_shape = keeps_shape;
           in_leaf = λ leaf. absurd (grind only leaf);
         }

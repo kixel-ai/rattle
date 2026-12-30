@@ -56,8 +56,8 @@ listed₂ P h v w V W = listed (λ v. P v w) (λ a b c d. listed (P [ a, b, c, d
 pub is_found :
     {A : Type 0} (v : List A) (i : ℕ) (x or : A) → get_elem? v i ≡ some x → get_or v i or ≡ x
 unfolding get_elem? get_or
-is_found [] i x or h = grind
-is_found (a ∷ _) zero x or h = grind
+is_found [] i x or h = choose_grind
+is_found (a ∷ _) zero x or h = choose_grind
 is_found (_ ∷ rest) (suc i) x or h = is_found rest i x or h
 
 -- ---- No operation sees a NaN's bits
@@ -325,15 +325,15 @@ pub one_more :
     → (j : ℕ) → j < next
     → Holds (get_or x j or) (get_or (set y i a) j or)
 one_more Holds or {x} {y} {i} {p} next a is from to new earlier j within =
-    let order : j < i ⊎ (j ≡ i) = grind in
+    let order : j < i ⊎ (j ≡ i) = choose_grind in
     let found = is_found x i p or from in
     elim order [
       | inl before ↦
-          subst (Holds (get_or x j or)) {y = get_or (set y i a) j or} (grind elements)
+          subst (Holds (get_or x j or)) {y = get_or (set y i a) j or} (choose_grind elements)
             (earlier j before)
       | inr same ↦
-          let first : p ≡ get_or x j or = grind in
-          let second : a ≡ get_or (set y i a) j or = grind elements in subst₂ Holds first second new
+          let first : p ≡ get_or x j or = choose_grind in
+          let second : a ≡ get_or (set y i a) j or = choose_grind elements in subst₂ Holds first second new
     ]
 
 pub as_scalar : (range : Test) (outcome : Float → Outcome) (model : Float → Float)

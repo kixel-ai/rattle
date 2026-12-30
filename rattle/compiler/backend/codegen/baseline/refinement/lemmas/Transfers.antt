@@ -491,7 +491,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                     by_test (in_range (range address count) a)
                       (λ inside. inr (inl (grind_qf only (inside, has_size))))
                       λ outside. inl (
-                        (stored_writes count address word s.bytes).keeps a (grind_qf only outside)))
+                        (stored_writes count address word s.bytes).keeps a (choose_grind_qf only outside)))
                 (holds_moves _ in_word is_stored)
                 λ i is_inside _.
                   is_stored i is_inside
@@ -600,7 +600,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                       λ a.
                         by_test (in_range (range address 16) a)
                           (λ inside. inr (inl (grind_qf only (inside, is_wide))))
-                          λ outside. inl (written.outside a (grind_qf only outside)))
+                          λ outside. inl (written.outside a (choose_grind_qf only outside)))
                     holds λ _ _ is_nan. absurd (cc only (no_nan, is_nan))
       by_repr _ (constant ty bits) (open_repr term) _ has_value is_open checked _ next =
           writes_nothing (constant ty bits) checked.code

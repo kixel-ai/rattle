@@ -42,19 +42,19 @@ one_more : (trace : List Event) (event : Event)
     → calls_in (trace ++ [ event ])
       ≡ cond (is_refusal event) (calls_in trace) (calls_in trace ++ [ event ])
 one_more [] _ = refl
-one_more (_ ∷ rest) event = grind_qf (one_more rest event)
+one_more (_ ∷ rest) event = choose_grind_qf (one_more rest event)
 
 last_or_earlier : (trace earlier later : List Event) (last it : Event)
     → trace ++ [ last ] ≡ earlier ++ it ∷ later
     → ((trace ≡ earlier) × (last ≡ it)) ⊎ ((rest : List Event) × (trace ≡ earlier ++ it ∷ rest))
-last_or_earlier [] [] _ _ _ same = inl (refl, grind_qf)
+last_or_earlier [] [] _ _ _ same = inl (refl, choose_grind_qf)
 last_or_earlier [] [ _ ] _ _ _ never = absurd grind_qf
 last_or_earlier [] (_ ∷ _ ∷ _) _ _ _ never = absurd grind_qf
-last_or_earlier (_ ∷ rest) [] _ _ _ same = inr (rest, grind_qf)
+last_or_earlier (_ ∷ rest) [] _ _ _ same = inr (rest, choose_grind_qf)
 last_or_earlier (_ ∷ trace) (_ ∷ earlier) later last it same =
-    elim (last_or_earlier trace earlier later last it grind_qf) [
-      | inl (before, is_it) ↦ inl (grind_qf before, is_it)
-      | inr (rest, is_inside) ↦ inr (rest, grind_qf is_inside)
+    elim (last_or_earlier trace earlier later last it choose_grind_qf) [
+      | inl (before, is_it) ↦ inl (choose_grind_qf before, is_it)
+      | inr (rest, is_inside) ↦ inr (rest, choose_grind_qf is_inside)
     ]
 
 is_set : (threads : List Thread) (id : ℕ) (new : Thread) {old : Thread}
@@ -69,7 +69,7 @@ mod _ (target : Target) (me : ℕ) where
       → world.sleepers ≡ sleepers
       → IfDone (send_buffers target me junk buffers world) λ result. result.1.sleepers ≡ sleepers
   after_sending _ _ [] _ same = same
-  after_sending junk sleepers (_ ∷ rest) _ same = grind (after_sending junk sleepers rest)
+  after_sending junk sleepers (_ ∷ rest) _ same = choose_grind (after_sending junk sleepers rest)
 
   keeps_row :
       (row : Option SystemCall) (name : String) (operands : List Value) (junk : ℕ → ℕ)
@@ -80,7 +80,7 @@ mod _ (target : Target) (me : ℕ) where
       when_done
         (λ (result : OpenCall × World).
           (row ≡ some result.0.row) × (result.1.sleepers ≡ world.sleepers))
-        _ same (grind only (after_sending junk world.sleepers))
+        _ same (choose_grind only (after_sending junk world.sleepers))
 
 abbrev pub IsNoExit : Program → SystemRequest → Type 0
 IsNoExit program request =
@@ -115,7 +115,7 @@ mod _ (program : Program) (main : Invocation)
       → MayBeAnswered trace
       → MayBeAnswered (trace ++ [ event ])
   with_event trace event if_new old earlier later id request same no_exit =
-      let cases : (is_refusal event ≡ true) ⊎ (is_refusal event ≡ false) = grind_qf only tt in
+      let cases : (is_refusal event ≡ true) ⊎ (is_refusal event ≡ false) = choose_grind_qf only tt in
       elim cases [
         | inl refused ↦
             old earlier later id request (rw (one_more trace event, refused) at same) no_exit
@@ -152,7 +152,7 @@ mod _ (program : Program) (main : Invocation)
       } in
       let logs =
         when_done (λ (result : ℤ × World). result.1.trace ≡ world.trace ++ [ replied me call ]) _
-          same grind_qf in
+          same choose_grind_qf in
       (call, after.trace, refl, (first, _, starts, steps, refl),
         ap calls_in logs ∙ one_more world.trace (replied me call))
   is_answered _ world _ _ _ _ _ (violates _ _ _ _ _) reached =
@@ -195,7 +195,7 @@ mod _ (program : Program) (main : Invocation)
         with_event world.trace (requested me it.request)
           (λ id request is_it.
             let (same_id, same_request) : (me ≡ id) × (it.request ≡ request) =
-              grind_qf only is_it in
+              choose_grind_qf only is_it in
             let calls = ap calls_in (sym logs) ∙ one_more world.trace (requested me it.request) in
             coe 0 1
               (i.

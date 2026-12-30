@@ -55,7 +55,7 @@ pub cycle-blocker-returns-clause-grows :
     ⦃hidden-2 : id-IdVec-read-Hidden⦄
     → goal.cycle-blocker-returns-clause-grows-goal
 cycle-blocker-returns-clause-grows generics known =
-    Grows-trans known.intern-slot.ensures.grows grind_qf
+    Grows-trans known.intern-slot.ensures.grows choose_grind_qf
 
 pub cycle-blocker-returns-clause-waits :
     ⦃hidden-0 : collections-hash_map-map-HashMap-read-Hidden⦄
@@ -63,12 +63,12 @@ pub cycle-blocker-returns-clause-waits :
     ⦃hidden-2 : id-IdVec-read-Hidden⦄
     → goal.cycle-blocker-returns-clause-waits-goal
 cycle-blocker-returns-clause-waits generics known = elim known.match-run.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦
       let store = known.borrow-intern.new in
       let same = known.intern-slot.ensures.build in
       let within : known.borrow-run.new.reads ⊆ (available known.borrow-run.new).results =
-        grind usual in
+        choose_grind usual in
       let same_store =
         (rw way.in-Err.is at known.run.ensures).reader.store ∙ known.new-reader.ensures.value in
       let waits : WaitsFor generics.R-Rules.needs (build_of store).results known.args.key
@@ -97,7 +97,7 @@ pub cycle-blocker-returns-clause-next :
     ⦃hidden-2 : id-IdVec-read-Hidden⦄
     → goal.cycle-blocker-returns-clause-next-goal
 cycle-blocker-returns-clause-next generics known = elim known.match-run.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ bridge.but known.args.store.new (
       simp (way.end-store, way.end-executed, way.value-is)
         (rw (way.into_key.ensures.value, ← known.intern-slot.ensures.grows.inputs,

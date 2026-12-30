@@ -37,7 +37,7 @@ pub tree-impl-Builder-finish-returns-clause-order :
 tree-impl-Builder-finish-returns-clause-order known =
     let restated-0 = bridge.popped _ known.pop.ensures.last known.pop.ensures.rest in
     λ tidy.
-      grind (root_is_nested known.args.self known.borrow-pop.new known.unwrap.result grind_qf tidy)
+      choose_grind (root_is_nested known.args.self known.borrow-pop.new known.unwrap.result grind_qf tidy)
         steps 10000000
 
 pub tree-impl-Builder-finish-returns-clause-spans :
@@ -54,7 +54,7 @@ pub tree-impl-Builder-finish-returns-clause-trees :
     goal.tree-impl-Builder-finish-returns-clause-trees-goal
 tree-impl-Builder-finish-returns-clause-trees known =
     let restated-0 = bridge.popped _ known.pop.ensures.last known.pop.ensures.rest in
-    λ text. grind_qf (
+    λ text. choose_grind_qf (
       stack_of-finish (record known.args.self { stack = known.borrow-pop.new }) known.unwrap.result
         text)
 
@@ -82,7 +82,7 @@ pub tree-impl-Builder-push_leaf-invariant_of-self :
 tree-impl-Builder-push_leaf-invariant_of-self known =
     let parts = known.args.self.old in
     let linked = subst IsBuilt (sym known.fields_of-self.is) known.invariant_of-self.invariant in
-    grind_qf (with_leaf_linked parts known.args.form known.args.token known.args.span linked.0)
+    choose_grind_qf (with_leaf_linked parts known.args.form known.args.token known.args.span linked.0)
 
 pub tree-impl-Builder-push_leaf-returns-clause-order :
     goal.tree-impl-Builder-push_leaf-returns-clause-order-goal
@@ -116,7 +116,7 @@ pub tree-impl-Builder-push_leaf-returns-clause-trees :
     goal.tree-impl-Builder-push_leaf-returns-clause-trees-goal
 tree-impl-Builder-push_leaf-returns-clause-trees known = bridge.but known.args.self.new (
     simp known.end-self
-      (λ text. grind_qf (
+      (λ text. choose_grind_qf (
           with_leaf_stack known.args.self.old known.args.form known.args.token known.args.span
             text),
         refl))
@@ -201,7 +201,7 @@ pub tree-impl-Builder-truncate-invariant_of-self :
 tree-impl-Builder-truncate-invariant_of-self known =
     let parts = known.args.self.old in
     let linked = subst IsBuilt (sym known.fields_of-self.is) known.invariant_of-self.invariant in
-    grind_qf (AreLinked-take parts.nodes known.args.len parts.stack linked.0)
+    choose_grind_qf (AreLinked-take parts.nodes known.args.len parts.stack linked.0)
 
 pub tree-impl-Builder-truncate-returns-clause-order :
     goal.tree-impl-Builder-truncate-returns-clause-order-goal
@@ -223,4 +223,4 @@ pub tree-impl-Builder-truncate-returns-clause-trees :
     goal.tree-impl-Builder-truncate-returns-clause-trees-goal
 tree-impl-Builder-truncate-returns-clause-trees known = bridge.but known.args.self.new (
     simp known.end-self
-      (λ text. grind_qf (stack_of-take known.args.self.old known.args.len text), refl))
+      (λ text. choose_grind_qf (stack_of-take known.args.self.old known.args.len text), refl))

@@ -80,7 +80,7 @@ shift-impl-Shift-a-close-returns known = elim known.match-inner.branch [
                     (bridge.beside known.args.self.new known.replace-written.ensures.unnamed-2)).0)
                 at way.push_loop.ensures.value)),
           refl))
-  | inr (inr (inr (inr (inl way)))) ↦ grind_qf
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind_qf
   | inr (inr (inr (inr (inr (inl way))))) ↦ bridge.but known.args.self.new (
       simp
         (way.end-self, way.inner-is, way.written-is, way.inner-is_full-is, way.written-is_full-is)
@@ -131,12 +131,12 @@ shift-impl-Shift-a-close-returns known = elim known.match-inner.branch [
 
 pub shift-impl-Shift-a-statement-returns : goal.shift-impl-Shift-a-statement-returns-goal
 shift-impl-Shift-a-statement-returns known = elim known.match-statement.branch [
-  | inl w1 ↦ grind_qf
-  | inr (inl w1) ↦ grind_qf
-  | inr (inr (inl w1)) ↦ grind_qf
-  | inr (inr (inr (inl w1))) ↦ grind_qf
-  | inr (inr (inr (inr (inl w1)))) ↦ grind_qf
-  | inr (inr (inr (inr (inr (inl w1))))) ↦ grind_qf
+  | inl w1 ↦ choose_grind_qf
+  | inr (inl w1) ↦ choose_grind_qf
+  | inr (inr (inl w1)) ↦ choose_grind_qf
+  | inr (inr (inr (inl w1))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inl w1)))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inl w1))))) ↦ choose_grind_qf
   | inr (inr (inr (inr (inr (inr (inl w1)))))) ↦ bridge.but known.args.self.new (
       simp (w1.end-self, w1.statement-is, w1.statement-is_full-is)
         (λ _. rw w1.in-Exit.is (
@@ -175,7 +175,7 @@ shift-moved-returns-then-levels-depth known =
 pub shift-moved-returns : goal.shift-moved-returns-goal
 shift-moved-returns known =
     let it = known.args in
-    grind (usual,
+    choose_grind (usual,
       goes_outside it.by it.depth it.levels (it.levels - it.depth)
         (omega only known.if-levels-depth.is))
 
@@ -183,12 +183,12 @@ pub shift-leaving-returns-then-levels-count : goal.shift-leaving-returns-then-le
 shift-leaving-returns-then-levels-count known =
     let it = known.args in
     let target = known.element-by-targets in
-    grind (usual, to_a_target it.by.targets.now it.by.nearest it.levels target.value target.is)
+    choose_grind (usual, to_a_target it.by.targets.now it.by.nearest it.levels target.value target.is)
 
 pub shift-leaving-returns : goal.shift-leaving-returns-goal
 shift-leaving-returns known =
     let it = known.args in
-    grind (usual,
+    choose_grind (usual,
       past_targets it.by.targets.now it.by.nearest it.levels
         (it.levels - known.in_ok-count.field-0))
 
@@ -204,7 +204,7 @@ shift-with_exits-returns-else-leave known =
 
 pub shift-with_exits-steps-preserved : goal.shift-with_exits-steps-preserved-goal
 shift-with_exits-steps-preserved known = elim known.after-match-next.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦
       let it = known.steps.shift in
       let frames =

@@ -48,7 +48,7 @@ ops-vectors-vector_moves-returns known = elim known.match-before.branch [
                 omega (ap length wrote, known.requires.1, known.requires.2,
                   way_2.address.ensures.value.0.reads, way_2.address.ensures.value.0.writes,
                   way_2.write_xmm.ensures.value.reads, way_2.write_xmm.ensures.value.writes))))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inl way) ↦ elim way.after-match-after-in-FloatStore.branch [
     | inl way_2 ↦
@@ -85,7 +85,7 @@ ops-vectors-vector_moves-returns known = elim known.match-before.branch [
                   way_2.address-in-FloatStore.ensures.value.0.reads,
                   way_2.address-in-FloatStore.ensures.value.0.writes,
                   way_2.read_xmm.ensures.value.0.reads, way_2.read_xmm.ensures.value.0.writes))))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inr (inl way)) ↦ elim way.after-match-after-in-Movaps.branch [
     | inl way_2 ↦
@@ -114,7 +114,7 @@ ops-vectors-vector_moves-returns known = elim known.match-before.branch [
                   way_2.read_xmm-in-Movaps.ensures.value.0.writes,
                   way_2.write_xmm-in-Movaps.ensures.value.reads,
                   way_2.write_xmm-in-Movaps.ensures.value.writes))))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inr (inr (inl way))) ↦ elim way.after-match-after-in-VecLoad.branch [
     | inl way_2 ↦
@@ -147,7 +147,7 @@ ops-vectors-vector_moves-returns known = elim known.match-before.branch [
                   way_2.address-in-VecLoad.ensures.value.0.writes,
                   way_2.write_xmm-in-VecLoad.ensures.value.reads,
                   way_2.write_xmm-in-VecLoad.ensures.value.writes))))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inr (inr (inr (inl way)))) ↦ elim way.after-match-after-in-VecStore.branch [
     | inl way_2 ↦
@@ -182,7 +182,7 @@ ops-vectors-vector_moves-returns known = elim known.match-before.branch [
                   way_2.address-in-VecStore.ensures.value.0.writes,
                   way_2.read_xmm-in-VecStore.ensures.value.0.reads,
                   way_2.read_xmm-in-VecStore.ensures.value.0.writes))))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inr (inr (inr (inr (inl way))))) ↦ elim way.after-match-after-in-ToXmm.branch [
     | inl way_2 ↦
@@ -214,7 +214,7 @@ ops-vectors-vector_moves-returns known = elim known.match-before.branch [
                   way_2.read.ensures.value.0.reads, way_2.read.ensures.value.0.writes,
                   way_2.write_xmm-in-ToXmm.ensures.value.reads,
                   way_2.write_xmm-in-ToXmm.ensures.value.writes))))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ elim way.after-match-after-in-FromXmm.branch [
     | inl way_2 ↦
@@ -248,7 +248,7 @@ ops-vectors-vector_moves-returns known = elim known.match-before.branch [
                   way_2.read_xmm-in-FromXmm.ensures.value.0.reads,
                   way_2.read_xmm-in-FromXmm.ensures.value.0.writes, way_2.write.ensures.value.reads,
                   way_2.write.ensures.value.writes))))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
-  | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ choose_grind_qf
 ]

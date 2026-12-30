@@ -87,13 +87,13 @@ impl-Pool-map_aside-run_aside-outputs-requires generics known =
 pub impl-Pool-map_aside-run_aside-outputs-allowed :
     goal.impl-Pool-map_aside-run_aside-outputs-allowed-goal
 impl-Pool-map_aside-run_aside-outputs-allowed generics known = λ does. elim does [
-  | inl other ↦ grind_qf
+  | inl other ↦ choose_grind_qf
   | inr later ↦ elim later [
     | inl runs ↦ elim runs [
       | inl it ↦ inr (inr (inl (inl (it.1.lower.0, (it.1.lower.1, it.1.lower.2)))))
       | inr never ↦ absurd never.lower
     ]
-    | inr other ↦ grind_qf
+    | inr other ↦ choose_grind_qf
   ]
 ]
 

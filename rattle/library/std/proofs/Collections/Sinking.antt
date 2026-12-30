@@ -43,8 +43,8 @@ mod _ {A : Type 0} (cmp : A → A → Ordering) where
         ∙ ap (λ it. get_elem? it i) (sym is_new)
         ∙ found) in
       λ c x y is_child reached is_x is_y.
-        heap c x y is_child reached (grind only (is_child, was c x is_x))
-          (grind only (reached, was _ y is_y))
+        heap c x y is_child reached (choose_grind only (is_child, was c x is_x))
+          (choose_grind only (reached, was _ y is_y))
 
 pub collections-binary_heap-lower-returns-then-start-len-clause-contents :
     needs.collections-binary_heap-lower-returns-then-start-len-clause-contents-goal
@@ -96,4 +96,4 @@ collections-binary_heap-impl-BinaryHeap-T-into_sorted_vec-returns g known =
     let sorted =
       known.sort_heap.ensures.value g.T-Ord.cmp (g.T-Ord.total, record { lower = λ _ _. refl })
         λ child x y positive _ is_x is_y. heap (parent child) y is_y child x positive refl is_x in
-    (grind sorted.0, grind sorted.1)
+    (choose_grind sorted.0, grind sorted.1)

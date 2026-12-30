@@ -63,7 +63,7 @@ mod _ {linked : Linked} {this : Activation linked} (old new : Making this) (targ
       let differs : ¬ (local ≡ target) =
         λ same. rw (ap (source_repr this.plan) same ∙ has_none) at are_closed.0 in
       let is_read : new.locals local ≡ some value =
-        rw is_without (grind_qf only (differs, are_read.0)) in
+        rw is_without (choose_grind_qf only (differs, are_read.0)) in
       (is_read, reads_without others rest are_closed.1 are_read.1)
   reads_without _ _ _ never = absurd never
 

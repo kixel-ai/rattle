@@ -23,7 +23,7 @@ mod _ {A B : Type 0} where
       → get_elem? list i ≡ some x
       → get_elem? (map f list) i ≡ some (f x)
   at_map _ [] _ _ found = absurd (grind only found)
-  at_map _ (_ ∷ _) zero _ found = grind only found
+  at_map _ (_ ∷ _) zero _ found = choose_grind only found
   at_map f (_ ∷ rest) (suc i) x found = at_map f rest i x found
 
   is_map : (f : A → B) (list : List A) (other : List B)
@@ -34,7 +34,7 @@ mod _ {A B : Type 0} where
   is_map _ [] (_ ∷ _) same _ = absurd (omega only same)
   is_map _ (_ ∷ _) [] same _ = absurd (omega only same)
   is_map f (x ∷ rest) (y ∷ others) same each =
-      let first : y ≡ f x = grind only (each 0 omega) in
+      let first : y ≡ f x = choose_grind only (each 0 omega) in
       let later = is_map f rest others (omega only same) λ i below. each (suc i) (omega only below) in
       λ j. first j ∷ later j
 
@@ -44,10 +44,10 @@ as_it_is (x ∷ rest) = ap (λ it. x ∷ it) (as_it_is rest)
 
 pub simd-casts-by_lane-loop-i-preserved : needs.simd-casts-by_lane-loop-i-preserved-goal
 simd-casts-by_lane-loop-i-preserved g it =
-    grind (by_lanes, at_map g.T-CastLane.cast it.to_array-from.result it.loop-i.i _ it.element-from.is)
+    choose_grind (by_lanes, at_map g.T-CastLane.cast it.to_array-from.result it.loop-i.i _ it.element-from.is)
 
 pub simd-casts-by_lane-returns : needs.simd-casts-by_lane-returns-goal
-simd-casts-by_lane-returns g it = grind (is_map g.T-CastLane.cast it.to_array-from.result it.loop-i.to grind grind)
+simd-casts-by_lane-returns g it = choose_grind (is_map g.T-CastLane.cast it.to_array-from.result it.loop-i.to grind choose_grind)
 
 pub simd-casts-impl-CastLanes-f32-N-for-f32-cast-returns :
     needs.simd-casts-impl-CastLanes-f32-N-for-f32-cast-returns-goal

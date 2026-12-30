@@ -35,7 +35,7 @@ impls-add_constants-loop-item-preserved known =
           (rw known.in_ok-add_constant.is at known.add_constant.ensures.value)))
 
 pub impls-add_constants-returns : goal.impls-add_constants-returns-goal
-impls-add_constants-returns known = search bounds
+impls-add_constants-returns known = choose_search bounds
 
 pub impls-add_method-make-requires-clause-ordered :
     goal.impls-add_method-make-requires-clause-ordered-goal
@@ -80,7 +80,7 @@ impls-add_methods-loop-item-preserved known =
           (rw known.in_ok-add_method.is at known.add_method.ensures.value)))
 
 pub impls-add_methods-returns : goal.impls-add_methods-returns-goal
-impls-add_methods-returns known = search bounds
+impls-add_methods-returns known = choose_search bounds
 
 pub impls-add_part-add_plan-place-requires : goal.impls-add_part-add_plan-place-requires-goal
 impls-add_part-add_plan-place-requires known =
@@ -109,7 +109,7 @@ impls-add_parts-loop-item-preserved known =
           (rw known.in_ok-add_part.is at known.add_part.ensures.value)))
 
 pub impls-add_parts-returns : goal.impls-add_parts-returns-goal
-impls-add_parts-returns known = search bounds
+impls-add_parts-returns known = choose_search bounds
 
 pub impls-impl_recipe-add_parts-requires : goal.impls-impl_recipe-add_parts-requires-goal
 impls-impl_recipe-add_parts-requires known = bridge.but known.len.result (
@@ -133,4 +133,4 @@ impls-impl_recipe-returns known =
         (same_items (rw known.in_ok-add_parts.is at known.add_parts.ensures.value) grind_qf)
         (same_items (rw known.in_ok-add_methods.is at known.add_methods.ensures.value) grind_qf)
         (same_items (rw known.in_ok-add_constants.is at known.add_constants.ensures.value) grind_qf)
-        grind_qf
+        choose_grind_qf

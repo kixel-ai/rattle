@@ -321,7 +321,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
           → in_range (range pointer.address size) a ≡ false
           → changed a ≡ bytes a =
         λ a outside.
-          (stored_writes size pointer.address word bytes).keeps a (grind_qf only outside) in
+          (stored_writes size pointer.address word bytes).keeps a (choose_grind_qf only outside) in
       let (in_frame, grows, covers) =
         frame_after_store frame.in_frame well_formed pointer size size new memory changed is_shared
           is_word.0 stores

@@ -18,16 +18,16 @@ from std.Path use refl, ◌≡◌
 pub slot_inside : (slots : List Slot) (index : ℕ) (default : Slot)
     → (length slots ≤ index) ⊎ (slot_at slots index ≡ get_or slots index default)
 unfolding slot_at
-slot_inside [] index default = grind_qf
-slot_inside (first ∷ rest) zero default = grind_qf
-slot_inside (first ∷ rest) (suc index) default = grind_qf (slot_inside rest index default)
+slot_inside [] index default = choose_grind_qf
+slot_inside (first ∷ rest) zero default = choose_grind_qf
+slot_inside (first ∷ rest) (suc index) default = choose_grind_qf (slot_inside rest index default)
 
 pub slot_beyond :
     (slots : List Slot) (index : ℕ) → (index < length slots) ⊎ (slot_at slots index ≡ empty)
 unfolding slot_at
-slot_beyond [] index = grind_qf
-slot_beyond (first ∷ rest) zero = grind_qf
-slot_beyond (first ∷ rest) (suc index) = grind_qf (slot_beyond rest index)
+slot_beyond [] index = choose_grind_qf
+slot_beyond (first ∷ rest) zero = choose_grind_qf
+slot_beyond (first ∷ rest) (suc index) = choose_grind_qf (slot_beyond rest index)
 
 pub slot_at-replicate : (count index : ℕ) → slot_at (replicate count empty) index ≡ empty
 unfolding slot_at replicate
@@ -82,7 +82,7 @@ pub stores : (slots : List Slot) (slot : Slot)
 stores slots slot findable filled inside =
     let at = index_of slots slot.id in
     let new = set slots at slot in
-    (λ index. grind_qf (length-set slots at slot, findable index, slot_at-set slots at index slot,
+    (λ index. choose_grind_qf (length-set slots at slot, findable index, slot_at-set slots at index slot,
         search_stops slots slot.id 0 (length slots),
         search-set slots at slot (slot_at new index).id 0 (length slots)),
       λ id. grind_qf (length-set slots at slot, findable (index_of new id),
@@ -99,7 +99,7 @@ pub record HasFirst (count : ℕ) (old new : List Slot) : Type 0 where
 
 pub has_none : (old : List Slot) (count : ℕ) → HasFirst 0 old (replicate count empty)
 has_none old count = record {
-  findable = λ index. grind_qf (slot_at-replicate count index);
+  findable = λ index. choose_grind_qf (slot_at-replicate count index);
   positions = λ id. grind_qf (slot_at-replicate count (index_of (replicate count empty) id));
 }
 

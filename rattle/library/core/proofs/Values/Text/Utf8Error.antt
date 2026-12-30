@@ -102,7 +102,7 @@ three_bytes : (a b d e : ℕ)
     → BeginsCharacter (take len [ a, b, d, e ])
 three_bytes a b d e h len short =
     let c = (a - 0xe0) * 0x1000 + (b - 0x80) * 0x40 + (d - 0x80) in
-    begins_in len {c = c} (spelled_in (grind only h) (grind only h)) (grind only (h, short))
+    begins_in len {c = c} (spelled_in (choose_grind only h) (choose_grind only h)) (grind only (h, short))
 
 four_bytes : (a b d e : ℕ)
     → 0xf0 ≤ a × a ≤ 0xf4 × lowest_after a ≤ b × b ≤ highest_after a × 0x80 ≤ d × d ≤ 0xbf × 0x80 ≤ e × e ≤ 0xbf
@@ -110,7 +110,7 @@ four_bytes : (a b d e : ℕ)
     → BeginsCharacter (take len [ a, b, d, e ])
 four_bytes a b d e h len short =
     let c = (a - 0xf0) * 0x4_0000 + (b - 0x80) * 0x1000 + (d - 0x80) * 0x40 + (e - 0x80) in
-    begins_in len {c = c} (spelled_in (grind only h) (grind only h)) (grind only (h, short))
+    begins_in len {c = c} (spelled_in (choose_grind only h) (choose_grind only h)) (grind only (h, short))
 
 pub wrong_second : (a b d e : ℕ)
     → 0xc2 ≤ a × a ≤ 0xf4
@@ -121,7 +121,7 @@ wrong_second a b _ _ lead bad =
     let begins : BeginsCharacter [ a ] = elim widths [
       | inl w ↦
           begins_in 1 {a = a} {b = 0x80} {d = 0} {e = 0} {c = (a - 0xc0) * 0x40}
-            (spelled_in (grind only (lead, w)) (grind only (lead, w))) (grind only (lead, w))
+            (spelled_in (choose_grind only (lead, w)) (choose_grind only (lead, w))) (grind only (lead, w))
       | inr (inl w) ↦ three_bytes a (lowest_after a) 0x80 0 (grind only w) 1 omega
       | inr (inr w) ↦ four_bytes a (lowest_after a) 0x80 0x80 (grind only (lead, w)) 1 omega
     ] in

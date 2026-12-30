@@ -20,7 +20,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 mod _ {A : Type 0} where
   pub at_dropped :
       (list : List A) (n i j : ℕ) → j ≡ n + i → get_elem? (drop n list) i ≡ get_elem? list j
-  at_dropped list zero i j same = grind only same
+  at_dropped list zero i j same = choose_grind only same
   at_dropped [] (suc _) _ _ _ = refl
   at_dropped (_ ∷ _) (suc _) _ zero same = absurd (omega only same)
   at_dropped (_ ∷ rest) (suc n) i (suc j) same = at_dropped rest n i j (omega only same)
@@ -35,12 +35,12 @@ mod _ {A : Type 0} where
   lent_part old _ part start count facts =
       let tail = drop count (drop start old) in
       let size : length (take start old) ≡ start = grind only (facts, lengths) in
-      (λ i outside. grind only (facts, size, outside, at_front (take start old) (part ++ tail) i,
+      (λ i outside. choose_grind only (facts, size, outside, at_front (take start old) (part ++ tail) i,
           at_take old start i, at_back (take start old) (part ++ tail) i (i - start),
           at_back part tail (i - start) (i - start - count),
           at_dropped (drop start old) count (i - start - count) (i - start),
           at_dropped old start (i - start) i),
-        λ i low high. grind only (facts, size, low, high,
+        λ i low high. choose_grind only (facts, size, low, high,
           at_back (take start old) (part ++ tail) i (i - start), at_front part tail (i - start)))
 
   set_reorders : (list : List A) (i : ℕ) (x y : A)
@@ -48,7 +48,7 @@ mod _ {A : Type 0} where
       → Reorders always_less (y ∷ list) (x ∷ set list i y)
   set_reorders [] _ _ _ found = absurd (grind only found)
   set_reorders (z ∷ rest) zero x y found =
-      ending_as (passes y z rest refl) (x ∷ y ∷ rest) (grind only found)
+      ending_as (passes y z rest refl) (x ∷ y ∷ rest) (choose_grind only found)
   set_reorders (z ∷ rest) (suc i) x y found =
       and_then (passes y z rest refl)
         (and_then (behind z _ _ (set_reorders rest i x y found)) (passes z x _ refl))
@@ -59,11 +59,11 @@ mod _ {A : Type 0} where
       → Reorders always_less list (set (set list i y) j x)
   swap_reorders [] _ _ _ _ _ _ = stays _
   swap_reorders (z ∷ rest) zero zero x _ is_x _ =
-      ending_as (stays (z ∷ rest)) (x ∷ rest) (grind only is_x)
+      ending_as (stays (z ∷ rest)) (x ∷ rest) (choose_grind only is_x)
   swap_reorders (z ∷ rest) zero (suc j) x y is_x is_y =
-      ending_as (set_reorders rest j y z is_y) (y ∷ set rest j x) (grind only is_x)
+      ending_as (set_reorders rest j y z is_y) (y ∷ set rest j x) (choose_grind only is_x)
   swap_reorders (z ∷ rest) (suc i) zero x y is_x is_y =
-      ending_as (set_reorders rest i x z is_x) (x ∷ set rest i y) (grind only is_y)
+      ending_as (set_reorders rest i x z is_x) (x ∷ set rest i y) (choose_grind only is_y)
   swap_reorders (z ∷ rest) (suc i) (suc j) x y is_x is_y =
       behind z _ _ (swap_reorders rest i j x y is_x is_y)
 

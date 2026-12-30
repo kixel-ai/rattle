@@ -23,72 +23,72 @@ collections-vec_deque-from_vec-invariant_of-result _ known = grind (on_positions
 
 pub collections-vec_deque-from_vec-returns : needs.collections-vec_deque-from_vec-returns-goal
 collections-vec_deque-from_vec-returns _ known =
-    determines _ _ _ _ (grind on_positions) λ i below. grind on_positions
+    determines _ _ _ _ (grind on_positions) λ i below. choose_grind on_positions
 
 pub collections-vec_deque-impl-Clone-for-VecDeque-T-clone-returns :
     needs.collections-vec_deque-impl-Clone-for-VecDeque-T-clone-returns-goal
 collections-vec_deque-impl-Clone-for-VecDeque-T-clone-returns g known =
     let front = known.extend_from_slice.ensures.value in
     let back = known.extend_from_slice-2.ensures.value in
-    grind (append-clones g.T-Clone.is_clone _ front.0 _ back.0 front.1 back.1)
+    choose_grind (append-clones g.T-Clone.is_clone _ front.0 _ back.0 front.1 back.1)
 
 pub collections-vec_deque-impl-VecDeque-T-pop_back-returns-clause-rest :
     needs.collections-vec_deque-impl-VecDeque-T-pop_back-returns-clause-rest-goal
 collections-vec_deque-impl-VecDeque-T-pop_back-returns-clause-rest _ known =
-    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind on_rings)
+    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. choose_grind on_rings)
 
 pub collections-vec_deque-impl-VecDeque-T-pop_front-returns-clause-rest :
     needs.collections-vec_deque-impl-VecDeque-T-pop_front-returns-clause-rest-goal
 collections-vec_deque-impl-VecDeque-T-pop_front-returns-clause-rest _ known =
-    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind on_rings)
+    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. choose_grind on_rings)
 
 pub collections-vec_deque-editing-impl-VecDeque-T-skip_front-returns :
     needs.collections-vec_deque-editing-impl-VecDeque-T-skip_front-returns-goal
 collections-vec_deque-editing-impl-VecDeque-T-skip_front-returns _ known =
-    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind on_rings)
+    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. choose_grind on_rings)
 
 pub collections-vec_deque-impl-VecDeque-T-push_back-returns :
     needs.collections-vec_deque-impl-VecDeque-T-push_back-returns-goal
 collections-vec_deque-impl-VecDeque-T-push_back-returns _ known =
-    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind on_rings)
+    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. choose_grind on_rings)
 
 pub collections-vec_deque-impl-VecDeque-T-push_front-returns :
     needs.collections-vec_deque-impl-VecDeque-T-push_front-returns-goal
 collections-vec_deque-impl-VecDeque-T-push_front-returns _ known =
     let room = known.make_room.ensures in
-    grind_qf (pushed_front _ _ known.fields_of-self.len known.args.value room.fits room.full)
+    choose_grind_qf (pushed_front _ _ known.fields_of-self.len known.args.value room.fits room.full)
 
 pub collections-vec_deque-impl-VecDeque-T-truncate-returns :
     needs.collections-vec_deque-impl-VecDeque-T-truncate-returns-goal
 collections-vec_deque-impl-VecDeque-T-truncate-returns _ known =
-    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind on_rings)
+    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. choose_grind on_rings)
 
 pub collections-vec_deque-capacity-move_to-returns-clause-same :
     needs.collections-vec_deque-capacity-move_to-returns-clause-same-goal
 collections-vec_deque-capacity-move_to-returns-clause-same _ known =
-    determines _ _ _ _ (grind on_rings) λ i below. grind on_rings
+    determines _ _ _ _ (grind on_rings) λ i below. choose_grind on_rings
 
 pub collections-vec_deque-editing-impl-VecDeque-T-append-returns-clause-gains :
     needs.collections-vec_deque-editing-impl-VecDeque-T-append-returns-clause-gains-goal
 collections-vec_deque-editing-impl-VecDeque-T-append-returns-clause-gains _ known =
-    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind on_rings)
+    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. choose_grind on_rings)
 
 pub collections-vec_deque-editing-impl-VecDeque-T-insert-returns :
     needs.collections-vec_deque-editing-impl-VecDeque-T-insert-returns-goal
 collections-vec_deque-editing-impl-VecDeque-T-insert-returns _ known =
-    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind on_rings)
+    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. choose_grind on_rings)
 
 pub collections-vec_deque-editing-impl-VecDeque-T-remove-returns-clause-rest :
     needs.collections-vec_deque-editing-impl-VecDeque-T-remove-returns-clause-rest-goal
 collections-vec_deque-editing-impl-VecDeque-T-remove-returns-clause-rest _ known =
-    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind on_rings)
+    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. choose_grind on_rings)
 
 pub collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-self :
     needs.collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-self-goal
 collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-self _ known =
     let it = known.fields_of-self in
     let kept = kept_before it.slots known.borrow-as_mut_slice-2.new it.head known.args.start 0
-      known.len.result grind grind in
+      known.len.result grind choose_grind in
     grind kept
 
 pub collections-vec_deque-editing-impl-VecDeque-T-split_off-returns-clause-kept :
@@ -96,35 +96,35 @@ pub collections-vec_deque-editing-impl-VecDeque-T-split_off-returns-clause-kept 
 collections-vec_deque-editing-impl-VecDeque-T-split_off-returns-clause-kept _ known =
     let it = known.fields_of-self in
     let kept = kept_before it.slots known.borrow-as_mut_slice-2.new it.head known.args.start 0
-      known.len.result grind grind in
-    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind (on_rings, kept i))
+      known.len.result grind choose_grind in
+    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. choose_grind (on_rings, kept i))
 
 pub collections-vec_deque-editing-impl-VecDeque-T-split_off-returns-clause-rest :
     needs.collections-vec_deque-editing-impl-VecDeque-T-split_off-returns-clause-rest-goal
 collections-vec_deque-editing-impl-VecDeque-T-split_off-returns-clause-rest _ known =
-    determines _ _ _ _ (grind on_rings) λ i below. grind on_rings
+    determines _ _ _ _ (grind on_rings) λ i below. choose_grind on_rings
 
 pub collections-vec_deque-editing-open_gap-returns-clause-after :
     needs.collections-vec_deque-editing-open_gap-returns-clause-after-goal
 collections-vec_deque-editing-open_gap-returns-clause-after _ known =
     let it = known.args in
-    grind (opened_front it.slots.old it.slots.new it.head it.index it.len grind grind grind).1
+    choose_grind (opened_front it.slots.old it.slots.new it.head it.index it.len grind choose_grind choose_grind).1
 
 pub collections-vec_deque-editing-open_gap-returns-clause-before :
     needs.collections-vec_deque-editing-open_gap-returns-clause-before-goal
 collections-vec_deque-editing-open_gap-returns-clause-before _ known =
     let it = known.args in
-    grind (opened_front it.slots.old it.slots.new it.head it.index it.len grind grind grind).0
+    choose_grind (opened_front it.slots.old it.slots.new it.head it.index it.len grind choose_grind choose_grind).0
 
 pub collections-vec_deque-editing-turn-returns-clause-full :
     needs.collections-vec_deque-editing-turn-returns-clause-full-goal
 collections-vec_deque-editing-turn-returns-clause-full _ known =
     let it = known.args in
-    grind (turned_back it.slots.old it.slots.new it.head it.len it.count grind known.requires.full grind grind)
+    grind (turned_back it.slots.old it.slots.new it.head it.len it.count grind known.requires.full choose_grind choose_grind)
 
 pub collections-vec_deque-ring-halves-returns : needs.collections-vec_deque-ring-halves-returns-goal
 collections-vec_deque-ring-halves-returns _ known =
-    sym (determines _ _ _ _ (grind on_positions) λ i below. grind on_positions)
+    sym (determines _ _ _ _ (grind on_positions) λ i below. choose_grind on_positions)
 
 pub collections-vec_deque-ring-halves-values-back-requires :
     needs.collections-vec_deque-ring-halves-values-back-requires-goal
@@ -146,7 +146,7 @@ collections-vec_deque-ring-halves_mut-returns-clause-full _ known =
     let slots = known.args.slots in
     let refilled = halves_refilled slots.old known.args.head known.values_mut-front.result.new
       known.values_mut-back.result.new (grind by_index) in
-    by_any_head slots.old slots.new grind (grind (lengths, refilled))
+    by_any_head slots.old slots.new grind (choose_grind (lengths, refilled))
 
 pub collections-vec_deque-ring-halves_mut-values_mut-back-requires :
     needs.collections-vec_deque-ring-halves_mut-values_mut-back-requires-goal
@@ -171,7 +171,7 @@ collections-vec_deque-ring-move_down-loop-moved-preserved _ known =
     let piece = known.least-piece.result in
     let from = it.from + known.loop-moved.moved in
     let to = it.to + known.loop-moved.moved in
-    grind (
+    choose_grind (
       gains old new it.head it.head from to _ _ piece (grind positions) known.move_within.ensures.gains,
       keeps old new it.head from to _ _ piece (grind positions) known.move_within.ensures.keeps)
 
@@ -184,7 +184,7 @@ collections-vec_deque-ring-move_in-loop-moved-preserved _ known =
     let piece = known.least-piece.result in
     let moves = known.move_piece.ensures in
     let to = it.to + now.moved in
-    grind (
+    choose_grind (
       gains now.other new it.other_head it.head now.moved to _ _ piece (grind positions) moves.gains,
       keeps now.slots new it.head to to known.position-target.result _ piece (grind positions)
         (λ at outside _. moves.keeps at outside),
@@ -200,7 +200,7 @@ collections-vec_deque-ring-move_up-loop-left-preserved _ known =
     let piece = known.least-piece.result in
     let from = it.from + known.left.result in
     let to = it.to + known.left.result in
-    grind (
+    choose_grind (
       gains old new it.head it.head from to _ _ piece (grind positions) known.move_within.ensures.gains,
       keeps old new it.head from to _ _ piece (grind positions) known.move_within.ensures.keeps)
 
@@ -242,11 +242,11 @@ collections-vec_deque-ring-to_start-returns-then-head-eq0-clause-full _ known =
 pub collections-vec_deque-extending-impl-VecDeque-T-2-try_push_back-returns :
     needs.collections-vec_deque-extending-impl-VecDeque-T-2-try_push_back-returns-goal
 collections-vec_deque-extending-impl-VecDeque-T-2-try_push_back-returns _ it =
-    inl (refl, it.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind on_rings))
+    inl (refl, it.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. choose_grind on_rings))
 
 pub collections-vec_deque-extending-impl-VecDeque-T-2-try_push_front-returns :
     needs.collections-vec_deque-extending-impl-VecDeque-T-2-try_push_front-returns-goal
 collections-vec_deque-extending-impl-VecDeque-T-2-try_push_front-returns _ it =
     let before = it.fields_of-self in
-    inl (refl, grind_qf (pushed_front before.slots before.head before.len it.args.value
+    inl (refl, choose_grind_qf (pushed_front before.slots before.head before.len it.args.value
         grind it.invariant_of-self.full))

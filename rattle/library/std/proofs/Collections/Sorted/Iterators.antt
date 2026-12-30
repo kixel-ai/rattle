@@ -77,13 +77,13 @@ collections-btree_map-iter-impl-Iterator-for-Iter-a-K-V-count-returns _ it =
 pub collections-btree_map-iter-impl-Iterator-for-Iter-a-K-V-last-returns-in_err-entry :
     needs.collections-btree_map-iter-impl-Iterator-for-Iter-a-K-V-last-returns-in_err-entry-goal
 collections-btree_map-iter-impl-Iterator-for-Iter-a-K-V-last-returns-in_err-entry _ it =
-    is_over both_now (λ x. (record { now = x.0 }, record { now = x.1 })) (λ _. refl) it.args.self! grind
+    is_over both_now (λ x. (record { now = x.0 }, record { now = x.1 })) (λ _. refl) it.args.self! choose_grind
 
 pub collections-btree_map-iter-impl-Iterator-for-Iter-a-K-V-last-returns :
     needs.collections-btree_map-iter-impl-Iterator-for-Iter-a-K-V-last-returns-goal
 collections-btree_map-iter-impl-Iterator-for-Iter-a-K-V-last-returns _ it =
     ends_with both_now (λ x. (record { now = x.0 }, record { now = x.1 })) (λ _. refl) it.args.self!
-      it.borrow-next_back.new _ (grind (lengths, map-append))
+      it.borrow-next_back.new _ (choose_grind (lengths, map-append))
 
 pub collections-btree_map-iter-impl-Iterator-for-Keys-a-K-V-count-returns :
     needs.collections-btree_map-iter-impl-Iterator-for-Keys-a-K-V-count-returns-goal
@@ -94,13 +94,13 @@ collections-btree_map-iter-impl-Iterator-for-Keys-a-K-V-count-returns g it =
 pub collections-btree_map-iter-impl-Iterator-for-Keys-a-K-V-last-returns-in_err-entry :
     needs.collections-btree_map-iter-impl-Iterator-for-Keys-a-K-V-last-returns-in_err-entry-goal
 collections-btree_map-iter-impl-Iterator-for-Keys-a-K-V-last-returns-in_err-entry g it =
-    is_over (λ (x : RefValue g.K.Value). x.now) (λ x. record { now = x }) (λ _. refl) it.args.self! grind
+    is_over (λ (x : RefValue g.K.Value). x.now) (λ x. record { now = x }) (λ _. refl) it.args.self! choose_grind
 
 pub collections-btree_map-iter-impl-Iterator-for-Keys-a-K-V-last-returns :
     needs.collections-btree_map-iter-impl-Iterator-for-Keys-a-K-V-last-returns-goal
 collections-btree_map-iter-impl-Iterator-for-Keys-a-K-V-last-returns g it =
     ends_with (λ (x : RefValue g.K.Value). x.now) (λ x. record { now = x }) (λ _. refl) it.args.self!
-      (keys it.borrow-next_back.new) _ (grind (lengths, map-append))
+      (keys it.borrow-next_back.new) _ (choose_grind (lengths, map-append))
 
 pub collections-btree_map-iter-impl-Iterator-for-Values-a-K-V-count-returns :
     needs.collections-btree_map-iter-impl-Iterator-for-Values-a-K-V-count-returns-goal
@@ -111,13 +111,13 @@ collections-btree_map-iter-impl-Iterator-for-Values-a-K-V-count-returns g it =
 pub collections-btree_map-iter-impl-Iterator-for-Values-a-K-V-last-returns-in_err-entry :
     needs.collections-btree_map-iter-impl-Iterator-for-Values-a-K-V-last-returns-in_err-entry-goal
 collections-btree_map-iter-impl-Iterator-for-Values-a-K-V-last-returns-in_err-entry g it =
-    is_over (λ (x : RefValue g.V.Value). x.now) (λ x. record { now = x }) (λ _. refl) it.args.self! grind
+    is_over (λ (x : RefValue g.V.Value). x.now) (λ x. record { now = x }) (λ _. refl) it.args.self! choose_grind
 
 pub collections-btree_map-iter-impl-Iterator-for-Values-a-K-V-last-returns :
     needs.collections-btree_map-iter-impl-Iterator-for-Values-a-K-V-last-returns-goal
 collections-btree_map-iter-impl-Iterator-for-Values-a-K-V-last-returns g it =
     ends_with (λ (x : RefValue g.V.Value). x.now) (λ x. record { now = x }) (λ _. refl) it.args.self!
-      (values it.borrow-next_back.new) _ (grind (lengths, map-append))
+      (values it.borrow-next_back.new) _ (choose_grind (lengths, map-append))
 
 pub collections-btree_map-iter-impl-Iterator-for-Range-a-K-V-last-returns :
     needs.collections-btree_map-iter-impl-Iterator-for-Range-a-K-V-last-returns-goal
@@ -134,12 +134,12 @@ collections-btree_set-impl-Iterator-for-Range-a-K-last-returns g it =
 pub collections-btree_set-impl-DoubleEndedIterator-for-Range-a-K-next_back-returns :
     needs.collections-btree_set-impl-DoubleEndedIterator-for-Range-a-K-next_back-returns-goal
 collections-btree_set-impl-DoubleEndedIterator-for-Range-a-K-next_back-returns _ it =
-    record { lower = grind map-append }
+    record { lower = choose_grind map-append }
 
 pub collections-btree_set-impl-DoubleEndedIterator-for-IntoIter-K-next_back-returns :
     needs.collections-btree_set-impl-DoubleEndedIterator-for-IntoIter-K-next_back-returns-goal
 collections-btree_set-impl-DoubleEndedIterator-for-IntoIter-K-next_back-returns _ it =
-    record { lower = grind (lengths, map-append) }
+    record { lower = choose_grind (lengths, map-append) }
 
 -- ---- Ranges
 
@@ -162,7 +162,7 @@ collections-btree_map-key_range-impl-RawMap-K-V-gaps_of-returns-then-len-eq0 g i
 pub collections-btree_map-leaves-impl-RawMap-K-V-only_leaf-returns :
     needs.collections-btree_map-leaves-impl-RawMap-K-V-only_leaf-returns-goal
 collections-btree_map-leaves-impl-RawMap-K-V-only_leaf-returns _ it =
-    grind (in_leaf it.fields_of-self-root.entries it.fields_of-self-root.children)
+    choose_grind (in_leaf it.fields_of-self-root.entries it.fields_of-self-root.children)
 
 pub collections-btree_map-impl-PartialEq-for-BTreeMap-K-V-eq-returns-then-len-len :
     needs.collections-btree_map-impl-PartialEq-for-BTreeMap-K-V-eq-returns-then-len-len-goal

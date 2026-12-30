@@ -173,8 +173,8 @@ sides : (f : Format) (bits : ℕ)
     → bits < 2 * top f
     → bits % top f < top f
       × ((leb (top f) bits ≡ false) × (bits % top f ≡ bits) ⊎ (leb (top f) bits ≡ true) × (top f + bits % top f ≡ bits))
-sides binary32 bits most = grind only most
-sides binary64 bits most = grind only most
+sides binary32 bits most = choose_grind only most
+sides binary64 bits most = choose_grind only most
 
 mod _ (f : Format) (x : Float) (size : ℕ) (has : HasSize f x size) where
   by_size : with_sign (is_sign_negative x) (of_bits f size) ≡ x

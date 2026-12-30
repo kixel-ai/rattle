@@ -46,8 +46,8 @@ mod _ {K V : Type 0} where
           entry = entry;
           is_at = refl;
           passes = e;
-          is_value = grind only e;
-          is_key = grind only e;
+          is_value = choose_grind only e;
+          is_key = choose_grind only e;
         }))
         λ e. elim (search test rest) [
           | inl it ↦ inl (record {
@@ -55,10 +55,10 @@ mod _ {K V : Type 0} where
             entry = it.entry;
             is_at = it.is_at;
             passes = it.passes;
-            is_value = grind only (e, it.is_value);
-            is_key = grind only (e, it.is_key);
+            is_value = choose_grind only (e, it.is_value);
+            is_key = choose_grind only (e, it.is_key);
           })
-          | inr it ↦ inr (grind only (e, it.0), lacks_too e it.1)
+          | inr it ↦ inr (choose_grind only (e, it.0), lacks_too e it.1)
         ]
     where
       lacks_too : test entry.0 ≡ false → Lacks test rest → Lacks test (entry ∷ rest)
@@ -76,7 +76,7 @@ mod _ {K V : Type 0} where
       → (entries : List (K × V)) → value_of one entries ≡ value_of other entries
   same_value _ _ _ [] = refl
   same_value one other each (entry ∷ rest) =
-      grind only (each entry.0, same_value one other each rest)
+      choose_grind only (each entry.0, same_value one other each rest)
 
   pub no_key : (test : K → Bool) (entries : List (K × V))
       → value_of test entries ≡ none
@@ -84,7 +84,7 @@ mod _ {K V : Type 0} where
   no_key _ [] _ = refl
   no_key test (entry ∷ rest) e =
       by_bool (test entry.0) (λ passes. absurd (grind only (passes, e)))
-        λ fails. grind only (fails, no_key test rest (grind only (fails, e)))
+        λ fails. choose_grind only (fails, no_key test rest (choose_grind only (fails, e)))
 
   no_value : (test : K → Bool) (entries : List (K × V))
       → key_of test entries ≡ none
@@ -92,7 +92,7 @@ mod _ {K V : Type 0} where
   no_value _ [] _ = refl
   no_value test (entry ∷ rest) e =
       by_bool (test entry.0) (λ passes. absurd (grind only (passes, e)))
-        λ fails. grind only (fails, no_value test rest (grind only (fails, e)))
+        λ fails. choose_grind only (fails, no_value test rest (choose_grind only (fails, e)))
 
   has_value : (test : K → Bool) (entries : List (K × V)) (stored : K)
       → key_of test entries ≡ some stored
@@ -100,7 +100,7 @@ mod _ {K V : Type 0} where
   has_value _ [] _ e = absurd (grind only e)
   has_value test (entry ∷ rest) stored e =
       by_bool (test entry.0) (λ passes. grind only passes)
-        λ fails. grind only (fails, has_value test rest stored (grind only (fails, e)))
+        λ fails. grind only (fails, has_value test rest stored (choose_grind only (fails, e)))
 
 mod _ {K V : Type 0} {eq : K → K → Bool} (keys : IsEquivalence eq) (same : V → V → Bool) where
   mod _ (values : IsPartialEquivalence same) where
@@ -198,8 +198,8 @@ mod _ {K V : Type 0} (eq : K → K → Bool) where
         by_bool (eq other key)
           (λ same.
             let alike = same_value (eq other) (eq key) (λ it. laws.congr other key it same) (entries old) in
-            grind only (same, stores (sym alike ∙ absent) other same))
-          λ differs. grind only (differs, e, keys other (grind only (differs, members other)));
+            choose_grind only (same, stores (sym alike ∙ absent) other same))
+          λ differs. choose_grind only (differs, e, keys other (grind only (differs, members other)));
   }
 
   mod _ {A : Type 0} (key : A → K) (adds : Map K V → A → Map K V → Type 0)
@@ -207,7 +207,7 @@ mod _ {K V : Type 0} (eq : K → K → Bool) where
     all_keep : (old : Map K V) (xs : List A) (new : Map K V)
         → Takes (AlwaysTakes adds) old xs new
         → KeepsStored eq old new
-    all_keep _ [] _ same = λ other stored e. grind only (same, e)
+    all_keep _ [] _ same = λ other stored e. choose_grind only (same, e)
     all_keep old (x ∷ xs) new (next, step, others) = λ other stored e.
         all_keep next xs new others other stored ((each old x next step.0).keeps other stored e)
 
@@ -216,12 +216,12 @@ mod _ {K V : Type 0} (eq : K → K → Bool) where
         → (other : K)
         → lookup_key old (eq other) ≡ none
         → lookup_key new (eq other) ≡ first_key key (eq other) xs
-    first_stays _ [] _ same _ e = grind only (same, e)
+    first_stays _ [] _ same _ e = choose_grind only (same, e)
     first_stays old (x ∷ xs) new (next, step, others) other e =
         let added = (each old x next step.0).adds other e in
         by_bool (eq other (key x))
-          (λ same. grind only (same, all_keep next xs new others other (key x) (grind only (same, added))))
-          λ differs. grind only (differs, first_stays next xs new others other (grind only (differs, added)))
+          (λ same. choose_grind only (same, all_keep next xs new others other (key x) (choose_grind only (same, added))))
+          λ differs. choose_grind only (differs, first_stays next xs new others other (choose_grind only (differs, added)))
 
     collects_first_keys {ℓ} : {S : Type 0} (steps : Steps {ℓ} S A) (source : S) (result : Map K V)
         → Collects (AlwaysTakes adds) steps StartsEmpty source result
@@ -230,7 +230,7 @@ mod _ {K V : Type 0} (eq : K → K → Bool) where
     collects_first_keys _ _ _ (inl (_, never, _)) = absurd (grind only never)
     collects_first_keys steps source _
         (inr (_, _, so_far, (start, xs, (empty, is, is_empty), yields, takes), inl ended)) =
-        let none_yet : entries start ≡ [] = grind only (is, is_empty.0) in
+        let none_yet : entries start ≡ [] = choose_grind only (is, is_empty.0) in
         (xs, then_drains steps source xs yields ended.0, λ other.
           ap (λ it. lookup_key it (eq other)) ended.1
           ∙ first_stays start xs so_far takes other (ap (key_of (eq other)) none_yet))

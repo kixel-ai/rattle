@@ -40,9 +40,9 @@ mod _ {A : Type 0} where
   step (_ ∷ s) (suc a) (suc b) h = step s a b omega
 
   split : (s : List (Option A)) (n a b c : ℕ) → a + n ≡ b → b ≤ c → run s a c ≡ run s a b ++ run s b c
-  split s zero a b c e h = grind (run_empty s a b omega)
+  split s zero a b c e h = choose_grind (run_empty s a b omega)
   split s (suc n) a b c e h =
-      grind (append_assoc, step s a c omega, step s a b omega, split s n (suc a) b c omega h)
+      choose_grind (append_assoc, step s a c omega, step s a b omega, split s n (suc a) b c omega h)
 
   pub run_split : (s : List (Option A)) (a b c : ℕ) → a ≤ b → b ≤ c → run s a c ≡ run s a b ++ run s b c
   run_split s a b c h = split s (b - a) a b c omega
@@ -96,14 +96,14 @@ mod _ {A : Type 0} where
       → get_elem? s a ≡ some (some x)
       → a < b
       → run s a b ≡ x ∷ run s (a + 1) b
-  run_first s a b x found h = grind (step s a b h)
+  run_first s a b x found h = choose_grind (step s a b h)
 
   pub run_last : (s : List (Option A)) (a i b : ℕ) (x : A)
       → get_elem? s i ≡ some (some x)
       → a ≤ i
       → b ≡ i + 1
       → run s a b ≡ run s a i ++ [ x ]
-  run_last s a i b x found p q = grind (around s a i b p omega, run_empty s (suc i) b omega)
+  run_last s a i b x found p q = choose_grind (around s a i b p omega, run_empty s (suc i) b omega)
 
   pub run_hole : (s : List (Option A)) (a i b : ℕ)
       → get_elem? s i ≡ some none

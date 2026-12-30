@@ -25,13 +25,13 @@ from std.Path use refl, ◌≡◌
 
 pub parser-expressions-after_primary-returns : goal.parser-expressions-after_primary-returns-goal
 parser-expressions-after_primary-returns known =
-    (grind_qf
+    (choose_grind_qf
         (repeat_down MAX_FILE_BYTES (non at_suffix) (suffix known.args.start.stack_len)
             (state_of known.args.parser.old),
           repeat_down MAX_FILE_BYTES (non (at_operator known.args.lowest))
             (operator known.args.start.stack_len known.args.structs)
             (state_of known.args.parser.old)),
-      grind)
+      choose_grind)
 
 end_is_no_operator : precedence End ≡ 0
 unfolding precedence same_kind
@@ -45,55 +45,55 @@ parser-expressions-at_operator-returns-clause-text known =
 pub parser-expressions-binary-returns : goal.parser-expressions-binary-returns-goal
 unfolding nested_rule unary
 parser-expressions-binary-returns known =
-    (grind_qf (
+    (choose_grind_qf (
         unlimited_unfolds (Nested.binary known.args.lowest known.args.structs)
           (state_of known.args.parser.old)),
-      grind)
+      choose_grind)
 
 pub parser-expressions-borrow-returns : goal.parser-expressions-borrow-returns-goal
 unfolding borrow
-parser-expressions-borrow-returns known = (grind_qf, grind)
+parser-expressions-borrow-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-expressions-condition-returns : goal.parser-expressions-condition-returns-goal
 unfolding condition
-parser-expressions-condition-returns known = (grind_qf, grind)
+parser-expressions-condition-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-expressions-expression-returns : goal.parser-expressions-expression-returns-goal
 unfolding expression
-parser-expressions-expression-returns known = (grind_qf, grind)
+parser-expressions-expression-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-expressions-expression_list-returns :
     goal.parser-expressions-expression_list-returns-goal
 unfolding expression_list
-parser-expressions-expression_list-returns known = (grind_qf, grind)
+parser-expressions-expression_list-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-expressions-expressions-returns : goal.parser-expressions-expressions-returns-goal
 parser-expressions-expressions-returns known =
-    (grind_qf (
+    (choose_grind_qf (
         repeat_down known.args.limit (at_list_end known.args.closer)
           (expression >> comma known.args.closer) (state_of known.args.parser.old)),
-      grind)
+      choose_grind)
 
 pub parser-expressions-member-returns : goal.parser-expressions-member-returns-goal
 unfolding member segment name keep keep_bytes second_is segment_arguments token
 parser-expressions-member-returns known = elim known.if-eat.branch [
-  | inl way ↦ (grind_qf, grind)
+  | inl way ↦ (choose_grind_qf, choose_grind)
   | inr way ↦ elim way.if-at.branch [
-    | inl way_2 ↦ (grind_qf, grind)
+    | inl way_2 ↦ (choose_grind_qf, choose_grind)
     | inr way_2 ↦ elim way_2.if-at-else-at.branch [
       | inl way_3 ↦ elim way_3.if-at-then-at.branch [
-        | inl way_4 ↦ (grind_qf, grind)
+        | inl way_4 ↦ (choose_grind_qf, choose_grind)
         | inr way_4 ↦ elim way_4.if-at-else-at-2.branch [
-          | inl way_5 ↦ (grind_qf steps 10000000, grind)
-          | inr way_5 ↦ (grind_qf, grind)
+          | inl way_5 ↦ (choose_grind_qf steps 10000000, choose_grind)
+          | inr way_5 ↦ (choose_grind_qf, choose_grind)
         ]
       ]
       | inr way_3 ↦ elim way_3.after-if-second_is.branch [
         | inl way_4 ↦ elim way_4.after-if-second_is-else-at.branch [
-          | inl way_5 ↦ (grind_qf, grind)
-          | inr way_5 ↦ (grind_qf, grind)
+          | inl way_5 ↦ (choose_grind_qf, choose_grind)
+          | inr way_5 ↦ (choose_grind_qf, choose_grind)
         ]
-        | inr way_4 ↦ (grind_qf, grind)
+        | inr way_4 ↦ (choose_grind_qf, choose_grind)
       ]
     ]
   ]
@@ -101,49 +101,49 @@ parser-expressions-member-returns known = elim known.if-eat.branch [
 
 pub parser-expressions-no_suffix-returns : goal.parser-expressions-no_suffix-returns-goal
 unfolding no_suffix
-parser-expressions-no_suffix-returns known = (grind_qf, grind)
+parser-expressions-no_suffix-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-expressions-operator-returns-then-level-ge12 :
     goal.parser-expressions-operator-returns-then-level-ge12-goal
 unfolding operator
-parser-expressions-operator-returns-then-level-ge12 known = (grind_qf, grind)
+parser-expressions-operator-returns-then-level-ge12 known = (choose_grind_qf, choose_grind)
 
 pub parser-expressions-operator-returns-then-level-eq2 :
     goal.parser-expressions-operator-returns-then-level-eq2-goal
 unfolding operator
-parser-expressions-operator-returns-then-level-eq2 known = (grind_qf, grind)
+parser-expressions-operator-returns-then-level-eq2 known = (choose_grind_qf, choose_grind)
 
 pub parser-expressions-operator-returns : goal.parser-expressions-operator-returns-goal
 unfolding operator
-parser-expressions-operator-returns known = (grind_qf, grind)
+parser-expressions-operator-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-expressions-operators-returns : goal.parser-expressions-operators-returns-goal
 parser-expressions-operators-returns known =
-    (grind_qf (
+    (choose_grind_qf (
         repeat_down known.args.limit (non (at_operator known.args.lowest))
           (operator known.args.start.stack_len known.args.structs)
           (state_of known.args.parser.old)),
-      grind)
+      choose_grind)
 
 pub parser-expressions-optional_operand-returns :
     goal.parser-expressions-optional_operand-returns-goal
 unfolding optional_operand
-parser-expressions-optional_operand-returns known = (grind_qf, grind)
+parser-expressions-optional_operand-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-expressions-range-returns : goal.parser-expressions-range-returns-goal
 unfolding range
-parser-expressions-range-returns known = (grind_qf, grind)
+parser-expressions-range-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-expressions-suffix-returns : goal.parser-expressions-suffix-returns-goal
 unfolding suffix
-parser-expressions-suffix-returns known = (grind_qf, grind)
+parser-expressions-suffix-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-expressions-suffixes-returns : goal.parser-expressions-suffixes-returns-goal
 parser-expressions-suffixes-returns known =
-    (grind_qf (
+    (choose_grind_qf (
         repeat_down known.args.limit (non at_suffix) (suffix known.args.start.stack_len)
           (state_of known.args.parser.old)),
-      grind)
+      choose_grind)
 
 pub parser-expressions-unary-range-requires-clause-text :
     goal.parser-expressions-unary-range-requires-clause-text-goal
@@ -153,4 +153,4 @@ parser-expressions-unary-range-requires-clause-text known =
 
 pub parser-expressions-unary-returns : goal.parser-expressions-unary-returns-goal
 unfolding unary
-parser-expressions-unary-returns known = (grind_qf, grind)
+parser-expressions-unary-returns known = (choose_grind_qf, choose_grind)

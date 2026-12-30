@@ -148,7 +148,7 @@ fails_within : {A B : Type 0} (each : A → Option B) (front : List A) (it : A) 
     → traverse each (front ++ it ∷ back) ≡ none
 fails_within _ [] _ _ fails = rw fails
 fails_within each (first ∷ front) it back fails =
-    rw (fails_within each front it back fails) grind_qf
+    rw (fails_within each front it back fails) choose_grind_qf
 
 holds_within : {A : Type 0} (P : A → Type 0) (front : List A) (it : A) (back : List A)
     → P it

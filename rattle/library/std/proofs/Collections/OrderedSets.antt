@@ -265,14 +265,14 @@ collections-btree_set-impl-BTreeSet-K-2-is_disjoint-returns g it =
     let ends =
       is_empty g.K-Ord.total intersection it.args.self.now it.args.other.now it.intersection.result it.borrow-next.new
         it.next.result it.intersection.ensures.picks it.next.ensures.value.lower in
-    (λ yes key found. grind only (found, ends.0 (grind only (yes, it.is_none.ensures.value)) key),
+    (λ yes key found. grind only (found, ends.0 (choose_grind only (yes, it.is_none.ensures.value)) key),
       λ apart. grind only (it.is_none.ensures.value, ends.1 λ key. grind only (apart key)))
 
 pub collections-set_operations-impl-Merged-a-K-into_set-loop-key-preserved :
     needs.collections-set_operations-impl-Merged-a-K-into_set-loop-key-preserved-goal
 collections-set_operations-impl-Merged-a-K-into_set-loop-key-preserved g it exact =
     let step = (rw it.in-Some.is at it.next.ensures.value.lower).1 in
-    grind only (it.loop-key.invariant exact, ap as_entries step, exact _ _ it.clone.ensures.value, it.push.ensures.value,
+    choose_grind only (it.loop-key.invariant exact, ap as_entries step, exact _ _ it.clone.ensures.value, it.push.ensures.value,
       append_assoc it.loop-key.entries [ (it.clone.result, tt) ] (as_entries (picked g.K-Ord.cmp it.borrow-next.new)))
 
 pub collections-set_operations-impl-Merged-a-K-into_set-returns :
@@ -281,5 +281,5 @@ collections-set_operations-impl-Merged-a-K-into_set-returns g it exact key =
     let all = picked g.K-Ord.cmp it.args.self in
     let ended = (rw it.in-None.is at it.next.ensures.value.lower).0 in
     let same : it.loop-key.entries ≡ as_entries all =
-      grind only (it.loop-key.invariant exact, ap as_entries ended, append-nil it.loop-key.entries) in
+      choose_grind only (it.loop-key.invariant exact, ap as_entries ended, append-nil it.loop-key.entries) in
     ap is_some (rw same at it.from_entries.ensures.holds key).1 ∙ has_listed g.K-Ord.cmp key all

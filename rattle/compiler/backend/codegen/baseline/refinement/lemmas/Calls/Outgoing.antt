@@ -325,7 +325,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       let frame = with_scratch ready.frame well_formed new λ a.
         by_test (leb address a && ltb a (address + 8))
           (λ inside. inr (is_scratch a (grind_qf only inside)))
-          λ outside. inl (changes.keeps a (grind_qf only outside)) in
+          λ outside. inl (changes.keeps a (choose_grind_qf only outside)) in
       go code tt
         (λ a low high. grind_qf only (
           is_unreachable ready.frame well_formed a (

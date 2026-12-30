@@ -35,7 +35,7 @@ mod _ {A : Type 0} where
   pub to_slice_get : (list : List A) (index : ℕ) {item : A}
       → get_elem? list index ≡ some item
       → slice_get list index ≡ Some item
-  to_slice_get list index found = grind_qf (as_slice_get list index)
+  to_slice_get list index found = choose_grind_qf (as_slice_get list index)
 
   pub item_exists : (list : List A) (index : ℕ)
       → index < length list
@@ -104,7 +104,7 @@ mod _ {A : Type 0} where
       → last_best score (a ∷ b ∷ rest) ≡ last_best score (later_best score a b ∷ rest)
   last_best_pair score a b rest = elim (split_option (last_best score rest)) [
     | inl missing ↦ rw missing
-    | inr (best, found) ↦ rw found grind_qf
+    | inr (best, found) ↦ rw found choose_grind_qf
   ]
 
   -- The first `count` items have each been changed as `R` says, and the rest are as they were.

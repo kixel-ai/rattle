@@ -47,9 +47,9 @@ read_variant_lem : {A : Type 0} (variants : List (Format A)) (first i tag : ℕ)
     → (get_or variants i fail).read input ≡ read_variant variants first tag input
 unfolding fail
 read_variant_lem [] first i tag input is_tag = refl
-read_variant_lem (variant ∷ others) first zero tag input is_tag = grind
+read_variant_lem (variant ∷ others) first zero tag input is_tag = choose_grind
 read_variant_lem (variant ∷ others) first (suc i) tag input is_tag =
-    grind (read_variant_lem others (first + 1) i tag input omega)
+    choose_grind (read_variant_lem others (first + 1) i tag input omega)
 
 pub read-one_of : {A : Type 0} (variants : List (Format A)) (input rest : Bytes) (tag : ℕ)
     → (little_endian w8).read input ≡ Some (tag, rest)
@@ -81,7 +81,7 @@ mod _ {A : Type 0} {old new : Bytes} where
   unfolding return
   Writes-return a same unchanged = record {
     appends = λ file starts. grind;
-    reads_back = λ file starts. grind;
+    reads_back = λ file starts. choose_grind;
   }
 
   pub Writes-bind :

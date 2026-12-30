@@ -128,7 +128,7 @@ walk-lanes-from_row-returns known = elim known.if-first.branch [
   | inl way ↦ rw way.value-is (
       (way.note_broadcast.ensures.value.0,
         SpreadFrom.noted way.if-first.is way.note_broadcast.ensures.value.1))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub walk-lanes-grows-returns : goal.walk-lanes-grows-returns-goal
@@ -141,14 +141,14 @@ walk-lanes-middle_of-returns known = elim known.match-from.branch [
   | inl way ↦ elim way.match-to.branch [
     | inl way_2 ↦
         rw (way.value-is, way_2.value-is) (rw (way.in-W8.is, way_2.in-W32.is) GrowsFour.bytes)
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inl way) ↦ elim way.match-to-in-W16.branch [
     | inl way_2 ↦
         rw (way.value-is, way_2.value-is) (rw (way.in-W16.is, way_2.in-W64.is) GrowsFour.words)
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
-  | inr (inr way) ↦ grind_qf
+  | inr (inr way) ↦ choose_grind_qf
 ]
 
 pub walk-lanes-step-returns : goal.walk-lanes-step-returns-goal

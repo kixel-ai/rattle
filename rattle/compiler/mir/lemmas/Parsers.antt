@@ -162,7 +162,7 @@ pub Writes-raw : (packed : Raw) {old middle new : Bytes}
     → Writes raw packed old new
 unfolding raw
 Writes-raw packed {old} {middle} {new} count bytes =
-    let rest : Writes (raw_after (suc packed.count)) packed middle new = search writing in
+    let rest : Writes (raw_after (suc packed.count)) packed middle new = choose_search writing in
     Writes-bind raw_after count rest
 
 pub Writes-raw-empty : {old new : Bytes} → Writes byte 0 old new → Writes raw empty_raw old new
@@ -187,4 +187,4 @@ pub Writes-list : {A : Type 0} (element : Parser A) {packed : Raw} {xs : List A}
     → items element packed ≡ xs
     → Writes (list element) xs old new
 unfolding list
-Writes-list element writes same = search writing
+Writes-list element writes same = choose_search writing

@@ -298,11 +298,11 @@ scan-is_closer-returns known = grind_qf
 
 pub scan-decimal_end-loop-end-init : goal.scan-decimal_end-loop-end-init-goal
 unfolding decimal_end
-scan-decimal_end-loop-end-init known = grind_qf
+scan-decimal_end-loop-end-init known = choose_grind_qf
 
 pub scan-decimal_end-loop-end-preserved : goal.scan-decimal_end-loop-end-preserved-goal
 scan-decimal_end-loop-end-preserved known =
-    grind_qf (run_step is_decimal known.args.text.now known.loop-end.end,
+    choose_grind_qf (run_step is_decimal known.args.text.now known.loop-end.end,
       bridge.element_is known.args.text.now known.loop-end.end known.element-text.value 0
         known.element-text.is)
 
@@ -400,7 +400,7 @@ scan-skipped_len-returns known =
 
 pub scan-starts_raw_name-index-requires : goal.scan-starts_raw_name-index-requires-goal
 scan-starts_raw_name-index-requires known =
-    let text = known.args.text.now in grind (word_end_facts text 2, slice_index_past text 1)
+    let text = known.args.text.now in choose_grind (word_end_facts text 2, slice_index_past text 1)
 
 pub scan-starts_raw_name-returns : goal.scan-starts_raw_name-returns-goal
 unfolding starts_raw_name
@@ -513,7 +513,7 @@ scan-trivia_len-loop-len-preserved known =
     let len = known.loop-len.len in
     bridge.but known.len.result (
       simp (known.len.ensures.value, same_1)
-        (grind_qf (trivia_step text len, slice_index-drop text len,
+        (choose_grind_qf (trivia_step text len, slice_index-drop text len,
             take_of_length-le (drop len text) {i = length text - len}, length-drop len text),
           refl))
 
@@ -528,7 +528,7 @@ scan-unit_len-returns known =
 
 pub scan-wide_len-loop-end-init : goal.scan-wide_len-loop-end-init-goal
 unfolding wide_len
-scan-wide_len-loop-end-init known = grind_qf
+scan-wide_len-loop-end-init known = choose_grind_qf
 
 pub scan-wide_len-loop-end-preserved : goal.scan-wide_len-loop-end-preserved-goal
 unfolding is_wide
@@ -546,7 +546,7 @@ scan-wide_len-returns known = grind (usual, wide_step known.args.text.now known.
 
 pub scan-word_end-loop-end-init : goal.scan-word_end-loop-end-init-goal
 unfolding word_end
-scan-word_end-loop-end-init known = grind_qf
+scan-word_end-loop-end-init known = choose_grind_qf
 
 pub scan-word_end-loop-end-preserved : goal.scan-word_end-loop-end-preserved-goal
 scan-word_end-loop-end-preserved known =

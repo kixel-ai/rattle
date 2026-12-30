@@ -49,7 +49,7 @@ arrival-choose-returns generics known = elim known.after-if-is_virtual.branch [
                     ∙ way.if-is_virtual.is)
                   real;
         })
-  | inr way ↦ elim way.not-then-is_virtual.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inr way ↦ elim way.not-then-is_virtual.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
 ]
 
 pub arrival-holds-returns-clause-arrives : goal.arrival-holds-returns-clause-arrives-goal
@@ -123,15 +123,15 @@ arrival-is_met-returns known = elim known.match-e.branch [
                         grind_qf only way_2.if-is_vector-is_vector.is in
                       same)
                   ∙ way_2.is_vector-then-within.ensures.value))
-      | inr way_3 ↦ grind_qf
+      | inr way_3 ↦ choose_grind_qf
     ]
     | inr way_2 ↦ elim way_2.not-then-within.branch [
-      | inl way_3 ↦ grind_qf
-      | inr (inl way_3) ↦ grind_qf
-      | inr (inr (inl way_3)) ↦ grind_qf
+      | inl way_3 ↦ choose_grind_qf
+      | inr (inl way_3) ↦ choose_grind_qf
+      | inr (inr (inl way_3)) ↦ choose_grind_qf
       | inr (inr (inr way_3)) ↦ elim way_3.match-get.branch [
-        | inl way_4 ↦ grind_qf
-        | inr way_4 ↦ grind_qf
+        | inl way_4 ↦ choose_grind_qf
+        | inr way_4 ↦ choose_grind_qf
       ]
     ]
   ]
@@ -151,15 +151,15 @@ arrival-is_met-returns known = elim known.match-e.branch [
                             eq_of_eqb way_3.in-Const.value way.in-BeforeIs.value
                               let said = t in grind_qf))),
                 refl))
-      | inr way_3 ↦ grind_qf
+      | inr way_3 ↦ choose_grind_qf
     ]
     | inr way_2 ↦ elim way_2.not-then-within-in-BeforeIs.branch [
-      | inl way_3 ↦ grind_qf
+      | inl way_3 ↦ choose_grind_qf
       | inr way_3 ↦ elim way_3.match-get-then-within.branch [
-        | inl way_4 ↦ grind_qf
-        | inr way_4 ↦ grind_qf
+        | inl way_4 ↦ choose_grind_qf
+        | inr way_4 ↦ choose_grind_qf
       ]
     ]
   ]
-  | inr (inr way) ↦ grind_qf
+  | inr (inr way) ↦ choose_grind_qf
 ]

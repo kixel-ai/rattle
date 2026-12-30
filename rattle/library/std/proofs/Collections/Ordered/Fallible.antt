@@ -52,7 +52,7 @@ mod _ {A : Type 0} where
 
   set_itself : (list : List A) (i : ℕ) (x : A) → HasAt list i x → set list i x ≡ list
   set_itself [] _ _ at = absurd (grind only at)
-  set_itself (_ ∷ _) zero _ at = grind only at
+  set_itself (_ ∷ _) zero _ at = choose_grind only at
   set_itself (first ∷ rest) (suc i) x at = ap (λ it. first ∷ it) (set_itself rest i x at)
 
   parts_before_last : (list : List A) (last : A) (i : ℕ) → i ≤ length list
@@ -112,18 +112,18 @@ is_wrapped root (height, _, fits, balanced, _) full low =
 pub collections-btree_map-fallible-exchange_tail-returns-then-len-kept-clause-front :
     needs.collections-btree_map-fallible-exchange_tail-returns-then-len-kept-clause-front-goal
 collections-btree_map-fallible-exchange_tail-returns-then-len-kept-clause-front _ it =
-    grind (takes_all it.args.all.old it.args.kept)
+    choose_grind (takes_all it.args.all.old it.args.kept)
 
 pub collections-btree_map-fallible-exchange_tail-returns-then-len-kept-clause-rest :
     needs.collections-btree_map-fallible-exchange_tail-returns-then-len-kept-clause-rest-goal
 collections-btree_map-fallible-exchange_tail-returns-then-len-kept-clause-rest _ it =
-    grind (drop_of_length-le, is_nil it.args.rest.old)
+    choose_grind (drop_of_length-le, is_nil it.args.rest.old)
 
 pub collections-btree_map-fallible-exchange_tail-returns-clause-front :
     needs.collections-btree_map-fallible-exchange_tail-returns-clause-front-goal
 collections-btree_map-fallible-exchange_tail-returns-clause-front _ it =
     let both = it.split_at_mut-tail.result in
-    grind (lengths, take_left both.0.new both.1.new)
+    choose_grind (lengths, take_left both.0.new both.1.new)
 
 pub collections-btree_map-fallible-insert_for_last-returns :
     needs.collections-btree_map-fallible-insert_for_last-returns-goal
@@ -131,7 +131,7 @@ collections-btree_map-fallible-insert_for_last-returns _ it front last is =
     let index = it.args.index in
     let (before, after) = parts_before_last front last index (grind lengths) in
     let rest = drop index front in
-    grind (lengths, before, after, take_left rest [ last ], drop_left rest [ last ])
+    choose_grind (lengths, before, after, take_left rest [ last ], drop_left rest [ last ])
 
 -- ---- Splitting
 
@@ -144,12 +144,12 @@ collections-btree_map-fallible-impl-Node-K-V-2-try_split-returns _ it =
     let (middle, all, count, gains) = rw it.in_ok-entries.is at it.try_split-entries.ensures.value in
     let made = opened _ f.entries f.children f.is in
     let counts : length low + 1 + length high ≡ length f.entries = grind only (lengths, all) in
-    let lower : it.args.self.new ≡ node low (take (length low + 1) f.children) = grind count in
-    let upper : it.borrow-exchange_tail-2.new ≡ drop (length low + 1) f.children = grind count in
+    let lower : it.args.self.new ≡ node low (take (length low + 1) f.children) = choose_grind count in
+    let upper : it.borrow-exchange_tail-2.new ≡ drop (length low + 1) f.children = choose_grind count in
     let first = opened _ low _ lower in
     let rest = opened (node high it.borrow-exchange_tail-2.new) high _ refl in
     let next : length low + 1 ≡ suc (length low) = omega only in
-    (middle, grind only (f.is, all, lower, upper, next, halves low middle high f.children),
+    (middle, choose_grind only (f.is, all, lower, upper, next, halves low middle high f.children),
       ((grind (made.0, (parts it.args.self.old).0), it.requires.1), first.0 ∙ count,
         grind only (made.0, counts, rest.0, first.0),
         rw (lower, upper) (balanced_halves _ f.entries low high f.children f.is counts),
@@ -193,7 +193,7 @@ collections-btree_map-fallible-impl-Node-K-V-2-try_split_child-try_split-upper-r
       grind only (made.0, it.requires.inside.1, (parts it.args.self.old).0) in
     let child = it.at_mut-child.result in
     let held =
-      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new grind
+      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new choose_grind
         (omega only (wide, inside)) it.at_mut-child.ensures.value it.at_mut-child.ensures.writes_back in
     let full = it.requires.full.0 _ (child_of _ f.entries f.children _ child.old f.is held.at) in
     (sym (parts child.old).0 ∙ full, it.requires.full.1, inside)
@@ -208,12 +208,12 @@ collections-btree_map-fallible-impl-Node-K-V-2-try_split_child-returns-else-try_
       grind only (made.0, it.requires.inside.1, (parts it.args.self.old).0) in
     let child = it.at_mut-child.result in
     let held =
-      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new grind
+      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new choose_grind
         (omega only (wide, inside)) it.at_mut-child.ensures.value it.at_mut-child.ensures.writes_back in
     let (same, kept) = rw it.in-None.is at it.try_split-upper.ensures.value in
     let back : it.borrow-at_mut.new ≡ f.children ++ [ it.new.result ] =
-      grind only (held.sets, same, set_itself f.children it.args.index child.old held.at) in
-    grind (lengths, back, kept, take_left f.children [ it.new.result ])
+      choose_grind only (held.sets, same, set_itself f.children it.args.index child.old held.at) in
+    choose_grind (lengths, back, kept, take_left f.children [ it.new.result ])
 
 pub collections-btree_map-fallible-impl-Node-K-V-2-try_split_child-returns-else-try_split-clause-keeps :
     needs.collections-btree_map-fallible-impl-Node-K-V-2-try_split_child-returns-else-try_split-clause-keeps-goal
@@ -236,7 +236,7 @@ collections-btree_map-fallible-impl-Node-K-V-2-try_split_child-overflow_add-inde
       grind only (made.0, it.requires.inside.1, (parts it.args.self.old).0) in
     let child = it.at_mut-child.result in
     let held =
-      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new grind
+      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new choose_grind
         (omega only (wide, inside)) it.at_mut-child.ensures.value it.at_mut-child.ensures.writes_back in
     grind (lengths, wide, inside)
 
@@ -250,7 +250,7 @@ collections-btree_map-fallible-impl-Node-K-V-2-try_split_child-insert_for_last-r
       grind only (made.0, it.requires.inside.1, (parts it.args.self.old).0) in
     let child = it.at_mut-child.result in
     let held =
-      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new grind
+      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new choose_grind
         (omega only (wide, inside)) it.at_mut-child.ensures.value it.at_mut-child.ensures.writes_back in
     grind only (lengths, wide, inside, held.sets)
 
@@ -264,12 +264,12 @@ collections-btree_map-fallible-impl-Node-K-V-2-try_split_child-returns-clause-ke
       grind only (made.0, it.requires.inside.1, (parts it.args.self.old).0) in
     let child = it.at_mut-child.result in
     let held =
-      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new grind
+      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new choose_grind
         (omega only (wide, inside)) it.at_mut-child.ensures.value it.at_mut-child.ensures.writes_back in
     let (middle, all, _, gains) = rw it.in-Some.is at it.try_split-upper.ensures.value in
     let placed = it.insert_for_last.ensures.value _ _ held.sets in
     let next : it.args.index + 1 ≡ suc it.args.index = omega only in
-    grind only (f.is, it.end-self, gains, placed, next,
+    choose_grind only (f.is, it.end-self, gains, placed, next,
       split_child f.entries f.children it.args.index child.old child.new it.in-Some.field-0 middle inside held.at all)
 
 pub collections-btree_map-fallible-impl-Node-K-V-2-try_split_child-returns-clause-inner :
@@ -282,7 +282,7 @@ collections-btree_map-fallible-impl-Node-K-V-2-try_split_child-returns-clause-in
       grind only (made.0, it.requires.inside.1, (parts it.args.self.old).0) in
     let child = it.at_mut-child.result in
     let held =
-      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new grind
+      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new choose_grind
         (omega only (wide, inside)) it.at_mut-child.ensures.value it.at_mut-child.ensures.writes_back in
     let (_, _, _, gains) = rw it.in-Some.is at it.try_split-upper.ensures.value in
     let placed = it.insert_for_last.ensures.value _ _ held.sets in
@@ -298,7 +298,7 @@ collections-btree_map-fallible-impl-Node-K-V-2-try_split_child-returns-clause-sp
       grind only (made.0, it.requires.inside.1, (parts it.args.self.old).0) in
     let child = it.at_mut-child.result in
     let held =
-      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new grind
+      holding f.children it.borrow-try_push.new it.new.result it.args.index child it.borrow-at_mut.new choose_grind
         (omega only (wide, inside)) it.at_mut-child.ensures.value it.at_mut-child.ensures.writes_back in
     let (_, _, cut, gains) = rw it.in-Some.is at it.try_split-upper.ensures.value in
     let index = it.args.index in
@@ -307,7 +307,7 @@ collections-btree_map-fallible-impl-Node-K-V-2-try_split_child-returns-clause-sp
     let next : index + 1 ≡ suc index = omega only in
     let children :
         it.borrow-insert_for_last.new ≡ take index f.children ++ child.new ∷ upper ∷ drop (suc index) f.children =
-      grind only (it.insert_for_last.ensures.value _ _ held.sets, next,
+      choose_grind only (it.insert_for_last.ensures.value _ _ held.sets, next,
         set_then_insert f.children index child.old child.new upper held.at) in
     (grind only (lengths, made.0, now.0, inside, gains), shape_of child.old, shape_of child.new, shape_of upper,
       child_of _ f.entries f.children index child.old f.is held.at, cut,
@@ -374,7 +374,7 @@ pub collections-btree_map-fallible-impl-Node-K-V-2-try_spread-returns-clause-kee
 collections-btree_map-fallible-impl-Node-K-V-2-try_spread-returns-clause-keeps _ it =
     let f = it.fields_of-self in
     let child = it.at_mut.result in
-    grind (same_child f.entries f.children _ child.old child.new it.at_mut.ensures.value it.try_spread.ensures.keeps)
+    choose_grind (same_child f.entries f.children _ child.old child.new it.at_mut.ensures.value it.try_spread.ensures.keeps)
 
 pub collections-btree_map-fallible-impl-Node-K-V-2-try_spread-returns-clause-shape :
     needs.collections-btree_map-fallible-impl-Node-K-V-2-try_spread-returns-clause-shape-goal
@@ -382,7 +382,7 @@ collections-btree_map-fallible-impl-Node-K-V-2-try_spread-returns-clause-shape _
     let f = it.fields_of-self in
     let child = it.at_mut.result in
     spreads_below it.requires.0 it.try_unblock-gap.ensures.shape
-      (replaced _ it.args.self.new f.entries f.entries f.children _ child.old child.new f.is grind refl
+      (replaced _ it.args.self.new f.entries f.entries f.children _ child.old child.new f.is choose_grind refl
         it.at_mut.ensures.value)
       it.try_spread.ensures.shape
 
@@ -392,8 +392,8 @@ pub collections-btree_map-fallible-impl-Node-K-V-2-try_grow-try_split_child-requ
     needs.collections-btree_map-fallible-impl-Node-K-V-2-try_grow-try_split_child-requires-clause-inside-goal
 collections-btree_map-fallible-impl-Node-K-V-2-try_grow-try_split_child-requires-clause-inside _ it =
     let root = it.args.self.old in
-    let no_entry : it.borrow-replace.new ≡ [] = grind in
-    let one_child : it.borrow-try_push.new ≡ [ root ] = grind in
+    let no_entry : it.borrow-replace.new ≡ [] = choose_grind in
+    let one_child : it.borrow-try_push.new ≡ [ root ] = choose_grind in
     let made = opened (node [] [ root ]) [] [ root ] refl in
     rw (no_entry, one_child) (is_inner _ [] [ root ] refl refl, omega only)
 
@@ -401,8 +401,8 @@ pub collections-btree_map-fallible-impl-Node-K-V-2-try_grow-try_split_child-requ
     needs.collections-btree_map-fallible-impl-Node-K-V-2-try_grow-try_split_child-requires-clause-full-goal
 collections-btree_map-fallible-impl-Node-K-V-2-try_grow-try_split_child-requires-clause-full _ it =
     let root = it.args.self.old in
-    let no_entry : it.borrow-replace.new ≡ [] = grind in
-    let one_child : it.borrow-try_push.new ≡ [ root ] = grind in
+    let no_entry : it.borrow-replace.new ≡ [] = choose_grind in
+    let one_child : it.borrow-try_push.new ≡ [ root ] = choose_grind in
     let made = opened (node [] [ root ]) [] [ root ] refl in
     let (_, _, fits, _, _) = it.requires.full.0 in
     rw (no_entry, one_child)
@@ -412,8 +412,8 @@ pub collections-btree_map-fallible-impl-Node-K-V-2-try_grow-returns-then-try_spl
     needs.collections-btree_map-fallible-impl-Node-K-V-2-try_grow-returns-then-try_split_child-clause-shape-goal
 collections-btree_map-fallible-impl-Node-K-V-2-try_grow-returns-then-try_split_child-clause-shape _ it =
     let root = it.args.self.old in
-    let no_entry : it.borrow-replace.new ≡ [] = grind in
-    let one_child : it.borrow-try_push.new ≡ [ root ] = grind in
+    let no_entry : it.borrow-replace.new ≡ [] = choose_grind in
+    let one_child : it.borrow-try_push.new ≡ [ root ] = choose_grind in
     let made = opened (node [] [ root ]) [] [ root ] refl in
     let short =
       is_wrapped root it.requires.full.0 it.requires.full.1 λ height balanced.
@@ -429,8 +429,8 @@ pub collections-btree_map-fallible-impl-Node-K-V-2-try_grow-returns-clause-shape
     needs.collections-btree_map-fallible-impl-Node-K-V-2-try_grow-returns-clause-shape-goal
 collections-btree_map-fallible-impl-Node-K-V-2-try_grow-returns-clause-shape _ it =
     let root = it.args.self.old in
-    let no_entry : it.borrow-replace.new ≡ [] = grind in
-    let one_child : it.borrow-try_push.new ≡ [ root ] = grind in
+    let no_entry : it.borrow-replace.new ≡ [] = choose_grind in
+    let one_child : it.borrow-try_push.new ≡ [ root ] = choose_grind in
     let made = opened (node [] [ root ]) [] [ root ] refl in
     let short =
       is_wrapped root it.requires.full.0 it.requires.full.1 λ height balanced.
@@ -442,7 +442,7 @@ pub collections-btree_map-fallible-impl-RawMap-K-V-make_room-invariant_of-self-2
     needs.collections-btree_map-fallible-impl-RawMap-K-V-make_room-invariant_of-self-2-goal
 collections-btree_map-fallible-impl-RawMap-K-V-make_room-invariant_of-self-2 _ it =
     let root = it.if-is_blocked.self-root in
-    let tree : IsTree (shape_of root) = grind in
+    let tree : IsTree (shape_of root) = choose_grind in
     let spreads = it.try_spread.ensures.shape in
     record { is_tree = still_tree tree spreads.0 (spreads.1 tree.2); counts = grind }
 
@@ -453,14 +453,14 @@ pub collections-btree_map-fallible-impl-RawMap-K-V-try_put_by-returns-then-not-m
 collections-btree_map-fallible-impl-RawMap-K-V-try_put_by-returns-then-not-make_room-clause-refused _ it _ is =
     let (key, value, same) = it.put_in_leaf.ensures.refused _ it.in-Err.is in
     let (keeps, valid) = rw same at it.make_room.ensures.value in
-    rw it.end-self (grind only (is, key, value), keeps, valid)
+    rw it.end-self (choose_grind only (is, key, value), keeps, valid)
 
 pub collections-btree_map-fallible-impl-RawMap-K-V-try_put_by-returns-in-Ok-2-clause-puts :
     needs.collections-btree_map-fallible-impl-RawMap-K-V-try_put_by-returns-in-Ok-2-clause-puts-goal
 collections-btree_map-fallible-impl-RawMap-K-V-try_put_by-returns-in-Ok-2-clause-puts _ it old is cmp searches valid =
     let (key, value, same) = it.put_in_leaf.ensures.refused _ it.in-Err.is in
     let (keeps, still) = rw same at it.make_room.ensures.value in
-    let puts = (rw (key, value) at it.put_in_leaf-2.ensures.puts) old (grind is) cmp searches (still cmp valid) in
+    let puts = (rw (key, value) at it.put_in_leaf-2.ensures.puts) old (choose_grind is) cmp searches (still cmp valid) in
     let (found, ((_, after), altered)) = rw keeps at puts in
     (found, ((valid, after), altered))
 
@@ -470,7 +470,7 @@ collections-btree_map-fallible-impl-RawMap-K-V-try_put_by-returns-in-Err-clause-
     let (key, value, same) = it.put_in_leaf.ensures.refused _ it.in-Err.is in
     let (keeps, valid) = rw same at it.make_room.ensures.value in
     let (key_back, value_back, stays) = it.put_in_leaf-2.ensures.refused _ it.in-Err-put_in_leaf.is in
-    rw stays (grind only (is, key, value, key_back, value_back), keeps, valid)
+    rw stays (choose_grind only (is, key, value, key_back, value_back), keeps, valid)
 
 pub collections-btree_map-raw-impl-RawMap-K-V-3-try_put-returns-clause-puts :
     needs.collections-btree_map-raw-impl-RawMap-K-V-3-try_put-returns-clause-puts-goal

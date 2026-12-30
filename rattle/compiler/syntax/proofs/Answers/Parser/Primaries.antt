@@ -17,11 +17,11 @@ from Rattle.syntax.types use CloseBrace, DotDot, Or
 
 pub parser-primaries-array-returns : goal.parser-primaries-array-returns-goal
 unfolding array
-parser-primaries-array-returns known = (grind_qf, grind)
+parser-primaries-array-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-primaries-closure-returns : goal.parser-primaries-closure-returns-goal
 unfolding closure closure_parameter_list
-parser-primaries-closure-returns known = (grind_qf steps 10000000, grind)
+parser-primaries-closure-returns known = (choose_grind_qf steps 10000000, choose_grind)
 
 pub parser-primaries-closure_is_second-returns :
     goal.parser-primaries-closure_is_second-returns-goal
@@ -31,58 +31,58 @@ parser-primaries-closure_is_second-returns known = grind_qf
 pub parser-primaries-closure_parameters-returns :
     goal.parser-primaries-closure_parameters-returns-goal
 parser-primaries-closure_parameters-returns known =
-    (grind_qf (
+    (choose_grind_qf (
         repeat_down known.args.limit (at_list_end Or) (hints >> plain_parameter >> comma Or)
           (state_of known.args.parser.old)),
-      grind)
+      choose_grind)
 
 pub parser-primaries-field_value-returns-then-at :
     goal.parser-primaries-field_value-returns-then-at-goal
 unfolding field_value
-parser-primaries-field_value-returns-then-at known = (grind_qf, grind)
+parser-primaries-field_value-returns-then-at known = (choose_grind_qf, choose_grind)
 
 pub parser-primaries-field_value-returns : goal.parser-primaries-field_value-returns-goal
 unfolding field_value
-parser-primaries-field_value-returns known = (grind_qf, grind)
+parser-primaries-field_value-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-primaries-field_value_list-returns : goal.parser-primaries-field_value_list-returns-goal
 unfolding field_value_list
-parser-primaries-field_value_list-returns known = (grind_qf, grind)
+parser-primaries-field_value_list-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-primaries-field_values-returns : goal.parser-primaries-field_values-returns-goal
 parser-primaries-field_values-returns known =
-    (grind_qf (
+    (choose_grind_qf (
         repeat_down known.args.limit (at_list_end CloseBrace or at DotDot)
           (hints >> field_value >> comma CloseBrace) (state_of known.args.parser.old)),
-      grind)
+      choose_grind)
 
 pub parser-primaries-from_path-returns-then-at :
     goal.parser-primaries-from_path-returns-then-at-goal
 unfolding path_expression
-parser-primaries-from_path-returns-then-at known = (grind_qf, grind)
+parser-primaries-from_path-returns-then-at known = (choose_grind_qf, choose_grind)
 
 pub parser-primaries-from_path-returns : goal.parser-primaries-from_path-returns-goal
 unfolding path_expression path
-parser-primaries-from_path-returns known = (grind_qf, grind)
+parser-primaries-from_path-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-primaries-from_primary-returns-then-at_prove :
     goal.parser-primaries-from_primary-returns-then-at_prove-goal
 unfolding primary
-parser-primaries-from_primary-returns-then-at_prove known = (grind_qf, grind)
+parser-primaries-from_primary-returns-then-at_prove known = (choose_grind_qf, choose_grind)
 
 pub parser-primaries-from_primary-returns-then-at_path :
     goal.parser-primaries-from_primary-returns-then-at_path-goal
 unfolding primary
-parser-primaries-from_primary-returns-then-at_path known = (grind_qf, grind)
+parser-primaries-from_primary-returns-then-at_path known = (choose_grind_qf, choose_grind)
 
 pub parser-primaries-from_primary-returns-then-at :
     goal.parser-primaries-from_primary-returns-then-at-goal
 unfolding primary
-parser-primaries-from_primary-returns-then-at known = (grind_qf, grind)
+parser-primaries-from_primary-returns-then-at known = (choose_grind_qf, choose_grind)
 
 pub parser-primaries-from_primary-returns : goal.parser-primaries-from_primary-returns-goal
 unfolding primary
-parser-primaries-from_primary-returns known = (grind_qf, grind)
+parser-primaries-from_primary-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-primaries-keyword_expression-closure-requires :
     goal.parser-primaries-keyword_expression-closure-requires-goal
@@ -93,12 +93,12 @@ parser-primaries-keyword_expression-closure-requires known =
 pub parser-primaries-keyword_expression-returns :
     goal.parser-primaries-keyword_expression-returns-goal
 unfolding keyword_expression
-parser-primaries-keyword_expression-returns known = (grind_qf, grind)
+parser-primaries-keyword_expression-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-primaries-prove-returns : goal.parser-primaries-prove-returns-goal
 unfolding prove
-parser-primaries-prove-returns known = (grind_qf, grind)
+parser-primaries-prove-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-primaries-tuple-returns : goal.parser-primaries-tuple-returns-goal
 unfolding tuple
-parser-primaries-tuple-returns known = (grind_qf, grind)
+parser-primaries-tuple-returns known = (choose_grind_qf, choose_grind)

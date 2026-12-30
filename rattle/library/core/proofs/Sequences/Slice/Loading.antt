@@ -157,7 +157,7 @@ byte_read : (x : Byte) (v : Value)
     → let n = number_of (scalar_model v) in (byte_number x ≡ some n) × n < 256
 byte_read uninit _ _ never = absurd (cc only never)
 byte_read (byte n _) v small is =
-    let value : Value.int u8 (pos n) ≡ v = grind only (small, is) in
+    let value : Value.int u8 (pos n) ≡ v = choose_grind only (small, is) in
     subst (λ w. let k = number_of (scalar_model w) in (some n ≡ some k) × k < 256) value
       (refl, grind only small)
 
@@ -270,7 +270,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         let decodes : (layout_for (int_type ty)).decode kept ≡ some (Value.int ty (pos n)) =
           (λ i. (layout_is (int_type ty) (int_layout S.declarations.target ty) refl i).decode kept)
           ∙ ap (λ found. bind found λ bits. some (Value.int ty (from_bits ty bits))) reads
-          ∙ grind only fitting in
+          ∙ choose_grind only fitting in
         run_split q p size xs
         ⨾ mono itself (
             same_bytes (λ _. half q) (λ _. half q) p size xs kept (λ i below. (refl, same i below))
@@ -337,7 +337,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (Value.int ty (pos (joined ms)),
           (λ i. (layout_is (int_type ty) (int_layout target ty) refl i).decode b)
             ∙ ap (as_int ty) (number_read order (digits_in ms) count b digits)
-            ∙ grind only fitting,
+            ∙ choose_grind only fitting,
           int_typed ty (pos (joined ms)) fitting,
           (refl, small))
 

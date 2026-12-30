@@ -45,7 +45,7 @@ pub stored_or_same : (count address word : ℕ) (bytes : ℕ → ℕ) (a : ℕ)
 stored_or_same count address word bytes a =
     by_test (in_range (range address count) a)
       (λ inside. inr (grind_qf only inside, grind_qf only inside))
-      λ outside. inl ((stored_writes count address word bytes).keeps a (grind_qf only outside))
+      λ outside. inl ((stored_writes count address word bytes).keeps a (choose_grind_qf only outside))
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {rsp : ℕ} {locals : Locals}
@@ -82,7 +82,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                   λ i is_inside.
                     ap (λ n. n % 256)
                       ((stored_writes 8 (s.register Rsp - 8) to s.bytes).keeps (place.start + i)
-                        (grind_qf only (is_clear, is_inside, ready.has_rsp, (bounds this).0))) in
+                        (choose_grind_qf only (is_clear, is_inside, ready.has_rsp, (bounds this).0))) in
               calling at to u (can_call_from h ready well_formed) reading_variant code.rest.rest
                 λ junk called.
                   this.host.has_table_runtime.reads_variant aim.goal

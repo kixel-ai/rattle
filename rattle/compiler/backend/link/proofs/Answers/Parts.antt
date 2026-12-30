@@ -113,7 +113,7 @@ parts-impl-Parts-of_object-returns known =
           (λ piece. Writes layout (KnowsTargets layout object piece.now) (definitions_in piece.now))
           (λ input output post.
             rw (← (rw known.in_ok-declared.is at known.new-declared.ensures).declares.0)
-              (search rules))
+              (choose_search rules))
           _ _ known.map.ensures.value)
         known.joined.ensures.ok known.joined.ensures.parts in
     let whole : in_pieces pieces ≡ object.definitions =
@@ -142,7 +142,7 @@ parts-impl-Parts-of_owners-returns-clause-ok known =
       known.args.owners.now known.map.result known.joined.result
       (bridge.maps_each
         (λ it. Writes layout (HasReferences layout it.object.now) it.object.now.definitions)
-        (λ input output post. search rules) _ _ known.map.ensures.value)
+        (λ input output post. choose_search rules) _ _ known.map.ensures.value)
       known.joined.ensures.ok known.joined.ensures.parts).ok
 
 pub parts-impl-Parts-of_owners-returns-clause-parts :
@@ -153,7 +153,7 @@ parts-impl-Parts-of_owners-returns-clause-parts known =
       known.args.owners.now known.map.result known.joined.result
       (bridge.maps_each
         (λ it. Writes layout (HasReferences layout it.object.now) it.object.now.definitions)
-        (λ input output post. search rules) _ _ known.map.ensures.value)
+        (λ input output post. choose_search rules) _ _ known.map.ensures.value)
       known.joined.ensures.ok known.joined.ensures.parts).parts
 
 pub parts-impl-Parts-of_piece-check-requires-clause-knows :

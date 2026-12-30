@@ -333,7 +333,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
       let place = Mir.deref (Mir.copy pointer) ty in
       let changed = update locals local value in
       let after : Value → Computation = λ _. body_tree at this last changed >>= rest in
-      let is_value : changed local ≡ some value = grind_qf only in
+      let is_value : changed local ≡ some value = choose_grind_qf only in
       let is_pointer : changed pointer ≡ locals pointer = rw differs in
       let then : Flow → Computation = λ flow. and_then (body_tree at this last) flow >>= rest in
       let storing : ℕ → Computation = λ nans. run_action (
@@ -563,7 +563,7 @@ run_build_result at {this} aim scope from _ local rvalue source last code locals
         run_result_as at aim scope from code.code.middle local locals h s (forgets_outcome ready) _
           fits
           (λ value after t _ now holds.
-            let is_value : update locals local value local ≡ some value = grind_qf only in
+            let is_value : update locals local value local ≡ some value = choose_grind_qf only in
             along
               (rw is_value (
                 ap (◌>>= rest) (pure-bind (returning value) (and_then (body_tree at this last)))
@@ -654,7 +654,7 @@ call_behind_correct at this origin local callee arguments (Mir.deref (Mir.copy p
               (deep, points, code.code.fact, refl, omega only facts.0))
             (with_frame ready (
               with_locals ready.frame _
-                λ other it is_set. ready.frame.has_values other it (grind_qf only is_set)))
+                λ other it is_set. ready.frame.has_values other it (choose_grind_qf only is_set)))
             λ _ has_stepped has_run (site, is_entry, returns). inr ((has_stepped, has_run),
               inr (site, is_entry,
                 λ now is_exit.
@@ -693,7 +693,7 @@ on_result_correct at this origin (Mir.call local callee arguments) here _ from t
       (is_so, is_as_large) (fits.has_outcome ∙ is_named) s rest after locals h
       (with_frame ready (
         with_locals ready.frame _
-          λ other it is_set. ready.frame.has_values other it (grind_qf only is_set)))
+          λ other it is_set. ready.frame.has_values other it (choose_grind_qf only is_set)))
 on_result_correct at this _ (Mir.return (Mir.copy local)) here _ from to _ code fits s rest _
       continues locals h ready =
     let is_out = fits.has_outcome ∙ (result_facts this.plan local code.fact).2 in

@@ -27,24 +27,24 @@ pub line-add-bind-requires : goal.line-add-bind-requires-goal
 line-add-bind-requires known = grind (usual, elements)
 
 pub line-add-returns-clause-appends : goal.line-add-returns-clause-appends-goal
-line-add-returns-clause-appends known = grind (usual, elements)
+line-add-returns-clause-appends known = choose_grind (usual, elements)
 
 pub line-add-returns-clause-awaits : goal.line-add-returns-clause-awaits-goal
 line-add-returns-clause-awaits known = grind (usual, elements)
 
 pub line-add_all-add-requires-clause-aimed : goal.line-add_all-add-requires-clause-aimed-goal
 line-add_all-add-requires-clause-aimed known =
-    let line-same : known.into_iter.result ≡ known.args.lines.now = grind_qf in
+    let line-same : known.into_iter.result ≡ known.args.lines.now = choose_grind_qf in
     let line-loop = known.loop-line.invariant in
     let line-steps : known.loop-line.line-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let line-item = loops.counted_item line-loop line-same line-steps known.in-Some.field-0.now in
-    grind (usual, common_steps)
+    choose_grind (usual, common_steps)
 
 pub line-add_all-loop-line-preserved : goal.line-add_all-loop-line-preserved-goal
 line-add_all-loop-line-preserved known =
-    let line-same : known.into_iter.result ≡ known.args.lines.now = grind_qf in
+    let line-same : known.into_iter.result ≡ known.args.lines.now = choose_grind_qf in
     let line-loop = known.loop-line.invariant in
     let line-holds = line-loop.holds in
     let line-steps : known.loop-line.line-iterator ≡ known.in-Some.field-0.now
@@ -82,7 +82,7 @@ line-add_all-loop-line-preserved known =
         }
 
 pub line-add_all-returns-clause-appends : goal.line-add_all-returns-clause-appends-goal
-line-add_all-returns-clause-appends known = grind (usual, common_steps)
+line-add_all-returns-clause-appends known = choose_grind (usual, common_steps)
 
 pub line-name-returns-clause-named : goal.line-name-returns-clause-named-goal
 line-name-returns-clause-named known = elim known.after-match-line.branch [

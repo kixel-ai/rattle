@@ -78,7 +78,7 @@ impl_item_steps = node Form.Impl (
 
 impl_item_gives : Gives impl_item_steps (as_a Sort.declaration) G.impl
 unfolding G.impl
-impl_item_gives cx text = grind_qf
+impl_item_gives cx text = choose_grind_qf
 
 pub impl_item_agrees : Agrees M.impl_item (as_a Sort.declaration) G.impl
 unfolding same_steps M.impl_item
@@ -89,8 +89,8 @@ unfolding part_fits
 impl_item_fitting text before =
     (λ found. (refl,
         λ generics rest kept.
-          (λ has_sign known. (λ is_named. grind_qf steps 10000000, λ is_other. grind_qf),
-            λ no_sign known. (λ is_named. grind_qf steps 10000000, λ is_other. grind_qf))),
+          (λ has_sign known. (λ is_named. choose_grind_qf steps 10000000, λ is_other. grind_qf),
+            λ no_sign known. (λ is_named. choose_grind_qf steps 10000000, λ is_other. grind_qf))),
       λ _. tt)
 
 pub impl_item_makes : (cx : Context) → Makes (M.impl_item cx.deeper) (one_of Sort.declaration)
@@ -156,7 +156,7 @@ ghost_use_steps = node Form.GhostUse (expect Ghost >> braced_antt >> expect Semi
 
 ghost_use_gives : Gives ghost_use_steps (as_a Sort.declaration) G.ghost_use
 unfolding G.ghost_use
-ghost_use_gives cx text = grind_qf
+ghost_use_gives cx text = choose_grind_qf
 
 pub ghost_use_agrees : Agrees M.ghost_use (as_a Sort.declaration) G.ghost_use
 unfolding same_steps M.ghost_use
@@ -208,7 +208,7 @@ declaration_steps =
 
 declaration_gives : Gives declaration_steps (as_a Sort.declaration) G.declaration
 unfolding G.declaration
-declaration_gives cx text = grind_qf
+declaration_gives cx text = choose_grind_qf
 
 pub declaration_agrees : Agrees M.declaration (as_a Sort.declaration) G.declaration
 unfolding same_steps M.declaration M.plain_function M.function M.parameter_list M.result_type
@@ -220,11 +220,11 @@ declaration_agrees =
 
 declaration_fitting : Fitting declaration_steps (one_of Sort.declaration)
 unfolding part_fits is_named
-declaration_fitting text before = (λ is_1. grind_qf,
-    λ not_1. (λ is_2. grind_qf,
+declaration_fitting text before = (λ is_1. choose_grind_qf,
+    λ not_1. (λ is_2. choose_grind_qf,
       λ not_2. (λ is_3. grind_qf,
-        λ not_3. (λ is_4. grind_qf,
-          λ not_4. (λ is_5. grind_qf, λ not_5. (λ is_6. grind_qf, λ not_6. grind_qf))))))
+        λ not_3. (λ is_4. choose_grind_qf,
+          λ not_4. (λ is_5. grind_qf, λ not_5. (λ is_6. choose_grind_qf, λ not_6. choose_grind_qf))))))
 
 pub declaration_makes : (cx : Context) → Makes (M.declaration cx.deeper) (one_of Sort.declaration)
 unfolding same_steps M.declaration M.plain_function M.function M.parameter_list M.result_type
@@ -246,7 +246,7 @@ item_steps =
 
 item_gives : Gives item_steps (as_a Sort.item) G.item
 unfolding G.item
-item_gives cx text = grind_qf
+item_gives cx text = choose_grind_qf
 
 pub item_agrees : Agrees M.item (as_a Sort.item) G.item
 unfolding same_steps M.item M.modifiers M.macro_item S.item_group
@@ -254,7 +254,7 @@ item_agrees = by_steps item_steps (as_a Sort.item) G.item item_gives
 
 item_fitting : Fitting item_steps (one_of Sort.item)
 unfolding part_fits
-item_fitting text before = grind_qf
+item_fitting text before = choose_grind_qf
 
 pub item_makes : (cx : Context) → Makes (M.item cx.deeper) (one_of Sort.item)
 unfolding same_steps M.item M.modifiers M.macro_item S.item_group
@@ -274,7 +274,7 @@ abbrev pub item_or_broken : Rule
 item_or_broken = marked λ start. recover item λ unread. skip_item unread >> close start Form.Broken
 
 pub items_step : Gives item_or_broken (as_a Sort.item) G.item
-items_step cx text = grind_qf
+items_step cx text = choose_grind_qf
 
 pub items_fitting : (closer : TokenKind)
     → Fitting item_or_broken (element_of (at_list_end closer) (Shape.syntax Sort.item))

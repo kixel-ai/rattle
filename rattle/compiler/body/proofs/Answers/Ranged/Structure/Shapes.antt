@@ -45,7 +45,7 @@ ranged-structure-shapes-add_pairs-loop-index-preserved known =
               known.element-wanted.value (record { index = 0 }) known.element-wanted.is) in
           bridge.but known.len.result (
             simp (known.len.ensures.value, known.len-2.ensures.value, same_2, same_3)
-              (grind (usual, common_steps), refl));
+              (choose_grind (usual, common_steps), refl));
     })
 
 pub ranged-structure-shapes-add_pairs-returns : goal.ranged-structure-shapes-add_pairs-returns-goal
@@ -53,15 +53,15 @@ ranged-structure-shapes-add_pairs-returns known = grind common_steps
 
 pub ranged-structure-shapes-add_parts-returns-else-substituted :
     goal.ranged-structure-shapes-add_parts-returns-else-substituted-goal
-ranged-structure-shapes-add_parts-returns-else-substituted known = search bounds
+ranged-structure-shapes-add_parts-returns-else-substituted known = choose_search bounds
 
 pub ranged-structure-shapes-add_parts-returns-then-index-index :
     goal.ranged-structure-shapes-add_parts-returns-then-index-index-goal
-ranged-structure-shapes-add_parts-returns-then-index-index known = search bounds
+ranged-structure-shapes-add_parts-returns-then-index-index known = choose_search bounds
 
 pub ranged-structure-shapes-add_parts-returns-then-not-is_rigid :
     goal.ranged-structure-shapes-add_parts-returns-then-not-is_rigid-goal
-ranged-structure-shapes-add_parts-returns-then-not-is_rigid known = search bounds
+ranged-structure-shapes-add_parts-returns-then-not-is_rigid known = choose_search bounds
 
 is_none : (found : Option (List Pair)) (Holds : List Pair → Type 0)
     → MatchOption found (false ≡ false) (λ more. (false ≡ true) × Holds more)

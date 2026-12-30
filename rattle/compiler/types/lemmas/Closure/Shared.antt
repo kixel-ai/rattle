@@ -81,7 +81,7 @@ lists_at whole start lists k default within =
     ap arc_value (or_is whole k default {a = copy.0} copy.1) ∙ copy.2
 
 with_id-same : (id : ℕ) (item : Header) → item.path.id ≡ id → with_id id item ≡ Some item
-with_id-same id item same = grind
+with_id-same id item same = choose_grind
 
 pub found_in_place : (items : Items) (number : ℕ) (library : Library) (position : ℕ) (item : Header)
     → get_elem? items.libraries number ≡ Some library
@@ -90,7 +90,7 @@ pub found_in_place : (items : Items) (number : ℕ) (library : Library) (positio
     → item_at items item.path.id ≡ Some item
 unfolding item_at
 found_in_place items number library position item listed there placed =
-    grind (with_id-same item.path.id item refl)
+    choose_grind (with_id-same item.path.id item refl)
 
 keeps_extends : (old new : Items) → Keeps old new → Extends old new
 unfolding parameters_at sort_at
@@ -200,7 +200,7 @@ mod _ (libraries : List Library) (shared : List (ℕ × ℕ)) (index : LayeredIn
       → AreSettled libraries placed moved count
   after_update count settled placed moved id position begins updated none =
       still_settled count settled libraries placed moved (lists_same libraries) begins
-        λ other. grind (updated other, none)
+        λ other. choose_grind (updated other, none)
 
 mod _ (items : Items) (libraries : List Library) where
   pub knows_more : (count : ℕ) (next : Library)
@@ -255,7 +255,7 @@ pub moves_one : (old new : LayeredIndex) (id : ℕ) (position : Option ℕ)
     → (positions (shard new [] key) key ≡ positions (shard old [] key) key)
       ⊎ ((key ≡ id) × (positions (shard new [] key) key ≡ position))
 moves_one old new id position updated key =
-    rw (unsharded old key, unsharded new key) (grind (updated key))
+    rw (unsharded old key, unsharded new key) (choose_grind (updated key))
 
 pub settled_unless :
     (libraries : List Library) (shared : List (ℕ × ℕ)) (index : LayeredIndex) (condition : Bool)

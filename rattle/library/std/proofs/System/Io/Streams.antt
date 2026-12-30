@@ -37,13 +37,13 @@ io-output-write_from-loop-rest-preserved _ it =
     let offered = it.loop-rest.rest.now in
     let result = it.write.result in
     let more = take (count_in result) offered in
-    (sent ++ more, one_more sent more _ steps (offered, result, it.write.ensures.value, grind, refl) refl,
+    (sent ++ more, one_more sent more _ steps (offered, result, it.write.ensures.value, choose_grind, refl) refl,
       grind bytes)
 
 pub io-output-write_from-returns : needs.io-output-write_from-returns-goal
 io-output-write_from-returns _ it =
     let (sent, _, is) = it.loop-rest.invariant in
-    let is_all : it.args.rest.old.now ≡ sent = grind bytes in grind bytes
+    let is_all : it.args.rest.old.now ≡ sent = grind bytes in choose_grind bytes
 
 -- ---- Reading
 
@@ -56,7 +56,7 @@ io-read-append_rest-loop-reader-preserved _ it =
     let new = it.borrow-read.new in
     let result = it.read.result in
     let more = take (count_in result) new in
-    (got ++ more, one_more got more _ steps (_, new, result, it.read.ensures.value, grind, refl) refl,
+    (got ++ more, one_more got more _ steps (_, new, result, it.read.ensures.value, choose_grind, refl) refl,
       grind bytes)
 
 pub io-read-fill_by_reading-loop-rest-init : needs.io-read-fill_by_reading-loop-rest-init-goal
@@ -69,13 +69,13 @@ io-read-fill_by_reading-loop-rest-preserved _ it =
     let new = it.borrow-read.new in
     let result = it.read.result in
     let more = take (count_in result) new in
-    (got ++ more, one_more got more _ steps (_, new, result, it.read.ensures.value, grind, refl) refl,
+    (got ++ more, one_more got more _ steps (_, new, result, it.read.ensures.value, choose_grind, refl) refl,
       grind bytes, grind bytes)
 
 pub io-read-fill_by_reading-returns : needs.io-read-fill_by_reading-returns-goal
 io-read-fill_by_reading-returns _ it =
     let (got, _, is, _) = it.loop-rest.invariant in
-    let is_all : it.args.buffer.new ≡ got = grind bytes in grind
+    let is_all : it.args.buffer.new ≡ got = grind bytes in choose_grind
 
 pub io-adapters-impl-Iterator-for-Bytes-R-next-loop-self-init :
     needs.io-adapters-impl-Iterator-for-Bytes-R-next-loop-self-init-goal
@@ -86,7 +86,7 @@ pub io-adapters-impl-Iterator-for-Bytes-R-next-loop-self-preserved :
     needs.io-adapters-impl-Iterator-for-Bytes-R-next-loop-self-preserved-goal
 io-adapters-impl-Iterator-for-Bytes-R-next-loop-self-preserved _ it =
     one_more [] [] _ it.loop-self.invariant
-      (it.loop-self.byte, it.borrow-read.new, it.read.result, grind, grind, grind) refl
+      (it.loop-self.byte, it.borrow-read.new, it.read.result, choose_grind, choose_grind, grind) refl
 
 pub io-adapters-impl-Iterator-for-Bytes-R-next-returns-in_default :
     needs.io-adapters-impl-Iterator-for-Bytes-R-next-returns-in_default-goal
@@ -97,7 +97,7 @@ io-adapters-impl-Iterator-for-Bytes-R-next-returns-in_default _ it =
     record {
       lower =
           one_more [] [ byte ] _ it.loop-self.invariant
-            (it.loop-self.byte, new, it.read.result, grind, grind, grind bytes) refl;
+            (it.loop-self.byte, new, it.read.result, choose_grind, choose_grind, grind bytes) refl;
     }
 
 -- ---- Delimiters
@@ -109,7 +109,7 @@ pub io-buf_read-advance-loop-is_last-preserved :
     needs.io-buf_read-advance-loop-is_last-preserved-goal
 io-buf_read-advance-loop-is_last-preserved _ it =
     let (got, steps, counts, keeps) = it.loop-is_last.invariant in
-    (got, one_more got [] _ steps (inr (grind, refl)) (grind bytes), counts, keeps)
+    (got, one_more got [] _ steps (inr (choose_grind, refl)) (grind bytes), counts, keeps)
 
 pub io-buf_read-advance-loop-is_last-preserved-2 :
     needs.io-buf_read-advance-loop-is_last-preserved-2-goal
@@ -123,7 +123,7 @@ io-buf_read-advance-loop-is_last-preserved-2 _ it =
     ] in
     let whole = all_through delimiter buffered lacking in
     (got ++ buffered,
-      one_more got buffered _ steps (inl (it.borrow-fill_buf.new, grind, grind, lacking, grind))
+      one_more got buffered _ steps (inl (it.borrow-fill_buf.new, choose_grind, grind, lacking, choose_grind))
         refl,
       grind bytes, grind bytes)
 
@@ -134,8 +134,8 @@ io-buf_read-advance-returns-then-is_last _ it =
     let buffered = it.in-Ok.field-0.now in
     let part = through delimiter buffered in
     let stops : (buffered ≡ []) ⊎ (lacks delimiter buffered ≡ false) =
-      grind (through_nothing delimiter buffered, stops_at delimiter buffered) in
-    (got ++ part, (got, buffered, _, it.borrow-fill_buf.new, steps, grind, stops, grind, refl),
+      choose_grind (through_nothing delimiter buffered, stops_at delimiter buffered) in
+    (got ++ part, (got, buffered, _, it.borrow-fill_buf.new, steps, choose_grind, stops, choose_grind, refl),
       grind bytes, grind bytes)
 
 mod _ {S : Type 0} (fills : Giving S (RefValue (List ℕ))) (consumes : Consuming S) (delimiter : ℕ)
@@ -155,9 +155,9 @@ pub io-buf_read-append_line-returns-then-part-eq10 :
 io-buf_read-append_line-returns-then-part-eq10 _ it =
     let buffered = it.in-Ok.field-0.now in
     let stops : (buffered ≡ []) ⊎ (lacks 10 buffered ≡ false) =
-      grind (through_nothing 10 buffered, stops_at 10 buffered) in
+      choose_grind (through_nothing 10 buffered, stops_at 10 buffered) in
     (through 10 buffered, Ok it.len-count.result, (through 10 buffered, ([], buffered,
-          it.args.reader.old, it.borrow-fill_buf.new, no_step, grind, stops, grind, refl),
+          it.args.reader.old, it.borrow-fill_buf.new, no_step, choose_grind, stops, choose_grind, refl),
         refl, grind),
       rw (sym it.through-part.ensures.is) it.append_text-answer.ensures.value)
 
@@ -165,7 +165,7 @@ pub io-buf_read-append_line-returns-in_err-unless_interrupted :
     needs.io-buf_read-append_line-returns-in_err-unless_interrupted-goal
 io-buf_read-append_line-returns-in_err-unless_interrupted _ it =
     let error = it.in_err-unless_interrupted.field-0 in
-    ([], Err error, ([], (it.args.reader.old, no_step, grind, grind), refl, grind),
+    ([], Err error, ([], (it.args.reader.old, no_step, choose_grind, grind), refl, grind),
       inl (utf8_empty, grind bytes, refl))
 
 pub io-buf_read-append_line-returns : needs.io-buf_read-append_line-returns-goal
@@ -180,9 +180,9 @@ io-buf_read-append_line-returns g it =
             let buffered = way.in-Ok.field-0.now in
             let lacking = goes_on 10 way.element-part.value buffered grind way.if-part-eq10.is in
             let is : start ≡ buffered = grind (auto, all_through 10 buffered lacking) in
-            inl (it.borrow-fill_buf.new, grind, grind (all_through 10 buffered lacking), grind,
-              grind (all_through 10 buffered lacking))
-        | inr way ↦ inr (grind, grind)
+            inl (it.borrow-fill_buf.new, choose_grind, grind (all_through 10 buffered lacking), grind,
+              choose_grind (all_through 10 buffered lacking))
+        | inr way ↦ inr (choose_grind, grind)
       ] in
     let (got, goes, _, keeps) = it.advance.ensures.value in
     let same : without_value it.match-advance.answer ≡ without_value it.advance.result = grind in
@@ -206,7 +206,7 @@ io-read-impl-Read-for-VecDeque-u8-read_exact-returns it =
     let copied : it.split_at_mut.result.0.old ≡ take count front =
       grind (bytes, take_left (take count front) (drop (length front) it.args.buffer.old)) in
     let room : length it.split_at_mut.result.1.old ≡ count - length front = grind lengths in
-    grind (bytes, take-append count front back)
+    choose_grind (bytes, take-append count front back)
 
 pub io-buf_read-impl-BufRead-for-VecDeque-u8-read_until-returns :
     needs.io-buf_read-impl-BufRead-for-VecDeque-u8-read_until-returns-goal
@@ -261,9 +261,9 @@ io-buf_read-impl-BufRead-for-u8-read_until-returns it = grind auto
 pub io-cursor-impl-Read-for-Cursor-T-read_to_string-returns-in_err-count :
     needs.io-cursor-impl-Read-for-Cursor-T-read_to_string-returns-in_err-count-goal
 io-cursor-impl-Read-for-Cursor-T-read_to_string-returns-in_err-count _ it =
-    (it.as_ref.result.now, grind, grind, inr grind)
+    (it.as_ref.result.now, choose_grind, choose_grind, inr grind)
 
 pub io-cursor-impl-BufRead-for-Cursor-T-fill_buf-returns :
     needs.io-cursor-impl-BufRead-for-Cursor-T-fill_buf-returns-goal
 io-cursor-impl-BufRead-for-Cursor-T-fill_buf-returns _ it =
-    (it.as_ref.result.now, grind, grind, it.end-self)
+    (it.as_ref.result.now, choose_grind, grind, it.end-self)

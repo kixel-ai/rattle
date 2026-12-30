@@ -134,7 +134,7 @@ live_check-entry_holds-loop-k-init known = record {
       (omega, (let said = length-splice 0 (s - 0) t₀.passing ys same_len ∙ pre.6.0 in grind usual,
           pre.6.1, pre.6.2),
         Scan-begins l₀ g₀ f b t₀.last_write pre.7,
-        let said = Passing-begins l₀ g₀ f b t₀.last_write P pre.3 begin in grind usual,
+        let said = Passing-begins l₀ g₀ f b t₀.last_write P pre.3 begin in choose_grind usual,
         Cold-next f t₀.last_write b pre.7, grind usual);
 }
 
@@ -435,7 +435,7 @@ live_check-entry_holds-returns known =
                       let said =
                           subst (λ (n : ℕ). Passes (member (take n known.loop-k.t.passing) y))
                             (sym e₀) m in
-                        grind_qf) in
+                        choose_grind_qf) in
               (entry_closes l₀ g₀ f b known.loop-k.t.last_write known.loop-k.t.passing
                   (rw k_is at inv.2) (all_lines f b pre.0 runs) inv.3
                   (reads_at l₀ g₀ b _ known.loop-k.t.last_write known.loop-k.t.passing _ fillE R)
@@ -603,5 +603,5 @@ live_check-note_written-loop-k-preserved known =
             bridge.element_is known.args.l.now.crosses known.r.result known.element-l-crosses.value
               bridge.no known.element-l-crosses.is) in
           bridge.but known.element-t-regs-regs.value
-            (simp (same_0, known.r.is, same_2, same_3) (grind (usual, elements), refl));
+            (simp (same_0, known.r.is, same_2, same_3) (choose_grind (usual, elements), refl));
     })

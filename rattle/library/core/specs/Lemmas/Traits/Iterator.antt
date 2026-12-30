@@ -211,7 +211,7 @@ mod _ {A : Type 0} where
       → Drains steps source result
   collects_all _ _ _ (inl never) = absurd (grind only never)
   collects_all steps source result (inr (_, _, so_far, (start, xs, started, yields, takes), inl ended)) =
-      let empty : start ≡ [] = grind only started in
+      let empty : start ≡ [] = choose_grind only started in
       let same : xs ≡ result =
           sym (ended.1 ∙ pushes_all start xs so_far takes ∙ ap (λ it. it ++ xs) empty) in
       subst (Drains steps source) same (then_drains steps source xs yields ended.0)

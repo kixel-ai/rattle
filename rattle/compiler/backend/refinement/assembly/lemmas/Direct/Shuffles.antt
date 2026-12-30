@@ -116,7 +116,7 @@ shuffle to from order is_valid =
     by_lanes size32 to to (V.vreg from) (λ _ _ _ z. shuffleGroups 32 4 (byte order) z z)
       (λ _ _ z k. lane size32 (V.picked order k) z) (grind_qf only is_valid) refl
       λ _ _ z k is_in.
-        let either : cond (ltb (k % 4) 2) z z ≡ z = grind_qf in
+        let either : cond (ltb (k % 4) 2) z z ≡ z = choose_grind_qf in
         ap toNat (lane-ofLanes 512 32 _ k is_in)
         ∙ rw (either, picks order k (grind_qf only is_valid)) (toNat-lane size32 z _)
 

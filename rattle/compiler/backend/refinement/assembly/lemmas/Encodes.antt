@@ -417,8 +417,8 @@ is_fit (scalar (S.put_constant size _ n)) is_valid = constant_fits size n (grind
 is_fit (scalar (S.update _ size _ (imm n))) is_valid = constant_fits size n (grind_qf only is_valid)
 is_fit (scalar (S.multiply_constant width64 _ _ n)) is_valid =
     constant_fits size64 n (grind_qf only is_valid)
-is_fit (vector (V.copy _ _ _)) _given = grind_qf
-is_fit _ _given = grind_qf
+is_fit (vector (V.copy _ _ _)) _given = choose_grind_qf
+is_fit _ _given = choose_grind_qf
 
 pub is_real_mem : (a : Address) → is_address a ≡ true → RealMem (to_mem a)
 is_real_mem a is_valid = by_index a.index (grind_qf only is_valid)
@@ -435,12 +435,12 @@ is_real_source (V.vreg _) is_valid = is_less is_valid
 is_real_source (V.vaddress a) is_valid = is_real_mem a is_valid
 
 pub is_encodable : (it : Operation) → is_translated it ≡ true → Encodable (to_inst it)
-is_encodable (scalar (S.move _ to (imm _))) _given = grind_qf (number-lt to)
-is_encodable (scalar (S.binary S.plus _ _ _)) _given = grind (number-lt, is_real_mem)
-is_encodable (vector (V.integers V.sum _ _ _ _ b)) _given = grind (is_real_source b)
-is_encodable (vector (V.integers _ _ _ _ _ b)) _given = grind (is_real_source b)
-is_encodable (vector (V.blocks V.look_up _ _ _ b)) _given = grind (is_real_source b)
-is_encodable (vector (V.blocks _ _ _ _ b)) _given = grind (is_real_source b)
-is_encodable (vector (V.first_float _ _ _ _ b)) _given = grind (is_real_source b)
-is_encodable (vector _) _given = grind (number-lt, is_real_mem)
-is_encodable _ _given = grind (number-lt, is_real_mem)
+is_encodable (scalar (S.move _ to (imm _))) _given = choose_grind_qf (number-lt to)
+is_encodable (scalar (S.binary S.plus _ _ _)) _given = choose_grind (number-lt, is_real_mem)
+is_encodable (vector (V.integers V.sum _ _ _ _ b)) _given = choose_grind (is_real_source b)
+is_encodable (vector (V.integers _ _ _ _ _ b)) _given = choose_grind (is_real_source b)
+is_encodable (vector (V.blocks V.look_up _ _ _ b)) _given = choose_grind (is_real_source b)
+is_encodable (vector (V.blocks _ _ _ _ b)) _given = choose_grind (is_real_source b)
+is_encodable (vector (V.first_float _ _ _ _ b)) _given = choose_grind (is_real_source b)
+is_encodable (vector _) _given = choose_grind (number-lt, is_real_mem)
+is_encodable _ _given = choose_grind (number-lt, is_real_mem)

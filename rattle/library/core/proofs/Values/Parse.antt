@@ -30,12 +30,12 @@ leading_grows radix earlier (byte ∷ rest) positive =
 pub str-parse-parse_digits-returns-then-digit-gt9-clause-parses :
     needs.str-parse-parse_digits-returns-then-digit-gt9-clause-parses-goal
 str-parse-parse_digits-returns-then-digit-gt9-clause-parses it =
-    grind (drop_at it.args.digits.now _ _ it.element-digits.is)
+    choose_grind (drop_at it.args.digits.now _ _ it.element-digits.is)
 
 pub str-parse-parse_digits-returns-then-digit-gt5-clause-parses :
     needs.str-parse-parse_digits-returns-then-digit-gt5-clause-parses-goal
 str-parse-parse_digits-returns-then-digit-gt5-clause-parses it =
-    grind (drop_at it.args.digits.now _ _ it.element-digits.is,
+    choose_grind (drop_at it.args.digits.now _ _ it.element-digits.is,
       value_grows (it.loop-index.value * 10 + (it.element-digits.value - 48))
         (drop (it.loop-index.index + 1) it.args.digits.now))
 
@@ -59,17 +59,17 @@ str-parse-parse_digits-returns-then-value-most-clause-kind it =
 pub str-parse-parse_digits-loop-index-preserved :
     needs.str-parse-parse_digits-loop-index-preserved-goal
 str-parse-parse_digits-loop-index-preserved it =
-    grind (drop_at it.args.digits.now _ _ it.element-digits.is)
+    choose_grind (drop_at it.args.digits.now _ _ it.element-digits.is)
 
 pub str-parse-parse_digits-returns-then-value-most-clause-parses :
     needs.str-parse-parse_digits-returns-then-value-most-clause-parses-goal
 str-parse-parse_digits-returns-then-value-most-clause-parses it =
-    grind (drop_of_length-le it.args.digits.now {i = it.loop-index.index})
+    choose_grind (drop_of_length-le it.args.digits.now {i = it.loop-index.index})
 
 pub str-parse-parse_digits-returns-clause-parses :
     needs.str-parse-parse_digits-returns-clause-parses-goal
 str-parse-parse_digits-returns-clause-parses it =
-    grind (drop_of_length-le it.args.digits.now {i = it.loop-index.index})
+    choose_grind (drop_of_length-le it.args.digits.now {i = it.loop-index.index})
 
 -- ---- Which error a signed type gives, from what its two readers say
 
@@ -123,7 +123,7 @@ after_minus : (text : List ℕ) (n : ℕ)
     → ¬ (ReadsAs text n) × (IsSigned minus text n ↔ IsNumeral (drop 1 text) n)
 after_minus text _ e =
     let is = drop_at text 0 minus e in
-    (λ reads. grind only (is, reads), (λ signed. grind only (is, signed),
+    (λ reads. grind only (is, reads), (λ signed. choose_grind only (is, signed),
       λ numeral. (drop 1 text, is, numeral)))
 
 pub str-parse-parse_signed-returns-in_err-parse_unsigned-clause-parses :
@@ -152,7 +152,7 @@ pub str-parse-parse_signed-returns-clause-parses :
 str-parse-parse_signed-returns-clause-parses it _ =
     let n = it.in_ok-magnitude.field-0 in
     let read = (it.parse_digits-magnitude.ensures.parses n).0 it.in_ok-magnitude.is in
-    let signed = (after_minus it.args.text.now n grind).1.1 (grind read.0) in
+    let signed = (after_minus it.args.text.now n grind).1.1 (choose_grind read.0) in
     (λ e. (n, inr (signed, grind read.1, grind auto)),
       λ reads. grind (auto, after_minus it.args.text.now reads.0 grind,
         it.parse_digits-magnitude.ensures.parses reads.0))

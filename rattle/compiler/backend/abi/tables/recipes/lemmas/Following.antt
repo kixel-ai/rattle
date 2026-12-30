@@ -131,7 +131,7 @@ mod _ (world : World) where
         → value_in world now (get_or inputs 0 (a_scalar 0))
           ≡ some (get_or values 0 (scalar Ty.unit))
     first_value [] _ same = λ i. some (get_or (same_some same i) 0 (scalar Ty.unit))
-    first_value (first ∷ rest) values same = grind_qf only same
+    first_value (first ∷ rest) values same = choose_grind_qf only same
 
     pub acts :
         (operation : Operation) (source : Source) (inputs : List Source) (path : FieldPath)

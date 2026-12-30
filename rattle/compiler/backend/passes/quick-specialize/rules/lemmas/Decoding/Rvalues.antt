@@ -67,7 +67,7 @@ is_laid_out _ _ laid _ is = rw is at laid
 too_many : (context : Context) (m : Locals) (a b c : Operand) (rest : List Operand)
     → (evaluate context m (intrinsic addr (a ∷ b ∷ rest)) ≡ none)
       × (evaluate context m (intrinsic with_addr (a ∷ b ∷ c ∷ rest)) ≡ none)
-too_many _ _ _ _ _ _ = (grind_qf only, grind_qf only)
+too_many _ _ _ _ _ _ = (choose_grind_qf only, choose_grind_qf only)
 
 mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
     (is_source : IsSource scene.world source) (point : Point scene.Index)
@@ -325,7 +325,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
               (bind (concrete source.context ty) λ whole.
                 bind (traverse (read source.context m) fields)
                   λ values. some (aggregate whole variant (to_values values)))
-              (grind_qf only))
+              (choose_grind_qf only))
           runs
           (subst (λ op. Computes it row op e) (sym is) (other, news, is_type, (inside, are), refl),
             λ value p.

@@ -53,18 +53,18 @@ parser-impl-Parser-2-at_list_end-returns-clause-text known =
 
 pub parser-impl-Parser-2-comma-returns : goal.parser-impl-Parser-2-comma-returns-goal
 unfolding comma
-parser-impl-Parser-2-comma-returns known = (grind_qf, grind)
+parser-impl-Parser-2-comma-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-impl-Parser-2-expect-returns-clause-parses :
     goal.parser-impl-Parser-2-expect-returns-clause-parses-goal
 unfolding expect
-parser-impl-Parser-2-expect-returns-clause-parses known = (grind_qf, grind)
+parser-impl-Parser-2-expect-returns-clause-parses known = (choose_grind_qf, choose_grind)
 
 pub parser-impl-Parser-2-skip-returns-clause-parses :
     goal.parser-impl-Parser-2-skip-returns-clause-parses-goal
 unfolding skip
 parser-impl-Parser-2-skip-returns-clause-parses known =
-    bridge.but known.args.self.new (simp known.end-self ((grind_qf, grind), refl))
+    bridge.but known.args.self.new (simp known.end-self ((choose_grind_qf, choose_grind), refl))
 
 pub parser-impl-Parser-2-skip_byte-advance-requires :
     goal.parser-impl-Parser-2-skip_byte-advance-requires-goal
@@ -77,41 +77,41 @@ pub parser-impl-Parser-2-skip_byte-returns-clause-parses :
     goal.parser-impl-Parser-2-skip_byte-returns-clause-parses-goal
 unfolding skip_byte
 parser-impl-Parser-2-skip_byte-returns-clause-parses known =
-    bridge.but known.args.self.new (simp known.end-self ((grind_qf, grind), refl))
+    bridge.but known.args.self.new (simp known.end-self ((choose_grind_qf, choose_grind), refl))
 
 pub parser-impl-Parser-2-skip_group-returns-in-Some :
     goal.parser-impl-Parser-2-skip_group-returns-in-Some-goal
 unfolding skip_group
 parser-impl-Parser-2-skip_group-returns-in-Some known =
-    bridge.but known.args.self.new (simp known.end-self ((grind_qf, grind), refl))
+    bridge.but known.args.self.new (simp known.end-self ((choose_grind_qf, choose_grind), refl))
 
 pub parser-impl-Parser-2-skip_group-returns : goal.parser-impl-Parser-2-skip_group-returns-goal
 unfolding skip_group skip
-parser-impl-Parser-2-skip_group-returns known = (grind_qf, grind)
+parser-impl-Parser-2-skip_group-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-impl-Parser-3-absent-returns : goal.parser-impl-Parser-3-absent-returns-goal
 unfolding absent take_bytes
 parser-impl-Parser-3-absent-returns known = bridge.but known.args.self.new (
     simp known.end-self
       ((let input = known.args.self.old.tokens.input in
-            grind_qf
+            choose_grind_qf
               (((simp known.end-self at
                     (bridge.beside known.args.self.new known.push_leaf.ensures.trees)).0)
                   input,
                 ((simp known.end-self at
                     (bridge.beside known.args.self.new known.push_leaf.ensures.spans)).0)
                   (joined input)),
-          grind),
+          choose_grind),
         refl))
 
 pub parser-impl-Parser-3-braced-returns-else-at :
     goal.parser-impl-Parser-3-braced-returns-else-at-goal
 unfolding braced
-parser-impl-Parser-3-braced-returns-else-at known = (grind_qf, grind)
+parser-impl-Parser-3-braced-returns-else-at known = (choose_grind_qf, choose_grind)
 
 pub parser-impl-Parser-3-braced-returns : goal.parser-impl-Parser-3-braced-returns-goal
 unfolding braced
-parser-impl-Parser-3-braced-returns known = (grind_qf, grind)
+parser-impl-Parser-3-braced-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-impl-Parser-3-braced_antt-braced-requires :
     goal.parser-impl-Parser-3-braced_antt-braced-requires-goal
@@ -126,24 +126,24 @@ unfolding close
 parser-impl-Parser-3-close-returns known = bridge.but known.args.self.new (
     simp known.end-self
       ((let input = known.args.self.old.tokens.input in
-            grind_qf
+            choose_grind_qf
               (((simp known.end-self at
                     (bridge.beside known.args.self.new known.push_parent.ensures.trees)).0)
                   input,
                 ((simp known.end-self at
                     (bridge.beside known.args.self.new known.push_parent.ensures.spans)).0)
                   (joined input)),
-          grind),
+          choose_grind),
         refl))
 
 pub parser-impl-Parser-3-group-returns : goal.parser-impl-Parser-3-group-returns-goal
 unfolding group
-parser-impl-Parser-3-group-returns known = (grind_qf, grind)
+parser-impl-Parser-3-group-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-impl-Parser-3-keep-returns-clause-parses :
     goal.parser-impl-Parser-3-keep-returns-clause-parses-goal
 unfolding keep
-parser-impl-Parser-3-keep-returns-clause-parses known = (grind_qf, grind)
+parser-impl-Parser-3-keep-returns-clause-parses known = (choose_grind_qf, choose_grind)
 
 pub parser-impl-Parser-3-keep_bytes-returns-clause-parses :
     goal.parser-impl-Parser-3-keep_bytes-returns-clause-parses-goal
@@ -151,14 +151,14 @@ unfolding keep_bytes
 parser-impl-Parser-3-keep_bytes-returns-clause-parses known = bridge.but known.args.self.new (
     simp known.end-self
       ((let input = known.args.self.old.tokens.input in
-            grind_qf
+            choose_grind_qf
               (((simp known.end-self at
                     (bridge.beside known.args.self.new known.push_leaf.ensures.trees)).0)
                   input,
                 ((simp known.end-self at
                     (bridge.beside known.args.self.new known.push_leaf.ensures.spans)).0)
                   (joined input)),
-          grind),
+          choose_grind),
         refl))
 
 pub parser-impl-Parser-3-keep_word-keep_bytes-requires :
@@ -168,7 +168,7 @@ parser-impl-Parser-3-keep_word-keep_bytes-requires known =
 
 pub parser-impl-Parser-3-keep_word-returns : goal.parser-impl-Parser-3-keep_word-returns-goal
 unfolding keep_word
-parser-impl-Parser-3-keep_word-returns known = (grind_qf, grind)
+parser-impl-Parser-3-keep_word-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-impl-Parser-3-mark-returns : goal.parser-impl-Parser-3-mark-returns-goal
 parser-impl-Parser-3-mark-returns known =
@@ -177,12 +177,12 @@ parser-impl-Parser-3-mark-returns known =
 pub parser-impl-Parser-3-optional_token-returns :
     goal.parser-impl-Parser-3-optional_token-returns-goal
 unfolding optional_token
-parser-impl-Parser-3-optional_token-returns known = (grind_qf, grind)
+parser-impl-Parser-3-optional_token-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-impl-Parser-3-token-returns-clause-parses :
     goal.parser-impl-Parser-3-token-returns-clause-parses-goal
 unfolding token
-parser-impl-Parser-3-token-returns-clause-parses known = (grind_qf, grind)
+parser-impl-Parser-3-token-returns-clause-parses known = (choose_grind_qf, choose_grind)
 
 pub parser-impl-Parser-at-returns-clause-passes :
     goal.parser-impl-Parser-at-returns-clause-passes-goal
@@ -224,14 +224,14 @@ pub parser-impl-Parser-src-fail-returns-clause-parses :
 unfolding failed
 parser-impl-Parser-src-fail-returns-clause-parses known =
     bridge.but known.args.self.new
-      (simp known.end-self ((grind_qf (past_the_end known.args.self.old.tokens.rest), grind), refl))
+      (simp known.end-self ((choose_grind_qf (past_the_end known.args.self.old.tokens.rest), choose_grind), refl))
 
 pub parser-impl-Parser-src-finish-returns-in-Some :
     goal.parser-impl-Parser-src-finish-returns-in-Some-goal
 unfolding are_packed leaf_of take_bytes
 parser-impl-Parser-src-finish-returns-in-Some known =
     let text = known.args.self.tokens.input in
-    grind_qf (known.finish.ensures.trees text, known.push_leaf.ensures.trees text,
+    choose_grind_qf (known.finish.ensures.trees text, known.push_leaf.ensures.trees text,
         known.finish.ensures.spans (joined text), known.push_leaf.ensures.spans (joined text),
         ends_are_edges (joined text), length-++ known.args.self.errors [ known.in-Some.field-0 ],
         last_tree-push (stack_of text known.args.self.nodes) (leaf_of Form.Absent End []))
@@ -245,7 +245,7 @@ parser-impl-Parser-src-finish-finish-nodes-requires known =
 pub parser-impl-Parser-src-finish-returns : goal.parser-impl-Parser-src-finish-returns-goal
 unfolding are_packed
 parser-impl-Parser-src-finish-returns known =
-    grind_qf (known.finish-nodes.ensures.trees known.args.self.tokens.input,
+    choose_grind_qf (known.finish-nodes.ensures.trees known.args.self.tokens.input,
         known.finish-nodes.ensures.spans (joined known.args.self.tokens.input),
         empty_list known.args.self.errors)
       steps 10000000
@@ -262,7 +262,7 @@ pub parser-impl-Parser-src-new-returns-clause-state :
     goal.parser-impl-Parser-src-new-returns-clause-state-goal
 unfolding stack_of
 parser-impl-Parser-src-new-returns-clause-state known =
-    bridge.but known.args.scratch.new (simp known.end-scratch (grind_qf, refl))
+    bridge.but known.args.scratch.new (simp known.end-scratch (choose_grind_qf, refl))
 
 pub parser-parse_borrowed-new-requires : goal.parser-parse_borrowed-new-requires-goal
 parser-parse_borrowed-new-requires known =
@@ -273,7 +273,7 @@ parser-parse_borrowed-new-requires known =
       known.of_file.ensures.nodes.1
 
 pub parser-parse_borrowed-returns : goal.parser-parse_borrowed-returns-goal
-parser-parse_borrowed-returns known = grind_qf (parses_file known.args.source.now)
+parser-parse_borrowed-returns known = choose_grind_qf (parses_file known.args.source.now)
 
 pub parser-parse_file-new-requires : goal.parser-parse_file-new-requires-goal
 parser-parse_file-new-requires known =
@@ -289,7 +289,7 @@ parser-parse_file-new-requires known =
 pub parser-parse_file-returns : goal.parser-parse_file-returns-goal
 parser-parse_file-returns known =
     bridge.but known.len.result
-      (simp known.len.ensures.value (λ _. grind_qf (parses_file known.args.text.now), refl))
+      (simp known.len.ensures.value (λ _. choose_grind_qf (parses_file known.args.text.now), refl))
 
 pub parser-parse_source-new-requires : goal.parser-parse_source-new-requires-goal
 parser-parse_source-new-requires known =
@@ -300,7 +300,7 @@ parser-parse_source-new-requires known =
       known.of_file.ensures.nodes.1
 
 pub parser-parse_source-returns : goal.parser-parse_source-returns-goal
-parser-parse_source-returns known = grind_qf (parses_file known.args.source)
+parser-parse_source-returns known = choose_grind_qf (parses_file known.args.source)
 
 pub parser-read_body-finish-nodes-requires-clause-root :
     goal.parser-read_body-finish-nodes-requires-clause-root-goal
@@ -312,7 +312,7 @@ pub parser-read_body-returns-then-not-is_empty :
     goal.parser-read_body-returns-then-not-is_empty-goal
 parser-read_body-returns-then-not-is_empty known = bridge.but known.len.result (
     simp known.len.ensures.value
-      (grind_qf (parses_body (input_of known.args.input)) steps 10000000, refl))
+      (choose_grind_qf (parses_body (input_of known.args.input)) steps 10000000, refl))
 
 pub parser-read_body-new-requires : goal.parser-read_body-new-requires-goal
 parser-read_body-new-requires known = bridge.but known.len.result (
@@ -324,7 +324,7 @@ parser-read_body-new-requires known = bridge.but known.len.result (
 pub parser-read_body-returns : goal.parser-read_body-returns-goal
 parser-read_body-returns known = bridge.but known.len.result (
     simp known.len.ensures.value
-      (grind_qf (parses_body (input_of known.args.input)) steps 10000000, refl))
+      (choose_grind_qf (parses_body (input_of known.args.input)) steps 10000000, refl))
 
 pub parser-read_file-finish-requires-clause-root :
     goal.parser-read_file-finish-requires-clause-root-goal

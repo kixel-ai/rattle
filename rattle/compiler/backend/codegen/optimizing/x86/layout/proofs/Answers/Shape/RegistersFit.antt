@@ -79,14 +79,14 @@ shape-registers_fit-loop-k-preserved known = elim known.match-ats.branch [
           let k-starts = k-loop.starts in
           let k-stays = k-loop.stays in
           loops.ranged_at (known.loop-k.k + 1) grind_qf
-            (record { starts = omega; stays = grind_qf; holds = grind_qf })
+            (record { starts = omega; stays = grind_qf; holds = choose_grind_qf })
       | inr way_3 ↦
           let k-loop = known.loop-k.invariant in
           let k-holds = k-loop.holds in
           let k-starts = k-loop.starts in
           let k-stays = k-loop.stays in
           loops.ranged_at (known.loop-k.k + 1) grind_qf
-            (record { starts = omega; stays = grind_qf; holds = grind_qf })
+            (record { starts = omega; stays = grind_qf; holds = choose_grind_qf })
     ]
   ]
   | inr (inl way) ↦
@@ -174,4 +174,4 @@ shape-registers_fit-loop-k-preserved known = elim known.match-ats.branch [
 ]
 
 pub shape-registers_fit-returns : goal.shape-registers_fit-returns-goal
-shape-registers_fit-returns known = grind (usual, common_steps)
+shape-registers_fit-returns known = choose_grind (usual, common_steps)

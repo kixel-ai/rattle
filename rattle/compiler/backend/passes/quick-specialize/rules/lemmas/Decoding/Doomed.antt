@@ -63,12 +63,12 @@ both_read : (context : Context) (m : Locals) (first second : List Operand)
     → are_read context m (first ++ second) ≡ false
     → (are_read context m first ≡ false) ⊎ (are_read context m second ≡ false)
 both_read _ _ [] _ p = inr p
-both_read context m (_ ∷ rest) second p = grind_qf only (p, both_read context m rest second)
+both_read context m (_ ∷ rest) second p = choose_grind_qf only (p, both_read context m rest second)
 
 unread_one : (context : Context) (m : Locals) (a : Operand)
     → are_read context m [ a ] ≡ false
     → read context m a ≡ none
-unread_one _ _ _ p = grind_qf only p
+unread_one _ _ _ p = choose_grind_qf only p
 
 callee_is_unread : (context : Context) (m : Locals) (name : FunctionRef)
     → are_read context m (callee_parts name).operands ≡ false
@@ -76,7 +76,7 @@ callee_is_unread : (context : Context) (m : Locals) (name : FunctionRef)
 callee_is_unread context m (method witness _ _ arguments) p =
     elim (both_read context m (argument_parts witness).operands _ p) [
       | inl first ↦ rw (argument_unread context m witness first).0 refl
-      | inr second ↦ grind_qf only (arguments_unread context m arguments second)
+      | inr second ↦ choose_grind_qf only (arguments_unread context m arguments second)
     ]
 callee_is_unread context m name p = (callee_unread context m name refl p).0
 
@@ -165,7 +165,7 @@ mod _ {setting : Setting} {Q : Relation Flow Flow} {now : Secrets} {t : Code Flo
       elim (both_read old.context m [ a ] (place_reads place) p) [
         | inl first ↦
             nowhere old.context m place _ laid
-              λ _ ty typed. past_layout old.context ty _ typed λ _. grind_qf only first
+              λ _ ty typed. past_layout old.context ty _ typed λ _. choose_grind_qf only first
         | inr second ↦ place_unread old.context m place _ second
       ]
   unread (Statement.cond a b c) _ p =

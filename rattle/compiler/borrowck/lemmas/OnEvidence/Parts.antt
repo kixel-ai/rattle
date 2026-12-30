@@ -31,7 +31,7 @@ from std.Path use refl, ◌∙◌, ◌≡◌
 
 mod _ (old new : Sizes) (grows : Grows old new) where
   pub same_world : world new ≡ world old
-  same_world = grind only grows
+  same_world = choose_grind only grows
 
   pub shows_later : (id : ℕ) (trait : Option ℕ) → Shows old id trait → Shows new id trait
   shows_later = (kept_refines grows.0.1).traits
@@ -132,5 +132,5 @@ pub is_given :
     → shows (seen scope) home.table.now home.generics.now ty ≡ asked_of_impl (seen scope) impl index
     → shown_in new home ty ≡ Some declared
 is_given scope old new _ _ _ _ serves grows implements part given =
-    let sees : seen scope ≡ world old = grind only serves in
+    let sees : seen scope ≡ world old = choose_grind only serves in
     rw (same_world old new grows) ((rw (sees, implements) at given) ∙ part)

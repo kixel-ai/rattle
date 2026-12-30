@@ -68,9 +68,9 @@ lay_out-write-requires known =
 
 pub lay_out-returns-clause-laid_if_ok : goal.lay_out-returns-clause-laid_if_ok-goal
 lay_out-returns-clause-laid_if_ok known = elim known.if-full.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ elim way.if-not-is_well_formed.branch [
-    | inl way_2 ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
     | inr way_2 ↦
         let same_0 = sym (
           bridge.element_is known.args.sigs.now.of known.args.f.now.id.id

@@ -32,7 +32,7 @@ mod _ {K V : Type 0} {cmp : K → K → Ordering} (order : IsTotalOrder cmp) whe
 
     pub lookup-altered :
         (sought : K) (list : List (K × V)) → Ascends cmp list → Fills list → Finds sought list
-    lookup-altered _ [] _ fills = grind_qf only (fills refl)
+    lookup-altered _ [] _ fills = choose_grind_qf only (fills refl)
     lookup-altered sought (first ∷ rest) ascends fills =
         by_place (cmp key first.0) refl (lookup-altered sought rest ascends.1)
       where
@@ -41,7 +41,7 @@ mod _ {K V : Type 0} {cmp : K → K → Ordering} (order : IsTotalOrder cmp) whe
             → (Fills rest → Finds sought rest)
             → Finds sought (first ∷ rest)
         by_place Less is _ =
-            grind_qf only
+            choose_grind_qf only
               (is, fills (rw is), order.trans sought key first.0, order.congr sought key first.0)
         by_place Equal is _ =
             let same : cmp sought key ≡ cmp sought first.0 =
@@ -49,9 +49,9 @@ mod _ {K V : Type 0} {cmp : K → K → Ordering} (order : IsTotalOrder cmp) whe
                 order.antisymm sought first.0) in
             let missing : cmp sought first.0 ≢ Greater → lookup (cmp sought) rest ≡ none =
               λ at_most. before_all sought first.0 rest at_most ascends.0 in
-            grind_qf only (is, same, missing)
+            choose_grind_qf only (is, same, missing)
         by_place Greater is later =
-            grind_qf only
+            choose_grind_qf only
               (is, later λ missing. fills (rw is missing), order.congr sought key first.0)
 
   pub lookup-inserted : (key : K) (value : V) (sought : K) (list : List (K × V))

@@ -251,7 +251,7 @@ walk-branch-returns generics known = elim known.match-before.branch [
   | inl way ↦ elim way.match-after.branch [
     | inl way_2 ↦ Did-so known.args.st.old _ _ _ way_2.edge.ensures.value λ here p s id f g'.
         rw (way.in-Jmp.is, way_2.in-Jmp-after.is, ← p.1) (jumps way.in-Jmp.to.id p.2)
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inl way) ↦ elim way.match-after-in-Jcc.branch [
     | inl way_2 ↦
@@ -264,7 +264,7 @@ walk-branch-returns generics known = elim known.match-before.branch [
             rw (x_told, y_told, ← r.0.1, ← r.1.1)
               (branches way.in-Jcc.yes.id way.in-Jcc.no.id same.1.0 same.1.1 same.1.2
                 (demanded_at here _ same.0 r.0.2) (demanded_at here _ (r.0.0 ∙ same.0) r.1.2))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inr (inl way)) ↦ elim way.match-after-in-JccEither.branch [
     | inl way_2 ↦
@@ -280,9 +280,9 @@ walk-branch-returns generics known = elim known.match-before.branch [
                 same.0.1.1 same.0.1.2 same.1.1.1 (λ p i. read_at here p same.0.0 (same.1.1.2 p i))
                 (demanded_at here _ (same.1.0 ∙ same.0.0) r.0.2)
                 (demanded_at here _ (r.0.0 ∙ same.1.0 ∙ same.0.0) r.1.2))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
-  | inr (inr (inr way)) ↦ grind_qf
+  | inr (inr (inr way)) ↦ choose_grind_qf
 ]
 
 abbrev pub blank : Pair
@@ -469,7 +469,7 @@ walk-paired-returns generics known = elim known.match-before.branch [
         rw (way.in-Op.is, way_2.in-Havoc.is)
           (Did-so known.args.st.old _ _ _ way_2.unused.ensures.value
             λ here p. p (places_at known.args.sigs.now))
-    | inr (inr way_2) ↦ grind_qf
+    | inr (inr way_2) ↦ choose_grind_qf
   ]
   | inr (inl way) ↦ elim way.match-after-in-Call.branch [
     | inl way_2 ↦
@@ -482,7 +482,7 @@ walk-paired-returns generics known = elim known.match-before.branch [
         rw (way.in-Call.is, way_2.in-Call-after.is)
           (Did-then st _ known.args.st.new _ _ _ flagged way_2.call.ensures.value λ here same p.
             let is : h ≡ g' = ap (λ (n : ℕ). record { id = n }) (sym same) in rw is p)
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inr (inl way)) ↦ elim way.match-after-in-Havoc.branch [
     | inl way_2 ↦
@@ -618,7 +618,7 @@ walk-step_if_base-returns-clause-taken generics known =
           Did-so _ _ _ _ (Did-write_after _ _ _ known.requires way.write_after.ensures.value)
             λ here names. (known.in-Op.op, way.in-Some-frame_address.field-0, known.in-Op.is,
               rw way.in-Some-frame_address.is at known.frame_address.ensures.value, names)
-      | inr way ↦ elim way.not-in-Some-2.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+      | inr way ↦ elim way.not-in-Some-2.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
     ]
 
 pub walk-step_if_unpaired-returns-clause-cases :
@@ -668,7 +668,7 @@ walk-step_if_unpaired-returns-clause-cases generics known = elim known.match-ins
                   known.requires.1 done.limits put.0 put.1 w.1)
               (constant d v sets),
           λ t. absurd (true≢false t)))
-  | inr (inr (inr way)) ↦ grind_qf
+  | inr (inr (inr way)) ↦ choose_grind_qf
 ]
 
 abbrev pub target : {O C : Type 0} → Func O C → Run → ℕ → ℕ

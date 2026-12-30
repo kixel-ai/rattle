@@ -52,7 +52,7 @@ mod _ {K V : Type 0} (map : RawMap K V) where
   pub all_within : (gap : ℕ) → map.entries ≡ within map 0 gap ++ within map gap last
   all_within gap =
       let count = length map.entries in
-      grind only (first_place, last_place, takes_all map.entries count omega,
+      choose_grind only (first_place, last_place, takes_all map.entries count omega,
         between_parts map.entries 0 (place map gap) count omega (rising gap gap omega).1)
 
   pub same_place : (other : RawMap K V)

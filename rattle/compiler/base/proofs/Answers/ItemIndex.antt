@@ -27,8 +27,8 @@ pub item_index-impl-ItemIndex-blank-invariant_of-result :
     goal.item_index-impl-ItemIndex-blank-invariant_of-result-goal
 item_index-impl-ItemIndex-blank-invariant_of-result known = record {
   invariant = record {
-    findable = λ index. grind_qf (slot_beyond known.new.result index);
-    size = grind_qf;
+    findable = λ index. choose_grind_qf (slot_beyond known.new.result index);
+    size = choose_grind_qf;
     counted = grind_qf (filled-le-length known.new.result);
     within = omega;
   };
@@ -82,7 +82,7 @@ item_index-impl-ItemIndex-set-returns-clause-found known =
 pub item_index-make_room-resized-slots-requires-clause-size :
     goal.item_index-make_room-resized-slots-requires-clause-size-goal
 item_index-make_room-resized-slots-requires-clause-size known =
-    let size = IsPowerOfTwo-double (length known.args.slots.old) known.requires.size in grind_qf
+    let size = IsPowerOfTwo-double (length known.args.slots.old) known.requires.size in choose_grind_qf
 
 pub item_index-probe-returns : goal.item_index-probe-returns-goal
 unfolding probe
@@ -209,7 +209,7 @@ item_index-store-returns-clause-stores known =
       subst (λ it. Stores slots it slot) is_set
         (stores slots slot known.requires.findable known.requires.filled
           (finds_slot slots slot.id known.requires.size (grind usual) known.requires.room)) in
-    grind_qf
+    choose_grind_qf
 
 pub item_index-store-returns-clause-count : goal.item_index-store-returns-clause-count-goal
 item_index-store-returns-clause-count known =
@@ -237,7 +237,7 @@ item_index-store_if_absent-returns-clause-stores known =
       subst (λ it. Stores slots it slot) is_set
         (stores slots slot known.requires.findable known.requires.filled
           (finds_slot slots slot.id known.requires.size (grind usual) known.requires.room)) in
-    λ is_absent. grind_qf
+    λ is_absent. choose_grind_qf
 
 pub item_index-store_if_absent-returns-clause-count :
     goal.item_index-store_if_absent-returns-clause-count-goal

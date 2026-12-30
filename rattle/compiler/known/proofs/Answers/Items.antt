@@ -56,7 +56,7 @@ items-impl-Known-a-as_family-returns known =
 
 pub items-impl-Known-a-body_at-returns-clause-start :
     goal.items-impl-Known-a-body_at-returns-clause-start-goal
-items-impl-Known-a-body_at-returns-clause-start known = grind (usual, elements)
+items-impl-Known-a-body_at-returns-clause-start known = choose_grind (usual, elements)
 
 pub items-impl-Known-a-body_at-returns-clause-typed :
     goal.items-impl-Known-a-body_at-returns-clause-typed-goal
@@ -89,7 +89,7 @@ items-impl-Known-a-bounds_family-returns known =
     let local = known.view.ensures.local in
     let found = rw (items, local) at known.bounds_family.ensures.found in
     let outer = rw (items, local) at known.bounds_family.ensures.outer in
-    grind only (found, outer, asked_of_item _ _ _ known.ranges.self-invariant.is_sound _,
+    choose_grind only (found, outer, asked_of_item _ _ _ known.ranges.self-invariant.is_sound _,
       listed_is_family _ _ _ known.ranges.self-invariant.is_sound, known.requires)
 
 pub items-impl-Known-a-data-unreachable!abort-allowed :
@@ -140,7 +140,7 @@ items-impl-Known-a-family_of_impl-returns known =
 
 pub items-impl-Known-a-field_type-returns : goal.items-impl-Known-a-field_type-returns-goal
 items-impl-Known-a-field_type-returns known =
-    let kind : known.args.item.now.kind ≡ ItemKind.«Type» known.in-Type.field-0 = grind in
+    let kind : known.args.item.now.kind ≡ ItemKind.«Type» known.in-Type.field-0 = choose_grind in
     grind (rw kind at (has_its_fields _ _ known.requires.usable), elements)
 
 pub items-impl-Known-a-find-returns-clause-usable :
@@ -205,7 +205,7 @@ items-impl-Known-a-hidden-index-2-requires known =
     let lifetimes =
       header_lifetimes _ _ _ known.ranges.self-invariant.is_sound _ _ known.requires
         known.unwrap.result grind in
-    grind_qf
+    choose_grind_qf
 
 pub items-impl-Known-a-hidden-returns-clause-read :
     goal.items-impl-Known-a-hidden-returns-clause-read-goal
@@ -276,7 +276,7 @@ items-impl-Known-a-hidden_impl-head_at-requires known =
     let hidden = known.in_ok-hidden.field-0.now in
     let usable =
       hidden_is_usable _ _ _ known.ranges.self-invariant.is_sound _ known.requires.family _
-        known.requires.outer.0 known.requires.outer.1 hidden grind in
+        known.requires.outer.0 known.requires.outer.1 hidden choose_grind in
     rw known.table.ensures.value (has_header _ hidden usable known.in_ok-implements.field-0 grind)
 
 pub items-impl-Known-a-hidden_impl-returns-then-eq :
@@ -351,7 +351,7 @@ items-impl-Known-a-method-item-requires known =
 pub items-impl-Known-a-method-returns-clause-extends :
     goal.items-impl-Known-a-method-returns-clause-extends-goal
 items-impl-Known-a-method-returns-clause-extends known =
-    grind (methods_extend _ _ known.trait_item-it.ensures.found.1 known.args.index, lookups)
+    choose_grind (methods_extend _ _ known.trait_item-it.ensures.found.1 known.args.index, lookups)
 
 pub items-impl-Known-a-trait_item-unreachable!abort-allowed :
     goal.items-impl-Known-a-trait_item-unreachable!abort-allowed-goal

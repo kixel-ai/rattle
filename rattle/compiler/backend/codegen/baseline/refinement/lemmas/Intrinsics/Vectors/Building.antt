@@ -277,7 +277,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                                   (λ inside. inr (inr (
                                       lane_is_inside buffer lane a is_inside
                                         (grind_qf only inside))))
-                                  λ outside. inl (wrote.keeps a (grind_qf only outside));
+                                  λ outside. inl (wrote.keeps a (choose_grind_qf only outside));
                           has_rsp = still.has_rsp;
                           has_rbp = still.has_rbp;
                           keeps_others = still.keeps_others;
@@ -375,7 +375,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                   (λ inside. absurd (
                     buffer_is_apart buffer ready.frame target place.start (grind_qf only inside)
                       (in_range_of place _ (omega only (has_room, has_size, is_positive)))))
-                  λ outside. grind_qf only (outside, is_source, has_size))
+                  λ outside. choose_grind_qf only (outside, is_source, has_size))
                 (rw is_source (
                   holds_of_lanes it.is_laid_out this.host.is_linked.is_for_x86
                     (DescribedIn this h.shared.tables) h.shared.memory built.done

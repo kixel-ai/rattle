@@ -134,7 +134,7 @@ pub is_blank : (table : Table)
 is_blank table power counts sizes each =
     (record {
       is_sized = inl (counts.0, is_positive power);
-      is_whole = grind only (sizes, is_whole power);
+      is_whole = choose_grind only (sizes, is_whole power);
       is_power = λ _. power;
       is_small = sizes.0;
       counts = grind only counts;
@@ -206,7 +206,7 @@ mod _ {slot value : ℕ} {old new : Table} {marked : List ℕ} (valid : IsTable 
           (grind only (inside, valid.is_sized, it.sizes.0, it.marks.same_length,
               ap length it.bytes ∙ length-set marked slot value),
             omega only (inside, it.sizes.1));
-    is_whole = grind only (valid.is_whole, it.sizes.0);
+    is_whole = choose_grind only (valid.is_whole, it.sizes.0);
     is_power = λ _. same_power _ (valid.is_power (omega only inside)) it.sizes.1;
     is_small = λ small. grind only (small, valid.is_small, it.sizes.0, it.counts);
     counts = (it.counts.0, omega only (it.counts.1, valid.counts.1, it.sizes.1));

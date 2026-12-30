@@ -47,7 +47,7 @@ decoder-impl-Decoder-a-read_bytes-returns known = grind formats
 pub decoder-impl-Decoder-a-read_list-returns-in_err-decode :
     goal.decoder-impl-Decoder-a-read_list-returns-in_err-decode-goal
 unfolding list_of
-decoder-impl-Decoder-a-read_list-returns-in_err-decode generics known = grind formats
+decoder-impl-Decoder-a-read_list-returns-in_err-decode generics known = choose_grind formats
 
 pub decoder-impl-Decoder-a-read_list-loop-_index-init :
     goal.decoder-impl-Decoder-a-read_list-loop-_index-init-goal
@@ -55,7 +55,7 @@ unfolding repeat
 decoder-impl-Decoder-a-read_list-loop-_index-init generics known = record {
   starts = omega;
   stays = grind_qf;
-  holds = (grind formats, (_, rw known.in_ok-decode.is at known.decode.ensures.value, omega));
+  holds = (choose_grind formats, (_, rw known.in_ok-decode.is at known.decode.ensures.value, omega));
 }
 
 pub decoder-impl-Decoder-a-read_list-returns-in_err-decode-2 :
@@ -67,7 +67,7 @@ decoder-impl-Decoder-a-read_list-returns-in_err-decode-2 generics known =
     let fails =
       Reads-repeat_fails _ _ _ known.loop-_index-test.is _index-holds.0
         (rw known.in_err-decode-2.is at known.decode-2.ensures.value) in
-    grind formats
+    choose_grind formats
 
 pub decoder-impl-Decoder-a-read_list-loop-_index-preserved :
     goal.decoder-impl-Decoder-a-read_list-loop-_index-preserved-goal
@@ -88,7 +88,7 @@ decoder-impl-Decoder-a-read_list-loop-_index-preserved generics known =
 pub decoder-impl-Decoder-a-read_list-returns : goal.decoder-impl-Decoder-a-read_list-returns-goal
 unfolding list_of
 decoder-impl-Decoder-a-read_list-returns generics known =
-    let finished : known.loop-_index._index ≡ known.in_ok-decode.field-0 = grind_qf in grind formats
+    let finished : known.loop-_index._index ≡ known.in_ok-decode.field-0 = grind_qf in choose_grind formats
 
 pub decoder-impl-Decoder-a-read_long_bytes-returns-in_err-len :
     goal.decoder-impl-Decoder-a-read_long_bytes-returns-in_err-len-goal

@@ -48,7 +48,7 @@ tagged_in_turn : (run : Run) (limit number variant : ℕ) (tag untagged : Option
 tagged_in_turn _ _ _ _ none _ _ never = absurd (cc only never)
 tagged_in_turn _ _ number _ (some own) _ holds same =
     let is_own : own ≡ number = cc only same in
-    (grind_qf only holds, grind_qf only holds, grind_qf only (holds, is_own))
+    (grind_qf only holds, grind_qf only holds, choose_grind_qf only (holds, is_own))
 
 skipped_in_turn : (run : Run) (limit untagged variant : ℕ)
     → is_in_turn run limit none (some untagged) variant ≡ true

@@ -25,7 +25,7 @@ pub char-convert-impl-TryFrom-u32-for-char-try_from-returns :
     needs.char-convert-impl-TryFrom-u32-for-char-try_from-returns-goal
 char-convert-impl-TryFrom-u32-for-char-try_from-returns it =
     let found : ℕ = elim it.from_u32.result [ some c ↦ c | none ↦ it.args.code ] in
-    grind (it.from_u32.ensures.value found)
+    choose_grind (it.from_u32.ensures.value found)
 
 pub time-impl-Duration-checked_div-invariant_of-result : needs.time-impl-Duration-checked_div-invariant_of-result-goal
 time-impl-Duration-checked_div-invariant_of-result it =
@@ -40,4 +40,4 @@ time-impl-Duration-checked_div-returns it =
     let positive : 0 < by = omega in
     let split : secs * 10 ^ 9 + it.args.self.nanos ≡ by * (secs / by * 10 ^ 9) + rest =
       omega (div-add-mod secs by, it.ranges.self-invariant.is_normal) in
-    grind (mul-add-div positive (secs / by * 10 ^ 9) rest)
+    choose_grind (mul-add-div positive (secs / by * 10 ^ 9) rest)

@@ -15,19 +15,19 @@ from Rattle.syntax.types use CloseBrace, CloseParen
 
 pub parser-fields-fields-returns : goal.parser-fields-fields-returns-goal
 unfolding fields
-parser-fields-fields-returns known = (grind_qf, grind)
+parser-fields-fields-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-fields-named_field-returns : goal.parser-fields-named_field-returns-goal
 unfolding named_field
-parser-fields-named_field-returns known = (grind_qf, grind)
+parser-fields-named_field-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-fields-named_fields-returns-then-at_list_end :
     goal.parser-fields-named_fields-returns-then-at_list_end-goal
 parser-fields-named_fields-returns-then-at_list_end known =
-    (grind_qf (
+    (choose_grind_qf (
         repeat_step (at_list_end CloseBrace) (named_field >> comma CloseBrace) known.args.parser.old
           known.loop-parser.for-counter known.loop-parser.parser),
-      grind)
+      choose_grind)
 
 pub parser-fields-named_fields-loop-parser-preserved :
     goal.parser-fields-named_fields-loop-parser-preserved-goal
@@ -36,34 +36,34 @@ parser-fields-named_fields-loop-parser-preserved known =
       starts = omega;
       stays = grind_qf;
       holds =
-          (grind_qf (
+          (choose_grind_qf (
               repeat_step (at_list_end CloseBrace) (named_field >> comma CloseBrace)
                 known.args.parser.old known.loop-parser.for-counter known.loop-parser.parser),
-            grind);
+            choose_grind);
     })
 
 pub parser-fields-named_fields-returns : goal.parser-fields-named_fields-returns-goal
 parser-fields-named_fields-returns known =
-    (grind_qf (
+    (choose_grind_qf (
         repeat_step (at_list_end CloseBrace) (named_field >> comma CloseBrace) known.args.parser.old
           known.loop-parser.for-counter known.loop-parser.parser),
-      grind)
+      choose_grind)
 
 pub parser-fields-optional_pin-returns : goal.parser-fields-optional_pin-returns-goal
 unfolding optional_pin
-parser-fields-optional_pin-returns known = (grind_qf, grind)
+parser-fields-optional_pin-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-fields-tuple_field-returns : goal.parser-fields-tuple_field-returns-goal
 unfolding tuple_field
-parser-fields-tuple_field-returns known = (grind_qf, grind)
+parser-fields-tuple_field-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-fields-tuple_fields-returns-then-at_list_end :
     goal.parser-fields-tuple_fields-returns-then-at_list_end-goal
 parser-fields-tuple_fields-returns-then-at_list_end known =
-    (grind_qf (
+    (choose_grind_qf (
         repeat_step (at_list_end CloseParen) (tuple_field >> comma CloseParen) known.args.parser.old
           known.loop-parser.for-counter known.loop-parser.parser),
-      grind)
+      choose_grind)
 
 pub parser-fields-tuple_fields-loop-parser-preserved :
     goal.parser-fields-tuple_fields-loop-parser-preserved-goal
@@ -72,34 +72,34 @@ parser-fields-tuple_fields-loop-parser-preserved known =
       starts = omega;
       stays = grind_qf;
       holds =
-          (grind_qf (
+          (choose_grind_qf (
               repeat_step (at_list_end CloseParen) (tuple_field >> comma CloseParen)
                 known.args.parser.old known.loop-parser.for-counter known.loop-parser.parser),
-            grind);
+            choose_grind);
     })
 
 pub parser-fields-tuple_fields-returns : goal.parser-fields-tuple_fields-returns-goal
 parser-fields-tuple_fields-returns known =
-    (grind_qf (
+    (choose_grind_qf (
         repeat_step (at_list_end CloseParen) (tuple_field >> comma CloseParen) known.args.parser.old
           known.loop-parser.for-counter known.loop-parser.parser),
-      grind)
+      choose_grind)
 
 pub parser-fields-variant-returns : goal.parser-fields-variant-returns-goal
 unfolding variant
-parser-fields-variant-returns known = (grind_qf, grind)
+parser-fields-variant-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-fields-variant_list-returns : goal.parser-fields-variant_list-returns-goal
 unfolding variant_list
-parser-fields-variant_list-returns known = (grind_qf, grind)
+parser-fields-variant_list-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-fields-variants-returns-then-at_list_end :
     goal.parser-fields-variants-returns-then-at_list_end-goal
 parser-fields-variants-returns-then-at_list_end known =
-    (grind_qf (
+    (choose_grind_qf (
         repeat_step (at_list_end CloseBrace) (variant >> comma CloseBrace) known.args.parser.old
           known.loop-parser.for-counter known.loop-parser.parser),
-      grind)
+      choose_grind)
 
 pub parser-fields-variants-loop-parser-preserved :
     goal.parser-fields-variants-loop-parser-preserved-goal
@@ -108,15 +108,15 @@ parser-fields-variants-loop-parser-preserved known =
       starts = omega;
       stays = grind_qf;
       holds =
-          (grind_qf (
+          (choose_grind_qf (
               repeat_step (at_list_end CloseBrace) (variant >> comma CloseBrace)
                 known.args.parser.old known.loop-parser.for-counter known.loop-parser.parser),
-            grind);
+            choose_grind);
     })
 
 pub parser-fields-variants-returns : goal.parser-fields-variants-returns-goal
 parser-fields-variants-returns known =
-    (grind_qf (
+    (choose_grind_qf (
         repeat_step (at_list_end CloseBrace) (variant >> comma CloseBrace) known.args.parser.old
           known.loop-parser.for-counter known.loop-parser.parser),
-      grind)
+      choose_grind)

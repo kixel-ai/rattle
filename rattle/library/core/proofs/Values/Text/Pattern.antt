@@ -39,7 +39,7 @@ pub str-pattern-impl-Pattern-for-char-as_char-returns :
     needs.str-pattern-impl-Pattern-for-char-as_char-returns-goal
 str-pattern-impl-Pattern-for-char-as_char-returns it c is =
     let same : c ≡ it.args.self.now = grind only is in
-    let is_scalar : IsScalar it.args.self.now = grind in
+    let is_scalar : IsScalar it.args.self.now = choose_grind in
     rw same (starts_with_char _ is_scalar, ends_with_char _ is_scalar)
 
 pub str-pattern-first_of-returns-clause-only : needs.str-pattern-first_of-returns-clause-only-goal
@@ -49,7 +49,7 @@ str-pattern-first_of-returns-clause-only it c rest first =
 pub str-pattern-first_of-returns-clause-fits : needs.str-pattern-first_of-returns-clause-fits-goal
 str-pattern-first_of-returns-clause-fits it c is =
     let text = it.args.text.now in
-    grind (after_first text c (drop (length (encode c)) text) it.first_char.ensures.is_utf8 grind)
+    grind (after_first text c (drop (length (encode c)) text) it.first_char.ensures.is_utf8 choose_grind)
 
 pub str-pattern-last_of-returns-clause-only : needs.str-pattern-last_of-returns-clause-only-goal
 str-pattern-last_of-returns-clause-only it c rest last =
@@ -58,33 +58,33 @@ str-pattern-last_of-returns-clause-only it c rest last =
 pub str-pattern-last_of-returns-clause-fits : needs.str-pattern-last_of-returns-clause-fits-goal
 str-pattern-last_of-returns-clause-fits it c is =
     let text = it.args.text.now in
-    grind (lengths, before_last text c (drop_last (length (encode c)) text) grind)
+    grind (lengths, before_last text c (drop_last (length (encode c)) text) choose_grind)
 
 -- ---- Lists and classes of characters. The facts alone don't decide these.
 
 pub str-pattern-impl-Pattern-for-char-N-prefix_len-returns :
     needs.str-pattern-impl-Pattern-for-char-N-prefix_len-returns-goal
-str-pattern-impl-Pattern-for-char-N-prefix_len-returns _ it = grind auto
+str-pattern-impl-Pattern-for-char-N-prefix_len-returns _ it = choose_grind auto
 
 pub str-pattern-impl-Pattern-for-char-N-suffix_len-returns :
     needs.str-pattern-impl-Pattern-for-char-N-suffix_len-returns-goal
-str-pattern-impl-Pattern-for-char-N-suffix_len-returns _ it = grind auto
+str-pattern-impl-Pattern-for-char-N-suffix_len-returns _ it = choose_grind auto
 
 pub str-pattern-impl-Pattern-for-char-2-prefix_len-returns :
     needs.str-pattern-impl-Pattern-for-char-2-prefix_len-returns-goal
-str-pattern-impl-Pattern-for-char-2-prefix_len-returns it = grind auto
+str-pattern-impl-Pattern-for-char-2-prefix_len-returns it = choose_grind auto
 
 pub str-pattern-impl-Pattern-for-char-2-suffix_len-returns :
     needs.str-pattern-impl-Pattern-for-char-2-suffix_len-returns-goal
-str-pattern-impl-Pattern-for-char-2-suffix_len-returns it = grind auto
+str-pattern-impl-Pattern-for-char-2-suffix_len-returns it = choose_grind auto
 
 pub str-pattern-impl-Pattern-for-char-N-2-prefix_len-returns :
     needs.str-pattern-impl-Pattern-for-char-N-2-prefix_len-returns-goal
-str-pattern-impl-Pattern-for-char-N-2-prefix_len-returns _ it = grind auto
+str-pattern-impl-Pattern-for-char-N-2-prefix_len-returns _ it = choose_grind auto
 
 pub str-pattern-impl-Pattern-for-char-N-2-suffix_len-returns :
     needs.str-pattern-impl-Pattern-for-char-N-2-suffix_len-returns-goal
-str-pattern-impl-Pattern-for-char-N-2-suffix_len-returns _ it = grind auto
+str-pattern-impl-Pattern-for-char-N-2-suffix_len-returns _ it = choose_grind auto
 
 -- ---- Searches
 
@@ -93,7 +93,7 @@ pub str-search-impl-RefStr-a-trim_matches-returns :
 str-search-impl-RefStr-a-trim_matches-returns _ it =
     let front = it.without_prefixes.ensures in
     let back = it.without_suffixes.ensures.value in
-    (it.without_prefixes.result.now, front.strips, (strips_by _ front.keeps back.0, grind))
+    (it.without_prefixes.result.now, front.strips, (strips_by _ front.keeps back.0, choose_grind))
 
 pub str-search-impl-RefStr-a-first_match-returns-in-Some-2-clause-finds :
     needs.str-search-impl-RefStr-a-first_match-returns-in-Some-2-clause-finds-goal
@@ -102,7 +102,7 @@ str-search-impl-RefStr-a-first_match-returns-in-Some-2-clause-finds _ it =
     let start = it.loop-self.skipped in
     let len = it.in-Some-prefix_len.field-0 in
     let cuts = it.cut-text.ensures.cuts (it.prefix_len.ensures.fits len it.in-Some-prefix_len.is) in
-    grind
+    choose_grind
       (lengths, cuts, take-append-drop start text, take-append-drop len it.cut_at-before.result.1.now)
 
 pub str-search-impl-RefStr-a-first_match-returns-then-skipped-len-clause-finds :
@@ -110,18 +110,18 @@ pub str-search-impl-RefStr-a-first_match-returns-then-skipped-len-clause-finds :
 str-search-impl-RefStr-a-first_match-returns-then-skipped-len-clause-finds _ it i low high at =
     let is_tried = λ (same : i ≡ it.loop-self.skipped).
       it.is_char_boundary.ensures.value.1 (subst (IsBoundary it.args.self.now) same at) in
-    grind is_tried
+    choose_grind is_tried
 
 pub str-search-impl-RefStr-a-first_match-loop-self-preserved :
     needs.str-search-impl-RefStr-a-first_match-loop-self-preserved-goal
 str-search-impl-RefStr-a-first_match-loop-self-preserved _ it =
     let text = it.args.self.now in
-    (grind,
+    (choose_grind,
       (λ i low high at.
         let is_tried = λ (same : i ≡ it.loop-self.skipped).
           it.is_char_boundary.ensures.value.1 (subst (IsBoundary text) same at) in
-        grind is_tried),
-      grind, grind)
+        choose_grind is_tried),
+      choose_grind, grind)
 
 pub str-search-impl-RefStr-a-last_match-returns-in-Some-2-clause-finds :
     needs.str-search-impl-RefStr-a-last_match-returns-in-Some-2-clause-finds-goal
@@ -129,21 +129,21 @@ str-search-impl-RefStr-a-last_match-returns-in-Some-2-clause-finds _ it =
     let text = it.args.self.now in
     let end = it.loop-self.end in
     let front = take end text in
-    grind (lengths, take-append-drop end text,
+    choose_grind (lengths, take-append-drop end text,
       take-append-drop (length front - it.in-Some-suffix_len.field-0) front)
 
 pub str-search-impl-RefStr-a-last_match-loop-self-preserved :
     needs.str-search-impl-RefStr-a-last_match-loop-self-preserved-goal
-str-search-impl-RefStr-a-last_match-loop-self-preserved _ it = (grind,
+str-search-impl-RefStr-a-last_match-loop-self-preserved _ it = (choose_grind,
     (λ i low at.
       let is_tried = λ (same : i ≡ it.loop-self.end).
         it.is_char_boundary.ensures.value.1 (subst (IsBoundary it.args.self.now) same at) in
-      grind is_tried),
-    grind)
+      choose_grind is_tried),
+    choose_grind)
 
 pub str-search-impl-RefStr-a-without_prefixes-loop-pattern-init :
     needs.str-search-impl-RefStr-a-without_prefixes-loop-pattern-init-goal
-str-search-impl-RefStr-a-without_prefixes-loop-pattern-init _ _ = (grind, grind, nothing)
+str-search-impl-RefStr-a-without_prefixes-loop-pattern-init _ _ = (choose_grind, choose_grind, nothing)
 
 pub str-search-impl-RefStr-a-without_prefixes-loop-pattern-preserved :
     needs.str-search-impl-RefStr-a-without_prefixes-loop-pattern-preserved-goal
@@ -151,11 +151,11 @@ str-search-impl-RefStr-a-without_prefixes-loop-pattern-preserved _ it =
     let text = it.loop-pattern.text.now in
     let len = it.in-Some.field-0 in
     let so_far = it.loop-pattern.invariant in
-    grind (another text len so_far.2 (so_far.0 text (some len) grind))
+    choose_grind (another text len so_far.2 (so_far.0 text (some len) choose_grind))
 
 pub str-search-impl-RefStr-a-without_suffixes-loop-pattern-init :
     needs.str-search-impl-RefStr-a-without_suffixes-loop-pattern-init-goal
-str-search-impl-RefStr-a-without_suffixes-loop-pattern-init _ _ = (grind, nothing)
+str-search-impl-RefStr-a-without_suffixes-loop-pattern-init _ _ = (choose_grind, nothing)
 
 pub str-search-impl-RefStr-a-without_suffixes-loop-pattern-preserved :
     needs.str-search-impl-RefStr-a-without_suffixes-loop-pattern-preserved-goal
@@ -163,7 +163,7 @@ str-search-impl-RefStr-a-without_suffixes-loop-pattern-preserved _ it =
     let text = it.loop-pattern.text.now in
     let len = it.in-Some.field-0 in
     let so_far = it.loop-pattern.invariant in
-    grind (another text len so_far.1 (so_far.0 text (some len) grind))
+    choose_grind (another text len so_far.1 (so_far.0 text (some len) choose_grind))
 
 around : (text before match after : List ℕ)
     → text ≡ before ++ (match ++ after)

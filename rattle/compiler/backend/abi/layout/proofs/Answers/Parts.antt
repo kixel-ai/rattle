@@ -32,7 +32,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌
 pub parts-evaluate-returns-in_err-lookup-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.parts-evaluate-returns-in_err-lookup-clause-step-goal
-parts-evaluate-returns-in_err-lookup-clause-step generics known = search (bounds, entry_fields)
+parts-evaluate-returns-in_err-lookup-clause-step generics known = choose_search (bounds, entry_fields)
 
 pub parts-evaluate-part-requires-clause-known :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
@@ -44,15 +44,15 @@ pub parts-evaluate-returns-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.parts-evaluate-returns-clause-step-goal
 parts-evaluate-returns-clause-step generics known = elim known.match-term.branch [
-  | inl way ↦ grind (usual, entry_fields)
-  | inr way ↦ grind (usual, entry_fields)
+  | inl way ↦ choose_grind (usual, entry_fields)
+  | inr way ↦ choose_grind (usual, entry_fields)
 ]
 
 pub parts-evaluate-returns-clause-parts :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.parts-evaluate-returns-clause-parts-goal
 parts-evaluate-returns-clause-parts generics known = elim known.match-term.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ rw way.end-known (still_knows_parts way.build.ensures.step.keeps known.requires.parts)
 ]
 
@@ -90,28 +90,28 @@ pub parts-impl-Open-a-new-returns-then-depth-eq0-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.parts-impl-Open-a-new-returns-then-depth-eq0-clause-step-goal
 parts-impl-Open-a-new-returns-then-depth-eq0-clause-step generics known =
-    search (bounds, entry_fields)
+    choose_search (bounds, entry_fields)
 
 pub parts-impl-Open-a-new-returns-in_err-id-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.parts-impl-Open-a-new-returns-in_err-id-clause-step-goal
-parts-impl-Open-a-new-returns-in_err-id-clause-step generics known = search (bounds, entry_fields)
+parts-impl-Open-a-new-returns-in_err-id-clause-step generics known = choose_search (bounds, entry_fields)
 
 pub parts-impl-Open-a-new-returns-else-get-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.parts-impl-Open-a-new-returns-else-get-clause-step-goal
-parts-impl-Open-a-new-returns-else-get-clause-step generics known = search (bounds, entry_fields)
+parts-impl-Open-a-new-returns-else-get-clause-step generics known = choose_search (bounds, entry_fields)
 
 pub parts-impl-Open-a-new-returns-in_err-declaration-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.parts-impl-Open-a-new-returns-in_err-declaration-clause-step-goal
 parts-impl-Open-a-new-returns-in_err-declaration-clause-step generics known =
-    search (bounds, entry_fields)
+    choose_search (bounds, entry_fields)
 
 pub parts-impl-Open-a-new-returns-else-nth-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.parts-impl-Open-a-new-returns-else-nth-clause-step-goal
-parts-impl-Open-a-new-returns-else-nth-clause-step generics known = search (bounds, entry_fields)
+parts-impl-Open-a-new-returns-else-nth-clause-step generics known = choose_search (bounds, entry_fields)
 
 pub parts-impl-Open-a-new-returns-in_err-terms-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
@@ -157,7 +157,7 @@ parts-impl-Open-a-new-returns-clause-step generics known =
             ∙ rw (found, ← (rw known.in-Some-nth.is at known.nth-term.ensures.value)))
 
 pub parts-impl-Terms-b-advance-loop-self-init : goal.parts-impl-Terms-b-advance-loop-self-init-goal
-parts-impl-Terms-b-advance-loop-self-init known = search (bounds, entry_fields)
+parts-impl-Terms-b-advance-loop-self-init known = choose_search (bounds, entry_fields)
 
 pub parts-impl-Terms-b-advance-loop-self-preserved :
     goal.parts-impl-Terms-b-advance-loop-self-preserved-goal
@@ -255,12 +255,12 @@ parts-impl-Terms-b-new-returns-clause-values known = λ m values agrees. (_,
 pub parts-instantiate-returns-in_err-terms-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.parts-instantiate-returns-in_err-terms-clause-step-goal
-parts-instantiate-returns-in_err-terms-clause-step generics known = search (bounds, entry_fields)
+parts-instantiate-returns-in_err-terms-clause-step generics known = choose_search (bounds, entry_fields)
 
 pub parts-instantiate-loop-terms-init :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.parts-instantiate-loop-terms-init-goal
-parts-instantiate-loop-terms-init generics known = search (bounds, entry_fields)
+parts-instantiate-loop-terms-init generics known = choose_search (bounds, entry_fields)
 
 pub parts-instantiate-part-value-requires-clause-parts :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
@@ -319,4 +319,4 @@ parts-recall-returns-then-is_same known = λ m right.
 
 pub parts-recall-returns-then-is_same-clause-known :
     goal.parts-recall-returns-then-is_same-clause-known-goal
-parts-recall-returns-then-is_same-clause-known known = grind (usual, elements)
+parts-recall-returns-then-is_same-clause-known known = choose_grind (usual, elements)

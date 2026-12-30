@@ -20,7 +20,7 @@ mod _ {A : Type 0} (f : A → A → A) where
   unfolding zip_with
   at_zip [] _ _ _ _ never _ = absurd (grind only never)
   at_zip (_ ∷ _) [] _ _ _ _ never = absurd (grind only never)
-  at_zip (_ ∷ _) (_ ∷ _) zero _ _ first second = grind only (first, second)
+  at_zip (_ ∷ _) (_ ∷ _) zero _ _ first second = choose_grind only (first, second)
   at_zip (_ ∷ a) (_ ∷ b) (suc i) x y first second = at_zip a b i x y first second
 
   is_zip : (a b other : List A)
@@ -31,7 +31,7 @@ mod _ {A : Type 0} (f : A → A → A) where
   unfolding zip_with
   is_zip [] _ [] _ _ _ = refl
   is_zip (x ∷ a) (y ∷ b) (z ∷ others) same also each =
-      let first : z ≡ f x y = grind only (each 0 omega) in
+      let first : z ≡ f x y = choose_grind only (each 0 omega) in
       let later =
         is_zip a b others (omega only same) (omega only also)
           λ i below. each (suc i) (omega only below) in
@@ -41,10 +41,10 @@ mod _ {A : Type 0} (f : A → A → A) where
   is_zip (_ ∷ _) (_ ∷ _) [] same _ _ = absurd (omega only same)
 
 pub simd-division-by_lanes-loop-i-preserved : needs.simd-division-by_lanes-loop-i-preserved-goal
-simd-division-by_lanes-loop-i-preserved g it = grind (by_lanes,
+simd-division-by_lanes-loop-i-preserved g it = choose_grind (by_lanes,
     at_zip g.T-Divides.gives it.to_array.result it.to_array-2.result it.loop-i.i _ _
       it.element-from.is it.element-by.is)
 
 pub simd-division-by_lanes-returns : needs.simd-division-by_lanes-returns-goal
-simd-division-by_lanes-returns g it = grind (
-    is_zip g.T-Divides.gives it.to_array.result it.to_array-2.result it.loop-i.to grind grind grind)
+simd-division-by_lanes-returns g it = choose_grind (
+    is_zip g.T-Divides.gives it.to_array.result it.to_array-2.result it.loop-i.to grind grind choose_grind)

@@ -67,21 +67,21 @@ mod _ {A : Type 0} (item : Format A) {old middle new : Bytes} {items : List A} w
       → Writes (repeat item n) items old middle
       → Writes item last middle new
       → Writes (repeat item (n + 1)) (items ++ last ∷ []) old new
-  Writes-repeat n writes_items writes_last = rw add-one (search (Writes-bind, Writes-return))
+  Writes-repeat n writes_items writes_last = rw add-one (choose_search (Writes-bind, Writes-return))
 
   pub Reads-repeat : (n : ℕ) {last : A}
       → Reads (repeat item n) (Some items) old middle
       → Reads item (Some last) middle new
       → Reads (repeat item (n + 1)) (Some (items ++ last ∷ [])) old new
-  Reads-repeat n reads_items reads_last = rw add-one (search (Reads-bind, Reads-return))
+  Reads-repeat n reads_items reads_last = rw add-one (choose_search (Reads-bind, Reads-return))
 
   fails_after : (n more : ℕ)
       → Reads (repeat item n) (Some items) old middle
       → Reads item None middle new
       → Reads (repeat item (suc (n + more))) None old new
-  fails_after n zero reads_items fails = rw add-zero (search (Reads-bind, Reads-bind_fails))
+  fails_after n zero reads_items fails = rw add-zero (choose_search (Reads-bind, Reads-bind_fails))
   fails_after n (suc more) reads_items fails =
-      let earlier = fails_after n more reads_items fails in rw add-suc (search Reads-bind_fails)
+      let earlier = fails_after n more reads_items fails in rw add-suc (choose_search Reads-bind_fails)
 
   pub Reads-repeat_fails : (n len : ℕ)
       → n < len

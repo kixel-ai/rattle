@@ -39,7 +39,7 @@ named_field_steps = marked λ start.
 
 named_field_gives : Gives named_field_steps (as_a Sort.field_def) G.named_field
 unfolding G.named_field
-named_field_gives cx text = grind_qf
+named_field_gives cx text = choose_grind_qf
 
 pub named_field_agrees : Agrees M.named_field (as_a Sort.field_def) G.named_field
 unfolding same_steps M.named_field M.optional_pin
@@ -48,7 +48,7 @@ named_field_agrees =
 
 named_field_fitting : Fitting named_field_steps (one_of Sort.field_def)
 unfolding part_fits
-named_field_fitting text before = grind_qf
+named_field_fitting text before = choose_grind_qf
 
 pub named_field_makes : (cx : Context) → Makes (M.named_field cx.deeper) (one_of Sort.field_def)
 unfolding same_steps M.named_field M.optional_pin
@@ -64,7 +64,7 @@ pub named_fields_step :
       (named_field >> comma CloseBrace)
       (as_a Sort.field_def)
       (G.named_field <· N.separator "," (at CloseBrace))
-named_fields_step cx text = grind_qf
+named_fields_step cx text = choose_grind_qf
 
 pub named_fields_fitting :
     Fitting
@@ -83,7 +83,7 @@ tuple_field_steps = node Form.Field (attribute_list >> visibility >> optional_pi
 
 tuple_field_gives : Gives tuple_field_steps (as_a Sort.field_def) G.tuple_field
 unfolding G.tuple_field
-tuple_field_gives cx text = grind_qf
+tuple_field_gives cx text = choose_grind_qf
 
 pub tuple_field_agrees : Agrees M.tuple_field (as_a Sort.field_def) G.tuple_field
 unfolding same_steps M.tuple_field M.optional_pin
@@ -108,7 +108,7 @@ pub tuple_fields_step :
       (tuple_field >> comma CloseParen)
       (as_a Sort.field_def)
       (G.tuple_field <· N.separator "," (at CloseParen))
-tuple_fields_step cx text = grind_qf
+tuple_fields_step cx text = choose_grind_qf
 
 pub tuple_fields_fitting :
     Fitting
@@ -130,7 +130,7 @@ fields_steps =
 
 fields_gives : Gives fields_steps (as_a Sort.fields) G.fields
 unfolding G.fields
-fields_gives cx text = grind_qf
+fields_gives cx text = choose_grind_qf
 
 pub fields_agrees : Agrees M.fields (as_a Sort.fields) G.fields
 unfolding same_steps M.fields
@@ -162,7 +162,7 @@ variant_steps = node Form.Variant (attribute_list >> token Identifier >> fields 
 
 variant_gives : Gives variant_steps (as_a Sort.variant) G.variant
 unfolding G.variant
-variant_gives cx text = grind_qf
+variant_gives cx text = choose_grind_qf
 
 pub variant_agrees : Agrees M.variant (as_a Sort.variant) G.variant
 unfolding same_steps M.variant M.initializer M.expression
@@ -186,7 +186,7 @@ pub variants_step :
       (variant >> comma CloseBrace)
       (as_a Sort.variant)
       (G.variant <· N.separator "," (at CloseBrace))
-variants_step cx text = grind_qf
+variants_step cx text = choose_grind_qf
 
 pub variants_fitting :
     Fitting

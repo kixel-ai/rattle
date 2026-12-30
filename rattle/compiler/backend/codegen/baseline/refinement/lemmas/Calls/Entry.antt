@@ -365,7 +365,7 @@ mod _ {linked : Linked} {this : Activation linked} (m : Making this) (it : Invok
           frame = with_scratch ready.frame well_formed u.bytes λ a.
               by_test (leb m.rsp (a + 8) && ltb a m.rsp)
                 (λ inside. inr (inl (grind_qf only (inside, order.0, order.1))))
-                λ outside. inl (changes.keeps a (grind_qf only (outside, order.0, order.8)));
+                λ outside. inl (changes.keeps a (choose_grind_qf only (outside, order.0, order.8)));
           has_rsp = (has_pushed, ready.has_rsp.1, ready.has_rsp.2);
           has_rbp = ready.has_rbp;
           keeps_others = ready.keeps_others;

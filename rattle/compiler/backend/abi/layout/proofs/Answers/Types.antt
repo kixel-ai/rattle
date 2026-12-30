@@ -73,7 +73,7 @@ types-environment_of-loop-argument-preserved known =
 
 pub types-environment_of-returns-clause-agrees :
     goal.types-environment_of-returns-clause-agrees-goal
-types-environment_of-returns-clause-agrees known = grind (usual, entry_fields, common_steps)
+types-environment_of-returns-clause-agrees known = choose_grind (usual, entry_fields, common_steps)
 
 pub types-impl-Types-a-argument-returns : goal.types-impl-Types-a-argument-returns-goal
 types-impl-Types-a-argument-returns known = elim known.match-as_witness.branch [
@@ -81,7 +81,7 @@ types-impl-Types-a-argument-returns known = elim known.match-as_witness.branch [
       let explains = (subst (IsMeaningOf m) known.fields_of-self.is fits).1 in
       rw ((rw way.in-Ok.is at known.as_witness.ensures).witness m explains, from_args-to_args)
         (way.lookup.ensures.agrees m _ (way.unpack-arguments.ensures.agrees m explains))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub types-impl-Types-a-argument-returns-clause-owned :
@@ -94,7 +94,7 @@ types-impl-Types-a-argument-returns-clause-owned known = elim known.match-as_wit
           (rw way.lookup.ensures.value (
             fails_definitely way.unpack-arguments.result known.args.index
               way.unpack-arguments.ensures.values))))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub types-impl-Types-a-argument_count-returns : goal.types-impl-Types-a-argument_count-returns-goal
@@ -103,7 +103,7 @@ types-impl-Types-a-argument_count-returns known = elim known.match-as_witness.br
       let explains = (subst (IsMeaningOf m) known.fields_of-self.is fits).1 in
       rw ((rw way.in-Ok.is at known.as_witness.ensures).witness m explains, from_args-to_args)
         (ap some (way.count.ensures.count m explains))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 by_view : (knowledge : Known) (handle : Concrete) (count : ℕ)

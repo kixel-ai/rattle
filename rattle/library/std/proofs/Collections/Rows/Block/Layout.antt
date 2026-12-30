@@ -183,7 +183,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let (capacity, align) : ℕ × ℕ = (length (key_slots m), alignment (concrete_of K) (concrete_of V)) in
       let address = usable p.address capacity align in
       let cases : (((nowhere % align ≡ 0) ⊎ (0 < capacity)) × (p.address ≡ address))
-          ⊎ ((capacity ≡ 0) × (align ≡ address)) = grind only in
+          ⊎ ((capacity ≡ 0) × (align ≡ address)) = choose_grind only in
       elim cases [
         | inl (suits, same) ↦
             subst (λ n. IsLendable K V m p (record p { address = n })) same

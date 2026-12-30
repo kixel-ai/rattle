@@ -36,7 +36,7 @@ from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub table-follow-returns : goal.table-follow-returns-goal
-table-follow-returns known = grind (usual, entry_fields)
+table-follow-returns known = choose_grind (usual, entry_fields)
 
 pub table-impl-Table-a-defined-returns-in_err-environment :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
@@ -83,13 +83,13 @@ table-impl-Table-a-hold-returns-clause-begins known = elim known.match-recall.br
       resumes_at_once _ _ way.in-Some.field-0 way.resume.result
         (rw known.memo.ensures.value at (rw way.in-Some.is at known.recall.ensures.value))
         way.resume.ensures.resumes)
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub table-impl-Table-a-instance-returns-else-get :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.table-impl-Table-a-instance-returns-else-get-goal
-table-impl-Table-a-instance-returns-else-get generics known = search (bounds, entry_fields)
+table-impl-Table-a-instance-returns-else-get generics known = choose_search (bounds, entry_fields)
 
 pub table-impl-Table-a-instance-returns-in-Some :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
@@ -101,7 +101,7 @@ table-impl-Table-a-instance-returns-in-Some generics known = bridge.but known.ar
             (entries.Held.Shared known.args.id known.borrow-place.result) (grind_qf)).1
           (record {
             is_for = (refl, grind);
-            place = grind length-append;
+            place = choose_grind length-append;
             named = record { node = _; at = known.requires.at; suits = tt };
             step =
                 Step-so
@@ -150,7 +150,7 @@ table-impl-Table-a-instance-returns-in-Some generics known = bridge.but known.ar
                   ((simp (known.end-items, known.end-self) at
                     (bridge.beside known.args.items.new known.borrow-place.ensures.shared)).0)
                   (one_more_place _ _);
-            full = λ _. grind;
+            full = λ _. choose_grind;
             adds =
                 rw
                   ((simp (known.end-items, known.end-self) at
@@ -162,13 +162,13 @@ table-impl-Table-a-instance-returns-in-Some generics known = bridge.but known.ar
 pub table-impl-Table-a-instance-returns-in-Some-2 :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.table-impl-Table-a-instance-returns-in-Some-2-goal
-table-impl-Table-a-instance-returns-in-Some-2 generics known = search (bounds, entry_fields)
+table-impl-Table-a-instance-returns-in-Some-2 generics known = choose_search (bounds, entry_fields)
 
 pub table-impl-Table-a-instance-returns-in_err-definition :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.table-impl-Table-a-instance-returns-in_err-definition-goal
 table-impl-Table-a-instance-returns-in_err-definition generics known =
-    grind (usual, entry_fields, common_steps)
+    choose_grind (usual, entry_fields, common_steps)
 
 pub table-impl-Table-a-instance-defined-requires-clause-shallow :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
@@ -209,7 +209,7 @@ pub table-impl-Table-a-lay_out_generic-defined-progress-requires-clause-list :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.table-impl-Table-a-lay_out_generic-defined-progress-requires-clause-list-goal
 table-impl-Table-a-lay_out_generic-defined-progress-requires-clause-list generics known =
-    grind (usual, elements)
+    choose_grind (usual, elements)
 
 pub table-impl-Table-a-lay_out_generic-returns-in_err-progress-clause-root :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
@@ -287,24 +287,24 @@ table-impl-Table-a-lay_out_generic-loop-progress-preserved generics known =
 pub table-impl-Table-a-work_out-returns-then-not-spend :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.table-impl-Table-a-work_out-returns-then-not-spend-goal
-table-impl-Table-a-work_out-returns-then-not-spend generics known = search (bounds, entry_fields)
+table-impl-Table-a-work_out-returns-then-not-spend generics known = choose_search (bounds, entry_fields)
 
 pub table-impl-Table-a-work_out-returns-in_err-check_vector :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.table-impl-Table-a-work_out-returns-in_err-check_vector-goal
 table-impl-Table-a-work_out-returns-in_err-check_vector generics known =
-    search (bounds, entry_fields)
+    choose_search (bounds, entry_fields)
 
 pub table-impl-Table-a-work_out-returns :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.table-impl-Table-a-work_out-returns-goal
 table-impl-Table-a-work_out-returns generics known = elim known.match-get.branch [
-  | inl way ↦ search (bounds, entry_fields)
-  | inr (inl way) ↦ search (bounds, entry_fields)
-  | inr (inr (inl way)) ↦ search (bounds, entry_fields)
-  | inr (inr (inr (inl way))) ↦ search (bounds, entry_fields)
-  | inr (inr (inr (inr (inl way)))) ↦ search (bounds, entry_fields)
-  | inr (inr (inr (inr (inr (inl way))))) ↦ search (bounds, entry_fields)
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ search (bounds, entry_fields)
-  | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ search (bounds, entry_fields)
+  | inl way ↦ choose_search (bounds, entry_fields)
+  | inr (inl way) ↦ choose_search (bounds, entry_fields)
+  | inr (inr (inl way)) ↦ choose_search (bounds, entry_fields)
+  | inr (inr (inr (inl way))) ↦ choose_search (bounds, entry_fields)
+  | inr (inr (inr (inr (inl way)))) ↦ choose_search (bounds, entry_fields)
+  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_search (bounds, entry_fields)
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_search (bounds, entry_fields)
+  | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ choose_search (bounds, entry_fields)
 ]

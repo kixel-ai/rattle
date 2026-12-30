@@ -72,7 +72,7 @@ vec-copying-extended_repeating-returns-then-count-eq0 _ it =
 
 pub vec-copying-extended_repeating-loop-done-init : needs.vec-copying-extended_repeating-loop-done-init-goal
 vec-copying-extended_repeating-loop-done-init _ it =
-    (omega, grind, grind (append-nil it.args.values.now))
+    (omega, grind, choose_grind (append-nil it.args.values.now))
 
 pub vec-copying-extended_repeating-extended_by_own-all-requires :
     needs.vec-copying-extended_repeating-extended_by_own-all-requires-goal
@@ -89,7 +89,7 @@ vec-copying-extended_repeating-loop-done-preserved _ it =
     let step = it.min-step.result in
     let fits : step ≤ now.done = grind in
     (grind, grind,
-      grind only (
+      choose_grind only (
         it.extended_by_own-all.ensures.value, now.invariant.2, it.len.ensures, it.len-2.ensures, it.done.is,
         first_repeats start values step now.done fits, repeated-add values now.done step,
         append_assoc start (repeated values now.done) (repeated values step)))
@@ -98,43 +98,43 @@ pub vec-copying-extended_by_own-values-requires : needs.vec-copying-extended_by_
 vec-copying-extended_by_own-values-requires _ it =
     let all = it.args.all in
     let is_front : it.split_at_mut-front.result.0.old ≡ filled all =
-      grind (take_left (filled all) (vacant it.args.count), length-map all some) in
+      choose_grind (take_left (filled all) (vacant it.args.count), length-map all some) in
     are_full _ all is_front
 
 pub vec-copying-extended_by_own-into_values-requires : needs.vec-copying-extended_by_own-into_values-requires-goal
 vec-copying-extended_by_own-into_values-requires _ it =
     let all = it.args.all in
     let is_front : it.split_at_mut-front.result.0.old ≡ filled all =
-      grind (take_left (filled all) (vacant it.args.count), length-map all some) in
+      choose_grind (take_left (filled all) (vacant it.args.count), length-map all some) in
     let is_read = same_values all it.values.result.now (sym is_front ∙ it.values.ensures.value) in
     let added = take it.args.count (drop it.args.first all) in
-    let is_filled : it.borrow-deref_mut.new ≡ filled (all ++ added) = grind (filled-append all added) in
+    let is_filled : it.borrow-deref_mut.new ≡ filled (all ++ added) = choose_grind (filled-append all added) in
     are_full _ (all ++ added) is_filled
 
 pub vec-copying-extended_by_own-returns : needs.vec-copying-extended_by_own-returns-goal
 vec-copying-extended_by_own-returns _ it =
     let all = it.args.all in
     let is_front : it.split_at_mut-front.result.0.old ≡ filled all =
-      grind (take_left (filled all) (vacant it.args.count), length-map all some) in
+      choose_grind (take_left (filled all) (vacant it.args.count), length-map all some) in
     let is_read = same_values all it.values.result.now (sym is_front ∙ it.values.ensures.value) in
     let added = take it.args.count (drop it.args.first all) in
-    let is_filled : it.borrow-deref_mut.new ≡ filled (all ++ added) = grind (filled-append all added) in
+    let is_filled : it.borrow-deref_mut.new ≡ filled (all ++ added) = choose_grind (filled-append all added) in
     same_values it.into_values.result (all ++ added) (sym it.into_values.ensures.value ∙ is_filled)
 
 pub vec-copying-impl-Vec-T-extend_with_copies-returns : needs.vec-copying-impl-Vec-T-extend_with_copies-returns-goal
-vec-copying-impl-Vec-T-extend_with_copies-returns _ it = grind (repeated_one it.args.value it.args.count)
+vec-copying-impl-Vec-T-extend_with_copies-returns _ it = choose_grind (repeated_one it.args.value it.args.count)
 
 pub vec-copying-impl-Vec-T-extend_with_copies-returns-then-count-lt32 :
     needs.vec-copying-impl-Vec-T-extend_with_copies-returns-then-count-lt32-goal
 vec-copying-impl-Vec-T-extend_with_copies-returns-then-count-lt32 _ it =
-    grind (take_of_length-le it.args.self.old {i = it.len.result + it.args.count} omega)
+    choose_grind (take_of_length-le it.args.self.old {i = it.len.result + it.args.count} omega)
 
 pub vec-copying-impl-Vec-T-extend_repeating-loop-left-preserved :
     needs.vec-copying-impl-Vec-T-extend_repeating-loop-left-preserved-goal
 vec-copying-impl-Vec-T-extend_repeating-loop-left-preserved _ it =
     let values = it.args.values.now in
     let now = it.loop-left in
-    grind (one_less values now.left omega, append_assoc now.self values (repeated values (now.left - 1)))
+    choose_grind (one_less values now.left omega, append_assoc now.self values (repeated values (now.left - 1)))
 
 pub vec-copying-impl-Vec-T-extend_repeating-returns-then-count-lt8 :
     needs.vec-copying-impl-Vec-T-extend_repeating-returns-then-count-lt8-goal
@@ -148,11 +148,11 @@ vec-copying-impl-Vec-T-extend_repeating-returns-then-count-lt8 _ it =
 
 pub vec-copying-extend_from_own-returns : needs.vec-copying-extend_from_own-returns-goal
 vec-copying-extend_from_own-returns _ it =
-    grind (drop-take it.args.start it.args.end it.args.items.old)
+    choose_grind (drop-take it.args.start it.args.end it.args.items.old)
 
 pub vec-copying-extend_from_own-closure-1-FnOnce-call_once-returns :
     needs.vec-copying-extend_from_own-closure-1-FnOnce-call_once-returns-goal
 vec-copying-extend_from_own-closure-1-FnOnce-call_once-returns _ it =
     let all = it.args.parameter-1 in
     let start = it.args.self.start in
-    grind (takes_none all (drop start all) (it.args.self.end - start))
+    choose_grind (takes_none all (drop start all) (it.args.self.end - start))

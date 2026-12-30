@@ -53,10 +53,10 @@ at_written old index added _ others position = elim (get_elem?_cases old.shared 
 ]
 
 with_id-own : (item : Header) → with_id item.path.id item ≡ Some item
-with_id-own item = grind
+with_id-own item = choose_grind
 
 with_id-other : (id : ℕ) (item : Header) → id ≢ item.path.id → with_id id item ≡ None
-with_id-other id item other = grind
+with_id-other id item other = choose_grind
 
 -- One position changes, and no other id's item was there.
 inserts_at : (old new : Items) (item : Header) (position : ℕ)
@@ -88,7 +88,7 @@ only_its_id : (own id : ℕ) (was : Option Header)
     → id ≢ own
     → and_then (with_id id) was ≡ None
 only_its_id own id None found other = refl
-only_its_id own id (Some was) found other = grind
+only_its_id own id (Some was) found other = choose_grind
 
 pub inserts_over : (old : Items) (index : ℕ) (item : Header) (checked : Bool)
     → index < length old.added
@@ -124,7 +124,7 @@ inserts_last old item last others checked here same =
       is_checked = checked;
     } in
     let index = length old.added in
-    let past : get_elem? old.added index ≡ None = grind (get_elem?_cases old.added index) in
+    let past : get_elem? old.added index ≡ None = choose_grind (get_elem?_cases old.added index) in
     inserts_at old new item (length old.shared + index) here same
       (at_added new index ∙ get_last old.added item)
       (at_written old index new.added checked (same_but_last old.added item))

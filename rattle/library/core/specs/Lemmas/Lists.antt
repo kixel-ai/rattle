@@ -74,7 +74,7 @@ mod _ {A : Type 0} where
 
   member_at : (list : List A) (i : ℕ) (x : A) → HasAt list i x → Memᴰ x list
   member_at [] _ _ found = absurd (grind only found)
-  member_at (_ ∷ _) zero _ found = Memᴰ.head (grind only found)
+  member_at (_ ∷ _) zero _ found = Memᴰ.head (choose_grind only found)
   member_at (_ ∷ rest) (suc i) x found = Memᴰ.tail (member_at rest i x found)
 
   pub moves_to : {old new : List A} → Permᴰ old new → (i : ℕ) (x : A) → HasAt old i x → (j : ℕ) × HasAt new j x

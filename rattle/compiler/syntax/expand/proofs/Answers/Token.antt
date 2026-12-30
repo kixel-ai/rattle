@@ -151,7 +151,7 @@ token-impl-Tokens-cursors_of-returns known =
     let cursors = known.loop-index.cursors in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.len-2.ensures.value)
-        (grind (
+        (choose_grind (
             All-cursors (λ it. it.after ≤ length known.args.list.now) cursors
               λ end i inside.
                 (((simp (known.len.ensures.value, known.len-2.ensures.value) at
@@ -195,7 +195,7 @@ token-impl-Tokens-of-returns known =
     bridge.but known.len.result (
       simp known.len.ensures.value
         (cursors_lie_in known.args.input.text.now known.in_ok-list.field-0 it.cursors it.end
-            grind_qf
+            choose_grind_qf
             (rw known.in_ok-tokens.is at (
               (simp known.len.ensures.value at
                 (bridge.beside known.len.result known.new-tokens.ensures.value)).0)).0

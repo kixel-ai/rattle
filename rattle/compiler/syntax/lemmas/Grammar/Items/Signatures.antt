@@ -51,7 +51,7 @@ generic_steps = marked λ start.
 
 generic_gives : Gives generic_steps (as_a Sort.generic) G.generic
 unfolding G.generic
-generic_gives cx text = grind_qf
+generic_gives cx text = choose_grind_qf
 
 pub generic_agrees : Agrees M.generic (as_a Sort.generic) G.generic
 unfolding same_steps M.generic M.optional_bounds
@@ -59,7 +59,7 @@ generic_agrees = by_steps generic_steps (as_a Sort.generic) G.generic generic_gi
 
 generic_fitting : Fitting generic_steps (one_of Sort.generic)
 unfolding part_fits
-generic_fitting text before = grind_qf
+generic_fitting text before = choose_grind_qf
 
 pub generic_makes : (cx : Context) → Makes (M.generic cx.deeper) (one_of Sort.generic)
 unfolding same_steps M.generic M.optional_bounds
@@ -71,7 +71,7 @@ generic =
       generic_makes
 
 pub generics_step : Gives (generic >> angle_comma) (as_a Sort.generic) (G.generic <· G.angle_comma)
-generics_step cx text = grind_qf
+generics_step cx text = choose_grind_qf
 
 pub generics_fitting :
     Fitting (generic >> angle_comma) (element_of at_angle_end (Shape.syntax Sort.generic))
@@ -88,7 +88,7 @@ generic_list_steps = node Form.List (after Lt (generics >> closing_angle) ∣ no
 
 generic_list_gives : Gives generic_list_steps (as_many Sort.generic) G.generics
 unfolding G.generics
-generic_list_gives cx text = grind_qf
+generic_list_gives cx text = choose_grind_qf
 
 pub generic_list_agrees : Agrees M.generic_list (as_many Sort.generic) G.generics
 unfolding same_steps M.generic_list M.angle_comma M.closing_angle
@@ -126,7 +126,7 @@ parameter_steps =
 
 parameter_gives : Gives parameter_steps (as_a Sort.parameter) G.parameter
 unfolding G.parameter
-parameter_gives cx text = grind_qf
+parameter_gives cx text = choose_grind_qf
 
 pub parameter_agrees : Agrees M.parameter (as_a Sort.parameter) G.parameter
 unfolding same_steps M.parameter M.borrow_access M.access
@@ -134,7 +134,7 @@ parameter_agrees = by_steps parameter_steps (as_a Sort.parameter) G.parameter pa
 
 parameter_fitting : Fitting parameter_steps (one_of Sort.parameter)
 unfolding part_fits
-parameter_fitting text before = grind_qf
+parameter_fitting text before = choose_grind_qf
 
 pub parameter_makes : (cx : Context) → Makes (M.parameter cx.deeper) (one_of Sort.parameter)
 unfolding same_steps M.parameter M.borrow_access M.access
@@ -150,14 +150,14 @@ pub parameters_step :
       (hints >> parameter >> comma CloseParen)
       (as_a Sort.parameter)
       (G.hinted G.parameter <· N.separator "," (at CloseParen))
-parameters_step cx text = grind_qf
+parameters_step cx text = choose_grind_qf
 
 pub parameters_fitting :
     Fitting
       (hints >> parameter >> comma CloseParen)
       (element_of (at_list_end CloseParen) (Shape.syntax Sort.parameter))
 unfolding part_fits
-parameters_fitting text before = grind_qf
+parameters_fitting text before = choose_grind_qf
 
 abbrev pub parameters : Rule
 parameters =
@@ -180,7 +180,7 @@ predicate_steps = marked λ start.
 
 predicate_gives : Gives predicate_steps (as_a Sort.predicate) G.predicate
 unfolding G.predicate
-predicate_gives cx text = grind_qf
+predicate_gives cx text = choose_grind_qf
 
 pub predicate_agrees : Agrees M.predicate (as_a Sort.predicate) G.predicate
 unfolding same_steps M.predicate M.condition
@@ -188,7 +188,7 @@ predicate_agrees = by_steps predicate_steps (as_a Sort.predicate) G.predicate pr
 
 predicate_fitting : Fitting predicate_steps (one_of Sort.predicate)
 unfolding part_fits
-predicate_fitting text before = grind_qf
+predicate_fitting text before = choose_grind_qf
 
 pub predicate_makes : (cx : Context) → Makes (M.predicate cx.deeper) (one_of Sort.predicate)
 unfolding same_steps M.predicate M.condition
@@ -204,7 +204,7 @@ where_comma = at_predicate_end ⇒ nothing ∣ expect Comma
 
 pub predicates_step :
     Gives (predicate >> where_comma) (as_a Sort.predicate) (G.predicate <· G.where_comma)
-predicates_step cx text = grind_qf
+predicates_step cx text = choose_grind_qf
 
 pub predicates_fitting :
     Fitting (predicate >> where_comma) (element_of at_where_end (Shape.syntax Sort.predicate))
@@ -221,7 +221,7 @@ where_clause_steps = node Form.List (after Where predicates ∣ at_logic ⇒ pre
 
 where_clause_gives : Gives where_clause_steps (as_many Sort.predicate) G.predicates
 unfolding G.predicates
-where_clause_gives cx text = grind_qf
+where_clause_gives cx text = choose_grind_qf
 
 pub where_clause_agrees : Agrees M.where_clause (as_many Sort.predicate) G.predicates
 unfolding same_steps M.where_clause M.where_comma

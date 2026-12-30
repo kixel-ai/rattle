@@ -486,7 +486,7 @@ calls-receive_all-loop-k-preserved generics known =
                         (p.0, p.1 ++ q.1, Emitted-then p.2 q.2,
                           takes_step generics.S-Chip.chip sigs c₀ known.loop-k.cx
                             v11.borrow-receive.new known.args.ats known.args.regs known.loop-k.k p.1
-                            q.1 at₀ d₀ i.1 p.2 i.0 q.0 p.3 o.1 q.2 (let said = q.3 in grind_qf)
+                            q.1 at₀ d₀ i.1 p.2 i.0 q.0 p.3 o.1 q.2 (let said = q.3 in choose_grind_qf)
                             small ep er))
                 | inr v11 ↦ rw v11.cx-is (i.0, i.1, omega (t, i.2), i.3,
                     λ f.
@@ -664,8 +664,8 @@ calls-send_all-returns generics known =
 pub calls-signature-returns : goal.calls-signature-returns-goal
 calls-signature-returns generics known = elim known.after-if-not-are_distinct.branch [
   | inl way ↦ elim way.after-if-not-are_distinct-2.branch [
-    | inl way_2 ↦ grind usual
-    | inr way_2 ↦ grind usual
+    | inl way_2 ↦ choose_grind usual
+    | inr way_2 ↦ choose_grind usual
   ]
   | inr way ↦
       let same_0 = sym (

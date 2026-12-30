@@ -23,7 +23,7 @@ from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
 pub third_party-memchr-two_way-position_of-loop-end-preserved :
     needs.third_party-memchr-two_way-position_of-loop-end-preserved-goal
 third_party-memchr-two_way-position_of-loop-end-preserved it =
-    grind (get_elem?-eq-get_or it.args.text.now 0 {n = it.loop-end.end - 1})
+    choose_grind (get_elem?-eq-get_or it.args.text.now 0 {n = it.loop-end.end - 1})
 
 pub third_party-memchr-two_way-position_of-returns-then-is_back-clause-there :
     needs.third_party-memchr-two_way-position_of-returns-then-is_back-clause-there-goal
@@ -33,7 +33,7 @@ third_party-memchr-two_way-position_of-returns-then-is_back-clause-there it =
 pub third_party-memchr-two_way-position_of-loop-position-preserved :
     needs.third_party-memchr-two_way-position_of-loop-position-preserved-goal
 third_party-memchr-two_way-position_of-loop-position-preserved it =
-    grind (get_elem?-eq-get_or it.args.text.now 0 {n = it.loop-position.position})
+    choose_grind (get_elem?-eq-get_or it.args.text.now 0 {n = it.loop-position.position})
 
 pub third_party-memchr-two_way-position_of-returns-clause-there :
     needs.third_party-memchr-two_way-position_of-returns-clause-there-goal
@@ -92,7 +92,7 @@ third_party-memchr-two_way-greatest_suffix-loop-rival-preserved it =
     let next =
       IsScan_accept (Precedes order) (transitive order) (strict order) _ _ it.loop-rival.invariant
         grind grind in
-    grind only (next, it.rival.is)
+    choose_grind only (next, it.rival.is)
 
 pub third_party-memchr-two_way-greatest_suffix-loop-rival-preserved-2 :
     needs.third_party-memchr-two_way-greatest_suffix-loop-rival-preserved-2-goal
@@ -101,7 +101,7 @@ third_party-memchr-two_way-greatest_suffix-loop-rival-preserved-2 it =
     let next =
       IsScan_skip (Precedes order) (transitive order) (strict order) _ _ it.loop-rival.invariant
         grind grind in
-    grind only (next, it.rival.is, it.period.is)
+    choose_grind only (next, it.rival.is, it.period.is)
 
 pub third_party-memchr-two_way-greatest_suffix-loop-rival-preserved-3 :
     needs.third_party-memchr-two_way-greatest_suffix-loop-rival-preserved-3-goal
@@ -111,7 +111,7 @@ third_party-memchr-two_way-greatest_suffix-loop-rival-preserved-3 it =
     let next =
       IsScan_block (Precedes order) (transitive order) (strict order) _ _ it.loop-rival.invariant
         grind grind it.if-offset-period.is in
-    grind only (next, it.rival.is)
+    choose_grind only (next, it.rival.is)
 
 pub third_party-memchr-two_way-greatest_suffix-loop-rival-preserved-4 :
     needs.third_party-memchr-two_way-greatest_suffix-loop-rival-preserved-4-goal
@@ -121,7 +121,7 @@ third_party-memchr-two_way-greatest_suffix-loop-rival-preserved-4 it =
     let next =
       IsScan_push (Precedes order) (transitive order) (strict order) _ _ it.loop-rival.invariant
         grind grind grind in
-    grind only (next, it.offset.is)
+    choose_grind only (next, it.offset.is)
 
 pub third_party-memchr-two_way-greatest_suffix-returns : needs.third_party-memchr-two_way-greatest_suffix-returns-goal
 third_party-memchr-two_way-greatest_suffix-returns it =

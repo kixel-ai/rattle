@@ -48,7 +48,7 @@ function-impl-Coroutine-frame-returns known =
 
 pub function-impl-Coroutine-function-returns : goal.function-impl-Coroutine-function-returns-goal
 function-impl-Coroutine-function-returns known =
-    grind (usual, function_fields_lem, coroutine_fields_lem)
+    choose_grind (usual, function_fields_lem, coroutine_fields_lem)
 
 pub function-impl-Coroutine-is_linear-returns : goal.function-impl-Coroutine-is_linear-returns-goal
 function-impl-Coroutine-is_linear-returns known =
@@ -110,7 +110,7 @@ function-impl-Coroutine-planned-loop-node-init known =
 pub function-impl-Coroutine-planned-index-requires :
     goal.function-impl-Coroutine-planned-index-requires-goal
 function-impl-Coroutine-planned-index-requires known =
-    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = grind_qf in
+    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = choose_grind_qf in
     let node-loop = known.loop-node.invariant in
     let node-steps : known.loop-node.node-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -134,7 +134,7 @@ function-impl-Coroutine-planned-index-requires known =
 pub function-impl-Coroutine-planned-loop-variable-preserved :
     goal.function-impl-Coroutine-planned-loop-variable-preserved-goal
 function-impl-Coroutine-planned-loop-variable-preserved known =
-    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = grind_qf in
+    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = choose_grind_qf in
     let node-loop = known.loop-node.invariant in
     let node-steps : known.loop-node.node-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -230,7 +230,7 @@ function-impl-Coroutine-planned-loop-node-preserved known =
           let parameter-starts = parameter-loop.starts in
           let parameter-stays = parameter-loop.stays in
           let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes =
-            grind_qf in
+            choose_grind_qf in
           let node-loop = known.loop-node.invariant in
           let node-holds = rw node-same at node-loop.holds in
           let node-fits = loops.counted_fits node-loop node-same in
@@ -287,7 +287,7 @@ function-impl-Coroutine-planned-loop-node-preserved known =
           let parameter-starts = parameter-loop.starts in
           let parameter-stays = parameter-loop.stays in
           let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes =
-            grind_qf in
+            choose_grind_qf in
           let node-loop = known.loop-node.invariant in
           let node-holds = rw node-same at node-loop.holds in
           let node-fits = loops.counted_fits node-loop node-same in
@@ -310,7 +310,7 @@ function-impl-Coroutine-planned-loop-node-preserved known =
 pub function-impl-Coroutine-planned-invariant_of-result :
     goal.function-impl-Coroutine-planned-invariant_of-result-goal
 function-impl-Coroutine-planned-invariant_of-result known =
-    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = grind_qf in
+    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = choose_grind_qf in
     let node-loop = known.loop-node.invariant in
     let node-holds = rw node-same at node-loop.holds in
     let node-steps : known.loop-node.node-iterator ≡ [] =
@@ -334,7 +334,7 @@ function-impl-Coroutine-planned-invariant_of-result known =
 pub function-impl-Coroutine-planned-returns-clause-function :
     goal.function-impl-Coroutine-planned-returns-clause-function-goal
 function-impl-Coroutine-planned-returns-clause-function known =
-    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = grind_qf in
+    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = choose_grind_qf in
     let node-loop = known.loop-node.invariant in
     let node-holds = rw node-same at node-loop.holds in
     let node-steps : known.loop-node.node-iterator ≡ [] =
@@ -356,7 +356,7 @@ function-impl-Coroutine-planned-returns-clause-function known =
 pub function-impl-Coroutine-planned-returns-clause-frame :
     goal.function-impl-Coroutine-planned-returns-clause-frame-goal
 function-impl-Coroutine-planned-returns-clause-frame known =
-    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = grind_qf in
+    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = choose_grind_qf in
     let node-loop = known.loop-node.invariant in
     let node-holds = rw node-same at node-loop.holds in
     let node-steps : known.loop-node.node-iterator ≡ [] =
@@ -378,7 +378,7 @@ function-impl-Coroutine-planned-returns-clause-frame known =
 pub function-impl-Coroutine-planned-returns-clause-poll :
     goal.function-impl-Coroutine-planned-returns-clause-poll-goal
 function-impl-Coroutine-planned-returns-clause-poll known =
-    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = grind_qf in
+    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = choose_grind_qf in
     let node-loop = known.loop-node.invariant in
     let node-holds = rw node-same at node-loop.holds in
     let node-steps : known.loop-node.node-iterator ≡ [] =
@@ -400,7 +400,7 @@ function-impl-Coroutine-planned-returns-clause-poll known =
 pub function-impl-Coroutine-planned-returns-clause-shared :
     goal.function-impl-Coroutine-planned-returns-clause-shared-goal
 function-impl-Coroutine-planned-returns-clause-shared known =
-    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = grind_qf in
+    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = choose_grind_qf in
     let node-loop = known.loop-node.invariant in
     let node-holds = rw node-same at node-loop.holds in
     let node-steps : known.loop-node.node-iterator ≡ [] =
@@ -422,7 +422,7 @@ function-impl-Coroutine-planned-returns-clause-shared known =
 pub function-impl-Coroutine-planned-returns-clause-is_linear :
     goal.function-impl-Coroutine-planned-returns-clause-is_linear-goal
 function-impl-Coroutine-planned-returns-clause-is_linear known =
-    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = grind_qf in
+    let node-same : known.into_iter.result ≡ known.fields_of-function.tables.nodes = choose_grind_qf in
     let node-loop = known.loop-node.invariant in
     let node-holds = rw node-same at node-loop.holds in
     let node-steps : known.loop-node.node-iterator ≡ [] =
@@ -458,7 +458,7 @@ function-impl-Function-flagged-returns known =
 
 pub function-impl-Function-generics-returns : goal.function-impl-Function-generics-returns-goal
 function-impl-Function-generics-returns known =
-    grind (usual, function_fields_lem, coroutine_fields_lem)
+    choose_grind (usual, function_fields_lem, coroutine_fields_lem)
 
 pub function-impl-Function-new-returns-clause-table :
     goal.function-impl-Function-new-returns-clause-table-goal
@@ -468,7 +468,7 @@ function-impl-Function-new-returns-clause-table known =
 pub function-impl-Function-new-returns-clause-generics :
     goal.function-impl-Function-new-returns-clause-generics-goal
 function-impl-Function-new-returns-clause-generics known =
-    grind (usual, function_fields_lem, coroutine_fields_lem)
+    choose_grind (usual, function_fields_lem, coroutine_fields_lem)
 
 pub function-impl-Function-new-returns-clause-parameter_count :
     goal.function-impl-Function-new-returns-clause-parameter_count-goal
@@ -488,7 +488,7 @@ function-impl-Function-new-returns-clause-body known =
 pub function-impl-Function-new-returns-clause-tables :
     goal.function-impl-Function-new-returns-clause-tables-goal
 function-impl-Function-new-returns-clause-tables known =
-    grind (usual, function_fields_lem, coroutine_fields_lem)
+    choose_grind (usual, function_fields_lem, coroutine_fields_lem)
 
 pub function-impl-Function-on_cancel-returns-clause-start :
     goal.function-impl-Function-on_cancel-returns-clause-start-goal
@@ -519,7 +519,7 @@ function-impl-Function-table-returns known =
 
 pub function-impl-Function-tables-returns : goal.function-impl-Function-tables-returns-goal
 function-impl-Function-tables-returns known =
-    grind (usual, function_fields_lem, coroutine_fields_lem)
+    choose_grind (usual, function_fields_lem, coroutine_fields_lem)
 
 pub function-impl-Function-variable_count-returns :
     goal.function-impl-Function-variable_count-returns-goal

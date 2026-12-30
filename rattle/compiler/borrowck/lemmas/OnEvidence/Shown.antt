@@ -205,7 +205,7 @@ mod _ (context : Context) (tables : Sizes) (sees : Sees context.scope tables) (i
         (rw (items, local) (rw found at extends)) known
 
   pub trait_fills_method : Fills tables it method (it.arguments.end - it.arguments.start)
-  trait_fills_method = grind only (starts, extends)
+  trait_fills_method = choose_grind only (starts, extends)
 
   pub method_has_terms : (arguments : Arguments) (count : ℕ)
       → method_at (seen_in context) trait index ≡ Some method
@@ -228,7 +228,7 @@ pub fills_home : (old new : Sizes) (it : Instance) (item : Header) (home : Home)
     → Fills old it item (it.arguments.end - it.arguments.start)
     → FillsHome new it home
 fills_home _ _ _ _ _ grows table generics suits fills =
-    grind only (grows, table, generics, suits, fills)
+    choose_grind only (grows, table, generics, suits, fills)
 
 pub supplies_written : (tables : Sizes) (it : Written)
     → IsDeclaredIn it.home

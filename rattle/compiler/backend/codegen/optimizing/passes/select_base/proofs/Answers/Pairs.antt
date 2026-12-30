@@ -35,7 +35,7 @@ pub pairs-end_here-in_bounds-cx-f-insts-2 : goal.pairs-end_here-in_bounds-cx-f-i
 pairs-end_here-in_bounds-cx-f-insts-2 generics known = grind (usual, elements)
 
 pub pairs-end_here-returns-else-output_of : goal.pairs-end_here-returns-else-output_of-goal
-pairs-end_here-returns-else-output_of generics known = grind (usual, elements)
+pairs-end_here-returns-else-output_of generics known = choose_grind (usual, elements)
 
 pub pairs-end_here-dies-requires : goal.pairs-end_here-dies-requires-goal
 pairs-end_here-dies-requires generics known =
@@ -208,8 +208,8 @@ pairs-end_here-returns generics known = elim known.after-if-not-listed.branch [
               refl))
   ]
   | inr way ↦ elim way.not-then-not-listed.branch [
-    | inl way_2 ↦ search bounds
-    | inr way_2 ↦ search bounds
+    | inl way_2 ↦ choose_search bounds
+    | inr way_2 ↦ choose_search bounds
   ]
 ]
 
@@ -220,10 +220,10 @@ pub pairs-joint_here-in_bounds-cx-f-insts-2 : goal.pairs-joint_here-in_bounds-cx
 pairs-joint_here-in_bounds-cx-f-insts-2 generics known = grind (usual, elements)
 
 pub pairs-joint_here-returns : goal.pairs-joint_here-returns-goal
-pairs-joint_here-returns generics known = grind (usual, elements)
+pairs-joint_here-returns generics known = choose_grind (usual, elements)
 
 pub pairs-pair-load_both-requires : goal.pairs-pair-load_both-requires-goal
-pairs-pair-load_both-requires generics known = grind (usual, elements)
+pairs-pair-load_both-requires generics known = choose_grind (usual, elements)
 
 pub pairs-pair-store_both-requires : goal.pairs-pair-store_both-requires-goal
 pairs-pair-store_both-requires generics known =
@@ -235,11 +235,11 @@ pairs-pair-store_both-requires generics known =
     (pre.0, k.0, k.1, k.2)
 
 pub pairs-pair-moved-both-requires : goal.pairs-pair-moved-both-requires-goal
-pairs-pair-moved-both-requires generics known = grind (usual, elements)
+pairs-pair-moved-both-requires generics known = choose_grind (usual, elements)
 
 pub pairs-pair-put_two-requires-clause-ready_regs :
     goal.pairs-pair-put_two-requires-clause-ready_regs-goal
-pairs-pair-put_two-requires-clause-ready_regs generics known = grind (usual, elements)
+pairs-pair-put_two-requires-clause-ready_regs generics known = choose_grind (usual, elements)
 
 pub pairs-pair-together-both-requires : goal.pairs-pair-together-both-requires-goal
 pairs-pair-together-both-requires generics known =
@@ -253,7 +253,7 @@ pairs-pair-together-both-requires generics known =
 
 pub pairs-pair-put_two-in-Lanes-requires-clause-ready_regs :
     goal.pairs-pair-put_two-in-Lanes-requires-clause-ready_regs-goal
-pairs-pair-put_two-in-Lanes-requires-clause-ready_regs generics known = grind (usual, elements)
+pairs-pair-put_two-in-Lanes-requires-clause-ready_regs generics known = choose_grind (usual, elements)
 
 pub pairs-pair-picked-both-requires : goal.pairs-pair-picked-both-requires-goal
 pairs-pair-picked-both-requires generics known =
@@ -298,15 +298,15 @@ pairs-pair-block-both-requires generics known =
 
 pub pairs-pair-put_two-in-Block-requires-clause-ready_regs :
     goal.pairs-pair-put_two-in-Block-requires-clause-ready_regs-goal
-pairs-pair-put_two-in-Block-requires-clause-ready_regs generics known = grind (usual, elements)
+pairs-pair-put_two-in-Block-requires-clause-ready_regs generics known = choose_grind (usual, elements)
 
 pub pairs-pair-carried-requires : goal.pairs-pair-carried-requires-goal
-pairs-pair-carried-requires generics known = grind (usual, elements)
+pairs-pair-carried-requires generics known = choose_grind (usual, elements)
 
 pub pairs-pair-returns : goal.pairs-pair-returns-goal
 pairs-pair-returns generics known = elim known.match-joint.branch [
-  | inl way ↦ grind usual
-  | inr (inl way) ↦ grind usual
+  | inl way ↦ choose_grind usual
+  | inr (inl way) ↦ choose_grind usual
   | inr (inr (inl way)) ↦
       let pre = known.requires.ready_pair in
       let d = rw way.in-Move.is at known.requires.joined.0 in

@@ -104,7 +104,7 @@ mod _ {K V : Type 0} where
       → back i entries children ≡ child.all ++ own ∷ back (suc i) entries children
   back_at_entry _ [] _ _ _ _ at = absurd (grind only at)
   back_at_entry _ (_ ∷ _) [] _ _ at _ = absurd (grind only at)
-  back_at_entry zero (_ ∷ _) (_ ∷ _) _ _ at there = grind only (at, there)
+  back_at_entry zero (_ ∷ _) (_ ∷ _) _ _ at there = choose_grind only (at, there)
   back_at_entry (suc i) (_ ∷ rest) (_ ∷ others) child own at there = back_at_entry i rest others child own at there
 
   pub back_at_last : (i : ℕ) (entries : List (K × V)) (children : List (Node K V)) (child : Node K V)
@@ -112,7 +112,7 @@ mod _ {K V : Type 0} where
       → i ≡ length entries
       → back i entries children ≡ child.all ++ []
   back_at_last _ _ [] _ at _ = absurd (grind only at)
-  back_at_last zero [] (_ ∷ _) child at _ = grind only (at, append-nil child.all)
+  back_at_last zero [] (_ ∷ _) child at _ = choose_grind only (at, append-nil child.all)
   back_at_last zero (_ ∷ _) (_ ∷ _) _ _ last = absurd (grind only last)
   back_at_last (suc _) [] (_ ∷ _) _ _ last = absurd (grind only last)
   back_at_last (suc i) (_ ∷ rest) (_ ∷ others) child at last = back_at_last i rest others child at (grind only last)
@@ -150,7 +150,7 @@ mod _ {K V : Type 0} where
   front_after_set zero (_ ∷ _) (_ ∷ _) _ _ _ _ _ _ = refl
   front_after_set (suc i) (entry ∷ rest) (first ∷ others) old new was own at there =
       let middle = front i rest others in
-      grind only (front_after_set i rest others old new was own at there,
+      choose_grind only (front_after_set i rest others old new was own at there,
         append_assoc first.all (entry ∷ middle) new.all, append_assoc first.all (entry ∷ middle ++ new.all) [ own ])
 
   pub front_after_last : (i : ℕ) (entries : List (K × V)) (children : List (Node K V)) (old new : Node K V)

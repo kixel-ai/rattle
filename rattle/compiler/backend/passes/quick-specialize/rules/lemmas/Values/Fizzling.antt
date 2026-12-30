@@ -338,7 +338,7 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
               (lane_reads e it is).1
               (rw (lane_reads e it is).0
                 (unread_in_lanes context m count 0 it.operands (rw is at p))) in
-          grind_qf only unread
+          choose_grind_qf only unread
 
   same_reads : (make : Rvalue → VectorOp) (found : Option (Parts Rvalue))
       → read_by (inside make found) ≡ read_by found
@@ -362,20 +362,20 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
       stops_build _
         λ _ count. rw (lane_stops e count (rw (same_reads all_ones_if (lane_parts e)) at p))
   stops (VectorOp.select mask _ _) p =
-      stops_build _ λ _ count. grind_qf only (p, is_inactive mask count 0)
-  stops (to_bools mask) p = stops_build _ λ _ count. grind_qf only (p, is_inactive mask count 0)
-  stops (set_lane _ _ _) p = stops_build _ λ _ _. grind_qf only p
-  stops (shuffle _ _ _) p = stops_build _ λ _ _. grind_qf only p
-  stops (shuffle_by _ _ _) p = stops_build _ λ _ _. grind_qf only p
-  stops (swizzle _ _ _) p = stops_build _ λ _ _. grind_qf only p
-  stops (fold _ _ _) p = has_no_plan (grind_qf only p)
-  stops (get_lane _ _) p = has_no_plan (grind_qf only p)
-  stops (to_bitmask _) p = has_no_plan (grind_qf only p)
-  stops (from_array _) p = has_no_plan (grind_qf only p)
-  stops (to_array _) p = has_no_plan (grind_qf only p)
-  stops (reinterpret _) p = has_no_plan (grind_qf only p)
-  stops (sha256_rounds _ _) p = has_no_plan (grind_qf only p)
-  stops (sha256_schedule _) p = has_no_plan (grind_qf only p)
+      stops_build _ λ _ count. choose_grind_qf only (p, is_inactive mask count 0)
+  stops (to_bools mask) p = stops_build _ λ _ count. choose_grind_qf only (p, is_inactive mask count 0)
+  stops (set_lane _ _ _) p = stops_build _ λ _ _. choose_grind_qf only p
+  stops (shuffle _ _ _) p = stops_build _ λ _ _. choose_grind_qf only p
+  stops (shuffle_by _ _ _) p = stops_build _ λ _ _. choose_grind_qf only p
+  stops (swizzle _ _ _) p = stops_build _ λ _ _. choose_grind_qf only p
+  stops (fold _ _ _) p = has_no_plan (choose_grind_qf only p)
+  stops (get_lane _ _) p = has_no_plan (choose_grind_qf only p)
+  stops (to_bitmask _) p = has_no_plan (choose_grind_qf only p)
+  stops (from_array _) p = has_no_plan (choose_grind_qf only p)
+  stops (to_array _) p = has_no_plan (choose_grind_qf only p)
+  stops (reinterpret _) p = has_no_plan (choose_grind_qf only p)
+  stops (sha256_rounds _ _) p = has_no_plan (choose_grind_qf only p)
+  stops (sha256_schedule _) p = has_no_plan (choose_grind_qf only p)
   stops _ never = absurd (cc only never)
 
 -- ## The statement

@@ -22,8 +22,8 @@ pub list-impl-Iterator-for-List-a-T-next-returns :
     goal.list-impl-Iterator-for-List-a-T-next-returns-goal
 list-impl-Iterator-for-List-a-T-next-returns generics known = record {
   lower = elim known.match-source.branch [
-    | inl it ↦ grind ((rw it.in_ok-first.is at it.split_first-first.ensures.value).1)
-    | inr it ↦ grind (
+    | inl it ↦ choose_grind ((rw it.in_ok-first.is at it.split_first-first.ensures.value).1)
+    | inr it ↦ choose_grind (
         items_next generics.T-Parse.parser _ it.next.result it.borrow-raw.new it.next.ensures.reads)
   ];
 }
@@ -34,7 +34,7 @@ list-impl-List-a-T-empty-from_raw-requires generics known = none_are_accepted _ 
 
 pub list-impl-List-a-T-empty-returns : goal.list-impl-List-a-T-empty-returns-goal
 list-impl-List-a-T-empty-returns generics known =
-    grind_qf (items_none generics.T-Parse.parser known.empty.result)
+    choose_grind_qf (items_none generics.T-Parse.parser known.empty.result)
 
 pub list-impl-List-a-T-len-returns : goal.list-impl-List-a-T-len-returns-goal
 list-impl-List-a-T-len-returns generics known = grind length-items
@@ -57,7 +57,7 @@ list-impl-Pack-a-for-List-a-T-read-from_raw-requires generics known = grind_qf
 pub list-impl-Pack-a-for-List-a-T-read-returns :
     goal.list-impl-Pack-a-for-List-a-T-read-returns-goal
 unfolding list reading Shape.list
-list-impl-Pack-a-for-List-a-T-read-returns generics known = grind_qf
+list-impl-Pack-a-for-List-a-T-read-returns generics known = choose_grind_qf
 
 pub list-impl-Pack-a-for-List-a-T-write-returns :
     goal.list-impl-Pack-a-for-List-a-T-write-returns-goal
@@ -67,7 +67,7 @@ list-impl-Pack-a-for-List-a-T-write-returns generics known = elim known.match-so
     shape = it.write_slice.ensures.shape;
   }
   | inr it ↦ record {
-    value = Writes-list generics.T-Parse.parser it.write.ensures.value grind_qf;
+    value = Writes-list generics.T-Parse.parser it.write.ensures.value choose_grind_qf;
     shape = Spells-list _ it.write.ensures.value it.write.ensures.shape grind_qf;
   }
 ]
@@ -93,7 +93,7 @@ list-write_slice-loop-element-init generics known = record {
 
 pub list-write_slice-loop-element-preserved : goal.list-write_slice-loop-element-preserved-goal
 list-write_slice-loop-element-preserved generics known =
-    let element-same : known.into_iter.result ≡ known.args.slice.now = grind_qf in
+    let element-same : known.into_iter.result ≡ known.args.slice.now = choose_grind_qf in
     let element-loop = known.loop-element.invariant in
     let element-holds = element-loop.holds in
     let element-steps : known.loop-element.element-iterator ≡ known.in-Some.field-0.now
@@ -112,7 +112,7 @@ list-write_slice-loop-element-preserved generics known =
 
 pub list-write_slice-returns : goal.list-write_slice-returns-goal
 list-write_slice-returns generics known =
-    let element-same : known.into_iter.result ≡ known.args.slice.now = grind_qf in
+    let element-same : known.into_iter.result ≡ known.args.slice.now = choose_grind_qf in
     let element-loop = known.loop-element.invariant in
     let element-holds = element-loop.holds in
     let element-steps : known.loop-element.element-iterator ≡ [] =
@@ -133,7 +133,7 @@ list-write_slice-returns generics known =
 
 pub list-write_slice-returns-clause-shape : goal.list-write_slice-returns-clause-shape-goal
 list-write_slice-returns-clause-shape generics known =
-    let element-same : known.into_iter.result ≡ known.args.slice.now = grind_qf in
+    let element-same : known.into_iter.result ≡ known.args.slice.now = choose_grind_qf in
     let element-loop = known.loop-element.invariant in
     let element-holds = element-loop.holds in
     let element-steps : known.loop-element.element-iterator ≡ [] =

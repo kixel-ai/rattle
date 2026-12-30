@@ -52,7 +52,7 @@ pub record AsksForTrait (world : World) (item : Header) (bound : Ty) : Type 0 wh
 asks : (world : World) (item : Header) (bound : Ty)
     → IsParameter world item.table item.generics (Parameter.Witness bound)
     → AsksForTrait world item bound
-asks world item bound (has, is_bound) = record { has = has; trait = grind_qf only is_bound }
+asks world item bound (has, is_bound) = record { has = has; trait = choose_grind_qf only is_bound }
 
 pub asks_for_trait : (world : World) (id : ℕ) (item : Header) (index : ℕ) (bound : Ty)
     → IsKindedAt world id

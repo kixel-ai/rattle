@@ -197,11 +197,11 @@ plan-impl-Plan-operands-loop-item-preserved known =
         (is_item known.args.values.now item-loop.index _ omega grind_qf) omega)
 
 pub plan-impl-Plan-operands-returns : goal.plan-impl-Plan-operands-returns-goal
-plan-impl-Plan-operands-returns known = grind (usual, common_steps)
+plan-impl-Plan-operands-returns known = choose_grind (usual, common_steps)
 
 pub plan-impl-Plan-place-returns-clause-places :
     goal.plan-impl-Plan-place-returns-clause-places-goal
-plan-impl-Plan-place-returns-clause-places known = grind usual
+plan-impl-Plan-place-returns-clause-places known = choose_grind usual
 
 pub plan-impl-Plan-place_all-loop-item-init : goal.plan-impl-Plan-place_all-loop-item-init-goal
 plan-impl-Plan-place_all-loop-item-init known = record {
@@ -249,11 +249,11 @@ plan-impl-Plan-place_if_needed-returns-clause-step known = elim known.match-need
               step_with known.requires.step known.requires.cells.0
                 (rw way.in-Some.is at known.needed_node.ensures).found.1 sets),
           refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub plan-mark-returns-clause-all : goal.plan-mark-returns-clause-all-goal
-plan-mark-returns-clause-all known = grind (usual, elements)
+plan-mark-returns-clause-all known = choose_grind (usual, elements)
 
 pub plan-mark_all-loop-item-init : goal.plan-mark_all-loop-item-init-goal
 plan-mark_all-loop-item-init known = record {
@@ -295,7 +295,7 @@ plan-mark_all-loop-item-preserved known =
         (is_item known.args.values.now item-loop.index _ omega grind_qf) omega)
 
 pub plan-mark_all-returns-clause-only : goal.plan-mark_all-returns-clause-only-goal
-plan-mark_all-returns-clause-only known = grind (usual, common_steps)
+plan-mark_all-returns-clause-only known = choose_grind (usual, common_steps)
 
 pub plan-mark_all-returns-clause-all : goal.plan-mark_all-returns-clause-all-goal
 plan-mark_all-returns-clause-all known = grind (usual, common_steps)

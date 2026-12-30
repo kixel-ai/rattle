@@ -81,7 +81,7 @@ types-add_variants-loop-item-preserved known =
         (is_item known.args.items.now item-loop.index _ omega grind_qf) omega)
 
 pub types-add_variants-returns : goal.types-add_variants-returns-goal
-types-add_variants-returns known = grind (usual, common_steps)
+types-add_variants-returns known = choose_grind (usual, common_steps)
 
 pub types-generic_recipe-add_shared-place-requires :
     goal.types-generic_recipe-add_shared-place-requires-goal
@@ -97,7 +97,7 @@ types-generic_recipe-returns known =
         (rw known.in_ok-description.is at known.describe-description.ensures.value)
         (rw known.in_ok-start.is at known.start.ensures.value)
         (rw known.in_ok-own.is at known.own_words-own.ensures.value)
-        known.start_described.ensures.value grind_qf grind_qf
+        known.start_described.ensures.value choose_grind_qf choose_grind_qf
 
 pub types-plain_recipe-add_shared-requires : goal.types-plain_recipe-add_shared-requires-goal
 types-plain_recipe-add_shared-requires known =
@@ -112,7 +112,7 @@ types-plain_recipe-returns known =
         known.add_table-place.result it omega
         (rw known.in_ok-description.is at known.describe-description.ensures.value)
         (rw known.in_ok-start.is at known.start.ensures.value) known.start_described.ensures.value
-        grind_qf known.add_table-place.ensures.value grind_qf
+        choose_grind_qf known.add_table-place.ensures.value choose_grind_qf
 
 pub types-start_described-push_head-requires : goal.types-start_described-push_head-requires-goal
 types-start_described-push_head-requires known =

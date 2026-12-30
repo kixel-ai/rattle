@@ -154,7 +154,7 @@ io-to_end-read_to_end-io-loop-answer-preserved it =
       | inl way ↦ rw (way.bytes-is, way.answer-is, way.io-is) way.probe-answer.ensures.io
       | inr way ↦ rw (way.bytes-is, way.answer-is, way.io-is) way.read_more-answer.ensures.io
     ] in
-    goes_on steps is step grind
+    goes_on steps is step choose_grind
 
 unchanged : {old new : List ℕ} {error : ℕ} → new ≡ old → error ≡ 0 → AppendsRest tt old new (Err error) tt
 unchanged {old = old} same is =

@@ -55,7 +55,7 @@ mod _ {A : Type 0} (cmp : A → A → Ordering) where
       → Swaps (record { old = old; new = new }) one other
       → (i : ℕ)
       → get_elem? new i ≡ get_elem? old (cond (eqb i other) one (cond (eqb i one) other i))
-  at_swapped old _ one other (x, y, is_x, is_y, is_new) i = grind only (is_x, is_y, is_new, lengths,
+  at_swapped old _ one other (x, y, is_x, is_y, is_new) i = choose_grind only (is_x, is_y, is_new, lengths,
       at_bound old one is_x, at_bound old other is_y, at_set_same (set old one y) other x,
       at_set_other (set old one y) other i x, at_set_same old one y, at_set_other old one i y)
 
@@ -89,7 +89,7 @@ mod _ {A : Type 0} (cmp : A → A → Ordering) where
   pivot_placed _ rest new pivot lesser _ (moves, low, high) all swaps =
       let at = at_swapped (pivot ∷ rest) new 0 lesser swaps in
       (and_then (behind pivot _ _ moves) (swapped (pivot ∷ rest) new 0 lesser swaps),
-        cut_at cmp new lesser pivot (grind only (at lesser, at_cons pivot rest 0)) λ i x is_x.
+        cut_at cmp new lesser pivot (choose_grind only (at lesser, at_cons pivot rest 0)) λ i x is_x.
           grind only (all, is_x, at i, at_cons pivot rest i, at_cons pivot rest lesser,
             low (i - 1) x, low (lesser - 1) x, high (i - 1) x, at_bound rest (i - 1) {x = x}))
 
@@ -128,7 +128,7 @@ mod _ {A : Type 0} (cmp : A → A → Ordering) where
       → Rises cmp (take middle list)
   front_ties order {middle = middle} cut item least found below above =
       let same : item ≡ cut.pivot =
-        grind only (found, cut.is_list, cut.is_middle, at_back cut.front (cut.pivot ∷ cut.back) middle 0) in
+        choose_grind only (found, cut.is_list, cut.is_middle, at_back cut.front (cut.pivot ∷ cut.back) middle 0) in
       let low = subst (λ it. IsAtMost cmp it least) same below in
       rising_as cut.front _
         (all_tie order cut.pivot cut.front cut.lesser
@@ -155,7 +155,7 @@ mod _ {A : Type 0} (cmp : A → A → Ordering) where
           front = inner.front;
           pivot = inner.pivot;
           back = inner.back ++ rest;
-          is_list = grind only (parts.1, is_rest, inner.is_list,
+          is_list = choose_grind only (parts.1, is_rest, inner.is_list,
               append_assoc inner.front (inner.pivot ∷ inner.back) rest);
           is_middle = inner.is_middle;
           lesser = inner.lesser;
@@ -193,7 +193,7 @@ mod _ {A : Type 0} (cmp : A → A → Ordering) where
           pivot = inner.pivot;
           back = inner.back;
           is_list =
-              grind only
+              choose_grind only
                 (is_new, inner.is_list, append_assoc outer.front (outer.pivot ∷ inner.front) rest);
           is_middle = grind only (parts.2, outer.is_middle, inner.is_middle, lengths);
           lesser =
@@ -267,8 +267,8 @@ slice-sort-unstable-is_one_run-returns _ known cmp start =
     let new = known.args.items.new in
     let count = known.leading_run.result in
     let (follows, (moves, rises)) = known.leading_run.ensures.rises cmp start in
-    (follows, (ending_as (unstably moves) new grind,
-      λ is. rising_as _ new rises (grind (is, take_of_length-le new {i = count}))))
+    (follows, (ending_as (unstably moves) new choose_grind,
+      λ is. rising_as _ new rises (choose_grind (is, take_of_length-le new {i = count}))))
 
 pub slice-sort-unstable-quicksort-returns-then-is_one_run :
     needs.slice-sort-unstable-quicksort-returns-then-is_one_run-goal
@@ -289,7 +289,7 @@ slice-sort-unstable-quicksort-choose_pivot-chosen-requires-clause-serves g known
     let serving = g.O-Order.serving in
     let (_, (turns, _)) = known.is_one_run.ensures.value always_less (inr λ _ _. refl) in
     let all = moved serving turns (without_floor serving _ _ known.requires.serves) in
-    still serving {before = known.args.order.old} grind all
+    still serving {before = known.args.order.old} choose_grind all
 
 pub slice-sort-unstable-quicksort-is_at_floor-requires-clause-serves :
     needs.slice-sort-unstable-quicksort-is_at_floor-requires-clause-serves-goal
@@ -297,7 +297,7 @@ slice-sort-unstable-quicksort-is_at_floor-requires-clause-serves g known =
     let serving = g.O-Order.serving in
     let (_, (turns, _)) = known.is_one_run.ensures.value always_less (inr λ _ _. refl) in
     let all = moved serving turns (without_floor serving _ _ known.requires.serves) in
-    still serving {before = known.args.order.old} grind
+    still serving {before = known.args.order.old} choose_grind
       (with_floor serving _ _ [ known.element-items.value ] known.requires.serves
         (all.0, (each_at _ all.1 _ _ known.element-items.is, tt)))
 
@@ -307,7 +307,7 @@ slice-sort-unstable-quicksort-partition-middle-requires-clause-serves g known =
     let serving = g.O-Order.serving in
     let (_, (turns, _)) = known.is_one_run.ensures.value always_less (inr λ _ _. refl) in
     let all = moved serving turns (without_floor serving _ _ known.requires.serves) in
-    still serving {before = known.args.order.old} grind all
+    still serving {before = known.args.order.old} choose_grind all
 
 pub slice-sort-unstable-quicksort-quicksort-requires-clause-serves :
     needs.slice-sort-unstable-quicksort-quicksort-requires-clause-serves-goal
@@ -317,8 +317,8 @@ slice-sort-unstable-quicksort-quicksort-requires-clause-serves g known =
     let all = moved serving turns (without_floor serving _ _ known.requires.serves) in
     let (_, (moves, _)) = known.partition-middle.ensures.partitions always_less (inr λ _ _. refl) in
     let parted = moved serving moves all in
-    still serving {before = known.args.order.old} grind
-      (as_list serving _ grind
+    still serving {before = known.args.order.old} choose_grind
+      (as_list serving _ choose_grind
         (dropped serving 1 _ (dropped serving known.partition-middle.result _ parted)))
 
 pub slice-sort-unstable-quicksort-partition-middle-2-requires-clause-serves :
@@ -327,7 +327,7 @@ slice-sort-unstable-quicksort-partition-middle-2-requires-clause-serves g known 
     let serving = g.O-Order.serving in
     let (_, (turns, _)) = known.is_one_run.ensures.value always_less (inr λ _ _. refl) in
     let all = moved serving turns (without_floor serving _ _ known.requires.serves) in
-    still serving {before = known.args.order.old} grind all
+    still serving {before = known.args.order.old} choose_grind all
 
 pub slice-sort-unstable-quicksort-quicksort-2-requires-clause-serves :
     needs.slice-sort-unstable-quicksort-quicksort-2-requires-clause-serves-goal
@@ -337,7 +337,7 @@ slice-sort-unstable-quicksort-quicksort-2-requires-clause-serves g known =
     let all = moved serving turns (without_floor serving _ _ known.requires.serves) in
     let (_, (moves, _)) = known.partition-middle-2.ensures.partitions always_less (inr λ _ _. refl) in
     let parted = moved serving moves all in
-    still serving {before = known.args.order.old} grind
+    still serving {before = known.args.order.old} choose_grind
       (with_floor serving _ _ _ known.requires.serves (
         as_list serving _ (sym known.split_at_mut-lesser.ensures.front)
           (taken serving known.partition-middle-2.result _ parted)))
@@ -356,7 +356,7 @@ slice-sort-unstable-quicksort-quicksort-3-requires-clause-serves g known =
     let first = as_list serving _ (sym known.split_at_mut-pivot.ensures.front) (taken serving 1 _ rest) in
     let others = as_list serving _ (sym known.split_at_mut-pivot.ensures.rest) (dropped serving 1 _ rest) in
     still serving {before = known.args.order.old}
-      {list = known.element-pivot.value ∷ known.split_at_mut-pivot.result.1.old} grind
+      {list = known.element-pivot.value ∷ known.split_at_mut-pivot.result.1.old} choose_grind
       (rest.0, (each_at _ first.1 0 _ known.element-pivot.is, others.1))
 
 pub slice-sort-unstable-quicksort-returns-then-is_at_floor :
@@ -375,7 +375,7 @@ slice-sort-unstable-quicksort-returns-then-is_at_floor _ known cmp start =
         (each_kept (and_then turns moves) (above least is_floor)) in
       let (sides, rises) =
         both_sides cmp order _ _ _ _ _ known.args.items.new cut (stays _, ties)
-          (sorts λ _ never. absurd (cc only never)) (refl, grind, grind) in
+          (sorts λ _ never. absurd (cc only never)) (refl, choose_grind, choose_grind) in
       (and_then turns (and_then moves sides), rises))
 
 pub slice-sort-unstable-quicksort-returns :
@@ -390,12 +390,12 @@ slice-sort-unstable-quicksort-returns _ known cmp start =
     let parts = sides_of cmp cut in
     (fifth, λ above.
       let early = lesser λ least is_floor.
-        each_as (each_before cmp cut (each_kept (and_then turns moves) (above least is_floor))) (grind parts) in
+        each_as (each_before cmp cut (each_kept (and_then turns moves) (above least is_floor))) (choose_grind parts) in
       let late = greater λ least is_floor.
-        let same : cut.pivot ≡ least = grind (parts, is_floor) in
-        each_as (subst (λ it. Each (IsAtMost cmp it) cut.back) same cut.greater) (grind parts) in
+        let same : cut.pivot ≡ least = choose_grind (parts, is_floor) in
+        each_as (subst (λ it. Each (IsAtMost cmp it) cut.back) same cut.greater) (choose_grind parts) in
       let (sides, rises) =
-        both_sides cmp (preorder cmp start) _ _ _ _ _ known.args.items.new cut early late grind in
+        both_sides cmp (preorder cmp start) _ _ _ _ _ known.args.items.new cut early late choose_grind in
       (and_then turns (and_then moves sides), rises))
 
 pub slice-sort-unstable-is_at_floor-returns :
@@ -418,14 +418,14 @@ pub slice-sort-unstable-select_nth-returns-clause-splits :
 slice-sort-unstable-select_nth-returns-clause-splits _ known =
     let (_, (moves, cut)) = known.select.ensures.value always_less (inr λ _ _. refl) in
     let sides = sides_of always_less cut in
-    (grind lengths, permutes (ending_as moves _ (grind (sides, cut.is_list))), grind sides)
+    (grind lengths, permutes (ending_as moves _ (choose_grind (sides, cut.is_list))), choose_grind sides)
 
 pub slice-sort-unstable-select_nth-returns-clause-moves :
     needs.slice-sort-unstable-select_nth-returns-clause-moves-goal
 slice-sort-unstable-select_nth-returns-clause-moves _ known =
     let (_, (moves, cut)) = known.select.ensures.value always_less (inr λ _ _. refl) in
     let sides = sides_of always_less cut in
-    as_moves (ending_as moves _ (grind (sides, cut.is_list)))
+    as_moves (ending_as moves _ (choose_grind (sides, cut.is_list)))
 
 pub slice-sort-unstable-select_nth-returns-clause-selects :
     needs.slice-sort-unstable-select_nth-returns-clause-selects-goal
@@ -439,13 +439,13 @@ pub slice-sort-unstable-select-returns-then-len-le20 :
     needs.slice-sort-unstable-select-returns-then-len-le20-goal
 slice-sort-unstable-select-returns-then-len-le20 _ known cmp start =
     let (follows, sorted) = known.insertion_sort.ensures.value cmp start in
-    (follows, sorted_is_cut cmp _ _ _ _ sorted grind)
+    (follows, sorted_is_cut cmp _ _ _ _ sorted choose_grind)
 
 pub slice-sort-unstable-select-returns-then-credit-eq0 :
     needs.slice-sort-unstable-select-returns-then-credit-eq0-goal
 slice-sort-unstable-select-returns-then-credit-eq0 _ known cmp start =
     let (follows, sorted) = known.heap_sort.ensures.value cmp start in
-    (follows, sorted_is_cut cmp _ _ _ _ sorted grind)
+    (follows, sorted_is_cut cmp _ _ _ _ sorted choose_grind)
 
 pub slice-sort-unstable-select-select-requires-clause-serves :
     needs.slice-sort-unstable-select-select-requires-clause-serves-goal
@@ -454,7 +454,7 @@ slice-sort-unstable-select-select-requires-clause-serves g known =
     let middle = known.partition-middle.result in
     let (_, (moves, _)) = known.partition-middle.ensures.partitions always_less (inr λ _ _. refl) in
     let parted = moved serving moves known.requires.serves in
-    still serving {before = known.args.order.old} grind
+    still serving {before = known.args.order.old} choose_grind
       (as_list serving _ (sym known.split_at_mut-lesser.ensures.front) (taken serving middle _ parted))
 
 pub slice-sort-unstable-select-select-2-requires-clause-serves :
@@ -464,8 +464,8 @@ slice-sort-unstable-select-select-2-requires-clause-serves g known =
     let middle = known.partition-middle.result in
     let (_, (moves, _)) = known.partition-middle.ensures.partitions always_less (inr λ _ _. refl) in
     let parted = moved serving moves known.requires.serves in
-    still serving {before = known.args.order.old} grind
-      (as_list serving _ grind (dropped serving 1 _ (dropped serving middle _ parted)))
+    still serving {before = known.args.order.old} choose_grind
+      (as_list serving _ choose_grind (dropped serving 1 _ (dropped serving middle _ parted)))
 
 pub slice-sort-unstable-select-returns-then-index-middle-2 :
     needs.slice-sort-unstable-select-returns-then-index-middle-2-goal
@@ -474,7 +474,7 @@ slice-sort-unstable-select-returns-then-index-middle-2 g known cmp start =
     let (follows, (moves, cut)) = known.partition-middle.ensures.partitions cmp first in
     let (still, part) = known.select.ensures.value cmp follows in
     let (more, whole) =
-      cut_earlier cmp (preorder cmp start) _ _ _ known.args.items.new _ _ cut part grind in
+      cut_earlier cmp (preorder cmp start) _ _ _ known.args.items.new _ _ cut part choose_grind in
     (still, (and_then moves more, whole))
 
 pub slice-sort-unstable-select-returns : needs.slice-sort-unstable-select-returns-goal
@@ -484,7 +484,7 @@ slice-sort-unstable-select-returns g known cmp start =
     let (still, part) = known.select-2.ensures.value cmp follows in
     let (more, whole) =
       cut_later cmp (preorder cmp start) _ _ _ known.args.items.new _ _ known.args.index cut part
-        grind in
+        choose_grind in
     (still, (and_then moves more, whole))
 
 -- ---- `partition`
@@ -497,7 +497,7 @@ first_content : {A : Type 0} (slots : List (Option A)) {x : A}
     → HasAt (contents slots) 0 x
 first_content [] found = absurd (grind only found)
 first_content (none ∷ _) found = absurd (grind only found)
-first_content (some _ ∷ _) found = grind only found
+first_content (some _ ∷ _) found = choose_grind only found
 
 first_set_twice : {A : Type 0} (list : List A) (x y : A) → set (set list 0 x) 0 y ≡ set list 0 y
 first_set_twice [] _ _ = refl
@@ -505,7 +505,7 @@ first_set_twice (_ ∷ _) _ _ = refl
 
 pub slice-sort-unstable-partition-closure-1-FnOnce-call_once-earlier-init :
     needs.slice-sort-unstable-partition-closure-1-FnOnce-call_once-earlier-init-goal
-slice-sort-unstable-partition-closure-1-FnOnce-call_once-earlier-init _ known = (grind,
+slice-sort-unstable-partition-closure-1-FnOnce-call_once-earlier-init _ known = (choose_grind,
     λ cmp start. (start, (stays _,
       λ _ _ _ early. absurd (omega only early), λ _ _ _ _ seen. absurd (omega only seen))))
 
@@ -531,7 +531,7 @@ slice-sort-unstable-partition-closure-1-FnOnce-call_once-earlier-preserved _ kno
     let it = known.earlier in
     let pivot = known.take-pivot.result in
     let item = known.element-rest.value in
-    (grind auto,
+    (choose_grind auto,
       λ cmp start.
         let (follows, splitting) = it.invariant.1 cmp start in
         let (still, answer) = known.is_less-is_greater.ensures.value cmp follows in
@@ -543,7 +543,7 @@ slice-sort-unstable-partition-closure-1-FnOnce-call_once-earlier-preserved _ kno
 pub slice-sort-unstable-partition-closure-1-FnOnce-call_once-later-init :
     needs.slice-sort-unstable-partition-closure-1-FnOnce-call_once-later-init-goal
 slice-sort-unstable-partition-closure-1-FnOnce-call_once-later-init _ known =
-    (grind, known.earlier.invariant.1)
+    (choose_grind, known.earlier.invariant.1)
 
 pub slice-sort-unstable-partition-closure-1-FnOnce-call_once-is_less-is_lesser-requires :
     needs.slice-sort-unstable-partition-closure-1-FnOnce-call_once-is_less-is_lesser-requires-goal
@@ -567,7 +567,7 @@ slice-sort-unstable-partition-closure-1-FnOnce-call_once-later-preserved _ known
     let it = known.later in
     let pivot = known.take-pivot.result in
     let item = known.element-rest.value in
-    (grind auto,
+    (choose_grind auto,
       λ cmp start.
         let (follows, splitting) = it.invariant.1 cmp start in
         let (still, answer) = known.is_less-is_lesser.ensures.value cmp follows in
@@ -585,13 +585,13 @@ slice-sort-unstable-partition-closure-1-FnOnce-call_once-returns g known =
     let it = known.later in
     record {
       lower = record {
-        keeps = grind (set_same slots 0 known.element-slots.is,
+        keeps = choose_grind (set_same slots 0 known.element-slots.is,
             first_set_twice slots known.borrow-take.new known.borrow-put.new);
         fits = grind;
-        stays = grind;
+        stays = choose_grind;
         splits = λ pivot found cmp start.
             let (follows, (moves, low, high)) = it.invariant.1 cmp start in
-            let same : pivot ≡ known.take-pivot.result = grind found in
+            let same : pivot ≡ known.take-pivot.result = choose_grind found in
             let all : length rest.old ≤ it.index = grind in
             (following cmp g.O-Order.goes_by known.end-order follows,
               (ending_as moves rest.new (sym known.end-rest),
@@ -628,7 +628,7 @@ slice-sort-unstable-partition-returns-clause-pivot _ known =
     let parts = known.split_at_mut-first.result in
     let lesser = known.with_slots-lesser.result in
     let work = known.with_slots-lesser.ensures.value.lower in
-    grind (lengths, same_contents known.borrow-with_slots.new parts.0.old work.keeps,
+    choose_grind (lengths, same_contents known.borrow-with_slots.new parts.0.old work.keeps,
       at_take list 1 0, at_front (take 1 list) parts.1.new 0,
       at_swapped always_less _ list 0 known.args.chosen known.swap_unchecked.ensures.value 0,
       at_swapped always_less _ _ 0 lesser known.swap_unchecked-2.ensures.value lesser)

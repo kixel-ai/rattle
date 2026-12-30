@@ -90,7 +90,7 @@ mod _ {A : Type 0} where
       → length lanes ≡ count
       → wrapped count n < count
       → get_elem? (lanes ++ lanes) (wrapped count n) ≡ get_elem? (lanes ++ lanes) n
-  unwrapped count lanes n size inside = grind only (size, inside, again lanes (n - count) n)
+  unwrapped count lanes n size inside = choose_grind only (size, inside, again lanes (n - count) n)
 
   pub stepped : (is_left : Bool) {other : A} {count step known : ℕ} {from to : List A}
       → step ≡ known
@@ -115,7 +115,7 @@ mod _ {A : Type 0} where
       → Picks count to (from ++ from) (λ i. start + i)
       → (n : ℕ) → n < count + count
       → get_elem? (to ++ to) n ≡ get_elem? (from ++ from) (start + wrapped count n)
-  beyond count start from to size picks n inside = grind only (size, inside, picks n, picks (n - count),
+  beyond count start from to size picks n inside = choose_grind only (size, inside, picks n, picks (n - count),
       in_first to to n, in_second to to n)
 
   twice : (count : ℕ) (is_left : Bool) (a b c : List A) (j k : ℕ)
@@ -128,11 +128,11 @@ mod _ {A : Type 0} where
   twice count true a b _ j k one another small first second i below =
       second i below
       ∙ beyond count j a b another first (k + i) (omega only (small, below))
-      ∙ grind only (one, small, below, again a (j + k + i - count) (j + k + i))
+      ∙ choose_grind only (one, small, below, again a (j + k + i - count) (j + k + i))
   twice count false a b _ j k one another small first second i below =
       second i below
       ∙ beyond count (count - j) a b another first (count - k + i) (omega only below)
-      ∙ grind only (one, small, below, again a (count - (j + k) + i) (count - j + (count - k + i)))
+      ∙ choose_grind only (one, small, below, again a (count - (j + k) + i) (count - j + (count - k + i)))
 
   pub further : {count by left now : ℕ} (is_left : Bool) {a b c : List A}
       → (length a ≡ count) × by < count

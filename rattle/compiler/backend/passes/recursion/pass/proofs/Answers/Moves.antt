@@ -102,7 +102,7 @@ moves-read_instead-loop-index-preserved known =
           elim known.if-eq.branch [
             | inl way ↦ rw way.pending-is (elim (compare_cases index known.loop-index.index) [
               | inl same ↦ inr (grind (usual, common_steps), grind (usual, common_steps))
-              | inr other ↦ grind (usual, common_steps)
+              | inr other ↦ choose_grind (usual, common_steps)
             ])
             | inr way ↦ rw way.pending-is before
           ];
@@ -127,7 +127,7 @@ moves-schedule-loop-parameter-preserved known =
             | inr is ↦ inl (length known.loop-parameter.pending, grind (usual, elements),
                 grind (usual, elements))
           ]
-          | inr way ↦ grind (usual, elements)
+          | inr way ↦ choose_grind (usual, elements)
         ];
       };
     })

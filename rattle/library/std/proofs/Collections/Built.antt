@@ -70,7 +70,7 @@ mod _ {A : Type 0} where
     from_later [] _ _ _ _ _ at _ _ = absurd (grind only at)
     from_later (_ ∷ _) (suc _) zero _ _ low _ _ _ = absurd (omega only low)
     from_later (first ∷ rest) zero zero it others _ at passes later =
-        let same : it ≡ first = grind only at in
+        let same : it ≡ first = choose_grind only at in
         let is : test first ≡ true = rw (← same) passes in
         rw is (inr (others, ap (λ x. x ∷ others) same, later))
     from_later (first ∷ rest) zero (suc index) it others _ at passes later =
@@ -209,7 +209,7 @@ mod _ {K V : Type 0} {cmp : K → K → Ordering} (order : IsTotalOrder cmp) whe
           let above : cmp key added.0 ≡ Greater = flipped order (less_then_at_most order _ _ _ less not_less) in
           rw (less, above) was)
         (λ tie. rw tie was)
-        λ more. rw more (grind only (was, stays_stored added rest key stored))
+        λ more. rw more (choose_grind only (was, stays_stored added rest key stored))
 
 pub collections-btree_map-building-impl-RawMap-K-V-from_entries-returns-clause-holds :
     needs.collections-btree_map-building-impl-RawMap-K-V-from_entries-returns-clause-holds-goal
@@ -220,8 +220,8 @@ collections-btree_map-building-impl-RawMap-K-V-from_entries-returns-clause-holds
       it.sort_by.ensures.sorts order
         (total_on (λ (entry : g.K.Value × g.V.Value). entry.0) g.K-Ord.total,
           λ _ _ _ _ _ gives. (λ less. sym gives.lower ∙ less, λ less. gives.lower ∙ less)) in
-    let was : it.as_mut_slice.result.old ≡ it.args.entries = grind in
-    let is : it.borrow.new ≡ sorted = grind in
+    let was : it.as_mut_slice.result.old ≡ it.args.entries = choose_grind in
+    let is : it.borrow.new ≡ sorted = choose_grind in
     let holds =
       holds_lasts g.K-Ord.total it.as_mut_slice.result.old it.borrow.new it.sort_by.ensures.moves sorts.0 sorts.1 in
     rw (it.from_sorted.ensures.all, it.deduped.ensures.value, ← is, ← was) holds
@@ -241,7 +241,7 @@ collections-btree_set-impl-Extend-K-for-BTreeSet-K-extend-loop-key-preserved g i
 without_last : {A : Type 0} (old : List A) (last : Option A) (new : List A)
     → YieldsLast old last new → new ≡ take (length old - 1) old
 without_last _ none _ (old, new) = rw (old, new) refl
-without_last _ (some _) new is = grind only (is, lengths, take-append_of_le, takes_all new (length new) omega)
+without_last _ (some _) new is = choose_grind only (is, lengths, take-append_of_le, takes_all new (length new) omega)
 
 -- The leaf takes an entry, in place of its last if that is equal.
 one_more : {K V : Type 0} (cmp : K → K → Ordering) (leaf : List (K × V)) (last entry : K × V) (rest : List (K × V))
@@ -252,7 +252,7 @@ one_more cmp leaf last entry rest at =
     let count = length leaf - 1 in
     let front = take count leaf in
     let parts : leaf ≡ front ++ [ last ] = sym (takes_all leaf (suc count) omega) ∙ take_at leaf count last at in
-    grind only (parts, after_last cmp front last (entry ∷ rest), after_last cmp front entry rest,
+    choose_grind only (parts, after_last cmp front last (entry ∷ rest), after_last cmp front entry rest,
       after_last cmp leaf entry rest, append_assoc front [ last ] (lasts cmp (entry ∷ rest)))
 
 pub collections-btree_map-building-impl-RawMap-K-V-2-from_few-loop-entry-preserved :
@@ -264,12 +264,12 @@ collections-btree_map-building-impl-RawMap-K-V-2-from_few-loop-entry-preserved g
       let step = λ (last : g.K.Value × g.V.Value). one_more cmp leaf last it.in-Some.field-0 it.borrow-next.new in
       elim it.after-if-len-gt0.branch [
         | inl way ↦
-            grind (same cmp compares, step (both_now way.at.result), compares.answers _ _ way.compare.ensures.value,
+            choose_grind (same cmp compares, step (both_now way.at.result), compares.answers _ _ way.compare.ensures.value,
               without_last leaf _ _ way.pop_last.ensures.value)
         | inr way ↦ elim way.not-then-len-gt0.branch [
-            | inl _ ↦ grind (same cmp compares, is_nil leaf)
+            | inl _ ↦ choose_grind (same cmp compares, is_nil leaf)
             | inr other ↦
-                grind (same cmp compares, step (both_now other.at.result),
+                choose_grind (same cmp compares, step (both_now other.at.result),
                   compares.answers _ _ other.compare.ensures.value)
           ]
       ])
@@ -278,9 +278,9 @@ pub collections-btree_map-building-impl-RawMap-K-V-2-from_few-returns :
     needs.collections-btree_map-building-impl-RawMap-K-V-2-from_few-returns-goal
 collections-btree_map-building-impl-RawMap-K-V-2-from_few-returns _ it cmp compares =
     let (ascends, holds) = it.sort_by_keys.ensures.value cmp compares in
-    let was : it.as_mut_slice.result.old ≡ it.args.entries = grind in
+    let was : it.as_mut_slice.result.old ≡ it.args.entries = choose_grind in
     let is : it.of_leaf.result.entries ≡ lasts cmp it.borrow.new =
-      grind (it.loop-entry.invariant.1 cmp compares, after_all cmp it.loop-entry.leaf) in
+      choose_grind (it.loop-entry.invariant.1 cmp compares, after_all cmp it.loop-entry.leaf) in
     (record { ascends = rw is ascends; counts = it.of_leaf.ensures.value.1 }, rw (is, ← was) holds)
 
 paired {κ} : {State K : Type 0} (gives : State → K → K × Unit {0} → State → Type κ)
@@ -298,7 +298,7 @@ collections-btree_set-as_entries-loop-key-preserved _ it =
     let step = rw it.in-Some.is at it.next.ensures.value.lower in
     let regrouped =
       append_assoc it.loop-key.entries [ (it.in-Some.field-0, tt) ] (as_entries it.borrow-next.new) in
-    grind only (it.push.ensures.value, regrouped, rw step at it.loop-key.invariant)
+    choose_grind only (it.push.ensures.value, regrouped, rw step at it.loop-key.invariant)
 
 pub collections-btree_set-as_entries-returns : needs.collections-btree_set-as_entries-returns-goal
 collections-btree_set-as_entries-returns _ it =
@@ -309,8 +309,8 @@ pub collections-btree_set-from_few-returns :
     needs.collections-btree_set-from_few-returns-goal
 collections-btree_set-from_few-returns _ it =
     let all =
-      paired _ (λ _ _ _ _ gives. grind gives) _ it.args.items it.map-entries.result it.map-entries.ensures.value in
-    rw (← all) (grind it.from.ensures.value)
+      paired _ (λ _ _ _ _ gives. choose_grind gives) _ it.args.items it.map-entries.result it.map-entries.ensures.value in
+    rw (← all) (choose_grind it.from.ensures.value)
 
 pub collections-btree_map-building-sort_by_keys-returns :
     needs.collections-btree_map-building-sort_by_keys-returns-goal
@@ -323,7 +323,7 @@ collections-btree_map-building-sort_by_keys-returns g it cmp compares =
               let is = compares.answers _ _ gives.lower in
               (tt, (λ less. sym is ∙ less, λ less. is ∙ less)))
             tt) in
-    let is : it.args.entries.new ≡ it.borrow-sort_by.new = grind in
+    let is : it.args.entries.new ≡ it.borrow-sort_by.new = choose_grind in
     rw is (
       lasts_ascend cmp compares.total _ sorts.0,
       holds_lasts compares.total _ _ it.sort_by.ensures.moves sorts.0 sorts.1)

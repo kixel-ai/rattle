@@ -71,7 +71,7 @@ instruction-returns-clause-spelled known = elim known.match-try_encode.branch [
             sets-Lie (bytes_of inst) known.args.bytes.old known.args.at
               (omega (e.2, known.requires))),
           wrote.ends))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 -- what was written of an item, carried to the value that the match took apart
@@ -112,8 +112,8 @@ item-returns-clause-agree known = elim known.match-item.branch [
 
 pub item-returns-clause-writes : goal.item-returns-clause-writes-goal
 item-returns-clause-writes known = elim known.match-item.branch [
-  | inl way ↦ grind usual
-  | inr (inl way) ↦ grind usual
+  | inl way ↦ choose_grind usual
+  | inr (inl way) ↦ choose_grind usual
   | inr (inr (inl way)) ↦ elim way.match-reach_of.branch [
     | inl way_2 ↦
         let p = known.args.p.now in
@@ -134,13 +134,13 @@ item-returns-clause-writes known = elim known.match-item.branch [
                     (bridge.beside known.args.bytes.new
                       way_2.instruction-in-Some.ensures.spelled)).0)),
               refl))
-    | inr way_2 ↦ grind usual
+    | inr way_2 ↦ choose_grind usual
   ]
   | inr (inr (inr (inl way))) ↦ elim way.match-reach_of-in-Jcc.branch [
-    | inl way_2 ↦ grind usual
-    | inr way_2 ↦ grind usual
+    | inl way_2 ↦ choose_grind usual
+    | inr way_2 ↦ choose_grind usual
   ]
-  | inr (inr (inr (inr (inl way)))) ↦ grind usual
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind usual
   | inr (inr (inr (inr (inr (inl way))))) ↦
       let same_1 = sym (
         bridge.element_is known.args.p.now.labels way.in-Entry.table.id way.element-p-labels.value 0
@@ -149,8 +149,8 @@ item-returns-clause-writes known = elim known.match-item.branch [
       let p = known.args.p.now in
       let table = way.in-Entry.table.id in
       let to = way.in-Entry.to.id in
-      let from : Passes (is_placed p table) = grind_qf in
-      let onto : Passes (is_placed p to) = grind_qf in
+      let from : Passes (is_placed p table) = choose_grind_qf in
+      let onto : Passes (is_placed p to) = choose_grind_qf in
       let d = gap (label_at p to) (label_at p table) in
       let new =
         rw
@@ -167,7 +167,7 @@ item-returns-clause-writes known = elim known.match-item.branch [
                     (omega (little-length 4 (of_ℤ w64 d), known.requires.fits.3))),
                 refl),
             refl))
-  | inr (inr (inr (inr (inr (inr way))))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_grind usual
 ]
 
 pub put_distance-returns : goal.put_distance-returns-goal
@@ -247,5 +247,5 @@ write-returns known = elim known.if-at-last.branch [
               ((simp (known.last.is, known.end-bytes, way.value-is) at
                 (bridge.beside known.last.result way.if-at-last.is)).0),
           refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]

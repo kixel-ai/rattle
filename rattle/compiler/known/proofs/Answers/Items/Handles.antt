@@ -49,7 +49,7 @@ items-handles-impl-InView-a-are_erasable-loop-id-preserved known =
     let id-loop = known.loop-id.invariant in
     let id-steps : known.loop-id.id-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step id-loop id-steps (grind (usual, common_steps))
+    loops.counted_step id-loop id-steps (choose_grind (usual, common_steps))
 
 pub items-handles-impl-InView-a-erasable-is_settled_item-requires :
     goal.items-handles-impl-InView-a-erasable-is_settled_item-requires-goal
@@ -57,7 +57,7 @@ items-handles-impl-InView-a-erasable-is_settled_item-requires known =
     let it = known.args.self in
     let found : world_of it.items.now it.local.now known.args.id
         ≡ Some known.in_ok-item.field-0.now =
-      grind in
+      choose_grind in
     rw (known.view-view.ensures.items, known.view-view.ensures.local)
       (known.ranges.self-invariant.is_in_view.seen.kinded _ _ found known.requires).0.scope
 
@@ -69,7 +69,7 @@ items-handles-impl-InView-a-erasable-returns-clause-erasable known =
           let it = known.args.self in
           let found : world_of it.items.now it.local.now known.args.id
               ≡ Some known.in_ok-item.field-0.now =
-            grind in
+            choose_grind in
           let same = seen_has_id _ _ _ _ found in
           bridge.but (way.value-is 0) (
             simp way.value-is
@@ -84,7 +84,7 @@ items-handles-impl-InView-a-erasable-returns-clause-erasable known =
                         refl);
               },
                 refl))
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]
 
 pub items-handles-name_their_bounds-returns-else-find :
@@ -95,7 +95,7 @@ items-handles-name_their_bounds-returns-else-find known =
     let id-steps : known.loop-id.id-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let id-item = loops.counted_item id-loop id-same id-steps known.in-Some.field-0.now in
-    grind usual
+    choose_grind usual
 
 pub items-handles-name_their_bounds-loop-id-preserved :
     goal.items-handles-name_their_bounds-loop-id-preserved-goal
@@ -103,4 +103,4 @@ items-handles-name_their_bounds-loop-id-preserved known =
     let id-loop = known.loop-id.invariant in
     let id-steps : known.loop-id.id-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step id-loop id-steps (grind (usual, common_steps))
+    loops.counted_step id-loop id-steps (choose_grind (usual, common_steps))

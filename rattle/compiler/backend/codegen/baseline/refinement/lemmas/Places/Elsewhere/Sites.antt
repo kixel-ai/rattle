@@ -225,8 +225,8 @@ mod _ {linked : Linked} {this : Activation linked} (h : Heap) (s : Core) {scope 
         avoids_scratch = λ a is_scratch.
             by_test (in_range place a)
               (λ inside. absurd (own_is_not_scratch ready.frame a (is_own a inside) is_scratch))
-              λ outside. grind_qf only outside;
-        avoids_locals = λ other _ a is_set inside. grind_qf only (inside,
+              λ outside. choose_grind_qf only outside;
+        avoids_locals = λ other _ a is_set inside. choose_grind_qf only (inside,
             places_are_apart ready.frame other target λ same. grind_qf only (same, is_set));
         can_write = can_write_private this h _ _ λ a low high.
             is_unreachable ready.frame well_formed a (inl (is_own a (grind_qf only (low, high))));

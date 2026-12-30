@@ -22,7 +22,7 @@ from std.Path use refl, subst, sym, ◌≡◌
 pub at_cons : {A : Type 0} (x : A) (rest : List A) (i : ℕ)
     → get_elem? (x ∷ rest) i ≡ cond (eqb i 0) (some x) (get_elem? rest (i - 1))
 at_cons _ _ zero = refl
-at_cons _ _ (suc _) = grind
+at_cons _ _ (suc _) = choose_grind
 
 mod _ {A : Type 0} where
   -- ---- Comparing
@@ -76,7 +76,7 @@ mod _ {A : Type 0} where
       {P : A → Type 0} (list : List A) → Each P list → (i : ℕ) (x : A) → HasAt list i x → P x
   each_at [] _ _ _ found = absurd (grind only found)
   each_at {P = P} (y ∷ _) each zero x found =
-      let same : y ≡ x = grind only found in subst P same each.0
+      let same : y ≡ x = choose_grind only found in subst P same each.0
   each_at (_ ∷ rest) each (suc i) x found = each_at rest each.1 i x found
 
 mod _ {A : Type 0} {cmp : A → A → Ordering} where
@@ -134,12 +134,12 @@ mod _ {A : Type 0} {cmp : A → A → Ordering} where
       let (source, was, keeps) = is_stable {𝓁} rest in
       (λ i. cond (eqb i 0) 0 (source (i - 1) + 1),
         λ i x found.
-          grind only
+          choose_grind only
             (found, at_cons first b i, at_cons first a (source (i - 1) + 1), was (i - 1) x),
         λ i j x y earlier is_x is_y tie. grind only (earlier, is_x, is_y, tie, at_cons first b i,
           at_cons first b j, keeps (i - 1) (j - 1) x y))
   is_stable (passes p q rest less) = (λ i. cond (ltb i 2) (1 - i) i,
-      λ i x found. grind only (found, at_cons q (p ∷ rest) i, at_cons p rest (i - 1),
+      λ i x found. choose_grind only (found, at_cons q (p ∷ rest) i, at_cons p rest (i - 1),
         at_cons p (q ∷ rest) i, at_cons q rest (i - 1), at_cons p (q ∷ rest) (1 - i),
         at_cons q rest (1 - i - 1)),
       λ i j x y earlier is_x is_y tie. grind only (less, earlier, is_x, is_y, tie,

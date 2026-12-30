@@ -18,36 +18,36 @@ pub rising : IsStepwise Compares Follows Rises
 rising = record {
   stays = λ _ _ _ jump. grind only jump;
   starts = λ _ value _ _ jump.
-      (grind only jump, grind only jump, value + 1, refl, grind only jump);
+      (choose_grind only jump, choose_grind only jump, value + 1, refl, grind only jump);
 }
 
 pub falling : IsStepwise (λ a b. Compares b a) Precedes Falls
 falling = record {
   stays = λ _ _ _ jump. grind only jump;
   starts = λ _ value _ _ jump.
-      (grind only jump, grind only jump, value - 1, grind only jump, grind only jump);
+      (choose_grind only jump, choose_grind only jump, value - 1, grind only jump, grind only jump);
 }
 
 pub rising_signed : IsStepwise ComparesSigned FollowsSigned RisesSigned
 rising_signed = record {
   stays = λ _ _ _ jump. grind only jump;
   starts = λ _ value _ _ jump.
-      (grind only jump, grind only jump, value +ℤ pos 1, refl, grind only jump);
+      (choose_grind only jump, choose_grind only jump, value +ℤ pos 1, refl, grind only jump);
 }
 
 pub falling_signed : IsStepwise (λ a b. ComparesSigned b a) PrecedesSigned FallsSigned
 falling_signed = record {
   stays = λ _ _ _ jump. grind only jump;
   starts = λ _ value _ _ jump.
-      (grind only jump, grind only jump, value -ℤ pos 1, grind only jump, grind only jump);
+      (choose_grind only jump, choose_grind only jump, value -ℤ pos 1, grind only jump, grind only jump);
 }
 
 pub ending : IsRow Compares Follows Precedes Rises
 ending = record {
   is_strict = λ _. omega;
   reaches = λ far value inside. (far - value, grind only inside);
-  keeps_inside = λ _ _ _ _ inside jump. grind only (inside, jump);
-  undoes = λ _ value last room back. (last - value, grind only (room, back), grind only back, grind only back);
+  keeps_inside = λ _ _ _ _ inside jump. choose_grind only (inside, jump);
+  undoes = λ _ value last room back. (last - value, grind only (room, back), choose_grind only back, grind only back);
 }
 
 natural : (number : ℤ) → pos 0 ≤ℤ number → (count : ℕ) × (pos count ≡ number)
@@ -56,14 +56,14 @@ natural (negsuc _) never = absurd (grind only never)
 
 pub ending_signed : IsRow ComparesSigned FollowsSigned PrecedesSigned RisesSigned
 ending_signed = record {
-  is_strict = λ _. grind;
+  is_strict = λ _. choose_grind;
   reaches = λ far value inside.
       let (count, is) = natural (far -ℤ value) (grind only inside) in
       (count, grind only is);
-  keeps_inside = λ _ _ _ _ inside jump. grind only (inside, jump);
+  keeps_inside = λ _ _ _ _ inside jump. choose_grind only (inside, jump);
   undoes = λ _ value last room back.
       let (count, is) = natural (last -ℤ value) (grind only (room, back)) in
-      (count, grind only (is, back), grind only back, grind only back);
+      (count, grind only (is, back), choose_grind only back, grind only back);
 }
 
 -- ---- Characters, whose places are the numbers again

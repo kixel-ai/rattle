@@ -128,8 +128,8 @@ squaring bits root below above so_far base n =
     let size = magnitude base in
     let larger : 0 < size → magnitude so_far ≤ magnitude (so_far *ℤ base) =
       λ it. rw (magnitude-times so_far base) (at_least _ _ it) in
-    let cases : (size ≡ 0) ⊎ (0 < size) = grind only in
-    let parity : (n % 2 ≡ 0) ⊎ (n % 2 ≡ 1) = grind only in
+    let cases : (size ≡ 0) ⊎ (0 < size) = choose_grind only in
+    let parity : (n % 2 ≡ 0) ⊎ (n % 2 ≡ 1) = choose_grind only in
     let vanishes : (a : ℤ) → size ≡ 0 → magnitude (a *ℤ base) ≡ 0 =
       λ a it. magnitude-times a base ∙ ap (λ x. magnitude a * x) it ∙ omega only in
     let fits_zero : (a : ℤ) → magnitude a ≡ 0 → Fits bits a = λ a it. grind only (it, integers) in

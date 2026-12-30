@@ -36,13 +36,13 @@ pack-impl-Pack-a-for-A-B-read-read-2-requires generics known = grind_qf
 
 pub pack-impl-Pack-a-for-A-B-read-returns : goal.pack-impl-Pack-a-for-A-B-read-returns-goal
 unfolding pair reading shaping
-pack-impl-Pack-a-for-A-B-read-returns generics known = grind_qf
+pack-impl-Pack-a-for-A-B-read-returns generics known = choose_grind_qf
 
 pub pack-impl-Pack-a-for-A-B-write-returns : goal.pack-impl-Pack-a-for-A-B-write-returns-goal
 unfolding pair
 pack-impl-Pack-a-for-A-B-write-returns generics known = record {
-  value = search writing;
-  shape = search spelling;
+  value = choose_search writing;
+  shape = choose_search spelling;
 }
 
 pub pack-impl-Pack-a-for-Option-T-check-returns :
@@ -63,19 +63,19 @@ pack-impl-Pack-a-for-Option-T-read-read-requires generics known = grind_qf
 pub pack-impl-Pack-a-for-Option-T-read-returns :
     goal.pack-impl-Pack-a-for-Option-T-read-returns-goal
 unfolding option reading Shape.option shaping
-pack-impl-Pack-a-for-Option-T-read-returns generics known = grind_qf
+pack-impl-Pack-a-for-Option-T-read-returns generics known = choose_grind_qf
 
 pub pack-impl-Pack-a-for-Option-T-write-returns :
     goal.pack-impl-Pack-a-for-Option-T-write-returns-goal
 unfolding option Shape.option
 pack-impl-Pack-a-for-Option-T-write-returns generics known = record {
   value = elim known.match-self.branch [
-    | inl way ↦ search writing depth 12
-    | inr way ↦ search writing depth 12
+    | inl way ↦ choose_search writing depth 12
+    | inr way ↦ choose_search writing depth 12
   ];
   shape = elim known.match-self.branch [
-    | inl way ↦ search spelling depth 12
-    | inr way ↦ search spelling depth 12
+    | inl way ↦ choose_search spelling depth 12
+    | inr way ↦ choose_search spelling depth 12
   ];
 }
 
@@ -186,7 +186,7 @@ pack-impl-Pack-a-for-u128-write-returns-then-self known = record {
   value =
       Writes-one_of _ _ known.write_byte.ensures.value
         (Writes-same _ known.write.ensures.value grind);
-  shape = search spelling depth 12;
+  shape = choose_search spelling depth 12;
 }
 
 pub pack-impl-Pack-a-for-u128-write-returns-then-self-2 :
@@ -196,7 +196,7 @@ pack-impl-Pack-a-for-u128-write-returns-then-self-2 known = record {
   value =
       Writes-one_of _ _ known.write_byte-then-self.ensures.value
         (Writes-same _ known.write-then-self.ensures.value grind);
-  shape = search spelling depth 12;
+  shape = choose_search spelling depth 12;
 }
 
 pub pack-impl-Pack-a-for-u128-write-returns : goal.pack-impl-Pack-a-for-u128-write-returns-goal
@@ -205,7 +205,7 @@ pack-impl-Pack-a-for-u128-write-returns known = record {
   value = Writes-one_of _ _ known.write_byte-2.ensures.value (
       Writes-bind _ known.write-2.ensures.value
         (Writes-bind _ known.write-3.ensures.value (Writes-return refl grind)));
-  shape = search spelling depth 12;
+  shape = choose_search spelling depth 12;
 }
 
 pub pack-impl-Pack-a-for-u32-check-returns : goal.pack-impl-Pack-a-for-u32-check-returns-goal

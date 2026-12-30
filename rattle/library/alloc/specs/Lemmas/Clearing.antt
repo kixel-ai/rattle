@@ -14,7 +14,7 @@ pub record Clears {ℓ} {A : Type 0} (dropped : A → Type ℓ) (whole left : Li
 
 mod _ {ℓ} {A : Type 0} {dropped : A → Type ℓ} where
   all_of_cons : (first : A) (rest : List A) → dropped first → All rest dropped → All (first ∷ rest) dropped
-  all_of_cons _ _ is_dropped _ zero _ at = subst dropped (grind only at) is_dropped
+  all_of_cons _ _ is_dropped _ zero _ at = subst dropped (choose_grind only at) is_dropped
   all_of_cons _ _ _ all (suc index) x at = all index x at
 
   mod _ {whole left : List A} (so_far : Clears dropped whole left) (first : A) (rest : List A)

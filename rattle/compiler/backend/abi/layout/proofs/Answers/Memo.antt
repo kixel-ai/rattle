@@ -92,7 +92,7 @@ memo-impl-Entry-array-returns-clause-own known =
 
 pub memo-impl-Entry-array-returns-clause-placed :
     goal.memo-impl-Entry-array-returns-clause-placed-goal
-memo-impl-Entry-array-returns-clause-placed known = grind (usual, entry_fields)
+memo-impl-Entry-array-returns-clause-placed known = choose_grind (usual, entry_fields)
 
 pub memo-impl-Entry-array-returns-clause-suits :
     goal.memo-impl-Entry-array-returns-clause-suits-goal
@@ -170,7 +170,7 @@ memo-impl-Entry-instance-returns-clause-own known =
 
 pub memo-impl-Entry-instance-returns-clause-placed :
     goal.memo-impl-Entry-instance-returns-clause-placed-goal
-memo-impl-Entry-instance-returns-clause-placed known = grind (usual, entry_fields)
+memo-impl-Entry-instance-returns-clause-placed known = choose_grind (usual, entry_fields)
 
 pub memo-impl-Entry-maybe_uninit-returns-clause-height :
     goal.memo-impl-Entry-maybe_uninit-returns-clause-height-goal
@@ -191,7 +191,7 @@ memo-impl-Entry-maybe_uninit-returns-clause-entry known =
 
 pub memo-impl-Entry-maybe_uninit-returns-clause-own :
     goal.memo-impl-Entry-maybe_uninit-returns-clause-own-goal
-memo-impl-Entry-maybe_uninit-returns-clause-own known = grind (usual, entry_fields)
+memo-impl-Entry-maybe_uninit-returns-clause-own known = choose_grind (usual, entry_fields)
 
 pub memo-impl-Entry-maybe_uninit-returns-clause-placed :
     goal.memo-impl-Entry-maybe_uninit-returns-clause-placed-goal
@@ -251,7 +251,7 @@ memo-impl-Entry-simd-returns-clause-own known =
 
 pub memo-impl-Entry-simd-returns-clause-placed :
     goal.memo-impl-Entry-simd-returns-clause-placed-goal
-memo-impl-Entry-simd-returns-clause-placed known = grind (usual, entry_fields)
+memo-impl-Entry-simd-returns-clause-placed known = choose_grind (usual, entry_fields)
 
 pub memo-impl-Entry-simd-returns-clause-suits : goal.memo-impl-Entry-simd-returns-clause-suits-goal
 memo-impl-Entry-simd-returns-clause-suits known =
@@ -285,7 +285,7 @@ memo-impl-Measured-scalar-returns-clause-layout known = λ m.
       λ _ never. absurd (omega only never)
 
 pub memo-impl-Memo-get-returns : goal.memo-impl-Memo-get-returns-goal
-memo-impl-Memo-get-returns known = grind (usual, entry_fields)
+memo-impl-Memo-get-returns known = choose_grind (usual, entry_fields)
 
 pub memo-impl-Memo-insert-returns-clause-found :
     goal.memo-impl-Memo-insert-returns-clause-found-goal
@@ -301,7 +301,7 @@ memo-impl-Memo-insert-returns-clause-stays known = rw known.end-self (
         known.set_position.ensures.others))
 
 pub memo-impl-Memo-insert-returns-clause-adds : goal.memo-impl-Memo-insert-returns-clause-adds-goal
-memo-impl-Memo-insert-returns-clause-adds known = grind (usual, elements)
+memo-impl-Memo-insert-returns-clause-adds known = choose_grind (usual, elements)
 
 pub memo-impl-Memo-is_same-returns : goal.memo-impl-Memo-is_same-returns-goal
 memo-impl-Memo-is_same-returns known = elim known.after-if-eq.branch [
@@ -314,7 +314,7 @@ memo-impl-Memo-is_same-returns known = elim known.after-if-eq.branch [
           known.args.other.now.positions
           (rw way.eq-then-eq.ensures.value at way.if-eq-then-eq.is) in
       λ i. record { entries = entries i; positions = positions i }
-  | inr way ↦ elim way.not-then-eq.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inr way ↦ elim way.not-then-eq.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
 ]
 
 pub memo-impl-Memo-recall-scalar-requires : goal.memo-impl-Memo-recall-scalar-requires-goal
@@ -358,7 +358,7 @@ memo-impl-Memo-within-returns-clause-layout known = elim known.if-height-depth.b
         λ m each. (grind_qf,
           (entry_for_is_right m known.args.self.now known.args.ty known.in_ok-measured.field-0.now
             each (sym (rw known.in_ok-measured.is at known.get-measured.ensures.value))).0)
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub memo-impl-Memo-within-returns-clause-kept : goal.memo-impl-Memo-within-returns-clause-kept-goal
@@ -367,7 +367,7 @@ memo-impl-Memo-within-returns-clause-kept known = elim known.if-height-depth.bra
     entry = known.in_ok-measured.field-0.now;
     found = sym (rw known.in_ok-measured.is at known.get-measured.ensures.value);
   })
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub memo-impl-Memo-within-returns-clause-size : goal.memo-impl-Memo-within-returns-clause-size-goal
@@ -377,14 +377,14 @@ memo-impl-Memo-within-returns-clause-size known = elim known.if-height-depth.bra
       rw (way.value-is, same)
         (kept_has_size _ _ known.in_ok-measured.field-0.now
           (sym (rw known.in_ok-measured.is at known.get-measured.ensures.value)))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub memo-impl-Memo-within-returns-clause-deep : goal.memo-impl-Memo-within-returns-clause-deep-goal
-memo-impl-Memo-within-returns-clause-deep known = grind (usual, entry_fields)
+memo-impl-Memo-within-returns-clause-deep known = choose_grind (usual, entry_fields)
 
 pub memo-set_position-loop-_missing-preserved : goal.memo-set_position-loop-_missing-preserved-goal
-memo-set_position-loop-_missing-preserved known = grind (usual, elements)
+memo-set_position-loop-_missing-preserved known = choose_grind (usual, elements)
 
 pub memo-set_position-returns-clause-set : goal.memo-set_position-returns-clause-set-goal
 memo-set_position-returns-clause-set known = grind (usual, elements)
@@ -393,4 +393,4 @@ pub memo-set_position-returns-clause-others : goal.memo-set_position-returns-cla
 memo-set_position-returns-clause-others known = grind (usual, elements)
 
 pub memo-set_position-returns-clause-only : goal.memo-set_position-returns-clause-only-goal
-memo-set_position-returns-clause-only known = grind (usual, elements)
+memo-set_position-returns-clause-only known = choose_grind (usual, elements)

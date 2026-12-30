@@ -329,7 +329,7 @@ calls-ret-returns generics known =
 
 pub calls-write_result-returns : goal.calls-write_result-returns-goal
 calls-write_result-returns known = elim known.match-in_line_result.branch [
-  | inl way ↦ grind usual
+  | inl way ↦ choose_grind usual
   | inr (inl way) ↦
       let st = known.args.st.old in
       let step =
@@ -338,5 +338,5 @@ calls-write_result-returns known = elim known.match-in_line_result.branch [
         λ here _ q. ([ way.in-General.reg.n ],
           rw way.in-General.is at known.in_line_result.ensures.value,
           rw way.both.ensures.value at q)
-  | inr (inr way) ↦ grind usual
+  | inr (inr way) ↦ choose_grind usual
 ]

@@ -60,7 +60,7 @@ mod _ (items : Items) where
       → at_position items position ≡ Some item
       → item_at items item.path.id ≡ Some item
   unfolding item_at
-  is_found position item is at = grind only (is, at)
+  is_found position item is at = choose_grind only (is, at)
 
   each_is_formed :
       ((id : ℕ) (item : Header) → item_at items id ≡ Some item → IsFormed items item)
@@ -89,7 +89,7 @@ mod _ (items : Items) where
       elim (same_or_not position (length entries)) [
         | inl same ↦
             let is : get_or (entries ++ [ entry ]) position None ≡ entry =
-              grind only (same, common_steps) in
+              choose_grind only (same, common_steps) in
             rw (is, same) last
         | inr differs ↦
             let inside : position < length entries = omega (length-append entries [ entry ]) in
@@ -126,7 +126,7 @@ mod _ (old new : Items) (entries : List (Option Entry)) (recalls : Recalls old e
       let within : position < length entries =
         omega (recalls.count, is_counted old position item at) in
       let entry = (recalls.each position within).item ∙ at in
-      let before = (passes position omega).before in (same, grind_qf only (entry, before))
+      let before = (passes position omega).before in (same, choose_grind_qf only (entry, before))
 
   is_tested :
       (id : ℕ) (item : Header) → item_at new id ≡ Some item → IsSteady old item ⊎ MayBeNew new item

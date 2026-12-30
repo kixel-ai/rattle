@@ -64,7 +64,7 @@ mod _ {ℓ} {S A : Type 0} (steps : Steps {ℓ} S A) where
         let (still, xs, yields, skipped) = passed_over source function holds runs in
         let (keeps, fails) = acts f x false g still turned in
         (keeps, xs ++ [ x ], yields_one_more steps source xs yields step,
-          λ ys. grind only (skipped (x ∷ ys), fails, append_assoc xs [ x ] ys))
+          λ ys. choose_grind only (skipped (x ∷ ys), fails, append_assoc xs [ x ] ys))
 
     pub drains_filter : (before : Mapping S F) (ys : List A)
         → Holds before.function
@@ -86,7 +86,7 @@ mod _ {ℓ} {S A : Type 0} (steps : Steps {ℓ} S A) where
               let (keeps, passes) = acts f x true next.function still called in
               let (later, drains, filtered) = drains_filter next ys keeps others in
               (xs ++ x ∷ later, then_more _ xs rest (x ∷ later) yields (next.source, step, drains),
-                grind only (skipped (x ∷ later), passes, filtered, is))
+                choose_grind only (skipped (x ∷ later), passes, filtered, is))
         ]
 
 -- ---- Of a source whose value is the list of what it has left, as `view` shows each item
@@ -105,7 +105,7 @@ mod _ {ℓ} {A B : Type 0} (view : A → B) where
       → Drains (Limits items) before xs
       → map view xs ≡ take before.count before.source
   drains_take before [] (_, inl spent) = sym (ap (λ count. take count before.source) spent.0)
-  drains_take before [] (_, inr ends) = grind only ends.0.lower.0
+  drains_take before [] (_, inr ends) = choose_grind only ends.0.lower.0
   drains_take _ (_ ∷ _) (_, inl spent, _) = absurd (grind only spent.1)
   drains_take before (x ∷ xs) (next, inr step, others) =
       let counted : suc next.count ≡ before.count = omega only step.1 in
@@ -134,27 +134,27 @@ mod _ {ℓ} {A B : Type 0} (view : A → B) where
   fused : (before : Option (List B)) (it : Option A) (after : Option (List B))
       → Fuses items before it after
       → left_in before ≡ map view (listed it) ++ left_in after × (it ≡ none → left_in after ≡ [])
-  fused none _ _ step = grind only step.lower
-  fused (some _) none _ step = grind only (step.1.lower, step.2)
-  fused (some _) (some _) _ step = grind only (step.1.lower, step.2)
+  fused none _ _ step = choose_grind only step.lower
+  fused (some _) none _ step = choose_grind only (step.1.lower, step.2)
+  fused (some _) (some _) _ step = choose_grind only (step.1.lower, step.2)
 
   present : (before : Option (List B)) (it : Option A) (after : Option (List B))
       → IfPresent items before it after
       → left_in before ≡ map view (listed it) ++ left_in after × (it ≡ none → left_in after ≡ [])
-  present none _ _ step = grind only step.lower
-  present (some _) none _ step = grind only (step.1.lower, step.2)
-  present (some _) (some _) _ step = grind only (step.1.lower, step.2)
+  present none _ _ step = choose_grind only step.lower
+  present (some _) none _ step = choose_grind only (step.1.lower, step.2)
+  present (some _) (some _) _ step = choose_grind only (step.1.lower, step.2)
 
   chained : (before : Chaining (List B) (List B)) (xs : List A)
       → Drains (Chains items items) before xs
       → map view xs ≡ left_in before.first ++ left_in before.second
   chained _ [] (_, inl first) = absurd (first.0 refl)
   chained before [] (after, inr second) =
-      grind only (fused before.first none after.first second.0, present before.second none after.second second.1)
+      choose_grind only (fused before.first none after.first second.0, present before.second none after.second second.1)
   chained before (x ∷ xs) (next, inl first, others) =
-      grind only (chained next xs others, fused before.first (some x) next.first first.1, first.2)
+      choose_grind only (chained next xs others, fused before.first (some x) next.first first.1, first.2)
   chained before (x ∷ xs) (next, inr second, others) =
-      grind only (chained next xs others, fused before.first none next.first second.0,
+      choose_grind only (chained next xs others, fused before.first none next.first second.0,
         present before.second (some x) next.second second.1)
 
   pub drains_chain : (first second : List B) (xs : List A)
@@ -172,7 +172,7 @@ mod _ {ℓ} {A B : Type 0} (view : A → B) where
   drains_take_while _ _ _ _ _ [] _ going (_, inl done) = absurd (grind only (going, done.0))
   drains_take_while _ _ test _ _ [] _ _ (_, inr (_, inl ends)) = sym (ap (while_passing test) ends.0.lower.0)
   drains_take_while _ _ _ acts before [] holds _ (after, inr (_, inr (x, step, called, _))) =
-      grind only (step.lower, (acts before.function x false after.function holds called).1)
+      choose_grind only (step.lower, (acts before.function x false after.function holds called).1)
   drains_take_while post Holds test acts before (x ∷ xs) holds _ (next, (_, step, called, going), others) =
       let (keeps, passes) = acts before.function x true next.function holds called in
-      grind only (step.lower, passes, drains_take_while post Holds test acts next xs keeps going others)
+      choose_grind only (step.lower, passes, drains_take_while post Holds test acts next xs keeps going others)

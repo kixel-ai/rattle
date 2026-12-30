@@ -43,7 +43,7 @@ mod _ {A : Type 0} where
   all_around : (P : A → Type 𝓁) (front : List A) (middle : A) (back : List A)
       → All front P → P middle → All back P
       → All (front ++ middle ∷ back) P
-  all_around P [] _ _ _ own _ zero _ at = subst P (grind only at) own
+  all_around P [] _ _ _ own _ zero _ at = subst P (choose_grind only at) own
   all_around _ [] _ _ _ _ after (suc index) x at = after index x at
   all_around _ (_ ∷ _) _ _ before _ _ zero x at = before 0 x at
   all_around P (_ ∷ rest) middle back before own after (suc index) x at =
@@ -65,9 +65,9 @@ mod _ {K V : Type 0} where
       → Has child.all entry
       → Has (in_order entries children) entry
   below_in_order _ [] _ _ _ at _ = absurd (grind only at)
-  below_in_order [] (_ ∷ _) zero _ _ at has = (has.0, grind only (at, has.1))
+  below_in_order [] (_ ∷ _) zero _ _ at has = (has.0, choose_grind only (at, has.1))
   below_in_order [] (_ ∷ _) (suc _) _ inside _ _ = absurd (grind only inside)
-  below_in_order (_ ∷ _) (first ∷ _) zero _ _ at has = in_front first.all _ (has.0, grind only (at, has.1))
+  below_in_order (_ ∷ _) (first ∷ _) zero _ _ at has = in_front first.all _ (has.0, choose_grind only (at, has.1))
   below_in_order (entry ∷ rest) (first ∷ others) (suc i) child inside at has =
       in_back first.all _ (in_rest {first = entry} (below_in_order rest others i child (grind only inside) at has))
 
@@ -87,7 +87,7 @@ mod _ {K V : Type 0} where
   mod _ (it : Node K V) (entries : List (K × V)) (children : List (Node K V))
       (is : it ≡ node entries children) where
     holds_own : (index : ℕ) (entry : K × V) → HasAt entries index entry → MayHold it entry
-    holds_own index _ at _ = let has = own_in_order entries children (index, at) in (has.0, grind only (is, has.1))
+    holds_own index _ at _ = let has = own_in_order entries children (index, at) in (has.0, choose_grind only (is, has.1))
 
     holds_below : (i : ℕ) (child : Node K V) (entry : K × V)
         → HasAt children i child
@@ -99,7 +99,7 @@ mod _ {K V : Type 0} where
         let inside : i ≤ length entries =
           grind only (lengths, at_bound children i at, is_inner, opened it entries children is) in
         let has = below_in_order entries children i child inside at (holds (lower, full.2)) in
-        (has.0, grind only (is, has.1))
+        (has.0, choose_grind only (is, has.1))
 
 -- ---- A node
 
@@ -143,12 +143,12 @@ collections-btree_map-node-impl-Drop-for-Node-K-V-drop-returns g known =
     let own = known.fields_of-value in
     λ index entry at.
       all_in_order (λ it. g.K-Drop.dropped it.0 × g.V-Drop.dropped it.1) own.entries own.children
-        known.drop-value-entries known.drop-value-children index entry (grind only (own.is, at))
+        known.drop-value-entries known.drop-value-children index entry (choose_grind only (own.is, at))
 
 -- ---- In the order of the keys
 
 before_or_not : (i index : ℕ) → i < index ⊎ index ≤ i
-before_or_not _ _ = grind
+before_or_not _ _ = choose_grind
 
 holds_nothing : {K V : Type 0} (it : Node K V) {entry : K × V} → it ≡ node [] [] → MayHold it entry → ⊥
 holds_nothing it is holds =
@@ -160,11 +160,11 @@ mod _ {A : Type 0} where
   is_next : (list : List A) (index : ℕ) {rest later : List A} (next : Option A)
       → rest ≡ drop index list → YieldsFirst rest next later
       → (get_elem? list index ≡ next) × (later ≡ drop (suc index) list)
-  is_next [] _ none is step = (grind only, grind only step)
+  is_next [] _ none is step = (choose_grind only, choose_grind only step)
   is_next [] zero (some _) is step = absurd (grind only (is, step))
   is_next [] (suc _) (some _) is step = absurd (grind only (is, step))
   is_next (_ ∷ _) zero none is step = absurd (grind only (is, step))
-  is_next (_ ∷ _) zero (some _) is step = (grind only (is, step), grind only (is, step))
+  is_next (_ ∷ _) zero (some _) is step = (choose_grind only (is, step), choose_grind only (is, step))
   is_next (_ ∷ list) (suc index) next is step = is_next list index next is step
 
   in_dropped : (list : List A) (count : ℕ) {rest : List A} {x : A} → rest ≡ drop count list → Has rest x → Has list x
@@ -178,7 +178,7 @@ collections-btree_map-node-impl-Node-K-V-3-clear-clear-ends _ known ends entry h
     let own = known.fields_of-self in
     let index = known.loop-index.index in
     ends entry (holds_below _ own.entries own.children own.is index known.element-nodes.value entry
-      (grind (known.loop-index.invariant.1 index omega)) holds)
+      (choose_grind (known.loop-index.invariant.1 index omega)) holds)
 
 pub collections-btree_map-node-impl-Node-K-V-3-clear-clear-allowed :
     needs.collections-btree_map-node-impl-Node-K-V-3-clear-clear-allowed-goal
@@ -186,14 +186,14 @@ collections-btree_map-node-impl-Node-K-V-3-clear-clear-allowed _ known (entry, h
     let own = known.fields_of-self in
     let index = known.loop-index.index in
     (entry, holds_below _ own.entries own.children own.is index known.element-nodes.value entry
-      (grind (known.loop-index.invariant.1 index omega)) holds, cause)
+      (choose_grind (known.loop-index.invariant.1 index omega)) holds, cause)
 
 pub collections-btree_map-node-impl-Node-K-V-3-clear-clear-smaller :
     needs.collections-btree_map-node-impl-Node-K-V-3-clear-clear-smaller-goal
 collections-btree_map-node-impl-Node-K-V-3-clear-clear-smaller _ known _ =
     let index = known.loop-index.index in
     grind (is_smaller known.fields_of-self.children index known.element-nodes.value
-      (grind (known.loop-index.invariant.1 index omega)))
+      (choose_grind (known.loop-index.invariant.1 index omega)))
 
 pub collections-btree_map-node-impl-Node-K-V-3-clear-drop-_entry-ends :
     needs.collections-btree_map-node-impl-Node-K-V-3-clear-drop-_entry-ends-goal
@@ -221,15 +221,15 @@ collections-btree_map-node-impl-Node-K-V-3-clear-loop-index-preserved _ known =
     let (at, rest) = is_next known.fields_of-self.entries index _ left known.pop_first.ensures.value in
     let others = λ (i : ℕ). at_set_other known.loop-index.nodes index i known.borrow-clear.new in
     let here = is_set known.loop-index.nodes index _ known.borrow-clear.new known.element-nodes.is in
-    (grind rest, λ i past. grind (others i, later i omega),
-      λ i child earlier has. grind (others i, here, cleared i child),
+    (choose_grind rest, λ i past. choose_grind (others i, later i omega),
+      λ i child earlier has. choose_grind (others i, here, cleared i child),
       λ i child earlier has. elim (before_or_not i index) [
         | inl less ↦ below i child less has
-        | inr same ↦ λ j entry inside. known.clear.ensures.drops j entry (grind (later index omega))
+        | inr same ↦ λ j entry inside. known.clear.ensures.drops j entry (choose_grind (later index omega))
       ],
       λ i entry earlier has. elim (before_or_not i index) [
         | inl less ↦ own i entry less has
-        | inr same ↦ grind at
+        | inr same ↦ choose_grind at
       ])
 
 pub collections-btree_map-node-impl-Node-K-V-3-clear-drop-entries-ends :
@@ -249,13 +249,13 @@ collections-btree_map-node-impl-Node-K-V-3-clear-drop-entries-allowed _ known (i
 pub collections-btree_map-node-impl-Node-K-V-3-clear-truncate-ends :
     needs.collections-btree_map-node-impl-Node-K-V-3-clear-truncate-ends-goal
 collections-btree_map-node-impl-Node-K-V-3-clear-truncate-ends _ known _ index child at =
-    let cleared = known.loop-index.invariant.2 index child (grind (at_bound _ index at)) grind in
+    let cleared = known.loop-index.invariant.2 index child (grind (at_bound _ index at)) choose_grind in
     record { lower = λ _ holds. absurd (holds_nothing child cleared holds) }
 
 pub collections-btree_map-node-impl-Node-K-V-3-clear-truncate-allowed :
     needs.collections-btree_map-node-impl-Node-K-V-3-clear-truncate-allowed-goal
 collections-btree_map-node-impl-Node-K-V-3-clear-truncate-allowed _ known (index, child, at, panics) =
-    let cleared = known.loop-index.invariant.2 index child (grind (at_bound _ index at)) grind in
+    let cleared = known.loop-index.invariant.2 index child (grind (at_bound _ index at)) choose_grind in
     absurd (holds_nothing child cleared panics.lower.1)
 
 pub collections-btree_map-node-impl-Node-K-V-3-clear-returns-clause-drops :
@@ -271,7 +271,7 @@ collections-btree_map-node-impl-Node-K-V-3-clear-returns-clause-drops g known =
           | inr past ↦
               known.drop-entries (i - done) entry (rw left (at_drop done (i - done) i own.entries entry omega at))
         ])
-        λ i child at. below i child (grind (at_bound _ i at)) grind)
+        λ i child at. below i child (grind (at_bound _ i at)) choose_grind)
 
 -- ---- A tree
 
@@ -283,13 +283,13 @@ pub collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-clear-ends :
     needs.collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-clear-ends-goal
 collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-clear-ends _ known ends entry holds =
     let (index, at) = in_tree known.fields_of-self.root known.invariant_of-self.is_tree holds in
-    ends index entry (grind only (known.fields_of-self.is, at))
+    ends index entry (choose_grind only (known.fields_of-self.is, at))
 
 pub collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-clear-allowed :
     needs.collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-clear-allowed-goal
 collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-clear-allowed _ known (entry, holds, panics) =
     let (index, at) = in_tree known.fields_of-self.root known.invariant_of-self.is_tree holds in
-    (index, entry, grind only (known.fields_of-self.is, at), panics)
+    (index, entry, choose_grind only (known.fields_of-self.is, at), panics)
 
 pub collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-invariant_of-self :
     needs.collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-invariant_of-self-goal
@@ -300,13 +300,13 @@ pub collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-drop-value-root-ends
     needs.collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-drop-value-root-ends-goal
 collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-drop-value-root-ends _ known ends entry holds =
     let (index, at) = in_tree known.fields_of-value.root known.invariant_of-value.is_tree holds in
-    ends index entry (grind at)
+    ends index entry (choose_grind at)
 
 pub collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-drop-value-root-allowed :
     needs.collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-drop-value-root-allowed-goal
 collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-drop-value-root-allowed _ known (entry, holds, panics) =
     let (index, at) = in_tree known.fields_of-value.root known.invariant_of-value.is_tree holds in
-    (index, entry, grind at, panics)
+    (index, entry, choose_grind at, panics)
 
 pub collections-btree_map-raw-impl-RawMap-K-V-destroy_empty-destroy_empty-2-requires :
     needs.collections-btree_map-raw-impl-RawMap-K-V-destroy_empty-destroy_empty-2-requires-goal
@@ -318,4 +318,4 @@ collections-btree_map-raw-impl-RawMap-K-V-destroy_empty-destroy_empty-2-requires
 pub collections-btree_set-impl-Drop-for-BTreeSet-K-drop-drop-value-map-allowed :
     needs.collections-btree_set-impl-Drop-for-BTreeSet-K-drop-drop-value-map-allowed-goal
 collections-btree_set-impl-Drop-for-BTreeSet-K-drop-drop-value-map-allowed _ known (index, entry, at, panics) =
-    (index, entry, grind, grind)
+    (index, entry, choose_grind, choose_grind)

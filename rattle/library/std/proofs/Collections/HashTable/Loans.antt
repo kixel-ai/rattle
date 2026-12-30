@@ -43,7 +43,7 @@ mod _ {K V : Type 0} where
 
     pub seen_at : (loans : List (Option (K × MutValue V))) (slot : ℕ)
         → get_elem? (map (seen_by side) loans) slot ≡ seen_if_inside (get_elem? loans slot)
-    seen_at [] _ = grind
+    seen_at [] _ = choose_grind
     seen_at (_ ∷ _) zero = refl
     seen_at (_ ∷ rest) (suc slot) = seen_at rest slot
 
@@ -107,7 +107,7 @@ pub collections-hash_map-iter-impl-RawMap-K-V-iter_mut-invariant_of-result :
     needs.collections-hash_map-iter-impl-RawMap-K-V-iter_mut-invariant_of-result-goal
 collections-hash_map-iter-impl-RawMap-K-V-iter_mut-invariant_of-result _ it =
     let loans = it.new-entries.result in
-    let before : as_lent loans ≡ it.fields_of-self.slots = grind in
+    let before : as_lent loans ≡ it.fields_of-self.slots = choose_grind in
     let laid = it.invariant_of-self.is_laid_out in
     let picks = λ (i : ℕ). it.new.ensures.value i ∙ laid.which i in
     let lent = λ (i : ℕ). picks i ∙ were_full loans before i in
@@ -123,16 +123,16 @@ pub collections-hash_map-iter-impl-RawMap-K-V-iter_mut-invariant_of-self :
     needs.collections-hash_map-iter-impl-RawMap-K-V-iter_mut-invariant_of-self-goal
 collections-hash_map-iter-impl-RawMap-K-V-iter_mut-invariant_of-self _ it =
     let loans = it.new-entries.result in
-    let before : as_lent loans ≡ it.fields_of-self.slots = grind in
-    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = grind in
+    let before : as_lent loans ≡ it.fields_of-self.slots = choose_grind in
+    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = choose_grind in
     record { is_laid_out = layout_stays loans before after it.invariant_of-self.is_laid_out }
 
 pub collections-hash_map-iter-impl-RawMap-K-V-iter_mut-returns-clause-lends :
     needs.collections-hash_map-iter-impl-RawMap-K-V-iter_mut-returns-clause-lends-goal
 collections-hash_map-iter-impl-RawMap-K-V-iter_mut-returns-clause-lends _ it =
     let loans = it.new-entries.result in
-    let before : as_lent loans ≡ it.fields_of-self.slots = grind in
-    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = grind in
+    let before : as_lent loans ≡ it.fields_of-self.slots = choose_grind in
+    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = choose_grind in
     let laid = it.invariant_of-self.is_laid_out in
     let picks = λ (i : ℕ). it.new.ensures.value i ∙ laid.which i in
     let lent = λ (i : ℕ). picks i ∙ were_full loans before i in
@@ -145,8 +145,8 @@ pub collections-hash_map-iter-impl-RawMap-K-V-iter_mut-returns-clause-keeps :
     needs.collections-hash_map-iter-impl-RawMap-K-V-iter_mut-returns-clause-keeps-goal
 collections-hash_map-iter-impl-RawMap-K-V-iter_mut-returns-clause-keeps _ it =
     let loans = it.new-entries.result in
-    let before : as_lent loans ≡ it.fields_of-self.slots = grind in
-    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = grind in
+    let before : as_lent loans ≡ it.fields_of-self.slots = choose_grind in
+    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = choose_grind in
     rw (it.fields_of-self.is, it.end-self) (keeps_keys (refl, keys_stay loans before after))
 
 pub collections-hash_map-iter-impl-Iterator-for-IterMut-a-K-V-next-returns-else-next_of :

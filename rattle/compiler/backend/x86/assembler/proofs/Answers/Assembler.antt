@@ -56,7 +56,7 @@ assembler-impl-Assembler-append-returns-clause-appends known = elim known.if-is_
             way.relocations.ensures.value)
           (appends_code known.args.code.now known.invariant_of-self.invariant.0
             way.relocations.ensures.are_inside))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub assembler-impl-Assembler-bind-place-requires :
@@ -120,7 +120,7 @@ assembler-impl-Assembler-jump-returns-clause-appends known = elim known.if-is_sh
           (appends_jump known.args.op known.invariant_of-self.invariant.0 known.args.label (
             rw (← known.relative_opcode.ensures.value)
               (grind (length-append, length-little_endian 4 0)))))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub assembler-impl-Assembler-jump-returns-clause-size :
@@ -217,7 +217,7 @@ pub assembler-impl-Assembler-refer-returns-clause-appends :
 assembler-impl-Assembler-refer-returns-clause-appends known =
     let given-fact =
       appends_reference known.args.op known.args.symbol known.invariant_of-self.invariant.0 in
-    grind_qf
+    choose_grind_qf
 
 pub assembler-impl-Assembler-refer-returns-clause-size :
     goal.assembler-impl-Assembler-refer-returns-clause-size-goal

@@ -75,7 +75,7 @@ slice-slots-put_clones_of-loop-index-preserved g known =
     let x = known.clone.result in
     let R = or_itself g.T-Clone.is_clone in
     (made ++ [ x ],
-      grind (length-append, facts, written_next it.slots it.index (some x), map-append some made [ x ]),
+      choose_grind (length-append, facts, written_next it.slots it.index (some x), map-append some made [ x ]),
       subst (λ n. AreClones R (replicate n known.args.value.now) (made ++ [ x ])) {x = suc it.index} omega
         (clone_after R known.args.value.now it.index made x so_far (inr known.clone.ensures.value)))
 
@@ -135,7 +135,7 @@ slice-slots-copy_front-returns _ it =
       ∙ it.split_at.ensures.front
       ∙ ap (take it.args.count) it.split_at_mut-front.ensures.front
       ∙ front_of_front it.args.count it.args.target old omega in
-    let rest : it.split_at_mut.result.1.new ≡ drop (it.args.target + it.args.count) old = grind drop-drop in
+    let rest : it.split_at_mut.result.1.new ≡ drop (it.args.target + it.args.count) old = choose_grind drop-drop in
     it.end-slots
     ∙ it.split_at_mut-front.ensures.writes_back
     ∙ (λ i. (it.end-front ∙ it.split_at_mut-front.ensures.front) i
@@ -197,7 +197,7 @@ pub slice-slots-put_block-returns :
     needs.slice-slots-put_block-returns-goal
 slice-slots-put_block-returns _ it =
     let old = it.args.slots.old in
-    let rest : it.split_at_mut-2.result.1.new ≡ drop (it.args.start + 16) old = grind drop-drop in
+    let rest : it.split_at_mut-2.result.1.new ≡ drop (it.args.start + 16) old = choose_grind drop-drop in
     it.end-slots
     ∙ it.split_at_mut.ensures.writes_back
     ∙ (λ i. (it.end-value-2.0 ∙ it.split_at_mut.ensures.front) i

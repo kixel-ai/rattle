@@ -141,10 +141,10 @@ repeat_ends cx stop rule shape element does zero base text = Ends.badly refl ref
 repeat_ends cx stop rule shape element does (suc limit) base text =
     let result = N.repeat (suc limit) stop element cx.inner text in
     either (Ends base (λ pushed rest. result ≡ Some (read_all pushed shape, rest)) (result ≡ None))
-      (stop text) (λ stops. Ends.well [] text (ap (good text) (append-nil base)) grind_qf)
+      (stop text) (λ stops. Ends.well [] text (ap (good text) (append-nil base)) choose_grind_qf)
       λ goes.
         and_then (S.repeat limit stop rule cx.deeper) (repeat_sticks cx stop rule does.0 limit)
-          (does.1 base text) (λ fails. grind_qf)
+          (does.1 base text) (λ fails. choose_grind_qf)
           λ pushed rest one.
             the_one
               (λ all.
@@ -154,7 +154,7 @@ repeat_ends cx stop rule shape element does (suc limit) base text =
               λ first found.
                 unframe base [ first ]
                   (repeat_ends cx stop rule shape element does limit (base ++ [ first ]) rest)
-                  (λ fails. grind_qf) λ others end more. grind_qf
+                  (λ fails. choose_grind_qf) λ others end more. choose_grind_qf
 
 -- The steps turn the last expression into what the rule makes of it.
 abbrev pub Extends : Rule → (Ast Sort.expr → N.Rule (Ast Sort.expr)) → Type 0
@@ -180,20 +180,20 @@ extend_ends cx stop rule step extends (suc limit) base left text also =
     let once = step (ast_in left Sort.expr) cx.inner text in
     let others = S.repeat limit stop (rule.steps (length base)) cx.deeper in
     let Done = Ends base (Yields as_an_expr result) (result ≡ None) in
-    either Done (stop text) (λ stops. Ends.well [ left ] text refl (grind_qf, also))
+    either Done (stop text) (λ stops. Ends.well [ left ] text refl (choose_grind_qf, also))
       λ goes.
         and_then others
           (repeat_sticks cx stop (rule.steps (length base)) (rule.is_sound.0 cx (length base))
             limit)
           (rule.is_sound.1 cx base [ left ] text (Yields as_an_expr once) (once ≡ None)
             (extends cx left text also))
-          (λ fails. grind_qf)
+          (λ fails. choose_grind_qf)
           λ pushed rest one.
             the_one (λ all. Done (others (good rest (base ++ all)))) pushed one
               λ longer found.
                 let same : N.extend limit stop step (ast_in longer Sort.expr) cx.inner rest
                     ≡ result =
-                  grind_qf in
+                  choose_grind_qf in
                 subst
                   (λ it.
                     Ends base (Yields as_an_expr it) (it ≡ None)

@@ -409,7 +409,7 @@ ends (fin s m e) =
     let first : is s true ≡ is (not s) false = grind_qf in
     let second : is s false ≡ is (not s) true = grind_qf in
     subst₂ (λ c d. Opposite (at_ends (is s false) (is s true)) (at_ends c d)) first second
-      (go (is s false) (is s true) (grind_qf (down_pos e)))
+      (go (is s false) (is s true) (choose_grind_qf (down_pos e)))
   where
     go : (a b : Bool) → T (not (a && b)) → Opposite (at_ends a b) (at_ends b a)
     go true true never = absurd never

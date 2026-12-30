@@ -22,7 +22,7 @@ one_more : {A B : Type 0} (view : A → B) (old : List B) (xs : List A) (x : A) 
     → after ≡ before ++ [ view x ]
     → after ≡ old ++ map view (xs ++ [ x ])
 one_more view old xs x _ _ so_far pushed =
-    grind only (so_far, pushed, map-append view xs [ x ], append_assoc old (map view xs) [ view x ])
+    choose_grind only (so_far, pushed, map-append view xs [ x ], append_assoc old (map view xs) [ view x ])
 
 -- The deque takes the elements that the items stand for, and these are the items.
 pub collections-vec_deque-extending-impl-VecDeque-T-extend-returns :
@@ -46,7 +46,7 @@ collections-extending-impl-LinkedList-T-extend-loop-items-preserved g known =
     let x = known.in-Some.field-0 in
     let step = rw known.in-Some.is at known.next.ensures.value in
     ((xs ++ [ x ], yields_one_more g.I-IntoIter-Iterator.next_gives _ xs yields step,
-        one_more g.AnyCollection-TakesItem.element _ xs x _ _ so_far grind),
+        one_more g.AnyCollection-TakesItem.element _ xs x _ _ so_far choose_grind),
       λ first. let fewer = g.I-IntoIter-Iterator.remaining.shrinks _ x _ step (finite first) in omega (finite first))
 
 pub collections-extending-impl-LinkedList-T-extend-returns :
@@ -55,12 +55,12 @@ collections-extending-impl-LinkedList-T-extend-returns g known =
     let (xs, yields, so_far) = known.loop-items.invariant.0 in
     (_, known.into_iter-items.ensures.value, (xs,
       then_drains g.I-IntoIter-Iterator.next_gives _ xs yields (rw known.in-None.is at known.next.ensures.value),
-      grind only (so_far, known.end-self)))
+      choose_grind only (so_far, known.end-self)))
 
 pub collections-binary_heap-extending-add_items-loop-rest-init :
     needs.collections-binary_heap-extending-add_items-loop-rest-init-goal
 collections-binary_heap-extending-add_items-loop-rest-init _ known =
-    (([], record { lower = refl }, grind (append-nil)), λ finite. finite)
+    (([], record { lower = refl }, choose_grind (append-nil)), λ finite. finite)
 
 pub collections-binary_heap-extending-add_items-loop-rest-preserved :
     needs.collections-binary_heap-extending-add_items-loop-rest-preserved-goal
@@ -69,7 +69,7 @@ collections-binary_heap-extending-add_items-loop-rest-preserved g known =
     let x = known.in-Some.field-0 in
     let step = rw known.in-Some.is at known.next.ensures.value in
     ((xs ++ [ x ], yields_one_more g.I-Iterator.next_gives _ xs yields step,
-        one_more g.AnyCollection-TakesItem.element _ xs x _ _ so_far grind),
+        one_more g.AnyCollection-TakesItem.element _ xs x _ _ so_far choose_grind),
       λ first. let fewer = g.I-Iterator.remaining.shrinks _ x _ step (finite first) in omega (finite first))
 
 pub collections-binary_heap-extending-add_items-returns :
@@ -77,13 +77,13 @@ pub collections-binary_heap-extending-add_items-returns :
 collections-binary_heap-extending-add_items-returns g known =
     let (xs, yields, so_far) = known.loop-rest.invariant.0 in
     (xs, then_drains g.I-Iterator.next_gives _ xs yields (rw known.in-None.is at known.next.ensures.value),
-      grind only (so_far, known.end-elements))
+      choose_grind only (so_far, known.end-elements))
 
 pub collections-binary_heap-extending-add_items-returns-clause-front :
     needs.collections-binary_heap-extending-add_items-returns-clause-front-goal
 collections-binary_heap-extending-add_items-returns-clause-front g known =
     let (xs, _, so_far) = known.loop-rest.invariant.0 in
-    grind only (so_far, known.end-elements, take_left known.args.elements.old (map g.AnyCollection-TakesItem.element xs))
+    choose_grind only (so_far, known.end-elements, take_left known.args.elements.old (map g.AnyCollection-TakesItem.element xs))
 
 -- ---- Maps and sets
 

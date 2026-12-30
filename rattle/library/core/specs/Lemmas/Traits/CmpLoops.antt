@@ -66,7 +66,7 @@ mod _ {A B : Type 0} where
   one_ended _ (_ ∷ _) [] (suc _) _ theirs _ = absurd (omega only theirs)
   one_ended cmp (_ ∷ left) (_ ∷ right) (suc i) ours theirs ended =
       grind only
-        (one_ended cmp left right i (omega only ours) (omega only theirs) (grind only ended))
+        (one_ended cmp left right i (omega only ours) (omega only theirs) (choose_grind only ended))
 
   pub partly_ended : (cmp : A → B → Option Ordering) (left : List A) (right : List B) (i : ℕ)
       → i ≤ length left
@@ -82,4 +82,4 @@ mod _ {A B : Type 0} where
   partly_ended _ (_ ∷ _) [] (suc _) _ theirs _ = absurd (omega only theirs)
   partly_ended cmp (_ ∷ left) (_ ∷ right) (suc i) ours theirs ended =
       grind only
-        (partly_ended cmp left right i (omega only ours) (omega only theirs) (grind only ended))
+        (partly_ended cmp left right i (omega only ours) (omega only theirs) (choose_grind only ended))

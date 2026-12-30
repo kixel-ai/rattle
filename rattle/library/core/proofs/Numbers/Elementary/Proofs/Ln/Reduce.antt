@@ -118,7 +118,7 @@ pub split : (x : Float) → Good x → least_normal binary64 ≤ val x → Split
 split x X normal =
     let (k, n, fields) = fields_of x X normal in
     let (lo, hi, most, (value, bits)) = fields in
-    let order : N.◌≤◌ 0x16b00000000000 n ⊎ N.◌<◌ n 0x16b00000000000 = grind_qf in
+    let order : N.◌≤◌ 0x16b00000000000 n ⊎ N.◌<◌ n 0x16b00000000000 = choose_grind_qf in
     rw bits (elim order [
       | inl h ↦
           let t = N.◌-◌ n 0x16b00000000000 in
@@ -298,7 +298,7 @@ logarithm x m c t z e is product (X, Z, half) undoes =
 
 order : (e j : ℕ)
     → N.◌≤◌ e 1199 ⊎ (N.◌≤◌ 1201 e ⊎ ((e ≡ 1200) × (N.◌<◌ j 74 ⊎ ((j ≡ 74) ⊎ N.◌<◌ 74 j))))
-order e j = grind_qf
+order e j = choose_grind_qf
 
 pub far_size :
     (x : ℚ) → 𝟘 < x → (g : ℚ) → (g * x ≤ x - 𝟙) ⊎ (g ≤ 𝟙 - x) → R.◌≤◌ (rat g) (R.abs (ln x))

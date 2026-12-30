@@ -52,7 +52,7 @@ item-impl-ItemMap-find-returns-clause-found known = λ item is_in same.
       ∙ sym (maps.same_lookup known.fields_of-self.positions known.args.id)
       ∙ sym (
           rw known.in_ok-position.is at (known.get-position.ensures.value bridge.default_hasher)) in
-    grind_qf only (got, found, known.at.ensures.value)
+    choose_grind_qf only (got, found, known.at.ensures.value)
 
 pub item-impl-Item-lay_out-returns-clause-holds :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
@@ -83,7 +83,7 @@ item-impl-Item-lay_out-returns-clause-holds generics known = rw known.end-self �
 pub item-impl-Items-a-for-a-ItemMap-get-returns :
     goal.item-impl-Items-a-for-a-ItemMap-get-returns-goal
 item-impl-Items-a-for-a-ItemMap-get-returns known = record {
-  precedes = grind_qf;
+  precedes = choose_grind_qf;
   item = rw known.end-self (
       IfSome_weaken known.find.result known.find.ensures.item
         λ item found _ has. (found.0, has.1 item.now found.1));

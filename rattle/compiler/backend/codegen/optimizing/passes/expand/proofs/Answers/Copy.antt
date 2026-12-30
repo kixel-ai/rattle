@@ -81,7 +81,7 @@ exact_whole : (n : ℕ) → pos (n - n % 128) ≡ minus (pos n) (remainder (pos 
 exact_whole n = grind (usual, exact_rest n)
 
 pub copy-long-upwards-requires : goal.copy-long-upwards-requires-goal
-copy-long-upwards-requires known = search bounds
+copy-long-upwards-requires known = choose_search bounds
 
 pub copy-long-branch-requires : goal.copy-long-branch-requires-goal
 copy-long-branch-requires known = search bounds
@@ -111,7 +111,7 @@ copy-long-returns-clause-expands known = elim known.if-apart.branch [
           | inl v11 ↦ rw v11.out-is (
               Crossed-apart o₃ v11.borrow-upwards.new h r known.args.dst known.args.src
                 known.label-next.result.id v11.if-apart.is
-                let said = v11.upwards.ensures.value.1 in grind_qf)
+                let said = v11.upwards.ensures.value.1 in choose_grind_qf)
           | inr v11 ↦ rw v11.out-is (
               Crossed-overlap o₃ v11.borrow-label-else-apart.new v11.borrow-label-else-apart-2.new
                 v11.borrow-branch.new known.args.out.new v11.borrow-upwards-else-apart.new
@@ -124,10 +124,10 @@ copy-long-returns-clause-expands known = elim known.if-apart.branch [
                   room_at v11.borrow-label-else-apart.new v11.label-up.ensures.value.0
                     v11.label-down.ensures.value.1 (v11.label-down.ensures.value.2 x).1))
                 (rw v11.test-lower.ensures.value at v11.branch.ensures.value.1)
-                (let said = known.start-2.ensures.value.1 in grind_qf)
-                (let said = v11.upwards-else-apart.ensures.value.1 in grind_qf)
+                (let said = known.start-2.ensures.value.1 in choose_grind_qf)
+                (let said = v11.upwards-else-apart.ensures.value.1 in choose_grind_qf)
                 v11.start-else-apart.ensures.value.1
-                let said = v11.downwards.ensures.value.1 in grind_qf)
+                let said = v11.downwards.ensures.value.1 in choose_grind_qf)
         ] in
       let expands =
         long_Expands o₀ o₁ o₂ o₃ (known).if-apart.out o₅ h r known.args.dst known.args.src
@@ -207,13 +207,13 @@ copy-part-returns known = elim known.if-bytes-gt0.branch [
         Emits-line known.args.out.old known.args.out.new
           (Inst.Copy way.at-dst.result way.at-src.result (magnitude (to_ℤ w32 (of_ℤ w32 z)))
             r.apart)
-          known.requires.0.insts (let said = way.push.ensures.value.1 in grind usual) tt refl in
+          known.requires.0.insts (let said = way.push.ensures.value.1 in choose_grind usual) tt refl in
       (way.push.ensures.value.0,
         rw (copy_some r known.args.index known.args.disp (magnitude z) some_bytes) (
           simp (way.at-dst.ensures.value, way.at-src.ensures.value, back,
               to_ℤ-of_ℤ w32 known.args.disp (grind usual))
             at e))
-  | inr way ↦ search bounds
+  | inr way ↦ choose_search bounds
 ]
 
 pub copy-pieces-end-requires : goal.copy-pieces-end-requires-goal
@@ -262,12 +262,12 @@ copy-pieces-returns known =
 pub copy_tables-loop-i-2-preserved : goal.copy_tables-loop-i-2-preserved-goal
 copy_tables-loop-i-2-preserved known =
     loops.ranged_at (known.loop-i-2.i + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
 
 pub copy_tables-loop-i-3-preserved : goal.copy_tables-loop-i-3-preserved-goal
 copy_tables-loop-i-3-preserved known =
     loops.ranged_at (known.loop-i-3.i + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
 
 pub copy_tables-returns : goal.copy_tables-returns-goal
 copy_tables-returns known =

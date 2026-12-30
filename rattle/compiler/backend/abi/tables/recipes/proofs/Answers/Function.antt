@@ -34,7 +34,7 @@ function-add_if_any-add_row-requires known =
 pub function-add_if_any-returns : goal.function-add_if_any-returns-goal
 function-add_if_any-returns known =
     on_ok known.add_row.result known.add_row.ensures.value
-      λ row. adds_row known.borrow-add_asks.new grind_qf grind_qf grind_qf
+      λ row. adds_row known.borrow-add_asks.new grind_qf choose_grind_qf choose_grind_qf
 
 pub function-add_plain-add_row-requires : goal.function-add_plain-add_row-requires-goal
 function-add_plain-add_row-requires known =
@@ -46,7 +46,7 @@ function-add_plain-add_row-requires known =
 pub function-add_plain-returns : goal.function-add_plain-returns-goal
 function-add_plain-returns known = on_ok known.add_row.result known.add_row.ensures.value λ row.
     adds_plain_row known.borrow-start.new known.borrow-add_asks.new grind_qf
-      (rw known.in_ok-start.is at known.start.ensures.value) grind_qf grind_qf
+      (rw known.in_ok-start.is at known.start.ensures.value) choose_grind_qf choose_grind_qf
 
 pub function-add_row-make-requires-clause-ordered :
     goal.function-add_row-make-requires-clause-ordered-goal
@@ -181,7 +181,7 @@ function-copy_recipe-returns known =
       writes_copy {answered = known.borrow-add_answer.new} known.args.generics.now known.args.callee
         known.args.copy _ known.in_ok-terms.field-0.items it omega
         (rw known.in_ok-terms.is at known.known_terms-terms.ensures.value)
-        (rw known.in_ok-start.is at known.start.ensures.value) grind_qf
+        (rw known.in_ok-start.is at known.start.ensures.value) choose_grind_qf
         known.start_without_code.ensures.value
         (rw known.in_ok-add_row.is at known.add_row.ensures.value) finishes
 
@@ -217,7 +217,7 @@ function-scope_recipe-returns known =
         known.scope-wants.result.now it known.scope-wants.ensures.value
         (rw known.in_ok-graph.is at known.scope_graph-graph.ensures.value)
         known.start_without_code.ensures.value
-        (rw known.in_ok-add_if_any.is at known.add_if_any.ensures.value) grind_qf
+        (rw known.in_ok-add_if_any.is at known.add_if_any.ensures.value) choose_grind_qf
 
 pub function-startup_recipe-returns : goal.function-startup_recipe-returns-goal
 function-startup_recipe-returns known =

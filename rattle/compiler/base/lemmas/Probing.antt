@@ -24,7 +24,7 @@ comes_round first count index inside =
     let whole = div-add-mod' first count in
     let below = mod-lt first {m = count} omega in
     let turns = first / count in
-    let order : (first % count ≤ index) ⊎ (index < first % count) = grind_qf in
+    let order : (first % count ≤ index) ⊎ (index < first % count) = choose_grind_qf in
     elim order [
       | inl ahead ↦
           let is : first + (index - first % count) ≡ turns * count + index = omega in
@@ -61,7 +61,7 @@ pub has_free : {A : Type 0} (is_taken : A → Bool) (default : A) (slots : List 
     → (index : ℕ) × (index < length slots) × (is_taken (get_or slots index default) ≡ false)
 has_free _ _ [] room = absurd (omega room)
 has_free is_taken default (first ∷ rest) room =
-    let cases : (is_taken first ≡ false) ⊎ (is_taken first ≡ true) = grind_qf in
+    let cases : (is_taken first ≡ false) ⊎ (is_taken first ≡ true) = choose_grind_qf in
     elim cases [
       | inl is_free ↦ (0, omega, is_free)
       | inr taken ↦

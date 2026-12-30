@@ -289,19 +289,19 @@ mod _ (world : World) where
       → meaning_in world environment (term_formula term)
         ≡ lifted (term_in environment (term_of term))
   term_meaning _ (mir_term-Term-variants.«Type» _) _ = refl
-  term_meaning _ (mir_term-Term-variants.FixedArray _ _) _ = grind_qf
-  term_meaning _ (mir_term-Term-variants.FixedSimd _ _) _ = grind_qf
-  term_meaning _ (mir_term-Term-variants.MaybeUninit _) _ = grind_qf
+  term_meaning _ (mir_term-Term-variants.FixedArray _ _) _ = choose_grind_qf
+  term_meaning _ (mir_term-Term-variants.FixedSimd _ _) _ = choose_grind_qf
+  term_meaning _ (mir_term-Term-variants.MaybeUninit _) _ = choose_grind_qf
   term_meaning _ (mir_term-Term-variants.Named _ []) _ = refl
-  term_meaning _ (mir_term-Term-variants.Named _ (_ ∷ _)) _ = grind_qf
+  term_meaning _ (mir_term-Term-variants.Named _ (_ ∷ _)) _ = choose_grind_qf
   term_meaning _ (mir_term-Term-variants.Const n) fits =
       let test : fits_usize x86_64 n ≡ true = grind_qf only (fits n refl) in
       λ i. lifted (only_if (sym test i) (a_const n))
-  term_meaning _ (mir_term-Term-variants.Array _ _) _ = grind_qf
-  term_meaning _ (mir_term-Term-variants.Simd _ _) _ = grind_qf
-  term_meaning _ (mir_term-Term-variants.Impl _ _) _ = grind_qf
-  term_meaning _ (mir_term-Term-variants.Part _ _) _ = grind_qf
-  term_meaning _ (mir_term-Term-variants.Apply _ _) _ = grind_qf
+  term_meaning _ (mir_term-Term-variants.Array _ _) _ = choose_grind_qf
+  term_meaning _ (mir_term-Term-variants.Simd _ _) _ = choose_grind_qf
+  term_meaning _ (mir_term-Term-variants.Impl _ _) _ = choose_grind_qf
+  term_meaning _ (mir_term-Term-variants.Part _ _) _ = choose_grind_qf
+  term_meaning _ (mir_term-Term-variants.Apply _ _) _ = choose_grind_qf
 
   term_is_allowed : (term : mir_term-Term) (values : List Concrete)
       → IsAllowed world (term_formula term).operation values
@@ -411,7 +411,7 @@ mod _ (world : World) where
         ∙ instantiates in
       let as_many : length values ≡ generics.parameter_count = grind_qf only found in
       let same : environment ≡ terms_in (map term_of generics.terms) (map some values) =
-        grind_qf only found in
+        choose_grind_qf only found in
       let first = adds_arguments levels values nothing_is_known λ some_are.
         let (table, is_above, are_its) = has some_are in
         (table, is_above,

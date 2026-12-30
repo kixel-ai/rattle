@@ -20,10 +20,10 @@ from std.List use [], append-nil, append_assoc, ◌∷◌
 from std.Path use refl, ◌≡◌
 
 pub net-show-longest_zeros-loop-index-init : needs.net-show-longest_zeros-loop-index-init-goal
-net-show-longest_zeros-loop-index-init it = grind (drop_of_length-le it.args.segments.now {i = it.len.result})
+net-show-longest_zeros-loop-index-init it = choose_grind (drop_of_length-le it.args.segments.now {i = it.len.result})
 
 pub net-show-longest_zeros-loop-index-preserved : needs.net-show-longest_zeros-loop-index-preserved-goal
-net-show-longest_zeros-loop-index-preserved it = grind (drop_at it.args.segments.now _ _ it.element-segments.is)
+net-show-longest_zeros-loop-index-preserved it = choose_grind (drop_at it.args.segments.now _ _ it.element-segments.is)
 
 pub net-show-longest_zeros-returns-clause-finds : needs.net-show-longest_zeros-returns-clause-finds-goal
 net-show-longest_zeros-returns-clause-finds it = grind (drop_none it.args.segments.now)
@@ -77,12 +77,12 @@ unfolding segment_text
 net-show-impl-Text-push_segment-returns-clause-writes it = grind (append_assoc, append-nil)
 
 pub net-show-impl-Text-push_segments-loop-index-init : needs.net-show-impl-Text-push_segments-loop-index-init-goal
-net-show-impl-Text-push_segments-loop-index-init it = grind (drop_none it.args.segments.now)
+net-show-impl-Text-push_segments-loop-index-init it = choose_grind (drop_none it.args.segments.now)
 
 pub net-show-impl-Text-push_segments-loop-index-preserved :
     needs.net-show-impl-Text-push_segments-loop-index-preserved-goal
 net-show-impl-Text-push_segments-loop-index-preserved it =
-    grind (append_assoc, lengths, drop_at it.args.segments.now _ _ it.element-segments.is)
+    choose_grind (append_assoc, lengths, drop_at it.args.segments.now _ _ it.element-segments.is)
 
 pub net-show-impl-Text-push_segments-returns-clause-writes :
     needs.net-show-impl-Text-push_segments-returns-clause-writes-goal

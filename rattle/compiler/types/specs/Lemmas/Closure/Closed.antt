@@ -75,7 +75,7 @@ pub with_id-found : (id : ℕ) (listed : Option Header) (item : Header)
     → and_then (with_id id) listed ≡ Some item
     → (listed ≡ Some item) × (item.path.id ≡ id)
 with_id-found id None item found = absurd cc
-with_id-found id (Some it) item found = grind
+with_id-found id (Some it) item found = choose_grind
 
 pub has_its_id :
     (items : Items) (id : ℕ) (item : Header) → item_at items id ≡ Some item → item.path.id ≡ id
@@ -103,9 +103,9 @@ mod _ (items : Items) (P : Header → Type 0)
 
   at_any : (position : ℕ) (item : Header) → at_position items position ≡ Some item → P item
   at_any position item found = elim (get_elem?_cases items.shared position).1 [
-    | inl there ↦ in_library there.0.0 there.0.1 item (grind_qf only (found, there.2))
+    | inl there ↦ in_library there.0.0 there.0.1 item (choose_grind_qf only (found, there.2))
     | inr past ↦
-        All-found P _ (position - length items.shared) item added (grind_qf only (found, past.1))
+        All-found P _ (position - length items.shared) item added (choose_grind_qf only (found, past.1))
   ]
 
   pub each_item : (id : ℕ) (item : Header) → item_at items id ≡ Some item → P item

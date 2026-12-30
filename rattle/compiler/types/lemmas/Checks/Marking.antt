@@ -65,7 +65,7 @@ mod _ (old new : ℕ → Bool) (more : (id : ℕ) → IsTrue (old id) → IsTrue
       → IsMemberSeen new world trait id
   IsMemberSeen-more world trait id is = record {
     own = more id is.own;
-    declared = let before = is.declared in grind more;
+    declared = let before = is.declared in choose_grind more;
   }
 
 mod _ (items : Items) where
@@ -111,7 +111,7 @@ mod _ (items : Items) where
       → IfSome own
           λ it. (world_of items local id ≡ Some it.now) × IsTrue (is_seen items marks local id)
   unfolding world_of
-  local_is_found _ _ _ (Some _) first shared found = grind_qf (first, shared, found)
+  local_is_found _ _ _ (Some _) first shared found = choose_grind_qf (first, shared, found)
   local_is_found _ _ _ None _ _ _ = tt
 
   pub has_position : (id : ℕ) (item : Header)

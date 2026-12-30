@@ -36,7 +36,7 @@ from std.Option use Option, none as None, some as Some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 pub grows_then : (first old new : Sizes) → Grows first old → Grows old new → Grows first new
-grows_then _ _ _ earlier later = grind
+grows_then _ _ _ earlier later = choose_grind
 
 mod _ (first old new : Sizes) where
   pub grows_by_assigning : (from : ℕ) {id : ℕ} {role : Role}
@@ -46,14 +46,14 @@ mod _ (first old new : Sizes) where
       → EndsBefore first.rows from
       → from ≤ id
       → Grows first new
-  grows_by_assigning from grows sizes assigns last after = ((grind only (grows, sizes),
+  grows_by_assigning from grows sizes assigns last after = ((choose_grind only (grows, sizes),
         keeps_assigned first.rows assigns last after grows.0.1),
       grind only (grows, sizes), grind only (grows, sizes))
 
 pub complete_later :
     (old new : Sizes) (it : Evidence) → Grows old new → IsComplete old it → IsComplete new it
 complete_later old new _ grows complete =
-    let same : world new ≡ world old = grind only grows in
+    let same : world new ≡ world old = choose_grind only grows in
     rw same (whole_later (world old) (kept_refines grows.0.1) complete)
 
 pub ends_earlier :
@@ -99,7 +99,7 @@ supplies_term _ _ it index other (all, at_home) grows within =
     let generics = it.home.generics.now in
     let each = within_most (witnesses_in table generics) _ it.terms.now all index other within in
     (omega only (each, grows.0.1 (how_many it.within.arguments.start (asked table generics))),
-      grind only (at_home, grows))
+      choose_grind only (at_home, grows))
 
 -- ## The arguments of a type
 

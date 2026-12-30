@@ -509,12 +509,12 @@ builder-impl-Builder-complete-returns-clause-closes known =
 pub builder-impl-Builder-complete-returns-clause-ranged :
     goal.builder-impl-Builder-complete-returns-clause-ranged-goal
 builder-impl-Builder-complete-returns-clause-ranged known = elim known.match-statement.branch [
-  | inl way ↦ grind (usual, elements)
-  | inr (inl way) ↦ grind (usual, elements)
-  | inr (inr (inl way)) ↦ grind (usual, elements)
-  | inr (inr (inr (inl way))) ↦ grind (usual, elements)
-  | inr (inr (inr (inr (inl way)))) ↦ grind (usual, elements)
-  | inr (inr (inr (inr (inr way)))) ↦ grind (usual, elements)
+  | inl way ↦ choose_grind (usual, elements)
+  | inr (inl way) ↦ choose_grind (usual, elements)
+  | inr (inr (inl way)) ↦ choose_grind (usual, elements)
+  | inr (inr (inr (inl way))) ↦ choose_grind (usual, elements)
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind (usual, elements)
+  | inr (inr (inr (inr (inr way)))) ↦ choose_grind (usual, elements)
 ]
 
 pub builder-impl-Builder-complete-returns-clause-led :
@@ -557,7 +557,7 @@ builder-impl-Builder-complete-returns-clause-led known = λ led.
 
 pub builder-impl-Builder-complete-returns-clause-extends :
     goal.builder-impl-Builder-complete-returns-clause-extends-goal
-builder-impl-Builder-complete-returns-clause-extends known = search bounds
+builder-impl-Builder-complete-returns-clause-extends known = choose_search bounds
 
 pub builder-impl-Builder-complete-returns-clause-seen :
     goal.builder-impl-Builder-complete-returns-clause-seen-goal

@@ -329,8 +329,8 @@ only_writes_after back _ target size s t has_room keeps writes =
             by_test (in_range (range top 8) a)
               (λ in_stack. inr (inr (grind_qf only (in_stack, has_room))))
               λ not_stack. inl (
-                writes.keeps a (grind_qf only not_target)
-                ∙ (stored_writes 8 top back s.bytes).keeps a (grind_qf only not_stack)))
+                writes.keeps a (choose_grind_qf only not_target)
+                ∙ (stored_writes 8 top back s.bytes).keeps a (choose_grind_qf only not_stack)))
 
 pub run_call_runtime :
     {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
@@ -525,6 +525,6 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                 λ a.
                   by_test (in_range (range (effective into s) size) a)
                     (λ inside. inr (inl (grind_qf only inside)))
-                    λ outside. inl (copied.keeps a (grind_qf only outside))),
+                    λ outside. inl (copied.keeps a (choose_grind_qf only outside))),
               λ i is_inside. omega only (copied.each i (omega only) is_inside,
                 well_formed.has_bytes (effective out_of s + i)))

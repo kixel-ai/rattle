@@ -180,7 +180,7 @@ mod _ {K V : Type 0} where
       → HasAt children i child
       → child_at i children ≡ child
   is_child [] _ _ at = absurd (grind only at)
-  is_child (_ ∷ _) zero _ at = grind only at
+  is_child (_ ∷ _) zero _ at = choose_grind only at
   is_child (_ ∷ rest) (suc i) child at = is_child rest i child at
 
   pub no_child : (children : List (Node K V)) (i : ℕ) → length children ≤ i → length (child_at i children).all ≡ 0
@@ -279,7 +279,7 @@ mod _ {K V : Type 0} where
         let before = leading (take i entries) (take i children) in
         let after = in_order (drop (suc i) entries) (drop (suc i) children) in
         (before ++ (child_at i children).all, after,
-          grind only (is, around entries children i inside, drop_at entries i entry at,
+          choose_grind only (is, around entries children i inside, drop_at entries i entry at,
             append_assoc before (child_at i children).all (entry ∷ after)),
           grind only (leading_length entries children i inside, length-append before (child_at i children).all))
 

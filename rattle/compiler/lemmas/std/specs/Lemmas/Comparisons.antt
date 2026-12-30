@@ -34,8 +34,8 @@ Decides-int_eq _ _ = grind_qf
 
 mod _ {A : Type 0} {eq : A → A → Bool} (decides : (a b : A) → Decides (eq a b) (a ≡ b)) where
   pub Decides-list_eq : (xs ys : List A) → Decides (list_eq eq xs ys) (xs ≡ ys)
-  Decides-list_eq (x ∷ xs) (y ∷ ys) = grind_qf only (decides x y, Decides-list_eq xs ys)
-  Decides-list_eq _ _ = grind_qf
+  Decides-list_eq (x ∷ xs) (y ∷ ys) = choose_grind_qf only (decides x y, Decides-list_eq xs ys)
+  Decides-list_eq _ _ = choose_grind_qf
 
   pub ends_with_splits : (xs suffix : List A)
       → ends_with eq xs suffix ≡ true

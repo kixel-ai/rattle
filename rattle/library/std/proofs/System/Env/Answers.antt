@@ -104,10 +104,10 @@ env-var_text-returns-clause-unnamed-2 known =
     let copies = equal_clones bytes known.to_vec.result known.to_vec.ensures.value in
     let decodes = known.from_utf8.ensures.value in
     elim known.match-from_utf8.branch [
-      | inl text ↦ grind only (is_first, copies, decodes, text.in-Ok.is, text.value-2-is)
+      | inl text ↦ choose_grind only (is_first, copies, decodes, text.in-Ok.is, text.value-2-is)
       | inr other ↦
           let again = equal_clones bytes other.to_vec-in-Err.result other.to_vec-in-Err.ensures.value in
-          grind only (is_first, copies, again, decodes, other.in-Err.is, other.value-2-is)
+          choose_grind only (is_first, copies, again, decodes, other.in-Err.is, other.value-2-is)
     ]
 
 pub env-impl-Args-next_bytes_back-invariant_of-self : needs.env-impl-Args-next_bytes_back-invariant_of-self-goal
@@ -122,7 +122,7 @@ env-impl-Args-next_bytes_back-returns it =
     grind (
       ends_with it.fields_of-self.rest.now it.fields_of-self.starts.now it.element-starts-2.value
         it.element-starts.value it.min.result it.invariant_of-self.rising
-        it.element-starts-2.is grind grind)
+        it.element-starts-2.is choose_grind grind)
 
 each_has_a_piece : (bytes : List ℕ) (starts : List Pointer) → length (pieces bytes starts) ≡ length starts
 each_has_a_piece _ [] = refl

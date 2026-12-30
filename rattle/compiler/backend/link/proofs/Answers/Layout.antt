@@ -32,7 +32,7 @@ from std.Path use ap, refl, sym, ◌≡◌
 pub layout-definition_count-overflow_add-count :
     goal.layout-definition_count-overflow_add-count-goal
 layout-definition_count-overflow_add-count known =
-    let batch-same : known.into_iter.result ≡ known.batches.result.now = grind_qf in
+    let batch-same : known.into_iter.result ≡ known.batches.result.now = choose_grind_qf in
     let batch-loop = known.loop-batch.invariant in
     let batch-holds = rw batch-same at batch-loop.holds in
     let batch-steps : known.loop-batch.batch-iterator ≡ known.in-Some.field-0.now
@@ -54,7 +54,7 @@ layout-definition_count-overflow_add-count known =
 pub layout-definition_count-loop-batch-preserved :
     goal.layout-definition_count-loop-batch-preserved-goal
 layout-definition_count-loop-batch-preserved known =
-    let batch-same : known.into_iter.result ≡ known.batches.result.now = grind_qf in
+    let batch-same : known.into_iter.result ≡ known.batches.result.now = choose_grind_qf in
     let batch-loop = known.loop-batch.invariant in
     let batch-steps : known.loop-batch.batch-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -104,7 +104,7 @@ layout-impl-Layout-a-owners-loop-object-init known = record {
 pub layout-impl-Layout-a-owners-loop-object-preserved :
     goal.layout-impl-Layout-a-owners-loop-object-preserved-goal
 layout-impl-Layout-a-owners-loop-object-preserved known =
-    let object-same : known.into_iter.result ≡ known.args.objects.now = grind_qf in
+    let object-same : known.into_iter.result ≡ known.args.objects.now = choose_grind_qf in
     let object-loop = known.loop-object.invariant in
     let object-holds = object-loop.holds in
     let object-steps : known.loop-object.object-iterator ≡ known.in-Some.field-0.now
@@ -157,4 +157,4 @@ layout-impl-Layout-a-owners-loop-object-preserved known =
 pub layout-impl-Layout-a-owners-returns-clause-objects :
     goal.layout-impl-Layout-a-owners-returns-clause-objects-goal
 layout-impl-Layout-a-owners-returns-clause-objects known =
-    grind (usual, sizes_fields, widest_fields, common_steps)
+    choose_grind (usual, sizes_fields, widest_fields, common_steps)

@@ -86,7 +86,7 @@ mod _ {A : Type 0} (decode : Model → A) (models : List Model) where
       → map decode (take index models ++ (middle ++ drop later models))
         ≡ take index (map decode models) ++ (map decode middle ++ drop later (map decode models))
   decoded_around index middle later =
-      grind only (map-append decode, map-take decode, map-drop decode)
+      choose_grind only (map-append decode, map-take decode, map-drop decode)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub vec-editing-impl-Vec-T-A-reserve-by_hand : goals.vec-editing-impl-Vec-T-A-reserve
@@ -546,10 +546,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     to_clause λ π e.
                       let decode = source.decode π in
                       record {
-                        keeps = decoded_list decode (take index models) e.0 ∙ grind only (map-take decode);
+                        keeps = decoded_list decode (take index models) e.0 ∙ choose_grind only (map-take decode);
                         gives =
                             decoded_list decode (others ++ back) e.1
-                            ∙ grind only (map-append decode, map-drop decode);
+                            ∙ choose_grind only (map-append decode, map-drop decode);
                       })))
 
   pub vec-shifting-impl-Vec-T-A-copy_in-by_hand : goals.vec-shifting-impl-Vec-T-A-copy_in
@@ -674,4 +674,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 ⨾ mono (scalar_owned G _ Value.unit) (
                     to_clause λ π e.
                       let decode = source.decode π in
-                      decoded_list decode (models ++ others) e ∙ grind only (map-append decode))))
+                      decoded_list decode (models ++ others) e ∙ choose_grind only (map-append decode))))

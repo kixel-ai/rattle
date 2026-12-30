@@ -30,13 +30,13 @@ walk-long-adds_long-returns known = elim known.match-op.branch [
             (eached_by known.args.tables.old known.args.tables.new
                 (Op.Vector way.in-Vector.by way.in-Vector.dst way.in-Vector.first (Xm.Xmm x))
                 (Inst.Op (Op.Long known.args.op)) way.in-Vector.dst.n way.in-Vector.first.n x.n
-                known.requires (let said = way_2.on_each.ensures.value in grind_qf)
+                known.requires (let said = way_2.on_each.ensures.value in choose_grind_qf)
                 λ q.
                   rw (way.in-Vector.is, way_2.in-Xmm.is)
                     (Added.long_vector way.in-Vector.by way.in-Vector.dst way.in-Vector.first x
                       q.below q.each),
               refl))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inl way) ↦ rw way.value-is (
       eached_by known.args.tables.old known.args.tables.new
@@ -67,7 +67,7 @@ walk-long-adds_long-returns known = elim known.match-op.branch [
             λ l.
               rw way.in-Load.is
                 (Added.long_load way.in-Load.dst way.in-Load.src h.upper l h.next h.low h.high))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inr (inr (inr (inl way)))) ↦ elim way.if-high.branch [
     | inl way_2 ↦ bridge.but (way.value-is 0) (
@@ -122,7 +122,7 @@ walk-long-adds_long-returns known = elim known.match-op.branch [
                 (Added.extend way.in-WidenFloats.dst x f q.below
                   (rw way_2.after_of-of-in-Xmm.ensures.value at q.first)
                   (rw way_2.after_of-of-in-Xmm.ensures.value at q.second)))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ elim way.match-src-in-Widen.branch [
     | inl way_2 ↦ elim way_2.if-signed.branch [
@@ -150,7 +150,7 @@ walk-long-adds_long-returns known = elim known.match-op.branch [
                     (rw way_2.after_of-of-in-Xmm-2.ensures.value at q.first)
                     (rw way_2.after_of-of-in-Xmm-2.ensures.value at q.second)))
     ]
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦
       elim way.match-broadcast_of.branch [
@@ -165,7 +165,7 @@ walk-long-adds_long-returns known = elim known.match-op.branch [
                 λ s l. rw way.in-Broadcast.is (
                   Added.long_broadcast way.in-Broadcast.w way.in-Broadcast.dst way.in-Broadcast.src
                     l s.made))
-        | inr way_2 ↦ grind_qf
+        | inr way_2 ↦ choose_grind_qf
       ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦
       elim way.match-grows.branch [
@@ -180,7 +180,7 @@ walk-long-adds_long-returns known = elim known.match-op.branch [
                 λ l. rw way.in-Grow.is (
                   Added.grow way.in-Grow.signed way.in-Grow.from way.in-Grow.to way.in-Grow.dst
                     way.in-Grow.src l (rw (way_2.in-Some-grows.is, of) at k.1)))
-        | inr way_2 ↦ grind_qf
+        | inr way_2 ↦ choose_grind_qf
       ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦
       elim way.match-src-in-Mix.branch [
@@ -203,9 +203,9 @@ walk-long-adds_long-returns known = elim known.match-op.branch [
                 λ l.
                   rw (way.in-Mix.is, way_2.in-Xmm-src-3.is)
                     (Added.long_fma way.in-Mix.f way.in-Mix.dst way.in-Mix.first x l p q))
-        | inr way_2 ↦ grind_qf
+        | inr way_2 ↦ choose_grind_qf
       ]
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))))) ↦ choose_grind_qf
 ]
 
 pub walk-long-extend-returns : goal.walk-long-extend-returns-goal
@@ -246,11 +246,11 @@ walk-long-loaded_long-returns known = elim known.match-next_half.branch [
                   subst (λ o. LoadFound t way.in-Some.field-0 o) way_3.in-Some-loaded-2.is
                     way_2.loaded-in-Some.ensures.value;
             })
-      | inr way_3 ↦ grind_qf
+      | inr way_3 ↦ choose_grind_qf
     ]
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub walk-long-on_each-returns : goal.walk-long-on_each-returns-goal

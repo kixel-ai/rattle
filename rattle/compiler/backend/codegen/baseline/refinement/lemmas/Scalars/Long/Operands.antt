@@ -491,8 +491,8 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           by_test (in_range (range start 16) a)
             (λ inside. inr (inr (in_range_of place a (grind_qf only (inside, limits)))))
             λ outside. inl (
-              (stored_writes 8 (start + 8) high first).keeps a (grind_qf only outside)
-              ∙ (stored_writes 8 start low s.bytes).keeps a (grind_qf only outside)) in
+              (stored_writes 8 (start + 8) high first).keeps a (choose_grind_qf only outside)
+              ∙ (stored_writes 8 start low s.bytes).keeps a (choose_grind_qf only outside)) in
         go code.first tt (can_write _ (omega only is_first)) refl (
           go code.rest tt (can_write _ (omega only is_second)) refl (
             assuming λ now_formed _.

@@ -51,9 +51,9 @@ collections-btree_map-editing-impl-Node-K-V-hold_at-returns-clause-lends _ it le
     let stops = has_child fewer _ f.entries f.children _ _ inner f.is here in
     let (i, is, sum) = in_own fewer _ f.entries f.children _ _ inner f.is here (grind stops) in
     let entry = it.hold.result in
-    let place = own_place f.entries f.children i inner (at_first entry) (grind is) sum in
-    let lent = lifts (at_first entry) (at_last entry) (rw f.is place.0) (grind (is, place.1 (at_last entry))) in
-    (entry, refl, (lent.0, grind lent.1))
+    let place = own_place f.entries f.children i inner (at_first entry) (choose_grind is) sum in
+    let lent = lifts (at_first entry) (at_last entry) (rw f.is place.0) (choose_grind (is, place.1 (at_last entry))) in
+    (entry, refl, (lent.0, choose_grind lent.1))
 
 pub collections-btree_map-editing-impl-Node-K-V-remove_at-returns-then-rest-ne0-clause-takes :
     needs.collections-btree_map-editing-impl-Node-K-V-remove_at-returns-then-rest-ne0-clause-takes-goal
@@ -62,12 +62,12 @@ collections-btree_map-editing-impl-Node-K-V-remove_at-returns-then-rest-ne0-clau
     let here : Names levels (shape_of it.args.self.old) it.split-digit.result.0 it.split-digit.result.1.field-0 index =
       rw (it.split-digit.ensures.digit, it.split-digit.ensures.rest) names in
     let child = it.checked_index_mut.result in
-    let at : HasAt f.children it.split-digit.result.0 child.old = grind in
+    let at : HasAt f.children it.split-digit.result.0 child.old = choose_grind in
     let (fewer, inner, there, inside, sum) =
       in_child levels _ f.entries f.children _ _ index child.old f.is here it.if-rest-ne0.is at in
     let took = it.remove_at-entry.ensures.takes fewer inner there in
     let place = child_place f.entries f.children _ inner index child.old _ inside at took.0 sum in
-    (rw f.is place.0, grind (place.2 child.new took.1))
+    (rw f.is place.0, choose_grind (place.2 child.new took.1))
 
 pub collections-btree_map-editing-impl-Node-K-V-remove_at-returns-clause-takes :
     needs.collections-btree_map-editing-impl-Node-K-V-remove_at-returns-clause-takes-goal
@@ -78,7 +78,7 @@ collections-btree_map-editing-impl-Node-K-V-remove_at-returns-clause-takes _ it 
     let (i, is, sum) = in_own levels _ f.entries f.children _ _ index f.is here it.if-rest-ne0.is in
     let same : it.index.result ≡ i = omega only (is, it.index.is) in
     let place = own_place f.entries f.children i index _ (rw same at it.take_own-entry.ensures.value) sum in
-    (rw f.is place.0, grind (same, place.2))
+    (rw f.is place.0, choose_grind (same, place.2))
 
 pub collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-then-index-len-clause-place :
     needs.collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-then-index-len-clause-place-goal
@@ -118,7 +118,7 @@ collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-then-not-is_too_
     let there = it.insert_at-position.ensures.place lower (omega only (is, low)) (grind (full.1, (parts child).0)) full.2 in
     let position = it.insert_at-position.result.field-0 in
     let sum = child_rank f.entries f.children index rest child grind at in
-    let children : it.borrow-at_mut.new ≡ set f.children index new = grind in
+    let children : it.borrow-at_mut.new ≡ set f.children index new = choose_grind in
     let middle = node f.entries it.borrow-at_mut.new in
     let has : HasAt (below (shape_of middle)) index (shape_of new) =
       child_of middle _ _ index new refl (rw children (is_set f.children index child new at)) in
@@ -150,7 +150,7 @@ collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-clause-place _ i
     let there = it.insert_at-position.ensures.place lower (omega only (is, low)) (grind (full.1, (parts child).0)) full.2 in
     let position = it.insert_at-position.result.field-0 in
     let sum = child_rank f.entries f.children index rest child grind at in
-    let children : it.borrow-at_mut.new ≡ set f.children index new = grind in
+    let children : it.borrow-at_mut.new ≡ set f.children index new = choose_grind in
     let middle = node f.entries it.borrow-at_mut.new in
     let has : HasAt (below (shape_of middle)) index (shape_of new) =
       child_of middle _ _ index new refl (rw children (is_set f.children index child new at)) in
@@ -246,4 +246,4 @@ takes_last (first ∷ rest) last = let (at, is) = takes_last rest last in (at, a
 pub collections-btree_map-methods-impl-RawMap-K-V-remove_from-returns-else-place-clause-takes :
     needs.collections-btree_map-methods-impl-RawMap-K-V-remove_from-returns-else-place-clause-takes-goal
 collections-btree_map-methods-impl-RawMap-K-V-remove_from-returns-else-place-clause-takes _ it _ =
-    grind (lengths, takes_last it.args.self.new.entries it.unwrap-else-place.result)
+    choose_grind (lengths, takes_last it.args.self.new.entries it.unwrap-else-place.result)

@@ -87,7 +87,7 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (keys : IsEquivalence eq) (same : V
     still_included _ _ [] _ _ _ = refl
     still_included entry whole (own ∷ rest) it lacks e =
         grind only (e, it.keeps own (grind only lacks),
-          still_included entry whole rest it (grind only lacks))
+          still_included entry whole rest it (choose_grind only lacks))
 
     pub both_ways : (whole part : List (K × V))
         → AreDistinct eq part

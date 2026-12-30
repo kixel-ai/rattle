@@ -52,7 +52,7 @@ pub with_item : {Goal : Type 0} (world : World) (id : ℕ) (sort : Sort) (Holds 
     → IsA world sort id Holds
     → ((item : Header) → world id ≡ Some item → sort_of item.kind ≡ sort → Holds item → Goal)
     → Goal
-with_item world id sort Holds is next = grind
+with_item world id sort Holds is next = choose_grind
 
 mod _ (world : Reach) (id : ℕ) where
   pub sort_is : (sort : Sort) (item : Header)
@@ -101,7 +101,7 @@ mod _ (world : Reach) (id : ℕ) where
           → Goal)
       → Goal
   unfolding sort_seen
-  of_sort sort is next = grind
+  of_sort sort is next = choose_grind
 
 pub is_data : (kind : ItemKind)
     → Some (sort_of kind) ≡ Some Sort.Data
@@ -187,7 +187,7 @@ usable_is_readable _ _ usable = (usable.0.scope, usable.1.table)
 pub has_or_is_empty : (table : Table) (ty : Ty)
     → Has table ty ⊎ (((node_at table ty).head ≡ Head.Never) × ((node_at table ty).lifetimes ≡ []))
 unfolding node_at
-has_or_is_empty table ty = grind (get_elem?_cases (nodes table) ty.index, length-map)
+has_or_is_empty table ty = choose_grind (get_elem?_cases (nodes table) ty.index, length-map)
 
 mod _ (world : World) (table : Table) (generics : Generics) where
   pub declared_is_within : (it : Lifetime)

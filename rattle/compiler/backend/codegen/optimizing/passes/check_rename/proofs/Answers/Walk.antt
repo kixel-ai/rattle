@@ -119,13 +119,13 @@ walk-cases-returns known =
 
 pub walk-common-returns : goal.walk-common-returns-goal
 walk-common-returns known = elim known.match-a.branch [
-  | inl way ↦ grind usual
-  | inr (inl way) ↦ grind usual
-  | inr (inr (inl way)) ↦ grind usual
-  | inr (inr (inr (inl way))) ↦ grind usual
-  | inr (inr (inr (inr (inl way)))) ↦ grind usual
-  | inr (inr (inr (inr (inr (inl way))))) ↦ grind usual
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind usual
+  | inl way ↦ choose_grind usual
+  | inr (inl way) ↦ choose_grind usual
+  | inr (inr (inl way)) ↦ choose_grind usual
+  | inr (inr (inr (inl way))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind usual
   | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (rw (way.in-Havoc.is, way.in-Havoc-b.is) ((_,
@@ -133,8 +133,8 @@ walk-common-returns known = elim known.match-a.branch [
                 Took-none _ _ way.in-Havoc.dst way.in-Havoc-b.dst way.write.ensures.value),
               refl, refl),
           refl))
-  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind usual
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ choose_grind usual
 ]
 
 pub walk-end-returns : goal.walk-end-returns-goal
@@ -143,22 +143,22 @@ walk-end-returns known = elim known.match-term.branch [
     | inl way_2 ↦
         rw (way.in-Jump.is, way_2.in-Jump-term2.is)
           (Ended-jump _ _ _ _ _ _ way_2.edge.ensures.value)
-    | inr way_2 ↦ grind usual
+    | inr way_2 ↦ choose_grind usual
   ]
-  | inr (inl way) ↦ grind usual
-  | inr (inr (inl way)) ↦ grind usual
+  | inr (inl way) ↦ choose_grind usual
+  | inr (inr (inl way)) ↦ choose_grind usual
   | inr (inr (inr (inl way))) ↦ elim way.match-term2-in-Return.branch [
     | inl way_2 ↦
         rw (way.in-Return.is, way_2.in-Return-term2.is)
           (Ended-return _ _ _ _ _ way_2.read_all.ensures.value)
-    | inr way_2 ↦ grind usual
+    | inr way_2 ↦ choose_grind usual
   ]
   | inr (inr (inr (inr way))) ↦ elim way.match-term2-in-Stuck.branch [
     | inl way_2 ↦
         rw (way.end-st, way_2.st-differ-is)
           (Ended-stuck known.args.st.old known.args.entries.now _ _ known.requires.0
             (rw way.in-Stuck.is refl))
-    | inr way_2 ↦ grind usual
+    | inr way_2 ↦ choose_grind usual
   ]
 ]
 
@@ -232,13 +232,13 @@ walk-lines-returns known =
 
 pub walk-otherwise-returns : goal.walk-otherwise-returns-goal
 walk-otherwise-returns known = elim known.match-source.branch [
-  | inl way ↦ elim way.match-target.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inl way ↦ elim way.match-target.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
   | inr way ↦ elim way.match-target-in-Goto.branch [
     | inl way_2 ↦
         other_edge known.args.st.old _ known.args.entries.now known.args.nblocks known.args.source
           known.args.target _ _ way.in-Goto-source.is way_2.in-Goto-target.is
           way_2.edge.ensures.value
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
 ]
 
@@ -336,8 +336,8 @@ walk-paired-returns known =
     let i = get_or f.insts known.args.x Inst.Nop in
     let j = get_or g.insts known.args.y Inst.Nop in
     let apart : is_call i ≡ true → is_call j ≡ false = elim (known).after-match-insts.branch [
-      | inl v11 ↦ λ t. no_call {1} j grind_qf
-      | inr v11 ↦ λ t. absurd (true≢false (sym t ∙ (no_call {1}) i grind_qf))
+      | inl v11 ↦ λ t. no_call {1} j choose_grind_qf
+      | inr v11 ↦ λ t. absurd (true≢false (sym t ∙ (no_call {1}) i choose_grind_qf))
     ] in
     bridge.but known.element-source-insts.value (
       simp (same_0, same_1)
@@ -384,7 +384,7 @@ walk-pass_havocs-loop-k-preserved known =
                 differ = (known).match-insts.st-differ;
               })
               i =
-            grind usual in
+            choose_grind usual in
           bridge.but known.element-target-insts.value (
             simp same_0
               ((Havocking-step _ _ _ _ _ _ known.loop-k.k _ omega

@@ -70,10 +70,10 @@ mod _ {S : Type 0} (reads : Reading S ℕ) (left : S → List ℕ) (known : IsSo
   pub fills : (before : S) (old new : List ℕ) (result : Done) (after : S)
       → ReadsExact reads before old new result after
       → Fills (left before) old new result (left after)
-  fills _ _ _ (Ok _) _ (steps, fits) = grind (bytes, received steps)
+  fills _ _ _ (Ok _) _ (steps, fits) = choose_grind (bytes, received steps)
   fills _ _ _ (Err _) _ (_, _, _, _, inl (failed, _)) = absurd (grind only (tried failed))
   fills _ _ _ (Err _) _ (_, _, steps, few, inr (ended, is)) =
-      grind (bytes, received steps, tried ended)
+      choose_grind (bytes, received steps, tried ended)
 
   pub empties : (before : S) (old new : List ℕ) (result : Answer ℕ) (after : S)
       → ReadsToEnd reads before old new result after
@@ -329,7 +329,7 @@ mod _ {S X : Type 0} (writes : Writing S ℕ) (part : S → X) (keeps : Keeps wr
   room_keeps : (before after : Writer S) (count : ℕ) (result : Done)
       → MakesRoom writes count before result after
       → part after.inner ≡ part before.inner
-  room_keeps _ _ _ _ (inl stays) = grind only stays.1.1
+  room_keeps _ _ _ _ (inl stays) = choose_grind only stays.1.1
   room_keeps before after _ result (inr drained) =
       up_to_keeps after.pending before.inner before.pending result after.inner drained.1.0
 
@@ -338,7 +338,7 @@ mod _ {S X : Type 0} (writes : Writing S ℕ) (part : S → X) (keeps : Keeps wr
       keeps middle.inner given result after.inner write
       ∙ room_keeps before middle (length given) (Ok tt) room
   buffered_keeps before given _ _ (inl (_, middle, room, inr (_, _, is))) =
-      grind only (is, room_keeps before middle (length given) (Ok tt) room)
+      choose_grind only (is, room_keeps before middle (length given) (Ok tt) room)
   buffered_keeps before given _ after (inr (error, room, _)) =
       room_keeps before after (length given) (Err error) room
 
@@ -439,7 +439,7 @@ mod _ {S : Type 0} (reads : Reading S ℕ) (Took : S → List ℕ → Type 0)
         (inr (_, inl (shown, middle, filled, (copied, is)))) took =
       let (count, ok, _, parts, _) = copies_take shown old new result after.unread copied in
       let (unread, _) = shows_unread before shown middle filled in
-      let same : middle.inner ≡ after.inner = grind only is in
+      let same : middle.inner ≡ after.inner = choose_grind only is in
       subst (Took after.inner) (grind bytes)
         (subst (λ inner. Took inner (passed ++ middle.unread)) same
           (refill_passes before (Ok shown) middle passed filled took))
@@ -522,7 +522,7 @@ mod _ {S : Type 0} (reads : Reading S ℕ) (Took : S → List ℕ → Type 0)
           counts = counts;
           ends = λ _ _ lacking. elim stops [
             | inl empty ↦
-                let inner : filled.inner ≡ after.inner = grind only consumed in
+                let inner : filled.inner ≡ after.inner = choose_grind only consumed in
                 (middle.inner, subst (Tries reads middle.inner (Ok 0)) inner (
                   shows_end middle filled omega
                     (subst (λ it. Refilled reads middle (Ok it) filled) empty shows)))

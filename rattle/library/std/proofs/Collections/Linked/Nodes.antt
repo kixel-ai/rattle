@@ -59,7 +59,7 @@ mod _ {A : Type 0} where
       → (new.address ≡ old.address) × (new.value.links ≡ old.value.links)
       → links_of (set nodes i new) ≡ links_of nodes
   links_stay [] _ _ _ _ _ = refl
-  links_stay (_ ∷ _) zero _ _ found same = grind only (found, same)
+  links_stay (_ ∷ _) zero _ _ found same = choose_grind only (found, same)
   links_stay (it ∷ rest) (suc i) old new found same =
       ap (λ later. entry it.address it.value.links ∷ later) (links_stay rest i old new found same)
 
@@ -79,7 +79,7 @@ mod _ {A : Type 0} (part : MutValue A → A) where
   unfolding values_of
   first_seen [] _ never = absurd (grind only never)
   first_seen (first ∷ rest) it found =
-      let same : first ≡ it = grind only found in
+      let same : first ≡ it = choose_grind only found in
       ap (λ node. part node.value.value ∷ seen rest) same
 
   last_seen : (nodes : List (Entry (Node Links (MutValue A)))) (i : ℕ) (it : Entry (Node Links (MutValue A)))
@@ -139,7 +139,7 @@ mod _ (nodes : List (Entry Links)) (i : ℕ) where
 pub same_lists : {A : Type 0} {one other : List A} → length one ≡ length other
     → ((i : ℕ) → i < length one → get_elem? one i ≡ get_elem? other i)
     → one ≡ other
-same_lists {one} {other} is each = same_elements one other λ i. grind only (by_index, is, each i)
+same_lists {one} {other} is each = same_elements one other λ i. choose_grind only (by_index, is, each i)
 
 pub ruleset on_nodes = (auto, by_index, at_set_same, at_set_other, length_links, length_values,
     no_values, at_values, at_links, as_links, at_node, as_node, take_of_length-le,
@@ -161,7 +161,7 @@ mod _ {A : Type 0} where
       → let new = node (links_of (relinked nodes index it links)) i in
         (i ≡ index → new ≡ entry it.address links) × (i ≢ index → new ≡ node (links_of nodes) i)
   at_relinked nodes index _ _ found _ =
-      grind only (at_bound nodes index found, at_links, at_set_same, at_set_other)
+      choose_grind only (at_bound nodes index found, at_links, at_set_same, at_set_other)
 
   pub tied : (nodes : List (Entry (Node Links A))) (gap : ℕ) (one other : Entry (Node Links A))
       → 0 < gap
@@ -180,5 +180,5 @@ mod _ {A : Type 0} where
       let after = at_relinked half gap other backward at_other in
       let was_one = at_links nodes (gap - 1) ∙ ap links_in at_one in
       let was_other = at_links half gap ∙ ap links_in at_other in
-      grind only (lengths, length_links, inside, is, was_one, was_other, linked i j,
+      choose_grind only (lengths, length_links, inside, is, was_one, was_other, linked i j,
         before i, before j, after i, after j)

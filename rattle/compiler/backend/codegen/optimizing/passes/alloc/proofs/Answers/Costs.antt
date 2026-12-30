@@ -22,7 +22,7 @@ from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 pub costs-add_move_cost-returns : goal.costs-add_move_cost-returns-goal
-costs-add_move_cost-returns known = grind (usual, elements)
+costs-add_move_cost-returns known = choose_grind (usual, elements)
 
 pub costs-add_operand_costs-overflow_add-spill_costs :
     goal.costs-add_operand_costs-overflow_add-spill_costs-goal
@@ -319,7 +319,7 @@ costs-inst_costs-add_move_cost-then-is_operand-requires generics known =
 
 pub costs-inst_costs-returns : goal.costs-inst_costs-returns-goal
 costs-inst_costs-returns generics known = elim known.match-inst.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr (inl way) ↦ elim way.if-is_operand.branch [
     | inl way_2 ↦ bridge.but known.args.os.new (
         simp (known.end-os, way.os-is) ((way_2.add_move_cost-then-is_operand.ensures.value.0,
@@ -357,6 +357,6 @@ costs-inst_costs-returns generics known = elim known.match-inst.branch [
                 omega),
             refl))
   ]
-  | inr (inr (inl way)) ↦ grind_qf
-  | inr (inr (inr way)) ↦ grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
+  | inr (inr (inr way)) ↦ choose_grind_qf
 ]

@@ -389,15 +389,15 @@ pub element_starts : {A : Type 0} (xs : List A) (at : ℕ) {x : A}
     → our_element xs at ≡ some x
     → drop at xs ≡ x ∷ drop (at + 1) xs
 element_starts [] _ never = absurd (cc only never)
-element_starts (_ ∷ _) zero is = grind_qf only is
-element_starts (_ ∷ rest) (suc at) is = grind_qf only (element_starts rest at is)
+element_starts (_ ∷ _) zero is = choose_grind_qf only is
+element_starts (_ ∷ rest) (suc at) is = choose_grind_qf only (element_starts rest at is)
 
 pub element_ends : {A : Type 0} (xs : List A) (at : ℕ) {x : A}
     → our_element xs at ≡ some x
     → our_take (at + 1) xs ≡ our_take at xs ++ [ x ]
 element_ends [] _ never = absurd (cc only never)
-element_ends (_ ∷ _) zero is = grind_qf only is
-element_ends (_ ∷ rest) (suc at) is = grind_qf only (element_ends rest at is)
+element_ends (_ ∷ _) zero is = choose_grind_qf only is
+element_ends (_ ∷ rest) (suc at) is = choose_grind_qf only (element_ends rest at is)
 
 -- ---- Counting bits
 

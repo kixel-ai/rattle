@@ -68,11 +68,11 @@ plus-zero base (suc n) = ap (λ offset. record (below base 0) { offset = offset 
 
 mod _ (locals : Locals) (target : Local) where
   without-twice : without (without locals target) target ≡ without locals target
-  without-twice = fun_ext λ _local. grind_qf only tt
+  without-twice = fun_ext λ _local. choose_grind_qf only tt
 
   pub update-without :
       (value : Value) → update (without locals target) target value ≡ update locals target value
-  update-without value = fun_ext λ _local. grind_qf only tt
+  update-without value = fun_ext λ _local. choose_grind_qf only tt
 
 -- The result is on its way to a local, which has no value meanwhile.
 pub record Receiving {linked : Linked} (this : Activation linked) : Type 0 where
@@ -181,7 +181,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                 (λ inside. inr (inr (grind_qf only (inside, has_room))))
                 λ outside. inl (
                   (stored_writes 8 address (s.register Rax) s.bytes).keeps a
-                    (grind_qf only outside)) in
+                    (choose_grind_qf only outside)) in
             go code.rest.rest tt
               (subst⁻¹ (λ a. CanWrite this r.heap a 8) is_address
                 (can_write_private this r.heap address 8 λ a low high.
@@ -293,7 +293,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       let frame = with_local_written ready.frame well_formed r.target new λ a.
         by_test (leb address a && ltb a (address + 8))
           (λ inside. inr (inr (grind_qf only (inside, has_room))))
-          λ outside. inl (keeps a (grind_qf only outside)) in
+          λ outside. inl (keeps a (choose_grind_qf only outside)) in
       go code tt
         (subst⁻¹ (λ a. CanWrite this r.heap a 8) is_address
           (can_write_private this r.heap address 8 λ a low high.

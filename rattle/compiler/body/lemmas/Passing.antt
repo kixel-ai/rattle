@@ -21,18 +21,18 @@ mod _ {A : Type 0} (Holds : A → Type 0) (all : List A) (index : ℕ) where
       → AllWithin Holds all 0 (index + 1)
   passes_found it before found holds =
       AllWithin_next Holds all 0 index before
-        λ other. let same : get_or all index other ≡ it = grind elements in rw same holds
+        λ other. let same : get_or all index other ≡ it = choose_grind elements in rw same holds
 
   pub passes_read : (other : A)
       → AllWithin Holds all 0 index
       → index < length all
       → Holds (get_or all index other)
       → AllWithin Holds all 0 (index + 1)
-  passes_read other before inside = passes_found _ before (grind elements)
+  passes_read other before inside = passes_found _ before (choose_grind elements)
 
   pub holds_there :
       (other : A) → index < length all → Holds (get_or all index other) → Any Holds all
-  holds_there other inside holds = (index, get_or all index other, inside, grind elements, holds)
+  holds_there other inside holds = (index, get_or all index other, inside, choose_grind elements, holds)
 
 mod _ {A : Type 0} (Holds : A → Type 0) (all : List A) where
   pub none_holds : All (λ it. ¬ Holds it) all → ¬ ∥ Any Holds all ∥₁

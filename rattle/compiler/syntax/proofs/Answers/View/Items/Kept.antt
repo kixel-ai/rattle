@@ -28,7 +28,7 @@ view-items-kept-any_items_in-items_under-requires known = grind_qf
 
 pub view-items-kept-child-returns-clause-node : goal.view-items-kept-child-returns-clause-node-goal
 view-items-kept-child-returns-clause-node known =
-    grind_qf (child-subtrees known.children.result.0 known.children.result.1 known.args.index)
+    choose_grind_qf (child-subtrees known.children.result.0 known.children.result.1 known.args.index)
 
 pub view-items-kept-children-returns-clause-nodes :
     goal.view-items-kept-children-returns-clause-nodes-goal
@@ -36,7 +36,7 @@ unfolding are_packed children_of is_packed node_at
 view-items-kept-children-returns-clause-nodes known =
     let it = known.args.node in
     let node = known.node-packed.result.now in
-    grind_qf (range-subtrees (record it { index = node.first_child }) node.child_count it.index,
+    choose_grind_qf (range-subtrees (record it { index = node.first_child }) node.child_count it.index,
       ordered_at it.tree.now.nodes 0 it.index)
 
 pub view-items-kept-children-returns-clause-placed :

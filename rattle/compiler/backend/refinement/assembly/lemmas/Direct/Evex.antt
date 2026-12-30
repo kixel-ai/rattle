@@ -171,14 +171,14 @@ mod _ (c : CpuModel) (apx : Bool) (features : List Feature) (counts : Counts) (p
 
   is_plain : (place : Place) → IsPlain (head place)
   unfolding empty
-  is_plain _ = grind_qf
+  is_plain _ = choose_grind_qf
 
   names : (place : Place)
       → CanRead place
       → NamesReg (view place) × NamesOperand (view place) (operand (head place) r place)
   unfolding first after empty
   names (direct other) _given =
-      grind_qf (top_field 3 r other omega, middle_field 3 r other, low_field 3 r other)
+      choose_grind_qf (top_field 3 r other omega, middle_field 3 r other, low_field 3 r other)
   names (indirect a) is_valid =
       let fields = Addresses.has_fields r a in
       (grind_qf, (omega only fields.0,
@@ -274,7 +274,7 @@ pub is_near : (count : ℕ) (place : Place)
       × RealRm (to_rm place)
       × Vex.rm_of (Vex.place_rm (to_rm place)) < count
       × ((k : Immediate) → Vex.Distance (Vex.place_rm (to_rm place)) k)
-is_near _ (direct _) _given = (grind_qf, grind_qf, grind_qf, λ _. tt)
+is_near _ (direct _) _given = (grind_qf, choose_grind_qf, grind_qf, λ _. tt)
 is_near _ (indirect a) _given = (grind_qf, is_real_mem a grind_qf, grind_qf, λ _. tt)
 
 pub checked : (c : CpuModel) (features : List Feature) (counts : Counts) (form : Form) (it : Instr)
@@ -329,8 +329,8 @@ checked c features counts (vex prefix is_long is_wide opcode r second place last
             decodes_as_encoded _
               (IsReadable-with_limits seen
                 (Vex.valid c apx features (known counts last) parts real knows has) _ _ _
-                (λ _. knows.bounds.reg) knows.bounds.vv (grind_qf only is_valid))
-              _ it (rw length-map (omega only ((lay-Puts parts (grind_qf only)).1 [])))
+                (λ _. knows.bounds.reg) knows.bounds.vv (choose_grind_qf only is_valid))
+              _ it (rw length-map (omega only ((lay-Puts parts (choose_grind_qf only)).1 [])))
               (head_ok c apx parts.prefix false is_wide parts.operands parts.opcode _ real
                   (grind_qf only is_valid)
                 ∙ ap (λ rest. some (seen.head, rest))

@@ -48,7 +48,7 @@ with_fuel zero _ small = (λ e. cc only e, ((omega, omega), tt), omega)
 with_fuel (suc fuel) n small =
     let earlier = with_fuel fuel (n / 10) omega in
     let front = cond (ltb n 10) [] (digits_within fuel (n / 10)) in
-    let are_digits : AreDigits front = grind only earlier.1 in
+    let are_digits : AreDigits front = choose_grind only earlier.1 in
     let value_is : value_after 0 front ≡ n / 10 = grind only earlier.2 in
     let all = one_more 0 front (n % 10) omega are_digits in
     (all.0, all.1, omega only (all.2, value_is))

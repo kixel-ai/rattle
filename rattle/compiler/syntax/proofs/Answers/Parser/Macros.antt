@@ -25,7 +25,7 @@ from std.Path use refl
 
 pub parser-macros-braced_call-returns : goal.parser-macros-braced_call-returns-goal
 unfolding braced_call
-parser-macros-braced_call-returns known = (grind_qf, grind)
+parser-macros-braced_call-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-macros-is_at-returns : goal.parser-macros-is_at-returns-goal
 unfolding same_kind
@@ -33,19 +33,19 @@ parser-macros-is_at-returns known = grind_qf (same_kinds known.peek.result known
 
 pub parser-macros-item_group-returns-then-at : goal.parser-macros-item_group-returns-then-at-goal
 unfolding item_group
-parser-macros-item_group-returns-then-at known = (grind_qf, grind)
+parser-macros-item_group-returns-then-at known = (choose_grind_qf, choose_grind)
 
 pub parser-macros-item_group-returns : goal.parser-macros-item_group-returns-goal
 unfolding item_group
-parser-macros-item_group-returns known = (grind_qf, grind)
+parser-macros-item_group-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-macros-macro_item-returns : goal.parser-macros-macro_item-returns-goal
 unfolding macro_item
-parser-macros-macro_item-returns known = (grind_qf, grind)
+parser-macros-macro_item-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-macros-macro_rules-returns : goal.parser-macros-macro_rules-returns-goal
 unfolding macro_rules
-parser-macros-macro_rules-returns known = (grind_qf, grind)
+parser-macros-macro_rules-returns known = (choose_grind_qf, choose_grind)
 
 pub parser-macros-parse_expansion-returns-clause-item :
     goal.parser-macros-parse_expansion-returns-clause-item-goal
@@ -59,7 +59,7 @@ parser-macros-parse_expansion-returns-clause-item known = elim known.match-new.b
                   ← (rw way.in-Ok.is at known.new.ensures).text)
                 way.read_expansion.ensures.value),
             refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub parser-macros-parse_piece-finish-nodes-requires-clause-root :
@@ -99,7 +99,7 @@ parser-macros-read_expansion-new-2-requires known = bridge.but known.len.result 
 pub parser-macros-read_expansion-returns : goal.parser-macros-read_expansion-returns-goal
 parser-macros-read_expansion-returns known = bridge.but known.len.result (
     simp known.len.ensures.value
-      (grind_qf (parses_expansion (lay 0 known.args.entries 0 known.args.source)), refl))
+      (choose_grind_qf (parses_expansion (lay 0 known.args.entries 0 known.args.source)), refl))
 
 pub parser-macros-starts_braced_call-returns-then-not-is_at :
     goal.parser-macros-starts_braced_call-returns-then-not-is_at-goal

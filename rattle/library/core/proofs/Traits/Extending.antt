@@ -25,4 +25,4 @@ pub iter-extending-extend_each-returns :
 iter-extending-extend_each-returns g known =
     let ((xs, yields, takes), _) = known.loop-rest.invariant in
     (xs, then_drains g.I-Iterator.next_gives _ xs yields (rw (known.in-None.is) at known.next.ensures.value),
-      subst (Takes (AlwaysTakes g.C-Extend.extend_one_gives) known.args.collection.old xs) (grind only (known.end-collection)) takes)
+      subst (Takes (AlwaysTakes g.C-Extend.extend_one_gives) known.args.collection.old xs) (choose_grind only (known.end-collection)) takes)

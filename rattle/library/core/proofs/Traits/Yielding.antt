@@ -60,8 +60,8 @@ pub iter-iterator-Iterator-collect-returns :
 iter-iterator-Iterator-collect-returns _ known =
     inr (known.loop-self.self, known.borrow-next.new, known.loop-self.collected, known.loop-self.invariant.0,
       elim known.after-loop-self.branch [
-        | inl way ↦ inr (way.in-Some-next.field-0, grind, grind)
-        | inr way ↦ inl (grind, way.collected-is)
+        | inl way ↦ inr (way.in-Some-next.field-0, choose_grind, choose_grind)
+        | inr way ↦ inl (choose_grind, way.collected-is)
       ])
 
 pub iter-iterator-Iterator-collect-collect_one-allowed :
@@ -111,8 +111,8 @@ iter-joining-trim_back-returns g known =
     let steps = g.I-DoubleEndedIterator.next_back_gives in
     let it = known.args in
     elim known.if-count-gt0.branch [
-      | inl way ↦ trims steps it.iter.old it.iter.new it.count way.nth_back.result grind grind
-      | inr way ↦ keeps steps it.iter.old it.iter.new it.count grind grind
+      | inl way ↦ trims steps it.iter.old it.iter.new it.count way.nth_back.result grind choose_grind
+      | inr way ↦ keeps steps it.iter.old it.iter.new it.count grind choose_grind
     ]
 
 pub iter-joining-impl-DoubleEndedIterator-for-Zip-A-B-next_back-returns-in_err-left :
@@ -120,39 +120,39 @@ pub iter-joining-impl-DoubleEndedIterator-for-Zip-A-B-next_back-returns-in_err-l
 iter-joining-impl-DoubleEndedIterator-for-Zip-A-B-next_back-returns-in_err-left _ known =
     (known.len.result, known.len-2.result,
       record { left = known.borrow-trim_back.new; right = known.borrow-trim_back-2.new },
-      grind, grind, grind, grind, inl grind)
+      choose_grind, choose_grind, choose_grind, choose_grind, inl choose_grind)
 
 pub iter-joining-impl-DoubleEndedIterator-for-Zip-A-B-next_back-returns-in_err-right :
     needs.iter-joining-impl-DoubleEndedIterator-for-Zip-A-B-next_back-returns-in_err-right-goal
 iter-joining-impl-DoubleEndedIterator-for-Zip-A-B-next_back-returns-in_err-right _ known =
     (known.len.result, known.len-2.result,
       record { left = known.borrow-trim_back.new; right = known.borrow-trim_back-2.new },
-      grind, grind, grind, grind, inr (known.in_ok-left.field-0, grind, grind))
+      choose_grind, choose_grind, choose_grind, choose_grind, inr (known.in_ok-left.field-0, choose_grind, choose_grind))
 
 pub iter-joining-impl-DoubleEndedIterator-for-Zip-A-B-next_back-returns :
     needs.iter-joining-impl-DoubleEndedIterator-for-Zip-A-B-next_back-returns-goal
 iter-joining-impl-DoubleEndedIterator-for-Zip-A-B-next_back-returns _ known =
     (known.len.result, known.len-2.result,
       record { left = known.borrow-trim_back.new; right = known.borrow-trim_back-2.new },
-      grind, grind, grind, grind, grind)
+      choose_grind, choose_grind, choose_grind, choose_grind, choose_grind)
 
 -- ---- Slices
 
 pub slice-iter-impl-Iterator-for-Iter-a-T-next-returns-then-index-len :
     needs.slice-iter-impl-Iterator-for-Iter-a-T-next-returns-then-index-len-goal
 slice-iter-impl-Iterator-for-Iter-a-T-next-returns-then-index-len _ known =
-    grind drop_of_length-le
+    choose_grind drop_of_length-le
 
 pub slice-iter-impl-Iterator-for-Iter-a-T-next-returns :
     needs.slice-iter-impl-Iterator-for-Iter-a-T-next-returns-goal
 slice-iter-impl-Iterator-for-Iter-a-T-next-returns _ known =
     let it = known.fields_of-self in
-    grind (drop_at it.items.now it.index known.element-items.is)
+    choose_grind (drop_at it.items.now it.index known.element-items.is)
 
 pub slice-iter-impl-DoubleEndedIterator-for-Iter-a-T-next_back-returns-then-index-len :
     needs.slice-iter-impl-DoubleEndedIterator-for-Iter-a-T-next_back-returns-then-index-len-goal
 slice-iter-impl-DoubleEndedIterator-for-Iter-a-T-next_back-returns-then-index-len _ known =
-    grind drop_of_length-le
+    choose_grind drop_of_length-le
 
 pub slice-iter-impl-DoubleEndedIterator-for-Iter-a-T-next_back-returns :
     needs.slice-iter-impl-DoubleEndedIterator-for-Iter-a-T-next_back-returns-goal
@@ -160,16 +160,16 @@ slice-iter-impl-DoubleEndedIterator-for-Iter-a-T-next_back-returns _ known =
     let it = known.fields_of-self in
     let last = known.last.result in
     let front = take last it.items.now in
-    grind (with_last it.items.now last grind known.element-items.is, length-take last it.items.now,
+    choose_grind (with_last it.items.now last grind known.element-items.is, length-take last it.items.now,
       drop-append_of_le it.index front [ known.element-items.value ])
 
 pub slice-iter-split_at_most-returns-then-len-count-clause-front :
     needs.slice-iter-split_at_most-returns-then-len-count-clause-front-goal
-slice-iter-split_at_most-returns-then-len-count-clause-front _ known = grind take_of_length-le
+slice-iter-split_at_most-returns-then-len-count-clause-front _ known = choose_grind take_of_length-le
 
 pub slice-iter-split_at_most-returns-then-len-count-clause-rest :
     needs.slice-iter-split_at_most-returns-then-len-count-clause-rest-goal
-slice-iter-split_at_most-returns-then-len-count-clause-rest _ known = grind drop_of_length-le
+slice-iter-split_at_most-returns-then-len-count-clause-rest _ known = choose_grind drop_of_length-le
 
 pub iter-collect-impl-FromIterator-Option-A-for-Option-C-collect_one-collect_one-allowed :
     needs.iter-collect-impl-FromIterator-Option-A-for-Option-C-collect_one-collect_one-allowed-goal

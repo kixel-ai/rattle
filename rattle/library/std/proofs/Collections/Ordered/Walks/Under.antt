@@ -48,7 +48,7 @@ at_root {K} {V} map root len is (height, low, narrow, balanced, _) empty top =
       aligned = λ low _. grind only (zero-bit_or low);
       narrow = narrow;
       balanced = balanced;
-      occurs = ([], [], grind only (is, append-nil root.all), sym first);
+      occurs = ([], [], choose_grind only (is, append-nil root.all), sym first);
       reaches = rw (first, ap (λ (it : RawMap K V). it.shape) is) (from_start (shape_of root) height low refl refl);
       places = λ low _. grind only (first, root_place map root len is low);
       ranks = λ _ _. grind only (first, is);
@@ -215,7 +215,7 @@ mod _ {K V : Type 0} {map : RawMap K V} {tree : Node K V} {digits shift : ℕ}
         × ((gap : ℕ)
           → index_in (length entries) shift (gap - digits) ≡ min (place map gap - place map digits) (length entries))
   is_leaf leaf =
-      let all : tree.all ≡ entries = grind only (is, in_leaf entries children leaf) in
+      let all : tree.all ≡ entries = choose_grind only (is, in_leaf entries children leaf) in
       (also_occurs {part = tree.all} under.occurs refl refl (sym all), ap length all,
         λ gap. grind only (all, clamped under gap, leaf_place entries children is leaf shift (gap - digits) has_room.0))
 
@@ -292,7 +292,7 @@ stops_here {map = map} {start = start} {end = end} {until = until} way entries c
           grind only (own, ends, sums, count, index start, index end, way.stops, way.inside,
             rising map _ _ way.inside.0, rising map start end, rising map start until))
     by_count (suc _) inner =
-        grind only (own, ends, sums, inner, is_inner way.under entries children is,
+        choose_grind only (own, ends, sums, inner, is_inner way.under entries children is,
           is_past way.under entries children is start, way.stops, way.inside, rising map start until,
           rising map start end, between_none entries from to,
           between_none map.entries (place map start) (place map end),

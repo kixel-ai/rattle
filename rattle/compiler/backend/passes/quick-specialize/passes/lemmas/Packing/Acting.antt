@@ -121,22 +121,22 @@ mod _ (it : Packing) (here : ℕ) where
       → Old.Computes it.old (at it.old here) op f
       → IsQuiet e
   computes_quietly Op.literal _ _ (_, _, made) (_, _, low, high, p, q, _) =
-      quiet_by (made low high p q) search
-  computes_quietly Op.size_of _ _ (_, _, made) _ = quiet_by made search
-  computes_quietly Op.align_of _ _ (_, _, made) _ = quiet_by made search
-  computes_quietly Op.const_value _ _ (_, _, made) _ = quiet_by made search
-  computes_quietly Op.get _ _ made _ = quiet_by made search
-  computes_quietly (Op.unary _) _ _ (_, _, _, _, made) _ = quiet_by made search
-  computes_quietly (Op.binary _) _ _ (_, _, (_, _, _, _, made)) _ = quiet_by made search
-  computes_quietly Op.cast _ _ (_, _, (_, _, _, _, made)) _ = quiet_by made search
-  computes_quietly Op.truncating_cast _ _ (_, _, (_, _, _, _, made)) _ = quiet_by made search
-  computes_quietly Op.addr _ _ (_, _, made) _ = quiet_by made search
-  computes_quietly Op.with_addr _ _ (_, _, (_, _, made)) _ = quiet_by made search
-  computes_quietly Op.construct _ _ (_, _, _, _, made) _ = quiet_by made search
-  computes_quietly Op.extract _ _ (_, _, made) _ = quiet_by made search
-  computes_quietly Op.variant_of _ _ (_, _, made) _ = quiet_by made search
-  computes_quietly Op.load _ _ (_, _, made) _ = quiet_by made search
-  computes_quietly Op.variant_at _ _ (_, _, made) _ = quiet_by made search
+      quiet_by (made low high p q) choose_search
+  computes_quietly Op.size_of _ _ (_, _, made) _ = quiet_by made choose_search
+  computes_quietly Op.align_of _ _ (_, _, made) _ = quiet_by made choose_search
+  computes_quietly Op.const_value _ _ (_, _, made) _ = quiet_by made choose_search
+  computes_quietly Op.get _ _ made _ = quiet_by made choose_search
+  computes_quietly (Op.unary _) _ _ (_, _, _, _, made) _ = quiet_by made choose_search
+  computes_quietly (Op.binary _) _ _ (_, _, (_, _, _, _, made)) _ = quiet_by made choose_search
+  computes_quietly Op.cast _ _ (_, _, (_, _, _, _, made)) _ = quiet_by made choose_search
+  computes_quietly Op.truncating_cast _ _ (_, _, (_, _, _, _, made)) _ = quiet_by made choose_search
+  computes_quietly Op.addr _ _ (_, _, made) _ = quiet_by made choose_search
+  computes_quietly Op.with_addr _ _ (_, _, (_, _, made)) _ = quiet_by made choose_search
+  computes_quietly Op.construct _ _ (_, _, _, _, made) _ = quiet_by made choose_search
+  computes_quietly Op.extract _ _ (_, _, made) _ = quiet_by made choose_search
+  computes_quietly Op.variant_of _ _ (_, _, made) _ = quiet_by made choose_search
+  computes_quietly Op.load _ _ (_, _, made) _ = quiet_by made choose_search
+  computes_quietly Op.variant_at _ _ (_, _, made) _ = quiet_by made choose_search
   computes_quietly _ _ _ _ never = absurd never
 
   known_arguments : (values : List Concrete) (arguments : List GenericArg)
@@ -491,7 +491,7 @@ mod _ (it : Packing) (is : IsPacking it) {scope : Scope it} {before after : Read
         (both_assign it is step gives_one kept
           (λ get. absurd (false≢true (ap is_address (sym get) ∙ steps_by_address y)))
           (housed_as (sym λ j. bind (typed j) (concrete it.old.context)) housed) (Mir.address_of p)
-          (Mir.address_of q) search (λ _. refl)
+          (Mir.address_of q) choose_search (λ _. refl)
           λ _ _ _ h j.
             (step_alike it is h step.can kept x y).same j λ pointer _. gives (ptr pointer))
   packed_address _ _ gives_one (inl (folds, empty)) (q, was, y, reaches, _) =

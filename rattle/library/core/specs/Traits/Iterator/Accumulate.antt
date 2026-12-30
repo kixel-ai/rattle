@@ -90,7 +90,7 @@ mod _ {C A : Type 0} (with : C → A → C) where
       → (xs : List A) × Drains steps source xs × (result ≡ foldl with first xs)
   becomes_all _ _ _ _ (inl never) = absurd (grind only never)
   becomes_all steps first source _ (inr (_, _, so_far, (start, xs, started, yields, takes), inl ended)) =
-      let same : start ≡ first = grind only started in
+      let same : start ≡ first = choose_grind only started in
       (xs, then_drains steps source xs yields ended.0,
         ended.1 ∙ becomes_each start xs so_far takes ∙ ap (λ it. foldl with it xs) same)
   becomes_all _ _ _ _ (inr (_, _, _, _, inr (_, _, refused))) = absurd (grind only refused.1)
@@ -102,6 +102,6 @@ mod _ {C A : Type 0} (with : C → A → C) where
       → (xs : List A) × (rest : S) × Yields steps source (xs ++ [ x ]) rest
         × (so_far ≡ foldl with first xs)
   becomes_so_far steps first source so_far _ (_, after, (start, xs, started, yields, takes), step) =
-      let same : start ≡ first = grind only started in
+      let same : start ≡ first = choose_grind only started in
       (xs, after, yields_one_more steps source xs yields step,
         becomes_each start xs so_far takes ∙ ap (λ it. foldl with it xs) same)

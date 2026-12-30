@@ -196,7 +196,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
       → can_be_read it.op ≡ false
       → own position ≡ true
   not_the_row position p readable unreadable =
-      let which : (position ≡ here) ⊎ (own position ≡ true) = grind_qf only p in
+      let which : (position ≡ here) ⊎ (own position ≡ true) = choose_grind_qf only p in
       elim which [
         | inl is ↦ absurd (false≢true (sym unreadable ∙ rw is at readable))
         | inr earlier ↦ earlier

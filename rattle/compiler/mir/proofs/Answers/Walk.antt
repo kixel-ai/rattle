@@ -179,7 +179,7 @@ walk-impl-Preorder-a-T-enter_arms-returns generics known =
       (elim known.if-not-is_empty.branch [
         | inl w ↦ rw (w.self-later-is, w.push.ensures.value, known.replace-rest.ensures.value)
         | inr w ↦
-            let empty : body_of known.args.self.old.body ≡ skip = grind_qf in
+            let empty : body_of known.args.self.old.body ≡ skip = choose_grind_qf in
             rw (w.self-later-is, empty)
       ])
 
@@ -187,8 +187,8 @@ pub walk-impl-Preorder-a-T-enter_body-returns :
     ⦃hidden-0 : stack-Stack-read-Hidden⦄ → goal.walk-impl-Preorder-a-T-enter_body-returns-goal
 unfolding tagged_left
 walk-impl-Preorder-a-T-enter_body-returns generics known = elim known.if-not-is_empty.branch [
-  | inl way ↦ grind_qf
-  | inr way ↦ let empty : body_of known.args.self.old.body ≡ skip = grind_qf in grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr way ↦ let empty : body_of known.args.self.old.body ≡ skip = choose_grind_qf in choose_grind_qf
 ]
 
 pub walk-impl-Preorder-a-T-new-returns :
@@ -220,7 +220,7 @@ walk-impl-Preorder-a-T-next_untagged-returns generics known =
 pub walk-impl-Preorder-a-T-refill-returns-clause-same : ⦃hidden-0 : stack-Stack-read-Hidden⦄
     → goal.walk-impl-Preorder-a-T-refill-returns-clause-same-goal
 unfolding tagged_left
-walk-impl-Preorder-a-T-refill-returns-clause-same generics known = grind_qf
+walk-impl-Preorder-a-T-refill-returns-clause-same generics known = choose_grind_qf
 
 pub walk-impl-Preorder-a-T-tag-returns :
     ⦃hidden-0 : stack-Stack-read-Hidden⦄ → goal.walk-impl-Preorder-a-T-tag-returns-goal

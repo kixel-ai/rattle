@@ -126,13 +126,13 @@ mod _ {K : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
         → any (eq entry.0) keys ≡ false → Each (IsStored rest) keys → Each (IsStored (entry ∷ rest)) keys
     still_stored _ _ [] _ _ = tt
     still_stored entry rest (key ∷ keys) lacks (first, others) = (
-      grind only (lacks, first, laws.symm key entry.0),
+      choose_grind only (lacks, first, laws.symm key entry.0),
       still_stored entry rest keys (grind only lacks) others)
 
     are_stored : (list : List (K × V)) → NoneEqual eq (firsts list) → Each (IsStored list) (firsts list)
     are_stored [] _ = tt
     are_stored (entry ∷ rest) (first, others) = (
-      grind only (laws.refl entry.0),
+      choose_grind only (laws.refl entry.0),
       still_stored entry rest (firsts rest) first (are_stored rest others))
 
   pub picks : (rule : Rule) (left right : Set K)
@@ -218,7 +218,7 @@ collections-hash_set-impl-HashSet-K-S-2-is_subset-returns g it fixed =
           let ends =
             empty way.difference.result way.borrow-next.new way.next.result fixed (way.difference.ensures.picks fixed)
               way.next.ensures.value.lower in
-          let lacks = ends.0 (grind only (way.if-is_none.is, way.is_none.ensures.value)) in
+          let lacks = ends.0 (choose_grind only (way.if-is_none.is, way.is_none.ensures.value)) in
           (λ _ key found. grind only (found, lacks key), λ _. way.value-is)
       | inr way ↦ (λ never. absurd (grind only (never, way.value-is)), λ within. absurd (
           elim way.not-then-len-len.branch [
@@ -241,7 +241,7 @@ collections-hash_set-impl-HashSet-K-S-2-is_disjoint-returns g it fixed =
       is_empty g.K-Eq.laws (IsFunction (Hashes g.S-BuildHasher.starts g.K-Hash.hash)) intersection it.args.self.now
         it.args.other.now it.intersection.result it.borrow-next.new
         it.next.result fixed (it.intersection.ensures.picks fixed) it.next.ensures.value.lower in
-    (λ yes key found. grind only (found, ends.0 (grind only (yes, it.is_none.ensures.value)) key),
+    (λ yes key found. grind only (found, ends.0 (choose_grind only (yes, it.is_none.ensures.value)) key),
       λ apart. grind only (it.is_none.ensures.value, ends.1 λ key. grind only (apart key)))
 
 pub collections-set_operations-impl-Selected-a-K-S-new-returns-clause-picks :
@@ -268,6 +268,6 @@ collections-set_operations-impl-Iterator-for-Selected-a-K-S-next-returns g it = 
       let ends = none_selected {eq = g.K-PartialEq.eq} in
       (sym (it.loop-kept.invariant.1 fixed)
           ∙ ends (record was { left_keys = []; right_keys = it.loop-kept.right_keys }) refl
-              (elim it.not-then-right.branch [ inl way ↦ inl grind | inr way ↦ inr grind ]),
-        ends it.args.self.new grind (elim it.not-then-right.branch [ inl way ↦ inl grind | inr way ↦ inr grind ]));
+              (elim it.not-then-right.branch [ inl way ↦ inl grind | inr way ↦ inr choose_grind ]),
+        ends it.args.self.new choose_grind (elim it.not-then-right.branch [ inl way ↦ inl grind | inr way ↦ inr choose_grind ]));
 }

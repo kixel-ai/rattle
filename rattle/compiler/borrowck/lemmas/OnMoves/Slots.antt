@@ -16,7 +16,7 @@ from std.Path use refl, ◌∙◌, ◌≡◌
 set_cases : (all : List Slots) (place other : ℕ) (it : Slots)
     → (slots_at (set all place it) other ≡ slots_at all other)
       ⊎ ((other ≡ place) × (slots_at (set all place it) other ≡ it))
-set_cases all place other it = grind (elements, get_or-eq_default)
+set_cases all place other it = choose_grind (elements, get_or-eq_default)
 
 pub none_laid : (all : List Slots) → ((place : ℕ) → (slots_at all place).end ≡ 0) → AreLaid all []
 unfolding AreLaid
@@ -101,7 +101,7 @@ pub clears_next : (all : List Slots) (owners : List ℕ) (first next : ℕ) (it 
     → AreCleared (set all (get_or owners next 0) it) first (next + 1)
 unfolding AreCleared AreLaid
 clears_next all owners first next it laid cleared inside none other =
-    grind (elements, laid.0 other, laid.1 next inside, cleared other)
+    choose_grind (elements, laid.0 other, laid.1 next inside, cleared other)
 
 pub laid_after_truncate : (all : List Slots) (owners : List ℕ) (first : ℕ)
     → AreLaid all owners
@@ -110,7 +110,7 @@ pub laid_after_truncate : (all : List Slots) (owners : List ℕ) (first : ℕ)
     → AreLaid all (take first owners)
 unfolding AreCleared AreLaid
 laid_after_truncate all owners first laid cleared inside =
-    (λ place. grind (elements, laid.0 place, cleared place),
+    (λ place. choose_grind (elements, laid.0 place, cleared place),
       λ slot within. grind (elements, laid.1 slot))
 
 pub grows_by_nothing : (it : Layout) → Grows it it

@@ -266,7 +266,7 @@ pub cut_more : (path : Text) (is_at_start : Bool) (before piece after : Text)
       × ((more ≡ []) ⊎ (has_root more ≡ true) ⊎ IsBare before is_at_start)
 cut_more path is_at_start before piece after last skipped no_names how =
     let apart : (after ≡ []) ⊎ (has_root after ≡ true) =
-      grind only (how, not_bare path is_at_start before piece last skipped) in
+      choose_grind only (how, not_bare path is_at_start before piece last skipped) in
     let gone = cut_names piece after last.1 skipped no_names apart in
     elim last.2 [
       | inl is ↦ (47 ∷ piece ++ after, ap (λ it. it ++ after) is ∙ append_assoc before _ after, gone, inr (inl refl))

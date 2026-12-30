@@ -60,7 +60,7 @@ from std.Option use Option, map, none as None, some as Some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 trait_gives : Gives unqualified_path as_a_path G.any_trait
-trait_gives cx text = grind_qf
+trait_gives cx text = choose_grind_qf
 
 trait_agrees : Agrees (nested_rule S.Nested.trait) as_a_path G.any_trait
 unfolding same_steps nested_rule M.unqualified_path
@@ -79,7 +79,7 @@ item_list_gives :
       (node Form.List (expect OpenBrace >> items CloseBrace >> item_list_end))
       (as_many Sort.item)
       G.any_members
-item_list_gives cx text = grind_qf
+item_list_gives cx text = choose_grind_qf
 
 item_list_agrees : Agrees (nested_rule S.Nested.item_list) (as_many Sort.item) G.any_members
 unfolding same_steps nested_rule M.item_or_broken M.skip_item S.skip S.skip_group M.item_list_end
@@ -106,7 +106,7 @@ binary_gives : (lowest : ℕ) (structs : Bool)
         (marked λ start. unary structs >> operators start lowest structs)
         as_an_expr
         (G.any_operand lowest structs)
-binary_gives lowest structs cx text = grind_qf
+binary_gives lowest structs cx text = choose_grind_qf
 
 binary_agrees : (lowest : ℕ) (structs : Bool)
     → Agrees
@@ -216,7 +216,7 @@ ends_outcome how result state (Ends.well pushed rest same one) =
     ∙ ap (outcome how.value) same
 
 file_gives : Gives file (as_many Sort.item) G.all_items
-file_gives cx text = grind_qf
+file_gives cx text = choose_grind_qf
 
 file_agrees : Agrees M.file (as_many Sort.item) G.all_items
 unfolding same_steps M.file M.item_or_broken M.skip_item S.skip S.skip_group
@@ -241,7 +241,7 @@ file_outcome depth text enough =
     ∙ ap (outcome λ tree. many_in tree Sort.item) (runs_alike Items.file depth text enough)
 
 whole_body_gives : Gives whole_body (as_many Sort.statement) G.whole_body
-whole_body_gives cx text = grind_qf
+whole_body_gives cx text = choose_grind_qf
 
 whole_body_agrees : Agrees M.whole_body (as_many Sort.statement) G.whole_body
 unfolding same_steps M.whole_body
@@ -327,7 +327,7 @@ fragments_have_enough_fuel = (has_enough_fuel (as_a Sort.item) G.item Items.item
 pub parses_file :
     (text : Text) → G.file text ≡ outcome (λ tree. many_in tree Sort.item) (run_file text)
 unfolding G.file S.absent
-parses_file text = grind_qf (file_outcome (G.fuel (from_source text)) (from_source text) omega)
+parses_file text = choose_grind_qf (file_outcome (G.fuel (from_source text)) (from_source text) omega)
 
 pub parses_body : (text : Input)
     → G.body text ≡ outcome (λ tree. many_in tree Sort.statement) (run M.whole_body text)
@@ -398,7 +398,7 @@ piece_fitting Nonterminal.BlockLike text before = grind_qf
 piece_fitting Nonterminal.Expression text before = grind_qf
 piece_fitting Nonterminal.Item text before = grind_qf
 piece_fitting Nonterminal.Items text before = grind_qf
-piece_fitting Nonterminal.Meta text before = grind_qf
+piece_fitting Nonterminal.Meta text before = choose_grind_qf
 piece_fitting Nonterminal.Path text before = grind_qf
 piece_fitting Nonterminal.Pattern text before = grind_qf
 piece_fitting Nonterminal.Statements text before = grind_qf

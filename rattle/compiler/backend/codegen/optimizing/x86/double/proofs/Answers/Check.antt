@@ -28,7 +28,7 @@ from std.Path use ap₂, refl, sym, ◌∙◌
 pub check-holds-loop-n-preserved : goal.check-holds-loop-n-preserved-goal
 check-holds-loop-n-preserved known =
     loops.ranged_at (known.loop-n.n + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = search bounds })
+      (record { starts = omega; stays = grind_qf; holds = choose_search bounds })
 
 pub check-impl-Tables-after_of-returns : goal.check-impl-Tables-after_of-returns-goal
 check-impl-Tables-after_of-returns known = elim known.if-n-nnew.branch [
@@ -69,7 +69,7 @@ check-impl-Tables-after_of-returns known = elim known.if-n-nnew.branch [
 
 pub check-impl-Tables-at_start-at_entry-in-Low-2-requires :
     goal.check-impl-Tables-at_start-at_entry-in-Low-2-requires-goal
-check-impl-Tables-at_start-at_entry-in-Low-2-requires known = grind (usual, elements)
+check-impl-Tables-at_start-at_entry-in-Low-2-requires known = choose_grind (usual, elements)
 
 pub check-impl-Tables-block-returns : goal.check-impl-Tables-block-returns-goal
 unfolding x64_double-specs-Check-view_of
@@ -205,8 +205,8 @@ check-impl-Tables-set_both_before-returns known =
 pub check-impl-Tables-sit_row-returns : goal.check-impl-Tables-sit_row-returns-goal
 unfolding view_of
 check-impl-Tables-sit_row-returns known = elim known.match-of.branch [
-  | inl way ↦ grind (usual, common_steps)
-  | inr (inl way) ↦ grind (usual, common_steps)
+  | inl way ↦ choose_grind (usual, common_steps)
+  | inr (inl way) ↦ choose_grind (usual, common_steps)
   | inr (inr (inl way)) ↦
       let same_0 = sym (
         bridge.element_is known.args.self.old.seats.of known.args.n
@@ -220,8 +220,8 @@ check-impl-Tables-sit_row-returns known = elim known.match-of.branch [
                 ((simp same_0 at (bridge.beside known.element-self-seats-of.value way.in-Low.is)).0)
                 (a, flag_back _ _ _ (λ u. SitsIn (plan_of u) (view_of u) way.in-Low.high) f b),
             refl))
-  | inr (inr (inr (inl way))) ↦ grind (usual, common_steps)
-  | inr (inr (inr (inr way))) ↦ grind (usual, common_steps)
+  | inr (inr (inr (inl way))) ↦ choose_grind (usual, common_steps)
+  | inr (inr (inr (inr way))) ↦ choose_grind (usual, common_steps)
 ]
 
 pub check-impl-Tables-touch-returns : goal.check-impl-Tables-touch-returns-goal

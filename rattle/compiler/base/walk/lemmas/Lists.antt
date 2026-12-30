@@ -17,7 +17,7 @@ mod _ {T : Type 0} where
       → old ≡ option_to_list taken ++ new
       → IsSome taken ↔ (0 < length old)
       → IsRest old new
-  rest_of old new (Some first) is _ = rw is (grind common_steps)
+  rest_of old new (Some first) is _ = rw is (choose_grind common_steps)
   rest_of old [] None is _ = rw is (refl, λ _ _. refl)
   rest_of old (first ∷ rest) None is variant = absurd (cc only (variant.1 (rw is omega)))
 

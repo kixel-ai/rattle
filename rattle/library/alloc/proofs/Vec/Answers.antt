@@ -91,16 +91,16 @@ vec-editing-impl-Vec-T-A-pop _ = record {
   remove_last-requires = λ known. grind lengths;
   returns-clause-some = λ known. grind;
   returns-clause-last =
-      λ known. grind (lengths, has_last known.args.self.new known.remove_last.result);
+      λ known. choose_grind (lengths, has_last known.args.self.new known.remove_last.result);
   returns-clause-rest =
-      λ known. grind (lengths, take_left known.args.self.new [ known.remove_last.result ]);
+      λ known. choose_grind (lengths, take_left known.args.self.new [ known.remove_last.result ]);
 }
 
 pub vec-editing-impl-Vec-T-A-shrink_to_fit :
     (g : _) → needs.vec-editing-impl-Vec-T-A-shrink_to_fit-needs g
 vec-editing-impl-Vec-T-A-shrink_to_fit _ = record {
   set_capacity-requires = λ known. grind lengths;
-  returns = λ known. grind lengths;
+  returns = λ known. choose_grind lengths;
 }
 
 pub vec-literal-impl-Literal-for-f32-repeated-returns : needs.vec-literal-impl-Literal-for-f32-repeated-returns-goal
@@ -129,13 +129,13 @@ pub vec-impl-TryFrom-Vec-T-for-T-N-try_from-take_array-array-requires :
     needs.vec-impl-TryFrom-Vec-T-for-T-N-try_from-take_array-array-requires-goal
 vec-impl-TryFrom-Vec-T-for-T-N-try_from-take_array-array-requires g it i found =
     let slots = filled it.args.elements in
-    let all : it.chunk_at_mut.result.old ≡ slots = grind (take_of_length-le slots {i = g.N} (grind lengths)) in
+    let all : it.chunk_at_mut.result.old ≡ slots = choose_grind (take_of_length-le slots {i = g.N} (grind lengths)) in
     full_at (is_filled it.args.elements all) i found refl
 
 pub vec-impl-TryFrom-Vec-T-for-T-N-try_from-returns : needs.vec-impl-TryFrom-Vec-T-for-T-N-try_from-returns-goal
 vec-impl-TryFrom-Vec-T-for-T-N-try_from-returns g it =
     let slots = filled it.args.elements in
-    let all : it.chunk_at_mut.result.old ≡ slots = grind (take_of_length-le slots {i = g.N} (grind lengths)) in
+    let all : it.chunk_at_mut.result.old ≡ slots = choose_grind (take_of_length-le slots {i = g.N} (grind lengths)) in
     let array = it.take_array-array in
     (sym (contents_filled array.result) ∙ ap contents (sym array.ensures.values ∙ all) ∙ contents_filled _,
       array.range-length)

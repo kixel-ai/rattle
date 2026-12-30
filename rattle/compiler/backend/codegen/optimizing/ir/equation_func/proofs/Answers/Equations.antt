@@ -56,7 +56,7 @@ equations-impl-Set-has-returns-then-equal known =
 pub equations-impl-Set-load-loop-k-preserved : goal.equations-impl-Set-load-loop-k-preserved-goal
 equations-impl-Set-load-loop-k-preserved known =
     loops.ranged_at (known.loop-k.k + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })
 
 both_of : (s : Set) (e : Equation)
     → SetSized s
@@ -65,10 +65,10 @@ both_of : (s : Set) (e : Equation)
 both_of s e S {s'} P = (Added-new s e S P, λ l. P)
 
 pub equations-impl-Set-push-returns : goal.equations-impl-Set-push-returns-goal
-equations-impl-Set-push-returns known = search bounds
+equations-impl-Set-push-returns known = choose_search bounds
 
 pub equations-impl-Set-load_also-loop-k-preserved :
     goal.equations-impl-Set-load_also-loop-k-preserved-goal
 equations-impl-Set-load_also-loop-k-preserved known =
     loops.ranged_at (known.loop-k.k + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })

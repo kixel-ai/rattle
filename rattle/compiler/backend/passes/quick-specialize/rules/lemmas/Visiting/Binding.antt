@@ -181,7 +181,7 @@ pub also_bound : (world : World) (guest : Guest) (ready own : Ready) (here : ℕ
           × IsFor world guest (guest.binding here) here)
     → AreBound world guest ready (also here own)
 also_bound world guest ready own here all one position is_own readable =
-    let which : (position ≡ here) ⊎ (own position ≡ true) = grind_qf only is_own in
+    let which : (position ≡ here) ⊎ (own position ≡ true) = choose_grind_qf only is_own in
     elim which [
       | inl same ↦ rw same (one (rw same at readable))
       | inr earlier ↦ all position earlier readable
@@ -189,7 +189,7 @@ also_bound world guest ready own here all one position is_own readable =
 
 pub also_below : (own : Ready) (here : ℕ) → AreBelow own here → AreBelow (also here own) (suc here)
 also_below own here below value is_own =
-    let which : (value ≡ here) ⊎ (own value ≡ true) = grind_qf only is_own in
+    let which : (value ≡ here) ⊎ (own value ≡ true) = choose_grind_qf only is_own in
     elim which [ inl same ↦ omega only same | inr earlier ↦ omega only (below value earlier) ]
 
 lasting_row : (now later : Instruction) → IsRow now later → is_lasting later.op ≡ is_lasting now.op

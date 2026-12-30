@@ -84,7 +84,7 @@ clone_of_repeated _ zero _ [] _ _ _ found = absurd (grind only found)
 clone_of_repeated _ zero _ (_ ∷ _) never _ _ _ = absurd never
 clone_of_repeated _ (suc _) _ [] never _ _ _ = absurd never
 clone_of_repeated is_clone (suc _) x (first ∷ _) all zero clone found =
-    let same : first ≡ clone = grind only found in subst (is_clone x) same all.0
+    let same : first ≡ clone = choose_grind only found in subst (is_clone x) same all.0
 clone_of_repeated is_clone (suc count) x (_ ∷ clones) all (suc i) clone found =
     clone_of_repeated is_clone count x clones all.1 i clone found
 
@@ -131,8 +131,8 @@ mod _ {A : Type 0} (is_clone : Relation A) where
   unfolding HasCloned
   cloned_more _ piece _ clones added (done, so_far, rest) new =
       (done ++ piece, append-clones is_clone done clones piece added so_far new,
-        grind only (append_assoc, rest))
+        choose_grind only (append_assoc, rest))
 
   pub cloned_all : (whole clones : List A) → HasCloned whole [] clones → AreClones is_clone whole clones
   unfolding HasCloned
-  cloned_all _ _ (done, so_far, rest) = grind only (append-nil done, so_far, rest)
+  cloned_all _ _ (done, so_far, rest) = choose_grind only (append-nil done, so_far, rest)

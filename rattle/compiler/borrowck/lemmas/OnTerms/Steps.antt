@@ -189,7 +189,7 @@ mod _ (scope : Scope) (tables : Sizes) where
 
 mod _ (start : ℕ) (old new : Sizes) where
   pub grows_refills : Grows old new → Refills start old new
-  grows_refills grows = (grind only grows, λ first _ keeps it. omega only (keeps it, grows.0.1 it))
+  grows_refills grows = (choose_grind only grows, λ first _ keeps it. omega only (keeps it, grows.0.1 it))
 
   pub assigns_refills : {id : ℕ} {role : Role}
       → Reassigns old new
@@ -201,7 +201,7 @@ mod _ (start : ℕ) (old new : Sizes) where
 
   pub refills_then :
       (last : Sizes) → Refills start old new → Refills start new last → Refills start old last
-  refills_then _ earlier later = (grind only (earlier.0, later.0),
+  refills_then _ earlier later = (choose_grind only (earlier.0, later.0),
       λ first ends keeps. later.1 first ends (earlier.1 first ends keeps))
 
   pub refills_grows : (first : Sizes)
@@ -209,7 +209,7 @@ mod _ (start : ℕ) (old new : Sizes) where
       → EndsBefore first.rows start
       → Refills start old new
       → Grows first new
-  refills_grows first grows last refills = ((grind only (grows, refills.0),
+  refills_grows first grows last refills = ((choose_grind only (grows, refills.0),
         refills.1 first.rows last grows.0.1),
       grind only (grows, refills.0), grind only (grows, refills.0))
 

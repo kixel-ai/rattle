@@ -16,19 +16,19 @@ from std.Path use ap, refl, subst, ◌≡◌
 mod _ {A : Type 0} where
   pub drop_at : (list : List A) (i : ℕ) (x : A) → HasAt list i x → drop i list ≡ x ∷ drop (suc i) list
   drop_at [] _ x at = absurd (grind only at)
-  drop_at (first ∷ _) zero x at = grind only at
+  drop_at (first ∷ _) zero x at = choose_grind only at
   drop_at (_ ∷ rest) (suc i) x at = drop_at rest i x at
 
   pub take_at : (list : List A) (i : ℕ) (x : A) → HasAt list i x → take (suc i) list ≡ take i list ++ [ x ]
   take_at [] _ x at = absurd (grind only at)
-  take_at (first ∷ _) zero x at = grind only at
+  take_at (first ∷ _) zero x at = choose_grind only at
   take_at (first ∷ rest) (suc i) x at = ap (λ it. first ∷ it) (take_at rest i x at)
 
   pub split_at : (list : List A) (i : ℕ) (x : A)
       → HasAt list i x
       → list ≡ take i list ++ x ∷ drop (suc i) list
   split_at [] _ x at = absurd (grind only at)
-  split_at (first ∷ _) zero x at = grind only at
+  split_at (first ∷ _) zero x at = choose_grind only at
   split_at (first ∷ rest) (suc i) x at = ap (λ it. first ∷ it) (split_at rest i x at)
 
   pub set_then_remove : (list : List A) (i : ℕ) (x y : A)
@@ -121,5 +121,5 @@ set_twice (first ∷ rest) (suc i) x y = ap (λ it. first ∷ it) (set_twice res
 
 pub set_same : {A : Type 0} (list : List A) (index : ℕ) (item : A) → HasAt list index item → set list index item ≡ list
 set_same [] _ _ at = absurd (grind only at)
-set_same (_ ∷ _) zero _ at = grind only at
+set_same (_ ∷ _) zero _ at = choose_grind only at
 set_same (first ∷ rest) (suc index) item at = ap (λ it. first ∷ it) (set_same rest index item at)

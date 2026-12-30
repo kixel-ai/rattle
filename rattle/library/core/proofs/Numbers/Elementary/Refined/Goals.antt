@@ -196,8 +196,8 @@ num-elementary-nearest-refined-search-impl-Function-exceeds-returns-then-not-is_
     by_side : (side : Bool)
         → side ≡ ltb it.args.value 0x7820000000000000
         → cond side (it.args.value ≤ 0x7820000000000000) (0x87a0000000000000 ≤ it.args.value)
-    by_side true e = grind only e
-    by_side false e = grind only (e, it.is_within.ensures.value, it.if-not-is_within.is)
+    by_side true e = choose_grind only e
+    by_side false e = choose_grind only (e, it.is_within.ensures.value, it.if-not-is_within.is)
 
 pub num-elementary-nearest-refined-search-impl-Function-compare-returns :
     needs.num-elementary-nearest-refined-search-impl-Function-compare-returns-goal
@@ -294,13 +294,13 @@ num-elementary-nearest-refined-estimate-sine-returns it = unfold Model.sine in g
 pub num-elementary-nearest-refined-estimate-exp2-returns :
     needs.num-elementary-nearest-refined-estimate-exp2-returns-goal
 num-elementary-nearest-refined-estimate-exp2-returns it =
-    exp2_decides it.args.x _ it.ranges.x.0 grind_qf grind_qf
+    exp2_decides it.args.x _ it.ranges.x.0 grind_qf choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-powf-returns-then-abs-lt :
     needs.num-elementary-nearest-refined-estimate-powf-returns-then-abs-lt-goal
 num-elementary-nearest-refined-estimate-powf-returns-then-abs-lt it =
     by_moderate_power it.args.x it.args.y (it.ranges.x.0, it.ranges.y.0) grind_qf it.if_clear.result
-      grind_qf grind_qf
+      grind_qf choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-powf-returns :
     needs.num-elementary-nearest-refined-estimate-powf-returns-goal
@@ -312,110 +312,110 @@ pub num-elementary-nearest-refined-estimate-log2-returns :
     needs.num-elementary-nearest-refined-estimate-log2-returns-goal
 num-elementary-nearest-refined-estimate-log2-returns it =
     logarithm_decides Log.log2_e it.args.x it.if_clear.result in_twos it.ranges.x.0 grind_qf
-      grind_qf
+      choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-log10-returns :
     needs.num-elementary-nearest-refined-estimate-log10-returns-goal
 num-elementary-nearest-refined-estimate-log10-returns it =
-    logarithm_decides per_ln_10 it.args.x it.if_clear.result in_tens it.ranges.x.0 grind_qf grind_qf
+    logarithm_decides per_ln_10 it.args.x it.if_clear.result in_tens it.ranges.x.0 grind_qf choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-sinh-returns-then-is_between :
     needs.num-elementary-nearest-refined-estimate-sinh-returns-then-is_between-goal
 num-elementary-nearest-refined-estimate-sinh-returns-then-is_between it =
-    sinh_decides it.args.x it.ranges.x.0 it.odd_if_clear.result grind_qf grind_qf
+    sinh_decides it.args.x it.ranges.x.0 it.odd_if_clear.result grind_qf choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-sinh-returns :
     needs.num-elementary-nearest-refined-estimate-sinh-returns-goal
 num-elementary-nearest-refined-estimate-sinh-returns it =
-    small_sinh_decides it.args.x it.ranges.x.0 it.odd_if_clear-2.result grind_qf grind_qf
+    small_sinh_decides it.args.x it.ranges.x.0 it.odd_if_clear-2.result grind_qf choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-cosh-returns :
     needs.num-elementary-nearest-refined-estimate-cosh-returns-goal
 num-elementary-nearest-refined-estimate-cosh-returns it =
-    cosh_decides it.args.x it.ranges.x.0 it.if_clear.result grind_qf grind_qf
+    cosh_decides it.args.x it.ranges.x.0 it.if_clear.result grind_qf choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-asinh-returns-then-is_between :
     needs.num-elementary-nearest-refined-estimate-asinh-returns-then-is_between-goal
 num-elementary-nearest-refined-estimate-asinh-returns-then-is_between it =
-    asinh_decides it.args.x it.ranges.x.0 it.odd_if_clear.result grind_qf grind_qf
+    asinh_decides it.args.x it.ranges.x.0 it.odd_if_clear.result grind_qf choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-asinh-returns :
     needs.num-elementary-nearest-refined-estimate-asinh-returns-goal
 num-elementary-nearest-refined-estimate-asinh-returns it =
-    large_asinh_decides it.args.x it.ranges.x.0 it.odd_if_clear-2.result grind_qf grind_qf
+    large_asinh_decides it.args.x it.ranges.x.0 it.odd_if_clear-2.result grind_qf choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-acosh-returns-then-x-lt :
     needs.num-elementary-nearest-refined-estimate-acosh-returns-then-x-lt-goal
 num-elementary-nearest-refined-estimate-acosh-returns-then-x-lt it =
-    acosh_decides it.args.x it.ranges.x.0 it.if_clear.result true grind_qf grind_qf
+    acosh_decides it.args.x it.ranges.x.0 it.if_clear.result true grind_qf choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-acosh-returns :
     needs.num-elementary-nearest-refined-estimate-acosh-returns-goal
 num-elementary-nearest-refined-estimate-acosh-returns it =
-    acosh_decides it.args.x it.ranges.x.0 it.if_clear-2.result false grind_qf grind_qf
+    acosh_decides it.args.x it.ranges.x.0 it.if_clear-2.result false grind_qf choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-sin-returns :
     needs.num-elementary-nearest-refined-estimate-sin-returns-goal
 num-elementary-nearest-refined-estimate-sin-returns it =
     sin_decides it.args.x it.ranges.x.0 it.odd_if_clear.result
       (it.in-Some.field-0.steps, (it.in-Some.field-0.rest.high, it.in-Some.field-0.rest.low))
-      (rw (← it.abs.ensures.value) (it.split-steps.ensures.value _ it.in-Some.is)) grind_qf
+      (rw (← it.abs.ensures.value) (it.split-steps.ensures.value _ it.in-Some.is)) choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-cos-returns :
     needs.num-elementary-nearest-refined-estimate-cos-returns-goal
 num-elementary-nearest-refined-estimate-cos-returns it =
     cos_decides it.args.x it.ranges.x.0 it.if_clear.result
       (it.in-Some.field-0.steps, (it.in-Some.field-0.rest.high, it.in-Some.field-0.rest.low))
-      (rw (← it.abs.ensures.value) (it.split-steps.ensures.value _ it.in-Some.is)) grind_qf
+      (rw (← it.abs.ensures.value) (it.split-steps.ensures.value _ it.in-Some.is)) choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-tan-returns :
     needs.num-elementary-nearest-refined-estimate-tan-returns-goal
 num-elementary-nearest-refined-estimate-tan-returns it =
     tan_decides it.args.x it.ranges.x.0 it.odd_if_clear.result
       (it.in-Some.field-0.steps, (it.in-Some.field-0.rest.high, it.in-Some.field-0.rest.low))
-      (rw (← it.abs.ensures.value) (it.split-steps.ensures.value _ it.in-Some.is)) grind_qf
+      (rw (← it.abs.ensures.value) (it.split-steps.ensures.value _ it.in-Some.is)) choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-exp2-returns-then-not-abs-lt :
     needs.num-elementary-nearest-refined-estimate-exp2-returns-then-not-abs-lt-goal
 num-elementary-nearest-refined-estimate-exp2-returns-then-not-abs-lt it =
-    far_exp2 it.args.x it.exp.result it.ranges.x.0 grind_qf
+    far_exp2 it.args.x it.exp.result it.ranges.x.0 choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-powf-returns-else-out_of_range :
     needs.num-elementary-nearest-refined-estimate-powf-returns-else-out_of_range-goal
 num-elementary-nearest-refined-estimate-powf-returns-else-out_of_range it =
-    far_powf it.args.x it.args.y it.exp.result (it.ranges.x.0, it.ranges.y.0) grind_qf grind_qf
+    far_powf it.args.x it.args.y it.exp.result (it.ranges.x.0, it.ranges.y.0) grind_qf choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-log2-returns-then-not-is_normal :
     needs.num-elementary-nearest-refined-estimate-log2-returns-then-not-is_normal-goal
 num-elementary-nearest-refined-estimate-log2-returns-then-not-is_normal it =
-    subnormal_decides Log.log2_e it.args.x it.subnormal_log.result in_twos.0 it.ranges.x.0 grind_qf
+    subnormal_decides Log.log2_e it.args.x it.subnormal_log.result in_twos.0 it.ranges.x.0 choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-log10-returns-then-not-is_normal :
     needs.num-elementary-nearest-refined-estimate-log10-returns-then-not-is_normal-goal
 num-elementary-nearest-refined-estimate-log10-returns-then-not-is_normal it =
-    subnormal_decides per_ln_10 it.args.x it.subnormal_log.result in_tens.0 it.ranges.x.0 grind_qf
+    subnormal_decides per_ln_10 it.args.x it.subnormal_log.result in_tens.0 it.ranges.x.0 choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-sinh-returns-then-not-is_between :
     needs.num-elementary-nearest-refined-estimate-sinh-returns-then-not-is_between-goal
 num-elementary-nearest-refined-estimate-sinh-returns-then-not-is_between it =
-    far_sinh it.args.x it.hyperbolic.result it.ranges.x.0 grind_qf
+    far_sinh it.args.x it.hyperbolic.result it.ranges.x.0 choose_grind_qf
 
 pub num-elementary-nearest-refined-estimate-cosh-returns-then-not-is_between :
     needs.num-elementary-nearest-refined-estimate-cosh-returns-then-not-is_between-goal
 num-elementary-nearest-refined-estimate-cosh-returns-then-not-is_between it =
-    far_cosh it.args.x it.hyperbolic.result it.ranges.x.0 grind_qf
+    far_cosh it.args.x it.hyperbolic.result it.ranges.x.0 choose_grind_qf
 
 pub num-elementary-nearest-refined-far-exp-returns-then-high-lt0 :
     needs.num-elementary-nearest-refined-far-exp-returns-then-high-lt0-goal
 num-elementary-nearest-refined-far-exp-returns-then-high-lt0 it =
     far_power true (it.args.z.high, it.args.z.low) it.args.slack it.scaled.result
-      (it.if-abs-gt.is, it.if-abs-lt.is) it.if-high-lt0.is grind_qf
+      (it.if-abs-gt.is, it.if-abs-lt.is) it.if-high-lt0.is choose_grind_qf
 
 pub num-elementary-nearest-refined-far-exp-returns :
     needs.num-elementary-nearest-refined-far-exp-returns-goal
 num-elementary-nearest-refined-far-exp-returns it =
     far_power false (it.args.z.high, it.args.z.low) it.args.slack it.scaled-2.result
-      (it.if-abs-gt.is, it.if-abs-lt.is) it.if-high-lt0.is grind_qf
+      (it.if-abs-gt.is, it.if-abs-lt.is) it.if-high-lt0.is choose_grind_qf
 
 pub num-elementary-nearest-refined-far-scaled-returns :
     needs.num-elementary-nearest-refined-far-scaled-returns-goal

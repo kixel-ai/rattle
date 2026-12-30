@@ -215,7 +215,7 @@ mod _ (it : Frame) where
       let test =
         λ (position : ℕ). leb to position && any (eqb value) (operands_of it (at it position)) in
       let rows = indices 0 (length it.listing) in
-      let which : (value < from) ⊎ ((to ≤ value) ⊎ (any test rows ≡ true)) = grind_qf only p in
+      let which : (value < from) ⊎ ((to ≤ value) ⊎ (any test rows ≡ true)) = choose_grind_qf only p in
       elim which [
         | inl early ↦ inl early
         | inr (inl late) ↦ inr (inl late)

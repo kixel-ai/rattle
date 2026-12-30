@@ -216,7 +216,7 @@ check_assuming() {
     printf 'unsafe extern "C" { pub safe fn htons(x: u16 /* \e[1A\e[2K */) -> u16; }\n' > "$here/assuming/src/erasing.rs"
     edited+=($source)
     echo 'mod erasing; fn main() -> u8 { erasing::htons(1); 0 }' > "$here/$source"
-    verdict_options=("${image[@]}" --axiom assuming::erasing::htons --axiom numbers::exchange --axiom numbers::quotient --axiom numbers::last)
+    verdict_options=("${image[@]}" --axiom assuming::erasing::htons --axiom numbers::last)
     proves assuming 'control characters in a declaration'
     grep -qF '/*  [1A [2K */' "$out/assuming.verdict.axioms"
 

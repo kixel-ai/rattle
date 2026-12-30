@@ -5,7 +5,7 @@
 from Prim.Native.Nat use suc, ℕ
 from Rattle.core.specs.Traits.Cmp use as_list, bool_cmp, int_cmp, is_eq, list_eq, nat_cmp, text_eq
 from Rattle.core.specs.Traits.Hash use
-    Admits, ByDefault, Digest, Hashes, IsFunction, IsSeed, State, byte_of, bytes, each, folding,
+    Admits, ByDefault, Digest, Hashes, IsFunction, IsSeed, Seeded, State, byte_of, bytes, each, folding,
     its_word, list, option, seed, slice, unsigned
 from Rattle.core.specs.Lemmas.Traits.Cmp use list_ties
 from RattleIntegers.Integer use negsuc, pos, ℤ
@@ -137,11 +137,11 @@ mod _ {A : Type 0} (eq : A → A → Bool) (hash : A → State → State)
 
 -- ---- Hashing a key
 
-pub hashes_alike : {A B : Type 0} {starts : Digest → State → Type 0} {one : A → State → State}
-    {x : A} {number : ℕ} (other : B → State → State) (y : B)
+pub hashes_alike : {S A B : Type 0} {starts : S → Digest → State → Type 0} {builder : S}
+    {one : A → State → State} {x : A} {number : ℕ} (other : B → State → State) (y : B)
     → ((state : State) → one x state ≡ other y state)
-    → Hashes starts one x number
-    → Hashes starts other y number
+    → Hashes starts one builder x number
+    → Hashes starts other builder y number
 hashes_alike {number = number} _ _ same it = record {
   digest = it.digest;
   start = it.start;
@@ -149,11 +149,24 @@ hashes_alike {number = number} _ _ same it = record {
   is_number = subst (λ (state : State). Admits (it.digest state) number) (same it.start) it.is_number;
 }
 
-mod _ {K : Type 0} {hash : K → State → State} where
-  from_seed : {key : K} {number : ℕ}
-      → Hashes (ByDefault IsSeed folding its_word) hash key number
+mod _ {S K : Type 0} {hash : K → State → State} where
+  -- A builder whose seed settles all that its hashers do gives a key the same number each time.
+  pub seeded_hasher : {number : State → ℕ} {own : S → State}
+      → IsFunction (Hashes (λ (builder : S). Seeded number (own builder)) hash)
+  seeded_hasher {number} {own} builder key _ _ first second = settled first ∙ sym (settled second)
+    where
+      settled : {given : ℕ}
+          → Hashes (λ (it : S). Seeded number (own it)) hash builder key given
+          → given ≡ number (hash key (own builder))
+      settled {given} it =
+          let same : it.digest (hash key it.start) ≡ some (number (hash key (own builder))) =
+            λ i. it.is_start.0 i (hash key (it.is_start.1 i)) in
+          subst (λ (answer : Option ℕ). Admits answer given) same it.is_number
+
+  from_seed : {builder : S} {key : K} {number : ℕ}
+      → Hashes (λ (_ : S). ByDefault IsSeed folding its_word) hash builder key number
       → number ≡ (hash key seed).word
-  from_seed {key} {number} it =
+  from_seed {key = key} {number = number} it =
       let (digest, _, is_seed, start) = it.is_start in
       let state : it.start ≡ seed = sym start ∙ ap folding is_seed in
       let same : it.digest (hash key it.start) ≡ its_word (hash key seed) =
@@ -161,5 +174,5 @@ mod _ {K : Type 0} {hash : K → State → State} where
       subst (λ (answer : Option ℕ). Admits answer number) same it.is_number
 
   -- The maps' default hasher gives a key the same number each time.
-  pub default_hasher : IsFunction (Hashes (ByDefault IsSeed folding its_word) hash)
-  default_hasher _ _ _ first second = from_seed first ∙ sym (from_seed second)
+  pub default_hasher : IsFunction (Hashes (λ (_ : S). ByDefault IsSeed folding its_word) hash)
+  default_hasher _ _ _ _ first second = from_seed first ∙ sym (from_seed second)

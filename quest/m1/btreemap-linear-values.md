@@ -31,7 +31,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ extend existing `std::collec
 
 ## Related
 
-- [Add proved consuming helpers for Vec and VecDeque of linear values](/quest/m1/linear-vec-and-vecdeque-consumers.md) - sibling `m1` linear-collection unblock (`#107`)
+- [Allow linear for-loops via core::iter::DestroyEmpty](/quest/m2/linear-for-loops.md) - sibling `m2` linear-collection unblock (`#107`)
 - [Expose fallible bounded collection operations and contracts for VecDeque, BTreeMap, BTreeSet, and Box](/quest/m1/fallible-bounded-collections-contracts.md) - sibling `m1` `BTreeMap` fallible collection quest (`#109`)
 - [Fix seeded BuildHasher contracts and finish fallible/allocator stdlib collection APIs](/quest/m1/seeded-build-hasher-and-fallible-collections.md) - open PR `#34` threads `A: Allocator` through `BTreeMap`; coordinate merges cleanly
 

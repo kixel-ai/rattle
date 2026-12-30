@@ -1,0 +1,159 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A SipHash state survives being one number, and eight bytes are one word.
+from Prim.Native.Nat use bit_and, bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.core.specs.Traits.Hash use bytes, gathered, read_u64, shifted
+from Rattle.core.specs.Traits.Sip use Sip, after, after_byte, packed, part, round, sipping, unpacked, write
+from native.Bits use bit_and-two-pow-sub-one, zero-bit_or
+from native.Bool use eqb
+from native.List use drop, drop-eq-get_or-cons, get_or, length
+from std.Bool use false, true
+from std.List use List
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- As the fields of a hasher are.
+pub record IsSmall (it : Sip) : Type 0 where
+  pub v0 : it.v0 < 2 ^ 64
+  pub v1 : it.v1 < 2 ^ 64
+  pub v2 : it.v2 < 2 ^ 64
+  pub v3 : it.v3 < 2 ^ 64
+  pub tail : it.tail < 2 ^ 64
+  pub count : it.count < 2 ^ 64
+
+-- No byte waits at the end of a word.
+abbrev pub IsAligned : Sip → Type 0
+IsAligned it = it.count % 8 ≡ 0 → it.tail ≡ 0
+
+pub low_bits : (n : ℕ) → bit_and n 7 ≡ n % 8
+low_bits n = bit_and-two-pow-sub-one 3 n
+
+pub unpacked_is : (it : Sip) → IsSmall it → unpacked (packed it) ≡ it
+unfolding unpacked packed
+unpacked_is it small =
+    let v0 : part (packed it) 0 ≡ it.v0 = omega only small.v0 in
+    let v1 : part (packed it) 1 ≡ it.v1 = omega only (small.v0, small.v1) in
+    let v2 : part (packed it) 2 ≡ it.v2 = omega only (small.v0, small.v1, small.v2) in
+    let v3 : part (packed it) 3 ≡ it.v3 = omega only (small.v0, small.v1, small.v2, small.v3) in
+    let tail : part (packed it) 4 ≡ it.tail =
+      omega only (small.v0, small.v1, small.v2, small.v3, small.tail) in
+    let count : part (packed it) 5 ≡ it.count =
+      omega only (small.v0, small.v1, small.v2, small.v3, small.tail, small.count) in
+    λ i. record { v0 = v0 i; v1 = v1 i; v2 = v2 i; v3 = v3 i; tail = tail i; count = count i }
+
+pub written : (list : List ℕ) (old new : Sip)
+    → IsSmall old
+    → new ≡ after list old
+    → sipping new ≡ bytes list (sipping old)
+unfolding write
+written list old new small is =
+    ap sipping (is ∙ ap (after list) (sym (unpacked_is old small)))
+
+-- ---- Rounds
+
+-- A round leaves the tail and the count alone.
+pub round_tail : (word : ℕ) (it : Sip) → (round word it).tail ≡ it.tail
+unfolding round
+round_tail _ _ = refl
+
+pub round_count : (word : ℕ) (it : Sip) → (round word it).count ≡ it.count
+unfolding round
+round_count _ _ = refl
+
+-- ---- Bytes and words
+
+early : (byte n : ℕ) (it : Sip)
+    → n < 7
+    → it.count % 8 ≡ n
+    → after_byte byte it
+      ≡ record it { tail = bit_or it.tail (shifted byte (8 * n)); count = (it.count + 1) % 2 ^ 64 }
+unfolding after_byte
+early byte n it is_early at =
+    let goes_on : eqb ((it.count + 1) % 2 ^ 64 % 8) 0 ≡ false = grind only (at, is_early) in
+    rw (goes_on, at) refl
+
+last : (byte : ℕ) (it : Sip)
+    → it.count % 8 ≡ 7
+    → after_byte byte it
+      ≡ round (bit_or it.tail (shifted byte 56)) (record it { tail = 0; count = (it.count + 1) % 2 ^ 64 })
+unfolding after_byte
+last byte it at =
+    let ends : eqb ((it.count + 1) % 2 ^ 64 % 8) 0 ≡ true = grind only at in
+    rw (ends, at) refl
+
+pub next_byte : (list : List ℕ) (at : ℕ) (it : Sip)
+    → at < length list
+    → after (drop at list) it ≡ after (drop (suc at) list) (after_byte (get_or list at 0) it)
+unfolding after
+next_byte list at it inside = ap (λ rest. after rest it) (drop-eq-get_or-cons list at 0 inside)
+
+back : (at : ℕ) → at + 8 - 8 ≡ at
+back at = omega
+
+mod _ (list : List ℕ) (at : ℕ) (it : Sip) (inside : at + 8 ≤ length list) (starts : it.count % 8 ≡ 0)
+    (nothing : it.tail ≡ 0) (is_byte : get_or list at 0 < 256) where
+  so_far : (n : ℕ) → Sip
+  so_far n = record it { tail = gathered list (at + 8) 8 n; count = (it.count + suc n) % 2 ^ 64 }
+
+  run : (n : ℕ) → n < 7 → after (drop at list) it ≡ after (drop (at + suc n) list) (so_far n)
+  unfolding so_far
+  run zero _ =
+      let byte = get_or list at 0 in
+      let whole : shifted byte 0 ≡ byte = omega only is_byte in
+      let same : bit_or it.tail (shifted byte 0) ≡ get_or list (at + 8 - 8) 0 =
+        (λ i. bit_or (nothing i) (whole i)) ∙ zero-bit_or byte
+        ∙ ap (λ index. get_or list index 0) (sym (back at)) in
+      let next : suc at ≡ at + 1 = omega only in
+      next_byte list at it (omega only inside)
+      ∙ (λ i. after (drop (next i) list) (early byte 0 it omega starts i))
+      ∙ ap (λ tail. after (drop (at + 1) list) (record it { tail = tail; count = (it.count + 1) % 2 ^ 64 })) same
+  run (suc n) is_early =
+      let now = so_far n in
+      let place = at + suc n in
+      let byte = get_or list place 0 in
+      let where_now : now.count % 8 ≡ suc n = omega only (starts, is_early) in
+      let index : place ≡ at + 8 - (8 - suc n) = omega only is_early in
+      let next : suc place ≡ at + suc (suc n) = omega only in
+      let count : (now.count + 1) % 2 ^ 64 ≡ (it.count + suc (suc n)) % 2 ^ 64 = omega only in
+      run n (omega only is_early)
+      ∙ next_byte list place now (omega only (inside, is_early))
+      ∙ ap (after (drop (suc place) list)) (early byte (suc n) now is_early where_now)
+      ∙ λ i. after (drop (next i) list) (record it {
+        tail = bit_or now.tail (shifted (get_or list (index i) 0) (8 * suc n));
+        count = count i;
+      })
+
+  -- As the code takes in a whole word.
+  pub eight_bytes : after (drop at list) it
+      ≡ after (drop (at + 8) list)
+          (round (read_u64 list (at + 8)) (record it { tail = 0; count = (it.count + 8) % 2 ^ 64 }))
+  unfolding so_far read_u64
+  eight_bytes =
+      let now = so_far 6 in
+      let place = at + 7 in
+      let where_now : now.count % 8 ≡ 7 = omega only starts in
+      let index : place ≡ at + 8 - (8 - 7) = omega only in
+      let next : suc place ≡ at + 8 = omega only in
+      let count : (now.count + 1) % 2 ^ 64 ≡ (it.count + 8) % 2 ^ 64 = omega only in
+      run 6 omega
+      ∙ next_byte list place now (omega only inside)
+      ∙ ap (after (drop (suc place) list)) (last (get_or list place 0) now where_now)
+      ∙ λ i. after (drop (next i) list) (round (bit_or now.tail (shifted (get_or list (index i) 0) 56))
+          (record it { tail = 0; count = count i }))
+
+pub one_word : (list : List ℕ) (at word : ℕ) (it now : Sip)
+    → at + 8 ≤ length list
+    → it.count % 8 ≡ 0
+    → it.tail ≡ 0
+    → get_or list at 0 < 256
+    → word ≡ read_u64 list (at + 8)
+    → now ≡ round word it
+    → after (drop (at + 8) list) (record now { count = (now.count + 8) % 2 ^ 64 }) ≡ after (drop at list) it
+unfolding round
+one_word list at word it now inside starts nothing is_byte is_word is_now =
+    let read = read_u64 list (at + 8) in
+    ap (λ (now : Sip). after (drop (at + 8) list) (record now { count = (now.count + 8) % 2 ^ 64 }))
+      (is_now ∙ ap (λ word. round word it) is_word)
+    ∙ (λ i. after (drop (at + 8) list)
+        (record (round read it) { tail = nothing i; count = (it.count + 8) % 2 ^ 64 }))
+    ∙ sym (eight_bytes list at it inside starts nothing is_byte)

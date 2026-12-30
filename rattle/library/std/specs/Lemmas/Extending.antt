@@ -91,7 +91,7 @@ set_extended {cmp = cmp} order sought =
 
 -- ---- Hashed maps and sets
 
-mod _ {K : Type 0} (eq : K → K → Bool) (hash : K → ℕ → Type 0) where
+mod _ {S K : Type 0} (eq : K → K → Bool) (hash : S → K → ℕ → Type 0) where
   pub hash_map_extended : {V : Type 0} → IsFunction hash
       → (sought : K) (before : hashed.Map K V) (xs : List (K × V)) (after : hashed.Map K V)
       → Takes (AlwaysTakes λ start item end. IsFunction hash → hashed.Inserts eq hash item start end) before xs after

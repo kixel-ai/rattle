@@ -182,6 +182,23 @@ struct Check<'a> {
 }
 
 impl Check<'_> {
+    /// A definition whose declared type ends in `Type` is itself a type former. Its withheld
+    /// body can determine whether the carrier is opaque, so the structural check must stop.
+    /// Value and proof definitions have a different codomain, and their bodies cannot change
+    /// the carrier represented by the declared type. Walking that type still checks any opaque
+    /// parameters it exposes.
+    fn is_type_form(&self, mut t: TmId) -> Option<bool> {
+        let ts = self.g.terms();
+        loop {
+            match ts.get(t) {
+                Tm::Pi(_, _, body) | Tm::The(_, body) => t = body,
+                Tm::Let(_, _, _, body) => t = body,
+                Tm::Type(_) => return Some(true),
+                _ => return Some(false),
+            }
+        }
+    }
+
     fn fields(&self, todo: &mut Vec<Node>, fields: Fields) {
         todo.extend(
             (0..fields.len()).map(|i| (self.g.terms().field(fields, i).1, Scope::default())),
@@ -382,7 +399,11 @@ impl Check<'_> {
                     match d.body {
                         DefBody::Checked(body) => todo.push((body, Scope::default())),
                         DefBody::Sealed => todo.push((d.ty, Scope::default())),
-                        DefBody::Withheld => return None,
+                        // A withheld type former is genuinely unknown. For a value or proof,
+                        // its declared type is enough to establish the carrier and avoids
+                        // treating an unavailable proof body as part of the value.
+                        DefBody::Withheld if self.is_type_form(d.ty)? => return None,
+                        DefBody::Withheld => todo.push((d.ty, Scope::default())),
                         DefBody::Assumed | DefBody::Symbol(_) => {}
                     }
                 }

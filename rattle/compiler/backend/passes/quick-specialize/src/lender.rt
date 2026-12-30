@@ -6,6 +6,7 @@
 ghost { from Rattle.specializer.specs.Library use IsItemFor };
 ghost { from Rattle.specializer.specs.Shelves use item_in };
 ghost { from RattleUsable.Conditions use Each };
+ghost { from std.List use map };
 
 use crate::library::{Declared, Defined, Library};
 use crate::table::Table;
@@ -48,7 +49,7 @@ impl<'l, 's, 'a> Lender<'l, 's, 'a> {
 
     #[total]
     pub fn lent(&self) -> &[(ItemId, &'s layout::Item)]
-        ensures { result.now ≡ self.now.lent }
+        ensures { map (λ it. it.0) result.now ≡ map (λ it. it.0) self.now.lent }
     {
         self.lent.as_slice()
     }

@@ -36,6 +36,7 @@ from Rattle.codegen.types use unit-Named as Named
 from Rattle.link.specs.Link use definitions_of, local_ids
 from Rattle.mir.specs.Bodies use body_of
 from Rattle.mir.specs.Items use function_of
+from Rattle.mir.specs.Meaning use term_of
 from Rattle.mir.specs.Types.Items.ItemDeclaration use Declaration
 from Rattle.mir.specs.Types.Items.ItemFunction use Function as Written-Function
 from Rattle.object.specs.Object use Definition, Object
@@ -77,6 +78,8 @@ from RattleLanguage.Options use any, is_some
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Declarations
+from RattleLemmas.Options use IfSome
+from RattleLemmas.Proofs.Options use IfSome_weaken
 from RattleLemmas.Proofs.Tests use and_of_both
 from RattleLists.Members use gathers, in_map
 from RattleLists.Tests use among, is_among
@@ -88,7 +91,7 @@ from RattleTables.Requests use Needs
 from RattleTables.Table use IsIn, function_item, gather, impl_item, startup_item, type_item
 from native.Bool use eqb
 from std.Bool use Bool, false, true, ◌&&◌
-from std.List use List, [], ◌++◌, ◌∷◌
+from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -115,9 +118,8 @@ linked_in scene = with_functions (source scene) (only_kept scene.keeps (new scen
 
 abbrev pub AreChecked : (scene : Scene) → Startup (linked_in scene) scene.whole → Type 0
 AreChecked scene startup =
-    (id : ℕ) (it : CopyPart (linked_in scene) scene.whole startup.copies id)
-    → startup.part_at id ≡ some it
-    → IsCheckedCopy IsDescribed (copies_in (versions scene)) it
+    (id : ℕ) → IfSome (startup.part_at id)
+      (IsCheckedCopy IsDescribed (copies_in (versions scene)))
 
 mod _ (scene : Scene)
     (has_origins : HasEach (HasPlainOrigin scene.limits) scene.origins scene.whole)
@@ -584,13 +586,11 @@ mod _ (scene : Scene)
             ((part_at other).it.pointee (still_exists other keeps exists) whole).0;
       }
 
-  copy_fits : (id : ℕ) (it : CopyPart program scene.whole startup.copies id)
-      → startup.part_at id ≡ some it
-      → ((target : Target) → IsIn target (targets_of it.written) → IsKnown choices.tables target)
+  copy_fits : (id : ℕ) → IfSome (startup.part_at id) (λ it.
+      ((target : Target) → IsIn target (targets_of it.written) → IsKnown choices.tables target)
         × ¬ ((part_at id).it.part.chosen.has_recipe ≡ true)
-        × ((own : Named Declaration) → IsIn own declarations → ¬ (own.id ≡ id))
-  copy_fits id it found =
-      let checked = are_checked id it found in
+        × ((own : Named Declaration) → IsIn own declarations → ¬ (own.id ≡ id)))
+  copy_fits id = IfSome_weaken (startup.part_at id) (are_checked id) (λ it checked.
       let copy = checked.copy in
       let fits = scene.fit.each_copy.each copy checked.is_listed in
       let pointed = pointed_in (body_of copy.item.body) in
@@ -603,10 +603,11 @@ mod _ (scene : Scene)
       (recipe_is_closed choices.tables checked.fits.names
           (λ term listed.
             has_recipe_of term (fits.heads.each term (rw (same_generics copy.item) listed))
-              λ head is_head.
+              λ id is_head.
                 let needed =
-                  inr (in_back head pointed _ (gathers head_of head _ term listed is_head)) in
-                and_of_both _ _ (fits.are_kept.each head needed) (fits.leads.each head needed))
+                  inr (in_back id pointed _
+                    (gathers head_of id (map term_of copy.item.generics.terms) term listed is_head)) in
+                and_of_both _ _ (fits.are_kept.each id needed) (fits.leads.each id needed))
           (λ own listed.
             let needed = inr (in_front own pointed _ listed) in
             ((part_at own).it.pointee
@@ -614,7 +615,7 @@ mod _ (scene : Scene)
               (fits.leads.each own needed)).1)
           λ own same.
             let is_copy : own ≡ copy.id = cc only same in rw is_copy (has_thunk, has_thunk),
-        λ has. is_absent id unused ((part_at id).it.exists has), unused.by_declarations.each)
+        λ has. is_absent id unused ((part_at id).it.exists has), unused.by_declarations.each))
 
   fills : (id : ℕ)
       → IsIn id startup.ids
@@ -622,7 +623,7 @@ mod _ (scene : Scene)
         × AlwaysFills program.declarations needs
   fills id listed =
       let (it, found) = value_in (startup.part_at id) (startup.has_each id listed) in
-      let values = (are_checked id it found).values in
+      let values = (rw found at (are_checked id)).values in
       (copy_needs it.generics, rw found, (values.environment,
         values.are_these program.declarations refl, and_of_both _ _ values.lack_none refl))
 

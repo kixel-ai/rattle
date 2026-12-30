@@ -13,14 +13,13 @@ from Rattle.codegen.specs.Internal.Copies use
 from Rattle.codegen.specs.Internal.Definitions use
     Adds, HasByteRoutines, HasEach, IsPartOf, WithRuntime
 from Rattle.codegen.specs.Internal.Index use Every, Indexes, declarations_of, functions_of
-from Rattle.codegen.specs.Internal.Parts use
-    CopyPart, HasDeclarations, OwnsData, Startup, no_startup
+from Rattle.codegen.specs.Internal.Parts use HasDeclarations, OwnsData, Startup, no_startup
 from Rattle.codegen.specs.Internal.Pieces use HasOrigin, IsLinked, UsesNone
 from Rattle.codegen.specs.Internal.Sides use Covers, CoversCrate, HasAllCode, IsNotedIn
 from Rattle.codegen.specs.Internal.SystemCalls use SuitsBody, SuitsOrigin, by_name
 from Rattle.codegen.specs.Lemmas.Closed use correct_is_closed
 from Rattle.codegen.specs.Lemmas.Closed.Lookups use all_code_of, code_for, found_is_in
-from Rattle.codegen.specs.Lemmas.Lists use from_joined, from_mapped, in_joined, not_some
+from Rattle.codegen.specs.Lemmas.Lists use from_joined, from_mapped, in_joined
 from Rattle.codegen.specs.Lemmas.Parts.Dropping use before_dropping
 from Rattle.codegen.specs.Lemmas.Parts.Items.Adding use in_part, part_of_prefix
 from Rattle.codegen.specs.Lemmas.Parts.Items.Functions use IsMain, is_main
@@ -63,6 +62,7 @@ from RattleInstances.Proofs.Calls.Trees use Foreign
 from RattleLanguage.Limits use CompilationConfig
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Lists use flat_map
+from RattleLemmas.Options use IfSome
 from RattleLinux.SystemCalls use linux_calls
 from RattleTables.Table use IsIn
 from std.Bool use Bool, false, true
@@ -160,9 +160,7 @@ mod _ (limits : CompilationConfig) (config : RuntimeConfig) (sides : Sides)
   runs_with :
       Closed.IsClosed the_program
       → (startup : Startup the_program compiled) (copies : List (Named Function))
-      → ((id : ℕ) (it : CopyPart the_program compiled startup.copies id)
-          → startup.part_at id ≡ some it
-          → IsCheckedCopy (IsPresent sides) copies it)
+      → ((id : ℕ) → IfSome (startup.part_at id) (IsCheckedCopy (IsPresent sides) copies))
       → Every
           (λ (origin : Origin). Every (IsOffered sides startup.copies) origin.used)
           sides.origins.now
@@ -218,7 +216,7 @@ mod _ (limits : CompilationConfig) (config : RuntimeConfig) (sides : Sides)
       → Closed.IsClosed the_program
       → IsExecutableOf source (file_of bytes)
   is_executable no_copies use_none is_direct closed = with_no_instances source (file_of bytes) (
-      runs_with closed no_startup [] (λ _ _ never. absurd (not_some never))
+      runs_with closed no_startup [] (λ _. tt)
         (record {
           each = λ origin listed. record {
             each = λ _ never. absurd (rw (use_none.each origin listed) at never);

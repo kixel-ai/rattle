@@ -64,15 +64,15 @@ root = record {
   not_nan_div-result = λ known.
       let start = known.at-not_nan_mul-discriminant in
       subst (λ r. NotNan (with_root start r)) (sym (root_is known))
-        (quotient (coefficients start) (not_negative known.at-not_nan_sub-result) known.ranges.a.0);
+        (quotient (coefficients start) (not_negative known) known.ranges.a.0);
   returns = λ known.
       let start = known.at-not_nan_mul-discriminant in
       ap (λ r. some (with_root start r)) (root_is known)
-      ∙ ap (by_sign start) (sym (not_negative known.at-not_nan_sub-result));
+      ∙ ap (by_sign start) (sym (not_negative known));
   returns-clause-not_nan = λ known.
       let start = known.at-not_nan_mul-discriminant in
       ap (λ r. is_nan (with_root start r)) (root_is known)
-      ∙ is_false _ (quotient (coefficients start) (not_negative known.at-not_nan_sub-result) known.ranges.a.0);
+      ∙ is_false _ (quotient (coefficients start) (not_negative known) known.ranges.a.0);
 }
 
 pub root_or_nan {𝓁} : root_or_nan-needs {𝓁}

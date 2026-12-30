@@ -26,7 +26,7 @@ from Rattle.std.crate.proofs.System.Io.Steps {𝓁} use
     AtMost, IoResult, IsFilled, an_isize, as_result, file_is, is_false, may_rest, signed_decodes
 from Rattle.std.crate.proofs.System.Io.Transfers {𝓁} use is_answer
 from Rattle.std.crate.proofs.System.Vectored.Calls {𝓁} use WasRead, a_call
-from Rattle.std.crate.proofs.System.Vectored.Filling {𝓁} use as_rooms
+from Rattle.std.crate.proofs.System.Vectored.Filling {𝓁} use as_rooms, sizes_seen
 from Rattle.std.crate.proofs.System.Vectored.Header {𝓁} use
     Header, as_header, has_places, lends_flags, lends_room, lends_size, words_for
 from Rattle.std.crate.proofs.System.Vectored.Lists {𝓁} use both_parts, length_taken, takes_all
@@ -47,8 +47,10 @@ from RattleAssertions.Shares use whole
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
 from RattleDenotation.Platform use Exchange
 from RattleDescriptions.Function {𝓁} use FunctionContract, callee_at, partial_offer
+from RattleDescriptions.Io.Sessions use OwnStep
 from RattleDescriptions.Linking.HostFacts {𝓁} use SupportsSystemCalls, makes_system_call
 from RattleDescriptions.Use {𝓁} use Basics, IsOffered, of_the_host, partial_only
+from RattleGenerated.PreState use old_only
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Syntax use Ty, u8
@@ -306,7 +308,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           is_field ← obtain "field" itself
           rewriting_latest refl is_field
           let are_few : length models ≤ 1024 =
-              omega only (asked.2, length-map models (decode_mutable z.0))
+              omega only (asked.2, length-map (as_rooms z.0 models) old_only,
+                length-map models (decode_mutable z.0))
           let is_count : slice_length v ≡ length (take 1024 models) =
               omega only (are_few, is.0.1, length_taken 1024 models)
           rewriting_latest refl (ap a_usize is_count)
@@ -596,7 +599,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           is_field ← obtain "field" itself
           rewriting_latest refl is_field
           let are_few : length models ≤ 1024 =
-              omega only (asked.2, length-map models (decode_mutable z.0))
+              omega only (asked.2, length-map (as_rooms z.0 models) old_only,
+                length-map models (decode_mutable z.0))
           let is_count : slice_length v ≡ length (take 1024 models) =
               omega only (are_few, is.0.1, length_taken 1024 models)
           rewriting_latest refl (ap a_usize is_count)
@@ -725,7 +729,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   λ sent received answer old was.
                     may_own x.1 (a.ghost.1).1
                       (Receives socket (sizes (as_rooms z.0 models)) size room flags (a.ghost.1).1)
-                      (λ it holds. z.1.0.1 it (record { lower = holds })) _
+                      (λ it holds.
+                        z.1.0.1 it (record {
+                          lower =
+                              subst
+                                (λ rooms.
+                                  OwnStep (Receives socket rooms size room flags (a.ghost.1).1) it)
+                                (sizes_seen (as_rooms z.0 models)) holds;
+                        }))
+                      _
                       (with_all z.0 models are_few
                         (it_reads 1024 head z.0 m sent received answer old (a.ghost.1).1 was)))
           r ← obtain "after" itself

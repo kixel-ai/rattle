@@ -8,7 +8,9 @@ from Rattle.std.crate.proofs.System.Vectored.Lists {𝓁} use first_joined, take
 from Rattle.std.crate.proofs.System.Vectored.Opening {𝓁} use buffers_at, later, refilled, room_size
 from Rattle.std.specs.System.Io use joined
 from Rattle.std.specs.Lemmas.Io use length_joined
-from Rattle.std.specs.System.Vectored use AreSame, Room, contents, decode_mutable, sizes
+from Rattle.std.specs.System.Vectored use
+    AreSame, Room, contents, decode_mutable, sizes, sizes_before
+from RattleGenerated.PreState use old_only
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Value use Pointer
 from RattleOwnership.Ends use Ends
@@ -17,7 +19,7 @@ from RattleOwnership.References use as_long_as, mut_name, mut_now, numbers_of
 from RattleSep.State.Buffers {𝓁} use AllFit
 from RattleSpecs.SystemCalls use HasUsed
 from RattleTypes.Slice.Buffers {𝓁} use after_filling, byte_models, filled_start
-from native.List use drop, get_or, length, take
+from native.List use drop, get_or, length, map-take, take
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -46,6 +48,16 @@ pub as_many : (rear models : List Model) (old : ℕ → Bytes) (received : List 
     → length (refilled models old received ++ rear) ≡ length (models ++ rear)
 as_many _ [] _ _ = refl
 as_many rear (_ ∷ rest) old received = ap suc (as_many rear rest (later old) (drop 1 received))
+
+-- A clause about the moment before a call sees the same sizes.
+pub sizes_seen : (rooms : List Room) → sizes rooms ≡ sizes_before (map old_only rooms)
+sizes_seen [] = refl
+sizes_seen (it ∷ rest) = ap (length it.old ∷◌) (sizes_seen rest)
+
+pub first_sizes_seen : (most : ℕ) (rooms : List Room)
+    → sizes (take most rooms) ≡ sizes_before (take most (map old_only rooms))
+first_sizes_seen most rooms =
+    sizes_seen (take most rooms) ∙ ap sizes_before (map-take old_only most rooms)
 
 abbrev pub held_by : List Model → List (List ℕ)
 held_by = map λ m. numbers_of (mut_now m)

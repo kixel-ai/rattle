@@ -28,7 +28,7 @@ use base::ItemId;
 use limits::{MAX_PARALLEL_ROUNDS, TYPES_PER_TASK};
 use parallel::{Cut, cuts};
 use pool::Pool;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use types::{Contents, Head, Item, Items, Table, Ty};
 
 #[derive(Drop)]
@@ -316,8 +316,8 @@ fn settle(definitions: &Definitions, earlier: &FactTable<'_>, cut: Cut) -> Vec<F
     lowered.into_all()
 }
 
-/// A type's answers follow from those of the types that it or its witnesses' impls name, so it skips its
-/// turn unless one of them has changed since its last.
+/// A type's answers follow from those of the types that it or its witnesses' impls name, or the impls that
+/// those name in turn. So it skips its turn unless one of them has changed since its last.
 #[derive(Drop)]
 struct Turns {
     taken: usize,
@@ -342,15 +342,21 @@ impl Turns {
             return true;
         }
         let last = self.taken - self.in_a_pass;
-        for index in 0..table.len() {
-            if let Head::Impl(id) = table.head_at(Ty::from_index(index))
-                && let Some(witness) = items.find(id)
-                && self.names_changed(witness.table(), last)
-            {
+        let (mut pending, mut seen) = (vec![table], HashSet::new());
+        while let Some(next) = pending.pop() {
+            if self.names_changed(next, last) {
                 return true;
             }
+            for index in 0..next.len() {
+                if let Head::Impl(id) = next.head_at(Ty::from_index(index))
+                    && seen.insert(id)
+                    && let Some(witness) = items.find(id)
+                {
+                    pending.push(witness.table());
+                }
+            }
         }
-        self.names_changed(table, last)
+        false
     }
 
     fn names_changed(&self, table: &Table, last: usize) -> bool {

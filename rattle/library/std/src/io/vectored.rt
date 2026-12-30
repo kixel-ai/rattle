@@ -116,7 +116,7 @@ pub fn read_vectored(file: u32, buffers: &mut [IoSliceMut<'_>]) -> result::Resul
     ensures at_most { (count : ℕ) → result ≡ Ok count → count ≤ length (specs.vectored.contents buffers.old) }
     panics_only_if { ⊥ }
 
-    always io { specs.io.Own (specs.io.ReadsList file (specs.vectored.sizes (take 1024 buffers.old)) io.old) io.log }
+    always io { specs.io.Own (specs.io.ReadsList file (specs.vectored.sizes_before (take 1024 buffers.old)) io.old) io.log }
     ensures io {
         (it : specs.io.ReadsList file (specs.vectored.sizes (take 1024 buffers.old)) io.old io.new)
         × specs.vectored.StartWith buffers.new it.call
@@ -157,7 +157,7 @@ pub fn read_vectored_at(
     ensures at_most { (count : ℕ) → result ≡ Ok count → count ≤ length (specs.vectored.contents buffers.old) }
     panics_only_if { ⊥ }
 
-    always io { specs.io.Own (specs.io.Scatters "preadv" file [ offset ] (specs.vectored.sizes (take 1024 buffers.old)) io.old) io.log }
+    always io { specs.io.Own (specs.io.Scatters "preadv" file [ offset ] (specs.vectored.sizes_before (take 1024 buffers.old)) io.old) io.log }
     ensures io {
         (it : specs.io.Scatters "preadv" file [ offset ] (specs.vectored.sizes (take 1024 buffers.old)) io.old io.new)
         × specs.vectored.StartWith buffers.new it.call
@@ -204,7 +204,7 @@ pub fn read_vectored_with(
     ensures at_most { (count : ℕ) → result ≡ Ok count → count ≤ length (specs.vectored.contents buffers.old) }
     panics_only_if { ⊥ }
 
-    always io { specs.io.Own (specs.io.Scatters "preadv2" file [ offset, 0, flags ] (specs.vectored.sizes (take 1024 buffers.old)) io.old) io.log }
+    always io { specs.io.Own (specs.io.Scatters "preadv2" file [ offset, 0, flags ] (specs.vectored.sizes_before (take 1024 buffers.old)) io.old) io.log }
     ensures io {
         (it : specs.io.Scatters "preadv2" file [ offset, 0, flags ] (specs.vectored.sizes (take 1024 buffers.old)) io.old io.new)
         × specs.vectored.StartWith buffers.new it.call

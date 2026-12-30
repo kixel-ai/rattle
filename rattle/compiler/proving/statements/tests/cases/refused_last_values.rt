@@ -513,3 +513,140 @@ fn f(out: &mut Out<'_>)
     requires { out.old.used < 5 }
 {
 }
+
+// ---- A type with only a pointer may say that it holds one, and what it shows then: no field `new`
+
+ghost { from RattleOwnership.Formula use ftrue };
+ghost { from RattleOwnership.References use MutValue };
+ghost { from std.List use [], map };
+ghost { from std.Option use none };
+
+use core::marker::{Owns, PhantomData};
+
+pub struct Room<'a> { start: *const PhantomData<&'a mut u8> }
+
+unsafe impl<'a> Owns for Room<'a> {
+    ghost Value = { MutValue ℕ };
+    ghost decode = { λ _ _. record { old = 0; new = 0 } };
+    ghost before = { old_only };
+    ghost definition = { record { owned = λ _ _. ftrue; lent = λ _ _ _. ftrue; pinned = none } };
+}
+
+pub fn f(x: Room<'_>)
+    requires { x.new ≡ 5 }
+{
+}
+
+// ---- Nor does a list of them show one: no field `new`
+
+ghost { from RattleOwnership.Formula use ftrue };
+ghost { from RattleOwnership.References use MutValue };
+ghost { from std.List use [], map };
+ghost { from std.Option use none };
+
+use core::marker::{Owns, PhantomData};
+
+pub struct Room<'a> { start: *const PhantomData<&'a mut u8> }
+
+unsafe impl<'a> Owns for Room<'a> {
+    ghost Value = { MutValue ℕ };
+    ghost decode = { λ _ _. record { old = 0; new = 0 } };
+    ghost before = { old_only };
+    ghost definition = { record { owned = λ _ _. ftrue; lent = λ _ _ _. ftrue; pinned = none } };
+}
+
+pub fn f(all: &mut [Room<'_>])
+    requires { map (λ it. it.new) all.old ≡ [] }
+{
+}
+
+// ---- An impl may give one to a field two structs deep: no field `new`
+
+pub trait Source { type Item; }
+
+pub struct One;
+
+impl Source for One { type Item = &'static mut u8; }
+
+pub struct Peeking<I: Source> { pub held: I::Item }
+
+pub struct Outer { pub inner: Peeking<One> }
+
+pub fn f(x: Outer)
+    requires { x.inner.held.new ≡ 5 }
+{
+}
+
+// ---- That may be a slice: no field `new`
+
+pub trait Source { type Item; }
+
+pub struct Bytes;
+
+impl Source for Bytes { type Item = &'static mut [u8]; }
+
+pub struct Peeking<I: Source> { pub held: I::Item }
+
+pub struct Outer { pub inner: Peeking<Bytes> }
+
+pub fn f(x: Outer)
+    requires { x.inner.held.new ≡ [] }
+{
+}
+
+// ---- Or a struct that holds one, of which it shows nothing: MayHoldMut
+
+pub trait Source { type Item; }
+
+pub struct Pair<'a> { pub room: &'a mut u8, pub used: u8 }
+
+pub struct Pairs;
+
+impl Source for Pairs { type Item = Pair<'static>; }
+
+pub struct Peeking<I: Source> { pub held: I::Item }
+
+pub struct Outer { pub inner: Peeking<Pairs> }
+
+pub fn f(x: Outer)
+    requires { x.inner.held.room.new ≡ 5 }
+{
+}
+
+// ---- Nor does it show what another impl gives: MayHoldMut
+
+pub trait Source { type Item; }
+
+pub struct Bytes;
+
+impl Source for Bytes { type Item = &'static mut [u8]; }
+
+pub struct Peeking<I: Source> { pub held: I::Item }
+
+pub struct Peeks;
+
+impl Source for Peeks { type Item = Peeking<Bytes>; }
+
+pub struct Outer { pub inner: Peeking<Peeks> }
+
+pub fn f(x: Outer)
+    requires { x.inner.held.held.new ≡ [] }
+{
+}
+
+// ---- What an impl gives with no reference in it is as it is: accepted
+
+pub trait Source { type Item; }
+
+pub struct Numbers;
+
+impl Source for Numbers { type Item = u8; }
+
+pub struct Peeking<I: Source> { pub held: I::Item }
+
+pub struct Outer { pub inner: Peeking<Numbers> }
+
+pub fn f(x: Outer, y: Outer)
+    requires { (x ≡ y) × (x.inner.held ≡ 5) }
+{
+}

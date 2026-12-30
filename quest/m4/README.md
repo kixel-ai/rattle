@@ -10,4 +10,4 @@ Non-goals: adding unmodeled `volatile` (`read_volatile`/`write_volatile`), gener
 
 ## Plan
 
-Decided 2026-12-29 (orchestrator): ✅ land linear leveled guards and unconditional `Passes` in [PR #135](https://github.com/kixel-ai/rattle/pull/135), and stream `Display::fmt`/`Debug::fmt` without gathering a `String` in its own quest, [`stream-display-and-debug-into-writers.md`](/quest/m4/stream-display-and-debug-into-writers.md), since that needs a hand-proved erased writer (rejected: one PR for both; making `fmt` generic over the writer).
+Decided 2026-12-29 (orchestrator): ✅ land linear leveled guards and unconditional `Passes` in [PR #135](https://github.com/kixel-ai/rattle/pull/135), and stream `Display::fmt`/`Debug::fmt` without gathering a `String` as a follow-up, [#183](https://github.com/kixel-ai/rattle/issues/183), since that needs a hand-proved erased writer (rejected: one PR for both; making `fmt` generic over the writer).

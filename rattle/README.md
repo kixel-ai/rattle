@@ -37,6 +37,40 @@ bazel test //tests/runner/stack:stack_test    # run a crate's #[test] functions
 
 The first build checks the logic and standard library, which takes about 5 minutes on 12 cores. See [`tests/outside`](tests/outside) for how to use Rattle from your own Bazel module.
 
+### Developing with Nix
+
+From the repository root, run `nix develop` for Bazelisk (also available as
+`bazel`) and the Rust nightly pinned by [AnTT](../antt/rust-toolchain.toml).
+The shell includes LLVM tools and, on x86-64 Linux, the musl target, so you can
+skip the rustup setup below. It keeps the host C compiler on Linux and macOS.
+The [pre-push hook](../.githooks/pre-push) runs the gate tier with `nix develop`,
+so every host using the hook needs Nix with flakes enabled.
+
+On NixOS, use `rattle-fhs` for the Linux filesystem paths that bootstrap and
+Bazel's sandbox need. Run Quest on the host so it can start its systemd scopes.
+The build and proof tasks enter FHS automatically on NixOS, including when
+you run Quest outside the dev shell. Other Linux distributions and macOS run
+those commands directly.
+
+On NixOS, always run Bazel through `rattle-fhs`. A Bazel server started outside
+it keeps running there, and later commands reuse it. If you started one, run
+`bazel shutdown` first.
+
+```sh
+# From the repository root
+nix develop
+quest test --only bootstrap-static
+cd rattle
+rattle-fhs -- bazel build //library/core   # after building the compiler
+```
+
+For a single command without entering the dev shell, run
+`nix run .#fhs -- <cmd>` from the repository root, for example
+`nix run .#fhs -- bash -c 'cd rattle && bazel --version'`.
+With no arguments, `rattle-fhs` opens a shell. It keeps your Cargo configuration
+and mbx setup, reads the host's `/etc/bazel.bazelrc` when present, and uses
+Bazel's normal cache under `~/.cache/bazel`.
+
 ## Building without proofs
 
 `rattle build --unproved` skips all proofs, which is the fastest way to iterate. Rattle makes no guarantees for these builds, and even safe code can corrupt memory.
@@ -61,6 +95,10 @@ Bootstrapping the compiler takes four to six hours on 12 cores with 32 GiB of me
 
 This builds AnTT with Cargo, uses AnTT to build a first compiler, and then rebuilds the compiler with itself four times, checking that the last two builds match byte for byte. The result is in `build/rattle`. A healthy run can be silent for an hour, and it prints a harmless note that some functions aren't compiled. After editing the compiler or the logic, run `./bootstrap.sh build/rattle` to rebuild from your existing compiler in about 45 minutes. A compiler that is older than the source may [need an extra step](bootstrap/README.md#migrating-from-an-older-compiler).
 
+For local, unproved iteration after a compiler edit, run `./bootstrap.sh --dev` to build `build/rattle-dev` from the existing `build/rattle` seed. Don't run it beside another bootstrap in the same checkout, since they share generated sources. See [the development bootstrap report](docs/bootstrap-spike.md) for its cache and trust boundaries.
+
+On a trusted single-user host, set `RATTLE_COMPILER_CACHE` to an external directory to let `rattle-proofs` reuse a verified `build/rattle` from another worktree. The cache is strictly opt-in. `bootstrap.sh` publishes an entry only after stages 4 and 5 compare byte-for-byte, keyed by the AnTT, compiler, logic, and image inputs with a SHA-256 sidecar for corruption detection. Do not use a shared or untrusted cache, since this setting controls which local compiler binary is copied into the worktree.
+
 ## Testing
 
 The tests run unverified programs, so we recommend running them in a sandbox. These take about 90 and 45 minutes on 12 cores, and you should allow 32 GiB of memory and 100 GB of disk.
@@ -69,6 +107,14 @@ The tests run unverified programs, so we recommend running them in a sandbox. Th
 bazel test --define checked=off //...              # tests, and proofs of the logic, library and examples
 bazel test //compiler:proved //compiler:verdicts   # the compiler's own proofs
 ```
+
+Each proof step removes its temporary AnTT cache by default. To [recheck a verdict](bootstrap/recheck/README.md),
+build with `--//bazel:keep_proof_caches=true` from the start. After upgrading or switching back
+to the default, run `bazel clean` once to reclaim old `*.cache` directories under `bazel-bin`.
+A sandboxed step cannot see those old outputs to remove them.
+
+Keep Bazel's default output root under `~/.cache/bazel` so host cleanup can manage it.
+Avoid directing Bazel to a separate output root under `/tmp` for each checkout.
 
 The `rattle` executable checks these proofs itself, and it is not verified since it links AnTT and musl. You can [recheck the backend's proofs](bootstrap/recheck/README.md) with AnTT alone.
 

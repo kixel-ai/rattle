@@ -23,12 +23,12 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#92`): ✅ generalize `f64::rou
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/92
+- [#92](https://github.com/kixel-ai/rattle/issues/92)
 
 ## Related
 
 - [Generalize RattleFloats.Tracking to binary32 (f32)](/quest/m4/generalize-rattle-floats-tracking-binary32.md) - complementary `f32` proof tooling (no dependency)
-- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](/quest/m4/proved-stdlib-contracts-and-condvar-timeout.md) - sibling `m4` stdlib contract improvements
+- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](https://github.com/kixel-ai/rattle/pull/32) - sibling `m4` stdlib contract improvements
 
 ## Hosts
 

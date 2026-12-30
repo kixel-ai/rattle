@@ -2,7 +2,7 @@
 
 -- What a `RefCell<T>` and its guards mean.
 mod RefCell {𝓁} where
-from Prim.Native.Nat use suc, ℕ, ◌-◌
+from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Threads.AtomicWord use a_u32, word_type
 from Rattle.core.specs.Cells.Counting {𝓁} use fcounted, fpiece, halved_times
 from Rattle.core.specs.Objects.DynGuard {𝓁} use Guarding, a_counted_reader, guard_definition
@@ -25,7 +25,7 @@ from RattleOwnership.Values use IsPlace, field_pointer
 from RattleSpecs.Ambient {𝓁} use fkey
 from RattleSpecs.Threads {𝓁} use fthread_cell
 from native.Bool use leb
-from std.Bool use cond
+from std.Bool use cond, false
 from std.List use [], ◌∷◌
 from std.Option use none
 from std.Path use ◌≡◌
@@ -36,6 +36,16 @@ writing = 4294967295
 -- A flag from here on is 2^32 less the number of writers.
 abbrev pub max_writers : ℕ
 max_writers = 2147483648
+
+-- The highest flag that still counts readers. Both forms of try_borrow test this limit.
+abbrev pub max_readers : ℕ
+max_readers = max_writers - 1
+
+-- The check succeeds exactly when one more reader fits, including the last available slot.
+pub reader_room : (flag : ℕ)
+    → (leb max_readers flag ≡ false → flag + 1 ≤ max_readers)
+    × (flag + 1 ≤ max_readers → leb max_readers flag ≡ false)
+reader_room flag = (λ ok. grind, λ room. grind)
 
 -- How a cell was shared.
 pub record Sharing : Type 0 where

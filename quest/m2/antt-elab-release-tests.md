@@ -22,11 +22,11 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ reproduce, diagnose, and fix a
 - **Regression gate & verification:**
   - Add targeted release regression test filters (covering all four tests, including `a_limit_refuses_dear_work_for_a_blank_as_a_limit`) to `antt-tests` in [`quest.toml`](/quest.toml#L35) without bloating `phase = "fast"`.
   - Verify full `RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1' cargo test --release -p antt-elab --lib`, dev `cargo test -p antt-elab --lib`, and `python3 antt/tools/debug-only-places/places.py --check` all pass.
-  - Per `AGENTS.md`: if any non-test `antt-elab` code changes, rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` and verify `antt-tests`, `bootstrap-static`, `reference-check`, `rattle-library-proofs` (`library/core..std`), and `rattle-compiler-proofs` (`//compiler:proved`, `//compiler:verdicts`) pass on `x86_64-linux` with zero new axioms.
+  - Per `AGENTS.md`: if any non-test `antt-elab` code changes, rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` and verify `antt-tests`, `bootstrap-static`, `reference-check`, and `rattle-proofs` (`library/core..std`, `//compiler:proved`, `//compiler:verdicts`) pass on `x86_64-linux` with zero new axioms.
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/42
+- [#42](https://github.com/kixel-ai/rattle/issues/42)
 
 ## Hosts
 

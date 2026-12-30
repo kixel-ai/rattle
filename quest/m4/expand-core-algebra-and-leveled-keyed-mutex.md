@@ -32,8 +32,9 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ expand `core::algebra` with 
 ## Related
 
 - [Relax core::marker::Brand to support generic/lifetime args and per-call-site picks](/quest/m2/relax-brand-pick-apart-and-per-call-picks.md) - complementary ghost-state ergonomics
-- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](/quest/m4/proved-stdlib-contracts-and-condvar-timeout.md) - sibling `m4` stdlib contract additions
-- https://github.com/kixel-ai/rattle/pull/88 - `linear-leveled-locks-and-nonvacuous-fmt.md` (linear `LeveledMutexGuard`) and `opaque-contract-values-and-empty-enums.md` (`Opaque` carrier for plain `Cell`/`Mutex`)
+- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](https://github.com/kixel-ai/rattle/pull/32) - merged PR `#32` stdlib contract additions
+- [Make LeveledMutexGuard linear, fix Barrier wraparound, and harden Display/Debug contracts](/quest/m4/linear-leveled-locks-and-nonvacuous-fmt.md) - complementary linear `LeveledMutexGuard`
+- [Reject vacuous equality on opaque interior-mutable and identityless types](/quest/m2/opaque-contract-values.md) - complementary `Opaque` carrier for plain `Cell`/`Mutex`
 
 ## Hosts
 

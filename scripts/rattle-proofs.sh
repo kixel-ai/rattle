@@ -67,12 +67,19 @@ if [[ "$tier" != nightly ]] && resolve_merge_base && changed_output=$(collect_ch
         continue
         ;;
     esac
+    # Classify bootstrap/migration triggers independently so compiler/cli, lower, and
+    # core/intrinsics edits still fall through below to populate touched_compiler_pkgs
+    # and touched_library for PR-tier target selection.
     case "$f" in
       rattle/bootstrap.sh|rattle/bootstrap/*|rattle/reference/*|rattle/compiler/cli/*|rattle/compiler/lower/src/built_in.rt|rattle/compiler/lower/src/emitter*|rattle/library/core/src/intrinsics*)
         touched_bootstrap=1
         touched_compiler_or_logic=1
         touched_core_prover_or_logic=1
         touched_image_files=1
+        ;;
+    esac
+    case "$f" in
+      rattle/bootstrap.sh|rattle/bootstrap/*|rattle/reference/*)
         ;;
       rattle/bootstrap-dev.sh)
         # Dev driver only; exercise 1-stage dev build without forcing 5-stage.
@@ -141,7 +148,11 @@ if [[ "$tier" != nightly ]] && resolve_merge_base && changed_output=$(collect_ch
     esac
   done
 else
-  # Nightly or missing base ref: fail closed by treating everything as touched.
+  if [[ "$tier" != nightly && -n "${QUEST_LAND_BASE:-}" ]]; then
+    echo "error: QUEST_LAND_BASE ($QUEST_LAND_BASE) is set but merge base could not be resolved; refusing to guess candidate diff or seed" >&2
+    exit 1
+  fi
+  # Nightly or missing local base ref: fail closed by treating everything as touched.
   touched_bootstrap=1
   touched_compiler_or_logic=1
   touched_core_prover_or_logic=1
@@ -333,11 +344,14 @@ if [[ "$tier" == nightly || "$touched_bootstrap" -eq 1 ]]; then
   # target-tree cache hit (which would skip migration checks and reference-source changes).
   seed=""
   require_base_seed=0
-  [[ -n "${QUEST_LAND_BASE:-}" && -n "$diff_merge_base" ]] && require_base_seed=1
-  if [[ -n "$cache_root" ]] && seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" "$require_base_seed"); then
+  [[ -n "${QUEST_LAND_BASE:-}" ]] && require_base_seed=1
+  if [[ -n "$cache_root" && -n "$diff_merge_base" ]] && seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 1); then
     :
+  elif [[ "$require_base_seed" -eq 0 && -n "$cache_root" ]] && seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 0); then
+    [[ "$tier" != nightly ]] && echo "warning: merge-base seed unavailable locally; using latest verified cached seed $seed (queue gate enforces exact merge-base seed)" >&2
   elif [[ "$require_base_seed" -eq 0 && -x rattle/build/rattle ]]; then
     seed="$repo_root/rattle/build/rattle"
+    [[ "$tier" != nightly ]] && echo "warning: using local rattle/build/rattle as seed (may already be a post-change build; queue gate enforces exact merge-base seed)" >&2
   else
     echo "error: 5-stage bootstrap required ($tier, touched_bootstrap=$touched_bootstrap) but no verified pre-change seed found (cache=${cache_root:-<unset>}, merge_base=${diff_merge_base:-<none>})" >&2
     exit 1
@@ -407,6 +421,9 @@ else
     rattle_bazel_flag="--//bazel:rattle=//:development"
     compiler_mode="development (local exact rattle-dev)"
   else
+    # Non-migration 1-stage dev build: prefer the merge-base seed when cached, falling back to
+    # latest-seed.key so consecutive non-migration compiler batches are not blocked 45m behind
+    # nightly.yml's async cache refresh (migration batches enforce require_base_seed=1 above).
     dev_seed=""
     if [[ -n "$cache_root" ]] && dev_seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 0); then
       "$repo_root/rattle/bootstrap-dev.sh" "$dev_seed"
@@ -463,6 +480,9 @@ if [[ "$tier" == gate ]]; then
   fi
 elif [[ "$tier" == nightly ]]; then
   targets=("${full_gate_targets[@]}" //compiler:runs)
+elif [[ "$have_diff" -eq 0 ]]; then
+  # Missing base ref in pr tier: fail closed by proving the full gate target set.
+  targets=("${full_gate_targets[@]}")
 else
   # PR tier: prove affected targets only (batched quest-land gate proves the full suite).
   declare -A seen_target=()

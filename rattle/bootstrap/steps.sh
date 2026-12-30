@@ -383,6 +383,8 @@ find_verified_seed_in_cache() {
     if [ "$require_commit" = 1 ]; then
       return 1
     fi
+  elif [ "$require_commit" = 1 ]; then
+    return 1
   fi
   if [ -f "$cache_root/latest-seed.key" ] && [ ! -L "$cache_root/latest-seed.key" ]; then
     key=$(head -n 1 "$cache_root/latest-seed.key" | tr -d '\r\n')

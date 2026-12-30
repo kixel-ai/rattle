@@ -1,0 +1,13 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What the counter's contracts say of its ghost state.
+pub use Rattle.core.specs.Threads.Algebra.AuthAdd as auth_add
+from Rattle.core.specs.Threads.Algebra.AuthAdd use IsShare
+from Rattle.core.specs.Threads.Algebra.Parts use Owned
+from Rattle.tally.types use Tally
+pub from Rattle.std.specs use MayLock
+from std.Path use ◌≡◌
+
+abbrev pub IsShareOf : Tally → Owned → Type 0
+IsShareOf tally share = IsShare share × (tally.total.name ≡ share.name)

@@ -11,6 +11,17 @@ genrule(
     visibility = ["//visibility:public"],
 )
 
+# The unproved compiler for local experiments. The landing target above stays the default.
+genrule(
+    name = "development",
+    srcs = ["build/rattle-dev"],
+    outs = ["rattle-dev"],
+    cmd = "cp $< $@",
+    executable = True,
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)
+
 # A release's proof results. bazel/checked.bzl says when the rules take them.
 filegroup(
     name = "checked",

@@ -12,7 +12,7 @@ from Rattle.codegen.specs.Internal.Definitions use HasEach
 from Rattle.codegen.specs.Internal.Index use Every, has_id
 from Rattle.codegen.specs.Internal.Parts use CopyPart, Startup
 from Rattle.codegen.specs.Internal.Sides use has_tables
-from Rattle.codegen.specs.Lemmas.Lists use in_back, in_either, in_front, same_value
+from Rattle.codegen.specs.Lemmas.Lists use in_back, in_either, in_front, not_some, same_value
 from Rattle.codegen.specs.Types.CompareSides use Sides
 from Rattle.codegen.types use unit-Named as Named
 from Rattle.mir.specs.Items use function_of
@@ -40,7 +40,6 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations, compare_numbers, lookup
 from RattleLanguage.Value use Callee
-from RattleLemmas.Options use IfSome
 from RattleLists.Ends use is_empty
 from RattleLists.Members use gathers
 from RattleTables.Prepared use part_at
@@ -176,14 +175,15 @@ mod _ (program : Program) (is_x86 : program.declarations.target ≡ x86_64) {Fit
   record PartAt (id : ℕ) : Type 0 where
     pub part : Option (CopyPart program whole instances id)
     pub is_there : IsIn id ids → is_some part ≡ true
-    pub is_from : IfSome part (IsCheckedCopy Fits copies)
+    pub is_from :
+        (it : CopyPart program whole instances id) → part ≡ some it → IsCheckedCopy Fits copies it
 
   part_with :
-      (id : ℕ) (test : IsIn id ids ⊎ ¬ (IsIn id ids)) → membership id ids ≡ test → PartAt id
+      (id : ℕ) (test : IsIn id ids ⊎ ¬ (IsIn id ids)) → copy_at id ≡ copy_with id test → PartAt id
   part_with _ (inr nowhere) _ = record {
     part = none;
     is_there = λ listed. absurd (nowhere listed);
-    is_from = tt;
+    is_from = λ _ never. absurd (not_some never);
   }
   part_with id (inl listed) found =
       let it = has.each id listed in
@@ -205,26 +205,30 @@ mod _ (program : Program) (is_x86 : program.declarations.target ≡ x86_64) {Fit
             in_front it.copy.id _ (more callee) (
               gathers (λ own. declared_by callee (copy_at own)) it.copy.id ids id listed
                 (subst (IsIn it.copy.id)
-                  (sym (ap (declared_by callee) (ap (copy_with id) found)
-                    ∙ ap (if_for callee it) are_these))
+                  (sym (ap (declared_by callee) found ∙ ap (if_for callee it) are_these))
                   (since_so it.copy.id (compare_callees callee callee) refl)));
       } in
       record {
         part = some part;
         is_there = λ _. refl;
-        is_from = record {
-          copy = it.copy;
-          is_listed = it.is_listed;
-          is_this = refl;
-          fits = it.defines.fits;
-          values = recipe.values;
-        };
+        is_from = λ _ same.
+            subst (λ (own : CopyPart program whole instances id). IsCheckedCopy Fits copies own)
+              (same_value same)
+              (record {
+                copy = it.copy;
+                is_listed = it.is_listed;
+                is_this = refl;
+                fits = it.defines.fits;
+                values = recipe.values;
+              });
       }
 
   pub startup_of :
       (it : Startup program whole) × (it.ids ≡ ids)
       × AreListed copies it.copies
-      × ((id : ℕ) → IfSome (it.part_at id) (IsCheckedCopy Fits copies))
+      × ((id : ℕ) (part : CopyPart program whole it.copies id)
+          → it.part_at id ≡ some part
+          → IsCheckedCopy Fits copies part)
       × ((callee : Callee) (id : ℕ) → IsIn id (more callee) → IsIn id (it.copies callee))
   startup_of =
       let found = λ (id : ℕ). part_with id (membership id ids) refl in

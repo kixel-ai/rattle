@@ -182,21 +182,63 @@ struct Check<'a> {
 }
 
 impl Check<'_> {
-    /// A definition whose declared type ends in `Type` is itself a type former. Its withheld
-    /// body can determine whether the carrier is opaque, so the structural check must stop.
-    /// Value and proof definitions have a different codomain, and their bodies cannot change
-    /// the carrier represented by the declared type. Walking that type still checks any opaque
-    /// parameters it exposes.
-    fn is_type_form(&self, mut t: TmId) -> Option<bool> {
+    /// Whether a value of this type could hold a type. A withheld body can hide `Opaque` only
+    /// then: as a type former, or behind a field such as `source.Value`. The answer errs towards
+    /// yes. What a function takes is no part of its value, since its caller's arguments are in
+    /// the carrier too.
+    fn may_hold_type(&self, ty: TmId) -> Option<bool> {
         let ts = self.g.terms();
-        loop {
+        let (mut todo, mut seen) = (vec![ty], HashSet::new());
+        while let Some(t) = todo.pop() {
+            if !seen.insert(t) {
+                continue;
+            }
             match ts.get(t) {
-                Tm::Pi(_, _, body) | Tm::The(_, body) => t = body,
-                Tm::Let(_, _, _, body) => t = body,
                 Tm::Type(_) => return Some(true),
-                _ => return Some(false),
+                Tm::Pi(_, _, body) | Tm::The(_, body) => todo.push(body),
+                Tm::Let(_, _, value, body) => todo.extend([value, body]),
+                Tm::RecordTy(id, _) => {
+                    let fields = self.g.record(id)?.fields;
+                    todo.extend((0..fields.len()).map(|i| ts.field(fields, i).1));
+                }
+                Tm::DataTy(s, _) => {
+                    let data = self.g.data(s.data)?;
+                    for &i in &data.sorts.get(s.sort as usize)?.cons {
+                        let fields = data.cons.get(i as usize)?.fields;
+                        todo.extend((0..fields.len()).map(|i| ts.field(fields, i).1));
+                    }
+                }
+                Tm::Def(id, _) => {
+                    let d = self.g.def(id)?;
+                    todo.push(d.body.held().unwrap_or(d.ty));
+                }
+                Tm::App(..) => {
+                    let (mut head, mut arguments) = (t, Vec::new());
+                    while let Tm::App(f, a) = ts.get(head) {
+                        arguments.push(a);
+                        head = f;
+                    }
+                    arguments.reverse();
+                    // Each motive of an eliminator ends in a universe if it makes a type. The
+                    // types that it can make are in its methods.
+                    if let Tm::Elim(s, _) = ts.get(head) {
+                        let data = self.g.data(s.data)?;
+                        let motives = data.nparams()..data.nparams() + data.nsorts();
+                        let kept = arguments.iter().enumerate();
+                        todo.extend(kept.filter(|(i, _)| !motives.contains(i)).map(|(_, a)| *a));
+                    } else {
+                        todo.push(head);
+                        todo.extend(arguments);
+                    }
+                }
+                // The rest are faces, which are values of the same type.
+                Tm::ExtBody(family, _) | Tm::SubTy(family, _, _) => todo.push(family),
+                // The line of a coercion is the type of what it moves.
+                Tm::Coe(_, _, _, value) => todo.push(value),
+                _ => ts.each_child(t, &mut |child| todo.push(child)),
             }
         }
+        Some(false)
     }
 
     fn fields(&self, todo: &mut Vec<Node>, fields: Fields) {
@@ -399,10 +441,7 @@ impl Check<'_> {
                     match d.body {
                         DefBody::Checked(body) => todo.push((body, Scope::default())),
                         DefBody::Sealed => todo.push((d.ty, Scope::default())),
-                        // A withheld type former is genuinely unknown. For a value or proof,
-                        // its declared type is enough to establish the carrier and avoids
-                        // treating an unavailable proof body as part of the value.
-                        DefBody::Withheld if self.is_type_form(d.ty)? => return None,
+                        DefBody::Withheld if self.may_hold_type(d.ty)? => return None,
                         DefBody::Withheld => todo.push((d.ty, Scope::default())),
                         DefBody::Assumed | DefBody::Symbol(_) => {}
                     }
@@ -426,5 +465,97 @@ impl Check<'_> {
                 .filter_map(|(t, s)| s.binding.is_none().then_some(t)),
         );
         Some(false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use antt_elab::session::{CheckOptions, TEXT_MODULE, check_file_with};
+    use antt_terms::StackBudget;
+    use antt_terms::globals::PreparedItem;
+    use antt_terms::trust::TrustedAdmission;
+
+    /// The type of `NAME-type`, for a definition whose body isn't here.
+    const TYPES: &str = "\
+data Bool : Type 0 where
+  false : Bool
+  true : Bool
+
+record Source : Type 1 where
+  Value : Type 0
+
+record Holder : Type 1 where
+  source : Source
+
+data Some (A : Type 1) : Type 1 where
+  some : A → Some A
+
+abbrev Kind : Type 2
+Kind = Type 1
+
+abbrev Holds : Bool → Type 0
+Holds false = Bool
+Holds true = Bool → Bool
+
+record Proof (A : Type 0) : Type 0 where
+  value : A
+  is : Id _ value value
+
+abbrev former : Type 1
+former = Type 0
+abbrev family : Type 1
+family = Bool → Type 0
+abbrev alias : Type 2
+alias = Kind
+abbrev source : Type 1
+source = Source
+abbrev sources : Type 1
+sources = Bool → Holder
+abbrev payload : Type 1
+payload = Some Source
+
+abbrev boolean : Type 0
+boolean = Bool
+abbrev equation : Type 0
+equation = (b : Bool) → Id Bool b b
+abbrev polymorphic : Type 1
+polymorphic = (A : Type 0) → A → A
+abbrev predicate : Type 0
+predicate = (b : Bool) → Holds b
+abbrev proof : Type 0
+proof = Proof Bool
+";
+
+    #[test]
+    fn a_withheld_body_is_trusted_only_where_it_can_hold_no_type() {
+        let stack = StackBudget::UNLIMITED;
+        let checked = check_file_with(TYPES, CheckOptions::on(stack));
+        assert!(checked.accepted(), "PREMISE");
+        let mut g = checked.globals;
+        let hiding = ["former", "family", "alias", "source", "sources", "payload"];
+        let plain = ["boolean", "equation", "polymorphic", "predicate", "proof"];
+        for (name, expected) in (hiding.iter().map(|it| (it, None)))
+            .chain(plain.iter().map(|it| (it, Some(false))))
+        {
+            let ty = g.lookup(&format!("{TEXT_MODULE}.{name}")).expect("admitted");
+            let ty = g.def(ty).and_then(|d| d.body.held()).expect("held");
+            let held = g.prepare_withheld_definition(&format!("held-{name}"), &[], ty, &[]);
+            let (id, held) = (held.id(), PreparedItem::Def(held));
+            let checking = g.begin_checking(&[&held]);
+            (checking.worker(stack))
+                .admit_trusted(TrustedAdmission::granted_by_the_user(), held)
+                .expect("on trust");
+            g.finish_checking(checking);
+
+            let term = g.terms().add(Tm::Def(id, g.terms().level_args(&[])));
+            let mut check = Check {
+                g: &g,
+                clear: HashSet::new(),
+            };
+            let found =
+                check.contains_opaque((term, Scope::default()), &mut Bindings::default());
+            assert_eq!(found, expected, "{name}");
+        }
     }
 }

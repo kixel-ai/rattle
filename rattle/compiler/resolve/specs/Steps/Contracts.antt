@@ -3,7 +3,6 @@
 
 -- The contract of a machine whose tasks all promise the same: what they give is in the table.
 
-from Prim.Native.Nat use ℕ
 from Rattle.resolve.specs.Scopes use Continues, IsReady, items_of
 from Rattle.resolve.specs.Types.Scope use Scope
 from Rattle.resolve.specs.Types.ScopeResolving use Resolving
@@ -17,9 +16,8 @@ from Rattle.types.specs.Unify use Inference
 abbrev pub Holds : Type 0 → Type 1
 Holds X = Items → Table → X → Type 0
 
--- The scope facts used by Stays, and the inference when its borrow ends.
-abbrev pub borrows_of : Resolving → Items × ℕ × Inference
-borrows_of it = (items_of it.scope.new, it.scope.new.type_count, it.types.new)
+abbrev pub borrows_of : Resolving → Scope × Inference
+borrows_of it = (it.scope.new, it.types.new)
 
 mod _ {Task Frame Value : Type 0} (IsTask : Holds Task) (IsFrame : Holds Frame)
     (IsValue : Holds Value) where

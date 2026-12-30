@@ -57,7 +57,6 @@ from RattleLanguage.Options use is_some, only_if
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Declarations
 from RattleLemmas.Proofs.Tests use and_of_both
-from RattleLemmas.Options use IfSome
 from RattleLists.Members use in_map
 from RattleTables.Format use plain_kind
 from RattleTables.Proofs.Lists use value_in
@@ -211,15 +210,16 @@ mod _ (program : Program) (declared : ℕ → Signature) (declarations : List (N
             (needs_of_static program declarations whole lists is_kept is_defined)).tables
           id
           (function_at id).mentions)
-    (copies_fit : (id : ℕ)
-      → IfSome (startup.part_at id) (λ it. ((target : _)
+    (copies_fit : (id : ℕ) (it : CopyPart program whole startup.copies id)
+      → startup.part_at id ≡ some it
+      → ((target : _)
           → IsIn target (targets_of it.written)
           → IsKnown
               (choices_of program declared declarations whole function_at is_kept startup
                 (needs_of_static program declarations whole lists is_kept is_defined)).tables
               target)
         × ¬ ((function_at id).chosen.has_recipe ≡ true)
-        × ((own : Named Declaration) → IsIn own declarations → ¬ (own.id ≡ id))))
+        × ((own : Named Declaration) → IsIn own declarations → ¬ (own.id ≡ id)))
     (uses_fit : (id : ℕ) (it : Use)
       → IsIn it (function_at id).uses
       → CanUse program
@@ -420,7 +420,7 @@ mod _ (program : Program) (declared : ℕ → Signature) (declarations : List (N
         targets = targets_of it.written;
         is_defined = it.is_defined.is_defined;
         encodes = it.writes.is_written;
-        is_closed = (rw found at (copies_fit id)).0;
+        is_closed = (copies_fit id it found).0;
         is_right = λ executable same same_needs same_copies.
             let needs = (λ i. same_needs i (startup_item id)) ∙ has_needs in
             subst
@@ -559,7 +559,7 @@ mod _ (program : Program) (declared : ℕ → Signature) (declarations : List (N
   owner (startup_item id) _ any = elim (by_startup id any) [
     | inl has ↦
         let (it, found) = value_in (startup.part_at id) has in
-        let (_, is_no_function, is_new) = rw found at (copies_fit id) in
+        let (_, is_no_function, is_new) = copies_fit id it found in
         let lacks : (function_at id).chosen.has_recipe ≡ false = grind_qf only is_no_function in
         inr (rw lacks, is_new)
     | inr (it, has_id, _, _) ↦ inl (
@@ -617,7 +617,7 @@ mod _ (program : Program) (declared : ℕ → Signature) (declarations : List (N
     | inl (copy, is_copy) ↦
         absurd (
           not_new _ item.id (static_is_declared item is_in) refl
-            (rw is_copy at (copies_fit item.id)).2)
+            (copies_fit item.id copy is_copy).2)
     | inr missing ↦ rw missing (
         of_static_is item.id
         ∙ ap needs_if_any found

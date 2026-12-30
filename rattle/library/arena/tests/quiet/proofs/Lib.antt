@@ -7,7 +7,8 @@ pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 from Rattle.alloc.contracts {𝓁} use
     alloc-Global-Value, alloc-impl-Allocator-for-Global-members as global
 from Rattle.alloc.specs.Vec use by_allocator
-from Rattle.quiet.crate.needs {𝓁} use add-needs, shuffle-needs, grow_local-needs
+from Rattle.arena.contracts {𝓁} use Bump-Value
+from Rattle.quiet.crate.needs {𝓁} use add-needs, shuffle-needs, grow_local-needs, zeroed-needs
 from RattleDenotation.Operations use Builtin, on_world, plain
 from RattleDescriptions.Calls use ThisCall
 from RattleDescriptions.Mode {𝓁} use Effects, in_both, no_effects, panics_only_if
@@ -55,4 +56,12 @@ pub grow_local : grow_local-needs
 grow_local = record {
   try_reserve-allowed = λ _ operation _ both.
       (elim both.0 [ inl does ↦ absurd (is_quiet _ operation does) | inr never ↦ never ], tt);
+}
+
+pub zeroed : zeroed-needs
+zeroed = record {
+  try_new_zeroed_in-one-allowed = λ _ operation free both. grind_qf (both, is_quiet (RefValue Bump-Value) operation);
+  drop-value-allowed = λ _ operation free both. grind_qf (both, is_quiet (RefValue Bump-Value) operation);
+  deref-one-allowed = λ _ operation free both. grind_qf (both);
+  drop-one-allowed = λ _ operation free both. grind_qf (both, is_quiet (RefValue Bump-Value) operation);
 }

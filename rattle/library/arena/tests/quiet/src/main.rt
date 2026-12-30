@@ -20,7 +20,15 @@ fn shuffle(numbers: &mut Numbers<'_>, number: u8) -> u8
     if numbers.len() == 0 { 5 } else { *std::vec::at(numbers, 0) }
 }
 
-/// The same, except that it aborts if the arena is full.
+/// Nor does a zeroed box in the arena.
+fn zeroed(bump: &Bump) -> bool
+    spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+{
+    let Ok(one) = Box::<u64, &Bump>::try_new_zeroed_in(bump) else { return false };
+    *one == 0
+}
+
+/// The same as `shuffle`, except that it aborts if the arena is full.
 fn add(numbers: &mut Numbers<'_>, number: u8)
     ensures { numbers.new ≡ numbers.old ++ [ number ] }
     spec { λ run. limited_to (λ _ _ _. runs_out_of_heap) this-clauses run }
@@ -52,5 +60,6 @@ fn main() -> u8 {
 
     let first = shuffle(&mut numbers, 42);
     add(&mut numbers, 7);
+    if !zeroed(&*arena) { return 8; }
     first
 }

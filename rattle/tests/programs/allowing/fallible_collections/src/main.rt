@@ -6,10 +6,13 @@
 #![total]
 
 use alloc::collections::VecDeque as AllocDeque;
-use core::hash::FoldState;
-use std::alloc::Global;
-use std::collections::{HashMap, TryReserveError, VecDeque};
+use core::hash::{FoldState, SeededFoldState};
+use std::alloc::{AllocError, Global};
+use std::collections::hash_map::Entry;
+use std::collections::{HashMap, HashSet, TryReserveError, VecDeque};
+use std::hash::RandomState;
 use std::simd::Simd;
+use std::string::TryFromUtf8Error;
 use std::vec::Zeroable;
 
 fn refused(result: Result<(), TryReserveError>) -> bool {
@@ -74,6 +77,56 @@ fn hashed() -> bool {
         && HashMap::<u8, u8>::try_with_capacity(usize::MAX).is_err()
 }
 
+fn entered() -> bool {
+    let Ok(mut map) = HashMap::<u8, u8>::try_with_capacity(0) else { return false };
+    let Ok(Entry::Vacant(entry)) = map.try_entry(1) else { return false };
+    entry.insert(2);
+    let Ok(Entry::Occupied(entry)) = map.try_entry(1) else { return false };
+    if entry.remove() != 2 || !map.is_empty() {
+        return false;
+    }
+    let Ok(entry) = map.try_entry(1) else { return false };
+    *entry.or_insert(4) += 1;
+    let Ok(entry) = map.try_entry(1) else { return false };
+    *entry.and_modify(|value| *value = 6).or_insert_with(|| 0) == 6 && set()
+}
+
+fn set() -> bool {
+    let Ok(mut set) = HashSet::<u8>::try_with_capacity(1) else { return false };
+    set.try_insert(3) == Ok(true) && set.try_insert(3) == Ok(false) && set.contains(&3)
+        && set.try_reserve(9).is_ok() && refused(set.try_reserve(usize::MAX))
+        && HashSet::<u8>::try_with_capacity(usize::MAX).is_err()
+}
+
+/// Drawing the keys is a system call, so a caller with more leave has to.
+pub fn keyed(state: RandomState) -> bool {
+    let Ok(mut map) = HashMap::<u32, u8, _>::try_with_capacity_and_hasher(1, state.clone()) else { return false };
+    let Ok(entry) = map.try_entry(1) else { return false };
+    entry.or_default();
+    map.try_insert(2, 3) == Ok(None) && map.get(&2) == Some(&3) && map.contains_key(&1)
+}
+
+fn seeded() -> bool {
+    let Ok(mut map) = HashMap::<u32, u8, _>::try_with_capacity_and_hasher(1, SeededFoldState::new(5)) else {
+        return false;
+    };
+    map.try_insert(2, 3) == Ok(None) && map.get(&2) == Some(&3)
+}
+
+fn text() -> bool {
+    let Ok(mut made) = String::try_with_capacity(2) else { return false };
+    let Ok(copied) = String::try_from_utf8(b"text") else { return false };
+    if String::try_from_utf8(b"text") == Err(TryFromUtf8Error::Full(AllocError)) { return false; }
+    let Err(TryFromUtf8Error::Invalid(_)) = String::try_from_utf8(b"te\xff") else { return false };
+    made.try_push_str("text").is_ok() && made == copied && String::try_with_capacity(usize::MAX).is_err()
+}
+
+fn boxed() -> bool {
+    let Ok(one) = Box::<u64>::try_new_zeroed() else { return false };
+    let Ok(other) = Box::<u8, Global>::try_new_zeroed_in(Global) else { return false };
+    *one == 0 && *other == 0
+}
+
 fn zeros() -> bool {
     let Ok(values) = Vec::<u32>::try_zeroed(3) else { return false };
     let Ok(one) = Vec::<bool>::try_one_zeroed() else { return false };
@@ -103,7 +156,11 @@ fn main() -> u8
     if !ring() { return 3; }
     if !hashed() { return 4; }
     if !zeros() { return 5; }
-    if !wide_zeros() { return 6; }
-    if !sized() { return 7; }
+    if !entered() { return 6; }
+    if !text() { return 7; }
+    if !boxed() { return 8; }
+    if !seeded() { return 9; }
+    if !wide_zeros() { return 10; }
+    if !sized() { return 11; }
     0
 }

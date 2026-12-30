@@ -646,7 +646,7 @@ double-one = refl                                    -- read with `double` unfol
 - R4.14.2 **A mention** of `x` unfolds where the symbols assumed entail its guard.
   Elsewhere it is rigid: **two stuck mentions** are equal by their arguments, tactics match it by name, and it determines no implicit.
 - R4.14.3 **What a name on the line must be**: a definition above, declared in this module or one above it, or `unfoldable` and passed on so by each `pub from` line ✗ `unfolding-of-what-does-not-unfold-here`.
-  An axiom or plain `abbrev` is idle, with a note.
+  Nor an axiom ✗ `unfolding-of-an-axiom`, nor a plain `abbrev`, which unfolds already ✗ `unfolding-of-what-unfolds-anyway`.
   The guards, less those that another entails, sorted by name, are `ψ′`.
 - R4.14.4 **The body is read under the guards** `ψ′`, assumed before Γ; every lifted item and question binds their proofs first.
   The signature is read with nothing unfolded, and by its own text and marks alone: what the body holds does not move what it states, but for the levels of R4.9.2.

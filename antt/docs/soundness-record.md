@@ -369,7 +369,7 @@ Not counted: a fault of the formatter (it gave another program; cured Nov 13); t
 | C71 | Dec 6 | over parts a `pub` child with no part of its own (stopped by an error, a mount, or a lower step's module) counted as absent, so a plug-in dropped the refusal of a path into it and its other term passed, where a check from the texts answers otherwise; the rest of C42 | S | Dec 6 |
 | C72 | Dec 9 | after a library gains, loses or changes a mount while another mount lies on the way to its modules, a path that a fresh check refuses, or reads as another library's, keeps its yes in the cache | S | Dec 9 |
 | C73 | Dec 11 | a host's later module has its axioms held to the accepted list under the first module's name | N | Dec 11 |
-| C74 | Dec 11 | a host's later module can take a name below an imported library, and see its private items | N | Dec 29 (a host's module that begins with an imported library's name is refused) |
+| C74 | Dec 11 | a host's later module can take a name below an imported library, and see its private items | N | Dec 29 (a later module that begins with the name of another imported library is refused) |
 | C75 | Dec 11 | what a plug-in is told of a promised item whose body is refused turns on the order of threads, and so do its module's items | S | Dec 13: a stated contract of the call |
 | C76 | Dec 11 | the table of calls for read-back lists no read, so a respelled signature leaves a stale yes | S | Dec 11: gone with the old elaborator |
 | C77 | Dec 11 | an edit below that brings a function's kept clauses leaves a stale yes | S | Dec 11 |

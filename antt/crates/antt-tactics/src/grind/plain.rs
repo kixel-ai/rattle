@@ -30,10 +30,7 @@ pub fn is_plainly_a_proposition(tc: &mut Tc, (cx, goal): (Cx, Val), pieces: &[Pi
 /// Whether no proof of the goal holds a value that other text could compute with: each part is plainly a proposition, a stuck type
 /// that is applied, or a path that cannot be a loop.
 pub fn asks_for_no_value(tc: &mut Tc, (cx, goal): (Cx, Val), pieces: &[Piece]) -> bool {
-    // A neutral application, elimination or rigid family is data-bearing until
-    // the refiner proves that the goal is subsingleton.
-    antt_refiner::is_a_statement_at_sight(tc.m, cx, goal)
-        && Kit::of(tc, pieces).is_some_and(|kit| no_value(tc, &kit, cx, goal))
+    Kit::of(tc, pieces).is_some_and(|kit| no_value(tc, &kit, cx, goal))
 }
 
 pub fn a_proposition(tc: &mut Tc, kit: &Kit, cx: Cx, ty: Val) -> bool {
@@ -127,6 +124,8 @@ fn each_part(tc: &mut Tc, le: DataId, (cx, whole): (Cx, Val), is: Is) -> bool {
                     }
                 }
             }
+            View::App(..) | View::Elim(..) if is == Is::NoValue => {}
+            View::Rigid(.., args) if is == Is::NoValue && !args.is_empty() => {}
             _ => return false,
         }
     }

@@ -243,6 +243,11 @@ impl Assembly {
                 errors.push(Error::NoRule(it.location, String::from(TOO_LONG)));
                 continue;
             };
+            // A `Code` with no bytes is one that runs its reference.
+            if bytes.is_empty() {
+                errors.push(Error::NoRule(it.location, String::from(NO_BYTES)));
+                continue;
+            }
             if let Some(reference) = self.references.get(&it.id) {
                 let linked = if self.linked.contains(&it.id) {
                     bytes.to_vec()
@@ -337,6 +342,8 @@ fn bytes_name(function: &AsmFunction) -> String {
 
 const TOO_LONG: &str = "this function's machine code is too long for antt to compute its bytes
 each jump costs as much as the instructions before its label";
+
+const NO_BYTES: &str = "this function's machine code has no instructions";
 
 const HAS_CLAIMS: &str =
     "without `--processor` this function's body runs, so its `Claims` has to be `Unit`";

@@ -86,10 +86,33 @@ These are the common ones. [`rules.bzl`](../bazel/rules.bzl) and [`proofs.bzl`](
 ### Build flags, CLI commands, and tools
 
 - **Implicit targets & Bazel flags:** `--output_groups=code` compiles a `rattle_library` without proving. `NAME.dev` and `NAME.tests.dev` cache incremental trial state in `RATTLE_DEV_STATE` and forward extra flags such as `-- --only PREFIX --no-callees`. `--define checked=take` replays pre-checked logic/stdlib proof archives from `build/checked/` (`--define checked=record` generates them); `--//bazel:rattle=//target` swaps the compiler binary. [`bazel/limits.bzl`](../bazel/limits.bzl) exposes 17 `--//bazel:*` limit flags, [`bazel/choice.bzl`](../bazel/choice.bzl) defines swappable variant flags (`select` + `alias`), [`bazel/safety.bzl`](../bazel/safety.bzl) defines `provable_library` / `provable_binary` (auto-applying a `ghost.patch`), and `rattle_exports` / `rattle_join` embed Rattle libraries into C/Rust images ([FFI README](../compiler/backend/abi/ffi/README.md)).
-- **`rattle` CLI subcommands:** Beyond `build` (`--unproved`, `--incremental`, `--watch` with in-place ELF patching) and `expand`, `rattle` exposes 18 steps including `verdict --mir` (emit verified MIR for external backends or `//compiler/cli/verified`), `theorem --trial --only PREFIX --no-callees --records FILE`, `--notes` (print functions declined/unsimplified by O3), `--no-fallback`, `interpret MIR... --seed N` (add `--unreliable` to simulate IO and system call failures deterministically), and `shims` (type-checked Rust FFI glue). Independent verification uses `//compiler/cli/verified`, `//compiler/cli/listing`, `Guarantee.antt` (`refl` claim checks), and [`bootstrap/recheck/recheck.sh`](../bootstrap/recheck/README.md) (`KERNEL=both` runs AnTT's proved kernel).
+- **`rattle` CLI subcommands:** Beyond `build` (`--unproved`, `--incremental`, `--watch` with in-place ELF patching) and `expand`, `rattle` exposes 18 steps including `verdict --mir` (emit an authenticated `proved-mir` or `conditional-mir` file for external backends), `theorem --trial --only PREFIX --no-callees --records FILE`, `--notes` (print functions declined/unsimplified by O3), `--no-fallback`, `interpret MIR... --seed N` (add `--unreliable` to simulate IO and system call failures deterministically), and `shims` (type-checked Rust FFI glue). Independent verification uses `//compiler/cli/verified`, `//compiler/cli/listing`, `Guarantee.antt` (`refl` claim checks), and [`bootstrap/recheck/recheck.sh`](../bootstrap/recheck/README.md) (`KERNEL=both` runs AnTT's proved kernel).
+
 - `bazel build --//bazel:notes` passes `--notes` to `object`, `build` and `verdict`. The optimizer writes diagnostics to stderr, including for library crates.
 - **Tools in `rattle/tools/`:** [`stack-depth`](../tools/stack-depth/README.md) (`stack_test` verifies baseline call-graph stack bounds against `recursion.txt`), [`tracer`](../tools/tracer/README.md) (binary-patching multi-threaded critical-path profiler + proved `#[total]` `//tools/tracer/trace` marks), [`frames`](../tools/frames/README.md) (O3 inlined-frame DWARF injector for `perf`), [`profile`](../tools/profile/README.md) (PGO profile collector for `--profile`), [`format`](../tools/format/README.md) (formally verified `.rt` formatter supporting `#[rattlefmt::skip]`), and [`float-constants`](../tools/float-constants/README.md) (384-bit minimax polynomial fitter).
 - **AnTT CLI & tools:** `antt report DIR` (JSON step/memory/tactic profiler; see [`antt/docs/slow-checks.md`](../../antt/docs/slow-checks.md)), `antt info FILE` (verified blank-filling edits), `antt info FILE:L1:C1-L2:C2` (subexpression type), `antt tokens`, `antt lsp`, `antt nf --shared`, `antt check --no-advice`, `antt-export`, and [`antt/tools/`](../../antt/tools) (`tidy`, `pgo`, `recursion-audit`, `limit-ladder`, `paste-back`, and `tools/cfg/{recheck,audit-comparisons,audit-read-back}.toml`).
+
+### Exporting MIR
+
+`rattle verdict --mir` writes a whole program for another backend. Supply the same theorem files, logic and options as for an executable verdict. For foreign calls, replace the image with `--mir` and keep the `--axiom` selectors. For example, a program that imports `app::read` can use the following command with its usual logic arguments.
+
+```sh
+rattle verdict --crate-name app --output app.mir --mir --axiom app::read "${logic[@]}" app.theorem
+```
+
+Each import must match a selector such as `app::read`, `app::io::*` or `app`. A conditional verdict covers the MIR under those contracts. The backend is responsible for supplying the imports and respecting their ABI. The file includes the exact text of the adjacent `.axioms` list, so the assumptions travel with the program even if the list is lost. A logic axiom alone does not make a foreign import.
+
+The [file header](../compiler/cli/header/src/lib.rt) starts with `rattle SOURCE_HASH KIND` and a newline. The length-prefixed versions block is empty of dependencies for a whole program. The checksummed [MirFile](../compiler/cli/src/mir_file.rt) follows. It holds the limits, main item ID, crates, optimization hints and an encoded attestation. The attestation repeats the kind and records the target (`x86_64-linux`), ABI (`sysv`), non-default source options by crate, axioms, imports with their symbols and encoded crossings, and assembly routines with machine code, processor requirement and reference bodies. Each crate's options are NUL-prefixed `--feature NAME`, `--env NAME=VALUE`, `--edition YEAR` or `--no-debug-assertions` strings from its theorem. Avoid putting secrets in `--env`.
+
+| Kind | Producer | Handling by `verified compile` |
+|---|---|---|
+| `proved-mir` | `rattle verdict --mir` | Accepted by default for programs without machine-code routines |
+| `conditional-mir` | `rattle verdict --mir --axiom PATH` | Refused, even with `--unproved` |
+| `unproved-mir` | `verified mir --unproved` or a cut by `listing` | Requires `--unproved` |
+
+Consumers must check the compiler version, kind, checksum and attestation. These identify the producer's format and catch accidental substitutions. A writer can forge a file, so trust the writer or [recheck the proof](../bootstrap/recheck/README.md).
+
+For a single crate, `rattle mir --unproved` produces a `mir` file for `rattle interpret`. Supply one `--codegen-interface` per `--interface` for layout and frame checks. The interpreter checks the crate and dependency versions across all inputs. The `object` step also requires `--unproved`. `bodies` accepts the legacy invocation without the flag because its output is verified later by `rattle verdict`.
 
 ## Starting with no proofs
 

@@ -6,7 +6,7 @@ use crate::alloc::AllocError;
 use crate::collections::hash_map::likely_new;
 use crate::collections::{HashKey, HashQuery};
 use super::{
-    Entry, ExtractIf, IntoIter, IntoKeys, IntoValues, Iter, IterMut, Keys, OccupiedEntry, RawMap,
+    Drain, Entry, ExtractIf, IntoIter, IntoKeys, IntoValues, Iter, IterMut, Keys, OccupiedEntry, RawMap,
     VacantEntry, Values, ValuesMut,
 };
 use super::lawful::LawfulMap;
@@ -230,15 +230,13 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
         self.0.raw.retain(keep);
     }
 
-    /// The map is empty at once, without its table, which what this gives frees.
+    /// The map is empty at once. It gets its table back when what this gives is dropped.
     #[inline]
-    pub fn drain(&mut self) -> IntoIter<K, V>
-    where
-        K: Drop,
-        ensures { (result ≡ specs.hashed.entries self.old) × specs.hashed.IsEmptyMap self.new }
-        ensures fits { length result < 2 ^ 64 }
+    pub fn drain(&mut self) -> Drain<'_, K, V, S>
+        ensures { result ≡ record { left = specs.hashed.entries self.old; new = self.new } }
+        ensures fits { length result.left < 2 ^ 64 }
     {
-        self.0.raw.drain()
+        Drain::new(&mut self.0)
     }
 
     /// Removes each entry that passes the test, as the iterator reaches it.
@@ -636,13 +634,6 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
     pub(crate) fn into_loose(self) -> LooseMap<K, V, S> {
         let HashMap(LawfulMap { raw, hasher }) = self;
         LooseMap { raw, hasher }
-    }
-
-    pub(crate) fn drain_keys(&mut self) -> IntoKeys<K, V>
-        ensures { (result ≡ specs.hashed.entries self.old) × specs.hashed.IsEmptyMap self.new }
-        ensures fits { length result < 2 ^ 64 }
-    {
-        Firsts(self.0.raw.drain())
     }
 }
 

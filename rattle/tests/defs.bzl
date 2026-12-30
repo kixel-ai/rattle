@@ -128,6 +128,14 @@ def verdict_test(name, program, tags = [], **kwargs):
         fail("%s isn't proved" % program)
     _verdict_test(name = name, program = program, size = "small", tags = tags, **kwargs)
 
+def _default_proofs(kwargs):
+    """A program with no proofs of its own has those that let `auto` try each goal, as that an ordering is possible."""
+    if "proofs" in kwargs or not kwargs.get("proved", True) or not kwargs.get("uses_core", True):
+        return {}
+    if "root" not in kwargs and native.glob(["proofs/**/*.antt"], allow_empty = True):
+        return {}
+    return {"proofs": [Label("//bazel/harness:proofs/Lib.antt")]}
+
 def program_test(name, status = 0, input = None, output = None, interpret = True, optimize_too = False, loopback = False, ulimits = ["-s 8192"], arguments = [], variables = {}, signal = None, **kwargs):
     """Builds the program NAME. NAME_test runs it on these arguments, or else on a scratch directory, with
     these `ulimit` options and environment variables, and checks its status and output.
@@ -141,6 +149,7 @@ def program_test(name, status = 0, input = None, output = None, interpret = True
     So do those of a program that names a `processor`, which the machine may lack.
     With a `signal`, they send the program that one once it has printed something.
     """
+    kwargs |= _default_proofs(kwargs)
     rattle_binary(name = name, **({"fallback": False} | kwargs))
     kwargs.pop("fuel", None)
     programs = [name]

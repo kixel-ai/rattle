@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Draining a map or a set asks for no memory, even when there is none.
+//! Draining a map or a set asks for no memory, even when there is none, and keeps the table.
 
 use core::alloc::{AllocError, Allocator};
 use std::alloc::Heap;
@@ -41,6 +41,7 @@ fn main() {
             set.insert(number);
         }
 
+        let capacities = (map.capacity(), set.capacity());
         IS_CLOSED.store(true, Relaxed);
         let (mut count, mut sum) = (0, 0);
         for (key, value) in map.drain() {
@@ -50,12 +51,15 @@ fn main() {
         }
         assert!(count == 5000 && sum == 12_497_500 && map.is_empty());
         assert!(set.drain().map(|key| key).sum::<u64>() == sum && set.is_empty());
-        drop(map.drain());
-        IS_CLOSED.store(false, Relaxed);
+        assert!((map.capacity(), set.capacity()) == capacities);
 
-        // Both can be used again.
+        // Both can be used again, still with no new memory. A drain that stops early drops the rest.
+        map.insert(3, 4);
+        map.insert(4, 5);
+        assert!(map.drain().next().is_some() && map.is_empty() && map.capacity() == capacities.0);
         map.insert(3, 4);
         set.insert(5);
+        IS_CLOSED.store(false, Relaxed);
         assert!(map.get(&3) == Some(&4) && map.len() == 1 && set.contains(&5));
     }
     assert!(LIVE.load(Relaxed) == before);

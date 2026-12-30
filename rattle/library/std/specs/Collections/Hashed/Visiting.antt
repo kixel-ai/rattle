@@ -3,11 +3,15 @@
 
 -- The methods of a hash map that lend or test many of its entries.
 from Prim.Native.Nat use ℕ, ◌<◌
+from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Sequences.Slice use HasAt
+from Rattle.core.specs.Traits.Iterator use Steps, YieldsFirst
 from Rattle.core.specs.Traits.Iterator.Counted use firsts, seconds
+from Rattle.core.specs.Traits.Iterator.Ending use Remaining
 from Rattle.std.specs.Collections.Hashed use Map, Passes, lookup
 from Rattle.std.specs.Collections.Sifting use Keeper
 from RattleOwnership.References use MutValue, RefValue
+from native.List use length
 from std.Bool use Bool, cond, false, true
 from std.List use List, Permᴰ, [], ◌∷◌
 from std.Option use Option, none, some
@@ -50,6 +54,22 @@ abbrev pub InAnyOrder {κ} :
     {A : Type 0} (leaves : List A → List A → Type κ) (old new : List A) → Type κ
 InAnyOrder {A} leaves old new =
     (visited : List A) × (left : List A) × Permᴰ old visited × leaves visited left × Permᴰ left new
+
+-- ---- Draining
+
+pub record Draining (K V : Type 0) : Type 0 where
+  pub left : List (K × V)
+  -- What the map's owner gets back. Dropping this shows that it is empty.
+  pub new : Map K V
+
+abbrev pub Drains {𝓁} : {K V : Type 0} → Steps {𝓁} (Draining K V) (K × V)
+Drains before it after = Lift {0, 𝓁} (YieldsFirst before.left it after.left × (after.new ≡ before.new))
+
+abbrev pub drained {𝓁} : {K V : Type 0} → Remaining (Drains {𝓁} {K = K} {V = V})
+drained = record {
+  at_most = λ it. length it.left;
+  shrinks = λ before x after step _. let it = step.lower.0 in grind auto;
+}
 
 -- ---- Extracting
 

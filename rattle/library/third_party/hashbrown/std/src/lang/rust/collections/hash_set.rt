@@ -4,11 +4,14 @@ use super::LooseEquivalent;
 use crate::alloc::AllocError;
 use crate::collections::hash_map::likely_new;
 use crate::collections::hash_map::RawMap;
-use crate::collections::hash_map::loose::{Entry, LooseMap};
-use crate::collections::hash_set::{self as lawful, Drain, IntoIter, Iter};
+use crate::collections::halves::Firsts;
+use crate::collections::hash_map::loose::{self, Entry, LooseMap};
+use crate::collections::hash_set::{self as lawful, IntoIter, Iter};
 use crate::fmt::{self, Debug, Formatter};
 use core::hash::{BuildHasher, FoldState, Hash};
 use core::lang::rust::{LooseEq, LooseHash, LoosePartialEq, hash_with};
+
+pub type Drain<'a, K> = Firsts<loose::Drain<'a, K, ()>>;
 
 #[derive(Clone, Drop)]
 #[keyed_by(LooseEq, LooseHash)]

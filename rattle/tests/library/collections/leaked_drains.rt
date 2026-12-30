@@ -3,9 +3,9 @@
 
 #![dialect(Rust)]
 
-//! A `drain` that is never dropped leaks what is in and after its range, and nothing before it.
+//! A `drain` that is never dropped leaks what is in and after its range, and nothing before it. A map's leaks all.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::mem;
 
 /// The queue holds `0..7`, starting at `turned` in a buffer of 8.
@@ -62,4 +62,12 @@ fn main() {
     let mut text = String::from("abcdef");
     mem::forget(text.drain(2..4));
     println!("{}", &text[..2]);
+
+    let mut lengths: HashMap<String, usize> = (0..40).map(|number: u8| (number.to_string(), 1)).collect();
+    let mut drain = lengths.drain();
+    println!("{}", drain.next().is_some() && drain.len() == 39);
+    mem::forget(drain);
+    println!("{} {:?}", lengths.len(), lengths.get("7"));
+    lengths.insert(String::from("seven"), 5);
+    println!("{lengths:?}");
 }

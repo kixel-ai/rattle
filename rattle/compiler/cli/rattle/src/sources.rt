@@ -111,7 +111,7 @@ impl<'a> Sources<'a> {
         for error in errors.iter().take(limits::MAX_PRINTED_ERRORS) {
             report.push_str(&match error {
                 Error::Antt(
-                    antt::Error::Rejected { location, message }
+                    antt::Error::Rejected { location, message, .. }
                     | antt::Error::Undefined { location, message },
                 ) => self.diagnostic(*location, message),
                 Error::Antt(antt::Error::Other { message }) => format!("error: {message}\n\n"),
@@ -300,6 +300,13 @@ impl<'a> Sources<'a> {
                     *location,
                     &format!(
                         "`{}` has goals that proofs/ doesn't answer\n{goals}",
+                        name.as_str()
+                    ),
+                ),
+                Error::AnswerFailed(location, name, goals) => self.diagnostic(
+                    *location,
+                    &format!(
+                        "`{}` has goals whose answers in proofs/ failed to check\n{goals}",
                         name.as_str()
                     ),
                 ),

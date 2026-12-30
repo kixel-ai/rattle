@@ -6,6 +6,7 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Compiling {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌
+from Rattle.cli.specs use mir_payload
 from Rattle.codegen.specs.Closed use IsClosed
 from Rattle.codegen.specs.Crate use Crate
 from Rattle.codegen.specs.Formats.Unit use format as crate_format
@@ -29,8 +30,8 @@ from std.Option use some
 from std.Path use ◌≡◌
 
 -- The limits and main's id, then the crates, and hints for the optimizers, which have no meaning here.
-abbrev pub mir_file : Format ((CompilationConfig × ℕ) × (List Crate × List ℕ))
-mir_file = pair (pair limits_format id_format) (pair (list_of crate_format) bytes_format)
+abbrev pub mir_file : Format ((CompilationConfig × ℕ) × (List Crate × (List ℕ × List ℕ)))
+mir_file = pair (pair limits_format id_format) (pair (list_of crate_format) (pair bytes_format bytes_format))
 
 abbrev pub IsUsual : RuntimeConfig → Type 0
 IsUsual config =
@@ -43,7 +44,8 @@ pub record Compiles (input output : List ℕ) : Type 0 where
   pub main : ℕ
   pub crates : List Crate
   pub hints : List ℕ
-  pub is_mir : read_file mir_file input ≡ some ((limits, main), (crates, hints))
+  pub attestation : List ℕ
+  pub is_mir : read_file mir_file (mir_payload input) ≡ some ((limits, main), (crates, (hints, attestation)))
   pub config : RuntimeConfig
   pub is_usual : IsUsual config
   -- If the MIR has all that it names and never faults, the executable does only what it allows.

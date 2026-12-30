@@ -28,8 +28,7 @@ use types::{
 /// An import's function and its crossing's bytes, with its declaration. Or neither, and why no such verdict allows it.
 pub type Foreign = Named<(Option<Linkage>, Name)>;
 
-// Preserve the enclosing modules while the syntax can still distinguish modules from functions.
-type Linkage = (PackedFunction, (IdVec<(), u8>, IdVec<(), Name>));
+type Linkage = (PackedFunction, IdVec<(), u8>);
 
 /// Each foreign function's file, where it is written there, the text of its clauses, and whether those may use an
 /// import's terms.
@@ -98,12 +97,6 @@ fn find_all(
     declarations: &Declarations,
 ) -> Vec<Foreign> {
     let mut all = Vec::new();
-    let mut modules = BTreeSet::new();
-    for location in source.items() {
-        if matches!(location.item.kind(), syntax::ItemKind::Module { .. }) {
-            modules.insert(location.id);
-        }
-    }
     for it in whole.functions() {
         if let Some(item) = plan.items().find(it.id())
             && let ItemKind::Function(signature) = item.kind()
@@ -112,7 +105,7 @@ fn find_all(
             let kept = match (
                 heading(plan, item, signature),
                 misreading_of(plan, declarations, it.id()),
-                linkage_of(plan, item, it.item(), &modules),
+                linkage_of(plan, item, it.item()),
                 text_of(source, declarations, it.id()),
             ) {
                 (Err(reason), _, _, _) => (None, Name::new(reason)),
@@ -374,25 +367,9 @@ fn dropped_path<'a>(plan: &Plan<'a>, signature: &Signature) -> Option<&'a Name> 
 
 /// The MIR has the crossing too, but as a static, which an author's could pass for.
 #[never_panics]
-fn linkage_of(
-    plan: &Plan<'_>,
-    item: &Item,
-    function: &PackedFunction,
-    modules: &BTreeSet<ItemId>,
-) -> Option<Linkage> {
+fn linkage_of(plan: &Plan<'_>, item: &Item, function: &PackedFunction) -> Option<Linkage> {
     let crossing = Crossing::new(plan.items(), item, codegen::without_body(function))?;
-    let mut parents = IdVec::new();
-    let mut parts = item.path().as_str().split("::");
-    let mut path = types::FullName::root(parts.next()?);
-    parents.push(Name::new(path.as_str()));
-    for part in parts {
-        path = path.child(part);
-        if !modules.contains(&path.id()) {
-            break;
-        }
-        parents.push(Name::new(path.as_str()));
-    }
-    Some((function.clone(), (IdVec::from_vec(crossing.into_bytes()), parents)))
+    Some((function.clone(), IdVec::from_vec(crossing.into_bytes())))
 }
 
 #[never_panics]

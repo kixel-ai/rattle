@@ -99,10 +99,13 @@ refused 'made with another' verdict
 verdict --feature app/fast 2> "$work/notes"
 grep -qF 'this verdict uses `app` with --feature fast' "$work/notes"
 
-# A conditional verdict needs an exact path or a whole module for each import, and a use for each path.
+# A conditional verdict needs an exact path or a whole module for each import, and a use for each path. No function can
+# pass for a module, since no body may declare an import.
+echo 'fn abs() { unsafe extern "C" { safe fn htonl(x: u32) -> u32; } let _any = htonl(1); } fn main() {}' > "$work/app.rt"
+refused "so a body can't declare one" program
 echo 'mod abs { unsafe extern "C" { pub safe fn htonl(x: u32) -> u32; } }
-fn plain() { unsafe extern "C" { safe fn ntohl(x: u32) -> u32; } let _any = ntohl(1); }
-fn main() -> u8 { let _any = abs::htonl(1); plain(); 7 }' > "$work/app.rt"
+unsafe extern "C" { safe fn ntohl(x: u32) -> u32; }
+fn main() -> u8 { let _any = abs::htonl(1); let _other = ntohl(1); 7 }' > "$work/app.rt"
 program
 foreign() {
   local options=() path
@@ -110,11 +113,11 @@ foreign() {
   verdict --image "$work/missing" "${options[@]}"
 }
 refused 'missing' foreign 'app::*'
-refused 'missing' foreign 'app::abs::*' app::plain::ntohl
-refused 'missing' foreign app::abs::htonl app::plain::ntohl
+refused 'missing' foreign 'app::abs::*' app::ntohl
+refused 'missing' foreign app::abs::htonl app::ntohl
 refused 'no `--axiom` allows that' foreign app
-refused 'no `--axiom` allows that' foreign 'app::abs::*' 'app::plain::*'
-refused "\`--axiom app::plain::*\` doesn't match" foreign 'app::*' 'app::plain::*'
+refused 'no `--axiom` allows that' foreign 'app::abs::*' 'app::ntohl::*'
+refused "\`--axiom app::ntohl::*\` doesn't match" foreign 'app::*' 'app::ntohl::*'
 refused "\`--axiom app::gone\` doesn't match" foreign 'app::*' app::gone
 refused 'duplicate `--axiom' foreign 'app::*' 'app::*'
 refused 'control character' foreign $'app::*\n'

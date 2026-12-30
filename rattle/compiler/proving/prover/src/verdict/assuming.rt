@@ -50,7 +50,6 @@ pub struct Import {
     function: Named<PackedFunction>,
     crossing: Crossing,
     symbol: Name,
-    modules: Vec<Name>,
     text: Name,
 }
 
@@ -105,11 +104,6 @@ impl ConditionalVerdict {
 }
 
 impl Import {
-    #[never_panics]
-    pub fn is_in_module(&self, path: &str) -> bool {
-        self.modules.iter().any(|name| name.as_str() == path)
-    }
-
     /// It calls the import's adapter. The program that is proved has no MIR at its id.
     #[total]
     pub fn function(&self) -> &Named<PackedFunction> {
@@ -220,7 +214,7 @@ fn find_imports(theorems: &[Theorem]) -> Result<Vec<Import>, Vec<Error>> {
             if linkage.is_some() && theorems.iter().any(|user| is_sliced_user(user, it.id())) {
                 let reason = Name::new("a sliced crate calls it");
                 errors.push(Error::NoAxiom(it.name().clone(), reason));
-            } else if let Some((function, (bytes, modules))) = linkage
+            } else if let Some((function, bytes)) = linkage
                 && let Some(crossing) = Crossing::from_bytes(bytes.as_slice())
                 && let Some(symbol) = crossing.symbol().cloned()
             {
@@ -229,7 +223,6 @@ fn find_imports(theorems: &[Theorem]) -> Result<Vec<Import>, Vec<Error>> {
                     function: Named::new(it.id(), it.name().clone(), function.clone()),
                     crossing,
                     symbol,
-                    modules: modules.as_slice().to_vec(),
                     text: text.clone(),
                 });
             } else {

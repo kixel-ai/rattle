@@ -187,17 +187,21 @@ impl Worded for FailsAt {
             let goes_on = if self.values.is_empty() { "`" } else { "`," };
             to.words(", where it asks for `").term(part).words(goes_on);
         }
-        for (i, TermAt { term, value }) in self.values.iter().enumerate() {
+        // The words name twelve values, or thirteen where that is all of them; `values` has every one.
+        let named = match self.values.len() {
+            ..=13 => self.values.len(),
+            _ => 12,
+        };
+        for (i, TermAt { term, value }) in self.values.iter().take(named).enumerate() {
             to.words(if i == 0 { " at `" } else { ", `" })
                 .term(term)
                 .words("` = `")
                 .term(value)
                 .words("`");
         }
-        if self.more > 0 {
-            to.words(", and ")
-                .number(self.more as u64)
-                .words(" more terms");
+        let more = self.more + self.values.len() - named;
+        if more > 0 {
+            to.words(", and ").number(more as u64).words(" more terms");
         }
         if let Some(shut) = &self.shut {
             to.clause(shut);
@@ -263,7 +267,7 @@ impl Worded for Finding {
                 lowered,
                 too_deep,
                 so_far,
-                not_taken: _,
+                not_taken,
                 recurs,
             } => {
                 ticked(to, tactic).words(" stopped at its own limit of ");
@@ -272,6 +276,15 @@ impl Worded for Finding {
                     to.words(" (lowered by this call's `steps n` or `fits n`)");
                 }
                 to.words(", so the goal may hold");
+                if !not_taken.hypotheses.is_empty() {
+                    // (named here, not on a line under the refusal: that line is left out
+                    // in a trial and in a host's minted text, where these are most wanted)
+                    to.words("; the first search took no instance of ").list(
+                        &not_taken.hypotheses,
+                        ", ",
+                        |to, it| _ = to.words("`").quoted(it).words("`"),
+                    );
+                }
                 if let Some(at) = so_far {
                     to.words(". By the facts that it had used, ").clause(&**at);
                 }
@@ -375,7 +388,7 @@ impl Worded for Finding {
                 a_general_fact,
                 fit_nothing,
                 never_applied,
-                not_taken: _,
+                not_taken,
                 at,
             } => {
                 let nothing = terms.is_empty() && equations.is_empty() && !a_general_fact;
@@ -418,6 +431,13 @@ impl Worded for Finding {
                 if values {
                     to.words(", so these may not break the goal: ")
                         .clause(&**at);
+                }
+                if !not_taken.hypotheses.is_empty() {
+                    to.words("; the first search took no instance of ").list(
+                        &not_taken.hypotheses,
+                        ", ",
+                        |to, it| _ = to.words("`").quoted(it).words("`"),
+                    );
                 }
                 let unused = [
                     (

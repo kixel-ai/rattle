@@ -14,7 +14,7 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#92`): ✅ generalize `f64::rou
 - **Add `FloatCast<f32>` and `FloatCast<f64>` for all 12 primitive integer types ([`rattle/library/core/src/num/casts.rt`](/rattle/library/core/src/num/casts.rt#L9-L150)):**
   - `#[lang = "float_cast"] pub trait FloatCast<To>` currently implements float-to-float and float-to-int conversions only, whereas [`rattle/library/core/src/num/maybe_nan.rt`](/rattle/library/core/src/num/maybe_nan.rt#L105-L125) already implements `FloatCast<MaybeNan<f32>>` and `FloatCast<MaybeNan<f64>>` for all 12 integer types via `const fn cast(self) { rounding_cast(self) }` using `IsOfUnsigned` / `IsOfSigned` ([`rattle/library/core/specs/Numbers/F64/Plain.antt`](/rattle/library/core/specs/Numbers/F64/Plain.antt#L41-L45)).
   - Mirror those 24 impls directly for `f32` and `f64` via `rounding_cast(self)` with `IsOfUnsigned` / `IsOfSigned` postconditions. MIR ([`rattle/logic/semantics/language/src/Operators.antt`](/rattle/logic/semantics/language/src/Operators.antt#L265-L274) & [`#L295-L300`](/rattle/logic/semantics/language/src/Operators.antt#L295-L300)), baseline x86-64 `LongToFloat` ([`rattle/compiler/backend/codegen/baseline/refinement/specs/Internal/Number/Cast.antt`](/rattle/compiler/backend/codegen/baseline/refinement/specs/Internal/Number/Cast.antt#L75-L101)), and O3 ([`rattle/compiler/backend/codegen/optimizing/tests/accepted/src/main.rt`](/rattle/compiler/backend/codegen/optimizing/tests/accepted/src/main.rt#L28-L36)) already support `rounding_cast` for all 12 widths including `i128`/`u128` -> `f32`/`f64`; large `u128` rounds to `f32::INFINITY` (never NaN), so there is no NaN obligation.
-  - Zero compiler or `stated_logic` edits are needed, and this work does NOT depend on [`generalize-rattle-floats-tracking-binary32.md`](/quest/m4/generalize-rattle-floats-tracking-binary32.md).
+  - Zero compiler or `stated_logic` edits are needed, and this work does NOT depend on `RattleFloats.Tracking.For binary32`.
 - **Generalize `f64::rounded_from` and add `f32::rounded_from` ([`rattle/library/core/src/num.rt`](/rattle/library/core/src/num.rt#L53-L61)):**
   - Replace concrete `pub fn rounded_from(number: i64) -> f64` (0 callers in-tree) with generic `pub const fn rounded_from<T: FloatCast<f64>>(number: T) -> f64` (preserving `ensures { T-FloatCast.cast_gives number result }`) and add matching `f32::rounded_from<T: FloatCast<f32>>(number: T) -> f32`.
 - **Verification & bootstrap:**
@@ -27,7 +27,6 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#92`): ✅ generalize `f64::rou
 
 ## Related
 
-- [Generalize RattleFloats.Tracking to binary32 (f32)](/quest/m4/generalize-rattle-floats-tracking-binary32.md) - complementary `f32` proof tooling (no dependency)
 - [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](https://github.com/kixel-ai/rattle/pull/32) - sibling `m4` stdlib contract improvements
 
 ## Hosts

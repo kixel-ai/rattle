@@ -4,7 +4,7 @@
 
 Fix three live bugs in [`antt/devloop.sh`](/antt/devloop.sh) introduced by PR `#73` (which merged without running `devloop.sh` past `cargo fmt`) and verify the script end-to-end on a real host: fail closed to `DEVLOOP_MAX_LANES=1` on zero/unknown memory budgets, eliminate active-run deletion races in `prune_stale_lane_runs()`, guard `/proc/self/cgroup` under `set -euo pipefail`, account for `memory.high` and non-reclaimable cgroup memory (excluding clean page cache), drain lanes in deterministic completion/FIFO order, and run real end-to-end `--landing` and single-crate verification.
 
-Non-goals: rewriting `antt/devloop.sh` for macOS/BSD Bash 3 (upstream already depends on GNU Bash 4+, `flock`, `pgrep`, and `sha256sum`), or changing Miri key hashing (owned by [`/quest/m1/unify-antt-miri-keys.md`](/quest/m1/unify-antt-miri-keys.md), open PR `#75`).
+Non-goals: rewriting `antt/devloop.sh` for macOS/BSD Bash 3 (upstream already depends on GNU Bash 4+, `flock`, `pgrep`, and `sha256sum`), or changing Miri key hashing (done in [PR `#75`](https://github.com/kixel-ai/rattle/pull/75)).
 
 ## Plan
 
@@ -29,7 +29,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ fix PR `#73`'s live fail-ope
 
 ## Related
 
-- [Unify Miri cache-key hashing across antt/devloop.sh and miri.sh](/quest/m1/unify-antt-miri-keys.md) - open PR `#75` edits `antt/devloop.sh:621-652` (non-overlapping with `L45-L370`)
+- [Unify Miri cache-key hashing across antt/devloop.sh and miri.sh](https://github.com/kixel-ai/rattle/pull/75) - edits only the Miri check in `antt/devloop.sh` (non-overlapping with `L45-L370`)
 - [Wire recursion-audit, stack_test, and rattle_format --check](https://github.com/kixel-ai/rattle/pull/104) - builds on bounded `antt/devloop.sh`
 
 ## Hosts

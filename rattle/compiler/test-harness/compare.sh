@@ -20,8 +20,11 @@ if [ "$place" = in-source ]; then
 fi
 
 # Writing over a copy keeps it executable, even where chmod does nothing.
+# NixOS makes the original read-only.
 for printed in "${runs[@]}"; do
-  cp /usr/bin/true "$TEST_TMPDIR/$(basename "$printed" .stdout)"
+  copy=$TEST_TMPDIR/$(basename "$printed" .stdout)
+  cp /usr/bin/true "$copy"
+  chmod u+w "$copy"
 done
 "$program" "$@" | diff -u "$expected" -
 

@@ -165,7 +165,7 @@ mod _ (crates : List Crate) (main : ℕ) (others : List ℕ) where
       after_taking reached covers = record {
         distinct = before.distinct;
         are_listed = λ id item found.
-            let it = removes id in before.are_listed id item (grind_qf only (it, found));
+            let it = removes id in before.are_listed id item (choose_grind_qf only (it, found));
         names_are_reached = λ limits id listed. elim (adds.only_has id listed) [
           | inl earlier ↦ before.names_are_reached limits id (in_left id rest [ taken ] earlier)
           | inr added ↦ reached limits id added

@@ -72,7 +72,7 @@ from RattleSep.Statements.Effects {𝓁} use addressing
 from RattleSep.Statements.Steps {𝓁} use assigning, returning, sizing
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    add_emp, along, assoc', first, forget, itself, mono, ◌⨾◌
+    alone, along, assoc', first, forget, itself, mono, ◌⨾◌
 from RattleSpecs.Proofs.SepObtaining use obtain
 from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
 from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
@@ -218,8 +218,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {c : Concrete}
     have [ "contents" ] [ "fields" ] (
         contents_block (concrete_of (Slots T)) buffer capacity ms (slots slot_laid)
         ⨾ slots_in blocks T _ s
-        ⨾ add_emp
-        ⨾ mono itself (add_emp ⨾ mono (scalar_in _ (a_usize len)) itself)
+        ⨾ alone
+        ⨾ mono itself (scalar_in _ (a_usize len) ⨾ alone)
         ⨾ from_fields spared defines (arguments_of (Spared T)) 0
             [ listed (padded ms capacity), number len ] [ s, a_usize len ] refl
             λ π. record { lower = record { full = is_run raw π ms capacity facts.0 } })
@@ -242,7 +242,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {c : Concrete}
     (π, holds) ← obtain "holds" (observed_possible _)
     is_data ← obtain "fields" (data_unpack _ _ m _)
     have [ "fields" ] [ "slots", "len", "_" ] (
-        along (λ k. mean (ffields (name_at all k) (right_of m) (values_in (aggregate _ 0 (to_values [ s, l ])))))
+        along (λ k. mean (ffields (name_at all k) (right_of m) (values_in (aggregate (concrete_of (Spared T)) 0 (to_values [ s, l ])))))
           (only_variant _ is_data.in_range))
     e ← learn [ "len" ] (scalar_out _ _ _)
     let is_len : l ≡ a_usize (len_of m) = (size_by_model l_typed).0 ∙ ap (λ n. a_usize (number_of n)) e

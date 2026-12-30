@@ -48,14 +48,22 @@ check_keyed() {
     edit keyed/counting/src/main.rt 'sender.send(1);' 'sender.send(2);'
     fails keyed/counting 'sending out of order' send-2-requires
 
-    edit keyed/algebras/src/main.rt 'whole.merge(quarter);' ''
-    fails keyed/algebras 'changing a value that another share has' in_shares update-requires
+    local early='abbrev pub early {𝓁} : given.early-given {𝓁}
+early = record {
+  all-whole-ghosts = record { value = number 4 };
+  split_off-share-ghosts = record { amount = quarter };
+  update-ghosts = record { value = number 5 };
+}'
+    edit keyed/algebras/src/main.rt 'fn main()' \
+        'fn early() { let mut whole: Element<Frac> = Element::all(); let share = whole.split_off(); whole.update(); let _ = share; } fn main()'
+    edit keyed/algebras/proofs/Invariants.antt 'abbrev pub growing' "$early"$'\n\nabbrev pub growing'
+    fails keyed/algebras 'changing a value that another share has' early update-requires
 
     edit keyed/algebras/src/main.rt 'map.fix_key(&mut other);' ''
     fails keyed/algebras 'copying an entry that has one owner' mapping duplicate-copy-requires
 
-    edit keyed/tally/src/main.rt 'tally.total.inc(share);' ''
-    fails keyed/tally 'counting without a share' closure-1-FnOnce-call_once
+    edit keyed/tally/src/main.rt 'wrapping_add(1)' 'wrapping_add(2)'
+    fails keyed/tally 'counting what no share has' closure-1-FnOnce-call_once
 
     edit keyed/tally/src/main.rt 'left.merge(right);' ''
     fails keyed/tally 'a count that a missing share could have raised' count_on_two_threads

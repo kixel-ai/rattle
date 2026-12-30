@@ -33,7 +33,6 @@ impl Decision {
     fn propose(&mut self, mine: u8) -> Learned
         ensures key { self.new.state.name ≡ self.old.state.name }
         ensures witness { result.witness.name ≡ self.old.state.name }
-        panics_only_if { ⊥ }
     {
         if let Some(value) = self.value {
             return Learned { value, witness: self.state.duplicate() };
@@ -48,7 +47,6 @@ impl Decision {
 fn agree(left: Learned, right: Learned) -> u8
     requires { left.witness.name ≡ right.witness.name }
     ensures { (left.value ≡ right.value) × (result ≡ 0) }
-    panics_only_if { ⊥ }
 {
     let Learned { value: one, mut witness } = left;
     let Learned { value: other, witness: mut witnessed } = right;

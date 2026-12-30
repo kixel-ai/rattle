@@ -97,7 +97,8 @@ mod _ {𝓁} where
 
   pub in_shares-agree-requires : needs.in_shares-agree-requires-goal {𝓁}
   in_shares-agree-requires c =
-      let (first, second) = (c.split_off-quarter.ensures, c.split_off-half.ensures) in
+      let first = c.split_off-quarter.ensures in
+      let second = c.split_off-half.ensures in
       let (whole, one, _) =
         shares c.all-whole.ensures.value first.rest first.taken second.rest second.taken in
       (fits quarter one refl, fits after_both whole refl,
@@ -105,7 +106,8 @@ mod _ {𝓁} where
 
   pub in_shares-merge-requires : needs.in_shares-merge-requires-goal {𝓁}
   in_shares-merge-requires c =
-      let (first, second) = (c.split_off-quarter.ensures, c.split_off-half.ensures) in
+      let first = c.split_off-quarter.ensures in
+      let second = c.split_off-half.ensures in
       let (whole, _, other) =
         shares c.all-whole.ensures.value first.rest first.taken second.rest second.taken in
       let still = c.agree.ensures.same.1 ∙ whole in
@@ -114,7 +116,8 @@ mod _ {𝓁} where
 
   pub in_shares-merge-2-requires : needs.in_shares-merge-2-requires-goal {𝓁}
   in_shares-merge-2-requires c =
-      let (first, second) = (c.split_off-quarter.ensures, c.split_off-half.ensures) in
+      let first = c.split_off-quarter.ensures in
+      let second = c.split_off-half.ensures in
       let (whole, one, other) =
         shares c.all-whole.ensures.value first.rest first.taken second.rest second.taken in
       let grown = joined after_both half (c.agree.ensures.same.1 ∙ whole) other c.merge.ensures.whole in
@@ -124,7 +127,8 @@ mod _ {𝓁} where
 
   pub in_shares-update-requires : needs.in_shares-update-requires-goal {𝓁}
   in_shares-update-requires c =
-      let (first, second) = (c.split_off-quarter.ensures, c.split_off-half.ensures) in
+      let first = c.split_off-quarter.ensures in
+      let second = c.split_off-half.ensures in
       let (whole, one, other) =
         shares c.all-whole.ensures.value first.rest first.taken second.rest second.taken in
       let grown = joined after_both half (c.agree.ensures.same.1 ∙ whole) other c.merge.ensures.whole in

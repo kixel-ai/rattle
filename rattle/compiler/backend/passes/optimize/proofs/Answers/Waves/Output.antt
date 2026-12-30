@@ -30,7 +30,7 @@ waves-output-add_exposed-returns known = elim known.after-match-description.bran
       rw way.push.ensures.value (
         every_last _ _ known.requires.earlier
           (rw way.in-Some.is at known.description.ensures.value))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub waves-output-gather-loop-done-init : goal.waves-output-gather-loop-done-init-goal
@@ -80,7 +80,7 @@ waves-output-leave_out-loop-ids-preserved known = elim known.if-insert.branch [
       rw way.push.ensures.value (
         leaves_next _ _ _ known.in-Some.field-0 [ known.in-Some.field-0 ]
           (rw known.in-Some.is at (bridge.popped _ known.pop.ensures.last known.pop.ensures.rest))
-          (λ id has. grind_qf only (has,
+          (λ id has. choose_grind_qf only (has,
             (bridge.added known.loop-ids.known known.borrow-insert.new known.to_bits.result
                 (known.insert.ensures.value bridge.default_hasher).1).0
               id,
@@ -90,7 +90,7 @@ waves-output-leave_out-loop-ids-preserved known = elim known.if-insert.branch [
       subst (LeavingOut _ _ _ _) (append-nil known.loop-ids.others) (
         leaves_next _ _ _ known.in-Some.field-0 []
           (rw known.in-Some.is at (bridge.popped _ known.pop.ensures.last known.pop.ensures.rest))
-          (λ id has. grind_qf only (has,
+          (λ id has. choose_grind_qf only (has,
             (bridge.added known.loop-ids.known known.borrow-insert.new known.to_bits.result
                 (known.insert.ensures.value bridge.default_hasher).1).0
               id,

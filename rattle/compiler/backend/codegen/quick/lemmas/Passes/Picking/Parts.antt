@@ -163,13 +163,13 @@ mod _ {old new : Program} (shaped : IsShaped old) {all : Searches} {last : ℕ �
       → ((gives_value kind ≡ true) × ¬ (kind ≡ Kind.Incoming) ⊎ (kind ≡ Kind.Constant))
         × (op.class ≤ 8)
   gives_word _ _ Kind.Constant valid _ = (inr refl, grind_qf only valid)
-  gives_word _ _ Kind.Get _ safe = (grind_qf only, omega only safe.0)
-  gives_word _ _ Kind.Address _ safe = (grind_qf only, omega only safe.0)
-  gives_word _ _ Kind.Alu _ safe = (grind_qf only, omega only safe.0)
-  gives_word _ _ Kind.Multiply _ safe = (grind_qf only, omega only safe.0)
-  gives_word _ _ Kind.Shift _ safe = (grind_qf only, omega only safe.0)
-  gives_word _ _ Kind.Compare valid _ = (grind_qf only, grind_qf only valid)
-  gives_word _ _ Kind.Select _ safe = (grind_qf only, omega only safe.0)
+  gives_word _ _ Kind.Get _ safe = (choose_grind_qf only, omega only safe.0)
+  gives_word _ _ Kind.Address _ safe = (choose_grind_qf only, omega only safe.0)
+  gives_word _ _ Kind.Alu _ safe = (choose_grind_qf only, omega only safe.0)
+  gives_word _ _ Kind.Multiply _ safe = (choose_grind_qf only, omega only safe.0)
+  gives_word _ _ Kind.Shift _ safe = (choose_grind_qf only, omega only safe.0)
+  gives_word _ _ Kind.Compare valid _ = (choose_grind_qf only, grind_qf only valid)
+  gives_word _ _ Kind.Select _ safe = (choose_grind_qf only, omega only safe.0)
   gives_word _ _ _ _ never = absurd never
 
   pub made_word : (before name : ℕ)
@@ -182,7 +182,7 @@ mod _ {old new : Program} (shaped : IsShaped old) {all : Searches} {last : ℕ �
         (λ below.
           let (valid, safe) = pick.are_safe name (within.0, grind_qf only below) in
           let (kind, class) = gives_word name (op_of name) _ valid safe in
-          rw same ((within.1, grind_qf only kind), class))
+          rw same ((within.1, choose_grind_qf only kind), class))
         λ other.
           let is_top : name ≡ top = grind_qf only (other, early, within) in
           let (kind, _, class) = pick.ends.0 in

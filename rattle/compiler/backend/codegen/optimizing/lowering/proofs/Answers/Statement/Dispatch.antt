@@ -302,7 +302,7 @@ statement-dispatch-write_groups-loop-group-init known = record {
   rest_is = refl;
   holds = record {
     main = weaken (no_code known.args.out.old) λ _ _ _ _. known.new-entries.ensures.value;
-    exists = grind_qf only known.requires;
+    exists = choose_grind_qf only known.requires;
   };
 }
 
@@ -335,7 +335,7 @@ statement-dispatch-write_groups-loop-group-preserved known =
                   rw (next, taken, known.push.ensures.value)
                     (enter_another known.args.low known.args.otherwise graph _ _ group _ sooner refl
                       (found ∙ ap some (rw known.deref.ensures.value at is_switch)));
-          exists = grind;
+          exists = choose_grind;
         }
 
 pub statement-dispatch-write_groups-returns : goal.statement-dispatch-write_groups-returns-goal

@@ -220,7 +220,7 @@ mod _ (plan : Table) (tests : Items Test) (statement : Statement) where
       let which : (id variant : ℕ)
           → tests_of more id variant ≡ true
           → (tests_of kept id variant ≡ true) ⊎ ((test.part ≡ id) × (test.variant ≡ variant)) =
-        λ id variant holds. grind_qf only (holds,
+        λ id variant holds. choose_grind_qf only (holds,
           ap (λ (it : Tests). it id variant) (ap tests_of e ∙ tests_with kept (Some test))) in
       (λ id variant holds. elim (which id variant holds) [
         | inl old ↦ before.0 id variant old

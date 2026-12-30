@@ -45,19 +45,19 @@ passes-promote-emit-start_whole-returns-clause-scoped known = elim known.if-is_b
   | inl way ↦ λ count own.
       after_copy count known.args.out.old known.args.out.new known.args.local
         (Syntax.constant (ty_of known.args.part.ty) 0) way.copy.ensures.value own tt
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub passes-promote-emit-start_whole-returns-clause-tame :
     goal.passes-promote-emit-start_whole-returns-clause-tame-goal
 passes-promote-emit-start_whole-returns-clause-tame known = elim known.if-is_blank.branch [
   | inl way ↦ λ depth. tame_after_one depth _ _ way.copy.ensures.value tt
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub passes-promote-emit-start_whole-returns-clause-typed :
     goal.passes-promote-emit-start_whole-returns-clause-typed-goal
 passes-promote-emit-start_whole-returns-clause-typed known = elim known.if-is_blank.branch [
   | inl way ↦ λ count ty. typed_after_assignment count _ _ _ way.copy.ensures.value ty
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]

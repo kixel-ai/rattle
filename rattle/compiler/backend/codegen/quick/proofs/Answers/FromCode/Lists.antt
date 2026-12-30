@@ -39,11 +39,11 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 pub from_code-lists-argument-value-value-requires-clause-exist :
     goal.from_code-lists-argument-value-value-requires-clause-exist-goal
-from_code-lists-argument-value-value-requires-clause-exist known = grind_qf
+from_code-lists-argument-value-value-requires-clause-exist known = choose_grind_qf
 
 pub from_code-lists-argument-value-value-requires-clause-inside :
     goal.from_code-lists-argument-value-value-requires-clause-inside-goal
-from_code-lists-argument-value-value-requires-clause-inside known = grind_qf
+from_code-lists-argument-value-value-requires-clause-inside known = choose_grind_qf
 
 pub from_code-lists-argument-returns-then-at-eq4294967295-clause-meaning :
     goal.from_code-lists-argument-returns-then-at-eq4294967295-clause-meaning-goal
@@ -95,7 +95,7 @@ from_code-lists-argument-returns-clause-meaning known = elim known.match-item.br
           known.value-value.ensures.reads
           (memory_by_tag _ (grind (usual, known.if-not-eq.is)), grind (usual, known.if-not-eq.is))
           way.copied.ensures.copies in
-      grind_qf
+      choose_grind_qf
   | inr way ↦ bridge.but known.args.r.new (
       simp (known.end-r, way.r-l-is, way.value-is)
         (gets_on_loan _ _ _ _ _
@@ -113,7 +113,7 @@ pub from_code-lists-argument-returns-clause-exists :
 from_code-lists-argument-returns-clause-exists known = elim known.match-item.branch [
   | inl way ↦ bridge.but known.args.r.new (
       simp (known.end-r, way.r-l-is, way.value-is)
-        (grind_qf only
+        (choose_grind_qf only
             ((simp (known.end-r, way.r-l-is, way.value-is) at
                 (bridge.beside known.args.r.new known.value-value.ensures.exists.0.0)).0,
               way.copied.ensures.exists),
@@ -141,15 +141,15 @@ from_code-lists-arguments-loop-index-init known = record {
         let start = known.args.it.a + known.args.first in
         let none_yet : start - start ≡ 0 = omega only in
         rw none_yet (lists_none (both known.args.r.old known.args.s.old) _ start);
-    flows = search rules;
-    exists = search rules;
+    flows = choose_search rules;
+    exists = choose_search rules;
     same = keeps_all known.args.r.old known.args.s.old known.requires.inside.0.0;
   };
 }
 
 pub from_code-lists-arguments-argument-value-requires-clause-exist :
     goal.from_code-lists-arguments-argument-value-requires-clause-exist-goal
-from_code-lists-arguments-argument-value-requires-clause-exist known = search rules
+from_code-lists-arguments-argument-value-requires-clause-exist known = choose_search rules
 
 pub from_code-lists-arguments-argument-value-requires-clause-inside :
     goal.from_code-lists-arguments-argument-value-requires-clause-inside-goal
@@ -184,13 +184,13 @@ from_code-lists-arguments-loop-index-preserved known =
               (lists_more _ _ (both known.borrow-argument-2.new known.borrow-argument.new) _ _ _ _ _
                 index-holds.meaning (rw (← here) known.listed-source.ensures.value)
                 known.argument-value.ensures.meaning);
-        flows = search rules;
+        flows = choose_search rules;
         exists =
             let found = known.argument-value.ensures.exists in
-            grind_qf only (index-holds.exists, found,
+            choose_grind_qf only (index-holds.exists, found,
               argument_pushed _ _ _ found.1.1 (known.passing.ensures.exists found.1.1)
                 known.push.ensures.items);
-        same = grind_qf only (index-holds.same, known.argument-value.ensures.same);
+        same = choose_grind_qf only (index-holds.same, known.argument-value.ensures.same);
       };
     })
 
@@ -238,7 +238,7 @@ from_code-lists-arguments-returns-clause-same known =
 pub from_code-lists-repeat-returns-then-b-ne1-clause-exists :
     goal.from_code-lists-repeat-returns-then-b-ne1-clause-exists-goal
 from_code-lists-repeat-returns-then-b-ne1-clause-exists known = rw known.end-r (
-    grind_qf only (known.requires.exist, known.requires.inside, known.if-b-ne1.is,
+    choose_grind_qf only (known.requires.exist, known.requires.inside, known.if-b-ne1.is,
       known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value))
 
 pub from_code-lists-repeat-returns-then-b-ne1-clause-same :
@@ -251,7 +251,7 @@ from_code-lists-repeat-returns-then-b-ne1-clause-same known = bridge.but known.a
 
 pub from_code-lists-repeat-value-element-requires-clause-exist :
     goal.from_code-lists-repeat-value-element-requires-clause-exist-goal
-from_code-lists-repeat-value-element-requires-clause-exist known = grind_qf
+from_code-lists-repeat-value-element-requires-clause-exist known = choose_grind_qf
 
 pub from_code-lists-repeat-value-element-requires-clause-inside :
     goal.from_code-lists-repeat-value-element-requires-clause-inside-goal
@@ -265,7 +265,7 @@ from_code-lists-repeat-value-element-requires-clause-inside known =
 
 pub from_code-lists-repeat-destination-room-requires-clause-exist :
     goal.from_code-lists-repeat-destination-room-requires-clause-exist-goal
-from_code-lists-repeat-destination-room-requires-clause-exist known = search bounds
+from_code-lists-repeat-destination-room-requires-clause-exist known = choose_search bounds
 
 pub from_code-lists-repeat-destination-room-requires-clause-inside :
     goal.from_code-lists-repeat-destination-room-requires-clause-inside-goal
@@ -285,9 +285,9 @@ from_code-lists-repeat-repeat-requires known =
     let placed : GoesOnWith known.borrow-value-2.new known.if-eq.r known.if-eq.room =
       elim known.if-eq.branch [
         | inl w ↦ rw (w.r-is, w.room-is) w.destination-room.ensures.exists
-        | inr w ↦ rw (w.r-is, w.room-is) (grind_qf only read.0)
+        | inr w ↦ rw (w.r-is, w.room-is) (choose_grind_qf only read.0)
       ] in
-    grind_qf only (read, placed, known.requires.exist.1)
+    choose_grind_qf only (read, placed, known.requires.exist.1)
 
 pub from_code-lists-repeat-returns-clause-meaning :
     goal.from_code-lists-repeat-returns-clause-meaning-goal
@@ -330,10 +330,10 @@ from_code-lists-repeat-returns-clause-exists known =
     let placed : GoesOnWith known.borrow-value-2.new known.if-eq.r known.if-eq.room =
       elim known.if-eq.branch [
         | inl w ↦ rw (w.r-is, w.room-is) w.destination-room.ensures.exists
-        | inr w ↦ rw (w.r-is, w.room-is) (grind_qf only read.0)
+        | inr w ↦ rw (w.r-is, w.room-is) (choose_grind_qf only read.0)
       ] in
     bridge.but known.args.r.new
-      (simp known.end-r (grind_qf only (read.0, placed.0, known.repeat.ensures.exists), refl))
+      (simp known.end-r (choose_grind_qf only (read.0, placed.0, known.repeat.ensures.exists), refl))
 
 pub from_code-lists-repeat-returns-clause-same :
     goal.from_code-lists-repeat-returns-clause-same-goal
@@ -354,33 +354,33 @@ from_code-lists-repeat-returns-clause-same known =
 
 pub from_code-lists-room_for_result-destination-requires-clause-exist :
     goal.from_code-lists-room_for_result-destination-requires-clause-exist-goal
-from_code-lists-room_for_result-destination-requires-clause-exist known = grind_qf
+from_code-lists-room_for_result-destination-requires-clause-exist known = choose_grind_qf
 
 pub from_code-lists-room_for_result-destination-requires-clause-inside :
     goal.from_code-lists-room_for_result-destination-requires-clause-inside-goal
-from_code-lists-room_for_result-destination-requires-clause-inside known = grind_qf
+from_code-lists-room_for_result-destination-requires-clause-inside known = choose_grind_qf
 
 pub from_code-lists-room_for_result-returns-clause-finds :
     goal.from_code-lists-room_for_result-returns-clause-finds-goal
 from_code-lists-room_for_result-returns-clause-finds known =
     let given-fact =
       finds_no_room (both known.args.r.old known.args.s.old) known.args.position true false in
-    grind usual
+    choose_grind usual
 
 pub from_code-lists-room_for_result-returns-clause-exists :
     goal.from_code-lists-room_for_result-returns-clause-exists-goal
 from_code-lists-room_for_result-returns-clause-exists known = elim known.if-eq.branch [
-  | inl way ↦ search bounds
+  | inl way ↦ choose_search bounds
   | inr way ↦
       rw (way.end-r, way.value-is)
-        (grind_qf only
+        (choose_grind_qf only
           (known.requires.exist, known.requires.inside, known.eq.ensures.value, way.if-eq.is))
 ]
 
 pub from_code-lists-room_for_result-returns-clause-same :
     goal.from_code-lists-room_for_result-returns-clause-same-goal
 from_code-lists-room_for_result-returns-clause-same known = elim known.if-eq.branch [
-  | inl way ↦ search bounds
+  | inl way ↦ choose_search bounds
   | inr way ↦
       rw (way.end-r, way.end-s, way.value-is)
         (keeps_all known.args.r.old known.args.s.old known.requires.inside.0,

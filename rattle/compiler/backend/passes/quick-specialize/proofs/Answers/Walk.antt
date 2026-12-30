@@ -150,13 +150,13 @@ walk-copy_body-run-requires known = begins _ known.requires
 pub walk-copy_body-returns-clause-copies : goal.walk-copy_body-returns-clause-copies-goal
 walk-copy_body-returns-clause-copies known =
     let (copies, steady) =
-      is_given_back known.borrow-run-3.new known.run.ensures.value (grind usual) (grind usual) in
+      is_given_back known.borrow-run-3.new known.run.ensures.value (choose_grind usual) (grind usual) in
     copies
 
 pub walk-copy_body-returns-clause-steady : goal.walk-copy_body-returns-clause-steady-goal
 walk-copy_body-returns-clause-steady known =
     let (copies, steady) =
-      is_given_back known.borrow-run-3.new known.run.ensures.value (grind usual) (grind usual) in
+      is_given_back known.borrow-run-3.new known.run.ensures.value (choose_grind usual) (grind usual) in
     steady
 
 pub walk-copy_control-value_in-target-requires :
@@ -366,13 +366,13 @@ walk-go_on-next_arm-requires known = forks_on (rw known.in-Arm.is at known.requi
 
 pub walk-go_on-returns : goal.walk-go_on-returns-goal
 walk-go_on-returns known = elim known.match-waiting.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr others ↦ elim others [
-    | inl way ↦ grind_qf
+    | inl way ↦ choose_grind_qf
     | inr others ↦ elim others [
-      | inl way ↦ grind_qf
+      | inl way ↦ choose_grind_qf
       | inr others ↦ elim others [
-        | inl way ↦ grind_qf
+        | inl way ↦ choose_grind_qf
         | inr others ↦ elim others [
           | inl way ↦ bridge.but known.args.w.new (
               simp (way.end-w, way.end-frame, way.value-is)
@@ -394,7 +394,7 @@ walk-go_on-returns known = elim known.match-waiting.branch [
                 | inl way ↦
                     rw way.value-is
                       (rw way.in-ThreadedCallee.is (way.after_callee.ensures.value known.args.end))
-                | inr way ↦ grind_qf
+                | inr way ↦ choose_grind_qf
               ]
             ]
           ]

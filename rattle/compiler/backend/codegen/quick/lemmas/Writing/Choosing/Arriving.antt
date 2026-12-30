@@ -235,7 +235,7 @@ mod _ (it : Setup) where
             let allowed = it.is_allocated.are_homes.registers (value position) home.0 occurs in
             let sides = rw kind at (it.is_shaped.sides_are_right position) in
             let valid = rw kind at (it.is_shaped.are_valid position (omega only just_after.0)) in
-            grind_qf only (allowed, sides, valid, is_home.0, is_there, place)
+            choose_grind_qf only (allowed, sides, valid, is_home.0, is_there, place)
 
     has_room : HasRoom it (value position) (room_from from)
     has_room = (occurs, by_place from is_place)
@@ -247,7 +247,7 @@ mod _ (it : Setup) where
         by_place (Place.Register _) place =
             let sides = rw kind at (it.is_shaped.sides_are_right position) in
             let valid = rw kind at (it.is_shaped.are_valid position (omega only just_after.0)) in
-            grind_qf only (sides, valid, place)
+            choose_grind_qf only (sides, valid, place)
         by_place _ _ = inl refl
 
     still_arrive :
@@ -356,7 +356,7 @@ mod _ (it : Setup) where
                 rax_is_kept from other is_place (rw is_rax at found) (rw is_rax at is_in)))
             λ high.
               let holds = it.is_allocated.is_laid_out.holds_area in
-              rw high (slot_is_kept 8 _ (grind_qf only (slot_is_low, holds)))
+              rw high (slot_is_kept 8 _ (choose_grind_qf only (slot_is_low, holds)))
 
       still_waits : (move : ℕ × Place) → IsIn move moves → IsIn move more
       still_waits move is_in = elim pushed [
@@ -521,7 +521,7 @@ mod _ (it : Setup) where
             does_not_give_up = shows.goes_on;
             frame = (refl, refl);
             reserved = (same_rsp, gpr_kept loosely 14 (omega only) (grind_qf only));
-            values = λ index. grind_qf only (is_here, kind);
+            values = λ index. choose_grind_qf only (is_here, kind);
             variables = λ _. inl refl;
             kept = λ item wanted lasts. other_stays item wanted (rw (← is_here) lasts);
             unset = λ index.
@@ -553,7 +553,7 @@ mod _ (it : Setup) where
         registers =
             λ register which. gpr_kept loosely register (grind_qf only which) (grind_qf only which);
         bytes = λ address.
-            let kept = received.bytes address in inl (refl, grind_qf only (kept, slot_is_low));
+            let kept = received.bytes address in inl (refl, choose_grind_qf only (kept, slot_is_low));
       }
 
     pub takes_in : (more : Moves) (lines : List Line)

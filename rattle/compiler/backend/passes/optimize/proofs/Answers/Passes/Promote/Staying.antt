@@ -23,7 +23,7 @@ passes-promote-staying-find-loop-index-preserved known =
         right = stays_right holds.right known.advance-reached.ensures.right;
         roots = known.advance-reached.ensures.roots ∙ holds.roots;
         reached = known.advance-reached.ensures.inside;
-        items = grind_qf;
+        items = choose_grind_qf;
         typed = known.advance-reached.ensures.typed;
       };
     })
@@ -57,17 +57,17 @@ pub passes-promote-staying-advance-returns-clause-right :
 passes-promote-staying-advance-returns-clause-right known = elim known.after-match-step.branch [
   | inl way ↦ rw (way.end-plan, way.end-terms) λ _ fits. (fits, λ right. right)
   | inr (inl way) ↦ λ k fits. ((way.pays.ensures.right k fits).0, way.keep.ensures.right k)
-  | inr (inr (inl way)) ↦ grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
   | inr (inr (inr way)) ↦ rw (way.end-plan, way.end-terms) λ _ fits. (fits, λ right. right)
 ]
 
 pub passes-promote-staying-advance-returns-clause-typed :
     goal.passes-promote-staying-advance-returns-clause-typed-goal
 passes-promote-staying-advance-returns-clause-typed known = elim known.after-match-step.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr (inl way) ↦ way.keep.ensures.typed _ way.pays.ensures.typed
-  | inr (inr (inl way)) ↦ grind_qf
-  | inr (inr (inr way)) ↦ grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
+  | inr (inr (inr way)) ↦ choose_grind_qf
 ]
 
 pub passes-promote-staying-keep-returns-then-parent-id-clause-right :

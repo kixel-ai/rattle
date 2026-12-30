@@ -23,15 +23,15 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 pub emptying-copy_declarations-loop-it-preserved :
     goal.emptying-copy_declarations-loop-it-preserved-goal
 emptying-copy_declarations-loop-it-preserved known =
-    let it-same : known.into_iter.result ≡ known.args.items.now = grind_qf in
+    let it-same : known.into_iter.result ≡ known.args.items.now = choose_grind_qf in
     let it-loop = known.loop-it.invariant in
     let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let it-item = loops.counted_item it-loop it-same it-steps known.in-Some.field-0.now in
-    loops.counted_step it-loop it-steps (grind (usual, common_steps))
+    loops.counted_step it-loop it-steps (choose_grind (usual, common_steps))
 
 pub emptying-copy_declarations-returns : goal.emptying-copy_declarations-returns-goal
-emptying-copy_declarations-returns known = grind (usual, common_steps)
+emptying-copy_declarations-returns known = choose_grind (usual, common_steps)
 
 pub emptying-hollow-loop-unit-init : goal.emptying-hollow-loop-unit-init-goal
 emptying-hollow-loop-unit-init known = record {
@@ -45,7 +45,7 @@ emptying-hollow-loop-unit-init known = record {
 
 pub emptying-hollow-loop-unit-preserved : goal.emptying-hollow-loop-unit-preserved-goal
 emptying-hollow-loop-unit-preserved known =
-    let unit-same : known.into_iter.result ≡ known.args.units.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.units.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-holds = unit-loop.holds in
     let unit-steps : known.loop-unit.unit-iterator ≡ known.in-Some.field-0.now
@@ -66,7 +66,7 @@ emptying-hollow-loop-unit-preserved known =
 
 pub emptying-hollow-returns : goal.emptying-hollow-returns-goal
 emptying-hollow-returns known =
-    let unit-same : known.into_iter.result ≡ known.args.units.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.units.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-holds = unit-loop.holds in
     let unit-steps : known.loop-unit.unit-iterator ≡ [] =
@@ -101,7 +101,7 @@ emptying-hollow_functions-loop-named-init known = record {
 pub emptying-hollow_functions-loop-named-preserved :
     goal.emptying-hollow_functions-loop-named-preserved-goal
 emptying-hollow_functions-loop-named-preserved known =
-    let named-same : known.into_iter.result ≡ known.args.functions.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.functions.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-holds = named-loop.holds in
     let named-steps : known.loop-named.named-iterator ≡ known.in-Some.field-0.now
@@ -120,4 +120,4 @@ emptying-hollow_functions-loop-named-preserved known =
             refl)))
 
 pub emptying-hollow_functions-returns : goal.emptying-hollow_functions-returns-goal
-emptying-hollow_functions-returns known = grind (usual, common_steps)
+emptying-hollow_functions-returns known = choose_grind (usual, common_steps)

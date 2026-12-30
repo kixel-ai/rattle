@@ -112,7 +112,7 @@ closures-captures-can_capture_parts-loop-part-preserved known =
     let part-item = loops.counted_item part-loop part-same part-steps known.in-Some.field-0.now in
     loops.counted_step part-loop part-steps (
       first_of
-        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))
+        (choose_grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))
 
 bound-with : {A B : Type 0} (xs : List A) (y : B) (need : A × B → ℕ)
     → bound (map (λ x. (x, y)) xs) need ≡ bound xs λ x. need (x, y)
@@ -129,7 +129,7 @@ still_known old new all more h k d inside =
 
 pub closures-captures-collect_captures-loop-waiting-init :
     closures-captures-collect_captures-loop-waiting-init-goal
-closures-captures-collect_captures-loop-waiting-init known = grind (bounds, common_steps)
+closures-captures-collect_captures-loop-waiting-init known = choose_grind (bounds, common_steps)
 
 pub closures-captures-collect_captures-returns-else-next-clause-has :
     closures-captures-collect_captures-returns-else-next-clause-has-goal
@@ -158,7 +158,7 @@ closures-captures-collect_captures-returns-else-next-clause-typed known =
         ]
       ] in
     let last = known.after-if-is_needed.cx.types in
-    let extends : Extends first last = grind in
+    let extends : Extends first last = choose_grind in
     rw (known.end-found, known.end-cx)
       (extends, still_known first last _ (grind_qf only extends) typed)
 
@@ -225,14 +225,14 @@ closures-captures-collect_captures-loop-waiting-preserved known =
               known.ty-2.ensures.typed);
       waiting = grind only (bounds, rw left at waits);
       has = has;
-      extends = grind;
+      extends = choose_grind;
       typed = typed;
     }
 
 pub closures-captures-find_captures-loop-it-init : closures-captures-find_captures-loop-it-init-goal
 closures-captures-find_captures-loop-it-init known =
     let it-same : known.into_iter.result ≡ known.captured.result.now = grind_qf in
-    record { index = 0; fits = omega; rest_is = refl; holds = grind bounds }
+    record { index = 0; fits = omega; rest_is = refl; holds = choose_grind bounds }
 
 pub closures-captures-find_captures-usage-requires-clause-place :
     closures-captures-find_captures-usage-requires-clause-place-goal
@@ -273,7 +273,7 @@ closures-captures-find_captures-loop-it-preserved known =
     let it-item = loops.counted_item it-loop it-same it-steps known.in-Some.field-0.now in
     loops.counted_step it-loop it-steps (
       first_of
-        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))
+        (choose_grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))
 
 pub closures-captures-impl-Captures-types-loop-ty-preserved :
     closures-captures-impl-Captures-types-loop-ty-preserved-goal

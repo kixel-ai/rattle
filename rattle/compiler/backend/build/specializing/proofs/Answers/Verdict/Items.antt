@@ -27,7 +27,7 @@ verdict-items-impl-Items-a-c-add_declaration-returns-then-not-always_stays known
           let unwanted : ¬ (KeepsDeclaration known.args.self.now).IsWanted known.args.named.now =
             elim [ inl kept ↦ grind_qf | inr stays ↦ grind_qf ] in
           takes_too _ _ _ _ (rw way.declaration.ensures.value at way.push.ensures.value) unwanted
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]
 
 pub verdict-items-impl-Items-a-c-add_declaration-returns :
@@ -45,7 +45,7 @@ verdict-items-impl-Items-a-c-add_declaration-returns known =
 pub verdict-items-impl-Items-a-c-add_declarations-loop-named-preserved :
     goal.verdict-items-impl-Items-a-c-add_declarations-loop-named-preserved-goal
 verdict-items-impl-Items-a-c-add_declarations-loop-named-preserved known =
-    let named-same : known.into_iter.result ≡ known.args.all.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.all.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-holds = named-loop.holds in
     let named-steps : known.loop-named.named-iterator ≡ known.in-Some.field-0.now
@@ -62,12 +62,12 @@ verdict-items-impl-Items-a-c-add_declarations-loop-named-preserved known =
 pub verdict-items-impl-Items-a-c-add_declarations-returns :
     goal.verdict-items-impl-Items-a-c-add_declarations-returns-goal
 verdict-items-impl-Items-a-c-add_declarations-returns known =
-    let named-same : known.into_iter.result ≡ known.args.all.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.all.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-steps : known.loop-named.named-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let named-test = loops.counted_ended named-loop named-same named-steps in
-    grind (usual, common_steps)
+    choose_grind (usual, common_steps)
 
 pub verdict-items-impl-Items-a-c-add_function-returns :
     goal.verdict-items-impl-Items-a-c-add_function-returns-goal
@@ -79,7 +79,7 @@ verdict-items-impl-Items-a-c-add_function-returns known =
 pub verdict-items-impl-Items-a-c-add_functions-loop-named-preserved :
     goal.verdict-items-impl-Items-a-c-add_functions-loop-named-preserved-goal
 verdict-items-impl-Items-a-c-add_functions-loop-named-preserved known =
-    let named-same : known.into_iter.result ≡ known.args.all.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.all.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-holds = named-loop.holds in
     let named-steps : known.loop-named.named-iterator ≡ known.in-Some.field-0.now
@@ -96,12 +96,12 @@ verdict-items-impl-Items-a-c-add_functions-loop-named-preserved known =
 pub verdict-items-impl-Items-a-c-add_functions-returns :
     goal.verdict-items-impl-Items-a-c-add_functions-returns-goal
 verdict-items-impl-Items-a-c-add_functions-returns known =
-    let named-same : known.into_iter.result ≡ known.args.all.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.all.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-steps : known.loop-named.named-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let named-test = loops.counted_ended named-loop named-same named-steps in
-    grind (usual, common_steps)
+    choose_grind (usual, common_steps)
 
 pub verdict-items-impl-Items-a-c-add_if_packed-returns-clause-keeps :
     goal.verdict-items-impl-Items-a-c-add_if_packed-returns-clause-keeps-goal
@@ -110,7 +110,7 @@ verdict-items-impl-Items-a-c-add_if_packed-returns-clause-keeps known =
       | inl way ↦ record {
         each = λ it found. rw way.push.ensures.value (in_front known.args.out.old _ it found);
       }
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]
 
 pub verdict-items-impl-Items-a-c-add_if_packed-returns-clause-adds :
@@ -124,13 +124,13 @@ verdict-items-impl-Items-a-c-add_if_packed-returns-clause-adds known =
               (last_is_in known.args.out.old _)
         | inr nowhere ↦ absurd nowhere
       ]
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]
 
 pub verdict-items-impl-Items-a-c-add_packed-loop-version-preserved :
     goal.verdict-items-impl-Items-a-c-add_packed-loop-version-preserved-goal
 verdict-items-impl-Items-a-c-add_packed-loop-version-preserved known =
-    let version-same : known.into_iter.result ≡ known.args.versions.now = grind_qf in
+    let version-same : known.into_iter.result ≡ known.args.versions.now = choose_grind_qf in
     let version-loop = known.loop-version.invariant in
     let version-holds = version-loop.holds in
     let version-steps : known.loop-version.version-iterator ≡ known.in-Some.field-0.now
@@ -149,12 +149,12 @@ verdict-items-impl-Items-a-c-add_packed-loop-version-preserved known =
 
 pub verdict-items-impl-Items-a-c-add_packed-returns-clause-adds :
     goal.verdict-items-impl-Items-a-c-add_packed-returns-clause-adds-goal
-verdict-items-impl-Items-a-c-add_packed-returns-clause-adds known = grind (usual, common_steps)
+verdict-items-impl-Items-a-c-add_packed-returns-clause-adds known = choose_grind (usual, common_steps)
 
 pub verdict-items-impl-Items-a-c-check_copies-loop-copy-preserved :
     goal.verdict-items-impl-Items-a-c-check_copies-loop-copy-preserved-goal
 verdict-items-impl-Items-a-c-check_copies-loop-copy-preserved known =
-    let copy-same : known.into_iter.result ≡ known.args.copies.now = grind_qf in
+    let copy-same : known.into_iter.result ≡ known.args.copies.now = choose_grind_qf in
     let copy-loop = known.loop-copy.invariant in
     let copy-holds = copy-loop.holds in
     let copy-steps : known.loop-copy.copy-iterator ≡ known.in-Some.field-0.now
@@ -169,17 +169,17 @@ verdict-items-impl-Items-a-c-check_copies-loop-copy-preserved known =
 pub verdict-items-impl-Items-a-c-check_copies-returns :
     goal.verdict-items-impl-Items-a-c-check_copies-returns-goal
 verdict-items-impl-Items-a-c-check_copies-returns known =
-    let copy-same : known.into_iter.result ≡ known.args.copies.now = grind_qf in
+    let copy-same : known.into_iter.result ≡ known.args.copies.now = choose_grind_qf in
     let copy-loop = known.loop-copy.invariant in
     let copy-steps : known.loop-copy.copy-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let copy-test = loops.counted_ended copy-loop copy-same copy-steps in
-    grind (usual, common_steps)
+    choose_grind (usual, common_steps)
 
 pub verdict-items-impl-Items-a-c-check_declared-loop-named-preserved :
     goal.verdict-items-impl-Items-a-c-check_declared-loop-named-preserved-goal
 verdict-items-impl-Items-a-c-check_declared-loop-named-preserved known =
-    let named-same : known.into_iter.result ≡ known.args.all.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.all.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-holds = named-loop.holds in
     let named-steps : known.loop-named.named-iterator ≡ known.in-Some.field-0.now
@@ -195,7 +195,7 @@ verdict-items-impl-Items-a-c-check_declared-loop-named-preserved known =
 
 pub verdict-items-impl-Items-a-c-check_declared-returns :
     goal.verdict-items-impl-Items-a-c-check_declared-returns-goal
-verdict-items-impl-Items-a-c-check_declared-returns known = grind (usual, common_steps)
+verdict-items-impl-Items-a-c-check_declared-returns known = choose_grind (usual, common_steps)
 
 pub verdict-items-impl-Items-a-c-check_functions-loop-id-preserved :
     goal.verdict-items-impl-Items-a-c-check_functions-loop-id-preserved-goal
@@ -219,7 +219,7 @@ verdict-items-impl-Items-a-c-check_functions-returns known =
     let id-loop = known.loop-id.invariant in
     let id-steps : known.loop-id.id-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let id-test = loops.counted_ended id-loop id-same id-steps in grind (usual, common_steps)
+    let id-test = loops.counted_ended id-loop id-same id-steps in choose_grind (usual, common_steps)
 
 pub verdict-items-impl-Items-a-c-check_kept-loop-id-preserved :
     goal.verdict-items-impl-Items-a-c-check_kept-loop-id-preserved-goal
@@ -241,7 +241,7 @@ verdict-items-impl-Items-a-c-check_kept-returns known = grind (usual, common_ste
 pub verdict-items-impl-Items-a-c-check_scopes-loop-it-preserved :
     goal.verdict-items-impl-Items-a-c-check_scopes-loop-it-preserved-goal
 verdict-items-impl-Items-a-c-check_scopes-loop-it-preserved known =
-    let it-same : known.into_iter.result ≡ known.args.all.now = grind_qf in
+    let it-same : known.into_iter.result ≡ known.args.all.now = choose_grind_qf in
     let it-loop = known.loop-it.invariant in
     let it-holds = it-loop.holds in
     let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
@@ -255,12 +255,12 @@ verdict-items-impl-Items-a-c-check_scopes-loop-it-preserved known =
 
 pub verdict-items-impl-Items-a-c-check_scopes-returns :
     goal.verdict-items-impl-Items-a-c-check_scopes-returns-goal
-verdict-items-impl-Items-a-c-check_scopes-returns known = grind (usual, common_steps)
+verdict-items-impl-Items-a-c-check_scopes-returns known = choose_grind (usual, common_steps)
 
 pub verdict-items-impl-Items-a-c-check_shares-loop-share-preserved :
     goal.verdict-items-impl-Items-a-c-check_shares-loop-share-preserved-goal
 verdict-items-impl-Items-a-c-check_shares-loop-share-preserved known =
-    let share-same : known.into_iter.result ≡ known.args.shares.now = grind_qf in
+    let share-same : known.into_iter.result ≡ known.args.shares.now = choose_grind_qf in
     let share-loop = known.loop-share.invariant in
     let share-holds = share-loop.holds in
     let share-steps : known.loop-share.share-iterator ≡ known.in-Some.field-0.now
@@ -277,17 +277,17 @@ verdict-items-impl-Items-a-c-check_shares-loop-share-preserved known =
 pub verdict-items-impl-Items-a-c-check_shares-returns :
     goal.verdict-items-impl-Items-a-c-check_shares-returns-goal
 verdict-items-impl-Items-a-c-check_shares-returns known =
-    let share-same : known.into_iter.result ≡ known.args.shares.now = grind_qf in
+    let share-same : known.into_iter.result ≡ known.args.shares.now = choose_grind_qf in
     let share-loop = known.loop-share.invariant in
     let share-steps : known.loop-share.share-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let share-test = loops.counted_ended share-loop share-same share-steps in
-    grind (usual, common_steps)
+    choose_grind (usual, common_steps)
 
 pub verdict-items-impl-Items-a-c-check_sources-loop-entry-preserved :
     goal.verdict-items-impl-Items-a-c-check_sources-loop-entry-preserved-goal
 verdict-items-impl-Items-a-c-check_sources-loop-entry-preserved known =
-    let entry-same : known.into_iter.result ≡ known.args.sources.now = grind_qf in
+    let entry-same : known.into_iter.result ≡ known.args.sources.now = choose_grind_qf in
     let entry-loop = known.loop-entry.invariant in
     let entry-holds = entry-loop.holds in
     let entry-steps : known.loop-entry.entry-iterator ≡ known.in-Some.field-0.now
@@ -303,7 +303,7 @@ verdict-items-impl-Items-a-c-check_sources-loop-entry-preserved known =
 
 pub verdict-items-impl-Items-a-c-check_sources-returns :
     goal.verdict-items-impl-Items-a-c-check_sources-returns-goal
-verdict-items-impl-Items-a-c-check_sources-returns known = grind (usual, common_steps)
+verdict-items-impl-Items-a-c-check_sources-returns known = choose_grind (usual, common_steps)
 
 pub verdict-items-impl-Items-a-c-check_version-returns :
     goal.verdict-items-impl-Items-a-c-check_version-returns-goal
@@ -324,7 +324,7 @@ verdict-items-impl-Items-a-c-check_version-returns known = record {
 pub verdict-items-impl-Items-a-c-check_versions-loop-version-preserved :
     goal.verdict-items-impl-Items-a-c-check_versions-loop-version-preserved-goal
 verdict-items-impl-Items-a-c-check_versions-loop-version-preserved known =
-    let version-same : known.into_iter.result ≡ known.args.versions.now = grind_qf in
+    let version-same : known.into_iter.result ≡ known.args.versions.now = choose_grind_qf in
     let version-loop = known.loop-version.invariant in
     let version-holds = version-loop.holds in
     let version-steps : known.loop-version.version-iterator ≡ known.in-Some.field-0.now
@@ -341,17 +341,17 @@ verdict-items-impl-Items-a-c-check_versions-loop-version-preserved known =
 pub verdict-items-impl-Items-a-c-check_versions-returns :
     goal.verdict-items-impl-Items-a-c-check_versions-returns-goal
 verdict-items-impl-Items-a-c-check_versions-returns known =
-    let version-same : known.into_iter.result ≡ known.args.versions.now = grind_qf in
+    let version-same : known.into_iter.result ≡ known.args.versions.now = choose_grind_qf in
     let version-loop = known.loop-version.invariant in
     let version-steps : known.loop-version.version-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let version-test = loops.counted_ended version-loop version-same version-steps in
-    grind (usual, common_steps)
+    choose_grind (usual, common_steps)
 
 pub verdict-items-impl-Items-a-c-kept_declarations-loop-unit-preserved :
     goal.verdict-items-impl-Items-a-c-kept_declarations-loop-unit-preserved-goal
 verdict-items-impl-Items-a-c-kept_declarations-loop-unit-preserved known =
-    let unit-same : known.into_iter.result ≡ known.args.crates.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.crates.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-holds = unit-loop.holds in
     let unit-steps : known.loop-unit.unit-iterator ≡ known.in-Some.field-0.now
@@ -368,17 +368,17 @@ verdict-items-impl-Items-a-c-kept_declarations-loop-unit-preserved known =
 pub verdict-items-impl-Items-a-c-kept_declarations-returns :
     goal.verdict-items-impl-Items-a-c-kept_declarations-returns-goal
 verdict-items-impl-Items-a-c-kept_declarations-returns known =
-    let unit-same : known.into_iter.result ≡ known.args.crates.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.crates.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-steps : known.loop-unit.unit-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let unit-test = loops.counted_ended unit-loop unit-same unit-steps in
-    grind (usual, common_steps)
+    choose_grind (usual, common_steps)
 
 pub verdict-items-impl-Items-a-c-packed_versions-loop-share-preserved :
     goal.verdict-items-impl-Items-a-c-packed_versions-loop-share-preserved-goal
 verdict-items-impl-Items-a-c-packed_versions-loop-share-preserved known =
-    let share-same : known.into_iter.result ≡ known.args.shares.now = grind_qf in
+    let share-same : known.into_iter.result ≡ known.args.shares.now = choose_grind_qf in
     let share-loop = known.loop-share.invariant in
     let share-holds = share-loop.holds in
     let share-steps : known.loop-share.share-iterator ≡ known.in-Some.field-0.now
@@ -394,12 +394,12 @@ verdict-items-impl-Items-a-c-packed_versions-loop-share-preserved known =
 
 pub verdict-items-impl-Items-a-c-packed_versions-returns :
     goal.verdict-items-impl-Items-a-c-packed_versions-returns-goal
-verdict-items-impl-Items-a-c-packed_versions-returns known = grind (usual, common_steps)
+verdict-items-impl-Items-a-c-packed_versions-returns known = choose_grind (usual, common_steps)
 
 pub verdict-items-impl-Items-a-c-unchanged_functions-loop-unit-preserved :
     goal.verdict-items-impl-Items-a-c-unchanged_functions-loop-unit-preserved-goal
 verdict-items-impl-Items-a-c-unchanged_functions-loop-unit-preserved known =
-    let unit-same : known.into_iter.result ≡ known.args.crates.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.crates.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-holds = unit-loop.holds in
     let unit-steps : known.loop-unit.unit-iterator ≡ known.in-Some.field-0.now
@@ -416,12 +416,12 @@ verdict-items-impl-Items-a-c-unchanged_functions-loop-unit-preserved known =
 pub verdict-items-impl-Items-a-c-unchanged_functions-returns :
     goal.verdict-items-impl-Items-a-c-unchanged_functions-returns-goal
 verdict-items-impl-Items-a-c-unchanged_functions-returns known =
-    let unit-same : known.into_iter.result ≡ known.args.crates.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.crates.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-steps : known.loop-unit.unit-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let unit-test = loops.counted_ended unit-loop unit-same unit-steps in
-    grind (usual, common_steps)
+    choose_grind (usual, common_steps)
 
 pub verdict-items-name_in-declarations-2-preserved :
     goal.verdict-items-name_in-declarations-2-preserved-goal

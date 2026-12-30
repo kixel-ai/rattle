@@ -49,7 +49,7 @@ mod _ (it : Run) (l : Lowerer) (is_result : IsResultOf it l) where
       let target = it.result_address in
       inr (
         by_test (leb (start + size) target || leb (target + size) start)
-          (λ away. grind_qf only away)
+          (λ away. choose_grind_qf only away)
           λ near. absurd (
             apart (max target start - start) (grind_qf only near)
               (passing, rw is_result.size (grind_qf only near))))

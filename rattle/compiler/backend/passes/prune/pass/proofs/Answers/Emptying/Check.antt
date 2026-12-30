@@ -50,7 +50,7 @@ emptying-check-body_selects-loop-statement-init known =
 pub emptying-check-declarations_follow-loop-named-preserved :
     goal.emptying-check-declarations_follow-loop-named-preserved-goal
 emptying-check-declarations_follow-loop-named-preserved known =
-    let named-same : known.into_iter.result ≡ known.args.declarations.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.declarations.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-holds = named-loop.holds in
     let named-steps : known.loop-named.named-iterator ≡ known.in-Some.field-0.now
@@ -67,7 +67,7 @@ emptying-check-declarations_follow-loop-named-preserved known =
 
 pub emptying-check-declarations_follow-returns :
     goal.emptying-check-declarations_follow-returns-goal
-emptying-check-declarations_follow-returns known = grind (usual, common_steps)
+emptying-check-declarations_follow-returns known = choose_grind (usual, common_steps)
 
 pub emptying-check-functions_follow-returns : goal.emptying-check-functions_follow-returns-goal
 emptying-check-functions_follow-returns known =
@@ -99,7 +99,7 @@ emptying-check-all_true-returns known = grind (usual, common_steps)
 pub emptying-check-units_follow-loop-unit-preserved :
     goal.emptying-check-units_follow-loop-unit-preserved-goal
 emptying-check-units_follow-loop-unit-preserved known =
-    let unit-same : known.into_iter.result ≡ known.args.units.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.units.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-holds = unit-loop.holds in
     let unit-steps : known.loop-unit.unit-iterator ≡ known.in-Some.field-0.now
@@ -114,7 +114,7 @@ emptying-check-units_follow-loop-unit-preserved known =
 
 pub emptying-check-units_follow-returns : goal.emptying-check-units_follow-returns-goal
 emptying-check-units_follow-returns known =
-    let unit-same : known.into_iter.result ≡ known.args.units.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.units.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-steps : known.loop-unit.unit-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in

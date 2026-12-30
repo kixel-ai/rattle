@@ -24,8 +24,8 @@ pub got : {A : Type 0} (list : List A) (index : ℕ) {it : A}
     → slice_get list index ≡ Some it
     → get_elem? list index ≡ some it
 got [] _ never = absurd (grind_qf only never)
-got (_ ∷ _) zero found = grind_qf only found
-got (_ ∷ rest) (suc index) found = got rest index (grind only found)
+got (_ ∷ _) zero found = choose_grind_qf only found
+got (_ ∷ rest) (suc index) found = got rest index (choose_grind only found)
 
 pub found_set : {A : Type 0} (list : List A) (index : ℕ) (old new : A)
     → get_elem? list index ≡ some old

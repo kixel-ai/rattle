@@ -164,7 +164,7 @@ mod _ (program : Program) (op : Op) (base index : Place)
                           rw (← same, sets.has, names) (spells_plain at at refl) in
                         record {
                           spares =
-                              spares_then (spares_less _ spares λ _ is. grind_qf only is)
+                              spares_then (spares_less _ spares λ _ is. choose_grind_qf only is)
                                 sets.spares (may_change program op base index to to (inl refl));
                           spells = spells;
                           fits =
@@ -175,14 +175,14 @@ mod _ (program : Program) (op : Op) (base index : Place)
 
     mod _ (kind : op.kind ≡ Kind.Load) where
       pub float_load : op.class ≡ 16 → ¬ (op.width ≡ 16) → IsSize op.width × IsXmm to
-      float_load class narrow = (grind_qf only (class, narrow, rw kind at given.has_right_sides),
+      float_load class narrow = (choose_grind_qf only (class, narrow, rw kind at given.has_right_sides),
           (float_target program op to is_target class).0)
 
       pub word_load : ¬ (op.class ≡ 16) → IsWidth op.width × (to < 16)
       word_load class =
           let sides = rw kind at given.has_right_sides in
           let narrow : ¬ (op.width ≡ 16) = grind_qf only (class, sides) in
-          (grind_qf only (narrow, rw kind at given.is_valid),
+          (choose_grind_qf only (narrow, rw kind at given.is_valid),
             (word_target program op to is_target (grind_qf only (class, sides))).0)
 
       pub loads_to_float : (it : Rm) (before : List Line)
@@ -203,7 +203,7 @@ mod _ (program : Program) (op : Op) (base index : Place)
                   (rw (lane_bytes op.width is_size, names, spares.0.rights) may.1))
                 λ new sets. rw on_floats (
                   yields_float program op base index to to op.width _ (is_float, is_size, class)
-                    (spares_then (spares_less _ spares λ _ is. grind_qf only is) sets.spares
+                    (spares_then (spares_less _ spares λ _ is. choose_grind_qf only is) sets.spares
                       (may_change program op base index to to (inl refl)))
                     (rw (sets.has, lane_bytes op.width is_size, names, spares.1)))
 
@@ -233,7 +233,7 @@ mod _ (program : Program) (op : Op) (base index : Place)
                       (spells_extended program placement now op is_signed bits is_width) in
                   record {
                     spares =
-                        spares_then (spares_less _ spares λ _ is. grind_qf only is) sets.spares
+                        spares_then (spares_less _ spares λ _ is. choose_grind_qf only is) sets.spares
                           (may_change program op base index to to (inl refl));
                     spells = spells;
                     fits =
@@ -256,13 +256,13 @@ mod _ (program : Program) (op : Op) (base index : Place)
               is_word_place program given.any_is_zero op.c (Place.Register own) holds on_words in
             inl (grind_qf only side))
           λ on_floats. inr ((suited_is_apart program op.c (Place.Register own) holds).0,
-            grind_qf only (sides, narrow, on_floats))
+            choose_grind_qf only (sides, narrow, on_floats))
     is_storable _ _ _ = tt
 
     pub can_store : (it : Rm) → ¬ (op.width ≡ 16) → IsAddress op it → CanStore it op.width value 11
     can_store _ narrow made = record {
       is_memory = made.is_memory;
-      is_width = grind_qf only (narrow, rw kind at given.is_valid);
+      is_width = choose_grind_qf only (narrow, rw kind at given.is_valid);
       is_storable = is_storable value narrow suits;
       is_apart = (omega, (made.frees_r11 kind).0, (made.frees_r11 kind).1);
     }
@@ -280,7 +280,7 @@ mod _ (program : Program) (op : Op) (base index : Place)
                 (still_readable spares.0 grind_qf value reads, rw (names, spares.0.rights) may.1))
               λ new (keeps, written).
                 (keeps_then spares.0 keeps
-                    λ own is. let is_it = spent_is_scratch value 11 own is in grind_qf only is_it,
+                    λ own is. let is_it = spent_is_scratch value 11 own is in choose_grind_qf only is_it,
                   λ byte. rw (written, names,
                     word_kept spares value (suited_is_apart program op.c value suits), spares.1))
 
@@ -342,7 +342,7 @@ mod _ (program : Program) (op : Op) (base index : Place)
             → Spares [ to ] one new
             → Spares (to ∷ scratch ++ cond (overwrites_rdx op) [ 2 ] []) old new
         joined first second =
-            spares_then (spares_less _ first λ _ is. grind_qf only is) second
+            spares_then (spares_less _ first λ _ is. choose_grind_qf only is) second
               (may_change program op base base to to (inl refl))
 
         still : {one new : Core} → Spares [ to ] one new → ¬ (to ≡ 0) → new.gpr 0 ≡ one.gpr 0
@@ -444,13 +444,13 @@ mod _ (program : Program) (op : Op) (base index : Place)
           reaches_then (arrives placement now place core at (are_low, fits) pointer is_at)
             λ one (few, has, names).
               let spares : Spares scratch core one =
-                spares_less scratch few λ _ is. grind_qf only is in
+                spares_less scratch few λ _ is. choose_grind_qf only is in
               reaches_less
                 (puts place one are_low spares.0.fits
                   (still_readable spares.0 grind_qf value reads, rw (names, spares.0.rights) may.1))
                 λ new (keeps, written).
                   (keeps_then spares.0 keeps
-                      λ own is. let is_it = spent_is_scratch value 11 own is in grind_qf only is_it,
+                      λ own is. let is_it = spent_is_scratch value 11 own is in choose_grind_qf only is_it,
                     λ byte. rw (written, names,
                       word_kept spares value (suited_is_apart program op.c value suits), spares.1),
                     gpr_kept keeps 0 (omega only)

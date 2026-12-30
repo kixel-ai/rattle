@@ -38,7 +38,7 @@ pub stages-sharing-delay_stores-returns : goal.stages-sharing-delay_stores-retur
 stages-sharing-delay_stores-returns known = elim known.if-delay_stores.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦
       let R = known.requires.0 in
       let N = R.2 in
@@ -98,11 +98,11 @@ stages-sharing-share_early-returns known =
 
 pub stages-sharing-add_words-returns-then-not-merge :
     goal.stages-sharing-add_words-returns-then-not-merge-goal
-stages-sharing-add_words-returns-then-not-merge known = grind usual
+stages-sharing-add_words-returns-then-not-merge known = choose_grind usual
 
 pub stages-sharing-bring_together-delay_stores-requires :
     goal.stages-sharing-bring_together-delay_stores-requires-goal
-stages-sharing-bring_together-delay_stores-requires known = (grind_qf,
+stages-sharing-bring_together-delay_stores-requires known = (choose_grind_qf,
     Analyzed-at known.borrow-sweep_dead.new known.sweep_dead.ensures.value.2 (
       Analyzed-same known.borrow-join_blocks-2.new known.borrow-sweep_dead.new
         known.borrow-join_blocks.new.analyses known.sweep_dead.ensures.value.3
@@ -115,7 +115,7 @@ stages-sharing-clear_up-keep_in_lanes-requires known =
       Analyzed-same known.borrow-number_with_ranges.new known.borrow-merge_stores-2.new
         known.borrow-number_with_ranges-3.new.analyses known.merge_stores.ensures.value.3
         known.number_with_ranges.ensures.value.1) in
-    (grind_qf,
+    (choose_grind_qf,
       Analyzed-at known.borrow-sweep_dead-2.new known.sweep_dead.ensures.value.2 (
         Analyzed-same known.borrow-merge_stores-2.new known.borrow-sweep_dead-2.new
           known.borrow-merge_stores.new.analyses known.sweep_dead.ensures.value.3 merged))

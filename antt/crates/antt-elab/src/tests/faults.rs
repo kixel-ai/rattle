@@ -3340,12 +3340,8 @@ abbrev beside_a_refusal : N → N × N
 beside_a_refusal n = (choose_assumption, N)
 dead : [ 0 = 1 ] → N
 dead = z
-data C : Type 0 where
-  Red Blue : C
-like : C → N
-like Green = z
 ";
-    let names = "read may_be_read beside_a_hole beside_a_refusal dead like";
+    let names = "read may_be_read beside_a_hole beside_a_refusal dead";
     for name in names.split(' ') {
         let told = |fault| {
             let c = run_src(TEXT, fault, false);

@@ -65,7 +65,7 @@ mapping-map_arguments-loop-arguments-preserved generics known = record {
         pair_next generic_arg_of known.loop-arguments.buffer known.map_argument.result
           (rw known.in-Some.is at known.next.ensures.value.lower) known.push.ensures.value next
           so_far);
-  items = grind_qf;
+  items = choose_grind_qf;
   steady = (known.map_argument.ensures.steady.0,
       known.map_argument.ensures.steady.1 ∙ known.loop-arguments.invariant.steady.1);
   left =
@@ -331,7 +331,7 @@ pub mapping-map_leaf-returns-clause-room :
     ⦃hidden-0 : body-BodyBuf-read-Hidden⦄ ⦃hidden-1 : buffers-ArmBuf-read-Hidden⦄
     → goal.mapping-map_leaf-returns-clause-room-goal
 mapping-map_leaf-returns-clause-room generics known = elim known.match-leaf.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr (inl way) ↦ bridge.but known.args.out.new (
       simp (way.end-out, way.leaf-is, way.leaf-is_full-is)
         (λ count h.
@@ -365,7 +365,7 @@ mapping-map_leaf-returns-clause-room generics known = elim known.match-leaf.bran
                   (bridge.beside known.args.out.new way.push-in-Vector.ensures.value)).0)
                 (((p, q), tt), tt)),
           refl))
-  | inr (inr (inr (inr (inl way)))) ↦ grind_qf
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind_qf
   | inr (inr (inr (inr (inr (inl way))))) ↦ λ count h.
       let (h, p) = way.operand-in-Return.ensures.room count h in
       (h, after_statement count _ _ way.push-in-Return.ensures.value (((p, tt), tt), tt))
@@ -382,7 +382,7 @@ mapping-map_leaf-returns-clause-room generics known = elim known.match-leaf.bran
         (λ count h.
             (h, after_statement count _ _ way.push-in-Unreachable.ensures.value ((tt, tt), tt)),
           refl))
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ choose_grind_qf
 ]
 
 pub mapping-map_leaf-returns-clause-tame :
@@ -423,7 +423,7 @@ mapping-map_leaf-returns-clause-tame generics known = elim known.match-leaf.bran
       λ depth _. tame_after_one depth _ _ way.push-in-Abort.ensures.value tt
   | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦
       λ depth _. tame_after_one depth _ _ way.push-in-Unreachable.ensures.value tt
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ choose_grind_qf
 ]
 
 pub mapping-map_leaf-returns-clause-typed :
@@ -490,7 +490,7 @@ mapping-map_leaf-returns-clause-typed generics known = elim known.match-leaf.bra
         (rw way.in-Unreachable.is λ _ to h.
             (h, λ _. typed_after_one to _ _ way.push-in-Unreachable.ensures.value (tt, tt)),
           refl))
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ choose_grind_qf
 ]
 
 pub mapping-map_operands-loop-operands-preserved :
@@ -503,7 +503,7 @@ mapping-map_operands-loop-operands-preserved generics known = record {
         pair_next operand_of known.loop-operands.buffer known.operand.result
           (rw known.in-Some.is at known.next.ensures.value.lower) known.push.ensures.value next
           so_far);
-  items = grind usual;
+  items = choose_grind usual;
   steady = (known.operand.ensures.steady.0,
       known.operand.ensures.steady.1 ∙ known.loop-operands.invariant.steady.1);
   left =

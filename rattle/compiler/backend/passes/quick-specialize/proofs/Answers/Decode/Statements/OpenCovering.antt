@@ -37,7 +37,7 @@ decode-statements-open_any_switch-returns-in-Some known =
 
 pub decode-statements-open_covering-read_operand-requires :
     goal.decode-statements-open_covering-read_operand-requires-goal
-decode-statements-open_covering-read_operand-requires known = search bounds
+decode-statements-open_covering-read_operand-requires known = choose_search bounds
 
 pub decode-statements-open_covering-open_covering_arm-requires :
     goal.decode-statements-open_covering-open_covering_arm-requires-goal
@@ -121,11 +121,11 @@ decode-statements-open_covering-returns known = λ otherwise faults.
 
 pub decode-statements-open_covering_arm-next_arm-more-requires :
     goal.decode-statements-open_covering_arm-next_arm-more-requires-goal
-decode-statements-open_covering_arm-next_arm-more-requires known = search bounds
+decode-statements-open_covering_arm-next_arm-more-requires known = choose_search bounds
 
 pub decode-statements-open_covering_arm-returns :
     goal.decode-statements-open_covering_arm-returns-goal
 decode-statements-open_covering_arm-returns known = elim known.match-next.branch [
-  | inl way ↦ grind (usual, elements)
-  | inr way ↦ grind (usual, elements)
+  | inl way ↦ choose_grind (usual, elements)
+  | inr way ↦ choose_grind (usual, elements)
 ]

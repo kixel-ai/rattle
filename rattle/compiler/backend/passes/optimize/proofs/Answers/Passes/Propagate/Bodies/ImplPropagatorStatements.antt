@@ -20,7 +20,7 @@ pub passes-propagate-bodies-impl-Propagator-statements-returns-else-next :
     goal.passes-propagate-bodies-impl-Propagator-statements-returns-else-next-goal
 passes-propagate-bodies-impl-Propagator-statements-returns-else-next known =
     let now = at known.statements.self known.statements.terms known.statements.out in
-    let is_over : known.next-statement.result ≡ None = grind_qf only known.in-None.is in
+    let is_over : known.next-statement.result ≡ None = choose_grind_qf only known.in-None.is in
     let is_empty =
       (subst (λ it. TakesStatement known.statements.body it known.borrow-next.new) is_over
         known.next-statement.ensures.value.lower).0 in

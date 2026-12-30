@@ -34,7 +34,7 @@ from std.Path use ◌≡◌
 pub resolver-outlines-any_waits-loop-kind-preserved :
     resolver-outlines-any_waits-loop-kind-preserved-goal
 resolver-outlines-any_waits-loop-kind-preserved known =
-    let kind-same : known.into_iter.result ≡ known.args.declared.now = grind_qf in
+    let kind-same : known.into_iter.result ≡ known.args.declared.now = choose_grind_qf in
     let kind-loop = known.loop-kind.invariant in
     let kind-holds = kind-loop.holds in
     let kind-fits = loops.counted_fits kind-loop kind-same in
@@ -65,7 +65,7 @@ pub resolver-outlines-impl-Resolver-s-end_turn-take_outline-requires-clause-id :
     resolver-outlines-impl-Resolver-s-end_turn-take_outline-requires-clause-id-goal
 resolver-outlines-impl-Resolver-s-end_turn-take_outline-requires-clause-id known =
     first_of
-      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub resolver-outlines-impl-Resolver-s-end_turn-returns-clause-done :
     resolver-outlines-impl-Resolver-s-end_turn-returns-clause-done-goal
@@ -96,14 +96,14 @@ resolver-outlines-impl-Resolver-s-end_turns-end_turn-requires-clause-turn known 
     let index-starts = index-loop.starts in
     let index-stays = index-loop.stays in
     first_of
-      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub resolver-outlines-impl-Resolver-s-end_turns-end_turn-requires-clause-joins :
     resolver-outlines-impl-Resolver-s-end_turns-end_turn-requires-clause-joins-goal
 resolver-outlines-impl-Resolver-s-end_turns-end_turn-requires-clause-joins known =
     let index-loop = known.loop-index.invariant in
     let index-holds = index-loop.holds in
-    first_of (grind (usual, elements), grind (usual, common_steps, elements))
+    first_of (choose_grind (usual, elements), grind (usual, common_steps, elements))
 
 pub resolver-outlines-impl-Resolver-s-try_derives-add_all-requires-clause-made :
     resolver-outlines-impl-Resolver-s-try_derives-add_all-requires-clause-made-goal
@@ -148,7 +148,7 @@ resolver-outlines-pending-loop-position-preserved-2 known =
 pub resolver-outlines-take_defined-loop-entry-preserved :
     resolver-outlines-take_defined-loop-entry-preserved-goal
 resolver-outlines-take_defined-loop-entry-preserved known =
-    let entry-same : known.into_iter.result ≡ known.replace-entries.result = grind_qf in
+    let entry-same : known.into_iter.result ≡ known.replace-entries.result = choose_grind_qf in
     let entry-loop = known.loop-entry.invariant in
     let entry-holds = entry-loop.holds in
     let entry-fits = loops.counted_fits entry-loop entry-same in

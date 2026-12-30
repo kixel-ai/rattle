@@ -57,18 +57,18 @@ instances-decode_function-returns-in_err-function-clause-decodes known =
 pub instances-decode_function-returns-in_err-function-clause-lends :
     goal.instances-decode_function-returns-in_err-function-clause-lends-goal
 instances-decode_function-returns-in_err-function-clause-lends known =
-    rw (ended_at known.args.lender known.end-lender) assumption
+    rw (ended_at known.args.lender known.end-lender) choose_assumption
 
 pub instances-decode_function-returns-then-is_generic-clause-decodes :
     goal.instances-decode_function-returns-then-is_generic-clause-decodes-goal
 instances-decode_function-returns-then-is_generic-clause-decodes known =
     rw (ended_at known.args.lender known.end-lender, ended_at known.args.s known.end-s)
-      (grind (usual, known.requires, common_steps))
+      (choose_grind (usual, known.requires, common_steps))
 
 pub instances-decode_function-returns-then-is_generic-clause-lends :
     goal.instances-decode_function-returns-then-is_generic-clause-lends-goal
 instances-decode_function-returns-then-is_generic-clause-lends known =
-    rw (ended_at known.args.lender known.end-lender) assumption
+    rw (ended_at known.args.lender known.end-lender) choose_assumption
 
 pub instances-decode_function-record_of-record-requires :
     goal.instances-decode_function-record_of-record-requires-goal
@@ -228,7 +228,7 @@ instances-has_plain_template-returns-then-code-ne4294967295-clause-goes known =
 pub instances-has_plain_template-returns-then-code-ne4294967295-clause-lends :
     goal.instances-has_plain_template-returns-then-code-ne4294967295-clause-lends-goal
 instances-has_plain_template-returns-then-code-ne4294967295-clause-lends known =
-    rw (ended_at known.args.lender known.end-lender) assumption
+    rw (ended_at known.args.lender known.end-lender) choose_assumption
 
 pub instances-has_plain_template-instance_of-item-requires :
     goal.instances-has_plain_template-instance_of-item-requires-goal
@@ -287,7 +287,7 @@ instances-has_plain_template-returns-clause-goes known =
 
 pub instances-has_plain_template-returns-clause-lends :
     goal.instances-has_plain_template-returns-clause-lends-goal
-instances-has_plain_template-returns-clause-lends known = search bounds
+instances-has_plain_template-returns-clause-lends known = choose_search bounds
 
 pub instances-has_plain_template-returns-clause-valid :
     goal.instances-has_plain_template-returns-clause-valid-goal
@@ -295,7 +295,7 @@ instances-has_plain_template-returns-clause-valid known = known.read_template.en
 
 pub instances-impl-Specializer-a-name_callee-name_of-requires :
     goal.instances-impl-Specializer-a-name_callee-name_of-requires-goal
-instances-impl-Specializer-a-name_callee-name_of-requires known = search bounds
+instances-impl-Specializer-a-name_callee-name_of-requires known = choose_search bounds
 
 pub instances-impl-Specializer-a-name_callee-returns-clause-ready :
     goal.instances-impl-Specializer-a-name_callee-returns-clause-ready-goal
@@ -361,7 +361,7 @@ instances-impl-Specializer-a-next_exposed-returns-clause-keeps known = λ progra
 
 pub instances-impl-Specializer-a-next_exposed-returns-clause-lends :
     goal.instances-impl-Specializer-a-next_exposed-returns-clause-lends-goal
-instances-impl-Specializer-a-next_exposed-returns-clause-lends known = search bounds
+instances-impl-Specializer-a-next_exposed-returns-clause-lends known = choose_search bounds
 
 pub instances-impl-Specializer-a-next_exposed-returns-clause-valid :
     goal.instances-impl-Specializer-a-next_exposed-returns-clause-valid-goal
@@ -374,7 +374,7 @@ instances-impl-Specializer-a-next_exposed-returns-clause-bought known =
       known.buy.ensures.bought
 
 pub instances-name_of-name_itself-requires : goal.instances-name_of-name_itself-requires-goal
-instances-name_of-name_itself-requires known = search bounds
+instances-name_of-name_itself-requires known = choose_search bounds
 
 pub instances-name_of-returns-then-not-is_copied-is_explored :
     goal.instances-name_of-returns-then-not-is_copied-is_explored-goal
@@ -393,7 +393,7 @@ instances-name_of-returns-then-not-is_copied-is_explored known =
                 rw
                   (same_found there
                     (found known.args.g.old.records _ known.item-record.ensures.value))
-                  (grind_qf only known.if-not-is_copied-is_explored.is))
+                  (choose_grind_qf only known.if-not-is_copied-is_explored.is))
               named)
             (known.name_itself.ensures.value program.declarations callee held.table calls))
 

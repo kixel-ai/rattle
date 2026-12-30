@@ -19,7 +19,7 @@ mapping-map_place-loop-projections-init generics known = record {
   learns = λ w h.
       let (h, _) = known.notice.ensures.learns w h in
       (h, rw (known.clear.ensures.empties, known.clone-projections.ensures.value) λ _ it. it);
-  items = grind_qf;
+  items = choose_grind_qf;
   steady = known.notice.ensures.steady;
   left =
       rw known.clone-projections.ensures.value
@@ -52,7 +52,7 @@ mapping-map_place-loop-projections-preserved generics known = record {
                 (sym (rw known.in-Some.is at known.next.ensures.value.lower))
                 (same_steps (generics.M-Mapping.maps.matching w) known.in-Some.field-0
                   known.map_projection.result known.borrow-next.new more next rest))));
-  items = grind_qf;
+  items = choose_grind_qf;
   steady = (known.map_projection.ensures.steady.0,
       known.map_projection.ensures.steady.1 ∙ known.loop-projections.invariant.steady.1);
   left =

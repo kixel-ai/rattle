@@ -2576,7 +2576,7 @@ implicitly {n} t = ts n t
         ),
         (
             "T two → ℕ → T (suc two)",
-            "t k = ",
+            "= λ t two. ",
             "",
             "choose_search ts",
             "ts _ t",

@@ -25,13 +25,13 @@ from std.Path use refl, ◌≡◌
 
 pub walk-places-indexing-impl-Walk-a-add_pointers_to-loop-self-preserved :
     walk-places-indexing-impl-Walk-a-add_pointers_to-loop-self-preserved-goal
-walk-places-indexing-impl-Walk-a-add_pointers_to-loop-self-preserved known = grind bounds
+walk-places-indexing-impl-Walk-a-add_pointers_to-loop-self-preserved known = choose_grind bounds
 
 pub walk-places-indexing-impl-Walk-a-freeze-loop-place-init :
     walk-places-indexing-impl-Walk-a-freeze-loop-place-init-goal
 walk-places-indexing-impl-Walk-a-freeze-loop-place-init known =
     let place-same : known.into_iter.result ≡ known.args.places.now = grind_qf in
-    record { index = 0; fits = omega; rest_is = refl; holds = grind bounds }
+    record { index = 0; fits = omega; rest_is = refl; holds = choose_grind bounds }
 
 pub walk-places-indexing-impl-Walk-a-freeze-ty_of-pointee-requires-clause-place :
     walk-places-indexing-impl-Walk-a-freeze-ty_of-pointee-requires-clause-place-goal
@@ -76,7 +76,7 @@ walk-places-indexing-impl-Walk-a-freeze-loop-place-preserved known =
     let place-test = loops.counted_inside place-loop place-same place-steps in
     let place-item =
       loops.counted_item place-loop place-same place-steps known.in-Some.field-0.now in
-    loops.counted_step place-loop place-steps (grind bounds)
+    loops.counted_step place-loop place-steps (choose_grind bounds)
 
 pub walk-places-indexing-impl-Walk-a-hold_box-add_pointers_to-requires-clause-pointers :
     walk-places-indexing-impl-Walk-a-hold_box-add_pointers_to-requires-clause-pointers-goal
@@ -126,4 +126,4 @@ walk-places-indexing-impl-Walk-a-thaw-loop-holder-preserved known =
       loops.counted_item holder-loop holder-same holder-steps known.in-Some.field-0.now in
     loops.counted_step holder-loop holder-steps (
       first_of
-        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))
+        (choose_grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))

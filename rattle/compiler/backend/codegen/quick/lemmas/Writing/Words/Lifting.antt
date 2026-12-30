@@ -220,7 +220,7 @@ mod _ (program : Program) (op : Flat-Op) (first second : Place) (to : ℕ) (is_w
           (one ++ [ instruction (extension to (operand_for (offered first 0)) op.width is_signed) ])
   computes_extension is_signed _ (given, kind, held) sign offers =
       let narrow : (op.width ≡ 1) ⊎ (op.width ≡ 2) ⊎ (op.width ≡ 4) =
-        grind_qf only (rw kind at given.is_valid) in
+        choose_grind_qf only (rw kind at given.is_valid) in
       computes_by {changed = [ to, 0 ]} to to (λ _ _. Unit)
         (λ x _ n. n ≡ widened x op.width is_signed)
         (λ place core are_low fits may.

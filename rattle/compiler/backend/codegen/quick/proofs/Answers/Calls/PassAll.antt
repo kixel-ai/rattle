@@ -38,10 +38,10 @@ calls-pass_all-loop-index-init known = record {
                   (stages_none known.args.l.old _ _ (refl, has_scope));
           };
           counts = rw known.clear.ensures.value (omega only);
-          flows = search rules;
+          flows = choose_search rules;
           exists =
               rw known.clear.ensures.value
-                (grind_qf only (known.requires.0, stages_nothing known.args.l.old));
+                (choose_grind_qf only (known.requires.0, stages_nothing known.args.l.old));
         },
           refl));
 }
@@ -100,7 +100,7 @@ calls-pass_all-loop-index-preserved known =
             };
             counts = known.pass.ensures.counts;
             flows = λ flow was. known.pass.ensures.flows flow (index-holds.flows flow was);
-            exists = grind_qf only (index-holds.exists, known.pass.ensures.exists);
+            exists = choose_grind_qf only (index-holds.exists, known.pass.ensures.exists);
           };
     })
 

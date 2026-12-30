@@ -2219,7 +2219,7 @@ const UNDER: &[(Case, Under)] = &[
     ),
     (
         Case {
-            name: "a pattern name near which an unused variable is spelled comes to take no argument",
+            name: "a pattern name behind a module that an unused variable is spelled like comes to take no argument",
             files: &[
                 (
                     "M",
@@ -2227,7 +2227,7 @@ const UNDER: &[(Case, Under)] = &[
                 ),
                 (
                     "R",
-                    &["from t.M use ℕ, zero, Naught\n\npub k : ℕ → ℕ\nk Nuught = zero\n"],
+                    &["use t.M\nfrom t.M use ℕ, zero\n\npub u : ℕ\nu = M.zero\n\npub k : ℕ → ℕ\nk Naught = zero\n"],
                 ),
             ],
             edit: (

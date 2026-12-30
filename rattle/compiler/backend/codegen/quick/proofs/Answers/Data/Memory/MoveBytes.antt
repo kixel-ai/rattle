@@ -15,31 +15,31 @@ from RattleLemmas.Proofs.Rules use bounds as rules
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 pub data-memory-move_bytes-address-requires : goal.data-memory-move_bytes-address-requires-goal
-data-memory-move_bytes-address-requires known = grind_qf
+data-memory-move_bytes-address-requires known = choose_grind_qf
 
 pub data-memory-move_bytes-address-2-requires : goal.data-memory-move_bytes-address-2-requires-goal
-data-memory-move_bytes-address-2-requires known = search rules
+data-memory-move_bytes-address-2-requires known = choose_search rules
 
 pub data-memory-move_bytes-loop-done-init : goal.data-memory-move_bytes-loop-done-init-goal
 data-memory-move_bytes-loop-done-init known = record {
   same = (refl, (refl, refl));
   meaning = λ _ place other. moves_none _ _ _ place _ other;
   within = omega only;
-  flows = search rules;
-  exists = grind_qf only known.requires;
+  flows = choose_search rules;
+  exists = choose_grind_qf only known.requires;
 }
 
 pub data-memory-move_bytes-advance-from-requires :
     goal.data-memory-move_bytes-advance-from-requires-goal
-data-memory-move_bytes-advance-from-requires known = search rules
+data-memory-move_bytes-advance-from-requires known = choose_search rules
 
 pub data-memory-move_bytes-advance-to-requires :
     goal.data-memory-move_bytes-advance-to-requires-goal
-data-memory-move_bytes-advance-to-requires known = search rules
+data-memory-move_bytes-advance-to-requires known = choose_search rules
 
 pub data-memory-move_bytes-move_piece-requires :
     goal.data-memory-move_bytes-move_piece-requires-goal
-data-memory-move_bytes-move_piece-requires known = search rules
+data-memory-move_bytes-move_piece-requires known = choose_search rules
 
 pub data-memory-move_bytes-loop-done-preserved :
     goal.data-memory-move_bytes-loop-done-preserved-goal
@@ -81,7 +81,7 @@ data-memory-move_bytes-loop-done-preserved known =
           flows = λ flow was. known.move_piece.ensures.flows flow (
               known.advance-to.ensures.flows flow
                 (known.advance-from.ensures.flows flow (known.loop-done.invariant.flows flow was)));
-          exists = grind_qf only (known.loop-done.invariant.exists,
+          exists = choose_grind_qf only (known.loop-done.invariant.exists,
               known.advance-from.ensures.exists, known.advance-to.ensures.exists,
               known.move_piece.ensures.exists);
         },

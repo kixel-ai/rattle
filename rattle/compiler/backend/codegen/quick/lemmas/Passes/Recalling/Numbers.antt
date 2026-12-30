@@ -120,7 +120,7 @@ mod _ (program : Program) (shaped : IsShaped program) where
               bind_found (only_if (is_as program placement true op.a && is_wide op.width) tt) _
                 first in
             let any : eqb op.a 0 ≡ true = grind_qf only (may, class) in
-            let wide : (op.width ≡ 4) ⊎ (op.width ≡ 8) = grind_qf only may in
+            let wide : (op.width ≡ 4) ⊎ (op.width ≡ 8) = choose_grind_qf only may in
             absurd (elim wide [
               | inl four ↦ cc only (rw (any, four) at rest)
               | inr eight ↦ cc only (rw (any, eight) at rest)

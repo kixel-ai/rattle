@@ -90,8 +90,8 @@ as_integer _ _ _ (_, plain) ((_, found, same), _, _) =
 
 on_own : (operator : Mir.BinaryOp) (ty : IntTy) (a b : ℤ)
     → binary_value operator (Value.int ty a) (Value.int ty b) ≡ int_binary operator ty a b
-on_own _ Mir.u8 _ _ = grind_qf only
-on_own _ _ _ _ = grind_qf only
+on_own _ Mir.u8 _ _ = choose_grind_qf only
+on_own _ _ _ _ = choose_grind_qf only
 
 compared : (operator : Mir.BinaryOp) (ty : IntTy) (a b : ℤ) (found : Value)
     → comparison operator a b ≡ some found
@@ -178,7 +178,7 @@ mod _ (made a b c : Side) (ty : Written-Type) (fit : Fits made a b) where
     left = record {
       side = a;
       seen = λ inputs. inputs.x;
-      can_take = grind_qf only (fit.0, fit.1.0);
+      can_take = choose_grind_qf only (fit.0, fit.1.0);
       is_readable = λ _ readable. readable.0;
       is_held = λ _ _ _ _ _ _ _ views. views.0;
       sees = λ inputs fair index inside.
@@ -189,7 +189,7 @@ mod _ (made a b c : Side) (ty : Written-Type) (fit : Fits made a b) where
     right = record {
       side = b;
       seen = λ inputs. inputs.y;
-      can_take = grind_qf only (fit.0, fit.1.1);
+      can_take = choose_grind_qf only (fit.0, fit.1.1);
       is_readable = λ _ readable. readable.1;
       is_held = λ _ _ _ _ _ _ _ views. views.1;
       sees = λ inputs fair index inside.
@@ -258,7 +258,7 @@ flips_at_once made a b c ty fit old one two new first whole result takes operate
     let is_sized = sized made a a c ty fit in
     let own = int_of a.lane in
     one_at_once _ _ made a b c ty flip old one two new first whole result takes operates unpacks
-      (fit.0, grind_qf only (fit.0, fit.1.0))
+      (fit.0, choose_grind_qf only (fit.0, fit.1.0))
       (λ _ fair index inside. (fair index (rw all at inside)).0)
       λ inputs fair x (small, has) index inside.
         let (sees, _, found) = fair index inside in

@@ -40,19 +40,19 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 pub from_code-loans-can_stay-is_padded-requires-clause-exist :
     goal.from_code-loans-can_stay-is_padded-requires-clause-exist-goal
-from_code-loans-can_stay-is_padded-requires-clause-exist known = grind_qf
+from_code-loans-can_stay-is_padded-requires-clause-exist known = choose_grind_qf
 
 pub from_code-loans-can_stay-is_padded-requires-clause-inside :
     goal.from_code-loans-can_stay-is_padded-requires-clause-inside-goal
-from_code-loans-can_stay-is_padded-requires-clause-inside known = grind_qf
+from_code-loans-can_stay-is_padded-requires-clause-inside known = choose_grind_qf
 
 pub from_code-loans-can_stay-is_padded-in-Variable-requires-clause-exist :
     goal.from_code-loans-can_stay-is_padded-in-Variable-requires-clause-exist-goal
-from_code-loans-can_stay-is_padded-in-Variable-requires-clause-exist known = grind_qf
+from_code-loans-can_stay-is_padded-in-Variable-requires-clause-exist known = choose_grind_qf
 
 pub from_code-loans-can_stay-is_padded-in-Variable-requires-clause-inside :
     goal.from_code-loans-can_stay-is_padded-in-Variable-requires-clause-inside-goal
-from_code-loans-can_stay-is_padded-in-Variable-requires-clause-inside known = grind_qf
+from_code-loans-can_stay-is_padded-in-Variable-requires-clause-inside known = choose_grind_qf
 
 pub from_code-loans-can_stay-is_left_alone-requires-clause-exist :
     goal.from_code-loans-can_stay-is_left_alone-requires-clause-exist-goal
@@ -67,19 +67,19 @@ from_code-loans-can_stay-is_left_alone-requires-clause-inside known =
 
 pub from_code-loans-can_stay-is_left_alone-in-Program-requires-clause-exist :
     goal.from_code-loans-can_stay-is_left_alone-in-Program-requires-clause-exist-goal
-from_code-loans-can_stay-is_left_alone-in-Program-requires-clause-exist known = grind_qf
+from_code-loans-can_stay-is_left_alone-in-Program-requires-clause-exist known = choose_grind_qf
 
 pub from_code-loans-can_stay-is_left_alone-in-Program-requires-clause-inside :
     goal.from_code-loans-can_stay-is_left_alone-in-Program-requires-clause-inside-goal
-from_code-loans-can_stay-is_left_alone-in-Program-requires-clause-inside known = grind_qf
+from_code-loans-can_stay-is_left_alone-in-Program-requires-clause-inside known = choose_grind_qf
 
 pub from_code-loans-can_stay-is_padded-2-requires-clause-exist :
     goal.from_code-loans-can_stay-is_padded-2-requires-clause-exist-goal
-from_code-loans-can_stay-is_padded-2-requires-clause-exist known = grind_qf
+from_code-loans-can_stay-is_padded-2-requires-clause-exist known = choose_grind_qf
 
 pub from_code-loans-can_stay-is_padded-2-requires-clause-inside :
     goal.from_code-loans-can_stay-is_padded-2-requires-clause-inside-goal
-from_code-loans-can_stay-is_padded-2-requires-clause-inside known = grind_qf
+from_code-loans-can_stay-is_padded-2-requires-clause-inside known = choose_grind_qf
 
 pub from_code-loans-can_stay-last_use-requires-clause-exist :
     goal.from_code-loans-can_stay-last_use-requires-clause-exist-goal
@@ -145,7 +145,7 @@ from_code-loans-can_stay-returns-clause-meaning known = elim known.after-match-o
             λ _ spared (_, listed) _ stays.
               rw w1.in-Program.is (λ never. absurd (cc only never), spared listed stays),
           refl))
-  | inr (inr (inr (inl w1))) ↦ grind_qf
+  | inr (inr (inr (inl w1))) ↦ choose_grind_qf
   | inr (inr (inr (inr w1))) ↦ elim w1.after-if-is_padded-2.branch [
     | inl way_2 ↦ rw w1.end-s (
         inspects_less
@@ -156,8 +156,8 @@ from_code-loans-can_stay-returns-clause-meaning known = elim known.after-match-o
             let early = way_2.if-last_use-until.is in
             (λ _. at_word inside way_2.if-is_padded-2.is,
               elim w1.after-match-owner-2.branch [
-                | inl way ↦ rw way.in-Short.is (grind_qf only (last, early, way.until-is))
-                | inr way ↦ rw way.in-Caller.is (grind_qf only (last, early, way.until-is))
+                | inl way ↦ rw way.in-Short.is (choose_grind_qf only (last, early, way.until-is))
+                | inr way ↦ rw way.in-Caller.is (choose_grind_qf only (last, early, way.until-is))
               ]))
     | inr way_2 ↦ elim way_2.not-then-is_padded-2.branch [
       | inl way_3 ↦ bridge.but known.args.s.new (
@@ -177,13 +177,13 @@ from_code-loans-can_stay-returns-clause-meaning known = elim known.after-match-o
                       (bridge.beside known.args.s.new w1.is_padded-2.ensures.meaning)).0))
                   (by_survey way_3.last_use.ensures.meaning))
                 λ _ (at_word, found) (_, listed) inside stays.
-                  let which : ((object : ℕ) × (known.args.owner ≡ Owner.Short object (grind_qf)))
-                      ⊎ (known.args.owner ≡ Owner.Caller (grind_qf)) =
-                    grind_qf in
+                  let which : ((object : ℕ) × (known.args.owner ≡ Owner.Short object (choose_grind_qf)))
+                      ⊎ (known.args.owner ≡ Owner.Caller (choose_grind_qf)) =
+                    choose_grind_qf in
                   (λ _. at_word inside way_3.if-is_padded-2.is,
                     elim which [
-                      | inl (_, is) ↦ rw is (grind_qf only (found listed, stays))
-                      | inr is ↦ rw is (grind_qf only (found listed, stays))
+                      | inl (_, is) ↦ rw is (choose_grind_qf only (found listed, stays))
+                      | inr is ↦ rw is (choose_grind_qf only (found listed, stays))
                     ]),
               refl))
     ]
@@ -193,29 +193,29 @@ from_code-loans-can_stay-returns-clause-meaning known = elim known.after-match-o
 pub from_code-loans-can_stay-returns-clause-exists :
     goal.from_code-loans-can_stay-returns-clause-exists-goal
 from_code-loans-can_stay-returns-clause-exists known = elim known.after-match-owner.branch [
-  | inl way ↦ search bounds
+  | inl way ↦ choose_search bounds
   | inr (inl way) ↦ elim way.after-if-is_padded.branch [
-    | inl way_2 ↦ search bounds
+    | inl way_2 ↦ choose_search bounds
     | inr way_2 ↦ elim way_2.not-then-is_padded.branch [
       | inl way_3 ↦ bridge.but known.args.s.new (
           simp (way.end-s, way.value-is, way_2.value-is, way_3.end-r)
             ((simp (way.end-s, way.value-is, way_2.value-is, way_3.end-r) at
                 (bridge.beside known.args.s.new way.is_padded-in-Variable.ensures.exists)).0,
               refl))
-      | inr way_3 ↦ search bounds
+      | inr way_3 ↦ choose_search bounds
     ]
   ]
-  | inr (inr (inl way)) ↦ search bounds
-  | inr (inr (inr (inl way))) ↦ rw way.end-r (grind_qf only known.requires.exist)
+  | inr (inr (inl way)) ↦ choose_search bounds
+  | inr (inr (inr (inl way))) ↦ rw way.end-r (choose_grind_qf only known.requires.exist)
   | inr (inr (inr (inr way))) ↦ elim way.after-if-is_padded-2.branch [
-    | inl way_2 ↦ search bounds
+    | inl way_2 ↦ choose_search bounds
     | inr way_2 ↦ elim way_2.not-then-is_padded-2.branch [
       | inl way_3 ↦ bridge.but known.args.s.new (
           simp (way.end-s, way.value-is, way_2.value-is, way_3.end-r)
             ((simp (way.end-s, way.value-is, way_2.value-is, way_3.end-r) at
                 (bridge.beside known.args.s.new way.is_padded-2.ensures.exists)).0,
               refl))
-      | inr way_3 ↦ search bounds
+      | inr way_3 ↦ choose_search bounds
     ]
   ]
 ]
@@ -223,11 +223,11 @@ from_code-loans-can_stay-returns-clause-exists known = elim known.after-match-ow
 pub from_code-loans-can_stay-returns-clause-same :
     goal.from_code-loans-can_stay-returns-clause-same-goal
 from_code-loans-can_stay-returns-clause-same known = elim known.after-match-owner.branch [
-  | inl way ↦ search bounds
+  | inl way ↦ choose_search bounds
   | inr (inl way) ↦ elim way.after-if-is_padded.branch [
     | inl way_2 ↦ bridge.but known.args.s.new (
         simp (way.end-s, way.value-is, way_2.value-is)
-          (grind_qf only
+          (choose_grind_qf only
               ((simp (way.end-s, way.value-is, way_2.value-is) at
                   (bridge.beside known.args.s.new way.is_padded-in-Variable.ensures.same)).0,
                 way_2.is_left_alone.ensures.same),
@@ -240,7 +240,7 @@ from_code-loans-can_stay-returns-clause-same known = elim known.after-match-owne
               refl))
       | inr way_3 ↦ bridge.but known.args.s.new (
           simp (way.end-s, way.value-is, way_2.value-is)
-            (grind_qf only
+            (choose_grind_qf only
                 ((simp (way.end-s, way.value-is, way_2.value-is) at
                     (bridge.beside known.args.s.new way.is_padded-in-Variable.ensures.same)).0,
                   way_3.is_left_alone.ensures.same),
@@ -257,7 +257,7 @@ from_code-loans-can_stay-returns-clause-same known = elim known.after-match-owne
   | inr (inr (inr (inr way))) ↦ elim way.after-if-is_padded-2.branch [
     | inl way_2 ↦ bridge.but known.args.s.new (
         simp (way.end-s, way.value-is, way_2.value-is)
-          (grind_qf only
+          (choose_grind_qf only
               ((simp (way.end-s, way.value-is, way_2.value-is) at
                   (bridge.beside known.args.s.new way.is_padded-2.ensures.same)).0,
                 way_2.last_use.ensures.same.0),
@@ -270,7 +270,7 @@ from_code-loans-can_stay-returns-clause-same known = elim known.after-match-owne
               refl))
       | inr way_3 ↦ bridge.but known.args.s.new (
           simp (way.end-s, way.value-is, way_2.value-is)
-            (grind_qf only
+            (choose_grind_qf only
                 ((simp (way.end-s, way.value-is, way_2.value-is) at
                     (bridge.beside known.args.s.new way.is_padded-2.ensures.same)).0,
                   way_3.last_use.ensures.same.0),
@@ -281,11 +281,11 @@ from_code-loans-can_stay-returns-clause-same known = elim known.after-match-owne
 
 pub from_code-loans-destination-last_use-requires-clause-exist :
     goal.from_code-loans-destination-last_use-requires-clause-exist-goal
-from_code-loans-destination-last_use-requires-clause-exist known = grind_qf
+from_code-loans-destination-last_use-requires-clause-exist known = choose_grind_qf
 
 pub from_code-loans-destination-last_use-requires-clause-inside :
     goal.from_code-loans-destination-last_use-requires-clause-inside-goal
-from_code-loans-destination-last_use-requires-clause-inside known = grind_qf
+from_code-loans-destination-last_use-requires-clause-inside known = choose_grind_qf
 
 pub from_code-loans-destination-returns-then-last_use-position-clause-meaning :
     goal.from_code-loans-destination-returns-then-last_use-position-clause-meaning-goal
@@ -304,7 +304,7 @@ pub from_code-loans-destination-returns-then-last_use-position-clause-exists :
 from_code-loans-destination-returns-then-last_use-position-clause-exists known =
     bridge.but known.args.s.new (
       simp (known.end-s, known.end-r)
-        (grind_qf only (
+        (choose_grind_qf only (
             (simp (known.end-s, known.end-r) at
               (bridge.beside known.args.s.new known.last_use.ensures.exists)).0),
           refl))
@@ -469,48 +469,48 @@ pub from_code-loans-destination-returns-clause-exists :
 from_code-loans-destination-returns-clause-exists known = elim known.after-match-op.branch [
   | inl way ↦ bridge.but known.args.r.new (
       simp (way.end-r, way.end-s, way.value-is)
-        (grind_qf only
+        (choose_grind_qf only
             ((simp (way.end-r, way.end-s, way.value-is) at
                 (bridge.beside known.args.r.new known.last_use.ensures.exists)).0,
               way.result_room.ensures.exists),
           refl))
   | inr (inl way) ↦ elim way.if-eq.branch [
-    | inl way_2 ↦ grind (usual, known.last_use.ensures.exists)
+    | inl way_2 ↦ choose_grind (usual, known.last_use.ensures.exists)
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
   | inr (inr (inl way)) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr way)) ↦ elim way.after-match-op-2.branch [
     | inl way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inl way_2) ↦ elim way_2.not-then-may_set.branch [
-      | inl way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
-      | inr way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      | inr way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     ]
     | inr (inr (inl way_2)) ↦ elim way_2.not-then-may_store.branch [
-      | inl way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
       | inr (inl way_3) ↦ bridge.but known.args.r.new (
           simp (way.end-r, way.end-s, way.value-is)
-            (grind (usual,
+            (choose_grind (usual,
                 (simp (way.end-r, way.end-s, way.value-is) at
                   (bridge.beside known.args.r.new known.last_use.ensures.exists)).0),
               refl))
       | inr (inr way_3) ↦ bridge.but known.args.r.new (
           simp (way.end-r, way.end-s, way.value-is)
-            (grind (usual,
+            (choose_grind (usual,
                 (simp (way.end-r, way.end-s, way.value-is) at
                   (bridge.beside known.args.r.new known.last_use.ensures.exists)).0),
               refl))
     ]
     | inr (inr (inr way_2)) ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]
@@ -551,28 +551,28 @@ from_code-loans-destination-returns-clause-same known = elim known.after-match-o
                       (bridge.beside known.args.r.new known.last_use.ensures.same.0.0.1.1)).0)
                     at plain),
               refl))
-    | inr way_2 ↦ grind (usual, elements)
+    | inr way_2 ↦ choose_grind (usual, elements)
   ]
   | inr (inr (inl way)) ↦
       let plain =
         is_plain known.borrow-last_use.new known.args.s.old _ _ known.at-2.ensures.same
           (rw way.in-Store.is refl) in
       bridge.but (way.value-is 0) (
-        simp way.value-is ((grind_qf only (known.last_use.ensures.same.0, way.word.ensures.same),
+        simp way.value-is ((choose_grind_qf only (known.last_use.ensures.same.0, way.word.ensures.same),
             λ _. rw known.last_use.ensures.same.0.0.1.1 at plain),
           refl))
   | inr (inr (inr way)) ↦ elim way.after-match-op-2.branch [
-    | inl way_2 ↦ grind (usual, elements)
+    | inl way_2 ↦ choose_grind (usual, elements)
     | inr (inl way_2) ↦ elim way_2.not-then-may_set.branch [
-      | inl way_3 ↦ grind (usual, elements)
-      | inr way_3 ↦ grind (usual, elements)
+      | inl way_3 ↦ choose_grind (usual, elements)
+      | inr way_3 ↦ choose_grind (usual, elements)
     ]
     | inr (inr (inl way_2)) ↦ elim way_2.not-then-may_store.branch [
-      | inl way_3 ↦ grind (usual, elements)
-      | inr (inl way_3) ↦ grind (usual, elements)
-      | inr (inr way_3) ↦ grind (usual, elements)
+      | inl way_3 ↦ choose_grind (usual, elements)
+      | inr (inl way_3) ↦ choose_grind (usual, elements)
+      | inr (inr way_3) ↦ choose_grind (usual, elements)
     ]
-    | inr (inr (inr way_2)) ↦ grind (usual, elements)
+    | inr (inr (inr way_2)) ↦ choose_grind (usual, elements)
   ]
 ]
 
@@ -592,11 +592,11 @@ from_code-loans-is_open-loop-scope-preserved known = record {
 
 pub from_code-loans-is_padded-at-whole-requires :
     goal.from_code-loans-is_padded-at-whole-requires-goal
-from_code-loans-is_padded-at-whole-requires known = grind_qf
+from_code-loans-is_padded-at-whole-requires known = choose_grind_qf
 
 pub from_code-loans-is_padded-offset-requires-clause-exist :
     goal.from_code-loans-is_padded-offset-requires-clause-exist-goal
-from_code-loans-is_padded-offset-requires-clause-exist known = grind_qf
+from_code-loans-is_padded-offset-requires-clause-exist known = choose_grind_qf
 
 pub from_code-loans-is_padded-offset-requires-clause-inside :
     goal.from_code-loans-is_padded-offset-requires-clause-inside-goal
@@ -623,14 +623,14 @@ from_code-loans-is_padded-returns-clause-meaning known = elim known.after-match-
               let same = some-injective _ _ (sym (rw low at is_field) ∙ found) in
               grind_qf only (at_word, way.value-is, ap (λ (it : ℕ × Concrete). it.0) same);
         })
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub from_code-loans-is_padded-returns-clause-exists :
     goal.from_code-loans-is_padded-returns-clause-exists-goal
 from_code-loans-is_padded-returns-clause-exists known = elim known.after-match-op.branch [
-  | inl way ↦ search bounds
-  | inr way ↦ search bounds
+  | inl way ↦ choose_search bounds
+  | inr way ↦ choose_search bounds
 ]
 
 pub from_code-loans-is_padded-returns-clause-same :
@@ -638,11 +638,11 @@ pub from_code-loans-is_padded-returns-clause-same :
 from_code-loans-is_padded-returns-clause-same known = elim known.after-match-op.branch [
   | inl way ↦ bridge.but (way.value-is 0) (
       simp way.value-is
-        (grind_qf only (way.at-whole.ensures.same,
+        (choose_grind_qf only (way.at-whole.ensures.same,
             (simp way.value-is at (bridge.beside (way.value-is 0) way.offset.ensures.same)).0),
           refl))
   | inr way ↦
-      bridge.but known.args.r.new (simp (way.end-r, way.end-s, way.value-is) (grind usual, refl))
+      bridge.but known.args.r.new (simp (way.end-r, way.end-s, way.value-is) (choose_grind usual, refl))
 ]
 
 pub from_code-loans-note_use-returns-clause-notes :
@@ -661,5 +661,5 @@ from_code-loans-note_use-returns-clause-same known = elim known.if-value-lt21474
                 (bridge.beside known.args.r.new way.put.ensures.items)).0)
               within noted,
             refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]

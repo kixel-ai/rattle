@@ -59,7 +59,7 @@ piece-add_code-returns-clause-adds generics known = elim known.match-put.branch 
                   (rw known.in-Ok.is at known.compile_function.ensures.value);
             defines = rw known.id-id.ensures.value at defines;
           }))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub piece-add_function-load-requires :
@@ -73,7 +73,7 @@ pub piece-add_function-load-requires :
     ⦃hidden-14 : plan-Plan-read-Hidden⦄ ⦃hidden-15 : sections-Sections-read-Hidden⦄
     ⦃hidden-16 : scopes-Scopes-read-Hidden⦄
     → goal.piece-add_function-load-requires-goal
-piece-add_function-load-requires generics known = grind_qf
+piece-add_function-load-requires generics known = choose_grind_qf
 
 pub piece-add_function-returns-clause-right :
     ⦃hidden-0 : collections-hash_map-map-HashMap-read-Hidden⦄ ⦃hidden-1 : id-IdVec-read-Hidden⦄
@@ -119,7 +119,7 @@ pub piece-define_functions-add_function-requires-clause-right :
     ⦃hidden-14 : plan-Plan-read-Hidden⦄ ⦃hidden-15 : sections-Sections-read-Hidden⦄
     ⦃hidden-16 : scopes-Scopes-read-Hidden⦄
     → goal.piece-define_functions-add_function-requires-clause-right-goal
-piece-define_functions-add_function-requires-clause-right generics known = search bounds
+piece-define_functions-add_function-requires-clause-right generics known = choose_search bounds
 
 pub piece-define_functions-loop-named-preserved :
     ⦃hidden-0 : collections-hash_map-map-HashMap-read-Hidden⦄ ⦃hidden-1 : id-IdVec-read-Hidden⦄
@@ -133,7 +133,7 @@ pub piece-define_functions-loop-named-preserved :
     ⦃hidden-16 : scopes-Scopes-read-Hidden⦄
     → goal.piece-define_functions-loop-named-preserved-goal
 piece-define_functions-loop-named-preserved generics known =
-    let named-same : known.into_iter.result ≡ known.args.functions.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.functions.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-holds = named-loop.holds in
     let named-steps : known.loop-named.named-iterator ≡ known.in-Some.field-0.now
@@ -165,12 +165,12 @@ pub piece-define_functions-returns-clause-puts :
     ⦃hidden-16 : scopes-Scopes-read-Hidden⦄
     → goal.piece-define_functions-returns-clause-puts-goal
 piece-define_functions-returns-clause-puts generics known =
-    let named-same : known.into_iter.result ≡ known.args.functions.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.functions.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-steps : known.loop-named.named-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let named-test = loops.counted_ended named-loop named-same named-steps in
-    grind (usual, common_steps)
+    choose_grind (usual, common_steps)
 
 pub piece-define_unit-returns-clause-puts :
     ⦃hidden-0 : collections-hash_map-map-HashMap-read-Hidden⦄ ⦃hidden-1 : id-IdVec-read-Hidden⦄

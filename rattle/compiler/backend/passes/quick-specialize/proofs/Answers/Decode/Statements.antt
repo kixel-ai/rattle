@@ -41,7 +41,7 @@ from std.Path use ap, refl, subst, subst₂, ◌∙◌
 
 pub decode-statements-after_block-close_block-requires :
     goal.decode-statements-after_block-close_block-requires-goal
-decode-statements-after_block-close_block-requires known = search bounds
+decode-statements-after_block-close_block-requires known = choose_search bounds
 
 pub decode-statements-after_block-returns : goal.decode-statements-after_block-returns-goal
 decode-statements-after_block-returns known =
@@ -68,7 +68,7 @@ decode-statements-after_block-returns known =
 
 pub decode-statements-after_last_arm-close_switch-requires :
     goal.decode-statements-after_last_arm-close_switch-requires-goal
-decode-statements-after_last_arm-close_switch-requires known = search bounds
+decode-statements-after_last_arm-close_switch-requires known = choose_search bounds
 
 pub decode-statements-after_last_arm-returns : goal.decode-statements-after_last_arm-returns-goal
 decode-statements-after_last_arm-returns known =
@@ -135,12 +135,12 @@ decode-statements-impl-Machine-Body-a-for-Reader-a-start-returns known = record 
 
 pub decode-statements-open_arm-next_arm-more-requires :
     goal.decode-statements-open_arm-next_arm-more-requires-goal
-decode-statements-open_arm-next_arm-more-requires known = search bounds
+decode-statements-open_arm-next_arm-more-requires known = choose_search bounds
 
 pub decode-statements-open_arm-returns : goal.decode-statements-open_arm-returns-goal
 decode-statements-open_arm-returns known = elim known.match-next.branch [
-  | inl way ↦ grind (usual, elements)
-  | inr way ↦ grind (usual, elements)
+  | inl way ↦ choose_grind (usual, elements)
+  | inr way ↦ choose_grind (usual, elements)
 ]
 
 pub decode-statements-open_block-returns : goal.decode-statements-open_block-returns-goal
@@ -208,14 +208,14 @@ pub decode-statements-read_body-returns-clause-whole :
     goal.decode-statements-read_body-returns-clause-whole-goal
 decode-statements-read_body-returns-clause-whole known =
     subst (λ b. Extended known.args.d.old.targets known.args.b.old b [])
-      (grind_qf known.run.ensures.value.0) known.run.ensures.value.1.whole
+      (choose_grind_qf known.run.ensures.value.0) known.run.ensures.value.1.whole
 
 pub decode-statements-read_body-returns-clause-step :
     goal.decode-statements-read_body-returns-clause-step-goal
 decode-statements-read_body-returns-clause-step known =
     let claim = ReadsAll known.args.d.old.targets (body_of known.args.body) in
     subst₂ (λ b d. Step Unit Unit known.args.b.old b known.args.d.old d claim)
-      (grind_qf known.run.ensures.value.0) (grind_qf known.run.ensures.value.0)
+      (choose_grind_qf known.run.ensures.value.0) (choose_grind_qf known.run.ensures.value.0)
       known.run.ensures.value.1.step
 
 pub decode-statements-read_covering_keys-loop-rest-init :
@@ -286,14 +286,14 @@ decode-statements-read_exit-returns-clause-step known = elim known.if-depth-len.
 
 pub decode-statements-read_keys-loop-keys-init :
     goal.decode-statements-read_keys-loop-keys-init-goal
-decode-statements-read_keys-loop-keys-init known = search bounds
+decode-statements-read_keys-loop-keys-init known = choose_search bounds
 
 pub decode-statements-read_keys-loop-keys-preserved :
     goal.decode-statements-read_keys-loop-keys-preserved-goal
-decode-statements-read_keys-loop-keys-preserved known = grind (usual, common_steps)
+decode-statements-read_keys-loop-keys-preserved known = choose_grind (usual, common_steps)
 
 pub decode-statements-read_keys-returns : goal.decode-statements-read_keys-returns-goal
-decode-statements-read_keys-returns known = grind (usual, common_steps)
+decode-statements-read_keys-returns known = choose_grind (usual, common_steps)
 
 pub decode-statements-read_statements-loop-body-init :
     goal.decode-statements-read_statements-loop-body-init-goal
@@ -362,7 +362,7 @@ decode-statements-read_statements-returns-then-not-is_reachable known =
           known.loop-body.invariant.0
           (known.read_leaf.ensures.read (grind (usual, known.if-not-read_leaf))))
         (grind (usual, known.if-not-read_leaf)) in
-    grind_qf
+    choose_grind_qf
 
 pub decode-statements-read_statements-loop-body-preserved :
     goal.decode-statements-read_statements-loop-body-preserved-goal

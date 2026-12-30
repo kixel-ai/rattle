@@ -345,13 +345,13 @@ edit-copy_insts-loop-k-preserved known = elim known.match-inst.branch [
                       elim (line_kinds x) [
                         | inl kinds ↦
                             Adds-plain f known.loop-k.out o x inv.0 full
-                              (let same : x ≡ known.element-f-insts.value = grind usual in
+                              (let same : x ≡ known.element-f-insts.value = choose_grind usual in
                                 rw same (way.«push».ensures.value.1 full))
                               kinds
                         | inr call ↦
                             let (g, a, r, e) = call in
                             absurd
-                              let same : x ≡ known.element-f-insts.value = grind usual in grind_qf
+                              let same : x ≡ known.element-f-insts.value = choose_grind usual in grind_qf
                       ] in
                     ((simp (same_0, way.out-is) at
                         (bridge.beside known.element-f-insts.value way.push.ensures.value.0)).0,

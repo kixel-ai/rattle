@@ -414,7 +414,7 @@ mod _ (it : Run) (locals : Locals) where
             ⊎ ((index : ℕ) → lane_of count index views.value ≡ none)
       fits_or_not count =
           by_test (eqb side.count 0 || eqb side.count count)
-            (λ fits. inl λ index inside. views.is_view.sees index (grind_qf only (fits, inside)))
+            (λ fits. inl λ index inside. views.is_view.sees index (choose_grind_qf only (fits, inside)))
             λ misfits.
               let (whole, is_whole, _, counted, _) =
                 views.is_view.of_vector (grind_qf only misfits) in

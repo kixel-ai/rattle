@@ -18,7 +18,7 @@ from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 pub lanes-sides-pick-bits-requires : goal.lanes-sides-pick-bits-requires-goal
-lanes-sides-pick-bits-requires known = grind_qf
+lanes-sides-pick-bits-requires known = choose_grind_qf
 
 pub lanes-sides-pick-returns-in-Some-clause-meaning :
     goal.lanes-sides-pick-returns-in-Some-clause-meaning-goal
@@ -66,20 +66,20 @@ pub lanes-sides-pick-returns-in-Some-clause-exists :
 lanes-sides-pick-returns-in-Some-clause-exists known = elim known.if-known-eq0.branch [
   | inl way ↦
       rw (known.end-l, way.value-is)
-        (grind_qf only (known.requires, known.eq.ensures.value, way.if-known-eq0.is))
+        (choose_grind_qf only (known.requires, known.eq.ensures.value, way.if-known-eq0.is))
   | inr way ↦
       rw (known.end-l, way.value-is)
-        (grind_qf only (known.requires, known.eq.ensures.value, way.if-known-eq0.is))
+        (choose_grind_qf only (known.requires, known.eq.ensures.value, way.if-known-eq0.is))
 ]
 
 pub lanes-sides-pick-alu-difference-requires : goal.lanes-sides-pick-alu-difference-requires-goal
-lanes-sides-pick-alu-difference-requires known = grind_qf
+lanes-sides-pick-alu-difference-requires known = choose_grind_qf
 
 pub lanes-sides-pick-multiply-change-requires : goal.lanes-sides-pick-multiply-change-requires-goal
-lanes-sides-pick-multiply-change-requires known = search bounds
+lanes-sides-pick-multiply-change-requires known = choose_search bounds
 
 pub lanes-sides-pick-alu-requires : goal.lanes-sides-pick-alu-requires-goal
-lanes-sides-pick-alu-requires known = search bounds
+lanes-sides-pick-alu-requires known = choose_search bounds
 
 pub lanes-sides-pick-returns-clause-meaning : goal.lanes-sides-pick-returns-clause-meaning-goal
 lanes-sides-pick-returns-clause-meaning known = bridge.but known.args.l.new (
@@ -115,5 +115,5 @@ lanes-sides-pick-returns-clause-meaning known = bridge.but known.args.l.new (
 pub lanes-sides-pick-returns-clause-exists : goal.lanes-sides-pick-returns-clause-exists-goal
 lanes-sides-pick-returns-clause-exists known =
     rw (known.end-l, known.at.ensures.value)
-      (grind_qf only (known.requires, known.alu-difference.ensures.exists,
+      (choose_grind_qf only (known.requires, known.alu-difference.ensures.exists,
         known.multiply-change.ensures.exists, known.alu.ensures.exists))

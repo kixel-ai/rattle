@@ -93,7 +93,7 @@ walk-tables-phis-impl-Tables-forget_last-loop-r-preserved known =
     loops.ranged_at (known.loop-r.r + 1) (first_of (grind_qf, grind usual)) (record {
       starts = omega;
       stays = grind_qf;
-      holds = first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      holds = first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
           grind (usual, elements));
     })
 
@@ -137,10 +137,10 @@ walk-tables-phis-input_for-returns known = elim known.after-match-def.branch [
             refl))
   | inr (inr way) ↦ elim way.match-def.branch [
     | inl way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]
@@ -177,7 +177,7 @@ read_Known w n i k rows oc ik = elim ik [
 
 pub walk-tables-phis-read-define-requires : goal.walk-tables-phis-read-define-requires-goal
 walk-tables-phis-read-define-requires known =
-    grind (usual, known.requires.0.phis.rows known.args.nth)
+    choose_grind (usual, known.requires.0.phis.rows known.args.nth)
 
 phi_Value : {b : Label} {h : Reg} {n : ℕ} → Role.Phi b h n ≡ Role.Value → ⊥
 phi_Value e = true≢false (ap is_phi e)
@@ -299,7 +299,7 @@ walk-tables-phis-reset-loop-r-preserved known = elim known.after-match-of.branch
       loops.ranged_at (known.loop-r.r + 1) (first_of (grind_qf, grind usual)) (record {
         starts = omega;
         stays = grind_qf;
-        holds = first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        holds = first_of (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps),
             grind (usual, elements));
       })
 ]
@@ -310,7 +310,7 @@ walk-tables-phis-write_all-returns known = elim known.after-if-not-full.branch [
       let e = known.write_inputs.ensures.value in
       let ok = e.0 in
       rw (known.end-w, way.w-out-full-is, way.w-t-claim_failed-is)
-        ((search bounds,
+        ((choose_search bounds,
           Framed-then e.1 (record {
             source = refl;
             analyses = refl;
@@ -740,7 +740,7 @@ walk-tables-phis-write_inputs-loop-k-preserved known =
                   src inv.6 inv.0 ok' fr' wl' tr' inv.4
                   ((simp (same_0, same_1, known.k.is) at
                     (bridge.beside known.element-w-f-blocks.value known.if-k-len.is)).0)
-                  let said = e_row₀ in first_of (grind_qf, grind usual),
+                  let said = e_row₀ in first_of (choose_grind_qf, grind usual),
                 Steady-then known.args.w.old known.loop-k.w W₁ inv.7 (rw v11.w-is wr.4),
                 let below : Whole W₁ → EdgesBelow W₁.f.now (out_of W₁) known.args.term.now =
                     rw v11.w-is wr.5 in
@@ -762,7 +762,7 @@ walk-tables-phis-write_inputs-loop-k-preserved known =
                     inv.6 inv.4
                     ((simp (same_0, same_1, known.k.is) at
                       (bridge.beside known.element-w-f-blocks.value known.if-k-len.is)).0)
-                    inv.1.source (first_of (grind_qf, grind usual))),
+                    inv.1.source (first_of (choose_grind_qf, grind usual))),
                 rw same_w inv.7,
                 subst (λ (W : Walker). Whole W → EdgesBelow W.f.now (out_of W) T₀) (sym same_w)
                   inv.8,
@@ -793,6 +793,6 @@ walk-tables-phis-write_inputs-returns known = rw known.end-w (
 pub walk-tables-phis-read-returns : goal.walk-tables-phis-read-returns-goal
 walk-tables-phis-read-returns known =
     let read : ReadKnown known.args.w.old known.args.nth known.match-inputs.k =
-      first_of (grind_qf, grind usual) in
-    (grind_qf, grind_qf, inr (known.match-inputs.k, grind_qf, grind_qf, read), grind_qf, grind_qf,
+      first_of (choose_grind_qf, choose_grind usual) in
+    (choose_grind_qf, choose_grind_qf, inr (known.match-inputs.k, grind_qf, choose_grind_qf, read), choose_grind_qf, grind_qf,
       grind_qf)

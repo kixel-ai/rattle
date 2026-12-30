@@ -40,13 +40,13 @@ pub walk-turns-impl-Walk-a-add_probes-loop-walk-preserved :
     walk-turns-impl-Walk-a-add_probes-loop-walk-preserved-goal
 walk-turns-impl-Walk-a-add_probes-loop-walk-preserved known =
     first_of
-      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), grind (usual, elements))
 
 pub walk-turns-impl-Walk-a-behind_alternatives-loop-self-preserved :
     walk-turns-impl-Walk-a-behind_alternatives-loop-self-preserved-goal
 walk-turns-impl-Walk-a-behind_alternatives-loop-self-preserved known =
     first_of
-      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-turns-impl-Walk-a-enter_parts-pattern_ty-then-not-is_array_pattern-requires :
     walk-turns-impl-Walk-a-enter_parts-pattern_ty-then-not-is_array_pattern-requires-goal
@@ -64,7 +64,7 @@ walk-turns-impl-Walk-a-enter_parts-loop-index-preserved known =
     let Has = HasSubpattern known.args.self.old in
     let (others, after) = All_split Has _ [ _ ] (rw steps at left) in
     let last = All-head Has _ [] after in
-    (grind_qf only (keeps, known.field-field.ensures.keeps), grind usual, others)
+    (choose_grind_qf only (keeps, known.field-field.ensures.keeps), grind usual, others)
 
 pub walk-turns-impl-Walk-a-may_overtake-loop-other-preserved :
     walk-turns-impl-Walk-a-may_overtake-loop-other-preserved-goal

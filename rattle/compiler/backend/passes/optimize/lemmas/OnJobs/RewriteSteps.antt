@@ -77,7 +77,7 @@ mod _ {R : Type 0} (it : Ghosts R) where
     learns = λ w h.
         let (h, later) = second.learns w h in
         let (h, earlier) = first.learns w h in (h, give.follows _ earlier later);
-    items = grind_qf only (first.items, second.items);
+    items = choose_grind_qf only (first.items, second.items);
     steady = (second.steady.0, second.steady.1 ∙ first.steady.1);
     room = λ count h.
         let (h, later) = second.room count h in
@@ -94,7 +94,7 @@ mod _ {R : Type 0} (it : Ghosts R) where
   did_nothing : (now : R) → it.scoping.IsSound now → Did it now now no_facts
   did_nothing _ sound = record {
     learns = λ _ h. (h, tt);
-    items = grind_qf;
+    items = choose_grind_qf;
     steady = (sound, refl);
     room = λ _ h. (h, tt);
     tame = λ _ h. (h, tt);

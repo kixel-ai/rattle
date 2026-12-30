@@ -44,35 +44,35 @@ passes-rename-impl-Mapping-for-Renaming-a-operand-returns known = record {
             refl))
   ];
   items = elim known.match-operand.branch [
-    | inl way ↦ grind_qf
-    | inr (inl way) ↦ grind_qf
-    | inr (inr way) ↦ grind_qf
+    | inl way ↦ choose_grind_qf
+    | inr (inl way) ↦ choose_grind_qf
+    | inr (inr way) ↦ choose_grind_qf
   ];
   steady = elim known.match-operand.branch [
-    | inl way ↦ grind_qf
-    | inr (inl way) ↦ grind_qf
-    | inr (inr way) ↦ grind_qf
+    | inl way ↦ choose_grind_qf
+    | inr (inl way) ↦ choose_grind_qf
+    | inr (inr way) ↦ choose_grind_qf
   ];
   room = elim known.match-operand.branch [
-    | inl way ↦ grind_qf
-    | inr (inl way) ↦ grind_qf
-    | inr (inr way) ↦ grind_qf
+    | inl way ↦ choose_grind_qf
+    | inr (inl way) ↦ choose_grind_qf
+    | inr (inr way) ↦ choose_grind_qf
   ];
   reads = elim known.match-operand.branch [
-    | inl way ↦ grind_qf
-    | inr (inl way) ↦ grind_qf
-    | inr (inr way) ↦ grind_qf
+    | inl way ↦ choose_grind_qf
+    | inr (inl way) ↦ choose_grind_qf
+    | inr (inr way) ↦ choose_grind_qf
   ];
   typed = elim known.match-operand.branch [
-    | inl way ↦ grind_qf
-    | inr (inl way) ↦ grind_qf
-    | inr (inr way) ↦ grind_qf
+    | inl way ↦ choose_grind_qf
+    | inr (inl way) ↦ choose_grind_qf
+    | inr (inr way) ↦ choose_grind_qf
   ];
 }
 
 pub passes-rename-impl-Mapping-for-Renaming-a-term-returns :
     goal.passes-rename-impl-Mapping-for-Renaming-a-term-returns-goal
-passes-rename-impl-Mapping-for-Renaming-a-term-returns known = grind (usual, elements)
+passes-rename-impl-Mapping-for-Renaming-a-term-returns known = choose_grind (usual, elements)
 
 pub passes-rename-impl-Mapping-for-Renaming-a-ty-returns :
     goal.passes-rename-impl-Mapping-for-Renaming-a-ty-returns-goal
@@ -90,11 +90,11 @@ passes-rename-impl-Mapping-for-Renaming-a-ty-returns known = record {
                   (bridge.beside known.args.self.new known.closed-closed.ensures.value)).0)
                 w old),
           refl));
-  items = grind_qf;
-  steady = grind_qf;
-  room = grind_qf;
-  reads = grind_qf;
-  typed = grind_qf;
+  items = choose_grind_qf;
+  steady = choose_grind_qf;
+  room = choose_grind_qf;
+  reads = choose_grind_qf;
+  typed = choose_grind_qf;
 }
 
 pub passes-rename-impl-Renaming-a-add_header-returns-clause-types :
@@ -154,7 +154,7 @@ passes-rename-impl-Renaming-a-add_local-returns-clause-ty known = bridge.but kno
 
 pub passes-rename-impl-Renaming-a-add_local-returns-clause-typed :
     goal.passes-rename-impl-Renaming-a-add_local-returns-clause-typed-goal
-passes-rename-impl-Renaming-a-add_local-returns-clause-typed known = grind (usual, elements)
+passes-rename-impl-Renaming-a-add_local-returns-clause-typed known = choose_grind (usual, elements)
 
 pub passes-rename-impl-Renaming-a-add_locals-loop-tys-preserved :
     goal.passes-rename-impl-Renaming-a-add_locals-loop-tys-preserved-goal
@@ -179,7 +179,7 @@ passes-rename-impl-Renaming-a-add_locals-loop-tys-preserved known = record {
                     (sym (rw known.in-Some.is at known.next.ensures.value.lower))
                     (rw local same, laid_out, rw (next, ← local) at others)))));
   rest = grind_qf;
-  items = grind_qf;
+  items = choose_grind_qf;
   left =
       (first_type _ (rw known.in-Some.is at known.next.ensures.value.lower)
         known.loop-tys.invariant.left).1;
@@ -202,7 +202,7 @@ passes-rename-impl-Renaming-a-callee-returns-clause-learns known = bridge.but kn
 
 pub passes-rename-impl-Renaming-a-closed-returns :
     goal.passes-rename-impl-Renaming-a-closed-returns-goal
-passes-rename-impl-Renaming-a-closed-returns known = grind (usual, elements)
+passes-rename-impl-Renaming-a-closed-returns known = choose_grind (usual, elements)
 
 pub passes-rename-impl-Renaming-a-enter-returns-else-instantiate-clause-enters :
     goal.passes-rename-impl-Renaming-a-enter-returns-else-instantiate-clause-enters-goal

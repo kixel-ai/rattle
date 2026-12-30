@@ -243,8 +243,8 @@ mod _ (program : Program) (op : Flat-Op) (left right : Place) where
 
   pub is_tested :
       is_valid op ≡ true → (op.kind ≡ Kind.Compare) ⊎ (op.kind ≡ Kind.Branch) → IsTested op.width
-  is_tested valid (inl kind) = grind_qf only (rw kind at valid)
-  is_tested valid (inr kind) = grind_qf only (rw kind at valid)
+  is_tested valid (inl kind) = choose_grind_qf only (rw kind at valid)
+  is_tested valid (inr kind) = choose_grind_qf only (rw kind at valid)
 
   pub compares_words : (lines : List Line)
       → IsTested op.width

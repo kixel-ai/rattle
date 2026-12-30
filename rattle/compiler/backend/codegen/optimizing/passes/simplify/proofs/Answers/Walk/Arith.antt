@@ -306,7 +306,7 @@ walk-arith-on_registers-returns-in-Some-3 known = elim known.after-if-eq-2.branc
       let w_same : known.borrow-joined.new ≡ known.args.w.old =
         rw known.in-None-joined.is at
           ((simp known.end-w at (bridge.beside known.args.w.new known.joined.ensures.value)).0) in
-      let joins : Joins known.args.op = first_of (grind_qf, grind usual) in
+      let joins : Joins known.args.op = first_of (choose_grind_qf, grind usual) in
       bridge.but known.args.w.new (
         simp known.end-w
           (rw (w_same, a_same) at
@@ -318,7 +318,7 @@ walk-arith-on_registers-returns-in-Some-3 known = elim known.after-if-eq-2.branc
       let w_same : known.borrow-joined.new ≡ known.args.w.old =
         rw known.in-None-joined.is at
           ((simp known.end-w at (bridge.beside known.args.w.new known.joined.ensures.value)).0) in
-      let joins : Joins known.args.op = first_of (grind_qf, grind usual) in
+      let joins : Joins known.args.op = first_of (choose_grind_qf, grind usual) in
       bridge.but known.args.w.new (
         simp known.end-w
           (rw (w_same, a_same) at
@@ -330,7 +330,7 @@ walk-arith-on_registers-returns-in-Some-3 known = elim known.after-if-eq-2.branc
 pub walk-arith-on_registers-returns-in-Of : goal.walk-arith-on_registers-returns-in-Of-goal
 walk-arith-on_registers-returns-in-Of known =
     let a_same : known.args.a ≡ known.args.a = first_of (grind_qf, grind usual) in
-    let w_same : (known).after-if-eq.w ≡ known.args.w.old = first_of (grind_qf, grind usual) in
+    let w_same : (known).after-if-eq.w ≡ known.args.w.old = first_of (choose_grind_qf, grind usual) in
     let or_is : known.args.op ≡ BinOp.Or =
       let same : (known.args.op) ≡ mid-types.Or = first_of (grind_qf, grind usual) in same in
     rw or_is (
@@ -342,7 +342,7 @@ walk-arith-on_registers-returns-in-Of known =
 pub walk-arith-on_registers-returns-in-Of-2 : goal.walk-arith-on_registers-returns-in-Of-2-goal
 walk-arith-on_registers-returns-in-Of-2 known =
     let a_same : known.args.a ≡ known.args.a = first_of (grind_qf, grind usual) in
-    let w_same : (known).after-if-eq.w ≡ known.args.w.old = first_of (grind_qf, grind usual) in
+    let w_same : (known).after-if-eq.w ≡ known.args.w.old = first_of (choose_grind_qf, grind usual) in
     let or_is : known.args.op ≡ BinOp.Or =
       let same : (known.args.op) ≡ mid-types.Or = first_of (grind_qf, grind usual) in same in
     rw or_is (
@@ -389,7 +389,7 @@ walk-arith-product-returns-then-twos-eq0 known =
     let odd_is : ((known.args.n / 2 ^ known.if-n-eq0.twos) ≡ 3)
         ⊎ (((known.args.n / 2 ^ known.if-n-eq0.twos) ≡ 5)
             ⊎ ((known.args.n / 2 ^ known.if-n-eq0.twos) ≡ 9)) =
-      first_of (grind_qf, grind usual) in
+      first_of (choose_grind_qf, grind usual) in
     let o = odd_factor _ odd_is in
     let none : known.if-n-eq0.twos ≡ 0 = known.if-twos-eq0.is in
     let same : (known.args.n / 2 ^ known.if-n-eq0.twos) ≡ known.args.n =
@@ -425,7 +425,7 @@ walk-arith-product-returns known =
     let odd_is : ((known.args.n / 2 ^ known.if-n-eq0.twos) ≡ 3)
         ⊎ (((known.args.n / 2 ^ known.if-n-eq0.twos) ≡ 5)
             ⊎ ((known.args.n / 2 ^ known.if-n-eq0.twos) ≡ 9)) =
-      first_of (grind_qf, grind usual) in
+      first_of (choose_grind_qf, grind usual) in
     let n_is : known.args.n ≡ (known.args.n / 2 ^ known.if-n-eq0.twos) * 2 ^ known.if-n-eq0.twos =
       let parts = div-add-mod' known.args.n (2 ^ known.if-n-eq0.twos) in
       let exact = twos_facts.1 in omega (parts, exact) in
@@ -467,7 +467,7 @@ walk-arith-read_at-returns known = elim known.match-as_number.branch [
             refl))
   | inr way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub walk-arith-set-set_by-requires : goal.walk-arith-set-set_by-requires-goal
@@ -629,7 +629,7 @@ walk-arith-shifted_held-returns-in-Some known =
 
 pub walk-arith-shifted_held-returns-in-Some-2 : goal.walk-arith-shifted_held-returns-in-Some-2-goal
 walk-arith-shifted_held-returns-in-Some-2 known =
-    let w_same : known.if-count-eq63.w ≡ known.args.w.old = first_of (grind_qf, grind usual) in
+    let w_same : known.if-count-eq63.w ≡ known.args.w.old = first_of (choose_grind_qf, grind usual) in
     let a = known.args.a in
     let whole : 32 ≡ known.args.n % bits' known.args.s = first_of (grind_qf, grind usual) in
     let big = wide_count known.args.s known.args.n whole in
@@ -659,7 +659,7 @@ pub walk-arith-shifted_held-returns : goal.walk-arith-shifted_held-returns-goal
 walk-arith-shifted_held-returns known = elim known.if-count-eq0.branch [
   | inl way ↦
       let p = known.requires in
-      let w_same : (known).after-match-op.w ≡ known.args.w.old = first_of (grind_qf, grind usual) in
+      let w_same : (known).after-match-op.w ≡ known.args.w.old = first_of (choose_grind_qf, grind usual) in
       let count_was : known.args.n % known.bits.result ≡ 0 =
         (simp (known.count.is, way.value-is) at
           (bridge.beside known.count.result way.if-count-eq0.is)).0 in
@@ -683,7 +683,7 @@ walk-arith-shifted_held-returns known = elim known.if-count-eq0.branch [
   | inr way ↦ elim way.after-if-eq.branch [
     | inl way_2 ↦
         let w_same : (known).after-match-op.w ≡ known.args.w.old =
-          first_of (grind_qf, grind usual) in
+          first_of (choose_grind_qf, grind usual) in
         let count =
           count_is known.args.s known.width_of-width.result known.args.n known.bits.result
             known.width_of-width.ensures.value known.bits.ensures.value in
@@ -714,7 +714,7 @@ walk-arith-shifted_held-returns known = elim known.if-count-eq0.branch [
               refl))
     | inr way_2 ↦
         let a = known.args in
-        let same : known.after-match-op.w ≡ a.w.old = grind_qf only known.after-match-op in
+        let same : known.after-match-op.w ≡ a.w.old = choose_grind_qf only known.after-match-op in
         let count =
           count_is a.s known.width_of-width.result a.n known.bits.result
             known.width_of-width.ensures.value known.bits.ensures.value in
@@ -746,7 +746,7 @@ pub walk-arith-without_multiple-returns : goal.walk-arith-without_multiple-retur
 walk-arith-without_multiple-returns known = elim known.if-mask-ne0.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦ elim way.if-zeros-mask.branch [
     | inl way_2 ↦
         let d₀ : DefIs known.def-lhs.result known.args.out.now known.args.v.now known.args.a =
@@ -785,14 +785,14 @@ walk-arith-without_multiple-returns known = elim known.if-mask-ne0.branch [
                     (simp (way.value-is, way_2.value-is, way_3.value-is) at
                       (bridge.beside (way.value-is 0) way.if-mask-ne0.is)).0),
                 refl))
-      | inr way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      | inr way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     ]
   ]
 ]
 
 pub walk-arith-on_registers-returns : goal.walk-arith-on_registers-returns-goal
-walk-arith-on_registers-returns known = grind usual
+walk-arith-on_registers-returns known = choose_grind usual
 
 pub walk-arith-on_registers-times-requires : goal.walk-arith-on_registers-times-requires-goal
-walk-arith-on_registers-times-requires known = grind usual
+walk-arith-on_registers-times-requires known = choose_grind usual

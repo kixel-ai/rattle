@@ -16,7 +16,7 @@ from std.Path use refl
 
 pub from_mir-impl-Reader-whole-enter-requires-clause-exist :
     goal.from_mir-impl-Reader-whole-enter-requires-clause-exist-goal
-from_mir-impl-Reader-whole-enter-requires-clause-exist known = grind_qf
+from_mir-impl-Reader-whole-enter-requires-clause-exist known = choose_grind_qf
 
 pub from_mir-impl-Reader-whole-find_table-requires :
     goal.from_mir-impl-Reader-whole-find_table-requires-goal
@@ -31,10 +31,10 @@ from_mir-impl-Reader-whole-find_table-requires known =
 
 pub from_mir-impl-Reader-whole-body-requires-clause-exist :
     goal.from_mir-impl-Reader-whole-body-requires-clause-exist-goal
-from_mir-impl-Reader-whole-body-requires-clause-exist known = grind_qf
+from_mir-impl-Reader-whole-body-requires-clause-exist known = choose_grind_qf
 
 pub from_mir-impl-Reader-whole-stop-requires : goal.from_mir-impl-Reader-whole-stop-requires-goal
-from_mir-impl-Reader-whole-stop-requires known = grind_qf only (known.requires,
+from_mir-impl-Reader-whole-stop-requires known = choose_grind_qf only (known.requires,
     known.declare_locals.ensures.exists, known.enter.ensures.exists,
     known.find_table.ensures.exists, known.body.ensures.exists, known.marker.ensures.value)
 
@@ -75,10 +75,10 @@ from_mir-impl-Reader-whole-returns-clause-meaning known = elim known.if-is_reach
 pub from_mir-impl-Reader-whole-returns-clause-exists :
     goal.from_mir-impl-Reader-whole-returns-clause-exists-goal
 from_mir-impl-Reader-whole-returns-clause-exists known = elim known.if-is_reached.branch [
-  | inl way ↦ grind usual
+  | inl way ↦ choose_grind usual
   | inr way ↦ bridge.but known.args.self.new (
       simp (known.end-self, way.self-l-b-is)
-        (grind_qf only (known.requires,
+        (choose_grind_qf only (known.requires,
             (simp (known.end-self, way.self-l-b-is) at
               (bridge.beside known.args.self.new known.declare_locals.ensures.exists)).0,
             known.enter.ensures.exists, known.find_table.ensures.exists, known.body.ensures.exists),
@@ -87,4 +87,4 @@ from_mir-impl-Reader-whole-returns-clause-exists known = elim known.if-is_reache
 
 pub from_mir-impl-Reader-whole-returns-clause-flows :
     goal.from_mir-impl-Reader-whole-returns-clause-flows-goal
-from_mir-impl-Reader-whole-returns-clause-flows known = grind usual
+from_mir-impl-Reader-whole-returns-clause-flows known = choose_grind usual

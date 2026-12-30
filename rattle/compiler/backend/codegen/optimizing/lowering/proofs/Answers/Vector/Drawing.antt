@@ -36,7 +36,7 @@ vector-drawing-drawn-loop-index-init known = record {
         λ world regs _ all _. rw known.new.ensures.value (
           no_parts world regs known.args.out.old known.args.made.width known.args.made.count
             (shuffled all.first all.second known.args.low.1.count known.args.wanted.now));
-  exists = grind_qf;
+  exists = choose_grind_qf;
 }
 
 pub vector-drawing-drawn-loop-index-preserved : goal.vector-drawing-drawn-loop-index-preserved-goal
@@ -80,7 +80,7 @@ vector-drawing-drawn-loop-index-preserved known = elim known.if-index-count.bran
           exists =
               let had : HasParts known.args.out.old known.borrow-in_pair.new
                   known.loop-index.parts =
-                grind_qf in
+                choose_grind_qf in
               rw (way.push-then-index-count.ensures.value, known.push.ensures.value)
                 (has_more_parts known.args.out.old known.borrow-part.new
                   way.borrow-part-then-index-count.new _ _
@@ -117,7 +117,7 @@ vector-drawing-drawn-loop-index-preserved known = elim known.if-index-count.bran
           exists =
               let had : HasParts known.args.out.old known.borrow-in_pair.new
                   known.loop-index.parts =
-                grind_qf in
+                choose_grind_qf in
               rw known.push.ensures.value (
                 has_more_parts known.args.out.old known.borrow-in_pair.new known.borrow-part.new _ _
                   had known.part.ensures.exists);
@@ -160,7 +160,7 @@ vector-drawing-in_pair-loop-table-init known = record {
             let zero = known.twice-pair.ensures.value in
             (rw (zero.0, known.number.ensures.value) (nothing _),
               rw (zero.1, known.number.ensures.value) (nothing _));
-    exists = grind_qf;
+    exists = choose_grind_qf;
   };
 }
 
@@ -175,7 +175,7 @@ vector-drawing-in_pair-loop-table-preserved known =
         main = λ fit.
             then_when _ _ (holds.main fit) (known.with_table-pair.ensures.value fit)
               (λ _ _ has. (has, λ _. has)) λ _ _ before more all has. more all has (before all has);
-        exists = grind_qf;
+        exists = choose_grind_qf;
       };
     })
 

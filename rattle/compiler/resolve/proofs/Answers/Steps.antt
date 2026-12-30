@@ -35,7 +35,7 @@ steps-contents-push_contents-requires-clause-defined known =
 
 pub steps-future_drops-loop-location-preserved : steps-future_drops-loop-location-preserved-goal
 steps-future_drops-loop-location-preserved known =
-    let location-same : known.into_iter.result ≡ known.args.locations.now = grind_qf in
+    let location-same : known.into_iter.result ≡ known.args.locations.now = choose_grind_qf in
     let location-loop = known.loop-location.invariant in
     let location-holds = location-loop.holds in
     let location-fits = loops.counted_fits location-loop location-same in
@@ -46,7 +46,7 @@ steps-future_drops-loop-location-preserved known =
     let location-item =
       loops.counted_item location-loop location-same location-steps known.in-Some.field-0.now in
     loops.counted_step location-loop location-steps (
-      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
         grind (usual, elements)))
 
 pub steps-impl-Batch-s-push_all-loop-item-preserved :
@@ -63,7 +63,7 @@ steps-impl-Batch-s-push_all-loop-item-preserved known =
 pub steps-impl-Batch-s-push_at-returns : steps-impl-Batch-s-push_at-returns-goal
 steps-impl-Batch-s-push_at-returns known =
     first_of
-      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), grind (usual, elements))
 
 pub steps-impl-Batch-s-push_unwritten-loop-item-preserved :
     steps-impl-Batch-s-push_unwritten-loop-item-preserved-goal
@@ -110,5 +110,5 @@ steps-push_markers-loop-rule-preserved known =
     let rule-test = loops.counted_inside rule-loop rule-same rule-steps in
     let rule-item = loops.counted_item rule-loop rule-same rule-steps known.in-Some.field-0.now in
     loops.counted_step rule-loop rule-steps (
-      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      first_of (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps),
         grind (usual, elements)))

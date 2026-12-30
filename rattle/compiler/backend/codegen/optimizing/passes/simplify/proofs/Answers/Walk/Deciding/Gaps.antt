@@ -189,7 +189,7 @@ walk-deciding-gaps-by_hint-returns known = elim known.match-recorded_int.branch 
             refl))
   | inr (inr way) ↦
       first_of
-        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub walk-deciding-gaps-by_minuend-returns-clause-goes :
@@ -217,22 +217,22 @@ walk-deciding-gaps-by_minuend-returns-clause-goes known = elim known.after-match
           refl))
   | inr way ↦ elim way.not-in-Bin.branch [
     | inl way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inl way_2) ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inr (inl way_2)) ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inr (inr (inl way_2))) ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inr (inr (inr (inl way_2)))) ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inr (inr (inr (inr way_2)))) ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]
@@ -304,7 +304,7 @@ walk-deciding-gaps-decide-returns known = elim known.match-cond.branch [
             refl))
   | inr (inr (inr (inr (inr (inr way))))) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub walk-deciding-gaps-equal-returns : goal.walk-deciding-gaps-equal-returns-goal
@@ -423,7 +423,7 @@ walk-deciding-gaps-raised-returns-clause-goes known = elim known.match-largest.b
             refl))
   | inr way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub walk-deciding-gaps-sum_of-returns : goal.walk-deciding-gaps-sum_of-returns-goal
@@ -441,7 +441,7 @@ walk-deciding-gaps-sum_of-returns known = elim known.after-match-def.branch [
           ((ap (λ (z : ℤ). to_ℤ w64 (of_ℤ w64 z)) way.signed.ensures.value)
             ∙ ap (to_ℤ w64) (of_ℤ-to_ℤ w64 _ (record { fits = word }))) in
       first_of
-        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦ elim way.not-in-Bin.branch [
     | inl way_2 ↦ bridge.but (way.value-is 0) (
         simp way.value-is
@@ -494,7 +494,7 @@ walk-deciding-gaps-upper_sum-returns-then-ky-kx known =
       upper_added out v known.args.r _ _ _ _ known.known_of-ky.result known.requires.0
         known.requires.1 def' refl st.2 st.1 small knowledge in
     first_of
-      (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-deciding-gaps-upper_sum-returns-then-kx-le65535 :
     goal.walk-deciding-gaps-upper_sum-returns-then-kx-le65535-goal
@@ -520,7 +520,7 @@ walk-deciding-gaps-upper_sum-returns-then-kx-le65535 known =
       upper_added_r out v known.args.r _ _ _ _ known.known_of-kx.result known.requires.0
         known.requires.1 def' refl st.2 st.1 small knowledge in
     first_of
-      (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-deciding-gaps-wholes_of-returns : goal.walk-deciding-gaps-wholes_of-returns-goal
 walk-deciding-gaps-wholes_of-returns known = elim known.after-match-def.branch [
@@ -537,15 +537,15 @@ walk-deciding-gaps-wholes_of-returns known = elim known.after-match-def.branch [
           refl))
   | inr (inr way) ↦ elim way.match-def.branch [
     | inl way_2 ↦ elim way_2.not-in-And.branch [
-      | inl way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
-      | inr (inl way_3) ↦ first_of (grind_qf, grind usual, search bounds,
+      | inr (inl way_3) ↦ first_of (choose_grind_qf, grind usual, search bounds,
           grind (usual, common_steps), grind (usual, elements))
-      | inr (inr way_3) ↦ first_of (grind_qf, grind usual, search bounds,
+      | inr (inr way_3) ↦ first_of (choose_grind_qf, grind usual, search bounds,
           grind (usual, common_steps), grind (usual, elements))
     ]
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]

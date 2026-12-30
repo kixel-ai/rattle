@@ -15,31 +15,31 @@ from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 pub lanes-ordered-on_lanes-requires : goal.lanes-ordered-on_lanes-requires-goal
-lanes-ordered-on_lanes-requires known = grind_qf
+lanes-ordered-on_lanes-requires known = choose_grind_qf
 
 pub lanes-ordered-on_lanes-below-requires : goal.lanes-ordered-on_lanes-below-requires-goal
-lanes-ordered-on_lanes-below-requires known = grind_qf
+lanes-ordered-on_lanes-below-requires known = choose_grind_qf
 
 pub lanes-ordered-flipped-requires : goal.lanes-ordered-flipped-requires-goal
-lanes-ordered-flipped-requires known = grind_qf
+lanes-ordered-flipped-requires known = choose_grind_qf
 
 pub lanes-ordered-on_lanes-most-requires : goal.lanes-ordered-on_lanes-most-requires-goal
-lanes-ordered-on_lanes-most-requires known = grind_qf
+lanes-ordered-on_lanes-most-requires known = choose_grind_qf
 
 pub lanes-ordered-on_lanes-not_above-requires : goal.lanes-ordered-on_lanes-not_above-requires-goal
-lanes-ordered-on_lanes-not_above-requires known = grind_qf
+lanes-ordered-on_lanes-not_above-requires known = choose_grind_qf
 
 pub lanes-ordered-flipped-then-is_strict-requires :
     goal.lanes-ordered-flipped-then-is_strict-requires-goal
-lanes-ordered-flipped-then-is_strict-requires known = grind_qf
+lanes-ordered-flipped-then-is_strict-requires known = choose_grind_qf
 
 pub lanes-ordered-on_lanes-most-else-is_strict-requires :
     goal.lanes-ordered-on_lanes-most-else-is_strict-requires-goal
-lanes-ordered-on_lanes-most-else-is_strict-requires known = grind_qf
+lanes-ordered-on_lanes-most-else-is_strict-requires known = choose_grind_qf
 
 pub lanes-ordered-on_lanes-else-is_strict-requires :
     goal.lanes-ordered-on_lanes-else-is_strict-requires-goal
-lanes-ordered-on_lanes-else-is_strict-requires known = grind_qf
+lanes-ordered-on_lanes-else-is_strict-requires known = choose_grind_qf
 
 pub lanes-ordered-returns-clause-meaning : goal.lanes-ordered-returns-clause-meaning-goal
 lanes-ordered-returns-clause-meaning known = elim known.after-if-is_signed.branch [
@@ -83,12 +83,12 @@ lanes-ordered-returns-clause-meaning known = elim known.after-if-is_signed.branc
 
 pub lanes-ordered-returns-clause-exists : goal.lanes-ordered-returns-clause-exists-goal
 lanes-ordered-returns-clause-exists known = elim known.after-if-is_signed.branch [
-  | inl way ↦ search bounds
+  | inl way ↦ choose_search bounds
   | inr way ↦ elim way.if-is_signed-else-is_signed.branch [
-    | inl way_2 ↦ search bounds
+    | inl way_2 ↦ choose_search bounds
     | inr way_2 ↦ elim way_2.if-is_strict-else-is_signed.branch [
-      | inl way_3 ↦ search bounds
-      | inr way_3 ↦ search bounds
+      | inl way_3 ↦ choose_search bounds
+      | inr way_3 ↦ choose_search bounds
     ]
   ]
 ]

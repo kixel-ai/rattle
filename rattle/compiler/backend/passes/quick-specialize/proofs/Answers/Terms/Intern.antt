@@ -155,7 +155,7 @@ terms-intern-are_counted-returns-then-not-eq-clause-complete known =
 
 pub terms-intern-are_counted-returns-clause-sound :
     goal.terms-intern-are_counted-returns-clause-sound-goal
-terms-intern-are_counted-returns-clause-sound known = grind (usual, elements)
+terms-intern-are_counted-returns-clause-sound known = choose_grind (usual, elements)
 
 and_cases : (a b : Bool) → (a && b) ≡ false → (a ≡ false) ⊎ (b ≡ false)
 and_cases false _ _ = inl refl
@@ -163,7 +163,7 @@ and_cases true _ fails = inr fails
 
 pub terms-intern-are_halves-returns-then-start-len-clause-sound :
     goal.terms-intern-are_halves-returns-then-start-len-clause-sound-goal
-terms-intern-are_halves-returns-then-start-len-clause-sound known = grind (usual, common_steps)
+terms-intern-are_halves-returns-then-start-len-clause-sound known = choose_grind (usual, common_steps)
 
 pub terms-intern-are_halves-known-requires : goal.terms-intern-are_halves-known-requires-goal
 terms-intern-are_halves-known-requires known =
@@ -296,7 +296,7 @@ terms-intern-are_values-loop-index-preserved known =
 
 pub terms-intern-are_values-returns-clause-sound :
     goal.terms-intern-are_values-returns-clause-sound-goal
-terms-intern-are_values-returns-clause-sound known = grind (usual, common_steps)
+terms-intern-are_values-returns-clause-sound known = choose_grind (usual, common_steps)
 
 pub terms-intern-first_nodes-loop-index-preserved :
     goal.terms-intern-first_nodes-loop-index-preserved-goal
@@ -327,7 +327,7 @@ terms-intern-first_nodes-loop-index-preserved known =
 
 pub terms-intern-first_nodes-returns-clause-first :
     goal.terms-intern-first_nodes-returns-clause-first-goal
-terms-intern-first_nodes-returns-clause-first known = grind (usual, elements)
+terms-intern-first_nodes-returns-clause-first known = choose_grind (usual, elements)
 
 pub terms-intern-first_nodes-returns-clause-placed :
     goal.terms-intern-first_nodes-returns-clause-placed-goal
@@ -447,7 +447,7 @@ terms-intern-is_pending-returns known = λ _ listed table. record {
 pub terms-intern-is_well_formed-returns-clause-complete :
     goal.terms-intern-is_well_formed-returns-clause-complete-goal
 terms-intern-is_well_formed-returns-clause-complete known = elim known.match-kind.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr (inl way) ↦
       let terms = known.args.terms.now in
       let start = known.args.start in
@@ -463,11 +463,11 @@ terms-intern-is_well_formed-returns-clause-complete known = elim known.match-kin
                 for_lack_of_values terms Kind.MaybeUninit payload arguments
                   (way.are_values-in-MaybeUninit.ensures.complete lack)
           ])
-  | inr (inr (inl way)) ↦ grind_qf
-  | inr (inr (inr (inl way))) ↦ grind_qf
-  | inr (inr (inr (inr (inl way)))) ↦ grind_qf
-  | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
-  | inr (inr (inr (inr (inr (inr way))))) ↦ grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_grind_qf
 ]
 
 pub terms-intern-keep-loop-index-init : goal.terms-intern-keep-loop-index-init-goal
@@ -595,7 +595,7 @@ terms-intern-summarize-loop-index-preserved known =
 
 pub terms-intern-summarize-returns-clause-summary :
     goal.terms-intern-summarize-returns-clause-summary-goal
-terms-intern-summarize-returns-clause-summary known = grind (usual, common_steps)
+terms-intern-summarize-returns-clause-summary known = choose_grind (usual, common_steps)
 
 pub terms-intern-take_slot-returns : goal.terms-intern-take_slot-returns-goal
 terms-intern-take_slot-returns known = elim known.after-if-term-len.branch [

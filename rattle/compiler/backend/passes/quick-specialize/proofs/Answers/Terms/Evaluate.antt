@@ -467,7 +467,7 @@ terms-evaluate-entry-returns known = elim known.match-known_value.branch [
 ]
 
 pub terms-evaluate-evaluate-returns : goal.terms-evaluate-evaluate-returns-goal
-terms-evaluate-evaluate-returns known = search bounds
+terms-evaluate-evaluate-returns known = choose_search bounds
 
 pub terms-evaluate-extend-returns-then-len-le1-clause-steps :
     goal.terms-evaluate-extend-returns-then-len-le1-clause-steps-goal
@@ -997,7 +997,7 @@ terms-evaluate-parameter-returns-clause-steps known = elim known.if-index-len.br
                   (inside_of terms table stamp known.known-2.result known.known-2.ensures.value)
                   grind_qf (rw way.at.ensures.value at way.item.ensures.value)),
             refl))
-  | inr way ↦ grind (usual, common_steps)
+  | inr way ↦ choose_grind (usual, common_steps)
 ]
 
 pub terms-evaluate-parameter-returns-clause-given :
@@ -1032,7 +1032,7 @@ pub terms-evaluate-push_span-loop-index-init : goal.terms-evaluate-push_span-loo
 terms-evaluate-push_span-loop-index-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = search bounds;
+  holds = choose_search bounds;
 }
 
 pub terms-evaluate-push_span-loop-index-preserved :

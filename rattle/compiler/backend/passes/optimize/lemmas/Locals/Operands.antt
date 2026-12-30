@@ -142,7 +142,7 @@ are_empty_lem : (bits : ℕ) (arms : Arms) → are_empty arms ≡ true → arm_f
 are_empty_lem _ (otherwise body) h = is_skip_lem body h
 are_empty_lem bits (arm _ body rest) h =
     let both = and_true (is_skip body) (are_empty rest) h in
-    grind_qf only (is_skip_lem body both.0, are_empty_lem bits rest both.1)
+    choose_grind_qf only (is_skip_lem body both.0, are_empty_lem bits rest both.1)
 
 pub new_switch_lem : (test : Operand) (arms : Arms) → IsSwitch test arms (new_switch test arms)
 new_switch_lem test arms = by_cases (are_empty arms) refl

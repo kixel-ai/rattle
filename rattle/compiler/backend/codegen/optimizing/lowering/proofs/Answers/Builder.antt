@@ -123,7 +123,7 @@ pub builder-impl-Builder-allocate-returns-clause-placed :
     goal.builder-impl-Builder-allocate-returns-clause-placed-goal
 builder-impl-Builder-allocate-returns-clause-placed known =
     bridge.but known.start.result
-      (simp (known.start.is, known.end.is, known.end-self) (search bounds, refl))
+      (simp (known.start.is, known.end.is, known.end-self) (choose_search bounds, refl))
 
 pub builder-impl-Builder-allocate-returns-clause-exists :
     goal.builder-impl-Builder-allocate-returns-clause-exists-goal
@@ -227,7 +227,7 @@ builder-impl-Builder-define-returns known =
         })
         known.args.instruction known.small-id.result (grind usual, grind usual) (grind usual)
         known.push-2.ensures.value refl in
-    grind_qf
+    choose_grind_qf
 
 pub builder-impl-Builder-define-returns-clause-exists :
     goal.builder-impl-Builder-define-returns-clause-exists-goal
@@ -252,7 +252,7 @@ builder-impl-Builder-define-returns-clause-exists known =
 
 pub builder-impl-Builder-end-returns-else-block-clause-writes :
     goal.builder-impl-Builder-end-returns-else-block-clause-writes-goal
-builder-impl-Builder-end-returns-else-block-clause-writes known = search bounds
+builder-impl-Builder-end-returns-else-block-clause-writes known = choose_search bounds
 
 pub builder-impl-Builder-end-finish_block-requires :
     goal.builder-impl-Builder-end-finish_block-requires-goal
@@ -309,13 +309,13 @@ pub builder-impl-Builder-fresh-returns-clause-writes :
     goal.builder-impl-Builder-fresh-returns-clause-writes-goal
 builder-impl-Builder-fresh-returns-clause-writes known =
     bridge.but known.len.result
-      (simp (known.len.ensures.value, known.end-self) (grind (usual, common_steps), refl))
+      (simp (known.len.ensures.value, known.end-self) (choose_grind (usual, common_steps), refl))
 
 pub builder-impl-Builder-fresh-returns-clause-adds :
     goal.builder-impl-Builder-fresh-returns-clause-adds-goal
 builder-impl-Builder-fresh-returns-clause-adds known =
     bridge.but known.len.result
-      (simp (known.len.ensures.value, known.end-self) (grind (usual, common_steps), refl))
+      (simp (known.len.ensures.value, known.end-self) (choose_grind (usual, common_steps), refl))
 
 pub builder-impl-Builder-fresh-returns-clause-exists :
     goal.builder-impl-Builder-fresh-returns-clause-exists-goal
@@ -427,7 +427,7 @@ builder-impl-Builder-new_label-returns-clause-exists known =
           refl))
 
 pub builder-impl-Builder-push-returns : goal.builder-impl-Builder-push-returns-goal
-builder-impl-Builder-push-returns known = grind (usual, common_steps)
+builder-impl-Builder-push-returns known = choose_grind (usual, common_steps)
 
 pub builder-impl-Builder-skip_unless-returns : goal.builder-impl-Builder-skip_unless-returns-goal
 builder-impl-Builder-skip_unless-returns known =

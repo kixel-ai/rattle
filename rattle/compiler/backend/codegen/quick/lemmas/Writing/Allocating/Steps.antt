@@ -304,7 +304,7 @@ mod _ (plan : Plan) (placed : List ℕ) (now : ℕ) where
           (suits : size ≡ cond (plan.is_float index) 16 8) (room : a.frame_size + 16 < 0xffffffff)
           {tenants : List Tenant} (moved : AreTenants plan new (a.frame_size + size) tenants) where
         sizes : (size ≡ 8) ⊎ (size ≡ 16)
-        sizes = grind_qf only suits
+        sizes = choose_grind_qf only suits
 
         wide_still : (life : ℕ)
             → ¬ (new life ≡ 0xffffffff)

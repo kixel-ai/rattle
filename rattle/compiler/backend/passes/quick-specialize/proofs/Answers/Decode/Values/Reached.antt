@@ -26,7 +26,7 @@ by_other_step _ _ _ _ is _ = rw is refl
 pub decode-values-reached-returns-clause-steps :
     goal.decode-values-reached-returns-clause-steps-goal
 decode-values-reached-returns-clause-steps known = elim known.match-op.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr (inl way) ↦
       rw (ended_at known.args.terms way.end-terms, way.value-is)
         (stays known.args.terms.old

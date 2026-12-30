@@ -259,7 +259,7 @@ mod _ (slot : ℕ) (from : Place) (own : ℕ) where
           λ _ (keeps, bytes). record {
             keeps =
                 keeps_then
-                  (keeps_less _ spares.0 λ it is. let one = spent it is in grind_qf only one) keeps
+                  (keeps_less _ spares.0 λ it is. let one = spent it is in choose_grind_qf only one) keeps
                   λ _ never. absurd never;
             whole = whole middle (holder from 31);
             fits = spares.0.fits.1 _;
@@ -273,7 +273,7 @@ mod _ (slot : ℕ) (from : Place) (own : ℕ) where
     pub assigns_register : is_stored slot own ≡ false → AssignsWhole to slot from own first
     assigns_register stays place core low_part fits (can, _) =
         reaches_less (fetches place core low_part fits can) λ new (spares, has). record {
-          keeps = keeps_less _ spares.0 λ _ is. grind_qf only is;
+          keeps = keeps_less _ spares.0 λ _ is. choose_grind_qf only is;
           whole = whole new to;
           fits = spares.0.fits.1 _;
           is_moved = λ moved. has (moved_alike 31 to from (omega, omega) moved);
@@ -292,7 +292,7 @@ mod _ (slot : ℕ) (from : Place) (own : ℕ) where
             (spills place middle low_part spares.0.fits (rw (same, spares.0.rights) (may goes)))
             λ _ (keeps, bytes). record {
               keeps =
-                  keeps_then (keeps_less _ spares.0 λ _ is. grind_qf only is) keeps
+                  keeps_then (keeps_less _ spares.0 λ _ is. choose_grind_qf only is) keeps
                     λ _ never. absurd never;
               whole = whole middle to;
               fits = spares.0.fits.1 _;

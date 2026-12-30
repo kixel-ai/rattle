@@ -23,8 +23,8 @@ calls-take_words-loop-index-init known = record {
         (record {
           meaning = (refl, λ (has_any, fits). (taken_none known.args.l.old, has_any, fits));
           counts = omega only;
-          flows = search rules;
-          exists = grind_qf only (known.requires, words_below-zero known.args.l.old.arguments);
+          flows = choose_search rules;
+          exists = choose_grind_qf only (known.requires, words_below-zero known.args.l.old.arguments);
         },
           refl));
 }
@@ -70,7 +70,7 @@ calls-take_words-loop-index-preserved known =
                             known.borrow-take_in.new _ has_taken pushes),
                         still_below, still_short));
               counts = known.take_in.ensures.counts;
-              flows = search rules;
+              flows = choose_search rules;
               exists =
                   let (stays, more) =
                     ((simp known.len.ensures.value at
@@ -90,7 +90,7 @@ calls-take_words-loop-index-preserved known =
                         fields = known.args.l.old.fields;
                       }).arguments
                       _ known.item-way.ensures.value) in
-                  grind_qf only (stays, more, known.take_in.ensures.exists,
+                  choose_grind_qf only (stays, more, known.take_in.ensures.exists,
                     words_below-next known.args.l.old.arguments known.loop-index.index _ found);
             },
               refl));

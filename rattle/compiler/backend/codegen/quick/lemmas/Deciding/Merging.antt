@@ -131,10 +131,10 @@ aims_next b _ _ count (ready, inside) aimed so_far label other below is_jump =
         let jumps : is_jump_to label op ≡ true = rw (← same) is_jump in
         let name = named label op jumps in
         let own = subst (λ it. is_jump_to it op ≡ true) (sym name) jumps in
-        grind_qf only (aimed.0 own, name, same))
+        choose_grind_qf only (aimed.0 own, name, same))
       λ apart.
         let was = so_far label other (grind_qf only (below, apart)) is_jump in
-        grind_qf only (was, aimed.1 label, below, inside, ready.0.is_small.0)
+        choose_grind_qf only (was, aimed.1 label, below, inside, ready.0.is_small.0)
 
 -- ## Merging
 

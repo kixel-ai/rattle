@@ -122,7 +122,7 @@ pub displaced_base : (place : Place) (spare more : ℕ)
     → spare < 16
     → let base = (displaced place spare more).base in
       (base < 16) × ((base ≡ spare) ⊎ ¬ IsIn base scratch)
-displaced_base (Place.Register _) _ _ holds _ = grind_qf only holds
+displaced_base (Place.Register _) _ _ holds _ = choose_grind_qf only holds
 displaced_base (Place.Frame offset) _ more _ is_word =
     by_test (can_add offset more) (λ near. rw near (omega, inr grind_qf))
       λ far. rw far (is_word, inl refl)
@@ -224,7 +224,7 @@ mod _ (program : Program) (op : Op) (base index : Place) (given : IsGiven progra
         let is_any : eqb op.b 0 ≡ true = grind_qf only no_index in
         let sum = rw is_any at (address_is placement now core at (has_a, has_b) found) in
         (spares_less scratch (spares_less [ 0 ] spares (spent_is_scratch base 0))
-            λ _ is. grind_qf only is,
+            λ _ is. choose_grind_qf only is,
           omega only (names, sum))
 
   mod _ (spare : ℕ) (is_spare : spare ≡ cond (eqb start.base 0) 11 0) where
@@ -264,7 +264,7 @@ mod _ (program : Program) (op : Op) (base index : Place) (given : IsGiven progra
         reaches_then (points place core are_low fits has_a.can_read) λ one (spent, names).
           let spares =
             spares_less scratch (spares_less [ 0 ] spent (spent_is_scratch base 0))
-              λ _ is. grind_qf only is in
+              λ _ is. choose_grind_qf only is in
           reaches_less
             (holds place one are_low spares.0.fits
               (still_readable spares.0 grind_qf index has_b.can_read))
@@ -285,7 +285,7 @@ mod _ (program : Program) (op : Op) (base index : Place) (given : IsGiven progra
               let sum = rw later at (address_is placement now core at (has_a, has_b) found) in
               let fits_index : word_at core index % 2 ^ 64 ≡ word_at core index =
                 omega only (in_index, spared.0.fits.0 (holder index spare)) in
-              (spares_then spares spared λ _ is. grind_qf only (is, is_spare),
+              (spares_then spares spared λ _ is. choose_grind_qf only (is, is_spare),
                 indexed_address new start.base (holder index spare) op.x start.offset
                     (grind_qf only (free, is_spare), is_access.fields.0, short)
                   ∙ rw (in_base, in_index) (omega only (plainly, rw fits_index at sum)))
@@ -302,5 +302,5 @@ mod _ (program : Program) (op : Op) (base index : Place) (given : IsGiven progra
           reaches_less (takes_address place one spares.0.fits 0 omega Size.S64 (mem_of it))
             λ new sets.
               let has : new.gpr 0 ≡ at = sym (word_register new 0 omega) ∙ sets.has ∙ names in
-              (spares_then spares sets.spares λ _ is. grind_qf only is,
+              (spares_then spares sets.spares λ _ is. choose_grind_qf only is,
                 based_address new 0 0 omega ∙ omega only (has, sets.spares.0.fits.0 0))

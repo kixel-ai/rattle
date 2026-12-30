@@ -168,12 +168,12 @@ dispatch-check-key_tested-returns known = elim known.after-if-eq.branch [
               way.mask.ensures.value, few)
             (masked known.args.chain.width short _))
   | inr way ↦ elim way.not-then-eq.branch [
-    | inl way_2 ↦ grind_qf
-    | inr (inl way_2) ↦ grind_qf
-    | inr (inr (inl way_2)) ↦ grind_qf
-    | inr (inr (inr (inl way_2))) ↦ grind_qf
-    | inr (inr (inr (inr (inl way_2)))) ↦ grind_qf
-    | inr (inr (inr (inr (inr way_2)))) ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
+    | inr (inl way_2) ↦ choose_grind_qf
+    | inr (inr (inl way_2)) ↦ choose_grind_qf
+    | inr (inr (inr (inl way_2))) ↦ choose_grind_qf
+    | inr (inr (inr (inr (inl way_2)))) ↦ choose_grind_qf
+    | inr (inr (inr (inr (inr way_2)))) ↦ choose_grind_qf
   ]
 ]
 
@@ -225,7 +225,7 @@ dispatch-check-next_on_path-returns known = elim known.after-if-eq.branch [
               (known.if-to-position.is,
                 rw (known.at-op.ensures.op, known.op-label.ensures.value) at is_it),
           refl))
-  | inr way ↦ elim way.not-then-eq.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inr way ↦ elim way.not-then-eq.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
 ]
 
 pub dispatch-check-note_stop-returns : goal.dispatch-check-note_stop-returns-goal
@@ -252,7 +252,7 @@ dispatch-check-note_stop-returns known = elim known.after-if-eq.branch [
             λ other.
               rw (get_or-set-ne old name label start (2 ^ 32 - 1) (grind_qf only other))
                 (stops.1 label))
-  | inr way ↦ elim way.not-then-eq.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inr way ↦ elim way.not-then-eq.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
 ]
 
 pub dispatch-check-suits-returns-clause-suits : goal.dispatch-check-suits-returns-clause-suits-goal

@@ -66,7 +66,7 @@ from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 pub from_code-impl-Reader-act-set-requires-clause-exist :
     goal.from_code-impl-Reader-act-set-requires-clause-exist-goal
-from_code-impl-Reader-act-set-requires-clause-exist known = grind_qf
+from_code-impl-Reader-act-set-requires-clause-exist known = choose_grind_qf
 
 pub from_code-impl-Reader-act-set-requires-clause-inside :
     goal.from_code-impl-Reader-act-set-requires-clause-inside-goal
@@ -78,7 +78,7 @@ from_code-impl-Reader-act-set-requires-clause-inside known =
 
 pub from_code-impl-Reader-act-store-requires-clause-exist :
     goal.from_code-impl-Reader-act-store-requires-clause-exist-goal
-from_code-impl-Reader-act-store-requires-clause-exist known = grind_qf
+from_code-impl-Reader-act-store-requires-clause-exist known = choose_grind_qf
 
 pub from_code-impl-Reader-act-store-requires-clause-inside :
     goal.from_code-impl-Reader-act-store-requires-clause-inside-goal
@@ -96,11 +96,11 @@ from_code-impl-Reader-act-store-requires-clause-named known =
 
 pub from_code-impl-Reader-act-exit-requires-clause-exist :
     goal.from_code-impl-Reader-act-exit-requires-clause-exist-goal
-from_code-impl-Reader-act-exit-requires-clause-exist known = grind_qf
+from_code-impl-Reader-act-exit-requires-clause-exist known = choose_grind_qf
 
 pub from_code-impl-Reader-act-value-value-requires-clause-exist :
     goal.from_code-impl-Reader-act-value-value-requires-clause-exist-goal
-from_code-impl-Reader-act-value-value-requires-clause-exist known = grind_qf
+from_code-impl-Reader-act-value-value-requires-clause-exist known = choose_grind_qf
 
 pub from_code-impl-Reader-act-value-value-requires-clause-inside :
     goal.from_code-impl-Reader-act-value-value-requires-clause-inside-goal
@@ -111,13 +111,13 @@ from_code-impl-Reader-act-value-value-requires-clause-inside known =
 
 pub from_code-impl-Reader-act-return_value-requires :
     goal.from_code-impl-Reader-act-return_value-requires-goal
-from_code-impl-Reader-act-return_value-requires known = grind_qf
+from_code-impl-Reader-act-return_value-requires known = choose_grind_qf
 
 pub from_code-impl-Reader-act-abort-requires : goal.from_code-impl-Reader-act-abort-requires-goal
-from_code-impl-Reader-act-abort-requires known = grind_qf
+from_code-impl-Reader-act-abort-requires known = choose_grind_qf
 
 pub from_code-impl-Reader-act-stop-requires : goal.from_code-impl-Reader-act-stop-requires-goal
-from_code-impl-Reader-act-stop-requires known = grind_qf only (known.requires.exist,
+from_code-impl-Reader-act-stop-requires known = choose_grind_qf only (known.requires.exist,
     known.requires.inside, known.requires.made, known.in-Unreachable.is, known.marker.ensures.value)
 
 pub from_code-impl-Reader-act-returns-clause-meaning :
@@ -175,16 +175,16 @@ from_code-impl-Reader-act-returns-clause-meaning known = elim known.match-op.bra
 pub from_code-impl-Reader-act-returns-clause-exists :
     goal.from_code-impl-Reader-act-returns-clause-exists-goal
 from_code-impl-Reader-act-returns-clause-exists known = elim known.match-op.branch [
-  | inl way ↦ search bounds
-  | inr (inl way) ↦ search bounds
-  | inr (inr (inl way)) ↦ search bounds
+  | inl way ↦ choose_search bounds
+  | inr (inl way) ↦ choose_search bounds
+  | inr (inr (inl way)) ↦ choose_search bounds
   | inr (inr (inr (inl way))) ↦
       rw way.end-self
-        (grind_qf only (way.value-value.ensures.exists.0, way.return_value.ensures.exists))
+        (choose_grind_qf only (way.value-value.ensures.exists.0, way.return_value.ensures.exists))
   | inr (inr (inr (inr (inl way)))) ↦
-      rw way.end-self (grind_qf only (known.requires.exist, way.abort.ensures.exists))
-  | inr (inr (inr (inr (inr (inl way))))) ↦ search bounds
-  | inr (inr (inr (inr (inr (inr way))))) ↦ search bounds
+      rw way.end-self (choose_grind_qf only (known.requires.exist, way.abort.ensures.exists))
+  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_search bounds
+  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_search bounds
 ]
 
 pub from_code-impl-Reader-act-returns-clause-same :
@@ -192,39 +192,39 @@ pub from_code-impl-Reader-act-returns-clause-same :
 from_code-impl-Reader-act-returns-clause-same known = elim known.match-op.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inl way) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inl way)) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inl way))) ↦
       rw way.end-self (way.value-value.ensures.same.0, way.value-value.ensures.same.1)
   | inr (inr (inr (inr (inl way)))) ↦
       rw (way.end-self, way.end-s) ((known.requires.inside.0.0, (refl, refl)), refl)
   | inr (inr (inr (inr (inr (inl way))))) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inr way))))) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub from_code-impl-Reader-act-returns-clause-flows :
     goal.from_code-impl-Reader-act-returns-clause-flows-goal
 from_code-impl-Reader-act-returns-clause-flows known = elim known.match-op.branch [
-  | inl way ↦ grind_qf
-  | inr (inl way) ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr (inl way) ↦ choose_grind_qf
   | inr (inr (inl way)) ↦ bridge.but known.args.s.new (
       simp way.end-s
         (exits_to_target (both known.args.self.old known.args.s.old) known.args.self.new
             known.args.it known.args.position (rw way.in-Exit.is) way.exit.ensures.flows,
           refl))
-  | inr (inr (inr (inl way))) ↦ grind_qf
-  | inr (inr (inr (inr (inl way)))) ↦ grind_qf
-  | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
-  | inr (inr (inr (inr (inr (inr way))))) ↦ grind_qf
+  | inr (inr (inr (inl way))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_grind_qf
 ]
 
 pub from_code-impl-Reader-act-returns-clause-made :
@@ -352,7 +352,7 @@ pub from_code-impl-Reader-leaf-returns-clause-exists :
     goal.from_code-impl-Reader-leaf-returns-clause-exists-goal
 from_code-impl-Reader-leaf-returns-clause-exists known = bridge.but known.args.self.new (
     simp known.end-self
-      (grind_qf only (
+      (choose_grind_qf only (
           (simp known.end-self at
             (bridge.beside known.args.self.new known.instruction-next.ensures.exists)).0),
         refl))
@@ -381,7 +381,7 @@ pub from_code-impl-Reader-note_placed-returns-clause-exists :
     goal.from_code-impl-Reader-note_placed-returns-clause-exists-goal
 from_code-impl-Reader-note_placed-returns-clause-exists known = bridge.but known.args.self.new (
     simp known.end-self
-      (grind_qf only (known.requires.exist,
+      (choose_grind_qf only (known.requires.exist,
           entry_put _ _ _
             ((simp known.end-self at
               (bridge.beside known.args.self.new known.put-2.ensures.items)).0)
@@ -407,7 +407,7 @@ from_code-impl-Reader-note_placed-returns-clause-same known = bridge.but known.a
 
 pub from_code-impl-Reader-parameters-expect_parameters-requires-clause-inside :
     goal.from_code-impl-Reader-parameters-expect_parameters-requires-clause-inside-goal
-from_code-impl-Reader-parameters-expect_parameters-requires-clause-inside known = grind_qf
+from_code-impl-Reader-parameters-expect_parameters-requires-clause-inside known = choose_grind_qf
 
 pub from_code-impl-Reader-parameters-type_of-returned-requires-clause-named :
     goal.from_code-impl-Reader-parameters-type_of-returned-requires-clause-named-goal
@@ -447,7 +447,7 @@ from_code-impl-Reader-parameters-keep_parameters-requires-clause-exist known =
     let (looks, knows) = known.type_of-returned.ensures.exists.1 in
     let received = rw (looks, expected) at known.receive_parameters.ensures.exists in
     rw known.shared_until-until.ensures.keeps
-      (grind_qf only (known.requires.exist, looks, expected, knows, received))
+      (choose_grind_qf only (known.requires.exist, looks, expected, knows, received))
 
 pub from_code-impl-Reader-parameters-returns-clause-meaning :
     goal.from_code-impl-Reader-parameters-returns-clause-meaning-goal
@@ -485,7 +485,7 @@ from_code-impl-Reader-parameters-returns-clause-exists known =
     let last = record known.borrow-keep_parameters.new.l { arguments = known.borrow-clear.new } in
     bridge.but known.args.s.new (
       simp (known.end-s, known.end-self)
-        (grind_qf only (known.requires.exist, looks, expected, knows, received,
+        (choose_grind_qf only (known.requires.exist, looks, expected, knows, received,
             rw known.shared_until-until.ensures.keeps at known.keep_parameters.ensures.exists,
             has_no_arguments last known.clear.ensures.value),
           refl))
@@ -530,7 +530,7 @@ from_code-impl-Reader-variable-returns-clause-exists known =
 
 pub from_code-impl-Reader-whole-parameters-requires-clause-exist :
     goal.from_code-impl-Reader-whole-parameters-requires-clause-exist-goal
-from_code-impl-Reader-whole-parameters-requires-clause-exist known = grind_qf
+from_code-impl-Reader-whole-parameters-requires-clause-exist known = choose_grind_qf
 
 pub from_code-impl-Reader-whole-parameters-requires-clause-inside :
     goal.from_code-impl-Reader-whole-parameters-requires-clause-inside-goal
@@ -546,7 +546,7 @@ from_code-impl-Reader-whole-parameters-requires-clause-made known =
 
 pub from_code-impl-Reader-whole-variables-requires-clause-exist :
     goal.from_code-impl-Reader-whole-variables-requires-clause-exist-goal
-from_code-impl-Reader-whole-variables-requires-clause-exist known = grind_qf
+from_code-impl-Reader-whole-variables-requires-clause-exist known = choose_grind_qf
 
 pub from_code-impl-Reader-whole-variables-requires-clause-inside :
     goal.from_code-impl-Reader-whole-variables-requires-clause-inside-goal
@@ -559,7 +559,7 @@ from_code-impl-Reader-whole-variables-requires-clause-inside known =
 
 pub from_code-impl-Reader-whole-body-requires-clause-exist :
     goal.from_code-impl-Reader-whole-body-requires-clause-exist-goal
-from_code-impl-Reader-whole-body-requires-clause-exist known = search bounds
+from_code-impl-Reader-whole-body-requires-clause-exist known = choose_search bounds
 
 pub from_code-impl-Reader-whole-body-requires-clause-inside :
     goal.from_code-impl-Reader-whole-body-requires-clause-inside-goal
@@ -581,7 +581,7 @@ from_code-impl-Reader-whole-body-requires-clause-made known = λ _.
     (landed, λ _. made)
 
 pub from_code-impl-Reader-whole-stop-requires : goal.from_code-impl-Reader-whole-stop-requires-goal
-from_code-impl-Reader-whole-stop-requires known = grind_qf only (known.requires.exist,
+from_code-impl-Reader-whole-stop-requires known = choose_grind_qf only (known.requires.exist,
     known.clear.ensures.exists, known.parameters.ensures.exists, known.variables.ensures.exists,
     known.body.ensures.exists, known.marker.ensures.value)
 
@@ -624,7 +624,7 @@ pub from_code-impl-Reader-whole-returns-clause-exists :
 from_code-impl-Reader-whole-returns-clause-exists known =
     rw known.end-self (elim known.if-is_reached.branch [
       | inl w ↦
-          rw w.self-l-b-is (grind_qf only (known.body.ensures.exists.0.0, w.stop.ensures.exists))
+          rw w.self-l-b-is (choose_grind_qf only (known.body.ensures.exists.0.0, w.stop.ensures.exists))
       | inr w ↦ rw w.self-l-b-is known.body.ensures.exists.0.0
     ])
 

@@ -71,7 +71,7 @@ mod _ (slot : ℕ) (from : Place) (own : ℕ) where
     pub assigns_register : is_stored slot own ≡ false → Assigns to slot from own first
     assigns_register stays place core low fits (can, _) =
         reaches_less (fetches place core low fits can) λ new (spares, has). record {
-          keeps = keeps_less _ spares.0 λ _ is. grind_qf only is;
+          keeps = keeps_less _ spares.0 λ _ is. choose_grind_qf only is;
           word = register_word new to;
           fits = register_fits new to spares.0.fits;
           is_moved = elim [
@@ -97,7 +97,7 @@ mod _ (slot : ℕ) (from : Place) (own : ℕ) where
             (stores place middle low spares.0.fits (tt, rw (at, same, spares.0.rights) allowed))
             λ _ (keeps, bytes). record {
               keeps =
-                  keeps_then (keeps_less _ spares.0 λ _ is. grind_qf only is) keeps
+                  keeps_then (keeps_less _ spares.0 λ _ is. choose_grind_qf only is) keeps
                     λ _ never. absurd never;
               word = register_word middle to;
               fits = register_fits middle to spares.0.fits;
@@ -163,7 +163,7 @@ mod _ (to slot from : ℕ) where
                   let outside =
                     store_bytes_outside core.mem 8 (core.gpr 4 + slot) (register_word core from)
                       address in
-                  rw (bytes, room) (grind_qf only (outside, there));
+                  rw (bytes, room) (choose_grind_qf only (outside, there));
               in_register = λ is_there.
                   keeps.registers to (grind_qf only (real, is_there)) (λ never. never)
                   ∙ has is_there;
@@ -193,7 +193,7 @@ mod _ (to slot from : ℕ) where
               keeps = keeps_then spares.0 keeps λ _ never. absurd never;
               bytes = λ address.
                   let outside = store_bytes_outside core.mem 16 (core.gpr 4 + slot) all address in
-                  rw (bytes, room) (grind_qf only (outside, there));
+                  rw (bytes, room) (choose_grind_qf only (outside, there));
               in_register = λ is_there.
                   keeps.registers to (grind_qf only (real, is_there)) (λ never. never)
                   ∙ has is_there;
@@ -217,7 +217,7 @@ receives_word slot from _ narrow spills place core low fits (can, may) =
         keeps = keeps;
         bytes = λ address.
             let outside = store_bytes_outside core.mem 8 (core.gpr 4 + slot) word address in
-            rw bytes (grind_qf only (outside, room));
+            rw bytes (choose_grind_qf only (outside, room));
         in_slot = λ there.
             let test : eqb slot 0xffffffff ≡ false = grind_qf only there in
             rw (bytes, test) (load_bytes-store_bytes core.mem 8 _ word (omega only));
@@ -236,7 +236,7 @@ receives_whole slot from _ (there, is_float) spills place core low fits (_, may)
         keeps = keeps;
         bytes = λ address.
             let outside = store_bytes_outside core.mem 16 (core.gpr 4 + slot) all address in
-            rw (bytes, room) (grind_qf only (outside, there));
+            rw (bytes, room) (choose_grind_qf only (outside, there));
         in_slot = λ _.
             let whole : load_bytes new.mem 16 (core.gpr 4 + slot) ≡ all =
               rw bytes (load_bytes-store_bytes core.mem 16 _ all (fits.1 _)) in

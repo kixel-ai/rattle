@@ -60,9 +60,9 @@ pub numbered_arm : (last body : Body) (key : ℕ) (arms : List Body) (first inde
     → get_elem? arms index ≡ some body
     → arm_for (numbered_arms first arms last) key ≡ body
 numbered_arm _ body _ [] _ _ _ found = absurd (none-ne-some body found)
-numbered_arm _ _ _ (_ ∷ _) _ zero same found = grind_qf only (same, found)
+numbered_arm _ _ _ (_ ∷ _) _ zero same found = choose_grind_qf only (same, found)
 numbered_arm last body key (_ ∷ rest) first (suc index) same found =
-    grind_qf only (same, numbered_arm last body key rest (suc first) index (omega only same) found)
+    choose_grind_qf only (same, numbered_arm last body key rest (suc first) index (omega only same) found)
 
 mod _ (c : Context) (plan : Plan) (last : List MirTy) (reads : Wholes) where
   abbrev pub IsSplitLeaf : Statement → Body → Type 0

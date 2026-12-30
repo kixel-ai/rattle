@@ -15,20 +15,20 @@ from std.Path use refl, ◌≡◌
 
 pub calls-renewing-renewed-is_distant_symbol-requires :
     goal.calls-renewing-renewed-is_distant_symbol-requires-goal
-calls-renewing-renewed-is_distant_symbol-requires known = grind_qf only known.requires
+calls-renewing-renewed-is_distant_symbol-requires known = choose_grind_qf only known.requires
 
 pub calls-renewing-renewed-at-symbol-requires : goal.calls-renewing-renewed-at-symbol-requires-goal
-calls-renewing-renewed-at-symbol-requires known = grind_qf only known.requires
+calls-renewing-renewed-at-symbol-requires known = choose_grind_qf only known.requires
 
 pub calls-renewing-renewed-distant_number-requires :
     goal.calls-renewing-renewed-distant_number-requires-goal
-calls-renewing-renewed-distant_number-requires known = grind_qf only known.requires
+calls-renewing-renewed-distant_number-requires known = choose_grind_qf only known.requires
 
 pub calls-renewing-renewed-push-requires : goal.calls-renewing-renewed-push-requires-goal
-calls-renewing-renewed-push-requires known = grind_qf
+calls-renewing-renewed-push-requires known = choose_grind_qf
 
 pub calls-renewing-renewed-constant-requires : goal.calls-renewing-renewed-constant-requires-goal
-calls-renewing-renewed-constant-requires known = grind_qf
+calls-renewing-renewed-constant-requires known = choose_grind_qf
 
 pub calls-renewing-renewed-returns-clause-meaning :
     goal.calls-renewing-renewed-returns-clause-meaning-goal
@@ -76,20 +76,20 @@ pub calls-renewing-renewed-returns-clause-exists :
 calls-renewing-renewed-returns-clause-exists known = elim known.if-is_distant_symbol.branch [
   | inl again ↦
       rw (known.end-l, again.l-b-is, again.value-is)
-        (grind_qf only (known.requires, again.push.ensures.exists))
+        (choose_grind_qf only (known.requires, again.push.ensures.exists))
   | inr way ↦ elim way.after-match-distant_number.branch [
     | inl again ↦
         rw (known.end-l, way.l-b-is, way.value-is, again.l-b-is, again.value-is)
-          (grind_qf only (known.requires, again.constant.ensures.exists))
+          (choose_grind_qf only (known.requires, again.constant.ensures.exists))
     | inr same ↦
         rw (known.end-l, way.l-b-is, way.value-is, same.l-b-is, same.value-is)
-          (grind_qf only known.requires)
+          (choose_grind_qf only known.requires)
   ]
 ]
 
 pub calls-renewing-second_word-word-second-requires :
     goal.calls-renewing-second_word-word-second-requires-goal
-calls-renewing-second_word-word-second-requires known = grind_qf
+calls-renewing-second_word-word-second-requires known = choose_grind_qf
 
 pub calls-renewing-second_word-renewed-requires :
     goal.calls-renewing-second_word-renewed-requires-goal
@@ -118,5 +118,5 @@ calls-renewing-second_word-returns-clause-exists known = elim known.if-eq.branch
   | inl way ↦ rw way.value-is way.renewed.ensures.exists
   | inr way ↦
       rw (way.end-l, way.value-is)
-        (grind_qf only (known.requires, has_any known.args.l.old.b known.requires.0.0))
+        (choose_grind_qf only (known.requires, has_any known.args.l.old.b known.requires.0.0))
 ]

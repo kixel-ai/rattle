@@ -83,7 +83,7 @@ builder-impl-Builder-a-set-returns-clause-dated known = elim known.if-ty-ne0.bra
         has_learned b known.args.index entry found known.args.self.new way.borrow-push.new
           (way.push.ensures.items, way.instruction.ensures.value, refl) way.know.ensures.value in
       rw is (learning_is_dated b known.args.index entry found _ _ refl)
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub builder-impl-Builder-a-set-returns-clause-adds :
@@ -97,7 +97,7 @@ builder-impl-Builder-a-set-returns-clause-adds known = elim known.if-ty-ne0.bran
         has_learned b known.args.index entry found known.args.self.new way.borrow-push.new
           (way.push.ensures.items, way.instruction.ensures.value, refl) way.know.ensures.value in
       rw is (adds_set b known.args.index entry found known.args.value)
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub builder-impl-Builder-a-set-returns-clause-appends :
@@ -126,7 +126,7 @@ builder-impl-Builder-a-set-returns-clause-no_leaf known = elim known.if-ty-ne0.b
           (way.push.ensures.items, way.instruction.ensures.value, refl) way.know.ensures.value in
       let row = row_of Op.Set 1 0 known.args.value 0 known.args.index in
       rw is (no_leaf_with b row (not_brought row refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub builder-impl-Builder-a-set-returns-clause-touches :

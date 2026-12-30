@@ -152,7 +152,7 @@ emit-vectors-broadcast-returns known = elim known.if-width-eq8.branch [
       let (side, class, is_width) = broadcast_sides program op _ other given known.args.to kind in
       let is_xmm = (float_target program op known.args.to is_target class).0 in
       let moved = (known).if-width-eq8.value in
-      let sized : IsSize moved × (moved ≡ 4 → ¬ (op.width ≡ 8)) = grind_qf in
+      let sized : IsSize moved × (moved ≡ 4 → ¬ (op.width ≡ 8)) = choose_grind_qf in
       let cuts : (it : ℕ)
           → low_part (size (size_of moved)) it % 256 ^ op.width ≡ it % 256 ^ op.width =
         λ _. grind_qf only (sized, is_width) in
@@ -176,7 +176,7 @@ emit-vectors-broadcast-returns known = elim known.if-width-eq8.branch [
       let (side, class, is_width) = broadcast_sides program op _ other given known.args.to kind in
       let is_xmm = (float_target program op known.args.to is_target class).0 in
       let moved = (known).if-width-eq8.value in
-      let sized : IsSize moved × (moved ≡ 4 → ¬ (op.width ≡ 8)) = grind_qf in
+      let sized : IsSize moved × (moved ≡ 4 → ¬ (op.width ≡ 8)) = choose_grind_qf in
       let cuts : (it : ℕ)
           → low_part (size (size_of moved)) it % 256 ^ op.width ≡ it % 256 ^ op.width =
         λ _. grind_qf only (sized, is_width) in
@@ -227,13 +227,13 @@ emit-vectors-by_constant-returns known = elim known.if-x-eq0.branch [
       let count : way.byte-else-x-eq0.result ≡ op.d =
         grind_qf only (way.byte-else-x-eq0.ensures.value, takes) in
       let moves : eqb op.x 0 ≡ false = grind_qf only way.if-x-eq0.is in
-      let is_shifted : IsShifted op.x op.width = grind_qf only (takes, moves) in
+      let is_shifted : IsShifted op.x op.width = choose_grind_qf only (takes, moves) in
       writes_then (known.hold-from.ensures.holds (omega, omega))
         (writes_line (rw (known.hold-from.ensures.register, count) at way.shift.ensures.value) refl
           (shifts known.args.to _ _ _ op.d (is_xmm, from)))
         λ early late holds makes.
           computes_by_constant program op _ other given known.args.to kind early late is_xmm holds
-            (rw (moves, ← same_width op.width (grind_qf only is_shifted)) makes)
+            (rw (moves, ← same_width op.width (choose_grind_qf only is_shifted)) makes)
 ]
 
 pub emit-vectors-fetch-returns : goal.emit-vectors-fetch-returns-goal
@@ -340,7 +340,7 @@ emit-vectors-mul_add-returns known = λ program (given, third, is_target, kind).
         rw (same, more, found, held, append_assoc fetching (offering ++ holding),
             append_assoc offering holding)
           (fuses_lanes program op left right addend given third kind known.args.to result fetching
-            offering holding (is_xmm, grind_qf only (chosen.0, facts.is_float)) chosen.1 fetches
+            offering holding (is_xmm, choose_grind_qf only (chosen.0, facts.is_float)) chosen.1 fetches
             offers holds)
 
 pub emit-vectors-lanes-returns : goal.emit-vectors-lanes-returns-goal
@@ -357,7 +357,7 @@ emit-vectors-lanes-returns known = elim known.after-if-not-is_in.branch [
         let (by, is_by) = lanes_exist op.x op.width has in
         let chosen : ((result ≡ known.args.to) ⊎ (result ≡ 31))
             × (right ≡ Place.Register result → left ≡ Place.Register result) =
-          grind_qf in
+          choose_grind_qf in
         let is_xmm : IsXmm result = omega only (chosen.0, target) in
         let from =
           holder_is_float right 30
@@ -377,7 +377,7 @@ emit-vectors-lanes-returns known = elim known.after-if-not-is_in.branch [
             refl (combines result _ by (is_xmm, from)))
           λ _ last (fetching, holding, same, fetches, holds) makes. rw same (
             computes_lanes program op left right given known.args.to kind result by fetching holding
-              last is_by (is_xmm, grind_qf only (chosen.0, target)) chosen.1 fetches holds makes)
+              last is_by (is_xmm, choose_grind_qf only (chosen.0, target)) chosen.1 fetches holds makes)
     | inr way_2 ↦ λ program (given, is_target, kind).
         let op = known.args.op in
         let left = known.args.left in
@@ -419,7 +419,7 @@ emit-vectors-lanes-returns known = elim known.after-if-not-is_in.branch [
             refl (combines result _ by (is_xmm, from)))
           λ _ last (fetching, holding, same, fetches, holds) makes. rw same (
             computes_lanes program op left right given known.args.to kind result by fetching holding
-              last is_by (is_xmm, grind_qf only (chosen.0, target)) chosen.1 fetches holds makes)
+              last is_by (is_xmm, choose_grind_qf only (chosen.0, target)) chosen.1 fetches holds makes)
   ]
   | inr way ↦ λ program (given, is_target, kind).
       let op = known.args.op in
@@ -462,7 +462,7 @@ emit-vectors-lanes-returns known = elim known.after-if-not-is_in.branch [
           refl (combines result _ by (is_xmm, from)))
         λ _ last (fetching, holding, same, fetches, holds) makes. rw same (
           computes_lanes program op left right given known.args.to kind result by fetching holding
-            last is_by (is_xmm, grind_qf only (chosen.0, target)) chosen.1 fetches holds makes)
+            last is_by (is_xmm, choose_grind_qf only (chosen.0, target)) chosen.1 fetches holds makes)
 ]
 
 pub emit-vectors-set_half-returns-then-x-ne0 : goal.emit-vectors-set_half-returns-then-x-ne0-goal
@@ -567,7 +567,7 @@ emit-vectors-signs-returns known = elim known.if-x-ne0.branch [
         (writes_then (writes_line adds refl gives)
           (writes_line (way.immediate.ensures.value (omega, inr (inl refl, omega), operand)) refl (
             rw (way.direct.ensures.value, whole)
-              (applies_constant 6 4 _ grind_qf (inl refl) is_word 0xFFFF 0xFFFF (omega, refl))))
+              (applies_constant 6 4 _ choose_grind_qf (inl refl) is_word 0xFFFF 0xFFFF (omega, refl))))
           λ early late gave.
             flips_tops program op _ other given known.args.to kind early gave late way.if-x-ne0.is)
         λ early late. computes_signs program op _ other given known.args.to kind early late is_word

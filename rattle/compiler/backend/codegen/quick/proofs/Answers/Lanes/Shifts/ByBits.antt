@@ -15,19 +15,19 @@ from std.Path use refl, ◌≡◌
 
 pub lanes-shifts-by_bits-if_set-by_one-requires-clause-exist :
     goal.lanes-shifts-by_bits-if_set-by_one-requires-clause-exist-goal
-lanes-shifts-by_bits-if_set-by_one-requires-clause-exist known = grind_qf
+lanes-shifts-by_bits-if_set-by_one-requires-clause-exist known = choose_grind_qf
 
 pub lanes-shifts-by_bits-if_set-by_two-requires-clause-exist :
     goal.lanes-shifts-by_bits-if_set-by_two-requires-clause-exist-goal
-lanes-shifts-by_bits-if_set-by_two-requires-clause-exist known = grind_qf
+lanes-shifts-by_bits-if_set-by_two-requires-clause-exist known = choose_grind_qf
 
 pub lanes-shifts-by_bits-if_set-by_four-requires-clause-exist :
     goal.lanes-shifts-by_bits-if_set-by_four-requires-clause-exist-goal
-lanes-shifts-by_bits-if_set-by_four-requires-clause-exist known = grind_qf
+lanes-shifts-by_bits-if_set-by_four-requires-clause-exist known = choose_grind_qf
 
 pub lanes-shifts-by_bits-if_set-requires-clause-exist :
     goal.lanes-shifts-by_bits-if_set-requires-clause-exist-goal
-lanes-shifts-by_bits-if_set-requires-clause-exist known = grind_qf
+lanes-shifts-by_bits-if_set-requires-clause-exist known = choose_grind_qf
 
 pub lanes-shifts-by_bits-returns-clause-meaning :
     goal.lanes-shifts-by_bits-returns-clause-meaning-goal
@@ -66,8 +66,8 @@ pub lanes-shifts-by_bits-returns-clause-exists :
 lanes-shifts-by_bits-returns-clause-exists known = elim known.if-width-eq1.branch [
   | inl way ↦
       rw (way.end-l, way.value-is)
-        (grind_qf only (known.requires.exist, known.requires.known,
+        (choose_grind_qf only (known.requires.exist, known.requires.known,
           known.if_set-by_one.ensures.exists, known.if_set-by_two.ensures.exists,
           known.if_set-by_four.ensures.exists, way.if-width-eq1.is))
-  | inr way ↦ search bounds
+  | inr way ↦ choose_search bounds
 ]

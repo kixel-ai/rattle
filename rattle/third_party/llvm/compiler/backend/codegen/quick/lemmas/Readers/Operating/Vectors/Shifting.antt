@@ -272,7 +272,7 @@ mod _ {old new : Lowerer} (own : Written-Type) (a b result : ℕ) where
         Shifts old new result 4 (min own.size 8) a b
         → (c : ℕ) → WorksWhole old new (Work.Computes (BinaryOp.Shl mode)) own a b c result
     works_left =
-        works_by (BinaryOp.Shl mode) 4 (grind_qf, λ never. cc only never)
+        works_by (BinaryOp.Shl mode) 4 (choose_grind_qf, λ never. cc only never)
           (Shared.shifts_left _ _ (mode_of mode))
 
     pub works_right :
@@ -280,7 +280,7 @@ mod _ {old new : Lowerer} (own : Written-Type) (a b result : ℕ) where
         → Shifts old new result 5 (min own.size 8) a b
         → (c : ℕ) → WorksWhole old new (Work.Computes (BinaryOp.Shr mode)) own a b c result
     works_right plain_lanes =
-        works_by (BinaryOp.Shr mode) 5 (grind_qf, λ never. cc only never)
+        works_by (BinaryOp.Shr mode) 5 (choose_grind_qf, λ never. cc only never)
           (rw plain_lanes (Shared.shifts_right _ (mode_of mode)))
 
     pub works_right_signed :
@@ -288,5 +288,5 @@ mod _ {old new : Lowerer} (own : Written-Type) (a b result : ℕ) where
         → Shifts old new result 7 (min own.size 8) a b
         → (c : ℕ) → WorksWhole old new (Work.Computes (BinaryOp.Shr mode)) own a b c result
     works_right_signed signed =
-        works_by (BinaryOp.Shr mode) 7 (grind_qf, λ never. cc only never)
+        works_by (BinaryOp.Shr mode) 7 (choose_grind_qf, λ never. cc only never)
           (rw signed (Shared.shifts_right_signed _ (mode_of mode)))

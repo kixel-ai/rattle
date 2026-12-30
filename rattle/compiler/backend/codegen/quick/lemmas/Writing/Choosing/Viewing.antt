@@ -73,7 +73,7 @@ mod _ (b : Builder) (s : Sweeper) where
           × ((op.kind ≡ Kind.Set) ⊎ (own.d ≡ op.d))
           × ((op.kind ≡ Kind.Set) ⊎ (op.kind ≡ Kind.Get) ⊎ (own.c ≡ op.c))
           × ((op.kind ≡ Kind.Set) ⊎ (op.kind ≡ Kind.Get) ⊎ (op.kind ≡ Kind.Frame) ⊎ (own ≡ op))
-  is_kept_or_gone position op = let life = life_at b s position in grind_qf only
+  is_kept_or_gone position op = let life = life_at b s position in choose_grind_qf only
 
   pub loud_is_kept : (position : ℕ) (op : Op)
       → get_elem? b.ops position ≡ some op
@@ -112,7 +112,7 @@ mod _ {b : Builder} {s : Sweeper} {a : Allocator} (given : Given b s a) where
       let found = listed_at (program_of b) index (omega only (inside, swept_count b s)) in
       let same = swept_at b s index _ found in
       let cases = is_kept_or_gone b s index (op_at (program_of b) index) in
-      let kinds = rw same at is_value in rw same (grind_qf only (cases, kinds))
+      let kinds = rw same at is_value in rw same (choose_grind_qf only (cases, kinds))
 
   abbrev pub index_of : Item → ℕ
   index_of (value index) = index
@@ -216,7 +216,7 @@ mod _ (it : Setup) (position : ℕ) where
       later _ (one_goes from rest (earlier, kind, between) place) =
           one_goes from rest (omega only earlier, kind,
               λ at above below.
-                let before = between at above in grind_qf only (before, below, silent))
+                let before = between at above in choose_grind_qf only (before, below, silent))
             place
   still_due call _ silent (inr (is_out, (earlier, between), is_call, arrivals)) = inr (is_out,
       (omega only earlier,

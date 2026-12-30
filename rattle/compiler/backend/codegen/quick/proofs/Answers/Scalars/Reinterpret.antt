@@ -18,15 +18,15 @@ from std.Logic use inl, inr
 from std.Path use refl, sym
 
 pub scalars-reinterpret-to_word-word-requires : goal.scalars-reinterpret-to_word-word-requires-goal
-scalars-reinterpret-to_word-word-requires known = grind_qf
+scalars-reinterpret-to_word-word-requires known = choose_grind_qf
 
 pub scalars-reinterpret-from_word-requires-clause-exist :
     goal.scalars-reinterpret-from_word-requires-clause-exist-goal
-scalars-reinterpret-from_word-requires-clause-exist known = search bounds
+scalars-reinterpret-from_word-requires-clause-exist known = choose_search bounds
 
 pub scalars-reinterpret-from_word-else-is_float-requires-clause-exist :
     goal.scalars-reinterpret-from_word-else-is_float-requires-clause-exist-goal
-scalars-reinterpret-from_word-else-is_float-requires-clause-exist known = grind_qf
+scalars-reinterpret-from_word-else-is_float-requires-clause-exist known = choose_grind_qf
 
 pub scalars-reinterpret-returns-clause-meaning :
     goal.scalars-reinterpret-returns-clause-meaning-goal
@@ -104,6 +104,6 @@ scalars-reinterpret-returns-clause-lowers known = elim known.if-is_float.branch 
 
 pub scalars-reinterpret-returns-clause-exists : goal.scalars-reinterpret-returns-clause-exists-goal
 scalars-reinterpret-returns-clause-exists known = elim known.if-is_float.branch [
-  | inl way ↦ search bounds
-  | inr way ↦ search bounds
+  | inl way ↦ choose_search bounds
+  | inr way ↦ choose_search bounds
 ]

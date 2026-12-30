@@ -51,13 +51,13 @@ intrinsic-atomic-operate-returns known = elim known.after-match-intrinsic.branch
         performs_with _
           (λ it _. way.width-w-in-AcquireRelease.ensures.value _ it.context way.in-Some-width.is)
           (way.release.ensures.value (ty_of way.in-AtomicStore.field-1)) in
-      grind_qf
+      choose_grind_qf
   | inr (inr (inl way)) ↦
       let given-fact =
         performs_with _
           (λ it _. way.width-w-in-SeqCst.ensures.value _ it.context way.in-Some-width-2.is)
           (way.swap.ensures.stores (ty_of way.in-AtomicStore.field-1)) in
-      grind_qf
+      choose_grind_qf
   | inr (inr (inr (inl way))) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (rw way.in-Swap.is (

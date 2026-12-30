@@ -76,7 +76,7 @@ pub walk-bytes-masks-gather-impl-Side-lanes-returns :
 walk-bytes-masks-gather-impl-Side-lanes-returns known =
     let by =
       Emits-moved _ _ [] known.imm.result _ known.moved-by.ensures.value
-        λ fs sc told hb. rw known.imm.ensures.value assumption in
+        λ fs sc told hb. rw known.imm.ensures.value choose_assumption in
     let both =
       Emits-and _ _ _ _ _ _ _ (rw known.in_ok-before.is at known.word-before.ensures.value) by
         λ sc hb h. tt in
@@ -130,7 +130,7 @@ pub walk-bytes-masks-gather-impl-Side-word-returns-in-Some :
     goal.walk-bytes-masks-gather-impl-Side-word-returns-in-Some-goal
 walk-bytes-masks-gather-impl-Side-word-returns-in-Some known = rw known.reg.ensures.value (
     Emits-moved known.args.w.old _ _ known.imm.result _ known.moved.ensures.value
-      λ fs sc told hb. rw known.imm.ensures.value assumption)
+      λ fs sc told hb. rw known.imm.ensures.value choose_assumption)
 
 pub walk-bytes-masks-gather-impl-Side-word-returns-in_err-first :
     goal.walk-bytes-masks-gather-impl-Side-word-returns-in_err-first-goal
@@ -192,7 +192,7 @@ walk-bytes-masks-gather-mask-returns-in_err-more known =
       Emits-spent _ _ _ _ _ known.loop-after.invariant
         (rw known.in_err-more.is at known.flags-more.ensures.value) in
     first_of
-      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-bytes-masks-gather-mask-loop-after-preserved :
     goal.walk-bytes-masks-gather-mask-loop-after-preserved-goal
@@ -255,7 +255,7 @@ walk-bytes-masks-gather-sixteen-returns-in_err-right known =
       Emits-spent _ _ _ _ _ (rw known.in_ok-left.is at known.words-left.ensures.value)
         (rw known.in_err-right.is at known.words-right.ensures.value) in
     first_of
-      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-bytes-masks-gather-sixteen-returns-then-count-first :
     goal.walk-bytes-masks-gather-sixteen-returns-then-count-first-goal
@@ -308,7 +308,7 @@ walk-bytes-masks-gather-words-returns-in_err-high known =
       Emits-spent _ _ _ _ _ (rw known.in_ok-low.is at known.lanes-low.ensures.value)
         (rw known.in_err-high.is at known.lanes-high.ensures.value) in
     first_of
-      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-bytes-masks-gather-words-returns : goal.walk-bytes-masks-gather-words-returns-goal
 walk-bytes-masks-gather-words-returns known =

@@ -66,7 +66,7 @@ decode-assigned-sure-impl-Sure-land-loop-local-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = search bounds;
+  holds = choose_search bounds;
 }
 
 pub decode-assigned-sure-impl-Sure-land-loop-local-preserved :
@@ -83,7 +83,7 @@ decode-assigned-sure-impl-Sure-land-loop-local-preserved known =
     loops.counted_step local-loop local-steps (
       rw local-same (
         sets_then _ local-holds known.assign.ensures.value
-          let said = or_listed known.borrow-meet.new.common _ local-test in grind_qf))
+          let said = or_listed known.borrow-meet.new.common _ local-test in choose_grind_qf))
 
 pub decode-assigned-sure-impl-Sure-land-returns :
     goal.decode-assigned-sure-impl-Sure-land-returns-goal
@@ -191,7 +191,7 @@ decode-assigned-sure-impl-Sure-wanted-loop-local-preserved known =
           let marks = known.args.self.now.marks in
           rw (v11.kept-is, v11.push.ensures.value)
             (each_pushed (λ x. IsIn x locals × (is_flagged marks x ≡ true)) known.loop-local.kept
-              local-holds _ (let said = or_listed locals _ local-test in grind_qf,
+              local-holds _ (let said = or_listed locals _ local-test in choose_grind_qf,
                 rw (or_is marks _ unwatched (found_at marks _ known.item-mark.ensures.value))
                   v11.if-is_sure.is))
       | inr v11 ↦ elim v11.not-then-is_sure.branch [

@@ -62,7 +62,7 @@ pub passes-specialize-impl-Rewriter-for-Specializer-a-p-I-leaf-map_leaf-requires
     → goal.passes-specialize-impl-Rewriter-for-Specializer-a-p-I-leaf-map_leaf-requires-clause-leaf-goal
 passes-specialize-impl-Rewriter-for-Specializer-a-p-I-leaf-map_leaf-requires-clause-leaf generics
       known =
-    search bounds
+    choose_search bounds
 
 pub passes-specialize-impl-Rewriter-for-Specializer-a-p-I-leaf-returns :
     ⦃hidden-0 : collections-hash_map-map-HashMap-read-Hidden⦄ ⦃hidden-1 : id-IdVec-read-Hidden⦄
@@ -84,14 +84,14 @@ passes-specialize-impl-Rewriter-for-Specializer-a-p-I-leaf-returns generics know
             copies_leaf w.site.host guest known.args._nesting.targets it.2
               (allows_leaf guest (statement_of known.args.leaf) λ _. refl)))
   ];
-  items = elim known.match-leaf.branch [ inl way ↦ grind usual | inr way ↦ grind usual ];
-  steady = elim known.match-leaf.branch [ inl way ↦ grind usual | inr way ↦ grind usual ];
-  room = elim known.match-leaf.branch [ inl way ↦ grind usual | inr way ↦ grind usual ];
-  tame = elim known.match-leaf.branch [ inl way ↦ grind usual | inr way ↦ grind usual ];
-  reads = elim known.match-leaf.branch [ inl way ↦ grind usual | inr way ↦ grind usual ];
+  items = elim known.match-leaf.branch [ inl way ↦ choose_grind usual | inr way ↦ choose_grind usual ];
+  steady = elim known.match-leaf.branch [ inl way ↦ choose_grind usual | inr way ↦ choose_grind usual ];
+  room = elim known.match-leaf.branch [ inl way ↦ choose_grind usual | inr way ↦ choose_grind usual ];
+  tame = elim known.match-leaf.branch [ inl way ↦ choose_grind usual | inr way ↦ choose_grind usual ];
+  reads = elim known.match-leaf.branch [ inl way ↦ choose_grind usual | inr way ↦ choose_grind usual ];
   typed = elim known.match-leaf.branch [
-    | inl way ↦ grind usual
-    | inr way ↦ rw (ended_at known.args.self way.end-self) (search bounds)
+    | inl way ↦ choose_grind usual
+    | inr way ↦ rw (ended_at known.args.self way.end-self) (choose_search bounds)
   ];
 }
 
@@ -110,12 +110,12 @@ passes-specialize-impl-Rewriter-for-Specializer-a-p-I-refuse-returns generics kn
                   (bridge.beside known.args.self.new known.refuse.ensures.learns)).0)
                 (context_in w.site.host) h.0.terms).1,
           refl));
-  items = grind_qf;
-  steady = grind_qf;
-  room = grind_qf;
+  items = choose_grind_qf;
+  steady = choose_grind_qf;
+  room = choose_grind_qf;
   tame = grind_qf;
-  reads = grind_qf;
-  typed = grind_qf;
+  reads = choose_grind_qf;
+  typed = choose_grind_qf;
 }
 
 pub passes-specialize-impl-Rewriter-for-Specializer-a-p-I-storage-returns :
@@ -137,12 +137,12 @@ passes-specialize-impl-Rewriter-for-Specializer-a-p-I-storage-returns generics k
             ((at, instances), (skip, writes_nothing (text known.args._out.old), (refl, renamed,
               same))),
           refl));
-  items = grind_qf;
-  steady = grind_qf;
-  room = grind_qf;
-  tame = grind_qf;
-  reads = grind_qf;
-  typed = grind_qf;
+  items = choose_grind_qf;
+  steady = choose_grind_qf;
+  room = choose_grind_qf;
+  tame = choose_grind_qf;
+  reads = choose_grind_qf;
+  typed = choose_grind_qf;
 }
 
 pub passes-specialize-impl-Rewriter-for-Specializer-a-p-I-test-returns :
@@ -161,12 +161,12 @@ passes-specialize-impl-Rewriter-for-Specializer-a-p-I-test-returns generics know
                 w.site at in
             ((at, instances), same),
           refl));
-  items = grind_qf;
-  steady = grind_qf;
-  room = grind_qf;
+  items = choose_grind_qf;
+  steady = choose_grind_qf;
+  room = choose_grind_qf;
   tame = grind_qf;
-  reads = grind_qf;
-  typed = grind_qf;
+  reads = choose_grind_qf;
+  typed = choose_grind_qf;
 }
 
 pub passes-specialize-impl-Specializer-a-p-I-call-map_leaf-requires-clause-names :
@@ -646,7 +646,7 @@ passes-specialize-specialize-returns-clause-copies generics known =
                         result_is_laid host f known.ty-returned.result is_entered same i
                         && start.locals.laid (rw known.truncate.ensures.value) i;
                   })
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]
 
 pub passes-specialize-specialize-returns-clause-typed :
@@ -676,5 +676,5 @@ passes-specialize-specialize-returns-clause-typed generics known =
                       result known.requires.function.terms.result),
                     known.copy-body.ensures.typed),
                 refl))
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]

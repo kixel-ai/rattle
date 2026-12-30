@@ -80,7 +80,7 @@ mod _ (it : Setup) where
     is_in_range =
         let valid = rw kind.1 at (it.is_shaped.are_valid position kind.0) in
         let slots = rw kind.1 at (it.is_allocated.is_laid_out.has_slots position) in
-        grind_qf only (valid, slots)
+        choose_grind_qf only (valid, slots)
 
     sends : (now : State) (memory : Mem)
         → now.position ≡ position
@@ -222,7 +222,7 @@ mod _ (it : Setup) where
             → word_in new (in_slot offset) ≡ word_in core (in_slot offset)
         slot_is_kept offset apart =
             rw (same_rsp, bytes)
-              (load_bytes-store_bytes_apart core.mem 8 _ word 8 _ (grind_qf only apart))
+              (load_bytes-store_bytes_apart core.mem 8 _ word 8 _ (choose_grind_qf only apart))
 
         place_is_kept :
             (index : ℕ) (own : Place) → IsPlaceOf it index own → word_at new own ≡ word_at core own
@@ -230,7 +230,7 @@ mod _ (it : Setup) where
             keeps.registers own (grind_qf only suits) (grind_qf only suits)
         place_is_kept _ (Place.Slot offset) (_, (_, found)) =
             let above = (it.is_allocated.are_homes.slots _ offset found).0 in
-            slot_is_kept offset (grind_qf only (above, on_stack, is_in_range))
+            slot_is_kept offset (choose_grind_qf only (above, on_stack, is_in_range))
         place_is_kept _ (Place.Constant _) _ = refl
         place_is_kept _ (Place.Frame _) _ = rw same_rsp
 
@@ -242,7 +242,7 @@ mod _ (it : Setup) where
           bytes = λ address.
               let outside = store_bytes_outside core.mem 8 (core.gpr 4 + 8 * op.d) word address in
               let holds = it.is_allocated.is_laid_out.holds_area.0 in
-              inl (refl, rw bytes (grind_qf only (outside, holds, on_stack, is_in_range)));
+              inl (refl, rw bytes (choose_grind_qf only (outside, holds, on_stack, is_in_range)));
         }
 
         shows_stored : {now : State} (wanted : Word)
@@ -268,7 +268,7 @@ mod _ (it : Setup) where
                 | inl blank ↦ inl blank
                 | inr (inr (high, stored)) ↦ inr (
                     inr (high,
-                      rw (slot_is_kept (8 * (other - 32)) (grind_qf only (high, differs, key)))
+                      rw (slot_is_kept (8 * (other - 32)) (choose_grind_qf only (high, differs, key)))
                         stored))
                 | inr (inl (small, (from, found, had))) ↦
                     let (own, move, same) = was_placed it other from moves found in
@@ -319,7 +319,7 @@ mod _ (it : Setup) where
     still_depart _ (one_goes from rest (earlier, is_out, between) place) =
         one_goes from rest (omega only earlier, is_out,
             λ at above below.
-              let before = between at above in grind_qf only (before, below, kind.1))
+              let before = between at above in choose_grind_qf only (before, below, kind.1))
           place
 
     pub one_more_departs : (moves : Moves) (from : Place)

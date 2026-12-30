@@ -224,7 +224,7 @@ passes-propagate-elements-impl-Knowledge-as_further-returns-clause-learns known 
                   ∙ ap₂ pair_of (is_pointer ∙ ap copy same) is_second,
                 knows),
               refl))
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]
 
 pub passes-propagate-rvalues-impl-Knowledge-binary-returns-clause-learns :
@@ -296,7 +296,7 @@ passes-propagate-rvalues-impl-Knowledge-compute-returns-clause-written known =
             let written = λ (it : List MirOperand).
                 construct (ty_of way.in-Construct.field-0) way.in-Construct.field-1
                   (map operand_of it) in
-              let same : rvalue_of known.args.rvalue ≡ written way.clone.result = grind_qf in
+              let same : rvalue_of known.args.rvalue ≡ written way.clone.result = choose_grind_qf in
               (written values,
                 wrote_assign known.args.out.old known.args.out.new known.args.target
                   (ap written (way.new.ensures.value ∙ way.as_slice.ensures.value))
@@ -321,7 +321,7 @@ passes-propagate-rvalues-impl-Knowledge-compute-returns-clause-written known =
           let same : rvalue_of known.args.rvalue
               ≡ intrinsic (Intrinsic.repeat (ty_of way.in-Repeat.field-0))
                   (map operand_of way.clone-in-Repeat.result) =
-            grind_qf in
+            choose_grind_qf in
           rw (same, way.end-terms, way.value-is) (way.repeat.ensures.learns known.args.terms.old)
       | inr (inr (inr (inr (inr (inr (inl way)))))) ↦
           let same : rvalue_of known.args.rvalue
@@ -329,14 +329,14 @@ passes-propagate-rvalues-impl-Knowledge-compute-returns-clause-written known =
                   (Intrinsic.transmute (ty_of way.in-Transmute.field-0)
                     (ty_of way.in-Transmute.field-1))
                   (map operand_of way.clone-in-Transmute.result) =
-            grind_qf in
+            choose_grind_qf in
           rw (same, way.end-terms, way.value-is) (way.transmute.ensures.learns known.args.terms.old)
       | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦
           let same : rvalue_of known.args.rvalue
               ≡ intrinsic addr (map operand_of way.clone-in-Addr.result) =
-            grind_qf in
+            choose_grind_qf in
           rw (same, way.end-terms, way.value-is) (way.addr.ensures.learns known.args.terms.old)
-      | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind_qf
+      | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind_qf
       | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ elim way.match-rvalue.branch [
         | inl way_2 ↦
             let k = known.args.self.new in
@@ -367,7 +367,7 @@ pub passes-propagate-rvalues-impl-Knowledge-compute-returns-clause-scope :
     goal.passes-propagate-rvalues-impl-Knowledge-compute-returns-clause-scope-goal
 passes-propagate-rvalues-impl-Knowledge-compute-returns-clause-scope known =
     elim known.after-match-rvalue.branch [
-      | inl way ↦ grind usual
+      | inl way ↦ choose_grind usual
       | inr (inl way) ↦
           let place = way.borrow-place-in-Load-2.new.place in
           rw (ended_at known.args.self way.end-self) (
@@ -398,13 +398,13 @@ passes-propagate-rvalues-impl-Knowledge-compute-returns-clause-scope known =
             _ way.assign-in-Binary.ensures.value
             ((way.value.ensures.names, (way.value-in-Binary.ensures.names, tt)), tt)
             known.requires.names.0)
-      | inr (inr (inr (inr (inr (inl way))))) ↦ grind usual
-      | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind usual
-      | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind usual
-      | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind usual
+      | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind usual
+      | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind usual
+      | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind usual
+      | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind usual
       | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ elim way.match-rvalue.branch [
-        | inl way_2 ↦ grind usual
-        | inr way_2 ↦ grind usual
+        | inl way_2 ↦ choose_grind usual
+        | inr way_2 ↦ choose_grind usual
       ]
     ]
 
@@ -412,7 +412,7 @@ pub passes-propagate-rvalues-impl-Knowledge-compute-returns-clause-typed :
     goal.passes-propagate-rvalues-impl-Knowledge-compute-returns-clause-typed-goal
 passes-propagate-rvalues-impl-Knowledge-compute-returns-clause-typed known =
     elim known.after-match-rvalue.branch [
-      | inl way ↦ grind_qf
+      | inl way ↦ choose_grind_qf
       | inr (inl way) ↦
           rw (ended_at known.args.scratch way.end-scratch, way.value-is)
             λ count more.
@@ -438,7 +438,7 @@ passes-propagate-rvalues-impl-Knowledge-compute-returns-clause-typed known =
               let written = λ (it : List MirOperand).
                 construct (ty_of way.in-Construct.field-0) way.in-Construct.field-1
                   (map operand_of it) in
-              let same : rvalue_of known.args.rvalue ≡ written way.clone.result = grind_qf in
+              let same : rvalue_of known.args.rvalue ≡ written way.clone.result = choose_grind_qf in
               let ((facts, scratch), value) = known.requires.typed count more in
               let (ty, fields) = subst (RvalueIn count) same value in
               let values = way.values-values.ensures.typed count facts fields in
@@ -461,21 +461,21 @@ passes-propagate-rvalues-impl-Knowledge-compute-returns-clause-typed known =
                   (binary (binary_op_of way.in-Binary.field-0) (ty_of way.in-Binary.field-1)
                     (operand_of way.value.result) (operand_of way.value-in-Binary.result))
                   _ way.assign-in-Binary.ensures.value (ty, left, right)))
-      | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
+      | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
       | inr (inr (inr (inr (inr (inr (inl way)))))) ↦
           let same : rvalue_of known.args.rvalue
               ≡ intrinsic
                   (Intrinsic.transmute (ty_of way.in-Transmute.field-0)
                     (ty_of way.in-Transmute.field-1))
                   (map operand_of way.clone-in-Transmute.result) =
-            grind_qf in
+            choose_grind_qf in
           rw (way.end-scratch, way.end-terms, way.value-is)
             λ count more.
               let ((facts, scratch), value) = known.requires.typed count more in
               let (types, operands, _) = subst (RvalueIn count) same value in
               (scratch, way.transmute.ensures.typed count facts (types, operands))
-      | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind_qf
-      | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind_qf
+      | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind_qf
+      | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind_qf
       | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ elim way.match-rvalue.branch [
         | inl way_2 ↦
             rw (ended_at known.args.scratch way.end-scratch,
@@ -510,7 +510,7 @@ passes-propagate-rvalues-impl-Knowledge-constant-returns-clause-learns known =
                       evaluate (record context { environment = [ it ] }) locals (const_value 0))
                     (rw way.in-Const.is at (known.head.ensures.means context h)).1.is_made;
             }
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]
 
 pub passes-propagate-rvalues-impl-Knowledge-enter_storage-returns-else-storage-clause-learns :
@@ -561,10 +561,10 @@ passes-propagate-rvalues-impl-Knowledge-known_value-returns-clause-learns known 
               rw way.in-Operand.is (
                 becomes_by {c = context} (seen known.args.self.now)
                   (in_operand way.stored.ensures.learns) (stays _)))
-      | inr (inl way) ↦ grind_qf
-      | inr (inr (inl way)) ↦ grind_qf
-      | inr (inr (inr (inl way))) ↦ grind_qf
-      | inr (inr (inr (inr (inl way)))) ↦ grind_qf
+      | inr (inl way) ↦ choose_grind_qf
+      | inr (inr (inl way)) ↦ choose_grind_qf
+      | inr (inr (inr (inl way))) ↦ choose_grind_qf
+      | inr (inr (inr (inr (inl way)))) ↦ choose_grind_qf
       | inr (inr (inr (inr (inr (inl way))))) ↦
           rw (ended_at known.args.terms way.end-terms, way.value-is)
             λ context h. (h,
@@ -577,12 +577,12 @@ passes-propagate-rvalues-impl-Knowledge-known_value-returns-clause-learns known 
                           (extract it way.in-Extract.field-1 way.in-Extract.field-2)
                           (operand (operand_of a)))
                       knows λ x. known_field x _ _ _)))
-      | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind_qf
-      | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind_qf
-      | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind_qf
-      | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ grind_qf
-      | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ grind_qf
-      | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))))) ↦ grind_qf
+      | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind_qf
+      | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind_qf
+      | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind_qf
+      | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ choose_grind_qf
+      | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ choose_grind_qf
+      | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))))) ↦ choose_grind_qf
     ]
 
 no_steps_lem : (steps : List Projection) → length steps ≡ 0 → [] ≡ steps
@@ -618,7 +618,7 @@ passes-propagate-rvalues-impl-Knowledge-own_pointer-returns-clause-learns known 
                             (concrete context (ty_of place.ty))).keeps;
                     }))),
               refl))
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]
 
 pub passes-propagate-rvalues-impl-Knowledge-own_pointer-returns-clause-typed :
@@ -631,7 +631,7 @@ passes-propagate-rvalues-impl-Knowledge-own_pointer-returns-clause-typed known =
                 way.value.ensures.typed count facts
                   (parts_in count known.args.place.now place).pointer,
               refl))
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]
 
 pub passes-propagate-elements-impl-Knowledge-product-returns-clause-learns :
@@ -647,7 +647,7 @@ passes-propagate-elements-impl-Knowledge-product-returns-clause-learns known =
                     claims_one (seen known.args.self.now) _ refl
                       (yields_scaled _ _ _ _ (it.1 way.if-has_size.is)))),
               refl))
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]
 
 pub passes-propagate-rvalues-impl-Knowledge-size-returns-clause-learns :

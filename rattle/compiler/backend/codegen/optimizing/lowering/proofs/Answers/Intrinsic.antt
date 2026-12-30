@@ -70,13 +70,13 @@ intrinsic-black_box-returns known =
 pub intrinsic-choose-copy-requires : goal.intrinsic-choose-copy-requires-goal
 intrinsic-choose-copy-requires known =
     let pass = known.args.pass.old in
-    grind_qf (starts_waiting pass known.skip_unless-otherwise.result,
+    choose_grind_qf (starts_waiting pass known.skip_unless-otherwise.result,
       starts_waiting (record pass { out = known.borrow-skip_unless.new })
         known.new_label-done.result)
 
 pub intrinsic-choose-copy-2-requires : goal.intrinsic-choose-copy-2-requires-goal
 intrinsic-choose-copy-2-requires known =
-    grind_qf (starts_waiting known.args.pass.old known.new_label-done.result)
+    choose_grind_qf (starts_waiting known.args.pass.old known.new_label-done.result)
 
 pub intrinsic-choose-returns : goal.intrinsic-choose-returns-goal
 intrinsic-choose-returns known = bridge.but known.args.pass.new (
@@ -126,7 +126,7 @@ intrinsic-funnel_shift-returns known =
 pub intrinsic-intrinsic-returns-then-not-takes :
     goal.intrinsic-intrinsic-returns-then-not-takes-goal
 intrinsic-intrinsic-returns-then-not-takes known =
-    rw known.end-pass (search declining.declines_statement)
+    rw known.end-pass (choose_search declining.declines_statement)
 
 pub intrinsic-intrinsic-returns : goal.intrinsic-intrinsic-returns-goal
 intrinsic-intrinsic-returns known = elim known.match-intrinsic.branch [
@@ -150,11 +150,11 @@ intrinsic-intrinsic-returns known = elim known.match-intrinsic.branch [
         (simp known.len.ensures.value (rw way.in-Wide.is (way.wide.ensures.value _), refl))
   | inr (inr (inr (inr (inr (inl way))))) ↦
       bridge.but known.len.result
-        (simp known.len.ensures.value (rw way.in-FunnelShl.is grind_qf, refl))
+        (simp known.len.ensures.value (rw way.in-FunnelShl.is choose_grind_qf, refl))
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦
       bridge.but known.len.result
-        (simp known.len.ensures.value (rw way.in-FunnelShr.is grind_qf, refl))
-  | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ grind_qf
+        (simp known.len.ensures.value (rw way.in-FunnelShr.is choose_grind_qf, refl))
+  | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ choose_grind_qf
 ]
 
 pub intrinsic-long_wide-returns : goal.intrinsic-long_wide-returns-goal
@@ -319,7 +319,7 @@ intrinsic-widening_mul-loop-index-init known = record {
                           (ap word known.long-total.ensures.value.1
                             ∙ fourth.1
                             ∙ ap₂ (Words.high_product known.args.int.signed) first.1 second.1)))));
-          exists = grind_qf;
+          exists = choose_grind_qf;
         },
           refl));
 }
@@ -370,7 +370,7 @@ intrinsic-widening_mul-loop-index-preserved known =
                             (third.1 ∙ ap (Long.add total) second.1)
                           ∙ ap (Long.add_all known.args.int total) is_next
                           ∙ first.1));
-              exists = grind_qf;
+              exists = choose_grind_qf;
             },
               refl));
     })

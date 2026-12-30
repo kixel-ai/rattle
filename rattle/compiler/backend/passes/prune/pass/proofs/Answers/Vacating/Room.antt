@@ -22,7 +22,7 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 pub vacating-room-items_of-loop-unit-preserved :
     goal.vacating-room-items_of-loop-unit-preserved-goal
 vacating-room-items_of-loop-unit-preserved known =
-    let unit-same : known.into_iter.result ≡ known.args.units.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.units.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-steps : known.loop-unit.unit-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -38,7 +38,7 @@ vacating-room-items_of-loop-unit-preserved known =
 pub vacating-room-add_items-loop-named-preserved :
     goal.vacating-room-add_items-loop-named-preserved-goal
 vacating-room-add_items-loop-named-preserved known =
-    let named-same : known.into_iter.result ≡ known.args.declarations.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.declarations.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-steps : known.loop-named.named-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -58,12 +58,12 @@ vacating-room-add_item-returns known = elim known.if-not-matches.branch [
         (rw (way.id.ensures.value, known.get-declaration.ensures.value, known.item.ensures.value)
           (declared.each _ (inl refl)))
         has.1)
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub vacating-room-measure-loop-unit-preserved : goal.vacating-room-measure-loop-unit-preserved-goal
 vacating-room-measure-loop-unit-preserved known =
-    let unit-same : known.into_iter.result ≡ known.args.units.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.units.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-steps : known.loop-unit.unit-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -78,7 +78,7 @@ vacating-room-measure-loop-unit-preserved known =
 
 pub vacating-room-measure-returns : goal.vacating-room-measure-returns-goal
 vacating-room-measure-returns known =
-    let unit-same : known.into_iter.result ≡ known.args.units.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.units.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-steps : known.loop-unit.unit-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
@@ -87,7 +87,7 @@ vacating-room-measure-returns known =
 pub vacating-room-measure_all-loop-named-preserved :
     goal.vacating-room-measure_all-loop-named-preserved-goal
 vacating-room-measure_all-loop-named-preserved known =
-    let named-same : known.into_iter.result ≡ known.args.declarations.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.declarations.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-steps : known.loop-named.named-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -102,7 +102,7 @@ vacating-room-measure_all-loop-named-preserved known =
 
 pub vacating-room-measure_all-returns : goal.vacating-room-measure_all-returns-goal
 vacating-room-measure_all-returns known =
-    let named-same : known.into_iter.result ≡ known.args.declarations.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.declarations.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-steps : known.loop-named.named-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
@@ -114,7 +114,7 @@ vacating-room-room_of-returns known = if_found known.checked_add.result λ room 
     has_room known.args.items.now _ known.in_ok-layouts.field-0 known.args.item.now.ty
       known.in_ok-shape.field-0 room
       (λ program target includes.
-        let loaded : known.new.result ≡ Ok known.in_ok-layouts.field-0 = grind_qf in
+        let loaded : known.new.result ≡ Ok known.in_ok-layouts.field-0 = choose_grind_qf in
         let cloned : known.clone.result ≡ known.args.item.now.terms = grind usual in
         rw (loaded, cloned) at
           (known.new.ensures.sound program target (rw (← known.new.ensures.precedes) includes)))

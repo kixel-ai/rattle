@@ -59,7 +59,7 @@ scalars-long-between_integers-returns-then-is_in_word-clause-meaning known =
 
 pub scalars-long-between_integers-returns-then-is_in_word-clause-exists :
     goal.scalars-long-between_integers-returns-then-is_in_word-clause-exists-goal
-scalars-long-between_integers-returns-then-is_in_word-clause-exists known = search bounds
+scalars-long-between_integers-returns-then-is_in_word-clause-exists known = choose_search bounds
 
 pub scalars-long-between_integers-returns-then-eq-clause-meaning :
     goal.scalars-long-between_integers-returns-then-eq-clause-meaning-goal
@@ -71,15 +71,15 @@ scalars-long-between_integers-returns-then-eq-clause-meaning known = rw known.en
 
 pub scalars-long-between_integers-returns-then-eq-clause-exists :
     goal.scalars-long-between_integers-returns-then-eq-clause-exists-goal
-scalars-long-between_integers-returns-then-eq-clause-exists known = grind_qf
+scalars-long-between_integers-returns-then-eq-clause-exists known = choose_grind_qf
 
 pub scalars-long-between_integers-word-low-requires :
     goal.scalars-long-between_integers-word-low-requires-goal
-scalars-long-between_integers-word-low-requires known = grind_qf
+scalars-long-between_integers-word-low-requires known = choose_grind_qf
 
 pub scalars-long-between_integers-from_word-requires-clause-exist :
     goal.scalars-long-between_integers-from_word-requires-clause-exist-goal
-scalars-long-between_integers-from_word-requires-clause-exist known = search bounds
+scalars-long-between_integers-from_word-requires-clause-exist known = choose_search bounds
 
 pub scalars-long-between_integers-returns-then-is_integer-clause-meaning :
     goal.scalars-long-between_integers-returns-then-is_integer-clause-meaning-goal
@@ -100,28 +100,28 @@ scalars-long-between_integers-returns-then-is_integer-clause-exists known =
 
 pub scalars-long-between_integers-returns-clause-exists :
     goal.scalars-long-between_integers-returns-clause-exists-goal
-scalars-long-between_integers-returns-clause-exists known = grind_qf
+scalars-long-between_integers-returns-clause-exists known = choose_grind_qf
 
 pub scalars-long-binary-returns-else-sign-clause-exists :
     goal.scalars-long-binary-returns-else-sign-clause-exists-goal
-scalars-long-binary-returns-else-sign-clause-exists known = grind_qf
+scalars-long-binary-returns-else-sign-clause-exists known = choose_grind_qf
 
 pub scalars-long-binary-returns-then-not-eq-clause-exists :
     goal.scalars-long-binary-returns-then-not-eq-clause-exists-goal
-scalars-long-binary-returns-then-not-eq-clause-exists known = grind_qf
+scalars-long-binary-returns-then-not-eq-clause-exists known = choose_grind_qf
 
 pub scalars-long-binary-word-requires : goal.scalars-long-binary-word-requires-goal
-scalars-long-binary-word-requires known = grind_qf
+scalars-long-binary-word-requires known = choose_grind_qf
 
 pub scalars-long-binary-word-2-requires : goal.scalars-long-binary-word-2-requires-goal
-scalars-long-binary-word-2-requires known = grind_qf
+scalars-long-binary-word-2-requires known = choose_grind_qf
 
 pub scalars-long-binary-word-then-eq-requires : goal.scalars-long-binary-word-then-eq-requires-goal
-scalars-long-binary-word-then-eq-requires known = grind_qf
+scalars-long-binary-word-then-eq-requires known = choose_grind_qf
 
 pub scalars-long-binary-word-then-eq-2-requires :
     goal.scalars-long-binary-word-then-eq-2-requires-goal
-scalars-long-binary-word-then-eq-2-requires known = grind_qf
+scalars-long-binary-word-then-eq-2-requires known = choose_grind_qf
 
 pub scalars-long-binary-on_words-requires : goal.scalars-long-binary-on_words-requires-goal
 scalars-long-binary-on_words-requires known =
@@ -170,8 +170,8 @@ scalars-long-binary-returns-clause-meaning known = elim known.if-eq.branch [
             (rw (known.word.ensures.meaning, known.word-2.ensures.meaning) at
               way_2.on_words-then-is_integer.ensures.meaning))
     | inr way_2 ↦ elim way_2.not-then-is_shift.branch [
-      | inl way_3 ↦ grind_qf
-      | inr way_3 ↦ grind_qf
+      | inl way_3 ↦ choose_grind_qf
+      | inr way_3 ↦ choose_grind_qf
     ]
   ]
 ]
@@ -182,8 +182,8 @@ scalars-long-binary-returns-clause-exists known = elim known.if-eq.branch [
   | inr way ↦ elim way.after-if-is_shift.branch [
     | inl way_2 ↦ rw (way.value-is, way_2.value-is) way_2.on_words-then-is_integer.ensures.exists
     | inr way_2 ↦ elim way_2.not-then-is_shift.branch [
-      | inl way_3 ↦ grind usual
-      | inr way_3 ↦ grind usual
+      | inl way_3 ↦ choose_grind usual
+      | inr way_3 ↦ choose_grind usual
     ]
   ]
 ]
@@ -202,11 +202,11 @@ scalars-long-both-returns-clause-meaning known =
     }
 
 pub scalars-long-cast-cast-requires : goal.scalars-long-cast-cast-requires-goal
-scalars-long-cast-cast-requires known = grind_qf
+scalars-long-cast-cast-requires known = choose_grind_qf
 
 pub scalars-long-cast-between_integers-requires :
     goal.scalars-long-cast-between_integers-requires-goal
-scalars-long-cast-between_integers-requires known = grind_qf
+scalars-long-cast-between_integers-requires known = choose_grind_qf
 
 pub scalars-long-cast-returns-clause-meaning : goal.scalars-long-cast-returns-clause-meaning-goal
 scalars-long-cast-returns-clause-meaning known = elim known.after-if-is_float.branch [
@@ -257,7 +257,7 @@ scalars-long-choosing-choose-low-requires-clause-exist known =
           refl))
 
 pub scalars-long-choosing-paired-requires : goal.scalars-long-choosing-paired-requires-goal
-scalars-long-choosing-paired-requires known = grind_qf
+scalars-long-choosing-paired-requires known = choose_grind_qf
 
 pub scalars-long-choosing-returns-clause-meaning :
     goal.scalars-long-choosing-returns-clause-meaning-goal
@@ -287,7 +287,7 @@ scalars-long-choosing-returns-clause-meaning known =
 
 pub scalars-long-choosing-returns-clause-exists :
     goal.scalars-long-choosing-returns-clause-exists-goal
-scalars-long-choosing-returns-clause-exists known = grind_qf
+scalars-long-choosing-returns-clause-exists known = choose_grind_qf
 
 pub scalars-long-last-returns-clause-meaning : goal.scalars-long-last-returns-clause-meaning-goal
 scalars-long-last-returns-clause-meaning known = bridge.but known.args.l.new (
@@ -306,14 +306,14 @@ scalars-long-last-returns-clause-meaning known = bridge.but known.args.l.new (
 
 pub scalars-long-overflowing-two_arguments-requires :
     goal.scalars-long-overflowing-two_arguments-requires-goal
-scalars-long-overflowing-two_arguments-requires known = grind_qf
+scalars-long-overflowing-two_arguments-requires known = choose_grind_qf
 
 pub scalars-long-overflowing-overflowing-wrapped-requires :
     goal.scalars-long-overflowing-overflowing-wrapped-requires-goal
-scalars-long-overflowing-overflowing-wrapped-requires known = grind_qf
+scalars-long-overflowing-overflowing-wrapped-requires known = choose_grind_qf
 
 pub scalars-long-overflowing-paired-requires : goal.scalars-long-overflowing-paired-requires-goal
-scalars-long-overflowing-paired-requires known = grind_qf
+scalars-long-overflowing-paired-requires known = choose_grind_qf
 
 pub scalars-long-overflowing-returns-in-Some-clause-meaning :
     goal.scalars-long-overflowing-returns-in-Some-clause-meaning-goal
@@ -331,16 +331,16 @@ scalars-long-overflowing-returns-in-Some-clause-exists known =
     let paired = known.paired.ensures.exists in
     let empty = has_no_arguments known.args.l.new (paired.0.1 ∙ known.clear.ensures.value) in
     rw known.at.ensures.value
-      (grind_qf only (known.overflowing-wrapped.ensures.exists, paired, empty))
+      (choose_grind_qf only (known.overflowing-wrapped.ensures.exists, paired, empty))
 
 pub scalars-long-overflowing-returns-clause-exists :
     goal.scalars-long-overflowing-returns-clause-exists-goal
-scalars-long-overflowing-returns-clause-exists known = grind_qf
+scalars-long-overflowing-returns-clause-exists known = choose_grind_qf
 
 pub scalars-long-paired-returns-clause-exists : goal.scalars-long-paired-returns-clause-exists-goal
 scalars-long-paired-returns-clause-exists known = bridge.but known.args.l.new (
     simp known.end-l
-      (grind_qf only (known.requires,
+      (choose_grind_qf only (known.requires,
           (simp known.end-l at (bridge.beside known.args.l.new known.push-first.ensures.index)).0,
           known.at.ensures.value,
           word_pushed _ _ (
@@ -350,10 +350,10 @@ scalars-long-paired-returns-clause-exists known = bridge.but known.args.l.new (
         refl))
 
 pub scalars-long-test_key-word-requires : goal.scalars-long-test_key-word-requires-goal
-scalars-long-test_key-word-requires known = grind_qf
+scalars-long-test_key-word-requires known = choose_grind_qf
 
 pub scalars-long-test_key-word-2-requires : goal.scalars-long-test_key-word-2-requires-goal
-scalars-long-test_key-word-2-requires known = grind_qf
+scalars-long-test_key-word-2-requires known = choose_grind_qf
 
 pub scalars-long-test_key-run-distance-requires-clause-exist :
     goal.scalars-long-test_key-run-distance-requires-clause-exist-goal
@@ -362,7 +362,7 @@ scalars-long-test_key-run-distance-requires-clause-exist known = (known.requires
       (has_one_more known.args.l.old _ [] known.word-2.ensures.exists (has_none known.args.l.old)))
 
 pub scalars-long-test_key-branch-requires : goal.scalars-long-test_key-branch-requires-goal
-scalars-long-test_key-branch-requires known = search bounds
+scalars-long-test_key-branch-requires known = choose_search bounds
 
 pub scalars-long-test_key-returns-clause-meaning :
     goal.scalars-long-test_key-returns-clause-meaning-goal
@@ -417,13 +417,13 @@ pub scalars-long-test_key-returns-clause-exists :
     goal.scalars-long-test_key-returns-clause-exists-goal
 scalars-long-test_key-returns-clause-exists known =
     rw known.end-l
-      (grind_qf (known.requires, known.run-distance.ensures.exists, known.branch.ensures.exists))
+      (choose_grind_qf (known.requires, known.run-distance.ensures.exists, known.branch.ensures.exists))
 
 pub scalars-long-test_key-returns-clause-flows :
     goal.scalars-long-test_key-returns-clause-flows-goal
 scalars-long-test_key-returns-clause-flows known = elim known.if-is_last.branch [
-  | inl way ↦ grind_qf
-  | inr way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub scalars-long-two_arguments-word-requires : goal.scalars-long-two_arguments-word-requires-goal
@@ -477,13 +477,13 @@ scalars-long-two_arguments-returns-clause-meaning known = record {
 
 pub scalars-long-unary-returns-then-not-eq-clause-exists :
     goal.scalars-long-unary-returns-then-not-eq-clause-exists-goal
-scalars-long-unary-returns-then-not-eq-clause-exists known = grind_qf
+scalars-long-unary-returns-then-not-eq-clause-exists known = choose_grind_qf
 
 pub scalars-long-unary-word-requires : goal.scalars-long-unary-word-requires-goal
-scalars-long-unary-word-requires known = grind_qf
+scalars-long-unary-word-requires known = choose_grind_qf
 
 pub scalars-long-unary-word-2-requires : goal.scalars-long-unary-word-2-requires-goal
-scalars-long-unary-word-2-requires known = grind_qf
+scalars-long-unary-word-2-requires known = choose_grind_qf
 
 pub scalars-long-unary-both-requires-clause-exist :
     goal.scalars-long-unary-both-requires-clause-exist-goal
@@ -505,7 +505,7 @@ scalars-long-unary-returns-in-Some-clause-meaning known =
 
 pub scalars-long-unary-returns-in-Some-clause-exists :
     goal.scalars-long-unary-returns-in-Some-clause-exists-goal
-scalars-long-unary-returns-in-Some-clause-exists known = search bounds
+scalars-long-unary-returns-in-Some-clause-exists known = choose_search bounds
 
 pub scalars-long-unary-both-in-Neg-requires-clause-exist :
     goal.scalars-long-unary-both-in-Neg-requires-clause-exist-goal
@@ -521,10 +521,10 @@ scalars-long-unary-both-in-Not-requires-clause-exist known = (known.requires.0,
 
 pub scalars-long-unary-negated_by-low-requires :
     goal.scalars-long-unary-negated_by-low-requires-goal
-scalars-long-unary-negated_by-low-requires known = grind_qf
+scalars-long-unary-negated_by-low-requires known = choose_grind_qf
 
 pub scalars-long-unary-paired-requires : goal.scalars-long-unary-paired-requires-goal
-scalars-long-unary-paired-requires known = grind_qf
+scalars-long-unary-paired-requires known = choose_grind_qf
 
 pub scalars-long-unary-returns-clause-meaning : goal.scalars-long-unary-returns-clause-meaning-goal
 scalars-long-unary-returns-clause-meaning known = elim known.after-match-operator.branch [
@@ -558,18 +558,18 @@ scalars-long-unary-returns-clause-meaning known = elim known.after-match-operato
             (ends whole [ 2, 3 ] refl λ _. refl))
           way.paired.ensures.meaning)
   | inr (inr (inr way)) ↦ elim way.match-operator.branch [
-    | inl way_2 ↦ grind_qf
-    | inr way_2 ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
 ]
 
 pub scalars-long-unary-returns-clause-exists : goal.scalars-long-unary-returns-clause-exists-goal
 scalars-long-unary-returns-clause-exists known = elim known.after-match-operator.branch [
-  | inl way ↦ grind_qf
-  | inr (inl way) ↦ grind_qf
-  | inr (inr (inl way)) ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr (inl way) ↦ choose_grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
   | inr (inr (inr way)) ↦ elim way.match-operator.branch [
-    | inl way_2 ↦ grind_qf
-    | inr way_2 ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
 ]

@@ -62,7 +62,7 @@ fold-arithmetic-alu-returns-clause-meaning known = elim known.after-if-operator-
                   (is_constant known.args.b.old known.args.left _ left (kind, refl)) yields),
               made),
           refl))
-  | inr way ↦ elim way.not-then-operator-ne5.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inr way ↦ elim way.not-then-operator-ne5.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
 ]
 
 pub fold-arithmetic-by_halves-returns-clause-meaning :
@@ -102,7 +102,7 @@ fold-arithmetic-by_halves-returns-clause-meaning known = λ bound left (above, b
             (is_shifted known.args.left bound 1 (omega only) halves.1)
             (then_shifted part (2 ^ 64) known.push-high.result log _ is_log.is_small
               (high_of_constant part known.constant-factor.result made (2 ^ 64) has_part
-                (omega only) (let said = makes.1 in grind_qf) 8 (in_program pushed)
+                (omega only) (let said = makes.1 in choose_grind_qf) 8 (in_program pushed)
                 known.op.ensures.value
                 (omega only, λ n _ small. high_fits n made (2 ^ 64) (omega only) small))
               shifts.1))),
@@ -227,7 +227,7 @@ fold-arithmetic-by_mean-returns-clause-meaning known = λ bound left (above, bel
     let made = (known.args.one * 2 % 2 ^ 128 / divisor + 1) % 2 ^ 128 % 2 ^ 64 in
     let multiplies =
       high_of_constant known.args.left known.constant-factor.result made bound left (omega only)
-        (let said = makes.1 in grind_qf) 8 (in_program pushed) known.op.ensures.value
+        (let said = makes.1 in choose_grind_qf) 8 (in_program pushed) known.op.ensures.value
         (omega only, λ n _ small. high_fits n made (2 ^ 64) (omega only) small) in
     let first = keeps_then known.args.b.old middle known.borrow-push.new makes.0 pushed.keeps in
     let (subtracts, rest) =
@@ -539,7 +539,7 @@ fold-arithmetic-divide-returns-then-divisor-clause-meaning known = λ left right
       | inl v11 ↦ inl v11.if-how-eq1.is
       | inr v11 ↦ inr v11.if-how.is
     ] in
-    let kind : (how - 1 ≡ 0) ⊎ (how - 1 ≡ 2) = grind_qf only signed in
+    let kind : (how - 1 ≡ 0) ⊎ (how - 1 ≡ 2) = choose_grind_qf only signed in
     let same : how - 1 + 1 ≡ how = grind_qf only signed in
     let wide : division_width how known.args.width ≡ 8 = grind_qf only signed in
     let ((keeps, divides), made) =
@@ -560,7 +560,7 @@ fold-arithmetic-division_width-returns known = grind (usual, common_steps)
 
 pub fold-arithmetic-division_width-returns-clause-wide :
     goal.fold-arithmetic-division_width-returns-clause-wide-goal
-fold-arithmetic-division_width-returns-clause-wide known = grind (usual, common_steps)
+fold-arithmetic-division_width-returns-clause-wide known = choose_grind (usual, common_steps)
 
 pub fold-arithmetic-folded-returns : goal.fold-arithmetic-folded-returns-goal
 fold-arithmetic-folded-returns known = elim known.match-operator.branch [
@@ -587,7 +587,7 @@ fold-arithmetic-folded-returns known = elim known.match-operator.branch [
 
 pub fold-arithmetic-known_divisor-returns-clause-meaning :
     goal.fold-arithmetic-known_divisor-returns-clause-meaning-goal
-fold-arithmetic-known_divisor-returns-clause-meaning known = grind common_steps
+fold-arithmetic-known_divisor-returns-clause-meaning known = choose_grind common_steps
 
 pub fold-arithmetic-multiply-returns-clause-meaning :
     goal.fold-arithmetic-multiply-returns-clause-meaning-goal
@@ -598,7 +598,7 @@ fold-arithmetic-multiply-returns-clause-meaning known = elim known.if-eq.branch 
             let ((keeps, yields), made) = way.ordered_multiply.ensures.meaning right left in
             ((keeps, swaps_product known.args.width known.args.left known.args.right yields), made),
           refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub fold-arithmetic-ordered_alu-returns-in-Some-clause-meaning :
@@ -652,7 +652,7 @@ fold-arithmetic-ordered_alu-returns-then-operator-eq5-clause-meaning known = λ 
     let way = known.if-operator-eq0-then-operator-eq5.way in
     let amount : ((known.args.operator ≡ 0) × (way ≡ known.in-Some.field-0))
         ⊎ ((known.args.operator ≡ 5) × ((way + known.in-Some.field-0) % 2 ^ 64 ≡ 0)) =
-      grind in
+      choose_grind in
     rw known.if-width-eq8.is
       ((keeps_then known.args.b.old known.borrow-advance.new known.args.b.new advances.0 points.0,
           adds_by_address _ _ known.args.operator known.args.left known.args.right _ way
@@ -728,8 +728,8 @@ fold-arithmetic-push_shift-returns-clause-fine known = λ fine (side, (operator,
 
 pub fold-arithmetic-divide-returns-then-divisor-clause-fine :
     goal.fold-arithmetic-divide-returns-then-divisor-clause-fine-goal
-fold-arithmetic-divide-returns-then-divisor-clause-fine known = grind usual
+fold-arithmetic-divide-returns-then-divisor-clause-fine known = choose_grind usual
 
 pub fold-arithmetic-ordered_alu-returns-in-Some-clause-fine :
     goal.fold-arithmetic-ordered_alu-returns-in-Some-clause-fine-goal
-fold-arithmetic-ordered_alu-returns-in-Some-clause-fine known = grind usual
+fold-arithmetic-ordered_alu-returns-in-Some-clause-fine known = choose_grind usual

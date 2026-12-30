@@ -50,7 +50,7 @@ passes-devirtualize-add_part-returns-clause-learns known =
             λ parts.
               all_pushed (λ it. IsPart w it.table it.position it.witness) known.args.parts.old _
                 way.push.ensures.items parts part)
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]
 
 pub passes-devirtualize-add_part-returns-clause-typed :
@@ -149,7 +149,7 @@ pub passes-devirtualize-impl-Redirector-callee-returns-clause-direct :
     goal.passes-devirtualize-impl-Redirector-callee-returns-clause-direct-goal
 passes-devirtualize-impl-Redirector-callee-returns-clause-direct known =
     elim known.match-name.branch [
-      | inl way ↦ grind_qf
+      | inl way ↦ choose_grind_qf
       | inr (inl way) ↦ rw way.value-is (
           rw way.in-Method.is
             λ context values. known_method _ _ _ (way.witness.ensures.direct context values))
@@ -205,7 +205,7 @@ passes-devirtualize-impl-Redirector-table_of-returns-clause-direct known =
               (listed_at known.args.self.now.pointers _ _ table)
               (all_at (PointerIn known.args.self.now.term_count) _ _ table
                 known.ranges.self-invariant.tables))
-      | inr way ↦ grind usual
+      | inr way ↦ choose_grind usual
     ]
 
 pub passes-devirtualize-impl-Redirector-witness-returns-clause-direct :
@@ -213,13 +213,13 @@ pub passes-devirtualize-impl-Redirector-witness-returns-clause-direct :
 passes-devirtualize-impl-Redirector-witness-returns-clause-direct known =
     elim known.after-match-table.branch [
       | inl way ↦ elim way.match-table_of.branch [
-        | inl way_2 ↦ grind_qf
+        | inl way_2 ↦ choose_grind_qf
         | inr way_2 ↦
             bridge.but (way.value-is 0)
               (simp (way.value-is, way_2.value-is) (λ _ _. same_argument _, refl))
       ]
       | inr (inl way) ↦ elim way.match-part_of.branch [
-        | inl way_2 ↦ grind_qf
+        | inl way_2 ↦ choose_grind_qf
         | inr way_2 ↦
             bridge.but (way.value-is 0)
               (simp (way.value-is, way_2.value-is) (λ _ _. same_argument _, refl))
@@ -249,7 +249,7 @@ passes-devirtualize-impl-Rewriter-for-Redirector-leaf-returns known = record {
         simp known.end-self
           (λ _ fits. (fits, (_, way.push-in_default.ensures.value, same_leaf)), refl))
   ];
-  items = elim known.match-leaf.branch [ inl way ↦ grind_qf | inr way ↦ grind_qf ];
+  items = elim known.match-leaf.branch [ inl way ↦ choose_grind_qf | inr way ↦ choose_grind_qf ];
   steady = elim known.match-leaf.branch [ inl way ↦ grind_qf | inr way ↦ grind_qf ];
   room = elim known.match-leaf.branch [
     | inl way ↦ bridge.but known.args.self.new (
@@ -313,21 +313,21 @@ passes-devirtualize-impl-Rewriter-for-Redirector-storage-returns known = record 
       simp (known.end-_out, known.end-self)
         (λ _ fits. (fits, (skip, writes_nothing (text known.args._out.old), (refl, λ _. refl))),
           refl));
-  items = grind_qf;
+  items = choose_grind_qf;
   steady = grind_qf;
-  room = grind_qf;
-  tame = grind_qf;
+  room = choose_grind_qf;
+  tame = choose_grind_qf;
   reads = grind_qf;
-  typed = grind_qf;
+  typed = choose_grind_qf;
 }
 
 pub passes-devirtualize-note-returns-clause-others :
     goal.passes-devirtualize-note-returns-clause-others-goal
-passes-devirtualize-note-returns-clause-others known = grind (usual, elements)
+passes-devirtualize-note-returns-clause-others known = choose_grind (usual, elements)
 
 pub passes-devirtualize-note-returns-clause-own :
     goal.passes-devirtualize-note-returns-clause-own-goal
-passes-devirtualize-note-returns-clause-own known = search bounds
+passes-devirtualize-note-returns-clause-own known = choose_search bounds
 
 pub passes-devirtualize-note-returns-clause-typed :
     goal.passes-devirtualize-note-returns-clause-typed-goal
@@ -357,7 +357,7 @@ passes-devirtualize-parts_called-loop-call-preserved known =
     let call-steps : known.loop-call.call-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step call-loop call-steps grind_qf
+    loops.counted_step call-loop call-steps choose_grind_qf
 
 pub passes-devirtualize-redirect-returns-clause-tame :
     goal.passes-devirtualize-redirect-returns-clause-tame-goal

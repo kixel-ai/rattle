@@ -89,7 +89,7 @@ terms-output-clear-loop-index-preserved known =
     })
 
 pub terms-output-clear-returns-clause-clears : goal.terms-output-clear-returns-clause-clears-goal
-terms-output-clear-returns-clause-clears known = grind (usual, common_steps)
+terms-output-clear-returns-clause-clears known = choose_grind (usual, common_steps)
 
 pub terms-output-clear_output-returns-clause-steps :
     goal.terms-output-clear_output-returns-clause-steps-goal
@@ -135,25 +135,25 @@ terms-output-note-returns-clause-notes known =
 pub terms-output-try_write-returns-clause-steps :
     goal.terms-output-try_write-returns-clause-steps-goal
 terms-output-try_write-returns-clause-steps known = elim known.match-written.branch [
-  | inl way ↦ grind_qf
-  | inr way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub terms-output-try_write-returns-clause-writes :
     goal.terms-output-try_write-returns-clause-writes-goal
-terms-output-try_write-returns-clause-writes known = search bounds
+terms-output-try_write-returns-clause-writes known = choose_search bounds
 
 pub terms-output-write-returns-clause-steps : goal.terms-output-write-returns-clause-steps-goal
 terms-output-write-returns-clause-steps known = elim known.match-written.branch [
-  | inl way ↦ grind_qf
-  | inr way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub terms-output-write-returns-clause-writes : goal.terms-output-write-returns-clause-writes-goal
-terms-output-write-returns-clause-writes known = search bounds
+terms-output-write-returns-clause-writes known = choose_search bounds
 
 pub terms-output-write_all-arguments-init : goal.terms-output-write_all-arguments-init-goal
-terms-output-write_all-arguments-init known = grind (usual, common_steps)
+terms-output-write_all-arguments-init known = choose_grind (usual, common_steps)
 
 pub terms-output-write_all-try_write-requires : goal.terms-output-write_all-try_write-requires-goal
 terms-output-write_all-try_write-requires known =
@@ -291,11 +291,11 @@ terms-output-write_applied-first_arguments-requires-clause-value known =
 pub terms-output-write_applied-returns-else-written-clause-steps :
     goal.terms-output-write_applied-returns-else-written-clause-steps-goal
 terms-output-write_applied-returns-else-written-clause-steps known =
-    rw (ended_at known.args.terms known.end-terms) grind_qf
+    rw (ended_at known.args.terms known.end-terms) choose_grind_qf
 
 pub terms-output-write_applied-returns-else-written-clause-writes :
     goal.terms-output-write_applied-returns-else-written-clause-writes-goal
-terms-output-write_applied-returns-else-written-clause-writes known = grind (usual, common_steps)
+terms-output-write_applied-returns-else-written-clause-writes known = choose_grind (usual, common_steps)
 
 pub terms-output-write_applied-loop-index-preserved :
     goal.terms-output-write_applied-loop-index-preserved-goal
@@ -504,11 +504,11 @@ terms-output-write_applied-returns-clause-steps known =
 
 pub terms-output-write_applied-returns-clause-writes :
     goal.terms-output-write_applied-returns-clause-writes-goal
-terms-output-write_applied-returns-clause-writes known = grind (usual, common_steps)
+terms-output-write_applied-returns-clause-writes known = choose_grind (usual, common_steps)
 
 pub terms-output-write_counted-returns-else-clause-writes :
     goal.terms-output-write_counted-returns-else-clause-writes-goal
-terms-output-write_counted-returns-else-clause-writes known = search bounds
+terms-output-write_counted-returns-else-clause-writes known = choose_search bounds
 
 pub terms-output-write_counted-returns-then-count-clause-steps :
     goal.terms-output-write_counted-returns-then-count-clause-steps-goal
@@ -556,7 +556,7 @@ terms-output-write_counted-returns-then-count-clause-steps known =
 
 pub terms-output-write_counted-returns-else-written_type-clause-writes :
     goal.terms-output-write_counted-returns-else-written_type-clause-writes-goal
-terms-output-write_counted-returns-else-written_type-clause-writes known = search bounds
+terms-output-write_counted-returns-else-written_type-clause-writes known = choose_search bounds
 
 pub terms-output-write_counted-returns-in-Array-clause-steps :
     goal.terms-output-write_counted-returns-in-Array-clause-steps-goal
@@ -639,7 +639,7 @@ pub terms-output-write_new-returns-in_err-index-clause-steps :
     goal.terms-output-write_new-returns-in_err-index-clause-steps-goal
 terms-output-write_new-returns-in_err-index-clause-steps known =
     let plain-0 = rw known.in_err-index.is at known.write_term-index.ensures in
-    rw (ended_at known.args.terms known.end-terms) assumption
+    rw (ended_at known.args.terms known.end-terms) choose_assumption
 
 pub terms-output-write_new-note-requires : goal.terms-output-write_new-note-requires-goal
 terms-output-write_new-note-requires known =
@@ -696,7 +696,7 @@ terms-output-write_term-write_applied-requires-clause-kind known =
     let node = known.known-node.result in
     let head = head_of old node in
     let there = head_at old term (found old.nodes term known.known-node.ensures.value) in
-    (head, there, search rules)
+    (head, there, choose_search rules)
 
 pub terms-output-write_term-known_argument-inner-requires :
     goal.terms-output-write_term-known_argument-inner-requires-goal
@@ -715,7 +715,7 @@ terms-output-write_term-first_arguments-requires-clause-arity known =
 
 pub terms-output-write_term-returns-else-written_type-clause-writes :
     goal.terms-output-write_term-returns-else-written_type-clause-writes-goal
-terms-output-write_term-returns-else-written_type-clause-writes known = search rules
+terms-output-write_term-returns-else-written_type-clause-writes known = choose_search rules
 
 pub terms-output-write_term-write_counted-requires-clause-kind :
     goal.terms-output-write_term-write_counted-requires-clause-kind-goal
@@ -725,7 +725,7 @@ terms-output-write_term-write_counted-requires-clause-kind known =
     let node = known.known-node.result in
     let head = head_of old node in
     let there = head_at old term (found old.nodes term known.known-node.ensures.value) in
-    (head, there, λ _. let said = known.in-Array.is in grind_qf)
+    (head, there, λ _. let said = known.in-Array.is in choose_grind_qf)
 
 pub terms-output-write_term-write_counted-requires-clause-arity :
     goal.terms-output-write_term-write_counted-requires-clause-arity-goal
@@ -784,7 +784,7 @@ terms-output-write_term-returns-clause-steps known = elim known.match-kind.branc
               (way.push-in-Const.ensures.position, way.push-in-Const.ensures.terms) holds
               (rw (fits_word declarations _ table.lists.is_for_x86 small, same, is)))
     | inr others ↦ elim others [
-      | inl way ↦ grind_qf
+      | inl way ↦ choose_grind_qf
       | inr others ↦ elim others [
         | inl way ↦
             let old = known.args.terms.old in
@@ -812,7 +812,7 @@ terms-output-write_term-returns-clause-steps known = elim known.match-kind.branc
                 written_next declarations old _ _ term _ value output
                   (way.push-in-MaybeUninit.ensures.position, way.push-in-MaybeUninit.ensures.terms)
                   holds (rw (own_type, same)))
-        | inr way ↦ grind_qf
+        | inr way ↦ choose_grind_qf
       ]
     ]
   ]
@@ -857,4 +857,4 @@ terms-output-write_type-returns-clause-steps known = elim known.match-scalar.bra
 
 pub terms-output-write_type-returns-clause-writes :
     goal.terms-output-write_type-returns-clause-writes-goal
-terms-output-write_type-returns-clause-writes known = search bounds
+terms-output-write_type-returns-clause-writes known = choose_search bounds

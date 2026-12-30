@@ -24,8 +24,8 @@ names_nothing _ _ _ = refl
 
 pub names-add_vector-returns : goal.names-add_vector-returns-goal
 names-add_vector-returns known = elim known.match-operation.branch [
-  | inl way ↦ grind_qf
-  | inr (inl way) ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr (inl way) ↦ choose_grind_qf
   | inr (inr way) ↦ bridge.but known.args.out.new (
       simp (way.end-out, way.operation-is, way.operation-is_full-is)
         (adds_as

@@ -39,7 +39,7 @@ from std.Option use some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 pub lanes-moving-bits-constant-requires : goal.lanes-moving-bits-constant-requires-goal
-lanes-moving-bits-constant-requires known = grind_qf
+lanes-moving-bits-constant-requires known = choose_grind_qf
 
 pub lanes-moving-bits-returns-clause-meaning : goal.lanes-moving-bits-returns-clause-meaning-goal
 lanes-moving-bits-returns-clause-meaning known = bridge.but known.args.l.new (
@@ -65,43 +65,43 @@ lanes-moving-bits-returns-clause-meaning known = bridge.but known.args.l.new (
 pub lanes-moving-bits-returns-clause-exists : goal.lanes-moving-bits-returns-clause-exists-goal
 lanes-moving-bits-returns-clause-exists known =
     rw known.end-l
-      (grind_qf only (known.requires, known.constant.ensures.exists, known.at.ensures.value))
+      (choose_grind_qf only (known.requires, known.constant.ensures.exists, known.at.ensures.value))
 
 pub lanes-moving-entry-is_index-is_inside-requires :
     goal.lanes-moving-entry-is_index-is_inside-requires-goal
-lanes-moving-entry-is_index-is_inside-requires known = grind_qf only known.requires
+lanes-moving-entry-is_index-is_inside-requires known = choose_grind_qf only known.requires
 
 pub lanes-moving-entry-bits-start-requires : goal.lanes-moving-entry-bits-start-requires-goal
-lanes-moving-entry-bits-start-requires known = grind_qf
+lanes-moving-entry-bits-start-requires known = choose_grind_qf
 
 pub lanes-moving-entry-word_of-requires : goal.lanes-moving-entry-word_of-requires-goal
-lanes-moving-entry-word_of-requires known = grind_qf
+lanes-moving-entry-word_of-requires known = choose_grind_qf
 
 pub lanes-moving-entry-pick-kept-requires : goal.lanes-moving-entry-pick-kept-requires-goal
-lanes-moving-entry-pick-kept-requires known = grind_qf only (known.requires,
+lanes-moving-entry-pick-kept-requires known = choose_grind_qf only (known.requires,
     known.is_index-is_inside.ensures.exists, known.bits-start.ensures.exists,
     known.word_of.ensures.exists, known.at-wanted.ensures.value)
 
 pub lanes-moving-entry-constant-first-requires :
     goal.lanes-moving-entry-constant-first-requires-goal
-lanes-moving-entry-constant-first-requires known = grind_qf
+lanes-moving-entry-constant-first-requires known = choose_grind_qf
 
 pub lanes-moving-entry-alu-place-requires : goal.lanes-moving-entry-alu-place-requires-goal
 lanes-moving-entry-alu-place-requires known =
-    grind_qf only (known.pick-kept.ensures.exists, known.constant-first.ensures.exists)
+    choose_grind_qf only (known.pick-kept.ensures.exists, known.constant-first.ensures.exists)
 
 pub lanes-moving-entry-element-found-requires : goal.lanes-moving-entry-element-found-requires-goal
-lanes-moving-entry-element-found-requires known = grind_qf only (known.requires,
+lanes-moving-entry-element-found-requires known = choose_grind_qf only (known.requires,
     known.is_index-is_inside.ensures.exists, known.bits-start.ensures.exists,
     known.word_of.ensures.exists, known.pick-kept.ensures.exists,
     known.constant-first.ensures.exists, known.alu-place.ensures.exists,
     (of_scalar _ _ known.requires.1.1.0).width known.requires.1.1.1)
 
 pub lanes-moving-entry-bits-zero-requires : goal.lanes-moving-entry-bits-zero-requires-goal
-lanes-moving-entry-bits-zero-requires known = search bounds
+lanes-moving-entry-bits-zero-requires known = choose_search bounds
 
 pub lanes-moving-entry-pick-requires : goal.lanes-moving-entry-pick-requires-goal
-lanes-moving-entry-pick-requires known = grind_qf only (known.is_index-is_inside.ensures.exists,
+lanes-moving-entry-pick-requires known = choose_grind_qf only (known.is_index-is_inside.ensures.exists,
     known.bits-start.ensures.exists, known.word_of.ensures.exists, known.pick-kept.ensures.exists,
     known.constant-first.ensures.exists, known.alu-place.ensures.exists,
     known.element-found.ensures.exists, known.bits-zero.ensures.exists)
@@ -196,7 +196,7 @@ lanes-moving-entry-returns-clause-meaning known =
 
 pub lanes-moving-entry-returns-clause-exists : goal.lanes-moving-entry-returns-clause-exists-goal
 lanes-moving-entry-returns-clause-exists known =
-    grind_qf only (known.is_index-is_inside.ensures.exists, known.bits-start.ensures.exists,
+    choose_grind_qf only (known.is_index-is_inside.ensures.exists, known.bits-start.ensures.exists,
       known.word_of.ensures.exists, known.pick-kept.ensures.exists,
       known.constant-first.ensures.exists, known.alu-place.ensures.exists,
       known.element-found.ensures.exists, known.bits-zero.ensures.exists, known.pick.ensures.exists)
@@ -213,14 +213,14 @@ lanes-moving-entry-returns-clause-flows known = λ flow was.
 
 pub lanes-moving-is_index-word_of-index-requires :
     goal.lanes-moving-is_index-word_of-index-requires-goal
-lanes-moving-is_index-word_of-index-requires known = grind_qf
+lanes-moving-is_index-word_of-index-requires known = choose_grind_qf
 
 pub lanes-moving-is_index-constant-number-requires :
     goal.lanes-moving-is_index-constant-number-requires-goal
-lanes-moving-is_index-constant-number-requires known = grind_qf
+lanes-moving-is_index-constant-number-requires known = choose_grind_qf
 
 pub lanes-moving-is_index-compare-requires : goal.lanes-moving-is_index-compare-requires-goal
-lanes-moving-is_index-compare-requires known = search bounds
+lanes-moving-is_index-compare-requires known = choose_search bounds
 
 pub lanes-moving-is_index-returns-clause-meaning :
     goal.lanes-moving-is_index-returns-clause-meaning-goal
@@ -261,13 +261,13 @@ lanes-moving-is_index-returns-clause-meaning known =
 pub lanes-moving-is_index-returns-clause-exists :
     goal.lanes-moving-is_index-returns-clause-exists-goal
 lanes-moving-is_index-returns-clause-exists known = rw known.end-l (
-    grind_qf only (known.requires, known.word_of-index.ensures.exists,
+    choose_grind_qf only (known.requires, known.word_of-index.ensures.exists,
       known.constant-number.ensures.exists, known.compare.ensures.exists))
 
 pub lanes-moving-shuffle-returns-then-len-count-clause-exists :
     goal.lanes-moving-shuffle-returns-then-len-count-clause-exists-goal
 lanes-moving-shuffle-returns-then-len-count-clause-exists known =
-    grind_qf only (known.requires.exist, known.requires.made, known.len.ensures.value,
+    choose_grind_qf only (known.requires.exist, known.requires.made, known.len.ensures.value,
       known.if-len-count.is, known.decline.ensures.declines, known.decline.ensures.any,
       known.at.ensures.value)
 
@@ -280,15 +280,15 @@ lanes-moving-shuffle-loop-from-init known = record {
         (record {
           given = (record { same = refl }, refl);
           meaning = gathers_none _ _ _ _ _ known.args.l.old known.args.made.lane.size;
-          exists = search rules;
-          flows = search rules;
+          exists = choose_search rules;
+          flows = choose_search rules;
         },
           refl));
 }
 
 pub lanes-moving-shuffle-either-value-requires :
     goal.lanes-moving-shuffle-either-value-requires-goal
-lanes-moving-shuffle-either-value-requires known = grind_qf
+lanes-moving-shuffle-either-value-requires known = choose_grind_qf
 
 pub lanes-moving-shuffle-add_lane-requires : goal.lanes-moving-shuffle-add_lane-requires-goal
 lanes-moving-shuffle-add_lane-requires known =
@@ -300,7 +300,7 @@ lanes-moving-shuffle-add_lane-requires known =
     let inside : known.loop-from.index < 64 = omega only (from-holds.given.1, ap length from-whole,
       ap length from-steps, length-append from-loop.yielded known.loop-from.from-iterator,
       known.len.ensures.value, known.if-len-count.is, known.requires.made.1.2) in
-    grind_qf only
+    choose_grind_qf only
       (known.requires.made, from-holds.exists, known.either-value.ensures.exists, inside)
 
 pub lanes-moving-shuffle-loop-from-preserved : goal.lanes-moving-shuffle-loop-from-preserved-goal
@@ -350,12 +350,12 @@ lanes-moving-shuffle-loop-from-preserved known =
                     })
                     known.add_lane.ensures.meaning;
               exists =
-                  grind_qf only
+                  choose_grind_qf only
                     (((simp (known.len.ensures.value, known.index.is) at
                           (bridge.beside known.len.result from-holds)).0
                         ).exists,
                       known.either-value.ensures.exists, known.add_lane.ensures.exists);
-              flows = search rules;
+              flows = choose_search rules;
             },
               refl))
 
@@ -394,7 +394,7 @@ lanes-moving-shuffle-returns-clause-exists known =
     let from-holds = from-loop.holds in
     bridge.but known.len.result (
       simp known.len.ensures.value
-        (grind_qf only
+        (choose_grind_qf only
             (((simp known.len.ensures.value at (bridge.beside known.len.result from-holds)).0
                 ).exists,
               known.construct.ensures.exists),
@@ -402,7 +402,7 @@ lanes-moving-shuffle-returns-clause-exists known =
 
 pub lanes-moving-each_sign-constant-number-requires :
     goal.lanes-moving-each_sign-constant-number-requires-goal
-lanes-moving-each_sign-constant-number-requires known = grind_qf
+lanes-moving-each_sign-constant-number-requires known = choose_grind_qf
 
 pub lanes-moving-each_sign-loop-done-init : goal.lanes-moving-each_sign-loop-done-init-goal
 lanes-moving-each_sign-loop-done-init known = record {
@@ -418,20 +418,20 @@ lanes-moving-each_sign-loop-done-init known = record {
             no_signs l known.args.source known.borrow-constant.new _ there
               ((known.constant-number.ensures.meaning (has_zero l.b fit.1)).0, makes));
     };
-    exists = grind_qf only (known.requires, known.constant-number.ensures.exists);
-    flows = search rules;
+    exists = choose_grind_qf only (known.requires, known.constant-number.ensures.exists);
+    flows = choose_search rules;
   };
 }
 
 pub lanes-moving-each_sign-sign-bit-requires : goal.lanes-moving-each_sign-sign-bit-requires-goal
-lanes-moving-each_sign-sign-bit-requires known = search rules
+lanes-moving-each_sign-sign-bit-requires known = choose_search rules
 
 pub lanes-moving-each_sign-alu-twice-requires : goal.lanes-moving-each_sign-alu-twice-requires-goal
-lanes-moving-each_sign-alu-twice-requires known = search rules
+lanes-moving-each_sign-alu-twice-requires known = choose_search rules
 
 pub lanes-moving-each_sign-alu-number-requires :
     goal.lanes-moving-each_sign-alu-number-requires-goal
-lanes-moving-each_sign-alu-number-requires known = search rules
+lanes-moving-each_sign-alu-number-requires known = choose_search rules
 
 pub lanes-moving-each_sign-loop-done-preserved :
     goal.lanes-moving-each_sign-loop-done-preserved-goal
@@ -480,9 +480,9 @@ lanes-moving-each_sign-loop-done-preserved known =
                           (has_value first _ bit.is_there)).0,
                         makes));
             };
-        exists = grind_qf only (done-holds.exists, known.sign-bit.ensures.exists,
+        exists = choose_grind_qf only (done-holds.exists, known.sign-bit.ensures.exists,
             known.alu-twice.ensures.exists, known.alu-number.ensures.exists);
-        flows = search rules;
+        flows = choose_search rules;
       };
     })
 
@@ -513,20 +513,20 @@ lanes-moving-each_sign-returns-clause-exists known =
     let done-holds = done-loop.holds in
     bridge.but known.args.l.new (
       simp known.end-l
-        (grind_qf only
+        (choose_grind_qf only
             ((simp known.end-l at (bridge.beside known.args.l.new done-holds)).0).exists,
           refl))
 
 pub lanes-moving-swizzle-returns-then-size-eq0-clause-exists :
     goal.lanes-moving-swizzle-returns-then-size-eq0-clause-exists-goal
 lanes-moving-swizzle-returns-then-size-eq0-clause-exists known =
-    grind_qf only (known.requires.exist, known.requires.made, known.block_size-size.ensures.value,
+    choose_grind_qf only (known.requires.exist, known.requires.made, known.block_size-size.ensures.value,
       known.if-size-eq0.is, known.decline.ensures.declines, known.decline.ensures.any,
       known.at.ensures.value)
 
 pub lanes-moving-swizzle-in_memory-table-requires :
     goal.lanes-moving-swizzle-in_memory-table-requires-goal
-lanes-moving-swizzle-in_memory-table-requires known = grind_qf
+lanes-moving-swizzle-in_memory-table-requires known = choose_grind_qf
 
 pub lanes-moving-swizzle-loop-index-init : goal.lanes-moving-swizzle-loop-index-init-goal
 lanes-moving-swizzle-loop-index-init known = record {
@@ -534,8 +534,8 @@ lanes-moving-swizzle-loop-index-init known = record {
   stays = grind_qf;
   holds = record {
     meaning = gathers_none _ _ _ _ _ known.borrow-in_memory.new known.args.made.lane.size;
-    exists = search rules;
-    flows = search rules;
+    exists = choose_search rules;
+    flows = choose_search rules;
   };
 }
 
@@ -544,14 +544,14 @@ pub lanes-moving-swizzle-look_up-value-requires-clause-exist :
 lanes-moving-swizzle-look_up-value-requires-clause-exist known =
     let index-loop = known.loop-index.invariant in
     let index-holds = index-loop.holds in
-    grind_qf only (known.requires.exist, known.requires.made.1.2,
+    choose_grind_qf only (known.requires.exist, known.requires.made.1.2,
       known.in_memory-table.ensures.exists, index-holds.exists, known.loop-index-test.is)
 
 pub lanes-moving-swizzle-add_lane-requires : goal.lanes-moving-swizzle-add_lane-requires-goal
 lanes-moving-swizzle-add_lane-requires known =
     let index-loop = known.loop-index.invariant in
     let index-holds = index-loop.holds in
-    grind_qf only (known.requires.made, known.in_memory-table.ensures.exists, index-holds.exists,
+    choose_grind_qf only (known.requires.made, known.in_memory-table.ensures.exists, index-holds.exists,
       known.look_up-value.ensures.exists, known.loop-index-test.is)
 
 pub lanes-moving-swizzle-loop-index-preserved : goal.lanes-moving-swizzle-loop-index-preserved-goal
@@ -569,9 +569,9 @@ lanes-moving-swizzle-loop-index-preserved known =
               index-holds.meaning known.look_up-value.ensures.meaning
               known.add_lane.ensures.meaning;
         exists =
-            grind_qf only (index-holds.exists, known.look_up-value.ensures.exists,
+            choose_grind_qf only (index-holds.exists, known.look_up-value.ensures.exists,
               known.add_lane.ensures.exists);
-        flows = search rules;
+        flows = choose_search rules;
       };
     })
 
@@ -629,5 +629,5 @@ pub lanes-moving-swizzle-returns-clause-exists :
 lanes-moving-swizzle-returns-clause-exists known =
     let index-loop = known.loop-index.invariant in
     let index-holds = index-loop.holds in
-    grind_qf only
+    choose_grind_qf only
       (known.in_memory-table.ensures.exists, index-holds.exists, known.construct.ensures.exists)

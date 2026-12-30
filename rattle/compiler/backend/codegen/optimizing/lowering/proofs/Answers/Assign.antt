@@ -50,7 +50,7 @@ assign-assign-returns known = elim known.after-match-rvalue.branch [
   | inr others ↦ elim others [
     | inl way ↦ rw way.in-Unary.is way.unary.ensures.value
     | inr (inl way) ↦ rw way.in-Binary.is way.binary.ensures.value
-    | inr (inr (inl way)) ↦ rw way.in-Cast.is (grind only way.cast.ensures.value)
+    | inr (inr (inl way)) ↦ rw way.in-Cast.is (choose_grind only way.cast.ensures.value)
     | inr (inr (inr (inl way))) ↦ bridge.but (way.rvalue-is 0) (
         simp (way.rvalue-is, way.rvalue-is_full-is)
           (rw way.in-RoundingCast.is
@@ -108,7 +108,7 @@ assign-assign-returns known = elim known.after-match-rvalue.branch [
           (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
               (inr way))))))))))))))) ↦
         elim way.match-rvalue.branch [
-          | inl way_2 ↦ grind usual
+          | inl way_2 ↦ choose_grind usual
           | inr way_2 ↦ bridge.but (way.rvalue-is 0) (
               simp (way.rvalue-is, way.rvalue-is_full-is)
                 (way.assign_word.ensures.value (is_one_action _ grind_qf), refl))
@@ -124,11 +124,11 @@ assign-assign_word-returns known = λ is_plain.
 
 pub assign-cast-returns-else-scalar : goal.assign-cast-returns-else-scalar-goal
 assign-cast-returns-else-scalar known =
-    bridge.but known.args.pass.new (simp known.end-pass (search bounds, refl))
+    bridge.but known.args.pass.new (simp known.end-pass (choose_search bounds, refl))
 
 pub assign-cast-returns-else-scalar-2 : goal.assign-cast-returns-else-scalar-2-goal
 assign-cast-returns-else-scalar-2 known =
-    bridge.but known.args.pass.new (simp known.end-pass (search bounds, refl))
+    bridge.but known.args.pass.new (simp known.end-pass (choose_search bounds, refl))
 
 pub assign-cast-returns-then-is_long-is_long : goal.assign-cast-returns-then-is_long-is_long-goal
 assign-cast-returns-then-is_long-is_long known = λ is_mode.
@@ -151,7 +151,7 @@ assign-cast-returns-in-Float known = λ _.
 
 pub assign-cast-returns-in-Bool : goal.assign-cast-returns-in-Bool-goal
 assign-cast-returns-in-Bool known =
-    bridge.but known.args.pass.new (simp known.end-pass (search bounds, refl))
+    bridge.but known.args.pass.new (simp known.end-pass (choose_search bounds, refl))
 
 pub assign-cast-returns : goal.assign-cast-returns-goal
 assign-cast-returns known = λ is_mode.
@@ -174,7 +174,7 @@ assign-cast_to_float-returns known = λ mode source target kind is_number short 
       (rw (value.0, value.2, is_number) at known.to_float-result.ensures.value)
 
 pub assign-cast_to_int-returns : goal.assign-cast_to_int-returns-goal
-assign-cast_to_int-returns known = search bounds
+assign-cast_to_int-returns known = choose_search bounds
 
 pub assign-copy-returns-then-is_general : goal.assign-copy-returns-then-is_general-goal
 assign-copy-returns-then-is_general known =
@@ -191,11 +191,11 @@ assign-copy-returns known =
 
 pub assign-copy_sign-returns-else-scalar_of : goal.assign-copy_sign-returns-else-scalar_of-goal
 assign-copy_sign-returns-else-scalar_of known =
-    rw known.end-pass (search declining.declines_statement)
+    rw known.end-pass (choose_search declining.declines_statement)
 
 pub assign-copy_sign-returns-else-scalar_of-2 : goal.assign-copy_sign-returns-else-scalar_of-2-goal
 assign-copy_sign-returns-else-scalar_of-2 known =
-    rw known.end-pass (search declining.declines_statement)
+    rw known.end-pass (choose_search declining.declines_statement)
 
 pub assign-copy_sign-returns : goal.assign-copy_sign-returns-goal
 assign-copy_sign-returns known = λ ty.
@@ -249,7 +249,7 @@ assign-long_unary-returns known = λ ty signed is_kind.
       (either_way _ known.long_unary-result.ensures.value known.long_unary-result.ensures.declined)
 
 pub assign-mul_add-returns-else-scalar : goal.assign-mul_add-returns-else-scalar-goal
-assign-mul_add-returns-else-scalar known = rw known.end-pass (search declining.declines_statement)
+assign-mul_add-returns-else-scalar known = rw known.end-pass (choose_search declining.declines_statement)
 
 pub assign-mul_add-returns : goal.assign-mul_add-returns-goal
 assign-mul_add-returns known = λ mode.
@@ -271,7 +271,7 @@ assign-size_of-returns known =
       (rw known.number.ensures.value at known.set_short.ensures.value)
 
 pub assign-unary-returns-else-scalar : goal.assign-unary-returns-else-scalar-goal
-assign-unary-returns-else-scalar known = rw known.end-pass (search declining.declines_statement)
+assign-unary-returns-else-scalar known = rw known.end-pass (choose_search declining.declines_statement)
 
 pub assign-unary-returns-in-Long : goal.assign-unary-returns-in-Long-goal
 assign-unary-returns-in-Long known =

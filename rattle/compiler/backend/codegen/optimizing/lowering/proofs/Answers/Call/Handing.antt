@@ -36,7 +36,7 @@ call-handing-all_suit-loop-passing-preserved known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let passing-item =
       loops.counted_item passing-loop passing-same passing-steps known.in-Some.field-0.now in
-    loops.counted_step passing-loop passing-steps (grind (usual, common_steps))
+    loops.counted_step passing-loop passing-steps (choose_grind (usual, common_steps))
 
 pub call-handing-pass_address-returns : goal.call-handing-pass_address-returns-goal
 call-handing-pass_address-returns known =
@@ -67,7 +67,7 @@ call-handing-pass_closed-loop-operands-init known = record {
         passes =
             passes_none _ _ known.new-arguments.ensures.lists known.new-arguments.ensures.words;
       });
-  exists = grind_qf;
+  exists = choose_grind_qf;
 }
 
 pub call-handing-pass_closed-pass_operand-requires-clause-suits :
@@ -89,7 +89,7 @@ call-handing-pass_closed-loop-operands-preserved known = record {
         passes_closed_more known.args.target passes known.passing_to-passing.ensures.value
           known.pass_operand.ensures.value);
   exists =
-      grind_qf only
+      choose_grind_qf only
         (rw (rw known.in-Some.is at known.next.ensures.value.lower) at
             known.loop-operands.invariant.exists,
           known.pass_operand.ensures.exists);
@@ -148,10 +148,10 @@ pub call-handing-pass_value-returns : goal.call-handing-pass_value-returns-goal
 call-handing-pass_value-returns known = elim known.match-passing.branch [
   | inl way ↦
       rw (way.in-Nothing.is, way.end-out, way.end-arguments)
-        (record { words = []; adds = search bounds; are_earlier = grind_qf; moves = search bounds })
-  | inr (inl way) ↦ search bounds
-  | inr (inr (inl way)) ↦ search bounds
-  | inr (inr (inr (inl way))) ↦ search bounds
+        (record { words = []; adds = search bounds; are_earlier = grind_qf; moves = choose_search bounds })
+  | inr (inl way) ↦ choose_search bounds
+  | inr (inr (inl way)) ↦ choose_search bounds
+  | inr (inr (inr (inl way))) ↦ choose_search bounds
   | inr (inr (inr (inr (inl way)))) ↦
       let one = way.pass_word-in-ManyWords.ensures.value in
       rw way.in-ManyWords.is (record {
@@ -160,7 +160,7 @@ call-handing-pass_value-returns known = elim known.match-passing.branch [
         are_earlier = one.are_earlier;
         moves = as_many_words way.in-ManyWords.field-0 one.words one.moves;
       })
-  | inr (inr (inr (inr (inr way)))) ↦ search bounds
+  | inr (inr (inr (inr (inr way)))) ↦ choose_search bounds
 ]
 
 pub call-handing-pass_float-returns : goal.call-handing-pass_float-returns-goal

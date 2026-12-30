@@ -62,7 +62,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new) where
         let here : position ≡ suc it.at = grind_qf only (opened, next) in
         rw here (grind_qf only is_it)
     | inr (inr (kind, next, _)) ↦
-        let here : (position ≡ suc it.at) ⊎ (position ≡ it.to) = grind_qf only (opened, next) in
+        let here : (position ≡ suc it.at) ⊎ (position ≡ it.to) = choose_grind_qf only (opened, next) in
         elim here [ inl one ↦ rw one kind | inr other ↦ rw other (grind_qf only it.is_ahead.1) ]
   ]
 

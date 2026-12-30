@@ -22,7 +22,7 @@ from std.Logic use inl, inr
 from std.Path use refl
 
 pub lanes-shifts-at_once-lanes_by-requires : goal.lanes-shifts-at_once-lanes_by-requires-goal
-lanes-shifts-at_once-lanes_by-requires known = grind_qf
+lanes-shifts-at_once-lanes_by-requires known = choose_grind_qf
 
 pub lanes-shifts-at_once-returns-clause-meaning :
     goal.lanes-shifts-at_once-returns-clause-meaning-goal
@@ -45,22 +45,22 @@ pub lanes-shifts-at_once-returns-clause-exists :
     goal.lanes-shifts-at_once-returns-clause-exists-goal
 lanes-shifts-at_once-returns-clause-exists known =
     rw known.end-l
-      (grind_qf only (known.requires.exist, known.requires.known, known.lanes_by.ensures.exists))
+      (choose_grind_qf only (known.requires.exist, known.requires.known, known.lanes_by.ensures.exists))
 
 pub lanes-shifts-shift-spread_number-requires : goal.lanes-shifts-shift-spread_number-requires-goal
-lanes-shifts-shift-spread_number-requires known = grind_qf
+lanes-shifts-shift-spread_number-requires known = choose_grind_qf
 
 pub lanes-shifts-shift-by_constant-requires-clause-exist :
     goal.lanes-shifts-shift-by_constant-requires-clause-exist-goal
-lanes-shifts-shift-by_constant-requires-clause-exist known = grind_qf
+lanes-shifts-shift-by_constant-requires-clause-exist known = choose_grind_qf
 
 pub lanes-shifts-shift-by_lanes-requires-clause-exist :
     goal.lanes-shifts-shift-by_lanes-requires-clause-exist-goal
-lanes-shifts-shift-by_lanes-requires-clause-exist known = grind_qf
+lanes-shifts-shift-by_lanes-requires-clause-exist known = choose_grind_qf
 
 pub lanes-shifts-shift-by_bits-requires-clause-exist :
     goal.lanes-shifts-shift-by_bits-requires-clause-exist-goal
-lanes-shifts-shift-by_bits-requires-clause-exist known = grind_qf
+lanes-shifts-shift-by_bits-requires-clause-exist known = choose_grind_qf
 
 pub lanes-shifts-shift-returns-clause-meaning : goal.lanes-shifts-shift-returns-clause-meaning-goal
 lanes-shifts-shift-returns-clause-meaning known = elim known.after-match-spread_number.branch [
@@ -72,11 +72,11 @@ lanes-shifts-shift-returns-clause-meaning known = elim known.after-match-spread_
               (shift, grind_qf only sized) (rw way.in-Some.is at known.spread_number.ensures.value)
               way.by_constant.ensures.meaning,
             refl))
-  | inr way ↦ elim way.if-width-ge4.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inr way ↦ elim way.if-width-ge4.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
 ]
 
 pub lanes-shifts-shift-returns-clause-exists : goal.lanes-shifts-shift-returns-clause-exists-goal
 lanes-shifts-shift-returns-clause-exists known = elim known.after-match-spread_number.branch [
   | inl way ↦ bridge.but (way.value-is 0) (simp way.value-is (way.by_constant.ensures.exists, refl))
-  | inr way ↦ elim way.if-width-ge4.branch [ inl way_2 ↦ search bounds | inr way_2 ↦ search bounds ]
+  | inr way ↦ elim way.if-width-ge4.branch [ inl way_2 ↦ choose_search bounds | inr way_2 ↦ choose_search bounds ]
 ]

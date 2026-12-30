@@ -130,7 +130,7 @@ value-copy_apart-returns known = elim known.if-len-gt0.branch [
   | inl way ↦
       copies_memory known.args.dst known.args.src known.args.len _ (λ never. absurd never)
         way.push.ensures.value.keeps.1 way.push.ensures.value
-  | inr way ↦ search bounds
+  | inr way ↦ choose_search bounds
 ]
 
 pub value-copy_memory-returns-then-is_same_place :
@@ -163,7 +163,7 @@ value-copy_memory-returns known = elim known.if-len-gt0.branch [
               ((simp known.apart.is at
                 (bridge.beside known.apart.result way.push.ensures.value)).0),
             refl))
-  | inr way ↦ search bounds
+  | inr way ↦ choose_search bounds
 ]
 
 pub value-fill-returns : goal.value-fill-returns-goal
@@ -186,7 +186,7 @@ value-fill_pieces-loop-index-init known = record {
   stays = grind_qf;
   holds = record {
     main = fills_none known.args.run known.args.parts.now known.args.out.old;
-    exists = grind_qf;
+    exists = choose_grind_qf;
   };
 }
 
@@ -205,7 +205,7 @@ value-fill_pieces-loop-index-preserved known =
                 (known.args.run.first + known.loop-index.index) known.piece.result
                 known.piece.ensures.found)
               known.piece.ensures.small index-holds.main known.fill.ensures.value);
-        exists = grind_qf;
+        exists = choose_grind_qf;
       };
     })
 
@@ -479,7 +479,7 @@ value-gather-loop-offset-preserved known =
                                   known.overlap-first.ensures.value)).0)
                               (omega only v11.if-count-gt0.is))
                     ]);
-                exists = grind_qf;
+                exists = choose_grind_qf;
               },
                 refl)))
 
@@ -575,7 +575,7 @@ value-read-returns known = elim known.after-match-source.branch [
                   byte_power known.args.value.size)
                 (bit_and-two-pow-sub-one _ _)),
           refl))
-  | inr (inr (inl way)) ↦ grind (usual, common_steps)
+  | inr (inr (inl way)) ↦ choose_grind (usual, common_steps)
   | inr (inr (inr way)) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (rw (from_source known.args.value _ way.in-Memory.is) (
@@ -597,7 +597,7 @@ value-read_long-returns-then-size-le8 known = bridge.but known.args.out.new (
                   at
                   ((simp known.end-out at
                     (bridge.beside known.args.out.new known.read-low.ensures.value)).0) in
-              grind_qf)
+              choose_grind_qf)
             known.if-size-le8.is),
         refl))
 
@@ -610,7 +610,7 @@ value-read_long-returns known =
               (is_sliced known.args.value _ _ _
                 (rw known.min.ensures.value at known.slice.ensures.value) grind_qf)
               at known.read-low.ensures.value in
-          grind_qf)
+          choose_grind_qf)
         known.read-high.result (omega only known.if-size-le8.is)
         (rw (is_sliced known.args.value _ _ _ known.slice-2.ensures.value grind_qf) at
           known.read-high.ensures.value))
@@ -637,7 +637,7 @@ value-read_memory-loop-done-preserved known = bridge.but known.done.result (
                 known.loop-done.invariant.main.1 (has_width known.widest-width.result, inside)
                 known.advance-address.ensures.anywhere.1 known.load-bytes.ensures.value
                 known.join.ensures.value);
-        exists = grind_qf;
+        exists = choose_grind_qf;
       },
         refl))
 
@@ -673,7 +673,7 @@ value-read_pieces-loop-index-preserved known =
                       found known.piece-piece.ensures.small first shared
                       known.overlap-first.ensures.value (omega only w.if-count-gt0.is))
             ]);
-        exists = grind_qf;
+        exists = choose_grind_qf;
       };
     })
 
@@ -748,7 +748,7 @@ value-write_by_words-loop-done-init known = record {
   main = λ checked earlier inside.
       starts_writing known.args.to known.args.value known.args.out.old checked.0 earlier inside _
         λ _ _ _ never. absurd omega;
-  exists = grind_qf;
+  exists = choose_grind_qf;
 }
 
 pub value-write_by_words-loop-done-preserved : goal.value-write_by_words-loop-done-preserved-goal
@@ -770,7 +770,7 @@ value-write_by_words-loop-done-preserved known = bridge.but known.done.result (
                 (known.loop-done.invariant.main checked earlier inside) fits
                 (rw slice at known.read-bytes.ensures.value) known.advance-address.ensures.anywhere
                 known.store.ensures.value);
-        exists = grind_qf;
+        exists = choose_grind_qf;
       },
         refl))
 

@@ -13,15 +13,15 @@ from std.Path use refl
 
 pub calls-lookups-plain_descriptor-symbol-code-requires :
     goal.calls-lookups-plain_descriptor-symbol-code-requires-goal
-calls-lookups-plain_descriptor-symbol-code-requires known = grind_qf
+calls-lookups-plain_descriptor-symbol-code-requires known = choose_grind_qf
 
 pub calls-lookups-plain_descriptor-entry-address-requires :
     goal.calls-lookups-plain_descriptor-entry-address-requires-goal
-calls-lookups-plain_descriptor-entry-address-requires known = search bounds
+calls-lookups-plain_descriptor-entry-address-requires known = choose_search bounds
 
 pub calls-lookups-plain_descriptor-pointer-requires :
     goal.calls-lookups-plain_descriptor-pointer-requires-goal
-calls-lookups-plain_descriptor-pointer-requires known = search bounds
+calls-lookups-plain_descriptor-pointer-requires known = choose_search bounds
 
 pub calls-lookups-plain_descriptor-returns-clause-meaning :
     goal.calls-lookups-plain_descriptor-returns-clause-meaning-goal
@@ -40,9 +40,9 @@ calls-lookups-plain_descriptor-returns-clause-meaning known = bridge.but known.a
 pub calls-lookups-plain_descriptor-returns-clause-exists :
     goal.calls-lookups-plain_descriptor-returns-clause-exists-goal
 calls-lookups-plain_descriptor-returns-clause-exists known = rw known.end-l (
-    grind_qf only (known.requires, known.symbol-code.ensures.exists,
+    choose_grind_qf only (known.requires, known.symbol-code.ensures.exists,
       known.entry-address.ensures.exists, known.pointer.ensures.exists))
 
 pub calls-lookups-plain_descriptor-returns-clause-flows :
     goal.calls-lookups-plain_descriptor-returns-clause-flows-goal
-calls-lookups-plain_descriptor-returns-clause-flows known = search bounds
+calls-lookups-plain_descriptor-returns-clause-flows known = choose_search bounds

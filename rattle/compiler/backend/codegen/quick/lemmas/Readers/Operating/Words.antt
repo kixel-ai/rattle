@@ -408,7 +408,7 @@ mod _ (ty : Syntax.IntTy) (sized : IsWordSized ty) where
   is_count : (b : ℤ) (f : ℕ → ℤ) → UnlessNone (IsCount b) (Mir.shift Syntax.strict ty b f)
   is_count (negsuc _) _ = tt
   is_count (pos n) f =
-      when_true (UnlessNone (IsCount (pos n))) tt (ltb n (width ty)) _ λ few. grind_qf only few
+      when_true (UnlessNone (IsCount (pos n))) tt (ltb n (width ty)) _ λ few. choose_grind_qf only few
 
   shift_count : (operator : BinaryOp) (a b : ℤ)
       → is_covered operator ≡ true

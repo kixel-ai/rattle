@@ -34,11 +34,11 @@ from std.Path use refl, subst⁻¹, sym, ◌∙◌
 
 pub from_code-values-address-word-pointer-requires-clause-exist :
     goal.from_code-values-address-word-pointer-requires-clause-exist-goal
-from_code-values-address-word-pointer-requires-clause-exist known = grind_qf
+from_code-values-address-word-pointer-requires-clause-exist known = choose_grind_qf
 
 pub from_code-values-address-word-pointer-requires-clause-inside :
     goal.from_code-values-address-word-pointer-requires-clause-inside-goal
-from_code-values-address-word-pointer-requires-clause-inside known = grind_qf
+from_code-values-address-word-pointer-requires-clause-inside known = choose_grind_qf
 
 pub from_code-values-address-address-requires : goal.from_code-values-address-address-requires-goal
 from_code-values-address-address-requires known =
@@ -59,7 +59,7 @@ from_code-values-address-returns-clause-meaning known = bridge.but known.args.r.
 pub from_code-values-address-returns-clause-exists :
     goal.from_code-values-address-returns-clause-exists-goal
 from_code-values-address-returns-clause-exists known = rw known.end-r (
-    grind_qf only (known.requires.exist, known.requires.inside, known.word-pointer.ensures.exists,
+    choose_grind_qf only (known.requires.exist, known.requires.inside, known.word-pointer.ensures.exists,
       known.address.ensures.exists))
 
 pub from_code-values-address-returns-clause-same :
@@ -80,7 +80,7 @@ from_code-values-computed-returns-clause-exists known =
         known.requires.inside.1)
 
 pub from_code-values-number-literal-requires : goal.from_code-values-number-literal-requires-goal
-from_code-values-number-literal-requires known = grind_qf
+from_code-values-number-literal-requires known = choose_grind_qf
 
 pub from_code-values-number-returns-then-not-eq-clause-meaning :
     goal.from_code-values-number-returns-then-not-eq-clause-meaning-goal
@@ -111,7 +111,7 @@ pub from_code-values-number-returns-then-not-eq-clause-exists :
     goal.from_code-values-number-returns-then-not-eq-clause-exists-goal
 from_code-values-number-returns-then-not-eq-clause-exists known = bridge.but known.args.s.new (
     simp (known.end-s, known.end-r)
-      (grind_qf only (known.requires.exist,
+      (choose_grind_qf only (known.requires.exist,
           (simp (known.end-s, known.end-r) at
             (bridge.beside known.args.s.new known.literal.ensures.exists)).0),
         refl))
@@ -124,7 +124,7 @@ from_code-values-number-returns-then-not-eq-clause-same known =
 
 pub from_code-values-number-literal-then-is_some-requires :
     goal.from_code-values-number-literal-then-is_some-requires-goal
-from_code-values-number-literal-then-is_some-requires known = grind_qf
+from_code-values-number-literal-then-is_some-requires known = choose_grind_qf
 
 pub from_code-values-number-returns-then-is_some-clause-meaning :
     goal.from_code-values-number-returns-then-is_some-clause-meaning-goal
@@ -142,7 +142,7 @@ pub from_code-values-number-returns-then-is_some-clause-exists :
     goal.from_code-values-number-returns-then-is_some-clause-exists-goal
 from_code-values-number-returns-then-is_some-clause-exists known = bridge.but known.args.s.new (
     simp (known.end-s, known.end-r)
-      (grind_qf only (known.requires.exist,
+      (choose_grind_qf only (known.requires.exist,
           (simp (known.end-s, known.end-r) at
             (bridge.beside known.args.s.new known.literal-then-is_some.ensures.exists)).0),
         refl))
@@ -173,7 +173,7 @@ pub from_code-values-number-returns-clause-exists :
 from_code-values-number-returns-clause-exists known = bridge.but known.args.s.new (
     simp (known.end-s, known.end-r)
       (rw known.at.ensures.value
-          (grind_qf only (known.requires.exist, rw known.if-not-eq.is at known.eq.ensures.value)),
+          (choose_grind_qf only (known.requires.exist, rw known.if-not-eq.is at known.eq.ensures.value)),
         refl))
 
 pub from_code-values-number-returns-clause-same :
@@ -195,7 +195,7 @@ from_code-values-shape-returns-clause-meaning known =
 pub from_code-values-shape-returns-clause-exists :
     goal.from_code-values-shape-returns-clause-exists-goal
 from_code-values-shape-returns-clause-exists known =
-    rw known.end-r (grind_qf only known.requires.exist)
+    rw known.end-r (choose_grind_qf only known.requires.exist)
 
 pub from_code-values-shape-returns-clause-same :
     goal.from_code-values-shape-returns-clause-same-goal
@@ -205,12 +205,12 @@ from_code-values-shape-returns-clause-same known = rw known.end-r (
 
 pub from_code-values-ty-type_of-requires-clause-named :
     goal.from_code-values-ty-type_of-requires-clause-named-goal
-from_code-values-ty-type_of-requires-clause-named known = grind_qf
+from_code-values-ty-type_of-requires-clause-named known = choose_grind_qf
 
 pub from_code-values-ty-returns-clause-exists : goal.from_code-values-ty-returns-clause-exists-goal
 from_code-values-ty-returns-clause-exists known =
     let (is_type, (looks, knows)) = known.type_of.ensures.exists in
-    (is_type, rw looks (grind_qf only (known.requires.exist, knows)), rw looks refl)
+    (is_type, rw looks (choose_grind_qf only (known.requires.exist, knows)), rw looks refl)
 
 pub from_code-values-ty-returns-clause-same : goal.from_code-values-ty-returns-clause-same-goal
 from_code-values-ty-returns-clause-same known =
@@ -218,19 +218,19 @@ from_code-values-ty-returns-clause-same known =
     let ((((reads, sizes), variables), same), _, _) =
       keeps_by_staying known.args.r.old known.args.s.old known.args.s.new known.requires.inside
         known.type_of.ensures.same in
-    rw looks ((((reads, grind_qf only sizes), variables), same), refl, refl)
+    rw looks ((((reads, choose_grind_qf only sizes), variables), same), refl, refl)
 
 pub from_code-values-value-computed-requires-clause-exist :
     goal.from_code-values-value-computed-requires-clause-exist-goal
-from_code-values-value-computed-requires-clause-exist known = grind_qf
+from_code-values-value-computed-requires-clause-exist known = choose_grind_qf
 
 pub from_code-values-value-constant-requires-clause-exist :
     goal.from_code-values-value-constant-requires-clause-exist-goal
-from_code-values-value-constant-requires-clause-exist known = grind_qf
+from_code-values-value-constant-requires-clause-exist known = choose_grind_qf
 
 pub from_code-values-value-constant-requires-clause-inside :
     goal.from_code-values-value-constant-requires-clause-inside-goal
-from_code-values-value-constant-requires-clause-inside known = grind_qf
+from_code-values-value-constant-requires-clause-inside known = choose_grind_qf
 
 pub from_code-values-value-returns-clause-reads :
     goal.from_code-values-value-returns-clause-reads-goal
@@ -238,18 +238,18 @@ from_code-values-value-returns-clause-reads known = elim known.if-operand-lt2147
   | inl way ↦
       rw (way.end-r, way.end-s, way.value-is)
         (way.computed.ensures.reads known.args.s.old (omega only way.if-operand-lt2147483648.is))
-  | inr way ↦ grind usual
+  | inr way ↦ choose_grind usual
 ]
 
 pub from_code-values-value-returns-clause-exists :
     goal.from_code-values-value-returns-clause-exists-goal
 from_code-values-value-returns-clause-exists known = elim known.if-operand-lt2147483648.branch [
   | inl way ↦
-      rw (way.end-r, way.value-is) ((grind_qf only known.requires.exist,
+      rw (way.end-r, way.value-is) ((choose_grind_qf only known.requires.exist,
             way.computed.ensures.exists),
           λ _ _. way.computed.ensures.is)
   | inr way ↦ rw way.value-is (
-      grind_qf only (known.requires.exist, known.requires.inside, way.if-operand-lt2147483648.is,
+      choose_grind_qf only (known.requires.exist, known.requires.inside, way.if-operand-lt2147483648.is,
         way.constant.ensures.exists))
 ]
 
@@ -259,22 +259,22 @@ from_code-values-value-returns-clause-same known = elim known.if-operand-lt21474
   | inl way ↦
       rw (way.end-r, way.end-s)
         (keeps_all known.args.r.old known.args.s.old known.requires.inside.0)
-  | inr way ↦ search bounds
+  | inr way ↦ choose_search bounds
 ]
 
 pub from_code-values-word-value-found-requires-clause-exist :
     goal.from_code-values-word-value-found-requires-clause-exist-goal
-from_code-values-word-value-found-requires-clause-exist known = grind_qf
+from_code-values-word-value-found-requires-clause-exist known = choose_grind_qf
 
 pub from_code-values-word-value-found-requires-clause-inside :
     goal.from_code-values-word-value-found-requires-clause-inside-goal
-from_code-values-word-value-found-requires-clause-inside known = grind_qf
+from_code-values-word-value-found-requires-clause-inside known = choose_grind_qf
 
 pub from_code-values-word-returns-clause-reads :
     goal.from_code-values-word-returns-clause-reads-goal
 from_code-values-word-returns-clause-reads known = elim known.if-is_word.branch [
   | inl way ↦ rw (known.end-r, way.r-l-is, way.value-is) known.value-found.ensures.reads
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub from_code-values-word-returns-clause-exists :
@@ -286,7 +286,7 @@ from_code-values-word-returns-clause-exists known = elim known.if-is_word.branch
         (goes_on, grind_qf only (exists, known.is_word.ensures.value, way.if-is_word.is))
   | inr way ↦
       rw (known.end-r, way.r-l-is, way.value-is)
-        (grind_qf only (known.requires.exist, known.requires.inside,
+        (choose_grind_qf only (known.requires.exist, known.requires.inside,
           known.value-found.ensures.exists, way.if-is_word.is, way.decline.ensures.declines,
           way.decline.ensures.any, way.at.ensures.value))
 ]

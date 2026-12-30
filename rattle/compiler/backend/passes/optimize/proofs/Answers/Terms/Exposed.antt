@@ -19,7 +19,7 @@ from std.Logic use inl, inr
 from std.Path use refl
 
 pub terms-exposed-add_instance-returns : goal.terms-exposed-add_instance-returns-goal
-terms-exposed-add_instance-returns known = grind (usual, common_steps)
+terms-exposed-add_instance-returns known = choose_grind (usual, common_steps)
 
 pub terms-exposed-add_members-methods-preserved :
     goal.terms-exposed-add_members-methods-preserved-goal
@@ -33,7 +33,7 @@ terms-exposed-add_members-methods-preserved known =
           let so_far = methods-holds in
           record {
             learns = λ w h. so_far.learns w (known.method.ensures.learns w h).0;
-            items = grind only (so_far.items, known.method.ensures.items);
+            items = choose_grind only (so_far.items, known.method.ensures.items);
             accepting = λ h. known.method.ensures.accepting (so_far.accepting h);
             witnesses = terms_stay _ _ _ known.method.ensures.items.1 so_far.witnesses;
             has =

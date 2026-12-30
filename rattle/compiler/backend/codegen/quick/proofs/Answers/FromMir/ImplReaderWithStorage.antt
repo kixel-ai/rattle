@@ -28,7 +28,7 @@ from std.Path use refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 pub from_mir-impl-Reader-with_storage-storage-start-requires :
     goal.from_mir-impl-Reader-with_storage-storage-start-requires-goal
 from_mir-impl-Reader-with_storage-storage-start-requires known =
-    (grind_qf only (known.requires.exist, known.ty.ensures.exists),
+    (choose_grind_qf only (known.requires.exist, known.ty.ensures.exists),
       (rw known.in-Some-may_own.is at known.may_own-align.ensures.value).is_aligned)
 
 pub from_mir-impl-Reader-with_storage-set-requires :
@@ -42,7 +42,7 @@ from_mir-impl-Reader-with_storage-set-requires known =
     let word = (rw known.in-Some-may_own.is at known.may_own-align.ensures.value).is_word in
     let exists =
       has_variable typed.l known.in-Some.field-0.variable home (word.0, omega only word.1) in
-    grind_qf only (exists, known.storage-start.ensures.exists)
+    choose_grind_qf only (exists, known.storage-start.ensures.exists)
 
 pub from_mir-impl-Reader-with_storage-returns : goal.from_mir-impl-Reader-with_storage-returns-goal
 from_mir-impl-Reader-with_storage-returns known =
@@ -71,7 +71,7 @@ from_mir-impl-Reader-with_storage-returns known =
         } in
             record {
               may_read = record {
-                exist = grind_qf only (held, home, known.storage-start.ensures.exists,
+                exist = choose_grind_qf only (held, home, known.storage-start.ensures.exists,
                     known.set.ensures.exists,
                     home_put _ _ (home_fits typed pointer known.in-Some.field-0 held.2 found) _
                       known.put.ensures.items);
@@ -108,7 +108,7 @@ from_mir-impl-Reader-with_storage-returns known =
                                     ReadsBody (begun known.borrow-put.new supported) middle body)
                                   is inner.meaning))
                               (got middle.homes pointer frees.is_found);
-                        exists = grind_qf only (held, later, inner.exists,
+                        exists = choose_grind_qf only (held, later, inner.exists,
                             known.storage-start.ensures.exists, known.set.ensures.exists,
                             home_put middle.homes (record own { storage = None })
                               (home_fits middle pointer own inner.exists.0.2 frees.is_found) pointer

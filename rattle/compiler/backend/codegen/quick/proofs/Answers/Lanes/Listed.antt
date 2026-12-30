@@ -30,7 +30,7 @@ from std.Logic use inl, inr
 from std.Path use refl, ◌∙◌, ◌≡◌
 
 pub lanes-listed-join-constant-scale-requires : goal.lanes-listed-join-constant-scale-requires-goal
-lanes-listed-join-constant-scale-requires known = grind_qf
+lanes-listed-join-constant-scale-requires known = choose_grind_qf
 
 pub lanes-listed-join-multiply-above-requires : goal.lanes-listed-join-multiply-above-requires-goal
 lanes-listed-join-multiply-above-requires known =
@@ -49,7 +49,7 @@ lanes-listed-join-alu-requires known =
 
 pub lanes-listed-join-joined-requires-clause-exist :
     goal.lanes-listed-join-joined-requires-clause-exist-goal
-lanes-listed-join-joined-requires-clause-exist known = grind_qf
+lanes-listed-join-joined-requires-clause-exist known = choose_grind_qf
 
 pub lanes-listed-join-returns-clause-meaning : goal.lanes-listed-join-returns-clause-meaning-goal
 lanes-listed-join-returns-clause-meaning known = elim known.after-match-work.branch [
@@ -111,22 +111,22 @@ lanes-listed-join-returns-clause-meaning known = elim known.after-match-work.bra
 
 pub lanes-listed-join-returns-clause-exists : goal.lanes-listed-join-returns-clause-exists-goal
 lanes-listed-join-returns-clause-exists known = elim known.after-match-work.branch [
-  | inl way ↦ grind usual
+  | inl way ↦ choose_grind usual
   | inr way ↦ bridge.but (way.value-is 0) (simp way.value-is (way.joined.ensures.exists.0, refl))
 ]
 
 pub lanes-listed-on_arguments-on_wholes-requires-clause-exist :
     goal.lanes-listed-on_arguments-on_wholes-requires-clause-exist-goal
-lanes-listed-on_arguments-on_wholes-requires-clause-exist known = grind_qf
+lanes-listed-on_arguments-on_wholes-requires-clause-exist known = choose_grind_qf
 
 pub lanes-listed-on_arguments-on_halves-requires-clause-exist :
     goal.lanes-listed-on_arguments-on_halves-requires-clause-exist-goal
-lanes-listed-on_arguments-on_halves-requires-clause-exist known = grind_qf
+lanes-listed-on_arguments-on_halves-requires-clause-exist known = choose_grind_qf
 
 pub lanes-listed-on_arguments-returns-clause-exists :
     goal.lanes-listed-on_arguments-returns-clause-exists-goal
 lanes-listed-on_arguments-returns-clause-exists known = elim known.if-len-operand_count.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ elim way.if-bytes.branch [
     | inl way_2 ↦ bridge.but known.len.result (
         simp (known.len.ensures.value, way.value-is, way_2.value-is)
@@ -139,23 +139,23 @@ lanes-listed-on_arguments-returns-clause-exists known = elim known.if-len-operan
 
 pub lanes-listed-on_halves-spread_halves-a-requires :
     goal.lanes-listed-on_halves-spread_halves-a-requires-goal
-lanes-listed-on_halves-spread_halves-a-requires known = grind_qf
+lanes-listed-on_halves-spread_halves-a-requires known = choose_grind_qf
 
 pub lanes-listed-on_halves-spread_halves-b-requires :
     goal.lanes-listed-on_halves-spread_halves-b-requires-goal
-lanes-listed-on_halves-spread_halves-b-requires known = grind_qf
+lanes-listed-on_halves-spread_halves-b-requires known = choose_grind_qf
 
 pub lanes-listed-on_halves-spread_halves-c-requires :
     goal.lanes-listed-on_halves-spread_halves-c-requires-goal
-lanes-listed-on_halves-spread_halves-c-requires known = grind_qf
+lanes-listed-on_halves-spread_halves-c-requires known = choose_grind_qf
 
 pub lanes-listed-on_halves-any_vector-low-requires-clause-exist :
     goal.lanes-listed-on_halves-any_vector-low-requires-clause-exist-goal
-lanes-listed-on_halves-any_vector-low-requires-clause-exist known = grind_qf
+lanes-listed-on_halves-any_vector-low-requires-clause-exist known = choose_grind_qf
 
 pub lanes-listed-on_halves-any_vector-high-requires-clause-exist :
     goal.lanes-listed-on_halves-any_vector-high-requires-clause-exist-goal
-lanes-listed-on_halves-any_vector-high-requires-clause-exist known = grind_qf
+lanes-listed-on_halves-any_vector-high-requires-clause-exist known = choose_grind_qf
 
 pub lanes-listed-on_halves-join-requires-clause-exist :
     goal.lanes-listed-on_halves-join-requires-clause-exist-goal
@@ -182,24 +182,24 @@ lanes-listed-on_halves-returns-clause-exists known =
     let low = known.any_vector-low.ensures.exists.0 in
     let high = known.any_vector-high.ensures.exists.0 in
     let made = known.join.ensures.exists in
-    ((grind_qf only (known.spread_halves-a.ensures.exists.0.0,
+    ((choose_grind_qf only (known.spread_halves-a.ensures.exists.0.0,
           known.spread_halves-b.ensures.exists.0.0, known.spread_halves-c.ensures.exists.0.0, low,
           high, made.0),
         has_no_arguments known.args.l.new (made.0.1 ∙ high.1 ∙ low.1 ∙ known.clear.ensures.value)),
       made.1)
 
 pub lanes-listed-on_wholes-spread-a-requires : goal.lanes-listed-on_wholes-spread-a-requires-goal
-lanes-listed-on_wholes-spread-a-requires known = grind_qf
+lanes-listed-on_wholes-spread-a-requires known = choose_grind_qf
 
 pub lanes-listed-on_wholes-spread-b-requires : goal.lanes-listed-on_wholes-spread-b-requires-goal
-lanes-listed-on_wholes-spread-b-requires known = grind_qf
+lanes-listed-on_wholes-spread-b-requires known = choose_grind_qf
 
 pub lanes-listed-on_wholes-spread-c-requires : goal.lanes-listed-on_wholes-spread-c-requires-goal
-lanes-listed-on_wholes-spread-c-requires known = grind_qf
+lanes-listed-on_wholes-spread-c-requires known = choose_grind_qf
 
 pub lanes-listed-on_wholes-any_vector-requires-clause-exist :
     goal.lanes-listed-on_wholes-any_vector-requires-clause-exist-goal
-lanes-listed-on_wholes-any_vector-requires-clause-exist known = grind_qf
+lanes-listed-on_wholes-any_vector-requires-clause-exist known = choose_grind_qf
 
 pub lanes-listed-on_wholes-returns-clause-meaning :
     goal.lanes-listed-on_wholes-returns-clause-meaning-goal
@@ -214,7 +214,7 @@ pub lanes-listed-on_wholes-returns-clause-exists :
     goal.lanes-listed-on_wholes-returns-clause-exists-goal
 lanes-listed-on_wholes-returns-clause-exists known =
     let made = known.any_vector.ensures.exists in
-    ((grind_qf only (known.spread-a.ensures.exists, known.spread-b.ensures.exists,
+    ((choose_grind_qf only (known.spread-a.ensures.exists, known.spread-b.ensures.exists,
           known.spread-c.ensures.exists, made),
         has_no_arguments known.args.l.new (made.0.1 ∙ known.clear.ensures.value)),
       made.1)
@@ -246,7 +246,7 @@ lanes-listed-spread-returns-clause-meaning known = elim known.if-index-len.branc
 ]
 
 pub lanes-listed-spread-returns-clause-exists : goal.lanes-listed-spread-returns-clause-exists-goal
-lanes-listed-spread-returns-clause-exists known = grind_qf
+lanes-listed-spread-returns-clause-exists known = choose_grind_qf
 
 pub lanes-listed-spread_halves-returns-then-index-len-clause-meaning :
     goal.lanes-listed-spread_halves-returns-then-index-len-clause-meaning-goal
@@ -261,7 +261,7 @@ lanes-listed-spread_halves-returns-then-index-len-clause-meaning known =
 
 pub lanes-listed-spread_halves-returns-then-index-len-clause-exists :
     goal.lanes-listed-spread_halves-returns-then-index-len-clause-exists-goal
-lanes-listed-spread_halves-returns-then-index-len-clause-exists known = grind_qf
+lanes-listed-spread_halves-returns-then-index-len-clause-exists known = choose_grind_qf
 
 pub lanes-listed-spread_halves-packed-low-requires :
     goal.lanes-listed-spread_halves-packed-low-requires-goal
@@ -329,6 +329,6 @@ pub lanes-listed-spread_halves-returns-clause-exists :
 lanes-listed-spread_halves-returns-clause-exists known = elim known.if-eq.branch [
   | inl way ↦ bridge.but known.len.result (
       simp (known.len.ensures.value, way.value-is)
-        (grind_qf only (way.packed-low.ensures.exists, way.packed.ensures.exists), refl))
-  | inr way ↦ grind_qf
+        (choose_grind_qf only (way.packed-low.ensures.exists, way.packed.ensures.exists), refl))
+  | inr way ↦ choose_grind_qf
 ]

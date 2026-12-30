@@ -51,7 +51,7 @@ is_saved : (used register : ℕ)
     → is_among (saved_in used) register ≡ true
 is_saved used register kept has =
     let which : (register ≡ 3) ⊎ (register ≡ 5) ⊎ (register ≡ 12) ⊎ (register ≡ 13) =
-      grind_qf only kept in
+      choose_grind_qf only kept in
     elim which [
       | inl same ↦ rw same (grind_qf only (rw same at has))
       | inr (inl same) ↦ rw same (grind_qf only (rw same at has))

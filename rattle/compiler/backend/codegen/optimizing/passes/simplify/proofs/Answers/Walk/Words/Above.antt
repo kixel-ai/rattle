@@ -58,7 +58,7 @@ walk-words-above-low_side-returns known = elim known.if-zeros-mask.branch [
                     (bridge.beside (way.value-is 0) way_2.if-zeros-mask-else-zeros-mask.is)).0)),
               refl))
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]
@@ -99,15 +99,15 @@ walk-words-above-shifted-returns known = elim known.after-match-def.branch [
             refl))
   | inr (inr way) ↦ elim way.match-def.branch [
     | inl way_2 ↦ elim way_2.match-op-in-Bin.branch [
-      | inl way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
-      | inr (inl way_3) ↦ first_of (grind_qf, grind usual, search bounds,
+      | inr (inl way_3) ↦ first_of (choose_grind_qf, grind usual, search bounds,
           grind (usual, common_steps), grind (usual, elements))
-      | inr (inr way_3) ↦ first_of (grind_qf, grind usual, search bounds,
+      | inr (inr way_3) ↦ first_of (choose_grind_qf, grind usual, search bounds,
           grind (usual, common_steps), grind (usual, elements))
     ]
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]
@@ -125,5 +125,5 @@ walk-words-above-unmasked-returns known = elim known.after-if-not-eq.branch [
           known.requires.1 (rw (known.in-And.is, known.in-Imm.is) at made)
           (bits_fit i.s a.from narrow)
           (sym way.low.ensures.value ∙ way.if-low-mask.is ∙ way.mask.ensures.value))
-  | inr way ↦ first_of (grind_qf, grind usual, grind (usual, common_steps))
+  | inr way ↦ first_of (choose_grind_qf, grind usual, grind (usual, common_steps))
 ]

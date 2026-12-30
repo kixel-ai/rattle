@@ -37,7 +37,7 @@ pub shared-receive-copy_parameters-loop-local-init :
 shared-receive-copy_parameters-loop-local-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = record { main = receives_nothing _ _; exists = grind_qf; hints = grind_qf };
+  holds = record { main = receives_nothing _ _; exists = choose_grind_qf; hints = grind_qf };
 }
 
 pub shared-receive-copy_parameters-loop-local-preserved :
@@ -52,7 +52,7 @@ shared-receive-copy_parameters-loop-local-preserved known =
         main =
             receives_more known.loop-local.local local-holds.main
               known.copy_parameter.ensures.value;
-        exists = grind_qf;
+        exists = choose_grind_qf;
         hints = grind_qf;
       };
     })

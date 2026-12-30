@@ -105,7 +105,7 @@ pub stages-widening-rotate_and_hoist-tidy_graph-requires :
     goal.stages-widening-rotate_and_hoist-tidy_graph-requires-goal
 stages-widening-rotate_and_hoist-tidy_graph-requires known =
     first_of
-      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub stages-widening-rotate_and_hoist-carry_loads-requires :
     goal.stages-widening-rotate_and_hoist-carry_loads-requires-goal
@@ -199,7 +199,7 @@ stages-widening-join_counters-returns known = elim known.if-join_twins.branch [
       (Stepped-then (Stepped-then known.join_twins.ensures.value.0 way.order_heads.ensures.value.0)
           way.number_values.ensures.value.0,
         way.number_values.ensures.value.1)
-  | inr way ↦ grind usual
+  | inr way ↦ choose_grind usual
 ]
 
 pub stages-widening-settle_counters-widen_counters-requires :
@@ -241,7 +241,7 @@ stages-widening-widen_and_lap-returns known =
 
 pub stages-widening-prepare_loops-version_loops-requires :
     goal.stages-widening-prepare_loops-version_loops-requires-goal
-stages-widening-prepare_loops-version_loops-requires known = (grind_qf, known.requires.1,
+stages-widening-prepare_loops-version_loops-requires known = (choose_grind_qf, known.requires.1,
     Analyzed-at known.borrow-sweep_inner-2.new known.sweep_inner.ensures.value.2 (
       Analyzed-same known.args.f.old known.borrow-sweep_inner-2.new known.args.s.old.analyses
         known.sweep_inner.ensures.value.3 known.requires.2))

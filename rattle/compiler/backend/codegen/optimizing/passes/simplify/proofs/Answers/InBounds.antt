@@ -22,7 +22,7 @@ walk-memory-chosen-load-define-value-requires known =
     let ok = known.place_with-other.ensures.value.ok in
     let yes = rw known.in_ok-yes.is at known.find-yes.ensures.value in
     let no = rw known.in_ok-no.is at known.find-no.ensures.value in
-    grind_qf (ok.found yes.0, ok.found no.0)
+    choose_grind_qf (ok.found yes.0, ok.found no.0)
 
 pub walk-memory-patched-prepared-two_words-both-requires :
     goal.walk-memory-patched-prepared-two_words-both-requires-goal
@@ -30,4 +30,4 @@ walk-memory-patched-prepared-two_words-both-requires known =
     let ok = known.requires.0 in
     let old = rw known.in_ok-old.is at known.in_lanes-old.ensures.value in
     let mate = rw known.in-Some.is at known.beside_word-mate.ensures.value in
-    grind_qf (ok.found old.0, ok.found mate.0.0)
+    choose_grind_qf (ok.found old.0, ok.found mate.0.0)

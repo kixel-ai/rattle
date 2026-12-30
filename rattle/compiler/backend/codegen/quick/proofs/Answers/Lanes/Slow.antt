@@ -30,18 +30,18 @@ from std.Path use refl, ◌≡◌
 
 pub lanes-slow-all_ones-returns-then-not-eq-clause-exists :
     goal.lanes-slow-all_ones-returns-then-not-eq-clause-exists-goal
-lanes-slow-all_ones-returns-then-not-eq-clause-exists known = grind_qf only (known.requires,
+lanes-slow-all_ones-returns-then-not-eq-clause-exists known = choose_grind_qf only (known.requires,
     known.eq.ensures.value, known.if-not-eq.is, known.decline.ensures.declines,
     known.decline.ensures.any, known.at.ensures.value)
 
 pub lanes-slow-all_ones-bits-ones-requires : goal.lanes-slow-all_ones-bits-ones-requires-goal
-lanes-slow-all_ones-bits-ones-requires known = grind_qf
+lanes-slow-all_ones-bits-ones-requires known = choose_grind_qf
 
 pub lanes-slow-all_ones-bits-zero-requires : goal.lanes-slow-all_ones-bits-zero-requires-goal
-lanes-slow-all_ones-bits-zero-requires known = grind_qf
+lanes-slow-all_ones-bits-zero-requires known = choose_grind_qf
 
 pub lanes-slow-all_ones-pick-requires : goal.lanes-slow-all_ones-pick-requires-goal
-lanes-slow-all_ones-pick-requires known = grind_qf only (known.requires, known.eq.ensures.value,
+lanes-slow-all_ones-pick-requires known = choose_grind_qf only (known.requires, known.eq.ensures.value,
     known.if-not-eq.is, known.width.ensures.value, known.mask.ensures.value,
     known.bits-ones.ensures.exists, known.bits-zero.ensures.exists)
 
@@ -57,7 +57,7 @@ lanes-slow-all_ones-returns-clause-meaning known =
 
 pub lanes-slow-all_ones-returns-clause-exists : goal.lanes-slow-all_ones-returns-clause-exists-goal
 lanes-slow-all_ones-returns-clause-exists known =
-    (grind_qf only (known.bits-ones.ensures.exists.0, known.bits-zero.ensures.exists.0,
+    (choose_grind_qf only (known.bits-ones.ensures.exists.0, known.bits-zero.ensures.exists.0,
         known.pick.ensures.exists.0),
       scalar_exists known.args.l.new known.pick.result known.pick.ensures.exists.1)
 
@@ -75,14 +75,14 @@ lanes-slow-argument-returns-clause-exists known = elim known.if-index-len.branch
 
 pub lanes-slow-compute-own_lane-first-requires :
     goal.lanes-slow-compute-own_lane-first-requires-goal
-lanes-slow-compute-own_lane-first-requires known = grind_qf
+lanes-slow-compute-own_lane-first-requires known = choose_grind_qf
 
 pub lanes-slow-compute-unary-requires : goal.lanes-slow-compute-unary-requires-goal
-lanes-slow-compute-unary-requires known = grind_qf
+lanes-slow-compute-unary-requires known = choose_grind_qf
 
 pub lanes-slow-compute-own_lane-second-requires :
     goal.lanes-slow-compute-own_lane-second-requires-goal
-lanes-slow-compute-own_lane-second-requires known = grind_qf
+lanes-slow-compute-own_lane-second-requires known = choose_grind_qf
 
 pub lanes-slow-compute-binary-requires : goal.lanes-slow-compute-binary-requires-goal
 lanes-slow-compute-binary-requires known = (known.own_lane-second.ensures.exists.0.0.0,
@@ -169,42 +169,42 @@ lanes-slow-compute-returns-clause-meaning known = elim known.match-recipe.branch
 
 pub lanes-slow-compute-returns-clause-exists : goal.lanes-slow-compute-returns-clause-exists-goal
 lanes-slow-compute-returns-clause-exists known = elim known.match-recipe.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr (inl way) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
-        ((grind_qf only (known.own_lane-first.ensures.exists.0, way.unary.ensures.exists.0),
+        ((choose_grind_qf only (known.own_lane-first.ensures.exists.0, way.unary.ensures.exists.0),
             way.unary.ensures.exists.1),
           refl))
   | inr (inr (inl way)) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
-        ((grind_qf only (known.own_lane-first.ensures.exists.0,
+        ((choose_grind_qf only (known.own_lane-first.ensures.exists.0,
               way.own_lane-second.ensures.exists.0, way.binary.ensures.exists.0),
             way.binary.ensures.exists.1),
           refl))
   | inr (inr (inr (inl way))) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
-        ((grind_qf only (known.own_lane-first.ensures.exists.0, way.convert.ensures.exists.0),
+        ((choose_grind_qf only (known.own_lane-first.ensures.exists.0, way.convert.ensures.exists.0),
             rw way.at.ensures.value (
               scalar_exists known.args.l.new (datum known.args.ty way.convert.result)
                 (way.convert.ensures.exists.1, known.requires.made.0.0, known.requires.made.0.1))),
           refl))
   | inr (inr (inr (inr (inl way)))) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
-        ((grind_qf only (known.own_lane-first.ensures.exists.0, way.truncate.ensures.exists.0),
+        ((choose_grind_qf only (known.own_lane-first.ensures.exists.0, way.truncate.ensures.exists.0),
             rw way.at-in-Truncates.ensures.value (
               scalar_exists known.args.l.new (datum known.args.ty way.truncate.result)
                 (way.truncate.ensures.exists.1, known.requires.made.0.0, known.requires.made.0.1))),
           refl))
   | inr (inr (inr (inr (inr (inl way))))) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
-        ((grind_qf only (known.own_lane-first.ensures.exists.0, way.saturate.ensures.exists.0),
+        ((choose_grind_qf only (known.own_lane-first.ensures.exists.0, way.saturate.ensures.exists.0),
             rw way.at-in-Saturates.ensures.value (
               scalar_exists known.args.l.new (datum known.args.ty way.saturate.result)
                 (way.saturate.ensures.exists.1, known.requires.made.0.0, known.requires.made.0.1))),
           refl))
   | inr (inr (inr (inr (inr (inr way))))) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
-        ((grind_qf only (known.own_lane-first.ensures.exists.0, way.reinterpret.ensures.exists.0),
+        ((choose_grind_qf only (known.own_lane-first.ensures.exists.0, way.reinterpret.ensures.exists.0),
             rw way.at-in-Reinterprets.ensures.value (
               scalar_exists known.args.l.new (datum known.args.ty way.reinterpret.result)
                 (way.reinterpret.ensures.exists.1, known.requires.made.0.0,
@@ -214,7 +214,7 @@ lanes-slow-compute-returns-clause-exists known = elim known.match-recipe.branch 
 
 pub lanes-slow-fold-at_once-requires-clause-exist :
     goal.lanes-slow-fold-at_once-requires-clause-exist-goal
-lanes-slow-fold-at_once-requires-clause-exist known = grind_qf
+lanes-slow-fold-at_once-requires-clause-exist known = choose_grind_qf
 
 pub lanes-slow-fold-returns-then-fits-clause-meaning :
     goal.lanes-slow-fold-returns-then-fits-clause-meaning-goal
@@ -226,7 +226,7 @@ pub lanes-slow-fold-returns-then-fits-clause-exists :
 lanes-slow-fold-returns-then-fits-clause-exists known = known.at_once.ensures.exists
 
 pub lanes-slow-fold-own_lane-total-requires : goal.lanes-slow-fold-own_lane-total-requires-goal
-lanes-slow-fold-own_lane-total-requires known = grind (usual, known.requires)
+lanes-slow-fold-own_lane-total-requires known = choose_grind (usual, known.requires)
 
 pub lanes-slow-fold-loop-index-init : goal.lanes-slow-fold-loop-index-init-goal
 lanes-slow-fold-loop-index-init known = record {
@@ -235,8 +235,8 @@ lanes-slow-fold-loop-index-init known = record {
   holds = record {
     meaning =
         folds_none _ known.args.operator _ known.args.b _ _ known.own_lane-total.ensures.meaning;
-    flows = search rules;
-    exists = grind_qf only known.own_lane-total.ensures.exists;
+    flows = choose_search rules;
+    exists = choose_grind_qf only known.own_lane-total.ensures.exists;
   };
 }
 
@@ -244,13 +244,13 @@ pub lanes-slow-fold-own_lane-next-requires : goal.lanes-slow-fold-own_lane-next-
 lanes-slow-fold-own_lane-next-requires known =
     let index-loop = known.loop-index.invariant in
     let index-holds = index-loop.holds in
-    grind_qf only (known.requires, index-holds.exists, known.loop-index-test.is)
+    choose_grind_qf only (known.requires, index-holds.exists, known.loop-index-test.is)
 
 pub lanes-slow-fold-binary-total-requires : goal.lanes-slow-fold-binary-total-requires-goal
 lanes-slow-fold-binary-total-requires known =
     let index-loop = known.loop-index.invariant in
     let index-holds = index-loop.holds in
-    grind_qf only (index-holds.exists, known.own_lane-next.ensures.exists)
+    choose_grind_qf only (index-holds.exists, known.own_lane-next.ensures.exists)
 
 pub lanes-slow-fold-loop-index-preserved : goal.lanes-slow-fold-loop-index-preserved-goal
 lanes-slow-fold-loop-index-preserved known =
@@ -263,8 +263,8 @@ lanes-slow-fold-loop-index-preserved known =
         meaning =
             folds_next _ _ _ _ _ _ _ _ _ _ _ known.loop-index-test.is index-holds.meaning
               known.own_lane-next.ensures.meaning known.binary-total.ensures.meaning;
-        flows = search rules;
-        exists = grind_qf only (index-holds.exists, known.own_lane-next.ensures.exists,
+        flows = choose_search rules;
+        exists = choose_grind_qf only (index-holds.exists, known.own_lane-next.ensures.exists,
             known.binary-total.ensures.exists);
       };
     })
@@ -293,18 +293,18 @@ lanes-slow-fold-returns-clause-exists known =
         (((simp known.end-l at (bridge.beside known.args.l.new index-holds)).0).exists, refl))
 
 pub lanes-slow-follow-flag-test-requires : goal.lanes-slow-follow-flag-test-requires-goal
-lanes-slow-follow-flag-test-requires known = grind_qf
+lanes-slow-follow-flag-test-requires known = choose_grind_qf
 
 pub lanes-slow-follow-lane-on_true-requires : goal.lanes-slow-follow-lane-on_true-requires-goal
 lanes-slow-follow-lane-on_true-requires known =
-    grind_qf only (known.requires.exist, known.requires.inside, known.flag-test.ensures.exists)
+    choose_grind_qf only (known.requires.exist, known.requires.inside, known.flag-test.ensures.exists)
 
 pub lanes-slow-follow-lane-on_false-requires : goal.lanes-slow-follow-lane-on_false-requires-goal
-lanes-slow-follow-lane-on_false-requires known = grind_qf only (known.requires.exist,
+lanes-slow-follow-lane-on_false-requires known = choose_grind_qf only (known.requires.exist,
     known.requires.inside, known.flag-test.ensures.exists, known.lane-on_true.ensures.exists)
 
 pub lanes-slow-follow-pick-requires : goal.lanes-slow-follow-pick-requires-goal
-lanes-slow-follow-pick-requires known = grind_qf only (known.flag-test.ensures.exists,
+lanes-slow-follow-pick-requires known = choose_grind_qf only (known.flag-test.ensures.exists,
     known.lane-on_true.ensures.exists, known.lane-on_false.ensures.exists)
 
 pub lanes-slow-follow-returns-clause-meaning : goal.lanes-slow-follow-returns-clause-meaning-goal
@@ -316,39 +316,39 @@ lanes-slow-follow-returns-clause-meaning known =
 
 pub lanes-slow-follow-returns-clause-exists : goal.lanes-slow-follow-returns-clause-exists-goal
 lanes-slow-follow-returns-clause-exists known =
-    (grind_qf only (known.flag-test.ensures.exists, known.lane-on_true.ensures.exists.0,
+    (choose_grind_qf only (known.flag-test.ensures.exists, known.lane-on_true.ensures.exists.0,
         known.lane-on_false.ensures.exists.0, known.pick.ensures.exists.0),
       scalar_exists known.args.l.new known.pick.result known.pick.ensures.exists.1)
 
 pub lanes-slow-in_lane-compute-requires-clause-exist :
     goal.lanes-slow-in_lane-compute-requires-clause-exist-goal
-lanes-slow-in_lane-compute-requires-clause-exist known = grind_qf
+lanes-slow-in_lane-compute-requires-clause-exist known = choose_grind_qf
 
 pub lanes-slow-in_lane-compute-answer-requires-clause-exist :
     goal.lanes-slow-in_lane-compute-answer-requires-clause-exist-goal
-lanes-slow-in_lane-compute-answer-requires-clause-exist known = grind_qf
+lanes-slow-in_lane-compute-answer-requires-clause-exist known = choose_grind_qf
 
 pub lanes-slow-in_lane-all_ones-requires : goal.lanes-slow-in_lane-all_ones-requires-goal
-lanes-slow-in_lane-all_ones-requires known = grind_qf
+lanes-slow-in_lane-all_ones-requires known = choose_grind_qf
 
 pub lanes-slow-in_lane-select-requires-clause-exist :
     goal.lanes-slow-in_lane-select-requires-clause-exist-goal
-lanes-slow-in_lane-select-requires-clause-exist known = grind_qf
+lanes-slow-in_lane-select-requires-clause-exist known = choose_grind_qf
 
 pub lanes-slow-in_lane-follow-requires-clause-exist :
     goal.lanes-slow-in_lane-follow-requires-clause-exist-goal
-lanes-slow-in_lane-follow-requires-clause-exist known = grind_qf
+lanes-slow-in_lane-follow-requires-clause-exist known = choose_grind_qf
 
 pub lanes-slow-in_lane-set-requires-clause-exist :
     goal.lanes-slow-in_lane-set-requires-clause-exist-goal
-lanes-slow-in_lane-set-requires-clause-exist known = grind_qf
+lanes-slow-in_lane-set-requires-clause-exist known = choose_grind_qf
 
 pub lanes-slow-in_lane-bits-requires : goal.lanes-slow-in_lane-bits-requires-goal
-lanes-slow-in_lane-bits-requires known = grind_qf
+lanes-slow-in_lane-bits-requires known = choose_grind_qf
 
 pub lanes-slow-in_lane-fuse-requires-clause-exist :
     goal.lanes-slow-in_lane-fuse-requires-clause-exist-goal
-lanes-slow-in_lane-fuse-requires-clause-exist known = grind_qf
+lanes-slow-in_lane-fuse-requires-clause-exist known = choose_grind_qf
 
 pub lanes-slow-in_lane-returns-clause-meaning : goal.lanes-slow-in_lane-returns-clause-meaning-goal
 lanes-slow-in_lane-returns-clause-meaning known = elim known.match-each.branch [
@@ -390,7 +390,7 @@ lanes-slow-in_lane-returns-clause-exists known = elim known.match-each.branch [
   | inl way ↦ rw way.value-is way.compute.ensures.exists
   | inr (inl way) ↦
       rw way.value-is
-        (grind_qf only (way.compute-answer.ensures.exists.0, way.all_ones.ensures.exists.0),
+        (choose_grind_qf only (way.compute-answer.ensures.exists.0, way.all_ones.ensures.exists.0),
           way.all_ones.ensures.exists.1)
   | inr (inr (inl way)) ↦ rw way.value-is way.select.ensures.exists
   | inr (inr (inr (inl way))) ↦ rw way.value-is way.follow.ensures.exists
@@ -402,28 +402,28 @@ lanes-slow-in_lane-returns-clause-exists known = elim known.match-each.branch [
 
 pub lanes-slow-run-build_short-requires-clause-exist :
     goal.lanes-slow-run-build_short-requires-clause-exist-goal
-lanes-slow-run-build_short-requires-clause-exist known = grind_qf
+lanes-slow-run-build_short-requires-clause-exist known = choose_grind_qf
 
 pub lanes-slow-run-shuffle-requires-clause-exist :
     goal.lanes-slow-run-shuffle-requires-clause-exist-goal
-lanes-slow-run-shuffle-requires-clause-exist known = grind_qf
+lanes-slow-run-shuffle-requires-clause-exist known = choose_grind_qf
 
 pub lanes-slow-run-swizzle-requires-clause-exist :
     goal.lanes-slow-run-swizzle-requires-clause-exist-goal
-lanes-slow-run-swizzle-requires-clause-exist known = grind_qf
+lanes-slow-run-swizzle-requires-clause-exist known = choose_grind_qf
 
 pub lanes-slow-run-fold-requires : goal.lanes-slow-run-fold-requires-goal
-lanes-slow-run-fold-requires known = grind_qf
+lanes-slow-run-fold-requires known = choose_grind_qf
 
 pub lanes-slow-run-get-requires : goal.lanes-slow-run-get-requires-goal
-lanes-slow-run-get-requires known = grind_qf
+lanes-slow-run-get-requires known = choose_grind_qf
 
 pub lanes-slow-run-signs-requires : goal.lanes-slow-run-signs-requires-goal
-lanes-slow-run-signs-requires known = grind_qf
+lanes-slow-run-signs-requires known = choose_grind_qf
 
 pub lanes-slow-run-returns-clause-meaning : goal.lanes-slow-run-returns-clause-meaning-goal
 lanes-slow-run-returns-clause-meaning known = elim known.match-task.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr (inl way) ↦ bridge.but (way.task-is 0) (
       simp (way.task-is, way.value-is, way.task-is_full-is)
         (rw way.in-Shuffles.is
@@ -461,7 +461,7 @@ lanes-slow-run-returns-clause-meaning known = elim known.match-task.branch [
               signs_of_one _ _ known.args.made.lane _ known.args.b known.args.c _
                 way.signs.ensures.meaning),
           refl))
-  | inr (inr (inr (inr (inr (inr way))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_grind_qf
 ]
 
 pub lanes-slow-run-returns-clause-exists : goal.lanes-slow-run-returns-clause-exists-goal
@@ -472,22 +472,22 @@ lanes-slow-run-returns-clause-exists known = elim known.match-task.branch [
   | inr (inr (inr (inl way))) ↦ rw way.value-is way.fold.ensures.exists
   | inr (inr (inr (inr (inl way)))) ↦ rw way.value-is way.get.ensures.exists
   | inr (inr (inr (inr (inr (inl way))))) ↦ rw way.value-is way.signs.ensures.exists
-  | inr (inr (inr (inr (inr (inr way))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_grind_qf
 ]
 
 pub lanes-slow-select-sign-test-requires : goal.lanes-slow-select-sign-test-requires-goal
-lanes-slow-select-sign-test-requires known = grind_qf
+lanes-slow-select-sign-test-requires known = choose_grind_qf
 
 pub lanes-slow-select-lane-on_true-requires : goal.lanes-slow-select-lane-on_true-requires-goal
 lanes-slow-select-lane-on_true-requires known =
-    grind_qf only (known.requires.exist, known.requires.inside, known.sign-test.ensures.exists)
+    choose_grind_qf only (known.requires.exist, known.requires.inside, known.sign-test.ensures.exists)
 
 pub lanes-slow-select-lane-on_false-requires : goal.lanes-slow-select-lane-on_false-requires-goal
-lanes-slow-select-lane-on_false-requires known = grind_qf only (known.requires.exist,
+lanes-slow-select-lane-on_false-requires known = choose_grind_qf only (known.requires.exist,
     known.requires.inside, known.sign-test.ensures.exists, known.lane-on_true.ensures.exists)
 
 pub lanes-slow-select-pick-requires : goal.lanes-slow-select-pick-requires-goal
-lanes-slow-select-pick-requires known = grind_qf only (known.sign-test.ensures.exists,
+lanes-slow-select-pick-requires known = choose_grind_qf only (known.sign-test.ensures.exists,
     known.lane-on_true.ensures.exists, known.lane-on_false.ensures.exists)
 
 pub lanes-slow-select-returns-clause-meaning : goal.lanes-slow-select-returns-clause-meaning-goal
@@ -499,28 +499,28 @@ lanes-slow-select-returns-clause-meaning known =
 
 pub lanes-slow-select-returns-clause-exists : goal.lanes-slow-select-returns-clause-exists-goal
 lanes-slow-select-returns-clause-exists known =
-    (grind_qf only (known.sign-test.ensures.exists, known.lane-on_true.ensures.exists.0,
+    (choose_grind_qf only (known.sign-test.ensures.exists, known.lane-on_true.ensures.exists.0,
         known.lane-on_false.ensures.exists.0, known.pick.ensures.exists.0),
       scalar_exists known.args.l.new known.pick.result known.pick.ensures.exists.1)
 
 pub lanes-slow-set-own_lane-place-requires : goal.lanes-slow-set-own_lane-place-requires-goal
-lanes-slow-set-own_lane-place-requires known = grind_qf
+lanes-slow-set-own_lane-place-requires known = choose_grind_qf
 
 pub lanes-slow-set-is_index-test-requires : goal.lanes-slow-set-is_index-test-requires-goal
 lanes-slow-set-is_index-test-requires known =
-    grind_qf only (known.requires.exist, known.requires.inside, known.own_lane-place.ensures.exists)
+    choose_grind_qf only (known.requires.exist, known.requires.inside, known.own_lane-place.ensures.exists)
 
 pub lanes-slow-set-lane-new-requires : goal.lanes-slow-set-lane-new-requires-goal
-lanes-slow-set-lane-new-requires known = grind_qf only (known.requires.exist, known.requires.inside,
+lanes-slow-set-lane-new-requires known = choose_grind_qf only (known.requires.exist, known.requires.inside,
     known.own_lane-place.ensures.exists, known.is_index-test.ensures.exists)
 
 pub lanes-slow-set-lane-old-requires : goal.lanes-slow-set-lane-old-requires-goal
-lanes-slow-set-lane-old-requires known = grind_qf only (known.requires.exist, known.requires.inside,
+lanes-slow-set-lane-old-requires known = choose_grind_qf only (known.requires.exist, known.requires.inside,
     known.own_lane-place.ensures.exists, known.is_index-test.ensures.exists,
     known.lane-new.ensures.exists)
 
 pub lanes-slow-set-pick-requires : goal.lanes-slow-set-pick-requires-goal
-lanes-slow-set-pick-requires known = grind_qf only (known.is_index-test.ensures.exists,
+lanes-slow-set-pick-requires known = choose_grind_qf only (known.is_index-test.ensures.exists,
     known.lane-new.ensures.exists, known.lane-old.ensures.exists)
 
 pub lanes-slow-set-returns-clause-meaning : goal.lanes-slow-set-returns-clause-meaning-goal
@@ -532,7 +532,7 @@ lanes-slow-set-returns-clause-meaning known =
 
 pub lanes-slow-set-returns-clause-exists : goal.lanes-slow-set-returns-clause-exists-goal
 lanes-slow-set-returns-clause-exists known =
-    (grind_qf only (known.own_lane-place.ensures.exists.0, known.is_index-test.ensures.exists,
+    (choose_grind_qf only (known.own_lane-place.ensures.exists.0, known.is_index-test.ensures.exists,
         known.lane-new.ensures.exists.0, known.lane-old.ensures.exists.0,
         known.pick.ensures.exists.0),
       scalar_exists known.args.l.new known.pick.result known.pick.ensures.exists.1)

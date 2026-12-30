@@ -55,7 +55,7 @@ pub is_float_place : (program : Program) (index : ℕ) (own : Place)
     → Suits program index own
     → (op_at program index).class ≡ 16
     → IsFloatPlace own × IsMoved 31 own
-is_float_place _ _ (Place.Register _) (_, holds) class = (grind_qf only (rw class at holds), tt)
+is_float_place _ _ (Place.Register _) (_, holds) class = (choose_grind_qf only (rw class at holds), tt)
 is_float_place _ _ (Place.Slot _) _ _ = (tt, tt)
 is_float_place _ _ (Place.Constant _) (_, _, _, small) class = absurd (omega only (small, class))
 is_float_place _ _ (Place.Frame _) (_, _, other) class = absurd (omega only (other, class))
@@ -91,12 +91,12 @@ mod _ (it : Setup) (written : Item) (word : Word) (home : ℕ × ℕ) (from : Pl
         spells = (rw moved (spells_cut _ word spells), assigned.fits);
         puts = λ apart.
             (record {
-              keeps = keeps_less _ assigned.keeps λ _ is. grind_qf only is;
+              keeps = keeps_less _ assigned.keeps λ _ is. choose_grind_qf only is;
               bytes = λ address.
                   let outside =
                     store_bytes_outside old.mem 8 (old.gpr 4 + home.1) assigned.word address in
                   let here = ap (λ (bytes : ℕ → ℕ). bytes address) assigned.in_slot in
-                  grind_qf only (outside, here);
+                  choose_grind_qf only (outside, here);
               in_register = λ is_there. elim real [
                 | inl missing ↦ absurd (is_there missing)
                 | inr (small, _) ↦ assigned.in_register (omega only small)
@@ -162,12 +162,12 @@ mod _ (it : Setup) (written : Item) (word : Word) (home : ℕ × ℕ) (from : Pl
                 rw (assigned.in_slot, goes)
                   (load_bytes-store_bytes old.mem 16 _ assigned.whole assigned.fits) in
             (record {
-              keeps = keeps_less _ assigned.keeps λ _ is. grind_qf only is;
+              keeps = keeps_less _ assigned.keeps λ _ is. choose_grind_qf only is;
               bytes = λ address.
                   let outside =
                     store_bytes_outside old.mem 16 (old.gpr 4 + home.1) assigned.whole address in
                   let here = ap (λ (bytes : ℕ → ℕ). bytes address) assigned.in_slot in
-                  grind_qf only (outside, here);
+                  choose_grind_qf only (outside, here);
               in_register = λ is_there.
                   xmm_word new home.0 (grind_qf only (real, is_there))
                   ∙ ap (λ whole. whole % 2 ^ 64) (in_register is_there);

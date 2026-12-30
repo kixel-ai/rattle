@@ -19,16 +19,16 @@ from std.Path use refl
 
 pub scalars-long-floats-cast-from_integer-requires-clause-exist :
     goal.scalars-long-floats-cast-from_integer-requires-clause-exist-goal
-scalars-long-floats-cast-from_integer-requires-clause-exist known = grind_qf
+scalars-long-floats-cast-from_integer-requires-clause-exist known = choose_grind_qf
 
 pub scalars-long-floats-cast-to_integer-requires-clause-exist :
     goal.scalars-long-floats-cast-to_integer-requires-clause-exist-goal
-scalars-long-floats-cast-to_integer-requires-clause-exist known = grind_qf
+scalars-long-floats-cast-to_integer-requires-clause-exist known = choose_grind_qf
 
 pub scalars-long-floats-cast-returns-clause-meaning :
     goal.scalars-long-floats-cast-returns-clause-meaning-goal
 scalars-long-floats-cast-returns-clause-meaning known = elim known.after-if-eq.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ elim way.after-if-is_float.branch [
     | inl way_2 ↦
         rw (way.value-is, way_2.value-is,
@@ -36,9 +36,9 @@ scalars-long-floats-cast-returns-clause-meaning known = elim known.after-if-eq.b
               (grind_qf only (way_2.eq-then-is_float.ensures.value, way_2.if-eq-then-is_float.is)))
           way_2.to_integer.ensures.meaning
     | inr way_2 ↦ elim way_2.not-then-is_float.branch [
-      | inl way_3 ↦ grind_qf
-      | inr (inl way_3) ↦ grind_qf
-      | inr (inr way_3) ↦ grind_qf
+      | inl way_3 ↦ choose_grind_qf
+      | inr (inl way_3) ↦ choose_grind_qf
+      | inr (inr way_3) ↦ choose_grind_qf
     ]
   ]
 ]
@@ -47,40 +47,40 @@ pub scalars-long-floats-cast-returns-clause-exists :
     goal.scalars-long-floats-cast-returns-clause-exists-goal
 scalars-long-floats-cast-returns-clause-exists known = elim known.after-if-eq.branch [
   | inl way ↦ rw way.value-is (
-      grind_qf only (known.requires, known.eq.ensures.value, way.if-eq.is,
+      choose_grind_qf only (known.requires, known.eq.ensures.value, way.if-eq.is,
         way.is_float.ensures.value, way.if-is_float.is, way.is_some.ensures.value,
         way.if-is_some.is, way.from_integer.ensures.exists))
   | inr way ↦ elim way.after-if-is_float.branch [
     | inl way_2 ↦
         rw (way.value-is, way_2.value-is)
-          (grind_qf only (known.requires, known.eq.ensures.value,
+          (choose_grind_qf only (known.requires, known.eq.ensures.value,
             way.is_float-else-eq.ensures.value, way_2.if-is_float-else-eq.is,
             way_2.eq-then-is_float.ensures.value, way_2.if-eq-then-is_float.is,
             way_2.is_some-then-eq.ensures.value, way_2.if-is_some-then-eq.is,
             way_2.to_integer.ensures.exists))
     | inr way_2 ↦ elim way_2.not-then-is_float.branch [
-      | inl way_3 ↦ grind usual
-      | inr (inl way_3) ↦ grind usual
-      | inr (inr way_3) ↦ grind usual
+      | inl way_3 ↦ choose_grind usual
+      | inr (inl way_3) ↦ choose_grind usual
+      | inr (inr way_3) ↦ choose_grind usual
     ]
   ]
 ]
 
 pub scalars-long-floats-from_integer-word-requires :
     goal.scalars-long-floats-from_integer-word-requires-goal
-scalars-long-floats-from_integer-word-requires known = grind_qf
+scalars-long-floats-from_integer-word-requires known = choose_grind_qf
 
 pub scalars-long-floats-from_integer-word-2-requires :
     goal.scalars-long-floats-from_integer-word-2-requires-goal
-scalars-long-floats-from_integer-word-2-requires known = grind_qf
+scalars-long-floats-from_integer-word-2-requires known = choose_grind_qf
 
 pub scalars-long-floats-from_integer-nearest-bits-requires :
     goal.scalars-long-floats-from_integer-nearest-bits-requires-goal
-scalars-long-floats-from_integer-nearest-bits-requires known = grind_qf
+scalars-long-floats-from_integer-nearest-bits-requires known = choose_grind_qf
 
 pub scalars-long-floats-from_integer-to_float-requires :
     goal.scalars-long-floats-from_integer-to_float-requires-goal
-scalars-long-floats-from_integer-to_float-requires known = grind_qf
+scalars-long-floats-from_integer-to_float-requires known = choose_grind_qf
 
 pub scalars-long-floats-from_integer-returns-clause-meaning :
     goal.scalars-long-floats-from_integer-returns-clause-meaning-goal
@@ -114,21 +114,21 @@ scalars-long-floats-from_integer-returns-clause-exists known =
     let (_, is_type, floats, _) = known.requires.given in
     let made = known.to_float.ensures.exists in
     rw (known.end-l, known.at.ensures.value)
-      (grind_qf only (known.requires.exist.0, known.nearest-bits.ensures.exists, made),
+      (choose_grind_qf only (known.requires.exist.0, known.nearest-bits.ensures.exists, made),
         (grind_qf only (floats, made.1), is_type))
 
 pub scalars-long-floats-to_integer-to_word-bits-requires :
     goal.scalars-long-floats-to_integer-to_word-bits-requires-goal
-scalars-long-floats-to_integer-to_word-bits-requires known = grind_qf
+scalars-long-floats-to_integer-to_word-bits-requires known = choose_grind_qf
 
 pub scalars-long-floats-to_integer-clamped-low-requires :
     goal.scalars-long-floats-to_integer-clamped-low-requires-goal
 scalars-long-floats-to_integer-clamped-low-requires known =
-    grind_qf only known.to_word-bits.ensures.exists
+    choose_grind_qf only known.to_word-bits.ensures.exists
 
 pub scalars-long-floats-to_integer-paired-requires :
     goal.scalars-long-floats-to_integer-paired-requires-goal
-scalars-long-floats-to_integer-paired-requires known = search bounds
+scalars-long-floats-to_integer-paired-requires known = choose_search bounds
 
 pub scalars-long-floats-to_integer-returns-clause-meaning :
     goal.scalars-long-floats-to_integer-returns-clause-meaning-goal
@@ -144,4 +144,4 @@ scalars-long-floats-to_integer-returns-clause-meaning known =
 
 pub scalars-long-floats-to_integer-returns-clause-exists :
     goal.scalars-long-floats-to_integer-returns-clause-exists-goal
-scalars-long-floats-to_integer-returns-clause-exists known = search bounds
+scalars-long-floats-to_integer-returns-clause-exists known = choose_search bounds

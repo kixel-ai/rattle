@@ -33,15 +33,15 @@ same_place _ _ (base, index, scale, offset) =
 
 pub data-memory-store_bytes-address-from-requires :
     goal.data-memory-store_bytes-address-from-requires-goal
-data-memory-store_bytes-address-from-requires known = grind_qf
+data-memory-store_bytes-address-from-requires known = choose_grind_qf
 
 pub data-memory-store_bytes-pointer-to-requires :
     goal.data-memory-store_bytes-pointer-to-requires-goal
-data-memory-store_bytes-pointer-to-requires known = search bounds
+data-memory-store_bytes-pointer-to-requires known = choose_search bounds
 
 pub data-memory-store_bytes-constant-count-requires :
     goal.data-memory-store_bytes-constant-count-requires-goal
-data-memory-store_bytes-constant-count-requires known = search bounds
+data-memory-store_bytes-constant-count-requires known = choose_search bounds
 
 pub data-memory-store_bytes-copy-requires : goal.data-memory-store_bytes-copy-requires-goal
 data-memory-store_bytes-copy-requires known =
@@ -49,7 +49,7 @@ data-memory-store_bytes-copy-requires known =
     let form =
       memory_by_tag known.args.value.ty.form
         (grind_qf only (rw known.if-eq.is at known.eq.ensures.value)) in
-    grind_qf only (held, rw form at there.0.0, placed.1, known.pointer-to.ensures.exists,
+    choose_grind_qf only (held, rw form at there.0.0, placed.1, known.pointer-to.ensures.exists,
       known.constant-count.ensures.exists)
 
 pub data-memory-store_bytes-returns-then-eq-clause-stores :
@@ -147,9 +147,9 @@ data-memory-store_bytes-returns-then-eq-clause-objects known = elim known.if-not
 pub data-memory-store_bytes-returns-then-eq-clause-exists :
     goal.data-memory-store_bytes-returns-then-eq-clause-exists-goal
 data-memory-store_bytes-returns-then-eq-clause-exists known = elim known.if-not-eq.branch [
-  | inl way ↦ search bounds
+  | inl way ↦ choose_search bounds
   | inr way ↦ rw way.end-l (
-      grind_qf only (known.requires, known.eq.ensures.value, known.if-eq.is,
+      choose_grind_qf only (known.requires, known.eq.ensures.value, known.if-eq.is,
         known.address-from.ensures.exists, known.eq-then-eq.ensures.value, way.if-not-eq.is))
 ]
 
@@ -168,8 +168,8 @@ data-memory-store_bytes-store_words-requires known =
 
 pub data-memory-store_bytes-returns-clause-exists :
     goal.data-memory-store_bytes-returns-clause-exists-goal
-data-memory-store_bytes-returns-clause-exists known = search bounds
+data-memory-store_bytes-returns-clause-exists known = choose_search bounds
 
 pub data-memory-store_bytes-returns-clause-stores :
     goal.data-memory-store_bytes-returns-clause-stores-goal
-data-memory-store_bytes-returns-clause-stores known = grind usual
+data-memory-store_bytes-returns-clause-stores known = choose_grind usual

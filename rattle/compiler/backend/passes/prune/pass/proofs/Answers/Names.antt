@@ -76,7 +76,7 @@ names-add_body-loop-statement-preserved known = λ last rest. known.loop-stateme
 pub names-add_callee-returns : goal.names-add_callee-returns-goal
 names-add_callee-returns known = elim known.after-match-callee.branch [
   | inl way ↦ rw way.in-Function.is (pushes way.push.ensures.value)
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub names-add_constant-loop-part-init :
@@ -93,7 +93,7 @@ names-add_constant-loop-part-preserved known = elim known.after-match-part.branc
             rw (rw known.in-Some.is at known.next.ensures.value.lower, way.in-Function.is)
               (adds_both (pushes way.push.ensures.value) rest)),
           refl))
-  | inr way ↦ grind usual
+  | inr way ↦ choose_grind usual
 ]
 
 pub names-add_declaration-returns : goal.names-add_declaration-returns-goal
@@ -114,7 +114,7 @@ names-add_declaration-returns known = elim known.match-declaration.branch [
             adds_as (of_static way.in-Static.field-0)
               (adds_both way.add_terms-in-Static.ensures.value way.add_constant.ensures.value)),
           refl))
-  | inr (inr (inr way)) ↦ search bounds
+  | inr (inr (inr way)) ↦ choose_search bounds
 ]
 
 pub names-add_entries-returns : goal.names-add_entries-returns-goal
@@ -126,8 +126,8 @@ names-add_entries-returns known = elim known.after-if-label_count-gt0.branch [
           ((rw way.if-starts_at_first_label.is at way.starts_at_first_label.ensures.value) refl))
         (rw way.clone-then-starts_at_first_label.ensures.value at way.add_body.ensures.value)
   | inr way ↦ elim way.not-then-label_count-gt0.branch [
-    | inl way_2 ↦ grind_qf
-    | inr way_2 ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
 ]
 
@@ -146,8 +146,8 @@ names-add_from_each_label-loop-label-preserved known =
 
 pub names-add_from_label-returns : goal.names-add_from_label-returns-goal
 names-add_from_label-returns known = elim known.if-is_found.branch [
-  | inl way ↦ grind usual
-  | inr way ↦ grind usual
+  | inl way ↦ choose_grind usual
+  | inr way ↦ choose_grind usual
 ]
 
 pub names-add_function-returns : goal.names-add_function-returns-goal
@@ -194,7 +194,7 @@ names_nothing _ _ _ _ = refl
 
 pub names-add_rvalue-returns : goal.names-add_rvalue-returns-goal
 names-add_rvalue-returns known = elim known.match-rvalue.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr (inl way) ↦ bridge.but (way.rvalue-is 0) (
       simp (way.rvalue-is, way.rvalue-is_full-is)
         (rw way.in-CFunctionPointer.is (pushes way.push.ensures.value), refl))

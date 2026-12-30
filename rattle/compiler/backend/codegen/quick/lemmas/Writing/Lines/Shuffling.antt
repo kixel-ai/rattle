@@ -168,7 +168,7 @@ are_few (first ∷ moves) list (alone, apart) among =
 
 is_in_or_not : (it : ℕ) (list : List ℕ) → IsIn it list ⊎ ¬ IsIn it list
 is_in_or_not _ [] = inr λ never. never
-is_in_or_not it (first ∷ rest) = let later = is_in_or_not it rest in grind_qf only later
+is_in_or_not it (first ∷ rest) = let later = is_in_or_not it rest in choose_grind_qf only later
 
 same_length : (moves : Moves) → length (sources moves) ≡ length moves
 same_length [] = refl
@@ -182,7 +182,7 @@ is_below : (count it : ℕ) → (length (below count) ≡ count) × (it < count 
 unfolding below
 is_below zero _ = (refl, λ never. absurd (omega only never))
 is_below (suc count) it =
-    let (as_long, has) = is_below count it in (ap suc as_long, λ small. grind_qf only (has, small))
+    let (as_long, has) = is_below count it in (ap suc as_long, λ small. choose_grind_qf only (has, small))
 
 pub are_not_many : {moves : Moves} → AreSound moves → length moves ≤ 32
 are_not_many {moves} sound = rw (is_below 32 0).0 at (
@@ -251,7 +251,7 @@ with_bit needed own register =
     let either = bit_value-bit_or needed (2 ^ own) register in
     let same : register ≡ own → bit_value (2 ^ own) register ≡ 1 =
       λ is. rw is (bit_value-two-pow_same own) in
-    grind_qf only (either, same, bit_value-two-pow_other own register, bit_value-lt needed register)
+    choose_grind_qf only (either, same, bit_value-two-pow_other own register, bit_value-lt needed register)
 
 mod _ {needed : ℕ} {moves : Moves} (known : AreNeeded needed moves) (to : ℕ) where
   more_sources : (from : Place) → AreAmong (sources moves) (sources (moves ++ [ (to, from) ]))
@@ -395,7 +395,7 @@ mod _ (front back : Moves) (to : ℕ) (from : Place)
       → word_at new other ≡ word_at old other
   others_stay {old} {new} target (Place.Register own) free is_in (spares, has) =
       let small = (sound.each target _ (was_there _ is_in)).0.1 in
-      let cases : (own ≡ to) ⊎ ¬ (own ≡ to) = grind_qf only in
+      let cases : (own ≡ to) ⊎ ¬ (own ≡ to) = choose_grind_qf only in
       elim cases [
         | inr differs ↦ spares.0.registers own small (grind_qf only differs)
         | inl same ↦ elim free [
@@ -551,7 +551,7 @@ mod _ (first second : ℕ) where
       → CanMove first (Place.Register second)
       → CanMove to from
       → CanMove to (swapped first second from)
-  can_still_move _ (Place.Register _) alike can = grind_qf only (alike, can)
+  can_still_move _ (Place.Register _) alike can = choose_grind_qf only (alike, can)
   can_still_move _ _ _ can = can
 
   is_still_moved :
@@ -586,7 +586,7 @@ mod _ (first second : ℕ) where
         let cases : (own ≡ first)
             ⊎ (¬ (own ≡ first) × (own ≡ second))
             ⊎ (¬ (own ≡ first) × ¬ (own ≡ second)) =
-          grind_qf only in
+          choose_grind_qf only in
         (λ _. tt,
           elim cases [
             | inl same ↦ rw (eqb_of_eq own first same, same) one
@@ -669,7 +669,7 @@ mod _ {moves : Moves} (sound : AreSound moves) (cycles : AreCycles moves) (to fr
           let swapped_to : Place.Register to ≡ swapped to 31 it.1 = ap (λ move. move.1) same in
           let is_last : own ≡ 31 = grind_qf only (rw is_register at swapped_to, apart) in
           unread it.0 (rw (← is_last, ← is_register) found) in
-      (renames to 31 moves sound (grind_qf only (small, is_float))
+      (renames to 31 moves sound (choose_grind_qf only (small, is_float))
           (λ _. elim [
             | inl same ↦ inr (rw same (is_target to _ moves is_in))
             | inr (inl same) ↦ inl same

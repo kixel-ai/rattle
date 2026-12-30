@@ -93,7 +93,7 @@ statement-lower_body-walk-preserved known = elim known.after-match-next.branch [
                       (rw ((rw way.in-Some.is at known.next.ensures).steps, ← same) at
                         known.walk.invariant.main)
                       (rw way.rest.ensures.value at way.lower_statement-next.ensures.value));
-              exists = grind_qf only (known.walk.invariant.exists,
+              exists = choose_grind_qf only (known.walk.invariant.exists,
                   way.lower_statement-next.ensures.exists.0.0,
                   way.lower_statement-next.ensures.exists.1, way.go_on.ensures.exists);
               waits =
@@ -148,7 +148,7 @@ statement-lower_body-walk-preserved known = elim known.after-match-next.branch [
                             known.walk.shared
                             (rw (rw way.in-None.is at known.next.ensures).steps.0 at
                               known.walk.invariant.main)))));
-              exists = grind_qf only (known.walk.invariant.exists, way.resume-next.ensures.exists.0,
+              exists = choose_grind_qf only (known.walk.invariant.exists, way.resume-next.ensures.exists.0,
                   way.go_on-in-Some.ensures.exists, way.forget.ensures.exists);
               waits = still_wait freed way.borrow-forget.new to.open _ way.forget.ensures.exists (
                   all_wait way.borrow-resume-in-Some.new _ from to left.depth way.resume-next.result

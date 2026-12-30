@@ -96,7 +96,7 @@ walk-rewrite_other-computed-result-requires known =
         table = refl;
         roles = refl;
       })
-      rn (first_of (grind_qf, grind usual)) out_is facts.0 facts.1 known.requires.5
+      rn (first_of (choose_grind_qf, grind usual)) out_is facts.0 facts.1 known.requires.5
 
 pub walk-rewrite_other-returns : goal.walk-rewrite_other-returns-goal
 walk-rewrite_other-returns known = elim known.match-read.branch [
@@ -432,7 +432,7 @@ walk-rewrite_other-returns known = elim known.match-read.branch [
             table = refl;
             roles = refl;
           })
-          rn (first_of (grind_qf, grind usual)) out_is known.requires.1 comp.1 comp.2 bd.0 bd.1
+          rn (first_of (choose_grind_qf, grind usual)) out_is known.requires.1 comp.1 comp.2 bd.0 bd.1
     | inr way_2 ↦
         let read₁ = known.with_reads_renamed-read.result in
         let wb = way.written_by.ensures.value in
@@ -440,7 +440,7 @@ walk-rewrite_other-returns known = elim known.match-read.branch [
           simp way_2.end-w
             (absurd (
                 IsWritten-one known.args.w.old.f.now read₁ way.written_by.result
-                  (first_of (grind_qf, grind usual)) (first_of (grind_qf, grind usual))
+                  (first_of (choose_grind_qf, grind usual)) (first_of (choose_grind_qf, grind usual))
                   (wb.0 known.args.w.old.f.now)),
               refl))
   ]

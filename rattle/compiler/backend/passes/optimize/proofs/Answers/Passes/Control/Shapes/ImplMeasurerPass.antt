@@ -13,11 +13,11 @@ pub passes-control-shapes-impl-Measurer-pass-reads_decided-requires :
     goal.passes-control-shapes-impl-Measurer-pass-reads_decided-requires-goal
 passes-control-shapes-impl-Measurer-pass-reads_decided-requires known =
     elim known.after-match-rvalue.branch [
-      | inl way ↦ grind_qf
+      | inl way ↦ choose_grind_qf
       | inr way ↦ elim way.not-in-Operand.branch [
         | inl way_2 ↦
             rw way.self-is
-              (grind only (known.requires, (known).after-match-rvalue.branch, elements))
-        | inr way_2 ↦ grind_qf
+              (choose_grind only (known.requires, (known).after-match-rvalue.branch, elements))
+        | inr way_2 ↦ choose_grind_qf
       ]
     ]

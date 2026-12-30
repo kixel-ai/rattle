@@ -32,11 +32,11 @@ passes-control-impl-Control-b-resume-returns known = elim known.match-frame.bran
                     scoped = it.scoped;
                   }),
               refl))
-    | inr way_2 ↦ grind usual
+    | inr way_2 ↦ choose_grind usual
   ]
-  | inr (inl way) ↦ grind usual
-  | inr (inr (inl way)) ↦ grind usual
-  | inr (inr (inr (inl way))) ↦ grind usual
+  | inr (inl way) ↦ choose_grind usual
+  | inr (inr (inl way)) ↦ choose_grind usual
+  | inr (inr (inr (inl way))) ↦ choose_grind usual
   | inr (inr (inr (inr way))) ↦
       let whole =
         AfterArm (known.args.self.old, known.args.out.old) way.deref_mut-split.result.old

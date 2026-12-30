@@ -57,7 +57,7 @@ generated-prove_all-loop-round-preserved known =
 
 pub generated-ranged-proved-requires : goal.generated-ranged-proved-requires-goal
 generated-ranged-proved-requires known =
-    let function-same : known.into_iter.result ≡ known.args.functions.now = grind_qf in
+    let function-same : known.into_iter.result ≡ known.args.functions.now = choose_grind_qf in
     let function-loop = known.loop-function.invariant in
     let function-steps : known.loop-function.function-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -65,7 +65,7 @@ generated-ranged-proved-requires known =
     let function-test = loops.counted_inside function-loop function-same function-steps in
     let function-item =
       loops.counted_item function-loop function-same function-steps known.in-Some.field-0.now in
-    grind usual
+    choose_grind usual
 
 pub generated-ranged-loop-function-preserved : goal.generated-ranged-loop-function-preserved-goal
 generated-ranged-loop-function-preserved known =

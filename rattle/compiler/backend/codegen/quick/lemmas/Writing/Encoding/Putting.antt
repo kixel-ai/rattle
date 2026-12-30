@@ -89,7 +89,7 @@ pub signed_bits : (word : ℕ) → of_ℤ w32 (signed word) ≡ word % 2 ^ 32
 signed_bits word = grind_qf only
 
 pub memory_is_real : (it : Operand) → IsMemory it → RealMem (mem_of it)
-memory_is_real it is_memory = grind_qf only (is_memory, signed_fits it.offset)
+memory_is_real it is_memory = choose_grind_qf only (is_memory, signed_fits it.offset)
 
 pub is_memory_operand : (it : Operand) → IsMemory it → rm_of it ≡ Rm.Mem (mem_of it)
 is_memory_operand _ is_memory = grind_qf only is_memory
@@ -115,7 +115,7 @@ mod _ {old new : Encoder} where
     jumps = puts.jumps;
     grows = rw (puts.items, length-append) (omega only has_bytes);
     enters_none = λ label found.
-        let same : line ≡ entry label = grind_qf only found in
+        let same : line ≡ entry label = choose_grind_qf only found in
         cc only (rw same at spelling.is_alone);
     wrote = λ _ _ earlier.
         rw (puts.items, puts.jumps, puts.references) (a_line line bytes earlier has_bytes spelling);
@@ -131,7 +131,7 @@ mod _ {old new : Encoder} where
     jumps = refers.jumps ∙ puts.jumps;
     grows = rw (refers.items, puts.items) (simp length-append (omega only));
     enters_none = λ label found.
-        let same : line ≡ entry label = grind_qf only found in cc only (rw same at names);
+        let same : line ≡ entry label = choose_grind_qf only found in cc only (rw same at names);
     wrote = λ _ _ earlier.
         rw (refers.items, refers.references, refers.jumps, puts.items, puts.jumps, puts.references)
           (a_reference line symbol earlier names);

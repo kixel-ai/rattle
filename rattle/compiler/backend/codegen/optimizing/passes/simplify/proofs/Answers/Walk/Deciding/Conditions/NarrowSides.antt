@@ -30,7 +30,7 @@ pub walk-deciding-conditions-narrow_sides-returns-then-is_signed :
 walk-deciding-conditions-narrow_sides-returns-then-is_signed known = elim known.if-outcome.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦
       let hold : Holding known.args.outcome (known).if-outcome.holding known.in-Int.cond =
         elim (known).if-outcome.branch [
@@ -112,4 +112,4 @@ walk-deciding-conditions-narrow_sides-returns known = elim known.if-fits-2.branc
 
 pub walk-deciding-conditions-narrow_sides-narrow-then-fits-requires :
     goal.walk-deciding-conditions-narrow_sides-narrow-then-fits-requires-goal
-walk-deciding-conditions-narrow_sides-narrow-then-fits-requires known = grind usual
+walk-deciding-conditions-narrow_sides-narrow-then-fits-requires known = choose_grind usual

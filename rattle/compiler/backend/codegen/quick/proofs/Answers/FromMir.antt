@@ -72,15 +72,15 @@ from std.Path use ap, refl, subst⁻¹, ◌∙◌, ◌≡◌
 
 pub from_mir-impl-Reader-after_arm-jump-requires :
     goal.from_mir-impl-Reader-after_arm-jump-requires-goal
-from_mir-impl-Reader-after_arm-jump-requires known = grind_qf
+from_mir-impl-Reader-after_arm-jump-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-after_arm-bind-requires :
     goal.from_mir-impl-Reader-after_arm-bind-requires-goal
-from_mir-impl-Reader-after_arm-bind-requires known = search bounds
+from_mir-impl-Reader-after_arm-bind-requires known = choose_search bounds
 
 pub from_mir-impl-Reader-after_arm-next_arm-requires :
     goal.from_mir-impl-Reader-after_arm-next_arm-requires-goal
-from_mir-impl-Reader-after_arm-next_arm-requires known = search bounds
+from_mir-impl-Reader-after_arm-next_arm-requires known = choose_search bounds
 
 pub from_mir-impl-Reader-after_arm-returns : goal.from_mir-impl-Reader-after_arm-returns-goal
 from_mir-impl-Reader-after_arm-returns known =
@@ -105,7 +105,7 @@ from_mir-impl-Reader-after_arm-returns known =
 
 pub from_mir-impl-Reader-after_block-bind-requires :
     goal.from_mir-impl-Reader-after_block-bind-requires-goal
-from_mir-impl-Reader-after_block-bind-requires known = grind_qf
+from_mir-impl-Reader-after_block-bind-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-after_block-returns : goal.from_mir-impl-Reader-after_block-returns-goal
 from_mir-impl-Reader-after_block-returns known = bridge.but known.args.self.new (
@@ -132,15 +132,15 @@ from_mir-impl-Reader-after_block-returns known = bridge.but known.args.self.new 
 
 pub from_mir-impl-Reader-after_last_branch-bind-requires :
     goal.from_mir-impl-Reader-after_last_branch-bind-requires-goal
-from_mir-impl-Reader-after_last_branch-bind-requires known = grind_qf
+from_mir-impl-Reader-after_last_branch-bind-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-after_loop-jump-requires :
     goal.from_mir-impl-Reader-after_loop-jump-requires-goal
-from_mir-impl-Reader-after_loop-jump-requires known = grind_qf
+from_mir-impl-Reader-after_loop-jump-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-after_loop-end_loop-requires :
     goal.from_mir-impl-Reader-after_loop-end_loop-requires-goal
-from_mir-impl-Reader-after_loop-end_loop-requires known = grind_qf
+from_mir-impl-Reader-after_loop-end_loop-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-after_loop-returns : goal.from_mir-impl-Reader-after_loop-returns-goal
 from_mir-impl-Reader-after_loop-returns known = bridge.but known.args.self.new (
@@ -171,25 +171,25 @@ from_mir-impl-Reader-after_loop-returns known = bridge.but known.args.self.new (
 
 pub from_mir-impl-Reader-after_true-jump-requires :
     goal.from_mir-impl-Reader-after_true-jump-requires-goal
-from_mir-impl-Reader-after_true-jump-requires known = grind_qf
+from_mir-impl-Reader-after_true-jump-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-after_true-bind-requires :
     goal.from_mir-impl-Reader-after_true-bind-requires-goal
-from_mir-impl-Reader-after_true-bind-requires known = search bounds
+from_mir-impl-Reader-after_true-bind-requires known = choose_search bounds
 
 pub from_mir-impl-Reader-after_true-returns : goal.from_mir-impl-Reader-after_true-returns-goal
 from_mir-impl-Reader-after_true-returns known = bridge.but known.args.self.new (
     simp known.end-self
       (record {
         may_read = record {
-          exist = grind_qf only (known.requires.0,
+          exist = choose_grind_qf only (known.requires.0,
               (simp known.end-self at
                 (bridge.beside known.args.self.new known.jump.ensures.exists)).0,
               known.bind.ensures.exists);
           shaped = λ _. known.requires.1;
         };
         then = λ later late. record {
-          resumes = grind_qf only (known.requires.0,
+          resumes = choose_grind_qf only (known.requires.0,
               (simp known.end-self at
                 (bridge.beside known.args.self.new known.jump.ensures.exists)).0,
               known.bind.ensures.exists, late.exists);
@@ -220,41 +220,41 @@ from_mir-impl-Reader-after_true-returns known = bridge.but known.args.self.new (
 
 pub from_mir-impl-Reader-begin-with_storage-requires-clause-exist :
     goal.from_mir-impl-Reader-begin-with_storage-requires-clause-exist-goal
-from_mir-impl-Reader-begin-with_storage-requires-clause-exist known = grind_qf
+from_mir-impl-Reader-begin-with_storage-requires-clause-exist known = choose_grind_qf
 
 pub from_mir-impl-Reader-begin-cond-requires-clause-exist :
     goal.from_mir-impl-Reader-begin-cond-requires-clause-exist-goal
-from_mir-impl-Reader-begin-cond-requires-clause-exist known = grind_qf
+from_mir-impl-Reader-begin-cond-requires-clause-exist known = choose_grind_qf
 
 pub from_mir-impl-Reader-begin-switch-requires-clause-exist :
     goal.from_mir-impl-Reader-begin-switch-requires-clause-exist-goal
-from_mir-impl-Reader-begin-switch-requires-clause-exist known = grind_qf
+from_mir-impl-Reader-begin-switch-requires-clause-exist known = choose_grind_qf
 
 pub from_mir-impl-Reader-begin-block-requires-clause-exist :
     goal.from_mir-impl-Reader-begin-block-requires-clause-exist-goal
-from_mir-impl-Reader-begin-block-requires-clause-exist known = grind_qf
+from_mir-impl-Reader-begin-block-requires-clause-exist known = choose_grind_qf
 
 pub from_mir-impl-Reader-begin-forever-requires-clause-exist :
     goal.from_mir-impl-Reader-begin-forever-requires-clause-exist-goal
-from_mir-impl-Reader-begin-forever-requires-clause-exist known = grind_qf
+from_mir-impl-Reader-begin-forever-requires-clause-exist known = choose_grind_qf
 
 pub from_mir-impl-Reader-begin-leaf-requires-clause-exist :
     goal.from_mir-impl-Reader-begin-leaf-requires-clause-exist-goal
-from_mir-impl-Reader-begin-leaf-requires-clause-exist known = grind_qf
+from_mir-impl-Reader-begin-leaf-requires-clause-exist known = choose_grind_qf
 
 pub from_mir-impl-Reader-cond-tested-requires : goal.from_mir-impl-Reader-cond-tested-requires-goal
-from_mir-impl-Reader-cond-tested-requires known = grind_qf
+from_mir-impl-Reader-cond-tested-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-cond-label-requires : goal.from_mir-impl-Reader-cond-label-requires-goal
-from_mir-impl-Reader-cond-label-requires known = grind_qf
+from_mir-impl-Reader-cond-label-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-cond-label-2-requires :
     goal.from_mir-impl-Reader-cond-label-2-requires-goal
-from_mir-impl-Reader-cond-label-2-requires known = grind_qf
+from_mir-impl-Reader-cond-label-2-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-cond-test_key-requires :
     goal.from_mir-impl-Reader-cond-test_key-requires-goal
-from_mir-impl-Reader-cond-test_key-requires known = grind_qf
+from_mir-impl-Reader-cond-test_key-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-cond-returns : goal.from_mir-impl-Reader-cond-returns-goal
 from_mir-impl-Reader-cond-returns known =
@@ -275,7 +275,7 @@ from_mir-impl-Reader-cond-returns known =
         (record {
           may_read = record {
             exist =
-                grind_qf only
+                choose_grind_qf only
                   ((simp known.end-self at
                       (bridge.beside known.args.self.new known.tested.ensures.exists)).0,
                     known.label.ensures.exists, known.label-2.ensures.exists,
@@ -284,7 +284,7 @@ from_mir-impl-Reader-cond-returns known =
           };
           then = λ middle early. record {
             resumes =
-                (grind_qf only (known.label.ensures.exists, known.label-2.ensures.exists,
+                (choose_grind_qf only (known.label.ensures.exists, known.label-2.ensures.exists,
                     known.test_key.ensures.exists, early.exists),
                   still_laid_out _ _ early.meaning.keeps laid);
             then = λ _ turns.
@@ -305,7 +305,7 @@ from_mir-impl-Reader-cond-returns known =
                           (turns.jumps.meaning, turns.binds.meaning) late.meaning
                           joins.binds.meaning;
                     exists =
-                        grind_qf only
+                        choose_grind_qf only
                           ((simp known.end-self at
                               (bridge.beside known.args.self.new known.tested.ensures.exists)).0,
                             known.label.ensures.exists, known.label-2.ensures.exists,
@@ -342,7 +342,7 @@ pub from_mir-impl-Reader-declare-loop-declared-init :
 from_mir-impl-Reader-declare-loop-declared-init known = record {
   yielded = [];
   whole = refl;
-  holds = search rules;
+  holds = choose_search rules;
 }
 
 pub from_mir-impl-Reader-declare-variable-variable-requires :
@@ -390,7 +390,7 @@ from_mir-impl-Reader-declare-loop-declared-preserved known =
                 (single,
                   rw (known.variable-variable.ensures.typed, known.variable_type.ensures.value,
                     single, alone)));
-      flows = search rules;
+      flows = choose_search rules;
       exists =
           let made = rw known.ty-ty.ensures.exists.1 at known.variable-variable.ensures.exists in
           let is_float_if_vector : known.is_vector-is_vector.result ≡ true
@@ -399,14 +399,14 @@ from_mir-impl-Reader-declare-loop-declared-preserved known =
               rw
                 (known.variable-variable.ensures.typed, known.variable_type.ensures.value, whole) in
           rw known.ty-ty.ensures.exists.1 (
-            grind_qf only (declared-holds.exists, made,
+            choose_grind_qf only (declared-holds.exists, made,
               new_home_pushed _ _ (rw known.ty-ty.ensures.exists.1 at known.push.ensures.items)
                 (made.1.2, known.ty-ty.ensures.exists.0) is_float_if_vector));
     })
 
 pub from_mir-impl-Reader-declare-returns-clause-declares :
     goal.from_mir-impl-Reader-declare-returns-clause-declares-goal
-from_mir-impl-Reader-declare-returns-clause-declares known = search rules
+from_mir-impl-Reader-declare-returns-clause-declares known = choose_search rules
 
 pub from_mir-impl-Reader-declare_locals-declare-requires :
     goal.from_mir-impl-Reader-declare_locals-declare-requires-goal
@@ -527,7 +527,7 @@ from_mir-impl-Reader-declare_locals-returns-clause-declares known =
             })
             known.args.self.new known.borrow-clear.new _ known.borrow-start.new
             (known.clear.ensures.meaning,
-              λ flag. grind_qf only (flag, known.is_ok.ensures.value, known.start.ensures.value))
+              λ flag. choose_grind_qf only (flag, known.is_ok.ensures.value, known.start.ensures.value))
             (rw (known.clear-2.ensures.value, known.clone.ensures.value) at
               known.declare.ensures.declares)
             (rw all at
@@ -540,7 +540,7 @@ from_mir-impl-Reader-declare_locals-returns-clause-declares known =
 
 pub from_mir-impl-Reader-find_table-fill_slots-requires :
     goal.from_mir-impl-Reader-find_table-fill_slots-requires-goal
-from_mir-impl-Reader-find_table-fill_slots-requires known = grind_qf
+from_mir-impl-Reader-find_table-fill_slots-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-find_table-returns-clause-meaning :
     goal.from_mir-impl-Reader-find_table-returns-clause-meaning-goal
@@ -572,18 +572,18 @@ pub from_mir-impl-Reader-find_table-returns-clause-exists :
     goal.from_mir-impl-Reader-find_table-returns-clause-exists-goal
 from_mir-impl-Reader-find_table-returns-clause-exists known =
     rw known.end-self (elim known.if-wants_table.branch [
-      | inl way ↦ (rw way.self-l-is (grind_qf only (known.requires, way.fill_slots.ensures.exists)),
+      | inl way ↦ (rw way.self-l-is (choose_grind_qf only (known.requires, way.fill_slots.ensures.exists)),
           refl, λ never. absurd (cc only (never, way.if-wants_table.is)))
       | inr way ↦ (rw way.self-l-is known.requires, refl, λ _. way.self-started-is)
     ])
 
 pub from_mir-impl-Reader-forever-label-requires :
     goal.from_mir-impl-Reader-forever-label-requires-goal
-from_mir-impl-Reader-forever-label-requires known = grind_qf
+from_mir-impl-Reader-forever-label-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-forever-start_loop-requires :
     goal.from_mir-impl-Reader-forever-start_loop-requires-goal
-from_mir-impl-Reader-forever-start_loop-requires known = grind_qf
+from_mir-impl-Reader-forever-start_loop-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-forever-returns : goal.from_mir-impl-Reader-forever-returns-goal
 from_mir-impl-Reader-forever-returns known =
@@ -591,14 +591,14 @@ from_mir-impl-Reader-forever-returns known =
     let body = body_of known.args.body in
     let begun = nested (building old known.borrow-start_loop.new) old.targets (old.loops + 1) in
     let longer = ap length known.start_loop.ensures.meaning.0.pushes ∙ length_next _ _ in
-    let held : HoldsExisting begun = grind_qf only (known.requires.exist,
+    let held : HoldsExisting begun = choose_grind_qf only (known.requires.exist,
       (simp known.end-self at (bridge.beside known.args.self.new known.label.ensures.exists)).0,
       known.start_loop.ensures.exists, longer) in
     bridge.but known.args.self.new (
       simp known.end-self
         (record {
           may_read = record {
-            exist = grind_qf only (held,
+            exist = choose_grind_qf only (held,
                 (simp known.end-self at
                   (bridge.beside known.args.self.new known.label.ensures.exists)).0,
                 known.start_loop.ensures.exists,
@@ -609,7 +609,7 @@ from_mir-impl-Reader-forever-returns known =
           };
           then = λ middle inner. record {
             resumes =
-                grind_qf only
+                choose_grind_qf only
                   ((simp known.end-self at
                       (bridge.beside known.args.self.new known.label.ensures.exists)).0,
                     known.start_loop.ensures.exists, inner.exists);
@@ -632,7 +632,7 @@ from_mir-impl-Reader-forever-returns known =
                           assumption)
                         known.start_loop.ensures.meaning refl inside.meaning ends.jumps.meaning
                         ends.meaning;
-                  exists = grind_qf only (known.requires.exist,
+                  exists = choose_grind_qf only (known.requires.exist,
                       (simp known.end-self at
                         (bridge.beside known.args.self.new known.label.ensures.exists)).0,
                       known.start_loop.ensures.exists, inside.exists, ends.jumps.exists,
@@ -680,7 +680,7 @@ from_mir-impl-Reader-next_arm-returns-else-next known =
         (record {
           may_read = record { exist = known.requires.exist.0; shaped = λ _. known.requires.shaped };
           then = λ later inner. record {
-            resumes = grind_qf only (known.requires.exist, inner.exists);
+            resumes = choose_grind_qf only (known.requires.exist, inner.exists);
             then = λ _ joins. record {
               later = later;
               meaning = rw (rw known.in-None.is at known.next-keys.ensures.value.lower).0 (
@@ -696,11 +696,11 @@ from_mir-impl-Reader-next_arm-returns-else-next known =
 
 pub from_mir-impl-Reader-next_arm-label-next-requires :
     goal.from_mir-impl-Reader-next_arm-label-next-requires-goal
-from_mir-impl-Reader-next_arm-label-next-requires known = grind_qf
+from_mir-impl-Reader-next_arm-label-next-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-next_arm-test_keys-requires :
     goal.from_mir-impl-Reader-next_arm-test_keys-requires-goal
-from_mir-impl-Reader-next_arm-test_keys-requires known = grind_qf
+from_mir-impl-Reader-next_arm-test_keys-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-next_arm-returns : goal.from_mir-impl-Reader-next_arm-returns-goal
 from_mir-impl-Reader-next_arm-returns known =
@@ -712,7 +712,7 @@ from_mir-impl-Reader-next_arm-returns known =
       simp known.end-self
         (record {
           may_read = record {
-            exist = grind_qf only (known.requires.exist,
+            exist = choose_grind_qf only (known.requires.exist,
                 (simp known.end-self at
                   (bridge.beside known.args.self.new known.label-next.ensures.exists)).0,
                 (simp known.end-self at
@@ -728,7 +728,7 @@ from_mir-impl-Reader-next_arm-returns known =
                         (bridge.beside known.args.self.new known.test_keys.ensures.exists)).0,
                       inner.exists),
                   record {
-                    exist = grind_qf only (known.requires.exist,
+                    exist = choose_grind_qf only (known.requires.exist,
                         (simp known.end-self at
                           (bridge.beside known.args.self.new known.label-next.ensures.exists)).0,
                         (simp known.end-self at
@@ -776,7 +776,7 @@ from_mir-impl-Reader-next_arm-returns known =
                           inner.meaning turns.jumps.meaning turns.binds.meaning)
                         others.meaning);
                   exists =
-                      grind_qf only
+                      choose_grind_qf only
                         ((simp known.end-self at
                             (bridge.beside known.args.self.new known.label-next.ensures.exists)).0,
                           (simp known.end-self at
@@ -852,16 +852,16 @@ from_mir-impl-Reader-shaped-returns-clause-reads known = bridge.but known.args.s
 
 pub from_mir-impl-Reader-switch-tested-requires :
     goal.from_mir-impl-Reader-switch-tested-requires-goal
-from_mir-impl-Reader-switch-tested-requires known = grind_qf
+from_mir-impl-Reader-switch-tested-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-switch-label-requires :
     goal.from_mir-impl-Reader-switch-label-requires-goal
-from_mir-impl-Reader-switch-label-requires known = grind_qf
+from_mir-impl-Reader-switch-label-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-switch-next_arm-requires :
     goal.from_mir-impl-Reader-switch-next_arm-requires-goal
 from_mir-impl-Reader-switch-next_arm-requires known = record {
-  exist = grind_qf only (known.tested.ensures.exists, known.label.ensures.exists);
+  exist = choose_grind_qf only (known.tested.ensures.exists, known.label.ensures.exists);
   shaped = still_laid_out _ _ known.tested.ensures.reads.keeps known.requires.shaped;
 }
 
@@ -888,7 +888,7 @@ from_mir-impl-Reader-switch-returns known =
                 known.tested.result arms known.label.result known.tested.ensures.reads
                 known.tested.ensures.can_test known.label.ensures.meaning inner.meaning
                 joins.binds.meaning;
-          exists = grind_qf only (known.tested.ensures.exists, known.label.ensures.exists,
+          exists = choose_grind_qf only (known.tested.ensures.exists, known.label.ensures.exists,
               inner.exists, joins.binds.exists);
           flows = λ flow may was.
               skips (λ it. MayReach it old.targets) read.l.b known.borrow-label.new inner.later.l.b
@@ -905,7 +905,7 @@ from_mir-impl-Reader-switch-returns known =
 pub from_mir-impl-Reader-ty-returns-clause-reads :
     goal.from_mir-impl-Reader-ty-returns-clause-reads-goal
 from_mir-impl-Reader-ty-returns-clause-reads known = elim known.after-match-ty.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ bridge.but known.args.self.new (
       simp (way.end-self, way.value-is)
         (reads_scalar _ _ _ _ (

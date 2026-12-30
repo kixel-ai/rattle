@@ -60,7 +60,7 @@ terms-fields-handles-add-returns-else-add-clause-steps known =
 
 pub terms-fields-handles-add-returns-else-add-clause-writes :
     goal.terms-fields-handles-add-returns-else-add-clause-writes-goal
-terms-fields-handles-add-returns-else-add-clause-writes known = search bounds
+terms-fields-handles-add-returns-else-add-clause-writes known = choose_search bounds
 
 pub terms-fields-handles-add-remember-requires :
     goal.terms-fields-handles-add-remember-requires-goal
@@ -106,7 +106,7 @@ terms-fields-handles-add-returns-clause-steps known =
 
 pub terms-fields-handles-add-returns-clause-writes :
     goal.terms-fields-handles-add-returns-clause-writes-goal
-terms-fields-handles-add-returns-clause-writes known = search bounds
+terms-fields-handles-add-returns-clause-writes known = choose_search bounds
 
 pub terms-fields-handles-add_all-arguments-init :
     goal.terms-fields-handles-add_all-arguments-init-goal
@@ -187,7 +187,7 @@ terms-fields-handles-add_scalar-returns-clause-steps known =
 
 pub terms-fields-handles-add_scalar-returns-clause-writes :
     goal.terms-fields-handles-add_scalar-returns-clause-writes-goal
-terms-fields-handles-add_scalar-returns-clause-writes known = search bounds
+terms-fields-handles-add_scalar-returns-clause-writes known = choose_search bounds
 
 pub terms-fields-handles-applied-gather-requires :
     goal.terms-fields-handles-applied-gather-requires-goal
@@ -222,7 +222,7 @@ terms-fields-handles-applied-returns-then-not-gather-clause-steps known =
 
 pub terms-fields-handles-applied-returns-then-not-gather-clause-writes :
     goal.terms-fields-handles-applied-returns-then-not-gather-clause-writes-goal
-terms-fields-handles-applied-returns-then-not-gather-clause-writes known = search bounds
+terms-fields-handles-applied-returns-then-not-gather-clause-writes known = choose_search bounds
 
 pub terms-fields-handles-applied-item-id-requires :
     goal.terms-fields-handles-applied-item-id-requires-goal
@@ -258,7 +258,7 @@ terms-fields-handles-applied-returns-clause-steps known =
 
 pub terms-fields-handles-applied-returns-clause-writes :
     goal.terms-fields-handles-applied-returns-clause-writes-goal
-terms-fields-handles-applied-returns-clause-writes known = search bounds
+terms-fields-handles-applied-returns-clause-writes known = choose_search bounds
 
 pub terms-fields-handles-applied-returns-clause-former :
     goal.terms-fields-handles-applied-returns-clause-former-goal
@@ -337,7 +337,7 @@ terms-fields-handles-former_of-applied-requires-clause-kind known =
     let node = known.known-node.result in
     let head = head_of old node in
     let there = head_at old term (found old.nodes term known.known-node.ensures.value) in
-    (head, there, search rules)
+    (head, there, choose_search rules)
 
 pub terms-fields-handles-former_of-wrapped-requires-clause-kind :
     goal.terms-fields-handles-former_of-wrapped-requires-clause-kind-goal
@@ -356,14 +356,14 @@ pub terms-fields-handles-former_of-returns-clause-steps :
     goal.terms-fields-handles-former_of-returns-clause-steps-goal
 terms-fields-handles-former_of-returns-clause-steps known = elim known.match-kind.branch [
   | inl way ↦ rw (ended_at known.args.terms way.end-terms) (stays known.args.terms.old λ _ _. tt)
-  | inr (inl way) ↦ grind_qf
+  | inr (inl way) ↦ choose_grind_qf
   | inr (inr way) ↦
       rw (ended_at known.args.terms way.end-terms) (stays known.args.terms.old λ _ _. tt)
 ]
 
 pub terms-fields-handles-former_of-returns-clause-writes :
     goal.terms-fields-handles-former_of-returns-clause-writes-goal
-terms-fields-handles-former_of-returns-clause-writes known = search rules
+terms-fields-handles-former_of-returns-clause-writes known = choose_search rules
 
 pub terms-fields-handles-former_of-returns-clause-former :
     goal.terms-fields-handles-former_of-returns-clause-former-goal
@@ -383,7 +383,7 @@ terms-fields-handles-former_of-returns-clause-former known = elim known.match-ki
               let is = way.number.ensures.value declarations number table (has ∙ ap some same) in
               rw (same, is);
         })
-  | inr (inl way) ↦ grind_qf
+  | inr (inl way) ↦ choose_grind_qf
   | inr (inr way) ↦
       rw (ended_at known.args.terms way.end-terms, way.value-is) way.wrapped.ensures.former
 ]
@@ -450,7 +450,7 @@ terms-fields-handles-handle_for-returns-in_err-add_all-clause-steps known =
 pub terms-fields-handles-handle_for-returns-in_err-add_all-clause-writes :
     goal.terms-fields-handles-handle_for-returns-in_err-add_all-clause-writes-goal
 terms-fields-handles-handle_for-returns-in_err-add_all-clause-writes known =
-    grind (usual, common_steps)
+    choose_grind (usual, common_steps)
 
 pub terms-fields-handles-handle_for-tries-preserved :
     goal.terms-fields-handles-handle_for-tries-preserved-goal
@@ -482,7 +482,7 @@ terms-fields-handles-try_add-returns-in-Some-clause-steps known =
 
 pub terms-fields-handles-try_add-returns-in-Some-clause-writes :
     goal.terms-fields-handles-try_add-returns-in-Some-clause-writes-goal
-terms-fields-handles-try_add-returns-in-Some-clause-writes known = search bounds
+terms-fields-handles-try_add-returns-in-Some-clause-writes known = choose_search bounds
 
 pub terms-fields-handles-try_add-known-2-requires :
     goal.terms-fields-handles-try_add-known-2-requires-goal

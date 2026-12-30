@@ -110,7 +110,7 @@ pub terms-closed-term_for-returns-clause-steps :
 terms-closed-term_for-returns-clause-steps known = elim known.match-head.branch [
   | inl way ↦ rw (ended_at known.args.terms way.end-terms) (stays _ λ _ _. tt)
   | inr (inl way) ↦ steps_then way.item-item.ensures.steps way.applied.ensures.steps λ _ _ _ _ _. tt
-  | inr (inr (inl way)) ↦ grind_qf
-  | inr (inr (inr (inl way))) ↦ grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ choose_grind_qf
   | inr (inr (inr (inr way))) ↦ rw (ended_at known.args.terms way.end-terms) (stays _ λ _ _. tt)
 ]

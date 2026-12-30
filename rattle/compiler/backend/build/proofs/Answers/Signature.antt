@@ -15,7 +15,7 @@ from std.Path use refl, ◌≡◌
 
 pub signature-crates_suit-loop-unit-preserved : goal.signature-crates_suit-loop-unit-preserved-goal
 signature-crates_suit-loop-unit-preserved known =
-    let unit-same : known.into_iter.result ≡ known.args.crates.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.crates.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-holds = unit-loop.holds in
     let unit-steps : known.loop-unit.unit-iterator ≡ known.in-Some.field-0.now
@@ -31,7 +31,7 @@ signature-crates_suit-loop-unit-preserved known =
 
 pub signature-crates_suit-returns : goal.signature-crates_suit-returns-goal
 signature-crates_suit-returns known =
-    let unit-same : known.into_iter.result ≡ known.args.crates.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.crates.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-steps : known.loop-unit.unit-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
@@ -41,7 +41,7 @@ signature-crates_suit-returns known =
 pub signature-functions_suit-loop-named-preserved :
     goal.signature-functions_suit-loop-named-preserved-goal
 signature-functions_suit-loop-named-preserved known =
-    let named-same : known.into_iter.result ≡ known.args.functions.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.functions.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-holds = named-loop.holds in
     let named-steps : known.loop-named.named-iterator ≡ known.in-Some.field-0.now
@@ -56,7 +56,7 @@ signature-functions_suit-loop-named-preserved known =
 
 pub signature-functions_suit-returns : goal.signature-functions_suit-returns-goal
 signature-functions_suit-returns known =
-    let named-same : known.into_iter.result ≡ known.args.functions.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.functions.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-steps : known.loop-named.named-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in

@@ -20,7 +20,7 @@ from std.Path use refl, ◌≡◌
 
 pub data-impl-Lowerer-variable-room_in-requires :
     goal.data-impl-Lowerer-variable-room_in-requires-goal
-data-impl-Lowerer-variable-room_in-requires known = grind_qf
+data-impl-Lowerer-variable-room_in-requires known = choose_grind_qf
 
 pub data-impl-Lowerer-variable-returns-then-eq-clause-declares :
     goal.data-impl-Lowerer-variable-returns-then-eq-clause-declares-goal
@@ -46,7 +46,7 @@ data-impl-Lowerer-variable-returns-then-eq-clause-declares known =
 
 pub data-impl-Lowerer-variable-returns-then-eq-clause-exists :
     goal.data-impl-Lowerer-variable-returns-then-eq-clause-exists-goal
-data-impl-Lowerer-variable-returns-then-eq-clause-exists known = grind_qf
+data-impl-Lowerer-variable-returns-then-eq-clause-exists known = choose_grind_qf
 
 pub data-impl-Lowerer-variable-loop-_turn-init :
     goal.data-impl-Lowerer-variable-loop-_turn-init-goal
@@ -58,15 +58,15 @@ data-impl-Lowerer-variable-loop-_turn-init known = record {
         (record {
           meaning = (record { was_supported = λ is_so. is_so; claim = λ _ _. adds_none _ _ }, (refl,
               refl));
-          flows = search rules;
-          exists = grind_qf only known.requires.0;
+          flows = choose_search rules;
+          exists = choose_grind_qf only known.requires.0;
         },
           refl));
 }
 
 pub data-impl-Lowerer-variable-variable-requires :
     goal.data-impl-Lowerer-variable-variable-requires-goal
-data-impl-Lowerer-variable-variable-requires known = grind_qf
+data-impl-Lowerer-variable-variable-requires known = choose_grind_qf
 
 pub data-impl-Lowerer-variable-loop-_turn-preserved :
     goal.data-impl-Lowerer-variable-loop-_turn-preserved-goal
@@ -104,9 +104,9 @@ data-impl-Lowerer-variable-loop-_turn-preserved known =
                     ((simp known.len-first.ensures.value at
                         (bridge.beside known.len-first.result _turn-holds)).0
                       ).meaning.1);
-              flows = search rules;
+              flows = choose_search rules;
               exists =
-                  grind_qf only
+                  choose_grind_qf only
                     (((simp known.len-first.ensures.value at
                           (bridge.beside known.len-first.result _turn-holds)).0
                         ).exists,

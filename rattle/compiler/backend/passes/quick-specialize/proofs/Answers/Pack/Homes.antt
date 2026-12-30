@@ -257,7 +257,7 @@ pack-homes-impl-Homes-raise-returns known =
       (record { values = rw usage.ensures.writes_back (length-set _ _ _); next_sets = refl },
         record {
           rises = record {
-            last = λ other. grind_qf only (was, here, elsewhere other, new, last, needed);
+            last = λ other. choose_grind_qf only (was, here, elsewhere other, new, last, needed);
             later = λ other. grind_qf only (was, here, elsewhere other, new, last, needed);
             noted = λ other is _. rw is (grind_qf only (here, new, last, needed));
             still_plain = λ other is. grind_qf only (was, here, elsewhere other, new, kept, is);
@@ -354,6 +354,6 @@ pack-homes-note_set-returns-clause-scans known =
 
 pub pack-homes-share-returns : goal.pack-homes-share-returns-goal
 pack-homes-share-returns known = elim known.if-last-item.branch [
-  | inl way ↦ grind (usual, elements)
-  | inr way ↦ grind (usual, elements)
+  | inl way ↦ choose_grind (usual, elements)
+  | inr way ↦ choose_grind (usual, elements)
 ]

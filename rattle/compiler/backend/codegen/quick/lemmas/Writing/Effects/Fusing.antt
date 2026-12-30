@@ -44,7 +44,7 @@ mod _ (index : ℕ) where
       → IsApart [ result, 30 ] place
   is_elsewhere (Place.Register own) _ (holds, _) other =
       let differs : ¬ (own ≡ _) = λ same. other (ap Place.Register same) in
-      grind_qf only (holds, differs)
+      choose_grind_qf only (holds, differs)
   is_elsewhere (Place.Constant _) _ _ _ = tt
   is_elsewhere _ _ (_, is_float) _ = grind_qf only is_float
 
@@ -67,7 +67,7 @@ mod _ (program : Program) (op : Op) (first second third : Place)
       let class : op.class ≡ 16 = grind_qf only sides in
       let side = is_float_place program given.any_is_zero in
       record {
-        is_size = grind_qf only sides;
+        is_size = choose_grind_qf only sides;
         is_float = float_target program op to is_target class;
         class = class;
         left = side op.a first given.has_first (grind_qf only sides);
@@ -116,15 +116,15 @@ mod _ (program : Program) (op : Op) (first second third : Place)
                         λ two (offers_it, _, _).
                           let spared = spares_less [ 30 ] offers_it (spent_is_scratch second 30) in
                           let early : Spares both core two =
-                            spares_then (spares_less both fetched λ _ is. grind_qf only is) spared
-                              λ _ is. grind_qf only is in
+                            spares_then (spares_less both fetched λ _ is. choose_grind_qf only is) spared
+                              λ _ is. choose_grind_qf only is in
                           let still = still_readable early.0 (grind_qf only far) in
                           reaches_then
                             (holds place two are_low early.0.fits (still first has_a.can_read))
                             λ ready (holds_it, held).
                               let spent = spares_less [ 30 ] holds_it (spent_is_scratch first 30) in
                               let late : Spares both core ready =
-                                spares_then early spent λ _ is. grind_qf only is in
+                                spares_then early spent λ _ is. choose_grind_qf only is in
                               let own = holder first 30 in
                               let holds_float = float_holder 30 spare op.a first facts.left in
                               let in_first : low (vector ready own) ≡ x =
@@ -170,8 +170,8 @@ mod _ (program : Program) (op : Op) (first second third : Place)
                                     yields_float program op first second to result width _
                                       (is_float.0, facts.is_size, facts.class)
                                       (spares_then
-                                        (spares_less _ late λ _ is. grind_qf only (is, which))
-                                        sets.spares λ _ is. grind_qf only (is, which))
+                                        (spares_less _ late λ _ is. choose_grind_qf only (is, which))
+                                        sets.spares λ _ is. choose_grind_qf only (is, which))
                                       (rw sets.has (
                                         merged width facts.is_size _ _
                                         ∙ rw (fuses_alike width facts.is_size, in_first, in_second,

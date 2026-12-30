@@ -44,7 +44,7 @@ context-goals-impl-Context-defer-invariant_of-self known = record {
       let pending =
         rw (← known.add_all.ensures.value) at (All-append Fits _ _ goals.pending added) in
       (known.invariant_of-self.invariant.0, known.invariant_of-self.invariant.1,
-        grind only (goals, pending, known.clear.ensures.empties),
+        choose_grind only (goals, pending, known.clear.ensures.empties),
         known.invariant_of-self.invariant.3, known.invariant_of-self.invariant.4);
 }
 
@@ -66,4 +66,4 @@ context-goals-impl-Context-withdraw-loop-span-preserved known =
     let span-steps : known.loop-span.span-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step span-loop span-steps grind_qf
+    loops.counted_step span-loop span-steps choose_grind_qf

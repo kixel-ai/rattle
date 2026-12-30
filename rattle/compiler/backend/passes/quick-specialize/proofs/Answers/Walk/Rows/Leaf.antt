@@ -33,7 +33,7 @@ walk-rows-leaf-get-requires known =
 
 pub walk-rows-leaf-returns-in-Get-clause-intact :
     goal.walk-rows-leaf-returns-in-Get-clause-intact-goal
-walk-rows-leaf-returns-in-Get-clause-intact known = search bounds
+walk-rows-leaf-returns-in-Get-clause-intact known = choose_search bounds
 
 pub walk-rows-leaf-returns-in-Get-clause-exists :
     goal.walk-rows-leaf-returns-in-Get-clause-exists-goal
@@ -57,7 +57,7 @@ walk-rows-leaf-set-requires known =
 
 pub walk-rows-leaf-returns-in-Set-clause-intact :
     goal.walk-rows-leaf-returns-in-Set-clause-intact-goal
-walk-rows-leaf-returns-in-Set-clause-intact known = search bounds
+walk-rows-leaf-returns-in-Set-clause-intact known = choose_search bounds
 
 pub walk-rows-leaf-returns-in-Set-clause-copies :
     goal.walk-rows-leaf-returns-in-Set-clause-copies-goal
@@ -113,25 +113,25 @@ walk-rows-leaf-returns-in-Other-clause-copies known =
 pub walk-rows-leaf-closed-c-requires : goal.walk-rows-leaf-closed-c-requires-goal
 walk-rows-leaf-closed-c-requires known = λ _.
     first_term_is_closable (stands IsLeaf known.requires)
-      (measures known.args.it let said = known.in-SizeOf.is in grind_qf).term
+      (measures known.args.it let said = known.in-SizeOf.is in choose_grind_qf).term
 
 pub walk-rows-leaf-closed-ty-in-SizeOf-requires :
     goal.walk-rows-leaf-closed-ty-in-SizeOf-requires-goal
 walk-rows-leaf-closed-ty-in-SizeOf-requires known = λ _.
     value_is_closable (stands IsLeaf known.requires) (
-      can_emit_term _ _ _ _ _ (measures known.args.it let said = known.in-SizeOf.is in grind_qf)
+      can_emit_term _ _ _ _ _ (measures known.args.it let said = known.in-SizeOf.is in choose_grind_qf)
         known.closed-c.ensures.value)
 
 pub walk-rows-leaf-measure-requires : goal.walk-rows-leaf-measure-requires-goal
 walk-rows-leaf-measure-requires known =
     can_measure (stands IsLeaf known.requires)
-      (can_emit_term _ _ _ _ _ (measures known.args.it let said = known.in-SizeOf.is in grind_qf)
+      (can_emit_term _ _ _ _ _ (measures known.args.it let said = known.in-SizeOf.is in choose_grind_qf)
         known.closed-c.ensures.value)
-      known.closed-ty-in-SizeOf.ensures.value let said = known.in-SizeOf.is in grind_qf
+      known.closed-ty-in-SizeOf.ensures.value let said = known.in-SizeOf.is in choose_grind_qf
 
 pub walk-rows-leaf-returns-in-SizeOf-clause-intact :
     goal.walk-rows-leaf-returns-in-SizeOf-clause-intact-goal
-walk-rows-leaf-returns-in-SizeOf-clause-intact known = search bounds
+walk-rows-leaf-returns-in-SizeOf-clause-intact known = choose_search bounds
 
 pub walk-rows-leaf-returns-in-SizeOf-clause-exists :
     goal.walk-rows-leaf-returns-in-SizeOf-clause-exists-goal
@@ -141,7 +141,7 @@ walk-rows-leaf-returns-in-SizeOf-clause-exists known =
     let measured = known.measure.ensures in
     let (stays, exists) =
       stays_with_value (stands IsLeaf known.requires)
-        (can_emit_term _ _ _ _ _ (measures known.args.it let said = known.in-SizeOf.is in grind_qf)
+        (can_emit_term _ _ _ _ _ (measures known.args.it let said = known.in-SizeOf.is in choose_grind_qf)
           first)
         second _ _ measured.whole (inl refl) in
     λ _. exists
@@ -154,10 +154,10 @@ walk-rows-leaf-returns-in-SizeOf-clause-copies known =
     let measured = known.measure.ensures in
     let (stays, exists) =
       stays_with_value (stands IsLeaf known.requires)
-        (can_emit_term _ _ _ _ _ (measures known.args.it let said = known.in-SizeOf.is in grind_qf)
+        (can_emit_term _ _ _ _ _ (measures known.args.it let said = known.in-SizeOf.is in choose_grind_qf)
           first)
         second _ _ measured.whole (inl refl) in
-    copies_measure _ _ _ _ _ (let said = known.in-SizeOf.is in grind_qf) first second measured.does
+    copies_measure _ _ _ _ _ (let said = known.in-SizeOf.is in choose_grind_qf) first second measured.does
       (measured.no_leaf, measured.keeps)
 
 pub walk-rows-leaf-closed-ty-in-Literal-requires :

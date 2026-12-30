@@ -195,14 +195,14 @@ passes-split-wholes-gather_all-returns-clause-ready known =
 pub passes-split-wholes-gather_for-returns-clause-ready :
     goal.passes-split-wholes-gather_for-returns-clause-ready-goal
 passes-split-wholes-gather_for-returns-clause-ready known = elim known.match-leaf.branch [
-  | inl way ↦ grind usual
-  | inr (inl way) ↦ grind usual
+  | inl way ↦ choose_grind usual
+  | inr (inl way) ↦ choose_grind usual
   | inr (inr (inl way)) ↦
       let plain-0 = rw way.if-is_method.is at way.is_method.ensures.value in
       let plain-1 = rw way.clone.ensures.value at way.gather_all-in-Call.ensures in
-      rw way.value-is (search bounds)
-  | inr (inr (inr (inl way))) ↦ rw way.value-is (search bounds)
-  | inr (inr (inr (inr way))) ↦ grind usual
+      rw way.value-is (choose_search bounds)
+  | inr (inr (inr (inl way))) ↦ rw way.value-is (choose_search bounds)
+  | inr (inr (inr (inr way))) ↦ choose_grind usual
 ]
 
 pub passes-split-wholes-gather_for-returns-clause-gathers :
@@ -224,7 +224,7 @@ passes-split-wholes-gather_for-returns-clause-gathers known = elim known.match-l
       let same : statement_of known.args.leaf.now
           ≡ call way.in-Call.field-0 (function_ref_of way.in-Call.field-1)
               (map operand_of way.clone.result) =
-        grind_qf in
+        choose_grind_qf in
       bridge.but (way.value-is 0) (
         simp way.value-is ((way.clone.result, way.gather_all-in-Call.ensures.gathers,
             λ _ _ x _ h.
@@ -232,13 +232,13 @@ passes-split-wholes-gather_for-returns-clause-gathers known = elim known.match-l
               rw same
                 (to_call _ _ it.0 _ (sym way.is_method.ensures.value ∙ way.if-is_method.is) it.1)),
           refl))
-  | inr (inr (inr (inl way))) ↦ grind usual
-  | inr (inr (inr (inr way))) ↦ grind usual
+  | inr (inr (inr (inl way))) ↦ choose_grind usual
+  | inr (inr (inr (inr way))) ↦ choose_grind usual
 ]
 
 pub passes-split-wholes-gather_for-returns-clause-typed :
     goal.passes-split-wholes-gather_for-returns-clause-typed-goal
-passes-split-wholes-gather_for-returns-clause-typed known = grind_qf
+passes-split-wholes-gather_for-returns-clause-typed known = choose_grind_qf
 
 pub passes-split-wholes-gather_one-returns-clause-gathers :
     goal.passes-split-wholes-gather_one-returns-clause-gathers-goal
@@ -251,15 +251,15 @@ passes-split-wholes-gather_one-returns-clause-gathers known =
 pub passes-split-wholes-gather_operands-returns-clause-ready :
     goal.passes-split-wholes-gather_operands-returns-clause-ready-goal
 passes-split-wholes-gather_operands-returns-clause-ready known = elim known.match-rvalue.branch [
-  | inl way ↦ grind usual
+  | inl way ↦ choose_grind usual
   | inr (inl way) ↦
       let plain-0 = rw way.clone.ensures.value at way.gather_all.ensures in
-      rw way.value-is (search bounds)
+      rw way.value-is (choose_search bounds)
   | inr (inr (inl way)) ↦
       let plain-0 =
         rw way.clone-in-Intrinsic.ensures.value at way.gather_all-in-Intrinsic.ensures in
-      rw way.value-is (search bounds)
-  | inr (inr (inr way)) ↦ grind usual
+      rw way.value-is (choose_search bounds)
+  | inr (inr (inr way)) ↦ choose_grind usual
 ]
 
 pub passes-split-wholes-gather_operands-returns-clause-gathers :
@@ -275,7 +275,7 @@ passes-split-wholes-gather_operands-returns-clause-gathers known = elim known.ma
       let same : rvalue_of known.args.rvalue.now
           ≡ construct (ty_of way.in-Construct.field-0) way.in-Construct.field-1
               (map operand_of way.clone.result) =
-        grind_qf in
+        choose_grind_qf in
       bridge.but (way.value-is 0) (
         simp way.value-is ((way.clone.result, way.gather_all.ensures.gathers,
             λ _ y x h.
@@ -285,7 +285,7 @@ passes-split-wholes-gather_operands-returns-clause-gathers known = elim known.ma
       let same : rvalue_of known.args.rvalue.now
           ≡ intrinsic (intrinsic_of way.in-Intrinsic.field-0)
               (map operand_of way.clone-in-Intrinsic.result) =
-        grind_qf in
+        choose_grind_qf in
       bridge.but (way.value-is 0) (
         simp way.value-is ((way.clone-in-Intrinsic.result,
             way.gather_all-in-Intrinsic.ensures.gathers,
@@ -293,12 +293,12 @@ passes-split-wholes-gather_operands-returns-clause-gathers known = elim known.ma
               let it = operand_at x way.clone-in-Intrinsic.result h in
               rw same (to_intrinsic y _ it.0 _ it.1)),
           refl))
-  | inr (inr (inr way)) ↦ grind_qf
+  | inr (inr (inr way)) ↦ choose_grind_qf
 ]
 
 pub passes-split-wholes-gather_operands-returns-clause-typed :
     goal.passes-split-wholes-gather_operands-returns-clause-typed-goal
-passes-split-wholes-gather_operands-returns-clause-typed known = grind_qf
+passes-split-wholes-gather_operands-returns-clause-typed known = choose_grind_qf
 
 pub passes-split-wholes_of-operands-init : goal.passes-split-wholes_of-operands-init-goal
 passes-split-wholes_of-operands-init known = record {
@@ -339,7 +339,7 @@ passes-split-wholes_of-operands-preserved known =
 
 pub passes-split-wholes_of-returns-clause-values :
     goal.passes-split-wholes_of-returns-clause-values-goal
-passes-split-wholes_of-returns-clause-values known = search bounds
+passes-split-wholes_of-returns-clause-values known = choose_search bounds
 
 by_cases : (plan : Plan) (reads : Wholes) (a : MirOperand)
     → ((x : Local) → a ≡ MirOperand.Copy x → ⊥)

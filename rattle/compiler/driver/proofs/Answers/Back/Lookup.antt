@@ -38,7 +38,7 @@ back-lookup-record_reads-read-2-requires known =
     let read-steps : known.read.read-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let read-item = loops.counted_item read-loop read-same read-steps known.in-Some.field-0.now in
-    grind usual
+    choose_grind usual
 
 pub back-lookup-record_reads-returns-in_err-read-clause-waits :
     goal.back-lookup-record_reads-returns-in_err-read-clause-waits-goal
@@ -48,11 +48,11 @@ back-lookup-record_reads-returns-in_err-read-clause-waits known =
     let read-steps : known.read.read-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let read-item = loops.counted_item read-loop read-same read-steps known.in-Some.field-0.now in
-    grind usual
+    choose_grind usual
 
 pub back-lookup-record_reads-read-preserved : goal.back-lookup-record_reads-read-preserved-goal
 back-lookup-record_reads-read-preserved known =
     let read-loop = known.read.invariant in
     let read-steps : known.read.read-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step read-loop read-steps grind_qf
+    loops.counted_step read-loop read-steps choose_grind_qf

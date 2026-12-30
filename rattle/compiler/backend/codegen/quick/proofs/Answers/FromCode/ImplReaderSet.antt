@@ -16,15 +16,15 @@ from std.Path use refl
 
 pub from_code-impl-Reader-set-is_vector-is_vector-requires-clause-exist :
     goal.from_code-impl-Reader-set-is_vector-is_vector-requires-clause-exist-goal
-from_code-impl-Reader-set-is_vector-is_vector-requires-clause-exist known = grind_qf
+from_code-impl-Reader-set-is_vector-is_vector-requires-clause-exist known = choose_grind_qf
 
 pub from_code-impl-Reader-set-is_vector-is_vector-requires-clause-inside :
     goal.from_code-impl-Reader-set-is_vector-is_vector-requires-clause-inside-goal
-from_code-impl-Reader-set-is_vector-is_vector-requires-clause-inside known = grind_qf
+from_code-impl-Reader-set-is_vector-is_vector-requires-clause-inside known = choose_grind_qf
 
 pub from_code-impl-Reader-set-is_pair-is_pair-requires-clause-exist :
     goal.from_code-impl-Reader-set-is_pair-is_pair-requires-clause-exist-goal
-from_code-impl-Reader-set-is_pair-is_pair-requires-clause-exist known = search bounds
+from_code-impl-Reader-set-is_pair-is_pair-requires-clause-exist known = choose_search bounds
 
 pub from_code-impl-Reader-set-is_pair-is_pair-requires-clause-inside :
     goal.from_code-impl-Reader-set-is_pair-is_pair-requires-clause-inside-goal
@@ -34,7 +34,7 @@ from_code-impl-Reader-set-is_pair-is_pair-requires-clause-inside known =
 
 pub from_code-impl-Reader-set-value-value-requires-clause-exist :
     goal.from_code-impl-Reader-set-value-value-requires-clause-exist-goal
-from_code-impl-Reader-set-value-value-requires-clause-exist known = search bounds
+from_code-impl-Reader-set-value-value-requires-clause-exist known = choose_search bounds
 
 pub from_code-impl-Reader-set-value-value-requires-clause-inside :
     goal.from_code-impl-Reader-set-value-value-requires-clause-inside-goal
@@ -46,7 +46,7 @@ from_code-impl-Reader-set-value-value-requires-clause-inside known =
 pub from_code-impl-Reader-set-set-requires : goal.from_code-impl-Reader-set-set-requires-goal
 from_code-impl-Reader-set-set-requires known =
     let float = known.is_vector-is_vector.ensures.size known.if-is_vector.is in
-    grind_qf only (rw float at known.variable-variable.ensures.exists,
+    choose_grind_qf only (rw float at known.variable-variable.ensures.exists,
       known.is_vector-is_vector.ensures.exists, known.is_pair-is_pair.ensures.exists,
       known.value-value.ensures.exists.0)
 
@@ -80,7 +80,7 @@ pub from_code-impl-Reader-set-returns-then-is_vector-clause-exists :
 from_code-impl-Reader-set-returns-then-is_vector-clause-exists known =
     bridge.but known.args.self.new (
       simp known.end-self
-        (grind_qf only
+        (choose_grind_qf only
             ((simp known.end-self at
                 (bridge.beside known.args.self.new known.is_vector-is_vector.ensures.exists)).0,
               known.is_pair-is_pair.ensures.exists, known.value-value.ensures.exists.0,
@@ -92,7 +92,7 @@ pub from_code-impl-Reader-set-returns-then-is_vector-clause-same :
 from_code-impl-Reader-set-returns-then-is_vector-clause-same known =
     bridge.but known.args.self.new (
       simp known.end-self
-        (grind_qf only
+        (choose_grind_qf only
             ((simp known.end-self at
                 (bridge.beside known.args.self.new known.is_vector-is_vector.ensures.same)).0,
               known.is_pair-is_pair.ensures.same, known.value-value.ensures.same),
@@ -101,7 +101,7 @@ from_code-impl-Reader-set-returns-then-is_vector-clause-same known =
 pub from_code-impl-Reader-set-set-then-is_pair-requires-clause-exist :
     goal.from_code-impl-Reader-set-set-then-is_pair-requires-clause-exist-goal
 from_code-impl-Reader-set-set-then-is_pair-requires-clause-exist known =
-    grind_qf only (known.variable-variable.ensures.exists, known.is_vector-is_vector.ensures.exists,
+    choose_grind_qf only (known.variable-variable.ensures.exists, known.is_vector-is_vector.ensures.exists,
       known.is_pair-is_pair.ensures.exists, known.value-value.ensures.exists.0)
 
 pub from_code-impl-Reader-set-returns-then-is_pair-clause-meaning :
@@ -133,7 +133,7 @@ pub from_code-impl-Reader-set-returns-then-is_pair-clause-exists :
 from_code-impl-Reader-set-returns-then-is_pair-clause-exists known =
     bridge.but known.args.self.new (
       simp known.end-self
-        (grind_qf only
+        (choose_grind_qf only
             ((simp known.end-self at
                 (bridge.beside known.args.self.new known.is_vector-is_vector.ensures.exists)).0,
               known.is_pair-is_pair.ensures.exists, known.value-value.ensures.exists.0,
@@ -144,7 +144,7 @@ pub from_code-impl-Reader-set-returns-then-is_pair-clause-same :
     goal.from_code-impl-Reader-set-returns-then-is_pair-clause-same-goal
 from_code-impl-Reader-set-returns-then-is_pair-clause-same known = bridge.but known.args.self.new (
     simp known.end-self
-      (grind_qf only
+      (choose_grind_qf only
           ((simp known.end-self at
               (bridge.beside known.args.self.new known.is_vector-is_vector.ensures.same)).0,
             known.is_pair-is_pair.ensures.same, known.value-value.ensures.same),
@@ -152,7 +152,7 @@ from_code-impl-Reader-set-returns-then-is_pair-clause-same known = bridge.but kn
 
 pub from_code-impl-Reader-set-set-2-requires : goal.from_code-impl-Reader-set-set-2-requires-goal
 from_code-impl-Reader-set-set-2-requires known =
-    grind_qf only (known.variable-variable.ensures.exists, known.is_vector-is_vector.ensures.exists,
+    choose_grind_qf only (known.variable-variable.ensures.exists, known.is_vector-is_vector.ensures.exists,
       known.is_pair-is_pair.ensures.exists, known.value-value.ensures.exists.0)
 
 pub from_code-impl-Reader-set-returns-clause-meaning :
@@ -184,7 +184,7 @@ pub from_code-impl-Reader-set-returns-clause-exists :
     goal.from_code-impl-Reader-set-returns-clause-exists-goal
 from_code-impl-Reader-set-returns-clause-exists known = bridge.but known.args.self.new (
     simp known.end-self
-      (grind_qf only
+      (choose_grind_qf only
           ((simp known.end-self at
               (bridge.beside known.args.self.new known.is_vector-is_vector.ensures.exists)).0,
             known.is_pair-is_pair.ensures.exists, known.value-value.ensures.exists.0,
@@ -195,7 +195,7 @@ pub from_code-impl-Reader-set-returns-clause-same :
     goal.from_code-impl-Reader-set-returns-clause-same-goal
 from_code-impl-Reader-set-returns-clause-same known = bridge.but known.args.self.new (
     simp known.end-self
-      (grind_qf only
+      (choose_grind_qf only
           ((simp known.end-self at
               (bridge.beside known.args.self.new known.is_vector-is_vector.ensures.same)).0,
             known.is_pair-is_pair.ensures.same, known.value-value.ensures.same),

@@ -16,17 +16,17 @@ from std.Path use ◌≡◌
 
 pub scalars-symbol-push-requires : goal.scalars-symbol-push-requires-goal
 scalars-symbol-push-requires known =
-    grind_qf only (known.requires, known.if-is_local-ne0.is, known.marker.ensures.value)
+    choose_grind_qf only (known.requires, known.if-is_local-ne0.is, known.marker.ensures.value)
 
 pub scalars-symbol-name-index-requires : goal.scalars-symbol-name-index-requires-goal
 scalars-symbol-name-index-requires known = elim known.if-is_local-ne0.branch [
-  | inl way ↦ grind_qf
-  | inr way ↦ rw way.l-b-is (grind_qf only (known.requires, way.if-is_local-ne0.is))
+  | inl way ↦ choose_grind_qf
+  | inr way ↦ rw way.l-b-is (choose_grind_qf only (known.requires, way.if-is_local-ne0.is))
 ]
 
 pub scalars-symbol-push-2-requires : goal.scalars-symbol-push-2-requires-goal
 scalars-symbol-push-2-requires known =
-    grind_qf only (known.requires, known.name-index.ensures.exists, known.marker-2.ensures.value)
+    choose_grind_qf only (known.requires, known.name-index.ensures.exists, known.marker-2.ensures.value)
 
 pub scalars-symbol-returns-clause-meaning : goal.scalars-symbol-returns-clause-meaning-goal
 scalars-symbol-returns-clause-meaning known = elim known.if-is_local-ne0.branch [
@@ -58,4 +58,4 @@ scalars-symbol-returns-clause-meaning known = elim known.if-is_local-ne0.branch 
 ]
 
 pub scalars-symbol-returns-clause-exists : goal.scalars-symbol-returns-clause-exists-goal
-scalars-symbol-returns-clause-exists known = grind_qf
+scalars-symbol-returns-clause-exists known = choose_grind_qf

@@ -24,7 +24,7 @@ whichever (Err _) it = it
 pub walk-index-returns-in_err-add_unit-clause-refuses :
     goal.walk-index-returns-in_err-add_unit-clause-refuses-goal
 walk-index-returns-in_err-add_unit-clause-refuses known =
-    let unit-same : known.into_iter.result ≡ known.args.units.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.units.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-holds = unit-loop.holds in
     let unit-steps : known.loop-unit.unit-iterator ≡ known.in-Some.field-0.now
@@ -49,13 +49,13 @@ walk-index-returns-in_err-add_unit-clause-refuses known =
 
 pub walk-index-loop-unit-preserved : goal.walk-index-loop-unit-preserved-goal
 walk-index-loop-unit-preserved known =
-    let unit-same : known.into_iter.result ≡ known.args.units.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.units.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-steps : known.loop-unit.unit-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let unit-item = loops.counted_item unit-loop unit-same unit-steps known.in-Some.field-0.now in
-    loops.counted_step unit-loop unit-steps (grind (usual, common_steps))
+    loops.counted_step unit-loop unit-steps (choose_grind (usual, common_steps))
 
 pub walk-index-returns-clause-indexes : goal.walk-index-returns-clause-indexes-goal
-walk-index-returns-clause-indexes known = grind (usual, common_steps)
+walk-index-returns-clause-indexes known = choose_grind (usual, common_steps)

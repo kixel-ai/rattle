@@ -18,22 +18,22 @@ from std.Logic use inl, inr
 from std.Path use refl, ◌≡◌
 
 pub lanes-flags-at_once-whole-flags-requires : goal.lanes-flags-at_once-whole-flags-requires-goal
-lanes-flags-at_once-whole-flags-requires known = grind_qf
+lanes-flags-at_once-whole-flags-requires known = choose_grind_qf
 
 pub lanes-flags-at_once-whole-on_true-requires :
     goal.lanes-flags-at_once-whole-on_true-requires-goal
-lanes-flags-at_once-whole-on_true-requires known = grind_qf
+lanes-flags-at_once-whole-on_true-requires known = choose_grind_qf
 
 pub lanes-flags-at_once-whole-on_false-requires :
     goal.lanes-flags-at_once-whole-on_false-requires-goal
-lanes-flags-at_once-whole-on_false-requires known = grind_qf
+lanes-flags-at_once-whole-on_false-requires known = choose_grind_qf
 
 pub lanes-flags-at_once-follow-vector-requires :
     goal.lanes-flags-at_once-follow-vector-requires-goal
-lanes-flags-at_once-follow-vector-requires known = grind_qf
+lanes-flags-at_once-follow-vector-requires known = choose_grind_qf
 
 pub lanes-flags-at_once-unpacked-requires : goal.lanes-flags-at_once-unpacked-requires-goal
-lanes-flags-at_once-unpacked-requires known = grind_qf
+lanes-flags-at_once-unpacked-requires known = choose_grind_qf
 
 pub lanes-flags-at_once-returns-clause-meaning :
     goal.lanes-flags-at_once-returns-clause-meaning-goal
@@ -47,21 +47,21 @@ lanes-flags-at_once-returns-clause-meaning known = λ ty fits.
       (rw width at known.follow-vector.ensures.meaning) known.unpacked.ensures.meaning ty fits
 
 pub lanes-flags-at_once-returns-clause-exists : goal.lanes-flags-at_once-returns-clause-exists-goal
-lanes-flags-at_once-returns-clause-exists known = search bounds
+lanes-flags-at_once-returns-clause-exists known = choose_search bounds
 
 pub lanes-flags-bits_for-filled-requires : goal.lanes-flags-bits_for-filled-requires-goal
-lanes-flags-bits_for-filled-requires known = grind_qf
+lanes-flags-bits_for-filled-requires known = choose_grind_qf
 
 pub lanes-flags-bits_for-constant-requires : goal.lanes-flags-bits_for-constant-requires-goal
-lanes-flags-bits_for-constant-requires known = grind_qf
+lanes-flags-bits_for-constant-requires known = choose_grind_qf
 
 pub lanes-flags-bits_for-constant-in_4-requires :
     goal.lanes-flags-bits_for-constant-in_4-requires-goal
-lanes-flags-bits_for-constant-in_4-requires known = grind_qf
+lanes-flags-bits_for-constant-in_4-requires known = choose_grind_qf
 
 pub lanes-flags-bits_for-constant-in_default-requires :
     goal.lanes-flags-bits_for-constant-in_default-requires-goal
-lanes-flags-bits_for-constant-in_default-requires known = grind_qf
+lanes-flags-bits_for-constant-in_default-requires known = choose_grind_qf
 
 pub lanes-flags-bits_for-returns-clause-meaning :
     goal.lanes-flags-bits_for-returns-clause-meaning-goal
@@ -88,17 +88,17 @@ lanes-flags-bits_for-returns-clause-meaning known = elim known.match-width.branc
 pub lanes-flags-bits_for-returns-clause-exists :
     goal.lanes-flags-bits_for-returns-clause-exists-goal
 lanes-flags-bits_for-returns-clause-exists known = elim known.match-width.branch [
-  | inl way ↦ grind_qf
-  | inr (inl way) ↦ grind_qf
-  | inr (inr (inl way)) ↦ grind_qf
-  | inr (inr (inr way)) ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr (inl way) ↦ choose_grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
+  | inr (inr (inr way)) ↦ choose_grind_qf
 ]
 
 pub lanes-flags-follow-mask-picks-requires : goal.lanes-flags-follow-mask-picks-requires-goal
-lanes-flags-follow-mask-picks-requires known = grind_qf
+lanes-flags-follow-mask-picks-requires known = choose_grind_qf
 
 pub lanes-flags-follow-blend-requires : goal.lanes-flags-follow-blend-requires-goal
-lanes-flags-follow-blend-requires known = grind_qf
+lanes-flags-follow-blend-requires known = choose_grind_qf
 
 pub lanes-flags-follow-returns-clause-meaning : goal.lanes-flags-follow-returns-clause-meaning-goal
 lanes-flags-follow-returns-clause-meaning known =
@@ -109,19 +109,19 @@ lanes-flags-follow-returns-clause-meaning known =
         blends known.args.width sized index inside _ (f x) y z (long, (y_long, z_long)) is_mask)
 
 pub lanes-flags-follow-returns-clause-exists : goal.lanes-flags-follow-returns-clause-exists-goal
-lanes-flags-follow-returns-clause-exists known = grind_qf
+lanes-flags-follow-returns-clause-exists known = choose_grind_qf
 
 pub lanes-flags-mask-pick-bytes-requires : goal.lanes-flags-mask-pick-bytes-requires-goal
-lanes-flags-mask-pick-bytes-requires known = grind_qf
+lanes-flags-mask-pick-bytes-requires known = choose_grind_qf
 
 pub lanes-flags-mask-bits_for-own-requires : goal.lanes-flags-mask-bits_for-own-requires-goal
-lanes-flags-mask-bits_for-own-requires known = grind_qf
+lanes-flags-mask-bits_for-own-requires known = choose_grind_qf
 
 pub lanes-flags-mask-on_lanes-kept-requires : goal.lanes-flags-mask-on_lanes-kept-requires-goal
-lanes-flags-mask-on_lanes-kept-requires known = grind_qf
+lanes-flags-mask-on_lanes-kept-requires known = choose_grind_qf
 
 pub lanes-flags-mask-on_lanes-requires : goal.lanes-flags-mask-on_lanes-requires-goal
-lanes-flags-mask-on_lanes-requires known = grind_qf
+lanes-flags-mask-on_lanes-requires known = choose_grind_qf
 
 pub lanes-flags-mask-returns-clause-meaning : goal.lanes-flags-mask-returns-clause-meaning-goal
 lanes-flags-mask-returns-clause-meaning known =
@@ -134,4 +134,4 @@ lanes-flags-mask-returns-clause-meaning known =
         marks known.args.width x (f x) index sized inside (has x long).1 (has x long).0))
 
 pub lanes-flags-mask-returns-clause-exists : goal.lanes-flags-mask-returns-clause-exists-goal
-lanes-flags-mask-returns-clause-exists known = search bounds
+lanes-flags-mask-returns-clause-exists known = choose_search bounds

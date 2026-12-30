@@ -16,49 +16,49 @@ from std.Logic use inl, inr
 from std.Path use refl, sym
 
 pub calls-send_result-address-to-requires : goal.calls-send_result-address-to-requires-goal
-calls-send_result-address-to-requires known = grind_qf
+calls-send_result-address-to-requires known = choose_grind_qf
 
 pub calls-send_result-store-requires : goal.calls-send_result-store-requires-goal
-calls-send_result-store-requires known = search bounds
+calls-send_result-store-requires known = choose_search bounds
 
 pub calls-send_result-push-requires : goal.calls-send_result-push-requires-goal
-calls-send_result-push-requires known = grind_qf
+calls-send_result-push-requires known = choose_grind_qf
 
 pub calls-send_result-push-then-is_scalar-requires :
     goal.calls-send_result-push-then-is_scalar-requires-goal
-calls-send_result-push-then-is_scalar-requires known = grind_qf only (known.requires,
+calls-send_result-push-then-is_scalar-requires known = choose_grind_qf only (known.requires,
     known.returning.ensures.exists, known.in-Word.is, known.is_scalar.ensures.value,
     known.if-is_scalar.is, known.op-then-is_scalar.ensures.value)
 
 pub calls-send_result-word-word-requires : goal.calls-send_result-word-word-requires-goal
-calls-send_result-word-word-requires known = grind_qf only (known.requires,
+calls-send_result-word-word-requires known = choose_grind_qf only (known.requires,
     known.returning.ensures.exists, known.in-Word.is, known.is_scalar.ensures.value,
     known.if-is_scalar.is)
 
 pub calls-send_result-push-else-is_scalar-requires :
     goal.calls-send_result-push-else-is_scalar-requires-goal
-calls-send_result-push-else-is_scalar-requires known = grind_qf only (known.requires,
+calls-send_result-push-else-is_scalar-requires known = choose_grind_qf only (known.requires,
     known.returning.ensures.exists, known.in-Word.is, known.is_scalar.ensures.value,
     known.if-is_scalar.is, known.word-word.ensures.exists, known.op-else-is_scalar.ensures.value)
 
 pub calls-send_result-word-requires : goal.calls-send_result-word-requires-goal
 calls-send_result-word-requires known =
-    grind_qf only (known.requires, known.returning.ensures.exists, known.in-TwoWords.is)
+    choose_grind_qf only (known.requires, known.returning.ensures.exists, known.in-TwoWords.is)
 
 pub calls-send_result-word-in-TwoWords-requires :
     goal.calls-send_result-word-in-TwoWords-requires-goal
-calls-send_result-word-in-TwoWords-requires known = grind_qf only (known.requires,
+calls-send_result-word-in-TwoWords-requires known = choose_grind_qf only (known.requires,
     known.returning.ensures.exists, known.in-TwoWords.is, known.word.ensures.exists)
 
 pub calls-send_result-push-in-TwoWords-requires :
     goal.calls-send_result-push-in-TwoWords-requires-goal
-calls-send_result-push-in-TwoWords-requires known = grind_qf only (known.requires,
+calls-send_result-push-in-TwoWords-requires known = choose_grind_qf only (known.requires,
     known.returning.ensures.exists, known.in-TwoWords.is, known.word.ensures.exists,
     known.word-in-TwoWords.ensures.exists, known.op-in-TwoWords.ensures.value)
 
 pub calls-send_result-push-in-TwoWords-2-requires :
     goal.calls-send_result-push-in-TwoWords-2-requires-goal
-calls-send_result-push-in-TwoWords-2-requires known = grind_qf only (known.requires,
+calls-send_result-push-in-TwoWords-2-requires known = choose_grind_qf only (known.requires,
     known.returning.ensures.exists, known.in-TwoWords.is, known.word.ensures.exists,
     known.word-in-TwoWords.ensures.exists, known.op-in-TwoWords.ensures.value,
     known.push-in-TwoWords.ensures.exists, known.op-in-TwoWords-2.ensures.value)
@@ -155,11 +155,11 @@ pub calls-send_result-returns-clause-exists : goal.calls-send_result-returns-cla
 calls-send_result-returns-clause-exists known = elim known.after-match-returning.branch [
   | inl way ↦
       rw way.end-l
-        (grind_qf only (known.requires, known.returning.ensures.exists, way.in-Nothing.is))
-  | inr (inl way) ↦ search bounds
-  | inr (inr (inl way)) ↦ search bounds
-  | inr (inr (inr (inl way))) ↦ search bounds
-  | inr (inr (inr (inr (inl way)))) ↦ search bounds
-  | inr (inr (inr (inr (inr (inl way))))) ↦ search bounds
-  | inr (inr (inr (inr (inr (inr way))))) ↦ search bounds
+        (choose_grind_qf only (known.requires, known.returning.ensures.exists, way.in-Nothing.is))
+  | inr (inl way) ↦ choose_search bounds
+  | inr (inr (inl way)) ↦ choose_search bounds
+  | inr (inr (inr (inl way))) ↦ choose_search bounds
+  | inr (inr (inr (inr (inl way)))) ↦ choose_search bounds
+  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_search bounds
+  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_search bounds
 ]

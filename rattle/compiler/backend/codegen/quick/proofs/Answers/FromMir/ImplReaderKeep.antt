@@ -18,19 +18,19 @@ from std.Path use ◌≡◌
 pub from_mir-impl-Reader-keep-returns-then-not-is_supported-clause-exists :
     goal.from_mir-impl-Reader-keep-returns-then-not-is_supported-clause-exists-goal
 from_mir-impl-Reader-keep-returns-then-not-is_supported-clause-exists known = rw known.end-self (
-    grind_qf only (known.requires.given, known.requires.exist, known.home-home.ensures.exists,
+    choose_grind_qf only (known.requires.given, known.requires.exist, known.home-home.ensures.exists,
       known.is_none.ensures.value, known.if-not-is_supported.is))
 
 pub from_mir-impl-Reader-keep-set-requires : goal.from_mir-impl-Reader-keep-set-requires-goal
-from_mir-impl-Reader-keep-set-requires known = grind_qf
+from_mir-impl-Reader-keep-set-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-keep-set-then-has_pair-requires-clause-exist :
     goal.from_mir-impl-Reader-keep-set-then-has_pair-requires-clause-exist-goal
-from_mir-impl-Reader-keep-set-then-has_pair-requires-clause-exist known = grind_qf
+from_mir-impl-Reader-keep-set-then-has_pair-requires-clause-exist known = choose_grind_qf
 
 pub from_mir-impl-Reader-keep-set-else-has_pair-requires :
     goal.from_mir-impl-Reader-keep-set-else-has_pair-requires-goal
-from_mir-impl-Reader-keep-set-else-has_pair-requires known = grind_qf
+from_mir-impl-Reader-keep-set-else-has_pair-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-keep-returns-clause-meaning :
     goal.from_mir-impl-Reader-keep-returns-clause-meaning-goal
@@ -71,19 +71,19 @@ pub from_mir-impl-Reader-keep-returns-clause-exists :
 from_mir-impl-Reader-keep-returns-clause-exists known = elim known.if-is_vector.branch [
   | inl way ↦
       rw (known.end-self, way.self-l-is)
-        (grind_qf only (known.requires.given, known.requires.exist, known.home-home.ensures.exists,
+        (choose_grind_qf only (known.requires.given, known.requires.exist, known.home-home.ensures.exists,
           known.is_none.ensures.value, known.if-not-is_supported.is, way.if-is_vector.is,
           way.set.ensures.exists))
   | inr way ↦ elim way.if-has_pair.branch [
     | inl way_2 ↦
         rw (known.end-self, way.self-l-is, way_2.self-l-is)
-          (grind_qf only (known.requires.given, known.requires.exist,
+          (choose_grind_qf only (known.requires.given, known.requires.exist,
             known.home-home.ensures.exists, known.is_none.ensures.value,
             known.if-not-is_supported.is, way.if-is_vector.is, way_2.if-has_pair.is,
             way_2.set-then-has_pair.ensures.exists))
     | inr way_2 ↦
         rw (known.end-self, way.self-l-is, way_2.self-l-is)
-          (grind_qf only (known.requires.given, known.requires.exist,
+          (choose_grind_qf only (known.requires.given, known.requires.exist,
             known.home-home.ensures.exists, known.is_none.ensures.value,
             known.if-not-is_supported.is, way.if-is_vector.is, way_2.if-has_pair.is,
             way_2.set-else-has_pair.ensures.exists))

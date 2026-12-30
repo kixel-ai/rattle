@@ -20,21 +20,21 @@ from std.Path use refl, subst⁻¹, ◌∙◌
 
 pub from_mir-impl-Reader-block-label-done-requires :
     goal.from_mir-impl-Reader-block-label-done-requires-goal
-from_mir-impl-Reader-block-label-done-requires known = grind_qf
+from_mir-impl-Reader-block-label-done-requires known = choose_grind_qf
 
 pub from_mir-impl-Reader-block-returns : goal.from_mir-impl-Reader-block-returns-goal
 from_mir-impl-Reader-block-returns known =
     let old = known.args.self.old in
     let body = body_of known.args.body in
     let begun = building old known.borrow-label.new in
-    let held : HoldsExisting begun = grind_qf only (known.requires.exist,
+    let held : HoldsExisting begun = choose_grind_qf only (known.requires.exist,
       (simp known.end-self at
         (bridge.beside known.args.self.new known.label-done.ensures.exists)).0) in
     bridge.but known.args.self.new (
       simp known.end-self
         (record {
           may_read = record {
-            exist = grind_qf only (held,
+            exist = choose_grind_qf only (held,
                 (simp known.end-self at
                   (bridge.beside known.args.self.new known.label-done.ensures.exists)).0,
                 word_pushed _ _ (
@@ -44,7 +44,7 @@ from_mir-impl-Reader-block-returns known =
           };
           then = λ middle inner. record {
             resumes =
-                grind_qf only
+                choose_grind_qf only
                   ((simp known.end-self at
                       (bridge.beside known.args.self.new known.label-done.ensures.exists)).0,
                     inner.exists);
@@ -66,7 +66,7 @@ from_mir-impl-Reader-block-returns known =
                           (bridge.beside known.args.self.new known.label-done.ensures.meaning)).0)
                         inside.meaning joins.binds.meaning;
                   exists =
-                      grind_qf only
+                      choose_grind_qf only
                         ((simp known.end-self at
                             (bridge.beside known.args.self.new known.label-done.ensures.exists)).0,
                           inside.exists, joins.binds.exists);

@@ -32,11 +32,11 @@ from_mir-vectors-check_result-returns-in-TakesSigns-clause-meaning known =
 pub from_mir-vectors-check_result-returns-in-TakesSigns-clause-exists :
     goal.from_mir-vectors-check_result-returns-in-TakesSigns-clause-exists-goal
 from_mir-vectors-check_result-returns-in-TakesSigns-clause-exists known =
-    bridge.but known.args.r.new (simp known.end-r (grind_qf, refl))
+    bridge.but known.args.r.new (simp known.end-r (choose_grind_qf, refl))
 
 pub from_mir-vectors-check_result-lane_of-made-requires-clause-exist :
     goal.from_mir-vectors-check_result-lane_of-made-requires-clause-exist-goal
-from_mir-vectors-check_result-lane_of-made-requires-clause-exist known = grind_qf
+from_mir-vectors-check_result-lane_of-made-requires-clause-exist known = choose_grind_qf
 
 pub from_mir-vectors-check_result-returns-clause-meaning :
     goal.from_mir-vectors-check_result-returns-clause-meaning-goal
@@ -58,19 +58,19 @@ from_mir-vectors-check_result-returns-clause-exists known = bridge.but known.arg
 
 pub from_mir-vectors-fit-lane_in-first-requires :
     goal.from_mir-vectors-fit-lane_in-first-requires-goal
-from_mir-vectors-fit-lane_in-first-requires known = grind_qf
+from_mir-vectors-fit-lane_in-first-requires known = choose_grind_qf
 
 pub from_mir-vectors-fit-lane_in-lane-requires :
     goal.from_mir-vectors-fit-lane_in-lane-requires-goal
-from_mir-vectors-fit-lane_in-lane-requires known = grind_qf
+from_mir-vectors-fit-lane_in-lane-requires known = choose_grind_qf
 
 pub from_mir-vectors-fit-lane_in-last-requires :
     goal.from_mir-vectors-fit-lane_in-last-requires-goal
-from_mir-vectors-fit-lane_in-last-requires known = grind_qf
+from_mir-vectors-fit-lane_in-last-requires known = choose_grind_qf
 
 pub from_mir-vectors-fit-check_result-requires-clause-exist :
     goal.from_mir-vectors-fit-check_result-requires-clause-exist-goal
-from_mir-vectors-fit-check_result-requires-clause-exist known = grind_qf
+from_mir-vectors-fit-check_result-requires-clause-exist known = choose_grind_qf
 
 pub from_mir-vectors-fit-returns-clause-meaning :
     goal.from_mir-vectors-fit-returns-clause-meaning-goal
@@ -91,13 +91,13 @@ from_mir-vectors-fit-returns-clause-meaning known =
 
 pub from_mir-vectors-fit-returns-clause-exists :
     goal.from_mir-vectors-fit-returns-clause-exists-goal
-from_mir-vectors-fit-returns-clause-exists known = grind_qf only (known.requires.exist,
+from_mir-vectors-fit-returns-clause-exists known = choose_grind_qf only (known.requires.exist,
     known.lane_in-first.ensures.exists, known.lane_in-lane.ensures.exists,
     known.lane_in-last.ensures.exists, known.check_result.ensures.exists)
 
 pub from_mir-vectors-give-operand-value-requires :
     goal.from_mir-vectors-give-operand-value-requires-goal
-from_mir-vectors-give-operand-value-requires known = grind_qf
+from_mir-vectors-give-operand-value-requires known = choose_grind_qf
 
 pub from_mir-vectors-give-returns-clause-meaning :
     goal.from_mir-vectors-give-returns-clause-meaning-goal
@@ -117,7 +117,7 @@ from_mir-vectors-give-returns-clause-exists known =
       (simp known.end-r at (bridge.beside known.args.r.new known.operand-value.ensures.exists)).0 in
     bridge.but known.args.r.new (
       simp known.end-r
-        (grind_qf only (known.requires, read,
+        (choose_grind_qf only (known.requires, read,
             argument_pushed _ _ _ read.1.1 (known.passing.ensures.exists read.1.1)
               known.push.ensures.items),
           refl))
@@ -126,7 +126,7 @@ pub from_mir-vectors-lane_in-returns-clause-exists :
     goal.from_mir-vectors-lane_in-returns-clause-exists-goal
 from_mir-vectors-lane_in-returns-clause-exists known =
     rw known.end-r
-      (grind_qf only (known.requires, known.decline.ensures.declines, known.decline.ensures.any))
+      (choose_grind_qf only (known.requires, known.decline.ensures.declines, known.decline.ensures.any))
 
 pub from_mir-vectors-lane_in-lane_in-requires : goal.from_mir-vectors-lane_in-lane_in-requires-goal
 from_mir-vectors-lane_in-lane_in-requires known =
@@ -157,7 +157,7 @@ pub from_mir-vectors-lane_in-returns-2-clause-exists :
     goal.from_mir-vectors-lane_in-returns-2-clause-exists-goal
 from_mir-vectors-lane_in-returns-2-clause-exists known =
     rw known.end-r (
-      grind_qf only (known.requires, known.shape-shape.ensures.value, known.lane_in.ensures.exists))
+      choose_grind_qf only (known.requires, known.shape-shape.ensures.value, known.lane_in.ensures.exists))
 
 pub from_mir-vectors-lane_of-lane_of-requires : goal.from_mir-vectors-lane_of-lane_of-requires-goal
 from_mir-vectors-lane_of-lane_of-requires known =
@@ -185,27 +185,27 @@ from_mir-vectors-lane_of-returns-clause-meaning known =
 pub from_mir-vectors-lane_of-returns-clause-exists :
     goal.from_mir-vectors-lane_of-returns-clause-exists-goal
 from_mir-vectors-lane_of-returns-clause-exists known = rw known.end-r (
-    grind_qf only (known.requires.given, known.requires.exist, known.home.ensures.exists,
+    choose_grind_qf only (known.requires.given, known.requires.exist, known.home.ensures.exists,
       known.shape-shape.ensures.value, known.lane_of.ensures.exists))
 
 pub from_mir-vectors-list-give-requires : goal.from_mir-vectors-list-give-requires-goal
-from_mir-vectors-list-give-requires known = grind_qf
+from_mir-vectors-list-give-requires known = choose_grind_qf
 
 pub from_mir-vectors-list-give-in-Computes-requires :
     goal.from_mir-vectors-list-give-in-Computes-requires-goal
-from_mir-vectors-list-give-in-Computes-requires known = grind_qf
+from_mir-vectors-list-give-in-Computes-requires known = choose_grind_qf
 
 pub from_mir-vectors-list-give-in-Tests-requires :
     goal.from_mir-vectors-list-give-in-Tests-requires-goal
-from_mir-vectors-list-give-in-Tests-requires known = grind_qf
+from_mir-vectors-list-give-in-Tests-requires known = choose_grind_qf
 
 pub from_mir-vectors-list-give-in-Selects-requires :
     goal.from_mir-vectors-list-give-in-Selects-requires-goal
-from_mir-vectors-list-give-in-Selects-requires known = grind_qf
+from_mir-vectors-list-give-in-Selects-requires known = choose_grind_qf
 
 pub from_mir-vectors-list-give-in-Selects-2-requires :
     goal.from_mir-vectors-list-give-in-Selects-2-requires-goal
-from_mir-vectors-list-give-in-Selects-2-requires known = grind_qf
+from_mir-vectors-list-give-in-Selects-2-requires known = choose_grind_qf
 
 pub from_mir-vectors-list-returns-clause-meaning :
     goal.from_mir-vectors-list-returns-clause-meaning-goal
@@ -237,10 +237,10 @@ pub from_mir-vectors-list-returns-clause-exists :
     goal.from_mir-vectors-list-returns-clause-exists-goal
 from_mir-vectors-list-returns-clause-exists known = elim known.match-work.branch [
   | inl way ↦
-      grind_qf only (known.requires, known.give.ensures.exists, way.give-in-Computes.ensures.exists)
+      choose_grind_qf only (known.requires, known.give.ensures.exists, way.give-in-Computes.ensures.exists)
   | inr (inl way) ↦
-      grind_qf only (known.requires, known.give.ensures.exists, way.give-in-Tests.ensures.exists)
-  | inr (inr (inl way)) ↦ grind_qf only (known.requires, known.give.ensures.exists,
+      choose_grind_qf only (known.requires, known.give.ensures.exists, way.give-in-Tests.ensures.exists)
+  | inr (inr (inl way)) ↦ choose_grind_qf only (known.requires, known.give.ensures.exists,
       way.give-in-Selects.ensures.exists, way.give-in-Selects-2.ensures.exists)
   | inr (inr (inr way)) ↦
       let r = known.args.r.old in
@@ -251,10 +251,10 @@ from_mir-vectors-list-returns-clause-exists known = elim known.match-work.branch
 
 pub from_mir-vectors-work_on-fit-first-requires-clause-exist :
     goal.from_mir-vectors-work_on-fit-first-requires-clause-exist-goal
-from_mir-vectors-work_on-fit-first-requires-clause-exist known = grind_qf
+from_mir-vectors-work_on-fit-first-requires-clause-exist known = choose_grind_qf
 
 pub from_mir-vectors-work_on-list-requires : goal.from_mir-vectors-work_on-list-requires-goal
-from_mir-vectors-work_on-list-requires known = grind_qf
+from_mir-vectors-work_on-list-requires known = choose_grind_qf
 
 pub from_mir-vectors-work_on-on_arguments-requires-clause-exist :
     goal.from_mir-vectors-work_on-on_arguments-requires-clause-exist-goal
@@ -276,7 +276,7 @@ pub from_mir-vectors-work_on-returns-clause-exists :
     goal.from_mir-vectors-work_on-returns-clause-exists-goal
 from_mir-vectors-work_on-returns-clause-exists known = bridge.but known.args.r.new (
     simp known.end-r
-      (grind_qf only (known.requires.exist,
+      (choose_grind_qf only (known.requires.exist,
           (simp known.end-r at (bridge.beside known.args.r.new known.fit-first.ensures.exists)).0,
           known.list.ensures.exists, known.on_arguments.ensures.exists),
         refl))

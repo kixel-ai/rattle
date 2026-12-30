@@ -18,7 +18,7 @@ calls-wide-send-loop-index-init known = record {
   holds = record {
     meaning = pushed_nothing known.args.l.old;
     flows = λ _ was. was;
-    exists = grind_qf only known.requires.0;
+    exists = choose_grind_qf only known.requires.0;
   };
 }
 
@@ -36,7 +36,7 @@ calls-wide-send-loop-index-preserved known =
                 at known.push.ensures.pushes));
         flows = λ flow was.
             known.push.ensures.flows (rw known.op.ensures.value refl) flow (holds.flows flow was);
-        exists = grind_qf only (holds.exists, known.push.ensures.exists);
+        exists = choose_grind_qf only (holds.exists, known.push.ensures.exists);
       };
     })
 
@@ -48,7 +48,7 @@ calls-wide-take-loop-index-init known = record {
     meaning = pushed_nothing known.args.l.old;
     fits = omega only known.position-first.range;
     flows = λ _ was. was;
-    exists = (grind_qf only known.requires, omega only known.position-first.ensures.value);
+    exists = (choose_grind_qf only known.requires, omega only known.position-first.ensures.value);
   };
 }
 
@@ -66,6 +66,6 @@ calls-wide-take-loop-index-preserved known =
         fits = omega only (holds.exists.1, known.push.ensures.value, known.push.range);
         flows = λ flow was.
             known.push.ensures.flows (rw known.op.ensures.value refl) flow (holds.flows flow was);
-        exists = grind_qf only (holds.exists, known.push.ensures.exists, known.push.ensures.value);
+        exists = choose_grind_qf only (holds.exists, known.push.ensures.exists, known.push.ensures.value);
       };
     })

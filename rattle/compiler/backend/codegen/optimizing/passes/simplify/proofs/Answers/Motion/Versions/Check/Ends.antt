@@ -58,7 +58,7 @@ motion-versions-check-ends-alike-returns known = elim known.match-term.branch [
                   (way_2.follows.ensures.value t),
               refl))
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
   | inr (inl way) ↦ elim way.after-match-own.branch [
@@ -96,22 +96,22 @@ motion-versions-check-ends-alike-returns known = elim known.match-term.branch [
                   (way_2.follows-then-follows.ensures.value t),
               refl))
     | inr (inl way_2) ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inr way_2) ↦ elim way_2.after-match-own-in-Branch.branch [
       | inl way_3 ↦ elim way_3.not-then-same_test.branch [
-        | inl way_4 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        | inl way_4 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
             grind (usual, elements))
-        | inr way_4 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        | inr way_4 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
             grind (usual, elements))
       ]
-      | inr way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      | inr way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     ]
   ]
   | inr (inr (inl way)) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inl way))) ↦ elim way.match-own-in-Return.branch [
     | inl way_2 ↦
         let same_0 = sym (
@@ -144,7 +144,7 @@ motion-versions-check-ends-alike-returns known = elim known.match-term.branch [
                   (way_2.operands.ensures.value (true_of_Passes _ t)),
               refl))
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
   | inr (inr (inr (inr way))) ↦ elim way.matches!match-own.branch [
@@ -179,7 +179,7 @@ motion-versions-check-ends-alike-returns known = elim known.match-term.branch [
                     first_of (grind_qf, grind usual),
               refl))
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]
@@ -188,7 +188,7 @@ pub motion-versions-check-ends-leaves-returns : goal.motion-versions-check-ends-
 motion-versions-check-ends-leaves-returns known = elim known.match-own.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inl way) ↦ elim way.after-if-reaches.branch [
     | inl way_2 ↦
         let same_0 = sym (
@@ -210,18 +210,18 @@ motion-versions-check-ends-leaves-returns known = elim known.match-own.branch [
                     way.informed-failed.ensures.value.1
                     ((rw way_2.if-reaches.is at way.reaches-in-Branch.ensures.value) tt)
                     (way_2.reaches-then-reaches.ensures.value
-                      let said = t in first_of (grind_qf, grind usual))),
+                      let said = t in first_of (choose_grind_qf, grind usual))),
               refl))
     | inr way_2 ↦ elim way_2.not-then-reaches.branch [
-      | inl way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
-      | inr way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      | inr way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     ]
   ]
   | inr (inr way) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub motion-versions-check-ends-measured-returns :
@@ -305,14 +305,14 @@ motion-versions-check-ends-measured-returns known = elim known.after-if-reaches.
                   (bridge.beside known.element-s-plan-facts.value known.step-four.ensures.value)).0)
                 known.with.ensures.value ((rw way.if-reaches.is at known.reaches.ensures.value) tt)
                 (way.reaches-then-reaches.ensures.value
-                  let said = t in first_of (grind_qf, grind usual)),
+                  let said = t in first_of (choose_grind_qf, grind usual)),
             refl))
   | inr way ↦ elim way.not-then-reaches.branch [
     | inl way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]
@@ -379,7 +379,7 @@ pub motion-versions-check-ends-same_default-returns :
 motion-versions-check-ends-same_default-returns known = elim known.after-match.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inl way) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (λ t l e. (way.in-Goto-3.to.id, rw way.in-Goto-3.is refl,
@@ -388,10 +388,10 @@ motion-versions-check-ends-same_default-returns known = elim known.after-match.b
           refl))
   | inr (inr way) ↦ elim way.match.branch [
     | inl way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]
@@ -509,5 +509,5 @@ motion-versions-check-ends-skips-returns known = elim known.match-decides.branch
   ]
   | inr way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]

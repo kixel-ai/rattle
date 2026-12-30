@@ -21,14 +21,14 @@ from std.Path use refl
 pub terms-rebinding-impl-Rebinding-apply-loop-walk-init :
     terms-rebinding-impl-Rebinding-apply-loop-walk-init-goal
 terms-rebinding-impl-Rebinding-apply-loop-walk-init known =
-    (grind, grind, grind, λ items knowledge. starts _ _ _ _ _ known.new-walk.ensures.schedule grind)
+    (choose_grind, grind, grind, λ items knowledge. starts _ _ _ _ _ known.new-walk.ensures.schedule grind)
 
 pub terms-rebinding-impl-Rebinding-apply-loop-walk-preserved :
     terms-rebinding-impl-Rebinding-apply-loop-walk-preserved-goal
-terms-rebinding-impl-Rebinding-apply-loop-walk-preserved known = (grind, grind, grind,
+terms-rebinding-impl-Rebinding-apply-loop-walk-preserved known = (choose_grind, grind, grind,
     λ items knowledge.
-      finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf assumption
-        assumption)
+      finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf choose_assumption
+        choose_assumption)
 
 pub terms-rebinding-impl-Rebinding-apply-remake-copy-requires :
     terms-rebinding-impl-Rebinding-apply-remake-copy-requires-goal
@@ -41,16 +41,16 @@ pub terms-rebinding-impl-Rebinding-apply-loop-walk-preserved-2 :
 terms-rebinding-impl-Rebinding-apply-loop-walk-preserved-2 known = elim known.match-step.branch [
   | inl way ↦ elim way.match-binders_inside.branch [
     | inl way_2 ↦ bridge.but (way.types-is 0) (
-        simp (way.types-is, way.walk-is, way_2.walk-is) ((grind, grind, grind,
+        simp (way.types-is, way.walk-is, way_2.walk-is) ((choose_grind, grind, grind,
               λ items knowledge.
                 opens_with _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf _ _ _
                   way_2.open_with.ensures.schedule way_2.open_with.ensures.counts grind λ _. refl),
             refl))
     | inr way_2 ↦ bridge.but (way.types-is 0) (
-        simp (way.types-is, way.walk-is, way_2.walk-is) ((grind, grind, grind,
+        simp (way.types-is, way.walk-is, way_2.walk-is) ((choose_grind, grind, grind,
               λ items knowledge.
                 finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf
-                  assumption assumption),
+                  choose_assumption choose_assumption),
             refl))
   ]
   | inr way ↦ bridge.but (way.types-is 0) (
@@ -58,9 +58,9 @@ terms-rebinding-impl-Rebinding-apply-loop-walk-preserved-2 known = elim known.ma
         (let node = λ (items : _) (knowledge : _).
               leaves _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf
                 (length way.results.result.now) (grind common_steps) in
-            (grind node, grind, grind,
+            (choose_grind node, grind, grind,
               λ items knowledge.
                 finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf
-                  assumption assumption),
+                  choose_assumption choose_assumption),
           refl))
 ]

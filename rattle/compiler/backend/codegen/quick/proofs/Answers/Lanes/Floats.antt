@@ -18,20 +18,20 @@ from std.Logic use inl, inr
 from std.Path use refl, ◌≡◌
 
 pub lanes-floats-at_once-whole-first-requires : goal.lanes-floats-at_once-whole-first-requires-goal
-lanes-floats-at_once-whole-first-requires known = grind_qf
+lanes-floats-at_once-whole-first-requires known = choose_grind_qf
 
 pub lanes-floats-at_once-whole-second-requires :
     goal.lanes-floats-at_once-whole-second-requires-goal
-lanes-floats-at_once-whole-second-requires known = search bounds
+lanes-floats-at_once-whole-second-requires known = choose_search bounds
 
 pub lanes-floats-at_once-operate-vector-requires :
     goal.lanes-floats-at_once-operate-vector-requires-goal
 lanes-floats-at_once-operate-vector-requires known =
-    grind_qf only (known.whole-first.ensures.exists, known.whole-second.ensures.exists,
+    choose_grind_qf only (known.whole-first.ensures.exists, known.whole-second.ensures.exists,
       known.either-left.ensures.value, known.either-right.ensures.value)
 
 pub lanes-floats-at_once-unpacked-requires : goal.lanes-floats-at_once-unpacked-requires-goal
-lanes-floats-at_once-unpacked-requires known = search bounds
+lanes-floats-at_once-unpacked-requires known = choose_search bounds
 
 pub lanes-floats-at_once-returns-clause-meaning :
     goal.lanes-floats-at_once-returns-clause-meaning-goal
@@ -48,10 +48,10 @@ lanes-floats-at_once-returns-clause-meaning known = λ each ty other is_way.
 
 pub lanes-floats-at_once-returns-clause-exists :
     goal.lanes-floats-at_once-returns-clause-exists-goal
-lanes-floats-at_once-returns-clause-exists known = search bounds
+lanes-floats-at_once-returns-clause-exists known = choose_search bounds
 
 pub lanes-floats-operate-on_lanes-requires : goal.lanes-floats-operate-on_lanes-requires-goal
-lanes-floats-operate-on_lanes-requires known = grind_qf
+lanes-floats-operate-on_lanes-requires known = choose_grind_qf
 
 pub lanes-floats-operate-returns-clause-meaning :
     goal.lanes-floats-operate-returns-clause-meaning-goal
@@ -86,29 +86,29 @@ lanes-floats-operate-returns-clause-meaning known = elim known.match-code.branch
 pub lanes-floats-operate-returns-clause-exists :
     goal.lanes-floats-operate-returns-clause-exists-goal
 lanes-floats-operate-returns-clause-exists known = elim known.match-code.branch [
-  | inl way ↦ grind_qf
-  | inr (inl way) ↦ grind_qf
-  | inr (inr (inl way)) ↦ grind_qf
-  | inr (inr (inr (inl way))) ↦ grind_qf
-  | inr (inr (inr (inr way))) ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr (inl way) ↦ choose_grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ choose_grind_qf
+  | inr (inr (inr (inr way))) ↦ choose_grind_qf
 ]
 
 pub lanes-floats-operate-with_word-requires : goal.lanes-floats-operate-with_word-requires-goal
-lanes-floats-operate-with_word-requires known = grind_qf
+lanes-floats-operate-with_word-requires known = choose_grind_qf
 
 pub lanes-floats-operate-with_word-in_253-requires :
     goal.lanes-floats-operate-with_word-in_253-requires-goal
-lanes-floats-operate-with_word-in_253-requires known = grind_qf
+lanes-floats-operate-with_word-in_253-requires known = choose_grind_qf
 
 pub lanes-floats-operate-round_away-requires : goal.lanes-floats-operate-round_away-requires-goal
-lanes-floats-operate-round_away-requires known = grind_qf
+lanes-floats-operate-round_away-requires known = choose_grind_qf
 
 pub lanes-floats-with_word-filled-other-requires :
     goal.lanes-floats-with_word-filled-other-requires-goal
-lanes-floats-with_word-filled-other-requires known = grind_qf
+lanes-floats-with_word-filled-other-requires known = choose_grind_qf
 
 pub lanes-floats-with_word-on_lanes-requires : goal.lanes-floats-with_word-on_lanes-requires-goal
-lanes-floats-with_word-on_lanes-requires known = grind_qf
+lanes-floats-with_word-on_lanes-requires known = choose_grind_qf
 
 pub lanes-floats-with_word-returns-clause-meaning :
     goal.lanes-floats-with_word-returns-clause-meaning-goal
@@ -118,18 +118,18 @@ lanes-floats-with_word-returns-clause-meaning known =
 pub lanes-floats-with_word-returns-clause-exists :
     goal.lanes-floats-with_word-returns-clause-exists-goal
 lanes-floats-with_word-returns-clause-exists known =
-    grind_qf only (known.filled-other.ensures.exists, known.on_lanes.ensures.exists)
+    choose_grind_qf only (known.filled-other.ensures.exists, known.on_lanes.ensures.exists)
 
 pub lanes-floats-round_away-nearly_half-step-requires :
     goal.lanes-floats-round_away-nearly_half-step-requires-goal
-lanes-floats-round_away-nearly_half-step-requires known = grind_qf
+lanes-floats-round_away-nearly_half-step-requires known = choose_grind_qf
 
 pub lanes-floats-round_away-on_lanes-moved-requires :
     goal.lanes-floats-round_away-on_lanes-moved-requires-goal
-lanes-floats-round_away-on_lanes-moved-requires known = grind_qf
+lanes-floats-round_away-on_lanes-moved-requires known = choose_grind_qf
 
 pub lanes-floats-round_away-on_lanes-requires : goal.lanes-floats-round_away-on_lanes-requires-goal
-lanes-floats-round_away-on_lanes-requires known = grind_qf
+lanes-floats-round_away-on_lanes-requires known = choose_grind_qf
 
 pub lanes-floats-round_away-returns-clause-meaning :
     goal.lanes-floats-round_away-returns-clause-meaning-goal
@@ -142,16 +142,16 @@ lanes-floats-round_away-returns-clause-meaning known =
 pub lanes-floats-round_away-returns-clause-exists :
     goal.lanes-floats-round_away-returns-clause-exists-goal
 lanes-floats-round_away-returns-clause-exists known =
-    grind_qf only (known.nearly_half-step.ensures.exists, known.on_lanes-moved.ensures.exists,
+    choose_grind_qf only (known.nearly_half-step.ensures.exists, known.on_lanes-moved.ensures.exists,
       known.on_lanes.ensures.exists)
 
 pub lanes-floats-nearly_half-with_word-sign-requires :
     goal.lanes-floats-nearly_half-with_word-sign-requires-goal
-lanes-floats-nearly_half-with_word-sign-requires known = grind_qf
+lanes-floats-nearly_half-with_word-sign-requires known = choose_grind_qf
 
 pub lanes-floats-nearly_half-with_word-requires :
     goal.lanes-floats-nearly_half-with_word-requires-goal
-lanes-floats-nearly_half-with_word-requires known = grind_qf
+lanes-floats-nearly_half-with_word-requires known = choose_grind_qf
 
 pub lanes-floats-nearly_half-returns-clause-meaning :
     goal.lanes-floats-nearly_half-returns-clause-meaning-goal
@@ -162,10 +162,10 @@ lanes-floats-nearly_half-returns-clause-meaning known =
 pub lanes-floats-nearly_half-returns-clause-exists :
     goal.lanes-floats-nearly_half-returns-clause-exists-goal
 lanes-floats-nearly_half-returns-clause-exists known =
-    grind_qf only (known.with_word-sign.ensures.exists, known.with_word.ensures.exists)
+    choose_grind_qf only (known.with_word-sign.ensures.exists, known.with_word.ensures.exists)
 
 pub lanes-floats-whole-packed-requires : goal.lanes-floats-whole-packed-requires-goal
-lanes-floats-whole-packed-requires known = grind_qf
+lanes-floats-whole-packed-requires known = choose_grind_qf
 
 pub lanes-floats-whole-returns-then-count-gt0-clause-meaning :
     goal.lanes-floats-whole-returns-then-count-gt0-clause-meaning-goal
@@ -175,13 +175,13 @@ lanes-floats-whole-returns-then-count-gt0-clause-meaning known =
 
 pub lanes-floats-whole-returns-then-count-gt0-clause-exists :
     goal.lanes-floats-whole-returns-then-count-gt0-clause-exists-goal
-lanes-floats-whole-returns-then-count-gt0-clause-exists known = grind_qf
+lanes-floats-whole-returns-then-count-gt0-clause-exists known = choose_grind_qf
 
 pub lanes-floats-whole-lane-word-requires : goal.lanes-floats-whole-lane-word-requires-goal
-lanes-floats-whole-lane-word-requires known = grind_qf
+lanes-floats-whole-lane-word-requires known = choose_grind_qf
 
 pub lanes-floats-whole-broadcast-requires : goal.lanes-floats-whole-broadcast-requires-goal
-lanes-floats-whole-broadcast-requires known = grind_qf
+lanes-floats-whole-broadcast-requires known = choose_grind_qf
 
 pub lanes-floats-whole-returns-clause-meaning : goal.lanes-floats-whole-returns-clause-meaning-goal
 lanes-floats-whole-returns-clause-meaning known = bridge.but known.args.l.new (
@@ -195,4 +195,4 @@ lanes-floats-whole-returns-clause-meaning known = bridge.but known.args.l.new (
 
 pub lanes-floats-whole-returns-clause-exists : goal.lanes-floats-whole-returns-clause-exists-goal
 lanes-floats-whole-returns-clause-exists known =
-    rw known.end-l (grind_qf only (known.lane-word.ensures.exists, known.broadcast.ensures.exists))
+    rw known.end-l (choose_grind_qf only (known.lane-word.ensures.exists, known.broadcast.ensures.exists))

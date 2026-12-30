@@ -48,7 +48,7 @@ mod _ {A : Type 0} where
       → count < length list × (get_or list count default ≡ first) × (drop (suc count) list ≡ rest)
   after_drop [] zero _ _ _ never = absurd (grind_qf only never)
   after_drop [] (suc _) _ _ _ never = absurd (grind_qf only never)
-  after_drop (_ ∷ others) zero _ _ _ same = (omega, grind_qf only same, grind_qf only same)
+  after_drop (_ ∷ others) zero _ _ _ same = (omega, choose_grind_qf only same, choose_grind_qf only same)
   after_drop (_ ∷ others) (suc count) first default rest same =
       let it = after_drop others count first default rest same in (omega only it.0, it.1, it.2)
 

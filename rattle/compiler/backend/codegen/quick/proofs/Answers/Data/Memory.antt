@@ -40,26 +40,26 @@ from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub data-memory-copy-bits-size-requires : goal.data-memory-copy-bits-size-requires-goal
-data-memory-copy-bits-size-requires known = grind_qf
+data-memory-copy-bits-size-requires known = choose_grind_qf
 
 pub data-memory-copy-shift-requires : goal.data-memory-copy-shift-requires-goal
-data-memory-copy-shift-requires known = grind_qf
+data-memory-copy-shift-requires known = choose_grind_qf
 
 pub data-memory-copy-returns-else-bits-clause-exists :
     goal.data-memory-copy-returns-else-bits-clause-exists-goal
-data-memory-copy-returns-else-bits-clause-exists known = grind_qf
+data-memory-copy-returns-else-bits-clause-exists known = choose_grind_qf
 
 pub data-memory-copy-shift-then-size-requires : goal.data-memory-copy-shift-then-size-requires-goal
-data-memory-copy-shift-then-size-requires known = grind_qf
+data-memory-copy-shift-then-size-requires known = choose_grind_qf
 
 pub data-memory-copy-goes_in_pieces-requires : goal.data-memory-copy-goes_in_pieces-requires-goal
-data-memory-copy-goes_in_pieces-requires known = grind_qf
+data-memory-copy-goes_in_pieces-requires known = choose_grind_qf
 
 pub data-memory-copy-move_bytes-requires : goal.data-memory-copy-move_bytes-requires-goal
-data-memory-copy-move_bytes-requires known = grind_qf
+data-memory-copy-move_bytes-requires known = choose_grind_qf
 
 pub data-memory-copy-push-requires : goal.data-memory-copy-push-requires-goal
-data-memory-copy-push-requires known = grind_qf
+data-memory-copy-push-requires known = choose_grind_qf
 
 copies_by_shifting : (old new : Lowerer) (to from count : ℕ)
     → Transfers old new BulkOp.CopyBytes to from count
@@ -87,7 +87,7 @@ pub data-memory-copy-returns-clause-copies : goal.data-memory-copy-returns-claus
 data-memory-copy-returns-clause-copies known = elim known.if-size.branch [
   | inl way ↦ copies_by_shifting _ _ _ _ _ way.shift-then-size.ensures.shifts
   | inr way ↦ elim way.if-goes_in_pieces.branch [
-    | inl way_2 ↦ grind usual
+    | inl way_2 ↦ choose_grind usual
     | inr way_2 ↦ bridge.but known.args.l.new (
         simp way_2.end-l
           (record {
@@ -119,10 +119,10 @@ data-memory-copy-returns-clause-copies known = elim known.if-size.branch [
 
 pub data-memory-copy-returns-clause-exists : goal.data-memory-copy-returns-clause-exists-goal
 data-memory-copy-returns-clause-exists known = elim known.if-size.branch [
-  | inl way ↦ search bounds
+  | inl way ↦ choose_search bounds
   | inr way ↦ elim way.if-goes_in_pieces.branch [
-    | inl way_2 ↦ search bounds
-    | inr way_2 ↦ search bounds
+    | inl way_2 ↦ choose_search bounds
+    | inr way_2 ↦ choose_search bounds
   ]
 ]
 
@@ -141,19 +141,19 @@ data-memory-fill-returns-clause-fills known = record {
 }
 
 pub data-memory-fill-returns-clause-exists : goal.data-memory-fill-returns-clause-exists-goal
-data-memory-fill-returns-clause-exists known = search bounds
+data-memory-fill-returns-clause-exists known = choose_search bounds
 
 pub data-memory-load-load_float-requires : goal.data-memory-load-load_float-requires-goal
-data-memory-load-load_float-requires known = grind_qf
+data-memory-load-load_float-requires known = choose_grind_qf
 
 pub data-memory-load-pointer-requires : goal.data-memory-load-pointer-requires-goal
-data-memory-load-pointer-requires known = grind_qf
+data-memory-load-pointer-requires known = choose_grind_qf
 
 pub data-memory-load-load_words-requires : goal.data-memory-load-load_words-requires-goal
-data-memory-load-load_words-requires known = grind_qf
+data-memory-load-load_words-requires known = choose_grind_qf
 
 pub data-memory-load-load-requires : goal.data-memory-load-load-requires-goal
-data-memory-load-load-requires known = grind_qf
+data-memory-load-load-requires known = choose_grind_qf
 
 pub data-memory-load-returns-clause-loads : goal.data-memory-load-returns-clause-loads-goal
 data-memory-load-returns-clause-loads known =
@@ -216,13 +216,13 @@ data-memory-load-returns-clause-loads known =
 
 pub data-memory-load-returns-clause-exists : goal.data-memory-load-returns-clause-exists-goal
 data-memory-load-returns-clause-exists known = elim known.match-form.branch [
-  | inl way ↦ grind_qf
-  | inr (inl way) ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr (inl way) ↦ choose_grind_qf
   | inr (inr (inl way)) ↦
       let (stays, fits) = way.load_words.ensures.exists in
       rw (known.at.ensures.value, way.value-is)
         ((stays, (rw way.in-Words.is (omega only, grind_qf only fits), known.requires.1)), refl)
-  | inr (inr (inr way)) ↦ grind_qf
+  | inr (inr (inr way)) ↦ choose_grind_qf
 ]
 
 no_ones : ones 0 ≡ 0
@@ -242,15 +242,15 @@ data-memory-load_words-loop-index-init known = record {
         (record {
           meaning = (refl, λ _. gathers_none _ _ _ _ _, (refl, refl));
           objects = λ _ _. refl;
-          flows = search rules;
-          exists = grind_qf;
+          flows = choose_search rules;
+          exists = choose_grind_qf;
         },
           refl));
 }
 
 pub data-memory-load_words-advance-at-requires :
     goal.data-memory-load_words-advance-at-requires-goal
-data-memory-load_words-advance-at-requires known = search rules
+data-memory-load_words-advance-at-requires known = choose_search rules
 
 pub data-memory-load_words-load_word-word-requires :
     goal.data-memory-load_words-load_word-word-requires-goal
@@ -265,11 +265,11 @@ pub data-memory-load_word-load-requires : goal.data-memory-load_word-load-requir
 data-memory-load_word-load-requires known = known.requires
 
 pub data-memory-load_word-to_word-requires : goal.data-memory-load_word-to_word-requires-goal
-data-memory-load_word-to_word-requires known = search rules
+data-memory-load_word-to_word-requires known = choose_search rules
 
 pub data-memory-load_word-returns-then-is_double-clause-exists :
     goal.data-memory-load_word-returns-then-is_double-clause-exists-goal
-data-memory-load_word-returns-then-is_double-clause-exists known = search rules
+data-memory-load_word-returns-then-is_double-clause-exists known = choose_search rules
 
 pub data-memory-load_word-returns-clause-exists :
     goal.data-memory-load_word-returns-clause-exists-goal
@@ -374,9 +374,9 @@ data-memory-load_words-loop-index-preserved known =
                         (bridge.beside known.len-first.result index-holds)).0
                       ).objects
                         fit place);
-              flows = search rules;
+              flows = choose_search rules;
               exists =
-                  grind_qf only
+                  choose_grind_qf only
                     (((simp known.len-first.ensures.value at
                           (bridge.beside known.len-first.result index-holds)).0
                         ).exists,
@@ -416,27 +416,27 @@ data-memory-load_words-loop-_turn-init known =
                     ).meaning.2);
               left = all_left known.args.size;
               objects = λ _ _. refl;
-              flows = search rules;
+              flows = choose_search rules;
               exists =
                   let backed =
                     ((simp known.len-first.ensures.value at
                       (bridge.beside known.len-first.result index-holds)).0
                     ).exists.0.0.0 in
-                  grind_qf only (backed, backed.0.0.has_any);
+                  choose_grind_qf only (backed, backed.0.0.has_any);
             },
               refl));
     }
 
 pub data-memory-load_words-advance-at-2-requires :
     goal.data-memory-load_words-advance-at-2-requires-goal
-data-memory-load_words-advance-at-2-requires known = search rules
+data-memory-load_words-advance-at-2-requires known = choose_search rules
 
 pub data-memory-load_words-load-part-requires : goal.data-memory-load_words-load-part-requires-goal
-data-memory-load_words-load-part-requires known = search rules
+data-memory-load_words-load-part-requires known = choose_search rules
 
 pub data-memory-load_words-insert-word-requires-clause-exist :
     goal.data-memory-load_words-insert-word-requires-clause-exist-goal
-data-memory-load_words-insert-word-requires-clause-exist known = search rules
+data-memory-load_words-insert-word-requires-clause-exist known = choose_search rules
 
 pub data-memory-load_words-insert-word-requires-clause-part :
     goal.data-memory-load_words-insert-word-requires-clause-part-goal
@@ -581,7 +581,7 @@ data-memory-load_words-loop-_turn-preserved known =
                       ).flows
                         flow was)));
               exists =
-                  grind_qf only
+                  choose_grind_qf only
                     (((simp (known.len-first.ensures.value, known.done.is) at
                           (bridge.beside known.len-first.result _turn-holds)).0
                         ).exists,
@@ -679,7 +679,7 @@ data-memory-load_words-returns-clause-exists known = elim known.if-size-ne0.bran
       let _turn-stays = _turn-loop.stays in
       bridge.but known.len-first.result (
         simp (known.len-first.ensures.value, known.end-l, way.l-words-is)
-          (grind_qf only
+          (choose_grind_qf only
               (((simp (known.len-first.ensures.value, known.end-l, way.l-words-is) at
                     (bridge.beside known.len-first.result index-holds)).0
                   ).exists,
@@ -700,7 +700,7 @@ data-memory-load_words-returns-clause-exists known = elim known.if-size-ne0.bran
       let _turn-stays = _turn-loop.stays in
       bridge.but known.len-first.result (
         simp (known.len-first.ensures.value, known.end-l, way.l-words-is)
-          (grind_qf only
+          (choose_grind_qf only
               (((simp (known.len-first.ensures.value, known.end-l, way.l-words-is) at
                     (bridge.beside known.len-first.result index-holds)).0
                   ).exists,
@@ -713,19 +713,19 @@ data-memory-load_words-returns-clause-exists known = elim known.if-size-ne0.bran
 
 pub data-memory-move_piece-load-vector-requires :
     goal.data-memory-move_piece-load-vector-requires-goal
-data-memory-move_piece-load-vector-requires known = grind_qf
+data-memory-move_piece-load-vector-requires known = choose_grind_qf
 
 pub data-memory-move_piece-store-requires : goal.data-memory-move_piece-store-requires-goal
-data-memory-move_piece-store-requires known = grind_qf
+data-memory-move_piece-store-requires known = choose_grind_qf
 
 pub data-memory-move_piece-load_words-requires :
     goal.data-memory-move_piece-load_words-requires-goal
-data-memory-move_piece-load_words-requires known = grind_qf
+data-memory-move_piece-load_words-requires known = choose_grind_qf
 
 pub data-memory-move_piece-store_words-requires :
     goal.data-memory-move_piece-store_words-requires-goal
 data-memory-move_piece-store_words-requires known =
-    grind_qf only
+    choose_grind_qf only
       (known.requires, known.if-size.is, known.load_words.ensures.exists, known.at.ensures.value)
 
 pub data-memory-move_piece-returns-clause-moves :
@@ -766,8 +766,8 @@ data-memory-move_piece-returns-clause-moves known = elim known.if-size.branch [
 pub data-memory-move_piece-returns-clause-exists :
     goal.data-memory-move_piece-returns-clause-exists-goal
 data-memory-move_piece-returns-clause-exists known = elim known.if-size.branch [
-  | inl way ↦ search bounds
-  | inr way ↦ search bounds
+  | inl way ↦ choose_search bounds
+  | inr way ↦ choose_search bounds
 ]
 
 pub data-memory-shift-routine-requires : goal.data-memory-shift-routine-requires-goal
@@ -785,7 +785,7 @@ data-memory-shift-returns-clause-shifts known = record {
 }
 
 pub data-memory-shift-returns-clause-exists : goal.data-memory-shift-returns-clause-exists-goal
-data-memory-shift-returns-clause-exists known = search bounds
+data-memory-shift-returns-clause-exists known = choose_search bounds
 
 pub data-memory-shift-returns-clause-objects : goal.data-memory-shift-returns-clause-objects-goal
 data-memory-shift-returns-clause-objects known = grind usual

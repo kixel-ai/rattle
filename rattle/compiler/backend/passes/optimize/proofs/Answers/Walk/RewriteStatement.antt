@@ -14,7 +14,7 @@ pub walk-rewrite_statement-returns-clause-learns :
     ⦃hidden-0 : body-BodyBuf-read-Hidden⦄ ⦃hidden-1 : buffers-ArmBuf-read-Hidden⦄
     → goal.walk-rewrite_statement-returns-clause-learns-goal
 walk-rewrite_statement-returns-clause-learns generics known = elim known.if-holds_bodies.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ λ w h.
       let (h, it) = way.leaf.ensures.learns w h in
       (h, (it.0, it.1,

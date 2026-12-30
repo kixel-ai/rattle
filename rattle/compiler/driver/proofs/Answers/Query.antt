@@ -26,14 +26,14 @@ pub query-impl-Queries-Building-for-Passes-run-returns :
     goal.query-impl-Queries-Building-for-Passes-run-returns-goal
 query-impl-Queries-Building-for-Passes-run-returns known = record {
   reader = elim known.match-key.branch [
-    | inl way ↦ grind_qf
-    | inr (inl way) ↦ grind_qf
-    | inr (inr (inl way)) ↦ grind_qf
-    | inr (inr (inr (inl way))) ↦ grind_qf
-    | inr (inr (inr (inr (inl way)))) ↦ grind_qf
-    | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
-    | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind_qf
-    | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ grind_qf
+    | inl way ↦ choose_grind_qf
+    | inr (inl way) ↦ choose_grind_qf
+    | inr (inr (inl way)) ↦ choose_grind_qf
+    | inr (inr (inr (inl way))) ↦ choose_grind_qf
+    | inr (inr (inr (inr (inl way)))) ↦ choose_grind_qf
+    | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
+    | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind_qf
+    | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ choose_grind_qf
   ];
   ok = elim known.match-key.branch [
     | inl way ↦ grind_qf
@@ -56,16 +56,16 @@ query-impl-Queries-Building-for-Passes-run-returns known = record {
     | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ grind_qf
   ];
   named = elim known.match-key.branch [
-    | inl way ↦ grind_qf
-    | inr (inl way) ↦ grind_qf
-    | inr (inr (inl way)) ↦ grind_qf
-    | inr (inr (inr (inl way))) ↦ grind_qf
+    | inl way ↦ choose_grind_qf
+    | inr (inl way) ↦ choose_grind_qf
+    | inr (inr (inl way)) ↦ choose_grind_qf
+    | inr (inr (inr (inl way))) ↦ choose_grind_qf
     | inr (inr (inr (inr (inl way)))) ↦
         rw (way.in-Owners.is, way.value-is, way.new-in-Owners.ensures.value)
           (batches_are_inputs _ _ (rw way.in_ok-owners.is at way.owners.ensures).batches)
-    | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
-    | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind_qf
-    | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ grind_qf
+    | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
+    | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind_qf
+    | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ choose_grind_qf
   ];
   next = elim known.match-key.branch [
     | inl way ↦ grind_qf

@@ -16,7 +16,7 @@ from std.Path use refl, sym
 pub from_mir-roads-side-returns-clause-exists : goal.from_mir-roads-side-returns-clause-exists-goal
 from_mir-roads-side-returns-clause-exists known =
     rw known.end-r
-      (grind_qf only (known.requires, known.decline.ensures.declines, known.decline.ensures.any))
+      (choose_grind_qf only (known.requires, known.decline.ensures.declines, known.decline.ensures.any))
 
 pub from_mir-roads-side-of_shape-requires : goal.from_mir-roads-side-of_shape-requires-goal
 from_mir-roads-side-of_shape-requires known =
@@ -47,5 +47,5 @@ pub from_mir-roads-side-returns-2-clause-exists :
     goal.from_mir-roads-side-returns-2-clause-exists-goal
 from_mir-roads-side-returns-2-clause-exists known =
     rw known.end-r (
-      grind_qf only
+      choose_grind_qf only
         (known.requires, known.shape-shape.ensures.value, known.of_shape.ensures.exists))

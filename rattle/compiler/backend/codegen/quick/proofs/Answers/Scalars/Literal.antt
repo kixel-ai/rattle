@@ -63,13 +63,13 @@ fine_part known = λ fine (sized, _).
 
 pub scalars-literal-returns-then-not-is_scalar-clause-exists :
     goal.scalars-literal-returns-then-not-is_scalar-clause-exists-goal
-scalars-literal-returns-then-not-is_scalar-clause-exists known = grind_qf
+scalars-literal-returns-then-not-is_scalar-clause-exists known = choose_grind_qf
 
 pub scalars-literal-constant-word-requires : goal.scalars-literal-constant-word-requires-goal
-scalars-literal-constant-word-requires known = grind_qf
+scalars-literal-constant-word-requires known = choose_grind_qf
 
 pub scalars-literal-to_float-requires : goal.scalars-literal-to_float-requires-goal
-scalars-literal-to_float-requires known = search bounds
+scalars-literal-to_float-requires known = choose_search bounds
 
 pub scalars-literal-returns-clause-scalar : goal.scalars-literal-returns-clause-scalar-goal
 scalars-literal-returns-clause-scalar known = scalar_part known
@@ -98,12 +98,12 @@ scalars-literal-returns-clause-exists known =
     elim known.if-is_float.branch [
       | inl w ↦
           rw (known.end-l, w.l-b-is, w.value-is, w.at-then-is_float.ensures.value)
-            (grind_qf only (known.requires.0, word, w.to_float.ensures.exists),
+            (choose_grind_qf only (known.requires.0, word, w.to_float.ensures.exists),
               scalar_exists (record known.args.l.old { b = w.borrow-to_float.new }) _
                 (w.to_float.ensures.exists.1, is_so, known.requires.1))
       | inr w ↦
           rw (known.end-l, w.l-b-is, w.value-is, w.at-else-is_float.ensures.value)
-            (grind_qf only (known.requires.0, word),
+            (choose_grind_qf only (known.requires.0, word),
               scalar_exists (record known.args.l.old { b = known.borrow-constant.new }) _
                 (word.1, is_so, known.requires.1))
     ]

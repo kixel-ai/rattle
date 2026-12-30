@@ -44,7 +44,7 @@ from std.Path use ap, refl, sym, ◌≡◌
 pub from_code-others-black_box-returns-then-b-ne1-clause-exists :
     goal.from_code-others-black_box-returns-then-b-ne1-clause-exists-goal
 from_code-others-black_box-returns-then-b-ne1-clause-exists known = rw known.end-r (
-    grind_qf only (known.requires.exist, known.requires.inside, known.if-b-ne1.is,
+    choose_grind_qf only (known.requires.exist, known.requires.inside, known.if-b-ne1.is,
       known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value))
 
 pub from_code-others-black_box-returns-then-b-ne1-clause-same :
@@ -55,7 +55,7 @@ from_code-others-black_box-returns-then-b-ne1-clause-same known = bridge.but kno
 
 pub from_code-others-black_box-value-value-requires-clause-exist :
     goal.from_code-others-black_box-value-value-requires-clause-exist-goal
-from_code-others-black_box-value-value-requires-clause-exist known = grind_qf
+from_code-others-black_box-value-value-requires-clause-exist known = choose_grind_qf
 
 pub from_code-others-black_box-value-value-requires-clause-inside :
     goal.from_code-others-black_box-value-value-requires-clause-inside-goal
@@ -93,18 +93,18 @@ from_code-others-black_box-returns-clause-meaning known =
 pub from_code-others-black_box-returns-clause-exists :
     goal.from_code-others-black_box-returns-clause-exists-goal
 from_code-others-black_box-returns-clause-exists known = rw known.end-r (
-    grind_qf only (known.requires.exist, known.requires.inside, known.if-b-ne1.is,
+    choose_grind_qf only (known.requires.exist, known.requires.inside, known.if-b-ne1.is,
       known.value-value.ensures.exists, known.eq.ensures.value, known.typed.ensures.exists))
 
 pub from_code-others-black_box-returns-clause-same :
     goal.from_code-others-black_box-returns-clause-same-goal
 from_code-others-black_box-returns-clause-same known =
     let given-fact = keeps_all known.args.r.old known.args.s.old known.requires.inside.0.0 in
-    grind usual
+    choose_grind usual
 
 pub from_code-others-call_code-first_word-code-requires-clause-exist :
     goal.from_code-others-call_code-first_word-code-requires-clause-exist-goal
-from_code-others-call_code-first_word-code-requires-clause-exist known = grind_qf
+from_code-others-call_code-first_word-code-requires-clause-exist known = choose_grind_qf
 
 pub from_code-others-call_code-first_word-code-requires-clause-inside :
     goal.from_code-others-call_code-first_word-code-requires-clause-inside-goal
@@ -116,7 +116,7 @@ from_code-others-call_code-first_word-code-requires-clause-inside known =
 
 pub from_code-others-call_code-arguments-requires-clause-exist :
     goal.from_code-others-call_code-arguments-requires-clause-exist-goal
-from_code-others-call_code-arguments-requires-clause-exist known = search bounds
+from_code-others-call_code-arguments-requires-clause-exist known = choose_search bounds
 
 pub from_code-others-call_code-arguments-requires-clause-inside :
     goal.from_code-others-call_code-arguments-requires-clause-inside-goal
@@ -129,7 +129,7 @@ from_code-others-call_code-arguments-requires-clause-inside known =
 
 pub from_code-others-call_code-room_for_result-room-requires-clause-exist :
     goal.from_code-others-call_code-room_for_result-room-requires-clause-exist-goal
-from_code-others-call_code-room_for_result-room-requires-clause-exist known = search bounds
+from_code-others-call_code-room_for_result-room-requires-clause-exist known = choose_search bounds
 
 pub from_code-others-call_code-room_for_result-room-requires-clause-inside :
     goal.from_code-others-call_code-room_for_result-room-requires-clause-inside-goal
@@ -144,7 +144,7 @@ from_code-others-call_code-room_for_result-room-requires-clause-inside known =
 pub from_code-others-call_code-call-value-requires :
     goal.from_code-others-call_code-call-value-requires-goal
 from_code-others-call_code-call-value-requires known =
-    grind_qf only (known.first_word-code.ensures.exists, known.arguments.ensures.exists.1,
+    choose_grind_qf only (known.first_word-code.ensures.exists, known.arguments.ensures.exists.1,
       known.room_for_result-room.ensures.exists, known.requires.exist.1,
       known.returning.ensures.exists known.requires.exist.1)
 
@@ -178,7 +178,7 @@ pub from_code-others-call_code-returns-clause-exists :
     goal.from_code-others-call_code-returns-clause-exists-goal
 from_code-others-call_code-returns-clause-exists known = bridge.but known.args.r.new (
     simp known.end-r
-      (grind_qf only
+      (choose_grind_qf only
           ((simp known.end-r at
               (bridge.beside known.args.r.new known.first_word-code.ensures.exists)).0,
             known.arguments.ensures.exists.1, known.room_for_result-room.ensures.exists.0,
@@ -204,39 +204,39 @@ from_code-others-call_code-returns-clause-same known =
 
 pub from_code-others-first_scalar-scalar-requires-clause-exist :
     goal.from_code-others-first_scalar-scalar-requires-clause-exist-goal
-from_code-others-first_scalar-scalar-requires-clause-exist known = grind_qf
+from_code-others-first_scalar-scalar-requires-clause-exist known = choose_grind_qf
 
 pub from_code-others-first_scalar-scalar-requires-clause-inside :
     goal.from_code-others-first_scalar-scalar-requires-clause-inside-goal
-from_code-others-first_scalar-scalar-requires-clause-inside known = grind_qf
+from_code-others-first_scalar-scalar-requires-clause-inside known = choose_grind_qf
 
 pub from_code-others-first_scalar-returns-clause-exists :
     goal.from_code-others-first_scalar-returns-clause-exists-goal
-from_code-others-first_scalar-returns-clause-exists known = search bounds
+from_code-others-first_scalar-returns-clause-exists known = choose_search bounds
 
 pub from_code-others-first_scalar-returns-clause-same :
     goal.from_code-others-first_scalar-returns-clause-same-goal
-from_code-others-first_scalar-returns-clause-same known = search bounds
+from_code-others-first_scalar-returns-clause-same known = choose_search bounds
 
 pub from_code-others-first_word-word-requires-clause-exist :
     goal.from_code-others-first_word-word-requires-clause-exist-goal
-from_code-others-first_word-word-requires-clause-exist known = grind_qf
+from_code-others-first_word-word-requires-clause-exist known = choose_grind_qf
 
 pub from_code-others-first_word-word-requires-clause-inside :
     goal.from_code-others-first_word-word-requires-clause-inside-goal
-from_code-others-first_word-word-requires-clause-inside known = grind_qf
+from_code-others-first_word-word-requires-clause-inside known = choose_grind_qf
 
 pub from_code-others-first_word-returns-clause-exists :
     goal.from_code-others-first_word-returns-clause-exists-goal
-from_code-others-first_word-returns-clause-exists known = search bounds
+from_code-others-first_word-returns-clause-exists known = choose_search bounds
 
 pub from_code-others-first_word-returns-clause-same :
     goal.from_code-others-first_word-returns-clause-same-goal
-from_code-others-first_word-returns-clause-same known = search bounds
+from_code-others-first_word-returns-clause-same known = choose_search bounds
 
 pub from_code-others-function_pointer-plain_descriptor-address-requires :
     goal.from_code-others-function_pointer-plain_descriptor-address-requires-goal
-from_code-others-function_pointer-plain_descriptor-address-requires known = grind_qf
+from_code-others-function_pointer-plain_descriptor-address-requires known = choose_grind_qf
 
 pub from_code-others-function_pointer-returns-clause-meaning :
     goal.from_code-others-function_pointer-returns-clause-meaning-goal
@@ -278,7 +278,7 @@ from_code-others-function_pointer-returns-clause-meaning known =
                     claim = λ _ _ never. absurd (cc only (rw declines at never));
                   },
                 refl))
-        | inr way_2 ↦ grind_qf
+        | inr way_2 ↦ choose_grind_qf
       ]
     ]
 
@@ -289,7 +289,7 @@ from_code-others-function_pointer-returns-clause-exists known =
       | inl way ↦ bridge.but known.args.r.new (
           simp (known.end-r, way.len.ensures.value, way.r-l-is, way.function-is, way.value-is,
               way.function-is_full-is)
-            (grind_qf only (known.requires,
+            (choose_grind_qf only (known.requires,
                 (simp (known.end-r, way.len.ensures.value, way.r-l-is, way.function-is,
                     way.value-is, way.function-is_full-is)
                   at
@@ -299,21 +299,21 @@ from_code-others-function_pointer-returns-clause-exists known =
       | inr way ↦ elim way.not-in-Function.branch [
         | inl way_2 ↦ bridge.but known.args.r.new (
             simp (known.end-r, way.r-l-is, way.function-is, way.value-is, way.function-is_full-is)
-              (grind (usual, known.requires, way.at-else-function.ensures.value), refl))
+              (choose_grind (usual, known.requires, way.at-else-function.ensures.value), refl))
         | inr way_2 ↦ bridge.but known.args.r.new (
             simp (known.end-r, way.r-l-is, way.function-is, way.value-is, way.function-is_full-is,
                 way_2.len.ensures.value)
-              (grind (usual, known.requires, way.at-else-function.ensures.value), refl))
+              (choose_grind (usual, known.requires, way.at-else-function.ensures.value), refl))
       ]
     ]
 
 pub from_code-others-long_cast-value-value-requires-clause-exist :
     goal.from_code-others-long_cast-value-value-requires-clause-exist-goal
-from_code-others-long_cast-value-value-requires-clause-exist known = grind_qf
+from_code-others-long_cast-value-value-requires-clause-exist known = choose_grind_qf
 
 pub from_code-others-long_cast-value-value-requires-clause-inside :
     goal.from_code-others-long_cast-value-value-requires-clause-inside-goal
-from_code-others-long_cast-value-value-requires-clause-inside known = grind_qf
+from_code-others-long_cast-value-value-requires-clause-inside known = choose_grind_qf
 
 pub from_code-others-long_cast-cast-requires : goal.from_code-others-long_cast-cast-requires-goal
 from_code-others-long_cast-cast-requires known =
@@ -336,7 +336,7 @@ from_code-others-long_cast-returns-clause-meaning known = bridge.but known.args.
 pub from_code-others-long_cast-returns-clause-exists :
     goal.from_code-others-long_cast-returns-clause-exists-goal
 from_code-others-long_cast-returns-clause-exists known = rw known.end-r (
-    grind_qf only (known.requires.exist, known.requires.inside, known.value-value.ensures.exists,
+    choose_grind_qf only (known.requires.exist, known.requires.inside, known.value-value.ensures.exists,
       known.cast.ensures.exists))
 
 pub from_code-others-long_cast-returns-clause-same :
@@ -365,11 +365,11 @@ from_code-others-stored-returns known = λ _ there.
 
 pub from_code-others-unaligned_load-address-from-requires-clause-exist :
     goal.from_code-others-unaligned_load-address-from-requires-clause-exist-goal
-from_code-others-unaligned_load-address-from-requires-clause-exist known = grind_qf
+from_code-others-unaligned_load-address-from-requires-clause-exist known = choose_grind_qf
 
 pub from_code-others-unaligned_load-address-from-requires-clause-inside :
     goal.from_code-others-unaligned_load-address-from-requires-clause-inside-goal
-from_code-others-unaligned_load-address-from-requires-clause-inside known = grind_qf
+from_code-others-unaligned_load-address-from-requires-clause-inside known = choose_grind_qf
 
 pub from_code-others-unaligned_load-load-value-requires :
     goal.from_code-others-unaligned_load-load-value-requires-goal
@@ -394,7 +394,7 @@ from_code-others-unaligned_load-returns-in-Memory-clause-meaning known = rw know
 pub from_code-others-unaligned_load-returns-in-Memory-clause-exists :
     goal.from_code-others-unaligned_load-returns-in-Memory-clause-exists-goal
 from_code-others-unaligned_load-returns-in-Memory-clause-exists known = rw known.end-r (
-    grind_qf only (known.address-from.ensures.exists.0, known.load-value.ensures.exists.0.0,
+    choose_grind_qf only (known.address-from.ensures.exists.0, known.load-value.ensures.exists.0.0,
       known.copied.ensures.exists))
 
 pub from_code-others-unaligned_load-returns-in-Memory-clause-same :
@@ -414,7 +414,7 @@ pub from_code-others-unaligned_load-returns-clause-exists :
     goal.from_code-others-unaligned_load-returns-clause-exists-goal
 from_code-others-unaligned_load-returns-clause-exists known =
     rw known.end-r
-      (grind_qf only (known.address-from.ensures.exists.0, known.load-value.ensures.exists.0))
+      (choose_grind_qf only (known.address-from.ensures.exists.0, known.load-value.ensures.exists.0))
 
 pub from_code-others-unaligned_load-returns-clause-same :
     goal.from_code-others-unaligned_load-returns-clause-same-goal

@@ -85,7 +85,7 @@ scope-generics-from_trait-impl-Scope-a-assume_borrows-loop-input-preserved known
           let input-item =
             loops.counted_item input-loop input-same input-steps known.in-Some.field-0.now in
           loops.counted_step input-loop input-steps
-            (grind (usual, elements), grind (usual, elements))
+            (choose_grind (usual, elements), choose_grind (usual, elements))
       | inr way ↦ elim way.not-then-is_reference.branch [
         | inl way_2 ↦
             let input-same : known.into_iter.result ≡ known.args.inputs.now = grind_qf in
@@ -99,7 +99,7 @@ scope-generics-from_trait-impl-Scope-a-assume_borrows-loop-input-preserved known
             let input-item =
               loops.counted_item input-loop input-same input-steps known.in-Some.field-0.now in
             loops.counted_step input-loop input-steps (
-              first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+              first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
                 grind (usual, elements)))
         | inr way_2 ↦
             let input-same : known.into_iter.result ≡ known.args.inputs.now = grind_qf in
@@ -113,7 +113,7 @@ scope-generics-from_trait-impl-Scope-a-assume_borrows-loop-input-preserved known
             let input-item =
               loops.counted_item input-loop input-same input-steps known.in-Some.field-0.now in
             loops.counted_step input-loop input-steps (
-              first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+              first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
                 grind (usual, elements)))
       ]
     ]
@@ -122,7 +122,7 @@ pub scope-generics-from_trait-impl-Scope-a-assume_from_trait-find_written-requir
     scope-generics-from_trait-impl-Scope-a-assume_from_trait-find_written-requires-clause-subject-goal
 scope-generics-from_trait-impl-Scope-a-assume_from_trait-find_written-requires-clause-subject
       known =
-    let subject-same : known.into_iter.result ≡ known.as_slice.result.now = grind_qf in
+    let subject-same : known.into_iter.result ≡ known.as_slice.result.now = choose_grind_qf in
     let subject-loop = known.loop-subject.invariant in
     let subject-holds = subject-loop.holds in
     let subject-fits = loops.counted_fits subject-loop subject-same in
@@ -138,7 +138,7 @@ scope-generics-from_trait-impl-Scope-a-assume_from_trait-find_written-requires-c
 pub scope-generics-from_trait-impl-Scope-a-assume_from_trait-loop-subject-preserved :
     scope-generics-from_trait-impl-Scope-a-assume_from_trait-loop-subject-preserved-goal
 scope-generics-from_trait-impl-Scope-a-assume_from_trait-loop-subject-preserved known =
-    let subject-same : known.into_iter.result ≡ known.as_slice.result.now = grind_qf in
+    let subject-same : known.into_iter.result ≡ known.as_slice.result.now = choose_grind_qf in
     let subject-loop = known.loop-subject.invariant in
     let subject-holds = subject-loop.holds in
     let subject-fits = loops.counted_fits subject-loop subject-same in
@@ -149,7 +149,7 @@ scope-generics-from_trait-impl-Scope-a-assume_from_trait-loop-subject-preserved 
     let subject-item =
       loops.counted_item subject-loop subject-same subject-steps known.in-Some.field-0.now in
     loops.counted_step subject-loop subject-steps (
-      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
         grind (usual, elements)))
 
 pub scope-generics-from_trait-impl-Scope-a-has_same_bounds-are_same-requires :

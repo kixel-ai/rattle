@@ -29,8 +29,8 @@ names_nothing _ _ _ _ _ = refl
 
 pub names-add_statement-returns : goal.names-add_statement-returns-goal
 names-add_statement-returns known = elim known.match-statement.branch [
-  | inl way ↦ grind_qf
-  | inr (inl way) ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr (inl way) ↦ choose_grind_qf
   | inr (inr (inl way)) ↦ bridge.but (way.statement-is 0) (
       simp (way.statement-is, way.statement-field-2-is_full-is, way.statement-field-3-is_full-is,
           way.statement-field-4-is_full-is, way.statement-is_full-is)

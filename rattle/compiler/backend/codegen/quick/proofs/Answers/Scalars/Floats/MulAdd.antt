@@ -11,7 +11,7 @@ from std.Path use refl, ◌∙◌
 
 pub scalars-floats-mul_add-push-requires : goal.scalars-floats-mul_add-push-requires-goal
 scalars-floats-mul_add-push-requires known =
-    grind_qf only (known.requires.exist, known.requires.sized, known.width.ensures.value,
+    choose_grind_qf only (known.requires.exist, known.requires.sized, known.width.ensures.value,
       known.op.ensures.value)
 
 pub scalars-floats-mul_add-returns-clause-lowers :
@@ -33,5 +33,5 @@ scalars-floats-mul_add-returns-clause-lowers known = bridge.but known.args.l.new
 pub scalars-floats-mul_add-returns-clause-exists :
     goal.scalars-floats-mul_add-returns-clause-exists-goal
 scalars-floats-mul_add-returns-clause-exists known = rw known.end-l (
-    grind_qf only (known.requires.exist, known.requires.sized, known.width.ensures.value,
+    choose_grind_qf only (known.requires.exist, known.requires.sized, known.width.ensures.value,
       known.op.ensures.value, known.push.ensures.exists))

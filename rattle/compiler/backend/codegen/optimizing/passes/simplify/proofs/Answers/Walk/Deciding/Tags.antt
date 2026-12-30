@@ -51,16 +51,16 @@ walk-deciding-tags-counted-returns known = elim known.after-if-rest-count.branch
               known.in-Select.no _ known.requires.0 known.requires.1 d
               (rw known.in-Imm-resolved.is at known.resolved-count.ensures.value)
               (let said = rw known.in-Imm-resolved.is at known.resolved-count.ensures.value in
-                first_of (grind_qf, grind usual))
+                first_of (choose_grind_qf, grind usual))
               ((rw way.if-same.is at way.same.ensures.value).0 tt ∙ way.reg.ensures.value)
               way.if-rest-count.is,
             refl))
   | inr way ↦ elim way.not-then-rest-count.branch [
     | inl way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]
@@ -358,7 +358,7 @@ walk-deciding-tags-switch-returns-clause-switched known =
       known.rekey-rows.ensures.value.0 known.requires.1.1
       (rw known.reg-2.ensures.value at (rw known.in_ok-c.is at known.counted-c.ensures.value))
       known.source-from.ensures.value (rw known.in-Goto.is at known.target-rest.ensures.value)
-      (let said = known.rekey-rows.ensures.value.1 in first_of (grind_qf, grind usual))
+      (let said = known.rekey-rows.ensures.value.1 in first_of (choose_grind_qf, grind usual))
       known.rekey-rows.ensures.value.2 let said = known.if-eq.is in first_of (grind_qf, grind usual)
 
 pub walk-deciding-tags-tag_side-returns : goal.walk-deciding-tags-tag_side-returns-goal

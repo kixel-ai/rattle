@@ -24,7 +24,7 @@ walk-thread-has_keys-returns-then-returned-eq1-clause-finds known =
 
 pub walk-thread-has_keys-returns-clause-finds : goal.walk-thread-has_keys-returns-clause-finds-goal
 walk-thread-has_keys-returns-clause-finds known = elim known.after-if-first_arm-ne0.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ elim way.not-then-first_arm-ne0.branch [
     | inl way_2 ↦ bridge.but known.args.terms.new (
         simp (way.value-is, way_2.end-terms)
@@ -33,6 +33,6 @@ walk-thread-has_keys-returns-clause-finds known = elim known.after-if-first_arm-
                 (table, grows_refl _, λ p. absurd (grind_qf only (p, way_2.if-first_arm-ne0.is)));
           },
             refl))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
 ]

@@ -35,7 +35,7 @@ lists_stay _ lists = record {
 }
 
 pub data-parts-variant-constant-requires : goal.data-parts-variant-constant-requires-goal
-data-parts-variant-constant-requires known = grind_qf
+data-parts-variant-constant-requires known = choose_grind_qf
 
 pub data-parts-variant-returns-then-size-eq0-clause-meaning :
     goal.data-parts-variant-returns-then-size-eq0-clause-meaning-goal
@@ -65,22 +65,22 @@ data-parts-variant-returns-then-size-eq0-clause-meaning known = bridge.but known
 pub data-parts-variant-returns-then-size-eq0-clause-exists :
     goal.data-parts-variant-returns-then-size-eq0-clause-exists-goal
 data-parts-variant-returns-then-size-eq0-clause-exists known = rw known.end-l (
-    grind_qf only (known.requires, known.tag.ensures.value, known.variant_count.ensures.value,
+    choose_grind_qf only (known.requires, known.tag.ensures.value, known.variant_count.ensures.value,
       known.size.ensures.value, known.if-size-eq0.is, known.constant.ensures.exists))
 
 pub data-parts-variant-returns-then-not-is_readable-clause-exists :
     goal.data-parts-variant-returns-then-not-is_readable-clause-exists-goal
-data-parts-variant-returns-then-not-is_readable-clause-exists known = grind_qf
+data-parts-variant-returns-then-not-is_readable-clause-exists known = choose_grind_qf
 
 pub data-parts-variant-returns-then-is_too_long-clause-exists :
     goal.data-parts-variant-returns-then-is_too_long-clause-exists-goal
-data-parts-variant-returns-then-is_too_long-clause-exists known = grind_qf
+data-parts-variant-returns-then-is_too_long-clause-exists known = choose_grind_qf
 
 pub data-parts-variant-part-requires : goal.data-parts-variant-part-requires-goal
-data-parts-variant-part-requires known = grind_qf
+data-parts-variant-part-requires known = choose_grind_qf
 
 pub data-parts-variant-count_tags-requires : goal.data-parts-variant-count_tags-requires-goal
-data-parts-variant-count_tags-requires known = grind_qf
+data-parts-variant-count_tags-requires known = choose_grind_qf
 
 pub data-parts-variant-returns-in-Some-clause-meaning :
     goal.data-parts-variant-returns-in-Some-clause-meaning-goal
@@ -128,11 +128,11 @@ data-parts-variant-returns-in-Some-clause-meaning known =
 pub data-parts-variant-returns-in-Some-clause-exists :
     goal.data-parts-variant-returns-in-Some-clause-exists-goal
 data-parts-variant-returns-in-Some-clause-exists known =
-    rw known.end-l (grind_qf only (known.part.ensures.exists.0, known.count_tags.ensures.exists))
+    rw known.end-l (choose_grind_qf only (known.part.ensures.exists.0, known.count_tags.ensures.exists))
 
 pub data-parts-variant-constant-found-requires :
     goal.data-parts-variant-constant-found-requires-goal
-data-parts-variant-constant-found-requires known = grind_qf
+data-parts-variant-constant-found-requires known = choose_grind_qf
 
 pub data-parts-variant-loop-variant-init : goal.data-parts-variant-loop-variant-init-goal
 data-parts-variant-loop-variant-init known = record {
@@ -177,8 +177,8 @@ data-parts-variant-loop-variant-init known = record {
                         (has_value b 0 (any_side b fine false).is_there)).0,
                     known.constant-found.ensures.fine fine));
         };
-    flows = search rules;
-    exists = grind_qf only (known.part.ensures.exists.0, known.part.ensures.scalar refl,
+    flows = choose_search rules;
+    exists = choose_grind_qf only (known.part.ensures.exists.0, known.part.ensures.scalar refl,
         known.constant-found.ensures.exists);
   };
 }
@@ -212,7 +212,7 @@ data-parts-variant-loop-variant-preserved known =
                             known.tag_of_variant-number.ensures.value))
                         sums);
               };
-              flows = search rules;
+              flows = choose_search rules;
               exists =
                   ((simp known.otherwise.is at
                     (bridge.beside known.otherwise.result variant-holds)).0
@@ -223,10 +223,10 @@ data-parts-variant-loop-variant-preserved known =
 
 pub data-parts-variant-constant-number-requires :
     goal.data-parts-variant-constant-number-requires-goal
-data-parts-variant-constant-number-requires known = search rules
+data-parts-variant-constant-number-requires known = choose_search rules
 
 pub data-parts-variant-compare-requires : goal.data-parts-variant-compare-requires-goal
-data-parts-variant-compare-requires known = search rules
+data-parts-variant-compare-requires known = choose_search rules
 
 pub data-parts-variant-returns-then-count-eq2-clause-meaning :
     goal.data-parts-variant-returns-then-count-eq2-clause-meaning-goal
@@ -307,7 +307,7 @@ data-parts-variant-returns-then-count-eq2-clause-exists known =
     let variant-holds = variant-loop.holds in
     bridge.but known.otherwise.result (
       simp (known.otherwise.is, known.end-l)
-        (grind (usual,
+        (choose_grind (usual,
             ((simp (known.otherwise.is, known.end-l) at
                 (bridge.beside known.otherwise.result variant-holds)).0
               ).exists),
@@ -315,13 +315,13 @@ data-parts-variant-returns-then-count-eq2-clause-exists known =
 
 pub data-parts-variant-equals-matches-requires :
     goal.data-parts-variant-equals-matches-requires-goal
-data-parts-variant-equals-matches-requires known = search rules
+data-parts-variant-equals-matches-requires known = choose_search rules
 
 pub data-parts-variant-constant-own-requires : goal.data-parts-variant-constant-own-requires-goal
-data-parts-variant-constant-own-requires known = search rules
+data-parts-variant-constant-own-requires known = choose_search rules
 
 pub data-parts-variant-select-found-requires : goal.data-parts-variant-select-found-requires-goal
-data-parts-variant-select-found-requires known = search rules
+data-parts-variant-select-found-requires known = choose_search rules
 
 pub data-parts-variant-loop-variant-preserved-2 :
     goal.data-parts-variant-loop-variant-preserved-2-goal
@@ -414,7 +414,7 @@ data-parts-variant-loop-variant-preserved-2 known =
                         ).flows
                           flow was))));
               exists =
-                  grind_qf only
+                  choose_grind_qf only
                     (((simp known.otherwise.is at
                           (bridge.beside known.otherwise.result variant-holds)).0
                         ).exists,
@@ -425,7 +425,7 @@ data-parts-variant-loop-variant-preserved-2 known =
     })
 
 pub data-parts-variant-note-requires : goal.data-parts-variant-note-requires-goal
-data-parts-variant-note-requires known = search rules
+data-parts-variant-note-requires known = choose_search rules
 
 pub data-parts-variant-returns-clause-meaning : goal.data-parts-variant-returns-clause-meaning-goal
 data-parts-variant-returns-clause-meaning known =
@@ -461,7 +461,7 @@ data-parts-variant-returns-clause-exists known =
     let variant-holds = variant-loop.holds in
     bridge.but known.otherwise.result (
       simp (known.otherwise.is, known.end-l)
-        (grind_qf only
+        (choose_grind_qf only
             (((simp (known.otherwise.is, known.end-l) at
                   (bridge.beside known.otherwise.result variant-holds)).0
                 ).exists,

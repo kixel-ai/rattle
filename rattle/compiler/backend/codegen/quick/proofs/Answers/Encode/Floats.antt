@@ -42,7 +42,7 @@ encode-floats-add_products-returns known = λ (size, to, left, operand, plain).
 
 pub encode-floats-clear_float-returns : goal.encode-floats-clear_float-returns-goal
 encode-floats-clear_float-returns known = λ _.
-    let puts = known.op.ensures.value (grind_qf only, grind_qf only known.direct.ensures.value) in
+    let puts = known.op.ensures.value (choose_grind_qf only, choose_grind_qf only known.direct.ensures.value) in
     adds_form (rw known.direct.ensures.value at puts)
       (clears_float (xmm known.args.to) (omega only))
 
@@ -51,20 +51,20 @@ encode-floats-compare_floats-returns known = λ (size, _, operand).
     let same = is_vector_operand known.args.right operand in
     let is_real = rw (← same) at (operand_is_real known.args.right operand) in
     let width : (known).if-width-eq8.value ≡ cond (eqb known.args.width 8) 2 4 = grind_qf in
-    adds_form (rw (← same, width) at (known.op.ensures.value (grind_qf only width, operand)))
+    adds_form (rw (← same, width) at (known.op.ensures.value (choose_grind_qf only width, operand)))
       (compares_floats (xmm known.args.left) (omega only) _ is_real _ size)
 
 pub encode-floats-from_xmm-returns : goal.encode-floats-from_xmm-returns-goal
 encode-floats-from_xmm-returns known = λ given.
     let puts =
-      known.op.ensures.value (inr (inr given.0), grind_qf only known.direct.ensures.value) in
+      known.op.ensures.value (inr (inr given.0), choose_grind_qf only known.direct.ensures.value) in
     adds_form (rw (known.direct.ensures.value, is_low known.args.to given.1) at puts)
       (moves_from_xmm (xmm known.args.from) (omega only) _ given.1 _ given.0)
 
 pub encode-floats-load_float-returns : goal.encode-floats-load_float-returns-goal
 encode-floats-load_float-returns known = λ given.
     let memory = given.2 in
-    let puts = known.op.ensures.value (grind_qf only, inl memory) in
+    let puts = known.op.ensures.value (choose_grind_qf only, inl memory) in
     adds_form (rw (is_memory_operand known.args.from memory, known.scalar.ensures.value) at puts) (
       loads_float (xmm known.args.to) (omega only) _ (memory_is_real known.args.from memory) _
         given.0)
@@ -72,13 +72,13 @@ encode-floats-load_float-returns known = λ given.
 pub encode-floats-load_vector-returns : goal.encode-floats-load_vector-returns-goal
 encode-floats-load_vector-returns known = λ given.
     let memory = given.1 in
-    let puts = known.op.ensures.value (grind_qf only, inl memory) in
+    let puts = known.op.ensures.value (choose_grind_qf only, inl memory) in
     adds_form (rw (is_memory_operand known.args.from memory) at puts)
       (loads_vector (xmm known.args.to) (omega only) _ (memory_is_real known.args.from memory))
 
 pub encode-floats-move_float-returns : goal.encode-floats-move_float-returns-goal
 encode-floats-move_float-returns known = λ _.
-    let puts = known.op.ensures.value (grind_qf only, grind_qf only known.direct.ensures.value) in
+    let puts = known.op.ensures.value (choose_grind_qf only, choose_grind_qf only known.direct.ensures.value) in
     adds_form (rw known.direct.ensures.value at puts)
       (moves_float (xmm known.args.to) (omega only) (xmm known.args.from).n (omega only))
 
@@ -87,7 +87,7 @@ encode-floats-on_floats-returns known = λ (among, size, _, operand).
     let same = is_vector_operand known.args.from operand in
     let is_real = rw (← same) at (operand_is_real known.args.from operand) in
     adds_form
-      (rw (← same, known.scalar.ensures.value) at (known.op.ensures.value (grind_qf only, operand)))
+      (rw (← same, known.scalar.ensures.value) at (known.op.ensures.value (choose_grind_qf only, operand)))
       (computes_on_floats known.args.to known.args.from is_real _ among _ size)
 
 pub encode-floats-round-returns : goal.encode-floats-round-returns-goal
@@ -104,7 +104,7 @@ encode-floats-round-returns known = λ (among, size, _).
 pub encode-floats-store_float-returns : goal.encode-floats-store_float-returns-goal
 encode-floats-store_float-returns known = λ given.
     let memory = given.1 in
-    let puts = known.op.ensures.value (grind_qf only, inl memory) in
+    let puts = known.op.ensures.value (choose_grind_qf only, inl memory) in
     adds_form (rw (is_memory_operand known.args.to memory, known.scalar.ensures.value) at puts) (
       stores_float (xmm known.args.from) (omega only) _ (memory_is_real known.args.to memory) _
         given.0)
@@ -112,13 +112,13 @@ encode-floats-store_float-returns known = λ given.
 pub encode-floats-store_vector-returns : goal.encode-floats-store_vector-returns-goal
 encode-floats-store_vector-returns known = λ given.
     let memory = given.0 in
-    let puts = known.op.ensures.value (grind_qf only, inl memory) in
+    let puts = known.op.ensures.value (choose_grind_qf only, inl memory) in
     adds_form (rw (is_memory_operand known.args.to memory) at puts)
       (stores_vector (xmm known.args.from) (omega only) _ (memory_is_real known.args.to memory))
 
 pub encode-floats-to_float-returns : goal.encode-floats-to_float-returns-goal
 encode-floats-to_float-returns known = λ (size, _, operand).
-    adds_form (rw known.scalar.ensures.value at (known.op.ensures.value (grind_qf only, operand))) (
+    adds_form (rw known.scalar.ensures.value at (known.op.ensures.value (choose_grind_qf only, operand))) (
       converts_to_float (xmm known.args.to) (omega only) _ (operand_is_real known.args.from operand)
         _ size)
 
@@ -126,14 +126,14 @@ pub encode-floats-to_integer-returns : goal.encode-floats-to_integer-returns-goa
 encode-floats-to_integer-returns known = λ (size, small, operand).
     let same = is_vector_operand known.args.from operand in
     let is_real = rw (← same) at (operand_is_real known.args.from operand) in
-    let puts = known.op.ensures.value (grind_qf only, operand) in
+    let puts = known.op.ensures.value (choose_grind_qf only, operand) in
     adds_form (rw (← same, known.scalar.ensures.value, is_low _ small) at puts)
       (converts_to_integer _ _ (small, is_real) _ size)
 
 pub encode-floats-to_xmm-returns : goal.encode-floats-to_xmm-returns-goal
 encode-floats-to_xmm-returns known = λ given.
     let puts =
-      known.op.ensures.value (inr (inr given.0), grind_qf only known.direct.ensures.value) in
+      known.op.ensures.value (inr (inr given.0), choose_grind_qf only known.direct.ensures.value) in
     adds_form (rw (known.direct.ensures.value, is_low known.args.from given.2) at puts)
       (moves_to_xmm (xmm known.args.to) (omega only) _ given.2 _ given.0)
 

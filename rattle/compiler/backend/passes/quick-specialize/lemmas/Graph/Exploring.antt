@@ -453,7 +453,7 @@ value_next declarations _ _ _ _ instance lists span values term value (p, q, r) 
     let at_a = stays_bound instance p is_bound in
     let at_b = stays_bound instance q.graph at_a in
     let cases : (index < length values) ⊎ (index ≡ length values) =
-      grind_qf only (inside, length-append values [ value ]) in
+      choose_grind_qf only (inside, length-append values [ value ]) in
     elim cases [
       | inl earlier ↦
           let (is_value, can_use) = each is_bound fits index earlier in

@@ -74,11 +74,11 @@ passes-pick-fields-steps-preserved known =
         (rw known.in-Field.is tt))
 
 pub passes-pick-fields-returns : goal.passes-pick-fields-returns-goal
-passes-pick-fields-returns known = search bounds
+passes-pick-fields-returns known = choose_search bounds
 
 pub passes-pick-impl-Rewriter-for-Picker-x-a-leaf-map_leaf-requires-clause-leaf :
     goal.passes-pick-impl-Rewriter-for-Picker-x-a-leaf-map_leaf-requires-clause-leaf-goal
-passes-pick-impl-Rewriter-for-Picker-x-a-leaf-map_leaf-requires-clause-leaf known = search bounds
+passes-pick-impl-Rewriter-for-Picker-x-a-leaf-map_leaf-requires-clause-leaf known = choose_search bounds
 
 pub passes-pick-impl-Rewriter-for-Picker-x-a-leaf-returns-else-as_load :
     goal.passes-pick-impl-Rewriter-for-Picker-x-a-leaf-returns-else-as_load-goal
@@ -86,12 +86,12 @@ passes-pick-impl-Rewriter-for-Picker-x-a-leaf-returns-else-as_load known = recor
   learns = rw (ended_at known.args.self known.end-self) λ w h.
       let (same, (written, writes, mapped)) = known.map_leaf.ensures.learns w.1.0 h.1 in
       ((h.0, same, h.2), (written, writes, kept_leaf w.1 mapped w.0));
-  items = grind usual;
+  items = choose_grind usual;
   steady = grind usual;
-  room = grind usual;
-  tame = grind usual;
-  reads = grind usual;
-  typed = grind usual;
+  room = choose_grind usual;
+  tame = choose_grind usual;
+  reads = choose_grind usual;
+  typed = choose_grind usual;
 }
 
 pub passes-pick-impl-Rewriter-for-Picker-x-a-leaf-choose-choice-requires-clause-names :
@@ -107,12 +107,12 @@ passes-pick-impl-Rewriter-for-Picker-x-a-leaf-returns-else-choose known = record
       let (same, (written, writes, mapped)) = known.map_leaf-else-choose.ensures.learns w.1.0 h.1 in
       (((known.choose-choice.ensures.learns w.0 h.0).0, same, h.2), (written, writes,
         kept_leaf w.1 mapped w.0));
-  items = grind usual;
+  items = choose_grind usual;
   steady = grind usual;
-  room = grind usual;
-  tame = grind usual;
-  reads = grind usual;
-  typed = grind usual;
+  room = choose_grind usual;
+  tame = choose_grind usual;
+  reads = choose_grind usual;
+  typed = choose_grind usual;
 }
 
 pub passes-pick-impl-Rewriter-for-Picker-x-a-leaf-returns :
@@ -131,7 +131,7 @@ passes-pick-impl-Rewriter-for-Picker-x-a-leaf-returns known = record {
             (rw known.in-Some-choose.is at known.choose-choice.ensures).cut w.0 w.1
             (rw h.2 (rw known.in-Some-choose.is at known.choose-choice.ensures).index) choice
             (rw h.1.0 names))));
-  items = grind_qf;
+  items = choose_grind_qf;
   steady = grind_qf;
   room = rw (ended_at known.args.self known.end-self) λ count h.
       let names =
@@ -151,7 +151,7 @@ passes-pick-impl-Rewriter-for-Picker-x-a-leaf-returns known = record {
                 known.in-Some-choose.field-0
                 (rw known.in-Some-choose.is at known.choose-choice.ensures).cut _)),
           refl));
-  reads = grind_qf;
+  reads = choose_grind_qf;
   typed = bridge.but known.args.self.new (
       simp known.end-self
         (λ from to h. (h,
@@ -169,11 +169,11 @@ passes-pick-impl-Rewriter-for-Picker-x-a-refuse-returns known = record {
   learns =
       rw (ended_at known.args.self known.end-self)
         λ w h. absurd (known.refuse.ensures.learns w.0 h.0).1;
-  items = grind_qf;
+  items = choose_grind_qf;
   steady = grind_qf;
-  room = grind_qf;
+  room = choose_grind_qf;
   tame = grind_qf;
-  reads = grind_qf;
+  reads = choose_grind_qf;
   typed = grind_qf;
 }
 
@@ -183,12 +183,12 @@ passes-pick-impl-Rewriter-for-Picker-x-a-storage-returns known = record {
   learns =
       rw (ended_at known.args._out known.end-_out, ended_at known.args.self known.end-self)
         λ _ h. (h, (skip, writes_nothing (text known.args._out.old), λ _. refl));
-  items = grind_qf;
+  items = choose_grind_qf;
   steady = grind_qf;
-  room = grind_qf;
-  tame = grind_qf;
-  reads = grind_qf;
-  typed = grind_qf;
+  room = choose_grind_qf;
+  tame = choose_grind_qf;
+  reads = choose_grind_qf;
+  typed = choose_grind_qf;
 }
 
 pub passes-pick-pick-rewrite-requires-clause-typed :
@@ -226,7 +226,7 @@ pub passes-pick-write_picks-loop-key-preserved :
     goal.passes-pick-write_picks-loop-key-preserved-goal
 passes-pick-write_picks-loop-key-preserved known =
     loops.ranged_at (known.loop-key.key + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })
 
 pub passes-pick-pick-returns-clause-types : goal.passes-pick-pick-returns-clause-types-goal
 passes-pick-pick-returns-clause-types known =

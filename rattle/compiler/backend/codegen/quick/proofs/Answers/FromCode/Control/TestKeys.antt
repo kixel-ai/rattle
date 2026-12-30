@@ -38,10 +38,10 @@ is_last _ _ (suc _) = grind_qf only
 
 pub from_code-control-test_keys-label-taken-requires :
     goal.from_code-control-test_keys-label-taken-requires-goal
-from_code-control-test_keys-label-taken-requires known = grind_qf
+from_code-control-test_keys-label-taken-requires known = choose_grind_qf
 
 pub from_code-control-test_keys-jump-requires : goal.from_code-control-test_keys-jump-requires-goal
-from_code-control-test_keys-jump-requires known = grind_qf
+from_code-control-test_keys-jump-requires known = choose_grind_qf
 
 pub from_code-control-test_keys-loop-left-init :
     goal.from_code-control-test_keys-loop-left-init-goal
@@ -108,20 +108,20 @@ from_code-control-test_keys-loop-left-init known =
               | inl none ↦ absurd (omega only (many.if-left-gt1.is, none.if-left-eq0.is))
               | inr some ↦
                   rw (some.l-b-is, many.l-b-is, many.taken-is)
-                    (grind_qf only (had, many.label-taken.ensures.exists))
+                    (choose_grind_qf only (had, many.label-taken.ensures.exists))
             ]
             | inr few ↦ elim jumped.branch [
               | inl none ↦
                   rw (none.l-b-is, few.taken-is)
-                    (grind_qf only (had, rw few.l-b-is at none.jump.ensures.exists))
-              | inr some ↦ rw (some.l-b-is, few.l-b-is, few.taken-is) (grind_qf only had)
+                    (choose_grind_qf only (had, rw few.l-b-is at none.jump.ensures.exists))
+              | inr some ↦ rw (some.l-b-is, few.l-b-is, few.taken-is) (choose_grind_qf only had)
             ]
           ];
     }
 
 pub from_code-control-test_keys-test_key-requires :
     goal.from_code-control-test_keys-test_key-requires-goal
-from_code-control-test_keys-test_key-requires known = grind_qf
+from_code-control-test_keys-test_key-requires known = choose_grind_qf
 
 pub from_code-control-test_keys-loop-left-preserved :
     goal.from_code-control-test_keys-loop-left-preserved-goal
@@ -158,12 +158,12 @@ from_code-control-test_keys-loop-left-preserved known = bridge.but known.left.re
               known.args.next known.loop-left.invariant.flows
               ((simp known.left.is at
                 (bridge.beside known.left.result known.test_key.ensures.flows)).0);
-        exists = search rules;
+        exists = choose_search rules;
       },
         refl))
 
 pub from_code-control-test_keys-bind-requires : goal.from_code-control-test_keys-bind-requires-goal
-from_code-control-test_keys-bind-requires known = grind_qf
+from_code-control-test_keys-bind-requires known = choose_grind_qf
 
 pub from_code-control-test_keys-returns-clause-meaning :
     goal.from_code-control-test_keys-returns-clause-meaning-goal
@@ -209,7 +209,7 @@ pub from_code-control-test_keys-returns-clause-exists :
     goal.from_code-control-test_keys-returns-clause-exists-goal
 from_code-control-test_keys-returns-clause-exists known = bridge.but known.args.l.new (
     simp known.end-l
-      (grind (usual,
+      (choose_grind (usual,
           (simp known.end-l at
             (bridge.beside known.args.l.new known.loop-left.invariant.exists)).0),
         refl))
@@ -229,5 +229,5 @@ from_code-control-test_keys-returns-clause-flows known = elim known.if-taken-nex
                 way.bind.ensures.exists))
             way.bind.ensures.flows.0,
           refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]

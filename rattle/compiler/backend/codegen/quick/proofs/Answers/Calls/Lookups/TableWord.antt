@@ -15,10 +15,10 @@ from std.Path use refl, subst, ◌≡◌
 
 pub calls-lookups-table_word-entry-address-requires :
     goal.calls-lookups-table_word-entry-address-requires-goal
-calls-lookups-table_word-entry-address-requires known = grind_qf
+calls-lookups-table_word-entry-address-requires known = choose_grind_qf
 
 pub calls-lookups-table_word-load-requires : goal.calls-lookups-table_word-load-requires-goal
-calls-lookups-table_word-load-requires known = grind_qf
+calls-lookups-table_word-load-requires known = choose_grind_qf
 
 pub calls-lookups-table_word-returns-clause-meaning :
     goal.calls-lookups-table_word-returns-clause-meaning-goal
@@ -36,7 +36,7 @@ calls-lookups-table_word-returns-clause-meaning known =
               let said =
                   (simp known.end-l at
                     (bridge.beside known.args.l.new known.entry-address.ensures.meaning)).0 in
-                grind_qf)
+                choose_grind_qf)
             _ _ known.load.ensures.meaning λ fine place. known.load.ensures.fine fine (place, refl),
           refl))
 
@@ -44,4 +44,4 @@ pub calls-lookups-table_word-returns-clause-exists :
     goal.calls-lookups-table_word-returns-clause-exists-goal
 calls-lookups-table_word-returns-clause-exists known =
     rw known.end-l (
-      grind_qf only (known.requires, known.entry-address.ensures.exists, known.load.ensures.exists))
+      choose_grind_qf only (known.requires, known.entry-address.ensures.exists, known.load.ensures.exists))

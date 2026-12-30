@@ -324,7 +324,7 @@ passes-promote-emit-impl-Machine-Task-for-Mover-a-start-returns known = record {
                       known.args.self.old.locals.old)),
                 refl))
     ]
-    | inr w1 ↦ grind usual
+    | inr w1 ↦ choose_grind usual
   ];
   shrinks = elim known.match-task.branch [
     | inl w1 ↦ elim w1.match-task-in-Part.branch [
@@ -337,7 +337,7 @@ passes-promote-emit-impl-Machine-Task-for-Mover-a-start-returns known = record {
 
 pub passes-promote-emit-move_part-returns : goal.passes-promote-emit-move_part-returns-goal
 passes-promote-emit-move_part-returns known =
-    moved_to known.args.plan.now known.run.ensures.value.lower.1 grind_qf grind_qf
+    moved_to known.args.plan.now known.run.ensures.value.lower.1 grind_qf choose_grind_qf
 
 pub passes-promote-emit-move_variant-returns : goal.passes-promote-emit-move_variant-returns-goal
 passes-promote-emit-move_variant-returns known = elim known.match-way.branch [
@@ -393,7 +393,7 @@ passes-promote-emit-move_variant-returns known = elim known.match-way.branch [
 
 pub passes-promote-emit-open-returns : goal.passes-promote-emit-open-returns-goal
 passes-promote-emit-open-returns known =
-    moved_to known.args.plan.now known.run.ensures.value.lower.1 grind_qf grind_qf
+    moved_to known.args.plan.now known.run.ensures.value.lower.1 grind_qf choose_grind_qf
 
 pub passes-promote-emit-open_next_arm-returns-then-next-variant_count :
     goal.passes-promote-emit-open_next_arm-returns-then-next-variant_count-goal
@@ -454,7 +454,7 @@ passes-promote-emit-open_part-returns-then-is_viewed-parent known =
         known.copy.ensures.value
         (λ _ room. ((omega only (room, known.requires.0, known.local.ensures.value), tt), tt))
         (λ _. tt)
-        λ _. rw known.local.ensures.value (opens_whole known.args.id known.args.target grind_qf))
+        λ _. rw known.local.ensures.value (opens_whole known.args.id known.args.target choose_grind_qf))
 
 pub passes-promote-emit-open_part-returns : goal.passes-promote-emit-open_part-returns-goal
 passes-promote-emit-open_part-returns known =

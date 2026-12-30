@@ -26,7 +26,7 @@ headers-opaque-opaque_impls-loop-part-preserved known =
     let marker-test = loops.counted_inside marker-loop marker-same marker-steps in
     let marker-item =
       loops.counted_item marker-loop marker-same marker-steps known.in-Some.field-0.now in
-    let part-same : known.into_iter-2.result ≡ known.in_ok-at.field-0 = grind_qf in
+    let part-same : known.into_iter-2.result ≡ known.in_ok-at.field-0 = choose_grind_qf in
     let part-loop = known.loop-part.invariant in
     let part-holds = part-loop.holds in
     let part-fits = loops.counted_fits part-loop part-same in
@@ -37,7 +37,7 @@ headers-opaque-opaque_impls-loop-part-preserved known =
     let part-item =
       loops.counted_item part-loop part-same part-steps known.in-Some-next.field-0.now in
     loops.counted_step part-loop part-steps (
-      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      first_of (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps),
         grind (usual, elements)))
 
 pub headers-opaque-opaque_impls-loop-marker-preserved :
@@ -53,7 +53,7 @@ headers-opaque-opaque_impls-loop-marker-preserved known =
     let marker-test = loops.counted_inside marker-loop marker-same marker-steps in
     let marker-item =
       loops.counted_item marker-loop marker-same marker-steps known.in-Some.field-0.now in
-    let part-same : known.into_iter-2.result ≡ known.in_ok-at.field-0 = grind_qf in
+    let part-same : known.into_iter-2.result ≡ known.in_ok-at.field-0 = choose_grind_qf in
     let part-loop = known.loop-part.invariant in
     let part-holds = part-loop.holds in
     let part-fits = loops.counted_fits part-loop part-same in
@@ -61,5 +61,5 @@ headers-opaque-opaque_impls-loop-marker-preserved known =
       (rw known.in-None.is at known.next-2.ensures.value.lower).0 in
     let part-test = loops.counted_ended part-loop part-same part-steps in
     loops.counted_step marker-loop marker-steps (
-      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
         grind (usual, elements)))

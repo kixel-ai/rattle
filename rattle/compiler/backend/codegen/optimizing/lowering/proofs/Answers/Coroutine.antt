@@ -59,14 +59,14 @@ coroutine-abort_at_missing-returns known =
 pub coroutine-abort_at_missing-returns-clause-exists :
     goal.coroutine-abort_at_missing-returns-clause-exists-goal
 coroutine-abort_at_missing-returns-clause-exists known =
-    grind_qf (stops_waiting known.args.pass.old known.args.missing)
+    choose_grind_qf (stops_waiting known.args.pass.old known.args.missing)
 
 pub coroutine-bind_missing_points-loop-number-init :
     goal.coroutine-bind_missing_points-loop-number-init-goal
 coroutine-bind_missing_points-loop-number-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = record { main = binds_none known.args.pass.old; exists = grind_qf };
+  holds = record { main = binds_none known.args.pass.old; exists = choose_grind_qf };
 }
 
 pub coroutine-bind_missing_points-loop-number-preserved :
@@ -81,7 +81,7 @@ coroutine-bind_missing_points-loop-number-preserved known =
         main =
             binds_one_more known.args.pass.old known.loop-number.pass known.borrow-resume_here.new
               known.loop-number.number number-holds.main known.resume_here.ensures.value;
-        exists = grind_qf;
+        exists = choose_grind_qf;
       };
     })
 
@@ -180,7 +180,7 @@ coroutine-dispatch_to_labels-returns-clause-exists known =
       resume_points = known.number_labels-points.result.0;
       out = known.borrow-number_labels.new;
     } in
-    grind_qf (starts_waiting pass known.new_label-missing.result,
+    choose_grind_qf (starts_waiting pass known.new_label-missing.result,
       no_points (open_in known.args.pass.old.out))
 
 pub coroutine-enter-returns : goal.coroutine-enter-returns-goal
@@ -214,7 +214,7 @@ coroutine-enter_with-returns known = elim known.match-entry.branch [
           way.lower_body.ensures.value walking covers)
   | inr way ↦
       rw way.in-Resume.is
-        (grind (usual, rw way.copy_place.ensures.value at way.coroutine.ensures.value))
+        (choose_grind (usual, rw way.copy_place.ensures.value at way.coroutine.ensures.value))
 ]
 
 pub coroutine-resume_here-bind-requires : goal.coroutine-resume_here-bind-requires-goal
@@ -298,7 +298,7 @@ coroutine-resume_here-returns-clause-exists known = elim known.if-number-len.bra
         bridge.but known.len.result (
           simp (known.len.ensures.value, known.end-pass, way.end-value, way.pass-out-is,
               way_2.pass-out-is, way.pass-resume_points-is)
-            (grind_qf (grows, closes,
+            (choose_grind_qf (grows, closes,
                 resumes way_2.in-Some.field-0 pass.resume_points known.args.number _
                   known.requires.5
                   (point_at points known.args.number _ inside (
@@ -327,7 +327,7 @@ coroutine-resume_here-returns-clause-exists known = elim known.if-number-len.bra
         bridge.but known.len.result (
           simp (known.len.ensures.value, known.end-pass, way.end-value, way.pass-out-is,
               way_2.pass-out-is, way.pass-resume_points-is)
-            (grind_qf (
+            (choose_grind_qf (
                 clears_nothing points known.args.number (
                   point_at points known.args.number _ inside (
                     rw
@@ -341,5 +341,5 @@ coroutine-resume_here-returns-clause-exists known = elim known.if-number-len.bra
                   ∙ way_2.in-None.is)),
               refl))
   ]
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]

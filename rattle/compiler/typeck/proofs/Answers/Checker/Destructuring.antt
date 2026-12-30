@@ -17,12 +17,12 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 pub checker-destructuring-impl-Checker-src-add_named_target-returns :
     goal.checker-destructuring-impl-Checker-src-add_named_target-returns-goal
-checker-destructuring-impl-Checker-src-add_named_target-returns known = grind (usual, common_steps)
+checker-destructuring-impl-Checker-src-add_named_target-returns known = choose_grind (usual, common_steps)
 
 pub checker-destructuring-impl-Checker-src-add_positional_target-returns :
     goal.checker-destructuring-impl-Checker-src-add_positional_target-returns-goal
 checker-destructuring-impl-Checker-src-add_positional_target-returns known =
-    grind (usual, common_steps)
+    choose_grind (usual, common_steps)
 
 all_but_last : {A : Type 0} (P : A → Type 0) (front : List A) (last : A)
     → All P (front ++ last ∷ [])
@@ -36,14 +36,14 @@ all_but_last P (first ∷ front) last all =
 pub checker-destructuring-impl-Checker-src-destructure-loop-leaf-preserved :
     goal.checker-destructuring-impl-Checker-src-destructure-loop-leaf-preserved-goal
 checker-destructuring-impl-Checker-src-destructure-loop-leaf-preserved known =
-    let leaf-same : known.into_iter.result ≡ known.borrow-target_pattern.new = grind_qf in
+    let leaf-same : known.into_iter.result ≡ known.borrow-target_pattern.new = choose_grind_qf in
     let leaf-loop = known.loop-leaf.invariant in
     let leaf-steps : known.loop-leaf.leaf-iterator ≡ known.in-Some-next.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some-next.is at known.next.ensures.value.lower in
     let leaf-item =
       loops.counted_item leaf-loop leaf-same leaf-steps known.in-Some-next.field-0.now in
-    loops.counted_step leaf-loop leaf-steps (grind (usual, common_steps))
+    loops.counted_step leaf-loop leaf-steps (choose_grind (usual, common_steps))
 
 pub checker-destructuring-impl-Checker-src-destructure-expr-requires :
     goal.checker-destructuring-impl-Checker-src-destructure-expr-requires-goal
@@ -92,10 +92,10 @@ checker-destructuring-impl-Checker-src-target_pattern-returns-in-Done known =
 
 pub checker-destructuring-impl-Checker-src-target_pattern-walk-preserved :
     goal.checker-destructuring-impl-Checker-src-target_pattern-walk-preserved-goal
-checker-destructuring-impl-Checker-src-target_pattern-walk-preserved known = grind (usual, elements)
+checker-destructuring-impl-Checker-src-target_pattern-walk-preserved known = choose_grind (usual, elements)
 
 pub checker-destructuring-impl-Checker-src-tuple_length-loop-self-preserved :
     goal.checker-destructuring-impl-Checker-src-tuple_length-loop-self-preserved-goal
 checker-destructuring-impl-Checker-src-tuple_length-loop-self-preserved known =
     loops.ranged_at (known.loop-self.for-counter + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })

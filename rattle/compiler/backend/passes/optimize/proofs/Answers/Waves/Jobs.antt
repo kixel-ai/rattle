@@ -79,7 +79,7 @@ waves-jobs-impl-Jobs-p-l-new-invariant_of-result known =
     let node-loop = known.loop-node.invariant in
     let node-holds = node-loop.holds in
     record {
-      same_items = grind_qf;
+      same_items = choose_grind_qf;
       accepting = grind_qf;
       closed = grind_qf;
       planned = grind_qf;
@@ -97,11 +97,11 @@ waves-jobs-impl-Sources-add-invariant_of-self known = grind (usual, elements)
 
 pub waves-jobs-impl-Sources-add-returns-clause-source :
     goal.waves-jobs-impl-Sources-add-returns-clause-source-goal
-waves-jobs-impl-Sources-add-returns-clause-source known = grind (usual, elements)
+waves-jobs-impl-Sources-add-returns-clause-source known = choose_grind (usual, elements)
 
 pub waves-jobs-impl-Sources-add-returns-clause-adds :
     goal.waves-jobs-impl-Sources-add-returns-clause-adds-goal
-waves-jobs-impl-Sources-add-returns-clause-adds known = grind (usual, elements)
+waves-jobs-impl-Sources-add-returns-clause-adds known = choose_grind (usual, elements)
 
 pub waves-jobs-impl-Sources-add-returns-clause-lent :
     goal.waves-jobs-impl-Sources-add-returns-clause-lent-goal
@@ -127,4 +127,4 @@ waves-jobs-impl-Sources-job_for-returns-clause-source known =
     let restated-1 =
       bridge.assigned known.match-get.self.places known.borrow-insert.new known.to_bits-2.result
         (known.insert.ensures.value bridge.default_hasher).1 in
-    grind usual
+    choose_grind usual

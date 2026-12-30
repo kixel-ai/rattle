@@ -729,7 +729,7 @@ by-its-full-name n = Prim.choose_search ≤-refl
         assert_eq!(s, Status::Admitted, "{k:?} {m}");
         let d = (c.decls.iter().find(|d| d.name == "data-too")).expect("declared");
         assert!(
-            (d.notes.iter()).any(|(_, m)| m.contains("`search` made no use of `≤-refl`")),
+            (d.notes.iter()).any(|(_, m)| m.contains("`choose_search` made no use of `≤-refl`")),
             "{:?}",
             d.notes
         );
@@ -2917,11 +2917,11 @@ fn the_refusal_by_which_a_call_waits_is_data() {
     hold_words(
         &rows,
         &[
-            "`search`: the type of the hypothesis `h` is not yet determined — it mentions ?0 (the implicit argument {B} of `over`). `search` goes by that, and waits until it is known",
+            "`choose_search`: the type of the hypothesis `h` is not yet determined — it mentions ?0 (the implicit argument {B} of `over`). `choose_search` goes by that, and waits until it is known",
             "`cc`: the type of the hypothesis `h` is not yet determined — it mentions ?0 (the implicit argument {B} of `over`). `cc` goes by that, and waits until it is known",
             "`omega`: the type of the hypothesis `h` is not yet determined — it mentions ?0 (the implicit argument {B} of `over`). `omega` goes by that, and waits until it is known",
-            "`search`: the value of the hypothesis `c` is not yet determined — it mentions ?0 (`_`). `search` goes by that, and waits until it is known",
-            "`search`: the type of `h` is not yet determined — it mentions ?0 (the implicit argument {B} of `over`). In a signature, a `data` or `record` declaration, a `mod` or `open` line, or the body of an `abbrev` or `unfoldable` definition, a tactic is called only when its goal and every variable around it are determined",
+            "`choose_search`: the value of the hypothesis `c` is not yet determined — it mentions ?0 (`_`). `choose_search` goes by that, and waits until it is known",
+            "`choose_search`: the type of `h` is not yet determined — it mentions ?0 (the implicit argument {B} of `over`). In a signature, a `data` or `record` declaration, a `mod` or `open` line, or the body of an `abbrev` or `unfoldable` definition, a tactic is called only when its goal and every variable around it are determined",
         ],
     );
 }
@@ -3252,7 +3252,7 @@ fn refusals_as_data() {
             "`search`: no proof of `Good (λ w. p x (p y w))` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `step`",
             "`search`: no proof of `a ≤ c` was found. It stopped when its count of 1000 was spent: each lemma that fits takes 1, and each hypothesis, listed term or field that is taken to close a premise which holds an argument that the goal does not show takes 10 (`fits n` at the end of the call sets that count). These fit the goal, but a premise of each was left unproved: `≤-trans`",
             "`search`: no proof of `a ≤ b × b ≤ a` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `record { … }`. Of the goal's own fields, no proof was found of `.1`. Searched for by itself, the first part that is left is `.1`, `b ≤ a`",
-            "`search`: no proof of `R a` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `record { … }`. Of the goal's own fields, no proof was found of `.f0`, `.f1`. `cnd2-is` fits a part of `cnd2 a ≤ 0`, which the choose_search came to, and was not applied there: no proof was found of its premise `Q2 a`. Searched for by itself, the first part that is left is `.f0`, `Q`",
+            "`search`: no proof of `R a` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `record { … }`. Of the goal's own fields, no proof was found of `.f0`, `.f1`. `cnd2-is` fits a part of `cnd2 a ≤ 0`, which the search came to, and was not applied there: no proof was found of its premise `Q2 a`. Searched for by itself, the first part that is left is `.f0`, `Q`",
             "`search`: no proof of `c ≤ a` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands. A field that is a function, such as `h.1`, is a lemma only where it is listed",
             "`search`: no proof of `b ≤ a` was found. It stopped 5 lemmas deep, with lemmas still to try (`depth n` at the end of the call sets that bound). No hypothesis and no lemma of the list was found to fit the goal as it stands. These lemmas end in the goal's relation, but no arguments were found that make them prove it. If you meant one, give it its arguments in the list: `≤-step`",
             "`search`: no proof of `a ≡ c` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands. Congruence closure does not join the two sides: `cc` in place of `search` goes further, and says which equations it took",

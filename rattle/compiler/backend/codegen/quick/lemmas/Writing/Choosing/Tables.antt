@@ -79,7 +79,7 @@ picks it position from _ _ _ (inside, short) is_place straight indexes = record 
           λ later entered.
             let spares =
               spares_less scratch (spares_then ran.holds.0 (entering_spares entered) λ _ is. is)
-                λ _ is. grind_qf only is in
+                λ _ is. choose_grind_qf only is in
             (shows_spared it spares shows quiet, keeps_spared it spares memory)));
 }
 
@@ -121,7 +121,7 @@ mod _ (e : Emitter) (first : Op) (start : ℕ) where
         let is_own = swept_at e.b.now e.s.now position op found in
         let still = rw is_own at silent in
         let idle : (own ≡ Kind.Nothing) ⊎ (own ≡ Kind.Constant) =
-          rw is_own (grind_qf only (cases, still, other)) in
+          rw is_own (choose_grind_qf only (cases, still, other)) in
         let none_here : has_entry own ≡ false = grind_qf only idle in
         let same : labels_before e first start (suc position)
             ≡ labels_before e first start position =
@@ -278,7 +278,7 @@ is_tabled {old} {given} {start} {first = first} run from next (kind, short) whol
     let narrow = tests_word is_run (rw same kind) in
     let is_word = held_is_word from (
       is_held from (is_word_place it.program any first.a from is_place.0 (grind_qf only narrow))) in
-    let writes = picking (is_word, grind_qf only valid, whole.sizes.0) in
+    let writes = picking (is_word, choose_grind_qf only valid, whole.sizes.0) in
     let count : length labels - 1 ≡ run.count = omega only whole.sizes in
     let none_first = straight_binds_none writes.lines writes.are_straight in
     let none_next : (label : ℕ) → ¬ IsIn (here label) entering = λ _ found. grind_qf only found in

@@ -469,7 +469,7 @@ are_turns : (size half first second : ℕ)
     → TakeTurns size half first second
     → ((half ≤ 1) × ((size ≡ 1) ⊎ (size ≡ 2) ⊎ (size ≡ 4) ⊎ (size ≡ 8)))
       × (all_below 16 (is_turn size half first second) ≡ true)
-are_turns _ _ _ _ turns = (grind_qf only turns, elim turns [
+are_turns _ _ _ _ turns = (choose_grind_qf only turns, elim turns [
       | inl it ↦ rw (it.0.0, it.0.1, it.1, it.2) refl
       | inr (inl it) ↦ rw (it.0.0, it.0.1, it.1, it.2) refl
       | inr (inr (inl it)) ↦ rw (it.0.0, it.0.1, it.1, it.2) refl
@@ -515,7 +515,7 @@ below_eight : (Is : ℕ → Type 0)
 below_eight _ (p0, p1, p2, p3, p4, p5, p6, p7) place inside =
     let which : (place ≡ 0) ⊎ (place ≡ 1) ⊎ (place ≡ 2) ⊎ (place ≡ 3)
         ⊎ (place ≡ 4) ⊎ (place ≡ 5) ⊎ (place ≡ 6) ⊎ (place ≡ 7) =
-      grind_qf only inside in
+      choose_grind_qf only inside in
     elim which [
       | inl is ↦ rw is p0
       | inr (inl is) ↦ rw is p1

@@ -43,11 +43,11 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 pub scalars-composed-apply-returns-clause-meaning :
     goal.scalars-composed-apply-returns-clause-meaning-goal
 scalars-composed-apply-returns-clause-meaning known = elim known.after-match-operator.branch [
-  | inl way ↦ grind_qf
-  | inr (inl way) ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr (inl way) ↦ choose_grind_qf
   | inr (inr way) ↦ elim way.match-operator.branch [
-    | inl way_2 ↦ grind_qf
-    | inr (inl way_2) ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
+    | inr (inl way_2) ↦ choose_grind_qf
     | inr (inr way_2) ↦ bridge.but (way.value-is 0) (
         simp way.value-is
           (λ has.
@@ -187,7 +187,7 @@ scalars-composed-run-loop-next-init known = record {
         fine = λ fine (_, both).
             rw two (each_of_two (IsSide b false) both, makes_nothing b fine both.0);
         supported = λ is. is;
-        exists = grind_qf only (needed, known.requires.exist);
+        exists = choose_grind_qf only (needed, known.requires.exist);
         flows = λ _ was. was;
       };
 }
@@ -231,7 +231,7 @@ scalars-composed-run-loop-next-preserved known =
               (rw pushed (words_with_last values made words), makes_after before.0 made);
           supported = λ is. next-holds.supported (step.supported is);
           exists = rw pushed (
-              grind_qf only
+              choose_grind_qf only
                 (next-holds.exists, step.exists, greatest-push suc values known.step-last.result));
           flows = λ flow had. step.flows flow (next-holds.flows flow had);
         }
@@ -264,7 +264,7 @@ scalars-composed-step-in_mode-requires-clause-exist known =
         known.element-values.is) in
     bridge.but known.element-values.value (
       simp same_0
-        (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
             value_is_within known.args.values.now known.in-Wrap.field-1),
           refl))
 
@@ -279,7 +279,7 @@ scalars-composed-step-apply-requires-clause-exist known =
         known.element-values-2.is) in
     bridge.but known.element-values.value (
       simp (same_0, same_1)
-        (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
             value_is_within known.args.values.now known.in-Apply.field-2,
             value_is_within known.args.values.now known.in-Apply.field-3),
           refl))
@@ -292,7 +292,7 @@ scalars-composed-step-exchange-requires-clause-exist known =
         known.element-values.is) in
     bridge.but known.element-values.value (
       simp same_0
-        (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
             value_is_within known.args.values.now known.in-Exchange.field-1),
           refl))
 
@@ -304,7 +304,7 @@ scalars-composed-step-turn-requires-clause-exist known =
         known.element-values.is) in
     bridge.but known.element-values.value (
       simp same_0
-        (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
             value_is_within known.args.values.now known.in-Turn.field-0),
           refl))
 
@@ -318,7 +318,7 @@ scalars-composed-step-high-requires known =
         known.element-values-2.is) in
     bridge.but known.element-values.value (
       simp (same_0, same_1)
-        (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
             value_is_within known.args.values.now known.in-High.field-0,
             value_is_within known.args.values.now known.in-High.field-1),
           refl))
@@ -454,8 +454,8 @@ scalars-composed-step-returns-clause-meaning known = elim known.match-step.branc
 
 pub scalars-composed-step-returns-clause-fine : goal.scalars-composed-step-returns-clause-fine-goal
 scalars-composed-step-returns-clause-fine known = elim known.match-step.branch [
-  | inl way ↦ grind usual
-  | inr (inl way) ↦ grind usual
+  | inl way ↦ choose_grind usual
+  | inr (inl way) ↦ choose_grind usual
   | inr (inr (inl way)) ↦
       let same_0 = sym (
         bridge.element_is known.args.values.now way.in-Apply.field-2 way.element-values.value 0
@@ -478,7 +478,7 @@ scalars-composed-step-returns-clause-fine known = elim known.match-step.branch [
                     (word_type_at known.args.ty way.in-Apply.field-1 ty),
                   (words _ _ one, words _ _ other)),
             refl))
-  | inr (inr (inr (inl way))) ↦ grind usual
+  | inr (inr (inr (inl way))) ↦ choose_grind usual
   | inr (inr (inr (inr (inl way)))) ↦
       let same_0 = sym (
         bridge.element_is known.args.values.now way.in-Turn.field-0 way.element-values.value 0
@@ -494,7 +494,7 @@ scalars-composed-step-returns-clause-fine known = elim known.match-step.branch [
                 fine (words _ _ found,
                   rw way.width-in-Turn.ensures.value (has_width known.args.ty typed.0 typed.1)),
             refl))
-  | inr (inr (inr (inr (inr way)))) ↦ grind usual
+  | inr (inr (inr (inr (inr way)))) ↦ choose_grind usual
 ]
 
 pub scalars-composed-turn-returns-clause-meaning :
@@ -525,11 +525,11 @@ scalars-composed-turn-returns-clause-meaning known = elim known.if-width-ge4.bra
 
 pub scalars-composed-step-returns-clause-exists :
     goal.scalars-composed-step-returns-clause-exists-goal
-scalars-composed-step-returns-clause-exists known = grind usual
+scalars-composed-step-returns-clause-exists known = choose_grind usual
 
 pub scalars-composed-apply-returns-clause-fine :
     goal.scalars-composed-apply-returns-clause-fine-goal
-scalars-composed-apply-returns-clause-fine known = grind usual
+scalars-composed-apply-returns-clause-fine known = choose_grind usual
 
 pub scalars-composed-turn-returns-clause-fine : goal.scalars-composed-turn-returns-clause-fine-goal
-scalars-composed-turn-returns-clause-fine known = grind usual
+scalars-composed-turn-returns-clause-fine known = choose_grind usual

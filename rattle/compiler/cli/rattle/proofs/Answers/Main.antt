@@ -9,6 +9,6 @@ from std.Logic use inl, inr
 pub start-spawn-thread-allowed : goal.start-spawn-thread-allowed-goal
 start-spawn-thread-allowed known = λ does.
     elim does [
-      | inl (_, runs) ↦ elim runs [ inl it ↦ it.lower | inr drops ↦ grind_qf ]
-      | inr drops ↦ grind_qf
+      | inl (_, runs) ↦ elim runs [ inl it ↦ it.lower | inr drops ↦ choose_grind_qf ]
+      | inr drops ↦ choose_grind_qf
     ]

@@ -87,7 +87,7 @@ mod _ (it : Run) where
       → (address + size ≤ start) ⊎ (start + size ≤ address)
   clear_of_aside address start size object ready lies (aside, inside) =
       by_test (leb (address + size) start || leb (start + size) address)
-        (λ apart. grind_qf only apart)
+        (λ apart. choose_grind_qf only apart)
         λ near. absurd (
           block_is_apart it address size object (max address start) ready.well_formed
             ready.is_settled lies aside (grind_qf only near)

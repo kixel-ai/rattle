@@ -30,7 +30,7 @@ shared-fuse-write_others-loop-index-init known = record {
         (record {
           main =
               (λ i. rw (zero-add i) refl, writes_none _ _ _ _ _ _ λ _ (never, _). omega only never);
-          exists = grind_qf;
+          exists = choose_grind_qf;
           counted = grind_qf;
           closed = known.requires.closed;
         },
@@ -87,7 +87,7 @@ shared-fuse-write_others-loop-index-preserved known =
                                   absurd (grind_qf only (is_other, w.if-is_other.is)))
                             writes)
                     ]);
-              exists = grind_qf;
+              exists = choose_grind_qf;
               counted = grind_qf;
               closed =
                   rw add-one

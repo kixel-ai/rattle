@@ -44,17 +44,17 @@ pub place-storage-aligned_storage-returns-then-slack-eq0 :
     goal.place-storage-aligned_storage-returns-then-slack-eq0-goal
 place-storage-aligned_storage-returns-then-slack-eq0 known = record {
   laid = known.borrow-allocate.new;
-  lays_out = search bounds;
+  lays_out = choose_search bounds;
   room = known.allocate-room.result;
   total = known.max.result;
   has_total = search bounds;
   is_short = search bounds;
-  is_reserved = search bounds;
-  computes = search bounds;
+  is_reserved = choose_search bounds;
+  computes = choose_search bounds;
 }
 
 pub place-storage-aligned_storage-returns : goal.place-storage-aligned_storage-returns-goal
-place-storage-aligned_storage-returns known = search bounds
+place-storage-aligned_storage-returns known = choose_search bounds
 
 pub place-storage-allocate_storage-returns-else-laid_out :
     goal.place-storage-allocate_storage-returns-else-laid_out-goal
@@ -107,7 +107,7 @@ place-storage-are_outside-loop-offset-preserved known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let offset-item =
       loops.counted_item offset-loop offset-same offset-steps known.in-Some.field-0.now in
-    loops.counted_step offset-loop offset-steps (grind usual)
+    loops.counted_step offset-loop offset-steps (choose_grind usual)
 
 pub place-storage-are_outside-returns : goal.place-storage-are_outside-returns-goal
 place-storage-are_outside-returns known =
@@ -388,7 +388,7 @@ place-storage-construct_in-returns known =
 pub place-storage-extract_any-returns-else-operand :
     goal.place-storage-extract_any-returns-else-operand-goal
 place-storage-extract_any-returns-else-operand known =
-    rw known.end-pass (search declining.declines_statement)
+    rw known.end-pass (choose_search declining.declines_statement)
 
 pub place-storage-extract_any-find_offset-offset-requires :
     goal.place-storage-extract_any-find_offset-offset-requires-goal
@@ -398,7 +398,7 @@ place-storage-extract_any-find_offset-offset-requires known =
 pub place-storage-extract_any-returns-else-find_offset :
     goal.place-storage-extract_any-returns-else-find_offset-goal
 place-storage-extract_any-returns-else-find_offset known =
-    rw known.end-pass (search declining.declines_statement)
+    rw known.end-pass (choose_search declining.declines_statement)
 
 pub place-storage-extract_any-as_size-requires :
     goal.place-storage-extract_any-as_size-requires-goal
@@ -415,7 +415,7 @@ place-storage-extract_any-set-requires known =
       field_is_near known.args.pass.old _ _ (is_set, rw known.in-Copy.is at knowledge)
         (rw known.in-Copy.is at known.shape_of-shape.ensures.value) _ _ _
         (rw known.in-Some.is at known.find_offset-offset.ensures.value) in
-    grind_qf only (near, known.requires, known.value-whole.ensures.exists,
+    choose_grind_qf only (near, known.requires, known.value-whole.ensures.exists,
       known.value-whole.ensures.whole, known.home.ensures.whole, known.slice.ensures.value,
       known.as_size.ensures.value)
 
@@ -494,7 +494,7 @@ place-storage-values_of-loop-field-preserved known = record {
       let values = known.loop-field.values in
       let last = [ known.value.result ] in
       rw known.push.ensures.value (
-        grind_qf only (had, known.value.ensures.exists,
+        choose_grind_qf only (had, known.value.ensures.exists,
           greatest-append pieces_needed_by values last, greatest-append needed_by_value values last,
           greatest-append end_of values last, known.value.ensures.whole));
 }

@@ -132,12 +132,12 @@ mod _ (slots : List ℕ) (first : ℕ) where
       → IsProbed slots first (count + 1) next
   one_more_probed count slot term last next it sizes (there, is_set) step = record {
     inside = grind_qf only (it.inside, sizes, step);
-    place = grind_qf only (it.inside, it.place, sizes, step);
+    place = choose_grind_qf only (it.inside, it.place, sizes, step);
     taken = λ other is found_term has.
         let cases : (other ≡ slot)
             ⊎ (((first ≤ other) × (other < first + count))
                 ⊎ (other + length slots < first + count)) =
-          grind_qf only (is, it.inside, it.place, sizes, is_below slots other has) in
+          choose_grind_qf only (is, it.inside, it.place, sizes, is_below slots other has) in
         elim cases [
           | inl here ↦ rw (same_found (rw here at has) (found slots slot there)) is_set
           | inr earlier ↦ it.taken other earlier found_term has
@@ -148,4 +148,4 @@ mod _ (slots : List ℕ) (first : ℕ) where
       (count slot : ℕ) → IsProbed slots first count slot → length slots ≤ count → ¬ (0 < free slots)
   not_all_probed count _ it whole some_free =
       omega only
-        (some_free, none_free slots λ other inside. it.taken other (grind_qf only (inside, whole)))
+        (some_free, none_free slots λ other inside. it.taken other (choose_grind_qf only (inside, whole)))

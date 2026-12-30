@@ -16,7 +16,7 @@ from std.Path use refl, sym, ◌∙◌
 pub scalars-intrinsics-compare_arguments-returns-then-len-ne3-clause-exists :
     goal.scalars-intrinsics-compare_arguments-returns-then-len-ne3-clause-exists-goal
 scalars-intrinsics-compare_arguments-returns-then-len-ne3-clause-exists known =
-    grind_qf only (known.requires, known.len.ensures.value, known.if-len-ne3.is,
+    choose_grind_qf only (known.requires, known.len.ensures.value, known.if-len-ne3.is,
       known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value)
 
 pub scalars-intrinsics-compare_arguments-returns-then-not-is_word-clause-exists :
@@ -28,7 +28,7 @@ scalars-intrinsics-compare_arguments-returns-then-not-is_word-clause-exists know
         (rw (known.at-then-not-is_word.ensures.value,
               known.decline-then-not-is_word.ensures.declines,
               known.decline-then-not-is_word.ensures.any)
-            ((grind_qf only known.requires.0, has_no_arguments spent known.clear.ensures.value),
+            ((choose_grind_qf only known.requires.0, has_no_arguments spent known.clear.ensures.value),
               grind_qf only known.requires.0),
           refl))
 

@@ -22,7 +22,7 @@ value-read_words-loop-index-init known = record {
   holds = record {
     main =
         rw known.new-words.ensures.value (reads_no_words known.args.out.old known.args.value, refl);
-    exists = grind usual;
+    exists = choose_grind usual;
   };
 }
 
@@ -43,6 +43,6 @@ value-read_words-loop-index-preserved known =
                 length-append words [ known.read.result ] ∙ omega only holds.main.1);
         exists =
             rw known.push.ensures.value
-              (grind (usual, greatest-append needed_by words [ known.read.result ]));
+              (choose_grind (usual, greatest-append needed_by words [ known.read.result ]));
       };
     })

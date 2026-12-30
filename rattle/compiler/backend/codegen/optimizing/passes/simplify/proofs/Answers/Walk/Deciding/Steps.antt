@@ -48,14 +48,14 @@ walk-deciding-steps-before-returns known = elim known.if-low-by-2.branch [
           refl))
   | inr way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub walk-deciding-steps-decide-returns : goal.walk-deciding-steps-decide-returns-goal
 walk-deciding-steps-decide-returns known = elim known.match-cond.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inl way) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (rw (known.in-Int.is, way.in-Uge.is, way.opposite.ensures.value)
@@ -81,7 +81,7 @@ walk-deciding-steps-decide-returns known = elim known.match-cond.branch [
           refl))
   | inr (inr (inr (inr (inl way)))) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inl way))))) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (rw (known.in-Int.is, way.in-Sge.is, way.opposite-in-Sge.ensures.value)
@@ -107,7 +107,7 @@ walk-deciding-steps-decide-returns known = elim known.match-cond.branch [
           refl))
   | inr (inr (inr (inr (inr (inr (inr (inr way))))))) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub walk-deciding-steps-less-returns-in-Holds : goal.walk-deciding-steps-less-returns-in-Holds-goal

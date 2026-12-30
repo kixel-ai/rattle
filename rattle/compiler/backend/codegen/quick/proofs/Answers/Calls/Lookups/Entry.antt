@@ -21,10 +21,10 @@ is_past (negsuc n) _ is small _ = omega only (is, small n refl)
 
 pub calls-lookups-entry-address-start-requires :
     goal.calls-lookups-entry-address-start-requires-goal
-calls-lookups-entry-address-start-requires known = grind_qf
+calls-lookups-entry-address-start-requires known = choose_grind_qf
 
 pub calls-lookups-entry-advance-requires : goal.calls-lookups-entry-advance-requires-goal
-calls-lookups-entry-advance-requires known = search bounds
+calls-lookups-entry-advance-requires known = choose_search bounds
 
 pub calls-lookups-entry-returns-clause-meaning :
     goal.calls-lookups-entry-returns-clause-meaning-goal
@@ -48,5 +48,5 @@ calls-lookups-entry-returns-clause-meaning known = rw known.end-l (record {
 
 pub calls-lookups-entry-returns-clause-exists : goal.calls-lookups-entry-returns-clause-exists-goal
 calls-lookups-entry-returns-clause-exists known = rw known.end-l (
-    grind_qf only
+    choose_grind_qf only
       (known.requires, known.address-start.ensures.exists, known.advance.ensures.exists))

@@ -169,7 +169,7 @@ emit-words-compare-returns known = λ program op (given, kind, same, words, meet
 pub emit-words-count-returns-then-x-eq200 : goal.emit-words-count-returns-then-x-eq200-goal
 emit-words-count-returns-then-x-eq200 known = λ program second (given, target, kind).
     let words = are_words program _ _ _ given _ _ target (rw kind at given.has_right_sides) in
-    let is_size : IsSize known.args.op.width = grind_qf only (rw kind at given.is_valid) in
+    let is_size : IsSize known.args.op.width = choose_grind_qf only (rw kind at given.is_valid) in
     writes_more
       (known.fetch_as.ensures.value
         (can_move _ words.target.0 _ (held_is_word _ words.left), is_size))
@@ -183,8 +183,8 @@ emit-words-count-returns known = λ program second (given, target, kind).
     let words = are_words program _ _ _ given _ _ target (rw kind at given.has_right_sides) in
     let valid = rw kind at given.is_valid in
     let among : IsIn known.args.op.x [ 0xB8, 0xBC, 0xBD ] =
-      grind_qf only (valid, known.if-x-eq200.is) in
-    let is_size : IsSize known.args.op.width = grind_qf only valid in
+      choose_grind_qf only (valid, known.if-x-eq200.is) in
+    let is_size : IsSize known.args.op.width = choose_grind_qf only valid in
     let found = known.source-from.ensures.operand in
     let operand : IsOperand known.source-from.result =
       rw found (is_operand 0 omega known.args.value) in
@@ -198,7 +198,7 @@ pub emit-words-divide-returns : goal.emit-words-divide-returns-goal
 emit-words-divide-returns known = λ program to (given, target, kind).
     let op = known.args.op in
     let words = are_words program _ _ _ given _ _ target (rw kind at given.has_right_sides) in
-    let valid : (op.x ≤ 3) × IsSize op.width = grind_qf only (rw kind at given.is_valid) in
+    let valid : (op.x ≤ 3) × IsSize op.width = choose_grind_qf only (rw kind at given.is_valid) in
     let operand : IsOperand known.direct.result =
       rw known.direct.ensures.value (inr (omega, refl, refl)) in
     let high : Writes known.borrow-fetch-2.new known.if-x-eq0.out (SetsHigh op.x) =
@@ -257,7 +257,7 @@ emit-words-extend-returns known = λ program second (given, target, kind).
       rw found (is_operand 0 omega known.args.value) in
     writes_more (known.source-from.ensures.offers omega)
       (known.extend.ensures.value
-        (grind_qf only (rw kind at given.is_valid), words.target.0, operand))
+        (choose_grind_qf only (rw kind at given.is_valid), words.target.0, operand))
       refl
       λ first offers. rw found (
         computes_extension program _ _ second _ words.target.0 _ first (given, kind, words.left)
@@ -341,7 +341,7 @@ emit-words-insert-returns-then-is_clean known = λ program all.
     let width = known.if-is_whole.value in
     let words = are_words program _ _ _ given _ _ target (rw kind at given.has_right_sides) in
     let fields : (0 < op.width) × (op.x + op.width ≤ 8) × ((0 < op.x) ⊎ (op.d ≡ 0)) =
-      grind_qf only (rw kind at given.is_valid) in
+      choose_grind_qf only (rw kind at given.is_valid) in
     let chosen : ((to ≡ known.args.to) ⊎ (to ≡ 0)) × IsApart [ to ] known.args.word =
       elim known.if-is_in.branch [
         | inl w ↦ (inr w.to-is, held_is_apart _ _ words.left (inl w.to-is))
@@ -370,7 +370,7 @@ emit-words-insert-returns-then-is_clean known = λ program all.
     let is_apart : IsApart [ to ] known.args.word
         × ¬ (to ≡ 4)
         × ((to < 11) ⊎ (11 < to) × (to < 16)) =
-      (chosen.1, grind_qf only (chosen.0, words.target), grind_qf only (chosen.0, words.target)) in
+      (chosen.1, grind_qf only (chosen.0, words.target), choose_grind_qf only (chosen.0, words.target)) in
     let enough = is_enough program op known.args.word known.args.part _ words.target.0 _ taken in
     let raises = known.low_part.ensures.value (omega only (chosen.0, words.target.0),
       held_is_word _ words.right, grind_qf only (taken, fields), omega only fields) in
@@ -400,7 +400,7 @@ emit-words-insert-returns known = λ program all.
     let width = known.if-is_whole.value in
     let words = are_words program _ _ _ given _ _ target (rw kind at given.has_right_sides) in
     let fields : (0 < op.width) × (op.x + op.width ≤ 8) × ((0 < op.x) ⊎ (op.d ≡ 0)) =
-      grind_qf only (rw kind at given.is_valid) in
+      choose_grind_qf only (rw kind at given.is_valid) in
     let chosen : ((to ≡ known.args.to) ⊎ (to ≡ 0)) × IsApart [ to ] known.args.word =
       elim known.if-is_in.branch [
         | inl w ↦ (inr w.to-is, held_is_apart _ _ words.left (inl w.to-is))
@@ -429,13 +429,13 @@ emit-words-insert-returns known = λ program all.
     let is_apart : IsApart [ to ] known.args.word
         × ¬ (to ≡ 4)
         × ((to < 11) ⊎ (11 < to) × (to < 16)) =
-      (chosen.1, grind_qf only (chosen.0, words.target), grind_qf only (chosen.0, words.target)) in
+      (chosen.1, grind_qf only (chosen.0, words.target), choose_grind_qf only (chosen.0, words.target)) in
     let enough = is_enough program op known.args.word known.args.part _ words.target.0 _ taken in
     let raises = known.low_part.ensures.value (omega only (chosen.0, words.target.0),
       held_is_word _ words.right, grind_qf only (taken, fields), omega only fields) in
     writes_then
       (writes_both raises
-        (known.clear.ensures.value (word, fields.0, fields.1, grind_qf only fields.2)))
+        (known.clear.ensures.value (word, fields.0, fields.1, choose_grind_qf only fields.2)))
       (known.alu-2.ensures.value (inr (inl refl), inr refl, is_free, omega only))
       λ _ third (first, second, both, raised, clears) applies.
         computes_insertion program _ _ _ _ words.target.0 _ _ (given, kind, chosen.0)
@@ -447,7 +447,7 @@ pub emit-words-rotate-returns : goal.emit-words-rotate-returns-goal
 emit-words-rotate-returns known = λ program second (given, target, kind).
     let words = are_words program _ _ _ given _ _ target (rw kind at given.has_right_sides) in
     let valid = rw kind at given.is_valid in
-    let is_size : IsSize known.args.op.width = grind_qf only valid in
+    let is_size : IsSize known.args.op.width = choose_grind_qf only valid in
     let count : (0 < known.args.op.d) × (known.args.op.d < 8 * known.args.op.width) =
       grind_qf only valid in
     writes_then
@@ -484,13 +484,13 @@ pub emit-words-shift_by_constant-returns : goal.emit-words-shift_by_constant-ret
 emit-words-shift_by_constant-returns known = λ program second (given, target, kind, by_constant).
     let words = are_words program _ _ _ given _ _ target (rw kind at given.has_right_sides) in
     let valid = rw (kind, by_constant) at given.is_valid in
-    let is_size : IsSize known.args.op.width = grind_qf only valid in
+    let is_size : IsSize known.args.op.width = choose_grind_qf only valid in
     let count : (0 < known.args.op.d) × (known.args.op.d < 8 * known.args.op.width) =
       grind_qf only valid in
     writes_then
       (known.fetch_as.ensures.value
         (can_move _ words.target.0 _ (held_is_word _ words.left), is_size))
-      (known.shift.ensures.value (grind_qf only valid, is_size, words.target.0,
+      (known.shift.ensures.value (choose_grind_qf only valid, is_size, words.target.0,
         omega only (known.byte.ensures.value, count, is_size)))
       λ first other fetches turns.
         computes_constant_shift program _ _ second _ words.target.0 _ first other
@@ -501,7 +501,7 @@ pub emit-words-shift_by_value-returns : goal.emit-words-shift_by_value-returns-g
 emit-words-shift_by_value-returns known = λ program (given, target, kind, by_value).
     let words = are_words program _ _ _ given _ _ target (rw kind at given.has_right_sides) in
     let valid = rw kind at given.is_valid in
-    let is_size : IsSize known.args.op.width = grind_qf only valid in
+    let is_size : IsSize known.args.op.width = choose_grind_qf only valid in
     let found = known.source.ensures.operand in
     let operand : IsOperand known.source.result × (known.source.result.index ≡ 4) =
       rw found (is_operand 0 omega known.args.value, has_no_index 0 omega known.args.value) in
@@ -511,7 +511,7 @@ emit-words-shift_by_value-returns known = λ program (given, target, kind, by_va
     writes_more
       (writes_both (known.source.ensures.offers omega) (known.in_register.ensures.holds omega))
       (known.shift_by.ensures.value
-        (grind_qf only valid, is_size, words.target.0, is_word, operand.0, operand.1))
+        (choose_grind_qf only valid, is_size, words.target.0, is_word, operand.0, operand.1))
       refl
       λ _ (first, second, both, offers, holding).
         rw (both, found, holder, append_assoc first second)
@@ -572,7 +572,7 @@ emit-words-multiply_high-returns-clause-computes known = λ program to (given, t
     writes_more
       (writes_both (known.source-from.ensures.offers omega)
         (known.fetch.ensures.value (can_move 0 omega _ (held_is_word _ words.right))))
-      (rw which at (known.wide.ensures.value (grind_qf only which, inr refl, operand))) refl
+      (rw which at (known.wide.ensures.value (choose_grind_qf only which, inr refl, operand))) refl
       λ _ (first, second, both, offers, fetches).
         rw (both, found, append_assoc first second)
           (computes_high (eqb op.x 1) _ _ first second (words.left, words.right) offers fetches

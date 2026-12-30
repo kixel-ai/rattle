@@ -30,7 +30,7 @@ lanes-slow-build_two-whole-vector-requires known = (known.requires.exist.0, know
 
 pub lanes-slow-build_two-unpacked-both-requires :
     goal.lanes-slow-build_two-unpacked-both-requires-goal
-lanes-slow-build_two-unpacked-both-requires known = grind_qf only known.whole-vector.ensures.exists
+lanes-slow-build_two-unpacked-both-requires known = choose_grind_qf only known.whole-vector.ensures.exists
 
 pub lanes-slow-build_two-joined-requires-clause-exist :
     goal.lanes-slow-build_two-joined-requires-clause-exist-goal
@@ -50,7 +50,7 @@ lanes-slow-build_two-returns-then-is_splat-clause-meaning known =
 pub lanes-slow-build_two-returns-then-is_splat-clause-exists :
     goal.lanes-slow-build_two-returns-then-is_splat-clause-exists-goal
 lanes-slow-build_two-returns-then-is_splat-clause-exists known =
-    (grind_qf only (known.whole-vector.ensures.exists.0, known.unpacked-both.ensures.exists.0.0,
+    (choose_grind_qf only (known.whole-vector.ensures.exists.0, known.unpacked-both.ensures.exists.0.0,
         known.joined.ensures.exists.0.0),
       known.joined.ensures.exists.0.1)
 
@@ -82,12 +82,12 @@ lanes-slow-build_two-build_one-high-requires-clause-exist known =
     let y = half known.args.b doubles.1 b in
     let z = half known.args.c doubles.2 c in
     rw (known.half-4.ensures.value, known.half-5.ensures.value, known.half-6.ensures.value)
-      (grind_qf only (x, y, z, known.build_one-low.ensures.exists.0))
+      (choose_grind_qf only (x, y, z, known.build_one-low.ensures.exists.0))
 
 pub lanes-slow-build_two-returns-then-not-eq-clause-exists :
     goal.lanes-slow-build_two-returns-then-not-eq-clause-exists-goal
 lanes-slow-build_two-returns-then-not-eq-clause-exists known =
-    grind_qf only (known.build_one-low.ensures.exists.0, known.build_one-high.ensures.exists.0,
+    choose_grind_qf only (known.build_one-low.ensures.exists.0, known.build_one-high.ensures.exists.0,
       known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value)
 
 pub lanes-slow-build_two-joined-2-requires-clause-exist :
@@ -114,7 +114,7 @@ lanes-slow-build_two-returns-clause-meaning known =
 pub lanes-slow-build_two-returns-clause-exists :
     goal.lanes-slow-build_two-returns-clause-exists-goal
 lanes-slow-build_two-returns-clause-exists known =
-    (grind_qf only (known.build_one-low.ensures.exists.0, known.build_one-high.ensures.exists.0,
+    (choose_grind_qf only (known.build_one-low.ensures.exists.0, known.build_one-high.ensures.exists.0,
         known.joined-2.ensures.exists.0.0),
       known.joined-2.ensures.exists.0.1)
 
@@ -231,24 +231,24 @@ lanes-slow-build_or_cast-returns-clause-exists known = elim known.if-keeps.branc
 
 pub lanes-slow-fuse-returns-then-not-eq-clause-exists :
     goal.lanes-slow-fuse-returns-then-not-eq-clause-exists-goal
-lanes-slow-fuse-returns-then-not-eq-clause-exists known = grind_qf only (known.requires.exist.0,
+lanes-slow-fuse-returns-then-not-eq-clause-exists known = choose_grind_qf only (known.requires.exist.0,
     known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value)
 
 pub lanes-slow-fuse-own_lane-left-requires : goal.lanes-slow-fuse-own_lane-left-requires-goal
-lanes-slow-fuse-own_lane-left-requires known = grind_qf
+lanes-slow-fuse-own_lane-left-requires known = choose_grind_qf
 
 pub lanes-slow-fuse-own_lane-right-requires : goal.lanes-slow-fuse-own_lane-right-requires-goal
 lanes-slow-fuse-own_lane-right-requires known =
-    grind_qf only (known.requires.exist, known.requires.inside, known.own_lane-left.ensures.exists)
+    choose_grind_qf only (known.requires.exist, known.requires.inside, known.own_lane-left.ensures.exists)
 
 pub lanes-slow-fuse-own_lane-addend-requires : goal.lanes-slow-fuse-own_lane-addend-requires-goal
-lanes-slow-fuse-own_lane-addend-requires known = grind_qf only (known.requires.exist,
+lanes-slow-fuse-own_lane-addend-requires known = choose_grind_qf only (known.requires.exist,
     known.requires.inside, known.own_lane-left.ensures.exists, known.own_lane-right.ensures.exists)
 
 pub lanes-slow-fuse-mul_add-requires-clause-exist :
     goal.lanes-slow-fuse-mul_add-requires-clause-exist-goal
 lanes-slow-fuse-mul_add-requires-clause-exist known =
-    grind_qf only (known.own_lane-left.ensures.exists, known.own_lane-right.ensures.exists,
+    choose_grind_qf only (known.own_lane-left.ensures.exists, known.own_lane-right.ensures.exists,
       known.own_lane-addend.ensures.exists)
 
 pub lanes-slow-fuse-returns-clause-meaning : goal.lanes-slow-fuse-returns-clause-meaning-goal
@@ -265,7 +265,7 @@ lanes-slow-fuse-returns-clause-meaning known = rw known.at-2.ensures.value (
 
 pub lanes-slow-fuse-returns-clause-exists : goal.lanes-slow-fuse-returns-clause-exists-goal
 lanes-slow-fuse-returns-clause-exists known =
-    (grind_qf only (known.own_lane-left.ensures.exists.0, known.own_lane-right.ensures.exists.0,
+    (choose_grind_qf only (known.own_lane-left.ensures.exists.0, known.own_lane-right.ensures.exists.0,
         known.own_lane-addend.ensures.exists.0, known.mul_add.ensures.exists.0),
       rw known.at-2.ensures.value (
         scalar_exists known.args.l.new _

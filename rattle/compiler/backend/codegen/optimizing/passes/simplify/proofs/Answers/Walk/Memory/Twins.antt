@@ -36,12 +36,12 @@ walk-memory-twins-as_word-returns known =
 pub walk-memory-twins-both-returns : goal.walk-memory-twins-both-returns-goal
 walk-memory-twins-both-returns known =
     first_of
-      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-memory-twins-halves-returns : goal.walk-memory-twins-halves-returns-goal
 walk-memory-twins-halves-returns known =
     first_of
-      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-memory-twins-impl-Nested-Pairs-for-Walk-resume-returns :
     goal.walk-memory-twins-impl-Nested-Pairs-for-Walk-resume-returns-goal
@@ -89,7 +89,7 @@ walk-memory-twins-impl-Nested-Pairs-for-Walk-start-returns-then-more-gt0 known =
                   pair (rw outer.1 at step))),
           refl));
   descends =
-      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
         grind (usual, elements));
 }
 
@@ -158,10 +158,10 @@ walk-memory-twins-impl-Nested-Twins-for-Walk-resume-returns known = record {
   ];
   descends = elim known.match-line.branch [
     | inl way ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr way ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ];
 }
@@ -190,7 +190,7 @@ walk-memory-twins-impl-Nested-Twins-for-Walk-start-returns-then-eq known = recor
                     known.in-Some-2.field-0 left right r X Y same first)),
             refl));
   descends =
-      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
         grind (usual, elements));
 }
 
@@ -304,16 +304,16 @@ walk-memory-twins-parts_of-returns known = elim known.after-match-def.branch [
             refl))
   | inr way ↦ elim way.not-in-Bin.branch [
     | inl way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inl way_2) ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inr (inl way_2)) ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inr (inr way_2)) ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]

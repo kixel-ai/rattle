@@ -19,11 +19,11 @@ from std.Path use refl, sym
 
 pub from_code-compute-variant_of-value-requires-clause-exist :
     goal.from_code-compute-variant_of-value-requires-clause-exist-goal
-from_code-compute-variant_of-value-requires-clause-exist known = grind_qf
+from_code-compute-variant_of-value-requires-clause-exist known = choose_grind_qf
 
 pub from_code-compute-variant_of-value-requires-clause-inside :
     goal.from_code-compute-variant_of-value-requires-clause-inside-goal
-from_code-compute-variant_of-value-requires-clause-inside known = grind_qf
+from_code-compute-variant_of-value-requires-clause-inside known = choose_grind_qf
 
 pub from_code-compute-variant_of-at-requires : goal.from_code-compute-variant_of-at-requires-goal
 from_code-compute-variant_of-at-requires known =
@@ -32,11 +32,11 @@ from_code-compute-variant_of-at-requires known =
 
 pub from_code-compute-variant_of-composite-shape-requires-clause-exist :
     goal.from_code-compute-variant_of-composite-shape-requires-clause-exist-goal
-from_code-compute-variant_of-composite-shape-requires-clause-exist known = search bounds
+from_code-compute-variant_of-composite-shape-requires-clause-exist known = choose_search bounds
 
 pub from_code-compute-variant_of-composite-shape-requires-clause-inside :
     goal.from_code-compute-variant_of-composite-shape-requires-clause-inside-goal
-from_code-compute-variant_of-composite-shape-requires-clause-inside known = search bounds
+from_code-compute-variant_of-composite-shape-requires-clause-inside known = choose_search bounds
 
 pub from_code-compute-variant_of-composite-shape-requires-clause-named :
     goal.from_code-compute-variant_of-composite-shape-requires-clause-named-goal
@@ -64,7 +64,7 @@ pub from_code-compute-variant_of-returns-else-composite-clause-exists :
 from_code-compute-variant_of-returns-else-composite-clause-exists known =
     bridge.but known.args.s.new (
       simp (known.end-s, known.end-r)
-        (grind (usual,
+        (choose_grind (usual,
             (simp (known.end-s, known.end-r) at
               (bridge.beside known.args.s.new known.value.ensures.exists)).0,
             known.composite-shape.ensures.exists, known.at-else-composite.ensures.value),
@@ -75,7 +75,7 @@ pub from_code-compute-variant_of-returns-else-composite-clause-same :
 from_code-compute-variant_of-returns-else-composite-clause-same known =
     bridge.but known.args.s.new (
       simp (known.end-s, known.end-r)
-        (grind_qf only
+        (choose_grind_qf only
             ((simp (known.end-s, known.end-r) at
                 (bridge.beside known.args.s.new known.value.ensures.same)).0,
               known.composite-shape.ensures.same),
@@ -84,7 +84,7 @@ from_code-compute-variant_of-returns-else-composite-clause-same known =
 pub from_code-compute-variant_of-variant-value-requires :
     goal.from_code-compute-variant_of-variant-value-requires-goal
 from_code-compute-variant_of-variant-value-requires known =
-    grind_qf only (known.value.ensures.exists, known.composite-shape.ensures.exists)
+    choose_grind_qf only (known.value.ensures.exists, known.composite-shape.ensures.exists)
 
 pub from_code-compute-variant_of-returns-clause-meaning :
     goal.from_code-compute-variant_of-returns-clause-meaning-goal
@@ -109,7 +109,7 @@ pub from_code-compute-variant_of-returns-clause-exists :
     goal.from_code-compute-variant_of-returns-clause-exists-goal
 from_code-compute-variant_of-returns-clause-exists known = bridge.but known.args.s.new (
     simp (known.end-s, known.end-r)
-      (grind_qf only
+      (choose_grind_qf only
           ((simp (known.end-s, known.end-r) at
               (bridge.beside known.args.s.new known.value.ensures.exists)).0,
             known.composite-shape.ensures.exists, known.variant-value.ensures.exists,
@@ -120,7 +120,7 @@ pub from_code-compute-variant_of-returns-clause-same :
     goal.from_code-compute-variant_of-returns-clause-same-goal
 from_code-compute-variant_of-returns-clause-same known = bridge.but known.args.s.new (
     simp (known.end-s, known.end-r)
-      (grind_qf only
+      (choose_grind_qf only
           ((simp (known.end-s, known.end-r) at
               (bridge.beside known.args.s.new known.value.ensures.same)).0,
             known.composite-shape.ensures.same),

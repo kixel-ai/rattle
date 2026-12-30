@@ -64,7 +64,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (s : St
           × ((later ≡ incoming) ⊎ (later ≡ λ _. none))
     idles idle =
         let kinds : (op.kind ≡ Kind.Nothing) ⊎ (op.kind ≡ Kind.Constant) ⊎ (op.kind ≡ Kind.Label) =
-          grind_qf only idle in
+          choose_grind_qf only idle in
         elim kinds [
           | inl kind ↦ (incoming,
               steps (moves _ (nothing_step program placement now symbol op kind)) stays, inl refl)

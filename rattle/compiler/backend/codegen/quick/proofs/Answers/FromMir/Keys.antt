@@ -38,10 +38,10 @@ tells_last _ (_ ∷ _) counted = grind_qf only counted
 
 pub from_mir-keys-test_keys-label-taken-requires :
     goal.from_mir-keys-test_keys-label-taken-requires-goal
-from_mir-keys-test_keys-label-taken-requires known = grind_qf
+from_mir-keys-test_keys-label-taken-requires known = choose_grind_qf
 
 pub from_mir-keys-test_keys-jump-requires : goal.from_mir-keys-test_keys-jump-requires-goal
-from_mir-keys-test_keys-jump-requires known = grind_qf
+from_mir-keys-test_keys-jump-requires known = choose_grind_qf
 
 pub from_mir-keys-test_keys-loop-key-init : goal.from_mir-keys-test_keys-loop-key-init-goal
 from_mir-keys-test_keys-loop-key-init known =
@@ -103,19 +103,19 @@ from_mir-keys-test_keys-loop-key-init known =
           | inl empty ↦ absurd (omega only (many.if-left-gt1.is, empty.if-left-eq0.is))
           | inr more ↦
               rw (more.l-b-is, many.l-b-is, many.taken-is)
-                (grind_qf only (known.requires, many.label-taken.ensures.exists))
+                (choose_grind_qf only (known.requires, many.label-taken.ensures.exists))
         ]
         | inr few ↦ elim jumped.branch [
           | inl empty ↦
               let stays = rw few.l-b-is at empty.jump.ensures.exists in
-              rw (empty.l-b-is, few.taken-is) (grind_qf only (known.requires, stays))
-          | inr more ↦ rw (more.l-b-is, few.l-b-is, few.taken-is) (grind_qf only known.requires)
+              rw (empty.l-b-is, few.taken-is) (choose_grind_qf only (known.requires, stays))
+          | inr more ↦ rw (more.l-b-is, few.l-b-is, few.taken-is) (choose_grind_qf only known.requires)
         ]
       ];
     }
 
 pub from_mir-keys-test_keys-test_key-requires : goal.from_mir-keys-test_keys-test_key-requires-goal
-from_mir-keys-test_keys-test_key-requires known = grind_qf
+from_mir-keys-test_keys-test_key-requires known = choose_grind_qf
 
 pub from_mir-keys-test_keys-loop-key-preserved :
     goal.from_mir-keys-test_keys-loop-key-preserved-goal
@@ -138,11 +138,11 @@ from_mir-keys-test_keys-loop-key-preserved known =
       flows =
           tries_more known.args.l.old.b known.loop-key.l.b known.borrow-test_key.new.b _
             known.args.next before.flows known.test_key.ensures.flows;
-      exists = grind_qf only (before.exists, known.test_key.ensures.exists);
+      exists = choose_grind_qf only (before.exists, known.test_key.ensures.exists);
     }
 
 pub from_mir-keys-test_keys-bind-requires : goal.from_mir-keys-test_keys-bind-requires-goal
-from_mir-keys-test_keys-bind-requires known = grind_qf
+from_mir-keys-test_keys-bind-requires known = choose_grind_qf
 
 pub from_mir-keys-test_keys-returns-clause-meaning :
     goal.from_mir-keys-test_keys-returns-clause-meaning-goal
@@ -180,7 +180,7 @@ from_mir-keys-test_keys-returns-clause-exists known = elim known.if-taken-next.b
   | inl way ↦
       let key-steps : known.loop-key.key-iterator ≡ [] =
         (rw known.in-None.is at known.next.ensures.value.lower).0 in
-      grind usual
+      choose_grind usual
   | inr way ↦
       let key-steps : known.loop-key.key-iterator ≡ [] =
         (rw known.in-None.is at known.next.ensures.value.lower).0 in
@@ -208,5 +208,5 @@ from_mir-keys-test_keys-returns-clause-flows known = elim known.if-taken-next.br
   | inr way ↦
       let key-steps : known.loop-key.key-iterator ≡ [] =
         (rw known.in-None.is at known.next.ensures.value.lower).0 in
-      grind_qf
+      choose_grind_qf
 ]

@@ -27,7 +27,7 @@ branches-merges-copy_picks-loop-counter-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
-      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      first_of (choose_grind_qf, choose_grind usual, choose_search bounds, grind (usual, common_steps),
         grind (usual, elements));
 }
 
@@ -39,7 +39,7 @@ branches-merges-copy_picks-redirect-requires known =
     let counter-starts = counter-loop.starts in
     let counter-stays = counter-loop.stays in
     first_of
-      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub branches-merges-insert-redirect_arms-requires :
     goal.branches-merges-insert-redirect_arms-requires-goal
@@ -179,13 +179,13 @@ branches-merges-tested_twice-returns known = elim known.after-if-leaves.branch [
       rw way.value-is (in_block f g _ P.1 second)
   | inr way ↦ elim way.not-then-leaves.branch [
     | inl way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inl way_2) ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inr way_2) ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]

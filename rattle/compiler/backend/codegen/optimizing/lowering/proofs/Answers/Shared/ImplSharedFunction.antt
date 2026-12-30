@@ -21,7 +21,7 @@ pub shared-impl-Shared-function-receive_parameters-parameters-requires :
     goal.shared-impl-Shared-function-receive_parameters-parameters-requires-goal
 shared-impl-Shared-function-receive_parameters-parameters-requires known =
     bridge.but known.len.result
-      (simp known.len.ensures.value (grind_qf (no_points (open_in known.borrow-bind.new)), refl))
+      (simp known.len.ensures.value (choose_grind_qf (no_points (open_in known.borrow-bind.new)), refl))
 
 pub shared-impl-Shared-function-declare-requires-clause-order :
     goal.shared-impl-Shared-function-declare-requires-clause-order-goal
@@ -41,7 +41,7 @@ pub shared-impl-Shared-function-find_own_table-requires :
     goal.shared-impl-Shared-function-find_own_table-requires-goal
 shared-impl-Shared-function-find_own_table-requires known = bridge.but known.len.result (
     simp known.len.ensures.value
-      (grind_qf (no_points (open_in known.borrow-copy_parameters-2.new.out),
+      (choose_grind_qf (no_points (open_in known.borrow-copy_parameters-2.new.out),
           stops_waiting known.borrow-enter_with.new known.new_label-entry.result),
         refl))
 

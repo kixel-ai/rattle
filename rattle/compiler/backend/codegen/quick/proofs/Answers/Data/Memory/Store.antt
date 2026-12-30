@@ -22,10 +22,10 @@ from std.Logic use inl, inr
 from std.Path use refl, sym, ◌≡◌
 
 pub data-memory-store-store-requires : goal.data-memory-store-store-requires-goal
-data-memory-store-store-requires known = grind_qf
+data-memory-store-store-requires known = choose_grind_qf
 
 pub data-memory-store-store_bytes-requires : goal.data-memory-store-store_bytes-requires-goal
-data-memory-store-store_bytes-requires known = grind_qf
+data-memory-store-store_bytes-requires known = choose_grind_qf
 
 pub data-memory-store-returns-clause-stores : goal.data-memory-store-returns-clause-stores-goal
 data-memory-store-returns-clause-stores known = elim known.if-is_scalar.branch [
@@ -58,7 +58,7 @@ data-memory-store-returns-clause-stores known = elim known.if-is_scalar.branch [
         },
           refl))
   | inr way ↦ elim way.if-at-ne4294967295.branch [
-    | inl way_2 ↦ grind usual
+    | inl way_2 ↦ choose_grind usual
     | inr way_2 ↦ bridge.but known.args.l.new (
         simp way_2.end-l
           (record {
@@ -91,13 +91,13 @@ pub data-memory-store-returns-clause-exists : goal.data-memory-store-returns-cla
 data-memory-store-returns-clause-exists known = elim known.if-is_scalar.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦ elim way.if-at-ne4294967295.branch [
     | inl way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]

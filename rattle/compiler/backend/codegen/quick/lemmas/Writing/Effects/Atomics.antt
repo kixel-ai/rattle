@@ -92,7 +92,7 @@ mod _ (program : Program) (op : Op) (pointer operand third : Place)
         is_word_place program given.any_is_zero op.c third suits (grind_qf only (sides, kind)))
 
   pub fields : IsWidth op.width × (op.x ≤ 4)
-  fields = grind_qf only (rw kind at given.is_valid)
+  fields = choose_grind_qf only (rw kind at given.is_valid)
 
   base_is : (word.base < 16) × ((word.base ≡ 11) ⊎ ¬ IsIn word.base scratch)
   base_is = displaced_base pointer 11 0 are_words.0 omega
@@ -143,13 +143,13 @@ mod _ (program : Program) (op : Op) (pointer operand third : Place)
       reaches_then (points place core are_low fits reads.0) λ one (spent, names).
         let spares =
           spares_less scratch (spares_less [ 11 ] spent (spent_is_scratch pointer 11))
-            λ _ is. grind_qf only is in
+            λ _ is. choose_grind_qf only is in
         reaches_less
           (fetches place one are_low spares.0.fits
             (still_readable spares.0 grind_qf operand reads.1))
           λ two (spared, fetched).
             let both =
-              spares_less (0 ∷ scratch) (spares_then spares spared λ _ is. grind_qf only is)
+              spares_less (0 ∷ scratch) (spares_then spares spared λ _ is. choose_grind_qf only is)
                 λ _. inr in
             (both,
               record {
@@ -181,10 +181,10 @@ mod _ (program : Program) (op : Op) (pointer operand third : Place)
         {Midway = λ two.
           Spares scratch core two × IsReady 0 core two × (register_word two 31 ≡ core.gpr spare)}
         (reaches_then (ready place core are_low fits reads) λ one (spent, was).
-          let spares = spares_less scratch spent λ _ is. grind_qf only is in
+          let spares = spares_less scratch spent λ _ is. choose_grind_qf only is in
           reaches_less (takes_bits place one spares.0.fits 31 (omega, omega) Size.S64 spare)
             λ two sets.
-              let both = spares_then spares sets.spares λ _ is. grind_qf only is in
+              let both = spares_then spares sets.spares λ _ is. choose_grind_qf only is in
               let held = gpr_kept spares.0 spare is_word (grind_qf only which) in
               (both,
                 record {
@@ -207,7 +207,7 @@ mod _ (program : Program) (op : Op) (pointer operand third : Place)
             λ new (spared, fetched).
               let both =
                 spares_then (spares_less (spare ∷ scratch) spares λ _. inr) spared
-                  λ _ is. grind_qf only is in
+                  λ _ is. choose_grind_qf only is in
               (both,
                 record {
                   fits = spared.0.fits;
@@ -258,7 +258,7 @@ mod _ (program : Program) (op : Op) (pointer operand third : Place)
         Ready = IsReady spare;
         prepares = λ place core are_low fits reads.
             reaches_less (first.does place core are_low fits reads) λ _ (spares, ready).
-              (spares_less _ spares λ _ is. grind_qf only (is, small),
+              (spares_less _ spares λ _ is. choose_grind_qf only (is, small),
                 λ _. record {
                   fits = ready.fits;
                   names = ready.names;

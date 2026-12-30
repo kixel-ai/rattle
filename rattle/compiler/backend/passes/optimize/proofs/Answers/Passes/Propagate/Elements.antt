@@ -72,7 +72,7 @@ passes-propagate-elements-elements_in-returns-clause-learns known =
               };
               same = omega only (total, parts, way.if-checked_mul-bytes.is);
             })
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]
 
 pub passes-propagate-elements-impl-Knowledge-moved-returns-clause-learns :
@@ -130,7 +130,7 @@ passes-propagate-elements-impl-Knowledge-pointee_type-type_after-requires known 
 pub passes-propagate-elements-impl-Knowledge-pointee_type-uncovered-requires :
     goal.passes-propagate-elements-impl-Knowledge-pointee_type-uncovered-requires-goal
 passes-propagate-elements-impl-Knowledge-pointee_type-uncovered-requires known =
-    let plain-1 = rw known.in_ok-storage.is at known.storage.ensures.value in search bounds
+    let plain-1 = rw known.in_ok-storage.is at known.storage.ensures.value in choose_search bounds
 
 pub passes-propagate-elements-impl-Knowledge-stored-returns-clause-learns :
     goal.passes-propagate-elements-impl-Knowledge-stored-returns-clause-learns-goal
@@ -142,13 +142,13 @@ passes-propagate-elements-impl-Knowledge-stored-returns-clause-learns known =
             bridge.but (way.value-is 0) (
               simp (way.value-is, way_2.value-is)
                 (rw same λ is_old. by_fact x _ (grind_qf only is_old) knows, refl))
-        | inr way_2 ↦ grind_qf
+        | inr way_2 ↦ choose_grind_qf
       ]
       | inr way ↦ elim way.not-in-Some.branch [
-        | inl way_2 ↦ grind_qf
+        | inl way_2 ↦ choose_grind_qf
         | inr way_2 ↦ elim way_2.matches!match-equal.branch [
-          | inl way_3 ↦ grind_qf
-          | inr way_3 ↦ grind_qf
+          | inl way_3 ↦ choose_grind_qf
+          | inr way_3 ↦ choose_grind_qf
         ]
       ]
     ]
@@ -182,7 +182,7 @@ passes-propagate-elements-index_past-returns-clause-learns known =
                       (rw known.in_ok-total.is at known.length_of-total.ensures.value) context h;
                   is_inside = grind_qf only (sum, way.if-index-index.is);
                 })
-      | inr way ↦ grind_qf
+      | inr way ↦ choose_grind_qf
     ]
 
 abbrev written : PlaceBuf → Written

@@ -66,7 +66,7 @@ walk-divide-signed_by_power-returns-then-eq known =
     let k = count_trailing_zeros 64 d in
     let choice : ((k ≡ 1) × (known.if-twos-eq1.ones ≡ a))
         ⊎ (known.if-twos-eq1.ones ≡ known.bin-sign.result) =
-      grind_qf only ((known).if-twos-eq1, (known).twos.is,
+      choose_grind_qf only ((known).if-twos-eq1, (known).twos.is,
         counting-types.all_trailing d (known).trailing_zeros.ensures.value) in
     let line =
       Bias-line known.borrow-bin.new known.borrow-bin-2.new s a known.bin-sign.result
@@ -111,7 +111,7 @@ walk-divide-signed_by_power-returns known =
     let mask = below_word d (number_small s d known.requires.5) in
     let choice : ((k ≡ 1) × (known.if-twos-eq1.ones ≡ a))
         ⊎ (known.if-twos-eq1.ones ≡ known.bin-sign.result) =
-      grind_qf only ((known).if-twos-eq1, (known).twos.is,
+      choose_grind_qf only ((known).if-twos-eq1, (known).twos.is,
         counting-types.all_trailing d (known).trailing_zeros.ensures.value) in
     let line =
       Bias-line known.borrow-bin.new known.borrow-bin-2.new s a known.bin-sign.result

@@ -120,7 +120,7 @@ pub steps-vectors-move_beside-returns : goal.steps-vectors-move_beside-returns-g
 steps-vectors-move_beside-returns known = elim known.if-line_up.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦
       let R = known.requires.0 in
       let N = R.2 in
@@ -141,7 +141,7 @@ pub steps-vectors-pack_lines-returns : goal.steps-vectors-pack_lines-returns-goa
 steps-vectors-pack_lines-returns known = elim known.if-pack.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦
       let R = known.requires.0 in
       let N = R.2 in
@@ -174,17 +174,17 @@ steps-vectors-part_for_blanks-returns known = elim known.if-part_copies.branch [
             way.number_values.ensures.value.1))
   | inr way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub steps-vectors-part_in_loops-returns : goal.steps-vectors-part_in_loops-returns-goal
 steps-vectors-part_in_loops-returns known = elim known.if-part_copies.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub steps-vectors-vectorize-update-requires : goal.steps-vectors-vectorize-update-requires-goal
@@ -238,25 +238,25 @@ steps-vectors-spell_products-returns known =
       adopted known.args.f.old _ known.args.f.new (known.is_whole.ensures.value.1 (rw is_whole tt))
         known.replace_with.ensures.value
         λ prog g. Expanded-keeps prog g _ _ (known.compose-fits.ensures.value.1 fits) in
-    grind usual
+    choose_grind usual
 
 pub steps-vectors-impl-Saved-go_back-returns : goal.steps-vectors-impl-Saved-go_back-returns-goal
-steps-vectors-impl-Saved-go_back-returns known = grind usual
+steps-vectors-impl-Saved-go_back-returns known = choose_grind usual
 
 pub steps-vectors-vectorize-returns-then-not-vectorize :
     goal.steps-vectors-vectorize-returns-then-not-vectorize-goal
-steps-vectors-vectorize-returns-then-not-vectorize known = grind usual
+steps-vectors-vectorize-returns-then-not-vectorize known = choose_grind usual
 
 pub steps-vectors-hold_cells-returns-then-not-hold :
     goal.steps-vectors-hold_cells-returns-then-not-hold-goal
-steps-vectors-hold_cells-returns-then-not-hold known = grind usual
+steps-vectors-hold_cells-returns-then-not-hold known = choose_grind usual
 
 pub steps-vectors-join_bytes-returns : goal.steps-vectors-join_bytes-returns-goal
 steps-vectors-join_bytes-returns known =
     let merged = Analyzed-at known.borrow-merge_stores-2.new known.merge_stores.ensures.value.2 (
       Analyzed-same known.args.f.old known.borrow-merge_stores-2.new known.args.s.old.analyses
         known.merge_stores.ensures.value.3 known.requires.1) in
-    (grind_qf (Kept-then known.merge_stores.ensures.value.0 known.sweep_dead.ensures.value.0),
+    (choose_grind_qf (Kept-then known.merge_stores.ensures.value.0 known.sweep_dead.ensures.value.0),
       Analyzed-at known.args.f.new known.sweep_dead.ensures.value.2 (
         Analyzed-same known.borrow-merge_stores-2.new known.args.f.new
           known.borrow-merge_stores.new.analyses known.sweep_dead.ensures.value.3 merged))

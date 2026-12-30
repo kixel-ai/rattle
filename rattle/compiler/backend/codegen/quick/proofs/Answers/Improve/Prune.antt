@@ -53,13 +53,13 @@ improve-prune-drop_listed-loop-index-preserved known =
     })
 
 pub improve-prune-drop_listed-returns : goal.improve-prune-drop_listed-returns-goal
-improve-prune-drop_listed-returns known = grind (usual, common_steps)
+improve-prune-drop_listed-returns known = choose_grind (usual, common_steps)
 
 pub improve-prune-drop_marked-loop-position-preserved :
     goal.improve-prune-drop_marked-loop-position-preserved-goal
 improve-prune-drop_marked-loop-position-preserved known =
     loops.ranged_at (known.loop-position.position + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })
 
 pub improve-prune-impl-Pruner-mark-returns : goal.improve-prune-impl-Pruner-mark-returns-goal
 improve-prune-impl-Pruner-mark-returns known =
@@ -75,7 +75,7 @@ improve-prune-impl-Pruner-mark-returns known =
 
 pub improve-prune-taken_before-returns : goal.improve-prune-taken_before-returns-goal
 improve-prune-taken_before-returns known = elim known.after-match-kind.branch [
-  | inl way ↦ grind (usual, elements)
+  | inl way ↦ choose_grind (usual, elements)
   | inr (inl way) ↦
       rw way.value-is
         (λ is. elim way.not-in-Label.branch [
@@ -89,9 +89,9 @@ improve-prune-taken_before-returns known = elim known.after-match-kind.branch [
 
 pub improve-prune-note_test-returns : goal.improve-prune-note_test-returns-goal
 improve-prune-note_test-returns known = elim known.after-match-kind.branch [
-  | inl way ↦ grind (usual, elements)
+  | inl way ↦ choose_grind (usual, elements)
   | inr (inl way) ↦
       rw way.end-tests
         (refl, λ _ _. refl, λ _ jumps. absurd (grind_qf only (jumps, way.in_default.is)))
-  | inr (inr way) ↦ grind (usual, elements)
+  | inr (inr way) ↦ choose_grind (usual, elements)
 ]

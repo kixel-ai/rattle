@@ -27,7 +27,7 @@ from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 pub from_code-control-storage-ty-requires-clause-exist :
     goal.from_code-control-storage-ty-requires-clause-exist-goal
-from_code-control-storage-ty-requires-clause-exist known = grind_qf
+from_code-control-storage-ty-requires-clause-exist known = choose_grind_qf
 
 pub from_code-control-storage-ty-requires-clause-inside :
     goal.from_code-control-storage-ty-requires-clause-inside-goal
@@ -39,15 +39,15 @@ from_code-control-storage-align-requires-clause-exist known = known.ty.ensures.e
 
 pub from_code-control-storage-align-requires-clause-inside :
     goal.from_code-control-storage-align-requires-clause-inside-goal
-from_code-control-storage-align-requires-clause-inside known = search bounds
+from_code-control-storage-align-requires-clause-inside known = choose_search bounds
 
 pub from_code-control-storage-ty-pointer-requires-clause-exist :
     goal.from_code-control-storage-ty-pointer-requires-clause-exist-goal
-from_code-control-storage-ty-pointer-requires-clause-exist known = search bounds
+from_code-control-storage-ty-pointer-requires-clause-exist known = choose_search bounds
 
 pub from_code-control-storage-ty-pointer-requires-clause-inside :
     goal.from_code-control-storage-ty-pointer-requires-clause-inside-goal
-from_code-control-storage-ty-pointer-requires-clause-inside known = search bounds
+from_code-control-storage-ty-pointer-requires-clause-inside known = choose_search bounds
 
 pub from_code-control-storage-returns-then-not-is_supported :
     goal.from_code-control-storage-returns-then-not-is_supported-goal
@@ -75,7 +75,7 @@ from_code-control-storage-returns-then-not-is_supported known =
                 (reads_alone _ _ (refl, refl, refl) (λ is. is)
                   λ _ _ (never, _). absurd (grind_qf only (never, known.if-not-is_supported.is)));
           exists =
-              grind_qf only
+              choose_grind_qf only
                 ((simp (known.len.ensures.value, known.end-r) at
                     (bridge.beside known.len.result known.ty.ensures.exists)).0,
                   known.align.ensures.exists, known.ty-pointer.ensures.exists);
@@ -92,7 +92,7 @@ from_code-control-storage-storage-start-requires known =
       (known.may_allocate-may.ensures.value (grind_qf only known.if-not-is_supported.is)).1.0 in
     let low : known.low.result ≡ known.align.result =
       grind_qf only (known.low.ensures.value, is_aligned.0) in
-    (grind_qf only known.ty-pointer.ensures.exists.1.0, rw low is_aligned)
+    (choose_grind_qf only known.ty-pointer.ensures.exists.1.0, rw low is_aligned)
 
 pub from_code-control-storage-returns : goal.from_code-control-storage-returns-goal
 from_code-control-storage-returns known =
@@ -124,7 +124,7 @@ from_code-control-storage-returns known =
           grind_qf only (known.low.ensures.value, is_aligned.0) in
         record {
           can = record {
-            exist = grind_qf only (known.ty-pointer.ensures.exists.1.0,
+            exist = choose_grind_qf only (known.ty-pointer.ensures.exists.1.0,
                 known.storage-start.ensures.exists, rw known.at.ensures.value at noted);
             between = omega only (known.requires.ready.between, known.ty.ensures.exists.1.1.3,
                 known.align.ensures.exists.1.3, known.ty-pointer.ensures.exists.1.1.3);
@@ -167,7 +167,7 @@ from_code-control-storage-returns known =
                                 known.storage-start.ensures.flows
                                 (rw (known.put.ensures.items, known.at.ensures.value) at
                                   body.meaning));
-                        exists = grind_qf only (known.ty.ensures.exists, known.align.ensures.exists,
+                        exists = choose_grind_qf only (known.ty.ensures.exists, known.align.ensures.exists,
                             known.ty-pointer.ensures.exists, known.storage-start.ensures.exists,
                             body.exists);
                         same = ((last, rows),

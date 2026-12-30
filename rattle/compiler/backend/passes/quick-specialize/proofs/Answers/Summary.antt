@@ -47,7 +47,7 @@ summary-choose-returns-in-Some known = bridge.but known.args.header.new (
         refl))
 
 pub summary-choose-write_type-ty-requires : goal.summary-choose-write_type-ty-requires-goal
-summary-choose-write_type-ty-requires known = search bounds
+summary-choose-write_type-ty-requires known = choose_search bounds
 
 pub summary-choose-returns : goal.summary-choose-returns-goal
 summary-choose-returns known =
@@ -76,7 +76,7 @@ pub summary-impl-Specializer-a-name_row-returns :
 summary-impl-Specializer-a-name_row-returns known = elim known.match-op.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inl way) ↦
       let (id, arguments) = way.name_callee-id.result in
       bridge.but (way.value-is 0) (
@@ -105,10 +105,10 @@ summary-impl-Specializer-a-name_row-returns known = elim known.match-op.branch [
             refl))
   | inr (inr (inl way)) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr (inr (inr way)) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub summary-impl-Specializer-a-name_rows-name_row-requires-clause-callee :
@@ -276,14 +276,14 @@ summary-impl-Specializer-a-summary-returns-clause-shows known = bridge.but known
 
 pub summary-name_rvalue-returns : goal.summary-name_rvalue-returns-goal
 summary-name_rvalue-returns known = elim known.match-rvalue.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr (inl way) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (λ _.
             rw (way.in-ThreadLocalPointer.is, way.push.ensures.value)
               (record { keeps = (pushed _ _).0; adds = λ _. (refl, (pushed _ _).1) }),
           refl))
-  | inr (inr way) ↦ grind_qf
+  | inr (inr way) ↦ choose_grind_qf
 ]
 
 pub summary-name_statement-returns : goal.summary-name_statement-returns-goal
@@ -291,14 +291,14 @@ summary-name_statement-returns known = elim known.match-statement.branch [
   | inl way ↦
       bridge.but (way.value-is 0)
         (simp way.value-is (rw way.in-Assign.is (way.name_rvalue.ensures.value _), refl))
-  | inr (inl way) ↦ grind_qf
-  | inr (inr (inl way)) ↦ grind_qf
-  | inr (inr (inr (inl way))) ↦ grind_qf
-  | inr (inr (inr (inr way))) ↦ grind_qf
+  | inr (inl way) ↦ choose_grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ choose_grind_qf
+  | inr (inr (inr (inr way))) ↦ choose_grind_qf
 ]
 
 pub summary-note-write_type-requires : goal.summary-note-write_type-requires-goal
-summary-note-write_type-requires known = search bounds
+summary-note-write_type-requires known = choose_search bounds
 
 pub summary-note-returns : goal.summary-note-returns-goal
 summary-note-returns known =
@@ -315,14 +315,14 @@ summary-note_leaf-returns-else-op known = bridge.but known.args.terms.new (
         refl))
 
 pub summary-note_leaf-note_list-requires : goal.summary-note_leaf-note_list-requires-goal
-summary-note_leaf-note_list-requires known = grind (usual, elements)
+summary-note_leaf-note_list-requires known = choose_grind (usual, elements)
 
 pub summary-note_leaf-returns : goal.summary-note_leaf-returns-goal
-summary-note_leaf-returns known = grind (usual, elements)
+summary-note_leaf-returns known = choose_grind (usual, elements)
 
 pub summary-note_own-returns : goal.summary-note_own-returns-goal
 summary-note_own-returns known = elim known.if-names_type.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ bridge.but known.args.terms.new (simp way.end-terms (notes_none _ grind_qf, refl))
 ]
 
@@ -346,7 +346,7 @@ summary-note_row-returns known = notes_both known.note_value.ensures.value (
 
 pub summary-note_value-returns : goal.summary-note_value-returns-goal
 summary-note_value-returns known = elim known.if-gives_value.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ bridge.but known.args.terms.new (
       simp way.end-terms
         (notes_none _ (rw (sym known.gives_value.ensures.value ∙ way.if-gives_value.is)), refl))

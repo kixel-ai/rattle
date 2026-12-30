@@ -22,26 +22,26 @@ from std.Path use refl, ◌≡◌
 pub encode-control-add_table-returns : goal.encode-control-add_table-returns-goal
 unfolding laid lay_head lay_rm
 encode-control-add_table-returns known =
-    let puts = known.op.ensures.value (grind_qf only, grind_qf only known.direct.ensures.value) in
+    let puts = known.op.ensures.value (choose_grind_qf only, choose_grind_qf only known.direct.ensures.value) in
     adds_measured (rw known.direct.ensures.value at puts) (as_usual tt (omega only) refl refl)
 
 pub encode-control-call_descriptor-returns : goal.encode-control-call_descriptor-returns-goal
 unfolding laid lay_disp lay_head lay_rm little
 encode-control-call_descriptor-returns known =
-    let puts = known.op.ensures.value (grind_qf only, grind_qf only known.memory.ensures.value) in
+    let puts = known.op.ensures.value (choose_grind_qf only, choose_grind_qf only known.memory.ensures.value) in
     adds_line _ (rw (known.memory.ensures.value, known.cast_unsigned.ensures.value) at puts)
       (omega only) call_is_spelled
 
 pub encode-control-call_pointer-returns : goal.encode-control-call_pointer-returns-goal
 unfolding laid
 encode-control-call_pointer-returns known =
-    let puts = known.op.ensures.value (grind_qf only, grind_qf only known.direct.ensures.value) in
+    let puts = known.op.ensures.value (choose_grind_qf only, choose_grind_qf only known.direct.ensures.value) in
     adds_form (rw known.direct.ensures.value at puts) (as_usual tt (omega only) refl refl)
 
 pub encode-control-check_stack-returns : goal.encode-control-check_stack-returns-goal
 encode-control-check_stack-returns known = λ small.
     let own : known.args.own % 16 ≡ known.args.own = omega only small in
-    let puts = known.op.ensures.value (grind_qf only, grind_qf only known.direct.ensures.value) in
+    let puts = known.op.ensures.value (choose_grind_qf only, choose_grind_qf only known.direct.ensures.value) in
     adds_then
       (adds_form (rw (known.direct.ensures.value, own) at puts)
         (compares_wide 15 _ (omega only small)))
@@ -65,7 +65,7 @@ encode-control-find_table-returns known =
 pub encode-control-jump_to_entry-returns : goal.encode-control-jump_to_entry-returns-goal
 unfolding laid lay_head lay_rm
 encode-control-jump_to_entry-returns known =
-    let puts = known.op.ensures.value (grind_qf only, grind_qf only known.direct.ensures.value) in
+    let puts = known.op.ensures.value (choose_grind_qf only, choose_grind_qf only known.direct.ensures.value) in
     adds_measured (rw known.direct.ensures.value at puts) (as_usual tt (omega only) refl refl)
 
 pub encode-control-pause-returns : goal.encode-control-pause-returns-goal
@@ -79,7 +79,7 @@ unfolding laid_in_opcode lay_head
 encode-control-pop-returns known = λ given.
     let same : laid_in_opcode 4 0x58 known.args.own [] ≡ with_register 0x58 known.args.own =
       grind_qf only given in
-    adds_line _ (rw same at (known.with_register.ensures.value (grind_qf only given)))
+    adds_line _ (rw same at (known.with_register.ensures.value (choose_grind_qf only given)))
       (grind_qf only) (pop_is_spelled _ given)
 
 pub encode-control-push-returns : goal.encode-control-push-returns-goal
@@ -87,7 +87,7 @@ unfolding laid_in_opcode lay_head
 encode-control-push-returns known = λ given.
     let same : laid_in_opcode 4 0x50 known.args.own [] ≡ with_register 0x50 known.args.own =
       grind_qf only given in
-    adds_line _ (rw same at (known.with_register.ensures.value (grind_qf only given)))
+    adds_line _ (rw same at (known.with_register.ensures.value (choose_grind_qf only given)))
       (grind_qf only) (push_is_spelled _ given)
 
 pub encode-control-ret-returns : goal.encode-control-ret-returns-goal

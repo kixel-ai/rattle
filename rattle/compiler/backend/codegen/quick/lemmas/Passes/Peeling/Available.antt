@@ -196,7 +196,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
             (λ first.
               let same : last ≡ it.start = grind_qf only first in
               rw same (at_start index (subst (IsAvailable old index) same before)))
-            λ other. stays_high index last before (grind_qf only (other, late)))
+            λ other. stays_high index last before (choose_grind_qf only (other, late)))
           (rw (moved_op shaped it last (omega only late.0)) kind))
   stays_high index _ (meets {position = last} kind before each) late =
       let apart : ¬ (last ≡ it.start) = λ same. cc only (rw same at kind, starts shaped it) in
@@ -242,7 +242,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
         (λ first.
           let same : origin ≡ it.start = grind_qf only first in
           rw same (at_start index (subst (IsAvailable old index) same there)))
-        λ other. stays_high index origin there (grind_qf only (other, late, outside, apart))
+        λ other. stays_high index origin there (choose_grind_qf only (other, late, outside, apart))
 
   pub are_available : AreAvailable old → AreAvailable new
   are_available all position = elim (place shaped it position) [

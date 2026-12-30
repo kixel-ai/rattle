@@ -36,7 +36,7 @@ vector-lanes-bitmask-loop-index-preserved known =
       starts = omega;
       stays = grind_qf;
       holds = record {
-        exists = grind_qf;
+        exists = choose_grind_qf;
         main =
             let w = known.args.lanes.width in
             let done = known.loop-index.index in
@@ -88,7 +88,7 @@ vector-lanes-each_lane-loop-index-preserved known =
       holds = record {
         exists =
             let had : HasParts known.args.out.old known.borrow-widened.new known.loop-index.parts =
-              grind_qf in
+              choose_grind_qf in
             rw known.push.ensures.value (
               has_more_parts known.args.out.old known.borrow-widened.new known.borrow-lane_part.new
                 _ _ had known.lane_part.ensures.exists);
@@ -114,21 +114,21 @@ vector-lanes-each_lane-loop-index-preserved known =
 
 pub vector-lanes-in_lane-returns : goal.vector-lanes-in_lane-returns-goal
 vector-lanes-in_lane-returns known = elim known.match-recipe.branch [
-  | inl way ↦ search bounds
-  | inr (inl way) ↦ search bounds
+  | inl way ↦ choose_search bounds
+  | inr (inl way) ↦ choose_search bounds
   | inr (inr (inl way)) ↦
       let has = rw way.in-Binary.is at known.requires.0 in
       let calculates = way.scalar_binary.ensures.value (grind_qf only has) in
       rw (way.value-is, way.in-Binary.is)
-        (grind only
+        (choose_grind only
           (way.lane_of-first.ensures.value, way.lane_of-second.ensures.value, has, calculates))
   | inr (inr (inr (inl way))) ↦ elim way.match-to.branch [
-    | inl way_2 ↦ search bounds
-    | inr way_2 ↦ search bounds
+    | inl way_2 ↦ choose_search bounds
+    | inr way_2 ↦ choose_search bounds
   ]
   | inr (inr (inr (inr way))) ↦
       rw (way.value-is, way.in-MulAdd.is)
-        (grind only (way.lane_of-a.ensures.value, way.lane_of-b.ensures.value,
+        (choose_grind only (way.lane_of-a.ensures.value, way.lane_of-b.ensures.value,
           way.lane_of-c.ensures.value, way.mul_add.ensures.value))
 ]
 
@@ -166,7 +166,7 @@ vector-lanes-select-loop-index-preserved known =
       holds = record {
         exists =
             let had : HasParts known.args.out.old known.borrow-select.new known.loop-index.parts =
-              grind_qf in
+              choose_grind_qf in
             rw known.push.ensures.value (
               has_more_parts known.args.out.old known.borrow-select.new known.borrow-lane_part.new _
                 _ had known.lane_part.ensures.exists);
@@ -218,7 +218,7 @@ vector-lanes-select_by_bits-loop-index-preserved known =
       holds = record {
         exists =
             let had : HasParts known.args.out.old known.borrow-select.new known.loop-index.parts =
-              grind_qf in
+              choose_grind_qf in
             rw known.push.ensures.value (
               has_more_parts known.args.out.old known.borrow-select.new known.borrow-lane_part.new _
                 _ had known.lane_part.ensures.exists);

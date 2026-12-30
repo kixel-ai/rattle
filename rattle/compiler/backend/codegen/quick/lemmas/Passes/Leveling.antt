@@ -94,7 +94,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
       → IsSeen to index
       → IsSeen from index
   seen_earlier _ _ _ (before, other) (_, read) =
-      (λ never. absurd (other never), grind_qf only (before, read))
+      (λ never. absurd (other never), choose_grind_qf only (before, read))
 
   -- Only what may be read anywhere comes into a loop.
   pub seen_in_loop :
@@ -323,7 +323,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
                             (by_test (ltb index s.position)
                               (λ early. rw early (
                                 even.alike.values index
-                                  (λ _. grind_qf only early, grind_qf only seen.1)))
+                                  (λ _. grind_qf only early, choose_grind_qf only seen.1)))
                               λ late. rw late);
                       variables = even.alike.variables;
                       arrived = λ _ _ never. absurd (cc only never);
@@ -367,7 +367,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
       → t.values (up index) ≡ s.values index
   read_values _ _ ready start place index position (early, late) reads =
       ready.values index
-        (rw place (λ _. early, seen_by start position index late (grind_qf only reads)))
+        (rw place (λ _. early, seen_by start position index late (choose_grind_qf only reads)))
 
   pub start_isnt_loop : (start : ℕ) → 0 < all.len start → ¬ (kind_at old start ≡ Kind.Loop)
   start_isnt_loop start some_ops never =

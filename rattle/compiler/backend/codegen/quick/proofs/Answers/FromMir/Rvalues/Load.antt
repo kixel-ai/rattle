@@ -10,10 +10,10 @@ use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from std.Path use refl
 
 pub from_mir-rvalues-load-place-from-requires : goal.from_mir-rvalues-load-place-from-requires-goal
-from_mir-rvalues-load-place-from-requires known = grind_qf
+from_mir-rvalues-load-place-from-requires known = choose_grind_qf
 
 pub from_mir-rvalues-load-load-requires : goal.from_mir-rvalues-load-load-requires-goal
-from_mir-rvalues-load-load-requires known = grind_qf
+from_mir-rvalues-load-load-requires known = choose_grind_qf
 
 pub from_mir-rvalues-load-returns-clause-meaning :
     goal.from_mir-rvalues-load-returns-clause-meaning-goal
@@ -30,5 +30,5 @@ from_mir-rvalues-load-returns-clause-meaning known = bridge.but known.args.r.new
 pub from_mir-rvalues-load-returns-clause-exists :
     goal.from_mir-rvalues-load-returns-clause-exists-goal
 from_mir-rvalues-load-returns-clause-exists known = rw known.end-r (
-    grind_qf only (known.requires.given, known.requires.exist, known.home-home.ensures.exists,
+    choose_grind_qf only (known.requires.given, known.requires.exist, known.home-home.ensures.exists,
       known.place-from.ensures.exists, known.load.ensures.exists))

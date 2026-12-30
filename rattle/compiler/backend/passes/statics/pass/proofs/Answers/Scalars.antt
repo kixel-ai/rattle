@@ -23,7 +23,7 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 pub scalars-add_all-loop-named-preserved : goal.scalars-add_all-loop-named-preserved-goal
 scalars-add_all-loop-named-preserved known =
-    let named-same : known.into_iter.result ≡ known.args.declarations.now = grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.declarations.now = choose_grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-holds = named-loop.holds in
     let named-steps : known.loop-named.named-iterator ≡ known.in-Some.field-0.now
@@ -81,7 +81,7 @@ scalars-add_read_only-returns known = elim known.if-not-writable.branch [
                     ∙ found);
             },
           refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub scalars-add_scalar-returns : goal.scalars-add_scalar-returns-goal
@@ -89,11 +89,11 @@ scalars-add_scalar-returns known =
     let restated-0 =
       bridge.assigned known.args.found.old.scalars known.borrow-insert.new known.to_bits.result
         (known.insert.ensures.value bridge.default_hasher).1 in
-    grind usual
+    choose_grind usual
 
 pub scalars-statics-loop-unit-preserved : goal.scalars-statics-loop-unit-preserved-goal
 scalars-statics-loop-unit-preserved known =
-    let unit-same : known.into_iter.result ≡ known.args.units.now = grind_qf in
+    let unit-same : known.into_iter.result ≡ known.args.units.now = choose_grind_qf in
     let unit-loop = known.loop-unit.invariant in
     let unit-holds = unit-loop.holds in
     let unit-steps : known.loop-unit.unit-iterator ≡ known.in-Some.field-0.now
@@ -110,7 +110,7 @@ scalars-statics-loop-unit-preserved known =
 pub scalars-statics_among-loop-declaration-preserved :
     goal.scalars-statics_among-loop-declaration-preserved-goal
 scalars-statics_among-loop-declaration-preserved known =
-    let same : known.into_iter.result ≡ known.args.declarations.now = grind_qf in
+    let same : known.into_iter.result ≡ known.args.declarations.now = choose_grind_qf in
     let loop = known.loop-declaration.invariant in
     let steps : known.loop-declaration.declaration-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =

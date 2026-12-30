@@ -229,7 +229,7 @@ passes-finish-impl-Finisher-a-write_types-loop-local-preserved known =
                     known.write_local-ty.result so_far (let said = sym found in grind_qf) next));
       count = omega only (local-holds.count, ap length known.push.ensures.items,
           length-append known.loop-local.written [ known.write_local-ty.result ]);
-      items = grind_qf;
+      items = choose_grind_qf;
       grows = omega only (local-holds.grows, known.write_local-ty.ensures.grows);
       typed =
           types_pushed _ known.loop-local.written known.write_local-ty.result
@@ -255,7 +255,7 @@ pub passes-finish-impl-Mapping-for-Finisher-a-notice-loop-projections-init :
     goal.passes-finish-impl-Mapping-for-Finisher-a-notice-loop-projections-init-goal
 passes-finish-impl-Mapping-for-Finisher-a-notice-loop-projections-init known = record {
   learns = λ w h. (h, tt);
-  items = grind_qf;
+  items = choose_grind_qf;
   steady = (known.requires.sound, refl);
   room = omega;
   grows = omega;
@@ -268,11 +268,11 @@ passes-finish-impl-Mapping-for-Finisher-a-notice-returns-else-project known = re
   learns =
       rw (ended_at known.args.self known.end-self)
         λ w h. absurd (known.refuse.ensures.learns (context_in w.draft) h.0).1;
-  items = grind_qf;
-  steady = grind_qf;
-  room = grind_qf;
-  reads = grind_qf;
-  typed = grind_qf;
+  items = choose_grind_qf;
+  steady = choose_grind_qf;
+  room = choose_grind_qf;
+  reads = choose_grind_qf;
+  typed = choose_grind_qf;
 }
 
 pub passes-finish-impl-Mapping-for-Finisher-a-notice-loop-projections-preserved :
@@ -282,7 +282,7 @@ passes-finish-impl-Mapping-for-Finisher-a-notice-loop-projections-preserved know
       let ((table, terms, locals, kept), _) = known.ty.ensures.learns w h in
       known.loop-projections.invariant.learns w
         ((known.project-part.ensures.learns (context_in w.draft) table).0, terms, locals, kept);
-  items = grind_qf;
+  items = choose_grind_qf;
   steady = (known.ty.ensures.steady.0,
       known.ty.ensures.steady.1 ∙ known.loop-projections.invariant.steady.1);
   room = omega only (known.loop-projections.invariant.room,
@@ -314,35 +314,35 @@ passes-finish-impl-Mapping-for-Finisher-a-operand-returns known = record {
             refl))
   ];
   items = elim known.match-operand.branch [
-    | inl way ↦ grind_qf
-    | inr (inl way) ↦ grind_qf
-    | inr (inr way) ↦ grind_qf
+    | inl way ↦ choose_grind_qf
+    | inr (inl way) ↦ choose_grind_qf
+    | inr (inr way) ↦ choose_grind_qf
   ];
   steady = elim known.match-operand.branch [
-    | inl way ↦ grind_qf
-    | inr (inl way) ↦ grind_qf
-    | inr (inr way) ↦ grind_qf
+    | inl way ↦ choose_grind_qf
+    | inr (inl way) ↦ choose_grind_qf
+    | inr (inr way) ↦ choose_grind_qf
   ];
   room = elim known.match-operand.branch [
-    | inl way ↦ grind_qf
-    | inr (inl way) ↦ grind_qf
-    | inr (inr way) ↦ grind_qf
+    | inl way ↦ choose_grind_qf
+    | inr (inl way) ↦ choose_grind_qf
+    | inr (inr way) ↦ choose_grind_qf
   ];
   reads = elim known.match-operand.branch [
-    | inl way ↦ grind_qf
-    | inr (inl way) ↦ grind_qf
-    | inr (inr way) ↦ grind_qf
+    | inl way ↦ choose_grind_qf
+    | inr (inl way) ↦ choose_grind_qf
+    | inr (inr way) ↦ choose_grind_qf
   ];
   typed = elim known.match-operand.branch [
-    | inl way ↦ grind_qf
-    | inr (inl way) ↦ grind_qf
-    | inr (inr way) ↦ grind_qf
+    | inl way ↦ choose_grind_qf
+    | inr (inl way) ↦ choose_grind_qf
+    | inr (inr way) ↦ choose_grind_qf
   ];
 }
 
 pub passes-finish-impl-Rewriter-for-Finisher-a-leaf-map_leaf-requires-clause-leaf :
     goal.passes-finish-impl-Rewriter-for-Finisher-a-leaf-map_leaf-requires-clause-leaf-goal
-passes-finish-impl-Rewriter-for-Finisher-a-leaf-map_leaf-requires-clause-leaf known = search bounds
+passes-finish-impl-Rewriter-for-Finisher-a-leaf-map_leaf-requires-clause-leaf known = choose_search bounds
 
 pub passes-finish-impl-Rewriter-for-Finisher-a-leaf-returns :
     goal.passes-finish-impl-Rewriter-for-Finisher-a-leaf-returns-goal
@@ -353,12 +353,12 @@ passes-finish-impl-Rewriter-for-Finisher-a-leaf-returns known = record {
         λ _.
           copies_leaf (finished w) (drafted w) known.args._nesting.targets it.2
             (allows_leaf (drafted w) (statement_of known.args.leaf) λ _. refl)));
-  items = grind usual;
-  steady = grind usual;
-  room = grind usual;
-  tame = grind usual;
-  reads = grind usual;
-  typed = grind usual;
+  items = choose_grind usual;
+  steady = choose_grind usual;
+  room = choose_grind usual;
+  tame = choose_grind usual;
+  reads = choose_grind usual;
+  typed = choose_grind usual;
 }
 
 pub passes-finish-impl-Rewriter-for-Finisher-a-refuse-returns :
@@ -372,12 +372,12 @@ passes-finish-impl-Rewriter-for-Finisher-a-refuse-returns known = record {
                   (bridge.beside known.args.self.new known.refuse.ensures.learns)).0)
                 (context_in w.draft) h.0).1,
           refl));
-  items = grind_qf;
-  steady = grind_qf;
-  room = grind_qf;
+  items = choose_grind_qf;
+  steady = choose_grind_qf;
+  room = choose_grind_qf;
   tame = grind_qf;
-  reads = grind_qf;
-  typed = grind_qf;
+  reads = choose_grind_qf;
+  typed = choose_grind_qf;
 }
 
 pub passes-finish-impl-Rewriter-for-Finisher-a-storage-returns :
@@ -390,12 +390,12 @@ passes-finish-impl-Rewriter-for-Finisher-a-storage-returns known = record {
             let (h, renamed) = known.local.ensures.learns w h in
             (h, (skip, writes_nothing (text known.args._out.old), (refl, renamed, same))),
           refl));
-  items = grind_qf;
-  steady = grind_qf;
-  room = grind_qf;
-  tame = grind_qf;
-  reads = grind_qf;
-  typed = grind_qf;
+  items = choose_grind_qf;
+  steady = choose_grind_qf;
+  room = choose_grind_qf;
+  tame = choose_grind_qf;
+  reads = choose_grind_qf;
+  typed = choose_grind_qf;
 }
 
 pub passes-finish-keep_first-add-requires : goal.passes-finish-keep_first-add-requires-goal

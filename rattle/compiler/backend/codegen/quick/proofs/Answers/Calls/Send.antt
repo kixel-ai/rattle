@@ -24,14 +24,14 @@ names_its_symbol : (l : Lowerer) (callee : _) (symbols : ℕ)
 names_its_symbol l callee symbols more direct = grind_qf only (more, direct)
 
 pub calls-send-target-x-requires : goal.calls-send-target-x-requires-goal
-calls-send-target-x-requires known = grind_qf
+calls-send-target-x-requires known = choose_grind_qf
 
 pub calls-send-send_front-requires : goal.calls-send-send_front-requires-goal
-calls-send-send_front-requires known = grind_qf
+calls-send-send_front-requires known = choose_grind_qf
 
 pub calls-send-send_staged-requires : goal.calls-send-send_staged-requires-goal
 calls-send-send_staged-requires known =
-    grind_qf only (known.requires, known.target-x.ensures.exists, known.send_front.ensures.exists)
+    choose_grind_qf only (known.requires, known.target-x.ensures.exists, known.send_front.ensures.exists)
 
 pub calls-send-push-requires : goal.calls-send-push-requires-goal
 calls-send-push-requires known =
@@ -49,7 +49,7 @@ calls-send-push-requires known =
         (grind_qf only (named, known.send_staged.ensures.exists.0.0.0.0.reads_are_few)))
 
 pub calls-send-take_results-requires : goal.calls-send-take_results-requires-goal
-calls-send-take_results-requires known = grind_qf
+calls-send-take_results-requires known = choose_grind_qf
 
 pub calls-send-returns-clause-sends : goal.calls-send-returns-clause-sends-goal
 calls-send-returns-clause-sends known =
@@ -77,6 +77,6 @@ calls-send-returns-clause-sends known =
         short (known.take_results.range, known.take_results.ensures.next) fine words staged
 
 pub calls-send-returns-clause-exists : goal.calls-send-returns-clause-exists-goal
-calls-send-returns-clause-exists known = grind_qf only (known.target-x.ensures.exists,
+calls-send-returns-clause-exists known = choose_grind_qf only (known.target-x.ensures.exists,
     known.send_front.ensures.exists, known.send_staged.ensures.exists, known.push.ensures.exists,
     known.take_results.ensures.exists)

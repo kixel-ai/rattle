@@ -15,13 +15,13 @@ from std.Path use refl, sym, ◌∙◌
 
 pub scalars-retrying-fetch-returns-then-not-is_scalar-clause-exists :
     goal.scalars-retrying-fetch-returns-then-not-is_scalar-clause-exists-goal
-scalars-retrying-fetch-returns-then-not-is_scalar-clause-exists known = grind_qf
+scalars-retrying-fetch-returns-then-not-is_scalar-clause-exists known = choose_grind_qf
 
 pub scalars-retrying-fetch-variable-requires : goal.scalars-retrying-fetch-variable-requires-goal
-scalars-retrying-fetch-variable-requires known = grind_qf
+scalars-retrying-fetch-variable-requires known = choose_grind_qf
 
 pub scalars-retrying-fetch-label-requires : goal.scalars-retrying-fetch-label-requires-goal
-scalars-retrying-fetch-label-requires known = grind_qf
+scalars-retrying-fetch-label-requires known = choose_grind_qf
 
 pub scalars-retrying-fetch-push-loaded-requires :
     goal.scalars-retrying-fetch-push-loaded-requires-goal
@@ -36,24 +36,24 @@ scalars-retrying-fetch-push-loaded-requires known =
         (rw
             ((simp (same_0, same_1) at
               (bridge.beside known.element-values.value known.op.ensures.value)).0)
-            (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+            (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
               value_is_within known.args.values 0, known.variable.ensures.exists,
               known.label.ensures.exists)),
           refl))
 
 pub scalars-retrying-fetch-widen-first-requires :
     goal.scalars-retrying-fetch-widen-first-requires-goal
-scalars-retrying-fetch-widen-first-requires known = grind_qf
+scalars-retrying-fetch-widen-first-requires known = choose_grind_qf
 
 pub scalars-retrying-fetch-set-requires : goal.scalars-retrying-fetch-set-requires-goal
-scalars-retrying-fetch-set-requires known = search bounds
+scalars-retrying-fetch-set-requires known = choose_search bounds
 
 pub scalars-retrying-fetch-start_loop-requires :
     goal.scalars-retrying-fetch-start_loop-requires-goal
-scalars-retrying-fetch-start_loop-requires known = search bounds
+scalars-retrying-fetch-start_loop-requires known = choose_search bounds
 
 pub scalars-retrying-fetch-get-old-requires : goal.scalars-retrying-fetch-get-old-requires-goal
-scalars-retrying-fetch-get-old-requires known = search bounds
+scalars-retrying-fetch-get-old-requires known = choose_search bounds
 
 pub scalars-retrying-fetch-push-new-requires : goal.scalars-retrying-fetch-push-new-requires-goal
 scalars-retrying-fetch-push-new-requires known =
@@ -67,7 +67,7 @@ scalars-retrying-fetch-push-new-requires known =
         (rw
             ((simp (same_0, same_1) at
               (bridge.beside known.element-values.value known.op-2.ensures.value)).0)
-            (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+            (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
               value_is_within known.args.values 1, known.variable.ensures.exists,
               known.label.ensures.exists, known.push-loaded.ensures.exists,
               known.widen-first.ensures.exists, known.set.ensures.exists,
@@ -87,7 +87,7 @@ scalars-retrying-fetch-push-there-requires known =
         (rw
             ((simp (same_0, same_1) at
               (bridge.beside known.element-values.value known.op-3.ensures.value)).0)
-            (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+            (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
               value_is_within known.args.values 0, known.variable.ensures.exists,
               known.label.ensures.exists, known.push-loaded.ensures.exists,
               known.widen-first.ensures.exists, known.set.ensures.exists,
@@ -97,19 +97,19 @@ scalars-retrying-fetch-push-there-requires known =
 
 pub scalars-retrying-fetch-widen-found-requires :
     goal.scalars-retrying-fetch-widen-found-requires-goal
-scalars-retrying-fetch-widen-found-requires known = search bounds
+scalars-retrying-fetch-widen-found-requires known = choose_search bounds
 
 pub scalars-retrying-fetch-set-2-requires : goal.scalars-retrying-fetch-set-2-requires-goal
-scalars-retrying-fetch-set-2-requires known = search bounds
+scalars-retrying-fetch-set-2-requires known = choose_search bounds
 
 pub scalars-retrying-fetch-branch-requires : goal.scalars-retrying-fetch-branch-requires-goal
-scalars-retrying-fetch-branch-requires known = search bounds
+scalars-retrying-fetch-branch-requires known = choose_search bounds
 
 pub scalars-retrying-fetch-end_loop-requires : goal.scalars-retrying-fetch-end_loop-requires-goal
-scalars-retrying-fetch-end_loop-requires known = search bounds
+scalars-retrying-fetch-end_loop-requires known = choose_search bounds
 
 pub scalars-retrying-fetch-get-requires : goal.scalars-retrying-fetch-get-requires-goal
-scalars-retrying-fetch-get-requires known = search bounds
+scalars-retrying-fetch-get-requires known = choose_search bounds
 
 pub scalars-retrying-fetch-returns-clause-meaning :
     goal.scalars-retrying-fetch-returns-clause-meaning-goal
@@ -196,7 +196,7 @@ scalars-retrying-fetch-returns-clause-exists known =
     let same_1 = sym (
       bridge.element_is known.args.values 1 known.element-values-2.value 0
         known.element-values-2.is) in
-    bridge.but known.element-values.value (simp (same_0, same_1, known.end-l) (search bounds, refl))
+    bridge.but known.element-values.value (simp (same_0, same_1, known.end-l) (choose_search bounds, refl))
 
 pub scalars-retrying-fetch-returns-clause-flows :
     goal.scalars-retrying-fetch-returns-clause-flows-goal

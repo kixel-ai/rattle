@@ -127,7 +127,7 @@ cells-clear_cells-loop-index-preserved known =
                 silence_keeps_words now known.borrow-set.new _ may sending sets.pushes refl
                   (kept may sending words),
               reach ∙ same),
-            λ it was. set.flows it (flows it was), grind_qf only (grows, set.exists));
+            λ it was. set.flows it (flows it was), choose_grind_qf only (grows, set.exists));
     })
 
 pub cells-clear_cells-returns-clause-meaning : goal.cells-clear_cells-returns-clause-meaning-goal
@@ -213,7 +213,7 @@ cells-impl-Cells-piece-returns known =
     let found = known.find-variable.ensures.value in
     let size = known.find-variable.result.1 in
     let is_size = ap (λ it. it.1) found in
-    let either : (size ≡ 4) ⊎ (size ≡ 8) = grind_qf only is_size in
+    let either : (size ≡ 4) ⊎ (size ≡ 8) = choose_grind_qf only is_size in
     let byte : known.byte.result + known.args.done ≡ at =
       omega only (known.byte.ensures.value, few.0, inside, early) in
     let start : known.start.result ≡ at % size =
@@ -671,10 +671,10 @@ cells-read_cells-loop-_round-preserved known =
                         known.insert-word.ensures.fine extracts.are_fine
                           ((side_stays extracts (side_stays reads word), part), (room.0,
                             omega only (room, short)))))),
-                search rules,
+                choose_search rules,
                 let (_, _, _, _, grows) =
                     (simp known.done.is at (bridge.beside known.done.result _round-holds)).0 in
-                  grind_qf only (grows, known.read_variable-whole.ensures.exists,
+                  choose_grind_qf only (grows, known.read_variable-whole.ensures.exists,
                     known.extract-part.ensures.exists, known.insert-word.ensures.exists)),
               refl));
     })
@@ -696,13 +696,13 @@ pub cells-read_vector-returns-clause-meaning : goal.cells-read_vector-returns-cl
 cells-read_vector-returns-clause-meaning known =
     let (same, _) = vector_variable known.args.cells known.args.offset known.requires.1 in
     reads_vector known.args.cells known.args.b.old _ known.args.offset known.get.result
-      let said = known.get.ensures.meaning in grind_qf
+      let said = known.get.ensures.meaning in choose_grind_qf
 
 pub cells-write_vector-returns-clause-meaning : goal.cells-write_vector-returns-clause-meaning-goal
 cells-write_vector-returns-clause-meaning known =
     let (same, _) = vector_variable known.args.cells known.args.offset known.requires.2 in
     writes_vector known.args.cells known.args.b.old _ known.args.offset known.args.value
-      let said = known.set.ensures.meaning in grind_qf
+      let said = known.set.ensures.meaning in choose_grind_qf
 
 pub cells-read_part-returns-then-not-are_vectors-clause-meaning :
     goal.cells-read_part-returns-then-not-are_vectors-clause-meaning-goal

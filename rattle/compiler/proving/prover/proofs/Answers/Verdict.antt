@@ -29,7 +29,7 @@ verdict-add_interfaces-loop-it-preserved known =
     let it-loop = known.loop-it.invariant in
     let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step it-loop it-steps grind_qf
+    loops.counted_step it-loop it-steps choose_grind_qf
 
 pub verdict-add_typing-loop-it-preserved : goal.verdict-add_typing-loop-it-preserved-goal
 verdict-add_typing-loop-it-preserved known =
@@ -41,7 +41,7 @@ verdict-add_typing-loop-it-preserved known =
       λ before. known.add_typing_of.ensures.value (it-holds before)
 
 pub verdict-add_typing_of-returns : goal.verdict-add_typing_of-returns-goal
-verdict-add_typing_of-returns known = grind (usual, common_steps)
+verdict-add_typing_of-returns known = choose_grind (usual, common_steps)
 
 pub verdict-impl-Prover-check_program-invariant_of-result :
     goal.verdict-impl-Prover-check_program-invariant_of-result-goal

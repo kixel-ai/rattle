@@ -29,12 +29,12 @@ is_the_form _ never = absurd (cc only never)
 pub scalars-floats-remainder-returns-then-size-size-clause-exists :
     goal.scalars-floats-remainder-returns-then-size-size-clause-exists-goal
 scalars-floats-remainder-returns-then-size-size-clause-exists known =
-    grind_qf only (known.requires.exist, known.requires.float, known.is_float.ensures.value,
+    choose_grind_qf only (known.requires.exist, known.requires.float, known.is_float.ensures.value,
       known.decline.ensures.declines, known.decline.ensures.any)
 
 pub scalars-floats-remainder-to_word-left-requires :
     goal.scalars-floats-remainder-to_word-left-requires-goal
-scalars-floats-remainder-to_word-left-requires known = grind_qf only (known.requires.exist,
+scalars-floats-remainder-to_word-left-requires known = choose_grind_qf only (known.requires.exist,
     known.requires.float, known.is_float.ensures.value, known.if-not-is_float.is,
     known.if-size-size.is, known.width-width.ensures.value)
 
@@ -42,17 +42,17 @@ pub scalars-floats-remainder-to_word-right-requires :
     goal.scalars-floats-remainder-to_word-right-requires-goal
 scalars-floats-remainder-to_word-right-requires known =
     let other = is_the_form _ (sym known.is_float.ensures.value ∙ known.if-not-is_float.is) in
-    grind_qf only (known.requires.exist, known.to_word-left.ensures.exists, other)
+    choose_grind_qf only (known.requires.exist, known.to_word-left.ensures.exists, other)
 
 pub scalars-floats-remainder-constant-is_wide-requires :
     goal.scalars-floats-remainder-constant-is_wide-requires-goal
-scalars-floats-remainder-constant-is_wide-requires known = search bounds
+scalars-floats-remainder-constant-is_wide-requires known = choose_search bounds
 
 pub scalars-floats-remainder-routine-bits-requires :
     goal.scalars-floats-remainder-routine-bits-requires-goal
 scalars-floats-remainder-routine-bits-requires known =
     let held : IsBacked (record known.args.l.old { b = known.borrow-constant.new }) =
-      grind_qf only (known.requires.exist.0, known.to_word-left.ensures.exists,
+      choose_grind_qf only (known.requires.exist.0, known.to_word-left.ensures.exists,
         known.to_word-right.ensures.exists, known.constant-is_wide.ensures.exists) in
     (held,
       has_three (record known.args.l.old { b = known.borrow-constant.new }) _ _ _
@@ -61,7 +61,7 @@ scalars-floats-remainder-routine-bits-requires known =
 
 pub scalars-floats-remainder-to_float-requires :
     goal.scalars-floats-remainder-to_float-requires-goal
-scalars-floats-remainder-to_float-requires known = grind_qf only known.routine-bits.ensures.exists
+scalars-floats-remainder-to_float-requires known = choose_grind_qf only known.routine-bits.ensures.exists
 
 pub scalars-floats-remainder-returns-clause-meaning :
     goal.scalars-floats-remainder-returns-clause-meaning-goal
@@ -140,7 +140,7 @@ pub scalars-floats-remainder-returns-clause-exists :
     goal.scalars-floats-remainder-returns-clause-exists-goal
 scalars-floats-remainder-returns-clause-exists known = bridge.but known.args.l.new (
     simp known.end-l
-      (grind_qf only
+      (choose_grind_qf only
           ((simp known.end-l at
               (bridge.beside known.args.l.new known.to_word-left.ensures.exists)).0,
             known.to_word-right.ensures.exists, known.constant-is_wide.ensures.exists,
@@ -151,4 +151,4 @@ scalars-floats-remainder-returns-clause-exists known = bridge.but known.args.l.n
 
 pub scalars-floats-remainder-returns-clause-flows :
     goal.scalars-floats-remainder-returns-clause-flows-goal
-scalars-floats-remainder-returns-clause-flows known = grind usual
+scalars-floats-remainder-returns-clause-flows known = choose_grind usual

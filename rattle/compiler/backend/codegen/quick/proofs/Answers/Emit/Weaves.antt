@@ -67,12 +67,12 @@ emit-vectors-weave-returns known = λ program (given, is_target, kind).
     let y_is = brought_to program given.any_is_zero op.b _ given.has_second _ 30 other in
     let are_xmm : IsXmm x × IsXmm y = grind_qf only (x_is, y_is) in
     let form : (op.x % 4 ≤ 1) × ((op.d ≡ 1) ⊎ (op.d ≡ 2) ⊎ (op.d ≡ 4) ⊎ (op.d ≡ 8)) =
-      grind_qf only (is_a_weave program op _ _ given to kind, known.if-x-eq2.is) in
+      choose_grind_qf only (is_a_weave program op _ _ given to kind, known.if-x-eq2.is) in
     let (half, size) : (op.x % 2 ≡ op.x % 4) × (known.if-matches.size ≡ op.d) =
       grind_qf only (form, known.matches!match-d.branch, known.if-matches.branch) in
     let (by, is_by, gives) = unpacking (op.x % 4) op.d form in
     let chosen : ((result ≡ to) × (y ≡ to → x ≡ to)) ⊎ (result ≡ 31) =
-      grind_qf only (known.after-if-y-to.branch, known.bring-x.ensures.register,
+      choose_grind_qf only (known.after-if-y-to.branch, known.bring-x.ensures.register,
         known.bring-y.ensures.register) in
     let is_xmm : IsXmm result = grind_qf only (chosen, target) in
     writes_then

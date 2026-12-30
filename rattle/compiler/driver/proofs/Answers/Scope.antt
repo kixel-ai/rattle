@@ -96,7 +96,7 @@ scope-fill_batch_of-invariant_of-session known =
     let all =
       all_outputs (λ list. All (λ (pair : ℕ × ℕ). HasBatch inputs pair.1) list)
         known.args.members.now known.map-owners.result known.map-owners.ensures.value
-        λ _ _ post. search rules in
+        λ _ _ post. choose_search rules in
     record {
       has_inputs = record {
         shared = has.shared;
@@ -138,7 +138,7 @@ scope-impl-Session-resolve-invariant_of-self-3 known = elim known.if-not-matches
     has_inputs =
         HasInputs-kept way.set.ensures.kept way.ranges-returned-self-3.self-invariant.has_inputs;
   })
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub scope-resolve_round-loop-module-preserved : goal.scope-resolve_round-loop-module-preserved-goal

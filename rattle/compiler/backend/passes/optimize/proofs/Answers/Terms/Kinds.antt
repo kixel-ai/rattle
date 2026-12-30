@@ -21,7 +21,7 @@ terms-kinds-array_length-returns known = elim known.match-head.branch [
         if_some way.try_u32.result
           (λ _ same. rw same (_, (rw way.in-Array.is at (known.head.ensures.means w h)).1.is_made))
           way.try_u32.ensures.value)
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub terms-kinds-inside_uninit-returns-clause-inside :
@@ -36,7 +36,7 @@ terms-kinds-inside_uninit-returns-clause-inside known = elim known.match-head.br
         means.is_made
         ∙ (λ k. made w (way.in-MaybeUninit.is k) means.values)
         ∙ ap (λ it. some (maybe_uninit_of it)) (some-injective _ own (sym first ∙ found)))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub terms-kinds-is_maybe_uninit-returns : goal.terms-kinds-is_maybe_uninit-returns-goal
@@ -44,7 +44,7 @@ terms-kinds-is_maybe_uninit-returns known = elim known.match-head.branch [
   | inl way ↦ rw way.value-is (
       rw (rw known.in-Some.is at known.named_term-term.ensures.value).0
         λ w h _. (_, (rw way.in-MaybeUninit.is at (known.head.ensures.means w h)).1.is_made))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub terms-kinds-is_restricted-returns-in-Some : goal.terms-kinds-is_restricted-returns-in-Some-goal
@@ -56,7 +56,7 @@ terms-kinds-is_restricted-returns known = elim known.match-definition.branch [
   | inl way ↦ rw way.value-2-is λ w h p. (type_definition_of way.in-Some-definition.field-0,
       inl ((rw way.in-Some-definition.is at known.definition.ensures.value) w h),
       grind_qf only (p, way.is_some.ensures.value))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub terms-kinds-is_vector-returns : goal.terms-kinds-is_vector-returns-goal
@@ -64,5 +64,5 @@ terms-kinds-is_vector-returns known = elim known.match-head.branch [
   | inl way ↦ rw way.value-is (
       rw (rw known.in-Some.is at known.named_term-term.ensures.value).0
         λ w h _. (_, _, (rw way.in-Simd.is at (known.head.ensures.means w h)).1.is_made))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]

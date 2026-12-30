@@ -24,10 +24,10 @@ from std.Option use some as Some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 pub from_mir-places-place-word-requires : goal.from_mir-places-place-word-requires-goal
-from_mir-places-place-word-requires known = grind_qf
+from_mir-places-place-word-requires known = choose_grind_qf
 
 pub from_mir-places-place-address-requires : goal.from_mir-places-place-address-requires-goal
-from_mir-places-place-address-requires known = grind_qf
+from_mir-places-place-address-requires known = choose_grind_qf
 
 pub from_mir-places-place-loop-projection-init :
     goal.from_mir-places-place-loop-projection-init-goal
@@ -46,8 +46,8 @@ from_mir-places-place-loop-projection-init known = record {
             (rw (← same) known.shape.ensures.value)
             λ is. has_shape _ (grind_qf only (is, known.is_some.ensures.value)));
     current = current_if_found _ _ (shape_is_current _ _) known.shape.ensures.value;
-    flows = search rules;
-    exists = search rules;
+    flows = choose_search rules;
+    exists = choose_search rules;
   };
 }
 
@@ -64,33 +64,33 @@ from_mir-places-place-returns-else-known-clause-exists known =
 
 pub from_mir-places-place-offset-bytes-requires-clause-exist :
     goal.from_mir-places-place-offset-bytes-requires-clause-exist-goal
-from_mir-places-place-offset-bytes-requires-clause-exist known = search rules
+from_mir-places-place-offset-bytes-requires-clause-exist known = choose_search rules
 
 pub from_mir-places-place-advance-address-requires :
     goal.from_mir-places-place-advance-address-requires-goal
-from_mir-places-place-advance-address-requires known = search rules
+from_mir-places-place-advance-address-requires known = choose_search rules
 
 pub from_mir-places-place-word-index-requires : goal.from_mir-places-place-word-index-requires-goal
-from_mir-places-place-word-index-requires known = search rules
+from_mir-places-place-word-index-requires known = choose_search rules
 
 pub from_mir-places-place-stride-size-requires :
     goal.from_mir-places-place-stride-size-requires-goal
-from_mir-places-place-stride-size-requires known = search rules
+from_mir-places-place-stride-size-requires known = choose_search rules
 
 pub from_mir-places-place-index-address-requires :
     goal.from_mir-places-place-index-address-requires-goal
 from_mir-places-place-index-address-requires known =
     let projection-loop = known.loop-projection.invariant in
     let projection-holds = projection-loop.holds in
-    grind_qf only
+    choose_grind_qf only
       (projection-holds.exists, known.word-index.ensures.exists, known.stride-size.ensures.exists)
 
 pub from_mir-places-place-word-count-requires : goal.from_mir-places-place-word-count-requires-goal
-from_mir-places-place-word-count-requires known = search rules
+from_mir-places-place-word-count-requires known = choose_search rules
 
 pub from_mir-places-place-index-address-in-Further-requires :
     goal.from_mir-places-place-index-address-in-Further-requires-goal
-from_mir-places-place-index-address-in-Further-requires known = search rules
+from_mir-places-place-index-address-in-Further-requires known = choose_search rules
 
 pub from_mir-places-place-loop-projection-preserved :
     goal.from_mir-places-place-loop-projection-preserved-goal
@@ -143,9 +143,9 @@ from_mir-places-place-loop-projection-preserved known = elim known.match-project
                           way.advance-address.ensures.fine);
               current =
                   current_if_found _ _ (field_is_current _ _ _ _) way.field-known.ensures.value;
-              flows = search rules;
+              flows = choose_search rules;
               exists =
-                  grind_qf only
+                  choose_grind_qf only
                     (((simp (way.r-is, way.known-is, way.address-is) at
                           (bridge.beside (way.r-is 0) projection-holds)).0
                         ).exists,
@@ -207,7 +207,7 @@ from_mir-places-place-loop-projection-preserved known = elim known.match-project
                       ).flows
                         flow was)));
               exists =
-                  grind_qf only
+                  choose_grind_qf only
                     (((simp (way.r-is, way.known-is, way.address-is) at
                           (bridge.beside (way.r-is 0) projection-holds)).0
                         ).exists,
@@ -248,7 +248,7 @@ from_mir-places-place-loop-projection-preserved known = elim known.match-project
               current = projection-holds.current;
               flows =
                   λ flow was. moved.flows flow (count.flows flow (projection-holds.flows flow was));
-              exists = grind_qf only (projection-holds.exists, count.exists, moved.exists);
+              exists = choose_grind_qf only (projection-holds.exists, count.exists, moved.exists);
             })
   | inr (inr (inr way)) ↦
       let projection-loop = known.loop-projection.invariant in
@@ -281,23 +281,23 @@ from_mir-places-place-loop-projection-preserved known = elim known.match-project
                         known.in-Some.field-0 _ grind_qf),
                     rw (project-append root projection-loop.yielded known.in-Some.field-0,
                         way.in-Unaligned.is)
-                      let said = before in grind_qf);
+                      let said = before in choose_grind_qf);
               current =
                   let said =
                     rw known.in-Some-known.is at
                       ((simp (way.r-is, way.known-is, way.address-is) at
                           (bridge.beside (way.r-is 0) projection-holds)).0
                         ).current in
-                  grind_qf;
-              flows = search rules;
-              exists = search rules;
+                  choose_grind_qf;
+              flows = choose_search rules;
+              exists = choose_search rules;
             },
               refl)))
 ]
 
 pub from_mir-places-place-returns-clause-meaning :
     goal.from_mir-places-place-returns-clause-meaning-goal
-from_mir-places-place-returns-clause-meaning known = search rules
+from_mir-places-place-returns-clause-meaning known = choose_search rules
 
 pub from_mir-places-place-returns-clause-exists :
     goal.from_mir-places-place-returns-clause-exists-goal

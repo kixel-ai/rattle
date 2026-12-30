@@ -71,10 +71,10 @@ mod _ {A : Type 0} where
         ≡ cond (eqb other index) item (get_or items other default)
   after_set _ _ [] _ _ h = absurd (omega only h)
   after_set _ _ (_ ∷ _) zero zero _ = refl
-  after_set _ _ (_ ∷ _) zero (suc _) _ = grind_qf
-  after_set _ _ (_ ∷ _) (suc _) zero _ = grind_qf
+  after_set _ _ (_ ∷ _) zero (suc _) _ = choose_grind_qf
+  after_set _ _ (_ ∷ _) (suc _) zero _ = choose_grind_qf
   after_set default item (_ ∷ rest) (suc index) (suc other) h =
-      grind_qf only (after_set default item rest index other (omega only h))
+      choose_grind_qf only (after_set default item rest index other (omega only h))
 
   pub drop_one : (items : List A) (index : ℕ) (found : Maybe A)
       → get_elem? items index ≡ found

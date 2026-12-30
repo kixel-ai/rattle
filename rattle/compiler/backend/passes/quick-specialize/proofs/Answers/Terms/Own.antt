@@ -497,7 +497,7 @@ terms-own-push_all-loop-index-preserved known =
       each_next (IsPicked known.args.own.now) done picked picks known.pick.ensures.value)
 
 pub terms-own-push_all-returns : goal.terms-own-push_all-returns-goal
-terms-own-push_all-returns known = search bounds
+terms-own-push_all-returns known = choose_search bounds
 
 pub terms-own-push_known-loop-argument-init : goal.terms-own-push_known-loop-argument-init-goal
 terms-own-push_known-loop-argument-init known = ([], [], sym (append-nil _), refl, tt)
@@ -519,13 +519,13 @@ terms-own-push_known-loop-argument-preserved known =
         (rw known.in-Known.is known.pick.ensures.value))
 
 pub terms-own-push_known-returns-clause-picks : goal.terms-own-push_known-returns-clause-picks-goal
-terms-own-push_known-returns-clause-picks known = search bounds
+terms-own-push_known-returns-clause-picks known = choose_search bounds
 
 pub terms-own-read-parameters-init : goal.terms-own-read-parameters-init-goal
 terms-own-read-parameters-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = grind (usual, common_steps);
+  holds = choose_grind (usual, common_steps);
 }
 
 pub terms-own-read-intern-parameter-requires-clause-terms :

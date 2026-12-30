@@ -78,7 +78,7 @@ pub statement-compound-block-returns-clause-exists :
     goal.statement-compound-block-returns-clause-exists-goal
 statement-compound-block-returns-clause-exists known =
     rw known.enter.ensures.value.0
-      (grind_qf (starts_waiting known.args.pass.old known.new_label-done.result))
+      (choose_grind_qf (starts_waiting known.args.pass.old known.new_label-done.result))
 
 pub statement-compound-cond-returns-then-not-is_closed :
     goal.statement-compound-cond-returns-then-not-is_closed-goal
@@ -150,7 +150,7 @@ pub statement-compound-cond-returns-clause-exists :
     goal.statement-compound-cond-returns-clause-exists-goal
 statement-compound-cond-returns-clause-exists known = bridge.but known.args.pass.new (
     simp known.end-pass
-      (grind_qf (starts_waiting known.borrow-word.new known.skip_unless-otherwise.result), refl))
+      (choose_grind_qf (starts_waiting known.borrow-word.new known.skip_unless-otherwise.result), refl))
 
 pub statement-compound-end_arm-returns : goal.statement-compound-end_arm-returns-goal
 statement-compound-end_arm-returns known = bridge.but known.args.pass.new (
@@ -169,7 +169,7 @@ pub statement-compound-end_block-returns-clause-exists :
     goal.statement-compound-end_block-returns-clause-exists-goal
 statement-compound-end_block-returns-clause-exists known =
     bridge.but known.args.pass.new
-      (simp known.end-pass (grind_qf (stops_waiting known.borrow-leave.new known.args.done), refl))
+      (simp known.end-pass (choose_grind_qf (stops_waiting known.borrow-leave.new known.args.done), refl))
 
 pub statement-compound-end_on_false-bind-requires :
     goal.statement-compound-end_on_false-bind-requires-goal
@@ -180,7 +180,7 @@ pub statement-compound-end_on_false-returns-clause-exists :
     goal.statement-compound-end_on_false-returns-clause-exists-goal
 statement-compound-end_on_false-returns-clause-exists known =
     bridge.but known.args.pass.new
-      (simp known.end-pass (grind_qf (stops_waiting known.borrow-join.new known.args.done), refl))
+      (simp known.end-pass (choose_grind_qf (stops_waiting known.borrow-join.new known.args.done), refl))
 
 pub statement-compound-end_on_true-bind-requires :
     goal.statement-compound-end_on_true-bind-requires-goal
@@ -204,7 +204,7 @@ pub statement-compound-end_on_true-returns-then-is_empty-clause-exists :
 statement-compound-end_on_true-returns-then-is_empty-clause-exists known =
     bridge.but known.args.pass.new (
       simp known.end-pass
-        (grind_qf (stops_waiting known.borrow-join.new known.args.otherwise), refl))
+        (choose_grind_qf (stops_waiting known.borrow-join.new known.args.otherwise), refl))
 
 pub statement-compound-end_on_true-bind-2-requires :
     goal.statement-compound-end_on_true-bind-2-requires-goal
@@ -242,7 +242,7 @@ statement-compound-end_on_true-returns-clause-exists known =
     let joined = known.borrow-join.new in
     bridge.but known.args.pass.new (
       simp known.end-pass
-        (grind_qf (starts_waiting joined known.new_label-done.result,
+        (choose_grind_qf (starts_waiting joined known.new_label-done.result,
             stops_waiting (record joined { out = known.borrow-jump.new }) known.args.otherwise),
           refl))
 
@@ -329,7 +329,7 @@ pub statement-compound-end_switch-returns-clause-exists :
     goal.statement-compound-end_switch-returns-clause-exists-goal
 statement-compound-end_switch-returns-clause-exists known = bridge.but known.args.pass.new (
     simp known.end-pass
-      (grind_qf only (stops_waiting known.args.pass.old known.args.switch.start,
+      (choose_grind_qf only (stops_waiting known.args.pass.old known.args.switch.start,
           stops_waiting known.borrow-dispatch.new known.args.switch.done,
           known.ranges.switch-invariant.apart, known.requires,
           (simp known.end-pass at (bridge.beside known.args.pass.new known.bind.ensures.exists)).0,
@@ -428,7 +428,7 @@ pub statement-compound-switch-next_arm-requires :
     goal.statement-compound-switch-next_arm-requires-goal
 statement-compound-switch-next_arm-requires known =
     let pass = known.args.pass.old in
-    grind_qf (starts_waiting pass known.new_label-start.result,
+    choose_grind_qf (starts_waiting pass known.new_label-start.result,
       starts_waiting (record pass { out = known.borrow-new_label.new }) known.new_label-done.result)
 
 pub statement-compound-switch-returns : goal.statement-compound-switch-returns-goal
@@ -473,7 +473,7 @@ statement-compound-switch-returns-clause-exists known =
       grind_qf (starts_waiting pass known.new_label-start.result,
         starts_waiting (record pass { out = known.borrow-new_label.new })
           known.new_label-done.result) in
-    (grind_qf, rw ahead at known.next_arm.ensures.exists.1)
+    (choose_grind_qf, rw ahead at known.next_arm.ensures.exists.1)
 
 pub statement-compound-with_storage-returns-then-is_open :
     goal.statement-compound-with_storage-returns-then-is_open-goal

@@ -27,7 +27,7 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 pub scalars-wide-operand_type-returns : goal.scalars-wide-operand_type-returns-goal
 scalars-wide-operand_type-returns known = elim known.if-len-eq0.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦
       let found = got known.args.l.now.arguments 0 way.item.ensures.value in
       bridge.but known.len.result (
@@ -38,20 +38,20 @@ scalars-wide-operand_type-returns known = elim known.if-len-eq0.branch [
 ]
 
 pub scalars-wide-pair-results-first-requires : goal.scalars-wide-pair-results-first-requires-goal
-scalars-wide-pair-results-first-requires known = grind_qf
+scalars-wide-pair-results-first-requires known = choose_grind_qf
 
 pub scalars-wide-pair-returns-then-not-is_supported-clause-exists :
     goal.scalars-wide-pair-returns-then-not-is_supported-clause-exists-goal
-scalars-wide-pair-returns-then-not-is_supported-clause-exists known = grind_qf
+scalars-wide-pair-returns-then-not-is_supported-clause-exists known = choose_grind_qf
 
 pub scalars-wide-pair-add_field-requires : goal.scalars-wide-pair-add_field-requires-goal
-scalars-wide-pair-add_field-requires known = search rules
+scalars-wide-pair-add_field-requires known = choose_search rules
 
 pub scalars-wide-pair-add_field-2-requires : goal.scalars-wide-pair-add_field-2-requires-goal
-scalars-wide-pair-add_field-2-requires known = search rules
+scalars-wide-pair-add_field-2-requires known = choose_search rules
 
 pub scalars-wide-pair-construct-requires : goal.scalars-wide-pair-construct-requires-goal
-scalars-wide-pair-construct-requires known = search rules
+scalars-wide-pair-construct-requires known = choose_search rules
 
 pub scalars-wide-pair-returns-clause-meaning : goal.scalars-wide-pair-returns-clause-meaning-goal
 scalars-wide-pair-returns-clause-meaning known =
@@ -69,23 +69,23 @@ scalars-wide-pair-returns-clause-meaning known =
       (early.1, late.1) (rw (late.0, early.0) at known.construct.ensures.meaning)
 
 pub scalars-wide-pair-returns-clause-exists : goal.scalars-wide-pair-returns-clause-exists-goal
-scalars-wide-pair-returns-clause-exists known = grind_qf only (known.results-first.ensures.exists,
+scalars-wide-pair-returns-clause-exists known = choose_grind_qf only (known.results-first.ensures.exists,
     known.add_field.ensures.exists, known.add_field-2.ensures.exists,
     known.construct.ensures.exists)
 
 pub scalars-wide-results-overflowing-requires : goal.scalars-wide-results-overflowing-requires-goal
-scalars-wide-results-overflowing-requires known = grind_qf
+scalars-wide-results-overflowing-requires known = choose_grind_qf
 
 pub scalars-wide-results-returns-in-Some-clause-exists :
     goal.scalars-wide-results-returns-in-Some-clause-exists-goal
-scalars-wide-results-returns-in-Some-clause-exists known = grind_qf
+scalars-wide-results-returns-in-Some-clause-exists known = choose_grind_qf
 
 pub scalars-wide-results-words-words-requires : goal.scalars-wide-results-words-words-requires-goal
-scalars-wide-results-words-words-requires known = grind_qf
+scalars-wide-results-words-words-requires known = choose_grind_qf
 
 pub scalars-wide-results-run-first-requires-clause-exist :
     goal.scalars-wide-results-run-first-requires-clause-exist-goal
-scalars-wide-results-run-first-requires-clause-exist known = grind_qf
+scalars-wide-results-run-first-requires-clause-exist known = choose_grind_qf
 
 pub scalars-wide-results-returns-clause-meaning :
     goal.scalars-wide-results-returns-clause-meaning-goal
@@ -103,7 +103,7 @@ scalars-wide-results-returns-clause-meaning known = elim known.after-match-progr
             meaning = way.run-first.ensures.meaning;
             fine = way.run-first.ensures.fine;
           })))
-  | inr way ↦ elim way.not-in-Some-2.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inr way ↦ elim way.not-in-Some-2.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
 ]
 
 pub scalars-wide-results-returns-clause-exists :
@@ -120,10 +120,10 @@ scalars-wide-results-returns-clause-exists known = elim known.after-match-progra
       let l = record known.borrow-words.new { b = way.borrow-run.new } in
       let (_, _, one, other) =
         can_be_run known.args.operator ty _ _ found known.operand_type-ty.ensures.value.0 in
-      (grind (usual, known.words-words.ensures.exists, made),
+      (choose_grind (usual, known.words-words.ensures.exists, made),
         let said = word_exists l _ _ _ one made.1 in grind usual,
         let said = word_exists l _ _ _ other made.0.1 in grind usual)
-  | inr way ↦ elim way.not-in-Some-2.branch [ inl way_2 ↦ grind usual | inr way_2 ↦ grind usual ]
+  | inr way ↦ elim way.not-in-Some-2.branch [ inl way_2 ↦ choose_grind usual | inr way_2 ↦ choose_grind usual ]
 ]
 
 pub scalars-wide-words-loop-index-init : goal.scalars-wide-words-loop-index-init-goal
@@ -171,7 +171,7 @@ scalars-wide-words-loop-index-preserved known =
     })
 
 pub scalars-wide-words-returns-clause-exists : goal.scalars-wide-words-returns-clause-exists-goal
-scalars-wide-words-returns-clause-exists known = rw known.end-l ((grind_qf only known.requires.0,
+scalars-wide-words-returns-clause-exists known = rw known.end-l ((choose_grind_qf only known.requires.0,
       has_no_arguments (record known.args.l.old { arguments = known.borrow-clear.new })
         known.clear.ensures.value),
     known.loop-index.invariant.holds.exists)

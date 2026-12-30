@@ -130,7 +130,7 @@ emit-accesses-atomic-returns-clause-syncs known = elim known.match-x.branch [
         (refl, λ is. absurd (no_store is), no_compare) (accesses _ _) first
         (rw known.displaced-word.ensures.form at (
           way.sync.ensures.value
-            (grind_qf only which, is_width, rw known.displaced-word.ensures.form is_memory, omega)))
+            (choose_grind_qf only which, is_width, rw known.displaced-word.ensures.form is_memory, omega)))
   | inr (inr way) ↦ elim way.if-base-eq1.branch [
     | inl way_2 ↦ λ program (given, suits, kind).
         let made = known.displaced-word.ensures in
@@ -164,7 +164,7 @@ emit-accesses-atomic-returns-clause-syncs known = elim known.match-x.branch [
                 fetches))
           (rw made.form at (
             way.sync-in_default.ensures.value
-              (grind_qf only, is_width, rw made.form is_memory, is_word)))
+              (choose_grind_qf only, is_width, rw made.form is_memory, is_word)))
           (way.from_xmm.ensures.value (inr refl, is_word, (omega only, omega only)))
     | inr way_2 ↦ λ program (given, suits, kind).
         let made = known.displaced-word.ensures in
@@ -198,7 +198,7 @@ emit-accesses-atomic-returns-clause-syncs known = elim known.match-x.branch [
                 fetches))
           (rw made.form at (
             way.sync-in_default.ensures.value
-              (grind_qf only, is_width, rw made.form is_memory, is_word)))
+              (choose_grind_qf only, is_width, rw made.form is_memory, is_word)))
           (way.from_xmm.ensures.value (inr refl, is_word, (omega only, omega only)))
   ]
 ]
@@ -305,7 +305,7 @@ emit-accesses-displaced-returns-clause-points known = elim known.after-match-poi
               points_in_frame way.in-Frame.field-0 known.args.scratch known.args.more
                 (small, grind_qf) can),
             refl))
-  | inr way ↦ elim way.not-in-Frame.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inr way ↦ elim way.not-in-Frame.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
 ]
 
 pub emit-accesses-load-returns : goal.emit-accesses-load-returns-goal

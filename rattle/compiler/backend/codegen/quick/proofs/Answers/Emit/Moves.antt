@@ -105,7 +105,7 @@ emit-moves-after_call-loop-index-preserved known =
                       moves = refl;
                       loaded = λ given ended.
                           let (loaded, still) = index-holds.loaded given ended in
-                          (skipped_one given _ _ entry found (rw (← life) grind_qf) loaded, still);
+                          (skipped_one given _ _ entry found (rw (← life) choose_grind_qf) loaded, still);
                     })
             ]
           ];
@@ -173,7 +173,7 @@ emit-moves-break_cycle-returns known =
     elim known.if-to-ge16.branch [
       | inl way ↦ rw way.rename.ensures.value (
           saves_float sound cycles to from (rw (← known.in-Register.is) found) way.if-to-ge16.is
-            (way.fetch.ensures.value (grind_qf only (can, way.if-to-ge16.is))))
+            (way.fetch.ensures.value (choose_grind_qf only (can, way.if-to-ge16.is))))
       | inr way ↦
           let small : (to < 16) × (from < 16) = grind_qf only (can, way.if-to-ge16.is) in
           rw way.rename-else-to-ge16.ensures.value (
@@ -261,7 +261,7 @@ emit-moves-incoming-returns-clause-operates known = elim known.after-if-register
                     (simp (known.above.is, known.end-e, way.e-moves-is) at
                       (bridge.beside known.above.result known.pushed.ensures.value)).0))
                   grind_qf)
-                (inl (grind usual, refl))
+                (inl (choose_grind usual, refl))
                 (rw
                   ((simp (known.above.is, known.end-e, way.e-moves-is) at
                     (bridge.beside known.above.result known.home-register.ensures.value)).0)
@@ -278,7 +278,7 @@ emit-moves-incoming-returns-clause-operates known = elim known.after-if-register
                     (simp (known.above.is, known.end-e, way.e-moves-is) at
                       (bridge.beside known.above.result known.pushed.ensures.value)).0))
                   grind_qf)
-                (inl (grind usual, refl))
+                (inl (choose_grind usual, refl))
                 (rw
                   ((simp (known.above.is, known.end-e, way.e-moves-is) at
                     (bridge.beside known.above.result known.home-register.ensures.value)).0)
@@ -405,7 +405,7 @@ emit-moves-make_some-returns known = elim known.if-len-count.branch [
                   inr (as_long ∙ ap length same, free, none_free needed all sound))
           ],
             refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub emit-moves-outgoing-returns-then-a-eq0-clause-operates :
@@ -458,7 +458,7 @@ emit-moves-set-returns-clause-operates known = λ kind given _ next.
 
 pub emit-moves-spill-returns : goal.emit-moves-spill-returns-goal
 emit-moves-spill-returns known = elim known.if-slot-ne4294967295.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ bridge.but known.args.out.new (
       simp way.end-out
         (rw way.if-slot-ne4294967295.is λ _. writes_nothing (spills_nothing known.args.from), refl))

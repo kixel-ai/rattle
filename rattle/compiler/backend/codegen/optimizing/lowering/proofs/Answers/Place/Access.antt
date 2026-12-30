@@ -38,7 +38,7 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 pub place-access-address_of-returns-else-shape :
     goal.place-access-address_of-returns-else-shape-goal
 place-access-address_of-returns-else-shape known =
-    rw known.end-pass (search declining.declines_statement)
+    rw known.end-pass (choose_search declining.declines_statement)
 
 pub place-access-address_of-locate-found-requires :
     goal.place-access-address_of-locate-found-requires-goal
@@ -126,13 +126,13 @@ place-access-is_clear_of-loop-index-preserved known =
 
 pub place-access-pause_for-returns : goal.place-access-pause_for-returns-goal
 place-access-pause_for-returns known = elim known.after-match-root.branch [
-  | inl way ↦ search bounds
-  | inr way ↦ search bounds
+  | inl way ↦ choose_search bounds
+  | inr way ↦ choose_search bounds
 ]
 
 pub place-access-store-returns-else-shape : goal.place-access-store-returns-else-shape-goal
 place-access-store-returns-else-shape known =
-    rw known.end-pass (search declining.declines_statement)
+    rw known.end-pass (choose_search declining.declines_statement)
 
 pub place-access-store-locate-found-requires : goal.place-access-store-locate-found-requires-goal
 place-access-store-locate-found-requires known = (grind_qf,

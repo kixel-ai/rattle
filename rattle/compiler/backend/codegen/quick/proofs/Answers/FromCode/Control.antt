@@ -66,7 +66,7 @@ from_code-control-begin-storage-requires-clause-named known =
 
 pub from_code-control-begin-cond-requires-clause-exist :
     goal.from_code-control-begin-cond-requires-clause-exist-goal
-from_code-control-begin-cond-requires-clause-exist known = grind_qf
+from_code-control-begin-cond-requires-clause-exist known = choose_grind_qf
 
 pub from_code-control-begin-cond-requires-clause-inside :
     goal.from_code-control-begin-cond-requires-clause-inside-goal
@@ -77,7 +77,7 @@ from_code-control-begin-cond-requires-clause-inside known =
 
 pub from_code-control-begin-switch-requires-clause-exist :
     goal.from_code-control-begin-switch-requires-clause-exist-goal
-from_code-control-begin-switch-requires-clause-exist known = grind_qf
+from_code-control-begin-switch-requires-clause-exist known = choose_grind_qf
 
 pub from_code-control-begin-switch-requires-clause-inside :
     goal.from_code-control-begin-switch-requires-clause-inside-goal
@@ -88,7 +88,7 @@ from_code-control-begin-switch-requires-clause-inside known =
 
 pub from_code-control-begin-leaf-requires-clause-exist :
     goal.from_code-control-begin-leaf-requires-clause-exist-goal
-from_code-control-begin-leaf-requires-clause-exist known = grind_qf
+from_code-control-begin-leaf-requires-clause-exist known = choose_grind_qf
 
 pub from_code-control-begin-leaf-requires-clause-inside :
     goal.from_code-control-begin-leaf-requires-clause-inside-goal
@@ -164,7 +164,7 @@ from_code-control-begin-returns known = elim known.after-match-op.branch [
 
 pub from_code-control-block-label-done-requires :
     goal.from_code-control-block-label-done-requires-goal
-from_code-control-block-label-done-requires known = grind_qf
+from_code-control-block-label-done-requires known = choose_grind_qf
 
 pub from_code-control-block-returns : goal.from_code-control-block-returns-goal
 from_code-control-block-returns known = bridge.but known.args.r.new (
@@ -183,7 +183,7 @@ from_code-control-block-returns known = bridge.but known.args.r.new (
             is_closed r s fit.0.0 _ inside (ap opens kind, λ other. cc only (kind, other)) in
           record {
             can = record {
-              exist = grind_qf only (can.exist,
+              exist = choose_grind_qf only (can.exist,
                   (simp known.end-r at
                     (bridge.beside known.args.r.new known.label-done.ensures.exists)).0,
                   label_put _ _ _
@@ -243,7 +243,7 @@ from_code-control-block-returns known = bridge.but known.args.r.new (
                                       known.label-done.ensures.flows.1)).0,
                                   lands.flows);
                           exists =
-                              grind_qf only
+                              choose_grind_qf only
                                 ((simp known.end-r at (
                                     bridge.beside known.args.r.new
                                       known.label-done.ensures.exists)).0,
@@ -313,8 +313,8 @@ pub from_code-control-body-finish-end-requires-clause-over :
     goal.from_code-control-body-finish-end-requires-clause-over-goal
 from_code-control-body-finish-end-requires-clause-over known =
     elim known.not-then-is_reached.branch [
-      | inl way ↦ grind_qf
-      | inr (inl way) ↦ grind_qf
+      | inl way ↦ choose_grind_qf
+      | inr (inl way) ↦ choose_grind_qf
       | inr (inr way) ↦ λ is. elim (known).not-then-is_reached.branch [
         | inl v11 ↦ absurd (grind (usual, v11.if-is_reached.is, is))
         | inr (inl v11) ↦ absurd (grind (usual, v11.if-is_reached.is, is))
@@ -383,7 +383,7 @@ from_code-control-body-bodies-preserved known = elim known.match-resume.branch [
 
 pub from_code-control-cond-tested-holds-requires-clause-exist :
     goal.from_code-control-cond-tested-holds-requires-clause-exist-goal
-from_code-control-cond-tested-holds-requires-clause-exist known = grind_qf
+from_code-control-cond-tested-holds-requires-clause-exist known = choose_grind_qf
 
 pub from_code-control-cond-tested-holds-requires-clause-inside :
     goal.from_code-control-cond-tested-holds-requires-clause-inside-goal
@@ -392,14 +392,14 @@ from_code-control-cond-tested-holds-requires-clause-inside known =
       (rw known.requires.inside.2 refl)
 
 pub from_code-control-cond-label-requires : goal.from_code-control-cond-label-requires-goal
-from_code-control-cond-label-requires known = grind_qf only known.tested-holds.ensures.exists
+from_code-control-cond-label-requires known = choose_grind_qf only known.tested-holds.ensures.exists
 
 pub from_code-control-cond-label-2-requires : goal.from_code-control-cond-label-2-requires-goal
-from_code-control-cond-label-2-requires known = grind_qf only known.label.ensures.exists
+from_code-control-cond-label-2-requires known = choose_grind_qf only known.label.ensures.exists
 
 pub from_code-control-cond-test_key-requires : goal.from_code-control-cond-test_key-requires-goal
 from_code-control-cond-test_key-requires known =
-    grind_qf only
+    choose_grind_qf only
       (known.tested-holds.ensures.exists, known.label.ensures.exists, known.label-2.ensures.exists)
 
 pub from_code-control-cond-returns : goal.from_code-control-cond-returns-goal
@@ -419,7 +419,7 @@ from_code-control-cond-returns known =
         (record {
           can = record {
             exist =
-                grind_qf only
+                choose_grind_qf only
                   ((simp known.end-r at
                       (bridge.beside known.args.r.new known.tested-holds.ensures.exists)).0,
                     known.label.ensures.exists, known.label-2.ensures.exists,
@@ -474,7 +474,7 @@ from_code-control-cond-returns known =
                         let (sizes, left, supported) = exit.same in
                         let code = sizes.0 ∙ rows.1 in
                         record {
-                          exist = grind_qf only exit.exists;
+                          exist = choose_grind_qf only exit.exists;
                           between = omega only (known.requires.between,
                               (simp known.end-r at (
                                 bridge.beside known.args.r.new
@@ -540,7 +540,7 @@ from_code-control-cond-returns known =
                                 exit.flows, lands.flows)
                               is_cond;
                         exists =
-                            grind_qf only
+                            choose_grind_qf only
                               ((simp known.end-r at (
                                   bridge.beside known.args.r.new
                                     known.tested-holds.ensures.exists)).0,
@@ -587,7 +587,7 @@ from_code-control-finish-returns known =
           reads_no_more (both r s) (both r known.args.s.new) known.args.from known.args.start
             known.skip.result (elim over [ inl dead ↦ inl dead | inr stops ↦ inr stops.0 ])
             known.skip.ensures.meaning;
-      exists = grind_qf only known.requires.ready.exist;
+      exists = choose_grind_qf only known.requires.ready.exist;
       same = ((rw (stored.0, stored.1) fit, (stored.0, refl)),
           λ is. (agree _ refl,
             λ count early.
@@ -613,11 +613,11 @@ from_code-control-finish-returns known =
 
 pub from_code-control-forever-label-top-requires :
     goal.from_code-control-forever-label-top-requires-goal
-from_code-control-forever-label-top-requires known = grind_qf
+from_code-control-forever-label-top-requires known = choose_grind_qf
 
 pub from_code-control-forever-start_loop-requires :
     goal.from_code-control-forever-start_loop-requires-goal
-from_code-control-forever-start_loop-requires known = grind_qf
+from_code-control-forever-start_loop-requires known = choose_grind_qf
 
 pub from_code-control-forever-returns : goal.from_code-control-forever-returns-goal
 from_code-control-forever-returns known = bridge.but known.args.r.new (
@@ -641,11 +641,11 @@ from_code-control-forever-returns known = bridge.but known.args.r.new (
 
 pub from_code-control-leave-returns-clause-meaning :
     goal.from_code-control-leave-returns-clause-meaning-goal
-from_code-control-leave-returns-clause-meaning known = search bounds
+from_code-control-leave-returns-clause-meaning known = choose_search bounds
 
 pub from_code-control-leave-returns-clause-flows :
     goal.from_code-control-leave-returns-clause-flows-goal
-from_code-control-leave-returns-clause-flows known = search bounds
+from_code-control-leave-returns-clause-flows known = choose_search bounds
 
 pub from_code-control-resume-jump-requires : goal.from_code-control-resume-jump-requires-goal
 from_code-control-resume-jump-requires known =
@@ -654,7 +654,7 @@ from_code-control-resume-jump-requires known =
 pub from_code-control-resume-end_loop-requires :
     goal.from_code-control-resume-end_loop-requires-goal
 from_code-control-resume-end_loop-requires known =
-    grind_qf only ((rw known.in-Loop.is at known.requires).1, known.jump.ensures.exists)
+    choose_grind_qf only ((rw known.in-Loop.is at known.requires).1, known.jump.ensures.exists)
 
 pub from_code-control-resume-leave-requires-clause-exist :
     goal.from_code-control-resume-leave-requires-clause-exist-goal
@@ -663,7 +663,7 @@ from_code-control-resume-leave-requires-clause-exist known =
 
 pub from_code-control-resume-bind-requires : goal.from_code-control-resume-bind-requires-goal
 from_code-control-resume-bind-requires known =
-    grind_qf only ((rw known.in-OnTrue.is at known.requires).1, known.leave.ensures.exists)
+    choose_grind_qf only ((rw known.in-OnTrue.is at known.requires).1, known.leave.ensures.exists)
 
 pub from_code-control-resume-leave-in-Arm-requires-clause-exist :
     goal.from_code-control-resume-leave-in-Arm-requires-clause-exist-goal
@@ -673,7 +673,7 @@ from_code-control-resume-leave-in-Arm-requires-clause-exist known =
 pub from_code-control-resume-bind-in-Arm-requires :
     goal.from_code-control-resume-bind-in-Arm-requires-goal
 from_code-control-resume-bind-in-Arm-requires known =
-    grind_qf only ((rw known.in-Arm.is at known.requires).1, known.leave-in-Arm.ensures.exists)
+    choose_grind_qf only ((rw known.in-Arm.is at known.requires).1, known.leave-in-Arm.ensures.exists)
 
 pub from_code-control-resume-next_arm-requires :
     goal.from_code-control-resume-next_arm-requires-goal
@@ -696,8 +696,8 @@ from_code-control-resume-land-requires-clause-exist known =
 
 pub from_code-control-resume-returns : goal.from_code-control-resume-returns-goal
 from_code-control-resume-returns known = elim known.match-scope.branch [
-  | inl way ↦ grind usual
-  | inr (inl way) ↦ grind usual
+  | inl way ↦ choose_grind usual
+  | inr (inl way) ↦ choose_grind usual
   | inr (inr (inl way)) ↦
       let exit : Exit known.args.r.old known.args.start way.in-OnTrue.done way.in-OnTrue.other =
         record {
@@ -756,5 +756,5 @@ from_code-control-resume-returns known = elim known.match-scope.branch [
               way.next_arm.result way.next_arm.ensures.value
               λ _ _ rest. rw way.in-Arm.is (exit, rest),
             refl))
-  | inr (inr (inr (inr way))) ↦ grind usual
+  | inr (inr (inr (inr way))) ↦ choose_grind usual
 ]

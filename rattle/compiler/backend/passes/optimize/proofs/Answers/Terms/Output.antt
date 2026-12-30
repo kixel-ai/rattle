@@ -222,16 +222,16 @@ terms-output-impl-Terms-a-mention_each-returns-clause-numbers known =
 
 pub terms-output-write_constant-returns-clause-names :
     goal.terms-output-write_constant-returns-clause-names-goal
-terms-output-write_constant-returns-clause-names known = search bounds
+terms-output-write_constant-returns-clause-names known = choose_search bounds
 
 pub terms-output-write_head-returns-clause-term :
     goal.terms-output-write_head-returns-clause-term-goal
 terms-output-write_head-returns-clause-term known = elim known.match-head.branch [
-  | inl way ↦ grind usual
+  | inl way ↦ choose_grind usual
   | inr (inl way) ↦ rw way.in-Const.is λ w _ target _ _. way.write_constant.ensures.term w target
-  | inr (inr (inl way)) ↦ grind usual
-  | inr (inr (inr (inl way))) ↦ grind usual
-  | inr (inr (inr (inr (inl way)))) ↦ grind usual
-  | inr (inr (inr (inr (inr (inl way))))) ↦ grind usual
-  | inr (inr (inr (inr (inr (inr way))))) ↦ grind usual
+  | inr (inr (inl way)) ↦ choose_grind usual
+  | inr (inr (inr (inl way))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_grind usual
 ]

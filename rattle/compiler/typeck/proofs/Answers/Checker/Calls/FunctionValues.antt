@@ -37,7 +37,7 @@ pub checker-calls-function_values-impl-Checker-constructor_as_closure-loop-posit
     goal.checker-calls-function_values-impl-Checker-constructor_as_closure-loop-position-preserved-goal
 checker-calls-function_values-impl-Checker-constructor_as_closure-loop-position-preserved known =
     loops.ranged_at (known.loop-position.position + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })
 
 pub checker-calls-function_values-impl-Checker-constructor_as_closure-loop-position-2-preserved :
     goal.checker-calls-function_values-impl-Checker-constructor_as_closure-loop-position-2-preserved-goal
@@ -56,7 +56,7 @@ checker-calls-function_values-impl-Checker-constructor_as_closure-loop-position-
               known.element-value-2.value (record { field-0 = 0 }) known.element-value-2.is) in
           bridge.but known.len.result (
             simp (known.len.ensures.value, known.len-2.ensures.value, same_2, same_3)
-              (push_field known.borrow-unnamed_parameters.new.cx _ grind _ _ _
+              (push_field known.borrow-unnamed_parameters.new.cx _ choose_grind _ _ _
                   ((simp (known.len.ensures.value, known.len-2.ensures.value, same_2, same_3) at
                     (bridge.beside known.len.result known.push-3.ensures.value)).0)
                   ((simp (known.len.ensures.value, known.len-2.ensures.value, same_2, same_3) at
@@ -110,7 +110,7 @@ checker-calls-function_values-impl-Checker-lists_only_calls-loop-bound-preserved
 pub checker-calls-function_values-impl-Checker-operands_for-loop-index-preserved :
     goal.checker-calls-function_values-impl-Checker-operands_for-loop-index-preserved-goal
 checker-calls-function_values-impl-Checker-operands_for-loop-index-preserved known =
-    grind (usual, common_steps)
+    choose_grind (usual, common_steps)
 
 pub checker-calls-function_values-impl-Checker-takes_in_place-owned_by-requires :
     goal.checker-calls-function_values-impl-Checker-takes_in_place-owned_by-requires-goal
@@ -146,7 +146,7 @@ checker-calls-function_values-impl-Checker-unnamed_parameters-loop-ty-preserved 
     let ty-loop = known.loop-ty.invariant in
     let ty-steps : known.loop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step ty-loop ty-steps (grind (usual, common_steps))
+    loops.counted_step ty-loop ty-steps (choose_grind (usual, common_steps))
 
 pub checker-calls-function_values-impl-Checker-without_last_parameter-function_of-requires :
     goal.checker-calls-function_values-impl-Checker-without_last_parameter-function_of-requires-goal

@@ -64,7 +64,7 @@ pub passes-propagate-lanes-folded-loop-lane-preserved :
     passes-propagate-lanes-folded-loop-lane-preserved-goal
 passes-propagate-lanes-folded-loop-lane-preserved known =
     loops.ranged_at (known.loop-lane.lane + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
 
 pub passes-propagate-lanes-folded_in-returns : passes-propagate-lanes-folded_in-returns-goal
 passes-propagate-lanes-folded_in-returns known = elim known.match-rvalue.branch [
@@ -96,7 +96,7 @@ passes-propagate-lanes-folded_in-returns known = elim known.match-rvalue.branch 
                   way.cast.result)
               from.0 to.0
               (way.cast.ensures.learns context (from.1 context word) (to.1 context word)).1)
-  | inr (inr (inr way)) ↦ grind_qf
+  | inr (inr (inr way)) ↦ choose_grind_qf
 ]
 
 pub passes-propagate-lanes-impl-Propagator-from_array-returns-clause-learns :
@@ -248,7 +248,7 @@ passes-propagate-lanes-lanes_given-returns known = elim known.match-operation.br
                   (rvalue_of way.in-EachLane.field-0))
               lanes λ lane a found. each lane a found context word)))
         way.folded.ensures.value
-  | inr (inr way) ↦ grind_qf
+  | inr (inr way) ↦ choose_grind_qf
 ]
 
 pub passes-propagate-lanes-number_of-returns : passes-propagate-lanes-number_of-returns-goal
@@ -259,7 +259,7 @@ passes-propagate-lanes-number_of-returns known = elim known.if-is_whole-bits.bra
         rw known.in-Constant.is (
           small (ty_of known.in-Constant.field-0) known.in-Constant.field-1
             (grind_qf only (test, known.is_whole.ensures.value)) (grind_qf only test)))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub passes-propagate-lanes-numbers_of-operands-init :
@@ -281,4 +281,4 @@ passes-propagate-lanes-numbers_of-operands-preserved known =
         (each_with_last last _ (rw known.in_ok-number_of.is at known.number_of.ensures.value) each))
 
 pub passes-propagate-lanes-numbers_of-returns : passes-propagate-lanes-numbers_of-returns-goal
-passes-propagate-lanes-numbers_of-returns known = search bounds
+passes-propagate-lanes-numbers_of-returns known = choose_search bounds

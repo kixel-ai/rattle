@@ -274,7 +274,7 @@ walk-deciding-gaps-rests-by_room-returns known = elim known.match-cond.branch [
           refl))
   | inr (inr (inr (inr way))) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub walk-deciding-gaps-rests-has_room-returns : goal.walk-deciding-gaps-rests-has_room-returns-goal
@@ -321,7 +321,7 @@ walk-deciding-gaps-rests-by_less-returns known =
               λ holds.
                 asks_least a.out.now a.t.now a.dom.now a.at Cond.Ule a.a a.bits _ false
                   (least_ule a.bits) (way.leaves-in-Ule.ensures.value holds))
-      | inr (inr (inr (inr way))) ↦ first_of (grind_qf, grind usual, search bounds,
+      | inr (inr (inr (inr way))) ↦ first_of (choose_grind_qf, grind usual, search bounds,
           grind (usual, common_steps), grind (usual, elements))
     ]
 
@@ -335,7 +335,7 @@ walk-deciding-gaps-rests-by_tie-returns known =
           rw (way.value-is, way.in-Ne.is, none, way.opposite.ensures.value)
             (asks_negated a.out.now a.t.now a.dom.now a.at _ Cond.Eq Width.W64 (Operand.Reg a.a)
               (Operand.Imm 0) way.is_tie-in-Ne.ensures.value)
-      | inr (inr way) ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      | inr (inr way) ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     ]
 

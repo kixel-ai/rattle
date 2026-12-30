@@ -34,7 +34,7 @@ order-add_callees-loop-relocation-preserved known = elim known.after-match-targe
                 (known.loop-relocation.invariant.each it found));
         },
           refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub order-add_unless_last-returns-clause-keeps :
@@ -46,14 +46,14 @@ order-add_unless_last-returns-clause-keeps generics known = elim known.if-not-is
           each = λ it found. rw way.push.ensures.value (in_front known.args.out.old _ it found);
         },
           refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub order-add_unless_last-returns-clause-adds : goal.order-add_unless_last-returns-clause-adds-goal
 order-add_unless_last-returns-clause-adds generics known = elim known.if-not-is_last.branch [
   | inl way ↦ bridge.but (way.entry-is_full-is 0) (
       simp way.entry-is_full-is (rw way.push.ensures.value (last_is_in known.args.out.old _), refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 mapped :
@@ -66,8 +66,8 @@ mapped f (Permᴰ.trans first second) = Permᴰ.trans (mapped f first) (mapped f
 pub order-arrange-returns : goal.order-arrange-returns-goal
 order-arrange-returns known =
     let lent = known.deref_mut.result in
-    let before : known.with_ranks-ranked.result ≡ lent.old = grind_qf in
-    let after : known.borrow-deref_mut.new ≡ lent.new = grind_qf in
+    let before : known.with_ranks-ranked.result ≡ lent.old = choose_grind_qf in
+    let after : known.borrow-deref_mut.new ≡ lent.new = choose_grind_qf in
     rw (known.end-made, known.without_ranks-made.ensures.value, ← known.take.ensures.taken,
         ← known.with_ranks-ranked.ensures.value, before, after)
       (mapped _ known.sort_by_key.ensures.moves)
@@ -75,8 +75,8 @@ order-arrange-returns known =
 pub order-distinct-returns : goal.order-distinct-returns-goal
 order-distinct-returns generics known =
     let lent = known.deref_mut.result in
-    let before : known.args.entries ≡ lent.old = grind_qf in
-    let after : known.borrow-deref_mut.new ≡ lent.new = grind_qf in
+    let before : known.args.entries ≡ lent.old = choose_grind_qf in
+    let after : known.borrow-deref_mut.new ≡ lent.new = choose_grind_qf in
     record {
       each = λ it found.
           known.without_repeats.ensures.value.each it
@@ -99,9 +99,9 @@ order-impl-Listed-for-Named-PackedDeclaration-is_same-returns known =
               (way.is_same.ensures.value way.if-is_same.is) in
           λ i. record { id = id i; name = name i; item = item i }
       | inr way ↦ elim way.not-then-to_bits-to_bits.branch [
-        | inl way_2 ↦ grind_qf
-        | inr (inl way_2) ↦ grind_qf
-        | inr (inr way_2) ↦ grind_qf
+        | inl way_2 ↦ choose_grind_qf
+        | inr (inl way_2) ↦ choose_grind_qf
+        | inr (inr way_2) ↦ choose_grind_qf
       ]
     ]
 
@@ -114,7 +114,7 @@ order-is_last-returns generics known = λ is_same. rw (← known.is_same.ensures
 
 pub order-ranks-index-preserved : goal.order-ranks-index-preserved-goal
 order-ranks-index-preserved known =
-    let index-same : known.into_iter.result ≡ known.args.made.now = grind_qf in
+    let index-same : known.into_iter.result ≡ known.args.made.now = choose_grind_qf in
     let index-loop = known.index.invariant in
     let index-holds = index-loop.holds in
     let index-steps : known.index.index-iterator ≡ known.in-Some.field-0.now
@@ -146,7 +146,7 @@ order-ranks-index-preserved known =
 
 pub order-ranks-search-init : goal.order-ranks-search-init-goal
 order-ranks-search-init known =
-    let index-same : known.into_iter.result ≡ known.args.made.now = grind_qf in
+    let index-same : known.into_iter.result ≡ known.args.made.now = choose_grind_qf in
     let index-loop = known.index.invariant in
     let index-holds = index-loop.holds in
     let index-steps : known.index.index-iterator ≡ [] =
@@ -167,7 +167,7 @@ order-ranks-search-init known =
 pub order-ranks-search-preserved : goal.order-ranks-search-preserved-goal
 order-ranks-search-preserved known = elim known.after-match-remove.branch [
   | inl way ↦
-      let index-same : known.into_iter.result ≡ known.args.made.now = grind_qf in
+      let index-same : known.into_iter.result ≡ known.args.made.now = choose_grind_qf in
       let index-loop = known.index.invariant in
       let index-holds = index-loop.holds in
       let index-fits = loops.counted_fits index-loop index-same in
@@ -201,7 +201,7 @@ order-ranks-search-preserved known = elim known.after-match-remove.branch [
                     inr (left, way.add_callees.ensures.value.each _ pending)
           ])
   | inr way ↦
-      let index-same : known.into_iter.result ≡ known.args.made.now = grind_qf in
+      let index-same : known.into_iter.result ≡ known.args.made.now = choose_grind_qf in
       let index-loop = known.index.invariant in
       let index-holds = index-loop.holds in
       let index-fits = loops.counted_fits index-loop index-same in
@@ -237,20 +237,20 @@ order-with_ranks-loop-it-preserved known =
     let it-loop = known.loop-it.invariant in
     let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0 ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.yielded_step it-loop it-steps (grind (usual, common_steps))
+    loops.yielded_step it-loop it-steps (choose_grind (usual, common_steps))
 
 pub order-with_ranks-returns : goal.order-with_ranks-returns-goal
-order-with_ranks-returns known = search bounds
+order-with_ranks-returns known = choose_search bounds
 
 pub order-without_ranks-loop-it-preserved : goal.order-without_ranks-loop-it-preserved-goal
 order-without_ranks-loop-it-preserved known =
     let it-loop = known.loop-it.invariant in
     let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0 ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.yielded_step it-loop it-steps (grind (usual, common_steps))
+    loops.yielded_step it-loop it-steps (choose_grind (usual, common_steps))
 
 pub order-without_ranks-returns : goal.order-without_ranks-returns-goal
-order-without_ranks-returns known = search bounds
+order-without_ranks-returns known = choose_search bounds
 
 pub order-without_repeats-loop-entry-preserved :
     goal.order-without_repeats-loop-entry-preserved-goal
@@ -276,4 +276,4 @@ order-without_repeats-loop-entry-preserved generics known =
               refl))
 
 pub order-without_repeats-returns : goal.order-without_repeats-returns-goal
-order-without_repeats-returns generics known = search bounds
+order-without_repeats-returns generics known = choose_search bounds

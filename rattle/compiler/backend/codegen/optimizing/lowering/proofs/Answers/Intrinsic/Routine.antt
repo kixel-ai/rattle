@@ -36,9 +36,9 @@ intrinsic-routine-operate-returns known = elim known.match-intrinsic.branch [
             simp way.value-is
               (rw way.in-Spawn.is (spawns _ way.call_runtime-in-Spawn.ensures.value), refl))
         | inr others ↦ elim others [
-          | inl way ↦ grind_qf
+          | inl way ↦ choose_grind_qf
           | inr others ↦ elim others [
-            | inl way ↦ grind_qf
+            | inl way ↦ choose_grind_qf
             | inr way ↦ elim way.match-routine_id.branch [
               | inl way_2 ↦ bridge.but (way.value-is 0) (
                   simp (way.value-is, way_2.value-is)

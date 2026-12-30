@@ -155,12 +155,12 @@ mod _ (declarations : Declarations) (for_x86 : declarations.target ≡ x86_64) (
                       elim (front_or_back pieces more j at_b) [
                         | inl also ↦
                             let (other, is_other, other_size, _) = placed j b also in
-                            grind_qf only (size, other_size, positive, also_positive,
+                            choose_grind_qf only (size, other_size, positive, also_positive,
                               fields_do_not_overlap declarations for_x86 own variant i j
                                 (a.offset, field) (b.offset, other) before is_at is_other)
                         | inr (m, _, late) ↦
                             let tag = (is_tag m b late).1 in
-                            grind_qf only (size, tag.offset, tag.size, positive, also_positive,
+                            choose_grind_qf only (size, tag.offset, tag.size, positive, also_positive,
                               tag_is_clear declarations for_x86 own variant i tag.number
                                 (a.offset, field) tag.has_tag is_at)
                       ]

@@ -89,10 +89,10 @@ places : (w : Width) (half i : ℕ)
       ((i % size < size) × (i / size / 2 < 8 / size) × (i ≡ i / size * size + i % size))
       × ((i / size ≡ 2 * (i / size / 2)) × (ltb from 16 ≡ true) × (from ≡ source)
           ⊎ (i / size ≡ 2 * (i / size / 2) + 1) × (ltb from 16 ≡ false) × (from - 16 ≡ source))
-places Width.W8 _ _ small = grind_qf only small
-places Width.W16 _ _ small = grind_qf only small
-places Width.W32 _ _ small = grind_qf only small
-places Width.W64 _ _ small = grind_qf only small
+places Width.W8 _ _ small = choose_grind_qf only small
+places Width.W16 _ _ small = choose_grind_qf only small
+places Width.W32 _ _ small = choose_grind_qf only small
+places Width.W64 _ _ small = choose_grind_qf only small
 
 by_pairs : (w : Width) (half made x y : ℕ)
     → half ≤ 1
@@ -179,7 +179,7 @@ mod _ (from : Place) (spare : ℕ) where
         reaches_less (takes place one low spares.0.fits tt) λ _ (last, made).
           (spares_then
               (spares_less [ 0, spare ] spares λ own is.
-                let it = spent_is_scratch from 0 own is in grind_qf only it)
+                let it = spent_is_scratch from 0 own is in choose_grind_qf only it)
               last λ _ is. inr is,
             (λ _.
                 made
@@ -294,8 +294,8 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                 spells_strand program given.any_is_zero op.a first given.has_first has_a still _ 31
                   early one (weave_sides.0, (omega, omega), fits) is_one moved in
               yields program op first second given to
-                (spares_then (spares_less _ spares λ _ is. grind_qf only is) last
-                  λ _ is. grind_qf only is)
+                (spares_then (spares_less _ spares λ _ is. choose_grind_qf only is) last
+                  λ _ is. choose_grind_qf only is)
                 (rw (made, ← same) (
                   of_each _ _ λ i inside.
                     let from = op.d / 4 ^ (i / 4) % 4 * 4 + i % 4 in
@@ -334,13 +334,13 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                 can_bring program given.any_is_zero op.a first given.has_first has_a still _
                   weave_sides.0))
               λ a (spares, moved).
-                let spared = spares_less scratch spares λ _ is. grind_qf only is in
+                let spared = spares_less scratch spares λ _ is. choose_grind_qf only is in
                 reaches_less
                   (also place a low spares.0.fits (
                     can_bring program given.any_is_zero op.b second given.has_second has_b spared _
                       weave_sides.1))
                   λ b (more, brought_too).
-                    (spares_then spared more λ _ is. grind_qf only is,
+                    (spares_then spared more λ _ is. choose_grind_qf only is,
                       rw (more.0.vectors x (grind_qf only x_is) (grind_qf only x_is)) (
                         spells_strand program given.any_is_zero op.a first given.has_first has_a
                           still _ 31 a one (weave_sides.0, (omega, omega), fits) is_one moved),
@@ -359,8 +359,8 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                   yields program op first second given to
                     (spares_then
                       (spares_then (spares_less _ spares λ _ is. inr is) spared
-                        λ _ is. grind_qf only (is, chosen))
-                      final λ _ is. grind_qf only (is, chosen))
+                        λ _ is. choose_grind_qf only (is, chosen))
+                      final λ _ is. choose_grind_qf only (is, chosen))
                     (rw (made, fetched tt, kept, ← same) (
                       spells_woven (woven_from op) _ _ _ one two (is_woven op is_a_weave)
                         (rw test (takes (whole both x) (whole both y))) (has_x, has_y))))

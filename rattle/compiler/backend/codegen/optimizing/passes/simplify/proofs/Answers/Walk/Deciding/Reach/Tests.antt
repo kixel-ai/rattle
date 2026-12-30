@@ -45,7 +45,7 @@ walk-deciding-reach-tests-above_number-returns known = elim known.if-n-most.bran
               let said = way.if-n-most.is in first_of (grind_qf, grind usual),
             refl))
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
   | inr way ↦ elim way.if-below-mask.branch [
@@ -55,7 +55,7 @@ walk-deciding-reach-tests-above_number-returns known = elim known.if-n-most.bran
               (omega known.most.ensures.value) (omega way.mask.ensures.value),
             refl))
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]
@@ -94,9 +94,9 @@ walk-deciding-reach-tests-below_number-returns known = elim known.if-n-most.bran
             (never_below known.args.w known.args.r known.args.n known.requires way_3.if-n-eq0.is
               (omega only (known.most.ensures.value, way.if-n-most.is)) way_3.if-below-eq0.is)
       | inr way_3 ↦ elim way_3.not-then-n-eq0.branch [
-        | inl way_4 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        | inl way_4 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
             grind (usual, elements))
-        | inr way_4 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        | inr way_4 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
             grind (usual, elements))
       ]
     ]
@@ -108,7 +108,7 @@ walk-deciding-reach-tests-below_number-returns known = elim known.if-n-most.bran
             (omega only (known.most.ensures.value, way.if-n-most.is))
             (rw way.mask.ensures.value at way_2.if-below-mask.is))
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]
@@ -128,7 +128,7 @@ pub walk-deciding-reach-tests-decide-returns : goal.walk-deciding-reach-tests-de
 walk-deciding-reach-tests-decide-returns known = elim known.match-cond.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inl way) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (rw (known.in-Int.is, way.in-Sge.is, way.opposite.ensures.value)
@@ -154,7 +154,7 @@ walk-deciding-reach-tests-decide-returns known = elim known.match-cond.branch [
           refl))
   | inr (inr (inr (inr (inl way)))) ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inl way))))) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (rw (known.in-Int.is, way.in-Ne.is, way.opposite-in-Ne.ensures.value)
@@ -211,10 +211,10 @@ walk-deciding-reach-tests-flag_of-returns known = elim known.after-match-test.br
         (rw (way.in-Int.is, way.in-Sgt.is) at (rw known.in-Set.is at known.def-test.ensures.value)))
   | inr (inr way) ↦ elim way.match-test.branch [
     | inl way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]

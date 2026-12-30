@@ -22,12 +22,12 @@ emit-keep-returns-then-slot-eq4294967295 known = λ (small, can).
         (Copies to slot known.args.from) =
       elim known.after-if-register-ne255.branch [
         | inl w ↦ rw w.out-is (
-            writes_less (w.fetch.ensures.value (grind_qf only (can, w.if-register-ne255.is)))
+            writes_less (w.fetch.ensures.value (choose_grind_qf only (can, w.if-register-ne255.is)))
               λ lines. copies to slot known.args.from lines (small, w.if-register-from.is))
         | inr w ↦ rw w.out-is (
             writes_nothing (
               copies_nothing to slot known.args.from
-                (elim w.not-then-register-ne255.branch [ inl _ ↦ grind_qf | inr _ ↦ grind_qf ])))
+                (elim w.not-then-register-ne255.branch [ inl _ ↦ choose_grind_qf | inr _ ↦ choose_grind_qf ])))
       ] in
     rw known.end-out (
       writes_less copied
@@ -41,12 +41,12 @@ emit-keep-returns known = λ (small, can).
         (Copies to slot known.args.from) =
       elim known.after-if-register-ne255.branch [
         | inl w ↦ rw w.out-is (
-            writes_less (w.fetch.ensures.value (grind_qf only (can, w.if-register-ne255.is)))
+            writes_less (w.fetch.ensures.value (choose_grind_qf only (can, w.if-register-ne255.is)))
               λ lines. copies to slot known.args.from lines (small, w.if-register-from.is))
         | inr w ↦ rw w.out-is (
             writes_nothing (
               copies_nothing to slot known.args.from
-                (elim w.not-then-register-ne255.branch [ inl _ ↦ grind_qf | inr _ ↦ grind_qf ])))
+                (elim w.not-then-register-ne255.branch [ inl _ ↦ choose_grind_qf | inr _ ↦ choose_grind_qf ])))
       ] in
     elim known.if-from-ge16.branch [
       | inl way ↦
@@ -58,12 +58,12 @@ emit-keep-returns known = λ (small, can).
               refl (spills_whole slot known.args.from (high, small)))
             λ first second.
               keeps_whole to slot known.args.from first second
-                (has_slot, grind_qf only can, grind_qf only can) high
+                (has_slot, grind_qf only can, choose_grind_qf only can) high
       | inr way ↦
           writes_then copied
             ((rw way.memory-else-from-ge16.ensures.value at way.store.ensures.value)
               (can_spill slot (Place.Register known.args.from) (inr (small, inr refl))))
             λ first second.
               keeps_in_both to slot known.args.from first second
-                (has_slot, grind_qf only can, grind_qf only can) way.if-from-ge16.is
+                (has_slot, grind_qf only can, choose_grind_qf only can) way.if-from-ge16.is
     ]

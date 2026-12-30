@@ -20,7 +20,7 @@ from std.Path use refl
 
 pub scalars-in_mode-from_word-requires-clause-exist :
     goal.scalars-in_mode-from_word-requires-clause-exist-goal
-scalars-in_mode-from_word-requires-clause-exist known = grind_qf
+scalars-in_mode-from_word-requires-clause-exist known = choose_grind_qf
 
 pub scalars-in_mode-returns-clause-meaning : goal.scalars-in_mode-returns-clause-meaning-goal
 scalars-in_mode-returns-clause-meaning known = elim known.match-mode.branch [
@@ -36,7 +36,7 @@ scalars-in_mode-returns-clause-meaning known = elim known.match-mode.branch [
             rw way.in-Wrapping.is (
               claims_so (way.from_word.ensures.meaning has) (wraps known.args.ty known.args.value)),
           refl))
-  | inr (inr way) ↦ grind (usual, common_steps)
+  | inr (inr way) ↦ choose_grind (usual, common_steps)
 ]
 
 pub scalars-in_mode-returns-clause-fine : goal.scalars-in_mode-returns-clause-fine-goal
@@ -61,7 +61,7 @@ pub scalars-in_mode-returns-clause-exists : goal.scalars-in_mode-returns-clause-
 scalars-in_mode-returns-clause-exists known = elim known.match-mode.branch [
   | inl way ↦
       rw (way.end-l, way.value-is)
-        (grind_qf only (known.requires.exist, known.requires.sized, way.in-Strict.is))
-  | inr (inl way) ↦ search bounds
-  | inr (inr way) ↦ search bounds
+        (choose_grind_qf only (known.requires.exist, known.requires.sized, way.in-Strict.is))
+  | inr (inl way) ↦ choose_search bounds
+  | inr (inr way) ↦ choose_search bounds
 ]

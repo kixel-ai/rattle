@@ -113,5 +113,5 @@ mod _ (program : Program) (placement : Placement) (now : State) where
         → IsNarrow made
     calculated_is_narrow calculated found fits is_float =
         by_test (gives_float program placement now op)
-          (λ gives. by_kind (grind_qf only (gives, calculated)) found)
+          (λ gives. by_kind (choose_grind_qf only (gives, calculated)) found)
           λ other. absurd (grind_qf only (rw other at fits, is_float))

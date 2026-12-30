@@ -144,7 +144,7 @@ place-address-locate-loop-projections-init known = record {
         at_root known.args.layouts.now regs known.args.place.pointer known.args.place.ty
           known.args.root _ has_root
           (is_at ∙ ap (λ word. operand regs word % 2 ^ 64) known.word_for.ensures.value));
-  exists = grind_qf;
+  exists = choose_grind_qf;
   current = known.requires.1;
 }
 
@@ -181,7 +181,7 @@ place-address-locate-loop-projections-preserved known = record {
             (projected known.args.layouts.now regs so_far _ known.loop-projections.ty
               known.in-Some.field-0 step.0 step.1
               (rw known.in_ok-step.is at known.project-step.ensures).value outer));
-  exists = grind_qf;
+  exists = choose_grind_qf;
   current = (rw known.in_ok-step.is at known.project-step.ensures).current;
 }
 
@@ -237,7 +237,7 @@ place-address-project-returns-clause-current known = elim known.match-projection
         (rw way.element.ensures.value
             (gives_current_element known.args.layouts.now known.in_ok-ty.field-0),
           refl))
-  | inr (inr way) ↦ grind_qf
+  | inr (inr way) ↦ choose_grind_qf
 ]
 
 pub place-address-scaled-returns-clause-anywhere :

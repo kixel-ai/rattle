@@ -12,14 +12,14 @@ from std.Path use refl
 
 pub from_code-values-scalar-value-found-requires-clause-exist :
     goal.from_code-values-scalar-value-found-requires-clause-exist-goal
-from_code-values-scalar-value-found-requires-clause-exist known = grind_qf
+from_code-values-scalar-value-found-requires-clause-exist known = choose_grind_qf
 
 pub from_code-values-scalar-value-found-requires-clause-inside :
     goal.from_code-values-scalar-value-found-requires-clause-inside-goal
-from_code-values-scalar-value-found-requires-clause-inside known = grind_qf
+from_code-values-scalar-value-found-requires-clause-inside known = choose_grind_qf
 
 pub from_code-values-scalar-scalar-requires : goal.from_code-values-scalar-scalar-requires-goal
-from_code-values-scalar-scalar-requires known = grind_qf only known.value-found.ensures.exists
+from_code-values-scalar-scalar-requires known = choose_grind_qf only known.value-found.ensures.exists
 
 pub from_code-values-scalar-returns-clause-reads :
     goal.from_code-values-scalar-returns-clause-reads-goal
@@ -33,7 +33,7 @@ from_code-values-scalar-returns-clause-reads known = bridge.but known.args.r.new
 pub from_code-values-scalar-returns-clause-exists :
     goal.from_code-values-scalar-returns-clause-exists-goal
 from_code-values-scalar-returns-clause-exists known = rw known.end-r (
-    grind_qf only (known.requires.exist, known.requires.inside, known.value-found.ensures.exists,
+    choose_grind_qf only (known.requires.exist, known.requires.inside, known.value-found.ensures.exists,
       known.scalar.ensures.exists))
 
 pub from_code-values-scalar-returns-clause-same :

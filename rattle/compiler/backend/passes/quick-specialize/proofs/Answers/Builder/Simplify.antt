@@ -142,7 +142,7 @@ builder-simplify-fold-returns-else-folded-clause-tries known =
               let to = rw w.in_ok-integer_of-2.is at w.integer_of-in_default.ensures.value in
               inr (
                 inr (w.in_ok-integer_of-2.field-0,
-                  grind_qf only (known.requires.2, w.in_default.is), to,
+                  choose_grind_qf only (known.requires.2, w.in_default.is), to,
                   rw w.folded-is
                     ((rw w.in_ok-folded-3.is at w.cast-folded.ensures.value) integer.0 to.0)))
         ]) in
@@ -178,7 +178,7 @@ builder-simplify-fold-returns-clause-tries known =
               let to = rw w.in_ok-integer_of-2.is at w.integer_of-in_default.ensures.value in
               inr (
                 inr (w.in_ok-integer_of-2.field-0,
-                  grind_qf only (known.requires.2, w.in_default.is), to,
+                  choose_grind_qf only (known.requires.2, w.in_default.is), to,
                   rw w.folded-is
                     ((rw w.in_ok-folded-3.is at w.cast-folded.ensures.value) integer.0 to.0)))
         ]) in
@@ -207,7 +207,7 @@ builder-simplify-fold-returns-clause-whole known =
               let to = rw w.in_ok-integer_of-2.is at w.integer_of-in_default.ensures.value in
               inr (
                 inr (w.in_ok-integer_of-2.field-0,
-                  grind_qf only (known.requires.2, w.in_default.is), to,
+                  choose_grind_qf only (known.requires.2, w.in_default.is), to,
                   rw w.folded-is
                     ((rw w.in_ok-folded-3.is at w.cast-folded.ensures.value) integer.0 to.0)))
         ]) in
@@ -295,7 +295,7 @@ builder-simplify-further-returns-clause-tries known =
             let said = known.if-not-matches.is in grind_qf)
           (rw known.unwrap_or-count.ensures.chooses
             let said = or_bytes b sum.b known.scaled.result known.scaled.ensures.value in
-              grind_qf)))
+              choose_grind_qf)))
 
 pub builder-simplify-further-returns-clause-whole :
     goal.builder-simplify-further-returns-clause-whole-goal
@@ -314,7 +314,7 @@ builder-simplify-further-returns-clause-whole known =
               (found_at b.out _ (known.source-sum.ensures.row small)) (rw adds (inr (inl refl))))
           (rw known.unwrap_or-count.ensures.chooses
             let said = or_bytes b sum.b known.scaled.result known.scaled.ensures.value in
-              grind_qf)))
+              choose_grind_qf)))
 
 is_plain : (b : Builder) (it : Instruction) → HasFlags it → IsMeasure it → IsPlainRow b it
 is_plain _ _ flags measures = record {
@@ -367,7 +367,7 @@ builder-simplify-measure-returns-in-ConstValue-clause-adds known =
 
 pub builder-simplify-measure-layout-requires-clause-table :
     goal.builder-simplify-measure-layout-requires-clause-table-goal
-builder-simplify-measure-layout-requires-clause-table known = search bounds
+builder-simplify-measure-layout-requires-clause-table known = choose_search bounds
 
 pub builder-simplify-measure-returns-clause-whole :
     goal.builder-simplify-measure-returns-clause-whole-goal
@@ -653,7 +653,7 @@ builder-simplify-measure-returns-clause-adds known = elim known.match.branch [
 pub builder-simplify-measure-returns-clause-no_leaf :
     goal.builder-simplify-measure-returns-clause-no_leaf-goal
 builder-simplify-measure-returns-clause-no_leaf known = elim known.match.branch [
-  | inl way ↦ elim way.match-in-Some.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inl way ↦ elim way.match-in-Some.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
   | inr way ↦
       let b = known.args.b.old in
       let new = known.args.new in

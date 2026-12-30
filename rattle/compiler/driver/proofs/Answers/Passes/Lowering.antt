@@ -24,8 +24,8 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 pub passes-lowering-lower_body-returns-clause-follows :
     goal.passes-lowering-lower_body-returns-clause-follows-goal
 passes-lowering-lower_body-returns-clause-follows known = elim known.after-match-kind.branch [
-  | inl way ↦ grind_qf
-  | inr (inl way) ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr (inl way) ↦ choose_grind_qf
   | inr (inr (inl way)) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (λ typed on is.
@@ -60,7 +60,7 @@ same_values key (first ∷ rest) = grind_qf only (same_values key rest)
 pub passes-lowering-lower_code-loop-id-preserved :
     goal.passes-lowering-lower_code-loop-id-preserved-goal
 passes-lowering-lower_code-loop-id-preserved known =
-    let id-same : known.into_iter.result ≡ known.args.admitted.now.bodies = grind_qf in
+    let id-same : known.into_iter.result ≡ known.args.admitted.now.bodies = choose_grind_qf in
     let id-loop = known.loop-id.invariant in
     let id-holds = id-loop.holds in
     let id-steps : known.loop-id.id-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
@@ -89,7 +89,7 @@ passes-lowering-lower_code-loop-id-preserved known =
 pub passes-lowering-lower_code-returns-clause-follows :
     goal.passes-lowering-lower_code-returns-clause-follows-goal
 passes-lowering-lower_code-returns-clause-follows known =
-    let id-same : known.into_iter.result ≡ known.args.admitted.now.bodies = grind_qf in
+    let id-same : known.into_iter.result ≡ known.args.admitted.now.bodies = choose_grind_qf in
     let id-loop = known.loop-id.invariant in
     let id-holds = id-loop.holds in
     let id-steps : known.loop-id.id-iterator ≡ [] =
@@ -129,7 +129,7 @@ passes-lowering-lower_in_order-loop-own-init known = record {
 pub passes-lowering-lower_in_order-loop-own-preserved :
     goal.passes-lowering-lower_in_order-loop-own-preserved-goal
 passes-lowering-lower_in_order-loop-own-preserved known =
-    let own-same : known.into_iter.result ≡ known.declarations.result.now = grind_qf in
+    let own-same : known.into_iter.result ≡ known.declarations.result.now = choose_grind_qf in
     let own-loop = known.loop-own.invariant in
     let own-holds = rw own-same at own-loop.holds in
     let own-steps : known.loop-own.own-iterator ≡ known.in-Some-next.field-0.now
@@ -159,7 +159,7 @@ pub passes-lowering-lower_local_items-loop-item-preserved :
     ⦃hidden-0 : string-String-read-Hidden⦄ ⦃hidden-1 : name-Name-read-Hidden⦄
     → goal.passes-lowering-lower_local_items-loop-item-preserved-goal
 passes-lowering-lower_local_items-loop-item-preserved known =
-    let item-same : known.into_iter.result ≡ known.args.local.now = grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.local.now = choose_grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-holds = item-loop.holds in
     let item-steps : known.loop-item.item-iterator ≡ known.in-Some.field-0.now
@@ -188,7 +188,7 @@ pub passes-lowering-lower_local_items-returns :
     ⦃hidden-0 : string-String-read-Hidden⦄ ⦃hidden-1 : name-Name-read-Hidden⦄
     → goal.passes-lowering-lower_local_items-returns-goal
 passes-lowering-lower_local_items-returns known =
-    let item-same : known.into_iter.result ≡ known.args.local.now = grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.local.now = choose_grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-holds = item-loop.holds in
     let item-steps : known.loop-item.item-iterator ≡ [] =

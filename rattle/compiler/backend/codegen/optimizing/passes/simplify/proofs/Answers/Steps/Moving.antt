@@ -141,7 +141,7 @@ pub steps-moving-raise_steps-returns : goal.steps-moving-raise_steps-returns-goa
 steps-moving-raise_steps-returns known = elim known.after-match-search.branch [
   | inl way ↦ elim way.if-is_ssa_so_far.branch [
     | inl way_2 ↦
-        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr way_2 ↦
         let (ready, analyzed) = known.requires in
@@ -153,7 +153,7 @@ steps-moving-raise_steps-returns known = elim known.after-match-search.branch [
   ]
   | inr way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub steps-moving-sink_lines-returns-then-moved-lt128 :
@@ -232,10 +232,10 @@ pub steps-moving-sink_steps-returns : goal.steps-moving-sink_steps-returns-goal
 steps-moving-sink_steps-returns known = elim known.if-sink.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub steps-moving-write_versions-update-requires :

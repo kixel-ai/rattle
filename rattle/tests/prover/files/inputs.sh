@@ -115,6 +115,19 @@ refused 'a library with tests' 'made with another .* for .lib.' prove_app
 prove_app --test-crate lib
 verdict --test-crate lib
 
+# With no tests, `--tests` has nothing of its own to prove, so it writes an empty file. The ordinary step checks the
+# crate's own specs and proofs, and no verdict takes the empty file in place of that step's.
+library 'pub fn status() -> u8 { 2 }'
+make_interfaces
+printf 'mod proofs {𝓁} where\nfrom Prim.Native.Nat use ◌≤◌\nwrong : 2 ≤ 1\nwrong = omega\n' > "$work/Wrong.antt"
+proving_step contracts lib "$work/lib.rt"
+proving_step theorem lib "$work/lib.rt" --contracts "$work/lib.contracts" --tests --antt "Lib.antt=$work/Wrong.antt"
+[[ ! -s $work/lib.theorem ]]
+prove_app
+refused 'an empty theorem' 'lib.theorem' verdict
+refused 'wrong proofs of a crate without tests' 'Wrong.antt' \
+  proving_step theorem lib "$work/lib.rt" --contracts "$work/lib.contracts" --antt "Lib.antt=$work/Wrong.antt"
+
 # A build that keeps the library current is trusted for its sources, but not for its options.
 make_interfaces --feature lib/fast
 prove_lib --feature lib/fast --no-source-hashes

@@ -19,15 +19,6 @@ resolve_existing() {
 cd "$script_dir"
 source bootstrap/steps.sh
 
-# Default single-user Linux caches under $HOME/.cache when not set by CI; an
-# explicit empty value disables the corresponding cache.
-if [ -z "${RATTLE_COMPILER_CACHE+x}" ] && [ -d "$HOME/.cache/rattle-compiler-cache" ] && [ ! -L "$HOME/.cache/rattle-compiler-cache" ] && [ -O "$HOME/.cache/rattle-compiler-cache" ]; then
-  export RATTLE_COMPILER_CACHE="$HOME/.cache/rattle-compiler-cache"
-fi
-if [ -z "${RATTLE_DEV_CACHE+x}" ]; then
-  export RATTLE_DEV_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rattle-dev-cache"
-fi
-
 case $# in
   0)
     if [ -f "$script_dir/build/rattle" ] && [ -x "$script_dir/build/rattle" ]; then
@@ -56,6 +47,7 @@ CARGO_BUILD_JOBS=$(../scripts/build-jobs.sh 6)
 crate_jobs=${RATTLE_DEV_JOBS:-$(CARGO_BUILD_JOBS= ../scripts/build-jobs.sh 3 8)}
 fast=(--config profile.release.lto=false --config profile.release.codegen-units=16 --config profile.release.incremental=true)
 
+dev_image_hash_at_start=$(hash_dev_image)
 dev_workspace=build/cargo/dev-image
 dev_target=${RATTLE_DEV_CARGO_TARGET_DIR:-$PWD/build/cargo/dev}
 dev_target=$(realpath -m "$dev_target")
@@ -76,8 +68,9 @@ printf '%s\n' "pub const SOURCE: &[u8] = b\"$stamp\";" > "$tmp_stamp"
 sync_file "$tmp_stamp" "$dev_workspace/antt_source_stamp.rs" 644
 
 # Content-addressed crate cache (shared across worktrees when RATTLE_DEV_CACHE is set).
-# Reuse only verified outputs of the exact same seed, scripts, crate sources and transitive deps.
-common=$(sha256sum "$seed" bootstrap-dev.sh bootstrap/steps.sh bootstrap/mounts/generate.sh)
+# Hash seed content without its absolute path so separate worktrees share crate hits.
+seed_sha=$(sha256sum < "$seed" | cut -d' ' -f1)
+common=$(printf 'seed=%s\n' "$seed_sha"; sha256sum bootstrap-dev.sh bootstrap/steps.sh bootstrap/mounts/generate.sh)
 cache_root=${RATTLE_DEV_CACHE:-$PWD/build/dev-cache}
 cache_root=$(realpath -m "$cache_root")
 mkdir -p "$cache_root" 2>/dev/null || true
@@ -175,14 +168,19 @@ echo "Linking unprofiled AnTT image (reusing $dev_target)"
 require_plain_files "$work"/{antt.shims,rattle.imports}
 sync_file "$work/antt.shims" "$dev_workspace/antt.shims" 644
 sync_file "$work/rattle.imports" "$dev_workspace/rattle.imports" 644
+fetch_antt_crates
 cargo_in_workspace "$dev_workspace" "$dev_target" CARGO_BUILD_JOBS="$CARGO_BUILD_JOBS" -- \
   "${fast[@]}" --offline --bin image -- -Lnative=. -Clink-arg=--build-id=sha1
 link "$seed" "$work" rattle --image "$dev_target/$musl/release/image"
 grep -aFq "$stamp" "$work/rattle" || { echo 'error: wrong AnTT source stamp' >&2; exit 1; }
 
-dev_image_hash=$(hash_dev_image)
+dev_image_hash_at_end=$(hash_dev_image)
 rm -f build/rattle-dev.image-hash
 mv -T "$work/rattle" build/rattle-dev
-printf '%s\n' "$dev_image_hash" > "$work/rattle-dev.image-hash"
-mv -T "$work/rattle-dev.image-hash" build/rattle-dev.image-hash
+if [ "$dev_image_hash_at_end" = "$dev_image_hash_at_start" ]; then
+  printf '%s\n' "$dev_image_hash_at_end" > "$work/rattle-dev.image-hash"
+  mv -T "$work/rattle-dev.image-hash" build/rattle-dev.image-hash
+else
+  echo "warning: dev image inputs changed during build; not recording build/rattle-dev.image-hash" >&2
+fi
 echo 'Built build/rattle-dev (1-stage dev compiler). Nightly and bootstrap PRs verify 5-stage stage4==stage5.'

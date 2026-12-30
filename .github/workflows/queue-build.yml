@@ -22,15 +22,14 @@ jobs:
     env:
       # Every queued batch waits on this build, so prioritize it ahead of agent load.
       QUEST_GATE_PRIORITY: 1
-      # Persistent shared caches mounted by ci-slot (/var/cache/ci-shared):
-      # kx-compiler is read-only (published only by nightly.yml on main);
-      # kx-queue is shared only among queue slots, never read by main/nightly.
+      # Strictly read-only compiler cache (published only by nightly.yml on main).
+      # Candidate-generated dev, Cargo, and Bazel outputs stay ephemeral per run so a
+      # rejected candidate can never poison a subsequent candidate's build or proofs.
       RATTLE_COMPILER_CACHE: /var/cache/ci-shared/kx-compiler
-      RATTLE_DEV_CACHE: /var/cache/ci-shared/kx-queue/rattle-dev
-      RATTLE_BAZEL_DISK_CACHE: /var/cache/ci-shared/kx-queue/rattle-bazel
-      RATTLE_DEV_CARGO_TARGET_DIR: /var/cache/ci-shared/kx-queue/rattle-cargo-${{ runner.name }}
+      RATTLE_DEV_CACHE: ""
+      RATTLE_BAZEL_DISK_CACHE: ""
     steps:
       - uses: kixel-ai/quest/.github/actions/queue-run@4a26ace0dabf617e9086af02c13b5bc4abd17423 # v0.39.43
         with:
           check-picks: "true"
-          command: nix develop --command just ci
+          command: RATTLE_BAZEL_OUTPUT_BASE="$RUNNER_TEMP/bazel-out" nix develop --command just ci

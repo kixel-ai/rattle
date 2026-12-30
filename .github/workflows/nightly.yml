@@ -27,6 +27,7 @@ on:
       - "rattle/logic/**"
       - "rattle/bootstrap.sh"
       - "rattle/bootstrap/**"
+      - "rattle/reference/**"
       - "rattle/bazel/**"
       - "x86-model/**"
 
@@ -45,12 +46,9 @@ jobs:
     runs-on: [self-hosted, Linux, X64, public-async, azure-x64]
     timeout-minutes: 240
     env:
-      # Persistent shared caches mounted by ci-slot (/var/cache/ci-shared):
-      # kx-compiler is read-write here (main only); kx-async is isolated from queue candidates.
+      # Persistent shared compiler cache mounted read-write on trusted main-only async slots
+      # (mounted read-only on public queue slots).
       RATTLE_COMPILER_CACHE: /var/cache/ci-shared/kx-compiler
-      RATTLE_DEV_CACHE: /var/cache/ci-shared/kx-async/rattle-dev
-      RATTLE_BAZEL_DISK_CACHE: /var/cache/ci-shared/kx-async/rattle-bazel
-      RATTLE_DEV_CARGO_TARGET_DIR: /var/cache/ci-shared/kx-async/rattle-cargo-${{ runner.name }}
     steps:
       - name: Verify main ref
         run: |
@@ -65,16 +63,27 @@ jobs:
       - name: Run 5-stage bootstrap and publish compiler cache
         if: github.event_name == 'push' || inputs.mode == 'cache-only'
         run: |
+          export RATTLE_DEV_CACHE="$HOME/.cache/rattle-async-dev"
+          export RATTLE_DEV_CARGO_TARGET_DIR="$HOME/.cache/rattle-async-cargo"
           nix develop --command scripts/with-fhs bash -euo pipefail -c '
             if [[ -z "${RATTLE_COMPILER_CACHE:-}" ]]; then
               echo "::error::RATTLE_COMPILER_CACHE is not set on this async runner" >&2
               exit 1
             fi
+            cache_root=$(realpath -m "$RATTLE_COMPILER_CACHE")
             if rattle/bootstrap.sh --from-cache 2>/dev/null; then
+              (
+                cd rattle
+                source bootstrap/steps.sh
+                expected_antt=$(build/cargo/release/antt --version | sed -n '\''s/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p'\'')
+                full_key="$expected_antt-$(hash_compiler)-$(sha256sum build/cache-logic-hashes | cut -d" " -f1)-$(hash_image)"
+                record_compiler_cache_commit "$cache_root" "$full_key"
+              )
               echo "Verified 5-stage compiler already cached for main."
               exit 0
             fi
-            seed=$(cd rattle && source bootstrap/steps.sh && find_verified_seed_in_cache "$(realpath -m "$RATTLE_COMPILER_CACHE")")
+            parent_sha=$(git rev-parse HEAD^ 2>/dev/null || true)
+            seed=$(cd rattle && source bootstrap/steps.sh && find_verified_seed_in_cache "$cache_root" "$parent_sha" 0)
             if [[ -z "$seed" || ! -x "$seed" ]]; then
               echo "::error::No verified seed in RATTLE_COMPILER_CACHE ($RATTLE_COMPILER_CACHE); seed the initial compiler once." >&2
               exit 1
@@ -83,4 +92,8 @@ jobs:
           '
       - name: Run full nightly 5-stage bootstrap and proof suite
         if: github.event_name != 'push' && inputs.mode != 'cache-only'
-        run: nix develop --command quest test --tier nightly --all
+        run: |
+          export RATTLE_DEV_CACHE="$HOME/.cache/rattle-async-dev"
+          export RATTLE_BAZEL_DISK_CACHE="$HOME/.cache/rattle-async-bazel"
+          export RATTLE_DEV_CARGO_TARGET_DIR="$HOME/.cache/rattle-async-cargo"
+          nix develop --command quest test --tier nightly --all

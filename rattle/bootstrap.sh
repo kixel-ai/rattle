@@ -101,10 +101,9 @@ stamp=$(build/cargo/release/antt --version |
 [ -n "$stamp" ] || { echo "error: can't read AnTT's source stamp" >&2; exit 1; }
 mkdir -p "$workspace"
 printf '%s\n' "pub const SOURCE: &[u8] = b\"$stamp\";" > "$workspace/antt_source_stamp.rs"
-if [ -n "${RATTLE_COMPILER_CACHE:-}" ]; then
-  compute_cache_keys
-  cache_key_at_start=$CACHE_FULL_KEY
-fi
+compute_cache_keys
+cache_key_at_start=$CACHE_FULL_KEY
+image_hash_at_start=$CACHE_EXPECTED_IMAGE
 bootstrap/mounts/generate.sh
 
 echo "Stage 1"
@@ -133,10 +132,14 @@ done
 diff --recursive --brief build/stage4 build/stage5
 rm -f build/rattle.image-hash
 install_atomic build/stage5/rattle build/rattle
-hash_image > build/.image-hash.tmp && mv -T build/.image-hash.tmp build/rattle.image-hash
 
+compute_cache_keys
+if [ "$CACHE_EXPECTED_IMAGE" = "$image_hash_at_start" ]; then
+  printf '%s\n' "$CACHE_EXPECTED_IMAGE" > build/.image-hash.tmp && mv -T build/.image-hash.tmp build/rattle.image-hash
+else
+  echo "warning: image inputs changed during bootstrap; not recording build/rattle.image-hash" >&2
+fi
 if [ -n "${RATTLE_COMPILER_CACHE:-}" ]; then
-  compute_cache_keys
   if [ "$CACHE_FULL_KEY" = "$cache_key_at_start" ]; then
     cache_root=$(realpath -m "$RATTLE_COMPILER_CACHE")
     publish_compiler_cache "$cache_root" build/rattle "$CACHE_FULL_KEY" "$CACHE_COMPILER_ONLY_KEY"

@@ -68,10 +68,13 @@ build_antt() {
 }
 
 # Verify a single cached plain file + SHA-256 sidecar inside ENTRY fail-closed.
+# Checks plain files inline (rather than calling require_plain_files which exits) so an
+# incomplete or half-pruned cache entry counts cleanly as a cache miss.
 verify_cached_file() {
   local entry=$1 file=$2 cached_sha actual_sha
   [ -d "$entry" ] && [ ! -L "$entry" ] || return 1
-  require_plain_files "$entry/$file" "$entry/$file.sha256" 2>/dev/null || return 1
+  [ -f "$entry/$file" ] && [ ! -L "$entry/$file" ] || return 1
+  [ -f "$entry/$file.sha256" ] && [ ! -L "$entry/$file.sha256" ] || return 1
   cached_sha=$(cat "$entry/$file.sha256")
   [[ "$cached_sha" =~ ^[[:xdigit:]]{64}$ ]] || return 1
   actual_sha=$(sha256sum "$entry/$file" | cut -d' ' -f1)
@@ -154,83 +157,65 @@ hash_antt_dev_inputs() {
   } | sha256sum | cut -d' ' -f1
 }
 
-# Build (or reuse from RATTLE_DEV_CACHE/antt-dev) the incremental `antt-dev` CLI into
-# build/cargo/release/antt. Produces the same ANTT_SOURCE_STAMP as build_antt while avoiding
-# duplicate antt-elab builds and giving library-only PRs <0.1s antt provisioning.
+# Ensure locked crates from ../antt/Cargo.lock are present in the local Cargo cache
+# before invoking cargo_in_workspace --offline (zero network if already populated).
+fetch_antt_crates() {
+  env -i -C ../antt LC_ALL=C PATH="$PATH" HOME="$HOME" \
+    ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} \
+    cargo fetch --locked --offline --target $musl >/dev/null 2>&1 || \
+  env -i -C ../antt LC_ALL=C PATH="$PATH" HOME="$HOME" \
+    ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} \
+    cargo fetch --locked --target $musl
+}
+
+# Build (or reuse from RATTLE_COMPILER_CACHE/antt-dev or RATTLE_DEV_CACHE/antt-dev) the
+# incremental `antt-dev` CLI into build/cargo/release/antt. Produces the same ANTT_SOURCE_STAMP
+# as build_antt while avoiding duplicate antt-elab builds and giving library-only PRs <1s antt
+# provisioning from a trusted read-only compiler cache. Never writes to RATTLE_COMPILER_CACHE
+# (which is published exclusively by publish_compiler_cache after 5-stage verification).
 build_antt_dev() {
   local dev_workspace=build/cargo/dev-image
   local dev_target=${RATTLE_DEV_CARGO_TARGET_DIR:-$PWD/build/cargo/dev}
   dev_target=$(realpath -m "$dev_target")
-  local cache_root="" cache_key=""
-  if [ -n "${RATTLE_DEV_CACHE:-}" ]; then
-    cache_root=$(realpath -m "$RATTLE_DEV_CACHE")
+  local compiler_cache="" dev_cache="" cache_key=""
+  [ -n "${RATTLE_COMPILER_CACHE:-}" ] && compiler_cache=$(realpath -m "$RATTLE_COMPILER_CACHE")
+  [ -n "${RATTLE_DEV_CACHE:-}" ] && dev_cache=$(realpath -m "$RATTLE_DEV_CACHE")
+  if [ -n "$compiler_cache" ] || [ -n "$dev_cache" ]; then
     cache_key=$(hash_antt_dev_inputs)
-    if verify_cached_file "$cache_root/antt-dev/$cache_key" antt; then
-      sync_file "$cache_root/antt-dev/$cache_key/antt" build/cargo/release/antt 755
+    if [ -n "$compiler_cache" ] && verify_cached_file "$compiler_cache/antt-dev/$cache_key" antt; then
+      sync_file "$compiler_cache/antt-dev/$cache_key/antt" build/cargo/release/antt 755
+      return 0
+    fi
+    if [ -n "$dev_cache" ] && verify_cached_file "$dev_cache/antt-dev/$cache_key" antt; then
+      sync_file "$dev_cache/antt-dev/$cache_key/antt" build/cargo/release/antt 755
       return 0
     fi
   fi
   local jobs=${CARGO_BUILD_JOBS:-$(../scripts/build-jobs.sh 6)}
   local fast=(--config profile.release.lto=false --config profile.release.codegen-units=16 --config profile.release.incremental=true)
   echo "Building incremental antt-dev (CARGO_BUILD_JOBS=$jobs)"
+  fetch_antt_crates
   lay_out_dev_workspace "$dev_workspace"
   mkdir -p "$dev_target"
   cargo_in_workspace "$dev_workspace" "$dev_target" CARGO_BUILD_JOBS="$jobs" -- \
     "${fast[@]}" --offline --bin antt-dev -- -Clink-arg=--build-id=sha1
   sync_file "$dev_target/$musl/release/antt-dev" build/cargo/release/antt 755
-  if [ -n "$cache_root" ] && [ -n "$cache_key" ]; then
-    store_cached_file "$cache_root/antt-dev" "$cache_key" "$dev_target/$musl/release/antt-dev" antt 755
+  if [ -n "$dev_cache" ] && [ -n "$cache_key" ]; then
+    store_cached_file "$dev_cache/antt-dev" "$cache_key" "$dev_target/$musl/release/antt-dev" antt 755
   fi
 }
 
-# Hash every input to Print.antt's generated listings crate (AnTT stamp + line.rt + all mounted .antt trees).
-hash_listings_inputs() {
-  local expected_antt=$1
-  local asm_dir=compiler/backend/abi/tables/assembly
-  local proj=$asm_dir/antt-project.json
-  local dirs=("$asm_dir") rel
-  while IFS= read -r rel; do
-    [ -n "$rel" ] || continue
-    dirs+=("$(realpath "$asm_dir/$rel")")
-  done < <(sed -n '/"mounts"[[:space:]]*:/,/}/ s/^[[:space:]]*"[^"]*"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$proj")
-  [ "${#dirs[@]}" -gt 1 ] || return 1
-  {
-    printf 'antt=%s\n' "$expected_antt"
-    {
-      printf '%s\0' compiler/backend/abi/tables/listings/line.rt "$proj"
-      find -L "${dirs[@]}" -type f \( -name '*.antt' -o -name 'antt-project.json' \) -print0
-    } | LC_ALL=C sort -zu | xargs -0 sha256sum
-  } | sha256sum | cut -d' ' -f1
-}
-
-# Dev/PR/gate counterpart to generate_sources: reuses verified RATTLE_DEV_CACHE/listings when
-# Print.antt's inputs and AnTT stamp are unchanged, and keeps mtimes stable via sync_file.
+# Dev/PR/gate counterpart to generate_sources: always runs `antt nf` fresh (never caches partial
+# listings keys) and writes generated sources via sync_file to preserve mtimes when unchanged.
 generate_sources_dev() {
   mkdir -p build/compiler/{backend/abi/tables/listings,proving/logic-hashes,cli/source-hash}/src
-  local expected_antt listings_key="" cache_root="" listings_hit=0 tmp
-  expected_antt=$(build/cargo/release/antt --version | sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
-  [ -n "$expected_antt" ] || { echo "error: can't read AnTT's source stamp" >&2; exit 1; }
-
-  if [ -n "${RATTLE_DEV_CACHE:-}" ] && listings_key=$(hash_listings_inputs "$expected_antt" 2>/dev/null); then
-    cache_root=$(realpath -m "$RATTLE_DEV_CACHE")
-    if verify_cached_file "$cache_root/listings/$listings_key" lib.rt; then
-      sync_file "$cache_root/listings/$listings_key/lib.rt" build/compiler/backend/abi/tables/listings/src/lib.rt 644
-      listings_hit=1
-    fi
-  fi
-
+  local tmp
   tmp=$(mktemp)
-  if [ "$listings_hit" -eq 0 ]; then
-    {
-      cat compiler/backend/abi/tables/listings/line.rt
-      antt nf --whole --no-cache compiler/backend/abi/tables/assembly/src/Print.antt text | tr -d '"'
-    } > "$tmp"
-    sync_file "$tmp" build/compiler/backend/abi/tables/listings/src/lib.rt 644
-    if [ -n "$cache_root" ] && [ -n "$listings_key" ]; then
-      store_cached_file "$cache_root/listings" "$listings_key" "$tmp" lib.rt 644
-    fi
-  fi
-
+  {
+    cat compiler/backend/abi/tables/listings/line.rt
+    antt nf --whole --no-cache compiler/backend/abi/tables/assembly/src/Print.antt text | tr -d '"'
+  } > "$tmp"
+  sync_file "$tmp" build/compiler/backend/abi/tables/listings/src/lib.rt 644
   hash_logic | compiler/proving/logic-hashes/quote.sh > "$tmp"
   sync_file "$tmp" build/compiler/proving/logic-hashes/src/lib.rt 644
   hash_compiler | compiler/cli/source-hash/quote.sh > "$tmp"
@@ -304,7 +289,8 @@ install_atomic() {
 verify_cached_rattle() {
   local entry=$1 cached_sha actual_sha
   [ -d "$entry" ] && [ ! -L "$entry" ] || return 1
-  require_plain_files "$entry/rattle" "$entry/rattle.sha256" 2>/dev/null || return 1
+  [ -f "$entry/rattle" ] && [ ! -L "$entry/rattle" ] || return 1
+  [ -f "$entry/rattle.sha256" ] && [ ! -L "$entry/rattle.sha256" ] || return 1
   cached_sha=$(cat "$entry/rattle.sha256")
   [[ "$cached_sha" =~ ^[[:xdigit:]]{64}$ ]] || return 1
   actual_sha=$(sha256sum "$entry/rattle" | cut -d' ' -f1)
@@ -340,10 +326,64 @@ check_rattle_stamps() (
   fi
 )
 
-# Locate the latest verified seed binary in CACHE_ROOT (by latest-seed.key, else newest valid entry).
+# Returns 0 if any file changed between ANC and COMMIT_SHA affects compiler, AnTT, logic,
+# bootstrap, reference, core intrinsics, rustflags, or x86-model inputs (fail-closed if diff fails).
+commit_diff_changes_compiler() {
+  local anc=$1 commit_sha=$2 diff_out f
+  diff_out=$(git diff --name-only "$anc" "$commit_sha" 2>/dev/null) || return 0
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    case "$f" in
+      *.md) continue ;;
+      x86-model/x86/lean/*|x86-model/x86-user/lean/*|x86-model/x86-run/*|x86-model/x86-demo/*|x86-model/x86-examples/*)
+        continue
+        ;;
+      antt/crates/*|antt/kernels/*|antt/Cargo.*|antt/lib/*|antt/port/*|\
+      rattle/compiler/*|rattle/library/core/src/intrinsics*|rattle/logic/*|\
+      rattle/bootstrap.sh|rattle/bootstrap/*|rattle/reference/*|rattle/bazel/rust.bzl|x86-model/*)
+        return 0
+        ;;
+    esac
+  done <<< "$diff_out"
+  return 1
+}
+
+# Locate a verified seed binary in CACHE_ROOT. When COMMIT_SHA is given, checks
+# by-commit/<COMMIT_SHA>.key first, then walks compiler-equivalent first-parent ancestors
+# (so non-compiler commits on main reuse their ancestor's verified seed). When REQUIRE_COMMIT=1,
+# refuses to cross a compiler-changing commit or fall back to an unrelated seed.
 find_verified_seed_in_cache() {
-  local cache_root=$1 key entry
+  local cache_root=$1 commit_sha=${2:-} require_commit=${3:-0} key entry
   [ -d "$cache_root" ] || return 1
+  if [ -n "$commit_sha" ] && [[ "$commit_sha" =~ ^[[:xdigit:]]{40}$ ]]; then
+    if [ -f "$cache_root/by-commit/$commit_sha.key" ] && [ ! -L "$cache_root/by-commit/$commit_sha.key" ]; then
+      key=$(head -n 1 "$cache_root/by-commit/$commit_sha.key" | tr -d '\r\n')
+      if [ -n "$key" ] && [[ "$key" != */* ]] && verify_cached_rattle "$cache_root/$key"; then
+        printf '%s\n' "$cache_root/$key/rattle"
+        return 0
+      fi
+    fi
+    if git rev-parse --verify --quiet "$commit_sha^{commit}" >/dev/null 2>&1; then
+      local ancestors anc
+      ancestors=$(git rev-list --first-parent -n 64 "$commit_sha" 2>/dev/null || true)
+      while IFS= read -r anc; do
+        [ -n "$anc" ] && [ "$anc" != "$commit_sha" ] || continue
+        if [ -f "$cache_root/by-commit/$anc.key" ] && [ ! -L "$cache_root/by-commit/$anc.key" ]; then
+          key=$(head -n 1 "$cache_root/by-commit/$anc.key" | tr -d '\r\n')
+          if [ -n "$key" ] && [[ "$key" != */* ]] && verify_cached_rattle "$cache_root/$key"; then
+            if ! commit_diff_changes_compiler "$anc" "$commit_sha"; then
+              printf '%s\n' "$cache_root/$key/rattle"
+              return 0
+            fi
+            break
+          fi
+        fi
+      done <<< "$ancestors"
+    fi
+    if [ "$require_commit" = 1 ]; then
+      return 1
+    fi
+  fi
   if [ -f "$cache_root/latest-seed.key" ] && [ ! -L "$cache_root/latest-seed.key" ]; then
     key=$(head -n 1 "$cache_root/latest-seed.key" | tr -d '\r\n')
     if [ -n "$key" ] && [[ "$key" != */* ]] && verify_cached_rattle "$cache_root/$key"; then
@@ -354,7 +394,7 @@ find_verified_seed_in_cache() {
   while IFS= read -r entry; do
     [ -n "$entry" ] || continue
     case "$(basename "$entry")" in
-      .*|by-compiler) continue ;;
+      .*|by-compiler|by-commit|antt-dev) continue ;;
     esac
     if verify_cached_rattle "$entry"; then
       printf '%s\n' "$entry/rattle"
@@ -364,8 +404,35 @@ find_verified_seed_in_cache() {
   return 1
 }
 
-# Atomically publish a verified stage4==stage5 compiler under both full and compiler-only keys.
-# Skips cleanly if CACHE_ROOT is mounted read-only.
+# Record by-commit/<HEAD>.key (on a clean checkout) and publish build/cargo/release/antt
+# into CACHE_ROOT/antt-dev for read-only queue consumers. Skips cleanly if CACHE_ROOT is read-only.
+record_compiler_cache_commit() {
+  local cache_root=$1 full_key=$2 tmp
+  [ -d "$cache_root" ] && [ -w "$cache_root" ] || return 0
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1 &&
+     git diff --quiet HEAD -- 2>/dev/null && git diff --cached --quiet HEAD -- 2>/dev/null; then
+    local head_sha
+    head_sha=$(git rev-parse HEAD 2>/dev/null || true)
+    if [[ "$head_sha" =~ ^[[:xdigit:]]{40}$ ]]; then
+      mkdir -p "$cache_root/by-commit"
+      tmp=$(mktemp "$cache_root/by-commit/.commit.XXXXXX")
+      printf '%s\n' "$full_key" > "$tmp"
+      mv -T "$tmp" "$cache_root/by-commit/$head_sha.key"
+    fi
+  fi
+  if [ -x build/cargo/release/antt ]; then
+    local antt_key
+    antt_key=$(hash_antt_dev_inputs)
+    store_cached_file "$cache_root/antt-dev" "$antt_key" build/cargo/release/antt antt 755
+  fi
+  tmp=$(mktemp "$cache_root/.latest-seed.XXXXXX")
+  printf '%s\n' "$full_key" > "$tmp"
+  mv -T "$tmp" "$cache_root/latest-seed.key"
+}
+
+# Atomically publish a verified stage4==stage5 compiler under full, compiler-only, and
+# (when built from a clean commit) by-commit keys, plus the matching antt binary for read-only
+# queue consumers. Skips cleanly if CACHE_ROOT is mounted read-only.
 publish_compiler_cache() {
   local cache_root=$1 compiler=$2 full_key=$3 compiler_only_key=$4
   mkdir -p "$cache_root" 2>/dev/null || true
@@ -389,9 +456,7 @@ publish_compiler_cache() {
       rm -rf "$tmp"
     fi
   done
-  tmp=$(mktemp "$cache_root/.latest-seed.XXXXXX")
-  printf '%s\n' "$full_key" > "$tmp"
-  mv -T "$tmp" "$cache_root/latest-seed.key"
+  record_compiler_cache_commit "$cache_root" "$full_key"
 }
 
 # Hash every input that can change the static AnTT image or its link into rattle. Keep this

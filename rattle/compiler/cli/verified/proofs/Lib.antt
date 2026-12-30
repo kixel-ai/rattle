@@ -21,7 +21,9 @@ back-run-returns-in-Ok known =
       crates = file.1.0;
       hints = file.1.1.0;
       attestation = file.1.1.1;
-      is_mir = grind only (known.in-Ok.is, known.from_bytes-file.ensures.value, known.split.ensures.value);
+      is_mir =
+          rw (← known.split-kind.ensures.value _ known.in_ok-kind.is)
+            (sym (rw known.in-Ok.is at known.from_bytes-file.ensures.value));
       config = known.usual.result;
       is_usual = known.usual.ensures.value;
       is_compiled =

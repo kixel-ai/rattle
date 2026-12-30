@@ -50,6 +50,12 @@ reject 'wrong MIR kind' "$work/swapped"
 head -c -1 "$file" > "$work/truncated"
 reject "isn't a file of MIR" "$work/truncated"
 
+# A foreign function needs a library that has this type.
+library=lib
+echo '#[lang = "prelude"] pub mod prelude {} #[lang = "option"] pub enum Option<T> { None, Some(T) }' > "$work/lib.rt"
+step interface lib "$work/lib.rt"
+step contracts lib "${logic[@]}" "$work/lib.rt"
+step theorem lib "${logic[@]}" --contracts "$work/lib.contracts" "$work/lib.rt"
 cat > "$work/main.rt" <<'END'
 unsafe extern "C" {
     #[total]
@@ -58,13 +64,14 @@ unsafe extern "C" {
 }
 fn main() -> u8 { read() }
 END
-step theorem app "${logic[@]}" "$work/main.rt"
-if ! fails step verdict app --mir --axiom app::other "${logic[@]}" "$work/app.theorem" ||
+step theorem app "${logic[@]}" --interface "$work/lib.interface" --contracts "$work/lib.contracts" "$work/main.rt"
+theorems=("$work/lib.theorem" "$work/app.theorem")
+if ! fails step verdict app --mir --axiom app::other "${logic[@]}" "${theorems[@]}" ||
     ! grep -qF 'no `--axiom` allows' "$work/errors" || [[ -e $file || -e $file.axioms ]]; then
   cat "$work/errors"
   exit 1
 fi
-step verdict app --mir --axiom app::read "${logic[@]}" "$work/app.theorem"
+step verdict app --mir --axiom app::read "${logic[@]}" "${theorems[@]}"
 head -n1 "$file" | grep -Ex 'rattle [0-9a-f]{16} conditional-mir'
 grep -Fxq 'axiom app::read, of the symbol `read_byte`' "$file.axioms"
 # Compare the complete embedded list with the sidecar, including each contract.

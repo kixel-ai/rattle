@@ -37,6 +37,8 @@ git worktree remove --force ../../rattle-b3c879a96
 
 Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on the source, so the result is also the same file, byte for byte, as `./bootstrap.sh` without an argument makes from that commit.
 
+To reuse an already-verified `RATTLE_COMPILER_CACHE` entry without rebuilding, run `./bootstrap.sh --from-cache` (seedless; fails closed on cache miss or stamp mismatch). `--from-cache` runs no bootstrap stage and never verifies a seed migration or stage 4/5 equivalence; `./bootstrap.sh` and `./bootstrap.sh <seed>` always run stages 1–5.
+
 A change that adds another such step has to add its row here, once it has been run.
 
 The `--unproved` change needs no intermediate compiler. From `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.

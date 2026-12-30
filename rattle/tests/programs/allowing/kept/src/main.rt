@@ -1,0 +1,53 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! `limited_to` under `#![total]`. A limit beside clauses keeps the mark, but a trait's limit takes its place.
+
+#![total]
+
+trait Pick {
+    fn pick<T: Copy>(&self, first: T, second: T) -> T
+        ensures { result ≡ first };
+}
+
+trait Score {
+    fn score(&self) -> u8
+        ensures { result ≡ 42 }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run };
+}
+
+#[derive(Clone, Copy)]
+struct Plain;
+
+/// Its mark still counts for a caller that knows only the bound.
+impl Pick for Plain {
+    fn pick<T: Copy>(&self, first: T, _second: T) -> T
+        spec { λ run. limited_to (λ _ _ _ _. no_effects) this-clauses run }
+    {
+        first
+    }
+}
+
+impl Score for Plain {
+    #[partial]
+    fn score(&self) -> u8 {
+        42
+    }
+}
+
+fn choose<S: Pick>(source: &S, number: u8) -> u8
+    ensures { result ≡ number }
+{
+    source.pick(number, 1)
+}
+
+fn chosen(number: u8) -> u8
+    ensures { result ≡ number }
+{
+    choose(&Plain, number)
+}
+
+#[partial]
+fn main() -> u8 {
+    chosen(Plain.score())
+}

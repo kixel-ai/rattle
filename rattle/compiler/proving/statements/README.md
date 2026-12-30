@@ -509,7 +509,7 @@ An `Unseen` value is all that the logic records of the program's value. A clause
 
 ## Cells and locks
 
-A clause sees nothing inside a plain `Cell`, `RefCell`, `OnceCell`, `Mutex`, atomic or `Weak`, so any two are equal, as are such fields of another type. It does see a lock's level. `ensures { result ≡ a }` holds of a function that takes two plain cells and returns `b`.
+A clause sees nothing inside a plain `Cell`, `RefCell`, `OnceCell`, `Mutex`, atomic or `Weak`. Its value is `opaque_value`, the one value of the type `Opaque`. It does see a leveled lock's level. Any two such values would be equal, so `ensures { result ≡ a }` would hold of a function that takes two plain cells and returns `b`. The prover therefore refuses `≡` and `≢` on every type that contains `Opaque`, in clauses and in the crate's `specs`, whichever side the value is on. It looks through aliases, fields, type arguments and constructors. If a definition's body isn't at hand and might hold a type, it refuses the comparison too. Compare the other fields, as in `result.id ≡ a.id`, or give the type an `impl Model` that leaves the cell out.
 
 Where a contract needs to track an invariant across interior mutation or locking, use `core::cell::KeyedCell<T: HasKey>`, `core::sync::KeyedOnce<K, T: Suits<K>>`, `std::sync::KeyedMutex<T: HasKey>`, or a ghost snapshot `core::cell::Seen<T>`, which preserve a ghost key (or snapshot) in their `Model`.
 

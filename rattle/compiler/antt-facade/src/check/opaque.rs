@@ -4,6 +4,7 @@
 //! information which a reader could reasonably take the equality to guarantee.
 
 use std::collections::BTreeMap;
+use std::collections::HashMap;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -11,6 +12,7 @@ use antt_terms::Globals;
 use antt_terms::globals::DataName;
 use antt_terms::globals::Def;
 use antt_terms::globals::DefBody;
+use antt_terms::syntax::DefId;
 use antt_terms::syntax::Fields;
 use antt_terms::syntax::Name;
 use antt_terms::syntax::Tm;
@@ -52,6 +54,7 @@ pub(super) fn check(g: &Globals, libraries: &[Arc<Library>], handles: &Handles) 
     let mut check = Check {
         g,
         clear: HashSet::new(),
+        holding: HashMap::new(),
     };
     let mut errors = Vec::new();
     // Check named specification functions when their defining crate is checked. Later
@@ -179,14 +182,48 @@ impl Bindings {
 struct Check<'a> {
     g: &'a Globals,
     clear: HashSet<TmId>,
+    holding: HashMap<DefId, bool>,
 }
 
 impl Check<'_> {
-    /// Whether a value of this type could hold a type. A withheld body can hide `Opaque` only
-    /// then: as a type former, or behind a field such as `source.Value`. The answer errs towards
-    /// yes. What a function takes is no part of its value, since its caller's arguments are in
-    /// the carrier too.
-    fn may_hold_type(&self, ty: TmId) -> Option<bool> {
+    /// Whether a definition could hold a type that its arguments don't name. Nothing else that a
+    /// definition holds is part of a carrier, so its body needn't be searched. That also keeps
+    /// proofs out, which can lead to most of a crate.
+    fn holds_type(&mut self, id: DefId) -> Option<bool> {
+        if let Some(&known) = self.holding.get(&id) {
+            return Some(known);
+        }
+        let holds = self.mentions_universe(self.g.def(id)?.ty)?;
+        self.holding.insert(id, holds);
+        Some(holds)
+    }
+
+    /// Whether it is the type of a type parameter, or of a family of types.
+    fn ends_in_universe(&self, mut ty: TmId) -> bool {
+        loop {
+            match self.g.terms().get(ty) {
+                Tm::Pi(_, _, body) | Tm::The(_, body) | Tm::Let(_, _, _, body) => ty = body,
+                Tm::Type(_) => return true,
+                _ => return false,
+            }
+        }
+    }
+
+    /// Whether what it returns has the type of a variable, or of one that is applied.
+    fn ends_in_variable(&self, mut ty: TmId) -> bool {
+        loop {
+            match self.g.terms().get(ty) {
+                Tm::Pi(_, _, body) | Tm::The(_, body) | Tm::Let(_, _, _, body) => ty = body,
+                Tm::App(f, _) => ty = f,
+                Tm::Var(_) => return true,
+                _ => return false,
+            }
+        }
+    }
+
+    /// Whether a value of this type could have a type in it. It errs towards yes. What a function
+    /// takes is no part of its value, since its caller's arguments are searched too.
+    fn mentions_universe(&self, ty: TmId) -> Option<bool> {
         let ts = self.g.terms();
         let (mut todo, mut seen) = (vec![ty], HashSet::new());
         while let Some(t) = todo.pop() {
@@ -195,7 +232,15 @@ impl Check<'_> {
             }
             match ts.get(t) {
                 Tm::Type(_) => return Some(true),
-                Tm::Pi(_, _, body) | Tm::The(_, body) => todo.push(body),
+                Tm::Pi(_, domain, body) => {
+                    todo.push(body);
+                    // `A → A` returns only what it is given. But with a proof of `A ≡ Type 0`, or
+                    // anything else that speaks of a universe, it could return a type of its own.
+                    if self.ends_in_variable(body) && !self.ends_in_universe(domain) {
+                        todo.push(domain);
+                    }
+                }
+                Tm::The(_, body) => todo.push(body),
                 Tm::Let(_, _, value, body) => todo.extend([value, body]),
                 Tm::RecordTy(id, _) => {
                     let fields = self.g.record(id)?.fields;
@@ -317,7 +362,7 @@ impl Check<'_> {
     /// reads its level even when it protects a cell, and `source.Value` need not mention every
     /// type in the implementation of `source.decode`. If the head is stuck, inspect all children.
     fn reduce(
-        &self,
+        &mut self,
         (mut t, mut scope): Node,
         bindings: &mut Bindings,
         todo: &mut Vec<Node>,
@@ -345,6 +390,9 @@ impl Check<'_> {
                 }
                 Tm::The(_, body) => t = body,
                 Tm::Def(id, _) => {
+                    if !self.holds_type(id)? {
+                        return None;
+                    }
                     t = self.g.def(id)?.body.held()?;
                     scope = Scope::default();
                 }
@@ -436,13 +484,13 @@ impl Check<'_> {
                     }
                 }
                 Tm::RecordTy(r, _) => self.fields(&mut todo, self.g.record(r)?.fields),
+                Tm::Def(id, _) if !self.holds_type(id)? => {}
                 Tm::Def(id, _) => {
                     let d = self.g.def(id)?;
                     match d.body {
                         DefBody::Checked(body) => todo.push((body, Scope::default())),
                         DefBody::Sealed => todo.push((d.ty, Scope::default())),
-                        DefBody::Withheld if self.may_hold_type(d.ty)? => return None,
-                        DefBody::Withheld => todo.push((d.ty, Scope::default())),
+                        DefBody::Withheld => return None,
                         DefBody::Assumed | DefBody::Symbol(_) => {}
                     }
                 }
@@ -514,6 +562,8 @@ abbrev sources : Type 1
 sources = Bool → Holder
 abbrev payload : Type 1
 payload = Some Source
+abbrev cast : Type 2
+cast = (A : Type 1) → Id (Type 1) A (Type 0) → A
 
 abbrev boolean : Type 0
 boolean = Bool
@@ -533,12 +583,16 @@ proof = Proof Bool
         let checked = check_file_with(TYPES, CheckOptions::on(stack));
         assert!(checked.accepted(), "PREMISE");
         let mut g = checked.globals;
-        let hiding = ["former", "family", "alias", "source", "sources", "payload"];
+        let hiding = [
+            "former", "family", "alias", "source", "sources", "payload", "cast",
+        ];
         let plain = ["boolean", "equation", "polymorphic", "predicate", "proof"];
-        for (name, expected) in (hiding.iter().map(|it| (it, None)))
-            .chain(plain.iter().map(|it| (it, Some(false))))
+        for (name, expected) in
+            (hiding.iter().map(|it| (it, None))).chain(plain.iter().map(|it| (it, Some(false))))
         {
-            let ty = g.lookup(&format!("{TEXT_MODULE}.{name}")).expect("admitted");
+            let ty = g
+                .lookup(&format!("{TEXT_MODULE}.{name}"))
+                .expect("admitted");
             let ty = g.def(ty).and_then(|d| d.body.held()).expect("held");
             let held = g.prepare_withheld_definition(&format!("held-{name}"), &[], ty, &[]);
             let (id, held) = (held.id(), PreparedItem::Def(held));
@@ -552,9 +606,9 @@ proof = Proof Bool
             let mut check = Check {
                 g: &g,
                 clear: HashSet::new(),
+                holding: HashMap::new(),
             };
-            let found =
-                check.contains_opaque((term, Scope::default()), &mut Bindings::default());
+            let found = check.contains_opaque((term, Scope::default()), &mut Bindings::default());
             assert_eq!(found, expected, "{name}");
         }
     }

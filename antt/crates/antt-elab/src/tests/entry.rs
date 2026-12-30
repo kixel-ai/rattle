@@ -6189,7 +6189,7 @@ fn a_host_lists_instances_for_a_term() {
     let lines = [ImportLine::new("M", Span::default())];
     let mut entry =
         Entry::open("Host", &lines, &mut modules, CheckOptions::on(UNLIMITED)).expect("opens");
-    let src = "g a b c d e f h k m n p q r s t u v ; tag g.K ⦃c = choose_assumption⦄ ; λ {w}. assumption ; {! choose_assumption !} ; Over → N ; tag g.K ; g.c.tag ; g.run ; tag N ; tag (g.K) ⦃c = g.c⦄ ; λ {y}. tag g.K ; {y : N} → Id N (tag N) y ; twice ⦃c = at_n⦄ (g.c.tag) ; alone ; let w = D.set_by_fields in g.c.tag ;";
+    let src = "g a b c d e f h k m n p q r s t u v ; tag g.K ⦃c = choose_assumption⦄ ; λ {w}. choose_assumption ; {! choose_assumption !} ; Over → N ; tag g.K ; g.c.tag ; g.run ; tag N ; tag (g.K) ⦃c = g.c⦄ ; λ {y}. tag g.K ; {y : N} → Id N (tag N) y ; twice ⦃c = at_n⦄ (g.c.tag) ; alone ; let w = D.set_by_fields in g.c.tag ;";
     let place = |x: &str| {
         let at = src.find(&format!("{x} ")).expect("in the text");
         Span::new(at, at + x.len())
@@ -6230,7 +6230,7 @@ fn a_host_lists_instances_for_a_term() {
         assert!(said.contains("leaves out `⦃c⦄`"), "{said}");
     }
     let mut g = builder.group(&[], &[]);
-    let refused = entry.term(&mut names, &mut g, place("λ {w}. assumption"), &listed);
+    let refused = entry.term(&mut names, &mut g, place("λ {w}. choose_assumption"), &listed);
     let said = refused.expect_err("refused").message.to_string();
     assert!(said.contains("calls a tactic"), "{said}");
     // whether it is admitted, and how many nodes the term has
@@ -6269,9 +6269,9 @@ fn a_host_lists_instances_for_a_term() {
     let written = "tag (g.K) ⦃c = g.c⦄";
     assert_eq!(read("k", written, &listed), (true, 7));
     // (a tactic has the list, whatever else the term leaves out)
-    let calls = "tag g.K ⦃c = assumption⦄";
+    let calls = "tag g.K ⦃c = choose_assumption⦄";
     assert!(read("q", calls, &bare).1 < read("r", calls, &listed).1);
-    let probe = "{! assumption !}";
+    let probe = "{! choose_assumption !}";
     assert!(read("s", probe, &bare).1 < read("t", probe, &listed).1);
 }
 
@@ -7937,10 +7937,10 @@ fn a_snippet_names_a_constructor_of_its_block() {
         ("Dz", "D.made", true),
         ("D", "P.c", true),
         ("N", "drop P.c", false),
-        ("Dz", "search only (S, w)", true),
+        ("Dz", "choose_search only (S, w)", true),
         ("Id Dz f7 w", "refl", true),
-        ("D", "search only S", true),
-        ("Dz", "search only S", false),
+        ("D", "choose_search only S", true),
+        ("Dz", "choose_search only S", false),
         ("Id Dz P.c P.c", "?", false),
     ];
     let src = format!("@|{}|", terms.map(|it| [it.0, it.1].join("|")).join("|"));

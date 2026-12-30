@@ -391,7 +391,7 @@ fn at_a_type_that_a_computation_gives() {
         ),
         (
             "in the list of a call that is not made, which is read all the same",
-            "pub p : ℕ → ℕ\np z0 = z0\np (suc k) = first_of (choose_assumption, search (p k, λ (r : El zero × ℕ). let (Square, n) = r in n))\n",
+            "pub p : ℕ → ℕ\np z0 = z0\np (suc k) = first_of (choose_assumption, choose_search (p k, λ (r : El zero × ℕ). let (Square, n) = r in n))\n",
             &["Square"],
         ),
         (

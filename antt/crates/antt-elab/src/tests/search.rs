@@ -603,16 +603,16 @@ fn what_search_refuses() {
     let src = format!(
         "{PRE}
 nothing-fits : (m n : ℕ) → m ≤ n
-nothing-fits m n = search ≤-refl
+nothing-fits m n = choose_search ≤-refl
 
 a-premise-fails : (m n : ℕ) → m ≤ suc n
-a-premise-fails m n = search ≤-step
+a-premise-fails m n = choose_search ≤-step
 
 too-deep : (k : ℕ) → k ≤ suc (suc (suc (suc (suc k))))
-too-deep k = search (≤-step, ≤-refl)
+too-deep k = choose_search (≤-step, ≤-refl)
 
 nothing-shows-the-middle-term : (a c : ℕ) → a ≤ c
-nothing-shows-the-middle-term a c = search ≤-trans
+nothing-shows-the-middle-term a c = choose_search ≤-trans
 
 many : (P : ℕ → Type 0) (f : ℕ → ℕ → ℕ → ℕ) (a b c d e : ℕ) (s : (n : ℕ) → P (f a n n) → P n) (t : (n : ℕ) → P (f b n n) → P n)
     (u : (n : ℕ) → P (f c n n) → P n) (v : (n : ℕ) → P (f d n n) → P n) (w : (n : ℕ) → P (f e n n) → P n) → P a
@@ -620,10 +620,10 @@ many P f a b c d e s t u v w = choose_search s
 
 -- six points, each `≤` each other, none `≤ c`: every field that closes `… ≤ ?` leads on to five more
 many-ways : (a b d e f g c : ℕ) → (a ≤ b) × (a ≤ d) × (a ≤ e) × (a ≤ f) × (a ≤ g) × (b ≤ a) × (b ≤ d) × (b ≤ e) × (b ≤ f) × (b ≤ g) × (d ≤ a) × (d ≤ b) × (d ≤ e) × (d ≤ f) × (d ≤ g) × (e ≤ a) × (e ≤ b) × (e ≤ d) × (e ≤ f) × (e ≤ g) × (f ≤ a) × (f ≤ b) × (f ≤ d) × (f ≤ e) × (f ≤ g) × (g ≤ a) × (g ≤ b) × (g ≤ d) × (g ≤ e) × (g ≤ f) → a ≤ c
-many-ways a b d e f g c h = search ≤-trans
+many-ways a b d e f g c h = choose_search ≤-trans
 
 turned : (n : ℕ) → n ≤ n
-turned n = search (← ≤-refl)
+turned n = choose_search (← ≤-refl)
 
 -- the two ends convert at the start of the line of types, and the constant path is still ill typed
 over-a-line : (n : ℕ) (p : n ≡ n) (P : ℕ → Type 0) (x : P n) → (i : 𝕀) → P (p i) [ i = 0 ↦ x | i = 1 ↦ x ]
@@ -637,31 +637,31 @@ data-too m n = choose_search ≤-refl
 abbrev Fam : (n : ℕ) → n ≤ suc n → Type 0
 Fam n _ = ℕ
 
-in-a-signature : (n : ℕ) → Fam n (search (≤-step, ≤-refl))
+in-a-signature : (n : ℕ) → Fam n (choose_search (≤-step, ≤-refl))
 in-a-signature n = n
 
 data Box : Type 0 where
-  box : (n : ℕ) → Fam n (search (≤-step, ≤-refl)) → Box
+  box : (n : ℕ) → Fam n (choose_search (≤-step, ≤-refl)) → Box
 
 record Rec : Type 0 where
   size : ℕ
-  held : Fam size (search (≤-step, ≤-refl))
+  held : Fam size (choose_search (≤-step, ≤-refl))
 
 in-a-body : (n : ℕ) → n ≤ suc n
-in-a-body n = search (≤-step, ≤-refl)
+in-a-body n = choose_search (≤-step, ≤-refl)
 
 -- others compute with the body of an `abbrev`, its `where`-bound functions included: there too a note shows the term found
 abbrev in-an-abbrev : (n : ℕ) → n ≤ suc n
-in-an-abbrev n = search (≤-step, ≤-refl)
+in-an-abbrev n = choose_search (≤-step, ≤-refl)
 
 abbrev under-an-abbrev : (n : ℕ) → n ≤ suc n
 under-an-abbrev n = go
   where
     go : n ≤ suc n
-    go = search (≤-step, ≤-refl)
+    go = choose_search (≤-step, ≤-refl)
 
 -- (a call in the signature of an `abbrev` gets the note for signatures)
-abbrev an-abbrevs-signature : (n : ℕ) → Fam n (search (≤-step, ≤-refl))
+abbrev an-abbrevs-signature : (n : ℕ) → Fam n (choose_search (≤-step, ≤-refl))
 an-abbrevs-signature n = n
 
 -- the mark of a `mutual` block stands on the block
@@ -674,20 +674,20 @@ mutual
 
 abbrev mutual
   in-an-abbrev-block : E → zero ≤ suc zero
-  in-an-abbrev-block ez = search (≤-step, ≤-refl)
+  in-an-abbrev-block ez = choose_search (≤-step, ≤-refl)
   in-an-abbrev-block (es o) = its-twin o
   its-twin : O → zero ≤ suc zero
   its-twin (os e) = in-an-abbrev-block e
 
 mutual
   in-an-abstract-block : E → zero ≤ suc zero
-  in-an-abstract-block ez = search (≤-step, ≤-refl)
+  in-an-abstract-block ez = choose_search (≤-step, ≤-refl)
   in-an-abstract-block (es o) = the-other o
   the-other : O → zero ≤ suc zero
   the-other (os e) = in-an-abstract-block e
 
 by-its-full-name : (n : ℕ) → n ≤ n
-by-its-full-name n = Prim.search ≤-refl
+by-its-full-name n = Prim.choose_search ≤-refl
 "
     );
     with(&src, |c| {
@@ -702,13 +702,13 @@ by-its-full-name n = Prim.search ≤-refl
         };
         let m = refused("nothing-fits");
         assert!(
-            m.contains("A deeper search would find nothing either")
+            m.contains("A deeper choose_search would find nothing either")
                 && m.contains("No hypothesis and no lemma of the list was found to fit the goal"),
             "{m}"
         );
         let m = refused("a-premise-fails");
         assert!(
-            m.contains("A deeper search would find nothing either")
+            m.contains("A deeper choose_search would find nothing either")
                 && m.contains("a premise of each was left unproved: `≤-step`"),
             "{m}"
         );
@@ -719,7 +719,7 @@ by-its-full-name n = Prim.search ≤-refl
         );
         let m = refused("nothing-shows-the-middle-term");
         assert!(
-            m.contains("A deeper search would find nothing either")
+            m.contains("A deeper choose_search would find nothing either")
                 && m.contains("a premise of each was left unproved: `≤-trans`")
                 && m.contains("list the lemma for that premise with its arguments"),
             "{m}"
@@ -2812,7 +2812,7 @@ in-no-application : (x : ℕ) → x ≤ zero → ℕ
 in-no-application x = let c : ℕ = _ in let f : x ≤ c → ℕ = λ g. choose_search in let e : c ≡ zero = λ _. zero in f
 
 never : ℕ → ℕ
-never x = let c : ℕ = _ in let f : x ≤ c → ℕ = λ g. search in x
+never x = let c : ℕ = _ in let f : x ≤ c → ℕ = λ g. choose_search in x
 
 sketch : ℕ → ℕ
 sketch x = let c : ℕ = _ in let f : x ≤ c → ℕ = λ g. choose_search in ?
@@ -2932,7 +2932,7 @@ fn refusals_as_data() {
     use super::matter_decl::{admitted, bare, hold, hold_words};
     use serde_json::{Value, json};
     let by = |tactic: &str, code: &str, class: &str, found: Value| json!({ "code": code, "class": class, "tactic": bare(tactic), "found": found });
-    let of = |code: &str, class: &str, found: Value| by("search", code, class, found);
+    let of = |code: &str, class: &str, found: Value| by("choose_search", code, class, found);
     let entry = |written: &str, item: Value, set: Value| json!({ "written": written, "item": item, "brought_by": set });
     let named = |name: &str| entry(name, admitted(name), Value::Null);
     let lemma = |name: &str| json!({ "form": "lemma", "entry": named(name), "shown": name });
@@ -2987,19 +2987,19 @@ fn refusals_as_data() {
     };
     let rows: Vec<(String, &str, Value)> = vec![
         // every way was tried, and nothing fits
-        ("t : (m n : ℕ) → m ≤ n\nt m n = search".into(), "search", no_proof("m ≤ n", no_list.clone())),
+        ("t : (m n : ℕ) → m ≤ n\nt m n = choose_search".into(), "choose_search", no_proof("m ≤ n", no_list.clone())),
         // THE ENTRY AT FAULT: a lemma that fits, with the item that it names, its whole name and its module
-        ("t : (m n : ℕ) → suc m ≤ suc n\nt m n = search ≤-suc".into(), "search ≤-suc", no_proof("suc m ≤ suc n", json!({ "fitting": [lemma("≤-suc")] }))),
+        ("t : (m n : ℕ) → suc m ≤ suc n\nt m n = choose_search ≤-suc".into(), "choose_search ≤-suc", no_proof("suc m ≤ suc n", json!({ "fitting": [lemma("≤-suc")] }))),
         // (a constructor is told as the list writes it)
         (
-            "t : (m n : ℕ) → suc m ≤ suc n\nt m n = search s≤".into(),
-            "search s≤",
+            "t : (m n : ℕ) → suc m ≤ suc n\nt m n = choose_search s≤".into(),
+            "choose_search s≤",
             no_proof("suc m ≤ suc n", json!({ "fitting": [{ "form": "lemma", "entry": named("s≤"), "shown": null }] })),
         ),
         // (an entry that is a term names no item)
         (
-            "t : (n : ℕ) → zero ≤ suc n\nt n = search (≤-step zero)".into(),
-            "search (≤-step zero)",
+            "t : (n : ℕ) → zero ≤ suc n\nt n = choose_search (≤-step zero)".into(),
+            "choose_search (≤-step zero)",
             no_proof(
                 "0 ≤ suc n",
                 json!({ "lists_a_bare_name": false, "fitting": [{ "form": "lemma", "entry": entry("≤-step zero", Value::Null, Value::Null), "shown": "≤-step 0" }] }),
@@ -3007,8 +3007,8 @@ fn refusals_as_data() {
         ),
         // (a set's members, each with the set that brought it)
         (
-            "ruleset Order = (≤-step, ≤-suc)\nt : (m n : ℕ) → suc m ≤ suc n\nt m n = search Order".into(),
-            "search Order",
+            "ruleset Order = (≤-step, ≤-suc)\nt : (m n : ℕ) → suc m ≤ suc n\nt m n = choose_search Order".into(),
+            "choose_search Order",
             no_proof(
                 "suc m ≤ suc n",
                 json!({ "fitting": [
@@ -3019,8 +3019,8 @@ fn refusals_as_data() {
         ),
         // (an entry that the list writes itself counts as written there, though a set has brought it first)
         (
-            "ruleset Order = (≤-step, ≤-suc)\nt : (m n : ℕ) → suc m ≤ suc n\nt m n = search (Order, ≤-suc)".into(),
-            "search (Order, ≤-suc)",
+            "ruleset Order = (≤-step, ≤-suc)\nt : (m n : ℕ) → suc m ≤ suc n\nt m n = choose_search (Order, ≤-suc)".into(),
+            "choose_search (Order, ≤-suc)",
             no_proof(
                 "suc m ≤ suc n",
                 json!({ "fitting": [
@@ -3031,35 +3031,35 @@ fn refusals_as_data() {
         ),
         (
             "t : (P : ℕ → Type 0) (step : (n : ℕ) → P n → P (suc n)) → P (suc zero)\nt P step = choose_search".into(),
-            "search",
+            "choose_search",
             no_proof("P 1", with(json!({ "fitting": [{ "form": "hypothesis", "shown": "step" }] }), &no_list)),
         ),
         // the call's two bounds
         (
-            "t : (k : ℕ) → k ≤ suc (suc k)\nt k = search (≤-step, ≤-refl) depth 1".into(),
-            "search (≤-step, ≤-refl) depth 1",
+            "t : (k : ℕ) → k ≤ suc (suc k)\nt k = choose_search (≤-step, ≤-refl) depth 1".into(),
+            "choose_search (≤-step, ≤-refl) depth 1",
             within(json!({ "form": "depth" }), "k ≤ suc (suc k)", json!({ "depth": 1, "fitting": [lemma("≤-step")] })),
         ),
         (
-            "t : (k : ℕ) → k ≤ suc (suc k)\nt k = search (≤-step, ≤-refl) fits 1".into(),
-            "search (≤-step, ≤-refl) fits 1",
+            "t : (k : ℕ) → k ≤ suc (suc k)\nt k = choose_search (≤-step, ≤-refl) fits 1".into(),
+            "choose_search (≤-step, ≤-refl) fits 1",
             within(json!({ "form": "count", "a_way_takes": null }), "k ≤ suc (suc k)", json!({ "fits": 1, "fitting": [lemma("≤-step")] })),
         ),
         // (a bound of 0: nothing is run forward either)
         (
-            "t : (k : ℕ) → k ≤ k\nt k = search ≤-refl depth 0".into(),
-            "search ≤-refl depth 0",
+            "t : (k : ℕ) → k ≤ k\nt k = choose_search ≤-refl depth 0".into(),
+            "choose_search ≤-refl depth 0",
             within(json!({ "form": "depth" }), "k ≤ k", json!({ "depth": 0, "fitting": [lemma("≤-refl")], "passes": [fields(0, Value::Null), closure()] })),
         ),
         // what was tried besides
         (
-            "t : (a c : ℕ) → a ≤ c\nt a c = search ≤-trans".into(),
-            "search ≤-trans",
+            "t : (a c : ℕ) → a ≤ c\nt a c = choose_search ≤-trans".into(),
+            "choose_search ≤-trans",
             no_proof("a ≤ c", json!({ "fitting": [lemma("≤-trans")], "passes": [{ "form": "with-unknowns" }, fields(0, Value::Null), forward(), closure()] })),
         ),
         (
             format!("{WORDS}t : (x y : ℕ) → Good (λ w. p x (p y w))\nt x y = choose_search step"),
-            "search step",
+            "choose_search step",
             no_proof(
                 "Good (λ w. p x (p y w))",
                 json!({
@@ -3070,8 +3070,8 @@ fn refusals_as_data() {
         ),
         // (the count, where unknowns were kept: a way of closing a premise that holds one takes 10 of it)
         (
-            "t : (a b d e f g c : ℕ) → (a ≤ b) × (a ≤ d) × (a ≤ e) × (a ≤ f) × (a ≤ g) × (b ≤ a) × (b ≤ d) × (b ≤ e) × (b ≤ f) × (b ≤ g) × (d ≤ a) × (d ≤ b) × (d ≤ e) × (d ≤ f) × (d ≤ g) × (e ≤ a) × (e ≤ b) × (e ≤ d) × (e ≤ f) × (e ≤ g) × (f ≤ a) × (f ≤ b) × (f ≤ d) × (f ≤ e) × (f ≤ g) × (g ≤ a) × (g ≤ b) × (g ≤ d) × (g ≤ e) × (g ≤ f) → a ≤ c\nt a b d e f g c h = search ≤-trans".into(),
-            "search ≤-trans",
+            "t : (a b d e f g c : ℕ) → (a ≤ b) × (a ≤ d) × (a ≤ e) × (a ≤ f) × (a ≤ g) × (b ≤ a) × (b ≤ d) × (b ≤ e) × (b ≤ f) × (b ≤ g) × (d ≤ a) × (d ≤ b) × (d ≤ e) × (d ≤ f) × (d ≤ g) × (e ≤ a) × (e ≤ b) × (e ≤ d) × (e ≤ f) × (e ≤ g) × (f ≤ a) × (f ≤ b) × (f ≤ d) × (f ≤ e) × (f ≤ g) × (g ≤ a) × (g ≤ b) × (g ≤ d) × (g ≤ e) × (g ≤ f) → a ≤ c\nt a b d e f g c h = choose_search ≤-trans".into(),
+            "choose_search ≤-trans",
             within(
                 json!({ "form": "count", "a_way_takes": 10 }),
                 "a ≤ c",
@@ -3089,8 +3089,8 @@ fn refusals_as_data() {
             ),
         ),
         (
-            "t : (a b : ℕ) → a ≤ b → (a ≤ b) × (b ≤ a)\nt a b p = search".into(),
-            "search",
+            "t : (a b : ℕ) → a ≤ b → (a ≤ b) × (b ≤ a)\nt a b p = choose_search".into(),
+            "choose_search",
             no_proof(
                 "a ≤ b × b ≤ a",
                 with(
@@ -3111,7 +3111,7 @@ fn refusals_as_data() {
         // What a field that stands after one left unproved wanted is told.
         (
             "axiom Q : Type 0\naxiom Q2 : ℕ → Type 0\naxiom cnd2 : ℕ → ℕ\naxiom cnd2-is : (a : ℕ) → Q2 a → cnd2 a ≡ zero\n\nrecord R (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : cnd2 a ≤ zero\n\nt : (a : ℕ) → R a\nt a = choose_search (cnd2-is, ≤-refl)".into(),
-            "search (cnd2-is, ≤-refl)",
+            "choose_search (cnd2-is, ≤-refl)",
             no_proof(
                 "R a",
                 json!({
@@ -3131,13 +3131,13 @@ fn refusals_as_data() {
             ),
         ),
         (
-            "t : (a b c : ℕ) → (a ≤ b) × ((n : ℕ) → n ≤ c) → c ≤ a\nt a b c h = search".into(),
-            "search",
+            "t : (a b c : ℕ) → (a ≤ b) × ((n : ℕ) → n ≤ c) → c ≤ a\nt a b c h = choose_search".into(),
+            "choose_search",
             no_proof("c ≤ a", with(json!({ "passes": [fields(2, json!("h.1")), forward(), closure()] }), &no_list)),
         ),
         (
-            "t : (a b : ℕ) → a ≤ b → b ≤ a\nt a b h = search ≤-step".into(),
-            "search ≤-step",
+            "t : (a b : ℕ) → a ≤ b → b ≤ a\nt a b h = choose_search ≤-step".into(),
+            "choose_search ≤-step",
             within(
                 json!({ "form": "depth" }),
                 "b ≤ a",
@@ -3149,8 +3149,8 @@ fn refusals_as_data() {
             ),
         ),
         (
-            "t : (a b c : ℕ) → a ≡ b → a ≡ c\nt a b c p = search".into(),
-            "search",
+            "t : (a b c : ℕ) → a ≡ b → a ≡ c\nt a b c p = choose_search".into(),
+            "choose_search",
             no_proof(
                 "a ≡ c",
                 with(
@@ -3165,8 +3165,8 @@ fn refusals_as_data() {
             ),
         ),
         (
-            "t : (a b : ℕ) → a ≡ b → suc a ≤ zero\nt a b p = search p".into(),
-            "search p",
+            "t : (a b : ℕ) → a ≡ b → suc a ≤ zero\nt a b p = choose_search p".into(),
+            "choose_search p",
             no_proof(
                 "suc a ≤ 0",
                 json!({
@@ -3185,8 +3185,8 @@ fn refusals_as_data() {
         ),
         // (an equation that fits a part of the goal, and the premise for want of which it was not applied)
         (
-            "axiom cond : (a : ℕ) → a ≤ zero → suc a ≡ zero\nt : (a : ℕ) → suc a ≤ zero\nt a = search cond".into(),
-            "search cond",
+            "axiom cond : (a : ℕ) → a ≤ zero → suc a ≡ zero\nt : (a : ℕ) → suc a ≤ zero\nt a = choose_search cond".into(),
+            "choose_search cond",
             no_proof(
                 "suc a ≤ 0",
                 json!({ "passes": [
@@ -3202,8 +3202,8 @@ fn refusals_as_data() {
         ),
         // a hypothesis ends in an empty type, and nothing proves its premise: the search for a proof of that type is listed, last, and no word says so
         (
-            "t : (m n : ℕ) → (m ≤ n → ⊥) → n ≤ m\nt m n never = search".into(),
-            "search",
+            "t : (m n : ℕ) → (m ≤ n → ⊥) → n ≤ m\nt m n never = choose_search".into(),
+            "choose_search",
             no_proof(
                 "n ≤ m",
                 with(json!({ "passes": [fields(0, Value::Null), forward(), closure(), found_nothing("an-empty-type")] }), &no_list),
@@ -3211,19 +3211,19 @@ fn refusals_as_data() {
         ),
         // the refusals of one entry, each at the entry
         (
-            "t : (k : ℕ) → k ≤ k\nt k = search (← ≤-refl)".into(),
+            "t : (k : ℕ) → k ≤ k\nt k = choose_search (← ≤-refl)".into(),
             "≤-refl",
             of("search-mark-on-what-ends-in-no-path", "entry-unusable", json!({ "entry": entry("← ≤-refl", admitted("≤-refl"), Value::Null) })),
         ),
         (
-            "t : (k : ℕ) → k ≤ k → k ≤ k\nt k h = search (← h)".into(),
+            "t : (k : ℕ) → k ≤ k → k ≤ k\nt k h = choose_search (← h)".into(),
             "h",
             of("search-mark-on-what-ends-in-no-path", "entry-unusable", json!({ "entry": entry("← h", Value::Null, Value::Null) })),
         ),
         // the goal is open: the elaborator's refusal is held, whole. (That place of the elaborator's is not converted, so what is held has no matter yet.)
         (
             "any : {A : Type 0} → A → ℕ\nany x = zero\nt : ℕ\nt = any (choose_search ≤-refl)".into(),
-            "search ≤-refl",
+            "choose_search ≤-refl",
             of("search-goal-is-not-determined", "not-determined-yet", json!({ "refusal": { "kind": "CannotInfer", "matter": "…" } })),
         ),
     ];
@@ -3238,27 +3238,27 @@ fn refusals_as_data() {
     hold_words(
         &rows,
         &[
-            "`search`: no proof of `m ≤ n` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands",
-            "`search`: no proof of `suc m ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-suc`",
-            "`search`: no proof of `suc m ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `s≤`",
-            "`search`: no proof of `0 ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-step 0`",
-            "`search`: no proof of `suc m ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-step`, `≤-suc`",
-            "`search`: no proof of `suc m ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-step`, `≤-suc`",
-            "`search`: no proof of `P 1` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `step`",
+            "`search`: no proof of `m ≤ n` was found. A deeper choose_search would find nothing either. No hypothesis fits the goal as it stands",
+            "`search`: no proof of `suc m ≤ suc n` was found. A deeper choose_search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-suc`",
+            "`search`: no proof of `suc m ≤ suc n` was found. A deeper choose_search would find nothing either. These fit the goal, but a premise of each was left unproved: `s≤`",
+            "`search`: no proof of `0 ≤ suc n` was found. A deeper choose_search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-step 0`",
+            "`search`: no proof of `suc m ≤ suc n` was found. A deeper choose_search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-step`, `≤-suc`",
+            "`search`: no proof of `suc m ≤ suc n` was found. A deeper choose_search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-step`, `≤-suc`",
+            "`search`: no proof of `P 1` was found. A deeper choose_search would find nothing either. These fit the goal, but a premise of each was left unproved: `step`",
             "`search`: no proof of `k ≤ suc (suc k)` was found. It stopped 1 lemma deep, with lemmas still to try (`depth n` at the end of the call sets that bound). These fit the goal, but a premise of each was left unproved: `≤-step`",
             "`search`: no proof of `k ≤ suc (suc k)` was found. It stopped after 1 lemma had fitted (`fits n` at the end of the call sets that bound). These fit the goal, but a premise of each was left unproved: `≤-step`",
             "`search`: no proof of `k ≤ k` was found. It stopped 0 lemmas deep, with lemmas still to try (`depth n` at the end of the call sets that bound). These fit the goal, and were not applied: `≤-refl`",
-            "`search`: no proof of `a ≤ c` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-trans`. An argument that a lemma's conclusion does not show, such as the middle term of a transitivity, is taken only from a hypothesis or a listed term that proves a premise: list the lemma for that premise with its arguments",
-            "`search`: no proof of `Good (λ w. p x (p y w))` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `step`",
+            "`search`: no proof of `a ≤ c` was found. A deeper choose_search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-trans`. An argument that a lemma's conclusion does not show, such as the middle term of a transitivity, is taken only from a hypothesis or a listed term that proves a premise: list the lemma for that premise with its arguments",
+            "`search`: no proof of `Good (λ w. p x (p y w))` was found. A deeper choose_search would find nothing either. These fit the goal, but a premise of each was left unproved: `step`",
             "`search`: no proof of `a ≤ c` was found. It stopped when its count of 1000 was spent: each lemma that fits takes 1, and each hypothesis, listed term or field that is taken to close a premise which holds an argument that the goal does not show takes 10 (`fits n` at the end of the call sets that count). These fit the goal, but a premise of each was left unproved: `≤-trans`",
-            "`search`: no proof of `a ≤ b × b ≤ a` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `record { … }`. Of the goal's own fields, no proof was found of `.1`. Searched for by itself, the first part that is left is `.1`, `b ≤ a`",
-            "`search`: no proof of `R a` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `record { … }`. Of the goal's own fields, no proof was found of `.f0`, `.f1`. `cnd2-is` fits a part of `cnd2 a ≤ 0`, which the search came to, and was not applied there: no proof was found of its premise `Q2 a`. Searched for by itself, the first part that is left is `.f0`, `Q`",
-            "`search`: no proof of `c ≤ a` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands. A field that is a function, such as `h.1`, is a lemma only where it is listed",
+            "`search`: no proof of `a ≤ b × b ≤ a` was found. A deeper choose_search would find nothing either. These fit the goal, but a premise of each was left unproved: `record { … }`. Of the goal's own fields, no proof was found of `.1`. Searched for by itself, the first part that is left is `.1`, `b ≤ a`",
+            "`search`: no proof of `R a` was found. A deeper choose_search would find nothing either. These fit the goal, but a premise of each was left unproved: `record { … }`. Of the goal's own fields, no proof was found of `.f0`, `.f1`. `cnd2-is` fits a part of `cnd2 a ≤ 0`, which the choose_search came to, and was not applied there: no proof was found of its premise `Q2 a`. Searched for by itself, the first part that is left is `.f0`, `Q`",
+            "`search`: no proof of `c ≤ a` was found. A deeper choose_search would find nothing either. No hypothesis fits the goal as it stands. A field that is a function, such as `h.1`, is a lemma only where it is listed",
             "`search`: no proof of `b ≤ a` was found. It stopped 5 lemmas deep, with lemmas still to try (`depth n` at the end of the call sets that bound). No hypothesis and no lemma of the list was found to fit the goal as it stands. These lemmas end in the goal's relation, but no arguments were found that make them prove it. If you meant one, give it its arguments in the list: `≤-step`",
-            "`search`: no proof of `a ≡ c` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands. Congruence closure does not join the two sides: `cc` in place of `search` goes further, and says which equations it took",
-            "`search`: no proof of `suc a ≤ 0` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `rewriting by the list's equations`. Rewritten, the goal is `suc b ≤ 0`",
-            "`search`: no proof of `suc a ≤ 0` was found. A deeper search would find nothing either. No hypothesis and no lemma of the list was found to fit the goal as it stands. `cond` fits a part of the goal, and was not applied there: no proof was found of its premise `a ≤ 0`",
-            "`search`: no proof of `n ≤ m` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands",
+            "`search`: no proof of `a ≡ c` was found. A deeper choose_search would find nothing either. No hypothesis fits the goal as it stands. Congruence closure does not join the two sides: `cc` in place of `search` goes further, and says which equations it took",
+            "`search`: no proof of `suc a ≤ 0` was found. A deeper choose_search would find nothing either. These fit the goal, but a premise of each was left unproved: `rewriting by the list's equations`. Rewritten, the goal is `suc b ≤ 0`",
+            "`search`: no proof of `suc a ≤ 0` was found. A deeper choose_search would find nothing either. No hypothesis and no lemma of the list was found to fit the goal as it stands. `cond` fits a part of the goal, and was not applied there: no proof was found of its premise `a ≤ 0`",
+            "`search`: no proof of `n ≤ m` was found. A deeper choose_search would find nothing either. No hypothesis fits the goal as it stands",
             "`←` turns an equation round, and the type of this entry ends in no path `a ≡ b`. `search` applies a lemma as it is stated; the mark counts only where it rewrites a goal by the list's equations",
             "`←` turns an equation round, and the type of this entry ends in no path `a ≡ b`. `search` applies a lemma as it is stated; the mark counts only where it rewrites a goal by the list's equations",
             "`search`: the goal is not yet determined — it mentions ?0 (the implicit argument {A} of `any`). `search` needs the goal fully determined before it looks for a proof",
@@ -3728,7 +3728,7 @@ dear : (x : ℕ × Dear ({dear})) → ℕ × Dear ({dear})\ndear x = choose_sear
 
 unfoldable larger : (A : Type 0) → A → A → A\nlarger A a b = choose_search
 
-abbrev a-path : (n : ℕ) → n ≡ n\na-path n = search
+abbrev a-path : (n : ℕ) → n ≡ n\na-path n = choose_search
 
 dup : {{A : Type 0}} → A → A × A\ndup a = (a, a)
 

@@ -51,7 +51,7 @@ fn premises_are_asked_only_of_the_lemmas_that_a_goal_may_fit() {
         "it : (a b : ℕ) → Lt a b → Le a b\nit a b p",
         "it : (a b : ℕ) → Lt a b → AtMost a b\nit a b p",
     ] {
-        let (status, steps) = asked(&format!("{dear}{it} = search {all}"));
+        let (status, steps) = asked(&format!("{dear}{it} = choose_search {all}"));
         assert_eq!(status, Status::Admitted, "{it}");
         assert!(steps < 20_000, "{it}: {steps} steps");
     }

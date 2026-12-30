@@ -140,10 +140,10 @@ fn a_context_that_shares_is_handed_over_as_a_graph() {
         format!("P u{k} × ((x{k} : P u{k}) → let u{next} : ℕ = two u{k} u{k} in ")
     };
     let levels: String = (0..40).map(level).collect();
-    let calls: String = (0..40).map(|k| format!("(search ok, λ x{k}. ")).collect();
+    let calls: String = (0..40).map(|k| format!("(choose_search ok, λ x{k}. ")).collect();
     let close = ")".repeat(40);
     let text = format!(
-        "two : ℕ → ℕ → ℕ\ntwo a b = a\n\nt : (u0 : ℕ) → {levels}P u40{close}\nt u = {calls}search ok{close}\n"
+        "two : ℕ → ℕ → ℕ\ntwo a b = a\n\nt : (u0 : ℕ) → {levels}P u40{close}\nt u = {calls}choose_search ok{close}\n"
     );
     let c = under(50_000_000, &text);
     let d = the_last(&c);
@@ -485,7 +485,7 @@ fn a_large_context_costs_each_call_its_size() {
     let text = format!(
         "two : ℕ → ℕ → ℕ\ntwo a b = a\n\nt : (x : ℕ) → {hypotheses}{}P x\nt x {names}= ({}ok)\n",
         "P x × ".repeat(60),
-        "search ok, ".repeat(60)
+        "choose_search ok, ".repeat(60)
     );
     let c = under(50_000_000, &text);
     let d = the_last(&c);
@@ -500,7 +500,7 @@ fn a_call_passes_whatever_the_calls_before_it_have_cost() {
     let step = |k: u32| {
         let value = wide(40).replace('u', &format!("u{k}"));
         format!(
-            "let u{} : ℕ = {value} in let p{k} : P x = search ok in ",
+            "let u{} : ℕ = {value} in let p{k} : P x = choose_search ok in ",
             k + 1
         )
     };
@@ -508,7 +508,7 @@ fn a_call_passes_whatever_the_calls_before_it_have_cost() {
     let paid = format!(
         "let u1 : ℕ = {} in {}",
         wide(8_000).replace('u', "u0"),
-        "let p : P x = search ok in ".repeat(60)
+        "let p : P x = choose_search ok in ".repeat(60)
     );
     for before in [booked, paid] {
         let text = format!(
@@ -529,7 +529,7 @@ fn a_call_that_may_wait_is_not_handed_over_after_all() {
         t : (u x : ℕ) (f : ℕ → ℕ) → Eq u x → ((n : ℕ) → Eq (f n) n) → P x\nt u x f e l = let w : ℕ = {}u{} in {}{}ok\n",
         "(two x ".repeat(8_000),
         ")".repeat(8_000),
-        "let p : P x = search ok in ".repeat(60),
+        "let p : P x = choose_search ok in ".repeat(60),
         "let q : Eq (two (f u) x) (two x x) = at (λ z. simp (z, l)) e in ".repeat(20)
     );
     let c = under(3_250_000, &text);
@@ -544,7 +544,7 @@ fn what_a_declaration_pays_for_handing_over_is_bounded() {
         "(two x ".repeat(8_000),
         ")".repeat(8_000),
         "P x × ".repeat(200),
-        "search ok, ".repeat(200)
+        "choose_search ok, ".repeat(200)
     );
     let c = under(1_500_000, &text);
     assert_eq!(the_last(&c).status, Status::Admitted);
@@ -595,7 +595,7 @@ fn a_call_may_list_a_recursive_call_under_a_binder() {
 #[test]
 fn the_check_takes_the_term_that_a_call_gave() {
     let before = "abbrev Far : ℕ → Type 0\nFar zero = ℕ\nFar (suc n) = Far n\n\nlemma : P zero\nlemma = ok\n\nsame : Path ℕ zero zero\nsame = λ i. zero\n\n";
-    let call = "first_of (search fits 50, search lemma)";
+    let call = "first_of (choose_search fits 50, choose_search lemma)";
     let listed = "(let k : P zero = elim big [ zero ↦ lemma | suc _ ↦ lemma ] in k)";
     let open = format!(
         "let y : P _ = ok in let x : P zero = {call} in let e : Id (P zero) y y = refl in x"

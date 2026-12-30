@@ -166,8 +166,8 @@ fn they_work_as_a_plugins_tactics() {
     ] {
         assert_eq!(said(&format!("t : {GOAL}\nt f k = {call}\n")), "", "{call}");
     }
-    assert_eq!(said("t : ℕ → ℕ\nt n = search'\n"), "");
-    assert_eq!(said("t : ℕ → ℕ\nt n = first_of' (rw' zero, search')\n"), "");
+    assert_eq!(said("t : ℕ → ℕ\nt n = choose_search'\n"), "");
+    assert_eq!(said("t : ℕ → ℕ\nt n = first_of' (rw' zero, choose_search')\n"), "");
     assert_eq!(
         said("t : (P : ℕ → Type 0) (k : ℕ) → P (k + zero) → P k\nt P k h = rw' +-zero at h\n"),
         ""

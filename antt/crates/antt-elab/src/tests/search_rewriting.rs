@@ -213,7 +213,7 @@ fn an_equation_over_a_record_of_laws_is_listed_applied() {
 /// `←` turns an entry round for the rewriting, and for nothing else.
 #[test]
 fn a_marked_entry_rewrites_from_right_to_left() {
-    let goal = "it : (Q : ℕ → Type 0) (a : ℕ) → Q (ping a) → Q (pong a)\nit Q a h = search";
+    let goal = "it : (Q : ℕ → Type 0) (a : ℕ) → Q (ping a) → Q (pong a)\nit Q a h = choose_search";
     assert_eq!(verdict(&format!("{goal} (← ping-pong)")), ADMITTED);
     assert_eq!(verdict(&format!("{goal} ping-pong")), NO_PROOF);
     // (so in a set)
@@ -223,12 +223,12 @@ fn a_marked_entry_rewrites_from_right_to_left() {
     );
     // (as a lemma it is applied as it is stated)
     assert_eq!(
-        verdict("it : (a : ℕ) → ping a ≡ pong a\nit a = search (← ping-pong)"),
+        verdict("it : (a : ℕ) → ping a ≡ pong a\nit a = choose_search (← ping-pong)"),
         ADMITTED
     );
     // (an entry that ends in no path cannot be turned)
     assert_eq!(
-        verdict("it : (a : ℕ) → Le a a\nit a = search (← le-refl)"),
+        verdict("it : (a : ℕ) → Le a a\nit a = choose_search (← le-refl)"),
         (Status::Rejected, Some(EK::RewriteNeedsPath))
     );
 }
@@ -444,7 +444,7 @@ fn rewritings_that_would_never_end_are_each_told_once() {
                 it : (a : ℕ) → Q a\nit a = choose_search (by-1, by-2, by-3, ping-pong, pong-ping, grow-more, le-refl)";
     let said = refusal(text);
     let from = said
-        .find(". In the search that rewrites")
+        .find(". In the choose_search that rewrites")
         .unwrap_or(said.len());
     let to = said.find("; what is tried: ").unwrap_or(said.len());
     let (at, matter) =
@@ -454,8 +454,8 @@ fn rewritings_that_would_never_end_are_each_told_once() {
     assert_eq!(
         (&said[from..to], at.as_str(), stops.len()),
         (
-            ". In the search that rewrites, a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `simp` came back to a goal that it had already rewritten: `ping-pong`, `pong-ping` undo one another, so it would apply them for ever. Take one of them out of the list. In the search that rewrites, a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `grow-more` fits its own result again, whatever its arguments are: what it rewrites a term to holds an instance of the side that it rewrites. `simp` has applied it to its own result 8 rounds in a row, and stops here by a rule of thumb, without proof that `grow-more` would be applied for ever. Take `grow-more` out of the list; if the proof needs it, apply it by hand",
-            "search (by-1, by-2, by-3, ping-pong, pong-ping, grow-more, le-refl)",
+            ". In the choose_search that rewrites, a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `simp` came back to a goal that it had already rewritten: `ping-pong`, `pong-ping` undo one another, so it would apply them for ever. Take one of them out of the list. In the choose_search that rewrites, a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `grow-more` fits its own result again, whatever its arguments are: what it rewrites a term to holds an instance of the side that it rewrites. `simp` has applied it to its own result 8 rounds in a row, and stops here by a rule of thumb, without proof that `grow-more` would be applied for ever. Take `grow-more` out of the list; if the proof needs it, apply it by hand",
+            "choose_search (by-1, by-2, by-3, ping-pong, pong-ping, grow-more, le-refl)",
             2
         ),
         "{}",
@@ -482,7 +482,7 @@ fn a_rewriting_that_would_never_end_is_noted_where_a_proof_is_found() {
     assert_eq!(
         notes,
         [(
-            "search (by-le, by-wz, le-refl, ping-pong, pong-ping, wz-is)",
+            "choose_search (by-le, by-wz, le-refl, ping-pong, pong-ping, wz-is)",
             "`search`: a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `simp` came back to a goal that it had already rewritten: `ping-pong`, `pong-ping` undo one another, so it would apply them for ever. Take one of them out of the list"
         )]
     );
@@ -651,7 +651,7 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
                 axiom F : ℕ → Type 0\naxiom over : (p : F zero ≡ F (suc zero)) (u : F zero) (v : F (suc zero)) → (i : 𝕀) → p i [ i = 0 ↦ u | i = 1 ↦ v ]\n\
                 axiom f : ℕ → ℕ\naxiom hidden : (a b : ℕ) → Le (f b) b → f a ≡ f (f b)\n\n";
     let d = report(&format!(
-        "{more}it : (a : ℕ) → Le (ping a) zero\nit a = search (inj, over, hidden, ping-pong)"
+        "{more}it : (a : ℕ) → Le (ping a) zero\nit a = choose_search (inj, over, hidden, ping-pong)"
     ));
     assert_eq!(d.status, Status::Rejected);
     let notes: Vec<&str> = d.notes.iter().map(|(_, note)| note.as_str()).collect();
@@ -675,7 +675,7 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
     // (an argument that stands only under a binder is found in the call's second attempt; the note of the first stands if that finds no proof)
     let beneath = "axiom F : (ℕ → ℕ) → ℕ\naxiom gg : ℕ → ℕ → ℕ\naxiom F-is : (n : ℕ) → F (λ w. gg n w) ≡ n\n\n";
     let d = report(&format!(
-        "{beneath}it : (a : ℕ) → Le (F (λ w. gg a w)) (suc a)\nit a = search (F-is, le-refl)"
+        "{beneath}it : (a : ℕ) → Le (F (λ w. gg a w)) (suc a)\nit a = choose_search (F-is, le-refl)"
     ));
     assert_eq!(d.status, Status::Rejected);
     assert!(
@@ -687,12 +687,12 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
     );
     assert_eq!(
         verdict(&format!(
-            "{beneath}it : (a : ℕ) → Le (F (λ w. gg a w)) a\nit a = search (F-is, le-refl)"
+            "{beneath}it : (a : ℕ) → Le (F (λ w. gg a w)) a\nit a = choose_search (F-is, le-refl)"
         )),
         ADMITTED
     );
     // (a call that the last search proves is told only of an entry that is marked)
-    let proved = "it : (Q : ℕ → Type 0) (a : ℕ) → Q (pong a) → Q (ping a)\nit Q a h = search";
+    let proved = "it : (Q : ℕ → Type 0) (a : ℕ) → Q (pong a) → Q (ping a)\nit Q a h = choose_search";
     let d = report(&format!("{more}{proved} (inj, ping-pong)"));
     assert_eq!(d.status, Status::Admitted);
     assert!(
@@ -711,17 +711,17 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
     for (set, call, status) in [
         (
             "(inj, ping-pong)",
-            "it : (a : ℕ) → Le (ping a) zero\nit a = search S",
+            "it : (a : ℕ) → Le (ping a) zero\nit a = choose_search S",
             Status::Rejected,
         ),
         (
             "(inj, ping-pong)",
-            "it : (a : ℕ) → Le (ping a) zero\nit a = search (S, le-refl)",
+            "it : (a : ℕ) → Le (ping a) zero\nit a = choose_search (S, le-refl)",
             Status::Rejected,
         ),
         (
             "(← inj, ping-pong)",
-            "it : (a : ℕ) → Le (ping a) zero\nit a = search S",
+            "it : (a : ℕ) → Le (ping a) zero\nit a = choose_search S",
             Status::Rejected,
         ),
         (
@@ -746,7 +746,7 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
         ("(S, hidden)", "`hidden`", "`inj`"),
     ] {
         let d = report(&format!(
-            "{more}ruleset S = (inj, hidden, ping-pong)\n\nit : (a : ℕ) → Le (ping a) zero\nit a = search {list}"
+            "{more}ruleset S = (inj, hidden, ping-pong)\n\nit : (a : ℕ) → Le (ping a) zero\nit a = choose_search {list}"
         ));
         let told: Vec<&str> = (d.notes.iter())
             .map(|(_, note)| note.as_str())
@@ -761,7 +761,7 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
     }
     // (a call that an earlier search proves has not asked)
     let d = report(&format!(
-        "{more}it : (a : ℕ) → ping a ≡ pong a\nit a = search (inj, ping-pong)"
+        "{more}it : (a : ℕ) → ping a ≡ pong a\nit a = choose_search (inj, ping-pong)"
     ));
     assert_eq!(d.status, Status::Admitted);
     assert!(
@@ -1040,17 +1040,17 @@ it : (m a b : ℕ) (g : ℕ → ℕ → ℕ) (l k : Ls) (P : Ls → Type 0) → 
     for (goal, proof, status) in [
         (
             "a ≡ b → map (g a) (app (cons m l) k) ≡ app (map (g b) (cons m l)) (map (g a) k)",
-            "e = search (map-app, e)",
+            "e = choose_search (map-app, e)",
             Status::Admitted,
         ),
         (
             "a ≡ b → map (λ x. suc (g x a)) (app (cons m l) k) ≡ app (map (λ x. suc (g x b)) (cons m l)) (map (λ x. suc (g x a)) k)",
-            "e = search (map-app, e)",
+            "e = choose_search (map-app, e)",
             Status::Admitted,
         ),
         (
             "g a m ≡ m → ((f : ℕ → ℕ) (u : Ls) → P (cons m (map f u))) → P (map (g a) (cons m l))",
-            "d q = simp d (search only q)",
+            "d q = simp d (choose_search only q)",
             Status::Admitted,
         ),
         (
@@ -1060,7 +1060,7 @@ it : (m a b : ℕ) (g : ℕ → ℕ → ℕ) (l k : Ls) (P : Ls → Type 0) → 
         ),
         (
             "a ≡ b → map (g a) (app (cons m l) k) ≡ app (map (g b) (cons m l)) (map (g m) k)",
-            "e = search (map-app, e)",
+            "e = choose_search (map-app, e)",
             Status::Rejected,
         ),
     ] {

@@ -119,7 +119,7 @@ const NOT_FOUND: Result<(), (Kind, Place)> = Err((Kind::NoProofFound, HERE));
 
 #[test]
 fn assumption_takes_a_hypothesis_and_applies_none() {
-    let body = || lam("A B f a", call("assumption", false, None));
+    let body = || lam("A B f a", call("choose_assumption", false, None));
     assert_eq!(define(&mut world(), "t", &toward(N("A")), body()), Ok(()));
     assert_eq!(
         define(&mut world(), "t", &toward(N("B")), body()),
@@ -130,13 +130,13 @@ fn assumption_takes_a_hypothesis_and_applies_none() {
 #[test]
 fn assumption_goes_under_the_binders_of_its_goal() {
     let goal = pi([("", N("B")), ("", N("A"))], N("B"));
-    let body = lam("A B f a", call("assumption", true, None));
+    let body = lam("A B f a", call("choose_assumption", true, None));
     assert_eq!(define(&mut world(), "t", &toward(goal), body), Ok(()));
 }
 
 #[test]
 fn only_puts_the_hypotheses_out_of_reach_but_for_those_listed() {
-    let body = |list| lam("A B f a", call("assumption", true, list));
+    let body = |list| lam("A B f a", call("choose_assumption", true, list));
     let goal = toward(N("A"));
     assert_eq!(define(&mut world(), "t", &goal, body(None)), NOT_FOUND);
     assert_eq!(define(&mut world(), "t", &goal, body(Some(N("a")))), Ok(()));
@@ -144,7 +144,7 @@ fn only_puts_the_hypotheses_out_of_reach_but_for_those_listed() {
 
 #[test]
 fn search_applies_hypotheses_and_opens_no_abstract_definition() {
-    let body = lam("A B f a", call("search", false, None));
+    let body = lam("A B f a", call("choose_search", false, None));
     assert_eq!(define(&mut world(), "t", &toward(N("B")), body), Ok(()));
 
     let mut w = world();
@@ -154,9 +154,9 @@ fn search_applies_hypotheses_and_opens_no_abstract_definition() {
     let boxes = pi([("A", Type), ("", N("A"))], app("Boxed", [N("A")]));
     let goal = toward(app("Boxed", [N("B")]));
     let ty = pi([("box", boxes)], goal.clone());
-    let body = lam("box A B f a", call("search", false, None));
+    let body = lam("box A B f a", call("choose_search", false, None));
     assert_eq!(define(&mut w, "by_box", &ty, body), Ok(()));
-    let body = lam("A B f a", call("search", false, None));
+    let body = lam("A B f a", call("choose_search", false, None));
     assert_eq!(define(&mut w, "no_box", &goal, body), NOT_FOUND);
 }
 

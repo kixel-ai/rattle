@@ -3070,7 +3070,7 @@ fn a_librarys_own_numbers_are_read_through_its_lemmas() {
         ("x", "(x : Z) → Fits (back x)"),
     ];
     let mut text = format!("from std.Logic use ◌⊎◌\n\n{INTEGERS}");
-    for (by, tactic) in [("o", "omega"), ("s", "search")] {
+    for (by, tactic) in [("o", "omega"), ("s", "choose_search")] {
         for (k, (names, goal)) in proved.iter().chain(&refused).enumerate() {
             text += &format!("{by}{k} : {goal}\n{by}{k} {names} = {tactic} ints\n\n");
         }
@@ -3262,7 +3262,7 @@ fn functions_at_hand_are_taken_as_lemmas() {
     let mut text = "axiom Done : Type 0\naxiom Never : Type 0\naxiom never : Never → ⊥\n\n\
         record Held (a : ℕ) : Type 0 where\n  done : Done\n  n : ℕ\n\n"
         .to_string();
-    for (by, tactic) in [("o", "omega"), ("s", "search")] {
+    for (by, tactic) in [("o", "omega"), ("s", "choose_search")] {
         for (k, (names, goal)) in proved.iter().chain(&refused).enumerate() {
             text += &format!("{by}{k} : {goal}\n{by}{k} {names} = {tactic} (arith, never)\n\n");
         }
@@ -3511,7 +3511,7 @@ Needs f n (suc k) s = (at s + 16 ≤ room n s) × Needs f n k (record {{ p = s.p
 it : (f : ℕ → ℕ → ℕ) (n a b : ℕ) → a + b + 23 ≤ n → Needs f n 30 (record {{ p = a + b; x = a; y = b }})\nit f n a b h = {proof}\n"
         )
     };
-    for (tag, proof) in [("run", "omega arith"), ("run-searched", "search arith")] {
+    for (tag, proof) in [("run", "omega arith"), ("run-searched", "choose_search arith")] {
         let steps = steps_of_it(tag, &text(proof));
         assert!(steps < 60_000, "{proof}: {steps} steps");
     }

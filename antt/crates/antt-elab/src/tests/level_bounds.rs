@@ -51,7 +51,7 @@ fn a_use_finds_the_level_from_the_bound_up() {
             ("Id (F {ℓ, _} P) (F P)", "same"),
             ("Path (#) (F (F P)) P", "rw F_id (F_id P)"),
             ("Path (#) (F (F P)) P", "simp F_id"),
-            ("Path (#) (F P) P", "search F_id"),
+            ("Path (#) (F P) P", "choose_search F_id"),
         ] {
             let t = over(levels, at, result, body);
             assert_eq!(t.status, Status::Admitted, "{at} {body}: {:?}", t.errors);

@@ -3739,7 +3739,7 @@ fn a_type_that_only_a_reader_wants_does_not_meet_the_runs_limit() {
             "{name} : {ty}\n{name} m r = one\n  where\n    one : N\n    one = {body}\n    open r use v\n"
         )
     };
-    let text = one("written", "z") + &one("called", "search only z");
+    let text = one("written", "z") + &one("called", "choose_search only z");
     for editor in [false, true] {
         let all = statuses_for_a_reader(text.clone(), (editor, 20_000), None);
         assert!(

@@ -68,13 +68,13 @@ record Further : Type 1 where
   around : Around
 ";
     for (goal, proof) in [
-        ("Around → (b : Big) × P zero", "c = assumption"),
-        ("Around → P (suc zero)", "= assumption"),
-        ("Further → P (suc zero) × ℕ", "c = assumption"),
-        ("Around → P (suc zero)", "c = first_of (assumption, hlevel)"),
+        ("Around → (b : Big) × P zero", "c = choose_assumption"),
+        ("Around → P (suc zero)", "= choose_assumption"),
+        ("Further → P (suc zero) × ℕ", "c = choose_assumption"),
+        ("Around → P (suc zero)", "c = first_of (choose_assumption, hlevel)"),
         (
             "(c : Around) → (n : ℕ) × Path ℕ n c.m",
-            "c = (assumption, λ _. c.m)",
+            "c = (choose_assumption, λ _. c.m)",
         ),
     ] {
         assert_eq!(told_after(before, goal, proof).0, "", "{goal}");
@@ -82,11 +82,11 @@ record Further : Type 1 where
     let (said, _) = told_after(
         before,
         "Holds → Around → P zero × P zero",
-        "h c = assumption",
+        "h c = choose_assumption",
     );
     assert_eq!(said, "");
-    for call in ["assumption", "search (first (assumption) zero)"] {
-        let proof = format!("c = (first_of ({call}, search zero), λ _. c.around.m)");
+    for call in ["choose_assumption", "choose_search (first (choose_assumption) zero)"] {
+        let proof = format!("c = (first_of ({call}, choose_search zero), λ _. c.around.m)");
         let goal = "(c : Further) → (n : ℕ) × Path ℕ n c.around.m";
         assert_eq!(told_after(before, goal, &proof).0, "", "{call}");
     }
@@ -99,14 +99,14 @@ record Further : Type 1 where
         })
         .collect();
     let twice = format!("{before}\nabbrev D0 : Type 1\nD0 = Facts\n\n{twice}");
-    let (said, steps) = told_after(&twice, "D30 → P (suc (suc zero))", "c = assumption");
+    let (said, steps) = told_after(&twice, "D30 → P (suc (suc zero))", "c = choose_assumption");
     assert!(
         said.contains("here not `c.") && steps < 20_000,
         "{said} {steps}"
     );
-    let (said, _) = told_after(before, "(Around → P (suc zero)) × P zero", "= assumption");
+    let (said, _) = told_after(before, "(Around → P (suc zero)) × P zero", "= choose_assumption");
     assert!(said.contains("`P 0`"), "{said}");
-    let (said, _) = told_after(before, "Holds → P zero", "h = assumption");
+    let (said, _) = told_after(before, "Holds → P zero", "h = choose_assumption");
     assert!(said.contains("here not `h.big`"), "{said}");
 }
 
@@ -115,7 +115,7 @@ fn the_part_that_is_left_is_told_computed() {
     let (said, _) = told_after(
         "",
         "(n : ℕ) → P n → P n × P (twice (suc n))",
-        "n p = assumption",
+        "n p = choose_assumption",
     );
     assert!(
         said.contains("computed, `P (twice (suc n))` reads `P (suc (suc (twice n)))`"),
@@ -131,7 +131,7 @@ fn a_goal_is_not_read_back_where_nothing_is_open() {
     let steps = |by: &str| told_after(run, goal, &format!("f x y p = ({by}, tt)"));
     let (said, by_hand) = steps("p");
     assert_eq!(said, "");
-    for by in ["search", "assumption"] {
+    for by in ["choose_search", "choose_assumption"] {
         let (said, steps) = steps(by);
         assert!(
             said.is_empty() && steps < by_hand + 2_000,
@@ -145,7 +145,7 @@ fn a_goal_is_not_read_back_where_nothing_is_open() {
 fn nested_pairs_cost_in_proportion() {
     let many = "abbrev Many : ℕ → Type 0\nMany zero = P zero\nMany (suc k) = P zero × Many k\n";
     let steps = |n| {
-        let (said, steps) = told_after(many, &format!("P zero → Many {n}"), "p = assumption");
+        let (said, steps) = told_after(many, &format!("P zero → Many {n}"), "p = choose_assumption");
         assert_eq!(said, "");
         steps
     };
@@ -156,14 +156,14 @@ fn nested_pairs_cost_in_proportion() {
 #[test]
 fn every_part_that_is_left_is_named() {
     let goal = "(n : ℕ) → P n → P zero × P n × ((m : ℕ) → P (twice (suc m))) × In n";
-    let (said, _) = told_after("", goal, "n p = assumption");
+    let (said, _) = told_after("", goal, "n p = choose_assumption");
     let told = "the type `P 0`, nor `(m : ℕ) → P (twice (suc m))`, nor `P (suc n)`";
     let computed = "reads `(m : ℕ) → P (suc (suc (twice m)))`";
     assert!(said.contains(told) && said.contains(computed), "{said}");
     let part = |n: usize| format!("P ({}n{})", "suc (".repeat(n), ")".repeat(n));
     let many: Vec<String> = [1, 1].into_iter().chain(2..13).map(part).collect();
     let goal = format!("(n : ℕ) → {}", many.join(" × "));
-    let (said, _) = told_after("", &goal, "n = assumption");
+    let (said, _) = told_after("", &goal, "n = choose_assumption");
     assert_eq!(said.matches("`P (suc").count(), 11, "{said}");
     assert!(said.contains("nor that of some further part"), "{said}");
     // (a later part that computes long does not take the refusal away, and costs the next call of `first_of` nothing)
@@ -171,10 +171,10 @@ fn every_part_that_is_left_is_named() {
     let long = format!("Path ℕ ({long}) (suc ({long}))");
     let goal = format!("{long} → P (suc zero) × {long}");
     let all = format!("axiom all : {goal}\n");
-    let proof = "h = first_of (assumption, assumption (all h))";
+    let proof = "h = first_of (choose_assumption, choose_assumption (all h))";
     let (said, steps) = told_after(&all, &goal, proof);
     assert!(said.is_empty() && steps < 10_000, "{said} {steps}");
-    let (said, _) = told_after("", &goal, "h = assumption");
+    let (said, _) = told_after("", &goal, "h = choose_assumption");
     assert!(said.contains("has the type `P 1`"), "{said}");
 }
 
@@ -222,32 +222,32 @@ fn the_fragment() {
     for (goal, proof) in [
         (
             "Unit {0} × Path ℕ (twice (suc zero)) (suc (suc zero))",
-            "= assumption",
+            "= choose_assumption",
         ),
         (
             "(n : ℕ) → P n → Unit {0} × (ℕ → Path ℕ n n)",
-            "= assumption",
+            "= choose_assumption",
         ),
-        ("(n : ℕ) → P n → P n", "= assumption"),
-        ("P (twice zero) → P zero", "p = assumption"),
-        ("P (suc zero)", "= assumption p_one"),
-        ("(n : ℕ) → P n → P (suc n)", "= assumption p_up"),
-        ("(n : ℕ) → P n → P (suc n)", "n p = assumption (p_up n p)"),
-        ("(n : ℕ) → Out n → P (suc n)", "n o = assumption"),
-        ("(n : ℕ) → Out n → P (suc n)", "= assumption"),
-        ("(n : ℕ) → P (suc n) × P n → In n", "n r = assumption"),
-        ("(n : ℕ) → Out n → P n", "n o = assumption"),
-        ("(n : ℕ) → Out n → Out n", "n o = assumption"),
-        ("(n : ℕ) → P n → (k : ℕ) × P (first n k)", "= assumption"),
-        ("ℕ → ((k : ℕ) × P k) → (k : ℕ) × P k", "n r = assumption"),
-        ("(n : ℕ) → ℕ", "n = let m : ℕ = n in assumption"),
-        ("Holds → P zero", "h = assumption h.big"),
-        ("ℕ → ℕ → ℕ", "m n = assumption"),
-        ("Any {1}", "= assumption any"),
-        ("Unit {2} × P zero", "= assumption both"),
+        ("(n : ℕ) → P n → P n", "= choose_assumption"),
+        ("P (twice zero) → P zero", "p = choose_assumption"),
+        ("P (suc zero)", "= choose_assumption p_one"),
+        ("(n : ℕ) → P n → P (suc n)", "= choose_assumption p_up"),
+        ("(n : ℕ) → P n → P (suc n)", "n p = choose_assumption (p_up n p)"),
+        ("(n : ℕ) → Out n → P (suc n)", "n o = choose_assumption"),
+        ("(n : ℕ) → Out n → P (suc n)", "= choose_assumption"),
+        ("(n : ℕ) → P (suc n) × P n → In n", "n r = choose_assumption"),
+        ("(n : ℕ) → Out n → P n", "n o = choose_assumption"),
+        ("(n : ℕ) → Out n → Out n", "n o = choose_assumption"),
+        ("(n : ℕ) → P n → (k : ℕ) × P (first n k)", "= choose_assumption"),
+        ("ℕ → ((k : ℕ) × P k) → (k : ℕ) × P k", "n r = choose_assumption"),
+        ("(n : ℕ) → ℕ", "n = let m : ℕ = n in choose_assumption"),
+        ("Holds → P zero", "h = choose_assumption h.big"),
+        ("ℕ → ℕ → ℕ", "m n = choose_assumption"),
+        ("Any {1}", "= choose_assumption any"),
+        ("Unit {2} × P zero", "= choose_assumption both"),
         (
             "(n : ℕ) → P n → P n",
-            "n p = first_of (assumption p_one, search)",
+            "n p = first_of (choose_assumption p_one, choose_search)",
         ),
     ] {
         let (said, _) = told_after("", goal, proof);
@@ -260,23 +260,23 @@ fn a_refusal_names_the_part() {
     for (goal, proof, told) in [
         (
             "(n : ℕ) → P n → P (suc n)",
-            "n p = assumption p_up",
+            "n p = choose_assumption p_up",
             "has the type `P (suc n)`",
         ),
         (
             "(n : ℕ) → P n × P (suc n)",
-            "= assumption",
+            "= choose_assumption",
             "has the type `(n : ℕ) → P n`",
         ),
         (
             "((n : ℕ) → P n) → P zero",
-            "h = assumption",
+            "h = choose_assumption",
             "has the type `P 0`",
         ),
-        ("Holds → P zero", "h = assumption", "here not `h.big`"),
+        ("Holds → P zero", "h = choose_assumption", "here not `h.big`"),
         (
             "(n : ℕ) → P n → (k : ℕ) × P k",
-            "n p = assumption",
+            "n p = choose_assumption",
             "has the type `(x : ℕ) × P x`",
         ),
     ] {
@@ -290,7 +290,7 @@ fn a_fact_may_lie_at_any_depth() {
     let link = |n: usize| format!("record R{} : Type 0 where\n  down : R{n}\n\n", n + 1);
     let chain: String = (0..300).map(link).collect();
     let before = format!("record R0 : Type 0 where\n  it : P zero\n\n{chain}");
-    let (said, steps) = told_after(&before, "R300 → P zero", "r = assumption");
+    let (said, steps) = told_after(&before, "R300 → P zero", "r = choose_assumption");
     assert_eq!(said, "");
     assert!(steps < 100_000, "{steps}");
     // (a record that holds 2³⁰ fields is not walked whole for what lies near)
@@ -305,7 +305,7 @@ fn a_fact_may_lie_at_any_depth() {
         (0..30).map(link).collect::<String>()
     );
     for goal in ["D30 → P zero → P zero", "D30 → P zero → D29"] {
-        let (said, _) = told_after(&before, goal, "d p = assumption");
+        let (said, _) = told_after(&before, goal, "d p = choose_assumption");
         assert_eq!(said, "");
     }
 }

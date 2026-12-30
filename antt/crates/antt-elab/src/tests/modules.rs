@@ -2391,7 +2391,7 @@ fn an_operator_that_is_not_in_scope_renames_no_variable() {
 /// The list is the same from source, from the record of what was judged and from the file, and a file without it is made again.
 #[test]
 fn the_calls_of_tactics_are_listed_by_declaration() {
-    let app = "from Prim use search as look\n\ndata B : Type 0 where\n  t : B\n\nshut : B\nshut = first_of (look go, cc)\n  where\n    go : B\n    go = look t\n\n\
+    let app = "from Prim use choose_search as look\n\ndata B : Type 0 where\n  t : B\n\nshut : B\nshut = first_of (look go, cc)\n  where\n    go : B\n    go = look t\n\n\
                abbrev open' : B\nopen' = choose_search t\n\nsaid : Path B (choose_search t) t\nsaid = cc\n\nnone : B\nnone = t\n\n\
                mutual\n  one : B → B\n  one t = t\n\n  two : B → B\n  two t = choose_search t\n\nrecord R : Type 0 where\n  x : B\n\nmk : B → R\nmk b = record { x = b }\n\nopen mk (choose_search t) use x\n";
     let files = [
@@ -2424,13 +2424,13 @@ fn the_calls_of_tactics_are_listed_by_declaration() {
     };
     let all = [
         "shut Prim.first_of true first_of",
-        "shut Prim.search true look",
+        "shut Prim.choose_search true look",
         "shut Prim.cc true cc",
-        "open' Prim.search false search",
-        "said Prim.search false search",
+        "open' Prim.choose_search false choose_search",
+        "said Prim.choose_search false choose_search",
         "said Prim.cc true cc",
-        "two Prim.search true search",
-        "x.@generated Prim.search false search",
+        "two Prim.choose_search true choose_search",
+        "x.@generated Prim.choose_search false choose_search",
     ];
     assert_eq!(calls(|_| false).0, None);
     for road in ["PassedOver", "StandsAsJudged", "Unopened"] {

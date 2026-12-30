@@ -239,7 +239,7 @@ fn what_omega_came_to_is_data() {
             .find(|d| d["name"] == "t")
             .expect("t is reported");
         let matter = &t["errors"][0]["matter"];
-        assert_eq!(matter["tactic"]["spelled"], "search", "{matter}");
+        assert_eq!(matter["tactic"]["spelled"], "choose_search", "{matter}");
         let passes = &matter["found"]["searched"]["passes"];
         passes
             .as_array()
@@ -269,7 +269,7 @@ fn what_omega_came_to_is_data() {
     // Its refusal is held whole, with its own matter: the counterexample is there as data.
     let refused = asked(
         "d-refused",
-        "t : (a b : ℕ) → a ≤ b → b ≤ a\nt a b h = search mine\n",
+        "t : (a b : ℕ) → a ≤ b → b ≤ a\nt a b h = choose_search mine\n",
     )
     .expect("it was asked");
     assert_eq!(
@@ -819,7 +819,7 @@ axiom R-P : (a b : ℕ) → R a b → P a
     );
     // (so in a clause, and in a case of an `elim`)
     let of = "(n : ℕ) (xs ys : List) → n < 2 ^ 63 → And (And (And (In n xs) ℕ) ℕ) ℕ → In n xs";
-    let call = "search (member, left)";
+    let call = "choose_search (member, left)";
     for (tag, clauses) in [
         (
             "clauses",
@@ -906,7 +906,7 @@ axiom R-P : (a b : ℕ) → R a b → P a
     // (and under `unfold … in`, with a look that is dear the first time alone)
     let in_place = (twice.replace("400", "3000"))
         .replace("\nt : ℕ", "\nshut : ℕ\nshut = 0\n\nt : ℕ")
-        .replace("p = search", "p = unfold shut in search");
+        .replace("p = choose_search", "p = unfold shut in choose_search");
     let (status, said) = of_t("twice-in-place", &in_place);
     assert_eq!(status, "admitted", "{said}");
     // (a fact at such a numeral that computes nothing is used)
@@ -1135,7 +1135,7 @@ mod _ (h : Two → Two) where
   g x = elim x as M [ one ↦ h one | two ↦ h two ]
 
 late_NAME : (h : Two → Two) (Q : Two → Type 0) → ((x : Two) → Q (f h x)) → (y : Two) → Q (g h y)
-late_NAME h Q at y = search at
+late_NAME h Q at y = choose_search at
 
 w : Two → Two
 w x = x
@@ -1145,7 +1145,7 @@ L0 P y = Two → CASE
 
 RULESmodule _ (P : Two → Type 0) (y : Two) (A B C D : Type 0) (good : (x : Two) → A → P x) (a : B → A) (b : C → B) (c : D → C) (d : D) where
   handed_NAME : L7 P y
-  handed_NAME r0 r1 r2 r3 r4 r5 r6 u = search
+  handed_NAME r0 r1 r2 r3 r4 r5 r6 u = choose_search
 "
     .replace("CASE", case)
     .replace("RULES", &rules.collect::<String>());

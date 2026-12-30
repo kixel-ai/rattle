@@ -67,7 +67,7 @@ fn a_type_that_recurses_on_a_number_costs_the_number() {
 /// The same as the type of a hypothesis, beneath which a blank, a hole, a `let` or a tactic stands.
 #[test]
 fn a_hypothesis_of_such_a_type_costs_the_number() {
-    for body in ["absurd z", "?", "let u = h in u", "assumption", "search"] {
+    for body in ["absurd z", "?", "let u = h in u", "choose_assumption", "choose_search"] {
         let (status, steps, _) = checked(format!(
             "w : (f : ℕ → Act) → ⊥ → Ok f 60 (imp (goto 0) (goto 0))\nw f z = λ h. {body}\n"
         ));

@@ -1019,29 +1019,29 @@ fn called<'a>(tag: &str, head: &str, rows: &'a str) -> Vec<(&'a str, (String, St
 
 #[test]
 fn a_truncation_is_opened_where_a_proposition_is_proved() {
-    let rows = "grind ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1) → 0 < n
-λ n h. grind ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1) → 0 < n
-grind_qf ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1) → 0 < n
-first_of (grind, omega) ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1) → 0 < n
-λ n h. grind only h ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1) → 0 < n
-grind ⊢ (n : ℕ) → Or (n ≡ 1) (n ≡ 2) → 0 < n
-grind ⊢ (P : Type 0) → (((n : ℕ) → Ex (λ k. n ≡ k + 1) → 0 < n) → P) → P
-grind ⊢ (n : ℕ) → Has n → 0 < n
-grind ⊢ (n : ℕ) (b : Bool) → b ≡ true → When b (3 < n) → 2 < n
-grind ⊢ (l m : List ℕ) → ∥ ((k : List ℕ) × (l ≡ k) × (m ≡ k)) ∥₁ → l ≡ m
-grind ⊢ (A P : Type 0) → IsProp P → (A → P) → ∥ A ∥₁ → P
-grind fine_prop ⊢ (A : Type 0) (n : ℕ) → (A → Fine n) → ∥ A ∥₁ → Fine n
-grind ⊢ (n : ℕ) (A : Type 0) → Ex (λ k. n ≡ k + 1) → (0 < n) ⊎ A
-grind ⊢ (f : ℕ → ℕ) → ((n : ℕ) → Or (f n ≡ 1) (f n ≡ 2)) → 0 < f 3
-grind ⊢ (f : ℕ → ℕ) → ((n : ℕ) → Ex (λ k. f n ≡ k + 1)) → 0 < f 3
-grind ⊢ (n m : ℕ) → n ≡ m + 1 → Ex (λ k. n ≡ k + 1)
-grind ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 2) → Ex (λ k. n ≡ k + 1)
-grind ⊢ (a b c : ℕ) → Ex (λ k. b ≡ a * k) → Ex (λ k. c ≡ b * k) → Ex (λ k. c ≡ a * k)
-grind ⊢ (n : ℕ) → (Ex (λ k. n ≡ 2 * k) → n ≡ 4) → n ≡ 2 → ⊥
-grind ⊢ (a b : ℕ) → Or (a ≤ b) (b ≤ a)
-grind_qf ⊢ (A B : Type 0) → Or A B → Or B A
-grind ⊢ (A : Type 1) (B : Type 0) → ∥ A × B ∥₁ → ∥ B ∥₁ × ∥ A ∥₁
-grind ⊢ (P : Type 0) (n m : ℕ) → (Ex (λ k. n ≡ k + 1) → P) → n ≡ m + 1 → P";
+    let rows = "choose_grind ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1) → 0 < n
+λ n h. choose_grind ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1) → 0 < n
+choose_grind_qf ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1) → 0 < n
+first_of (choose_grind, omega) ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1) → 0 < n
+λ n h. choose_grind only h ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1) → 0 < n
+choose_grind ⊢ (n : ℕ) → Or (n ≡ 1) (n ≡ 2) → 0 < n
+choose_grind ⊢ (P : Type 0) → (((n : ℕ) → Ex (λ k. n ≡ k + 1) → 0 < n) → P) → P
+choose_grind ⊢ (n : ℕ) → Has n → 0 < n
+choose_grind ⊢ (n : ℕ) (b : Bool) → b ≡ true → When b (3 < n) → 2 < n
+choose_grind ⊢ (l m : List ℕ) → ∥ ((k : List ℕ) × (l ≡ k) × (m ≡ k)) ∥₁ → l ≡ m
+choose_grind ⊢ (A P : Type 0) → IsProp P → (A → P) → ∥ A ∥₁ → P
+choose_grind fine_prop ⊢ (A : Type 0) (n : ℕ) → (A → Fine n) → ∥ A ∥₁ → Fine n
+choose_grind ⊢ (n : ℕ) (A : Type 0) → Ex (λ k. n ≡ k + 1) → (0 < n) ⊎ A
+choose_grind ⊢ (f : ℕ → ℕ) → ((n : ℕ) → Or (f n ≡ 1) (f n ≡ 2)) → 0 < f 3
+choose_grind ⊢ (f : ℕ → ℕ) → ((n : ℕ) → Ex (λ k. f n ≡ k + 1)) → 0 < f 3
+choose_grind ⊢ (n m : ℕ) → n ≡ m + 1 → Ex (λ k. n ≡ k + 1)
+choose_grind ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 2) → Ex (λ k. n ≡ k + 1)
+choose_grind ⊢ (a b c : ℕ) → Ex (λ k. b ≡ a * k) → Ex (λ k. c ≡ b * k) → Ex (λ k. c ≡ a * k)
+choose_grind ⊢ (n : ℕ) → (Ex (λ k. n ≡ 2 * k) → n ≡ 4) → n ≡ 2 → ⊥
+choose_grind ⊢ (a b : ℕ) → Or (a ≤ b) (b ≤ a)
+choose_grind_qf ⊢ (A B : Type 0) → Or A B → Or B A
+choose_grind ⊢ (A : Type 1) (B : Type 0) → ∥ A × B ∥₁ → ∥ B ∥₁ × ∥ A ∥₁
+choose_grind ⊢ (P : Type 0) (n m : ℕ) → (Ex (λ k. n ≡ k + 1) → P) → n ≡ m + 1 → P";
     for (row, said) in called("truncated", TRUNCATED, rows) {
         assert_eq!(said.0, "admitted", "{row}: {}", said.2);
     }
@@ -1049,22 +1049,22 @@ grind ⊢ (P : Type 0) (n m : ℕ) → (Ex (λ k. n ≡ k + 1) → P) → n ≡ 
 
 #[test]
 fn a_truncation_gives_no_data_and_its_values_are_checked() {
-    let data = "grind ⊢ (A : Type 0) → ∥ A ∥₁ → A
-grind ⊢ (A B : Type 0) → Or A B → A ⊎ B
-grind ⊢ (P : ℕ → Type 0) → Ex P → (k : ℕ) × P k
-grind ⊢ (A : Type 0) (a b : A) → ∥ a ≡ b ∥₁ → a ≡ b
-grind ⊢ (A : Type 0) (n : ℕ) → (A → Fine n) → ∥ A ∥₁ → Fine n
-λ A P p f x. grind only (f, x) ⊢ (A P : Type 0) → IsProp P → (A → P) → ∥ A ∥₁ → P";
-    let false_ones = "grind ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1) → 1 < n
-grind ⊢ (n : ℕ) → Or (n ≡ 1) (n ≡ 2) → n ≡ 1
-grind ⊢ (n : ℕ) → Or (n ≡ 1) (n ≡ 2) → n ≡ 2
-grind ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1)";
+    let data = "choose_grind ⊢ (A : Type 0) → ∥ A ∥₁ → A
+choose_grind ⊢ (A B : Type 0) → Or A B → A ⊎ B
+choose_grind ⊢ (P : ℕ → Type 0) → Ex P → (k : ℕ) × P k
+choose_grind ⊢ (A : Type 0) (a b : A) → ∥ a ≡ b ∥₁ → a ≡ b
+choose_grind ⊢ (A : Type 0) (n : ℕ) → (A → Fine n) → ∥ A ∥₁ → Fine n
+λ A P p f x. choose_grind only (f, x) ⊢ (A P : Type 0) → IsProp P → (A → P) → ∥ A ∥₁ → P";
+    let false_ones = "choose_grind ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1) → 1 < n
+choose_grind ⊢ (n : ℕ) → Or (n ≡ 1) (n ≡ 2) → n ≡ 1
+choose_grind ⊢ (n : ℕ) → Or (n ≡ 1) (n ≡ 2) → n ≡ 2
+choose_grind ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1)";
     for (rows, fail) in [(data, false), (false_ones, true)] {
         for (row, (status, code, words)) in called("not-truncated", TRUNCATED, rows) {
             assert_ne!(status, "admitted", "{row}");
             assert_eq!(code == "grind-goal-fails", fail, "{row}: {words}");
             assert_eq!(
-                words.contains("`∥∥₁_rec (hlevel L) grind h`"),
+                words.contains("`∥∥₁_rec (hlevel L) choose_grind h`"),
                 !fail,
                 "{row}: {words}"
             );
@@ -1279,32 +1279,32 @@ fn proofs_of_a_proposition_keep_no_terms_apart() {
     let two = "(i j : ℕ) (p : i < 8) (q : j < 8) →";
     let family = "(A : Type 0) (Q : ℕ → Type 0) (G : (i : ℕ) → Q i → A) (i : ℕ) (p q : Q i) →";
     let rows = format!(
-        "grind le_prop ⊢ (i : ℕ) (p q : i < 8) → at i p ≡ at i q
-grind le_prop ⊢ (i : ℕ) (p q : i < 8) → p ≡ q
-first_of (grind le_prop, omega) ⊢ (i : ℕ) (p q : i < 8) → at i p ≡ at i q
-grind le_prop ⊢ (i a : ℕ) (p q : i < 8) → a ≤ at i p → at i q ≤ 3 → a ≤ 3
-grind le_prop ⊢ (i : ℕ) (p q : i < 8) → by_cases i p ≡ by_cases i q
-grind le_prop ⊢ (i a b : ℕ) (p q : i < 8) (r t : i < 9) → a ≤ b → b ≤ a → two i p a r ≡ two i q b t
-grind le_prop ⊢ {two} i ≡ j → of 8 (i, p) ≡ of 8 (j, q)
-grind le_prop ⊢ {two} i ≡ j → ◌≡◌ {{A = Option (Sub 8)}} (some (sub i p)) (some (sub j q))
-grind le_prop ⊢ {two} (n : ℕ) → i ≡ j → At (i, p) n → At (j, q) n
-grind le_prop ⊢ (p q : (i : ℕ) → i < 8) (g : (ℕ → ℕ) → ℕ) → g (λ i. at i (p i)) ≡ g (λ i. at i (q i))
-grind le_prop ⊢ (a b : Upto 8) → a.0 ≡ b.0 → a ≡ b
-grind le_prop ⊢ (a b : Below) → a.n ≡ b.n → a.bound ≡ b.bound → a ≡ b
-grind le_prop ⊢ (a : Upto 8) (q : 3 < 8) → a.0 ≡ 3 → of 8 a ≡ of 8 (3, q)
-grind ⊢ (f : ℕ → ℕ) (a b : ℕ) (o : Option (a ≡ b)) (v : V a) → o ≡ some (lemma a b v) → f a ≡ f b
-grind ⊢ (f : (i : ℕ) → (i ≡ 3 → ⊥) → ℕ) (i : ℕ) (p q : i ≡ 3 → ⊥) → f i p ≡ f i q
-grind ⊢ {family} ((n : ℕ) → IsProp (Q n)) → G i p ≡ G i q
-λ A Q G i p q h. grind_qf ⊢ {family} ((n : ℕ) → IsProp (Q n)) → G i p ≡ G i q"
+        "choose_grind le_prop ⊢ (i : ℕ) (p q : i < 8) → at i p ≡ at i q
+choose_grind le_prop ⊢ (i : ℕ) (p q : i < 8) → p ≡ q
+first_of (choose_grind le_prop, omega) ⊢ (i : ℕ) (p q : i < 8) → at i p ≡ at i q
+choose_grind le_prop ⊢ (i a : ℕ) (p q : i < 8) → a ≤ at i p → at i q ≤ 3 → a ≤ 3
+choose_grind le_prop ⊢ (i : ℕ) (p q : i < 8) → by_cases i p ≡ by_cases i q
+choose_grind le_prop ⊢ (i a b : ℕ) (p q : i < 8) (r t : i < 9) → a ≤ b → b ≤ a → two i p a r ≡ two i q b t
+choose_grind le_prop ⊢ {two} i ≡ j → of 8 (i, p) ≡ of 8 (j, q)
+choose_grind le_prop ⊢ {two} i ≡ j → ◌≡◌ {{A = Option (Sub 8)}} (some (sub i p)) (some (sub j q))
+choose_grind le_prop ⊢ {two} (n : ℕ) → i ≡ j → At (i, p) n → At (j, q) n
+choose_grind le_prop ⊢ (p q : (i : ℕ) → i < 8) (g : (ℕ → ℕ) → ℕ) → g (λ i. at i (p i)) ≡ g (λ i. at i (q i))
+choose_grind le_prop ⊢ (a b : Upto 8) → a.0 ≡ b.0 → a ≡ b
+choose_grind le_prop ⊢ (a b : Below) → a.n ≡ b.n → a.bound ≡ b.bound → a ≡ b
+choose_grind le_prop ⊢ (a : Upto 8) (q : 3 < 8) → a.0 ≡ 3 → of 8 a ≡ of 8 (3, q)
+choose_grind ⊢ (f : ℕ → ℕ) (a b : ℕ) (o : Option (a ≡ b)) (v : V a) → o ≡ some (lemma a b v) → f a ≡ f b
+choose_grind ⊢ (f : (i : ℕ) → (i ≡ 3 → ⊥) → ℕ) (i : ℕ) (p q : i ≡ 3 → ⊥) → f i p ≡ f i q
+choose_grind ⊢ {family} ((n : ℕ) → IsProp (Q n)) → G i p ≡ G i q
+λ A Q G i p q h. choose_grind_qf ⊢ {family} ((n : ℕ) → IsProp (Q n)) → G i p ≡ G i q"
     );
     for (row, said) in called("proofs", PROOFS, &rows) {
         assert_eq!(said.0, "admitted", "{row}: {}", said.2);
     }
     let rows = format!(
-        "grind ⊢ (i : ℕ) (p q : i < 8) → at i p ≡ at i q
-grind le_prop ⊢ {two} at i p ≡ at j q
-grind le_prop ⊢ {family} G i p ≡ G i q
-grind le_prop ⊢ (a b : Upto 8) → a.0 ≤ b.0 → a ≡ b"
+        "choose_grind ⊢ (i : ℕ) (p q : i < 8) → at i p ≡ at i q
+choose_grind le_prop ⊢ {two} at i p ≡ at j q
+choose_grind le_prop ⊢ {family} G i p ≡ G i q
+choose_grind le_prop ⊢ (a b : Upto 8) → a.0 ≤ b.0 → a ≡ b"
     );
     let (apart, fails) = ("grind-not-looked-into", "grind-goal-fails");
     let codes = [apart, apart, fails, fails];
@@ -1509,7 +1509,7 @@ fn each_tactic_takes_steps() {
 fn more_steps_buy_larger_counts() {
     let arrows = "ℕ → ".repeat(70);
     let goal = |name: &str, steps: &str| {
-        format!("{name} : (b : Bool) → {arrows}not (not b) ≡ b\n{name} = grind{steps}\n\n")
+        format!("{name} : (b : Bool) → {arrows}not (not b) ≡ b\n{name} = choose_grind{steps}\n\n")
     };
     let text = [goal("plain", ""), goal("bought", " steps 8000000")].concat();
     let said = report("more-steps", &text);
@@ -1570,7 +1570,7 @@ fn more_steps_lose_no_key_over_code() {
              {name} a b hi g h p q = choose_grind arith{steps}\n\n"
         )
     };
-    let tried = goal("tried", " steps 5000000, cc)").replace("= grind", "= first_of (grind");
+    let tried = goal("tried", " steps 5000000, cc)").replace("= choose_grind", "= first_of (choose_grind");
     let text = [goal("plain", ""), goal("bought", " steps 5000000"), tried].concat();
     let said = report("later-searches", &text);
     assert_eq!(
@@ -2191,7 +2191,7 @@ fn no_goal_that_holds_is_said_to_fail() {
     // (a hypothesis that the text cannot name is not read, and holds all the same)
     let said = report(
         "unnamed",
-        "unnamed : (a : ℕ) → a ≤ 3 → a < 4\nunnamed a _ = grind arith\n",
+        "unnamed : (a : ℕ) → a ≤ 3 → a < 4\nunnamed a _ = choose_grind arith\n",
     );
     assert_eq!(said["unnamed"].1, "grind-not-looked-into");
 }
@@ -2404,19 +2404,19 @@ axiom add-is : (a b : ℕ) → add a b ≡ b + a
         (
             "(c : Bool) (g : Bool → Bool) → c ≡ true → either c (λ x. elim x [ true ↦ false | false ↦ true ]) g true ≡ false",
             "c g e",
-            ["grind", "omega"],
+            ["choose_grind", "omega"],
             false,
         ),
         (
             "(Q : ℕ → ℕ → Type 0) (k : ℕ) → ((m : ℕ) → m < k → (x : ℕ) × Q m x) → ((m : ℕ) → k ≤ m → (x : ℕ) × Q m x) → (n : ℕ) → (x : ℕ) × Q n x",
             "Q k low high",
-            ["grind", "assumption"],
+            ["choose_grind", "choose_assumption"],
             true,
         ),
         (
             "(f g : ℕ → ℕ) → Mono g → Mono f → Mono (λ x. g (f x))",
             "f g p q",
-            ["search comp", "assumption"],
+            ["choose_search comp", "choose_assumption"],
             true,
         ),
         (
@@ -2428,13 +2428,13 @@ axiom add-is : (a b : ℕ) → add a b ≡ b + a
         (
             "(a b : ℕ) → add (add a b) 0 ≡ b + a",
             "a b",
-            ["omega add-is", "assumption"],
+            ["omega add-is", "choose_assumption"],
             true,
         ),
         (
             "(a b : ℕ) → add (add a b) 0 ≡ b + a",
             "a b",
-            ["omega (add-is, add)", "assumption"],
+            ["omega (add-is, add)", "choose_assumption"],
             true,
         ),
         (
@@ -2446,7 +2446,7 @@ axiom add-is : (a b : ℕ) → add a b ≡ b + a
         (
             "(a b : ℕ) → a ≤ b → a < b + 1",
             "a b h",
-            ["grind", "assumption"],
+            ["choose_grind", "choose_assumption"],
             false,
         ),
     ];
@@ -2471,7 +2471,7 @@ axiom add-is : (a b : ℕ) → add a b ≡ b + a
             }
         }
     }
-    text += "vain : (f : ℕ → ℕ) (a : ℕ) → sealed a ≡ f a\nvain f a = grind steps 100000\n";
+    text += "vain : (f : ℕ → ℕ) (a : ℕ) → sealed a ≡ f a\nvain f a = choose_grind steps 100000\n";
     let said = report("as-alone", &text);
     assert!(!said["vain"].2.contains("last tries"), "{}", said["vain"].2);
     for (k, it) in all.iter().enumerate() {
@@ -2539,21 +2539,21 @@ bound : (f : ℕ → Option ℕ) (k a b c : ℕ) → Filled f k a b → Filled f
 bound f k a b c p q n lo hi = {call} arith
 
 tried : (f : ℕ → Option ℕ) (k a b c : ℕ) → Filled f k a b → Filled f k b c → Filled f k a c
-tried f k a b c p q = first_of ({call} arith, assumption)
+tried f k a b c p q = first_of ({call} arith, choose_assumption)
 
 brief : (f : ℕ → Option ℕ) (k a b c : ℕ) → Filled f k a b → Filled f k b c → Filled f a a c
 brief f k a b c p q = {call} arith steps 100000
 "
         )
     };
-    let said = report("a-value", &text("grind"));
+    let said = report("a-value", &text("choose_grind"));
     let names = ["bound", "brief"].map(|it| said[it].2.contains("try `grind_qf`"));
     assert_eq!(
         ([&*said["whole"].0, &*said["tried"].0], names),
         (["admitted"; 2], [false, true]),
         "{said:?}"
     );
-    let facts = report("a-value-facts", &text("grind_qf"));
+    let facts = report("a-value-facts", &text("choose_grind_qf"));
     assert_eq!(facts["whole"].0, "admitted");
     assert!(
         !facts["bound"].2.contains("try `grind_qf`"),
@@ -8169,14 +8169,14 @@ t b e p q = choose_grind arith
     // (one that costs more than the search may take is left out under any limit)
     let text = format!(
         "{HEAD}t : (b e : ℕ) → b ≡ 3 → e ≡ 170000 → (x y : ℕ) → x ≤ b ^ e → y ≤ x → y ≤ b ^ e + 1
-t b e p q x y h k = grind arith
+t b e p q x y h k = choose_grind arith
 "
     );
     let words = ["check", "--step-limit", "500000"];
     let out = run_with(&words, "dear-under-a-limit", &[("Lib.antt", &text)]);
     assert!(out.status.success());
     // (a try does not pay for it from its own share, and a lower limit that suffices changes nothing)
-    for (by, limit, passes) in [("grind", "1000000", true), ("search", "2600000", true)] {
+    for (by, limit, passes) in [("choose_grind", "1000000", true), ("choose_search", "2600000", true)] {
         let text = format!(
             "{HEAD}t : (b e : ℕ) → b ≡ 3 → e ≡ 50000 → (k : ℕ) × (k ≤ b ^ e) × (3 ≤ k)
 t b e p q = {by} arith
@@ -8492,12 +8492,12 @@ mod _ (P : ℕ → Type 0) (F : (ℕ → ℕ) → ℕ) (g : List ℕ → ℕ →
     let far = "F (λ x. f (x + 1)) ≤ 3 → 5 ≤ F (λ x. f (1 + x)) → a ≤ k";
     let calls = [
         (fired, "simp h"),
-        ("((n : ℕ) → P (less n 0)) → P (less (suc k) 1)", "search h"),
+        ("((n : ℕ) → P (less n 0)) → P (less (suc k) 1)", "choose_search h"),
         ("ℕ → 0 < 2 ^ k", "omega arith"),
         (towers, "omega (arith, h)"),
         (&both, "omega (arith, h)"),
-        ("ℕ → a ^ suc k ≡ a ^ k * a", "grind arith"),
-        (far, "grind_qf arith"),
+        ("ℕ → a ^ suc k ≡ a ^ k * a", "choose_grind arith"),
+        (far, "choose_grind_qf arith"),
     ];
     let places = [
         ("GOAL", "λ h. CALL"),
@@ -8621,10 +8621,10 @@ t f g p q l u = first_of (rw (u (rw l, rw l)))
 #[test]
 fn a_row_is_made_at_the_computed_goal() {
     for row in [
-        "omega arith, assumption",
-        "first_of (omega arith, assumption), assumption",
-        "assumption, first_of (assumption, omega arith)",
-        "hlevel, search",
+        "omega arith, choose_assumption",
+        "first_of (omega arith, choose_assumption), choose_assumption",
+        "choose_assumption, first_of (choose_assumption, omega arith)",
+        "hlevel, choose_search",
     ] {
         let text = format!(
             "abbrev Cond : ℕ → ℕ → Type 0
@@ -8807,7 +8807,7 @@ blanks-apart P f x y p = 0
 /// Each reading of the call is a task of its own: it meets a count of steps, and none finds `Tc 3000000` computed.
 #[test]
 fn a_call_in_a_type_that_is_read_twice_gives_one_term() {
-    let call = "first_of (search fits 50, search (same (elim red [ red ↦ blue | _ ↦ blue ])))";
+    let call = "first_of (choose_search fits 50, choose_search (same (elim red [ red ↦ blue | _ ↦ blue ])))";
     let over = |n: u32| format!("(F : Color → Type 0) (c : R (Tc {n}))");
     let (dear, cheap) = (over(3000000), over(3));
     let said = report(
@@ -8862,7 +8862,7 @@ OkLeaves F e0 c = ℕ
 OkLeaves F x c = F (choose_search (same c))
 
 abbrev ok_term : (G : 𝕀 → Type 0) (a : G 0) (b : G 1) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → G i
-ok_term G a b i = first_of (choose_assumption, search (let x : G 0 = elim red [ red ↦ a | _ ↦ a ] in x))
+ok_term G a b i = first_of (choose_assumption, choose_search (let x : G 0 = elim red [ red ↦ a | _ ↦ a ] in x))
 "
         ),
     );
@@ -8875,7 +8875,7 @@ ok_term G a b i = first_of (choose_assumption, search (let x : G 0 = elim red [ 
 /// Each side of a face reads the call. The later one would find `Tc 3000000` computed, and take the first entry.
 #[test]
 fn a_call_under_a_face_ends_alike_on_each_side() {
-    let call = "first_of (search fits 50, search red)";
+    let call = "first_of (choose_search fits 50, choose_search red)";
     let under = |face: &str| {
         format!(
             "(F : Color → Type 0) (c : R (Tc 3000000)) (φ : 𝔽) (i j : 𝕀) → [ {face} ] → F ({call}) → ℕ"
@@ -8917,13 +8917,13 @@ ends : (c : R (Tc 3000000)) → term c 0 ≡ term c 1
 ends c = refl
 
 uses-the-face : (x y : ℕ) (p : x ≡ y) (i j : 𝕀) (h : p j ≡ 3) → [ j = i ] → [ i = 0 ] → x ≤ 3
-uses-the-face x y p i j h = let w = p i in grind arith
+uses-the-face x y p i j h = let w = p i in choose_grind arith
 
 same : Color → Color
 same c = c
 
 in-its-text : R (Tc 3000000) → (i : 𝕀) → Color
-in-its-text c i = search (same (hcom 0 1 red [ i = 1 ↦ k. {call} | i = 0 ↦ k. {call} ]))
+in-its-text c i = choose_search (same (hcom 0 1 red [ i = 1 ↦ k. {call} | i = 0 ↦ k. {call} ]))
 "
         ),
     );
@@ -9118,7 +9118,7 @@ mutual
 fn a_proof_names_no_unknown() {
     let hide = ["between", "and", "has", "from", "more", "split", "cases"];
     let hide = hide.map(|h| format!("let {h} = 0 + 0 in ")).concat();
-    let calls = ["grind", "grind_qf"].map(|t| {
+    let calls = ["choose_grind", "choose_grind_qf"].map(|t| {
         format!(
             "  {t}_left : a ≤ suc b
   {t}_left = let z = between _ in {hide}{t} arith
@@ -9949,7 +9949,7 @@ used x h = choose_grind arith
 {}{}{}",
         goal("short", "[]"),
         goal("long", &long),
-        goal("stated", &long).replace("grind_qf arith", "long x h")
+        goal("stated", &long).replace("choose_grind_qf arith", "long x h")
     );
     let steps = kernel_steps("unused-name", &text);
     assert!(
@@ -11317,7 +11317,7 @@ t a l u h = unfold walk go band in grind_qf arith
 /// A row that has waited for a blank goes on as it does where the blank is written: what stands for its own term is not open to it.
 #[test]
 fn a_row_that_has_waited_goes_past_a_form_as_its_written_twin() {
-    let row = "first_of (search (suc (unfold unit in B)) steps 1, assumption only n)";
+    let row = "first_of (choose_search (suc (unfold unit in B)) steps 1, choose_assumption only n)";
     let one = |(name, entry): (&str, &str)| {
         let row = row.replace('B', entry);
         format!(
@@ -12539,12 +12539,12 @@ mod _ where
 fn a_note_tells_that_the_term_is_of_its_course_as_grind_qf() {
     let (value, alone) = ("(n : ℕ) × (n ≡ a) × ", "(a ≤ a) × ");
     for (told, goal, call) in [
-        (1, format!("{value}((b ≤ n) ⊎ Err)"), "grind"),
-        (1, format!("{value}((b ≤ n) ⊎ Err)"), "first_of (grind, cc)"),
-        (1, format!("{value}((b ≤ n) ⊎ Err)"), "first_of (cc, grind)"),
-        (0, format!("{value}((b ≤ n) ⊎ Err)"), "grind_qf"),
-        (0, format!("{value}(n ≤ a)"), "grind"),
-        (0, format!("{alone}(b ≤ b)"), "grind"),
+        (1, format!("{value}((b ≤ n) ⊎ Err)"), "choose_grind"),
+        (1, format!("{value}((b ≤ n) ⊎ Err)"), "first_of (choose_grind, cc)"),
+        (1, format!("{value}((b ≤ n) ⊎ Err)"), "first_of (cc, choose_grind)"),
+        (0, format!("{value}((b ≤ n) ⊎ Err)"), "choose_grind_qf"),
+        (0, format!("{value}(n ≤ a)"), "choose_grind"),
+        (0, format!("{alone}(b ≤ b)"), "choose_grind"),
     ] {
         let text = format!(
             "{HEAD}data Err : Type 0 where\n  oops : Err\n\nt : (a b : ℕ) → {goal}\nt a b = {call}\n"
@@ -12715,15 +12715,15 @@ fn arguments_that_the_equations_make_equal_are_joined() {
     let tested = "a0 + 1 ≡ pick t (b0 + 1) (1 + b0) → a40 ≡ b40";
     let second = "((x : ℕ) → x ≤ 1 → p 90 ≡ 5 → p 91 ≡ 5 → p (90 + x) ≡ 5) × (a0 ≡ b0 → a40 ≡ b40)";
     let calls = [
-        ("admitted", "f a", "≡", equal, "grind"),
-        ("admitted", "f a", "≡", equal, "grind_qf"),
-        ("admitted", "f a", "≡", equal, "first_of (omega, grind)"),
-        ("admitted", "set f (a + 2) 9 a", "≡", equal, "grind"),
-        ("admitted", "f a", "≡", tested, "grind"),
-        ("admitted", "f a", "≡", second, "grind"),
-        ("admitted", "f a", "≡", equal, "grind steps 3000000"),
-        ("rejected", "f a", "≤", equal, "grind"),
-        ("admitted", "f a", "≡", value, "grind"),
+        ("admitted", "f a", "≡", equal, "choose_grind"),
+        ("admitted", "f a", "≡", equal, "choose_grind_qf"),
+        ("admitted", "f a", "≡", equal, "first_of (omega, choose_grind)"),
+        ("admitted", "set f (a + 2) 9 a", "≡", equal, "choose_grind"),
+        ("admitted", "f a", "≡", tested, "choose_grind"),
+        ("admitted", "f a", "≡", second, "choose_grind"),
+        ("admitted", "f a", "≡", equal, "choose_grind steps 3000000"),
+        ("rejected", "f a", "≤", equal, "choose_grind"),
+        ("admitted", "f a", "≡", value, "choose_grind"),
     ];
     let mut text = "abbrev same : Ordering → Bool
 same Ordering.eq = true
@@ -13339,10 +13339,10 @@ takes_0 m = refl
 
 #[test]
 fn a_truncation_chooses_no_side_and_no_function() {
-    let rows = "grind_qf ⊢ (a : ℕ) → ∥ a ≤ 3 ∥₁ → (a ≤ 4) ⊎ (a ≤ 5)
-grind ⊢ (a : ℕ) → ∥ ((a ≤ 3) ⊎ (a ≤ 4)) ∥₁ → (a ≤ 5) ⊎ (a ≤ 4)
-grind_qf ⊢ (a : ℕ) (S : Type 0) → ∥ a ≤ 3 ∥₁ → (a ≤ 4 → S) → (a ≤ 5 → S) → S
-grind ⊢ (a : ℕ) (S : Type 0) → ∥ a ≤ 3 ∥₁ → (a ≤ 5 → S) → (a ≤ 4 → S) → S";
+    let rows = "choose_grind_qf ⊢ (a : ℕ) → ∥ a ≤ 3 ∥₁ → (a ≤ 4) ⊎ (a ≤ 5)
+choose_grind ⊢ (a : ℕ) → ∥ ((a ≤ 3) ⊎ (a ≤ 4)) ∥₁ → (a ≤ 5) ⊎ (a ≤ 4)
+choose_grind_qf ⊢ (a : ℕ) (S : Type 0) → ∥ a ≤ 3 ∥₁ → (a ≤ 4 → S) → (a ≤ 5 → S) → S
+choose_grind ⊢ (a : ℕ) (S : Type 0) → ∥ a ≤ 3 ∥₁ → (a ≤ 5 → S) → (a ≤ 4 → S) → S";
     for (row, said) in called("beside-a-truncation", "", rows) {
         assert!(said.1.starts_with("grind-"), "{row}: {}", said.2);
     }

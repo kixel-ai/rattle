@@ -167,17 +167,17 @@ fn a_bundle_that_unfolds_in_four_tactics() {
             &[
                 "rw app_op",
                 "simp app_op",
-                "search app_op",
+                "choose_search app_op",
                 "cc (app_op _ _ _)",
             ][..],
         ),
         (
             "Path D (app row x (pick x y)) x",
-            &["rw app_pick", "simp app_pick", "search app_pick"],
+            &["rw app_pick", "simp app_pick", "choose_search app_pick"],
         ),
-        ("Late D (dop x y) row", &["search late", "search later"]),
-        ("With {0} g (dop x y) D·lit (g x)", &["search with"]),
-        ("At row (pick x y)", &["search at"]),
+        ("Late D (dop x y) row", &["choose_search late", "choose_search later"]),
+        ("With {0} g (dop x y) D·lit (g x)", &["choose_search with"]),
+        ("At row (pick x y)", &["choose_search at"]),
     ] {
         for proof in proofs {
             let text = format!("{more}\nit : (x y : D) → {goal}\nit x y = {proof}");

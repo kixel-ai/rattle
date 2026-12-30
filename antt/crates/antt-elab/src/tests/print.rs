@@ -1268,18 +1268,18 @@ fn a_refused_declaration_does_not_hide_the_admitted_one_of_its_name() {
 fn a_tactic_that_is_not_lent_is_reached_by_its_path_or_a_leaf() {
     use crate::session::entry::{GuestBrings, GuestUse};
     const TEXT: &str =
-        "(A : Type 0) (x : A) → Path A x x\nλ B x. choose_search\nλ C x. Prim.search\nλ D x. cc\n";
+        "(A : Type 0) (x : A) → Path A x x\nλ B x. choose_search\nλ C x. Prim.choose_search\nλ D x. cc\n";
     let line = |n: usize| {
         let line = TEXT.lines().nth(n).expect("a line");
         let from = TEXT.find(line).expect("its place");
         Span::new(from, from + line.len())
     };
     let scope = |leaf: bool| {
-        let (path, rename) = (vec![nm("Prim"), nm("search")], None);
+        let (path, rename) = (vec![nm("Prim"), nm("choose_search")], None);
         let brings = GuestBrings::Item { rename };
         GuestScope {
             uses: Vec::from_iter(leaf.then(|| GuestUse::new(path, false, brings))),
-            tactics_not_lent: vec![nm("search"), nm("grind")],
+            tactics_not_lent: vec![nm("choose_search"), nm("choose_grind")],
             ..GuestScope::default()
         }
     };
@@ -1756,7 +1756,7 @@ fn a_built_let_over_a_record_type_reads_back_as_it_was_built() {
     for by_search in [false, true] {
         let mut c = Citing::of(&[]);
         let ((n, _), (m, _)) = (c.data_with_nil("N"), c.data_with_nil("M"));
-        let search = c.h.entry.prelude().named("search")[0].global;
+        let search = c.h.entry.prelude().named("choose_search")[0].global;
         // λ P z o q. (let x = q in record { a : P search }) × let x = z in P x, where `x` is generated under the hint `o`
         c.h.define(("pick", false), |h, g| {
             let mut var = |name| Var::given(&mut h.names, &nm(name), BY, AT).expect("a name");
@@ -7206,7 +7206,7 @@ fn a_tactic_takes_what_is_in_reach_in_the_order_in_which_it_is_bound() {
         for names in ways.as_flattened() {
             let mut c = Citing::over("x y x", &[("lib.Nat", NAT)], &[]);
             let nat = c.item("lib.Nat", "ℕ");
-            let search = c.h.entry.prelude().named("search")[0].global;
+            let search = c.h.entry.prelude().named("choose_search")[0].global;
             let mut g = c.h.b.group(&[], &[]);
             let table = &mut c.h.names;
             let (x, y) = match *names {
@@ -7270,7 +7270,7 @@ fn under_a_match_too_a_tactic_goes_by_where_each_is_bound() {
             c.item("lib.Nat", "zero"),
             c.item("lib.Nat", "suc"),
         );
-        let search = c.h.entry.prelude().named("search")[0].global;
+        let search = c.h.entry.prelude().named("choose_search")[0].global;
         let mut g = c.h.b.group(&[], &[]);
         let table = &mut c.h.names;
         let given = |table: &mut NameTable<'static, 'static>, name: &str| {
@@ -7332,7 +7332,7 @@ fn a_name_that_is_bound_at_two_places_is_taken_by_where_it_is_bound_at_each() {
     for shared in [true, false] {
         let mut c = Citing::of(&[("lib.Nat", NAT)]);
         let nat = c.item("lib.Nat", "ℕ");
-        let search = c.h.entry.prelude().named("search")[0].global;
+        let search = c.h.entry.prelude().named("choose_search")[0].global;
         c.h.define(("picks", false), |h, g| {
             let mut given =
                 |name: &str| Var::given(&mut h.names, &nm(name), BY, AT).expect("a name");
@@ -7507,7 +7507,7 @@ fn a_hypothesis_that_a_respelling_would_bring_into_reach_costs_the_group_its_pri
     const TU: &str = "pub data T : Type 0 where\n  t0 : T\n\npub data U : Type 0 where\n  u0 : U\n";
     let mut c = Citing::of(&[("lib.TU", TU)]);
     let (t, u) = (c.item("lib.TU", "T"), c.item("lib.TU", "U"));
-    let search = c.h.entry.prelude().named("search")[0].global;
+    let search = c.h.entry.prelude().named("choose_search")[0].global;
     c.h.define(("pick", false), |h, g| {
         let mut given = |name: &str| Var::given(&mut h.names, &nm(name), BY, AT).expect("a name");
         let binds = [given("y"), given("x"), given("x")].map(LamBind::Name);
@@ -7534,7 +7534,7 @@ fn a_tactic_in_the_type_that_a_products_last_component_shares_costs_the_group_it
         "pub data T : Type 0 where\n  t0 : T\n\npub data F (t : T) : Type 0 where\n  f0 : F t\n";
     let mut c = Citing::of(&[("lib.TF", TF)]);
     let (t, f) = (c.item("lib.TF", "T"), c.item("lib.TF", "F"));
-    let search = c.h.entry.prelude().named("search")[0].global;
+    let search = c.h.entry.prelude().named("choose_search")[0].global;
     c.h.define(("both", false), |h, g| {
         let mut given = |name: &str| Var::given(&mut h.names, &nm(name), BY, AT).expect("a name");
         let [y, a, b] = [given("y"), given("a"), given("b")];
@@ -7899,7 +7899,7 @@ fn a_generated_name_hides_nothing_from_a_tactic() {
     for outer_generated in [true, false] {
         let mut c = Citing::of(&[("lib.Nat", NAT)]);
         let nat = c.item("lib.Nat", "ℕ");
-        let search = c.h.entry.prelude().named("search")[0].global;
+        let search = c.h.entry.prelude().named("choose_search")[0].global;
         c.h.define(("pick", false), |h, g| {
             let generated = Var::generated(&mut h.names, &nm("x"), BY, AT).expect("a hint");
             let given = Var::given(&mut h.names, &nm("x"), BY, AT).expect("a name");
@@ -8098,7 +8098,7 @@ fn a_line_of_the_print_has_no_numbers_of_the_sessions() {
     const TU: &str = "pub data T : Type 0 where\n  t0 : T\n\npub data U : Type 0 where\n  u0 : U\n";
     let mut c = Citing::of(&[("lib.TU", TU)]);
     let (t, u) = (c.item("lib.TU", "T"), c.item("lib.TU", "U"));
-    let search = c.h.entry.prelude().named("search")[0].global;
+    let search = c.h.entry.prelude().named("choose_search")[0].global;
     c.h.define(("pick", false), |h, g| {
         let mut given = |name: &str| Var::given(&mut h.names, &nm(name), BY, AT).expect("a name");
         let binds = [given("y"), given("x"), given("x")].map(LamBind::Name);
@@ -8957,7 +8957,7 @@ fn a_group_that_no_names_mend_costs_no_other_group_its_names() {
     const TU: &str = "pub data T : Type 0 where\n  t0 : T\n\npub data U : Type 0 where\n  u0 : U\n";
     let mut c = Citing::of(&[("lib.TU", TU)]);
     let (t, u) = (c.item("lib.TU", "T"), c.item("lib.TU", "U"));
-    let search = c.h.entry.prelude().named("search")[0].global;
+    let search = c.h.entry.prelude().named("choose_search")[0].global;
     c.h.define(("x", true), |_, g| {
         (g.universe(Level::num(1), AT), g.universe(Level::num(0), AT))
     });
@@ -9028,7 +9028,7 @@ fn a_try_that_no_reading_has_borne_out_is_undone_when_the_rounds_are_up() {
 fn a_tactic_reaches_a_binder_with_a_generated_name() {
     let mut c = Citing::of(&[("lib.Nat", NAT)]);
     let nat = c.item("lib.Nat", "ℕ");
-    let search = c.h.entry.prelude().named("search")[0].global;
+    let search = c.h.entry.prelude().named("choose_search")[0].global;
     c.h.define(("same", false), |h, g| {
         let x = Var::generated(&mut h.names, &nm("x"), BY, AT).expect("a hint");
         let [dom, cod] = [(); 2].map(|()| g.global(nat, AT));

@@ -55,7 +55,7 @@ Is n = (i : 𝕀) → ℕ [ i = 0 ↦ n | i = 1 ↦ n ]
 instance private_key : Key
 private_key = record { key = zero }
 
-pub in_a_pub_signature : (m : Of (first_of (choose_search (by_key), search (by_l)))) → Is (left m)
+pub in_a_pub_signature : (m : Of (first_of (choose_search (by_key), choose_search (by_l)))) → Is (left m)
 in_a_pub_signature m i = zero ∙ zero ∙ zero
   where
     open m use ◌∙◌
@@ -69,7 +69,7 @@ abbrev pub in_a_shown_body : (m : L) → Is (left m)
 in_a_shown_body m i = zero ∙ zero ∙ zero
   where
     T : Type 0
-    T = Of (first_of (choose_search (by_key), search (by_l)))
+    T = Of (first_of (choose_search (by_key), choose_search (by_l)))
 
     as_t : T
     as_t = m
@@ -78,7 +78,7 @@ in_a_shown_body m i = zero ∙ zero ∙ zero
 
 mutual
   beside_a_pub_member :
-      (m : Of (first_of (choose_search (by_key), search (by_l)))) → ℕ → Is (left m)
+      (m : Of (first_of (choose_search (by_key), choose_search (by_l)))) → ℕ → Is (left m)
   beside_a_pub_member m zero i = zero ∙ zero ∙ zero
     where
       open m use ◌∙◌
@@ -89,7 +89,7 @@ mutual
   member (suc n) = member n
 
 pub record Listed : Type 0 where
-  pub m : Of (first_of (choose_search (by_key), search (by_l)))
+  pub m : Of (first_of (choose_search (by_key), choose_search (by_l)))
   open m use ◌∙◌
   pub law : Is (zero ∙ zero ∙ zero)
 
@@ -97,7 +97,7 @@ listed : (r : Listed) → Is (left r.m)
 listed r = r.law
 
 pub record Starred : Type 0 where
-  pub m : Of (first_of (choose_search (by_key), search (by_l)))
+  pub m : Of (first_of (choose_search (by_key), choose_search (by_l)))
   open m use *
   pub law : Is (if zero then zero else suc zero)
 
@@ -117,7 +117,7 @@ pub ◌-◌ : ℕ → ℕ → ℕ
 ◌-◌ a b = a
 
 pub passed_over :
-    (m : Of (first_of (choose_search (by_key), search (by_l)))) → Is (◌!◌ zero (m.-◌ zero))
+    (m : Of (first_of (choose_search (by_key), choose_search (by_l)))) → Is (◌!◌ zero (m.-◌ zero))
 passed_over m i = zero ! - zero
   where
     open m use -◌

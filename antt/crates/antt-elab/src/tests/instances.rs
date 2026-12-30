@@ -1938,7 +1938,7 @@ fn the_cache_goes_by_the_instances_in_scope() {
     // (a tactic's look-up, and the brackets of the lemma that it lists)
     let listed = |binder: &str, more: &str| {
         format!(
-            "axiom Good : N → Type 0\naxiom good : {binder} → (n : N) → Good n\n\n{more}found : Good z\nfound = search good\n\n"
+            "axiom Good : N → Type 0\naxiom good : {binder} → (n : N) → Good n\n\n{more}found : Good z\nfound = choose_search good\n\n"
         )
     };
     let found = |binder, more| row(&top(UP, &listed(binder, more)), "found").0;

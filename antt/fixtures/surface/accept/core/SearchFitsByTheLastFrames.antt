@@ -128,7 +128,7 @@ unfolding Count
 doubled n = suc n
 
 abbrev at_a_value : Count twice → Count twice
-at_a_value h = first_of (choose_search only (none, doubled), assumption only h)
+at_a_value h = first_of (choose_search only (none, doubled), choose_assumption only h)
 
 is_the_hypothesis : (h : Count twice) → Path (Count twice) (at_a_value h) h
 is_the_hypothesis h = λ i. h
@@ -137,7 +137,7 @@ abbrev Two : Type 0
 Two = Count (λ x. twice x) × Count λ x. x
 
 beside_an_idle_name : (Good twice → Two) → Good twice → Two
-beside_an_idle_name h = first_of (choose_search only (none, doubled), assumption only h)
+beside_an_idle_name h = first_of (choose_search only (none, doubled), choose_assumption only h)
 
 is_it_too : (h : Good twice → Two) → Path (Good twice → Two) (beside_an_idle_name h) h
 unfolding beside_an_idle_name

@@ -263,12 +263,12 @@ axiom Of : T → Type 0
 
 from-the-empty-type : (b0 : T) → ⊥ → Unit {{0}}
 from-the-empty-type b0 h =
-{lets}  let q : Of b20 = search in
+{lets}  let q : Of b20 = choose_search in
   tt
 
 nothing-absurd : (b0 : T) → on ≡ on → Unit {{0}}
 nothing-absurd b0 h =
-{lets}  let q : Of b20 = search in
+{lets}  let q : Of b20 = choose_search in
   tt
 "
     );

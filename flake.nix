@@ -87,6 +87,7 @@
               p.python3
               p.git
               p.pkg-config
+              p.time # /usr/bin/time in measure.sh
             ];
             extraPreBwrapCmds = ''
               if [[ ''${1-} == -- ]]; then shift; fi

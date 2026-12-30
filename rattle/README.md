@@ -52,6 +52,10 @@ The build and proof tasks enter FHS automatically on NixOS, including when
 you run Quest outside the dev shell. Other Linux distributions and macOS run
 those commands directly.
 
+On NixOS, always run Bazel through `rattle-fhs`. A Bazel server started outside
+it keeps running there, and later commands reuse it. If you started one, run
+`bazel shutdown` first.
+
 ```sh
 # From the repository root
 nix develop

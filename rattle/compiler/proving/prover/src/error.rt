@@ -118,7 +118,7 @@ pub fn from_antt(errors: Vec<antt::Error>) -> Vec<Error> {
     // here, after mapping both to the source, can we report the same rejection once.
     let (mut seen, mut found) = (BTreeSet::new(), Vec::new());
     for error in errors {
-        if let antt::Error::Rejected { location, message } = &error {
+        if let antt::Error::Rejected { location, message, .. } = &error {
             let span = location.span();
             if !seen.insert(((location.file(), span.start()), (span.len(), message.clone()))) {
                 continue;

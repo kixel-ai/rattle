@@ -141,7 +141,7 @@ No contract rules out:
 - `Once`, `OnceLock`, `LazyLock` and `Barrier` have no levels yet, so only partial code waits for them. They are proved safe, and only tests check whom they let through. All but `LazyLock` panic only if a closure or a drop does.
 - An `RwLock` has a `Mutex`'s levels, but its guards have no `unlock`. With a level, a thread can't read it twice at once. Just after a writer leaves, `try_read` can still be refused while the readers that waited go in.
 - A `LazyLock` keeps its closure beside the value, so it is larger than it need be.
-- A `KeyedMutex` has only `new` and `with`, and no level. To wait, use a `Condvar`'s `listen`.
+- A `KeyedMutex` lends its value only to a closure, with `with` or `try_with`, since a guard that leaked could have changed the key. A `KeyedMutex<T, Leveled>`, made by `with_level`, can be used in a `#[total]` function. All that runs under it has to end, and a bound like `FnOnce` doesn't promise that to a partial caller. So in place of those methods it has `lock`, whose guard has `with` and `unlock`. To wait, use a `Condvar`'s `listen`.
 - A `Leveled` lock has no `try_` methods. A `Mutex`'s `Debug` leaves the value out.
 - The guard of a `Mutex` with a level has to be dropped or unlocked by the function that took it. `drop(guard)` is generic, so it frees the mutex but leaves the debt, and that function has no proof.
 - `lock` needs a `Mutex`'s second argument to be known, so it can't be a type parameter, and `Mutex::lock` needs `Mutex::<T>`.

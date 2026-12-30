@@ -1,0 +1,96 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A finite map from numbers to models. Each key's entry has one owner, or has been fixed and can be copied.
+
+use super::{Algebra, Element};
+
+pub struct GhostMap;
+
+unsafe impl Algebra for GhostMap {
+    ghost compose = { specs.ghost_map.compose };
+}
+
+impl Element<GhostMap> {
+    #[inline]
+    pub fn empty_map() -> Self
+        ensures { result ≡ specs.ghost_map.map result.name [] }
+    {
+        Element::new()
+    }
+
+    #[inline]
+    pub fn insert(&mut self) -> Self
+        ghost key: { ℕ }
+        ghost value: { specs.algebra.Model }
+        requires map { specs.ghost_map.IsMap self.old }
+        requires free { specs.ghost_map.at (specs.ghost_map.slots self.old) key ≡ specs.ghost_map.empty }
+        ensures map { self.new ≡ specs.ghost_map.with_slot key (specs.ghost_map.only value) self.old }
+        ensures entry { result ≡ specs.ghost_map.entry self.old.name key (specs.ghost_map.only value) }
+    {
+        let (map, entry) = self.take().split();
+        *self = map;
+        entry
+    }
+
+    #[inline]
+    pub fn update_key(&mut self, entry: &mut Self)
+        ghost value: { specs.algebra.Model }
+        requires { specs.ghost_map.AreOwned self.old entry.old }
+        ensures map {
+            self.new ≡ specs.ghost_map.with_slot (specs.ghost_map.key entry.old) (specs.ghost_map.only value) self.old
+        }
+        ensures entry {
+            entry.new ≡ specs.ghost_map.entry entry.old.name (specs.ghost_map.key entry.old) (specs.ghost_map.only value)
+        }
+    {
+        self.exchange(entry);
+    }
+
+    /// Fixes a key's value for good, so that `duplicate` can copy its entry.
+    #[inline]
+    pub fn fix_key(&mut self, entry: &mut Self)
+        requires { specs.ghost_map.AreOwned self.old entry.old }
+        ensures map {
+            self.new ≡ specs.ghost_map.with_slot (specs.ghost_map.key entry.old) (specs.ghost_map.same (specs.ghost_map.value entry.old)) self.old
+        }
+        ensures entry {
+            entry.new ≡ specs.ghost_map.entry entry.old.name (specs.ghost_map.key entry.old) (specs.ghost_map.same (specs.ghost_map.value entry.old))
+        }
+    {
+        self.exchange(entry);
+    }
+
+    #[inline]
+    pub fn duplicate(&mut self) -> Self
+        requires { specs.ghost_map.IsFixed self.old }
+        ensures same { self.new ≡ self.old }
+        ensures copy { result ≡ self.old }
+    {
+        let (left, right) = self.take().split();
+        *self = left;
+        right
+    }
+
+    #[inline]
+    pub fn remove(&mut self, entry: Self)
+        requires { specs.ghost_map.AreOwned self.old entry }
+        ensures { self.new ≡ specs.ghost_map.with_slot (specs.ghost_map.key entry) specs.ghost_map.empty self.old }
+    {
+        *self = self.take().join(entry).updated();
+    }
+
+    /// The map has what the entry says.
+    #[inline]
+    pub fn lookup_agrees(&mut self, entry: &mut Self)
+        requires map { specs.ghost_map.IsMap self.old }
+        requires entry { specs.ghost_map.IsOnly entry.old ⊎ specs.ghost_map.IsFixed entry.old }
+        requires names { self.old.name ≡ entry.old.name }
+        ensures found {
+            specs.ghost_map.at (specs.ghost_map.slots self.old) (specs.ghost_map.key entry.old) ≡ specs.ghost_map.slot entry.old
+        }
+        ensures same { (self.new ≡ self.old) × (entry.new ≡ entry.old) }
+    {
+        self.exchange(entry);
+    }
+}

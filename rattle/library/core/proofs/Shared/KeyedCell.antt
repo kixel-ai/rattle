@@ -22,7 +22,7 @@ from Rattle.core.specs.Lemmas.Threads.ThreadCell {𝓁} use cell_close, cell_ope
 from Rattle.core.specs.Lemmas.Steps.Listed {𝓁} use implementing_listed
 from Rattle.core.specs.Lemmas.Steps.Wrappers {𝓁} use look_at, owned_in, owned_out, with_a_parameter
 from Rattle.core.specs.Cells.PlainCell {𝓁} use content_in
-from Rattle.core.specs.Lemmas.Written use asked_possible, with_clause
+from Rattle.core.specs.Lemmas.Written use asked_possible, fact_of, with_clause
 use Rattle.core.types {𝓁} as types
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists
@@ -224,8 +224,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           past_copies refl
           returning refl
-          leaving [] refl
-              (choosing _ m (pack m _ defines _ _ ⨾ with_clause λ _. refl))
+          leaving [] refl (choosing _ m (pack m _ defines _ _ ⨾ with_clause λ _. refl))
 
   pub cell-keyed_cell-impl-Clone-for-Seen-T-clone-by_hand :
       goals.cell-keyed_cell-impl-Clone-for-Seen-T-clone
@@ -242,8 +241,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           past_copies refl
           returning refl
-          leaving [] refl
-              (choosing _ m (pack m _ defines _ _ ⨾ with_clause λ _. refl))
+          leaving [] refl (choosing _ m (pack m _ defines _ _ ⨾ with_clause λ _. refl))
 
   pub cell-keyed_cell-impl-EntryCell-Entry-T-first-by_hand :
       goals.cell-keyed_cell-impl-EntryCell-Entry-T-first
@@ -260,8 +258,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           past_copies refl
           returning refl
-          leaving [] refl
-              (choosing _ m (pack m _ defines _ _ ⨾ with_clause λ _. refl))
+          leaving [] refl (choosing _ m (pack m _ defines _ _ ⨾ with_clause λ _. refl))
 
   pub cell-keyed_cell-impl-EntryCell-E-new-by_hand : goals.cell-keyed_cell-impl-EntryCell-E-new
   cell-keyed_cell-impl-EntryCell-E-new-by_hand G B x uses _ _ =
@@ -283,9 +280,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           let m = left_of a.models
           let made = wrapped_value (concrete_of (Cell E)) (concrete_of E) (first_value a.values)
-          leaving [ "pre" ] refl (
-              choosing _ m
-                (first _ ⨾ first _ ⨾ it.packs m made ⨾ with_clause λ _. refl))
+          leaving [ "pre" ] refl
+              (choosing _ m (first _ ⨾ first _ ⨾ it.packs m made ⨾ with_clause λ _. refl))
 
   pub cell-keyed_cell-impl-EntryCell-Entry-T-into_inner-by_hand :
       goals.cell-keyed_cell-impl-EntryCell-Entry-T-into_inner
@@ -312,9 +308,46 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           past_copies refl
           returning refl
-          leaving [ "pre" ] refl (
-              choosing _ entry.0
-                (with_clause λ π. ap (λ y. (y, x.T.decode π y)) entry.1))
+          leaving [ "pre" ] refl
+              (choosing _ entry.0 (with_clause λ π. ap (λ y. (y, x.T.decode π y)) entry.1))
+
+  pub cell-keyed_cell-impl-EntryCell-Entry-T-get-by_hand :
+      goals.cell-keyed_cell-impl-EntryCell-Entry-T-get
+  cell-keyed_cell-impl-EntryCell-Entry-T-get-by_hand G B x uses met _ =
+      let all = goals.cell-keyed_cell-impl-EntryCell-Entry-T-get-uses in
+      let K = known_by G B.callees all uses in
+      let f = private.cell-keyed_cell-impl-EntryCell-Entry-T-get-contract in
+      let defines =
+        use_among G B.callees all uses contracts.cell-keyed_cell-EntryCell-ownership refl in
+      implementing src.cell-keyed_cell-impl-EntryCell-Entry-T-get
+        [ concrete_of x.T.name, x.T-HasKey-witness ] (goal_contract f none B x) K refl refl
+        λ (a, _) τ t during _. do
+          let E = ((f.at_generics S.declarations x).callable.stated a.ghost).result
+          let it = the_cell K E defines refl refl
+          let self = first_value a.values
+          let m = left_of a.models
+          naming_pointer 0 refl as_raw
+          have [ "pre" ] [ "self" ] (first _ ⨾ first _)
+          let live = ⊑_trans during (meet_left (a.ghost.0 0) B.witnesses.during)
+          update [ "self", "alive" ] [ "self" ] (look_cell E m self G it τ live)
+          is_place ← obtain "self" itself
+          have [ "self" ] [ "self", "alive" ] itself
+          have [ "thread" ] [ "cells", "thread" ] (my_cells ⦃G = G.runtime.globals⦄ t)
+          update [ "self", "cells", "alive" ] [ "content" ] (take_content E m self τ live)
+          (entry, v) ← obtain "content" itself
+          have [ "content" ] [ "bytes", "value", "out", "cells" ] itself
+          have [ "value" ] [ "value", "copy" ]
+              ((G.laws.copy E (fact_of met.1.0.satisfied)).twice entry.0 v)
+          addressing refl is_place
+          past_copies refl
+          loading _ _ "bytes" refl itself
+          update [ "bytes", "value", "out", "cells" ] [ "cells", "alive" ]
+              (put_content E m self entry v τ)
+          have [ "thread", "cells" ] [ "thread" ] (applied _)
+          past_copies refl
+          returning refl
+          leaving [ "copy" ] refl
+              (choosing _ entry.0 (with_clause λ π. ap (λ y. (y, x.T.decode π y)) entry.1))
 
   pub cell-keyed_cell-impl-EntryCell-Entry-T-replace-by_hand :
       goals.cell-keyed_cell-impl-EntryCell-Entry-T-replace
@@ -353,9 +386,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           have [ "thread", "cells" ] [ "thread" ] (applied _)
           past_copies refl
           returning refl
-          leaving [ "old" ] refl (
-              choosing _ old.0
-                (with_clause λ π. ap (λ y. (y, x.T.decode π y)) old.1))
+          leaving [ "old" ] refl
+              (choosing _ old.0 (with_clause λ π. ap (λ y. (y, x.T.decode π y)) old.1))
 
   pub cell-keyed_cell-impl-Drop-for-EntryCell-E-drop-by_hand :
       goals.cell-keyed_cell-impl-Drop-for-EntryCell-E-drop
@@ -392,14 +424,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (mono (cell_to_drop (has contracts.cell-UnsafeCell-ownership refl) T m _ value) (
                   observed_mono λ _ h. (tt, λ e. (((h.1 e).lower, tt), tt),
                     by_listed B.wanted.may h.2 refl (λ cause. record { lower = only_cause cause })
-                      (λ _ it. it),
+                      λ _ it. it,
                     tt)))
           have [ "value", "padding" ] [ "room" ] (
               mono (for_each λ _. first _ ⨾ first _) itself
               ⨾ rooms_room p (the_variant it.shape.fields 0 refl))
           returning refl
           leaving [ "room" ] refl (
-              choosing _ nil (
-                alone
-                ⨾ mono itself (scalar_owned G Ty.unit Value.unit)
-                ⨾ with_clause λ _. tt))
+              choosing _ nil
+                (alone ⨾ mono itself (scalar_owned G Ty.unit Value.unit) ⨾ with_clause λ _. tt))

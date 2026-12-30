@@ -37,6 +37,40 @@ bazel test //tests/runner/stack:stack_test    # run a crate's #[test] functions
 
 The first build checks the logic and standard library, which takes about 5 minutes on 12 cores. See [`tests/outside`](tests/outside) for how to use Rattle from your own Bazel module.
 
+### Developing with Nix
+
+From the repository root, run `nix develop` for Bazelisk (also available as
+`bazel`) and the Rust nightly pinned by [AnTT](../antt/rust-toolchain.toml).
+The shell includes LLVM tools and, on x86-64 Linux, the musl target, so you can
+skip the rustup setup below. It keeps the host C compiler on Linux and macOS.
+The [pre-push hook](../.githooks/pre-push) runs the gate tier with `nix develop`,
+so every host using the hook needs Nix with flakes enabled.
+
+On NixOS, use `rattle-fhs` for the Linux filesystem paths that bootstrap and
+Bazel's sandbox need. Run Quest on the host so it can start its systemd scopes.
+The build and proof tasks enter FHS automatically on NixOS, including when
+you run Quest outside the dev shell. Other Linux distributions and macOS run
+those commands directly.
+
+On NixOS, always run Bazel through `rattle-fhs`. A Bazel server started outside
+it keeps running there, and later commands reuse it. If you started one, run
+`bazel shutdown` first.
+
+```sh
+# From the repository root
+nix develop
+quest test --only bootstrap-static
+cd rattle
+rattle-fhs -- bazel build //library/core   # after building the compiler
+```
+
+For a single command without entering the dev shell, run
+`nix run .#fhs -- <cmd>` from the repository root, for example
+`nix run .#fhs -- bash -c 'cd rattle && bazel --version'`.
+With no arguments, `rattle-fhs` opens a shell. It keeps your Cargo configuration
+and mbx setup, reads the host's `/etc/bazel.bazelrc` when present, and uses
+Bazel's normal cache under `~/.cache/bazel`.
+
 ## Building without proofs
 
 `rattle build --unproved` skips all proofs, which is the fastest way to iterate. Rattle makes no guarantees for these builds, and even safe code can corrupt memory.

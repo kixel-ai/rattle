@@ -4,10 +4,14 @@
 -- The loops of `hash.rt` and its modules. Each position stays within the slice.
 from RattleGenerated.Prelude use ThisTarget
 mod Hash {𝓁} ⦃this_target : ThisTarget⦄ where
-from Prim.Native.Nat use ◌%◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.core.crate.given {𝓁} as asked_for
 from Rattle.core.specs.Traits.Hash use blocks, each
+from Rattle.core.specs.Traits.Sip use Sip, after
+from Rattle.core.specs.Lemmas.Traits.Sip use IsAligned
 from native.List use drop
+from std.Bool use false
+from std.List use List
 from std.Path use ◌≡◌
 
 abbrev pub hash-Hash-hash_slice :
@@ -29,13 +33,26 @@ hash-fold-impl-FoldHasher-mix_bytes = record {
   loop-len-measure = λ it. it.len - it.at;
 }
 
+-- What is left to write leads to the same state as all of it does from the start.
+abbrev Continues : (list : List ℕ) (at : ℕ) (now old : Sip) → Type 0
+Continues list at now old = after (drop at list) now ≡ after list old
+
 abbrev pub hash-sip-impl-Hasher-for-DefaultHasher-write :
     asked_for.hash-sip-impl-Hasher-for-DefaultHasher-write-given
 hash-sip-impl-Hasher-for-DefaultHasher-write = record {
-  loop-at = λ it. it.at ≤ it.len;
+  loop-at = λ it.
+      it.at ≤ it.len
+      × (it.waits ≡ false → it.self.old.count % 8 ≡ 0)
+      × IsAligned it.self.old
+      × Continues it.bytes.now it.at it.self.old it.args.self.old;
   loop-at-measure = λ it. it.len - it.at;
-  loop-len = λ it. it.at ≤ it.len;
+  loop-len = λ it.
+      it.at ≤ it.len
+      × (it.at < it.len → it.self.old.count % 8 ≡ 0)
+      × IsAligned it.self.old
+      × Continues it.bytes.now it.at it.self.old it.args.self.old;
   loop-len-measure = λ it. it.len - it.at;
-  loop-at-2 = λ _. Unit {0};
+  loop-at-2 = λ it.
+      it.at ≤ it.len × IsAligned it.self.old × Continues it.bytes.now it.at it.self.old it.args.self.old;
   loop-at-2-measure = λ it. it.len - it.at;
 }

@@ -288,14 +288,19 @@ fn reached_types<'a>(
     let option = function.item().items().lang(LangItem::Option);
     let core = option.ok_or(HAS_A_CLAIM)?.krate();
     let has_handles = declaration.is_some_and(|it| it.has_handles);
-    let is_named =
-        |name: &str| declaration.is_some_and(|it| names_value(&it.starred, name));
+    let is_named = |name: &str| declaration.is_some_and(|it| names_value(&it.starred, name));
 
     let signature = function.signature();
     let mut reached = Vec::new();
     // Its printed type shows a result of `!`.
     if signature.output.head() != Head::Never {
-        reach(signature.output, core, has_handles, is_named("result"), &mut reached)?;
+        reach(
+            signature.output,
+            core,
+            has_handles,
+            is_named("result"),
+            &mut reached,
+        )?;
     }
     for (index, ty) in signature.parameters().enumerate() {
         let is_named = names.get(index).is_some_and(|it| is_named(it.as_str()));

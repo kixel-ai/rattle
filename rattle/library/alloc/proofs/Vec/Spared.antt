@@ -274,10 +274,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {c : Concrete}
         let p = pointer_of v in
         own (Mut κ (Vec vecs)) m v ∗ alive τ
         ⇛ given (IsPlace c p × IsPlace (concrete_of (Spared T)) p) (
-            (exists λ (z : ℕ × ℕ).
+            exists λ (z : ℕ × ℕ).
               own (Mut κ (Spared T)) (mut z.0 (state (padded ms z.1) (length ms))) (ptr p)
               ∗ observed λ π. π (mut_name m) ≡ listed (kept_by (π z.0)))
-            ∗ alive τ)
+          ∗ alive τ
   lend_spared κ τ m v slot_laid laid lasts = by do
     let p = pointer_of v
     let γ = mut_name m
@@ -306,7 +306,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {c : Concrete}
     ε ← obtain "all" itself
     have [ "all" ] [ "result", "link", "alive" ] itself
     finish [ "result", "link", "alive" ]
-        (assoc' _ _ _ ⨾ mono (choosing _ (ε, z.1) itself) itself ⨾ give (is_place, spared_place))
+        (assoc' _ _ _ ⨾ mono (choosing _ (ε, z.1) itself ⨾ give (is_place, spared_place)) itself)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub vec-spared-impl-Vec-T-spared-by_hand : goals.vec-spared-impl-Vec-T-spared

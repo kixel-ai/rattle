@@ -3,8 +3,52 @@
 
 //! A file's status, by the names of the fields of `struct stat`.
 
+use crate::ffi::RefCStr;
 use crate::fs::Metadata;
+use crate::os::fd::{AsRawFd, BorrowedFd};
+use crate::os::linux;
 use crate::os::unix::fs::MetadataExt as Unix;
+
+/// The x86-64 Linux `struct stat` size used by the safe metadata wrappers.
+pub const STAT_BYTES: usize = 144;
+
+/// A fixed-size `fstat` buffer. The descriptor is borrowed for the call.
+#[partial]
+#[never_panics]
+#[unconfined]
+pub fn fstat_fixed(file: BorrowedFd<'_>, buffer: &mut [u8; STAT_BYTES]) -> isize {
+    linux::fstat(file.as_raw_fd().cast_unsigned(), buffer)
+}
+
+/// A NUL-terminated `stat` path and fixed-size result buffer.
+#[partial]
+#[never_panics]
+#[unconfined]
+pub fn stat_cstr(path: &RefCStr<'_>, buffer: &mut [u8; STAT_BYTES]) -> isize
+    requires { specs.linux.is_string path.now.now ≡ true }
+{
+    linux::stat(path.to_bytes_with_nul(), buffer)
+}
+
+/// A NUL-terminated `lstat` path and fixed-size result buffer.
+#[partial]
+#[never_panics]
+#[unconfined]
+pub fn lstat_cstr(path: &RefCStr<'_>, buffer: &mut [u8; STAT_BYTES]) -> isize
+    requires { specs.linux.is_string path.now.now ≡ true }
+{
+    linux::lstat(path.to_bytes_with_nul(), buffer)
+}
+
+/// A NUL-terminated `open` path.
+#[partial]
+#[never_panics]
+#[unconfined]
+pub fn open_cstr(path: &RefCStr<'_>, flags: u32, mode: u32) -> isize
+    requires { specs.linux.is_string path.now.now ≡ true × specs.linux.may_pass "open" [ flags, mode ] ≡ true }
+{
+    linux::open(path.to_bytes_with_nul(), flags, mode)
+}
 
 pub trait MetadataExt {
     fn st_dev(&self) -> u64;

@@ -158,6 +158,29 @@ impl OpenOptions {
 }
 
 impl File {
+    /// Rejects final symlinks and non-regular files. O_NONBLOCK avoids waiting on a FIFO.
+    /// Intermediate directories must be trusted. Regular-looking pseudo-files (including
+    /// procfs memory) are outside this check and the platform assumptions still apply.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn open_regular<P: AsPath + Drop>(path: P) -> io::Result<File> {
+        const O_NOFOLLOW: i32 = 0o400000;
+        const O_NONBLOCK: i32 = 0o4000;
+        let file = OpenOptions::new().read(true).custom_flags(O_NOFOLLOW | O_NONBLOCK).open(path.as_ref())?;
+        match file.status() {
+            Ok(status) if status.is_file() => Ok(file),
+            Ok(_) => {
+                file.close()?;
+                Err(Error::from_raw_os_error(22))
+            }
+            Err(error) => {
+                file.close()?;
+                Err(error)
+            }
+        }
+    }
+
     pub fn options() -> OpenOptions
         ensures { result ≡ specs.control.no_options }
     {

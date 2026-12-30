@@ -145,7 +145,8 @@ mod _ {R : Type 0} where
       × (after ≡ record before { inner = after.inner })
       × elim answer as (λ _. Type 0) [
         | Ok position ↦
-            length before.unread ≤ position × (result ≡ Ok (position - length before.unread))
+            (length before.unread ≤ position × (result ≡ Ok (position - length before.unread)))
+            ⊎ (position < length before.unread × (result ≡ Err 22))
         | Err error ↦ result ≡ Err error
       ]
 

@@ -378,13 +378,15 @@ impl<R: Seek> Seek for BufReader<R> {
         Ok(())
     }
 
-    /// It panics if the inner reader's position is less than the buffered count.
+    /// Returns InvalidInput if another handle rewound the stream past the buffered bytes.
     fn stream_position(&mut self) -> Result<u64>
         total_if { (inner : _) → R-Seek.stream_position-total_if this-call inner }
         panics_only_if { ⊤ }
     {
         let (inside, unread) = (self.inner.stream_position()?, widen(self.unread()));
-        core::assert!(unread <= inside);
+        if unread > inside {
+            return Err(crate::io::Error::from_raw_os_error(22));
+        }
         Ok(inside - unread)
     }
 

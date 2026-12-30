@@ -8,7 +8,7 @@ use crate::fs::directory::O_DIRECTORY;
 use crate::fs::file::{AT_FDCWD, READING};
 use crate::fs::remove::AT_REMOVEDIR;
 use crate::fs::system::{to_string, to_unit};
-use crate::fs::{AsPath, ReadDir, remove_file, symlink_metadata};
+use crate::fs::{AsPath, ReadDir, remove_file};
 use crate::io::{self, ErrorKind};
 use crate::os::fd::checked;
 use crate::os::linux;
@@ -117,12 +117,15 @@ pub fn remove_dir<P: AsPath + Drop>(path: P) -> io::Result<()> {
 #[unconfined]
 pub fn remove_dir_all<P: AsPath + Drop>(path: P) -> io::Result<()> {
     let path = path.as_ref();
-    if symlink_metadata(path)?.is_symlink() {
-        return remove_file(path);
-    }
-
     let mut open = Vec::new();
-    open.push(Emptied::open(AT_FDCWD, &path.as_os_str().to_os_string())?);
+    match Emptied::open(AT_FDCWD, &path.as_os_str().to_os_string()) {
+        Ok(directory) => open.push(directory),
+        // O_NOFOLLOW makes this decision on the descriptor that was opened.
+        // Unlinking after the failed open is safe because it never follows the
+        // symlink that was rejected.
+        Err(error) if matches!(error.raw_os_error(), Some(IS_A_LINK)) => return remove_file(path),
+        Err(error) => return Err(error),
+    }
     while let Some(mut directory) = open.pop() {
         let Some(entry) = directory.entries.next() else {
             remove_in(directory.parent, &directory.name, AT_REMOVEDIR)?;

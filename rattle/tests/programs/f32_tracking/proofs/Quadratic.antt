@@ -1,0 +1,74 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Two fused steps on binary32 stay within 2^-20 of 1 + x + x².
+from Prim.Native.Nat use ◌^◌
+from RattleFloats.Code use done
+from RattleFloats.Code.For binary32 use fused_polynomial
+from RattleFloats.Ieee use Float, binary32, mul_add, of_bits
+from RattleFloats.Proofs.ErrorFree.For binary32 use Good
+from RattleFloats.Proofs.Tracking.For binary32 use accurate
+from RattleFloats.Proofs.Using.For binary32 use good_at
+from RattleFloats.Solve.Rat use atom, follows, lin
+from RattleFloats.Tracking use Atom, Claim, Setting, Step, look, tests
+from RattleFloats.Tracking.For binary32 use accepts, run
+from RattleFloats.Value use val
+from reals.Rational.Dec use T
+from reals.Rational.Rat use abs, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌, ◌//◌, ◌≤◌
+from reals.Rational.RatLaws use ℚ_algebra
+from reals.Solver.Order use abs_nonneg
+from reals.Solver.Poly use con, var, ◌⊕◌, ◌⊗◌
+from reals.Solver.Ring use eval
+from std.List use List, [], ◌∷◌
+from std.Path use refl
+
+abbrev pub one : Float
+one = of_bits binary32 0x3f800000
+
+abbrev pub horner : Float → Float
+horner x = mul_add binary32 x (mul_add binary32 x one one) one
+
+abbrev setting : Setting
+setting = record { ranges = []; rules = []; rounds = 0; given = 1; small = 𝟘 }
+
+abbrev inputs : List Atom
+inputs = [ record { least = 𝟘; most = 𝟙; powers = [] } ]
+
+abbrev code : List Step
+code = fused_polynomial 0 [ 0x3f800000, 0x3f800000, 0x3f800000 ] (λ _. done) 1
+
+abbrev claims : List Claim
+claims = [
+  record {
+    computed = var 5;
+    wanted = con 𝟙 ⊕ var 0 ⊕ var 0 ⊗ var 0;
+    most = 1 // (2 ^ 20);
+    powers = [];
+  },
+]
+
+passes : T (accepts setting inputs [ var 0 ] code claims)
+unfolding tests
+passes = tt
+
+signs : (𝟘 ≤ 𝟘) × (𝟘 ≤ 𝟙)
+unfolding tests
+signs = (tt, tt)
+
+-- The inner operation is a number too, which the code's own contracts ask for.
+pub near : (x : Float)
+    → Good x
+    → abs (val x) ≤ 𝟙
+    → Good (mul_add binary32 x one one)
+      × Good (horner x)
+      × (abs (val (horner x) - (𝟙 + val x + val x * val x)) ≤ 1 // (2 ^ 20))
+unfolding eval look run
+near x good small =
+    let it =
+      accurate setting inputs [ var 0 ] code claims passes [] [ val x ] [ x ] tt refl ((signs.0,
+            signs.1, lin (abs_nonneg ℚ_algebra (val x)) (reify atom) unfold follows in tt,
+            lin small (reify atom) unfold follows in tt),
+          tt)
+        tt ((good, refl), tt) tt in
+    (good_at (run code [ x ]) 3 it.0, good_at (run code [ x ]) 5 it.0,
+      lin it.1.0 (reify atom) unfold follows in tt)

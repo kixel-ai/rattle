@@ -654,14 +654,23 @@ impl Project {
         ahead
     }
 
-    /// The same check, which gives what each definition computes to. A failed computation refuses the check.
-    pub fn into_bytes(self, cache: &str, threads: usize) -> Result<Vec<Vec<u8>>, Vec<Error>>
+    /// The same check, which gives what each definition computes to, or `None` if that
+    /// meets a limit. Any other failure to compute refuses the check.
+    pub fn into_bytes(
+        self,
+        cache: &str,
+        threads: usize,
+    ) -> Result<Vec<Option<Vec<u8>>>, Vec<Error>>
         total_if { bounds-end }
         panics_only_if { AnttMayPanic }
     {
         let (report, mut all) = (self.run(cache, threads, Ahead::new())?, Vec::new());
         for index in 0..facade::computed_count(&report) {
-            all.push(facade::computed_at(&report, index).to_vec());
+            all.push(if facade::met_a_limit(&report, index) {
+                None
+            } else {
+                Some(facade::computed_at(&report, index).to_vec())
+            });
         }
         Ok(all)
     }

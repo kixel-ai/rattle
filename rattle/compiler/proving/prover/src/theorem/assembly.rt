@@ -239,9 +239,10 @@ impl Assembly {
 
         let (mut all, mut errors) = (Vec::new(), Vec::new());
         for (it, bytes) in self.functions.iter().zip(computed.iter()) {
-            if bytes.is_empty() {
+            let Some(bytes) = bytes else {
                 errors.push(Error::NoRule(it.location, String::from(TOO_LONG)));
-            }
+                continue;
+            };
             if let Some(reference) = self.references.get(&it.id) {
                 let linked = if self.linked.contains(&it.id) {
                     bytes.to_vec()

@@ -61,6 +61,10 @@ fn report(project: Project) -> Report {
     antt_facade::check(project, own_folder("cache").to_str().unwrap(), 2)
 }
 
+fn report_for_rattle(project: Project) -> Report {
+    antt_facade::check_for_rattle(project, own_folder("cache").to_str().unwrap(), 2)
+}
+
 fn check(project: Project) -> Result<(), Error> {
     let report = report(project);
     if report.is_accepted() {
@@ -229,4 +233,38 @@ fn only_bytes_are_computed() {
     for text in ["none", "some (more 1 (more 256 end))", "some (more (suc 255) end)"] {
         assert!(computed(text).is_err(), "{text}");
     }
+}
+
+/// The host tells of a limit at the function whose bytes were wanted. Any other failure refuses the check.
+#[test]
+fn a_computation_that_meets_a_limit_is_told_apart() {
+    let run = |text: &str| {
+        let mut module = Module::default();
+        module.open(path("Lists"));
+        let ty = Term::snippet("Option (List ℕ)", 0, Some(antt_facade::LocationId(0)), "");
+        let body = Term::snippet(text, 0, Some(antt_facade::LocationId(1)), "");
+        module.define("it", ty, body, false, Some(antt_facade::LocationId(2)));
+
+        let mut project = Project::for_rattle();
+        let lists = format!("{LISTS}
+pub count : ℕ → List ℕ
+count zero = end
+count (suc n) = count n
+");
+        project.add_files(&path("Lists"), library(&lists));
+        project.add_module(&path("Own"), module);
+        project.compute(&path("Own"), "it");
+        project.limit_steps(1_000_000);
+        report_for_rattle(project)
+    };
+
+    let short = run("some (count 10)");
+    assert!(short.is_accepted() && !short.met_a_limit(0));
+    assert!(short.computed_bytes(0).is_empty());
+
+    let long = run("some (count 100000000)");
+    assert!(long.is_accepted() && long.met_a_limit(0), "{:?}", long.computed(0));
+
+    let refused = run("none");
+    assert!(!refused.is_accepted() && !refused.met_a_limit(0));
 }

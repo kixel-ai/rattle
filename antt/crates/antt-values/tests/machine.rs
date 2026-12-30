@@ -615,6 +615,29 @@ fn what_a_body_mentions_is_read_with_its_text_alone() {
     }
 }
 
+/// A plug-in's tactic can go by whether native code stands behind a definition, so the answer is a read of its binding.
+#[test]
+fn that_a_definition_is_an_operation_is_noted_for_whom_all_is_noted() {
+    let reads = |bound: bool, all: bool| {
+        let mut items = Items::new();
+        if bound {
+            items.bound.push(vec![7, 3, b'n', b'a', b't', 0, DOUBLE]);
+        }
+        let mut reads = Vec::new();
+        Worker::new(&Session::new()).task(&items, NO_LIMIT, |m| {
+            let d = m.def_id(DOUBLE.into());
+            m.notes_all_that_it_shows(all);
+            assert_eq!(m.is_op(d), bound);
+            m.reads_so_far(|what, id| reads.push((what, id as u8)));
+        });
+        reads
+    };
+    let native = (2, DOUBLE);
+    assert!(reads(true, true).contains(&native));
+    assert!(!reads(true, false).contains(&native));
+    assert!(!reads(false, true).contains(&native));
+}
+
 #[test]
 fn the_depth_of_a_context_has_a_limit() {
     Worker::new(&Session::new()).task(&Items::new(), NO_LIMIT, |m| {

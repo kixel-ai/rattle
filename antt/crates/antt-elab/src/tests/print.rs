@@ -1329,6 +1329,32 @@ fn a_tactic_that_is_refused_is_reached_by_no_name() {
     }
 }
 
+/// `search` applies hypotheses and asks `grind`, so a scope that allows a search alone does not allow it.
+#[test]
+fn a_search_needs_all_that_it_may_do_within() {
+    use crate::tactic::TacticCaps;
+    for (caps, allowed) in [
+        (TacticCaps::new(true, false, false), false),
+        (TacticCaps::new(true, true, false), false),
+        (TacticCaps::new(true, false, true), false),
+        (TacticCaps::ALL, true),
+    ] {
+        let mut h = Host::over("Prim.search");
+        let scope = GuestScope {
+            tactic_caps: caps,
+            ..GuestScope::default()
+        };
+        let mut g = h.b.group(&[], &[]);
+        let read = (h.entry).term(&mut h.names, &mut g, Span::new(0, 11), &scope);
+        let refused = read.err().map_or(String::new(), |it| it.message.finding());
+        assert_eq!(
+            !refused.contains("may not be called"),
+            allowed,
+            "{caps:?}: {refused}"
+        );
+    }
+}
+
 /// A term that antt read from the host's text is written from its tree, as all else is, and its author's words stand above the group, to the letter, as comment lines. The
 /// names in it have their places, each with the bytes of the host's text that it was read from.
 #[test]

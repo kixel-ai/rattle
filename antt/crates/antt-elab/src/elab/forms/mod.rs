@@ -363,7 +363,8 @@ pub(crate) fn is_an_options_word(word: &str) -> bool {
 
 impl Tactic for Search {
     fn required_caps(&self) -> TacticCaps {
-        TacticCaps::new(true, false, false)
+        // (it applies hypotheses, and it asks `omega`, `cc` and `grind`)
+        TacticCaps::ALL
     }
     fn runs(&self) -> Option<Runs> {
         code(&[], Reads::OfTheRest, false)

@@ -69,13 +69,19 @@ impl Report {
             .clone()
     }
 
-    /// Rattle can borrow the bytes once every requested computation succeeded.
+    /// Whether this computation met a limit. The host has to ask before it borrows the bytes.
+    pub fn met_a_limit(&self, index: usize) -> bool {
+        matches!(self.computed(index), Err(ComputeError::Limit(_)))
+    }
+
+    /// Rattle can borrow the bytes of each computation that met no limit.
     pub fn computed_bytes(&self, index: usize) -> &[u8] {
         self.0.as_ref().expect("accepted report").computed[index]
             .as_deref()
             .expect("computed bytes")
     }
 
+    /// Refuses every failure of a computation but a limit, which the host tells of itself ([`Report::met_a_limit`]).
     pub(crate) fn require_bytes(self) -> Self {
         let Ok(accepted) = &self.0 else { return self };
         let errors = accepted
@@ -83,7 +89,7 @@ impl Report {
             .iter()
             .enumerate()
             .filter_map(|(index, value)| {
-                let error = value.as_ref().err()?;
+                let error = value.as_ref().err().filter(|it| !matches!(it, ComputeError::Limit(_)))?;
                 Some(Error::without_location(format!(
                     "computation {index} failed: {error}"
                 )))

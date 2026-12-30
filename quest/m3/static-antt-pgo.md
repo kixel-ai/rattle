@@ -8,7 +8,7 @@ Non-goals: checking in per-target `.profdata.gz` blobs (~3.2 MB git bloat and pi
 
 ## Plan
 
-Decided 2026-12-28 (maintainer, `/quest-import`): ✅ add opt-in build-time PGO (`PGO=1`) to `rattle/bootstrap/build-static.sh` with zero checked-in git blobs, working on any stable Rust + `llvm-tools`, and benchmark-gated on `aarch64-linux` and `aarch64-darwin` (rejected: `[M]` checked-in per-target `.profdata.gz` blobs adding ~3.2 MB git bloat and pinning toolchains; closing `#41`).
+Decided 2026-12-28 (maintainer, `/quest-import`), moved from `m1` to `m3` 2026-12-29 (maintainer, `/quest-plan`): ✅ add opt-in build-time PGO (`PGO=1`) to `rattle/bootstrap/build-static.sh` with zero checked-in git blobs, working on any stable Rust + `llvm-tools`, and strictly benchmark-gated on `aarch64-linux` and `aarch64-darwin` before landing—sequenced in `m3` alongside standalone multi-arch releases so unbenchmarked PGO plumbing does not contend with `m1` `quest.toml`/`build-static.sh` work (rejected: merging unbenchmarked PGO into `m1`; `[M]` checked-in per-target `.profdata.gz` blobs adding ~3.2 MB git bloat and pinning toolchains; closing `#41`).
 
 - **Stamp-neutral opt-in PGO in [`rattle/bootstrap/build-static.sh`](/rattle/bootstrap/build-static.sh#L1-L54):**
   - Default `PGO` to off so `check-static.sh` and local dev loops stay fast and require no `llvm-tools`.
@@ -25,11 +25,11 @@ Decided 2026-12-28 (maintainer, `/quest-import`): ✅ add opt-in build-time PGO 
   - If incremental end-to-end gain proves negligible, stop and document the measurements rather than shipping dead complexity.
 - **Documentation & verification:**
   - Document `PGO=1`, `LLVM_PROFDATA`, and its non-reproducibility trade-off in [`rattle/bootstrap/README.md`](/rattle/bootstrap/README.md#L44-L100).
-  - Verify `bootstrap-static` (`CARGO_BUILD_JOBS=1 rattle/bootstrap/check-static.sh`) passes across `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin` (testing both default and `PGO=1`), and verify `quest.toml` gates (`reference-check`, `rattle-library-proofs`, `rattle-compiler-proofs`) stay green on `x86_64-linux`.
+  - Verify `bootstrap-static` (`CARGO_BUILD_JOBS=1 rattle/bootstrap/check-static.sh`) passes across `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin` (testing both default and `PGO=1`), and verify `quest.toml` gates (`reference-check`, `rattle-proofs`) stay green on `x86_64-linux`.
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/41
+- [#41](https://github.com/kixel-ai/rattle/issues/41)
 
 ## Related
 

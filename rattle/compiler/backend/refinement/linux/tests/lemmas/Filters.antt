@@ -4,15 +4,19 @@
 from Prim.Native.Nat use ℕ
 from Prim.Native.String use String
 from Rattle.linux.specs.Executable use
-    IsCallFor, IsHost, IsStart, NeedsCall, is_usual_use, low_halves, name_in, name_or_report,
-    snapshot
+    IsCallFor, IsHost, IsStart, NeedsCall, RunsAs, is_usual_use, low_halves, name_in,
+    name_or_report, snapshot
+from Rattle.linux.specs.Lemmas.Instances use on_a_fair_run
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Words use of_member
 from Rattle.linux_tests.specs.Lemmas.Run use
-    Machine, elf_with, host_exists, in_world, later, launch, little_endian, plain_host, proceed
+    Machine, elf_with, host, host_exists, in_world, later, later_is_reached, launch, little_endian,
+    plain_host, proceed
 from Rattle.linux_tests.specs.Lemmas.WrongFiles use WhenLoaded, when_loaded
-from RattleBehavior.Behavior use IsSafe, Source, Status, crashed, exited
+from RattleBehavior.Behavior use IsSafe, Snapshot, Source, Status, crashed, exited
+from RattleBehavior.Proofs.Behavior use never_crashes
 from RattleBehaviorTests.Hello use hello, one_write, reaches_its_write
-from RattleBehaviorTests.OneCall use IsItsOperation, never_hangs, one_call_is_safe, reaches_no_other
+from RattleBehaviorTests.OneCall use
+    IsItsOperation, may_not_skip_call, never_hangs, one_call_is_safe, reaches_no_other
 use RattleCallTable.Abi.Sysno as Listed
 from RattleDenotation.Operations use
     Builtin, await_reply, on_world, plain, remap_pages, reserve, spawn, system_call, wait, wake
@@ -24,11 +28,13 @@ from RattleLinux.SystemCalls use
     Entry, allowed, has_command, has_no_address, has_report_form, lacks_address, same_name
 from X86.Base.Bits use ofNat, toNat
 from X86User.Abi.Elf use File
+from X86User.Abi.Errno use EPERM
 from X86User.Abi.Sysno use Sysno, decode, number, numbers
 from X86User.Exec.Load use load
 from X86User.Linux.Execve.Loaded use Launch
 from X86User.Linux.External.Marshal use argNat
 from X86User.Linux.Host use boot
+from X86User.Linux.Kernel use linux
 from X86User.Linux.State use SeccompAction
 from X86User.Machine.Interface use U64
 from X86User.Proofs.Load use load_loaded
@@ -36,8 +42,9 @@ from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
 from native.Bool use eqb
 from native.List use get_or
 from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.HLevel use ⊥_prop
 from std.List use List, [], map, ◌++◌, ◌∷◌
-from std.Logic use inl, inr, ◌⊎◌
+from std.Logic use inl, inr, ∥∥₁_elim, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -349,3 +356,56 @@ premises_can_be_met =
       when_loaded (loaded_by (passing seven_calls) only_writes) (EndsAs (exited 1))
         writing_survives in
     (one_call_is_safe one_write, strict_host_exists, first, starts only_writes first found)
+
+-- ## Why the theorem needs `is_unfiltered`
+
+-- The model turns a refused call down before it makes a request, so the trace shows nothing. MIR
+-- shows a request and its reply. So the right file breaks the claim even if the filter gives an
+-- honest error, and a filter that a program puts on its own calls can't refuse one that it makes.
+abbrev on_write : SeccompAction → Launch
+on_write action = record launch { seccomp = λ n _. cond (eqb n 1) (some action) none }
+
+abbrev after_all : Machine → Snapshot
+after_all first = snapshot (later (in_world first) 520)
+
+abbrev HidesItsWrite : Machine → Type 0
+HidesItsWrite first = ((after_all first).status ≡ exited 1) × ((after_all first).trace ≡ [])
+
+refusal_is_hidden :
+    WhenLoaded (loaded_by (on_write (SeccompAction.errno EPERM)) only_writes) HidesItsWrite
+unfolding x86_user-specs-Proofs-Unfold-all proceed
+refusal_is_hidden = (refl, refl)
+
+abbrev IsWronged : SeccompAction → Type 0
+IsWronged action =
+    (first : Machine) × (loaded_by (on_write action) only_writes ≡ some first)
+    × ¬ (RunsAs hello host never_hangs (in_world first) linux)
+
+refusing_breaks_the_claim : IsWronged (SeccompAction.errno EPERM)
+refusing_breaks_the_claim =
+    let (first, found, hides) = when_loaded _ HidesItsWrite refusal_is_hidden in
+    (first, found, λ proof.
+        ∥∥₁_elim (
+            on_a_fair_run hello (one_call_is_safe one_write) never_hangs _
+              (proof.is_explained _ (later_is_reached never_hangs (in_world first) 520)))
+          ⊥_prop
+          λ (behavior, why, same).
+            may_not_skip_call one_write behavior ∣ why ∣₁ 0 1
+              (ap (λ (it : Snapshot). it.status) same ∙ hides.0)
+              (ap (λ (it : Snapshot). it.trace) same ∙ hides.1))
+
+kill_is_a_crash :
+    WhenLoaded (loaded_by (on_write SeccompAction.killProcess) only_writes) (EndsAs crashed)
+unfolding x86_user-specs-Proofs-Unfold-all proceed
+kill_is_a_crash = refl
+
+killing_breaks_the_claim : IsWronged SeccompAction.killProcess
+killing_breaks_the_claim =
+    let (first, found, crashes) = when_loaded _ (EndsAs crashed) kill_is_a_crash in
+    (first, found, λ proof.
+        ∥∥₁_elim (
+            on_a_fair_run hello (one_call_is_safe one_write) never_hangs _
+              (proof.is_explained _ (later_is_reached never_hangs (in_world first) 520)))
+          ⊥_prop
+          λ (_, why, same).
+            never_crashes why 0 (ap (λ (it : Snapshot). it.status) same ∙ crashes))

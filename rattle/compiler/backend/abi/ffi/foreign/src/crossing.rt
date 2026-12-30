@@ -45,7 +45,10 @@ pub enum Role {
 /// All that follows the function's id.
 type Rest = (
     (Name, u8),
-    (Option<Name>, (PackedFunction, (IdVec<(), bool>, IdVec<(), bool>))),
+    (
+        Option<Name>,
+        (PackedFunction, (IdVec<(), bool>, IdVec<(), bool>)),
+    ),
 );
 
 impl Crossing {
@@ -86,7 +89,11 @@ impl Crossing {
 
         let parts = children_of(item, function.ty());
         let (mut slices, mut chars) = (IdVec::new(), IdVec::new());
-        chars.push(parts.first().is_some_and(|ty| head_of(item, *ty) == Head::Scalar(Scalar::Char)));
+        chars.push(
+            parts
+                .first()
+                .is_some_and(|ty| head_of(item, *ty) == Head::Scalar(Scalar::Char)),
+        );
         for index in 1..parts.len() {
             let head = head_of(item, parts[index]);
             slices.push(is_slice(items, head));
@@ -141,8 +148,9 @@ impl Crossing {
     #[total]
     pub fn from_bytes(bytes: &[u8]) -> Option<Crossing> {
         let (function, rest) = split(bytes)?;
-        let ((name, number), (symbol, (header, (slices, chars)))) =
-            encoding::from_bytes::<Rest>(rest).ok()?;
+        let ((name, number), (symbol, (header, (slices, chars)))) = encoding::from_bytes::<Rest>(
+            rest,
+        ).ok()?;
 
         // An author's static can pass for a crossing, and a zero would end its entry in the image's table.
         if matches!(&symbol, Some(it) if it.as_str().as_bytes().contains(&0)) {

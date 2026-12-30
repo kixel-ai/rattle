@@ -175,7 +175,11 @@ fn heading(
     let Some(KindRef::Function(function)) = plan.closed().find(item.id()).map(|it| it.kind()) else {
         return Err("it has no contract");
     };
-    let starred = plan.callee(item.id()).ok_or("it has no contract")?.summary.has_starred;
+    let starred = plan
+        .callee(item.id())
+        .ok_or("it has no contract")?
+        .summary
+        .has_starred;
     let reached = reached_types(function, has_handles, starred)?;
 
     // An alias or an import may give a name another meaning.
@@ -219,7 +223,11 @@ fn refusal(plan: &Plan<'_>, item: &Item, signature: &Signature) -> Option<&'stat
 
 #[never_panics]
 fn misreading_of(plan: &Plan<'_>, declarations: &Declarations, id: ItemId) -> Option<String> {
-    let Declaration { clauses, has_terms, .. } = declarations.get(&id)?;
+    let Declaration {
+        clauses,
+        has_terms,
+        ..
+    } = declarations.get(&id)?;
     if *has_terms {
         return Some(String::from(HAS_TERMS));
     }
@@ -280,7 +288,11 @@ fn reached_types<'a>(
                 if !has_handles && !is_starred {
                     return Err(HAS_A_BARE_POINTER);
                 }
-                if ty.children().next().is_some_and(|target| is_untyped(target, core, has_handles)) {
+                if ty
+                    .children()
+                    .next()
+                    .is_some_and(|target| is_untyped(target, core, has_handles))
+                {
                     continue;
                 }
             }
@@ -467,7 +479,12 @@ fn linkage_of(plan: &Plan<'_>, item: &Item, function: &PackedFunction) -> Option
 
 #[never_panics]
 fn text_of(source: &Crate<'_>, declarations: &Declarations, id: ItemId) -> Option<String> {
-    let Declaration { file, span, clauses, .. } = declarations.get(&id)?;
+    let Declaration {
+        file,
+        span,
+        clauses,
+        ..
+    } = declarations.get(&id)?;
     let (file, span) = (*file, *span);
     if source.origin_of(file).is_some() {
         return None;

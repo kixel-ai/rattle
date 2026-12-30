@@ -140,8 +140,8 @@ impl<'a> Search<'a> {
             }
             _ if value.is_optional => return None,
             Form::Scalar if is_inside && value.head() == Head::Scalar(Scalar::Char) => return None,
-            Form::Fixed(_, definition) if definition.is_enum() && (is_inside || has_fields(definition)) =>
-                return None,
+            Form::Fixed(_, definition)
+                if definition.is_enum() && (is_inside || has_fields(definition)) => return None,
             Form::Scalar | Form::Empty | Form::Slice => {}
             Form::Option => self.found.push(Type {
                 is_optional: true,
@@ -178,7 +178,10 @@ impl<'a> Search<'a> {
 }
 
 fn has_fields(definition: &Definition) -> bool {
-    definition.variants().iter().any(|it| !it.fields().is_empty())
+    definition
+        .variants()
+        .iter()
+        .any(|it| !it.fields().is_empty())
 }
 
 impl<'a> Type<'a> {

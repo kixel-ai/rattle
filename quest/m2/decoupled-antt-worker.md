@@ -29,7 +29,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`), demoted from `m1` to `m2` and be
 
 ## Required
 
-- [Fix FHS Python 3.13 pin, RATTLE_COMPILER_CACHE reuse, quest.toml cache/audit splits, and incremental bootstrap-dev.sh](/quest/m1/fix-flake-cache-gates-and-dev-bootstrap.md) - eliminates `bootstrap-dev.sh` duplicate `antt-elab` compilation and records the `<2 min` warm incremental benchmark that gates whether this IPC worker is needed
+- [Fix RATTLE_COMPILER_CACHE reuse, quest.toml cache/audit splits, and incremental bootstrap-dev.sh](/quest/m1/fix-flake-cache-gates-and-dev-bootstrap.md) - eliminates `bootstrap-dev.sh` duplicate `antt-elab` compilation and records the `<2 min` warm incremental benchmark that gates whether this IPC worker is needed
 
 ## Related
 

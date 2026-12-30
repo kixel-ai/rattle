@@ -18,7 +18,7 @@ Decided 2026-12-29 (triage, `/quest-import` `#114`): ✅ correct the logic citat
   - [`rattle/logic/sep/src/Operations/Atomics.antt`](/rattle/logic/sep/src/Operations/Atomics.antt#L89-L255) already provides `fenced_objective` (line 89 on `main`) and `fence_rule` (line 247 on `main`), and PR `#56` adds `OrderedAccessor` and `unfenced_rule` (`unfenced_rule false`) alongside them in `Atomics.antt` (note: [`rattle/logic/sep/src/Operations/SeqCst.antt`](/rattle/logic/sep/src/Operations/SeqCst.antt) only defines `seq_cst_rule`, `keeping_fenced`, and `nothing_fenced`).
   - [`rattle/logic/ownership/src/Atom.antt:76,123`](/rattle/logic/ownership/src/Atom.antt#L76-L123) already exposes `is_fenced : View → Atom` (`atom (is_fenced V) = fenced V`), already used in [`rattle/library/core/specs/Threads/AtomicWord.antt:15,115`](/rattle/library/core/specs/Threads/AtomicWord.antt#L15-L115).
 - **Specify and prove the narrowest sound contract in `library/core`:**
-  - Define a `fence` row in [`rattle/library/core/specs/Threads/Atomic.antt`](/rattle/library/core/specs/Threads/Atomic.antt) (or a sibling `Fence.antt`) strictly gated on **`0 < order`** so no-op `fence(Ordering::Relaxed)` in [`rattle/library/core/src/sync/atomic.rt:25-30`](/rattle/library/core/src/sync/atomic.rt#L25-L30) is excluded (aligning with `IsFenceOrder` in [`/quest/m4/harden-stdlib-atomics-drain-transmute-and-unproved.md`](/quest/m4/harden-stdlib-atomics-drain-transmute-and-unproved.md)).
+  - Define a `fence` row in [`rattle/library/core/specs/Threads/Atomic.antt`](/rattle/library/core/specs/Threads/Atomic.antt) (or a sibling `Fence.antt`) strictly gated on **`0 < order`** so no-op `fence(Ordering::Relaxed)` in [`rattle/library/core/src/sync/atomic.rt:25-30`](/rattle/library/core/src/sync/atomic.rt#L25-L30) is excluded (which `IsFenceOrder` in the same file already says of the enum).
   - Prove `fence` / `full_fence` in a new `rattle/library/core/proofs/Concurrency/Atomic/Fencing.antt` via `Atomics.fence_rule`.
   - Add an objective-resource `Relaxed` row (`order == 0`) via `Atomics.unfenced_rule false` in [`rattle/library/core/specs/Threads/Atomic.antt`](/rattle/library/core/specs/Threads/Atomic.antt), [`rattle/library/core/proofs/Concurrency/Atomic/Rows.antt`](/rattle/library/core/proofs/Concurrency/Atomic/Rows.antt), [`Invariants.antt`](/rattle/library/core/proofs/Concurrency/Atomic/Invariants.antt), and [`Comparing.antt`](/rattle/library/core/proofs/Concurrency/Atomic/Comparing.antt), tying the released view strictly to the publishing store observed by the `Relaxed` load.
   - Update [`rattle/library/core/README.md`](/rattle/library/core/README.md).
@@ -40,10 +40,6 @@ Decided 2026-12-29 (triage, `/quest-import` `#114`): ✅ correct the logic citat
 ## Closes
 
 - [#114](https://github.com/kixel-ai/rattle/issues/114)
-
-## Related
-
-- [Reject non-literal invalid atomic orderings and fix transmute, drain, RandomState, and unproved stdlib traps](/quest/m4/harden-stdlib-atomics-drain-transmute-and-unproved.md) - adds `IsFenceOrder` rejection for non-literal `fence(Relaxed)`
 
 ## Hosts
 

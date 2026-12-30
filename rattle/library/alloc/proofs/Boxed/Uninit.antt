@@ -112,7 +112,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (bounded_callee G B contracts.alloc-allocate_one-contract
                   (record { T = core.mem-maybe_uninit-MaybeUninit-source S.declarations x.T })
                   (has (calls_function contracts.alloc-allocate_one-contract) refl)
-                  (tt, (met.0, (room_met met.1, tt))))
+                  (tt, (room_met met.0, met.1)))
                 (scalars []) [] "block" refl lasts (passed_on B t _ suits)
                 (may_call_at B B.witnesses.during B.witnesses.level 1)
                 (only_starred itself λ _. asking_at_most refl B.wanted tt)
@@ -153,7 +153,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           v ←
               calling_at directly
                 (to_allocate_zeroed G B τ t suits used uses
-                  (core.mem-maybe_uninit-MaybeUninit-source S.declarations x.T) refl (met.0, lasts) (room_met met.1) 1)
+                  (core.mem-maybe_uninit-MaybeUninit-source S.declarations x.T) refl (room_met met.0, lasts) met.1 1)
                 [] "zeros" refl itself
           facts ← obtain "zeros" itself
           let p = pointer_of v

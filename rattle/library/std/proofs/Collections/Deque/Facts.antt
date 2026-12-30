@@ -8,6 +8,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌≤◌
 from Rattle.alloc.contracts {𝓁} use vec-block-Slots-facts-use
 from Rattle.alloc.specs.Vec use All
 from Rattle.core.specs.Unsafe.Slot use contents
+use Rattle.std.contracts {𝓁} as contracts
 use Rattle.std.crate.goals {𝓁} as goals
 use Rattle.std.crate.private {𝓁} as hidden
 use Rattle.std.crate.src
@@ -90,11 +91,11 @@ collections-vec_deque-VecDeque-facts-by_hand ⦃R⦄ ⦃S⦄ runtime markers cal
         (declared_variants
           (has (mir_type types.collections-vec_deque-VecDeque-head.id deque_mir) refl).lower _ refl) in
     let ring_mir = mir.collections-vec_deque-Ring in
-    let ring_type = hidden.collections-vec_deque-Ring-type ring_mir in
+    let ring_type = contracts.collections-vec_deque-Ring-type ring_mir in
     let ring_name = types.collections-vec_deque-Ring-name T.name in
     let ring =
       declared_from ring_type ring_name
-        (owns_its_fields ring_type (has hidden.collections-vec_deque-Ring-ownership refl)
+        (owns_its_fields ring_type (has contracts.collections-vec_deque-Ring-ownership refl)
           (arguments_of ring_name))
         (declared_variants
           (has (mir_type types.collections-vec_deque-Ring-head.id ring_mir) refl).lower _ refl) in

@@ -84,7 +84,13 @@ impl<'a, level l, T: Drop<l>> Drop<l> for Drain<'a, T> logic l {
     fn drop(&mut self) {
         drop_run(self.source.slots.as_mut_slice(), self.start, self.end);
         let kept = self.source.len;
-        self.source.len = move_down(self.source.slots.as_mut_slice(), kept, self.tail, self.stop);
+        let len = move_down(self.source.slots.as_mut_slice(), kept, self.tail, self.stop);
+        self.source.len = len;
+        // What it holds is still a `Drain`.
+        self.start = len;
+        self.end = len;
+        self.tail = len;
+        self.stop = len;
     }
 }
 

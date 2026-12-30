@@ -104,7 +104,13 @@ impl<'a, level l, T: Drop<l>> Drop<l> for Drain<'a, T> logic l {
         let (head, start) = (self.ring.head, self.ring.len);
         drop_range(self.ring.slots.as_mut_slice(), head, self.next, self.last);
         self.ring.head = close_gap(self.ring.slots.as_mut_slice(), head, start, self.end, self.stop);
-        self.ring.len = start + (self.stop - self.end);
+        let len = start + (self.stop - self.end);
+        self.ring.len = len;
+        // What it holds is still a `Drain`.
+        self.next = len;
+        self.last = len;
+        self.end = len;
+        self.stop = len;
     }
 }
 

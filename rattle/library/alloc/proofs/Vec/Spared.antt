@@ -9,7 +9,6 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌≤◌
 use Rattle.alloc.contracts {𝓁} as contracts
 use Rattle.alloc.crate.contracts {𝓁} as private
 use Rattle.alloc.crate.goals {𝓁} as goals
-use Rattle.alloc.crate.private {𝓁} as hidden
 from Rattle.alloc.crate.proofs.Slot.Converting {𝓁} use decoded_padded, held_contents
 from Rattle.alloc.crate.proofs.Slot.Laws {𝓁} use
     Slots, block_contents, contents_block, padded, padded_length, slots_in, slots_meaning,
@@ -32,7 +31,8 @@ use Rattle.core.contracts {𝓁} as core
 from Rattle.core.specs.Lemmas.Objects.Tails.Structs use is_struct
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use size_by_model
 from Rattle.core.specs.Lemmas.Threads.Cells {𝓁} use struct_fields
-from Rattle.core.specs.Lemmas.Unsafe.Memory.Slots {𝓁} use AllFull, MayBeSlots, are_slots
+from Rattle.core.specs.Lemmas.Unsafe.Memory.Slots {𝓁} use
+    AllFull, MayBeSlots, Slot, are_slots
 from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use from_fields, slice_parts
 from Rattle.core.specs.Lemmas.Written use to_clause
 from Rattle.core.specs.Unsafe.Slot use contents, filled, vacant
@@ -47,12 +47,12 @@ from RattleDescriptions.Derived {𝓁} use arguments_of
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Pointer, Value, aggregate, ptr, to_values
 from RattleOwnership.Alive {𝓁} use alive
-from RattleOwnership.Builtin {𝓁} use HasBuiltins, Mut, ffields
+from RattleOwnership.Builtin {𝓁} use HasBuiltins, Mut, ffields, name_at
 from RattleOwnership.Ends use Ends
 from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
 from RattleOwnership.Meaning {𝓁} use mean, own, place
 from RattleOwnership.Model use Model, left_of, listed, number, number_of, pair, right_of, unlisted
-from RattleOwnership.Name {𝓁} use Name, concrete_of, name_at
+from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Observations.Observing use observed
 from RattleOwnership.Place {𝓁} use points
 from RattleOwnership.Proofs.Lifetime use ⊑_trans
@@ -106,18 +106,18 @@ no_more_than (suc n) (none ∷ rest) = omega (no_more_than n rest)
 
 fulls_are : (ms : List Model) → AllFull ms → fulls ms ≡ map left_of ms
 fulls_are [] _ = refl
-fulls_are (pair value _ ∷ rest) all i = value ∷ fulls_are rest all i
+fulls_are (pair value _ ∷ rest) all = ap (λ it. value ∷ it) (fulls_are rest all)
 fulls_are (number _ ∷ _) all = absurd all
 
 front_filled : {A : Type 0} (list : List A) (spare : ℕ)
     → contents (take (length list) (filled list ++ vacant spare)) ≡ list
 front_filled [] _ = refl
-front_filled (x ∷ rest) spare i = x ∷ front_filled rest spare i
+front_filled (x ∷ rest) spare = ap (λ it. x ∷ it) (front_filled rest spare)
 
-mod _ {A : Type 0} (f : Ends → Model → A) (π : Ends) where
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {A : Type 0} (f : Ends → Model → A) (π : Ends) where
   contents_are : (ms : List Model) → contents (map (decode f π) ms) ≡ map (f π) (fulls ms)
   contents_are [] = refl
-  contents_are (pair value _ ∷ rest) i = f π value ∷ contents_are rest i
+  contents_are (pair value _ ∷ rest) = ap (λ it. f π value ∷ it) (contents_are rest)
   contents_are (number _ ∷ rest) = contents_are rest
 
   all_full : (n : ℕ) (ms : List Model)
@@ -126,9 +126,9 @@ mod _ {A : Type 0} (f : Ends → Model → A) (π : Ends) where
       → AllFull (take n ms)
   all_full zero _ _ _ = tt
   all_full (suc _) [] inside _ = absurd (omega only inside)
-  all_full (suc n) (pair _ _ ∷ rest) inside whole = all_full n rest omega omega
-  all_full (suc n) (number _ ∷ rest) _ whole =
-      absurd (omega (whole, no_more_than n (map (decode f π) rest)))
+  all_full (suc n) (pair _ _ ∷ rest) inside counted = all_full n rest omega omega
+  all_full (suc n) (number _ ∷ rest) _ counted =
+      absurd (omega (counted, no_more_than n (map (decode f π) rest)))
 
   -- The run that a vector is lent as.
   lent_run : (ms : List Model) (capacity : ℕ)
@@ -162,7 +162,7 @@ mod _ {A : Type 0} (f : Ends → Model → A) (π : Ends) where
 -- ---- The type
 
 abbrev spared : DataType
-spared = hidden.vec-spared-Spared-type mir.vec-spared-Spared
+spared = contracts.vec-spared-Spared-type mir.vec-spared-Spared
 
 abbrev Spared : Name → Name
 Spared = types.vec-spared-Spared-name
@@ -311,7 +311,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let slots = are_slots T defined (K.has_types core.slot-Slot-head.id _ refl) refl in
       let blocks = has contracts.vec-block-Slots-ownership refl in
       let vecs = opening G B used uses global T Global _ refl refl refl in
-      let alike = record {
+      let alike : AreAlike (header_type (concrete_of T)) (concrete_of (Spared T)) (concrete_of (Slots T)) = record {
         header_struct = is_struct K refl refl;
         spared_struct = is_struct K refl refl;
         slots_struct = is_struct K refl refl;

@@ -64,7 +64,7 @@ from RattleSep.Places.Typing use declared_variants
 from RattleSep.Statements.Accesses {𝓁} use loading
 from RattleSep.Statements.Copies {𝓁} use converting
 from RattleSep.Statements.Effects {𝓁} use addressing
-from RattleSep.Statements.Scalars use as_raw, usize_result
+from RattleSep.Statements.Scalars use usize_difference
 from RattleSep.Statements.Steps {𝓁} use assigning, computing, returning, sizing
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
@@ -234,14 +234,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           _ ←
               asking (ptr start)
                 (to_slot G B (quarter τ) t suits used uses source refl old.0 len parts.2) refl
-          converting refl as_raw refl
+          converting refl (λ typed. typed) refl
           loading _ _ "capacity" refl itself
           loading _ _ "len" refl itself
-          computing refl (usize_result (old.1 - len) (omega only (facts.1.0.0)))
+          computing refl (usize_difference old.1 len (omega only facts.0) (omega only facts.1.0.0))
           rewriting_latest refl (ap a_usize (sym (blanks_length (old.1 - len) nil)))
           update [ "opened", "alive", "contents", "buffer", "capacity", "len", "padding" ]
               [ "values", "alive" ]
-              (lend_spare vecs ⦃B = G.runtime.builtins⦄ defined laid κ τ γ p old models in_use
+              (lend_spare ⦃B = G.runtime.builtins⦄ vecs defined laid κ τ γ p old models in_use
                 (⊑_trans (as_asked.1).3.1.0 (fact_of outlived.satisfied)))
           ε ← obtain "values" itself
           have [ "values" ] [ "values", "link" ] itself

@@ -8,7 +8,7 @@ from Prim.Native.Nat use ℕ
 use Rattle.std.crate.needs {𝓁} as needs
 from Rattle.std.crate.proofs.Text.Debug {𝓁} use Wrote, wrote_in, wrote_out
 from Rattle.std.specs.Debug use Giving, Pushes, ShowsAny, Stated, Told, done, just
-from Rattle.std.specs.Fmt use Formatter, Passes, Text, is_ok, join
+from Rattle.std.specs.Fmt use Debugs, Formatter, Text, is_ok, join
 from Rattle.std.specs.Lemmas.Debug use shows_then
 from Rattle.std.specs.Lemmas.Fmt use writes_some
 from RattleGenerated.Prelude use Result
@@ -34,21 +34,21 @@ field_adds {outcome} {lead} (some text) start second third _ led shows (kept, id
 -- What a field's `fmt` gives, in the words of its `shows`.
 shown_by : {A Error : Type 0} {gives : Giving A Error} (shows : Stated gives) {it : A}
     {before after : Formatter (List ℕ)} {result : Result (Unit {0}) Error}
-    → gives it before result after × Passes (λ _. some false) before after result
-    → ShowsAny (shows.text it) before result after × Passes (λ _. some false) before after result
-shown_by shows (gave, passes) = (shows.fits _ _ _ _ gave, passes)
+    → Debugs (gives it before result after) before after result
+    → Debugs (ShowsAny (shows.text it) before result after) before after result
+shown_by shows gave = record { gives = shows.fits _ _ _ _ gave.gives; passes = gave.passes }
 
 field_of : {Error : Type 0} {so_far result outcome : Result (Unit {0}) Error} {lead : List ℕ} (shown : Option Text)
     (start second third end : Formatter (List ℕ))
     → Pushes lead start second
-    → ShowsAny shown second outcome third × Passes (λ _. some false) second third outcome
+    → Debugs (ShowsAny shown second outcome third) second third outcome
     → (end.out.new ≡ third.out.new) × (third.is_plain ≡ true → end ≡ third)
     → result ≡ outcome
     → Told so_far (join (just lead) shown) start result end
 field_of {outcome} {lead} shown start second third end led shows after same = record {
-      adds = λ _. field_adds shown start second third end led shows.0 after same;
+      adds = λ _. field_adds shown start second third end led shows.gives after same;
       passes = λ _.
-        let passed = shows.1 refl in
+        let passed = shows.passes refl in
         let is_fine : is_ok outcome ≡ true = grind only passed in
         (after.0 ∙ passed.0 ∙ (led.0 refl).0, rw same is_fine);
     }
@@ -56,13 +56,13 @@ field_of {outcome} {lead} shown start second third end led shows after same = re
 pub fmt-derived-first-returns : needs.fmt-derived-first-returns-goal
 fmt-derived-first-returns g it =
     field_of (g.T-Debug.shows.text it.args.value.now) it.args.f.old it.borrow-open.new it.borrow-fmt.new it.args.f.new
-      it.open.ensures.value (shown_by g.T-Debug.shows it.fmt-outcome.ensures.value) it.end_field.ensures.idle
+      it.open.ensures.value (shown_by g.T-Debug.shows it.fmt-outcome.ensures) it.end_field.ensures.idle
       it.end_field.ensures.same
 
 pub fmt-derived-next-returns : needs.fmt-derived-next-returns-goal
 fmt-derived-next-returns g it =
     field_of (g.T-Debug.shows.text it.args.value.now) it.args.f.old it.borrow-separate.new it.borrow-fmt.new
-      it.args.f.new it.separate.ensures.value (shown_by g.T-Debug.shows it.fmt-outcome.ensures.value)
+      it.args.f.new it.separate.ensures.value (shown_by g.T-Debug.shows it.fmt-outcome.ensures)
       it.end_field.ensures.idle it.end_field.ensures.same
 
 pub fmt-derived-open-returns : needs.fmt-derived-open-returns-goal

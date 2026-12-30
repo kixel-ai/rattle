@@ -4,7 +4,8 @@
 //! Making a `dyn`'s table.
 //!
 //! The function may choose the `dyn`'s ghost members, as `dyn-Trait`. Its goal `as_dyn-METHOD` is that the
-//! hidden type's method keeps the contract that they give.
+//! hidden type's method keeps the contract that they give. That has a default answer if each clause is `⊤`
+//! for the `dyn`, or says the same for any type.
 
 mod futures;
 mod hiding;
@@ -687,14 +688,28 @@ impl<'a> Builder<'a> {
         parts.extend(self.limit_to_keep(listed, called, &inner, &outer)?);
         let assumed = x.apply(self.object_clause(listed, "requires")?, &outer);
         let mut claim = x.arrow(assumed, x.record(Braces::Telescope, &parts));
+        let goal_binders = binders.len();
         while let Some((binder, ty)) = binders.pop() {
             claim = x.pi(binder, ty, claim);
         }
 
+        let position = self.asked.goals.len();
         let answer = self.answer(
             &format!("as_dyn-{}", listed.method.seen.item().name()),
             claim,
         );
+        if let Some(ensured) = self.kept_clauses(listed, x.the("post")) {
+            let fields = [
+                ("requires", x.the("pre")),
+                ("ensures", x.function(&["returned", "post"], ensured)),
+            ];
+            let mut proof = x.function(&["pre"], x.value(&fields));
+            // The goal's own binders, and before them what it knows.
+            for _ in 0..goal_binders {
+                proof = x.constantly(proof);
+            }
+            self.set_default_answer(position, x.constantly(proof));
+        }
         let kept = x.apply(x.apply(x.the("keeps"), &decoded), &[x.the("pre")]);
         let ensured = x.apply(
             x.field(kept, "ensures"),
@@ -705,6 +720,15 @@ impl<'a> Builder<'a> {
         let follows = self.follows_by(listed, kept, ensured);
         let answer = x.call("as_typed", &[claim, answer]);
         Ok(x.call("with_answer", &[answer, x.function(&["keeps"], follows)]))
+    }
+
+    /// What the `dyn`'s method ensures, from what the hidden type's does. Only an `ensures` can differ.
+    fn kept_clauses(&self, listed: &Listed<'a>, given: Expr<'a>) -> Option<Expr<'a>> {
+        let has_defaults = self.has_default_members(&listed.bound, listed.is_unconditional);
+        if !has_defaults || self.limits_method(listed) || listed.method.summary().has_requires {
+            return None;
+        }
+        self.ensured_by_same_clauses(listed.of, listed.method.summary(), given)
     }
 
     /// Whether the `dyn` may ban something that its method could do. By default it bans nothing.

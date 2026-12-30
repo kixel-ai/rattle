@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, zero, ℕ
 from Rattle.std.specs.Debug use Adds, Carries, Entries, Opens, done, first_items, item, just, list
-from Rattle.std.specs.Fmt use Fits, Formatter, Passes, Shows, Text, is_ok, is_stated, join
+from Rattle.std.specs.Fmt use Debugs, Fits, Formatter, Shows, Text, is_ok, is_stated, join
 from RattleGenerated.Prelude use Result
 from RattleOwnership.References use MutValue
 from native.List use get_elem?, length
@@ -113,8 +113,8 @@ shown_whole heading (some text) f first last result (lends, ok, _, opens) adds c
 -- `Debug`'s clause for a text that is known, since that causes no error.
 pub gives_known : {Error : Type 0} {text : Text} {before after : Formatter (List ℕ)} {result : Result (Unit {0}) Error}
     → Shows text before after result
-    → Shows text before after result × Passes (λ _. some false) before after result
-gives_known shown = (shown, shown.0)
+    → Debugs (Shows text before after result) before after result
+gives_known shown = record { gives = shown; passes = shown.0 }
 
 -- `Debug`'s clause, from the call that made the helper, what it added, its drop and the result of `finish`.
 pub finished : {Error : Type 0} (heading : List ℕ) (text : Option Text)
@@ -123,15 +123,17 @@ pub finished : {Error : Type 0} (heading : List ℕ) (text : Option Text)
     → Adds text first last
     → last.formatter.new ≡ last.formatter.old
     → is_ok result ≡ last.is_ok
-    → elim (join (just heading) text) [ none ↦ Unit {0} | some whole ↦ Shows whole f.old f.new result ]
-      × Passes (λ _. some false) f.old f.new result
+    → Debugs (elim (join (just heading) text) [ none ↦ Unit {0} | some whole ↦ Shows whole f.old f.new result ])
+      f.old f.new result
 finished heading text f first last result opened adds closes passes =
     let (lends, ok, _, opens) = opened in
     let carried = adds.2 ok in
     let same : f.new.out.new ≡ f.old.out.new =
       grind only (lends, adds.0, closes, carried.1, (opens.0 refl).0) in
-    (shown_whole heading text f first last result opened adds closes passes,
-      λ _. (same, (refl, λ never. absurd (cc only (never, passes, carried.0)))))
+    record {
+      gives = shown_whole heading text f first last result opened adds closes passes;
+      passes = λ _. (same, (refl, λ never. absurd (cc only (never, passes, carried.0))));
+    }
 
 both_stated : (first second : Option Text)
     → is_stated first ≡ true

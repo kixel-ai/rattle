@@ -95,6 +95,11 @@ Passes failed before after result =
     is_stated (failed before.out.old) ≡ true
     → (after.out.new ≡ before.out.new) × Reports (failed after.out.old) result
 
+-- What `Debug`'s `fmt` ensures, for what its `fmt_gives` says.
+abbrev pub Debugs :
+    {Error : Type 0} (gave : Type 0) (before after : Formatter (List ℕ)) → Result (Unit {0}) Error → Type 0
+Debugs gave before after result = record { gives : gave; passes : Passes (λ _. some false) before after result }
+
 -- Besides, a plain formatter passes the bytes on, unless the result is an error.
 abbrev pub Writes :
     {W Error : Type 0} (written : W → Option (List ℕ)) (failed : W → Option Bool) (bytes : List ℕ)

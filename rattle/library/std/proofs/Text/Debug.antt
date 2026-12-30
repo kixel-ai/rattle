@@ -11,7 +11,7 @@ use Rattle.std.crate.needs {𝓁} as needs
 from Rattle.std.specs.Debug use
     Adds, ArePlain, Entries, IsPlain, Opens, all_escaped, braced, character, done, escaped,
     first_items, item, just, lead, quoted, variant
-from Rattle.std.specs.Fmt use Fits, Formatter, Passes, Shows, Text, Writes, exactly, is_ok, join, message
+from Rattle.std.specs.Fmt use Debugs, Fits, Formatter, Shows, Text, Writes, exactly, is_ok, join, message
 from Rattle.std.specs.Lemmas.Debug use
     adds_bytes, adds_no_more, adds_nothing, adds_then, finished, gives_known, shows_less, shows_then
 from Rattle.std.specs.Lemmas.Fmt use writes_some
@@ -70,7 +70,7 @@ put_in bytes before after (same, puts) = (same, λ _ ok. ((puts ok).0,
 pub fmt-pieces-impl-Display-for-ByDebug-T-fmt-returns :
     needs.fmt-pieces-impl-Display-for-ByDebug-T-fmt-returns-goal
 fmt-pieces-impl-Display-for-ByDebug-T-fmt-returns g it =
-    record { shows = g.T-Debug.shows.fits _ _ _ _ it.fmt.ensures.value.0; passes = it.fmt.ensures.value.1 }
+    record { shows = g.T-Debug.shows.fits _ _ _ _ it.fmt.ensures.gives; passes = it.fmt.ensures.passes }
 
 -- ---- Helpers
 
@@ -161,8 +161,8 @@ one_field : {Error : Type 0} (name : List ℕ) (shown : Option Text) (f : MutVal
     → Adds (just (cond filled.old.0.is_empty [] (cond filled.old.1 [ 44, 41 ] [ 41 ]))) filled.old.0 filled.new.0
     → filled.new.0.formatter.new ≡ filled.new.0.formatter.old
     → is_ok result ≡ filled.new.0.is_ok
-    → elim (variant name shown) [ none ↦ Unit {0} | some whole ↦ Shows whole f.old f.new result ]
-      × Passes (λ _. some false) f.old f.new result
+    → Debugs (elim (variant name shown) [ none ↦ Unit {0} | some whole ↦ Shows whole f.old f.new result ])
+      f.old f.new result
 one_field name shown f first filled result opens named adds flags closes dropped passes =
     let no_comma : filled.old.1 ≡ false = grind only (named, flags.1) in
     let value = join (just [ 40 ]) shown in

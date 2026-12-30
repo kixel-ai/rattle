@@ -166,7 +166,8 @@ pub trait Debug {
     ghost shows: { specs.debug.Stated fmt_gives } = { specs.debug.unstated fmt_gives };
 
     fn fmt(&self, f: &mut Formatter<'_>) -> Result
-        ensures { fmt_gives self.now f.old result f.new × specs.fmt.Passes (λ _. Some false) f.old f.new result };
+        ensures gives { fmt_gives self.now f.old result f.new }
+        ensures passes { specs.fmt.Passes (λ _. Some false) f.old f.new result };
 }
 
 macro_rules! notations {
@@ -725,10 +726,10 @@ impl<T: Debug, A: Allocator> Debug for Vec<T, A> {
 
 fn list<T: Debug>(f: &mut Formatter<'_>, elements: &[T]) -> Result
     ensures {
-        elim (specs.debug.list T-Debug.shows.text elements.now) [
+        specs.fmt.Debugs (elim (specs.debug.list T-Debug.shows.text elements.now) [
             None ↦ ⊤
           | Some text ↦ specs.fmt.Shows text f.old f.new result
-        ] × specs.fmt.Passes (λ _. Some false) f.old f.new result
+        ]) f.old f.new result
     }
 {
     let (mut list, len, mut index) = (f.debug_list(), elements.len(), 0);

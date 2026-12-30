@@ -5,7 +5,7 @@
 from Prim.Native.Nat use ℕ
 from Rattle.std.specs.Debug use Gives, Giving, ShowsAny, Stated, Told, stated
 pub from Rattle.std.specs.Debug use closer, first_field, just, next_field
-from Rattle.std.specs.Fmt use Formatter, Passes, Text, Writes, is_ok
+from Rattle.std.specs.Fmt use Debugs, Formatter, Text, Writes, is_ok
 pub from Rattle.std.specs.Fmt use join
 from Rattle.std.specs.Lemmas.Debug use shows_then
 from Rattle.std.specs.Lemmas.Fmt use writes_some
@@ -83,9 +83,12 @@ pub at_variant : {A : Type 0} (derived : Derived A) (position : ℕ) (whole : A)
     → whole ≡ variant
     → Told (Ok tt) text before result after
     → derived.text variant ≡ cond (get_or derived.is_cited position false) text none
-    → Gives derived.text whole before result after × Passes (λ _. some false) before after result
+    → Debugs (Gives derived.text whole before result after) before after result
 at_variant derived position _ {result} {before} {after} is told same =
     let (kept, is_fine) = told.passes refl in
-    (subst (λ it. Gives derived.text it before result after) (sym is) (
-      subst (λ it. ShowsAny it before result after) (sym same) (if_cited _ told)),
-      λ _. (kept, (refl, λ never. absurd (cc only (never, is_fine)))))
+    record {
+      gives =
+        subst (λ it. Gives derived.text it before result after) (sym is) (
+          subst (λ it. ShowsAny it before result after) (sym same) (if_cited _ told));
+      passes = λ _. (kept, (refl, λ never. absurd (cc only (never, is_fine))));
+    }

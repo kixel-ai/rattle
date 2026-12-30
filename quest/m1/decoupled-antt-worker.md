@@ -8,7 +8,7 @@ Non-goals: replacing the 5-stage `stage4 == stage5` landing gate or `rattle/refe
 
 ## Plan
 
-Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ promote PR `#81`'s decoupled AnTT worker follow-up from `m2` into `m1` so AnTT and compiler edits stop paying 14–45 minute rebuild taxes across active PRs, gated on PR `#81` merging first via `## Waiting` so this quest cannot be scheduled before `./bootstrap.sh --dev` lands on `main` and cannot conflict with PR `#81`'s file edits; delete the superseded [`/quest/m2/spike-decouple-antt-and-fast-bootstrap.md`](/quest/m2/spike-decouple-antt-and-fast-bootstrap.md) follow-up stub in the same PR once PR `#81` merges (rejected: leaving decoupled AnTT parked in `m2` as a passive measurement stub; dispatching this quest in parallel with open PR `#81`).
+Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ promote PR `#81`'s decoupled AnTT worker follow-up from `m2` into `m1` so AnTT and compiler edits stop paying 14–45 minute rebuild taxes across active PRs. PR `#81` landed `./bootstrap.sh --dev` and [its measurements](/rattle/docs/bootstrap-spike.md), and retired the `m2` follow-up stub in favor of this quest (rejected: leaving decoupled AnTT parked in `m2` as a passive measurement stub).
 
 - **Protocol & worker boundary ([`rattle/compiler/antt/src/facade.rt`](/rattle/compiler/antt/src/facade.rt), [`rattle/compiler/antt-facade/src/`](/rattle/compiler/antt-facade/src/), [`rattle/bootstrap/steps.sh`](/rattle/bootstrap/steps.sh)):**
   - Build a coarse-grained, length-framed binary protocol between `rattle` (in worker mode) and a standalone `antt-worker` binary over a pipe/Unix socket, keeping AnTT handles and session state inside the worker process instead of linking fat-LTO `image` on every edit (PR `#81`'s probe confirmed a dynamic library reports the host executable's build ID via `kernel_build()`, making a standalone worker process strictly cleaner and sounder).
@@ -18,17 +18,14 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ promote PR `#81`'s decoupled
   - Wire `./bootstrap.sh --dev` (from PR `#81`) to compile `antt-worker` without fat-LTO/PGO (`lto=false`, `codegen-units=16`, preserving `overflow-checks = true` and `package.antt-appendvec.debug-assertions = true`) so 1-line AnTT edits rebuild only `antt-worker` without relinking `rattle-dev`.
   - Keep `./bootstrap.sh` / `./bootstrap.sh <seed>` 5-stage byte-identical `stage4 == stage5` static builds completely unchanged for landing gates and releases.
 - **Verification & measurements:**
-  - Measure and record before/after wall time for a 1-line edit to `antt/crates/antt-elab` → `//library/core` and `//library/std` proof, per-proof-step transport overhead vs the static PGO image, and peak cgroup RSS.
+  - Measure and record before/after wall time for a 1-line edit to `antt/crates/antt-elab` → `//library/core` and `//library/std` proof, per-proof-step transport overhead vs the static PGO image, and peak cgroup RSS. Use identical inputs, cache state, and host resources for both modes, and record rebuild, startup, transport, proof, and total times separately.
+  - Document the effect on the FFI axioms and trusted code, and how a native worker is identified on Linux (ELF build ID) and Darwin (Mach-O `LC_UUID`).
   - Verify negative tests: stale `antt-worker` binary, mismatched source stamp, truncated/malformed worker response, and mid-proof worker crash all fail closed with zero warm-cache poisoning.
-  - Verify byte-identical verdicts and axiom reports between worker mode and static `build/rattle` on `//library/core` and `//library/std`; delete the superseded [`/quest/m2/spike-decouple-antt-and-fast-bootstrap.md`](/quest/m2/spike-decouple-antt-and-fast-bootstrap.md) follow-up stub left by PR `#81`; run seeded `./bootstrap.sh <seed>` (stages 4 == 5) and `quest test --tier gate` (`//library/core..std`, `//compiler:proved`, `//compiler:verdicts`) plus `bootstrap-static` on Linux and macOS.
-
-## Waiting
-
-- kixel-ai/rattle: PR `#81` (`quest/m2/spike-decouple-antt-and-fast-bootstrap`) merged so `./bootstrap.sh --dev` exists on `main` without colliding on `rattle/bootstrap.sh` and `rattle/bootstrap/steps.sh` (verify via `gh pr view -R kixel-ai/rattle 81 --json state --jq .state` returning `MERGED`)
+  - Verify byte-identical verdicts and axiom reports between worker mode and static `build/rattle` on `//library/core` and `//library/std`; run seeded `./bootstrap.sh <seed>` (stages 4 == 5) and `quest test --tier gate` (`//library/core..std`, `//compiler:proved`, `//compiler:verdicts`) plus `bootstrap-static` on Linux and macOS.
 
 ## Related
 
-- [Spike decoupled AnTT worker and fast 2-stage dev bootstrap](/quest/m2/spike-decouple-antt-and-fast-bootstrap.md) - open non-draft PR `#81` lands `./bootstrap.sh --dev` and leaves the worker follow-up stub (retire that `m2` stub once PR `#81` merges)
+- [Fast compiler rebuilds and the AnTT boundary](/rattle/docs/bootstrap-spike.md) - `./bootstrap.sh --dev`, static timings, and the limits of the transport probe
 - [Close quest.toml verification blind spots and mechanize AnTT profile invariants](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md) - sibling `m1` verification and kernel-assertion quest
 - [Enforce fresh compiler stamps, complete SOURCE_HASH, and non-skipping Bazel proof rules](/quest/m2/fail-closed-bazel-and-compiler-stamps.md) - open PR `#131` aligns `rattle version` and `SOURCE_HASH` with AnTT source stamps
 

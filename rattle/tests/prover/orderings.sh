@@ -18,13 +18,15 @@ proving_step contracts core "$core/src/lib.rt" $(find -L "$core/specs" -name '*.
 
 echo 'pub from Rattle.core.specs.Threads.Atomic use IsFailureOrder, IsFenceOrder, IsLoadOrder, IsStoreOrder' \
   > "$work/specs.antt"
+# Without a tactic a legal ordering would be refused too.
+echo 'pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic' > "$work/Lib.antt"
 source=(--interface "$work/core.interface" --contracts "$work/core.contracts" "$work/app.rt" --antt "Lib.antt=$work/specs.antt")
 
 # app ITEMS
 app() {
   echo "use core::sync::atomic::{AtomicU32, Ordering, compiler_fence, fence}; $1" > "$work/app.rt"
   proving_step contracts app "${source[@]}" &&
-    proving_step theorem app "${source[@]:0:5}" --contracts "$work/app.contracts"
+    proving_step theorem app "${source[@]:0:5}" --contracts "$work/app.contracts" --antt "Lib.antt=$work/Lib.antt"
 }
 
 # refused GOAL ITEMS

@@ -6,7 +6,6 @@
 
 use super::lawful::LawfulMap;
 use super::{RawMap, Remains};
-use crate::collections::hash_table::HashTable;
 use core::hash::{BuildHasher, FoldState, Hash};
 use core::iter::FusedIterator;
 use core::marker::Model;
@@ -29,7 +28,7 @@ impl<'a, K: Hash, V, S: BuildHasher> Drain<'a, K, V, S> {
         ensures drains { result ≡ record { left = specs.raw.entries map.old; new = specs.raw.entries map.new } }
         ensures fits { length result.left < 2 ^ 64 }
     {
-        let rest = map.raw.take_entries(HashTable::new());
+        let rest = map.raw.take_entries();
         Drain { map, rest }
     }
 }
@@ -86,7 +85,7 @@ pub struct LooseDrain<'a, K, V> {
 impl<'a, K, V> LooseDrain<'a, K, V> {
     #[inline]
     pub(super) fn new(map: &'a mut RawMap<K, V>) -> Self {
-        let rest = map.take_entries(HashTable::new());
+        let rest = map.take_entries();
         LooseDrain { map, rest }
     }
 }

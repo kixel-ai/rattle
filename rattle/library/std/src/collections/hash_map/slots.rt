@@ -120,19 +120,17 @@ impl<K, V> RawMap<K, V> {
 }
 
 impl<#[may_dangle] K, #[may_dangle] V> RawMap<K, V> {
-    /// Leaves the map empty, with this table.
+    /// Leaves the map empty, with no table.
     #[inline]
-    pub(super) fn take_entries(&mut self, table: HashTable) -> Remains<(K, V)>
-        requires { specs.table.IsUnused table }
+    pub(super) fn take_entries(&mut self) -> Remains<(K, V)>
         ensures entries { result ≡ specs.raw.entries self.old }
         ensures empty { specs.raw.IsEmpty self.new }
-        ensures sizes { (length result ≡ self.old.table.len) × (self.new.table ≡ table) }
         ensures fits { length result < 2 ^ 64 }
     {
-        let slots = Slots::with_capacity(table.slots());
-        self.swap_entries(table, slots)
+        self.swap_entries(HashTable::new(), Slots::new())
     }
 
+    /// Leaves the map empty, with this table.
     #[inline]
     pub(super) fn swap_entries(&mut self, table: HashTable, slots: Slots<(K, V)>) -> Remains<(K, V)>
         requires table { specs.table.IsUnused table }

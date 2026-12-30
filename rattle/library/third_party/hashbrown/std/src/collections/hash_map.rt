@@ -77,7 +77,7 @@ unsafe impl<#[may_dangle] K: Drop, #[may_dangle] V: Drop> Drop for RawMap<K, V> 
         }
     {
         if self.table.len() > 0 && (mem::needs_drop::<K>() || mem::needs_drop::<V>()) {
-            self.swap_entries(HashTable::new(), Slots::new()).clear();
+            self.take_entries().clear();
         }
     }
 }
@@ -120,7 +120,7 @@ impl<K, V> RawMap<K, V> {
     pub(crate) fn destroy_empty(mut self)
         requires { specs.raw.size self ≡ 0 }
     {
-        self.take_entries(HashTable::new());
+        self.take_entries();
         forget(self);
     }
 
@@ -134,7 +134,7 @@ impl<K, V> RawMap<K, V> {
         if self.table.len() == 0 {
             return;
         }
-        let rest = self.take_entries(HashTable::new());
+        let rest = self.take_entries();
         self.take_back(rest);
     }
 
@@ -302,7 +302,7 @@ impl<K, V> IntoIterator for RawMap<K, V> {
 
     fn into_iter(mut self) -> IntoIter<K, V> {
         let _len = self.table.len();
-        let entries = self.take_entries(HashTable::new());
+        let entries = self.take_entries();
         // It is empty now, and has no memory.
         forget(self);
         IntoIter(entries)

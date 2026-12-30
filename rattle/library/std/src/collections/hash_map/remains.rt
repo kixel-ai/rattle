@@ -23,16 +23,6 @@ impl<T> Model for Remains<T> {
     ghost Remains = { λ _ slots _ _. specs.slot.contents slots };
 }
 
-impl<T> Remains<T> {
-    #[inline]
-    pub(super) fn none() -> Remains<T>
-        ensures { result ≡ [] }
-    {
-        let table = HashTable::new();
-        Remains { cursor: Cursor::new(&table), table, slots: Slots::new(), len: 0 }
-    }
-}
-
 impl<#[may_dangle] T> Remains<T> {
     #[inline]
     pub(super) fn clear(&mut self)
@@ -72,5 +62,15 @@ impl<#[may_dangle] T> Remains<T> {
         let Some(slot) = self.cursor.next(&self.table) else { return None };
         self.len -= 1;
         Some(self.slots.take(slot))
+    }
+}
+
+impl<T> Remains<T> {
+    #[inline]
+    pub(super) fn none() -> Remains<T>
+        ensures { result ≡ [] }
+    {
+        let table = HashTable::new();
+        Remains { cursor: Cursor::new(&table), table, slots: Slots::new(), len: 0 }
     }
 }

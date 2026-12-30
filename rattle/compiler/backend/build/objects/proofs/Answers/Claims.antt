@@ -58,4 +58,10 @@ claims-own_but-roots-preserved known =
     let roots-steps : known.roots.roots-iterator ≡ known.in-Some-next.field-0.now
           ∷ known.borrow-next-2.new =
       rw known.in-Some-next.is at known.next-2.ensures.value.lower in
-    loops.counted_step roots-loop roots-steps grind_qf
+    loops.counted_step roots-loop roots-steps λ id has.
+      let members = (known.remove.ensures.value bridge.default_hasher).1.members id in
+      let same : contracts.item-ItemId-impl-PartialEq-members.eq id
+          ≡ (λ other. is_eq (nat_cmp id other)) =
+        λ i other. same_test id other i in
+      grind_qf only (roots-loop.holds id, has, rw same at members,
+        bridge.contained known.borrow-remove.new id refl, bridge.contained known.roots.left id refl)

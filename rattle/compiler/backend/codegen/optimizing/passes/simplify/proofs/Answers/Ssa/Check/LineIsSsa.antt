@@ -26,8 +26,8 @@ pub ssa-check-line_is_ssa-returns-clause-line_ok :
 ssa-check-line_is_ssa-returns-clause-line_ok known = elim known.after-match-inst.branch [
   | inl way ↦ elim way.after-if-write.branch [
     | inl way_2 ↦ elim way_2.after-if-write-in-Move.branch [
-      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+      | inl way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
       | inr way_3 ↦
           let f = known.args.f.now in
           let roles = known.args.roles.now in
@@ -118,22 +118,22 @@ ssa-check-line_is_ssa-returns-clause-line_ok known = elim known.after-match-inst
   ]
   | inr (inl way) ↦ elim way.after-match-inst-in-Bin-2.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
   | inr (inr (inl way)) ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr (inr (inr (inl way))) ↦ elim way.after-match-inst-in-Lea-2.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
   | inr (inr (inr (inr (inl way)))) ↦ bridge.but known.args.list.new (
       simp (way.end-list, way.value-is)
@@ -153,13 +153,13 @@ ssa-check-line_is_ssa-returns-clause-line_ok known = elim known.after-match-inst
           refl))
   | inr (inr (inr (inr (inr (inr way))))) ↦ elim way.match-inst.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr (inl way_2) ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr (inr way_2) ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]

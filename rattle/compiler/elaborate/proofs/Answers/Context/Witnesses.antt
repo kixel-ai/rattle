@@ -29,25 +29,25 @@ pub context-witnesses-impl-Context-is_closed-loop-walk-preserved :
     context-witnesses-impl-Context-is_closed-loop-walk-preserved-goal
 context-witnesses-impl-Context-is_closed-loop-walk-preserved known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub context-witnesses-impl-Context-mentions_undrafted-loop-walk-preserved :
     context-witnesses-impl-Context-mentions_undrafted-loop-walk-preserved-goal
 context-witnesses-impl-Context-mentions_undrafted-loop-walk-preserved known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub context-witnesses-impl-Context-next_closure-loop-unchecked-preserved :
     context-witnesses-impl-Context-next_closure-loop-unchecked-preserved-goal
 context-witnesses-impl-Context-next_closure-loop-unchecked-preserved known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub context-witnesses-impl-Context-next_doubtful_field-instantiate-field-requires-clause-known :
     context-witnesses-impl-Context-next_doubtful_field-instantiate-field-requires-clause-known-goal
 context-witnesses-impl-Context-next_doubtful_field-instantiate-field-requires-clause-known known =
     first_of
-      (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub context-witnesses-impl-Context-pass_on_generics-loop-index-preserved :
     context-witnesses-impl-Context-pass_on_generics-loop-index-preserved-goal
@@ -60,7 +60,7 @@ context-witnesses-impl-Context-pass_on_generics-loop-index-preserved known =
       starts = omega;
       stays = grind_qf;
       holds = first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          grind (usual, elements));
+          choose_grind (usual, elements));
     })
 
 pub context-witnesses-impl-Context-solve_all-solve-requires :
@@ -91,4 +91,4 @@ context-witnesses-impl-Context-solve_all-loop-goal-preserved known =
     let goal-test = loops.counted_inside goal-loop goal-same goal-steps in
     let goal-item = loops.counted_item goal-loop goal-same goal-steps known.in-Some.field-0.now in
     loops.counted_step goal-loop goal-steps
-      (first_of (choose_grind (usual, elements), grind (usual, common_steps)))
+      (first_of (choose_grind (usual, elements), choose_grind (usual, common_steps)))

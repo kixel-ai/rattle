@@ -37,7 +37,7 @@ pub walk-deciding-cheaper-bound_of-returns : goal.walk-deciding-cheaper-bound_of
 walk-deciding-cheaper-bound_of-returns known = elim known.match-cond.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr (inl way) ↦ bridge.but (way.value-field-0-is 0) (
       simp (way.value-field-0-is, way.value-field-1-is, way.value-field-2-is)
         (Bounds-ugt known.args.test known.in-Int.cond known.in-Int.w known.in-Int.lhs
@@ -505,20 +505,20 @@ walk-deciding-cheaper-of_flags-returns known = elim known.match-found.branch [
   ]
   | inr way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub walk-deciding-cheaper-of_overflow-returns : goal.walk-deciding-cheaper-of_overflow-returns-goal
 walk-deciding-cheaper-of_overflow-returns known = elim known.after-match-def.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr (inl way) ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr (inr way) ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub walk-deciding-cheaper-propose-down-init : goal.walk-deciding-cheaper-propose-down-init-goal
@@ -567,7 +567,7 @@ walk-deciding-cheaper-propose-returns-in_err-found known =
         (rw (rw known.in-Some.is at known.pop.ensures.value) at known.up.invariant)
         (rw known.in_err-found.is at known.steered-found.ensures.value)) in
     first_of
-      (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub walk-deciding-cheaper-propose-up-preserved :
     goal.walk-deciding-cheaper-propose-up-preserved-goal

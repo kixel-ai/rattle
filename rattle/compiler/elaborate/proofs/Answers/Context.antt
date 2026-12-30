@@ -25,7 +25,7 @@ pub context-impl-Context-a-add_size-loop-walk-preserved :
     context-impl-Context-a-add_size-loop-walk-preserved-goal
 context-impl-Context-a-add_size-loop-walk-preserved known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub context-impl-Context-a-has_all-loop-lang-preserved :
     context-impl-Context-a-has_all-loop-lang-preserved-goal
@@ -40,8 +40,8 @@ context-impl-Context-a-has_all-loop-lang-preserved known =
     let lang-test = loops.counted_inside lang-loop lang-same lang-steps in
     let lang-item = loops.counted_item lang-loop lang-same lang-steps known.in-Some.field-0.now in
     loops.counted_step lang-loop lang-steps (
-      first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-        grind (usual, elements)))
+      first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+        choose_grind (usual, elements)))
 
 pub context-impl-Context-a-may_hold_raw_pointer-loop-pending-preserved :
     context-impl-Context-a-may_hold_raw_pointer-loop-pending-preserved-goal
@@ -54,7 +54,7 @@ context-impl-Context-a-may_hold_raw_pointer-loop-pending-preserved known =
       (record {
         starts = omega;
         stays = grind_qf;
-        holds = first_of (choose_grind (usual, elements), grind (usual, common_steps));
+        holds = first_of (choose_grind (usual, elements), choose_grind (usual, common_steps));
       })
 
 pub context-impl-Context-a-parts_but_pointers-loop-variant-preserved :
@@ -70,5 +70,5 @@ context-impl-Context-a-parts_but_pointers-loop-variant-preserved known =
       holds =
           let restated-0 = bridge.appended known.extend_from_slice.ensures.value in
           first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-            grind (usual, elements));
+            choose_grind (usual, elements));
     })

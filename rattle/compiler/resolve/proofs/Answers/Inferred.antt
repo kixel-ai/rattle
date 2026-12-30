@@ -113,7 +113,7 @@ inferred-ids_at-loop-index-preserved known =
 pub inferred-push_in_order-loop-stack-preserved : inferred-push_in_order-loop-stack-preserved-goal
 inferred-push_in_order-loop-stack-preserved known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub inferred-with_answers-loop-rule-preserved : inferred-with_answers-loop-rule-preserved-goal
 inferred-with_answers-loop-rule-preserved known =
@@ -127,5 +127,5 @@ inferred-with_answers-loop-rule-preserved known =
     let rule-test = loops.counted_inside rule-loop rule-same rule-steps in
     let rule-item = loops.counted_item rule-loop rule-same rule-steps known.in-Some.field-0.now in
     loops.counted_step rule-loop rule-steps (
-      first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-        grind (usual, elements)))
+      first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+        choose_grind (usual, elements)))

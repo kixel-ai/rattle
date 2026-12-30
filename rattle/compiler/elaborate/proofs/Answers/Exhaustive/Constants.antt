@@ -16,22 +16,22 @@ from std.Path use ◌≡◌
 pub exhaustive-constants-equality_of-returns-clause-typed :
     goal.exhaustive-constants-equality_of-returns-clause-typed-goal
 exhaustive-constants-equality_of-returns-clause-typed known =
-    first_of (choose_grind usual, grind (usual, common_steps), grind (usual, elements))
+    first_of (choose_grind usual, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub exhaustive-constants-find_variant-loop-tree-preserved :
     goal.exhaustive-constants-find_variant-loop-tree-preserved-goal
 exhaustive-constants-find_variant-loop-tree-preserved known =
     elim known.after-match-kind.branch [
       | inl way ↦ elim way.after-match-kind-in-Called-2.branch [
-        | inl called ↦ first_of (choose_grind usual, grind (usual, common_steps))
-        | inr ascribed ↦ first_of (choose_grind usual, grind (usual, common_steps))
+        | inl called ↦ first_of (choose_grind usual, choose_grind (usual, common_steps))
+        | inr ascribed ↦ first_of (choose_grind usual, choose_grind (usual, common_steps))
       ]
       | inr way ↦
         let it = way.element-value in
         let has : HasExpr known.args.tree.now it.value.1 =
           rw (bridge.element_is _ _ _ it.value it.is) at
             (way.fields.ensures.value _ it.value (bridge.element_is_inside _ _ _ it.is)) in
-        first_of (choose_grind usual, choose_grind (usual, common_steps), grind (usual, elements))
+        first_of (choose_grind usual, choose_grind (usual, common_steps), choose_grind (usual, elements))
     ]
 
 pub exhaustive-constants-variant_count_of-variant_of-requires-clause-known :
@@ -43,7 +43,7 @@ exhaustive-constants-variant_count_of-variant_of-requires-clause-known known =
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let item = loops.counted_item counted same steps known.in-Some.field-0.now in
-    first_of (choose_grind usual, grind (usual, common_steps), grind (usual, elements))
+    first_of (choose_grind usual, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub exhaustive-constants-variant_count_of-loop-pattern-preserved :
     goal.exhaustive-constants-variant_count_of-loop-pattern-preserved-goal
@@ -57,4 +57,4 @@ exhaustive-constants-variant_count_of-loop-pattern-preserved known =
 pub exhaustive-constants-variant_of_value-loop-fields-preserved :
     goal.exhaustive-constants-variant_of_value-loop-fields-preserved-goal
 exhaustive-constants-variant_of_value-loop-fields-preserved known =
-    first_of (choose_grind usual, choose_grind (usual, common_steps), grind (usual, elements))
+    first_of (choose_grind usual, choose_grind (usual, common_steps), choose_grind (usual, elements))

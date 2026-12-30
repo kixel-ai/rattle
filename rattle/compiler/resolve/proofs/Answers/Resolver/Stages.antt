@@ -46,15 +46,15 @@ pub resolver-stages-impl-Resolver-s-note_impl-returns :
 resolver-stages-impl-Resolver-s-note_impl-returns known = elim known.match-with_impl_noted.branch [
   | inl way ↦ elim way.match-with_impl_noted-in-Some.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
   | inr way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub resolver-stages-impl-Resolver-s-report_endless-loop-entry-preserved :
@@ -71,8 +71,8 @@ resolver-stages-impl-Resolver-s-report_endless-loop-entry-preserved known =
     let entry-item =
       loops.counted_item entry-loop entry-same entry-steps known.in-Some.field-0.now in
     loops.counted_step entry-loop entry-steps (
-      first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-        grind (usual, elements)))
+      first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+        choose_grind (usual, elements)))
 
 pub resolver-stages-impl-Resolver-s-resolve_fields-add_all-requires-clause-made :
     resolver-stages-impl-Resolver-s-resolve_fields-add_all-requires-clause-made-goal

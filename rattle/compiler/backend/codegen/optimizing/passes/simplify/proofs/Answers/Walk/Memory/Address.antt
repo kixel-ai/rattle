@@ -248,7 +248,7 @@ walk-memory-address-fold_once-returns generics known = elim known.after-match-ne
           | inr v11 ↦ rw (v11.w-is, v11.next-is) J
         ] in
       bridge.but known.args.w.new
-        (simp way.end-w (let said = K in first_of (choose_grind_qf, grind usual), refl))
+        (simp way.end-w (let said = K in first_of (choose_grind_qf, choose_grind usual), refl))
 ]
 
 pub walk-memory-address-folded-returns-in-To : goal.walk-memory-address-folded-returns-in-To-goal
@@ -285,7 +285,7 @@ walk-memory-address-folded-returns known = elim known.match-rescaled-2.branch [
           (Folded-then _ _ _ _ _ _
               (Folded-then _ _ _ _ _ _ known.fold-at.ensures.value
                 let said = rw way.in-To-rescaled.is at known.rescaled-2.ensures.value in
-                  first_of (choose_grind_qf, grind usual))
+                  first_of (choose_grind_qf, choose_grind usual))
               (Turned-Walk _ _ known.fold-at.result known.in-To-swapped.addr
                 (Step.To way.in-To-rescaled.addr) turned.0 turned.1
                 (rw way.in-To-rescaled.is at known.rescaled-2.ensures.value)),
@@ -367,7 +367,7 @@ walk-memory-address-regroup-returns-then-base_is_invariant known =
         | inl u ↦ elim known.if-a_is_fixed-then-base_is_invariant.branch [
           | inl v ↦
               rw (known.scaled, v.moving-is)
-                (let said = pair_is w₀ _ _ _ sr in first_of (choose_grind_qf, grind usual), sr.0.1)
+                (let said = pair_is w₀ _ _ _ sr in first_of (choose_grind_qf, choose_grind usual), sr.0.1)
           | inr v ↦ absurd (
               Bool-clash known.if-a_is_fixed-b_is_fixed.is
                 let said = u.if-a_is_fixed.is in first_of (grind_qf, grind usual))
@@ -378,7 +378,7 @@ walk-memory-address-regroup-returns-then-base_is_invariant known =
                 let said = known.if-a_is_fixed-b_is_fixed.is in first_of (grind_qf, grind usual))
           | inr v ↦
               rw (known.scaled, v.moving-is)
-                (let said = Pair-turn w₀ _ _ _ sr in first_of (choose_grind_qf, grind usual), sr.0.0)
+                (let said = Pair-turn w₀ _ _ _ sr in first_of (choose_grind_qf, choose_grind usual), sr.0.0)
         ]
       ] in
     let ia : a.index ≡ Index.Scaled known.in-Scaled.reg known.in-Scaled.scale =
@@ -651,13 +651,13 @@ walk-memory-address-sum_of-returns known = elim known.after-match-def.branch [
             refl))
   | inr (inr way) ↦ elim way.match-def.branch [
     | inl way_2 ↦ elim way_2.not-in-S64.branch [
-      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
-      | inr way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+      | inl way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
+      | inr way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     ]
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]

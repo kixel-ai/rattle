@@ -105,11 +105,11 @@ pub walk-deciding-ways-both_tests-returns : goal.walk-deciding-ways-both_tests-r
 walk-deciding-ways-both_tests-returns known = elim known.if-not-eq.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr way ↦ elim way.after-if-same.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, grind usual, search rules, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way_2 ↦ elim way_2.after-if-same-else-same.branch [
       | inl way_3 ↦
           let same_w : known.in-Int.w ≡ known.in-Int-b.w = search (comparisons, rules) in
@@ -125,10 +125,10 @@ walk-deciding-ways-both_tests-returns known = elim known.if-not-eq.branch [
                     (rw way_3.swapped.ensures.value at way_3.both_conds.ensures.value)),
                 refl))
       | inr way_3 ↦ elim way_3.not-then-same-else-same.branch [
-        | inl way_4 ↦ first_of (choose_grind_qf, grind usual, search rules, grind (usual, common_steps),
-            grind (usual, elements))
-        | inr way_4 ↦ first_of (choose_grind_qf, grind usual, search rules, grind (usual, common_steps),
-            grind (usual, elements))
+        | inl way_4 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps),
+            choose_grind (usual, elements))
+        | inr way_4 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps),
+            choose_grind (usual, elements))
       ]
     ]
   ]
@@ -204,11 +204,11 @@ walk-deciding-ways-cond_of-returns known = elim known.after-if.branch [
   ]
   | inr (inr (inr (inr (inr (inr way))))) ↦ elim way.after-if-2.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 
@@ -216,7 +216,7 @@ pub walk-deciding-ways-flag_is-returns : goal.walk-deciding-ways-flag_is-returns
 walk-deciding-ways-flag_is-returns known = elim known.if-n-eq1.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr way ↦ elim way.if-n-eq0.branch [
     | inl way_2 ↦ bridge.but (way.value-is 0) (
         simp (way.value-is, way_2.value-is) ((way_2.not.ensures.value.0,
@@ -225,8 +225,8 @@ walk-deciding-ways-flag_is-returns known = elim known.if-n-eq1.branch [
                   (Way-as _ ρ _ _ (not_is_zero _) (way_2.not.ensures.value.1 ρ _ refl))),
             refl))
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 
@@ -234,10 +234,10 @@ pub walk-deciding-ways-impl-Way-not-returns : goal.walk-deciding-ways-impl-Way-n
 walk-deciding-ways-impl-Way-not-returns known = elim known.match-self.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr (inl way) ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr (inr (inl way)) ↦ elim way.match-test.branch [
     | inl way_2 ↦ bridge.but (way.value-is 0) (
         simp (way.value-is, way_2.value-is)
@@ -249,15 +249,15 @@ walk-deciding-ways-impl-Way-not-returns known = elim known.match-self.branch [
                 λ ρ x h. tests-negated way_2.in-Int.cond way_2.in-Int.w _ _ ∙ ap not h),
             refl))
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
   | inr (inr (inr (inl way))) ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr (inr (inr (inr way))) ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub walk-deciding-ways-rules_out_sign-returns : goal.walk-deciding-ways-rules_out_sign-returns-goal

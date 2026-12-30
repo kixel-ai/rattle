@@ -382,14 +382,14 @@ sink-packs-check-misses-returns known = elim known.match-inst.branch [
           refl))
   | inr (inr way) ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub sink-packs-check-output_of-returns : goal.sink-packs-check-output_of-returns-goal
 sink-packs-check-output_of-returns known = elim known.match-written_by.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr (inl way) ↦
       let f = known.args.f.now in
       bridge.but (way.value-is 0) (

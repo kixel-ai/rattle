@@ -30,14 +30,14 @@ walk-lanes-widths-long-as_whole-returns known = elim known.after-if-same.branch 
           refl))
   | inr way ↦ elim way.not-then-same.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr (inl way_2) ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr (inr way_2) ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 
@@ -61,7 +61,7 @@ pub walk-lanes-widths-long-half_of-returns : goal.walk-lanes-widths-long-half_of
 walk-lanes-widths-long-half_of-returns known = elim known.match-w.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr (inl way) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (half_found known.args.line ((rw known.if-not-same.is at known.same.ensures.value) tt)
@@ -109,7 +109,7 @@ walk-lanes-widths-long-narrow_of-returns known = elim known.match-op-2.branch [
             refl))
   | inr (inr way) ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub walk-lanes-widths-long-of_parts-returns : goal.walk-lanes-widths-long-of_parts-returns-goal

@@ -34,8 +34,8 @@ pub steps-numbering-build_ssa-returns-then-not-note_check :
 steps-numbering-build_ssa-returns-then-not-note_check known = elim known.after-if-stopped-2.branch [
   | inl way ↦ elim way.after-if-stopped-3.branch [
     | inl way_2 ↦ elim way_2.after-if-stopped-4.branch [
-      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+      | inl way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
       | inr way_3 ↦
           let written = way_3.write_ssa.ensures.value in
           rw (known.end-f, known.end-spare, known.end-s, way.end-eq, way.spare-is, way.s-is,
@@ -119,10 +119,10 @@ pub steps-numbering-fold_constant_phis-returns :
 steps-numbering-fold_constant_phis-returns known = elim known.if-finds_constant_phi.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub steps-numbering-walk_values-update-requires :
@@ -146,7 +146,7 @@ steps-numbering-number_values-returns known = elim known.if-eq.branch [
         way.number_once-then-eq.ensures.value.1)
   | inr way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub steps-numbering-number_with_ranges-returns :

@@ -392,7 +392,7 @@ values-known-bin-returns known = elim known.after-match-op.branch [
             let S = size s in
             let fa : Fits S A = La.1 in
             let fb : Fits S K = Lb.1 in
-            let sh = Shifts-of known.args.op (first_of (choose_grind_qf, grind usual)) in
+            let sh = Shifts-of known.args.op (first_of (choose_grind_qf, choose_grind usual)) in
             bridge.but (way.value-is 0) (
               simp way.value-is
                 ((bin_of_low s known.args.op (k_of known.args.lhs) (k_of known.args.rhs) A K
@@ -533,7 +533,7 @@ values-known-compare-returns known = elim known.match-cond.branch [
             refl))
   | inr (inr (inr (inr (inr (inr way))))) ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub values-known-difference-returns : goal.values-known-difference-returns-goal
@@ -681,8 +681,8 @@ values-known-impl-Known-below-returns known = elim known.if-hi-lo.branch [
           simp (way.value-is, way_2.value-is)
             (λ w. below_fails w (k_of known.args.self) (k_of known.args.b) t, refl))
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 
@@ -706,7 +706,7 @@ values-known-impl-Known-equal-returns known = elim known.if-apart.branch [
   ])
   | inr way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub values-known-impl-Known-join-returns : goal.values-known-impl-Known-join-returns-goal

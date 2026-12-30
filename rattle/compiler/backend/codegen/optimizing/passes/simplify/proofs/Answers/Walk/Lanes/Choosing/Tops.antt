@@ -74,11 +74,11 @@ walk-lanes-choosing-tops-is_known_mask-returns known = elim known.after-if-is_ex
           refl))
   | inr way ↦ elim way.not-then-is_exact.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 
@@ -154,8 +154,8 @@ walk-lanes-choosing-tops-is_mask-loop-parts-preserved-2 known = elim known.after
                   ((rw way.if-is_test.is at way.is_test.ensures.value) tt)),
               refl))
       | inr (inl way_3) ↦ elim way_3.not-then-eq.branch [
-        | inl way_4 ↦ first_of (choose_grind_qf, grind usual, search rules, grind (usual, common_steps),
-            grind (usual, elements))
+        | inl way_4 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps),
+            choose_grind (usual, elements))
         | inr way_4 ↦ bridge.but (way.parts-is 0) (
             simp way.parts-is
               (met known.loop-parts.invariant (rw known.in-Some.is at known.next.ensures).steps (

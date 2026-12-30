@@ -415,7 +415,7 @@ walk-divide-by_rules-returns-then-unsigned known =
     Valued-read known.args.w.old known.args.w.new known.args.dest known.args.op known.args.s
       known.args.s known.args.lhs known.args.rhs a₀ b₀ known.by_reciprocal.result R₁ R₂ same
       (Valued-division _ _ known.args.dest known.args.op known.args.s a₀ b₀
-        known.by_reciprocal.result (plain_of_lem known.args.op (first_of (choose_grind_qf, grind usual)))
+        known.by_reciprocal.result (plain_of_lem known.args.op (first_of (choose_grind_qf, choose_grind usual)))
         known.by_reciprocal.ensures.value)
 
 pub walk-divide-by_rules-returns-then-is_steady :
@@ -453,10 +453,10 @@ walk-divide-by_rules-numbered-requires known =
         known.low-kb.ensures.value.0 known.width_of-width.ensures.value in
     let kinds : (known).after-if-eq.unsigned ≡ true
         → (known.args.op ≡ DivOp.Div) ⊎ (known.args.op ≡ DivOp.Rem) =
-      first_of (choose_grind_qf, grind usual) in
+      first_of (choose_grind_qf, choose_grind usual) in
     let sizes : DivSizes known.args.op known.args.s known.if-is_narrow.s known.low-ka.result
         known.low-kb.result =
-      first_of (choose_grind_qf, grind usual) in
+      first_of (choose_grind_qf, choose_grind usual) in
     (known.requires.0, known.requires.1, R₁.indexes, R₂.indexes, known.div-2.ensures.value.1,
       div_Known known.args.w.old known.args.op known.args.s known.if-is_narrow.s a₀ b₀
         known.low-ka.result known.low-kb.result known.div-2.result sizes known.div-2.ensures.value.0
@@ -475,10 +475,10 @@ walk-divide-by_rules-returns known =
         known.low-kb.ensures.value.0 known.width_of-width.ensures.value in
     let kinds : (known).after-if-eq.unsigned ≡ true
         → (known.args.op ≡ DivOp.Div) ⊎ (known.args.op ≡ DivOp.Rem) =
-      first_of (choose_grind_qf, grind usual) in
+      first_of (choose_grind_qf, choose_grind usual) in
     let sizes : DivSizes known.args.op known.args.s known.if-is_narrow.s known.low-ka.result
         known.low-kb.result =
-      first_of (choose_grind_qf, grind usual) in
+      first_of (choose_grind_qf, choose_grind usual) in
     Valued-read known.args.w.old known.args.w.new known.args.dest known.args.op known.args.s
       known.if-is_narrow.s known.args.lhs known.args.rhs a₀ b₀ known.numbered.result R₁ R₂
       (same_over known.args.w.old known.args.op known.args.s known.if-is_narrow.s a₀ b₀
@@ -681,7 +681,7 @@ walk-divide-quotient_for-returns known = elim known.match-op.branch [
       bridge.but (way.value-is 0) (simp way.value-is (rw way.in-SignedRem.is RestOf-signed, refl))
   | inr (inr way) ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub walk-divide-reciprocal_of-loop-counter-preserved :
@@ -701,7 +701,7 @@ walk-divide-reciprocal_of-loop-counter-preserved known =
             rw (← up) (elim (known).after-if-carry.branch [
               | inl w ↦
                   let goes : Goes known.args.d known.loop-counter.rest =
-                    first_of (choose_grind_qf, grind usual) in
+                    first_of (choose_grind_qf, choose_grind usual) in
                   rw (w.quotient-is, w.rest-is, w.quotient-2.is, known.quotient.is)
                     (step_set i known.args.l test above word inv.3 goes
                       (first_of (grind_qf, grind usual)) (first_of (grind_qf, grind usual)))
@@ -736,7 +736,7 @@ pub walk-divide-remainder-remainder-r-requires :
     goal.walk-divide-remainder-remainder-r-requires-goal
 walk-divide-remainder-remainder-r-requires known = (known.requires.0, known.requires.1,
     known.requires.2, known.requires.4,
-    known.is_below_twice.ensures.value (first_of (choose_grind_qf, grind usual)))
+    known.is_below_twice.ensures.value (first_of (choose_grind_qf, choose_grind usual)))
 
 pub walk-divide-remainder-returns : goal.walk-divide-remainder-returns-goal
 walk-divide-remainder-returns known =
@@ -786,17 +786,17 @@ walk-divide-shift_count-returns known = elim known.after-match-def.branch [
             refl))
   | inr way ↦ elim way.not-in-Bin.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr (inl way_2) ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr (inr (inl way_2)) ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr (inr (inr way_2)) ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 

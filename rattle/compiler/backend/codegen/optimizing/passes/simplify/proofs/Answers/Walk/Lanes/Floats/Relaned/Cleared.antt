@@ -55,7 +55,7 @@ pub walk-lanes-floats-relaned-cleared-value-returns :
 walk-lanes-floats-relaned-cleared-value-returns known = elim known.match-sum.branch [
   | inl way ↦
       let it = rw way.in-Some.is at known.sum.ensures.value in
-      rw (way.end-w, way.value-is) (first_of (choose_assumption, grind_qf only it, search bounds))
+      rw (way.end-w, way.value-is) (first_of (choose_assumption, choose_grind_qf only it, choose_search bounds))
   | inr way ↦
       let same : known.borrow-sum.new ≡ known.args.w.old =
         rw way.in-None.is at known.sum.ensures.value in
@@ -79,7 +79,7 @@ walk-lanes-floats-relaned-cleared-with_low_lane-returns known = elim known.match
           refl))
   | inr way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub walk-lanes-floats-relaned-cleared-past_zip-returns :
@@ -97,11 +97,11 @@ walk-lanes-floats-relaned-cleared-past_zip-returns known = elim known.after-matc
         ((known.requires.1, L.0.0, inr (way.in-Reg-word_of.reg, refl, known.in-F32.is, L)))
   | inr way ↦ elim way.not-in-Some-2.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 

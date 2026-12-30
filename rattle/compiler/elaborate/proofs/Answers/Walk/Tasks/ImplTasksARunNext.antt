@@ -92,7 +92,7 @@ unfolding AllWait
 walk-tasks-impl-Tasks-a-run_next-invariant_of-self-2 known = elim known.match-pop-in-Some.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
   | inr way ↦
       let split =
         bridge.popped known.fields_of-self.entries (sym known.in-Some.is ∙ known.pop.ensures.last)
@@ -110,8 +110,8 @@ pub walk-tasks-impl-Tasks-a-run_next-returns-clause-settles :
 unfolding AllWait
 walk-tasks-impl-Tasks-a-run_next-returns-clause-settles known =
     elim known.match-pop-in-Some.branch [
-      | inl way ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+      | inl way ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
       | inr way ↦
           let split =
             bridge.popped known.fields_of-self.entries

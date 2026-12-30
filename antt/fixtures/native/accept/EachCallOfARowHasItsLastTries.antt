@@ -30,7 +30,7 @@ comp : (g f : ℕ → ℕ) → Good g → Good f → Good λ x. g (f x)
 comp g f p q = good
 
 by_search : (f g : ℕ → ℕ) → Good g → Good f → Good λ x. g (f x)
-by_search f g p q = first_of (choose_search comp, assumption)
+by_search f g p q = first_of (choose_search comp, choose_assumption)
 
 abbrev add : ℕ → ℕ → ℕ
 add a zero = a
@@ -47,7 +47,7 @@ by_simp : (c : Bool) → Path Bool (cond true c false) c
 by_simp c = first_of (simp add-is, omega)
 
 by_assumption : (P : Type 0) (G : ¬ P → Type 0) (p q : ¬ P) → G p → G q
-by_assumption P G p q x = first_of (choose_assumption, search)
+by_assumption P G p q x = first_of (choose_assumption, choose_search)
 
 -- The row goes past the no beside the entry's own blank, though another call in the entry has proved its goal by a last try.
 beside_a_proof : (f : ℕ → ℕ) (a b : ℕ)

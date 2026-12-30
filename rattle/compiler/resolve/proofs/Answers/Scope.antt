@@ -59,20 +59,20 @@ scope-identity-loop-index-2-preserved known =
       starts = omega;
       stays = grind_qf;
       holds = first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          grind (usual, elements));
+          choose_grind (usual, elements));
     })
 
 pub scope-impl-Scope-a-add_parameter-invariant_of-self :
     scope-impl-Scope-a-add_parameter-invariant_of-self-goal
 scope-impl-Scope-a-add_parameter-invariant_of-self known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub scope-impl-Scope-a-add_witness-invariant_of-self :
     scope-impl-Scope-a-add_witness-invariant_of-self-goal
 scope-impl-Scope-a-add_witness-invariant_of-self known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub scope-impl-Scope-a-assume-invariant_of-self : scope-impl-Scope-a-assume-invariant_of-self-goal
 scope-impl-Scope-a-assume-invariant_of-self known = elim known.match-open_trait.branch [
@@ -100,7 +100,7 @@ scope-impl-Scope-a-assume-invariant_of-self known = elim known.match-open_trait.
       })
   | inr way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub scope-impl-Scope-a-fact_of_parameter-head-requires :
@@ -131,7 +131,7 @@ scope-impl-Scope-a-fact_of_parameter-returns-then-eq known =
     let fact-test = loops.counted_inside fact-loop fact-same fact-steps in
     let fact-item = loops.counted_item fact-loop fact-same fact-steps known.in-Some.field-0.now in
     first_of
-      (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub scope-impl-Scope-a-fact_of_parameter-loop-fact-preserved :
     scope-impl-Scope-a-fact_of_parameter-loop-fact-preserved-goal
@@ -153,7 +153,7 @@ pub scope-impl-Scope-a-push_fact-invariant_of-self :
     scope-impl-Scope-a-push_fact-invariant_of-self-goal
 scope-impl-Scope-a-push_fact-invariant_of-self known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub scope-impl-Scope-a-take_goals-returns-clause-goals :
     scope-impl-Scope-a-take_goals-returns-clause-goals-goal

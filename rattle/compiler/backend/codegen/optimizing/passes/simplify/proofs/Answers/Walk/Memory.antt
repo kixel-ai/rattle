@@ -272,18 +272,18 @@ walk-memory-copy_short-returns known =
 pub walk-memory-held_word-returns : goal.walk-memory-held_word-returns-goal
 walk-memory-held_word-returns known =
     first_of
-      (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub walk-memory-impl-Nested-Part-for-Numbers-resume-returns :
     goal.walk-memory-impl-Nested-Part-for-Numbers-resume-returns-goal
 walk-memory-impl-Nested-Part-for-Numbers-resume-returns known = record {
   goes = elim known.match.branch [
     | inl way ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way ↦ elim way.match-in-Some.branch [
-      | inl way_2 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+      | inl way_2 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
       | inr way_2 ↦ bridge.but known.args.self.new (
           simp (known.end-self, way.value-is, way_2.value-is)
             (λ how.
@@ -299,13 +299,13 @@ walk-memory-impl-Nested-Part-for-Numbers-resume-returns known = record {
   ];
   descends = elim known.match.branch [
     | inl way ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way ↦ elim way.match-in-Some.branch [
-      | inl way_2 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
-      | inr way_2 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+      | inl way_2 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
+      | inr way_2 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     ]
   ];
 }
@@ -343,8 +343,8 @@ pub walk-memory-impl-Nested-Part-for-Walk-resume-returns :
 walk-memory-impl-Nested-Part-for-Walk-resume-returns known = record {
   goes = elim known.match-whole.branch [
     | inl way ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way ↦ bridge.but (way.value-is 0) (
         simp way.value-is
           (λ how.
@@ -359,11 +359,11 @@ walk-memory-impl-Nested-Part-for-Walk-resume-returns known = record {
   ];
   descends = elim known.match-whole.branch [
     | inl way ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ];
 }
 

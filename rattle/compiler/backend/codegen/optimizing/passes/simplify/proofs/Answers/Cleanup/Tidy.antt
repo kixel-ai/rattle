@@ -51,8 +51,8 @@ cleanup-tidy-apart_from-loop-k-preserved known =
               known.element-f-cases.is) in
           bridge.but known.element-f-cases.value (
             simp same_0
-              (first_of (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps),
-                  grind (usual, elements)),
+              (first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+                  choose_grind (usual, elements)),
                 refl));
     })
 
@@ -96,7 +96,7 @@ pub cleanup-tidy-chain-copy_block-in-Jump-requires :
     goal.cleanup-tidy-chain-copy_block-in-Jump-requires-goal
 cleanup-tidy-chain-copy_block-in-Jump-requires known =
     first_of
-      (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub cleanup-tidy-chain-loop-t-preserved : goal.cleanup-tidy-chain-loop-t-preserved-goal
 cleanup-tidy-chain-loop-t-preserved known =
@@ -382,8 +382,8 @@ cleanup-tidy-relabeled-returns known = elim known.match-new.branch [
         let k-holds = k-loop.holds in
         let k-starts = k-loop.starts in
         let k-stays = k-loop.stays in
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 
@@ -616,7 +616,7 @@ pub cleanup-tidy-shortened-returns : goal.cleanup-tidy-shortened-returns-goal
 cleanup-tidy-shortened-returns known = elim known.match-term.branch [
   | inl way ↦
       let p =
-        plain_end known.args.f.now known.args.term (first_of (choose_grind_qf, grind usual))
+        plain_end known.args.f.now known.args.term (first_of (choose_grind_qf, choose_grind usual))
           known.requires.3 in
       bridge.but known.args.spare.new (
         simp (way.end-spare, way.value-is)

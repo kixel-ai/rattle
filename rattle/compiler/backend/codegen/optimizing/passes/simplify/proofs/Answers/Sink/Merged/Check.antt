@@ -161,15 +161,15 @@ sink-merged-check-block_holds-returns known = elim known.after-if-x-end.branch [
         let row-holds = row-loop.holds in
         let row-starts = row-loop.starts in
         let row-stays = row-loop.stays in
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way_2 ↦
         let row-loop = known.loop-row.invariant in
         let row-holds = row-loop.holds in
         let row-starts = row-loop.starts in
         let row-stays = row-loop.stays in
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 
@@ -261,7 +261,7 @@ sink-merged-check-impl-Here-row_holds-returns known = elim known.if-holds.branch
             refl))
   | inr way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub sink-merged-check-is_scratch-returns : goal.sink-merged-check-is_scratch-returns-goal
@@ -275,5 +275,5 @@ sink-merged-check-is_scratch-returns known = elim known.match-inst.branch [
           refl))
   | inr (inr way) ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]

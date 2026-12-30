@@ -181,10 +181,10 @@ walk-deciding-conditions-against_constant-returns known = elim known.after-if-is
         ]
       ]
       | inr way_3 ↦ elim way_3.not-then-eq-else-eq.branch [
-        | inl way_4 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-            grind (usual, elements))
-        | inr way_4 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-            grind (usual, elements))
+        | inl way_4 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+            choose_grind (usual, elements))
+        | inr way_4 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+            choose_grind (usual, elements))
       ]
     ]
   ]
@@ -229,7 +229,7 @@ walk-deciding-conditions-assume-returns known =
     let word : (known).if-outcome-flipped.bit < 2 ^ 64 = first_of (grind_qf, grind usual) in
     let fits : KeyFits (Key.Outcome known.canonical-c.result.test)
         (Operand.Imm (known).if-outcome-flipped.bit) =
-      first_of (choose_grind_qf, grind usual) in
+      first_of (choose_grind_qf, choose_grind usual) in
     let both =
       Noted-Hinted known.borrow-narrow_by.new known.borrow-remember.new _
         (Key.Outcome known.canonical-c.result.test) (Operand.Imm (known).if-outcome-flipped.bit)
@@ -335,18 +335,18 @@ walk-deciding-conditions-behind_flag-returns known = elim known.after-match-def.
             refl))
   | inr (inr way) ↦ elim way.match-def.branch [
     | inl way_2 ↦ elim way_2.not-in-Xor.branch [
-      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
-      | inr (inl way_3) ↦ first_of (choose_grind_qf, grind usual, search bounds,
-          grind (usual, common_steps), grind (usual, elements))
-      | inr (inr (inl way_3)) ↦ first_of (choose_grind_qf, grind usual, search bounds,
-          grind (usual, common_steps), grind (usual, elements))
-      | inr (inr (inr way_3)) ↦ first_of (choose_grind_qf, grind usual, search bounds,
-          grind (usual, common_steps), grind (usual, elements))
+      | inl way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
+      | inr (inl way_3) ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds,
+          choose_grind (usual, common_steps), choose_grind (usual, elements))
+      | inr (inr (inl way_3)) ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds,
+          choose_grind (usual, common_steps), choose_grind (usual, elements))
+      | inr (inr (inr way_3)) ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds,
+          choose_grind (usual, common_steps), choose_grind (usual, elements))
     ]
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 
@@ -377,7 +377,7 @@ walk-deciding-conditions-below_if_apart-returns known = elim known.after-match.b
   ]
   | inr way ↦
       first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 ]
 
 pub walk-deciding-conditions-by_outcomes-returns-then-not-eq-2 :
@@ -487,7 +487,7 @@ walk-deciding-conditions-canonical-returns known = elim known.match-test.branch 
                   ∙ sym (ap (test ρ) knowledge),
                 rw way_2.int.ensures.value.0 (
                   Canon-kept way.in-Int.cond way.in-Int.w way.in-Int.lhs way.in-Int.rhs
-                    (first_of (choose_grind_qf, grind usual))),
+                    (first_of (choose_grind_qf, choose_grind usual))),
                 λ sc has. rw way_2.int.ensures.value.0 (rw knowledge at has),
                 λ f has. rw way_2.int.ensures.value.0 (rw knowledge at has)),
               refl))
@@ -503,7 +503,7 @@ walk-deciding-conditions-canonical-returns known = elim known.match-test.branch 
                   ∙ sym (ap (test ρ) knowledge),
                 rw (rw sw at way_2.int-in-Ugt.ensures.value.0) (
                   Canon-swapped way.in-Int.cond way.in-Int.w way.in-Int.rhs way.in-Int.lhs
-                    (first_of (choose_grind_qf, grind usual))),
+                    (first_of (choose_grind_qf, choose_grind usual))),
                 λ sc has.
                   let h : TestHas sc
                       (T way.in-Int.cond way.in-Int.w way.in-Int.lhs way.in-Int.rhs) =
@@ -531,7 +531,7 @@ walk-deciding-conditions-canonical-returns known = elim known.match-test.branch 
                   ∙ sym (ap (test ρ) knowledge),
                 rw (way_2.flip.ensures.value.0, rw n at way_2.int-in-Ne.ensures.value.0)
                   (Canon-negated way.in-Int.cond way.in-Int.w way.in-Int.lhs way.in-Int.rhs
-                    (first_of (choose_grind_qf, grind usual))),
+                    (first_of (choose_grind_qf, choose_grind usual))),
                 λ sc has.
                   let h : TestHas sc
                       (T way.in-Int.cond way.in-Int.w way.in-Int.lhs way.in-Int.rhs) =
@@ -564,7 +564,7 @@ walk-deciding-conditions-canonical-returns known = elim known.match-test.branch 
                 rw (way_2.flip-in-Ule.ensures.value.0,
                     rw (sw, n) at way_2.int-in-Ule.ensures.value.0)
                   (Canon-both way.in-Int.cond way.in-Int.w way.in-Int.rhs way.in-Int.lhs
-                    (first_of (choose_grind_qf, grind usual))),
+                    (first_of (choose_grind_qf, choose_grind usual))),
                 λ sc has.
                   let h : TestHas sc
                       (T way.in-Int.cond way.in-Int.w way.in-Int.lhs way.in-Int.rhs) =
@@ -638,11 +638,11 @@ walk-deciding-conditions-equal_by_order-returns known = elim known.after-match.b
           refl))
   | inr (inr way) ↦ elim way.not-in-Fails.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 

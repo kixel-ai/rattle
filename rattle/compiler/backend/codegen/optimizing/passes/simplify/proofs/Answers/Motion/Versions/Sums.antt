@@ -11,11 +11,11 @@ from std.Path use refl, sym
 
 pub motion-versions-sums-counting-returns : goal.motion-versions-sums-counting-returns-goal
 motion-versions-sums-counting-returns known = first_of (choose_grind_qf, choose_grind usual,
-    choose_search bounds, grind (usual, common_steps), grind (usual, elements))
+    choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub motion-versions-sums-testing-returns : goal.motion-versions-sums-testing-returns-goal
 motion-versions-sums-testing-returns known = first_of (choose_grind_qf, choose_grind usual,
-    choose_search bounds, grind (usual, common_steps), grind (usual, elements))
+    choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub motion-versions-sums-write-name_set-requires :
     goal.motion-versions-sums-write-name_set-requires-goal
@@ -25,7 +25,7 @@ motion-versions-sums-write-name_set-requires known =
     let k-starts = k-loop.starts in
     let k-stays = k-loop.stays in
     first_of (choose_grind_qf, choose_grind usual, choose_search bounds,
-      choose_grind (usual, common_steps), grind (usual, elements))
+      choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub motion-versions-sums-write-counting-2-requires :
     goal.motion-versions-sums-write-counting-2-requires-goal
@@ -38,8 +38,8 @@ motion-versions-sums-write-counting-2-requires known =
     let b-holds = b-loop.holds in
     let b-starts = b-loop.starts in
     let b-stays = b-loop.stays in
-    first_of (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps),
-      grind (usual, elements))
+    first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+      choose_grind (usual, elements))
 
 pub motion-versions-sums-write-copy_with_jump-requires :
     goal.motion-versions-sums-write-copy_with_jump-requires-goal
@@ -73,8 +73,8 @@ motion-versions-sums-write-copy_with_jump-requires known =
         known.element-ways-known.value 0 known.element-ways-known.is) in
     bridge.but known.element-blocks-list.value (
       simp (same_0, same_1, same_2, same_3, same_4)
-        (first_of (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps),
-            grind (usual, elements)),
+        (first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+            choose_grind (usual, elements)),
           refl))
 
 pub motion-versions-sums-write-lead_on-requires :
@@ -93,7 +93,7 @@ motion-versions-sums-write-lead_on-requires known =
     let k-2-starts = k-2-loop.starts in
     let k-2-stays = k-2-loop.stays in
     first_of (choose_grind_qf, choose_grind usual, choose_search bounds,
-      grind (usual, common_steps), grind (usual, elements))
+      choose_grind (usual, common_steps), choose_grind (usual, elements))
 
 pub motion-versions-sums-write-enough-requires :
     goal.motion-versions-sums-write-enough-requires-goal

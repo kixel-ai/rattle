@@ -50,7 +50,7 @@ mod _ (P : Type 0) (f : ¬ P → ℕ) (Q R : ℕ → Type 0) (K : (ℕ → ℕ) 
 
 -- Each call of a row has the rule, once it has found nothing by spelling.
 mod _ (P : Type 0) (G : ¬ P → Type 0) (p q : ¬ P) (x : G p) (y : G q) (R : G p → Type 0) where
-  the_first_call : R y → R (first_of (choose_assumption only y, search only x))
+  the_first_call : R y → R (first_of (choose_assumption only y, choose_search only x))
   the_first_call r = r
 
   by_hlevel : R y → R (first_of (hlevel only y, search only x))

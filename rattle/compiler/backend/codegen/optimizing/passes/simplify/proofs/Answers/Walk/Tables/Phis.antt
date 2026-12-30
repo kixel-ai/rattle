@@ -94,7 +94,7 @@ walk-tables-phis-impl-Tables-forget_last-loop-r-preserved known =
       starts = omega;
       stays = grind_qf;
       holds = first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          grind (usual, elements));
+          choose_grind (usual, elements));
     })
 
 -- a source read through a move of a constant
@@ -137,11 +137,11 @@ walk-tables-phis-input_for-returns known = elim known.after-match-def.branch [
             refl))
   | inr (inr way) ↦ elim way.match-def.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 
@@ -299,8 +299,8 @@ walk-tables-phis-reset-loop-r-preserved known = elim known.after-match-of.branch
       loops.ranged_at (known.loop-r.r + 1) (first_of (grind_qf, grind usual)) (record {
         starts = omega;
         stays = grind_qf;
-        holds = first_of (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps),
-            grind (usual, elements));
+        holds = first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+            choose_grind (usual, elements));
       })
 ]
 
@@ -740,7 +740,7 @@ walk-tables-phis-write_inputs-loop-k-preserved known =
                   src inv.6 inv.0 ok' fr' wl' tr' inv.4
                   ((simp (same_0, same_1, known.k.is) at
                     (bridge.beside known.element-w-f-blocks.value known.if-k-len.is)).0)
-                  let said = e_row₀ in first_of (choose_grind_qf, grind usual),
+                  let said = e_row₀ in first_of (choose_grind_qf, choose_grind usual),
                 Steady-then known.args.w.old known.loop-k.w W₁ inv.7 (rw v11.w-is wr.4),
                 let below : Whole W₁ → EdgesBelow W₁.f.now (out_of W₁) known.args.term.now =
                     rw v11.w-is wr.5 in
@@ -762,7 +762,7 @@ walk-tables-phis-write_inputs-loop-k-preserved known =
                     inv.6 inv.4
                     ((simp (same_0, same_1, known.k.is) at
                       (bridge.beside known.element-w-f-blocks.value known.if-k-len.is)).0)
-                    inv.1.source (first_of (choose_grind_qf, grind usual))),
+                    inv.1.source (first_of (choose_grind_qf, choose_grind usual))),
                 rw same_w inv.7,
                 subst (λ (W : Walker). Whole W → EdgesBelow W.f.now (out_of W) T₀) (sym same_w)
                   inv.8,

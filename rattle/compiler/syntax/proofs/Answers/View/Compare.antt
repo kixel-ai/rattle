@@ -151,13 +151,13 @@ pub view-compare-same_item-returns : goal.view-compare-same_item-returns-goal
 view-compare-same_item-returns known = elim known.after-match.branch [
   | inl way ↦ elim way.after-if-equal_children.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way_2 ↦ elim way_2.not-then-equal_children.branch [
-      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
-      | inr way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+      | inl way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
+      | inr way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     ]
   ]
   | inr way ↦ elim way.not-in-Item.branch [
@@ -168,8 +168,8 @@ view-compare-same_item-returns known = elim known.after-match.branch [
                 (way.equal.ensures.value accepted)),
             refl))
     | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 

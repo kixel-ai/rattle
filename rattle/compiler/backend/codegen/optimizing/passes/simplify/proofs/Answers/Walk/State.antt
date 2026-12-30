@@ -76,8 +76,8 @@ pub walk-state-held_if_wide-returns : goal.walk-state-held_if_wide-returns-goal
 walk-state-held_if_wide-returns known = elim known.match-operand.branch [
   | inl way ↦ elim way.after-if-eq.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
     | inr way_2 ↦ elim way_2.not-then-eq.branch [
       | inl way_3 ↦
           let p = known.requires in
@@ -342,8 +342,8 @@ walk-state-impl-Walk-target-returns known = elim known.match-dest.branch [
                     at (bridge.beside known.args.self.new way.fresh-reg.ensures.value.0.1)).0),
               refl))
     | inr way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 
@@ -513,8 +513,8 @@ walk-state-impl-Walk-target_float-returns known = elim known.match-dest.branch [
                     at (bridge.beside known.args.self.new way.fresh-reg.ensures.value.0.1)).0),
               refl))
     | inr way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
+          choose_grind (usual, elements))
   ]
 ]
 

@@ -56,7 +56,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 pub diamonds-chosen-returns-else-inst : goal.diamonds-chosen-returns-else-inst-goal
 diamonds-chosen-returns-else-inst known = (([],
       no_move known.args.f.now known.args.roles.now known.args.d.now _
-        λ dst y e. not-Move _ (first_of (choose_grind_qf, grind usual)) dst y e,
+        λ dst y e. not-Move _ (first_of (choose_grind_qf, choose_grind usual)) dst y e,
       inl (refl, refl)),
     tt)
 
@@ -690,7 +690,7 @@ diamonds-flatten-loop-k-preserved known =
                     | inr v11 ↦
                         let y = known.chosen-inst.result in
                         let c₁ =
-                          ⊎_elim (λ u. absurd (not_nop y (first_of (choose_grind_qf, grind usual)) u.0))
+                          ⊎_elim (λ u. absurd (not_nop y (first_of (choose_grind_qf, choose_grind usual)) u.0))
                             (λ u. rw u at Cc.1) Cc.2 in
                         let room : known.loop-k.f.ninsts < INSTS =
                           omega (Ch.room, Rm, z.ninsts, e₁, m₂, m₃, m₄, up₂) in

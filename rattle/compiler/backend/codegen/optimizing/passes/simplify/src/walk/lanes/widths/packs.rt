@@ -28,7 +28,7 @@ use support::word;
 
 /// The word whose lanes the zip spreads among zeros.
 pub fn spread(w: &Walk, op: VectorOp, width: Width, a: Operand) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { Spread w.now op width a result }
 {
     let zip = defined(w, a)?;
@@ -42,7 +42,7 @@ pub fn spread(w: &Walk, op: VectorOp, width: Width, a: Operand) -> Option<Operan
 
 /// The word of which these are the low and the high lanes, at twice the width.
 pub fn unzipped(w: &Walk, width: Width, low: Operand, high: Operand) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) low × Live (out_of w.now) high }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) low × Live (out_of w.now.as-it-is) high }
     ensures { Unzipped w.now width low high result }
 {
     let a = spread(w, VectorOp::ZipLow, width, low)?;
@@ -51,7 +51,7 @@ pub fn unzipped(w: &Walk, width: Width, low: Operand, high: Operand) -> Option<O
 }
 
 pub fn holds_bytes(w: &Walk, a: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → Wherever w.now (Holding a) (λ area ρ m. HoldsBytes (operand ρ a)) }
 {
     spread(w, VectorOp::ZipLow, Width::W8, a).is_some()
@@ -60,7 +60,7 @@ pub fn holds_bytes(w: &Walk, a: Operand) -> bool
 
 /// Whether the upper half of the word is 0.
 fn fits_half(w: &Walk, word: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     ensures { T result → ClearAbove w.now word }
 {
     w.t.values.known_of(word).fits(Width::W32)
@@ -68,9 +68,9 @@ fn fits_half(w: &Walk, word: Operand) -> bool
 
 fn half_of(w: &Walk, line: Line, high: bool) -> Option<Operand>
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) line.lhs
-        × Live (out_of w.now) line.rhs
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) line.lhs
+        × Live (out_of w.now.as-it-is) line.rhs
         × ((high ≡ false × (line.op ≡ LaneOp.Vector VectorOp.ZipLow))
             ⊎ (high ≡ true × (line.op ≡ LaneOp.Vector VectorOp.ZipHigh)))
     }
@@ -105,7 +105,7 @@ fn kept_by(op: LaneOp, width: Width) -> Option<u64>
 
 /// Whether the word is a number with no lane above `most`.
 fn is_small(w: &Walk, a: Operand, width: Width, most: u64) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → StaysUnder w.now a width most }
 {
     let k = w.t.values.known_of(a);
@@ -120,7 +120,7 @@ fn is_small(w: &Walk, a: Operand, width: Width, most: u64) -> bool
 
 /// Whether a mask or a shift left no lane of the word above `most`.
 fn is_cut_under(w: &Walk, a: Operand, width: Width, most: u64) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → StaysUnder w.now a width most }
 {
     let Some(line) = defined(w, a) else {
@@ -140,7 +140,7 @@ fn is_cut_under(w: &Walk, a: Operand, width: Width, most: u64) -> bool
 
 /// Whether no lane of the word is above `most`, by a mask, a shift or a narrowing of such lanes.
 fn stays_under(w: &Walk, a: Operand, width: Width, most: u64) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → StaysUnder w.now a width most }
 {
     let Some(line) = defined(w, a) else {
@@ -159,9 +159,9 @@ fn stays_under(w: &Walk, a: Operand, width: Width, most: u64) -> bool
 /// The word of wider lanes that a narrowing left as they were, which the zip widens again.
 fn unpacked(w: &Walk, line: Line, high: bool) -> Option<Operand>
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) line.lhs
-        × Live (out_of w.now) line.rhs
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) line.lhs
+        × Live (out_of w.now.as-it-is) line.rhs
         × ((high ≡ false × (line.op ≡ LaneOp.Vector VectorOp.ZipLow))
             ⊎ (high ≡ true × (line.op ≡ LaneOp.Vector VectorOp.ZipHigh)))
     }
@@ -180,7 +180,7 @@ fn unpacked(w: &Walk, line: Line, high: bool) -> Option<Operand>
 
 /// The word that the line gives back.
 pub fn undone(w: &Walk, line: Line) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { Undone w.now line result }
 {
     let LaneOp::Vector { op } = line.op else {
@@ -204,7 +204,7 @@ pub fn undone(w: &Walk, line: Line) -> Option<Operand>
 
 /// What the choice holds to `bound` in each lane, or the word itself.
 fn past(w: &Walk, cond: Cond, width: Width, bound: u64, a: Operand) -> Operand
-    requires { WalkOk w.now × Live (out_of w.now) a × ((cond ≡ Cond.Slt) ⊎ (cond ≡ Cond.Sgt)) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × ((cond ≡ Cond.Slt) ⊎ (cond ≡ Cond.Sgt)) }
     ensures { Past w.now cond width bound a result }
 {
     let Some(choice) = defined(w, a) else {
@@ -225,7 +225,7 @@ fn past(w: &Walk, cond: Cond, width: Width, bound: u64, a: Operand) -> Operand
 
 /// What the line raises to 0 where it is negative, or the word itself.
 fn past_zero(w: &Walk, width: Width, a: Operand) -> Operand
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { Past w.now Cond.Sgt width 0 a result }
 {
     let Some(kept) = defined(w, a) else {
@@ -247,7 +247,7 @@ fn past_zero(w: &Walk, width: Width, a: Operand) -> Operand
 
 /// The word before it was held to the signed range from `least` to `most`.
 pub fn unclamped(w: &Walk, width: Width, least: u64, most: u64, a: Operand) -> Operand
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { Unclamped w.now width least most a result }
 {
     let raised = past(w, Cond::Slt, width, most, a);
@@ -258,7 +258,7 @@ pub fn unclamped(w: &Walk, width: Width, least: u64, most: u64, a: Operand) -> O
 }
 
 pub fn absorbed(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     let LaneOp::Vector { op } = line.op else {
@@ -285,7 +285,7 @@ const PACK_SIGNED: LaneOp = LaneOp::Vector {
 
 /// The two words of lanes of 32 bits that were packed, before they were held to a byte's range.
 fn packed_from(w: &Walk, a: Operand) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { PackedFrom w.now a result }
 {
     let pack = defined(w, a)?;
@@ -301,7 +301,7 @@ fn packed_from(w: &Walk, a: Operand) -> Option<Line>
 }
 
 fn repacked(w: &mut Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.old × Live (out_of w.old) line.lhs × Live (out_of w.old) line.rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) line.lhs × Live (out_of w.old.as-it-is) line.rhs }
     ensures { Repacked w.old w.new line result }
 {
     let low = packed_from(w, line.lhs)?;
@@ -318,7 +318,7 @@ fn repacked(w: &mut Walk, line: Line) -> Option<Line>
 
 /// The mate's first packs, so that the last two stand side by side.
 fn repacked_mate(w: &mut Walk, dst: Reg, line: Line)
-    requires { WalkOk w.old × Live (out_of w.old) line.lhs × Live (out_of w.old) line.rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) line.lhs × Live (out_of w.old.as-it-is) line.rhs }
     ensures { RunsBeside w.old w.new line }
 {
     if let Some(other) = beside::mate(w, dst) {
@@ -340,10 +340,10 @@ fn repacked_mate(w: &mut Walk, dst: Reg, line: Line)
 /// written too.
 pub fn of_clamped_bytes(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) line.lhs
-        × Live (out_of w.old) line.rhs
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) line.lhs
+        × Live (out_of w.old.as-it-is) line.rhs
     }
     ensures { PackedBytes w.old w.new dst line result }
 {

@@ -35,7 +35,7 @@ fn converts(f: Float, s: Size, most: u64) -> bool
 }
 
 pub fn to_float(body: &mut Body, f: Float, s: Size, src: Reg) -> Group
-    requires { Set body.old }
+    requires { Set body.old.as-it-is }
     ensures {
         Owned body.new.e result
         × Pure body.old body.new (λ σ μ ρ ρ'.
@@ -57,7 +57,7 @@ pub fn to_float(body: &mut Body, f: Float, s: Size, src: Reg) -> Group
 }
 
 pub fn float(body: &mut Body, op: FloatOp, f: Float, lhs: Reg, rhs: Reg) -> Group
-    requires { Set body.old }
+    requires { Set body.old.as-it-is }
     ensures {
         Owned body.new.e result
         × Precise f result.w
@@ -78,7 +78,7 @@ pub fn float(body: &mut Body, op: FloatOp, f: Float, lhs: Reg, rhs: Reg) -> Grou
 
 /// A line that `takes_line` admits.
 pub fn single(body: &mut Body, op: LaneOp, lhs: Operand, rhs: Operand) -> Group
-    requires { Set body.old }
+    requires { Set body.old.as-it-is }
     ensures {
         Shaped body.new.e result Width.W32
         × Pure body.old body.new (λ σ μ ρ ρ'.
@@ -96,7 +96,7 @@ pub fn single(body: &mut Body, op: LaneOp, lhs: Operand, rhs: Operand) -> Group
 
 /// `a * b + c`, with one rounding.
 pub fn fused(body: &mut Body, f: Float, a: Reg, b: Reg, c: Reg) -> Group
-    requires { Set body.old }
+    requires { Set body.old.as-it-is }
     ensures {
         Owned body.new.e result
         × Precise f result.w
@@ -120,7 +120,7 @@ pub fn fused(body: &mut Body, f: Float, a: Reg, b: Reg, c: Reg) -> Group
 }
 
 pub fn negated(body: &mut Body, f: Float, src: Reg) -> Group
-    requires { Set body.old }
+    requires { Set body.old.as-it-is }
     ensures {
         Owned body.new.e result
         × Precise f result.w

@@ -92,13 +92,13 @@ where
     requires exist { HoldsExisting r.old }
     requires between { IsBetween r.old }
     requires inside {
-        TablesFit r.old s.old
+        TablesFit r.old s.old.as-it-is
         × (r.old.l.is_supported ≡ true
-            → AreAimed (rows_of r.old s.old) r.old from × (from ≤ row_total r.old))
+            → AreAimed (rows_of r.old s.old.as-it-is) r.old from × (from ≤ row_total r.old))
     }
     requires made {
         r.old.l.is_supported ≡ true
-        → HasLanded r.old s.old × (r.old.l.b.is_reached ≡ true → CanRunAt r.old s.old from)
+        → HasLanded r.old s.old.as-it-is × (r.old.l.b.is_reached ≡ true → CanRunAt r.old s.old.as-it-is from)
     }
     ensures meaning { ReadsBody (both r.old s.old) (both r.new s.new) from start result }
     ensures exists { GoesOn r.old r.new }
@@ -142,7 +142,7 @@ fn goes_on<level l>(r: &Reader, s: &Written<'_, '_>, position: u32) -> bool
 where
     l >= 1,
     logic l
-    requires { CanRead r.now s.now }
+    requires { CanRead r.now s.now.as-it-is }
     ensures meaning {
         (source : Source)
         → IsAbout source (both r.now s.now)
@@ -167,8 +167,8 @@ fn finish<level l>(r: &Reader, s: &mut Written<'_, '_>, from: u32, start: u32) -
 where
     l >= 1,
     logic l
-    requires ready { CanEnter (both r.now s.old) from }
-    requires over { IsOver (both r.now s.old) from }
+    requires ready { CanEnter (both r.now s.old.as-it-is) from }
+    requires over { IsOver (both r.now s.old.as-it-is) from }
     ensures { HasReadBody (both r.now s.old) (both r.now s.new) from start result }
 {
     if !r.l.is_supported {
@@ -183,7 +183,7 @@ fn skip<level l>(r: &Reader, s: &mut Written<'_, '_>, from: u32, start: u32) -> 
 where
     l >= 1,
     logic l
-    requires { CanRead r.now s.old × (from ≤ row_total r.now) }
+    requires { CanRead r.now s.old.as-it-is × (from ≤ row_total r.now) }
     ensures meaning { Skips (both r.now s.old) (both r.now s.new) from start result }
     ensures same { SameText s.old s.new × EndsAt (rows_of r.now s.old) from start result }
     ensures small { result ≤ 2 ^ 31 }
@@ -206,8 +206,8 @@ fn begin<level l>(r: &mut Reader, s: &mut Written<'_, '_>, position: u32) -> Ste
 where
     l >= 1,
     logic l
-    requires ready { CanBegin (both r.old s.old) position }
-    requires goes_on { closes (op_at (rows_of r.old s.old) position) ≡ false }
+    requires ready { CanBegin (both r.old s.old.as-it-is) position }
+    requires goes_on { closes (op_at (rows_of r.old s.old.as-it-is) position) ≡ false }
     ensures { Goes position (HasReadFirst (both r.old s.old) position) (both r.new s.new) result }
 {
     let it = r.at(s, position);
@@ -226,7 +226,7 @@ fn resume<level l>(r: &mut Reader, s: &Written<'_, '_>, scope: Scope, start: u32
 where
     l >= 1,
     logic l
-    requires { Resumes scope start (both r.old s.now) end }
+    requires { Resumes scope start (both r.old s.now.as-it-is) end }
     ensures { Goes start (Finishes scope start (both r.old s.now) end) (both r.new s.now) result }
 {
     match scope {
@@ -260,9 +260,9 @@ fn storage<level l>(r: &mut Reader, s: &mut Written<'_, '_>, it: Instruction, po
 where
     l >= 1,
     logic l
-    requires ready { CanBegin (both r.old s.old) position }
-    requires kind { op_at (rows_of r.old s.old) position ≡ Code.storage }
-    requires named { NamesType r.old s.old it.c × NamesType r.old s.old it.ty }
+    requires ready { CanBegin (both r.old s.old.as-it-is) position }
+    requires kind { op_at (rows_of r.old s.old.as-it-is) position ≡ Code.storage }
+    requires named { NamesType r.old s.old.as-it-is it.c × NamesType r.old s.old.as-it-is it.ty }
     ensures {
         Goes position
           (HasReadStructure (both r.old s.old) (IsRowOf Code.storage it position) position)
@@ -388,12 +388,12 @@ where
     requires exist { HoldsExisting r.old }
     requires between { IsBetween r.old }
     requires inside {
-        IsFitting r.old s.old position it
-        × AreAimed (rows_of r.old s.old) r.old position
+        IsFitting r.old s.old.as-it-is position it
+        × AreAimed (rows_of r.old s.old.as-it-is) r.old position
         × (it.op ≡ Op.Switch)
         × (it.c ≡ 0)
     }
-    requires made { HasLanded r.old s.old }
+    requires made { HasLanded r.old s.old.as-it-is }
     ensures {
         Goes position
           (HasReadStructure (both r.old s.old) (IsRowOf Code.switch it position) position)
@@ -414,12 +414,12 @@ where
     requires exist { HoldsExisting r.old }
     requires between { IsBetween r.old }
     requires inside {
-        IsFitting r.old s.old position it
-        × AreAimed (rows_of r.old s.old) r.old position
+        IsFitting r.old s.old.as-it-is position it
+        × AreAimed (rows_of r.old s.old.as-it-is) r.old position
         × (it.op ≡ Op.Switch)
         × (0 < it.c)
     }
-    requires made { HasLanded r.old s.old }
+    requires made { HasLanded r.old s.old.as-it-is }
     ensures {
         Goes position
           (HasReadStructure (both r.old s.old) (IsRowOf Code.switch it position) position)
@@ -442,7 +442,7 @@ fn next_arm<level l>(r: &mut Reader, s: &Written<'_, '_>, start: u32, case: u32,
 where
     l >= 1,
     logic l
-    requires { CanChoose (both r.old s.now) start case arms }
+    requires { CanChoose (both r.old s.now.as-it-is) start case arms }
     ensures {
         Goes start (ChoosesAndLands (both r.old s.now) start case arms) (both r.new s.now) result
     }
@@ -466,7 +466,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old operand }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is operand }
     ensures reads { ReadsOperand (both r.old s.old) (both r.new s.new) operand result }
     ensures can_test { r.new.l.is_supported ≡ true → CanTest result.ty }
     ensures exists { GoesOnTo r.old r.new result }
@@ -484,8 +484,8 @@ where
     logic l
     requires exist { IsBacked l.old × DatumExists l.old tested × LabelExists l.old.b next }
     requires inside {
-        (keys.start + keys.len ≤ length (tables_in s.now).keys)
-        × (length (tables_in s.now).keys < 2 ^ 32)
+        (keys.start + keys.len ≤ length (tables_in s.now.as-it-is).keys)
+        × (length (tables_in s.now.as-it-is).keys < 2 ^ 32)
     }
     ensures meaning { TestsSpan l.old l.new s.now tested keys next }
     ensures exists { StaysListed l.old l.new }

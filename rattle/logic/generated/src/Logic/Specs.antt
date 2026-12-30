@@ -13,6 +13,7 @@ from RattleDescriptions.Mode {𝓁} use Effects
 from RattleDescriptions.Spec {𝓁} use
     Limit, OfRuns, Pre, SpecifiedInstance, Suffice, SufficeToChange, WrittenChange, read_as,
     read_changing
+from RattleGenerated.PreState use Before, Curried, Views, before
 from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Source {𝓁} use SourceType
 from RattleSpecs.Accounts use Account
@@ -66,6 +67,16 @@ abbrev pub limit_in : (Limit : Type (𝓁 + 1)) (text : LimitText Limit)
     → text ≡ limit_text Limit (guessed_limit Limit text)
     → Limit
 limit_in Limit text _ = guessed_limit Limit text
+
+-- The same, where the text doesn't see every argument as it is before the call.
+abbrev pub seen_limit_in : (parameters : List (Type 0)) (views : Views parameters)
+    → let Seen = Before parameters views Effects in
+      (text : LimitText Seen)
+      → text ≡ limit_text Seen (guessed_limit Seen text)
+      → ThisCall
+      → Curried parameters Effects
+seen_limit_in parameters views text is_so =
+    before parameters views Effects (limit_in (Before parameters views Effects) text is_so)
 
 -- A triple's three parts as they are written, each at its own level.
 pub record TripleText {κ μ ν} (First : Type κ) (Second : Type μ) (Last : Type ν)

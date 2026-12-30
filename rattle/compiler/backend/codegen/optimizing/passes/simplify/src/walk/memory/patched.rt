@@ -43,7 +43,7 @@ const SHL: LaneOp = LaneOp::Vector { op: VectorOp::Shl };
 const MAX_SEEN: usize = 64;
 
 fn in_lanes(w: &Walk, version: u64, width: Width, at: Addr) -> Option<Operand>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
     ensures {
         Finds
           (dom_of w.now)
@@ -58,7 +58,7 @@ fn in_lanes(w: &Walk, version: u64, width: Width, at: Addr) -> Option<Operand>
 
 /// Whether the lines of a patch can be written here.
 fn has_lines(w: &Walk) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let set = &w.t.lanes;
     lanes::has(set, OR, Width::W64)
@@ -68,7 +68,7 @@ fn has_lines(w: &Walk) -> bool
 }
 
 fn serves(w: &Walk, at: Addr) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let Base::Area = at.base else {
         return false;
@@ -78,7 +78,7 @@ fn serves(w: &Walk, at: Addr) -> bool
 
 /// The word at `at`, if registers hold all its parts and no vector register holds it whole.
 pub fn assembled(w: &mut Walk, dst: Reg, at: Addr) -> Option<Operand>
-    requires { WalkOk w.old × (dst.id < (out_of w.old).nregs) × AddrLive (out_of w.old) at }
+    requires { WalkOk w.old.as-it-is × (dst.id < (out_of w.old.as-it-is).nregs) × AddrLive (out_of w.old.as-it-is) at }
     ensures { Assembled w.old w.new dst at result }
 {
     if !serves(w, at) || !load_waits(w, Width::W64, at) {
@@ -114,7 +114,7 @@ fn moved_by(at: Addr, by: u64) -> Option<Addr>
 
 /// Whether the load has a load of a word beside it in the source.
 fn has_mate(w: &Walk, dst: Reg) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     match row_of(w, dst) {
         Some(own) => words_below(w.f, own) > 0 || words_below(w.f, own + 1) > 0,
@@ -125,7 +125,7 @@ fn has_mate(w: &Walk, dst: Reg) -> bool
 /// Whether an early walk loads this word anew, because no stored value is known for the word that
 /// shares its vector register.
 pub fn waits_for_mate(w: &Walk, dst: Reg, at: Addr) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let Base::Area = at.base else {
         return false;
@@ -144,7 +144,7 @@ pub fn waits_for_mate(w: &Walk, dst: Reg, at: Addr) -> bool
 
 /// The part in a vector register.
 fn in_vector(w: &mut Walk, part: Operand, held: Reg) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) part × (part ≡ Operand.Reg held) }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) part × (part ≡ Operand.Reg held) }
     ensures { InVector w.old w.new part result }
 {
     if class(w.out, held) == Class::Int {
@@ -156,7 +156,7 @@ fn in_vector(w: &mut Walk, part: Operand, held: Reg) -> Operand
 
 /// The stored part at its place in a word that is otherwise 0, in a vector register.
 fn placed(w: &mut Walk, part: Operand, by: u64) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) part × (by < 8) }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) part × (by < 8) }
     ensures { Placed w.old w.new part by result }
 {
     match part {
@@ -191,7 +191,8 @@ pub struct Patch {
 /// stand side by side, so that the two stay in one register.
 fn two_words(w: &mut Walk, words: Sides, masks: Sides, parts: Sides) -> Sides
     requires {
-        WalkOk w.old × SidesLive w.old words × SidesLive w.old masks × SidesLive w.old parts
+        WalkOk w.old.as-it-is × SidesLive w.old.as-it-is words × SidesLive w.old.as-it-is masks
+        × SidesLive w.old.as-it-is parts
     }
     ensures { TwoWords w.old w.new words masks parts result }
 {
@@ -262,7 +263,7 @@ struct Found {
 }
 
 fn beside_word(w: &Walk, start: Addr) -> Option<Found>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
     ensures { FoundBeside w.now start result }
 {
     let at = word_beside(start)?;
@@ -273,7 +274,7 @@ fn beside_word(w: &Walk, start: Addr) -> Option<Found>
 /// Whether a load of 64 bits from the area into a vector register is among the first rows of
 /// `below`.
 fn is_loaded_soon(w: &Walk, below: &[Inst]) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     for row in 0..below.len().min(MAX_SEEN) {
         if let Inst::Load {
@@ -303,7 +304,7 @@ pub fn prepared(
     part: Operand,
     below: &[Inst],
 ) -> Option<Patch>
-    requires { WalkOk w.old × Live (out_of w.old) part }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) part }
     ensures { Prepared w.old w.new width at part result }
 {
     if width == Width::W64 || !serves(w, at) || !w.t.values.known_of(part).fits(width) {
@@ -373,7 +374,7 @@ pub fn prepared(
 
 /// Says what the words hold in the version that the store began.
 pub fn note(w: &mut Walk, patch: Option<Patch>)
-    requires { WalkOk w.old × PatchLive w.old patch }
+    requires { WalkOk w.old.as-it-is × PatchLive w.old.as-it-is patch }
     ensures { WalkOk w.new × Lasted w.old w.new (PatchRow w.old patch) }
 {
     let Some(found) = patch else {

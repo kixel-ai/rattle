@@ -320,7 +320,7 @@ impl<'a, T> MutSlice<'a, T> {
     pub fn index_mut<I: SliceIndex<Self>>(slice: Self, index: I) -> I::Output
         ensures fits { I-SliceIndex.fits index slice }
         ensures picks { I-SliceIndex.picks index slice result }
-        panics_only_if { ¬ I-SliceIndex.fits index slice ⊎ bounds-panic }
+        panics_only_if { ¬ ForAnyLast (I-SliceIndex.fits index) slice.old ⊎ bounds-panic }
     {
         checked_subslice(index, slice)
     }

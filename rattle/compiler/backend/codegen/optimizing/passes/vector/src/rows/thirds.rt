@@ -108,7 +108,10 @@ fn place_for(q: u32, low: Operand, high: Operand) -> Operand
 
 /// One look-up for each word, in a word of its own pair: in itself, or with `other` in its mate.
 fn looked_up(e: &mut Emitter, a: Group, low: Operand, high: Operand, other: bool) -> Group
-    requires { IsReady e.old × Held e.old a × Pairs e.old a.w × Older e.old low × Older e.old high }
+    requires {
+        IsReady e.old.as-it-is × Held e.old.as-it-is a × Pairs e.old.as-it-is a.w × Older e.old.as-it-is low
+        × Older e.old.as-it-is high
+    }
     ensures {
         Shaped e.new result a.w
         × (result.step ≡ 1)
@@ -133,7 +136,8 @@ fn looked_up(e: &mut Emitter, a: Group, low: Operand, high: Operand, other: bool
 /// The bytes that each pair of words gives as this table, and 0 for the others.
 fn drawn(e: &mut Emitter, made: Made, a: Group, table: u32) -> Group
     requires {
-        IsReady e.old × Held e.old a × Size (bytes (width a.w)) × (nth_of made < 3) × Pairs e.old a.w
+        IsReady e.old.as-it-is × Held e.old.as-it-is a × Size (bytes (width a.w)) × (nth_of made < 3)
+        × Pairs e.old.as-it-is a.w
     }
     ensures {
         Shaped e.new result a.w
@@ -152,15 +156,15 @@ fn drawn(e: &mut Emitter, made: Made, a: Group, table: u32) -> Group
 
 fn mixed(e: &mut Emitter, made: Made, from: Three) -> Group
     requires {
-        IsReady e.old
-        × Held e.old from.a
-        × Held e.old from.b
-        × Held e.old from.c
+        IsReady e.old.as-it-is
+        × Held e.old.as-it-is from.a
+        × Held e.old.as-it-is from.b
+        × Held e.old.as-it-is from.c
         × (from.b.w ≡ from.a.w)
         × (from.c.w ≡ from.a.w)
         × Size (bytes (width from.a.w))
         × (nth_of made < 3)
-        × Pairs e.old from.a.w
+        × Pairs e.old.as-it-is from.a.w
     }
     ensures {
         Shaped e.new result from.a.w
@@ -189,7 +193,7 @@ fn place(items: Addr, nth: u32, q: u32) -> Addr
 }
 
 fn load_third(e: &mut Emitter, w: Width, items: Addr, nth: u32) -> Group
-    requires { IsReady e.old × Reachable items × (nth < 3) × (bytes (width w) ≤ 2) }
+    requires { IsReady e.old.as-it-is × Reachable items × (nth < 3) × (bytes (width w) ≤ 2) }
     ensures {
         Shaped e.new result w
         × (result.step ≡ 1)
@@ -219,7 +223,7 @@ fn load_third(e: &mut Emitter, w: Width, items: Addr, nth: u32) -> Group
 
 /// `ok` falls unless the lanes fill pairs of words.
 fn must_pair(e: &mut Emitter, w: Width)
-    requires { IsReady e.old }
+    requires { IsReady e.old.as-it-is }
     ensures { Added e.old e.new [] × Pairs e.new w }
 {
     e.need(e.turns * word::bytes(w) % 16 == 0);
@@ -227,7 +231,7 @@ fn must_pair(e: &mut Emitter, w: Width)
 
 /// The `nth` field of the items from this address on.
 pub fn load(e: &mut Emitter, w: Width, items: Addr, nth: u32) -> Group
-    requires { IsReady e.old × Reachable items × Size (bytes (width w)) × (nth < 3) }
+    requires { IsReady e.old.as-it-is × Reachable items × Size (bytes (width w)) × (nth < 3) }
     ensures {
         Shaped e.new result w
         × (e.new.turns ≡ e.old.turns)
@@ -245,16 +249,16 @@ pub fn load(e: &mut Emitter, w: Width, items: Addr, nth: u32) -> Group
 
 fn store_third(e: &mut Emitter, items: Addr, fields: Three, nth: u32)
     requires {
-        IsReady e.old
+        IsReady e.old.as-it-is
         × Reachable items
-        × Held e.old fields.a
-        × Held e.old fields.b
-        × Held e.old fields.c
+        × Held e.old.as-it-is fields.a
+        × Held e.old.as-it-is fields.b
+        × Held e.old.as-it-is fields.c
         × (fields.b.w ≡ fields.a.w)
         × (fields.c.w ≡ fields.a.w)
         × Size (bytes (width fields.a.w))
         × (nth < 3)
-        × Pairs e.old fields.a.w
+        × Pairs e.old.as-it-is fields.a.w
     }
     ensures { (e.new.turns ≡ e.old.turns) × Sweeps e.old e.new items fields nth (nth + 1) }
 {
@@ -273,11 +277,11 @@ fn store_third(e: &mut Emitter, items: Addr, fields: Three, nth: u32)
 /// Stores the items that the fields make, from this address on.
 pub fn store(e: &mut Emitter, items: Addr, fields: Three)
     requires {
-        IsReady e.old
+        IsReady e.old.as-it-is
         × Reachable items
-        × Held e.old fields.a
-        × Held e.old fields.b
-        × Held e.old fields.c
+        × Held e.old.as-it-is fields.a
+        × Held e.old.as-it-is fields.b
+        × Held e.old.as-it-is fields.c
         × (fields.b.w ≡ fields.a.w)
         × (fields.c.w ≡ fields.a.w)
         × Size (bytes (width fields.a.w))

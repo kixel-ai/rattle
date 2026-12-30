@@ -14,6 +14,7 @@ use super::specs::{is_picked_partial, is_triple, raised};
 use crate::Error;
 use crate::closures::account::condition_of_rule;
 use crate::names::{Named, logic, quote_bool};
+use crate::seeing::Says;
 use crate::stating::Stated;
 use crate::terms::{Binding, Selection};
 use antt::{Product, Term};
@@ -91,6 +92,11 @@ impl<'w, 'a> Function<'w, 'a> {
                 self.value_binders(Named::new(), true)?
                     .lambdas(logic("Trivial")),
             );
+        let parts: [(&[&str], Says); 2] = [
+            (&["ThisCall"], Says::Effects),
+            (&["Skipped"], Says::Debt),
+        ];
+        let as_rule = self.seeing(as_rule, &parts)?;
         let ty = logic("GuardRule").apply(self.debt_reader()?);
         let (ty, body) = (
             self.at_clause_types(ty)?,

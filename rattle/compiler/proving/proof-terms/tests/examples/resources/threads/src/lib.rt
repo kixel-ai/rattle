@@ -18,7 +18,7 @@ pub async fn later<F: Fn() + Unconditional + Send + 'static>(work: &F) {
 }
 
 pub fn apply<F: Fn(&mut bool)>(change: &F, flag: &mut bool)
-    requires { F-Fn.pre change.now flag }
+    requires { ForAnyLast (F-Fn.pre change.now) flag.old }
     ensures { F-Fn.post change.now flag tt }
 {
     change(flag)

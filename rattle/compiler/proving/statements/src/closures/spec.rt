@@ -13,9 +13,10 @@ use crate::closures::{Closure, field_of_tuple};
 use crate::functions::specs::only_triple;
 use crate::names::{Named, logic};
 use crate::scope::Value;
+use crate::seeing::{Says, seeing};
 use crate::stating::Written;
 use crate::terms::Terms;
-use antt::{Product, Term};
+use antt::{Factor, Product, Term};
 use limits::TUPLE_WIDTH;
 use syntax::Parameter;
 
@@ -87,14 +88,81 @@ pub(super) fn part_of_spec<'a>(
         .apply(condition)
         .apply(limit)
         .apply(promise);
+    let parts: [(&[&str], Says); 2] = [
+        (&["⊤"], Says::SmallEffects),
+        (&["⊤"], Says::Claim),
+    ];
+    let as_triple = seeing_arguments(written, terms, closure, tuple, as_triple, &parts)?;
 
-    let text = Term::let_in(
-        &product.variable,
-        logic("no_call"),
-        written.part_of(text, triple)?,
+    let triple = written_triple(written, closure, text, triple, as_triple)?;
+    let part = Term::project(
+        Term::let_in(&product.variable, logic("no_call"), triple),
+        keyword,
     );
-    let part = Term::project(Term::let_in(&triple.head, as_triple, text), keyword);
     Ok(applied(part, tuple, arguments))
+}
+
+/// What takes these parts of a triple as they are written, where `head` takes functions of the arguments.
+pub(super) fn seeing_arguments<'a>(
+    written: &Written<'_>,
+    terms: &mut Terms<'a>,
+    closure: Closure<'_>,
+    tuple: &Value<'a>,
+    head: Term,
+    parts: &[(&[&str], Says)],
+) -> Result<Term, Error> {
+    let (_, types) = closure.types_at(written.item);
+    let mut values = Vec::new();
+    for ty in &fields_of(tuple) {
+        values.push(terms.value_type(ty)?);
+    }
+    Ok(seeing("of_two_written", head, &types, values, parts))
+}
+
+/// The triple, where `head` stands for its first word. Its limit and its precondition see each capture as it was
+/// before the call. Its postcondition doesn't, so antt's parser takes them apart.
+pub(super) fn written_triple(
+    written: &Written<'_>,
+    closure: Closure<'_>,
+    text: syntax::Term<'_>,
+    triple: &Factor,
+    head: Term,
+) -> Result<Term, Error>
+    panics_only_if { AnttMayPanic }
+{
+    if !closure.captures_mut(written.item) {
+        return Ok(Term::let_in(
+            &triple.head,
+            head,
+            written.part_of(text, triple)?,
+        ));
+    }
+
+    let (mut whole, mut end) = (head, triple.start);
+    for index in 0..4usize {
+        let uses = antt::arguments(text.as_str(), &triple.head, index);
+        let [argument] = uses.as_slice() else {
+            return Err(Error::MisplacedSpec);
+        };
+        let argument = argument.as_str().trim_start();
+        let rest = text.as_str().get(end..).ok_or(Error::MisplacedSpec)?;
+        let (between, _) = rest.split_once(argument).ok_or(Error::MisplacedSpec)?;
+
+        let start = end.saturating_add(between.len());
+        end = start.saturating_add(argument.len());
+        let part = Factor {
+            head: String::new(),
+            start,
+            end,
+        };
+        let part = written.part_of(text, &part)?;
+        whole = whole.apply(if index < 2 {
+            closure.before_call_of_captures(written.item, part)
+        } else {
+            part
+        });
+    }
+    Ok(whole)
 }
 
 /// A condition, at the name that stands for nothing and at each field of the tuple in this variable.

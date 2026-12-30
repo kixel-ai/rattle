@@ -25,6 +25,7 @@ from Rattle.std.crate.proofs.Collections.Linked.Each {𝓁} use
     each_pick, each_put, entries_agree, located
 from Rattle.std.crate.proofs.Collections.Linked.Laws {𝓁} use
     Blocks, blocks_in, blocks_place, close_blocks, look_blocks, new_block, open_blocks
+from Rattle.std.crate.proofs.Collections.Linked.Nodes use at_olds
 from Rattle.std.crate.proofs.Collections.Linked.Lending {𝓁} use
     decoded_flat, decoded_news, decoded_olds, lend_all, lent_in, node_type, read_flat, take_entry
 use Rattle.std.crate.src
@@ -478,7 +479,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           is_model ← obtain "at" (scalar_out _ _ _)
           typed ← typing 2 refl
           let read = decode_lent x.L.decode x.T.decode
-          let found = located (read asked.0) ms i _ _ typed is_model asked.1.0
+          let found = located (read asked.0) ms i _ _ typed is_model (at_olds (map (read_entry (read asked.0)) ms) i _ asked.1.0)
           update [ "self", "alive" ] [ "entry", "ends", "alive" ] (take_entry it κ α τ L T m self i is_alive found.0)
           z ← obtain "entry" itself
           rewriting 2 refl (found.2 z.0)

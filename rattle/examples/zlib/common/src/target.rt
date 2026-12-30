@@ -19,6 +19,8 @@ impl<'a> Model for Target<'a> {
     ghost Value = { specs.Filling };
     ghost Target = { λ room used over. record { last = room.new; bytes = take used room.old ++ over } };
     ghost any = { record { last = []; bytes = [] } };
+    ghost before = { λ it. specs.so_far it.bytes };
+    ghost before_Target = { λ room used over. specs.so_far (take used room.old ++ over) };
 }
 
 impl<'a> Target<'a> {

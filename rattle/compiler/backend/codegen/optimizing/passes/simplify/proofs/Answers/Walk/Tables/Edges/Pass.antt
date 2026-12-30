@@ -16,7 +16,7 @@ from Rattle.simplify.specs.Checks.Forming use count_to
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Dues use
     Only-then, block_near, bump, count-le, ok_edges, only_self, step_row
 from Rattle.simplify.specs.Walk.Between use entered_in, passed_row
-from Rattle.simplify.specs.Walk.Told use tables_of
+from Rattle.simplify.specs.Walk.Told use tables_of, walk_in
 from Rattle.simplify.types use walk-tables-edges-Entered as Entered
 from native.List use length, length-set
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -279,7 +279,7 @@ walk-tables-edges-pass-loop-k-preserved known =
             sym e₁ in
           bridge.but known.element-w-f-blocks.value (
             simp (same_0, same_1)
-              ((ok_edges inv.0
+              ((ok_edges {w = walk_in inv.0} inv.0
                     (record {
                       source = refl;
                       analyses = refl;

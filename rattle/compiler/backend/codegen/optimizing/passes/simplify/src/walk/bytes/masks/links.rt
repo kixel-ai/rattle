@@ -121,11 +121,11 @@ pub fn leaf(out: &Func, v: &Values, bit: Bit, after: u32) -> Option<Link>
 
 fn same_flag(w: &Walk, x: Flag, y: Flag) -> bool
     requires {
-        WalkOk w.now
-        × Standing (out_of w.now) x.lhs
-        × Standing (out_of w.now) x.rhs
-        × Standing (out_of w.now) y.lhs
-        × Standing (out_of w.now) y.rhs
+        WalkOk w.now.as-it-is
+        × Standing (out_of w.now.as-it-is) x.lhs
+        × Standing (out_of w.now.as-it-is) x.rhs
+        × Standing (out_of w.now.as-it-is) y.lhs
+        × Standing (out_of w.now.as-it-is) y.rhs
     }
     ensures { T result → SameFlag w.now x y }
 {
@@ -136,7 +136,7 @@ fn same_flag(w: &Walk, x: Flag, y: Flag) -> bool
 }
 
 fn agree_at(w: &Walk, a: Operand, b: Operand, nth: u32, flipped: bool) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a × Live (out_of w.now) b × (nth < 64) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × Live (out_of w.now.as-it-is) b × (nth < 64) }
     ensures { T result → AgreeAt w.now a b nth }
 {
     let mut x = Bit {
@@ -179,7 +179,7 @@ fn fits(most: u64, count: u32) -> bool
 
 /// Whether the two words fit `count` bits, which join the same tests, as they are or `flipped`.
 pub fn agree(w: &Walk, a: Operand, b: Operand, count: u32, flipped: bool) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a × Live (out_of w.now) b × (count ≤ 64) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × Live (out_of w.now.as-it-is) b × (count ≤ 64) }
     ensures { T result → Agree w.now a b }
 {
     if !fits(w.t.values.known_of(a).hi, count) {

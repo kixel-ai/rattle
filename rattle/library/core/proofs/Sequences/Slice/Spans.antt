@@ -8,7 +8,7 @@ from Rattle.core.specs.Lemmas.Written use impossible
 from Rattle.core.specs.Sequences.Array use MayStep, Steps
 from Rattle.core.specs.Sequences.Slice.Disjoint use
     AreDisjoint, AreKept, Cuts, GoesOn, IsFree, IsInside, Joins, KeepOthers, Overlap, Piece, Show,
-    Span, within
+    Span, as_they_are, within
 from native.List use
     drop, drop-drop, drop-take, drop_left, get_elem?, get_elem?-eq-none, length, lengths, take,
     take_left
@@ -26,6 +26,21 @@ found_below (_ ∷ list) (suc place) item at =
     let below = found_below list place item at in grind only below
 
 mod _ {T : Type 0} where
+  -- Whether a span is free doesn't depend on how the pieces end.
+  pub is_free_now : (pieces : List (Piece T)) (span : Span)
+      → IsFree pieces span
+      → IsFree (as_they_are pieces) span
+  is_free_now [] _ never = never
+  is_free_now (_ ∷ _) _ (inl holds) = inl holds
+  is_free_now (_ ∷ rest) span (inr free) = inr (is_free_now rest span free)
+
+  pub is_free : (pieces : List (Piece T)) (span : Span)
+      → IsFree (as_they_are pieces) span
+      → IsFree pieces span
+  is_free [] _ never = never
+  is_free (_ ∷ _) _ (inl holds) = inl holds
+  is_free (_ ∷ rest) span (inr free) = inr (is_free rest span free)
+
   abbrev pub whole_piece : (old new : List T) → List (Piece T)
   whole_piece old new = [ record { start = 0; old = old; new = new } ]
 

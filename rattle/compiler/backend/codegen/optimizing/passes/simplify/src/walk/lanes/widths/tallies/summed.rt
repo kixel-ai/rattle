@@ -46,7 +46,7 @@ fn bits_in(word: u64) -> u64
 
 /// The bits that a byte of the word may have, if a look-up in a known table wrote it.
 fn looked_up(w: &Walk, a: Operand) -> u64
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { Looked w.now a result }
 {
     let Some(line) = defined(w, a) else {
@@ -65,7 +65,7 @@ fn looked_up(w: &Walk, a: Operand) -> u64
 
 /// A number that no byte of the word passes, by one look-up or an `Or` of two.
 fn most_looked_up(w: &Walk, a: Operand) -> u64
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { Most_ w.now a result }
 {
     match defined(w, a) {
@@ -78,7 +78,7 @@ fn most_looked_up(w: &Walk, a: Operand) -> u64
 
 /// A number that no byte of the word passes.
 fn most(w: &Walk, a: Operand) -> u64
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { Most_ w.now a result }
 {
     let mut total = 0;
@@ -105,7 +105,7 @@ struct Sum {
 
 /// The line that sums the bytes of its first operand, as their distances from 0.
 fn summing(w: &Walk, a: Operand) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { Summing w.now a result }
 {
     let line = defined(w, a)?;
@@ -124,7 +124,7 @@ fn adds_words(line: Line) -> bool
 
 /// The sum that the line adds up, as `x + y` or as `(onto + x) + y`.
 fn find(w: &Walk, line: Line) -> Option<Sum>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SumOf w.now line result }
 {
     if !adds_words(line) {
@@ -147,7 +147,7 @@ fn find(w: &Walk, line: Line) -> Option<Sum>
 /// The sum of the line paired with this one, if any, and else `own`. It only fills the other half
 /// of the register, so a wrong one costs nothing.
 fn mate_of(w: &Walk, dst: Reg, own: Sum) -> Sum
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let Some(other) = beside::mate(w, dst) else {
         return own;
@@ -160,7 +160,7 @@ fn mate_of(w: &Walk, dst: Reg, own: Sum) -> Sum
 
 /// The value of a line that adds two such sums, if the bytes' sums fit a byte.
 pub fn joined(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) line.lhs × Live (out_of w.old) line.rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) line.lhs × Live (out_of w.old.as-it-is) line.rhs }
     ensures { Joined_ w.old w.new dst line result }
 {
     if w.stage != Stage::Last || !lanes::has(&w.t.lanes, ADD, Width::W8) {

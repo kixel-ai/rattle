@@ -48,7 +48,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { IsFitting r.old s.old position it × (it.op ≡ Op.Other) }
+    requires inside { IsFitting r.old s.old.as-it-is position it × (it.op ≡ Op.Other) }
     requires listed { HasWork (vector_op_of op) Work.Moves → 0 < it.b }
     ensures meaning {
         CopiesAs
@@ -93,7 +93,7 @@ where
         × SideExists r.old.l sides.b
         × SideExists r.old.l sides.c
     }
-    requires inside { IsFitting r.old s.old position it × (it.op ≡ Op.Other) }
+    requires inside { IsFitting r.old s.old.as-it-is position it × (it.op ≡ Op.Other) }
     ensures meaning {
         ComputesIf
           (both r.old s.old)
@@ -126,7 +126,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { IsFitting r.old s.old position it × (it.op ≡ Op.Other) }
+    requires inside { IsFitting r.old s.old.as-it-is position it × (it.op ≡ Op.Other) }
     ensures meaning {
         Looks (both r.old s.old) (both r.new s.new) λ source. HasSides source it result
     }
@@ -160,7 +160,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × SideExists r.old.l otherwise }
-    requires inside { IsFitting r.old s.old position it × (it.op ≡ Op.Other) }
+    requires inside { IsFitting r.old s.old.as-it-is position it × (it.op ≡ Op.Other) }
     ensures meaning {
         Looks (both r.old s.old) (both r.new s.new) λ source. ListsSide source it index result
     }
@@ -182,8 +182,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old }
-    requires named { NamesType r.old s.old term }
+    requires inside { TablesFit r.old s.old.as-it-is }
+    requires named { NamesType r.old s.old.as-it-is term }
     ensures meaning {
         Looks (both r.old s.old) (both r.new s.new) λ source. OfTerm source term (Describes result)
     }

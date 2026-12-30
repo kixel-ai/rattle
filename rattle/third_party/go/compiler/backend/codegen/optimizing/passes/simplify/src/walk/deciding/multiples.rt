@@ -98,9 +98,9 @@ fn at_most_quotient(asked: Asked, lhs: Operand) -> Test
 /// The product takes each multiple of an odd number to its quotient, and so the others above.
 fn by_odd(w: &mut Walk, test: Test, asked: Asked, p: Parts) -> Test
     requires {
-        WalkOk w.old
-        × LiveTest (out_of w.old) test
-        × AsksRest w.old test asked
+        WalkOk w.old.as-it-is
+        × LiveTest (out_of w.old.as-it-is) test
+        × AsksRest w.old.as-it-is test asked
         × Undoes asked.s asked.by p
         × (p.twos ≡ 0)
     }
@@ -117,9 +117,9 @@ fn by_odd(w: &mut Walk, test: Test, asked: Asked, p: Parts) -> Test
 /// The turn takes the bits that have to be 0 to the top.
 fn by_even(w: &mut Walk, test: Test, asked: Asked, p: Parts) -> Test
     requires {
-        WalkOk w.old
-        × LiveTest (out_of w.old) test
-        × AsksRest w.old test asked
+        WalkOk w.old.as-it-is
+        × LiveTest (out_of w.old.as-it-is) test
+        × AsksRest w.old.as-it-is test asked
         × Undoes asked.s asked.by p
         × (0 < p.twos)
     }
@@ -138,7 +138,7 @@ fn by_even(w: &mut Walk, test: Test, asked: Asked, p: Parts) -> Test
 }
 
 fn by_parts(w: &mut Walk, test: Test, asked: Asked) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test × AsksRest w.old test asked }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test × AsksRest w.old.as-it-is test asked }
     ensures { KeptTest w.old w.new test result }
 {
     let p = parts_of(asked.s, asked.by);
@@ -183,7 +183,7 @@ fn is_wanted(f: &Func, b: Label, rest: Operand) -> bool {
 
 /// A test of a remainder by a number against 0. Short numbers divide faster on narrow lanes.
 pub fn of_remainder(w: &mut Walk, test: Test) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     let Test::Int {

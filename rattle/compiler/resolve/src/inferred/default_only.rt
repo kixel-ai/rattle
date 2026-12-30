@@ -104,7 +104,7 @@ fn needs_keeping(inner: &Item, holder: &Item, has_ghosts: bool) -> bool {
         return false;
     };
     it.keeps_invariants()
-        || has_ghosts && it.proof_view() == ProofView::Modeled && inner.krate() != holder.krate()
+        || has_ghosts && it.proof_view().has_model_or_invariant() && inner.krate() != holder.krate()
 }
 
 fn holds_impl(item: &Item, trait_id: ItemId) -> bool {

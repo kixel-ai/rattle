@@ -9,8 +9,8 @@ from Rattle.flat.specs.Internal.Code.Lending use Plan, loans_at, source_of
 from Rattle.flat.specs.Internal.Code.Loans use
     HasOwner, IsFormAt, IsInMemory, IsRoomFor, Lies, MayRun, for_place, for_result, for_variable
 from Rattle.flat.specs.Internal.Code.Reading use
-    AreEarlier, AreLive, AreTargets, Fits, HasForm, IsAbout, IsReady, IsRow, MayStay, Reads, Runs,
-    Source, State, frame_in, is_made, value_at
+    AreEarlier, AreLive, AreTargets, Fits, HasForm, IsAbout, IsAboutOf, IsReady, IsRow, MayStay,
+    Reads, Runs, Source, State, frame_in, is_made, value_at
 from Rattle.flat.specs.Internal.Code.Values use
     FindsShape, FindsType, GetsWord, Goes, IsOnLoan, IsUsable, LooksUp, MakesNumber, ReadsAddress,
     ReadsOperand
@@ -428,7 +428,7 @@ pub builds : (l : Lowerer) (b : Builder) → Lowers l (record l { b = b }) (Unit
 builds _ _ = record { was_supported = λ is. is; claim = λ _ _. tt }
 
 pub is_closed :
-    {source : Source} {now : State} → IsAbout source now → source.reading.is_open ≡ false
+    {source : Source} {now : State} → IsAboutOf source now → source.reading.is_open ≡ false
 is_closed {source} about =
     by_test source.reading.is_open (λ is. absurd (cc only (about.has_reading.still_open is)))
       λ other. other

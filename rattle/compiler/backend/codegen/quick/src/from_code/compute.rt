@@ -52,7 +52,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { IsFitting r.old s.old position it }
+    requires inside { IsFitting r.old s.old.as-it-is position it }
     requires named { can_be_read (op_of it.op) ≡ true }
     ensures meaning { Computes (both r.old s.old) (both r.new s.new) it position result.0 result.1 }
     ensures exists { GoesOnTo r.old r.new result.0 }
@@ -118,8 +118,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old it.a }
-    requires named { NamesType r.old s.old it.c }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a }
+    requires named { NamesType r.old s.old.as-it-is it.c }
     ensures meaning {
         ComputesIf
           (both r.old s.old)
@@ -151,9 +151,10 @@ where
     logic l
     requires exist { HoldsExisting r.old }
     requires inside {
-        TablesFit r.old s.old × OperandExists r.old s.old it.a × OperandExists r.old s.old it.b
+        TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a
+        × OperandExists r.old s.old.as-it-is it.b
     }
-    requires named { NamesType r.old s.old it.c }
+    requires named { NamesType r.old s.old.as-it-is it.c }
     ensures meaning {
         ComputesIf
           (both r.old s.old)
@@ -189,9 +190,10 @@ where
     logic l
     requires exist { HoldsExisting r.old }
     requires inside {
-        TablesFit r.old s.old × OperandExists r.old s.old it.a × OperandExists r.old s.old it.b
+        TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a
+        × OperandExists r.old s.old.as-it-is it.b
     }
-    requires named { NamesType r.old s.old it.c }
+    requires named { NamesType r.old s.old.as-it-is it.c }
     ensures meaning {
         ComputesIf
           (both r.old s.old)
@@ -224,7 +226,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × (it.c < r.old.code.variables.len) }
+    requires inside { TablesFit r.old s.old.as-it-is × (it.c < r.old.code.variables.len) }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -261,8 +263,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old it.a }
-    requires named { NamesType r.old s.old it.c }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a }
+    requires named { NamesType r.old s.old.as-it-is it.c }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -297,7 +299,8 @@ where
     logic l
     requires exist { HoldsExisting r.old }
     requires inside {
-        TablesFit r.old s.old × OperandExists r.old s.old it.a × OperandExists r.old s.old it.b
+        TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a
+        × OperandExists r.old s.old.as-it-is it.b
     }
     ensures meaning {
         ComputesFor
@@ -333,7 +336,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old it.a }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -366,7 +369,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old it.a }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -395,7 +398,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old it.a }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -430,7 +433,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old it.a }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -463,7 +466,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old it.a }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -496,7 +499,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old it.a }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -526,7 +529,8 @@ where
     logic l
     requires exist { HoldsExisting r.old }
     requires inside {
-        TablesFit r.old s.old × OperandExists r.old s.old it.a × OperandExists r.old s.old it.b
+        TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a
+        × OperandExists r.old s.old.as-it-is it.b
     }
     ensures meaning {
         ComputesFor
@@ -557,8 +561,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old it.a × (it.a < 2 ^ 31) }
-    requires named { GivesValue r.old s.old it.a }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a × (it.a < 2 ^ 31) }
+    requires named { GivesValue r.old s.old.as-it-is it.a }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -589,8 +593,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old it.a × (it.a < 2 ^ 31) }
-    requires named { GivesValue r.old s.old it.a }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a × (it.a < 2 ^ 31) }
+    requires named { GivesValue r.old s.old.as-it-is it.a }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -623,8 +627,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old it.a }
-    requires named { NamesType r.old s.old it.c }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is it.a }
+    requires named { NamesType r.old s.old.as-it-is it.c }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -658,11 +662,11 @@ where
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
     requires inside {
-        TablesFit r.old s.old
-        × IsConstant (tables_in s.old) it.a
-        × IsConstant (tables_in s.old) it.b
+        TablesFit r.old s.old.as-it-is
+        × IsConstant (tables_in s.old.as-it-is) it.a
+        × IsConstant (tables_in s.old.as-it-is) it.b
     }
-    requires named { NamesType r.old s.old it.ty }
+    requires named { NamesType r.old s.old.as-it-is it.ty }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -692,8 +696,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old }
-    requires named { NamesType r.old s.old it.c }
+    requires inside { TablesFit r.old s.old.as-it-is }
+    requires named { NamesType r.old s.old.as-it-is it.c }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -722,7 +726,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires named { (count : ℕ) → NamesBelow (tables_in s.now) s.now.code count → it.c < count }
+    requires named { (count : ℕ) → NamesBelow (tables_in s.now.as-it-is) s.now.as-it-is.code count → it.c < count }
     ensures meaning {
         ComputesFor
           (both r.old s.now)
@@ -752,8 +756,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old }
-    requires named { NamesType r.old s.old it.c }
+    requires inside { TablesFit r.old s.old.as-it-is }
+    requires named { NamesType r.old s.old.as-it-is it.c }
     ensures meaning {
         ComputesFor
           (both r.old s.old)

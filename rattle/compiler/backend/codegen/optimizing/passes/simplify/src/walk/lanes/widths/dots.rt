@@ -38,7 +38,7 @@ const EVEN_BYTES: u64 = 0x00FF_00FF_00FF_00FF;
 
 /// Whether the line keeps the even bytes of its left operand.
 fn is_even_bytes(w: &Walk, line: Line) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.rhs }
     ensures {
         T result → (line.op ≡ LaneOp.Each BinOp.And) × IsWord w.now line.rhs 0x00FF00FF00FF00FF
     }
@@ -58,7 +58,7 @@ fn is_odd_bytes(line: Line) -> bool
 
 /// The word whose even bytes and whose odd bytes these are.
 fn parted(w: &Walk, even: Operand, odd: Operand) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) even × Live (out_of w.now) odd }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) even × Live (out_of w.now.as-it-is) odd }
     ensures { Parted w.now even odd result }
 {
     let low = defined(w, even)?;
@@ -72,7 +72,7 @@ fn parted(w: &Walk, even: Operand, odd: Operand) -> Option<Operand>
 
 /// The same, as a number.
 fn known(w: &Walk, even: Operand, odd: Operand) -> Option<u64>
-    requires { WalkOk w.now × Live (out_of w.now) even × Live (out_of w.now) odd }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) even × Live (out_of w.now.as-it-is) odd }
     ensures { PartedNumber w.now even odd result }
 {
     let low = w.t.values.known_of(even);
@@ -107,7 +107,7 @@ struct Dot {
 }
 
 fn dot_of(w: &Walk, line: Line) -> Option<Dot>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { DotOf w.now line result }
 {
     let even = defined(w, line.lhs)?;
@@ -127,7 +127,7 @@ fn dot_of(w: &Walk, line: Line) -> Option<Dot>
 /// The dot of the line on the other word of the vector register, or `own` where there is none, so
 /// that `written` can write both side by side.
 fn mate_of(w: &Walk, dst: Reg, line: Line, own: Dot) -> Dot
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
 {
     let Some(other) = beside::mate(w, dst) else {
         return own;
@@ -146,7 +146,7 @@ fn mate_of(w: &Walk, dst: Reg, line: Line, own: Dot) -> Dot
 
 /// The bytes of each side, weighed by a number for each, and added in two steps.
 fn written(w: &mut Walk, bytes: Sides, own: u64, mate: u64) -> Sides
-    requires { WalkOk w.old × SidesLive w.old bytes }
+    requires { WalkOk w.old.as-it-is × SidesLive w.old.as-it-is bytes }
     ensures { Weighs w.old w.new bytes own result }
 {
     let weights = Sides {
@@ -166,10 +166,10 @@ fn is_sum(line: Line) -> bool
 
 pub fn weighed(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) line.lhs
-        × Live (out_of w.old) line.rhs
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) line.lhs
+        × Live (out_of w.old.as-it-is) line.rhs
     }
     ensures { Weighed w.old w.new dst line result }
 {

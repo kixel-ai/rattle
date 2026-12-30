@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌
 from Rattle.flat.specs.Internal.Code.Entering use Begins, DeclaresVariables, HasDeclared
 from Rattle.flat.specs.Internal.Code.Handle use tables_in
 from Rattle.flat.specs.Internal.Code.Reading use
-    HasForm, IsAbout, Reads, Source, State, both, frame_in
+    HasForm, IsAbout, IsAboutOf, Reads, Source, State, both, frame_in
 from Rattle.flat.specs.Internal.Code.Values use FindsType
 from Rattle.flat.specs.Internal.Code.Vectors use IsHomeFor
 use Rattle.flat.specs.Internal.Data
@@ -62,7 +62,7 @@ about_begun {old} {new} begins about =
     }
 
 pub type_of_variable : {source : Source} {now : State} (number term : ℕ)
-    → IsAbout source now
+    → IsAboutOf source now
     → number < source.code.variables.len
     → get_or (tables_in now.s).lists (now.r.code.variables.start + number) 0 ≡ term
     → HasType (frame_in source) (variable (frame_in source) number) term

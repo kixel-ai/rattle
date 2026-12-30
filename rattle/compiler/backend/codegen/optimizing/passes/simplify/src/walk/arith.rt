@@ -121,7 +121,8 @@ pub fn read_at(out: &Func, v: &Values, s: Size, operand: Operand) -> Operand
 
 pub fn bin(w: &mut Walk, dest: Dest, op: BinOp, s: Size, lhs: Operand, rhs: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) lhs × Live (out_of w.old) rhs
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) lhs
+        × Live (out_of w.old.as-it-is) rhs
     }
     ensures { Valued w.old w.new dest (Both_ lhs rhs) (word_of (On s op lhs rhs)) result }
 {
@@ -139,7 +140,7 @@ pub fn bin(w: &mut Walk, dest: Dest, op: BinOp, s: Size, lhs: Operand, rhs: Oper
 /// What a sum on 32 bits may read in place of an extension, as tests do, where the extension tells
 /// no more. It waits for the last walk, since later tests may narrow the extension.
 fn low_half(w: &Walk, x: Operand) -> Operand
-    requires { WalkOk w.now × Live (out_of w.now) x }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x }
     ensures { Unextended (out_of w.now) (values_of w.now) Width.W32 x result }
 {
     let inner = unextended(w.out, &w.t.values, Width::W32, x);
@@ -157,7 +158,8 @@ fn low_half(w: &Walk, x: Operand) -> Operand
 
 fn bin_read(w: &mut Walk, dest: Dest, op: BinOp, s: Size, lhs: Operand, rhs: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) lhs × Live (out_of w.old) rhs
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) lhs
+        × Live (out_of w.old.as-it-is) rhs
     }
     ensures { Valued w.old w.new dest (Both_ lhs rhs) (word_of (On s op lhs rhs)) result }
 {
@@ -172,10 +174,10 @@ fn bin_read(w: &mut Walk, dest: Dest, op: BinOp, s: Size, lhs: Operand, rhs: Ope
 /// The rules of `bin`, for operands that are resolved and in order.
 fn by_rules(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × ((n : ℕ) → a ≡ Operand.Imm n → n < P s)
         × ((n : ℕ) → b ≡ Operand.Imm n → n < P s)
     }
@@ -202,10 +204,10 @@ fn by_rules(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, b: Operand
 /// The rules for an operation with a register on the right.
 pub fn on_registers(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × ((n : ℕ) → a ≡ Operand.Imm n → n < P s)
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On s op a b)) result }
@@ -262,7 +264,8 @@ pub enum Rotation {
 /// Applies no rule.
 pub fn plain(w: &mut Walk, dest: Dest, op: BinOp, s: Size, lhs: Operand, rhs: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) lhs × Live (out_of w.old) rhs
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) lhs
+        × Live (out_of w.old.as-it-is) rhs
     }
     ensures { Valued w.old w.new dest (Both_ lhs rhs) (word_of (On s op lhs rhs)) result }
 {
@@ -271,7 +274,7 @@ pub fn plain(w: &mut Walk, dest: Dest, op: BinOp, s: Size, lhs: Operand, rhs: Op
 }
 
 fn with_constant(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, n: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (n < P s) }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (n < P s) }
     ensures { Valued w.old w.new dest (Holding a) (word_of (On s op a (Operand.Imm n))) result }
 {
     let width = word::width_of(s);
@@ -317,7 +320,7 @@ fn with_constant(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, n: u6
 
 /// The upper half of a product by 0 is 0, and that of one by 1 is the sign.
 fn signed_upper(w: &mut Walk, dest: Dest, s: Size, a: Operand, n: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (n < P s) }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (n < P s) }
     ensures {
         Valued w.old w.new dest
           (Holding a)
@@ -336,7 +339,7 @@ fn signed_upper(w: &mut Walk, dest: Dest, s: Size, a: Operand, n: u64) -> Operan
 }
 
 fn shifted(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, n: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Shifts op }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × Shifts op }
     ensures { Valued w.old w.new dest (Holding a) (word_of (On s op a (Operand.Imm n))) result }
 {
     if let (BinOp::Shr, Size::S64) = (op, s) {
@@ -348,7 +351,7 @@ fn shifted(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, n: u64) -> 
 }
 
 fn shifted_held(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, n: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Shifts op }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × Shifts op }
     ensures { Valued w.old w.new dest (Holding a) (word_of (On s op a (Operand.Imm n))) result }
 {
     let width = word::width_of(s);
@@ -377,7 +380,7 @@ fn shifted_held(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, n: u64
 /// In the last walk, a product by 3, 5 or 9 times a power of two is a sum that an address computes,
 /// and one beside a power of two is a shift and a sum or a difference.
 pub fn product(w: &mut Walk, dest: Dest, s: Size, a: Operand, n: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (n < P s) }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (n < P s) }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (On s BinOp.Mul a (Operand.Imm n))) result
     }
@@ -401,7 +404,7 @@ pub fn product(w: &mut Walk, dest: Dest, s: Size, a: Operand, n: u64) -> Operand
 
 /// `(x + m) + n` is `x + (m + n)`.
 pub fn added(w: &mut Walk, dest: Dest, s: Size, a: Operand, n: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (n < P s) }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (n < P s) }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (On s BinOp.Add a (Operand.Imm n))) result
     }
@@ -440,13 +443,13 @@ fn add_number(
     sum: u64,
 ) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) from
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) from
         × (n < P s)
         × (sum < P s)
-        × SameSum (out_of w.old) (values_of w.old) s a n from sum
+        × SameSum (out_of w.old.as-it-is) (values_of w.old.as-it-is) s a n from sum
     }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (On s BinOp.Add a (Operand.Imm n))) result
@@ -499,7 +502,7 @@ fn without_multiple(out: &Func, v: &Values, a: Operand, mask: u64) -> Operand
 
 /// The bits of a float in place of their extension, so that a line on lanes can take the mask.
 fn float_bits(w: &Walk, a: Operand) -> Operand
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { Unextended (out_of w.now) (values_of w.now) Width.W32 a result }
 {
     let low = low_half(w, a);
@@ -507,7 +510,7 @@ fn float_bits(w: &Walk, a: Operand) -> Operand
 }
 
 fn masked_half(w: &mut Walk, dest: Dest, a: Operand, mask: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a }
     ensures {
         Valued w.old w.new dest
           (Both_ a (Operand.Imm mask))
@@ -520,7 +523,9 @@ fn masked_half(w: &mut Walk, dest: Dest, a: Operand, mask: u64) -> Operand
 }
 
 pub fn masked(w: &mut Walk, dest: Dest, s: Size, a: Operand, mask: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (mask < P s) }
+    requires {
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (mask < P s)
+    }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (On s BinOp.And a (Operand.Imm mask))) result
     }
@@ -546,7 +551,9 @@ pub fn masked(w: &mut Walk, dest: Dest, s: Size, a: Operand, mask: u64) -> Opera
 }
 
 pub fn un(w: &mut Walk, dest: Dest, op: UnOp, s: Size, src: Reg) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) (Operand.Reg src) }
+    requires {
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) (Operand.Reg src)
+    }
     ensures {
         Valued w.old w.new dest
           (Holding (Operand.Reg src))
@@ -561,7 +568,7 @@ pub fn un(w: &mut Walk, dest: Dest, op: UnOp, s: Size, src: Reg) -> Operand
 }
 
 pub fn zext(w: &mut Walk, dest: Dest, from: Width, src: Operand) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) src }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) src }
     ensures { Valued w.old w.new dest (Holding src) (word_of (Zx (width_bits from) src)) result }
 {
     match parts::low(w, dest, src, from) {
@@ -571,7 +578,7 @@ pub fn zext(w: &mut Walk, dest: Dest, from: Width, src: Operand) -> Operand
 }
 
 fn zext_held(w: &mut Walk, dest: Dest, from: Width, src: Operand) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) src }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) src }
     ensures { Valued w.old w.new dest (Holding src) (word_of (Zx (width_bits from) src)) result }
 {
     if w.t.values.known_of(src).fits(from) {
@@ -604,7 +611,7 @@ fn zext_held(w: &mut Walk, dest: Dest, from: Width, src: Operand) -> Operand
 }
 
 pub fn set(w: &mut Walk, dest: Dest, test: Test) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × LiveTest (out_of w.old.as-it-is) test }
     ensures { Valued w.old w.new dest (TestHolding test) (inst_word (Inst.Set test no_reg)) result }
 {
     let carry = pairs::steps::by_one_term(w.out, &w.t.values, test);
@@ -613,7 +620,7 @@ pub fn set(w: &mut Walk, dest: Dest, test: Test) -> Operand
 }
 
 fn set_by(w: &mut Walk, dest: Dest, test: Test) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × LiveTest (out_of w.old.as-it-is) test }
     ensures { Valued w.old w.new dest (TestHolding test) (inst_word (Inst.Set test no_reg)) result }
 {
     let s = simplest(w.out, &w.t.values, test);
@@ -633,7 +640,8 @@ fn set_by(w: &mut Walk, dest: Dest, test: Test) -> Operand
 /// A sum of whole words, which may be a product written in halves.
 pub fn sum(w: &mut Walk, dest: Dest, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) b
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On Size.S64 BinOp.Add a b)) result }
 {
@@ -650,10 +658,10 @@ pub fn sum(w: &mut Walk, dest: Dest, a: Operand, b: Operand) -> Operand
 /// in `bin`, only those for a constant apply.
 pub fn in_order(w: &mut Walk, dest: Dest, op: BinOp, x: Operand, y: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) x
-        × Live (out_of w.old) y
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) x
+        × Live (out_of w.old.as-it-is) y
         × Commutes op
     }
     ensures { Valued w.old w.new dest (Both_ x y) (word_of (On Size.S64 op x y)) result }
@@ -666,7 +674,8 @@ pub fn in_order(w: &mut Walk, dest: Dest, op: BinOp, x: Operand, y: Operand) -> 
 
 fn ordered(w: &mut Walk, dest: Dest, op: BinOp, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) b
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On Size.S64 op a b)) result }
 {

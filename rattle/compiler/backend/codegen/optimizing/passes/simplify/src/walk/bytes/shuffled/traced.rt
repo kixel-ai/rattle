@@ -148,7 +148,7 @@ pub fn taken(op: LaneOp, width: Width, nth: u32) -> Option<Taken>
 
 /// The place in its table that a look-up names for byte `nth`.
 fn named(w: &Walk, at: Operand, nth: u32) -> Option<u64>
-    requires { WalkOk w.now × Live (out_of w.now) at × (nth < 8) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) at × (nth < 8) }
     ensures { IfSome result (Named w.now at nth) }
 {
     let index = number(w, Byte { word: at, nth })?;
@@ -169,7 +169,7 @@ fn half_of(high: bool) -> u64
 
 /// Whether the byte comes from a look-up that finds nothing for it.
 fn misses(w: &Walk, byte: Byte) -> bool
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { T result → Blank w.now byte }
 {
     let Inst::Lanes {
@@ -191,7 +191,7 @@ fn misses(w: &Walk, byte: Byte) -> bool
 
 /// The same of both sides of an or.
 fn both_miss(w: &Walk, byte: Byte) -> bool
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { T result → Blank w.now byte }
 {
     let Inst::Lanes {
@@ -212,7 +212,7 @@ fn both_miss(w: &Walk, byte: Byte) -> bool
 }
 
 fn is_blank(w: &Walk, byte: Byte) -> bool
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { T result → Blank w.now byte }
 {
     if is_zero(&w.t.values, byte.word, byte.nth) {
@@ -225,7 +225,7 @@ fn is_blank(w: &Walk, byte: Byte) -> bool
 }
 
 fn through_move(w: &Walk, byte: Byte) -> Option<Byte>
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { IfSome result (SameAs w.now byte) }
 {
     let earlier = unmoved(w, byte, Class::Float);
@@ -236,7 +236,7 @@ fn through_move(w: &Walk, byte: Byte) -> Option<Byte>
 }
 
 fn through_table(w: &Walk, byte: Byte) -> Option<Byte>
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { IfSome result (SameAs w.now byte) }
 {
     let Inst::Lanes {
@@ -257,7 +257,7 @@ fn through_table(w: &Walk, byte: Byte) -> Option<Byte>
 }
 
 fn through_or(w: &Walk, byte: Byte) -> Option<Byte>
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { IfSome result (SameAs w.now byte) }
 {
     let Inst::Lanes {
@@ -289,7 +289,7 @@ fn side(second: bool, lhs: Operand, rhs: Operand) -> Operand
 }
 
 fn through_line(w: &Walk, byte: Byte) -> Option<Byte>
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { IfSome result (SameAs w.now byte) }
 {
     let Inst::Lanes {
@@ -308,7 +308,7 @@ fn through_line(w: &Walk, byte: Byte) -> Option<Byte>
 }
 
 fn through(w: &Walk, byte: Byte) -> Option<Byte>
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { IfSome result (SameAs w.now byte) }
 {
     if let Some(found) = through_move(w, byte) {
@@ -334,7 +334,7 @@ fn is_at(a: Byte, b: Byte) -> bool
 
 /// Whether the way back from `from` passes `to`.
 fn leads_to(w: &Walk, from: Byte, to: Byte) -> bool
-    requires { WalkOk w.now × Standing (out_of w.now) from × Standing (out_of w.now) to }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) from × Standing (out_of w.now.as-it-is) to }
     ensures { T result → Meets w.now from to }
 {
     let mut at = from;
@@ -352,7 +352,7 @@ fn leads_to(w: &Walk, from: Byte, to: Byte) -> bool
 
 /// The byte of a vector register, or of a loaded word, from which the byte was cut.
 pub fn source(w: &Walk, word: Operand, nth: u32) -> Byte
-    requires { WalkOk w.now × Live (out_of w.now) word × (nth < 8) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word × (nth < 8) }
     ensures { SameAs w.now (record { word = word; nth = nth }) result }
 {
     let cut = origin(w.out, &w.t.values, Byte { word, nth });
@@ -360,7 +360,9 @@ pub fn source(w: &Walk, word: Operand, nth: u32) -> Byte
 }
 
 fn alike_at(w: &Walk, given: Operand, proposed: Operand, nth: u32) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) given × Live (out_of w.now) proposed × (nth < 8) }
+    requires {
+        WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) given × Live (out_of w.now.as-it-is) proposed × (nth < 8)
+    }
     ensures { T result → AlikeAt w.now given proposed nth }
 {
     let made = Byte {
@@ -374,14 +376,14 @@ fn alike_at(w: &Walk, given: Operand, proposed: Operand, nth: u32) -> bool
 }
 
 fn is_word(w: &Walk, a: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → IsWhole w.now a }
 {
     w.t.values.known_of(a).fits(Width::W64)
 }
 
 pub fn agree(w: &Walk, given: Operand, proposed: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) given × Live (out_of w.now) proposed }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) given × Live (out_of w.now.as-it-is) proposed }
     ensures { T result → Alike w.now given proposed }
 {
     if !is_word(w, given) {

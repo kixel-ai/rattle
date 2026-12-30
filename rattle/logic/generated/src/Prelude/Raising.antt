@@ -6,17 +6,21 @@ mod Raising {κ (𝓁 ≥ κ)} where
 from RattleDescriptions.Callable {𝓁} use Over
 from RattleDescriptions.Calls use ThisCall
 from RattleDescriptions.Spec {𝓁} use Post, PostAt, Pre, map_over
+from RattleGenerated.PreState use Seen, Views
+from RattleGenerated.Prelude.Seeing {𝓁} use over, values
 from RattleOwnership.Source {𝓁} use SourceType
 from RattleSpecs.Accounts use Account
 from std.List use List
 from std.Logic use Lift
 
 mod _ (parameters : List SourceType) where
-  abbrev pub Condition : Type (κ + 1)
-  Condition = ThisCall → Over parameters (Type κ)
+  mod _ (views : Views (values parameters)) where
+    abbrev pub Condition : Type (κ + 1)
+    Condition = ThisCall → Seen (values parameters) views (Type κ)
 
-  abbrev pub raised : Condition → Pre parameters
-  raised it this = map_over parameters (λ (P : Type κ). Lift {κ, 𝓁} P) (it this)
+    abbrev pub raised : Condition → Pre parameters
+    raised it this =
+        map_over parameters (λ (P : Type κ). Lift {κ, 𝓁} P) (over parameters views (Type κ) (it this))
 
   mod _ (result : SourceType) where
     abbrev pub Promise : Type (κ + 1)

@@ -10,12 +10,15 @@ ghost {
 
 use encoding::{DecodeError, Decoder, Encode, Encoder};
 
-/// What lies in a type's own bytes, and not behind a pointer. The flags leave out its parameters.
+/// What lies in a type's own bytes, and not behind a pointer, but for `may_hold_mut`. The flags leave out its
+/// parameters.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Contents {
     /// Whether it holds only numbers, `bool`s and raw pointers, with no destructor.
     pub is_plain: bool,
     pub may_have_cell: bool,
+    /// Whether a contract may see a `&mut` or a `&pin mut` in its values, perhaps behind another reference.
+    pub may_hold_mut: bool,
     /// A bit for each parameter that it holds. Any that don't fit share the last bit.
     parameters: u32,
 }
@@ -25,6 +28,7 @@ impl Contents {
         Contents {
             is_plain: true,
             may_have_cell: false,
+            may_hold_mut: false,
             parameters: 0,
         }
     }
@@ -33,6 +37,7 @@ impl Contents {
         Contents {
             is_plain: false,
             may_have_cell: true,
+            may_hold_mut: true,
             parameters: 0,
         }
     }
@@ -58,6 +63,7 @@ impl Encode for Contents {
     fn encode(&self, out: &mut Encoder) {
         self.is_plain.encode(out);
         self.may_have_cell.encode(out);
+        self.may_hold_mut.encode(out);
         self.parameters.encode(out);
     }
 
@@ -66,6 +72,7 @@ impl Encode for Contents {
         Ok(Contents {
             is_plain: bool::decode(input)?,
             may_have_cell: bool::decode(input)?,
+            may_hold_mut: bool::decode(input)?,
             parameters: u32::decode(input)?,
         })
     }

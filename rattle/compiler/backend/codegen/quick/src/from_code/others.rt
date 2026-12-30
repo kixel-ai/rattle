@@ -58,7 +58,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { IsFitting r.old s.old position it × (it.op ≡ Op.Other) }
+    requires inside { IsFitting r.old s.old.as-it-is position it × (it.op ≡ Op.Other) }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -151,7 +151,7 @@ where
 }
 
 pub fn stored<'a>(s: &Written<'_, 'a>, index: u32) -> Statement<'a>
-    requires { LeafExists (tables_in s.now) index }
+    requires { LeafExists (tables_in s.now.as-it-is) index }
     ensures { IsStoredIn s.now index (statement_of result) }
 {
     s.store().others[index as usize]
@@ -202,7 +202,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { TablesFit r.old s.old × FirstExists r.old s.old it }
+    requires inside { TablesFit r.old s.old.as-it-is × FirstExists r.old s.old.as-it-is it }
     ensures meaning {
         CopiesAs
           (both r.old s.old)
@@ -232,7 +232,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { TablesFit r.old s.old × FirstExists r.old s.old it }
+    requires inside { TablesFit r.old s.old.as-it-is × FirstExists r.old s.old.as-it-is it }
     ensures meaning {
         CopiesAs
           (both r.old s.old)
@@ -253,7 +253,7 @@ where
 /// The types that a cast mentions come after its operand.
 #[inline(always)]
 fn signs(s: &Written<'_, '_>, it: Instruction) -> Signs
-    requires { MentionsTwo s.now it }
+    requires { MentionsTwo s.now.as-it-is it }
     ensures { AreSignsOf s.now it result }
 {
     let from = it.list().end();
@@ -262,7 +262,7 @@ fn signs(s: &Written<'_, '_>, it: Instruction) -> Signs
 
 #[inline(always)]
 fn casts_long(s: &Written<'_, '_>, it: Instruction) -> bool
-    requires { MentionsTwo s.now it }
+    requires { MentionsTwo s.now.as-it-is it }
 {
     let signs = signs(s, it);
     signs.from.is_some() || signs.to.is_some()
@@ -279,7 +279,9 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { TablesFit r.old s.old × FirstExists r.old s.old it × MentionsTwo s.old it }
+    requires inside {
+        TablesFit r.old s.old.as-it-is × FirstExists r.old s.old.as-it-is it × MentionsTwo s.old.as-it-is it
+    }
     ensures meaning {
         (left : Mir.Rvalue)
         → IsInexact left
@@ -313,14 +315,14 @@ where
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
     requires inside {
-        IsFitting r.old s.old position it
+        IsFitting r.old s.old.as-it-is position it
         × (it.op ≡ Op.Other)
-        × (is_some (accessed_by name) ≡ true → it.a + it.b < length (tables_in s.old).lists)
+        × (is_some (accessed_by name) ≡ true → it.a + it.b < length (tables_in s.old.as-it-is).lists)
     }
     requires other { is_repeat name ≡ false }
     requires named {
         is_some (accessed_by name) ≡ true
-        → NamesType r.old s.old (get_or (tables_in s.old).lists (it.a + it.b) 0)
+        → NamesType r.old s.old.as-it-is (get_or (tables_in s.old.as-it-is).lists (it.a + it.b) 0)
     }
     ensures meaning {
         CopiesAs
@@ -360,7 +362,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { IsFitting r.old s.old position it × (it.op ≡ Op.Other) }
+    requires inside { IsFitting r.old s.old.as-it-is position it × (it.op ≡ Op.Other) }
     ensures meaning {
         CopiesAs
           (both r.old s.old)
@@ -392,7 +394,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { TablesFit r.old s.old × FirstExists r.old s.old it }
+    requires inside { TablesFit r.old s.old.as-it-is × FirstExists r.old s.old.as-it-is it }
     ensures meaning {
         CopiesAs
           (both r.old s.old)
@@ -426,7 +428,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { IsFitting r.old s.old position it × (op_of it.op ≡ Code.other) }
+    requires inside { IsFitting r.old s.old.as-it-is position it × (op_of it.op ≡ Code.other) }
     ensures meaning {
         CopiesAs
           (both r.old s.old)
@@ -461,7 +463,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { IsFitting r.old s.old position it × (it.op ≡ Op.Other) }
+    requires inside { IsFitting r.old s.old.as-it-is position it × (it.op ≡ Op.Other) }
     ensures meaning {
         CopiesAs
           (both r.old s.old)
@@ -499,7 +501,7 @@ where
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
     requires inside {
-        IsFitting r.old s.old position it
+        IsFitting r.old s.old.as-it-is position it
         × (has_list (op_of it.op) ≡ true)
         × (calls_by_operand (function_ref_of callee) ≡ true → 0 < it.b)
     }
@@ -554,7 +556,7 @@ where
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
     requires inside {
-        IsFitting r.old s.old position it × (has_list (op_of it.op) ≡ true) × (0 < it.b)
+        IsFitting r.old s.old.as-it-is position it × (has_list (op_of it.op) ≡ true) × (0 < it.b)
     }
     ensures meaning {
         CopiesAs
@@ -587,7 +589,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × FirstExists r.old s.old it }
+    requires inside { TablesFit r.old s.old.as-it-is × FirstExists r.old s.old.as-it-is it }
     ensures reads { ReadsFirst (both r.old s.old) (both r.new s.new) it result }
     ensures is_scalar { IsTrue r.new.l.is_supported → IsTrue (is_scalar result.ty.form) }
     ensures exists { GoesOn r.old r.new × ScalarExists r.new.l result }
@@ -603,7 +605,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × FirstExists r.old s.old it }
+    requires inside { TablesFit r.old s.old.as-it-is × FirstExists r.old s.old.as-it-is it }
     ensures reads { ReadsFirst (both r.old s.old) (both r.new s.new) it result }
     ensures is_word { IsTrue r.new.l.is_supported → IsWordType result.ty }
     ensures exists { GoesOn r.old r.new × ScalarExists r.new.l result }

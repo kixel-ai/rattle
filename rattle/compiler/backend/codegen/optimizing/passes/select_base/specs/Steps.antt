@@ -22,7 +22,7 @@ from Rattle.mid_func.types use regs-Regs as Regs'
 from Rattle.select_base.specs.Views use
     Base, Emitted, Fine, ListAt, Names, Ready, SameFrame, SeenBefore, TablesSized, block_of,
     frame_of, graph_of, line_here, live_of, mid_block, noted_of, out, past_of, point_of, reading_of,
-    row_of, source, tables, written_of
+    row_of, settled, source, tables, written_of
 from Rattle.select_base.types use Scratch, cx-Cx as Cx, cx-Seen as Seen
 from Rattle.selected.specs.Built use Done, Entered, Finally, Grew, Selects, SelectsBoth, choice_of
 from Rattle.selected.specs.Chip use Chip
@@ -183,7 +183,7 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
 
 mod _ {S O C : Type 0} where
   -- i is the row in hand and j the next, neither is a call, and j reads nothing that i writes
-  pub record PairHere (c : Cx S O C) (i j : MidInst) : Type 0 where
+  pub record PairOf (c : Cx S O C) (i j : MidInst) : Type 0 where
     pub inside : c.at + 1 < c.first + (mid_block c).insts.len
     pub first : get_or (source c).insts c.at MidInst.Nop ≡ i
     pub second : get_or (source c).insts (c.at + 1) MidInst.Nop ≡ j
@@ -192,6 +192,9 @@ mod _ {S O C : Type 0} where
     pub apart : (r : ℕ)
         → T (is_one_of (line_reads (Mid.plain j)) r)
         → T (not (is_one_of (line_writes (Mid.plain i)) r))
+
+  abbrev pub PairHere : Cx S O C → (i j : MidInst) → Type 0
+  PairHere c i j = PairOf (settled c) i j
 
   -- c, one line back
   abbrev pub backed : Cx S O C → Cx S O C

@@ -30,11 +30,12 @@ use types::{
 
 /// Besides its meaning, an `impl Owns` may claim two laws, say that its name is elastic or keeps its
 /// fields' invariants, and keep its holders' readers from being hidden.
-const OWNS_MEMBERS: [&str; 8] = [
+const OWNS_MEMBERS: [&str; 9] = [
     "Value",
     "decode",
     "definition",
     "agrees",
+    "before",
     "facts",
     "is_elastic",
     "keeps_invariants",
@@ -101,6 +102,26 @@ pub fn describe_type<'a>(
         word("with_body"),
         vec![data.values.describe(&itself)?, values, body],
     );
+    if let Some(model) = model
+        && declared.get().shows_before()
+    {
+        let (values, view) = (
+            member_over_types(model, "Value")?,
+            member_over_types(model, "before")?,
+        );
+        let check = check_showing(declared, "before", values, view);
+        declaration = Term::let_in("_", check, declaration);
+        if !data.is_by_hand() {
+            for check in data.check_shown(declared, model)? {
+                declaration = Term::let_in("_", check, declaration);
+            }
+        }
+    }
+    if let Some(same) = drafts::unchanged(declared) {
+        let values = Term::project(data.values.describe(&itself)?, "Value");
+        let check = check_showing(declared, "unchanged", values, same);
+        declaration = Term::let_in("_", check, declaration);
+    }
     declaration = lets(of_fields, declaration);
     if let Some(owns) = model
         && data.is_by_hand()
@@ -327,19 +348,21 @@ impl<'a> Data<'a> {
             check_order(model, variant)?;
         }
 
+        let mut shown = Vec::new();
         // A model's `any` is what it reads from something that no value is.
         let mut unused = if self.is_by_hand() {
             OWNS_MEMBERS.to_vec()
         } else {
-            vec!["Value", "any", "facts", "given", "reads_ends"]
+            vec!["Value", "any", "before", "facts", "given", "reads_ends"]
         };
         if !self.is_by_hand() {
-            unused.extend(
-                self.definition
-                    .variants()
-                    .iter()
-                    .map(|variant| model_member(variant)),
-            );
+            for variant in self.definition.variants() {
+                unused.push(model_member(variant));
+                if self.definition.shows_before() {
+                    shown.push(drafts::shown_member(variant.name()));
+                }
+            }
+            unused.extend(shown.iter().map(|name| name.as_str()));
         }
 
         for it in ghost_members(model.syntax) {
@@ -362,6 +385,65 @@ impl<'a> Data<'a> {
             }
         }
         Ok(())
+    }
+
+    /// A model's `before` can't depend on a last value: for each variant it has to be, by computation, what
+    /// `before_X` makes of the fields as such a clause sees them.
+    fn check_shown(&mut self, declared: DataRef<'a>, model: Written<'a>) -> Result<Vec<Term>, Error> {
+        if declared.get().takes_given() {
+            return Err(Error::NoPlace);
+        }
+
+        let mut checks = Vec::new();
+        for (variant, fields) in declared.variants() {
+            let (mut types, mut taken, mut names) = (Vec::new(), Vec::new(), Vec::new());
+            for &field in &fields {
+                types.push(Term::project(self.values.written_type(field, &self.own)?, "Value"));
+                taken.push(Term::project(self.values.written_type(field, &self.own)?, "Value"));
+                names.push((format!("field-{}", names.len()), format!("seen-{}", names.len())));
+            }
+
+            // `before (make field-0 ..)`
+            let mut make = member_over_types(model, "Value")?;
+            for ty in taken.into_iter().rev() {
+                make = Term::pi("_", ty, make);
+            }
+            let mut value = drafts::pre_state("of_type")
+                .apply(make)
+                .apply(member_over_types(model, model_member(variant))?);
+            for (field, _) in &names {
+                value = value.apply(variable(field));
+            }
+            let found = generated(declared.item(), &["contracts"], "before");
+            let shown = drafts::shown_by(declared, found).apply(value);
+
+            // `before_X seen-0 ..`
+            let mut maker = drafts::pre_state("TypeOf").apply(variable("this-shown"));
+            for (_, seen) in names.iter().rev() {
+                maker = Term::pi("_", drafts::pre_state("TypeOf").apply(variable(seen)), maker);
+            }
+            let mut made = drafts::pre_state("of_type")
+                .apply(maker)
+                .apply(member_over_types(model, &drafts::shown_member(variant.name()))?);
+            for (_, seen) in &names {
+                made = made.apply(variable(seen));
+            }
+
+            let mut claim = drafts::pre_state("IsSeenAlike")
+                .apply(variable("this-shown"))
+                .apply(made);
+            for (index, (ty, (field, seen))) in fields.iter().zip(names.iter()).enumerate().rev() {
+                claim = Term::let_in(seen, drafts::seen(*ty, index, field), claim);
+            }
+            claim = Term::let_in("this-shown", shown, claim);
+            let mut proof = word("refl");
+            for (ty, (field, _)) in types.into_iter().zip(names.iter()).rev() {
+                claim = Term::pi(field, ty, claim);
+                proof = Term::lambda("_", proof);
+            }
+            checks.push(drafts::pre_state("checked_as").apply(claim).apply(proof));
+        }
+        Ok(checks)
     }
 
     fn by_fields(
@@ -403,7 +485,7 @@ impl<'a> Data<'a> {
             let invariant = if self.definition.keeps_invariants() {
                 ignoring_fields(variant, word("Trivial"))
             } else {
-                invariant(self.written, variant, variants.len())?
+                invariant(self.written, variant, &fields, variants.len())?
             };
             variants.push(record(vec![
                 ("fields", list(types)),
@@ -559,8 +641,14 @@ impl<'a> Data<'a> {
     }
 }
 
-/// The ghost fields of the variant at this position, as a function of its real ones.
-fn invariant(written: Written<'_>, variant: &Variant, position: usize) -> Result<Term, Error> {
+/// The ghost fields of the variant at this position, as a function of its real ones, which have these types.
+/// An invariant holds while the value lives, when no `&mut` in it has its last value yet.
+fn invariant(
+    written: Written<'_>,
+    variant: &Variant,
+    types: &[TypeRef<'_>],
+    position: usize,
+) -> Result<Term, Error> {
     let claims = ghost_fields(written, position);
     if claims.is_empty() {
         return Ok(ignoring_fields(variant, word("Trivial")));
@@ -576,9 +664,10 @@ fn invariant(written: Written<'_>, variant: &Variant, position: usize) -> Result
     }) {
         return Err(Error::AmbiguousName);
     }
+    let claims = word("Raised").apply(Term::RecordType(fields(claims)));
     Ok(lambdas(
         &names,
-        word("Raised").apply(Term::RecordType(fields(claims))),
+        drafts::before_call(claims, &names, types),
     ))
 }
 
@@ -614,12 +703,12 @@ pub(crate) fn own_invariant<'a>(
 ) -> Result<Term, Error> {
     let mut variants = Vec::new();
     for (variant, fields) in declared.variants() {
+        let claims = invariant(written, variant, &fields, variants.len())?;
         let mut types = Vec::new();
         for field in fields {
             types.push(values.written_type(field, own)?);
         }
 
-        let claims = invariant(written, variant, variants.len())?;
         variants.push(record(vec![
             ("fields", list(types)),
             ("make", ignoring_fields(variant, record(Vec::new()))),
@@ -643,6 +732,7 @@ pub fn model_member(variant: &Variant) -> &str {
         "Value" => "make_Value",
         "any" => "make_any",
         "given" => "make_given",
+        "before" => "make_before",
         name => name,
     }
 }
@@ -652,13 +742,14 @@ fn check_order(model: Written<'_>, variant: &Variant) -> Result<(), Error>
     panics_only_if { AnttMayPanic }
 {
     let taken = [
+        "make_before",
         "make_Value",
         "make_any",
         "make_given",
         "facts",
         "reads_ends",
     ];
-    if taken.contains(&variant.name()) {
+    if taken.contains(&variant.name()) || variant.name().starts_with("before_") {
         return Err(Error::NoPlace);
     }
 
@@ -750,6 +841,26 @@ fn field_names(variant: &Variant) -> Vec<String> {
         .iter()
         .map(|field| format!("{prefix}{}", field.name()))
         .collect()
+}
+
+/// A term that checks only if the part that was generated shows a value of the type through `view`.
+fn check_showing(of: DataRef<'_>, part: &str, values: Term, view: Term) -> Term {
+    let mut found = generated(of.item(), &["contracts"], part);
+    for parameter in of.item().generics().parameters() {
+        if matches!(parameter, Parameter::Type(_)) {
+            found = Term::project(found, "each");
+        }
+    }
+
+    // No name in Rattle has a `-`.
+    let shared = || Term::Variable(base::Name::new("this-type"));
+    let as_written = drafts::pre_state("showing").apply(shared()).apply(view);
+    let same = drafts::pre_state("is_as_written")
+        .apply(shared())
+        .apply(found)
+        .apply(as_written)
+        .apply(word("refl"));
+    Term::let_in("this-type", values, same)
 }
 
 fn member(model: Written<'_>, name: &str) -> Result<Term, Error> {

@@ -42,6 +42,27 @@ TupleOf [ T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11 ] =
     T0 × T1 × T2 × T3 × T4 × T5 × T6 × T7 × T8 × T9 × T10 × T11
 TupleOf types = LongTuple (NestedPairs types)
 
+abbrev pub flatten : (types : List (Type 0)) → NestedPairs types → TupleOf types
+flatten [] it = it
+flatten [ _ ] it = it
+flatten [ _, _ ] it = it
+flatten [ _, _, _ ] (a, (b, c)) = (a, b, c)
+flatten [ _, _, _, _ ] (a, (b, (c, d))) = (a, b, c, d)
+flatten [ _, _, _, _, _ ] (a, (b, (c, (d, e)))) = (a, b, c, d, e)
+flatten [ _, _, _, _, _, _ ] (a, (b, (c, (d, (e, f))))) = (a, b, c, d, e, f)
+flatten [ _, _, _, _, _, _, _ ] (a, (b, (c, (d, (e, (f, g)))))) = (a, b, c, d, e, f, g)
+flatten [ _, _, _, _, _, _, _, _ ] (a, (b, (c, (d, (e, (f, (g, h))))))) = (a, b, c, d, e, f, g, h)
+flatten [ _, _, _, _, _, _, _, _, _ ] (a, (b, (c, (d, (e, (f, (g, (h, i)))))))) =
+    (a, b, c, d, e, f, g, h, i)
+flatten [ _, _, _, _, _, _, _, _, _, _ ] (a, (b, (c, (d, (e, (f, (g, (h, (i, j))))))))) =
+    (a, b, c, d, e, f, g, h, i, j)
+flatten [ _, _, _, _, _, _, _, _, _, _, _ ] (a, (b, (c, (d, (e, (f, (g, (h, (i, (j, k)))))))))) =
+    (a, b, c, d, e, f, g, h, i, j, k)
+flatten [ _, _, _, _, _, _, _, _, _, _, _, _ ]
+      (a, (b, (c, (d, (e, (f, (g, (h, (i, (j, (k, l))))))))))) =
+    (a, b, c, d, e, f, g, h, i, j, k, l)
+flatten (_ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _) it = record { fields = it }
+
 -- The values of a type that recurs in a way that hides its fields from clauses. Each is its whole model,
 -- so two are equal only if their fields are.
 pub data Unseen : Type 0 where

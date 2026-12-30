@@ -67,7 +67,7 @@ fn is_whole(op: BinOp) -> bool
 
 /// The line of this block that makes the word, if the machine's lanes of 64 bits do the same.
 fn parts_of(w: &Walk, x: Operand) -> Option<Parts>
-    requires { WalkOk w.now × Live (out_of w.now) x }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x }
     ensures { PartsIs (out_of w.now) (values_of w.now) x result }
 {
     if !is_local(&w.t.values, w.block, x) {
@@ -91,7 +91,7 @@ fn parts_of(w: &Walk, x: Operand) -> Option<Parts>
 
 /// Where this block loaded the word, if memory still holds it.
 fn place(w: &Walk, x: Operand) -> Option<Addr>
-    requires { WalkOk w.now × Live (out_of w.now) x }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x }
     ensures { PlaceIs w.now x result }
 {
     let Inst::Load { addr, .. } = def(w.out, &w.t.values, x) else {
@@ -108,7 +108,7 @@ fn place(w: &Walk, x: Operand) -> Option<Addr>
 
 /// How many lines make the two words, if they are made alike.
 fn alike(w: &Walk, x: Operand, y: Operand) -> Option<u32>
-    requires { WalkOk w.now × Live (out_of w.now) x × Live (out_of w.now) y }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x × Live (out_of w.now.as-it-is) y }
 {
     let mut parts = Descent::<_, ROOM>::new((x, y), MAX_DEPTH);
     let mut count: u32 = 0;
@@ -138,7 +138,7 @@ fn alike(w: &Walk, x: Operand, y: Operand) -> Option<u32>
 }
 
 fn is_made_by(w: &Walk, op: BinOp, x: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) x }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x }
 {
     match parts_of(w, x) {
         Some(p) => p.op == op,
@@ -148,7 +148,7 @@ fn is_made_by(w: &Walk, op: BinOp, x: Operand) -> bool
 
 /// The line by which `op` makes `x`, with the rest of a chain on the left.
 fn link(w: &Walk, op: BinOp, x: Operand) -> Option<Parts>
-    requires { WalkOk w.now × Live (out_of w.now) x × Bitwise op }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x × Bitwise op }
     ensures { LinkIs (out_of w.now) (values_of w.now) op x result }
 {
     let p = parts_of(w, x)?;
@@ -167,7 +167,7 @@ fn link(w: &Walk, op: BinOp, x: Operand) -> Option<Parts>
 
 /// How many lines make `x`, if `op` joins it from pairs of words that are made alike.
 fn lines(w: &Walk, op: BinOp, x: Operand) -> Option<u32>
-    requires { WalkOk w.now × Live (out_of w.now) x × Bitwise op }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x × Bitwise op }
 {
     let mut rest = x;
     let mut count: u32 = 0;
@@ -189,7 +189,7 @@ fn lines(w: &Walk, op: BinOp, x: Operand) -> Option<u32>
 
 /// The word in a vector register.
 fn on_lanes(w: &mut Walk, x: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) x }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) x }
     ensures { Copied w.old w.new x result }
 {
     let Some(addr) = place(w, x) else {
@@ -261,7 +261,9 @@ impl Nested<Twins> for Walk<'_> {
 
 /// Both words, side by side in vector registers.
 fn both(w: &mut Walk, x: Operand, y: Operand, depth: u32) -> Sides
-    requires { WalkOk w.old × Live (out_of w.old) x × Live (out_of w.old) y × (depth ≤ MAX_DEPTH) }
+    requires {
+        WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) x × Live (out_of w.old.as-it-is) y × (depth ≤ MAX_DEPTH)
+    }
     ensures { Twinned w.old w.new x y result }
 {
     run(w, Twins { x, y, depth }, FixedStack::<_, ROOM>::new())
@@ -311,7 +313,7 @@ impl Nested<Pairs> for Walk<'_> {
 
 /// Two words in vector registers, which `op` joins to `x`.
 fn halves(w: &mut Walk, op: BinOp, x: Operand) -> Sides
-    requires { WalkOk w.old × Live (out_of w.old) x × Bitwise op }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) x × Bitwise op }
     ensures { Halved w.old w.new op x result }
 {
     let more = MAX_PAIRS;
@@ -320,7 +322,7 @@ fn halves(w: &mut Walk, op: BinOp, x: Operand) -> Sides
 
 /// The word in a general register.
 fn as_word(w: &mut Walk, src: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) src }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) src }
     ensures { Copied w.old w.new src result }
 {
     let dst = w.target(Dest::Fresh);
@@ -330,7 +332,7 @@ fn as_word(w: &mut Walk, src: Operand) -> Operand
 /// The operation that joins `a` from enough lines. It waits for the last walk, so that the loads
 /// have their addresses. A line that something else reads too is then computed twice.
 fn joint(w: &Walk, s: Size, a: Operand) -> Option<BinOp>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { JointIs result }
 {
     if w.stage != Stage::Last || s != Size::S64 {
@@ -348,7 +350,9 @@ fn joint(w: &Walk, s: Size, a: Operand) -> Option<BinOp>
 
 /// `a & mask`.
 pub fn masked(w: &mut Walk, dest: Dest, s: Size, a: Operand, mask: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (mask < P s) }
+    requires {
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (mask < P s)
+    }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (On s BinOp.And a (Operand.Imm mask))) result
     }

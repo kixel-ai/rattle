@@ -62,7 +62,7 @@ fn on_bits(op: BinOp, s: Size, bits: u64) -> Option<u64>
 
 /// The operation on a float's bits that wrote the word.
 fn masked_by(w: &Walk, word: Operand) -> Option<Masked>
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     ensures { MaskedBy w.now word result }
 {
     let Inst::Bin {
@@ -91,7 +91,7 @@ fn masked_by(w: &Walk, word: Operand) -> Option<Masked>
 
 /// A general register that holds the word of the float.
 fn general_of(w: &Walk, float: Reg) -> Option<Reg>
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg float) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg float) }
     ensures { IfSome result (Moved_ w.now float) }
 {
     let from = before_move(w, float, Class::Float);
@@ -110,7 +110,7 @@ fn general_of(w: &Walk, float: Reg) -> Option<Reg>
 
 /// The word as a general register's with one bit flipped, if it is a negated float.
 fn flipped_by(w: &Walk, word: Operand) -> Option<Flipped>
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     ensures { IfSome result (FlippedBy w.now word) }
 {
     let Operand::Reg { reg: held } = word else {
@@ -139,7 +139,7 @@ fn flipped_by(w: &Walk, word: Operand) -> Option<Flipped>
 
 /// A general register that holds the word of `src`, which a vector register holds.
 fn to_general(w: &mut Walk, dst: Reg, src: Operand) -> Reg
-    requires { WalkOk w.old × (dst.id < (out_of w.old).nregs) × Live (out_of w.old) src }
+    requires { WalkOk w.old.as-it-is × (dst.id < (out_of w.old.as-it-is).nregs) × Live (out_of w.old.as-it-is) src }
     ensures { HeldIn w.old w.new (Dest.Reg dst) src (Operand.Reg result) }
 {
     let Some(found) = flipped_by(w, src) else {
@@ -157,7 +157,7 @@ fn to_general(w: &mut Walk, dst: Reg, src: Operand) -> Reg
 
 /// A vector register that holds the word, by a line if it is a float's bits under a mask.
 fn in_lanes(w: &mut Walk, word: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) word }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) word }
     ensures { HeldIn w.old w.new Dest.Fresh word result }
 {
     let Some(found) = masked_by(w, word) else {
@@ -175,14 +175,14 @@ fn in_lanes(w: &mut Walk, word: Operand) -> Operand
 
 /// Whether `in_lanes` needs no move from a general register.
 pub fn is_of_float(w: &Walk, word: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
 {
     from_lanes(w, word).is_some() || masked_by(w, word).is_some() || of_half(w, word).is_some()
 }
 
 /// An or with other bits may join parts to a word, which the rules for loads and halves take whole.
 fn are_of_floats(w: &Walk, op: BinOp, lhs: Operand, rhs: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) lhs × Live (out_of w.now) rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) lhs × Live (out_of w.now.as-it-is) rhs }
 {
     let (left, right) = (is_of_float(w, lhs), is_of_float(w, rhs));
     let suits = match op {
@@ -205,7 +205,7 @@ fn is_bitwise(op: BinOp) -> bool
 
 /// Whether an operation of this size reads all of the word.
 fn is_whole(w: &Walk, s: Size, a: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → IsWhole w.now s a }
 {
     match s {
@@ -217,7 +217,7 @@ fn is_whole(w: &Walk, s: Size, a: Operand) -> bool
 /// The operation on the bits of two words that wrote the word, if one is of a float, as in
 /// `copysign`.
 fn joined_by(w: &Walk, word: Operand) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     ensures { Defined w.now word result }
 {
     let Inst::Bin {
@@ -252,7 +252,7 @@ fn joined_by(w: &Walk, word: Operand) -> Option<Line>
 
 /// The line, on vector registers that hold the words of its operands.
 pub fn relaned(w: &mut Walk, line: Line) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) line.lhs × Live (out_of w.old) line.rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) line.lhs × Live (out_of w.old.as-it-is) line.rhs }
     ensures { LineOf w.old w.new Dest.Fresh line result }
 {
     let lhs = in_lanes(w, line.lhs);
@@ -262,7 +262,7 @@ pub fn relaned(w: &mut Walk, line: Line) -> Operand
 
 /// As `in_lanes`, and such an operation is a line too.
 fn joined(w: &mut Walk, word: Operand) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) word }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) word }
     ensures { Joined w.old w.new word result }
 {
     if masked_by(w, word).is_some() {
@@ -275,7 +275,7 @@ fn joined(w: &mut Walk, word: Operand) -> Option<Operand>
 /// A register of the class of `dst` that holds the word of `src`, which is of another class. Only
 /// the last walk works on lanes, since `vector` takes no loop with such a line.
 pub fn brought(w: &mut Walk, dst: Reg, src: Operand) -> Reg
-    requires { WalkOk w.old × (dst.id < (out_of w.old).nregs) × Live (out_of w.old) src }
+    requires { WalkOk w.old.as-it-is × (dst.id < (out_of w.old.as-it-is).nregs) × Live (out_of w.old.as-it-is) src }
     ensures { HeldIn w.old w.new (Dest.Reg dst) src (Operand.Reg result) }
 {
     if class(w.out, dst) == Class::Int {
@@ -286,7 +286,7 @@ pub fn brought(w: &mut Walk, dst: Reg, src: Operand) -> Reg
 }
 
 fn to_vector(w: &mut Walk, dst: Reg, src: Operand) -> Reg
-    requires { WalkOk w.old × (dst.id < (out_of w.old).nregs) × Live (out_of w.old) src }
+    requires { WalkOk w.old.as-it-is × (dst.id < (out_of w.old.as-it-is).nregs) × Live (out_of w.old.as-it-is) src }
     ensures { HeldIn w.old w.new (Dest.Reg dst) src (Operand.Reg result) }
 {
     if let Operand::Reg { reg: held } = src {

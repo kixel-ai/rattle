@@ -265,7 +265,7 @@ impl Join {
     /// Whether the byte that would stand `k` bytes into the source was loaded `k` bytes past
     /// `start`, and is still there.
     fn is_loaded(self, w: &Walk, start: Addr, k: u32) -> bool
-        requires { WalkOk w.now × Asked (out_of w.now) (values_of w.now) self k }
+        requires { WalkOk w.now.as-it-is × Asked (out_of w.now.as-it-is) (values_of w.now.as-it-is) self k }
         ensures { T result → LoadedAt w.now self start k }
     {
         let Some(byte) = self.source(w.out, &w.t.values, k) else {
@@ -290,7 +290,7 @@ impl Join {
 
     /// The address of the bytes of memory that make the result.
     fn in_memory(self, w: &Walk) -> Option<Addr>
-        requires { WalkOk w.now × Asked (out_of w.now) (values_of w.now) self 0 }
+        requires { WalkOk w.now.as-it-is × Asked (out_of w.now.as-it-is) (values_of w.now.as-it-is) self 0 }
         ensures { FromMemory w.now self result }
     {
         let Some(first) = self.source(w.out, &w.t.values, 0) else {
@@ -313,7 +313,7 @@ impl Join {
     /// The low bytes of the word, in the order that is tried.
     fn arranged(self, w: &mut Walk, dest: Dest, word: Operand) -> Operand
         requires {
-            WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) word × Whole self
+            WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) word × Whole self
         }
         ensures { Valued w.old w.new dest (Holding word) (word_of (Arranged self word)) result }
     {
@@ -325,11 +325,11 @@ impl Join {
 
     fn value(self, w: &mut Walk, dest: Dest) -> Option<Operand>
         requires {
-            WalkOk w.old
-            × Aimed (out_of w.old) dest
-            × Asked (out_of w.old) (values_of w.old) self 0
+            WalkOk w.old.as-it-is
+            × Aimed (out_of w.old.as-it-is) dest
+            × Asked (out_of w.old.as-it-is) (values_of w.old.as-it-is) self 0
             × Whole self
-            × Fitted (out_of w.old) (values_of w.old) self
+            × Fitted (out_of w.old.as-it-is) (values_of w.old.as-it-is) self
         }
         ensures { MergedAs w.old w.new dest self.a self.b result }
     {
@@ -351,7 +351,7 @@ impl Join {
 }
 
 fn swap(w: &mut Walk, dest: Dest, s: Size, word: Operand) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) word }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) word }
     ensures { Valued w.old w.new dest (Holding word) (word_of (Un_ s UnOp.SwapBytes word)) result }
 {
     let src = in_reg(w, Dest::Fresh, word);
@@ -374,7 +374,8 @@ fn width_for(bits: u64) -> Width
 /// The value of `a | b`. Two bytes are not swapped, since that takes no fewer lines.
 fn or_of(w: &mut Walk, dest: Dest, a: Operand, b: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) b
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { MergedAs w.old w.new dest a b result }
 {
@@ -407,7 +408,7 @@ const MAX_ROWS: u32 = 512;
 /// Whether the line of the source stores, one byte above or below `addr`, the byte of the word that
 /// stands one below or above `own`.
 fn stores_in_reverse(w: &Walk, inst: Inst, addr: Addr, own: Byte) -> bool
-    requires { WalkOk w.now × InstIn w.now.f.now inst }
+    requires { WalkOk w.now.as-it-is × InstIn w.now.f.now inst }
 {
     let Inst::Store {
         w: Width::W8,
@@ -428,7 +429,7 @@ fn stores_in_reverse(w: &Walk, inst: Inst, addr: Addr, own: Byte) -> bool
 }
 
 fn has_reversed_neighbor(w: &Walk, addr: Addr, own: Byte) -> bool
-    requires { WalkOk w.now × Good w.now.f.now }
+    requires { WalkOk w.now.as-it-is × Good w.now.f.now }
 {
     let insts = w.f.blocks[w.block.id as usize].insts;
     if insts.len > MAX_ROWS {
@@ -456,7 +457,7 @@ fn share_low_byte(out: &Func, v: &Values, a: Operand, b: Operand) -> bool
 /// What a store of one byte takes in place of `src`. Where the block stores a word's bytes in the
 /// opposite order, the last walk takes each from the swapped word, so that `stores` merges them.
 pub fn to_store(w: &mut Walk, addr: Addr, src: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) src × Good w.old.f.now }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) src × Good w.old.f.now }
     ensures { GivenFor w.old w.new Width.W8 src result }
 {
     if w.stage != Stage::Last {
@@ -487,7 +488,8 @@ pub fn to_store(w: &mut Walk, addr: Addr, src: Operand) -> Operand
 
 pub fn joined(w: &mut Walk, dest: Dest, s: Size, a: Operand, b: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) b
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { JoinedAs w.old w.new dest s a b result }
 {

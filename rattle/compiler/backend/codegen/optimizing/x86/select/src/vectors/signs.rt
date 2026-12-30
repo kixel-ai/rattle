@@ -36,7 +36,7 @@ struct Tops {
 }
 
 fn tops_of(cx: &mut Cx, word: Operand, reader: u32) -> Option<Tops>
-    requires { Ready_ cx.old × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word }
     ensures { Did cx.old cx.new [] × TopsBy cx.old word result }
 {
     let Operand::Reg { reg } = word else {
@@ -76,7 +76,7 @@ struct Four {
 
 /// The left shift that made the word, where the line at `reader` alone reads it.
 fn shifted(cx: &mut Cx, word: Operand, reader: u32) -> Option<Made>
-    requires { Ready_ cx.old × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word }
     ensures { Did cx.old cx.new [] × MadeBy cx.old word result × ShiftBy result }
 {
     let Some(shift) = made::by_bin(cx, word, reader) else {
@@ -97,7 +97,7 @@ fn is_count(count: Operand, span: u32, w: Width) -> bool
 
 /// The four, if `moved` is top bits shifted past those of `low`. The line at `reader` reads both.
 fn four_of(cx: &mut Cx, moved: Operand, low: Operand, reader: u32) -> Option<Four>
-    requires { Ready_ cx.old × OperandOk cx.old moved × OperandOk cx.old low }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is moved × OperandOk cx.old.as-it-is low }
     ensures { Did cx.old cx.new [] × FourBy cx.new moved low result }
 {
     let Some(shift) = shifted(cx, moved, reader) else {
@@ -117,7 +117,7 @@ fn four_of(cx: &mut Cx, moved: Operand, low: Operand, reader: u32) -> Option<Fou
 }
 
 fn insert_high(cx: &mut Cx, dst: Vreg, first: Vreg, src: Vreg)
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures { Did cx.old cx.new (LowInst.Op (Op.Long (Long.Insert dst first src true)) ∷ []) }
 {
     let op = Long::Insert {
@@ -137,7 +137,10 @@ fn is_worth_widening(w: Width, depth: u8, tries: bool) -> bool {
 
 /// Selects `moved | low`, if `moved` is top bits shifted past those of `low`.
 fn absorb_wide(cx: &mut Cx, s: Size, to: Reg, moved: Operand, low: Operand) -> bool
-    requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old moved × OperandOk cx.old low }
+    requires {
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is moved
+        × OperandOk cx.old.as-it-is low
+    }
     ensures {
         (T (not result) → Did cx.old cx.new [])
         × (T result → ForLines cx.old cx.new to (bin_of MidBin.Or s moved low))
@@ -164,7 +167,10 @@ fn absorb_wide(cx: &mut Cx, s: Size, to: Reg, moved: Operand, low: Operand) -> b
 /// Selects `moved | low`, if `moved` is the top bits of two words of lanes of 16 bits shifted past
 /// those of two others. One pack and one read of its bytes take them.
 fn absorb_packed(cx: &mut Cx, to: Reg, moved: Operand, low: Operand, s: Size) -> bool
-    requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old moved × OperandOk cx.old low }
+    requires {
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is moved
+        × OperandOk cx.old.as-it-is low
+    }
     ensures {
         (T (not result) → Did cx.old cx.new [])
         × (T result → ForLines cx.old cx.new to (bin_of MidBin.Or s moved low))
@@ -194,7 +200,10 @@ fn absorb_packed(cx: &mut Cx, to: Reg, moved: Operand, low: Operand, s: Size) ->
 
 /// Selects `moved | low`, if `moved` is top bits shifted past those of `low`.
 pub fn absorb(cx: &mut Cx, s: Size, to: Reg, moved: Operand, low: Operand) -> bool
-    requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old moved × OperandOk cx.old low }
+    requires {
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is moved
+        × OperandOk cx.old.as-it-is low
+    }
     ensures {
         (T (not result) → Did cx.old cx.new [])
         × (T result → ForLines cx.old cx.new to (bin_of MidBin.Or s moved low))

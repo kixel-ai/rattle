@@ -47,7 +47,7 @@ use x64::{Op, PackedOp, ShiftOp, Whole};
 const LOW_HALVES: u8 = 0x08;
 
 fn shifted(cx: &mut Cx, op: ShiftOp, w: Width, src: Vreg, by: Operand) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures {
         Prep cx.old cx.new (λ u v v'.
           (n : ℕ) × (by ≡ Operand.Imm n)
@@ -74,7 +74,7 @@ fn shifted(cx: &mut Cx, op: ShiftOp, w: Width, src: Vreg, by: Operand) -> Vreg
 
 /// The lanes of `src` moved by a number, or by the word of a register.
 fn counted(cx: &mut Cx, op: ShiftOp, w: Width, src: Vreg, by: Operand) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old by }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is by }
     ensures { ShiftedBy cx.old cx.new result op w src by }
 {
     if op != ShiftOp::Rol {
@@ -87,7 +87,7 @@ fn counted(cx: &mut Cx, op: ShiftOp, w: Width, src: Vreg, by: Operand) -> Vreg
 }
 
 fn shifted_and(cx: &mut Cx, op: ShiftOp, w: Width, count: u8, src: Vreg, mask: Vreg) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures {
         Prep cx.old cx.new (λ u v v'.
           InUse mask v
@@ -103,7 +103,7 @@ fn shifted_and(cx: &mut Cx, op: ShiftOp, w: Width, count: u8, src: Vreg, mask: V
 
 /// A register whose words are `ZipLow` and `ZipHigh` of the operands.
 fn zipped(cx: &mut Cx, w: Width, of: Sides) -> Vreg
-    requires { Ready_ cx.old × SidesOk cx.old of × (bits (width w) ≤ 32) }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is of × (bits (width w) ≤ 32) }
     ensures {
         Two cx.old cx.new result
           (result_of (LaneOp.Vector VectorOp.ZipLow) w of)
@@ -128,7 +128,7 @@ fn zipped(cx: &mut Cx, w: Width, of: Sides) -> Vreg
 
 /// A register with the two words that the instruction makes of one in a register.
 fn applied(cx: &mut Cx, by: Whole, word: Operand) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word }
     ensures { Extended cx.old cx.new result by word }
 {
     let src = one(cx, word);
@@ -137,7 +137,7 @@ fn applied(cx: &mut Cx, by: Whole, word: Operand) -> Vreg
 
 /// The same, where a lane that is repeated may be read from memory.
 fn extended(cx: &mut Cx, by: Whole, word: Operand) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word }
     ensures { Extended cx.old cx.new result by word }
 {
     let Whole::Spread { w } = by else {
@@ -157,7 +157,7 @@ fn extended(cx: &mut Cx, by: Whole, word: Operand) -> Vreg
 
 /// A register with the word that the instruction makes of the two operands.
 fn halved(cx: &mut Cx, op: PackedOp, of: Sides) -> Vreg
-    requires { Ready_ cx.old × SidesOk cx.old of }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is of }
     ensures { Halved cx.old cx.new result op of }
 {
     let both = two(cx, of.lhs, of.rhs);
@@ -165,7 +165,7 @@ fn halved(cx: &mut Cx, op: PackedOp, of: Sides) -> Vreg
 }
 
 fn narrowed(cx: &mut Cx, of: Sides) -> Vreg
-    requires { Ready_ cx.old × SidesOk cx.old of }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is of }
     ensures { One cx.old cx.new result (result_of (LaneOp.Vector VectorOp.Narrow) Width.W32 of) }
 {
     let both = two(cx, of.lhs, of.rhs);
@@ -202,7 +202,7 @@ fn in_second(lanes: Choice) -> Choice
 
 /// The two choices from a word and itself.
 fn picked_within(cx: &mut Cx, word: Operand, low: Choice, high: Choice) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old word × Four low × Four high }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word × Four low × Four high }
     ensures { PickedOf chip cx.old cx.new result (record { lhs = word; rhs = word }) low high }
 {
     if let Operand::Reg { reg } = word {
@@ -224,7 +224,7 @@ fn low_lanes(low: Choice, high: Choice) -> bool
 
 /// The two choices from a word and itself, by one instruction where both are its low lane.
 fn picked_same(cx: &mut Cx, word: Operand, low: Choice, high: Choice) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old word × Four low × Four high }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word × Four low × Four high }
     ensures { PickedOf chip cx.old cx.new result (record { lhs = word; rhs = word }) low high }
 {
     if low_lanes(low, high) && !is_high(cx.f, word) {
@@ -235,7 +235,7 @@ fn picked_same(cx: &mut Cx, word: Operand, low: Choice, high: Choice) -> Vreg
 
 /// The same where both are its low lane.
 fn picked_low(cx: &mut Cx, word: Operand, low: Choice, high: Choice) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old word × Four low × Four high × Even low × Even high }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word × Four low × Four high × Even low × Even high }
     ensures { PickedOf chip cx.old cx.new result (record { lhs = word; rhs = word }) low high }
 {
     if let Some(both) = words::broadcast(cx, Width::W32, word) {
@@ -246,7 +246,7 @@ fn picked_low(cx: &mut Cx, word: Operand, low: Choice, high: Choice) -> Vreg
 
 /// A register whose words are the two choices from the lanes of the operands.
 pub fn picked(cx: &mut Cx, of: Sides, low: Choice, high: Choice) -> Vreg
-    requires { Ready_ cx.old × SidesOk cx.old of × Four low × Four high }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is of × Four low × Four high }
     ensures { PickedOf chip cx.old cx.new result of low high }
 {
     if operand::same(of.lhs, of.rhs) {
@@ -258,7 +258,7 @@ pub fn picked(cx: &mut Cx, of: Sides, low: Choice, high: Choice) -> Vreg
 
 /// The same, where each choice is from its own operands.
 pub fn picked_apart(cx: &mut Cx, low: Picking, high: Picking) -> Vreg
-    requires { Ready_ cx.old × PickingOk cx.old low × PickingOk cx.old high }
+    requires { Ready_ cx.old.as-it-is × PickingOk cx.old.as-it-is low × PickingOk cx.old.as-it-is high }
     ensures { Picked chip cx.old cx.new result low high }
 {
     let first = picked(cx, low.of, low.lanes, low.lanes);
@@ -268,7 +268,7 @@ pub fn picked_apart(cx: &mut Cx, low: Picking, high: Picking) -> Vreg
 
 /// A register with the bytes of the table that those of `at` name.
 fn shuffled_bytes(cx: &mut Cx, low: Operand, high: Operand, at: Vreg) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old low × OperandOk cx.old high }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is low × OperandOk cx.old.as-it-is high }
     ensures { Shuffled cx.old cx.new result low high at }
 {
     let table = two(cx, low, high);
@@ -278,7 +278,7 @@ fn shuffled_bytes(cx: &mut Cx, low: Operand, high: Operand, at: Vreg) -> Vreg
 
 /// A look-up in one half, as one in a table whose other half is 0.
 fn in_half(cx: &mut Cx, high: bool, of: Sides) -> Vreg
-    requires { Ready_ cx.old × SidesOk cx.old of }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is of }
     ensures { (w : Width) → One cx.old cx.new result (result_of (LaneOp.Lookup high) w of) }
 {
     let at = one(cx, of.rhs);
@@ -291,7 +291,7 @@ fn in_half(cx: &mut Cx, high: bool, of: Sides) -> Vreg
 
 /// A register whose low word is the slide.
 fn slid(cx: &mut Cx, skip: u8, of: Sides) -> Vreg
-    requires { Ready_ cx.old × SidesOk cx.old of × (skip < 8) }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is of × (skip < 8) }
     ensures { (w : Width) → One cx.old cx.new result (result_of (LaneOp.Slide skip) w of) }
 {
     let both = two(cx, of.lhs, of.rhs);
@@ -300,7 +300,7 @@ fn slid(cx: &mut Cx, skip: u8, of: Sides) -> Vreg
 
 /// The 16 bytes from the `skip`-th on, of the words of `low` and then `last`.
 fn slid_on(cx: &mut Cx, skip: u8, low: Sides, last: Operand) -> Vreg
-    requires { Ready_ cx.old × SidesOk cx.old low × OperandOk cx.old last × (skip < 8) }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is low × OperandOk cx.old.as-it-is last × (skip < 8) }
     ensures {
         (w : Width)
         → Two cx.old cx.new result
@@ -330,7 +330,7 @@ fn slid_on(cx: &mut Cx, skip: u8, low: Sides, last: Operand) -> Vreg
 /// A register that holds the two operands. The high word of one register and the low word of
 /// another come together by one slide.
 fn slide_across(cx: &mut Cx, low: Operand, high: Operand) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old low × OperandOk cx.old high }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is low × OperandOk cx.old.as-it-is high }
     ensures { Two cx.old cx.new result (λ u. word_of u low) (λ u. word_of u high) }
 {
     let by = Whole::Align { skip: 8 };
@@ -347,7 +347,7 @@ fn slide_across(cx: &mut Cx, low: Operand, high: Operand) -> Vreg
 /// A register that holds the two operands. The high words of two registers come together by one
 /// unpack.
 pub fn across(cx: &mut Cx, low: Operand, high: Operand) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old low × OperandOk cx.old high }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is low × OperandOk cx.old.as-it-is high }
     ensures { Two cx.old cx.new result (λ u. word_of u low) (λ u. word_of u high) }
 {
     if let Operand::Reg { reg: a } = low {
@@ -366,7 +366,7 @@ pub fn across(cx: &mut Cx, low: Operand, high: Operand) -> Vreg
 
 /// All ones in each lane where `first` is the greater, as unsigned numbers, or the two are equal.
 fn at_least(cx: &mut Cx, w: Width, first: Vreg, second: Vreg) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures {
         Prep cx.old cx.new (λ u v v'.
           InUse first v
@@ -381,7 +381,7 @@ fn at_least(cx: &mut Cx, w: Width, first: Vreg, second: Vreg) -> Vreg
 }
 
 fn moved16(cx: &mut Cx, op: ShiftOp, src: Vreg) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures { Prep cx.old cx.new (λ u v v'. HasAll result (moved16 op (bits_of src v)) v') }
 {
     shifted(cx, op, Width::W32, src, operand::imm(16))
@@ -389,7 +389,7 @@ fn moved16(cx: &mut Cx, op: ShiftOp, src: Vreg) -> Vreg
 
 /// The even lanes of 16 bits, shifted, at the low end of each lane of 32 bits.
 fn even_halves(cx: &mut Cx, op: ShiftOp, of: Vreg, by: Vreg) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures {
         Prep cx.old cx.new (λ u v v'.
           InUse of v → InUse by v → HasAll result (even_val op (bits_of of v) (bits_of by v)) v')
@@ -405,7 +405,7 @@ fn even_halves(cx: &mut Cx, op: ShiftOp, of: Vreg, by: Vreg) -> Vreg
 
 /// The odd lanes of 16 bits, shifted, at the high end of each lane of 32 bits.
 fn odd_halves(cx: &mut Cx, op: ShiftOp, of: Vreg, by: Vreg) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures {
         Prep cx.old cx.new (λ u v v'.
           InUse of v → InUse by v → HasAll result (odd_val op (bits_of of v) (bits_of by v)) v')
@@ -426,7 +426,7 @@ fn odd_halves(cx: &mut Cx, op: ShiftOp, of: Vreg, by: Vreg) -> Vreg
 /// Each lane of 16 bits, shifted by its count. The even lanes and the odd ones each take a turn in
 /// the half of a lane of 32 bits from which what is shifted out cannot come back.
 fn shifted_halves(cx: &mut Cx, op: ShiftOp, of: Vreg, by: Vreg) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures {
         Prep cx.old cx.new (λ u v v'.
           InUse of v → InUse by v → HasAll result (halves_val op (bits_of of v) (bits_of by v)) v')
@@ -440,7 +440,7 @@ fn shifted_halves(cx: &mut Cx, op: ShiftOp, of: Vreg, by: Vreg) -> Vreg
 
 /// Each lane of 32 bits twice, so that each word of the register begins with one.
 fn doubled(cx: &mut Cx, word: Operand) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word }
     ensures {
         PickedOf chip cx.old cx.new result
           (record { lhs = word; rhs = word })
@@ -462,7 +462,7 @@ fn doubled(cx: &mut Cx, word: Operand) -> Vreg
 
 /// The product of the low lanes, and above it that of the high lanes.
 fn long_products(cx: &mut Cx, of: Sides) -> Vreg
-    requires { Ready_ cx.old × SidesOk cx.old of }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is of }
     ensures {
         Two cx.old cx.new result
           (result_of (LaneOp.Vector VectorOp.MulLongLow) Width__.W32 of)
@@ -482,7 +482,7 @@ fn long_products(cx: &mut Cx, of: Sides) -> Vreg
 
 /// A register whose low word is the result.
 pub fn in_low_word(cx: &mut Cx, op: LaneOp, w: Width, of: Sides) -> Vreg
-    requires { Ready_ cx.old × SidesOk cx.old of }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is of }
     ensures { One cx.old cx.new result (result_of op w of) }
 {
     match way_of(op, w) {
@@ -548,7 +548,7 @@ pub fn in_low_word(cx: &mut Cx, op: LaneOp, w: Width, of: Sides) -> Vreg
 
 /// The top bits of two words of lanes of 16 bits, by a pack with 0: no instruction reads them.
 fn tops_packed(cx: &mut Cx, to: Reg, of: Sides)
-    requires { Ready_ cx.old × RegOk cx.old to × SidesOk cx.old of }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × SidesOk cx.old.as-it-is of }
     ensures {
         LineSelected cx.old cx.new
           (MidInst.Lanes (LaneOp.Vector VectorOp.Tops) Width__.W16 to of.lhs of.rhs)
@@ -570,7 +570,7 @@ fn tops_packed(cx: &mut Cx, to: Reg, of: Sides)
 }
 
 pub fn tops(cx: &mut Cx, w: Width, to: Reg, of: Sides)
-    requires { Ready_ cx.old × RegOk cx.old to × SidesOk cx.old of }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × SidesOk cx.old.as-it-is of }
     ensures {
         LineSelected cx.old cx.new (MidInst.Lanes (LaneOp.Vector VectorOp.Tops) w to of.lhs of.rhs)
     }
@@ -586,7 +586,7 @@ pub fn tops(cx: &mut Cx, w: Width, to: Reg, of: Sides)
 /// A register whose low word is `op` of `low`, and whose high word is `op` of `high`. A shift has
 /// one count. For `ZipLow` the high word is `ZipHigh` of the same operands.
 pub fn together(cx: &mut Cx, op: LaneOp, w: Width, low: Sides, high: Sides) -> Vreg
-    requires { Ready_ cx.old × SidesOk cx.old low × SidesOk cx.old high }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is low × SidesOk cx.old.as-it-is high }
     ensures { Together chip cx.old cx.new result op w low high }
 {
     match way_of(op, w) {

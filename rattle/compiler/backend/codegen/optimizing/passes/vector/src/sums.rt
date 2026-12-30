@@ -58,7 +58,7 @@ pub struct Held {
 
 /// The width of the lanes in which the sum is held, where `whole` holds it when a turn ends.
 fn width(b: &Body, nth: usize, whole: Size) -> Width
-    requires { Set b.now × (nth < 8) }
+    requires { Set b.now.as-it-is × (nth < 8) }
 {
     match b.p.roles.sums[nth].fold {
         Fold::By { op: BinOp::Add, .. } if adds_bytes(b, nth) => Width::W64,
@@ -80,7 +80,7 @@ fn width(b: &Body, nth: usize, whole: Size) -> Width
 
 /// Whether the sum's last value fits lanes of width `w`.
 fn tip_in(b: &Body, nth: usize, w: Width) -> bool
-    requires { Set b.now × (nth < 8) }
+    requires { Set b.now.as-it-is × (nth < 8) }
     ensures {
         result ≡ true
         → Most
@@ -95,7 +95,7 @@ fn tip_in(b: &Body, nth: usize, w: Width) -> bool
 
 /// Whether lanes hold all that a sum by `And` can come to.
 fn tells_tip(b: &Body, held: &Held, nth: usize) -> bool
-    requires { Set b.now × SumsOk b.now held.now × (nth < nsums_of b.now) }
+    requires { Set b.now.as-it-is × SumsOk b.now.as-it-is held.now × (nth < nsums_of b.now.as-it-is) }
     ensures { result ≡ true → TipFits (scene_of b.now) held.now nth }
 {
     let w = held.lanes[nth].w;
@@ -129,7 +129,7 @@ fn folds_in(fold: Fold, whole: Size, w: Width) -> bool
 }
 
 fn widest_part(b: &Body, nth: usize) -> Width
-    requires { Set b.now }
+    requires { Set b.now.as-it-is }
 {
     let mut widest = Width::W8;
     for row in 0..b.t.len() {
@@ -148,13 +148,13 @@ fn widest_part(b: &Body, nth: usize) -> Width
 
 /// Whether the parts are bytes that are added into something wider.
 fn adds_bytes(b: &Body, nth: usize) -> bool
-    requires { Set b.now }
+    requires { Set b.now.as-it-is }
 {
     widest_part(b, nth) == Width::W8 && lanes::has(b.e.set, vector(VectorOp::SumAbs), Width::W8)
 }
 
 fn picked_width(b: &Body, nth: usize) -> Width
-    requires { Set b.now × (nth < 8) }
+    requires { Set b.now.as-it-is × (nth < 8) }
 {
     if let Some(row) = b.t.writer(b.f, b.p.roles.sums[nth].tip) {
         let took = b.p.widths.of[row];
@@ -167,7 +167,7 @@ fn picked_width(b: &Body, nth: usize) -> Width
 
 /// The sum's first value is what a row takes from the turn before.
 fn open(b: &mut Body, nth: usize)
-    requires { Set b.old × (nth < 8) × (length b.old.tips ≡ 8) }
+    requires { Set b.old.as-it-is × (nth < 8) × (length b.old.tips ≡ 8) }
     ensures { Opens b.old b.new nth }
 {
     let row_end = b.t.len();
@@ -186,7 +186,7 @@ fn open(b: &mut Body, nth: usize)
 }
 
 fn is_tip(b: &Body, nth: usize, a: Operand) -> bool
-    requires { Set b.now × (length b.now.tips ≡ 8) × (nth < 8) }
+    requires { Set b.now.as-it-is × (length b.now.tips ≡ 8) × (nth < 8) }
     ensures { T result → IsTip b.now nth a }
 {
     same(b.t.origin(b.f, a), reg(b.tips[nth]))
@@ -194,7 +194,7 @@ fn is_tip(b: &Body, nth: usize, a: Operand) -> bool
 
 /// Of two operands, the one that is not the sum's last value, which the other must be.
 fn part_beside(b: &mut Body, nth: usize, x: Operand, y: Operand) -> Operand
-    requires { Set b.old × (length b.old.tips ≡ 8) × (nth < 8) }
+    requires { Set b.old.as-it-is × (length b.old.tips ≡ 8) × (nth < 8) }
     ensures {
         Keeps b.old b.new
         × Added b.old.e b.new.e []
@@ -211,7 +211,7 @@ fn part_beside(b: &mut Body, nth: usize, x: Operand, y: Operand) -> Operand
 }
 
 fn is_fold(b: &Body, nth: usize, op: BinOp, s: Size) -> bool
-    requires { Set b.now × (nth < 8) × (length b.now.p.now.roles.sums ≡ 8) }
+    requires { Set b.now.as-it-is × (nth < 8) × (length b.now.p.now.roles.sums ≡ 8) }
     ensures { result ≡ true → (sum_at (scene_of b.now) nth).fold ≡ Fold.By op s }
 {
     let sum = b.p.roles.sums[nth];
@@ -223,7 +223,7 @@ fn is_fold(b: &Body, nth: usize, op: BinOp, s: Size) -> bool
 
 /// Each sum's last value is what goes to the next turn.
 pub fn close(b: &mut Body, held: &Held)
-    requires { Set b.old × SumsOk b.old held.now }
+    requires { Set b.old.as-it-is × SumsOk b.old.as-it-is held.now }
     ensures {
         Set b.new
         × (scene_of b.new ≡ scene_of b.old)
@@ -245,7 +245,7 @@ pub fn close(b: &mut Body, held: &Held)
 }
 
 fn send_home(b: &mut Body, held: &Held, nth: usize)
-    requires { Set b.old × SumsOk b.old held.now × (nth < nsums_of b.old) }
+    requires { Set b.old.as-it-is × SumsOk b.old.as-it-is held.now × (nth < nsums_of b.old.as-it-is) }
     ensures {
         Alone b.old b.new
         × (b.new.e.ok ≡ true → Ends b.old held.now nth)
@@ -291,11 +291,11 @@ pub fn unset(first: Reg) -> Group
 /// Gives the sums their words, which hold nothing yet.
 pub fn names(b: &mut Body) -> Held
     requires {
-        Set b.old
+        Set b.old.as-it-is
         × (b.old.e.turns ≤ 64)
-        × (Whole (out_of b.old.e)
-            → (b.old.trip.all.id < regs_of b.old.e) × (b.old.f.now.nregs ≤ b.old.trip.all.id))
-        × Blank b.old
+        × (Whole (out_of b.old.e.as-it-is)
+            → (b.old.trip.all.id < regs_of b.old.e.as-it-is) × (b.old.f.now.nregs ≤ b.old.trip.all.id))
+        × Blank b.old.as-it-is
     }
     ensures { Named b.old b.new result }
 {
@@ -320,7 +320,7 @@ pub fn names(b: &mut Body) -> Held
 }
 
 fn count(b: &Body, held: &Held, nth: usize) -> u32
-    requires { Set b.now × SumsOk b.now held.now × (nth < nsums_of b.now) }
+    requires { Set b.now.as-it-is × SumsOk b.now.as-it-is held.now × (nth < nsums_of b.now.as-it-is) }
     ensures { result ≡ len_for b.now held.now nth }
 {
     match b.p.roles.sums[nth].fold {
@@ -332,7 +332,7 @@ fn count(b: &Body, held: &Held, nth: usize) -> u32
 
 /// What the words hold before the first turn.
 pub fn start(b: &mut Body, held: &Held)
-    requires { Set b.old × SumsOk b.old held.now }
+    requires { Set b.old.as-it-is × SumsOk b.old.as-it-is held.now }
     ensures {
         Set b.new
         × (scene_of b.new ≡ scene_of b.old)
@@ -352,7 +352,7 @@ pub fn start(b: &mut Body, held: &Held)
 }
 
 fn begin(b: &mut Body, held: &Held, nth: usize)
-    requires { Set b.old × SumsOk b.old held.now × (nth < nsums_of b.old) }
+    requires { Set b.old.as-it-is × SumsOk b.old.as-it-is held.now × (nth < nsums_of b.old.as-it-is) }
     ensures { Alone b.old b.new × Steady b.old.e b.new.e × Begins b.old b.new.e held.now nth }
 {
     let unit = unit_of(b.p.roles.sums[nth]);
@@ -364,7 +364,7 @@ fn begin(b: &mut Body, held: &Held, nth: usize)
 
 /// The products of two lanes of 16 bits, added two by two, if the part is such a product.
 fn paired_products(b: &mut Body, part: Operand) -> Option<Words>
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures { Pairs b.old b.new part result }
 {
     let Operand::Reg { reg: r } = part else {
@@ -397,11 +397,11 @@ fn paired_products(b: &mut Body, part: Operand) -> Option<Words>
 /// The group as a part of a sum by `op`.
 fn take_group(b: &mut Body, held: &Held, nth: usize, op: BinOp, a: Group, most: u64)
     requires {
-        Set b.old
-        × SumsOk b.old held.now
-        × (nth < nsums_of b.old)
-        × ((s : Size) × ((sum_at (scene_of b.old) nth).fold ≡ Fold.By op s))
-        × Owned b.old.e a
+        Set b.old.as-it-is
+        × SumsOk b.old.as-it-is held.now
+        × (nth < nsums_of b.old.as-it-is)
+        × ((s : Size) × ((sum_at (scene_of b.old.as-it-is) nth).fold ≡ Fold.By op s))
+        × Owned b.old.e.as-it-is a
     }
     ensures {
         Moved b.old b.new held.now nth
@@ -431,10 +431,10 @@ fn take_group(b: &mut Body, held: &Held, nth: usize, op: BinOp, a: Group, most: 
 
 pub fn add_plain(b: &mut Body, held: &Held, nth: usize, op: BinOp, part: Operand, w: Width)
     requires {
-        Set b.old
-        × SumsOk b.old held.now
-        × (nth < nsums_of b.old)
-        × ((s : Size) × ((sum_at (scene_of b.old) nth).fold ≡ Fold.By op s))
+        Set b.old.as-it-is
+        × SumsOk b.old.as-it-is held.now
+        × (nth < nsums_of b.old.as-it-is)
+        × ((s : Size) × ((sum_at (scene_of b.old.as-it-is) nth).fold ≡ Fold.By op s))
     }
     ensures { Moved b.old b.new held.now nth × TookPart b.old b.new held.now nth op part }
 {
@@ -453,7 +453,7 @@ pub fn add_plain(b: &mut Body, held: &Held, nth: usize, op: BinOp, part: Operand
 
 /// Gives lanes to each row that takes a value from the turn before, once that value has lanes.
 pub fn hand_on(b: &mut Body, held: &Held)
-    requires { Set b.old × SumsOk b.old held.now }
+    requires { Set b.old.as-it-is × SumsOk b.old.as-it-is held.now }
     ensures { Handed b.old b.new held.now }
 {
     for back in 0..b.p.roles.nsums {
@@ -463,7 +463,7 @@ pub fn hand_on(b: &mut Body, held: &Held)
 
 /// The lanes of the row that takes the sum from the turn before, once the sum's tip has lanes.
 fn hand_one(b: &mut Body, held: &Held, nth: usize)
-    requires { Set b.old × SumsOk b.old held.now × (nth < nsums_of b.old) }
+    requires { Set b.old.as-it-is × SumsOk b.old.as-it-is held.now × (nth < nsums_of b.old.as-it-is) }
     ensures { Handed b.old b.new held.now }
 {
     let sum = b.p.roles.sums[nth];
@@ -479,7 +479,7 @@ fn hand_one(b: &mut Body, held: &Held, nth: usize)
 }
 
 fn is_latest(b: &Body, nth: usize) -> bool
-    requires { Set b.now × (nth < nsums_of b.now) }
+    requires { Set b.now.as-it-is × (nth < nsums_of b.now.as-it-is) }
     ensures { T result → (sum_at (scene_of b.now) nth).fold ≡ Fold.Latest }
 {
     match b.p.roles.sums[nth].fold {
@@ -490,10 +490,10 @@ fn is_latest(b: &Body, nth: usize) -> bool
 
 pub fn add(b: &mut Body, held: &Held, row: usize, nth: usize)
     requires {
-        Set b.old
-        × SumsOk b.old held.now
+        Set b.old.as-it-is
+        × SumsOk b.old.as-it-is held.now
         × (row < len_of b.old.f.now b.old.t.now)
-        × (nth < nsums_of b.old)
+        × (nth < nsums_of b.old.as-it-is)
     }
     ensures { Counts b.old b.new held.now }
 {

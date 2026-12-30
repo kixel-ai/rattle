@@ -68,7 +68,7 @@ fn of_flags(
     rhs: Operand,
     reader: u32,
 ) -> Option<Keys>
-    requires { Ready_ cx.old × OperandOk cx.old apart × OperandOk cx.old tie }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is apart × OperandOk cx.old.as-it-is tie }
     ensures { Did cx.old cx.new [] × KeysApart cx.new apart tie w lhs rhs result }
 {
     let s = match w {
@@ -88,7 +88,7 @@ fn of_flags(
 
 /// The keys of a select, at row `reader`, between two flags.
 pub fn of_select(cx: &mut Cx, test: Test, yes: Operand, no: Operand, reader: u32) -> Option<Keys>
-    requires { Ready_ cx.old × OperandOk cx.old yes × OperandOk cx.old no }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is yes × OperandOk cx.old.as-it-is no }
     ensures { Did cx.old cx.new [] × KeysBy cx.new test yes no result }
 {
     let Test::Int { cond, w, lhs, rhs } = test else {
@@ -103,7 +103,7 @@ pub fn of_select(cx: &mut Cx, test: Test, yes: Operand, no: Operand, reader: u32
 
 /// The keys of the select that made the operand, which is 0 or 1.
 pub fn of_operand(cx: &mut Cx, operand: Operand) -> Option<Keys>
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures { Did cx.old cx.new [] × KeysAt cx.new operand result }
 {
     let picked = made::by_select(cx, operand)?;
@@ -119,7 +119,10 @@ fn below_cond(signed: bool) -> Cond
 /// `cmp` of the second keys and `sbb` of the first. Returns the condition under which `from` is
 /// below `less`, or they are equal and the borrow is set.
 fn subtract(cx: &mut Cx, k: Keys, from: Operand, less: Operand) -> Cond
-    requires { Ready_ cx.old × KeysOk cx.old k × OperandOk cx.old from × OperandOk cx.old less }
+    requires {
+        Ready_ cx.old.as-it-is × KeysOk cx.old.as-it-is k × OperandOk cx.old.as-it-is from
+        × OperandOk cx.old.as-it-is less
+    }
     ensures { AsFlagged cx.old cx.new (keys_sub k from less) result }
 {
     compare::in_order(cx, mid::Cond::Ult, k.tie_w, k.tie.a, k.tie.b, k.tie_at);
@@ -132,7 +135,7 @@ fn subtract(cx: &mut Cx, k: Keys, from: Operand, less: Operand) -> Cond
 /// Compares, and returns the condition under which the select gives 1. Where the flag is the
 /// opposite of the borrow, the keys change places and the answer is the opposite too.
 pub fn compare(cx: &mut Cx, k: Keys) -> Cond
-    requires { Ready_ cx.old × KeysOk cx.old k }
+    requires { Ready_ cx.old.as-it-is × KeysOk cx.old.as-it-is k }
     ensures { AsFlagged cx.old cx.new (keys_hold k) result }
 {
     if k.tie.below {

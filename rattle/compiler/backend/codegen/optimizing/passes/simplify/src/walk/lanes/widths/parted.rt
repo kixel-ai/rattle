@@ -28,7 +28,7 @@ const OR: LaneOp = LaneOp::Each { op: BinOp::Or };
 
 /// The low halves of words that were shifted down by 32 are the high halves of what was shifted.
 pub fn upper(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     if !lanes::same(line.op, NARROW) || line.w != Width::W32 {
@@ -49,7 +49,7 @@ pub fn upper(w: &Walk, line: Line) -> Option<Line>
 
 /// The zip whose upper lane the first operand holds, shifted up, and whose lower one the second.
 fn zipped(w: &Walk, line: Line, high: bool) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     if !lanes::same(line.op, OR) {
@@ -72,7 +72,7 @@ fn zipped(w: &Walk, line: Line, high: bool) -> Option<Line>
 }
 
 fn either_zip(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     if let Some(found) = zipped(w, line, false) {
@@ -83,7 +83,7 @@ fn either_zip(w: &Walk, line: Line) -> Option<Line>
 
 /// A lane of 32 bits beside 0, under another that was shifted up, is the zip of their words.
 pub fn joined(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     if !lanes::same(line.op, OR) {

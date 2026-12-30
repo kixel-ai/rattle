@@ -17,6 +17,7 @@ impl<T> !Sync for Lender<'_, T> {}
 unsafe impl<'a, T> Owns for Lender<'a, T> {
     ghost Value = { List (specs.disjoint.Piece T) };
     ghost decode = { specs.lender.decode T-decode };
+    ghost before = { specs.disjoint.as_they_are };
     ghost definition = { specs.lender.definition T-name lifetime-a Self-mir };
 }
 

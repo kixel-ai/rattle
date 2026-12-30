@@ -148,7 +148,7 @@ impl Emitter<'_> {
 
     /// `ok` falls unless this holds.
     pub fn need(&mut self, holds: bool)
-        requires { IsReady self.old }
+        requires { IsReady self.old.as-it-is }
         ensures {
             Added self.old self.new []
             × (out_of self.new ≡ out_of self.old)
@@ -160,7 +160,7 @@ impl Emitter<'_> {
 
     /// `ok` falls where lanes of this width leave their last word part empty.
     pub fn must_fill(&mut self, w: Width)
-        requires { IsReady self.old }
+        requires { IsReady self.old.as-it-is }
         ensures {
             Added self.old self.new []
             × (out_of self.new ≡ out_of self.old)
@@ -171,7 +171,7 @@ impl Emitter<'_> {
     }
 
     pub fn fresh(&mut self, w: Width, step: u32) -> Group
-        requires { IsReady self.old × (step ≤ 1) }
+        requires { IsReady self.old.as-it-is × (step ≤ 1) }
         ensures {
             Added self.old self.new []
             × Shaped self.new result w
@@ -191,7 +191,7 @@ impl Emitter<'_> {
 
     /// A new register for a number.
     pub fn spare(&mut self) -> Reg
-        requires { IsReady self.old }
+        requires { IsReady self.old.as-it-is }
         ensures {
             Added self.old self.new []
             × (Whole (out_of self.new)
@@ -203,9 +203,9 @@ impl Emitter<'_> {
 
     pub fn put(&mut self, inst: Inst)
         requires {
-            IsReady self.old
-            × InTables (out_of self.old) inst
-            × (line_of (out_of self.old) inst ≡ plain inst)
+            IsReady self.old.as-it-is
+            × InTables (out_of self.old.as-it-is) inst
+            × (line_of (out_of self.old.as-it-is) inst ≡ plain inst)
         }
         ensures {
             Added self.old self.new (plain inst ∷ []) × (regs_of self.new ≡ regs_of self.old)
@@ -216,7 +216,7 @@ impl Emitter<'_> {
 
     /// An operation on whole words, into a new register.
     pub fn scalar(&mut self, op: BinOp, lhs: Reg, rhs: Operand) -> Reg
-        requires { IsReady self.old }
+        requires { IsReady self.old.as-it-is }
         ensures {
             (Whole (out_of self.new) → result.id < regs_of self.new)
             × Wrote self.old self.new
@@ -227,7 +227,7 @@ impl Emitter<'_> {
     }
 
     pub fn line(&mut self, op: LaneOp, w: Width, to: Operand, lhs: Operand, rhs: Operand)
-        requires { IsReady self.old × IsReg to }
+        requires { IsReady self.old.as-it-is × IsReg to }
         ensures {
             ((d : Reg)
               → to ≡ Operand.Reg d
@@ -253,7 +253,7 @@ impl Emitter<'_> {
 
     /// The low bits of the operand in every lane.
     pub fn splat(&mut self, of: Operand, w: Width) -> Group
-        requires { IsReady self.old }
+        requires { IsReady self.old.as-it-is }
         ensures {
             Shaped self.new result w
             × (result.step ≡ 0)
@@ -286,7 +286,7 @@ impl Emitter<'_> {
 
     /// The low half of the word, twice.
     fn doubled(&mut self, of: Operand) -> Group
-        requires { IsReady self.old }
+        requires { IsReady self.old.as-it-is }
         ensures {
             Shaped self.new result Width.W32
             × (result.step ≡ 0)
@@ -303,9 +303,9 @@ impl Emitter<'_> {
 
     fn put_fused(&mut self, inst: Inst)
         requires {
-            IsReady self.old
-            × InTables (out_of self.old) inst
-            × (line_of (out_of self.old) inst ≡ plain inst)
+            IsReady self.old.as-it-is
+            × InTables (out_of self.old.as-it-is) inst
+            × (line_of (out_of self.old.as-it-is) inst ≡ plain inst)
         }
         ensures {
             Added self.old self.new (plain inst ∷ []) × (regs_of self.new ≡ regs_of self.old)
@@ -319,11 +319,11 @@ impl Emitter<'_> {
     /// for both of a pair.
     pub fn fused(&mut self, f: Float, a: Group, b: Group, c: Group) -> Group
         requires {
-            IsReady self.old
+            IsReady self.old.as-it-is
             × Precise f a.w
-            × Held self.old a
-            × Held self.old b
-            × Held self.old c
+            × Held self.old.as-it-is a
+            × Held self.old.as-it-is b
+            × Held self.old.as-it-is c
             × (b.w ≡ a.w)
             × (c.w ≡ a.w)
         }
@@ -357,7 +357,7 @@ impl Emitter<'_> {
 
     /// An operation that works on each word alone, at the width of `a`.
     pub fn wordwise(&mut self, op: LaneOp, a: Group, b: Group) -> Group
-        requires { IsReady self.old × Held self.old a × Shaped self.old b a.w }
+        requires { IsReady self.old.as-it-is × Held self.old.as-it-is a × Shaped self.old.as-it-is b a.w }
         ensures {
             Shaped self.new result a.w
             × Wrote self.old self.new
@@ -375,7 +375,7 @@ impl Emitter<'_> {
     }
 
     pub fn with(&mut self, op: LaneOp, a: Group, bits: u64) -> Group
-        requires { IsReady self.old × Held self.old a }
+        requires { IsReady self.old.as-it-is × Held self.old.as-it-is a }
         ensures {
             Shaped self.new result a.w
             × Wrote self.old self.new (λ φ ρ ρ'.
@@ -389,9 +389,9 @@ impl Emitter<'_> {
     /// Each lane of the width `w`, shifted by the number in `count`.
     pub fn shift_all(&mut self, op: VectorOp, w: Width, a: Group, count: Operand) -> Group
         requires {
-            IsReady self.old
-            × Held self.old a
-            × (Whole (out_of self.old) → OfReg (λ x. x < regs_of self.old) count)
+            IsReady self.old.as-it-is
+            × Held self.old.as-it-is a
+            × (Whole (out_of self.old.as-it-is) → OfReg (λ x. x < regs_of self.old.as-it-is) count)
         }
         ensures {
             Shaped self.new result a.w
@@ -414,7 +414,7 @@ impl Emitter<'_> {
     }
 
     pub fn shift_lanes(&mut self, op: VectorOp, w: Width, a: Group, count: u64) -> Group
-        requires { IsReady self.old × Held self.old a }
+        requires { IsReady self.old.as-it-is × Held self.old.as-it-is a }
         ensures {
             Shaped self.new result a.w
             × Wrote self.old self.new (λ φ ρ ρ'.
@@ -426,7 +426,7 @@ impl Emitter<'_> {
 
     /// A shift by less than the width. Bytes shift as lanes of 16 bits, and lose what crossed.
     pub fn shift(&mut self, op: VectorOp, a: Group, count: u64) -> Group
-        requires { IsReady self.old × Held self.old a }
+        requires { IsReady self.old.as-it-is × Held self.old.as-it-is a }
         ensures {
             Shaped self.new result a.w
             × Wrote self.old self.new (λ φ ρ ρ'. (by : W → ℕ → ℕ → ℕ) (f : ℕ → ℕ)
@@ -460,7 +460,8 @@ impl Emitter<'_> {
     /// Lanes of twice the width, whose upper halves are the lanes of `upper`.
     pub fn zipped(&mut self, a: Group, upper: Group) -> Group
         requires {
-            IsReady self.old × Held self.old a × Shaped self.old upper a.w × ¬ (a.w ≡ Width.W64)
+            IsReady self.old.as-it-is × Held self.old.as-it-is a × Shaped self.old.as-it-is upper a.w
+            × ¬ (a.w ≡ Width.W64)
         }
         ensures {
             Shaped self.new result (twice_of a.w)
@@ -488,7 +489,8 @@ impl Emitter<'_> {
         by: Width,
     ) -> Group
         requires {
-            IsReady self.old × Held self.old a × Shaped self.old upper a.w × ¬ (a.w ≡ Width.W64)
+            IsReady self.old.as-it-is × Held self.old.as-it-is a × Shaped self.old.as-it-is upper a.w
+            × ¬ (a.w ≡ Width.W64)
         }
         ensures {
             Shaped self.new result (twice_of a.w)
@@ -516,7 +518,8 @@ impl Emitter<'_> {
     /// The lanes of `by` in `a` and in `upper`, in turn, as lanes of twice the width of `a`.
     pub fn zipped_by(&mut self, a: Group, upper: Group, by: Width) -> Group
         requires {
-            IsReady self.old × Held self.old a × Shaped self.old upper a.w × ¬ (a.w ≡ Width.W64)
+            IsReady self.old.as-it-is × Held self.old.as-it-is a × Shaped self.old.as-it-is upper a.w
+            × ¬ (a.w ≡ Width.W64)
         }
         ensures {
             Shaped self.new result (twice_of a.w)
@@ -535,11 +538,11 @@ impl Emitter<'_> {
     /// The lanes of four groups in turn, `a`, `b`, `c` and `d`, in one of four times their width.
     pub fn four_in_turn(&mut self, a: Group, b: Group, c: Group, d: Group) -> Group
         requires {
-            IsReady self.old
-            × Held self.old a
-            × Shaped self.old b a.w
-            × Shaped self.old c a.w
-            × Shaped self.old d a.w
+            IsReady self.old.as-it-is
+            × Held self.old.as-it-is a
+            × Shaped self.old.as-it-is b a.w
+            × Shaped self.old.as-it-is c a.w
+            × Shaped self.old.as-it-is d a.w
             × Narrow a.w
         }
         ensures {
@@ -565,7 +568,8 @@ impl Emitter<'_> {
     /// What `parted_by` gives at the width of the lanes.
     pub fn parted(&mut self, low: VectorOp, high: VectorOp, a: Group, b: Group) -> Group
         requires {
-            IsReady self.old × Held self.old a × Held self.old b × (a.w ≡ b.w) × ¬ (a.w ≡ Width.W64)
+            IsReady self.old.as-it-is × Held self.old.as-it-is a × Held self.old.as-it-is b × (a.w ≡ b.w)
+            × ¬ (a.w ≡ Width.W64)
         }
         ensures {
             Shaped self.new result (twice_of a.w)
@@ -579,7 +583,8 @@ impl Emitter<'_> {
     /// The whole products of signed lanes.
     pub fn long_products(&mut self, a: Group, b: Group) -> Group
         requires {
-            IsReady self.old × Held self.old a × Held self.old b × (a.w ≡ b.w) × ¬ (a.w ≡ Width.W64)
+            IsReady self.old.as-it-is × Held self.old.as-it-is a × Held self.old.as-it-is b × (a.w ≡ b.w)
+            × ¬ (a.w ≡ Width.W64)
         }
         ensures {
             Shaped self.new result (twice_of a.w)
@@ -597,10 +602,10 @@ impl Emitter<'_> {
     /// `yes` where the mask has ones, and else `no`.
     pub fn blend(&mut self, mask: Group, yes: Group, no: Group) -> Group
         requires {
-            IsReady self.old
-            × Held self.old mask
-            × Shaped self.old yes mask.w
-            × Shaped self.old no mask.w
+            IsReady self.old.as-it-is
+            × Held self.old.as-it-is mask
+            × Shaped self.old.as-it-is yes mask.w
+            × Shaped self.old.as-it-is no mask.w
         }
         ensures {
             Shaped self.new result mask.w
@@ -619,7 +624,7 @@ impl Emitter<'_> {
 
     /// The products of lanes that are at most `most`.
     pub fn product(&mut self, a: Group, b: Group, most: u64) -> Group
-        requires { IsReady self.old × Held self.old a × Shaped self.old b a.w }
+        requires { IsReady self.old.as-it-is × Held self.old.as-it-is a × Shaped self.old.as-it-is b a.w }
         ensures {
             Shaped self.new result a.w
             × Wrote self.old self.new (λ φ ρ ρ'. (f g : ℕ → ℕ)
@@ -637,7 +642,7 @@ impl Emitter<'_> {
     }
 
     pub fn load(&mut self, w: Width, addr: Addr) -> Group
-        requires { IsReady self.old × Reachable addr }
+        requires { IsReady self.old.as-it-is × Reachable addr }
         ensures {
             Shaped self.new result w
             × (result.step ≡ 1)
@@ -667,7 +672,7 @@ impl Emitter<'_> {
     }
 
     pub fn store(&mut self, addr: Addr, a: Group)
-        requires { IsReady self.old × Sound a × Reachable addr }
+        requires { IsReady self.old.as-it-is × Sound a × Reachable addr }
         ensures {
             (self.new.ok ≡ true → Fills self.old.turns a.w)
             × (regs_of self.new ≡ regs_of self.old)

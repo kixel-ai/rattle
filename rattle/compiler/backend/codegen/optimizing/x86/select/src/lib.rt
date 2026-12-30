@@ -82,7 +82,7 @@ pub fn lane_set() -> LaneSet {
 
 /// An instruction whose only effect is to write one register.
 fn value(cx: &mut Cx, inst: &Inst)
-    requires { Ready_ cx.old × ValueLine inst.now × RowHere cx.old inst.now }
+    requires { Ready_ cx.old.as-it-is × ValueLine inst.now × RowHere cx.old.as-it-is inst.now }
     ensures { LineSelected cx.old cx.new inst.now }
 {
     match *inst {
@@ -147,7 +147,7 @@ fn value(cx: &mut Cx, inst: &Inst)
 }
 
 fn copy_word(cx: &mut Cx, dst: mid::Reg, src: Operand)
-    requires { Ready_ cx.old × RegOk cx.old dst × OperandOk cx.old src }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is dst × OperandOk cx.old.as-it-is src }
     ensures { LineSelected cx.old cx.new (MidInst.Move dst src) }
 {
     if is_half(cx.f, src) {

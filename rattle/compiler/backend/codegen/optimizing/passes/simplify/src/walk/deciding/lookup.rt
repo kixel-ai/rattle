@@ -185,10 +185,10 @@ fn is_here(f: &Func, v: &Values, dom: &Dom, block: Label, shared: Shared) -> boo
 
 fn propose_for(w: &mut Walk, look: &mut Tables, c: &Chain, phi: Reg, nth: u32, pass: Pass) -> bool
     requires {
-        WalkOk w.old
+        WalkOk w.old.as-it-is
         × Good w.old.f.now
         × LookOk look.old
-        × ChainFits w.old.f.now (out_of w.old) look.old c.now
+        × ChainFits w.old.f.now (out_of w.old.as-it-is) look.old c.now
         × (phi.id < w.old.f.now.nregs)
     }
     ensures { Proposed w.old w.new c.now.key × LookOk look.new × (look.new.arms ≡ look.old.arms) }
@@ -242,10 +242,10 @@ enum Row {
 /// Proposes for the phi that the row moves, if it moves one.
 fn propose_row(w: &mut Walk, look: &mut Tables, c: &Chain, k: u32, pass: Pass) -> Row
     requires {
-        WalkOk w.old
+        WalkOk w.old.as-it-is
         × Good w.old.f.now
         × LookOk look.old
-        × ChainFits w.old.f.now (out_of w.old) look.old c.now
+        × ChainFits w.old.f.now (out_of w.old.as-it-is) look.old c.now
         × (k < w.old.f.now.ninsts)
     }
     ensures { Proposed w.old w.new c.now.key × LookOk look.new × (look.new.arms ≡ look.old.arms) }
@@ -270,10 +270,10 @@ fn propose_row(w: &mut Walk, look: &mut Tables, c: &Chain, k: u32, pass: Pass) -
 /// Returns whether the chain's merge has phis, and each has a proposal.
 fn propose_all(w: &mut Walk, look: &mut Tables, c: &Chain, pass: Pass) -> bool
     requires {
-        WalkOk w.old
+        WalkOk w.old.as-it-is
         × Good w.old.f.now
         × LookOk look.old
-        × ChainFits w.old.f.now (out_of w.old) look.old c.now
+        × ChainFits w.old.f.now (out_of w.old.as-it-is) look.old c.now
     }
     ensures { Proposed w.old w.new c.now.key × LookOk look.new × (look.new.arms ≡ look.old.arms) }
 {
@@ -291,10 +291,10 @@ fn propose_all(w: &mut Walk, look: &mut Tables, c: &Chain, pass: Pass) -> bool
 
 fn propose_chain(w: &mut Walk, look: &mut Tables, c: &Chain)
     requires {
-        WalkOk w.old
+        WalkOk w.old.as-it-is
         × Good w.old.f.now
         × LookOk look.old
-        × ChainFits w.old.f.now (out_of w.old) look.old c.now
+        × ChainFits w.old.f.now (out_of w.old.as-it-is) look.old c.now
     }
     ensures { Proposed w.old w.new c.now.key × LookOk look.new }
 {
@@ -307,7 +307,7 @@ fn propose_chain(w: &mut Walk, look: &mut Tables, c: &Chain)
 /// Notes the number that the block's switch is on, where a select of numbers gave it and its test
 /// is decided here.
 fn settle_key(w: &mut Walk)
-    requires { WalkOk w.old × Good w.old.f.now }
+    requires { WalkOk w.old.as-it-is × Good w.old.f.now }
     ensures { Proposes w.old w.new × (w.new.f ≡ w.old.f) }
 {
     let term = w.f.blocks[w.block.id as usize].term;
@@ -324,7 +324,7 @@ fn settle_key(w: &mut Walk)
 /// At the end of a block, settles what it tests, and computes what the tests below it pick.
 #[inline(always)]
 pub fn propose(w: &mut Walk, look: &mut Tables)
-    requires { WalkOk w.old × Good w.old.f.now × LookOk look.old }
+    requires { WalkOk w.old.as-it-is × Good w.old.f.now × LookOk look.old }
     ensures { Proposes w.old w.new × LookOk look.new }
 {
     settle_key(w);
@@ -333,7 +333,7 @@ pub fn propose(w: &mut Walk, look: &mut Tables)
 
 #[inline(always)]
 fn propose_picks(w: &mut Walk, look: &mut Tables)
-    requires { WalkOk w.old × Good w.old.f.now × LookOk look.old }
+    requires { WalkOk w.old.as-it-is × Good w.old.f.now × LookOk look.old }
     ensures { Proposes w.old w.new × LookOk look.new }
 {
     if !look.is_wanted {

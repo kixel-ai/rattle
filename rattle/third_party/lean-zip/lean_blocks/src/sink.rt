@@ -105,6 +105,11 @@ impl<'a> Model for Sink<'a> {
         λ out buffer cursor. specs.stream out.last out.bytes (specs.written buffer cursor.at cursor.word cursor.count)
     };
     ghost any = { specs.stream [] [] [] };
+    ghost before = { λ it. specs.so_far it.bits };
+    ghost before_Sink = {
+        λ out buffer cursor. specs.so_far (
+            specs.bits_then out.bytes (specs.written buffer cursor.at cursor.word cursor.count))
+    };
 }
 
 impl<'a> Sink<'a> {

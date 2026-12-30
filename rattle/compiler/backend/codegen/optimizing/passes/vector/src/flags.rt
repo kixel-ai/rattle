@@ -63,7 +63,7 @@ fn room(depth: u32) -> u32
 
 /// The flag of a test, or an `And` or an `Or` of flags of one width.
 fn find(b: &Body, a: Operand) -> Option<Flag>
-    requires { Set b.now }
+    requires { Set b.now.as-it-is }
     ensures { IsFound (scene_of b.now) 3 a result }
 {
     shallow::run(
@@ -152,7 +152,7 @@ fn is_join(op: BinOp) -> bool
 
 /// The two flags that the operation joins, so that `flags` can give it.
 pub fn are_flags(b: &Body, op: BinOp, lhs: Operand, rhs: Operand) -> Option<Both>
-    requires { Set b.now }
+    requires { Set b.now.as-it-is }
     ensures { (x : Both) → result ≡ Option.some x → AreFlags (scene_of b.now) op lhs rhs x }
 {
     if !is_join(op) {
@@ -182,7 +182,7 @@ fn flip(m: Mask) -> Mask
 
 /// Where both masks' tests come out true.
 fn both(b: &mut Body, x: Mask, y: Mask) -> Mask
-    requires { Set b.old × Owned b.old.e x.lanes × Shaped b.old.e y.lanes x.lanes.w }
+    requires { Set b.old.as-it-is × Owned b.old.e.as-it-is x.lanes × Shaped b.old.e.as-it-is y.lanes x.lanes.w }
     ensures {
         Shaped b.new.e result.lanes x.lanes.w
         × Keeps b.old b.new
@@ -214,7 +214,7 @@ fn both(b: &mut Body, x: Mask, y: Mask) -> Mask
 
 /// Where both tests hold if `and` is set, else where either holds.
 fn joined(b: &mut Body, and: bool, x: Mask, y: Mask) -> Mask
-    requires { Set b.old × Owned b.old.e x.lanes × Shaped b.old.e y.lanes x.lanes.w }
+    requires { Set b.old.as-it-is × Owned b.old.e.as-it-is x.lanes × Shaped b.old.e.as-it-is y.lanes x.lanes.w }
     ensures {
         Shaped b.new.e result.lanes x.lanes.w
         × Keeps b.old b.new
@@ -232,7 +232,7 @@ fn joined(b: &mut Body, and: bool, x: Mask, y: Mask) -> Mask
 
 /// Where the flag is 1.
 fn mask_of(b: &mut Body, a: Operand, w: Width, signs: u32) -> Mask
-    requires { Set b.old × Flagged (scene_of b.old) w 3 a signs }
+    requires { Set b.old.as-it-is × Flagged (scene_of b.old.as-it-is) w 3 a signs }
     ensures { FlagMask b.old b.new a result × (result.lanes.w ≡ w) }
 {
     let depth = DEPTH;
@@ -304,7 +304,7 @@ impl Nested<Wanted> for Body<'_> {
 
 /// The bits that the operation gives of two flags.
 pub fn flags(b: &mut Body, op: BinOp, s: Size, lhs: Operand, rhs: Operand, both: Both) -> Group
-    requires { Set b.old × AreFlags (scene_of b.old) op lhs rhs both }
+    requires { Set b.old.as-it-is × AreFlags (scene_of b.old.as-it-is) op lhs rhs both }
     ensures {
         Owned b.new.e result
         × Pure b.old b.new (λ σ μ ρ ρ'. Carries (turns σ) ρ' (group_of result) (λ j.
@@ -326,7 +326,7 @@ fn alike(p: bool, q: bool) -> bool
 
 /// Where one mask's test comes out true, and the other's does not.
 fn differ(b: &mut Body, x: Mask, y: Mask) -> Mask
-    requires { Set b.old × Owned b.old.e x.lanes × Shaped b.old.e y.lanes x.lanes.w }
+    requires { Set b.old.as-it-is × Owned b.old.e.as-it-is x.lanes × Shaped b.old.e.as-it-is y.lanes x.lanes.w }
     ensures {
         Shaped b.new.e result.lanes x.lanes.w
         × Keeps b.old b.new
@@ -344,9 +344,9 @@ fn differ(b: &mut Body, x: Mask, y: Mask) -> Mask
 /// Where the two flags differ.
 fn apart(b: &mut Body, lhs: Operand, rhs: Operand, x: Flag, y: Flag) -> Mask
     requires {
-        Set b.old
-        × Flagged (scene_of b.old) x.w 3 lhs x.signs
-        × Flagged (scene_of b.old) x.w 3 rhs y.signs
+        Set b.old.as-it-is
+        × Flagged (scene_of b.old.as-it-is) x.w 3 lhs x.signs
+        × Flagged (scene_of b.old.as-it-is) x.w 3 rhs y.signs
     }
     ensures { Owned b.new.e result.lanes × Pure b.old b.new (Differ lhs rhs result) }
 {
@@ -357,7 +357,7 @@ fn apart(b: &mut Body, lhs: Operand, rhs: Operand, x: Flag, y: Flag) -> Mask
 
 /// The mask of a test, which may ask whether two flags are alike.
 fn of_two(b: &mut Body, test: Test, used: Width) -> Mask
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures {
         Owned b.new.e result.lanes
         × Pure b.old b.new (λ σ μ ρ ρ'.
@@ -387,7 +387,7 @@ fn of_two(b: &mut Body, test: Test, used: Width) -> Mask
 /// The mask of a test, for lanes of the width `used`. One that asks whether a flag is set has the
 /// flag's own mask.
 pub fn tested(b: &mut Body, test: Test, used: Width) -> Mask
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures {
         Owned b.new.e result.lanes
         × Pure b.old b.new (λ σ μ ρ ρ'.

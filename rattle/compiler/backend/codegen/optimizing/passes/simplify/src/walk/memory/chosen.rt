@@ -42,7 +42,7 @@ fn choice_of(out: &Func, v: &Values, at: Addr) -> Option<Choice>
 
 /// The address with `side` in the place of what the select wrote, folded as a load's is.
 fn place_with(w: &mut Walk, at: Addr, side: Operand) -> Addr
-    requires { WalkOk w.old × AddrLive (out_of w.old) at × Live (out_of w.old) side }
+    requires { WalkOk w.old.as-it-is × AddrLive (out_of w.old.as-it-is) at × Live (out_of w.old.as-it-is) side }
     ensures { PlaceWith w.old w.new at side result }
 {
     let held = in_reg(w, Dest::Fresh, side);
@@ -61,7 +61,7 @@ fn place_with(w: &mut Walk, at: Addr, side: Operand) -> Addr
 
 /// The register of the select, if the class has selects of these sides.
 fn target_for(w: &mut Walk, class: Class, yes: Operand, no: Operand) -> Option<Reg>
-    requires { WalkOk w.old }
+    requires { WalkOk w.old.as-it-is }
     ensures { TargetOf w.old w.new result }
 {
     match class {
@@ -73,7 +73,7 @@ fn target_for(w: &mut Walk, class: Class, yes: Operand, no: Operand) -> Option<R
 
 /// What the load gives, if it is of that form. The address is already folded.
 pub fn load(w: &mut Walk, class: Class, width: Width, at: Addr) -> Option<Operand>
-    requires { WalkOk w.old × AddrLive (out_of w.old) at }
+    requires { WalkOk w.old.as-it-is × AddrLive (out_of w.old.as-it-is) at }
     ensures { LoadsChosen w.old w.new width at result }
 {
     let own = key_of(w.version.nth, class, width, at);

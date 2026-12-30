@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌<◌, ◌^◌
 from Rattle.flat.specs.Internal.Code.Handle use Handle, terms_in
-from Rattle.flat.specs.Internal.Code.Reading use IsAbout, Source, State, both
+from Rattle.flat.specs.Internal.Code.Reading use IsAboutOf, Source, State, both
 from Rattle.flat.specs.Internal.Code.Values use IsSignOf, LaysOut, MakesNumber
 from Rattle.flat.specs.Internal.Operating use WritesLiteral
 from Rattle.flat.specs.Internal.Operating.Numbers use WritesNumber
@@ -29,7 +29,7 @@ from std.Option use Option as prelude-Option, none as None, some, some as Some
 from std.Path use refl, ◌≡◌
 
 pub long_term : {source : Source} {now : State} (term : ℕ) (signed : Bool) (own : Concrete)
-    → IsAbout source now
+    → IsAboutOf source now
     → IsSignOf term (Some signed)
     → source.reading.value term ≡ some own
     → own ≡ scalar (Mir.int (long signed))

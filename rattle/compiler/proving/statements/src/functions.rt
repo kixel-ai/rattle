@@ -37,12 +37,13 @@ use crate::stating::{Stated, Written};
 use crate::terms::{Binding, Selection, Terms};
 use crate::traits::default_bodies::{BY_DEFAULT, relied_defaults};
 use crate::traits::generic_methods::{check_generic_method, is_generic_method, own_arguments};
-use crate::{Error, Feature, Ghost, Summary, special};
+use crate::seeing::{Says, seeing};
+use crate::{Error, Feature, Ghost, Summary, closures, special};
 use antt::Term;
 use base::Name;
 use role::{Role, role_of};
 pub(crate) use summarizing::{summarize, summarize_unwritten};
-use types::{FunctionRef, Head, OwnerRef};
+use types::{FunctionRef, Head, OwnerRef, TypeRef};
 
 /// Whether other crates can reach a function. The compiler may call a private lang item for them.
 pub(crate) fn is_exported(function: FunctionRef<'_>) -> bool {
@@ -437,6 +438,11 @@ impl<'w, 'a> Function<'w, 'a> {
     ) -> Result<(), Error> {
         let (binders, values, names) = self.clause_binders(keyword)?;
         let last = binders.len().saturating_add(values.len()).saturating_sub(1);
+        let claim = if keyword == "requires" {
+            self.before_call(claim)?
+        } else {
+            claim
+        };
         let body = values.lambdas(
             self.members_in_scope()?
                 .then(crate::closures::names_in_block(self.written, &self.terms, last)?)
@@ -453,6 +459,58 @@ impl<'w, 'a> Function<'w, 'a> {
             body,
         );
         Ok(())
+    }
+
+    /// A claim about the moment before the call, when no `&mut`'s last value is known.
+    fn before_call(&self, claim: Term) -> Result<Term, Error> {
+        if let Some(block) = closures::block_of(self.written) {
+            return Ok(block.before_call(self.written.item, claim));
+        }
+        if self.is_hidden_method() {
+            return Ok(claim);
+        }
+        let types = self.parameter_types();
+        let mut names = Vec::new();
+        for index in 0..types.len() {
+            names.push(parameter_name(self.written.syntax, self.header, index)?);
+        }
+        Ok(drafts::before_call(claim, &names, &types))
+    }
+
+    fn parameter_types(&self) -> Vec<TypeRef<'a>> {
+        self.header.signature().parameters().collect()
+    }
+
+    /// What takes these parts of a triple as they are written, where `head` takes functions of the arguments.
+    fn seeing(&mut self, head: Term, parts: &[(&[&str], Says)]) -> Result<Term, Error> {
+        let combinator = match parts.len() {
+            1 => "of_written",
+            2 => "of_two_written",
+            _ => "of_three_written",
+        };
+        self.seeing_by(combinator, head, parts)
+    }
+
+    fn seeing_by(
+        &mut self,
+        combinator: &str,
+        head: Term,
+        parts: &[(&[&str], Says)],
+    ) -> Result<Term, Error> {
+        let values = self.parameter_values()?;
+        Ok(seeing(combinator, head, &self.parameter_types(), values, parts))
+    }
+
+    /// The type of each parameter's value.
+    fn parameter_values(&mut self) -> Result<Vec<Term>, Error> {
+        let (_, parameters) = self
+            .terms
+            .split_signature(self.header, &self.terms.scope.own())?;
+        let mut values = Vec::new();
+        for parameter in &parameters {
+            values.push(self.terms.value_type(parameter)?);
+        }
+        Ok(values)
     }
 
     /// The binders of the slots, then of the ghosts and the values, and last a name for each ghost.

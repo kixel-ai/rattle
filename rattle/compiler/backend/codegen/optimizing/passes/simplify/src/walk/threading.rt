@@ -102,12 +102,12 @@ pub struct Saved {
 #[inline(always)]
 pub fn try_edges(w: &mut Walk, term: &Term, looks_on: bool)
     requires {
-        WalkOk w.old
-        × Clean w.old
+        WalkOk w.old.as-it-is
+        × Clean w.old.as-it-is
         × EdgesRead term.now
-        × TermRead (out_of w.old) term.now
-        × EdgesBelow w.old.f.now (out_of w.old) term.now
-        × (w.old.block.id < (out_of w.old).nblocks)
+        × TermRead (out_of w.old.as-it-is) term.now
+        × EdgesBelow w.old.f.now (out_of w.old.as-it-is) term.now
+        × (w.old.block.id < (out_of w.old.as-it-is).nblocks)
         × Good w.old.f.now
     }
     ensures {
@@ -235,7 +235,7 @@ fn edge_test(term: &Term, k: u32) -> Option<Outcome> {
 }
 
 fn restore(w: &mut Walk)
-    requires { WalkOk w.old × TrialOk w.old }
+    requires { WalkOk w.old.as-it-is × TrialOk w.old.as-it-is }
     ensures {
         WalkOk w.new
         × Clean w.new
@@ -404,7 +404,7 @@ impl Price {
 
 /// Returns how many blocks to copy, starting at `first`: none where a copy would gain nothing.
 fn worth_copying(w: &mut Walk, first: Label, looks_on: bool, known: Option<Outcome>) -> u32
-    requires { WalkOk w.old × TrialOk w.old × Good w.old.f.now × (first.id < w.old.f.now.nblocks) }
+    requires { WalkOk w.old.as-it-is × TrialOk w.old.as-it-is × Good w.old.f.now × (first.id < w.old.f.now.nblocks) }
     ensures {
         WalkOk w.new
         × SearchKeeps w.old w.new first
@@ -523,7 +523,7 @@ fn short_of_order(f: &Func, last: Label, paid: u32, blocks: u32) -> u32 {
 /// thread that test from the copy. It is a guess, at worst a copy of no use: the second arm is
 /// tried with the renames that the first left.
 fn decides(w: &mut Walk, b: Label) -> bool
-    requires { WalkOk w.old × TrialOk w.old × Good w.old.f.now × (b.id < w.old.f.now.nblocks) }
+    requires { WalkOk w.old.as-it-is × TrialOk w.old.as-it-is × Good w.old.f.now × (b.id < w.old.f.now.nblocks) }
     ensures {
         WalkOk w.new
         × SearchKeeps w.old w.new b

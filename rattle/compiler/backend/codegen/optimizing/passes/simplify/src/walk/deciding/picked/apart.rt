@@ -19,7 +19,7 @@ use support::word;
 
 /// Whether `a` holds the low `width` bits of `b`.
 fn is_low(w: &Walk, a: Operand, width: Width, b: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → IsLow w.now a width b }
 {
     if same(a, b) {
@@ -36,7 +36,7 @@ fn is_low(w: &Walk, a: Operand, width: Width, b: Operand) -> bool
 
 /// What `a` holds where `small` is no more than `large`, in their low `width` bits.
 fn in_order(w: &Walk, a: Operand, width: Width, small: Operand, large: Operand) -> Known
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { InOrder w.now a width small large result × Ordered (k_of result) }
 {
     let k = w.t.values.known_of(a);
@@ -76,7 +76,7 @@ fn in_either(
     yes: Operand,
     no: Operand,
 ) -> Known
-    requires { WalkOk w.now × Live (out_of w.now) yes × Live (out_of w.now) no }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) yes × Live (out_of w.now.as-it-is) no }
     ensures { InEither w.now width small large yes no result }
 {
     let first = in_order(w, yes, width, small, large);
@@ -84,7 +84,7 @@ fn in_either(
 }
 
 pub fn known_of(w: &Walk, test: Test, yes: Operand, no: Operand) -> Known
-    requires { WalkOk w.now × Live (out_of w.now) yes × Live (out_of w.now) no }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) yes × Live (out_of w.now.as-it-is) no }
     ensures { Bounds w.now test yes no result }
 {
     if let Test::Int {

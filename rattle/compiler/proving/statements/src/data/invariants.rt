@@ -245,7 +245,16 @@ impl<'w, 'a> Data<'w, 'a> {
             }
         }
         check_names_of_code(&spellings)?;
+        let (mut names, mut types) = (Vec::new(), Vec::new());
+        if let Some((_, fields)) = self.ty.variants_with_fields().get(position) {
+            for (field, ty) in fields {
+                names.push(field_name(*field));
+                types.push(*ty);
+            }
+        }
+        let names: Vec<&str> = names.iter().map(|name| name.as_str()).collect();
         let body = Term::RecordType(Box::new(claims.into_fields()));
+        let body = drafts::before_call(body, &names, &types);
         Ok(self.members_by_name(count)?.into_lets(body))
     }
 

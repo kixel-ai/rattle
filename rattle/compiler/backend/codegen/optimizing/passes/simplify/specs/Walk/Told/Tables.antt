@@ -31,6 +31,7 @@ from Rattle.simplify_theory.specs.Uses use All, inputs, of_test
 from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use known, mask_of
 from Rattle.walk_theory.specs.Facts use Fact, Stable, is, within
 from Rattle.walk_theory.specs.Walked use TargetFree, writes
+from RattleGenerated.PreState use unchanged_mut
 from RattleLemmas.Tests use Passes
 from native.Bool use eqb
 from native.List use get_or, length
@@ -234,8 +235,15 @@ LastCleared roles last k =
     → get_or roles.of r Role.Value ≡ Role.Phi b h n
     → last_at last n ≡ Operand.Imm 0
 
--- What holds always, also where a table is full: what the next read needs in order to index.
-pub record WalkOk (w : Walk) : Type 0 where
+-- What a precondition sees of it: each borrow ends as it began.
+abbrev pub settled : Walk → Walk
+settled w = record w {
+  out = unchanged_mut w.out;
+  roles = unchanged_mut w.roles;
+  t = unchanged_mut w.t;
+}
+
+pub record WalkOkOf (w : Walk) : Type 0 where
   pub readable : Readable (out_of w) (values_of w)
   pub source : Sized w.f.now
   pub table : Tabled (table_of w)
@@ -259,6 +267,15 @@ pub record WalkOk (w : Walk) : Type 0 where
       → get_or (roles_of w).of r Role.Value ≡ Role.Phi b h n
       → n < PHIS
   pub lasts : LastLive (out_of w) (roles_of w) (tables_of w).phis.last
+
+-- What holds always, also where a table is full: what the next read needs in order to index. It doesn't
+-- depend on a last value, so it is the same of what a precondition sees.
+abbrev pub WalkOk : Walk → Type 0
+WalkOk w = WalkOkOf (settled w)
+
+-- The walk that such a proof is of. Nothing else gives what its borrows end as.
+abbrev pub walk_in : {w : Walk} → WalkOkOf w → Walk
+walk_in {w} _ = w
 
 -- A function grew by rows and registers alone.
 pub record Extended (f f' : Func) : Type 0 where

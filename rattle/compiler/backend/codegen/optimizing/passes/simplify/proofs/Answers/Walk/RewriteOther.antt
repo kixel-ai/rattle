@@ -40,7 +40,7 @@ walk-rewrite_other-call-requires known =
     let facts =
       row-Below known.args.w.old.f.now known.args.inst known.requires.2 known.requires.4 in
     let needs =
-      Call-asks _ _ known.args.inst read₁ _ _ _ ok
+      Call-asks known.args.w.old _ known.args.inst read₁ _ _ _ ok
         (record {
           fixed = record {
             source = refl;
@@ -75,7 +75,7 @@ walk-rewrite_other-computed-result-requires known =
       row-Below known.args.w.old.f.now known.args.inst known.requires.2 known.requires.4 in
     let wb = known.written_by.ensures.value in
     let out_is = rw known.in-One.is at wb.1 in
-    (value_needs) _ _ known.args.inst read₁ _ ok
+    (value_needs) known.args.w.old _ known.args.inst read₁ _ ok
       (record {
         fixed = record {
           source = refl;
@@ -138,7 +138,7 @@ walk-rewrite_other-returns known = elim known.match-read.branch [
       let e = way.in-Store.is in
       let st = way.store.ensures.value in
       let ok₁ =
-        ok_read _ _ known.args.inst read₁ ok
+        ok_read known.args.w.old _ known.args.inst read₁ ok
           (record {
             fixed = record {
               source = refl;
@@ -190,7 +190,7 @@ walk-rewrite_other-returns known = elim known.match-read.branch [
       let e = way.in-Copy.is in
       let st = way.copy.ensures.value in
       let ok₁ =
-        ok_read _ _ known.args.inst read₁ ok
+        ok_read known.args.w.old _ known.args.inst read₁ ok
           (record {
             fixed = record {
               source = refl;
@@ -357,7 +357,7 @@ walk-rewrite_other-returns known = elim known.match-read.branch [
       let e = way.in-Bulk.is in
       let st = way.copy_short.ensures.value in
       let ok₁ =
-        ok_read _ _ known.args.inst read₁ ok
+        ok_read known.args.w.old _ known.args.inst read₁ ok
           (record {
             fixed = record {
               source = refl;

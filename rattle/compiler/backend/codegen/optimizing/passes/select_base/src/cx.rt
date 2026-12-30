@@ -121,7 +121,7 @@ pub type CxOf<'a, S: Forms> = Cx<'a, S, S::Op, S::Cond>;
 
 impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
     pub fn refuse(&mut self, why: Refusal)
-        requires ready { Ready_ S-Chip.chip self.old }
+        requires ready { Ready_ S-Chip.chip self.old.as-it-is }
         ensures { Ready_ S-Chip.chip self.new × SameFrame self.old self.new × Refused self.new }
     {
         if let Outcome::Ok = self.outcome {
@@ -131,14 +131,14 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
     }
 
     pub fn op(&mut self, op: S::Op)
-        requires ready { Ready_ S-Chip.chip self.old }
+        requires ready { Ready_ S-Chip.chip self.old.as-it-is }
         ensures { Did S-Chip.chip self.old self.new (LowInst.Op op ∷ []) }
     {
         build::push_op(self.out, op);
     }
 
     pub fn fresh(&mut self) -> Reg
-        requires ready { Ready_ S-Chip.chip self.old }
+        requires ready { Ready_ S-Chip.chip self.old.as-it-is }
         ensures {
             Did S-Chip.chip self.old self.new []
             × (Fine self.new
@@ -149,7 +149,7 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
     }
 
     pub fn fresh_xmm(&mut self) -> Vreg
-        requires ready { Ready_ S-Chip.chip self.old }
+        requires ready { Ready_ S-Chip.chip self.old.as-it-is }
         ensures {
             Did S-Chip.chip self.old self.new []
             × (Fine self.new
@@ -160,14 +160,14 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
     }
 
     pub fn move_loc(&mut self, dst: Loc, src: Loc)
-        requires ready { Ready_ S-Chip.chip self.old }
+        requires ready { Ready_ S-Chip.chip self.old.as-it-is }
         ensures { Did S-Chip.chip self.old self.new (low_move dst src ∷ []) }
     {
         build::push(self.out, Inst::Move { dst, src });
     }
 
     pub fn move_gpr(&mut self, dst: Reg, src: Reg)
-        requires ready { Ready_ S-Chip.chip self.old }
+        requires ready { Ready_ S-Chip.chip self.old.as-it-is }
         ensures { Did S-Chip.chip self.old self.new (mov_code dst src) }
     {
         if dst.n != src.n {
@@ -176,7 +176,7 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
     }
 
     pub fn move_xmm(&mut self, dst: Vreg, src: Vreg)
-        requires ready { Ready_ S-Chip.chip self.old }
+        requires ready { Ready_ S-Chip.chip self.old.as-it-is }
         ensures { Did S-Chip.chip self.old self.new (mov_x dst src) }
     {
         if dst.n != src.n {
@@ -185,14 +185,14 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
     }
 
     pub fn havoc(&mut self, dst: Loc)
-        requires ready { Ready_ S-Chip.chip self.old }
+        requires ready { Ready_ S-Chip.chip self.old.as-it-is }
         ensures { Did S-Chip.chip self.old self.new (LowInst.Havoc dst ∷ []) }
     {
         build::push(self.out, Inst::Havoc { dst });
     }
 
     pub fn address(&mut self, dst: Reg, at: u32)
-        requires ready { Ready_ S-Chip.chip self.old }
+        requires ready { Ready_ S-Chip.chip self.old.as-it-is }
         ensures { Did S-Chip.chip self.old self.new (LowInst.Address dst at ∷ []) }
     {
         build::push(self.out, Inst::Address { dst, at });
@@ -200,7 +200,7 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
 
     /// The virtual register for `r`, as a destination.
     pub fn def_gpr(&mut self, r: mid::Reg) -> Reg
-        requires ready_reg { Ready_ S-Chip.chip self.old × RegOk self.old r }
+        requires ready_reg { Ready_ S-Chip.chip self.old.as-it-is × RegOk self.old.as-it-is r }
         ensures {
             Did S-Chip.chip self.old self.new []
             × (Fine self.new
@@ -215,7 +215,7 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
     }
 
     pub fn def_xmm(&mut self, r: mid::Reg) -> Vreg
-        requires ready_reg { Ready_ S-Chip.chip self.old × RegOk self.old r }
+        requires ready_reg { Ready_ S-Chip.chip self.old.as-it-is × RegOk self.old.as-it-is r }
         ensures {
             Did S-Chip.chip self.old self.new []
             × (Fine self.new
@@ -233,7 +233,7 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
     /// The virtual register for `r`, as a source: `r` becomes live before the current instruction.
     pub fn use_gpr(&mut self, r: mid::Reg) -> Reg
         requires ready_reg_read {
-            Ready_ S-Chip.chip self.old × RegOk self.old r × ReadAt (point_of self.old) r.id
+            Ready_ S-Chip.chip self.old.as-it-is × RegOk self.old.as-it-is r × ReadAt (point_of self.old.as-it-is) r.id
         }
         ensures {
             Did S-Chip.chip self.old self.new []
@@ -249,7 +249,7 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
 
     pub fn use_xmm(&mut self, r: mid::Reg) -> Vreg
         requires ready_reg_read {
-            Ready_ S-Chip.chip self.old × RegOk self.old r × ReadAt (point_of self.old) r.id
+            Ready_ S-Chip.chip self.old.as-it-is × RegOk self.old.as-it-is r × ReadAt (point_of self.old.as-it-is) r.id
         }
         ensures {
             Did S-Chip.chip self.old self.new []
@@ -265,7 +265,9 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
 
     /// The virtual register whose words are `low` and `high`, as a destination.
     pub fn def_pair(&mut self, low: mid::Reg, high: mid::Reg) -> Vreg
-        requires ready_regs { Ready_ S-Chip.chip self.old × RegOk self.old low × RegOk self.old high }
+        requires ready_regs {
+            Ready_ S-Chip.chip self.old.as-it-is × RegOk self.old.as-it-is low × RegOk self.old.as-it-is high
+        }
         ensures {
             Did S-Chip.chip self.old self.new []
             × (Fine self.new → (result ≡ vxmm S-Chip.target low) × Mates (source self.old) low high)
@@ -281,11 +283,11 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
     /// The virtual register whose words are `low` and `high`, as a source.
     pub fn use_pair(&mut self, low: mid::Reg, high: mid::Reg) -> Vreg
         requires ready_regs_read {
-            Ready_ S-Chip.chip self.old
-            × RegOk self.old low
-            × RegOk self.old high
-            × ReadAt (point_of self.old) low.id
-            × ReadAt (point_of self.old) high.id
+            Ready_ S-Chip.chip self.old.as-it-is
+            × RegOk self.old.as-it-is low
+            × RegOk self.old.as-it-is high
+            × ReadAt (point_of self.old.as-it-is) low.id
+            × ReadAt (point_of self.old.as-it-is) high.id
         }
         ensures {
             Did S-Chip.chip self.old self.new []
@@ -304,7 +306,7 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
     /// The virtual register whose low word is `r`, as a source.
     pub fn use_low(&mut self, r: mid::Reg) -> Vreg
         requires ready_reg_read {
-            Ready_ S-Chip.chip self.old × RegOk self.old r × ReadAt (point_of self.old) r.id
+            Ready_ S-Chip.chip self.old.as-it-is × RegOk self.old.as-it-is r × ReadAt (point_of self.old.as-it-is) r.id
         }
         ensures {
             Did S-Chip.chip self.old self.new []
@@ -325,7 +327,7 @@ impl<S: Chip<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> Cx<'_, S, Op, Cond> {
     /// The virtual register whose high word is `r`, as a source.
     pub fn use_high(&mut self, r: mid::Reg) -> Vreg
         requires ready_reg_read {
-            Ready_ S-Chip.chip self.old × RegOk self.old r × ReadAt (point_of self.old) r.id
+            Ready_ S-Chip.chip self.old.as-it-is × RegOk self.old.as-it-is r × ReadAt (point_of self.old.as-it-is) r.id
         }
         ensures {
             Did S-Chip.chip self.old self.new []

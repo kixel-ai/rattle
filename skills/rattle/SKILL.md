@@ -148,7 +148,7 @@ The guide's `pub from .. use auto as default_tactic` is the same as a rule set o
 | `f64` | `Float`, which the default tactic doesn't know |
 | `&str`, `String`, `char` | The list of its bytes, and `ℕ` |
 | `x: &T` | `x.now` |
-| `x: &mut T` | `x.old` and `x.new` |
+| `x: &mut T` | `x.old` and `x.new`, but only `x.old` in a `requires`, `total_if`, `panics_only_if` or a type's invariant |
 | `(A, B)`, `P × Q × R` | Flat, with `.0`, `.1` and `.2` |
 | `Box<T>` | Just `T` |
 | `enum E` or a constant `K` | `types.Variant`, `types.K`. Specs import `from Rattle.CRATE.types use E, Variant`, and `m-E` if it is in module `m`. |

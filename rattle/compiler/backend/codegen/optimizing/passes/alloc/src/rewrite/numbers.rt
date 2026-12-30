@@ -14,7 +14,7 @@ use wide_low::Loc;
 
 /// Whether the operation only sets a constant that has no register here.
 pub fn is_idle<M: Machine>(cx: &mut RewriteCx<M, M::Op, M::Cond>, op: M::Op) -> bool
-    requires { InBlock cx.old }
+    requires { InBlock cx.old.as-it-is }
     ensures { Stepped cx.old cx.new }
 {
     let Some(constant) = M::constant(op) else {
@@ -34,7 +34,7 @@ pub fn is_idle<M: Machine>(cx: &mut RewriteCx<M, M::Op, M::Cond>, op: M::Op) -> 
 /// caller goes through `load`, which sets it.
 pub fn place_copied<M: Machine>(cx: &mut RewriteCx<M, M::Op, M::Cond>, o: Operand) -> Loc
     requires {
-        InBlock cx.old
+        InBlock cx.old.as-it-is
         × (o.bundle.id < cx.old.vregs.now.count)
         × (cx.old.point + 2 ≤ POINTS)
     }

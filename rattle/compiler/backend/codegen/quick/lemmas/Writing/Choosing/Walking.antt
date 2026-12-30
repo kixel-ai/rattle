@@ -55,6 +55,17 @@ is_caught_up op _ _ left in_time =
         inr (rw (left, is) (in_time kind), kind))
       λ other. inl (rw (left, other) refl, grind_qf only other)
 
+-- What ended before the call still has where neither the tables nor the reloaded moved.
+still_ended : (old new : Emitter) (from to : ℕ)
+    → SameTables old new
+    → new.oldest ≡ old.oldest
+    → HaveEnded old from
+    → from ≤ to
+    → HaveEnded new to
+still_ended old new from to same oldest ended up life listed =
+    let before = ended life (rw (oldest, same.tables.2) at listed) in
+    rw (same.tables.0, same.tables.1) (omega only (before, up))
+
 mod _ (it : Setup) (position : ℕ) where
   abbrev op : Op
   op = op_at it.program position
@@ -227,9 +238,8 @@ mod _ (it : Setup) (position : ℕ) where
       },
         record {
           are_due = rw (moves, none_wait) (inl (refl, none_goes));
-          have_ended = λ life listed.
-              let ended = ready.have_ended life (rw (oldest, same.tables.2) at listed) in
-              rw (same.tables.0, same.tables.1) (grind_qf only (ended, is_home));
+          have_ended =
+              still_ended _ _ _ _ same oldest ready.have_ended (grind_qf only is_home);
           is_fresh = λ from (earlier, between) which _.
               let blocked = between position in
               absurd (grind_qf only (earlier, blocked, which, kind, inside));
@@ -292,9 +302,8 @@ mod _ (it : Setup) (position : ℕ) where
           },
             record {
               are_due = rw (is_home, moves, none_left) (inl (refl, none_goes));
-              have_ended = λ life listed.
-                  let ended = caught.have_ended life (rw (oldest, same.tables.2) at listed) in
-                  rw (same.tables.0, same.tables.1) (grind_qf only (ended, is_home));
+              have_ended =
+                  still_ended _ _ _ _ same oldest caught.have_ended (grind_qf only is_home);
               is_fresh = λ from (earlier, between) which _.
                   let blocked = between position in
                   absurd (grind_qf only (earlier, blocked, which, kind, loud, inside));
@@ -358,8 +367,7 @@ mod _ (it : Setup) (position : ℕ) where
           },
             record {
               are_due = rw call did.are_due;
-              have_ended = λ life listed.
-                  let ended = caught.have_ended life (rw (oldest, same.tables.2) at listed) in
+              have_ended =
                   let own = is_inside it.program position (grind_qf only loud) in
                   let few = it.is_shaped.is_small.0 in
                   let earlier : since it left position ≤ position = elim caught.are_due [
@@ -367,8 +375,8 @@ mod _ (it : Setup) (position : ℕ) where
                     | inr (is_out, just_after, _, _) ↦
                         let below = just_after.0 in grind_qf only (is_out, below)
                   ] in
-                  rw (same.tables.0, same.tables.1)
-                    (grind_qf only (ended, call, earlier, own, few, inside));
+                  still_ended _ _ _ _ same oldest caught.have_ended
+                    (grind_qf only (call, earlier, own, few, inside));
               is_fresh = λ from (earlier, between) which reached.
                   let blocked = between position in
                   let goes = reaches.1 reached in
@@ -407,9 +415,8 @@ mod _ (it : Setup) (position : ℕ) where
           },
             record {
               are_due = rw (moves, none_left) (inl (refl, none_goes));
-              have_ended = λ life listed.
-                  let ended = caught.have_ended life (rw (oldest, same.tables.2) at listed) in
-                  rw (same.tables.0, same.tables.1) (grind_qf only (ended, is_home));
+              have_ended =
+                  still_ended _ _ _ _ same oldest caught.have_ended (grind_qf only is_home);
               is_fresh = λ from (earlier, between) which _.
                   let blocked = between position in
                   absurd (grind_qf only (earlier, blocked, which, kind, inside));
@@ -447,9 +454,8 @@ mod _ (it : Setup) (position : ℕ) where
           },
             record {
               are_due = rw (is_home, moves, none_left) (inl (refl, none_goes));
-              have_ended = λ life listed.
-                  let ended = caught.have_ended life (rw (oldest, same.tables.2) at listed) in
-                  rw (same.tables.0, same.tables.1) (grind_qf only (ended, is_home));
+              have_ended =
+                  still_ended _ _ _ _ same oldest caught.have_ended (grind_qf only is_home);
               is_fresh = λ _ _ _ never. absurd (cc only never);
               is_idle = λ _. (is_home, moves ∙ none_left);
               holds_alone = λ never. absurd (never refl);
@@ -468,9 +474,8 @@ mod _ (it : Setup) (position : ℕ) where
         → IsReady it (suc position) new (walking is_reached 0)
     still_ready _ _ (kind, is_home) ((same, oldest), moves) = record {
       are_due = rw moves (inl (refl, none_goes));
-      have_ended = λ life listed.
-          let ended = caught.have_ended life (rw (oldest, same.tables.2) at listed) in
-          rw (same.tables.0, same.tables.1) (grind_qf only (ended, is_home));
+      have_ended =
+          still_ended _ _ _ _ same oldest caught.have_ended (grind_qf only is_home);
       is_fresh = λ from (earlier, between) which _.
           let blocked = between position in
           absurd (grind_qf only (earlier, blocked, which, kind, inside));

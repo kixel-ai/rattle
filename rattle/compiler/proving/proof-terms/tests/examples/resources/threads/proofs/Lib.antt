@@ -21,7 +21,7 @@ on_any_thread _ = record {
 
 pub apply {𝓁} : (generics : (apply-subject {𝓁}).contract.Generics) → apply-needs {𝓁} generics
 apply _ = record {
-  change-requires = λ known. known.requires;
+  change-requires = λ known. known.requires known.args.flag.new;
   returns = λ known. known.change.ensures.value;
 }
 

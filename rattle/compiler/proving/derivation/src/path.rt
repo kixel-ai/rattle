@@ -368,7 +368,7 @@ impl Paths {
         let outer = self.route(whole);
         let inner = match (outer, source.meaning_of(whole)) {
             (Route::Exact(path), ProofView::Custom) => Route::Inside(path),
-            (_, ProofView::Modeled) => self.extend(outer, Projection::UnderInvariant),
+            (_, ProofView::Invariant | ProofView::Modeled) => self.extend(outer, Projection::UnderInvariant),
             _ => outer,
         };
         if source.variant_count(whole).unwrap_or(1) == 1 {

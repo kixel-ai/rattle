@@ -54,7 +54,7 @@ pub struct Words {
 }
 
 pub fn fresh(e: &mut Emitter, w: Width, len: u32) -> Words
-    requires { IsReady e.old × (1 ≤ len) × (len ≤ 1024) }
+    requires { IsReady e.old.as-it-is × (1 ≤ len) × (len ≤ 1024) }
     ensures {
         Added e.old e.new []
         × InWords e.new result
@@ -73,7 +73,7 @@ pub fn fresh(e: &mut Emitter, w: Width, len: u32) -> Words
 
 /// Joins the upper half of the words to the lower.
 fn halved(e: &mut Emitter, op: BinOp, a: Words) -> Words
-    requires { IsReady e.old × InWords e.old a × (2 ≤ a.len) }
+    requires { IsReady e.old.as-it-is × InWords e.old.as-it-is a × (2 ≤ a.len) }
     ensures {
         InWords e.new result
         × (result.of.w ≡ a.of.w)
@@ -92,7 +92,7 @@ fn halved(e: &mut Emitter, op: BinOp, a: Words) -> Words
 
 /// One word with the total of all.
 pub fn single(e: &mut Emitter, op: BinOp, a: Words) -> Words
-    requires { IsReady e.old × InWords e.old a }
+    requires { IsReady e.old.as-it-is × InWords e.old.as-it-is a }
     ensures {
         InWords e.new result
         × (result.of.w ≡ a.of.w)
@@ -110,7 +110,7 @@ pub fn single(e: &mut Emitter, op: BinOp, a: Words) -> Words
 /// The operation at the width `at` on each word of `a` and that word of `b`, as lanes of the width
 /// `to`.
 fn across(e: &mut Emitter, op: LaneOp, at: Width, to: Width, a: Words, b: Group) -> Words
-    requires { IsReady e.old × InWords e.old a × InWords e.old (first_of_ b a.len) }
+    requires { IsReady e.old.as-it-is × InWords e.old.as-it-is a × InWords e.old.as-it-is (first_of_ b a.len) }
     ensures {
         InWords e.new result
         × (result.of.w ≡ to)
@@ -127,7 +127,7 @@ fn across(e: &mut Emitter, op: LaneOp, at: Width, to: Width, a: Words, b: Group)
 
 /// Each lane of the width `at`, shifted.
 pub fn shifted(e: &mut Emitter, shift: VectorOp, at: Width, a: Words, by: u64) -> Words
-    requires { IsReady e.old × InWords e.old a }
+    requires { IsReady e.old.as-it-is × InWords e.old.as-it-is a }
     ensures {
         InWords e.new result
         × (result.len ≡ a.len)
@@ -144,7 +144,7 @@ pub fn shifted(e: &mut Emitter, shift: VectorOp, at: Width, a: Words, by: u64) -
 
 /// The lanes added two by two, at twice the width.
 fn pairs(e: &mut Emitter, a: Words) -> Words
-    requires { IsReady e.old × InWords e.old a × ¬ (a.of.w ≡ Width.W64) }
+    requires { IsReady e.old.as-it-is × InWords e.old.as-it-is a × ¬ (a.of.w ≡ Width.W64) }
     ensures {
         InWords e.new result
         × (result.of.w ≡ twiceAs a.of.w)
@@ -163,7 +163,7 @@ fn pairs(e: &mut Emitter, a: Words) -> Words
 /// Lanes of twice the width with the same sum. Four lanes' sum fits one, so the words may be
 /// halved.
 fn doubled(e: &mut Emitter, a: Words) -> Words
-    requires { IsReady e.old × InWords e.old a × ¬ (a.of.w ≡ Width.W64) }
+    requires { IsReady e.old.as-it-is × InWords e.old.as-it-is a × ¬ (a.of.w ≡ Width.W64) }
     ensures {
         InWords e.new result
         × (result.of.w ≡ twiceAs a.of.w)
@@ -180,7 +180,7 @@ fn doubled(e: &mut Emitter, a: Words) -> Words
 
 /// Lanes of the width `to` with the same sum.
 pub fn widened(e: &mut Emitter, a: Words, to: Width) -> Words
-    requires { IsReady e.old × InWords e.old a }
+    requires { IsReady e.old.as-it-is × InWords e.old.as-it-is a }
     ensures {
         InWords e.new result
         × (e.new.ok ≡ true → result.of.w ≡ to)
@@ -197,7 +197,7 @@ pub fn widened(e: &mut Emitter, a: Words, to: Width) -> Words
 
 /// Lanes of the width `to` whose sum is that of the group's lanes, which are at most `most`.
 pub fn added(e: &mut Emitter, a: Group, most: u64, to: Width) -> Words
-    requires { IsReady e.old × Held e.old a × (e.old.turns ≤ 64) }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a × (e.old.turns ≤ 64) }
     ensures {
         InWords e.new result
         × (e.new.ok ≡ true → result.of.w ≡ to)
@@ -220,7 +220,9 @@ pub fn added(e: &mut Emitter, a: Group, most: u64, to: Width) -> Words
 
 /// The sum's words with the part taken in.
 pub fn taken(e: &mut Emitter, sum: Group, op: BinOp, part: Words) -> Group
-    requires { IsReady e.old × InWords e.old (first_of_ sum (words_by op)) × InWords e.old part }
+    requires {
+        IsReady e.old.as-it-is × InWords e.old.as-it-is (first_of_ sum (words_by op)) × InWords e.old.as-it-is part
+    }
     ensures {
         InWords e.new (first_of_ result (words_by op))
         × (result.w ≡ sum.w)
@@ -252,7 +254,7 @@ pub fn taken(e: &mut Emitter, sum: Group, op: BinOp, part: Words) -> Group
 
 /// One word for all: the number as it is, or the register's low bits in each lane.
 pub fn unit(e: &mut Emitter, of: Operand, w: Width) -> Group
-    requires { IsReady e.old }
+    requires { IsReady e.old.as-it-is }
     ensures {
         Steady e.old e.new
         × Sound result
@@ -277,7 +279,7 @@ pub fn unit(e: &mut Emitter, of: Operand, w: Width) -> Group
 }
 
 fn spread(e: &mut Emitter, src: Reg, w: Width) -> Reg
-    requires { IsReady e.old }
+    requires { IsReady e.old.as-it-is }
     ensures {
         Steady e.old e.new
         × Gives (out_of e.old) (out_of e.new) (λ area ρ ρ'. ρ' result.id ≡ splat_of w (ρ src.id))
@@ -303,7 +305,7 @@ fn spread(e: &mut Emitter, src: Reg, w: Width) -> Reg
 /// The register in a general register: it may be of another class, which the lines of `spread`
 /// may not read.
 fn in_general(e: &mut Emitter, src: Reg) -> Reg
-    requires { IsReady e.old }
+    requires { IsReady e.old.as-it-is }
     ensures {
         Steady e.old e.new
         × Gives (out_of e.old) (out_of e.new) (λ area ρ ρ'. ρ' result.id ≡ ρ src.id)
@@ -316,7 +318,7 @@ fn in_general(e: &mut Emitter, src: Reg) -> Reg
 
 /// The last words of the group, as many as a sum takes.
 pub fn last(e: &mut Emitter, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures { LastWords e.old e.new a result }
 {
     let len = e.words(a.w);
@@ -339,7 +341,7 @@ pub fn last(e: &mut Emitter, a: Group) -> Group
 
 /// Moves the first `len` words of `from` to `to`.
 pub fn assign(e: &mut Emitter, to: Group, from: Group, len: u32)
-    requires { IsReady e.old × Sound to × Sound from × (len ≤ 1024) }
+    requires { IsReady e.old.as-it-is × Sound to × Sound from × (len ≤ 1024) }
     ensures { Added e.old e.new (up_to len (move_line to from)) × (regs_of e.new ≡ regs_of e.old) }
 {
     for q in 0..len {

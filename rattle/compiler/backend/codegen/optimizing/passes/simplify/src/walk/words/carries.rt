@@ -29,7 +29,7 @@ struct Two {
 
 /// Whether the word is known to be 0 or 1.
 fn is_bit(w: &Walk, x: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) x }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x }
     ensures { T result → IsBit (values_of w.now) x }
 {
     w.t.values.known_of(x).hi <= 1
@@ -37,7 +37,7 @@ fn is_bit(w: &Walk, x: Operand) -> bool
 
 /// The words of which the flag says that the first is below the second.
 fn below(w: &Walk, flag: Operand) -> Option<Two>
-    requires { WalkOk w.now × Live (out_of w.now) flag }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) flag }
     ensures { Below_ (out_of w.now) (values_of w.now) flag result }
 {
     match def(w.out, &w.t.values, flag) {
@@ -55,7 +55,7 @@ fn below(w: &Walk, flag: Operand) -> Option<Two>
 }
 
 fn made_by(w: &Walk, op: BinOp, x: Operand) -> Option<Two>
-    requires { WalkOk w.now × Live (out_of w.now) x }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x }
     ensures { MadeBy (out_of w.now) (values_of w.now) op x result }
 {
     match def(w.out, &w.t.values, x) {
@@ -72,7 +72,7 @@ fn made_by(w: &Walk, op: BinOp, x: Operand) -> Option<Two>
 
 /// The sum whose carry the flag is.
 fn carry_of(w: &Walk, flag: Operand) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) flag }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) flag }
     ensures { CarryOf (out_of w.now) (values_of w.now) flag result }
 {
     let test = below(w, flag)?;
@@ -86,7 +86,7 @@ fn carry_of(w: &Walk, flag: Operand) -> Option<Operand>
 
 /// A sum that wraps is below the greatest word, so one more does not wrap.
 fn adds_on(w: &Walk, first: Operand, second: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) first × Live (out_of w.now) second }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) first × Live (out_of w.now.as-it-is) second }
     ensures { T result → Apart_ (out_of w.now) (values_of w.now) first second }
 {
     let Some(t) = carry_of(w, first) else {
@@ -103,7 +103,7 @@ fn adds_on(w: &Walk, first: Operand, second: Operand) -> bool
 
 /// A word and a bit wrap to 0, which nothing is below.
 fn takes_sum(w: &Walk, first: Operand, second: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) first × Live (out_of w.now) second }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) first × Live (out_of w.now.as-it-is) second }
     ensures { T result → Apart_ (out_of w.now) (values_of w.now) first second }
 {
     let Some(u) = carry_of(w, first) else {
@@ -120,7 +120,7 @@ fn takes_sum(w: &Walk, first: Operand, second: Operand) -> bool
 
 /// A difference that wraps is not 0, so it is not below a bit.
 fn takes_on(w: &Walk, first: Operand, second: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) first × Live (out_of w.now) second }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) first × Live (out_of w.now.as-it-is) second }
     ensures { T result → Apart_ (out_of w.now) (values_of w.now) first second }
 {
     let Some(x) = below(w, first) else {
@@ -137,7 +137,7 @@ fn takes_on(w: &Walk, first: Operand, second: Operand) -> bool
 
 /// Whether `second` is the carry of the step after `first`, so the two are never both 1.
 fn follows(w: &Walk, first: Operand, second: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) first × Live (out_of w.now) second }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) first × Live (out_of w.now.as-it-is) second }
     ensures { T result → Apart_ (out_of w.now) (values_of w.now) first second }
 {
     adds_on(w, first, second) || takes_sum(w, first, second) || takes_on(w, first, second)
@@ -155,10 +155,10 @@ pub fn joined(
     b: Operand,
 ) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × Joins op
     }
     ensures { JoinedFlags w.old w.new dest op s a b result }
@@ -174,7 +174,7 @@ pub fn joined(
 
 /// The top bit of `0 - x - y` or of `0 - x`, for bits.
 pub fn sign_of(w: &mut Walk, dest: Dest, a: Operand) -> Option<Operand>
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a }
     ensures { SignIs w.old w.new dest a result }
 {
     let last = made_by(w, BinOp::Sub, a)?;

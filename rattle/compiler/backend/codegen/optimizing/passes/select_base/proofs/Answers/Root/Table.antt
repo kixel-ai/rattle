@@ -45,7 +45,7 @@ table-loop-k-preserved generics known =
           let inv = (simp same_0 at (bridge.beside known.element-cx-f-cases.value k-holds)).0 in
           let test : known.loop-k.k < known.args.cases.len = known.loop-k-test.is in
           let within =
-            within_of generics.S-Chip.chip _ known.args.cases known.args.on pre.0 pre.1 in
+            within_of generics.S-Chip.chip known.args.cx.old known.args.cases known.args.on pre.0 pre.1 in
           let x : Case =
             get_or (source known.loop-k.cx).cases (cases.first + known.loop-k.k) no_case in
           let h : Ready generics.S-Chip.chip (known).if-key-k.cx
@@ -57,7 +57,7 @@ table-loop-k-preserved generics known =
                   λ f. absurd (v11.refuse.ensures.value.2 f))
               | inr v11 ↦
                   rw v11.cx-is
-                    (inv.1, frame_here _, λ f. (refl, let said = v11.if-key-k.is in grind_qf))
+                    (inv.1, frame_here known.loop-k.cx, λ f. (refl, let said = v11.if-key-k.is in grind_qf))
             ] in
           let e =
             (simp same_0 at
@@ -93,7 +93,7 @@ table-use_gpr-index-requires-clause-ready_reg_read generics known =
     let k-holds = k-loop.holds in
     let pre = known.requires.ready_switch in
     let inv = k-holds in
-    let read = on_read generics.S-Chip.chip _ known.args.on known.args.cases pre.0 pre.1 in
+    let read = on_read generics.S-Chip.chip known.args.cx.old known.args.on known.args.cases pre.0 pre.1 in
     let held = list_on _ inv.2 read in
     (inv.1, held.below.0, held.reads known.args.on.id (first_key known.args.on.id []))
 

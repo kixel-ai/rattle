@@ -34,7 +34,7 @@ use support::word;
 
 /// Not of a number, whose division the other rules fold.
 pub fn is_below_twice(w: &Walk, a: Operand, d: u64) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → BelowTwice w.now a d }
 {
     !is_imm(a) && w.t.values.known_of(a).hi / 2 < d
@@ -42,7 +42,7 @@ pub fn is_below_twice(w: &Walk, a: Operand, d: u64) -> bool
 
 /// Whether the tests above show that `a` is below `by`.
 pub fn is_below(w: &Walk, s: Size, a: Operand, by: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a × Live (out_of w.now) by }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × Live (out_of w.now.as-it-is) by }
     ensures { T result → IsBelow w.now s a by }
 {
     let reaches = Test::Int {
@@ -60,7 +60,8 @@ pub fn is_below(w: &Walk, s: Size, a: Operand, by: Operand) -> bool
 /// A word below the divisor is its own remainder.
 pub fn itself(w: &mut Walk, dest: Dest, s: Size, a: Operand, by: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × IsBelow w.old s a by
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × IsBelow w.old.as-it-is s a by
     }
     ensures {
         Valued w.old w.new dest (Both_ a by) (inst_word (Inst.Div DivOp.Rem s no_reg a by)) result
@@ -72,11 +73,11 @@ pub fn itself(w: &mut Walk, dest: Dest, s: Size, a: Operand, by: Operand) -> Ope
 /// Takes the divisor off where the word is no less.
 pub fn remainder(w: &mut Walk, dest: Dest, a: Operand, d: u64) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
         × (d < 2 ^ 64)
-        × BelowTwice w.old a d
+        × BelowTwice w.old.as-it-is a d
     }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (λ ρ. low Size.S64 (operand ρ a) % d)) result
@@ -95,7 +96,8 @@ pub fn remainder(w: &mut Walk, dest: Dest, a: Operand, d: u64) -> Operand
 /// The flag of a test where the word is so small, and else a shift or a product.
 pub fn quotient(w: &mut Walk, dest: Dest, a: Operand, d: u64) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (0 < d) × (d < 2 ^ 64)
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (0 < d)
+        × (d < 2 ^ 64)
     }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (λ ρ. low Size.S64 (operand ρ a) / d)) result

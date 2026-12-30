@@ -98,7 +98,7 @@ impl Parts {
 /// no part of it goes back, as a lane of floats does. The block's end and later blocks are not
 /// searched.
 fn leaves(w: &Walk, dst: Reg) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let insts = w.f.blocks[w.block.id as usize].insts;
     let end = insts.first as usize + insts.len as usize;
@@ -131,7 +131,7 @@ fn leaves(w: &Walk, dst: Reg) -> bool
 /// Whether the load is to go to a general register. A word that a vector register holds stays
 /// there.
 pub fn is_wanted(w: &Walk, dst: Reg, width: Width, at: Addr) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let key = key_of(w.version.nth, Class::Float, width, at);
     match w.t.table.find(&w.analyses.dom, &key, w.block) {
@@ -142,7 +142,7 @@ pub fn is_wanted(w: &Walk, dst: Reg, width: Width, at: Addr) -> bool
 
 /// The move into `dst` is dead if the block's moves out of it were its only reads.
 pub fn load(w: &mut Walk, dst: Reg, width: Width, at: Addr) -> Reg
-    requires { WalkOk w.old × (dst.id < (out_of w.old).nregs) × AddrLive (out_of w.old) at }
+    requires { WalkOk w.old.as-it-is × (dst.id < (out_of w.old.as-it-is).nregs) × AddrLive (out_of w.old.as-it-is) at }
     ensures {
         Valued w.old w.new
           (Dest.Reg dst)

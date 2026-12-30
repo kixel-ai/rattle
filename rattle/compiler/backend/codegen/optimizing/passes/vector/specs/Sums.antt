@@ -10,7 +10,8 @@ from Rattle.machine.types use Size, Width
 from Rattle.mid.specs.Meaning use Regs, operand, test
 from Rattle.mid.types use BinOp, Cond, Inst, LaneOp, Operand, Reg-Type as Reg, Test-Type as Test
 from Rattle.simplify_theory.specs.Uses use All, of_test
-from Rattle.vector.specs.Groups use Added, Wrote, group_of, out_of, regs_of, top_lane, words_of
+from Rattle.vector.specs.Groups use
+    Added, Wrote, group_of, out_of, regs_of, settled, top_lane, words_of
 from Rattle.vector.specs.Lanes.Asked use Picking, is_order, pick_of
 from Rattle.vector.specs.Lanes.Totals use Within, first_of, move_line, total_of, unit_of, words_by
 from Rattle.vector.specs.Turns.Bounds use Most, Small
@@ -230,8 +231,7 @@ len_for b h nth = len_at (scene_of b) b.e h nth
 abbrev pub end_of : Body → Words → ℕ → ℕ
 end_of b h nth = end_at (scene_of b) b.e h nth
 
--- what stays true of the words from the moment they are named
-pub record SumsAt (σ : Scene) (e : Emitter) (tips : List Reg) (sums : List Row) (h : Words)
+pub record SumsAtOf (σ : Scene) (e : Emitter) (tips : List Reg) (sums : List Row) (h : Words)
     : Type 0 where
   pub few : σ.p.roles.nsums ≤ 8
   pub turns : e.turns ≤ 64
@@ -279,6 +279,10 @@ pub record SumsAt (σ : Scene) (e : Emitter) (tips : List Reg) (sums : List Row)
       e.ok ≡ true
       → (nth : ℕ) → nth < σ.p.roles.nsums
       → FoldsIn (sum_at σ nth).fold (whole_of h nth) (row_of h.lanes nth).w
+
+-- what stays true of the words from the moment they are named
+abbrev pub SumsAt : (σ : Scene) (e : Emitter) (tips : List Reg) (sums : List Row) (h : Words) → Type 0
+SumsAt σ e tips sums h = SumsAtOf σ (settled e) tips sums h
 
 abbrev pub SumsOk : Body → Words → Type 0
 SumsOk b h = SumsAt (scene_of b) b.e b.tips b.sums h

@@ -43,7 +43,7 @@ fn is_sum(op: LaneOp) -> bool
 /// To flip the top bit of a lane is to add that bit, so a flip goes into the word that a sum adds:
 /// `(x - a) ^ top` is `x - (a ^ top)`. It waits for the last walk, since `extremes` reads flips.
 fn flipped_sum(w: &mut Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.old × Live (out_of w.old) line.lhs × Live (out_of w.old) line.rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) line.lhs × Live (out_of w.old.as-it-is) line.rhs }
     ensures { Weighed w.old w.new line result }
 {
     if w.stage == Stage::Early || !lanes::same(line.op, XOR) {
@@ -81,11 +81,11 @@ struct Range {
 /// most.
 fn between(w: &Walk, lower: Line, upper: Line) -> Option<Range>
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) lower.lhs
-        × Live (out_of w.now) lower.rhs
-        × Live (out_of w.now) upper.lhs
-        × Live (out_of w.now) upper.rhs
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) lower.lhs
+        × Live (out_of w.now.as-it-is) lower.rhs
+        × Live (out_of w.now.as-it-is) upper.lhs
+        × Live (out_of w.now.as-it-is) upper.rhs
     }
     ensures { Bounded w.now lower upper result }
 {
@@ -107,7 +107,7 @@ fn between(w: &Walk, lower: Line, upper: Line) -> Option<Range>
 
 /// The range that an `And` of two tests asks for.
 fn range_of(w: &Walk, line: Line) -> Option<Range>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { RangeOf w.now line result }
 {
     if !lanes::same(line.op, AND) {
@@ -127,7 +127,7 @@ fn range_of(w: &Walk, line: Line) -> Option<Range>
 /// The word that the mate of the line tests, if it asks for the same range: the two words of a
 /// register change together. No answer needs to be right.
 fn mate_of(w: &Walk, dst: Reg, r: Range) -> Option<Operand>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let Some(other) = beside::mate(w, dst) else {
         return Some(r.x);
@@ -156,7 +156,7 @@ fn lane_top(w: Width) -> u64
 /// `(most - least + 1) ^ top`. Where `least` is the top bit the difference takes no line, and the
 /// rule saves none. It waits for the last walk, since `extremes` and `clamped` read tests.
 fn ranged(w: &mut Walk, dst: Reg, line: Line) -> Option<Line>
-    requires { WalkOk w.old × Live (out_of w.old) line.lhs × Live (out_of w.old) line.rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) line.lhs × Live (out_of w.old.as-it-is) line.rhs }
     ensures { Weighed w.old w.new line result }
 {
     if w.stage == Stage::Early {
@@ -187,7 +187,7 @@ fn ranged(w: &mut Walk, dst: Reg, line: Line) -> Option<Line>
 
 /// The line that stands for the given one by either rule.
 pub fn rewritten(w: &mut Walk, dst: Reg, line: Line) -> Option<Line>
-    requires { WalkOk w.old × Live (out_of w.old) line.lhs × Live (out_of w.old) line.rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) line.lhs × Live (out_of w.old.as-it-is) line.rhs }
     ensures { Weighed w.old w.new line result }
 {
     if let Some(other) = flipped_sum(w, line) {

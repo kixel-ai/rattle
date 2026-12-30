@@ -167,10 +167,10 @@ fn raises(out: &Func, v: &Values, wide: Narrow, n: Short) -> bool
 
 fn raised(w: &mut Walk, test: Test, cond: Cond, order: Operand, sign: Operand, n: Short) -> Test
     requires {
-        WalkOk w.old
-        × LiveTest (out_of w.old) test
+        WalkOk w.old.as-it-is
+        × LiveTest (out_of w.old.as-it-is) test
         × IsEquality cond
-        × Asks (out_of w.old) (values_of w.old) order sign n
+        × Asks (out_of w.old.as-it-is) (values_of w.old.as-it-is) order sign n
         × ((u : Width) × ((test ≡ Test.Int cond u order sign)
               ⊎ (test ≡ Test.Int cond u sign order)))
     }
@@ -200,7 +200,7 @@ fn raised(w: &mut Walk, test: Test, cond: Cond, order: Operand, sign: Operand, n
 
 /// It waits for the last walk, since lanes and ranges read the short form.
 pub fn of_overflow(w: &mut Walk, test: Test) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     let Test::Int { cond, lhs, rhs, .. } = test else {

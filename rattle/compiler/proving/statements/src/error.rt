@@ -73,7 +73,6 @@ pub enum Error {
     AtSearchLimit,
     Reached(Limit),
     NeedsModel,
-    LastValueTooEarly,
     SingleTuple,
     SignedParameter,
     VariableHidesGhost,
@@ -233,8 +232,6 @@ impl Error {
             Error::AtSearchLimit =>
                 "the bounds here lead back to themselves, or are too large or deep for `--search-depth`",
             Error::Reached(limit) => limit.message(),
-            Error::LastValueTooEarly =>
-                "this kind of clause can't read a parameter's `new`; its value at the call is `old`",
             Error::SingleTuple =>
                 "a clause here sees a tuple of one as its content, so its `.0` would be the content's",
             Error::SignedParameter => "a clause can't name an `isize` const parameter yet",

@@ -131,7 +131,7 @@ fn is_read_by_fields(ty: DataRef<'_>) -> bool {
         && ty.get().proof_view() != ProofView::Custom
         && ty.item().lang().is_none()
         && !ty.get().variants().is_empty()
-        && (!is_recursive(ty) || ty.get().proof_view() == ProofView::Modeled && !ty.get().is_enum())
+        && (!is_recursive(ty) || ty.get().proof_view().has_model_or_invariant() && !ty.get().is_enum())
         && !is_mutually_recursive(ty, &own_types_reached(ty))
 }
 

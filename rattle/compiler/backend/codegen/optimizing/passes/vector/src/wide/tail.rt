@@ -131,7 +131,7 @@ pub fn tail_labels(out: &mut Func, after: Label, has_tail: bool) -> (Label, Labe
 /// block and sets `done` so that the turn ends with the loop.
 fn open_tail(e: &mut Emitter, w: Wide, y: Try)
     requires {
-        IsReady e.old × (w.after.id < BLOCKS) × (w.tail.id < BLOCKS) × Begun (out_of e.old) w.after.id
+        IsReady e.old.as-it-is × (w.after.id < BLOCKS) × (w.tail.id < BLOCKS) × Begun (out_of e.old.as-it-is) w.after.id
     }
     ensures {
         Steady e.old e.new
@@ -149,7 +149,7 @@ fn open_tail(e: &mut Emitter, w: Wide, y: Try)
 /// Counts every turn, and starts the block after the turn.
 fn close_tail(e: &mut Emitter, w: Wide, y: Try)
     requires {
-        IsReady e.old × (w.tail.id < BLOCKS) × (w.join.id < BLOCKS) × Begun (out_of e.old) w.tail.id
+        IsReady e.old.as-it-is × (w.tail.id < BLOCKS) × (w.join.id < BLOCKS) × Begun (out_of e.old.as-it-is) w.tail.id
     }
     ensures {
         Steady e.old e.new
@@ -176,7 +176,7 @@ fn blank() -> [Option<Group>; ROWS]
 /// Writes the turn, if the loop ends with one. Where both ways meet, `w.trip.all` counts every
 /// turn.
 pub fn write(b: &mut Body, held: &Held, w: Wide, y: Try)
-    requires { TailStart b.old held.now w y }
+    requires { TailStart b.old.as-it-is held.now w y }
     ensures { Tailed b.old b.new held.now w y }
 {
     if !w.has_tail {

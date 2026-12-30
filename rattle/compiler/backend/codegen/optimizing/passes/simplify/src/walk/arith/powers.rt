@@ -35,7 +35,8 @@ pub fn is_beside(n: u64) -> bool
 /// A product by 1 more or 1 less than a power of two is a shift and a sum or a difference.
 pub fn beside(w: &mut Walk, dest: Dest, s: Size, a: Operand, n: u64) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (n < P s) × BesidePower n
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (n < P s)
+        × BesidePower n
     }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (On s BinOp.Mul a (Operand.Imm n))) result

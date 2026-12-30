@@ -9,8 +9,8 @@ from Rattle.flat.specs.Internal.Code.Lending use Plan, last_use, positions
 from Rattle.flat.specs.Internal.Code.Loans use
     FindsLastUse, FindsUntil, HoldsRoom, IsSpent, Releases
 from Rattle.flat.specs.Internal.Code.Reading use
-    AreHeld, Fits, IsAbout, IsHeld, IsReady, IsScope, Outlasts, Source, State, both, frame_in,
-    is_loop
+    AreHeld, Fits, IsAbout, IsAboutOf, IsHeld, IsReady, IsScope, Outlasts, Source, State, both,
+    frame_in, is_loop
 from Rattle.flat.specs.Internal.Existing use needed_by_scope
 from Rattle.flat.specs.Lemmas.Readers.Code.Living use live_alike, there_later
 from Rattle.flat.specs.Lemmas.Readers.Code.Rows use rows_are_few
@@ -109,7 +109,7 @@ finds_until _ _ _ _ _ finds noted outlasts = record {
 }
 
 pub outlasts_all : {source : Source} {now : State} (position : ℕ)
-    → IsAbout source now
+    → IsAboutOf source now
     → Outlasts source position (2 ^ 32 - 1)
 outlasts_all {source} position about = record {
   uses = omega only (last_is_inside (frame_in source) position, rows_are_few about);

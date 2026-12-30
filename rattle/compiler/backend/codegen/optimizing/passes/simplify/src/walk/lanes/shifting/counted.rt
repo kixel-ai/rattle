@@ -27,7 +27,7 @@ use mid_func::operand::{imm, reg, same};
 
 /// The general register that holds the word.
 fn in_general(w: &Walk, word: Operand) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     ensures { MovedFrom w.now word result }
 {
     let Operand::Reg { reg: held } = word else {
@@ -43,7 +43,7 @@ fn in_general(w: &Walk, word: Operand) -> Option<Operand>
 
 /// The number that stands whole in each lane of the word, by a product with `units`.
 fn whole_in_lanes(w: &Walk, width: Width, word: Operand) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     ensures { SpreadWhole w.now width word result }
 {
     let Inst::Bin {
@@ -67,7 +67,7 @@ fn whole_in_lanes(w: &Walk, width: Width, word: Operand) -> Option<Operand>
 
 /// Whether the line on the other word of the register, if there is one, has the same count.
 fn mate_counts(w: &Walk, dst: Reg, width: Width, count: Operand) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let Some(other) = beside::mate(w, dst) else {
         return true;
@@ -85,10 +85,10 @@ fn mate_counts(w: &Walk, dst: Reg, width: Width, count: Operand) -> bool
 /// takes ten instructions. No cut is needed: from 16 on both leave 0 or the sign.
 pub fn by_one_number(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) line.lhs
-        × Live (out_of w.old) line.rhs
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) line.lhs
+        × Live (out_of w.old.as-it-is) line.rhs
     }
     ensures { CountedIf w.old w.new dst line result }
 {
@@ -122,7 +122,7 @@ fn plain_shift(by: VectorOp) -> BinOp
 
 /// In each byte of a word, the bits that a shift by `count` leaves. `count` is below 8.
 fn mask_of(w: &mut Walk, each: BinOp, count: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) count }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) count }
     ensures {
         Valued w.old w.new Dest.Fresh
           (Holding count)
@@ -140,10 +140,10 @@ fn mask_of(w: &mut Walk, each: BinOp, count: Operand) -> Operand
 /// Bytes shift as lanes of 16 bits, and keep the bits that stayed in their own byte.
 pub fn of_bytes(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) line.lhs
-        × Live (out_of w.old) line.rhs
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) line.lhs
+        × Live (out_of w.old.as-it-is) line.rhs
     }
     ensures { CountedIf w.old w.new dst line result }
 {

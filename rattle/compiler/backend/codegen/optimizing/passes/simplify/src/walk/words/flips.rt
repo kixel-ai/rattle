@@ -65,7 +65,9 @@ pub fn flip_of(out: &Func, v: &Values, a: Operand) -> Flip
 
 /// Writes the flip: just the value for a mask of no bits, and a complement for a mask of all.
 fn emit(w: &mut Walk, dest: Dest, s: Size, a: Operand, mask: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (mask < P s) }
+    requires {
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (mask < P s)
+    }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (On s BinOp.Xor a (Operand.Imm mask))) result
     }
@@ -123,7 +125,9 @@ fn masked_flip(out: &Func, v: &Values, s: Size, a: Operand, mask: u64) -> Option
 /// The value of `a` at size `s` with the bits of `mask` flipped. A flip that made `a`, or that `a`
 /// extends, joins this one.
 fn flipped_at(w: &mut Walk, dest: Dest, s: Size, a: Operand, mask: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (mask < P s) }
+    requires {
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (mask < P s)
+    }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (On s BinOp.Xor a (Operand.Imm mask))) result
     }
@@ -193,7 +197,9 @@ fn asks_choice(out: &Func, v: &Values, test: Test) -> bool
 
 /// The value of `a ^ mask`, which for a flag and 1 is the flag of the opposite test.
 pub fn xor(w: &mut Walk, dest: Dest, s: Size, a: Operand, mask: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (mask < P s) }
+    requires {
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (mask < P s)
+    }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (On s BinOp.Xor a (Operand.Imm mask))) result
     }
@@ -210,7 +216,9 @@ pub fn xor(w: &mut Walk, dest: Dest, s: Size, a: Operand, mask: u64) -> Operand
 
 /// The value of `a` at `size` with the bits of `mask` flipped.
 pub fn flipped(w: &mut Walk, dest: Dest, size: Size, a: Operand, mask: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (mask < P size) }
+    requires {
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (mask < P size)
+    }
     ensures {
         Valued w.old w.new dest
           (Holding a)

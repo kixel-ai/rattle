@@ -91,7 +91,7 @@ pub fn packed_width(set: &LaneSet, w: Width, low: u64, high: u64, need: Width) -
 
 /// Lanes from `low` to `high`, as signed numbers, packed as far as `to`.
 pub fn packed(e: &mut Emitter, a: Group, low: i64, high: i64, to: Width) -> Group
-    requires { IsReady e.old × Owned e.old a }
+    requires { IsReady e.old.as-it-is × Owned e.old.as-it-is a }
     ensures {
         Owned e.new result
         × Narrower result.w a.w

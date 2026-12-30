@@ -5,7 +5,7 @@
 
 use crate::data::held::{bind_described, described_in};
 use crate::data::rings::{InBlock, plain_name};
-use crate::data::{Data, Meaning, is_among, is_phantom, member_over_types, model_member, types_held};
+use crate::data::{Data, Meaning, is_among, is_phantom, member_over_types, model_member, text_of, types_held};
 use crate::names::{Library, Named, apply_all, list, logic, name_of};
 use crate::scope::{Shape, Value};
 use crate::stating::Stated;
@@ -70,6 +70,95 @@ impl<'w, 'a> Data<'w, 'a> {
         }
         self.define_ring(stated)?;
         self.define_invariant(stated)
+    }
+
+    /// `X-before.each ..`, with an `each` for each type parameter, is what a clause about the moment before a call
+    /// sees of it. See `drafts::before_call`.
+    pub(crate) fn define_before(&mut self, stated: &mut Stated) -> Result<(), Error> {
+        let (Meaning::Owns(description) | Meaning::Model(description)) = self.meaning else {
+            return Ok(());
+        };
+        if !self.definition.shows_before() {
+            return Ok(());
+        }
+
+        let (value, view) = (text_of(description, "Value")?, text_of(description, "before")?);
+        let ty = drafts::pre_state("Showing").apply(description.snippet_over_types(value));
+        let body = drafts::pre_state("showing")
+            .apply(description.snippet_over_types(value))
+            .apply(description.snippet_over_types(view));
+        let parameters = self.written.item.generics().parameters();
+        let mut mentioned = Vec::new();
+        for parameter in parameters {
+            mentioned.push(match parameter {
+                types::Parameter::Type(name) =>
+                    drafts::may_name(value.as_str(), name.as_str())
+                        || drafts::may_name(view.as_str(), name.as_str()),
+                _ => false,
+            });
+        }
+        let (ty, body) = self.over_types(ty, body, &mentioned);
+        self.written
+            .define(stated, Library::Contracts, "before", Named::new(), ty, body);
+        Ok(())
+    }
+
+    /// `X-unchanged` is likewise all that another crate's clause sees of a struct with a private field.
+    /// See `drafts::before_call`.
+    pub(crate) fn define_unchanged(&mut self, stated: &mut Stated) -> Result<(), Error> {
+        let Some(same) = drafts::unchanged(self.ty) else {
+            return Ok(());
+        };
+
+        let ty = drafts::pre_state("Showing").apply(self.value_by_name());
+        let body = drafts::pre_state("showing")
+            .apply(self.value_by_name())
+            .apply(same);
+        let mut mentioned = Vec::new();
+        for index in 0..self.written.item.generics().parameters().len() {
+            mentioned.push(!is_phantom(self.ty, index));
+        }
+        let (ty, body) = self.over_types(ty, body, &mentioned);
+        self.written
+            .define(stated, Library::Contracts, "unchanged", Named::new(), ty, body);
+        Ok(())
+    }
+
+    /// Its values, where each type parameter is the variable of that name, and `⊤` if it is a phantom.
+    fn value_by_name(&self) -> Term {
+        let mut value = Library::Contracts.cite(self.written.item.path(), "Value");
+        for (index, parameter) in self.written.item.generics().parameters().iter().enumerate() {
+            if let types::Parameter::Type(name) = parameter {
+                value = value.apply(if is_phantom(self.ty, index) {
+                    logic("⊤")
+                } else {
+                    Term::Variable(name.clone())
+                });
+            }
+        }
+        value
+    }
+
+    /// A `Showing` for each type parameter. antt can find only those that the value's type mentions.
+    fn over_types(&self, mut ty: Term, mut body: Term, mentioned: &[bool]) -> (Term, Term) {
+        let parameters = self.written.item.generics().parameters();
+        for (index, parameter) in parameters.iter().enumerate().rev() {
+            let types::Parameter::Type(name) = parameter else {
+                continue;
+            };
+            (ty, body) = if mentioned.get(index) == Some(&true) {
+                (
+                    drafts::pre_state("ForEach").apply(Term::lambda(name.as_str(), ty)),
+                    drafts::pre_state("for_each").apply(Term::lambda(name.as_str(), body)),
+                )
+            } else {
+                (
+                    drafts::pre_state("ForAny").apply(ty),
+                    drafts::pre_state("for_any").apply(body),
+                )
+            };
+        }
+        (ty, body)
     }
 
     /// This many variables, with `⊤` for each that is a phantom parameter.

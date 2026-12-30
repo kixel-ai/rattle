@@ -37,7 +37,7 @@ pub struct Around {
 /// unless a line reads one alone. A shift here is such a line, and a later load of the vector would
 /// wait for two stores.
 fn has_mate(w: &Walk, word: Operand) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let Operand::Reg { reg: held } = word else {
         return false;
@@ -53,7 +53,7 @@ fn has_mate(w: &Walk, word: Operand) -> bool
 /// Whether a block above, as deep in loops, loaded the word. A load here would keep the branch
 /// between them from being flattened.
 fn is_from_above(w: &Walk, word: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
 {
     let Operand::Reg { reg: held } = word else {
         return false;
@@ -71,7 +71,7 @@ fn in_frame(at: Addr) -> bool {
 }
 
 fn around_at(w: &Walk, width: Width, at: Addr, wide: Width, by: u32) -> Option<Around>
-    requires { WalkOk w.now × (by + bytes (width_of width) ≤ bytes (width_of wide)) }
+    requires { WalkOk w.now.as-it-is × (by + bytes (width_of width) ≤ bytes (width_of wide)) }
     ensures { AroundIs w.now width at result }
 {
     let Step::To { addr } = offset_addr(at.base, at.index, at.disp, word::neg(by as u64)) else {
@@ -86,7 +86,7 @@ fn around_at(w: &Walk, width: Width, at: Addr, wide: Width, by: u32) -> Option<A
 }
 
 fn around_in(w: &Walk, width: Width, at: Addr, wide: Width) -> Option<Around>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
     ensures { AroundIs w.now width at result }
 {
     let len = word::bytes(width);
@@ -105,7 +105,7 @@ fn around_in(w: &Walk, width: Width, at: Addr, wide: Width) -> Option<Around>
 /// The narrowest such word, unless a row holds the load itself. An earlier walk leaves most loads
 /// for the steps that look for loops.
 pub fn find(w: &Walk, width: Width, at: Addr) -> Option<Around>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
     ensures { AroundIs w.now width at result }
 {
     let key = key_of(w.version.nth, Class::Int, width, at);
@@ -123,7 +123,7 @@ pub fn find(w: &Walk, width: Width, at: Addr) -> Option<Around>
 
 /// Whether the bytes lie in a word that an `Or` put together, so that a part may be at hand.
 pub fn is_packed(w: &Walk, width: Width, at: Addr) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let Some(around) = find(w, width, at) else {
         return false;
@@ -135,7 +135,7 @@ pub fn is_packed(w: &Walk, width: Width, at: Addr) -> bool
 }
 
 pub fn take(w: &mut Walk, width: Width, at: Addr, a: Around) -> Operand
-    requires { WalkOk w.old × Surrounds w.old width at a.word a.by }
+    requires { WalkOk w.old.as-it-is × Surrounds w.old.as-it-is width at a.word a.by }
     ensures {
         Valued w.old w.new Dest.Fresh
           (AddrPremise at)
@@ -153,7 +153,7 @@ pub fn take(w: &mut Walk, width: Width, at: Addr, a: Around) -> Operand
 /// A store to the low half of a word of the frame ends the word's row, so the high half first gets
 /// a row of its own. Its line is dead code where no load follows.
 pub fn keep_high_half(w: &mut Walk, width: Width, at: Addr)
-    requires { WalkOk w.old }
+    requires { WalkOk w.old.as-it-is }
     ensures { Aside w.old w.new }
 {
     if w.stage != Stage::Last || width != Width::W32 {

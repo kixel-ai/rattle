@@ -21,7 +21,7 @@ from Rattle.select_base.specs.Lemmas.BlockRows.Top use step_of
 from Rattle.select_base.specs.Lemmas.BlockRows.Unliving use Ready-Unlive, Unlive-all, Unlive-next
 from Rattle.select_base.specs.Lemmas.Places.Dying use dies_ok
 from Rattle.select_base.specs.Lemmas.Places.Listing use Unlive-none, Unlive-step
-from Rattle.select_base.specs.Views use Ready, block_of, out, source, tables, written_of
+from Rattle.select_base.specs.Views use Ready, ReadyOf, block_of, out, source, tables, written_of
 from Rattle.select_base.types use cx-Cx as Cx, cx-Tables as Tables
 from RattleLemmas.Proofs.Rules use bounds, elements
 from RattleLemmas.Tests use Passes, is_one_of
@@ -35,7 +35,7 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 abbrev ready_cx :
     (generics : contracts.live-is_needed-Generics)
     {c : Cx (Unit {0}) generics.S-Op.Value generics.S-Cond.Value}
-    → Ready generics.S-Chip.chip c
+    → ReadyOf generics.S-Chip.chip c
     → Cx (Unit {0}) generics.S-Op.Value generics.S-Cond.Value
 ready_cx generics {c} r = c
 
@@ -69,7 +69,7 @@ live-is_needed-is_live-requires generics known =
     let up = known.loop-k-test.is in
     let below = Fills-Below _ _ F.nregs fill ok.2 known.loop-k.k up in
     bridge.but known.element-cx-f-insts.value
-      (simp (same_0, same_1) (dies_ok generics.S-Chip.chip _ _ inv.2 below, refl))
+      (simp (same_0, same_1) (dies_ok generics.S-Chip.chip (ready_cx generics inv.2) _ inv.2 below, refl))
 
 pub live-is_needed-returns-then-is_live : goal.live-is_needed-returns-then-is_live-goal
 live-is_needed-returns-then-is_live generics known =

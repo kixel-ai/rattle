@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 from native.List use drop, length, take
-from std.List use List, [], ◌++◌, ◌∷◌
+from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
 from std.Path use ◌≡◌
@@ -82,6 +82,10 @@ pub record Piece (T : Type 0) : Type 0 where
 mod _ {T : Type 0} where
   abbrev pub Holds : Piece T → Span → Type 0
   Holds piece span = piece.start ≤ span.0 × span.1 ≤ piece.start + length piece.old
+
+  -- The pieces as they are, with nothing of how they end.
+  abbrev pub as_they_are : List (Piece T) → List (Piece T)
+  as_they_are = map λ piece. record piece { new = piece.old }
 
   abbrev pub IsFree : List (Piece T) → Span → Type 0
   IsFree [] _ = ⊥

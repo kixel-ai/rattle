@@ -269,10 +269,10 @@ fn in_any_order(out: &Func, v: &Values, tests: Either, a: Operand, b: Operand) -
 /// select.
 pub fn shorter(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Choice>
     requires {
-        WalkOk w.now
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { PicksAs w.now test yes no result }
 {

@@ -44,9 +44,9 @@ fn passes_zero(op: BinOp) -> bool
 /// The part of the sum's row `added` counts only where the test holds, or where it fails.
 fn add_guarded(b: &mut Body, held: &Held, nth: usize, test: Test, added: usize, holds: bool)
     requires {
-        Set b.old
-        × SumsOk b.old held.now
-        × (nth < nsums_of b.old)
+        Set b.old.as-it-is
+        × SumsOk b.old.as-it-is held.now
+        × (nth < nsums_of b.old.as-it-is)
         × (added < len_of b.old.f.now b.old.t.now)
     }
     ensures { Moved b.old b.new held.now nth × TookIf b.old b.new held.now nth test added holds }
@@ -78,7 +78,7 @@ fn add_guarded(b: &mut Body, held: &Held, nth: usize, test: Test, added: usize, 
 
 /// The part in each turn whose test comes out as `holds`, and else 0.
 fn only_where(b: &mut Body, test: Test, holds: bool, part: Operand, w: Width) -> Group
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures {
         Owned b.new.e result
         × Pure b.old b.new (λ σ μ ρ ρ'.
@@ -107,7 +107,7 @@ pub fn is_order(cond: Cond) -> bool
 }
 
 pub fn pick(b: &mut Body, order: Cond, first: bool, x: Group, y: Group) -> Group
-    requires { Set b.old × Owned b.old.e x × Shaped b.old.e y x.w }
+    requires { Set b.old.as-it-is × Owned b.old.e.as-it-is x × Shaped b.old.e.as-it-is y x.w }
     ensures {
         Shaped b.new.e result x.w
         × Keeps b.old b.new
@@ -130,7 +130,7 @@ pub fn pick(b: &mut Body, order: Cond, first: bool, x: Group, y: Group) -> Group
 
 /// The row that a guarded choice picks or passes over.
 fn guarded_row(b: &Body, a: Operand) -> Option<usize>
-    requires { Set b.now }
+    requires { Set b.now.as-it-is }
     ensures { (row : ℕ) → result ≡ Option.some row → Writes b.now row a }
 {
     let Operand::Reg { reg: of } = b.t.origin(b.f, a) else {
@@ -161,7 +161,7 @@ fn is_pick(test: Test, yes: Operand, no: Operand, order: Cond, first: bool, w: W
 
 /// Whether the part is a register that the lanes hold.
 fn fits_lanes(b: &Body, part: Operand, w: Width) -> bool
-    requires { Set b.now }
+    requires { Set b.now.as-it-is }
     ensures { result ≡ true → FitsLanes b.now part w }
 {
     match part {
@@ -179,7 +179,7 @@ fn add_picked(
     no: Operand,
     part: Operand,
 )
-    requires { Set b.old × SumsOk b.old held.now × (nth < nsums_of b.old) }
+    requires { Set b.old.as-it-is × SumsOk b.old.as-it-is held.now × (nth < nsums_of b.old.as-it-is) }
     ensures { Moved b.old b.new held.now nth × TookPick b.old b.new held.now nth test yes no part }
 {
     let Fold::Picks { order, first } = b.p.roles.sums[nth].fold else {
@@ -205,10 +205,10 @@ pub fn choose(
     no: Operand,
 )
     requires {
-        Set b.old
-        × SumsOk b.old held.now
+        Set b.old.as-it-is
+        × SumsOk b.old.as-it-is held.now
         × (row < len_of b.old.f.now b.old.t.now)
-        × (nth < nsums_of b.old)
+        × (nth < nsums_of b.old.as-it-is)
     }
     ensures { Moved b.old b.new held.now nth × Chose b.old b.new held.now row nth test yes no }
 {
@@ -222,12 +222,12 @@ pub fn choose(
 /// The words of a sum by `Latest` take the last turns of `src`, which is its tip.
 pub fn replace(b: &mut Body, held: &Held, row: usize, nth: usize, src: Operand)
     requires {
-        Set b.old
-        × SumsOk b.old held.now
-        × (nth < nsums_of b.old)
+        Set b.old.as-it-is
+        × SumsOk b.old.as-it-is held.now
+        × (nth < nsums_of b.old.as-it-is)
         × (row < len_of b.old.f.now b.old.t.now)
         × ((d : Reg) × (row_at b.old.f.now b.old.t.now row ≡ Inst.Move d src))
-        × ((sum_at (scene_of b.old) nth).fold ≡ Fold.Latest)
+        × ((sum_at (scene_of b.old.as-it-is) nth).fold ≡ Fold.Latest)
     }
     ensures { Counts b.old b.new held.now }
 {

@@ -414,11 +414,18 @@ fn ending_of<'a>(
 
     if let Some(spec) = clauses.method_rule() {
         let result = generics.values.written_type(clauses.result_type, &at)?;
-        let types = vec![
+        let mut types = vec![
             word("values_of").apply(list(parameters)),
             Term::project(result, "Value"),
         ];
-        let rule = triples::rule_in(&clauses, spec, call(word("rule_over"), types))?;
+        let rule_over = match drafts::views(&clauses.parameter_types) {
+            Some(views) => {
+                types.push(views);
+                "rule_over_seen"
+            }
+            None => "rule_over",
+        };
+        let rule = triples::rule_in(&clauses, spec, call(word(rule_over), types))?;
         return Ok(Term::project(rule, kind));
     }
 

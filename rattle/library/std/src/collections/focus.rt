@@ -48,6 +48,8 @@ unsafe impl<'a, T, K, V> Owns for Focus<'a, T, K, V> {
     ghost Value = { specs.focus.Focus T K V };
     ghost decode = { specs.focus.decode T-decode K-decode V-decode };
     ghost reads_ends = { true };
+    /// This shows all of it, since an entry's invariants say how two borrows end. No public clause sees one.
+    ghost before = { λ it. it };
     ghost definition = { specs.focus.definition Self-mir T-name K-name V-name lifetime-a };
 }
 

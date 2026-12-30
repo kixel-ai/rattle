@@ -30,10 +30,10 @@ pub fn emit(
     k: Known,
 ) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × Ordered (k_of k)
     }
     ensures { DivEmitted w.old w.new dest op s a b k result }
@@ -60,12 +60,12 @@ pub fn by_number(
     k: Known,
 ) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × Ordered (k_of k)
-        × DivKnown w.old op s a b k
+        × DivKnown w.old.as-it-is op s a b k
     }
     ensures { Valued w.old w.new dest (Both_ a b) (inst_word (Inst.Div op s no_reg a b)) result }
 {
@@ -95,12 +95,12 @@ pub fn numbered(
     k: Known,
 ) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × Ordered (k_of k)
-        × DivKnown w.old op s a b k
+        × DivKnown w.old.as-it-is op s a b k
     }
     ensures { Valued w.old w.new dest (Both_ a b) (inst_word (Inst.Div op s no_reg a b)) result }
 {

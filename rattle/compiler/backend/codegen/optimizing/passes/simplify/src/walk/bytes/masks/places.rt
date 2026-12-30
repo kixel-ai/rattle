@@ -24,7 +24,7 @@ use support::word;
 
 /// The lowest byte of the word that was spread over the lanes.
 fn unspread(w: &Walk, byte: Byte) -> Byte
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { SameAs w.now byte result }
 {
     match def(w.out, &w.t.values, byte.word) {
@@ -40,7 +40,7 @@ fn unspread(w: &Walk, byte: Byte) -> Byte
 
 /// The same byte before a move to a register of the class.
 pub fn unmoved(w: &Walk, byte: Byte, to: Class) -> Byte
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { SameAs w.now byte result }
 {
     let Operand::Reg { reg: held } = byte.word else {
@@ -53,7 +53,7 @@ pub fn unmoved(w: &Walk, byte: Byte, to: Class) -> Byte
 }
 
 pub fn source(w: &Walk, byte: Byte) -> Byte
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { SameAs w.now byte result }
 {
     let word = unmoved(w, unspread(w, byte), Class::Float);
@@ -62,7 +62,7 @@ pub fn source(w: &Walk, byte: Byte) -> Byte
 
 /// The number that the byte holds, if it is known.
 pub fn number(w: &Walk, byte: Byte) -> Option<u64>
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { NumberIs w.now byte result }
 {
     let k = w.t.values.known_of(byte.word);
@@ -75,7 +75,7 @@ pub fn number(w: &Walk, byte: Byte) -> Option<u64>
 
 /// Whether memory holds the byte's word at `addr`, as far as `width` goes and the byte with it.
 fn is_held(w: &Walk, byte: Byte, width: Width, addr: Addr) -> bool
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { T result → HeldAt w.now byte width addr }
 {
     let Operand::Reg { reg: held } = byte.word else {
@@ -89,7 +89,7 @@ fn is_held(w: &Walk, byte: Byte, width: Width, addr: Addr) -> bool
 
 /// The address of the load that gave the byte's word, if memory still holds that word there.
 pub fn loaded_from(w: &Walk, byte: Byte) -> Option<Addr>
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { LoadedFrom w.now byte result }
 {
     let Inst::Load { w: width, addr, .. } = def(w.out, &w.t.values, byte.word) else {
@@ -104,7 +104,7 @@ pub fn loaded_from(w: &Walk, byte: Byte) -> Option<Addr>
 
 /// Whether memory holds the byte `past` bytes above `start`.
 pub fn lies_at(w: &Walk, byte: Byte, start: Addr, past: u32) -> bool
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { T result → LiesAt w.now byte start past }
 {
     let Some(addr) = loaded_from(w, byte) else {
@@ -118,7 +118,7 @@ pub fn lies_at(w: &Walk, byte: Byte, start: Addr, past: u32) -> bool
 
 /// Where the word of `lane` would begin, if that byte is the loaded one. `lies_at` decides.
 fn start_for(w: &Walk, loaded: Byte, lane: Byte) -> Option<Addr>
-    requires { WalkOk w.now × Standing (out_of w.now) loaded × Standing (out_of w.now) lane }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) loaded × Standing (out_of w.now.as-it-is) lane }
 {
     let addr = loaded_from(w, loaded)?;
     let disp = addr
@@ -130,7 +130,7 @@ fn start_for(w: &Walk, loaded: Byte, lane: Byte) -> Option<Addr>
 
 /// Whether `loaded` lies where memory holds `lane`.
 fn share_place(w: &Walk, loaded: Byte, lane: Byte) -> bool
-    requires { WalkOk w.now × Standing (out_of w.now) loaded × Standing (out_of w.now) lane }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) loaded × Standing (out_of w.now.as-it-is) lane }
     ensures { T result → SameByte w.now loaded lane }
 {
     let Some(start) = start_for(w, loaded, lane) else {
@@ -147,7 +147,7 @@ fn share_place(w: &Walk, loaded: Byte, lane: Byte) -> bool
 
 /// Whether the two bytes come from one place.
 fn same_source(w: &Walk, read: Byte, lane: Byte) -> bool
-    requires { WalkOk w.now × Standing (out_of w.now) read × Standing (out_of w.now) lane }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) read × Standing (out_of w.now.as-it-is) lane }
     ensures { T result → SameByte w.now read lane }
 {
     let x = source(w, read);
@@ -187,7 +187,7 @@ fn is_bytewise(op: BinOp) -> bool
 
 /// The operation that gave the byte.
 pub fn step_of(w: &Walk, byte: Byte) -> Option<Step>
-    requires { WalkOk w.now × Standing (out_of w.now) byte }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) byte }
     ensures { StepOf w.now byte result }
 {
     match def(w.out, &w.t.values, byte.word) {
@@ -219,7 +219,7 @@ pub fn step_of(w: &Walk, byte: Byte) -> Option<Step>
 
 /// Whether the byte that a test read and the lane hold one number.
 pub fn same_byte(w: &Walk, read: Byte, lane: Byte) -> bool
-    requires { WalkOk w.now × Standing (out_of w.now) read × Standing (out_of w.now) lane }
+    requires { WalkOk w.now.as-it-is × Standing (out_of w.now.as-it-is) read × Standing (out_of w.now.as-it-is) lane }
     ensures { T result → SameByte w.now read lane }
 {
     if same_source(w, read, lane) {

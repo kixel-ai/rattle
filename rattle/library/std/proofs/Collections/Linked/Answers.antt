@@ -11,7 +11,7 @@ from Rattle.core.specs.Lemmas.Unsafe.Elements use at_back, at_front
 use Rattle.std.crate.needs {𝓁} as needs
 from Rattle.std.crate.proofs.Collections.Deque.Stretches {𝓁} use popped_last
 from Rattle.std.crate.proofs.Collections.Linked.Nodes use
-    lends_first, lends_last, links_stay, on_nodes, same_lists, tied, value_changes
+    lends_first, lends_last, length_olds, links_stay, on_nodes, same_lists, tied, value_changes
 from Rattle.std.specs.Collections.Linked use entry
 from native.List use length, length-eq-zero_iff, lengths
 from std.List use [], append-nil, append_assoc, ◌++◌, ◌∷◌
@@ -155,7 +155,7 @@ collections-linked_list-iter-impl-Iterator-for-IterMut-a-T-next-returns _ known 
 pub collections-linked_list-iter-impl-DoubleEndedIterator-for-IterMut-a-T-next_back-returns :
     needs.collections-linked_list-iter-impl-DoubleEndedIterator-for-IterMut-a-T-next_back-returns-goal
 collections-linked_list-iter-impl-DoubleEndedIterator-for-IterMut-a-T-next_back-returns _ known =
-    let (old, new) = lends_last known.fields_of-self.nodes _ _ grind known.take-links.ensures.node in
+    let (old, new) = lends_last known.fields_of-self.nodes _ _ (grind (length_olds known.fields_of-self.nodes)) known.take-links.ensures.node in
     let was = known.fields_of-self.is in
     let rest = known.take-links.ensures.rest in
     record {

@@ -9,7 +9,8 @@ from Rattle.flat.specs.Internal.Code.Control use
     ReadsStructure
 from Rattle.flat.specs.Internal.Code.Entries use GoesOn, HoldsExisting, IsBetween
 from Rattle.flat.specs.Internal.Code.Handle use tables_in
-from Rattle.flat.specs.Internal.Code.Reading use Fact, IsAbout, Source, State, both, frame_in
+from Rattle.flat.specs.Internal.Code.Reading use
+    Fact, IsAbout, Source, State, as_before, both, frame_in
 from Rattle.flat.specs.Internal.Code.Sized use
     AreAimed, CanRunAt, HasLanded, MakesFor, MakesForEnd, PassesArms, PassesBody, PassesOne,
     SameSizes, TablesFit, row_total, rows_of
@@ -35,7 +36,7 @@ from std.Path use ◌≡◌
 
 -- ## Before
 
-pub record CanEnter (now : State) (from : ℕ) : Type 0 where
+pub record CanEnterOf (now : State) (from : ℕ) : Type 0 where
   pub exist : HoldsExisting now.r
   pub between : IsBetween now.r
   pub inside :
@@ -45,6 +46,10 @@ pub record CanEnter (now : State) (from : ℕ) : Type 0 where
   pub made :
       now.r.l.is_supported ≡ true
       → HasLanded now.r now.s × (now.r.l.b.is_reached ≡ true → CanRunAt now.r now.s from)
+
+-- It doesn't depend on a last value.
+abbrev pub CanEnter : (now : State) (from : ℕ) → Type 0
+CanEnter now from = CanEnterOf (as_before now) from
 
 -- No statement from `here` on can run in this body.
 abbrev pub IsOver : State → (here : ℕ) → Type 1
@@ -58,7 +63,7 @@ IsOver now here =
                 && not (closes (at (frame_in source) here).op)))
           × (here < row_total now.r → closes (op_at (rows_of now.r now.s) here) ≡ true))
 
-pub record CanBegin (now : State) (position : ℕ) : Type 0 where
+pub record CanBeginOf (now : State) (position : ℕ) : Type 0 where
   pub exist : HoldsExisting now.r
   pub between : IsBetween now.r
   pub inside :
@@ -67,8 +72,12 @@ pub record CanBegin (now : State) (position : ℕ) : Type 0 where
       × AreAimed (rows_of now.r now.s) now.r position
   pub made : HasLanded now.r now.s × CanRunAt now.r now.s position
 
+-- It doesn't depend on a last value.
+abbrev pub CanBegin : (now : State) (position : ℕ) → Type 0
+CanBegin now position = CanBeginOf (as_before now) position
+
 -- The first of these arms of the switch at `start` begins at `case`.
-pub record CanChoose (now : State) (start case : ℕ) (arms : Arms) : Type 0 where
+pub record CanChooseOf (now : State) (start case : ℕ) (arms : Arms) : Type 0 where
   pub exist :
       HoldsExisting now.r × DatumExists now.r.l arms.tested × LabelExists now.r.l.b arms.done
   pub between : IsBetween now.r
@@ -86,6 +95,10 @@ pub record CanChoose (now : State) (start case : ℕ) (arms : Arms) : Type 0 whe
         × HasBodies (rows_of now.r now.s) start arms.left (case + 1)
         × IsCaseOf (rows_of now.r now.s) start case
   pub made : now.r.l.is_supported ≡ true → HasLanded now.r now.s × CanRunAt now.r now.s start
+
+-- It doesn't depend on a last value.
+abbrev pub CanChoose : (now : State) (start case : ℕ) (arms : Arms) → Type 0
+CanChoose now start case arms = CanChooseOf (as_before now) start case arms
 
 pub record CanLand (r : Reader) (start done : ℕ) : Type 0 where
   pub exist : HoldsExisting r × LabelExists r.l.b done
@@ -172,20 +185,24 @@ pub record ChoosesAndLands (old : State) (start case : ℕ) (arms : Arms) (last 
   pub lands : Lands inner end last next start arms.done
 
 -- The statement at `start` can go on after a body that ends at `end`.
-abbrev pub Resumes : Scope → (start : ℕ) → State → (end : ℕ) → Type 0
-Resumes (Scope.Storage _) _ _ end = end ≤ 2 ^ 31
-Resumes (Scope.Loop top) _ now end =
+abbrev pub ResumesOf : Scope → (start : ℕ) → State → (end : ℕ) → Type 0
+ResumesOf (Scope.Storage _) _ _ end = end ≤ 2 ^ 31
+ResumesOf (Scope.Loop top) _ now end =
     IsIndexed now.r.l.b × LabelExists now.r.l.b top × (end ≤ 2 ^ 31)
-Resumes (Scope.OnTrue done other) start now end =
+ResumesOf (Scope.OnTrue done other) start now end =
     CanLand now.r start done
     × LabelExists now.r.l.b other
     × (end ≤ 2 ^ 31)
     × ((exit : Exit now.r start done other) → CanEnter (past now exit) (end + 1))
-Resumes (Scope.Arm next rest) start now end =
+ResumesOf (Scope.Arm next rest) start now end =
     CanLand now.r start rest.done
     × LabelExists now.r.l.b next
     × ((exit : Exit now.r start rest.done next) → CanChoose (past now exit) start end rest)
-Resumes (Scope.Last done) start now end = CanLand now.r start done × (end ≤ 2 ^ 31)
+ResumesOf (Scope.Last done) start now end = CanLand now.r start done × (end ≤ 2 ^ 31)
+
+-- It doesn't depend on a last value.
+abbrev pub Resumes : Scope → (start : ℕ) → State → (end : ℕ) → Type 0
+Resumes scope start now end = ResumesOf scope start (as_before now) end
 
 -- What the statement does from `end` to its own end.
 abbrev pub Finishes : Scope → (start : ℕ) → State → (end : ℕ) (last : State) (next : ℕ) → Type 1

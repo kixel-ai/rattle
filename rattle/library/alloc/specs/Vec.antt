@@ -128,6 +128,17 @@ pub record Spliced (A I : Type 0) : Type 0 where
   pub replacement : I
   pub vector : MutValue (List A)
 
+-- The same without the vector, whose last value isn't known before a call.
+pub record SplicedSoFar (A I : Type 0) : Type 0 where
+  pub left : List A
+  pub front : List A
+  pub tail : List A
+  pub replacement : I
+
+abbrev pub splicing : {A I : Type 0} (left front tail : List A) → I → SplicedSoFar A I
+splicing left front tail replacement =
+    record { left = left; front = front; tail = tail; replacement = replacement }
+
 mod _ {𝓁} {A I : Type 0} where
   abbrev pub Splices : Steps {0} (List A) A → Steps {𝓁} (Spliced A I) A
   Splices steps before it after =

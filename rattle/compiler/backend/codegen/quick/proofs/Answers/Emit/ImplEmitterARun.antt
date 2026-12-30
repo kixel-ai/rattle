@@ -28,7 +28,7 @@ emit-impl-Emitter-a-run-loop-position-init known = record {
   stays = grind_qf;
   holds =
       rw known.walking-walk.ensures.value
-        (begins _ _ _ refl known.clear.ensures.value known.prologue.ensures.value);
+        (begins known.args.self.old _ _ refl known.clear.ensures.value known.prologue.ensures.value);
 }
 
 pub emit-impl-Emitter-a-run-turn-walk-requires-clause-can :
@@ -38,7 +38,7 @@ emit-impl-Emitter-a-run-turn-walk-requires-clause-can known =
     let position-holds = position-loop.holds in
     let position-starts = position-loop.starts in
     let (shaped, placed, clear, count, zeros) = known.requires.given in
-    may_turn _ _ known.loop-position.position known.loop-position.walk (omega only position-starts,
+    may_turn known.args.self.old _ known.loop-position.position known.loop-position.walk (omega only position-starts,
         omega only
           (known.loop-position-test.is, position-holds.count, known.prologue.ensures.value.others))
       position-holds (record { is_shaped = shaped; is_placed = placed }, (clear, count, zeros),
@@ -54,7 +54,7 @@ emit-impl-Emitter-a-run-loop-position-preserved known =
       starts = omega;
       stays = grind_qf;
       holds =
-          goes_further _ _ _ known.loop-position.position known.loop-position.walk _
+          goes_further known.args.self.old _ _ known.loop-position.position known.loop-position.walk _
             (omega only position-starts,
               omega only (known.loop-position-test.is, position-holds.count,
                 known.prologue.ensures.value.others))
@@ -72,7 +72,7 @@ emit-impl-Emitter-a-run-returns-clause-chooses known = elim known.after-if-is_re
         let position-stays = position-loop.stays in
         bridge.but known.args.self.new (
           simp (known.end-self, way.self-out-is)
-            (arrives _ known.loop-position.self known.loop-position.position
+            (arrives known.args.self.old known.loop-position.self known.loop-position.position
                 known.loop-position.walk _ _
                 (omega only (position-stays, known.loop-position-test.is,
                   (simp (known.end-self, way.self-out-is) at
@@ -89,7 +89,7 @@ emit-impl-Emitter-a-run-returns-clause-chooses known = elim known.after-if-is_re
         let position-stays = position-loop.stays in
         bridge.but known.args.self.new (
           simp (known.end-self, way.self-out-is)
-            (arrives _ known.loop-position.self known.loop-position.position
+            (arrives known.args.self.old known.loop-position.self known.loop-position.position
                 known.loop-position.walk _ _
                 (omega only (position-stays, known.loop-position-test.is,
                   (simp (known.end-self, way.self-out-is) at
@@ -107,7 +107,7 @@ emit-impl-Emitter-a-run-returns-clause-chooses known = elim known.after-if-is_re
       let position-stays = position-loop.stays in
       bridge.but known.args.self.new (
         simp (known.end-self, way.self-out-is)
-          (arrives _ known.loop-position.self known.loop-position.position known.loop-position.walk
+          (arrives known.args.self.old known.loop-position.self known.loop-position.position known.loop-position.walk
               _ _
               (omega only (position-stays, known.loop-position-test.is,
                 (simp (known.end-self, way.self-out-is) at

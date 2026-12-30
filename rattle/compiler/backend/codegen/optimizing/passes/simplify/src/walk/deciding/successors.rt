@@ -14,7 +14,7 @@ use mid::{BinOp, Cond, Inst, Operand, Test};
 /// `a < x + 1` is `a <= x` where the sum does not wrap. Later walks may not know that, so the test
 /// keeps it. A counter's test stays as the steps on loops read it.
 pub fn lowered(w: &Walk, test: Test) -> Test
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { KeptTest w.now w.now test result }
 {
     let Test::Int {

@@ -169,7 +169,7 @@ fn lower_row(row: u32, is_high: bool) -> u32
 
 /// Whether a load left the word that the table holds, and not as this half of another copy.
 fn was_loaded_alone(w: &Walk, at: Addr, is_high: bool) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let key = key_of(w.version.nth, Class::Int, Width::W64, at);
     let Some(Operand::Reg { reg: found }) = w.t.table.find(&w.analyses.dom, &key, w.block) else {
@@ -187,7 +187,7 @@ fn was_loaded_alone(w: &Walk, at: Addr, is_high: bool) -> bool
 
 /// Whether the load is to be made again, so that the copy has the word to itself.
 pub fn is_parted(w: &Walk, dst: Reg, width: Width, at: Addr) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     if width != Width::W64 || lanes::is_empty(&w.t.lanes) {
         return false;

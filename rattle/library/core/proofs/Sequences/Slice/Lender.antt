@@ -10,6 +10,7 @@ use Rattle.core.crate.contracts {𝓁} as private
 use Rattle.core.crate.goals {𝓁} as goals
 from Rattle.core.crate.proofs.Sequences.Slice.Functions {𝓁} use
     element_contract, for_element, from_element, to_element
+from Rattle.core.crate.proofs.Sequences.Slice.Spans use is_free
 use Rattle.core.crate.src
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
     calls_down, naming_latest_pointer, naming_size, rewriting_latest, scalars, the_callee
@@ -402,7 +403,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let p = z.0
           free ← learn [ "requires" ] (asked_possible _)
           update [ "lender", "alive" ] [ "all" ]
-              (cutting x.T.decode T κ p τ in_use free.0 (unlisted m) start len free.1.0)
+              (cutting x.T.decode T κ p τ in_use free.0 (unlisted m) start len (is_free _ _ free.1.0))
           y ← obtain "all" itself
           have [ "all" ] [ "part", "left", "cuts", "alive" ] itself
           let whole = right_of y.0

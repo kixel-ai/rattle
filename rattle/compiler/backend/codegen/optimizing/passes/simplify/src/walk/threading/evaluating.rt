@@ -44,7 +44,7 @@ use support::word;
 /// Evaluates the block abstractly, and adds what a copy of it comes to.
 #[inline(always)]
 pub fn evaluate(w: &mut Walk, b: Label, price: &mut Price)
-    requires { WalkOk w.old × RunIn w.old b × TrialOk w.old × Good w.old.f.now }
+    requires { WalkOk w.old.as-it-is × RunIn w.old.as-it-is b × TrialOk w.old.as-it-is × Good w.old.f.now }
     ensures {
         WalkOk w.new
         × KeepsTry w.old w.new (λ w₀. OwnBlock w₀ w.old b)
@@ -131,7 +131,7 @@ fn fate_of_bulk(v: &Values, inst: &Inst, len: Reg, most: u64) -> Fate
 
 /// Where the value table would hold what the line computes, by the names of the try.
 pub fn key_of(w: &Walk, inst: Inst) -> Option<Key>
-    requires { WalkOk w.now × InstIn w.now.f.now inst }
+    requires { WalkOk w.now.as-it-is × InstIn w.now.f.now inst }
 {
     let names = &w.t.values.names;
     let expr = match inst {
@@ -180,7 +180,7 @@ pub fn key_of(w: &Walk, inst: Inst) -> Option<Key>
 /// bits. A tag that was stored with its padding is the usual case. A number in the function's own
 /// area is left out, since copying the ways that set such a tag can cost a loop its registers.
 fn part_of_number(w: &Walk, key: Key, wide: Width) -> Option<Operand>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
     ensures { LiveIfSome (out_of w.now) result }
 {
     let Key::Load {
@@ -213,7 +213,7 @@ fn part_of_number(w: &Walk, key: Key, wide: Width) -> Option<Operand>
 
 /// What the line gives, if a block above the edge holds it.
 fn held_value(w: &Walk, inst: Inst) -> Option<Operand>
-    requires { WalkOk w.now × InstIn w.now.f.now inst }
+    requires { WalkOk w.now.as-it-is × InstIn w.now.f.now inst }
     ensures { LiveIfSome (out_of w.now) result }
 {
     let key = key_of(w, inst)?;
@@ -230,10 +230,10 @@ fn held_value(w: &Walk, inst: Inst) -> Option<Operand>
 /// Whether the try may let `dst` stand for `held`.
 fn may_rename(w: &Walk, dst: Reg, held: Reg) -> bool
     requires {
-        WalkOk w.now
-        × TrialOk w.now
+        WalkOk w.now.as-it-is
+        × TrialOk w.now.as-it-is
         × (dst.id < w.now.f.now.nregs)
-        × (held.id < (out_of w.now).nregs)
+        × (held.id < (out_of w.now.as-it-is).nregs)
     }
     ensures { T result → Renameable w.now dst held }
 {
@@ -241,7 +241,7 @@ fn may_rename(w: &Walk, dst: Reg, held: Reg) -> bool
 }
 
 pub fn rename(w: &mut Walk, dst: Reg, held: Reg)
-    requires { WalkOk w.old × TrialOk w.old × Renameable w.old dst held }
+    requires { WalkOk w.old.as-it-is × TrialOk w.old.as-it-is × Renameable w.old.as-it-is dst held }
     ensures {
         WalkOk w.new
         × ((u : Walk) → Trying u w.old → Trying u w.new)
@@ -258,7 +258,7 @@ pub fn rename(w: &mut Walk, dst: Reg, held: Reg)
 /// Lets `dst` stand for what a block above the edge holds. Returns whether it did.
 fn take_held(w: &mut Walk, inst: Inst, dst: Reg) -> bool
     requires {
-        WalkOk w.old × TrialOk w.old × InstIn w.old.f.now inst × (dst.id < w.old.f.now.nregs)
+        WalkOk w.old.as-it-is × TrialOk w.old.as-it-is × InstIn w.old.f.now inst × (dst.id < w.old.f.now.nregs)
     }
     ensures {
         WalkOk w.new
@@ -284,7 +284,7 @@ fn take_held(w: &mut Walk, inst: Inst, dst: Reg) -> bool
 
 /// A difference of words that the edge knows to differ is not 0.
 fn past_zero(w: &Walk, op: BinOp, s: Size, lhs: Operand, rhs: Operand, k: Known) -> Known
-    requires { WalkOk w.now × Below_ w.now.f.now.nregs (operand_regs lhs ++ operand_regs rhs) }
+    requires { WalkOk w.now.as-it-is × Below_ w.now.f.now.nregs (operand_regs lhs ++ operand_regs rhs) }
 {
     if op != BinOp::Sub || s != Size::S64 {
         return k;
@@ -307,7 +307,7 @@ fn past_zero(w: &Walk, op: BinOp, s: Size, lhs: Operand, rhs: Operand, k: Known)
 /// to be asked.
 fn evaluate_line(w: &mut Walk, inst: Inst, sought: Option<Reg>) -> Fate
     requires {
-        WalkOk w.old × TrialOk w.old × InstIn w.old.f.now inst × WrittenBy w.old.f.now inst sought
+        WalkOk w.old.as-it-is × TrialOk w.old.as-it-is × InstIn w.old.f.now inst × WrittenBy w.old.f.now inst sought
     }
     ensures {
         WalkOk w.new
@@ -326,7 +326,7 @@ fn evaluate_line(w: &mut Walk, inst: Inst, sought: Option<Reg>) -> Fate
 }
 
 fn evaluate_inst(w: &mut Walk, inst: Inst) -> Fate
-    requires { WalkOk w.old × TrialOk w.old × InstIn w.old.f.now inst }
+    requires { WalkOk w.old.as-it-is × TrialOk w.old.as-it-is × InstIn w.old.f.now inst }
     ensures {
         WalkOk w.new
         × KeepsTry w.old w.new (λ w₀. OwnInst w₀ w.old inst)
@@ -381,7 +381,7 @@ fn evaluate_inst(w: &mut Walk, inst: Inst) -> Fate
 }
 
 fn evaluate_move(w: &mut Walk, dst: Reg, src: Operand) -> Fate
-    requires { WalkOk w.old × TrialOk w.old × InstIn w.old.f.now (Inst.Move dst src) }
+    requires { WalkOk w.old.as-it-is × TrialOk w.old.as-it-is × InstIn w.old.f.now (Inst.Move dst src) }
     ensures {
         WalkOk w.new
         × KeepsTry w.old w.new (λ w₀. OwnNamed w₀ w.old dst)

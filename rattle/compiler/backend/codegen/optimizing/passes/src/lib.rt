@@ -44,7 +44,7 @@ pub fn run<level l>(graph: &Graph, options: Options, tables: &mut Tables) -> Res
 where
     l >= 1,
     logic l
-    requires { Ready_ tables.old }
+    requires { Ready_ tables.old.as-it-is }
     ensures ready { Ready_ tables.new }
     ensures refines {
         IfOk result λ pool.
@@ -92,7 +92,7 @@ fn run_scalar<level l>(
 where
     l >= 1,
     logic l
-    requires { Ready_ tables.old }
+    requires { Ready_ tables.old.as-it-is }
     ensures ready { Ready_ tables.new }
     ensures refines {
         IfOk result λ pool.
@@ -119,7 +119,7 @@ fn run_plain<level l>(
 where
     l >= 1,
     logic l
-    requires { Ready_ tables.old }
+    requires { Ready_ tables.old.as-it-is }
     ensures ready { Ready_ tables.new }
     ensures refines {
         IfOk result λ pool.
@@ -137,7 +137,7 @@ fn run_once<level l>(graph: &Graph, options: Options, tables: &mut Tables) -> Re
 where
     l >= 1,
     logic l
-    requires { Ready_ tables.old }
+    requires { Ready_ tables.old.as-it-is }
     ensures ready { Ready_ tables.new }
     ensures refines {
         IfOk result λ pool.
@@ -165,7 +165,7 @@ fn expand<level l>(graph: &Graph, options: Options, tables: &mut Tables) -> Resu
 where
     l >= 1,
     logic l
-    requires { Ready_ tables.old }
+    requires { Ready_ tables.old.as-it-is }
     ensures ready { Ready_ tables.new }
     ensures sized { IfOk result λ _. Sized tables.new.function.old }
     ensures expanded {
@@ -192,7 +192,7 @@ fn select(
     options: Options,
     back: &mut Back,
 ) -> Result<(), Pass>
-    requires ready { BackReady back.old }
+    requires ready { BackReady back.old.as-it-is }
     requires sized { Sized expanded.old × Sized spare.old }
     ensures ready { BackReady back.new }
     ensures sized { Sized expanded.new }
@@ -214,7 +214,7 @@ fn select_by_counts(
     options: Options,
     back: &mut Back,
 ) -> Result<(), Pass>
-    requires ready { BackReady back.old }
+    requires ready { BackReady back.old.as-it-is }
     requires counted { function.now.ninsts ≤ INSTS }
     requires sized { Sized spare.old }
     ensures ready { BackReady back.new }

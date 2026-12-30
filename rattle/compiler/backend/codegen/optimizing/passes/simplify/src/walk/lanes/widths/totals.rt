@@ -46,7 +46,7 @@ struct Bytes {
 }
 
 fn sum_of(w: &Walk, a: Operand) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { SumOf w.now a result }
 {
     let line = defined(w, a)?;
@@ -59,7 +59,7 @@ fn sum_of(w: &Walk, a: Operand) -> Option<Line>
 
 /// The word to which its own lanes from bit `by` on were added.
 fn unfolded(w: &Walk, a: Operand, by: u64) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { Unfolded w.now a by result }
 {
     let sum = sum_of(w, a)?;
@@ -76,9 +76,9 @@ fn unfolded(w: &Walk, a: Operand, by: u64) -> Option<Operand>
 /// Lists, from the last, the words of bytes whose low lanes `low` sums and whose high lanes `high`.
 fn list(w: &Walk, low: Operand, high: Operand, found: &mut Bytes) -> bool
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) low
-        × Live (out_of w.now) high
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) low
+        × Live (out_of w.now.as-it-is) high
         × (found.old.len ≡ 0)
         × (length found.old.words ≡ 8)
     }
@@ -107,7 +107,7 @@ fn list(w: &Walk, low: Operand, high: Operand, found: &mut Bytes) -> bool
 }
 
 fn chosen(w: &Walk, cond: Cond, a: Operand) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { ChosenBy w.now cond a result }
 {
     let line = defined(w, a)?;
@@ -120,7 +120,7 @@ fn chosen(w: &Walk, cond: Cond, a: Operand) -> Option<Line>
 
 /// The two words between whose bytes this word holds the distances.
 fn apart(w: &Walk, a: Operand) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { Apart_ w.now a result }
 {
     let gap = defined(w, a)?;
@@ -135,7 +135,7 @@ fn apart(w: &Walk, a: Operand) -> Option<Line>
 }
 
 fn total_of(w: &mut Walk, a: Operand, zero: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) a × Live (out_of w.old) zero }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) a × Live (out_of w.old.as-it-is) zero }
     ensures { Valued w.old w.new Dest.Fresh (Both_ a zero) (total_word a zero) result }
 {
     let (lhs, rhs) = match apart(w, a) {
@@ -152,7 +152,7 @@ fn total_of(w: &mut Walk, a: Operand, zero: Operand) -> Operand
 }
 
 fn added(w: &mut Walk, lhs: Operand, rhs: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) lhs × Live (out_of w.old) rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) lhs × Live (out_of w.old.as-it-is) rhs }
     ensures { Valued w.old w.new Dest.Fresh (Both_ lhs rhs) (lanes_word (add_line lhs rhs)) result }
 {
     let line = Line {
@@ -167,11 +167,11 @@ fn added(w: &mut Walk, lhs: Operand, rhs: Operand) -> Operand
 /// Adds the upper half of the words to the lower half, so that neighbors stay side by side.
 fn summed(w: &mut Walk, found: &Bytes) -> Operand
     requires {
-        WalkOk w.old
+        WalkOk w.old.as-it-is
         × (0 < found.now.len)
         × (found.now.len ≤ 8)
         × (length found.now.words ≡ 8)
-        × ((k : ℕ) → k < found.now.len → Live (out_of w.old) (get_or found.now.words k no_operand))
+        × ((k : ℕ) → k < found.now.len → Live (out_of w.old.as-it-is) (get_or found.now.words k no_operand))
     }
     ensures {
         Live (out_of w.new) result
@@ -201,7 +201,7 @@ fn summed(w: &mut Walk, found: &Bytes) -> Operand
 /// The vector register that a move brought the word from, if the table says so: a move may read
 /// a phi's register, which is written again.
 pub fn moved_from(w: &Walk, a: Operand) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { MovedFrom w.now a result }
 {
     let Inst::Move { src, .. } = def(w.out, &w.t.values, a) else {
@@ -220,7 +220,7 @@ pub fn moved_from(w: &Walk, a: Operand) -> Option<Operand>
 
 /// The low 16 bits of `a`, if it is such a sum, moved from a vector register.
 pub fn of_bytes(w: &mut Walk, dest: Dest, a: Operand) -> Option<Operand>
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a }
     ensures { BytesTotal w.old w.new dest a result }
 {
     let src = moved_from(w, a)?;

@@ -12,7 +12,7 @@ from Rattle.flat.specs.Internal.Code.Entering use
     SharesUntil, by_address, copies_for
 from Rattle.flat.specs.Internal.Code.Handle use reading_of
 from Rattle.flat.specs.Internal.Code.Reading use
-    Fact, HasForm, IsAbout, IsStoredAt, Reads, Source, State, both, frame_in
+    Fact, HasForm, IsAbout, IsAboutOf, IsStoredAt, Reads, Source, State, both, frame_in
 from Rattle.flat.specs.Internal.Code.Values use FindsType
 from Rattle.flat.specs.Internal.Data use IsEndOf, IsFit, IsThere, made_of
 from Rattle.flat.specs.Internal.Types use IsType
@@ -54,7 +54,7 @@ from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- ## Types
 
-mod _ {source : Source} {now : State} (about : IsAbout source now) (term : ℕ) (form : Written-Type)
+mod _ {source : Source} {now : State} (about : IsAboutOf source now) (term : ℕ) (form : Written-Type)
     (found : (own : Concrete) × ((reading_of now.s).value term ≡ some own)
       × (IsType form × IsFormOf source.program.declarations own form)) where
   pub form_of_term : (ty : Mir.Ty)

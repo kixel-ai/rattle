@@ -25,7 +25,7 @@ pub struct Sides {
 
 /// The word beside what its mate reads, if a row above gives that.
 pub fn with_mate(w: &Walk, own: Operand, mate: Operand) -> Sides
-    requires { WalkOk w.now × Live (out_of w.now) own }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) own }
     ensures { WithMate w.now own result }
 {
     if w.t.table.holds(&w.analyses.dom, mate, w.block) {
@@ -35,7 +35,7 @@ pub fn with_mate(w: &Walk, own: Operand, mate: Operand) -> Sides
 }
 
 pub fn number(w: &mut Walk, bits: u64) -> Sides
-    requires { WalkOk w.old }
+    requires { WalkOk w.old.as-it-is }
     ensures { Numbered w.old w.new bits result }
 {
     let own = reg(moved(w, Dest::Fresh, imm(bits)));
@@ -43,7 +43,7 @@ pub fn number(w: &mut Walk, bits: u64) -> Sides
 }
 
 pub fn step(w: &mut Walk, op: LaneOp, width: Width, a: Sides, b: Sides) -> Sides
-    requires { WalkOk w.old × SidesLive w.old a × SidesLive w.old b }
+    requires { WalkOk w.old.as-it-is × SidesLive w.old.as-it-is a × SidesLive w.old.as-it-is b }
     ensures { Steps w.old w.new op width a b result }
 {
     let line = Line {
@@ -68,7 +68,7 @@ pub fn step(w: &mut Walk, op: LaneOp, width: Width, a: Sides, b: Sides) -> Sides
 
 /// The same where what follows reads the mate's word too: the rows name one line for like operands.
 pub fn step_both(w: &mut Walk, op: LaneOp, width: Width, a: Sides, b: Sides) -> Sides
-    requires { WalkOk w.old × SidesLive w.old a × SidesLive w.old b }
+    requires { WalkOk w.old.as-it-is × SidesLive w.old.as-it-is a × SidesLive w.old.as-it-is b }
     ensures { StepsBoth w.old w.new op width a b result }
 {
     let line = Line {
@@ -89,7 +89,7 @@ pub fn step_both(w: &mut Walk, op: LaneOp, width: Width, a: Sides, b: Sides) -> 
 }
 
 pub fn shift(w: &mut Walk, op: VectorOp, width: Width, a: Sides, count: u32) -> Sides
-    requires { WalkOk w.old × SidesLive w.old a }
+    requires { WalkOk w.old.as-it-is × SidesLive w.old.as-it-is a }
     ensures { Shifts w.old w.new op width a count result }
 {
     if count == 0 {

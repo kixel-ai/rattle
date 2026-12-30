@@ -19,7 +19,7 @@ const ADD: LaneOp = LaneOp::Each { op: BinOp::Add };
 
 /// What the sum is added onto, beside what its mate is added onto.
 pub fn base_of(w: &Walk, own: Option<Operand>, mate: Option<Operand>) -> Option<Sides>
-    requires { WalkOk w.now × OntoLive w.now own }
+    requires { WalkOk w.now.as-it-is × OntoLive w.now.as-it-is own }
     ensures { Based w.now own result }
 {
     let a = own?;
@@ -32,7 +32,7 @@ pub fn base_of(w: &Walk, own: Option<Operand>, mate: Option<Operand>) -> Option<
 
 /// The sum, on top of what it is added onto.
 pub fn on_base(w: &mut Walk, width: Width, base: Option<Sides>, sum: Sides) -> Sides
-    requires { WalkOk w.old × SidesLive w.old sum × BaseLive w.old base }
+    requires { WalkOk w.old.as-it-is × SidesLive w.old.as-it-is sum × BaseLive w.old.as-it-is base }
     ensures { OnTop w.old w.new width base sum result }
 {
     match base {

@@ -65,6 +65,12 @@ impl<'a> Model for Blocks<'a> {
         λ input from tokens count sink _ _ _ _ _. specs.progress input.now sink.last from tokens count
     };
     ghost any = { specs.progress [] [] 0 [] 0 };
+    ghost before = { specs.ahead_of };
+    ghost before_Blocks = {
+        λ input from tokens count _ _ _ _ _ _.
+          let all = specs.progress input.now [] from tokens count in
+          specs.ahead all.input all.capacity all.at all.room
+    };
 }
 
 impl<'a> Blocks<'a> {

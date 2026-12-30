@@ -61,7 +61,7 @@ impl<'a, M: Machine<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> RewriteCx<'a, M
     /// The registers that neither the input, a bundle nor a cluster uses at the point, plus those
     /// that `reserve` has set aside for reloads there.
     pub(super) fn free_at(&self, point: u32) -> u64
-        requires { InBlock self.now × (point < POINTS) }
+        requires { InBlock self.now.as-it-is × (point < POINTS) }
     {
         !self.taken.at(point) | self.reserved[point as usize]
     }
@@ -80,7 +80,7 @@ impl<'a, M: Machine<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> RewriteCx<'a, M
     }
 
     pub(super) fn cache(&mut self, b: VReg, bit: u32)
-        requires { InBlock self.old × (bit < 64) }
+        requires { InBlock self.old.as-it-is × (bit < 64) }
         ensures { Stepped self.old self.new }
     {
         self.cache.regs |= 1 << bit;
@@ -89,7 +89,7 @@ impl<'a, M: Machine<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> RewriteCx<'a, M
 
     /// Records that the bundle has a new value, which is at `at`.
     pub(super) fn note_write(&mut self, b: VReg, at: Loc)
-        requires { InBlock self.old × (b.id < self.old.vregs.now.count) }
+        requires { InBlock self.old.as-it-is × (b.id < self.old.vregs.now.count) }
         ensures { Stepped self.old self.new }
     {
         if let Assignment::Slot { .. } = self.vregs.assigned[b.id as usize] {
@@ -103,7 +103,7 @@ impl<'a, M: Machine<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> RewriteCx<'a, M
     /// Fails the round, and reserves one more register for the current instruction if one is open.
     /// A caller-saved register needs no save, and assignment tries the highest last.
     fn reserve(&mut self, class: Class)
-        requires { InBlock self.old × (self.old.point + 2 ≤ POINTS) }
+        requires { InBlock self.old.as-it-is × (self.old.point + 2 ≤ POINTS) }
         ensures { Stepped self.old self.new }
     {
         self.failed = true;
@@ -120,7 +120,7 @@ impl<'a, M: Machine<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> RewriteCx<'a, M
     /// The registers an operand can use. If none is free the round fails, and any register of the
     /// class will do.
     fn free_or_reserve(&mut self, class: Class, reads: bool, writes: bool) -> u64
-        requires { InBlock self.old × (self.old.point + 2 ≤ POINTS) }
+        requires { InBlock self.old.as-it-is × (self.old.point + 2 ≤ POINTS) }
         ensures { Stepped self.old self.new × (0 < result) × (result < 2 ^ 64) }
     {
         let set = usable(
@@ -139,7 +139,7 @@ impl<'a, M: Machine<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> RewriteCx<'a, M
 
     /// A temporary register, which leaves the cache.
     pub(super) fn temporary(&mut self, class: Class, reads: bool, writes: bool) -> u32
-        requires { InBlock self.old × (self.old.point + 2 ≤ POINTS) }
+        requires { InBlock self.old.as-it-is × (self.old.point + 2 ≤ POINTS) }
         ensures { Stepped self.old self.new × (result < 64) }
     {
         let set = self.free_or_reserve(class, reads, writes);
@@ -151,7 +151,7 @@ impl<'a, M: Machine<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> RewriteCx<'a, M
 
     /// The slot after the last one, which holds nothing.
     pub(super) fn junk_slot(&mut self, class: Class) -> Loc
-        requires { InBlock self.old }
+        requires { InBlock self.old.as-it-is }
         ensures { Stepped self.old self.new }
     {
         self.uses_junk_slot = true;

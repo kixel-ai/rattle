@@ -114,7 +114,7 @@ fn twice(half: Width) -> Option<Width>
 
 /// Whether one load or one number could stand for the two. Nothing rests on the answer.
 fn are_neighbors(w: &Walk, half: Width, whole: Width, low: Operand, high: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) low × Live (out_of w.now) high }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) low × Live (out_of w.now.as-it-is) high }
 {
     if is_imm(low) && is_imm(high) {
         return true;
@@ -136,7 +136,7 @@ fn are_neighbors(w: &Walk, half: Width, whole: Width, low: Operand, high: Operan
 }
 
 fn halves(w: &Walk, low: Sides, high: Sides) -> Option<Pair>
-    requires { WalkOk w.now × LiveSides (out_of w.now) low × LiveSides (out_of w.now) high }
+    requires { WalkOk w.now.as-it-is × LiveSides (out_of w.now.as-it-is) low × LiveSides (out_of w.now.as-it-is) high }
     ensures { Halves w.now low high result }
 {
     let Inst::Load { w: half, .. } = def(w.out, &w.t.values, low.lhs) else {
@@ -161,7 +161,7 @@ fn halves(w: &Walk, low: Sides, high: Sides) -> Option<Pair>
 
 /// The tests that `a` and `b` stand for, in the order of their bytes.
 fn pair_of(w: &Walk, op: BinOp, a: Operand, b: Operand) -> Option<Pair>
-    requires { WalkOk w.now × Live (out_of w.now) a × Live (out_of w.now) b × Bitwise op }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × Live (out_of w.now.as-it-is) b × Bitwise op }
     ensures { Paired w.now op a b result }
 {
     let x = sides_of(w.out, &w.t.values, a, op)?;
@@ -174,7 +174,7 @@ fn pair_of(w: &Walk, op: BinOp, a: Operand, b: Operand) -> Option<Pair>
 
 /// `high` above `low`, which is one load or one number where the search was right.
 fn stacked(w: &mut Walk, half: Width, s: Size, low: Operand, high: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) low × Live (out_of w.old) high }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) low × Live (out_of w.old.as-it-is) high }
     ensures { Stacked w.old w.new half s low high result }
 {
     let by = imm(word::bits(half) as u64);
@@ -186,7 +186,7 @@ fn stacked(w: &mut Walk, half: Width, s: Size, low: Operand, high: Operand) -> O
 }
 
 fn widened(w: &mut Walk, dest: Dest, op: BinOp, p: Pair) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × LivePair (out_of w.old) p }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × LivePair (out_of w.old.as-it-is) p }
     ensures { Valued w.old w.new dest (PairHas p) (word_of (wide op p)) result }
 {
     let lhs = stacked(w, p.half, p.s, p.low.lhs, p.high.lhs);
@@ -202,10 +202,10 @@ fn widened(w: &mut Walk, dest: Dest, op: BinOp, p: Pair) -> Operand
 
 fn paired(w: &mut Walk, dest: Dest, c: Chain, a: Operand, b: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × Bitwise c.op
     }
     ensures { Matched w.old w.new dest c a b result }
@@ -216,7 +216,7 @@ fn paired(w: &mut Walk, dest: Dest, c: Chain, a: Operand, b: Operand) -> Option<
 
 /// `a op b` as `rest op both`, where `a` is `rest op part`, and `part` and `b` make one flag.
 fn beside(w: &mut Walk, c: Chain, a: Operand, b: Operand) -> Option<Sides>
-    requires { WalkOk w.old × Live (out_of w.old) a × Live (out_of w.old) b × Bitwise c.op }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) a × Live (out_of w.old.as-it-is) b × Bitwise c.op }
     ensures { Regrouped w.old w.new c a b result }
 {
     let Inst::Bin {
@@ -243,7 +243,7 @@ fn beside(w: &mut Walk, c: Chain, a: Operand, b: Operand) -> Option<Sides>
 }
 
 fn regrouped(w: &mut Walk, c: Chain, x: Sides) -> Option<Sides>
-    requires { WalkOk w.old × LiveSides (out_of w.old) x × Bitwise c.op }
+    requires { WalkOk w.old.as-it-is × LiveSides (out_of w.old.as-it-is) x × Bitwise c.op }
     ensures { Regrouped w.old w.new c x.lhs x.rhs result }
 {
     match beside(w, c, x.lhs, x.rhs) {
@@ -254,10 +254,10 @@ fn regrouped(w: &mut Walk, c: Chain, x: Sides) -> Option<Sides>
 
 fn chained(w: &mut Walk, dest: Dest, c: Chain, a: Operand, b: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × Bitwise c.op
     }
     ensures { Matched w.old w.new dest c a b result }
@@ -290,10 +290,10 @@ fn tests_word(v: &Values, x: Sides) -> bool
 /// Two words are 0 where their `Or` is. The flags are of this block.
 fn of_zeros(w: &mut Walk, dest: Dest, c: Chain, a: Operand, b: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × Bitwise c.op
     }
     ensures { Matched w.old w.new dest c a b result }
@@ -318,7 +318,7 @@ fn of_zeros(w: &mut Walk, dest: Dest, c: Chain, a: Operand, b: Operand) -> Optio
 
 /// The bits in which the sides differ.
 fn difference(w: &mut Walk, x: Sides) -> Operand
-    requires { WalkOk w.old × LiveSides (out_of w.old) x }
+    requires { WalkOk w.old.as-it-is × LiveSides (out_of w.old.as-it-is) x }
     ensures { Differs w.old w.new x result }
 {
     if same(x.rhs, imm(0)) {
@@ -329,7 +329,7 @@ fn difference(w: &mut Walk, x: Sides) -> Operand
 
 /// The bits of either word.
 fn either(w: &mut Walk, x: Operand, y: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) x × Live (out_of w.old) y }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) x × Live (out_of w.old.as-it-is) y }
     ensures { Either w.old w.new x y result }
 {
     match common::repeated(w, BinOp::Or, Size::S64, x, y) {
@@ -342,10 +342,10 @@ fn either(w: &mut Walk, x: Operand, y: Operand) -> Operand
 /// the last walk, so that the steps on loops and spans still see them.
 fn of_differences(w: &mut Walk, dest: Dest, c: Chain, a: Operand, b: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × Bitwise c.op
     }
     ensures { Matched w.old w.new dest c a b result }
@@ -378,7 +378,7 @@ fn is_flag(v: &Values, x: Operand) -> bool
 
 /// The two flags that the operation joined to give `x`.
 fn flags_of(w: &Walk, op: BinOp, x: Operand) -> Option<Sides>
-    requires { WalkOk w.now × Live (out_of w.now) x × Bitwise op }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x × Bitwise op }
     ensures { FlagsOf w.now op x result }
 {
     let Inst::Bin {
@@ -399,7 +399,7 @@ fn flags_of(w: &Walk, op: BinOp, x: Operand) -> Option<Sides>
 
 /// Whether a test of this block wrote the flag.
 fn is_set_here(w: &Walk, x: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) x }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x }
 {
     match def(w.out, &w.t.values, x) {
         Inst::Set { .. } => is_local(&w.t.values, w.block, x),
@@ -412,10 +412,10 @@ fn is_set_here(w: &Walk, x: Operand) -> bool
 /// `cheaper` does, so that the steps on loops and spans still see the flags.
 fn chained_on(w: &mut Walk, dest: Dest, c: Chain, a: Operand, b: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × Bitwise c.op
     }
     ensures { Matched w.old w.new dest c a b result }
@@ -438,7 +438,8 @@ fn chained_on(w: &mut Walk, dest: Dest, c: Chain, a: Operand, b: Operand) -> Opt
 /// `a op b`, with one mask or one test for those that can be joined.
 pub fn of_tests(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) b
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On s op a b)) result }
 {

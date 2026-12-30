@@ -113,13 +113,7 @@ impl<T, const N: usize> [T; N] {
         ensures before { specs.array.map (λ it. it.old) result ≡ self.old }
         ensures after { self.new ≡ specs.array.map (λ it. it.new) result }
     {
-        let mut items = self.as_mut_slice().iter_mut();
-        from_fn(|_: usize| -> &'a mut T
-            requires { 0 < length items.old.rest.old }
-            ensures { specs.iter.YieldsFirstMut items.old (Some result) after.items.old }
-        {
-            items.next().unwrap()
-        })
+        step_through([(); N], Lending::over(self))
     }
 
     #[inline]
@@ -156,6 +150,33 @@ pub(crate) fn take_each<T, const N: usize>(slots: &mut [Slot<T>]) -> [T; N]
     ensures { result ≡ specs.slot.contents slots.old }
 {
     step_through([(); N], Emptying { rest: slots })
+}
+
+struct Lending<'a, T> {
+    rest: &'a mut [T],
+}
+
+impl<'a, T> Lending<'a, T> {
+    #[inline]
+    fn over(rest: &'a mut [T]) -> Lending<'a, T>
+        ensures { (result.rest ≡ rest) × (length rest.new ≡ length rest.old) }
+    {
+        Lending { rest }
+    }
+}
+
+impl<'a, T> Step<(), &'a mut T> for Lending<'a, T> {
+    ghost is_ready = { λ it _. Lift (0 < length it.rest.old) };
+    ghost gives = {
+        λ it _ item after. Lift ((it.rest.old ≡ item.old ∷ after.rest.old) × (it.rest.new ≡ item.new ∷ after.rest.new))
+    };
+
+    #[inline]
+    fn step(self, item: ()) -> (&'a mut T, Self) {
+        let Lending { rest } = self;
+        let (first, others) = split_first_mut(rest);
+        (first, Lending { rest: others })
+    }
 }
 
 struct Emptying<'a, T> {

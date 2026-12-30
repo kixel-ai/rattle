@@ -175,6 +175,8 @@ pub(crate) fn state_type<'a>(
     data.define_given(stated)?;
     data.define_values(stated)?;
     data.define_source(stated)?;
+    data.define_before(stated)?;
+    data.define_unchanged(stated)?;
     data.define_kept(stated)?;
     data.define_facts(stated)?;
     if has_ownership(item) {
@@ -356,13 +358,14 @@ impl<'w, 'a> Data<'w, 'a> {
                     "decode",
                     "definition",
                     "agrees",
+                    "before",
                     "facts",
                     "is_elastic",
                     "keeps_invariants",
                     "reads_ends",
                 ],
             ),
-            Meaning::Model(it) => (it, vec!["Value", "any", "facts", "reads_ends"]),
+            Meaning::Model(it) => (it, vec!["Value", "any", "before", "facts", "reads_ends"]),
             _ => return Ok(()),
         };
 
@@ -370,16 +373,19 @@ impl<'w, 'a> Data<'w, 'a> {
             check_order(description, variant)?;
         }
 
-        let is_model = matches!(self.meaning, Meaning::Model(_));
+        let (is_model, mut shown) = (matches!(self.meaning, Meaning::Model(_)), Vec::new());
         if is_model {
             for variant in self.definition.variants() {
                 known.push(model_member(variant));
+                shown.push(drafts::shown_member(variant.name()));
             }
         }
 
         for it in ghost_members(description.syntax) {
             let is_read = match (it.ty, it.value) {
-                (None, Some(_)) => known.contains(&it.name),
+                (None, Some(_)) =>
+                    known.contains(&it.name)
+                        || self.definition.shows_before() && shown.iter().any(|name| name.as_str() == it.name),
                 (Some(_), None) => !is_model && !known.contains(&it.name),
                 (Some(_), Some(_)) => is_model && it.name == given::GIVEN,
                 _ => false,
@@ -499,6 +505,7 @@ pub(crate) fn model_member(variant: &types::Variant) -> &str {
         "Value" => "make_Value",
         "any" => "make_any",
         "given" => "make_given",
+        "before" => "make_before",
         name => name,
     }
 }

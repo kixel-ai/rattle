@@ -75,7 +75,7 @@ fn less_of(cond: mid::Cond, lhs: Operand, rhs: Operand) -> Option<Less>
 
 /// A sum that fits is below one term just where the other is negative.
 fn of_sum(cx: &mut Cx, order: Flag, sign: Flag) -> Option<Over>
-    requires { Ready_ cx.old × Signed cx.old order sign }
+    requires { Ready_ cx.old.as-it-is × Signed cx.old.as-it-is order sign }
     ensures { Did cx.old cx.new [] × Says cx.old (apart order.w order sign) result }
 {
     let Operand::Reg { reg: to } = order.lhs else {
@@ -103,7 +103,7 @@ fn of_sum(cx: &mut Cx, order: Flag, sign: Flag) -> Option<Over>
 
 /// A difference that fits is above its first term just where the second is negative.
 fn of_difference(cx: &mut Cx, order: Flag, sign: Flag) -> Option<Over>
-    requires { Ready_ cx.old × Signed cx.old order sign }
+    requires { Ready_ cx.old.as-it-is × Signed cx.old.as-it-is order sign }
     ensures { Did cx.old cx.new [] × Says cx.old (apart order.w order sign) result }
 {
     let Operand::Reg { reg: to } = order.rhs else {
@@ -131,7 +131,7 @@ fn of_difference(cx: &mut Cx, order: Flag, sign: Flag) -> Option<Over>
 
 /// The operation that overflows just where the two flags differ.
 fn of_flags(cx: &mut Cx, order: Flag, sign: Flag) -> Option<Over>
-    requires { Ready_ cx.old × Signed cx.old order sign }
+    requires { Ready_ cx.old.as-it-is × Signed cx.old.as-it-is order sign }
     ensures { Did cx.old cx.new [] × Says cx.old (differs order sign) result }
 {
     if order.cond != mid::Cond::Sgt {
@@ -147,7 +147,7 @@ fn of_flags(cx: &mut Cx, order: Flag, sign: Flag) -> Option<Over>
 }
 
 fn of_less(cx: &mut Cx, order: Flag, sign: Flag) -> Option<Over>
-    requires { Ready_ cx.old × Signed cx.old order sign }
+    requires { Ready_ cx.old.as-it-is × Signed cx.old.as-it-is order sign }
     ensures { Did cx.old cx.new [] × Says cx.old (differs order sign) result }
 {
     if order.cond != mid::Cond::Slt || sign.cond != mid::Cond::Slt {
@@ -192,7 +192,7 @@ fn multiplies(lower: Made, upper: Made) -> bool
 
 /// The product whose upper half is `high`, and the sign of whose lower half is `sign`.
 fn of_product(cx: &mut Cx, w: Width, high: Operand, sign: Operand) -> Option<Over>
-    requires { Ready_ cx.old × OperandOk cx.old high × OperandOk cx.old sign }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is high × OperandOk cx.old.as-it-is sign }
     ensures { Did cx.old cx.new [] × Says cx.old (asks MidCond.Ne w high sign) result }
 {
     let upper = made::by_any_bin(cx, high)?;
@@ -228,7 +228,7 @@ fn of_product(cx: &mut Cx, w: Width, high: Operand, sign: Operand) -> Option<Ove
 
 /// The operation that overflows just where the two words differ.
 fn of_apart(cx: &mut Cx, w: Width, lhs: Operand, rhs: Operand) -> Option<Over>
-    requires { Ready_ cx.old × OperandOk cx.old lhs × OperandOk cx.old rhs }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is lhs × OperandOk cx.old.as-it-is rhs }
     ensures { Did cx.old cx.new [] × Says cx.old (asks MidCond.Ne w lhs rhs) result }
 {
     let Some(first) = made::by_set(cx, lhs) else {
@@ -243,7 +243,7 @@ fn of_apart(cx: &mut Cx, w: Width, lhs: Operand, rhs: Operand) -> Option<Over>
 
 /// `sum` is `from` plus a number other than 0. The answer's test is that `sum` is below `from`.
 fn of_step(cx: &mut Cx, w: Width, sum: Operand, from: Operand) -> Option<Over>
-    requires { Ready_ cx.old × OperandOk cx.old sum × OperandOk cx.old from }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is sum × OperandOk cx.old.as-it-is from }
     ensures { Did cx.old cx.new [] × Steps cx.old w sum from result }
 {
     let Operand::Reg { reg: to } = sum else {
@@ -302,7 +302,7 @@ impl Over {
 }
 
 fn of_order(cx: &mut Cx, w: Width, less: Less) -> Option<Over>
-    requires { Ready_ cx.old × OperandOk cx.old less.low × OperandOk cx.old less.high }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is less.low × OperandOk cx.old.as-it-is less.high }
     ensures {
         Did cx.old cx.new []
         × Says cx.old (λ ρ. pick less.holds (asks MidCond.Slt w less.low less.high ρ)) result
@@ -317,7 +317,7 @@ fn of_order(cx: &mut Cx, w: Width, less: Less) -> Option<Over>
 
 /// The operation whose overflow the test asks for.
 pub fn of_test(cx: &mut Cx, asked: Test) -> Option<Over>
-    requires { Ready_ cx.old × TestOk cx.old asked }
+    requires { Ready_ cx.old.as-it-is × TestOk cx.old.as-it-is asked }
     ensures { Did cx.old cx.new [] × Says cx.old (λ ρ. test ρ asked) result }
 {
     let Test::Int { cond, w, lhs, rhs } = asked else {
@@ -348,7 +348,7 @@ pub fn of_test(cx: &mut Cx, asked: Test) -> Option<Over>
 /// memory. Outside a loop it overwrites the newer register, which is less likely to be spilled
 /// across a call.
 fn turns(cx: &mut Cx, o: Over, a: Reg, b: Reg) -> bool
-    requires { Ready_ cx.old × OverOk cx.old o × RegOk cx.old a × RegOk cx.old b }
+    requires { Ready_ cx.old.as-it-is × OverOk cx.old.as-it-is o × RegOk cx.old.as-it-is a × RegOk cx.old.as-it-is b }
     ensures { Did cx.old cx.new [] }
 {
     if !cx.s.dies(cx.block, b) {
@@ -369,7 +369,7 @@ fn turns(cx: &mut Cx, o: Over, a: Reg, b: Reg) -> bool
 
 /// The same operation, with its operands in the cheaper order.
 fn in_order(cx: &mut Cx, o: Over) -> Over
-    requires { Ready_ cx.old × OverOk cx.old o }
+    requires { Ready_ cx.old.as-it-is × OverOk cx.old.as-it-is o }
     ensures { Did cx.old cx.new [] × Turned cx.old o result }
 {
     let (Operand::Reg { reg: a }, Operand::Reg { reg: b }) = (o.lhs, o.rhs) else {
@@ -389,7 +389,7 @@ fn in_order(cx: &mut Cx, o: Over) -> Over
 }
 
 fn summed(cx: &mut Cx, op: AluOp, o: Over) -> machine::Reg
-    requires { Ready_ cx.old × OverOk cx.old o × Sums op o.kind }
+    requires { Ready_ cx.old.as-it-is × OverOk cx.old.as-it-is o × Sums op o.kind }
     ensures { Done cx.old cx.new result (word o) (Sets o) }
 {
     let w = word::width_of(o.s);
@@ -408,7 +408,7 @@ fn summed(cx: &mut Cx, op: AluOp, o: Over) -> machine::Reg
 }
 
 fn multiplied(cx: &mut Cx, o: Over) -> machine::Reg
-    requires { Ready_ cx.old × OverOk cx.old o × (o.kind ≡ Kind.Product) }
+    requires { Ready_ cx.old.as-it-is × OverOk cx.old.as-it-is o × (o.kind ≡ Kind.Product) }
     ensures { Done cx.old cx.new result (word o) (Sets o) }
 {
     let s = o.s;
@@ -431,7 +431,7 @@ fn multiplied(cx: &mut Cx, o: Over) -> machine::Reg
 
 /// Does the operation again, into a new register.
 pub fn redo(cx: &mut Cx, found: Over) -> machine::Reg
-    requires { Ready_ cx.old × OverOk cx.old found }
+    requires { Ready_ cx.old.as-it-is × OverOk cx.old.as-it-is found }
     ensures { Done cx.old cx.new result (word found) (Tells found) }
 {
     let o = in_order(cx, found);
@@ -452,7 +452,7 @@ pub fn when(o: Over) -> Cond
 /// The code of a branch does the operation in the place of the line above it, which is dropped
 /// unless another line reads it.
 pub fn renew(cx: &mut Cx, o: Over)
-    requires { Ready_ cx.old × OverOk cx.old o × RegOk cx.old o.to }
+    requires { Ready_ cx.old.as-it-is × OverOk cx.old.as-it-is o × RegOk cx.old.as-it-is o.to }
     ensures { Renewed cx.old cx.new o }
 {
     live::take_over(cx, o.to);
@@ -462,7 +462,7 @@ pub fn renew(cx: &mut Cx, o: Over)
 
 /// `dst` becomes `other` under the condition, and goes to `to`.
 fn choose(cx: &mut Cx, cond: Cond, dst: machine::Reg, other: Operand, to: Reg)
-    requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old other }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is other }
     ensures { Chose cx.old cx.new cond dst other to }
 {
     let src = cx::rm(cx::in_gpr(cx, other));
@@ -474,7 +474,8 @@ fn choose(cx: &mut Cx, cond: Cond, dst: machine::Reg, other: Operand, to: Reg)
 /// A select that takes the operation's own word where the test holds.
 pub fn select_yes(cx: &mut Cx, asked: Test, o: Over, to: Reg, no: Operand)
     requires {
-        Ready_ cx.old × Found cx.old (λ ρ. test ρ asked) o × RegOk cx.old to × OperandOk cx.old no
+        Ready_ cx.old.as-it-is × Found cx.old.as-it-is (λ ρ. test ρ asked) o × RegOk cx.old.as-it-is to
+        × OperandOk cx.old.as-it-is no
     }
     ensures { LineSelected cx.old cx.new (MidInst.Select asked to (Operand.Reg o.to) no) }
 {
@@ -485,7 +486,8 @@ pub fn select_yes(cx: &mut Cx, asked: Test, o: Over, to: Reg, no: Operand)
 /// The same, where it fails.
 pub fn select_no(cx: &mut Cx, asked: Test, o: Over, to: Reg, yes: Operand)
     requires {
-        Ready_ cx.old × Found cx.old (λ ρ. test ρ asked) o × RegOk cx.old to × OperandOk cx.old yes
+        Ready_ cx.old.as-it-is × Found cx.old.as-it-is (λ ρ. test ρ asked) o × RegOk cx.old.as-it-is to
+        × OperandOk cx.old.as-it-is yes
     }
     ensures { LineSelected cx.old cx.new (MidInst.Select asked to yes (Operand.Reg o.to)) }
 {
@@ -495,7 +497,7 @@ pub fn select_no(cx: &mut Cx, asked: Test, o: Over, to: Reg, yes: Operand)
 
 /// The negation of `x`, where the select takes it just where `x` is negative.
 pub fn negation(cx: &mut Cx, asked: Test, yes: Operand) -> Option<Over>
-    requires { Ready_ cx.old × TestOk cx.old asked × OperandOk cx.old yes }
+    requires { Ready_ cx.old.as-it-is × TestOk cx.old.as-it-is asked × OperandOk cx.old.as-it-is yes }
     ensures { Did cx.old cx.new [] × Negates cx.old asked yes result }
 {
     let Test::Int {
@@ -534,10 +536,10 @@ pub fn negation(cx: &mut Cx, asked: Test, yes: Operand) -> Option<Over>
 /// The flags of `0 - x` say whether `x` is negative.
 pub fn magnitude(cx: &mut Cx, asked: Test, o: Over, to: Reg, yes: Operand, no: Operand)
     requires {
-        Ready_ cx.old
-        × Negates cx.old asked yes (Option.some o)
-        × RegOk cx.old to
-        × OperandOk cx.old no
+        Ready_ cx.old.as-it-is
+        × Negates cx.old.as-it-is asked yes (Option.some o)
+        × RegOk cx.old.as-it-is to
+        × OperandOk cx.old.as-it-is no
     }
     ensures { LineSelected cx.old cx.new (MidInst.Select asked to yes no) }
 {

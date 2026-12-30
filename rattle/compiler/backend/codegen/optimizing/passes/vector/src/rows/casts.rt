@@ -36,7 +36,7 @@ fn fits_word(s: Size, most: u64) -> bool
 
 /// A float of the other format, in the format `to`.
 pub fn converted(b: &mut Body, to: Float, src: Reg) -> Group
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures {
         Owned b.new.e result
         × Pure b.old b.new (λ σ μ ρ ρ'.
@@ -61,7 +61,7 @@ pub fn converted(b: &mut Body, to: Float, src: Reg) -> Group
 
 /// A float as an integer of 32 bits.
 pub fn truncated(b: &mut Body, f: Float, s: Size, src: Reg) -> Group
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures {
         Owned b.new.e result
         × Pure b.old b.new (λ σ μ ρ ρ'.
@@ -88,7 +88,7 @@ pub fn truncated(b: &mut Body, f: Float, s: Size, src: Reg) -> Group
 
 /// An integer that 32 bits hold, as a double.
 pub fn to_double(b: &mut Body, s: Size, src: Reg) -> Group
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures {
         Owned b.new.e result
         × Pure b.old b.new (λ σ μ ρ ρ'.

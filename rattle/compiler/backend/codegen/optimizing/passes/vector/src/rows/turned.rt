@@ -32,7 +32,7 @@ fn turns(w: Width, count: u64) -> bool
 
 /// Each lane of width `w`, turned left by a count that is above 0 and below the width.
 pub fn rotated(e: &mut Emitter, w: Width, a: Group, count: u64) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures {
         Shaped e.new result a.w
         × Wrote e.old e.new (λ φ ρ ρ'.
@@ -57,7 +57,7 @@ pub fn rotated(e: &mut Emitter, w: Width, a: Group, count: u64) -> Group
 
 /// The row of a rotate by a number.
 pub fn rotate(b: &mut Body, s: Size, lhs: Operand, count: u64, w: Width) -> Group
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures {
         Owned b.new.e result
         × Pure b.old b.new (λ σ μ ρ ρ'.
@@ -73,7 +73,7 @@ pub fn rotate(b: &mut Body, s: Size, lhs: Operand, count: u64, w: Width) -> Grou
 
 /// Turns each lane of 32 bits by half, and then each half.
 fn halves_turned(e: &mut Emitter, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures {
         Shaped e.new result a.w
         × Wrote e.old e.new
@@ -86,7 +86,7 @@ fn halves_turned(e: &mut Emitter, a: Group) -> Group
 
 /// The bytes of each lane of 32 bits in the opposite order.
 fn four_swapped(e: &mut Emitter, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a × (a.w ≡ Width.W32) }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a × (a.w ≡ Width.W32) }
     ensures {
         Shaped e.new result a.w
         × Wrote e.old e.new (λ φ ρ ρ'. (f : ℕ → ℕ)
@@ -99,7 +99,7 @@ fn four_swapped(e: &mut Emitter, a: Group) -> Group
 
 /// The bytes of each lane of 64 bits in the opposite order.
 fn eight_swapped(e: &mut Emitter, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a × (a.w ≡ Width.W64) }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a × (a.w ≡ Width.W64) }
     ensures {
         Shaped e.new result a.w
         × Wrote e.old e.new (λ φ ρ ρ'. (f : ℕ → ℕ)
@@ -113,7 +113,7 @@ fn eight_swapped(e: &mut Emitter, a: Group) -> Group
 
 /// The row of bytes in the opposite order.
 pub fn swap(b: &mut Body, s: Size, src: Reg) -> Group
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures {
         Owned b.new.e result
         × Pure b.old b.new (λ σ μ ρ ρ'.

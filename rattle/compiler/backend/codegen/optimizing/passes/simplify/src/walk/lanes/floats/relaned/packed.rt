@@ -41,7 +41,7 @@ const PICK_COST: i32 = 2;
 
 /// The address from which the register was loaded, if memory still holds that float.
 fn place_of(w: &Walk, x: Reg) -> Option<Addr>
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg x) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg x) }
     ensures { PlaceOf w.now x result }
 {
     let Inst::Load { addr, .. } = def(w.out, &w.t.values, reg(x)) else {
@@ -57,9 +57,9 @@ fn place_of(w: &Walk, x: Reg) -> Option<Addr>
 /// The address of the word of which the two are the halves.
 fn side_by_side(w: &Walk, low: Reg, high: Reg) -> Option<Addr>
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) (Operand.Reg low)
-        × Live (out_of w.now) (Operand.Reg high)
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) (Operand.Reg low)
+        × Live (out_of w.now.as-it-is) (Operand.Reg high)
     }
     ensures { SideBySide w.now low high result }
 {
@@ -77,9 +77,9 @@ fn side_by_side(w: &Walk, low: Reg, high: Reg) -> Option<Addr>
 /// The word that has both as its lanes already.
 fn holder(w: &Walk, low: Reg, high: Reg) -> Option<Operand>
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) (Operand.Reg low)
-        × Live (out_of w.now) (Operand.Reg high)
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) (Operand.Reg low)
+        × Live (out_of w.now.as-it-is) (Operand.Reg high)
     }
     ensures { HolderIs w.now low high result }
 {
@@ -93,7 +93,7 @@ fn holder(w: &Walk, low: Reg, high: Reg) -> Option<Operand>
 
 /// The operation that gave the low lane, as a line of its own or as one on lanes.
 fn low_of(w: &Walk, x: Reg) -> Option<OnFloats>
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg x) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg x) }
     ensures { LowOp w.now x result }
 {
     if let Some(of) = single(w, reg(x)) {
@@ -123,9 +123,9 @@ struct Twins {
 
 fn twins_of(w: &Walk, low: Reg, high: Reg) -> Option<Twins>
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) (Operand.Reg low)
-        × Live (out_of w.now) (Operand.Reg high)
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) (Operand.Reg low)
+        × Live (out_of w.now.as-it-is) (Operand.Reg high)
     }
     ensures { TwinsOf w.now low high result }
 {
@@ -213,7 +213,7 @@ impl Nested<Pair> for Savings<'_, '_> {
 
 /// About how many lines the word saves against the two floats. At worst it costs a pick.
 fn saving(w: &Walk, pair: Pair) -> i32
-    requires { PairOk w.now pair }
+    requires { PairOk w.now.as-it-is pair }
     ensures { SavingIs pair.depth result }
 {
     shallow::run(&mut Savings { w }, pair, FixedStack::<_, FRAMES>::new())
@@ -221,9 +221,9 @@ fn saving(w: &Walk, pair: Pair) -> i32
 
 fn picked(w: &mut Walk, low: Reg, high: Reg) -> Operand
     requires {
-        WalkOk w.old
-        × Live (out_of w.old) (Operand.Reg low)
-        × Live (out_of w.old) (Operand.Reg high)
+        WalkOk w.old.as-it-is
+        × Live (out_of w.old.as-it-is) (Operand.Reg low)
+        × Live (out_of w.old.as-it-is) (Operand.Reg high)
     }
     ensures { Packed w.old w.new low high result }
 {
@@ -295,9 +295,9 @@ impl Nested<Pair> for Walk<'_> {
 /// A word whose lanes are the low lanes of the two registers.
 pub fn word(w: &mut Walk, low: Reg, high: Reg) -> Operand
     requires {
-        WalkOk w.old
-        × Live (out_of w.old) (Operand.Reg low)
-        × Live (out_of w.old) (Operand.Reg high)
+        WalkOk w.old.as-it-is
+        × Live (out_of w.old.as-it-is) (Operand.Reg low)
+        × Live (out_of w.old.as-it-is) (Operand.Reg high)
     }
     ensures { Packed w.old w.new low high result }
 {

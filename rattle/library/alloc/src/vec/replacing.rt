@@ -77,6 +77,8 @@ impl<'a, T, I> Model for Splicing<'a, T, I> {
         λ source gap replacement.
           record { left = gap.middle; front = gap.front; tail = gap.tail; replacement = replacement; vector = source }
     };
+    ghost before = { λ it. specs.vec.splicing it.left it.front it.tail it.replacement };
+    ghost before_Splicing = { λ _ gap. specs.vec.splicing gap.middle gap.front gap.tail };
 }
 
 impl<'a, T: Drop, I: Iterator<Item = T> + Drop> Drop for Splicing<'a, T, I> {

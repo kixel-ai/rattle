@@ -567,9 +567,10 @@ definition-impl-Encode-for-Definition-decode-returns known =
                                                                     refl))))))))
                                                                   | inr
                                                                     (inr (inr (inr (inr (inr (inr
-                                                                    (inr way_7))))))) ↦
-                                                                    rw way_7.value-is (
-                                                                    Reads-bind _
+                                                                    (inr (inl way_7)))))))) ↦
+                                                                    rw (way_7.value-is,
+                                                                    way_7.end-input)
+                                                                    (Reads-bind _
                                                                     (rw way_7.in_ok-decode-18.is at
                                                                     way_6.decode-18.ensures.value)
                                                                     (Reads-bind _
@@ -597,6 +598,41 @@ definition-impl-Encode-for-Definition-decode-returns known =
                                                                     (rw way_7.in_err-decode-26.is at
                                                                     way_7.decode-26.ensures.value)
                                                                     refl)))))))))
+                                                                  | inr
+                                                                    (inr (inr (inr (inr (inr (inr
+                                                                    (inr (inr way_7)))))))) ↦
+                                                                    rw way_7.value-is (
+                                                                    Reads-bind _
+                                                                    (rw way_7.in_ok-decode-18.is at
+                                                                    way_6.decode-18.ensures.value)
+                                                                    (Reads-bind _
+                                                                    (rw way_7.in_ok-decode-19.is at
+                                                                    way_7.decode-19.ensures.value)
+                                                                    (Reads-bind _
+                                                                    (rw way_7.in_ok-decode-20.is at
+                                                                    way_7.decode-20.ensures.value)
+                                                                    (Reads-bind _
+                                                                    (rw way_7.in_ok-decode-21.is at
+                                                                    way_7.decode-21.ensures.value)
+                                                                    (Reads-bind _
+                                                                    (rw way_7.in_ok-decode-22.is at
+                                                                    way_7.decode-22.ensures.value)
+                                                                    (Reads-bind _
+                                                                    (rw way_7.in_ok-decode-23.is at
+                                                                    way_7.decode-23.ensures.value)
+                                                                    (Reads-bind _
+                                                                    (rw way_7.in_ok-decode-24.is at
+                                                                    way_7.decode-24.ensures.value)
+                                                                    (Reads-bind _
+                                                                    (rw way_7.in_ok-decode-25.is at
+                                                                    way_7.decode-25.ensures.value)
+                                                                    (Reads-bind _
+                                                                    (rw way_7.in_ok-decode-26.is at
+                                                                    way_7.decode-26.ensures.value)
+                                                                    (Reads-bind_fails _
+                                                                    (rw way_7.in_err-decode-27.is at
+                                                                    way_7.decode-27.ensures.value)
+                                                                    refl))))))))))
                                                                 ]))
                                                             ])))
                                                   ])))
@@ -657,8 +693,11 @@ definition-impl-Encode-for-Definition-decode-returns-2 known =
                                                       (Reads-bind _
                                                         (rw known.in_ok-decode-26.is at
                                                           known.decode-26.ensures.value)
-                                                        (Reads-return _ refl
-                                                          refl))))))))))))))))))))))))))
+                                                        (Reads-bind _
+                                                          (rw known.in_ok-decode-27.is at
+                                                            known.decode-27.ensures.value)
+                                                          (Reads-return _ refl
+                                                            refl)))))))))))))))))))))))))))
 
 pub definition-impl-Encode-for-Definition-encode-returns :
     goal.definition-impl-Encode-for-Definition-encode-returns-goal
@@ -689,8 +728,9 @@ definition-impl-Encode-for-Definition-encode-returns known =
                                                   Writes-bind _ known.encode-24.ensures.value (
                                                     Writes-bind _ known.encode-25.ensures.value (
                                                       Writes-bind _ known.encode-26.ensures.value (
-                                                        Writes-return _ refl
-                                                          refl))))))))))))))))))))))))))
+                                                        Writes-bind _ known.encode-27.ensures.value (
+                                                          Writes-return _ refl
+                                                            refl)))))))))))))))))))))))))))
 
 pub definition-impl-Encode-for-DropUse-decode-returns-in_err-decode :
     goal.definition-impl-Encode-for-DropUse-decode-returns-in_err-decode-goal

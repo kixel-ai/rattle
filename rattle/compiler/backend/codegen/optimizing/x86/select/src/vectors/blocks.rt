@@ -22,7 +22,7 @@ use x64::{Mix, Op, Xm};
 
 /// A new register with what the operation makes of the three.
 pub fn fused(cx: &mut Cx, f: Mix, first: Vreg, src: Vreg, sum: Vreg) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures { FusedLanes cx.old cx.new result f first src sum }
 {
     let dst = cx.fresh_xmm();
@@ -37,7 +37,7 @@ pub fn fused(cx: &mut Cx, f: Mix, first: Vreg, src: Vreg, sum: Vreg) -> Vreg
 }
 
 pub fn block(cx: &mut Cx, op: BlockOp, a: Both, b: Both, c: Both) -> Vreg
-    requires { Ready_ cx.old × BothOk cx.old a × BothOk cx.old b × BothOk cx.old c }
+    requires { Ready_ cx.old.as-it-is × BothOk cx.old.as-it-is a × BothOk cx.old.as-it-is b × BothOk cx.old.as-it-is c }
     ensures { Blocked chip cx.old cx.new result op a b c }
 {
     let first = two(cx, reg(a.low), reg(a.high));
@@ -57,7 +57,8 @@ pub fn block(cx: &mut Cx, op: BlockOp, a: Both, b: Both, c: Both) -> Vreg
 /// One word of the result, for a register that has no mate.
 pub fn alone(cx: &mut Cx, op: BlockOp, high: bool, to: Reg, a: Both, b: Both, c: Both)
     requires {
-        Ready_ cx.old × RegOk cx.old to × BothOk cx.old a × BothOk cx.old b × BothOk cx.old c
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × BothOk cx.old.as-it-is a × BothOk cx.old.as-it-is b
+        × BothOk cx.old.as-it-is c
     }
     ensures { LineSelected cx.old cx.new (MidInst.Block op high to a b c) }
 {

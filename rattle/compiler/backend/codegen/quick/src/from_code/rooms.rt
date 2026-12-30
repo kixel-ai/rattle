@@ -136,7 +136,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.now × (position < row_total r.old) }
+    requires inside { TablesFit r.old s.now.as-it-is × (position < row_total r.old) }
     ensures meaning { HoldsRoom (both r.old s.now) (both r.new s.now) position }
     ensures exists { GoesOn r.old r.new }
     ensures same { SameValues r.old s.now r.new s.now × OwnsAnew r.old r.new position }
@@ -161,7 +161,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.now × (position < row_total r.old) }
+    requires inside { TablesFit r.old s.now.as-it-is × (position < row_total r.old) }
     ensures meaning { FindsUntil (both r.old s.now) (both r.new s.now) position result }
     ensures exists { GoesOn r.old r.new }
     ensures same { KeepsValues r.old s.now r.new s.now }

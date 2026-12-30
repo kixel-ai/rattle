@@ -22,6 +22,7 @@ from Rattle.vector.types use groups-Emitter as Emitter, groups-Group as Row
 from Rattle.vector_theory.specs.Carries use Carries, Group, Under, word_of
 pub from Rattle.vector_theory.specs.Lemmas.Carrying.Widths use at_lanes, in_turn
 from Rattle.wide_run.specs.Run use Floats, Mem
+from RattleGenerated.PreState use unchanged_mut
 from RattleIntegers.Integer use pos, ◌+ℤ◌
 from RattleLemmas.Lanes use lanewise3
 from RattleLemmas.Widths use FitsSigned, Width as W, bytes, w32, w64
@@ -53,6 +54,10 @@ Fills k w = k * bytes (width w) % 8 ≡ 0
 
 abbrev pub out_of : Emitter → Func
 out_of e = e.out.old
+
+-- What a precondition sees of it: the borrow ends as it began.
+abbrev pub settled : Emitter → Emitter
+settled e = record e { out = unchanged_mut e.out }
 
 abbrev pub regs_of : Emitter → ℕ
 regs_of e = (out_of e).nregs

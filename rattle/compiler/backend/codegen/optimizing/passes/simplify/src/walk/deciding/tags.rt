@@ -234,7 +234,7 @@ fn int(cond: Cond, w: Width, lhs: Operand, n: u64) -> Test
 
 /// Proposes a test, which `is_side` checks.
 fn propose(w: &mut Walk, s: Sided) -> Test
-    requires { WalkOk w.old × Live (out_of w.old) s.span.of × SpanOk s.span }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) s.span.of × SpanOk s.span }
     ensures { Emits w.old w.new (s.span.of ∷ []) (of_test result []) }
 {
     let Span {
@@ -276,7 +276,7 @@ fn is_side(out: &Func, v: &Values, test: Test, s: Sided) -> bool
 
 /// The test, of the tag where it is of a variant's number.
 pub fn of_variant(w: &mut Walk, test: Test) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     if w.stage == Stage::Early {

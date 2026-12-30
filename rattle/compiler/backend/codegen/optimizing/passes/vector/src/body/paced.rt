@@ -18,7 +18,7 @@ use mid_func::operand::{imm, reg};
 impl Body<'_> {
     /// What each lane's turn adds. It is the same in all wide turns, so a later pass lifts it.
     fn paces(&mut self, per: Reg, w: Width) -> Group
-        requires { Set self.old }
+        requires { Set self.old.as-it-is }
         ensures {
             Shaped self.new.e result w
             × Keeps self.old self.new
@@ -36,7 +36,7 @@ impl Body<'_> {
     /// What the word holds as the wide turn begins.
     fn paced_now(&mut self, start: Reg, per: Reg) -> Reg
         requires {
-            Set self.old × (Whole (out_of self.old.e) → start.id < regs_of self.old.e)
+            Set self.old.as-it-is × (Whole (out_of self.old.e.as-it-is) → start.id < regs_of self.old.e.as-it-is)
         }
         ensures {
             (Whole (out_of self.new.e) → result.id < regs_of self.new.e)
@@ -54,9 +54,9 @@ impl Body<'_> {
     /// Lanes of 8 and of 64 bits have no product of one instruction.
     pub(super) fn paced(&mut self, start: Reg, per: Reg, w: Width) -> Group
         requires {
-            Set self.old
-            × (Whole (out_of self.old.e)
-                → (start.id < regs_of self.old.e) × (per.id < regs_of self.old.e))
+            Set self.old.as-it-is
+            × (Whole (out_of self.old.e.as-it-is)
+                → (start.id < regs_of self.old.e.as-it-is) × (per.id < regs_of self.old.e.as-it-is))
         }
         ensures {
             Shaped self.new.e result w

@@ -209,6 +209,7 @@ pub struct RefMut<'b, T> {
 unsafe impl<'b, T> Owns for RefMut<'b, T> {
     ghost Value = { T };
     ghost decode = { T-decode };
+    ghost before = { λ it. it };
     ghost definition = { specs.ref_cell.writer_definition Self-mir T-name lifetime-b };
 }
 

@@ -39,7 +39,7 @@ const HIGH_TWICE: u8 = 0xEE;
 
 /// A new register with the lanes of 32 bits of `src` in that order.
 pub fn shuffled(cx: &mut Cx, src: Vreg, order: u8) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures made { Fills cx.old cx.new result (λ w. shuffle order (bits_of src w)) }
     ensures is_virtual { Virtual chip cx.new result }
 {
@@ -50,7 +50,7 @@ pub fn shuffled(cx: &mut Cx, src: Vreg, order: u8) -> Vreg
 
 /// A new register whose low word is the high word of `src`.
 pub fn high_word(cx: &mut Cx, src: Vreg) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures { Lowered chip cx.old cx.new result src }
 {
     shuffled(cx, src, HIGH_TWICE)
@@ -58,7 +58,7 @@ pub fn high_word(cx: &mut Cx, src: Vreg) -> Vreg
 
 /// A new register with what the instruction makes of `first` and `src`.
 pub fn apply(cx: &mut Cx, by: Whole, first: Vreg, src: Vreg) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures made {
         Prep cx.old cx.new (λ u w w'.
           InUse src w → HasAll result (whole_val by (bits_of first w) (bits_of src w)) w')
@@ -87,7 +87,7 @@ pub fn apply(cx: &mut Cx, by: Whole, first: Vreg, src: Vreg) -> Vreg
 
 /// A new register with the low words of both.
 pub fn side_by_side(cx: &mut Cx, low: Vreg, high: Vreg) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures made { Beside chip cx.old cx.new result low high }
     ensures is_virtual { Virtual chip cx.new result }
 {
@@ -100,7 +100,7 @@ pub fn side_by_side(cx: &mut Cx, low: Vreg, high: Vreg) -> Vreg
 
 /// A new register with the low word of `src` twice.
 pub fn low_twice(cx: &mut Cx, src: Vreg) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures made { Beside chip cx.old cx.new result src src }
     ensures is_virtual { Virtual chip cx.new result }
 {
@@ -109,7 +109,7 @@ pub fn low_twice(cx: &mut Cx, src: Vreg) -> Vreg
 
 /// A new register with the operand, which is a number or in a general register, in the low half.
 pub fn moved_in(cx: &mut Cx, word: Operand) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word }
     ensures { One cx.old cx.new result (λ u. word_of u word) }
 {
     let dst = cx.fresh_xmm();
@@ -119,7 +119,7 @@ pub fn moved_in(cx: &mut Cx, word: Operand) -> Vreg
 
 /// A register whose low word is the operand, which has no mate.
 fn unshared(cx: &mut Cx, word: Operand) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word }
     ensures { One cx.old cx.new result (λ u. word_of u word) }
 {
     if let Operand::Reg { reg } = word {
@@ -140,7 +140,7 @@ fn xor_whole() -> Whole
 
 /// A new register with the low `w` bits of the word, which is in memory, in each lane.
 pub fn broadcast(cx: &mut Cx, w: Width, word: Operand) -> Option<Vreg>
-    requires { Ready_ cx.old × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word }
     ensures made { SpreadIn cx.old cx.new w word result }
     ensures is_virtual { VirtualIfSome cx.new result }
 {
@@ -170,7 +170,7 @@ pub fn repeating(w: Width) -> Option<u8>
 
 /// A new register with the low `w` bits of the word in each lane, by a line that `double` widens.
 pub fn spread(cx: &mut Cx, w: Width, order: u8, word: Operand) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old word × SpreadWidth w × (order ≡ spread_order w) }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word × SpreadWidth w × (order ≡ spread_order w) }
     ensures { Spread cx.old cx.new result w word }
 {
     if let Some(all) = broadcast(cx, w, word) {
@@ -182,7 +182,7 @@ pub fn spread(cx: &mut Cx, w: Width, order: u8, word: Operand) -> Vreg
 
 /// A new register with the operand in both halves. A register xored with itself is 0 in both.
 pub fn moved_in_twice(cx: &mut Cx, word: Operand) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word }
     ensures made { Two cx.old cx.new result (λ u. word_of u word) (λ u. word_of u word) }
     ensures is_virtual { Virtual chip cx.new result }
 {
@@ -193,7 +193,7 @@ pub fn moved_in_twice(cx: &mut Cx, word: Operand) -> Vreg
 }
 
 fn zeros(cx: &mut Cx) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures made { Two cx.old cx.new result (λ u. 0) (λ u. 0) }
     ensures is_virtual { Virtual chip cx.new result }
 {
@@ -204,7 +204,7 @@ fn zeros(cx: &mut Cx) -> Vreg
 
 /// The same by a shuffle, after a move where the operand is outside a vector register.
 fn moved_by_parts(cx: &mut Cx, word: Operand) -> Vreg
-    requires { Ready_ cx.old × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word }
     ensures made { Two cx.old cx.new result (λ u. word_of u word) (λ u. word_of u word) }
     ensures is_virtual { Virtual chip cx.new result }
 {
@@ -217,7 +217,7 @@ fn moved_by_parts(cx: &mut Cx, word: Operand) -> Vreg
 
 /// Moves one word of a shared vector register to a register of its own.
 pub fn move_out(cx: &mut Cx, to: Reg, word: Operand)
-    requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is word }
     ensures { LineSelected cx.old cx.new (MidInst.Move to word) }
 {
     let src = one(cx, word);
@@ -226,7 +226,7 @@ pub fn move_out(cx: &mut Cx, to: Reg, word: Operand)
 
 /// A word in a vector register has 64 bits already, so cutting it to them is a move.
 pub fn move_whole(cx: &mut Cx, to: Reg, reg: Reg)
-    requires { Ready_ cx.old × RegOk cx.old to × ReadOk cx.old reg }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × ReadOk cx.old.as-it-is reg }
     ensures { LineSelected cx.old cx.new (MidInst.Zext Width.W64 to reg) }
 {
     let src = one(cx, Operand::Reg { reg });

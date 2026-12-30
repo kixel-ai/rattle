@@ -50,8 +50,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old }
-    requires named { NamesType r.old s.old term }
+    requires inside { TablesFit r.old s.old.as-it-is }
+    requires named { NamesType r.old s.old.as-it-is term }
     ensures meaning { FindsType (both r.old s.old) (both r.new s.new) term result }
     ensures exists {
         IsType result
@@ -71,7 +71,7 @@ where
     l >= 1,
     logic l
     requires exist { KnowsTypes r.old }
-    requires named { CanRead r.old s.old × NamesType r.old s.old term }
+    requires named { CanRead r.old s.old.as-it-is × NamesType r.old s.old.as-it-is term }
     ensures meaning { FindsType (both r.old s.old) (both r.new s.new) term result }
     ensures exists { IsType result × OnlyLooks r.old r.new }
     ensures same { SameText s.old s.new }
@@ -102,8 +102,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old }
-    requires named { NamesType r.old s.old term }
+    requires inside { TablesFit r.old s.old.as-it-is }
+    requires named { NamesType r.old s.old.as-it-is term }
     ensures meaning { FindsShape (both r.old s.old) (both r.new s.new) term result }
     ensures current { IfSome result (IsCurrent (terms_in s.new).layouts) }
     ensures exists { GoesOn r.old r.new }
@@ -122,8 +122,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old }
-    requires named { NamesType r.old s.old term }
+    requires inside { TablesFit r.old s.old.as-it-is }
+    requires named { NamesType r.old s.old.as-it-is term }
     ensures meaning { FindsShape (both r.old s.old) (both r.new s.new) term result }
     ensures fields {
         IfSome result λ id. is_some ((answers_of (terms_in s.new).layouts).get id) ≡ true
@@ -144,7 +144,7 @@ pub fn laid_out<level l>(s: &mut Written<'_, '_>, term: TermId) -> Option<ShapeI
 where
     l >= 1,
     logic l
-    requires { IsNamed (tables_in s.old) s.old.code term }
+    requires { IsNamed (tables_in s.old.as-it-is) s.old.as-it-is.code term }
     ensures meaning { LaysOut s.old s.new term result }
     ensures current { IfSome result (IsCurrent (terms_in s.new).layouts) }
     ensures same { SameText s.old s.new }
@@ -163,7 +163,7 @@ where
     l >= 1,
     logic l
     requires exist { KnowsTypes r.old }
-    requires named { CanRead r.old s.old × NamesType r.old s.old term }
+    requires named { CanRead r.old s.old.as-it-is × NamesType r.old s.old.as-it-is term }
     ensures meaning { FindsType (both r.old s.old) (both r.new s.new) term result }
     ensures exists { IsType result × OnlyLooks r.old r.new }
     ensures same { SameText s.old s.new }
@@ -187,8 +187,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old }
-    requires named { NamesType r.old s.old term }
+    requires inside { TablesFit r.old s.old.as-it-is }
+    requires named { NamesType r.old s.old.as-it-is term }
     ensures meaning { FindsAlign (both r.old s.old) (both r.new s.new) term result }
     ensures exists { GoesOn r.old r.new }
     ensures same { KeepsValues r.old s.old r.new s.new }
@@ -216,8 +216,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old }
-    requires named { NamesType r.old s.old term }
+    requires inside { TablesFit r.old s.old.as-it-is }
+    requires named { NamesType r.old s.old.as-it-is term }
     ensures meaning { FindsOffset (both r.old s.old) (both r.new s.new) term variant index result }
     ensures exists { GoesOn r.old r.new }
     ensures same { KeepsValues r.old s.old r.new s.new }
@@ -240,8 +240,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old }
-    requires named { NamesType r.old s.old term }
+    requires inside { TablesFit r.old s.old.as-it-is }
+    requires named { NamesType r.old s.old.as-it-is term }
     ensures meaning { FindsField (both r.old s.old) (both r.new s.new) term variant index result }
     ensures exists { GoesOn r.old r.new }
     ensures same { KeepsValues r.old s.old r.new s.new }
@@ -257,7 +257,7 @@ fn placed<level l>(s: &mut Written<'_, '_>, term: TermId, variant: u32, index: u
 where
     l >= 1,
     logic l
-    requires { IsNamed (tables_in s.old) s.old.code term }
+    requires { IsNamed (tables_in s.old.as-it-is) s.old.as-it-is.code term }
     ensures meaning { Places s.old s.new term variant index result }
     ensures same { SameText s.old s.new }
 {
@@ -275,7 +275,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old operand }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is operand }
     ensures reads { ReadsOperand (both r.old s.old) (both r.new s.new) operand result }
     ensures exists { GoesOnTo r.old r.new result × IsEntryFor r.new operand result }
     ensures same { KeepsValues r.old s.old r.new s.new }
@@ -312,7 +312,7 @@ where
     logic l
     requires exist { HoldsExisting r.old }
     requires inside {
-        TablesFit r.old s.old × OperandExists r.old s.old operand × (2 ^ 31 ≤ operand)
+        TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is operand × (2 ^ 31 ≤ operand)
     }
     ensures meaning {
         2 ^ 31 ≤ operand → ReadsOperand (both r.old s.old) (both r.new s.new) operand result
@@ -344,8 +344,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { TablesFit r.old s.old }
-    requires named { NamesType r.old s.old term }
+    requires inside { TablesFit r.old s.old.as-it-is }
+    requires named { NamesType r.old s.old.as-it-is term }
     ensures ty { result.ty ≡ ty }
     ensures meaning { MakesNumber (both r.old s.old) (both r.new s.new) term low high result }
     ensures unset { ty.form ≡ Form.Memory → result.at ≡ 0xFFFF_FFFF }
@@ -393,7 +393,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old operand }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is operand }
     ensures reads { ReadsOperand (both r.old s.old) (both r.new s.new) operand result }
     ensures is_scalar { r.new.l.is_supported ≡ true → is_scalar result.ty.form ≡ true }
     ensures exists { GoesOn r.old r.new × ScalarExists r.new.l result }
@@ -411,7 +411,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old operand }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is operand }
     ensures reads { ReadsOperand (both r.old s.old) (both r.new s.new) operand result }
     ensures is_word { r.new.l.is_supported ≡ true → IsWordType result.ty }
     ensures exists { GoesOn r.old r.new × ScalarExists r.new.l result }
@@ -432,7 +432,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old pointer }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is pointer }
     ensures meaning { ReadsAddress (both r.old s.old) (both r.new s.new) pointer result }
     ensures exists { GoesOn r.old r.new × AddressExists r.new.l.b result }
     ensures same { KeepsValues r.old s.old r.new s.new }
@@ -443,7 +443,7 @@ where
 }
 
 pub fn variable_type(r: &Reader, s: &Written<'_, '_>, variable: u32) -> TermId
-    requires { CanRead r.now s.now × (variable < r.now.code.variables.len) }
+    requires { CanRead r.now s.now.as-it-is × (variable < r.now.code.variables.len) }
     ensures { get_or (tables_in s.now).lists (r.now.code.variables.start + variable) 0 ≡ result }
 {
     listed(s, r.code.variables.start + variable)

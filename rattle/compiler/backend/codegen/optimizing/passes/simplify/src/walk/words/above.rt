@@ -105,7 +105,7 @@ pub fn low_side(out: &Func, v: &Values, from: Width, a: Operand) -> Operand
 /// What the operation may read in place of `a`. It waits for the last walk, since an earlier one
 /// finds a rotation by two shifts of one word.
 pub fn shifted(w: &Walk, op: BinOp, s: Size, a: Operand, count: u64) -> Operand
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { ShiftedAlike (out_of w.now) (values_of w.now) op s count a result }
 {
     if w.stage == Stage::Early || count >= 64 {

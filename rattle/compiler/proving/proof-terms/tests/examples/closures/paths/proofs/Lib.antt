@@ -44,13 +44,13 @@ store = record { returns = λ known. known.end-slot }
 
 pub update {𝓁} : (generics : update-Generics {𝓁}) → update-needs {𝓁} generics
 update _ = record {
-  function-requires = λ known. known.requires;
+  function-requires = λ known. known.requires known.args.slot.new;
   returns = λ known. known.function.ensures.value;
 }
 
 pub lent {𝓁} : lent-needs {𝓁}
 lent = record {
-  update-requires = λ _. record { lower = omega };
+  update-requires = λ _ _. record { lower = omega };
   returns = λ known. known.update.ensures.value.lower;
 }
 

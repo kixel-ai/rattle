@@ -687,7 +687,7 @@ pub fn find(
 
 /// The lanes held to `low ..= high`, packed as far as `to`.
 fn within_lanes(e: &mut Emitter, a: Group, low: u64, high: u64, to: Width) -> Group
-    requires { IsReady e.old × Owned e.old a × Withheld a.w low high }
+    requires { IsReady e.old.as-it-is × Owned e.old.as-it-is a × Withheld a.w low high }
     ensures {
         Owned e.new result
         × Narrower result.w a.w
@@ -705,7 +705,7 @@ fn within_lanes(e: &mut Emitter, a: Group, low: u64, high: u64, to: Width) -> Gr
 
 /// The lanes of what the select gives, in `to` bits where they pack that far.
 pub fn emit(b: &mut Body, held: Held, to: Width) -> Group
-    requires { Set b.old × HeldOk held }
+    requires { Set b.old.as-it-is × HeldOk held }
     ensures {
         Owned b.new.e result
         × Narrower result.w (held_width held)

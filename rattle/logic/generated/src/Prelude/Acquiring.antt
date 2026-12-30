@@ -5,26 +5,29 @@
 mod Acquiring {κ μ (𝓁 ≥ κ ⊔ μ)} where
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleDescriptions.Locking use Debt
-from RattleDescriptions.Spec {𝓁} use Limit, SourceRun, both_triples
+from RattleDescriptions.Spec {𝓁} use both_triples
 from RattleGenerated.Prelude.Locks {𝓁} use acquiring_rule
 from RattleGenerated.Prelude.Raising use raised, raised_promise
 from RattleGenerated.Prelude.Raising {κ, 𝓁} use Condition
 from RattleGenerated.Prelude.Raising {μ, 𝓁} use Promise
+from RattleGenerated.PreState use Views
+from RattleGenerated.Prelude.Seeing {𝓁} use SeenLimit, SeenRun, limit, values
 from RattleOwnership.Setting {𝓁} use Setting, the_base
 from RattleOwnership.Source {𝓁} use SourceType
 from std.List use List
 
-mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {parameters : List SourceType} {result : SourceType} where
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {parameters : List SourceType} {result : SourceType}
+    {views : Views (values parameters)} where
   -- It returns owing the debt that its result names. A thread that is in debt already has to show
   -- `total_if`.
   abbrev pub acquiring :
-      Limit parameters
+      SeenLimit parameters views
       → (result.Value → Debt)
-      → (total_if : Condition parameters) → SourceRun parameters result
+      → (total_if : Condition parameters views) → SeenRun parameters result views
       → Promise parameters result
       → Type (𝓁 + 2)
-  acquiring allows debt total_if run post =
+  acquiring allows debt total_if seen post =
       both_triples
-        (acquiring_rule allows debt (raised parameters total_if)
+        (acquiring_rule (limit parameters views allows) debt (raised parameters views total_if)
           (raised_promise parameters result post))
-        run
+        seen.run

@@ -30,7 +30,7 @@ use x64::{BitOp, Cond, Imm, Op};
 
 /// The count `n`, where the operand is `1 << n` at the size.
 fn place_of(cx: &mut Cx, s: Size, x: Operand, reader: u32) -> Option<Operand>
-    requires { Ready_ cx.old × OperandOk cx.old x }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is x }
     ensures { Did cx.old cx.new [] × PlaceOf cx.new s x result }
 {
     let made = made::by_bin(cx, x, reader)?;
@@ -42,7 +42,7 @@ fn place_of(cx: &mut Cx, s: Size, x: Operand, reader: u32) -> Option<Operand>
 
 /// Leaves bit `n` of `x` in CF.
 pub fn test_bit(cx: &mut Cx, s: Size, x: Operand, n: Operand)
-    requires { Ready_ cx.old × OperandOk cx.old x × OperandOk cx.old n }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is x × OperandOk cx.old.as-it-is n }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -73,9 +73,9 @@ fn short_mask(mask: u64) -> Option<Imm>
 
 fn test_mask(cx: &mut Cx, w: Width, made: Made, bits: u64) -> Option<Cond>
     requires {
-        Ready_ cx.old
-        × OperandOk cx.old made.lhs
-        × OperandOk cx.old made.rhs
+        Ready_ cx.old.as-it-is
+        × OperandOk cx.old.as-it-is made.lhs
+        × OperandOk cx.old.as-it-is made.rhs
         × (made.op ≡ MidBin.And)
         × (made.rhs ≡ MidOperand.Imm bits)
     }
@@ -91,9 +91,9 @@ fn test_mask(cx: &mut Cx, w: Width, made: Made, bits: u64) -> Option<Cond>
 /// `(x >> n) & 1` is bit `n` of `x`.
 fn of_constant(cx: &mut Cx, w: Width, made: Made, bits: u64) -> Option<Cond>
     requires {
-        Ready_ cx.old
-        × OperandOk cx.old made.lhs
-        × OperandOk cx.old made.rhs
+        Ready_ cx.old.as-it-is
+        × OperandOk cx.old.as-it-is made.lhs
+        × OperandOk cx.old.as-it-is made.rhs
         × (made.op ≡ MidBin.And)
         × (made.rhs ≡ MidOperand.Imm bits)
     }
@@ -112,9 +112,9 @@ fn of_constant(cx: &mut Cx, w: Width, made: Made, bits: u64) -> Option<Cond>
 
 fn of_registers(cx: &mut Cx, w: Width, made: Made) -> Option<Cond>
     requires {
-        Ready_ cx.old
-        × OperandOk cx.old made.lhs
-        × OperandOk cx.old made.rhs
+        Ready_ cx.old.as-it-is
+        × OperandOk cx.old.as-it-is made.lhs
+        × OperandOk cx.old.as-it-is made.rhs
         × (made.op ≡ MidBin.And)
     }
     ensures { TestsBits cx.old cx.new w made result }
@@ -135,9 +135,9 @@ fn of_registers(cx: &mut Cx, w: Width, made: Made) -> Option<Cond>
 /// not all 0. Emits nothing where it finds no shorter way.
 pub fn test(cx: &mut Cx, w: Width, made: Made) -> Option<Cond>
     requires {
-        Ready_ cx.old
-        × OperandOk cx.old made.lhs
-        × OperandOk cx.old made.rhs
+        Ready_ cx.old.as-it-is
+        × OperandOk cx.old.as-it-is made.lhs
+        × OperandOk cx.old.as-it-is made.rhs
         × (made.op ≡ MidBin.And)
     }
     ensures { TestsBits cx.old cx.new w made result }
@@ -150,7 +150,8 @@ pub fn test(cx: &mut Cx, w: Width, made: Made) -> Option<Cond>
 
 fn change(cx: &mut Cx, op: BitOp, s: Size, to: Reg, x: Operand, n: Operand)
     requires {
-        Ready_ cx.old × RegOk cx.old to × OperandOk cx.old x × OperandOk cx.old n × Writes op
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is x × OperandOk cx.old.as-it-is n
+        × Writes op
     }
     ensures {
         (f : Value)
@@ -176,7 +177,8 @@ fn change(cx: &mut Cx, op: BitOp, s: Size, to: Reg, x: Operand, n: Operand)
 /// it did.
 pub fn absorb(cx: &mut Cx, op: BitOp, s: Size, to: Reg, lhs: Operand, rhs: Operand) -> bool
     requires {
-        Ready_ cx.old × RegOk cx.old to × OperandOk cx.old lhs × OperandOk cx.old rhs × Writes op
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is lhs
+        × OperandOk cx.old.as-it-is rhs × Writes op
     }
     ensures {
         (T (not result) → Did cx.old cx.new [])

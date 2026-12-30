@@ -185,7 +185,7 @@ fn block_of(roles: &Roles, phi: Reg) -> Option<Label> {
 
 /// Whether the register is a phi at the head of a loop round this block.
 pub fn is_round(w: &Walk, phi: Reg) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let Some(block) = block_of(w.roles, phi) else {
         return false;
@@ -202,7 +202,7 @@ const ROOM: usize = MAX_SUMS as usize + 1;
 /// The value at the head of a loop round this block to which sums added to give `x`. With `mixes`,
 /// any operation on two words counts.
 fn carried(w: &Walk, x: Operand, mixes: bool) -> Option<Operand>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let mut terms = Descent::<_, ROOM>::new(x, MAX_SUMS);
     while let Some((term, depth)) = terms.next() {
@@ -258,7 +258,7 @@ fn is_picked_again(f: &Func, b: Label, x: Reg) -> bool {
 /// Whether the sum pays. Where the test or a term waits for what the loop carries, the choice
 /// between the finished sums leaves the shorter chain.
 fn pays(w: &Walk, dst: Reg, test: Test, x: Shared) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     if is_plain(test, x) {
         return true;
@@ -282,7 +282,7 @@ fn pays(w: &Walk, dst: Reg, test: Test, x: Shared) -> bool
 
 /// What is added to `from` to give `a`.
 fn added(w: &Walk, by: BinOp, s: Size, a: Operand, from: Operand) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) a × Gathers by }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × Gathers by }
     ensures { AddedTo w.now by s a from result }
 {
     if same(a, from) {
@@ -340,7 +340,7 @@ fn shared_as(
     a: Operand,
     b: Operand,
 ) -> Option<Shared>
-    requires { WalkOk w.now × Live (out_of w.now) a × Live (out_of w.now) b × Gathers op }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × Live (out_of w.now.as-it-is) b × Gathers op }
     ensures { SharedBy w.now a b result }
 {
     let yes = added(w, op, s, a, from)?;
@@ -371,7 +371,7 @@ fn shared_with(
     a: Operand,
     b: Operand,
 ) -> Option<Shared>
-    requires { WalkOk w.now × Live (out_of w.now) a × Live (out_of w.now) b }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × Live (out_of w.now.as-it-is) b }
     ensures { SharedBy w.now a b result }
 {
     let Inst::Bin {
@@ -395,10 +395,10 @@ fn shared_with(
 
 pub fn common(w: &Walk, dst: Reg, test: Test, a: Operand, b: Operand) -> Option<Shared>
     requires {
-        WalkOk w.now
-        × (dst.id < (out_of w.now).nregs)
-        × Live (out_of w.now) a
-        × Live (out_of w.now) b
+        WalkOk w.now.as-it-is
+        × (dst.id < (out_of w.now.as-it-is).nregs)
+        × Live (out_of w.now.as-it-is) a
+        × Live (out_of w.now.as-it-is) b
     }
     ensures { SharedBy w.now a b result }
 {
@@ -413,12 +413,12 @@ pub fn common(w: &Walk, dst: Reg, test: Test, a: Operand, b: Operand) -> Option<
 
 pub fn sum(w: &mut Walk, dst: Reg, test: Test, a: Operand, b: Operand, x: Shared) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
-        × SharedBy w.old a b (Option.some x)
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
+        × SharedBy w.old.as-it-is a b (Option.some x)
     }
     ensures {
         Valued w.old w.new

@@ -40,7 +40,7 @@ pub fn select(
     options: Options,
     back: &mut Back,
 ) -> Result<(), Pass>
-    requires ready { BackReady back.old }
+    requires ready { BackReady back.old.as-it-is }
     requires counted { function.now.ninsts ≤ INSTS }
     ensures ready { BackReady back.new }
     ensures selected {
@@ -65,7 +65,7 @@ fn select_once(
     options: Options,
     back: &mut Back,
 ) -> Result<(), Pass>
-    requires ready { BackReady back.old }
+    requires ready { BackReady back.old.as-it-is }
     requires counted { function.now.ninsts ≤ INSTS }
     ensures ready { BackReady back.new }
     ensures selected {
@@ -131,7 +131,7 @@ pub fn allocate<level l>(
 where
     l >= 1,
     logic l
-    requires { BackReady back.old × StateOk equations.old.state }
+    requires { BackReady back.old.as-it-is × StateOk equations.old.state }
     ensures ready { BackReady back.new × StateOk equations.new.state }
     ensures allocated {
         IsOk result

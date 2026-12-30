@@ -38,7 +38,7 @@ impl<'a, T> MutSlice<'a, T> {
 
     #[inline]
     pub unsafe fn get_unchecked_mut<I: SliceIndex<Self>>(self, index: I) -> I::Output
-        requires { I-SliceIndex.fits index self }
+        requires { ForAnyLast (I-SliceIndex.fits index) self.old }
         ensures { I-SliceIndex.picks index self result }
     {
         pick(index, self)

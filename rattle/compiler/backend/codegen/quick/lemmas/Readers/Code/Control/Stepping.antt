@@ -6,7 +6,8 @@
 from Prim.Native.Nat use ℕ
 from Rattle.flat.specs.Internal.Code.Control use Arrives, Leaves
 from Rattle.flat.specs.Internal.Code.Handle use tables_in
-from Rattle.flat.specs.Internal.Code.Reading use Fact, IsAbout, Reads, Source, State, both
+from Rattle.flat.specs.Internal.Code.Reading use
+    Fact, IsAboutOf, Reads, Source, State, both
 from Rattle.flat.specs.Lemmas.Readers.Code.Straight use
     building, reads_alone, reads_then, with_lowerer
 from Rattle.flat.specs.Types.FromCodeReader use Reader
@@ -53,6 +54,6 @@ pub steps_twice : {first second third : State} {Early Late : Source → Type 1}
 steps_twice early late = reads_then early late λ _ _ _ _ _. record { holds = tt }
 
 pub same_keys : {source : Source} {now : State}
-    → IsAbout source now
+    → IsAboutOf source now
     → (tables_in now.s).keys ≡ source.store.keys
 same_keys about = ap (λ (store : Code.Store). store.keys) about.has_store

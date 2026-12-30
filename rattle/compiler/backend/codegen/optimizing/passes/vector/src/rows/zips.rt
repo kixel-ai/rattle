@@ -44,7 +44,7 @@ pub fn keeps_word(op: LaneOp, w: Width) -> bool {
 
 /// `low`, with `high` moved up by half a word.
 fn above(e: &mut Emitter, low: Group, high: Group) -> Group
-    requires { IsReady e.old × Shaped e.old low Width.W64 × Shaped e.old high Width.W64 }
+    requires { IsReady e.old.as-it-is × Shaped e.old.as-it-is low Width.W64 × Shaped e.old.as-it-is high Width.W64 }
     ensures {
         Shaped e.new result Width.W64 × Wrote e.old e.new (Summed e.old.turns result low high)
     }
@@ -54,7 +54,7 @@ fn above(e: &mut Emitter, low: Group, high: Group) -> Group
 }
 
 fn lows(e: &mut Emitter, a: Group, b: Group) -> Group
-    requires { IsReady e.old × Shaped e.old a Width.W64 × Shaped e.old b Width.W64 }
+    requires { IsReady e.old.as-it-is × Shaped e.old.as-it-is a Width.W64 × Shaped e.old.as-it-is b Width.W64 }
     ensures {
         Shaped e.new result Width.W64
         × Wrote e.old e.new (λ φ ρ ρ'. (f g : ℕ → ℕ)
@@ -71,7 +71,7 @@ fn lows(e: &mut Emitter, a: Group, b: Group) -> Group
 }
 
 fn highs(e: &mut Emitter, a: Group, b: Group) -> Group
-    requires { IsReady e.old × Shaped e.old a Width.W64 × Shaped e.old b Width.W64 }
+    requires { IsReady e.old.as-it-is × Shaped e.old.as-it-is a Width.W64 × Shaped e.old.as-it-is b Width.W64 }
     ensures {
         Shaped e.new result Width.W64
         × Wrote e.old e.new (λ φ ρ ρ'. (f g : ℕ → ℕ)
@@ -88,7 +88,7 @@ fn highs(e: &mut Emitter, a: Group, b: Group) -> Group
 }
 
 fn zipped(b: &mut Body, high: bool, lhs: Operand, rhs: Operand) -> Group
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures {
         Shaped b.new.e result Width.W64
         × Pure b.old b.new (λ σ μ ρ ρ'.
@@ -113,7 +113,7 @@ fn zipped(b: &mut Body, high: bool, lhs: Operand, rhs: Operand) -> Group
 
 /// The line for each word.
 fn on_words(e: &mut Emitter, op: LaneOp, w: Width, a: Group, b: Group) -> Group
-    requires { IsReady e.old × Shaped e.old a Width.W64 × Shaped e.old b Width.W64 }
+    requires { IsReady e.old.as-it-is × Shaped e.old.as-it-is a Width.W64 × Shaped e.old.as-it-is b Width.W64 }
     ensures {
         Shaped e.new result Width.W64
         × Wrote e.old e.new (λ φ ρ ρ'. (f g : ℕ → ℕ)
@@ -131,7 +131,7 @@ fn on_words(e: &mut Emitter, op: LaneOp, w: Width, a: Group, b: Group) -> Group
 }
 
 fn whole(b: &mut Body, op: LaneOp, w: Width, lhs: Operand, rhs: Operand) -> Group
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures {
         Shaped b.new.e result Width.W64
         × Pure b.old b.new (λ σ μ ρ ρ'.
@@ -151,7 +151,7 @@ fn whole(b: &mut Body, op: LaneOp, w: Width, lhs: Operand, rhs: Operand) -> Grou
 
 /// The row of a line on lanes, whose result is wanted `at` that width.
 pub fn line(b: &mut Body, op: LaneOp, w: Width, lhs: Operand, rhs: Operand, at: Width) -> Group
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures {
         Owned b.new.e result
         × Pure b.old b.new (λ σ μ ρ ρ'.

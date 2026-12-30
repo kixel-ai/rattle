@@ -552,7 +552,7 @@ fn advice_in_model(missing: &str, headers: &Headers) -> Option<String> {
 
 #[never_panics]
 fn is_modeled_over(item: &Item, constant: &str) -> bool {
-    if !matches!(item.kind(), ItemKind::Type(it) if it.proof_view() == ProofView::Modeled) {
+    if !matches!(item.kind(), ItemKind::Type(it) if it.proof_view().has_model_or_invariant()) {
         return false;
     }
     for parameter in item.generics().parameters() {

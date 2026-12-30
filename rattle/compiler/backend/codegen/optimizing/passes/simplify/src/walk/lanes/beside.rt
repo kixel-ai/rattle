@@ -81,7 +81,7 @@ fn stores_next(f: &Func, at: u64, end: u64, low: Addr) -> bool
 /// Whether a block of a loop stores neighboring words. The first store would keep the second word's
 /// loads narrow, so they wait for `sink::merged`.
 pub fn stores_two_words(w: &Walk) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let b = w.block.id as usize % BLOCKS;
     let rows = w.f.blocks[b].insts;
@@ -116,7 +116,7 @@ pub fn row(f: &Func, at: u64) -> Inst
 /// The operand under the names of now. A register that the function lacks reads as 0: no function
 /// that passed its checks has one.
 pub fn renamed(w: &Walk, a: Operand) -> Operand
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
     ensures { InTable result × Live (out_of w.now) result }
 {
     let Operand::Reg { reg: r } = a else {
@@ -129,7 +129,7 @@ pub fn renamed(w: &Walk, a: Operand) -> Operand
 }
 
 fn line_of(walk: &Walk, inst: Inst) -> Option<Line>
-    requires { WalkOk walk.now }
+    requires { WalkOk walk.now.as-it-is }
     ensures { Named walk.now result }
 {
     let Inst::Lanes {
@@ -155,7 +155,7 @@ enum Where {
 
 /// The mate of the line that writes `dst`, or `Nop`. Like lines pair off in order.
 fn mate_row(w: &Walk, dst: Reg, at: Where) -> Inst
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     match w.t.places.mate_of(dst) {
         Mate::Above { row: other } => row(w.f, other as u64),
@@ -166,7 +166,7 @@ fn mate_row(w: &Walk, dst: Reg, at: Where) -> Inst
 
 /// The mate of the line that writes `dst`, with its operands as the output names them.
 pub fn mate(w: &Walk, dst: Reg) -> Option<Line>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
     ensures { Named w.now result }
 {
     line_of(w, mate_row(w, dst, Where::Either))
@@ -174,7 +174,7 @@ pub fn mate(w: &Walk, dst: Reg) -> Option<Line>
 
 /// Whether the mate of the line that writes `dst` stands before it.
 pub fn comes_second(w: &Walk, dst: Reg) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     match mate_row(w, dst, Where::Before) {
         Inst::Nop => false,
@@ -187,7 +187,7 @@ const AHEAD: u32 = 8;
 
 /// A line of the same kind among the next rows of the block whose second operand is `rhs`.
 pub fn later(w: &Walk, dst: Reg, rhs: Operand) -> Option<Line>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
     ensures { Named w.now result }
 {
     if w.block.id as usize >= BLOCKS {
@@ -221,7 +221,7 @@ pub fn later(w: &Walk, dst: Reg, rhs: Operand) -> Option<Line>
 /// Whether the line and its mate have one word of counts. A shift by a number has one count for
 /// both words of a register, so lines with two words of counts stay shifts by lane.
 pub fn counts_alike(w: &Walk, dst: Reg, line: Line) -> bool
-    requires { WalkOk w.now × InTable line.rhs }
+    requires { WalkOk w.now.as-it-is × InTable line.rhs }
 {
     let Some(other) = mate(w, dst) else {
         return true;
@@ -233,7 +233,7 @@ pub fn counts_alike(w: &Walk, dst: Reg, line: Line) -> bool
 
 /// Whether the last row of the output stands for the line.
 fn was_just_written(w: &Walk, inst: Inst) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let Inst::Lanes { dst, .. } = inst else {
         return false;
@@ -248,7 +248,7 @@ fn was_just_written(w: &Walk, inst: Inst) -> bool
 /// from the same words, or its mate was just written, on other words. Selection joins four look-ups
 /// only where nothing else reads them, so none is shared.
 pub fn goes_with_mate(w: &Walk, dst: Reg, line: Line) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     if let LaneOp::Lookup { .. } = line.op {
         return true;

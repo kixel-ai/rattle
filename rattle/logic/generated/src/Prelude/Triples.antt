@@ -8,31 +8,40 @@ use RattleDescriptions.Spec {𝓁} as Spec
 from RattleGenerated.Prelude.Raising use raised, raised_promise, raised_promise_at
 use RattleGenerated.Prelude.Raising {μ, 𝓁} as Before
 use RattleGenerated.Prelude.Raising {ν, 𝓁} as After
+from RattleGenerated.PreState use Views
+from RattleGenerated.Prelude.Seeing {𝓁} use SeenLimit, SeenRun, limit, values
 from RattleOwnership.Setting {𝓁} use Setting, the_base
 from RattleOwnership.Source {𝓁} use SourceType
 from RattleSpecs.Accounts use Account
 from std.List use List
 
-mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {parameters : List SourceType} {result : SourceType} where
-  mod _ (allows : Spec.Limit parameters) (pre : Before.Condition parameters)
-      (run : Spec.SourceRun parameters result) (post : After.Promise parameters result) where
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {parameters : List SourceType} {result : SourceType}
+    {views : Views (values parameters)} where
+  mod _ (allows : SeenLimit parameters views) (pre : Before.Condition parameters views)
+      (seen : SeenRun parameters result views) (post : After.Promise parameters result) where
     abbrev pub partial : Type (𝓁 + 2)
     partial =
-        Spec.partial allows (raised parameters pre) run (raised_promise parameters result post)
+        Spec.partial (limit parameters views allows) (raised parameters views pre) seen.run
+          (raised_promise parameters result post)
 
     abbrev pub total : Type (𝓁 + 2)
-    total = Spec.total allows (raised parameters pre) run (raised_promise parameters result post)
+    total =
+        Spec.total (limit parameters views allows) (raised parameters views pre) seen.run
+          (raised_promise parameters result post)
 
   -- `allows` can't read the account, but it skips that place, so that every condition binds a parameter at
   -- the same position.
-  mod _ (allows : Unit {0} → Spec.Limit parameters) (pre : Account → Before.Condition parameters)
-      (run : Spec.SourceRun parameters result) (post : After.PromiseAt parameters result) where
+  mod _ (allows : Unit {0} → SeenLimit parameters views)
+      (pre : Account → Before.Condition parameters views) (seen : SeenRun parameters result views)
+      (post : After.PromiseAt parameters result) where
     abbrev pub partial_triple : Type (𝓁 + 2)
     partial_triple =
-        Spec.partial_triple (allows tt) (λ before. raised parameters (pre before)) run
+        Spec.partial_triple (limit parameters views (allows tt))
+          (λ before. raised parameters views (pre before)) seen.run
           (raised_promise_at parameters result post)
 
     abbrev pub total_triple : Type (𝓁 + 2)
     total_triple =
-        Spec.total_triple (allows tt) (λ before. raised parameters (pre before)) run
+        Spec.total_triple (limit parameters views (allows tt))
+          (λ before. raised parameters views (pre before)) seen.run
           (raised_promise_at parameters result post)

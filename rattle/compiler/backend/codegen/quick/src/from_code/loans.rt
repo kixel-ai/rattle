@@ -63,11 +63,11 @@ where
         HoldsExisting r.old × DatumExists r.old.l value × (value.ty.form ≡ Form.Memory)
     }
     requires inside {
-        TablesFit r.old s.old
+        TablesFit r.old s.old.as-it-is
         × (position < row_total r.old)
         × (it.op ≡ Op.Extract → it.a < row_total r.old)
     }
-    requires named { it.op ≡ Op.Extract → GivesValue r.old s.old it.a }
+    requires named { it.op ≡ Op.Extract → GivesValue r.old s.old.as-it-is it.a }
     ensures meaning { Settles (both r.old s.old) (both r.new s.new) position it value result }
     ensures exists { GoesOnTo r.old r.new result }
     ensures same { SameValues r.old s.old r.new s.new × OwnsAnew r.old r.new position }
@@ -120,11 +120,11 @@ where
     logic l
     requires exist { HoldsExisting r.old }
     requires inside {
-        TablesFit r.old s.old
+        TablesFit r.old s.old.as-it-is
         × (position < row_total r.old)
         × (it.op ≡ Op.Extract → it.a < row_total r.old)
     }
-    requires named { it.op ≡ Op.Extract → GivesValue r.old s.old it.a }
+    requires named { it.op ≡ Op.Extract → GivesValue r.old s.old.as-it-is it.a }
     ensures meaning { FindsStay (both r.old s.old) (both r.new s.new) it owner position result }
     ensures exists { GoesOn r.old r.new }
     ensures same { KeepsValues r.old s.old r.new s.new }
@@ -147,8 +147,8 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × (it.op ≡ Op.Extract → it.a < row_total r.old) }
-    requires named { it.op ≡ Op.Extract → GivesValue r.old s.old it.a }
+    requires inside { TablesFit r.old s.old.as-it-is × (it.op ≡ Op.Extract → it.a < row_total r.old) }
+    requires named { it.op ≡ Op.Extract → GivesValue r.old s.old.as-it-is it.a }
     ensures meaning { FindsAtWord (both r.old s.old) (both r.new s.new) it result }
     ensures exists { GoesOn r.old r.new }
     ensures same { KeepsValues r.old s.old r.new s.new }
@@ -172,7 +172,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.now × (position < row_total r.old) }
+    requires inside { TablesFit r.old s.now.as-it-is × (position < row_total r.old) }
     ensures meaning { FindsSpared (both r.old s.now) (both r.new s.now) is_shared position result }
     ensures exists { GoesOn r.old r.new }
     ensures same { KeepsValues r.old s.now r.new s.now }
@@ -274,9 +274,9 @@ where
     logic l
     requires exist { HoldsExisting r.old }
     requires inside {
-        TablesFit r.old s.old
+        TablesFit r.old s.old.as-it-is
         × (position < row_total r.old)
-        × (IsTrue may_store → GoesOnFrom r.old s.old position)
+        × (IsTrue may_store → GoesOnFrom r.old s.old.as-it-is position)
     }
     ensures meaning {
         FindsRoom (both r.old s.old) (both r.new s.new) position may_set may_store result
@@ -313,7 +313,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.now × (value < row_total r.old) }
+    requires inside { TablesFit r.old s.now.as-it-is × (value < row_total r.old) }
     ensures meaning { FindsLastUse (both r.old s.now) (both r.new s.now) value result }
     ensures exists { GoesOn r.old r.new }
     ensures same { KeepsValues r.old s.now r.new s.now × (result < row_total r.old) }
@@ -330,7 +330,7 @@ pub fn note_all_uses<level l>(r: &mut Reader, s: &Written<'_, '_>)
 where
     l >= 1,
     logic l
-    requires { CanRead r.old s.now }
+    requires { CanRead r.old s.now.as-it-is }
     ensures keeps { OnlyNotes r.old r.new }
     ensures notes {
         (source : Source)
@@ -353,7 +353,7 @@ where
     l >= 1,
     logic l
     requires {
-        CanRead r.old s.now
+        CanRead r.old s.now.as-it-is
         × AreNoted r.old.own.last_uses (row_total r.old)
         × (position < row_total r.old)
     }
@@ -387,7 +387,7 @@ where
     l >= 1,
     logic l
     requires {
-        CanRead r.old s.now
+        CanRead r.old s.now.as-it-is
         × AreNoted r.old.own.last_uses (row_total r.old)
         × (position < row_total r.old)
     }
@@ -411,8 +411,8 @@ where
 
 fn note_list(r: &mut Reader, s: &Written<'_, '_>, it: Instruction, position: u32)
     requires {
-        CanRead r.old s.now
-        × IsRowAt r.old s.now position it
+        CanRead r.old s.now.as-it-is
+        × IsRowAt r.old s.now.as-it-is position it
         × (has_list (op_of it.op) ≡ true)
         × AreNoted r.old.own.last_uses (row_total r.old)
     }

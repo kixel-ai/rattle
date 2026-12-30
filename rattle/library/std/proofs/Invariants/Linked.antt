@@ -11,14 +11,15 @@ from Rattle.core.specs.Traits.Cmp use list_cmp, list_eq, list_partial_cmp
 use Rattle.core.specs.Traits.Hash as hash
 from Rattle.core.specs.Sequences.Slice use HasAt
 use Rattle.std.crate.given {𝓁} as asked_for
+from Rattle.std.crate.proofs.Collections.Linked.Nodes use length_olds, links_olds
 from Rattle.std.specs.Collections.Linked use
-    AreAround, AreEnds, AreLinked, Entry, Links, Node, entry, links_of
+    AreAround, AreEnds, AreLinked, Entry, Links, Node, entry, links_of, olds
 from RattleOwnership.Model use Model, left_of, number_of, right_of
-from RattleOwnership.References use pointer_from
+from RattleOwnership.References use MutValue, pointer_from
 from native.List use length, lengths
 from std.Bool use false
 from std.List use List, [], map, ◌++◌, ◌∷◌
-from std.Path use refl, subst, ◌≡◌
+from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
 abbrev ends_in : Model → Links
 ends_in m =
@@ -43,6 +44,16 @@ carried : {A B : Type 0} (f : Model → Entry (Node Links A)) (g : Model → Ent
     → ((m : Model) → entry (f m).address (f m).value.links ≡ entry (g m).address (g m).value.links)
     → P (links_of (map g ms))
 carried f g P ms holds each = subst P (same_links f g each ms) holds
+
+-- The same of nodes whose values are lent, which an invariant sees as they are.
+carried_olds : {A B : Type 0} (f : Model → Entry (Node Links (MutValue A)))
+    (g : Model → Entry (Node Links (MutValue B)))
+    → (P : List (Entry Links) → Type 0) (ms : List Model)
+    → P (links_of (olds (map f ms)))
+    → ((m : Model) → entry (f m).address (f m).value.links ≡ entry (g m).address (g m).value.links)
+    → P (links_of (olds (map g ms)))
+carried_olds f g P ms holds each =
+    subst P (links_olds (map f ms) ∙ same_links f g each ms ∙ sym (links_olds (map g ms))) holds
 
 pub collections-linked_list-LinkedList-is_parametric :
     asked_for.collections-linked_list-LinkedList-is_parametric-goal
@@ -92,16 +103,16 @@ collections-linked_list-iter-IterMut-is_parametric _ _ _ _ m =
     let len = number_of (left_of (right_of (right_of m))) in
     (λ it. record {
       lower = record {
-        counted = grind lengths;
-        linked = carried _ _ AreLinked _ it.lower.linked λ _. refl;
-        ended = carried _ _ (λ nodes. AreEnds nodes ends 0 len) _ it.lower.ended λ _. refl;
+        counted = grind (lengths, length_olds);
+        linked = carried_olds _ _ AreLinked _ it.lower.linked λ _. refl;
+        ended = carried_olds _ _ (λ nodes. AreEnds nodes ends 0 len) _ it.lower.ended λ _. refl;
       };
     },
     λ it. record {
       lower = record {
-        counted = grind lengths;
-        linked = carried _ _ AreLinked _ it.lower.linked λ _. refl;
-        ended = carried _ _ (λ nodes. AreEnds nodes ends 0 len) _ it.lower.ended λ _. refl;
+        counted = grind (lengths, length_olds);
+        linked = carried_olds _ _ AreLinked _ it.lower.linked λ _. refl;
+        ended = carried_olds _ _ (λ nodes. AreEnds nodes ends 0 len) _ it.lower.ended λ _. refl;
       };
     })
 

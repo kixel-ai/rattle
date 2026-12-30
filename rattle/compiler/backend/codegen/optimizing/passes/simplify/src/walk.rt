@@ -140,7 +140,8 @@ fn ending(out: &Func, t: &Tables) -> Walked {
 
 fn walk_block(w: &mut Walk, look: &mut lookup::Tables)
     requires {
-        WalkOk w.old × BlockReady w.old × Clean w.old × LookOk look.old × CanName w.old block_names
+        WalkOk w.old.as-it-is × BlockReady w.old.as-it-is × Clean w.old.as-it-is × LookOk look.old
+        × CanName w.old.as-it-is block_names
     }
     ensures {
         BlockLeft w.old w.new
@@ -183,7 +184,7 @@ fn walk_block(w: &mut Walk, look: &mut lookup::Tables)
 
 /// Replaces `dst` by `value` from here on.
 fn bind(w: &mut Walk, dst: Reg, value: Operand)
-    requires { WalkOk w.old × (dst.id < (out_of w.old).nregs) × Live (out_of w.old) value }
+    requires { WalkOk w.old.as-it-is × (dst.id < (out_of w.old.as-it-is).nregs) × Live (out_of w.old.as-it-is) value }
     ensures { WalkOk w.new × Binds w.old w.new dst value }
 {
     let holder = in_reg(w, Dest::Reg { reg: dst }, value);
@@ -194,13 +195,13 @@ fn bind(w: &mut Walk, dst: Reg, value: Operand)
 /// follow in the block.
 fn rewrite(w: &mut Walk, inst: &Inst, below: &[Inst])
     requires {
-        WalkOk w.old
-        × Whole w.old
+        WalkOk w.old.as-it-is
+        × Whole w.old.as-it-is
         × Good w.old.f.now
         × (w.old.block.id < w.old.f.now.nblocks)
         × RowOf w.old.f.now inst.now
-        × (w.old.f.now.nregs ≤ (out_of w.old).nregs)
-        × CanName w.old 1
+        × (w.old.f.now.nregs ≤ (out_of w.old.as-it-is).nregs)
+        × CanName w.old.as-it-is 1
     }
     ensures { Rewrote w.old w.new inst.now × Onward w.old w.new }
 {
@@ -247,13 +248,13 @@ fn rewrite(w: &mut Walk, inst: &Inst, below: &[Inst])
 /// `computed` are not reached. They stay so that the clause holds of any row.
 fn rewrite_other(w: &mut Walk, inst: Inst, below: &[Inst])
     requires {
-        WalkOk w.old
-        × Whole w.old
+        WalkOk w.old.as-it-is
+        × Whole w.old.as-it-is
         × Good w.old.f.now
         × (w.old.block.id < w.old.f.now.nblocks)
         × RowOf w.old.f.now inst
-        × (w.old.f.now.nregs ≤ (out_of w.old).nregs)
-        × CanName w.old 1
+        × (w.old.f.now.nregs ≤ (out_of w.old.as-it-is).nregs)
+        × CanName w.old.as-it-is 1
     }
     ensures { Rewrote w.old w.new inst × Onward w.old w.new }
 {
@@ -319,11 +320,11 @@ fn rewrite_other(w: &mut Walk, inst: Inst, below: &[Inst])
 #[inline(always)]
 fn computed(w: &mut Walk, dst: Reg, inst: Inst) -> Operand
     requires {
-        WalkOk w.old
+        WalkOk w.old.as-it-is
         × Answered inst
         × (output inst ≡ some dst.id)
-        × (dst.id < (out_of w.old).nregs)
-        × All (Live (out_of w.old)) (inputs inst)
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × All (Live (out_of w.old.as-it-is)) (inputs inst)
     }
     ensures {
         WalkOk w.new × Computed w.old w.new dst inst result × Havocks w.old w.new dst inst result
@@ -465,7 +466,7 @@ pub fn format_known(f: Float) -> Known
 /// Whether a walk may need to be told that the register fits. That a step down does may rest on a
 /// claim that no later walk is given.
 fn tells(w: &Walk, width: Width, src: Reg) -> bool
-    requires { WalkOk w.now × (src.id < (out_of w.now).nregs) }
+    requires { WalkOk w.now.as-it-is × (src.id < (out_of w.now.as-it-is).nregs) }
 {
     if !w.t.values.known_of(reg(src)).fits(width) {
         return true;
@@ -482,7 +483,7 @@ fn tells(w: &Walk, width: Width, src: Reg) -> bool
 
 /// The result is the operand. The instruction stays in the early stage, to inform the next walk.
 fn fit(w: &mut Walk, width: Width, dst: Reg, src: Reg)
-    requires { WalkOk w.old × (dst.id < REGS) × (src.id < (out_of w.old).nregs) }
+    requires { WalkOk w.old.as-it-is × (dst.id < REGS) × (src.id < (out_of w.old.as-it-is).nregs) }
     ensures {
         WalkOk w.new
         × Framed w.old w.new
@@ -501,7 +502,7 @@ fn fit(w: &mut Walk, width: Width, dst: Reg, src: Reg)
 
 /// The result is the operand, which now holds `bits`. No line stays, at either stage.
 fn assume_is(w: &mut Walk, dst: Reg, src: Reg, bits: u64)
-    requires { WalkOk w.old × (dst.id < REGS) × (src.id < (out_of w.old).nregs) }
+    requires { WalkOk w.old.as-it-is × (dst.id < REGS) × (src.id < (out_of w.old.as-it-is).nregs) }
     ensures {
         WalkOk w.new
         × Framed w.old w.new
@@ -516,7 +517,7 @@ fn assume_is(w: &mut Walk, dst: Reg, src: Reg, bits: u64)
 }
 
 fn rewrite_move(w: &mut Walk, dst: Reg, src: Operand)
-    requires { WalkOk w.old × (dst.id < (out_of w.old).nregs) × Live (out_of w.old) src }
+    requires { WalkOk w.old.as-it-is × (dst.id < (out_of w.old.as-it-is).nregs) × Live (out_of w.old.as-it-is) src }
     ensures {
         WalkOk w.new
         × Framed w.old w.new
@@ -538,7 +539,7 @@ fn rewrite_move(w: &mut Walk, dst: Reg, src: Operand)
 
 #[inline(always)]
 fn bind_moved(w: &mut Walk, dst: Reg, src: Operand)
-    requires { WalkOk w.old × (dst.id < (out_of w.old).nregs) × Live (out_of w.old) src }
+    requires { WalkOk w.old.as-it-is × (dst.id < (out_of w.old.as-it-is).nregs) × Live (out_of w.old.as-it-is) src }
     ensures {
         WalkOk w.new × Framed w.old w.new × Steady w.old w.new × BoundMoved w.old w.new dst src
     }
@@ -558,9 +559,9 @@ fn bind_moved(w: &mut Walk, dst: Reg, src: Operand)
 
 fn resolve_all(w: &mut Walk, run: Run)
     requires {
-        WalkOk w.old
-        × (run.first + run.len ≤ length (out_of w.old).operands)
-        × OperandsIn (out_of w.old) run
+        WalkOk w.old.as-it-is
+        × (run.first + run.len ≤ length (out_of w.old.as-it-is).operands)
+        × OperandsIn (out_of w.old.as-it-is) run
     }
     ensures { WalkOk w.new × ResolvedUpTo w.old w.new run run.len }
 {
@@ -574,12 +575,12 @@ fn resolve_all(w: &mut Walk, run: Run)
 
 fn call(w: &mut Walk, callee: ids::FnId, args: Run, results: Run)
     requires {
-        WalkOk w.old
-        × Listed args (out_of w.old).noperands
-        × OperandsIn (out_of w.old) args
+        WalkOk w.old.as-it-is
+        × Listed args (out_of w.old.as-it-is).noperands
+        × OperandsIn (out_of w.old.as-it-is) args
         × Listed results w.old.f.now.nresults
         × ResultsLow w.old.f.now results
-        × CanName w.old 1
+        × CanName w.old.as-it-is 1
     }
     ensures {
         WalkOk w.new
@@ -606,7 +607,7 @@ fn call(w: &mut Walk, callee: ids::FnId, args: Run, results: Run)
 }
 
 fn rewrite_term(w: &mut Walk) -> Term
-    requires { WalkOk w.old × Good w.old.f.now × (w.old.block.id < w.old.f.now.nblocks) }
+    requires { WalkOk w.old.as-it-is × Good w.old.f.now × (w.old.block.id < w.old.f.now.nblocks) }
     ensures {
         WalkOk w.new
         × Framed w.old w.new

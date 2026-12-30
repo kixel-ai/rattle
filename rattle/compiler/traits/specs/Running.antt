@@ -4,7 +4,7 @@
 -- The contract of each task, and what holds while one waits for another.
 
 from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
-from Rattle.stack.specs.Machine use Contract
+from Rattle.stack.specs.Machine use CanResume, Contract
 from Rattle.stack.types use step-Step as Step
 from Rattle.traits.specs.Assumptions use HasFound
 from Rattle.traits.specs.Pending use HasTask, IsGoalTask, start_of
@@ -136,6 +136,19 @@ running = record {
       λ old task new answer. Follows (start_of task) old new × Answers (table_of new) task answer;
   Awaits = Awaits;
 }
+
+-- The run, where its borrows end as those of `last` do.
+abbrev pub ending_as : (last run : Run) → Run
+ending_as last run = record run {
+  nested = record run.nested { new = last.nested.new };
+  inference = record run.inference { new = last.inference.new };
+  goals = record run.goals { new = last.goals.new };
+  failures = record run.failures { new = last.failures.new };
+}
+
+-- A precondition doesn't see what a borrow ends as, but only that there is such a value.
+abbrev pub IsResumed : Frame → Run → Answer → Type 0
+IsResumed frame run answer = (last : Run) × CanResume running frame (ending_as last run) answer
 
 abbrev pub after_rounds : Outcome Progress Task → Rounds → Step Task Frame Answer
 after_rounds (Outcome.Ready progress) _ = Step.Done (Answer.Progress progress)

@@ -42,10 +42,10 @@ pub fn both(first: Test, outcome: bool, second: Test, inner: bool) -> Option<Tes
 /// The select gives `nested` where the test has the outcome, and else `kept`.
 fn under(w: &Walk, test: Test, outcome: bool, nested: Operand, kept: Operand) -> Option<Choice>
     requires {
-        WalkOk w.now
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) nested
-        × Live (out_of w.now) kept
+        WalkOk w.now.as-it-is
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) nested
+        × Live (out_of w.now.as-it-is) kept
     }
     ensures { PicksAs w.now test (cond outcome nested kept) (cond outcome kept nested) result }
 {
@@ -79,7 +79,7 @@ fn under(w: &Walk, test: Test, outcome: bool, nested: Operand, kept: Operand) ->
 
 /// With `turned`, `no` is the test's left side.
 fn on_sides(w: &Walk, test: Test, yes: Operand, no: Operand, turned: bool) -> Option<Choice>
-    requires { WalkOk w.now × Live (out_of w.now) yes × Live (out_of w.now) no }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) yes × Live (out_of w.now.as-it-is) no }
     ensures { PicksAs w.now test yes no result }
 {
     let Test::Int {
@@ -115,10 +115,10 @@ fn on_sides(w: &Walk, test: Test, yes: Operand, no: Operand, turned: bool) -> Op
 /// selection then see the lesser or the greater.
 pub fn of_sides(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Choice>
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
-        × LiveTest (out_of w.now) test
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
+        × LiveTest (out_of w.now.as-it-is) test
     }
     ensures { PicksAs w.now test yes no result }
 {
@@ -134,10 +134,10 @@ pub fn of_sides(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Choic
 /// One select for this one and those that it reads.
 pub fn shorter(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Choice>
     requires {
-        WalkOk w.now
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { PicksAs w.now test yes no result }
 {

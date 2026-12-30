@@ -24,10 +24,10 @@ const SUB: LaneOp = LaneOp::Each { op: BinOp::Sub };
 /// The lines that multiply lanes of 32 or 64 bits by the number in each lane of the second word.
 pub fn scaled(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) line.lhs
-        × Live (out_of w.old) line.rhs
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) line.lhs
+        × Live (out_of w.old.as-it-is) line.rhs
     }
     ensures { Divided_ w.old w.new dst line result }
 {

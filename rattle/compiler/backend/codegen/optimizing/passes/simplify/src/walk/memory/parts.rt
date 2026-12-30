@@ -31,7 +31,9 @@ fn of(
     width: Width,
     by: u32,
 ) -> Option<Operand>
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) word × (by < 8) }
+    requires {
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) word × (by < 8)
+    }
     ensures { PartTaken w.old w.new dest word (part_of width by word) result }
 {
     if w.stage != Stage::Last {
@@ -56,7 +58,7 @@ fn of(
 
 /// What is left of a word above `count` bits, if one load gives it.
 pub fn above(w: &mut Walk, dest: Dest, word: Operand, count: u64) -> Option<Operand>
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) word }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) word }
     ensures {
         PartTaken w.old w.new dest word (On Size.S64 BinOp.Shr word (Operand.Imm count)) result
     }
@@ -71,7 +73,7 @@ pub fn above(w: &mut Walk, dest: Dest, word: Operand, count: u64) -> Option<Oper
 
 /// The low bytes of a word, or of one that was shifted down by whole bytes.
 pub fn low(w: &mut Walk, dest: Dest, word: Operand, width: Width) -> Option<Operand>
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) word }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) word }
     ensures { PartTaken w.old w.new dest word (Zx (width_of width) word) result }
 {
     if w.t.values.known_of(word).fits(width) {
@@ -91,7 +93,7 @@ pub fn low(w: &mut Walk, dest: Dest, word: Operand, width: Width) -> Option<Oper
 
 /// A word of four bytes, loaded into a vector register.
 pub fn as_float(w: &mut Walk, word: Operand) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) word }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) word }
     ensures { Halved w.old w.new word result }
 {
     let Operand::Reg { .. } = word else {

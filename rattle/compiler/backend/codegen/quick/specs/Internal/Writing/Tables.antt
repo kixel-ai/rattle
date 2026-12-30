@@ -7,7 +7,7 @@ from Prim.Native.Nat use min, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌
 from Rattle.flat.specs.Internal.Writing.Calculated use Changes
 from Rattle.flat.specs.Internal.Writing.Effects use CanRead, Runs, Spares, word_at
 from Rattle.flat.specs.Internal.Writing.Emitting use
-    Extends, IsGiven, IsSized, SameButCode, setup_of
+    Extends, IsGiven, IsSized, SameButCode, as_before, setup_of
 from Rattle.flat.specs.Swept use swept
 from Rattle.flat.specs.Types.EmitEmitter use Emitter
 from Rattle.flat.specs.View use HasSymbols, program_of
@@ -35,11 +35,15 @@ labels_of program start (suc count) =
     let op = op_at program (start + count) in
     labels_of program start count ++ cond (has_entry op.kind) [ op.c ] []
 
-pub record CanScan (e : Emitter) (start : ℕ) : Type 0 where
+pub record CanScanOf (e : Emitter) (start : ℕ) : Type 0 where
   pub given : IsGiven e
   pub symbols : HasSymbols e.b.now
   pub is_sized : IsSized e
   pub is_inside : (0 < start) × (start < e.count)
+
+-- It doesn't depend on a last value.
+abbrev pub CanScan : (e : Emitter) (start : ℕ) → Type 0
+CanScan e start = CanScanOf (as_before e) start
 
 pub record HasKey (b : Builder) (first op : Op) (key : ℕ) : Type 0 where
   pub fields : (op.kind ≡ Kind.Branch) × (op.x ≡ 4) × ((op.a ≡ first.a) × (op.width ≡ first.width))
@@ -62,7 +66,7 @@ mod _ (e : Emitter) (first : Op) (start : ℕ) where
         → IsRun (setup_of given) first.a first.width position (key + count) rest
         → IsRun (setup_of given) first.a first.width start key (labels_before position ++ rest)
 
-  pub record IsWhole (run : Run) : Type 0 where
+  pub record IsWholeOf (run : Run) : Type 0 where
     pub ends : (start ≤ run.last) × (run.last < e.count)
     pub sizes :
         (run.key < 2 ^ 31)
@@ -70,6 +74,10 @@ mod _ (e : Emitter) (first : Op) (start : ℕ) where
         × (length (labels_before (suc run.last)) ≡ suc run.count)
     pub is_run : (given : IsGiven e)
         → IsRun (setup_of given) first.a first.width start run.key (labels_before (suc run.last))
+
+-- It doesn't depend on a last value.
+abbrev pub IsWhole : (e : Emitter) (first : Op) (start : ℕ) → Run → Type 0
+IsWhole e = IsWholeOf (as_before e)
 
 pub record HasEntries (old new : Emitter) (start position : ℕ) : Type 1 where
   pub same : SameButCode old new × (new.moves.old ≡ old.moves.old)

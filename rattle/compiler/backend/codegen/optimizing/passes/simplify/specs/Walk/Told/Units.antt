@@ -15,7 +15,8 @@ from Rattle.mid.types use
 from Rattle.simplify.specs.Walk.Known use Ordered, k_of
 from Rattle.simplify.specs.Walk.Reading use lanes_word
 from Rattle.simplify.specs.Walk.Table use Finds
-from Rattle.simplify.specs.Walk.Told use Both, Has, Holding, Live, ToldAt, dom_of, out_of, table_of
+from Rattle.simplify.specs.Walk.Told use
+    Both, Has, Holding, Live, ToldAt, dom_of, out_of, settled, table_of
 from Rattle.simplify.specs.Walk.Values use InTable, KnownIs
 from Rattle.simplify.types use
     values-known-Known as Known, walk-lanes-Line as Line,
@@ -200,7 +201,7 @@ Anywhere w Q P =
     → P area ρ' m
 
 -- l' may stand for l
-pub record SameWord (w : Walk) (l l' : Line) : Type 0 where
+pub record SameWordOf (w : Walk) (l l' : Line) : Type 0 where
   pub left : Live (out_of w) l'.lhs
   pub right : Live (out_of w) l'.rhs
   pub scope : (fs : List Fact) (sc : ℕ → Bool)
@@ -209,6 +210,10 @@ pub record SameWord (w : Walk) (l l' : Line) : Type 0 where
       → Both l'.lhs l'.rhs fs sc
   pub word :
       Wherever w (Both l.lhs l.rhs) λ area ρ m. lanes_word l area ρ m ≡ lanes_word l' area ρ m
+
+-- It doesn't depend on a last value.
+abbrev pub SameWord : (w : Walk) (l l' : Line) → Type 0
+SameWord w l l' = SameWordOf (settled w) l l'
 
 abbrev pub SameIf : Walk → Line → Option Line → Type 0
 SameIf w l Option.none = Unit {0}

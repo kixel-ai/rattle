@@ -123,7 +123,7 @@ pub fn on_one_flag(test: Test) -> Test
 const MAX_BOUND: u64 = 0x7FFF_FFFF;
 
 pub fn compare(cx: &mut Cx, test: Test) -> Holds
-    requires { Ready_ cx.old × TestOk cx.old test }
+    requires { Ready_ cx.old.as-it-is × TestOk cx.old.as-it-is test }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -143,7 +143,7 @@ pub fn compare(cx: &mut Cx, test: Test) -> Holds
 
 /// `compare`, where it is known whether the test asks for an overflow.
 pub fn compare_known(cx: &mut Cx, test: Test, overflows: bool) -> Holds
-    requires { Ready_ cx.old × TestOk cx.old test }
+    requires { Ready_ cx.old.as-it-is × TestOk cx.old.as-it-is test }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -161,7 +161,7 @@ pub fn compare_known(cx: &mut Cx, test: Test, overflows: bool) -> Holds
 }
 
 fn of_sides(cx: &mut Cx, test: Test) -> Holds
-    requires { Ready_ cx.old × TestOk cx.old test }
+    requires { Ready_ cx.old.as-it-is × TestOk cx.old.as-it-is test }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -182,7 +182,7 @@ fn of_sides(cx: &mut Cx, test: Test) -> Holds
 
 /// Compares `rhs` with `lhs`, so that less is `A` and less or equal `Ae`, both false if unordered.
 fn floats(cx: &mut Cx, cond: FloatCond, f: Float, lhs: Reg, rhs: Reg) -> Holds
-    requires { Ready_ cx.old × ReadOk cx.old lhs × ReadOk cx.old rhs }
+    requires { Ready_ cx.old.as-it-is × ReadOk cx.old.as-it-is lhs × ReadOk cx.old.as-it-is rhs }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -277,7 +277,7 @@ fn asks_zero(cond: mid::Cond, rhs: Operand) -> bool
 
 /// A select of two keys gives way to their order.
 fn against_zero(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand) -> Cond
-    requires { Ready_ cx.old × OperandOk cx.old lhs × IsEquality cond }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is lhs × IsEquality cond }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -302,7 +302,7 @@ fn against_zero(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand) -> Cond
 
 /// The carry of a step goes back to CF, where the step may have left it.
 fn against_carry(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand) -> Cond
-    requires { Ready_ cx.old × OperandOk cx.old lhs × IsEquality cond }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is lhs × IsEquality cond }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -328,7 +328,7 @@ fn against_carry(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand) -> Cond
 
 /// A difference is 0 where its operands are equal, and an `And` gives way to a test of its operand.
 fn against_made(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand) -> Cond
-    requires { Ready_ cx.old × OperandOk cx.old lhs × IsEquality cond }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is lhs × IsEquality cond }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -374,7 +374,7 @@ fn is_unsigned(cond: mid::Cond) -> bool
 /// The width of the load that a comparison with a number reads, where that serves too.
 /// The load then folds into the comparison.
 fn narrowest(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand, rhs: Operand) -> Width
-    requires { Ready_ cx.old × OperandOk cx.old lhs }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is lhs }
     ensures { Did cx.old cx.new [] × Narrows cx.old cond w lhs rhs result }
 {
     let Operand::Imm { bits } = rhs else {
@@ -400,7 +400,7 @@ fn narrowest(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand, rhs: Operand)
 
 /// The extension that a comparison with a number reads, where its source serves too.
 fn extension(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand, rhs: Operand) -> Option<Extended>
-    requires { Ready_ cx.old × OperandOk cx.old lhs }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is lhs }
     ensures { Did cx.old cx.new [] × Unextends cx.old cond w lhs rhs result }
 {
     let Operand::Imm { bits } = rhs else {
@@ -424,7 +424,7 @@ fn extension(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand, rhs: Operand)
 
 /// Compares at the least width that says the same.
 fn as_narrow(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand, rhs: Operand) -> Cond
-    requires { Ready_ cx.old × OperandOk cx.old lhs × OperandOk cx.old rhs }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is lhs × OperandOk cx.old.as-it-is rhs }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -473,7 +473,7 @@ fn asks_not_negative(cond: mid::Cond, w: Width, _lhs: Operand, rhs: Operand) -> 
 
 /// An unsigned comparison with the middle of the range reads the sign, which takes no number.
 fn by_sign(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand, rhs: Operand) -> Cond
-    requires { Ready_ cx.old × OperandOk cx.old lhs × OperandOk cx.old rhs }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is lhs × OperandOk cx.old.as-it-is rhs }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -493,7 +493,7 @@ fn by_sign(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand, rhs: Operand) -
 }
 
 fn integers(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand, rhs: Operand) -> Cond
-    requires { Ready_ cx.old × OperandOk cx.old lhs × OperandOk cx.old rhs }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is lhs × OperandOk cx.old.as-it-is rhs }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -522,7 +522,7 @@ pub fn in_order(
     rhs: Operand,
     reader: u32,
 ) -> Cond
-    requires { Ready_ cx.old × OperandOk cx.old lhs × OperandOk cx.old rhs }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is lhs × OperandOk cx.old.as-it-is rhs }
     ensures flagged {
         Ready_ cx.new
         × SameFrame cx.old cx.new

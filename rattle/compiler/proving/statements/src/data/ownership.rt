@@ -615,7 +615,7 @@ fn may_be_hidden(ty: DataRef<'_>) -> bool {
         let definition = next.get();
         match definition.proof_view() {
             types::ProofView::Custom => continue,
-            types::ProofView::Modeled => return true,
+            types::ProofView::Invariant | types::ProofView::Modeled => return true,
             _
                 if definition
                     .variants()

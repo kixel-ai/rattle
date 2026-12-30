@@ -476,6 +476,18 @@ Divides-Live w t b s o by ok live bd dv =
     (def_Live (out_of w) (values_of w) _ b.most ok.readable
       (Bounds-sides (Live (out_of w)) t b bd live).1 dv.1).1.0
 
+-- what a test's sum adds is live
+pub Complements-Live : (w : Walk) (t : Test) (b : Bounded) (s : Size) (o : Operand)
+    → WalkOk w
+    → LiveTest (out_of w) t
+    → Bounds t b
+    → Complements (out_of w) (values_of w) b.most s o
+    → Live (out_of w) b.a × Live (out_of w) o
+Complements-Live w t b s o ok live bd cp =
+    let H = Bounds-sides (Live (out_of w)) t b bd live in
+    (H.0,
+      rw cp.2 (def_Live (out_of w) (values_of w) _ b.most ok.readable H.1 cp.3).0)
+
 -- the low bits at a size, as word::low gives them at that size's width
 pub low_word :
     (s : Size) (u : Width) (k n : ℕ) → u ≡ width_of s → n ≡ k % 2 ^ bits (width u) → n ≡ low s k

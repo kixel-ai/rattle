@@ -187,7 +187,7 @@ impl<'w, 'a> Function<'w, 'a> {
         for keyword in ["total_if", "panics_only_if"] {
             let is_written = !plain_clauses(written.syntax, keyword).is_empty();
             let claim = if is_written {
-                raised(written, &plain_clauses(written.syntax, keyword))?
+                self.before_call(raised(written, &plain_clauses(written.syntax, keyword))?)?
             } else {
                 self.default_guarantee(poll, keyword == "total_if", this_call)?
             };

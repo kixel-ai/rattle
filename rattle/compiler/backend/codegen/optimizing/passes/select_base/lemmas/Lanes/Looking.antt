@@ -111,7 +111,7 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
       let src : Source (point_of c) r.id (MidInst.Lanes op w d a b) at = rw same found in
       let ha : OperandStood c a at = λ q t. Stood-on c c₁ q at d₁.1 (sa q t) in
       let hb : OperandStood c b at = λ q t. Stood-on c c₂ q at (Frame-then d₁.1 d₂.1) (sb q t) in
-      let read = Lanes-read op r ready exact src ha hb in
+      let read = Lanes-read {c = c} op r ready exact src ha hb in
       let ins = Below-parts _ (operand_regs a) (operand_regs b) src.inputs in
       (read.0, Standing-by χ c a ready src ins.0 (key_left (operand_regs a) (operand_regs b)) ha,
         Standing-by χ c b ready src ins.1 (key_right (operand_regs a) (operand_regs b)) hb,

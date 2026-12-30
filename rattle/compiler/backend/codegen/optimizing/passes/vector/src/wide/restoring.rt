@@ -71,7 +71,7 @@ fn is_far(f: &Func, t: &Turn, tables: &Tables, row: usize) -> bool
 
 /// The value of each sum after the wide loop.
 pub fn totals(b: &mut Body, held: &Held) -> [Reg; SUMS]
-    requires { Set b.old × SumsOk b.old held.now }
+    requires { Set b.old.as-it-is × SumsOk b.old.as-it-is held.now }
     ensures { Totaled b.old b.new held.now (nsums_of b.old) (tip_of result) }
 {
     let mut totals = [b.done; SUMS];

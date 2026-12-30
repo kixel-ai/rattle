@@ -37,7 +37,7 @@ use x64::{Imm, Mem, Op, PackedOp, RSP, Rm, Whole, Xm};
 pub type Cx<'a> = select_base::cx::CxOf<'a, Rules>;
 
 fn xmm_to_gpr(cx: &mut Cx, dst: Reg, src: Vreg)
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures { Did cx.old cx.new (LowInst.Op (Op.FromXmm Size.S64 dst src) ∷ []) }
 {
     let s = Size::S64;
@@ -45,7 +45,7 @@ fn xmm_to_gpr(cx: &mut Cx, dst: Reg, src: Vreg)
 }
 
 fn gpr_to_xmm(cx: &mut Cx, dst: Vreg, src: Reg)
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures { Did cx.old cx.new (LowInst.Op (Op.ToXmm Size.S64 dst src) ∷ []) }
 {
     let s = Size::S64;
@@ -54,7 +54,7 @@ fn gpr_to_xmm(cx: &mut Cx, dst: Vreg, src: Reg)
 
 /// Puts the operand's value in `dst` without changing the flags.
 pub fn materialize(cx: &mut Cx, dst: Reg, src: Operand)
-    requires { Ready_ cx.old × OperandOk cx.old src }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is src }
     ensures {
         Did cx.old cx.new (set_code (choice_now cx.old) dst src)
         × (Fine cx.new → Noted cx.new (operand_regs src) × IsWord cx.old src)
@@ -78,7 +78,7 @@ pub fn materialize(cx: &mut Cx, dst: Reg, src: Operand)
 
 /// Whether the operand is a register that is still read after the line that writes `to`.
 pub fn outlives(cx: &Cx, to: mid::Reg, operand: Operand) -> bool
-    requires { Ready_ cx.now × OperandOk cx.now operand }
+    requires { Ready_ cx.now.as-it-is × OperandOk cx.now.as-it-is operand }
 {
     match operand {
         Operand::Imm { .. } => false,
@@ -88,7 +88,7 @@ pub fn outlives(cx: &Cx, to: mid::Reg, operand: Operand) -> bool
 
 /// `dst ^= other`
 pub fn xor(cx: &mut Cx, dst: Vreg, other: Vreg)
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures { Did cx.old cx.new (LowInst.Op (xorps dst other) ∷ []) }
 {
     let op = PackedOp::Xorps;
@@ -102,7 +102,7 @@ pub fn xor(cx: &mut Cx, dst: Vreg, other: Vreg)
 
 /// Puts the operand's value in the low half of `dst` without changing the flags.
 pub fn materialize_xmm(cx: &mut Cx, dst: Vreg, src: Operand)
-    requires { Ready_ cx.old × OperandOk cx.old src }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is src }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -129,7 +129,7 @@ pub fn materialize_xmm(cx: &mut Cx, dst: Vreg, src: Operand)
 
 /// Moves `src` to the virtual register for `to`, whichever its class.
 pub fn move_result(cx: &mut Cx, to: mid::Reg, src: Reg)
-    requires { Ready_ cx.old × RegOk cx.old to }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to }
     ensures {
         Did cx.old cx.new (take_gpr ((frame_of cx.old).class to.id) to src)
         × (Fine cx.new → Lone ((frame_of cx.old).class to.id))
@@ -144,7 +144,7 @@ pub fn move_result(cx: &mut Cx, to: mid::Reg, src: Reg)
 }
 
 pub fn move_result_xmm(cx: &mut Cx, to: mid::Reg, src: Vreg)
-    requires { Ready_ cx.old × RegOk cx.old to }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to }
     ensures {
         Did cx.old cx.new (take_of ((frame_of cx.old).class to.id) to src)
         × (Fine cx.new → Lone ((frame_of cx.old).class to.id))
@@ -160,7 +160,7 @@ pub fn move_result_xmm(cx: &mut Cx, to: mid::Reg, src: Vreg)
 
 /// A general register that holds the operand's value, as a source.
 pub fn in_gpr(cx: &mut Cx, src: Operand) -> Reg
-    requires { Ready_ cx.old × OperandOk cx.old src }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is src }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -182,7 +182,7 @@ pub fn in_gpr(cx: &mut Cx, src: Operand) -> Reg
 
 /// The address `by` bytes after `addr`.
 pub fn mem_at_offset(cx: &mut Cx, addr: Addr, by: u32) -> Mem
-    requires { Ready_ cx.old × AddrOk cx.old addr }
+    requires { Ready_ cx.old.as-it-is × AddrOk cx.old.as-it-is addr }
     ensures { Did cx.old cx.new [] × (Fine cx.new → Spelled cx.old cx.new addr by result) }
 {
     let mut sum = addr.disp as i64 + by as i64;
@@ -208,14 +208,14 @@ pub fn mem_at_offset(cx: &mut Cx, addr: Addr, by: u32) -> Mem
 }
 
 pub fn mem(cx: &mut Cx, addr: Addr) -> Mem
-    requires { Ready_ cx.old × AddrOk cx.old addr }
+    requires { Ready_ cx.old.as-it-is × AddrOk cx.old.as-it-is addr }
     ensures { Did cx.old cx.new [] × (Fine cx.new → Spelled cx.old cx.new addr 0 result) }
 {
     mem_at_offset(cx, addr, 0)
 }
 
 pub fn mem_operand(cx: &mut Cx, addr: Addr) -> Rm
-    requires { Ready_ cx.old × AddrOk cx.old addr }
+    requires { Ready_ cx.old.as-it-is × AddrOk cx.old.as-it-is addr }
     ensures {
         Did cx.old cx.new []
         × (Fine cx.new → (m : Mem) × (result ≡ Rm.Mem m) × Spelled cx.old cx.new addr 0 m)

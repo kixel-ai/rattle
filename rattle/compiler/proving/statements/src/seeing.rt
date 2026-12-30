@@ -1,0 +1,86 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! How the triples of a `spec` see arguments that may hold a `&mut`.
+//!
+//! A triple's conditions on the moment before the call are functions of what `drafts::views` leaves of each
+//! argument, so none can read a last value. Here they become functions of the arguments themselves, as the
+//! clauses are.
+
+use crate::names::{list, logic};
+use antt::Term;
+use drafts::pre_state;
+use types::TypeRef;
+
+/// What such a condition gives.
+#[derive(Clone, Copy)]
+pub(crate) enum Says {
+    Claim,
+    /// The same, at the logic's level.
+    RaisedClaim,
+    Effects,
+    SmallEffects,
+    Debt,
+}
+
+impl Says {
+    fn term(self) -> Term {
+        match self {
+            Says::Claim => Term::UniverseOfBody,
+            Says::RaisedClaim => Term::UniverseAboveLevel(0),
+            Says::Effects => logic("Effects"),
+            Says::SmallEffects => logic("SmallEffects"),
+            Says::Debt => logic("Debt"),
+        }
+    }
+}
+
+/// `head` takes these parts of a triple, each as a function of variables of these types and then of each
+/// argument. The arguments' types are `values`. This gives what takes those parts as they are written, by the
+/// word of the logic's `PreState` for a triple with such parts.
+pub(crate) fn seeing(
+    combinator: &str,
+    head: Term,
+    types: &[TypeRef<'_>],
+    values: Vec<Term>,
+    parts: &[(&[&str], Says)],
+) -> Term {
+    let Some(views) = drafts::views(types) else {
+        return head;
+    };
+
+    let mut seen = pre_state(combinator);
+    for (first, says) in parts {
+        seen = seen
+            .apply(at_views("Seen", *first, *says))
+            .apply(at_views("curried", *first, *says));
+    }
+    Term::let_in(
+        "these-types",
+        list(values),
+        Term::let_in(
+            "these-views",
+            pre_state("views_of")
+                .apply(variable("these-types"))
+                .apply(views),
+            seen.apply(head),
+        ),
+    )
+}
+
+/// The type of such a part, or what makes it a function of the arguments.
+fn at_views(word: &str, first: &[&str], says: Says) -> Term {
+    let (mut types, mut views) = (variable("these-types"), variable("these-views"));
+    for name in first.iter().rev() {
+        types = logic("cons").apply(logic(*name)).apply(types);
+        views = Term::pair(pre_state("as_it_is"), views);
+    }
+    pre_state(word)
+        .apply(types)
+        .apply(views)
+        .apply(says.term())
+}
+
+fn variable(name: &str) -> Term {
+    Term::Variable(base::Name::new(name))
+}

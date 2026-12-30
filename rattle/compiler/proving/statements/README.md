@@ -146,7 +146,27 @@ A derived drop or clone is `#[total]` in any crate, if each function that it cal
 
 A starred clause doesn't know any `&mut`'s last value. So it has only `x-model` and `x-mir` for a value whose type has a lifetime, other than that of a `&T` or a `&[T]`. Any other `new` that it reaches, as through a ghost member, is an unknown constant and not the last value.
 
-A path like `x.new` from a parameter is refused in a starred clause other than `ensures io`, a `requires`, an `always io`, a `total_if`, a `panics_only_if` and a `spec` that names the other clauses. That is a check of the text, for slips. It doesn't cover any other `spec`, a closure, a ghost field or a function from `specs/`. It also misses a `&pin mut`, and the rest of a line after any `--`, even one in a string.
+## Before a call
+
+A `&mut`'s last value isn't known before a call. So `requires`, `requires io`, `always io`, `total_if`, `panics_only_if`, `requires*` and `ensures*`, the limit and the precondition of a triple in a `spec`, a closure's precondition and the invariant of a struct or a closure have no `.new` to name. The compiler binds each parameter there to what it shows of that moment, so AnTT's types refuse the rest, however it is written. The types are in `logic/generated/src/PreState.antt`, and `../drafts/src/before.rt` chooses one for each parameter.
+
+| A parameter's type | What such a clause sees |
+|---|---|
+| Holds no `&mut` | The value, as in any clause |
+| `&mut T`, `&pin mut T` | A `PreMut` with `x.old`. Each place has its own type, so compare `x.old ≡ y.old` and not `x ≡ y`. |
+| A reference, a tuple, an array, a slice or an `Option` of such types | The same, with each part so seen |
+| A struct whose fields the clause can see | A record of its fields, each so seen, and `x.as-it-is` |
+| Another crate's struct with a private field | Only `x.as-it-is`, so a public field is `x.as-it-is.field` |
+| A type whose `impl Owns` or `impl Model` has `before` | What that says |
+| Anything else that may hold a `&mut`, as an enum or a model may | Nothing |
+
+`x.as-it-is` is of the struct's own type, for a function from `specs/` that takes the whole struct. Each `&mut` in it ends as it began. `Holds x` and `Holds x.as-it-is` are different types if `Holds` is a record or a `data` that is indexed by the struct, even if it reads no last value. Index such a record by the struct with its borrows settled, as `abbrev pub Ready : Cx → Type 0; Ready cx = ReadyOf (settled cx)`, and they are the same.
+
+A predicate of a whole `&mut`, such as a closure's `pre`, is `ForAnyLast Holds x.old`. It says that the predicate holds whatever the last value is.
+
+An `impl Model` can say `ghost before = { λ it. .. };`, and `ghost before_VARIANT = { λ fields. .. };` for each variant, or the struct. AnTT checks that the two agree, so nothing that it shows comes from a last value. `RattleGenerated.PreState.old_only` shows a `MutValue` like a `&mut`. An `unsafe impl Owns` needs only the first, and its author vouches for that. Either is hidden if a type argument may hold a `&mut`. A model can't have both `before` and `given`.
+
+A type parameter is seen as it is, so a trait's ghost member can still read a last value where the parameter stands for a type that holds a `&mut`.
 
 ## A thread's account
 

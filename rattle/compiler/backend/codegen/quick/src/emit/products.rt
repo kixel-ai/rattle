@@ -21,7 +21,7 @@ pub fn high_half<level l>(e: &mut Emitter<'_>, op: Op, position: u32)
 where
     l >= 1,
     logic l
-    requires { CanWrite e.old position op × (op.kind ≡ Kinds.MultiplyHigh) }
+    requires { CanWrite e.old.as-it-is position op × (op.kind ≡ Kinds.MultiplyHigh) }
     ensures same { SameButCode e.old e.new }
     ensures operates { OperatesAlone e.old e.new position op settled (holding op.a op.b) }
 {
@@ -47,7 +47,7 @@ pub fn low_half<level l>(e: &mut Emitter<'_>, op: Op, position: u32)
 where
     l >= 1,
     logic l
-    requires { CanWrite e.old position op × (op.kind ≡ Kinds.Multiply) }
+    requires { CanWrite e.old.as-it-is position op × (op.kind ≡ Kinds.Multiply) }
     ensures same { SameButCode e.old e.new }
     ensures operates {
         (left right : ℕ)

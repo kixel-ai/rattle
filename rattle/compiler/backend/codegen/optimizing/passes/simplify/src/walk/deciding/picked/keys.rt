@@ -39,7 +39,7 @@ fn keys_of(
     apart: Operand,
     tie: Operand,
 ) -> Option<Keys>
-    requires { WalkOk w.now × Live (out_of w.now) apart }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) apart }
     ensures { KeysOf (out_of w.now) (values_of w.now) width a b apart tie result }
 {
     let Inst::Set {
@@ -73,10 +73,10 @@ fn keys_of(
 /// The keys of such a select. Only the last walk asks, since earlier rules read the select.
 pub fn ordered_by(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Keys>
     requires {
-        WalkOk w.now
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { OrderedBy (out_of w.now) (values_of w.now) test yes no result }
 {
@@ -103,7 +103,7 @@ pub fn ordered_by(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Key
 }
 
 pub fn below(w: &mut Walk, dest: Dest, keys: Keys) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × KeysLive (out_of w.old) keys }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × KeysLive (out_of w.old.as-it-is) keys }
     ensures { Valued w.old w.new dest (KeysHas keys) (word_of (ordered_word keys)) result }
 {
     let lhs = arith::zext(w, Dest::Fresh, keys.w, keys.low);

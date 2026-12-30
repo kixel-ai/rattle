@@ -19,7 +19,7 @@ use support::word;
 
 /// Whether the block ends in a rung of a ladder that is long enough to be joined.
 pub fn ends_rung(w: &Walk) -> bool
-    requires { WalkOk w.now × Good w.now.f.now }
+    requires { WalkOk w.now.as-it-is × Good w.now.f.now }
 {
     let least = match w.stage {
         Stage::Early => ladders::MIN_RUNGS,
@@ -30,7 +30,7 @@ pub fn ends_rung(w: &Walk) -> bool
 
 /// The test on a whole word, where it asks for a number.
 pub fn widened(w: &mut Walk, test: Test) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     let Test::Int {

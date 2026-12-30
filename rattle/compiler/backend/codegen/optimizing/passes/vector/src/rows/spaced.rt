@@ -31,7 +31,7 @@ const MAX_TURNS: u32 = 64;
 
 /// The address of the row's lowest access, which takes the count in words.
 fn address(b: &mut Body, row: usize, addr: Addr) -> Addr
-    requires { Set b.old × (row < 512) × Spaced (stride_of b.old.p.now.ranges row) }
+    requires { Set b.old.as-it-is × (row < 512) × Spaced (stride_of b.old.p.now.ranges row) }
     ensures {
         Roomy result
         × Keeps b.old b.new
@@ -61,7 +61,7 @@ fn place(at: Addr, stride: u64, q: u32) -> Addr
 }
 
 fn load_words(e: &mut Emitter, w: Width, at: Addr, stride: u64) -> Group
-    requires { IsReady e.old × Reachable at × (stride ≤ 64) × (e.old.turns ≤ 64) }
+    requires { IsReady e.old.as-it-is × Reachable at × (stride ≤ 64) × (e.old.turns ≤ 64) }
     ensures {
         Shaped e.new result Width.W64
         × (result.step ≡ 1)
@@ -85,7 +85,7 @@ fn load_words(e: &mut Emitter, w: Width, at: Addr, stride: u64) -> Group
 }
 
 fn store_words(e: &mut Emitter, at: Addr, stride: u64, lanes: Group)
-    requires { IsReady e.old × Sound lanes × Reachable at × (stride ≤ 64) × (e.old.turns ≤ 64) }
+    requires { IsReady e.old.as-it-is × Sound lanes × Reachable at × (stride ≤ 64) × (e.old.turns ≤ 64) }
     ensures {
         Added e.old e.new (
           up_to e.old.turns
@@ -103,7 +103,7 @@ fn store_words(e: &mut Emitter, at: Addr, stride: u64, lanes: Group)
 
 pub fn load_field(b: &mut Body, row: usize, w: Width, addr: Addr) -> Group
     requires {
-        Set b.old
+        Set b.old.as-it-is
         × (row < len_of b.old.f.now b.old.t.now)
         × ((d : Reg) × (row_at b.old.f.now b.old.t.now row ≡ Inst.Load w d addr))
         × ((range_of b.old.p.now.ranges row).against ≡ false)
@@ -132,7 +132,7 @@ pub fn load_field(b: &mut Body, row: usize, w: Width, addr: Addr) -> Group
 
 /// Whether the store may be made now: it has words, and no other waits for the rest of its item.
 fn may_store(b: &Body, row: usize, lanes: Group) -> bool
-    requires { Set b.now × (row < 512) }
+    requires { Set b.now.as-it-is × (row < 512) }
     ensures {
         result ≡ true
         → (lanes.w ≡ Width.W64)
@@ -152,9 +152,9 @@ fn may_store(b: &Body, row: usize, lanes: Group) -> bool
 
 pub fn store_field(b: &mut Body, row: usize, addr: Addr, lanes: Group)
     requires {
-        Set b.old
+        Set b.old.as-it-is
         × (row < len_of b.old.f.now b.old.t.now)
-        × Held b.old.e lanes
+        × Held b.old.e.as-it-is lanes
         × Spaced (stride_of b.old.p.now.ranges row)
     }
     ensures {

@@ -49,7 +49,7 @@ pub unsafe extern "C" fn rattle_antt_check(cache: *const u8, cache_len: usize) -
     {
         return false;
     }
-    let mut project = ::antt_facade::Project::default();
+    let mut project = ::antt_facade::Project::for_rattle();
     project.add_folder("Fixture", source.to_str().unwrap_or(""));
     project.check_whole("Fixture");
     ::antt_facade::check(project, cache, 1).is_accepted()

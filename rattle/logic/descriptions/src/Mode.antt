@@ -120,6 +120,11 @@ pub data Allowance : Type 0 where
   allocations : Allowance
   -- Also the system calls of these names.
   calling : List String → Allowance
+  -- The same rows with no allocation effects, fallible allocation, or just heap aborts.
+  -- The last case arises when joining inherited defaults.
+  calling_only : List String → Allowance
+  calling_fallibly : List String → Allowance
+  calling_aborting : List String → Allowance
   unrestricted : Allowance
 
 abbrev pub extent_of : Allowance → ℕ
@@ -128,6 +133,9 @@ extent_of heap_aborts = 1
 extent_of fallible_allocations = 2
 extent_of allocations = 2
 extent_of (calling _) = 2
+extent_of (calling_only _) = 0
+extent_of (calling_fallibly _) = 2
+extent_of (calling_aborting _) = 1
 extent_of unrestricted = 3
 
 abbrev pub least_allowance : Builtin → Allowance
@@ -145,6 +153,12 @@ Permits fallible_allocations operation =
     extent_of (least_allowance operation) ≡ extent_of fallible_allocations
 Permits (calling names) operation =
     (extent_of (least_allowance operation) ≤ extent_of allocations) ⊎ IsCallAmong names operation
+Permits (calling_only names) operation =
+    (extent_of (least_allowance operation) ≤ 0) ⊎ IsCallAmong names operation
+Permits (calling_fallibly names) operation =
+    (extent_of (least_allowance operation) ≡ 2) ⊎ IsCallAmong names operation
+Permits (calling_aborting names) operation =
+    (extent_of (least_allowance operation) ≤ 1) ⊎ IsCallAmong names operation
 Permits allowance operation = extent_of (least_allowance operation) ≤ extent_of allowance
 
 pub record IsWithin (allowance : Allowance) (operation : Builtin) : Type 𝓁 where

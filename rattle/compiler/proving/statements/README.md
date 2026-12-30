@@ -12,7 +12,7 @@ fn divide(x: u8, y: u8) -> u8
 
 `partial allows pre run post` says that from `pre`, the function is safe, does only what `allows` says, and returns only with `post`. `total` adds that it ends, and `total_if ends allows pre run post` that it ends if `ends`. Each condition binds `this-call` and then the parameters, and `post` also binds the result. Under `#[track_caller]` there is one more parameter, after the written ones, which a condition binds as `_`. A condition has to be one λ that spells each parameter and the result with its own name or `_`, so reordering parameters can't change what it says. Nothing else in a spec may be called `partial`, `total` or `total_if`. A triple that `specs/` builds or exports isn't checked, and takes them by position. So does a member like `m-total_if`.
 
-A spec is a function's whole contract, so it is refused where a mark would promise more. Under `#![total]` the function says `#[partial]`, which only cancels that. A crate with `#![never_panics]` can't have one. `limited_to` and a spec that names the other clauses, both below, are the exceptions to all three. So is a closure's spec, which replaces its crate's mark.
+A spec is a function's whole contract, so it is refused where a mark would promise more. Under `#![total]` the function says `#[partial]`, which only cancels that. A crate with `#![never_panics]` can't have one. `limited_to` and a spec that names the other clauses, both below, are the exceptions to all three, but a trait's `limited_to` isn't: it takes the place of each impl's marks, as a trait's spec does. So is a closure's spec, which replaces its crate's mark.
 
 A caller can use each triple that is a conjunct of the spec. With several, it picks one by the ghost argument `triple`. Any other conjunct, such as `terminates run`, is proved by hand, and no caller can use it yet. `tests/programs/triples` is an example.
 
@@ -63,7 +63,13 @@ fn len(&self) -> usize
 
 `this-clauses` is what its other clauses and its crate's mark say. The spec has to be exactly this form, and AnTT checks that reading. A limit only adds to them, so in a crate that never panics, `all_but system_calls` allows no panic. Under `#![total]` its callers get no new goal, unless it writes a `total_if` or a `panics_only_if`, or has ghost parameters.
 
-It may stand beside ghost parameters and starred clauses, and on an impl's method whose trait has those. Outside a trait's impl it may also stand beside IO clauses and `panics_only_if`. It is refused with the function's own `#[total]` or `#[never_panics]`, or rows. Nor can it go on a trait's method, an impl of a generic one, an `async fn` or a closure. `library/arena/tests/quiet` is an example.
+It may stand beside ghost parameters, starred clauses, and the function's own `#[total]` or `#[never_panics]`, which it only narrows. Outside a trait's impl it may also stand beside IO clauses and `panics_only_if`. `tests/programs/allowing/placed` has each of these:
+
+- On a trait's method, it is a limit for every impl, and callers through a bound may rely on it. It says nothing of ending or of panics that `this-clauses` doesn't.
+- On an impl of a trait's method, a generic one too, it is that impl's own.
+- On a closure, it stands beside the closure's other clauses, but not beside a whole `spec`. A bound sees it as `F-Fn.call-allows`.
+
+It is refused on an `async fn`, since the call only makes the future and the limit wouldn't cover what that does. Limit a `fn` that it calls instead. It is also refused beside `spec rows`, which already say what each call may do.
 
 - Panics, system calls, spawns, waits, wakes, mapping, remapping and unmapping pages, and the heap's abort can be banned. `logic/generated/src/Prelude/Allowed.antt` has the words. `panics_only_if K` allows everything else, unlike `only_if K panics`. A panic prints its text even under a ban on system calls. No limit bans a write to memory, or an atomic.
 - In such a function, each call has the goal `-allowed`, that the callee does no more, unless that is `limited_to` no effects. Plain clauses and marks limit only panics.
@@ -73,7 +79,7 @@ It may stand beside ghost parameters and starred clauses, and on an impl's metho
 
 ## A module's limit
 
-A crate's `specs/Allows.antt` limits many functions at once. No other file or folder of `specs/` or `proofs/` may be named `Allows`. `specs/Lib.antt` needs `pub mod Allows`. This form is provisional.
+A crate's `specs/Allows.antt` limits many functions at once. No other file or folder of `specs/` or `proofs/` may be named `Allows`. `specs/Lib.antt` needs `pub mod Allows`. The list has to be written out, but its paths, policies and names of calls may be constants with no arguments, from this file or a `specs` module that it imports. AnTT checks that the list was read right.
 
 ```
 from Prim.Native.String use String
@@ -96,6 +102,8 @@ A function then does only what its bounds' methods do, at any arguments, and wha
 | `fallible_allocations` | Mapping, remapping and unmapping pages, waits and wakes |
 | `allocations` | Both of those |
 | `calls_named [ "openat", "close" ]` | `allocations`, and those rows of Linux's table, with any operands |
+| `only_calls_named [ "openat", "close" ]` | Just those rows, and nothing of the heap |
+| `fallible_calls_named [ "openat", "close" ]` | `fallible_allocations`, and those rows |
 | `unrestricted`, or no entry | Anything. Such a line needs no function in its path, so it can free the tests. |
 
 - A call has no new goal if its callee, and every method of every impl that it is given, has an allowance that is no larger. Otherwise it has the goal `-effects`. A call through a pointer or a `dyn`, or in a function with `limited_to`, has `-allowed`.

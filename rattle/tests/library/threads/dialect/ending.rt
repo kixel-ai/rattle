@@ -43,8 +43,11 @@ impl Drop for Gate {
 
 // They use no other thread local, so they are among the last to be dropped.
 access::thread_local! {
+    #[uses_only()]
     static SLOW: Option<Slow> = None;
+    #[uses_only()]
     static FREEING: Option<Slow> = None;
+    #[uses_only()]
     static GATE: Option<Gate> = None;
 }
 

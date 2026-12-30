@@ -1,0 +1,41 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A model with one owner, who may change it.
+
+use super::{Algebra, Element};
+
+/// Of the elements that `Element::<Excl>::own` makes, no two ever have one name.
+pub struct Excl;
+
+unsafe impl Algebra for Excl {
+    ghost compose = { specs.excl.compose };
+}
+
+impl Element<Excl> {
+    #[inline]
+    pub fn own() -> Self
+        ghost value: { specs.algebra.Model }
+        ensures { result ≡ specs.excl.own result.name value }
+    {
+        Element::new()
+    }
+
+    #[inline]
+    pub fn update(&mut self)
+        ghost value: { specs.algebra.Model }
+        requires { specs.excl.IsOwn self.old }
+        ensures { self.new ≡ specs.excl.own self.old.name value }
+    {
+        *self = self.take().updated();
+    }
+
+    /// Two with one name can't both exist.
+    #[inline]
+    pub fn exclude(&mut self, other: &mut Self)
+        requires { specs.excl.IsOwn self.old × specs.excl.IsOwn other.old × (self.old.name ≡ other.old.name) }
+        ensures { ⊥ }
+    {
+        self.exchange(other);
+    }
+}

@@ -1,0 +1,13 @@
+//! Starts with closed standard streams, whose numbers a file mustn't get.
+
+use std::fs::File;
+use std::io::{self, Read, Write};
+
+#[unconfined]
+fn main() {
+    let mut file = File::create("other").unwrap();
+    println!("a print");
+    eprintln!("another");
+    file.write_all(b"kept").unwrap();
+    assert!(io::stdin().read(&mut [0; 8]).unwrap() == 0);
+}

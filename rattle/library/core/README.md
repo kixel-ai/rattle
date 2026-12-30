@@ -84,7 +84,7 @@ A function that limits its effects, as by ruling out the heap's abort, can't cal
 
 Only integers, `NonZero`, `char`, `String` and an array that is made from a slice or a `Vec` say what `try_from` gives. An impl says what its `from` gives only if it sets `from_gives`, as those between integers and those to floats do. `into` and `try_into` say the same as the impls that they rest on.
 
-A contract sees nothing of what a `Cell`, a `RefCell` or a `OnceCell` holds, even while it is owned. A `KeyedCell` keeps a key of its content, and has only `new`, `replace` and `into_inner`. A `KeyedOnce` is the same for threads: a contract sees the key that it was made for, and it holds only a value that suits that key.
+A contract sees nothing of what a `Cell`, a `RefCell` or a `OnceCell` holds, even while it is owned. A `KeyedCell` keeps a key of its content, and has only `new`, `replace`, `set`, `take`, `get` and `into_inner`. A `KeyedOnce` is the same for threads: a contract sees the key that it was made for, and it holds only a value that suits that key.
 
 A cell has only the loose comparisons of `lang::rust`, since no function of what a contract sees gives the answer.
 
@@ -287,6 +287,7 @@ The files in `specs/Lemmas/`, for other crates' proofs. A name that ends in `/` 
 | `Traits/PartialCmp` | Which comparisons have the laws of `PartialEq` and `PartialOrd` |
 | `Traits/Skipping` | For an impl that overrides `nth`, `nth_back`, `count` or `last` |
 | `Unsafe/Allocator/` | For an allocator, and for code that is generic in one: ledgers, receipts, and what the trait rules out |
+| `Threads/Algebra` | What each algebra of `core::algebra` allows, and `Element::updated` with your own |
 | `Unsafe/Elements` | A list's elements, by index (`get_elem?`) |
 | `Unsafe/Holes` | Slots that hold runs of values, or a whole list but for one hole |
 | `Unsafe/Memory/` | Places side by side, addresses, slots, and values moved as bytes |

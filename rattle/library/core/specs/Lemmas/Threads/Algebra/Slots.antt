@@ -1,0 +1,216 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The laws of a slot, for `Excl`, `Agree`, `OneShot` and `GhostMap`.
+from Rattle.core.specs.Lemmas.Threads.Algebra.Carrier use
+    IsCarrier, both_true, is_algebra, joined, may_become, may_split
+from Rattle.core.specs.Threads.Algebra.Carrier use lifted
+from Rattle.core.specs.Threads.Algebra.Parts use
+    IsAlgebra, IsValid, MayBecome, MaySplit, composed, is_valid
+from Rattle.core.specs.Threads.Algebra.Slots use
+    Slot, as_model, as_slot, both_slots, carrier, clash, empty, is_slot, only, same, same_model
+from RattleOwnership.Model use Model, number, pair
+from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub is_same_model : (m n : Model) → same_model m n ≡ true → m ≡ n
+is_same_model (number a) (number b) e = ap number {x = a} {y = b} (grind only e)
+is_same_model (pair a b) (pair c d) e =
+    let both = both_true (same_model a c) (same_model b d) e in
+    λ i. pair (is_same_model a c both.0 i) (is_same_model b d both.1 i)
+is_same_model (number _) (pair _ _) e = absurd (cc only e)
+is_same_model (pair _ _) (number _) e = absurd (cc only e)
+
+pub same_itself : (m : Model) → same_model m m ≡ true
+same_itself (number a) = grind
+same_itself (pair a b) = ap (λ t. t && same_model b b) (same_itself a) ∙ same_itself b
+
+commutes_model : (m n : Model) → same_model m n ≡ same_model n m
+commutes_model (number a) (number b) = grind
+commutes_model (pair a b) (pair c d) = λ i. commutes_model a c i && commutes_model b d i
+commutes_model (number _) (pair _ _) = refl
+commutes_model (pair _ _) (number _) = refl
+
+pub slots_commute : (a b : Slot) → both_slots a b ≡ both_slots b a
+slots_commute empty empty = refl
+slots_commute empty (only _) = refl
+slots_commute empty (same _) = refl
+slots_commute empty clash = refl
+slots_commute (only _) empty = refl
+slots_commute (only _) (only _) = refl
+slots_commute (only _) (same _) = refl
+slots_commute (only _) clash = refl
+slots_commute (same _) empty = refl
+slots_commute (same _) (only _) = refl
+slots_commute (same m) (same n) = go (same_model m n) refl
+  where
+    go : (t : Bool)
+        → same_model m n ≡ t
+        → both_slots (same m) (same n) ≡ both_slots (same n) (same m)
+    go true e =
+        ap (λ b. cond b (same m) clash) e
+        ∙ ap same (is_same_model m n e)
+        ∙ ap (λ b. cond b (same n) clash) (sym (commutes_model n m ∙ e))
+    go false e =
+        ap (λ b. cond b (same m) clash) e
+        ∙ ap (λ b. cond b (same n) clash) (sym (commutes_model n m ∙ e))
+slots_commute (same _) clash = refl
+slots_commute clash empty = refl
+slots_commute clash (only _) = refl
+slots_commute clash (same _) = refl
+slots_commute clash clash = refl
+
+clash_after : (a : Slot) → both_slots a clash ≡ clash
+clash_after empty = refl
+clash_after (only _) = refl
+clash_after (same _) = refl
+clash_after clash = refl
+
+after_empty : (a : Slot) → both_slots a empty ≡ a
+after_empty empty = refl
+after_empty (only _) = refl
+after_empty (same _) = refl
+after_empty clash = refl
+
+pub slots_associate : (a b c : Slot) → both_slots (both_slots a b) c ≡ both_slots a (both_slots b c)
+slots_associate empty _ _ = refl
+slots_associate clash empty _ = refl
+slots_associate clash (only _) _ = refl
+slots_associate clash (same _) _ = refl
+slots_associate clash clash _ = refl
+slots_associate (only _) empty _ = refl
+slots_associate (same _) empty _ = refl
+slots_associate (only _) (only _) empty = refl
+slots_associate (only _) (only _) (only _) = refl
+slots_associate (only _) (only _) (same _) = refl
+slots_associate (only _) (only _) clash = refl
+slots_associate (only _) (same _) empty = refl
+slots_associate (only _) (same _) (only _) = refl
+slots_associate (only m) (same n) (same o) = go (same_model n o)
+  where
+    go : (t : Bool) → clash ≡ both_slots (only m) (cond t (same n) clash)
+    go true = refl
+    go false = refl
+slots_associate (only _) (same _) clash = refl
+slots_associate (only _) clash _ = refl
+slots_associate (same _) (only _) empty = refl
+slots_associate (same _) (only _) (only _) = refl
+slots_associate (same _) (only _) (same _) = refl
+slots_associate (same _) (only _) clash = refl
+slots_associate (same _) clash _ = refl
+slots_associate (same m) (same n) empty = after_empty _
+slots_associate (same m) (same n) (only o) = go (same_model m n)
+  where
+    go : (t : Bool) → both_slots (cond t (same m) clash) (only o) ≡ clash
+    go true = refl
+    go false = refl
+slots_associate (same m) (same n) clash = clash_after _
+slots_associate (same m) (same n) (same o) = go (same_model m n) (same_model n o) refl refl
+  where
+    go : (s t : Bool)
+        → same_model m n ≡ s
+        → same_model n o ≡ t
+        → both_slots (cond s (same m) clash) (same o) ≡ both_slots (same m) (cond t (same n) clash)
+    go true true e f =
+        ap (λ x. cond (same_model x o) (same m) clash) (is_same_model m n e)
+        ∙ ap (λ b. cond b (same m) clash) (f ∙ sym e)
+    go true false e f =
+        ap (λ x. cond (same_model x o) (same m) clash) (is_same_model m n e)
+        ∙ ap (λ b. cond b (same m) clash) f
+    go false true e _ = ap (λ b. cond b (same m) clash) (sym e)
+    go false false _ _ = refl
+
+pub slots_have_parts : (a b : Slot) → is_slot (both_slots a b) ≡ true → is_slot b ≡ true
+slots_have_parts _ empty _ = refl
+slots_have_parts _ (only _) _ = refl
+slots_have_parts _ (same _) _ = refl
+slots_have_parts a clash e = ap is_slot (sym (clash_after a)) ∙ e
+
+pub slot_back : (a : Slot) → as_slot (as_model a) ≡ a
+slot_back empty = refl
+slot_back (only _) = refl
+slot_back (same _) = refl
+slot_back clash = refl
+
+pub is_carrier : IsCarrier carrier
+is_carrier = record {
+  commutes = slots_commute;
+  associates = slots_associate;
+  has_parts = slots_have_parts;
+  encodes = elim [ empty ↦ refl | only _ ↦ refl | same _ ↦ refl | clash ↦ refl ];
+  reads_back = λ a _. slot_back a;
+}
+
+-- ---- Of an `Element`
+
+alone : (m : Model) (s : Slot)
+    → is_slot s ≡ true
+    → (c : Slot) → is_slot (both_slots (only m) c) ≡ true
+    → is_slot (both_slots s c) ≡ true
+alone _ s is empty _ = ap is_slot (slots_commute s empty) ∙ is
+alone _ _ _ (only _) e = absurd (cc only e)
+alone _ _ _ (same _) e = absurd (cc only e)
+alone _ _ _ clash e = absurd (cc only e)
+
+pub it_is_algebra : IsAlgebra (lifted carrier)
+it_is_algebra = is_algebra is_carrier
+
+pub may_change : (a m : Model) (s : Slot)
+    → a ≡ as_model (only m)
+    → is_slot s ≡ true
+    → MayBecome (lifted carrier) a (as_model s)
+may_change a m s is new =
+    subst (λ p. MayBecome (lifted carrier) p (as_model s)) (sym is)
+      (may_become is_carrier (only m) s refl new (alone m s new))
+
+pub may_duplicate : (a m : Model) → a ≡ as_model (same m) → MaySplit (lifted carrier) a (a, a)
+may_duplicate a m is =
+    let twice : both_slots (same m) (same m) ≡ same m =
+      ap (λ t. cond t (same m) clash) (same_itself m) in
+    subst (λ p. MaySplit (lifted carrier) p (p, p)) (sym is)
+      (may_split is_carrier (same m) (same m) (same m) refl (ap is_slot twice)
+        λ d e. ap (λ t. is_slot (both_slots t d)) twice ∙ e)
+
+pub never_both : (a b m n : Model)
+    → a ≡ as_model (only m)
+    → b ≡ as_model (only n)
+    → IsValid (composed (lifted carrier) a b)
+    → ⊥
+never_both a b m n is_a is_b e =
+    let shown =
+      joined is_carrier (only m) (only n) refl refl
+        (sym (λ i. is_valid (composed (lifted carrier) (is_a i) (is_b i))) ∙ e) in
+    let clashes = shown.0 in cc only clashes
+
+pub all_agree : (a b m n : Model)
+    → a ≡ as_model (same m)
+    → b ≡ as_model (same n)
+    → IsValid (composed (lifted carrier) a b)
+    → (a ≡ b) × (composed (lifted carrier) a b ≡ a)
+all_agree a b m n is_a is_b e =
+    let both : composed (lifted carrier) a b
+        ≡ composed (lifted carrier) (as_model (same m)) (as_model (same n)) =
+      λ i. composed (lifted carrier) (is_a i) (is_b i) in
+    let shown = joined is_carrier (same m) (same n) refl refl (ap is_valid (sym both) ∙ e) in
+    let agree = same_values m n shown.0 in
+    let to_one : both_slots (same m) (same n) ≡ same m = ap (λ t. cond t (same m) clash) agree in
+    (is_a ∙ ap (λ o. as_model (same o)) (is_same_model m n agree) ∙ sym is_b,
+      both ∙ shown.1 ∙ ap as_model to_one ∙ sym is_a)
+  where
+    same_values :
+        (m n : Model) → is_slot (both_slots (same m) (same n)) ≡ true → same_model m n ≡ true
+    same_values m n = go (same_model m n)
+      where
+        go : (t : Bool) → is_slot (cond t (same m) clash) ≡ true → t ≡ true
+        go true _ = refl
+        go false e = absurd (cc only e)
+
+-- Two that agree stay as they are.
+pub may_look : (a b m n : Model)
+    → a ≡ as_model (same m)
+    → b ≡ as_model (same n)
+    → let whole = composed (lifted carrier) a b in
+      IsValid whole → MaySplit (lifted carrier) whole (whole, whole)
+may_look a b m n is_a is_b e =
+    let (_, one) = all_agree a b m n is_a is_b e in
+    subst (λ p. MaySplit (lifted carrier) p (p, p)) (sym one) (may_duplicate a m is_a)

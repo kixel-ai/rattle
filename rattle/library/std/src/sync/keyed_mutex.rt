@@ -3,20 +3,39 @@
 
 use core::cell::{HasKey, Seen, UnsafeCell};
 use core::marker::{Model, Owns, PhantomData};
+use core::ops::Deref;
+use crate::intrinsics;
 use os::lock::{self, RawLock};
+use super::{Leveled, Unleveled};
 
-/// A `Mutex` whose values all have the same key, as a `KeyedCell`'s do. It has no level.
+/// A `Mutex` whose values all have the same key, as a `KeyedCell`'s do. By default it has no level, and may
+/// deadlock. A `KeyedMutex<T, Leveled>` is to it what a `Mutex<T, Leveled>` is to a `Mutex`, so it has a guard.
 ///
-/// A contract sees only `.first`, the value that it was made with, so a struct's ghost field can tie the key to
-/// its other fields. `tests/programs/keyed/channel` does that.
-#[derive(Drop)]
+/// A contract sees `.first`, the value that it was made with, so a struct's ghost field can tie the key to
+/// its other fields. `tests/programs/keyed/channel` does that. It also sees the `.level` of a `Leveled` one.
 #[keyed_by(HasKey)]
-pub struct KeyedMutex<T: HasKey>(EntryMutex<Entry<T>>);
+pub struct KeyedMutex<T: HasKey, L = Unleveled>(EntryMutex<Entry<T>, L>);
 
-impl<T: HasKey> Model for KeyedMutex<T> {
-    ghost Value = { specs.keyed_mutex.FirstValue T };
+impl<T: HasKey, L> Model for KeyedMutex<T, L> {
+    ghost Value = { specs.keyed_mutex.FirstValue T L };
 
-    ghost KeyedMutex = { λ entry. record { first = entry.first.1 } };
+    ghost KeyedMutex = { λ entry. record { first = entry.made.first.1; level = entry.level } };
+}
+
+/// The derive would ask `Drop` of `L` too.
+impl<T: HasKey + Drop, L> Drop for KeyedMutex<T, L> {
+    fn drop(&mut self);
+}
+
+impl<T: HasKey, L> KeyedMutex<T, L> {
+    #[inline]
+    pub fn into_inner(self) -> T
+        ensures { T-HasKey.key result ≡ T-HasKey.key self.first }
+    {
+        let KeyedMutex(mutex) = self;
+        let Entry { first: _, value } = mutex.into_inner();
+        value
+    }
 }
 
 impl<T: HasKey> KeyedMutex<T> {
@@ -45,14 +64,71 @@ impl<T: HasKey> KeyedMutex<T> {
         }
         panics_only_if { (value : specs.MutValue T) × F-FnOnce.call_once-allows this-call work value panic }
     {
-        self.0.with(work)
+        let mut guard = self.0.lock();
+        let output = guard.with(work);
+        guard.unlock();
+        output
+    }
+
+    /// Runs `work` if the lock is free. As a `Mutex`'s `try_lock`, it also fails while the lock is being handed to
+    /// a thread that has waited long.
+    #[inline]
+    pub fn try_with<R, F: FnOnce(&mut T) -> R + Drop>(&self, work: F) -> Option<R>
+        requires allowed {
+            (value : specs.MutValue T) → T-HasKey.key value.old ≡ T-HasKey.key self.now.first → F-FnOnce.pre work value
+        }
+        requires keeps_key {
+            (value : specs.MutValue T) (output : R) → T-HasKey.key value.old ≡ T-HasKey.key self.now.first
+            → F-FnOnce.post work value output → T-HasKey.key value.new ≡ T-HasKey.key value.old
+        }
+        ensures {
+            elim result [
+                | Some output ↦
+                    (value : specs.MutValue T) × (T-HasKey.key value.old ≡ T-HasKey.key self.now.first)
+                    × F-FnOnce.post work value output
+                | None ↦ F-Drop.dropped work
+            ]
+        }
+    {
+        match self.0.try_lock() {
+            Some(mut guard) => {
+                let output = guard.with(work);
+                guard.unlock();
+                Some(output)
+            }
+            None => None,
+        }
+    }
+}
+
+impl<T: HasKey> KeyedMutex<T, Leveled> {
+    #[inline]
+    pub fn with_level(value: T) -> KeyedMutex<T, Leveled>
+        ghost level: { specs.mutex.MaybeLevel }
+        ensures first { result.first ≡ value }
+        ensures level { result.level ≡ level }
+    {
+        let first = Seen::of(&value);
+        KeyedMutex(EntryMutex::with_level(Entry { first, value }))
+    }
+}
+
+/// Its `lock` is the inner mutex's, whose `made.first.1` is this one's `first`.
+impl<T: HasKey> Deref for KeyedMutex<T, Leveled> {
+    type Target = EntryMutex<Entry<T>, Leveled>;
+
+    ghost deref_gives = { λ mutex target. (target.made.first.1 ≡ mutex.first) × (target.level ≡ mutex.level) };
+
+    #[inline]
+    fn deref(&self) -> &EntryMutex<Entry<T>, Leveled> {
+        &self.0
     }
 }
 
 /// An `impl Owns` can't cite `HasKey`. So this does, and the mutex only keeps `first` the same.
 #[derive(Drop)]
 #[keyed_by(HasKey)]
-struct Entry<T: HasKey> {
+pub struct Entry<T: HasKey> {
     first: Seen<T>,
     value: T,
     ghost has_its_key: { T-HasKey.key value ≡ T-HasKey.key first.1 },
@@ -60,7 +136,6 @@ struct Entry<T: HasKey> {
 
 impl<T: HasKey> Entry<T> {
     #[inline]
-    #[partial]
     fn visit<R, F: FnOnce(&mut T) -> R>(&mut self, work: F) -> R
         requires allowed {
             (value : specs.MutValue T) → T-HasKey.key value.old ≡ T-HasKey.key self.old.first.1 → F-FnOnce.pre work value
@@ -74,66 +149,161 @@ impl<T: HasKey> Entry<T> {
             × F-FnOnce.post work value result
         }
         ensures same { self.new.first ≡ self.old.first }
+        total_if {
+            (value : specs.MutValue T) → T-HasKey.key value.old ≡ T-HasKey.key self.old.first.1
+            → F-FnOnce.call_once-total_if this-call work value
+        }
         panics_only_if { (value : specs.MutValue T) × F-FnOnce.call_once-allows this-call work value panic }
     {
         work(&mut self.value)
     }
 }
 
-/// A contract sees the entry that it was made of.
-struct EntryMutex<E> {
+/// A contract sees the entry that it was made of, and its level.
+pub struct EntryMutex<E, L = Unleveled> {
     lock: UnsafeCell<RawLock>,
     value: UnsafeCell<E>,
     /// `os`'s lemmas are about three fields.
-    marker: PhantomData<E>,
+    kind: PhantomData<UnsafeCell<L>>,
 }
 
-unsafe impl<E> Owns for EntryMutex<E> {
-    ghost Value = { E };
-    ghost decode = { E-decode };
+unsafe impl<E, L> Owns for EntryMutex<E, L> {
+    ghost Value = { specs.keyed_mutex.Made E L };
+    ghost decode = { specs.keyed_mutex.decode_made E-decode L-decode };
     ghost agrees = { true };
-    ghost definition = { specs.keyed_mutex.definition Self-mir E-name };
+    ghost definition = { specs.keyed_mutex.definition Self-mir E-name L-name };
 }
 
-unsafe impl<E: Send> Send for EntryMutex<E> {}
+unsafe impl<E: Send, L: Send> Send for EntryMutex<E, L> {}
 
-unsafe impl<E: Send> Sync for EntryMutex<E> {}
+unsafe impl<E: Send, L: Send + Sync> Sync for EntryMutex<E, L> {}
+
+/// It lends the value only to a closure, so a guard that leaks can't have changed the key. It has no `Drop`: call
+/// `unlock`.
+pub struct KeyedGuard<'a, E> {
+    lock: *mut RawLock,
+    value: &'a mut E,
+}
+
+unsafe impl<'a, E> Owns for KeyedGuard<'a, E> {
+    ghost Value = { specs.keyed_mutex.Holder E };
+    ghost decode = { specs.keyed_mutex.decode_holder E-decode };
+    ghost definition = { specs.keyed_mutex.holder_definition Self-mir E-name lifetime-a };
+}
+
+impl<T: HasKey, L> EntryMutex<Entry<T>, L> {
+    #[inline]
+    fn into_inner(self) -> Entry<T>
+        ensures { result.first ≡ self.made.first }
+    {
+        let EntryMutex { lock, value, kind: _ } = self;
+        intrinsics::forget(lock);
+        value.into_inner()
+    }
+}
 
 impl<E> EntryMutex<E> {
     #[inline]
     fn new(value: E) -> EntryMutex<E>
-        ensures { result ≡ value }
+        ensures { result.made ≡ value }
     {
-        EntryMutex { lock: UnsafeCell::new(lock::unlocked()), value: UnsafeCell::new(value), marker: PhantomData }
+        EntryMutex { lock: UnsafeCell::new(lock::unlocked()), value: UnsafeCell::new(value), kind: PhantomData }
     }
-}
 
-impl<T: HasKey> EntryMutex<Entry<T>> {
     #[inline]
     #[partial]
-    fn with<R, F: FnOnce(&mut T) -> R>(&self, work: F) -> R
-        requires allowed {
-            (value : specs.MutValue T) → T-HasKey.key value.old ≡ T-HasKey.key self.now.first.1 → F-FnOnce.pre work value
-        }
-        requires keeps_key {
-            (value : specs.MutValue T) (output : R) → T-HasKey.key value.old ≡ T-HasKey.key self.now.first.1
-            → F-FnOnce.post work value output → T-HasKey.key value.new ≡ T-HasKey.key value.old
-        }
-        ensures ran {
-            (value : specs.MutValue T) × (T-HasKey.key value.old ≡ T-HasKey.key self.now.first.1)
-            × F-FnOnce.post work value result
-        }
-        panics_only_if { (value : specs.MutValue T) × F-FnOnce.call_once-allows this-call work value panic }
+    fn lock(&self) -> KeyedGuard<'_, E>
+        ensures made { result.made ≡ self.now.made }
+        ensures owes { result.debt.is_owed ≡ false }
+        panics_only_if { ⊥ }
     {
         let lock = &raw const self.lock as *mut RawLock;
         unsafe { lock::acquire(lock) };
-        let output = Entry::visit(unsafe { &mut *(&raw const self.value as *mut Entry<T>) }, work);
-        unsafe { lock::release(lock) };
-        output
+        KeyedGuard { lock, value: unsafe { &mut *(&raw const self.value as *mut E) } }
+    }
+
+    #[inline]
+    fn try_lock(&self) -> Option<KeyedGuard<'_, E>>
+        ensures {
+            (holder : _) → result ≡ Some holder → (holder.made ≡ self.now.made) × (holder.debt.is_owed ≡ false)
+        }
+    {
+        let lock = &raw const self.lock as *mut RawLock;
+        if unsafe { lock::try_acquire(lock) } {
+            return Some(KeyedGuard { lock, value: unsafe { &mut *(&raw const self.value as *mut E) } });
+        }
+        None
     }
 }
 
-unsafe impl<#[may_dangle] E: Drop> Drop for EntryMutex<E> {
+impl<E> EntryMutex<E, Leveled> {
+    #[inline]
+    fn with_level(value: E) -> EntryMutex<E, Leveled>
+        ghost level: { specs.mutex.MaybeLevel }
+        ensures made { result.made ≡ value }
+        ensures level { result.level ≡ level }
+    {
+        EntryMutex { lock: UnsafeCell::new(lock::unlocked()), value: UnsafeCell::new(value), kind: PhantomData }
+    }
+
+    /// As for a `Mutex`, the thread owes a debt until it unlocks. Until then all that it calls has to end.
+    #[inline]
+    #[partial]
+    pub fn lock(&self) -> KeyedGuard<'_, E>
+        spec {
+            λ run. acquiring (λ _ _. specs.only_allocations) (λ holder. holder.debt)
+                (λ call self. specs.MayLock self.now.level call.lock_limit) run
+                λ _ self result. record {
+                    made : result.made ≡ self.now.made;
+                    is_owed : result.debt.is_owed ≡ specs.mutex.is_some self.now.level;
+                    level : result.debt.level ≡ specs.mutex.level_or_zero self.now.level;
+                }
+        }
+    {
+        let lock = &raw const self.lock as *mut RawLock;
+        unsafe { lock::acquire(lock) };
+        KeyedGuard { lock, value: unsafe { &mut *(&raw const self.value as *mut E) } }
+    }
+}
+
+impl<E> KeyedGuard<'_, E> {
+    /// It pays the thread's debt, if it has one.
+    #[inline]
+    #[partial]
+    pub fn unlock(self)
+        spec { λ run. releasing (λ _ _. specs.only_allocations) (λ _ self. self.debt) run }
+    {
+        let KeyedGuard { lock, value: _ } = self;
+        unsafe { lock::release(lock) }
+    }
+}
+
+impl<T: HasKey> KeyedGuard<'_, Entry<T>> {
+    #[inline]
+    pub fn with<R, F: FnOnce(&mut T) -> R>(&mut self, work: F) -> R
+        requires allowed {
+            (value : specs.MutValue T) → T-HasKey.key value.old ≡ T-HasKey.key self.old.made.first.1 → F-FnOnce.pre work value
+        }
+        requires keeps_key {
+            (value : specs.MutValue T) (output : R) → T-HasKey.key value.old ≡ T-HasKey.key self.old.made.first.1
+            → F-FnOnce.post work value output → T-HasKey.key value.new ≡ T-HasKey.key value.old
+        }
+        ensures ran {
+            (value : specs.MutValue T) × (T-HasKey.key value.old ≡ T-HasKey.key self.old.made.first.1)
+            × F-FnOnce.post work value result
+        }
+        ensures same { self.new ≡ self.old }
+        total_if {
+            (value : specs.MutValue T) → T-HasKey.key value.old ≡ T-HasKey.key self.old.made.first.1
+            → F-FnOnce.call_once-total_if this-call work value
+        }
+        panics_only_if { (value : specs.MutValue T) × F-FnOnce.call_once-allows this-call work value panic }
+    {
+        Entry::visit(&mut *self.value, work)
+    }
+}
+
+unsafe impl<#[may_dangle] E: Drop, L> Drop for EntryMutex<E, L> {
     fn drop(&mut self)
         total_if { (value : E) → E-Drop.drop-total_if this-call value }
         panics_only_if { (value : E) × E-Drop.drop-allows this-call value panic }

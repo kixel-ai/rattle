@@ -214,10 +214,13 @@ impl<'a> Adapter<'a> {
             }
             Direction::ToC => return,
         }
-        if piece.value.starts_slice && matches!(self.direction, Direction::FromC) {
-            self.emit(Mov(R11, Imm(DANGLING)));
-            self.emit(Alu(Cmp, carrier, Imm(0)));
-            self.emit(Cmov(Condition::Equal, carrier, R11));
+        if let Direction::FromC = self.direction {
+            if piece.value.starts_slice {
+                self.emit(Mov(R11, Imm(DANGLING)));
+                self.emit(Alu(Cmp, carrier, Imm(0)));
+                self.emit(Cmov(Condition::Equal, carrier, R11));
+            }
+            self.check(carrier, piece.value);
         }
         self.deliver(to, carrier);
     }
@@ -271,6 +274,9 @@ impl<'a> Adapter<'a> {
         'give: for &piece in plan.results.as_slice() {
             let (to, from) = self.direction.slots(piece);
             self.load(result_register(to), from, piece.value);
+            if let Direction::ToC = self.direction {
+                self.check(result_register(to), piece.value);
+            }
             self.deliver(to, result_register(to));
         }
     }
@@ -315,6 +321,46 @@ impl<'a> Adapter<'a> {
         } else {
             ZeroExtend(to, width)
         });
+    }
+
+    /// Ends the process if C gave a value that Rattle's type doesn't have. This may set `r11`.
+    fn check(&mut self, carrier: Register, value: Value) {
+        let (plan, invalid) = (self.plan, Symbol::Runtime(Runtime::Panic));
+        let Some(ranges) = value.valid.and_then(|index| plan.valid.get(index)) else {
+            return;
+        };
+        let (Some(first), Some(last)) = (ranges.first(), ranges.last()) else {
+            return self.refer(Jump, invalid);
+        };
+
+        // Each test is on the distance from some value, so that one comparison finds what is on either
+        // side of a range. Where the numbers wrap around doesn't matter.
+        let mut origin = first.0;
+        self.shift(carrier, origin.wrapping_neg());
+        self.compare(carrier, last.1.wrapping_sub(origin));
+        self.refer(JumpIf(Condition::Above), invalid);
+
+        let mut gap = first.1.wrapping_add(1);
+        for range in ranges.iter().skip(1) {
+            self.shift(carrier, origin.wrapping_sub(gap));
+            origin = gap;
+            self.compare(carrier, range.0.wrapping_sub(gap));
+            self.refer(JumpIf(Condition::Below), invalid);
+            gap = range.1.wrapping_add(1);
+        }
+        self.shift(carrier, origin);
+    }
+
+    fn shift(&mut self, to: Register, by: u64) {
+        if by != 0 {
+            let by = self.number(by, R11);
+            self.emit(Alu(Add, to, by));
+        }
+    }
+
+    fn compare(&mut self, with: Register, number: u64) {
+        let number = self.number(number, R11);
+        self.emit(Alu(Cmp, with, number));
     }
 
     fn deliver(&mut self, slot: Slot, carrier: Register) {

@@ -232,7 +232,12 @@ impl<'a> Building<'a> {
         batches: Vec<Arc<Batch>>,
         pool: &Pool,
     ) -> Self
-        ensures { result.passes.now ≡ passes.now }
+        // The rest of `Passes` is behind locks, where a contract sees nothing.
+        ensures mode { result.passes.now.mode ≡ passes.now.mode }
+        ensures limits { result.passes.now.limits ≡ passes.now.limits }
+        ensures effort { result.passes.now.effort ≡ passes.now.effort }
+        ensures scope { result.passes.now.scope ≡ passes.now.scope }
+        ensures batch_of { result.passes.now.batch_of ≡ passes.now.batch_of }
     {
         let tested = SpareTested::new(passes.scope.definitions.items(), &passes.marks);
         let revealed = SpareTested::new(passes.scope.revealed_items(), &passes.marks);

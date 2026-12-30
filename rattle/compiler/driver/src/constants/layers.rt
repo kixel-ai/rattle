@@ -16,6 +16,7 @@ use base::ItemId;
 use limits::{MAX_CONSTANT_TRIES, TASKS_PER_CONSTANT_LAYER};
 use pool::Pool;
 use std::collections::{HashMap, HashSet};
+use std::sync::Mutex;
 use types::Tested;
 
 #[derive(Drop)]
@@ -58,7 +59,14 @@ impl Round<'_> {
         while !layers.next.is_empty() {
             let tasks = deal(&layers.next);
             layers.next.clear();
-            for tried in try_tasks(scope, self.scratches, self.pool, &tasks, runs) {
+            for tried in try_tasks(
+                scope,
+                self.scratches,
+                self.pool,
+                &self.bytes_kept,
+                &tasks,
+                runs,
+            ) {
                 self.keep(scope, &mut layers, tried);
             }
         }
@@ -145,24 +153,33 @@ fn try_tasks(
     scope: &Scope,
     scratches: &Scratches,
     pool: &Pool,
+    bytes_kept: &Mutex<u32>,
     tasks: &[Vec<ItemId>],
     runs: bool,
 ) -> Vec<Tried> {
     // The items change after each layer.
     let none = LatestMarks::new();
     let spare = &SpareTested::new(scope.definitions.items(), &none);
-    pool.map(tasks, |task| try_task(scope, scratches, spare, task, runs))
+    pool.map(tasks, |task| try_task(scope, scratches, bytes_kept, spare, task, runs))
 }
 
 fn try_task(
     scope: &Scope,
     scratches: &Scratches,
+    bytes_kept: &Mutex<u32>,
     spare: &SpareTested<'_>,
     constants: &[ItemId],
     runs: bool,
 ) -> Tried {
     let (mut scratch, mut tested) = (scratches.take(), spare.take());
-    let (settled, waiters) = try_each(scope, &mut scratch, &mut tested, constants, runs);
+    let (settled, waiters) = try_each(
+        scope,
+        &mut scratch,
+        &mut tested,
+        bytes_kept,
+        constants,
+        runs,
+    );
     let tried = Tried {
         settled,
         waiters,
@@ -180,6 +197,7 @@ fn try_each(
     scope: &Scope,
     scratch: &mut Scratch,
     tested: &mut Tested<'_>,
+    bytes_kept: &Mutex<u32>,
     constants: &[ItemId],
     runs: bool,
 ) -> (Vec<(ItemId, Settled)>, Vec<Waiter>) {
@@ -189,7 +207,7 @@ fn try_each(
         let first_read = worker.scratch.evaluation_reads.len();
         let typed = worker.check(id);
         if let Ok(mut it) = worker.finish(id, typed, runs) {
-            if it.kept.is_some() && !scope.computing.has_room_for(id) {
+            if it.kept.is_some() && !scope.computing.has_room_for(id, bytes_kept) {
                 it.kept = None;
             }
             settled.push((id, it));

@@ -549,7 +549,8 @@ impl Attempt {
             }
             let printed = print_texts(&roots, &mut resolver, options).map_err(|it| it.to_string())?;
             // Keep the original reports, including any AnTT faults, ahead of printer diagnostics.
-            (printed.checked, Some(output.with_prints(printed.prints)))
+            let failed = has_failed(&printed.checked);
+            (printed.checked, Some(output.with_prints(printed.prints, failed)))
         } else {
             let checked = check_modules(&roots, &mut resolver, options).map_err(|it| it.to_string())?;
             (checked, None)
@@ -592,8 +593,7 @@ impl Attempt {
     }
 
     fn has_failed(&self) -> bool {
-        let mut reports = self.checked.0.iter().flat_map(|it| &it.modules);
-        reports.any(|it| !matches!(it.verdict(), Verdict::Accepted | Verdict::AcceptedWithAxioms))
+        self.checked.0.iter().any(has_failed)
     }
 
     fn into_libraries(mut self) -> Result<Vec<Library>, String> {
@@ -603,6 +603,11 @@ impl Attempt {
         let all = shared.map(Arc::into_inner).collect::<Option<_>>();
         all.ok_or("antt still holds a library".to_string())
     }
+}
+
+fn has_failed(checked: &LibraryChecked) -> bool {
+    let is_accepted = |it| matches!(it, Verdict::Accepted | Verdict::AcceptedWithAxioms);
+    !checked.modules.iter().all(|it| is_accepted(it.verdict()))
 }
 
 type Libraries = FreedAside<Vec<Arc<Library>>>;

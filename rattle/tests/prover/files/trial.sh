@@ -7,7 +7,8 @@ set -euo pipefail
 
 work=$1
 shift
-logic=(--logic-hashes "$LOGIC_HASHES")
+# An interface serves only checks under its own limit, so AnTT's tools get the trial's.
+logic=(--logic-hashes "$LOGIC_HASHES" --max-proof-steps 60000000)
 while (($#)); do
   logic+=(--logic "$1=$2")
   shift 2
@@ -58,11 +59,13 @@ share high 'pub fn status() -> u8 ensures { result ≡ 7 } { middle::seven() }' 
 lists=$(printf 'x%s ' {1..40})
 cat > "$work/Lib.antt" <<EOF
 pub from Prim.Native.Nat use ℕ
-pub from native.List use length, lengths as default_tactic
+pub from native.List use length, length-map, lengths as default_tactic
 pub from std.List use List, map, [], ◌++◌
 from std.Path use ◌≡◌
 pub blank : List ℕ
 blank = map (λ x. x) []
+pub written : (xs : List ℕ) → length (map (λ x. x) xs) ≡ length xs
+written xs = length-map _ (λ x. x)
 pub reversed : ($lists: List ℕ) → length (${lists// / ++ }[]) ≡ length ($(printf 'x%s ++ ' {40..1})[])
 reversed $lists= grind default_tactic
 EOF
@@ -78,7 +81,10 @@ test -x "$emit/bin/antt"
 python3 - "$work/info.json" <<'PY'
 import json, sys
 info = json.load(open(sys.argv[1]))
-assert info.get("fillings", {}).get("edits"), info
+fillings = info["fillings"]
+[written] = [it for it in fillings["blanks"] if it["kind"] == "underscore"]
+assert written["text"] == "xs", info
+assert any(it["insert"] == "xs" and it["offset"] == written["span"][0] for it in fillings["edits"]), info
 PY
 "$emit/bin/antt" tokens "$emit/proofs/Lib.antt" > "$work/tokens.json"
 "$emit/bin/antt" report "$emit/proofs/Lib.antt" > "$work/proof-report.json"
@@ -102,6 +108,9 @@ assert any(each["tactic_calls"] for each in spent), report
 PY
 answers=$(find "$emit/generated" -path '*answers*' -type f -name '*.antt' -print -quit)
 test -n "$answers"
+# Unlike the proofs, the answers rest on interfaces.
+"$emit/bin/antt" info "$answers" > "$work/answers-info"
+"$emit/bin/antt" tokens "$answers" > "$work/answers-tokens"
 "$emit/bin/antt" report "$answers" > "$work/answers-report.json"
 python3 - "$work/answers-report.json" <<'PY'
 import json, sys
@@ -159,6 +168,14 @@ import json, sys
 statuses = {it["name"]: it["status"] for it in json.load(open(sys.argv[1]))["declarations"]}
 assert statuses == {"main-returns": "rejected"}, statuses
 PY
+
+# Nor does it need a default tactic. The answer that is missing then has no text, which the error says.
+cp "$work/Lib.antt" "$work/Lib.kept"
+sed -i 's/, lengths as default_tactic//; /^reversed/s/default_tactic/lengths/; s/length-map$/length-map, lengths/' "$work/Lib.antt"
+refused "lacks what AnTT couldn't print" theorem --trial --emit-antt "$work/unanswered" $records
+grep -q 'main-returns' "$work/errors"
+"$work/unanswered/bin/antt" check "$work/unanswered/generated/Rattle-app-crate-goals/Lib.antt"
+cp "$work/Lib.kept" "$work/Lib.antt"
 
 echo 'fn helper() -> u8 ensures { result ≡ unknown } { 7 } fn main() -> u8 { helper() } fn other() {}' > "$work/app.rt"
 refused 'unknown' theorem --only main

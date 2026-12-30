@@ -26,6 +26,8 @@ pub(super) struct Output {
     wanted: BTreeSet<String>,
     texts: BTreeMap<String, String>,
     step_limit: Option<u64>,
+    /// Names the definitions that some texts lack.
+    lacks: Option<String>,
 }
 
 impl Output {
@@ -55,19 +57,24 @@ impl Output {
             wanted,
             texts: BTreeMap::new(),
             step_limit: project.max_steps,
+            lacks: None,
         }
     }
 
-    pub(super) fn with_prints(mut self, prints: Vec<(String, Printed)>) -> Result<Self, String> {
+    /// A print has to hold its whole module, unless the check refused something. antt can't print a definition that
+    /// it couldn't build, such as a goal's missing answer, and the rest may show the author why it is missing.
+    pub(super) fn with_prints(
+        mut self,
+        prints: Vec<(String, Printed)>,
+        has_failed: bool,
+    ) -> Result<Self, String> {
+        let mut lacks = Vec::new();
         for (name, print) in prints {
             if print.incomplete || !print.read_otherwise.is_empty() {
-                let details = print
-                    .text
-                    .lines()
-                    .filter(|line| line.trim_start().starts_with("--"))
-                    .collect::<Vec<_>>();
-                return Err(format!(
-                    "can't emit {name}: incomplete={}, read_otherwise={:?}\n{}",
+                let lines = print.text.lines().map(str::trim_start);
+                let details = Vec::from_iter(lines.filter(|line| line.starts_with("--")));
+                lacks.push(format!(
+                    "{name}: incomplete={}, read_otherwise={:?}\n{}",
                     print.incomplete,
                     print.read_otherwise,
                     details.join("\n")
@@ -80,6 +87,13 @@ impl Output {
         }
         if !self.wanted.is_empty() {
             return Err(format!("AnTT did not print {:?}", self.wanted));
+        }
+        if !lacks.is_empty() {
+            let lacks = lacks.join("\n");
+            if !has_failed {
+                return Err(format!("can't emit {lacks}"));
+            }
+            self.lacks = Some(lacks);
         }
         Ok(self)
     }
@@ -100,7 +114,13 @@ impl Output {
             let _ = fs::remove_dir_all(directory);
             return Err(fail(error));
         }
-        Ok(())
+        match &self.lacks {
+            Some(lacks) => Err(format!(
+                "the AnTT project in {} lacks what AnTT couldn't print of {lacks}",
+                directory.display()
+            )),
+            None => Ok(()),
+        }
     }
 
     fn populate(&self, interfaces: &[(Arc<Interface>, bool)]) -> io::Result<()> {
@@ -317,6 +337,7 @@ fn launcher(root: &Path, step_limit: Option<u64>) -> io::Result<()> {
         r#"#!/bin/sh
 case "$1" in
     check|report|type|nf|print) set -- "$@" --interfaces{limit} ;;
+    info|tokens) set -- "$@"{limit} ;;
 esac
 exec "$(dirname "$0")/rattle" antt "$@"
 "#

@@ -12,14 +12,16 @@ const HOW_TO_ASK: &str = "to have the default tactic try every goal, put this li
   pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 ";
 
-/// `first_of (grind_qf, grind default_tactic)`
+/// `first_of (choose_grind_qf, choose_grind default_tactic)`
+///
+/// A goal may hold data, as `result ≡ value` at a type parameter does. Nothing reads which proof was found, so any one will do.
 ///
 /// If `proofs/` exports no `default_tactic` for the function, antt can't build this call, and so runs
 /// no part of it.
 #[never_panics]
 pub fn default_tactic(krate: &str, function: &str) -> Term {
-    let grind = call("grind", vec![nearest_ruleset(krate, function)]);
-    call("first_of", vec![call("grind_qf", Vec::new()), grind])
+    let grind = call("choose_grind", vec![nearest_ruleset(krate, function)]);
+    call("first_of", vec![call("choose_grind_qf", Vec::new()), grind])
 }
 
 /// A crate that doesn't depend on `core` can't import that ruleset.

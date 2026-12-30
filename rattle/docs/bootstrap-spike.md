@@ -37,11 +37,13 @@ reference implementation, bootstrap proofs, `overflow-checks = true`, and
 `package.antt-appendvec.debug-assertions = true` are unchanged. Neither the dev
 binary nor its local cache is evidence of a proof.
 
-To exercise a dev compiler explicitly, select the manual Bazel target. The
-default `//bazel:rattle` flag still points at the landing compiler.
+To exercise a dev compiler explicitly, select the manual Bazel target (and add
+`--//bazel:antt=//:built_antt` to reuse `build/cargo/release/antt` instead of
+recompiling `@antt_src`). The default `//bazel:rattle` flag still points at the
+landing compiler.
 
 ```sh
-bazel build --//bazel:rattle=//:development //library/core
+bazel build --//bazel:rattle=//:development --//bazel:antt=//:built_antt //library/core
 ```
 
 ## Measurements

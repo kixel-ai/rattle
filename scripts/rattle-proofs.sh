@@ -364,6 +364,27 @@ record_rattle_image_hash() {
   mv -T "$tmp" rattle/build/rattle.image-hash
 }
 
+# Resolve the latest verified compiler matching compiler_only_key. Prefer the atomic `.key`
+# pointer updated after nightly finishes uploading Bazel remote cache entries so library-only
+# queue batches use the exact compiler digest that populated the remote cache.
+resolve_by_compiler_entry() {
+  [[ -n "$cache_root" ]] || return 1
+  local key_file="$cache_root/by-compiler/$compiler_only_key.key" target_key
+  if [[ -f "$key_file" && ! -L "$key_file" ]]; then
+    target_key=$(head -n 1 "$key_file" | tr -d '\r\n')
+    if [[ -n "$target_key" && "$target_key" != */* && "$target_key" != .* ]] && \
+       run_steps_helper verify_cached_rattle "$cache_root/$target_key"; then
+      printf '%s\n' "$cache_root/$target_key"
+      return 0
+    fi
+  fi
+  if run_steps_helper verify_cached_rattle "$cache_root/by-compiler/$compiler_only_key"; then
+    printf '%s\n' "$cache_root/by-compiler/$compiler_only_key"
+    return 0
+  fi
+  return 1
+}
+
 # Provision the compiler binary according to tier and touched areas.
 rattle_bazel_flag=""
 compiler_mode=""
@@ -390,6 +411,12 @@ if [[ "$tier" == nightly || "$touched_bootstrap" -eq 1 ]]; then
   rm -f rattle/build/rattle.image-hash
   "$repo_root/rattle/bootstrap.sh" "$seed"
   run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic" "$expected_compiler"
+  if [[ -n "$cache_root" ]]; then
+    antt_key=$(run_steps_helper hash_antt_dev_inputs)
+    if run_steps_helper verify_cached_file "$cache_root/antt-dev/$antt_key" antt; then
+      run_steps_helper sync_file "$cache_root/antt-dev/$antt_key/antt" "$repo_root/rattle/build/cargo/release/antt" 755
+    fi
+  fi
   compiler_mode="bootstrapped (5-stage verified)"
   rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
 
@@ -405,14 +432,14 @@ elif [[ "$touched_compiler_or_logic" -eq 0 ]]; then
     record_rattle_image_hash
     rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
     compiler_mode="bootstrapped (RATTLE_COMPILER_CACHE exact)"
-  elif [[ -n "$cache_root" ]] && run_steps_helper verify_cached_rattle "$cache_root/by-compiler/$compiler_only_key"; then
+  elif by_compiler_entry=$(resolve_by_compiler_entry); then
     # Verify local build/rattle SHA before skipping copy; atomically replace stale worktree binary.
-    want_sha=$(cat "$cache_root/by-compiler/$compiler_only_key/rattle.sha256")
+    want_sha=$(cat "$by_compiler_entry/rattle.sha256")
     have_sha=""
     [[ -x rattle/build/rattle ]] && have_sha=$(sha256sum rattle/build/rattle | cut -d' ' -f1)
     if [[ "$have_sha" != "$want_sha" ]]; then
       rm -f rattle/build/rattle.image-hash
-      run_steps_helper install_atomic "$cache_root/by-compiler/$compiler_only_key/rattle" "$repo_root/rattle/build/rattle"
+      run_steps_helper install_atomic "$by_compiler_entry/rattle" "$repo_root/rattle/build/rattle"
     fi
     run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic"
     record_rattle_image_hash
@@ -475,7 +502,7 @@ if [[ -n "${RATTLE_BAZEL_OUTPUT_BASE:-}" ]]; then
 fi
 
 ram_mb=$(bazel_local_ram_mb)
-bazel_flags=("$rattle_bazel_flag" "--local_resources=memory=$ram_mb")
+bazel_flags=("$rattle_bazel_flag" "--//bazel:antt=//:built_antt" "--local_resources=memory=$ram_mb")
 if [[ -n "${RATTLE_BAZEL_DISK_CACHE:-}" ]]; then
   disk_cache=$(realpath -m "$RATTLE_BAZEL_DISK_CACHE")
   mkdir -p "$disk_cache" 2>/dev/null || true
@@ -488,6 +515,15 @@ if [[ -n "${RATTLE_BAZEL_DISK_CACHE:-}" ]]; then
       [[ "$max_gib" =~ ^[0-9]+$ ]] || max_gib=150
       prune_bazel_disk_cache "$disk_cache" "$max_gib"
     fi
+  fi
+fi
+if [[ -n "${RATTLE_BAZEL_REMOTE_CACHE:-}" ]]; then
+  bazel_flags+=(
+    "--remote_cache=$RATTLE_BAZEL_REMOTE_CACHE"
+    "--remote_timeout=${RATTLE_BAZEL_REMOTE_TIMEOUT:-30s}"
+  )
+  if [[ "${RATTLE_BAZEL_REMOTE_UPLOAD:-0}" != "1" ]]; then
+    bazel_flags+=("--remote_upload_local_results=false")
   fi
 fi
 
@@ -586,8 +622,21 @@ fi
 echo "rattle-proofs: tier=$tier compiler=$compiler_mode ram=${ram_mb}MB targets=${#targets[@]}"
 printf '  %s\n' "${targets[@]}"
 
+if [[ "$tier" == nightly ]]; then
+  rm -rf "$work"
+  (cd "$repo_root/rattle" && bazel "${bazel_startup_flags[@]}" test "${bazel_flags[@]}" "${targets[@]}")
+  if [[ -n "$cache_root" && -d "$cache_root" && -w "$cache_root" ]] && \
+     run_steps_helper verify_cached_rattle "$cache_root/$full_key"; then
+    mkdir -p "$cache_root/by-compiler"
+    tmp_key=$(mktemp "$cache_root/by-compiler/.key.XXXXXX")
+    printf '%s\n' "$full_key" > "$tmp_key"
+    mv -T "$tmp_key" "$cache_root/by-compiler/$compiler_only_key.key"
+  fi
+  exit 0
+fi
+
 cd "$repo_root/rattle"
-if [[ "$tier" == gate || "$tier" == nightly ]]; then
+if [[ "$tier" == gate ]]; then
   rm -rf "$work"
   exec bazel "${bazel_startup_flags[@]}" test "${bazel_flags[@]}" "${targets[@]}"
 fi

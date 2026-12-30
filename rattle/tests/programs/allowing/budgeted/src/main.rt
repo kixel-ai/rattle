@@ -31,5 +31,11 @@ mod saving {
 #[unconfined]
 fn main() -> u8 {
     let mut numbers = Vec::new();
-    if saving::save(&mut numbers, 84) { quiet::half(numbers[0]) } else { 1 }
+    if !saving::save(&mut numbers, 84) {
+        return 1;
+    }
+    match numbers.pop() {
+        Some(number) => quiet::half(number),
+        None => 2,
+    }
 }

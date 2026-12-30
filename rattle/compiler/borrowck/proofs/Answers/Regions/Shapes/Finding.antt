@@ -33,7 +33,7 @@ regions-shapes-finding-add_known_shapes-loop-ty-preserved known =
     let ty-loop = known.loop-ty.invariant in
     let ty-steps : known.loop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step ty-loop ty-steps (grind (usual, common_steps))
+    loops.counted_step ty-loop ty-steps (choose_grind (usual, common_steps))
 
 pub regions-shapes-finding-after_opaque-returns-then-is_value_of_impl :
     goal.regions-shapes-finding-after_opaque-returns-then-is_value_of_impl-goal
@@ -109,6 +109,6 @@ regions-shapes-finding-plain_shape-parts-preserved-2 known =
     let (around, rest) =
       at_next (λ (it : Ty × ℕ). Has known.args.scope.now.table.now it.0) _ _ _
         (rw known.in-Some-pop.is at known.pop-around.ensures.value) outer in
-    (grind only
+    (choose_grind only
         (grows, known.first_unknown.ensures.grows, known.shape_from_parts-shape.ensures.grows),
       around, rest)

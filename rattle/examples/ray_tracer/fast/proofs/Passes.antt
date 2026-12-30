@@ -21,7 +21,7 @@ from std.Path use refl
 pub pixel-impl-Pixel-packet-returns {𝓁} : needs.pixel-impl-Pixel-packet-returns-goal {𝓁}
 pixel-impl-Pixel-packet-returns known =
     let it = known.args.self.old in
-    grind (get_or-set-ne,
+    choose_grind (get_or-set-ne,
       rewritten no_paths it.paths _ known.borrow-paths.new known.element-self-paths.is,
       rewritten no_rays it.rays _ known.borrow-rays.new known.element-self-rays.is,
       rewritten no_rays it.suns _ known.borrow-suns.new known.element-self-suns.is)
@@ -29,7 +29,7 @@ pixel-impl-Pixel-packet-returns known =
 pub pixel-impl-Tracer-arrive-loop-k-init {𝓁} : needs.pixel-impl-Tracer-arrive-loop-k-init-goal {𝓁}
 pixel-impl-Tracer-arrive-loop-k-init known =
     let (ready, early, flying) = known.requires in
-    grind
+    choose_grind
       (all_flown known.args.self known.args.pixel.old ready early flying known.cast.ensures.value)
 
 pub pixel-impl-Tracer-arrive-loop-k-preserved {𝓁} :
@@ -41,12 +41,12 @@ pixel-impl-Tracer-arrive-loop-k-preserved known =
     let lent = known.packet-paths.result in
     let (ready, early, _) = known.requires in
     let before : IsLive HaveFlown b it (holding lent.0.old lent.1.old lent.2.old) =
-      grind_qf (known.loop-k.invariant.each k) in
+      choose_grind_qf (known.loop-k.invariant.each k) in
     let escape = known.escape.ensures.value it b early before.2 ready.0.sky in
     let die = rw known.deref.ensures.value at known.die-die.ensures.value in
     record {
       each = λ j. elim known.if-escape.branch [
-        | inr way ↦ grind (known.loop-k.invariant.each j)
+        | inr way ↦ choose_grind (known.loop-k.invariant.each j)
         | inl way ↦
             let struck =
               way.strike.ensures.value it b early (rw way.if-escape.is at escape)
@@ -58,26 +58,26 @@ pixel-impl-Tracer-arrive-loop-k-preserved known =
                   way.sunny-wanted.ensures.value)
                 ((rw way.strike.ensures.keeps before.0, before.1, struck), (refl,
                   λ is. rw (is, way.sunny-wanted.ensures.value) at way.any.ensures.value)) in
-            grind (known.loop-k.invariant.each j)
+            choose_grind (known.loop-k.invariant.each j)
       ];
     }
 
 pub pixel-impl-Tracer-leave-loop-k-init {𝓁} : needs.pixel-impl-Tracer-leave-loop-k-init-goal {𝓁}
 pixel-impl-Tracer-leave-loop-k-init known =
     let (ready, _, lingering) = known.requires in
-    grind (all_looked known.args.self known.args.pixel.old ready lingering known.cast.ensures.value)
+    choose_grind (all_looked known.args.self known.args.pixel.old ready lingering known.cast.ensures.value)
 
 pub pixel-impl-Tracer-leave-loop-k-preserved {𝓁} :
     needs.pixel-impl-Tracer-leave-loop-k-preserved-goal {𝓁}
 pixel-impl-Tracer-leave-loop-k-preserved known = record {
   each = λ j. elim known.if-bounce-lt4.branch [
-    | inl way ↦ grind (known.loop-k.invariant.each j,
+    | inl way ↦ choose_grind (known.loop-k.invariant.each j,
         way.roll.ensures.value _ _
           (rw known.deref.ensures.value at known.sphere-sphere.ensures.value))
-    | inr way ↦ grind (known.loop-k.invariant.each j, last_bounce)
+    | inr way ↦ choose_grind (known.loop-k.invariant.each j, last_bounce)
   ];
 }
 
 pub pixel-impl-Pixel-render-returns {𝓁} : needs.pixel-impl-Pixel-render-returns-goal {𝓁}
 pixel-impl-Pixel-render-returns known = known.mean.ensures.value _ _ λ k paths found.
-    grind (at_bound _ k found, known.loop-bounce.invariant.1 k, rewritten no_paths _ k paths found)
+    choose_grind (at_bound _ k found, known.loop-bounce.invariant.1 k, rewritten no_paths _ k paths found)

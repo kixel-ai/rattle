@@ -41,7 +41,7 @@ pub impls-assume_header-regions_of-regions-requires-clause-reads :
     goal.impls-assume_header-regions_of-regions-requires-clause-reads-goal
 impls-assume_header-regions_of-regions-requires-clause-reads known =
     let header = known.requires.header.names in
-    grind (has_header _ _ header.found.1 _ header.header)
+    choose_grind (has_header _ _ header.found.1 _ header.header)
 
 pub impls-assume_header-regions_of-regions-requires-clause-fits :
     goal.impls-assume_header-regions_of-regions-requires-clause-fits-goal
@@ -54,7 +54,7 @@ pub impls-assume_header-regions_of-regions-requires-clause-supplies :
     goal.impls-assume_header-regions_of-regions-requires-clause-supplies-goal
 impls-assume_header-regions_of-regions-requires-clause-supplies known =
     let header = known.requires.header.names in
-    grind (known.home_of-home.ensures.declared known.args.header.now.bound,
+    choose_grind (known.home_of-home.ensures.declared known.args.header.now.bound,
       has_header _ _ header.found.1 _ header.header)
 
 pub impls-assume_header-assume_between-requires-clause-longer :
@@ -82,7 +82,7 @@ impls-assume_header-loop-it-preserved known =
     let it-loop = known.loop-it.invariant in
     let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step it-loop it-steps grind_qf
+    loops.counted_step it-loop it-steps choose_grind_qf
 
 pub impls-check_header-header_type-requires-clause-ty :
     goal.impls-check_header-header_type-requires-clause-ty-goal
@@ -139,7 +139,7 @@ impls-check_header-loop-index-preserved known =
     let index-steps : known.loop-index.index-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step index-loop index-steps grind_qf
+    loops.counted_step index-loop index-steps choose_grind_qf
 
 pub impls-check_header-shape-shape-requires-clause-ty :
     goal.impls-check_header-shape-shape-requires-clause-ty-goal
@@ -152,7 +152,7 @@ impls-copies_fields-loop-variant-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = grind_qf;
+  holds = choose_grind_qf;
 }
 
 pub impls-copies_fields-require_witnesses_for-requires-clause-fields :
@@ -190,7 +190,7 @@ impls-copies_fields-loop-variant-preserved known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let variant-item =
       loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps (grind (usual, common_steps))
+    loops.counted_step variant-loop variant-steps (choose_grind (usual, common_steps))
 
 pub impls-declared_signature-trait_at_impl-known-requires-clause-inside :
     goal.impls-declared_signature-trait_at_impl-known-requires-clause-inside-goal
@@ -216,7 +216,7 @@ impls-declared_signature-instantiate-instance-requires-clause-supplies known =
     (most_within _ _ _ λ index other inside.
         grind (has index other,
           known.home.ensures.declared (get_or known.deref.result.now index other)),
-      grind)
+      choose_grind)
 
 pub impls-declared_signature-instantiate-instance-requires-clause-suit :
     goal.impls-declared_signature-instantiate-instance-requires-clause-suit-goal
@@ -237,12 +237,12 @@ impls-declared_signature-regions_of-regions-requires-clause-fits known =
 
 pub impls-impl-Scratch-check_impl-returns-clause-own :
     goal.impls-impl-Scratch-check_impl-returns-clause-own-goal
-impls-impl-Scratch-check_impl-returns-clause-own known = grind (usual, elements)
+impls-impl-Scratch-check_impl-returns-clause-own known = choose_grind (usual, elements)
 
 pub impls-impl-Scratch-errors_in_impl-family_of_impl-requires :
     goal.impls-impl-Scratch-errors_in_impl-family_of_impl-requires-goal
 impls-impl-Scratch-errors_in_impl-family_of_impl-requires known =
-    let found = known.impl_item-item.ensures.found in grind (found, seen_has_id _ _ _ _ found.0)
+    let found = known.impl_item-item.ensures.found in choose_grind (found, seen_has_id _ _ _ _ found.0)
 
 pub impls-impl-Scratch-errors_in_impl-unwrap-allowed :
     goal.impls-impl-Scratch-errors_in_impl-unwrap-allowed-goal
@@ -264,11 +264,11 @@ impls-impl-Scratch-errors_in_impl-check_header-header-requires-clause-header kno
     let own = seen_has_id _ _ _ known.impl_item-item.result.0.now found.0 in
     let named = seen_has_id _ _ _ known.item-of_trait.result.now of_trait.0 in
     record {
-      found = grind (own, found);
+      found = choose_grind (own, found);
       is_impl = rw own known.requires.impl;
       header = grind;
       names = grind named;
-      of_trait = grind (named, of_trait);
+      of_trait = choose_grind (named, of_trait);
     }
 
 pub impls-impl-Scratch-errors_in_impl-item-member-requires :
@@ -283,7 +283,7 @@ impls-impl-Scratch-errors_in_impl-item-member-requires known =
     let id-item = loops.counted_item id-loop id-same id-steps known.in-Some-next.field-0.now in
     let same = seen_has_id _ _ _ _ known.impl_item-item.ensures.found.0 in
     let has : HasImpl known.args.items known.check_header-header.result.item.now.path.id =
-      grind same in
+      choose_grind same in
     member_is_item has known.check_header-header.ensures.header.names id-loop.index
       known.in-Some-next.field-0.now (grind lookups)
 
@@ -308,18 +308,18 @@ impls-impl-Scratch-errors_in_impl-is_general_enough-requires-clause-method known
     let id-item = loops.counted_item id-loop id-same id-steps known.in-Some-next.field-0.now in
     let same = seen_has_id _ _ _ _ known.impl_item-item.ensures.found.0 in
     let has : HasImpl known.args.items known.check_header-header.result.item.now.path.id =
-      grind same in
+      choose_grind same in
     let member = known.item-member.ensures.found in
     let declared = known.in-Some-find.field-0.now in
     let names = known.check_header-header.ensures.header.names in
     let listed : get_elem? (members_of known.check_header-header.result.item.now.kind) id-loop.index
         ≡ Some known.in-Some-next.field-0.now =
       grind lookups in
-    let knowledge = declaration_is_item has names _ _ listed _ declared member.0 grind in
+    let knowledge = declaration_is_item has names _ _ listed _ declared member.0 choose_grind in
     record {
       own = member.1;
-      declaration = grind knowledge;
-      overrides = member_overrides has names _ _ listed _ declared member.0 grind;
+      declaration = choose_grind knowledge;
+      overrides = member_overrides has names _ _ listed _ declared member.0 choose_grind;
       extends = grind;
     }
 
@@ -364,7 +364,7 @@ impls-is_general_enough-regions_of-given-requires-clause-reads known =
     bridge.but known.len-from_impl.result (
       simp (known.len-from_impl.ensures.value, known.len-from_trait.ensures.value,
           known.len.ensures.value, known.from_caller.is)
-        (grind (types_of _ _ known.requires.method.own), refl))
+        (choose_grind (types_of _ _ known.requires.method.own), refl))
 
 pub impls-is_general_enough-regions_of-given-requires-clause-fits :
     goal.impls-is_general_enough-regions_of-given-requires-clause-fits-goal
@@ -382,7 +382,7 @@ impls-is_general_enough-regions_of-given-requires-clause-supplies known =
     bridge.but known.len-from_impl.result (
       simp (known.len-from_impl.ensures.value, known.len-from_trait.ensures.value,
           known.len.ensures.value, known.from_caller.is)
-        (grind (types_of _ _ known.requires.method.own,
+        (choose_grind (types_of _ _ known.requires.method.own,
             known.home.ensures.declared known.in-Some.field-0),
           refl))
 
@@ -397,7 +397,7 @@ impls-own_for-returns-clause-suits known =
 pub impls-own_for-returns-clause-filled : goal.impls-own_for-returns-clause-filled-goal
 impls-own_for-returns-clause-filled known =
     let own = known.own_uncached.ensures in
-    grind (
+    choose_grind (
       suits_start known.args.scope.now known.args.relations.now.tables known.own_uncached.result
         known.args.outer known.args.home known.requires.serves (grind known.requires.inside)
         (grind known.requires.home) own.room own.filled)
@@ -422,10 +422,10 @@ impls-require_witnesses_for-require_witness_for-requires-clause-witness known =
 pub impls-trait_at_impl-returns-clause-filled : goal.impls-trait_at_impl-returns-clause-filled-goal
 impls-trait_at_impl-returns-clause-filled known =
     let header = known.requires.header.names in
-    grind (
+    choose_grind (
       trait_fills known.borrow-trait_instance.new.tables known.trait_instance-of_trait.result
         known.args.header.now.of_trait.now.path.id known.args.header.now.of_trait.now
-        known.args.declared.now (grind header.of_trait.0) (grind known.requires.declared)
+        known.args.declared.now (choose_grind header.of_trait.0) (grind known.requires.declared)
         (known.trait_instance-of_trait.ensures.suits _ (grind (shows_its_trait header))))
 
 pub impls-witnesses_fit_self-require_witness_for-requires-clause-witness :
@@ -448,4 +448,4 @@ impls-witnesses_fit_self-loop-witness-preserved known =
     let witness-steps : known.loop-witness.witness-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step witness-loop witness-steps grind_qf
+    loops.counted_step witness-loop witness-steps choose_grind_qf

@@ -77,7 +77,7 @@ mod _ (size stack : ℕ) where
             × (layout size address ≡ Permission.writable)
             × (segment_of address ≡ stack_segment stack))
   unfolding layout segment_of
-  in_code_or_stack address fits used = grind_qf
+  in_code_or_stack address fits used = choose_grind_qf
 
   is_granted :
       Fits size stack
@@ -112,7 +112,7 @@ mod _ (size stack : ℕ) where
   unfolding segment_of Elf.Segment-byte
   code_byte source index inside =
       let in_code : segment_of (elf-BASE + index) ≡ code_segment size = grind_qf only inside in
-      rw in_code (grind_qf (eq_of_beq size 0, (ltb_iff size size).0))
+      rw in_code (choose_grind_qf (eq_of_beq size 0, (ltb_iff size size).0))
 
 getD-as_bytes : (code : Code) (index byte : ℕ)
     → List.get? code index ≡ some byte

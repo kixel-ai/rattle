@@ -106,8 +106,8 @@ mod _ where
           (around (Ball way.in-Ball.center way.in-Ball.radius) λ i.
             let radius = way.fixed.ensures.value i in
             let center = way.point-center.ensures.value i in
-            (check_all way.sub.result i (search steps depth 12) (linear tt (reify atom)),
-              check_all way.add.result i (search steps depth 12) (linear tt (reify atom)),
+            (check_all way.sub.result i (choose_search steps depth 12) (linear tt (reify atom)),
+              check_all way.add.result i (choose_search steps depth 12) (linear tt (reify atom)),
               linear
                 (center.0.1
                   & center.1.1
@@ -125,8 +125,8 @@ mod _ where
         rw (way.value-is, way.in-Block.is)
           (around (Block low high) λ i.
             let corners = way.point.ensures.value i & way.point-in-Block.ensures.value i in
-            (check_all way.sub-in-Block.result i (search steps depth 12) (linear tt (reify atom)),
-              check_all way.add-in-Block.result i (search steps depth 12) (linear tt (reify atom)),
+            (check_all way.sub-in-Block.result i (choose_search steps depth 12) (linear tt (reify atom)),
+              check_all way.add-in-Block.result i (choose_search steps depth 12) (linear tt (reify atom)),
               linear order (reify atom)))
   ]
 
@@ -141,7 +141,7 @@ two true = rw rat-neg ((tt, linear tt (reify atom)), (tt,
 
 pub boxes-impl-Boxes-empty-returns {𝓁} : needs.boxes-impl-Boxes-empty-returns-goal {𝓁}
 boxes-impl-Boxes-empty-returns known i =
-    rw (known.all.ensures.value, known.all-2.ensures.value) (assumption (two false, two true))
+    rw (known.all.ensures.value, known.all-2.ensures.value) (choose_assumption (two false, two true))
 
 pub boxes-impl-Boxes-empty-returns-clause-speeds {𝓁} :
     needs.boxes-impl-Boxes-empty-returns-clause-speeds-goal {𝓁}
@@ -166,9 +166,9 @@ boxes-impl-Boxes-join-returns known i h k =
       & most b.high.y a.high.y k.1.1 h.1.1
       & most b.high.z a.high.z k.1.2 h.1.2 in
     let order = x.1 & y.1 & z.1 & u.1 & v.1 & w.1 in
-    rw (known.min.ensures.value, known.max.ensures.value) (assumption,
+    rw (known.min.ensures.value, known.max.ensures.value) (choose_assumption,
         λ shape part. record {
-          sane = assumption;
+          sane = choose_assumption;
           inside = λ p bare. elim part [
             | inl it ↦ linear (order & it.inside p bare) (reify atom)
             | inr it ↦ linear (order & it.inside p bare) (reify atom)

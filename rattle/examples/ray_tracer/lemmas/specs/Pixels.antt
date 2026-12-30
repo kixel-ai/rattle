@@ -71,9 +71,9 @@ in_append : {A : Type 0} {a : A} (front back : List A) (i : ℕ)
     → get_elem? (front ++ back) i ≡ some a
     → (get_elem? front i ≡ some a)
       ⊎ ((length front Nat.≤ i) × (get_elem? back (i Nat.- length front) ≡ some a))
-in_append [] back i found = inr grind
+in_append [] back i found = inr choose_grind
 in_append (_ ∷ _) back zero found = inl found
-in_append (_ ∷ front) back (suc i) found = grind (in_append front back i found)
+in_append (_ ∷ front) back (suc i) found = choose_grind (in_append front back i found)
 
 mod _ {A : Type 0} {set : ℕ → May A} where
   unfolding each
@@ -103,4 +103,4 @@ mod _ {A : Type 0} {set : ℕ → May A} where
       → all ∈ each n set
   each_grows {j} {front} {last} first pick =
       each_joins {j = j} {k = 1} {front = front} {back = [ last ]} first
-        (refl, λ i a found. subst₂ (λ a i. ∥ a ∈ set i ∥₁) {x = last} grind grind pick)
+        (refl, λ i a found. subst₂ (λ a i. ∥ a ∈ set i ∥₁) {x = last} choose_grind grind pick)

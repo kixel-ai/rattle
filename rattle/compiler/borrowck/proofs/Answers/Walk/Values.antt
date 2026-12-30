@@ -33,7 +33,7 @@ walk-values-impl-Walk-construct-operand_type-requires known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let field-item =
       loops.counted_item field-loop field-same field-steps known.in-Some.field-0.now in
-    grind usual
+    choose_grind usual
 
 pub walk-values-impl-Walk-construct-give_field-requires-clause-typed :
     goal.walk-values-impl-Walk-construct-give_field-requires-clause-typed-goal
@@ -43,7 +43,7 @@ walk-values-impl-Walk-construct-give_field-requires-clause-typed known =
     let field-steps : known.loop-field.field-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let field-test = loops.counted_inside field-loop field-same field-steps in grind usual
+    let field-test = loops.counted_inside field-loop field-same field-steps in choose_grind usual
 
 pub walk-values-impl-Walk-construct-loop-field-preserved :
     goal.walk-values-impl-Walk-construct-loop-field-preserved-goal
@@ -52,4 +52,4 @@ walk-values-impl-Walk-construct-loop-field-preserved known =
     let field-steps : known.loop-field.field-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step field-loop field-steps grind_qf
+    loops.counted_step field-loop field-steps choose_grind_qf

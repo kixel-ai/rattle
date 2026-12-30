@@ -180,7 +180,7 @@ crowd-impl-Crowd-cast-leave-is_done-requires known =
     let (has, _) = rw known.in-Some-next.is at known.next-2.ensures.value.lower in
     let (mine, same) = known.loop-j.invariant.waiting k has.1 in
     let is : packet known.args.rays.old k ≡ known.element-rays.value =
-      grind_qf only (same, rewritten no_rays _ k no_rays known.element-rays.is) in
+      choose_grind_qf only (same, rewritten no_rays _ k no_rays known.element-rays.is) in
     let entered =
       rw is at (
         known.loop-k.invariant k mine
@@ -238,7 +238,7 @@ crowd-impl-Crowd-cast-returns known = λ tracked.
     let second =
       known.cast-2.ensures.value _ known.requires (still_tracked old now.rays kept tracked) in
     record {
-      kept = λ k out. grind_qf only (first.kept k out, second.kept k);
+      kept = λ k out. choose_grind_qf only (first.kept k out, second.kept k);
       changed = λ k mine. elim (either (now.stuck k)) [
         | inl h ↦ rw (← (kept k h).1) (second.changed k h)
         | inr h ↦ rw (second.kept k h) ((first.changed k mine).done (rw h refl))

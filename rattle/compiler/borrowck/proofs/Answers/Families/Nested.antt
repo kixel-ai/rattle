@@ -104,8 +104,8 @@ pub families-nested-wrap-loop-supertraits-preserved :
 families-nested-wrap-loop-supertraits-preserved known =
     let turn = known.loop-supertraits.invariant in
     record {
-      grows = grind only (turn.grows, known.push_argument.ensures.grows);
-      valid = grind;
+      grows = choose_grind only (turn.grows, known.push_argument.ensures.grows);
+      valid = choose_grind;
       shown = λ _. refl;
       fixes = λ trait last leads fixes.
           let (reached, rest, inner) = turn.fixes trait last leads fixes in

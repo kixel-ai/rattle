@@ -39,10 +39,10 @@ witnesses-check_part-meet-requires-clause-same known =
     let bound = known.borrow-bound_in.new.tables in
     let new = known.borrow-read_own.new.tables in
     let before : world bound ≡ world old =
-      grind only
+      choose_grind only
         (known.trait_instance-instance.ensures.grows, known.bound_in-wanted.ensures.grows) in
-    let after : world new ≡ world bound = grind only known.read_own-shown.ensures.grows in
-    let sees : seen known.args.scope.now ≡ world old = grind only known.requires.serves in
+    let after : world new ≡ world bound = choose_grind only known.read_own-shown.ensures.grows in
+    let sees : seen known.args.scope.now ≡ world old = choose_grind only known.requires.serves in
     let part = known.requires.part in
     let whole = known.evidence-trait_id.ensures.only _ part.is_shown in
     let wanted : shows (world bound) known.args.scope.now.table.now
@@ -62,7 +62,7 @@ witnesses-fixed_in-loop-rest-preserved known = elim known.after-match-argument.b
       bridge.but (way.relations-tables-is 0) (
         simp way.relations-tables-is
           (record {
-            grows = grind only (turn.grows, way.push_argument.ensures.grows);
+            grows = choose_grind only (turn.grows, way.push_argument.ensures.grows);
             end = omega;
             start = omega only (turn.start, (rw known.in-Some.is at known.pop_front.ensures).start);
             fixes = λ outer inner part by_bound by_trait.
@@ -80,7 +80,7 @@ witnesses-fixed_in-loop-rest-preserved known = elim known.after-match-argument.b
                     (rw way.push_argument.ensures.id at way.push_argument.ensures.role));
           },
             refl))
-  | inr way ↦ elim way.not-in-FixedIn.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inr way ↦ elim way.not-in-FixedIn.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
 ]
 
 pub witnesses-fixed_in-returns-clause-fixes : goal.witnesses-fixed_in-returns-clause-fixes-goal
@@ -94,7 +94,7 @@ witnesses-fixed_in-returns-clause-fixes known = bridge.but known.args.relations.
               (bridge.beside known.args.relations.new known.loop-rest.invariant)).0 in
           let same : (world copied ≡ world old)
               × (world known.loop-rest.relations-tables ≡ world old) =
-            grind only
+            choose_grind only
               ((simp known.end-relations at
                   (bridge.beside known.args.relations.new known.extend_arguments.ensures.grows)).0,
                 turn.grows) in
@@ -126,7 +126,7 @@ witnesses-own_impl_evidence-bound_in-evidence-requires-clause-fits known =
     let old = known.args.relations.old.tables in
     let within = known.own_uncached-instance.result in
     let home = known.header_of-home.result.0 in
-    let sees : seen known.args.scope.now ≡ world old = grind only known.requires.serves in
+    let sees : seen known.args.scope.now ≡ world old = choose_grind only known.requires.serves in
     let is_home = rw sees at known.header_of-home.ensures.home in
     let (room, full) =
       suits_start known.args.scope.now old within known.args.id home known.requires.serves
@@ -144,7 +144,7 @@ witnesses-own_impl_evidence-bound_in-evidence-requires-clause-supplies known =
     let old = known.args.relations.old.tables in
     let within = known.own_uncached-instance.result in
     let home = known.header_of-home.result.0 in
-    let sees : seen known.args.scope.now ≡ world old = grind only known.requires.serves in
+    let sees : seen known.args.scope.now ≡ world old = choose_grind only known.requires.serves in
     let is_home = rw sees at known.header_of-home.ensures.home in
     let (room, full) =
       suits_start known.args.scope.now old within known.args.id home known.requires.serves
@@ -163,8 +163,8 @@ witnesses-own_impl_evidence-push_evidence-requires-clause-valid known =
     let new = known.borrow-bound_in.new.tables in
     let within = known.own_uncached-instance.result in
     let home = known.header_of-home.result.0 in
-    let sees : seen known.args.scope.now ≡ world old = grind only known.requires.serves in
-    let same : world new ≡ world old = grind only known.bound_in-evidence.ensures.grows in
+    let sees : seen known.args.scope.now ≡ world old = choose_grind only known.requires.serves in
+    let same : world new ≡ world old = choose_grind only known.bound_in-evidence.ensures.grows in
     let (room, full) =
       suits_start known.args.scope.now old within known.args.id home known.requires.serves
         known.requires.inside (rw sees at known.header_of-home.ensures.home)
@@ -183,8 +183,8 @@ witnesses-own_impl_evidence-push_evidence-requires-clause-complete known =
     let new = known.borrow-bound_in.new.tables in
     let within = known.own_uncached-instance.result in
     let home = known.header_of-home.result.0 in
-    let sees : seen known.args.scope.now ≡ world old = grind only known.requires.serves in
-    let same : world new ≡ world old = grind only known.bound_in-evidence.ensures.grows in
+    let sees : seen known.args.scope.now ≡ world old = choose_grind only known.requires.serves in
+    let same : world new ≡ world old = choose_grind only known.bound_in-evidence.ensures.grows in
     let (room, full) =
       suits_start known.args.scope.now old within known.args.id home known.requires.serves
         known.requires.inside (rw sees at known.header_of-home.ensures.home)

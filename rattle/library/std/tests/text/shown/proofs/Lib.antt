@@ -39,7 +39,7 @@ impl-Display-for-ExactPath-fmt-loop-i-preserved it =
     let before_name : HasShown (λ bytes. bytes ++ (name ++ later) ≡ path it.args.self.now.names) _ it.if-i-gt0.f =
       elim it.if-i-gt0.branch [
         | inl way ↦ rw way.f-is (then_written so_far way.write_str.ensures.value (grind append_assoc))
-        | inr way ↦ rw way.f-is (grind so_far)
+        | inr way ↦ rw way.f-is (choose_grind so_far)
       ] in
     (then_written before_name it.write_str-2.ensures.value (grind (auto, append_assoc)), grind auto)
 
@@ -53,7 +53,7 @@ impl-Display-for-Run-fmt-loop-at-init it =
 
 pub impl-Display-for-Run-fmt-returns-in_err-write_fmt-3 : needs.impl-Display-for-Run-fmt-returns-in_err-write_fmt-3-goal
 impl-Display-for-Run-fmt-returns-in_err-write_fmt-3 it =
-    grind (list_stated natural (λ _. refl) it.in-Some-next.field-0.now.path)
+    choose_grind (list_stated natural (λ _. refl) it.in-Some-next.field-0.now.path)
 
 pub impl-Display-for-Run-fmt-loop-at-preserved : needs.impl-Display-for-Run-fmt-loop-at-preserved-goal
 impl-Display-for-Run-fmt-loop-at-preserved it =

@@ -86,7 +86,7 @@ moves-flow-impl-Moves-declare-loop-variable-preserved known =
     let variable-steps : known.loop-variable.variable-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step variable-loop variable-steps grind_qf
+    loops.counted_step variable-loop variable-steps choose_grind_qf
 
 pub moves-flow-impl-Moves-end_block-land-requires :
     goal.moves-flow-impl-Moves-end_block-land-requires-goal
@@ -179,16 +179,16 @@ moves-flow-impl-Moves-ended-next_arm-requires-clause-ready known =
 
 pub moves-flow-impl-Moves-ended-returns : goal.moves-flow-impl-Moves-ended-returns-goal
 moves-flow-impl-Moves-ended-returns known = elim known.match-frame.branch [
-  | inl way ↦ grind_qf
-  | inr (inl way) ↦ grind_qf
-  | inr (inr (inl way)) ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr (inl way) ↦ choose_grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
   | inr (inr (inr (inl way))) ↦ bridge.but known.args.nest.new (
       simp (way.end-nest, way.frame-is, way.frame-is_full-is)
         (keeps_in (is_back known.requires (rw way.in-LastArm.is at known.requires.links.frame).0)
             way.end_choice.ensures.value,
           refl))
-  | inr (inr (inr (inr (inl way)))) ↦ grind_qf
-  | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦
       let back = is_back known.requires (rw way.in-OnCancel.is at known.requires.links.frame).0 in
       bridge.but known.args.nest.new (
@@ -415,6 +415,6 @@ moves-flow-impl-Moves-turn-returns known =
 
 pub moves-flow-impl-Moves-walk-ended-requires : goal.moves-flow-impl-Moves-walk-ended-requires-goal
 moves-flow-impl-Moves-walk-ended-requires known =
-    let same : known.if-is_reachable.nest-bodies.open ≡ known.loop-next.nest.bodies.open = grind in
+    let same : known.if-is_reachable.nest-bodies.open ≡ known.loop-next.nest.bodies.open = choose_grind in
     ends _ _ known.loop-next.invariant.is_for (rw same known.loop-next.invariant.nested)
       (rw known.in-Some-leave.is at known.leave.ensures.value)

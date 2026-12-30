@@ -46,11 +46,11 @@ mod _ where
       let input : AllNear L 𝟘 known.args.self v =
         (Near-self _ _ x sizes.0, Near-self _ _ y sizes.1, Near-self _ _ z sizes.2) in
       let divisor : Near L (L * δ / 4) known.sqrt.result L =
-        check (search (steps, square_root (v · v) L (L * δ / 5)) depth 9)
+        check (choose_search (steps, square_root (v · v) L (L * δ / 5)) depth 9)
           (linear (modest & modest ✕ length_nonneg v & of_≡ (length_squared v)) (reify atom)) in
       let back : d ⊛ L ∈ block v v = subst⁻¹ (block v v) scaled (linear tt (reify atom)) in
       (d, (unit, scaled),
-        check_all (search (steps, quotient v.x L 𝟙 e, quotient v.y L 𝟙 e, quotient v.z L 𝟙 e))
+        check_all (choose_search (steps, quotient v.x L 𝟙 e, quotient v.y L 𝟙 e, quotient v.z L 𝟙 e))
           (linear (modest & back & coordinates d & of_≡ unit) (reify atom)))
 
   pub ray-nonzero-returns {𝓁} : needs.ray-nonzero-returns-goal {𝓁}

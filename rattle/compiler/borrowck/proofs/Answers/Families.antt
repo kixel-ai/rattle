@@ -89,9 +89,9 @@ pub families-family_source-returns-clause-complete :
 families-family_source-returns-clause-complete known = elim known.match-source.branch [
   | inl way ↦
       let old : world known.args.relations.old.tables ≡ seen known.args.scope.now =
-        grind only known.requires.serves in
+        choose_grind only known.requires.serves in
       let new : world known.args.relations.new.tables ≡ seen known.args.scope.now =
-        grind only (known.requires.serves, way.hidden_impl-hidden.ensures.grows,
+        choose_grind only (known.requires.serves, way.hidden_impl-hidden.ensures.grows,
           way.hidden_instance.ensures.grows) in
       let keeps = way.hidden_impl-hidden.ensures.grows.0.1 in
       let item = known.args.family.item.now in
@@ -124,7 +124,7 @@ families-family_source-returns-clause-complete known = elim known.match-source.b
   | inr (inr (inl way)) ↦
       bridge.but (way.value-is 0)
         (simp way.value-is (way.opaque_family-in-Applied.ensures.complete _, refl))
-  | inr (inr (inr way)) ↦ grind_qf
+  | inr (inr (inr way)) ↦ choose_grind_qf
 ]
 
 pub families-fixes_any_witness-fixes_witness-requires-clause-has :

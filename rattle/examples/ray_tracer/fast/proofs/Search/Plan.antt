@@ -19,15 +19,15 @@ from std.Path use refl, ◌≡◌
 pub plan-impl-Plan-new-loop-number-preserved {𝓁} :
     needs.plan-impl-Plan-new-loop-number-preserved-goal {𝓁}
 plan-impl-Plan-new-loop-number-preserved known = λ n early.
-    let cases : (n < known.loop-number.number) ⊎ (known.loop-number.number ≡ n) = grind in
+    let cases : (n < known.loop-number.number) ⊎ (known.loop-number.number ≡ n) = choose_grind in
     rw known.push.ensures.value (elim cases [
-      | inl old ↦ grind (known.loop-number.invariant n old, among)
+      | inl old ↦ choose_grind (known.loop-number.invariant n old, among)
       | inr new ↦ (_, Memᴰ.append_right _ (Memᴰ.head refl), new)
     ])
 
 pub plan-impl-Plan-new-returns {𝓁} : needs.plan-impl-Plan-new-returns-goal {𝓁}
 plan-impl-Plan-new-returns known =
-    λ n small. let (it, listed, is) = known.loop-number.invariant n grind_qf in (it, grind, is)
+    λ n small. let (it, listed, is) = known.loop-number.invariant n grind_qf in (it, choose_grind, is)
 
 pub plan-split-loop-i-preserved {𝓁} : needs.plan-split-loop-i-preserved-goal {𝓁}
 plan-split-loop-i-preserved known = (grind,
@@ -42,4 +42,4 @@ plan-split-loop-i-preserved known = (grind,
 
 pub plan-split-returns {𝓁} : needs.plan-split-returns-goal {𝓁}
 plan-split-returns known =
-    grind (auto, among, take-append-drop known.after-if-may_cut.middle known.loop-i.items)
+    choose_grind (auto, among, take-append-drop known.after-if-may_cut.middle known.loop-i.items)

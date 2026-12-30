@@ -28,9 +28,9 @@ pub witnesses-promises-bounds_of-new-requires-clause-supplies :
     goal.witnesses-promises-bounds_of-new-requires-clause-supplies-goal
 witnesses-promises-bounds_of-new-requires-clause-supplies known =
     let id = known.evidence-evidence.result.trait_id in
-    grind (
+    choose_grind (
       fills_trait known.borrow-trait_instance.new.tables known.trait_instance-instance.result id
-        known.trait_item-item.result.0.now grind
+        known.trait_item-item.result.0.now choose_grind
         (known.trait_instance-instance.ensures.suits id grind))
 
 pub witnesses-promises-impl-Reading-after_part-returns :
@@ -98,5 +98,5 @@ witnesses-promises-require_promises-loop-path-preserved-2 known =
     let (grows, path) = known.loop-path.invariant in
     let Each = HasWitness known.loop-path.relations.tables in
     let (whole, below) = at_next Each _ _ _ (rw known.in-Some.is at known.pop.ensures.value) path in
-    (let said = grows in grind usual,
+    (let said = grows in choose_grind usual,
       let said = at_push Each known.push-in-Some.ensures.value whole below in grind usual)

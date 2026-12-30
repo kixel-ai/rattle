@@ -53,7 +53,7 @@ surfaces-threshold-returns known =
     let faces = known.faces.result in
     rw (← known.faces.is) (
       check_lane known.div.result 0
-        (search (steps, quotient (whole faces) (whole 65536) 𝟙 (whole 5 * bit 25)) depth 8)
+        (choose_search (steps, quotient (whole faces) (whole 65536) 𝟙 (whole 5 * bit 25)) depth 8)
         (linear (up_to 65536 faces omega) (reify atom)))
 
 pub surfaces-impl-Surfaces-of-returns {𝓁} : needs.surfaces-impl-Surfaces-of-returns-goal {𝓁}
@@ -82,7 +82,7 @@ surfaces-impl-Surfaces-land-returns-then-not-any known i r thing hit tracks depi
 
 pub surfaces-impl-Surfaces-land-returns {𝓁} : needs.surfaces-impl-Surfaces-land-returns-goal {𝓁}
 surfaces-impl-Surfaces-land-returns known i r thing hit tracks depicts fits =
-    let kinds : (is_ball thing.shape ≡ true) ⊎ (is_ball thing.shape ≡ false) = grind_qf in
+    let kinds : (is_ball thing.shape ≡ true) ⊎ (is_ball thing.shape ≡ false) = choose_grind_qf in
     rw (known.select-point.ensures.value, known.select-normal.ensures.value,
         known.bitand-round.ensures.value, known.is_positive.ensures.value, hit, depicts.round)
       (elim kinds [
@@ -94,11 +94,11 @@ surfaces-impl-Surfaces-land-returns known i r thing hit tracks depicts fits =
 
 pub surfaces-pack-returns {𝓁} : needs.surfaces-pack-returns-goal {𝓁}
 unfolding lanes_of
-surfaces-pack-returns known = rw known.from_array.ensures.value grind_qf
+surfaces-pack-returns known = rw known.from_array.ensures.value choose_grind_qf
 
 pub surfaces-unpack-returns {𝓁} : needs.surfaces-unpack-returns-goal {𝓁}
 surfaces-unpack-returns known i =
-    grind λ (n : ℕ). get_elem?-eq-get_or known.args.columns (λ _. nought) {n = n}
+    choose_grind λ (n : ℕ). get_elem?-eq-get_or known.args.columns (λ _. nought) {n = n}
 
 gathered :
     (table : List Floats) (numbers : ℕ → ℕ) (i : ℕ) (columns : List Floats) {lent : List Floats}

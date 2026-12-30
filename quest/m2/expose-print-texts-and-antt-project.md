@@ -8,7 +8,6 @@ Non-goals: replacing `rattle`'s in-process proving pipeline with file-based `ant
 
 ## Plan
 
-Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ expose `session::print_texts` + generated `antt-project.json` in `rattle` and `dev.bzl` in `m2` as our highest-leverage Rattle proof-authoring dev-UX unlock, coordinating via `## Related` with PR `#50` (`antt-lsp`), PR `#52` (`antt report --goals`), PR `#84` (`spike-resident-prover-server.md`), and the landed PR `#88` quests (`fail-closed-rattle-cli-and-tracking.md`, `antt-facade-and-host-isolation.md`) (rejected: leaving `session::print_texts` unexposed and forcing agents/users to debug proofs solely from `rattle` refusal stderr).
 Decided 2026-12-28 (maintainer, `/quest-import` `#90`): ✅ fold `https://github.com/kixel-ai/rattle/issues/90` into this quest and defer any direct in-process `rattle theorem --report` CLI flag unless post-landing measurements on `kodecs-h264` show `--emit-antt DIR --only PREFIX` + `antt report FILE.antt` is too slow (rejected: splitting a separate `[M]` quest now to extract `antt-cli`'s JSON serializer and add `serde_json` to `rattle/bootstrap/image`, or exposing via PR `#84`'s RPC spike which declined to productize RPC).
 
 - **Bind `session::print_texts` in `antt-facade` and `compiler/antt`:**
@@ -36,7 +35,6 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#90`): ✅ fold `https://github
 - [Add --weak-contracts linting and machine-readable JSON CLI outputs](/quest/m2/weak-contract-lints-and-json-cli.md) - PR `#52` adds `antt report --goals`, which immediately works on emitted Rattle `antt-project.json` directories
 - [Upgrade AnTT tactics, refusal diagnostics, core lemmas, macOS limits, and LSP](/quest/m2/antt-tactics-and-refusal-ergonomics.md) - PR `#50` fixes `antt-lsp` issues that benefit Rattle crates once `antt-project.json` is emitted
 - [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](/quest/m2/fail-closed-rattle-cli-and-tracking.md) - also updates `rattle` CLI flag validation (`--trial` / `--only`)
-- [Harden antt-facade error handling, tactic capability guards, and host TCB isolation](/quest/m2/antt-facade-and-host-isolation.md) - also touches `rattle/compiler/antt-facade`
 
 ## Hosts
 

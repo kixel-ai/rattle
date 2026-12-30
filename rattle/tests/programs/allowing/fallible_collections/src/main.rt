@@ -11,7 +11,9 @@ use std::alloc::{AllocError, Global};
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet, TryReserveError, VecDeque};
 use std::hash::RandomState;
+use std::simd::Simd;
 use std::string::TryFromUtf8Error;
+use std::vec::Zeroable;
 
 fn refused(result: Result<(), TryReserveError>) -> bool {
     result.is_err()
@@ -133,6 +135,19 @@ fn zeros() -> bool {
         && Vec::<u64>::try_zeroed(usize::MAX).is_err()
 }
 
+fn wide_zeros() -> bool {
+    let Ok(arrays) = Vec::<[u8; 16]>::try_zeroed(2) else { return false };
+    let Ok(lanes) = Vec::<Simd<u32, 4>>::try_zeroed(2) else { return false };
+    let Ok(one) = Vec::<[i64; 2]>::try_one_zeroed() else { return false };
+    arrays.len() == 2 && lanes.len() == 2 && one.as_slice() == &[[0, 0]]
+        && <[u8; 4]>::zeroed() == [0; 4] && Simd::<f32, 4>::zeroed().to_array() == [0.0; 4]
+}
+
+fn sized() -> bool {
+    let Ok(values) = Vec::<u16>::try_with_capacity(3) else { return false };
+    values.is_empty() && Vec::<u16>::try_with_capacity_in(usize::MAX, Global).is_err()
+}
+
 fn main() -> u8
     spec { λ run. limited_to (λ _. all_but runs_out_of_heap) this-clauses run }
 {
@@ -145,5 +160,7 @@ fn main() -> u8
     if !text() { return 7; }
     if !boxed() { return 8; }
     if !seeded() { return 9; }
+    if !wide_zeros() { return 10; }
+    if !sized() { return 11; }
     0
 }

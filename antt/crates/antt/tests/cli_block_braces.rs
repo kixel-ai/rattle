@@ -16,6 +16,8 @@ fn check(brace: &str) -> (Option<i32>, String) {
         .map_or_else(std::env::temp_dir, std::path::PathBuf::from)
         .join(format!("antt-block-braces-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("a directory");
+    let project = r#"{"name": "l", "src": "."}"#;
+    common::write(dir.join("antt-project.json"), project).expect("a file");
     let file = dir.join("Lib.antt");
     common::write(&file, text).expect("a file");
     let out = Command::new(common::antt_program())

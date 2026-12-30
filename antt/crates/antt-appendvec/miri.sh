@@ -19,12 +19,13 @@
 # the layout of the binaries. Four minutes to half an hour, by the machine's load.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+source tools/miri/below-the-license.sh
 RECORD=crates/antt-appendvec/miri-checked
 MANIFEST=Cargo.toml LOCK=Cargo.lock
 [[ ! -f tools/workspace/workspace.toml ]] || MANIFEST=tools/workspace/workspace.toml LOCK=tools/workspace/workspace.lock
 
 # What a Miri verdict is a verdict ON: every file of the crate but the record, what Bazel alone reads and the manifest's comments (this script
-# counts, and so does a stray file, which errs the safe way); what the crate takes from the
+# and its hashing helper count, and so does a stray file, which errs the safe way); what the crate takes from the
 # workspace manifest — the [workspace.package] table (its edition), the [profile.*] tables (debug
 # assertions, overflow checks) and the libc entry (its features), comments apart, so that another
 # crate's new dependency there costs nobody a Miri run —; libc's locked version (the crate's one
@@ -35,7 +36,9 @@ MANIFEST=Cargo.toml LOCK=Cargo.lock
 key() {
   {
     find crates/antt-appendvec \( -type f -o -type l \) ! -path "$RECORD" ! -name BUILD.bazel ! -path crates/antt-appendvec/Cargo.toml -print0 \
-      | LC_ALL=C sort -z | xargs -0 sha256sum \
+      | LC_ALL=C sort -z \
+      | while IFS= read -r -d '' it; do below_the_license "$it" || exit 1; done \
+      && below_the_license tools/miri/below-the-license.sh \
       && awk '/^[[:space:]]*\[/ { bazel = /^\[+package\.metadata\./ } !bazel && !/^[[:space:]]*(#|$)/' crates/antt-appendvec/Cargo.toml \
       && awk '
         # the tables kept whole; the libc entry kept to its end, be it one line, an inline table
@@ -46,7 +49,7 @@ key() {
         libc && !/[{\[,][[:space:]]*(#.*)?$/ { libc = 0 }' "$MANIFEST" \
       && grep -A3 '^name = "libc"$' "$LOCK" \
       && rustc --version
-  } | sha256sum | cut -d' ' -f1
+  } | command sha256sum | cut -d' ' -f1
 }
 if [[ $# -eq 1 && $1 == key ]]; then
   key
@@ -101,7 +104,7 @@ if grep -q "no SHA instructions" <<<"$SHA_OUT"; then
   echo "miri.sh: the pass for src/sha_ni.rs never came to the SHA instructions; nothing recorded" >&2
   exit 1
 fi
-if [[ "$(key)" != "$BEFORE" ]]; then
+if ! AFTER=$(key) || [[ "$AFTER" != "$BEFORE" ]]; then
   echo "miri.sh: the crate changed while Miri ran; nothing recorded — run it again" >&2
   exit 1
 fi

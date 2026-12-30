@@ -6,7 +6,8 @@ mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
 from Rattle.alloc.contracts {𝓁} use
     alloc-Global-Value, alloc-impl-Allocator-for-Global-members as global
 from Rattle.alloc.specs.Vec use by_allocator
-from Rattle.quiet.crate.needs {𝓁} use add-needs, shuffle-needs
+from Rattle.arena.contracts {𝓁} use Bump-Value
+from Rattle.quiet.crate.needs {𝓁} use add-needs, shuffle-needs, zeroed-needs
 from RattleDenotation.Operations use Builtin, on_world, plain
 from RattleDescriptions.Calls use ThisCall
 from RattleDescriptions.Mode {𝓁} use Effects, in_both, no_effects, panics_only_if
@@ -48,4 +49,12 @@ add = record {
   push-allowed = λ _ operation _ both.
       (elim both.0 [ inl does ↦ absurd (is_quiet _ operation does) | inr runs_out ↦ runs_out ], tt);
   returns = λ known. known.push.ensures.value;
+}
+
+pub zeroed : zeroed-needs
+zeroed = record {
+  try_new_zeroed_in-one-allowed = λ _ operation free both. grind_qf (both, is_quiet (RefValue Bump-Value) operation);
+  drop-value-allowed = λ _ operation free both. grind_qf (both, is_quiet (RefValue Bump-Value) operation);
+  deref-one-allowed = λ _ operation free both. grind_qf (both);
+  drop-one-allowed = λ _ operation free both. grind_qf (both, is_quiet (RefValue Bump-Value) operation);
 }

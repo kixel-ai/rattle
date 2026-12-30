@@ -1,7 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::alloc::{AllocError, allocate_zeroed};
+use crate::alloc::{AllocError, Allocator, Global, allocate_zeroed};
+use crate::boxed::Box;
 use crate::slot::Slots;
 use super::Vec;
 
@@ -46,6 +47,41 @@ impl<T: Zeroable> Vec<T> {
         spec { λ run. limited_to (λ call. specs.vec.zeroing (T-Zeroable.zeroed-allows call)) this-clauses run }
     {
         Self::try_zeroed(1)
+    }
+}
+
+impl<T: Zeroable + Drop> Box<T> {
+    pub fn try_new_zeroed() -> Result<Box<T>, AllocError>
+        ensures { (made : _) → result ≡ Ok made → made ≡ T-Zeroable.zero }
+        spec {
+            λ run. limited_to
+                (λ call. specs.vec.zeroing_one (T-Zeroable.zeroed-allows call) (T-Drop.drop-allows call))
+                this-clauses run
+        }
+    {
+        Box::try_new_zeroed_in(Global)
+    }
+}
+
+impl<T: Zeroable + Drop, A: Allocator> Box<T, A> {
+    pub fn try_new_zeroed_in(alloc: A) -> Result<Box<T, A>, AllocError>
+    where
+        A: Drop,
+        ensures { (made : _) → result ≡ Ok made → made ≡ T-Zeroable.zero }
+        spec {
+            λ run. limited_to
+                (λ call _.
+                    specs.vec.zeroing_one_in (T-Zeroable.zeroed-allows call) (T-Drop.drop-allows call)
+                        (A-Allocator.allocate-allows call) (A-Allocator.deallocate-allows call)
+                        (A-Allocator.allocate_zeroed-allows call) (A-Allocator.reallocate-allows call)
+                        (A-Drop.drop-allows call))
+                this-clauses run
+        }
+    {
+        match Box::try_new_in(T::zeroed(), alloc) {
+            Ok(boxed) => Ok(boxed),
+            Err(_) => Err(AllocError),
+        }
     }
 }
 

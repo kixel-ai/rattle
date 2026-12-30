@@ -2,27 +2,40 @@
 
 On x86-64 Linux, run `./bootstrap.sh --dev [SEED]` from `rattle/` with the
 usual [bootstrap prerequisites](../README.md#building-from-source). The default
-seed is `build/rattle`. The output is always **`build/rattle-dev`**, an unproved
-compiler for local experiments. Supply a trusted compatible executable and use
-a trusted local build directory. Keep the seed and inputs fixed while building.
-Run only one bootstrap or MIR export at a time in a checkout.
+seed is `build/rattle` (falling back to a verified seed in `RATTLE_COMPILER_CACHE`
+when set). The output is always **`build/rattle-dev`**, an unproved compiler for
+fast iteration and non-bootstrap PR/queue proof runs. Supply a trusted compatible
+executable and use a trusted local build directory. Keep the seed and inputs fixed
+while building. Run only one bootstrap or MIR export at a time in a checkout.
 
-The seed builds the full compiler directly with the baseline backend. Each
-crate waits for the preceding one. Cargo defaults to one job and uses the
-seeded bootstrap's non-LTO options, with incremental compilation for the
-unprofiled image. These are concurrency limits, not a hard memory ceiling.
-The driver regenerates sources and mounts. It hashes each crate's source
-directory (including generated roots), the seed, driver, shared steps and
-ordered dependency keys, and stops if a crate's sources change while it
-compiles. It checks the three outputs against their stored
-hashes before reuse. If verification fails, remove `build/dev-cache` and
-rebuild. A final check requires the linked image to contain the source stamp
-of the just-built AnTT CLI before replacing the dev compiler.
+The seed builds the full compiler directly with the baseline backend, compiling
+ready crate objects in a memory-bounded worker pool (`RATTLE_DEV_JOBS`, computed
+by `scripts/build-jobs.sh`) once their interfaces finish. Both the helper
+`antt-dev` CLI and the unprofiled `image` binary build inside one shared
+incremental Cargo workspace (`build/cargo/dev-image` +
+`${RATTLE_DEV_CARGO_TARGET_DIR:-build/cargo/dev}`) with memory-bounded
+`CARGO_BUILD_JOBS` and the seeded bootstrap's non-LTO options so `antt-elab`
+compiles once instead of twice. These are concurrency limits, not a hard memory
+ceiling. The driver always regenerates sources (`antt nf --whole --no-cache`) and
+mounts fresh. It hashes each crate's source directory (including generated roots),
+the seed content (independent of path so opt-in `RATTLE_DEV_CACHE` shares hits
+across worktrees), driver, shared steps and ordered dependency keys, and stops if
+a crate's sources change while it compiles. It checks the three outputs against
+their stored hashes before reuse. If verification fails, remove `build/dev-cache`
+and rebuild. A final check requires the linked image to contain the source stamp
+of the just-built AnTT CLI before replacing `build/rattle-dev`, and records
+`build/rattle-dev.image-hash` only if image inputs remained unchanged across the
+build.
 
-For landing and [intrinsic migrations](../bootstrap/README.md), keep the
-normal five-stage bootstrap, stage 4/5 byte comparison and full proof gates.
-The reference implementation, bootstrap proofs and AnTT overflow checks are
-unchanged. Neither the dev binary nor its local cache is evidence of a proof.
+Per the 2026-12-30 tiered verification policy ([`VISION.md`](../../VISION.md),
+[`quest/m1/merge-queue-workflows.md`](../../quest/m1/merge-queue-workflows.md)),
+`scripts/rattle-proofs.sh` uses `build/rattle-dev` (`--//bazel:rattle=//:development`)
+for compiler/logic/AnTT changes in `pr` and batched `quest-land` `gate` runs,
+while keeping the full five-stage `stage4 == stage5` bootstrap for
+bootstrap/reference/CLI/intrinsic migrations and nightly `main` runs. The
+reference implementation, bootstrap proofs, `overflow-checks = true`, and
+`package.antt-appendvec.debug-assertions = true` are unchanged. Neither the dev
+binary nor its local cache is evidence of a proof.
 
 To exercise a dev compiler explicitly, select the manual Bazel target. The
 default `//bazel:rattle` flag still points at the landing compiler.
@@ -115,3 +128,40 @@ MIR export, `mir2llvm` and the existing static library. A native worker on
 Linux needs its own ELF build ID, and on Darwin its Mach-O `LC_UUID` and
 the system allocator. Only x86-64 Linux was measured. No worker packaging
 or changes to the portable static build are included.
+
+## Follow-up: Single-target incremental workspace (2026-12-30)
+
+`rattle/bootstrap-dev.sh` was subsequently updated to build both the helper
+`antt-dev` CLI and the static `image` binary inside one shared incremental
+Cargo workspace (`build/cargo/dev-image` + `${RATTLE_DEV_CARGO_TARGET_DIR:-build/cargo/dev}`),
+compile Rattle crate objects in a memory-bounded worker pool (`scripts/build-jobs.sh`),
+default `CARGO_BUILD_JOBS` dynamically from cgroup/host RAM, and support opt-in
+content-addressed `RATTLE_DEV_CACHE` sharing across worktrees (keyed by seed content
+hash rather than path). `overflow-checks = true` and
+`package.antt-appendvec.debug-assertions = true` remain unchanged, and
+`generate_sources_dev` always runs `antt nf --whole --no-cache` fresh.
+
+Measured on `azure-x64` (`x86_64-linux`, shared host under active load,
+`RATTLE_DEV_JOBS=8`). Peak GiB is cgroup v2 `memory.peak` from a dedicated
+`systemd-run --user --scope -p MemoryAccounting=yes` scope per trial (same
+metric as the 2026-12-28 table above):
+
+| Operation | `CARGO_BUILD_JOBS` | Wall time | Peak GiB | Notes |
+|---|---:|---:|---:|---|
+| Cold `bootstrap-dev.sh` (0/209 crate hits, cold `dev` Cargo target) | 8 | 496 s | — | 368 s cold `antt-dev`, ~66 s 209 crates at `jobs=8`, **1.92 s** `image` link (down from 369 s duplicate `antt-elab`) |
+| Warm repeat `bootstrap-dev.sh` (209/209 crate hits) | 8 | 68 s | — | 0.05 s `antt-dev`, 0.12 s `image` link, fresh `Print.antt` |
+| Warm 1-line edit to `antt/crates/antt-elab/src/lib.rs` (209/209 crate hits) | 4 | **375 s** | **6.08** | 308 s incremental `antt-dev`, **1.20 s** `image` link (vs 825 s / 6.65 GiB prior) |
+| Warm 1-line edit to `antt/crates/antt-elab/src/lib.rs` (209/209 crate hits) | 1 | **873 s** | **4.78** | 826 s serial `antt-dev` (includes brief Cargo package-cache lock wait), **2.45 s** `image` link |
+| Warm 1-line edit to `antt/crates/antt-elab/src/lib.rs` (209/209 crate hits) | 8 | **315 s** | — | 242 s incremental `antt-dev`, **1.86 s** `image` link |
+| 1-line edit to `rattle/compiler/limits/src/lib.rt` (new seed, 209 crates cold, warm `dev` Cargo target) | 8 | ~120 s | — | **2.55 s** `image` link; repeat with unchanged sources hits `local exact rattle-dev` in 0 s |
+
+**Verdict for `decoupled-antt-worker`:** Eliminating the duplicate `antt-elab`
+compilation cut the `image` link from 369 s to **1.20–2.55 s** and halved the
+paired `CARGO_BUILD_JOBS=4` warm 1-line `antt-elab` edit from **825 s (6.65 GiB)**
+to **375 s (6.08 GiB)** (315 s at `jobs=8`; 873 s / 4.78 GiB at `jobs=1`).
+Because compiling `antt-elab` once in `release` mode still takes ~4–5 minutes at
+4–8 jobs, single-target incremental `bootstrap-dev.sh` does not hit `<2 min` for
+Rust AnTT edits on its own, though the remaining cost is inside `rustc` on
+`antt-elab` rather than the static `image` link. For Rattle compiler edits (no
+AnTT change), `bootstrap-dev.sh` already runs in seconds to ~2 minutes without
+needing a worker protocol.

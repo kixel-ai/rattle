@@ -36,12 +36,30 @@ fn add(numbers: &mut Numbers<'_>, number: u8)
     numbers.push(number);
 }
 
+fn grow_local(numbers: &mut Vec<u8, &arena::local::Bump>) -> bool
+    spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+{
+    let Ok(()) = numbers.try_reserve(2) else { return false };
+    true
+}
+
+fn local() -> bool {
+    let Ok(arena) = arena::local::Arena::new_in(16, Global) else { return false };
+    let Ok(mut numbers) = Vec::<u8, _>::try_with_capacity_in(1, &*arena) else { return false };
+    prove! { numbers ≡ [] };
+    if numbers.capacity() != 1 { return false; }
+    let Ok(()) = numbers.push_within_capacity(42) else { return false };
+    if !grow_local(&mut numbers) { return false; }
+    numbers.pop() == Some(42) && Vec::<u8, _>::try_with_capacity_in(17, &*arena).is_err()
+}
+
 fn main() -> u8 {
+    if !local() { return 7; }
     let Ok(arena) = Arena::new_in(64, Global) else { return 6 };
     let mut numbers = Vec::new_in(&*arena);
 
     let first = shuffle(&mut numbers, 42);
     add(&mut numbers, 7);
-    if !zeroed(&*arena) { return 7; }
+    if !zeroed(&*arena) { return 8; }
     first
 }

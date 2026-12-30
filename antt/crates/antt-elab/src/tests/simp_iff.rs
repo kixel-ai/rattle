@@ -2576,7 +2576,7 @@ implicitly {n} t = ts n t
         ),
         (
             "T two → ℕ → T (suc two)",
-            "t two = ",
+            "t k = ",
             "",
             "choose_search ts",
             "ts _ t",
@@ -2642,8 +2642,7 @@ implicitly {n} t = ts n t
         with(&text(&format!("({shown})")), |c| admitted(c, &["it"]));
     }
     // (a blank that the print leaves out is not explained)
-    let left_out =
-        "abbrev it : (q : ℕ × ℕ) → T q.0 → T (suc q.0)\nit = λ (x, y) t. choose_search implicitly\n";
+    let left_out = "abbrev it : (q : ℕ × ℕ) → T q.0 → T (suc q.0)\nit = λ (x, y) t. choose_search implicitly\n";
     with(&format!("{pre}{left_out}"), |c| {
         let d = (c.decls.iter().find(|d| d.name == "it")).expect("a report");
         let said = |words: &str| d.notes.iter().any(|(_, note)| note.contains(words));
@@ -2967,15 +2966,18 @@ abbrev c : (A : Type 0) → Empty → A\nc A e = {c}\n"
         )
     };
     let shown = ["t (Path A x x)", "λ i. box (p i)", "elim e as (λ x. A) [ ]"];
-    with(&text(["choose_search t", "choose_search", "choose_search"]), move |c| {
-        for (name, shown) in ["a", "b", "c"].into_iter().zip(shown) {
-            let d = (c.decls.iter().find(|d| d.name == name)).expect("a report");
-            let offered = |note: &String| {
-                note.contains(&format!("read: `{shown}`.")) && note.contains("write that term")
-            };
-            assert!(d.notes.iter().any(|it| offered(&it.1)), "{:?}", d.notes);
-        }
-    });
+    with(
+        &text(["choose_search t", "choose_search", "choose_search"]),
+        move |c| {
+            for (name, shown) in ["a", "b", "c"].into_iter().zip(shown) {
+                let d = (c.decls.iter().find(|d| d.name == name)).expect("a report");
+                let offered = |note: &String| {
+                    note.contains(&format!("read: `{shown}`.")) && note.contains("write that term")
+                };
+                assert!(d.notes.iter().any(|it| offered(&it.1)), "{:?}", d.notes);
+            }
+        },
+    );
     with(&text(shown), |c| admitted(c, &["a", "b", "c"]));
 }
 

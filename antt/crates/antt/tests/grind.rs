@@ -259,10 +259,10 @@ fn run_with(words: &[&str], tag: &str, files: &[(&str, &str)]) -> std::process::
     out
 }
 
-/// Each goal as a declaration `g0`, `g1`, … that `grind list` is to prove: the goal, with its status, code and words.
+/// Each goal as a declaration `g0`, `g1`, … that `choose_grind list` is to prove, since what `grind` finds is asked here and not which goals it takes: the goal, with its status, code and words.
 fn each<'a>(tag: &str, list: &str, goals: &[&'a str]) -> Vec<(&'a str, (String, String, String))> {
     let text: String = (goals.iter().enumerate())
-        .map(|(i, goal)| format!("g{i} : {goal}\ng{i} = grind {list}\n\n"))
+        .map(|(i, goal)| format!("g{i} : {goal}\ng{i} = choose_grind {list}\n\n"))
         .collect();
     let said = report(tag, &text);
     let of = |(i, goal): (usize, &&'a str)| match said.get(&format!("g{i}")) {
@@ -1064,7 +1064,7 @@ choose_grind ⊢ (n : ℕ) → Ex (λ k. n ≡ k + 1)";
             assert_ne!(status, "admitted", "{row}");
             assert_eq!(code == "grind-goal-fails", fail, "{row}: {words}");
             assert_eq!(
-                words.contains("`∥∥₁_rec (hlevel L) choose_grind h`"),
+                words.contains("`∥∥₁_rec (hlevel L) grind h`"),
                 !fail,
                 "{row}: {words}"
             );
@@ -1570,7 +1570,8 @@ fn more_steps_lose_no_key_over_code() {
              {name} a b hi g h p q = choose_grind arith{steps}\n\n"
         )
     };
-    let tried = goal("tried", " steps 5000000, cc)").replace("= choose_grind", "= first_of (choose_grind");
+    let tried =
+        goal("tried", " steps 5000000, cc)").replace("= choose_grind", "= first_of (choose_grind");
     let text = [goal("plain", ""), goal("bought", " steps 5000000"), tried].concat();
     let said = report("later-searches", &text);
     assert_eq!(
@@ -7609,8 +7610,9 @@ fn a_number_that_it_gives_is_told() {
     let text = "abbrev Chosen : ℕ → Type 0\nChosen i = i < choose_grind arith\n";
     let out = run("chose", &[("Lib.antt", &format!("{HEAD}{text}"))]);
     let report = String::from_utf8_lossy(&out.stdout);
-    for kind in ["tactic-chose-data", "tactic-read-by-others"] {
-        assert_eq!(report.matches(kind).count(), 1, "{kind}");
+    // (that it is data was asked for)
+    for (kind, times) in [("tactic-chose-data", 0), ("tactic-read-by-others", 1)] {
+        assert_eq!(report.matches(kind).count(), times, "{kind}");
     }
 }
 
@@ -8176,7 +8178,10 @@ t b e p q x y h k = choose_grind arith
     let out = run_with(&words, "dear-under-a-limit", &[("Lib.antt", &text)]);
     assert!(out.status.success());
     // (a try does not pay for it from its own share, and a lower limit that suffices changes nothing)
-    for (by, limit, passes) in [("choose_grind", "1000000", true), ("choose_search", "2600000", true)] {
+    for (by, limit, passes) in [
+        ("choose_grind", "1000000", true),
+        ("choose_search", "2600000", true),
+    ] {
         let text = format!(
             "{HEAD}t : (b e : ℕ) → b ≡ 3 → e ≡ 50000 → (k : ℕ) × (k ≤ b ^ e) × (3 ≤ k)
 t b e p q = {by} arith
@@ -8492,7 +8497,10 @@ mod _ (P : ℕ → Type 0) (F : (ℕ → ℕ) → ℕ) (g : List ℕ → ℕ →
     let far = "F (λ x. f (x + 1)) ≤ 3 → 5 ≤ F (λ x. f (1 + x)) → a ≤ k";
     let calls = [
         (fired, "simp h"),
-        ("((n : ℕ) → P (less n 0)) → P (less (suc k) 1)", "choose_search h"),
+        (
+            "((n : ℕ) → P (less n 0)) → P (less (suc k) 1)",
+            "choose_search h",
+        ),
         ("ℕ → 0 < 2 ^ k", "omega arith"),
         (towers, "omega (arith, h)"),
         (&both, "omega (arith, h)"),
@@ -12540,8 +12548,16 @@ fn a_note_tells_that_the_term_is_of_its_course_as_grind_qf() {
     let (value, alone) = ("(n : ℕ) × (n ≡ a) × ", "(a ≤ a) × ");
     for (told, goal, call) in [
         (1, format!("{value}((b ≤ n) ⊎ Err)"), "choose_grind"),
-        (1, format!("{value}((b ≤ n) ⊎ Err)"), "first_of (choose_grind, cc)"),
-        (1, format!("{value}((b ≤ n) ⊎ Err)"), "first_of (cc, choose_grind)"),
+        (
+            1,
+            format!("{value}((b ≤ n) ⊎ Err)"),
+            "first_of (choose_grind, cc)",
+        ),
+        (
+            1,
+            format!("{value}((b ≤ n) ⊎ Err)"),
+            "first_of (cc, choose_grind)",
+        ),
         (0, format!("{value}((b ≤ n) ⊎ Err)"), "choose_grind_qf"),
         (0, format!("{value}(n ≤ a)"), "choose_grind"),
         (0, format!("{alone}(b ≤ b)"), "choose_grind"),
@@ -12717,7 +12733,13 @@ fn arguments_that_the_equations_make_equal_are_joined() {
     let calls = [
         ("admitted", "f a", "≡", equal, "choose_grind"),
         ("admitted", "f a", "≡", equal, "choose_grind_qf"),
-        ("admitted", "f a", "≡", equal, "first_of (omega, choose_grind)"),
+        (
+            "admitted",
+            "f a",
+            "≡",
+            equal,
+            "first_of (omega, choose_grind)",
+        ),
         ("admitted", "set f (a + 2) 9 a", "≡", equal, "choose_grind"),
         ("admitted", "f a", "≡", tested, "choose_grind"),
         ("admitted", "f a", "≡", second, "choose_grind"),

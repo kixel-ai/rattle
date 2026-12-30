@@ -13606,7 +13606,7 @@ fn a_file_that_names_its_own_items_by_the_path_is_taken_from_its_checked_file() 
                 "data Two : Type 0 where\n  ff tt : Two\n\ndata Same (a : Two) : Two → Type 0 where\n  same : Same a a\n\n\
                  abbrev top : Two\ntop = ff\n\n\
                  mod _ (a : Two) where\n  abbrev f : Two → Two\n  f x = a\n\n\
-                 \x20 at-others : (top : Two) → Same (toy.Toy.f toy.Toy.top tt) ff\n  at-others top = same\n",
+                 \x20 at-others : (top : Two) → Same (toy.Toy.f toy.Toy.top tt) ff\n  at-others = λ top. same\n",
             ),
         ],
     );
@@ -29995,7 +29995,7 @@ fn a_kept_note_follows_a_member_that_comes_to_cover_its_text() {
     let has = |member: &str| format!("pub data AA : Type 0 where\n  {member} : AA\n");
     for (through, to_q) in [("Q", "Q"), ("R", "R.Q")] {
         let user = format!(
-            "from lib.Base use N\nfrom lib.F use c, by_p\nuse lib.{through}\n\npub g : N\ng = choose_search (by_p, c)\n\npub k : Type 1\nk = {to_q}.o\n"
+            "from lib.Base use N\nfrom lib.F use c, by_p\nuse lib.{through}\n\nabbrev pub g : N\ng = choose_search (by_p, c)\n\npub k : Type 1\nk = {to_q}.o\n"
         );
         let tree = Tree::new(
             &format!("covered-note-{through}"),

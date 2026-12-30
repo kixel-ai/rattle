@@ -252,11 +252,10 @@ fn a_name_that_is_cut_away_gets_no_line() {
 #[test]
 fn notes_keep_their_paths() {
     const LOW: &str = "pub data N : Type 0 where\n  z : N\n  s : N → N\n\npub one : N\none = z\n\nabbrev pub Two : Type 0\nTwo = N × N\n";
-    let text =
-        "x : lib.Low.N\nx = choose_search (lib.Low.one)\n\ny : lib.Low.N → lib.Low.Two\ny a = a\n";
+    let text = "abbrev x : lib.Low.N\nx = choose_search (lib.Low.one)\n\ny : lib.Low.N → lib.Low.Two\ny a = a\n";
     let c = run_as(&[("lib.Low", LOW)], "lib.App", text);
     let note = c.decls[0].noted[0].words();
-    assert!(note.contains("data, `lib.Low.one`,"), "{note}");
+    assert!(note.contains("read: `lib.Low.one`."), "{note}");
     let e = &c.decls[1].errors[0];
     let said = "the two types are `N × N` (expected) and `N` (found)";
     assert!(e.words().contains(said), "{}", e.words());

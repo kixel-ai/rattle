@@ -592,7 +592,7 @@ fn block(x: &str, leaf: &str, nil: &str) -> String {
 /// A goal or a note is listed with the member in whose text it stands, whatever becomes of the block.
 #[test]
 fn a_goal_or_a_note_is_its_own_members() {
-    let noted = "let n : ℕ = zero in let m : ℕ = choose_assumption in m";
+    let noted = "let n : ℕ = zero in let p : Path ℕ zero zero = search n in n";
     let text = format!(
         "{SORTS}{}{}{}{}",
         block("r", "?", "leaf"),

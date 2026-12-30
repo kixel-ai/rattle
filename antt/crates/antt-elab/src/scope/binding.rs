@@ -171,7 +171,8 @@ impl<'a, 't> Scoper<'a, 't> {
         // (the look makes its row a read of the module's file)
         self.globals.looks().is_a_pattern(g).then_some(())?;
         let near = shown(&near);
-        Some((format!("To match `{near}`, write `{near}`"), Some(g)))
+        // (one that takes arguments too: who misspells it writes none)
+        Some((format!("To match `{near}`, write `{near}`"), None))
     }
 
     /// The definition marked `pattern` that `table` has under `name`.

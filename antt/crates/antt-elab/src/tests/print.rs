@@ -481,7 +481,22 @@ fn all_read_back(all: &[std::path::PathBuf], cache: Option<&std::path::Path>) ->
 /// The accepted fixtures and antt's own library read back from their prints.
 #[test]
 fn the_prints_of_the_accepted_fixtures_and_the_library_read_back() {
-    let all = files(&["fixtures/surface/accept", "lib/src"]);
+    let mut all = files(&["fixtures/surface/accept", "lib/src"]);
+    // (the driver makes no named block: `blocks_prints` has those)
+    let opens_one = |line: &str| {
+        let name = line
+            .strip_prefix("pub ")
+            .unwrap_or(line)
+            .strip_prefix("mod ");
+        name.is_some_and(|it| !it.starts_with('_') && it.ends_with(" where"))
+    };
+    let has_one = |path: &std::path::PathBuf| {
+        let text = std::fs::read_to_string(path).expect("a source file");
+        text.lines()
+            .skip_while(|line| !line.starts_with("data "))
+            .any(opens_one)
+    };
+    all.retain(|path| !has_one(path));
     let driven = all_read_back(&all, None);
     assert_eq!(driven, all.len(), "every one of them can be driven");
 }
@@ -1286,7 +1301,10 @@ fn a_tactic_that_is_not_lent_is_reached_by_its_path_or_a_leaf() {
     let mut g = h.b.group(&[], &[]);
     let bare = h.entry.term(&mut h.names, &mut g, line(1), &scope(false));
     let refused = bare.expect_err("not in scope").message.finding();
-    assert!(refused.contains("`search` is not in scope"), "{refused}");
+    assert!(
+        refused.contains("`choose_search` is not in scope"),
+        "{refused}"
+    );
     for (name, n, leaf) in [("leaf", 1, true), ("path", 2, false), ("other", 3, false)] {
         h.define((name, false), |h, g| {
             let mut read = |n| h.entry.term(&mut h.names, g, line(n), &scope(leaf));

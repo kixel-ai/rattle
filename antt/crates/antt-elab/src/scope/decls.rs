@@ -173,6 +173,35 @@ impl<'a, 't> Scoper<'a, 't> {
 
     // ---- modules
 
+    /// On the first line of a named block `{h}` is a level, where the text may mean a hypothesis whose type the reader has to see. So a name that is no level by its
+    /// letters says which it is. (A later opening repeats the names, and never comes here.)
+    /// (Not inlined: its caller recurs once for each block around.)
+    #[inline(never)]
+    fn a_first_opening_is_clear(
+        &self,
+        named: Option<TokIx>,
+        levels: Option<&cst::LevelParams>,
+    ) -> SResult<()> {
+        let (Some(name), Some(levels)) = (named, levels) else {
+            return Ok(());
+        };
+        let unclear = |t: &&TokIx| {
+            self.text(**t).is_ascii() && !levels.bounds.iter().any(|it| it.name == **t)
+        };
+        match levels.names.iter().find(unclear) {
+            Some(&open) if !self.is_a_later_part(name) => {
+                let name = self.text(open);
+                self.err(
+                    self.span(open),
+                    format!(
+                        "ambiguous first opening of a named block: `{name}` would be a level here. Write `{{{name} : P}}` for a hypothesis, or `{{{name} ≥ 0}}` for a level"
+                    ),
+                )
+            }
+            _ => Ok(()),
+        }
+    }
+
     pub(super) fn module(
         &mut self,
         (levels, params, the_files): (Option<&cst::LevelParams>, &'a [cst::Binder], Option<Span>),
@@ -222,22 +251,7 @@ impl<'a, 't> Scoper<'a, 't> {
         let recorded = self.written_so_far();
         let (unfolded_around, mut below) = (self.blocks_unfold.0.len(), body);
         let header = (|| -> SResult<(crate::build::Group<'t>, Vec<Bind<'t>>)> {
-            // (a later opening never comes here. On a first one `{h}` is a level, where the text may mean a hypothesis whose type
-            // the reader has to see, so a name that is no level by its letters says which it is)
-            if named.is_some_and(|name| !self.is_a_later_part(name))
-                && let Some(levels) = levels
-                && let Some(&open) = levels.names.iter().find(|&&t| {
-                    self.text(t).is_ascii() && !levels.bounds.iter().any(|it| it.name == t)
-                })
-            {
-                let name = self.text(open);
-                return self.err(
-                    self.span(open),
-                    format!(
-                        "ambiguous first opening of a named block: `{name}` would be a level here. Write `{{{name} : P}}` for a hypothesis, or `{{{name} ≥ 0}}` for a level"
-                    ),
-                );
-            }
+            self.a_first_opening_is_clear(named, levels)?;
             self.check_params_not_module_params(
                 params,
                 &crate::matter::scope::SharesTheTelescope::ParameterOfAnInnerBlock,

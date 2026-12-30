@@ -189,8 +189,7 @@ one-rewrites-nothing-and-it-is-refused x y z e = choose_search (p, q, wild)
         assert_eq!(status, Status::Admitted, "{said}");
         assert_eq!(notes, ["`choose_search` made no use of `mk`"]);
         let told = |notes: &[String]| {
-            (notes.iter())
-                .any(|note| note.starts_with("`choose_search` does not rewrite by `wild`"))
+            (notes.iter()).any(|note| note.starts_with("`search` does not rewrite by `wild`"))
         };
         let (status, _, said, notes) = of(c, "one-rewrites-nothing");
         assert_eq!(status, Status::Admitted, "{said}");

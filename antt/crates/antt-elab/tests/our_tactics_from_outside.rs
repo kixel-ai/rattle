@@ -82,7 +82,7 @@ impl Plugin for Ours {
 }
 
 const PRE: &str = "\
-from Ours.Tactics use turn as rw', rw as rw⁻¹', cc as simp', first_of as search', search as first_of'
+from Ours.Tactics use choose_search as choose_search', turn as rw', rw as rw⁻¹', cc as simp', first_of as search', search as first_of'
 
 data ℕ : Type 0 where
   zero : ℕ
@@ -167,7 +167,10 @@ fn they_work_as_a_plugins_tactics() {
         assert_eq!(said(&format!("t : {GOAL}\nt f k = {call}\n")), "", "{call}");
     }
     assert_eq!(said("t : ℕ → ℕ\nt n = choose_search'\n"), "");
-    assert_eq!(said("t : ℕ → ℕ\nt n = first_of' (rw' zero, choose_search')\n"), "");
+    assert_eq!(
+        said("t : ℕ → ℕ\nt n = first_of' (rw' zero, choose_search')\n"),
+        ""
+    );
     assert_eq!(
         said("t : (P : ℕ → Type 0) (k : ℕ) → P (k + zero) → P k\nt P k h = rw' +-zero at h\n"),
         ""

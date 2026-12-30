@@ -22,9 +22,9 @@ use antt_tactics::{Given, Made, No, Res, Tc};
 use antt_tactics::{lemma, list, matcher, motive, no, tc, walk, written};
 use ours::*;
 
-const NAMES: [&str; 2] = ["assumption", "search"];
+const NAMES: [&str; 4] = ["assumption", "search", "choose_assumption", "choose_search"];
 
-struct Known<'a>(antt_tactics::Tactics<'a>, [Tactic; 2]);
+struct Known<'a>(antt_tactics::Tactics<'a>, [Tactic; 4]);
 
 impl call::Tactics for Known<'_> {
     fn tactic(&self, of: Item) -> Option<&Tactic> {
@@ -33,17 +33,18 @@ impl call::Tactics for Known<'_> {
     }
     fn run(&self, tree: &Tree, call: CallId, task: &Task, around: &mut dyn Around) -> Answer {
         let row = self.tactic(tree[call].tactic).expect("a tactic");
-        let search = row.name == "search";
+        let search = row.name.ends_with("search");
         let code = antt_tactics::Code {
             options: if search { OF_SEARCH.into() } else { Vec::new() },
             steps: search.then_some(3),
             always_ends: !search,
             unread: false,
             tries_again: false,
-            run: if search {
-                &ours::search
-            } else {
-                &ours::assumption
+            run: match &*row.name {
+                "search" => &ours::search,
+                "choose_search" => &ours::choose_search,
+                "choose_assumption" => &ours::choose_assumption,
+                _ => &ours::assumption,
             },
         };
         self.0
@@ -51,7 +52,7 @@ impl call::Tactics for Known<'_> {
     }
 }
 
-fn rows() -> [Tactic; 2] {
+fn rows() -> [Tactic; 4] {
     let shape = |(list, only): (&[call::Takes], _)| call::Shape {
         takes: list.into(),
         only,

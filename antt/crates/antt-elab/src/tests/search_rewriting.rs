@@ -444,7 +444,7 @@ fn rewritings_that_would_never_end_are_each_told_once() {
                 it : (a : ℕ) → Q a\nit a = choose_search (by-1, by-2, by-3, ping-pong, pong-ping, grow-more, le-refl)";
     let said = refusal(text);
     let from = said
-        .find(". In the choose_search that rewrites")
+        .find(". In the search that rewrites")
         .unwrap_or(said.len());
     let to = said.find("; what is tried: ").unwrap_or(said.len());
     let (at, matter) =
@@ -454,7 +454,7 @@ fn rewritings_that_would_never_end_are_each_told_once() {
     assert_eq!(
         (&said[from..to], at.as_str(), stops.len()),
         (
-            ". In the choose_search that rewrites, a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `simp` came back to a goal that it had already rewritten: `ping-pong`, `pong-ping` undo one another, so it would apply them for ever. Take one of them out of the list. In the choose_search that rewrites, a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `grow-more` fits its own result again, whatever its arguments are: what it rewrites a term to holds an instance of the side that it rewrites. `simp` has applied it to its own result 8 rounds in a row, and stops here by a rule of thumb, without proof that `grow-more` would be applied for ever. Take `grow-more` out of the list; if the proof needs it, apply it by hand",
+            ". In the search that rewrites, a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `simp` came back to a goal that it had already rewritten: `ping-pong`, `pong-ping` undo one another, so it would apply them for ever. Take one of them out of the list. In the search that rewrites, a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `grow-more` fits its own result again, whatever its arguments are: what it rewrites a term to holds an instance of the side that it rewrites. `simp` has applied it to its own result 8 rounds in a row, and stops here by a rule of thumb, without proof that `grow-more` would be applied for ever. Take `grow-more` out of the list; if the proof needs it, apply it by hand",
             "choose_search (by-1, by-2, by-3, ping-pong, pong-ping, grow-more, le-refl)",
             2
         ),
@@ -692,7 +692,8 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
         ADMITTED
     );
     // (a call that the last search proves is told only of an entry that is marked)
-    let proved = "it : (Q : ℕ → Type 0) (a : ℕ) → Q (pong a) → Q (ping a)\nit Q a h = choose_search";
+    let proved =
+        "it : (Q : ℕ → Type 0) (a : ℕ) → Q (pong a) → Q (ping a)\nit Q a h = choose_search";
     let d = report(&format!("{more}{proved} (inj, ping-pong)"));
     assert_eq!(d.status, Status::Admitted);
     assert!(

@@ -170,7 +170,7 @@ fn a_leaf_that_something_leans_on_is_not_called_unused() {
     assert_eq!(unused(&[("lib.M", M), passes], entry), Vec::<String>::new());
     // a definition that hides a constructor of the prelude, so that a pattern binds the name
     let hides = ("lib.H", "from lib.M use N, z\n\npub refl : N\nrefl = z\n");
-    let entry = "from lib.M use N, z\nfrom lib.H use refl\n\npub g : N → N\ng refl = refl\n";
+    let entry = "from lib.M use N\nfrom lib.H use refl\n\npub g : N → N\ng refl = refl\n";
     assert_eq!(unused(&[("lib.M", M), hides], entry), Vec::<String>::new());
     // a leaf that joins a row which another line marks `pub`
     let two = (

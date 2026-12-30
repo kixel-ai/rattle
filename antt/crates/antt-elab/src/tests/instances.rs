@@ -1899,9 +1899,9 @@ fn the_cache_goes_by_the_instances_in_scope() {
         RecordUse::Installed { .. }
     ));
     assert!(top(UP, "").accepted());
-    // (one that is mended is seen, though another fitted)
+    // (one that is mended is seen; while it was refused, no other served in its place)
     let broken = top(UP, "instance down : C N\ndown = z\n\n");
-    assert_eq!(row(&broken, "looks").0, Status::Admitted);
+    assert_eq!(row(&broken, "looks").0, Status::Skipped);
     let mended = top(UP, "instance down : C N\ndown = record { tag = z }\n\n");
     assert_eq!(row(&mended, "looks").0, Status::Rejected);
     // (a block's parameters read what stands above the block, and the records inside hold)

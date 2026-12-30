@@ -365,45 +365,63 @@ fn a_call_among_arguments_takes_no_item() {
         refusal(&run(&[], &text))
     };
     for term in [
-        "three search g k",
-        "three (search) g k",
-        "three (search depth 3) g k",
-        "three k g search",
-        "three k g (search k)",
-        "three k (λ n. search n) k",
-        "k + search k",
-        "first_of (search k, search)",
-        "first_of (search k)",
-        "three ⌈ k ⌉ search k",
-        "⌈ search k ⌉",
-        "k ⌈⌈ k ⌉ search k",
-        "k ⌈⌈ three ⌈ k ⌉ search k ⌉ search k",
-        "three ∣ k ∣ search k",
-        "∣ search k ∣",
-        "three ∣ k ∣ g ∣ search k ∣",
+        "three choose_search g k",
+        "three (choose_search) g k",
+        "three (choose_search depth 3) g k",
+        "three k g choose_search",
+        "three k g (choose_search k)",
+        "three k (λ n. choose_search n) k",
+        "k + choose_search k",
+        "first_of (choose_search k, choose_search)",
+        "first_of (choose_search k)",
+        "three ⌈ k ⌉ choose_search k",
+        "⌈ choose_search k ⌉",
+        "k ⌈⌈ k ⌉ choose_search k",
+        "k ⌈⌈ three ⌈ k ⌉ choose_search k ⌉ choose_search k",
+        "three ∣ k ∣ choose_search k",
+        "∣ choose_search k ∣",
+        "three ∣ k ∣ g ∣ choose_search k ∣",
     ] {
         assert_eq!(told(term), "", "{term}");
     }
-    let last = run(&[], &text("", "t : (⊥ → ℕ) → ℕ\nt h = h search\n"));
+    let last = run(&[], &text("", "t : (⊥ → ℕ) → ℕ\nt h = h choose_search\n"));
     let last = last.decls.last().expect("declared").errors[0].words();
-    assert!(last.contains("in parentheses, `(search …)`"), "{last}");
+    assert!(
+        last.contains("in parentheses, `(choose_search …)`"),
+        "{last}"
+    );
     for (term, says) in [
         (
-            "suc search k",
-            "if `k` was meant for it, write `(search k)`",
+            "suc choose_search k",
+            "if `k` was meant for it, write `(choose_search k)`",
         ),
-        ("three k g search k", "write `(search k)`"),
-        ("g search k", "write `(search k)`"),
-        ("let h = g in h search (g k)", "write `(search (g k))`"),
-        ("suc search depth 3", "write `(search depth 3)`"),
-        ("rw +-zero search steps 9", "write `(search steps 9)`"),
-        ("suc search only", "write `(search only …)`"),
-        ("first_of search k", "write `(search k)`"),
+        ("three k g choose_search k", "write `(choose_search k)`"),
+        ("g choose_search k", "write `(choose_search k)`"),
+        (
+            "let h = g in h choose_search (g k)",
+            "write `(choose_search (g k))`",
+        ),
+        (
+            "suc choose_search depth 3",
+            "write `(choose_search depth 3)`",
+        ),
+        (
+            "rw +-zero choose_search steps 9",
+            "write `(choose_search steps 9)`",
+        ),
+        ("suc choose_search only", "write `(choose_search only …)`"),
+        ("first_of choose_search k", "write `(choose_search k)`"),
         ("three cc g k", "in parentheses, `(cc …)`"),
         ("rw +-zero rw +-zero k", "put the call in parentheses"),
         ("three k g rw +-zero k", "put the call in parentheses"),
-        ("three k g search k depth 3", "write `(search L depth 3)`"),
-        ("three k search g (λ n m. n) k", "write `(search g)`"),
+        (
+            "three k g choose_search k depth 3",
+            "write `(choose_search L depth 3)`",
+        ),
+        (
+            "three k choose_search g (λ n m. n) k",
+            "write `(choose_search g)`",
+        ),
     ] {
         assert!(told(term).contains(says), "{term}: {}", told(term));
     }
@@ -412,14 +430,14 @@ fn a_call_among_arguments_takes_no_item() {
         "data D : Type 0 where\n  d : (k : ℕ) → suc choose_search k ≡ k → D\n",
     ] {
         let said = refusal(&run(&[], &text("", in_a_type)));
-        assert!(said.contains("write `(search k)`"), "{said}");
+        assert!(said.contains("write `(choose_search k)`"), "{said}");
     }
     // (not a call in parentheses, nor a refusal inside another argument, nor a call that has its place or has ended)
     for term in [
-        "three k g (search) k",
-        "three search (λ n. g) k",
-        "three (suc g) search k k",
-        "g search + depth 3",
+        "three k g (choose_search) k",
+        "three choose_search (λ n. g) k",
+        "three (suc g) choose_search k k",
+        "g choose_search + depth 3",
     ] {
         let said = told(term);
         let hinted = said.contains("meant for") || said.contains("in parentheses");

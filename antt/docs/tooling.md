@@ -19,7 +19,9 @@ The CLI reads each project configuration once per invocation. Unknown keys,
 empty source or mount paths, and malformed or repeated axiom names are errors.
 Absolute paths are valid. A complete project check or report rejects unused
 entries in `"axioms"`, including when the modules came from cache. A check of
-one file or subtree cannot establish that a name is unused elsewhere.
+one file or subtree cannot establish that a name is unused elsewhere. Nor can
+a check under `--allow-holes` that leaves a hole, since what fills the hole may
+rest on the name: it exits 4, and the entry is refused once no hole is left.
 
 `antt fmt` refuses a symlink with status 2. Pass `--follow-symlinks` to
 format its target, which can be outside the project. Only the file itself is

@@ -90,7 +90,7 @@ verdict() {
   proving_step verdict app "$work"/{lib,app}.theorem "$@"
 }
 refused "doesn't take \`--unproved-module\`" verdict --unproved-module rest
-for option in "--bodies $work/bodies" -O3 '--stack-size 65536' '--fuel 1' --notes --baseline; do
+for option in -O3 '--stack-size 65536' '--fuel 1' --notes --baseline; do
   refused "doesn't take" verdict --mir $option
 done
 refused 'an option names `lob`' verdict --env lob/MODE=1

@@ -16,6 +16,7 @@ use antt_elab::session::{Archive, FileBelow};
 use serde_json::json;
 
 use super::{ABOVE_ALL, Interface, Project, Source, layout};
+use crate::pieces::layers::is_set_apart;
 use crate::project::JOINER;
 
 pub(super) struct Output {
@@ -188,13 +189,21 @@ impl Output {
         Ok(())
     }
 
+    /// What the project's file of a library mounts. The check tells few of them of the layers of a large module
+    /// (`pieces/layers.rs`), but an interface has no such file to list its own layers, so each reader's does.
     fn mounts(&self, by: usize, paths: &[PathBuf]) -> BTreeMap<String, PathBuf> {
         let mut mounts = BTreeMap::new();
-        for &index in &self.project.libraries[by].deps {
-            let library = &self.project.libraries[index];
-            // The check sets the layers of a library apart, but a project's file has to mount each.
-            if library.src().is_some() || library.name.ends_with("-'") {
-                mounts.insert(library.name.replace(JOINER, "."), paths[index].clone());
+        let libraries = &self.project.libraries;
+        for &index in &libraries[by].deps {
+            if libraries[index].src().is_some() {
+                mounts.insert(libraries[index].name.replace(JOINER, "."), paths[index].clone());
+            }
+        }
+        if libraries[by].src().is_none() {
+            for (library, path) in libraries.iter().zip(paths) {
+                if is_set_apart(&library.name) && library.name != ABOVE_ALL {
+                    mounts.insert(library.name.clone(), path.clone());
+                }
             }
         }
         for mount in self.project.mounts.iter().filter(|mount| mount.by == by) {

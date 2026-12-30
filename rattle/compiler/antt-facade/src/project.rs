@@ -396,6 +396,7 @@ impl Project {
             }
         }
 
+        let is_printed = self.emit.is_some();
         let mut layered = Vec::from_iter(self.libraries.iter().map(|_| None));
         threads::for_each(self.libraries.iter_mut().zip(&mut layered), threads, |(library, layered)| {
             let is_private = !self.exports.contains(&library.name);
@@ -411,7 +412,9 @@ impl Project {
             {
                 *layered = Some(library.beside(layers_of(&library.name), layers));
                 library.divide(rest);
-            } else if let Some(pieces) = Pieces::by_level(&library.name, module, is_private, threads) {
+            } else if let Some(pieces) =
+                Pieces::by_level(&library.name, module, is_private && !is_printed, is_printed, threads)
+            {
                 library.divide(pieces);
             }
         });
@@ -450,7 +453,7 @@ impl Project {
                 let mut module = rejoin(layers, *emptied);
                 self.exports.remove(&layers_of(&library.name));
                 self.homes.remove(&library.name);
-                match Pieces::by_level(&library.name, &mut module, false, threads) {
+                match Pieces::by_level(&library.name, &mut module, false, false, threads) {
                     Some(pieces) => library.replace(Source::Pieces(pieces)),
                     None => library.replace(Source::Module(module)),
                 }

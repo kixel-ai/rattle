@@ -59,6 +59,11 @@ fn main() {
     let padded = fmt::from_fn(|f| f.pad("pad"));
     println!("{shown} {shown:?} [{padded:>5}] [{padded:<5?}] [{padded:.1}]");
     println!("{shown:#?} {}", padded.to_string());
+    let owned = String::from("own");
+    let first = fmt::from_fn(move |f| f.pad(&owned));
+    let second = first.clone();
+    drop(first);
+    println!("{second}");
 
     println!("{:?} {:?}", format_args!("plain").as_str(), format_args!("{number}").as_str());
     println!("{:?} {:?}", literal(format_args!("{{}}")), literal(format_args!("n{number}")));

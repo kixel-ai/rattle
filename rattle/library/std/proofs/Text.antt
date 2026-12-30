@@ -21,7 +21,8 @@ from Rattle.core.specs.Text.Str use is_utf8, repeated
 from Rattle.core.specs.Text.Utf8 use IsLast, Takes, encode, last_bits
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.std.specs.Borrow use contents
-from Rattle.std.specs.Fmt use Fits, Formatter, Text, Writes, WritesSome, hole_text, is_ok, is_stated
+from Rattle.std.specs.Fmt use
+    AllPass, Fits, Formatter, Text, Writes, WritesSome, hole_text, is_ok, is_stated
 from RattleGenerated.Prelude use Err, Ok, Result
 from std.Bool use false, Bool, true
 use Rattle.std.crate.needs {𝓁} as needs
@@ -31,7 +32,7 @@ from native.List use
 from std.List use List, [], append-nil, append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
-from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 no_bytes : (bytes : List ℕ) → length bytes ≡ 0 → bytes ≡ []
 no_bytes [] _ = refl
 no_bytes (_ ∷ _) h = absurd (grind only h)
@@ -347,3 +348,11 @@ pub borrow-cow-impl-AddAssign-a-str-for-CowStr-a-add_assign-returns :
 borrow-cow-impl-AddAssign-a-str-for-CowStr-a-add_assign-returns it =
     let start = contents it.args.self.old in
     grind (no_bytes start, no_bytes it.args.text.now, append-nil start)
+
+-- The clone is the same function, so it passes too.
+pub fmt-functions-impl-Clone-for-FromFn-F-clone-invariant_of-result :
+    needs.fmt-functions-impl-Clone-for-FromFn-F-clone-invariant_of-result-goal
+fmt-functions-impl-Clone-for-FromFn-F-clone-invariant_of-result g it = record {
+  passes = subst (λ function. AllPass (g.F-Fn.post function))
+      (sym (g.F-Clone-exact (Unit {𝓁}) _ _ it.clone.ensures.value)) it.ranges.self-invariant.passes;
+}

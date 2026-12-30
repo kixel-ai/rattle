@@ -127,7 +127,7 @@ fn normalize(word: &str) -> String {
 }
 ```
 
-That proof says only that the program is safe. It may still panic, run forever or print anything.
+That proof says only that the program is safe. It may still panic, run forever or print anything. A handwritten impl of a formatting trait does need a `proofs/`, [to show that only its writer can make it fail](../library/std/README.md#formatting-and-text).
 
 A `.rs` file is in that dialect with no attribute, and you can't write a contract in it. Its comparisons and collections have no laws, unless it imports those of `std::lang::rust::native`. Then a handwritten `Eq` or `Ord` [states its function in `specs/`](../tests/dialect/earliest/specs/Impls.antt) and [proves its laws in `proofs/`](../tests/dialect/earliest/proofs/Impls.antt). If that needs a contract on a helper or a closure, rename the file to `.rt` and add the attribute. To add a first contract to a large `.rs` file, you can instead move just that type or function into a small `.rt` file, and the rest is then verified against it. The two dialects can call each other, and [the dialect's README](../tests/dialect/README.md) has its rules. The rest of this guide is about plain Rattle.
 

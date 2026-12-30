@@ -9,7 +9,10 @@ use crate::boxed::Box;
 use crate::fmt::{Binary, Debug, Display, Formatter, LowerExp, LowerHex, Octal, Result, UpperExp, UpperHex, Write};
 use crate::pin::PinBox;
 use crate::rc::Rc;
-use crate::sync::{Arc, MutexGuard, RwLockReadGuard, RwLockWriteGuard};
+use crate::sync::{
+    Arc, LeveledMutexGuard, LeveledRwLockReadGuard, LeveledRwLockWriteGuard, MutexGuard, RwLockReadGuard,
+    RwLockWriteGuard,
+};
 
 impl<T: Display> Display for &T {
     ghost shows = { λ it. T-Display.shows it.now };
@@ -192,3 +195,4 @@ macro_rules! shown_as_target {
 
 shown_as_target!(Arc<T>, MutexGuard<'_, T>, Rc<T>, Ref<'_, T>, RefMut<'_, T>);
 shown_as_target!(RwLockReadGuard<'_, T>, RwLockWriteGuard<'_, T>);
+shown_as_target!(LeveledMutexGuard<'_, T>, LeveledRwLockReadGuard<'_, T>, LeveledRwLockWriteGuard<'_, T>);

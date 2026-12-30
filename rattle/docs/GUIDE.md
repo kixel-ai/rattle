@@ -45,7 +45,7 @@ fn normalize(word: &str) -> String {
 }
 ```
 
-This only shows that the program is safe, so it may still panic, run forever or print the wrong answer. The two dialects can call each other, and [the dialect's README](../tests/dialect/README.md) describes how it differs from Rust. The rest of this guide is about plain Rattle.
+This only shows that the program is safe, so it may still panic, run forever or print the wrong answer. One thing does need a short proof: a handwritten `Display`, or another formatting trait, [has to show that only its writer can make it fail](../library/std/README.md#formatting-and-text). The two dialects can call each other, and [the dialect's README](../tests/dialect/README.md) describes how it differs from Rust. The rest of this guide is about plain Rattle.
 
 ## Contracts
 

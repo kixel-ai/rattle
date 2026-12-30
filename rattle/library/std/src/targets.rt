@@ -9,7 +9,10 @@ use crate::lang::rust::sync as dialect;
 use crate::object::RefDyn;
 use crate::path::{ArcPath, CowPath, RcPath, RefPath};
 use crate::rc::RcDyn;
-use crate::sync::{ArcDyn, MutexGuard, RwLockReadGuard, RwLockWriteGuard};
+use crate::sync::{
+    ArcDyn, LeveledMutexGuard, LeveledRwLockReadGuard, LeveledRwLockWriteGuard, MutexGuard, RwLockReadGuard,
+    RwLockWriteGuard,
+};
 
 core::to_targets! {
     |it| &**it;
@@ -28,6 +31,9 @@ core::to_targets! {
     ['a, 'b: 'a, T] &'a dialect::MutexGuard<'b, T> => &'a T;
     ['a, 'b: 'a, T] &'a RwLockReadGuard<'b, T> => &'a T;
     ['a, 'b: 'a, T] &'a RwLockWriteGuard<'b, T> => &'a T;
+    ['a, 'b: 'a, T] &'a LeveledMutexGuard<'b, T> => &'a T;
+    ['a, 'b: 'a, T] &'a LeveledRwLockReadGuard<'b, T> => &'a T;
+    ['a, 'b: 'a, T] &'a LeveledRwLockWriteGuard<'b, T> => &'a T;
 }
 
 core::to_targets! {
@@ -35,4 +41,6 @@ core::to_targets! {
     ['a, 'b: 'a, T] &'a mut MutexGuard<'b, T> => &'a mut T;
     ['a, 'b: 'a, T] &'a mut dialect::MutexGuard<'b, T> => &'a mut T;
     ['a, 'b: 'a, T] &'a mut RwLockWriteGuard<'b, T> => &'a mut T;
+    ['a, 'b: 'a, T] &'a mut LeveledMutexGuard<'b, T> => &'a mut T;
+    ['a, 'b: 'a, T] &'a mut LeveledRwLockWriteGuard<'b, T> => &'a mut T;
 }

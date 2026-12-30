@@ -1,6 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
+//! A function that takes an `Arguments` can pass it on to a `dyn Write`.
+
 #![dialect(Rust)]
 
 use std::fmt::{self, Arguments, Write};
@@ -9,7 +11,7 @@ struct Point(i32, i32);
 
 impl fmt::Display for Point {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        fmt::write(f, format_args!("({}, {})", self.0, self.1))
+        f.write_fmt(format_args!("({}, {})", self.0, self.1))
     }
 }
 

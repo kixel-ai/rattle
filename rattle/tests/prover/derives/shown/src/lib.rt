@@ -152,11 +152,15 @@ pub mod imitated {
         pub mod derived {
             use std::fmt::{Formatter, Result};
 
-            pub fn first<T>(_f: &mut Formatter<'_>, _name: &str, _label: &str, _value: &T) -> Result {
+            pub fn first<T>(_f: &mut Formatter<'_>, _name: &str, _label: &str, _value: &T) -> Result
+                ensures { (result ≡ Ok tt) × (_f.new ≡ _f.old) }
+            {
                 Ok(())
             }
 
-            pub fn last(so_far: Result, _f: &mut Formatter<'_>, _is_named: bool) -> Result {
+            pub fn last(so_far: Result, _f: &mut Formatter<'_>, _is_named: bool) -> Result
+                ensures { (result ≡ so_far) × (_f.new ≡ _f.old) }
+            {
                 so_far
             }
         }

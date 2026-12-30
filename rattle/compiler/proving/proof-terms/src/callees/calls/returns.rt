@@ -99,6 +99,8 @@ impl<'a> Builder<'a> {
             self.exprs.convert(claim.term, proof, true)
         } else if let Some(proof) = self.ensured_by_empty_members() {
             self.exprs.convert(claim.term, proof, true)
+        } else if let Some(proof) = self.ensured_by_twin() {
+            claim.backward(self.exprs, self.exprs.convert(claim.term, proof, true))
         } else if self.promises_something() {
             let mut clauses = Vec::new();
             for field in named(&self.written_function().summary().ensures_fields) {

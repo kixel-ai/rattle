@@ -1,0 +1,13 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Rattle.lazy.crate.given use impl-Display-for-Pair-A-B-fmt-given
+from Rattle.std.contracts use string-String-read-Hidden
+from std.Path use ◌≡◌
+
+-- The formatter still has the writer that it had.
+abbrev pub impl-Display-for-Pair-A-B-fmt
+    {𝓁} : ⦃hidden : string-String-read-Hidden {𝓁}⦄ (g : _) → impl-Display-for-Pair-A-B-fmt-given {𝓁, _} g
+impl-Display-for-Pair-A-B-fmt _ = record { loop-index = λ now. now.f.old.out.new ≡ now.args.f.old.out.new }

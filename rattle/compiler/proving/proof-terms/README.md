@@ -13,6 +13,7 @@ This crate turns a function's derivation into its goals, and a proof of the func
 | `NAME-LABEL-given` | The clauses of a statement that is proved by hand. Giving them for a labeled block is what asks for that. |
 | `NAME-LABEL-goal` | A statement that is proved by hand, in the separation logic (`resources/hands.rt`). |
 | `NAME-drop_at_exit-goal` | For a thread local's accessor, that the value's `drop` ends and doesn't panic. It has a default answer if each `drop` that it reaches is `#[total]`. |
+| `NAME-as_dyn-METHOD-goal` | For a value that becomes a `dyn`, that its type's `METHOD` keeps the contract that the `dyn` gives. It has a default answer if the `dyn` has the trait's default members and each `ensures` is `⊤` there or doesn't depend on the type (`callees/coercions.rt`). |
 | `NAME-lemma` | The function's theorem, from the answers. |
 
 A definition that doesn't depend on the function is shared. The crate gets it once, from the first proof that has it. So a static that has a name is checked once (`callees/statics/shared.rt`), and so are the laws of usual types (`certificate/rows.rt`), a type's facts (`ownership/facts/reading.rt`), own bounds (`callees/bounds/own.rt`) and calls within an allowance (`callees/bounds/allowances.rt`).

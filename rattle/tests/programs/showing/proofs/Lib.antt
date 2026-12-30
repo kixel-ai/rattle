@@ -11,18 +11,24 @@ from std.Path use ◌≡◌
 from std.List use [], append-nil, append_assoc, ◌∷◌
 from RattleStatements.Proofs.OwnCalls use own_steps
 
-pub impl-Display-for-Id-fmt_to-returns-clause-shows {𝓁} :
-    ⦃assumed : string-String-read-Hidden {𝓁}⦄ → needs.impl-Display-for-Id-fmt_to-returns-clause-shows-goal {𝓁}
-impl-Display-for-Id-fmt_to-returns-clause-shows _ it =
-    weakened (it.write!write_fmt.ensures.shows (grind)) (grind append-nil)
+pub impl-Display-for-Id-fmt_to-returns {𝓁} :
+    ⦃assumed : string-String-read-Hidden {𝓁}⦄ → needs.impl-Display-for-Id-fmt_to-returns-goal {𝓁}
+impl-Display-for-Id-fmt_to-returns _ it = record {
+      shows = weakened (it.write!write_fmt.ensures.shows (grind)) (grind append-nil);
+      passes = it.write!write_fmt.ensures.passes;
+    }
 
-pub impl-Display-for-Edge-fmt_to-returns-clause-shows {𝓁} :
-    ⦃assumed : string-String-read-Hidden {𝓁}⦄ → needs.impl-Display-for-Edge-fmt_to-returns-clause-shows-goal {𝓁}
-impl-Display-for-Edge-fmt_to-returns-clause-shows _ it =
-    weakened (it.write!write_fmt.ensures.shows (grind)) (grind (append-nil, append_assoc))
+pub impl-Display-for-Edge-fmt_to-returns {𝓁} :
+    ⦃assumed : string-String-read-Hidden {𝓁}⦄ → needs.impl-Display-for-Edge-fmt_to-returns-goal {𝓁}
+impl-Display-for-Edge-fmt_to-returns _ it = record {
+      shows = weakened (it.write!write_fmt.ensures.shows (grind)) (grind (append-nil, append_assoc));
+      passes = it.write!write_fmt.ensures.passes;
+    }
 
-pub impl-Display-for-Short-fmt-returns-clause-shows {𝓁} : needs.impl-Display-for-Short-fmt-returns-clause-shows-goal {𝓁}
-impl-Display-for-Short-fmt-returns-clause-shows it = writes_some _ it.pad.ensures.value (grind)
+pub impl-Display-for-Short-fmt-returns {𝓁} : needs.impl-Display-for-Short-fmt-returns-goal {𝓁}
+impl-Display-for-Short-fmt-returns it =
+    let shows = writes_some _ it.pad.ensures.value (grind) in
+    record { shows = shows; passes = shows.0 }
 
 pub main-write-always {𝓁} : needs.main-write-always-goal {𝓁}
 main-write-always it =

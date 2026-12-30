@@ -10,6 +10,7 @@ use crate::callees::recursion::Reached;
 use crate::futures::reads_poll;
 use crate::ownership::values::Typed;
 use crate::terms::expr::Expr;
+use types::{Head, HeadRef, Origin, OwnerRef};
 
 impl<'a> Builder<'a> {
     pub(super) fn show_call(
@@ -308,6 +309,22 @@ impl<'a> Builder<'a> {
             }
         }
         None
+    }
+
+    /// In a method of a twin's derived impl, what its one call ensured. A twin's method names its clauses as
+    /// the trait's does.
+    pub(crate) fn ensured_by_twin(&self) -> Option<Expr<'a>> {
+        let OwnerRef::Impl(owner) = self.own.declared.owner() else {
+            return None;
+        };
+        let of = owner.trait_of()?;
+        if owner.get().origin() != Origin::Derived
+            || !matches!(owner.self_ty().head_ref(), HeadRef::Plain(Head::Dyn))
+        {
+            return None;
+        }
+        let ensured = self.calls_so_far().pop()?.1;
+        self.ensured_by_same_clauses(of, self.own.clauses(), ensured)
     }
 
     pub(crate) fn may_always_panic(&self) -> bool {

@@ -5,7 +5,7 @@
 from Prim.Native.Nat use ℕ
 from Rattle.std.specs.Debug use Gives, Giving, ShowsAny, Stated, Told, stated
 pub from Rattle.std.specs.Debug use closer, first_field, just, next_field
-from Rattle.std.specs.Fmt use Debugs, Formatter, Text, Writes, is_ok
+from Rattle.std.specs.Fmt use Debugs, Formatter, Passes, Text, Writes, is_ok
 pub from Rattle.std.specs.Fmt use join
 from Rattle.std.specs.Lemmas.Debug use shows_then
 from Rattle.std.specs.Lemmas.Fmt use writes_some
@@ -78,17 +78,28 @@ if_cited : (is_cited : Bool) {text : Option Text} {result : Result (Unit {0}) Er
 if_cited true told = told.adds refl
 if_cited false _ = tt
 
+passed : {text : Option Text} {result : Result (Unit {0}) Error} {before after : Formatter (List ℕ)}
+    → Told (Ok tt) text before result after
+    → Passes (λ _. some false) before after result
+passed told _ =
+    let (kept, is_fine) = told.passes refl in
+    (kept, (refl, λ never. absurd (cc only (never, is_fine))))
+
+-- For a type of which the impl says nothing.
+pub unshown : {text : Option Text} {result : Result (Unit {0}) Error} {before after : Formatter (List ℕ)}
+    → Told (Ok tt) text before result after
+    → Debugs (Unit {0}) before after result
+unshown told = record { gives = tt; passes = passed told }
+
 pub at_variant : {A : Type 0} (derived : Derived A) (position : ℕ) (whole : A) {variant : A} {text : Option Text}
     {result : Result (Unit {0}) Error} {before after : Formatter (List ℕ)}
     → whole ≡ variant
     → Told (Ok tt) text before result after
     → derived.text variant ≡ cond (get_or derived.is_cited position false) text none
     → Debugs (Gives derived.text whole before result after) before after result
-at_variant derived position _ {result} {before} {after} is told same =
-    let (kept, is_fine) = told.passes refl in
-    record {
+at_variant derived position _ {result} {before} {after} is told same = record {
       gives =
         subst (λ it. Gives derived.text it before result after) (sym is) (
           subst (λ it. ShowsAny it before result after) (sym same) (if_cited _ told));
-      passes = λ _. (kept, (refl, λ never. absurd (cc only (never, is_fine))));
+      passes = passed told;
     }

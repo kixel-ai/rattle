@@ -8,6 +8,8 @@ program_test(
     name = "forwarding",
     srcs = ["forwarding.rt"],
     output = "forwarding.stdout",
+    # Its impl writes through a `dyn Write`, which promises nothing of the formatter's writer.
+    proved = False,
     root = "forwarding.rt",
     deps = ["//library/std"],
 )

@@ -698,12 +698,7 @@ impl<'a> Builder<'a> {
             &format!("as_dyn-{}", listed.method.seen.item().name()),
             claim,
         );
-        if let Some(ensured) = self.kept_clauses(listed, x.the("post")) {
-            let fields = [
-                ("requires", x.the("pre")),
-                ("ensures", x.function(&["returned", "post"], ensured)),
-            ];
-            let mut proof = x.function(&["pre"], x.value(&fields));
+        if let Some(mut proof) = self.kept_clauses(listed, called) {
             // The goal's own binders, and before them what it knows.
             for _ in 0..goal_binders {
                 proof = x.constantly(proof);
@@ -722,13 +717,27 @@ impl<'a> Builder<'a> {
         Ok(x.call("with_answer", &[answer, x.function(&["keeps"], follows)]))
     }
 
-    /// What the `dyn`'s method ensures, from what the hidden type's does. Only an `ensures` can differ.
-    fn kept_clauses(&self, listed: &Listed<'a>, given: Expr<'a>) -> Option<Expr<'a>> {
+    /// What the goal says once its binders are applied, if only an `ensures` can differ and each clause is
+    /// kept whatever the type.
+    fn kept_clauses(&self, listed: &Listed<'a>, called: &Called<'a>) -> Option<Expr<'a>> {
+        let (x, summary) = (self.exprs, listed.method.summary());
         let has_defaults = self.has_default_members(&listed.bound, listed.is_unconditional);
-        if !has_defaults || self.limits_method(listed) || listed.method.summary().has_requires {
+        if !has_defaults || self.limits_method(listed) || summary.has_requires {
             return None;
         }
-        self.ensured_by_same_clauses(listed.of, listed.method.summary(), given)
+
+        let given = if self.is_raised(called.function, "ensures") {
+            x.field(x.the("ensured"), "lower")
+        } else {
+            x.the("ensured")
+        };
+        let ensured = self.ensured_by_same_clauses(listed.of, summary, given)?;
+        let raised = self.at_level(listed.method, "ensures", ensured);
+        let both = x.value(&[
+            ("requires", self.at_level(called.function, "requires", x.unit())),
+            ("ensures", x.function(&["returned", "ensured"], raised)),
+        ]);
+        Some(x.function(&["assumed"], both))
     }
 
     /// Whether the `dyn` may ban something that its method could do. By default it bans nothing.

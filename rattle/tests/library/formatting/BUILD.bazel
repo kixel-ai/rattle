@@ -21,7 +21,6 @@ load("//tests:defs.bzl", "PANICKED", "errors_test", "program_test")
         "exponents": 0,
         "holes": 0,
         "impls": 0,
-        "lazy": 0,
         "options": 0,
         "panics": PANICKED,
         "printing": 0,
@@ -83,6 +82,8 @@ program_test(
     srcs = ["failed_impl.rt"],
     interpret = False,
     output = "failed_impl.stdout",
+    # Its impls fail on their own, which `Display` rules out.
+    proved = False,
     root = "failed_impl.rt",
     status = PANICKED,
     deps = ["//library/std"],

@@ -140,7 +140,9 @@ fn a_context_that_shares_is_handed_over_as_a_graph() {
         format!("P u{k} × ((x{k} : P u{k}) → let u{next} : ℕ = two u{k} u{k} in ")
     };
     let levels: String = (0..40).map(level).collect();
-    let calls: String = (0..40).map(|k| format!("(choose_search ok, λ x{k}. ")).collect();
+    let calls: String = (0..40)
+        .map(|k| format!("(choose_search ok, λ x{k}. "))
+        .collect();
     let close = ")".repeat(40);
     let text = format!(
         "two : ℕ → ℕ → ℕ\ntwo a b = a\n\nt : (u0 : ℕ) → {levels}P u40{close}\nt u = {calls}choose_search ok{close}\n"

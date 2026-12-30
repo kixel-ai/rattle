@@ -71,7 +71,10 @@ record Further : Type 1 where
         ("Around → (b : Big) × P zero", "c = choose_assumption"),
         ("Around → P (suc zero)", "= choose_assumption"),
         ("Further → P (suc zero) × ℕ", "c = choose_assumption"),
-        ("Around → P (suc zero)", "c = first_of (choose_assumption, hlevel)"),
+        (
+            "Around → P (suc zero)",
+            "c = first_of (choose_assumption, hlevel)",
+        ),
         (
             "(c : Around) → (n : ℕ) × Path ℕ n c.m",
             "c = (choose_assumption, λ _. c.m)",
@@ -85,7 +88,10 @@ record Further : Type 1 where
         "h c = choose_assumption",
     );
     assert_eq!(said, "");
-    for call in ["choose_assumption", "choose_search (first (choose_assumption) zero)"] {
+    for call in [
+        "choose_assumption",
+        "choose_search (first (choose_assumption) zero)",
+    ] {
         let proof = format!("c = (first_of ({call}, choose_search zero), λ _. c.around.m)");
         let goal = "(c : Further) → (n : ℕ) × Path ℕ n c.around.m";
         assert_eq!(told_after(before, goal, &proof).0, "", "{call}");
@@ -104,7 +110,11 @@ record Further : Type 1 where
         said.contains("here not `c.") && steps < 20_000,
         "{said} {steps}"
     );
-    let (said, _) = told_after(before, "(Around → P (suc zero)) × P zero", "= choose_assumption");
+    let (said, _) = told_after(
+        before,
+        "(Around → P (suc zero)) × P zero",
+        "= choose_assumption",
+    );
     assert!(said.contains("`P 0`"), "{said}");
     let (said, _) = told_after(before, "Holds → P zero", "h = choose_assumption");
     assert!(said.contains("here not `h.big`"), "{said}");
@@ -145,7 +155,8 @@ fn a_goal_is_not_read_back_where_nothing_is_open() {
 fn nested_pairs_cost_in_proportion() {
     let many = "abbrev Many : ℕ → Type 0\nMany zero = P zero\nMany (suc k) = P zero × Many k\n";
     let steps = |n| {
-        let (said, steps) = told_after(many, &format!("P zero → Many {n}"), "p = choose_assumption");
+        let (said, steps) =
+            told_after(many, &format!("P zero → Many {n}"), "p = choose_assumption");
         assert_eq!(said, "");
         steps
     };
@@ -232,14 +243,26 @@ fn the_fragment() {
         ("P (twice zero) → P zero", "p = choose_assumption"),
         ("P (suc zero)", "= choose_assumption p_one"),
         ("(n : ℕ) → P n → P (suc n)", "= choose_assumption p_up"),
-        ("(n : ℕ) → P n → P (suc n)", "n p = choose_assumption (p_up n p)"),
+        (
+            "(n : ℕ) → P n → P (suc n)",
+            "n p = choose_assumption (p_up n p)",
+        ),
         ("(n : ℕ) → Out n → P (suc n)", "n o = choose_assumption"),
         ("(n : ℕ) → Out n → P (suc n)", "= choose_assumption"),
-        ("(n : ℕ) → P (suc n) × P n → In n", "n r = choose_assumption"),
+        (
+            "(n : ℕ) → P (suc n) × P n → In n",
+            "n r = choose_assumption",
+        ),
         ("(n : ℕ) → Out n → P n", "n o = choose_assumption"),
         ("(n : ℕ) → Out n → Out n", "n o = choose_assumption"),
-        ("(n : ℕ) → P n → (k : ℕ) × P (first n k)", "= choose_assumption"),
-        ("ℕ → ((k : ℕ) × P k) → (k : ℕ) × P k", "n r = choose_assumption"),
+        (
+            "(n : ℕ) → P n → (k : ℕ) × P (first n k)",
+            "= choose_assumption",
+        ),
+        (
+            "ℕ → ((k : ℕ) × P k) → (k : ℕ) × P k",
+            "n r = choose_assumption",
+        ),
         ("(n : ℕ) → ℕ", "n = let m : ℕ = n in choose_assumption"),
         ("Holds → P zero", "h = choose_assumption h.big"),
         ("ℕ → ℕ → ℕ", "m n = choose_assumption"),
@@ -273,7 +296,11 @@ fn a_refusal_names_the_part() {
             "h = choose_assumption",
             "has the type `P 0`",
         ),
-        ("Holds → P zero", "h = choose_assumption", "here not `h.big`"),
+        (
+            "Holds → P zero",
+            "h = choose_assumption",
+            "here not `h.big`",
+        ),
         (
             "(n : ℕ) → P n → (k : ℕ) × P k",
             "n p = choose_assumption",

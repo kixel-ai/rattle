@@ -175,7 +175,10 @@ fn a_bundle_that_unfolds_in_four_tactics() {
             "Path D (app row x (pick x y)) x",
             &["rw app_pick", "simp app_pick", "choose_search app_pick"],
         ),
-        ("Late D (dop x y) row", &["choose_search late", "choose_search later"]),
+        (
+            "Late D (dop x y) row",
+            &["choose_search late", "choose_search later"],
+        ),
         ("With {0} g (dop x y) D·lit (g x)", &["choose_search with"]),
         ("At row (pick x y)", &["choose_search at"]),
     ] {

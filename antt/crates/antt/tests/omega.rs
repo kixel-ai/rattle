@@ -3511,7 +3511,10 @@ Needs f n (suc k) s = (at s + 16 ≤ room n s) × Needs f n k (record {{ p = s.p
 it : (f : ℕ → ℕ → ℕ) (n a b : ℕ) → a + b + 23 ≤ n → Needs f n 30 (record {{ p = a + b; x = a; y = b }})\nit f n a b h = {proof}\n"
         )
     };
-    for (tag, proof) in [("run", "omega arith"), ("run-searched", "choose_search arith")] {
+    for (tag, proof) in [
+        ("run", "omega arith"),
+        ("run-searched", "choose_search arith"),
+    ] {
         let steps = steps_of_it(tag, &text(proof));
         assert!(steps < 60_000, "{proof}: {steps} steps");
     }

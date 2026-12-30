@@ -1323,7 +1323,8 @@ impl El<'_, '_> {
         let turned = |it: Stands| it.follows.any(Follows::A_READING);
         // (An item's number is longer in one run than in another, and what a declaration holds is written to the cache. So each number written counts
         // the same, by its last byte: `Bytes for u64`.)
-        self.m.holds_beside(2 * bytes.iter().filter(|&&it| it < 0x80).count());
+        self.m
+            .holds_beside(2 * bytes.iter().filter(|&&it| it < 0x80).count());
         let key: TaskKey = (bytes.into(), turned(stands));
         let again = |it: &call::Term| {
             it.unchecked && !stands.unread || stands.seeks && !it.rests.is_empty()

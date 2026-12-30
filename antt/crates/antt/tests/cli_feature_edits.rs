@@ -2227,7 +2227,9 @@ const UNDER: &[(Case, Under)] = &[
                 ),
                 (
                     "R",
-                    &["use t.M\nfrom t.M use ℕ, zero\n\npub u : ℕ\nu = M.zero\n\npub k : ℕ → ℕ\nk Naught = zero\n"],
+                    &[
+                        "use t.M\nfrom t.M use ℕ, zero\n\npub u : ℕ\nu = M.zero\n\npub k : ℕ → ℕ\nk Naught = zero\n",
+                    ],
                 ),
             ],
             edit: (

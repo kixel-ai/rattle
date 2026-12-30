@@ -101,31 +101,31 @@ mod _ {κ} {K V : Type 0} {hash : K → ℕ → Type κ} where
   pub not_moved : (raw : Raw K V) → Rehashes hash raw raw
   not_moved _ = record { moves = Permᴰ.refl _; hashes = λ it. it }
 
-mod _ {K V : Type 0} {eq : K → K → Bool} {hash : K → ℕ → Type 0} where
-  pub starts_valid : (raw : Raw K V) → IsEmpty raw → IsFunction hash → IsValid eq hash raw
+mod _ {K V S : Type 0} {eq : K → K → Bool} {hash : S → K → ℕ → Type 0} {hasher : S} where
+  pub starts_valid : (raw : Raw K V) → IsEmpty raw → IsFunction hash → IsValid eq hash hasher raw
   starts_valid raw empty fixed = record {
     is_map = empty_is_map (entries raw) (empty.0, ap length empty.0) fixed;
     is_hashed = when_empty raw empty;
   }
 
-  mod _ (laws : IsEquivalence eq) {old new : Raw K V} (valid : IsValid eq hash old) where
+  mod _ (laws : IsEquivalence eq) {old new : Raw K V} (valid : IsValid eq hash hasher old) where
     pub with_no_more :
-        HasNoMore (entries old) (entries new) → KeepsHashes old new → IsValid eq hash new
+        HasNoMore (entries old) (entries new) → KeepsHashes old new → IsValid eq hash hasher new
     with_no_more fewer keeps = record {
       is_map = still_a_map laws valid.is_map fewer;
       is_hashed = still_hashed keeps valid.is_hashed;
     }
 
-    pub with_its_keys : KeepsKeys old new → IsValid eq hash new
+    pub with_its_keys : KeepsKeys old new → IsValid eq hash hasher new
     with_its_keys it = with_no_more (with_same_keys (entries old) (entries new) it.keys) it.hashes
 
-    pub rehashed : Rehashes hash old new → IsValid eq hash new
+    pub rehashed : Rehashes (hash hasher) old new → IsValid eq hash hasher new
     rehashed it = record {
       is_map = (moved laws valid.is_map it.moves).is_map;
       is_hashed = it.hashes valid.is_hashed;
     }
 
-    pub after_taking : {slot : ℕ} {entry : K × V} → Takes slot entry old new → IsValid eq hash new
+    pub after_taking : {slot : ℕ} {entry : K × V} → Takes slot entry old new → IsValid eq hash hasher new
     after_taking it = record {
       is_map = record {
         is_function = valid.is_map.is_function;

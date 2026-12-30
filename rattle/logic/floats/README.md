@@ -15,7 +15,7 @@ Floating-point values as rationals and Dedekind reals, rounding error bounds, ce
 
 ## Float formats
 
-The tracking, code, report, and proof modules expose a `For fmt` namespace. Use `binary32` for `f32` kernels and `binary64` for `f64` kernels. The original top-level names remain binary64 aliases, so existing proofs keep their imports and statements. For example, a binary32 literal can be built with `RattleFloats.Code.For binary32.lit`, executed with `RattleFloats.Tracking.For binary32.run`, and checked with `RattleFloats.Proofs.Tracking.For binary32.accurate`. For binary32, `accepts` refuses a step whose tracked size may exceed `2^104` (`2^1000` for binary64), which leaves room for the sums inside `TwoSum`. The lemmas on single operations, such as `ErrorFree.For.add_good`, go up to `2^124` (`2^1020`).
+The tracking, code, report, and proof modules expose a `For fmt` namespace. Use `binary32` for `f32` kernels and `binary64` for `f64` kernels. The original top-level names remain binary64 aliases, so existing proofs keep their imports and statements. For example, a binary32 literal can be built with `RattleFloats.Code.For.lit binary32`, executed with `RattleFloats.Tracking.For.run binary32`, and checked with `RattleFloats.Proofs.Tracking.For.accurate binary32`. For binary32, `accepts` refuses a step whose tracked size may exceed `2^104` (`2^1000` for binary64), which leaves room for the sums inside `TwoSum`. The lemmas on single operations, such as `ErrorFree.For.add_good`, go up to `2^124` (`2^1020`).
 
 `logic/floats/tests` checks binary32 programs (error-free sums and products, Horner schemes, the underflow and overflow edges) and the binary64 names. `tests/programs/f32_tracking` proves a Rattle function's error bound this way.
 

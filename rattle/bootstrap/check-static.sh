@@ -22,7 +22,8 @@ case "$target" in
     link_flags=(-Wl,--build-id=sha1 -lpthread -lm -ldl)
     ;;
 esac
-${CC:-cc} "${link_flags[@]}" image/static/fixture/main.c "$work/libantt.a" -o "$work/program"
+# A linker using --as-needed must see the archive's references before its libraries.
+${CC:-cc} image/static/fixture/main.c "$work/libantt.a" "${link_flags[@]}" -o "$work/program"
 cache="$work/cache"
 mkdir -p "$cache"
 "$work/program" "$cache" | tee "$work/output"

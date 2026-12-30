@@ -84,7 +84,7 @@
               p.binutils
               p.zlib # Bazel's bundled JVM
               p.util-linux
-              p.python3
+              p.python313 # Unicode 15.1.0, as antt/tools/invisible-characters/invisible_characters.py requires
               p.git
               p.pkg-config
               p.time # /usr/bin/time in measure.sh

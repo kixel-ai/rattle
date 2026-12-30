@@ -17,4 +17,4 @@ stack_test(name = "stack_test", program = ":app", recursion = "recursion.txt", s
 
 It trusts the list's bounds, and doesn't notice a new call among one line's functions. It counts a deferred closure as called by `defer`, so it assumes that the closure starts within 4 KiB of the caller of `defer`, or of a thread's start. It assumes that foreign code fits in the reserve and calls no export by name, and it refuses `with_witness`. It has no spec, so nothing proves its answers.
 
-`compiler/cli/tests/recursion` checks the compiler and the formatter with it.
+`compiler/cli/tests/recursion` checks both compiler CLIs, the formatter, the tracer and this tool itself.

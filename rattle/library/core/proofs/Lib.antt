@@ -1,10 +1,12 @@
 -- Copyright 2026 Anthropic PBC
+-- Modified by the Open Rattle contributors, 2026.
 -- SPDX-License-Identifier: Apache-2.0
 
 mod proofs {𝓁} where
 from RattleStatements.ThisTarget use usize_bits_cases
 from Rattle.core.crate.proofs.Numbers.Integers.NonZero.Methods {𝓁} use
     some_power, some_signed_power, some_times
+from Rattle.core.crate.proofs.Numbers.Integers.Ones use isolate_high, isolate_low
 from Rattle.core.crate.proofs.Numbers.Operators.Arithmetic use word_width
 from Rattle.core.specs.Lemmas.Numbers.Integers.Digits use more
 from Rattle.core.specs.Lemmas.Numbers.Integers.Signed use signed
@@ -1063,7 +1065,7 @@ pub from Rattle.core.crate.proofs.Unsafe.Memory.Mem {𝓁} use
     mem-align_of-by_hand, mem-drop, mem-forget-by_hand, mem-forget_linear-by_hand,
     mem-replace-by_hand, mem-size_of-by_hand
 pub from Rattle.core.crate.proofs.Unsafe.Memory.Casts {𝓁} use
-    ptr-casts-from_ref-by_hand, ptr-casts-moved_to-by_hand, ptr-casts-impl-const-T-cast_mut-by_hand,
+    ptr-casts-from_ref-by_hand, ptr-casts-impl-const-T-cast_mut-by_hand,
     ptr-casts-impl-mut-T-cast_const-by_hand, ptr-casts-from_mut-by_hand,
     ptr-functions-as_non_null-by_hand
 pub from Rattle.core.crate.proofs.Unsafe.Memory.Swapping {𝓁} use
@@ -1244,6 +1246,9 @@ pub from Rattle.core.crate.proofs.Sequences.Slice.Parts {𝓁} use
     slice-impl-MutSlice-a-T-as_mut_ptr-by_hand, slice-impl-MutSlice-a-T-as_mut_ptr-rows-by_hand,
     slice-impl-RefSlice-a-T-as_ptr-by_hand, slice-impl-RefSlice-a-T-as_ptr-rows-by_hand,
     slice-impl-RefSlice-a-T-3-len-rows-by_hand
+pub from Rattle.core.crate.proofs.Sequences.Slice.Places {𝓁} use
+    slice-places-impl-RefSlice-a-T-as_ptr_range-by_hand,
+    slice-places-impl-MutSlice-a-T-as_mut_ptr_range-by_hand
 pub from Rattle.core.crate.proofs.Sequences.Slice.Views {𝓁} use
     slice-views-are_bytes-by_hand, slice-views-array_of_one-by_hand, slice-views-empty_mut-by_hand,
     slice-views-from_ref-by_hand, slice-views-to_mut_array-by_hand
@@ -1346,8 +1351,7 @@ pub from Rattle.core.crate.proofs.Values.Option {𝓁} use
     option-Option-impl-Drop-drop, option-impl-Option-T-2-unwrap_or, option-impl-Option-T-3-ok_or,
     option-impl-Option-T-is_none, option-impl-Option-T-is_some, option-impl-Option-T-take
 pub from Rattle.core.crate.proofs.Values.Result {𝓁} use
-    result-Result-impl-Drop-drop, result-impl-Result-T-E-is_err, result-impl-Result-T-E-is_ok,
-    result-impl-Result-T-E-ok, result-impl-Result-T-E-unwrap_or
+    result-Result-impl-Drop-drop, result-impl-Result-T-E-is_err, result-impl-Result-T-E-is_ok
 pub from Rattle.core.crate.proofs.Numbers.Simd.Casts {𝓁} use
     simd-casts-bits_to_floats-by_hand, simd-casts-floats_to_bits-by_hand,
     simd-casts-words_to_reals-by_hand, simd-casts-reals_to_words-by_hand
@@ -1581,6 +1585,7 @@ pub from Rattle.core.crate.proofs.Numbers.Integers.Word {𝓁} use
     num-unsigned-mixed-impl-usize-checked_signed_diff-returns
 
 pub ruleset num-unsigned-default_tactic = (more, word_width, usize_bits_cases)
+pub ruleset num-unsigned-ones-default_tactic = (num-unsigned-default_tactic, isolate_low, isolate_high)
 pub ruleset num-signed-default_tactic = (signed, word_width, usize_bits_cases)
 pub ruleset num-wrappers-default_tactic = (default_tactic, usize_bits_cases)
 pub ruleset num-nonzero-unsigned-default_tactic = (default_tactic, some_power, usize_bits_cases)

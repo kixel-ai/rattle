@@ -1,4 +1,68 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
+-- Specialize the public contracts without opening the method bodies.
+from RattleGenerated.Prelude use ThisTarget
+mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ◌*◌
+use Rattle.core.contracts {𝓁} as core
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use passing_in
+from Rattle.core.specs.Lemmas.Steps.Wrappers {𝓁} use starred_fact
+from Rattle.core.specs.Lemmas.Tokens {𝓁} use with_bound
+from Rattle.core.specs.Sequences.Slice use PointerRange
+from RattleAssertions.Assertion {𝓁} use Resources, ◌⊢◌
+from RattleAssertions.Quantifiers use truth
+from RattleLanguage.Layout.Scalars use int_layout
+from RattleLanguage.Syntax use u32
+from RattleLanguage.Value use Value, ptr, to_values
+from RattleOwnership.Meaning {𝓁} use mean
+from RattleOwnership.Model use Model
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Source {𝓁} use unit_source, unsigned_source
+from RattleOwnership.Values use
+    int_type, pointer_of, slice_length, slice_start, type_size, unit_type, values_in
+from RattleSep.Places.Typing use layout_is
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Proofs.SepAssertion {𝓁} use ◌⨾◌
+from RattleSpecs.Proofs.SepQuantifiers use for_each, give
+from RattleStatements.Goal {𝓁} use Budget
+from RattleTriples.Locations use offset_by
+from std.List use [], ◌∷◌
+from std.Path use ap, refl, ◌≡◌
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (items : Model) (slice range : Value) where
+  pub words :
+      let f = core.slice-places-impl-RefSlice-a-T-as_ptr_range-contract in
+      let c = with_bound B f (record { lifetime-a = []; T = unsigned_source u32 }) in
+      let p = pointer_of (slice_start slice) in
+      mean (c.post (passing_in [] [ items ] [ slice ]) range)
+      ⊢ truth (values_in range ≡ to_values [ ptr p, ptr (offset_by p (slice_length slice * 4)) ])
+  words =
+      let size : type_size (int_type u32) ≡ 4 =
+          λ i. (layout_is (int_type u32) (int_layout S.declarations.target u32) refl i).size in
+      starred_fact range _ _ (PointerRange (unsigned_source u32).name slice)
+      ⨾ for_each λ h. give (rw size at h)
+
+  pub units :
+      let f = core.slice-places-impl-MutSlice-a-T-as_mut_ptr_range-contract in
+      let c = with_bound B f (record { lifetime-a = []; T = unit_source }) in
+      let p = pointer_of (slice_start slice) in
+      mean (c.post (passing_in [] [ items ] [ slice ]) range)
+      ⊢ truth (values_in range ≡ to_values [ ptr p, ptr p ])
+  units =
+      let size : type_size unit_type ≡ 0 = λ i. (layout_is unit_type _ refl i).size in
+      let p = pointer_of (slice_start slice) in
+      let same : offset_by p (slice_length slice * type_size unit_type) ≡ p =
+          ap (λ a. record p { address = a }) (rw size (omega only)) in
+      starred_fact range _ _ (PointerRange unit_source.name slice)
+      ⨾ for_each λ h. give (rw same at h)
+
+  -- The address, including its provenance, is that of the borrowed storage.
+  pub uninitialized :
+      let f = core.mem-maybe_uninit-impl-MaybeUninit-T-as_mut_ptr-contract in
+      let c = with_bound B f (record { T = unsigned_source u32 }) in
+      mean (c.post (passing_in [] [ items ] [ slice ]) range)
+      ⊢ truth (pointer_of slice ≡ pointer_of range)
+  uninitialized = starred_fact range _ _ (λ v. pointer_of slice ≡ pointer_of v)

@@ -13,7 +13,7 @@ faulted: Overflow
   thread 0, in factorial at [4]: an assignment
 ```
 
-`rattle interpret` does the same for a crate's `main`, and takes a `--seed`.
+`rattle interpret` does the same for a crate's `main`, and takes a `--seed` (default 0). Pass `--unreliable` to simulate IO and system call failures. To replay a run in Bazel, set `seed` and `unreliable = True` on [`interpreter_test`](../../tests/defs.bzl).
 
 A position such as `[2, 4]` means the fourth statement inside the function's second, in whichever branch was taken.
 
@@ -31,7 +31,7 @@ Each run is meant to be one that the machine allows, cut off by `Options::limits
 
 - A run on a target other than x86-64.
 - A run with any argument or environment variable.
-- A short or interrupted read or write, an interrupted sleep, or a refused map, remap or spawn, unless `Options::is_unreliable` is set.
+- A short or interrupted read or write, an interrupted sleep, or a refused map, remap or spawn, unless `Options::is_unreliable` is set by the caller or by `--unreliable`.
 - Any other failure of a read or a write on a standard stream.
 - Running out of stack before `max_interpreted_call_depth`, or of room for tables while a function's terms need fewer than `max_held_types` parts of witnesses.
 - A block of more than `max_interpreted_block_bytes`. Mapping one is refused, storage for one overflows the stack, and such a static ends the run as `NoRoomForStatic`.

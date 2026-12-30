@@ -22,7 +22,7 @@ Decided 2026-12-28 (maintainer, `/quest-import`): ✅ plan narrowed Tier A (`+=`
   - Update [`rattle/docs/GUIDE.md`](/rattle/docs/GUIDE.md#L275-L284) and [`rattle/docs/REFERENCE.md`](/rattle/docs/REFERENCE.md) for the newly supported packed-field operations.
 - **Verification:**
   - Per `AGENTS.md`: rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux` and documenting any bootstrap migration in [`rattle/bootstrap/README.md`](/rattle/bootstrap/README.md) if `library/core` uses new frontend features).
-  - Run `reference-check`, `rattle-library-proofs` (`library/core..std`), and `rattle-compiler-proofs` (`//compiler:proved`, `//compiler:verdicts`) on `x86_64-linux` with zero new axioms.
+  - Run `reference-check` and `rattle-proofs` (`library/core..std`, `//compiler:proved`, `//compiler:verdicts`) on `x86_64-linux` with zero new axioms.
 
 ## Required
 
@@ -30,7 +30,7 @@ Decided 2026-12-28 (maintainer, `/quest-import`): ✅ plan narrowed Tier A (`+=`
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/43
+- [#43](https://github.com/kixel-ai/rattle/issues/43)
 
 ## Hosts
 

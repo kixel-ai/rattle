@@ -1,0 +1,19 @@
+# Each level spends a quarter of its credit, or halves the slice.
+220 core::slice::sort::stable::stable_sort
+156 core::slice::sort::unstable::quicksort
+
+# It samples an eighth of a range.
+22 core::slice::sort::pivot::choose_pivot
+
+# A B-tree has at most 10 levels.
+10 alloc::vec::impl-Drop-for-Vec-T-A::drop alloc::vec::impl-Vec-T-A-2::truncate std::collections::btree_map::node::impl-Drop-for-Node-K-V::drop
+10 std::collections::btree_map::editing::impl-Node-K-V-2::insert_at
+10 std::collections::btree_map::editing::impl-Node-K-V::remove_at
+10 std::collections::btree_map::node::impl-Node-K-V-2::pop_last
+10 std::collections::btree_map::node::impl-Node-K-V-3::clear
+
+# A thread ends by calling destructors through pointers. Each entry has a pointer too, which only the spawn gets.
+1 (pointer) os::thread_local::destroy_all std::thread::run
+
+# A hand-written drop is a loop. It runs again on each node that it has emptied.
+2 alloc::vec::impl-Drop-for-Vec-T-A::drop alloc::vec::impl-Vec-T-A-2::truncate interpreter::language::value::impl-Drop-for-Value::drop

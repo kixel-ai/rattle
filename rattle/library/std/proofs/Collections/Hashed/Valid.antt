@@ -91,7 +91,7 @@ pub collections-hash_map-lawful-impl-LawfulMap-K-V-S-try_make_room-returns-claus
     needs.collections-hash_map-lawful-impl-LawfulMap-K-V-S-try_make_room-returns-clause-is_new-goal
 collections-hash_map-lawful-impl-LawfulMap-K-V-S-try_make_room-returns-clause-is_new g it =
     rw it.end-self (by_fields g.S-BuildHasher.starts g.K-Hash.hash it.fields_of-self.is it.requires.0,
-      λ fixed. grind (it.requires.1 fixed,
+      λ fixed. choose_grind (it.requires.1 fixed,
         (moved g.K-Eq.laws (it.invariant_of-self.is_valid fixed).is_map
             it.try_reserve.ensures.keeps.moves).lookups
           it.args.key.now))

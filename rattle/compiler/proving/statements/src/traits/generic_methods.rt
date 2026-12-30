@@ -115,8 +115,13 @@ pub(crate) fn check_generic_method<'a>(
             .any(|it| it.item().name() == method.item().name()),
         _ => is_markable(method),
     };
+    let has_limit = crate::clauses::limit_of(written.syntax).is_some();
+    let inherited = crate::callable::has_traits_spec(written.summaries, method)?
+        && matches!(method.owner(), OwnerRef::Impl(_));
     if method.get().has_body()
-        && (summary.never_panics && !may_be_marked || summary.has_guarantees)
+        && (summary.never_panics && !may_be_marked
+            || summary.has_guarantees && !inherited && !(may_be_marked && has_limit)
+            || has_limit && !crate::clauses::plain_clauses(written.syntax, "total_if").is_empty())
     {
         return Err(Error::TotalGenericMethod);
     }
@@ -124,7 +129,7 @@ pub(crate) fn check_generic_method<'a>(
     let OwnerRef::Trait(owner, _) = method.owner() else {
         return Ok(());
     };
-    if summary.has_starred || summary.has_guarantees {
+    if summary.has_starred || summary.has_guarantees && !has_limit {
         return Err(Error::Unsupported(Feature::GenericMethod));
     }
 

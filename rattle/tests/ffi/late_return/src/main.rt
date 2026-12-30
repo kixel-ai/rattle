@@ -1,7 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A call that is suspended as its thread ends keeps its thread locals until it returns.
+//! A call that is suspended as its thread ends keeps its thread locals' memory until it returns. On a thread that
+//! C started, it keeps their values too.
 
 use std::thread;
 
@@ -39,6 +40,13 @@ extern "C" fn keep_plain() -> u64 {
     PLAIN.replace(0)
 }
 
+/// The thread's locals have been dropped by the time that this first uses one.
+extern "C" fn use_late() -> u64 {
+    suspend();
+    PLAIN.replace(7);
+    PLAIN.replace(0)
+}
+
 /// Returns what was dropped while it was suspended.
 extern "C" fn keep_reported() -> u64 {
     REPORTED.replace(Some(Reported(5)));
@@ -47,7 +55,7 @@ extern "C" fn keep_reported() -> u64 {
 }
 
 fn main() -> u8 {
-    thread::spawn(|| start_here(keep_plain)).join();
+    thread::spawn(|| start_here(use_late)).join();
     if wait_for_result() != 7 {
         return 1;
     }

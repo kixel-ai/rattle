@@ -150,6 +150,14 @@ impl<'w, 'a> Function<'w, 'a> {
     /// A member, or whatever else the trait decides.
     fn guarantee_of_trait(&mut self, keyword: &str) -> Result<Option<Term>, Error> {
         Ok(Some(match &self.role.clone() {
+            Role::TraitMethod(..) if limit_of(self.written.syntax).is_some() => {
+                let claim = no_guarantee(self.header, keyword);
+                if guarantees_see_ghosts(self.written.summaries, self.header)? {
+                    Term::lambda("_", claim)
+                } else {
+                    claim
+                }
+            }
             Role::TraitMethod(_, witness)
                 if crate::is_counted(self.written.summaries, self.header) => {
                 let head = if keyword == "total_if" {
@@ -238,7 +246,7 @@ impl<'w, 'a> Function<'w, 'a> {
     {
         let (written, summary) = (self.written, self.summary);
         if limit_of(written.syntax).is_some() {
-            return Ok(Some(self.narrowed_limit()?));
+            return Ok(Some(self.narrowed_limit(None)?));
         }
         if summary.has_limit && spec_beside(written.syntax).is_some() {
             return Ok(Some(self.part_of_spec("allows")?));
@@ -256,6 +264,9 @@ impl<'w, 'a> Function<'w, 'a> {
             binders.len(),
         )?
         .ok_or(Error::MisplacedSpec)?;
+        if written.closure.is_some_and(|it| it.limit().is_some()) {
+            return Ok(Some(self.narrowed_limit(Some(limit))?));
+        }
         Ok(Some(values.lambdas(limit)))
     }
 
@@ -302,10 +313,13 @@ impl<'w, 'a> Function<'w, 'a> {
     fn limits_panics_apart(&self) -> bool {
         let written = self.written.syntax;
         limit_of(written).is_some() && !plain_clauses(written, "panics_only_if").is_empty()
+            || self.written.closure.is_some_and(|it| {
+                it.limit().is_some() && it.has_clause("panics_only_if")
+            })
     }
 
     /// It does only what its written limit allows, and so does its `panics_only_if` or its crate's mark.
-    fn narrowed_limit(&mut self) -> Result<Term, Error> {
+    fn narrowed_limit(&mut self, closure: Option<Term>) -> Result<Term, Error> {
         let binders = self.terms.bind(Selection::Plain, 0)?;
         let (first, _) = self.ghosts_of_guarantees(binders.len())?;
         let this_call = binders.len().saturating_add(first.len());
@@ -323,7 +337,10 @@ impl<'w, 'a> Function<'w, 'a> {
         } else {
             logic("any_effects")
         };
-        let own = self.at_own_variables("allows-as-written", &binders, &values);
+        let own = match closure {
+            Some(limit) => limit,
+            None => self.at_own_variables("allows-as-written", &binders, &values),
+        };
         Ok(values.lambdas(logic("in_both").apply(own).apply(others)))
     }
 

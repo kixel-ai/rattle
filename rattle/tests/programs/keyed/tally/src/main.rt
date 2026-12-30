@@ -1,0 +1,99 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Two threads count under a lock. The proof is in safe Rattle: the lock's sum is that of the threads' shares.
+
+use std::algebra::{AuthAdd, Element};
+use std::cell::HasKey;
+use std::sync::{KeyedMutex, Leveled};
+use std::thread;
+
+/// The count, with the sum of what two shares have added.
+#[derive(Drop)]
+struct Tally {
+    count: u8,
+    total: Element<AuthAdd>,
+    ghost adds_up: { total ≡ specs.auth_add.total total.name (specs.auth_add.total_sum total) 2 },
+    ghost counts: { count ≡ specs.auth_add.total_sum total % 256 },
+}
+
+impl HasKey for Tally {
+    ghost Key = { ℕ };
+    ghost key = { λ tally. tally.total.name };
+}
+
+type Share = Element<AuthAdd>;
+
+fn add_one(tally: &KeyedMutex<Tally, Leveled>, share: &mut Share)
+    requires { specs.IsShareOf tally.now.first share.old × (specs.auth_add.share_count share.old ≡ 1) }
+    ensures { share.new ≡ specs.auth_add.share share.old.name (specs.auth_add.share_sum share.old + 1) 1 }
+    total_if { specs.MayLock tally.now.level this-call.lock_limit }
+    panics_only_if { ⊥ }
+{
+    let mut guard = tally.lock();
+    guard.with(|tally|
+        requires { specs.IsShareOf tally.old share.old × (specs.auth_add.share_count share.old ≡ 1) }
+        ensures share { share.new ≡ specs.auth_add.share share.old.name (specs.auth_add.share_sum share.old + 1) 1 }
+        ensures key { tally.new.total.name ≡ tally.old.total.name }
+    {
+        tally.total.inc(share);
+        tally.count = tally.count.wrapping_add(1);
+    });
+    guard.unlock();
+}
+
+fn add_fifty(tally: &KeyedMutex<Tally, Leveled>, share: Share) -> Share
+    requires { share ≡ specs.auth_add.share tally.now.first.total.name 0 1 }
+    ensures { result ≡ specs.auth_add.share share.name 50 1 }
+    total_if { specs.MayLock tally.now.level this-call.lock_limit }
+    panics_only_if { ⊥ }
+{
+    let mut share = share;
+    let mut done = 0;
+    while done < 50 {
+        add_one(tally, &mut share);
+        done += 1;
+    }
+    share
+}
+
+fn count_on_two_threads() -> u8
+    ensures { result ≡ 100 }
+    total_if { 2 < this-call.lock_limit }
+    panics_only_if { ⊥ }
+{
+    let mut total = Element::total();
+    let left = total.add_fragment();
+    let right = total.add_fragment();
+    let tally = KeyedMutex::with_level(Tally { count: 0, total });
+
+    let (mut left, right) = thread::join(
+        ||
+            requires { left ≡ specs.auth_add.share tally.now.first.total.name 0 1 }
+            ensures { result ≡ specs.auth_add.share left.name 50 1 }
+            total_if { specs.MayLock tally.now.level this-call.lock_limit }
+        {
+            add_fifty(&tally, left)
+        },
+        ||
+            requires { right ≡ specs.auth_add.share tally.now.first.total.name 0 1 }
+            ensures { result ≡ specs.auth_add.share right.name 50 1 }
+            total_if { specs.MayLock tally.now.level this-call.lock_limit }
+        {
+            add_fifty(&tally, right)
+        },
+    );
+
+    // Both shares are all there are, so the sum is theirs.
+    left.merge(right);
+    let Tally { count, mut total } = tally.into_inner();
+    total.agree_le(&mut left);
+    count
+}
+
+#[total]
+fn main() -> u8
+    ensures { result ≡ 100 }
+{
+    count_on_two_threads()
+}

@@ -1267,8 +1267,7 @@ fn a_refused_declaration_does_not_hide_the_admitted_one_of_its_name() {
 #[test]
 fn a_tactic_that_is_not_lent_is_reached_by_its_path_or_a_leaf() {
     use crate::session::entry::{GuestBrings, GuestUse};
-    const TEXT: &str =
-        "(A : Type 0) (x : A) → Path A x x\nλ B x. choose_search\nλ C x. Prim.choose_search\nλ D x. cc\n";
+    const TEXT: &str = "(A : Type 0) (x : A) → Path A x x\nλ B x. choose_search\nλ C x. Prim.choose_search\nλ D x. cc\n";
     let line = |n: usize| {
         let line = TEXT.lines().nth(n).expect("a line");
         let from = TEXT.find(line).expect("its place");
@@ -6409,7 +6408,8 @@ fn a_patterns_variable_of_an_authors_that_a_reader_would_match_is_respelled() {
     let mut scope = lent("lib.T", None, &["a", "s"]);
     scope.locals = vec![(nm("t"), t), (nm("u"), u)];
     a_function_over(&mut c, text, &scope, &[(t, tt), (u, tu)], tu);
-    let print = c.printed();
+    // (antt refuses `f` as it was built, for its author's `b`)
+    let print = c.h.entry.printed().text;
     assert!(
         print.ends_with("f t u = elim t [ T'.a ↦ u | T'.s b' ↦ b' ]\n"),
         "{print}"
@@ -7075,7 +7075,7 @@ fn one_that_is_read_otherwise_and_one_that_cites_it() -> Citing {
     const TU: &str = "pub data T : Type 0 where\n  t0 : T\n\npub data U : Type 0 where\n  u0 : U\n";
     let mut c = Citing::of(&[("lib.TU", TU)]);
     let (t, u) = (c.item("lib.TU", "T"), c.item("lib.TU", "U"));
-    let search = c.h.entry.prelude().named("search")[0].global;
+    let search = c.h.entry.prelude().named("choose_search")[0].global;
     let ty = move |g: &mut Group<'static>| {
         let [d0, d1, d2, cod] = [t, t, u, t].map(|ty| g.global(ty, AT));
         let ty = arrow(g, d2, cod);
@@ -9784,7 +9784,7 @@ const HOLD: &str = "pub data H : Type 1 where\n  hold : (X : Type 0) → X → H
 impl Citing {
     /// `name : H`, `name = search (hold, nil)`, where `nil` is any of `nils` ([`HOLD`] is `lib.H`).
     fn searches(&mut self, name: &str, nils: Vec<GlobalId>) {
-        let search = self.h.entry.prelude().named("search")[0].global;
+        let search = self.h.entry.prelude().named("choose_search")[0].global;
         let [h, hold] = ["H", "hold"].map(|name| self.item("lib.H", name));
         self.h.define((name, false), |_, g| {
             let list = [vec![hold], nils].map(|entry| g.constructor_ref(entry, AT));

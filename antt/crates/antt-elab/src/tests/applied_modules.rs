@@ -967,7 +967,7 @@ fn a_line_among_declarations_holds_to_the_end_of_its_block() {
         ("from lib.Props nat use ε as e\n\ne : ℕ\ne = ε", "Scope"),
         // (what a public signature may not name, it may not name through a line)
         (
-            "m : Mon ℕ\nm = nat\n\nuse lib.Props m as M\n\npub p : M.W → ℕ\np w = ε",
+            "m : Mon ℕ\nm = nat\n\nuse lib.Props m as M\n\npub p : M.W → ℕ\np v = ε",
             "Scope",
         ),
         (
@@ -975,7 +975,7 @@ fn a_line_among_declarations_holds_to_the_end_of_its_block() {
             "Scope",
         ),
         (
-            "abbrev m : Mon ℕ\nm = nat\n\nuse lib.Props m as M\n\npub p : M.W → ℕ\np w = ε",
+            "abbrev m : Mon ℕ\nm = nat\n\nuse lib.Props m as M\n\npub p : M.W → ℕ\np v = ε",
             "",
         ),
     ] {

@@ -111,7 +111,7 @@ mod _ (D : Declarations) where
 -- ---- The linker's check
 
 abbrev pub all_new {ℓ} : {X : Type ℓ} → Items X → (ℕ → Option X) → Bool
-all_new [] others = true
+all_new [] _ = true
 all_new (first_item ∷ rest) others = elim (others first_item.0) [
   | some _ ↦ false
   | none ↦ all_new rest others

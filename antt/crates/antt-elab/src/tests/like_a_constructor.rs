@@ -237,7 +237,7 @@ fn by_the_declared_names_of_the_constructors_of_the_matched_type() {
         (
             "the other sort",
             none,
-            "abbrev pub p : Tree → ℕ\np none = z0\n",
+            "abbrev pub p : Tree → Tree\np none = none\n",
             &[],
         ),
     ]);
@@ -991,10 +991,12 @@ fn a_catch_all_spelled_like_a_constructor_is_refused() {
         assert!(words.contains("for the constructor write `"), "{words}");
     }
     assert_eq!(first("p : ℕ → ℕ\np (suc n) = n\np other = z0\n"), None);
-    assert_eq!(
-        first("p : ℕ → ℕ → ℕ\np (suc n) m = n\np _ zero = z0\n"),
-        None
-    );
+    // (one that does not catch what is left, since a clause above it takes every number there)
+    let (at, _) = first("p : ℕ → ℕ → ℕ\np (suc n) m = n\np _ zero = z0\n").expect("refused");
+    assert_eq!(at, "zero");
+    // (a prime says that another thing is meant: antt itself tells a variable from a constructor so, and what it prints reads back)
+    assert_eq!(first("p : ℕ → ℕ\np (suc n) = n\np zero' = z0\n"), None);
+    assert!(first("p : ℕ → ℕ\np (suc n) = n\np zer = z0\n").is_some());
 }
 
 /// `[x]` is a name, and `[ ]` a system: whoever meant a list is told.
@@ -1007,7 +1009,7 @@ fn a_list_set_tight_or_empty_is_told() {
         ("l = let [x] = l in l", &["[x]"]),
         ("= λ [x]. []", &["[x]"]),
         ("= λ ([x] : L). []", &[]),
-        ("«[x]» = []", &[]),
+        ("«[x]» = «[x]»", &[]),
         ("a[i] = []", &[]),
     ] {
         let told = told(&format!("{list}p : L → L\np {clause}\n"));

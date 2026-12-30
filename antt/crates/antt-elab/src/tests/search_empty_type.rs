@@ -243,7 +243,10 @@ by-a-term-that-feeds-a-lemma = choose_search (never-f, made zero)
             assert_eq!(d.status, Status::Admitted, "{n}");
             d.notes.iter().map(|(_, note)| note.clone()).collect()
         };
-        assert_eq!(notes("by-a-lemma"), ["`search` made no use of `idle`"]);
+        assert_eq!(
+            notes("by-a-lemma"),
+            ["`choose_search` made no use of `idle`"]
+        );
         assert_eq!(notes("by-a-field"), [""; 0]);
         assert_eq!(notes("by-a-term-that-feeds-a-lemma"), [""; 0]);
     });

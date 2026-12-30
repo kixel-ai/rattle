@@ -634,8 +634,11 @@ impl Plugin for Host {
                 named("fits", Arc::new(Fits::Plain)),
                 named("spelled", Arc::new(Fits::Spelled)),
                 named("cut", Arc::new(Fits::Cut)),
-                named("then_assumption", Arc::new(Then(v::ours::assumption))),
-                named("then_search", Arc::new(Then(v::ours::search))),
+                named(
+                    "then_assumption",
+                    Arc::new(Then(v::ours::choose_assumption)),
+                ),
+                named("then_search", Arc::new(Then(v::ours::choose_search))),
             ],
             _ => Vec::new(),
         }
@@ -1307,8 +1310,14 @@ fn a_term_that_is_undone_is_read_up_to_the_call_that_found_nothing() {
         ("orelse (two (choose_search only yes) (suc true)) n", true),
         ("orelse (two (choose_search only yes) (suc n)) n", true),
         ("orelse (two (suc true) (choose_search only yes)) n", false),
-        ("orelse (let a : ℕ = choose_search only yes in suc true) n", true),
-        ("orelse (let a : ℕ = choose_search only yes in suc a) n", true),
+        (
+            "orelse (let a : ℕ = choose_search only yes in suc true) n",
+            true,
+        ),
+        (
+            "orelse (let a : ℕ = choose_search only yes in suc a) n",
+            true,
+        ),
         (
             "orelse (elim n [ zero ↦ choose_search only yes | suc m ↦ true ]) n",
             true,
@@ -1319,12 +1328,18 @@ fn a_term_that_is_undone_is_read_up_to_the_call_that_found_nothing() {
         ),
         ("orelse (by (choose_search only one) (λ x. x)) n", true),
         ("orelse (two (choose_search only yes) _) n", true),
-        ("orelse (two (choose_search only yes) (choose_search only yes)) n", true),
+        (
+            "orelse (two (choose_search only yes) (choose_search only yes)) n",
+            true,
+        ),
         (
             "orelse (two (choose_search only yes) (orelse (two (choose_search only yes) (suc true)) n)) n",
             true,
         ),
-        ("orelse (two (choose_search only yes) (via (suc true))) n", true),
+        (
+            "orelse (two (choose_search only yes) (via (suc true))) n",
+            true,
+        ),
         ("orelse (rw (k n) (suc true)) n", false),
         ("orelse (two (by _ n) (choose_search only yes)) n", false),
         (
@@ -1347,15 +1362,27 @@ fn a_term_that_is_undone_is_read_up_to_the_call_that_found_nothing() {
             "first_of (choose_search only (by _ (orelse (hlevel only) ?)), choose_assumption)",
             false,
         ),
-        ("orelse (snd (via (suc true)) (choose_search only yes)) n", false),
+        (
+            "orelse (snd (via (suc true)) (choose_search only yes)) n",
+            false,
+        ),
         ("orelse (snd (via true) (choose_search only yes)) n", false),
-        ("orelse (snd (same (suc true)) (choose_search only yes)) n", false),
+        (
+            "orelse (snd (same (suc true)) (choose_search only yes)) n",
+            false,
+        ),
         (
             "orelse (snd (snd (via one) (suc true)) (choose_search only yes)) n",
             false,
         ),
-        ("orelse (snd (suc (via true)) (choose_search only yes)) n", false),
-        ("orelse (snd (suc (via one)) (choose_search only yes)) n", true),
+        (
+            "orelse (snd (suc (via true)) (choose_search only yes)) n",
+            false,
+        ),
+        (
+            "orelse (snd (suc (via one)) (choose_search only yes)) n",
+            true,
+        ),
         (
             "orelse (let a : Id ℕ n zero = choose_search only yes in let b : ℕ = choose_search in b) n",
             true,
@@ -1396,7 +1423,10 @@ fn a_term_that_is_undone_is_read_up_to_the_call_that_found_nothing() {
             "orelse (two n (rw (kp n zero (choose_search only yes), suc n) n)) n",
             true,
         ),
-        ("suc (ix (orelse (w Prim.choose_assumption) (v one)))", false),
+        (
+            "suc (ix (orelse (w Prim.choose_assumption) (v one)))",
+            false,
+        ),
         (
             "first_of (choose_search only (suc (orelse (two (choose_search only yes) (suc true)) n)), choose_assumption)",
             true,
@@ -1476,7 +1506,9 @@ fn what_has_stopped_inside_is_not_gone_past_outside() {
 fn a_hole_in_reserve_is_not_spared_past_a_refused_entry() {
     let pre = "data Void : Type 0 where\n\napp : (ℕ → ℕ) → ℕ\napp f = f zero\n\n";
     let row = |ty| {
-        format!("first_of (choose_search only zero, choose_search only (let y : {ty} = Prim.choose_assumption in zero))")
+        format!(
+            "first_of (choose_search only zero, choose_search only (let y : {ty} = Prim.choose_assumption in zero))"
+        )
     };
     let plus = "infixl 6 ◌⊕◌\n◌⊕◌ : ℕ × ℕ → ℕ → ℕ\n(k , zero) ⊕ m = m\n(k , suc n) ⊕ m = app ((orelse k ELSE , n) ⊕◌)";
     for text in [
@@ -1515,7 +1547,10 @@ fn an_entry_is_asked_about_over_its_levels() {
             true,
         ),
         ("f : ℕ → ℕ\nf n = Prim.choose_assumption (idl L)", true),
-        ("f : ℕ → ℕ\nf n = first_of (never (hl c), choose_assumption)", true),
+        (
+            "f : ℕ → ℕ\nf n = first_of (never (hl c), choose_assumption)",
+            true,
+        ),
         (
             "f : ℕ → ℕ\nf n = orelse (suc (choose_search only (idl L))) n",
             true,

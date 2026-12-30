@@ -355,7 +355,7 @@ fn refused() {
 
 #[test]
 fn the_line_has_the_names_of_the_first() {
-    let text = "mod X {a b} {A : Type a} (x y : A) (_ : N) ⦃c : Box⦄ where
+    let text = "mod X {(a ≥ 0) (b ≥ 0)} {A : Type a} (x y : A) (_ : N) ⦃c : Box⦄ where
   f : A
   f = x
 

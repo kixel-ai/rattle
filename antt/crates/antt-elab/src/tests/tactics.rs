@@ -327,10 +327,10 @@ fn an_operators_part_ends_a_call() {
                        ⌈◌⌉ : ℕ → ℕ\n⌈ n ⌉ = n\n\n∣◌∣ : ℕ → ℕ\n∣ n ∣ = n\n\ninfixl 5 ◌at◌\n◌at◌ : ℕ → ℕ → ℕ\n◌at◌ a b = a\n\n\
                        infixl 5 ◌depth◌\n◌depth◌ : ℕ → ℕ → ℕ\n◌depth◌ a b = a\n\n";
     for term in [
-        "search + k",
-        "(search) depth 7",
-        "⌈ search ⌉",
-        "∣ search ∣",
+        "choose_search + k",
+        "(choose_search) depth 7",
+        "⌈ choose_search ⌉",
+        "∣ choose_search ∣",
         "k by⟨ rw p ⟩ k",
         "let h : k ≡ k = rw +-zero at p in k",
     ] {
@@ -345,11 +345,11 @@ fn an_operators_part_ends_a_call() {
         "infix 9 ◌!◌\n◌!◌ : {n : ℕ} → n + zero ≡ n → n ≡ n → ℕ\np ! q = zero\n\nt : (k : ℕ) → k ≡ k → ℕ\nt k at = rw +-zero at ! at\n",
     );
     for (term, says) in [
-        ("search ⌈ k ⌉", "put them round the whole argument"),
+        ("choose_search ⌈ k ⌉", "put them round the whole argument"),
         ("coe 0 1 (_. ℕ) ⌈ k ⌉", "put them round the whole argument"),
         ("rw + k", "`rw` is a tactic, not a term"),
-        ("search depth 7", "has another meaning here"),
-        ("let T = search × ℕ in k", "can only be checked"),
+        ("choose_search depth 7", "has another meaning here"),
+        ("let T = choose_search × ℕ in k", "can only be checked"),
     ] {
         refused("", &format!("{OPS}t : ℕ → ℕ\nt k = {term}\n"), says);
     }

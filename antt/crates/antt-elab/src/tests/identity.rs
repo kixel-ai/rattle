@@ -654,7 +654,7 @@ impl Plugin for Orders {
         use crate::build::{Argument, Bind, LamBind, Lhs, Var};
         let t = std::sync::Arc::clone(m.import("Ov.T").expect("stated").as_ref().expect("loaded"));
         let id = |name: &str| t.named(name)[0].global;
-        let search = m.prelude().named("search")[0].global;
+        let search = m.prelude().named("choose_search")[0].global;
         let (pick_at, lemma_at) = (place(ORD, "pick"), place(ORD, "lemma"));
         // pick
         let mut g = m.builder().group(&[], &[]);

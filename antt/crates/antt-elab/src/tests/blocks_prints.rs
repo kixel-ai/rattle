@@ -172,8 +172,8 @@ fn a_name_that_is_shared_is_written_so_that_it_alone_is_meant() {
     let open = "mod Y where\n  pub from lib.Base use far as f\n\nmod T where\n  mod Y where\n    t : Is lib.Base.far → N\n    t x = x\n";
     let words = said(open);
     assert!(!words.contains("Y.f"), "{words}");
-    let levels = "mod Q {l} where\n  pub lem : (A : Type l) → Is A\n  unfolding lib.Base.Is\n  lem A = z\n\n\
-        mod X {u} where\n  from Q {u + 1} use lem\n\n  pub ruleset S = (lem)\n";
+    let levels = "mod Q {l ≥ 0} where\n  pub lem : (A : Type l) → Is A\n  unfolding lib.Base.Is\n  lem A = z\n\n\
+        mod X {u ≥ 0} where\n  from Q {u + 1} use lem\n\n  pub ruleset S = (lem)\n";
     assert!(said(levels).contains("where no parameters stand"));
     let nested =
         "mod W where\n  t : lib.Base.R → N\n  t x = x\n\n  mod R where\n    pub a : N\n    a = z\n";

@@ -2874,35 +2874,35 @@ fn the_refusal_by_which_a_call_waits_is_data() {
     const OPEN: &str = "over : {B : Type 0} → (B → ℕ) → ℕ\nover f = zero\n";
     let rows: Vec<(String, &str, Value)> = vec![
         (
-            format!("{OPEN}t : ℕ → ℕ\nt x = search (over (λ h. search))"),
-            "search",
-            waits("search", "h", "type"),
+            format!("{OPEN}t : ℕ → ℕ\nt x = choose_search (over (λ h. choose_search))"),
+            "choose_search",
+            waits("choose_search", "h", "type"),
         ),
         (
-            format!("{OPEN}t : ℕ → ℕ\nt x = search (over (λ h. cc))"),
+            format!("{OPEN}t : ℕ → ℕ\nt x = choose_search (over (λ h. cc))"),
             "cc",
             waits("cc", "h", "type"),
         ),
         (
-            format!("{OPEN}t : ℕ → ℕ\nt x = search (over (λ h. omega))"),
+            format!("{OPEN}t : ℕ → ℕ\nt x = choose_search (over (λ h. omega))"),
             "omega",
             waits("omega", "h", "type"),
         ),
         // (the value that a `let` has bound, where the type is known)
         (
             format!(
-                "{OPEN}t : ℕ → ℕ\nt x = search (let c : ℕ = _ in over {{B = ℕ}} (λ h. search))"
+                "{OPEN}t : ℕ → ℕ\nt x = choose_search (let c : ℕ = _ in over {{B = ℕ}} (λ h. choose_search))"
             ),
-            "search",
-            waits("search", "c", "value"),
+            "choose_search",
+            waits("choose_search", "c", "value"),
         ),
         // (where others read the term, whatever the tactic)
         (
-            format!("{OPEN}abbrev t : ℕ → ℕ\nt x = over (λ h. search)"),
-            "search",
+            format!("{OPEN}abbrev t : ℕ → ℕ\nt x = over (λ h. choose_search)"),
+            "choose_search",
             json!({
-                "code": "tactic-waits-where-its-term-is-read", "class": "not-determined-yet", "tactic": bare("search"),
-                "found": { "tactic": bare("search"), "refusal": { "kind": "CannotInfer", "matter": "…" } },
+                "code": "tactic-waits-where-its-term-is-read", "class": "not-determined-yet", "tactic": bare("choose_search"),
+                "found": { "tactic": bare("choose_search"), "refusal": { "kind": "CannotInfer", "matter": "…" } },
             }),
         ),
     ];

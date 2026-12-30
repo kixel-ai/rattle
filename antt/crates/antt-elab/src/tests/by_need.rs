@@ -141,7 +141,8 @@ fn a_sets_members_wait_until_a_text_takes_the_set() {
     let by = |how: &str| format!("x : (u : A.aT) → Path A.aT u u\nx u = {how}\n");
     for (k, (text, opens_b)) in [
         ("from S use k\n\nx : k\nx = tt\n".to_string(), false),
-        ("pub from S use rules\n".into(), false),
+        // (the set is given on, and so its members are read: the file tells what they rest on)
+        ("pub from S use rules\n".into(), true),
         ("from S use k\n\nx : k\nx = nope\n".into(), false),
         (
             "from S use all\nfrom C use get\n\nx : A.aT\nx = get\n".into(),

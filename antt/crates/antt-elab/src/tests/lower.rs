@@ -1418,7 +1418,7 @@ two = suc (suc zero)
 
 abbrev hides : D false → ℕ
 hides (df n) = two
-hides (dl two i) = zero
+hides (dl two i) = two
 
 abbrev names : D false → ℕ
 names (df n) = two
@@ -5533,7 +5533,7 @@ sh x y = elim y [ zero ↦ x | suc x ↦ {{! x !}} ]
     assert_eq!(d.goals[0].context_text(), "n : ℕ  (not in scope)");
     // a local named like a global keeps its name, and the global that it hides is written whole
     let src = format!(
-        "{NAT}{VEC}abbrev two : ℕ\ntwo = suc (suc zero)\nabbrev k1 : (m : ℕ) → Vec ℕ two → Vec ℕ two\nk1 two v = {{! v !}}\n"
+        "{NAT}{VEC}abbrev two : ℕ\ntwo = suc (suc zero)\nabbrev k1 : (m : ℕ) → Vec ℕ two → Vec ℕ two\nk1 = λ two v. {{! v !}}\n"
     );
     let c = crate::session::check_file(&src, antt_terms::StackBudget::UNLIMITED);
     let d = c.decls.iter().find(|d| d.name == "k1").expect("k1");
@@ -8459,8 +8459,8 @@ fn a_tuple_typed_over_a_path_constructors_argument_is_taken_apart_beneath_a_late
          kf2 (loop i) zero (mk2 y x) = zero\nkf2 (loop i) (suc k) (mk2 y x) = zero\n\
          data Q2 (s : S¹) (k : ℕ) : Type 0 where\n  q2a q2b : Q2 s k\n\
          abbrev s2 : (s : S¹) (k : ℕ) (p : Q s × ℕ) (t : Q2 s k × ℕ) (c : ℕ) (y : Q2 s k) → ℕ\n\
-         s2 base zero p t c y = c\ns2 base (suc k) p t c y = c\ns2 (loop i) zero (q , m) (q2 , m2) c y = c\n\
-         s2 (loop i) (suc k) (q , m) (q2 , m2) c y = c\n\
+         s2 base zero p t c y = c\ns2 base (suc k) p t c y = c\ns2 (loop i) zero (q , m) (r , m2) c y = c\n\
+         s2 (loop i) (suc k) (q , m) (r , m2) c y = c\n\
          abbrev s2l : 𝕀 → ℕ\ns2l i = s2 (loop i) (suc zero) (qa , zero) (q2a , zero) (suc zero) q2b\n"
     );
     assert_eq!(nf(&src, "fv"), "zero");

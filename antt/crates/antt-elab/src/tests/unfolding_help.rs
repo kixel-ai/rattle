@@ -1081,24 +1081,24 @@ fn what_follows_a_let_whose_proof_was_not_found_is_told() {
         data Is (n : ℕ) : Type 0 where\n  is : P n → Is n\n\nat : {n : ℕ} (m : ℕ) → Is m → Is n\nat m h = is p\n\n";
     for (value, errors) in [
         (
-            "let a : P zero = search in let b : P n = search in is search",
+            "let a : P zero = choose_search in let b : P n = choose_search in is choose_search",
             2,
         ),
         (
-            "let a : P zero = search in let b : P n = search in let c : P (suc n) = search in zero",
+            "let a : P zero = choose_search in let b : P n = choose_search in let c : P (suc n) = choose_search in zero",
             4,
         ),
         (
-            "let a : P zero = search in let b : P zero = search in is search",
+            "let a : P zero = choose_search in let b : P zero = choose_search in is choose_search",
             2,
         ),
-        ("let a : P zero × Bool = (search , zero) in zero", 2),
+        ("let a : P zero × Bool = (choose_search , zero) in zero", 2),
         (
-            "let a : Bool × P n = search in let e : a.0 ≡ true = refl in is p",
+            "let a : Bool × P n = choose_search in let e : a.0 ≡ true = refl in is p",
             1,
         ),
-        ("let a : Bool = search in zero", 1),
-        ("at _ (let a : P zero = search in zero)", 1),
+        ("let a : Bool = choose_search in zero", 1),
+        ("at _ (let a : P zero = choose_search in zero)", 1),
     ] {
         let c = run(&format!("{NO}r : (n : ℕ) → Is n\nr n = {value}\n"));
         let d = decl(&c, "r");

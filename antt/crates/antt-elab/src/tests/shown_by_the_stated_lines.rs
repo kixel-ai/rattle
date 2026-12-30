@@ -104,7 +104,7 @@ impl Plugin for Shows {
         let (nat, state) = (one(&mut m, "S.Nat", "ℕ"), one(&mut m, "S.Lts", "Start"));
         // (of two constructors of that name `Start`'s, which is declared first)
         let start = one(&mut m, "S.Lts", "start");
-        let search = m.prelude().named("search")[0].global;
+        let search = m.prelude().named("choose_search")[0].global;
         let (unit, id) = (
             m.prelude().named("Unit")[0].global,
             m.prelude().named("Id")[0].global,

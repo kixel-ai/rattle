@@ -2666,24 +2666,29 @@ enum Made {
 /// that the variable is matched at, `pr _ (suc zero) = zero`, the clause is admitted, and the warning stands at the variable.
 /// So for a name that it gives. Not for a binder that it generates: no text names that, and nobody chose its hint as a name.
 #[test]
-fn a_built_clauses_variable_that_is_spelled_like_a_constructor_draws_the_warning() {
+fn a_built_clauses_variable_that_is_spelled_like_a_constructor_is_refused() {
     for made in [Made::Named, Made::Given] {
         let (src, pr) = pr_is_built("zero", made);
         assert_eq!(
             pr.status,
-            crate::session::Status::Admitted,
+            crate::session::Status::Rejected,
             "{made:?}: {:?}",
-            pr.errors
+            pr.notes
         );
-        let [(at, said)] = &pr.notes[..] else {
-            panic!("{made:?}: {:?}", pr.notes)
+        let [refused] = &pr.errors[..] else {
+            panic!("{made:?}: {:?}", pr.errors)
         };
+        let said = refused.words();
         assert!(
-            crate::report::is_a_warning(said) && said.contains("`zero` matches every `N` here"),
+            crate::report::is_a_warning(&said) && said.contains("`zero` matches every `N` here"),
             "{made:?}: {said}"
         );
         let within = src.find("(suc zero)").expect("the text has it") + "(suc ".len();
-        assert_eq!(*at, Span::new(within, within + "zero".len()), "{made:?}");
+        assert_eq!(
+            refused.span,
+            Span::new(within, within + "zero".len()),
+            "{made:?}"
+        );
     }
     let (_, pr) = pr_is_built("zero", Made::Generated);
     assert_eq!(

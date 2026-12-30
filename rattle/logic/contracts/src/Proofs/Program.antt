@@ -47,7 +47,7 @@ pub is_new {ℓ} : {X : Type ℓ} (others : ℕ → Option X) (items : Items X)
     → all_new items others ≡ true
     → (id : ℕ) (x : X) → others id ≡ some x
     → item_in items id ≡ none
-is_new others [] h id x e = refl
+is_new _ [] h id x e = refl
 is_new {X} others (one ∷ rest) h id x e =
     let (fresh, later) = when_none (others one.0) (all_new rest others) h in
     let differ : ¬ (one.0 ≡ id) = λ p. let clash = sym fresh ∙ ap others p ∙ e in cc in

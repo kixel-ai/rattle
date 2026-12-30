@@ -340,7 +340,8 @@ impl<'t> TableData<'t> {
     }
 
     /// Include constructors with arguments. A misspelled constructor silently
-    /// binds a variable even when a correct spelling would require a field.
+    /// binds a variable even when a correct spelling would require a field. A constructor's name with a prime behind it is
+    /// near none: it says that another thing is meant, and antt's own prints tell a variable from a constructor so.
     pub(crate) fn bare_constructor_near(
         &self,
         sort: GlobalId,
@@ -352,6 +353,10 @@ impl<'t> TableData<'t> {
             .each_looked_at(sort)?
             .iter()
             .map(|c| (c.name.as_str(), c.global));
+        let bare = name.trim_end_matches(['\'', '′']);
+        if bare != name && cons.clone().any(|it| it.0 == bare) {
+            return None;
+        }
         if name.chars().nth(3).is_none() {
             let (near, c) = cons.find(|it| crate::nearest::a_short_slip(name, it.0))?;
             return Some((near.to_string(), c));

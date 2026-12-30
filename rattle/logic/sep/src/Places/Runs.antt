@@ -106,10 +106,10 @@ mod _ ⦃R : Resources⦄ where
       → (a && b) ≡ false
       → ((a || b) ≡ true → m ≡ true)
       → cond m P emp ⊢ cond a P emp ∗ cond b P emp
-  one_parted P m true true apart inside = absurd cc
-  one_parted P m true false apart inside = if_true P (inside refl) ⨾ alone
-  one_parted P m false true apart inside = if_true P (inside refl) ⨾ add_emp
-  one_parted P m false false apart inside = forget ⨾ add_emp
+  one_parted P m true true parts inside = absurd cc
+  one_parted P m true false parts inside = if_true P (inside refl) ⨾ alone
+  one_parted P m false true parts inside = if_true P (inside refl) ⨾ add_emp
+  one_parted P m false false parts inside = forget ⨾ add_emp
 
   pub masked_parted : (n : ℕ) (P : ℕ → Assertion) (mask a b : ℕ → Bool)
       → ((i : ℕ) → (a i && b i) ≡ false)

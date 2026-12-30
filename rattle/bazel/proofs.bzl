@@ -6,7 +6,8 @@
 Only contracts pass from crate to crate. They don't depend on any body or proof, so editing one of
 those rechecks that crate and the program's verdict, and no other crate. One exception is a body or a
 private static that a public constant or static gets its value from. The other is an edit that
-changes which thread locals a function needs.
+changes which thread locals a function needs. Contracts also cover the layouts beside them, which show
+private fields, so an edit to those rechecks the crate's dependents.
 """
 
 load("@bazel_skylib//lib:shell.bzl", "shell")

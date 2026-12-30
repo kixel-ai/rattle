@@ -374,9 +374,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     }
     // Only skip a duplicate proof when there are no test-specific obligations to check.
     let no_tests = arguments.tests == Tests::Kept && !crate::testing::has_test_code(arguments, pool)?;
-    if no_tests && arguments.spec_files.is_empty() && arguments.contracts.is_empty()
-        && arguments.antt_files.is_empty() && arguments.only.is_empty()
-    {
+    if no_tests && arguments.only.is_empty() && !has_specs_for_tests(arguments)? {
         return disk::write(arguments.output, &[]);
     }
 
@@ -580,6 +578,17 @@ pub fn typing(arguments: &Arguments<'_>) -> Result<(), String>
 #[unconfined]
 fn skip_harness(arguments: &Arguments<'_>) -> Result<bool, String> {
     Ok(!arguments.if_io_tests.is_empty() && !crate::testing::has_io_test(&arguments.if_io_tests)?)
+}
+
+/// Whether it is given a file that only a crate's tests have.
+#[never_panics]
+fn has_specs_for_tests(arguments: &Arguments<'_>) -> Result<bool, String> {
+    for word in arguments.spec_files.iter().chain(&arguments.antt_files) {
+        if prover::is_for_tests(name_and_path(word)?.0) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// antt compares the MIR in the theorems' files with what they prove.

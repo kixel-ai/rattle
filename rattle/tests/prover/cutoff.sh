@@ -91,6 +91,23 @@ for file in contracts{,.below,.layouts}; do
 done
 verdict second/lib first/app
 
+# So does a new body, even one that a constant can call, though the codegen interface has it.
+body() { printf '%s pub const fn two() -> u8 { %s }' "$library" "$1"; }
+prove first lib "$(body 2)" "$(lemma omega)" "$(law omega)"
+prove first app "$program" '' '' lib
+prove second lib "$(body '1 + 1')" "$(lemma omega)" "$(law omega)"
+for build in first second; do
+  step $build codegen-interface lib "$work/$build/lib.rt"
+done
+if cmp -s "$work"/{first,second}/lib.codegen-interface; then exit 1; fi
+for file in interface contracts{,.below,.layouts}; do
+  cmp "$work"/{first,second}/"lib.$file"
+done
+verdict second/lib first/app
+prove first lib "$library" "$(lemma omega)" "$(law omega)"
+prove first app "$program" '' '' lib
+prove second lib "$library" "$(lemma omega)" "$(law omega)"
+
 # Neither proof may rest on an axiom of its own.
 refused axiom proving_step third contracts lib "$work/first/lib.rt" \
   --antt "../proofs/Impls.antt=$(antt laws $'axiom anything : 1 ≤ 9\n'"$(law anything)")"

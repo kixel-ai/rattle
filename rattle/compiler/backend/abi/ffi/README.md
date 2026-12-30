@@ -98,7 +98,7 @@ A proved binary says whose foreign contracts it takes as axioms. Each path is a 
 rattle_binary(name = "app", axioms = ["app::strlen", "app::ffi::*", "zlib::*"], cc_deps = [])
 ```
 
-Each path has to match an import. A dependency with `cc_deps` or `rust_deps` that has none goes in `foreign_crates` instead, as in `foreign_crates = ["zlib"]`, since a constructor runs without one. Only Bazel checks that.
+Each path has to match an import. A dependency with `cc_deps` or `rust_deps` that has none goes in `foreign_crates` too, as in `foreign_crates = ["zlib"]`, since a constructor runs without one. Only Bazel checks that. A program with no import at all has no such verdict.
 
 By hand, that is `rattle verdict --image image --axiom PATH..`, with core's theorem made by `--sliced`. It refuses any other import, even a dependency's private one. It prints each axiom, with its type and the definitions that it relies on as the compiler resolved them, and writes that list beside the executable, with `.axioms` after its name. It compiles the program as any verdict does, but never makes its atomic operations plain, since foreign code may start threads.
 

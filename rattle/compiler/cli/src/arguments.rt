@@ -443,8 +443,8 @@ impl<'a> Arguments<'a> {
             Step::Typing => usual || reader || matches!(option, "--contracts" | "--sliced"),
             Step::Verdict => usual || reader
                 || matches!(option, "--processor" | "--mir")
+                || option == "--bodies" && !matches!(self.level(), Level::Baseline)
                 || !self.writes_mir && (compile || link
-                    || option == "--bodies" && !matches!(self.level(), Level::Baseline)
                     || option == "--if-io-tests" && self.image.is_none()),
         }
     }
@@ -452,7 +452,7 @@ impl<'a> Arguments<'a> {
     /// A build lists its crates on the command line. Proof files name their crates in their headers.
     pub fn check_crates(&self, read: &[&str]) -> Result<(), String> {
         for &krate in &self.test_crates {
-            if krate == self.crate_name || !has_name(read, krate) {
+            if !has_name(read, krate) {
                 return Err(format!("error: `--test-crate` names `{krate}`, which isn't a dependency"));
             }
         }
@@ -579,11 +579,7 @@ impl<'a> Arguments<'a> {
     }
 
     pub fn keeps_tests(&self, krate: &str) -> bool {
-        if krate == self.crate_name {
-            self.tests == Tests::Kept
-        } else {
-            has_name(&self.test_crates, krate)
-        }
+        krate == self.crate_name && self.tests == Tests::Kept || has_name(&self.test_crates, krate)
     }
 
     pub fn features_of(&self, krate: &str) -> Vec<String> {

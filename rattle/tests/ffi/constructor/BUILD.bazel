@@ -16,9 +16,10 @@ rattle_library(
     cc_deps = [":start"],
 )
 
-# It imports nothing, so no axiom could name what C runs before `main`.
+# `starts` imports nothing, so no axiom could name what its C runs before `main`.
 program_test(
     name = "constructor",
+    axioms = ["constructor::*"],
     cc_deps = [],
     foreign_crates = ["starts"],
     interpret = False,

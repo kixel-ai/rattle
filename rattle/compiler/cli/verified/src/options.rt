@@ -110,6 +110,8 @@ fn after_step(mut words: Args, step: &str) -> Option<Options> {
     if options.allows_fallback && !is_o3 {
         return None;
     }
+    // A dev build only notes what it gave up.
+    options.allows_fallback = options.allows_fallback || !is_o3;
     if fits && options.threads > 0 {
         Some(options)
     } else {

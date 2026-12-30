@@ -70,7 +70,7 @@ impl Inputs {
         for it in interfaces {
             inputs
                 .read_interfaces
-                .push((it.krate.clone(), it.of_contents));
+                .push((name_of(&it.krate, it.has_layouts), it.of_contents));
         }
         if arguments.no_source_hashes {
             return Ok(inputs);
@@ -144,6 +144,8 @@ impl Inputs {
     }
 
     /// An interface doesn't list its sources, so this makes both again for a verdict to compare.
+    /// The layouts take every dependency's. A build that tracks its sources can leave those out, so that no
+    /// edit to a dependency's body proves this crate again. Then there are no layouts to compare.
     #[never_panics]
     #[unconfined]
     pub fn add_own_interfaces(
@@ -164,8 +166,12 @@ impl Inputs {
             steps::file_of_layouts(arguments, &layouts),
         );
         self.own_interfaces
-            .push((krate.clone(), stored_checksum(&types)));
-        self.own_interfaces.push((krate, stored_checksum(&code)));
+            .push((name_of(&krate, false), stored_checksum(&types)));
+        let has_all = arguments.codegen_interfaces.len() == arguments.interfaces.len();
+        if has_all || !arguments.no_source_hashes {
+            self.own_interfaces
+                .push((name_of(&krate, true), stored_checksum(&code)));
+        }
         Ok(())
     }
 
@@ -291,6 +297,15 @@ impl Inputs {
 #[never_panics]
 fn has(all: &Checksums, name: &Name, sum: u64) -> bool {
     all.as_slice().iter().any(|it| it.1 == sum && it.0 == *name)
+}
+
+/// What stands for a crate's interface, or for its codegen interface. No crate's name has a space.
+#[never_panics]
+fn name_of(krate: &Name, has_layouts: bool) -> Name {
+    if !has_layouts {
+        return krate.clone();
+    }
+    Name::from_string(format!("{} (code)", krate.as_str()))
 }
 
 /// The checksum of the options that change what a crate's source means, in whichever order they come.

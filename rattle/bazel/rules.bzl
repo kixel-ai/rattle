@@ -201,10 +201,7 @@ def _unproved_objects(ctx, crate):
 
 def _prove(ctx, is_program):
     is_shared = not (is_program or ctx.attr.keeps_tests)
-    # Proof steps record the crate's own interface.  It must be made with the
-    # same dependency layouts as the interface step, even when the source does
-    # not const-evaluate them.
-    return prove_crate(ctx, [dep[CrateInfo].interface for dep in ctx.attr.deps], [dep[CrateInfo].codegen_interface for dep in ctx.attr.deps], is_shared)
+    return prove_crate(ctx, [dep[CrateInfo].interface for dep in ctx.attr.deps], _for_constants(ctx), is_shared)
 
 def _verdict(ctx, options, bodies, listed):
     interfaces = [dep[CrateInfo].interface for dep in ctx.attr.deps] if is_io_harness(ctx) else []
@@ -498,26 +495,27 @@ def rattle_binary(name, deps = [], cc_deps = None, rust_deps = None, axioms = []
         _binary(name = name, **(_with_tests(name, test_deps, unproved_tests, attributes) | config))
         return
 
-    is_conditional = bool(foreign or foreign_crates)
-    if attributes.get("proved", True) != is_conditional:
-        fail("%s calls foreign code, so it needs either foreign `axioms` or `foreign_crates`, or `proved = False`" % name)
+    if attributes.get("proved", True) != bool(foreign):
+        fail("%s calls foreign code, so it needs either foreign `axioms` or `proved = False`" % name)
+    if foreign_crates and not foreign:
+        fail("%s has no verdict, so nothing would read its `foreign_crates`" % name)
 
     crate = name + ".crate"
     level = {key: attributes.pop(key) for key in _LEVEL if key in attributes} | _among(attributes, _FUEL)
 
     # Each crate builds its own objects, so only a verdict can take these.
     fallback, profile = attributes.pop("fallback", False), attributes.pop("profile", None)
-    if profile and not is_conditional:
+    if profile and not foreign:
         fail("%s calls foreign code and isn't proved, so nothing would read its `profile`" % name)
     common = {key: attributes[key] for key in ["tags", "threads", "visibility"] if key in attributes}
 
     _library(name = crate, **_with_tests(name, test_deps, unproved_tests, _with_shims(name, cc_deps, rust_deps, attributes)))
 
     # A verdict does its own optimizing.
-    _imports(name = name + ".imports", crate = crate, **(common | ({} if is_conditional else level)))
+    _imports(name = name + ".imports", crate = crate, **(common | ({} if foreign else level)))
     image = _identifier(name) + "_image"
     link_image(image, crate, name + ".imports")
-    if is_conditional:
+    if foreign:
         proving = _among(attributes, ["large", "logic", "proof_megabytes"])
         _conditional_binary(name = name, axioms = axioms, crate = crate, foreign_crates = foreign_crates, fallback = fallback, image = image, profile = profile, **(common | level | config | proving))
     else:

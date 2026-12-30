@@ -126,6 +126,8 @@ pub(crate) fn interface_in(path: &str, file: Vec<u8>) -> Result<(Versions, Inter
 pub struct Summed {
     pub path: String,
     pub krate: Name,
+    /// Whether it is a codegen interface.
+    pub has_layouts: bool,
     pub of_file: u64,
     /// The one that the file ends with.
     pub of_contents: u64,
@@ -137,6 +139,7 @@ impl Summed {
         Ok(Summed {
             path: String::from(path),
             krate: versions.krate(),
+            has_layouts: matches!(kind, Kind::CodegenInterface),
             of_file: u64::from_le_bytes(encoding::checksum_of(file)),
             of_contents: encoding::stored_checksum(contents),
         })

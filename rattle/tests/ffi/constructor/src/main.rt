@@ -1,8 +1,13 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
+unsafe extern "C" {
+    safe fn htonl(x: u32) -> u32;
+}
+
 fn main() -> u8
     ensures { result ≡ 7 }
 {
+    let _any = htonl(1);
     starts::STATUS
 }

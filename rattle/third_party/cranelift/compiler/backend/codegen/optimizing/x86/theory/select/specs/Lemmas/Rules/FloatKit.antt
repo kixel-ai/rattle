@@ -369,7 +369,6 @@ answer_eq false x y e = and-true _ ∙ eq_comm x y
 
 pub answer_ne :
     (u : Bool) (x y : IFloat) → (is_nan x || is_nan y) ≡ u → (not (u || eq x y) || u) ≡ ne y x
-unfolding ne
 answer_ne true x y e = rw (nan_eq y x (nan_swap (is_nan x) (is_nan y) e))
 answer_ne false x y e = rw (or-false (not (eq x y)), eq_comm x y)
 
@@ -382,7 +381,6 @@ answer_lt false x y e =
       (not-not (lt y x))
 
 pub answer_le : (u : Bool) (x y : IFloat) → (is_nan x || is_nan y) ≡ u → not (u || lt x y) ≡ le y x
-unfolding le
 answer_le true x y e =
     rw
       (nan-lt y x (nan_swap (is_nan x) (is_nan y) e), nan_eq y x (nan_swap (is_nan x) (is_nan y) e))
@@ -429,7 +427,7 @@ answer_alone false x e =
 pub alone_Answers : (c : FloatCond) (g : Format) (a : ℕ)
     → a < 2 ^ bits (width_of g)
     → Answers (says_alone c) (compare_flags g a a) (compare_floats c g a a)
-unfolding compare_floats holds ne
+unfolding compare_floats holds
 alone_Answers FloatCond.Eq g a p =
     let x = of_bits g a in
     rw (compare_flags_is g a a p p, nan_bits_is g a)

@@ -132,7 +132,6 @@ mod _ (it : Loaded) (choices : Choices) where
     from_text : (size address n : ℕ)
         → number_at bare size address ≡ some n
         → number_at whole size address ≡ some n
-    unfolding bind
     from_text zero _ _ found = found
     from_text (suc size) address n found =
         let join =
@@ -174,7 +173,6 @@ mod _ (it : Loaded) (choices : Choices) where
             (scalar_at it.program it.linked choices address index)
           ≡ some table
         → IsConstantAt whole address table
-    unfolding bind
     is_built_in address _ table true passes found =
         subst (IsConstantAt whole address) (same_some found) (is_zero (grind_qf only passes))
     is_built_in address index table false _ found = by_scalar (get_elem? scalars index) refl found
@@ -222,7 +220,6 @@ mod _ (it : Loaded) (choices : Choices) where
     only_constants : (address : ℕ) (table : Table) (symbol : Option Symbol)
         → bind symbol (constant_in it.program it.linked choices address) ≡ some table
         → IsConstantAt whole address table
-    unfolding bind
     only_constants _ _ none found = absurd (cc only found)
     only_constants address table (some symbol) found = is_constant_in address table symbol found
 
@@ -238,7 +235,7 @@ mod _ (it : Loaded) (choices : Choices) where
         → Defines definitions symbol contents
         → Has symbol contents address
         → whole.constant_at address ≡ constant_in it.program it.linked choices address symbol
-    unfolding bind constant_at
+    unfolding constant_at
     lies_in {symbol} {contents} ⦃is_shared⦄ address own is_near =
         let line = address / 16 * 16 in
         let inside : it.linked.address symbol ≤ line
@@ -263,7 +260,6 @@ mod _ (it : Loaded) (choices : Choices) where
     is_defined : (target : Target)
         → IsKnown choices target
         → address_for whole target ≡ some (it.linked.address (symbol_for target))
-    unfolding bind
     is_defined (a_recipe _) known = when_true _ known
     is_defined (a_thunk _) known = when_true _ known
     is_defined (a_descriptor id) known =
@@ -330,7 +326,6 @@ mod _ (it : Loaded) (choices : Choices) where
     all_constants : (address : ℕ) (table : Table)
         → IsConstantAt whole address table
         → whole.constant_at address ≡ some table
-    unfolding bind
     all_constants address _ (is_scalar index ty listed is_at) =
         let (_, own, size) = loads.built_in in
         let few = is_below scalars index listed in
@@ -434,7 +429,6 @@ mod _ (it : Loaded) (choices : Choices) where
     has_plain_kind : (item : Item) (word_count : ℕ)
         → HoldsGlobals it.program choices definitions item word_count
         → bind (choices.needs item) (λ own. some (kind_of whole item own)) ≡ some plain_kind
-    unfolding bind
     has_plain_kind item _ own =
         ap (λ found. bind found λ needs. some (kind_of whole item needs)) own.has_needs
         ∙ elim own.is_code [

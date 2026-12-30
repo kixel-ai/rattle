@@ -28,14 +28,14 @@ from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 zipped : {A B C : Type 0} (f : A → B → C) (x : A) (y : B) (z : C) (a : List A) (b : List B) (i : ℕ)
     → i < length (zip_with f a b)
     → get_or (zip_with f a b) i z ≡ f (get_or a i x) (get_or b i y)
-unfolding get_or zip_with
+unfolding zip_with
 zipped f x y z [] _ i never = absurd (omega only never)
 zipped f x y z (_ ∷ _) [] i never = absurd (omega only never)
 zipped f x y z (_ ∷ _) (_ ∷ _) zero _ = refl
 zipped f x y z (_ ∷ a) (_ ∷ b) (suc i) within = zipped f x y z a b i (omega only within)
 
 pub any_default : (v : List Float) (i : ℕ) (or : Float) → i < length v → get_or v i or ≡ lane v i
-unfolding get_or lane
+unfolding lane
 any_default [] _ _ never = absurd (omega only never)
 any_default (_ ∷ _) zero _ _ = refl
 any_default (_ ∷ v) (suc i) or within = any_default v i or (omega only within)
@@ -107,7 +107,7 @@ mod _ {i n : ℕ} (within : i < n) where
 
 pub both_set : (a b : List Bool) (i : ℕ)
     → get_or (zip_with both a b) i false ≡ (get_or a i false && get_or b i false)
-unfolding get_or zip_with
+unfolding zip_with
 both_set [] _ _ = refl
 both_set (_ ∷ _) [] _ = grind_qf
 both_set (_ ∷ _) (_ ∷ _) zero = refl
@@ -116,7 +116,7 @@ both_set (_ ∷ a) (_ ∷ b) (suc i) = both_set a b i
 pub either_set : (a b : List Bool) (i : ℕ)
     → get_or (zip_with either a b) i false ≡ true
     → (get_or a i false || get_or b i false) ≡ true
-unfolding get_or zip_with
+unfolding zip_with
 either_set [] _ _ never = absurd (false≢true never)
 either_set (_ ∷ _) [] _ never = absurd (false≢true never)
 either_set (_ ∷ _) (_ ∷ _) zero is = is
@@ -124,7 +124,6 @@ either_set (_ ∷ a) (_ ∷ b) (suc i) is = either_set a b i is
 
 pub not_set :
     (a : List Bool) (i : ℕ) → get_or (map not a) i false ≡ true → not (get_or a i false) ≡ true
-unfolding get_or
 not_set [] _ _ = refl
 not_set (_ ∷ _) zero is = is
 not_set (_ ∷ a) (suc i) is = not_set a i is
@@ -132,7 +131,7 @@ not_set (_ ∷ a) (suc i) is = not_set a i is
 pub chosen : (mask : List Bool) (a b : List Float) (i : ℕ)
     → i < length (select_lanes mask a b)
     → lane (select_lanes mask a b) i ≡ cond (get_or mask i false) (lane a i) (lane b i)
-unfolding get_or lane select_lanes
+unfolding lane select_lanes
 chosen [] _ _ _ never = absurd (omega only never)
 chosen (_ ∷ _) [] _ _ never = absurd (omega only never)
 chosen (_ ∷ _) (_ ∷ _) [] _ never = absurd (omega only never)

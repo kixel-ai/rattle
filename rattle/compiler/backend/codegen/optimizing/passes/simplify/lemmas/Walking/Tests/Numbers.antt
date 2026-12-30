@@ -86,7 +86,6 @@ fin_order true false x y = elim (dec_lt 0 (x + y)) [
 ]
 
 pub le_not : (a b : Ieee-Float) → is_nan a ≡ false → is_nan b ≡ false → le b a ≡ not (lt a b)
-unfolding le lt eq is_nan
 le_not (nan _ _ _) b p q = absurd (true≢false p)
 le_not (inf s) (nan _ _ _) p q = absurd (true≢false q)
 le_not (fin s m e) (nan _ _ _) p q = absurd (true≢false q)
@@ -101,13 +100,11 @@ le_not (fin s m e) (inf false) p q = refl
 le_not (fin s m e) (fin t n d) p q = fin_order s t (m * up e * down d) (n * up d * down e)
 
 eq_self : (x : Ieee-Float) → is_nan x ≡ false → eq x x ≡ true
-unfolding eq is_nan
 eq_self (nan _ _ _) p = absurd (true≢false p)
 eq_self (inf s) p = beq_self s
 eq_self (fin s m e) p = rw (eqb_of_eq (m * up e * down e) (m * up e * down e) refl, beq_self s) refl
 
 pub ne_self : (x : Ieee-Float) → is_nan x ≡ false → ne x x ≡ false
-unfolding ne
 ne_self x p = rw (eq_self x p) refl
 
 joined :
@@ -116,7 +113,6 @@ joined a b p q = rw (ne_self b q) (le_not a b p q)
 
 -- with a no NaN, that b is a NaN or not above a is that a is not below b
 pub order_turned : (a b : Ieee-Float) → is_nan a ≡ false → (ne b b || le b a) ≡ not (lt a b)
-unfolding le lt eq ne is_nan
 order_turned (nan _ _ _) b p = absurd (true≢false p)
 order_turned (inf s) (nan _ _ _) p = refl
 order_turned (fin s m e) (nan _ _ _) p = refl
@@ -131,7 +127,6 @@ turned a b p q = rw (ne_self b q) (le_not b a q p)
 
 -- the same with a on the left of the order
 pub order_same : (a b : Ieee-Float) → is_nan a ≡ false → (ne b b || le a b) ≡ not (lt b a)
-unfolding le lt eq ne is_nan
 order_same (nan _ _ _) b p = absurd (true≢false p)
 order_same (inf s) (nan _ _ _) p = refl
 order_same (fin s m e) (nan _ _ _) p = refl
@@ -142,7 +137,6 @@ order_same (fin s m e) (fin t n d) p = turned (fin s m e) (fin t n d) p refl
 
 -- what a true eq, lt or le compared is no NaN
 pub eq_numbers : (a b : Ieee-Float) → eq a b ≡ true → (is_nan a ≡ false) × (is_nan b ≡ false)
-unfolding eq is_nan
 eq_numbers (nan _ _ _) b e = absurd (true≢false (sym e))
 eq_numbers (inf s) (nan _ _ _) e = absurd (true≢false (sym e))
 eq_numbers (fin s m x) (nan _ _ _) e = absurd (true≢false (sym e))
@@ -152,7 +146,6 @@ eq_numbers (fin s m x) (inf t) e = (refl, refl)
 eq_numbers (fin s m x) (fin t n d) e = (refl, refl)
 
 pub lt_numbers : (a b : Ieee-Float) → lt a b ≡ true → (is_nan a ≡ false) × (is_nan b ≡ false)
-unfolding lt is_nan
 lt_numbers (nan _ _ _) b e = absurd (true≢false (sym e))
 lt_numbers (inf s) (nan _ _ _) e = absurd (true≢false (sym e))
 lt_numbers (fin s m x) (nan _ _ _) e = absurd (true≢false (sym e))
@@ -162,7 +155,6 @@ lt_numbers (fin s m x) (inf t) e = (refl, refl)
 lt_numbers (fin s m x) (fin t n d) e = (refl, refl)
 
 pub le_numbers : (a b : Ieee-Float) → le a b ≡ true → (is_nan a ≡ false) × (is_nan b ≡ false)
-unfolding le
 le_numbers a b e = by (lt a b) refl
   where
     by : (c : Bool) → lt a b ≡ c → (is_nan a ≡ false) × (is_nan b ≡ false)

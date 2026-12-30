@@ -52,7 +52,6 @@ lt_of_values : (x y : Ieee-Float) (a b c : ℕ)
     → HasValue x false a c
     → HasValue y false b c
     → lt x y ≡ ltb a b
-unfolding lt
 lt_of_values (nan _ _ _) y a b c C p q = absurd p
 lt_of_values (inf s) y a b c C p q = absurd p
 lt_of_values (fin true m e) y a b c C p q = absurd (true≢false p.0)
@@ -106,7 +105,6 @@ worth_past h x t (suc y) s a l =
 fields_worth : (g : Format) (x t : ℕ)
     → x < ones g
     → HasValue (of_fields g false x t) false (worth (hid g) x t) (2 ^ low g)
-unfolding of_fields
 fields_worth g zero t l = odd_sign (prec g) false t 0 (low g)
 fields_worth g (suc x) t l =
     rw (not-eqb_of_ne (suc x) (ones g) omega) (odd_sign (prec g) false (hid g + t) x (low g))
@@ -117,7 +115,6 @@ units f a = let h = hid (format f) in worth h (a / h) (a % h)
 float_worth : (f : Float) (a : ℕ)
     → a < infinite f
     → HasValue (float f a) false (units f a) (2 ^ low (format f))
-unfolding of_bits
 float_worth Float.F32 a l =
     let sign : leb (2 ^ 31) a ≡ false = not-leb_of_lt _ _ omega in
     let whole : a % 2 ^ 31 ≡ a = omega in
@@ -153,7 +150,6 @@ units_order f a b = elim (dec_lt a b) [
 ]
 
 float_inf : (f : Float) → float f (infinite f) ≡ inf false
-unfolding of_bits of_fields
 float_inf Float.F32 = refl
 float_inf Float.F64 = refl
 
@@ -162,13 +158,11 @@ has_no_sign Float.F32 = omega
 has_no_sign Float.F64 = omega
 
 below_inf : (x : Ieee-Float) (a c : ℕ) → HasValue x false a c → lt x (inf false) ≡ true
-unfolding lt
 below_inf (nan _ _ _) a c p = absurd p
 below_inf (inf s) a c p = absurd p
 below_inf (fin s m e) a c p = refl
 
 above_all : (y : Ieee-Float) → lt (inf false) y ≡ false
-unfolding lt
 above_all (nan _ _ _) = refl
 above_all (inf t) = refl
 above_all (fin t n d) = refl

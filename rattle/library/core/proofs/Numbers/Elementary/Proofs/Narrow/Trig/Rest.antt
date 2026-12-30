@@ -304,7 +304,6 @@ mod _ (x : Float) (fit : T (fits binary32 x)) (G : Good x) (large : 1 // 4 ≤ a
       nat (2 ^ 20) ≤ abs (val x)
       → let rate = Model.rate (Ops.to_bits (Ops.abs x)) in
         Turns x rate.0 (Ops.mul_add x rate.1 (product x rate.0).1)
-  unfolding product
   if_huge huge =
       let it = large_rate x fit G huge in
       let (A, a) =

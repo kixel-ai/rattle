@@ -10,7 +10,6 @@ use std::ops::Range;
 use antt_elab::elab::error::ElabError;
 use antt_elab::elab::error::ElabErrorKind;
 use antt_elab::report::INTERNAL_NOTE;
-use antt_elab::report::is_a_warning;
 use antt_elab::session::ModuleReport;
 use antt_elab::session::Placed;
 use antt_elab::session::Status;
@@ -281,10 +280,10 @@ fn notes_of(module: &ModuleReport) -> impl Iterator<Item = &(Span, String)> {
     fresh.chain(cached.iter().flat_map(|decl| &decl.notes))
 }
 
-/// antt only warns of a pattern that binds a variable where a constructor was likely meant. After a
-/// fault of its own, it may accept a definition and lose that warning.
+/// After a fault of its own, antt may accept a definition and lose what else it had to say of it.
+/// (What a pattern likely misread is refused by antt itself.)
 fn is_refused(note: &str) -> bool {
-    is_a_warning(note) || note.starts_with(INTERNAL_NOTE)
+    note.starts_with(INTERNAL_NOTE)
 }
 
 fn is_level(blank: &str) -> bool {

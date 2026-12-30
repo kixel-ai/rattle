@@ -2780,7 +2780,7 @@ impl NoteKind {
     }
 
     /// Whether a note of this kind is a warning, which tells of something that is likely not what the author meant. A declaration that would draw one is refused
-    /// with an error of the same words, so the note itself moves no verdict.
+    /// with an error of the same words, unless the text uses the variable and its type takes too long to compute. So the note itself moves no verdict.
     /// `antt check` labels it `warning:` and not `note:`.
     pub fn is_a_warning(self) -> bool {
         self == NoteKind::VariableLikeAConstructor

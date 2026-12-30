@@ -15,7 +15,8 @@ pub operator-integer-integer_binary-returns : goal.operator-integer-integer_bina
 operator-integer-integer_binary-returns known = elim known.match-op.branch [
   | inl way ↦ bridge.but (way.value-is 0) (simp way.value-is (choose_grind elements, refl))
   | inr (inl way) ↦ bridge.but (way.value-is 0) (simp way.value-is (choose_grind elements, refl))
-  | inr (inr (inl way)) ↦ bridge.but (way.value-is 0) (simp way.value-is (choose_grind elements, refl))
+  | inr (inr (inl way)) ↦
+      bridge.but (way.value-is 0) (simp way.value-is (choose_grind elements, refl))
   | inr (inr (inr (inl way))) ↦
       bridge.but (way.value-is 0) (simp way.value-is (choose_grind elements, refl))
   | inr (inr (inr (inr (inl way)))) ↦

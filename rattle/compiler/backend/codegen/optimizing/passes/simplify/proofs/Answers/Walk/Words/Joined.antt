@@ -24,9 +24,8 @@ walk-words-joined-before_powers-returns known = elim known.if-is_word.branch [
             (rw known.reg-2.ensures.value at
               ((rw way.if-is_word.is at known.is_word.ensures.value) tt)),
           refl))
-  | inr way ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+  | inr way ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      grind (usual, elements))
 ]
 
 pub walk-words-joined-small_word-returns : goal.walk-words-joined-small_word-returns-goal
@@ -40,12 +39,10 @@ walk-words-joined-small_word-returns known = elim known.after-if-eq.branch [
         known.before_move-from.ensures.value
         (rw known.reg.ensures.value at known.known_of-known.ensures.value) way.if-hi.is)
   | inr way ↦ elim way.not-then-eq.branch [
-    | inl way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
-    | inr way_2 ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+    | inl way_2 ↦ first_of (choose_grind_qf, grind usual, search bounds,
+        grind (usual, common_steps), grind (usual, elements))
+    | inr way_2 ↦ first_of (choose_grind_qf, grind usual, search bounds,
+        grind (usual, common_steps), grind (usual, elements))
   ]
 ]
 

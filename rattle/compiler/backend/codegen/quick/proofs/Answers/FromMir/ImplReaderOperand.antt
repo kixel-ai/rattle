@@ -236,7 +236,8 @@ from_mir-impl-Reader-operand-returns-clause-exists known = elim known.after-matc
           (choose_grind_qf only (known.requires, way.len.ensures.value, way.if-operand-len.is,
             way.decline.ensures.declines, way.decline.ensures.any, way.at.ensures.value))
     | inr later_ways ↦ elim later_ways [
-      | inl way ↦ rw way.value-is (choose_grind_qf only (known.requires, way.constant.ensures.exists))
+      | inl way ↦
+          rw way.value-is (choose_grind_qf only (known.requires, way.constant.ensures.exists))
       | inr way ↦
           rw way.value-is
             (choose_grind_qf only (known.requires, way.constant-in-WideConstant.ensures.exists))

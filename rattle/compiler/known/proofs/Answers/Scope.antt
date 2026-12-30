@@ -148,7 +148,8 @@ pub scope-impl-Scope-a-signature-returns : goal.scope-impl-Scope-a-signature-ret
 scope-impl-Scope-a-signature-returns known = elim known.match-kind.branch [
   | inl way ↦ bridge.but (way.value-is 0) (
       simp way.value-is
-        (choose_grind (has_a_result _ _ known.requires way.ty.result, has_its_type _ _ known.requires),
+        (choose_grind
+            (has_a_result _ _ known.requires way.ty.result, has_its_type _ _ known.requires),
           refl))
   | inr way ↦ choose_grind_qf
 ]

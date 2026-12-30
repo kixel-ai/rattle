@@ -29,8 +29,9 @@ walk-memory-reach-stay_apart-returns known = elim known.after-if-in_order.branch
                 ((rw known.if-not-same_base.is at known.same_base.ensures.value) tt)
                 (rw known.in-Some.is at known.reach_of-one.ensures.value)
                 (rw known.in-Some-reach_of.is at known.reach_of-other.ensures.value)
-                (inl
-                  (known.in_order.ensures.value let said = t in first_of (choose_grind_qf, grind usual))),
+                (inl (
+                  known.in_order.ensures.value
+                    let said = t in first_of (choose_grind_qf, grind usual))),
             refl))
     | inr way_2 ↦ bridge.but (way.value-is 0) (
         simp way.value-is
@@ -49,7 +50,6 @@ walk-memory-reach-stay_apart-returns known = elim known.after-if-in_order.branch
                     let said = t in first_of (choose_grind_qf, grind usual))),
             refl))
   ]
-  | inr way ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+  | inr way ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      grind (usual, elements))
 ]

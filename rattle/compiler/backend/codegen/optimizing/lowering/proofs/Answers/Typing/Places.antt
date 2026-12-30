@@ -19,7 +19,10 @@ typing-places-follow-loop-projection-init known =
 
 pub typing-places-project-returns : goal.typing-places-project-returns-goal
 typing-places-project-returns known = elim known.after-match.branch [
-  | inl way ↦ elim way.after-match-2.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inl way ↦ elim way.after-match-2.branch [
+    | inl way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ choose_grind_qf
+  ]
   | inr (inl way) ↦ elim way.match-field_offset.branch [
     | inl way_2 ↦ bridge.but (way.value-is 0) (
         simp (way.value-is, way_2.value-is)
@@ -37,7 +40,10 @@ typing-places-project-returns known = elim known.after-match.branch [
             refl))
   ]
   | inr (inr (inr way)) ↦ elim way.match-else-2.branch [
-    | inl way_2 ↦ elim way_2.match-in-At-2.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
+    | inl way_2 ↦ elim way_2.match-in-At-2.branch [
+      | inl way_3 ↦ choose_grind_qf
+      | inr way_3 ↦ choose_grind_qf
+    ]
     | inr way_2 ↦ choose_grind_qf
   ]
 ]

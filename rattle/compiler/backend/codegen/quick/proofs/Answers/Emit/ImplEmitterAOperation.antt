@@ -21,7 +21,8 @@ emit-impl-Emitter-a-operation-returns-clause-operates known = elim known.after-m
   | inr (inl way) ↦ λ _. way.set.ensures.operates way.in-Set.is
   | inr (inr (inl way)) ↦ λ _. way.incoming.ensures.operates way.in-Incoming.is
   | inr (inr (inr (inl way))) ↦ λ _. way.outgoing.ensures.operates way.in-Outgoing.is
-  | inr (inr (inr (inr (inl way)))) ↦ λ _. way.write.ensures.operates (choose_grind only way.in-Store.is)
+  | inr (inr (inr (inr (inl way)))) ↦
+      λ _. way.write.ensures.operates (choose_grind only way.in-Store.is)
   | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ λ _. way.sync.ensures.operates way.in-Atomic.is
   | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦
@@ -60,7 +61,8 @@ emit-impl-Emitter-a-operation-returns-clause-operates known = elim known.after-m
                   (setup_of given).program (is_given, inr kind))
                 (grind_qf only valid) way.jump-in-Branch.ensures.value,
             refl))
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))) ↦
+      choose_grind_qf
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))))) ↦
       elim way.match-kind-else-gives_vector.branch [
         | inl way_2 ↦ choose_grind_qf
@@ -74,7 +76,8 @@ emit-impl-Emitter-a-operation-returns-clause-operates known = elim known.after-m
         | inr (inr (inr (inr (inr (inr (inr (inr (inl way_2)))))))) ↦ choose_grind_qf
         | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way_2))))))))) ↦ choose_grind_qf
         | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way_2)))))))))) ↦ choose_grind_qf
-        | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way_2))))))))))) ↦ choose_grind_qf
+        | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way_2))))))))))) ↦
+            choose_grind_qf
         | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way_2)))))))))))) ↦
             choose_grind_qf
         | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way_2))))))))))))) ↦

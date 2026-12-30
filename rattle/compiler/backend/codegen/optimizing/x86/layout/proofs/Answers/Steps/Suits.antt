@@ -35,7 +35,10 @@ steps-suits-returns known = elim known.match-step.branch [
                     stepping_at known.args.sigs.now known.args.sig w loads e refl tt params results
               ],
             refl))
-    | inr way_2 ↦ elim way_2.not-then-are.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
+    | inr way_2 ↦ elim way_2.not-then-are.branch [
+      | inl way_3 ↦ choose_grind_qf
+      | inr way_3 ↦ choose_grind_qf
+    ]
   ]
   | inr (inr (inl w1)) ↦ elim w1.after-if-are-in-CompareSwapAt.branch [
     | inl way_2 ↦ bridge.but (w1.value-is 0) (

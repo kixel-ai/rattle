@@ -43,7 +43,10 @@ emitter-calls-prepare-add_arguments-requires known = elim known.match-callee.bra
           keeps.erasure)
         (All-tail (HasVisited old.erasure.now) way.in-Method.witness _
           (subst (CanName old) way.in-Method.is known.requires.callee).visited)
-  | inr (inr way) ↦ elim way.match-in_part.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr (inr way) ↦ elim way.match-in_part.branch [
+    | inl way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ choose_grind_qf
+  ]
 ]
 
 pub emitter-calls-prepare-returns-clause-names :
@@ -68,5 +71,8 @@ emitter-calls-prepare-returns-clause-names known = elim known.match-callee.branc
       names_more target known.terms.result.now first _ names known.add_arguments.ensures.adds
         λ s fits. rw (← own_arguments_last, its.is, known.terms.ensures.value, way.emitter-is,
           way.value-field-1-is, way.method.ensures.keeps.0.function, fits.erasure.0)
-  | inr (inr way) ↦ elim way.match-in_part.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr (inr way) ↦ elim way.match-in_part.branch [
+    | inl way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ choose_grind_qf
+  ]
 ]

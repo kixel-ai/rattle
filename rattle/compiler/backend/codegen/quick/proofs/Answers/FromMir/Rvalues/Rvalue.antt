@@ -55,12 +55,14 @@ from_mir-rvalues-rvalue-operand-in-Binary-2-requires known = choose_grind_qf
 
 pub from_mir-rvalues-rvalue-binary-requires : goal.from_mir-rvalues-rvalue-binary-requires-goal
 from_mir-rvalues-rvalue-binary-requires known =
-    choose_grind_qf only (known.operand-in-Binary.ensures.exists, known.operand-in-Binary-2.ensures.exists)
+    choose_grind_qf only
+      (known.operand-in-Binary.ensures.exists, known.operand-in-Binary-2.ensures.exists)
 
 pub from_mir-rvalues-rvalue-binary-else-is_scalar-requires :
     goal.from_mir-rvalues-rvalue-binary-else-is_scalar-requires-goal
 from_mir-rvalues-rvalue-binary-else-is_scalar-requires known =
-    choose_grind_qf only (known.operand-in-Binary.ensures.exists, known.operand-in-Binary-2.ensures.exists)
+    choose_grind_qf only
+      (known.operand-in-Binary.ensures.exists, known.operand-in-Binary-2.ensures.exists)
 
 pub from_mir-rvalues-rvalue-operand-whole-requires :
     goal.from_mir-rvalues-rvalue-operand-whole-requires-goal
@@ -931,9 +933,10 @@ from_mir-rvalues-rvalue-returns-clause-exists known = elim known.after-match-rva
                           way.scalar-in-BitCast.ensures.exists, way.rvalue-is, way.value-is,
                           way.rvalue-is_full-is))
                     | inr later_ways ↦ elim later_ways [
-                      | inl way ↦ choose_grind_qf only (known.requires.exist, known.home-ty.ensures.exists,
-                          known.home-ty.ensures.typed, way.load.ensures.exists, way.rvalue-is,
-                          way.value-is, way.rvalue-is_full-is)
+                      | inl way ↦ choose_grind_qf only (known.requires.exist,
+                          known.home-ty.ensures.exists, known.home-ty.ensures.typed,
+                          way.load.ensures.exists, way.rvalue-is, way.value-is,
+                          way.rvalue-is_full-is)
                       | inr later_ways ↦ elim later_ways [
                         | inl way ↦ choose_grind_qf only (known.requires.exist,
                             known.home-ty.ensures.exists, known.home-ty.ensures.typed,
@@ -1001,21 +1004,23 @@ from_mir-rvalues-rvalue-returns-clause-exists known = elim known.after-match-rva
                                                 way.const_value.ensures.exists, way.rvalue-is,
                                                 way.value-is, way.rvalue-is_full-is)
                                             | inr later_ways ↦ elim later_ways [
-                                              | inl way ↦ choose_grind_qf only (known.requires.exist,
-                                                  known.home-ty.ensures.exists,
-                                                  known.home-ty.ensures.typed,
-                                                  way.vtable.ensures.exists,
-                                                  way.at-in-TablePointer.ensures.value,
-                                                  way.rvalue-is, way.value-is,
-                                                  way.rvalue-is_full-is)
-                                              | inr later_ways ↦ elim later_ways [
-                                                | inl way ↦ choose_grind_qf only (known.requires.exist,
+                                              | inl way ↦
+                                                  choose_grind_qf only (known.requires.exist,
                                                     known.home-ty.ensures.exists,
                                                     known.home-ty.ensures.typed,
-                                                    way.descriptor.ensures.exists,
-                                                    way.at-in-FunctionPointer.ensures.value,
+                                                    way.vtable.ensures.exists,
+                                                    way.at-in-TablePointer.ensures.value,
                                                     way.rvalue-is, way.value-is,
                                                     way.rvalue-is_full-is)
+                                              | inr later_ways ↦ elim later_ways [
+                                                | inl way ↦
+                                                    choose_grind_qf only (known.requires.exist,
+                                                      known.home-ty.ensures.exists,
+                                                      known.home-ty.ensures.typed,
+                                                      way.descriptor.ensures.exists,
+                                                      way.at-in-FunctionPointer.ensures.value,
+                                                      way.rvalue-is, way.value-is,
+                                                      way.rvalue-is_full-is)
                                                 | inr later_ways ↦ elim later_ways [
                                                   | inl way ↦ rw way.end-r (
                                                       choose_grind_qf only (known.requires.exist,
@@ -1036,7 +1041,8 @@ from_mir-rvalues-rvalue-returns-clause-exists known = elim known.after-match-rva
                                                           way.rvalue-is_full-is))
                                                     | inr later_ways ↦ elim later_ways [
                                                       | inl way ↦ rw way.end-r (
-                                                          choose_grind_qf only (known.requires.exist,
+                                                          choose_grind_qf only
+                                                            (known.requires.exist,
                                                             known.home-ty.ensures.exists,
                                                             known.home-ty.ensures.typed,
                                                             way.symbol-in-ThreadLocalPointer.ensures.exists,
@@ -1045,7 +1051,8 @@ from_mir-rvalues-rvalue-returns-clause-exists known = elim known.after-match-rva
                                                             way.rvalue-is_full-is))
                                                       | inr later_ways ↦ elim later_ways [
                                                         | inl way ↦
-                                                            choose_grind_qf only (known.requires.exist,
+                                                            choose_grind_qf only
+                                                            (known.requires.exist,
                                                             known.home-ty.ensures.exists,
                                                             known.home-ty.ensures.typed,
                                                             way.intrinsic.ensures.exists,

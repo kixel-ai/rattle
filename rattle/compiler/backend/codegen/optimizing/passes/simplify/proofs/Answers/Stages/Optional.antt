@@ -18,9 +18,8 @@ from std.Path use refl, subst, sym
 
 pub stages-optional-attempt-returns-then-not-stopped :
     goal.stages-optional-attempt-returns-then-not-stopped-goal
-stages-optional-attempt-returns-then-not-stopped known =
-    first_of
-      (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+stages-optional-attempt-returns-then-not-stopped known = first_of (choose_grind_qf, grind usual,
+    search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub stages-optional-attempt-go_back-requires : goal.stages-optional-attempt-go_back-requires-goal
 stages-optional-attempt-go_back-requires known =
@@ -62,28 +61,20 @@ stages-optional-attempt-returns known =
 
 pub stages-optional-run-returns : goal.stages-optional-run-returns-goal
 stages-optional-run-returns known = elim known.match-stage.branch [
-  | inl way ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
-  | inr (inl way) ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
-  | inr (inr (inl way)) ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
-  | inr (inr (inr (inl way))) ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
-  | inr (inr (inr (inr (inl way)))) ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
-  | inr (inr (inr (inr (inr (inl way))))) ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
-  | inr (inr (inr (inr (inr (inr (inr way)))))) ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+  | inl way ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      grind (usual, elements))
+  | inr (inl way) ↦ first_of (choose_grind_qf, grind usual, search bounds,
+      grind (usual, common_steps), grind (usual, elements))
+  | inr (inr (inl way)) ↦ first_of (choose_grind_qf, grind usual, search bounds,
+      grind (usual, common_steps), grind (usual, elements))
+  | inr (inr (inr (inl way))) ↦ first_of (choose_grind_qf, grind usual, search bounds,
+      grind (usual, common_steps), grind (usual, elements))
+  | inr (inr (inr (inr (inl way)))) ↦ first_of (choose_grind_qf, grind usual, search bounds,
+      grind (usual, common_steps), grind (usual, elements))
+  | inr (inr (inr (inr (inr (inl way))))) ↦ first_of (choose_grind_qf, grind usual, search bounds,
+      grind (usual, common_steps), grind (usual, elements))
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ first_of (choose_grind_qf, grind usual,
+      search bounds, grind (usual, common_steps), grind (usual, elements))
+  | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ first_of (choose_grind_qf, grind usual,
+      search bounds, grind (usual, common_steps), grind (usual, elements))
 ]

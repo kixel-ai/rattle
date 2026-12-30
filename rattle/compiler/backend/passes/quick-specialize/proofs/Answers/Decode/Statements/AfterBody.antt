@@ -28,21 +28,17 @@ decode-statements-after_body-open_covering_arm-requires known =
 
 pub decode-statements-after_body-returns : goal.decode-statements-after_body-returns-goal
 decode-statements-after_body-returns known = elim known.match-waiting.branch [
-  | inl way ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+  | inl way ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      grind (usual, elements))
   | inr (inl way) ↦ bridge.but known.args.d.new (
       simp (way.end-d, way.waiting-is, way.value-is, way.waiting-is_full-is)
         (rw way.in-Storage.is (way.after_storage.ensures.value known.args.d.old), refl))
-  | inr (inr (inl way)) ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
-  | inr (inr (inr (inl way))) ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
-  | inr (inr (inr (inr (inl way)))) ↦
-      first_of
-        (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+  | inr (inr (inl way)) ↦ first_of (choose_grind_qf, grind usual, search bounds,
+      grind (usual, common_steps), grind (usual, elements))
+  | inr (inr (inr (inl way))) ↦ first_of (choose_grind_qf, grind usual, search bounds,
+      grind (usual, common_steps), grind (usual, elements))
+  | inr (inr (inr (inr (inl way)))) ↦ first_of (choose_grind_qf, choose_grind usual, search bounds,
+      grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inl way))))) ↦ bridge.but known.args.d.new (
       simp (way.end-d, way.waiting-is, way.value-is, way.waiting-is_full-is)
         (rw way.in-Covering.is (way.open_covering_arm.ensures.value known.args.d.old), refl))

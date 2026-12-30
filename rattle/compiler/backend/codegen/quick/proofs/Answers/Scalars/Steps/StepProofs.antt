@@ -424,15 +424,12 @@ scalars-steps-step-returns-clause-meaning known = elim known.match-step.branch [
 
 pub scalars-steps-step-returns-clause-fine : goal.scalars-steps-step-returns-clause-fine-goal
 scalars-steps-step-returns-clause-fine known = elim known.match-step.branch [
-  | inl way ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
-  | inr (inl way) ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
-  | inr (inr (inl way)) ↦
-      first_of
-        (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+  | inl way ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      grind (usual, elements))
+  | inr (inl way) ↦ first_of (choose_grind_qf, grind usual, search bounds,
+      grind (usual, common_steps), grind (usual, elements))
+  | inr (inr (inl way)) ↦ first_of (choose_grind_qf, choose_grind usual, search bounds,
+      grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inl way))) ↦
       let same_0 = sym (
         bridge.element_is known.args.values.now way.in-Wrap.field-0 way.element-values.value 0

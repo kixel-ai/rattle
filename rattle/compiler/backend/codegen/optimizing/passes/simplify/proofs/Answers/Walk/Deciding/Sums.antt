@@ -21,9 +21,8 @@ from std.Path use refl
 
 pub walk-deciding-sums-decide-returns : goal.walk-deciding-sums-decide-returns-goal
 walk-deciding-sums-decide-returns known = elim known.match-cond.branch [
-  | inl way ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+  | inl way ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
+      grind (usual, elements))
   | inr (inl way) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (rw (known.in-Int.is, known.in-W64.is, known.in-Reg.is, known.in-Reg-rhs.is, way.in-Ugt.is)
@@ -49,9 +48,8 @@ walk-deciding-sums-decide-returns known = elim known.match-cond.branch [
                 Cond.Ult Width.W64 (Operand.Reg known.in-Reg-rhs.reg) (Operand.Reg known.in-Reg.reg)
                 way.less-in-Ule.ensures.value)),
           refl))
-  | inr (inr (inr (inr way))) ↦
-      first_of
-        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+  | inr (inr (inr (inr way))) ↦ first_of (choose_grind_qf, grind usual, search bounds,
+      grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub walk-deciding-sums-ends_below-returns : goal.walk-deciding-sums-ends_below-returns-goal
@@ -162,8 +160,8 @@ walk-deciding-sums-less_by_first-returns known = elim known.after-match-def.bran
           refl))
   | inr (inr way) ↦ elim way.match-def.branch [
     | inl way_2 ↦ elim way_2.not-in-Add.branch [
-      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds,
+          grind (usual, common_steps), grind (usual, elements))
       | inr (inl way_3) ↦ first_of (choose_grind_qf, grind usual, search bounds,
           grind (usual, common_steps), grind (usual, elements))
       | inr (inr (inl way_3)) ↦ first_of (choose_grind_qf, grind usual, search bounds,
@@ -172,16 +170,15 @@ walk-deciding-sums-less_by_first-returns known = elim known.after-match-def.bran
           grind (usual, common_steps), grind (usual, elements))
     ]
     | inr (inl way_2) ↦ elim way_2.not-in-Not.branch [
-      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+      | inl way_3 ↦ first_of (choose_grind_qf, grind usual, search bounds,
+          grind (usual, common_steps), grind (usual, elements))
       | inr (inl way_3) ↦ first_of (choose_grind_qf, grind usual, search bounds,
           grind (usual, common_steps), grind (usual, elements))
       | inr (inr way_3) ↦ first_of (choose_grind_qf, grind usual, search bounds,
           grind (usual, common_steps), grind (usual, elements))
     ]
-    | inr (inr way_2) ↦
-        first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+    | inr (inr way_2) ↦ first_of (choose_grind_qf, grind usual, search bounds,
+        grind (usual, common_steps), grind (usual, elements))
   ]
 ]
 
@@ -192,6 +189,6 @@ walk-deciding-sums-less_by_sums-returns known =
       | inl way ↦ rw way.value-is (
           turned_fails a.out.now a.t.now a.dom.now a.at a.a a.b
             (rw way.in-Holds.is at known.less_by_first.ensures.value))
-      | inr way ↦ first_of (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps),
-          grind (usual, elements))
+      | inr way ↦ first_of (choose_grind_qf, grind usual, search bounds,
+          grind (usual, common_steps), grind (usual, elements))
     ]

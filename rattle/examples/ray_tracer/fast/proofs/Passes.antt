@@ -65,7 +65,8 @@ pixel-impl-Tracer-arrive-loop-k-preserved known =
 pub pixel-impl-Tracer-leave-loop-k-init {𝓁} : needs.pixel-impl-Tracer-leave-loop-k-init-goal {𝓁}
 pixel-impl-Tracer-leave-loop-k-init known =
     let (ready, _, lingering) = known.requires in
-    choose_grind (all_looked known.args.self known.args.pixel.old ready lingering known.cast.ensures.value)
+    choose_grind
+      (all_looked known.args.self known.args.pixel.old ready lingering known.cast.ensures.value)
 
 pub pixel-impl-Tracer-leave-loop-k-preserved {𝓁} :
     needs.pixel-impl-Tracer-leave-loop-k-preserved-goal {𝓁}
@@ -80,4 +81,5 @@ pixel-impl-Tracer-leave-loop-k-preserved known = record {
 
 pub pixel-impl-Pixel-render-returns {𝓁} : needs.pixel-impl-Pixel-render-returns-goal {𝓁}
 pixel-impl-Pixel-render-returns known = known.mean.ensures.value _ _ λ k paths found.
-    choose_grind (at_bound _ k found, known.loop-bounce.invariant.1 k, rewritten no_paths _ k paths found)
+    choose_grind
+      (at_bound _ k found, known.loop-bounce.invariant.1 k, rewritten no_paths _ k paths found)

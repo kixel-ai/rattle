@@ -78,7 +78,10 @@ passes-sweep-impl-Rewriter-for-Sweeper-a-leaf-returns known = record {
     | inr (inr (inr (inr way))) ↦ choose_grind_qf
   ];
   items = elim known.match-leaf.branch [
-    | inl way ↦ elim way.if-not-is_dropped.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+    | inl way ↦ elim way.if-not-is_dropped.branch [
+      | inl way_2 ↦ choose_grind_qf
+      | inr way_2 ↦ choose_grind_qf
+    ]
     | inr (inl way) ↦ choose_grind_qf
     | inr (inr (inl way)) ↦ elim way.if-not-is_dropped_vector.branch [
       | inl way_2 ↦ choose_grind_qf

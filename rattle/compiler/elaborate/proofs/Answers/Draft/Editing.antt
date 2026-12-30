@@ -67,13 +67,15 @@ draft-editing-splice-returns-clause-nests known =
     let later = exact_clones _ _ _ known.to_vec-later.ensures.value choose_grind in
     let more = exact_clones _ _ _ known.extend_from_slice.ensures.value.1 choose_grind in
     let rest = exact_clones _ _ _ known.extend_from_slice-2.ensures.value.1 choose_grind in
-    choose_grind (Nests-splice known.args.ops.old known.args.more.now known.args.start known.args.end)
+    choose_grind
+      (Nests-splice known.args.ops.old known.args.more.now known.args.start known.args.end)
 
 pub draft-editing-splice-returns-clause-from : draft-editing-splice-returns-clause-from-goal
 draft-editing-splice-returns-clause-from known =
     let later = exact_clones _ _ _ known.to_vec-later.ensures.value choose_grind in
     let more = exact_clones _ _ _ known.extend_from_slice.ensures.value.1 choose_grind in
-    let rest = exact_clones _ _ _ known.extend_from_slice-2.ensures.value.1 choose_grind in grind bounds
+    let rest = exact_clones _ _ _ known.extend_from_slice-2.ensures.value.1 choose_grind in
+    grind bounds
 
 pub draft-editing-take_out-loop-position-init : draft-editing-take_out-loop-position-init-goal
 draft-editing-take_out-loop-position-init known = choose_grind (bounds, Nests-nil)
@@ -113,8 +115,10 @@ pub draft-editing-wrap-splice-requires-clause-whole :
     draft-editing-wrap-splice-requires-clause-whole-goal
 draft-editing-wrap-splice-requires-clause-whole known =
     let inner = exact_clones _ _ _ known.extend_from_slice.ensures.value.1 choose_grind in
-    choose_grind (Nests-none, Nests-around known.args.first known.args.last known.take_out-inner.result)
+    choose_grind
+      (Nests-none, Nests-around known.args.first known.args.last known.take_out-inner.result)
 
 pub draft-editing-wrap-returns-clause-from : draft-editing-wrap-returns-clause-from-goal
 draft-editing-wrap-returns-clause-from known =
-    let inner = exact_clones _ _ _ known.extend_from_slice.ensures.value.1 choose_grind in grind bounds
+    let inner = exact_clones _ _ _ known.extend_from_slice.ensures.value.1 choose_grind in
+    grind bounds

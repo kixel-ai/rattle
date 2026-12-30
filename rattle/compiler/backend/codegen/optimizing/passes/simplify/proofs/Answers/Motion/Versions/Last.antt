@@ -13,23 +13,22 @@ from std.Path use refl, sym
 
 pub motion-versions-last-write-name_set-requires :
     goal.motion-versions-last-write-name_set-requires-goal
-motion-versions-last-write-name_set-requires known =
-    first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), grind (usual, elements))
+motion-versions-last-write-name_set-requires known = first_of (choose_grind_qf, choose_grind usual,
+    choose_search bounds, choose_grind (usual, common_steps), grind (usual, elements))
 
 pub motion-versions-last-write-loop-k-init : goal.motion-versions-last-write-loop-k-init-goal
 motion-versions-last-write-loop-k-init known = elim known.if-is_last.branch [
   | inl way ↦ record {
     starts = omega;
     stays = grind_qf;
-    holds = first_of (choose_grind_qf, choose_grind usual, choose_search bounds, grind (usual, common_steps),
-        grind (usual, elements));
+    holds = first_of (choose_grind_qf, choose_grind usual, choose_search bounds,
+        grind (usual, common_steps), grind (usual, elements));
   }
   | inr way ↦ record {
     starts = omega;
     stays = grind_qf;
-    holds = first_of (choose_grind_qf, choose_grind usual, choose_search bounds, grind (usual, common_steps),
-        grind (usual, elements));
+    holds = first_of (choose_grind_qf, choose_grind usual, choose_search bounds,
+        grind (usual, common_steps), grind (usual, elements));
   }
 ]
 
@@ -55,8 +54,8 @@ motion-versions-last-write-copy_block-requires known = elim known.if-is_last.bra
           way.element-names.is) in
       bridge.but known.element-blocks-list.value (
         simp (same_0, same_1, same_2, same_3, way.value-field-0-is, way.value-field-1-is)
-          (first_of (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps),
-              grind (usual, elements)),
+          (first_of (choose_grind_qf, choose_grind usual, search bounds,
+              grind (usual, common_steps), grind (usual, elements)),
             refl))
   | inr way ↦
       let k-loop = known.loop-k.invariant in
@@ -77,8 +76,8 @@ motion-versions-last-write-copy_block-requires known = elim known.if-is_last.bra
           way.element-names.is) in
       bridge.but known.element-blocks-list.value (
         simp (same_0, same_1, same_2, same_3, way.value-field-0-is, way.value-field-1-is)
-          (first_of (choose_grind_qf, choose_grind usual, search bounds, grind (usual, common_steps),
-              grind (usual, elements)),
+          (first_of (choose_grind_qf, choose_grind usual, search bounds,
+              grind (usual, common_steps), grind (usual, elements)),
             refl))
 ]
 
@@ -90,13 +89,13 @@ motion-versions-last-write-lead_on-requires known = elim known.if-is_last.branch
       let k-holds = k-loop.holds in
       let k-starts = k-loop.starts in
       let k-stays = k-loop.stays in
-      first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, grind (usual, common_steps), grind (usual, elements))
+      first_of (choose_grind_qf, choose_grind usual, choose_search bounds,
+        grind (usual, common_steps), grind (usual, elements))
   | inr way ↦
       let k-loop = known.loop-k.invariant in
       let k-holds = k-loop.holds in
       let k-starts = k-loop.starts in
       let k-stays = k-loop.stays in
-      first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, grind (usual, common_steps), grind (usual, elements))
+      first_of (choose_grind_qf, choose_grind usual, choose_search bounds,
+        grind (usual, common_steps), grind (usual, elements))
 ]

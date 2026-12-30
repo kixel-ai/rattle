@@ -117,7 +117,7 @@ not_le_gap : (x y : ℤ) → ¬ (x ≤ y) → ¬ (y + 𝟙 ≤ x) → ⊥
 not_le_gap x y h k = grind linear
 
 congr_linear : (f : ℤ → ℤ) (x y : ℤ) → x ≤ y → y ≤ x → f x ≡ f y
-congr_linear f x y h k = grind linear
+congr_linear f x y h k = choose_grind linear
 
 congr_ne_order : (f : ℤ → ℤ) (x y : ℤ) → f x ≢ f y → (x < y) ⊎ (y < x)
 congr_ne_order f x y h = choose_grind linear
@@ -126,13 +126,13 @@ congr_eq_split : (f : ℤ → ℤ) (x y : ℤ) → x ≤ y → y ≤ x + 𝟙 �
 congr_eq_split f x y h k = choose_grind linear
 
 mod_idem : (a m : ℤ) → 𝟘 < m → (a % m) % m ≡ a % m
-mod_idem a m hm = grind (linear, div_laws)
+mod_idem a m hm = choose_grind (linear, div_laws)
 
 add_mod_eq : (a b m : ℤ) → 𝟘 < m → (a + b) % m ≡ (a % m + b % m) % m
-add_mod_eq a b m hm = grind (linear, div_laws)
+add_mod_eq a b m hm = choose_grind (linear, div_laws)
 
 sub_mod_eq : (a b m : ℤ) → 𝟘 < m → (a - b) % m ≡ (a - b % m) % m
-sub_mod_eq a b m hm = grind (linear, div_laws)
+sub_mod_eq a b m hm = choose_grind (linear, div_laws)
 
 add_mod_assoc : (a b c m : ℤ) → 𝟘 < m → ((a + b) % m + c) % m ≡ (a + (b + c)) % m
-add_mod_assoc a b c m hm = grind (linear, add-mod_left)
+add_mod_assoc a b c m hm = choose_grind (linear, add-mod_left)

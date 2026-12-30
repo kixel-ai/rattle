@@ -7568,16 +7568,16 @@ fn a_function_is_proposed_for_a_field() {
     let said = report(
         "a-function",
         "constant : (f : Bool → Bool) × (f true ≡ true)
-constant = grind
+constant = choose_grind
 
 any : (f : Bool → Bool) × (b : Bool) × (b ≡ true)
-any = grind
+any = choose_grind
 
 only_named : (g : Bool → Bool) → (f : Bool → Bool) × (f true ≡ g true)
-only_named g = grind
+only_named g = choose_grind
 
 of_two_values : (f : Bool → Bool) × ((f true && not (f false)) ≡ true)
-of_two_values = grind
+of_two_values = choose_grind
 ",
     );
     for name in ["constant", "any"] {
@@ -10520,13 +10520,13 @@ from std.Path use ◌≡◌
 from text.Text use ◌==◌
 
 a_text : (s : String) × ((s == "stash") ≡ true)
-a_text = grind
+a_text = choose_grind
 
 the_second : (s : String) × ((s == "none") ≡ false) × ((s == "stash") ≡ true)
-the_second = grind
+the_second = choose_grind
 
 no_such : (s : String) × (((s == "none") && (s == "stash")) ≡ true)
-no_such = grind
+no_such = choose_grind
 "#;
     let files = [("antt-project.json", project.as_str()), ("Lib.antt", text)];
     let out = run_as("check", "a-literal", &files);
@@ -13854,10 +13854,10 @@ mod _ (Box : Type 0) (val : Box → ℕ)
   box_strict x y h k = grind (box_ext, box_ne)
 
   box_split : (x y z : Box) → val x ≤ val y → val y ≤ val x + 1 → val z ≡ val x + 1 → (y ≡ x) ⊎ (y ≡ z)
-  box_split x y z h k hz = grind (box_ext, box_ne)
+  box_split x y z h k hz = choose_grind (box_ext, box_ne)
 
   box_counterexample : (x y z : Box) → val x ≤ val y → val y ≤ val x + 2 → val z ≡ val x + 1 → (y ≡ x) ⊎ (y ≡ z)
-  box_counterexample x y z h k hz = grind (box_ext, box_ne)
+  box_counterexample x y z h k hz = choose_grind (box_ext, box_ne)
 ",
     );
     for name in [
@@ -14035,25 +14035,25 @@ abbrev fires : Request → Bool
 fires r = r.force && not r.dry
 
 a_field : (r : Request) × (r.hard ≡ true)
-a_field = grind
+a_field = choose_grind
 
 a_rule : (r : Request) × (fires r ≡ true)
-a_rule = grind
+a_rule = choose_grind
 
 later : (b : Bool) × (r : Request) × ((b && fires r) ≡ true)
-later = grind
+later = choose_grind
 
 inside : (p : Tagged) × ((fires p.one) ≡ true) × (code p.color ≡ 2)
-inside = grind
+inside = choose_grind
 
 in_each_case : (b c : Bool) → (b ≡ true) ⊎ (c ≡ true) → (r : Request) × (either r.hard b c ≡ true)
-in_each_case b c h = grind
+in_each_case b c h = choose_grind
 
 either_way : ((r : Request) × (fires r ≡ true)) ⊎ ((r : Request) → fires r ≡ false)
-either_way = grind
+either_way = choose_grind
 
 no_such : (r : Request) × ((r.force && not r.force) ≡ true)
-no_such = grind
+no_such = choose_grind
 ",
     );
     for name in [
@@ -14103,13 +14103,13 @@ a_variable : (s : String) → s ≡ "commit" → s ≢ "push"
 a_variable s p q = absurd (grind_qf (p, q))
 
 the_same : (s : String) → s ≡ "commit" → "commit" ≡ s
-the_same s p = grind_qf p
+the_same s p = choose_grind_qf p
 
 against_a_constructor : (c : Char) (s : String) → (c ∷ s) ≢ ""
 against_a_constructor c s h = absurd (grind_qf h)
 
 by_its_first : (c : Char) (s : String) → (c ∷ s) ≡ "push" → c ≡ "p"
-by_its_first c s h = grind_qf h
+by_its_first c s h = choose_grind_qf h
 "#;
     let files = [("antt-project.json", project.as_str()), ("Lib.antt", text)];
     let out = run_as("check", "literals-apart", &files);

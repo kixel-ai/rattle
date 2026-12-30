@@ -1,5 +1,7 @@
 # `just ci` runs the gate tier. PRs run no GitHub Actions CI.
-# Every task uses host tools because this repository has no root flake.nix.
+# Pre-push runs this tier under the root flake's plain dev shell. Keep nix = false
+# so Quest gates on the host. Inside each gate, scripts/with-fhs runs the tools
+# directly except on NixOS, where it uses rattle-fhs or nix run .#fhs.
 # Keep task result caching off. Quest checks the live tree, and the build gates
 # depend on host tools, generated files and local compiler state outside paths.
 
@@ -32,6 +34,7 @@ paths = [
   "antt/port/cubical/**",
 ]
 run = '''
+scripts/with-fhs <<'TASK'
 set -euo pipefail
 work=$(git rev-parse --show-toplevel)/rattle/build/quest-cargo/antt
 mkdir -p "$work"
@@ -50,6 +53,7 @@ cargo build --release --config profile.release.lto=false --config profile.releas
 "$CARGO_TARGET_DIR/release/antt" check ../antt/lib/solver
 "$CARGO_TARGET_DIR/release/antt" check ../antt/lib/solver/examples
 "$CARGO_TARGET_DIR/release/antt" check ../antt/port/seplogic
+TASK
 '''
 
 [tests.bootstrap-static]
@@ -59,6 +63,10 @@ nix = false
 os = ["linux", "macos"]
 cache = false
 paths = [
+  "flake.nix",
+  "flake.lock",
+  "scripts/with-fhs",
+  "antt/rust-toolchain.toml",
   "rattle/bootstrap/build-static.sh",
   "rattle/bootstrap/check-static.sh",
   "rattle/bootstrap/steps.sh",
@@ -70,7 +78,7 @@ paths = [
   "antt/Cargo.*",
   "rattle/bazel/rust.bzl",
 ]
-run = "CARGO_BUILD_JOBS=1 rattle/bootstrap/check-static.sh"
+run = "CARGO_BUILD_JOBS=1 scripts/with-fhs rattle/bootstrap/check-static.sh"
 
 [tests.reference-check]
 tier = "pr"
@@ -114,6 +122,7 @@ paths = [
   "rattle/bazel/rust.bzl",
 ]
 run = '''
+scripts/with-fhs <<'TASK'
 set -euo pipefail
 work=$(git rev-parse --show-toplevel)/rattle/build/quest-cargo/antt
 mkdir -p "$work"
@@ -127,6 +136,7 @@ stage0/check-library.sh
 env -C ../../antt cargo build --release --config profile.release.lto=false --config profile.release.codegen-units=16 --package antt
 "$CARGO_TARGET_DIR/release/antt" check .
 "$CARGO_TARGET_DIR/release/antt" check stage0/src
+TASK
 '''
 
 [tests.rattle-proofs]
@@ -161,6 +171,7 @@ exclude = [
   "x86-model/x86-examples/**",
 ]
 run = '''
+scripts/with-fhs <<'TASK'
 set -euo pipefail
 compiler=rattle/build/rattle
 rebuild='./bootstrap.sh build/rattle'
@@ -233,4 +244,5 @@ fi
 cd rattle
 bazel test //library/core //library/os //library/access //library/heap //library/global //library/alloc //library/std //compiler:proved //compiler:verdicts \
   //compiler/cli/tests/recursion/... //tools/stack-depth/tests/... //tools/format/cli:cli_test
+TASK
 '''

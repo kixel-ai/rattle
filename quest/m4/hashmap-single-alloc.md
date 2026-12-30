@@ -20,7 +20,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ optimize `RawMap`'s two-allo
 
 ## Required
 
-- [Fix seeded BuildHasher contracts and finish fallible/allocator stdlib collection APIs](/quest/m1/seeded-build-hasher-and-fallible-collections.md) - adds `A: Allocator` and `try_*` APIs on `HashMap`/`HashSet` so both `hash_map.rt` rewrites do not collide
+- [Give strings, maps and sets an allocator parameter](/quest/m1/seeded-build-hasher-and-fallible-collections.md) - adds `A: Allocator` to `HashMap`/`HashSet` so both `hash_map.rt` rewrites do not collide
 
 ## Hosts
 

@@ -58,7 +58,7 @@ where
         };
 }
 
-impl<K: Hash + Clone + ExactClone, S: BuildHasher + Clone> Clone for HashSet<K, S> {
+impl<K: Hash + Clone + ExactClone, S: BuildHasher + Clone + ExactClone> Clone for HashSet<K, S> {
     ghost is_clone = { λ original clone. specs.clone.IsEquality K-Clone.is_clone → clone ≡ original };
     ghost exact = { specs.clone.given K-Clone.exact λ keys _ _ it. it keys };
 
@@ -79,6 +79,12 @@ impl<K: Hash> HashSet<K> {
     {
         HashSet::with_capacity_and_hasher(capacity, FoldState)
     }
+
+    pub fn try_with_capacity(capacity: usize) -> Result<Self, AllocError>
+        ensures { (made : _) → result ≡ Ok made → specs.hashed.IsEmptySet made }
+    {
+        HashSet::try_with_capacity_and_hasher(capacity, FoldState)
+    }
 }
 
 impl<K: Hash, S: BuildHasher> HashSet<K, S> {
@@ -92,6 +98,14 @@ impl<K: Hash, S: BuildHasher> HashSet<K, S> {
         ensures { specs.hashed.IsEmptySet result }
     {
         HashSet { map: HashMap::with_capacity_and_hasher(capacity, hasher) }
+    }
+
+    pub fn try_with_capacity_and_hasher(capacity: usize, hasher: S) -> Result<Self, AllocError>
+    where
+        S: Drop,
+        ensures { (made : _) → result ≡ Ok made → specs.hashed.IsEmptySet made }
+    {
+        Ok(HashSet { map: HashMap::try_with_capacity_and_hasher(capacity, hasher)? })
     }
 
     pub fn hasher(&self) -> &S {
@@ -242,6 +256,24 @@ impl<K: Hash + Eq, S: BuildHasher> HashSet<K, S> {
         }
     {
         self.map.insert(key, ()).is_none()
+    }
+
+    /// `insert`, which gives the key back if there is no room for it.
+    pub fn try_insert(&mut self, key: K) -> Result<bool, K>
+    where
+        K: Drop,
+        ensures inserts {
+            let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
+            specs.hash.IsFunction hashes → (is_new : Bool) → result ≡ Ok is_new
+            → (is_new ≡ not (specs.hashed.has self.old (K-PartialEq.eq key)))
+              × specs.hashed.Adds K-PartialEq.eq hashes key self.old self.new
+        }
+        ensures refused { (back : K) → result ≡ Err back → (back ≡ key) × (self.new ≡ self.old) }
+    {
+        match self.map.try_insert(key, ()) {
+            Ok(had) => Ok(had.is_none()),
+            Err((key, ())) => Err(key),
+        }
     }
 
     pub fn is_subset(&self, other: &HashSet<K, S>) -> bool

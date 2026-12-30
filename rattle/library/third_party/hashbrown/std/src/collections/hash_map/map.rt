@@ -23,7 +23,7 @@ pub struct HashMap<K: Hash, V, S: BuildHasher = FoldState>(pub(crate) LawfulMap<
 
 impl<K: Hash, V, S: BuildHasher> Model for HashMap<K, V, S> {
     ghost Value = { specs.hashed.Map K V };
-    ghost HashMap = { λ map. specs.raw.entries map };
+    ghost HashMap = { λ map. specs.raw.entries map.raw };
 }
 
 unsafe impl<#[may_dangle] K: Drop, #[may_dangle] V: Drop, #[may_dangle] S: Drop> Drop for HashMap<
@@ -438,6 +438,39 @@ impl<K: Hash + Eq + Drop, V, S: BuildHasher> HashMap<K, V, S> {
         })
     }
 
+    /// `entry`, with room for the key made at once. The key comes back if the allocator has none.
+    pub fn try_entry(&mut self, key: K) -> Result<Entry<'_, K, V, S>, K>
+        ensures writes_back { (entry : _) → result ≡ Ok entry → self.new ≡ entry.map.new }
+        ensures is_for { (entry : _) → result ≡ Ok entry → specs.hashed.IsFor K-PartialEq.eq key entry }
+        ensures same {
+            let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
+            specs.hash.IsFunction hashes → (entry : _) → result ≡ Ok entry
+            → specs.hashed.IsSameMap K-PartialEq.eq hashes self.old entry.map.old
+        }
+        ensures is_occupied {
+            specs.hash.IsFunction (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash)
+            → (entry : _) → result ≡ Ok entry
+            → specs.hashed.is_occupied entry ≡ specs.hashed.is_some (specs.hashed.lookup self.old (K-PartialEq.eq key))
+        }
+        ensures refused { (back : K) → result ≡ Err back → (back ≡ key) × (self.new ≡ self.old) }
+    {
+        let hash = hash_with(&self.0.hasher, &key);
+        if let Some(slot) = self.0.raw.find::<_, S>(hash, &key) {
+            return Ok(Entry::Occupied(OccupiedEntry {
+                map: &mut self.0,
+                slot,
+            }));
+        }
+        let Ok(()) = self.0.try_make_room(hash, &key) else {
+            return Err(key);
+        };
+        Ok(Entry::Vacant(VacantEntry {
+            map: &mut self.0,
+            key,
+            hash,
+        }))
+    }
+
     pub fn shrink_to_fit(&mut self)
         ensures {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
@@ -637,7 +670,8 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
     }
 }
 
-impl<K: Hash + Clone + ExactClone, V: Clone, S: BuildHasher + Clone> Clone for HashMap<K, V, S> {
+/// The clone's table is a copy, so its hasher has to equal the original.
+impl<K: Hash + Clone + ExactClone, V: Clone, S: BuildHasher + Clone + ExactClone> Clone for HashMap<K, V, S> {
     ghost is_clone = {
         λ original clone.
           specs.clone.IsEquality K-Clone.is_clone → specs.clone.IsEquality V-Clone.is_clone → clone ≡ original

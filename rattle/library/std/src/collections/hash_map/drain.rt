@@ -19,13 +19,13 @@ pub struct Drain<'a, K: Hash, V, S: BuildHasher = FoldState> {
 
 impl<'a, K: Hash, V, S: BuildHasher> Model for Drain<'a, K, V, S> {
     ghost Value = { specs.visiting.Draining K V };
-    ghost Drain = { λ map rest. record { left = rest; map = specs.raw.borrowed map } };
+    ghost Drain = { λ map rest. record { left = rest; map = specs.raw.borrowed (specs.raw.its_raw map) } };
 }
 
 impl<'a, K: Hash, V, S: BuildHasher> Drain<'a, K, V, S> {
     #[inline]
     pub(super) fn new(map: &'a mut LawfulMap<K, V, S>) -> Self
-        ensures drains { result ≡ specs.visiting.draining (specs.raw.borrowed map) }
+        ensures drains { result ≡ specs.visiting.draining (specs.raw.borrowed (specs.raw.its_raw map)) }
         ensures fits { length result.left < 2 ^ 64 }
     {
         let rest = map.raw.take_entries();

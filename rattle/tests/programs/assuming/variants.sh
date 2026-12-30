@@ -139,7 +139,7 @@ check_assuming() {
     # The image has only the program's own symbols, and no variant is run.
     edit $source 'fn main' '#[repr(u32)] enum Nine { It = 9 } type Id = Nine; #[repr(C)] struct Pid { it: Id } unsafe extern "C" { #[total] #[link_name = "htons"] safe fn getpid() -> Pid; } fn main'
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let Pid { it: Nine::It } = getpid();'
-    fails assuming 'an import whose result has an enum field' "whose layout C doesn't know"
+    fails assuming 'an import whose result has an enum field' 'has a field that is a `char`, an enum'
 
     edit $source 'fn main' '#[repr(u32)] enum Nine { It = 9 } type Id = Nine; unsafe extern "C" { #[total] #[link_name = "htons"] safe fn getpid() -> Id; } fn main'
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let Nine::It = getpid();'

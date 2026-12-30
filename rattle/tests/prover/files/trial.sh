@@ -54,15 +54,17 @@ step logic low "${logic[@]}"
 share low '#[lang = "prelude"] pub mod prelude {}'
 share middle 'pub fn seven() -> u8 ensures { result ≡ 7 } { 7 }' low
 share high 'pub fn status() -> u8 ensures { result ≡ 7 } { middle::seven() }' low middle
-cat > "$work/Lib.antt" <<'EOF'
-pub from Prim.Native.Nat use ℕ, ◌+◌
-pub from native.List use lengths as default_tactic
-pub from std.List use List, map, []
+# Lengths of long appends, since a report says what the steps were spent on from 10,000 on.
+lists=$(printf 'x%s ' {1..40})
+cat > "$work/Lib.antt" <<EOF
+pub from Prim.Native.Nat use ℕ
+pub from native.List use length, lengths as default_tactic
+pub from std.List use List, map, [], ◌++◌
 from std.Path use ◌≡◌
 pub blank : List ℕ
 blank = map (λ x. x) []
-pub shifted : (n : ℕ) → n + 1 ≡ 1 + n
-shifted n = omega
+pub reversed : ($lists: List ℕ) → length (${lists// / ++ }[]) ≡ length ($(printf 'x%s ++ ' {40..1})[])
+reversed $lists= grind default_tactic
 EOF
 records=$(printf -- '--records %s ' "$work"/{low,middle,high}.contracts.records)
 
@@ -145,10 +147,18 @@ echo 'fn main() -> u8 { 7 } fn other() {}' > "$work/app.rt"
 sed -i '1i from Rattle.app.crate.src use other' "$work/Lib.antt"
 theorem --trial --only main
 
-# A project that can't be emitted hides no error of the author's, and leaves nothing behind.
+# An open goal is still an error, and the project shows it to AnTT's own tools.
 echo 'fn main() -> u8 ensures { result ≡ 8 } { 7 } fn other() {}' > "$work/app.rt"
-refused 'goal returns' theorem --trial --emit-antt "$work/unprinted" $records
-[[ ! -e $work/unprinted ]]
+refused 'goal returns' theorem --trial --emit-antt "$work/open" $records
+if "$work/open/bin/antt" report "$work/open/generated/Rattle-app-crate-answers/Lib.antt" > "$work/open.json"; then
+  echo "the report accepts an open goal"
+  exit 1
+fi
+python3 - "$work/open.json" <<'PY'
+import json, sys
+statuses = {it["name"]: it["status"] for it in json.load(open(sys.argv[1]))["declarations"]}
+assert statuses == {"main-returns": "rejected"}, statuses
+PY
 
 echo 'fn helper() -> u8 ensures { result ≡ unknown } { 7 } fn main() -> u8 { helper() } fn other() {}' > "$work/app.rt"
 refused 'unknown' theorem --only main

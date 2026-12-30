@@ -256,7 +256,7 @@ fn run(
     let Some(checked) = &mut held.0 else {
         return Err(fail("antt didn't check the project".to_string()));
     };
-    // An error that leaves every generated module whole still gets its project, to look into it with antt's tools.
+    // A trial with open goals gets its project too, to look into them with antt's tools.
     let emitted = output.map_or(Ok(()), |it| it?.write(&interfaces)).map_err(fail);
     let Project {
         records,

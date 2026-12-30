@@ -104,55 +104,30 @@ impl Output {
 
     fn populate(&self, interfaces: &[(Arc<Interface>, bool)]) -> io::Result<()> {
         let root = self.directory.canonicalize()?;
+        // Libraries may mount one another in any order, and themselves.
         let mut paths = Vec::new();
+        for library in &self.project.libraries {
+            project::check_module_segment(&library.name).map_err(io::Error::other)?;
+            paths.push(self.place(&root, library.src().is_some(), &library.name));
+        }
         let mut targets = BTreeMap::new();
-        for (by, library) in self.project.libraries.iter().enumerate() {
+        for (by, (library, path)) in self.project.libraries.iter().zip(&paths).enumerate() {
             let name = &library.name;
             if name == ABOVE_ALL {
                 continue;
             }
-            project::check_module_segment(name).map_err(io::Error::other)?;
-            let path = if let Some(src) = library.src() {
-                let path = root.join("logic").join(name);
-                self.manifest(&path, name, &src.canonicalize()?, self.mounts(by, &paths)?)?;
-                path
+            if let Some(src) = library.src() {
+                link_folder(path, src)?;
             } else if let Some(files) = self.files.get(name) {
-                let path = if name.ends_with("-crate-proofs") {
-                    root.join("proofs")
-                } else if name.ends_with("-specs") {
-                    root.join("specs")
-                } else {
-                    root.join("sources").join(name)
-                };
-                link_files(&path, files)?;
-                self.manifest(&path, name, Path::new("."), self.mounts(by, &paths)?)?;
+                link_files(path, files)?;
                 targets.insert(name.replace(JOINER, "."), path.clone());
-                path
             } else if self.texts.contains_key(name) {
-                let path = root.join("generated").join(name);
-                fs::create_dir_all(&path)?;
-                let prefix = format!("{name}.");
-                for (module, text) in self.texts.range(name.clone()..) {
-                    let file = if name == module {
-                        path.join("Lib.antt")
-                    } else if let Some(child) = module.strip_prefix(&prefix) {
-                        project::check_module_name(child).map_err(io::Error::other)?;
-                        path.join(child.replace('.', "/")).with_extension("antt")
-                    } else {
-                        continue;
-                    };
-                    if let Some(parent) = file.parent() {
-                        fs::create_dir_all(parent)?;
-                    }
-                    fs::write(file, text)?;
-                }
-                self.manifest(&path, name, Path::new("."), self.mounts(by, &paths)?)?;
+                self.write_texts(path, name)?;
                 targets.insert(name.replace(JOINER, "."), path.clone());
-                path
             } else {
-                root.join("interfaces").join(format!("{name}.iantt"))
-            };
-            paths.push(path);
+                continue;
+            }
+            self.manifest(path, name, ".", self.mounts(by, &paths), &self.project.axioms)?;
         }
         write_interfaces(&root, interfaces)?;
         // Import every root, even one which none of the author's proofs happens to mention.
@@ -162,57 +137,109 @@ impl Output {
         }
         fs::create_dir(root.join("src"))?;
         fs::write(root.join("src/Lib.antt"), imports)?;
-        self.manifest(&root, "RattleTrial", Path::new("src"), targets)?;
+        // A check of the whole project covers all of each logic library, and unused parts of `seplogic` rest on
+        // these. The crate's own libraries don't list them, so a check of one of its files still refuses them.
+        let mut axioms = self.project.axioms.clone();
+        axioms.extend(["Prim.Axiom.ac", "Prim.Axiom.lem"].map(String::from));
+        axioms.sort();
+        axioms.dedup();
+        self.manifest(&root, "RattleTrial", "src", targets, &axioms)?;
         project::Project::read(&root.join(PROJECT_FILE)).map_err(io::Error::other)?;
         launcher(&root, self.step_limit)
     }
 
-    fn mounts(&self, by: usize, paths: &[PathBuf]) -> io::Result<BTreeMap<String, PathBuf>> {
+    /// Where a library goes: a folder with a manifest, or an interface file.
+    fn place(&self, root: &Path, has_src: bool, name: &str) -> PathBuf {
+        if has_src {
+            root.join("logic").join(name)
+        } else if self.files.contains_key(name) {
+            if name.ends_with("-crate-proofs") {
+                root.join("proofs")
+            } else if name.ends_with("-specs") {
+                root.join("specs")
+            } else {
+                root.join("sources").join(name)
+            }
+        } else if self.texts.contains_key(name) {
+            root.join("generated").join(name)
+        } else {
+            root.join("interfaces").join(format!("{name}.iantt"))
+        }
+    }
+
+    /// Writes the printed library `name`, with the modules below it.
+    fn write_texts(&self, path: &Path, name: &str) -> io::Result<()> {
+        fs::create_dir_all(path)?;
+        let prefix = format!("{name}.");
+        for (module, text) in &self.texts {
+            let file = if name == module {
+                path.join("Lib.antt")
+            } else if let Some(child) = module.strip_prefix(&prefix) {
+                project::check_module_name(child).map_err(io::Error::other)?;
+                path.join(child.replace('.', "/")).with_extension("antt")
+            } else {
+                continue;
+            };
+            if let Some(parent) = file.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::write(file, text)?;
+        }
+        Ok(())
+    }
+
+    fn mounts(&self, by: usize, paths: &[PathBuf]) -> BTreeMap<String, PathBuf> {
         let mut mounts = BTreeMap::new();
         for &index in &self.project.libraries[by].deps {
-            let lib = &self.project.libraries[index];
-            if lib.src().is_some() {
-                mounts.insert(lib.name.clone(), paths[index].clone());
+            let library = &self.project.libraries[index];
+            // The check sets the layers of a library apart, but a project's file has to mount each.
+            if library.src().is_some() || library.name.ends_with("-'") {
+                mounts.insert(library.name.replace(JOINER, "."), paths[index].clone());
             }
         }
         for mount in self.project.mounts.iter().filter(|mount| mount.by == by) {
-            let path = paths
-                .get(mount.library)
-                .ok_or_else(|| io::Error::other("missing dependency"))?;
-            mounts.insert(mount.at.clone(), path.clone());
+            mounts.insert(mount.at.clone(), paths[mount.library].clone());
         }
-        // Layer libraries are intentionally set apart in the in-process layout,
-        // but a file project must mount their interfaces explicitly.
-        for &index in &self.project.libraries[by].deps {
-            let lib = &self.project.libraries[index];
-            if lib.name.ends_with("-'") {
-                let path = paths
-                    .get(index)
-                    .ok_or_else(|| io::Error::other("missing dependency"))?;
-                mounts.insert(lib.name.replace(JOINER, "."), path.clone());
-            }
-        }
-        Ok(mounts)
+        mounts
     }
 
     fn manifest(
         &self,
         path: &Path,
         name: &str,
-        src: &Path,
+        src: &str,
         mounts: BTreeMap<String, PathBuf>,
+        axioms: &[String],
     ) -> io::Result<()> {
         fs::create_dir_all(path)?;
         let manifest = json!({
             "name": name, "src": src, "mounts": mounts,
             "native-extensions": self.project.native_extensions,
-            "axioms": self.project.axioms,
+            "axioms": axioms,
         });
         fs::write(
             path.join(PROJECT_FILE),
             serde_json::to_vec_pretty(&manifest)?,
         )
     }
+}
+
+/// Links each file of a library that antt reads from disk. The library may have a project of its own, and antt
+/// refuses a second one with the same source root.
+fn link_folder(path: &Path, src: &Path) -> io::Result<()> {
+    fs::create_dir_all(path)?;
+    for entry in fs::read_dir(src)? {
+        let source = entry?.path();
+        let Some(name) = source.file_name() else {
+            continue;
+        };
+        if fs::metadata(&source)?.is_dir() {
+            link_folder(&path.join(name), &source)?;
+        } else if source.extension() == Some("antt".as_ref()) {
+            symlink(fs::canonicalize(&source)?, path.join(name))?;
+        }
+    }
+    Ok(())
 }
 
 /// Links each file to the author's, so that an edit to either is seen. The folder isn't linked whole, since antt

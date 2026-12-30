@@ -11,12 +11,12 @@
 #   ./devloop.sh antt-terms   # one crate (--landing applies to it too)
 #   FMT_CHECK=1 ./devloop.sh   # reviewers: check formatting and Cargo.lock instead of rewriting them
 #
-# Steps, in the order of the log: the lock fits (under FMT_CHECK) -> fmt -> every debug-only check has its row -> docs/elaborator/codes/ is what the sources declare -> the editor's grammar matches the table of words -> the spelling is American -> the nesting floor's tool passes its own cases -> the tool that runs the tests passes its own cases -> the tool that pastes prints back passes its own cases -> the faults that tools/statement-faults plants still fit -> the faults that tools/match-faults plants still fit -> the tool that sweeps sketches passes its own cases -> the tool that makes long mismatches passes its own cases -> the tool that runs right texts under ladders of limits passes its own cases -> no `use` path below a library's root begins with a module of the library's top -> the test programs are built -> clippy -D warnings -> the build with a second kernel compiles -> antt-elab with each of the two audits, and their tests -> the controls of the second reading -> antt-judge's tests in its three test builds -> the release profile compiles -> the crates that Rattle links compile as Rattle builds them -> the tests of API misuse with
+# Steps, in the order of the log: the lock fits (under FMT_CHECK) -> fmt -> every debug-only check has its row -> docs/elaborator/codes/ is what the sources declare -> the editor's grammar matches the table of words -> the spelling is American -> the nesting floor's tool passes its own cases -> the tool that runs the tests passes its own cases -> the tool that pastes prints back passes its own cases -> the faults that tools/statement-faults plants still fit -> the faults that tools/match-faults plants still fit -> the tool that sweeps sketches passes its own cases -> the tool that makes long mismatches passes its own cases -> the tool that runs right texts under ladders of limits passes its own cases -> no `use` path below a library's root begins with a module of the library's top -> generated files are fresh -> the test programs are built -> clippy -D warnings -> the build with a second kernel compiles -> antt-elab with each of the two audits, and their tests -> the controls of the second reading -> antt-judge's tests in its three test builds -> the release profile compiles -> the crates that Rattle links compile as Rattle builds them -> the tests of API misuse with
 # debug assertions off -> test
 # -> antt-appendvec and the kernels' unsafe code are unchanged since Miri last passed
 # them -> the one dependency of antt-terms -> antt-judge's two, and no global state -> what the proved kernel links, and its global state -> what the elaborator's four crates link, and no global state -> addresses as keys -> antt-core links no elaborator -> unsafe code -> dependency allowlist -> trusted admission granted in one
 # place -> orphan
-# modules -> generated files are fresh -> every recursion checks the stack
+# modules -> every recursion checks the stack
 # budget, is a loop or is excused -> private-name exposure (warn-only) -> the tool that mends private names in
 # public types passes its own cases.
 # The long ones run in the background and are waited for at their place in that order ("Lanes" below).
@@ -454,6 +454,26 @@ OURS=()
 for it in */; do [[ $it == target/ ]] || OURS+=("$it"); done
 python3 tools/own-library-paths/own_library_paths.py --check --beside port/cubical cubical port/cubical/overrides "${OURS[@]}"
 
+echo "== the generators below join broken lines rightly (tools/unbroken/unbroken.py --cases)"
+# This step and the three after it build nothing and run no antt, so they stand early.
+python3 tools/unbroken/unbroken.py --cases
+
+echo "== lib/native's Laws.antt and Nat.antt are the tool's output (tools/carry-nat/carry_nat.py --check)"
+# Both are written whole from the signatures of lib/src/Nat.antt (tools/carry-nat/README.md).
+# The tool names the file that differs from what it would write.
+python3 tools/carry-nat/carry_nat.py --check
+
+echo "== lib/native-text's TextLaws.antt and TextLemmas.antt are the tool's output (tools/carry-text/carry_text.py --check)"
+# Both are written whole from the signatures of lib/src/List.antt (tools/carry-text/README.md).
+# The tool names the file that differs from what it would write.
+python3 tools/carry-text/carry_text.py --check
+
+echo "== the table of invisible characters is the tool's output (tools/invisible-characters/invisible_characters.py --check)"
+# crates/antt-text/src/invisible_table.rs is generated from the Unicode data named in
+# tools/invisible-characters/README.md. The tool says what to do if the table was edited by hand,
+# or if this machine's Python carries another Unicode version.
+python3 tools/invisible-characters/invisible_characters.py --check
+
 # What the lanes do. The log reads as if they ran in a row.
 # (what of LANDING_SKIP applies to this run: all of it, or the named crate's entries)
 APPLIES=()
@@ -785,26 +805,6 @@ while IFS= read -r -d '' f; do
   fi
 done < <(find crates kernels -path '*/src/*' -name '*.rs' -print0)
 [[ $fail -eq 0 ]] || exit 1
-echo "   ok"
-
-echo "== the generators below join broken lines rightly (tools/unbroken/unbroken.py --cases)"
-python3 tools/unbroken/unbroken.py --cases
-
-echo "== lib/native's Laws.antt and Nat.antt are the tool's output (tools/carry-nat/carry_nat.py --check)"
-# Both are written whole from the signatures of lib/src/Nat.antt (tools/carry-nat/README.md).
-# The tool names the file that differs from what it would write.
-python3 tools/carry-nat/carry_nat.py --check
-
-echo "== lib/native-text's TextLaws.antt and TextLemmas.antt are the tool's output (tools/carry-text/carry_text.py --check)"
-# Both are written whole from the signatures of lib/src/List.antt (tools/carry-text/README.md).
-# The tool names the file that differs from what it would write.
-python3 tools/carry-text/carry_text.py --check
-
-echo "== the table of invisible characters is the tool's output (tools/invisible-characters/invisible_characters.py --check)"
-# crates/antt-text/src/invisible_table.rs is generated from the Unicode data named in
-# tools/invisible-characters/README.md. The tool says what to do if the table was edited by hand,
-# or if this machine's Python carries another Unicode version.
-python3 tools/invisible-characters/invisible_characters.py --check
 echo "   ok"
 
 join recursion-audit

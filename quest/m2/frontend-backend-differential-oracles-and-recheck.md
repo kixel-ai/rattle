@@ -29,7 +29,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ close the untested frontend 
 ## Related
 
 - [Close quest.toml verification blind spots and mechanize AnTT profile invariants](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md) - sibling `m1` `quest.toml` verification gate expansion
-- [Wire recursion-audit, stack_test, and rattle_format --check](/quest/m2/wire-assurance-gates-and-format-check.md) - open PR `#104` adds `just recheck` for AnTT libraries
+- [Wire recursion-audit, stack_test, and rattle_format --check](https://github.com/kixel-ai/rattle/pull/104) - PR `#104` adds `just recheck` for AnTT libraries
 
 ## Hosts
 

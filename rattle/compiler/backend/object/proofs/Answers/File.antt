@@ -30,12 +30,6 @@ from std.List use List, List as Vec, [], append-nil, append_assoc, map, ◌++◌
 from std.Option use Option, some as Some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub file-all_or_none-loop-part-preserved : goal.file-all_or_none-loop-part-preserved-goal
-file-all_or_none-loop-part-preserved known = grind (usual, common_steps)
-
-pub file-all_or_none-returns : goal.file-all_or_none-returns-goal
-file-all_or_none-returns known = grind (usual, common_steps)
-
 pub file-checksums_of-loop-block-preserved : goal.file-checksums_of-loop-block-preserved-goal
 file-checksums_of-loop-block-preserved known =
     let block-same : known.into_iter.result ≡ known.args.blocks.now = grind_qf in
@@ -49,9 +43,6 @@ file-checksums_of-loop-block-preserved known =
       let restated-0 = bridge.appended known.extend_from_slice.ensures.value in
         grind (usual, common_steps)
 
-pub file-checksums_of-returns : goal.file-checksums_of-returns-goal
-file-checksums_of-returns known = grind (usual, common_steps)
-
 pub file-copy_imports-loop-import-preserved : goal.file-copy_imports-loop-import-preserved-goal
 file-copy_imports-loop-import-preserved known =
     let import-same : known.into_iter.result ≡ known.args.imports.now = grind_qf in
@@ -62,9 +53,6 @@ file-copy_imports-loop-import-preserved known =
     let import-item =
       loops.counted_item import-loop import-same import-steps known.in-Some.field-0.now in
     loops.counted_step import-loop import-steps (grind (usual, common_steps))
-
-pub file-copy_imports-returns : goal.file-copy_imports-returns-goal
-file-copy_imports-returns known = grind (usual, common_steps)
 
 pub file-cut-loop-len-preserved : goal.file-cut-loop-len-preserved-goal
 file-cut-loop-len-preserved known =
@@ -127,26 +115,8 @@ file-groups_in-loop-batch-preserved known =
       loops.counted_item batch-loop batch-same batch-steps known.in-Some.field-0.now in
     loops.counted_step batch-loop batch-steps (grind (usual, common_steps))
 
-pub file-groups_in-returns : goal.file-groups_in-returns-goal
-file-groups_in-returns known = grind (usual, common_steps)
-
-pub file-impl-Encode-for-Index-decode-returns-in_err-imports :
-    goal.file-impl-Encode-for-Index-decode-returns-in_err-imports-goal
-file-impl-Encode-for-Index-decode-returns-in_err-imports known = grind formats
-
-pub file-impl-Encode-for-Index-decode-returns-in_err-lengths :
-    goal.file-impl-Encode-for-Index-decode-returns-in_err-lengths-goal
-file-impl-Encode-for-Index-decode-returns-in_err-lengths known = grind formats
-
-pub file-impl-Encode-for-Index-decode-returns-in_err-checksums :
-    goal.file-impl-Encode-for-Index-decode-returns-in_err-checksums-goal
-file-impl-Encode-for-Index-decode-returns-in_err-checksums known = grind formats
-
 pub file-impl-Encode-for-Index-decode-returns : goal.file-impl-Encode-for-Index-decode-returns-goal
 file-impl-Encode-for-Index-decode-returns known = grind (usual, formats)
-
-pub file-impl-Encode-for-Index-encode-returns : goal.file-impl-Encode-for-Index-encode-returns-goal
-file-impl-Encode-for-Index-encode-returns known = grind formats
 
 pub file-impl-Object-from_bytes-returns-in_err-index_len :
     goal.file-impl-Object-from_bytes-returns-in_err-index_len-goal
@@ -236,12 +206,6 @@ file-index_of-loop-block-preserved known =
       let restated-0 = bridge.appended known.extend_from_slice.ensures.value in
         grind (usual, common_steps)
 
-pub file-index_of-returns-clause-lengths : goal.file-index_of-returns-clause-lengths-goal
-file-index_of-returns-clause-lengths known = grind (usual, common_steps)
-
-pub file-index_of-returns-clause-checksums : goal.file-index_of-returns-clause-checksums-goal
-file-index_of-returns-clause-checksums known = grind (usual, common_steps)
-
 pub file-read_blocks-returns-then-not-eq : goal.file-read_blocks-returns-then-not-eq-goal
 unfolding read_blocks
 file-read_blocks-returns-then-not-eq known = grind_qf
@@ -260,9 +224,3 @@ file-room_for-loop-it-preserved known =
     let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     loops.counted_step it-loop it-steps grind_qf
-
-pub file-split_first-returns-clause-front : goal.file-split_first-returns-clause-front-goal
-file-split_first-returns-clause-front known = grind (usual, common_steps)
-
-pub file-split_first-returns-clause-back : goal.file-split_first-returns-clause-back-goal
-file-split_first-returns-clause-back known = grind (usual, common_steps)

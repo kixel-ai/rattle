@@ -11,11 +11,18 @@
 #   Stage 4 is the same at O3, which stage 3 builds. A checked-in profile guides it; nothing is measured.
 #   Stage 5 is that again, which stage 4 builds. The two have to be equal, byte for byte.
 #
+# For local iteration, --dev [SEED] writes build/rattle-dev. See docs/bootstrap-spike.md.
+#
 # Given a compiler, as in `./bootstrap.sh build/rattle`, it has that build stage 1, which is much faster.
 # That compiler is then trusted, and no stage has a theorem.
 
 set -euo pipefail
 shopt -s inherit_errexit
+
+if [ "${1:-}" = --dev ]; then
+  shift
+  exec "$(dirname "$0")/bootstrap-dev.sh" "$@"
+fi
 
 given=${1:+$(realpath "$1")}
 cd "$(dirname "$0")"

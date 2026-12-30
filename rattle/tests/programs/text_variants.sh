@@ -16,9 +16,6 @@ check_text() {
     proves text 'naming the argument in its hole'
 
     edit $source '"#{}"' '"#{:4}"'
-    edit text/proofs/Lib.antt 'refl it.format!new.ensures.value.0' \
-        'refl (it.format!width.ensures.value ∙ it.format!new.ensures.value.0)'
-    edit text/proofs/Lib.antt 'std.Path use refl' 'std.Path use refl, ◌∙◌'
     fails text 'claiming the digits of a padded number' is_plain
 
     edit $source '"#{}"' '"#{:x}"'

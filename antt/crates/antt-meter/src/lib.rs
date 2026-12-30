@@ -14,10 +14,11 @@
 //! A program that links antt and runs its work by `antt_terms::with_large_stack` calls [`run`] in its
 //! place.
 //!
-//! Linux alone ([`resident`]): elsewhere nothing is watched.
+//! Linux and macOS alone ([`resident`]): elsewhere nothing is watched.
 #![forbid(unsafe_code)]
 
 use std::fs::File;
+#[cfg(not(target_os = "macos"))]
 use std::io::Read;
 use std::path::Path;
 #[cfg(test)]
@@ -58,15 +59,46 @@ impl Hold {
     }
 }
 
+/// What this process holds of the machine's memory, in bytes, if the system says. On macOS that is the footprint, which
+/// differs from the resident size that Linux gives: it leaves out unchanged pages of files, such as the program's own, and
+/// counts what was compressed or swapped out.
+/// It allocates nothing and takes no lock, so a host's `fork` on another thread cannot catch it holding one.
+#[cfg(target_os = "macos")]
+pub fn resident() -> Option<u64> {
+    antt_process_sys::memory::footprint()
+}
+
 /// The bytes of memory that this process holds resident, if the system says.
 /// It allocates nothing and takes no lock, so a host's `fork` on another thread cannot catch it holding one.
+#[cfg(not(target_os = "macos"))]
 pub fn resident() -> Option<u64> {
-    let mut text = [0u8; 4096];
-    let n = (std::fs::File::open("/proc/self/status")
-        .ok()?
-        .read(&mut text))
-    .ok()?;
-    kib_after(&text[..n], b"VmRSS:")?.checked_mul(1024)
+    resident_in(File::open("/proc/self/status").ok()?)
+}
+
+/// The Groups line can span many reads. Keep only the beginning of each line,
+/// enough for the kernel's "VmRSS:" label, padding, a decimal u64 and " kB".
+#[cfg(not(target_os = "macos"))]
+fn resident_in(mut status: impl Read) -> Option<u64> {
+    let mut buf = [0; 4096];
+    let mut line = [0; 64];
+    let mut used = 0;
+    loop {
+        let n = status.read(&mut buf).ok()?;
+        if n == 0 {
+            return None;
+        }
+        for part in buf[..n].split_inclusive(|&b| b == b'\n') {
+            let take = part.len().min(line.len() - used);
+            line[used..used + take].copy_from_slice(&part[..take]);
+            used += take;
+            if part.ends_with(b"\n") {
+                if line[..used].starts_with(b"VmRSS:") {
+                    return kib_after(&line[..used], b"VmRSS:")?.checked_mul(1024);
+                }
+                used = 0;
+            }
+        }
+    }
 }
 
 /// How many bytes this process may still take: up to `limit`, and so that a tenth of all that it can have stays free. Under a limit on its address space (`ulimit -v`), a quarter of what
@@ -109,12 +141,12 @@ fn kib_after(text: &[u8], key: &[u8]) -> Option<u64> {
 pub fn default_limit() -> Option<u64> {
     let groups = groups();
     let limits = groups.iter().filter_map(Group::limit);
-    Some(limits.fold(of_the_machine(b"MemTotal:")?, u64::min) / 10 * 9)
+    Some(limits.fold(total()?, u64::min) / 10 * 9)
 }
 
 /// How much more memory this process could have now: what the machine has available or, if that is less, what such a group has left.
 pub fn free() -> Option<u64> {
-    let available = of_the_machine(b"MemAvailable:")?;
+    let available = available()?;
     Some(
         groups()
             .iter()
@@ -130,6 +162,20 @@ fn given_up(stat: &[u8], cached: &[&[u8]]) -> u64 {
 /// Pages of files, and the kernel's caches of their names and places, as cgroup v2 names them.
 const CACHED_V2: &[&[u8]] = &[b"active_file ", b"inactive_file ", b"slab_reclaimable "];
 
+#[cfg(target_os = "macos")]
+use antt_process_sys::memory::{available, of_the_machine as total};
+
+#[cfg(not(target_os = "macos"))]
+fn total() -> Option<u64> {
+    of_the_machine(b"MemTotal:")
+}
+
+#[cfg(not(target_os = "macos"))]
+fn available() -> Option<u64> {
+    of_the_machine(b"MemAvailable:")
+}
+
+#[cfg(not(target_os = "macos"))]
 fn of_the_machine(key: &[u8]) -> Option<u64> {
     kib_after(&std::fs::read("/proc/meminfo").ok()?, key)?.checked_mul(1024)
 }
@@ -306,10 +352,22 @@ mod tests {
 
     /// A test holds this lock while it relies on [`resident`] or changes it by tens of MB. All the tests here run in one process
     /// and [`resident`] counts them all, so memory that one takes or frees between another's two readings spoils its sums.
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn alone_with_what_is_resident() -> std::sync::MutexGuard<'static, ()> {
         static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
         ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn long_group_lists_and_short_reads_do_not_hide_resident_memory() {
+        let groups = "1000000000 ".repeat(1000);
+        let status = format!("Groups: {groups}\nVmRSS:\t  123456 kB\n");
+        for split in 0..=status.len() {
+            let (before, after) = status.as_bytes().split_at(split);
+            assert_eq!(resident_in(before.chain(after)), Some(123456 * 1024));
+        }
+        assert_eq!(resident_in(b"Groups: 12\nVmRSS: 123".as_slice()), None);
     }
 
     #[test]
@@ -373,22 +431,23 @@ mod tests {
 
     /// What the system says moves with what the process touches.
     #[test]
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn what_is_touched_is_seen() {
         let _alone = alone_with_what_is_resident();
-        let before = resident().expect("Linux says");
-        let held = vec![1u8; 64 << 20];
-        let after = resident().expect("Linux says");
+        let before = resident().expect("the system says");
+        // (more than other tests gave back, which macOS's allocator keeps for a while)
+        let held = std::hint::black_box(vec![1u8; 256 << 20]);
+        let after = resident().expect("the system says");
         assert!(after >= before + (48 << 20), "{before} {after}");
         drop(held);
         assert!(default_limit().is_some_and(|l| l > after));
     }
 
     #[test]
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn what_is_left_goes_by_the_limit_and_by_the_machine() {
         let _alone = alone_with_what_is_resident();
-        let near = resident().expect("Linux says") + (64 << 20);
+        let near = resident().expect("the system says") + (64 << 20);
         assert!(left(near).is_some_and(|left| left <= 128 << 20));
         assert!(left(u64::MAX) < default_limit() && left(0) == Some(0));
     }
@@ -421,7 +480,7 @@ mod tests {
     /// until the thread in [`run`] that watches the limit (the waiter) reaches [`Hold::during`], or `over` has been called, and
     /// then for one fixed sleep. A busy machine cannot fail a sound hold, unless the waiter gets no processor for all of the `TURNS` sleeps.
     #[test]
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn what_is_held_is_finished_before_the_process_is_given_up() {
         use std::sync::atomic::{AtomicU8, Ordering::SeqCst};
         const NOT_BEGUN: u8 = 0;
@@ -435,7 +494,7 @@ mod tests {
         let (sees, writes) = (state.clone(), state);
         let (finds, asks) = (over_found.clone(), over_found.clone());
         let over = move |_| finds.store(sees.load(SeqCst), SeqCst);
-        let limit = resident().expect("Linux says") + (32 << 20);
+        let limit = resident().expect("the system says") + (32 << 20);
         let done = run(Builder::new(), limit, over, move |hold: Hold| {
             hold.during(|| {
                 writes.store(WRITING, SeqCst);

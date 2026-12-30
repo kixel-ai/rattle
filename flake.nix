@@ -78,17 +78,34 @@
           fhs = pkgs.buildFHSEnv {
             name = "rattle-fhs";
             # buildFHSEnv supplies glibc, /bin/bash, coreutils and the GNU text and archive tools.
-            targetPkgs = p: [
-              common
-              p.gcc
-              p.binutils
-              p.zlib # Bazel's bundled JVM
-              p.util-linux
-              p.python3
-              p.git
-              p.pkg-config
-              p.time # /usr/bin/time in measure.sh
-            ];
+            targetPkgs =
+              p:
+              let
+                # Match distros that configure GCC with --enable-linker-build-id,
+                # pinned to sha1 so rust-lld (invoked by rustc via -fuse-ld=lld)
+                # emits the 20-byte SHA-1 note AnTT's cache identity expects.
+                gcc = p.gcc.override {
+                  extraBuildCommands = ''
+                    printf '*link:\n+ %%{!r:--build-id=sha1}\n' > "$out/nix-support/build-id.specs"
+                    cat <<EOF > "$out/nix-support/cc-wrapper-hook"
+                    if (( ! dontLink && ! cc1 )) && [[ "\$*" != -v ]]; then
+                      extraBefore+=(-specs=$out/nix-support/build-id.specs)
+                    fi
+                    EOF
+                  '';
+                };
+              in
+              [
+                common
+                gcc
+                p.binutils
+                p.zlib # Bazel's bundled JVM
+                p.util-linux
+                p.python313 # Unicode 15.1.0, as antt/tools/invisible-characters/invisible_characters.py requires
+                p.git
+                p.pkg-config
+                p.time # /usr/bin/time in measure.sh
+              ];
             extraPreBwrapCmds = ''
               if [[ ''${1-} == -- ]]; then shift; fi
               if (( $# == 0 )); then set -- bash; fi

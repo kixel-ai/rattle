@@ -316,7 +316,7 @@ mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (first second : Oper
       → swizzled block low.1.count table indices lane
         ≡ picked (option_of block) low.1.count table lane (indices lane)
   same_pick (Some _) _ _ _ = refl
-  same_pick None table indices lane =
+  same_pick None _ indices lane =
       let here : 0 + indices lane ≡ indices lane = omega only in rw here
 
   abbrev swizzling : (block : prelude-Option ℕ) → Mir.VectorOp

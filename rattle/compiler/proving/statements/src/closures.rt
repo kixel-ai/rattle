@@ -59,7 +59,8 @@ impl<'a> Closure<'a> {
     {
         let mut all = crate::clauses::wordings(&self.clauses());
         if let Some(text) = self.limit() {
-            all.push(crate::summary::Wording::of_term("limit", text.as_str()));
+            // `f-allows` lifts it, so no rule for a function's limit applies.
+            all.push(crate::summary::Wording::of_term("raised-limit", text.as_str()));
         }
         if self.spec().is_some() {
             for part in ["requires", "ensures", "total_if"] {
@@ -221,7 +222,7 @@ pub(crate) fn guarantee<'a>(
         return Ok(None);
     };
 
-    let claim = if closure.spec().is_some() || closure.limit().is_some() {
+    let claim = if closure.spec().is_some() || keyword == "allows" && closure.limit().is_some() {
         let own = terms.scope.own();
         let signature = terms.signature(method, &own)?;
         let [result, _, tuple] = signature.as_slice() else {

@@ -697,6 +697,73 @@ pub fn f(value: u8) -> u8
     value
 }
 
+// ---- A trait's limit would drop the mark of each impl: LimitOnMarkedTrait
+
+#![never_panics]
+
+pub trait Quiet {
+    fn f(&self)
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run };
+}
+
+// ---- A default body would lose its crate's mark to the limit: LimitOnMarkedTrait
+
+#![total]
+
+pub trait Quiet {
+    fn f(&self)
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
+    }
+}
+
+// ---- Under a trait's limit, an impl has to leave its crate's mark: SpecNotAlone
+// Described: antt refuses the description.
+
+#![total]
+
+pub trait Quiet {
+    fn f(&self)
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run };
+}
+
+impl Quiet for u8 {
+    fn f(&self) {}
+}
+
+// ---- One that does may stand under the limit: accepted
+
+#![total]
+
+pub trait Quiet {
+    fn f(&self)
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run };
+
+    #[partial]
+    fn g(&self)
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
+    }
+}
+
+impl Quiet for u8 {
+    #[partial]
+    fn f(&self) {}
+}
+
+// ---- A closure's limit leaves its other guarantees: accepted
+
+fn f() -> u8 {
+    let g = |x: u8| -> u8
+        total_if { x ≡ x }
+        panics_only_if { x ≡ 0 }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
+        x
+    };
+    g(1)
+}
+
 // ---- A limit wouldn't cover the future: LimitOnFuture
 
 pub async fn f()

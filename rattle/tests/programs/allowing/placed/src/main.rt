@@ -27,6 +27,21 @@ trait Score {
     fn keep<T: Copy>(&self, value: T) -> T
         ensures { result ≡ value }
         spec { λ run. limited_to (λ _ _ _. no_effects) this-clauses run };
+
+    /// A default body keeps its own trait's limit.
+    fn most(&self) -> u8
+        ensures { 84 ≤ result }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
+        100
+    }
+
+    fn pass<T: Copy>(&self, value: T) -> T
+        ensures { result ≡ value }
+        spec { λ run. limited_to (λ _ _ _. no_effects) this-clauses run }
+    {
+        value
+    }
 }
 
 trait Pick {
@@ -88,6 +103,35 @@ fn answer(number: u8) -> u8
     apply(&change, number)
 }
 
+/// A closure's limit leaves its other clauses alone, and holds in a direct call too.
+fn least(number: u8) -> u8
+    requires { number ≤ 100 }
+    ensures { result ≡ number }
+    spec { λ run. limited_to (λ _ _. all_but system_calls) this-clauses run }
+{
+    let same = |it: u8| -> u8
+        ensures { result ≡ it }
+        total_if { it ≤ 100 }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
+        it
+    };
+    let checked = |it: u8| -> u8
+        ensures { result ≡ it }
+        panics_only_if { it ≡ 200 }
+        spec { λ run. limited_to (λ _ _. all_but system_calls) this-clauses run }
+    {
+        if it == 200 {
+            panic!();
+        }
+        it
+    };
+    checked(same(number))
+}
+
 fn main() -> u8 {
+    if Plain.most() < least(Plain.pass(84)) {
+        return 1;
+    }
     answer(Plain.pick(score_of(&Plain), larger(1, 2)))
 }

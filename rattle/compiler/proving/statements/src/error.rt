@@ -43,6 +43,7 @@ pub enum Error {
     MisplacedBinder,
     MisplacedSpec,
     LimitOnFuture,
+    LimitOnMarkedTrait,
     LimitBesideRows,
     NotOneTripleOfClauses,
     MisplacedSpecOfClauses,
@@ -185,6 +186,8 @@ impl Error {
                 "an `async fn` can't have a `spec`; a trait's method may have only `partial` and `total`, `main` or a closure only one of those, and an impl's method one of those, `total_if`, or `releasing` if it is a `drop`",
             Error::LimitOnFuture =>
                 "`limited_to` can't go on an `async fn`, whose limit wouldn't cover what its future does; move the limited code to a `fn` that it calls",
+            Error::LimitOnMarkedTrait =>
+                "a trait's `limited_to` takes the place of its impls' marks, so it can't go where one is lost: in a `#![never_panics]` or unconfined crate, limit each impl's method instead; under `#![total]`, add `#[partial]` to a default body",
             Error::LimitBesideRows =>
                 "`limited_to` can't stand beside `spec rows`, which already say what each call may do; remove one of them",
             Error::NotOneTripleOfClauses =>

@@ -304,5 +304,5 @@ impl<'a> Builder<'a> {
 /// Whether it has a `panics_only_if` beside its limit. Its panic then gives both, the clause second.
 pub(crate) fn limits_panics_apart(function: &Summary) -> bool {
     let has = |part: &str| function.wordings.iter().any(|it| it.part.as_str() == part);
-    has("limit") && has("panics_only_if")
+    (has("limit") || has("raised-limit")) && has("panics_only_if")
 }

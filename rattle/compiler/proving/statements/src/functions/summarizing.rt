@@ -14,7 +14,7 @@ use crate::scope::{Scope, Sort};
 use crate::summary::POINTER_FLAG;
 use crate::{Ghost, Summary};
 use base::Name;
-use types::{FunctionRef, Head};
+use types::{FunctionRef, Head, OwnerRef};
 
 pub(crate) fn summarize(
     function: FunctionRef<'_>,
@@ -65,11 +65,14 @@ fn summarize_clauses(
     let has_named = |keyword: &str, name: &str| named_clause(written, keyword, name).is_some();
 
     let is_supplied = crate::callable::is_supplied(function);
+    let has_limit = clauses::limit_of(written).is_some();
+    // Its impls say when they end, and there is no body here that would lose the crate's mark.
+    let is_only_a_limit = has_limit && matches!(function.owner(), OwnerRef::Trait(..))
+        && !function.get().has_body();
     let is_marked_total = is_supplied
         || has_attribute(written, "total")
-        || outer.is_total && !has_attribute(written, "partial");
+        || outer.is_total && !has_attribute(written, "partial") && !is_only_a_limit;
     let has_starred = has_starred_clause(written);
-    let has_limit = clauses::limit_of(written).is_some();
 
     let has_io = has_named("requires", "io")
         || has_named("always", "io")

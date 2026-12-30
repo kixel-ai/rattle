@@ -45,6 +45,12 @@ pub(super) fn check_guarantees(
     {
         return Err(Error::GuaranteeOnTrait);
     }
+    // Its limit is all that a caller of an impl may rely on, so the crate's mark on each would be lost.
+    if matches!(role, Role::TraitMethod(..)) && limit_of(written.syntax).is_some()
+        && (summary.never_panics || summary.is_unconfined)
+    {
+        return Err(Error::LimitOnMarkedTrait);
+    }
     if matches!(role, Role::TraitMethod(..))
         && has_body
         && !is_marked_default

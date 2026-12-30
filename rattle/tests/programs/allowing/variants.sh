@@ -107,8 +107,8 @@ check_allowing() {
     edit $budgeted/src/main.rt 'numbers.try_push(number).is_ok()' 'numbers.push(number); true'
     fails $budgeted 'a push that may abort beside a listed call' saving-save push-effects
 
-    edit $budgeted/src/main.rt 'let asked' 'let _ = Vec::<u8>::try_with_capacity(1); let asked'
-    fails $budgeted 'asking for memory where only calls are listed' resting-rest try_with_capacity-effects
+    edit $budgeted/src/main.rt 'let asked' 'let _ = Vec::<u8>::new().try_push(1); let asked'
+    fails $budgeted 'asking for memory where only calls are listed' resting-rest try_push-effects
 
     edit $budgeted/specs/Budgets.antt '"nanosleep"' '"clock_gettime"'
     fails $budgeted 'a constant that names another call' nanosleep-effects
@@ -136,6 +136,19 @@ check_allowing() {
 
     edit $placed/src/main.rt '        half(it)' '        *Box::new(half(it))'
     fails $placed 'a closure that allocates past its limit' new-allowed
+
+    edit $placed/src/main.rt $'{\n        100\n' $'{\n        *Box::new(100)\n'
+    fails $placed "a default body that does more than its trait's limit" most new-allowed
+
+    edit $placed/src/main.rt '        if it == 200' '        if it == 100'
+    fails $placed 'a closure that panics past its clause beside its limit' least
+
+    local kept=allowing/kept
+
+    edit $kept/src/main.rt '        first
+' '        *Box::new(first)
+'
+    fails $kept 'a generic impl that allocates past its limit under a mark' pick
 
     local system=allowing/system
 

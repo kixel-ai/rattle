@@ -63,7 +63,7 @@ pub(super) fn part_of_spec<'a>(
         if closure.clauses().iter().filter(|it| crate::clauses::is_limit(it)).count() != 1 {
             return Err(Error::DuplicateClauseName);
         }
-        if keyword != "allows" || closure.spec().is_some() || !antt::is_just_a_limit(text.as_str()) {
+        if closure.spec().is_some() || !antt::is_just_a_limit(text.as_str()) {
             return Err(Error::SpecNotAlone);
         }
         check_binders(closure, text, 1)?;

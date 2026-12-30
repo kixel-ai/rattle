@@ -78,7 +78,24 @@ if [[ "$tier" != nightly ]] && resolve_merge_base && changed_output=$(collect_ch
         touched_image_files=1
         ;;
     esac
+    # Map rattle/third_party/<project>/<rest> -> rattle/<rest> for package selection while
+    # still setting conservative compiler/image flags for third_party sources below.
+    pkg_path=$f
     case "$f" in
+      rattle/third_party/*/*/*)
+        rest=${f#rattle/third_party/}
+        pkg_path="rattle/${rest#*/}"
+        touched_compiler_or_logic=1
+        touched_core_prover_or_logic=1
+        touched_image_files=1
+        ;;
+      rattle/third_party/*)
+        touched_compiler_or_logic=1
+        touched_core_prover_or_logic=1
+        touched_image_files=1
+        ;;
+    esac
+    case "$pkg_path" in
       rattle/bootstrap.sh|rattle/bootstrap/*|rattle/reference/*)
         ;;
       rattle/bootstrap-dev.sh)
@@ -87,14 +104,14 @@ if [[ "$tier" != nightly ]] && resolve_merge_base && changed_output=$(collect_ch
         touched_core_prover_or_logic=1
         touched_image_files=1
         ;;
-      antt/crates/*|antt/kernels/*|antt/Cargo.*|antt/rust-toolchain.toml|antt/lib/*|antt/port/*|antt/third_party/*|rattle/logic/*|rattle/third_party/*|rattle/bazel/*|rattle/MODULE.bazel|rattle/BUILD.bazel|x86-model/*)
+      antt/crates/*|antt/kernels/*|antt/Cargo.*|antt/rust-toolchain.toml|antt/lib/*|antt/port/*|antt/third_party/*|rattle/logic/*|rattle/bazel/*|rattle/MODULE.bazel|rattle/BUILD.bazel|x86-model/*)
         touched_compiler_or_logic=1
         touched_core_prover_or_logic=1
         touched_image_files=1
         ;;
       rattle/compiler/*)
         touched_compiler_or_logic=1
-        case "$f" in
+        case "$pkg_path" in
           rattle/compiler/antt-facade/*)
             touched_core_prover_or_logic=1
             touched_image_files=1
@@ -103,7 +120,7 @@ if [[ "$tier" != nightly ]] && resolve_merge_base && changed_output=$(collect_ch
             touched_core_prover_or_logic=1
             ;;
         esac
-        dir=$(dirname "${f#rattle/}")
+        dir=$(dirname "${pkg_path#rattle/}")
         while [[ "$dir" != "." && "$dir" != "/" && ! -f "rattle/$dir/BUILD.bazel" ]]; do
           dir=$(dirname "$dir")
         done
@@ -113,7 +130,7 @@ if [[ "$tier" != nightly ]] && resolve_merge_base && changed_output=$(collect_ch
         ;;
       rattle/library/third_party/*)
         # Library crates symlink into library/third_party/<project>/<crate>/...
-        rest=${f#rattle/library/third_party/}
+        rest=${pkg_path#rattle/library/third_party/}
         rest=${rest#*/}
         crate=${rest%%/*}
         if [[ -n "$crate" && -f "rattle/library/$crate/BUILD.bazel" ]]; then
@@ -121,14 +138,14 @@ if [[ "$tier" != nightly ]] && resolve_merge_base && changed_output=$(collect_ch
         fi
         ;;
       rattle/library/*)
-        rest=${f#rattle/library/}
+        rest=${pkg_path#rattle/library/}
         crate=${rest%%/*}
         if [[ -n "$crate" && -f "rattle/library/$crate/BUILD.bazel" ]]; then
           touched_library+=("$crate")
         fi
         case "$rest" in
           */tests/*)
-            dir=$(dirname "${f#rattle/}")
+            dir=$(dirname "${pkg_path#rattle/}")
             while [[ "$dir" != "." && "$dir" != "/" && ! -f "rattle/$dir/BUILD.bazel" ]]; do
               dir=$(dirname "$dir")
             done
@@ -139,7 +156,7 @@ if [[ "$tier" != nightly ]] && resolve_merge_base && changed_output=$(collect_ch
         esac
         ;;
       rattle/tools/*)
-        rest=${f#rattle/tools/}
+        rest=${pkg_path#rattle/tools/}
         tool=${rest%%/*}
         [[ -n "$tool" ]] && touched_tools+=("$tool")
         ;;
@@ -147,7 +164,7 @@ if [[ "$tier" != nightly ]] && resolve_merge_base && changed_output=$(collect_ch
         # Separate Bazel module listed in rattle/REPO.bazel ignore_directories.
         ;;
       rattle/tests/*)
-        dir=$(dirname "${f#rattle/}")
+        dir=$(dirname "${pkg_path#rattle/}")
         while [[ "$dir" != "." && "$dir" != "/" && ! -f "rattle/$dir/BUILD.bazel" ]]; do
           dir=$(dirname "$dir")
         done

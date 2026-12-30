@@ -18,7 +18,7 @@ done
 mkdir -p "$work"
 cd "$work"
 "$rattle" interface --crate-name core --library-crates core --output core.rti --codegen-output core.rtc "$core"
-"$rattle" mir --crate-name core --library-crates core --output core.rtm "$core"
+"$rattle" mir --unproved --crate-name core --library-crates core --output core.rtm "$core"
 "$rattle" logic --crate-name app --threads 8 --output logic "${logic[@]}"
 logic+=(--checked-logic logic)
 
@@ -28,7 +28,7 @@ each() { seq "$1" | awk -v text="$2" '{ it = text; gsub(/This/, $1, it); gsub(/L
 # These take OUTPUT OPTION...
 crate=app
 mir() {
-    "$rattle" mir --crate-name "$crate" --output "$@" --interface core.rti --codegen-interface core.rtc app.rt
+    "$rattle" mir --unproved --crate-name "$crate" --output "$@" --interface core.rti --codegen-interface core.rtc app.rt
 }
 theorem() {
     "$rattle" contracts --crate-name app --threads 8 --output contracts "${@:2}" "${logic[@]}" app.rt &&

@@ -39,6 +39,18 @@ Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on t
 
 A change that adds another such step has to add its row here, once it has been run.
 
+The `--unproved` change needs no intermediate compiler. From `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
+
+```sh
+seed=$(mktemp)
+install -m 700 /path/to/old/rattle "$seed"
+quest gate ./bootstrap.sh "$seed"
+cmp build/stage4/rattle build/stage5/rattle
+rm "$seed"
+```
+
+Before each batch, `compile` in [steps.sh](steps.sh) probes that compiler's `object --help`. The old seed rejects `--unproved` on `object`, so it builds stage 1 without the flag on that step. The resulting stage 1 compiler requires the flag when it builds stage 2. Every later compiler uses it for `mir` and `object`; `bodies` remains a proof input and accepts the legacy invocation without the flag. The same probe selects `mir` or `mir --unproved` in `export-compiler-mir.sh`. An unknown usage message stops the build. Rebuild old artifacts before mixing steps across this change.
+
 ## Remaking AnTT's profile
 
 AnTT is most of the time of a proof, and that time is spread over thousands of functions, none of which takes 5%. So `image/antt.profdata.gz` tells LLVM which of them run often, and it lays out and inlines the image's code by that. The profile changes neither what AnTT checks nor its integer overflow checks.
@@ -66,12 +78,14 @@ Our backend only makes x86-64 code. Another one, such as rattle2's `mir2llvm` fo
 bootstrap/export-compiler-mir.sh OUTPUT [RATTLE]
 ```
 
+For a proved program, use the [whole-program MIR export](../docs/REFERENCE.md#exporting-mir) instead. `rattle verdict --mir` emits `proved-mir`, including any verified assembly routines. With foreign selectors such as `--axiom antt`, omit `--image` and consume `conditional-mir` with a backend that handles the embedded foreign crossings and axioms. Check the source hash and attestation before using either file. `verified compile` refuses foreign imports and machine code.
+
 It compiles the same crates as stage 2, in the same order and with the same options, but with the step `mir` in place of `object`. The order comes from the `deps` in each `BUILD.bazel`. It writes some generated sources under `build/`, so don't run it beside `bootstrap.sh`. `OUTPUT` mustn't exist, and appears only once all of it is written:
 
 | File | Contents |
 |---|---|
 | `crates` | A line for each crate, after those of its dependencies: its name, its root module, and the names of its direct dependencies. The first is `core`, and the last is `rattle`, which has `main`. |
-| `NAME.mir` | The output of `rattle mir`: [a header](../compiler/cli/src/header.rt) that names the version of `RATTLE`, then a `(Unit, Foreign)`. The `Unit` is the crate's own functions and declarations. [`Foreign`](../compiler/backend/bodies/src/foreign.rt) is only names, with two for each of the crate's own foreign functions: the symbol that it is linked by, and that of its adapter in our backend. |
+| `NAME.mir` | The output of `rattle mir --unproved` with a [header](../compiler/cli/src/header.rt) of kind `mir`, crate and dependency versions, compilation limits and a `(Unit, Foreign)`. The `Unit` holds the crate's functions and declarations. [Foreign](../compiler/backend/bodies/src/foreign.rt) lists the link symbol and adapter name for each foreign function. |
 | `NAME.interface`, `NAME.codegen-interface` | What a crate above this one is compiled against, as `--interface` and `--codegen-interface`. |
 | `antt.shims` | The output of `rattle shims` for `antt`, the one crate with an `extern "Rust"` block. It is Rust, with an `extern "C"` function for each import, whose symbol is the one in `antt.mir`'s `Foreign`. |
 | `SHA256SUMS` | The hashes of all the others. |

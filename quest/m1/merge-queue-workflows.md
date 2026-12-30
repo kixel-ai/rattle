@@ -50,6 +50,7 @@ Updated 2026-12-30 (maintainer, PR landing speedup): ✅ tier verification acros
 
 ## Related
 
+- [Share Bazel disk cache across worktrees and add guarded RATTLE_COMPILER_CACHE default](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md) - requires explicit `RATTLE_COMPILER_CACHE=""` (plus `CI`/`GITHUB_ACTIONS` default suppression) so candidate bootstrap runs never read or publish to a host default compiler cache
 - [kixel-ai/dotfiles#2005](https://github.com/kixel-ai/dotfiles/issues/2005) - cross-repo `quest-land.toml`, `ci-public-workflows.nix` (`public.kixel-ai` allowlist), `py/dotfiles/cli/repo_settings.py` (`PINNED_GROUPS`), `nixos/modules/quest-land.nix` (`timeout` >= 150–180 min + small `batchSize`), and live canary enrollment
 
 ## Hosts

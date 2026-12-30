@@ -15,8 +15,12 @@ impl-Drop-for-Baton-drop = record {
   spawn_detached-allowed = λ _ never. never.1;
 }
 
+pub report {𝓁} : needs.report-needs {𝓁}
+report = record { store-requires = λ _. tt }
+
 pub watch {𝓁} : needs.watch-needs {𝓁}
 watch = record {
+  load-requires = λ _. tt;
   join-ends = λ _ has_levels. (omega only has_levels, tt, tt);
   join-allowed = λ _. elim [ inl cause ↦ cause.1 | inr cause ↦ cause ];
   loop-tries-init = λ _. tt;

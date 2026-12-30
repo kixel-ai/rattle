@@ -1549,12 +1549,6 @@ fn unfoldable_on_what_unfolds_everywhere_is_refused() {
         "M",
         "y : Type 1\ny = Type 0\n\nunfoldable abbrev pub x : Type 1\nunfolding y\nx = y\n",
     );
-    // (such a one named on a line is idle: `an_abbreviation_named_on_a_line_is_idle`)
-    accepted(
-        &none,
-        "M",
-        "abbrev y : Type 1\ny = Type 0\n\nx : Type 1\nunfolding y\nx = y\n",
-    );
 }
 
 /// A plug-in's modules are found by the children that it states ([`crate::plugin::Plugin::children`]), and it is asked for a

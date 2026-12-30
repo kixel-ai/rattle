@@ -309,6 +309,8 @@ impl Plugin for Asker {
                 "Ask.Holds.Below",
                 "Ask.Home",
                 "Ask.Home.Below",
+                "Ask.Shows",
+                "Ask.Hides",
                 "Ask.Home.Syn",
                 "Ask.Beside",
                 "Ask.NthU",
@@ -384,9 +386,11 @@ impl Plugin for Asker {
             // (what it brings is for itself and the modules below it, and is declared in no module that its own text imports)
             "Ask.Keeps" => None,
             "Ask.Keeps.Below" => built("x", &["M", "Ask.Keeps"]),
-            // (a text with a private definition `p`. A module below it and one beside it cite that by number, and a module below it exports syntax)
+            // (a text with private definitions, `p`, which is an `abbrev`, and `q`, which is not. A module below it and one beside it cite that by number, and a module below it exports syntax)
             "Ask.Home" => None,
             "Ask.Home.Below" | "Ask.Beside" => built("x", &["M", "Ask.Home"]),
+            // (in the first the body of `x`, which unfolds everywhere, is a private definition that does not; in the second `x` does not unfold either)
+            "Ask.Shows" | "Ask.Hides" => built("x", &["M"]),
             "Ask.Home.Syn" => built("", &[]),
             // (each cites, by number, the item that its name ends in)
             "Ask.NthU" | "Ask.Nthu" | "Ask.NthR" | "Ask.NthP" => built("x", &["M"]),
@@ -518,6 +522,16 @@ impl Plugin for Asker {
             let (stated, proved) = (Span::new(2, last), Span::new(last + 1, m.written(0).len()));
             (stated, proved, scope)
         });
+        if let "Ask.Shows" | "Ask.Hides" = name {
+            let mut g = m.builder().group(&[], &[]);
+            let ty = g.global(id(&mut m, "M", "N"), at);
+            let z = number(&mut g, numerals.clone(), false, at);
+            g.clause(Lhs::Alias, z, Vec::new(), at);
+            g.set_abstract();
+            g.set_private();
+            let hidden = names.given(&nm("hidden"), &self.describe(), at)?;
+            m.submit(&names, &g.function(hidden, ty)?);
+        }
         let mut g = m.builder().group(&[], &[]);
         let ty = match (&proof, name) {
             (Some((stated, _, scope)), _) => m.term(&mut names, &mut g, *stated, scope)?,
@@ -622,6 +636,7 @@ impl Plugin for Asker {
             "Ask.FarOwn" => g.global(id(&mut m, "Ask.Outer", "k"), at),
             "Ask.Keeps.Below" => g.global(id(&mut m, "Ask.Keeps", "k"), at),
             "Ask.Home.Below" | "Ask.Beside" => g.global(by_number(&m, "p"), at),
+            "Ask.Shows" | "Ask.Hides" => g.global(by_number(&m, "hidden"), at),
             // (a constructor and a field have no rows in the table of a module that passes their type on)
             "Ask.Con" => {
                 let u = brings(&["M.{U}"]);
@@ -636,7 +651,7 @@ impl Plugin for Asker {
             _ => unreachable!(),
         };
         g.clause(Lhs::Alias, body, Vec::new(), at);
-        if name == "Ask.Lemma" {
+        if ["Ask.Lemma", "Ask.Hides"].contains(&name) {
             g.set_abstract();
         }
         let x = names.name(&nm(&m.written(0)[..1]), at)?;
@@ -688,7 +703,7 @@ fn unfolded(module: &str) -> Option<&'static str> {
         "Ask.Unfh" => Some("h"),
         "Ask.Unfk" => Some("k"),
         "Ask.UnfPast" | "Ask.UnfNowhere" => Some("N"),
-        "Ask.Home.Unfolds" | "Ask.BesideUnfolds" | "Ask.BesideBlock" => Some("p"),
+        "Ask.Home.Unfolds" | "Ask.BesideUnfolds" | "Ask.BesideBlock" => Some("q"),
         _ => None,
     }
 }
@@ -743,8 +758,8 @@ fn texts(edited: bool) -> impl Iterator<Item = (String, String)> {
         (
             "Ask.Home",
             match edited {
-                false => "from M use N, z\n\nabbrev p : N\np = z\n",
-                true => "from M use N, z\n\nabbrev pub p : N\np = z\n",
+                false => "from M use N, z\n\nabbrev p : N\np = z\n\nunfoldable q : N\nq = z\n",
+                true => "from M use N, z\n\nabbrev pub p : N\np = z\n\nunfoldable q : N\nq = z\n",
             },
         ),
     ]
@@ -796,6 +811,7 @@ fn over(
                 (true, true) => super::computes_to(&c, "User", "y").expect("a value"),
                 (true, false) => String::new(),
                 (false, _) => (w.decls.iter().flat_map(|d| &d.errors).next())
+                    .or(w.stopped.as_ref())
                     .map_or(String::new(), |e| e.message.finding().to_string()),
             },
         )
@@ -2049,6 +2065,16 @@ fn a_filled_module_cites_no_private_item_of_another_module() {
     }
 }
 
+/// Nor may it show one of its own in the body of what unfolds everywhere: other modules could neither name nor unfold it (E237).
+#[test]
+fn a_filled_module_shows_no_private_value_to_others() {
+    let (accepted, _, said) = once("Shows", &[("M", NAT)]);
+    let why = "other modules see the body of `x`, and once antt has filled in its blanks and tactics' calls, it names `hidden`";
+    assert!(!accepted && said.contains(why), "{accepted}: {said}");
+    let (accepted, _, said) = once("Hides", &[("M", NAT)]);
+    assert!(accepted, "{said}");
+}
+
 /// So too when the item BECOMES private: a check from scratch refuses the citation, and so does one over the cache, on both roads. The filled module has
 /// a read of each row that it cites, and the row's hash covers the mark.
 #[test]
@@ -2307,12 +2333,12 @@ fn a_filled_module_unfolds_no_private_definition_of_another_module() {
     assert!(!accepted && said.contains(why), "{said}");
     // (beside the definition's module; and below it, where a text may name it on its line)
     let (accepted, _, said) = once("BesideUnfolds", &[("M", NAT)]);
-    let why = "module `Ask.BesideUnfolds` cites `p`, which is private to `Ask.Home`";
+    let why = "module `Ask.BesideUnfolds` cites `q`, which is private to `Ask.Home`";
     assert!(!accepted && said.contains(why), "{said}");
     assert!(once("Home.Unfolds", &[("M", NAT)]).0);
     // (so too for the line of a `mutual` block)
     let (accepted, _, said) = once("BesideBlock", &[("M", NAT)]);
-    let why = "module `Ask.BesideBlock` cites `p`, which is private to `Ask.Home`";
+    let why = "module `Ask.BesideBlock` cites `q`, which is private to `Ask.Home`";
     assert!(!accepted && said.contains(why), "{said}");
     // The list is held to the rest of what an id in a term is held to: the id is a row, and its place a place of the text.
     for (asker, why) in [

@@ -1589,17 +1589,18 @@ fn an_edit_unseats_what_read_it_and_nothing_else() {
 /// `f` gets its kept clauses, and its type and body stay. `rw` then reads the call otherwise, in a module beside `f`'s and in its parent.
 #[test]
 fn kept_clauses_that_come_unseat_who_asked_for_them() {
-    let f = |last: &str| {
+    // (a clause that is an `elim` with no subject is not kept)
+    let f = |elim: &str| {
         format!(
-            "pub data N : Type 0 where\n  z : N\n  s : N → N\n\nshut : N\nshut = z\n\nabbrev pub f : N → N → N\nf z m = m\nf (s n) z = n\nf (s n) (s k) = s ({last})\n"
+            "pub data N : Type 0 where\n  z : N\n  s : N → N\n\nabbrev pub f : N → N → N\nf z = λ m. m\nf (s n) = {elim} [ z ↦ n | s k ↦ s (f n k) ]\n"
         )
     };
     let h = "from R.A use N, s, f\n\nh : (Q : N → N → Type 0) (a m b : N) (e : Prim.Path N (s a) b) (t : Q b (f (s (s a)) (s m))) → Q (s a) (f (s (s a)) (s m))\nh Q a m b e t = rw e t\n";
-    let (parent, before) = (format!("pub mod A\n{h}"), f("unfold shut in f n k"));
+    let (parent, before) = (format!("pub mod A\n{h}"), f("elim"));
     let texts = [("R", &*parent), ("R.A", &*before), ("B", h)];
     let mut w = World::memory("kept-clauses", &texts);
     w.settle(&["R", "B"]);
-    w.set("R.A", &f("f n k"));
+    w.set("R.A", &f("λ m. elim m"));
     let said = w.run(&["R", "B"]);
     assert_eq!((of(&said, "R"), of(&said, "B")), (Refused, Refused));
 }

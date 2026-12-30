@@ -3943,47 +3943,6 @@ fn a_later_module_does_not_begin_below_an_imported_library() {
     }
 }
 
-/// What a host builds shows other modules nothing hidden, as a text does not (E237): here a private abstract `p`, in the body of an `abbrev` or in an axiom's type.
-#[test]
-fn what_a_host_builds_shows_nothing_hidden() {
-    use crate::build::{Level, Lhs, NameTable};
-    let run = |private: bool, in_a_type: bool| {
-        let mut entry =
-            Entry::open("M", &[], &mut NoModules, CheckOptions::on(UNLIMITED)).expect("opens");
-        let (mut names, at) = (NameTable::unbranded(""), Span::at(0));
-        let mut b = entry.builder();
-        let mut g = b.group(&[], &[]);
-        let (ty, body) = (g.universe(Level::num(1), at), g.universe(Level::num(0), at));
-        g.set_abstract();
-        if private {
-            g.set_private();
-        }
-        g.clause(Lhs::Alias, body, Vec::new(), at);
-        let p = names.given(&nm("p"), "this test", at).expect("a name");
-        let out = entry.submit(&names, &g.function(p, ty).expect("closes"));
-        let (_, p) = out.minted[0];
-        let mut g = b.group(&[], &[]);
-        let shown = g.global(p, at);
-        let x = names.given(&nm("x"), "this test", at).expect("a name");
-        let built = match in_a_type {
-            true => g.axiom(x, shown),
-            false => {
-                let ty = g.universe(Level::num(1), at);
-                g.clause(Lhs::Alias, shown, Vec::new(), at);
-                g.function(x, ty)
-            }
-        };
-        let out = entry.submit(&names, &built.expect("closes"));
-        let errors = out.reports.iter().flat_map(|d| &d.errors);
-        Vec::from_iter(errors.map(|e| e.words().into_owned())).join("\n")
-    };
-    for in_a_type in [false, true] {
-        assert_eq!(run(false, in_a_type), "");
-        let said = run(true, in_a_type);
-        assert!(said.contains("`p` is private"), "{said}");
-    }
-}
-
 /// What every key of a record begins with: the build, the options that move words, and the room of the arena.
 #[test]
 fn the_build_and_the_options_are_in_every_key() {

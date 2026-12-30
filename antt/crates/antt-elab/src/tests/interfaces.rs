@@ -366,7 +366,7 @@ fn a_fixity_that_an_interface_passes_on_is_held_to_its_module() {
     let laid = Laid::new("fixity");
     let of = |line: &str| {
         format!(
-            "{line}pub data N : Type 0 where\n  z : N\n  s : N → N\n\npub ◌⊖◌ : N → N → N\na ⊖ b = a\n"
+            "{line}pub data N : Type 0 where\n  z : N\n  s : N → N\n\npub ◌⊖◌ : N → N → N\n◌⊖◌ a b = a\n"
         )
     };
     laid.text("r/a/In", &of("infixl 40 ◌⊖◌\n\n"));

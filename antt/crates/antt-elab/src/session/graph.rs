@@ -1912,6 +1912,16 @@ impl DepGraph {
                 (None, part) => !part.is_none_or(|it| crate::carried::shows_a_module(it.1)),
             };
             if waits {
+                // (its rows for operators are held to the tables of the modules that declare those, which are among its imports: `Lines`)
+                for i in self.imports(j) {
+                    let view = self.outside_view(&self.mods[i].text.name, done, builtins);
+                    let mut views = self.views.held();
+                    let wanted = views.outside.entry(self.mods[i].text.name.clone());
+                    let wanted = wanted.or_default();
+                    if wanted.is_none() {
+                        *wanted = view;
+                    }
+                }
                 loader.open_a_part_late(table, j, self.part_to_open(j, cache, rank, false));
             }
             return waits;

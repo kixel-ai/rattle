@@ -29,8 +29,8 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ clean up PR `#32`'s verified
 ## Related
 
 - [Expose std::vec::Gap with safe zero-allocation editing API](/quest/m4/expose-std-vec-gap.md) - open PR `#117` also exercises `Gap::neighbors_mut`
-- [Fix seeded BuildHasher contracts and finish fallible/allocator stdlib collection APIs](/quest/m1/seeded-build-hasher-and-fallible-collections.md) - open PR `#34` updates `HashMap`/`HashSet` `Hashes` arity used in `collections/extending.rt`
 - [Make LeveledMutexGuard linear, fix Barrier wraparound, and harden Display/Debug contracts](https://github.com/kixel-ai/rattle/pull/135) - sibling `m4` `MutexGuard`/`Condvar` quest
+- [PR #34](https://github.com/kixel-ai/rattle/pull/34) - merged PR `#34` updated `HashMap`/`HashSet` `Hashes` arity used in `collections/extending.rt`
 
 ## Hosts
 

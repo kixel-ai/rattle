@@ -16,6 +16,7 @@ pub use decoding::FromUtf16Error;
 pub use drain::Drain;
 pub use from_str::{Join, StrExt};
 
+use crate::alloc::AllocError;
 use crate::vec::Vec;
 use core::cmp::Ordering;
 use core::convert::Infallible;
@@ -57,6 +58,13 @@ pub struct FromUtf8Error {
     error: Utf8Error,
 }
 
+/// Why `String::try_from_utf8` gave no text.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TryFromUtf8Error {
+    Invalid(Utf8Error),
+    Full(AllocError),
+}
+
 impl FromUtf8Error {
     #[inline]
     pub fn as_bytes(&self) -> &[u8]
@@ -84,6 +92,30 @@ impl String {
         ensures { result ≡ [] }
     {
         String { bytes: Vec::with_capacity(capacity) }
+    }
+
+    pub fn try_with_capacity(capacity: usize) -> Result<String, AllocError>
+        ensures { (made : _) → result ≡ Ok made → made ≡ [] }
+    {
+        let mut bytes = Vec::new();
+        bytes.try_reserve_exact(capacity)?;
+        Ok(String { bytes })
+    }
+
+    /// Copies the text, if it is UTF-8 and there is room for it.
+    pub fn try_from_utf8(bytes: &[u8]) -> Result<String, TryFromUtf8Error>
+        ensures copies { (text : _) → result ≡ Ok text → specs.utf8.IsUtf8 bytes.now × (text ≡ bytes.now) }
+        ensures explains { (error : _) → result ≡ Err error → specs.strings.Explains bytes.now error }
+    {
+        let text = match str::from_utf8(bytes) {
+            Ok(text) => text,
+            Err(error) => return Err(TryFromUtf8Error::Invalid(error)),
+        };
+        let mut copy = String::new();
+        match copy.try_push_str(text) {
+            Ok(()) => Ok(copy),
+            Err(error) => Err(TryFromUtf8Error::Full(error)),
+        }
     }
 
     pub fn from_utf8(bytes: Vec<u8>) -> Result<String, FromUtf8Error>

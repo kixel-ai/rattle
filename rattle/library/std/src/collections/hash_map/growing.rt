@@ -278,7 +278,7 @@ impl<K: Hash + Eq + Drop, V> RawMap<K, V> {
         ensures inserts {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
             let test = K-PartialEq.eq key in
-            specs.raw.IsValid K-PartialEq.eq hashes self.old → (had : Option V) → result ≡ Ok had
+            specs.raw.IsValid K-PartialEq.eq hashes hasher.now self.old → (had : Option V) → result ≡ Ok had
             → (had ≡ specs.hashed.lookup (specs.raw.entries self.old) test)
               × specs.hashed.Assigns K-PartialEq.eq hashes test (Some value)
                   (specs.raw.entries self.old) (specs.raw.entries self.new)
@@ -286,14 +286,14 @@ impl<K: Hash + Eq + Drop, V> RawMap<K, V> {
         }
         ensures hashes {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
-            specs.raw.IsHashed hashes self.old → specs.raw.IsHashed hashes self.new
+            specs.raw.IsHashed (hashes hasher.now) self.old → specs.raw.IsHashed (hashes hasher.now) self.new
         }
         ensures refused { (back : K × V) → result ≡ Err back → (back ≡ (key, value)) × (self.new ≡ self.old) }
     {
         let hash = hash_with(hasher, &key);
         let Some(slot) = self.find::<_, S>(hash, &key) else {
             let Ok(()) = self.try_reserve_by(1, |key: &K| -> u64
-                ensures { specs.hash.Hashes S-BuildHasher.starts K-Hash.hash key.now result }
+                ensures { specs.hash.Hashes S-BuildHasher.starts K-Hash.hash hasher.now key.now result }
             { hash_with(hasher, key) }) else {
                 return Err((key, value));
             };

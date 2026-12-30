@@ -98,7 +98,8 @@ pub library-impl-Library-s-a-item-returns-clause-first :
 library-impl-Library-s-a-item-returns-clause-first known = grind (usual, common_steps)
 
 by_number :
-    {V : Type 0} {hash : ℕ → ℕ → Type 0} {key : ℕ} {value : Option V} {old new : hashed.Map ℕ V}
+    {V S : Type 0} {hash : S → ℕ → ℕ → Type 0} {key : ℕ} {value : Option V}
+    {old new : hashed.Map ℕ V}
     → hashed.Assigns ids.eq hash (ids.eq key) value old new
     → hashed.Assigns (λ x y. is_eq (nat_cmp x y)) hash (λ y. is_eq (nat_cmp key y)) value old new
 by_number {hash = hash} {key} {value} {old} {new} =

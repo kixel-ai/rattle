@@ -140,11 +140,12 @@ fn is_at<K: PartialEq, V: PartialEq>(entry: &(K, V), map: &RawMap<K, V>, slot: u
 }
 
 impl<K: Hash + Eq, V: PartialEq> RawMap<K, V> {
-    /// Each map's keys are distinct, so if the sizes agree it needs only one direction.
+    /// Each map's keys are distinct, so if the sizes agree it needs only one direction. It searches only `other`, whose
+    /// hasher this is, since the two may have different seeds.
     pub(super) fn equals_valid<S: BuildHasher>(&self, other: &RawMap<K, V>, hasher: &S) -> bool
-        requires own { specs.raw.IsValid K-PartialEq.eq (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash) self.now }
+        requires own { specs.hashed.IsMap K-PartialEq.eq (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash) (specs.raw.entries self.now) }
         requires other {
-            specs.raw.IsValid K-PartialEq.eq (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash) other.now
+            specs.raw.IsValid K-PartialEq.eq (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash) hasher.now other.now
         }
         ensures {
             result ≡ specs.hashed.map_eq K-PartialEq.eq V-PartialEq.eq
@@ -168,7 +169,7 @@ impl<K: Hash + Eq, V: PartialEq> RawMap<K, V> {
 
     #[inline]
     fn covers<S: BuildHasher>(&self, slot: Option<&(K, V)>, hasher: &S) -> bool
-        requires { specs.raw.IsValid K-PartialEq.eq (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash) self.now }
+        requires { specs.raw.IsValid K-PartialEq.eq (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash) hasher.now self.now }
         ensures {
             result ≡ specs.hashed.includes K-PartialEq.eq V-PartialEq.eq (specs.raw.entries self.now)
                 (specs.slot.contents [ specs.hashed.referent slot ])

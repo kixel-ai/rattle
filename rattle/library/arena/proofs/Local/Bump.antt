@@ -25,7 +25,6 @@ from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
 from Rattle.core.specs.Lemmas.Steps.Calling {𝓁} use calling_at
 from Rattle.core.specs.Lemmas.Threads.Cells {𝓁} use struct_fields
 from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered
-from Rattle.core.specs.Lemmas.Steps.Unlimited {𝓁} use implementing_plain
 from Rattle.core.specs.Lemmas.Steps.Wrappers {𝓁} use known_struct
 from Rattle.core.specs.Lemmas.Written use asked_possible, fact_of
 from Rattle.core.specs.Unsafe.Memory use bytes_at
@@ -90,10 +89,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let has = use_among G B.callees goals.local-impl-Allocator-for-Bump-allocate-uses uses in
       let c = goal_contract contracts.local-impl-Allocator-for-Bump-allocate-contract none B x in
       let K = known_by G B.callees goals.local-impl-Allocator-for-Bump-allocate-uses uses in
-      implementing_plain src.local-impl-Allocator-for-Bump-allocate []
-        contracts.local-impl-Allocator-for-Bump-allocate-contract none B x K refl refl
-        λ no_limit g τ t lasts offers. do
-          let instance unlimited = no_limit
+      implementing src.local-impl-Allocator-for-Bump-allocate [] c K refl refl
+        λ g τ t lasts offers. do
           let instance calm = entered B t offers
           let a = x.lifetime-0
           let κ = g.0.ghost.0 0

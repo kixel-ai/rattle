@@ -453,8 +453,26 @@ fn build_stamp() -> &'static (String, Option<String>) {
     })
 }
 
+/// Use the images dyld mapped, even if a rebuild has replaced their files.
+/// In a static build there is one UUID. When the facade is a dylib, append
+/// its UUID to the executable's. Both are fixed-width and both are required.
+#[cfg(target_os = "macos")]
+fn linker_build_id() -> Result<String, String> {
+    static ANCHOR: u8 = 0;
+    let headers = antt_process_sys::mach_headers(&ANCHOR)
+        .ok_or("cannot identify the loaded executable and AnTT image")?;
+    let mut id = String::new();
+    for header in headers {
+        let uuid = build_id_of(&mut std::io::Cursor::new(header))
+            .ok_or("the executable or AnTT image has no readable LC_UUID")?;
+        id.push_str(&uuid);
+    }
+    Ok(id)
+}
+
 /// The running executable's build id, in hex. On Linux, /proc/self/exe still opens the file
 /// the process started from after a rebuild has replaced it at its path.
+#[cfg(not(target_os = "macos"))]
 fn linker_build_id() -> Result<String, String> {
     #[cfg(target_os = "linux")]
     let path = std::path::PathBuf::from("/proc/self/exe");
@@ -6701,7 +6719,7 @@ mod header_tests {
         assert!(kernel_id().ends_with(stamp.as_str()));
         assert_eq!(
             SOURCE_STAMP_CRATES,
-            "antt-appendvec,antt-bytes,antt-elab,antt-formats,antt-ide,antt-judge,antt-matches,antt-refiner,antt-tactics,antt-terms,antt-text,antt-tree,antt-values",
+            "antt-appendvec,antt-bytes,antt-elab,antt-formats,antt-ide,antt-judge,antt-matches,antt-process-sys,antt-refiner,antt-tactics,antt-terms,antt-text,antt-tree,antt-values",
             "the crates build.rs hashed: this crate and its workspace dependencies, transitively, by the manifests"
         );
     }

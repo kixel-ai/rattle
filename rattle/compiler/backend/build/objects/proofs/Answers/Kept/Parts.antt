@@ -6,11 +6,23 @@ mod Parts {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 use Rattle.objects.crate.needs {𝓁} as goal
+use Rattle.objects.crate.proofs.Ids {𝓁} as ids
 from Rattle.objects.specs.Lemmas.Positions use rest_of
 from Rattle.std.specs.Collections.Hashed use lookup
 from native.List use length
 from std.List use ◌∷◌
 from std.Path use ap, fun_ext, sym, ◌∙◌, ◌≡◌
+
+pub kept-parts-impl-Grouped-insert-invariant_of-self :
+    goal.kept-parts-impl-Grouped-insert-invariant_of-self-goal
+kept-parts-impl-Grouped-insert-invariant_of-self known =
+    let (_, written, _) = known.insert.ensures.value bridge.default_hasher in
+    let updates =
+      ids.assigned known.args.self.old.by_id known.borrow-insert.new known.args.id written in
+    record {
+      has_groups = λ id part is.
+          grind_qf only (updates id, is, known.requires, known.ranges.self-invariant.has_groups id part);
+    }
 
 pub kept-parts-impl-Grouped-remove-in_bounds-value :
     goal.kept-parts-impl-Grouped-remove-in_bounds-value-goal

@@ -95,6 +95,7 @@ fn define(w: &mut World, name: &'static str, ty: &T, body: T) -> Result<(), (Kin
         session,
         idle: &idle,
         rows: &Default::default(),
+        concise: false,
     };
     let rows = rows();
     let (made, items) = w.run(&w.function(name, ty, body), &Known(tactics, rows));
@@ -219,6 +220,7 @@ fn the_kernel_holds_what_replaces_a_term_to_it_as_it_is_written() {
             session: &w.session,
             idle: &idle,
             rows: &Default::default(),
+            concise: false,
         };
         let rows = rows();
         let body = lam("A a b", call("search", true, Some(N(entry))));

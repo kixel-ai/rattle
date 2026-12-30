@@ -1,0 +1,49 @@
+# [S] Fix FHS Python 3.13 pin, RATTLE_COMPILER_CACHE reuse, quest.toml cache/audit splits, and incremental bootstrap-dev.sh
+
+## Goal
+
+Fix five zero-bootstrap infrastructure regressions and bottlenecks surfaced by the 2026-12-30 audit of `flake.nix`, `quest.toml`, `rattle/bootstrap.sh`, and `rattle/bootstrap-dev.sh`: (1) pin `rattle-fhs` to `p.python313` so `antt/devloop.sh` passes inside the FHS shell ([`#168`](https://github.com/kixel-ai/rattle/issues/168)), (2) make `quest.toml` replace stale `rattle/build/rattle` binaries from `RATTLE_COMPILER_CACHE` and let seeded `bootstrap.sh` / `bootstrap-dev.sh` reuse verified cache entries, (3) isolate `ANTT_CACHE_DIR` between parallel `antt-tests` and `reference-check` gates, (4) split `tools/recursion-audit/audit.sh` into a Rust-only `quest.toml` gate so `.antt`-only edits do not rebuild all AnTT LLVM IR, and (5) eliminate `bootstrap-dev.sh`'s duplicate `antt-elab` compilation and measure warm 1-line `antt-elab` incremental turnaround to gate [`/quest/m2/decoupled-antt-worker.md`](/quest/m2/decoupled-antt-worker.md).
+
+Non-goals: weakening unseeded from-scratch `./bootstrap.sh` (must remain full stage-1 → stage-5 with zero trusted seed or cache bypass), weakening stamp or `rattle.sha256` verification on `RATTLE_COMPILER_CACHE`, changing AnTT's Unicode 15.1 invisible-character table to Unicode 16, editing `rattle/compiler/`, `rattle/library/`, or `rattle/logic/` (zero compiler bootstrap required), or duplicating [`/quest/m1/bound-build-memory.md`](/quest/m1/bound-build-memory.md) (PR `#62`) or [`/quest/m1/close-quest-toml-gates-and-kernel-assertions.md`](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md).
+
+## Plan
+
+Decided 2026-12-30 (maintainer, `/quest-plan` 24h audit): ✅ bundle these five zero-bootstrap infrastructure fixes into one cohesive `[S]` `m1` quest ahead of further stdlib/compiler work, and use its measured single-target incremental `bootstrap-dev.sh` benchmark to gate [`/quest/m2/decoupled-antt-worker.md`](/quest/m2/decoupled-antt-worker.md) (rejected: splitting `#168` from `quest.toml`/`bootstrap-dev.sh` into separate `m1` PRs; applying `flake.nix` inline inside a docs-only planning PR; dropping `#167`).
+
+- **Pin `rattle-fhs` to Python 3.13 (`#168`, [`flake.nix:87`](/flake.nix#L87), [`antt/devloop.sh:803-807`](/antt/devloop.sh#L803-L807)):**
+  - Replace `p.python3` (Python 3.14 / Unicode 16.0.0) with `p.python313` (Unicode 15.1.0, matching `antt/crates/antt-text/src/invisible_table.rs`) in [`flake.nix:87`](/flake.nix#L87) so `scripts/with-fhs bash -c 'cd antt && python3 tools/invisible-characters/invisible_characters.py --check'` and `antt/devloop.sh` pass inside `rattle-fhs`.
+  - Move `antt/devloop.sh`'s zero-build generated-file checks (`invisible_characters.py --check` beside other build-free checks) early in the script so any future version mismatch fails in seconds rather than after a 20-minute build.
+  - *(Coordination: if the in-flight `fix/fhs-python313-and-devloop-order` branch has already landed `#168` on `main`, drop this bullet and focus cleanly on the four items below.)*
+- **Make `RATTLE_COMPILER_CACHE` work on stale worktrees and seeded rebuilds ([`quest.toml:180-225`](/quest.toml#L180-L225), [`rattle/bootstrap.sh:50-107`](/rattle/bootstrap.sh#L50-L107), [`rattle/bootstrap-dev.sh:11-22`](/rattle/bootstrap-dev.sh#L11-L22)):**
+  - **Stale-binary cache skip bug in [`quest.toml:191`](/quest.toml#L191):** Today `if [ ! -x "$PWD/build/rattle" ] && [ -n "${RATTLE_COMPILER_CACHE:-}" ]` silently skips `RATTLE_COMPILER_CACHE` whenever a worktree already has an older `rattle/build/rattle` (e.g., after `git merge origin/main`), failing with a stamp mismatch and forcing a 45-minute `./bootstrap.sh` even when a verified matching binary sits in `$RATTLE_COMPILER_CACHE/$cache_key`. Check whether existing `$PWD/build/rattle` matches `expected_antt`, `expected_compiler`, and `expected_logic` first; when it is missing **or stale** and `RATTLE_COMPILER_CACHE` is set, verify `$cache_entry/rattle.sha256` and install `$cache_entry/rattle` atomically (`install` to a temp file + `mv -T`), then run the exact same fail-closed stamp verification on the installed binary.
+  - **Seeded [`rattle/bootstrap.sh`](/rattle/bootstrap.sh) cache-hit reuse:** Keep unseeded `./bootstrap.sh` strictly from-scratch (stage 1 through stage 5, never reading `RATTLE_COMPILER_CACHE`). When a seed IS explicitly passed (`./bootstrap.sh <seed>`) with `RATTLE_COMPILER_CACHE` set (and `--force` is not passed), compute `cache_key_at_start` and if `$RATTLE_COMPILER_CACHE/$cache_key_at_start` already contains a valid `rattle` matching its `rattle.sha256` sidecar and stamps, install it to `build/rattle` and exit 0 instead of repeating a 45-minute 5-stage rebuild; support `--force` to bypass the cache hit and force a fresh rebuild.
+  - **[`rattle/bootstrap-dev.sh:11-22`](/rattle/bootstrap-dev.sh#L11-L22) default seed lookup:** When invoked with no `SEED` argument and `build/rattle` is absent while `RATTLE_COMPILER_CACHE` is set, resolve the matching verified cached binary (or fail loud with an actionable message if no matching entry exists).
+- **Isolate parallel `ANTT_CACHE_DIR` & path-split `recursion-audit` in [`quest.toml`](/quest.toml):**
+  - **Parallel cache race ([`quest.toml:35,126`](/quest.toml#L35)):** `[tests.antt-tests]` and `[tests.reference-check]` both run in `phase = "fast"` and currently share the exact same `ANTT_CACHE_DIR="$work/antt-cache"` without locking, racing on AnTT's pre-PR-`#45` cache writes whenever both trigger together. Give each task its own subdirectory (`ANTT_CACHE_DIR="$work/antt-cache-tests"` vs `ANTT_CACHE_DIR="$work/antt-cache-reference"`).
+  - **`.antt`-only `recursion-audit` overhead ([`quest.toml:19-57`](/quest.toml#L19-L57)):** Split `env -u RUSTFLAGS tools/recursion-audit/audit.sh "$work/recursion-audit"` out of `[tests.antt-tests]` into a dedicated `[tests.antt-recursion-audit]` (`tier = "pr"`, `phase = "fast"`, `os = ["linux"]`, `nix = false`, `cache = false`) whose `paths` cover only Rust AnTT sources (`antt/tools/recursion-audit/**`, `antt/crates/**`, `antt/kernels/**`, `antt/Cargo.*`), so pure `.antt` library edits (`antt/lib/**`, `antt/port/**`, `antt/third_party/**/*.antt`) stop triggering a full unoptimized LLVM IR build of AnTT.
+- **Eliminate duplicate `antt-elab` compilation in [`rattle/bootstrap-dev.sh`](/rattle/bootstrap-dev.sh) and benchmark 1-line AnTT edits:**
+  - Today [`bootstrap-dev.sh:33`](/rattle/bootstrap-dev.sh#L33) runs `build_antt "${fast[@]}"` into `build/cargo/$musl/release/antt` (without `profile.release.incremental=true`) and [`bootstrap-dev.sh:96-97`](/rattle/bootstrap-dev.sh#L96-L97) compiles `image` in a completely separate target dir (`build/cargo/dev`), compiling `antt-elab` **twice** (`392s + 369s = 761s` out of `825s` in [`rattle/docs/bootstrap-spike.md`](/rattle/docs/bootstrap-spike.md)).
+  - Eliminate the double compilation while keeping fail-closed source-stamp verification: cache generated `listings/src/lib.rt` keyed by `Print.antt` + `line.rt` (skipping `build_antt` whenever `listings` is up to date and computing the expected AnTT source stamp directly from `antt-elab`'s source hash / built `image` binary, or sharing one incremental target dir with `--config profile.release.incremental=true` when `build_antt` must run) while preserving `overflow-checks = true` and `package.antt-appendvec.debug-assertions = true`.
+  - Measure and record paired warm 1-line `antt/crates/antt-elab/src/lib.rs` edit rebuild wall time and peak cgroup memory (with `CARGO_BUILD_JOBS=4` matching [`rattle/docs/bootstrap-spike.md`](/rattle/docs/bootstrap-spike.md) and with default `CARGO_BUILD_JOBS=1`) and update [`rattle/docs/bootstrap-spike.md`](/rattle/docs/bootstrap-spike.md) so [`/quest/m2/decoupled-antt-worker.md`](/quest/m2/decoupled-antt-worker.md) has an apples-to-apples `<2 min` go/no-go verdict.
+- **Verification:**
+  - Confirm `scripts/with-fhs bash -c 'cd antt && python3 tools/invisible-characters/invisible_characters.py --check'` exits 0 on NixOS.
+  - Test `RATTLE_COMPILER_CACHE` replacement of a deliberately stale `rattle/build/rattle` (verifying both successful cache hit replacement and fail-closed rejection on corrupted `rattle.sha256` sidecar), and test seeded `./bootstrap.sh <seed>` cache hit vs `--force`.
+  - Verify `quest test --tier gate` and `quest test --tier pr` (`quest-check`, `bootstrap-static`, `antt-tests`, `antt-recursion-audit`, `reference-check`, `rattle-proofs`) pass on `x86_64-linux` (and `bootstrap-static` on `aarch64-darwin`), plus record the `bootstrap-dev.sh` incremental `antt-elab` edit timings in `## Validation`.
+
+## Closes
+
+- [#168](https://github.com/kixel-ai/rattle/issues/168)
+
+## Related
+
+- [Ship decoupled AnTT worker for sub-2-minute edit-to-proof dev loops](/quest/m2/decoupled-antt-worker.md) - gated on the single-target incremental `bootstrap-dev.sh` `<2 min` measurement recorded by this quest
+- [Fix antt/devloop.sh fail-open lane limit, pruning races, and cgroup/end-to-end verification](/quest/m1/fix-antt-devloop-fail-open-and-races.md) - sibling `antt/devloop.sh` fix quest
+- [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` also edits `quest.toml`; coordinate cleanly
+- [Close quest.toml verification blind spots and mechanize AnTT profile invariants](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md) - sibling `quest.toml` gate expansion quest
+- [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](/quest/m2/antt-cache-soundness.md) - open PR `#45` hardens concurrent AnTT cache writes
+
+## Hosts
+
+- linux
+- x86_64 - verifies `rattle-fhs` Python 3.13, `RATTLE_COMPILER_CACHE` stale replacement, `quest.toml` gates, and `bootstrap-dev.sh` incremental timings
+- macos - verifies `bootstrap-static` after `flake.nix` edit

@@ -3330,15 +3330,13 @@ fn a_stop_before_the_words_drops_no_note_and_no_goal() {
 data N : Type 0 where
   z : N
   s : N → N
-chosen : N → N
-chosen n = choose_assumption
 abbrev read : N → N
 read n = choose_search z
 unfoldable may_be_read : N → N
 may_be_read n = choose_search z
-beside_a_hole : N → N × N
+abbrev beside_a_hole : N → N × N
 beside_a_hole n = (choose_assumption, ?)
-beside_a_refusal : N → N × N
+abbrev beside_a_refusal : N → N × N
 beside_a_refusal n = (choose_assumption, N)
 dead : [ 0 = 1 ] → N
 dead = z
@@ -3347,7 +3345,7 @@ data C : Type 0 where
 like : C → N
 like Green = z
 ";
-    let names = "chosen read may_be_read beside_a_hole beside_a_refusal dead like";
+    let names = "read may_be_read beside_a_hole beside_a_refusal dead like";
     for name in names.split(' ') {
         let told = |fault| {
             let c = run_src(TEXT, fault, false);

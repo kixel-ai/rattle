@@ -2932,7 +2932,7 @@ fn refusals_as_data() {
     use super::matter_decl::{admitted, bare, hold, hold_words};
     use serde_json::{Value, json};
     let by = |tactic: &str, code: &str, class: &str, found: Value| json!({ "code": code, "class": class, "tactic": bare(tactic), "found": found });
-    let of = |code: &str, class: &str, found: Value| by("search", code, class, found);
+    let of = |code: &str, class: &str, found: Value| by("choose_search", code, class, found);
     let entry = |written: &str, item: Value, set: Value| json!({ "written": written, "item": item, "brought_by": set });
     let named = |name: &str| entry(name, admitted(name), Value::Null);
     let lemma = |name: &str| json!({ "form": "lemma", "entry": named(name), "shown": name });
@@ -2987,7 +2987,7 @@ fn refusals_as_data() {
     };
     let rows: Vec<(String, &str, Value)> = vec![
         // every way was tried, and nothing fits
-        ("t : (m n : ℕ) → m ≤ n\nt m n = choose_search".into(), "search", no_proof("m ≤ n", no_list.clone())),
+        ("t : (m n : ℕ) → m ≤ n\nt m n = choose_search".into(), "choose_search", no_proof("m ≤ n", no_list.clone())),
         // THE ENTRY AT FAULT: a lemma that fits, with the item that it names, its whole name and its module
         ("t : (m n : ℕ) → suc m ≤ suc n\nt m n = choose_search ≤-suc".into(), "choose_search ≤-suc", no_proof("suc m ≤ suc n", json!({ "fitting": [lemma("≤-suc")] }))),
         // (a constructor is told as the list writes it)

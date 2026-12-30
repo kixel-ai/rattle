@@ -669,7 +669,7 @@ Outputs of two states of the sources, mixed by a build, are left to the build.
 | E234 | Dec 11 | a host's line of arguments under `unfold … in` is passed on as another definition's | S | open (listed) |
 | E235 | Dec 11 | a recursive call's forced blank is read by the first copy of its clause, so the eliminator differs from its written twin's | S | Dec 11 |
 | E236 | Dec 11 | `rw` under a binder passes over an instance that holds a solved blank | S | Dec 11: gone with the old elaborator |
-| E237 | Dec 11 | a private value still reaches a public interface by a private helper's or field's type, a parent module's name or a host's tree | N | Dec 29 (what a host builds is held to the rule on hidden values too, and an `unfolding` line at what has no definition is refused) |
+| E237 | Dec 11 | a private value still reaches a public interface by a private helper's or field's type, a parent module's name or a host's tree | N | Dec 29 (what a host builds is held to the rule on hidden values too, and an `unfolding` line at what has no definition is refused; left: in what a host builds, a private type, and a private item of a module above, which only the check of a text looks at) |
 | E238 | Dec 11 | `rw` passes over the first instance where an implicit type is left out | S | Dec 11: gone with the old elaborator |
 | E239 | Dec 11 | the value that `grind` takes from two hypotheses turns on the name of a bound dimension | S | Dec 11 |
 | E240 | Dec 11 | η of a hypothesis's side moves the value that `grind` gives | S | Dec 11: gone with the old elaborator |

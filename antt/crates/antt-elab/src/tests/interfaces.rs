@@ -404,7 +404,8 @@ fn an_interface_serves_sessions_with_its_kernel_and_its_added_extensions() {
         })
     };
     const ADDED: fn(&mut CheckOptions) = |opts| opts.natives = super::native_children::on();
-    let ways: [(fn(&mut CheckOptions), &str); 3] = [
+    type Way = (fn(&mut CheckOptions), &'static str);
+    let ways: [Way; 3] = [
         (|_| {}, ""),
         (NAMED, "made with the kernel"),
         (ADDED, "added other native extensions"),

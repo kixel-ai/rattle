@@ -800,7 +800,7 @@ fn each_slip_gets_the_error_the_primer_names() {
              abbrev t1 : (p : zero ≡ zero) → ◌≡◌ {{A = ℕ × (zero ≡ zero)}} (zero, p) (zero, p)\nt1 p = λ i. (zero, λ j. ?)\n\n\
              abbrev t2 : (p : zero ≡ zero) → ◌≡◌ {{A = ℕ × (zero ≡ zero)}} (zero, p) (zero, p)\nt2 p = λ i. (?, p)\n\n\
              abbrev hs : (p : zero ≡ zero) → (i j : 𝕀) → ℕ [ i = 0 ↦ p j | i = 1 ↦ p j | j = 0 ↦ zero | j = 1 ↦ zero ]\nhs p = λ i j. ?\n\n\
-             abbrev pr : (p q : zero ≡ zero) → p ∙ q ≡ p ∙ q\nunfolding ◌∙◌\npr p q = ?h\n"
+             abbrev pr : (p q : zero ≡ zero) → p ∙ q ≡ p ∙ q\npr p q = ?h\n"
         ),
     )
     .expect("a file");

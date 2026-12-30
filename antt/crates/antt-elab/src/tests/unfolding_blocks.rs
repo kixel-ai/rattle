@@ -351,16 +351,21 @@ fn the_line_of_a_module_block_reaches_no_further() {
     }
 }
 
-/// A name that does nothing on the line is told of once, at the line. The line that a refusal advises leaves the block's names out.
+/// A name that does nothing on the line is refused at the line in the first declaration that has it from there, and at its own start in each other. The line that a refusal advises leaves the block's names out.
 #[test]
 fn what_is_said_of_a_block_s_line_is_said_once() {
-    let text = "one : ℕ\none = suc zero\nmod _ where\n  unfolding refl double\n  a : ℕ\n  a = zero\n  b : ℕ\n  b = zero\n  c : double one ≡ suc (suc zero)\n  c = refl\n";
-    let c = run(text.to_string());
-    let notes =
-        (c.decls.iter().flat_map(|d| &d.notes)).filter(|n| n.1.contains("the name does nothing"));
+    let of = |line: &str| {
+        format!(
+            "one : ℕ\none = suc zero\nmod _ where\n  unfolding {line}\n  a : ℕ\n  a = zero\n  b : ℕ\n  b = zero\n  c : double one ≡ suc (suc zero)\n  c = refl\n"
+        )
+    };
+    let text = of("refl double");
+    let c = run(text.clone());
     let whole = format!("{PRE}{text}");
-    let at: Vec<&str> = notes.map(|n| n.0.text(&whole)).collect();
-    assert_eq!(at, ["refl"]);
+    let errors = c.decls.iter().flat_map(|d| &d.errors);
+    let at: Vec<&str> = errors.map(|e| e.span.text(&whole)).collect();
+    assert_eq!(at, ["refl", "", ""]);
+    let c = run(of("double"));
     let help = c.decls.last().and_then(|d| d.unfolding_help.as_ref());
     assert_eq!(help.and_then(|h| h.line.as_deref()), Some("unfolding one"));
 }

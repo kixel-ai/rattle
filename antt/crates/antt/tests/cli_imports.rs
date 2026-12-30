@@ -1133,7 +1133,7 @@ fn the_named_files_lines_come_first() {
     assert!(!said.contains("A.antt:5"), "{said}");
     assert!(said.contains("(in `open_level`)"), "{said}");
     assert!(
-        err.contains("B.antt: note: 1 note(s) or warning(s) in 1"),
+        err.contains("B.antt: note: 2 note(s) or warning(s) in 1"),
         "{err}"
     );
     std::fs::remove_dir_all(dir).expect("removed");

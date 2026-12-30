@@ -96,6 +96,10 @@ pub fn is_whole(pieces: &[Piece]) -> bool {
 
 impl Kit {
     /// `None`: a member is missing, or the theorems' ℕ is not the type of the native numerals.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "bindings are in the key of the session"
+    )]
     pub fn of(tc: &mut Tc, pieces: &[Piece]) -> Option<Kit> {
         is_whole(pieces).then_some(())?;
         let mut defs = [pieces[0].1; KIT];

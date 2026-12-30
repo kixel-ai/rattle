@@ -14,14 +14,16 @@ use std::cell::RefCell;
 /// The prelude's tactics that may make a last attempt.
 const TRY_AGAIN: [&str; 7] = ["rw", "rw⁻¹", "simp", "search", "grw", "cc", "omega"];
 
+/// A tactic that the group calls, with whether it is one of [`TRY_AGAIN`], and whether it is the prelude's.
+type Called = (
+    Item,
+    Tactic,
+    std::sync::Arc<dyn crate::tactic::Tactic>,
+    [bool; 2],
+);
+
 pub(super) struct Calls<'h> {
-    /// with whether it is one of [`TRY_AGAIN`], and whether it is the prelude's
-    rows: Vec<(
-        Item,
-        Tactic,
-        std::sync::Arc<dyn crate::tactic::Tactic>,
-        [bool; 2],
-    )>,
+    rows: Vec<Called>,
     /// of each call
     nodes: Vec<TmId>,
     ours: antt_tactics::Tactics<'h>,

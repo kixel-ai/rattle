@@ -1604,7 +1604,7 @@ fn a_report_carries_an_imported_modules_diagnostics() {
     assert_eq!(errors.len(), 1, "{bad}");
     assert_eq!(errors[0]["kind"], "TypeMismatch");
     in_file(&errors[0]["span"], "src/Low/Nat.antt");
-    assert_eq!(errors[0]["span"]["start"][0], 16, "{bad}");
+    assert_eq!(errors[0]["span"]["start"][0], 15, "{bad}");
     // a declaration skipped because of it keeps its own object, naming what it waits for (the
     // text folds such a cascade into one line)
     let worse = listed(&nat, "worse");

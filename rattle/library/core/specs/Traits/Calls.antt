@@ -5,6 +5,8 @@
 --
 -- A closure keeps the captures that it only reads, so an answer may depend on those.
 
+from RattleGenerated.Prelude use Poll
+
 mod _ {ℓ} {F Arguments R : Type 0} where
   -- The closure can be in this state after some calls.
   pub data Reaches (post : F → Arguments → R → F → Type ℓ) (start : F) : F → Type ℓ where
@@ -21,3 +23,11 @@ mod _ {ℓ} {F Arguments R : Type 0} where
       → Reaches post start it
       → post it arguments result after
       → Gives arguments result
+
+  -- Only a pending poll can be followed by another call to the closure.
+  pub data Polled (post : F → Arguments → Poll R → F → Type ℓ) (start : F) : F → Poll R → Type ℓ where
+    unpolled : Polled post start start Poll.Pending
+    polled : (it : F) (context : Arguments) (result : Poll R) (after : F)
+        → Polled post start it Poll.Pending
+        → post it context result after
+        → Polled post start after result

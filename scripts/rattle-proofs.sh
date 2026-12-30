@@ -41,7 +41,7 @@ resolve_merge_base() {
 
 collect_changed_files() {
   {
-    git diff --name-only "$diff_merge_base"
+    git diff --no-renames --name-only "$diff_merge_base"
     git ls-files --others --exclude-standard
   } | LC_ALL=C sort -u
 }
@@ -71,7 +71,7 @@ if [[ "$tier" != nightly ]] && resolve_merge_base && changed_output=$(collect_ch
     # core/intrinsics edits still fall through below to populate touched_compiler_pkgs
     # and touched_library for PR-tier target selection.
     case "$f" in
-      rattle/bootstrap.sh|rattle/bootstrap/*|rattle/reference/*|rattle/compiler/cli/*|rattle/compiler/lower/src/built_in.rt|rattle/compiler/lower/src/emitter*|rattle/library/core/src/intrinsics*)
+      rattle/bootstrap.sh|rattle/bootstrap/*|rattle/reference/*|rattle/compiler/cli/*|rattle/compiler/lower/src/built_in.rt|rattle/compiler/lower/src/emitter*|rattle/library/core/src/intrinsics*|rattle/third_party/*/bootstrap/*|rattle/third_party/*/reference/*|rattle/third_party/*/compiler/cli/*)
         touched_bootstrap=1
         touched_compiler_or_logic=1
         touched_core_prover_or_logic=1
@@ -87,9 +87,10 @@ if [[ "$tier" != nightly ]] && resolve_merge_base && changed_output=$(collect_ch
         touched_core_prover_or_logic=1
         touched_image_files=1
         ;;
-      antt/crates/*|antt/kernels/*|antt/Cargo.*|antt/lib/*|antt/port/*|rattle/logic/*|rattle/bazel/*|rattle/MODULE.bazel|rattle/BUILD.bazel|x86-model/*)
+      antt/crates/*|antt/kernels/*|antt/Cargo.*|antt/rust-toolchain.toml|antt/lib/*|antt/port/*|antt/third_party/*|rattle/logic/*|rattle/third_party/*|rattle/bazel/*|rattle/MODULE.bazel|rattle/BUILD.bazel|x86-model/*)
         touched_compiler_or_logic=1
         touched_core_prover_or_logic=1
+        touched_image_files=1
         ;;
       rattle/compiler/*)
         touched_compiler_or_logic=1
@@ -108,6 +109,15 @@ if [[ "$tier" != nightly ]] && resolve_merge_base && changed_output=$(collect_ch
         done
         if [[ -f "rattle/$dir/BUILD.bazel" ]]; then
           touched_compiler_pkgs+=("//$dir")
+        fi
+        ;;
+      rattle/library/third_party/*)
+        # Library crates symlink into library/third_party/<project>/<crate>/...
+        rest=${f#rattle/library/third_party/}
+        rest=${rest#*/}
+        crate=${rest%%/*}
+        if [[ -n "$crate" && -f "rattle/library/$crate/BUILD.bazel" ]]; then
+          touched_library+=("$crate")
         fi
         ;;
       rattle/library/*)
@@ -132,6 +142,9 @@ if [[ "$tier" != nightly ]] && resolve_merge_base && changed_output=$(collect_ch
         rest=${f#rattle/tools/}
         tool=${rest%%/*}
         [[ -n "$tool" ]] && touched_tools+=("$tool")
+        ;;
+      rattle/tests/outside/*)
+        # Separate Bazel module listed in rattle/REPO.bazel ignore_directories.
         ;;
       rattle/tests/*)
         dir=$(dirname "${f#rattle/}")
@@ -264,7 +277,7 @@ prune_bazel_disk_cache() {
       rm -f -- "$path" 2>/dev/null || continue
       reclaimed=$(( reclaimed + bytes ))
       (( reclaimed >= target_reclaim )) && break
-    done < <(find "$dir/cas" "$dir/ac" -type f -printf '%A@\t%s\t%p\n' 2>/dev/null | sort -n)
+    done < <(find "$dir/cas" "$dir/ac" -type f -printf '%T@\t%s\t%p\n' 2>/dev/null | sort -n)
   ) || true
 }
 
@@ -558,6 +571,7 @@ printf '  %s\n' "${targets[@]}"
 
 cd "$repo_root/rattle"
 if [[ "$tier" == gate || "$tier" == nightly ]]; then
+  rm -rf "$work"
   exec bazel "${bazel_startup_flags[@]}" test "${bazel_flags[@]}" "${targets[@]}"
 fi
 
@@ -566,6 +580,7 @@ for t in "${targets[@]}"; do
   query_expr="${query_expr:+$query_expr + }$t"
 done
 test_targets=$(bazel "${bazel_startup_flags[@]}" query "kind('.*_test|test_suite', $query_expr)")
+rm -rf "$work"
 if [[ -n "$test_targets" ]]; then
   exec bazel "${bazel_startup_flags[@]}" test "${bazel_flags[@]}" "${targets[@]}"
 else

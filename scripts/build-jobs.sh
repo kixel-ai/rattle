@@ -36,6 +36,14 @@ avail_mb() {
             if [[ -r "$dir/memory.current" ]]; then
               current=$(cat "$dir/memory.current" 2>/dev/null || echo 0)
             fi
+            # Exclude reclaimable inactive_file page cache so warm build caches do not pin jobs to 1.
+            if [[ -r "$dir/memory.stat" ]]; then
+              local inactive_file
+              inactive_file=$(awk '$1 == "inactive_file" { print $2; exit }' "$dir/memory.stat" 2>/dev/null || echo 0)
+              if [[ "$inactive_file" =~ ^[0-9]+$ && "$inactive_file" -le "$current" ]]; then
+                current=$(( current - inactive_file ))
+              fi
+            fi
             # Use total limit minus 2 GiB headroom (or remaining headroom if larger).
             free_mb=$(( (limit - current) / 1048576 ))
             local cap_mb=$(( limit / 1048576 ))

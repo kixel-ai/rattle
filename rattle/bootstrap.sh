@@ -28,10 +28,15 @@ if [ "${1:-}" = --dev ]; then
 fi
 
 from_cache=0
+from_cache_exact=0
 if [ "${1:-}" = --from-cache ]; then
   shift
+  if [ "${1:-}" = --exact ]; then
+    shift
+    from_cache_exact=1
+  fi
   if [ $# -gt 0 ]; then
-    echo "error: --from-cache takes no seed argument" >&2
+    echo "error: --from-cache takes no seed argument (usage: $0 --from-cache [--exact])" >&2
     exit 2
   fi
   from_cache=1
@@ -71,16 +76,25 @@ if [ "$from_cache" -eq 1 ]; then
   compute_cache_keys
   cache_root=$(realpath -m "$RATTLE_COMPILER_CACHE")
   cache_entry="$cache_root/$CACHE_FULL_KEY"
-  if ! verify_cached_rattle "$cache_entry"; then
+  compiler_only_entry="$cache_root/by-compiler/$CACHE_COMPILER_ONLY_KEY"
+  if verify_cached_rattle "$cache_entry"; then
+    rm -f build/rattle.image-hash
+    install_atomic "$cache_entry/rattle" build/rattle
+    check_rattle_stamps "$PWD/build/rattle" "$CACHE_EXPECTED_ANTT" build/cache-logic-hashes "$CACHE_EXPECTED_COMPILER"
+    printf '%s\n' "$CACHE_EXPECTED_IMAGE" > build/.image-hash.tmp && mv -T build/.image-hash.tmp build/rattle.image-hash
+    echo "Installed build/rattle from RATTLE_COMPILER_CACHE (exact key; no bootstrap stage ran; does not verify seed migration or stage 4/5 equivalence)."
+  elif [ "$from_cache_exact" -eq 0 ] && verify_cached_rattle "$compiler_only_entry"; then
+    rm -f build/rattle.image-hash
+    install_atomic "$compiler_only_entry/rattle" build/rattle
+    check_rattle_stamps "$PWD/build/rattle" "$CACHE_EXPECTED_ANTT" build/cache-logic-hashes
+    printf '%s\n' "$CACHE_EXPECTED_IMAGE" > build/.image-hash.tmp && mv -T build/.image-hash.tmp build/rattle.image-hash
+    echo "Installed build/rattle from RATTLE_COMPILER_CACHE/by-compiler (library-only delta; no bootstrap stage ran; does not verify seed migration or stage 4/5 equivalence)."
+  else
     echo "error: no verified cached compiler at $cache_entry" >&2
+    [ "$from_cache_exact" -eq 0 ] && echo "  (and no compiler-only match at $compiler_only_entry)" >&2
     echo "run ./bootstrap.sh with a trusted seed compiler to build and publish one" >&2
     exit 1
   fi
-  rm -f build/rattle.image-hash
-  install_atomic "$cache_entry/rattle" build/rattle
-  check_rattle_stamps "$PWD/build/rattle" "$CACHE_EXPECTED_ANTT" build/cache-logic-hashes "$CACHE_EXPECTED_COMPILER"
-  printf '%s\n' "$CACHE_EXPECTED_IMAGE" > build/.image-hash.tmp && mv -T build/.image-hash.tmp build/rattle.image-hash
-  echo "Installed build/rattle from RATTLE_COMPILER_CACHE (no bootstrap stage ran; does not verify seed migration or stage 4/5 equivalence)."
   sha256sum build/rattle
   exit 0
 fi

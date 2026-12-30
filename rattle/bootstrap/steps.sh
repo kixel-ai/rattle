@@ -87,12 +87,15 @@ store_cached_file() {
   mkdir -p "$dir" 2>/dev/null || true
   [ -d "$dir" ] && [ -w "$dir" ] || return 0
   local entry="$dir/$key" tmp sha
-  [ ! -d "$entry" ] || return 0
+  if verify_cached_file "$entry" "$file"; then
+    return 0
+  fi
+  [ -e "$entry" ] && rm -rf "$entry" 2>/dev/null || true
   sha=$(sha256sum "$src" | cut -d' ' -f1)
   tmp=$(mktemp -d "$dir/.cache.XXXXXX")
   install -m "$mode" "$src" "$tmp/$file"
   printf '%s\n' "$sha" > "$tmp/$file.sha256"
-  mv --no-clobber --no-target-directory "$tmp" "$entry" 2>/dev/null || [ -d "$entry" ]
+  mv --no-clobber --no-target-directory "$tmp" "$entry" 2>/dev/null || verify_cached_file "$entry" "$file" || true
   rm -rf "$tmp"
 }
 
@@ -251,14 +254,15 @@ hash_compiler() {
   bash bazel/hash_sources.sh $(find "${folders[@]}" -name '*.rt')
 }
 
-# Hash only compiler/* crates (excluding library/* and cli/source-hash), so pure library/* edits
-# can reuse a verified compiler binary from RATTLE_COMPILER_CACHE/by-compiler without bootstrapping.
+# Hash only compiler/* crates (plus library/core/src/intrinsics.rt, excluding other library/*
+# and cli/source-hash), so pure non-intrinsic library/* edits can reuse a verified compiler
+# binary from RATTLE_COMPILER_CACHE/by-compiler without bootstrapping.
 hash_compiler_only() {
   local crate folders=()
   for crate in $(crates compiler/cli/rattle | grep -v cli/source-hash | grep -v '^library/'); do
     folders+=("$(dirname "$(root "$crate")")")
   done
-  bash bazel/hash_sources.sh $(find "${folders[@]}" -name '*.rt')
+  bash bazel/hash_sources.sh $(find "${folders[@]}" -name '*.rt') library/core/src/intrinsics.rt
 }
 
 # Copy SRC to DST only when contents differ, keeping mtime stable for incremental Cargo builds.
@@ -330,7 +334,7 @@ check_rattle_stamps() (
 # bootstrap, reference, core intrinsics, rustflags, or x86-model inputs (fail-closed if diff fails).
 commit_diff_changes_compiler() {
   local anc=$1 commit_sha=$2 diff_out f
-  diff_out=$(git diff --name-only "$anc" "$commit_sha" 2>/dev/null) || return 0
+  diff_out=$(git diff --no-renames --name-only "$anc" "$commit_sha" 2>/dev/null) || return 0
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     case "$f" in
@@ -338,8 +342,8 @@ commit_diff_changes_compiler() {
       x86-model/x86/lean/*|x86-model/x86-user/lean/*|x86-model/x86-run/*|x86-model/x86-demo/*|x86-model/x86-examples/*)
         continue
         ;;
-      antt/crates/*|antt/kernels/*|antt/Cargo.*|antt/lib/*|antt/port/*|\
-      rattle/compiler/*|rattle/library/core/src/intrinsics*|rattle/logic/*|\
+      antt/crates/*|antt/kernels/*|antt/Cargo.*|antt/rust-toolchain.toml|antt/lib/*|antt/port/*|antt/third_party/*|\
+      rattle/compiler/*|rattle/library/core/src/intrinsics*|rattle/logic/*|rattle/third_party/*|\
       rattle/bootstrap.sh|rattle/bootstrap/*|rattle/reference/*|rattle/bazel/rust.bzl|x86-model/*)
         return 0
         ;;
@@ -449,12 +453,13 @@ publish_compiler_cache() {
     [ -n "$key" ] || continue
     mkdir -p "$dir"
     entry="$dir/$key"
-    if [ ! -d "$entry" ]; then
+    if ! verify_cached_rattle "$entry"; then
+      [ -e "$entry" ] && rm -rf "$entry" 2>/dev/null || true
       tmp=$(mktemp -d "$dir/.rattle.XXXXXX")
       install -m 755 "$compiler" "$tmp/rattle"
       printf '%s\n' "$sha" > "$tmp/rattle.sha256"
       # Another worktree may have published this key while we were building.
-      mv --no-clobber --no-target-directory "$tmp" "$entry" 2>/dev/null || [ -d "$entry" ]
+      mv --no-clobber --no-target-directory "$tmp" "$entry" 2>/dev/null || verify_cached_rattle "$entry" || true
       rm -rf "$tmp"
     fi
   done

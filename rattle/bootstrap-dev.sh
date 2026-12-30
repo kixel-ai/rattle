@@ -98,7 +98,10 @@ store_dev_entry() {
   local id=$1 key=$2
   [ "$cache_writable" -eq 1 ] || return 0
   local dir="$cache_root/$id" entry="$cache_root/$id/$key" tmp
-  [ ! -d "$entry" ] || return 0
+  if verify_dev_entry "$entry" "$id" 2>/dev/null; then
+    return 0
+  fi
+  [ -e "$entry" ] && rm -rf "$entry" 2>/dev/null || true
   mkdir -p "$dir"
   tmp=$(mktemp -d "$dir/.entry.XXXXXX")
   local files=("$id".{interface,codegen-interface,object})
@@ -106,7 +109,7 @@ store_dev_entry() {
     cp "$work/$f" "$tmp/$f"
   done
   (cd "$tmp" && sha256sum "${files[@]}" > outputs.sha256)
-  mv --no-clobber --no-target-directory "$tmp" "$entry" 2>/dev/null || [ -d "$entry" ]
+  mv --no-clobber --no-target-directory "$tmp" "$entry" 2>/dev/null || verify_dev_entry "$entry" "$id" 2>/dev/null || true
   rm -rf "$tmp"
 }
 
@@ -166,8 +169,14 @@ step "$seed" "$work" rattle imports "$work"/*.object
 
 echo "Linking unprofiled AnTT image (reusing $dev_target)"
 require_plain_files "$work"/{antt.shims,rattle.imports}
+imports_changed=0
+if [ ! -f "$dev_workspace/rattle.imports" ] || ! cmp -s "$work/rattle.imports" "$dev_workspace/rattle.imports"; then
+  imports_changed=1
+fi
 sync_file "$work/antt.shims" "$dev_workspace/antt.shims" 644
 sync_file "$work/rattle.imports" "$dev_workspace/rattle.imports" 644
+# Cargo does not track native #[link] objects; force relink when rattle.imports changes.
+[ "$imports_changed" -eq 0 ] || touch "$dev_workspace/main.rs"
 fetch_antt_crates
 cargo_in_workspace "$dev_workspace" "$dev_target" CARGO_BUILD_JOBS="$CARGO_BUILD_JOBS" -- \
   "${fast[@]}" --offline --bin image -- -Lnative=. -Clink-arg=--build-id=sha1

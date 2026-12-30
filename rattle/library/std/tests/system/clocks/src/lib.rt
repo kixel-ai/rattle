@@ -3,7 +3,15 @@
 
 //! Claims that rest on what reading a clock gives.
 
+use std::io;
 use std::time::{Duration, Instant, SystemTime};
+
+pub fn try_now() -> io::Result<Instant>
+    always io { specs.Own specs.AsksLast io.log }
+    ensures io { specs.Asks true io.old io.new λ now. specs.at_if_ok specs.instant result ≡ now }
+{
+    Instant::try_now()
+}
 
 pub fn between_two_readings() -> Option<Duration>
     always io { specs.Own specs.AsksLast io.log }

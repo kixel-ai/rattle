@@ -4,11 +4,11 @@
 
 Add proved `MaybeNan<{f32,f64}>::round_ties_even` and `core::simd::StdFloat::round_ties_even`—wiring `"simd_round_ties_even"` to Rattle's existing `VectorOp::EachLane(UnaryOp::ToWhole(Mode::AnyNan, Rounding::TiesEven))` MIR op—with zero new MIR ops or axioms and a verified two-step bootstrap migration.
 
-Non-goals: re-implementing already-existing scalar `f32`/`f64` `{floor, ceil, trunc, round, round_ties_even}`, `MaybeNan<{f32,f64}>` `{floor, ceil, trunc, round}`, or `StdFloat` `{floor, ceil, trunc, round}`; changing MIR, `rattle/logic/semantics`, `rattle/logic/floats`, the interpreter, or x86-64 codegen (all 5 `Rounding` modes including `TiesEven` already exist end-to-end); wiring `"simd_saturating_cast"` for `Simd::cast` float-to-int (separate follow-up if needed); or `core::hint::cold_path` (owned by sibling [`/quest/m1/wire-core-hint-cold-path.md`](/quest/m1/wire-core-hint-cold-path.md)).
+Non-goals: re-implementing already-existing scalar `f32`/`f64` `{floor, ceil, trunc, round, round_ties_even}`, `MaybeNan<{f32,f64}>` `{floor, ceil, trunc, round}`, or `StdFloat` `{floor, ceil, trunc, round}`; changing MIR, `rattle/logic/semantics`, `rattle/logic/floats`, the interpreter, or x86-64 codegen (all 5 `Rounding` modes including `TiesEven` already exist end-to-end); wiring `"simd_saturating_cast"` for `Simd::cast` float-to-int (separate follow-up if needed); or `core::hint::cold_path` (owned by sibling [`/quest/m1/core-cold-path-faithful-sentinel-and-simd-bits.md`](/quest/m1/core-cold-path-faithful-sentinel-and-simd-bits.md)).
 
 ## Plan
 
-Decided 2026-12-29 (maintainer, `/quest-import` `#155`): ✅ split `#155` into this `[S]` `m1` quest (strictly the two missing `round_ties_even` methods, sequenced after PR `#35`) plus sibling `[XS]` [`/quest/m1/wire-core-hint-cold-path.md`](/quest/m1/wire-core-hint-cold-path.md) (rejected: keeping `#155` combined; implementing `StdFloat::round_ties_even` as a scalar `by_lane` loop forfeiting O3/`mir2llvm` vectorization; bundling `"simd_saturating_cast"` into this migration; closing `#155`).
+Decided 2026-12-29 (maintainer, `/quest-import` `#155`), updated 2026-12-30: ✅ split `#155` into this `[S]` `m1` quest (strictly the two missing `round_ties_even` methods, sequenced after PR `#35`) while `core::hint::cold_path` lives in consolidated [`/quest/m1/core-cold-path-faithful-sentinel-and-simd-bits.md`](/quest/m1/core-cold-path-faithful-sentinel-and-simd-bits.md) (rejected: keeping `#155` combined; implementing `StdFloat::round_ties_even` as a scalar `by_lane` loop forfeiting O3/`mir2llvm` vectorization; bundling `"simd_saturating_cast"` into this migration; closing `#155`).
 
 - **Existing end-to-end foundation (zero MIR, logic, interpreter, or backend edits required):**
   - MIR, semantics, quoting, interpreter, and recheck already cover `Rounding::TiesEven` and `UnaryOp::ToWhole`: [`rattle/compiler/mir/src/operator.rt:26-48`](/rattle/compiler/mir/src/operator.rt#L26-L48), [`rattle/logic/semantics/language/src/Operators.antt:181`](/rattle/logic/semantics/language/src/Operators.antt#L181), [`rattle/compiler/proving/quote/src/operators.rt:34,53`](/rattle/compiler/proving/quote/src/operators.rt#L34-L55), [`rattle/compiler/interpreter/src/language/operators.rt:278,292`](/rattle/compiler/interpreter/src/language/operators.rt#L278-L292), and [`rattle/bootstrap/recheck/types/mir-types.antt:96,116`](/rattle/bootstrap/recheck/types/mir-types.antt#L96-L116).
@@ -37,7 +37,7 @@ Decided 2026-12-29 (maintainer, `/quest-import` `#155`): ✅ split `#155` into t
 
 ## Related
 
-- [Wire #[cold] on core::hint::cold_path](/quest/m1/wire-core-hint-cold-path.md) - sibling `[XS]` `m1` quest split from `#155`
+- [Core unblocks: cold_path #[cold], 32-bit faithful::next_one sentinel, and SimdFloat to_bits/from_bits](/quest/m1/core-cold-path-faithful-sentinel-and-simd-bits.md) - consolidated `m1` `library/core` quest owning `core::hint::cold_path` from `#155`
 - [kixel-ai/snek#729](https://github.com/kixel-ai/snek/issues/729) - companion `mir2rs` SIMD `EachLane(Unary::ToWhole(..))` lowering (`mir2llvm` scalar+vector and `mir2rs` scalar already exist)
 
 ## Hosts

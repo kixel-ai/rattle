@@ -8,7 +8,11 @@ Non-goals: replacing the 5-stage `stage4 == stage5` landing gate or `rattle/refe
 
 ## Plan
 
-Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ promote PR `#81`'s decoupled AnTT worker follow-up from `m2` into `m1` so AnTT and compiler edits stop paying 14–45 minute rebuild taxes across active PRs. PR `#81` landed `./bootstrap.sh --dev` and [its measurements](/rattle/docs/bootstrap-spike.md), and retired the `m2` follow-up stub in favor of this quest (rejected: leaving decoupled AnTT parked in `m2` as a passive measurement stub).
+Decided 2026-12-29 (maintainer, `/quest-plan`), demoted from `m1` to `m2` and benchmark-gated 2026-12-30 (maintainer, `/quest-plan` 24h audit): ✅ require measuring single-target incremental `bootstrap-dev.sh` first ([`/quest/m1/fix-flake-cache-gates-and-dev-bootstrap.md`](/quest/m1/fix-flake-cache-gates-and-dev-bootstrap.md)) before building a 126-FFI binary IPC worker boundary — PR `#81`'s 825s `antt-elab` rebuild came primarily from compiling `antt-elab` twice across separate target directories (392s non-incremental `build_antt` + 369s `image`), and a dev-only IPC worker does not cut the 5-stage landing bootstraps (rejected: keeping `decoupled-antt-worker.md` unblocked in `m1`; dropping it outright before measuring incremental `bootstrap-dev.sh`).
+
+- **Go / no-go gate (from [`/quest/m1/fix-flake-cache-gates-and-dev-bootstrap.md`](/quest/m1/fix-flake-cache-gates-and-dev-bootstrap.md)):**
+  - Proceed with building `antt-worker` **only if** single-target incremental `bootstrap-dev.sh` still fails to achieve `<2 min` warm turnaround on a 1-line `antt/crates/antt-elab/src/lib.rs` edit.
+  - If single-target incremental `bootstrap-dev.sh` achieves `<2 min` warm turnaround without an IPC boundary, abort before editing compiler/facade code, retire this quest via `quest rm`, and update [`/VISION.md`](/VISION.md) to reflect single-target incremental `bootstrap-dev.sh` + `RATTLE_COMPILER_CACHE`.
 
 - **Protocol & worker boundary ([`rattle/compiler/antt/src/facade.rt`](/rattle/compiler/antt/src/facade.rt), [`rattle/compiler/antt-facade/src/`](/rattle/compiler/antt-facade/src/), [`rattle/bootstrap/steps.sh`](/rattle/bootstrap/steps.sh)):**
   - Build a coarse-grained, length-framed binary protocol between `rattle` (in worker mode) and a standalone `antt-worker` binary over a pipe/Unix socket, keeping AnTT handles and session state inside the worker process instead of linking fat-LTO `image` on every edit (PR `#81`'s probe confirmed a dynamic library reports the host executable's build ID via `kernel_build()`, making a standalone worker process strictly cleaner and sounder).
@@ -22,6 +26,10 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ promote PR `#81`'s decoupled
   - Document the effect on the FFI axioms and trusted code, and how a native worker is identified on Linux (ELF build ID) and Darwin (Mach-O `LC_UUID`).
   - Verify negative tests: stale `antt-worker` binary, mismatched source stamp, truncated/malformed worker response, and mid-proof worker crash all fail closed with zero warm-cache poisoning.
   - Verify byte-identical verdicts and axiom reports between worker mode and static `build/rattle` on `//library/core` and `//library/std`; run seeded `./bootstrap.sh <seed>` (stages 4 == 5) and `quest test --tier gate` (`//library/core..std`, `//compiler:proved`, `//compiler:verdicts`) plus `bootstrap-static` on Linux and macOS.
+
+## Required
+
+- [Fix RATTLE_COMPILER_CACHE reuse, quest.toml cache/audit splits, and incremental bootstrap-dev.sh](/quest/m1/fix-flake-cache-gates-and-dev-bootstrap.md) - eliminates `bootstrap-dev.sh` duplicate `antt-elab` compilation and records the `<2 min` warm incremental benchmark that gates whether this IPC worker is needed
 
 ## Related
 

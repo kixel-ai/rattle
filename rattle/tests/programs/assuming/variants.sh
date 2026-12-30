@@ -180,8 +180,8 @@ check_assuming() {
     proves assuming 'an import that gives a pointer to an empty enum'
     grep -qF '// `#[opaque_pointer]` assumes that it accesses nothing' "$out/assuming.verdict.axioms"
 
-    edit $source 'fn main' 'unsafe extern "C" { #[total] #[link_name = "htons"] safe fn touch(pointer: *mut u8); } fn main'
-    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(0 as *mut u8);'
+    edit $source 'fn main' 'unsafe extern "C" { #[total] #[link_name = "htons"] safe fn touch(pointer: *mut u32); } fn main'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(&raw mut x);'
     fails assuming 'an import that says nothing of its raw pointer' 'raw pointer or `NonNull` needs'
 
     edit $source 'fn main' 'unsafe extern "C" { #[total] #[link_name = "htons"] safe fn touch(pointer: Option<core::ptr::NonNull<u8>>); } fn main'
@@ -189,12 +189,26 @@ check_assuming() {
     fails assuming 'an import that says nothing of its `NonNull`' 'raw pointer or `NonNull` needs'
 
     edit $source 'fn main' 'unsafe extern "C" { #[total] #[opaque_pointer] #[link_name = "htons"] safe fn touch(pointer: *mut core::ffi::c_void); } fn main'
-    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(0 as *mut core::ffi::c_void);'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(&raw mut x as *mut core::ffi::c_void);'
     proves assuming 'an import that takes a `void *` as a handle'
 
     edit $source 'fn main' 'struct Pair(u8, u32); unsafe extern "C" { #[total] #[opaque_pointer] #[link_name = "htons"] safe fn touch(pointer: *mut Pair); } fn main'
-    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(0 as *mut Pair);'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let mut pair = Pair(1, 2); touch(&raw mut pair);'
     fails assuming 'an import that points to a struct with no `repr`' "whose layout C doesn't know"
+
+    # Each pointer needs a starred clause that names it. Another's doesn't count, nor does a comment.
+    local clause='ensures* { specs.fact (a ≡ a) {- b -} }' passing='exchange(&mut x, &mut y); touch(None, None);'
+    edit $source 'fn main' "ghost { from Rattle.core ⊥ use specs }; unsafe extern \"C\" { #[total] #[link_name = \"htons\"] safe fn touch(a: Option<core::ptr::NonNull<u8>>, b: Option<core::ptr::NonNull<u8>>) $clause; } fn main"
+    edit $source 'exchange(&mut x, &mut y);' "$passing"
+    fails assuming 'an import whose starred clause leaves out a pointer' 'that names it'
+
+    edit $source 'fn main' 'unsafe extern "C" { #[total] #[link_name = "htons"] safe fn fill(to: &mut core::mem::MaybeUninit<u32>); } fn main'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); fill(&mut core::mem::MaybeUninit::new(1));'
+    proves assuming 'an import that fills a `MaybeUninit`'
+
+    edit $source 'fn main' 'struct Pair(u8, u32); unsafe extern "C" { #[total] #[link_name = "htons"] safe fn fill(to: &mut core::mem::MaybeUninit<Pair>); } fn main'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); fill(&mut core::mem::MaybeUninit::uninit());'
+    fails assuming 'an import that fills a struct with no `repr`' "whose layout C doesn't know"
 
     edit $source 'fn main' 'unsafe extern "C" { #[total] #[link_name = "htons"] safe fn touch(it: &mut core::option::IntoIter<bool>); } fn main'
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(&mut Some(true).into_iter());'

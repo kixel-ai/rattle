@@ -6,7 +6,7 @@
 ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 ghost { from Rattle.encoding.specs.Format use ◌>>=◌ };
 
-use super::misread::{empty_comparison, misreading};
+use super::misread::{empty_comparison, misreading, names_value};
 use super::spelling::{spell, spell_definition};
 use crate::Crate;
 use crate::code::antt_name;
@@ -40,6 +40,8 @@ pub struct Declaration {
     span: Span,
     /// The text of each clause.
     clauses: Vec<String>,
+    /// That of each `requires*` and `ensures*`.
+    starred: Vec<String>,
     /// Whether the clauses may use an import's terms.
     has_terms: bool,
     /// Whether `#[opaque_pointer]` says that it only passes its raw pointers on.
@@ -53,10 +55,10 @@ const HAS_NO_LAYOUT: &str =
     "its header reaches a tuple or a type with no `repr`, whose layout C doesn't know";
 
 const HAS_A_BARE_POINTER: &str =
-    "its raw pointer or `NonNull` needs `requires*` or `ensures*` for memory access, or `#[opaque_pointer]` for a handle";
+    "its raw pointer or `NonNull` needs `requires*` or `ensures*` that names it for memory access, or `#[opaque_pointer]` for a handle";
 
 const IS_OPAQUE: &str =
-    "// `#[opaque_pointer]` assumes that it accesses nothing behind its raw pointers and `NonNull`s.\n";
+    "// `#[opaque_pointer]` assumes that it accesses nothing behind its raw pointers and `NonNull`s, but for what a starred clause says.\n";
 
 const HAS_AN_UNSAFE_CELL: &str =
     "its header reaches an `UnsafeCell`, and its axiom would say that it never writes a shared one";
@@ -80,6 +82,7 @@ pub fn find_declarations(all: &BTreeMap<ItemId, Written<'_>>) -> Declarations {
                 file: written.file,
                 span: written.syntax.span(),
                 clauses: texts,
+                starred: starred_texts(*written),
                 has_terms,
                 has_handles: has_attribute(written.syntax.attributes(), "opaque_pointer"),
             };
@@ -87,6 +90,21 @@ pub fn find_declarations(all: &BTreeMap<ItemId, Written<'_>>) -> Declarations {
         }
     }
     found
+}
+
+#[never_panics]
+fn starred_texts(written: Written<'_>) -> Vec<String> {
+    let mut texts = Vec::new();
+    if let syntax::ItemKind::Function(function) = written.syntax.kind() {
+        let clauses = function.clauses();
+        for index in 0..clauses.len() {
+            let clause = clauses.element(index);
+            if clause.has_star() {
+                texts.push(String::from(clause.text().as_str()));
+            }
+        }
+    }
+    texts
 }
 
 /// It has each import's contract, and comes before `proofs/`.
@@ -129,12 +147,7 @@ fn find_all(
             && (signature.is_foreign() || signature.is_extern_c())
         {
             let kept = match (
-                heading(
-                    plan,
-                    item,
-                    signature,
-                    declarations.get(&it.id()).is_some_and(|it| it.has_handles),
-                ),
+                heading(plan, item, signature, declarations.get(&it.id())),
                 misreading_of(plan, declarations, it.id()),
                 linkage_of(plan, item, it.item()),
                 text_of(source, declarations, it.id()),
@@ -167,7 +180,7 @@ fn heading(
     plan: &Plan<'_>,
     item: &Item,
     signature: &Signature,
-    has_handles: bool,
+    declaration: Option<&Declaration>,
 ) -> Result<String, &'static str> {
     if let Some(reason) = refusal(plan, item, signature) {
         return Err(reason);
@@ -175,12 +188,13 @@ fn heading(
     let Some(KindRef::Function(function)) = plan.closed().find(item.id()).map(|it| it.kind()) else {
         return Err("it has no contract");
     };
-    let starred = plan
+    let parameters = &plan
         .callee(item.id())
         .ok_or("it has no contract")?
         .summary
-        .has_starred;
-    let reached = reached_types(function, has_handles, starred)?;
+        .parameters;
+    let has_handles = declaration.is_some_and(|it| it.has_handles);
+    let reached = reached_types(function, parameters, declaration)?;
 
     // An alias or an import may give a name another meaning.
     let mut text = format!("// Its type is `{}`.\n", spell(function.ty()));
@@ -267,25 +281,43 @@ fn has_unwritten_generics(plan: &Plan<'_>, item: &Item) -> bool {
 #[never_panics]
 fn reached_types<'a>(
     function: FunctionRef<'a>,
-    has_handles: bool,
-    is_starred: bool,
+    names: &[Name],
+    declaration: Option<&Declaration>,
 ) -> Result<Vec<DataRef<'a>>, &'static str> {
     // Only the library can name a lang item.
     let option = function.item().items().lang(LangItem::Option);
     let core = option.ok_or(HAS_A_CLAIM)?.krate();
+    let has_handles = declaration.is_some_and(|it| it.has_handles);
+    let is_named =
+        |name: &str| declaration.is_some_and(|it| names_value(&it.starred, name));
 
+    let signature = function.signature();
+    let mut reached = Vec::new();
     // Its printed type shows a result of `!`.
-    let (mut pending, mut seen, mut reached) = (Vec::new(), BTreeSet::new(), Vec::new());
-    for ty in function.ty().children() {
-        if ty.head() != Head::Never {
-            pending.push(ty);
-        }
+    if signature.output.head() != Head::Never {
+        reach(signature.output, core, has_handles, is_named("result"), &mut reached)?;
     }
+    for (index, ty) in signature.parameters().enumerate() {
+        let is_named = names.get(index).is_some_and(|it| is_named(it.as_str()));
+        reach(ty, core, has_handles, is_named, &mut reached)?;
+    }
+    Ok(reached)
+}
 
+/// Adds those of one argument or result. `is_named` is whether a starred clause names it.
+#[never_panics]
+fn reach<'a>(
+    whole: TypeRef<'a>,
+    core: &str,
+    has_handles: bool,
+    is_named: bool,
+    reached: &mut Vec<DataRef<'a>>,
+) -> Result<(), &'static str> {
+    let (mut pending, mut seen) = (vec![whole], BTreeSet::new());
     while let Some(ty) = pending.pop() {
         match ty.head_ref() {
             _ if is_raw_pointer(ty) => {
-                if !has_handles && !is_starred {
+                if !has_handles && !is_named {
                     return Err(HAS_A_BARE_POINTER);
                 }
                 if ty
@@ -308,7 +340,9 @@ fn reached_types<'a>(
                     return Err(HAS_NO_LAYOUT);
                 }
                 if seen.insert(data.id()) {
-                    reached.push(data);
+                    if !reached.iter().any(|it| it.id() == data.id()) {
+                        reached.push(data);
+                    }
                     // What a handle holds is Rust's, and its own field isn't written.
                     if data.get().rust_path().is_none() {
                         for (_, mut fields) in data.variants() {
@@ -332,7 +366,7 @@ fn reached_types<'a>(
         }
         pending.extend(ty.children());
     }
-    Ok(reached)
+    Ok(())
 }
 
 #[never_panics]
@@ -362,7 +396,6 @@ fn is_wrapper(data: DataRef<'_>, core: &str) -> bool {
     match data.item().lang() {
         Some(
             LangItem::ManuallyDrop
-            | LangItem::MaybeUninit
             | LangItem::MutSlice
             | LangItem::Option
             | LangItem::RefSlice
@@ -373,7 +406,9 @@ fn is_wrapper(data: DataRef<'_>, core: &str) -> bool {
             data.item().krate() == core
                 && matches!(
                     data.item().path().as_str(),
-                    "core::cell::plain_cell::Cell" | "core::sync::atomic::plain::Atomic"
+                    "core::cell::plain_cell::Cell"
+                        | "core::mem::maybe_uninit::MaybeUninit"
+                        | "core::sync::atomic::plain::Atomic"
                 )
         }
     }

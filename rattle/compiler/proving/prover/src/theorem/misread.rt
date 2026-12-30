@@ -33,6 +33,16 @@ pub(super) fn misreading(clauses: &[String], parameters: &[Name], items: &Items)
     None
 }
 
+/// Whether a clause names this parameter, or the `result`, outside its comments.
+#[never_panics]
+pub(super) fn names_value(clauses: &[String], name: &str) -> bool {
+    clauses.iter().any(|clause| {
+        without_comments(clause)
+            .split(|it: char| SEPARATORS.contains(it))
+            .any(|word| word.split_once('.').map_or(word, |(it, _)| it) == bare(name))
+    })
+}
+
 #[never_panics]
 fn problem_with(word: &str, parameters: &[Name]) -> Option<&'static str> {
     let first = word.split_once('.').map_or(word, |(it, _)| it);

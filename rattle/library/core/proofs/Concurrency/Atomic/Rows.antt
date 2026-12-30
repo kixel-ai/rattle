@@ -146,14 +146,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
           computing refl (order_fits a.order a.is_order)
           taking_each_arm refl (λ last. do
             old ←
-                stepping is_kind τ t (subst Why (is_last_order a.order (is_last a.order last)) why) is_within refl
+                stepping is_kind τ t
+                  (subst Why (is_last_order a.order (is_last a.order last)) why) is_within refl
                   (loads_content is true) refl (is.is_named environment)
             past_copies refl
             returning refl
             leaving [ "post" ] refl (choosing _ (old, refl) itself),
             λ earlier. (λ wrong. absurd (no_load_releases a.order allowed wrong), λ _. do
             old ←
-                stepping is_kind τ t (subst Why (is_earlier_order a.order (is_earlier a.order earlier)) why) is_within refl
+                stepping is_kind τ t
+                  (subst Why (is_earlier_order a.order (is_earlier a.order earlier)) why) is_within refl
                   (loads_content is false) refl (is.is_named environment)
             past_copies refl
             returning refl
@@ -180,14 +182,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
           computing refl (order_fits a.order a.is_order)
           taking_each_arm refl (λ last. do
             old ←
-                stepping is_kind τ t (subst Why (is_last_order a.order (is_last a.order last)) why) is_within refl
+                stepping is_kind τ t
+                  (subst Why (is_last_order a.order (is_last a.order last)) why) is_within refl
                   (stores_content is true {n = n} n_typed) shown refl
             past_copies refl
             returning refl
             leaving [ "post" ] refl (choosing _ (old, refl) itself),
             λ earlier. (λ wrong. absurd (no_store_acquires a.order allowed wrong), λ _. do
             old ←
-                stepping is_kind τ t (subst Why (is_earlier_order a.order (is_earlier a.order earlier)) why) is_within refl
+                stepping is_kind τ t
+                  (subst Why (is_earlier_order a.order (is_earlier a.order earlier)) why) is_within refl
                   (stores_content is false {n = n} n_typed) shown refl
             past_copies refl
             returning refl

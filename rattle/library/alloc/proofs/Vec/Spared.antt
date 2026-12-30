@@ -242,7 +242,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {c : Concrete}
     (π, holds) ← obtain "holds" (observed_possible _)
     is_data ← obtain "fields" (data_unpack _ _ m _)
     have [ "fields" ] [ "slots", "len", "_" ] (
-        along (λ k. mean (ffields (name_at all k) (right_of m) (values_in (aggregate (concrete_of (Spared T)) 0 (to_values [ s, l ])))))
+        along
+          (λ k.
+            mean
+              (ffields (name_at all k) (right_of m)
+                (values_in (aggregate (concrete_of (Spared T)) 0 (to_values [ s, l ])))))
           (only_variant _ is_data.in_range))
     e ← learn [ "len" ] (scalar_out _ _ _)
     let is_len : l ≡ a_usize (len_of m) = (size_by_model l_typed).0 ∙ ap (λ n. a_usize (number_of n)) e
@@ -252,7 +256,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {c : Concrete}
     let inside : n ≤ length ms = omega (holds.lower.full.0, length-map ms (decode raw π))
     let are_full = all_of_run raw π n ms inside holds.lower.full
     have [ "cell" ] [ "header" ] (
-        along (points _ whole p) (sym is ∙ λ i. aggregate (concrete_of (Spared T)) 0 (to_values [ is_slice i, is_len i ]))
+        along (points _ whole p)
+          (sym is ∙ λ i. aggregate (concrete_of (Spared T)) 0 (to_values [ is_slice i, is_len i ]))
         ⨾ spared_as_header alike whole p (ptr (start_of s)) (a_usize (slice_length s)) (a_usize n) laid
         ⨾ points_fields whole p vecs.layout.inner
             (ptr (start_of s), (a_usize (slice_length s), (a_usize n, tt))))

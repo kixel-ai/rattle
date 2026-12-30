@@ -359,7 +359,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
       → concrete_type S.declarations.target environment (last_type f.parameters)
         ≡ some ordering_type
       → it.known.types types.sync-atomic-Ordering-head.id ≡ some mir.sync-atomic-Ordering
-      → ((g : (u8_load B).Ghost) → mean ((load_contract rest clauses).pre g) ⊢ truth (Allowed can_load (first_value (other_values g.0.values))))
+      → ((g : (u8_load B).Ghost)
+        → mean ((load_contract rest clauses).pre g)
+          ⊢ truth (Allowed can_load (first_value (other_values g.0.values))))
       → Implements (code_for Method.load ty f) arguments (row_of (load_contract rest clauses))
   loading f arguments {rest} {clauses} found is_order has_orders allows =
       let instance kind = its_kind in
@@ -392,13 +394,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
       → concrete_type S.declarations.target environment (last_type f.parameters)
         ≡ some ordering_type
       → it.known.types types.sync-atomic-Ordering-head.id ≡ some mir.sync-atomic-Ordering
-      → ((g : (u8_store B).Ghost) → mean ((store_contract rest clauses).pre g) ⊢ truth (Allowed can_store (first_value (other_values (other_values g.0.values)))))
+      → ((g : (u8_store B).Ghost)
+        → mean ((store_contract rest clauses).pre g)
+          ⊢ truth (Allowed can_store (first_value (other_values (other_values g.0.values)))))
       → Implements (code_for Method.store ty f) arguments (row_of (store_contract rest clauses))
   storing f arguments {rest} {clauses} found is_order has_orders allows =
       let instance kind = its_kind in
       let c = store_contract rest clauses in
       call_by_call (code_for Method.store ty f) arguments c
-        (λ g _. Allowed can_store (first_value (other_values (other_values g.0.values)))) (λ g _. allows g) λ g typed allowed.
+        (λ g _. Allowed can_store (first_value (other_values (other_values g.0.values))))
+        (λ g _. allows g) λ g typed allowed.
         let (new, is_new) = a_content typed.1.0 in
         let (k, small, is_k) = an_order has_orders typed.1.1.0 in
         let a = access (stores new) (c.during g) (first_value g.0.values) k small (allowed k is_k) in

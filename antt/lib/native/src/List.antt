@@ -158,7 +158,8 @@ mod _ {ℓ} {A : Type ℓ} where
   drop-take (suc m) (suc n) (x ∷ xs) =
       drop-take m n xs ∙ ap (λ k. take k (drop m xs)) (sym (suc-sub-suc n m))
 
-  pub get_elem?-take_of_lt : (n : ℕ) (l : List A) (j : ℕ) → j < n → get_elem? (take n l) j ≡ get_elem? l j
+  pub get_elem?-take_of_lt :
+      (n : ℕ) (l : List A) (j : ℕ) → j < n → get_elem? (take n l) j ≡ get_elem? l j
   get_elem?-take_of_lt zero l j h = absurd (not-suc-le-zero h)
   get_elem?-take_of_lt (suc n) [] j h = refl
   get_elem?-take_of_lt (suc n) (x ∷ xs) zero h = refl

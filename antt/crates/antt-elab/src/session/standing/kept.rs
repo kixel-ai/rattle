@@ -95,9 +95,8 @@ impl KeptRefusals {
     }
 
     pub(crate) fn read(saying: &str) -> Option<KeptRefusals> {
-        read_as(MARK, saying).filter(|kept: &KeptRefusals| {
-            kept.concise == antt_tactics::ours::concise_goals() && !kept.rows.is_empty()
-        })
+        read_as(MARK, saying)
+            .filter(|kept: &KeptRefusals| kept.concise == concise_goals() && !kept.rows.is_empty())
     }
 
     /// Whether the checked file that begins with `file` is the one that they were written with.
@@ -117,7 +116,7 @@ impl KeptRefusals {
         }));
         let head = Vec::new();
         Some(KeptRefusals {
-            concise: antt_tactics::ours::concise_goals(),
+            concise: concise_goals(),
             head,
             rows,
         })
@@ -148,7 +147,7 @@ impl KeptRefusals {
             row
         });
         let kept = KeptRefusals {
-            concise: antt_tactics::ours::concise_goals(),
+            concise: concise_goals(),
             head: crate::artifact::seal_of(file)?.to_vec(),
             rows: rows.collect(),
         };

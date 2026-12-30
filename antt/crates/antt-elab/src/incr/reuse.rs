@@ -366,7 +366,7 @@ fn encode_refused(
     crate::wire::value_of::<Vec<DeclReport>>(&bytes)?;
     Some(ReportJson(keys_sorted(json!({
         "refused": bytes.into_iter().map(char::from).collect::<String>(),
-        "concise": antt_tactics::ours::concise_goals(),
+        "concise": crate::session::concise_goals(),
         "at": written.get().then_some(at),
         "room": crate::session::room_for_terms(),
     }))))
@@ -379,7 +379,7 @@ pub(crate) fn decode_refused(
     at: [usize; 3],
 ) -> Option<Result<Vec<DeclReport>, String>> {
     let bytes = r.0.get("refused")?;
-    if r.0["concise"].as_bool() != Some(antt_tactics::ours::concise_goals()) {
+    if r.0["concise"].as_bool() != Some(crate::session::concise_goals()) {
         return Some(Err(
             "the refusal was worded in a different display mode".into()
         ));

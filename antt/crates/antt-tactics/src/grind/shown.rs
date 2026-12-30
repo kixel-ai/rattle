@@ -15,48 +15,58 @@ use super::terms::{Code, Head, N};
 use super::trail::kept;
 use crate::no::Part;
 use crate::omega::kit::{K, Numerals};
-use crate::ours::concise_goals as concise;
 use antt_values::cube::FIELDS;
 use antt_values::{Cx, DefId, Entry, Name, Node, Scope, Set, Tag, Val, View};
 
-/// A term above `long()` nodes is left out, one up to `short()` counts as short, and so many bytes of a
-/// term are shown.
-fn long() -> u32 {
-    if concise() { 40 } else { 300 }
+/// How much a refusal shows.
+struct Most {
+    /// A term of more nodes is left out.
+    long: u32,
+    /// One of no more nodes counts as short.
+    short: u32,
+    /// So many bytes of a term are shown.
+    bytes: u32,
+    /// A call that stands for a match is shown up to so many nodes: never more than `long`, or it would be kept only to be left out.
+    call: u32,
+    /// How many values are handed over, and how many terms that were not looked into.
+    rows: usize,
 }
-fn short() -> u32 {
-    if concise() { 8 } else { 24 }
-}
-fn bytes() -> u32 {
-    if concise() { 120 } else { 400 }
-}
-/// A call that stands for a match is shown up to so many nodes. In concise mode this is `long()`,
-/// so a call is never kept here only to be dropped as long downstream.
-fn call() -> u32 {
-    if concise() { long() } else { 60 }
+
+const USUAL: Most = Most {
+    long: 300,
+    short: 24,
+    bytes: 400,
+    call: 60,
+    rows: 24,
+};
+const CONCISE: Most = Most {
+    long: 40,
+    short: 8,
+    bytes: 120,
+    call: 40,
+    rows: 4,
+};
+
+impl Most {
+    /// The rank after those of the goal's outermost terms.
+    fn inner_rank(&self) -> u32 {
+        self.long + 1
+    }
+
+    fn clipped(&self, it: Part) -> Part {
+        Part::Clipped(it.into(), self.bytes)
+    }
+
+    /// A term that cannot be shown is left out of a list.
+    fn clipped_if_shown(&self, it: Part) -> Option<Part> {
+        (!matches!(it, Part::Word(_))).then(|| self.clipped(it))
+    }
 }
 
 /// How many nodes a goal's part may have and still feed `@parts`. Diagnostics for follow-ups, so
 /// concise mode does not lower it (dropping `@parts` would change what `search` can say next).
 const PART_MAX: u32 = 300;
-/// How many values are handed over, and how many terms that were not looked into.
-fn rows() -> usize {
-    if concise() { 4 } else { 24 }
-}
 pub const FEW: usize = 3;
-/// The rank after those of the goal's outermost terms.
-fn inner_rank() -> u32 {
-    long() + 1
-}
-
-fn clipped(it: Part) -> Part {
-    Part::Clipped(it.into(), bytes())
-}
-
-/// A term that cannot be shown is left out of a list.
-fn clipped_if_shown(it: Part) -> Option<Part> {
-    (!matches!(it, Part::Word(_))).then(|| clipped(it))
-}
 
 fn pair(term: Part, value: Part, (rank, kept): (u32, bool)) -> Part {
     let rank = Part::Number(rank.into());
@@ -121,6 +131,7 @@ impl Search<'_, '_, '_> {
 
     /// A match that waits is shown as the call that the text wrote, if that is short; any other term as it has computed.
     fn spelled(&mut self, n: N) -> Val {
+        let most = self.shows_at_most();
         self.descend();
         kept!(self.spellings, n, {
             let (mut head, shown) = (n, self.shown(n));
@@ -128,7 +139,7 @@ impl Search<'_, '_, '_> {
                 head = self.kid(head, 0);
             }
             match self.head(head) {
-                Head::Elim(_) if self.size_shown(shown, call()).0 <= call() => shown,
+                Head::Elim(_) if self.size_shown(shown, most.call).0 <= most.call => shown,
                 Head::Code(..) => shown,
                 _ if self.kids(n).is_empty() => self.node(n).val,
                 _ => {
@@ -180,6 +191,10 @@ impl Search<'_, '_, '_> {
         }
     }
 
+    fn shows_at_most(&self) -> &'static Most {
+        if self.tc.concise { &CONCISE } else { &USUAL }
+    }
+
     /// It is stuck, so that a value says something of it.
     fn may_have_a_row(&self, n: N) -> bool {
         use Head::*;
@@ -191,6 +206,7 @@ impl Search<'_, '_, '_> {
 
     /// The terms of the text that are in sight, in the order in which their values are told.
     fn rows(&mut self, goal: Goal) -> Vec<Row> {
+        let most = self.shows_at_most();
         let tops = self.terms_of(goal.part);
         let (mut outer, mut todo, mut met) = (Vec::new(), tops.clone(), Set::default());
         while let Some(n) = todo.pop() {
@@ -216,19 +232,21 @@ impl Search<'_, '_, '_> {
                 continue;
             }
             let spelled = self.spelled(term);
-            let (size, code) = self.size_shown(spelled, long());
-            let short = size <= short() && !code;
+            let (size, code) = self.size_shown(spelled, most.long);
+            let short = size <= most.short && !code;
             let atomic = matches!(self.head(term), Head::Var(..) | Head::Proj(_));
             let rank = match (of_the_goal.contains(&term), short) {
-                _ if met.contains(&term) && !inner.contains(&term) => long().saturating_sub(size),
+                _ if met.contains(&term) && !inner.contains(&term) => {
+                    most.long.saturating_sub(size)
+                }
                 // A short variable or field ranks with the goal's own inner terms, wherever it
                 // was met: cut off, it is the one value the reader cannot work out again.
-                _ if atomic && short => inner_rank(),
-                (true, true) => inner_rank(),
-                (false, true) => inner_rank() + 1,
-                _ => inner_rank() + 2,
+                _ if atomic && short => most.inner_rank(),
+                (true, true) => most.inner_rank(),
+                (false, true) => most.inner_rank() + 1,
+                _ => most.inner_rank() + 2,
             };
-            rows.extend((size <= long()).then_some(Row {
+            rows.extend((size <= most.long).then_some(Row {
                 term,
                 rank,
                 short,
@@ -258,6 +276,7 @@ impl Search<'_, '_, '_> {
 
     /// The values, and how many more terms have one.
     pub fn values_shown(&mut self, goal: Goal, checked: Option<&Checked>) -> (Vec<Part>, usize) {
+        let most = self.shows_at_most();
         let (mut all, mut more, mut had) = (Vec::new(), 0, Set::default());
         for Row {
             term, rank, short, ..
@@ -267,7 +286,7 @@ impl Search<'_, '_, '_> {
                 continue;
             };
             had.insert(term);
-            if all.len() == rows() {
+            if all.len() == most.rows {
                 more += 1;
                 continue;
             }
@@ -276,7 +295,7 @@ impl Search<'_, '_, '_> {
                 Some(it) => self.at_the_values(it, self.shown(term)),
             };
             let kept =
-                rank < inner_rank() || short && (checked.is_some() || told.tag() == Tag::Nat);
+                rank < most.inner_rank() || short && (checked.is_some() || told.tag() == Tag::Nat);
             match value {
                 Some(value) => all.push(pair(self.shown_term(term), value, (rank, kept))),
                 None => more += 1,
@@ -297,15 +316,18 @@ impl Search<'_, '_, '_> {
                     && ty.tag() == Tag::Data
                     && let Some(value) = self.at_the_values(it, self.shown(n))
                 {
-                    front.push((n, pair(self.shown_term(n), value, (inner_rank(), true))));
+                    front.push((
+                        n,
+                        pair(self.shown_term(n), value, (most.inner_rank(), true)),
+                    ));
                 }
             }
             front.sort_by_key(|it| it.0);
             all.splice(0..0, front.into_iter().map(|it| it.1));
             // In concise mode the combined showing is capped, the front (the goal's own terms) first.
-            if concise() && all.len() > rows() {
-                more += all.len() - rows();
-                all.truncate(rows());
+            if self.tc.concise && all.len() > most.rows {
+                more += all.len() - most.rows;
+                all.truncate(most.rows);
             }
         }
         (all, more)
@@ -331,11 +353,12 @@ impl Search<'_, '_, '_> {
 
     /// The part of the goal; if it is long, with the sides computed.
     pub fn part_shown(&mut self, goal: Goal) -> Part {
+        let most = self.shows_at_most();
         let ty = self.ty(goal.part);
         let mut ty = self.tc.m.open(ty);
         if let (Says::Le(a, _) | Says::Eq(a, _), View::Call(d, lv, args)) =
             (self.says(goal.part), self.view(ty))
-            && self.size_shown(ty, call()).0 > call()
+            && self.size_shown(ty, most.call).0 > most.call
         {
             let (mut args, of) = (args.to_vec(), self.type_of(a));
             for side in args.iter_mut().rev().take(2) {
@@ -416,6 +439,7 @@ impl Search<'_, '_, '_> {
 
     /// Up to `most` terms of whose meaning the values know nothing, and the sealed names among them.
     pub fn not_looked_into(&mut self, goal: Goal, most: usize) -> (Vec<Part>, Vec<DefId>) {
+        let shows = self.shows_at_most();
         let (mut all, mut sealed, seen) = (Vec::new(), Vec::new(), self.in_sight(goal));
         let applied = seen.iter().filter(|&&n| self.head(n) == Head::App);
         let applied = Set::from_iter(applied.map(|&n| self.kid(n, 0)));
@@ -451,8 +475,8 @@ impl Search<'_, '_, '_> {
                 _ => false,
             };
             let spelled = self.spelled(n);
-            if unknown && self.size_shown(spelled, long()).0 <= long() {
-                all.extend(clipped_if_shown(self.shown_term(n)));
+            if unknown && self.size_shown(spelled, shows.long).0 <= shows.long {
+                all.extend(shows.clipped_if_shown(self.shown_term(n)));
             }
         }
         (all, sealed)
@@ -540,10 +564,11 @@ impl Search<'_, '_, '_> {
     }
 
     pub fn few_shown(&mut self, all: &[Val]) -> Vec<Part> {
+        let most = self.shows_at_most();
         let mut few = Vec::new();
         for &v in all {
-            if few.len() < FEW && self.size_shown(v, long()).0 <= long() {
-                few.extend(clipped_if_shown(self.as_shown(v)));
+            if few.len() < FEW && self.size_shown(v, most.long).0 <= most.long {
+                few.extend(most.clipped_if_shown(self.as_shown(v)));
             }
         }
         few
@@ -551,8 +576,9 @@ impl Search<'_, '_, '_> {
 
     /// The variables of these levels.
     pub fn variables_shown(&mut self, levels: &[u32]) -> Vec<Part> {
+        let most = self.shows_at_most();
         let cx = self.home();
-        let each = |&l| clipped(Part::Tm(cx, self.tc.var(cx, l)));
+        let each = |&l| most.clipped(Part::Tm(cx, self.tc.var(cx, l)));
         (levels.iter().filter(|&&l| l < cx.depth))
             .map(each)
             .collect()

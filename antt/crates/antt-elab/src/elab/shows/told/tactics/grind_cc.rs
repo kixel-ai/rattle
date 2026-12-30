@@ -13,8 +13,9 @@ use crate::m;
 use crate::matter::{self, Datum, NamedItem, Part, ShownTerm};
 use crate::message::{Parts, words};
 use crate::report::NoteKind;
+use crate::session::concise_goals as concise;
 use crate::tactic::At;
-use antt_tactics::ours::concise_goals as concise;
+
 use antt_terms::syntax::{Ix, Tm as K, TmId};
 
 fn shown_bytes() -> u32 {

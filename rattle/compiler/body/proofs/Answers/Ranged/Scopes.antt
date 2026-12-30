@@ -104,10 +104,6 @@ ranged-scopes-add_arms-returns-clause-covers known =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let arm-test = loops.counted_ended arm-loop arm-same arm-steps in grind_qf
 
-pub ranged-scopes-add_body-returns-clause-tasks :
-    goal.ranged-scopes-add_body-returns-clause-tasks-goal
-ranged-scopes-add_body-returns-clause-tasks known = grind (usual, common_steps)
-
 pub ranged-scopes-add_body-returns-clause-adds :
     goal.ranged-scopes-add_body-returns-clause-adds-goal
 ranged-scopes-add_body-returns-clause-adds known = elim known.if-start-end.branch [
@@ -120,10 +116,6 @@ ranged-scopes-add_body-returns-clause-adds known = elim known.if-start-end.branc
             (record { exits = rw same arrives; sees = sees_none _ _ _ _ same }, owed),
           refl))
 ]
-
-pub ranged-scopes-finishes-returns-clause-fits :
-    goal.ranged-scopes-finishes-returns-clause-fits-goal
-ranged-scopes-finishes-returns-clause-fits known = grind
 
 pub ranged-scopes-add_body-returns-clause-covers :
     goal.ranged-scopes-add_body-returns-clause-covers-goal
@@ -191,10 +183,6 @@ ranged-scopes-declare-loop-variable-preserved known =
     let variable-item =
       loops.counted_item variable-loop variable-same variable-steps known.in-Some.field-0.now in
     loops.counted_step variable-loop variable-steps (grind (usual, common_steps))
-
-pub ranged-scopes-finishes-walks-requires-clause-tasks :
-    goal.ranged-scopes-finishes-walks-requires-clause-tasks-goal
-ranged-scopes-finishes-walks-requires-clause-tasks known = grind (usual, common_steps)
 
 pub ranged-scopes-finishes-returns-then-not-walks-clause-passes :
     goal.ranged-scopes-finishes-returns-then-not-walks-clause-passes-goal
@@ -323,13 +311,6 @@ ranged-scopes-is_nested-returns-clause-passes known = λ world starts scoped fit
           (rw (first, known.on_cancel.ensures.start, known.on_cancel.ensures.end)
             (passes_body it world [] tied scoped.1 starts.1))
           (rw known.with_capacity.ensures.value (at_none _ _ _))))
-
-pub ranged-scopes-mark_parameters-returns : goal.ranged-scopes-mark_parameters-returns-goal
-ranged-scopes-mark_parameters-returns known = grind (usual, common_steps)
-
-pub ranged-scopes-opens_scope-returns-clause-tasks :
-    goal.ranged-scopes-opens_scope-returns-clause-tasks-goal
-ranged-scopes-opens_scope-returns-clause-tasks known = grind (usual, common_steps)
 
 pub ranged-scopes-opens_scope-returns-clause-enters :
     goal.ranged-scopes-opens_scope-returns-clause-enters-goal
@@ -810,3 +791,7 @@ ranged-scopes-sees_operands-returns known =
             known.args.operands.now
             (rw (take_of_length-le _ operand-test) at (operand-holds world)),
         λ _. refl)
+
+pub ranged-scopes-finishes-walks-requires-clause-tasks :
+    goal.ranged-scopes-finishes-walks-requires-clause-tasks-goal
+ranged-scopes-finishes-walks-requires-clause-tasks known = grind (usual, common_steps)

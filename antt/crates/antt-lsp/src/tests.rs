@@ -273,12 +273,21 @@ impl Analysis for StubAnalysis {
             let (span, site) = (Span::new(0, w.len()), self.definition(offset).remove(0));
             declared_names.insert(0, antt_ide::NameInText { span, site });
         }
+        // (the word `quoted` has a use's type, a context and a doc as well)
+        let (instantiated, context, doc) = match w {
+            "quoted" => (
+                Some(format!("{w} : Word")),
+                Some("x : Word".to_owned()),
+                Some("the doc".to_owned()),
+            ),
+            _ => (None, None, None),
+        };
         Some(Hover {
             span,
             declared: format!("{w} : Word"),
-            instantiated: None,
-            context: None,
-            doc: None,
+            instantiated,
+            context,
+            doc,
             declared_names,
             instantiated_names: Vec::new(),
             // (a word of the stub's that begins with `long` counts as cut, by the bound that its next letter names)
@@ -352,6 +361,49 @@ fn framing_round_trips_and_skips_other_headers() {
 }
 
 #[test]
+fn framing_rejects_eof_anywhere_inside_the_headers() {
+    let at_limit = format!("X-Pad: {}", "a".repeat(8192 - "X-Pad: ".len()));
+    for truncated in [
+        at_limit.as_str(),
+        "Content-Length: 2",
+        "Content-Length: 2\r\n",
+        "X: x\r\n",
+        "Content-Length: 0\r\n\r",
+    ] {
+        assert!(read_message(&mut truncated.as_bytes()).is_err());
+    }
+}
+
+#[test]
+fn framing_rejects_an_overlong_header_line_and_a_duplicate_content_length() {
+    // A header line far past the 8 KiB bound is an error, not an allocation: before this
+    // bound, such a line was read whole before `Content-Length` was ever checked.
+    let long = format!("X-Pad: {}\r\n\r\n", "a".repeat(9000));
+    assert!(read_message(&mut long.as_bytes()).is_err());
+    // The same with no newline at all (the input ends inside the line).
+    let unterminated = "a".repeat(9000);
+    assert!(read_message(&mut unterminated.as_bytes()).is_err());
+    // A line exactly at the bound (8192 bytes including the CRLF) is still accepted.
+    let at_limit = format!(
+        "X-Pad: {}\r\nContent-Length: 2\r\n\r\n{{}}",
+        "a".repeat(8192 - "X-Pad: ".len() - 2)
+    );
+    assert_eq!(
+        read_message(&mut at_limit.as_bytes()).unwrap(),
+        Some(b"{}".to_vec())
+    );
+    // One byte past it is not.
+    let past_limit = format!(
+        "X-Pad: {}\r\nContent-Length: 2\r\n\r\n{{}}",
+        "a".repeat(8193 - "X-Pad: ".len() - 2)
+    );
+    assert!(read_message(&mut past_limit.as_bytes()).is_err());
+    // Two Content-Length headers, even agreeing ones, leave the body length ambiguous.
+    assert!(read_message(&mut &b"Content-Length: 2\r\nContent-Length: 2\r\n\r\n{}"[..]).is_err());
+    assert!(read_message(&mut &b"Content-Length: 2\r\ncontent-length: 99\r\n\r\n{}"[..]).is_err());
+}
+
+#[test]
 fn positions_convert_both_ways_in_utf16_units() {
     let text = "ab\nλ x. 𝕀y\n";
     let idx = LineIndex::new(text);
@@ -363,6 +415,100 @@ fn positions_convert_both_ways_in_utf16_units() {
     assert_eq!(idx.offset(9, 0), text.len());
     assert_eq!(idx.position(0), (0, 0));
     assert_eq!(idx.line_span(1), (3, text.len() - 1));
+}
+
+/// A line/character past 2^32 must not wrap to the low 32 bits' position (#107):
+/// line 4294967299 is 2^32 + 3, and line 3 of this text is the word "use".
+#[test]
+fn a_position_past_32_bits_is_clamped_not_wrapped() {
+    let (out, _) = session(&[
+        json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}),
+        json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}),
+        json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+            "textDocument": {"uri": URI, "languageId": "antt", "version": 1, "text": "def x\n\n\nuse y\n"}}}),
+        json!({"jsonrpc": "2.0", "id": 2, "method": "textDocument/hover",
+               "params": {"textDocument": {"uri": URI}, "position": {"line": 4294967299u64, "character": 1}}}),
+        json!({"jsonrpc": "2.0", "id": 3, "method": "shutdown"}),
+        json!({"jsonrpc": "2.0", "method": "exit"}),
+    ]);
+    let answer = out.iter().find(|m| m["id"] == 2).expect("a response");
+    assert_eq!(answer["result"], Value::Null, "{answer}");
+}
+
+#[test]
+fn positions_exclude_the_line_ending() {
+    let line = "λ𝕀"; // three UTF-16 units
+    for ending in ["\n", "\r\n", "\r"] {
+        let text = format!("{line}{ending}");
+        let idx = LineIndex::new(&text);
+        assert_eq!(idx.offset(0, 99), line.len(), "{ending:?}");
+        for byte in line.len()..text.len() {
+            assert_eq!(idx.position(byte), (0, 3), "{ending:?}");
+        }
+        assert_eq!(idx.position(text.len()), (1, 0), "{ending:?}");
+        assert_eq!(idx.offset(1, 0), text.len(), "{ending:?}");
+    }
+}
+
+#[test]
+fn a_diagnostic_on_the_cr_of_crlf_covers_the_line_break() {
+    let idx = LineIndex::new("x\r\ny");
+    assert_eq!(
+        idx.range_json(1, 2),
+        json!({"start": {"line": 0, "character": 1}, "end": {"line": 1, "character": 0}})
+    );
+    // An empty range between CR and LF stays empty.
+    assert_eq!(idx.range_json(2, 2), idx.range_json(1, 1));
+}
+
+#[test]
+fn long_lines_match_a_utf16_walk_in_both_directions() {
+    let long = "λ𝕀x".repeat(600);
+    let text = format!("{long}\n\nshort\n{long}𝕀");
+    let idx = LineIndex::new(&text);
+    let (mut line, mut col) = (0, 0);
+    for (at, c) in text.char_indices() {
+        for byte in at..at + c.len_utf8() {
+            assert_eq!(idx.position(byte), (line, col));
+        }
+        assert_eq!(idx.offset(line, col), at);
+        if c.len_utf16() == 2 {
+            assert_eq!(idx.offset(line, col + 1), at + c.len_utf8());
+        }
+        if c == '\n' {
+            assert_eq!(idx.offset(line, u32::MAX), at);
+            line += 1;
+            col = 0;
+        } else {
+            col += c.len_utf16() as u32;
+        }
+    }
+    assert_eq!(idx.position(usize::MAX), (line, col));
+    assert_eq!(idx.offset(line, u32::MAX), text.len());
+}
+
+#[test]
+fn positions_follow_the_replacement_text() {
+    let mut server = Server::new(&[&Stub]);
+    let uri = "file:///t.antt";
+    server.handle(json!({"method":"initialize","id":1}));
+    let first = format!("{}use", " ".repeat(3000));
+    server.handle(json!({"method":"textDocument/didOpen",
+        "params":{"textDocument":{"uri":uri,"text":first}}}));
+    let hover = |line, character| {
+        json!({"method":"textDocument/hover","id":2,
+        "params":{"textDocument":{"uri":uri},"position":{"line":line,"character":character}}})
+    };
+    let first = server.handle(hover(0, 3001));
+    assert_eq!(first[0]["result"]["range"]["start"]["character"], 3000);
+    let next = format!("a\n{} use", "𝕀".repeat(600));
+    server.handle(json!({"method":"textDocument/didChange",
+        "params":{"textDocument":{"uri":uri},"contentChanges":[{"text":next}]}}));
+    let changed = server.handle(hover(1, 1202));
+    assert_eq!(
+        changed[0]["result"]["range"]["start"],
+        json!({"line":1,"character":1201})
+    );
 }
 
 /// A name declared in a text that is compiled into the front end: the command line says where in that
@@ -511,7 +657,11 @@ fn a_panic_while_a_notification_is_handled_is_shown() {
 
 #[test]
 fn a_scripted_session() {
-    let text = "def x\nuse bad\n  use";
+    check_session("def x\nuse bad\n  use");
+    check_session("def x\ruse bad\r\n  use");
+}
+
+fn check_session(text: &str) {
     let (out, clean) = session(&[
         json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}),
         json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}),
@@ -653,6 +803,68 @@ fn importing_session(
 fn hover_request() -> Value {
     json!({"jsonrpc": "2.0", "id": 2, "method": "textDocument/hover",
         "params": {"textDocument": {"uri": URI}, "position": {"line": 0, "character": 1}}})
+}
+
+/// LSP lists an editor's hover formats in its order of preference: the first one the server
+/// supports is the one it answers with, and Markdown when the editor lists none of them.
+#[test]
+fn hover_uses_the_first_supported_format() {
+    let plain = json!({"kind": "plaintext", "value": "use : Word"});
+    let markdown = json!({"kind": "markdown", "value": "```antt\nuse : Word\n```"});
+    for (hover, expected) in [
+        (json!({"contentFormat": ["plaintext"]}), &plain),
+        (json!({"contentFormat": ["plaintext", "markdown"]}), &plain),
+        (
+            json!({"contentFormat": ["markdown", "plaintext"]}),
+            &markdown,
+        ),
+        (json!({"contentFormat": ["markdown"]}), &markdown),
+        (json!({"contentFormat": []}), &markdown),
+        (json!({}), &markdown),
+    ] {
+        let (out, clean) = session(&[
+            json!({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"capabilities": {"textDocument": {"hover": hover}}}}),
+            json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}),
+            json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+                "textDocument": {"uri": URI, "languageId": "antt", "version": 1, "text": "use"}}}),
+            hover_request(),
+            json!({"jsonrpc": "2.0", "id": 3, "method": "shutdown"}),
+            json!({"jsonrpc": "2.0", "method": "exit"}),
+        ]);
+        assert!(clean);
+        let reply = out.iter().find(|msg| msg["id"] == 2).expect("hover");
+        assert_eq!(&reply["result"]["contents"], expected, "{hover}");
+    }
+}
+
+/// A plain-text hover has no code fences, and every part of a Markdown hover is still told.
+#[test]
+fn plain_text_hover_has_no_code_fences() {
+    let hover = |format: Value| -> Value {
+        let (out, clean) = session(&[
+            json!({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"capabilities": {"textDocument": {"hover": format}}}}),
+            json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+                "textDocument": {"uri": URI, "languageId": "antt", "version": 1, "text": "quoted"}}}),
+            hover_request(),
+            json!({"jsonrpc": "2.0", "id": 3, "method": "shutdown"}),
+            json!({"jsonrpc": "2.0", "method": "exit"}),
+        ]);
+        assert!(clean);
+        let reply = out.iter().find(|msg| msg["id"] == 2).expect("hover");
+        reply["result"]["contents"].clone()
+    };
+    let plain = "quoted : Word\n\nat this use:\nquoted : Word\n\ncontext:\nx : Word\n\nthe doc";
+    let fenced = "```antt\nquoted : Word\n```\n\nat this use:\n```antt\nquoted : Word\n```\n\ncontext:\n```antt\nx : Word\n```\n\nthe doc";
+    assert_eq!(
+        hover(json!({"contentFormat": ["plaintext"]})),
+        json!({"kind": "plaintext", "value": plain})
+    );
+    assert_eq!(
+        hover(json!({"contentFormat": ["markdown"]})),
+        json!({"kind": "markdown", "value": fenced})
+    );
 }
 
 fn save_notification() -> Value {
@@ -1666,7 +1878,44 @@ fn what_a_glob_brings_has_a_key_of_its_own() {
 fn uris_and_paths() {
     use crate::server::{path_to_uri, uri_to_path};
     assert_eq!(uri_to_path("file:///a/b%20c.antt"), "/a/b c.antt");
+    assert_eq!(uri_to_path("file:/a/b%20c.antt"), "/a/b c.antt");
+    assert_eq!(uri_to_path("file://localhost/a/b%20c.antt"), "/a/b c.antt");
+    assert_eq!(uri_to_path("file://LOCALHOST/a/b.antt"), "/a/b.antt");
+    assert_eq!(uri_to_path("FILE:///a.antt"), "/a.antt");
+    assert_eq!(uri_to_path("FiLe://LocalHost/A%20B.antt"), "/A B.antt");
+    assert_eq!(uri_to_path("FILE://remote/a.antt"), "FILE://remote/a.antt");
+    assert_eq!(uri_to_path("file://remote/a.antt"), "file://remote/a.antt");
     assert_eq!(uri_to_path("untitled:Untitled-1"), "untitled:Untitled-1");
     assert_eq!(path_to_uri("/a/b c.antt"), "file:///a/b%20c.antt");
     assert_eq!(uri_to_path(&path_to_uri("/tmp/λ.antt")), "/tmp/λ.antt");
+    // dot segments are removed textually, as RFC 3986 section 5.2.4 (#106): a definition in a
+    // relatively mounted library joined to the project folder keeps its `..` segments otherwise,
+    // and the editor then knows the file by two different URIs
+    assert_eq!(
+        path_to_uri("/REPO/antt/docs/primer/../../lib/src/HLevel.antt"),
+        "file:///REPO/antt/lib/src/HLevel.antt"
+    );
+    assert_eq!(path_to_uri("/a/./b//c/../d"), "file:///a/b/d");
+    assert_eq!(path_to_uri("/../a"), "file:///a");
+    assert_eq!(path_to_uri("/a/b/"), "file:///a/b/");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_relative_mount_takes_the_parent_of_the_link_target() {
+    use crate::server::{path_to_uri, uri_to_path};
+    let root = std::env::temp_dir().join(format!("antt-lsp-mount-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("repos/app")).unwrap();
+    std::fs::create_dir_all(root.join("work")).unwrap();
+    std::os::unix::fs::symlink("../repos/app", root.join("work/app")).unwrap();
+    let source = root.join("work/app/../M.antt");
+    std::fs::write(root.join("repos/M.antt"), "target").unwrap();
+    std::fs::write(root.join("work/M.antt"), "other").unwrap();
+    let uri = path_to_uri(source.to_str().unwrap());
+    assert!(!uri.contains("/../"));
+    assert_eq!(
+        std::fs::read_to_string(uri_to_path(&uri)).unwrap(),
+        "target"
+    );
+    std::fs::remove_dir_all(root).unwrap();
 }

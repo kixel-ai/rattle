@@ -4,12 +4,12 @@
 -- A number that only grows, and lower bounds of it, which hold for good.
 from Prim.Native.Nat use max, ℕ
 from Rattle.core.specs.Threads.Algebra.Carrier use lifted
+use Rattle.core.specs.Threads.Algebra.Owner as owner
 from Rattle.core.specs.Threads.Algebra.Parts use Composition, Owned
 from RattleOwnership.Model use Model, number, number_of
 from native.Bool use leb
 from std.Bool use true
 from std.Path use ◌≡◌
-use Rattle.core.specs.Threads.Algebra.Owner as owner
 
 abbrev pub authority : owner.Authority ℕ ℕ
 authority = record {
@@ -49,4 +49,5 @@ IsBound it = it ≡ at_least it.name (bound it)
 -- ---- What its functions make of a part
 
 abbrev pub witnessed : Model → Model × Model
-witnessed m = let now = owner.whole_in authority m in (owner.whole authority now, owner.part authority now)
+witnessed m =
+    let now = owner.whole_in authority m in (owner.whole authority now, owner.part authority now)

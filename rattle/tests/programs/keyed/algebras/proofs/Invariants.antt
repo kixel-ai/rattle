@@ -1,0 +1,57 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+use Rattle.algebras.crate.given as given
+
+from RattleOwnership.Model use number
+from native.Rat use mk, ℚ
+from native.Rat.Frac use frac
+
+abbrev pub exclusive {𝓁} : given.exclusive-given {𝓁}
+exclusive = record {
+  own-mine-ghosts = record { value = number 1 };
+  update-ghosts = record { value = number 2 };
+  updated-changed-ghosts = record { change = λ m. m };
+}
+
+abbrev pub agreed {𝓁} : given.agreed-given {𝓁}
+agreed = record { agreed-one-ghosts = λ args. record { value = number args.value } }
+
+abbrev pub chosen_once {𝓁} : given.chosen_once-given {𝓁}
+chosen_once = record { shoot-ghosts = record { value = number 3 } }
+
+abbrev pub quarter : ℚ
+quarter = mk (frac 1 0 3)
+
+abbrev pub half : ℚ
+half = mk (frac 1 0 1)
+
+abbrev pub in_shares {𝓁} : given.in_shares-given {𝓁}
+in_shares = record {
+  all-whole-ghosts = record { value = number 4 };
+  split_off-quarter-ghosts = record { amount = quarter };
+  split_off-half-ghosts = record { amount = half };
+  update-ghosts = record { value = number 5 };
+}
+
+abbrev pub growing {𝓁} : given.growing-given {𝓁}
+growing = record {
+  counter-now-ghosts = record { count = 6 };
+  advance-ghosts = record { count = 7 };
+}
+
+abbrev pub adding {𝓁} : given.adding-given {𝓁}
+adding = record {
+  inc-ghosts = record { by = 3 };
+  inc-2-ghosts = record { by = 4 };
+  dec-ghosts = record { by = 1 };
+}
+
+abbrev pub mapping {𝓁} : given.mapping-given {𝓁}
+mapping = record {
+  insert-one-ghosts = record { key = 1; value = number 8 };
+  insert-other-ghosts = record { key = 2; value = number 9 };
+  update_key-ghosts = record { value = number 10 };
+}

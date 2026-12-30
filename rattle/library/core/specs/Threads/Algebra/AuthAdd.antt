@@ -4,13 +4,13 @@
 -- A sum, and shares of it. The total also counts the shares, so whoever has them all knows the sum.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌
 from Rattle.core.specs.Threads.Algebra.Carrier use lifted
+use Rattle.core.specs.Threads.Algebra.Owner as owner
 from Rattle.core.specs.Threads.Algebra.Parts use Composition, Owned
 from RattleOwnership.Model use Model, left_of, number, number_of, pair, right_of
 from native.Bool use eqb, leb, ltb
 from std.Bool use Bool, not, true, ◌&&◌, ◌||◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
-use Rattle.core.specs.Threads.Algebra.Owner as owner
 
 abbrev pub numbers : ℕ × ℕ → Model
 numbers (a, b) = pair (number a) (number b)
@@ -38,7 +38,8 @@ shares_in m = some (numbers_in m)
 -- They are no more than the total says, and all of them make its sum.
 abbrev pub fits : ℕ × ℕ → Shares → Bool
 fits (sum, count) none = not (eqb count 0) || eqb sum 0
-fits (sum, count) (some (a, more)) = leb a sum && (ltb more count && (not (eqb (suc more) count) || eqb a sum))
+fits (sum, count) (some (a, more)) =
+    leb a sum && (ltb more count && (not (eqb (suc more) count) || eqb a sum))
 
 abbrev pub authority : owner.Authority (ℕ × ℕ) Shares
 authority = record {
@@ -68,7 +69,10 @@ before (suc n) = n
 
 -- One owner's shares, which are `count` of them.
 abbrev pub share : (name sum count : ℕ) → Owned
-share name sum count = record { name = name; part = owner.part authority (some (sum, before count)) }
+share name sum count = record {
+  name = name;
+  part = owner.part authority (some (sum, before count));
+}
 
 abbrev pub total_sum : Owned → ℕ
 total_sum it = (owner.whole_in authority it.part).0

@@ -47,4 +47,27 @@ check_keyed() {
 
     edit keyed/counting/src/main.rt 'sender.send(1);' 'sender.send(2);'
     fails keyed/counting 'sending out of order' send-2-requires
+
+    edit keyed/algebras/src/main.rt 'whole.merge(quarter);' ''
+    fails keyed/algebras 'changing a value that another share has' in_shares update-requires
+
+    edit keyed/algebras/src/main.rt 'map.fix_key(&mut other);' ''
+    fails keyed/algebras 'copying an entry that has one owner' mapping duplicate-copy-requires
+
+    edit keyed/tally/src/main.rt 'tally.total.inc(share);' ''
+    fails keyed/tally 'counting without a share' closure-1-FnOnce-call_once
+
+    edit keyed/tally/src/main.rt 'left.merge(right);' ''
+    fails keyed/tally 'a count that a missing share could have raised' count_on_two_threads
+
+    edit keyed/consensus/src/main.rt 'return Learned { value, witness: self.state.duplicate() };' ''
+    fails keyed/consensus 'deciding twice' propose shoot-requires
+
+    edit keyed/consensus/src/main.rt 'let learned = guard.with(|decision| decision.propose(mine));' \
+        'let learned = guard.with(|decision| decision.propose(mine)); decision.lock().unlock();'
+    fails keyed/consensus 'taking a lock that its thread holds' lock-2-ends
+
+    edit keyed/consensus/src/main.rt 'guard.with(|decision| decision.propose(mine))' \
+        'guard.with(|decision| { loop {} decision.propose(mine) })'
+    fails keyed/consensus 'work under the lock that never ends' closure
 }

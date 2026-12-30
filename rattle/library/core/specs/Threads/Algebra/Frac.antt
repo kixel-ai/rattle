@@ -7,12 +7,12 @@ from Rattle.core.specs.Threads.Algebra.Carrier use Carrier, lifted
 from Rattle.core.specs.Threads.Algebra.Parts use Composition, Owned
 from Rattle.core.specs.Threads.Algebra.Slots use same_model
 from RattleOwnership.Model use Model, left_of, number, number_of, pair, right_of
+use native.Rat as rat
 from native.Rat use den, leb, mk, num_down, num_up, ◌<◌
 pub from native.Rat use ℚ, 𝟘, 𝟙
 from native.Rat.Frac use frac
 from std.Bool use Bool, cond, false, not, true, ◌&&◌
 from std.Path use ◌≡◌
-use native.Rat as rat
 
 pub data Portion : Type 0 where
   part : ℚ → Model → Portion
@@ -22,7 +22,8 @@ abbrev pub is_some : ℚ → Bool
 is_some q = not (leb q 𝟘)
 
 abbrev pub both : Portion → Portion → Portion
-both (part p m) (part q n) = cond (is_some p && (is_some q && same_model m n)) (part (rat.◌+◌ p q) m) too_much
+both (part p m) (part q n) =
+    cond (is_some p && (is_some q && same_model m n)) (part (rat.◌+◌ p q) m) too_much
 both _ _ = too_much
 
 abbrev pub is_portion : Portion → Bool
@@ -34,7 +35,8 @@ number_model q = pair (number (num_up q)) (pair (number (num_down q)) (number (d
 
 abbrev pub number_in : Model → ℚ
 number_in m = mk (
-    frac (number_of (left_of m)) (number_of (left_of (right_of m))) (number_of (right_of (right_of m)) - 1))
+    frac (number_of (left_of m)) (number_of (left_of (right_of m)))
+      (number_of (right_of (right_of m)) - 1))
 
 abbrev pub portion_model : Portion → Model
 portion_model (part q m) = pair (number_model q) m
@@ -63,7 +65,8 @@ abbrev pub value : Owned → Model
 value it = right_of it.part
 
 abbrev pub IsShare : Owned → Type 0
-IsShare it = (it ≡ share it.name (amount it) (value it)) × (is_portion (part (amount it) (value it)) ≡ true)
+IsShare it =
+    (it ≡ share it.name (amount it) (value it)) × (is_portion (part (amount it) (value it)) ≡ true)
 
 abbrev pub plus : ℚ → ℚ → ℚ
 plus = rat.◌+◌
@@ -78,5 +81,5 @@ IsPartOf some whole = (𝟘 < some) × (some < whole)
 -- ---- What its functions make of a part
 
 abbrev pub taking : (some : ℚ) → Model → Model × Model
-taking some m =
-    (portion_model (part (less (number_in (left_of m)) some) (right_of m)), portion_model (part some (right_of m)))
+taking some m = (portion_model (part (less (number_in (left_of m)) some) (right_of m)),
+    portion_model (part some (right_of m)))

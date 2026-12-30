@@ -3,7 +3,8 @@
 
 -- The laws of a carrier, and what they give for the parts of its elements.
 from Rattle.core.specs.Threads.Algebra.Carrier use Carrier, fit, lifted
-from Rattle.core.specs.Threads.Algebra.Parts use IsAlgebra, IsValid, MayBecome, MaySplit, composed, invalid, is_valid
+from Rattle.core.specs.Threads.Algebra.Parts use
+    IsAlgebra, IsValid, MayBecome, MaySplit, composed, invalid, is_valid
 from RattleOwnership.Model use Model
 from std.Bool use Bool, cond, false, true, ◌&&◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -27,11 +28,12 @@ mod _ {A : Type 0} {C : Carrier A} (laws : IsCarrier C) where
 
   parts_fit : (a b : Model)
       → fit C a b ≡ true
-      → (is_valid a ≡ true) × (is_valid b ≡ true) × (C.is_whole (C.op (C.decode a) (C.decode b)) ≡ true)
+      → (is_valid a ≡ true)
+        × (is_valid b ≡ true)
+        × (C.is_whole (C.op (C.decode a) (C.decode b)) ≡ true)
   parts_fit a b e =
       let (first, rest) = both_true (is_valid a) _ e in
-      let (second, last) = both_true (is_valid b) _ rest in
-      (first, second, last)
+      let (second, last) = both_true (is_valid b) _ rest in (first, second, last)
 
   all_fit : (a b : Model)
       → is_valid a ≡ true
@@ -70,13 +72,15 @@ mod _ {A : Type 0} {C : Carrier A} (laws : IsCarrier C) where
       → (t ≡ true → s ≡ true)
       → cond s x invalid ≡ cond t y invalid
   same_if true t x y one _ = let (e, same) = one refl in same ∙ ap (λ b. cond b y invalid) (sym e)
-  same_if false true _ _ _ other = absurd (let e = other refl in cc only e)
+  same_if false true _ _ _ other = absurd let e = other refl in cc only e
   same_if false false _ _ _ _ = refl
 
   -- All three at once, on either side.
   Three : (a b c : Model) → Type 0
   Three a b c =
-      (is_valid a ≡ true) × (is_valid b ≡ true) × (is_valid c ≡ true)
+      (is_valid a ≡ true)
+      × (is_valid b ≡ true)
+      × (is_valid c ≡ true)
       × (C.is_whole (C.op (C.op (C.decode a) (C.decode b)) (C.decode c)) ≡ true)
 
   decoded : (a b : Model)
@@ -91,7 +95,8 @@ mod _ {A : Type 0} {C : Carrier A} (laws : IsCarrier C) where
   last_two : (a b c : Model) → Three a b c → fit C b c ≡ true
   unfolding Three
   last_two a b c (_, y, z, all) =
-      all_fit b c y z (laws.has_parts (C.decode a) _ (ap C.is_whole (sym (laws.associates _ _ _)) ∙ all))
+      all_fit b c y z
+        (laws.has_parts (C.decode a) _ (ap C.is_whole (sym (laws.associates _ _ _)) ∙ all))
 
   three_from_left : (a b c : Model) → fit C (composed (lifted C) a b) c ≡ true → Three a b c
   unfolding Three
@@ -109,8 +114,8 @@ mod _ {A : Type 0} {C : Carrier A} (laws : IsCarrier C) where
       let (y, z, _) = parts_fit b c fits in
       (x, y, z,
         ap C.is_whole (laws.associates _ _ _)
-        ∙ ap (λ t. C.is_whole (C.op (C.decode a) t)) (sym (decoded b c fits))
-        ∙ all)
+          ∙ ap (λ t. C.is_whole (C.op (C.decode a) t)) (sym (decoded b c fits))
+          ∙ all)
 
   to_left : (a b c : Model) → Three a b c → fit C (composed (lifted C) a b) c ≡ true
   unfolding Three
@@ -123,8 +128,8 @@ mod _ {A : Type 0} {C : Carrier A} (laws : IsCarrier C) where
   unfolding Three
   to_right a b c h =
       let fits = last_two a b c h in
-      all_fit a (composed (lifted C) b c) h.0 (it_is_valid b c fits)
-        (ap (λ t. C.is_whole (C.op (C.decode a) t)) (decoded b c fits)
+      all_fit a (composed (lifted C) b c) h.0 (it_is_valid b c fits) (
+        ap (λ t. C.is_whole (C.op (C.decode a) t)) (decoded b c fits)
         ∙ ap C.is_whole (sym (laws.associates _ _ _))
         ∙ h.3)
 
@@ -132,17 +137,17 @@ mod _ {A : Type 0} {C : Carrier A} (laws : IsCarrier C) where
   is_algebra =
       (λ a b.
           same_if (fit C a b) (fit C b a) _ _
-            (λ e. (fit_other_way a b e, ap C.encode (laws.commutes _ _)))
-            (fit_other_way b a),
+            (λ e. (fit_other_way a b e, ap C.encode (laws.commutes _ _))) (fit_other_way b a),
         λ a b c.
           same_if (fit C (composed (lifted C) a b) c) (fit C a (composed (lifted C) b c)) _ _
             (λ e.
               let h = three_from_left a b c e in
               (to_right a b c h,
                 ap (λ t. C.encode (C.op t (C.decode c))) (decoded a b (first_two a b c h))
-                ∙ ap C.encode (laws.associates _ _ _)
-                ∙ ap (λ t. C.encode (C.op (C.decode a) t)) (sym (decoded b c (last_two a b c h)))))
-            (λ e. to_left a b c (three_from_right a b c e)),
+                  ∙ ap C.encode (laws.associates _ _ _)
+                  ∙ ap (λ t. C.encode (C.op (C.decode a) t))
+                      (sym (decoded b c (last_two a b c h)))))
+            λ e. to_left a b c (three_from_right a b c e),
         λ a b e. (parts_fit a b (they_fit a b e)).1)
 
   -- ---- Of encoded parts
@@ -158,8 +163,7 @@ mod _ {A : Type 0} {C : Carrier A} (laws : IsCarrier C) where
       let fits = they_fit (C.encode a) (C.encode b) e in
       let same : C.op (C.decode (C.encode a)) (C.decode (C.encode b)) ≡ C.op a b =
         λ i. C.op (laws.reads_back a x i) (laws.reads_back b y i) in
-      (ap C.is_whole (sym same) ∙ (parts_fit _ _ fits).2,
-        when_fit _ _ fits ∙ ap C.encode same)
+      (ap C.is_whole (sym same) ∙ (parts_fit _ _ fits).2, when_fit _ _ fits ∙ ap C.encode same)
 
   pub whole_of : (a b : A)
       → C.is_whole a ≡ true
@@ -181,9 +185,10 @@ mod _ {A : Type 0} {C : Carrier A} (laws : IsCarrier C) where
   may_become a b x y kept c e =
       let (_, is_c, all) = parts_fit _ _ (they_fit (C.encode a) c e) in
       it_is_valid (C.encode b) c (
-          all_fit _ _ (laws.encodes b) is_c (
-            ap (λ t. C.is_whole (C.op t (C.decode c))) (laws.reads_back b y)
-            ∙ kept (C.decode c) (ap (λ t. C.is_whole (C.op t (C.decode c))) (sym (laws.reads_back a x)) ∙ all)))
+        all_fit _ _ (laws.encodes b) is_c (
+          ap (λ t. C.is_whole (C.op t (C.decode c))) (laws.reads_back b y)
+          ∙ kept (C.decode c)
+              (ap (λ t. C.is_whole (C.op t (C.decode c))) (sym (laws.reads_back a x)) ∙ all)))
 
   pub may_split : (a b c : A)
       → C.is_whole a ≡ true

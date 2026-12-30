@@ -4,13 +4,16 @@
 -- The laws of a number that only grows.
 from Prim.Native.Nat use max, ℕ, ◌≤◌
 from Rattle.core.specs.Lemmas.Threads.Algebra.Carrier use is_algebra
-from Rattle.core.specs.Lemmas.Threads.Algebra.Owner use IsAuthority, exchanged, given_back, is_carrier, may_copy, may_replace, may_update, met
-from Rattle.core.specs.Threads.Algebra.MonoNat use IsBound, IsNow, authority, bound, compose, count, witnessed
-from Rattle.core.specs.Threads.Algebra.Parts use IsAlgebra, IsValid, MayBecome, MaySplit, Owned, composed
+from Rattle.core.specs.Lemmas.Threads.Algebra.Owner use
+    IsAuthority, exchanged, given_back, is_carrier, may_copy, may_replace, may_update, met
+from Rattle.core.specs.Threads.Algebra.MonoNat use
+    IsBound, IsNow, authority, bound, compose, count, witnessed
+use Rattle.core.specs.Threads.Algebra.Owner as owner
+from Rattle.core.specs.Threads.Algebra.Parts use
+    IsAlgebra, IsValid, MayBecome, MaySplit, Owned, composed
 from native.Bool use leb
 from std.Bool use true
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
-use Rattle.core.specs.Threads.Algebra.Owner as owner
 
 pub laws : IsAuthority authority
 laws = record {
@@ -24,7 +27,8 @@ laws = record {
   reads_part = λ _. refl;
 }
 
-raised : (old new others : ℕ) → old ≤ new → leb (max 0 others) old ≡ true → leb (max 0 others) new ≡ true
+raised :
+    (old new others : ℕ) → old ≤ new → leb (max 0 others) old ≡ true → leb (max 0 others) new ≡ true
 raised old new others less e = grind
 
 seen : (now others : ℕ) → leb (max 0 others) now ≡ true → leb (max now others) now ≡ true
@@ -44,30 +48,43 @@ no_more now bound e = grind
 pub it_is_algebra : IsAlgebra compose
 it_is_algebra = is_algebra (is_carrier laws)
 
-pub may_advance : (a : Owned) (new : ℕ) → IsNow a → count a ≤ new → MayBecome compose a.part (owner.whole authority new)
+pub may_advance : (a : Owned) (new : ℕ)
+    → IsNow a
+    → count a ≤ new
+    → MayBecome compose a.part (owner.whole authority new)
 may_advance a new is less =
     subst (λ m. MayBecome compose m (owner.whole authority new)) (sym λ i. (is i).part)
-      (may_replace laws (count a) new (from_none (count a)) (from_none new) λ others. raised (count a) new others less)
+      (may_replace laws (count a) new (from_none (count a)) (from_none new)
+        λ others. raised (count a) new others less)
 
 pub may_witness : (a : Owned) → IsNow a → MaySplit compose a.part (witnessed a.part)
 may_witness a is =
     subst (λ m. MaySplit compose m (witnessed m)) (sym λ i. (is i).part)
-      (may_update laws (count a) (count a) 0 (count a) (from_none (count a)) λ others. seen (count a) others)
+      (may_update laws (count a) (count a) 0 (count a) (from_none (count a))
+        λ others. seen (count a) others)
 
 pub may_duplicate : (a : Owned) → IsBound a → MaySplit compose a.part (a.part, a.part)
 may_duplicate a is =
-    subst (λ m. MaySplit compose m (m, m)) (sym λ i. (is i).part) (may_copy laws (bound a) refl (itself (bound a)))
+    subst (λ m. MaySplit compose m (m, m)) (sym λ i. (is i).part)
+      (may_copy laws (bound a) refl (itself (bound a)))
 
 mod _ (a b : Owned) (is_a : IsNow a) (is_b : IsBound b) where
-  pub may_look : let whole = composed compose a.part b.part in
+  pub may_look :
+      let whole = composed compose a.part b.part in
       IsValid whole → MaySplit compose whole (owner.apart authority whole)
-  may_look = exchanged laws (count a) (bound b) (λ i. (is_a i).part) (λ i. (is_b i).part) (count a) (bound b) (owner.apart authority) refl λ _ e. e
+  may_look =
+      exchanged laws (count a) (bound b) (λ i. (is_a i).part) (λ i. (is_b i).part) (count a)
+        (bound b) (owner.apart authority) refl λ _ e. e
 
-  pub looks : let whole = composed compose a.part b.part in
+  pub looks :
+      let whole = composed compose a.part b.part in
       IsValid whole → owner.apart authority whole ≡ (a.part, b.part)
   looks e =
-      given_back laws (count a) (bound b) (λ i. (is_a i).part) (λ i. (is_b i).part) (count a) (bound b) (owner.apart authority) refl e
+      given_back laws (count a) (bound b) (λ i. (is_a i).part) (λ i. (is_b i).part) (count a)
+        (bound b) (owner.apart authority) refl e
       ∙ sym λ i. ((is_a i).part, (is_b i).part)
 
   pub at_most : IsValid (composed compose a.part b.part) → bound b ≤ count a
-  at_most e = no_more (count a) (bound b) (met laws (count a) (bound b) (λ i. (is_a i).part) (λ i. (is_b i).part) e).0
+  at_most e =
+      no_more (count a) (bound b)
+        (met laws (count a) (bound b) (λ i. (is_a i).part) (λ i. (is_b i).part) e).0

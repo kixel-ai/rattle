@@ -2,9 +2,11 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- The laws of an authority and its fragments, and how both may change.
-from Rattle.core.specs.Lemmas.Threads.Algebra.Carrier use IsCarrier, both_true, joined, may_become, may_split, they_fit
+from Rattle.core.specs.Lemmas.Threads.Algebra.Carrier use
+    IsCarrier, both_true, joined, may_become, may_split, they_fit
 from Rattle.core.specs.Threads.Algebra.Carrier use lifted
-from Rattle.core.specs.Threads.Algebra.Owner use Authority, Owner, both_owners, carrier, nobody, one, part, several, whole
+from Rattle.core.specs.Threads.Algebra.Owner use
+    Authority, Owner, both_owners, carrier, nobody, one, part, several, whole
 from Rattle.core.specs.Threads.Algebra.Parts use IsValid, MayBecome, MaySplit, composed, is_valid
 from RattleOwnership.Model use Model
 from std.Bool use true
@@ -32,8 +34,8 @@ mod _ {X F : Type 0} {A : Authority X F} (laws : IsAuthority A) where
   owners_commute several (one _) = refl
   owners_commute several several = refl
 
-  owners_associate : (a b c : Owner X)
-      → both_owners (both_owners a b) c ≡ both_owners a (both_owners b c)
+  owners_associate :
+      (a b c : Owner X) → both_owners (both_owners a b) c ≡ both_owners a (both_owners b c)
   owners_associate nobody _ _ = refl
   owners_associate (one _) nobody _ = refl
   owners_associate (one _) (one _) nobody = refl
@@ -110,7 +112,9 @@ mod _ {X F : Type 0} {A : Authority X F} (laws : IsAuthority A) where
           ∙ fits_beside x y f g kept d.0 d.1 e
 
   -- A fragment that is its own double may be copied.
-  pub may_copy : (f : F) → A.is_part f ≡ true → A.op f f ≡ f
+  pub may_copy : (f : F)
+      → A.is_part f ≡ true
+      → A.op f f ≡ f
       → MaySplit (lifted (carrier A)) (part A f) (part A f, part A f)
   may_copy f is_f twice =
       may_split is_carrier (nobody, f) (nobody, f) (nobody, f) is_f (ap A.is_part twice ∙ is_f)
@@ -127,34 +131,46 @@ mod _ {X F : Type 0} {A : Authority X F} (laws : IsAuthority A) where
 
   -- What an `exchange` of a whole and a fragment shows, and what it asks for.
   mod _ (x : X) (f : F) {a b : Model} (is_a : a ≡ whole A x) (is_b : b ≡ part A f) where
-    pub met : IsValid (composed (lifted (carrier A)) a b)
+    pub met :
+        IsValid (composed (lifted (carrier A)) a b)
         → (A.fits x f ≡ true) × (composed (lifted (carrier A)) a b ≡ (carrier A).encode (one x, f))
-    met = subst (λ m. IsValid m → (A.fits x f ≡ true) × (m ≡ (carrier A).encode (one x, f)))
-        (sym λ i. composed (lifted (carrier A)) (is_a i) (is_b i))
-        λ e.
-          let all = (both_true (is_valid (part A f)) _ (both_true (is_valid (whole A x)) _ (they_fit is_carrier (whole A x) (part A f) e)).1).1 in
-          let fits : A.fits x (A.op A.none f) ≡ true =
-            sym (λ i. (carrier A).is_whole ((carrier A).op (owner_back (one x) A.none i) (owner_back nobody f i)))
-            ∙ all in
-          let mine = laws.fits_parts x A.none f fits in
-          whole_and_part x f
-            (laws.fits_parts x f A.none (ap (A.fits x) (laws.commutes f A.none) ∙ fits))
-            (laws.are_parts x f mine) e
+    met =
+        subst (λ m. IsValid m → (A.fits x f ≡ true) × (m ≡ (carrier A).encode (one x, f)))
+          (sym λ i. composed (lifted (carrier A)) (is_a i) (is_b i))
+          λ e.
+            let all =
+              (both_true (is_valid (part A f)) _
+                (both_true (is_valid (whole A x)) _
+                  (they_fit is_carrier (whole A x) (part A f) e)).1).1 in
+            let fits : A.fits x (A.op A.none f) ≡ true =
+              sym (λ i.
+                (carrier A).is_whole
+                  ((carrier A).op (owner_back (one x) A.none i) (owner_back nobody f i)))
+              ∙ all in
+            let mine = laws.fits_parts x A.none f fits in
+            whole_and_part x f
+              (laws.fits_parts x f A.none (ap (A.fits x) (laws.commutes f A.none) ∙ fits))
+              (laws.are_parts x f mine) e
 
     mod _ (y : X) (g : F) (parts : Model → Model × Model)
         (new : parts ((carrier A).encode (one x, f)) ≡ (whole A y, part A g)) where
-      pub given_back : IsValid (composed (lifted (carrier A)) a b)
+      pub given_back :
+          IsValid (composed (lifted (carrier A)) a b)
           → parts (composed (lifted (carrier A)) a b) ≡ (whole A y, part A g)
       given_back e = ap parts (met e).1 ∙ new
 
       pub exchanged :
           ((others : F) → A.fits x (A.op f others) ≡ true → A.fits y (A.op g others) ≡ true)
           → IsValid (composed (lifted (carrier A)) a b)
-          → MaySplit (lifted (carrier A)) (composed (lifted (carrier A)) a b) (parts (composed (lifted (carrier A)) a b))
+          → MaySplit
+              (lifted (carrier A))
+              (composed (lifted (carrier A)) a b)
+              (parts (composed (lifted (carrier A)) a b))
       exchanged kept e =
           let (fits, same) = met e in
           subst (λ m. MaySplit (lifted (carrier A)) m (parts m)) (sym same)
-            (subst (MaySplit (lifted (carrier A)) ((carrier A).encode (one x, f))) (sym new) (may_update x y f g fits kept))
+            (subst (MaySplit (lifted (carrier A)) ((carrier A).encode (one x, f))) (sym new)
+              (may_update x y f g fits kept))
 
     -- The owner may take a fragment into the whole.
     pub taken_in : (y : X) (change : Model → Model)
@@ -162,12 +178,15 @@ mod _ {X F : Type 0} {A : Authority X F} (laws : IsAuthority A) where
         → A.fits y A.none ≡ true
         → ((others : F) → A.fits x (A.op f others) ≡ true → A.fits y (A.op A.none others) ≡ true)
         → IsValid (composed (lifted (carrier A)) a b)
-        → MayBecome (lifted (carrier A)) (composed (lifted (carrier A)) a b) (change (composed (lifted (carrier A)) a b))
+        → MayBecome
+            (lifted (carrier A))
+            (composed (lifted (carrier A)) a b)
+            (change (composed (lifted (carrier A)) a b))
     taken_in y change new is_y kept e =
         let (fits, same) = met e in
         subst (λ m. MayBecome (lifted (carrier A)) m (change m)) (sym same)
-          (subst (MayBecome (lifted (carrier A)) ((carrier A).encode (one x, f))) (sym new)
-            (may_become is_carrier (one x, f) (one y, A.none) fits is_y
+          (subst (MayBecome (lifted (carrier A)) ((carrier A).encode (one x, f))) (sym new) (
+            may_become is_carrier (one x, f) (one y, A.none) fits is_y
               λ c. fits_beside x y f A.none kept c.0 c.1))
 
   -- The owner of a whole alone may change it, if that suits every fragment.

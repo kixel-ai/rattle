@@ -3,8 +3,8 @@
 
 -- An algebra whose elements are models. Parts that can't both exist compose to `invalid`.
 from Prim.Native.Nat use suc, zero, ℕ
-pub from RattleOwnership.Model use Model
 from RattleOwnership.Model use left_of, number, number_of, pair, right_of
+pub from RattleOwnership.Model use Model
 from std.Bool use Bool, false, true
 from std.Path use ◌≡◌
 
@@ -40,9 +40,7 @@ mod _ (compose : Composition) where
       (others : Model) → IsValid (composed old others) → IsValid (composed new others)
 
   abbrev pub MaySplit : (old : Model) (new : Model × Model) → Type 0
-  MaySplit old new =
-      IsValid (composed new.0 new.1)
-      × MayBecome old (composed new.0 new.1)
+  MaySplit old new = IsValid (composed new.0 new.1) × MayBecome old (composed new.0 new.1)
 
 -- What a contract sees of an `Element`.
 pub record Owned : Type 0 where

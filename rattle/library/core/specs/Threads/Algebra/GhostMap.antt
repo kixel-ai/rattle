@@ -4,14 +4,14 @@
 -- A finite map from numbers to models, and an entry for each of its keys. A map is the list of its slots, by key.
 from Prim.Native.Nat use suc, zero, ℕ
 from Rattle.core.specs.Threads.Algebra.Carrier use lifted
+use Rattle.core.specs.Threads.Algebra.Owner as owner
 from Rattle.core.specs.Threads.Algebra.Parts use Composition, Owned
-pub from Rattle.core.specs.Threads.Algebra.Slots use Slot, empty, only, same
 from Rattle.core.specs.Threads.Algebra.Slots use as_model, as_slot, both_slots, is_slot, same_model
+pub from Rattle.core.specs.Threads.Algebra.Slots use Slot, empty, only, same
 from RattleOwnership.Model use Model, number, pair
 from std.Bool use Bool, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Path use ◌≡◌
-use Rattle.core.specs.Threads.Algebra.Owner as owner
 
 abbrev pub at : List Slot → ℕ → Slot
 at [] _ = empty
@@ -123,15 +123,15 @@ AreOwned map entry = IsMap map × IsOnly entry × (map.name ≡ entry.name)
 -- ---- What its functions make of a part
 
 abbrev pub inserted : (key : ℕ) → Slot → Model → Model × Model
-inserted key slot m =
-    (owner.whole authority (put key slot (owner.whole_in authority m)), owner.part authority (put key slot []))
+inserted key slot m = (owner.whole authority (put key slot (owner.whole_in authority m)),
+    owner.part authority (put key slot []))
 
 abbrev pub replaced : (Slot → Slot) → Model → Model × Model
 replaced change m =
     let mine = owner.part_in authority m in
-    let key = first_key mine in
-    inserted key (change (at mine key)) m
+    let key = first_key mine in inserted key (change (at mine key)) m
 
 abbrev pub removed : Model → Model
 removed m =
-    owner.whole authority (put (first_key (owner.part_in authority m)) empty (owner.whole_in authority m))
+    owner.whole authority
+      (put (first_key (owner.part_in authority m)) empty (owner.whole_in authority m))

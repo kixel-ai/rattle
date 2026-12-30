@@ -46,7 +46,7 @@ mod _ {A : Type 0} where
     still_runs : IsRun old 0 len → IsRun old tail stop
         → IsRun emptied 0 len × len ≤ tail × IsRun emptied tail stop
     still_runs front rest =
-        ((omega only (front.0, size), ap length same_front ∙ front.1),
+        ((omega only (front.0, size), ap (λ it. 0 + length it) same_front ∙ front.1),
           omega only in_order,
           (omega only (rest.0, size), ap (λ n. tail + length n) same_tail ∙ rest.1))
 
@@ -84,7 +84,9 @@ vec-drain-impl-Vec-T-drain-returns-clause-cuts _ known =
     let whole : known.args.self.old
         ≡ run slots 0 range.start ++ (run slots range.start range.end ++ run slots range.end len) =
       sym known.spared-source.ensures.before ∙ front.2 ∙ ap (λ it. run slots 0 range.start ++ it) back.2 in
-    let parts = in_three known.args.self.old _ _ _ range.start range.end whole front.0.1 back.0.1 in
+    let parts =
+      in_three known.args.self.old (run slots 0 range.start) (run slots range.start range.end)
+        (run slots range.end len) range.start range.end whole (omega only front.0.1) back.0.1 in
     (first, last, starts, ends, grind, grind, (grind (parts, picked), grind (parts, picked)))
 
 pub vec-drain-impl-Drop-for-Drain-a-T-drop-move_down-len-requires :

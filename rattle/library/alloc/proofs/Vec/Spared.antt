@@ -87,6 +87,7 @@ from RattleTypes.Slice.References {𝓁} use mut_onto
 from RattleTyping.Givens {𝓁} use use_among
 from RattleTyping.Proofs.Citations {𝓁} use only_variant
 from native.List use length, length-map, length-take_of_le, map-take, take
+from native.Nat use zero-add
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -130,6 +131,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {A : Type 0} (f : Ends → Model →
   all_full (suc n) (number _ ∷ rest) _ counted =
       absurd (omega (counted, no_more_than n (map (decode f π) rest)))
 
+  all_of_run : (n : ℕ) (ms : List Model)
+      → n ≤ length ms
+      → IsRun (map (decode f π) ms) 0 n
+      → AllFull (take n ms)
+  unfolding run
+  all_of_run n ms inside it = all_full n ms inside (sym (zero-add _) ∙ it.1)
+
   -- The run that a vector is lent as.
   lent_run : (ms : List Model) (capacity : ℕ)
       → run (map (decode f π) (unlisted (listed (padded ms capacity)))) 0 (length ms) ≡ map (f π) ms
@@ -151,7 +159,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {A : Type 0} (f : Ends → Model →
         length-map all (decode f π)
         ∙ ap length (unlisted_listed (padded ms capacity))
         ∙ padded_length ms capacity fits in
-      (omega only (total, fits), ap length (lent_run ms capacity) ∙ length-map ms (f π))
+      (omega only (total, fits), zero-add _ ∙ ap length (lent_run ms capacity) ∙ length-map ms (f π))
 
   -- What the vector ends as.
   ended_run : (n : ℕ) (ms : List Model)
@@ -241,8 +249,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {c : Concrete}
     let (is_slice, _) = slice_parts alike.slots_struct.fields s_typed
     let n = len_of m
     let ms = slots_of m
-    let inside : n ≤ length ms = omega (holds.0, length-map ms (decode raw π))
-    let are_full = all_full raw π n ms inside holds.1
+    let inside : n ≤ length ms = omega (holds.lower.0, length-map ms (decode raw π))
+    let are_full = all_of_run raw π n ms inside holds.lower
     have [ "cell" ] [ "header" ] (
         along (points _ whole p) (sym is ∙ λ i. aggregate (concrete_of (Spared T)) 0 (to_values [ is_slice i, is_len i ]))
         ⨾ spared_as_header alike whole p (ptr (start_of s)) (a_usize (slice_length s)) (a_usize n) laid

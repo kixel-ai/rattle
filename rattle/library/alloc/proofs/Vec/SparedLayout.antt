@@ -282,10 +282,10 @@ mod _ ⦃D : Declarations⦄ where
           is_struct_of alike.spared_struct laid ∙ λ i. struct_of p [ is_slots i, size_is i ] in
         let header = triple_is valid h in
         let inner =
-          pair_is valid s Start refl refl (start_aligned valid) once twice omega in
+          pair_is valid s Start refl refl (start_aligned valid) (once valid) (twice valid) omega in
         let outer =
-          pair_is valid p (struct_of s [ Start, Size ]) inner.0 inner.1 (most_aligned valid) twice
-            thrice omega in
+          pair_is valid p (struct_of s [ Start, Size ]) inner.0 inner.1 (most_aligned valid) (twice valid)
+            (thrice valid) omega in
         let start_in = λ (b : Bytes). Start.decode (from_offset 0 b) in
         let capacity_in = λ (b : Bytes). Size.decode (from_offset word b) in
         let len_in = λ (b : Bytes). Size.decode (from_offset (word + word) b) in

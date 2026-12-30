@@ -14,7 +14,7 @@ from Rattle.alloc.specs.Heap use allocation, block
 use Rattle.core.contracts {𝓁} as core
 from Rattle.core.specs.Lemmas.Steps.Allocating {𝓁} use asking_at_most, implementing_allocator
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
-    only_starred, rewriting_latest, scalars, starred_part
+    naming_latest_pointer, only_starred, rewriting_latest, scalars, starred_part
 from Rattle.core.specs.Lemmas.Steps.Calling {𝓁} use calling_at
 from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered, passed_on
 from Rattle.core.specs.Lemmas.Steps.Invoking use invoking
@@ -53,6 +53,7 @@ from RattleSep.Places.Laws {𝓁} use raw_room, room_place
 from RattleSep.Places.Typing use declared_variants
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.Statements.Copies {𝓁} use past_copies
+from RattleSep.Statements.Scalars use as_raw
 from RattleSep.Statements.Steps {𝓁} use assigning, returning, rewriting
 from RattleSep.Statements.Symbolic use directly
 from RattleSpecs.Contract {𝓁} use the_logic
@@ -118,6 +119,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (only_starred itself λ _. asking_at_most refl B.wanted tt)
           have [ "block" ] [ "place", "block" ]
               (starred_part _ _ (λ p. room (concrete_of U) p ∗ mean (allocation U p 1)) v)
+          naming_latest_pointer refl as_raw
           let p = pointer_of v
           at ← learn [ "place" ] (room_place _ p)
           let laid =

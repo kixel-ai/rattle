@@ -19,6 +19,10 @@ from RattleSpecs.Threads {𝓁} use fthread_cell
 from std.Option use none
 from std.Path use ◌≡◌
 
+-- For an empty type whose only use is what a contract sees of it.
+abbrev pub owns_nothing : Definition
+owns_nothing = record { owned = λ _ _. ftrue; lent = λ _ _ _. ftrue; pinned = none }
+
 -- It owns nothing, and can be read through a `&`, so that it can be `Copy`.
 abbrev pub seen : (Self : Concrete) → Definition
 seen Self = record {

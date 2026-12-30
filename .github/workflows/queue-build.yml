@@ -1,0 +1,36 @@
+name: Queue build
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  check:
+    name: Check
+    # Runner groups authorize the callee. Check caller, ref, and branch protection before taking a runner.
+    if: >-
+      github.repository == 'kixel-ai/rattle' &&
+      github.event_name == 'push' && !github.event.deleted &&
+      github.ref_protected &&
+      github.ref == 'refs/heads/quest-queue/main/candidate'
+    # Pin azure-x64 so 64 GiB workstations in the public group never receive rattle proofs.
+    runs-on: [self-hosted, Linux, X64, public, azure-x64]
+    timeout-minutes: 150
+    env:
+      # Every queued batch waits on this build, so prioritize it ahead of agent load.
+      QUEST_GATE_PRIORITY: 1
+      # Persistent shared caches mounted by ci-slot (/var/cache/ci-shared):
+      # kx-compiler is read-only (published only by nightly.yml on main);
+      # kx-queue is shared only among queue slots, never read by main/nightly.
+      RATTLE_COMPILER_CACHE: /var/cache/ci-shared/kx-compiler
+      RATTLE_DEV_CACHE: /var/cache/ci-shared/kx-queue/rattle-dev
+      RATTLE_BAZEL_DISK_CACHE: /var/cache/ci-shared/kx-queue/rattle-bazel
+      RATTLE_DEV_CARGO_TARGET_DIR: /var/cache/ci-shared/kx-queue/rattle-cargo-${{ runner.name }}
+    steps:
+      - uses: kixel-ai/quest/.github/actions/queue-run@4a26ace0dabf617e9086af02c13b5bc4abd17423 # v0.39.43
+        with:
+          check-picks: "true"
+          command: nix develop --command just ci

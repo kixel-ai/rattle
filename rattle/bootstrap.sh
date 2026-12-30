@@ -12,6 +12,9 @@
 #   Stage 5 is that again, which stage 4 builds. The two have to be equal, byte for byte.
 #
 # For local iteration, --dev [SEED] writes build/rattle-dev. See docs/bootstrap-spike.md.
+# For explicit seedless reuse of an already-verified cache entry, --from-cache installs build/rattle
+# from RATTLE_COMPILER_CACHE without running any bootstrap stage (never verifies a seed migration or
+# stage 4/5 equivalence).
 #
 # Given a compiler, as in `./bootstrap.sh build/rattle`, it has that build stage 1, which is much faster.
 # That compiler is then trusted, and no stage has a theorem.
@@ -24,21 +27,63 @@ if [ "${1:-}" = --dev ]; then
   exec "$(dirname "$0")/bootstrap-dev.sh" "$@"
 fi
 
+from_cache=0
+if [ "${1:-}" = --from-cache ]; then
+  shift
+  if [ $# -gt 0 ]; then
+    echo "error: --from-cache takes no seed argument" >&2
+    exit 2
+  fi
+  from_cache=1
+fi
+
 given=${1:+$(realpath "$1")}
 cd "$(dirname "$0")"
 source bootstrap/steps.sh
 
-compiler_cache_key() {
-  local expected_antt expected_compiler expected_logic_sha256 expected_image_sha256
+compute_cache_keys() {
+  local expected_antt expected_compiler expected_compiler_only expected_logic_sha256 expected_image_sha256
   expected_antt=$(build/cargo/release/antt --version | sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
   [ -n "$expected_antt" ] || { echo "error: missing AnTT source hash" >&2; exit 1; }
   expected_compiler=$(hash_compiler)
+  expected_compiler_only=$(hash_compiler_only)
   hash_logic > build/cache-logic-hashes
   LC_ALL=C sort -u build/cache-logic-hashes -o build/cache-logic-hashes
   expected_logic_sha256=$(sha256sum build/cache-logic-hashes | cut -d' ' -f1)
   expected_image_sha256=$(hash_image)
-  printf '%s-%s-%s-%s\n' "$expected_antt" "$expected_compiler" "$expected_logic_sha256" "$expected_image_sha256"
+  CACHE_EXPECTED_ANTT=$expected_antt
+  CACHE_EXPECTED_COMPILER=$expected_compiler
+  CACHE_EXPECTED_IMAGE=$expected_image_sha256
+  CACHE_FULL_KEY="$expected_antt-$expected_compiler-$expected_logic_sha256-$expected_image_sha256"
+  CACHE_COMPILER_ONLY_KEY="$expected_antt-$expected_compiler_only-$expected_logic_sha256-$expected_image_sha256"
 }
+
+if [ "$from_cache" -eq 1 ]; then
+  if [ -z "${RATTLE_COMPILER_CACHE:-}" ]; then
+    echo "error: --from-cache requires RATTLE_COMPILER_CACHE to be set" >&2
+    exit 1
+  fi
+  mkdir -p build
+  export CARGO_BUILD_JOBS
+  CARGO_BUILD_JOBS=$(../scripts/build-jobs.sh 6)
+  build_antt_dev
+  generate_sources_dev
+  compute_cache_keys
+  cache_root=$(realpath -m "$RATTLE_COMPILER_CACHE")
+  cache_entry="$cache_root/$CACHE_FULL_KEY"
+  if ! verify_cached_rattle "$cache_entry"; then
+    echo "error: no verified cached compiler at $cache_entry" >&2
+    echo "run ./bootstrap.sh with a trusted seed compiler to build and publish one" >&2
+    exit 1
+  fi
+  rm -f build/rattle.image-hash
+  install_atomic "$cache_entry/rattle" build/rattle
+  check_rattle_stamps "$PWD/build/rattle" "$CACHE_EXPECTED_ANTT" build/cache-logic-hashes "$CACHE_EXPECTED_COMPILER"
+  printf '%s\n' "$CACHE_EXPECTED_IMAGE" > build/.image-hash.tmp && mv -T build/.image-hash.tmp build/rattle.image-hash
+  echo "Installed build/rattle from RATTLE_COMPILER_CACHE (no bootstrap stage ran; does not verify seed migration or stage 4/5 equivalence)."
+  sha256sum build/rattle
+  exit 0
+fi
 
 rm -rf build/stage{1..5}
 [ "$given" ] || rm -f build/rattle
@@ -49,7 +94,7 @@ export ANTT_CACHE_DIR=$PWD/build/stage1/antt-cache
 
 echo "Stage 0"
 # With a compiler given, antt has little to do, so it isn't worth optimizing fully.
-build_antt ${given:+--config profile.release.lto=false --config profile.release.codegen-units=16}
+CARGO_BUILD_JOBS=$(../scripts/build-jobs.sh 6) build_antt ${given:+--config profile.release.lto=false --config profile.release.codegen-units=16}
 generate_sources
 stamp=$(build/cargo/release/antt --version |
   sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
@@ -57,7 +102,8 @@ stamp=$(build/cargo/release/antt --version |
 mkdir -p "$workspace"
 printf '%s\n' "pub const SOURCE: &[u8] = b\"$stamp\";" > "$workspace/antt_source_stamp.rs"
 if [ -n "${RATTLE_COMPILER_CACHE:-}" ]; then
-  cache_key_at_start=$(compiler_cache_key)
+  compute_cache_keys
+  cache_key_at_start=$CACHE_FULL_KEY
 fi
 bootstrap/mounts/generate.sh
 
@@ -85,20 +131,15 @@ for stage in 4 5; do
 done
 
 diff --recursive --brief build/stage4 build/stage5
-install build/stage5/rattle build/rattle
+rm -f build/rattle.image-hash
+install_atomic build/stage5/rattle build/rattle
+hash_image > build/.image-hash.tmp && mv -T build/.image-hash.tmp build/rattle.image-hash
 
 if [ -n "${RATTLE_COMPILER_CACHE:-}" ]; then
-  cache_key=$(compiler_cache_key)
-  if [ "$cache_key" = "$cache_key_at_start" ]; then
+  compute_cache_keys
+  if [ "$CACHE_FULL_KEY" = "$cache_key_at_start" ]; then
     cache_root=$(realpath -m "$RATTLE_COMPILER_CACHE")
-    mkdir -p "$cache_root"
-    cache_tmp=$(mktemp -d "$cache_root/.rattle.XXXXXX")
-    cache_entry="$cache_root/$cache_key"
-    install -m 755 build/rattle "$cache_tmp/rattle"
-    sha256sum "$cache_tmp/rattle" | cut -d' ' -f1 > "$cache_tmp/rattle.sha256"
-    # Another worktree may have published this key while we were building.
-    mv --no-clobber --no-target-directory "$cache_tmp" "$cache_entry" || [ -d "$cache_entry" ]
-    rm -rf "$cache_tmp"
+    publish_compiler_cache "$cache_root" build/rattle "$CACHE_FULL_KEY" "$CACHE_COMPILER_ONLY_KEY"
   else
     echo "warning: source inputs changed during bootstrap; not publishing RATTLE_COMPILER_CACHE entry" >&2
   fi

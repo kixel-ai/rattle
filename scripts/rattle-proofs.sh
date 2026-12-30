@@ -1,0 +1,541 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Tiered fail-closed Rattle compiler provisioning and Bazel proof driver.
+#
+# Tiers (from $1 or $QUEST_TIER, default "pr"):
+#   pr      - Fast PR check: reuse cached main compiler for library-only edits (0s rebuild),
+#             build 1-stage rattle-dev for compiler/logic/AnTT edits, run 5-stage bootstrap
+#             only for bootstrap/intrinsic edits, and prove affected Bazel targets.
+#   gate    - Batched quest-land merge-queue gate: reuse cached main compiler for library-only
+#             batches, build 1-stage rattle-dev for compiler/logic/AnTT batches, run 5-stage
+#             bootstrap for bootstrap/intrinsic batches, and run the full proof suite.
+#   nightly - Full 5-stage stage4==stage5 O3 bootstrap, publish verified compiler to
+#             RATTLE_COMPILER_CACHE (when writable), and run the full proof suite + //compiler:runs.
+set -euo pipefail
+shopt -s inherit_errexit
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root"
+
+tier=${1:-${QUEST_TIER:-pr}}
+case "$tier" in
+  pr|gate|nightly) ;;
+  *) echo "error: unknown rattle-proofs tier '$tier' (expected pr, gate, or nightly)" >&2; exit 2 ;;
+esac
+
+# Compute changed files relative to the merge base (plus unstaged and untracked files).
+collect_changed_files() {
+  local base_ref=${QUEST_BASE:-${QUEST_LAND_BASE:-}}
+  if [[ -z "$base_ref" ]]; then
+    if git rev-parse --verify --quiet origin/main >/dev/null; then
+      base_ref=origin/main
+    elif git rev-parse --verify --quiet main >/dev/null; then
+      base_ref=main
+    fi
+  fi
+  if [[ -n "$base_ref" ]] && merge_base=$(git merge-base "$base_ref" HEAD 2>/dev/null); then
+    {
+      git diff --name-only "$merge_base"
+      git ls-files --others --exclude-standard
+    } | LC_ALL=C sort -u
+  else
+    return 1
+  fi
+}
+
+touched_bootstrap=0
+touched_compiler_or_logic=0
+touched_core_prover_or_logic=0
+touched_image_files=0
+touched_library=()
+touched_compiler_pkgs=()
+touched_tools=()
+touched_tests=()
+have_diff=0
+
+if [[ "$tier" != nightly ]] && mapfile -t changed_files < <(collect_changed_files); then
+  have_diff=1
+  for f in "${changed_files[@]}"; do
+    [[ -n "$f" ]] || continue
+    case "$f" in
+      *.md) continue ;;
+      x86-model/x86/lean/*|x86-model/x86-user/lean/*|x86-model/x86-run/*|x86-model/x86-demo/*|x86-model/x86-examples/*)
+        continue
+        ;;
+    esac
+    case "$f" in
+      rattle/bootstrap.sh|rattle/bootstrap/*|rattle/reference/*|rattle/compiler/lower/src/intrinsics*|rattle/library/core/src/intrinsics*)
+        touched_bootstrap=1
+        touched_compiler_or_logic=1
+        touched_core_prover_or_logic=1
+        touched_image_files=1
+        ;;
+      rattle/bootstrap-dev.sh)
+        # Dev driver only; exercise 1-stage dev build without forcing 5-stage.
+        touched_compiler_or_logic=1
+        touched_core_prover_or_logic=1
+        touched_image_files=1
+        ;;
+      antt/crates/*|antt/kernels/*|antt/Cargo.*|antt/lib/*|antt/port/*|rattle/logic/*|rattle/bazel/*|rattle/MODULE.bazel|rattle/BUILD.bazel|x86-model/*)
+        touched_compiler_or_logic=1
+        touched_core_prover_or_logic=1
+        ;;
+      rattle/compiler/*)
+        touched_compiler_or_logic=1
+        case "$f" in
+          rattle/compiler/antt-facade/*)
+            touched_core_prover_or_logic=1
+            touched_image_files=1
+            ;;
+          rattle/compiler/proving/*|rattle/compiler/backend/*|rattle/compiler/lower/*|rattle/compiler/typeck/*|rattle/compiler/borrowck/*|rattle/compiler/mir/*|rattle/compiler/types/*|rattle/compiler/traits/*|rattle/compiler/antt/*)
+            touched_core_prover_or_logic=1
+            ;;
+        esac
+        dir=$(dirname "${f#rattle/}")
+        while [[ "$dir" != "." && "$dir" != "/" && ! -f "rattle/$dir/BUILD.bazel" ]]; do
+          dir=$(dirname "$dir")
+        done
+        if [[ -f "rattle/$dir/BUILD.bazel" ]]; then
+          touched_compiler_pkgs+=("//$dir")
+        fi
+        ;;
+      rattle/library/*)
+        rest=${f#rattle/library/}
+        crate=${rest%%/*}
+        if [[ -n "$crate" && -f "rattle/library/$crate/BUILD.bazel" ]]; then
+          touched_library+=("$crate")
+        fi
+        case "$rest" in
+          */tests/*)
+            dir=$(dirname "${f#rattle/}")
+            while [[ "$dir" != "." && "$dir" != "/" && ! -f "rattle/$dir/BUILD.bazel" ]]; do
+              dir=$(dirname "$dir")
+            done
+            if [[ -f "rattle/$dir/BUILD.bazel" ]]; then
+              touched_tests+=("//$dir")
+            fi
+            ;;
+        esac
+        ;;
+      rattle/tools/*)
+        rest=${f#rattle/tools/}
+        tool=${rest%%/*}
+        [[ -n "$tool" ]] && touched_tools+=("$tool")
+        ;;
+      rattle/tests/*)
+        dir=$(dirname "${f#rattle/}")
+        while [[ "$dir" != "." && "$dir" != "/" && ! -f "rattle/$dir/BUILD.bazel" ]]; do
+          dir=$(dirname "$dir")
+        done
+        if [[ -f "rattle/$dir/BUILD.bazel" ]]; then
+          touched_tests+=("//$dir")
+        fi
+        ;;
+      scripts/rattle-proofs.sh|scripts/build-jobs.sh)
+        touched_core_prover_or_logic=1
+        ;;
+    esac
+  done
+else
+  # Nightly or missing base ref: fail closed by treating everything as touched.
+  touched_bootstrap=1
+  touched_compiler_or_logic=1
+  touched_core_prover_or_logic=1
+  touched_image_files=1
+fi
+
+# Compute memory-bounded Bazel --local_ram_resources from active cgroup + host RAM.
+bazel_local_ram_mb() {
+  local host_mb=0 cgroup_mb=0
+  if [[ -r /proc/meminfo ]]; then
+    host_mb=$(awk '/^MemTotal:/ { print int($2 / 1024); exit }' /proc/meminfo)
+  fi
+  if [[ -r /proc/self/cgroup ]]; then
+    local rel dir limit
+    rel=$(awk -F: '$1 == "0" { print $3; exit }' /proc/self/cgroup)
+    dir="/sys/fs/cgroup${rel}"
+    while true; do
+      for file in memory.max memory.high; do
+        if [[ -r "$dir/$file" ]]; then
+          limit=$(cat "$dir/$file" 2>/dev/null || true)
+          if [[ "$limit" =~ ^[0-9]+$ && "$limit" -gt 0 ]]; then
+            local mb=$(( limit / 1048576 ))
+            if (( cgroup_mb == 0 || mb < cgroup_mb )); then
+              cgroup_mb=$mb
+            fi
+          fi
+        fi
+      done
+      [[ "$dir" == "/sys/fs/cgroup" || "$dir" == "/" ]] && break
+      dir=$(dirname "$dir")
+    done
+  fi
+
+  local budget_mb=0
+  if (( cgroup_mb > 0 )); then
+    budget_mb=$(( (cgroup_mb > 4096 ? cgroup_mb - 4096 : cgroup_mb) * 80 / 100 ))
+  fi
+  if (( host_mb > 0 )); then
+    # Cap at 50% of host RAM so concurrent jobs share large hosts cleanly.
+    local host_share=$(( host_mb * 50 / 100 ))
+    if (( budget_mb == 0 || host_share < budget_mb )); then
+      budget_mb=$host_share
+    fi
+  fi
+  if (( budget_mb < 8192 )); then
+    budget_mb=8192
+  fi
+  printf '%s\n' "$budget_mb"
+}
+
+mkdir -p rattle/build
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export QUEST_GATE_WORK="$work"
+export CARGO_BUILD_JOBS
+CARGO_BUILD_JOBS=$("$repo_root/scripts/build-jobs.sh" 6)
+
+# Compute expected source stamps and cache keys under lock using build_antt_dev + generate_sources_dev
+# so library-only PRs and warm dev worktrees avoid recompiling AnTT or Print.antt.
+compute_expected_stamps() {
+  flock rattle/build/quest-logic-hashes.lock bash -euo pipefail -c '
+    shopt -s inherit_errexit
+    cd rattle
+    source bootstrap/steps.sh
+    build_antt_dev
+    export PATH="$PWD/build/cargo/release:$PATH"
+    generate_sources_dev
+    antt_bin=$PWD/build/cargo/release/antt
+    expected_antt=$("$antt_bin" --version | sed -n '\''s/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p'\'')
+    [ -n "$expected_antt" ] || { echo "error: missing AnTT source hash" >&2; exit 1; }
+    printf "%s\n" "$expected_antt" > "$QUEST_GATE_WORK/expected-antt"
+    hash_compiler > "$QUEST_GATE_WORK/expected-compiler"
+    hash_compiler_only > "$QUEST_GATE_WORK/expected-compiler-only"
+    hash_logic > "$QUEST_GATE_WORK/expected-logic"
+    LC_ALL=C sort -u "$QUEST_GATE_WORK/expected-logic" -o "$QUEST_GATE_WORK/expected-logic"
+    expected_logic_sha256=$(sha256sum "$QUEST_GATE_WORK/expected-logic" | cut -d" " -f1)
+    expected_image_sha256=$(hash_image)
+    printf "%s\n" "$expected_image_sha256" > "$QUEST_GATE_WORK/expected-image"
+    hash_dev_image > "$QUEST_GATE_WORK/expected-dev-image"
+    printf "%s-%s-%s-%s\n" "$expected_antt" "$(cat "$QUEST_GATE_WORK/expected-compiler")" "$expected_logic_sha256" "$expected_image_sha256" > "$QUEST_GATE_WORK/full-key"
+    printf "%s-%s-%s-%s\n" "$expected_antt" "$(cat "$QUEST_GATE_WORK/expected-compiler-only")" "$expected_logic_sha256" "$expected_image_sha256" > "$QUEST_GATE_WORK/compiler-only-key"
+  '
+}
+
+run_steps_helper() {
+  bash -euo pipefail -c 'shopt -s inherit_errexit; cd rattle; source bootstrap/steps.sh; "$@"' _ "$@"
+}
+
+# Default single-user Linux caches under $HOME/.cache (already on /scratch on azure-x64)
+# when not set by CI; an explicit empty value disables the corresponding cache.
+if [[ -z "${RATTLE_COMPILER_CACHE+x}" && -d "$HOME/.cache/rattle-compiler-cache" && ! -L "$HOME/.cache/rattle-compiler-cache" && -O "$HOME/.cache/rattle-compiler-cache" ]]; then
+  export RATTLE_COMPILER_CACHE="$HOME/.cache/rattle-compiler-cache"
+fi
+if [[ -z "${RATTLE_DEV_CACHE+x}" ]]; then
+  export RATTLE_DEV_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rattle-dev-cache"
+fi
+if [[ -z "${RATTLE_BAZEL_DISK_CACHE+x}" ]]; then
+  export RATTLE_BAZEL_DISK_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rattle-bazel-disk-cache"
+fi
+
+# Bounded pruning for Bazel --disk_cache and RATTLE_DEV_CACHE so --batch runs (which
+# never leave an idle Bazel server for Bazel's own GC) cannot grow caches past their cap.
+prune_bazel_disk_cache() {
+  local dir=$1 max_gib=${2:-150}
+  [[ -d "$dir" && -w "$dir" ]] || return 0
+  local lock="$dir/.rattle-prune.lock" stamp="$dir/.rattle-prune.stamp"
+  (
+    exec 9>"$lock" 2>/dev/null || exit 0
+    flock -n 9 || exit 0
+    local now mtime=0
+    now=$(date +%s)
+    [[ -f "$stamp" ]] && mtime=$(stat -c %Y "$stamp" 2>/dev/null || echo 0)
+    (( now - mtime >= 1800 )) || exit 0
+    touch "$stamp"
+    local max_kb=$(( max_gib * 1048576 )) low_kb=$(( max_gib * 786432 )) used_kb
+    used_kb=$(du -sk "$dir" 2>/dev/null | awk '{print $1}')
+    [[ "$used_kb" =~ ^[0-9]+$ && "$used_kb" -gt "$max_kb" ]] || exit 0
+    local target_reclaim=$(( (used_kb - low_kb) * 1024 )) reclaimed=0
+    while IFS=$'\t' read -r _ bytes path; do
+      [[ -f "$path" && ! -L "$path" ]] || continue
+      rm -f -- "$path" 2>/dev/null || continue
+      reclaimed=$(( reclaimed + bytes ))
+      (( reclaimed >= target_reclaim )) && break
+    done < <(find "$dir/cas" "$dir/ac" -type f -printf '%A@\t%s\t%p\n' 2>/dev/null | sort -n)
+  ) || true
+}
+
+prune_dev_cache() {
+  local dir=$1 max_gib=${2:-24}
+  [[ -d "$dir" && -w "$dir" ]] || return 0
+  local lock="$dir/.rattle-prune.lock" stamp="$dir/.rattle-prune.stamp"
+  (
+    exec 9>"$lock" 2>/dev/null || exit 0
+    flock -n 9 || exit 0
+    local now mtime=0
+    now=$(date +%s)
+    [[ -f "$stamp" ]] && mtime=$(stat -c %Y "$stamp" 2>/dev/null || echo 0)
+    (( now - mtime >= 1800 )) || exit 0
+    touch "$stamp"
+    local max_kb=$(( max_gib * 1048576 )) low_kb=$(( max_gib * 786432 )) used_kb
+    used_kb=$(du -sk "$dir" 2>/dev/null | awk '{print $1}')
+    [[ "$used_kb" =~ ^[0-9]+$ && "$used_kb" -gt "$max_kb" ]] || exit 0
+    local target_reclaim=$(( used_kb - low_kb )) reclaimed=0
+    while IFS=$'\t' read -r _ entry; do
+      [[ -d "$entry" && ! -L "$entry" ]] || continue
+      local ekb
+      ekb=$(du -sk "$entry" 2>/dev/null | awk '{print $1}')
+      rm -rf -- "$entry" 2>/dev/null || continue
+      [[ "$ekb" =~ ^[0-9]+$ ]] && reclaimed=$(( reclaimed + ekb ))
+      (( reclaimed >= target_reclaim )) && break
+    done < <(find "$dir" -mindepth 2 -maxdepth 2 -type d ! -name '.*' -printf '%T@\t%p\n' 2>/dev/null | sort -n)
+  ) || true
+}
+
+cache_root=""
+if [[ -n "${RATTLE_COMPILER_CACHE:-}" ]]; then
+  cache_root=$(realpath -m "$RATTLE_COMPILER_CACHE")
+fi
+if [[ -n "${RATTLE_DEV_CACHE:-}" ]]; then
+  prune_dev_cache "$(realpath -m "$RATTLE_DEV_CACHE")" "${RATTLE_DEV_CACHE_MAX_GIB:-24}"
+fi
+
+compute_expected_stamps
+expected_antt=$(cat "$work/expected-antt")
+expected_compiler=$(cat "$work/expected-compiler")
+expected_image=$(cat "$work/expected-image")
+expected_dev_image=$(cat "$work/expected-dev-image")
+full_key=$(cat "$work/full-key")
+compiler_only_key=$(cat "$work/compiler-only-key")
+
+can_reuse_local_rattle() {
+  [[ -x rattle/build/rattle ]] || return 1
+  if [[ "$touched_image_files" -eq 1 ]]; then
+    [[ -f rattle/build/rattle.image-hash && "$(cat rattle/build/rattle.image-hash)" == "$expected_image" ]] || return 1
+  fi
+  run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic" "$expected_compiler" 2>/dev/null
+}
+
+can_reuse_local_rattle_dev() {
+  [[ -x rattle/build/rattle-dev && -f rattle/build/rattle-dev.image-hash ]] || return 1
+  [[ "$(cat rattle/build/rattle-dev.image-hash)" == "$expected_dev_image" ]] || return 1
+  run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle-dev" "$expected_antt" "$work/expected-logic" "$expected_compiler" 2>/dev/null
+}
+
+record_rattle_image_hash() {
+  local tmp
+  tmp=$(mktemp rattle/build/.image-hash.XXXXXX)
+  printf '%s\n' "$expected_image" > "$tmp"
+  mv -T "$tmp" rattle/build/rattle.image-hash
+}
+
+# Provision the compiler binary according to tier and touched areas.
+rattle_bazel_flag=""
+compiler_mode=""
+
+if [[ "$tier" == nightly || "$touched_bootstrap" -eq 1 ]]; then
+  # Reuse exact build/rattle only if it already passes all 3 stamps + image hash (nightly always verifies/publishes).
+  if [[ "$tier" != nightly ]] && can_reuse_local_rattle; then
+    compiler_mode="bootstrapped (local exact)"
+  elif [[ "$tier" != nightly && -n "$cache_root" ]] && run_steps_helper verify_cached_rattle "$cache_root/$full_key"; then
+    rm -f rattle/build/rattle.image-hash
+    run_steps_helper install_atomic "$cache_root/$full_key/rattle" "$repo_root/rattle/build/rattle"
+    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic" "$expected_compiler"
+    record_rattle_image_hash
+    compiler_mode="bootstrapped (RATTLE_COMPILER_CACHE exact)"
+  else
+    seed=""
+    if [[ -x rattle/build/rattle ]]; then
+      seed="$repo_root/rattle/build/rattle"
+    elif [[ -n "$cache_root" ]] && seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root"); then
+      :
+    else
+      echo "error: 5-stage bootstrap required ($tier, touched_bootstrap=$touched_bootstrap) but no seed in rattle/build/rattle or RATTLE_COMPILER_CACHE" >&2
+      exit 1
+    fi
+    echo "Running 5-stage bootstrap (stage4==stage5) from verified seed: $seed"
+    rm -f rattle/build/rattle.image-hash
+    "$repo_root/rattle/bootstrap.sh" "$seed"
+    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic" "$expected_compiler"
+    record_rattle_image_hash
+    compiler_mode="bootstrapped (5-stage verified)"
+  fi
+  if [[ -n "$cache_root" ]]; then
+    run_steps_helper publish_compiler_cache "$cache_root" "$repo_root/rattle/build/rattle" "$full_key" "$compiler_only_key"
+  fi
+  rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
+
+elif [[ "$touched_compiler_or_logic" -eq 0 ]]; then
+  # Pure library / tools / tests change: never run a 5-stage rebuild; reuse verified compiler matching compiler-only + logic + AnTT.
+  if can_reuse_local_rattle; then
+    rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
+    compiler_mode="bootstrapped (local exact)"
+  elif [[ -n "$cache_root" ]] && run_steps_helper verify_cached_rattle "$cache_root/$full_key"; then
+    rm -f rattle/build/rattle.image-hash
+    run_steps_helper install_atomic "$cache_root/$full_key/rattle" "$repo_root/rattle/build/rattle"
+    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic" "$expected_compiler"
+    record_rattle_image_hash
+    rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
+    compiler_mode="bootstrapped (RATTLE_COMPILER_CACHE exact)"
+  elif [[ -n "$cache_root" ]] && run_steps_helper verify_cached_rattle "$cache_root/by-compiler/$compiler_only_key"; then
+    # Verify local build/rattle SHA before skipping copy; atomically replace stale worktree binary.
+    want_sha=$(cat "$cache_root/by-compiler/$compiler_only_key/rattle.sha256")
+    have_sha=""
+    [[ -x rattle/build/rattle ]] && have_sha=$(sha256sum rattle/build/rattle | cut -d' ' -f1)
+    if [[ "$have_sha" != "$want_sha" ]]; then
+      rm -f rattle/build/rattle.image-hash
+      run_steps_helper install_atomic "$cache_root/by-compiler/$compiler_only_key/rattle" "$repo_root/rattle/build/rattle"
+    fi
+    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic"
+    record_rattle_image_hash
+    rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
+    compiler_mode="bootstrapped (RATTLE_COMPILER_CACHE compiler-only reuse; library-only diff)"
+  elif can_reuse_local_rattle_dev; then
+    rattle_bazel_flag="--//bazel:rattle=//:development"
+    compiler_mode="development (local exact rattle-dev)"
+  else
+    echo "note: no matching cached compiler in RATTLE_COMPILER_CACHE; building 1-stage rattle-dev" >&2
+    "$repo_root/rattle/bootstrap-dev.sh"
+    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle-dev" "$expected_antt" "$work/expected-logic" "$expected_compiler"
+    rattle_bazel_flag="--//bazel:rattle=//:development"
+    compiler_mode="development (1-stage rattle-dev)"
+  fi
+
+else
+  # Compiler / logic / AnTT change in pr or gate tier: reuse exact 5-stage or local rattle-dev hit
+  # if present, otherwise build fast 1-stage rattle-dev (single-target incremental Cargo + RATTLE_DEV_CACHE).
+  if can_reuse_local_rattle; then
+    rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
+    compiler_mode="bootstrapped (local exact)"
+  elif [[ -n "$cache_root" ]] && run_steps_helper verify_cached_rattle "$cache_root/$full_key"; then
+    rm -f rattle/build/rattle.image-hash
+    run_steps_helper install_atomic "$cache_root/$full_key/rattle" "$repo_root/rattle/build/rattle"
+    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic" "$expected_compiler"
+    record_rattle_image_hash
+    rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
+    compiler_mode="bootstrapped (RATTLE_COMPILER_CACHE exact)"
+  elif can_reuse_local_rattle_dev; then
+    rattle_bazel_flag="--//bazel:rattle=//:development"
+    compiler_mode="development (local exact rattle-dev)"
+  else
+    "$repo_root/rattle/bootstrap-dev.sh"
+    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle-dev" "$expected_antt" "$work/expected-logic" "$expected_compiler"
+    rattle_bazel_flag="--//bazel:rattle=//:development"
+    compiler_mode="development (1-stage rattle-dev)"
+  fi
+fi
+
+# Build Bazel invocation flags.
+ram_mb=$(bazel_local_ram_mb)
+bazel_flags=("$rattle_bazel_flag" "--local_resources=memory=$ram_mb")
+if [[ -n "${RATTLE_BAZEL_DISK_CACHE:-}" ]]; then
+  disk_cache=$(realpath -m "$RATTLE_BAZEL_DISK_CACHE")
+  mkdir -p "$disk_cache" 2>/dev/null || true
+  if [[ -d "$disk_cache" ]]; then
+    bazel_flags+=("--disk_cache=$disk_cache")
+    if [[ -w "$disk_cache" ]]; then
+      max_size=${RATTLE_BAZEL_DISK_CACHE_MAX_SIZE:-150G}
+      bazel_flags+=("--experimental_disk_cache_gc_max_size=$max_size" "--experimental_disk_cache_gc_idle_delay=10s")
+      max_gib=${max_size%[Gg]*}
+      [[ "$max_gib" =~ ^[0-9]+$ ]] || max_gib=150
+      prune_bazel_disk_cache "$disk_cache" "$max_gib"
+    fi
+  fi
+fi
+
+# Select Bazel targets by tier.
+targets=()
+full_gate_targets=(
+  //library/core //library/os //library/access //library/heap //library/global //library/alloc //library/std
+  //compiler:proved //compiler:verdicts
+  //compiler/cli/tests/recursion/... //tools/stack-depth/tests/... //tools/format/cli:cli_test
+)
+
+if [[ "$tier" == gate ]]; then
+  targets=("${full_gate_targets[@]}")
+elif [[ "$tier" == nightly ]]; then
+  targets=("${full_gate_targets[@]}" //compiler:runs)
+else
+  # PR tier: prove affected targets only (batched quest-land gate proves the full suite).
+  declare -A seen_target=()
+  add_target() {
+    local t
+    for t in "$@"; do
+      [[ -n "$t" && -z "${seen_target[$t]:-}" ]] || continue
+      seen_target[$t]=1
+      targets+=("$t")
+    done
+  }
+
+  # 1. Downstream closure of touched library crates.
+  for crate in "${touched_library[@]}"; do
+    case "$crate" in
+      core) add_target //library/core //library/os //library/access //library/global //library/heap //library/alloc //library/std ;;
+      os) add_target //library/os //library/access //library/heap //library/std ;;
+      access) add_target //library/access //library/heap //library/std ;;
+      global) add_target //library/global //library/alloc //library/std ;;
+      heap) add_target //library/heap //library/std ;;
+      alloc) add_target //library/alloc //library/std ;;
+      std) add_target //library/std ;;
+      *) add_target "//library/$crate:all" ;;
+    esac
+  done
+
+  # 2. Core prover/logic/AnTT/Bazel/bootstrap sanity proof.
+  if [[ "$touched_core_prover_or_logic" -eq 1 ]]; then
+    add_target //library/core
+  fi
+
+  # 3. Touched compiler packages: explicitly query manual *_test targets so bazel test runs them.
+  if (( ${#touched_compiler_pkgs[@]} > 0 )); then
+    mapfile -t unique_pkgs < <(printf '%s\n' "${touched_compiler_pkgs[@]}" | LC_ALL=C sort -u)
+    expr=""
+    for pkg in "${unique_pkgs[@]}"; do
+      expr="${expr:+$expr + }$pkg/..."
+    done
+    mapfile -t queried < <(cd "$repo_root/rattle" && bazel query --keep_going "kind('.*_test', $expr)" 2>/dev/null || true)
+    if (( ${#queried[@]} > 0 )); then
+      add_target "${queried[@]}"
+    fi
+  fi
+
+  # 4. Touched tools.
+  for tool in "${touched_tools[@]}"; do
+    case "$tool" in
+      format) add_target //tools/format/cli:cli_test //tools/format:format_test //tools/format/tests:format_tests_test ;;
+      stack-depth) add_target //tools/stack-depth/tests/... //tools/stack-depth:stack_depth_verdict_test ;;
+      tracer) add_target //tools/tracer/trace:trace_test //tools/tracer:tracer_verdict_test ;;
+    esac
+  done
+
+  # 5. Touched test packages.
+  if (( ${#touched_tests[@]} > 0 )); then
+    mapfile -t unique_tests < <(printf '%s\n' "${touched_tests[@]}" | LC_ALL=C sort -u)
+    for tpkg in "${unique_tests[@]}"; do
+      add_target "$tpkg/..."
+    done
+  fi
+
+  # Safety net if a matching path yielded no explicit target.
+  if (( ${#targets[@]} == 0 )); then
+    add_target //library/core //tools/format/cli:cli_test
+  fi
+fi
+
+echo "rattle-proofs: tier=$tier compiler=$compiler_mode ram=${ram_mb}MB targets=${#targets[@]}"
+printf '  %s\n' "${targets[@]}"
+
+cd "$repo_root/rattle"
+query_expr=""
+for t in "${targets[@]}"; do
+  query_expr="${query_expr:+$query_expr + }$t"
+done
+test_targets=""
+if [[ -n "$query_expr" ]]; then
+  test_targets=$(bazel query --keep_going "kind('.*_test|test_suite', $query_expr)" 2>/dev/null || true)
+fi
+if [[ -n "$test_targets" ]]; then
+  exec bazel test "${bazel_flags[@]}" "${targets[@]}"
+else
+  exec bazel build "${bazel_flags[@]}" "${targets[@]}"
+fi

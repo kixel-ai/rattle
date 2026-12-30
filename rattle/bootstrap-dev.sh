@@ -1,8 +1,12 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
 
-# A trusted, compatible seed builds the current compiler once, for local experiments only.
-# The default output is build/rattle-dev and the five bootstrap stages are never touched.
+# A trusted, compatible seed builds the current compiler once (1 stage), for fast PR/queue/dev
+# iteration. Output is always build/rattle-dev; the five bootstrap stages and build/rattle are
+# never touched.
+#
+# Both the helper `antt-dev` CLI and the static `image` build inside one shared incremental Cargo
+# workspace (build/cargo/dev-image + build/cargo/dev), so `antt-elab` compiles once instead of twice.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -11,93 +15,174 @@ caller_dir=$(pwd -P)
 resolve_existing() {
   case $1 in /*) realpath -- "$1" ;; *) realpath -- "$caller_dir/$1" ;; esac
 }
+
+cd "$script_dir"
+source bootstrap/steps.sh
+
+# Default single-user Linux caches under $HOME/.cache when not set by CI; an
+# explicit empty value disables the corresponding cache.
+if [ -z "${RATTLE_COMPILER_CACHE+x}" ] && [ -d "$HOME/.cache/rattle-compiler-cache" ] && [ ! -L "$HOME/.cache/rattle-compiler-cache" ] && [ -O "$HOME/.cache/rattle-compiler-cache" ]; then
+  export RATTLE_COMPILER_CACHE="$HOME/.cache/rattle-compiler-cache"
+fi
+if [ -z "${RATTLE_DEV_CACHE+x}" ]; then
+  export RATTLE_DEV_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rattle-dev-cache"
+fi
+
 case $# in
-  0) seed=$script_dir/build/rattle ;;
+  0)
+    if [ -f "$script_dir/build/rattle" ] && [ -x "$script_dir/build/rattle" ]; then
+      seed=$script_dir/build/rattle
+    elif [ -n "${RATTLE_COMPILER_CACHE:-}" ] && seed=$(find_verified_seed_in_cache "$(realpath -m "$RATTLE_COMPILER_CACHE")"); then
+      echo "Using verified seed from RATTLE_COMPILER_CACHE: $seed"
+    else
+      echo "error: no executable seed at $script_dir/build/rattle and no verified seed in RATTLE_COMPILER_CACHE" >&2
+      exit 1
+    fi
+    ;;
   1) seed=$(resolve_existing "$1") ;;
   *) echo "usage: $0 [SEED]" >&2; exit 2 ;;
 esac
 [ -f "$seed" ] && [ -x "$seed" ] || { echo "error: no executable seed at $seed" >&2; exit 1; }
-cd "$script_dir"
 [ ! "$seed" -ef "$PWD/build/rattle-dev" ] || { echo "error: use a seed other than build/rattle-dev" >&2; exit 1; }
-source bootstrap/steps.sh
+
 mkdir -p build
 exec 9>build/quest-logic-hashes.lock
-flock -n 9 || { echo "error: another build is generating sources" >&2; exit 1; }
+flock 9
 work=$(mktemp -d build/dev.XXXXXXXX)
 trap 'rm -rf "$work"' EXIT
 export ANTT_CACHE_DIR=$PWD/$work/antt-cache
-export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-1}
-fast=(--config profile.release.lto=false --config profile.release.codegen-units=16)
+export CARGO_BUILD_JOBS
+CARGO_BUILD_JOBS=$(../scripts/build-jobs.sh 6)
+crate_jobs=${RATTLE_DEV_JOBS:-$(CARGO_BUILD_JOBS= ../scripts/build-jobs.sh 3 8)}
+fast=(--config profile.release.lto=false --config profile.release.codegen-units=16 --config profile.release.incremental=true)
+
+dev_workspace=build/cargo/dev-image
+dev_target=${RATTLE_DEV_CARGO_TARGET_DIR:-$PWD/build/cargo/dev}
+dev_target=$(realpath -m "$dev_target")
+mkdir -p "$dev_target"
+
+build_antt_dev
+lay_out_dev_workspace "$dev_workspace"
 
 echo 'Generating sources'
-build_antt "${fast[@]}"
-generate_sources
+generate_sources_dev
 bootstrap/mounts/generate.sh
 
-# One compiler invocation at a time, regardless of the machine's core count. Reuse only
-# complete outputs of the same seed, scripts, crate sources and transitive dependencies.
+stamp=$(build/cargo/release/antt --version |
+  sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
+[ -n "$stamp" ] || { echo "error: can't read AnTT's source stamp" >&2; exit 1; }
+tmp_stamp=$(mktemp "$work/stamp.XXXXXX")
+printf '%s\n' "pub const SOURCE: &[u8] = b\"$stamp\";" > "$tmp_stamp"
+sync_file "$tmp_stamp" "$dev_workspace/antt_source_stamp.rs" 644
+
+# Content-addressed crate cache (shared across worktrees when RATTLE_DEV_CACHE is set).
+# Reuse only verified outputs of the exact same seed, scripts, crate sources and transitive deps.
 common=$(sha256sum "$seed" bootstrap-dev.sh bootstrap/steps.sh bootstrap/mounts/generate.sh)
-cache=build/dev-cache
-mkdir -p "$cache"
+cache_root=${RATTLE_DEV_CACHE:-$PWD/build/dev-cache}
+cache_root=$(realpath -m "$cache_root")
+mkdir -p "$cache_root" 2>/dev/null || true
+cache_writable=0
+[ -d "$cache_root" ] && [ -w "$cache_root" ] && cache_writable=1
+
 declare -A keys
 crate_key() {
+  local c=$1 s=$2 d=$3 dep
   {
-    printf '%s\n' "$common" "$crate" "$src"
-    for dep in $deps; do echo "$dep ${keys[$dep]}"; done
-    find -L "${src%/*}" -type f -print0 | sort -z | xargs -0 -r sha256sum
-  } | sha256sum
+    printf '%s\n' "$common" "$c" "$s"
+    for dep in $d; do echo "$dep ${keys[$dep]}"; done
+    find -L "${s%/*}" -type f -print0 | sort -z | xargs -0 -r sha256sum
+  } | sha256sum | cut -d' ' -f1
 }
-store_crate() {
-  local id=$1 file
-  rm -f "$cache/$id.inputs"
-  for file in "${files[@]}" "$id.outputs"; do
-    cp "$work/$file" "$cache/$file.new"
-  done
-  for file in "${files[@]}" "$id.outputs"; do
-    mv -T "$cache/$file.new" "$cache/$file"
-  done
-  mv -T "$work/$id.inputs" "$cache/$id.inputs"
+
+verify_dev_entry() {
+  local entry=$1 id=$2
+  [ -d "$entry" ] && [ ! -L "$entry" ] || return 1
+  local files=("$id".{interface,codegen-interface,object})
+  (cd "$entry" && require_plain_files "${files[@]}" outputs.sha256 && sha256sum "${files[@]}" | cmp -s - outputs.sha256)
 }
+
+store_dev_entry() {
+  local id=$1 key=$2
+  [ "$cache_writable" -eq 1 ] || return 0
+  local dir="$cache_root/$id" entry="$cache_root/$id/$key" tmp
+  [ ! -d "$entry" ] || return 0
+  mkdir -p "$dir"
+  tmp=$(mktemp -d "$dir/.entry.XXXXXX")
+  local files=("$id".{interface,codegen-interface,object})
+  for f in "${files[@]}"; do
+    cp "$work/$f" "$tmp/$f"
+  done
+  (cd "$tmp" && sha256sum "${files[@]}" > outputs.sha256)
+  mv --no-clobber --no-target-directory "$tmp" "$entry" 2>/dev/null || [ -d "$entry" ]
+  rm -rf "$tmp"
+}
+
+unproved_options "$seed"
 labels=$(crates compiler/cli/rattle)
+hits=0
+misses=0
+obj_pids=()
+obj_failed=0
+
+wait_one_obj() {
+  local pid=${obj_pids[0]}
+  obj_pids=("${obj_pids[@]:1}")
+  wait "$pid" || obj_failed=1
+}
+
 for crate in $labels; do
   id=$(name "$crate")
   src=$(root "$crate")
   [ -f "$src" ] || { echo "error: missing or ambiguous root for $crate" >&2; exit 1; }
   deps=$(dependencies "$crate")
-  key=$(crate_key)
+  key=$(crate_key "$crate" "$src" "$deps")
   keys[$crate]=$key
-  files=("$id".{interface,codegen-interface,object})
-  if [ -f "$cache/$id.inputs" ] && [ "$(cat "$cache/$id.inputs")" = "$key" ]; then
-    (cd "$cache" && require_plain_files "${files[@]}" "$id.outputs" && sha256sum "${files[@]}") | cmp - "$cache/$id.outputs"
-    cp "${files[@]/#/$cache/}" "$work/"
+  entry="$cache_root/$id/$key"
+  if verify_dev_entry "$entry" "$id"; then
+    cp "$entry/$id".{interface,codegen-interface,object} "$work/"
+    hits=$((hits + 1))
   else
     echo "  Compiling $id"
+    misses=$((misses + 1))
     source_step "$seed" "$work" "$crate" interface
     source_step "$seed" "$work" "$crate" codegen-interface
-    source_step "$seed" "$work" "$crate" object
-    # An edit during these steps would file its outputs under the old sources' key.
-    [ "$(crate_key)" = "$key" ] || { echo "error: $crate changed while it was compiled" >&2; exit 1; }
-    (cd "$work" && require_plain_files "${files[@]}" &&
-      sha256sum "${files[@]}" > "$id.outputs" && echo "$key" > "$id.inputs")
-    store_crate "$id"
+    # Compile the crate object in a bounded worker pool while dependents advance on its interfaces.
+    while [ "${#obj_pids[@]}" -ge "$crate_jobs" ]; do
+      wait_one_obj
+    done
+    (
+      source_step "$seed" "$work" "$crate" object
+      # An edit during compilation would file outputs under the old sources' key.
+      after_key=$(crate_key "$crate" "$src" "$deps")
+      [ "$after_key" = "$key" ] || { echo "error: $crate changed while it was compiled" >&2; exit 1; }
+      (cd "$work" && require_plain_files "$id".{interface,codegen-interface,object})
+      store_dev_entry "$id" "$key"
+    ) &
+    obj_pids+=($!)
   fi
 done
+
+for pid in "${obj_pids[@]}"; do
+  wait "$pid" || obj_failed=1
+done
+[ "$obj_failed" -eq 0 ] || { echo "error: one or more crate object compilations failed" >&2; exit 1; }
+echo "Crate compilation complete ($hits cache hits, $misses compiled, jobs=$crate_jobs)"
+
 source_step "$seed" "$work" compiler/antt shims
 step "$seed" "$work" rattle imports "$work"/*.object
 
-echo 'Building the unprofiled AnTT image'
-workspace=build/cargo/dev-image
-lay_out_image
-stamp=$(build/cargo/release/antt --version |
-  sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
-[ -n "$stamp" ] || { echo "error: can't read AnTT's source stamp" >&2; exit 1; }
-printf '%s\n' "pub const SOURCE: &[u8] = b\"$stamp\";" > "$workspace/antt_source_stamp.rs"
+echo "Linking unprofiled AnTT image (reusing $dev_target)"
 require_plain_files "$work"/{antt.shims,rattle.imports}
-cp "$work"/{antt.shims,rattle.imports} "$workspace/"
-cargo_in_workspace "$workspace" build/cargo/dev CARGO_BUILD_JOBS="$CARGO_BUILD_JOBS" -- \
-  "${fast[@]}" --config profile.release.incremental=true --offline --bin image -- -Lnative=. -Clink-arg=--build-id=sha1
-link "$seed" "$work" rattle --image "build/cargo/dev/$musl/release/image"
+sync_file "$work/antt.shims" "$dev_workspace/antt.shims" 644
+sync_file "$work/rattle.imports" "$dev_workspace/rattle.imports" 644
+cargo_in_workspace "$dev_workspace" "$dev_target" CARGO_BUILD_JOBS="$CARGO_BUILD_JOBS" -- \
+  "${fast[@]}" --offline --bin image -- -Lnative=. -Clink-arg=--build-id=sha1
+link "$seed" "$work" rattle --image "$dev_target/$musl/release/image"
 grep -aFq "$stamp" "$work/rattle" || { echo 'error: wrong AnTT source stamp' >&2; exit 1; }
 
+dev_image_hash=$(hash_dev_image)
+rm -f build/rattle-dev.image-hash
 mv -T "$work/rattle" build/rattle-dev
-echo 'Built build/rattle-dev (unproved). Use bootstrap.sh for landing.'
+printf '%s\n' "$dev_image_hash" > "$work/rattle-dev.image-hash"
+mv -T "$work/rattle-dev.image-hash" build/rattle-dev.image-hash
+echo 'Built build/rattle-dev (1-stage dev compiler). Nightly and bootstrap PRs verify 5-stage stage4==stage5.'

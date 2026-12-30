@@ -1,0 +1,86 @@
+name: Nightly
+
+# Verifies 5-stage byte-identical `stage4 == stage5` O3 PGO bootstrapping on `main`,
+# publishes the verified `build/rattle` into the CI runner's trusted `RATTLE_COMPILER_CACHE`
+# (mounted read-only on `kx-public` queue slots, read-write here on `kx-async`), and runs
+# the full proof + `//compiler:runs` suite on schedule / manual dispatch.
+on:
+  schedule:
+    - cron: "23 11 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full (5-stage bootstrap + full proofs + //compiler:runs) or cache-only (5-stage bootstrap + publish)"
+        type: choice
+        default: full
+        options: [full, cache-only]
+  push:
+    branches: [main]
+    paths:
+      - "antt/crates/**"
+      - "antt/kernels/**"
+      - "antt/Cargo.*"
+      - "antt/lib/**"
+      - "antt/port/**"
+      - "rattle/compiler/**"
+      - "rattle/library/core/src/intrinsics*"
+      - "rattle/logic/**"
+      - "rattle/bootstrap.sh"
+      - "rattle/bootstrap/**"
+      - "rattle/bazel/**"
+      - "x86-model/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.event_name == 'push' && 'cache' || 'full' }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  verify:
+    name: ${{ (github.event_name == 'push' || inputs.mode == 'cache-only') && 'Refresh compiler cache' || 'Nightly 5-stage & proofs' }}
+    if: github.repository == 'kixel-ai/rattle' && github.ref == 'refs/heads/main'
+    # Pin azure-x64 so nightly always updates azure-x64's shared compiler cache and avoids 64 GiB workstations.
+    runs-on: [self-hosted, Linux, X64, public-async, azure-x64]
+    timeout-minutes: 240
+    env:
+      # Persistent shared caches mounted by ci-slot (/var/cache/ci-shared):
+      # kx-compiler is read-write here (main only); kx-async is isolated from queue candidates.
+      RATTLE_COMPILER_CACHE: /var/cache/ci-shared/kx-compiler
+      RATTLE_DEV_CACHE: /var/cache/ci-shared/kx-async/rattle-dev
+      RATTLE_BAZEL_DISK_CACHE: /var/cache/ci-shared/kx-async/rattle-bazel
+      RATTLE_DEV_CARGO_TARGET_DIR: /var/cache/ci-shared/kx-async/rattle-cargo-${{ runner.name }}
+    steps:
+      - name: Verify main ref
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Expected refs/heads/main, got '$GITHUB_REF'" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: mbx setup --yes
+      - name: Run 5-stage bootstrap and publish compiler cache
+        if: github.event_name == 'push' || inputs.mode == 'cache-only'
+        run: |
+          nix develop --command scripts/with-fhs bash -euo pipefail -c '
+            if [[ -z "${RATTLE_COMPILER_CACHE:-}" ]]; then
+              echo "::error::RATTLE_COMPILER_CACHE is not set on this async runner" >&2
+              exit 1
+            fi
+            if rattle/bootstrap.sh --from-cache 2>/dev/null; then
+              echo "Verified 5-stage compiler already cached for main."
+              exit 0
+            fi
+            seed=$(cd rattle && source bootstrap/steps.sh && find_verified_seed_in_cache "$(realpath -m "$RATTLE_COMPILER_CACHE")")
+            if [[ -z "$seed" || ! -x "$seed" ]]; then
+              echo "::error::No verified seed in RATTLE_COMPILER_CACHE ($RATTLE_COMPILER_CACHE); seed the initial compiler once." >&2
+              exit 1
+            fi
+            exec rattle/bootstrap.sh "$seed"
+          '
+      - name: Run full nightly 5-stage bootstrap and proof suite
+        if: github.event_name != 'push' && inputs.mode != 'cache-only'
+        run: nix develop --command quest test --tier nightly --all

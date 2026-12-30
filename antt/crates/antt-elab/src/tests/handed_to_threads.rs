@@ -298,7 +298,7 @@ fn rows_that_came_for_the_help_outlast_an_undone_run() {
 #[test]
 fn a_record_below_a_promise_ends_alike() {
     let room = super::axioms::Room::new("record-below");
-    let top = "from Base use N, z\n\nf : N\nf = z\n\nrecord R (f : N) : Type 0 where\n  g : Id N f assumption\n";
+    let top = "from Base use N, z\n\nf : N\nf = z\n\nrecord R (f : N) : Type 0 where\n  g : Id N f choose_assumption\n";
     let [alone, helped] = [("alone", None), ("helped", Some(0))]
         .map(|(dir, helpers)| said_of_top(room.0.join(dir), top, helpers));
     assert!(alone[1].starts_with("Admitted"), "{alone:?}");

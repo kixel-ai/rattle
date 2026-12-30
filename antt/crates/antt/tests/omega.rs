@@ -855,7 +855,7 @@ fn an_entry_that_is_not_read_stops_no_proof_that_does_without_it() {
 fn an_entry_that_is_not_read_does_not_hide_the_reason() {
     let text = "pair : (a : ℕ) → (a ≡ a) × (ℕ → ℕ)\npair a = (λ _. a, λ x. x)\n\nruleset both = (pair)\n\n\
         set : (a : ℕ) → a ≡ a + 1\nset a = omega both\n\nlist : (a : ℕ) → a ≡ a + 1\nlist a = omega pair\n\n\
-        row : (P : ℕ → Type 0) → P 0 → P 0\nrow P p = first_of (omega both, assumption)\n\n\
+        row : (P : ℕ → Type 0) → P 0 → P 0\nrow P p = first_of (omega both, choose_assumption)\n\n\
         term : (Big : ℕ → Type 0) (a : ℕ) → Big a → 9 ≤ a\nterm Big a b = omega (both, b)\n";
     let out = check("reason-first", text);
     for name in ["set", "list"] {
@@ -2195,7 +2195,7 @@ fn parts_in_any_number_and_at_any_depth() {
         "{SHAPES}wide : (a : ℕ) → {}\nwide a = omega arith\n\n\
          deep : ({binders} : ℕ) → n0 ≤ n0\ndeep = omega arith\n\n\
          nested : (a : ℕ) → AllOf 100 a\nnested a = omega arith\n\n\
-         searched : (a : ℕ) → AllOf 100 a\nsearched a = search arith\n\n\
+         searched : (a : ℕ) → AllOf 100 a\nsearched a = choose_search arith\n\n\
          abbrev Far : ℕ → ℕ → Type 0\nFar zero a = a ≤ 3\nFar (suc n) a = (a ≤ a) × Far n a\n\n\
          axiom P : ℕ → Type 0\naxiom f : ℕ → ℕ\n\
          axiom out : (a : ℕ) → P a → Far 20 a\naxiom into : (a : ℕ) → Far 20 a → P a\n\
@@ -2216,7 +2216,7 @@ fn parts_without_number_are_given_up() {
     let text = "abbrev Twice : ℕ → ℕ → Type 0\nTwice zero a = a ≤ a\nTwice (suc n) a = Twice n a × Twice n a\n\n\
                 axiom f : ℕ → ℕ\naxiom all : (n a : ℕ) → Twice n a\naxiom given : (a : ℕ) → Twice 30 a → f a ≤ 3\naxiom small : (a : ℕ) → f a ≤ 4\n\n\
                 t : (a : ℕ) → Twice 30 a\nt a = omega arith\n\n\
-                u : (a : ℕ) → Twice 30 a\nu a = first_of (omega arith, search all)\n\n\
+                u : (a : ℕ) → Twice 30 a\nu a = first_of (omega arith, choose_search all)\n\n\
                 v : (a : ℕ) → f a ≤ 4\nv a = first_of (omega (arith, given), search small)\n";
     let out = check("parts-endless", text);
     let said = "in `t`: `omega` stopped at a bound of its own: for a goal of more than 64 parts it takes at most 3000000 steps.";
@@ -2557,7 +2557,7 @@ fn two_refusals_name_their_bounds() {
     let out = check(
         "bounds",
         &format!(
-            "wide : (a b : ℕ) → {} ≡ {}\nwide a b = omega arith\n\ndeep : (P : ℕ → Type 0) → ((n : ℕ) → P n → P (suc n)) → P 0 → P 6\ndeep P step base = search\n\nby-refl : (s : ℕ) (Q : Type 0) → ((x : ℕ) → suc s ≡ suc x → Q) → Q\nby-refl s Q h = search fits 5\n",
+            "wide : (a b : ℕ) → {} ≡ {}\nwide a b = omega arith\n\ndeep : (P : ℕ → Type 0) → ((n : ℕ) → P n → P (suc n)) → P 0 → P 6\ndeep P step base = choose_search\n\nby-refl : (s : ℕ) (Q : Type 0) → ((x : ℕ) → suc s ≡ suc x → Q) → Q\nby-refl s Q h = choose_search fits 5\n",
             power("a + b"),
             power("b + a"),
         ),
@@ -3179,7 +3179,7 @@ fn the_parts_of_a_goal_do_not_pay_for_the_lemmas() {
         .map(|j| format!("(h (x + {j}) ≡ h (y + {j}))"))
         .collect();
     let text = format!(
-        "axiom h : ℕ → ℕ\naxiom step : (n : ℕ) → h n ≤ h (suc n)\n\nt : (x y : ℕ) → x ≡ y → {}\nt x y p = search (arith, step)\n",
+        "axiom h : ℕ → ℕ\naxiom step : (n : ℕ) → h n ≤ h (suc n)\n\nt : (x y : ℕ) → x ≡ y → {}\nt x y p = choose_search (arith, step)\n",
         parts.join(" × ")
     );
     let out = check("parts-and-lemmas", &text);
@@ -3432,7 +3432,7 @@ fn the_parts_of_a_goal_go_on_while_the_call_has_steps() {
     let text = "\
 axiom P : Type 0\naxiom p : P\n\nrecord Three (A B C : Type 0) : Type 0 where\n  f : A\n  g : B\n  h : C\n\n\
 abbrev idle : ℕ → ℕ\nidle zero = zero\nidle (suc n) = idle n\n\n\
-it : (a : ℕ) → Three (idle 100000 ≡ 0) ((idle 100000 ≤ a + idle 100000) × (a ≤ a + idle 100000)) P\nit a = search (arith, p)\n";
+it : (a : ℕ) → Three (idle 100000 ≡ 0) ((idle 100000 ≤ a + idle 100000) × (a ≤ a + idle 100000)) P\nit a = choose_search (arith, p)\n";
     let out = check("parts-go-on", text);
     assert!(out.contains(" 0 rejected"), "{out}");
 }
@@ -3840,14 +3840,14 @@ fn a_function_that_the_goal_binds_turns_nothing() {
 from std.Logic use ◌⊎◌
 
 t : (A : Type 0) (m : ℕ) → m ≤ 2 → A → (m ≤ 3 → A) → A
-t A m h = first_of (omega arith, assumption)
+t A m h = first_of (omega arith, choose_assumption)
 
 chosen : (A : Type 0) (m : ℕ) (h : m ≤ 2) (a : A) (f : m ≤ 3 → A) → t A m h a f ≡ a
 unfolding t
 chosen A m h a f = refl
 
 s : (A : Type 0) (m : ℕ) → m ≤ 2 → (m ≤ 3 → A) → (m ≤ 1) ⊎ A → (m ≤ 1) ⊎ A
-s A m h f x = first_of (omega arith, assumption)
+s A m h f x = first_of (omega arith, choose_assumption)
 
 side : (A : Type 0) (m : ℕ) (h : m ≤ 2) (f : m ≤ 3 → A) (x : (m ≤ 1) ⊎ A) → s A m h f x ≡ x
 unfolding s

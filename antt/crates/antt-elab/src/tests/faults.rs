@@ -1518,7 +1518,7 @@ t xs x y w c e tl h tw d =
     };
     for (cache, last) in [
         ("here", "let z : ℕ = dear d in suc z"),
-        ("call", "let z : Tag Bool true = search in zero"),
+        ("call", "let z : Tag Bool true = choose_search in zero"),
     ] {
         assert_eq!(origin(cache, last), ModuleOrigin::SourceCached);
         let then = origin(cache, last);
@@ -3331,15 +3331,15 @@ data N : Type 0 where
   z : N
   s : N → N
 chosen : N → N
-chosen n = assumption
+chosen n = choose_assumption
 abbrev read : N → N
-read n = search z
+read n = choose_search z
 unfoldable may_be_read : N → N
-may_be_read n = search z
+may_be_read n = choose_search z
 beside_a_hole : N → N × N
-beside_a_hole n = (assumption, ?)
+beside_a_hole n = (choose_assumption, ?)
 beside_a_refusal : N → N × N
-beside_a_refusal n = (assumption, N)
+beside_a_refusal n = (choose_assumption, N)
 dead : [ 0 = 1 ] → N
 dead = z
 data C : Type 0 where
@@ -3382,7 +3382,7 @@ data N : Type 0 where
 plain : N → N
 plain n = s n
 chosen : N → N
-chosen n = assumption
+chosen n = choose_assumption
 refused : N → N
 refused n = N
 holed : N → N
@@ -3407,9 +3407,9 @@ abbrev helped : N → N
 helped n = go n
   where
     go : N → N
-    go m = assumption
+    go m = choose_assumption
 last : N → N
-last n = chosen (assumption)
+last n = chosen (choose_assumption)
 no_field : R → N
 no_field r = r.g
 over : N
@@ -3658,7 +3658,7 @@ E a b = (i : 𝕀) → N [ i = 0 ↦ a | i = 1 ↦ b ]
         "x : E big (s big)\nx = λ i. big",
         "x : E big big\nx = cc",
         "x : E (dbl big) big → E big (dbl big)\nx e = rw e ?",
-        "x : T big → T big\nx t = search",
+        "x : T big → T big\nx t = choose_search",
         "x : P big → N\nx (p n) = ?",
         "x : {n : N} → P (dbl n) → N\nx q = z\ny : N\ny = x (p big)",
     ];

@@ -118,7 +118,7 @@ fn a_goal_that_nothing_else_proves_is_rewritten() {
         // (a function type is entered first; the instance names a variable that is bound inside the goal)
         "it : (k : ℕ) → (j : ℕ) → Le (back (record { x = j; k = k })).x j\nit k = search (trips, le-refl)",
         "data All : (ℕ → ℕ) → Type 0 where\n  all : (f : ℕ → ℕ) → All f\n\n\
-         it : All (λ (j : ℕ). (back (record { x = j; k = j })).x) ≡ All (λ (j : ℕ). j)\nit = search trips",
+         it : All (λ (j : ℕ). (back (record { x = j; k = j })).x) ≡ All (λ (j : ℕ). j)\nit = choose_search trips",
         // (an argument of the function type is a hypothesis for an equation's premise)
         "it : (s : St) → Ok s → (back2 s).x ≡ s.x\nit s = search back2-is",
     ] {
@@ -155,8 +155,8 @@ fn what_it_does_not_prove() {
         // (a premise that nothing proves)
         "it : (s : St) → (back2 s).x ≡ s.x\nit s = search back2-is",
         // (hypotheses are not rewritten; and the goal is rewritten past a hypothesis that it would have met half way)
-        "it : (P : ℕ → Type 0) (k : ℕ) → P (back (record { x = zero; k = k })).x → P zero\nit P k h = search trips",
-        "it : (P : ℕ → Type 0) (s : St) → P (back s).x → P (back (back s)).x\nit P s h = search trips",
+        "it : (P : ℕ → Type 0) (k : ℕ) → P (back (record { x = zero; k = k })).x → P zero\nit P k h = choose_search trips",
+        "it : (P : ℕ → Type 0) (s : St) → P (back s).x → P (back (back s)).x\nit P s h = choose_search trips",
         // (a hypothesis that is a path and is not listed is no equation)
         "it : (a b : ℕ) → a ≡ b → Le a b\nit a b h = search le-refl",
         // (nothing is opened as a definition)
@@ -172,13 +172,13 @@ fn a_premise_that_mentions_a_dimension_of_the_goal() {
     let line = "axiom f : ℕ → ℕ\naxiom Fit : ℕ → Type 0\naxiom f-if : (n : ℕ) → Fit n → f n ≡ n\naxiom Ln : ((i : 𝕀) → ℕ [ ]) → Type 0\n\n";
     assert_eq!(
         verdict(&format!(
-            "{line}it : (a b : ℕ) (p : a ≡ b) (o : (n : ℕ) → Fit n) → Ln (λ i. p i) → Ln (λ i. f (p i))\nit a b p o q = search f-if"
+            "{line}it : (a b : ℕ) (p : a ≡ b) (o : (n : ℕ) → Fit n) → Ln (λ i. p i) → Ln (λ i. f (p i))\nit a b p o q = choose_search f-if"
         )),
         ADMITTED
     );
     assert_eq!(
         verdict(&format!(
-            "{line}it : (a b : ℕ) (p : a ≡ b) → Ln (λ i. p i) → Ln (λ i. f (p i))\nit a b p q = search f-if"
+            "{line}it : (a b : ℕ) (p : a ≡ b) → Ln (λ i. p i) → Ln (λ i. f (p i))\nit a b p q = choose_search f-if"
         )),
         NO_PROOF
     );
@@ -186,7 +186,7 @@ fn a_premise_that_mentions_a_dimension_of_the_goal() {
     assert_eq!(
         verdict(&format!(
             "{line}axiom Q : Type 0 → Type 0\n\n\
-             it : (a b : ℕ) (p : a ≡ b) → Fit a → Q ((j : 𝕀) → ℕ [ j = 0 ↦ p j ]) → Q ((j : 𝕀) → ℕ [ j = 0 ↦ f (p j) ])\nit a b p o q = search f-if"
+             it : (a b : ℕ) (p : a ≡ b) → Fit a → Q ((j : 𝕀) → ℕ [ j = 0 ↦ p j ]) → Q ((j : 𝕀) → ℕ [ j = 0 ↦ f (p j) ])\nit a b p o q = choose_search f-if"
         )),
         ADMITTED
     );
@@ -200,8 +200,14 @@ fn an_equation_over_a_record_of_laws_is_listed_applied() {
                 abbrev MM : Mg\nMM = record { car = ℕ; e = zero; op = mul }\n\n\
                 it : (a : ℕ) (Q : ℕ → Type 0) → Q a → Q (mul zero a)\nit a Q q =";
     assert_eq!(verdict(&format!("{laws} simp (unit-l, MM) q")), ADMITTED);
-    assert_eq!(verdict(&format!("{laws} search (unit-l MM)")), ADMITTED);
-    assert_eq!(verdict(&format!("{laws} search (unit-l, MM)")), NO_PROOF);
+    assert_eq!(
+        verdict(&format!("{laws} choose_search (unit-l MM)")),
+        ADMITTED
+    );
+    assert_eq!(
+        verdict(&format!("{laws} choose_search (unit-l, MM)")),
+        NO_PROOF
+    );
 }
 
 /// `←` turns an entry round for the rewriting, and for nothing else.
@@ -247,7 +253,7 @@ fn it_counts_as_a_lemma_toward_the_depth() {
 fn a_count_that_is_spent_on_the_premises_is_told() {
     let three = "axiom v : ℕ → ℕ\naxiom Yes : ℕ → Type 0\naxiom yes : (n : ℕ) → Yes n\naxiom v-if : (n : ℕ) → Yes n → v n ≡ n\n\
                  axiom pr : ℕ → ℕ → ℕ\naxiom Pq : ℕ → Type 0\n\n\
-                 it : (a b c : ℕ) → Pq (pr a (pr b c)) → Pq (pr (v a) (pr (v b) (v c)))\nit a b c h = search (v-if, yes)";
+                 it : (a b c : ℕ) → Pq (pr a (pr b c)) → Pq (pr (v a) (pr (v b) (v c)))\nit a b c h = choose_search (v-if, yes)";
     assert_eq!(verdict(three), ADMITTED);
     // (too small a count is told as that; from some count on the proof is found)
     let mut found = false;
@@ -421,7 +427,7 @@ fn an_equation_that_fits_its_own_result_is_left_out() {
                 axiom again : (i d : ℕ) → get i d ≡ get i (get i d)\naxiom bk-is : (n : ℕ) → bk n ≡ n\n\n";
     for list in ["bk-is, again", "again, bk-is"] {
         let text = format!(
-            "{more}it : (i n : ℕ) → R (get i zero) n → R (get i zero) (bk n)\nit i n r = search ({list})"
+            "{more}it : (i n : ℕ) → R (get i zero) n → R (get i zero) (bk n)\nit i n r = choose_search ({list})"
         );
         let d = report(&text);
         assert_eq!(d.status, Status::Admitted, "{list}");
@@ -435,7 +441,7 @@ fn an_equation_that_fits_its_own_result_is_left_out() {
 fn rewritings_that_would_never_end_are_each_told_once() {
     let text = "grow : ℕ → ℕ\ngrow n = zero\n\ngrow-more : (n : ℕ) → grow n ≡ grow (suc n)\nunfolding grow\ngrow-more n = λ _. zero\n\n\
                 axiom Q : ℕ → Type 0\naxiom by-1 : (a : ℕ) → Le (ping a) zero → Q a\naxiom by-2 : (a : ℕ) → Le (grow a) zero → Q a\naxiom by-3 : (a : ℕ) → Le (ping (suc a)) zero → Q a\n\n\
-                it : (a : ℕ) → Q a\nit a = search (by-1, by-2, by-3, ping-pong, pong-ping, grow-more, le-refl)";
+                it : (a : ℕ) → Q a\nit a = choose_search (by-1, by-2, by-3, ping-pong, pong-ping, grow-more, le-refl)";
     let said = refusal(text);
     let from = said
         .find(". In the search that rewrites")
@@ -465,7 +471,7 @@ fn rewritings_that_would_never_end_are_each_told_once() {
 fn a_rewriting_that_would_never_end_is_noted_where_a_proof_is_found() {
     let text = "wz : ℕ → ℕ\nwz n = n\n\nwz-is : (n : ℕ) → wz n ≡ n\nunfolding wz\nwz-is n = λ _. n\n\n\
                 axiom Q : ℕ → Type 0\naxiom by-le : (a : ℕ) → Le (ping a) zero → Q a\naxiom by-wz : (a : ℕ) → Le (wz a) a → Q a\n\n\
-                it : (a : ℕ) → Q a\nit a = search (by-le, by-wz, le-refl, ping-pong, pong-ping, wz-is)";
+                it : (a : ℕ) → Q a\nit a = choose_search (by-le, by-wz, le-refl, ping-pong, pong-ping, wz-is)";
     let d = report(text);
     assert_eq!(d.status, Status::Admitted, "{:?}", d.errors);
     let src = format!("{PRE}\n{text}\n");
@@ -526,7 +532,7 @@ fn telling_the_places_of_a_refused_line_apart_ends_with_the_count_of_steps() {
         let text = format!(
             "{PRE}\ndata W : St → Type 0 where\n  w : (s : St) → W s\n\ndata T : Type 0 where\n  leaf : (s : St) → W s → T\n  sep : T → T → T\n\n\
              t : (s : St) (v : W (back s)) (P : T → Type 0) (X : Type 0) (x : X) (h : X → ⊥) → (let a0 : T = leaf (back s) v in {lets}P a{depth})\n\
-             t s v P X x h = search back-is\n"
+             t s v P X x h = choose_search back-is\n"
         );
         let without = text.clone();
         let c = antt_terms::with_large_stack(move |_| {
@@ -562,7 +568,7 @@ fn a_rewriting_has_a_bound_on_its_rounds() {
         verdict(&format!(
             "axiom L : Type 0\naxiom len : L → ℕ\naxiom put : L → ℕ → L\naxiom len-put : (l : L) (a : ℕ) → len (put l a) ≡ len l\n\
              axiom G : L → ℕ → Type 0\naxiom long : (l : L) (a : ℕ) → Le (len {chain}) (len l) → G l a\naxiom short : (l : L) (a : ℕ) → Le (len (put l a)) (len l) → G l a\n\n\
-             it : (l : L) (a : ℕ) → G l a\nit l a = search (len-put, long, short, le-refl)"
+             it : (l : L) (a : ℕ) → G l a\nit l a = choose_search (len-put, long, short, le-refl)"
         )),
         ADMITTED
     );
@@ -720,7 +726,7 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
         ),
         (
             "(← inj, ping-pong)",
-            "it : (Q : ℕ → Type 0) (a : ℕ) → Q (pong a) → Q (ping a)\nit Q a h = search S",
+            "it : (Q : ℕ → Type 0) (a : ℕ) → Q (pong a) → Q (ping a)\nit Q a h = choose_search S",
             Status::Admitted,
         ),
     ] {
@@ -833,7 +839,7 @@ fn a_goal_that_failed_under_one_hypothesis_is_searched_for_under_another() {
         verdict(
             "axiom Q : ℕ → Type 0\naxiom G : St → Type 0\n\
              axiom by-a : (s : St) → (ℕ → Q (back s).x) → G s\naxiom by-b : (s : St) → (Q s.x → Q (back s).x) → G s\n\n\
-             it : (s : St) → G s\nit s = search (back-is, by-a, by-b)"
+             it : (s : St) → G s\nit s = choose_search (back-is, by-a, by-b)"
         ),
         ADMITTED
     );
@@ -858,7 +864,7 @@ fn a_rewriting_that_was_cut_is_made_again_with_more_height() {
              axiom A : St → Type 0\naxiom B : St → Type 0\naxiom C : St → Type 0\naxiom never : St → Type 0\n\
              axiom a : (s : St) → B s → A s\naxiom b : (s : St) → C s → B s\naxiom c : (s : St) → Le (back2 s).x s.x → never s → C s\n\
              axiom flat : (s : St) → Le (back2 s).x s.x → A s\n\n\
-             it : (s : St) → A s\nit s = search (back2-is, ok1, ok2, a, b, c, flat, le-refl) depth 4"
+             it : (s : St) → A s\nit s = choose_search (back2-is, ok1, ok2, a, b, c, flat, le-refl) depth 4"
         ),
         ADMITTED
     );
@@ -890,27 +896,29 @@ fn a_goal_that_shares_its_parts_costs_its_graph() {
     );
     for (text, status) in [
         (
-            format!("{calls}\nit : (a : ℕ) → Pq (t20 a) → Pq (t20 (u a))\nit a h = search u-is"),
-            Status::Admitted,
-        ),
-        (
-            format!("{calls}\nit : (a : ℕ) → Pq (t20 (u a))\nit a = search u-is"),
-            Status::Rejected,
-        ),
-        (
             format!(
-                "{built}\nit : (a : ℕ) → Pq (t20 (lf a)) → Pq (t20 (lf (u a)))\nit a h = search u-is"
+                "{calls}\nit : (a : ℕ) → Pq (t20 a) → Pq (t20 (u a))\nit a h = choose_search u-is"
             ),
             Status::Admitted,
         ),
         (
-            format!("{built}\nit : (a : ℕ) → Pq (t20 (lf (u a)))\nit a = search u-is"),
+            format!("{calls}\nit : (a : ℕ) → Pq (t20 (u a))\nit a = choose_search u-is"),
+            Status::Rejected,
+        ),
+        (
+            format!(
+                "{built}\nit : (a : ℕ) → Pq (t20 (lf a)) → Pq (t20 (lf (u a)))\nit a h = choose_search u-is"
+            ),
+            Status::Admitted,
+        ),
+        (
+            format!("{built}\nit : (a : ℕ) → Pq (t20 (lf (u a)))\nit a = choose_search u-is"),
             Status::Rejected,
         ),
         // (where a note shows the proof)
         (
             format!(
-                "{calls}\nabbrev it : (a : ℕ) → Pq (t20 a) → Pq (t20 (u a))\nit a h = search u-is"
+                "{calls}\nabbrev it : (a : ℕ) → Pq (t20 a) → Pq (t20 (u a))\nit a h = choose_search u-is"
             ),
             Status::Admitted,
         ),
@@ -933,7 +941,7 @@ fn a_premise_at_a_shared_place_is_counted_once() {
     assert_eq!(
         verdict(&format!(
             "axiom v : ℕ → ℕ\naxiom Yes : ℕ → Type 0\naxiom yes : (n : ℕ) → Yes n\naxiom v-if : (n : ℕ) → Yes n → v n ≡ n\n\
-             axiom pr : ℕ → ℕ → ℕ\naxiom Pq : ℕ → Type 0\n{}\nit : (a : ℕ) → Pq (t10 a) → Pq (t10 (v a))\nit a h = search (v-if, yes) fits 20",
+             axiom pr : ℕ → ℕ → ℕ\naxiom Pq : ℕ → Type 0\n{}\nit : (a : ℕ) → Pq (t10 a) → Pq (t10 (v a))\nit a h = choose_search (v-if, yes) fits 20",
             towers("ℕ", "pr", 10)
         )),
         ADMITTED
@@ -1003,7 +1011,7 @@ it : (A B C : Type 0) → A ≡ B → ";
         ("Map C → Map A", "e", Status::Rejected),
     ] {
         let d = report(&format!(
-            "{map}{goal}\nit A B C e h = search only ({list}, h)"
+            "{map}{goal}\nit A B C e h = choose_search only ({list}, h)"
         ));
         assert_eq!(d.status, status, "{goal}: {:?}", d.errors);
     }

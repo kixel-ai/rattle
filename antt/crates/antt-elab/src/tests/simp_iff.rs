@@ -1492,7 +1492,7 @@ mod _ (P A B C : Type 0) (e : P ↔ A × B) (f : ℕ → ℕ) (a : ℕ) where
   in-a-pair = simp (itself, curry)
 
   by-search : A × (B × C → P) ↔ A × (B → C → P)
-  by-search = simp (itself, curry) search
+  by-search = simp (itself, curry) choose_search
 
   bare : Some ((x : ℕ) × f x ≡ f a)
   bare = simp (hit, curry) tt
@@ -1956,13 +1956,13 @@ data Even : ℕ → Type 0 where
 
 mod _ (R S : Type 0) (T : Type 1) (r : R) (t : T) (f g : ℕ → ℕ) (step : (n : ℕ) → S ⊎ Even n → f n ≡ g n) where
   left : R ⊎ S
-  left = search inl
+  left = choose_search inl
 
   at-another-level : S ⊎ T
-  at-another-level = search inr
+  at-another-level = choose_search inr
 
   at-two-instances : (S ⊎ R) ⊎ T
-  at-two-instances = search (inl, inr)
+  at-two-instances = choose_search (inl, inr)
 
   no-field : All Even []
   no-field = search all-nil
@@ -1978,10 +1978,10 @@ mod _ (X : Type 0) where
     box : X → Box
 
   in-its-block : X → Box
-  in-its-block x = search box
+  in-its-block x = choose_search box
 
 outside-its-block : ℕ → Box ℕ
-outside-its-block n = search box
+outside-its-block n = choose_search box
 
 data Red : Type 0 where
   mk : ℕ → Red
@@ -1990,21 +1990,21 @@ data Blue : Type 0 where
   mk : ℕ → Blue
 
 a-shared-name : ℕ → Red × Blue
-a-shared-name n = (search mk, search mk)
+a-shared-name n = (choose_search mk, choose_search mk)
 
 data One : Type 0 where
   mk : One
 
 -- one of those that share the name takes no argument
 a-shared-name-with-no-argument : One
-a-shared-name-with-no-argument = search mk
+a-shared-name-with-no-argument = choose_search mk
 
 -- it is a given too: it fills an argument of exactly its type
 a-given : (f : ℕ → ℕ) (k : ((n : ℕ) → Even n → Even (suc (suc n))) → ℕ) (e : (h : (n : ℕ) → Even n → Even (suc (suc n))) → f zero ≡ k h) → f zero ≡ k even-step
 a-given f k e = simp (e, even-step) refl
 
 abbrev found-whole : ℕ → ℕ
-found-whole = search suc
+found-whole = choose_search suc
 
 it-is-suc : found-whole zero ≡ suc zero
 it-is-suc = refl
@@ -2046,16 +2046,16 @@ sq x y = λ i. glue x y i
 
 mod _ (A : Type 0) (B : Type 1) (a b : Q A) (c d : Q B) (f g : ℕ → ℕ) where
   its-own : a ≡ b
-  its-own = search glue
+  its-own = choose_search glue
 
   at-another-level : c ≡ d
-  at-another-level = search glue
+  at-another-level = choose_search glue
 
   of-the-prelude : (x y : ∥ A ∥₁) → x ≡ y
-  of-the-prelude x y = search squash₁
+  of-the-prelude x y = choose_search squash₁
 
   with-no-argument : base ≡ base
-  with-no-argument = search loop
+  with-no-argument = choose_search loop
 
   a-premise : (step : a ≡ b → f zero ≡ g zero) → f zero ≡ g zero
   a-premise step = search glue
@@ -2066,10 +2066,10 @@ mod _ (X : Type 0) where
     same : (x y : Glued) → x ≡ y
 
   in-its-block : (x y : Glued) → x ≡ y
-  in-its-block x y = search same
+  in-its-block x y = choose_search same
 
 outside-its-block : (x y : Glued ℕ) → x ≡ y
-outside-its-block x y = search same
+outside-its-block x y = choose_search same
 
 data Halves : Type 0 where
   half : ℕ → Halves
@@ -2469,7 +2469,7 @@ same : (n : ℕ) → Same zero n
 same n = tz
 
 abbrev computes : (n : ℕ) → ℕ → Same zero n
-computes n k = let n : ℕ = k in search same
+computes n k = let n : ℕ = k in choose_search same
 
 between : (n : ℕ) → (Same n n → T zero) → T n → T (suc n)
 between n f t = ts n t
@@ -2906,13 +2906,13 @@ fn a_proof_with_a_private_field_is_not_offered() {
     let src = "from lib.Other use R, At, On\n
 mod _ (A : Type 0) (P : A → Type 0) (S : R A → Type 0) (p : (a : A) → P a) (s : (r : R A) → S r) (f : A → R A) (a : A) where
   abbrev projected : At A P (f a)
-  projected = search
+  projected = choose_search
 
   abbrev built : On A S a
-  built = search
+  built = choose_search
 
   abbrev public : P (f a).seen
-  public = search
+  public = choose_search
 ";
     let offered = antt_terms::with_large_stack(move |stack| {
         use crate::session::{CheckOptions, MemoryModules, check_with};
@@ -3089,7 +3089,7 @@ in-simp : (n : ℕ) (h : H → ℕ) → h (a0 n) ≡ h (b0 n)
 in-simp n h = simp (ab n) refl
 
 in-search : (n : ℕ) (P : H → Type 0) (f : a0 n ≡ b0 n → P (a0 n)) → P (a0 n)
-in-search n P f = search (ab n)
+in-search n P f = choose_search (ab n)
 
 same : {A : Type 0} → A → A
 same x = x
@@ -3163,7 +3163,7 @@ between-two-sides : sp ≡ sq
 between-two-sides = λ i j. ss i j
 
 as-the-refusal-advises : sp ≡ sq
-as-the-refusal-advises = search between-two-sides
+as-the-refusal-advises = choose_search between-two-sides
 
 as-it-advises-in-rw : (P : sa ≡ sb → Type 0) → P sq → P sp
 as-it-advises-in-rw P t = rw between-two-sides t

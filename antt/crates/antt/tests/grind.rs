@@ -397,10 +397,10 @@ over-over f g [] = refl
 over-over f g (a ∷ l) = ap (◌∷◌ (f (g a))) (over-over f g l)
 
 named : (c : Two) (l : List ℕ) (g : ℕ → ℕ) (a b : ℕ) (P : List ℕ → Type 0) (e : a ≡ b) → P (over (λ x. choose c (g x) b) (b ∷ l)) → P (over (λ z. choose c z a) (over g (a ∷ l)))
-named c l g a b P e h = grind over-over
+named c l g a b P e h = choose_grind over-over
 
 bound : (c : Two) (l : List ℕ) (g : ℕ → ℕ) (a b : ℕ) (P : List ℕ → Type 0) (e : a ≡ b) → P (over (λ x. choose c (g x) b) (b ∷ l)) → P (over (λ z. choose c z a) (over g (a ∷ l)))
-bound = grind over-over
+bound = choose_grind over-over
 ",
     );
     for name in ["named", "bound"] {
@@ -555,13 +555,13 @@ Every P (x ∷ l) = P x × Every P l
 axiom every-++ {α π} : {X : Type α} (P : X → Type π) (l m : List X) → Every P l → Every P m → Every P (l ++ m)
 
 by_a_family : (P : ℕ → Type 1) (l m : List ℕ) → Every P l → Every P m → Every P (l ++ (m ++ l))
-by_a_family P l m p q = grind (arith, every-++)
+by_a_family P l m p q = choose_grind (arith, every-++)
 
 by_a_lambda {κ} : (R : ℕ → ℕ → Type κ) (l m : List ℕ) → Every (λ x. R x 3) l → Every (λ x. R x 3) m → Every (λ x. R x 3) (l ++ m)
-by_a_lambda R l m p q = grind (arith, every-++)
+by_a_lambda R l m p q = choose_grind (arith, every-++)
 
 by_a_name : (P : ℕ → Type 1) (s t : List (List ℕ)) → Every (Every P) s → Every (Every P) t → Every (Every P) (s ++ t)
-by_a_name P s t p q = grind (arith, every-++)
+by_a_name P s t p q = choose_grind (arith, every-++)
 
 axiom count {α π} : {X : Type α} → (X → Type π) → List X → ℕ
 
@@ -596,7 +596,7 @@ axiom Good {p s} : {A : Type 0} → Steps {p, s} A → A → Type 0
 axiom next {p s} : {A : Type 0} (g : Steps {p, s} A) (a b : A) → g.step a b → Good g a → Good g b
 
 by_fields {κ} : {A : Type 0} (g : Steps {κ, 1} A) (a b : A) → g.step a b → Good g a → Good g b
-by_fields g a b s h = grind (arith, next)
+by_fields g a b s h = choose_grind (arith, next)
 
 axiom cost {p s} : {A : Type 0} → Steps {p, s} A → ℕ
 
@@ -610,17 +610,17 @@ axiom Held {ℓ} : Type ℓ → Type 0
 axiom held {ℓ} : (M : Type (ℓ + 1)) → Held M
 
 one_below {κ} : Held (F {κ})
-one_below = grind (arith, held)
+one_below = choose_grind (arith, held)
 
 too_low : Held ℕ
-too_low = grind (arith, held)
+too_low = choose_grind (arith, held)
 
 axiom at {ℓ} : {A : Type ℓ} → List A → ℕ → A
 
 axiom at-++ {ℓ} : {A : Type ℓ} (l m : List A) (n i : ℕ) → size l ≡ n → n ≤ i → at (l ++ m) i ≡ at m (i - n)
 
 by_an_equation : (A : Type 1) (l m : List A) (i : ℕ) → size l ≤ i → at (l ++ m) i ≡ at m (i - size l)
-by_an_equation A l m i h = grind (arith, at-++)
+by_an_equation A l m i h = choose_grind (arith, at-++)
 
 record Sized {ℓ} (A : Type ℓ) : Type ℓ where
   unit : A
@@ -699,7 +699,7 @@ axiom ok-emp {ℓ} : Ok {ℓ} emp
 axiom ok-and {ℓ} : (P Q : F {ℓ}) → Ok P → Ok Q → Ok (and P Q)
 
 no_variable {κ} : Ok {κ} (and emp emp)
-no_variable = grind (arith, ok-emp, ok-and)
+no_variable = choose_grind (arith, ok-emp, ok-and)
 
 axiom cap {ℓ} : ℕ
 
@@ -735,7 +735,7 @@ axiom R {ℓ} : ℕ → ℕ → Type ℓ
 axiom trans {ℓ} : (a b c : ℕ) → R {ℓ} a b → R {ℓ} b c → R {ℓ} a c
 
 one_level {κ} : (a b c d e f g h i : ℕ) → R {κ} a b → R {0} a b → R {0} b c → R {0} c d → R {0} d e → R {0} e f → R {0} f g → R {0} g h → R {0} h i → R {0} a i
-one_level a b c d e f g h i p q r s t u v w x = grind (arith, trans)
+one_level a b c d e f g h i p q r s t u v w x = choose_grind (arith, trans)
 
 data G {ℓ} : Type (ℓ + 1) where
   yes : G
@@ -846,7 +846,7 @@ fn a_law_that_regroups_is_followed_along_a_chain() {
         "regroup",
         &format!(
             "axiom op : ℕ → ℕ → ℕ\n\naxiom assoc : (a b c : ℕ) → op (op a b) c ≡ op a (op b c)\n
-t : ({} {} o40 : ℕ) {} → o40 ≡ op o0 ({whole})\nt = grind assoc\n",
+t : ({} {} o40 : ℕ) {} → o40 ≡ op o0 ({whole})\nt = choose_grind assoc\n",
             each(&|k| format!("c{k}")),
             each(&|k| format!("o{k}")),
             each(&|k| format!("→ o{} ≡ op o{k} c{k}", k + 1)),
@@ -884,7 +884,7 @@ mod _ {κ} {M : Type κ} (P R : As {κ, κ} M) (Q S T : As {κ, κ + 1} M) where
   by_grind = grind (arith, weight-le)
 
   by_search : Ent P Q → Ent Q R → Ent P R
-  by_search p q = search via
+  by_search p q = choose_search via
 
   by_grw : Ent Q S → Ent S T → Ent Q T
   by_grw p q = grw (p, via) q
@@ -905,7 +905,7 @@ stays_at_0 P = grind (arith, named-alone)
 axiom two {ℓ m h} : {M : Type ℓ} {N : Type m} (P : As {ℓ, ℓ ⊔ h} M) (Q : As {m, m ⊔ h} N) → Ent P P → Ent Q Q
 
 in_two_joins {κ} : {M : Type κ} {N : Type 0} (P : As {κ, κ} M) (Q : As {0, 0} N) → Ent P P → Ent Q Q
-in_two_joins P Q p = grind (arith, two)
+in_two_joins P Q p = choose_grind (arith, two)
 
 axiom both {ℓ m h} : {M : Type ℓ} {N : Type m} (P : As {ℓ, ℓ ⊔ h} M) (Q : As {m, m ⊔ h} N) → weight {ℓ, ℓ ⊔ h} P + weight {m, m ⊔ h} Q ≡ 0
 
@@ -933,10 +933,10 @@ axiom At {b} : Type 0
 axiom over {a b} : (A : Type a) (g : ℕ → ℕ) → At {b} → Over {a, a ⊔ b} A (λ y. g y + 1)
 
 under_binders {κ} : (A : Type κ) (g : ℕ → ℕ) → At {κ} → Over {κ, κ} A (λ y. g y + 1)
-under_binders A g r = search over
+under_binders A g r = choose_search over
 
 too_low : (M : Type 1) (P : As {1, 0} M) → F P ≡ P
-too_low M P = search F-id
+too_low M P = choose_search F-id
 ",
     );
     for name in
@@ -1089,7 +1089,7 @@ fn a_private_proof_is_not_joined() {
 fn no_record_with_a_private_field_is_made_for_a_lemmas_variable() {
     let shut = "from Prim.Native.Nat use ℕ\n\npub record Box : Type 0 where\n  n : ℕ\n\nabbrev pub peek : Box → ℕ\npeek b = b.n\n";
     let text = format!(
-        "mod Shut\nfrom scratch.Shut use Box, peek\n{HEAD}t : (P : ℕ → Type 0) → ((b : Box) → P (peek b)) → (a : ℕ) → P a\nt P h a = grind\n"
+        "mod Shut\nfrom scratch.Shut use Box, peek\n{HEAD}t : (P : ℕ → Type 0) → ((b : Box) → P (peek b)) → (a : ℕ) → P a\nt P h a = choose_grind\n"
     );
     let out = run("shut-box", &[("Lib.antt", &text), ("Shut.antt", shut)]);
     let doc: serde_json::Value = serde_json::from_slice(&out.stdout).expect("stdout is JSON");
@@ -1114,13 +1114,13 @@ l n = q (c n) n
 axiom u : (n : ℕ) → Type 0 → sealed n ≡ 0
 
 a_datum : (a : ℕ) → Q (c a)
-a_datum a = grind (l _)
+a_datum a = choose_grind (l _)
 
 a_type : (A : Type 0) (a : ℕ) → sealed a ≡ 0
 a_type A a = grind (u a _)
 
 bare : (a : ℕ) → Q (c a)
-bare a = grind_qf l
+bare a = choose_grind_qf l
 ",
     );
     for (name, code) in [
@@ -1147,7 +1147,7 @@ unfolding Q
 after n ⦃c⦄ = c.v
 
 abbrev at_hand : C → Q 3
-at_hand h = grind_qf (after 3)
+at_hand h = choose_grind_qf (after 3)
 
 takes_it : (h : C) → at_hand h ≡ after 3 ⦃c = h⦄
 unfolding Q
@@ -1161,14 +1161,14 @@ unfolding Q
 at_it ⦃c⦄ = c.v + 10
 
 made_up : Q 5
-made_up = grind at_it
+made_up = choose_grind at_it
 
 abbrev l : (n : ℕ) ⦃c : C⦄ → n ≤ c.v → Q n
 unfolding Q
 l n ⦃c⦄ _ = c.v
 
 beside_a_binder : C → Q 1
-beside_a_binder = grind (l 1)
+beside_a_binder = choose_grind (l 1)
 ",
     );
     for (name, status) in [
@@ -1186,21 +1186,21 @@ fn a_truncation_gives_one_value_wherever_the_call_stands() {
     let text = "axiom wit : (n : ℕ) → Ex (λ k. n ≡ k + 1) → (k : ℕ) × k < n
 
 abbrev alone : (n : ℕ) → Ex (λ k. n ≡ k + 1) → (k : ℕ) × k < n
-alone n h = grind
+alone n h = choose_grind
 
 abbrev read : (n : ℕ) → Ex (λ k. n ≡ k + 1) → (k : ℕ) × k < n
-read n h = first_of (grind, search wit)
+read n h = first_of (choose_grind, search wit)
 
 kept : (n : ℕ) (h : Ex (λ k. n ≡ k + 1)) → read n h ≡ alone n h
 kept n h = refl
 
 field : (n : ℕ) (h : Ex (λ k. n ≡ k + 1)) → (p : (k : ℕ) × k < n) × (p ≡ alone n h)
-field n h = (first_of (grind, search wit), refl)
+field n h = (first_of (choose_grind, search wit), refl)
 
 axiom again : (n : ℕ) → ((k : ℕ) × k < n) → (k : ℕ) × k < n
 
 listed : (n : ℕ) (h : Ex (λ k. n ≡ k + 1)) → (p : (k : ℕ) × k < n) × (p ≡ again n (alone n h))
-listed n h = (first_of (search (again n grind), search wit), refl)
+listed n h = (first_of (choose_search (again n choose_grind), search wit), refl)
 
 shut : Type 0
 shut = ℕ
@@ -1210,10 +1210,10 @@ unfolding shut
 made = 0
 
 in_a_case : (A : Type 0) → IsProp A ⊎ A → ∥ A ∥₁ → (shut → A) → A
-in_a_case A d h c = first_of (grind, search only (c, made))
+in_a_case A d h c = first_of (choose_grind, search only (c, made))
 
 by_itself : (A : Type 0) → IsProp A ⊎ A → ∥ A ∥₁ → (shut → A) → A
-by_itself A d h c = grind
+by_itself A d h c = choose_grind
 
 later : in_a_case ≡ by_itself
 unfolding in_a_case by_itself
@@ -1234,10 +1234,10 @@ mod _ (s : ∥ Bool ∥₁ → ∥ Bool ∥₁) (c d : ∥ Bool ∥₁) (e : c �
   waited = refl
 
 no_value : (P : Type 0) → IsProp P → ∥ P ∥₁ → P
-no_value P c h = first_of (omega, grind)
+no_value P c h = first_of (omega, choose_grind)
 
 no_path : (a b : ∥ Bool ∥₁) → a ≡ b
-no_path a b = first_of (omega, grind)
+no_path a b = first_of (omega, choose_grind)
 ";
     let said = report("truncated-read", &format!("{TRUNCATED}{text}"));
     for name in [
@@ -1414,7 +1414,7 @@ applied_equated : (a : ℕ) → w a ≤ 4
 applied_equated a = grind (arith, equated a)
 
 applied_search : (a : ℕ) → (w a ≤ 4) ⊎ (a ≡ 1)
-applied_search a = search (arith, last a)
+applied_search a = choose_search (arith, last a)
 
 applied_alone : (a : ℕ) → ((s : Shut) → extent s a ≤ 2) → w a ≤ 3
 applied_alone a h = grind (arith, last_of a)
@@ -1567,7 +1567,7 @@ fn more_steps_lose_no_key_over_code() {
         format!(
             "{name} : (a : ℕ) (b : Bool) (hi : (ℕ → ℕ) → ℕ → ℕ) (g : Bool → ℕ → ℕ) → ((u k : ℕ) → hi (λ x. x + u) k ≤ g b u) \
              → g true (a + 1) ≤ 3 → g false (a + 1) ≤ 3 → (hi (λ x. x + (a + 1)) 0 ≤ 3) ⊎ ⊥\n\
-             {name} a b hi g h p q = grind arith{steps}\n\n"
+             {name} a b hi g h p q = choose_grind arith{steps}\n\n"
         )
     };
     let tried = goal("tried", " steps 5000000, cc)").replace("= grind", "= first_of (grind");
@@ -1640,10 +1640,10 @@ plain a k h = grind (arith, long) steps 160000
 axiom P : ℕ → Type 0
 
 abbrev read_power : (a k : ℕ) → a < 2 ^ k → (f : ℕ → ℕ) → ((m : ℕ) → f m ≤ f (suc m)) → f 0 ≡ 1 → (b : ℕ) → (n : ℕ) × (sealed b ≤ f n) × P n
-read_power = grind arith steps 1600000
+read_power = choose_grind arith steps 1600000
 
 abbrev read_plain : (a k : ℕ) → a < 2 * k → (f : ℕ → ℕ) → ((m : ℕ) → f m ≤ f (suc m)) → f 0 ≡ 1 → (b : ℕ) → (n : ℕ) × (sealed b ≤ f n) × P n
-read_plain = grind arith steps 1600000
+read_plain = choose_grind arith steps 1600000
 
 abbrev slow : ℕ → ℕ → ℕ
 slow zero m = m
@@ -1840,7 +1840,7 @@ Each p [] = Unit {{0}}
 Each p (a ∷ l) = p a × Each p l
 
 t : (a : ℕ) (m : List ℕ) → Each (λ x. x + a ≤ 9) m → Each (λ x. a + x ≤ 9) m ⊎ (a ≤ 3)
-t a m h = grind_qf arith
+t a m h = choose_grind_qf arith
 
 abbrev Rises : (ℕ → ℕ → Bool) → List ℕ → Type 0
 Rises _ [] = ℕ
@@ -1852,7 +1852,7 @@ Bit x = (x ≡ 0) ⊎ (x ≡ 1)
 
 counts : (a b c d e : ℕ) (l : List ℕ) → Bit a → Bit b → Bit c → Bit d → Bit e → Rises (λ x y. not (leb y x)) l
   → Rises (λ x y. leb (x + 1) y) l × (a ≤ 1) × (b ≤ 1) × (c ≤ 1) × (d ≤ 1) × (e ≤ 1)
-counts = grind arith
+counts = choose_grind arith
 
 same : ℕ → ℕ
 same n = n
@@ -1862,7 +1862,7 @@ unfolding same
 same-is n = refl
 
 listed : ({} : ℕ) (l : List ℕ) → Rises (λ x y. not (leb y x)) l → ({} ≡ {}) × Rises (λ x y. leb (x + 1) y) l
-listed = grind (arith, same-is)
+listed = choose_grind (arith, same-is)
 ",
         sum("").replace(" +", ""),
         sum("same "),
@@ -1898,11 +1898,11 @@ OnALine P h u n = P n
 
 matched : (P : ℕ → Type 0) (a : ℕ) (p : (n : ℕ) → n ≡ n) (l : (n : ℕ) → n ≤ n → OnALine P (λ i. p n i) ([ ]) n)
   → OnALine P (λ i. p a i) ([ ]) a
-matched P a p l = grind (arith, l)
+matched P a p l = choose_grind (arith, l)
 
 sized : (k : 𝕀) (X A C D G B0 B1 B2 : Type 0) (R S : X → Type 0) (w : (x : X) → R x → S x) (h3 : A → B0 → D)
   (h2 : (B0 → B1 → B2 → D) → C) (h1 : (([ k = 0 ] → X → X → X → X → X → X) → A → C) → G) → G
-sized k X A C D G B0 B1 B2 R S w h3 h2 h1 = grind_qf arith
+sized k X A C D G B0 B1 B2 R S w h3 h2 h1 = choose_grind_qf arith
 ",
     );
     for name in ["levels", "dimension", "sized", "matched"] {
@@ -1930,7 +1930,7 @@ Larger true = Unit {2}
 Larger false = Unit {2}
 
 t : (way : Bool) → Large way → (g : ℕ → Bool) (x : ℕ) → g x ≡ true → ((k : ℕ) → Holds (g k) → k < 7) → x < 7
-t = grind arith
+t = choose_grind arith
 
 u : (way : Bool) → Larger way → (g : ℕ → Bool) (x : ℕ) → g x ≡ true → ((k : ℕ) → Holds (g k) → k < 7) → x < 7
 u = grind arith
@@ -2004,7 +2004,7 @@ lift : (f : W → W) → Good f → ∥ Good f ∥₁
 lift f g = ∣ g ∣₁
 
 t : (x y a b : ℕ) → a < 18446744073709551616 → b < 18446744073709551616 → 1 ≤ 2 ^ (a * b) → ∥ Good (λ w. p x (p y w)) ∥₁
-t x y a b h k u = search (arith, base, step, lift)
+t x y a b h k u = choose_search (arith, base, step, lift)
 
 abbrev iter : (ℕ → ℕ) → ℕ → ℕ
 iter f zero = f 1
@@ -2015,10 +2015,10 @@ ackl [] = suc
 ackl (_ ∷ l) = iter (ackl l)
 
 u : (x y a b : ℕ) (l : List ℕ) → a < 6 → b < 6 → len l ≡ a → 1 ≤ ackl l 0 + a * b → ∥ Good (λ w. p x (p y w)) ∥₁
-u x y a b l h k e q = first_of (grind arith, grind arith, grind arith, search (arith, base, step, lift))
+u x y a b l h k e q = first_of (choose_grind arith, choose_grind arith, choose_grind arith, choose_search (arith, base, step, lift))
 
 v : (x y a b : ℕ) → a < 6 → b < 6 → 1 ≤ a * b + 1 → ∥ Good (λ w. p x (p y w)) ∥₁
-v x y a b h k q = search (arith, base, step, lift) steps 4700
+v x y a b h k q = choose_search (arith, base, step, lift) steps 4700
 ";
     let said = report("other-values", text);
     for name in ["t", "u", "v"] {
@@ -2072,7 +2072,8 @@ fn a_refusal_names_the_count_that_cut_the_search() {
     let facts: String = (0..12)
         .map(|i| format!("F (λ x. x + {i}) ≤ 3 → "))
         .collect();
-    let text = format!("t : (F : (ℕ → ℕ) → ℕ) → {facts}F (λ x. x + 20) ≤ 3\nt = grind arith\n");
+    let text =
+        format!("t : (F : (ℕ → ℕ) → ℕ) → {facts}F (λ x. x + 20) ≤ 3\nt = choose_grind arith\n");
     let words = &report("count-named", &text)["t"].2;
     assert!(words.contains("limit of comparisons"), "{words}");
 }
@@ -2097,7 +2098,7 @@ arguments : (f : ℕ → ℕ) → ({}f 0 ≤ 1) → f 0 ≤ 1
 arguments = grind arith
 
 deep : (b : Bool) → {}not (not b) ≡ b
-deep = grind arith steps 1000000
+deep = choose_grind arith steps 1000000
 
 cases : ({} : ℕ) → {}0 ≤ {}0
 cases = grind arith steps 400000
@@ -2216,7 +2217,7 @@ recursion zero = 0
 recursion (suc n) = keep (recursion n) 1 (grind arith)
 
 no-values : (X : Type 0) → X
-no-values = grind arith
+no-values = choose_grind arith
 
 data Ev : ℕ → Type 0 where
   start : Ev 0
@@ -2226,7 +2227,7 @@ none-to-check : Ev 4
 none-to-check = grind arith
 
 value : (o : Option ℕ) (a : ℕ) → o ≡ some a → (u : ℕ) × (o ≡ some u) × (u ≤ 3)
-value = grind arith
+value = choose_grind arith
 
 value-written : (n : ℕ) → (m : ℕ) × (n < m) × (m < n + 40)
 value-written n = (n + 1, grind arith, grind arith)
@@ -2333,7 +2334,7 @@ ceiling : (c : Given) → Goal c
 ceiling c = omega steps 5
 
 total : (a b : ℕ) → (a ≤ b) ⊎ (b ≤ a)
-total a b = grind arith
+total a b = choose_grind arith
 
 a-lemma : (a b : ℕ) → ((n : ℕ) → n ≤ a → n ≤ b) → a + b ≤ b
 a-lemma a b h = omega (total (twice a) b)
@@ -2606,7 +2607,7 @@ t5 : (n : ℕ) → ◌≡◌ {A = V 0} v1 v2 → n ≤ n + 1
 t5 n h = grind arith
 
 t6 : (n : ℕ) → sealed n ≤ 3 → (m : Bool) × K n m
-t6 n h = grind (arith, some-bool)
+t6 n h = choose_grind (arith, some-bool)
 
 -- an equation that holds its own side
 t7 : (a : ℕ) (xs ys : List ℕ) → xs ≡ a ∷ xs → ys ≡ a ∷ ys → xs ≡ ys
@@ -2805,31 +2806,31 @@ i1 : (f : ℕ → ℕ) (x y : ℕ) → x ≡ y → ((n : ℕ) → f n ≤ y) →
 i1 f x y e h = grind_qf arith
 
 i2 : (x y : ℕ) → x ≡ y → ((n : ℕ) × (n ≤ y)) → (n : ℕ) × (n ≤ x)
-i2 x y e h = grind_qf arith
+i2 x y e h = choose_grind_qf arith
 
 i3 : (f : ℕ → ℕ) (Q : Type 0) → (((n : ℕ) → f n ≤ 3) → Q) → ((n : ℕ) → f n ≤ 3) → Q
-i3 f Q h p = grind_qf arith
+i3 f Q h p = choose_grind_qf arith
 
 i4 : (f : ℕ → ℕ) (P : Type 0) → (P → (n : ℕ) → f n ≤ 3) → P → (n : ℕ) → f n ≤ 3
 i4 f P h p = grind_qf arith
 
 i5 : (P Q R : ℕ → Type 0) (x y : ℕ) → x ≡ y → ((P x → Q x) → R x) → (P y → Q y) → R y
-i5 P Q R x y e h p = grind_qf arith
+i5 P Q R x y e h p = choose_grind_qf arith
 
 i6 : (P : Type 0) → (P → Wr) → P → Wr
-i6 P h p = grind_qf arith
+i6 P h p = choose_grind_qf arith
 
 i7 : (g : (ℕ → ℕ) → ℕ) (y : ℕ) → 0 ≡ y → g (λ a. g (λ b. g (λ c. pick (evenb y) (a + b + c) 1))) ≡ g (λ a. g (λ b. g (λ c. c + b + a)))
 i7 g y e = grind_qf arith
 
 i8 : (f : ℕ → ℕ) (x y : ℕ) (G : Type 0) → x ≤ y → y ≤ x → ((m : ℕ) → f m ≤ x) → (((m : ℕ) → f m ≤ y) → G) → G
-i8 f x y G p q h g = grind_qf arith
+i8 f x y G p q h g = choose_grind_qf arith
 
 i9 : (P Q R G : Type 0) → (P → Q → R) → ((Q → R) → G) → P → G
-i9 P Q R G a b c = grind_qf arith
+i9 P Q R G a b c = choose_grind_qf arith
 
 i10 : (y : ℕ) (G P : Type 0) → 0 ≡ y → (P → (m : ℕ) × (m ≤ 0)) → P → (((m : ℕ) × (m ≤ y)) → G) → G
-i10 y G P e h p g = grind_qf arith
+i10 y G P e h p g = choose_grind_qf arith
 
 i11 : (x y : ℕ) → suc x ≤ y → y ≤ suc x → evenb (suc x) ≡ evenb y
 i11 x y p q = grind_qf arith
@@ -2845,25 +2846,25 @@ abbrev First : Type 0 → (B : Type 0) → B → Type 0
 First A B b = A
 
 away : (P Q : Type 0) → ((p : P) → First Q P p) → P → Q
-away P Q h p = grind_qf arith
+away P Q h p = choose_grind_qf arith
 
 eta : (f : Below → ℕ) (a : Below) → f a ≤ 3 → f (record { n = a.n; bound = a.bound; holds = a.holds }) ≤ 3
 eta f a h = grind_qf arith
 
 cyclic : (x : ℕ) (b : Bool) (G : Type 0) → x ≡ suc (dbl x) → (b ≡ true → G) → (b ≡ false → G) → G
-cyclic x b G e p q = grind_qf arith
+cyclic x b G e p q = choose_grind_qf arith
 
 twice : (k : ℕ) → dbl (dbl (k + 3)) ≡ dbl (dbl k) + 12
 twice k = grind_qf arith
 
 after : (f g : ℕ → ℕ) (G : Type 0) → (((n : ℕ) → g n ≤ 2) → (n : ℕ) → f n ≤ 1) → (((n : ℕ) → f n ≤ 2) → G) → ((n : ℕ) → g n ≤ 1) → G
-after f g G p q r = grind_qf arith
+after f g G p q r = choose_grind_qf arith
 
 idle : (f : ℕ → ℕ) (b : Bool) → ((a c : ℕ) → f a ≡ f c → a ≡ c) → (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 : ℕ) → pick b x0 x1 ≤ x0 + x1 + x9
 idle f b h = grind_qf arith
 
 turned : (R : ℕ → ℕ → Type 0) → ((a b : ℕ) → R a b) → (y x : ℕ) → R x y
-turned R h = grind_qf arith
+turned R h = choose_grind_qf arith
 
 ring : (l : List ℕ) → l ≡ 1 ∷ l → get l 40 ≡ 1
 ring l e = grind_qf arith
@@ -2879,31 +2880,31 @@ tower : (h : ℕ → ℕ) → Tower h 30 → (b : Bool) → pick b (h 0) 1 ≤ 1
 tower h t b = grind_qf arith steps 100000
 
 wide : (h : ℕ → ℕ) (G : Type 0) → Tower h 30 → G
-wide h G t = grind_qf arith steps 100000
+wide h G t = choose_grind_qf arith steps 100000
 
 half : (f g : ℕ → ℕ) (G : Type 0) → ((n : ℕ) → f n ≤ 1) → ((f 0 ≤ 1 → (n : ℕ) → f n ≤ 2) → ((n : ℕ) → g n ≤ 2) → G) → G
-half f g G p q = grind_qf arith
+half f g G p q = choose_grind_qf arith
 
 settled : (x y : ℕ) (G H : Type 0) → x ≤ y → ((x ≤ y → H → H) → G) → G
-settled x y G H = grind_qf arith steps 20000
+settled x y G H = choose_grind_qf arith steps 20000
 
 itself : (l : List ℕ) (x : ℕ) (G : Type 0) → ((l ≡ x ∷ l → l ≡ x ∷ l) → G) → G
-itself l x G = grind_qf arith steps 20000
+itself l x G = choose_grind_qf arith steps 20000
 
 chase : (l m : List ℕ) → l ≡ 1 ∷ l → (m ≡ l) ⊎ (m ≡ l → ⊥)
-chase l m = grind_qf arith
+chase l m = choose_grind_qf arith
 
 second : (b : Bool) (G H : Type 0) → (G → H) ⊎ (b ≡ true → b ≡ true)
-second = grind_qf arith
+second = choose_grind_qf arith
 
 trivial : (x y : ℕ) → (x ≤ y → Unit {0}) ⊎ ⊥
-trivial = grind_qf arith
+trivial = choose_grind_qf arith
 
 valued : (Q G : Type 0) → ℕ ⊎ Q → (ℕ → G) → (Q → G) → Pt → G × (Pt ⊎ Q)
-valued Q G = grind_qf arith
+valued Q G = choose_grind_qf arith
 
 inside : (A B C D G : Type 0) → (((A → B) → C) → G) → ((D → D → D → D) → C) → G
-inside A B C D G = grind_qf arith
+inside A B C D G = choose_grind_qf arith
 
 product : (a b c d e f g h i : ℕ) → (a + b + c + d + e + f + g + h + i) * (a + b + c + d + e + f + g + h + 1) ≡ (h + g + f + e + d + c + b + a + 1) * (i + h + g + f + e + d + c + b + a)
 product a b c d e f g h i = grind_qf arith
@@ -3013,7 +3014,7 @@ facts : (f : ℕ → ℕ) (x y : ℕ) → x ≡ y → f y ≤ 3 → f x ≤ 4
 facts f x y e h = {! grind !}
 
 value : (n : ℕ) → (m : ℕ) × (n < m)
-value n = {! grind arith !}
+value n = {! choose_grind arith !}
 
 hidden : (f : ℕ → ℕ) (grind_qf y : ℕ) → grind_qf ≡ y → f y ≤ 3 → f grind_qf ≤ 4
 hidden f grind_qf y e h = {! grind arith !}
@@ -3269,11 +3270,11 @@ scaled i n k p q = omega (arith, native.Nat.mul-le-mul_right k (native.Nat.le_of
 
 -- a lemma's type variables, inside a pair's type that is written elsewhere
 g1 : (F : Type 0) (g : Gh (Ref F × (ℕ × Bool)) F) (f : F) → Always g f → g.requires (record { now = f }, (1, true))
-g1 F g f h = grind (arith, asks)
+g1 F g f h = choose_grind (arith, asks)
 
 -- beside a record above the goal's universe
 g2 : (w : World) (D : List ℕ → Type 0) (c : Called D) (r : ℕ) → r ≡ c.result → (xs : List ℕ) × (r ≡ len xs) × D xs
-g2 w D c r e = grind arith
+g2 w D c r e = choose_grind arith
 
 -- by a law of that record, at a term that is not joined to the goal
 g3 : (w : World) (b c : ℕ) → w.size b ≤ c → c ≤ 1 → c ≡ 1
@@ -3285,11 +3286,11 @@ g4 i n k p q = grind (arith, scaled)
 
 -- a value in sight, beside many sums
 g5 : (D : List ℕ → Type 0) (c : Called D) (f : ℕ → ℕ) → Many f 70 → (xs : List ℕ) × (c.result ≡ len xs) × D xs
-g5 D c f m = grind arith
+g5 D c f m = choose_grind arith
 
 -- a value that is one of a few constants
 g6 : (Q : Bool → Type 0) → (Q true → ⊥) ⊎ Q true → Q false → (b : Bool) × Q (not b)
-g6 Q h k = grind arith
+g6 Q h k = choose_grind arith
 
 abbrev When : Bool → Type 0 → Type 0
 When true A = A
@@ -3297,11 +3298,11 @@ When false _ = ⊥
 
 -- a value of a type that is a variable
 g7 : (A : Type 0) (Q : A → Type 0) (n : ℕ) → (x : A) × Q x × (n ≤ 2) → (x : A) × (n ≤ 3) × Q x
-g7 A Q n c = grind arith
+g7 A Q n c = choose_grind arith
 
 -- a value at which the rest computes, once it is written as the constructor that it is known to be
 g8 : (b : Bool) (Q : Bool → Type 0) (D : List ℕ → Type 0) (c : Called D) → b ≡ true → Q b → (x : Bool) × Q x × When x ((xs : List ℕ) × D xs × (c.result ≡ len xs))
-g8 b Q D c e q = grind arith
+g8 b Q D c e q = choose_grind arith
 ",
     );
     for name in ["g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8"] {
@@ -3394,20 +3395,20 @@ abbrev Im : (ℕ → ℕ) → ℕ → Type 0
 Im f y = (x : ℕ) × (f x ≡ y)
 
 product : (a b : ℕ) → Dvd a (a * b)
-product = grind arith
+product = choose_grind arith
 
 is_b : (a b : ℕ) → (product a b).0 ≡ b
 unfolding product
 is_b a b = refl
 
 call : (f : ℕ → ℕ) (a : ℕ) → (a ≤ a) × Im f (f a)
-call = grind arith
+call = choose_grind arith
 
 premise : (f : ℕ → ℕ) (a : ℕ) (S : Type 0) → (Im f (f a) → S) → S
-premise = grind arith
+premise = choose_grind arith
 
 nested : (f : ℕ → ℕ) (a : ℕ) → (y : ℕ) × ((y ≡ f a) × ((x : ℕ) × (f x ≡ y)))
-nested = grind arith
+nested = choose_grind arith
 
 chain : (a b c : ℕ) → Dvd a b → Dvd b c → (Dvd a c → a ≡ c) → a ≡ c
 chain = grind arith
@@ -3416,17 +3417,17 @@ abbrev Pre : List ℕ → List ℕ → Type 0
 Pre l m = (k : List ℕ) × (m ≡ l ++ k)
 
 prefix : (a : ℕ) (l m : List ℕ) → Pre (a ∷ l) (a ∷ (l ++ m))
-prefix = grind arith
+prefix = choose_grind arith
 
 prefix_alone : (a : ℕ) (l m : List ℕ) → Pre (a ∷ l) (a ∷ (l ++ m))
-prefix_alone = grind_qf arith
+prefix_alone = choose_grind_qf arith
 
 record Times (a b : ℕ) : Type 0 where
   k : ℕ
   is : b ≡ a * k
 
 turned : (a b : ℕ) → Times a (b * a)
-turned = grind arith
+turned = choose_grind arith
 
 record Found : Type 0 where
   it : Option (ℕ × ℕ) × ℕ
@@ -3435,13 +3436,13 @@ record Found : Type 0 where
   is : it ≡ (some (s, y), 0)
 
 abbrev forced : (c : Found) → (x : ℕ) × (c.it.0 ≡ some (c.s, x))
-forced c = search arith
+forced c = choose_search arith
 
 flat : (f : ℕ → ℕ) (a : ℕ) → (x : ℕ) × (f x ≡ f a)
-flat = grind arith
+flat = choose_grind arith
 
 facts_alone : (f : ℕ → ℕ) (a : ℕ) → Im f (f a)
-facts_alone = grind_qf arith
+facts_alone = choose_grind_qf arith
 ",
     );
     let proved = ["product", "is_b", "call", "premise", "nested", "chain"];
@@ -3466,7 +3467,7 @@ fn late_numbers_are_tried_in_the_order_met() {
     ];
     let each = |(i, (goal, field, is))| {
         format!(
-            "abbrev t{i} : {goal}\nt{i} = grind arith\n\npin{i} : t{i}{field} ≡ {is}\npin{i} = refl\n\n"
+            "abbrev t{i} : {goal}\nt{i} = choose_grind arith\n\npin{i} : t{i}{field} ≡ {is}\npin{i} = refl\n\n"
         )
     };
     let text: String = pins.into_iter().enumerate().map(each).collect();
@@ -3556,13 +3557,13 @@ record Bx (E : Table) : Type 0 where
   val : (E vt).0
 
 t : (E : Table) → ((i : ℕ) (x : (E i).0) (j : ℕ) (y : (E j).0) (a : ℕ) → ◌≡◌ {A = Held E} (i, x) (j, y) → (E j).1 y a → (E i).1 x a) → (b c : Bx E) (p : Held E) → b ≡ c → ◌≡◌ {A = Held E} (p.0, p.1) (b.vt, b.val) → (E c.vt).1 c.val 9 → (E p.0).1 p.1 9
-t = grind arith
+t = choose_grind arith
 
 u : (E : Table) → ((i : ℕ) (x : (E i).0) (j : ℕ) (y : (E j).0) (a : ℕ) → ◌≡◌ {A = Held E} (i, x) (j, y) → (E j).1 y a → (E i).1 x a) → (b c : Bx E) (p : Held E) → b ≡ c → ◌≡◌ {A = Held E} (p.0, p.1) (b.vt, b.val) → (E c.vt).1 c.val 9 → (E p.0).1 p.1 9
-u E h b c p = grind_qf (arith, h p.0 p.1 c.vt c.val 9)
+u E h b c p = choose_grind_qf (arith, h p.0 p.1 c.vt c.val 9)
 
 v : (E : Table) (b c : Bx E) (p : Held E) → ◌≡◌ {A = Held E} (c.vt, c.val) (p.0, p.1) → c ≡ b → ◌≡◌ {A = Held E} (b.vt, b.val) (p.0, p.1)
-v = grind_qf arith
+v = choose_grind_qf arith
 ",
     );
     for name in ["t", "u", "v"] {
@@ -3585,7 +3586,9 @@ fn fields_move_with_their_record() {
         ),
     ];
     let text = |(i, goal): (usize, &String)| {
-        format!("g{i} : {goal}\ng{i} = grind arith\n\nh{i} : {goal}\nh{i} = grind_qf arith\n\n")
+        format!(
+            "g{i} : {goal}\ng{i} = choose_grind arith\n\nh{i} : {goal}\nh{i} = choose_grind_qf arith\n\n"
+        )
     };
     let said = report(
         "fields-move",
@@ -3625,7 +3628,7 @@ fn a_key_that_holds_suc_stays_within_the_matches() {
     let keys = (0..30).map(|i| format!("((a : ℕ) → g {i} (suc a) ≤ a) → "));
     let text = format!(
         "many : (g : ℕ → ℕ → ℕ) (f r x : ℕ → ℕ) → ((a : ℕ) → f a ≤ 3) → {rounds}{}{}f 0 ≤ 4
-many = grind arith steps 400000
+many = choose_grind arith steps 400000
 
 two : ℕ → ℕ → ℕ
 two a b = 0
@@ -3686,7 +3689,7 @@ fn the_cases_of_a_function_are_not_counted_as_terms() {
     for (name, many) in [("wide", 100), ("wider", 200)] {
         let facts: String = (0..many).map(|i| format!("by{i} w ≤ k → ")).collect();
         text += &format!("\n{name} : (w : Wide) (k : ℕ) → {facts}by7 w + by70 w ≤ 2 * k\n");
-        text += &format!("{name} = grind arith steps 400000\n");
+        text += &format!("{name} = choose_grind arith steps 400000\n");
     }
     let said = report("wide-cases", &text);
     for name in ["wide", "wider"] {
@@ -3721,7 +3724,9 @@ fn a_number_or_a_stuck_term_far_down_in_a_literal_is_read() {
         ),
     ];
     let text = |(i, goal): (usize, &String)| {
-        format!("g{i} : {goal}\ng{i} = grind arith\n\nh{i} : {goal}\nh{i} = grind_qf arith\n\n")
+        format!(
+            "g{i} : {goal}\ng{i} = choose_grind arith\n\nh{i} : {goal}\nh{i} = choose_grind_qf arith\n\n"
+        )
     };
     let long = format!(
         "abbrev spin : ℕ → ℕ → ℕ\nspin zero x = x\nspin (suc n) x = spin n x\n
@@ -3776,7 +3781,7 @@ other : Even 2 ⊎ Even 4
 other = inr (next (next start))
 
 abbrev listed : Even 2 ⊎ Even 4
-listed = first_of (grind (arith, start, next), search other)
+listed = first_of (choose_grind (arith, start, next), search other)
 
 kept : listed ≡ inl (next start)
 kept = refl
@@ -3833,20 +3838,20 @@ fn grind_qf_compares_the_calls_far_from_the_goal_last() {
         .collect();
     let text = format!(
         "near : (Q : (ℕ → ℕ) → Type 0) (g : ℕ → ℕ) (P : ℕ → Type 0) → {far}((x : ℕ) → x ≤ 5 → P x) → (y : ℕ) → y ≤ 4 → P y
-near = grind_qf arith steps 20000
+near = choose_grind_qf arith steps 20000
 
 listed : (Q : (ℕ → ℕ) → Type 0) (g : ℕ → ℕ) (P : ℕ → Type 0) → {far}((x : ℕ) → x ≤ 5 → P x) → (y : ℕ) → y ≤ 4 → P y
-listed = first_of (grind_qf arith steps 20000, omega arith)
+listed = first_of (choose_grind_qf arith steps 20000, omega arith)
 
 step : (Q : (ℕ → ℕ) → Type 0) (g : ℕ → ℕ) (P : ℕ → Type 0) (n : ℕ) → ({far}((x : ℕ) → x ≤ 5 → P x) → (y : ℕ) → y ≤ 4 → P y) × (n ≡ n + 0)
-step Q g P zero = (grind_qf arith steps 20000, refl)
-step Q g P (suc n) = let r = step Q g P n in grind_qf (arith, r.1) steps 20000
+step Q g P zero = (choose_grind_qf arith steps 20000, refl)
+step Q g P (suc n) = let r = step Q g P n in choose_grind_qf (arith, r.1) steps 20000
 
 needed : (F : (ℕ → ℕ) → ℕ) (g : ℕ → ℕ) (a b : ℕ) → F (λ x. g (x + 1)) ≤ 3 → 5 ≤ F (λ x. g (1 + x)) → a ≤ b
 needed = grind_qf arith
 
 untrue : (Q : (ℕ → ℕ) → Type 0) (g : ℕ → ℕ) (P : ℕ → Type 0) → {far}(y : ℕ) → P y
-untrue = grind_qf arith steps 20000
+untrue = choose_grind_qf arith steps 20000
 "
     );
     let said = report("far-from-the-goal", &text);
@@ -3947,7 +3952,7 @@ mod _ {{F : Type 0}} (G : Two F) (Q : F → Type 0) where
   g = record {{ post = λ f. (t : F) × {long}; pre = λ f. Given G f }}
 
   long : (f : F) → Given G f → Always g f
-  long f h = grind always
+  long f h = choose_grind always
 "
         ),
     );
@@ -4029,7 +4034,7 @@ record Call (s : ℕ) : Type 1 where
   post : Post s t
 
 splits : (d s : ℕ) (x y : Bool) (c0 : Call s) {calls}→ d ≡ pick x 1 2 + pick y 3 4 → (d ≡ 4) ⊎ ((d ≡ 5) ⊎ (d ≡ 6))
-splits d s x y {names}e = grind_qf steps 400000
+splits d s x y {names}e = choose_grind_qf steps 400000
 
 bound_first : (a d s : ℕ) (h : Up ((suc a ≤ d) ⊎ (2 ≤ d))) (c0 : Call s) {calls}→ 1 ≤ d
 bound_first a d s h {names}= grind_qf steps 400000
@@ -4040,7 +4045,7 @@ same k = k
 -- the types of h and i stand in no term, but are equal to types that do
 bridge : (H : ℕ → Type 0 → Type 0) (Q : Type 0 → Type 0) (P : ℕ → Type 0) (a b c : ℕ) (h : H a ((k : ℕ) → P (same k))) (i : H a ((k : ℕ) → P k))
     → a ≡ b → a ≡ c → Q (H b ((k : ℕ) → P (same k))) → Q (H c ((k : ℕ) → P k))
-bridge H Q P a b c h i = grind_qf
+bridge H Q P a b c h i = choose_grind_qf
 "
         ),
     );
@@ -4054,13 +4059,13 @@ fn grind_qf_finds_a_value_under_a_constructor() {
     let said = report(
         "grind_qf-witness",
         "split : (c : Option ℕ) → (c ≡ none) ⊎ ((n : ℕ) × (c ≡ some n))
-split = grind_qf arith
+split = choose_grind_qf arith
 
 denied : (c : Option ℕ) → (((n : ℕ) × (c ≡ some n)) → ⊥) → c ≡ some 3 → ⊥
 denied = grind_qf arith
 
 deeper : (c : Option (Option ℕ)) → c ≡ some (some 4) → (n : ℕ) × (c ≡ some (some n)) × (n ≤ 5)
-deeper = grind_qf arith
+deeper = choose_grind_qf arith
 ",
     );
     for name in ["split", "denied", "deeper"] {
@@ -4075,8 +4080,9 @@ fn a_goal_of_many_arrows_takes_little_memory() {
     text += "\nabbrev by : ℕ → Wide → ℕ\n";
     (0..60).for_each(|j| text += &format!("by z (w{j} n) = n + z + {j}\n"));
     let facts: String = (0..400).map(|i| format!("by (g {i}) w ≤ k → ")).collect();
-    text +=
-        &format!("\nt : (g : ℕ → ℕ) (w : Wide) (k : ℕ) → {facts}by (g 0) w ≤ k\nt = grind arith\n");
+    text += &format!(
+        "\nt : (g : ℕ → ℕ) (w : Wide) (k : ℕ) → {facts}by (g 0) w ≤ k\nt = choose_grind arith\n"
+    );
     let words = ["check", "--process-memory", "640MiB"];
     let out = run_with(&words, "arrows", &[("Lib.antt", &text)]);
     let said = String::from_utf8_lossy(&out.stderr);
@@ -4110,7 +4116,7 @@ newest = grind arith steps 400000
 #[test]
 fn a_premise_that_failed_follows_once_its_fact_comes() {
     let goal = "(h : ℕ → Bool) (a b c d e : ℕ) → (c ≤ d → a ≤ b) → (e ≡ 3 → c ≤ d) → e ≡ 3 → h (a - b) ≡ h 0";
-    let text = format!("t : {goal}\nt = grind arith\n\nu : {goal}\nu = grind_qf arith\n");
+    let text = format!("t : {goal}\nt = choose_grind arith\n\nu : {goal}\nu = grind_qf arith\n");
     let said = report("kept-values-stale", &text);
     for name in ["t", "u"] {
         assert_eq!(said[name].0, "admitted", "{name}: {}", said[name].2);
@@ -4122,7 +4128,7 @@ fn many_premises_over_few_facts_are_cheap() {
     let said = report(
         "cheap-asks",
         "t : (g e : ℕ → ℕ) → (((y : ℕ) × (y ≡ 3) × (((x : ℕ) → 1 ≤ g x → g (suc x) ≤ x) → g 3 ≤ 2 ⊎ g 2 ≤ 0)) → e 9 ≡ 5) → e 9 ≡ 5
-t = grind arith
+t = choose_grind arith
 ",
     );
     assert_eq!(said["t"].0, "admitted", "{}", said["t"].2);
@@ -4163,7 +4169,7 @@ fn a_dear_premise_does_not_make_later_ones_dear() {
         });
         format!(
             "{name} : (g p q : ℕ → ℕ) (x0 x1 x2 x3 x4 x5 : ℕ) → {sum} ≤ 999983 → (x0 ≤ x0 + 0 → g 999999 ≡ 1) → {more}{dear}g 999999 ≡ 1
-{name} = grind arith steps {steps}\n\n"
+{name} = choose_grind arith steps {steps}\n\n"
         )
     };
     let cheap = each(12, &|i| {
@@ -4225,7 +4231,7 @@ lemma k f new old l h m e = grind (arith, join)
 
 field : (k : ℕ → ℕ) (new old : List P) → new ≡ old ++ (args k).1 ∷ [] → views (old ++ (args k).1 ∷ []) ≡ views old ++ views ((args k).1 ∷ []) → (r : List Q) × (views new ≡ views old ++ r)
 unfolding args
-field k new old h m = grind arith
+field k new old h m = choose_grind arith
 ",
     );
     for name in ["lemma", "field"] {
@@ -4511,13 +4517,13 @@ Among l none = Unit {0}
 Among l (some x) = ((k : ℕ) × (k < len l) × (at_or l k x ≡ x)) × (code x ≤ 2)
 
 listed : (P : (ℕ → ℕ) → Type 0) (low k : ℕ) (y : Color) (r : Option Color) → P (tree 40 k) → at_or (red ∷ green ∷ []) low y ≡ red → r ≡ some y → y ≡ green → Among (red ∷ green ∷ []) r
-listed = grind arith
+listed = choose_grind arith
 
 beside : (P : (ℕ → ℕ) → Type 0) (k : ℕ) → P (tree 40 k) → (n : ℕ) × (k ≤ n)
-beside = grind arith
+beside = choose_grind arith
 
 within : (A B : Type 0) (m : List ℕ) (k : ℕ) (l : List (A × B)) → (n : ℕ) × (Ty (A × B) m l k → k ≤ n)
-within = grind (arith, weight_pair)
+within = choose_grind (arith, weight_pair)
 ",
     );
     for name in [
@@ -4902,10 +4908,10 @@ twice h zero a = wide h a
 twice h (suc n) a = either (evenb n) (twice h n a) (twice h n a)
 
 t : (h : ℕ → ℕ → ℕ) (x y : ℕ) → x ≡ y → twice h 40 x ≡ twice h 40 y
-t = grind arith
+t = choose_grind arith
 
 u : (A : Type 0) (h : A → A → A) (x y : A) → x ≡ y → twice h 300 x ≡ twice h 300 y
-u = grind arith
+u = choose_grind arith
 ";
     let said = report("chain-twice", text);
     assert_eq!(said["t"].0, "admitted", "{}", said["t"].2);
@@ -4919,7 +4925,7 @@ keep true t = t
 keep false t = []
 
 t : (x a b c d y : Bool) (u : List ℕ) → x ≡ a → a ≡ b → b ≡ c → c ≡ d → d ≡ y → keep y u ≡ u → (keep x (keep y u) ≡ keep y u → x ≡ true) → x ≡ true
-t = grind arith
+t = choose_grind arith
 
 abbrev both : (ℕ → ℕ → ℕ) → ℕ → ℕ
 both h t = h t t
@@ -4990,7 +4996,7 @@ fn a_short_name_for_a_long_type_is_written_as_the_name() {
 Deep = {}ℕ{}
 
 t : (x0 {}: Deep) → {}x0 ≡ x40
-t = grind arith
+t = choose_grind arith
 ",
         "List (".repeat(300),
         ")".repeat(300),
@@ -5323,7 +5329,7 @@ record R0 (w : List ℕ) : Type 0 where
   start : ℕ
 
 {}t : (w : List ℕ) → R30 w → same w [] ≡ true → first ({}(same w [], 0) ∷ []) ≡ some 0
-t = grind arith
+t = choose_grind arith
 ",
         each(30, &|j| format!(
             "record R{j} (w : List ℕ) : Type 0 where\n  before : R{} w\n  r : Bool\n  is : r ≡ {}\n  no : r ≡ false\n\n",
@@ -5557,8 +5563,8 @@ unfolding H
 from-4 n _ = refl
 
 twice : (f g s : ℕ → ℕ) (c : A1 f g s) → idle 3000 ≡ 1 → Bool → H (f 0)
-twice f g s c u true = first_of (grind (arith, from-4) steps 10000, search (arith, other))
-twice f g s c u false = first_of (grind (arith, from-4) steps 10000, search (arith, other))
+twice f g s c u true = first_of (choose_grind (arith, from-4) steps 10000, search (arith, other))
+twice f g s c u false = first_of (choose_grind (arith, from-4) steps 10000, search (arith, other))
 "
         .into(),
     ];
@@ -5628,15 +5634,15 @@ unfolding H
 slow p q y _ _ = refl
 
 twice : (x y m : ℕ) → x ≤ m → 1 ≤ x * y → Bool → H (m * y)
-twice x y m p o true = first_of (grind (arith, slow), search (arith, cheap))
-twice x y m p o false = first_of (grind (arith, slow), search (arith, cheap))
+twice x y m p o true = first_of (choose_grind (arith, slow), choose_search (arith, cheap))
+twice x y m p o false = first_of (choose_grind (arith, slow), choose_search (arith, cheap))
 
 slower : (p q y : ℕ) → idle 20000 ≡ 1 → H ((p + q) * y)
 unfolding H
 slower p q y _ = refl
 
 late : (x y m : ℕ) → x ≤ m → 1 ≤ x * y → idle 990000 ≡ 1 → Bool → H (m * y)
-late x y m p o u true = first_of (grind (arith, slower), search (arith, cheap))
+late x y m p o u true = first_of (choose_grind (arith, slower), choose_search (arith, cheap))
 late x y m p o u false = cheap x y m p
 ",
     );
@@ -5727,10 +5733,10 @@ any_default : (l : List ℕ) (n : ℕ) → ((k : ℕ) (c : Color) → k < len l 
 any_default = grind arith
 
 witness : (a b : ℕ) → a < b → (k : ℕ) × (a ≤ k) × (k < b)
-witness = grind arith
+witness = choose_grind arith
 
 in_a_premise : (x y : ℕ) (P : ℕ → Type 0) → y ≡ 0 → ((d : ℕ) → Divides d x → Divides d y → P d) → P x
-in_a_premise = grind arith
+in_a_premise = choose_grind arith
 
 other_point : (t : ℕ) → ((n : ℕ) → n ≡ t + 1 → n < 128) → t < 126
 other_point = grind arith
@@ -5739,7 +5745,7 @@ empty_range : (n : ℕ) → ((k : ℕ) → k < n → 3 ≤ k) → n ≡ 1
 empty_range = grind arith
 
 no_witness : (a b : ℕ) → a ≤ b → (k : ℕ) × (a ≤ k) × (k < b)
-no_witness = grind arith
+no_witness = choose_grind arith
 ",
     );
     let refused = ["other_point", "empty_range", "no_witness"];
@@ -5803,7 +5809,7 @@ abbrev five : (n : ℕ) × (2 ≤ n) × (n < 9)
 five = (5, omega arith, omega arith)
 
 abbrev found : (n : ℕ) × (2 ≤ n) × (n < 9)
-found = first_of (grind arith, grind (arith, five))
+found = first_of (choose_grind arith, grind (arith, five))
 
 found_two : found.0 ≡ 2
 found_two = refl
@@ -5956,10 +5962,10 @@ sum_to zero = 0
 sum_to (suc n) = sum_to n + suc n
 
 built : (R : ℕ → ℕ → Type 0) (a b c d : ℕ) → Steps R a b → R b c → c ≡ d → Steps R a d
-built = grind (arith, done, more)
+built = choose_grind (arith, done, more)
 
 searched : (R : ℕ → ℕ → Type 0) (a b c : ℕ) → a ≤ b → b ≤ c → c ≤ a → Steps R a (b + c - a)
-searched = search (arith, done)
+searched = choose_search (arith, done)
 
 stuck : (R : ℕ → ℕ → Type 0) (a b : ℕ) → ((x y : ℕ) → R x y → ⊥) → Steps R a b → a ≡ b
 stuck = grind arith
@@ -5968,16 +5974,16 @@ odd : Even 3 → ⊥
 odd = grind arith
 
 before : (n : ℕ) → Even (n + 2) → Even n
-before = grind arith
+before = choose_grind arith
 
 tails : (p s : List ℕ) (a b : ℕ) → Fits (a ∷ p) (b ∷ s) → Fits p s
-tails = grind arith
+tails = choose_grind arith
 
 unlike : (p s t : List ℕ) (a b : ℕ) → t ≡ b ∷ s → 0 < a → (a ≡ b → ⊥) → Fits (a ∷ p) t → ⊥
 unlike = grind arith
 
 forward : (a b c : ℕ) → Near a b → Near b c → (d : ℕ) × Near a d × (c ≤ d)
-forward = grind (arith, Near-trans)
+forward = choose_grind (arith, Near-trans)
 
 unrolled : (h : ℕ) → 0 < h → sum_to h ≡ sum_to (h - 1) + h
 unrolled = grind arith
@@ -5989,7 +5995,7 @@ heads : (p s : List ℕ) (a b : ℕ) → Fits (a ∷ p) (b ∷ s) → a ≡ b
 heads = grind arith
 
 successor : (n : ℕ) → Even n → Even (n + 1)
-successor = grind (arith, start, next)
+successor = choose_grind (arith, start, next)
 
 dependent : (n : ℕ) (r : Cells n) → Bare n r → n ≡ 1
 dependent = grind arith
@@ -6079,7 +6085,7 @@ fn grind_qf_pays_once_for_what_it_asks_of_each_pair() {
         .collect();
     let text = format!(
         "t : (g : ℕ → ℕ → ℕ) (h : ℕ → ℕ) (P : ℕ → Type 0) (a b : ℕ) → {facts}a ≡ b → ({} → P 0) → {pairs}P 0
-t = grind_qf arith
+t = choose_grind_qf arith
 ",
         same("g x (x + a)", "g x (b + x)")
     );
@@ -6098,16 +6104,16 @@ shut : ℕ
 shut = 3
 
 abbrev Says : ℕ → ℕ → Type 0
-Says a b = At (Dec (a ≡ b)) (grind arith) → ℕ
+Says a b = At (Dec (a ≡ b)) (choose_grind arith) → ℕ
 
-unfolds : (a b : ℕ) → At (Dec (a ≡ b)) (grind arith) → ℕ
+unfolds : (a b : ℕ) → At (Dec (a ≡ b)) (choose_grind arith) → ℕ
 unfolds a b _ = unfold shut in 0
 
 same : (a b : ℕ) → Says a b
 same = unfolds
 
-again : (a b : ℕ) → At (Dec (a ≡ b)) (grind arith) → ℕ
-again = λ a b (p : At (Dec (a ≡ b)) (grind arith)). unfold shut in 0
+again : (a b : ℕ) → At (Dec (a ≡ b)) (choose_grind arith) → ℕ
+again = λ a b (p : At (Dec (a ≡ b)) (choose_grind arith)). unfold shut in 0
 ",
     );
     for name in ["same", "again"] {
@@ -6211,19 +6217,19 @@ first : (l : List ℕ) (k : ℕ) → All (λ a. a < k) l → 0 < len l → get l
 first = grind arith
 
 goal : (x : Ex) → tag x ≡ 0 → Small x
-goal = grind (arith, tag-neg)
+goal = choose_grind (arith, tag-neg)
 
 written : (l : List ℕ) → len l ≡ 2 → get l 0 ≡ 1 → get l 1 ≡ 2 → l ≡ 1 ∷ 2 ∷ []
 written = grind arith
 
 sides : (l : List ℕ) → (l ≡ []) ⊎ ((x : ℕ) × (r : List ℕ) × (l ≡ x ∷ r))
-sides = grind arith
+sides = choose_grind arith
 
 flat : (c : Option ℕ) → (c ≡ none) ⊎ ((n : ℕ) × (c ≡ some n))
-flat = grind arith
+flat = choose_grind arith
 
 numbers : (f : ℕ → ℕ) (n : ℕ) → ((i : ℕ) → 0 < n → f i ≡ 1) → (n ≡ 0) ⊎ ((i : ℕ) → f i ≡ 1)
-numbers = grind arith
+numbers = choose_grind arith
 
 abbrev iter : (ℕ → ℕ) → ℕ → ℕ → ℕ
 iter f zero x = x
@@ -6279,13 +6285,13 @@ fn numbers_are_split_on_under_a_goal_above_type_0() {
     let said = report(
         "above-type-0",
         "order {ℓ} : {A : Type ℓ} (f : ℕ → A) (x : A) (k : ℕ) → f 0 ≡ x → (0 < k → f k ≡ x) → f k ≡ x
-order f x k p q = grind arith
+order f x k p q = choose_grind arith
 
 equal {ℓ} : (P : Type ℓ) (k j : ℕ) → (k ≡ j → P) → ((k ≡ j → ⊥) → P) → P
-equal = grind_qf arith
+equal = choose_grind_qf arith
 
 many : (P : ℕ → Type 1) (k : ℕ) → k ≤ 3 → P 0 → P 1 → P 2 → P 3 → P k
-many = grind arith
+many = choose_grind arith
 
 premise {ℓ} : (P : ℕ → Type ℓ) (n : ℕ) → P 0 → ((k : ℕ) → 0 < k → P k) → (((j : ℕ) → P j) → n ≤ 3) → n ≤ 4
 premise P n p q r = grind arith
@@ -6488,7 +6494,7 @@ successor : (k j d : ℕ) → j ≡ d + 1 → word k j ≡ symbol k d
 successor = grind (arith, word-suc)
 
 constructor : (P : List ℕ → Type 0) → P [] → ((a : ℕ) (l : List ℕ) → P (a ∷ l)) → (l : List ℕ) → P l
-constructor = grind arith
+constructor = choose_grind arith
 
 power : ((k h : ℕ) → k < h → 1 * 2 ^ k % 2 ^ h ≡ 2 ^ k) → (k : ℕ) → k < 8 → 1 * 2 ^ k % 2 ^ 32 ≡ 2 ^ k
 power = grind arith
@@ -6614,7 +6620,7 @@ zip g (x ∷ xs) [] = []
 zip g (x ∷ xs) (y ∷ ys) = g x y ∷ zip g xs ys
 
 lanes : (P : List ℕ → Type 0) (f g : ℕ → ℕ → ℕ) (x : ℕ) (ys zs : List ℕ) → ((y : ℕ) (xs ys : List ℕ) → P (zip f (y ∷ xs) ys)) → ((xs ys : List ℕ) → P xs → P (zip g xs ys)) → P (zip g (zip f (x ∷ x ∷ x ∷ x ∷ []) ys) zs)
-lanes = grind arith
+lanes = choose_grind arith
 
 abbrev fill : ℕ → List ℕ
 fill zero = []
@@ -6671,22 +6677,22 @@ variable : ((k : ℕ) (l : List ℕ) → sum l ≤ sum (map (λ a. a + k) l)) �
 variable = grind arith
 
 fired : (P Q : ℕ → Type 0) (op : ℕ → ℕ → ℕ → ℕ) → ((f : ℕ) (xs ys : List ℕ) → Each (λ a b. P (op f a b)) xs ys ⊎ (Q (len ys) → ⊥)) → (c : ℕ) (m : List ℕ) → Q (len m) → Each (λ a b. P (op 3 a b)) (c ∷ c ∷ []) m
-fired = grind arith
+fired = choose_grind arith
 
 paired : (P : ℕ → Type 0) → ((k : ℕ) (l : List ℕ) → P (both ((λ a. a * k), (λ a. a)) l)) → (m : List ℕ) → P (both ((λ a. a * 3), (λ a. a)) m)
-paired = grind arith
+paired = choose_grind arith
 
 two_types : ((A : Type 0) (l : List A) → map (λ x. x) l ≡ l) → (m : List ℕ) (b : List Bool) → (map (λ x. either true x x) b ≡ b) × (map (λ x. either true x x) m ≡ m)
 two_types = grind arith
 
 family : (Q : List ℕ → Type 0) → ((k : ℕ) (l : List ℕ) → Every (λ a. a ≤ k) l → Q l) → (m : List ℕ) → Every (λ a. a ≤ 3) m → Q m
-family = grind arith
+family = choose_grind arith
 
 declared : (F : Type 0 → Type 0) → ((k a : ℕ) → F (Pair (λ x. x ≤ k) a a)) → (a : ℕ) → F (Pair (λ x. x ≤ 9) a a)
-declared = grind arith
+declared = choose_grind arith
 
 sixteen : (P Q : ℕ → Type 0) (op : ℕ → ℕ → ℕ → ℕ) → ((f : ℕ) (xs ys : List ℕ) → Each (λ a b. P (op f a b)) xs ys ⊎ (Q (len ys) → ⊥)) → (c : ℕ) (m : List ℕ) → Q (len m) → Each (λ a b. P (op 3 a b)) (c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ []) m
-sixteen = grind arith
+sixteen = choose_grind arith
 
 appended : (f : List ℕ → ℕ) → ((xs ys : List ℕ) → f ys ≤ f (xs ++ ys)) → (c : ℕ) (m : List ℕ) → f m ≤ f ((c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ c ∷ []) ++ m)
 appended = grind arith
@@ -6707,13 +6713,13 @@ abbrev Equal : Wr → Wr → Type 0
 Equal p q = (unwr p ≤ unwr q) × (unwr q ≤ unwr p)
 
 keeps_its_term : (m : List ℕ) (Q : Type 0) (a b : Wr) → ((p q : Wr) → Equal p q → Equal p q → p ≡ q) → unwr a ≡ unwr b → ((k : ℕ) (l : List ℕ) → Every (λ t. t ≤ k) l → Q) → Every (λ t. t ≤ 2) m → (w : (a ≡ b) ⊎ Q) × (isLeft w ≡ true)
-keeps_its_term m Q a b good e lam ev = (grind arith, refl)
+keeps_its_term m Q a b good e lam ev = (choose_grind arith, refl)
 
 escapes : ((c : ℕ) (l : List ℕ) → sum (map (λ a. c) l) ≤ c * len l) → (P : ℕ → Type 0) (m : List ℕ) → P (sum (map (λ a. a + 1) m)) → P (len m)
-escapes = grind arith
+escapes = choose_grind arith
 
 turned : (Q : ℕ → List ℕ → Type 0) → ((k : ℕ) (l : List ℕ) → Every (λ a. a ≤ k) l → Q k l) → (m : List ℕ) → Every (λ a. 3 ≤ a) m → Q 3 m
-turned = grind arith
+turned = choose_grind arith
 ",
     );
     for (name, (status, _, words)) in said.iter().filter(|d| !HEAD.contains(d.0.as_str())) {
@@ -6787,20 +6793,20 @@ abbrev second : (k : List ℕ) → Either k
 second k = (false, inr good)
 
 value : (k : List ℕ) (Q : ℕ → Type 0) → Q (count (λ x y. eqb x y) k) → (w : Either k) × (w.0 ≡ true)
-value k Q q = (first_of (grind (arith, count-eqb), search (second k)), refl)
+value k Q q = (first_of (choose_grind (arith, count-eqb), search (second k)), refl)
 
 cases : (k : List ℕ) (a b c d e f g h : Bool) → count (λ x y. eqb x y) k ≤ 3 + (pick a 1 0 + pick b 1 0 + pick c 1 0 + pick d 1 0 + pick e 1 0 + pick f 1 0 + pick g 1 0 + pick h 1 0)
 cases = grind (arith, count-eqb)
 
 mod _ (Q : ℕ → Type 0) (k : List ℕ) (r : ℕ → Wr → Q 7) where
   result : Q (count (λ a b. either (evenb 9000000) (eqb a b) false) k) → Q 7
-  result h = first_of (grind (arith, count-eqb), search (r 0 (wr 0)))
+  result h = first_of (choose_grind (arith, count-eqb), choose_search (r 0 (wr 0)))
 
   field : (g : ℕ → ℕ) → ((x : ℕ) → (n : ℕ) × (n ≡ g x) × (pick (evenb 9000000) x 0 ≤ n)) → Q 7
-  field g h = first_of (grind arith, search (r 0 (wr 0)))
+  field g h = first_of (choose_grind arith, choose_search (r 0 (wr 0)))
 
   cell : (f : List ℕ → ℕ) → ((x : ℕ) → f (1 ∷ 2 ∷ 3 ∷ 4 ∷ 5 ∷ 6 ∷ 7 ∷ 8 ∷ 9 ∷ 10 ∷ 11 ∷ pick (evenb 9000000) 1 2 ∷ x ∷ []) ≡ x) → Q (f k) → Q 7
-  cell f h q = first_of (grind arith, search (r 0 (wr 0)))
+  cell f h q = first_of (choose_grind arith, choose_search (r 0 (wr 0)))
 ",
     );
     for name in ["value", "cases", "result", "field", "cell"] {
@@ -6859,7 +6865,7 @@ record Slow (A : Type 0) : Type 0 where
   r : n ≡ wait 300 o
 
 t : (A : Type 0) (h : Slow A) (G : List A → Type 0) (s : (l : List A) → G l) (t : (l : List A) → G l → G l) (g : (l : List A) → G l → ℕ) (k : ℕ → ℕ → ℕ → ℕ) → k {} {} {} ≡ k {} {} {}
-t = grind arith
+t = choose_grind arith
 ",
         at("l"),
         at("m"),
@@ -6910,7 +6916,7 @@ label true = each-picked (100 ∷ 101 ∷ 102 ∷ 103 ∷ 104 ∷ 105 ∷ 106 �
 label false = []
 
 t : (w : Bool) → w ≡ true → 100 ∷ 101 ∷ 102 ∷ 103 ∷ 104 ∷ 105 ∷ 106 ∷ 107 ∷ 108 ∷ 109 ∷ 110 ∷ [] ≡ label w
-t = grind arith
+t = choose_grind arith
 
 abbrev of : Bool → List ℕ → List ℕ
 of true l = each-picked l
@@ -6952,10 +6958,10 @@ sigma z op f zero = z
 sigma z op f (suc n) = op (sigma z op f n) (f n)
 
 plus-one : (X : Type 0) (z : X) (op : X → X → X) (f : ℕ → X) (k : ℕ) (a x : X) → a ≡ sigma z op f k → x ≡ f k → op a x ≡ sigma z op f (k + 1)
-plus-one = grind arith
+plus-one = choose_grind arith
 
 plus-two : (X : Type 0) (z : X) (op : X → X → X) (f : ℕ → X) (k : ℕ) → op (op (sigma z op f k) (f k)) (f (k + 1)) ≡ sigma z op f (2 + k)
-plus-two = grind arith
+plus-two = choose_grind arith
 
 for-all : (X : Type 0) (f : X → ℕ) (at : ℕ → X → X) (n i k : ℕ) → n ≤ i → ((j : ℕ) → j < i → ((d : X) → f (at j d) ≤ k) → ⊥) → (j : ℕ) → j < n → ((d : X) → f (at j d) ≤ k) → ⊥
 for-all = grind arith
@@ -6974,7 +6980,7 @@ passed-over : (f : ℕ → ℕ) (x y : ℕ) → (((n : ℕ) → n ≤ n) → y �
 passed-over = grind arith
 
 values-first : (X : Type 0) (z : X) (op : X → X → X) (f : ℕ → X) (k : ℕ) (a x : X) (q : X → ℕ) (P Q : Type 0) → a ≡ sigma z op f k → x ≡ f k → (op a x ≡ sigma z op f (k + 1) → P ⊎ Q) → (P → q a ≡ 1) → (Q → q a ≡ 1) → (g : ℕ → ℕ) (u : ℕ) → (((n : ℕ) → g (slowly 300001) ≤ n) → u ≤ 2) → (((n : ℕ) → g (slowly 140002) ≤ n) → u ≤ 1) → (y : X) × (q y ≡ 1)
-values-first = grind arith
+values-first = choose_grind arith
 
 abbrev total : {X : Type 0} → (X → ℕ) → List X → ℕ
 total μ [] = 0
@@ -7062,7 +7068,7 @@ stated : (l r : L ℕ) (x : ℕ) → l ≡ More x r → Small l → x ≤ 5
 stated = grind arith
 
 wanted : (l : L ℕ) → l ≡ Stop → Small l
-wanted = grind arith
+wanted = choose_grind arith
 
 abbrev first : List ℕ → L ℕ → ℕ
 first t Stop = len t
@@ -7091,7 +7097,7 @@ applied = grind arith
 #[test]
 fn a_witness_is_found_in_a_nested_type() {
     let text = "witness : (a b : ℕ) → (t : L ℕ) × (nodes t ≡ b) → a ≡ b → (u : L ℕ) × (nodes u ≡ a)
-witness = grind arith
+witness = choose_grind arith
 ";
     let said = report("nested", &format!("{NESTED}{text}"));
     assert_eq!(said["witness"].0, "admitted", "{}", said["witness"].2);
@@ -7171,7 +7177,7 @@ computed : (t : Rose) (x : ℕ) → t ≡ leaf x → top t ≡ x
 computed = grind arith
 
 large : (F : ℕ → Type 1) (t : Rose) → Small t → ((n : ℕ) → n ≤ 5 → F n) → F (top t)
-large = grind arith
+large = choose_grind arith
 
 mutual
   data Void : Type 0 where
@@ -7211,7 +7217,7 @@ weight (fork v (stem p t) r) = weight t + 1
 weight (fork v (fork a b c) r) = 0
 
 t : (d l r t : Twig) (v p : ℕ) → fork v l r ≡ d → stem p t ≡ l → weight d ≡ weight t + 1
-t = grind arith
+t = choose_grind arith
 ";
     let said = report("two-deep", text);
     assert_eq!(said["t"].0, "admitted", "{}", said["t"].2);
@@ -7226,7 +7232,7 @@ both zero = (0, fz)
 both (suc n) = (1, fz)
 
 t : (x y : ℕ) → x ≡ y → (both x).0 ≡ (both y).0
-t = grind arith
+t = choose_grind arith
 ",
     );
     assert_eq!(said["t"].0, "admitted", "{}", said["t"].2);
@@ -7245,7 +7251,7 @@ first-two (link a stop) = a
 first-two (link a (link b r)) = a + first-two (link b r)
 
 t : (n : ℕ) (v : Chain (suc n)) → first-two v ≡ 0
-t = grind arith
+t = choose_grind arith
 
 abbrev itself : ℕ → ℕ
 itself x = x
@@ -7334,7 +7340,7 @@ left y = search lists
 
 -- what the searches find stays
 value : (X Y : Type 0) (x : X) (q : X ⊎ Y) → (p : X ⊎ Y) × (p ≡ q)
-value X Y x q = (search lists, refl)
+value X Y x q = (choose_search lists, refl)
 
 no-kit : (c d : Color) → code c ≡ code d → c ≡ d
 no-kit c d e = search len-put
@@ -7374,7 +7380,7 @@ Late a zero = a ≤ 3
 Late a (suc n) = Late a n
 
 little-is-left : (f : ℕ → ℕ) (a : ℕ) → f (idle 90000000) ≤ 3 → Late a 300000
-little-is-left f a h = search arith steps 3000000
+little-is-left f a h = choose_search arith steps 3000000
 
 the-check-runs-on : (f : ℕ → ℕ) (a : ℕ) → 40 ≤ a → 2 ^ (2 ^ a) ≤ f a → a ≤ 3
 the-check-runs-on f a h k = grind arith
@@ -7461,7 +7467,7 @@ data Flags : ℕ → Type 0 where
     let text: String = (goals.iter().enumerate())
         .flat_map(|(n, (_, goal))| {
             [("", "plain"), ("abbrev ", "read")].map(|(how, name)| {
-                format!("{how}{name}{n} : {facts} → {goal}\n{name}{n} A x l i j a c u v w f h p q t below = let it : {goal} = search lists parts 0 in it\n\n")
+                format!("{how}{name}{n} : {facts} → {goal}\n{name}{n} A x l i j a c u v w f h p q t below = let it : {goal} = choose_search lists parts 0 in it\n\n")
             })
         })
         .collect();
@@ -7523,19 +7529,19 @@ fn search_asks_grind_before_the_parts() {
         "before-the-parts",
         "mod _ (P : ℕ → Type 0) (f : ℕ → ℕ) (a b : ℕ) where
   by-grind : P a → a ≡ b → f a ≤ 3 → P b × (f b ≤ 4)
-  by-grind p e h = search arith
+  by-grind p e h = choose_search arith
 
   by-parts : ((n : ℕ) → (P n → P n) → P (f n)) → a ≤ 3 → P (f a) × (a ≤ 4)
-  by-parts s h = search arith
+  by-parts s h = choose_search arith
 
   neither : P a × (a ≤ 4)
-  neither = search arith
+  neither = choose_search arith
 
   named : (g : ℕ → P a) → a ≤ 3 → a ≡ a
-  named g h = let r : P a × (a ≤ 4) = search arith in let same : r.0 ≡ g b = λ _. g b in λ _. a
+  named g h = let r : P a × (a ≤ 4) = choose_search arith in let same : r.0 ≡ g b = λ _. g b in λ _. a
 
   data-too : a ≤ 3 → a ≡ a
-  data-too h = let r : ℕ × (a ≤ 4) = search arith in let same : r.0 ≡ b = λ _. b in λ _. a
+  data-too h = let r : ℕ × (a ≤ 4) = choose_search arith in let same : r.0 ≡ b = λ _. b in λ _. a
 ",
     );
     for name in ["by-grind", "by-parts", "named", "data-too"] {
@@ -7600,7 +7606,7 @@ asked : {goal}\nasked f a b c d = search arith\n"
 
 #[test]
 fn a_number_that_it_gives_is_told() {
-    let text = "abbrev Chosen : ℕ → Type 0\nChosen i = i < grind arith\n";
+    let text = "abbrev Chosen : ℕ → Type 0\nChosen i = i < choose_grind arith\n";
     let out = run("chose", &[("Lib.antt", &format!("{HEAD}{text}"))]);
     let report = String::from_utf8_lossy(&out.stdout);
     for kind in ["tactic-chose-data", "tactic-read-by-others"] {
@@ -7757,16 +7763,16 @@ abbrev Each {ℓ} : ℕ → Type (ℓ + 1)
 Each n = (i : ℕ) → (A : Type ℓ) → Same {ℓ} n i A
 
 types : (z t : ℕ) → z ≡ t → Each {1} t → Each {0} t → Each {0} z
-types = grind_qf arith
+types = choose_grind_qf arith
 
 parts : (z t : ℕ) → z ≡ t → Each {1} t → Each {0} t → Each {0} z
-parts = grind arith
+parts = choose_grind arith
 
 functions : (F : (ℕ → Type 0) → Type 0) (z t : ℕ) → z ≡ t → F (λ n. Sure {0} (t + n)) → F (λ n. Sure {1} (t + n)) → F (λ n. Sure {0} (z + n))
-functions = grind arith
+functions = choose_grind arith
 
 turned : (F : (ℕ → Type 0) → Type 0) (z t : ℕ) → z ≡ t → F (λ n. Sure {1} (t + n)) → F (λ n. Sure {0} (t + n)) → F (λ n. Sure {0} (z + n))
-turned = grind arith
+turned = choose_grind arith
 
 abbrev when {ℓ κ} : {P : Type ℓ} {C : Type κ} → Dec P → (P → C) → C → C
 when (yes p) x y = x p
@@ -7778,14 +7784,14 @@ mod _ {ℓ κ} {K : Type ℓ} {V : Type κ} (eq : (x y : K) → Dec (x ≡ y)) w
   find k ((j, v) ∷ m) = when (eq k j) (λ _. some v) (find k m)
 
   calls : (k j : K) (v : V) (m : List (K × V)) → find k m ≡ none → find k (when (eq k j) (λ _. m) ((j, v) ∷ m)) ≡ none
-  calls k j v m h = grind_qf arith
+  calls k j v m h = choose_grind_qf arith
 
 abbrev over {ℓ κ} : {P : Type ℓ} (C : ℕ → Type κ) → Dec P → (P → C 0) → C 0 → C 0
 over C (yes p) x y = x p
 over C (no n) x y = y
 
 families : (P : Type 1) (e f : Dec P) (A : ℕ → Type 0) (B : ℕ → Type 1) (a b : A 0) (c d : B 0) → e ≡ f → (over A e (λ _. a) b ≡ over A f (λ _. a) b) × (over B e (λ _. c) d ≡ over B f (λ _. c) d)
-families = grind arith
+families = choose_grind arith
 
 record Lifted {ℓ} : Type ℓ where
   it : ℕ
@@ -7882,7 +7888,7 @@ abbrev Asks : (ℕ → ℕ → Type 0) → ℕ → List ℕ → Type 0
 Asks P x ys = Each P (x ∷ x ∷ x ∷ x ∷ []) ys
 
 stated : (P : ℕ → ℕ → Type 0) (bad : List ℕ → ℕ) → ((xs ys : List ℕ) → Each P xs ys ⊎ (1 ≤ bad ys)) → (x : ℕ) (ys : List ℕ) → bad ys ≡ 0 → Asks P x ys
-stated = grind arith
+stated = choose_grind arith
 
 abbrev plus : ℕ → ℕ → ℕ
 plus c = λ x. sealed (x + c)
@@ -8019,8 +8025,8 @@ mod _ (val : ℕ → Option ℕ) (small : (c n : ℕ) → val c ≡ some n → n
 
   bytes : (cs bs : List ℕ) → pairs cs ≡ some bs → All (λ a. a < 256) bs
   unfolding pairs
-  bytes (c ∷ d ∷ r) bs h = grind (arith, small, bytes r) steps 200000
-  bytes _ bs h = grind arith
+  bytes (c ∷ d ∷ r) bs h = choose_grind (arith, small, bytes r) steps 200000
+  bytes _ bs h = choose_grind arith
 ",
     );
     for name in ["flags-alone", "followed", "bytes"] {
@@ -8062,7 +8068,7 @@ data Up {ℓ} {A : Type ℓ} (f : A → ℕ) : List A → Type ℓ where
   up2 : {x y : A} {r : List A} → f x ≤ f y → Up f (y ∷ r) → Up f (x ∷ y ∷ r)
 
 level {ℓ} : (A : Type ℓ) (f : A → ℕ) (x y : A) → f x < f y → Up f (x ∷ y ∷ [])
-level A f x y h = grind (arith, up1, up2)
+level A f x y h = choose_grind (arith, up1, up2)
 ",
     );
     for name in ["unseen", "moved", "pow-add", "power", "level"] {
@@ -8113,10 +8119,10 @@ applied : (F : ℕ → ℕ → ℕ) (k n : ℕ) → F ≡ own (record { size = k
 applied = grind arith
 
 joined : (P : (ℕ → ℕ → ℕ) → Type 0) (p : Pt) (k : ℕ) → p ≡ record { x = 3; y = k } → P (own (record { size = p.x; tag = p.y })) → P (own (record { size = 3; tag = k }))
-joined = grind arith
+joined = choose_grind arith
 
 unread : (P : (ℕ → ℕ → ℕ) → Type 0) (g : ℕ → ℕ) (V : Type 0) (a : ℕ) → ((m : ℕ) → g m ≡ g m → V) → P (own (record { size = g a; tag = 0 })) → V
-unread = grind arith
+unread = choose_grind arith
 
 beside : (a b c d : Ty) (P : (ℕ → ℕ → ℕ) → Type 0) → P (own (mem (large a b c d))) → (A : Type 0) (f : A → ℕ → ℕ) (u v : A) (m n k z w : ℕ) → u ≡ v → m ≡ n → (k < 9 → z + w ≤ 3) → k < 5 → (((λ x. f u x) ≡ f v) × (w ≤ 4)) × (m ≡ n)
 beside a b c d P h A f u v m n k z w p e q l = rw e ((grind arith steps 100000, omega arith), refl)
@@ -8153,7 +8159,7 @@ t g s = grind_qf arith
 fn a_power_is_not_left_out_for_the_limit_of_the_run() {
     let text = format!(
         "{HEAD}t : (b e : ℕ) → b ≡ 3 → e ≡ 50000 → (10 ≤ b ^ e) ⊎ Unit {{0}}
-t b e p q = grind arith
+t b e p q = choose_grind arith
 "
     );
     let words = ["report", "--step-limit", "500000"];
@@ -8225,7 +8231,7 @@ record Three (X Y Z : Type 0) : Type 0 where
   z : Z
 
 t3 : (f g : ℕ → ℕ) (h : (n : ℕ) → Three (f n ≤ 3) (g n ≤ 3) (f n + g n ≤ 5)) (k : (n : ℕ) → f n + g n ≤ 5 → (f n ≤ 3) × (g n ≤ 3)) (a : ℕ) → f a ≤ 3
-t3 = grind arith
+t3 = choose_grind arith
 "
     );
     for (name, said) in report("sum-and-pair", &text) {
@@ -8245,7 +8251,7 @@ bounds : (f : ℕ → ℕ) → ((x : ℕ) → f x ≤ 1) → ((x : ℕ) → 3 �
 bounds f up down = let x : ℕ = ? in let a = up x in let b = down x in grind_qf arith
 
 under : (P : ℕ → ℕ → Type 0) → ℕ
-under P = let x : ℕ = ? in let a : (n : ℕ) → P n x = ? in let b : P 0 x = search in 0
+under P = let x : ℕ = ? in let a : (n : ℕ) → P n x = ? in let b : P 0 x = choose_search in 0
 
 a-blank : (f : ℕ → ℕ) → ((x : ℕ) → f x ≤ 1) → ((x : ℕ) → 3 ≤ f x) → (ℕ → ℕ → ℕ) → ℕ
 a-blank f up down g = let x : ℕ = ? in let y = g x _ in let r : ⊥ = omega (arith, up x, down x) in ?
@@ -8330,7 +8336,7 @@ mod _ (f : ℕ → ℕ) (n : ℕ) where
   no-path le = first_of (cc, grind arith)
 
   unread : (P : ℕ → Type 0) → P n → P n
-  unread P p = first_of (omega arith, search)
+  unread P p = first_of (omega arith, choose_search)
 
   third : ((m : ℕ) → f m ≤ m) → f n ≤ n + 1
   third le = first_of (search, omega arith, grind (arith, le))
@@ -8354,10 +8360,10 @@ mod _ (f : ℕ → ℕ) (n : ℕ) where
   blank e = first_of (search e, rw (e _))
 
   a-value : (P : ℕ → Type 0) → ((m : ℕ) → P (f m)) → (i : ℕ) × P i
-  a-value P _ = grind arith
+  a-value P _ = choose_grind arith
 
   a-value-told : (P : ℕ → Type 0) → (p : Wr → (m : ℕ) → P (f m)) → (i : ℕ) × P i
-  a-value-told P p = first_of (grind arith, grind (arith, p (wr 0) 7))
+  a-value-told P p = first_of (choose_grind arith, choose_grind (arith, p (wr 0) 7))
 
   fails : n + 1 ≤ n
   fails = first_of (search, grind arith, search arith steps 50)
@@ -8390,10 +8396,10 @@ mod _ (f : ℕ → ℕ) (n : ℕ) where
   to-mend = first_of (search, grind_qf len-put, cc)
 
   shut : Shut n
-  shut = first_of (assumption, omega arith)
+  shut = first_of (choose_assumption, omega arith)
 
   who-looked : (P : ℕ → Type 0) → P n
-  who-looked P = first_of (omega arith, hlevel, search)
+  who-looked P = first_of (omega arith, hlevel, choose_search)
 ",
     );
     assert_eq!(said["a-value"].1, "grind-outside-the-fragment");
@@ -8432,7 +8438,8 @@ mod _ (f : ℕ → ℕ) (n : ℕ) where
 #[test]
 fn a_call_that_first_of_cannot_make_is_noted() {
     for (call, notes) in [("grind_qf len-put", 1), ("omega", 0), ("cc", 0)] {
-        let text = format!("t : (P : Type 0) → P → P\nt P p = first_of ({call}, assumption)\n");
+        let text =
+            format!("t : (P : Type 0) → P → P\nt P p = first_of ({call}, choose_assumption)\n");
         let out = run("noted", &[("Lib.antt", &format!("{HEAD}{text}"))]);
         let report = String::from_utf8_lossy(&out.stdout);
         assert_eq!(
@@ -8559,7 +8566,7 @@ abbrev unread : ℕ → ℕ
 unread n = first_of (first_of (omega (g (λ x. search)), cc), assumption)
 
 abbrev last : ℕ → ℕ
-last n = first_of (first_of (cc, assumption, cc (g (λ x. search))), assumption)
+last n = first_of (first_of (cc, choose_assumption, cc (g (λ x. search))), assumption)
 ",
     );
     for name in ["unread", "last"] {
@@ -8852,10 +8859,10 @@ data E : Type 0 where
 
 abbrev OkLeaves : (F : Color → Type 0) (x : E) (c : Color) → Type 0
 OkLeaves F e0 c = ℕ
-OkLeaves F x c = F (search (same c))
+OkLeaves F x c = F (choose_search (same c))
 
 abbrev ok_term : (G : 𝕀 → Type 0) (a : G 0) (b : G 1) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → G i
-ok_term G a b i = first_of (assumption, search (let x : G 0 = elim red [ red ↦ a | _ ↦ a ] in x))
+ok_term G a b i = first_of (choose_assumption, search (let x : G 0 = elim red [ red ↦ a | _ ↦ a ] in x))
 "
         ),
     );
@@ -8930,10 +8937,10 @@ fn a_call_under_a_face_is_refused_in_the_words_it_has_under_none() {
     let said = report(
         "refused-under-a-face",
         "under : (X : Type 0) (x y : X) (i : 𝕀) → [ i = 0 ] → x ≡ y
-under X x y i = search
+under X x y i = choose_search
 
 plain : (X : Type 0) (x y : X) (i : 𝕀) → x ≡ y
-plain X x y i = search
+plain X x y i = choose_search
 ",
     );
     assert_eq!(said["under"].0, "rejected");
@@ -9242,7 +9249,7 @@ less zero = 0
 less (suc n) = n
 
 no_number : (G : (X : Type 0) → X → Type 0) → (ℕ × ℕ) ≡ ℕ → G (ℕ × ℕ) (1, 2) → (m : ℕ) × G ℕ (less m) × (less (less m) ≤ 3)
-no_number = grind arith
+no_number = choose_grind arith
 
 nor_here : (n : ℕ) (k : (X : Type 0) → X → ℕ) → (ℕ × ℕ) ≡ ℕ → k (ℕ × ℕ) (1, 2) ≡ 2 → ((m : ℕ) → k ℕ (less m) ≡ 2 → less (less m) ≤ n) → n ≤ 3
 nor_here = grind arith
@@ -9252,7 +9259,7 @@ data Line : Type 0 where
   ab : (i : 𝕀) → Line [ i = 0 ↦ a | i = 1 ↦ b ]
 
 joined : (n : ℕ) (x y : Line) → x ≡ a → y ≡ b → n ≤ 3 → (x ≡ y → ⊥) ⊎ (n ≤ 3)
-joined = grind arith
+joined = choose_grind arith
 
 long : (x y : ℕ) → 2 ^ 8000000 * (2 ^ 8000000 * (2 ^ 8000000 * x)) ≤ y
 long x y = grind arith steps 400000
@@ -9408,7 +9415,7 @@ mod _ {{A : Type 0}} (t : A → Bool) (put : (ℕ → A) → ℕ → ℕ → A) 
   tell w m = either (t (w.f4 m)) (lower (record w {{ f4 = put w.f4 m }}) m) (out w 0)
 
   moved : (w : Wide A) (m : ℕ) (u : ℕ → A) → (tell (record w {{ f9 = u }}) m).w ≡ record (tell w m).w {{ f9 = u }}
-  moved w m u = grind_qf arith
+  moved w m u = choose_grind_qf arith
 
   under_binders : (w : Wide A) (m : ℕ) (u : ℕ → A) → (tell (record w {{ f9 = u }}) m).said ≡ (tell w m).said
   under_binders = grind arith
@@ -9561,14 +9568,14 @@ fn a_lemma_gives_a_pair_however_the_two_are_written() {
     let said = report(
         "pair-written",
         "in_a_task : (Q : ℕ → ℕ → Type 0) (h : (x : ℕ) → (n : ℕ) × Q x n) (a : ℕ) → (n : ℕ) × Q a n
-in_a_task Q h a = grind arith
+in_a_task Q h a = choose_grind arith
 
 axiom P : ℕ → Type 0
 
 axiom up : (x : ℕ) → (n : ℕ) × (x < n) × P n
 
 unfolded : (a : ℕ) → (n : ℕ) × (suc a ≤ n) × P n
-unfolded a = grind (arith, up)
+unfolded a = choose_grind (arith, up)
 ",
     );
     for name in ["in_a_task", "unfolded"] {
@@ -9595,7 +9602,7 @@ abbrev at_five : (a : ℕ) (g : ℕ → ℕ) → g a ≡ suc a → (n : ℕ) × 
 at_five a g e = (5, five a)
 
 abbrev value : (a : ℕ) (g : ℕ → ℕ) → g ≡ up → (n : ℕ) × R a n
-value a g e = first_of (grind (arith, some_r), assumption (at_five a g (first_of (cc, assumption))))
+value a g e = first_of (choose_grind (arith, some_r), assumption (at_five a g (first_of (cc, assumption))))
 
 reads : (a : ℕ) (g : ℕ → ℕ) (e : g ≡ up) → (value a g e).0 ≡ (some_r a).0
 reads a g e = refl
@@ -9674,12 +9681,12 @@ mod _ (F : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) (p : F (λ x. f (x + 1)) ≤
   past_the_near = grind_qf arith steps 80000
 
   whole_and_far : (x : ℕ) → {named}
-  whole_and_far x = grind_qf arith steps 20000
+  whole_and_far x = choose_grind_qf arith steps 20000
 
 mod _ (g : ℕ × ℕ → ℕ) (p : ℕ × ℕ) (a : ℕ) (at : (x y : ℕ) → g (x, y) ≡ x) (l : (n : ℕ) → less n 0 ≡ n) (q : P (p.0 + a))
     (r : (n : ℕ) → S (slow 300000 + n) → P n) (s : (n : ℕ) → S (slow 300001 + n) → S n) where
   late_and_by_eta : P (g p + less (suc a) 1)
-  late_and_by_eta = search (at, l, q, r, s)
+  late_and_by_eta = choose_search (at, l, q, r, s)
 "
     );
     for (name, (status, _, words)) in report("cut-short", &text) {
@@ -9694,13 +9701,13 @@ fn a_field_that_is_only_named_is_proved() {
         "{ONLY_NAMED}axiom both : (k : ℕ) → P k × Q k k
 
 a_pair : (n : ℕ) → (p : P n) × K p (Q n n)
-a_pair n = grind (arith, both)
+a_pair n = choose_grind (arith, both)
 
 a_declared_record : (n : ℕ) → Named n n
-a_declared_record n = grind (arith, both)
+a_declared_record n = choose_grind (arith, both)
 
 after_a_value : (n : ℕ) → (k : ℕ) × (k ≡ n) × (p : P k) × K p (Q k k)
-after_a_value n = grind (arith, both)
+after_a_value n = choose_grind (arith, both)
 
 data Even : ℕ → Type 0 where
   start : Even 0
@@ -9709,28 +9716,28 @@ data Even : ℕ → Type 0 where
 axiom even : (k : ℕ) → Even k × Q k k
 
 a_family : (n : ℕ) → (p : Even n) × K p (Q n n)
-a_family n = grind (arith, even)
+a_family n = choose_grind (arith, even)
 
 as_a_premise : (x : ℕ) → ((j : ℕ) → Q j x) → (({}) → S x) → S x
-as_a_premise x h k = grind arith
+as_a_premise x h k = choose_grind arith
 
 the_last_is_left : (x : ℕ) → ((j : ℕ) → Q j x) → {}
-the_last_is_left x h = grind arith steps 100000
+the_last_is_left x h = choose_grind arith steps 100000
 
 {records}axiom f : ℕ → ℕ
 
 halved_once : (x : ℕ) → N4 (f x)
-halved_once x = grind (arith, both) steps 20000
+halved_once x = choose_grind (arith, both) steps 20000
 
 still_a_value : (B : P 0 → Type 0) (p q : P 0) → B p → (x : P 0) × B x
-still_a_value B p q h = grind arith
+still_a_value B p q h = choose_grind arith
 
 abbrev Tw : ℕ → Type 0
 Tw zero = P 0
 Tw (suc n) = Tw n → Tw n
 
 shared_parts : (B : P 0 → Type 0) (p : P 0) → B p → (x : P 0) × (Tw 30 → B x)
-shared_parts B p h = grind arith
+shared_parts B p h = choose_grind arith
 ",
         named_fields(12, "Q 12 x"),
         named_fields(12, "S x"),
@@ -9773,25 +9780,25 @@ axiom merely : {{A : Type 0}} → A → Box A
 axiom f : ℕ → ℕ
 
 of_a_lemma : ((j x : ℕ) → P x → Q j x) → Box ((x : ℕ) → P x → {wide})
-of_a_lemma h = grind (arith, merely)
+of_a_lemma h = choose_grind (arith, merely)
 
 in_a_named_field : ((x : ℕ) → x < 4 → f x ≡ 0) → P 0 → (p : P 0) × K p ((q : Box ((x : ℕ) → x < 4 → f x ≡ 1 → {wide})) × K q (Unit {{0}}))
-in_a_named_field h p = grind (arith, merely)
+in_a_named_field h p = choose_grind (arith, merely)
 
 with_no_variable : (x : ℕ) → (((P x ⊎ S x) → {some}) → S 0) → ((j : ℕ) → P x → Q j x) → ((j : ℕ) → S x → Q j x) → S 0
-with_no_variable x k h g = grind arith
+with_no_variable x k h g = choose_grind arith
 
 not_needed : (((x : ℕ) → P x → {some}) → S 0) → ((j x : ℕ) → P x → Q j x) → (y : ℕ) → P y → {} × P y
-not_needed k h y p = grind arith steps 100000
+not_needed k h y p = choose_grind arith steps 100000
 
 closed_once : (x a b : ℕ) → a < b → b < a → {named}
-closed_once x a b p q = grind arith steps 20000
+closed_once x a b p q = choose_grind arith steps 20000
 
 closed_once_by_grind_qf : (x a b : ℕ) → a < b → b < a → {named}
-closed_once_by_grind_qf x a b p q = grind_qf arith steps 20000
+closed_once_by_grind_qf x a b p q = choose_grind_qf arith steps 20000
 
 after_the_row : ((j x : ℕ) → P x → Q j x) → Box ((x : ℕ) → P x → {wide})
-after_the_row h = first_of (grind (arith, merely), omega arith)
+after_the_row h = first_of (choose_grind (arith, merely), omega arith)
 
 axiom top : ℕ → ℕ
 
@@ -9803,7 +9810,7 @@ the_value_shows_inside : top 9 ≤ 9
 the_value_shows_inside = grind (arith, below, covered)
 
 the_value_stays : (k : ℕ) → (0 < 2 ^ k → S 4) → ((x : ℕ) → P x → S 5) → P 1 → (r : (w : ℕ) × w ≤ 5 × S w) × r.0 ≡ 5
-the_value_stays k late cheap p = (grind arith, refl)
+the_value_stays k late cheap p = (choose_grind arith, refl)
 
 abbrev slow : ℕ → ℕ → ℕ
 slow zero a = a
@@ -9816,10 +9823,10 @@ axiom at_4 : (k : ℕ) → f (k + 4) ≡ slow 3000 4
 axiom at_5 : (k : ℕ) → f (k + 5) ≡ slow 3000 5
 
 dear_to_read : (x a b : ℕ) → a < b → b < a → Named x x
-dear_to_read x a b p q = grind (arith, at_3, at_4, at_5) steps 100000
+dear_to_read x a b p q = choose_grind (arith, at_3, at_4, at_5) steps 100000
 
 not_so : ((x : ℕ) → x < 4 → f x ≡ 0) → Box ((x : ℕ) → x < 5 → f x ≡ 1 → {some})
-not_so h = grind (arith, merely)
+not_so h = choose_grind (arith, merely)
 ",
         parts(32, "y"),
         some = parts(32, "x"),
@@ -9847,13 +9854,13 @@ fn a_value_that_a_premise_asks_for_is_solved_for() {
         "{ONLY_NAMED}axiom fives : (n : ℕ) → ((k : ℕ) × n ≡ 5 * k) → P n
 
 not_so : (p : P 35) × K p (P 36)
-not_so = grind (arith, fives)
+not_so = choose_grind (arith, fives)
 
 named : (p : P 35) × K p (P 40)
-named = grind (arith, fives)
+named = choose_grind (arith, fives)
 
 in_a_row : (p : P 35) × K p (P 40)
-in_a_row = first_of (grind (arith, fives), grind arith, omega arith)
+in_a_row = first_of (choose_grind (arith, fives), grind arith, omega arith)
 
 abbrev iter : (ℕ → ℕ) → ℕ → ℕ → ℕ
 iter f zero x = x
@@ -9864,7 +9871,7 @@ ack zero = λ n. suc n
 ack (suc m) = λ n. iter (ack m) (suc n) 1
 
 past_a_ceiling : (g : ℕ → ℕ) → (p : P 35) × K p (((n : ℕ) → g n ≡ ack n n) → ((k : ℕ) → k < 8 → k ≤ g k) → P 40)
-past_a_ceiling g = grind (arith, fives)
+past_a_ceiling g = choose_grind (arith, fives)
 "
     );
     let steps = steps_of("elaboration", "last-search", &text);
@@ -9879,7 +9886,7 @@ fn a_last_field_with_a_long_type_stands_in_place() {
         let named = named_fields(count, "S x");
         format!(
             "at_{count} : (x : ℕ) → ((j : ℕ) → Q j x) → S x → {named}
-at_{count} x h s = grind_qf (arith{each})
+at_{count} x h s = choose_grind_qf (arith{each})
 
 "
         )
@@ -9888,7 +9895,7 @@ at_{count} x h s = grind_qf (arith{each})
         let each = |form: &dyn Fn(u32) -> String, count| (0..count).map(form).collect::<String>();
         format!(
             "repeats_{count} : (x a0 a1 a2 a3 a4 a5 a6 a7 a8 : ℕ) → P x → ((j y : ℕ) → Q j y) → {}{}P x
-repeats_{count} = λ x a0 a1 a2 a3 a4 a5 a6 a7 a8 p q. grind_qf (arith{})
+repeats_{count} = λ x a0 a1 a2 a3 a4 a5 a6 a7 a8 p q. choose_grind_qf (arith{})
 
 ",
             each(&|j| format!("a{j} + 1 < a{} + f a{j} - f a{j} → ", j + 1), 8),
@@ -9908,7 +9915,7 @@ record Apart (j x a b : ℕ) : Type 0 where
 axiom V : List ℕ → Type 0
 
 sought_whole : (k : ℕ) → V ({long}[]) → (u : ℕ) × (u ≡ 3) × ((k ≡ 0) ⊎ ((j : ℕ) × (k ≡ suc j) × V ({long}[])))
-sought_whole k v = grind arith
+sought_whole k v = choose_grind arith
 
 {}{}{}{}",
         goal(20),
@@ -9929,7 +9936,7 @@ fn a_long_type_is_not_written_for_an_unused_name() {
             format!("(f{j} : Bound {j} x {list}) × K f{j} ({rest})")
         });
         let given: String = (0..10).map(|j| format!("Q {j} x × ")).collect();
-        format!("{name} : (x : ℕ) → {given}S x → {named}\n{name} x h = grind_qf arith\n\n")
+        format!("{name} : (x : ℕ) → {given}S x → {named}\n{name} x h = choose_grind_qf arith\n\n")
     };
     let long = format!("({}[])", "x ∷ ".repeat(200));
     let text = format!(
@@ -9937,7 +9944,7 @@ fn a_long_type_is_not_written_for_an_unused_name() {
 Bound j x l = Q j x
 
 used : (x : ℕ) → ((j : ℕ) → Q j x) → (f : (j : ℕ) → Bound j x {long}) × f 0 ≡ f 0
-used x h = grind arith
+used x h = choose_grind arith
 
 {}{}{}",
         goal("short", "[]"),
@@ -9959,7 +9966,9 @@ fn nested_pairs_have_one_try_with_no_fields() {
     let goal = |count: u32| {
         let given: String = (0..count).map(|j| format!("Q {j} x × ")).collect();
         let named = named_fields(count, "S x");
-        format!("at_{count} : (x : ℕ) → {given}S x → {named}\nat_{count} x h = grind arith\n\n")
+        format!(
+            "at_{count} : (x : ℕ) → {given}S x → {named}\nat_{count} x h = choose_grind arith\n\n"
+        )
     };
     let text = format!("{ONLY_NAMED}{}{}", goal(20), goal(60));
     let steps = steps_of("elaboration", "one-bare-try", &text);
@@ -9983,33 +9992,33 @@ record Env : Type 0 where
   law : (a b : ℕ) → a ≤ size → Named a b
 
 by_a_lemma : (n m : ℕ) → S n → (p : P n) × K p (Q n m)
-by_a_lemma n m s = grind (arith, whole)
+by_a_lemma n m s = choose_grind (arith, whole)
 
 in_one_case : (n m : ℕ) → ((P n × Q n m) ⊎ S n) → (p : P n) × K p (Q n m)
-in_one_case n m h = grind (arith, whole)
+in_one_case n m h = choose_grind (arith, whole)
 
 written_otherwise : (n m : ℕ) → (p : P n) × K p (Q n m)
-written_otherwise n m = grind (arith, otherwise)
+written_otherwise n m = choose_grind (arith, otherwise)
 
 by_its_name : (n m : ℕ) → Named n m
-by_its_name n m = grind (arith, inside)
+by_its_name n m = choose_grind (arith, inside)
 
 by_a_law : (e : Env) (n m : ℕ) → n ≤ e.size → Named n m
-by_a_law e n m h = grind arith
+by_a_law e n m h = choose_grind arith
 
 by_a_call : (n : ℕ) (s : S n) → Named n (call n s).0
-by_a_call n s = grind_qf arith
+by_a_call n s = choose_grind_qf arith
 
 steps_are_kept : (n : ℕ) (s : S n) → {idle} → Named n (call n s).0
-steps_are_kept n s = grind_qf arith steps 400000
+steps_are_kept n s = choose_grind_qf arith steps 400000
 
 axiom R : ℕ → Type 0
 
 terms_are_given_back : (e : Env) (n m : ℕ) → n ≤ e.size → {pairs} → Named n m
-terms_are_given_back e n m h = grind arith steps 400000
+terms_are_given_back e n m h = choose_grind arith steps 400000
 
 a_let_is_read : (A : Type 0) (n : ℕ) (h : S n → (a : A) × K a (P n)) (s : S n) → A → P n → (r : A) × (r ≡ (h s).0)
-a_let_is_read A n h s other p = let w : (a : A) × K a (P n) = grind_qf arith in (w.0, refl)
+a_let_is_read A n h s other p = let w : (a : A) × K a (P n) = choose_grind_qf arith in (w.0, refl)
 
 abbrev nth : {{A : Type 0}} → List ℕ → ℕ → A → ℕ
 nth l i _ = get l i
@@ -10019,27 +10028,27 @@ record Under (l : List ℕ) (n : ℕ) : Type 0 where
   q : All (λ i. nth l i p ≤ n) l
 
 carried : (l : List ℕ) (n m : ℕ) → n ≤ m → m ≤ n → Under l n → Under l m
-carried l n m p q h = grind arith
+carried l n m p q h = choose_grind arith
 
 abbrev width : {{n : ℕ}} → Row ℕ n → ℕ
 width {{n}} _ = n
 
 weaker : (n : ℕ) → ((r : Row ℕ n) × (width r ≡ n)) → Row ℕ n → (r : Row ℕ n) × (width r ≤ n)
-weaker n h other = grind arith
+weaker n h other = choose_grind arith
 
 the_pairs_row : (n : ℕ) (h : (r : Row ℕ n) × (width r ≡ n)) (other : Row ℕ n) → (weaker n h other).0 ≡ h.0
 unfolding weaker
 the_pairs_row n h other = refl
 
 a_value_inside : (x : ℕ) → {} → {}
-a_value_inside x = grind_qf arith steps 200000
+a_value_inside x = choose_grind_qf arith steps 200000
 
 abbrev AtEach : Bool → Type 0 → Type 0
 AtEach true A = A
 AtEach false A = A
 
 in_each_case : (x : ℕ) (b : Bool) → AtEach b ({all}) → {all}
-in_each_case x b h = grind_qf arith steps 30000
+in_each_case x b h = choose_grind_qf arith steps 30000
 ",
         (0..12)
             .map(|j| format!("Q {j} x"))
@@ -10171,7 +10180,7 @@ past_tests w x y z h k l m = grind (arith, at_under, at_mark) steps 400000
 a_chain :
     (a b c d e f g h i : ℕ)
     → R a b → R b c → R c d → R d e → R e f → R f g → R g h → R h i → R a i
-a_chain a b c d e f g h i p q r s t u v w = grind (arith, step)
+a_chain a b c d e f g h i p q r s t u v w = choose_grind (arith, step)
 
 axiom small_one : bulk one ≤ 9
 
@@ -10179,7 +10188,7 @@ abbrev the_one : (y : Num) × (bulk y ≤ 9)
 the_one = (one, small_one)
 
 a_value_is_kept : (w : Wide) → 0 ≤ bulk w.a39 → (p : (y : Num) × (bulk y ≤ 9)) × (p.0 ≡ one)
-a_value_is_kept w h = (first_of (grind (arith, at_mark) steps 400000, search the_one), refl)
+a_value_is_kept w h = (first_of (choose_grind (arith, at_mark) steps 400000, choose_search the_one), refl)
 
 axiom Fine : ℕ → Type 0
 
@@ -10188,7 +10197,7 @@ axiom by_bulk : (x : Num) → bulk x ≤ 9 → Fine (late x)
 axiom anyhow : (n : ℕ) → Fine n
 
 abbrev read : (w : Wide) → Fine (late w.a39)
-read w = first_of (grind (arith, by_bulk, at_mark) steps 400000, search anyhow)
+read w = first_of (choose_grind (arith, by_bulk, at_mark) steps 400000, choose_search anyhow)
 
 a_read_term_is_kept : (w : Wide) → read w ≡ anyhow (late w.a39)
 a_read_term_is_kept w = refl
@@ -10258,7 +10267,7 @@ a_look_follows : (w : Wide) (k : List ℕ) → tie k ≤ 5 → count (λ a b. eq
 a_look_follows w k h = grind (arith, at_tag, bring, slow, count-eqb) steps 400000
 
 the_goal_is_read_briefly : (w : Wide) → (bulk w.a39 ≤ 8) × ((x : ℕ) → Slow x)
-the_goal_is_read_briefly w = first_of (grind (arith, at_tag) steps 400000, assumption (whole w))
+the_goal_is_read_briefly w = first_of (choose_grind (arith, at_tag) steps 400000, choose_assumption (whole w))
 "
     );
     let steps = steps_of("elaboration", "crowded-bounded", &text);
@@ -10292,7 +10301,7 @@ fn a_literal_is_not_taken_apart() {
         let (left, right) = (half("y"), half("w"));
         format!(
             "abbrev k{j} : ℕ → {ty}\nk{j} x = {it}\n\n\
-             f{j} : (V : {ty} → Type 0) (a b : V {it}) → {left} × {right}\nf{j} V a b = grind\n\n"
+             f{j} : (V : {ty} → Type 0) (a b : V {it}) → {left} × {right}\nf{j} V a b = choose_grind\n\n"
         )
     };
     let all = [
@@ -10706,7 +10715,7 @@ abbrev dedup {ℓ} : {α : Type ℓ} → ((a b : α) → Dec (a ≡ b)) → List
 dedup {α} dec = pw_filter (λ (a b : α). a ≢ b) λ a b. Dec.not (dec a b)
 
 fewer {ℓ} : {α : Type ℓ} (dec : (a b : α) → Dec (a ≡ b)) (l : List α) → Sublist (dedup dec l) l
-fewer dec l = grind pw_filter-sublist
+fewer dec l = choose_grind pw_filter-sublist
 "#,
     );
 }
@@ -10948,7 +10957,7 @@ dl P {s = s} h = dv (s 3).1
         let ty = "(P : ℕ → Type 0) (s : ℕ → ℕ × ℕ) (w : ℕ) → ((a : ℕ) → P (s a).0) → Dv (card s)";
         format!(
             "\nopen{k} : {ty}\nopen{k} P s w h = {lets}search (dl P h)\n\n\
-             told{k} : {ty}\ntold{k} P s w h = {lets}search (dl P {{s = s}} h)\n"
+             told{k} : {ty}\ntold{k} P s w h = {lets}choose_search (dl P {{s = s}} h)\n"
         )
     };
     let all = String::from_iter(around.into_iter().enumerate().map(one));
@@ -11124,10 +11133,10 @@ Shut : Type 0 → Type 0
 Shut A = A
 
 by_rw : (P : ℕ → Type 0) (a m n : ℕ) → m ≡ n → P a × P m → Shut (P a)
-by_rw P a m n e h = let k = rw e at h in unfold Shut in assumption
+by_rw P a m n e h = let k = rw e at h in unfold Shut in choose_assumption
 
 by_simp : (P : ℕ → Type 0) (a m n : ℕ) → m ≡ n → P a × P m → Shut (P a)
-by_simp P a m n e h = let k = simp e at h in unfold Shut in search
+by_simp P a m n e h = let k = simp e at h in unfold Shut in choose_search
 "#,
     );
 }
@@ -11218,17 +11227,17 @@ abbrev twice : ℕ → ℕ
 twice n = n * 2
 
 a_product : (P : ℕ → ℕ → Type 0) (up : (x : ℕ) → (m : ℕ) × P (x * 8) m) → (m : ℕ) × P (4 * 8) m
-a_product P up = grind up
+a_product P up = choose_grind up
 
 a_sum : (P : ℕ → ℕ → Type 0) (up : (x : ℕ) → (m : ℕ) × P (x + 8) m) → (m : ℕ) × P (4 + 8) m
-a_sum P up = grind
+a_sum P up = choose_grind
 
 a_call : (P : ℕ → ℕ → Type 0) (up : (x : ℕ) → (m : ℕ) × P (twice x) m) → (m : ℕ) × P (twice 4) m
-a_call P up = grind
+a_call P up = choose_grind
 
 beside_a_bound : (P : ℕ → ℕ → Type 0) (up : (x : ℕ) → (m : ℕ) × (m ≤ x) × P (x * 8) m)
     → (m : ℕ) × (m ≤ 4) × P (4 * 8) m
-beside_a_bound P up = grind arith
+beside_a_bound P up = choose_grind arith
 "#,
     );
 }
@@ -11238,7 +11247,7 @@ beside_a_bound P up = grind arith
 fn a_second_let_of_a_hole_leaves_a_sketch() {
     let one = |(name, goal): (&str, &str)| {
         format!(
-            "{name} : (P : ℕ → ℕ → Type 0) → ℕ\n{name} P = let x : ℕ = ? in let a : (n : ℕ) → P n x = ? in let b : {goal} = search in 0\n\n"
+            "{name} : (P : ℕ → ℕ → Type 0) → ℕ\n{name} P = let x : ℕ = ? in let a : (n : ℕ) → P n x = ? in let b : {goal} = choose_search in 0\n\n"
         )
     };
     let all = [("once", "P 0 x"), ("twice", "(let v = x in P 0 v)")];
@@ -11439,13 +11448,13 @@ unfolding H
 lem x y h = h
 
 found : {A : Type 0} {p q : A → Type 0} (x : (a : A) → p a) (y : (a : A) → q a) → H x y → p ≡ q
-found x y h = grind_qf (lem x y)
+found x y h = choose_grind_qf (lem x y)
 
 record S (A : Type 0) : Type 1 where
   mem : A → Type 0
 
 fields : {A : Type 0} (s t : S A) (x : (a : A) → s.mem a) (y : (a : A) → t.mem a) → H x y → s.mem ≡ t.mem
-fields s t x y h = grind_qf (lem x y)
+fields s t x y h = choose_grind_qf (lem x y)
 
 denied : {A : Type 0} {p q : A → Type 0} (x : (a : A) → p a) (y : (a : A) → q a) → ¬ (p ≡ q) → ¬ (H x y)
 denied x y n = grind (lem x y)
@@ -11497,13 +11506,13 @@ fn a_last_course_stops_deep_tries_at_any_goal() {
 
   mod _ (inj : (a b : A) → size a ≡ size b → a ≡ b) (c : Closed) (a : A) (n : ℕ) (e : n < 4294967296) (h : c.Has (times a n)) where
     in_a_let : c.Has (times a (n / 2))
-    in_a_let = let r : c.Has (times a (n / 2)) = grind in r
+    in_a_let = let r : c.Has (times a (n / 2)) = choose_grind in r
 
     abbrev read : c.Has (times a (n / 2))
-    read = grind
+    read = choose_grind
 
     with_a_value : (k : ℕ) × (k ≡ n / 2) × c.Has (times a k)
-    with_a_value = grind
+    with_a_value = choose_grind
 
     more : ℕ
     more = let r : c.Has (times a (n + 1)) = grind in 0
@@ -11514,10 +11523,10 @@ tri (suc n) = suc n + tri n
 
 mod _ (Q P : ℕ → Type 0) (a b : ℕ) (deep : ((y : ℕ) → P y → tri 900000 ≤ y) → Q 0) (low : a ≤ b → Q 0) (high : b ≤ a → Q 0) where
   past_a_deep_try : Q 0
-  past_a_deep_try = grind
+  past_a_deep_try = choose_grind
 
   abbrev read_past_a_deep_try : Q 0
-  read_past_a_deep_try = grind
+  read_past_a_deep_try = choose_grind
 ",
     );
     for name in ["in_a_let", "with_a_value", "past_a_deep_try"] {
@@ -11548,16 +11557,16 @@ mod _ (A : Type 0) (join : A → A → A) (unit : A) where
 
   mod _ (Q : Type 0) (x : Cell A) (n : ℕ) (e : n < 4294967296) where
     premise : (c : Laws) → c.Has (times x.now n) → c.Bad x → Q
-    premise = grind
+    premise = choose_grind
 
     conclusion : (c : Laws) (Big : ℕ → Type 0) → ((k : ℕ) → Big k → c.Has (times x.now k)) → Big 4294967296 → c.Bad x → Q
-    conclusion = grind
+    conclusion = choose_grind
 
     last : (c : Laws) → c.Has (times x.now n) → c.Bad x → Q
-    last = first_of (grind_qf, grind)
+    last = first_of (choose_grind_qf, choose_grind)
 
     not_so : (c : Laws) → c.Has (times x.now n) → Q
-    not_so = grind
+    not_so = choose_grind
 ",
     );
     for name in ["premise", "conclusion", "last"] {
@@ -11622,13 +11631,13 @@ Rising lt (a ∷ []) = ℕ
 Rising lt (a ∷ b ∷ rest) = (lt a b ≡ true) × Rising lt (b ∷ rest)
 
 pointwise : (l : List ℕ) → Rising below l → Rising under l
-pointwise l r = grind arith
+pointwise l r = choose_grind arith
 
 facts : (l m : List ℕ) → l ≡ m → Rising below l → Rising under m
-facts l m e r = grind_qf arith
+facts l m e r = choose_grind_qf arith
 
 not_so : (l : List ℕ) → Rising below l → Rising leb l
-not_so l r = grind arith
+not_so l r = choose_grind arith
 ",
     );
     for name in ["pointwise", "facts"] {
@@ -11729,22 +11738,22 @@ twice n = omega
 
 mod _ (Q : ℕ → ℕ → Type 0) (mid : ℕ) (low : (m : ℕ) → m < mid → (x : ℕ) × Q m x) (high : (m : ℕ) → mid ≤ m → (x : ℕ) × Q m x) where
   joined : (n : ℕ) → (x : ℕ) × Q n x
-  joined = grind
+  joined = choose_grind
 
   beside_a_lemma : (n : ℕ) → (x : ℕ) × Q n x
-  beside_a_lemma = grind twice
+  beside_a_lemma = choose_grind twice
 
   last : (n : ℕ) → (x : ℕ) × Q n x
-  last = first_of (assumption, grind)
+  last = first_of (choose_assumption, choose_grind)
 
   followed : (n : ℕ) → (x : ℕ) × Q n x
-  followed = first_of (grind, assumption)
+  followed = first_of (choose_grind, assumption)
 
   abbrev read : (n : ℕ) → (x : ℕ) × Q n x
-  read = grind
+  read = choose_grind
 
   not_so : (n : ℕ) → (x : ℕ) × Q x n
-  not_so = grind
+  not_so = choose_grind
 ",
     );
     for name in ["joined", "beside_a_lemma", "last", "followed"] {
@@ -11972,14 +11981,14 @@ All P [] = Unit {0}
 All P (a ∷ l) = P a × All P l
 
 matched : (a b : ℕ) (l : List ℕ) → a ≡ b → All (λ x. x ≤ a) l → All (λ x. x ≤ b) l
-matched zero b l e h = grind
-matched (suc a) b l e h = grind
+matched zero b l e h = choose_grind
+matched (suc a) b l e h = choose_grind
 
 listed : (a b : ℕ) (l : List ℕ) (lem : (n : ℕ) → All (λ x. x ≤ n) l) → suc a ≡ b → All (λ x. x ≤ b) l
-listed a b l lem e = grind_qf (lem (suc a))
+listed a b l lem e = choose_grind_qf (lem (suc a))
 
 stated : (a b : ℕ) (l : List ℕ) → let c = suc a in c ≡ b → All (λ x. x ≤ c) l → All (λ x. x ≤ b) l
-stated = grind
+stated = choose_grind
 
 moves : (W : ℕ → Type 0) (r : (n : ℕ) → W n) (h : (n : ℕ) → (ℕ → W n) → ℕ) (a b : ℕ)
     → a ≡ b → h a (λ _. r a) ≡ h b (λ _. r b)
@@ -12004,14 +12013,14 @@ by_cases zero c = grind lem
 by_cases (suc k) c = grind lem
 
 neither : (a b : ℕ) (l : List ℕ) → a + 1 ≡ g b → All (λ x. x ≤ a + 1) l → All (λ x. x ≤ g b) l
-neither a b l e h = grind_qf
+neither a b l e h = choose_grind_qf
 
 wants : (P : ℕ → ℕ → Type 0) (n : ℕ) (l : List ℕ) → All (λ x. P x n) l → All (λ x. P x n) l
 wants P n l h = h
 
 unfolds : (P : ℕ → ℕ → Type 0) (a b : ℕ) (l : List ℕ) → g a ≡ b → All (λ x. P x b) l → All (λ x. P x (g a)) l
 unfolding needs
-unfolds P a b l e h = wants P (g a) l grind
+unfolds P a b l e h = wants P (g a) l choose_grind
 
 helper : (a b : ℕ) (h : (ℕ → ℕ) → ℕ) (W : ℕ → Type 0) (r : (n : ℕ) → W n) (k : (n : ℕ) → (ℕ → W n) → ℕ)
     → a ≡ b → k a (λ _. r a) ≡ k b (λ _. r b)
@@ -12040,7 +12049,7 @@ fn a_try_that_is_read_without_end_is_given_up() {
 
   mod _ (inj : (a b : A) → size a ≡ size b → a ≡ b) (c : Closed) (a : A) (n : ℕ) where
     half : n < 4294967296 → c.Has (times a n) → c.Has (times a (n / 2))
-    half e h = grind
+    half e h = choose_grind
 
     more : n < 4294967296 → c.Has (times a n) → c.Has (times a (n + 1))
     more e h = grind
@@ -12077,7 +12086,7 @@ mod _ (b : ℕ) (l : List ℕ) (e : 0 ≡ b) (h0 : All (λ x. x ≤ 0) l)
       let r = f k x h y n in
       let kk : p ≡ r → All (λ x. x ≤ b) l = λ _. h in
       let h : ℕ = 0 in
-      pick grind_qf (λ y'. f k x _ y' n)
+      pick choose_grind_qf (λ y'. f k x _ y' n)
 "#,
     );
     passes(
@@ -12193,10 +12202,10 @@ outer n = inner n
 mod _ (G P : ℕ → Type 0) (lem : (c : Bool) (n : ℕ) → G (elim c [ true ↦ n + 1 | false ↦ n + 2 ]))
     (c : Bool) (a : ℕ) (k : G (elim c [ true ↦ a + 5 + 1 | false ↦ a + 5 + 2 ]) → P a) where
   beside : P a × (sealed a ≡ a)
-  beside = (grind, refl)
+  beside = (choose_grind, refl)
 
   itself : P (sealed a)
-  itself = grind
+  itself = choose_grind
 
 soon : (n : ℕ) → (spin 1000 n ≡ n) × (outer n ≡ n)
 soon n = (refl, grind)
@@ -12259,7 +12268,7 @@ skip b n m x = pick (b && under n 4 && under m 9) 0 x
 t : (f : ℕ → List ℕ → ℕ) (g : ℕ → ℕ → ℕ) (x y z m i j k : ℕ) (a b c : Bool) (r : ℕ ⊎ ℕ)
   → Off a i m → Off b j m → Off c k m → Pad g z 300 → x ≡ y → Given r (λ v. v ≡ f y ({}[]))
   → Given r (λ v. v ≡ skip a i m (skip b j m (skip c k m (f x (sevens 16)))))
-t f g x y z m i j k a b c r ha hb hc pad e h = first_of (grind, assumption)
+t f g x y z m i j k a b c r ha hb hc pad e h = first_of (choose_grind, assumption)
 
 idle : (h : List ℕ → ℕ) (g : (ℕ → ℕ) → Bool) (p : ℕ → Type 0) (a b : ℕ) → p (h (sevens 20000)) → p (h (sevens 20001))
   → a ≡ b → g (λ x. x + a) ≡ true → g (λ x. b + x) ≡ false → ⊥
@@ -12272,7 +12281,7 @@ mod _ (A : Type 0) (G : List Bool → A) (D F K : (ℕ → ℕ) → A) (g : ℕ 
   a-variable : (a : Bool) → G (ends a) ≡ c → P (G (ends true)) → F (λ n. g n + 1) ≡ c → F (λ n. 1 + g n) ≡ d
     → K (λ n. g n + 2) ≡ d → K (λ n. 2 + g n) ≡ e → ((x y : ℕ) → m x y ≡ m y x) → ((x y z : ℕ) → m (m x y) z ≡ m x (m y z))
     → D (λ n. m (m n 1) (m 2 n)) ≡ c → P (D (λ n. m (m n 2) (m 3 n))) → D (λ n. m (m n 3) (m 4 n)) ≡ e → c ≡ e
-  a-variable a p0 p1 p2 p3 p4 p5 comm assoc p8 p9 p10 = grind
+  a-variable a p0 p1 p2 p3 p4 p5 comm assoc p8 p9 p10 = choose_grind
 ",
             "7 ∷ ".repeat(16),
             "true ∷ ".repeat(11)
@@ -12329,7 +12338,7 @@ mod _ (r : Res ℕ) (e f : ℕ) (p : r ≡ bad e) (q : r ≡ bad f) (F : Type 0 
 
 mod _ (e f : ℕ) where
   computed : (a : Res Pt) (r s : Res ℕ) → r ≡ s → r ≡ bad e → s ≡ bad f → Fails a r → Stops a s
-  computed a r s o p q h = grind
+  computed a r s o p q h = choose_grind
 
   beside : (r : Res ℕ) (g : Res Pt × ℕ → ℕ) → r ≡ bad e → r ≡ bad f → g (bad e, 0) ≡ g (bad f, 0)
   beside r g p q = grind
@@ -12425,19 +12434,19 @@ fn at_a_sum_with_a_side_of_data_it_says_to_write_the_side() {
   oops : Err
 
 whole : (a b : ℕ) → a ≤ b → (a ≤ b) ⊎ Err
-whole a b h = grind
+whole a b h = choose_grind
 
 written : (a b : ℕ) → a ≤ b → (a ≤ b) ⊎ Err
 written a b h = inl grind
 
 a_part : (a b : ℕ) → a ≤ b → (a ≤ a) × (ℕ ⊎ (a ≤ b))
-a_part a b h = grind
+a_part a b h = choose_grind
 
 all_data : (a : ℕ) → ℕ ⊎ Err
-all_data a = grind
+all_data a = choose_grind
 
 all_statements : (a b : ℕ) (Q : Type 0) → (a ≤ b) ⊎ Q
-all_statements a b Q = grind
+all_statements a b Q = choose_grind
 ",
     );
     assert_eq!(said["written"].0, "admitted");
@@ -12465,16 +12474,16 @@ data Err : Type 0 where
   oops : Err
 
 unmade : (n : ℕ) → (Dear → n ≤ 3) → n ≤ 3 → n ≤ 3
-unmade n k h = first_of (assumption only h, omega only (k grind))
+unmade n k h = first_of (assumption only h, omega only (k choose_grind))
 
 passed : (n : ℕ) → (Dear → n ≤ 3) → n ≤ 3 → n ≤ 3
-passed n k h = first_of (omega only (k grind), assumption only h)
+passed n k h = first_of (omega only (k choose_grind), assumption only h)
 
 alone : (n : ℕ) → Dear
-alone n = grind
+alone n = choose_grind
 
 listed : (n : ℕ) → ((n ≤ 4) ⊎ Err → n ≤ 3) → n ≤ 4 → n ≤ 3
-listed n k h = first_of (omega only (k grind), cc)
+listed n k h = first_of (omega only (k choose_grind), cc)
 ",
     );
     assert_eq!(said["unmade"].0, "admitted");
@@ -12510,10 +12519,10 @@ mod _ where
   from native.Int use ℤ, linear, of_nat, of_parts, 𝟘, 𝟙, ◌+◌ as ◌+ᶻ◌, ◌≤◌ as ◌≤ᶻ◌
 
   an_equation : (x : ℤ) → x +ᶻ of_nat 1 ≡ of_nat 3 → x ≡ of_nat 2
-  an_equation x h = grind (linear, of_parts x (of_nat 2))
+  an_equation x h = choose_grind (linear, of_parts x (of_nat 2))
 
   in_a_sum : (x : ℤ) → 𝟘 ≤ᶻ x → x ≤ᶻ 𝟙 → (x ≡ 𝟘) ⊎ (x ≡ 𝟙)
-  in_a_sum x h k = grind (linear, of_parts x 𝟘, of_parts x 𝟙)
+  in_a_sum x h k = choose_grind (linear, of_parts x 𝟘, of_parts x 𝟙)
 ",
     );
     for name in ["listed", "an_equation", "in_a_sum"] {
@@ -12568,7 +12577,7 @@ mod _ (f h h2 : ℕ → ℕ) (P P2 P3 Q R S U W : ℕ → Type 0) (V V2 : Type 0
     (to-s : (x : ℕ) → Q x → S x) (to-v2 : (x : ℕ) → S x → V2)
     (p2 : (y : ℕ) → P y → P2 y) (p3 : (y : ℕ) → P2 y → P3 y) (to-v : (y : ℕ) → P3 y → V) where
   beside : ((y : ℕ) → Path ℕ (h y) (h2 y) → a + 2 ≤ h y → P y → V) × ((y : ℕ) → U a → V2)
-  beside = grind
+  beside = choose_grind
 
 mod _ (X : Type 0) (h : X → ℕ → ℕ) (f : ℕ → ℕ) (H Q R S U W : ℕ → Type 0) (V : Type 0)
     (a : ℕ) (b q : X) (j : ℕ → X) (r : R a) (hb : H (h b 3))
@@ -12577,7 +12586,7 @@ mod _ (X : Type 0) (h : X → ℕ → ℕ) (f : ℕ → ℕ) (H Q R S U W : ℕ 
     (to-u : (y : ℕ) → a ≤ y → U a) (plain : (x : ℕ) → U x → Q (f x))
     (to-s : (x : ℕ) → Q x → S x) (to-v : (x : ℕ) → S x → V) where
   given-up : V
-  given-up = grind
+  given-up = choose_grind
 
 mod _ (f : ℕ → ℕ) (P P2 P3 Q R S U W : ℕ → Type 0) (V V2 : Type 0) (a : ℕ) (r : R a)
     (pair : (x y : ℕ) → P y → R x → (w : ℕ) × W w × Q (f (first x w)))
@@ -12585,7 +12594,7 @@ mod _ (f : ℕ → ℕ) (P P2 P3 Q R S U W : ℕ → Type 0) (V V2 : Type 0) (a 
     (to-s : (x : ℕ) → Q x → S x) (to-v2 : (x : ℕ) → S x → V2)
     (p2 : (y : ℕ) → P y → P2 y) (p3 : (y : ℕ) → P2 y → P3 y) (to-v : (y : ℕ) → P3 y → V) where
   above : ((y : ℕ) → P y → V) × (U a → V2)
-  above = grind
+  above = choose_grind
 ";
     let out = run("foreign", &[("Lib.antt", text)]);
     let report = String::from_utf8_lossy(&out.stdout);
@@ -12617,7 +12626,7 @@ mod _ {{A : Type 0}} (t : A → Bool) (put : (ℕ → A) → ℕ → ℕ → A) 
   tell w m = either (t (w.f4 m)) (lower (record w {{ f4 = put w.f4 m }}) m) (out w 0)
 
   moved : (w : Wide A) (m : ℕ) (u : ℕ → A) → (tell (record w {{ f9 = u }}) m).w ≡ record (tell w m).w {{ f9 = u }}
-  moved w m u = grind_qf arith
+  moved w m u = choose_grind_qf arith
 
   under_binders : (w : Wide A) (m : ℕ) (u : ℕ → A) → (tell (record w {{ f9 = u }}) m).said ≡ (tell w m).said
   under_binders = grind arith
@@ -12626,7 +12635,7 @@ mod _ {{A : Type 0}} (t : A → Bool) (put : (ℕ → A) → ℕ → ℕ → A) 
   one w m = either (t (w.f4 m)) (record w {{ f4 = put w.f4 m }}) w
 
   an_argument : (w : Wide A) (m : ℕ) (u : ℕ → A) → one (record w {{ f9 = u }}) m ≡ record (one w m) {{ f9 = u }}
-  an_argument w m u = grind_qf arith
+  an_argument w m u = choose_grind_qf arith
 ",
             String::from_iter((0..fields).map(|j| format!("  f{j} : ℕ → A\n")))
         )
@@ -12817,18 +12826,18 @@ fn what_is_shared_between_places_fits_each() {
 K x B = B
 
 dropped : (a b : ℕ) (P : Type 0) → ((x : ℕ) → K x (a ≡ b) → a ≤ b + 1) × ((a ≡ b → P) → ((a ≡ b → ⊥) → P) → P)
-dropped = grind
+dropped = choose_grind
 
 abbrev T : Bool → (ℕ → Type 0) → Type 0
 T true P = (n : ℕ) → IsProp (P n)
 T false P = ℕ
 
 moved : (P : ℕ → Type 0) (Q : Type 0) (b : Bool) → b ≡ true → T b P → ∥ Q ∥₁ → (Q → P 0) → P 0
-moved P Q b e t q f = grind
+moved P Q b e t q f = choose_grind
 
 named : (P : ℕ → Type 0) (Q : (n : ℕ) → P n → ℕ → Type 0) (l : (n : ℕ) (h : n ≤ 5) → K h (P n)) (a : ℕ) → a ≤ 4
   → (p : P a) × ((y : ℕ) → Q a p y → (Q a p y × (y ≤ 1)) ⊎ (Q a p y × (1 < y)))
-named P Q l a h = grind
+named P Q l a h = choose_grind
 
 abbrev Two : ℕ → ℕ → Type 0
 Two a b = (a + a ≤ b + b + 1) × (a + a + a ≤ b + b + b + 2)
@@ -12837,31 +12846,31 @@ abbrev X : ℕ → ℕ → Type 0 → Type 0
 X a b C = ℕ → Two a b ⊎ C
 
 sides : (a b : ℕ) (B C P Q S : Type 0) → a ≤ b → (P → Q → S) → (Two a b ⊎ B → P) → (X a b C → X a b C → Q) → S
-sides a b B C P Q S l h k j = grind
+sides a b B C P Q S l h k j = choose_grind
 
 abbrev E : (A B : Type 0) → A → Type 0
 E A B x = ◌≡◌ {A = (A × A × A) ⊎ B} (inl (x, x, x)) (inl (x, x, x))
 
 stays : (A B C : Type 0) (x : A) → E A B x × E A B x × E A B x × E A B x × E A C x × E A C x × E A C x × E A C x
-stays A B C x = grind
+stays A B C x = choose_grind
 
 empty : (l : List ℕ) (P : Type 0) → (l ≡ [] → P) → ((l ≡ [] → ⊥) → P) → P
-empty l P h k = grind
+empty l P h k = choose_grind
 
 abbrev bound : (n : ℕ) (u : (m : ℕ) × (m < n)) → ((m : ℕ) × (m ≤ n)) → (k : ℕ) × (k ≤ n + 1)
-bound n u = grind
+bound n u = choose_grind
 
 is-bound : (n : ℕ) (u : (m : ℕ) × (m < n)) (r : (m : ℕ) × (m ≤ n)) → (bound n u r).0 ≡ r.0
 is-bound n u r = refl
 
 abbrev shut : (n : ℕ) (u : (m : ℕ) × (m < n)) → (k : ℕ) × (k ≤ k + 1)
-shut n u = grind
+shut n u = choose_grind
 
 is-shut : (n : ℕ) (u : (m : ℕ) × (m < n)) → (shut n u).0 ≡ u.0
 is-shut n u = refl
 
 abbrev first : (n : ℕ) (f : (j : ℕ) → (m : ℕ) × (m ≤ j)) → (k : ℕ) × (k ≤ n)
-first n f = grind
+first n f = choose_grind
 
 is-first : (n : ℕ) (f : (j : ℕ) → (m : ℕ) × (m ≤ j)) → (first n f).0 ≡ 0
 is-first n f = refl
@@ -12935,14 +12944,14 @@ record Twice (P : ℕ → Type 0) (a : ℕ) : Type 0 where
   two : a ≤ 3 → P 0
 
 nested : (P : ℕ → Type 0) (a : ℕ) → Laws P 22 0 → P a → P 0 → Twice P a
-nested = grind arith
+nested = choose_grind arith
 
 abbrev Small : Bool → Type 0
 Small true = (n : ℕ) × (n ≤ 3)
 Small false = Unit {0}
 
 abbrev chosen : (b : Bool) → b ≡ true → (P : Type 0) → P → (P → Small b) → Small b
-chosen = grind arith
+chosen = choose_grind arith
 
 kept : (P : Type 0) (p : P) (f : P → Small true) → (chosen true refl P p f).0 ≡ 0
 kept P p f = refl
@@ -12987,7 +12996,7 @@ record Pre (R : ℕ → ℕ → Type 0) : Type 0 where
   trans : (a b c : ℕ) → R a b → R b c → R a c
 
 abbrev tr : (R : ℕ → ℕ → Type 0) (p q : Pre R) → Trans R
-tr R p q = grind only (p.trans, q.trans)
+tr R p q = choose_grind only (p.trans, q.trans)
 
 pin : (R : ℕ → ℕ → Type 0) (p q : Pre R) → tr R p q ≡ p.trans
 pin R p q = refl
@@ -13015,10 +13024,10 @@ data Held : ℕ → Type 0 where
   held : (it : One) → Of it → Held 0
 
 by_search : (x y : Held 0) → x ≡ y
-by_search x y = search arith
+by_search x y = choose_search arith
 
 by_facts : (x y : Held 0) → x ≡ y
-by_facts x y = grind_qf arith
+by_facts x y = choose_grind_qf arith
 ",
     );
     assert!(said["by_search"].1.starts_with("search-"), "{said:?}");
@@ -13080,22 +13089,22 @@ fn refuses_just(tag: &str, text: &str, refused: &[&str]) {
 #[test]
 fn no_value_is_made_up_from_what_only_the_goal_names() {
     let text = "a_function : (a : ℕ) (g : ℕ → ℕ) → (f : ℕ → ℕ) × (f a ≡ g a)
-a_function a g = grind
+a_function a g = choose_grind
 
 abbrev a_type : (P Q : Type 0) → Type 0
-a_type P Q = grind
+a_type P Q = choose_grind
 
 an_argument : (f : ℕ → ℕ) (b : ℕ) → (z : ℕ) × (f z ≡ f b)
-an_argument f b = grind
+an_argument f b = choose_grind
 
 a_side : (a b : ℕ) → (z : ℕ) × ((a ≤ z) ⊎ (b ≤ z))
-a_side a b = grind
+a_side a b = choose_grind
 
 abbrev for_others : (a : ℕ) → (m : ℕ) × (a ≤ m)
-for_others a = search arith
+for_others a = choose_search arith
 
 not_zero : (z : ℕ) × (z ≡ 0 → ⊥)
-not_zero = grind
+not_zero = choose_grind
 
 is_one : not_zero.0 ≡ 1
 unfolding not_zero
@@ -13129,7 +13138,7 @@ make : ⦃c : Class⦄ → Made
 make ⦃c⦄ = made c.v
 
 beside_a_binder : ℕ → ⦃k : Class⦄ → Made
-beside_a_binder = grind make
+beside_a_binder = choose_grind make
 
 Shut : ℕ → Type 0
 Shut n = ℕ
@@ -13139,13 +13148,13 @@ unfolding Shut
 at_its_own ⦃c⦄ = c.v + 10
 
 abbrev at_another : Shut 5
-at_another = grind at_its_own
+at_another = choose_grind at_its_own
 
 of_one : ⦃c : Class⦄ → At c.v
 of_one ⦃c⦄ = at c.v 0
 
 one_of_two : ⦃a : Class⦄ ⦃b : Class⦄ → (n : ℕ) × At n
-one_of_two ⦃a⦄ ⦃b⦄ = grind of_one
+one_of_two ⦃a⦄ ⦃b⦄ = choose_grind of_one
 ";
     let refused = ["beside_a_binder", "at_another", "one_of_two"];
     refuses_just("made-up-instances", text, &refused);
@@ -13164,14 +13173,14 @@ unfolding Shut
 after n ⦃c⦄ = c.v
 
 abbrev in_brackets : Class → Shut 3
-in_brackets h = grind_qf (after 3)
+in_brackets h = choose_grind_qf (after 3)
 
 takes_it : (h : Class) → in_brackets h ≡ after 3 ⦃c = h⦄
 unfolding Shut
 takes_it h = refl
 
 as_a_premise : (S : Type 0) → (Class → S) → Class → S
-as_a_premise S f h = grind_qf
+as_a_premise S f h = choose_grind_qf
 
 takes_it_too : (S : Type 0) (f : Class → S) (h : Class) → as_a_premise S f h ≡ f h
 unfolding as_a_premise
@@ -13183,10 +13192,10 @@ takes_it_too S f h = refl
 #[test]
 fn a_value_turns_neither_on_the_place_nor_on_a_long_computation() {
     let text = "plain : (z : ℕ) × (w : ℕ) × (z ≤ 5) × (w ≤ z)
-plain = grind
+plain = choose_grind
 
 abbrev shown : (z : ℕ) × (w : ℕ) × (z ≤ 5) × (w ≤ z)
-shown = grind
+shown = choose_grind
 
 in_both_places : plain.0 ≡ shown.0
 unfolding plain
@@ -13202,19 +13211,19 @@ slow_type (suc n) A = slow_type n A
 
 mod _ (P : ℕ → Type 0) (a : ℕ) (two : P 2) where
   abbrev side : P (slow 200000 1) → P 1 ⊎ P 2
-  side one = grind
+  side one = choose_grind
 
   abbrev side_qf : P (slow 200000 1) → P 1 ⊎ P 2
-  side_qf one = grind_qf
+  side_qf one = choose_grind_qf
 
   abbrev side_of_a_type : slow_type 200000 (P 1) → P 1 ⊎ P 2
-  side_of_a_type one = grind_qf
+  side_of_a_type one = choose_grind_qf
 
   abbrev side_by_an_equation : P a → a ≡ slow 200000 1 → P 1 ⊎ P 2
-  side_by_an_equation one e = grind_qf
+  side_by_an_equation one e = choose_grind_qf
 
   abbrev witness : P (slow 200000 1) → (n : ℕ) × P n
-  witness one = grind
+  witness one = choose_grind
 
   sides : (one : P 1) → (side one ≡ inl one) × (side_qf one ≡ inl one) × (side_of_a_type one ≡ inl one)
   sides one = (refl, refl, refl)
@@ -13311,13 +13320,13 @@ data Q : ℕ → Type 0 where
   q : (n k : ℕ) → Q n
 
 abbrev beside : (a b : ℕ) (m : (n : ℕ) → Q (c n)) → Q 0
-beside a b m = grind_qf arith
+beside a b m = choose_grind_qf arith
 
 takes_b : (a b : ℕ) (m : (n : ℕ) → Q (c n)) → beside a b m ≡ m b
 takes_b a b m = refl
 
 abbrev alone : (m : (n : ℕ) → Q (c n)) → Q 0
-alone m = grind_qf arith
+alone m = choose_grind_qf arith
 
 takes_0 : (m : (n : ℕ) → Q (c n)) → alone m ≡ m 0
 takes_0 m = refl
@@ -13418,7 +13427,7 @@ fn a_value_is_chosen_from_a_short_list_wherever_the_call_stands() {
         let arrow = if binders.is_empty() { "" } else { "→" };
         for (name, mark, opens) in [("shut", "", true), ("open", "abbrev ", false)] {
             text += &format!(
-                "{mark}{name}{k} : {binders} {arrow} {pair}\n{name}{k} {names} = grind arith\n\n"
+                "{mark}{name}{k} : {binders} {arrow} {pair}\n{name}{k} {names} = choose_grind arith\n\n"
             );
             if !value.is_empty() {
                 let line = if opens {
@@ -13450,19 +13459,19 @@ fn no_late_number_for_a_search_that_is_read_and_no_type() {
     let said = report(
         "read-by-others",
         "abbrev read : (a b : ℕ) → (n : ℕ) × a ≤ n
-read a b = search arith
+read a b = choose_search arith
 
-stated : (a b : ℕ) (Q : ((n : ℕ) × a ≤ n) → Type 0) → Q (search arith) → ℕ
+stated : (a b : ℕ) (Q : ((n : ℕ) × a ≤ n) → Type 0) → Q (choose_search arith) → ℕ
 stated a b Q q = 0
 
 unread : (a b : ℕ) → (n : ℕ) × a ≤ n
-unread a b = search arith
+unread a b = choose_search arith
 
 a_type : (P Q : Type 0) → Type 0
-a_type P Q = grind arith
+a_type P Q = choose_grind arith
 
 for_a_premise : (G P : Type 0) → (Type 0 → G) → G
-for_a_premise G P k = grind arith
+for_a_premise G P k = choose_grind arith
 ",
     );
     for name in ["read", "stated", "a_type", "for_a_premise"] {
@@ -13477,10 +13486,10 @@ fn a_refuted_choice_is_passed_over_beside_a_cut() {
     let said = report(
         "refuted-choice",
         "side : (U : ℕ → ℕ → Type 0) (f : ℕ → ℕ) → ((x : ℕ) → Inv U (f x) × Inv U (suc (f x)) × (f x ≤ 9)) → ((k : ℕ) × (k < 0)) ⊎ (f 3 ≤ 9)
-side U f h = let x : ((k : ℕ) × (k < 0)) ⊎ (f 3 ≤ 9) = grind in x
+side U f h = let x : ((k : ℕ) × (k < 0)) ⊎ (f 3 ≤ 9) = choose_grind in x
 
 abbrev constant : (U : ℕ → ℕ → Type 0) (a b : ℕ) → (Inv U a → Inv U b) → Inv U a → (z : Bool) × (z ≡ false → ⊥) × Inv U b
-constant = grind
+constant = choose_grind
 ",
     );
     for name in ["side", "constant"] {
@@ -13496,20 +13505,20 @@ fn a_value_that_others_read_turns_on_no_small_count() {
         "small-counts",
         &format!(
             "abbrev inside : (U : Type 0) (P : ℕ → Type 0) (a : ℕ) → U → ((j : ℕ) → j ≤ 0 → P j) → P a → (k : ℕ) × {deep}
-inside U P a u z h = grind
+inside U P a u z h = choose_grind
 
 is_7 : (inside ℕ (λ _. ℕ) 7 0 (λ _ _. 0) 0).0 ≡ 7
 is_7 = refl
 
 abbrev four : (K : (ℕ → ℕ) → ℕ) (R : ℕ → Type 0) (b n : ℕ) → n ≡ b → R (K (λ w. K (λ z. K (λ y. K (λ x. n + x) + y) + z) + w))
     → R (K (λ w. K (λ z. K (λ y. K (λ x. b + x) + y) + z) + w)) ⊎ (b ≤ b)
-four K R b n e s = grind
+four K R b n e s = choose_grind
 
 left : four (λ _. 0) (λ _. ℕ) 0 0 refl 7 ≡ inl 7
 left = refl
 
 abbrev steps : (P : ℕ → Type 0) (R : Type 0) (p : P 0) (s : (n : ℕ) → P n → P (suc n)) (r : R) (k : R → P 130) → P 130
-steps P R p s r k = grind
+steps P R p s r k = choose_grind
 
 by_steps : steps (λ _. ℕ) ℕ 5 (λ _ x. x) 0 (λ _. 7) ≡ 5
 by_steps = refl

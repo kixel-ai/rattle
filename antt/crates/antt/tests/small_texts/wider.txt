@@ -729,7 +729,7 @@ len l = zero
 
 unit_beside_an_unmade_list : (a : ℕ) → Q a a → ℕ × Q a a
 unit_beside_an_unmade_list a h =
-  let u : One = _ in (keep u a, first_of (assumption, cc (let t : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → ℕ = λ i. len {A = ℕ} nil in h)))
+  let u : One = _ in (keep u a, first_of (choose_assumption, cc (let t : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → ℕ = λ i. len {A = ℕ} nil in h)))
 === 06/antt-project.json
 {"name": "small", "src": ".", "native-extensions": ["nat"]}
 === 06/Lib.antt
@@ -894,7 +894,7 @@ inner_in_a_row a b h = let x : ℕ = _ in let y : Q (f (suc a)) (f (suc b)) = fi
 
 -- unsolved
 dropped_inner : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
-dropped_inner a b h = let x : ℕ = _ in let y : ℕ = first_of (assumption only a, search only (idT {A = Q (f (suc a)) (f (suc b))} (rw (m _ (λ (z : P x). z)) h))) in x
+dropped_inner a b h = let x : ℕ = _ in let y : ℕ = first_of (choose_assumption only a, search only (idT {A = Q (f (suc a)) (f (suc b))} (rw (m _ (λ (z : P x). z)) h))) in x
 
 -- unsolved
 under_a_binder : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
@@ -932,13 +932,13 @@ implicit_outside_lam : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
 implicit_outside_lam a b h = index {A = Q (f (suc a)) (f (suc b))} (λ v. rw (m _ (λ z. v z)) h)
 
 held_up : (a b : ℕ) (ua : P a) → Q (suc a) (f (suc b)) → ℕ
-held_up a b ua h = let x : ℕ = _ in let u : P x = p in let y : Q (f (suc a)) (f (suc b)) = rw (m _ (λ z. assumption)) h in let w : P x = ua in x
+held_up a b ua h = let x : ℕ = _ in let u : P x = p in let y : Q (f (suc a)) (f (suc b)) = rw (m _ (λ z. choose_assumption)) h in let w : P x = ua in x
 
 held_up_at : (a b : ℕ) (ub : P b) → Q (f (suc a)) (f (suc b)) → ℕ
-held_up_at a b ub h = let x : ℕ = _ in let u : P x = p in let y = rw (m _ (λ z. search)) at h in let w : P x = ub in x
+held_up_at a b ub h = let x : ℕ = _ in let u : P x = p in let y = rw (m _ (λ z. choose_search)) at h in let w : P x = ub in x
 
 held_up_typed : (a b : ℕ) (ua : P a) → Q (suc a) (f (suc b)) → ℕ
-held_up_typed a b ua h = let x : ℕ = _ in let y : Q (f (suc a)) (f (suc b)) = rw (m _ (λ z. idT {A = P x} assumption)) h in let w : P x = ua in x
+held_up_typed a b ua h = let x : ℕ = _ in let y : Q (f (suc a)) (f (suc b)) = rw (m _ (λ z. idT {A = P x} choose_assumption)) h in let w : P x = ua in x
 
 -- rejected RewriteUndetermined
 held_up_for_good : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
@@ -946,7 +946,7 @@ held_up_for_good a b h = let x : ℕ = _ in let u : P x = p in let y : Q (f (suc
 
 -- rejected RewriteUndetermined
 held_up_typed_for_good : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
-held_up_typed_for_good a b h = let x : ℕ = _ in let y : Q (f (suc a)) (f (suc b)) = rw (m _ (λ z. idT {A = P x} assumption)) h in x
+held_up_typed_for_good a b h = let x : ℕ = _ in let y : Q (f (suc a)) (f (suc b)) = rw (m _ (λ z. idT {A = P x} choose_assumption)) h in x
 === 08/antt-project.json
 {"name": "small", "src": ".", "native-extensions": ["nat"]}
 === 08/Lib.antt
@@ -1024,7 +1024,7 @@ fst a c = a
 mk : (n : ℕ) → W n
 mk n = w
 a1 : B → ℕ → ℕ
-a1 b n = let k : _ → ℕ = λ y. elim b [ t ↦ unfold shut in assumption | f ↦ zero ] in k (suc n)
+a1 b n = let k : _ → ℕ = λ y. elim b [ t ↦ unfold shut in choose_assumption | f ↦ zero ] in k (suc n)
 
 a4 : B → ℕ → ℕ
 a4 b n = let m : ℕ = _ in let k : ℕ = elim b [ t ↦ unfold shut in m | f ↦ zero ] in let e : W m = mk n in k
@@ -1043,7 +1043,7 @@ a8 b n = let k : _ → ℕ = λ y. elim b [ t ↦ unfold shut in y.0 | f ↦ zer
 a10 : B → ℕ → ℕ
 a10 b n = let m : ℕ = _ in let k : ℕ = elim b [ t ↦ unfold shut in fst zero (mk m) | f ↦ fst zero (the (W m) (mk n)) ] in k
 a11 : B → ℕ → ℕ
-a11 b n = let k : _ → ℕ = λ y. elim b [ t ↦ unfold shut in search | f ↦ zero ] in k (suc n)
+a11 b n = let k : _ → ℕ = λ y. elim b [ t ↦ unfold shut in choose_search | f ↦ zero ] in k (suc n)
 
 same : {n : ℕ} → W n → W n → W n
 same x y = x
@@ -2127,7 +2127,7 @@ two2 f n a = add (f a) n
 
 acc : (n m : ℕ) → Ix m → ℕ
 acc zero m x = m
-acc (suc n) m x = two2 (λ z. first_of (assumption only, assumption only m)) (acc n _ (ix (suc m))) zero
+acc (suc n) m x = two2 (λ z. first_of (choose_assumption only, choose_assumption only m)) (acc n _ (ix (suc m))) zero
 
 acc0 : (n m : ℕ) → Ix m → ℕ
 acc0 zero m x = m
@@ -2135,32 +2135,32 @@ acc0 (suc n) m x = add m (acc0 n _ (ix (suc m)))
 
 acc1 : (n m : ℕ) → Ix m → ℕ
 acc1 zero m x = m
-acc1 (suc n) m x = two2 (λ z. first_of (search only z, assumption only m)) (acc1 n _ (ix (suc m))) true
+acc1 (suc n) m x = two2 (λ z. first_of (choose_search only z, choose_assumption only m)) (acc1 n _ (ix (suc m))) true
 
 acc2 : (n m : ℕ) → Ix m → ℕ
 acc2 zero m x = m
-acc2 (suc n) m x = let T : Type 0 = _ in let g : T → ℕ = (λ z. first_of (search only z, assumption only m)) in add (acc2 n _ (ix (suc m))) (g true)
+acc2 (suc n) m x = let T : Type 0 = _ in let g : T → ℕ = (λ z. first_of (choose_search only z, choose_assumption only m)) in add (acc2 n _ (ix (suc m))) (g true)
 
 acc3 : (n m : ℕ) → Ix m → ℕ
 acc3 zero m x = m
-acc3 (suc n) m x = let T : Type 0 = _ in let g : T → ℕ = (λ z. first_of (search only z, assumption only m)) in let k0 : ℕ = _ in let r : ℕ = acc3 n k0 (ix _) in let e : k0 ≡ suc m = rfl in add r (g true)
+acc3 (suc n) m x = let T : Type 0 = _ in let g : T → ℕ = (λ z. first_of (choose_search only z, choose_assumption only m)) in let k0 : ℕ = _ in let r : ℕ = acc3 n k0 (ix _) in let e : k0 ≡ suc m = rfl in add r (g true)
 
 -- rejected NotStructural
 acc4 : (n m : ℕ) → Ix m → ℕ
 acc4 zero m x = m
-acc4 (suc n) m x = let T : Type 0 = _ in let g : T → ℕ = (λ z. first_of (search only z, assumption only m)) in let y : Ix (suc m) = ix _ in let r : ℕ = acc4 _ _ (sel2 n y) in add r (g true)
+acc4 (suc n) m x = let T : Type 0 = _ in let g : T → ℕ = (λ z. first_of (choose_search only z, choose_assumption only m)) in let y : Ix (suc m) = ix _ in let r : ℕ = acc4 _ _ (sel2 n y) in add r (g true)
   where
     sel2 : ℕ → Ix (suc m) → Ix (suc m)
     sel2 a b = b
 
 V : (n m : ℕ) → Ix n → Ix m → ℕ
 V zero m x y = m
-V (suc n) m x y = let T : Type 0 = _ in let g : T → ℕ = (λ z. first_of (search only z, assumption only m)) in add (V _ _ (ix n) (ix (suc m))) (g true)
+V (suc n) m x y = let T : Type 0 = _ in let g : T → ℕ = (λ z. first_of (choose_search only z, choose_assumption only m)) in add (V _ _ (ix n) (ix (suc m))) (g true)
 
 -- rejected NotStructural
 V2 : (n m : ℕ) → Ix n → Ix m → ℕ
 V2 zero m x y = m
-V2 (suc n) m x y = let T : Type 0 = _ in let g : T → ℕ = (λ z. first_of (search only z, assumption only m)) in add (V2 _ _ (ix (suc n)) (ix (suc m))) (g true)
+V2 (suc n) m x y = let T : Type 0 = _ in let g : T → ℕ = (λ z. first_of (choose_search only z, choose_assumption only m)) in add (V2 _ _ (ix (suc n)) (ix (suc m))) (g true)
 
 acc2_is : acc2 (suc zero) zero (ix zero) ≡ add (suc zero) zero
 unfolding acc2
@@ -2273,7 +2273,7 @@ c11 a b e F g mF h = let x : ℕ = _ in let y : Q (w a) (w b) = first_of (rw (le
 
 -- rejected RewriteUndetermined
 c12 : (a b : ℕ) (e : a ≡ b) (F : ℕ → Type 0) (g : ℕ → F b) (mF : (n : ℕ) → F a → w n ≡ n) → Q a (w b) → ℕ
-c12 a b e F g mF h = let x : ℕ = _ in let y : Q (w a) (w b) = rw (let n : ℕ = _ in mF n (first_of (assumption only (g a), cc only (use2 {a = x} {b = n} rfl zero)))) h in x
+c12 a b e F g mF h = let x : ℕ = _ in let y : Q (w a) (w b) = rw (let n : ℕ = _ in mF n (first_of (choose_assumption only (g a), cc only (use2 {a = x} {b = n} rfl zero)))) h in x
 
 -- rejected Scope
 c13 : (a b : ℕ) (F : ℕ → Type 0) (g : ℕ → F a) (mF : (n : ℕ) → F a → w n ≡ n) (e : (n : ℕ) → w n ≡ n → a ≡ a) → Q a (w b) → ℕ
@@ -2418,7 +2418,7 @@ n18 : (h : Ix zero) → (x : ℕ) → w x ≡ x
 n18 h = cc (lw _, l2 _ (record { a = h }))
 -- rejected RewriteUndetermined
 n19 : (h : Ix zero) → (x : ℕ) → w x ≡ x
-n19 h = cc (lw _, l2 _ (search only))
+n19 h = cc (lw _, l2 _ (choose_search only))
 -- rejected TypeMismatch
 n20 : (h : Ix zero) → (x : ℕ) → w x ≡ x
 n20 h = cc (lw _, l2 _ (search only (zero zero)))
@@ -2590,7 +2590,7 @@ data Q (a b : ℕ) : Type 0 where
 
 -- unsolved
 unm_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-unm_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (assumption only (bx x), search only ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+unm_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (choose_assumption only (bx x), search only ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2599,7 +2599,7 @@ unm_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let 
 
 -- unsolved
 unm_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-unm_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (assumption only (bx x), search only ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+unm_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (choose_assumption only (bx x), search only ((let s : Bx = first_of (choose_assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2608,7 +2608,7 @@ unm_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in le
 
 -- unsolved
 unm_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-unm_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (assumption only (bx x), search only ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+unm_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (choose_assumption only (bx x), search only ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2617,7 +2617,7 @@ unm_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let 
 
 -- unsolved
 unmc_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-unmc_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (assumption only (bx x), cc only (L x ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+unmc_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (choose_assumption only (bx x), cc only (L x ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2626,7 +2626,7 @@ unmc_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let
 
 -- unsolved
 unmc_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-unmc_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (assumption only (bx x), cc only (L x ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+unmc_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (choose_assumption only (bx x), cc only (L x ((let s : Bx = first_of (choose_assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2635,7 +2635,7 @@ unmc_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in l
 
 -- unsolved
 unmc_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-unmc_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (assumption only (bx x), cc only (L x ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+unmc_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (choose_assumption only (bx x), cc only (L x ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2653,7 +2653,7 @@ g1_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
 
 -- rejected RewriteUndetermined
 g1_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g1_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (cc only (L x ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g1_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (cc only (L x ((let s : Bx = first_of (choose_assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), choose_assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2671,7 +2671,7 @@ g1_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let b
 
 -- rejected NoProofFound
 g2_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g2_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (search only (ix ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n), assumption only (bx x))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g2_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (choose_search only (ix ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n), assumption only (bx x))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2680,7 +2680,7 @@ g2_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
 
 -- rejected RewriteUndetermined
 g2_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g2_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only (ix ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g2_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (choose_search only (ix ((let s : Bx = first_of (choose_assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), choose_assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2689,7 +2689,7 @@ g2_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let
 
 -- rejected NoProofFound
 g2_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g2_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (search only (ix ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n), assumption only (bx x))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g2_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (choose_search only (ix ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n), assumption only (bx x))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2707,7 +2707,7 @@ g3_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
 
 -- unsolved
 g3_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g3_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only (nope (cc only), (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g3_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only (nope (cc only), (let s : Bx = first_of (choose_assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)), choose_assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2734,7 +2734,7 @@ g4_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
 
 -- unsolved
 g4_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g4_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s), nope (cc only)), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g4_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only ((let s : Bx = first_of (choose_assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s), nope (cc only)), choose_assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2815,7 +2815,7 @@ g8_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
 
 -- rejected RewriteUndetermined
 g8_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g8_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (first_of (cc only (L x ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), cc only), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g8_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (first_of (cc only (L x ((let s : Bx = first_of (choose_assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), cc only), choose_assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2842,7 +2842,7 @@ g9_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
 
 -- rejected RewriteUndetermined
 g9_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g9_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (rw (L _ ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g9_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (rw (L _ ((let s : Bx = first_of (choose_assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2869,7 +2869,7 @@ c1_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
 
 -- unsolved
 c1_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c1_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r : Q (w (suc x)) (w (suc y)) = rw (mH _ (λ z. (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) h1 in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+c1_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r : Q (w (suc x)) (w (suc y)) = rw (mH _ (λ z. (let s : Bx = first_of (choose_assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) h1 in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2896,7 +2896,7 @@ c2_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
 
 -- unsolved
 c2_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c2_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r = rw (mH _ (λ z. (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) at h0 in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+c2_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r = rw (mH _ (λ z. (let s : Bx = first_of (choose_assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) at h0 in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2950,7 +2950,7 @@ c4_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
 
 -- rejected NoProofFound
 c4_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c4_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r : Q (w (suc x)) (w (suc y)) = first_of (rw (mH _ (λ z. (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))), assumption only h0) in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+c4_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r : Q (w (suc x)) (w (suc y)) = first_of (rw (mH _ (λ z. (let s : Bx = first_of (choose_assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))), assumption only h0) in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -3034,22 +3034,22 @@ k p n = lw n
 record U : Type 0 where
 
 v1 : (P : U → Type 0) (y y' : U) (l : P y → ℕ) (p : P y') (d : ℕ) → ℕ
-v1 P y y' l p d = first_of (search only (l, p), search only d)
+v1 P y y' l p d = first_of (choose_search only (l, p), search only d)
 v1_is : (P : U → Type 0) (y y' : U) (l : P y → ℕ) (p : P y') (d : ℕ) → v1 P y y' l p d ≡ l p
 unfolding v1
 v1_is P y y' l p d = rfl
 
 v2 : (P : U → Type 0) (y y' : U) (l : P y → ℕ) (p : P y') (d : ℕ) → ℕ
-v2 P0 y0 y0' l0 p0 d = let T : Type 0 = _ in let g : (P : T → Type 0) (y y' : T) (l : P y → ℕ) (p : P y') → ℕ = (λ P y y' l p. first_of (search only (l, p), search only d)) in g P0 y0 y0' l0 p0
+v2 P0 y0 y0' l0 p0 d = let T : Type 0 = _ in let g : (P : T → Type 0) (y y' : T) (l : P y → ℕ) (p : P y') → ℕ = (λ P y y' l p. first_of (choose_search only (l, p), search only d)) in g P0 y0 y0' l0 p0
 
 v2_is : (P : U → Type 0) (y y' : U) (l : P y → ℕ) (p : P y') (d : ℕ) → v2 P y y' l p d ≡ l p
 unfolding v2
 v2_is P y y' l p d = rfl
 
 v3 : (P : U → Type 0) (y y' : U) (l : P y → ℕ) (p : P y') (d : ℕ) → ℕ
-v3 P0 y0 y0' l0 p0 d = let T : Type 0 = _ in let g : (P : T → Type 0) (y y' : T) (l : P y → ℕ) (p : P y') → ℕ = (λ P y y' l p. search only (l, p, d)) in g P0 y0 y0' l0 p0
+v3 P0 y0 y0' l0 p0 d = let T : Type 0 = _ in let g : (P : T → Type 0) (y y' : T) (l : P y → ℕ) (p : P y') → ℕ = (λ P y y' l p. choose_search only (l, p, d)) in g P0 y0 y0' l0 p0
 v3w : (P : U → Type 0) (y y' : U) (l : P y → ℕ) (p : P y') (d : ℕ) → ℕ
-v3w P0 y0 y0' l0 p0 d = let T : Type 0 = U in let g : (P : T → Type 0) (y y' : T) (l : P y → ℕ) (p : P y') → ℕ = (λ P y y' l p. search only (l, p, d)) in g P0 y0 y0' l0 p0
+v3w P0 y0 y0' l0 p0 d = let T : Type 0 = U in let g : (P : T → Type 0) (y y' : T) (l : P y → ℕ) (p : P y') → ℕ = (λ P y y' l p. choose_search only (l, p, d)) in g P0 y0 y0' l0 p0
 
 v3_is : (P : U → Type 0) (y y' : U) (l : P y → ℕ) (p : P y') (d : ℕ) → v3 P y y' l p d ≡ v3w P y y' l p d
 unfolding v3 v3w
@@ -3150,21 +3150,21 @@ tell : {A : Type 0} → A → Id (Type 0) A ℕ → Ix zero
 tell a e = ix zero
 
 n1 : (x y : ℕ) → Ix zero
-n1 x y = let T : Type 0 = _ in let h : T → Ix zero = (λ z. search only (g (λ u. assumption))) in h x
+n1 x y = let T : Type 0 = _ in let h : T → Ix zero = (λ z. search only (g (λ u. choose_assumption))) in h x
 n2 : (x y : ℕ) (F : ℕ → Type 0) → F x → Ix zero
-n2 x y F v = let m : ℕ = _ in let h : F m → Ix zero = (λ z. search only (let r : ℕ = assumption in let e : m ≡ x = rfl in ix zero)) in h v
+n2 x y F v = let m : ℕ = _ in let h : F m → Ix zero = (λ z. search only (let r : ℕ = choose_assumption in let e : m ≡ x = rfl in ix zero)) in h v
 n3 : (x y : ℕ) → ℕ
-n3 x y = let m : ℕ = _ in sel {B = Ix zero} m (search only (k2 (let r : Ix m → ℕ = (λ z. assumption) in r) (rfl {a = m})))
+n3 x y = let m : ℕ = _ in sel {B = Ix zero} m (search only (k2 (let r : Ix m → ℕ = (λ z. choose_assumption) in r) (rfl {a = m})))
   where
     k2 : (Ix x → ℕ) → x ≡ x → Ix zero
     k2 f e = ix zero
 n4 : (x y : ℕ) → ℕ
-n4 x y = let m : ℕ = _ in let p : Ix zero = search only (g (λ u. assumption)) in let e : m ≡ x = rfl in m
+n4 x y = let m : ℕ = _ in let p : Ix zero = search only (g (λ u. choose_assumption)) in let e : m ≡ x = rfl in m
 -- rejected RewriteUndetermined
 n5 : (x y : ℕ) → ℕ
 n5 x y = let m : ℕ = _ in let p : Ix m = search only (ix x, g (λ u. assumption)) in m
 n6 : (x y : ℕ) (q : Ix x) → ℕ
-n6 x y q = let m : ℕ = _ in let r : ℕ = search only (let s : ℕ = assumption in s) in let e : add r m ≡ add r x = rfl in m
+n6 x y q = let m : ℕ = _ in let r : ℕ = choose_search only (let s : ℕ = choose_assumption in s) in let e : add r m ≡ add r x = rfl in m
 -- rejected RewriteUndetermined
 n7 : (x y : ℕ) → ℕ
 n7 x y = let m : ℕ = _ in let r : ℕ = search only (let s : ℕ = assumption in s) in let e : w r ≡ w m = rfl in m
@@ -3357,7 +3357,7 @@ useB0 p = rfl
 s1 : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → ℕ → w x ≡ x
 s1 x l u = let y : Bn = record { n = x } in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → w x ≡ x = (λ hp. rw l (useB0 y)) in g
 s1W : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → ℕ → w x ≡ x
-s1W x l u = let y : Bn {0} = record { n = x } in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → w x ≡ x = (λ hp. rw l (useB0 y)) in g
+s1W x l u = let y : Bn {0} = record { n = x } in let t0 : Bool = true in let b0 : Bool = choose_assumption in let g : G b0 → w x ≡ x = (λ hp. rw l (useB0 y)) in g
 
 -- rejected TypeMismatch
 s1E : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → Id (ℕ → w x ≡ x) (s1 x l u) (s1W x l u)
@@ -3370,7 +3370,7 @@ s2 x l u = let m : ℕ = _ in let t0 : Bool = true in let b0 : Bool = assumption
     sel5 : {a : ℕ} → a ≡ x → x ≡ x
     sel5 p = rfl
 s2W : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → ℕ → w x ≡ x
-s2W x l u = let m : ℕ = x in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → w x ≡ x = (λ hp. rw l (sel5 {a = m} rfl)) in g
+s2W x l u = let m : ℕ = x in let t0 : Bool = true in let b0 : Bool = choose_assumption in let g : G b0 → w x ≡ x = (λ hp. rw l (sel5 {a = m} rfl)) in g
   where
     sel5 : {a : ℕ} → a ≡ x → x ≡ x
     sel5 p = rfl
@@ -3383,7 +3383,7 @@ s2E x l u = refl
 s3 : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → ℕ → w x ≡ x
 s3 x l u = let t0 : Bool = true in let y : Bn = record { n = x } in let b0 : Bool = assumption in let g : G b0 → Bn → w x ≡ x = (λ hp y2. rw l (useB0 (let e : Id Bn y y2 → ℕ = (λ _. x) in y))) in λ z. g z y
 s3W : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → ℕ → w x ≡ x
-s3W x l u = let t0 : Bool = true in let y : Bn {0} = record { n = x } in let b0 : Bool = assumption in let g : G b0 → Bn {0} → w x ≡ x = (λ hp y2. rw l (useB0 (let e : Id Bn y y2 → ℕ = (λ _. x) in y))) in λ z. g z y
+s3W x l u = let t0 : Bool = true in let y : Bn {0} = record { n = x } in let b0 : Bool = choose_assumption in let g : G b0 → Bn {0} → w x ≡ x = (λ hp y2. rw l (useB0 (let e : Id Bn y y2 → ℕ = (λ _. x) in y))) in λ z. g z y
 
 -- rejected TypeMismatch
 s3E : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → Id (ℕ → w x ≡ x) (s3 x l u) (s3W x l u)
@@ -3556,7 +3556,7 @@ lev_nest_rw_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : B
     viaRw : w x ≡ x → Bool
     viaRw p = true
 lev_nest_rw_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_nest_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = search only (let s : Bool = assumption in s) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
+lev_nest_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = choose_search only (let s : Bool = choose_assumption in s) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3588,7 +3588,7 @@ hy_nest_simp_appafter x l R F fb h U u = let m : ℕ = _ in let z0 : Ix m = ix _
     viaRw : w x ≡ x → Bool
     viaRw p = true
 hy_nest_simp_appafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-hy_nest_simp_appafterW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = viaB (search only (let s : Bool = assumption in s)) (λ hp. R (simp l (rfl))) in let r1 : w x ≡ x = rw (lw x) (pin {a = m} x rfl) in r0
+hy_nest_simp_appafterW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = viaB (choose_search only (let s : Bool = choose_assumption in s)) (λ hp. R (simp l (rfl))) in let r1 : w x ≡ x = rw (lw x) (pin {a = m} x rfl) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3620,7 +3620,7 @@ val_nest_simp_letin x l R F fb h U u = let m : ℕ = _ in let t1 : Bool = true i
     viaRw : w x ≡ x → Bool
     viaRw p = true
 val_nest_simp_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-val_nest_simp_letinW x l R F fb h U u = let m : ℕ = x in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = search only (let s : Bool = assumption in s) in let g : G b0 → ℕ = (λ hp. R (simp l (pin {a = m} x rfl))) in g
+val_nest_simp_letinW x l R F fb h U u = let m : ℕ = x in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = choose_search only (let s : Bool = choose_assumption in s) in let g : G b0 → ℕ = (λ hp. R (simp l (pin {a = m} x rfl))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3652,7 +3652,7 @@ ty_nest2_rw_letafter x l R F fb h U u = let T : Type 0 = _ in let f0 : T → Boo
     viaRw : w x ≡ x → Bool
     viaRw p = true
 ty_nest2_rw_letafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-ty_nest2_rw_letafterW x l R F fb h U u = let T : Type 0 = ℕ in let f0 : T → Bool = (λ z. false) in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = search only (let s : Bool = search only (let s2 : Bool = assumption in s2) in s) in let g : G b0 → ℕ = (λ hp. R (rw l (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (pinT {A = T} refl x) in r0
+ty_nest2_rw_letafterW x l R F fb h U u = let T : Type 0 = ℕ in let f0 : T → Bool = (λ z. false) in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = choose_search only (let s : Bool = choose_search only (let s2 : Bool = choose_assumption in s2) in s) in let g : G b0 → ℕ = (λ hp. R (rw l (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (pinT {A = T} refl x) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3684,7 +3684,7 @@ lev_nest_at_letafter x l R F fb h U u = let y : Bn = record { n = x } in let t1 
     viaRw : w x ≡ x → Bool
     viaRw p = true
 lev_nest_at_letafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_nest_at_letafterW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = search only (let s : Bool = assumption in s) in let g : G b0 → ℕ = (λ hp. U (let s = simp l at h in sel2 s (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (useB0 y) in r0
+lev_nest_at_letafterW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = choose_search only (let s : Bool = choose_assumption in s) in let g : G b0 → ℕ = (λ hp. U (let s = simp l at h in sel2 s (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (useB0 y) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3716,7 +3716,7 @@ lev_two_rw_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bo
     viaRw : w x ≡ x → Bool
     viaRw p = true
 lev_two_rw_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_two_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = (let c0 : Bool = assumption in let c1 : G c0 → Bool = (λ z. assumption) in c1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
+lev_two_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = (let c0 : Bool = choose_assumption in let c1 : G c0 → Bool = (λ z. choose_assumption) in c1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3748,7 +3748,7 @@ lev_unm_simp_appin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : 
     viaRw : w x ≡ x → Bool
     viaRw p = true
 lev_unm_simp_appinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_unm_simp_appinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in viaB (first_of (assumption, search only (let s : Bool = assumption in s))) (λ hp. R (simp l (useB0 y)))
+lev_unm_simp_appinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in viaB (first_of (choose_assumption, search only (let s : Bool = choose_assumption in s))) (λ hp. R (simp l (useB0 y)))
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3780,7 +3780,7 @@ hy_eli_rw_letin x l R F fb h U u = let m : ℕ = _ in let z0 : Ix m = ix _ in le
     viaRw : w x ≡ x → Bool
     viaRw p = true
 hy_eli_rw_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-hy_eli_rw_letinW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = idt (elim t1 [ true ↦ assumption | false ↦ false ]) in let g : G b0 → ℕ = (λ hp. R (rw l (pin {a = m} x rfl))) in g
+hy_eli_rw_letinW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = idt (elim t1 [ true ↦ choose_assumption | false ↦ false ]) in let g : G b0 → ℕ = (λ hp. R (rw l (pin {a = m} x rfl))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3812,7 +3812,7 @@ lev_viaL_rw_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : B
     viaRw : w x ≡ x → Bool
     viaRw p = true
 lev_viaL_rw_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_viaL_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = (let c0 : Bool = assumption in let f1 : G2 c0 = (λ z. true) in f1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
+lev_viaL_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = (let c0 : Bool = choose_assumption in let f1 : G2 c0 = (λ z. true) in f1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3844,7 +3844,7 @@ lev_viaP_simz_appin x l R F fb h U u = let y : Bn = record { n = x } in let t1 :
     viaRw : w x ≡ x → Bool
     viaRw p = true
 lev_viaP_simz_appinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_viaP_simz_appinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in viaB ((let c0 : Bool = assumption in let p1 : G3 c0 = (true , x) in p1.0)) (λ hp. R (simp (l, y) (useB0 y)))
+lev_viaP_simz_appinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in viaB ((let c0 : Bool = choose_assumption in let p1 : G3 c0 = (true , x) in p1.0)) (λ hp. R (simp (l, y) (useB0 y)))
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3876,7 +3876,7 @@ lev_viaF_rwz_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : 
     viaRw : w x ≡ x → Bool
     viaRw p = true
 lev_viaF_rwz_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_viaF_rwz_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = (let c0 : Bool = assumption in let r1 : G4 c0 = record { bb = true } in r1.bb) in let g : G b0 → ℕ = (λ hp. R (rw (l, y) (useB0 y))) in g
+lev_viaF_rwz_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = (let c0 : Bool = choose_assumption in let r1 : G4 c0 = record { bb = true } in r1.bb) in let g : G b0 → ℕ = (λ hp. R (rw (l, y) (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3908,7 +3908,7 @@ val_ass_rwz_letin x l R F fb h U u = let m : ℕ = _ in let t1 : Bool = true in 
     viaRw : w x ≡ x → Bool
     viaRw p = true
 val_ass_rwz_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-val_ass_rwz_letinW x l R F fb h U u = let m : ℕ = x in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → ℕ = (λ hp. R (rw (l, (let s : Ix m = ix m in s)) (pin {a = m} x rfl))) in g
+val_ass_rwz_letinW x l R F fb h U u = let m : ℕ = x in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = choose_assumption in let g : G b0 → ℕ = (λ hp. R (rw (l, (let s : Ix m = ix m in s)) (pin {a = m} x rfl))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3940,7 +3940,7 @@ hy_viaL_rw_letafter x l R F fb h U u = let m : ℕ = _ in let z0 : Ix m = ix _ i
     viaRw : w x ≡ x → Bool
     viaRw p = true
 hy_viaL_rw_letafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-hy_viaL_rw_letafterW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = (let c0 : Bool = assumption in let f1 : G2 c0 = (λ z. true) in f1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (pin {a = m} x rfl) in r0
+hy_viaL_rw_letafterW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = (let c0 : Bool = choose_assumption in let f1 : G2 c0 = (λ z. true) in f1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (pin {a = m} x rfl) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3972,7 +3972,7 @@ lev_viaG_at_letafter x l R F fb h U u = let y : Bn = record { n = x } in let t1 
     viaRw : w x ≡ x → Bool
     viaRw p = true
 lev_viaG_at_letafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_viaG_at_letafterW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = (let c0 : Bool = assumption in let n1 : G c0 = x in idB n1 true) in let g : G b0 → ℕ = (λ hp. U (let s = simp l at h in sel2 s (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (useB0 y) in r0
+lev_viaG_at_letafterW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = (let c0 : Bool = choose_assumption in let n1 : G c0 = x in idB n1 true) in let g : G b0 → ℕ = (λ hp. U (let s = simp l at h in sel2 s (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (useB0 y) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -4004,7 +4004,7 @@ ty_viaL_rwz_appin x l R F fb h U u = let T : Type 0 = _ in let f0 : T → Bool =
     viaRw : w x ≡ x → Bool
     viaRw p = true
 ty_viaL_rwz_appinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-ty_viaL_rwz_appinW x l R F fb h U u = let T : Type 0 = ℕ in let f0 : T → Bool = (λ z. false) in let t1 : Bool = true in let t0 : Bool = true in viaB ((let c0 : Bool = assumption in let f1 : G2 c0 = (λ z. true) in f1 x)) (λ hp. R (rw (l, f0) (pinT {A = T} refl x)))
+ty_viaL_rwz_appinW x l R F fb h U u = let T : Type 0 = ℕ in let f0 : T → Bool = (λ z. false) in let t1 : Bool = true in let t0 : Bool = true in viaB ((let c0 : Bool = choose_assumption in let f1 : G2 c0 = (λ z. true) in f1 x)) (λ hp. R (rw (l, f0) (pinT {A = T} refl x)))
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -4018,7 +4018,7 @@ ty_viaL_rwz_appinW x l R F fb h U u = let T : Type 0 = ℕ in let f0 : T → Boo
     viaRw p = true
 
 lev_ass_atz_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_ass_atz_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → ℕ = (λ hp. U (let s = rw (l, y) at h in sel2 s (useB0 y))) in g
+lev_ass_atz_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = choose_assumption in let g : G b0 → ℕ = (λ hp. U (let s = rw (l, y) at h in sel2 s (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -4031,7 +4031,7 @@ lev_ass_atz_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : B
     viaRw : w x ≡ x → Bool
     viaRw p = true
 lev_ass_atz_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_ass_atz_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → ℕ = (λ hp. U (let s = rw (l, y) at h in sel2 s (useB0 y))) in g
+lev_ass_atz_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = choose_assumption in let g : G b0 → ℕ = (λ hp. U (let s = rw (l, y) at h in sel2 s (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -4373,34 +4373,34 @@ record Box {ℓ} : Type ℓ where
   n : ℕ
 
 lv1 : Box {0} → Box {0} → ℕ
-lv1 p q = let g : Box → Box {0} = (λ x. assumption) in (g q).n
+lv1 p q = let g : Box → Box {0} = (λ x. choose_assumption) in (g q).n
 
 lv1w : Box {0} → Box {0} → ℕ
-lv1w p q = let g : Box {0} → Box {0} = (λ x. assumption) in (g p).n
+lv1w p q = let g : Box {0} → Box {0} = (λ x. choose_assumption) in (g p).n
 
 lv2 : Box {0} → Box {0} → ℕ
-lv2 p q = let g : Box → Box {0} = (λ x. assumption) in (g p).n
+lv2 p q = let g : Box → Box {0} = (λ x. choose_assumption) in (g p).n
 
 lv2_is : (p q : Box {0}) → lv2 p q ≡ lv1w p q
 unfolding lv2 lv1w
 lv2_is p q = rfl
 
 lv3 : Box {0} → Box {0} → ℕ
-lv3 p q = let g : Box → Box {0} = (λ x. search) in (g p).n
+lv3 p q = let g : Box → Box {0} = (λ x. choose_search) in (g p).n
 
 lv3_is : (p q : Box {0}) → lv3 p q ≡ p.n
 unfolding lv3
 lv3_is p q = rfl
 
 lv4 : Box {0} → Box {0} → ℕ
-lv4 p q = let g : Box → Box {0} = (λ x. first_of (assumption only x, assumption only q)) in (g p).n
+lv4 p q = let g : Box → Box {0} = (λ x. first_of (choose_assumption only x, assumption only q)) in (g p).n
 
 lv4_is : (p q : Box {0}) → lv4 p q ≡ p.n
 unfolding lv4
 lv4_is p q = rfl
 
 lv5 : Box {0} → Box {0} → ℕ
-lv5 p q = let g : Box → Box {0} = (λ x. first_of (search, assumption only q)) in (g p).n
+lv5 p q = let g : Box → Box {0} = (λ x. first_of (choose_search, assumption only q)) in (g p).n
 
 lv5_is : (p q : Box {0}) → lv5 p q ≡ p.n
 unfolding lv5
@@ -4453,7 +4453,7 @@ module _ (any : (A : Type 0) → A) (x : N × N) (P : N → Type 0) (h : P (gg z
   t3 = let T : Type 0 = _ in let y : T = any T in let r : Path N (gg z) z = rw l in let f : T → N = λ (p , q). add p q in r
 
   t4 : N × N
-  t4 = let T : Type 0 = _ in let y : T = any T in let f : T → N = λ (p , q). add p q in assumption
+  t4 = let T : Type 0 = _ in let y : T = any T in let f : T → N = λ (p , q). add p q in choose_assumption
   t4E : Id (N × N) t4 (any (N × N))
   unfolding t4
   t4E = Id.refl
@@ -4475,7 +4475,7 @@ k n = s n
 abbrev ix : {n : N} → Q n → N
 ix {n} _ = n
 v1 : (f : (i : 𝕀) → N) (i : 𝕀) → Q (f i) → [ i = 0 ] → Q (f 0) → Q (f 0)
-v1 f = λ i (x y : Q (f i)). assumption
+v1 f = λ i (x y : Q (f i)). choose_assumption
 v2 : (f : (i : 𝕀) → N) (i : 𝕀) → Q (f i) → [ i = 0 ] → Q (f 0) → Q (f 0)
 v2 f = λ i (x y : Q (f i)). y
 v3 : (f : (i : 𝕀) → N) (i : 𝕀) → Q (f i) → [ i = 0 ] → Q (f 0) → Q (f 0)
@@ -4487,17 +4487,17 @@ v5 f = λ i (x y : Q (f i)). unfold k in k (ix y)
 v6 : (f : (i : 𝕀) → N) (i : 𝕀) → Q (f i) → [ i = 0 ∨ i = 1 ] → Q (f i) → N
 v6 f = λ i (x y : Q (f i)). ix y
 v7 : (f : (i : 𝕀) → N) (i : 𝕀) → Q (f i) → [ i = 0 ∨ i = 1 ] → Q (f i) → Q (f i)
-v7 f = λ i (x y : Q (f i)). assumption
+v7 f = λ i (x y : Q (f i)). choose_assumption
 v8 : (e : Path N z (s z)) (i : 𝕀) → Q (e i) → [ i = 0 ] → Q z → Q z
-v8 e = λ i (x y : Q (e i)). assumption
+v8 e = λ i (x y : Q (e i)). choose_assumption
 v9 : (e : Path N z (s z)) (i : 𝕀) → Q (e i) → [ i = 1 ] → Q (s z) → N
 v9 e = λ i (x y : Q (e i)). let w = y in ix w
 v10 : (e : Path N z (s z)) (i : 𝕀) → Q (e i) → [ i = 1 ] → Q (s z) → Q (s z) → N
 v10 e = λ i (x y w : Q (e i)). ix w
 v11 : (e : Path N z (s z)) (i j : 𝕀) → Q (e i) → [ i = j ] → Q (e j) → Q (e j)
-v11 e = λ i j (x y : Q (e i)). assumption
+v11 e = λ i j (x y : Q (e i)). choose_assumption
 v12 : (φ : 𝔽) (u : [ φ ] → N) (m : N [ φ ↦ u ]) → Q m → [ φ ] → Q u → Q u
-v12 φ u m = λ (x y : Q m). assumption
+v12 φ u m = λ (x y : Q m). choose_assumption
 v13 : (e : Path N z (s z)) (i : 𝕀) → Q (e i) → [ i = 0 ] → Q z → N
 v13 e = λ i (x y : Q (ix {n = e i} q)). ix y
 v14 : (e : Path N z (s z)) (i : 𝕀) → Q (e i) → [ i = 0 ] → Q z → N
@@ -4506,16 +4506,16 @@ v15 : (e : Path N z (s z)) (i : 𝕀) → Q (k (e i)) → [ i = 0 ] → Q (k z) 
 unfolding k
 v15 e = λ i (x y : Q (s (e i))). ix y
 v16 : (e : Path N z (s z)) (i : 𝕀) (m : N) → Q m → [ i = 0 ] → Q m → N
-v16 e = λ i m (x y : Q assumption). ix y
+v16 e = λ i m (x y : Q choose_assumption). ix y
 v17 : (e : Path N z (s z)) (i : 𝕀) (h : Q (e i)) → Q (e i) → [ i = 0 ] → Q z → N
-v17 e = λ i h (x y : (λ (u : Q (e i)). Q (e i)) assumption). ix y
+v17 e = λ i h (x y : (λ (u : Q (e i)). Q (e i)) choose_assumption). ix y
 v18 : (e : Path N z (s z)) (i : 𝕀) (h0 : Q z) (h : Q (e i)) → Eq h h → [ i = 0 ] → Eq h h → N
-v18 e = λ i h0 h (x y : Eq {A = Q (e i)} assumption h). z
+v18 e = λ i h0 h (x y : Eq {A = Q (e i)} choose_assumption h). z
 v19 : (e : Path N z (s z)) (i : 𝕀) (h : Q (e i)) (h0 : Q z) → Eq h h → [ i = 0 ] → Eq h0 h → N
-v19 e = λ i h h0 (x y : Eq {A = Q (e i)} assumption h). z
+v19 e = λ i h h0 (x y : Eq {A = Q (e i)} choose_assumption h). z
 -- rejected TypeMismatch
 v20 : (e : Path N z (s z)) (i : 𝕀) (h : Q (e i)) (h0 : Q z) → Eq h h → [ i = 0 ] → Eq h h → N
-v20 e = λ i h h0 (x y : Eq {A = Q (e i)} assumption h). z
+v20 e = λ i h h0 (x y : Eq {A = Q (e i)} choose_assumption h). z
 -- rejected TypeMismatch
 v21 : (i : 𝕀) → Q (s z) → [ i = 0 ] → Q (s z) → N
 unfolding ix
@@ -4527,11 +4527,11 @@ v23 f = λ i (x y : Q (f i)). ix y
 v24 : (f : (i : 𝕀) → N) (i : 𝕀) → Q (f i) → (Q (f i) → N) [ i = 0 ↦ λ b. f 0 ]
 v24 f = λ i (x y : Q (f i)). ix y
 v25 : (A : Type 0) → A → {B : Type 0} → A → A
-v25 = λ A (x y : A). assumption
+v25 = λ A (x y : A). choose_assumption
 v26 : (n : N) → Q n → (j : 𝕀) → Q n → Q n
-v26 n = λ (x : Q n) j (y : Q n). assumption
+v26 n = λ (x : Q n) j (y : Q n). choose_assumption
 v27 : (e : Path N z (s z)) (i : 𝕀) (h : Q (e i)) (h0 : Q z) → Eq h h → [ i = 0 ] → Eq h0 h → Eq h0 h → N
-v27 e = λ i h h0 (x y w : Eq {A = Q (e i)} assumption h). z
+v27 e = λ i h h0 (x y w : Eq {A = Q (e i)} choose_assumption h). z
 -- rejected NotYetSupported
 v28 : N → (e : Path N z (s z)) (i : 𝕀) (h : Q (e i)) (h0 : Q z) → Eq h h → [ i = 0 ] → Eq h0 h → N
 v28 z e = λ i h h0 (x y : Eq {A = Q (e i)} assumption h). z
@@ -4543,18 +4543,18 @@ v30 : (e : Path N z (s z)) (i : 𝕀) (h : Q (e i)) (h0 : Q z) → N
 v30 e i h h0 = g
   where
     f : Eq h h → [ i = 0 ] → Eq h0 h → N
-    f = λ (x y : Eq {A = Q (e i)} assumption h). z
+    f = λ (x y : Eq {A = Q (e i)} choose_assumption h). z
     g : N
     g = z
 v31 : (φ : 𝔽) (a : N) (m : N [ φ ↦ a ]) (h : Q m) (h0 : Q a) → Eq h h → [ φ ] → Eq h0 h → N
-v31 φ a m = λ h h0 (x y : Eq {A = Q m} assumption h). z
+v31 φ a m = λ h h0 (x y : Eq {A = Q m} choose_assumption h). z
 -- rejected TypeMismatch
 v32 : (φ : 𝔽) (a : N) (m : N [ φ ↦ a ]) (h : Q m) (h0 : Q a) → Eq h h → [ φ ] → Eq h h → N
-v32 φ a m = λ h h0 (x y : Eq {A = Q m} assumption h). z
+v32 φ a m = λ h h0 (x y : Eq {A = Q m} choose_assumption h). z
 -- rejected NotYetSupported
 v33 : (e : Path N z (s z)) (i : 𝕀) (h : Q (e i)) (h0 : Q z) → Eq h h → [ i = 0 ] → Eq h0 h → N
 unfolding k
-v33 e = λ i h h0 (x y : Eq {A = Q (e i)} (unfold k in assumption) h). z
+v33 e = λ i h h0 (x y : Eq {A = Q (e i)} (unfold k in choose_assumption) h). z
 === 103/HeaderCases.antt
 data N : Type 0 where
   z : N
@@ -7475,7 +7475,7 @@ module _ (k : ℕ) where
   in_a_type_told n = let A : Type 0 = _ in let u : A = id (elim n [ zero ↦ mk (suc k) | suc m ↦ mk (suc k) ]) in let v : TT {X = A} nb → ℕ = λ z. zero in zero
 
   a_call_under_a_split : B → ℕ
-  a_call_under_a_split y = let v = id nb in let f : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → K {A = B} assumption → ℕ = λ i z. zero in zero
+  a_call_under_a_split y = let v = id nb in let f : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → K {A = B} choose_assumption → ℕ = λ i z. zero in zero
 
   in_a_list : (a c : TT (cons nb nil)) → ℕ
   in_a_list a c = zero
@@ -7938,10 +7938,10 @@ e _ = zero
 
 
 gave_way : ℕ → W zero → ℕ
-gave_way m v = d (k9 (let z : ℕ = assumption in w) zero) v
+gave_way m v = d (k9 (let z : ℕ = choose_assumption in w) zero) v
 -- rejected TypeMismatch type-of-a-term
 gave_way_told : ℕ → ℕ
-gave_way_told m = e (k9 (let z : ℕ = assumption in w) zero)
+gave_way_told m = e (k9 (let z : ℕ = choose_assumption in w) zero)
 
 module _ (k : ℕ) where
   data B : Type 0 where
@@ -8092,18 +8092,18 @@ module _ (k : ℕ) where
   faces_agree p = zero
 
   a_call_goes_by_it : B → B
-  a_call_goes_by_it y = let v = id nb in search only v
+  a_call_goes_by_it y = let v = id nb in choose_search only v
 
   under_a_binder : B → B
-  under_a_binder y = app (λ v. search only v) nb
+  under_a_binder y = app (λ v. choose_search only v) nb
   chosen : B → B
-  chosen y = let v = id nb in first_of (search only v, search only y)
+  chosen y = let v = id nb in first_of (choose_search only v, search only y)
 
   chosen_is_the_first : (y : B) → Eq (chosen y) nb
   unfolding chosen
   chosen_is_the_first y = rf
   assumed : B → B
-  assumed y = let v = id nb in assumption
+  assumed y = let v = id nb in choose_assumption
 
   assumed_is_the_innermost : (y : B) → Eq (assumed y) nb
   unfolding assumed
@@ -10363,7 +10363,7 @@ in5 c = simp only_here
     only_here = search pt-law
 -- rejected NoProofFound
 in6 : ⦃c : C B⦄ → B
-in6 = search only pt-of
+in6 = choose_search only pt-of
 
 abbrev K : (m : N) → P (plus z m) m → Type 0
 K m p = N
@@ -10391,7 +10391,7 @@ ne3 a b e h = (rw e at h) z
 ne4 : (a b : N) (e : P a b) → N
 ne4 a b e = let k = rw e in z
 ne5 : (a : N) → P (plus z a) a
-ne5 a = first_of (rw (lem (search only)), rw lem)
+ne5 a = first_of (rw (lem (choose_search only)), rw lem)
 -- rejected ConstructorOfWrongType
 ne6 : (a : N) → P (plus z a) a
 ne6 a = first_of (rw (lem t), rw lem)
@@ -10418,7 +10418,7 @@ ma3 : (n : N) → P (plus z n) n
 ma3 n = elim n [ z ↦ rw lem | s k ↦ simp lem ]
 -- rejected NoProofFound
 ma4 : (n : N) (h : P n n) → N
-ma4 n h = elim n [ z ↦ assumption | s k ↦ assumption ]
+ma4 n h = elim n [ z ↦ choose_assumption | s k ↦ assumption ]
 -- rejected RewriteNoOccurrence
 ma5 : (n : N) → P (plus n z) n
 ma5 n = elim n [ z ↦ rw lem | s (k → h) ↦ rw (suc-lem k z, h) ]
@@ -10508,13 +10508,13 @@ never_decided g p = let instance y : C _ = record { pt = g _ } in rw (kk {B = N}
 
 -- rejected NoProofFound
 hidden : (i : N) → 𝕀 → N
-hidden i = λ i. let u : [ i = 0 ] → N = assumption in z
+hidden i = λ i. let u : [ i = 0 ] → N = choose_assumption in z
 
 pair_of : {A : Type 0} → (A → N) → (N → N) → A → N
 pair_of g h a = g a
 rec : N → N
 rec z = z
-rec (s n) = pair_of (λ x. assumption) (λ y. search only (rec n)) n
+rec (s n) = pair_of (λ x. choose_assumption) (λ y. choose_search only (rec n)) n
 
 record Lt (n : N) : Type 0 where
   v : N
@@ -10682,7 +10682,7 @@ level_by_a_clause A a n = go (w n) n
   where
     go : {k : N} → W k → N → N
     go v z = only0 A
-    go {k = k} v (s n) = let q : A = assumption in go (w (s k)) n
+    go {k = k} v (s n) = let q : A = choose_assumption in go (w (s k)) n
 
 module _ (f : N → N) (l : (n : N) → Q n → Path N (f n) n) (a : N) (h : Path N (f a) a) where
   -- rejected RewriteUndetermined
@@ -10836,22 +10836,22 @@ w p o e = z
 -- rejected NoProofFound
 by_assumption : N → N
 by_assumption z = z
-by_assumption (s k) = let p : N × N = _ in let r : N = ? in let e : U p.0 → U r = λ x. x in w p (the_one _ (both (by_assumption k) k)) assumption
+by_assumption (s k) = let p : N × N = _ in let r : N = ? in let e : U p.0 → U r = λ x. x in w p (the_one _ (both (by_assumption k) k)) choose_assumption
 -- has-holes
 by_search' : N → N
 by_search' z = z
-by_search' (s k) = let p : N × N = _ in let r : N = ? in let e : U p.0 → U r = λ x. x in w p (the_one _ (both (by_search' k) k)) (search uu)
+by_search' (s k) = let p : N × N = _ in let r : N = ? in let e : U p.0 → U r = λ x. x in w p (the_one _ (both (by_search' k) k)) (choose_search uu)
 -- rejected NoProofFound
 no_recursion : N → N
-no_recursion k = let p : N × N = _ in let r : N = ? in let e : U p.0 → U r = λ x. x in w p (the_one _ (both k k)) assumption
+no_recursion k = let p : N × N = _ in let r : N = ? in let e : U p.0 → U r = λ x. x in w p (the_one _ (both k k)) choose_assumption
 -- has-holes
 in_a_row : N → N
 in_a_row z = z
-in_a_row (s k) = let p : N × N = _ in let r : N = ? in let e : U p.0 → U r = λ x. x in w p (the_one _ (both (in_a_row k) k)) (first_of (assumption, search uu))
+in_a_row (s k) = let p : N × N = _ in let r : N = ? in let e : U p.0 → U r = λ x. x in w p (the_one _ (both (in_a_row k) k)) (first_of (choose_assumption, choose_search uu))
 -- has-holes
 listed : N → N
 listed z = z
-listed (s k) = let p : N × N = _ in let r : N = ? in let e : U p.0 → U r = λ x. x in w p (the_one _ (both (listed k) k)) (search only (e, uu))
+listed (s k) = let p : N × N = _ in let r : N = ? in let e : U p.0 → U r = λ x. x in w p (the_one _ (both (listed k) k)) (choose_search only (e, uu))
 
 data Pos : N → Type 0 where
   mk : (n : N) → N → Pos n
@@ -11232,13 +11232,13 @@ record Q (n : ℕ) : Type 0 where
 ruleset laws = (R.law)
 
 abbrev value : R → ℕ
-value = grind R.a
+value = choose_grind R.a
 
 abbrev value_by_search : R → ℕ
-value_by_search = search R.a
+value_by_search = choose_search R.a
 
 abbrev value_at_hand : R → ℕ
-value_at_hand = assumption R.a
+value_at_hand = choose_assumption R.a
 
 ground : (r : R) → r.a ≡ r.b
 ground = grind_qf only R.law
@@ -11846,14 +11846,14 @@ module _ (Q : ℕ → Type 0) (f : ℕ → ℕ) (a b : ℕ) (e : a ≡ b) where
   by-cc = cc e
 
   by-search : Q b → Q (spin b 40)
-  by-search q = search
+  by-search q = choose_search
 
   by-assumption : Q b → Q (spin b 40)
-  by-assumption q = assumption
+  by-assumption q = choose_assumption
 
   -- rejected TacticRefused
   by-grind : Q a → Q (spin b 40)
-  by-grind q = grind_qf
+  by-grind q = choose_grind_qf
 
   by-lemma : (l : (n : ℕ) → f (spin n 40) ≡ n) → f b ≡ b
   by-lemma l = simp l
@@ -12805,27 +12805,27 @@ k48x n h = let h = zero in assumption
 
 -- rejected RewriteUndetermined
 k49x : ℕ
-k49x = k1 search
+k49x = k1 choose_search
 
 -- rejected RewriteUndetermined
 k50x : ℕ
-k50x = k1 (search zero)
+k50x = k1 (choose_search zero)
 
 k51x : ℕ → ℕ
-k51x n = app (λ x. search) n
+k51x n = app (λ x. choose_search) n
 
 k52x : ℕ → ℕ
-k52x n = let x : _ = search in suc x
+k52x n = let x : _ = choose_search in suc x
 
 k53x : ℕ → ℕ
-k53x n = let x : _ = n in search
+k53x n = let x : _ = n in choose_search
 
 -- rejected RewriteUndetermined
 k54x : ℕ → ℕ
 k54x n = let x : List _ = nil in search n
 
 k55x : ℕ → ℕ
-k55x n = let x : List _ = nil in k2 (search n) (k1 {A = List ℕ} x)
+k55x n = let x : List _ = nil in k2 (choose_search n) (k1 {A = List ℕ} x)
 
 -- rejected RewriteUndetermined
 k56x : ℕ → ℕ
@@ -12839,10 +12839,10 @@ k57x n = let y : ℕ = _ in let p : y ≡ n = rw +-zero in n
 k58x : ℕ → ℕ
 k58x n = let y : ℕ = _ in let p : y + zero ≡ n = rw +-zero refl in n
 
-k59x : (n : ℕ) → (x y : k1 {A = ℕ} (search n) ≡ zero) → ℕ
+k59x : (n : ℕ) → (x y : k1 {A = ℕ} (choose_search n) ≡ zero) → ℕ
 k59x n x y = zero
 
-k60x : (n : _) → k1 {A = ℕ} (search) ≡ n → ℕ
+k60x : (n : _) → k1 {A = ℕ} (choose_search) ≡ n → ℕ
 k60x n x = zero
 
 -- rejected RewriteNeedsPath
@@ -12861,27 +12861,27 @@ k64x : [ 0 = 1 ] → ℕ
 k64x = search true
 
 k65x : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → ℕ
-k65x i = search zero
+k65x i = choose_search zero
 
 -- rejected NoProofFound
 k66x : 𝕀 → ℕ
-k66x = search zero
+k66x = choose_search zero
 
 -- rejected BoundaryMismatch
 k67x : (i : 𝕀) → (ℕ [ i = 0 ↦ zero ])
-k67x i = search (suc zero)
+k67x i = choose_search (suc zero)
 
 -- rejected BoundaryMismatch
 k68x : zero ≡ zero
-k68x i = search (suc zero)
+k68x i = choose_search (suc zero)
 
 -- rejected NoProofFound
 k69x : Type 0
-k69x = search
+k69x = choose_search
 
 k70x : ℕ → ℕ
 k70x zero = zero
-k70x (suc n) = search (k70x n)
+k70x (suc n) = choose_search (k70x n)
 
 -- rejected NotStructural
 k71x : ℕ → ℕ
@@ -13114,20 +13114,20 @@ abbrev k128x : ℕ
 k128x = k1 (search zero)
 
 abbrev k129x : ℕ → ℕ
-k129x n = app (λ x. search) n
+k129x n = app (λ x. choose_search) n
 
 abbrev k130x : ℕ → ℕ
-k130x n = let x : _ = search in suc x
+k130x n = let x : _ = choose_search in suc x
 
 abbrev k131x : ℕ → ℕ
-k131x n = let x : _ = n in search
+k131x n = let x : _ = n in choose_search
 
 -- rejected RewriteUndetermined
 abbrev k132x : ℕ → ℕ
 k132x n = let x : List _ = nil in search n
 
 abbrev k133x : ℕ → ℕ
-k133x n = let x : List _ = nil in k2 (search n) (k1 {A = List ℕ} x)
+k133x n = let x : List _ = nil in k2 (choose_search n) (k1 {A = List ℕ} x)
 
 -- rejected RewriteUndetermined
 abbrev k134x : ℕ → ℕ
@@ -13141,10 +13141,10 @@ k135x n = let y : ℕ = _ in let p : y ≡ n = rw +-zero in n
 abbrev k136x : ℕ → ℕ
 k136x n = let y : ℕ = _ in let p : y + zero ≡ n = rw +-zero refl in n
 
-abbrev k137x : (n : ℕ) → (x y : k1 {A = ℕ} (search n) ≡ zero) → ℕ
+abbrev k137x : (n : ℕ) → (x y : k1 {A = ℕ} (choose_search n) ≡ zero) → ℕ
 k137x n x y = zero
 
-abbrev k138x : (n : _) → k1 {A = ℕ} (search) ≡ n → ℕ
+abbrev k138x : (n : _) → k1 {A = ℕ} (choose_search) ≡ n → ℕ
 k138x n x = zero
 
 -- rejected RewriteNeedsPath
@@ -13163,27 +13163,27 @@ abbrev k142x : [ 0 = 1 ] → ℕ
 k142x = search true
 
 abbrev k143x : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → ℕ
-k143x i = search zero
+k143x i = choose_search zero
 
 -- rejected NoProofFound
 abbrev k144x : 𝕀 → ℕ
-k144x = search zero
+k144x = choose_search zero
 
 -- rejected BoundaryMismatch
 abbrev k145x : (i : 𝕀) → (ℕ [ i = 0 ↦ zero ])
-k145x i = search (suc zero)
+k145x i = choose_search (suc zero)
 
 -- rejected BoundaryMismatch
 abbrev k146x : zero ≡ zero
-k146x i = search (suc zero)
+k146x i = choose_search (suc zero)
 
 -- rejected NoProofFound
 abbrev k147x : Type 0
-k147x = search
+k147x = choose_search
 
 abbrev k148x : ℕ → ℕ
 k148x zero = zero
-k148x (suc n) = search (k148x n)
+k148x (suc n) = choose_search (k148x n)
 
 -- rejected NotStructural
 abbrev k149x : ℕ → ℕ
@@ -13869,9 +13869,9 @@ module _ (a w : ℕ) (P : ℕ → Type 0) (e : a ≡ w) (k : P a) (h : w ≡ zer
   w3 : P zero
   w3 = one (λ l. rw (e, l) at k) h
   w4 : P zero
-  w4 = one (λ l. search only (rw (e, l) at k)) h
+  w4 = one (λ l. choose_search only (rw (e, l) at k)) h
   w5 : P zero
-  w5 = one (λ l. first_of (search only (rw (e, l) at k), search only k)) h
+  w5 = one (λ l. first_of (choose_search only (rw (e, l) at k), search only k)) h
 
   n1 : P w → P a
   n1 p = one (λ l. rw (e, l) p) w
@@ -13882,9 +13882,9 @@ module _ (a w : ℕ) (P : ℕ → Type 0) (e : a ≡ w) (k : P a) (h : w ≡ zer
   n3 : (g : ℕ → P zero) (t : P (suc a) → P zero) → P zero
   n3 g t = never (λ l. first_of (search only (t (search only (rw (e, l) at k))), search only (g l)))
   n4 : (t : a ≡ suc w → P a → P w) (g : ℕ → P zero) → P w → P a
-  n4 t g p = two (λ j l. rw (e, l) (first_of (search only (t (cc only j) (search only k)), search only (p, g l)))) a w
+  n4 t g p = two (λ j l. rw (e, l) (first_of (search only (t (cc only j) (choose_search only k)), choose_search only (p, g l)))) a w
   n5 : P w
-  n5 = one (λ l. search only (rw (e, l) at k, let g = one {C = ℕ} (λ y. search only (y, a)) in g a)) a
+  n5 = one (λ l. choose_search only (rw (e, l) at k, let g = one {C = ℕ} (λ y. choose_search only (y, a)) in g a)) a
 
   -- rejected RewriteUndetermined
   no1 : P zero
@@ -13965,7 +13965,7 @@ first : IsSet D
 first = first_of (hlevel, assumption)
 
 last : IsSet D
-last = first_of (assumption, hlevel)
+last = first_of (choose_assumption, hlevel)
 
 in_a_pair : IsSet (D × ℕ)
 in_a_pair = hlevel
@@ -14253,7 +14253,7 @@ p3 : (x : List (List B)) → le_list (le_list le_b) (f x) x
 p3 x = below x
 
 p4 : (x : List (List B)) → le_list (le_list le_b) (f x) x
-p4 x = search below
+p4 x = choose_search below
 
 p5 : (x : List (List B)) → le_list (le_list le_b) (f x) x
 p5 x = grw (via, same, below)
@@ -14383,16 +14383,16 @@ module _ (Ok : St → Type 0) (back_if : (s : St) → Ok s → Path St (back s) 
   plain = search (let z : ℕ = ax in fl)
 
   family : P a → P (f a)
-  family p = search (let z : ℕ = ax in fl)
+  family p = choose_search (let z : ℕ = ax in fl)
 
   applied : P a → Q a
-  applied p = search (let z : ℕ = ax in pq)
+  applied p = choose_search (let z : ℕ = ax in pq)
 
   term : P a → P a
-  term p = search (let z : ℕ = ax in p)
+  term p = choose_search (let z : ℕ = ax in p)
 
   premise : P a → Q a
-  premise p = search only (pq, let z : ℕ = ax in p)
+  premise p = choose_search only (pq, let z : ℕ = ax in p)
 
   by_simp : P a → P (f a)
   by_simp p = simp (let z : ℕ = ax in fl) p
@@ -14410,13 +14410,13 @@ module _ (Ok : St → Type 0) (back_if : (s : St) → Ok s → Path St (back s) 
   by_grw = grw (tr, rf, let z : ℕ = ax in ab)
 
   by_assumption : P a → P a
-  by_assumption p = assumption only (let z : ℕ = ax in p)
+  by_assumption p = choose_assumption only (let z : ℕ = ax in p)
 
   by_rw : (s : St) → Ok s → Path ℕ (back s).x s.x
   by_rw s o = rw (back_if, let z : ℕ = ax in o)
 
   dropped : P a → P (f a)
-  dropped p = search ((λ (z : ℕ). fl) ax)
+  dropped p = choose_search ((λ (z : ℕ). fl) ax)
 === 22/antt-project.json
 {"name": "small", "src": "."}
 === 22/Lib.antt
@@ -14584,24 +14584,24 @@ pattern abbrev pr : N → N → N × N
 pr a b = (a, s b)
 g1 : N → N
 g1 (s (s n)) = z
-g1 n = idq (the (Q (assumption only n)) q)
+g1 n = idq (the (Q (choose_assumption only n)) q)
 g2 : N → N
 g2 (s (s n)) = z
-g2 n = idq (the (Q assumption) q)
+g2 n = idq (the (Q choose_assumption) q)
 g3 : N → N → N
 g3 (s (s n)) m = z
-g3 n m = idq (the (Q assumption) q)
+g3 n m = idq (the (Q choose_assumption) q)
 g4 : N → N → N
 g4 (s (s n)) m = z
-g4 n m = idq (the (Q (assumption only n)) q)
+g4 n m = idq (the (Q (choose_assumption only n)) q)
 g5 : N → N → N
 g5 m (s (s n)) = z
-g5 m n = let x : Q (assumption only n) = q in idq x
+g5 m n = let x : Q (choose_assumption only n) = q in idq x
 g6 : N → N → N
 g6 m (s (s n)) = z
-g6 m n = let x : Q (assumption only m) = q in idq x
+g6 m n = let x : Q (choose_assumption only m) = q in idq x
 g7 : N → N
-g7 m = elim m [ s (s n) ↦ z | n ↦ idq (the (Q (assumption only n)) q) ]
+g7 m = elim m [ s (s n) ↦ z | n ↦ idq (the (Q (choose_assumption only n)) q) ]
 === 24/Chain.antt
 data ℕ : Type 0 where
   zero : ℕ
@@ -14634,20 +14634,20 @@ gt tb = s z
 gt tc = s (s z)
 abbrev y1 : (F : N → Type 0) → N → N → N → N → Type 0
 y1 F z z x y = N
-y1 F m k x y = F assumption
+y1 F m k x y = F choose_assumption
 
 abbrev y3 : (F : N → Type 0) → N → N → N → Type 0
 y3 F z z x = N
-y3 F m k x = F assumption
+y3 F m k x = F choose_assumption
 abbrev y4 : (F : N → Type 0) → Tr → Tr → N → N → Type 0
 y4 F ta ta x y = N
-y4 F m k x y = F assumption
+y4 F m k x y = F choose_assumption
 abbrev y5 : (F : N → Type 0) → Tr → N → N → Type 0
 y5 F ta x y = N
-y5 F m x y = F assumption
+y5 F m x y = F choose_assumption
 y6 : (F : N → Type 0) → N → N → N → N → Type 0
 y6 F z z x y = N
-y6 F m k x y = F assumption
+y6 F m k x y = F choose_assumption
 abbrev y7 : (t : Tr) → P z → P 1 → P 2 → Type 0
 y7 ta p q r = N
 y7 y p q r = V (P (gt y)) assumption
@@ -14656,18 +14656,18 @@ y8 ta ta p q r = N
 y8 y u p q r = V (P (gt y)) assumption
 abbrev y9 : (F : N → Type 0) → N → N → N → N → Type 0
 y9 F z z x y = N
-y9 F m k x y = F (search (x, y))
+y9 F m k x y = F (choose_search (x, y))
 abbrev y10 : (F : N → Type 0) → N → N → N → N → N
 y10 F z z x y = z
-y10 F m k x y = let u : F assumption → N = λ _. z in z
+y10 F m k x y = let u : F choose_assumption → N = λ _. z in z
 abbrev y11 : (F : N → Type 0) → N → N → Type 0
 y11 F z x = N
-y11 F m x = F assumption
+y11 F m x = F choose_assumption
 
 abbrev y13 : (F : N → Type 0) (m k x y : N) → Type 0
-y13 F m k x y = elim m [ z ↦ N | w ↦ F assumption ]
+y13 F m k x y = elim m [ z ↦ N | w ↦ F choose_assumption ]
 abbrev y14 : (F : N → Type 0) (t : Tr) (x : N) → Type 0
-y14 F t x = elim t [ ta ↦ N | w ↦ F assumption ]
+y14 F t x = elim t [ ta ↦ N | w ↦ F choose_assumption ]
 abbrev y15 : (t : Tr) → P z → P 1 → P 2 → Type 0
 y15 t p q r = elim t [ ta ↦ N | y ↦ V (P (gt y)) assumption ]
 y16 : (t : Tr) (p : P z) (q : P 1) (r : P 2) → (elim t [ ta ↦ N | y ↦ V (P (gt y)) assumption ]) → N

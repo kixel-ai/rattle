@@ -5724,7 +5724,7 @@ fn a_where_function_is_shown_by_its_name() {
 f P u j = j\n  where
     w : ℕ → ℕ\n    w zero = 0\n    w (suc k) = w k
     T : Type 0\n    T = P (w j)
-    g : T\n    g = search\n      where
+    g : T\n    g = choose_search\n      where
         w : ℕ → ℕ\n        w zero = 1\n        w (suc k) = let r : T = ? in k\n";
     let checked = check(text);
     assert!(goals(&checked, "f")[0].0.starts_with("P (elim j "));

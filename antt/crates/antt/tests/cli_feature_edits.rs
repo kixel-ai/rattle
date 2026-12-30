@@ -738,7 +738,10 @@ const CASES: &[Case] = &[
     Case {
         name: "the same, where the `pattern abbrev` of that spelling loses its argument",
         files: &[
-            ("M", &[NAT, "pattern abbrev pub top : ℕ → ℕ\ntop n = suc n\n"]),
+            (
+                "M",
+                &[NAT, "pattern abbrev pub top : ℕ → ℕ\ntop n = suc n\n"],
+            ),
             ("D", &["use t.M\n\npub k : M.ℕ → M.ℕ\nk top = M.zero\n"]),
         ],
         edit: (
@@ -1515,7 +1518,7 @@ const CASES: &[Case] = &[
             ),
             (
                 "X",
-                &["from package.t.M use D, S\n\npub t : D\nt = search S\n"],
+                &["from package.t.M use D, S\n\npub t : D\nt = choose_search S\n"],
             ),
         ],
         edit: ("X", &["pub t : D\n"], &["-- a comment\npub t : D\n"]),

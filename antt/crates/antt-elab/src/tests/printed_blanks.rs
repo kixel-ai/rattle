@@ -930,7 +930,7 @@ abbrev decided_beside_a_hole : Type _
 decided_beside_a_hole = let p : Type 0 = ? in p
 
 abbrev beside_a_tactic : Type _
-beside_a_tactic = let n : ℕ = ? in let m : ℕ = assumption in Vec ℕ m
+beside_a_tactic = let n : ℕ = ? in let m : ℕ = choose_assumption in Vec ℕ m
 ";
     with(src, |c| {
         let of = |name: &str| c.decls.iter().find(|d| d.name == name).expect(name);

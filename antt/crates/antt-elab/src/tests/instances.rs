@@ -417,13 +417,13 @@ mod _ (a : ℕ) (xs : List ℕ) where
   a_premise_by_simp p = simp f_id p
 
   a_premise_by_search : Good xs
-  a_premise_by_search = search good
+  a_premise_by_search = choose_search good
 
   the_last_argument_by_rw : P a → P (f a)
   the_last_argument_by_rw p = rw f_id_last p
 
   a_level : Good xs
-  a_level = search good_in_a_set
+  a_level = choose_search good_in_a_set
 
   -- the instance has unfolded, and the type of the place tells which is wanted
   unfolded_by_rw : P a → P (plus a zero)
@@ -446,7 +446,7 @@ mod _ (a : ℕ) (xs : List ℕ) where
 axiom by_laws : {A : Type 0} ⦃m : Monoid A⦄ (x : A) → Lawful A m → P (m.mul x x) → Good x
 
 another_instance : (a : ℕ) → Lawful ℕ product → P (times a a) → Good a
-another_instance a l p = search by_laws
+another_instance a l p = choose_search by_laws
 
 record Laws : Type 1 where
   law : {A : Type 0} (x : A) ⦃n : Nice A⦄ → Path A (f x) x
@@ -475,7 +475,7 @@ shown_under_a_binder n g p = simp all_under p
 
 -- the look-up is no work of the call
 within_few_steps : (xs : List ℕ) → Good xs
-within_few_steps xs = search good_in_a_set steps 1000
+within_few_steps xs = choose_search good_in_a_set steps 1000
 
 axiom f_is : {A : Type 0} ⦃n : Nice A⦄ {x : A} → Path A (f x) x
 axiom two : ℕ → List ℕ → ℕ
@@ -484,7 +484,7 @@ at_two_types_by_cc : (a : ℕ) (xs : List ℕ) → Path ℕ (two (f a) (f xs)) (
 at_two_types_by_cc a xs = cc f_is
 
 a_constructor : (a : ℕ) → Boxed ℕ
-a_constructor a = search boxed
+a_constructor a = choose_search boxed
 
 with_a_blank : (a : ℕ) → P a → P (f a)
 with_a_blank a p = simp (f_id _) p
@@ -496,11 +496,11 @@ under_a_binder : Path (ℕ → ℕ) (λ n. h n) (λ n. n)
 under_a_binder = simp h_id
 
 from_a_variable : (A : Type 0) ⦃n : Nice A⦄ (xs : List A) → Good xs
-from_a_variable A xs = search good
+from_a_variable A xs = choose_search good
 
 -- a variable of that type which the tactic binds may be a candidate, so nothing is looked up
 abbrev entered : (a : ℕ) → ⦃n : Nice ℕ⦄ → Good a
-entered = search good
+entered = choose_search good
 
 takes_the_variable : (a : ℕ) (n : Nice ℕ) → Path (Good a) (entered a ⦃n = n⦄) (good ⦃n = n⦄ a)
 takes_the_variable a n = λ _. good ⦃n = n⦄ a
@@ -527,16 +527,16 @@ axiom sizes
 
 mod _ (a b c : ℕ) (xs : List ℕ) where
   in_sight_by_search : So (times a a)
-  in_sight_by_search = search le_refl
+  in_sight_by_search = choose_search le_refl
 
   at_a_data_type : Above (two zero xs)
   at_a_data_type = search le_refl
 
   with_premises : So (times a b) → So (times b c) → So (times a c)
-  with_premises p q = search le_trans
+  with_premises p q = choose_search le_trans
 
   of_two_types : So (plus (weigh xs) (h a))
-  of_two_types = search sizes
+  of_two_types = choose_search sizes
 
   in_sight_by_simp : P zero → P (weigh xs)
   in_sight_by_simp p = simp size_zero p
@@ -588,7 +588,7 @@ the_next_call_is_made a b c d e g i j k l t = first_of (cc (law _ _ _), rw comm)
 
 -- what is not filled is a premise like any other
 from_a_hypothesis : (A : Type 0) → Nice A → (x : A) → Good x
-from_a_hypothesis = search good
+from_a_hypothesis = choose_search good
 "#
         .to_string(),
     );

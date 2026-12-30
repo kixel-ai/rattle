@@ -182,7 +182,7 @@ fn every_part_that_is_left_is_named() {
 fn a_part_that_is_left_is_told_as_data() {
     use crate::elab::error::Related;
     let src = format!(
-        "{PRE}\nabbrev Next : ℕ → Type 0\nNext n = P (suc n)\n\nit : (n : ℕ) → P n → Next n × ((m : ℕ) → P (twice (suc m)) → Out m → In (twice (suc (suc m))))\nit n p = assumption\n"
+        "{PRE}\nabbrev Next : ℕ → Type 0\nNext n = P (suc n)\n\nit : (n : ℕ) → P n → Next n × ((m : ℕ) → P (twice (suc m)) → Out m → In (twice (suc (suc m))))\nit n p = choose_assumption\n"
     );
     let told = antt_terms::with_large_stack(move |_| {
         let c = check_file(&src, antt_terms::StackBudget::UNLIMITED);

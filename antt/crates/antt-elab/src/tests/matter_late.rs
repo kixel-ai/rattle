@@ -50,7 +50,7 @@ const ROWS: &[(&str, &str)] = &[
     ),
     // (a text at `[φ ∨ ψ] → A`, between two alternatives: fixtures/surface/reject/cubical/PartsOfAPartialElementDisagreeOnceABlankIsDecided.antt)
     (
-        "abbrev sel : {A : Type 0} → ℕ → A → A → A\nsel zero a b = a\nsel (suc n) a b = b\n\nt : (G : 𝕀 → 𝕀 → Type 0) (l1 l3 : (j : 𝕀) → G 0 j) (l2 : (i : 𝕀) → G i 0) (i j : 𝕀) → ℕ\nt G l1 l3 l2 i j = let x : ℕ = _ in let r : [ 0 = i ∨ 0 = j ] → G i j = sel x (search only (l1 j, l2 i)) (search only (l3 j, l2 i)) in let e : Id {0} ℕ x (suc zero) = refl in zero\n",
+        "abbrev sel : {A : Type 0} → ℕ → A → A → A\nsel zero a b = a\nsel (suc n) a b = b\n\nt : (G : 𝕀 → 𝕀 → Type 0) (l1 l3 : (j : 𝕀) → G 0 j) (l2 : (i : 𝕀) → G i 0) (i j : 𝕀) → ℕ\nt G l1 l3 l2 i j = let x : ℕ = _ in let r : [ 0 = i ∨ 0 = j ] → G i j = sel x (choose_search only (l1 j, l2 i)) (choose_search only (l3 j, l2 i)) in let e : Id {0} ℕ x (suc zero) = refl in zero\n",
         r#"{"code":"text-differs-between-alternatives","earlier":"i = 0","face":"j = 0 ∧ i = 0","got":"sel {A = G 0 0} 1 (l2 0) (l2 0)","reason":0,"unnamed":[],"waited":{"holed":[],"shown":[{"decided":[{"blank":"_","when":{"end":"","whole":"refl"}}],"form":"what-is-shown","shown":[]}]},"want":"sel {A = G 0 0} 1 (l1 0) (l3 0)"}"#,
     ),
     // (a boundary's comparison of which its maker's description does not speak, of values: the second component of a `vin`)

@@ -191,7 +191,7 @@ mod _ (environment : Env) where
   checks_target r target long fits =
       let passes : checkTarget target environment r ≡ Prog.ret (tt, r) =
         simp (long, code_is_flat r target (is_64_bit r long), add_zero, fits) in
-      grind_qf only passes
+      choose_grind_qf only passes
 
   -- Some processors stop monitoring memory when the code segment changes.
   sets_code : (r : Regs) (code : Segment)

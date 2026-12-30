@@ -420,7 +420,7 @@ mod _ (a w : ℕ) (P : ℕ → Type 0) (e : a ≡ w) (k : P a) (h : w ≡ zero) 
   at-a-term : P zero
   at-a-term = one (λ l. rw (e, l) at k) h
   in-a-list : P zero
-  in-a-list = one (λ l. search only (rw (e, l) at k)) h
+  in-a-list = one (λ l. choose_search only (rw (e, l) at k)) h
   a-given : P w → P a
   a-given p = one (λ l. rw (e, l) p) w
   types-it : (lem : P w → a ≡ zero) → P zero → P w × P a
@@ -428,13 +428,13 @@ mod _ (a w : ℕ) (P : ℕ → Type 0) (e : a ≡ w) (k : P a) (h : w ≡ zero) 
   the-next-call : (g : ℕ → P zero) (t : P (suc a) → P zero) → P zero
   the-next-call g t = never (λ l. first_of (search only (t (search only (rw (e, l) at k))), search only (g l)))
   on-a-later-try : (t : a ≡ suc w → P a → P w) (g : ℕ → P zero) → P w → P a
-  on-a-later-try t g p = two (λ j l. rw (e, l) (first_of (search only (t (cc only j) (search only k)), search only (p, g l)))) a w
+  on-a-later-try t g p = two (λ j l. rw (e, l) (first_of (search only (t (cc only j) (choose_search only k)), choose_search only (p, g l)))) a w
   passed-over : (t : P (suc a) → ℕ → P zero) → P zero → P zero
-  passed-over t p = one (λ l. first_of (search only p, search only (t (search only (rw (e, l) at k)) l))) a
+  passed-over t p = one (λ l. first_of (choose_search only p, search only (t (choose_search only (rw (e, l) at k)) l))) a
   after-all-calls : P zero
-  after-all-calls = one (λ l. first_of (search only (rw (e, l) at k), search only k)) h
+  after-all-calls = one (λ l. first_of (choose_search only (rw (e, l) at k), search only k)) h
   a-younger-blank : P w
-  a-younger-blank = one (λ l. search only (rw (e, l) at k, let g = one {{C = ℕ}} (λ y. search only (y, a)) in g a)) a
+  a-younger-blank = one (λ l. choose_search only (rw (e, l) at k, let g = one {{C = ℕ}} (λ y. choose_search only (y, a)) in g a)) a
 "
     );
     with(&src, |c| {
@@ -2917,7 +2917,7 @@ abbrev even : ℕ → Type 0\neven zero = ℕ\neven (suc n) = ℕ → even n
 mod _ (via : (a b c : ℕ) → a ≡ b → b ≡ c → a ≡ c) (l : (n : ℕ) → sub n zero ≡ n) (w : ℕ → ℕ) (M : (ℕ → ℕ) → ℕ) (k : ℕ → ℕ → ℕ) (L : (c : ℕ) → M (λ x. k x c) ≡ c) (a : ℕ) where
   search_fired : sub (suc a) (suc zero) ≡ a\n  search_fired = search l
   search_inside : w (sub (suc a) (suc zero)) ≡ w a\n  search_inside = search l
-  search_type : ((n : ℕ) → even n) → even (suc a)\n  search_type e = λ x. search
+  search_type : ((n : ℕ) → even n) → even (suc a)\n  search_type e = λ x. choose_search
   search_under : w (M (λ x. k x a)) ≡ w a\n  search_under = search L
   cc_fired : sub (suc a) (suc zero) ≡ a\n  cc_fired = cc (l _)
   cc_under : w (M (λ x. k x a)) ≡ w a\n  cc_under = cc (L _)

@@ -1517,7 +1517,7 @@ fn an_entry_is_asked_about_over_its_levels() {
         ("f : ℕ → ℕ\nf n = Prim.assumption (idl L)", true),
         ("f : ℕ → ℕ\nf n = first_of (never (hl c), assumption)", true),
         (
-            "f : ℕ → ℕ\nf n = orelse (suc (search only (idl L))) n",
+            "f : ℕ → ℕ\nf n = orelse (suc (choose_search only (idl L))) n",
             true,
         ),
         (

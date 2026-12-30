@@ -510,7 +510,7 @@ fn a_record_goes_with_the_items_own_way() {
     antt_terms::with_large_stack(|stack| {
         let one = "pub data Start : Type 0 where\n  start : Start\n\ninfixl 6 ◌⊕◌\nabbrev pub ◌⊕◌ : Start → Start → Start\na ⊕ b = a\n";
         let two = format!("{one}\npub data Other : Type 0 where\n  start : Other\n");
-        let main = "use S.Lts as lts\nfrom S.Lts use ◌⊕◌\n\nabbrev op : lts.Start\nop = search (lts.Start.start ⊕ lts.Start.start)\n";
+        let main = "use S.Lts as lts\nfrom S.Lts use ◌⊕◌\n\nabbrev op : lts.Start\nop = choose_search (lts.Start.start ⊕ lts.Start.start)\n";
         let dir = std::env::temp_dir().join(format!("antt-own-way-{}", std::process::id()));
         let run = |lts: &str, cached: bool| -> Vec<String> {
             let texts = [("S.Lts", lts), ("M", main)];

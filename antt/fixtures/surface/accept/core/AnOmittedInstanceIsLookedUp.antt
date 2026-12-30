@@ -305,9 +305,9 @@ data Between : Type 0 where
 abbrev a_field_in_its_place : Between → ℕ
 a_field_in_its_place (between x y) = choose_assumption
 a_field_in_its_place (last x) = assumption
-a_field_in_its_place (around (last x)) = assumption
-a_field_in_its_place (around b) = elim b [ between x y ↦ assumption | _ ↦ 0 ]
-a_field_in_its_place (pair ⦃c⦄ ⦃e⦄) = assumption
+a_field_in_its_place (around (last x)) = choose_assumption
+a_field_in_its_place (around b) = elim b [ between x y ↦ choose_assumption | _ ↦ 0 ]
+a_field_in_its_place (pair ⦃c⦄ ⦃e⦄) = choose_assumption
 
 fields_in_their_places : Id (ℕ × ℕ × ℕ × ℕ) (a_field_in_its_place (between 1 ⦃c = 2⦄ 3), a_field_in_its_place (last 1 ⦃c = 2⦄), a_field_in_its_place (around ⦃c = 0⦄ (last 1 ⦃c = 2⦄)), a_field_in_its_place (around ⦃c = 0⦄ (between 1 ⦃c = 2⦄ 3))) (3, 2, 2, 3)
 fields_in_their_places = refl

@@ -437,7 +437,7 @@ fn the_verdict_goes_by_neither_spelling_nor_order() {
         ));
         assert_eq!(said, "", "{goal}");
     }
-    let text = "it : (x : ℕ) (h : One nat 1 × Path ℕ x 1) → One nat 1 × Path ℕ x 1\nit x h = first_of (reify var, assumption)";
+    let text = "it : (x : ℕ) (h : One nat 1 × Path ℕ x 1) → One nat 1 × Path ℕ x 1\nit x h = first_of (reify var, choose_assumption)";
     assert_eq!(told(text), "");
 }
 

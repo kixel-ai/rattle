@@ -91,7 +91,7 @@ grows i p w P h = simp (eq2, w) h
 /// No lemma of the list turns `Le` into `Lt`.
 #[test]
 fn a_call_that_no_search_proves_is_refused() {
-    let text = format!("it : (a b : ℕ) → Le a b → Lt a b\nit a b p = search {ALL}");
+    let text = format!("it : (a b : ℕ) → Le a b → Lt a b\nit a b p = choose_search {ALL}");
     assert_eq!(asked(&text).0, Status::Rejected);
 }
 
@@ -102,7 +102,7 @@ fn a_goal_behind_many_calls_is_held_against_every_lemma() {
     let chain = "abbrev C1 : ℕ → Type 0\nC1 n = Even n\n\nabbrev C2 : ℕ → Type 0\nC2 n = C1 n\n\nabbrev C3 : ℕ → Type 0\nC3 n = C2 n\n\nabbrev C4 : ℕ → Type 0\nC4 n = C3 n\n\nabbrev C5 : ℕ → Type 0\nC5 n = C4 n\n\nabbrev C6 : ℕ → Type 0\nC6 n = C5 n\n\nabbrev C7 : ℕ → Type 0\nC7 n = C6 n\n\nabbrev C8 : ℕ → Type 0\nC8 n = C7 n\n";
     let at = |c: &str| {
         asked(&format!(
-            "{chain}\nit : {c} (suc (suc zero))\nit = search {ALL}"
+            "{chain}\nit : {c} (suc (suc zero))\nit = choose_search {ALL}"
         ))
     };
     assert_eq!([at("C7").0, at("C8").0], [Status::Admitted; 2]);
@@ -113,7 +113,9 @@ fn a_goal_behind_many_calls_is_held_against_every_lemma() {
 fn a_lemma_that_fits_no_goal_of_a_long_search_costs_it_little() {
     let steps = |list: &str| {
         let n = format!("{}zero{}", "suc (".repeat(40), ")".repeat(40));
-        let (status, steps) = asked(&format!("it : Even ({n})\nit = search {list} depth 30"));
+        let (status, steps) = asked(&format!(
+            "it : Even ({n})\nit = choose_search {list} depth 30"
+        ));
         assert_eq!(status, Status::Admitted);
         steps
     };
@@ -136,7 +138,7 @@ fn a_lemma_that_does_not_fit_costs_a_failing_search_little() {
     let listed = (0..40).map(|j| format!(", other{j}, near{j}"));
     let src = format!(
         "{PRE}\naxiom left : (a b : ℕ) → Le (suc a) b → Le a b\naxiom right : (a b : ℕ) → Le a (suc b) → Le a b\naxiom both : (a b : ℕ) → Le (suc a) (suc b) → Le a b\n\
-         {}\nit : (a b : ℕ) → Le a b\nit a b = search (left, right, both{})\n",
+         {}\nit : (a b : ℕ) → Le a b\nit a b = choose_search (left, right, both{})\n",
         declared.collect::<String>(),
         listed.collect::<String>()
     );
@@ -156,7 +158,7 @@ fn a_record_goal_with_long_fields_stays_cheap() {
         format!("Le ({long}) ({long}) × ({rest})")
     });
     let src = format!(
-        "{PRE}\naxiom le-refl : (a : ℕ) → Le a a\n\nit : (x : ℕ) → {goal}\nit x = search le-refl parts 0\n"
+        "{PRE}\naxiom le-refl : (a : ℕ) → Le a a\n\nit : (x : ℕ) → {goal}\nit x = choose_search le-refl parts 0\n"
     );
     antt_terms::with_large_stack(move |_| {
         let c = check_file(&src, antt_terms::StackBudget::UNLIMITED);
@@ -193,7 +195,7 @@ axiom by : (l : L) (m : ℕ) → Q l m → G l
 axiom again : (l : L) → G l → G l
 
 it : {hypotheses}G {}
-it{names} = search (by, again)
+it{names} = choose_search (by, again)
 ",
         number(300),
         long(30)

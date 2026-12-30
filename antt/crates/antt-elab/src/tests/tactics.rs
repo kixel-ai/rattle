@@ -408,8 +408,8 @@ fn a_call_among_arguments_takes_no_item() {
         assert!(told(term).contains(says), "{term}: {}", told(term));
     }
     for in_a_type in [
-        "t : (k : ℕ) → suc search k ≡ k\nt k = ?\n",
-        "data D : Type 0 where\n  d : (k : ℕ) → suc search k ≡ k → D\n",
+        "t : (k : ℕ) → suc choose_search k ≡ k\nt k = ?\n",
+        "data D : Type 0 where\n  d : (k : ℕ) → suc choose_search k ≡ k → D\n",
     ] {
         let said = refusal(&run(&[], &text("", in_a_type)));
         assert!(said.contains("write `(search k)`"), "{said}");

@@ -139,7 +139,7 @@ fn the_order_of_the_arguments_does_not_matter() {
         assert_eq!(t.status, Status::Admitted, "{takes}: {:?}", t.errors);
     }
     let t = last(
-        "mod _ {h ≥ 1} where\n  data W : Type h where\n    mk : W\n\n  g : W\n  g = mk\n\n  t : Id (search g) g\n  t = same\n",
+        "mod _ {h ≥ 1} where\n  data W : Type h where\n    mk : W\n\n  g : W\n  g = mk\n\n  t : Id (choose_search g) g\n  t = same\n",
     );
     assert_eq!(t.status, Status::Admitted, "{:?}", t.errors);
 }

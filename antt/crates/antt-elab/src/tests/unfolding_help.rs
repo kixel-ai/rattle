@@ -3904,7 +3904,7 @@ fn a_search_asks_for_nothing_where_nothing_is_stuck() {
 fn a_search_or_a_cc_that_found_no_proof_asks_for_what_the_goal_is_stuck_on() {
     use crate::elab::error::ElabErrorKind as EK;
     let c = run(&format!(
-        "{SEARCHED}by-search : (n : ℕ) → Spec flag n\nby-search n = search (plus-zero)\n\n\
+        "{SEARCHED}by-search : (n : ℕ) → Spec flag n\nby-search n = choose_search (plus-zero)\n\n\
          no-path : (n : ℕ) → zero ≡ n → Spec flag n\nno-path n e = cc (plus-zero n)\n\n\
          by-cc : (n : ℕ) → n ≡ zero → double n ≡ zero\nby-cc n e = cc\n"
     ));
@@ -3930,7 +3930,7 @@ fn a_search_or_a_cc_that_found_no_proof_asks_for_what_the_goal_is_stuck_on() {
 #[test]
 fn a_second_search_in_vain_is_quoted_in_short() {
     let c = run(&format!(
-        "{SEARCHED}still : (n m : ℕ) → Spec flag n × (n ≡ m)\nstill n m = search (plus-zero)\n"
+        "{SEARCHED}still : (n m : ℕ) → Spec flag n × (n ≡ m)\nstill n m = choose_search (plus-zero)\n"
     ));
     let d = decl(&c, "still");
     let whole = help(d).refusal.as_deref().expect("the run was refused");

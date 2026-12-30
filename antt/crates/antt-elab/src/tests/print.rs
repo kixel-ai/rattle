@@ -1268,7 +1268,7 @@ fn a_refused_declaration_does_not_hide_the_admitted_one_of_its_name() {
 fn a_tactic_that_is_not_lent_is_reached_by_its_path_or_a_leaf() {
     use crate::session::entry::{GuestBrings, GuestUse};
     const TEXT: &str =
-        "(A : Type 0) (x : A) → Path A x x\nλ B x. search\nλ C x. Prim.search\nλ D x. cc\n";
+        "(A : Type 0) (x : A) → Path A x x\nλ B x. choose_search\nλ C x. Prim.search\nλ D x. cc\n";
     let line = |n: usize| {
         let line = TEXT.lines().nth(n).expect("a line");
         let from = TEXT.find(line).expect("its place");
@@ -4580,7 +4580,7 @@ fn an_item_behind_a_modules_name_that_is_hidden_for_good_is_written_whole() {
 /// A call that is the tactic's name alone has the call's type laid at that name, or the tactic's account if it gives one.
 #[test]
 fn a_bare_call_of_a_tactic_has_a_type_in_the_print() {
-    const TEXT: &str = "f : (A : Type 0) → A → A\nf A a = assumption\n";
+    const TEXT: &str = "f : (A : Type 0) → A → A\nf A a = choose_assumption\n";
     let (path, stack) = (
         std::path::Path::new("Main.antt"),
         antt_terms::StackBudget::UNLIMITED,
@@ -7368,7 +7368,7 @@ fn a_name_that_is_bound_at_two_places_is_taken_by_where_it_is_bound_at_each() {
 /// `y` is the last bound, as in the print.
 #[test]
 fn a_written_name_inside_a_given_one_is_the_last_bound() {
-    let text = "λ y. search";
+    let text = "λ y. choose_search";
     let mut c = Citing::over(text, &[("lib.Nat", NAT)], &[]);
     let nat = c.item("lib.Nat", "ℕ");
     c.h.define(("pick", false), |h, g| {
@@ -7384,7 +7384,10 @@ fn a_written_name_inside_a_given_one_is_the_last_bound() {
         )
     });
     let print = c.printed();
-    assert!(print.ends_with("pick = λ x. λ y. search\n"), "{print}");
+    assert!(
+        print.ends_with("pick = λ x. λ y. choose_search\n"),
+        "{print}"
+    );
 }
 
 /// A check of antt's own that fails while the print is read costs the reading, and nothing else: the failure is listed among what was caught, the list and a line at
@@ -7914,8 +7917,8 @@ fn a_generated_name_hides_nothing_from_a_tactic() {
             )
         });
         let written = match outer_generated {
-            true => "pick = λ x'. λ x. search\n",
-            false => "pick = λ x. λ x'. search\n",
+            true => "pick = λ x'. λ x. choose_search\n",
+            false => "pick = λ x. λ x'. choose_search\n",
         };
         let print = c.printed();
         assert!(print.ends_with(written), "{print}");
@@ -9033,7 +9036,7 @@ fn a_tactic_reaches_a_binder_with_a_generated_name() {
         (arrow(g, dom, cod), g.lam(vec![LamBind::Name(x)], call, AT))
     });
     let print = c.printed();
-    assert!(print.ends_with("same = λ x. search\n"), "{print}");
+    assert!(print.ends_with("same = λ x. choose_search\n"), "{print}");
 }
 
 /// Nothing is respelled to a name that a group of the module declares under a given name, a later group's too: `h` and `h'` are later declarations', so the generated `h`

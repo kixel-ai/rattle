@@ -893,11 +893,11 @@ fn a_name_means_its_item_at_the_terms_of_its_line() {
         ("p : (x : X) → ε · x ≡ x\np x = rw ε-left refl\n", ""),
         ("p : twice ε ε ≡ ε\np = simp (twice, ε-left)\n", ""),
         (
-            "p : (x : X) → O.◌·◌ O.ε x ≡ x\np x = search (laws, O.laws)\n",
+            "p : (x : X) → O.◌·◌ O.ε x ≡ x\np x = choose_search (laws, O.laws)\n",
             "",
         ),
         (
-            "p : (x : X) → O.◌·◌ O.ε x ≡ x\np x = search laws\n",
+            "p : (x : X) → O.◌·◌ O.ε x ≡ x\np x = choose_search laws\n",
             "NoProofFound",
         ),
         ("t : X → X\nt x = twice {0} zero x\n", ""),

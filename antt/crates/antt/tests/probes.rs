@@ -326,7 +326,7 @@ fn the_probes_of_what_is_refused_are_said_not_to_be_judged() {
         assert_eq!(named(&c, "synthesized").status, Status::Rejected);
         assert_eq!(not_judged(named(&c, "synthesized")).len(), 1);
         let c = check(&format!(
-            "{PRELUDE}abbrev m : N\nm = search only {{! ze !}}\n"
+            "{PRELUDE}abbrev m : N\nm = choose_search only {{! ze !}}\n"
         ));
         let m = named(&c, "m");
         let fits = m.goals[0].probe.as_ref().is_some_and(|it| it.fits);

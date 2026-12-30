@@ -4827,14 +4827,14 @@ pub mod W where
 pub mod X where
   pub ruleset xs = (W.ws)
 abbrev a : Bx
-a = search only X.xs
+a = choose_search only X.xs
 t : Id Bx a (bx (s z))
 t = refl
 == B
 from L.O use N, z, s
 from L.A use Bx, bx, i
 abbrev a : Bx
-a = search only L.A.X.xs
+a = choose_search only L.A.X.xs
 t : Id Bx a (bx (s z))
 t = refl
 ### set-below-its-block ok
@@ -4870,12 +4870,12 @@ mod X (q : N) where
   mod Z (n : N) where
     ruleset zs = (xs)
     abbrev a : Bx
-    a = search only zs
+    a = choose_search only zs
     t : Id Bx a (bx q)
     t = refl
 mod X q where
   abbrev b : Bx
-  b = search only xs
+  b = choose_search only xs
   u : Id Bx b (bx q)
   u = refl
 ### private-set-by-paths ok
@@ -4892,11 +4892,11 @@ mod X (q : N) where
   from Y ⦃p = q⦄ use c
   ruleset xs = (c)
   abbrev a : Bx
-  a = search only X.xs
+  a = choose_search only X.xs
   t : Id Bx a (bx q)
   t = refl
   abbrev b : Bx
-  b = search only L.A.X.xs
+  b = choose_search only L.A.X.xs
   u : Id Bx b (bx q)
   u = refl
 ### private-set-stays no private

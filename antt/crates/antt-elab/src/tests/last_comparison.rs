@@ -438,7 +438,7 @@ fn an_unfold_in_leaves_its_comparison_to_the_kernels_check_of_it() {
         format!(
             "unfoldable shut : Bool\nshut = even big\n\nabbrev P : Type 0\nP = Id Bool shut {side}\n\n\
              a : P\na = unfold shut in refl\n\nl : ℕ\nl = let e : P = unfold shut in refl in zero\n\n\
-             s : ℕ → P × ℕ\ns n = (unfold shut in refl, search n)\n\n\
+             s : ℕ → P × ℕ\ns n = (unfold shut in refl, choose_search n)\n\n\
              w : P\nw = unfold shut in refl\n  where\n    idle : ℕ\n    idle = zero\n\n\
              h : P × ℕ\nh = (unfold shut in refl, ?)\n"
         )
@@ -561,8 +561,8 @@ fn the_kernel_is_not_run_to_the_limit_twice() {
 #[test]
 fn what_was_left_is_not_made_before_a_call() {
     let c = run(
-        "abbrev P : Type 0\nP = Id Bool (even big) true\n\ns : ℕ → P × ℕ\ns n = (refl, search n)\n\n\
-         i : ℕ → P × ℕ\ni n = (refl, search (elim n as (λ _. ℕ) [ zero ↦ n | suc m ↦ m ]))\n\n\
+        "abbrev P : Type 0\nP = Id Bool (even big) true\n\ns : ℕ → P × ℕ\ns n = (refl, choose_search n)\n\n\
+         i : ℕ → P × ℕ\ni n = (refl, choose_search (elim n as (λ _. ℕ) [ zero ↦ n | suc m ↦ m ]))\n\n\
          data L : Type 0 where\n  nil : L\n  cons : L → L\n\nabbrev len : L → ℕ\nlen nil = zero\nlen (cons l) = suc (len l)\n\n\
          axiom F : ℕ → Type 0\naxiom f0 : F zero\naxiom kk : P → (l : L) → F (len l) → Id L l nil → ℕ\n\nt : ℕ\nt = kk refl _ f0 refl\n",
     );

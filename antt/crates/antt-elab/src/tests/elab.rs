@@ -1579,10 +1579,10 @@ abbrev next : ℕ → ℕ
 next n = suc n
 
 late : ℕ → R → ℕ
-late n r = let k : _ → _ → ℕ = λ q p. (after {{1}} (suc q) p).ap (λ y. assumption) zero in k n r
+late n r = let k : _ → _ → ℕ = λ q p. (after {{1}} (suc q) p).ap (λ y. choose_assumption) zero in k n r
 
 written : ℕ → R → ℕ
-written n r = let k : _ → R → ℕ = λ q p. (after {{1}} (suc q) p).ap (λ y. assumption) zero in k n r
+written n r = let k : _ → R → ℕ = λ q p. (after {{1}} (suc q) p).ap (λ y. choose_assumption) zero in k n r
 "
     );
     assert_eq!(nf(&src, "late"), nf(&src, "written"));
@@ -1647,7 +1647,7 @@ with n f a b = f a b
 
 vain : (x y : ℕ) (e : Path ℕ x y) (b : Bool) (t : Tag x) → R → Bool
 vain x y e b t r = let h = idf _ in
-    let k : Bool = call (λ a p c. (after {{1}} (suc a) p).go (rw e (at y (suc c) assumption)) t) (suc h) x r x in
+    let k : Bool = call (λ a p c. (after {{1}} (suc a) p).go (rw e (at y (suc c) choose_assumption)) t) (suc h) x r x in
     let e2 : Eq h zero = rf in k
 
 woken : ℕ → At zero → ℕ → ℕ
@@ -1662,7 +1662,7 @@ value : ℕ → ℕ
 value n = both (λ (x, p). let f : Tag x → p → ℕ = λ a b. zero in zero) (n, n)
 
 listed : (x y : ℕ) (e : Path ℕ x y) → At x → At x
-listed x y e r = assumption (idf {{X = At x}} (rw e (with y (λ c p. at y y (after {{0}} (suc c) p).b) x r)))
+listed x y e r = choose_assumption (idf {{X = At x}} (rw e (with y (λ c p. at y y (after {{0}} (suc c) p).b) x r)))
 "
     );
     let (_, verdicts) = check(&src);
@@ -1702,7 +1702,7 @@ abbrev out {{π}} : {{T C : Type 0}} (n m : ℕ) → (One {{π}} → T → C →
 out n m f t c = record {{ it = (f record {{}} t c).it }}
 
 t : (x y : ℕ) (e : Path ℕ x y) (b : Bool) → R → Out {{0}} x
-t x y e b r = rw e (out y x (λ o p c. let q = (after (one o) p).q in rw e (at y (suc c) assumption)) r x)
+t x y e b r = rw e (out y x (λ o p c. let q = (after (one o) p).q in rw e (at y (suc c) choose_assumption)) r x)
 "
     );
     assert_eq!(nf(&src, "t"), "λ x y e b r. record {it = r.q}");

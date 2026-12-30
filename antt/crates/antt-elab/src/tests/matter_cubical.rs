@@ -543,21 +543,21 @@ fn parts_that_disagree() {
         ),
         (
             &with(
-                "t : (G : 𝕀 → 𝕀 → Type 0) (l1 : ℕ → (j : 𝕀) → G 0 j) (l2 : (i : 𝕀) → G i 0) (i j : 𝕀) → ℕ → ℕ\nt G l1 l2 i j x = let r : [ 0 = i ∨ 0 = j ] → G i j = search (l1 x j, l2 i) in zero",
+                "t : (G : 𝕀 → 𝕀 → Type 0) (l1 : ℕ → (j : 𝕀) → G 0 j) (l2 : (i : 𝕀) → G i 0) (i j : 𝕀) → ℕ → ℕ\nt G l1 l2 i j x = let r : [ 0 = i ∨ 0 = j ] → G i j = choose_search (l1 x j, l2 i) in zero",
             ),
             "search (l1 x j, l2 i)",
             json!({ "code": "text-differs-between-alternatives", "waited": null, "face": "j = 0 ∧ i = 0", "earlier": "i = 0", "got": "l2 0", "want": "l1 x 0", "unnamed": [], "reason": [] }),
         ),
         (
             &with(
-                "t : (G : 𝕀 → 𝕀 → Type 0) (l1 : (j : 𝕀) → G 0 j) (l2 : (i : 𝕀) → G i 0) (i j : 𝕀) (F : G i j → Type 0) → [ 0 = i ∨ 0 = j ] → F (search (l1 j, l2 i))\nt G l1 l2 i j F = ?",
+                "t : (G : 𝕀 → 𝕀 → Type 0) (l1 : (j : 𝕀) → G 0 j) (l2 : (i : 𝕀) → G i 0) (i j : 𝕀) (F : G i j → Type 0) → [ 0 = i ∨ 0 = j ] → F (choose_search (l1 j, l2 i))\nt G l1 l2 i j F = ?",
             ),
             "[ 0 = i ∨ 0 = j ] → F (search (l1 j, l2 i))",
             json!({ "code": "type-differs-under-the-faces", "one": "F (l1 j)", "other": "F (l2 i)" }),
         ),
         (
             &with(
-                "t : (G : 𝕀 → 𝕀 → Type 0) (l1 : (j : 𝕀) → G 0 j) (l2 : (i : 𝕀) → G i 0) (i j : 𝕀) (F : G i j → Type 0) → [ 0 = i ∨ 0 = j ] → 𝕀 → F (search (l1 j, l2 i))\nt G l1 l2 i j F = ?",
+                "t : (G : 𝕀 → 𝕀 → Type 0) (l1 : (j : 𝕀) → G 0 j) (l2 : (i : 𝕀) → G i 0) (i j : 𝕀) (F : G i j → Type 0) → [ 0 = i ∨ 0 = j ] → 𝕀 → F (choose_search (l1 j, l2 i))\nt G l1 l2 i j F = ?",
             ),
             "[ 0 = i ∨ 0 = j ] → 𝕀 → F (search (l1 j, l2 i))",
             json!({ "code": "type-differs-under-the-faces", "one": "𝕀 → F (l1 j)", "other": "𝕀 → F (l2 i)" }),

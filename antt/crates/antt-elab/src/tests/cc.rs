@@ -2875,7 +2875,7 @@ in-a-type-former : (n : ℕ) → n ≡ zero → FnTy n ≡ (V zero → ℕ)
 in-a-type-former n e = cc
 
 carried : (A C : Type 0) (e : A ≡ C) (l : List A) → l ≡ nil → carry e l ≡ nil
-carried A C e l p = search
+carried A C e l p = choose_search
 
 a-long-form : (p q : Two) → p ≡ swap q → swap p ≡ q
 a-long-form p q e = search

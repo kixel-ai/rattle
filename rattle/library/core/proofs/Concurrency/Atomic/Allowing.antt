@@ -60,11 +60,15 @@ loads_in : (o : Ordering) → IsLoadOrder o → can_load (numbered o) ≡ true
 loads_in Ordering.Relaxed _ = refl
 loads_in Ordering.Acquire _ = refl
 loads_in Ordering.SeqCst _ = refl
+loads_in Ordering.Release none = absurd none
+loads_in Ordering.AcqRel none = absurd none
 
 stores_in : (o : Ordering) → IsStoreOrder o → can_store (numbered o) ≡ true
 stores_in Ordering.Relaxed _ = refl
 stores_in Ordering.Release _ = refl
 stores_in Ordering.SeqCst _ = refl
+stores_in Ordering.Acquire none = absurd none
+stores_in Ordering.AcqRel none = absurd none
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub decoded : Ends → Model → Ordering
@@ -94,7 +98,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             ⨾ give λ π.
                 ap (λ m. numbered (decoded π m)) (sym is.model_is)
                 ∙ by_number π k _ is.in_range
-                ∙ ap tag_of (sym is.value_is)
+                ∙ ap tag_of is.value_is
 
     allowed_number :
         (Allows : Ordering → Type 0) (can : ℕ → Bool)

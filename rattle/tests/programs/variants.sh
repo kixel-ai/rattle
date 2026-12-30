@@ -304,11 +304,11 @@ check_endless() {
 # reorder CALL ACCESS ORDERING NUMBER changes one access's ordering, in the source and in its proof.
 reorder() {
     edit dekker/src/main.rt "$1Ordering::SeqCst" "$1Ordering::$3"
-    edit dekker/proofs/Visiting.antt "(in_seq_cst $2)" "(record (in_seq_cst $2) { order = $4; is_order = omega })"
+    edit dekker/proofs/Visiting.antt "(in_seq_cst $2)" "(record (in_seq_cst $2) { order = $4; is_order = omega; is_allowed = refl })"
 }
 
 check_dekker() {
-    local store=('store(1, ' '(stores 1) (κ 0) mine_at') load=('load(' 'loads (κ 1) other_at')
+    local store=('store(1, ' '(stores 1) refl (κ 0) mine_at') load=('load(' 'loads refl (κ 1) other_at')
 
     reorder "${store[@]}" SeqCst 4
     reorder "${load[@]}" SeqCst 4

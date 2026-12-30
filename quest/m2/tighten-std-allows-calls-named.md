@@ -34,8 +34,7 @@ Decided 2026-12-29 (triage, `/quest-import` `#158`): ✅ plan as one cohesive ze
 
 - [Make IO contracts, syscall families, Allows.antt, and spec marks fail closed](/quest/m2/fail-closed-io-and-effect-contracts.md) - PR `#132` tightens `Allows.antt` `find_misleading` (`can_have_one` / ambiguous-path rejection); keep new entries strictly eligible and unambiguous
 - [Polish PR #32 Condvar::wait_timeout_while, Allows.antt narrowing, extend totality, dead test, and headers](/quest/m4/polish-pr32-condvar-allows-extend-and-headers.md) - touches `sync::mutex::condvar::timed` in `std/specs/Allows.antt`
-- [Expose try_clone, Box::try_new, and missing Allows.antt contracts for VecDeque, BTreeMap, BTreeSet, and Box](/quest/m1/fallible-bounded-collections-contracts.md) - disjoint collections entries in `std/specs/Allows.antt`
-- [Give Box deref and borrowing accessors exact no_effects contracts](/quest/m1/box-deref-no-effects-contracts.md) - disjoint `borrow`/`btree_map` entries in `std/specs/Allows.antt`
+- [Alloc & std collection contracts: try_clone, Box/Vec no_effects & limited_to, and BTree/VecDeque Allows.antt](/quest/m1/alloc-std-fallible-and-no-effects-contracts.md) - disjoint collections/borrow entries in `std/specs/Allows.antt` (`#142`, `#144`, `#148`)
 
 ## Hosts
 

@@ -134,7 +134,7 @@ check_allowing() {
 '
     fails $placed 'a generic impl that does more than its own limit' pick
 
-    edit $placed/src/main.rt '        half(it)' '        *Box::new(half(it))'
+    edit $placed/src/main.rt '{ half(it) }' '{ *Box::new(half(it)) }'
     fails $placed 'a closure that allocates past its limit' new-allowed
 
     edit $placed/src/main.rt $'{\n        100\n' $'{\n        *Box::new(100)\n'

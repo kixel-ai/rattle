@@ -46,9 +46,9 @@ exits 42 "$here/many_generics.rt" "${levels[@]}"
     for ((n = 1; n <= 60; n++)); do echo "trait Step$n {} impl<T> Step$n for T where *const T: Step$((n - 1)) {}"; done
 } > chain.rt
 limits=(--max-type-depth 30 --search-depth 70)
-step mir app chain.rt
+step mir app --unproved chain.rt
 limits=(--max-type-depth 30 --search-depth 50)
-! step mir app chain.rt 2> errors && grep -q 'too large or deep' errors || { echo "the search should give up"; exit 1; }
+! step mir app --unproved chain.rt 2> errors && grep -q 'too large or deep' errors || { echo "the search should give up"; exit 1; }
 
 # The largest depth is allowed.
 limits=(--max-type-depth 4294967295)

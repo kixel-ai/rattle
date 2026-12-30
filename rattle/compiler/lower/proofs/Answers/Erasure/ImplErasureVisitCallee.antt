@@ -35,7 +35,7 @@ erasure-impl-Erasure-visit_callee-loop-ty-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = grind_qf;
+  holds = choose_grind_qf;
 }
 
 pub erasure-impl-Erasure-visit_callee-visit-2-requires-clause-has :
@@ -123,7 +123,7 @@ erasure-impl-Erasure-visit_callee-returns-clause-visited known =
     let ty-steps : known.loop-ty.ty-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let ty-test = loops.counted_ended ty-loop ty-same ty-steps in
-    grind (usual, native.List.take_of_length-le known.into_iter.result {i = ty-loop.index})
+    choose_grind (usual, native.List.take_of_length-le known.into_iter.result {i = ty-loop.index})
 
 pub erasure-impl-Erasure-visit_callee-returns-clause-visits :
     goal.erasure-impl-Erasure-visit_callee-returns-clause-visits-goal

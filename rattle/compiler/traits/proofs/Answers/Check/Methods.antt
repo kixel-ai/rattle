@@ -29,7 +29,7 @@ check-methods-check_complete-known-requires known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let method-item =
       loops.counted_item method-loop method-same method-steps known.in-Some.field-0.now in
-    grind usual
+    choose_grind usual
 
 pub check-methods-check_complete-known_signature-requires :
     goal.check-methods-check_complete-known_signature-requires-goal
@@ -41,7 +41,7 @@ check-methods-check_complete-known_signature-requires known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let method-item =
       loops.counted_item method-loop method-same method-steps known.in-Some.field-0.now in
-    grind usual
+    choose_grind usual
 
 pub check-methods-check_complete-loop-method-preserved :
     goal.check-methods-check_complete-loop-method-preserved-goal
@@ -76,7 +76,7 @@ check-methods-check_complete-known-declared-requires known =
     let constant-item =
       loops.counted_item constant-loop constant-same constant-steps
         known.in-Some-next.field-0.now in
-    grind usual
+    choose_grind usual
 
 pub check-methods-check_complete-loop-constant-preserved :
     goal.check-methods-check_complete-loop-constant-preserved-goal
@@ -96,7 +96,7 @@ check-methods-member_named-known-requires known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let candidate-item =
       loops.counted_item candidate-loop candidate-same candidate-steps known.in-Some.field-0.now in
-    grind usual
+    choose_grind usual
 
 pub check-methods-member_named-loop-candidate-preserved :
     goal.check-methods-member_named-loop-candidate-preserved-goal
@@ -115,7 +115,7 @@ check-methods-pair_bounds-loop-index-preserved known =
 
 pub check-methods-parameters_after-returns-clause-has :
     goal.check-methods-parameters_after-returns-clause-has-goal
-check-methods-parameters_after-returns-clause-has known = grind (usual, common_steps)
+check-methods-parameters_after-returns-clause-has known = choose_grind (usual, common_steps)
 
 pub check-methods-types_agree-instantiate_counting-from_trait-requires-clause-has :
     goal.check-methods-types_agree-instantiate_counting-from_trait-requires-clause-has-goal
@@ -143,7 +143,7 @@ check-methods-types_agree-loop-a-preserved known =
     let a-loop = known.loop-a.invariant in
     let a-steps : known.loop-a.a-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step a-loop a-steps (grind (usual, elements))
+    loops.counted_step a-loop a-steps (choose_grind (usual, elements))
 
 pub check-methods-types_agree-are_equal-requires :
     goal.check-methods-types_agree-are_equal-requires-goal

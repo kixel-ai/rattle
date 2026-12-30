@@ -46,14 +46,14 @@ mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {cmp : K �
       → Ascends cmp list → HasAt (keys list) index key → Tells (spot_in list) index (query key)
   is_told [] _ _ _ at = absurd (grind only at)
   is_told (first ∷ _) zero key _ at =
-      let same : first.0 ≡ key = grind only at in
-      by_ordering (query key) (λ e. rw (same, e) (grind only)) (λ e. rw (same, e) (grind only))
-        λ e. rw (same, e) (grind only)
+      let same : first.0 ≡ key = choose_grind only at in
+      by_ordering (query key) (λ e. rw (same, e) (choose_grind only)) (λ e. rw (same, e) (grind only))
+        λ e. rw (same, e) (choose_grind only)
   is_told (first ∷ rest) (suc index) key all at =
       let less : query first.0 ≢ Greater → query key ≡ Less =
         λ other. searches.guides first.0 key other (is_above first.0 rest index key all.0 at) in
-      by_ordering (query first.0) (λ e. rw (e, less λ never. cc only (e, never)) (grind only))
-        (λ e. rw (e, less λ never. cc only (e, never)) (grind only))
+      by_ordering (query first.0) (λ e. rw (e, less λ never. cc only (e, never)) (choose_grind only))
+        (λ e. rw (e, less λ never. cc only (e, never)) (choose_grind only))
         λ e. rw e (moved_on (spot_in rest) index (query key) (is_told rest index key all.1 at))
 
   is_place : (list : List (K × V)) (place : Result ℕ ℕ) → spot_of place ≡ spot_in list → IsPlace query list place

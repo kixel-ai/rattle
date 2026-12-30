@@ -26,18 +26,18 @@ bounds-distance-between-returns known = elim known.if-found.branch [
                   (rw (sym v11.found-is ∙ way.if-found.is) tt) in
               between_below known.args.f.now known.args.t.now known.in-Int.cond known.in-Int.w
                 known.in-Int.lhs known.in-Int.rhs known.args.yes known.args.no
-                (let said = v11.in-Ult.is in grind_qf) both.0 both.1
+                (let said = v11.in-Ult.is in choose_grind_qf) both.0 both.1
           | inr (inl v11) ↦
               let both =
                 v11.are_differences-found-in-Ugt.ensures.value
                   (rw (sym v11.found-is ∙ way.if-found.is) tt) in
               between_above known.args.f.now known.args.t.now known.in-Int.cond known.in-Int.w
                 known.in-Int.lhs known.in-Int.rhs known.args.yes known.args.no
-                (let said = v11.in-Ugt.is in grind_qf) both.0 both.1
+                (let said = v11.in-Ugt.is in choose_grind_qf) both.0 both.1
           | inr (inr v11) ↦ absurd (true≢false (sym way.if-found.is ∙ v11.found-is))
         ]),
           refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub bounds-distance-is_difference-returns : goal.bounds-distance-is_difference-returns-goal
@@ -60,10 +60,10 @@ bounds-distance-is_difference-returns known = elim known.after-if-same.branch [
             let first : known.in-Bin.lhs ≡ known.args.x =
               known.same.ensures.value.0 (rw way.if-same.is tt) in
             let other : known.in-Bin.rhs ≡ known.args.y =
-              way.same-then-same.ensures.value.0 let said = second in grind_qf in
+              way.same-then-same.ensures.value.0 let said = second in choose_grind_qf in
             differs f t u known.in-Bin.s known.in-Bin.dst known.args.a known.args.x known.args.y w.0
               (rw (← first, ← other) at)
               (rw same (rw known.in-Reg.is at known.origin-reg.ensures.value)),
           refl))
-  | inr way ↦ elim way.not-then-same.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inr way ↦ elim way.not-then-same.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
 ]

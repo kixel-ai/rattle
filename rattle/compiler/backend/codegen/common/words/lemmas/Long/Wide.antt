@@ -76,9 +76,9 @@ flagged_parts : (kind : Kind) (it : Halves) (c : ℤ)
     → IsFlagged kind it c
     → AreParts (size_of kind) 1 it (Operators.with_overflow (type_for kind) c)
 flagged_parts as_u8 it c holds =
-    grind_qf only (holds, to_bits-lt (type_for as_u8) c, to_bits-wrap (type_for as_u8) c)
+    choose_grind_qf only (holds, to_bits-lt (type_for as_u8) c, to_bits-wrap (type_for as_u8) c)
 flagged_parts kind it c holds =
-    grind_qf only (holds, to_bits-lt (type_for kind) c, to_bits-wrap (type_for kind) c)
+    choose_grind_qf only (holds, to_bits-lt (type_for kind) c, to_bits-wrap (type_for kind) c)
 
 abbrev carried : Bool → ℤ
 carried carry = pos (cond carry 1 0)
@@ -146,8 +146,8 @@ wraps_once : (kind : Kind) (exact wrapped : ℤ)
     → IsWithin (2 * lowest kind + highest kind) (lowest kind + 2 * highest kind) exact
     → Encodes kind (bits_for kind exact) wrapped
     → WrapsTo (lowest kind) (highest kind) exact wrapped
-wraps_once kind (pos m) wrapped is_near is_wrapped = grind_qf
-wraps_once kind (negsuc m) wrapped is_near is_wrapped = grind_qf
+wraps_once kind (pos m) wrapped is_near is_wrapped = choose_grind_qf
+wraps_once kind (negsuc m) wrapped is_near is_wrapped = choose_grind_qf
 
 sum_overflows_once : (kind : Kind) (carry : Bool) (a b first wrapped again whole : ℤ)
     → Fits kind a

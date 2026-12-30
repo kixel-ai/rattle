@@ -25,11 +25,11 @@ mod _ (declarations : Declarations) where
       → let size = type_size declarations (scalar ty) in
         ((word_passing (scalar ty) ≡ in_word) × (size ≤ 8))
         ⊎ ((word_passing (scalar ty) ≡ by_address) × 8 < size)
-  scalar_passing (Ty.int ty) = grind_qf
-  scalar_passing (Ty.float format) = grind_qf
-  scalar_passing (Ty.maybe_nan format) = grind_qf
-  scalar_passing Ty.raw_pointer = grind_qf
-  scalar_passing Ty.non_null = grind_qf
+  scalar_passing (Ty.int ty) = choose_grind_qf
+  scalar_passing (Ty.float format) = choose_grind_qf
+  scalar_passing (Ty.maybe_nan format) = choose_grind_qf
+  scalar_passing Ty.raw_pointer = choose_grind_qf
+  scalar_passing Ty.non_null = choose_grind_qf
   scalar_passing _ = inl (refl, omega)
 
   pub goes_in_word : (ty : Concrete)
@@ -44,7 +44,7 @@ mod _ (declarations : Declarations) where
       → takes_word declarations ty ≡ false
       → (word_passing ty ≡ by_address)
         ⊎ ((word_passing ty ≡ in_word) × (type_size declarations ty ≡ 0))
-  goes_otherwise (scalar ty) fails = grind_qf only (fails, scalar_passing ty)
+  goes_otherwise (scalar ty) fails = choose_grind_qf only (fails, scalar_passing ty)
   goes_otherwise _ _ = inl refl
 
 pub loaded_byte : (bytes : Bytes) (start i : ℕ)

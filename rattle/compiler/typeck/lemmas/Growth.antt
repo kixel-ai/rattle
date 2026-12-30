@@ -63,16 +63,16 @@ mod _ (old new : Ids) (grows : Grows old new) where
   HasVariable-grows it has = grind
 
   HasKind-grows : (it : ExprKind) → HasKind old it → HasKind new it
-  HasKind-grows it has = grind
+  HasKind-grows it has = choose_grind
 
   HasPatternKind-grows : (it : PatternKind) → HasPatternKind old it → HasPatternKind new it
-  HasPatternKind-grows it has = grind
+  HasPatternKind-grows it has = choose_grind
 
   HasStatement-grows : (it : Statement) → HasStatement old it → HasStatement new it
-  HasStatement-grows it has = grind
+  HasStatement-grows it has = choose_grind
 
   HasArm-grows : (it : Arm) → HasArm old it → HasArm new it
-  HasArm-grows it has = grind
+  HasArm-grows it has = choose_grind
 
   HasClosure-grows : (it : Closure) → HasClosure old it → HasClosure new it
   HasClosure-grows it has = grind
@@ -101,7 +101,7 @@ mod _ (old new : Ids) (grows : Grows old new) where
             λ k d within. HasClosure-grows (get_or tree.closures k d) (stored.closures k d within);
         promoted =
             λ k d within. HasClosure-grows (get_or tree.promoted k d) (stored.promoted k d within);
-        hidden = grind only (grows, stored.hidden);
+        hidden = choose_grind only (grows, stored.hidden);
       },
         record {
           names = λ k d within. HasVariable-grows _ (kept.names k d within);
@@ -177,7 +177,7 @@ pub grown_tree : (old : Ids) (items : Items) (terms : ℕ) (tree : Tree) (kept :
 unfolding TreeBelow
 grown_tree old items terms tree kept each stored =
     (HasHeld-grows old _ (each_grows old _ each) stored,
-      λ more larger. HasHeld-grows old _ (each_grows old _ grind_qf) stored)
+      λ more larger. HasHeld-grows old _ (each_grows old _ choose_grind_qf) stored)
 
 pub empty_tree : (items : Items) (terms : ℕ) (tree : Tree) (kept : Kept)
     → IsEmpty tree
@@ -185,7 +185,7 @@ pub empty_tree : (items : Items) (terms : ℕ) (tree : Tree) (kept : Kept)
     → TreeStaysBelow items terms tree kept
 unfolding HasAllWaiting HasWaitingPatterns
 empty_tree items terms tree kept empty nothing =
-    grown_tree (ids_of items terms tree) items terms tree kept grind_qf grind
+    grown_tree (ids_of items terms tree) items terms tree kept choose_grind_qf choose_grind
 
 pub closed_tree : (items : Items) (terms : ℕ) (tree : Tree) (kept : Kept)
     → TreeStaysBelow items terms tree kept

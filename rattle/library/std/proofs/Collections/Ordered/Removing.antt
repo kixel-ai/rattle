@@ -26,7 +26,7 @@ both_ascend cmp valid front back parts =
 pub collections-btree_map-leaves-impl-RawMap-K-V-2-pop_last_and_mend-returns-clause-valid :
     needs.collections-btree_map-leaves-impl-RawMap-K-V-2-pop_last_and_mend-returns-clause-valid-goal
 collections-btree_map-leaves-impl-RawMap-K-V-2-pop_last_and_mend-returns-clause-valid _ it cmp valid = record {
-  ascends = (both_ascend cmp valid it.args.self.new.entries [ it.in_ok-entry.field-0 ] grind).0;
+  ascends = (both_ascend cmp valid it.args.self.new.entries [ it.in_ok-entry.field-0 ] choose_grind).0;
   counts = grind (valid.counts, lengths);
 }
 
@@ -36,7 +36,7 @@ collections-btree_map-by_position-impl-RawMap-K-V-2-split_off_at-returns-clause-
       valid =
     record {
       ascends =
-          (both_ascend cmp valid it.args.self.new.entries it.borrow-shrink_all.new.all grind).0;
+          (both_ascend cmp valid it.args.self.new.entries it.borrow-shrink_all.new.all choose_grind).0;
       counts = grind (valid.counts, lengths);
     }
 
@@ -46,7 +46,7 @@ collections-btree_map-by_position-impl-RawMap-K-V-2-split_off_at-returns-clause-
       valid =
     record {
       ascends =
-          (both_ascend cmp valid it.args.self.new.entries it.borrow-shrink_all.new.all grind).1;
+          (both_ascend cmp valid it.args.self.new.entries it.borrow-shrink_all.new.all choose_grind).1;
       counts = it.count-len.ensures.value;
     }
 
@@ -55,7 +55,7 @@ pub collections-btree_map-by_position-impl-RawMap-K-V-2-keep_if-returns-clause-r
 collections-btree_map-by_position-impl-RawMap-K-V-2-keep_if-returns-clause-retains g it =
     (it.borrow-retain.new,
       restated g.F-FnMut.post it.args.self.old.entries it.args.self.new.entries it.retain-len.ensures.sifts
-        grind grind,
+        choose_grind choose_grind,
       it.drop-keep)
 
 pub collections-btree_map-by_position-impl-RawMap-K-V-2-keep_if-returns-clause-valid :
@@ -63,7 +63,7 @@ pub collections-btree_map-by_position-impl-RawMap-K-V-2-keep_if-returns-clause-v
 collections-btree_map-by_position-impl-RawMap-K-V-2-keep_if-returns-clause-valid _ it cmp valid =
     let own = it.fields_of-self in
     let kept = it.borrow-retain-2.new.all in
-    let same : kept ≡ it.args.self.new.entries = grind in
+    let same : kept ≡ it.args.self.new.entries = choose_grind in
     record {
       ascends = subst (Ascends cmp) same (
           thinned_ascends cmp own.root.all kept it.retain-len.ensures.thins

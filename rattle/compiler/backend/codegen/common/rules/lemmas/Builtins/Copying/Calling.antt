@@ -137,7 +137,7 @@ mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirStat
               write_is_granted this now it (may it low high) in
             let is_clear : (size ≡ 0) ⊎ (target + size ≤ rsp) ⊎ (rsp + 8 ≤ target) =
               by_test (eqb size 0 || leb (target + size) rsp || leb (rsp + 8) target)
-                (λ clear. grind_qf only clear)
+                (λ clear. choose_grind_qf only clear)
                 λ meets.
                   let shared = max target rsp in
                   let on_stack : in_range (setting this).stack shared ≡ true =
@@ -166,7 +166,7 @@ mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirStat
                       (λ within.
                         let shown = (writes it (grind_qf only within) (grind_qf only within)).0 in
                         absurd (grind_qf only (shown, spilled)))
-                      λ outside. grind_qf only outside))
+                      λ outside. choose_grind_qf only outside))
                   λ steps still _. (refl, (steps, refl),
                     record {
                       each = each;

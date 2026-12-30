@@ -91,7 +91,7 @@ source_fits (Imm n) passes = i32_fits n passes
 
 instruction_fits : (i : Instruction) → is_in_range i ≡ true → InRange i
 instruction_fits (Mov _ from) passes = source_fits from passes
-instruction_fits (MovAbs _ _) passes = grind_qf only passes
+instruction_fits (MovAbs _ _) passes = choose_grind_qf only passes
 instruction_fits (Lea _ a) passes = i32_fits a.offset passes
 instruction_fits (Load _ _ a) passes = i32_fits a.offset passes
 instruction_fits (Store _ a _) passes = i32_fits a.offset passes
@@ -100,11 +100,11 @@ instruction_fits (StoreWide a) passes = i32_fits a.offset passes
 instruction_fits (EqualWide a) passes = i32_fits a.offset passes
 instruction_fits (Alu _ _ from) passes = source_fits from passes
 instruction_fits (Imul _ from) passes = source_fits from passes
-instruction_fits (ShiftImm _ _ _) passes = grind_qf only passes
+instruction_fits (ShiftImm _ _ _) passes = choose_grind_qf only passes
 instruction_fits (Locked _ _ a _) passes = i32_fits a.offset passes
-instruction_fits (Relative _ _) passes = grind_qf only passes
-instruction_fits (LeaWide _ _) passes = grind_qf only passes
-instruction_fits (Rorx _ _) passes = grind_qf only passes
+instruction_fits (Relative _ _) passes = choose_grind_qf only passes
+instruction_fits (LeaWide _ _) passes = choose_grind_qf only passes
+instruction_fits (Rorx _ _) passes = choose_grind_qf only passes
 instruction_fits _ _ = tt
 
 limit_fits : (which : Limit) → limit_value sample_limits which < 2 ^ 64

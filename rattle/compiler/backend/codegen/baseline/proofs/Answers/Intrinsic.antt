@@ -27,19 +27,19 @@ from std.Path use ◌≡◌
 
 pub intrinsic-impl-Codegen-a-default_to_all-returns :
     goal.intrinsic-impl-Codegen-a-default_to_all-returns-goal
-intrinsic-impl-Codegen-a-default_to_all-returns known = grind (usual, appending)
+intrinsic-impl-Codegen-a-default_to_all-returns known = choose_grind (usual, appending)
 
 pub intrinsic-impl-Codegen-a-fetch_by_retrying-returns :
     goal.intrinsic-impl-Codegen-a-fetch_by_retrying-returns-goal
-intrinsic-impl-Codegen-a-fetch_by_retrying-returns known = grind (usual, appending)
+intrinsic-impl-Codegen-a-fetch_by_retrying-returns known = choose_grind (usual, appending)
 
 pub intrinsic-impl-Codegen-a-fetch_operator-returns :
     goal.intrinsic-impl-Codegen-a-fetch_operator-returns-goal
 intrinsic-impl-Codegen-a-fetch_operator-returns known = elim known.match-op.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr (inl way) ↦ grind (usual, appending)
-  | inr (inr (inl way)) ↦ grind (usual, appending)
-  | inr (inr (inr way)) ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr (inl way) ↦ choose_grind (usual, appending)
+  | inr (inr (inl way)) ↦ choose_grind (usual, appending)
+  | inr (inr (inr way)) ↦ choose_grind (usual, appending)
 ]
 
 loads_no_seventh : (it : Codegen) (rest : List Operand)
@@ -70,8 +70,8 @@ intrinsic-impl-Codegen-a-load_operands-loop-index-preserved known =
             let is_register : ltb known.loop-index.index 6 ≡ true = grind in
             let first =
               (rw known.in_ok-load_scalar.is at known.load_scalar.ensures).emits.1 plan agrees in
-            let rest = later.1 plan (grind only (agrees, first.0)) in
-            (grind only (first.0, rest.0),
+            let rest = later.1 plan (choose_grind only (agrees, first.0)) in
+            (choose_grind only (first.0, rest.0),
               λ has_room.
                 let others = rest.1 has_room in
                 let earlier = first.1 others.0 in
@@ -92,59 +92,59 @@ intrinsic-impl-Codegen-a-load_operands-returns known =
 
 pub intrinsic-impl-Codegen-a-operate-returns : goal.intrinsic-impl-Codegen-a-operate-returns-goal
 intrinsic-impl-Codegen-a-operate-returns known = elim known.after-match-intrinsic.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr (inl way) ↦ grind (usual, appending)
-  | inr (inr (inl way)) ↦ grind (usual, appending)
-  | inr (inr (inr (inl way))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inl way)))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inl way))))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr (inl way) ↦ choose_grind (usual, appending)
+  | inr (inr (inl way)) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inl way))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ choose_grind (usual, appending)
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦
-      grind (usual, appending)
+      choose_grind (usual, appending)
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))) ↦
-      grind (usual, appending)
+      choose_grind (usual, appending)
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))))) ↦
-      grind (usual, appending)
+      choose_grind (usual, appending)
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))))) ↦
-      grind (usual, appending)
+      choose_grind (usual, appending)
   | inr
         (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
             (inl way))))))))))))))) ↦
-      grind (usual, appending)
+      choose_grind (usual, appending)
   | inr
         (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
             (inl way)))))))))))))))) ↦
-      grind (usual, appending)
+      choose_grind (usual, appending)
   | inr
         (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
             (inl way))))))))))))))))) ↦
       elim way.after-match-intrinsic-in-AtomicStore-2.branch [
-        | inl way_2 ↦ grind (usual, appending)
-        | inr way_2 ↦ grind (usual, appending)
+        | inl way_2 ↦ choose_grind (usual, appending)
+        | inr way_2 ↦ choose_grind (usual, appending)
       ]
   | inr
         (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
             (inl way)))))))))))))))))) ↦
       elim way.match-intrinsic.branch [
-        | inl way_2 ↦ grind (usual, appending)
-        | inr way_2 ↦ grind (usual, appending)
+        | inl way_2 ↦ choose_grind (usual, appending)
+        | inr way_2 ↦ choose_grind (usual, appending)
       ]
   | inr
         (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
             (inr way)))))))))))))))))) ↦
       elim way.match-intrinsic.branch [
-        | inl way_2 ↦ grind (usual, appending)
-        | inr way_2 ↦ grind (usual, appending)
+        | inl way_2 ↦ choose_grind (usual, appending)
+        | inr way_2 ↦ choose_grind (usual, appending)
       ]
 ]
 
 pub intrinsic-impl-Codegen-a-take_answer-returns :
     goal.intrinsic-impl-Codegen-a-take_answer-returns-goal
-intrinsic-impl-Codegen-a-take_answer-returns known = grind (usual, appending)
+intrinsic-impl-Codegen-a-take_answer-returns known = choose_grind (usual, appending)
 
 pub intrinsic-routine_id-returns : goal.intrinsic-routine_id-returns-goal
 intrinsic-routine_id-returns known =

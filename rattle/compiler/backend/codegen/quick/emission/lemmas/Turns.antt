@@ -75,7 +75,7 @@ mod _ (it : Call) (now : State) where
               let there = is_landing it now.position to start.is_reached is_jump found in
               let same : head ≡ to =
                 it.setup.is_shaped.binds_once op.c head to (inr at_loop)
-                  (grind_qf only there.direction) in
+                  (choose_grind_qf only there.direction) in
               rw (done.acts, own)
                 λ readable writable within grants.
                   (leads_by_lines it {count = 0} now memory core settles
@@ -254,7 +254,7 @@ mod _ (it : Call) (now : State) where
                         leads_by_jump it (IsAhead it now line) back label _ next
                           (cond (not taken) (it.behaves.label label) next)
                           (it.behaves.each _ back is_back after.is_bound) shows.fits
-                          (rw (opposes new, flags, tested) refl) grind_qf
+                          (rw (opposes new, flags, tested) refl) choose_grind_qf
                           λ count _ why.
                             let ran : 0 < count = elim why [
                               | inl ran ↦ ran

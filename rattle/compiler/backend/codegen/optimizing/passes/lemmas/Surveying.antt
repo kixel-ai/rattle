@@ -44,7 +44,7 @@ pub later_trans : (first second third : List Written)
     → IsLater first second
     → IsLater second third
     → IsLater first third
-later_trans _ _ _ one two register = grind_qf only (one register, two register)
+later_trans _ _ _ one two register = choose_grind_qf only (one register, two register)
 
 pub describes_noted : (written : List Written) (it : Inst) (register : ℕ) (value : Written)
     → Describes it value
@@ -66,7 +66,7 @@ mod _ (old new : List Written) (later : IsLater old new) where
       → NotesAll old value registers
       → NotesAll new value registers
   still_noted _ registers something =
-      All-map _ _ registers λ register noted. grind_qf only (noted, something, later register)
+      All-map _ _ registers λ register noted. choose_grind_qf only (noted, something, later register)
 
   still_covers_line : (line : Line) → Covers old line → Covers new line
   still_covers_line (call _ _ results) = still_noted _ results λ never. cc only never

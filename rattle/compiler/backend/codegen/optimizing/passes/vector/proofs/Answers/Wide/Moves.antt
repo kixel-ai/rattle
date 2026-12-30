@@ -148,7 +148,7 @@ wide-moves-stored_after-returns known = elim known.match-row.branch [
                   puts _ _ _ (rw way.in_ok-load.is at way.load_of-load.ensures.value) told to
                     from)),
               refl))
-    | inr way_2 ↦ elim way_2.not-then-is_at.branch [ inl way_3 ↦ grind_qf | inr way_3 ↦ grind_qf ]
+    | inr way_2 ↦ elim way_2.not-then-is_at.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
   ]
   | inr (inl way) ↦ elim way.if-is_at-in-Load.branch [
     | inl way_2 ↦
@@ -161,9 +161,9 @@ wide-moves-stored_after-returns known = elim known.match-row.branch [
                 takes _ (λ store. subst IsStore is store)
                   (way.is_at-in-Load.ensures.value way_2.if-is_at-in-Load.is)),
               refl))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
-  | inr (inr (inl way)) ↦ grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
   | inr (inr (inr way)) ↦
       let quiet = untouched known.row.result grind_qf grind_qf in
       let told =

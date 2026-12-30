@@ -28,29 +28,29 @@ call-results-impl-Codegen-a-load_words-loop-index-preserved known =
 pub call-results-impl-Codegen-a-put_result-returns :
     goal.call-results-impl-Codegen-a-put_result-returns-goal
 call-results-impl-Codegen-a-put_result-returns known = elim known.match-passing.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr (inl way) ↦ grind (usual, appending)
-  | inr (inr (inl way)) ↦ grind (usual, appending)
-  | inr (inr (inr (inl way))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inl way)))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr way)))) ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr (inl way) ↦ choose_grind (usual, appending)
+  | inr (inr (inl way)) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inl way))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr way)))) ↦ choose_grind (usual, appending)
 ]
 
 pub call-results-impl-Codegen-a-receive_words-returns :
     goal.call-results-impl-Codegen-a-receive_words-returns-goal
-call-results-impl-Codegen-a-receive_words-returns known = grind (usual, appending)
+call-results-impl-Codegen-a-receive_words-returns known = choose_grind (usual, appending)
 
 pub call-results-impl-Codegen-a-store_while_more-loop-index-preserved :
     goal.call-results-impl-Codegen-a-store_while_more-loop-index-preserved-goal
 call-results-impl-Codegen-a-store_while_more-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, appending, next_turn) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, appending, next_turn) })
 
 pub call-results-impl-Codegen-a-store_words-loop-index-preserved :
     goal.call-results-impl-Codegen-a-store_words-loop-index-preserved-goal
 call-results-impl-Codegen-a-store_words-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, appending, next_turn) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, appending, next_turn) })
 
 pub call-results-impl-Codegen-a-take_if_small-returns :
     goal.call-results-impl-Codegen-a-take_if_small-returns-goal
@@ -77,13 +77,13 @@ call-results-impl-Codegen-a-take_if_small-returns known =
 pub call-results-impl-Codegen-a-take_result-returns :
     goal.call-results-impl-Codegen-a-take_result-returns-goal
 call-results-impl-Codegen-a-take_result-returns known = elim known.match-passing.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr (inl way) ↦ grind (usual, appending)
-  | inr (inr (inl way)) ↦ grind (usual, appending)
-  | inr (inr (inr (inl way))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inl way)))) ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr (inl way) ↦ choose_grind (usual, appending)
+  | inr (inr (inl way)) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inl way))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind (usual, appending)
   | inr (inr (inr (inr (inr way)))) ↦ elim way.after-match-repr.branch [
-    | inl way_2 ↦ grind (usual, appending)
-    | inr way_2 ↦ grind (usual, appending)
+    | inl way_2 ↦ choose_grind (usual, appending)
+    | inr way_2 ↦ choose_grind (usual, appending)
   ]
 ]

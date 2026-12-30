@@ -38,7 +38,7 @@ handles-kinds-impl-DataRef-a-variants-loop-variant-preserved known =
     let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step variant-loop variant-steps (grind (usual, common_steps))
+    loops.counted_step variant-loop variant-steps (choose_grind (usual, common_steps))
 
 pub handles-kinds-impl-DataRef-a-variants_with_fields-with_types-requires :
     goal.handles-kinds-impl-DataRef-a-variants_with_fields-with_types-requires-goal
@@ -60,7 +60,7 @@ handles-kinds-impl-DataRef-a-variants_with_fields-loop-variant-preserved known =
     let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step variant-loop variant-steps (grind (usual, common_steps))
+    loops.counted_step variant-loop variant-steps (choose_grind (usual, common_steps))
 
 pub handles-kinds-impl-FunctionRef-a-future-returns :
     goal.handles-kinds-impl-FunctionRef-a-future-returns-goal
@@ -71,25 +71,25 @@ handles-kinds-impl-FunctionRef-a-future-returns known = elim known.if-is_async.b
             known.ranges.self-item-invariant.is_formed grind_qf
             (rw way.id.ensures.value at way.future_of.ensures.value),
           refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub handles-kinds-impl-FunctionRef-a-owner-returns :
     goal.handles-kinds-impl-FunctionRef-a-owner-returns-goal
 handles-kinds-impl-FunctionRef-a-owner-returns known = elim known.match-owner.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr (inl way) ↦ bridge.but (way.value-is 0) (
-      simp way.value-is ((grind, grind,
+      simp way.value-is ((grind, choose_grind,
           extends_owner known.args.self.item way.trait_of.result.item _
             known.ranges.self-item-invariant.is_formed grind way.trait_of.ensures.at),
         refl))
   | inr (inr (inl way)) ↦ bridge.but (way.value-is 0) (
-      simp way.value-is ((grind, grind,
+      simp way.value-is ((grind, choose_grind,
           extends_owner known.args.self.item way.impl_of.result.item _
             known.ranges.self-item-invariant.is_formed grind way.impl_of.ensures.at),
         refl))
   | inr (inr (inr way)) ↦ bridge.but (way.value-is 0) (
-      simp way.value-is ((grind, grind,
+      simp way.value-is ((grind, choose_grind,
           extends_owner known.args.self.item way.trait_of-in-Final.result.item _
             known.ranges.self-item-invariant.is_formed grind way.trait_of-in-Final.ensures.at),
         refl))
@@ -133,7 +133,7 @@ handles-kinds-impl-ImplRef-a-witnesses-loop-part-preserved known =
     let part-steps : known.loop-part.part-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step part-loop part-steps (grind (usual, common_steps))
+    loops.counted_step part-loop part-steps (choose_grind (usual, common_steps))
 
 pub handles-kinds-impl-TraitRef-a-method-function-requires :
     goal.handles-kinds-impl-TraitRef-a-method-function-requires-goal
@@ -188,7 +188,7 @@ handles-kinds-impl-TraitRef-a-methods-loop-id-preserved known =
             known.in-Some.field-0.now known.ranges.self-invariant.is_its_kind
             known.ranges.self-item-invariant.is_formed grind_qf grind_qf
             known.function.ensures.at in
-        grind only (method, id-holds, known.push.ensures.value, common_steps)
+        choose_grind only (method, id-holds, known.push.ensures.value, common_steps)
 
 pub handles-kinds-impl-TraitRef-a-parts-as_bound-requires-clause-subject :
     goal.handles-kinds-impl-TraitRef-a-parts-as_bound-requires-clause-subject-goal
@@ -196,7 +196,7 @@ handles-kinds-impl-TraitRef-a-parts-as_bound-requires-clause-subject known = gri
 
 pub handles-kinds-impl-TraitRef-a-parts-as_bound-requires-clause-kinded :
     goal.handles-kinds-impl-TraitRef-a-parts-as_bound-requires-clause-kinded-goal
-handles-kinds-impl-TraitRef-a-parts-as_bound-requires-clause-kinded known = grind (usual, elements)
+handles-kinds-impl-TraitRef-a-parts-as_bound-requires-clause-kinded known = choose_grind (usual, elements)
 
 pub handles-kinds-impl-TraitRef-a-parts-loop-index-preserved :
     goal.handles-kinds-impl-TraitRef-a-parts-loop-index-preserved-goal
@@ -212,7 +212,7 @@ handles-kinds-impl-TraitRef-a-parts-loop-index-preserved known =
           let new = (known).match-all.value in
           let (item, reads) : IsPartOf known.args.self.item new
               × ReadsPart known.element-all.value new =
-            grind usual in
+            choose_grind usual in
           rw known.push.ensures.value (grind (usual, length-append read [ new ]),
             All-push (IsPartOf known.args.self.item) read new items item,
             ReadEach-push ReadsPart known.args.self.header.now.parts read known.element-all.value
@@ -222,7 +222,7 @@ handles-kinds-impl-TraitRef-a-parts-loop-index-preserved known =
 pub handles-kinds-impl-TraitRef-a-split_parameters-returns-clause-item :
     goal.handles-kinds-impl-TraitRef-a-split_parameters-returns-clause-item-goal
 handles-kinds-impl-TraitRef-a-split_parameters-returns-clause-item known =
-    grind (usual, common_steps)
+    choose_grind (usual, common_steps)
 
 pub handles-kinds-impl-TraitRef-a-split_parameters-returns-clause-each :
     goal.handles-kinds-impl-TraitRef-a-split_parameters-returns-clause-each-goal
@@ -233,7 +233,7 @@ handles-kinds-impl-TraitRef-a-split_parameters-returns-clause-each known =
 
 pub handles-kinds-impl-TraitRef-a-split_parameters-returns-clause-last :
     goal.handles-kinds-impl-TraitRef-a-split_parameters-returns-clause-last-goal
-handles-kinds-impl-TraitRef-a-split_parameters-returns-clause-last known = grind (usual, elements)
+handles-kinds-impl-TraitRef-a-split_parameters-returns-clause-last known = choose_grind (usual, elements)
 
 pub handles-kinds-types_of-ty-2-requires : goal.handles-kinds-types_of-ty-2-requires-goal
 handles-kinds-types_of-ty-2-requires known =
@@ -253,7 +253,7 @@ handles-kinds-types_of-loop-field-preserved known =
     let field-steps : known.loop-field.field-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step field-loop field-steps (grind (usual, common_steps))
+    loops.counted_step field-loop field-steps (choose_grind (usual, common_steps))
 
 pub handles-kinds-with_types-ty-2-requires : goal.handles-kinds-with_types-ty-2-requires-goal
 handles-kinds-with_types-ty-2-requires known =
@@ -273,4 +273,4 @@ handles-kinds-with_types-loop-field-preserved known =
     let field-steps : known.loop-field.field-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step field-loop field-steps (grind (usual, common_steps))
+    loops.counted_step field-loop field-steps (choose_grind (usual, common_steps))

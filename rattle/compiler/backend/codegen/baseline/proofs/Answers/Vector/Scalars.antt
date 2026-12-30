@@ -22,7 +22,7 @@ from std.Path use sym, ◌∙◌, ◌≡◌
 
 pub vector-scalars-compute-returns : goal.vector-scalars-compute-returns-goal
 vector-scalars-compute-returns known = elim known.after-match-rvalue.branch [
-  | inl w1 ↦ grind_qf
+  | inl w1 ↦ choose_grind_qf
   | inr w1 ↦ elim w1.if-needs_long.branch [
     | inl way_2 ↦ (grind_qf,
         λ plan agrees.
@@ -199,8 +199,8 @@ vector-scalars-compute-returns known = elim known.after-match-rvalue.branch [
 
 pub vector-scalars-compute_intrinsic-returns : goal.vector-scalars-compute_intrinsic-returns-goal
 vector-scalars-compute_intrinsic-returns known = elim known.match-intrinsic.branch [
-  | inl way ↦ grind_qf
-  | inr (inl way) ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr (inl way) ↦ choose_grind_qf
   | inr (inr way) ↦ (grind_qf,
       λ plan agrees.
         let steps =
@@ -249,8 +249,8 @@ vector-scalars-fetch_all-returns-clause-renamed known = search (bounds, appendin
 pub vector-scalars-fetch_operands-returns-clause-emits :
     goal.vector-scalars-fetch_operands-returns-clause-emits-goal
 vector-scalars-fetch_operands-returns-clause-emits known = elim known.match-rvalue.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr (inl way) ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr (inl way) ↦ choose_grind (usual, appending)
   | inr (inr (inl way)) ↦ rw way.value-is (grind_qf,
       λ plan agrees. rw way.in-Binary.is (
         (emitted {plan = plan} (rw way.in_ok-left.is at way.fetch-left.ensures).emits
@@ -265,14 +265,14 @@ vector-scalars-fetch_operands-returns-clause-emits known = elim known.match-rval
               ▶ emitted (rw way.in_ok-addend.is at way.fetch-addend.ensures).emits
               ▶ puts_nothing).run
             agrees)))
-  | inr (inr (inr (inr (inl way)))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inl way))))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))) ↦ grind (usual, appending)
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))) ↦ choose_grind (usual, appending)
 ]
 
 pub vector-scalars-intrinsic_in_lane-returns : goal.vector-scalars-intrinsic_in_lane-returns-goal
-vector-scalars-intrinsic_in_lane-returns known = grind usual
+vector-scalars-intrinsic_in_lane-returns known = choose_grind usual

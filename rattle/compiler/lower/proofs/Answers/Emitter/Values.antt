@@ -59,11 +59,11 @@ writes_assign {to} {declared} {variable} rvalue is_local found =
         (body.rvalue_of (number s) (tables s) variable rvalue) found)
 
 pub emitter-values-assign-ty-requires : goal.emitter-values-assign-ty-requires-goal
-emitter-values-assign-ty-requires known = grind (usual, elements)
+emitter-values-assign-ty-requires known = choose_grind (usual, elements)
 
 pub emitter-values-assign-reborrow-requires-clause-known :
     goal.emitter-values-assign-reborrow-requires-clause-known-goal
-emitter-values-assign-reborrow-requires-clause-known known = grind (usual, elements)
+emitter-values-assign-reborrow-requires-clause-known known = choose_grind (usual, elements)
 
 pub emitter-values-assign-term-requires : goal.emitter-values-assign-term-requires-goal
 emitter-values-assign-term-requires known =
@@ -72,7 +72,7 @@ emitter-values-assign-term-requires known =
 
 pub emitter-values-assign-gather-requires-clause-usable :
     goal.emitter-values-assign-gather-requires-clause-usable-goal
-emitter-values-assign-gather-requires-clause-usable known = grind (usual, common_steps)
+emitter-values-assign-gather-requires-clause-usable known = choose_grind (usual, common_steps)
 
 pub emitter-values-assign-term-in-ToSlice-requires :
     goal.emitter-values-assign-term-in-ToSlice-requires-goal
@@ -107,7 +107,7 @@ emitter-values-assign-returns-clause-emits known = elim known.after-match-rvalue
       let has_type = λ (s : Scene) (fits : Fits s old).
         type_is fits declared.ty known.ty.result known.ty.ensures.value in
       let same = λ (s : Scene) (fits : Fits s old). fits.erasure.0 in
-      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = grind_qf in
+      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = choose_grind_qf in
       writes_as {was = value known.args.rvalue}
         (λ s fits. rw known.local.ensures.value (
           assign_is fits x declared
@@ -139,7 +139,7 @@ emitter-values-assign-returns-clause-emits known = elim known.after-match-rvalue
       let has_type = λ (s : Scene) (fits : Fits s old).
         type_is fits declared.ty known.ty.result known.ty.ensures.value in
       let same = λ (s : Scene) (fits : Fits s old). fits.erasure.0 in
-      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = grind_qf in
+      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = choose_grind_qf in
       writes_as {was = value known.args.rvalue}
         (λ s fits. rw known.local.ensures.value (
           assign_is fits x declared
@@ -164,7 +164,7 @@ emitter-values-assign-returns-clause-emits known = elim known.after-match-rvalue
       let has_type = λ (s : Scene) (fits : Fits s old).
         type_is fits declared.ty known.ty.result known.ty.ensures.value in
       let same = λ (s : Scene) (fits : Fits s old). fits.erasure.0 in
-      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = grind_qf in
+      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = choose_grind_qf in
       writes_as {was = value known.args.rvalue}
         (λ s fits. rw known.local.ensures.value (
           assign_is fits x declared
@@ -182,7 +182,7 @@ emitter-values-assign-returns-clause-emits known = elim known.after-match-rvalue
       let has_type = λ (s : Scene) (fits : Fits s old).
         type_is fits declared.ty known.ty.result known.ty.ensures.value in
       let same = λ (s : Scene) (fits : Fits s old). fits.erasure.0 in
-      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = grind_qf in
+      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = choose_grind_qf in
       writes_as {was = value known.args.rvalue}
         (λ s fits. rw known.local.ensures.value (
           assign_is fits x declared
@@ -200,7 +200,7 @@ emitter-values-assign-returns-clause-emits known = elim known.after-match-rvalue
       let has_type = λ (s : Scene) (fits : Fits s old).
         type_is fits declared.ty known.ty.result known.ty.ensures.value in
       let same = λ (s : Scene) (fits : Fits s old). fits.erasure.0 in
-      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = grind_qf in
+      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = choose_grind_qf in
       writes_as {was = value known.args.rvalue}
         (λ s fits. rw known.local.ensures.value (
           assign_is fits x declared
@@ -218,7 +218,7 @@ emitter-values-assign-returns-clause-emits known = elim known.after-match-rvalue
       let has_type = λ (s : Scene) (fits : Fits s old).
         type_is fits declared.ty known.ty.result known.ty.ensures.value in
       let same = λ (s : Scene) (fits : Fits s old). fits.erasure.0 in
-      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = grind_qf in
+      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = choose_grind_qf in
       writes_as {was = value known.args.rvalue}
         (λ s fits. rw known.local.ensures.value (
           assign_is fits x declared
@@ -236,7 +236,7 @@ emitter-values-assign-returns-clause-emits known = elim known.after-match-rvalue
       let has_type = λ (s : Scene) (fits : Fits s old).
         type_is fits declared.ty known.ty.result known.ty.ensures.value in
       let same = λ (s : Scene) (fits : Fits s old). fits.erasure.0 in
-      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = grind_qf in
+      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = choose_grind_qf in
       writes_as {was = value known.args.rvalue}
         (λ s fits. rw known.local.ensures.value (
           assign_is fits x declared
@@ -254,7 +254,7 @@ emitter-values-assign-returns-clause-emits known = elim known.after-match-rvalue
       let has_type = λ (s : Scene) (fits : Fits s old).
         type_is fits declared.ty known.ty.result known.ty.ensures.value in
       let same = λ (s : Scene) (fits : Fits s old). fits.erasure.0 in
-      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = grind_qf in
+      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = choose_grind_qf in
       writes_as {was = value known.args.rvalue}
         (λ s fits. rw known.local.ensures.value (
           assign_is fits x declared
@@ -285,7 +285,7 @@ emitter-values-assign-returns-clause-emits known = elim known.after-match-rvalue
       let has_type = λ (s : Scene) (fits : Fits s old).
         type_is fits declared.ty known.ty.result known.ty.ensures.value in
       let same = λ (s : Scene) (fits : Fits s old). fits.erasure.0 in
-      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = grind_qf in
+      let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = choose_grind_qf in
       writes_as {was = value known.args.rvalue}
         (λ s fits. rw known.local.ensures.value (
           assign_is fits x declared
@@ -331,7 +331,7 @@ emitter-values-assign-returns-clause-emits known = elim known.after-match-rvalue
         let has_type = λ (s : Scene) (fits : Fits s old).
           type_is fits declared.ty known.ty.result known.ty.ensures.value in
         let same = λ (s : Scene) (fits : Fits s old). fits.erasure.0 in
-        let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = grind_qf in
+        let lowers : Writes old known.args.emitter.new (value known.args.rvalue) = choose_grind_qf in
         writes_as {was = value known.args.rvalue}
           (λ s fits. rw known.local.ensures.value (
             assign_is fits x declared
@@ -399,7 +399,7 @@ emitter-values-gather-loop-each-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = grind_qf;
+  holds = choose_grind_qf;
 }
 
 pub emitter-values-gather-operand-lowered-requires-clause-usable :
@@ -411,7 +411,7 @@ emitter-values-gather-operand-lowered-requires-clause-usable known =
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let each-item = loops.counted_item each-loop each-same each-steps known.in-Some.field-0.now in
-    grind usual
+    choose_grind usual
 
 pub emitter-values-gather-loop-each-preserved : goal.emitter-values-gather-loop-each-preserved-goal
 emitter-values-gather-loop-each-preserved known =
@@ -433,7 +433,7 @@ emitter-values-gather-loop-each-preserved known =
 
 pub emitter-values-gather-returns-clause-are_known :
     goal.emitter-values-gather-returns-clause-are_known-goal
-emitter-values-gather-returns-clause-are_known known = grind (usual, common_steps)
+emitter-values-gather-returns-clause-are_known known = choose_grind (usual, common_steps)
 
 pub emitter-values-gather-returns-clause-operands :
     goal.emitter-values-gather-returns-clause-operands-goal

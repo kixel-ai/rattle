@@ -12,14 +12,14 @@ use Rattle.x64_backend.crate.needs {𝓁} as goal
 from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
 
 pub statement-arms-cases_of-loop-arms-init : goal.statement-arms-cases_of-loop-arms-init-goal
-statement-arms-cases_of-loop-arms-init known = grind (usual, appending, common_steps)
+statement-arms-cases_of-loop-arms-init known = choose_grind (usual, appending, common_steps)
 
 pub statement-arms-cases_of-loop-arms-preserved :
     goal.statement-arms-cases_of-loop-arms-preserved-goal
 statement-arms-cases_of-loop-arms-preserved known =
     let ends =
       bridge.element_ends known.args.labels.now known.left.result known.element-labels.is in
-    grind (usual, common_steps, appending)
+    choose_grind (usual, common_steps, appending)
 
 pub statement-arms-cases_of-returns : goal.statement-arms-cases_of-returns-goal
 statement-arms-cases_of-returns known = search (bounds, appending)
@@ -28,7 +28,7 @@ pub statement-arms-impl-Arms-b-new-loop-made-preserved :
     goal.statement-arms-impl-Arms-b-new-loop-made-preserved-goal
 statement-arms-impl-Arms-b-new-loop-made-preserved known =
     loops.ranged_at (known.loop-made.made + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, appending, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, appending, common_steps) })
 
 pub statement-arms-impl-Arms-b-next-returns : goal.statement-arms-impl-Arms-b-next-returns-goal
 statement-arms-impl-Arms-b-next-returns known = grind (usual, elements)

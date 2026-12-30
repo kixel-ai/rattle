@@ -74,7 +74,7 @@ tagged_outside : (place : Range) (tag : Option ℕ) (old : Bytes) (it : ℕ)
     → in_range place it ≡ false
     → with_tag place tag old it ≡ old it
 tagged_outside place (some number) old it outside =
-    stored_outside place.size place.start number old it (grind_qf only outside)
+    stored_outside place.size place.start number old it (choose_grind_qf only outside)
 tagged_outside _ none _ _ _ = refl
 
 -- A variant that has no values may still get a tag.
@@ -224,7 +224,7 @@ mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirStat
                 by_test
                   (leb (end_of tag_place) (setting this).stack.start
                     || leb (s.register Rsp + 8) tag_place.start)
-                  (λ clear. grind_qf only clear)
+                  (λ clear. choose_grind_qf only clear)
                   λ meets.
                     let shared = max tag_place.start (setting this).stack.start in
                     let on_stack : in_range (setting this).stack shared ≡ true =

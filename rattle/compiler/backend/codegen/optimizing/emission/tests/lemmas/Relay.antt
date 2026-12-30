@@ -68,10 +68,10 @@ home zero = some 1
 home (suc _) = none
 
 sends : Sends one_cell (relay_places 2)
-sends = grind_qf
+sends = choose_grind_qf
 
 passes : Passes one_cell (relay_places 2)
-passes = grind_qf
+passes = choose_grind_qf
 
 has_homes : (number i : ℕ)
     → home number ≡ some i
@@ -98,7 +98,7 @@ is_laid = record {
   incoming = refl;
   sized = refl;
   aligned = λ never. absurd (omega only never);
-  params = grind_qf;
+  params = choose_grind_qf;
   results = tt;
   home = home;
   blocks = has_homes;
@@ -140,7 +140,7 @@ is_rewritten is_late =
       has_lines = refl;
       may_wait = λ _. (refl, (pos 8, refl, refl, omega, omega));
       receives = grind_qf;
-      matches = grind_qf;
+      matches = choose_grind_qf;
       calls_out = λ _ _ _ _ _. refl;
       may_skip = λ never. absurd (cc only never);
       fits = λ i it found.
@@ -165,10 +165,10 @@ label_place false = 18
 has_bytes : (is_late : Bool) → Relocated (lines is_late) [ 42 ] (assemble (lines is_late) [ 42 ])
 unfolding computes
 has_bytes true =
-    is_relocated (λ _. label_place true) (lines true) grind_qf [ 42 ] (λ _. omega) (inl omega) refl
+    is_relocated (λ _. label_place true) (lines true) choose_grind_qf [ 42 ] (λ _. omega) (inl omega) refl
       refl
 has_bytes false =
-    is_relocated (λ _. label_place false) (lines false) grind_qf [ 42 ] (λ _. omega) (inl omega)
+    is_relocated (λ _. label_place false) (lines false) choose_grind_qf [ 42 ] (λ _. omega) (inl omega)
       refl refl
 
 is_assembled : (is_late : Bool)

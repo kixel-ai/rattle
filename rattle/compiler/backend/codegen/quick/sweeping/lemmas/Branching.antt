@@ -160,7 +160,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
         has_code = (rw is_branch refl, rw is_branch (cc only), rw (own, is_branch) (cc only));
         rises = λ new is_it. stretches at new _ u.live (rw (is_it, is_branch) refl);
         own_end = own_end;
-        starts = λ _. grind_qf only;
+        starts = λ _. choose_grind_qf only;
         next_sets = λ _. inl refl;
         registers = λ _. inl refl;
         floats = λ _ _. refl;
@@ -219,7 +219,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
         };
         own_end =
             let apart : eqb position last ≡ false = grind_qf only can.is_done in rw apart own_end;
-        starts = λ _. grind_qf only;
+        starts = λ _. choose_grind_qf only;
         next_sets = λ _. inl refl;
         registers = λ _. inl refl;
         floats = λ _ _. refl;

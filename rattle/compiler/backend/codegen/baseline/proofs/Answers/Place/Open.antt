@@ -28,7 +28,7 @@ from std.Path use ap, refl, subst⁻¹, ◌∙◌, ◌≡◌
 
 pub place-open-add_offset-returns : goal.place-open-add_offset-returns-goal
 place-open-add_offset-returns known = elim known.match-only_field.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦
       emits_as {old = known.args.pass.old} {new = known.args.pass.new}
         (rw way.in_ok-add_path.is at way.add_path.ensures.value)
@@ -54,7 +54,7 @@ place-open-form_for-returns known =
     let allows : Allows
         (form_at (map term_of generics.terms) (known.args.term - generics.parameter_count))
         known.args.variant known.in_variant.result =
-      known.in_variant.ensures.value _ (Prim.search rules) in
+      known.in_variant.ensures.value _ (Prim.choose_search rules) in
     subst⁻¹ (λ form. Allows form known.args.variant known.in_variant.result)
       (ap
           (λ is_given. cond is_given none (
@@ -67,14 +67,14 @@ place-open-form_for-returns known =
 
 pub place-open-step-returns-clause-emits : goal.place-open-step-returns-clause-emits-goal
 place-open-step-returns-clause-emits known = elim known.match-projection.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr (inl way) ↦
       rw (way.value-is, way.end-path, way.in-Element.is)
         (rw way.in_ok-skip.is at way.skip.ensures.value)
   | inr (inr (inl way)) ↦
       rw (way.value-is, way.end-path, way.in-Further.is)
         (rw way.in_ok-skip-2.is at way.skip-in-Further.ensures.value)
-  | inr (inr (inr way)) ↦ grind_qf
+  | inr (inr (inr way)) ↦ choose_grind_qf
 ]
 
 pub place-open-walk-loop-projection-preserved : goal.place-open-walk-loop-projection-preserved-goal

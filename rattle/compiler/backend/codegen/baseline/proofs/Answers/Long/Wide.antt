@@ -21,7 +21,7 @@ from std.Path use ap
 
 pub long-wide-add_more-loop-operand-preserved : goal.long-wide-add_more-loop-operand-preserved-goal
 long-wide-add_more-loop-operand-preserved known =
-    λ last later. known.loop-operand.invariant last (grind appending)
+    λ last later. known.loop-operand.invariant last (choose_grind appending)
 
 pub long-wide-add_more-returns : goal.long-wide-add_more-returns-goal
 long-wide-add_more-returns known = rw known.end-pass (
@@ -32,8 +32,8 @@ long-wide-add_more-returns known = rw known.end-pass (
 pub long-wide-add_more_words-loop-operand-preserved :
     goal.long-wide-add_more_words-loop-operand-preserved-goal
 long-wide-add_more_words-loop-operand-preserved known = record {
-  depth = grind;
-  emits = λ last later. known.loop-operand.invariant.emits last (grind appending);
+  depth = choose_grind;
+  emits = λ last later. known.loop-operand.invariant.emits last (choose_grind appending);
 }
 
 pub long-wide-add_more_words-returns-clause-emits :
@@ -45,27 +45,27 @@ long-wide-add_more_words-returns-clause-emits known = rw known.end-pass (
 
 pub long-wide-combine_two-returns : goal.long-wide-combine_two-returns-goal
 long-wide-combine_two-returns known = elim known.match-op.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr (inl way) ↦ grind (usual, appending)
-  | inr (inr (inl way)) ↦ grind (usual, appending)
-  | inr (inr (inr way)) ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr (inl way) ↦ choose_grind (usual, appending)
+  | inr (inr (inl way)) ↦ choose_grind (usual, appending)
+  | inr (inr (inr way)) ↦ choose_grind (usual, appending)
 ]
 
 pub long-wide-copy_words-loop-word-preserved : goal.long-wide-copy_words-loop-word-preserved-goal
 long-wide-copy_words-loop-word-preserved known =
     loops.ranged_at (known.loop-word.word + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, appending, next_turn) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, appending, next_turn) })
 
 pub long-wide-fill_second-returns : goal.long-wide-fill_second-returns-goal
 long-wide-fill_second-returns known = elim known.if-tests.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr way ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr way ↦ choose_grind (usual, appending)
 ]
 
 pub long-wide-funnel_as-returns : goal.long-wide-funnel_as-returns-goal
 long-wide-funnel_as-returns known = elim known.match-repr.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr way ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr way ↦ choose_grind (usual, appending)
 ]
 
 pub long-wide-funnel_value-returns : goal.long-wide-funnel_value-returns-goal
@@ -98,16 +98,16 @@ long-wide-funnel_value-returns known = (grind_qf,
         (knowledge.run agrees))
 
 pub long-wide-high_half-returns : goal.long-wide-high_half-returns-goal
-long-wide-high_half-returns known = grind (usual, appending)
+long-wide-high_half-returns known = choose_grind (usual, appending)
 
 pub long-wide-second_result-returns : goal.long-wide-second_result-returns-goal
-long-wide-second_result-returns known = grind (usual, appending)
+long-wide-second_result-returns known = choose_grind (usual, appending)
 
 pub long-wide-wide-returns : goal.long-wide-wide-returns-goal
-long-wide-wide-returns known = grind (usual, appending)
+long-wide-wide-returns known = choose_grind (usual, appending)
 
 pub long-wide-wide_fields-returns : goal.long-wide-wide_fields-returns-goal
 long-wide-wide_fields-returns known = elim known.match-as_long.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr way ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr way ↦ choose_grind (usual, appending)
 ]

@@ -570,9 +570,9 @@ lowers_bitmask old new middle local source held lanes word is_side yields sets =
 
 lines_are_lanewise :
     (operator : BinaryOp) (int : Int) → IfSome (direct operator int) λ line. is_lanewise line ≡ true
-lines_are_lanewise (BinaryOp.Add _) _ = grind_qf only
-lines_are_lanewise (BinaryOp.Sub _) _ = grind_qf only
-lines_are_lanewise (BinaryOp.Mul _) _ = grind_qf only
+lines_are_lanewise (BinaryOp.Add _) _ = choose_grind_qf only
+lines_are_lanewise (BinaryOp.Sub _) _ = choose_grind_qf only
+lines_are_lanewise (BinaryOp.Mul _) _ = choose_grind_qf only
 lines_are_lanewise _ _ = grind_qf only
 
 line_is_lanewise : (operator : BinaryOp) (int : Int) (line : LaneOp)
@@ -585,8 +585,8 @@ line_is_lanewise _ _ _ (inr (_, _, is)) = rw is
 
 shifts_shift :
     (operator : BinaryOp) (int : Int) → IfSome (shift operator int) λ by. is_shift by ≡ true
-shifts_shift (BinaryOp.Shl _) _ = grind_qf only
-shifts_shift (BinaryOp.Shr _) _ = grind_qf only
+shifts_shift (BinaryOp.Shl _) _ = choose_grind_qf only
+shifts_shift (BinaryOp.Shr _) _ = choose_grind_qf only
 shifts_shift _ _ = tt
 
 double_fills : (w u : Width) (count : ℕ)

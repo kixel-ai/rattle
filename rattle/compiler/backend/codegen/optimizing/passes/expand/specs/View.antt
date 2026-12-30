@@ -102,7 +102,7 @@ IsLoad from d s = (s ≡ Source.Loaded from d) ⊎ (s ≡ Source.Reread from d)
 
 -- what a block of len rows stores, where its second row is `second`
 abbrev pub Stores : ℕ → Inst → Inst → Stored → Type 0
-Stores len second store Stored.None = Unit {0}
+Stores _ _ _ Stored.None = Unit {0}
 Stores len second store (Stored.By w to (Source.Byte v)) = (len ≡ 4) × (store ≡ Inst.Store w to v)
 Stores len second store (Stored.By w to (Source.Loaded from d)) =
     (len ≢ 4) × (second ≡ Inst.Load w d from) × (store ≡ Inst.Store w to (Operand.Reg d))

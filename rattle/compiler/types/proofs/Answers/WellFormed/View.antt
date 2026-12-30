@@ -22,7 +22,7 @@ from std.Path use ap, sym, ◌≡◌
 pub well_formed-view-find_among-returns-then-eq :
     goal.well_formed-view-find_among-returns-then-eq-goal
 well_formed-view-find_among-returns-then-eq known =
-    let item-same : known.into_iter.result ≡ known.args.local.now = grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.local.now = choose_grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-holds = item-loop.holds in
     let item-steps : known.loop-item.item-iterator ≡ known.in-Some.field-0.now
@@ -43,7 +43,7 @@ well_formed-view-find_among-loop-item-preserved known =
 
 pub well_formed-view-find_among-returns : goal.well_formed-view-find_among-returns-goal
 well_formed-view-find_among-returns known =
-    let item-same : known.into_iter.result ≡ known.args.local.now = grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.local.now = choose_grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-holds = item-loop.holds in
     let item-steps : known.loop-item.item-iterator ≡ [] =
@@ -54,7 +54,7 @@ well_formed-view-find_among-returns known =
 pub well_formed-view-impl-View-a-find-returns-in-Some :
     goal.well_formed-view-impl-View-a-find-returns-in-Some-goal
 unfolding world_of
-well_formed-view-impl-View-a-find-returns-in-Some known = grind_qf
+well_formed-view-impl-View-a-find-returns-in-Some known = choose_grind_qf
 
 pub well_formed-view-impl-View-a-find-returns-in-Some-2 :
     goal.well_formed-view-impl-View-a-find-returns-in-Some-2-goal
@@ -63,11 +63,11 @@ well_formed-view-impl-View-a-find-returns-in-Some-2 known =
     let (same, found) =
       (rw known.in-Some-recall.is at known.recall.ensures.value) _
         known.ranges.self-invariant.are_found in
-    grind_qf (same, found.item)
+    choose_grind_qf (same, found.item)
 
 pub well_formed-view-impl-View-a-find-returns : goal.well_formed-view-impl-View-a-find-returns-goal
 unfolding world_of
-well_formed-view-impl-View-a-find-returns known = grind_qf
+well_formed-view-impl-View-a-find-returns known = choose_grind_qf
 
 pub well_formed-view-impl-View-a-new-invariant_of-result :
     goal.well_formed-view-impl-View-a-new-invariant_of-result-goal

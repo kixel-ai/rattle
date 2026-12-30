@@ -392,12 +392,12 @@ sums-folding-join_lanes-returns known =
 
 pub sums-folding-join_words-join_halves-requires :
     goal.sums-folding-join_words-join_halves-requires-goal
-sums-folding-join_words-join_halves-requires known = grind (usual, elements)
+sums-folding-join_words-join_halves-requires known = choose_grind (usual, elements)
 
 pub sums-folding-join_words-returns : goal.sums-folding-join_words-returns-goal
 sums-folding-join_words-returns known = elim known.match-fold.branch [
-  | inl way ↦ grind_qf
-  | inr way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 -- not the one, and not the other
@@ -573,7 +573,7 @@ sums-folding-total-returns-else-fold known =
                       ≡ (sum_at (scene_of b) nth).fold =
                     ap (λ (x : Scene). (sum_at x nth).fold) H.0.1 in
                   let tag : OneOf [ 0, 2 ] (contractsrolesFold_tag (sum_at (scene_of b) nth).fold) =
-                    grind_qf in
+                    choose_grind_qf in
                   let done =
                     left_end (scene_of b) (sum_at (scene_of b) nth).fold (whole_of h nth) g p ρ₀ ρ₁
                       ρ got.0 (ρ' known.cut-lane.result.id) b.e.turns tag T.3 ok.count got.1

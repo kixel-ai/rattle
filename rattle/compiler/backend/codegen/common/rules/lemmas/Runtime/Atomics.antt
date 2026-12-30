@@ -145,7 +145,7 @@ mod _ (this : Activation) (slots : Slots) (before : MirState) (seen : Bytes) (po
                         ∙ ap seen (sym place.1))
                       λ outside.
                         store_bytes_outside seen size pointer.address word it
-                          (grind_qf only outside))
+                          (choose_grind_qf only outside))
                 (agrees.agree id block it found has);
           grows = grows_reflexive;
           same_parts = λ _. refl;
@@ -170,7 +170,7 @@ mod _ (this : Activation) (slots : Slots) (before : MirState) (seen : Bytes) (po
                 (spells _ place.0))
             λ it outside.
               is_stored it
-              ∙ store_bytes_outside seen size pointer.address word it (grind_qf only outside) in
+              ∙ store_bytes_outside seen size pointer.address word it (choose_grind_qf only outside) in
       let once = after_store (store_le seen size pointer.address word) λ _. refl in
       record {
         in_sync = λ changed is_stored. (after_store changed is_stored).0.agree;

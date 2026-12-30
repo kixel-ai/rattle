@@ -26,10 +26,10 @@ pub assumed-add-returns-clause-traits : goal.assumed-add-returns-clause-traits-g
 assumed-add-returns-clause-traits known = elim known.after-match-assumed.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), grind (usual, elements))
   | inr way ↦
       first_of
-        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub assumed-arguments_fit-loop-left-preserved : goal.assumed-arguments_fit-loop-left-preserved-goal
@@ -77,7 +77,7 @@ assumed-impl-Assumed-in_header-loop-declared-preserved known =
     let declared-steps : known.loop-declared.declared-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step declared-loop declared-steps (grind usual)
+    loops.counted_step declared-loop declared-steps (choose_grind usual)
 
 pub assumed-impl-Assumed-part-any-requires-head-requires :
     goal.assumed-impl-Assumed-part-any-requires-head-requires-goal
@@ -90,7 +90,7 @@ assumed-impl-Assumed-part-any-requires-head-requires known = λ state item (_, r
             known.fixed_values-fixed.ensures.value,
           refl)
         (λ _ _ _ x later _ _ holds steps turn.
-          (All-tail P x.now later (rw steps.lower at holds.0), grind))
+          (All-tail P x.now later (rw steps.lower at holds.0), choose_grind))
         runs in
     let holds = All-head P item.now after (rw step.lower at kept.0) in grind_qf (holds, kept.1)
 
@@ -228,7 +228,7 @@ assumed-with_refinements_first-loop-it-preserved known =
     let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let it-item = loops.counted_item it-loop it-same it-steps known.in-Some.field-0.now in
-    loops.counted_step it-loop it-steps (grind (usual, common_steps))
+    loops.counted_step it-loop it-steps (choose_grind (usual, common_steps))
 
 pub assumed-with_refinements_first-is_refinement-2-requires-clause-assumed :
     goal.assumed-with_refinements_first-is_refinement-2-requires-clause-assumed-goal
@@ -260,11 +260,11 @@ assumed-with_refinements_first-loop-it-2-preserved known =
       rw known.in-Some-next.is at known.next-2.ensures.value.lower in
     let it-2-item =
       loops.counted_item it-2-loop it-2-same it-2-steps known.in-Some-next.field-0.now in
-    loops.counted_step it-2-loop it-2-steps (grind (usual, elements))
+    loops.counted_step it-2-loop it-2-steps (choose_grind (usual, elements))
 
 pub assumed-refers_to_unknown-loop-walk-preserved :
     goal.assumed-refers_to_unknown-loop-walk-preserved-goal
-assumed-refers_to_unknown-loop-walk-preserved known = grind (usual, common_steps)
+assumed-refers_to_unknown-loop-walk-preserved known = choose_grind (usual, common_steps)
 
 pub assumed-bounds_on-first_part-requires-clause-child :
     goal.assumed-bounds_on-first_part-requires-clause-child-goal

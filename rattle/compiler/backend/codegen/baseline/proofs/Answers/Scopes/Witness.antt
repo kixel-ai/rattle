@@ -31,7 +31,7 @@ pub scopes-witness-impl-Codegen-a-allocate_from-loop-index-preserved :
     goal.scopes-witness-impl-Codegen-a-allocate_from-loop-index-preserved-goal
 scopes-witness-impl-Codegen-a-allocate_from-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, appending, next_turn) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, appending, next_turn) })
 
 pub scopes-witness-impl-Codegen-a-begin_scope-returns-clause-inner :
     goal.scopes-witness-impl-Codegen-a-begin_scope-returns-clause-inner-goal
@@ -157,7 +157,7 @@ scopes-witness-impl-Codegen-a-with_witness-returns known =
       targets = rw known.replace.ensures.unnamed-2 jumps.targets;
       finishes = λ {ended} {last} inner rest.
           let own = known.new.result in
-          let is_pass : own.pass ≡ known.in_ok-pass.field-0 = grind in
+          let is_pass : own.pass ≡ known.in_ok-pass.field-0 = choose_grind in
           let is_saved : own.saved ≡ known.in_ok-saved.field-0 = grind in
           let is_depth : own.depth ≡ known.args.self.old.depth = grind in
           let resumes_outer : Resuming outer ended rest.middle =

@@ -118,14 +118,14 @@ collections-hash_map-impl-RawMap-K-V-3-insert-returns-clause-inserts g it valid 
       written g.K-Eq.laws valid _ (g.K-Eq.laws.congr it.args.key) it.at_mut.ensures.writes
         (it.find-slot.ensures.found _ it.in-Some.is) in
     let last : (it.at_mut.result.1).new ≡ it.args.value =
-      grind only (it.replace.ensures, it.end-value) in
-    (grind only (had, it.replace.ensures), rw (← last) assigns, λ e. absurd (grind only (had, e)))
+      choose_grind only (it.replace.ensures, it.end-value) in
+    (choose_grind only (had, it.replace.ensures), rw (← last) assigns, λ e. absurd (grind only (had, e)))
 
 pub collections-hash_map-by_position-impl-RawMap-K-V-replace_by-returns :
     needs.collections-hash_map-by_position-impl-RawMap-K-V-replace_by-returns-goal
 collections-hash_map-by_position-impl-RawMap-K-V-replace_by-returns _ it =
     (it.put.result,
-      (it.hash_of-hash.result, it.borrow-reserve_by.new, grind_qf, grind_qf, grind_qf, grind_qf))
+      (it.hash_of-hash.result, it.borrow-reserve_by.new, choose_grind_qf, choose_grind_qf, choose_grind_qf, choose_grind_qf))
 
 pub collections-hash_map-growing-impl-RawMap-K-V-2-try_insert-returns-else-find-clause-inserts :
     needs.collections-hash_map-growing-impl-RawMap-K-V-2-try_insert-returns-else-find-clause-inserts-goal
@@ -138,7 +138,7 @@ collections-hash_map-growing-impl-RawMap-K-V-2-try_insert-returns-else-find-clau
     let (assigns, stores) = moved_first entry same (
       inserts g.K-Eq.laws entry same.is_map (same.lookups entry.0 ∙ is_new)
         it.put.ensures.puts.moves) in
-    (grind only (ok, is_new), assigns, stores)
+    (choose_grind only (ok, is_new), assigns, stores)
 
 pub collections-hash_map-growing-impl-RawMap-K-V-2-try_insert-returns-clause-inserts :
     needs.collections-hash_map-growing-impl-RawMap-K-V-2-try_insert-returns-clause-inserts-goal
@@ -147,5 +147,5 @@ collections-hash_map-growing-impl-RawMap-K-V-2-try_insert-returns-clause-inserts
       written g.K-Eq.laws valid _ (g.K-Eq.laws.congr it.args.key) it.at_mut.ensures.writes
         (it.find-slot.ensures.found _ it.in-Some.is) in
     let last : (it.at_mut.result.1).new ≡ it.args.value =
-      grind only (it.replace.ensures, it.end-value) in
-    (grind only (had, it.replace.ensures, ok), rw (← last) assigns, λ e. absurd (grind only (had, e)))
+      choose_grind only (it.replace.ensures, it.end-value) in
+    (choose_grind only (had, it.replace.ensures, ok), rw (← last) assigns, λ e. absurd (grind only (had, e)))

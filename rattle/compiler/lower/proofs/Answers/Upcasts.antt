@@ -109,7 +109,7 @@ upcasts-new_terms-returns-then-is_some known =
     let parts = known.in_ok-parts.field-0 in
     let found : parts_for (offered_by (layout_in known.args.old.now)) new.bounds ≡ Some parts =
       grind in
-    let (trait, lone) : (trait : _) × (new.lone_trait ≡ Some trait) = grind in
+    let (trait, lone) : (trait : _) × (new.lone_trait ≡ Some trait) = choose_grind in
     (rw (found, lone, known.add_parts.ensures.value, known.new.ensures.value,
         known.deref-then-is_some.ensures.value, known.to_u32.ensures.value, map-map),
       λ (never, _). absurd (cc only (never, lone)))
@@ -193,15 +193,15 @@ upcasts-table_bounds-loop-bound-preserved known =
 
 pub upcasts-upcast-returns-in_err-header_in-clause-grows :
     goal.upcasts-upcast-returns-in_err-header_in-clause-grows-goal
-upcasts-upcast-returns-in_err-header_in-clause-grows known = search bounds
+upcasts-upcast-returns-in_err-header_in-clause-grows known = choose_search bounds
 
 pub upcasts-upcast-returns-in_err-old-clause-grows :
     goal.upcasts-upcast-returns-in_err-old-clause-grows-goal
-upcasts-upcast-returns-in_err-old-clause-grows known = search bounds
+upcasts-upcast-returns-in_err-old-clause-grows known = choose_search bounds
 
 pub upcasts-upcast-returns-in_err-body-clause-grows :
     goal.upcasts-upcast-returns-in_err-body-clause-grows-goal
-upcasts-upcast-returns-in_err-body-clause-grows known = search bounds
+upcasts-upcast-returns-in_err-body-clause-grows known = choose_search bounds
 
 pub upcasts-upcast-returns-clause-grows : goal.upcasts-upcast-returns-clause-grows-goal
-upcasts-upcast-returns-clause-grows known = search bounds
+upcasts-upcast-returns-clause-grows known = choose_search bounds

@@ -50,7 +50,7 @@ collections-hash_map-by_position-impl-RawMap-K-V-find_by-returns-then-test-claus
     let (value, found) = it.key_at.ensures.value in
     ((it.key_at.result.now, value),
       (to_index it.args.self.now.slots slot
-        (grind only (e, found, it.fields_of-self.is, it.as_slice.ensures)),
+        (choose_grind only (e, found, it.fields_of-self.is, it.as_slice.ensures)),
       subst (g.F-Fn.post it.args.test _) it.if-test.is it.test.ensures.value))
 
 pub collections-hash_map-by_position-impl-RawMap-K-V-find_by-loop-lanes-preserved :
@@ -64,7 +64,7 @@ collections-hash_map-by_position-impl-RawMap-K-V-find_by-loop-lanes-preserved g 
         elim (same_or_not slot (it.homes.probe.home + it.first_lane.result)) [
           | inl same ↦
               let key : it.key_at.result.now ≡ entry.0 =
-                grind (same, found, it.key_at.ensures.value.1) in
+                choose_grind (same, found, it.key_at.ensures.value.1) in
               inr (
                 subst
                   (λ (z : g.K.Value × Bool). g.F-Fn.post it.args.test (record { now = z.0 }) z.1)

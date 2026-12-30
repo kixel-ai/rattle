@@ -57,7 +57,7 @@ erasure-reaching-impl-Erasure-add_terms-loop-ty-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = search bounds;
+  holds = choose_search bounds;
 }
 
 pub erasure-reaching-impl-Erasure-add_terms-visit-requires-clause-has :
@@ -99,7 +99,7 @@ erasure-reaching-impl-Erasure-add_terms-returns-in_err-visit-clause-runs known =
                 (fails_at knowledge item ty inside (
                   rw same
                     let said = (rw known.in_err-visit.is at known.visit.ensures).visits in
-                      grind usual))),
+                      choose_grind usual))),
           refl))
 
 pub erasure-reaching-impl-Erasure-add_terms-is_marker-requires :
@@ -147,7 +147,7 @@ erasure-reaching-impl-Erasure-add_terms-loop-ty-preserved known =
               let advances : Advances knowledge item.table [ ty ] _ _ =
                 rw same
                   let said = (rw known.in_ok-visit.is at known.visit.ensures).visits in
-                    grind usual in
+                    choose_grind usual in
               let before = ty-holds.runs item same in
               rw (take_next-get_or all index (record { index = 0 }) ty-test)
                 (elim (known).if-not-is_marker.branch [

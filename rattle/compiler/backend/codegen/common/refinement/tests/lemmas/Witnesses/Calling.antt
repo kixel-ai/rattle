@@ -210,7 +210,7 @@ mod _ (f : Function) (simple : IsSimple f) (input : Input)
   needs = no_needs
 
   is_found : program.functions input.id ≡ some f
-  is_found = grind_qf
+  is_found = choose_grind_qf
 
   pub linked : IsSmall code → (link : Link plain_machine program input.id code) × IsAlone link
   linked = links plain_machine program input.id code is_version_3 (record {
@@ -218,7 +218,7 @@ mod _ (f : Function) (simple : IsSimple f) (input : Input)
     has_limits = refl;
     has_no_locals = λ _. refl;
     has_no_pointers = λ caller id other local found.
-        let same : f ≡ other = grind_qf only found in rw (← same) (simple.has_no_pointers id local);
+        let same : f ≡ other = choose_grind_qf only found in rw (← same) (simple.has_no_pointers id local);
   })
 
   mod _ (link : Link plain_machine program input.id code) (alone : IsAlone link) where

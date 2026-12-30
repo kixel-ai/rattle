@@ -244,7 +244,7 @@ mod _ (it : Call) (now : State) where
               let passes = passes_target to core empty is_jump found there shows in
               Runs.arrives (λ _. 0, new_rank, falls, (shows_matched it shown matches,
                 inl (omega,
-                  landing (grind_qf only direction) (there.is_reached.0, there.is_reached.1, unsent)
+                  landing (choose_grind_qf only direction) (there.is_reached.0, there.is_reached.1, unsent)
                     record {
                       core = core;
                       is_shown = rw (← there.address) shown;
@@ -394,7 +394,7 @@ mod _ (it : Call) (now : State) where
                       leads_by_jump it (IsAhead _) line op.c _ next
                         (cond taken (it.behaves.label op.c) next)
                         (it.behaves.each _ line ends.is_at there.is_bound) shows.fits
-                        (rw (flags, tested) refl) grind_qf
+                        (rw (flags, tested) refl) choose_grind_qf
                         λ count _ why.
                           elim taken
                             as (λ b.
@@ -468,7 +468,7 @@ mod _ (it : Call) (now : State) where
             let other : ¬ (later ≡ suc line) = λ same.
               let named : op.c ≡ mark it.setup now.position =
                 cc only (rw same at is_here, marked) in
-              omega only (named, is_unmarked it.setup to op.c (grind_qf only bound)) in
+              omega only (named, is_unmarked it.setup to op.c (choose_grind_qf only bound)) in
             (suc line, (ends, (later, omega only (ahead, other), is_here)));
         is_reached = it.selected.falls now.position reached (rw kind refl) λ (_, own, entered).
             has_no_entry first _ own tests.are_straight (grind_qf only) (rw has_lines at entered);

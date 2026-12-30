@@ -83,7 +83,7 @@ mod _ (items : Items) where
   unfolding world_of
   is_known_as local id item copies may found = elim (real_or_none local id) [
     | inl (real, is) ↦
-        let own : real ≡ item = grind_qf only (is, found) in
+        let own : real ≡ item = choose_grind_qf only (is, found) in
         let (named, listed) =
           Contains-find (has_id id) local real (rw is at (real_or_added local id)) in
         let same : real.path.id ≡ id = grind only named in
@@ -93,7 +93,7 @@ mod _ (items : Items) where
         let hides = real_hides items _ id real may is in
         let copy = copy_is_data real (item_at items id) (ap (item_at items) same) known hides in
         inr (rw (← own) copy.0, rw (← same) known, rw (← own, ← same) copy.1)
-    | inr none ↦ inl (shared_or_missing local id item _ copies refl (grind_qf only (none, found)))
+    | inr none ↦ inl (shared_or_missing local id item _ copies refl (choose_grind_qf only (none, found)))
   ]
 
 mod _ (items : Items) (world : World)

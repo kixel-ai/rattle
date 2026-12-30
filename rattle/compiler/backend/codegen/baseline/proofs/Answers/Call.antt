@@ -20,54 +20,54 @@ from std.Logic use inl, inr
 from std.Path use ◌≡◌
 
 pub call-impl-Codegen-a-deliver-returns : goal.call-impl-Codegen-a-deliver-returns-goal
-call-impl-Codegen-a-deliver-returns known = grind (usual, appending)
+call-impl-Codegen-a-deliver-returns known = choose_grind (usual, appending)
 
 pub call-impl-Codegen-a-free_room-returns : goal.call-impl-Codegen-a-free_room-returns-goal
-call-impl-Codegen-a-free_room-returns known = grind (usual, appending)
+call-impl-Codegen-a-free_room-returns known = choose_grind (usual, appending)
 
 pub call-impl-Codegen-a-make_call-returns-clause-emits :
     goal.call-impl-Codegen-a-make_call-returns-clause-emits-goal
 call-impl-Codegen-a-make_call-returns-clause-emits known = elim known.match-callee.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr (inl way) ↦ grind (usual, appending)
-  | inr (inr (inl way)) ↦ grind (usual, appending)
-  | inr (inr (inr way)) ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr (inl way) ↦ choose_grind (usual, appending)
+  | inr (inr (inl way)) ↦ choose_grind (usual, appending)
+  | inr (inr (inr way)) ↦ choose_grind (usual, appending)
 ]
 
 pub call-impl-Codegen-a-make_room-returns : goal.call-impl-Codegen-a-make_room-returns-goal
-call-impl-Codegen-a-make_room-returns known = grind (usual, appending)
+call-impl-Codegen-a-make_room-returns known = choose_grind (usual, appending)
 
 pub call-impl-Codegen-a-one_word-returns-in-Some-clause-emits :
     goal.call-impl-Codegen-a-one_word-returns-in-Some-clause-emits-goal
-call-impl-Codegen-a-one_word-returns-in-Some-clause-emits known = grind (usual, appending)
+call-impl-Codegen-a-one_word-returns-in-Some-clause-emits known = choose_grind (usual, appending)
 
 pub call-impl-Codegen-a-one_word-returns-clause-emits :
     goal.call-impl-Codegen-a-one_word-returns-clause-emits-goal
 call-impl-Codegen-a-one_word-returns-clause-emits known = elim known.after-match.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr (inl way) ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr (inl way) ↦ choose_grind (usual, appending)
   | inr (inr way) ↦ elim way.match.branch [
-    | inl way_2 ↦ grind (usual, appending)
-    | inr way_2 ↦ grind (usual, appending)
+    | inl way_2 ↦ choose_grind (usual, appending)
+    | inr way_2 ↦ choose_grind (usual, appending)
   ]
 ]
 
 pub call-impl-Codegen-a-pass_as-returns-clause-emits :
     goal.call-impl-Codegen-a-pass_as-returns-clause-emits-goal
 call-impl-Codegen-a-pass_as-returns-clause-emits known = elim known.match-passing.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr (inl way) ↦ grind (usual, appending)
-  | inr (inr (inl way)) ↦ grind (usual, appending)
-  | inr (inr (inr (inl way))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr way))) ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr (inl way) ↦ choose_grind (usual, appending)
+  | inr (inr (inl way)) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inl way))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr way))) ↦ choose_grind (usual, appending)
 ]
 
 pub call-impl-Codegen-a-pass_each_closed-loop-argument-preserved :
     goal.call-impl-Codegen-a-pass_each_closed-loop-argument-preserved-goal
 call-impl-Codegen-a-pass_each_closed-loop-argument-preserved known = record {
   stack = grind_qf;
-  closed = grind;
-  emits = λ last later. known.loop-argument.invariant.emits last (grind appending);
+  closed = choose_grind;
+  emits = λ last later. known.loop-argument.invariant.emits last (choose_grind appending);
 }
 
 pub call-impl-Codegen-a-pass_each_closed-returns-clause-emits :
@@ -112,7 +112,7 @@ pub call-impl-Codegen-a-pass_each_word-loop-argument-preserved :
     goal.call-impl-Codegen-a-pass_each_word-loop-argument-preserved-goal
 call-impl-Codegen-a-pass_each_word-loop-argument-preserved known = record {
   stack = grind_qf;
-  emits = λ last later. known.loop-argument.invariant.emits last (grind appending);
+  emits = λ last later. known.loop-argument.invariant.emits last (choose_grind appending);
 }
 
 pub call-impl-Codegen-a-pass_each_word-returns :
@@ -125,13 +125,13 @@ call-impl-Codegen-a-pass_each_word-returns known = rw known.end-self (
 pub call-impl-Codegen-a-point_at_result-returns :
     goal.call-impl-Codegen-a-point_at_result-returns-goal
 call-impl-Codegen-a-point_at_result-returns known = elim known.match-passing.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr way ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr way ↦ choose_grind (usual, appending)
 ]
 
 pub call-impl-Codegen-a-skip_unless_scalar-returns :
     goal.call-impl-Codegen-a-skip_unless_scalar-returns-goal
-call-impl-Codegen-a-skip_unless_scalar-returns known = grind (usual, appending)
+call-impl-Codegen-a-skip_unless_scalar-returns known = choose_grind (usual, appending)
 
 pub call-impl-Codegen-a-word_of_as-returns : goal.call-impl-Codegen-a-word_of_as-returns-goal
-call-impl-Codegen-a-word_of_as-returns known = grind (usual, appending)
+call-impl-Codegen-a-word_of_as-returns known = choose_grind (usual, appending)

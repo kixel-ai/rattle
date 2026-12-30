@@ -34,8 +34,8 @@ language-value-impl-Value-into_fields-returns known = bridge.but known.borrow-ty
           let fits = rw known.in-Aggregate.is at given in
           let (owned, _, fit) = aggregate_parts knowledge _ _ _ _ _ fits in
           (owned,
-            known.repeat_last.ensures.value knowledge (let said = fit in grind_qf,
-              let said = fields_are_settled knowledge _ _ _ _ _ fits in grind_qf)),
+            known.repeat_last.ensures.value knowledge (let said = fit in choose_grind_qf,
+              let said = fields_are_settled knowledge _ _ _ _ _ fits in choose_grind_qf)),
         refl))
 
 pub language-value-repeat_last-loop-fields-preserved :
@@ -48,7 +48,7 @@ language-value-repeat_last-loop-fields-preserved known =
       stays = grind_qf;
       holds = λ knowledge given.
           let (fit, settled) = fields-holds knowledge given in
-          let inside : Contains known.loop-fields.fields known.in-Some.field-0.now = grind usual in
+          let inside : Contains known.loop-fields.fields known.in-Some.field-0.now = choose_grind usual in
           rw known.push.ensures.value
             (All-push (Fits knowledge) _ _ fit (
                 known.copy-copy.ensures.fits knowledge

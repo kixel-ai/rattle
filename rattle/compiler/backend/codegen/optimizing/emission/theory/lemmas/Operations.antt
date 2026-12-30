@@ -51,7 +51,7 @@ ran_wider : (coding : Coding) (it : Op) (core after : Core) (wide : ℕ → Perm
     → IsWider core.perm wide
     → ran_op coding it core ≡ some after
     → ran_op coding it (widened wide core) ≡ some (widened wide after)
-ran_wider Coding.Vex it core after wide wider ran = performs_wider wide _ core after wider ran
+ran_wider Coding.Vex _ core after wide wider ran = performs_wider wide _ core after wider ran
 ran_wider Coding.Plain it core after wide wider ran = by_result _ refl ran
   where
     by_result : (result : Option Core)
@@ -132,7 +132,7 @@ low_allows_less : (is_ok rom spill : Bool) (held : Permission)
           (not spill || false)
           (cond rom readable (cond rom readable (cond spill writable (loose held))))
           unmapped)
-low_allows_less _ _ _ _ apart avoids = grind_qf
+low_allows_less _ _ _ _ apart avoids = choose_grind_qf
 
 ideal_allows_less : (in_area rom spill may_read may_write is_code : Bool) (held : Permission)
     → (let low = cond (not in_area || in_area || false) (cond rom readable held) unmapped in
@@ -141,7 +141,7 @@ ideal_allows_less : (in_area rom spill may_read may_write is_code : Bool) (held 
     → AllowsLess
         (cond rom readable (cond spill writable (loose held)))
         (permission_for may_write is_code may_read)
-ideal_allows_less _ _ _ _ _ _ _ within grants = grind_qf
+ideal_allows_less _ _ _ _ _ _ _ within grants = choose_grind_qf
 
 mod _ (it : Setup) (room : Room it) where
   abbrev ideal : Held → Held

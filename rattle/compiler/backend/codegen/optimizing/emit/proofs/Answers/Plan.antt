@@ -20,7 +20,7 @@ from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 pub plan-all_stack_well-returns : goal.plan-all_stack_well-returns-goal
-plan-all_stack_well-returns known = grind (usual, common_steps)
+plan-all_stack_well-returns known = choose_grind (usual, common_steps)
 
 pub plan-impl-Plan-mark-returns : goal.plan-impl-Plan-mark-returns-goal
 plan-impl-Plan-mark-returns known = grind (usual, common_steps)
@@ -50,7 +50,7 @@ plan-is_right-returns known =
 
 pub plan-prompt-loop-item-preserved : goal.plan-prompt-loop-item-preserved-goal
 plan-prompt-loop-item-preserved known =
-    let item-same : known.into_iter.result ≡ known.args.items.now = grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.items.now = choose_grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-holds = item-loop.holds in
     let item-steps : known.loop-item.item-iterator ≡ known.in-Some.field-0.now
@@ -72,7 +72,7 @@ plan-prompt-loop-item-preserved known =
 
 pub plan-prompt-returns : goal.plan-prompt-returns-goal
 plan-prompt-returns known =
-    let item-same : known.into_iter.result ≡ known.args.items.now = grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.items.now = choose_grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-holds = item-loop.holds in
     let item-steps : known.loop-item.item-iterator ≡ [] =

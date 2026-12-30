@@ -29,11 +29,11 @@ from std.Logic use inl, inr
 from std.Path use ap, subst⁻¹, ◌∙◌, ◌≡◌
 
 pub place-extract-returns : goal.place-extract-returns-goal
-place-extract-returns known = grind (usual, appending)
+place-extract-returns known = choose_grind (usual, appending)
 
 pub place-impl-Codegen-a-advance-returns-clause-adds :
     goal.place-impl-Codegen-a-advance-returns-clause-adds-goal
-place-impl-Codegen-a-advance-returns-clause-adds known = grind (usual, appending)
+place-impl-Codegen-a-advance-returns-clause-adds known = choose_grind (usual, appending)
 
 pub place-impl-Codegen-a-field-returns-clause-current :
     goal.place-impl-Codegen-a-field-returns-clause-current-goal
@@ -43,12 +43,12 @@ place-impl-Codegen-a-field-returns-clause-current known = elim known.match-ty.br
         (rw (way.known.ensures.shape, way.field.ensures.value, way.layouts.ensures.value)
           (gives_current_field known.borrow-field_address.new.frame.layouts way.in-Shape.field-0
             known.args.variant known.args.index))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub place-impl-Codegen-a-field_address-returns-clause-emits :
     goal.place-impl-Codegen-a-field_address-returns-clause-emits-goal
-place-impl-Codegen-a-field_address-returns-clause-emits known = grind (usual, appending)
+place-impl-Codegen-a-field_address-returns-clause-emits known = choose_grind (usual, appending)
 
 pub place-impl-Codegen-a-follow-loop-projection-preserved :
     goal.place-impl-Codegen-a-follow-loop-projection-preserved-goal
@@ -135,7 +135,7 @@ place-impl-Codegen-a-follow_to_address-returns-clause-emits known = rw known.end
 
 pub place-impl-Codegen-a-further-returns-clause-emits :
     goal.place-impl-Codegen-a-further-returns-clause-emits-goal
-place-impl-Codegen-a-further-returns-clause-emits known = grind (usual, appending)
+place-impl-Codegen-a-further-returns-clause-emits known = choose_grind (usual, appending)
 
 pub place-impl-Codegen-a-is_laid_out-returns-else :
     goal.place-impl-Codegen-a-is_laid_out-returns-else-goal
@@ -274,12 +274,12 @@ place-impl-Codegen-a-root-returns-clause-current known = elim known.match-shape_
   | inl way ↦ rw way.value-is (
       shape_is_current known.args.self.now.frame.layouts known.args.ty way.in-Ok.field-0
         (rw known.layouts.ensures.value at (rw way.in-Ok.is at known.shape_or_term.ensures.value)))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub place-impl-Codegen-a-scale_index-returns-clause-emits :
     goal.place-impl-Codegen-a-scale_index-returns-clause-emits-goal
-place-impl-Codegen-a-scale_index-returns-clause-emits known = grind (usual, appending)
+place-impl-Codegen-a-scale_index-returns-clause-emits known = choose_grind (usual, appending)
 
 pub place-impl-Codegen-a-scale_index-returns-clause-current :
     goal.place-impl-Codegen-a-scale_index-returns-clause-current-goal
@@ -289,7 +289,7 @@ place-impl-Codegen-a-scale_index-returns-clause-current known = elim known.match
         (rw
           (way.known.ensures.shape, way.element.ensures.value, way.layouts-in-Shape-2.ensures.value)
           (gives_current_element way.borrow-emit.new.frame.layouts way.in-Shape.field-0))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub place-impl-Codegen-a-write_fields-loop-fields-preserved :
@@ -310,7 +310,7 @@ place-impl-Codegen-a-write_fields-loop-fields-preserved known =
           (rw known.in_ok-write_field.is at
               (rw known.index.is at known.write_field.ensures.value)).1
             plan (still_agrees plan known.args.self.old known.loop-fields.self kept agrees) in
-        (grind only (kept, keeps),
+        (choose_grind only (kept, keeps),
           λ has_room.
             let (between, writes) = later has_room in
             ((earlier between).0,
@@ -323,10 +323,10 @@ place-impl-Codegen-a-write_fields-loop-fields-preserved known =
                   (rw known.len.ensures.value at writes))))))
 
 pub place-key_of-returns-clause-emits : goal.place-key_of-returns-clause-emits-goal
-place-key_of-returns-clause-emits known = grind (usual, appending)
+place-key_of-returns-clause-emits known = choose_grind (usual, appending)
 
 pub place-variant_of-returns : goal.place-variant_of-returns-goal
-place-variant_of-returns known = grind (usual, appending)
+place-variant_of-returns known = choose_grind (usual, appending)
 
 pub place-write_field-returns : goal.place-write_field-returns-goal
-place-write_field-returns known = grind usual
+place-write_field-returns known = choose_grind usual

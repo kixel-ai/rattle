@@ -69,7 +69,7 @@ share_nothing : (first size second other_size : ℕ)
         → ¬ ((second ≤ shared) × (shared < second + other_size)))
     → AreDisjoint first second size other_size
 share_nothing first size second other_size have_bytes apart =
-    grind_qf only (have_bytes, apart (max first second))
+    choose_grind_qf only (have_bytes, apart (max first second))
 
 abbrev area_at : (offset : ℕ) → Addr
 area_at offset = record { base = Base.Area; index = Index.None; disp = pos offset }

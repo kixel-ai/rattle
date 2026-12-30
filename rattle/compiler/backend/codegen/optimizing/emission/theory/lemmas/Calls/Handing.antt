@@ -222,7 +222,7 @@ mod _ (it : Setup) (callee : FnId) (registers : Regs) (first : ℕ → ℕ) (byt
           let has_rsp = called.has_rsp in
           (λ address outside.
               let apart : (address + 8 < body_rsp it) ⊎ (body_rsp it ≤ address) =
-                grind_qf only (outside, below_area_is_spill it room address) in
+                choose_grind_qf only (outside, below_area_is_spill it room address) in
               keeps_bytes address apart ∙ has_bytes address outside,
             is_at_jump it named words named.action bytes before jumps record {
               is_at = there.rip;

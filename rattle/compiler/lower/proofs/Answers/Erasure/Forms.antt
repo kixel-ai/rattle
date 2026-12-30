@@ -66,7 +66,7 @@ erasure-forms-built_in_type-returns known =
     let lang-loop = known.loop-lang.invariant in
     let lang-steps : known.loop-lang.lang-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let lang-test = loops.counted_ended lang-loop lang-same lang-steps in grind_qf
+    let lang-test = loops.counted_ended lang-loop lang-same lang-steps in choose_grind_qf
 
 pub erasure-forms-is_marker-returns : goal.erasure-forms-is_marker-returns-goal
 erasure-forms-is_marker-returns known = elim known.match-shows.branch [
@@ -100,9 +100,9 @@ erasure-forms-is_taken-returns-clause-taken known = elim known.after-if-is_some.
   | inl way ↦ elim way.after-if-is_some-2.branch [
     | inl way_2 ↦
         λ found. inl (grind (usual, found, known.find.ensures.value, known.is_some.ensures.value))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub erasure-forms-named_form-returns : goal.erasure-forms-named_form-returns-goal

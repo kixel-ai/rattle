@@ -327,17 +327,17 @@ hold-fits_word-returns known = elim known.after-if-writer-row.branch [
               (rw way.row.ensures.value at
                 (way.gives_within.ensures.value let said = yes in grind_qf)),
           refl))
-  | inr way ↦ elim way.not-then-writer-row.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inr way ↦ elim way.not-then-writer-row.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
 ]
 
 pub hold-impl-Cells-lie_apart-returns : goal.hold-impl-Cells-lie_apart-returns-goal
-hold-impl-Cells-lie_apart-returns known = grind (usual, elements)
+hold-impl-Cells-lie_apart-returns known = choose_grind (usual, elements)
 
 pub hold-impl-Cells-load_all-loop-k-init : goal.hold-impl-Cells-load_all-loop-k-init-goal
 hold-impl-Cells-load_all-loop-k-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = search bounds;
+  holds = choose_search bounds;
 }
 
 pub hold-impl-Cells-load_all-loop-k-preserved : goal.hold-impl-Cells-load_all-loop-k-preserved-goal
@@ -383,7 +383,7 @@ pub hold-impl-Cells-name-loop-k-init : goal.hold-impl-Cells-name-loop-k-init-goa
 hold-impl-Cells-name-loop-k-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = search bounds;
+  holds = choose_search bounds;
 }
 
 pub hold-impl-Cells-spares-loop-k-preserved : goal.hold-impl-Cells-spares-loop-k-preserved-goal
@@ -419,7 +419,7 @@ hold-impl-Cells-spares-loop-k-preserved known =
                       | inl v11 ↦ absurd (
                           v11.if-range-of_row.is
                             let said = rw is at same ∙ sym known.of_row.ensures.value.0 in grind_qf)
-                      | inr v11 ↦ let said = v11.overlap.ensures.value v11.if-overlap.is in grind_qf
+                      | inr v11 ↦ let said = v11.overlap.ensures.value v11.if-overlap.is in choose_grind_qf
                     ])
               ],
                 refl));
@@ -433,7 +433,7 @@ pub hold-impl-Cells-store_all-loop-k-init : goal.hold-impl-Cells-store_all-loop-
 hold-impl-Cells-store_all-loop-k-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = search bounds;
+  holds = choose_search bounds;
 }
 
 pub hold-impl-Cells-store_all-loop-k-preserved :
@@ -529,7 +529,7 @@ pub hold-impl-Cells-write_rows-loop-row-init : goal.hold-impl-Cells-write_rows-l
 hold-impl-Cells-write_rows-loop-row-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = search bounds;
+  holds = choose_search bounds;
 }
 
 pub hold-impl-Cells-write_rows-loop-row-preserved :
@@ -561,7 +561,7 @@ hold-impl-Cells-write_rows-loop-row-preserved known =
 
 pub hold-require_clear-require_pair-here-requires :
     goal.hold-require_clear-require_pair-here-requires-goal
-hold-require_clear-require_pair-here-requires known = grind (usual, elements)
+hold-require_clear-require_pair-here-requires known = choose_grind (usual, elements)
 
 pub hold-require_clear-loop-n-preserved : goal.hold-require_clear-loop-n-preserved-goal
 hold-require_clear-loop-n-preserved known =

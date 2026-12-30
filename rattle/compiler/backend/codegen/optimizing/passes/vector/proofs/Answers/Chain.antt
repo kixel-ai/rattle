@@ -64,7 +64,7 @@ chain-are_calm-loop-row-preserved known =
                   (omega (known.requires.0.insts, known.requires.0.ninsts, known.requires.1))
                   ((simp (known.row_end.is, same_1) at
                     (bridge.beside known.row_end.result row-holds)).0)
-                  grind_qf,
+                  choose_grind_qf,
                 refl));
     })
 
@@ -201,11 +201,11 @@ pub chain-impl-Chain-count-in_bounds-f-blocks : goal.chain-impl-Chain-count-in_b
 chain-impl-Chain-count-in_bounds-f-blocks known = grind (usual, elements)
 
 pub chain-impl-Chain-count-returns-then-id-id : goal.chain-impl-Chain-count-returns-then-id-id-goal
-chain-impl-Chain-count-returns-then-id-id known = grind (usual, common_steps)
+chain-impl-Chain-count-returns-then-id-id known = choose_grind (usual, common_steps)
 
 pub chain-impl-Chain-count-returns-else-sides_of :
     goal.chain-impl-Chain-count-returns-else-sides_of-goal
-chain-impl-Chain-count-returns-else-sides_of known = grind (usual, common_steps)
+chain-impl-Chain-count-returns-else-sides_of known = choose_grind (usual, common_steps)
 
 pub chain-impl-Chain-count-gap_of-gap-requires :
     goal.chain-impl-Chain-count-gap_of-gap-requires-goal
@@ -257,11 +257,11 @@ chain-impl-Chain-count-gap_of-gap-requires known =
 
 pub chain-impl-Chain-count-returns-else-gap_of :
     goal.chain-impl-Chain-count-returns-else-gap_of-goal
-chain-impl-Chain-count-returns-else-gap_of known = grind (usual, common_steps)
+chain-impl-Chain-count-returns-else-gap_of known = choose_grind (usual, common_steps)
 
 pub chain-impl-Chain-count-returns : goal.chain-impl-Chain-count-returns-goal
 chain-impl-Chain-count-returns known = elim known.match-term.branch [
-  | inl way ↦ grind (usual, elements)
+  | inl way ↦ choose_grind (usual, elements)
   | inr (inl way) ↦ elim way.not-then-id-id.branch [
     | inl way_2 ↦
         let same_0 = sym (
@@ -444,7 +444,7 @@ chain-impl-Chain-count-returns known = elim known.match-term.branch [
                         to ∙ sym (gap_block s k Option.none long near ((k + 1) % s.len))),
               refl))
   ]
-  | inr (inr way) ↦ grind (usual, elements)
+  | inr (inr way) ↦ choose_grind (usual, elements)
 ]
 
 pub chain-impl-Chain-counter_gap-returns-then-is_turned :
@@ -500,7 +500,7 @@ chain-impl-Chain-counts-loop-k-preserved known =
     })
 
 pub chain-impl-Chain-either_side-returns : goal.chain-impl-Chain-either_side-returns-goal
-chain-impl-Chain-either_side-returns known = grind_qf
+chain-impl-Chain-either_side-returns known = choose_grind_qf
 
 pub chain-impl-Chain-find-returns-then-pays : goal.chain-impl-Chain-find-returns-then-pays-goal
 chain-impl-Chain-find-returns-then-pays known =
@@ -784,9 +784,9 @@ chain-impl-Chain-follow-returns-then-id-id known = elim known.after-if-tests-gt0
         simp (same_0, same_1, known.rows.is, known.end-self, way.value-is)
           ((followed.ready.0, λ _. followed), refl))
   | inr way ↦ elim way.not-then-tests-gt0.branch [
-    | inl way_2 ↦ grind_qf
-    | inr (inl way_2) ↦ grind_qf
-    | inr (inr way_2) ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
+    | inr (inl way_2) ↦ choose_grind_qf
+    | inr (inr way_2) ↦ choose_grind_qf
   ]
 ]
 
@@ -942,12 +942,12 @@ chain-impl-Chain-gap_of-returns known = elim known.match-product_gap.branch [
               same_Gap known.args.f.now known.args.self.old known.borrow-product_gap.new
                 known.args.k known.args.s.now way.counter_gap.result first found),
             refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub chain-impl-Chain-jump-returns : goal.chain-impl-Chain-jump-returns-goal
 chain-impl-Chain-jump-returns known = elim known.after-if-has_room.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ elim way.not-then-has_room.branch [
     | inl way_2 ↦
         let f = known.args.f.now in

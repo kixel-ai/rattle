@@ -131,7 +131,7 @@ mod _ (model : CpuModel) where
   unfolding computes lay_disp lay_head lay_rm little
   reads_call =
       reads_bare model false 0xFF (Operands.ModRm 2 (Rm.Mem (Mem.Base (reg 10) (negsuc 7)))) _ _
-        (λ _. holds refl) (grind_qf only) (grind_qf only) tt refl
+        (λ _. holds refl) (choose_grind_qf only) (grind_qf only) tt refl
 
 -- ## A REX prefix that isn't needed
 
@@ -163,7 +163,7 @@ on_byte_with_rex operator operand immediate is_real model has =
     let it = on_byte operator operand immediate in
     checked model (needs it) (known it (with_rex it)) (with_rex it) _
       (λ apx. on_byte_claims model apx immediate operand operator) (grind_qf only is_real, is_real)
-      (record { bounds = grind_qf only is_real; spelt = i8 immediate; distance = grind_qf only })
+      (record { bounds = grind_qf only is_real; spelt = i8 immediate; distance = choose_grind_qf only })
       has (omega only ((lay-Puts (with_rex it) tt).1 []))
 
 pub from_byte_with_rex : (to from : Reg)

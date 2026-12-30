@@ -17,7 +17,7 @@ built_in-calls-tuple-arguments-requires known = grind (usual, elements)
 
 pub built_in-impl-Requiring-next_bound-returns-clause-is_trait :
     goal.built_in-impl-Requiring-next_bound-returns-clause-is_trait-goal
-built_in-impl-Requiring-next_bound-returns-clause-is_trait known = grind (usual, elements)
+built_in-impl-Requiring-next_bound-returns-clause-is_trait known = choose_grind (usual, elements)
 
 pub built_in-impl-Requiring-postpone-returns-clause-goals :
     goal.built_in-impl-Requiring-postpone-returns-clause-goals-goal
@@ -25,7 +25,7 @@ built_in-impl-Requiring-postpone-returns-clause-goals known = grind (usual, comm
 
 pub built_in-impl-Requiring-postpone-returns-clause-has :
     goal.built_in-impl-Requiring-postpone-returns-clause-has-goal
-built_in-impl-Requiring-postpone-returns-clause-has known = grind (usual, common_steps)
+built_in-impl-Requiring-postpone-returns-clause-has known = choose_grind (usual, common_steps)
 
 pub built_in-impl-Solver-a-dyn_lists-head-requires :
     goal.built_in-impl-Solver-a-dyn_lists-head-requires-goal
@@ -52,8 +52,8 @@ pub built_in-impl-Solver-a-find_built_in-require-requires-clause-needs :
     goal.built_in-impl-Solver-a-find_built_in-require-requires-clause-needs-goal
 built_in-impl-Solver-a-find_built_in-require-requires-clause-needs known =
     elim known.match-condition.branch [
-      | inl way ↦ grind_qf
-      | inr (inl way) ↦ grind_qf
+      | inl way ↦ choose_grind_qf
+      | inr (inl way) ↦ choose_grind_qf
       | inr (inr way) ↦
           let same = way.items.ensures.value in
           let markers = rw same at way.known_definition.ensures.value.markers in
@@ -80,4 +80,4 @@ built_in-impl-Solver-a-require-returns-clause-has known =
 
 pub built_in-impl-Solver-a-require_found-keep_requiring-requires :
     goal.built_in-impl-Solver-a-require_found-keep_requiring-requires-goal
-built_in-impl-Solver-a-require_found-keep_requiring-requires known = grind (usual, common_steps)
+built_in-impl-Solver-a-require_found-keep_requiring-requires known = choose_grind (usual, common_steps)

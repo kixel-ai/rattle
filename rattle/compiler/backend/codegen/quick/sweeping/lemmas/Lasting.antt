@@ -169,7 +169,7 @@ mod _ {old new : Program} {fixed : Fixed} {v : View} (given : IsGiven old fixed)
       → (0 < position → needs position number ≡ true)
       → (is_live position (variable number) ≡ true) ⊎ (is_unset position number ≡ true)
   unfolding is_live
-  live_or_unset _ _ needed = grind_qf only needed
+  live_or_unset _ _ needed = choose_grind_qf only needed
 
   flows : (position : ℕ) → 0 < position → Flows (op_at new) midway.trace position
   flows position later =
@@ -193,7 +193,7 @@ mod _ {old new : Program} {fixed : Fixed} {v : View} (given : IsGiven old fixed)
       → Reads (op_at new position) index × (is_static (op_at new index).kind ≡ false)
   reads _ index used =
       let moving : is_static (op_at new index).kind ≡ false = grind_qf only used in
-      ((λ zero_index. cc only (rw (zero_index, first given course) at moving), grind_qf only used),
+      ((λ zero_index. cc only (rw (zero_index, first given course) at moving), choose_grind_qf only used),
         moving)
 
   needed_back : (position to number : ℕ)
@@ -285,7 +285,7 @@ mod _ {old new : Program} {fixed : Fixed} {v : View} (given : IsGiven old fixed)
                   inside = omega only alive.inside;
                   is_it = alive.is_it;
                 }))))
-            λ later. inr (inr (grind_qf only later))
+            λ later. inr (inr (choose_grind_qf only later))
       | variable number ↦ λ goes live.
           by_test (sets number (op_at new position))
             (λ is_set. inl (same_set number (op_at new position) ∙ is_set))
@@ -321,7 +321,7 @@ mod _ {old new : Program} {fixed : Fixed} {v : View} (given : IsGiven old fixed)
                     ]);
                 is_it = rw is_jump (grind_qf only);
               })))
-            λ later. inr (grind_qf only later)
+            λ later. inr (choose_grind_qf only later)
       | variable number ↦ λ is_jump found live.
           live_or_unset position number
             λ _. (needed_back position to number is_jump found (variable_lives to number live).1).0

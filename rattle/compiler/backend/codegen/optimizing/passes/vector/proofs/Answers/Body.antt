@@ -461,16 +461,16 @@ pub body-impl-Body-near-returns : goal.body-impl-Body-near-returns-goal
 body-impl-Body-near-returns known = elim known.after-match-found.branch [
   | inl way ↦
       first_of
-        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
+        (choose_grind_qf, choose_grind usual, choose_search rules, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦ elim way.not-in-Some.branch [
     | inl way_2 ↦
-        first_of (grind_qf, grind usual, search rules, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search rules, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inl way_2) ↦
-        first_of (grind_qf, grind usual, search rules, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search rules, grind (usual, common_steps),
           grind (usual, elements))
     | inr (inr way_2) ↦
-        first_of (grind_qf, grind usual, search rules, grind (usual, common_steps),
+        first_of (choose_grind_qf, grind usual, search rules, grind (usual, common_steps),
           grind (usual, elements))
   ]
 ]
@@ -575,10 +575,10 @@ body-impl-Body-order-returns known = elim known.match-test.branch [
       bridge.but way.most-2.result (
         simp (way.most-2.is, same_1)
           (rw way.in-Int.is (way.most.result, way.most-in-Int.result, way.signed_fit-holds.result,
-              search bounds, search bounds, search bounds, search bounds, search bounds,
-              search bounds),
+              search bounds, search bounds, search bounds, search bounds, choose_search bounds,
+              choose_search bounds),
             refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub body-impl-Body-ramp-loop-q-init : goal.body-impl-Body-ramp-loop-q-init-goal
@@ -857,5 +857,5 @@ body-impl-Body-set_lanes-returns known = elim known.after-match-writer.branch [
                 | no e ↦ inl (get_or-set_other b.groups u n _ _ e)
               ]),
             refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]

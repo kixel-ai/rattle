@@ -86,7 +86,7 @@ ints-keys-of_select-returns known = elim known.match-cond.branch [
             known.in-Int.rhs known.args.test way.of_flags-in-Eq.result
             (rw way.in-Eq.is at known.in-Int.is) way.of_flags-in-Eq.ensures.value.1),
         refl))
-  | inr (inr way) ↦ grind_qf
+  | inr (inr way) ↦ choose_grind_qf
 ]
 
 pub ints-keys-ordered-returns : goal.ints-keys-ordered-returns-goal
@@ -96,21 +96,21 @@ ints-keys-ordered-returns known = elim known.match-cond.branch [
             inl (refl, refl),
             λ ρ e n. rw (← e) (
               below_either known.args.first.cond (size known.args.s) _ _
-                (let said = way.in-Ult.is in grind_qf) n)),
+                (let said = way.in-Ult.is in choose_grind_qf) n)),
           refl))
   | inr (inl way) ↦ bridge.but (way.value-field-0-is 0) (
       simp (way.value-field-0-is, way.value-field-1-is, way.value-field-2-is) ((refl, refl, refl,
             inr (refl, refl),
             λ ρ e n. rw (← e) (
               above_either known.args.first.cond (size known.args.s) _ _
-                (let said = way.in-Ugt.is in grind_qf) n)),
+                (let said = way.in-Ugt.is in choose_grind_qf) n)),
           refl))
   | inr (inr (inl way)) ↦ bridge.but (way.value-field-0-is 0) (
       simp (way.value-field-0-is, way.value-field-1-is, way.value-field-2-is) ((refl, refl, refl,
             inl (refl, refl),
             λ ρ e n. rw (← e) (
               less_either known.args.first.cond (size known.args.s) _ _
-                (let said = way.in-Slt.is in grind_qf) (cut-lt known.args.s _)
+                (let said = way.in-Slt.is in choose_grind_qf) (cut-lt known.args.s _)
                 (cut-lt known.args.s _) n)),
           refl))
   | inr (inr (inr way)) ↦ bridge.but (way.value-field-0-is 0) (
@@ -118,7 +118,7 @@ ints-keys-ordered-returns known = elim known.match-cond.branch [
             inr (refl, refl),
             λ ρ e n. rw (← e) (
               more_either known.args.first.cond (size known.args.s) _ _
-                (let said = way.in-Sgt.is in grind_qf) (cut-lt known.args.s _)
+                (let said = way.in-Sgt.is in choose_grind_qf) (cut-lt known.args.s _)
                 (cut-lt known.args.s _) n)),
           refl))
 ]

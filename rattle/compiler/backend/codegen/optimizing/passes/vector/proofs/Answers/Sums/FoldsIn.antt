@@ -105,9 +105,9 @@ multiplies Size.S64 Size.S32 Width.W32 half lanes = (inl Gathers.muls, omega, λ
 
 pub sums-folds_in-returns : goal.sums-folds_in-returns-goal
 sums-folds_in-returns known = elim known.match-fold.branch [
-  | inl way ↦ grind_qf
-  | inr (inl way) ↦ grind_qf
-  | inr (inr (inl way)) ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr (inl way) ↦ choose_grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
   | inr (inr (inr way)) ↦ elim way.match-op.branch [
     | inl way_2 ↦ elim way_2.after-if-eq.branch [
       | inl way_3 ↦ bridge.but (way.value-is 0) (
@@ -117,7 +117,7 @@ sums-folds_in-returns known = elim known.match-fold.branch [
                   (multiplies way.in-By.s known.args.whole known.args.w
                     (let said = way_3.if-eq.is in grind_qf) let said = yes in grind_qf),
               refl))
-      | inr way_3 ↦ elim way_3.not-then-eq.branch [ inl way_4 ↦ grind_qf | inr way_4 ↦ grind_qf ]
+      | inr way_3 ↦ elim way_3.not-then-eq.branch [ inl way_4 ↦ choose_grind_qf | inr way_4 ↦ choose_grind_qf ]
     ]
     | inr way_2 ↦ elim way_2.after-if-known.branch [
       | inl way_3 ↦ λ _.
@@ -153,9 +153,9 @@ sums-folds_in-returns known = elim known.match-fold.branch [
               (sym way_3.is_wider-then-takes.ensures.value ∙ way_3.if-not-is_wider-then-takes.is) in
           rw way.in-By.is (folds_by op known.args.whole way.in-By.s known.args.w kinds room narrow)
       | inr way_3 ↦ elim way_3.not-then-known.branch [
-        | inl way_4 ↦ grind_qf
-        | inr (inl way_4) ↦ grind_qf
-        | inr (inr way_4) ↦ grind_qf
+        | inl way_4 ↦ choose_grind_qf
+        | inr (inl way_4) ↦ choose_grind_qf
+        | inr (inr way_4) ↦ choose_grind_qf
       ]
     ]
   ]

@@ -200,7 +200,7 @@ pub compare-against_made-returns : goal.compare-against_made-returns-goal
 compare-against_made-returns known =
     let c₁ = known.borrow-by_bin.new in
     let d₁ = known.by_bin-made.ensures.value.0 in
-    let dd : Did c₁ (known).if-eq-2.cx [] = grind usual in
+    let dd : Did c₁ (known).if-eq-2.cx [] = choose_grind usual in
     let t = Test.Int known.args.cond known.args.w known.args.lhs (Operand.Imm 0) in
     after_look known.args.cx.old c₁ known.args.cx.new t (Holds.When known.in_order-2.result) d₁ (
       after_look c₁ (known).if-eq-2.cx known.args.cx.new t (Holds.When known.in_order-2.result) dd
@@ -298,8 +298,8 @@ compare-compare-returns known =
 
 pub compare-compare_known-returns : goal.compare-compare_known-returns-goal
 compare-compare_known-returns known = elim known.if-overflows.branch [
-  | inl way ↦ grind_qf
-  | inr way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub compare-extension-returns : goal.compare-extension-returns-goal
@@ -421,7 +421,7 @@ compare-integers-wants_swap-requires known = grind (usual, elements)
 
 pub compare-integers-returns : goal.compare-integers-returns-goal
 compare-integers-returns known = elim known.if-asks_zero.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ elim way.if-wants_swap.branch [
     | inl way_2 ↦
         rw (way.value-is, way_2.value-is)
@@ -433,7 +433,7 @@ compare-integers-returns known = elim known.if-asks_zero.branch [
               rw way_2.swapped.ensures.value
                 (compare-swapped known.args.cond (width known.args.w) _ _))
             way_2.in_order.ensures.flagged)
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
 ]
 
@@ -453,9 +453,9 @@ compare-narrowest-returns known =
 
 pub compare-of_sides-returns : goal.compare-of_sides-returns-goal
 compare-of_sides-returns known = elim known.match-test.branch [
-  | inl way ↦ grind_qf
-  | inr way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub compare-of_sides-as_narrow-cond-requires : goal.compare-of_sides-as_narrow-cond-requires-goal
-compare-of_sides-as_narrow-cond-requires known = grind usual
+compare-of_sides-as_narrow-cond-requires known = choose_grind usual

@@ -310,7 +310,7 @@ mod _ (old new : Graph) (given : Recomputed old new) where
         then target λ r is_low. agree r is_low (inr omega)
     opens source m waiting rest has (skips unplanned more) target agree then =
         opens source m waiting rest has more target
-          (λ r is_low may. agree r is_low (grind_qf only (may, unplanned))) then
+          (λ r is_low may. agree r is_low (choose_grind_qf only (may, unplanned))) then
     opens source m waiting rest has (sets {first} {lines} at planned more) target agree then =
         let word = address area target at in
         let holds : source first ≡ word =
@@ -324,7 +324,7 @@ mod _ (old new : Graph) (given : Recomputed old new) where
               (λ r is_low may. elim (dec_eq r first) [
                 | yes same ↦ rw same (holds ∙ sym (update_same target first word))
                 | no differs ↦
-                    agree r is_low (grind_qf only (may, differs))
+                    agree r is_low (choose_grind_qf only (may, differs))
                     ∙ sym (update_other target first word r differs)
               ])
               then

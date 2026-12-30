@@ -329,7 +329,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
             })
             (record {
               rises = rises;
-              starts = λ _. grind_qf only;
+              starts = λ _. choose_grind_qf only;
               next_sets = λ _. inl refl;
               shared = λ _ _. refl;
               registers = λ _ _. inl refl;
@@ -445,7 +445,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
             × (¬ (to ≡ nowhere) → to ≡ w.at.ahead)
             × ((is_first ≡ true) × (to ≡ op.c) × (cond v.at.is_dead nowhere v.at.ahead ≡ absent)
                 ⊎ (to ≡ cond v.at.is_dead nowhere v.at.ahead)) =
-          grind_qf only (at.course.if_dead, small) in
+          choose_grind_qf only (at.course.if_dead, small) in
         let (if_dead, is_somewhere, has_way, goes_ahead, which) = ways in
         is_midway at w next leaves (λ never. absurd never) own_way
           (record {

@@ -58,11 +58,11 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub item-forward_if_foreign-returns-clause-grows :
     goal.item-forward_if_foreign-returns-clause-grows-goal
-item-forward_if_foreign-returns-clause-grows known = search bounds
+item-forward_if_foreign-returns-clause-grows known = choose_search bounds
 
 pub item-forward_if_foreign-returns-clause-adds :
     goal.item-forward_if_foreign-returns-clause-adds-goal
-item-forward_if_foreign-returns-clause-adds known = search bounds
+item-forward_if_foreign-returns-clause-adds known = choose_search bounds
 
 is_other : (origin : Origin)
     → ((id : ℕ) → origin ≡ Origin.Coroutine id → ⊥)
@@ -74,15 +74,15 @@ is_other _ _ _ = refl
 
 pub item-impl-Context-a-definition-returns-then-matches-clause-grows :
     goal.item-impl-Context-a-definition-returns-then-matches-clause-grows-goal
-item-impl-Context-a-definition-returns-then-matches-clause-grows known = search bounds
+item-impl-Context-a-definition-returns-then-matches-clause-grows known = choose_search bounds
 
 pub item-impl-Context-a-definition-returns-then-matches-clause-lowers :
     goal.item-impl-Context-a-definition-returns-then-matches-clause-lowers-goal
-item-impl-Context-a-definition-returns-then-matches-clause-lowers known = search bounds
+item-impl-Context-a-definition-returns-then-matches-clause-lowers known = choose_search bounds
 
 pub item-impl-Context-a-definition-returns-in_err-start_declaration-clause-grows :
     goal.item-impl-Context-a-definition-returns-in_err-start_declaration-clause-grows-goal
-item-impl-Context-a-definition-returns-in_err-start_declaration-clause-grows known = search bounds
+item-impl-Context-a-definition-returns-in_err-start_declaration-clause-grows known = choose_search bounds
 
 pub item-impl-Context-a-definition-returns-in_err-start_declaration-clause-refuses :
     goal.item-impl-Context-a-definition-returns-in_err-start_declaration-clause-refuses-goal
@@ -175,7 +175,7 @@ item-impl-Context-a-definition-add_type-requires-clause-ty known =
 
 pub item-impl-Context-a-definition-returns-in_err-add_type-clause-grows :
     goal.item-impl-Context-a-definition-returns-in_err-add_type-clause-grows-goal
-item-impl-Context-a-definition-returns-in_err-add_type-clause-grows known = search bounds
+item-impl-Context-a-definition-returns-in_err-add_type-clause-grows known = choose_search bounds
 
 pub item-impl-Context-a-definition-returns-in_err-add_type-clause-refuses :
     goal.item-impl-Context-a-definition-returns-in_err-add_type-clause-refuses-goal
@@ -202,7 +202,7 @@ item-impl-Context-a-definition-returns-in_err-add_type-clause-refuses known =
           let field-test = loops.counted_inside field-loop field-same field-steps in
           let field-item =
             loops.counted_item field-loop field-same field-steps known.in-Some-next.field-0.now in
-          grind_qf
+          choose_grind_qf
       | inr way ↦
           let variant-same : known.into_iter.result ≡ known.variants.result.now = grind_qf in
           let variant-loop = known.loop-variant.invariant in
@@ -320,11 +320,11 @@ item-impl-Context-a-definition-loop-variant-preserved known =
 
 pub item-impl-Context-a-definition-returns-in_err-discriminants-clause-grows :
     goal.item-impl-Context-a-definition-returns-in_err-discriminants-clause-grows-goal
-item-impl-Context-a-definition-returns-in_err-discriminants-clause-grows known = search bounds
+item-impl-Context-a-definition-returns-in_err-discriminants-clause-grows known = choose_search bounds
 
 pub item-impl-Context-a-definition-returns-clause-grows :
     goal.item-impl-Context-a-definition-returns-clause-grows-goal
-item-impl-Context-a-definition-returns-clause-grows known = search bounds
+item-impl-Context-a-definition-returns-clause-grows known = choose_search bounds
 
 pub item-impl-Context-a-definition-returns-clause-lowers :
     goal.item-impl-Context-a-definition-returns-clause-lowers-goal
@@ -364,7 +364,7 @@ item-impl-Context-a-definition-returns-clause-lowers known =
                   let said =
                     rw known.in_ok-discriminants.is at
                       known.discriminants_of-discriminants.ensures.value in
-                  grind_qf;
+                  choose_grind_qf;
               is_erased = λ spare.
                   let uses = type_uses knowledge item it in
                   let generics =
@@ -448,7 +448,7 @@ item-impl-Context-a-erase_signature-returns-in_err-start-clause-describes known 
         (rw known.table-table.ensures.value at (
           (rw known.in_err-start.is at known.start.ensures).fills item.generics
             (sym (rw known.generics-2.ensures.value at known.parameters.ensures.value)))) in
-    grind_qf
+    choose_grind_qf
 
 pub item-impl-Context-a-erase_signature-loop-ty-init :
     goal.item-impl-Context-a-erase_signature-loop-ty-init-goal
@@ -554,32 +554,32 @@ item-impl-Context-a-erase_signature-returns-clause-describes known =
     let ty-steps : known.loop-ty.ty-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let ty-test = loops.counted_ended ty-loop ty-same ty-steps in
-    grind (usual, native.List.take_of_length-le known.into_iter.result {i = ty-loop.index})
+    choose_grind (usual, native.List.take_of_length-le known.into_iter.result {i = ty-loop.index})
 
 pub item-impl-Context-a-foreign_function-returns-else-fields_can_cross-clause-grows :
     goal.item-impl-Context-a-foreign_function-returns-else-fields_can_cross-clause-grows-goal
 item-impl-Context-a-foreign_function-returns-else-fields_can_cross-clause-grows known =
-    search bounds
+    choose_search bounds
 
 pub item-impl-Context-a-foreign_function-returns-in-Err-clause-grows :
     goal.item-impl-Context-a-foreign_function-returns-in-Err-clause-grows-goal
-item-impl-Context-a-foreign_function-returns-in-Err-clause-grows known = search bounds
+item-impl-Context-a-foreign_function-returns-in-Err-clause-grows known = choose_search bounds
 
 pub item-impl-Context-a-foreign_function-returns-in_err-header_in-clause-grows :
     goal.item-impl-Context-a-foreign_function-returns-in_err-header_in-clause-grows-goal
-item-impl-Context-a-foreign_function-returns-in_err-header_in-clause-grows known = search bounds
+item-impl-Context-a-foreign_function-returns-in_err-header_in-clause-grows known = choose_search bounds
 
 pub item-impl-Context-a-foreign_function-returns-else-header_in-clause-grows :
     goal.item-impl-Context-a-foreign_function-returns-else-header_in-clause-grows-goal
-item-impl-Context-a-foreign_function-returns-else-header_in-clause-grows known = search bounds
+item-impl-Context-a-foreign_function-returns-else-header_in-clause-grows known = choose_search bounds
 
 pub item-impl-Context-a-foreign_function-returns-clause-grows :
     goal.item-impl-Context-a-foreign_function-returns-clause-grows-goal
-item-impl-Context-a-foreign_function-returns-clause-grows known = grind (usual, common_steps)
+item-impl-Context-a-foreign_function-returns-clause-grows known = choose_grind (usual, common_steps)
 
 pub item-impl-Context-a-foreign_function-returns-clause-crosses :
     goal.item-impl-Context-a-foreign_function-returns-clause-crosses-goal
-item-impl-Context-a-foreign_function-returns-clause-crosses known = search bounds
+item-impl-Context-a-foreign_function-returns-clause-crosses known = choose_search bounds
 
 pub item-impl-Context-a-item_in-start-requires :
     goal.item-impl-Context-a-item_in-start-requires-goal
@@ -589,7 +589,7 @@ item-impl-Context-a-item_in-start-requires known =
 
 pub item-impl-Context-a-item_in-returns-in_err-start-clause-grows :
     goal.item-impl-Context-a-item_in-returns-in_err-start-clause-grows-goal
-item-impl-Context-a-item_in-returns-in_err-start-clause-grows known = search bounds
+item-impl-Context-a-item_in-returns-in_err-start-clause-grows known = choose_search bounds
 
 pub item-impl-Context-a-item_in-returns-in_err-start-clause-refuses :
     goal.item-impl-Context-a-item_in-returns-in_err-start-clause-refuses-goal
@@ -620,19 +620,19 @@ item-impl-Context-a-item_in-returns-in_err-start-clause-crosses known =
 
 pub item-impl-Context-a-item_in-returns-then-not-is_needed-clause-grows :
     goal.item-impl-Context-a-item_in-returns-then-not-is_needed-clause-grows-goal
-item-impl-Context-a-item_in-returns-then-not-is_needed-clause-grows known = search bounds
+item-impl-Context-a-item_in-returns-then-not-is_needed-clause-grows known = choose_search bounds
 
 pub item-impl-Context-a-item_in-returns-then-not-is_needed-clause-lowers :
     goal.item-impl-Context-a-item_in-returns-then-not-is_needed-clause-lowers-goal
-item-impl-Context-a-item_in-returns-then-not-is_needed-clause-lowers known = search bounds
+item-impl-Context-a-item_in-returns-then-not-is_needed-clause-lowers known = choose_search bounds
 
 pub item-impl-Context-a-item_in-returns-clause-grows :
     goal.item-impl-Context-a-item_in-returns-clause-grows-goal
-item-impl-Context-a-item_in-returns-clause-grows known = search bounds
+item-impl-Context-a-item_in-returns-clause-grows known = choose_search bounds
 
 pub item-impl-Context-a-item_in-returns-clause-lowers :
     goal.item-impl-Context-a-item_in-returns-clause-lowers-goal
-item-impl-Context-a-item_in-returns-clause-lowers known = search bounds
+item-impl-Context-a-item_in-returns-clause-lowers known = choose_search bounds
 
 is_among : (id : ℕ) (all : List ℕ) → HasAny (λ x. ids.eq x id) all → any (eqb id) all ≡ true
 is_among _ [] (_, _, never, _) = absurd grind_qf
@@ -656,7 +656,7 @@ item-impl-Context-a-own_method-returns known =
 
 pub item-impl-Context-a-thread_local-returns-in_err-erasure-clause-grows :
     goal.item-impl-Context-a-thread_local-returns-in_err-erasure-clause-grows-goal
-item-impl-Context-a-thread_local-returns-in_err-erasure-clause-grows known = search bounds
+item-impl-Context-a-thread_local-returns-in_err-erasure-clause-grows known = choose_search bounds
 
 pub item-impl-Context-a-thread_local-ty-requires :
     goal.item-impl-Context-a-thread_local-ty-requires-goal
@@ -669,7 +669,7 @@ item-impl-Context-a-thread_local-ty-requires known =
 
 pub item-impl-Context-a-thread_local-returns-clause-grows :
     goal.item-impl-Context-a-thread_local-returns-clause-grows-goal
-item-impl-Context-a-thread_local-returns-clause-grows known = search bounds
+item-impl-Context-a-thread_local-returns-clause-grows known = choose_search bounds
 
 pub item-impl-Context-a-thread_local-returns-clause-lowers :
     goal.item-impl-Context-a-thread_local-returns-clause-lowers-goal
@@ -773,7 +773,7 @@ item-written_witness-returns-then-part-index-clause-listed known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let part-test = loops.counted_inside part-loop part-same part-steps in
     let part-item = loops.counted_item part-loop part-same part-steps known.in-Some.field-0.now in
-    grind_qf
+    choose_grind_qf
 
 pub item-written_witness-loop-part-preserved : goal.item-written_witness-loop-part-preserved-goal
 item-written_witness-loop-part-preserved known =

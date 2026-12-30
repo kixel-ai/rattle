@@ -40,11 +40,11 @@ from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub frame-impl-Frame-a-add-invariant_of-self : goal.frame-impl-Frame-a-add-invariant_of-self-goal
-frame-impl-Frame-a-add-invariant_of-self known = grind (usual, appending, common_steps)
+frame-impl-Frame-a-add-invariant_of-self known = choose_grind (usual, appending, common_steps)
 
 pub frame-impl-Frame-a-add-returns-clause-homes :
     goal.frame-impl-Frame-a-add-returns-clause-homes-goal
-frame-impl-Frame-a-add-returns-clause-homes known = grind (usual, elements)
+frame-impl-Frame-a-add-returns-clause-homes known = choose_grind (usual, elements)
 
 pub frame-impl-Frame-a-add_all-loop-ty-preserved :
     goal.frame-impl-Frame-a-add_all-loop-ty-preserved-goal
@@ -187,7 +187,7 @@ frame-impl-Frame-a-new-returns-clause-homes known = λ plan is_plan is_spare mar
 
 pub frame-impl-Frame-a-spare_of-returns : goal.frame-impl-Frame-a-spare_of-returns-goal
 frame-impl-Frame-a-spare_of-returns known = elim known.match-repr.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ rw way.value-is λ plan homes.
       let frame = known.args.self.now in
       let spare = known.in_ok-get.field-0.now in
@@ -229,19 +229,19 @@ frame-impl-Frame-a-with_more-returns-clause-homes known = record {
 
 pub frame-impl-Frame-a-without_spares-invariant_of-result :
     goal.frame-impl-Frame-a-without_spares-invariant_of-result-goal
-frame-impl-Frame-a-without_spares-invariant_of-result known = grind (usual, elements)
+frame-impl-Frame-a-without_spares-invariant_of-result known = choose_grind (usual, elements)
 
 pub frame-impl-Repr-of_scalar-returns-clause-current :
     goal.frame-impl-Repr-of_scalar-returns-clause-current-goal
 frame-impl-Repr-of_scalar-returns-clause-current known = elim known.after-match-ty.branch [
-  | inl way ↦ grind_qf
-  | inr (inl way) ↦ grind_qf
-  | inr (inr (inl way)) ↦ grind_qf
-  | inr (inr (inr (inl way))) ↦ grind_qf
+  | inl way ↦ choose_grind_qf
+  | inr (inl way) ↦ choose_grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ choose_grind_qf
   | inr (inr (inr (inr (inl way)))) ↦ elim way.after-match-ty-4.branch [
-    | inl way_2 ↦ grind_qf
-    | inr (inl way_2) ↦ grind_qf
-    | inr (inr way_2) ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
+    | inr (inl way_2) ↦ choose_grind_qf
+    | inr (inr way_2) ↦ choose_grind_qf
   ]
   | inr (inr (inr (inr (inr (inl way))))) ↦ elim way.after-match-ty-3.branch [
     | inl way_2 ↦ rw way.value-is (record {
@@ -254,8 +254,8 @@ frame-impl-Repr-of_scalar-returns-clause-current known = elim known.after-match-
     })
   ]
   | inr (inr (inr (inr (inr (inr way))))) ↦ elim way.after-match-ty-2.branch [
-    | inl way_2 ↦ grind_qf
-    | inr way_2 ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
 ]
 
@@ -267,13 +267,13 @@ frame-impl-Repr-of_term-of_scalar-requires known = λ index is. grind usual
 pub frame-impl-Repr-of_term-returns-clause-current :
     goal.frame-impl-Repr-of_term-returns-clause-current-goal
 frame-impl-Repr-of_term-returns-clause-current known = elim known.after-match-kind.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr (inl way) ↦ rw way.value-is (record {
     holds =
         shape_is_current known.args.layouts.now (Ty.Term known.args.term) known.in-Some.field-0
           (sym (rw known.in-Some.is at known.shape-shape.ensures.value));
   })
-  | inr (inr way) ↦ grind_qf
+  | inr (inr way) ↦ choose_grind_qf
 ]
 
 pub frame-scalar_shape-unwrap-allowed : goal.frame-scalar_shape-unwrap-allowed-goal

@@ -36,31 +36,31 @@ thunks-short-in_order-loop-index-preserved known =
     })
 
 pub thunks-short-in_order-loop-left-init : goal.thunks-short-in_order-loop-left-init-goal
-thunks-short-in_order-loop-left-init known = grind (usual, appending, common_steps)
+thunks-short-in_order-loop-left-init known = choose_grind (usual, appending, common_steps)
 
 pub thunks-short-in_order-loop-left-preserved : goal.thunks-short-in_order-loop-left-preserved-goal
 thunks-short-in_order-loop-left-preserved known =
     let starts =
       bridge.element_starts known.args.moves.now known.left.result known.element-moves.is in
     let next : known.left.result + 1 ≡ known.loop-left.left = grind_qf in
-    grind (usual, common_steps, appending)
+    choose_grind (usual, common_steps, appending)
 
 pub thunks-short-is_safe-loop-left-init : goal.thunks-short-is_safe-loop-left-init-goal
-thunks-short-is_safe-loop-left-init known = grind (usual, appending, common_steps)
+thunks-short-is_safe-loop-left-init known = choose_grind (usual, appending, common_steps)
 
 pub thunks-short-is_safe-loop-left-preserved : goal.thunks-short-is_safe-loop-left-preserved-goal
 thunks-short-is_safe-loop-left-preserved known =
     let starts =
       bridge.element_starts known.args.moves.now known.left.result known.element-moves.is in
-    grind_qf
+    choose_grind_qf
 
 pub thunks-short-make_word-returns-clause-appends :
     goal.thunks-short-make_word-returns-clause-appends-goal
-thunks-short-make_word-returns-clause-appends known = grind (usual, appending)
+thunks-short-make_word-returns-clause-appends known = choose_grind (usual, appending)
 
 pub thunks-short-make_words-make_word-requires :
     goal.thunks-short-make_words-make_word-requires-goal
-thunks-short-make_words-make_word-requires known = grind (usual, bridge.element_starts)
+thunks-short-make_words-make_word-requires known = choose_grind (usual, bridge.element_starts)
 
 pub thunks-short-make_words-loop-index-preserved :
     goal.thunks-short-make_words-loop-index-preserved-goal
@@ -80,29 +80,29 @@ thunks-short-make_words-loop-index-preserved known =
           record {
             settles = grind_qf;
             can_write = (rw same at index-holds.can_write).1;
-            code = λ last rest. index-holds.code last (rw same (grind (usual, appending)));
+            code = λ last rest. index-holds.code last (rw same (choose_grind (usual, appending)));
           };
     })
 
 pub thunks-short-make_words-returns-clause-appends :
     goal.thunks-short-make_words-returns-clause-appends-goal
-thunks-short-make_words-returns-clause-appends known = grind (usual, appending, common_steps)
+thunks-short-make_words-returns-clause-appends known = choose_grind (usual, appending, common_steps)
 
 pub thunks-short-moves_of-loop-ty-preserved : goal.thunks-short-moves_of-loop-ty-preserved-goal
-thunks-short-moves_of-loop-ty-preserved known = grind (usual, appending, common_steps)
+thunks-short-moves_of-loop-ty-preserved known = choose_grind (usual, appending, common_steps)
 
 pub thunks-short-moves_of-returns : goal.thunks-short-moves_of-returns-goal
-thunks-short-moves_of-returns known = search (bounds, appending)
+thunks-short-moves_of-returns known = choose_search (bounds, appending)
 
 pub thunks-short-spares_all-loop-left-init : goal.thunks-short-spares_all-loop-left-init-goal
-thunks-short-spares_all-loop-left-init known = grind (usual, appending, common_steps)
+thunks-short-spares_all-loop-left-init known = choose_grind (usual, appending, common_steps)
 
 pub thunks-short-spares_all-loop-left-preserved :
     goal.thunks-short-spares_all-loop-left-preserved-goal
 thunks-short-spares_all-loop-left-preserved known =
     let starts =
       bridge.element_starts known.args.later.now known.left.result known.element-later.is in
-    grind_qf
+    choose_grind_qf
 
 pub thunks-short-write-returns-in-AsItIs-clause-has_bytes :
     goal.thunks-short-write-returns-in-AsItIs-clause-has_bytes-goal

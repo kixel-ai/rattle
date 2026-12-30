@@ -17,7 +17,7 @@ count_is_length (_ ∷ rest) = let shorter = count_is_length rest in grind
 
 mod _ (old new : Ids) (grows : Grows old new) where
   HasRest-grows : (it : Rest) → HasRest old it → HasRest new it
-  HasRest-grows it has = grind
+  HasRest-grows it has = choose_grind
 
   HasWaiting-grows : (it : Waiting) → HasWaiting old it → HasWaiting new it
   HasWaiting-grows it (takes, rest) = (grind only (grows, takes), HasRest-grows it.rest rest)

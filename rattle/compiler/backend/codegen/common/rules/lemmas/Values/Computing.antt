@@ -96,7 +96,7 @@ mod _ (declarations : Declarations) (is_x86 : declarations.target ≡ x86_64) wh
       let checks =
         (only_if_found (leb 0 pointer.address && ltb pointer.address (256 ^ 8)) _
           (encoded_as Ty.raw_pointer _ it refl refl).0).0 in
-      grind_qf only checks
+      choose_grind_qf only checks
   valid_of_image _ _ _ = tt
 
   pub pointer_has_bytes :

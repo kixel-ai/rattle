@@ -43,12 +43,12 @@ vector-making-build-returns known = (grind_qf,
 
 pub vector-making-lane_value-returns : goal.vector-making-lane_value-returns-goal
 vector-making-lane_value-returns known = elim known.match-op.branch [
-  | inl way ↦ grind (usual, appending)
-  | inr (inl way) ↦ grind (usual, appending)
-  | inr (inr (inl way)) ↦ grind (usual, appending)
-  | inr (inr (inr (inl way))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inl way)))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inl way))))) ↦ grind (usual, appending)
+  | inl way ↦ choose_grind (usual, appending)
+  | inr (inl way) ↦ choose_grind (usual, appending)
+  | inr (inr (inl way)) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inl way))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind (usual, appending)
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ (grind_qf,
       λ plan agrees.
         let entries = rw way.in_ok-entries.is at way.vector_in-entries.ensures in
@@ -58,9 +58,9 @@ vector-making-lane_value-returns known = elim known.match-op.branch [
           ▶ knowledge (entries.vector plan agrees)
               (emitted (rw way.in_ok-swizzle.is at way.swizzle.ensures.value)) in
         rw (way.in-Swizzle.is, entries.local) ((putting steps).run agrees))
-  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind (usual, appending)
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ grind (usual, appending)
+  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind (usual, appending)
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ choose_grind (usual, appending)
 ]
 
 pub vector-making-pick_all-loop-index-preserved :

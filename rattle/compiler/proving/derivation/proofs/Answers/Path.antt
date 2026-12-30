@@ -11,19 +11,19 @@ from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
 
 pub path-impl-Paths-2-add_route-invariant_of-self :
     goal.path-impl-Paths-2-add_route-invariant_of-self-goal
-path-impl-Paths-2-add_route-invariant_of-self known = grind (usual, common_steps)
+path-impl-Paths-2-add_route-invariant_of-self known = choose_grind (usual, common_steps)
 
 pub path-impl-Paths-2-new-loop-index-preserved :
     goal.path-impl-Paths-2-new-loop-index-preserved-goal
 path-impl-Paths-2-new-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })
 
 pub path-impl-Paths-2-push-invariant_of-self : goal.path-impl-Paths-2-push-invariant_of-self-goal
-path-impl-Paths-2-push-invariant_of-self known = grind (usual, common_steps)
+path-impl-Paths-2-push-invariant_of-self known = choose_grind (usual, common_steps)
 
 pub path-impl-Paths-2-set-invariant_of-self : goal.path-impl-Paths-2-set-invariant_of-self-goal
-path-impl-Paths-2-set-invariant_of-self known = search bounds
+path-impl-Paths-2-set-invariant_of-self known = choose_search bounds
 
 pub path-impl-Paths-at-returns : goal.path-impl-Paths-at-returns-goal
-path-impl-Paths-at-returns known = grind (usual, elements)
+path-impl-Paths-at-returns known = choose_grind (usual, elements)

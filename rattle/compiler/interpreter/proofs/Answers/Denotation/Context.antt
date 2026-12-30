@@ -29,7 +29,7 @@ pub denotation-context-impl-Context-concrete-returns :
     goal.denotation-context-impl-Context-concrete-returns-goal
 unfolding Holds
 denotation-context-impl-Context-concrete-returns known = λ knowledge suits.
-    grind_qf only
+    choose_grind_qf only
       (known.or_fault.ensures.value, known.resolve.ensures.known knowledge.nodes suits.0)
 
 pub denotation-context-impl-Context-extend-loop-ty-preserved :
@@ -89,7 +89,7 @@ denotation-context-impl-Context-local-returns known = elim known.match-value.bra
                 (rw known.in_ok-variable.is at known.variable.ensures.value) in
             fits_by_parts knowledge _ (rw way.in-Some.is at variable.1),
           refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub denotation-context-impl-Context-local_type-returns :
@@ -103,7 +103,7 @@ pub denotation-context-impl-Context-lookup-returns :
     goal.denotation-context-impl-Context-lookup-returns-goal
 unfolding Holds
 denotation-context-impl-Context-lookup-returns known = λ knowledge suits.
-    grind_qf only (known.or_fault.ensures.value, known.lookup.ensures.known knowledge.nodes suits.0)
+    choose_grind_qf only (known.or_fault.ensures.value, known.lookup.ensures.known knowledge.nodes suits.0)
 
 taken : {A : Type 0} (old : List A) (first : Option A) (new : List A)
     → YieldsFirst old first new
@@ -188,7 +188,7 @@ denotation-context-impl-Context-term_values-loop-index-preserved known =
 
 pub denotation-context-impl-Context-variable-returns :
     goal.denotation-context-impl-Context-variable-returns-goal
-denotation-context-impl-Context-variable-returns known = grind (usual, elements)
+denotation-context-impl-Context-variable-returns known = choose_grind (usual, elements)
 
 pub denotation-context-impl-Evaluator-construct-loop-index-preserved :
     goal.denotation-context-impl-Evaluator-construct-loop-index-preserved-goal
@@ -218,7 +218,7 @@ denotation-context-impl-Evaluator-construct-returns-then-omits_fields known =
         aggregate_fits knowledge known.args.ty known.args.variant known.new.result _ 0
           (grown _ known.requires.0)
           (rw all (
-            grind_qf only (known.field_count.ensures, known.eq.ensures.value,
+            choose_grind_qf only (known.field_count.ensures, known.eq.ensures.value,
               rw known.in_ok-require.is at known.require.ensures.value)))
           (rw none (All-nil (Fits knowledge))) (rw none (All-nil (IsSettled knowledge)))))
 
@@ -231,7 +231,7 @@ denotation-context-impl-Evaluator-construct-returns known =
     rw known.end-self (grown,
       aggregate_fits types known.args.ty known.args.variant known.args.fields 0 _
         (grown _ known.requires.0)
-        (grind_qf only (known.field_count.ensures, known.eq.ensures.value,
+        (choose_grind_qf only (known.field_count.ensures, known.eq.ensures.value,
           rw known.in_ok-require.is at known.require.ensures.value, known.len.ensures.value))
         (λ k d inside named. grown _ (known.requires.1 k d inside named))
         (known.loop-index.invariant (rw ended (All-nil (IsSettled types)))))
@@ -250,7 +250,7 @@ denotation-context-impl-Evaluator-write-returns-clause-suits known =
       (rw (bridge.element_is old known.args.target variable variable lent.1.0) at
         (known.requires.0.1 known.args.target variable lent.0)).0 in
     let new : known.borrow-deref_mut.new ≡ set old known.args.target known.in-Some.field-0.new =
-      grind usual in
+      choose_grind usual in
     rw (known.end-context, new, known.end-variable) (known.requires.0.0,
         All-set (IsVariableIn types) _ _ _
           (owned, parts_of_fit types known.args.value known.requires.1) known.requires.0.1)

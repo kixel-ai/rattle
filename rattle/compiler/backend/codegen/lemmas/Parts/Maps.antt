@@ -27,9 +27,9 @@ mod _ {A : Type 0} (Property : (id : ℕ) → A → Type 0) where
       elim (test_of (eqb id other)) [
         | inl same ↦
             let is_id : id ≡ other = grind_qf only same in
-            let is_value : value ≡ it = grind_qf only (same, updated, found) in
+            let is_value : value ≡ it = choose_grind_qf only (same, updated, found) in
             rw (← is_id, ← is_value) own
-        | inr differs ↦ earlier other it (grind_qf only (differs, updated, found))
+        | inr differs ↦ earlier other it (choose_grind_qf only (differs, updated, found))
       ]
 
 mod _ {A : Type 0} (Property : A → Type 0) (items : List A) where

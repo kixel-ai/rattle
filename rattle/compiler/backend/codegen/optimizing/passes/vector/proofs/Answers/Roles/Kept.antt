@@ -120,7 +120,7 @@ roles-kept-keep_loads-loop-row-preserved known = elim known.after-match-row.bran
         let row-starts = row-loop.starts in
         let row-stays = row-loop.stays in
         loops.ranged_at (known.loop-row.row + 1) grind_qf
-          (record { starts = omega; stays = grind_qf; holds = grind_qf })
+          (record { starts = omega; stays = grind_qf; holds = choose_grind_qf })
   ]
   | inr way ↦
       let row-loop = known.loop-row.invariant in
@@ -160,5 +160,5 @@ roles-kept-reg_stays-returns known = elim known.match-writer.branch [
             λ un.
               absurd (Unwritten-at known.args.f.now known.args.t.now known.args.r.id _ un w.0 w.2)),
           refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]

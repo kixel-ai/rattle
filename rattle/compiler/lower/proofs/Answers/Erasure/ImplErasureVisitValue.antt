@@ -41,7 +41,7 @@ erasure-impl-Erasure-visit_value-returns-clause-typed known = elim known.match-n
 pub erasure-impl-Erasure-visit_value-returns-clause-visited :
     goal.erasure-impl-Erasure-visit_value-returns-clause-visited-goal
 erasure-impl-Erasure-visit_value-returns-clause-visited known = elim known.match-nth.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦ bridge.but known.args.self.new (
       simp (way.end-self, way.value-is)
         (is_visited_or_scalar _ _ _ known.requires.ready known.args.ty known.nth.result

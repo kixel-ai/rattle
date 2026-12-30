@@ -135,7 +135,7 @@ vectors-signs-four_of-returns known = elim known.after-if-eq.branch [
                 rw (is_shl, count) at k₀ in
               whole_tops s shift.s w _ X Y refl h.2 h.3 ∙ rw (tx, ty, ← moved) refl)),
           refl))
-  | inr way ↦ elim way.not-then-eq.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inr way ↦ elim way.not-then-eq.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
 ]
 
 pub vectors-signs-tops_of-operand_unchanged_since-requires-clause-ready_operand_from :
@@ -199,7 +199,7 @@ vectors-signs-tops_of-returns known = elim known.after-if-operand_unchanged_sinc
             λ u p. ap (operand u.regs) known.in-Reg.is ∙ read.1 u p)),
           refl))
   | inr way ↦ elim way.not-then-operand_unchanged_since.branch [
-    | inl way_2 ↦ grind_qf
-    | inr way_2 ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
 ]

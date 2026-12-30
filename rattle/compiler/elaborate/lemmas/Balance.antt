@@ -22,7 +22,7 @@ pub Allows-outer : (it : Mark) (around outer : List Takes)
     → Allows it (around ++ outer) × (after it (around ++ outer) ≡ after it around ++ outer)
 Allows-outer Mark.Plain around outer fits = (fits, refl)
 Allows-outer (Mark.Opens _) around outer fits = (fits, refl)
-Allows-outer (Mark.Arm _) [] outer fits = grind
+Allows-outer (Mark.Arm _) [] outer fits = choose_grind
 Allows-outer (Mark.Arm _) (_ ∷ _) outer fits = (fits, refl)
 Allows-outer Mark.Close [] outer fits = absurd omega
 Allows-outer Mark.Close (_ ∷ _) outer fits = (omega, refl)
@@ -58,7 +58,7 @@ Leads-drop : (end : ℕ) (all : Written) (around middle left : List Takes)
     → Leads (take end all) around middle
     → Leads (drop end all) middle left
 unfolding Leads
-Leads-drop zero all around middle left leads part = grind
+Leads-drop zero all around middle left leads part = choose_grind
 Leads-drop (suc end) [] around middle left leads part = grind
 Leads-drop (suc end) (it ∷ all) around middle left leads part =
     Leads-drop end all _ middle left leads.1 part.1
@@ -98,9 +98,9 @@ Leads-at : (all : Written) (k : ℕ) (it : Entry) (around left : List Takes)
       × Allows (mark_of it.0) (passed (take k all) around)
       × (passed (take (suc k) all) around ≡ after (mark_of it.0) (passed (take k all) around))
 unfolding Leads passed
-Leads-at [] k it around left leads has = grind
+Leads-at [] k it around left leads has = choose_grind
 Leads-at (x ∷ all) zero it around left leads has =
-    let same : it ≡ x = grind only has in (omega, rw same leads.0, rw same refl)
+    let same : it ≡ x = choose_grind only has in (omega, rw same leads.0, rw same refl)
 Leads-at (x ∷ all) (suc k) it around left leads has =
     let later = Leads-at all k it _ left leads.1 has in (omega later.0, later.1, later.2)
 
@@ -123,9 +123,9 @@ between-suc : (all : Written) (start end : ℕ) (it : Entry)
     → start ≤ end
     → get_elem? all end ≡ Some it
     → between all start (suc end) ≡ between all start end ++ it ∷ []
-between-suc [] start end it before has = grind only has
-between-suc (x ∷ all) zero zero it before has = grind only has
-between-suc (x ∷ all) zero (suc end) it before has = grind only (between-suc all 0 end it omega has)
+between-suc [] start end it before has = choose_grind only has
+between-suc (x ∷ all) zero zero it before has = choose_grind only has
+between-suc (x ∷ all) zero (suc end) it before has = choose_grind only (between-suc all 0 end it omega has)
 between-suc (x ∷ all) (suc start) zero it before has = absurd omega
 between-suc (x ∷ all) (suc start) (suc end) it before has = between-suc all start end it omega has
 
@@ -133,9 +133,9 @@ between-first : (all : Written) (start end : ℕ) (it : Entry)
     → start < end
     → get_elem? all start ≡ Some it
     → between all start end ≡ it ∷ between all (suc start) end
-between-first [] start end it before has = grind only has
+between-first [] start end it before has = choose_grind only has
 between-first (x ∷ all) start zero it before has = absurd omega
-between-first (x ∷ all) zero (suc end) it before has = grind only has
+between-first (x ∷ all) zero (suc end) it before has = choose_grind only has
 between-first (x ∷ all) (suc start) (suc end) it before has =
     between-first all start end it omega has
 
@@ -183,14 +183,14 @@ pub Nests-none : (all : Written) (start : ℕ) → Nests (between all start star
 Nests-none all start = rw (between-self start all) Nests-nil
 
 pub Nests-plain : (it : Op × Extent × Name) → IsPlain it.0 → Nests [ it ] []
-Nests-plain it plain = Nests-write [] it [] [] Nests-nil (grind only plain) (rw plain refl)
+Nests-plain it plain = Nests-write [] it [] [] Nests-nil (choose_grind only plain) (rw plain refl)
 
 pub Nests-one : (all : Written) (k : ℕ) (it : Op × Extent × Name)
     → get_elem? all k ≡ Some it
     → IsPlain it.0
     → Nests (between all k (k + 1)) []
 Nests-one all k it has plain =
-    grind only (plain, Nests-further all k k it [] omega has (Nests-none all k))
+    choose_grind only (plain, Nests-further all k k it [] omega has (Nests-none all k))
 
 pub Nests-pair : (all : Written) (start end : ℕ) (first last : Op × Extent × Name)
     → start < end

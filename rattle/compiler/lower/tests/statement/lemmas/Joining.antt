@@ -194,7 +194,7 @@ mod _ (program : Program) (id : ℕ) (arguments : List Concrete) where
   pub shared_coercion_joins : (object : ℕ)
       → program.functions id ≡ some (joins object)
       → Joins program (record { id = id; generic_args = arguments })
-  shared_coercion_joins object is_there =
+  shared_coercion_joins _ is_there =
       by_body program id _ arguments _ _ is_there refl λ _ own a b _ has_own.
         let made = aggregate own 0 (to_values [ a, b ]) in
         let copies = λ (it : Value). at_once {Post = λ found. it ≡ found} it refl in
@@ -208,7 +208,7 @@ mod _ (program : Program) (id : ℕ) (arguments : List Concrete) where
   pub unique_coercion_joins : (object : ℕ)
       → program.functions id ≡ some (joins_mutably object)
       → Joins program (record { id = id; generic_args = arguments })
-  unique_coercion_joins object is_there =
+  unique_coercion_joins _ is_there =
       by_body program id _ arguments _ _ is_there refl λ _ own a b _ has_own.
         let made = aggregate own 0 (to_values [ a, b ]) in
         let copies = λ (it : Value). at_once {Post = λ found. it ≡ found} it refl in

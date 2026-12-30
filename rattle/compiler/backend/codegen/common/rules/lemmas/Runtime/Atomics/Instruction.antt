@@ -94,7 +94,7 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) (slots : Slots) (numb
   stored_outside :
       (seen : Bytes) (it : ℕ) → in_range (range address size) it ≡ false → stored seen it ≡ seen it
   stored_outside seen it outside =
-      store_bytes_outside seen size address _ it (grind_qf only outside)
+      store_bytes_outside seen size address _ it (choose_grind_qf only outside)
 
   mod _ (access : Access) (is_one : IsAtomic (setting this) now.memory now.thread access)
       (is_action : callee.action ≡ atomic operation size)

@@ -40,7 +40,7 @@ chain-sums-back_over_rows-loop-row-init known = bridge.but known.row.result (
 pub chain-sums-back_over_rows-back_over-sum-requires :
     goal.chain-sums-back_over_rows-back_over-sum-requires-goal
 chain-sums-back_over_rows-back_over-sum-requires known =
-    grind (usual, elements, known.requires.1.rows known.row-2.result)
+    choose_grind (usual, elements, known.requires.1.rows known.row-2.result)
 
 pub chain-sums-back_over_rows-loop-row-preserved :
     goal.chain-sums-back_over_rows-loop-row-preserved-goal
@@ -66,7 +66,7 @@ chain-sums-back_over_rows-loop-row-preserved known =
 
 pub chain-sums-impl-Sum-past_by_part-returns : goal.chain-sums-impl-Sum-past_by_part-returns-goal
 chain-sums-impl-Sum-past_by_part-returns known = elim known.not-then-times-ne0.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr way ↦
       let s = (rw known.if-not-has_stride_of.is at known.has_stride_of.ensures.value) refl in
       Past-part known.args.self known.args.other
@@ -112,16 +112,16 @@ chain-sums-linear-returns known = elim known.after-match-inst.branch [
         (rw (way.in-AssumeFits.is, way.of-in-AssumeFits.ensures.value, way.reg.ensures.value)
             (Written-fits way.in-AssumeFits.w way.in-AssumeFits.dst way.in-AssumeFits.src),
           refl))
-  | inr (inr (inl way)) ↦ grind_qf
-  | inr (inr (inr (inl way))) ↦ grind_qf
+  | inr (inr (inl way)) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ choose_grind_qf
   | inr (inr (inr (inr (inl way)))) ↦ elim way.match-of_words.branch [
-    | inl way_2 ↦ grind_qf
-    | inr way_2 ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
   | inr (inr (inr (inr (inr way)))) ↦ elim way.match-inst.branch [
-    | inl way_2 ↦ elim way_2.not-in-Not.branch [ inl way_3 ↦ grind_qf | inr way_3 ↦ grind_qf ]
-    | inr (inl way_2) ↦ grind_qf
-    | inr (inr way_2) ↦ grind_qf
+    | inl way_2 ↦ elim way_2.not-in-Not.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
+    | inr (inl way_2) ↦ choose_grind_qf
+    | inr (inr way_2) ↦ choose_grind_qf
   ]
 ]
 
@@ -184,9 +184,9 @@ chain-sums-of_top_bits-returns known = elim known.after-match-rhs.branch [
                 (omega small) (rw way.imm.ensures.value at way.of_product.ensures.value)),
             refl))
   | inr way ↦ elim way.not-in-Imm.branch [
-    | inl way_2 ↦ grind_qf
-    | inr (inl way_2) ↦ grind_qf
-    | inr (inr way_2) ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
+    | inr (inl way_2) ↦ choose_grind_qf
+    | inr (inr way_2) ↦ choose_grind_qf
   ]
 ]
 
@@ -237,7 +237,7 @@ chain-sums-only_stride-returns known = elim known.if-is_none-2.branch [
           (Only-first known.args.a known.args.b known.args.c
             (way.is_none-else-is_none.ensures.value way_2.if-is_none-else-is_none.is)
             (known.is_none-2.ensures.value known.if-not-is_none.is))
-    | inr way_2 ↦ grind_qf
+    | inr way_2 ↦ choose_grind_qf
   ]
 ]
 

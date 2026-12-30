@@ -394,7 +394,7 @@ mod _ {pass : Lowering} {it : Run} {graph : Graph} (fits : Fits it graph pass) w
             let (_, own) = fits.own_registers register (grind_qf only (is_in, inside, count)) in
             let free =
               small_has_registers fits local register (inside, is_small.1)
-                (grind_qf only (is_in, count)) in
+                (choose_grind_qf only (is_in, count)) in
             absurd (elim matters [
               | inl pinned ↦ cc only (pinned, free)
               | inr (other, used) ↦

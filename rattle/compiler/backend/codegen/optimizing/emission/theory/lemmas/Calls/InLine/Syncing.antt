@@ -51,7 +51,7 @@ is_allowed image operation size words =
             needs operation
               (permissions image (Processor.atomic (access_of size words operation)) address))
     at_byte atomic_load address inside =
-        rw (inside, (permission_allows false (is_code image address) true).0) grind_qf
+        rw (inside, (permission_allows false (is_code image address) true).0) choose_grind_qf
     at_byte release_store _ inside = rw inside tt
     at_byte _ _ inside = rw inside tt
 
@@ -97,7 +97,7 @@ mod _ (it : Setup) (callee : Callee) {operation : Atomic} {size : ℕ} {words : 
       → KeepsSpills (frame it) 0 seen stepping.after.mem
   spares_spills seen stepping apart address _ spill =
       ap (λ (bytes : Bytes). bytes address) stepping.accessed.bytes
-      ∙ store_bytes_outside seen size _ _ address (grind_qf only (apart address, spill))
+      ∙ store_bytes_outside seen size _ _ address (choose_grind_qf only (apart address, spill))
 
   -- `start` is the core at the call's first instruction.
   pub resumes : (start : Core)

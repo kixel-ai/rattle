@@ -18,7 +18,7 @@ from std.Path use refl, ◌≡◌
 pub chooser-places-impl-Chooser-discard_dead_locals-loop-variables-preserved :
     goal.chooser-places-impl-Chooser-discard_dead_locals-loop-variables-preserved-goal
 chooser-places-impl-Chooser-discard_dead_locals-loop-variables-preserved known =
-    grind (usual, elements)
+    choose_grind (usual, elements)
 
 pub chooser-places-impl-Chooser-find_conflict-conflicts-requires-clause-other :
     goal.chooser-places-impl-Chooser-find_conflict-conflicts-requires-clause-other-goal
@@ -57,7 +57,7 @@ chooser-places-impl-Chooser-find_conflict-returns-else-eq known =
     let other-test = loops.counted_inside other-loop other-same other-steps in
     let other-item =
       loops.counted_item other-loop other-same other-steps known.in-Some.field-0.now in
-    grind usual
+    choose_grind usual
 
 pub chooser-places-impl-Chooser-find_conflict-loop-other-preserved :
     goal.chooser-places-impl-Chooser-find_conflict-loop-other-preserved-goal
@@ -71,12 +71,12 @@ chooser-places-impl-Chooser-find_conflict-loop-other-preserved known =
 pub chooser-places-impl-Chooser-restore-loop-next-preserved :
     goal.chooser-places-impl-Chooser-restore-loop-next-preserved-goal
 chooser-places-impl-Chooser-restore-loop-next-preserved known = elim known.if-is_some.branch [
-  | inl way ↦ grind usual
+  | inl way ↦ choose_grind usual
   | inr way ↦
       let (next, outer) =
         all_popped (HasPath way.borrow-emit.new.out.paths) _ _ _ way.pop-next.ensures.value grind in
       bridge.but (way.self-is 0)
-        (simp (way.self-is, way.outer-is, way.next-is) ((grind, next, outer), refl))
+        (simp (way.self-is, way.outer-is, way.next-is) ((choose_grind, next, outer), refl))
 ]
 
 pub chooser-places-impl-Chooser-restore_all_in-at-requires :
@@ -97,7 +97,7 @@ chooser-places-impl-Chooser-show_exists-emit-requires known =
     let has =
       rw known.in-Some-pop.is at
         (all_popped (CanShow known.args.self.old.out.paths) _ _ _ known.pop.ensures.value
-          let said = known.loop-self.invariant.1 in grind_qf).0 in
+          let said = known.loop-self.invariant.1 in choose_grind_qf).0 in
     grind
 
 pub chooser-places-impl-Chooser-show_exists-loop-conditional-preserved :
@@ -109,10 +109,10 @@ chooser-places-impl-Chooser-show_exists-loop-conditional-preserved known =
             all_popped (CanShow known.args.self.old.out.paths) _ _ _ known.pop.ensures.value
               known.loop-conditional.invariant.1 in
           let has = rw known.in-Some-pop.is at popped.0 in
-          rw way.self-is ((grind_qf, grind usual), popped.1)
+          rw way.self-is ((grind_qf, choose_grind usual), popped.1)
       | inr way ↦ bridge.but (way.self-is 0) (
-          simp way.self-is ((grind,
+          simp way.self-is ((choose_grind,
               (all_popped (CanShow known.args.self.old.out.paths) _ _ _ known.pop.ensures.value
-                let said = known.loop-self.invariant.1 in grind_qf).1),
+                let said = known.loop-self.invariant.1 in choose_grind_qf).1),
             refl))
     ]

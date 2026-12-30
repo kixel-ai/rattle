@@ -63,23 +63,23 @@ flags-set_by-returns known = elim known.after-match-op.branch [
                     (Follows-Cmp unknown way.in-Alu.w way.in-Alu.dst y),
                   inl refl)),
             refl))
-  | inr (inl way) ↦ grind_qf
+  | inr (inl way) ↦ choose_grind_qf
   | inr (inr (inl way)) ↦ elim way.after-match-op-in-Alu.branch [
-    | inl way_2 ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
     | inr way_2 ↦ elim way_2.not-in-Alu-in-Alu.branch [
-      | inl way_3 ↦ grind_qf
-      | inr way_3 ↦ grind_qf
+      | inl way_3 ↦ choose_grind_qf
+      | inr way_3 ↦ choose_grind_qf
     ]
   ]
   | inr (inr (inr (inl way))) ↦ elim way.not-in-Alu.branch [
-    | inl way_2 ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
     | inr way_2 ↦ bridge.but (way.value-is 0) (
         simp way.value-is
           (carried way.result.result way.in-Alu.is (
               rw way.result.ensures.value
                 (Alu-says way.in-Alu.op
                     (Writes-key {1} way.in-Alu.op (
-                      grind_qf only (way.in_default.is, way_2.in_default-op-4.is, way.in-Alu.is,
+                      choose_grind_qf only (way.in_default.is, way_2.in_default-op-4.is, way.in-Alu.is,
                         way.not-in-Alu-in-Alu.branch)))
                     way.in-Alu.w way.in-Alu.dst way.in-Alu.src way.is_logic.result
                     way.is_logic.ensures.value,
@@ -97,14 +97,14 @@ flags-set_by-returns known = elim known.after-match-op.branch [
                 (Cmp-imm _ _ _ way.imm_width.ensures.value)),
             refl))
   | inr (inr (inr (inr (inr (inl way))))) ↦ elim way.after-match-op-else-op-2.branch [
-    | inl way_2 ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
     | inr way_2 ↦ elim way_2.not-in-AluImm-else-op.branch [
-      | inl way_3 ↦ grind_qf
-      | inr way_3 ↦ grind_qf
+      | inl way_3 ↦ choose_grind_qf
+      | inr way_3 ↦ choose_grind_qf
     ]
   ]
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ elim way.not-in-AluImm.branch [
-    | inl way_2 ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
     | inr way_2 ↦
         let e = way.in-Reg-dst.is in
         bridge.but (way.value-is 0) (
@@ -115,7 +115,7 @@ flags-set_by-returns known = elim known.after-match-op.branch [
                 (rw way.result-in-Reg.ensures.value
                   (imm_says way.in-AluImm.op
                       (Writes-key {1} way.in-AluImm.op (
-                        grind_qf only (way.in_default-op-5.is, way_2.in_default-op-9.is,
+                        choose_grind_qf only (way.in_default-op-5.is, way_2.in_default-op-9.is,
                           way.in-AluImm.is, way.not-in-AluImm-else-op.branch)))
                       way.imm_width-in-Reg.result way.in-AluImm.imm way.in-Reg-dst.reg
                       way.imm_width-in-Reg.ensures.value way.is_logic-in-Reg.result
@@ -141,11 +141,11 @@ flags-set_by-returns known = elim known.after-match-op.branch [
                   inl tt)),
             refl))
   | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ elim way.match-op.branch [
-    | inl way_2 ↦ elim way_2.not-in-AluImm.branch [ inl way_3 ↦ grind_qf | inr way_3 ↦ grind_qf ]
+    | inl way_2 ↦ elim way_2.not-in-AluImm.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
     | inr (inl way_2) ↦ elim way_2.not-in-Reg-in-Shift.branch [
-      | inl way_3 ↦ grind_qf
-      | inr (inl way_3) ↦ grind_qf
-      | inr (inr way_3) ↦ grind_qf
+      | inl way_3 ↦ choose_grind_qf
+      | inr (inl way_3) ↦ choose_grind_qf
+      | inr (inr way_3) ↦ choose_grind_qf
     ]
     | inr (inr way_2) ↦
         let is =
@@ -163,18 +163,18 @@ flags-set_by-returns known = elim known.after-match-op.branch [
               refl))
   ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ elim way.match-op.branch [
-    | inl way_2 ↦ elim way_2.not-in-AluImm.branch [ inl way_3 ↦ grind_qf | inr way_3 ↦ grind_qf ]
+    | inl way_2 ↦ elim way_2.not-in-AluImm.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
     | inr (inl way_2) ↦ elim way_2.not-in-Reg-in-Shift.branch [
-      | inl way_3 ↦ grind_qf
-      | inr (inl way_3) ↦ grind_qf
-      | inr (inr way_3) ↦ grind_qf
+      | inl way_3 ↦ choose_grind_qf
+      | inr (inl way_3) ↦ choose_grind_qf
+      | inr (inr way_3) ↦ choose_grind_qf
     ]
-    | inr (inr way_2) ↦ grind_qf
+    | inr (inr way_2) ↦ choose_grind_qf
   ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))) ↦ elim way.match-op-2.branch [
-    | inl way_2 ↦ elim way_2.not-in-Neg.branch [ inl way_3 ↦ grind_qf | inr way_3 ↦ grind_qf ]
-    | inr (inl way_2) ↦ grind_qf
-    | inr (inr way_2) ↦ grind_qf
+    | inl way_2 ↦ elim way_2.not-in-Neg.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
+    | inr (inl way_2) ↦ choose_grind_qf
+    | inr (inr way_2) ↦ choose_grind_qf
   ]
 ]
 

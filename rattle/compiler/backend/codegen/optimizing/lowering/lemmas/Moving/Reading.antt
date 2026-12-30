@@ -187,7 +187,7 @@ mod _ (pieces : List Piece) (regs : Regs) (start size done : ℕ) (next : Piece)
                     ap Words.or_zero (byte_of_more pieces done next regs (start + i) found)
                     ∙ rw (missing, covered) refl))
               λ outside.
-                joined.keeps i (grind_qf only (overlap, overlaps, outside, inside))
+                joined.keeps i (choose_grind_qf only (overlap, overlaps, outside, inside))
                 ∙ has.each i inside
                 ∙ sym (uncovered i outside);
       }
@@ -333,7 +333,7 @@ mod _ (world : World) (regs : Regs) (own : Row) (parts : List Part) where
         record {
           is_clean = rw is_result both.is_clean;
           is_empty = λ i outside. rw is_result (
-              both.keeps i (grind_qf only (overlap, overlaps, outside done next omega found))
+              both.keeps i (choose_grind_qf only (overlap, overlaps, outside done next omega found))
               ∙ gathered.is_empty i λ k part earlier. outside k part omega);
           each = λ k part at i n inside is_part here. (λ never. cc only never,
               by_test (ltb k done)
@@ -341,7 +341,7 @@ mod _ (world : World) (regs : Regs) (own : Row) (parts : List Part) where
                   let before : k < done = grind_qf only earlier in
                   let apart = separate k done part next is_part found before in
                   rw is_result (
-                    both.keeps i (grind_qf only (overlap, overlaps, apart, here))
+                    both.keeps i (choose_grind_qf only (overlap, overlaps, apart, here))
                     ∙ (gathered.each k part at i n before is_part here).1 is_byte))
                 λ later is_byte.
                   let same = is_next k part later inside is_part in

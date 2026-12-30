@@ -66,7 +66,7 @@ mod _ (s : Sweep) where
   pub covers_also : (here : ℕ) (old new : Ready)
       → Covers old new
       → Covers (also here old) (also (number s here) new)
-  covers_also here old new covers value stays inside is =
+  covers_also here _ _ covers value stays inside is =
       by_cases (eqb value here)
         (λ p. let same : value ≡ here = grind_qf only p in grind_qf only (ap (number s) same))
         λ p. grind_qf only (covers value stays inside (grind_qf only (p, is)))

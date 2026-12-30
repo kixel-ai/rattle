@@ -18,37 +18,37 @@ from native.Numerals use add-one
 from std.Path use refl, sym, ◌≡◌
 
 pub rewrite-abort_below_limit-returns : goal.rewrite-abort_below_limit-returns-goal
-rewrite-abort_below_limit-returns known = grind (usual, common_steps)
+rewrite-abort_below_limit-returns known = choose_grind (usual, common_steps)
 
 pub rewrite-call_from-returns : goal.rewrite-call_from-returns-goal
-rewrite-call_from-returns known = grind (usual, common_steps)
+rewrite-call_from-returns known = choose_grind (usual, common_steps)
 
 pub rewrite-check_stack-returns : goal.rewrite-check_stack-returns-goal
-rewrite-check_stack-returns known = grind (usual, common_steps)
+rewrite-check_stack-returns known = choose_grind (usual, common_steps)
 
 pub rewrite-pop-returns-else-op : goal.rewrite-pop-returns-else-op-goal
-rewrite-pop-returns-else-op known = search bounds
+rewrite-pop-returns-else-op known = choose_search bounds
 
 pub rewrite-pop-returns : goal.rewrite-pop-returns-goal
-rewrite-pop-returns known = grind (usual, common_steps)
+rewrite-pop-returns known = choose_grind (usual, common_steps)
 
 pub rewrite-push-returns-else-op : goal.rewrite-push-returns-else-op-goal
-rewrite-push-returns-else-op known = search bounds
+rewrite-push-returns-else-op known = choose_search bounds
 
 pub rewrite-push-returns : goal.rewrite-push-returns-goal
-rewrite-push-returns known = grind (usual, common_steps)
+rewrite-push-returns known = choose_grind (usual, common_steps)
 
 pub rewrite-rewrite-returns : goal.rewrite-rewrite-returns-goal
-rewrite-rewrite-returns known = search bounds
+rewrite-rewrite-returns known = choose_search bounds
 
 pub rewrite-spell-returns : goal.rewrite-spell-returns-goal
-rewrite-spell-returns known = grind (usual, common_steps)
+rewrite-spell-returns known = choose_grind (usual, common_steps)
 
 pub rewrite-spell_all-loop-index-init : goal.rewrite-spell_all-loop-index-init-goal
 rewrite-spell_all-loop-index-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = search bounds;
+  holds = choose_search bounds;
 }
 
 pub rewrite-spell_all-spell-requires-clause-can_spell :
@@ -61,7 +61,7 @@ rewrite-spell_all-spell-requires-clause-can_spell known =
             x64-types.Mov machine-types.S32 (record { n = 0 }) (x64-types.Reg (record { n = 0 })))))
         known.element-items.is) in
     bridge.but known.len.result
-      (simp (known.len.ensures.value, same_1) (grind (usual, every), refl))
+      (simp (known.len.ensures.value, same_1) (choose_grind (usual, every), refl))
 
 pub rewrite-spell_all-loop-index-preserved : goal.rewrite-spell_all-loop-index-preserved-goal
 rewrite-spell_all-loop-index-preserved known =
@@ -105,13 +105,13 @@ rewrite-spell_all-loop-index-preserved known =
     })
 
 pub rewrite-spell_all-returns : goal.rewrite-spell_all-returns-goal
-rewrite-spell_all-returns known = grind (usual, common_steps)
+rewrite-spell_all-returns known = choose_grind (usual, common_steps)
 
 pub rewrite-switch-returns : goal.rewrite-switch-returns-goal
-rewrite-switch-returns known = grind (usual, common_steps)
+rewrite-switch-returns known = choose_grind (usual, common_steps)
 
 pub rewrite-transfer-returns : goal.rewrite-transfer-returns-goal
-rewrite-transfer-returns known = grind (usual, common_steps)
+rewrite-transfer-returns known = choose_grind (usual, common_steps)
 
 pub rewrite-write_plainly-returns : goal.rewrite-write_plainly-returns-goal
-rewrite-write_plainly-returns known = grind (usual, common_steps)
+rewrite-write_plainly-returns known = choose_grind (usual, common_steps)

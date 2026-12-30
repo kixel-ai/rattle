@@ -190,37 +190,37 @@ abbrev NeedsWord : {A : Type 0} → (Value → Option A) → Type 0
 NeedsWord next = (value : Value) → has_word value ≡ false → next value ≡ none
 
 unary_needs : (operator : Mir.UnaryOp) → NeedsWord (unary_value operator)
-unary_needs operator value has_none = grind_qf
+unary_needs operator value has_none = choose_grind_qf
 
 left_needs : (operator : Mir.BinaryOp) (b : Value) → NeedsWord λ a. binary_value operator a b
-left_needs operator b value has_none = grind_qf
+left_needs operator b value has_none = choose_grind_qf
 
 right_needs : (operator : Mir.BinaryOp) (a : Value) → NeedsWord (binary_value operator a)
-right_needs operator a value has_none = grind_qf
+right_needs operator a value has_none = choose_grind_qf
 
 factor_needs : (mode : Mir.Mode) (a c : Value) → NeedsWord λ b. mul_add_value mode a b c
-factor_needs mode a c value has_none = grind_qf
+factor_needs mode a c value has_none = choose_grind_qf
 
 multiplier_needs : (mode : Mir.Mode) (b c : Value) → NeedsWord λ a. mul_add_value mode a b c
-multiplier_needs mode b c value has_none = grind_qf
+multiplier_needs mode b c value has_none = choose_grind_qf
 
 addend_needs : (mode : Mir.Mode) (a b : Value) → NeedsWord (mul_add_value mode a b)
-addend_needs mode a b value has_none = grind_qf
+addend_needs mode a b value has_none = choose_grind_qf
 
 cast_needs : (to : Mir.Ty) → NeedsWord (cast_value to)
-cast_needs to value has_none = grind_qf
+cast_needs to value has_none = choose_grind_qf
 
 truncated_needs : (to : Mir.Ty) → NeedsWord (truncated_value to)
-truncated_needs to value has_none = grind_qf
+truncated_needs to value has_none = choose_grind_qf
 
 saturated_needs : (to : Mir.Ty) → NeedsWord (saturated_value to)
-saturated_needs to value has_none = grind_qf
+saturated_needs to value has_none = choose_grind_qf
 
 rounded_needs : (mode : Mir.Mode) (to : Mir.Ty) → NeedsWord (rounded_value mode to)
-rounded_needs mode to value has_none = grind_qf
+rounded_needs mode to value has_none = choose_grind_qf
 
 choice_needs : NeedsWord with_bits
-choice_needs value has_none = grind_qf
+choice_needs value has_none = choose_grind_qf
 
 then_needs : {A B : Type 0} (first : Value → Option A) (next : A → Option B)
     → NeedsWord first

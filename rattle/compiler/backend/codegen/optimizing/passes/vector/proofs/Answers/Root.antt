@@ -47,9 +47,9 @@ impl-Tables-is_inner-returns known = elim known.after-if-is_local.branch [
                 known.args.r known.requires.2
                 (λ l seen. elim (known).match-readers.branch [
                   | inl v11 ↦
-                      absurd (subst (λ x. Allows x l) v11.in-None.is let said = seen in grind_qf)
+                      absurd (subst (λ x. Allows x l) v11.in-None.is let said = seen in choose_grind_qf)
                   | inr (inl v11) ↦
-                      sym (subst (λ x. Allows x l) v11.in-One.is let said = seen in grind_qf)
+                      sym (subst (λ x. Allows x l) v11.in-One.is let said = seen in choose_grind_qf)
                       ∙ grind_qf
                   | inr (inr v11) ↦ absurd (true-false _ local v11.is_local-is)
                 ])
@@ -57,10 +57,10 @@ impl-Tables-is_inner-returns known = elim known.after-if-is_local.branch [
                 (way.is_carried.ensures.value.1 way.if-not-is_carried.is),
             refl))
   | inr way ↦ elim way.not-then-is_local.branch [
-    | inl way_2 ↦ grind_qf
-    | inr (inl way_2) ↦ grind_qf
-    | inr (inr (inl way_2)) ↦ grind_qf
-    | inr (inr (inr way_2)) ↦ grind_qf
+    | inl way_2 ↦ choose_grind_qf
+    | inr (inl way_2) ↦ choose_grind_qf
+    | inr (inr (inl way_2)) ↦ choose_grind_qf
+    | inr (inr (inr way_2)) ↦ choose_grind_qf
   ]
 ]
 
@@ -82,7 +82,7 @@ impl-Tables-note_listed-in_bounds-self-readers known =
 pub impl-Tables-note_listed-loop-k-preserved : goal.impl-Tables-note_listed-loop-k-preserved-goal
 impl-Tables-note_listed-loop-k-preserved known =
     loops.ranged_at (known.loop-k.k + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
+      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
 
 pub impl-Tables-note_listed-returns : goal.impl-Tables-note_listed-returns-goal
 impl-Tables-note_listed-returns known =

@@ -55,7 +55,7 @@ mentions-push_operands-push_operand-requires known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let operand-item =
       loops.counted_item operand-loop operand-same operand-steps known.in-Some.field-0.now in
-    grind usual
+    choose_grind usual
 
 pub mentions-push_operands-loop-operand-preserved :
     goal.mentions-push_operands-loop-operand-preserved-goal
@@ -72,6 +72,6 @@ mentions-push_value-push_place-requires known = grind (
 
 pub mentions-push_value-push_operand-in-Some-requires :
     goal.mentions-push_value-push_operand-in-Some-requires-goal
-mentions-push_value-push_operand-in-Some-requires known = grind (
+mentions-push_value-push_operand-in-Some-requires known = choose_grind (
     rw known.in-Some-2.is at
       (known.first_operand.ensures.value (read known.args.function) known.requires))

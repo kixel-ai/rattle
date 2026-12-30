@@ -25,7 +25,7 @@ from std.Path use refl
 
 pub operand-apply-returns : goal.operand-apply-returns-goal
 operand-apply-returns known = elim known.match-immediate.branch [
-  | inl way ↦ grind usual
+  | inl way ↦ choose_grind usual
   | inr way ↦
       let i = known.immediate.ensures.value in
       let g = way.in_gpr-src.ensures.value in
@@ -121,7 +121,7 @@ operand-xm_operand-returns known = elim known.match-from_memory.branch [
                 Spelled-back known.args.cx.old known.borrow-from_memory.new known.args.cx.new
                   way.in-Some.field-0 0 way.mem.result [] fm.0.1 a.1 (mo.1 f))),
           refl))
-  | inr way ↦ grind_qf
+  | inr way ↦ choose_grind_qf
 ]
 
 pub operand-rm_among-returns : goal.operand-rm_among-returns-goal
@@ -138,5 +138,5 @@ operand-rm_among-returns known = elim known.match-from_memory_among.branch [
             inr (way.in-Some.field-0, m.0, m.1, refl, rw way.in-Some.is at fm.1,
               Spelled-back known.args.cx.old known.borrow-from_memory_among.new known.args.cx.new
                 way.in-Some.field-0 0 m.0 [] fm.0.1 a.1 m.2)))
-  | inr way ↦ grind usual
+  | inr way ↦ choose_grind usual
 ]

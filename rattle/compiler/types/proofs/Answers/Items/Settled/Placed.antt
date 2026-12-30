@@ -82,7 +82,7 @@ items-settled-placed-impl-Placed-a-first-returns known =
 pub items-settled-placed-impl-Placed-a-add_other-returns-then-is_in :
     goal.items-settled-placed-impl-Placed-a-add_other-returns-then-is_in-goal
 items-settled-placed-impl-Placed-a-add_other-returns-then-is_in known =
-    rw known.end-self (next_in_pair _ _ _ _ _ known.requires.placed (grind usual))
+    rw known.end-self (next_in_pair _ _ _ _ _ known.requires.placed (choose_grind usual))
 
 on_both : {A B C : Type 0} (it : Option Unit) → OnSome it A → OnSome it B → (A → B → C) → OnSome it C
 on_both None _ _ _ = tt
@@ -93,7 +93,7 @@ pub items-settled-placed-impl-Placed-a-add_other-returns :
 items-settled-placed-impl-Placed-a-add_other-returns known =
     let library = known.element-libraries.value in
     let number : known.in_ok-ok.field-0 ≡ known.args.number = grind usual in
-    let same : known.deref-libraries.result.now ≡ library.now = grind usual in
+    let same : known.deref-libraries.result.now ≡ library.now = choose_grind usual in
     let keeps = rw (number, same) at known.add.ensures.keeps in
     let covers = rw (number, same) at (known.add.ensures.covers known.requires.placed.is_even) in
     on_both known.add.result keeps covers λ adds all.
@@ -105,7 +105,7 @@ pub items-settled-placed-impl-Placed-a-after-returns-then-stays_in_files :
 items-settled-placed-impl-Placed-a-after-returns-then-stays_in_files known =
     pair_placed _ _ _ known.in_ok-get.field-0.now known.in_ok-get-2.field-0.now _ _
       known.in_files.result
-      (grind (usual, elements)) (grind (usual, elements)) (inl (grind usual)) (inl (grind usual))
+      (choose_grind (usual, elements)) (choose_grind (usual, elements)) (inl (choose_grind usual)) (inl (choose_grind usual))
       known.in_files.ensures.value
 
 pub items-settled-placed-impl-Placed-a-after-returns :
@@ -113,7 +113,7 @@ pub items-settled-placed-impl-Placed-a-after-returns :
 items-settled-placed-impl-Placed-a-after-returns known =
     pair_placed _ _ _ known.in_ok-get.field-0.now known.in_ok-get-2.field-0.now _ _
       known.in_index.result
-      (grind (usual, elements)) (grind (usual, elements)) (grind usual) (grind usual)
+      (choose_grind (usual, elements)) (choose_grind (usual, elements)) (choose_grind usual) (choose_grind usual)
       known.in_index.ensures.value
 
 pub items-settled-placed-impl-Placed-a-in_files-returns :
@@ -139,7 +139,7 @@ items-settled-placed-impl-Placed-a-add-loop-position-preserved known =
     let old = known.loop-position.self in
     let new = known.borrow-add_one.new in
     let library = known.args.library.now in
-    let adds : Adds old new known.args.number library = grind usual in
+    let adds : Adds old new known.args.number library = choose_grind usual in
     rw next (adds_more _ _ _ _ _ was.0 adds, λ even position inside.
       let which : (position < at) ⊎ (position ≡ at) = omega only inside in
       elim which [
@@ -148,7 +148,7 @@ items-settled-placed-impl-Placed-a-add-loop-position-preserved known =
             let covered = known.add_one.ensures.covers (was.0.is_even even) in
             let id : get_or known.ids-ids.result.now at 0 ≡ known.element-ids.value =
               grind (usual, elements) in
-            rw (last, id) (grind usual)
+            rw (last, id) (choose_grind usual)
       ])
 
 pub items-settled-placed-is_among-returns-then-parts-number :
@@ -165,7 +165,7 @@ items-settled-placed-impl-Placed-a-add_id-returns-clause-adds known =
     let same : known.args.self.new ≡ with_id old known.borrow-add.new known.args.number
           known.args.position known.args.id known.args._library.now (grind usual) (grind usual)
           (grind usual) =
-      grind usual in
+      choose_grind usual in
     λ _. rw same (adds_id _ _ _ _ _ _ (grind usual) (grind usual) (grind usual) known.requires.is_id)
 
 pub items-settled-placed-impl-Placed-a-add_id-returns-clause-places :
@@ -177,7 +177,7 @@ items-settled-placed-impl-Placed-a-add_id-returns-clause-places known =
     let same : known.args.self.new ≡ with_id old known.borrow-add.new known.args.number
           known.args.position known.args.id known.args._library.now (grind usual) (grind usual)
           (grind usual) =
-      grind usual in
+      choose_grind usual in
     λ _ even. rw same (has_own_place old known.borrow-add.new known.args.number
       known.args.position known.args.id known.args._library.now (grind usual) (grind usual)
       (grind usual) even known.requires.outside)

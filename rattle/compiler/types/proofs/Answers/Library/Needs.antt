@@ -85,7 +85,7 @@ library-needs-impl-Lists-add-returns known = rw known.end-self (record {
 pub library-needs-impl-Lists-of-loop-item-preserved :
     goal.library-needs-impl-Lists-of-loop-item-preserved-goal
 library-needs-impl-Lists-of-loop-item-preserved known =
-    let item-same : known.into_iter.result ≡ known.args.items.now = grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.items.now = choose_grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-holds = item-loop.holds in
     let item-steps : known.loop-item.item-iterator ≡ known.in-Some.field-0.now
@@ -97,22 +97,22 @@ library-needs-impl-Lists-of-loop-item-preserved known =
       let items = known.args.items.now in
       let last = known.add.ensures.value.holds all met in
       AllWithin_next (KnowsItem all) items 0 _ (item-holds all last.0)
-        (HoldsAt_of_read (KnowsItem all) items _ known.in-Some.field-0.now grind_qf grind_qf last.1)
+        (HoldsAt_of_read (KnowsItem all) items _ known.in-Some.field-0.now grind_qf choose_grind_qf last.1)
 
 pub library-needs-impl-Lists-of-returns : goal.library-needs-impl-Lists-of-returns-goal
 library-needs-impl-Lists-of-returns known =
-    let item-same : known.into_iter.result ≡ known.args.items.now = grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.items.now = choose_grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-steps : known.loop-item.item-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let item-test = loops.counted_ended item-loop item-same item-steps in grind_qf
+    let item-test = loops.counted_ended item-loop item-same item-steps in choose_grind_qf
 
 pub library-needs-impl-Needs-are_met-returns : goal.library-needs-impl-Needs-are_met-returns-goal
 library-needs-impl-Needs-are_met-returns known = elim known.after-if-ptr_eq.branch [
   | inl way ↦ λ _. rw (← known.ptr_eq.ensures.value way.if-ptr_eq.is) (
       known.ranges.self-invariant.suffice.holds known.args.items.now
         (way.are_met.ensures.value way.if-are_met.is))
-  | inr way ↦ elim way.not-then-ptr_eq.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+  | inr way ↦ elim way.not-then-ptr_eq.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
 ]
 
 pub library-needs-is_listed-returns : goal.library-needs-is_listed-returns-goal

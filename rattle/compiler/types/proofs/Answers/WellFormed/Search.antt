@@ -39,7 +39,7 @@ from std.Path use ap, refl, sym, ◌≡◌
 
 pub well_formed-search-impl-Search-a-find_and_mark-returns-in-Some-clause-adds :
     goal.well_formed-search-impl-Search-a-find_and_mark-returns-in-Some-clause-adds-goal
-well_formed-search-impl-Search-a-find_and_mark-returns-in-Some-clause-adds known = search bounds
+well_formed-search-impl-Search-a-find_and_mark-returns-in-Some-clause-adds known = choose_search bounds
 
 pub well_formed-search-impl-Search-a-find_and_mark-returns-in-Some-clause-found :
     goal.well_formed-search-impl-Search-a-find_and_mark-returns-in-Some-clause-found-goal
@@ -54,7 +54,7 @@ well_formed-search-impl-Search-a-find_and_mark-returns-in-Some-clause-found know
 pub well_formed-search-impl-Search-a-find_and_mark-returns-else-find_listed-clause-adds :
     goal.well_formed-search-impl-Search-a-find_and_mark-returns-else-find_listed-clause-adds-goal
 well_formed-search-impl-Search-a-find_and_mark-returns-else-find_listed-clause-adds known =
-    search bounds
+    choose_search bounds
 
 pub well_formed-search-impl-Search-a-find_and_mark-returns-else-find_listed-clause-found :
     goal.well_formed-search-impl-Search-a-find_and_mark-returns-else-find_listed-clause-found-goal
@@ -89,7 +89,7 @@ pub well_formed-search-impl-Search-a-find_and_mark-returns-clause-found :
     goal.well_formed-search-impl-Search-a-find_and_mark-returns-clause-found-goal
 unfolding world_of
 well_formed-search-impl-Search-a-find_and_mark-returns-clause-found known =
-    grind (is_marked-at known.args.items.now known.args.self.new.marks known.args.id)
+    choose_grind (is_marked-at known.args.items.now known.args.self.new.marks known.args.id)
 
 pub well_formed-search-impl-Search-a-find_and_mark-returns-clause-complete :
     goal.well_formed-search-impl-Search-a-find_and_mark-returns-clause-complete-goal
@@ -123,7 +123,7 @@ well_formed-search-impl-Search-a-find_and_mark-returns-clause-complete known =
 
 pub well_formed-search-impl-Search-a-mark-returns-clause-adds :
     goal.well_formed-search-impl-Search-a-mark-returns-clause-adds-goal
-well_formed-search-impl-Search-a-mark-returns-clause-adds known = search bounds
+well_formed-search-impl-Search-a-mark-returns-clause-adds known = choose_search bounds
 
 pub well_formed-search-impl-Search-a-mark-returns-clause-marked :
     goal.well_formed-search-impl-Search-a-mark-returns-clause-marked-goal
@@ -158,15 +158,15 @@ well_formed-search-impl-Search-a-mark-returns-clause-complete known =
 
 pub well_formed-search-impl-Search-a-mark_any-returns-clause-adds :
     goal.well_formed-search-impl-Search-a-mark_any-returns-clause-adds-goal
-well_formed-search-impl-Search-a-mark_any-returns-clause-adds known = search bounds
+well_formed-search-impl-Search-a-mark_any-returns-clause-adds known = choose_search bounds
 
 pub well_formed-search-impl-Search-a-mark_at-returns-then-deref-clause-adds :
     goal.well_formed-search-impl-Search-a-mark_at-returns-then-deref-clause-adds-goal
-well_formed-search-impl-Search-a-mark_at-returns-then-deref-clause-adds known = search bounds
+well_formed-search-impl-Search-a-mark_at-returns-then-deref-clause-adds known = choose_search bounds
 
 pub well_formed-search-impl-Search-a-mark_at-returns-then-deref-2-clause-adds :
     goal.well_formed-search-impl-Search-a-mark_at-returns-then-deref-2-clause-adds-goal
-well_formed-search-impl-Search-a-mark_at-returns-then-deref-2-clause-adds known = search bounds
+well_formed-search-impl-Search-a-mark_at-returns-then-deref-2-clause-adds known = choose_search bounds
 
 pub well_formed-search-impl-Search-a-mark_at-returns-then-deref-2-clause-complete :
     goal.well_formed-search-impl-Search-a-mark_at-returns-then-deref-2-clause-complete-goal
@@ -193,7 +193,7 @@ well_formed-search-impl-Search-a-mark_at-returns-then-deref-2-clause-complete kn
 
 pub well_formed-search-impl-Search-a-mark_at-returns-clause-adds :
     goal.well_formed-search-impl-Search-a-mark_at-returns-clause-adds-goal
-well_formed-search-impl-Search-a-mark_at-returns-clause-adds known = grind (usual, elements)
+well_formed-search-impl-Search-a-mark_at-returns-clause-adds known = choose_grind (usual, elements)
 
 pub well_formed-search-impl-Search-a-mark_at-returns-clause-marked :
     goal.well_formed-search-impl-Search-a-mark_at-returns-clause-marked-goal
@@ -201,7 +201,7 @@ well_formed-search-impl-Search-a-mark_at-returns-clause-marked known = grind (us
 
 pub well_formed-search-impl-Search-a-mark_at-returns-clause-complete :
     goal.well_formed-search-impl-Search-a-mark_at-returns-clause-complete-goal
-well_formed-search-impl-Search-a-mark_at-returns-clause-complete known = grind (usual, common_steps)
+well_formed-search-impl-Search-a-mark_at-returns-clause-complete known = choose_grind (usual, common_steps)
 
 pub well_formed-search-impl-Search-a-mark_entry-returns-clause-adds :
     goal.well_formed-search-impl-Search-a-mark_entry-returns-clause-adds-goal
@@ -220,7 +220,7 @@ well_formed-search-impl-Search-a-mark_families-loop-part-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = search bounds;
+  holds = choose_search bounds;
 }
 
 pub well_formed-search-impl-Search-a-mark_families-returns-then-not-mark_any-clause-adds :
@@ -244,7 +244,7 @@ well_formed-search-impl-Search-a-mark_families-returns-then-not-mark_any-clause-
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let part-item = loops.counted_item part-loop part-same part-steps known.in-Some.field-0.now in
-    grind usual
+    choose_grind usual
 
 pub well_formed-search-impl-Search-a-mark_families-loop-part-preserved :
     goal.well_formed-search-impl-Search-a-mark_families-loop-part-preserved-goal
@@ -281,7 +281,7 @@ well_formed-search-impl-Search-a-mark_hidden-loop-part-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = search bounds;
+  holds = choose_search bounds;
 }
 
 pub well_formed-search-impl-Search-a-mark_hidden-returns-then-not-mark_any-clause-adds :
@@ -372,7 +372,7 @@ pub well_formed-search-impl-Search-a-mark_scope-loop-index-init :
 well_formed-search-impl-Search-a-mark_scope-loop-index-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = search bounds;
+  holds = choose_search bounds;
 }
 
 pub well_formed-search-impl-Search-a-mark_scope-returns-then-not-mark_entry-clause-adds :
@@ -555,7 +555,7 @@ well_formed-search-impl-Search-a-recalls_mark-returns-clause-marked known =
 
 pub well_formed-search-impl-Search-a-take_back-marks-preserved :
     goal.well_formed-search-impl-Search-a-take_back-marks-preserved-goal
-well_formed-search-impl-Search-a-take_back-marks-preserved known = grind (usual, elements)
+well_formed-search-impl-Search-a-take_back-marks-preserved known = choose_grind (usual, elements)
 
 pub well_formed-search-impl-Search-a-test_at-returns-clause-adds :
     goal.well_formed-search-impl-Search-a-test_at-returns-clause-adds-goal
@@ -566,7 +566,7 @@ well_formed-search-impl-Search-a-test_at-returns-clause-adds known =
     let item = known.unwrap-item.result.now in
     let within : position < length failed =
       omega (adds.room.0, adds.room.1, listed_is_below _ position known.requires.listed) in
-    let there : at_position known.args.items.now position ≡ Some item = grind_qf in
+    let there : at_position known.args.items.now position ≡ Some item = choose_grind_qf in
     let is_exact =
       rw (known.new.ensures.value.0, known.new.ensures.value.1) at known.is_kinded.ensures.value in
     simp (← known.deref_mut.ensures.after, known.deref_mut.ensures.before, known.end-value,
@@ -630,7 +630,7 @@ well_formed-search-impl-Search-a-test_item-returns-clause-passed known = λ pass
     let last = known.mark_hidden.ensures.adds in
     let stay = Adds-marks _ _ _ (Adds-trans _ _ _ _ known.mark_families.ensures.adds last) in
     record {
-      kinded = grind;
+      kinded = choose_grind;
       follows = record {
         table =
             NamesSeen-weaker (is_seen items known.borrow-mark_scope.new.marks []) _
@@ -644,7 +644,7 @@ well_formed-search-impl-Search-a-test_item-returns-clause-passed known = λ pass
 
 pub well_formed-search-impl-Search-a-test_trail-trail-init :
     goal.well_formed-search-impl-Search-a-test_trail-trail-init-goal
-well_formed-search-impl-Search-a-test_trail-trail-init known = search bounds
+well_formed-search-impl-Search-a-test_trail-trail-init known = choose_search bounds
 
 pub well_formed-search-impl-Search-a-test_trail-returns-then-not-test_at-clause-adds :
     goal.well_formed-search-impl-Search-a-test_trail-returns-then-not-test_at-clause-adds-goal

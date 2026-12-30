@@ -61,13 +61,13 @@ openings-numbering-impl-Numbering-add_assignment-returns-in_err-projections-3 kn
 pub openings-numbering-impl-Numbering-add_assignment-returns :
     goal.openings-numbering-impl-Numbering-add_assignment-returns-goal
 openings-numbering-impl-Numbering-add_assignment-returns known = elim known.match-rvalue.branch [
-  | inl way ↦ grind usual
-  | inr (inl way) ↦ grind usual
-  | inr (inr (inl way)) ↦ grind usual
-  | inr (inr (inr (inl way))) ↦ grind usual
-  | inr (inr (inr (inr (inl way)))) ↦ grind usual
-  | inr (inr (inr (inr (inr (inl way))))) ↦ grind usual
-  | inr (inr (inr (inr (inr (inr way))))) ↦ grind usual
+  | inl way ↦ choose_grind usual
+  | inr (inl way) ↦ choose_grind usual
+  | inr (inr (inl way)) ↦ choose_grind usual
+  | inr (inr (inr (inl way))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_grind usual
 ]
 
 pub openings-numbering-impl-Numbering-add_statement-returns-in_err-projections :
@@ -80,15 +80,15 @@ openings-numbering-impl-Numbering-add_statement-returns-in_err-projections known
 pub openings-numbering-impl-Numbering-add_statement-returns :
     goal.openings-numbering-impl-Numbering-add_statement-returns-goal
 openings-numbering-impl-Numbering-add_statement-returns known = elim known.match-statement.branch [
-  | inl way ↦ grind usual
-  | inr (inl way) ↦ grind usual
-  | inr (inr (inl way)) ↦ grind usual
-  | inr (inr (inr (inl way))) ↦ grind usual
-  | inr (inr (inr (inr (inl way)))) ↦ grind usual
-  | inr (inr (inr (inr (inr (inl way))))) ↦ grind usual
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind usual
-  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind usual
-  | inr (inr (inr (inr (inr (inr (inr (inr way))))))) ↦ grind usual
+  | inl way ↦ choose_grind usual
+  | inr (inl way) ↦ choose_grind usual
+  | inr (inr (inl way)) ↦ choose_grind usual
+  | inr (inr (inr (inl way))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inl way)))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr (inr (inr (inr way))))))) ↦ choose_grind usual
 ]
 
 pub openings-numbering-impl-Numbering-all_terms-returns :
@@ -185,7 +185,7 @@ openings-numbering-impl-Numbering-enter-loop-witness-preserved known =
     let witness-item =
       loops.counted_item witness-loop witness-same witness-steps known.in-Some-next.field-0.now in
     let witness-number = loops.counted_item witness-loop witness-same witness-steps 0 in
-    loops.counted_step witness-loop witness-steps (grind (usual, common_steps))
+    loops.counted_step witness-loop witness-steps (choose_grind (usual, common_steps))
 
 pub openings-numbering-impl-Numbering-enter-loop-ty-init :
     goal.openings-numbering-impl-Numbering-enter-loop-ty-init-goal

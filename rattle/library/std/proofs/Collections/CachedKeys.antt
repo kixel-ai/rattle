@@ -22,7 +22,7 @@ stays {old = old} same = subst (Permᴰ old) (sym same) (Permᴰ.refl old)
 
 member_at : {A : Type 0} (list : List A) (i : ℕ) {x : A} → get_elem? list i ≡ some x → Memᴰ x list
 member_at [] _ found = absurd (grind only found)
-member_at (_ ∷ _) zero found = Memᴰ.head (grind only found)
+member_at (_ ∷ _) zero found = Memᴰ.head (choose_grind only found)
 member_at (_ ∷ rest) (suc i) found = Memᴰ.tail (member_at rest i found)
 
 mod _ {K : Type 0} (len : ℕ) where

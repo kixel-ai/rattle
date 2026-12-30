@@ -58,7 +58,7 @@ pub collections-hash_map-entry-impl-OccupiedEntry-a-K-V-S-insert-returns :
     needs.collections-hash_map-entry-impl-OccupiedEntry-a-K-V-S-insert-returns-goal
 collections-hash_map-entry-impl-OccupiedEntry-a-K-V-S-insert-returns _ it fixed key is_of =
     let (had, assigns) = from_gives (it.get_mut.ensures.value fixed key is_of) in
-    (grind only (had, it.replace.ensures.value), rw (← it.replace.ensures.unnamed-2) assigns)
+    (choose_grind only (had, it.replace.ensures.value), rw (← it.replace.ensures.unnamed-2) assigns)
 
 pub collections-hash_map-entry-impl-OccupiedEntry-a-K-V-S-remove_entry-returns :
     needs.collections-hash_map-entry-impl-OccupiedEntry-a-K-V-S-remove_entry-returns-goal
@@ -108,7 +108,7 @@ collections-hash_map-entry-impl-Entry-a-K-V-S-and_modify-returns g it fixed key 
           }
       | inr way ↦ record {
         if_occupied = λ e. absurd (grind only (e, way.in-Vacant.is));
-        if_vacant = λ _. grind only (way.in-Vacant.is, way.end-value);
+        if_vacant = λ _. choose_grind only (way.in-Vacant.is, way.end-value);
       }
     ]
 
@@ -142,7 +142,7 @@ pub collections-hash_map-by_position-impl-RawMap-K-V-entry_by-returns-in-Some :
     needs.collections-hash_map-by_position-impl-RawMap-K-V-entry_by-returns-in-Some-goal
 collections-hash_map-by_position-impl-RawMap-K-V-entry_by-returns-in-Some _ it =
     let (entry, (has, gave)) = it.find_by.ensures.found _ it.in-Some.is in
-    (refl, entry, (has, grind only gave))
+    (refl, entry, (has, choose_grind only gave))
 
 pub collections-hash_map-loose-impl-OccupiedEntry-a-K-V-into_mut-returns :
     needs.collections-hash_map-loose-impl-OccupiedEntry-a-K-V-into_mut-returns-goal

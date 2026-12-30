@@ -43,7 +43,7 @@ openings-opening-returns-in_err-lang known =
     let (error, lacks) =
       is_missing _ (Error.MissingLangItem LangItem.Drop) _
         (rw known.in_err-lang.is at known.lang.ensures.value) in
-    let given-fact = lacks in grind_qf
+    let given-fact = lacks in choose_grind_qf
 
 pub openings-opening-head_at-requires : goal.openings-opening-head_at-requires-goal
 openings-opening-head_at-requires known =
@@ -199,7 +199,7 @@ openings-opening-loop-bound-preserved known = elim known.after-match.branch [
         let bound-test = loops.counted_inside bound-loop bound-same bound-steps in
         let bound-item =
           loops.counted_item bound-loop bound-same bound-steps known.in-Some.field-0.now in
-        loops.counted_step bound-loop bound-steps (grind (usual, common_steps))
+        loops.counted_step bound-loop bound-steps (choose_grind (usual, common_steps))
   ]
 ]
 

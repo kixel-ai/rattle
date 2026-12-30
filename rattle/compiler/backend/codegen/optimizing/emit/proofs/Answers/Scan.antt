@@ -27,7 +27,7 @@ scan-is_ordinary-loop-item-init known = record {
 
 pub scan-is_ordinary-loop-item-preserved : goal.scan-is_ordinary-loop-item-preserved-goal
 scan-is_ordinary-loop-item-preserved known =
-    let item-same : known.into_iter.result ≡ known.args.items.now = grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.items.now = choose_grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-holds = item-loop.holds in
     let item-steps : known.loop-item.item-iterator ≡ known.in-Some.field-0.now
@@ -44,7 +44,7 @@ scan-is_ordinary-loop-item-preserved known =
           Each-next _ _ _ item found item-holds.1 ordinary.1)
 
 pub scan-is_ordinary-returns : goal.scan-is_ordinary-returns-goal
-scan-is_ordinary-returns known = grind (usual, common_steps)
+scan-is_ordinary-returns known = choose_grind (usual, common_steps)
 
 pub scan-writes_reserved-loop-index-preserved : goal.scan-writes_reserved-loop-index-preserved-goal
 scan-writes_reserved-loop-index-preserved known = elim known.after-match-locs.branch [
@@ -54,7 +54,7 @@ scan-writes_reserved-loop-index-preserved known = elim known.after-match-locs.br
       let index-starts = index-loop.starts in
       let index-stays = index-loop.stays in
       loops.ranged_at (known.loop-index.index + 1) (grind usual)
-        (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
+        (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
   | inr way ↦
       let index-loop = known.loop-index.invariant in
       let index-holds = index-loop.holds in

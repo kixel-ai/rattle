@@ -85,7 +85,7 @@ ints-overflow-in_order-returns known =
 
 pub ints-overflow-less_of-returns : goal.ints-overflow-less_of-returns-goal
 ints-overflow-less_of-returns known = elim known.match-cond.branch [
-  | inl way ↦ grind_qf
+  | inl way ↦ choose_grind_qf
   | inr (inl way) ↦ bridge.but (way.value-field-0-is 0) (
       simp (way.value-field-0-is, way.value-field-1-is, way.value-field-2-is)
         (rw way.in-Sge.is (inl (refl, refl), not_below known.args.lhs known.args.rhs), refl))
@@ -335,7 +335,7 @@ ints-overflow-of_test-follows_step-requires known = grind (usual, elements)
 
 pub ints-overflow-of_test-returns : goal.ints-overflow-of_test-returns-goal
 ints-overflow-of_test-returns known = elim known.match-cond.branch [
-  | inl way ↦ grind usual
+  | inl way ↦ choose_grind usual
   | inr (inl way) ↦
       let e = rw way.in_ok-found.is at way.of_apart-found.ensures.value in
       bridge.but (way.value-is 0) (
@@ -348,7 +348,7 @@ ints-overflow-of_test-returns known = elim known.match-cond.branch [
                     (eq_not_ne known.in-Int.w known.in-Int.lhs known.in-Int.rhs ρ))
                 (found_kept known.args.cx.old _ way.in_ok-found.field-0 false e.1))),
           refl))
-  | inr (inr way) ↦ grind usual
+  | inr (inr way) ↦ choose_grind usual
 ]
 
 pub ints-overflow-redo-returns : goal.ints-overflow-redo-returns-goal

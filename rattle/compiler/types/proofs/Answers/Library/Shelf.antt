@@ -27,22 +27,22 @@ pub library-shelf-impl-Shelf-are_known_to-returns :
 library-shelf-impl-Shelf-are_known_to-returns known = elim known.match-file.branch [
   | inl way ↦ bridge.but (way.value-is 0) (
       simp way.value-is
-        (λ passed. Holds-all _ _ _ _ grind (way.is_known_to.ensures.value passed), refl))
-  | inr way ↦ grind_qf
+        (λ passed. Holds-all _ _ _ _ choose_grind (way.is_known_to.ensures.value passed), refl))
+  | inr way ↦ choose_grind_qf
 ]
 
 pub library-shelf-impl-Shelf-are_known_where_found-is_known_where_found-requires :
     goal.library-shelf-impl-Shelf-are_known_where_found-is_known_where_found-requires-goal
 library-shelf-impl-Shelf-are_known_where_found-is_known_where_found-requires known =
-    Holds-each _ _ known.args.self.now _ grind known.requires
+    Holds-each _ _ known.args.self.now _ choose_grind known.requires
 
 pub library-shelf-impl-Shelf-are_known_where_found-returns :
     goal.library-shelf-impl-Shelf-are_known_where_found-returns-goal
 library-shelf-impl-Shelf-are_known_where_found-returns known = elim known.match-file.branch [
   | inl way ↦ bridge.but (way.value-is 0) (
       simp way.value-is
-        (λ passed. Holds-all _ _ _ _ grind (way.is_known_where_found.ensures.value passed), refl))
-  | inr way ↦ grind_qf
+        (λ passed. Holds-all _ _ _ _ choose_grind (way.is_known_where_found.ensures.value passed), refl))
+  | inr way ↦ choose_grind_qf
 ]
 
 pub library-shelf-impl-Shelf-first-loop-position-preserved :
@@ -51,12 +51,12 @@ library-shelf-impl-Shelf-first-loop-position-preserved known =
     loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
-      holds = search (rules, take-next known.args.self.now known.loop-position.position,
+      holds = choose_search (rules, take-next known.args.self.now known.loop-position.position,
           get-within known.args.self.now known.loop-position.position);
     })
 
 pub library-shelf-impl-Shelf-first-returns : goal.library-shelf-impl-Shelf-first-returns-goal
-library-shelf-impl-Shelf-first-returns known = grind (usual, common_steps)
+library-shelf-impl-Shelf-first-returns known = choose_grind (usual, common_steps)
 
 pub library-shelf-impl-Shelf-get-returns : goal.library-shelf-impl-Shelf-get-returns-goal
 library-shelf-impl-Shelf-get-returns known =
@@ -76,8 +76,8 @@ pub library-shelf-impl-Shelf-have_traits_in-returns :
 library-shelf-impl-Shelf-have_traits_in-returns known = elim known.match-file.branch [
   | inl way ↦ bridge.but (way.value-is 0) (
       simp way.value-is
-        (λ passed. Holds-all _ _ _ _ grind (way.has_traits_in.ensures.value passed), refl))
-  | inr way ↦ grind_qf
+        (λ passed. Holds-all _ _ _ _ choose_grind (way.has_traits_in.ensures.value passed), refl))
+  | inr way ↦ choose_grind_qf
 ]
 
 pub library-shelf-impl-Shelf-outline-returns : goal.library-shelf-impl-Shelf-outline-returns-goal
@@ -86,11 +86,11 @@ library-shelf-impl-Shelf-outline-returns known = search rules
 
 pub library-shelf-impl-Shelf-packed_ids-returns :
     goal.library-shelf-impl-Shelf-packed_ids-returns-goal
-library-shelf-impl-Shelf-packed_ids-returns known = grind Holds-ids
+library-shelf-impl-Shelf-packed_ids-returns known = choose_grind Holds-ids
 
 pub library-shelf-impl-Shelf-stored_ids-returns :
     goal.library-shelf-impl-Shelf-stored_ids-returns-goal
-library-shelf-impl-Shelf-stored_ids-returns known = grind Holds-ids
+library-shelf-impl-Shelf-stored_ids-returns known = choose_grind Holds-ids
 
 pub library-shelf-memos-loop-_number-preserved :
     ⦃hidden-0 : boxed-Boxed-read-Hidden⦄ ⦃hidden-1 : id-IdVec-read-Hidden⦄

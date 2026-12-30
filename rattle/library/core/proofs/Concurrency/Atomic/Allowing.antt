@@ -9,8 +9,7 @@ use Rattle.core.contracts {𝓁} as contracts
 from Rattle.core.crate.proofs.Concurrency.Atomic.Code {𝓁} use ordering_type
 use Rattle.core.mir
 from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use arguments_of
-from Rattle.core.specs.Lemmas.Written.Clauses {0, 𝓁} use asked_possible
-from Rattle.core.specs.Lemmas.Written.Shapes {0, 𝓁} use AsStated, Asked
+from Rattle.core.specs.Lemmas.Written use AsStated, Asked, asked_possible
 from Rattle.core.specs.Threads.Atomic use IsLoadOrder, IsStoreOrder, can_load, can_store
 from Rattle.core.types use sync-atomic-Ordering as Ordering
 use Rattle.core.types {𝓁} as types
@@ -100,9 +99,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     allowed_number :
         (Allows : Ordering → Type 0) (can : ℕ → Bool)
         → ((o : Ordering) → Allows o → can (numbered o) ≡ true)
-        → {m : Model} {v : Value} {after : Assertion} (asked : Asked)
+        → {m : Model} {v : Value} {after : Assertion} (asked : Asked {0, 𝓁})
         → ((π : Ends) → asked.Requires π → Allows (decoded π m))
-        → (own types.sync-atomic-Ordering-name m v ∗ after) ∗ observed (AsStated asked)
+        → (own types.sync-atomic-Ordering-name m v ∗ after) ∗ observed {𝓁, 𝓁} (AsStated asked)
           ⊢ truth (Allowed can v)
     allowed_number _ can suits {m} {v} asked allows =
         mono (first _ ⨾ its_number m v) (asked_possible asked)
@@ -113,10 +112,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   -- What a `load` and a `store` ask of their ordering, from what precedes it in their preconditions.
   mod _ (G : Basics) (defines : Defines orderings.head.id (owning_fields orderings S.declarations))
-      {m : Model} {v : Value} {after : Assertion} (asked : Asked) where
+      {m : Model} {v : Value} {after : Assertion} (asked : Asked {0, 𝓁}) where
     pub lets_load : {before : Assertion}
         → ((π : Ends) → asked.Requires π → IsLoadOrder (decoded π m))
-        → (before ∗ own types.sync-atomic-Ordering-name m v ∗ after) ∗ observed (AsStated asked)
+        → (before ∗ own types.sync-atomic-Ordering-name m v ∗ after) ∗ observed {𝓁, 𝓁} (AsStated asked)
           ⊢ truth (Allowed can_load v)
     lets_load allows =
         mono (second _) itself
@@ -126,7 +125,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub lets_store : {before content : Assertion}
         → ((π : Ends) → asked.Requires π → IsStoreOrder (decoded π m))
         → (before ∗ content ∗ own types.sync-atomic-Ordering-name m v ∗ after)
-            ∗ observed (AsStated asked)
+            ∗ observed {𝓁, 𝓁} (AsStated asked)
           ⊢ truth (Allowed can_store v)
     lets_store allows =
         mono (second _ ⨾ second _) itself

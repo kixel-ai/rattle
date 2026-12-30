@@ -58,6 +58,7 @@ store_crate() {
   done
   mv -T "$work/$id.inputs" "$cache/$id.inputs"
 }
+unproved_options "$seed"
 labels=$(crates compiler/cli/rattle)
 for crate in $labels; do
   id=$(name "$crate")

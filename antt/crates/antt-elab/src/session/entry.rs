@@ -1341,14 +1341,14 @@ impl<'t> Entry<'t> {
                 "module `{module}` is one this entry's import lines loaded, directly or through another import: give the module begun here another name"
             ));
         }
-        let root = module.split('.').next().unwrap_or(module);
-        if self
-            .imported
-            .iter()
-            .any(|m| m.name.split('.').next() == Some(root))
+        // (the entry stands where its first module's name says, so that name's library is its own)
+        let library = |of: &str| of.split('.').next().unwrap_or_default().to_string();
+        let its = library(module);
+        if self.begun.first().is_some_and(|own| library(own) != its)
+            && self.imported.iter().any(|m| library(&m.name) == its)
         {
             return Err(format!(
-                "module `{module}` lies under the imported library `{root}`: a host or plug-in may only begin modules under its own library prefix"
+                "module `{module}` lies under `{its}`, a library that this entry imports: a later module of an entry may begin with the name of the entry's own library, or with one that nothing here has"
             ));
         }
         #[expect(

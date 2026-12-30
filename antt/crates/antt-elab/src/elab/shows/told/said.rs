@@ -2875,6 +2875,12 @@ fn scope(t: &mut T<'_, '_, '_, '_>, it: &f::Scope) -> sc::Finding {
         S::UnfoldingOfNoDefinition { item } => F::UnfoldingOfNoDefinition {
             item: t.named(item),
         },
+        S::UnfoldingOfAnAxiom { axiom } => F::UnfoldingOfAnAxiom {
+            axiom: t.named(axiom),
+        },
+        S::UnfoldingOfWhatUnfoldsAnyway { definition } => F::UnfoldingOfWhatUnfoldsAnyway {
+            definition: t.named(definition),
+        },
         S::UnfoldingOfWhatDoesNotUnfoldHere { definition } => F::UnfoldingOfWhatDoesNotUnfoldHere {
             definition: t.named(definition),
         },

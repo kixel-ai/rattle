@@ -2797,11 +2797,6 @@ impl<'t, 'a, 'g, 'v> Teller<'t, 'a, 'g, 'v> {
                     self.never_holds(it.place, face, (text, how));
                     continue;
                 }
-                Kind::UnfoldsNothing => {
-                    let said = self.unfolds_nothing(it);
-                    (self.el.notes).push(Note::new(span(it.place), NoteKind::UnfoldsNothing, said));
-                    continue;
-                }
                 Kind::VariableLikeAConstructor {
                     var,
                     sort,
@@ -2991,32 +2986,6 @@ impl<'t, 'a, 'g, 'v> Teller<'t, 'a, 'g, 'v> {
         self.el.passed_over(&cx, self.st, &phi, written);
         for it in std::mem::take(&mut self.el.dead) {
             (self.el).note_once(Note::new(it.at, NoteKind::NeverHolds, it.message()));
-        }
-    }
-
-    fn unfolds_nothing(&self, it: &antt_tree::made::Note) -> String {
-        let Thing::Item(g) = it.of[0] else {
-            unreachable!("an item")
-        };
-        let in_a_form = |k| match self.tree[antt_tree::syntax::TmId::new(k)] {
-            antt_tree::syntax::Tm::Unfold(names, _) => {
-                self.tree[names].iter().any(|name| name.at == it.place)
-            }
-            _ => false,
-        };
-        let place = match (0..self.tree.tms()).any(in_a_form) {
-            true => "`unfold … in`",
-            false => "`unfolding` line",
-        };
-        let row = self.el.seen.row(GlobalId(g.0));
-        let name = crate::names::shown(&row.name);
-        match row.axiom {
-            true => format!(
-                "`{name}` is an axiom, which has no body: on this {place} the name unfolds nothing"
-            ),
-            false => format!(
-                "`{name}` is an `abbrev` with no `unfolding` line of its own, so it unfolds everywhere already: on this {place} the name does nothing and can go"
-            ),
         }
     }
 

@@ -59,7 +59,7 @@ pub struct Stated {
     /// line; empty for a source-only marker, which has no such line (an artifact without one is
     /// refused by [`Stated::parse`])
     pub made_under: Vec<MadeUnder>,
-    /// the kernel and the native extensions of the session that made the file (`--@ session`, format 99); `None` for a source-only marker
+    /// the kernel and the added native extensions of the session that made the file (`--@ session`, format 99); `None` for a source-only marker
     pub session: Option<MadeIn>,
     /// the native extensions whose module the source names (`--@ natives`, format 16); `None` for
     /// a source-only marker, which has no such line
@@ -744,46 +744,29 @@ impl SeenLine {
     }
 }
 
-/// What decided in the session that made a file, as its `--@ session` line states it. A file serves only sessions with the same kernel and the same added extensions.
-/// Of the enabled ones it needs just those on its `--@ natives` line.
+/// What decided in the session that made a file, as its `--@ session` line states it. A file serves only sessions with the same.
+/// (Which extensions were enabled is not here: a file needs just those on its `--@ natives` line, and has the same bytes whatever else was enabled.)
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MadeIn {
     /// the name of the kernel that a host put in the judge's place; `None`: the judge
     pub kernel: Option<String>,
     /// a hash of what the host's own native extensions state, enabled or not; `None`: it added none
     pub added: Option<String>,
-    /// the native extensions that were enabled, in the registry's order
-    pub enabled: Vec<String>,
 }
 
 impl MadeIn {
     /// The `--@ session` line that states this, with its line end.
     pub fn line(&self) -> String {
-        let MadeIn {
-            kernel,
-            added,
-            enabled,
-        } = self;
-        format!(
-            "--@ session {}\n",
-            serde_json::json!([kernel, added, enabled])
-        )
+        let MadeIn { kernel, added } = self;
+        format!("--@ session {}\n", serde_json::json!([kernel, added]))
     }
 
     fn parse_line(val: &str) -> Result<MadeIn, String> {
-        let (kernel, added, enabled) =
+        let (kernel, added) =
             serde_json::from_str(val).map_err(|e| format!("bad session line: {e}"))?;
-        Ok(MadeIn {
-            kernel,
-            added,
-            enabled,
-        })
+        Ok(MadeIn { kernel, added })
     }
 
-    /// Whether files of the two may serve one check.
-    pub fn agrees_with(&self, other: &MadeIn) -> bool {
-        (&self.kernel, &self.added) == (&other.kernel, &other.added)
-    }
 }
 
 /// The limits a run elaborated a module under, as the module's artifact states them (one

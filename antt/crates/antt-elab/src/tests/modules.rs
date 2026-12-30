@@ -24090,7 +24090,7 @@ fn limits_lines_serve_the_runs_that_reach_one_of_them() {
 fn a_natives_line_serves_the_runs_that_have_what_it_names() {
     let with = |lines: &str| {
         let text = format!(
-            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ session [null,null,[]]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n{lines}--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
+            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n{lines}--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
             crate::artifact::FORMAT
         );
         crate::artifact::Header::parse(text.as_bytes())
@@ -24134,7 +24134,7 @@ fn a_natives_line_serves_the_runs_that_have_what_it_names() {
 fn a_holes_line_serves_the_runs_under_the_flag() {
     let with_both = |lines: &str, axioms: &str| {
         let text = format!(
-            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ session [null,null,[]]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n{lines}{axioms}--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
+            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n{lines}{axioms}--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
             crate::artifact::FORMAT
         );
         crate::artifact::Header::parse(text.as_bytes())
@@ -24222,7 +24222,7 @@ fn a_missing_or_malformed_limits_line_is_refused() {
     use crate::artifact::MadeUnder;
     let with = |lines: &str| {
         let text = format!(
-            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ session [null,null,[]]\n--@ imports-written \n--@ declarations 0\n{lines}--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
+            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n{lines}--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
             crate::artifact::FORMAT
         );
         crate::artifact::Header::parse(text.as_bytes()).map(|h| h.stated.made_under)

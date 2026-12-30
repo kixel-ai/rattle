@@ -587,17 +587,13 @@ pub fn heads_joined(
             return Err("one copy is an interface's, and another is not".into());
         }
         let made_in = header.session.as_ref().ok_or("no session line")?;
-        if !made_in.agrees_with(&home.made_in) {
+        if *made_in != home.made_in {
             return Err(format!(
                 "{DISAGREE}: two parts of {} were made under other kernels or other added native extensions",
                 home.name
             ));
         }
         if at > 0 {
-            // (so its bytes do not go by the order in which the parts were met)
-            (home.made_in.enabled).extend(made_in.enabled.iter().cloned());
-            home.made_in.enabled.sort();
-            home.made_in.enabled.dedup();
             (home.natives).extend(header.natives.iter().flatten().cloned());
             home.natives.sort();
             home.natives.dedup();

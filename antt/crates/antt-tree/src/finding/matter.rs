@@ -528,6 +528,10 @@ super::matters! {
         TacticThatTheFrontEndRefuses = "tactic-that-the-front-end-refuses" { tactic: Thing },
         /// An `unfolding` line, or an `unfold … in`, names what is no definition.
         UnfoldingOfNoDefinition = "unfolding-of-no-definition" { item: Thing },
+        /// An `unfolding` line, or an `unfold … in`, names an axiom, which has no body.
+        UnfoldingOfAnAxiom = "unfolding-of-an-axiom" { axiom: Thing },
+        /// An `unfolding` line, or an `unfold … in`, names an `abbrev` with no such line of its own, which unfolds everywhere already.
+        UnfoldingOfWhatUnfoldsAnyway = "unfolding-of-what-unfolds-anyway" { definition: Thing },
         /// An `unfolding` line, or an `unfold … in`, names a definition of another module that is not marked `unfoldable`.
         UnfoldingOfWhatDoesNotUnfoldHere = "unfolding-of-what-does-not-unfold-here" { definition: Thing },
     }

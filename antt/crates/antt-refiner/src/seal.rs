@@ -233,8 +233,11 @@ impl El<'_, '_> {
                 }
                 Kernel::Symbol(id) => all.push(self.m.symbol_id(id)),
                 Kernel::Def(id) if row.kind == Kind::Def => {
-                    if row.axiom || !self.looks.stands_by_its_signature(id) {
-                        return Err(Scope::UnfoldingOfNoDefinition { item }.at(at));
+                    if row.axiom {
+                        return Err(Scope::UnfoldingOfAnAxiom { axiom: item }.at(at));
+                    }
+                    if !self.looks.stands_by_its_signature(id) {
+                        return Err(Scope::UnfoldingOfWhatUnfoldsAnyway { definition: item }.at(at));
                     }
                 }
                 _ => return Err(Scope::UnfoldingOfNoDefinition { item }.at(at)),

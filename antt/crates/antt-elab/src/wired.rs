@@ -147,7 +147,6 @@ wire!(
         NotChecked,
         PatternRead,
         NeverHolds,
-        UnfoldsNothing,
         ElimOnATerm,
         WhichRunIsTold,
         NoTypesRecorded,

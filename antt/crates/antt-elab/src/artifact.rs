@@ -97,11 +97,11 @@
 //!                                       arena of a run that elaborated the module; one line or
 //!                                       several (format 15; the arena since format 31; VALIDITY, below).
 //!                                       `alone`: this budget and no larger one
-//! --@ session [kernel, added, [name …]] what decided in the session that made the file (format 99): the name of the
+//! --@ session [kernel, added]          what decided in the session that made the file (format 99): the name of the
 //!                                       kernel that a host put in the judge's place, a hash of what the host's own
-//!                                       native extensions state (each null if there is none), and the extensions
-//!                                       that were enabled. A run under another kernel, or with other added
-//!                                       extensions, does not use the file, a part neither
+//!                                       native extensions state (each null if there is none). A run under another
+//!                                       kernel, or with other added extensions, does not use the file, a part
+//!                                       neither. (Not which were enabled: the next line has those that it needs)
 //! --@ natives <name …>                  the native extensions whose module its source names
 //!                                       (format 16; VALIDITY, below); nothing after the key
 //!                                       when there is none
@@ -2866,7 +2866,7 @@ impl Header {
             "declarations": declarations,
             "items": items,
             "made_under": made_under.iter().map(|m| json!({"steps": m.steps, "memory_bytes": m.bytes, "memory_bytes_alone": m.bytes_alone, "arena_nodes": m.nodes})).collect::<Vec<_>>(),
-            "session": session.as_ref().map(|it| json!({"kernel": it.kernel, "added_natives": it.added, "enabled_natives": it.enabled})),
+            "session": session.as_ref().map(|it| json!({"kernel": it.kernel, "added_natives": it.added})),
             "natives": natives,
             "walked": walked,
             "paths": paths,
@@ -6708,7 +6708,7 @@ mod header_tests {
         };
         let body = blob.unwrap_or_default();
         let mut out = format!(
-            "--@ antt-checked {FORMAT}\n--@ kernel {}\n--@ module lib.M\n--@ library lib\n--@ source sha256:00\n--@ content {OWN}\n--@ exports {OWN} {OWN}\n--@ shows 0\n--@ import lib.X {EXP} -\n--@ saw lib.Y - -\n--@ stands 1 0\n--@ reaches Prim lib\n--@ session [null,null,[]]\n--@ imports-written X\n--@ declarations 1\n--@ limits steps 10000000 bytes 8589934592 nodes 536870912\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n{reads_line}--@ head sha256:ff\n--@ digest sha256:ff\n--@ body {}\n",
+            "--@ antt-checked {FORMAT}\n--@ kernel {}\n--@ module lib.M\n--@ library lib\n--@ source sha256:00\n--@ content {OWN}\n--@ exports {OWN} {OWN}\n--@ shows 0\n--@ import lib.X {EXP} -\n--@ saw lib.Y - -\n--@ stands 1 0\n--@ reaches Prim lib\n--@ session [null,null]\n--@ imports-written X\n--@ declarations 1\n--@ limits steps 10000000 bytes 8589934592 nodes 536870912\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n{reads_line}--@ head sha256:ff\n--@ digest sha256:ff\n--@ body {}\n",
             kernel_id(),
             body.len()
         )
@@ -7067,7 +7067,7 @@ mod header_tests {
     #[test]
     fn the_head_line_seals_all_but_the_interface_line() {
         let lines = format!(
-            "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module M\n--@ library \n--@ source s\n--@ content c\n--@ exports o w\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ session [null,null,[]]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ items 0\n"
+            "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module M\n--@ library \n--@ source s\n--@ content c\n--@ exports o w\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ items 0\n"
         );
         let bytes = sealed(&lines, b"BODY");
         let text = String::from_utf8(bytes.clone()).expect("text");
@@ -7114,7 +7114,7 @@ mod header_tests {
             .chain((24 << 10) - 400..(24 << 10) + 40);
         for padding in lengths {
             let lines = format!(
-                "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module M\n--@ library \n--@ source {}\n--@ content c\n--@ exports o w\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ session [null,null,[]]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ items 0\n",
+                "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module M\n--@ library \n--@ source {}\n--@ content c\n--@ exports o w\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ items 0\n",
                 "s".repeat(padding)
             );
             // (a body that looks like a head line: the first such line is the one that counts)
@@ -7248,7 +7248,7 @@ mod header_tests {
             ..rd(ReadKind::Body, "M.x")
         }]);
         let lines = format!(
-            "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module M\n--@ library \n--@ source s\n--@ content {}\n--@ exports o w\n--@ shows {}\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ session [null,null,[]]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ items 0\n",
+            "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module M\n--@ library \n--@ source s\n--@ content {}\n--@ exports o w\n--@ shows {}\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ items 0\n",
             content_hash("w", &list),
             list.len()
         );
@@ -7593,7 +7593,7 @@ mod json_tests {
     fn file_with(more: &str, items: &[u8]) -> Vec<u8> {
         let nothing = encode_reads(&[]);
         let lines = format!(
-            "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module l.M\n--@ library l\n--@ source s\n{more}--@ content {}\n--@ exports o w\n--@ shows {}\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ session [null,null,[]]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 2 nodes 3\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads complete 0 {}\n--@ items 0\n",
+            "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module l.M\n--@ library l\n--@ source s\n{more}--@ content {}\n--@ exports o w\n--@ shows {}\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 2 nodes 3\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads complete 0 {}\n--@ items 0\n",
             content_hash("w", &nothing),
             nothing.len(),
             nothing.len(),
@@ -7750,7 +7750,7 @@ mod json_tests {
             "--@ antt-checked {FORMAT}\n--@ kernel antt-checked-{FORMAT}/1.2.3/src-ab.bid-cd\n--@ module l.M\n--@ library l\n--@ source sha256:src\n--@ content {content}\n\
              --@ exports sha256:pub sha256:all\n--@ shows {}\n--@ import l.A sha256:aa -\n--@ import l.B - sha256:bb\n--@ saw l.C - -\n--@ stands 2 0\n--@ stands 1 2\n\
              --@ written l.A.x =\n--@ written l.A.y - l.F U.y 1:1,0+1\n--@ written l.A.z face.S.z\n--@ passes pub item s l.A.x\n--@ passes own module t l.B\n--@ applies pub module U l.A 2:=\n--@ covers own Q.x\n--@ reaches Prim l\n--@ unowned\n--@ over-parts\n\
-             --@ imports-written A B\n--@ not-had C D..E\n--@ asked means m.x l.x\n--@ asked means-nothing n.x\n--@ asked mounted l.M.c d\n--@ asked written l.x m.x\n--@ asked below l.y d\n--@ asked below-nothing l.z\n--@ asked covered l.y\n--@ asked not-covered l.z\n--@ asked given g\n--@ asked not-given h\n--@ asked some-given\n--@ asked begins a\n--@ asked begins-not b\n--@ declarations 4\n--@ limits steps 1 bytes 2 nodes 3\n--@ limits steps 4 bytes 5 nodes 6\n--@ session [\"proved\",\"sha256:added\",[\"nat\",\"char\"]]\n--@ natives nat char\n\
+             --@ imports-written A B\n--@ not-had C D..E\n--@ asked means m.x l.x\n--@ asked means-nothing n.x\n--@ asked mounted l.M.c d\n--@ asked written l.x m.x\n--@ asked below l.y d\n--@ asked below-nothing l.z\n--@ asked covered l.y\n--@ asked not-covered l.z\n--@ asked given g\n--@ asked not-given h\n--@ asked some-given\n--@ asked begins a\n--@ asked begins-not b\n--@ declarations 4\n--@ limits steps 1 bytes 2 nodes 3\n--@ limits steps 4 bytes 5 nodes 6\n--@ session [\"proved\",\"sha256:added\"]\n--@ natives nat char\n\
              --@ walked l.A 1 2 n l.B 3 4 i\n--@ paths A.x 5 6 w B.y 7 8 p\n--@ unused 9 10\n--@ warnings [[\"CoveredName\",[17,18],\"s\",\"l.A\",[\"x\",\"y\"]],[\"CoveredName\",[19,20],\"Q.s\",\"l.A\",[\"x\"],\"l.Q\",true]]\n--@ tactics [[\"f\",\"Prim.simp\",true,25,26]]\n--@ handles 70 71\n--@ holes {holes}\n--@ axioms {axioms}\n--@ rests-on [[\"l.A\",\"given\"]]\n--@ skipped {skipped}\n--@ refused [\"r\"]\n{notes}\
              --@ interface {{\"globals\":{rows}}}\n--@ reads complete 2 {}\n--@ items 3\n--@ directory 2\n",
             shows.len(),
@@ -7819,7 +7819,7 @@ mod json_tests {
                 {"steps": 1, "memory_bytes": 2, "memory_bytes_alone": false, "arena_nodes": 3},
                 {"steps": 4, "memory_bytes": 5, "memory_bytes_alone": false, "arena_nodes": 6},
             ],
-            "session": {"kernel": "proved", "added_natives": "sha256:added", "enabled_natives": ["nat", "char"]},
+            "session": {"kernel": "proved", "added_natives": "sha256:added"},
             "natives": ["nat", "char"],
             "walked": [
                 {"module": "l.A", "span": {"bytes": [1, 2]}, "by": "name"},

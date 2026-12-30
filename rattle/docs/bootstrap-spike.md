@@ -13,7 +13,8 @@ seeded bootstrap's non-LTO options, with incremental compilation for the
 unprofiled image. These are concurrency limits, not a hard memory ceiling.
 The driver regenerates sources and mounts. It hashes each crate's source
 directory (including generated roots), the seed, driver, shared steps and
-ordered dependency keys. It checks the three outputs against their stored
+ordered dependency keys, and stops if a crate's sources change while it
+compiles. It checks the three outputs against their stored
 hashes before reuse. If verification fails, remove `build/dev-cache` and
 rebuild. A final check requires the linked image to contain the source stamp
 of the just-built AnTT CLI before replacing the dev compiler.
@@ -33,7 +34,8 @@ bazel build --//bazel:rattle=//:development //library/core
 ## Measurements
 
 Shared x86-64 Linux host, 2026-12-28. The build trials used eight CPUs by
-affinity and four Cargo jobs. Timings exclude queueing. Peak is cgroup v2
+affinity and four Cargo jobs (`CARGO_BUILD_JOBS=4`; the driver's default
+is one). Timings exclude queueing. Peak is cgroup v2
 `memory.peak`, including charged file cache, so it bounds resident memory
 but is not process RSS. The source edits were single comment lines.
 

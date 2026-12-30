@@ -40,6 +40,13 @@ common=$(sha256sum "$seed" bootstrap-dev.sh bootstrap/steps.sh bootstrap/mounts/
 cache=build/dev-cache
 mkdir -p "$cache"
 declare -A keys
+crate_key() {
+  {
+    printf '%s\n' "$common" "$crate" "$src"
+    for dep in $deps; do echo "$dep ${keys[$dep]}"; done
+    find -L "${src%/*}" -type f -print0 | sort -z | xargs -0 -r sha256sum
+  } | sha256sum
+}
 store_crate() {
   local id=$1 file
   rm -f "$cache/$id.inputs"
@@ -57,11 +64,7 @@ for crate in $labels; do
   src=$(root "$crate")
   [ -f "$src" ] || { echo "error: missing or ambiguous root for $crate" >&2; exit 1; }
   deps=$(dependencies "$crate")
-  key=$({
-    printf '%s\n' "$common" "$crate" "$src"
-    for dep in $deps; do echo "$dep ${keys[$dep]}"; done
-    find -L "${src%/*}" -type f -print0 | sort -z | xargs -0 -r sha256sum
-  } | sha256sum)
+  key=$(crate_key)
   keys[$crate]=$key
   files=("$id".{interface,codegen-interface,object})
   if [ -f "$cache/$id.inputs" ] && [ "$(cat "$cache/$id.inputs")" = "$key" ]; then
@@ -72,6 +75,8 @@ for crate in $labels; do
     source_step "$seed" "$work" "$crate" interface
     source_step "$seed" "$work" "$crate" codegen-interface
     source_step "$seed" "$work" "$crate" object
+    # An edit during these steps would file its outputs under the old sources' key.
+    [ "$(crate_key)" = "$key" ] || { echo "error: $crate changed while it was compiled" >&2; exit 1; }
     (cd "$work" && require_plain_files "${files[@]}" &&
       sha256sum "${files[@]}" > "$id.outputs" && echo "$key" > "$id.inputs")
     store_crate "$id"

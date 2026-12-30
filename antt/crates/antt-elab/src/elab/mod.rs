@@ -3003,29 +3003,31 @@ impl Table {
         )
     }
 
-    /// The definitions, data types and records that a text or a host declared among the rows of `file` filled since `mark`, in the order in which they were filled: each row's name, what
-    /// kind of declaration it is, and its place. For the reports of a module that has just been loaded from its checked file, which has none of its own for them
+    /// The definitions, data types, records and sets that a text or a host declared among the rows of `file` filled since `mark`, in the order in which they were filled: each row's name, what
+    /// kind of declaration it is, its place, and the row if it is a set, whose members may not have been looked up. For the reports of a module that has just been loaded from its checked file, which has none of its own for them
     /// ([`Self::kernel_by_place_since`] finds each one's item again). The cost follows the number of those rows, not the size of the table.
     #[expect(clippy::disallowed_methods, reason = "the table's own code")]
     pub(crate) fn items_declared_since(
         &self,
         file: crate::scope::FileId,
         mark: RowMark,
-    ) -> Vec<(String, crate::report::DeclKind, Span)> {
+    ) -> Vec<(String, crate::report::DeclKind, Span, Option<GlobalId>)> {
         use crate::report::DeclKind;
         #[expect(clippy::disallowed_methods, reason = "the table's own code")]
         let since = self.entered_since(mark);
         (since.iter())
-            .filter_map(|g| self.as_it_is(*g))
-            .filter(|g| g.site.file == file)
-            .filter_map(|g| {
+            .filter_map(|id| Some((*id, self.as_it_is(*id)?)))
+            .filter(|(_, g)| g.site.file == file)
+            .filter_map(|(id, g)| {
                 let kind = match g.kernel {
                     KernelRef::Def(_) | KernelRef::Sealed(_) => DeclKind::Definition,
                     KernelRef::Sort(_) => DeclKind::Data,
                     KernelRef::Record(_) => DeclKind::Record,
+                    KernelRef::Set => DeclKind::Set,
                     _ => return None,
                 };
-                Some((g.name.clone(), kind, g.site.span))
+                let set = (g.kernel == KernelRef::Set).then_some(id);
+                Some((g.name.clone(), kind, g.site.span, set))
             })
             .collect()
     }

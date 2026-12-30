@@ -2575,6 +2575,9 @@ impl<'a> Checking<'a, '_> {
                         reason = "asked after a module is loaded, for the report's depends_on_holes, which is settled anew in every run and never stored"
                     )]
                     let declared = self.table.items_declared_since(file, mark);
+                    // (a set rests on what its members rest on, and those of other modules may not have been looked up)
+                    let sets = declared.iter().filter_map(|it| it.3).collect();
+                    self.hands_on(graph, k, sets)?;
                     // (A report counts its declaration's helpers too: a lifted `where` function, a compiled case. The kernel names them behind the declaration.)
                     let mut helpers = helpers_by_declaration(
                         (&*self.globals, &*self.table),
@@ -2584,7 +2587,7 @@ impl<'a> Checking<'a, '_> {
                     );
                     let told: crate::hash::Set<(String, Span)> =
                         (decls.iter().map(|d| (d.name.clone(), d.span))).collect();
-                    for (n, (name, kind, at)) in declared.into_iter().enumerate() {
+                    for (n, (name, kind, at, _)) in declared.into_iter().enumerate() {
                         nth.insert((name.clone(), at), n);
                         if !told.contains(&(name.clone(), at)) {
                             decls.push(DeclReport {

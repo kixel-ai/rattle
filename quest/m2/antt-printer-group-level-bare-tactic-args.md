@@ -1,4 +1,4 @@
-# [S] Print group-level bare tactic arguments inside a scoped mod _ block in AnTT
+# [M] Print group-level bare tactic arguments inside a scoped mod _ block in AnTT
 
 ## Goal
 
@@ -13,11 +13,13 @@ Decided 2026-12-30 (maintainer, `/quest-plan` `#167`): ✅ fix AnTT's printer le
 - **Root cause ([`antt/crates/antt-elab/src/print.rs:594-625,3055-3074`](/antt/crates/antt-elab/src/print.rs#L3055-L3074), [`antt/docs/printing-what-was-built.md`](/antt/docs/printing-what-was-built.md)):**
   - `Ast::write_out_what_names_pass` (`print.rs:594-625`) intentionally leaves bare tactic/pattern arguments (`pattern(g) == true`, such as `hlevel by_shape`) carrying module-level `passes`, which must be supplied by an in-scope `use` line (`printing-what-was-built.md` section 6).
   - When a `passes` level belongs to the group itself (`g.levels`) rather than the enclosing file or module block, no file-level `use` line can name that level, so `Pen::each_name_has_its_line` (`print.rs:3055-3074`, which has a `TODO` for this exact case) refuses the group with `incomplete=true` (`it uses \`by_shape\` at arguments for its module, and no \`use\` line of this print gives them here`).
-- **Emit scoped `mod _ {l …} where` wrapper for groups needing group-local `use` lines:**
+- **Emit scoped `mod _ {l …} where` wrapper and normalize it in `print/net.rs`:**
   - Detect heads inside a group `g` where `!passes.is_empty() && self.p.way(item, passes).is_none()` and the missing `passes` levels are all bound by `g`'s own level parameters (without colliding with existing `mod _` / implicit-parameter rules at [`print.rs:842-855,2821-2840`](/antt/crates/antt-elab/src/print.rs#L2821-L2840)).
   - Emit that group inside a `mod _ {l …} where` block binding the group's needed level parameters (adjusting `outer` level count passed to `Pen::group` at [`print.rs:3210`](/antt/crates/antt-elab/src/print.rs#L3210) so the declaration inside does not re-bind the lifted levels) with the required scoped `use` line(s) inside the block, preserving deterministic formatting, `places` resolution agreement, and `public` visibility/joining semantics (`standing`).
+  - **Read-back verification in [`antt/crates/antt-elab/src/print/net.rs:365-367`](/antt/crates/antt-elab/src/print/net.rs#L365-L367):** Today `net.rs:365-367` compares `was.len() != is.len()` on enclosing `mod _` blocks (`it stands in other \`mod _\` blocks than it was built in`) and marks any wrapped group `LeftOut` (`incomplete = true`). Record the printer's own synthesized wrapper block(s) explicitly and update `print/net.rs` to normalize **only** those recorded printer-synthesized wrapper blocks (leaving `incr/key.rs` untouched and continuing to reject any unexpected `mod _` mismatch or `mutual`/`Head::Sibling` divergence fail-closed).
   - Keep `Pen::each_name_has_its_line` strictly fail-closed for any remaining `passes` that still cannot be brought into scope by a valid `use` line (never silently dropping or mis-printing a group).
   - Update [`antt/docs/printing-what-was-built.md`](/antt/docs/printing-what-was-built.md) to document group-level `mod _ {…} where` scoping.
+  - *(Coordination: if concurrent [PR `#169`](https://github.com/kixel-ai/rattle/pull/169) lands `quest/m2/print-group-level-applied-names.md` first, deduplicate against it cleanly so only one quest owns `#167`.)*
 - **Fixtures & verification:**
   - Add roundtrip printer unit tests in `antt/crates/antt-elab` verifying both identical verdict and identical AST/print roundtrip for:
     1. A group-level bare tactic argument passing the group's own level parameter (`hlevel by_shape`-style).

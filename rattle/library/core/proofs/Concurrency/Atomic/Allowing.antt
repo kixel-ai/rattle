@@ -27,7 +27,7 @@ from RattleOwnership.References use variant_number
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use Defines
-from RattleSpecs.Proofs.SepAssertion {𝓁} use first, forget, itself, mono, second, ◌⨾◌
+from RattleSpecs.Proofs.SepAssertion {𝓁} use comm, first, forget, itself, mono, second, ◌⨾◌
 from RattleSpecs.Proofs.SepQuantifiers use for_each, for_each_beside, give
 from RattleStatements.Proofs.DataType {𝓁} use owns_its_fields
 from RattleTypes.Builtin.Owned {𝓁} use data_unpack
@@ -110,9 +110,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     allowed_number _ can suits {m} {v} asked allows =
         mono (first _ ⨾ its_number m v) (asked_possible asked)
         ⨾ for_each_beside _ _ λ is.
-            for_each λ (π, h).
-              give λ k is_k.
-                ap can (sym (is π ∙ ap tag_of is_k)) ∙ suits _ (allows π h.0)
+            comm _ _
+            ⨾ for_each_beside _ _ λ (π, h).
+                forget
+                ⨾ give λ k is_k.
+                    ap can (sym (is π ∙ ap tag_of is_k)) ∙ suits _ (allows π h.0)
 
   -- What a `load` and a `store` ask of their ordering, from what precedes it in their preconditions.
   mod _ (G : Basics) (defines : Defines orderings.head.id (owning_fields orderings S.declarations))

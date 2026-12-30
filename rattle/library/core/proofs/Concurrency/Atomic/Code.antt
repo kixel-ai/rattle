@@ -98,15 +98,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 abbrev pub sum : Ordering → Ty → Intrinsic
 sum = Intrinsic.fetch (BinaryOp.add Mode.wrapping)
 
--- A method's last parameter is its ordering, which is its only type with a term.
+-- A method's last parameter is its ordering, which is the first of its types with a term.
 abbrev pub last_type : List Ty → Ty
 last_type [] = Ty.unit
 last_type [ it ] = it
 last_type (_ ∷ rest) = last_type rest
 
+-- The other such type is the `!` of what refuses an ordering.
+abbrev pub term_after : Ty → Ty
+term_after (Ty.generic n) = Ty.generic (suc n)
+term_after other = other
+
 abbrev pub for_u8 : (new : Ty) (own : Function) → Ty → Ty
 for_u8 new _ (Ty.int IntTy.u8) = new
-for_u8 _ own (Ty.generic _) = last_type own.parameters
+for_u8 _ own (Ty.generic zero) = last_type own.parameters
+for_u8 _ own (Ty.generic (suc _)) = term_after (last_type own.parameters)
 for_u8 _ _ other = other
 
 abbrev pub doing : Intrinsic → Body → Body

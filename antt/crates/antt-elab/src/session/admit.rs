@@ -152,6 +152,7 @@ impl Elaborating {
     /// With a `scope`, those of [`Self::waiting_on_no_axiom`] have not, and are given apart, by their names. Last, for each item the index of the sort that its row names, or 0.
     #[expect(
         clippy::disallowed_fields,
+        clippy::disallowed_methods,
         reason = "the table is the module's own, and its file has a read of what each of these items rests on"
     )]
     pub(super) fn items_passed_on(
@@ -1055,6 +1056,7 @@ impl Elaborating {
     }
 
     /// The patterns of the group that bind a variable where a definition was likely meant, one for each place.
+    #[expect(clippy::disallowed_methods, reason = "as the first line says")]
     pub(super) fn patterns_misread(&self, declared: &Declared) -> Vec<ElabError> {
         // (The scope check has looked at the definition's row, so the module's file has a read of it; and every run asks this anew, before it goes to
         // the group's record. So the look is not noted. The definition may be another module's.)

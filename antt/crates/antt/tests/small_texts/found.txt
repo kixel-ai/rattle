@@ -5548,7 +5548,7 @@ axiom Le : ℕ → Type 0
 e2 : ℕ
 e2 = let w : ℕ = _ in let a : Le w = ? in let x : ℕ = ? in let e : w ≡ suc x = refl in let b : Le x = ? in zero
 
--- has-holes
+-- rejected Scope
 k : (a b : ?) → Id _ a b → ℕ
 k a b refl = ?w
 
@@ -7873,9 +7873,11 @@ pub mod A931
 === 09/Like.antt
 use package.small.LikeLow.{ℕ, zero, suc, Opt, Eq, Color, Maybe, By, In}
 
+-- rejected Scope
 l1 : Opt ℕ → ℕ
 l1 none = zero
 
+-- rejected Scope
 l2 : (a b : ℕ) → Eq ℕ a b → ℕ
 l2 a b same = a
 
@@ -7883,25 +7885,32 @@ l3 : (a b : ℕ) → Id ℕ a b → ℕ → ℕ
 l3 a b refl zero = a
 l3 a b refl (suc n) = b
 
+-- rejected Scope
 l4 : Maybe ℕ → ℕ
 l4 none = zero
 
+-- rejected Scope
 l5 : By zero → ℕ → ℕ
 l5 none zero = zero
 l5 none (suc n) = n
 
+-- rejected Scope
 l6 : Opt ℕ × ℕ → ℕ
 l6 = λ (none, n). n
 
+-- rejected Scope
 l7 : Opt ℕ × ℕ → ℕ
 l7 p = let (none, n) = p in n
 
+-- rejected Scope
 l8 : Opt (Opt ℕ) → ℕ
 l8 o = elim o [ Opt.none ↦ zero | Opt.some none ↦ zero ]
 
+-- rejected Scope
 l9 : {o : Opt ℕ} → ℕ → ℕ
 l9 {o = none} n = n
 
+-- rejected Scope
 l10 : ℕ → ℕ
 l10 n = g Opt.none
   where
@@ -7909,38 +7918,46 @@ l10 n = g Opt.none
     g none = n
 
 mutual
+  -- rejected
   l11 : ℕ → Opt ℕ → ℕ
   l11 zero o = zero
   l11 (suc n) none = l12 n Opt.none
 
+  -- rejected Scope
   l12 : ℕ → Opt ℕ → ℕ
   l12 zero none = zero
   l12 (suc n) o = l11 n o
 
 module _ (A : Type 0) where
+  -- rejected Scope
   l13 : In A → ℕ
   l13 inside = zero
 
+  -- rejected Scope
   l14 : Opt A → ℕ
   l14 none = zero
 
+-- rejected Scope
 l15 {ℓ} : {A : Type ℓ} → Opt A → ℕ
 l15 none = zero
 
+-- rejected Scope
 l16 : (i : 𝕀) → [ (i = 0) ∨ (i = 1) ] → Opt ℕ → ℕ
 l16 i none = zero
 
+-- rejected Scope
 l17 : Opt ℕ → ℕ
 l17 non = zero
 
+-- rejected Scope
 l18 : Color zero → ℕ
 l18 Green = zero
 
--- has-holes
+-- rejected Scope
 l19 : Opt ℕ → ℕ
 l19 none = ?
 
--- unsolved
+-- rejected Scope
 l20 : Opt ℕ → ℕ
 l20 none = _
 
@@ -8021,31 +8038,38 @@ abbrev Same : B → Type 0
 Same tt = C
 Same ff = C
 
+-- rejected Scope
 g1 : (b : B) → U b → N
 g1 tt blue = z
 g1 b bleu = s z
 
+-- rejected Scope
 g2 : (b : B) → V b → N
 g2 tt Red = z
 g2 b Blak = s z
 
+-- rejected Scope
 g3 : (b : B) → V b → N
 g3 tt Red = z
 g3 b White = s z
 
+-- rejected Scope
 g4 : (b : B) → W b → N
 g4 tt blue = z
 g4 ff Red = z
 g4 b gren = s z
 
+-- rejected Scope
 g5 : (b : B) → N → U b → N
 g5 tt z blue = z
 g5 b n bleu = n
 
+-- rejected Scope
 g6 : (b : B) → Same b → N
 g6 tt gren = z
 g6 ff gren = z
 
+-- rejected Scope
 g7 : (b : B) → Same b → N → N
 g7 tt x z = z
 g7 b gren n = n
@@ -15791,6 +15815,7 @@ idle4 : ℕ
 unfolding holed
 idle4 = zero
 
+-- rejected Scope
 like : ℕ → ℕ
 like Zero = zero
 

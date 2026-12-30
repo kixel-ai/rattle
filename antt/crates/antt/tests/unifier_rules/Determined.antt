@@ -44,18 +44,6 @@ i6_constructor = record { tag = zero }
 instance i6_alias : {n : ℕ} → Cls (Alias n)
 i6_alias = record { tag = zero }
 
--- refuse ImplicitNotDetermined
-instance i6_absent : {n : ℕ} → Cls (ℕ)
-i6_absent = record { tag = zero }
-
--- refuse ImplicitNotDetermined
-instance i6_dropped : {n : ℕ} → Cls (Drops n)
-i6_dropped = record { tag = zero }
-
--- refuse ImplicitNotDetermined
-instance i6_stuck_on_it : {n : ℕ} → Cls (Vec ℕ (add n zero))
-i6_stuck_on_it = record { tag = zero }
-
 -- admit
 instance i6_computes : {n : ℕ} → Cls (Vec ℕ (add 1 n))
 i6_computes = record { tag = zero }
@@ -215,3 +203,17 @@ told_behind_an_instance u = zero
 -- admit
 told_before_an_instance : {A : Type 0} ⦃c : Cls A⦄ {w : Wd A} → Uses w → ⦃i : Is A w.at0⦄ → ℕ
 told_before_an_instance u = zero
+
+-- (Last, since a refused instance keeps every later look-up from an answer.)
+
+-- refuse ImplicitNotDetermined
+instance i6_absent : {n : ℕ} → Cls (ℕ)
+i6_absent = record { tag = zero }
+
+-- refuse ImplicitNotDetermined
+instance i6_dropped : {n : ℕ} → Cls (Drops n)
+i6_dropped = record { tag = zero }
+
+-- refuse ImplicitNotDetermined
+instance i6_stuck_on_it : {n : ℕ} → Cls (Vec ℕ (add n zero))
+i6_stuck_on_it = record { tag = zero }

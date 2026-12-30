@@ -279,10 +279,6 @@ k_marked_where = zero
     instance w : {n : ℕ} → Cl One
     w = record { tag = 1 }
 
--- refuse ImplicitNotDetermined
-instance k_marked_face : (i : 𝕀) → Cl Ring
-k_marked_face i = record { tag = 1 }
-
 -- admit
 instance k_marked_level {ℓ} : Cl Sig
 k_marked_level = record { tag = 1 }
@@ -565,3 +561,9 @@ k_group_own = zero
 -- admit
 k_behind_a_cases_pattern : (n : ℕ) ⦃a : Cl One⦄ (m : ℕ) → ℕ
 k_behind_a_cases_pattern = elim [ zero ↦ λ m. want One | suc n ↦ elim [ zero ↦ want One | suc m ↦ zero ] ]
+
+-- (Last, since a refused instance keeps every later look-up from an answer.)
+
+-- refuse ImplicitNotDetermined
+instance k_marked_face : (i : 𝕀) → Cl Ring
+k_marked_face i = record { tag = 1 }

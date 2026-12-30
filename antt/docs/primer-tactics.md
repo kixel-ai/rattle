@@ -25,8 +25,10 @@ A call runs apart from its declaration: its work does not spend the declaration'
 But where an instance takes a variable that the call cannot name, such as a hidden one, the call is made again, and the declaration pays for the run that was broken off.
 To a call, `let h : T = ? in` binds a hypothesis `h`.
 `search`, `grind`, `grind_qf` and `assumption` prove, and choose no data: at a goal that may have two different elements each refuses at once, "the goal may carry data".
-Such are `ℕ`, `A ⊎ B`, `(n : ℕ) × P n`, a variable `A : Type 0`, `F n` for an unknown `F`, and `x ≡ y` in a type that is not known to be a set. An order, `⊥`, a negation, and an equation of numbers are not.
-Write the term there. Where any element serves, `choose_search`, `choose_grind`, `choose_grind_qf` and `choose_assumption` are the same tactics without that check; what is said of the four below about data holds for these.
+Such are `ℕ`, `A ⊎ B`, `(n : ℕ) × P n`, a variable `A : Type 0`, `F n` for an unknown `F`, and `x ≡ y` in a type that is not known to be a set.
+An order, `⊥`, a negation, and an equation of numbers are not.
+Write the term there. Where any element serves, `choose_search`, `choose_grind`, `choose_grind_qf` and `choose_assumption` are the same tactics without that check.
+What is said of the four below about data holds for these.
 No tactic chooses a `_` or a left-out argument from outside its call, as `{n}` of `f` in `f (λ p. rw p)`: write the one that the refusal names.
 (But the last term of `rw e t`, checked at what the call left, may solve one.)
 Give the call less to do: list the lemma that is meant, state the step in between, or write the term.

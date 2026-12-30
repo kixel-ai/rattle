@@ -6235,7 +6235,12 @@ fn a_host_lists_instances_for_a_term() {
         assert!(said.contains("leaves out `⦃c⦄`"), "{said}");
     }
     let mut g = builder.group(&[], &[]);
-    let refused = entry.term(&mut names, &mut g, place("λ {w}. choose_assumption"), &listed);
+    let refused = entry.term(
+        &mut names,
+        &mut g,
+        place("λ {w}. choose_assumption"),
+        &listed,
+    );
     let said = refused.expect_err("refused").message.to_string();
     assert!(said.contains("calls a tactic"), "{said}");
     // whether it is admitted, and how many nodes the term has

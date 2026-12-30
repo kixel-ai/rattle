@@ -7,7 +7,7 @@ pub mod Slides
 pub mod Resizing
 pub mod ImplEmitterPartedBy
 pub mod ImplEmitterWordwise
-from Prim.Native.Nat use bit_and, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Prim.Native.Nat use bit_and, bit_or, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Lemmas.Running use Emits-line, Into-fresh
 from Rattle.expand_theory.specs.Lemmas.Written use Lines-new
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
@@ -32,7 +32,7 @@ from Rattle.vector.specs.Lemmas.Emitting.Lanes use
 from Rattle.vector.specs.Lemmas.Emitting.Lanes.Numbers use small_mask
 from Rattle.vector.specs.Lemmas.Emitting.Longs use Parted-long
 from Rattle.vector.specs.Lemmas.Emitting.Made use
-    Running-more, Running-none, Wrote-after, shift_all_made
+    Running-more, Running-none, Wrote-after, either_step, shift_all_made
 from Rattle.vector.specs.Lemmas.Emitting.Splats use
     Moved-new, Source, bin_new, moved_in, number_Source, register_Source, word_Source, zip_doubled
 from Rattle.vector.specs.Lemmas.Emitting.Writing use
@@ -207,6 +207,15 @@ groups-impl-Emitter-four_in_turn-returns known =
 pub groups-impl-Emitter-fresh-loop-counter-init :
     goal.groups-impl-Emitter-fresh-loop-counter-init-goal
 groups-impl-Emitter-fresh-loop-counter-init known = choose_search bounds
+
+pub groups-impl-Emitter-fused-fresh-made-requires :
+    goal.groups-impl-Emitter-fused-fresh-made-requires-goal
+groups-impl-Emitter-fused-fresh-made-requires known =
+    let pre = known.requires in
+    let ab = either_step known.args.a.step known.args.b.step pre.2.0.1 pre.3.0.1 in
+    let abc = either_step (bit_or known.args.a.step known.args.b.step) known.args.c.step ab.0
+        pre.4.0.1 in
+    (pre.0, abc.0)
 
 pub groups-impl-Emitter-fused-loop-q-init : goal.groups-impl-Emitter-fused-loop-q-init-goal
 groups-impl-Emitter-fused-loop-q-init known = record {

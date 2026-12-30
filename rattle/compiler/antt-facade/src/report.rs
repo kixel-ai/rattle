@@ -86,6 +86,7 @@ pub struct Error {
     /// The bytes at fault, if the error is in a file or a snippet.
     range: Option<Range<u32>>,
     is_undefined: bool,
+    declaration: String,
     message: String,
 }
 
@@ -110,6 +111,11 @@ impl Error {
         self.is_undefined
     }
 
+    /// The declaration whose elaboration failed, or empty for a file-level error.
+    pub fn declaration(&self) -> &str {
+        &self.declaration
+    }
+
     pub fn message(&self) -> &str {
         &self.message
     }
@@ -122,8 +128,7 @@ impl Error {
         Error {
             location_id,
             range: Some(range),
-            is_undefined: false,
-            message: message.to_string(),
+            ..Self::without_location(message.to_string())
         }
     }
 
@@ -132,6 +137,7 @@ impl Error {
             location_id: NO_LOCATION,
             range: None,
             is_undefined: false,
+            declaration: String::new(),
             message,
         }
     }
@@ -160,7 +166,10 @@ impl Paths {
     fn put_in(&self, message: String) -> String {
         let mut found = BTreeSet::new();
         for (at, _) in self.starts.iter().flat_map(|it| message.match_indices(it)) {
-            let names = self.lengths.iter().filter_map(|it| message.get(at..at + it));
+            let names = self
+                .lengths
+                .iter()
+                .filter_map(|it| message.get(at..at + it));
             let known = names.filter_map(|it| self.positions.get_key_value(it));
             found.extend(known.map(|(name, position)| (position, name)));
         }
@@ -199,9 +208,15 @@ pub(crate) fn errors_in(
 
     let mut errors = Vec::new();
 
-    let found = module.decls.iter().flat_map(|decl| &decl.errors);
-    for error in found.chain(&module.stopped).filter(|error| is_cause(error)) {
+    let found = module.decls.iter().flat_map(|decl| {
+        decl.errors
+            .iter()
+            .map(move |error| (decl.name.as_str(), error))
+    });
+    let stopped = module.stopped.iter().map(|error| ("", error));
+    for (declaration, error) in found.chain(stopped).filter(|(_, error)| is_cause(error)) {
         errors.push(Error {
+            declaration: declaration.to_owned(),
             is_undefined: error.hosts() == Some(UNDEFINED),
             ..error_at(error.span, explain(error))
         });
@@ -227,7 +242,10 @@ pub(crate) fn errors_in(
                     location_id,
                     ..Error::without_location(OPEN_LEVEL.to_string())
                 },
-                None => error_at(blank.span, format!("can't infer {what}")),
+                None => Error {
+                    declaration: decl.name.clone(),
+                    ..error_at(blank.span, format!("can't infer {what}"))
+                },
             });
         }
         if decl.obligations.is_empty() {
@@ -235,7 +253,10 @@ pub(crate) fn errors_in(
                 "can't infer a `_` or an implicit argument in `{}`",
                 decl.name
             );
-            errors.push(error_at(decl.span, message));
+            errors.push(Error {
+                declaration: decl.name.clone(),
+                ..error_at(decl.span, message)
+            });
         }
     }
 

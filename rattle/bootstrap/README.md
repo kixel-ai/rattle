@@ -87,7 +87,7 @@ bootstrap/build-static.sh OUTPUT/antt.shims libantt.a
 `TARGET` picks another of Rust's targets than the machine's own, such as `aarch64-unknown-linux-musl` or `aarch64-apple-darwin`. The latter is a native Apple-silicon build and uses stable Rust. To link the library:
 
 - Give `main` yourself. The library has none, and `rattle.imports` is only for our own linker.
-- Add the system libraries that the build prints. On Linux the fixture uses `-lpthread -lm -ldl` and `-Wl,--build-id=sha1`. On macOS use `-lpthread -lm` and omit both `-ldl` and GNU's `--build-id` flag. Apple `ld` writes an `LC_UUID` load command into every linked executable, and AnTT uses that UUID as its cache build id.
+- Add the system libraries that the build prints. On Linux the fixture uses `-lpthread -lm -ldl` and `-Wl,--build-id=sha1`. On macOS use `-lpthread -lm` and omit both `-ldl` and GNU's `--build-id` flag. Apple `ld` writes an `LC_UUID` load command into each linked image. AnTT reads the executable's UUID from memory. When linked as `libantt_facade.dylib`, it appends the loaded library's UUID, so replacing either image invalidates the cache. A missing UUID disables reuse.
 
 On Linux it has [the image's allocator](image/allocator.rs). Darwin uses Rust's system allocator because Apple's pthread mutex initialization can allocate while that image allocator is initializing. It has none of [the image's memory functions](image/memory.rs), which are for x86-64, so libc's are used instead. `bootstrap/check-static.sh` builds the library from a few shims, then links and runs a C program that calls them. To run the facade's own tests, which also need a build id:
 

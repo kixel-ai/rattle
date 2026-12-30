@@ -3577,6 +3577,42 @@ fn an_analysis_names_the_imported_files_that_have_changed_on_disk() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// Two open documents can hold different versions of one import. Share its current hash,
+/// never the answer for a particular analysis. A new poll must read the disk again.
+#[test]
+fn a_poll_shares_an_import_across_versions() {
+    let dir = std::env::temp_dir().join(format!("antt-ide-poll-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let src = dir.join("src");
+    std::fs::create_dir_all(&src).unwrap();
+    std::fs::write(dir.join("antt-project.json"), r#"{"name":"p"}"#).unwrap();
+    std::fs::write(src.join("Lib.antt"), "pub mod M\npub mod A\npub mod B\n").unwrap();
+    let module = src.join("M.antt");
+    let analyze = |name: &str| {
+        let path = src.join(name);
+        let text = "from p.M use x\n\nabbrev y : Type 1\ny = x\n";
+        std::fs::write(&path, text).unwrap();
+        let a = antt_terms::with_large_stack(move |stack| {
+            crate::ide::analyze_path(&path, text, stack, None)
+        });
+        assert!(a.diagnostics().is_empty(), "{:?}", a.diagnostics());
+        a
+    };
+    let original = "abbrev pub x : Type 1\nx = Type 0\n-- a\n";
+    std::fs::write(&module, original).unwrap();
+    let mut a = analyze("A.antt");
+    std::fs::write(&module, original.replace("-- a", "-- b")).unwrap();
+    let mut b = analyze("B.antt");
+    let mut poll = antt_ide::FilePoll::default();
+    assert_eq!(a.changed_files_in(&mut poll).len(), 1);
+    std::fs::write(&module, original).unwrap();
+    assert!(b.changed_files_in(&mut poll).is_empty(), "same observation");
+    let mut next = antt_ide::FilePoll::default();
+    assert!(a.changed_files_in(&mut next).is_empty());
+    assert_eq!(b.changed_files_in(&mut next).len(), 1);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// An analysis names the project file when that has changed: other words, words that cannot be read, no file, a file
 /// where there was none. White space, and a key that antt does not read, are no change.
 #[test]
@@ -6625,6 +6661,32 @@ fn the_alias_of_a_module_leads_to_the_module() {
     assert_eq!(own, alias);
 }
 
+/// A tuple literal's or a nested action's parentheses belong to its node: hovering either one answers
+/// with the term, and highlights it with them.
+#[test]
+fn tuple_parentheses_hover_as_the_tuple() {
+    let src = "\
+data A : Type 0 where
+  a : A
+data B : Type 0 where
+  b : B
+
+p : (A × B) × B
+p = ((a, b), b)
+";
+    let a = analyze(src);
+    assert!(a.diagnostics().is_empty(), "{:?}", a.diagnostics());
+    for (term, ty) in [("(a, b)", "A × B"), ("((a, b), b)", "(A × B) × B")] {
+        let pair = span(src, "p = ((a, b), b)", term);
+        for at in [pair.start, pair.end - 1] {
+            let h = a.hover(at).expect("tuple hover");
+            assert_eq!(h.declared, ty, "{term} at {at}");
+            assert_eq!(h.span, pair);
+        }
+    }
+    assert_eq!(a.hover(off(src, "(a, b)", "b")).unwrap().declared, "b : B");
+}
+
 #[test]
 fn a_nested_action_has_the_type_of_what_it_gave() {
     let src = "data N : Type 0 where\n  z : N\n  s : N → N\ndata Opt : Type 0 where\n  none : Opt\n  some : N → Opt\n\
@@ -6636,6 +6698,12 @@ fn a_nested_action_has_the_type_of_what_it_gave() {
     assert_eq!(chosen("s (← m)", "(← m)"), "N");
     assert_eq!(chosen("(← some x)", "(← some x)"), "N");
     assert_eq!(chosen("(← some x)", "some x"), "Opt");
+    let action = span(src, "s (← m)", "(← m)");
+    for at in [action.start, action.end - 1] {
+        let h = a.hover(at).expect("nested action hover");
+        assert_eq!(h.declared, "N");
+        assert_eq!(h.span, action);
+    }
 }
 
 /// A chosen stretch of the text answers with the type of the term that stands in it ([`Analysis::type_of`]).

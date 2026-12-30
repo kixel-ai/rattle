@@ -34,6 +34,8 @@ pub struct Tactics<'a> {
     /// those that no call of any thread uses now
     pub idle: &'a Mutex<Vec<Worker>>,
     pub rows: &'a Rows,
+    /// a refusal is to show less
+    pub concise: bool,
 }
 
 /// The machines on which the next calls of rows go on, by the rows' numbers.
@@ -212,7 +214,13 @@ impl Tactics<'_> {
                     wants: &wants,
                 },
             );
-            answer(m, (tree, self.looks), call, (task, run), around)
+            answer(
+                m,
+                (tree, self.looks),
+                call,
+                (task, run, self.concise),
+                around,
+            )
         };
         let (done, reads, said) = self.reading(task, of_a_row, work);
         if let Some(it) = stopped.take() {
@@ -502,7 +510,7 @@ fn answer(
     m: &mut Machine,
     (tree, looks): (&Tree, &dyn Looks),
     (call, at, row, code): (CallId, Place, &Tactic, &Code),
-    (task, run): (&Task, Run),
+    (task, run, concise): (&Task, Run, bool),
     around: &mut dyn Around,
 ) -> Answer {
     let mut solver = Solver::default();
@@ -586,6 +594,7 @@ fn answer(
         left_out: Default::default(),
         met_a_bound: false,
         tries_again: code.tries_again,
+        concise,
         unchecked: false,
         asked_to_choose: false,
         spells: false,

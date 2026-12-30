@@ -103,9 +103,9 @@ pub collections-hash_set-impl-Drop-for-HashSet-K-S-drop-drop-value-map-allowed :
 collections-hash_set-impl-Drop-for-HashSet-K-S-drop-drop-value-map-allowed _ known =
     elim [ inl (index, entry, at, panics) ↦ inl (index, entry, grind, grind) | inr hasher ↦ inr hasher ]
 
-pub collections-hash_map-impl-RawMap-K-V-clear-returns-clause-drops :
-    needs.collections-hash_map-impl-RawMap-K-V-clear-returns-clause-drops-goal
-collections-hash_map-impl-RawMap-K-V-clear-returns-clause-drops _ known index entry at =
+pub collections-hash_map-impl-RawMap-K-V-take_back-returns-clause-drops :
+    needs.collections-hash_map-impl-RawMap-K-V-take_back-returns-clause-drops-goal
+collections-hash_map-impl-RawMap-K-V-take_back-returns-clause-drops _ known index entry at =
     elim known.after-if-needs_drop.branch [
       | inl it ↦ grind (it.clear.ensures.drops index entry grind)
       | inr it ↦ grind auto

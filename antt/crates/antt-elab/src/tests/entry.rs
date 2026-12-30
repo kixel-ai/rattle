@@ -456,7 +456,7 @@ fn through_the_entry_with_exports(
     (fin, submitted, exports)
 }
 
-/// Submit `src` group by group; `None` if it does not lex, lay out or parse, or if the scope
+/// Submit `src` group by group; `None` if it does not lex, lay out or parse, if it has a named block, or if the scope
 /// checker stops on the file as a whole. With `imports` left out they are read off the text. With
 /// `rebuilt_under`, each group is built again by a builder of the entry that has this stack budget
 /// ([`Driver::builder`]).
@@ -482,6 +482,11 @@ fn driven(
     toks.minted = AT_TICKETS.get() == Some(super::build::AtTickets::Ranges);
     let toks = toks;
     let cst = crate::parse::parse(src, &toks, opts.limits.stack).ok()?;
+    // (this driver hands each group over by its bare name, and so makes no named block: `blocks_*` drive those)
+    let in_blocks = cst.declared_in_blocks(src, &toks);
+    if in_blocks.iter().any(|(.., (a_block, ..))| *a_block) {
+        return None;
+    }
     let read_off: Vec<ImportLine>;
     let imports = match imports {
         Some(i) => i,

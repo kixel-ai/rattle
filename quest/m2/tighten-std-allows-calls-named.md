@@ -22,16 +22,13 @@ Decided 2026-12-29 (triage, `/quest-import` `#158`): ✅ plan as one cohesive ze
   - Add positive tests under [`rattle/tests/programs/allowing/`](/rattle/tests/programs/allowing/) calling tightened `std` APIs (`std::thread::try_sleep`, `std::thread::sleep`, `std::time::Instant::now`, `std::net::UdpSocket`, `std::fs::File`, `std::io::pipe::pipe`, fd `Drop`) under `only_calls_named` and `fallible_calls_named`, plus a negative test confirming an infallible-allocating `std` call (`fs::read` or `read_to_end`) is refused under `fallible_calls_named`.
   - Iterate fast with `bazel run //library/std:std.dev`, then prove `//library/std`, `//compiler:proved`, `//compiler:verdicts`, and `//tests/programs/allowing/...` with zero new axioms (`quest test --tier gate`).
 
-## Required
-
-- [Stabilize specs/Allows.antt parsing and lift limited_to placement and composition restrictions](/quest/m2/ergonomic-allows-and-limited-to.md) - open PR `#128` adds `only_calls_named` and `fallible_calls_named` budgets that do not yet exist on `main`
-
 ## Closes
 
 - [#158](https://github.com/kixel-ai/rattle/issues/158)
 
 ## Related
 
+- [Stabilize specs/Allows.antt parsing and lift limited_to placement and composition restrictions](https://github.com/kixel-ai/rattle/pull/128) - merged PR `#128` added the `only_calls_named` and `fallible_calls_named` budgets
 - [Make IO contracts, syscall families, Allows.antt, and spec marks fail closed](/quest/m2/fail-closed-io-and-effect-contracts.md) - PR `#132` tightens `Allows.antt` `find_misleading` (`can_have_one` / ambiguous-path rejection); keep new entries strictly eligible and unambiguous
 - [Polish PR #32 Condvar::wait_timeout_while, Allows.antt narrowing, extend totality, dead test, and headers](/quest/m4/polish-pr32-condvar-allows-extend-and-headers.md) - touches `sync::mutex::condvar::timed` in `std/specs/Allows.antt`
 - [Alloc & std collection contracts: try_clone, Box/Vec no_effects & limited_to, and BTree/VecDeque Allows.antt](/quest/m1/alloc-std-fallible-and-no-effects-contracts.md) - disjoint collections/borrow entries in `std/specs/Allows.antt` (`#142`, `#144`, `#148`)

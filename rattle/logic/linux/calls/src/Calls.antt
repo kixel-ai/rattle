@@ -368,8 +368,6 @@ vetted = [
   ("prctl_set_name", Sysno.prctl, tested),
   ("prctl_set_no_new_privs", Sysno.prctl, tested),
   ("prctl_get_no_new_privs", Sysno.prctl, tested),
-  ("seccomp_set_mode_filter", Sysno.seccomp, tested),
-  ("seccomp_get_action_avail", Sysno.seccomp, tested),
   -- These do what `read`, `write`, `pread64` and `pwrite64` do. The proofs expect them here, and
   -- `exit_group` last.
   ("readv", Sysno.readv, any_arguments),
@@ -488,8 +486,6 @@ commands = [
   ("prctl_set_name", [ Abi.PR_SET_NAME ]),
   ("prctl_set_no_new_privs", [ Abi.PR_SET_NO_NEW_PRIVS ]),
   ("prctl_get_no_new_privs", [ Abi.PR_GET_NO_NEW_PRIVS ]),
-  ("seccomp_set_mode_filter", [ Abi.SECCOMP_SET_MODE_FILTER ]),
-  ("seccomp_get_action_avail", [ Abi.SECCOMP_GET_ACTION_AVAIL ]),
   ("semctl_rmid", [ Abi.IPC_RMID ]),
   ("semctl_stat", [ Abi.IPC_STAT ]),
   ("semctl_getval", [ Abi.GETVAL ]),
@@ -513,7 +509,6 @@ commands = [
 abbrev pub command_place : Sysno → ℕ × ℕ
 command_place Sysno.keyctl = (0, 1)
 command_place Sysno.prctl = (0, 1)
-command_place Sysno.seccomp = (0, 1)
 command_place Sysno.quotactl = (0, 1)
 command_place Sysno.rt_sigprocmask = (0, 1)
 command_place Sysno.signalfd4 = (0, 1)
@@ -587,6 +582,8 @@ left_out = [
   [ Sysno.add_key ],
   -- Its sets outlive the process, and by default can take all of the machine's memory.
   [ Sysno.semget ],
+  -- A filter could refuse a call that the program needs.
+  [ Sysno.seccomp ],
   -- These could take away the executable's file system.
   [ Sysno.mount, Sysno.umount2, Sysno.pivot_root, Sysno.open_tree, Sysno.open_tree_attr,
       Sysno.move_mount, Sysno.mount_setattr, Sysno.fsopen, Sysno.fspick, Sysno.fsconfig,

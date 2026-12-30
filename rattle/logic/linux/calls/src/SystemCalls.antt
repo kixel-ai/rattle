@@ -126,9 +126,6 @@ may_pass Sysno.prlimit64 (process ∷ resource ∷ new ∷ _) = reads_own_limit 
 may_pass Sysno.mq_open (flags ∷ mode ∷ _) = has_flag flags 0x40 || eqb mode 0
 -- A process may close itself to debuggers, but not open itself again.
 may_pass Sysno.prctl (option ∷ value ∷ _) = not (eqb option Abi.PR_SET_DUMPABLE) || eqb value 0
-may_pass Sysno.seccomp (operation ∷ flags ∷ _) =
-    (eqb operation Abi.SECCOMP_SET_MODE_FILTER || eqb operation Abi.SECCOMP_GET_ACTION_AVAIL)
-    && eqb flags 0
 may_pass Sysno.setpriority (which ∷ who ∷ _) = eqb which 0 && eqb who 0  -- the calling thread
 may_pass Sysno.splice (_ ∷ _ ∷ _ ∷ _ ∷ size ∷ _) = ltb 0 size
 may_pass Sysno.tee (_ ∷ _ ∷ size ∷ _) = ltb 0 size

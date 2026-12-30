@@ -51,7 +51,8 @@ same_values _ [] = refl
 same_values test (first ∷ rest) = ap (cond (test first.0) (some first.1)) (same_values test rest)
 
 index_insert :
-    {K : Type 0} {hash : K → ℕ → Type 0} (eq : K → K → Bool) (old new : hashed.Map K ℕ)
+    {K S : Type 0} {hash : S → K → ℕ → Type 0}
+    (eq : K → K → Bool) (old new : hashed.Map K ℕ)
     (keys : List K) (key : K)
     → ((key : K) → IsTrue (eq key key))
     → ((a b : K) → IsTrue (eq a b) → a ≡ b)

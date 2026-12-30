@@ -32,9 +32,6 @@ assumed-add-returns-clause-traits known = elim known.after-match-assumed.branch 
         (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
-pub assumed-add-returns-clause-has : goal.assumed-add-returns-clause-has-goal
-assumed-add-returns-clause-has known = grind (usual, common_steps)
-
 pub assumed-arguments_fit-loop-left-preserved : goal.assumed-arguments_fit-loop-left-preserved-goal
 assumed-arguments_fit-loop-left-preserved known =
     let P = Has known.args.inference.now.table in
@@ -43,11 +40,6 @@ assumed-arguments_fit-loop-left-preserved known =
     (All-tail P known.in-Some.field-0.0.now known.borrow-next.new.left (rw steps.0.lower at left),
       All-tail P known.in-Some.field-0.1.now known.borrow-next.new.right
         (rw steps.1.lower at right))
-
-pub assumed-bounds_on-first_part-requires-clause-child :
-    goal.assumed-bounds_on-first_part-requires-clause-child-goal
-unfolding HasSubject
-assumed-bounds_on-first_part-requires-clause-child known = grind usual
 
 pub assumed-bounds_on-loop-index-preserved : goal.assumed-bounds_on-loop-index-preserved-goal
 assumed-bounds_on-loop-index-preserved known =
@@ -87,26 +79,6 @@ assumed-impl-Assumed-in_header-loop-declared-preserved known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     loops.counted_step declared-loop declared-steps (grind usual)
 
-pub assumed-impl-Assumed-in_header-returns-clause-has :
-    goal.assumed-impl-Assumed-in_header-returns-clause-has-goal
-assumed-impl-Assumed-in_header-returns-clause-has known = grind (usual, common_steps)
-
-pub assumed-impl-Assumed-in_header-returns-clause-traits :
-    goal.assumed-impl-Assumed-in_header-returns-clause-traits-goal
-assumed-impl-Assumed-in_header-returns-clause-traits known = grind (usual, common_steps)
-
-pub assumed-impl-Assumed-in_item-known_trait-requires :
-    goal.assumed-impl-Assumed-in_item-known_trait-requires-goal
-assumed-impl-Assumed-in_item-known_trait-requires known = grind (usual, elements)
-
-pub assumed-impl-Assumed-in_item-is_condition-requires :
-    goal.assumed-impl-Assumed-in_item-is_condition-requires-goal
-assumed-impl-Assumed-in_item-is_condition-requires known = grind (usual, elements)
-
-pub assumed-impl-Assumed-in_item-part-requires-clause-is_trait :
-    goal.assumed-impl-Assumed-in_item-part-requires-clause-is_trait-goal
-assumed-impl-Assumed-in_item-part-requires-clause-is_trait known = grind (usual, elements)
-
 pub assumed-impl-Assumed-part-any-requires-head-requires :
     goal.assumed-impl-Assumed-part-any-requires-head-requires-goal
 assumed-impl-Assumed-part-any-requires-head-requires known = λ state item (_, runs, after, step).
@@ -121,10 +93,6 @@ assumed-impl-Assumed-part-any-requires-head-requires known = λ state item (_, r
           (All-tail P x.now later (rw steps.lower at holds.0), grind))
         runs in
     let holds = All-head P item.now after (rw step.lower at kept.0) in grind_qf (holds, kept.1)
-
-pub assumed-impl-Assumed-part-make-bound-requires :
-    goal.assumed-impl-Assumed-part-make-bound-requires-goal
-assumed-impl-Assumed-part-make-bound-requires known = grind (usual, common_steps)
 
 pub assumed-is_condition-unwrap-allowed : goal.assumed-is_condition-unwrap-allowed-goal
 unfolding HasSubject
@@ -242,10 +210,6 @@ assumed-refers_to_unknown-loop-child-preserved known =
       rw known.in-Some-next.is at known.next-in-Some.ensures.value.lower in
     loops.counted_step child-loop child-steps grind_qf
 
-pub assumed-refers_to_unknown-loop-walk-preserved :
-    goal.assumed-refers_to_unknown-loop-walk-preserved-goal
-assumed-refers_to_unknown-loop-walk-preserved known = grind (usual, common_steps)
-
 pub assumed-with_refinements_first-is_refinement-requires-clause-assumed :
     goal.assumed-with_refinements_first-is_refinement-requires-clause-assumed-goal
 assumed-with_refinements_first-is_refinement-requires-clause-assumed known =
@@ -297,3 +261,16 @@ assumed-with_refinements_first-loop-it-2-preserved known =
     let it-2-item =
       loops.counted_item it-2-loop it-2-same it-2-steps known.in-Some-next.field-0.now in
     loops.counted_step it-2-loop it-2-steps (grind (usual, elements))
+
+pub assumed-refers_to_unknown-loop-walk-preserved :
+    goal.assumed-refers_to_unknown-loop-walk-preserved-goal
+assumed-refers_to_unknown-loop-walk-preserved known = grind (usual, common_steps)
+
+pub assumed-bounds_on-first_part-requires-clause-child :
+    goal.assumed-bounds_on-first_part-requires-clause-child-goal
+unfolding HasSubject
+assumed-bounds_on-first_part-requires-clause-child known = grind usual
+
+pub assumed-impl-Assumed-part-make-bound-requires :
+    goal.assumed-impl-Assumed-part-make-bound-requires-goal
+assumed-impl-Assumed-part-make-bound-requires known = grind (usual, common_steps)

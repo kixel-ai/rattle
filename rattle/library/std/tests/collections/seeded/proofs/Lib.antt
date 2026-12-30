@@ -1,0 +1,18 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+from Rattle.core.specs.Lemmas.Traits.Hash use seeded_hasher
+use Rattle.seeded.crate.needs {𝓁} as needs
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+pub finds_by_seed-returns : needs.finds_by_seed-returns-goal
+finds_by_seed-returns it =
+    let added = (it.insert.ensures.value seeded_hasher).1 in
+    grind only (it.contains_key.ensures.value seeded_hasher, added.lookups it.args.key)
+
+pub finds_by_keys-returns : needs.finds_by_keys-returns-goal
+finds_by_keys-returns it =
+    let added = (it.insert.ensures.value seeded_hasher).1 in
+    grind only (it.contains_key.ensures.value seeded_hasher, added.lookups it.args.key)

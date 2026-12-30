@@ -3,19 +3,20 @@
 //! What makes a hasher for each key of a map.
 
 use crate::hash::{FoldHasher, Hash, Hasher};
-use crate::marker::PhantomData;
+use crate::marker::{Model, PhantomData};
 
 #[default_in_dyn]
 pub trait BuildHasher {
     type Hasher: Hasher + Drop;
 
-    /// What holds of every hasher that a value of this type builds.
-    ghost starts: { specs.hash.Digest → specs.hash.State → Type 0 } = { λ _. λ _. ⊤ };
+    /// What holds of every hasher that this value builds. One that has a seed says here how its hashers start, and then
+    /// `specs.hash_laws.seeded_hasher` shows that a map with it finds its keys.
+    ghost starts: { Self → specs.hash.Digest → specs.hash.State → Type 0 } = { λ _ _ _. ⊤ };
 
     fn build_hasher(&self) -> Self::Hasher
-        ensures { starts Self-Hasher-Hasher.digest (Self-Hasher-Hasher.state result) };
+        ensures { starts self.now Self-Hasher-Hasher.digest (Self-Hasher-Hasher.state result) };
 
-    /// Whether every hasher that this type builds is known to give a key the same number.
+    /// Whether each value of this type is known to give a key the same number every time. Two values may differ.
     fn is_fixed(&self) -> bool
         ensures { result ≡ true → specs.hash.IsFixed starts }
     {
@@ -29,7 +30,7 @@ pub trait BuildHasher {
 
 #[inline]
 pub fn hash_with<S: BuildHasher, T: Hash>(builder: &S, value: &T) -> u64
-    ensures { specs.hash.Hashes S-BuildHasher.starts T-Hash.hash value.now result }
+    ensures { specs.hash.Hashes S-BuildHasher.starts T-Hash.hash builder.now value.now result }
 {
     let mut hasher = builder.build_hasher();
     T::hash(value, &mut hasher);
@@ -43,11 +44,50 @@ pub struct FoldState;
 impl BuildHasher for FoldState {
     type Hasher = FoldHasher;
 
-    ghost starts = { specs.hash.ByDefault specs.hash.IsSeed specs.hash.folding specs.hash.its_word };
+    ghost starts = { λ _. specs.hash.ByDefault specs.hash.IsSeed specs.hash.folding specs.hash.its_word };
 
     #[inline]
     fn build_hasher(&self) -> FoldHasher {
         BuildHasherDefault::<FoldHasher>::new().build_hasher()
+    }
+
+    #[inline]
+    fn is_fixed(&self) -> bool {
+        true
+    }
+}
+
+/// Like `FoldState`, with a seed that the caller picks. A contract sees that seed.
+///
+/// Equal seeds give equal hashes, in any run. `FoldHasher` isn't cryptographic, so a secret seed is no defence against
+/// an adversary who sees hashes or the order of a map: use `RandomState` for keys that one may pick.
+#[derive(Clone, Copy)]
+pub struct SeededFoldState {
+    seed: u64,
+}
+
+impl Model for SeededFoldState {
+    ghost Value = { ℕ };
+    ghost SeededFoldState = { λ seed. seed };
+}
+
+impl SeededFoldState {
+    #[inline]
+    pub const fn new(seed: u64) -> SeededFoldState
+        ensures { result ≡ seed }
+    {
+        SeededFoldState { seed }
+    }
+}
+
+impl BuildHasher for SeededFoldState {
+    type Hasher = FoldHasher;
+
+    ghost starts = { λ seed. specs.hash.Seeded specs.hash.word_of (specs.hash.folding seed) };
+
+    #[inline]
+    fn build_hasher(&self) -> FoldHasher {
+        FoldHasher::with_seed(self.seed)
     }
 
     #[inline]
@@ -76,7 +116,7 @@ impl<H> Default for BuildHasherDefault<H> {
 impl<H: Default + Hasher + Drop> BuildHasher for BuildHasherDefault<H> {
     type Hasher = H;
 
-    ghost starts = { specs.hash.ByDefault H-Default.is_default H-Hasher.state H-Hasher.digest };
+    ghost starts = { λ _. specs.hash.ByDefault H-Default.is_default H-Hasher.state H-Hasher.digest };
 
     #[inline]
     fn build_hasher(&self) -> H {

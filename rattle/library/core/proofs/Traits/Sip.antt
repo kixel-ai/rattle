@@ -1,0 +1,182 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The goals that the generator leaves for `hash/sip.rt`.
+from RattleGenerated.Prelude use ThisTarget
+mod Sip {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use bit_and, bit_or, bit_xor, suc, ℕ, ◌%◌, ◌+◌, ◌^◌, ◌≤◌
+use Rattle.core.crate.needs {𝓁} as needs
+from Rattle.core.specs.Lemmas.Traits.Sip use
+    IsAligned, IsSmall, low_bits, next_byte, one_word, round_count, round_tail, unpacked_is, written
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound
+from Rattle.core.specs.Traits.Hash use shifted
+from Rattle.core.specs.Traits.Sip use Sip, after, after_byte, finished, its_hash, joined, packed, round, scrambled, unpacked
+from native.Bits use bit_and-two-pow-sub-one
+from native.Bool use eqb
+from native.List use drop, drop_of_length-le, get_elem?, get_elem?-eq-get_or, get_or
+from std.Bool use Bool, false, not, true
+from std.List use List, []
+from std.Logic use inl, inr
+from std.Option use some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub hash-sip-impl-DefaultHasher-write_word-returns : needs.hash-sip-impl-DefaultHasher-write_word-returns-goal
+unfolding round
+hash-sip-impl-DefaultHasher-write_word-returns it = rw (
+    it.end-self, it.fields_of-self.is, it.v0-3.is, it.v2-2.is, it.v0-2.is, it.v3-2.is, it.v1.is, it.v2.is,
+    it.v0.is, it.v3.is) refl
+
+-- ---- A byte
+
+pub hash-sip-impl-DefaultHasher-write_byte-invariant_of-self-2 :
+    needs.hash-sip-impl-DefaultHasher-write_byte-invariant_of-self-2-goal
+hash-sip-impl-DefaultHasher-write_byte-invariant_of-self-2 it = elim it.if-length-eq0.branch [
+    | inl way ↦ record {
+      is_aligned = λ _.
+          way.self-tail-is
+          ∙ ap (λ now. now.tail) (sym way.fields_of-self-2.is ∙ way.write_word.ensures.value)
+          ∙ round_tail _ _;
+    }
+    | inr way ↦ record {
+      is_aligned = λ aligned.
+          grind only (aligned, way.self-length-is, way.if-length-eq0.is,
+            low_bits ((it.fields_of-self.length + 1) % 2 ^ 64));
+    }
+  ]
+
+pub hash-sip-impl-DefaultHasher-write_byte-returns : needs.hash-sip-impl-DefaultHasher-write_byte-returns-goal
+unfolding after_byte
+hash-sip-impl-DefaultHasher-write_byte-returns it =
+    let length = it.fields_of-self.length in
+    let count = (length + 1) % 2 ^ 64 in
+    let place = low_bits length in
+    elim it.if-length-eq0.branch [
+      | inl way ↦
+        let ends : eqb (count % 8) 0 ≡ true = grind only (way.if-length-eq0.is, low_bits count) in
+        rw (it.end-self, way.self-is, way.write_word.ensures.value, it.fields_of-self.is, it.tail.is, place, ends) refl
+      | inr way ↦
+        let goes_on : eqb (count % 8) 0 ≡ false = grind only (way.if-length-eq0.is, low_bits count) in
+        rw (it.end-self, way.self-is, it.fields_of-self.is, it.tail.is, place, goes_on) refl
+    ]
+
+-- ---- The end
+
+pub hash-sip-impl-Hasher-for-DefaultHasher-finish-returns :
+    needs.hash-sip-impl-Hasher-for-DefaultHasher-finish-returns-goal
+unfolding finished its_hash
+hash-sip-impl-Hasher-for-DefaultHasher-finish-returns it =
+    let now = it.args.self.now in
+    let fields = it.fields_of-self in
+    let small = it.ranges-fields_of-self in
+    let count = bit_and-two-pow-sub-one 8 fields.length in
+    let first : it.borrow-write_word.new ≡ round (bit_or (shifted (now.count % 2 ^ 8) 56) now.tail) now =
+      it.write_word.ensures.value
+      ∙ (λ i. round (bit_or (shifted (count i) 56) fields.tail) now)
+      ∙ ap (λ (it : Sip). round (bit_or (shifted (it.count % 2 ^ 8) 56) it.tail) now) (sym fields.is) in
+    let stirred : it.borrow-write_word-4.new ≡ scrambled it.borrow-write_word.new =
+      it.write_word-4.ensures.value
+      ∙ ap (round 0) (it.write_word-3.ensures.value
+        ∙ ap (round 0) (it.write_word-2.ensures.value
+          ∙ ap (λ last. round 0 (record last { v2 = bit_xor last.v2 0xff })) (sym it.fields_of-last.is))) in
+    let is_small : IsSmall now = subst IsSmall (sym fields.is) (record {
+      v0 = small.self-v0;
+      v1 = small.self-v1;
+      v2 = small.self-v2;
+      v3 = small.self-v3;
+      tail = small.self-tail;
+      count = small.self-length;
+    }) in
+    let same = unpacked_is now is_small in
+    ap joined (sym it.fields_of-last-2.is ∙ stirred ∙ ap scrambled first) ∙ ap finished (sym same)
+
+-- ---- A write
+
+one_more : (list : List ℕ) (at next byte : ℕ) (it now old : Sip)
+    → get_elem? list at ≡ some byte
+    → next ≡ at + 1
+    → now ≡ after_byte byte it
+    → after (drop at list) it ≡ after list old
+    → after (drop next list) now ≡ after list old
+one_more list at next byte it now old found is_next is_now so_far =
+    let inside = at_bound list at found in
+    let taken : byte ≡ get_or list at 0 = cc only (found, get_elem?-eq-get_or list 0 inside) in
+    let after_it : next ≡ suc at = omega only is_next in
+    (λ i. after (drop (after_it i) list) ((is_now ∙ ap (λ byte. after_byte byte it) taken) i))
+    ∙ sym (next_byte list at it inside)
+    ∙ so_far
+
+aligned_as : {now fields : Sip} → now ≡ fields → IsAligned fields → IsAligned now
+aligned_as same = subst IsAligned (sym same)
+
+settled : {now fields : Sip} {waits : Bool}
+    → now ≡ fields → waits ≡ not (eqb (bit_and fields.count 7) 0) → waits ≡ false → now.count % 8 ≡ 0
+settled {fields = fields} same is_waits done =
+    grind only (ap (λ (it : Sip). it.count) same, is_waits, done, low_bits fields.count)
+
+pub hash-sip-impl-Hasher-for-DefaultHasher-write-loop-at-init :
+    needs.hash-sip-impl-Hasher-for-DefaultHasher-write-loop-at-init-goal
+hash-sip-impl-Hasher-for-DefaultHasher-write-loop-at-init it =
+    (omega, settled it.fields_of-self.is it.waits.is,
+      aligned_as it.fields_of-self.is it.invariant_of-self.is_aligned, refl)
+
+pub hash-sip-impl-Hasher-for-DefaultHasher-write-loop-at-preserved :
+    needs.hash-sip-impl-Hasher-for-DefaultHasher-write-loop-at-preserved-goal
+hash-sip-impl-Hasher-for-DefaultHasher-write-loop-at-preserved it =
+    let now = it.fields_of-self-3 in
+    (omega only (it.at.is, it.if-at-len.is), settled now.is it.waits-2.is,
+      aligned_as now.is it.invariant_of-self-3.is_aligned,
+      one_more it.args.bytes.now it.loop-at.at it.at.result it.element-bytes.value it.loop-at.self
+        it.borrow-write_byte.new it.args.self.old it.element-bytes.is it.at.is it.write_byte.ensures.value
+        it.loop-at.invariant.3)
+
+pub hash-sip-impl-Hasher-for-DefaultHasher-write-loop-len-preserved :
+    needs.hash-sip-impl-Hasher-for-DefaultHasher-write-loop-len-preserved-goal
+hash-sip-impl-Hasher-for-DefaultHasher-write-loop-len-preserved it =
+    let (_, starts, aligned, so_far) = it.loop-len.invariant in
+    let list = it.args.bytes.now in
+    let at = it.loop-len.at in
+    let old = it.loop-len.self in
+    let word = it.read_u64.result in
+    let fields = it.fields_of-self-3 in
+    let is_now : it.borrow-write_word.new ≡ round word old = it.write_word.ensures.value in
+    let inside : at + 8 ≤ it.len-len.result = omega only it.loop-len-test.is in
+    let starts_word : old.count % 8 ≡ 0 = starts (omega only inside) in
+    let empty : old.tail ≡ 0 = aligned starts_word in
+    let same = sym fields.is ∙ is_now in
+    let count : fields.length ≡ old.count = ap (λ (it : Sip). it.count) same ∙ round_count word old in
+    let tail : fields.tail ≡ 0 = ap (λ (it : Sip). it.tail) same ∙ round_tail word old ∙ empty in
+    (omega only (it.at.is, inside), λ _. omega only (count, starts_word), λ _. tail,
+      (λ i. after (drop (it.at.is i) list)
+        (let now = sym fields.is i in record now { count = (now.count + 8) % 2 ^ 64 }))
+      ∙ one_word list at word old it.borrow-write_word.new (omega only (inside, it.len-len.ensures.value))
+          starts_word empty (it.read_u64.ensures.are_bytes at (omega only) (omega only))
+          it.read_u64.ensures.is is_now
+      ∙ so_far)
+
+pub hash-sip-impl-Hasher-for-DefaultHasher-write-loop-at-2-preserved :
+    needs.hash-sip-impl-Hasher-for-DefaultHasher-write-loop-at-2-preserved-goal
+hash-sip-impl-Hasher-for-DefaultHasher-write-loop-at-2-preserved it =
+    let now = it.fields_of-self-3 in
+    (omega only (it.at.is, it.loop-at-2-test.is), aligned_as now.is it.invariant_of-self-3.is_aligned,
+      one_more it.args.bytes.now it.loop-at-2.at it.at.result it.element-bytes.value it.loop-at-2.self
+        it.borrow-write_byte-2.new it.args.self.old it.element-bytes.is it.at.is it.write_byte-2.ensures.value
+        it.loop-at-2.invariant.2)
+
+pub hash-sip-impl-Hasher-for-DefaultHasher-write-returns :
+    needs.hash-sip-impl-Hasher-for-DefaultHasher-write-returns-goal
+unfolding after
+hash-sip-impl-Hasher-for-DefaultHasher-write-returns it =
+    let list = it.args.bytes.now in
+    let small = it.ranges-fields_of-self in
+    let nothing_left : drop it.loop-at-2.at list ≡ [] =
+      drop_of_length-le list (omega only (it.len-len.ensures.value, it.loop-at-2-test.is)) in
+    written list it.args.self.old it.args.self.new
+      (subst IsSmall (sym it.fields_of-self.is) (record {
+        v0 = small.self-v0;
+        v1 = small.self-v1;
+        v2 = small.self-v2;
+        v3 = small.self-v3;
+        tail = small.self-tail;
+        count = small.self-length;
+      }))
+      (it.end-self ∙ ap (λ rest. after rest it.loop-at-2.self) (sym nothing_left) ∙ it.loop-at-2.invariant.2)

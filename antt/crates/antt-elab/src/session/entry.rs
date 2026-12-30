@@ -4328,7 +4328,7 @@ impl<'t> Entry<'t> {
         let mut sealed: Vec<crate::token::TokIx> = Vec::new();
         let mut fixities: Vec<(crate::token::TokIx, crate::ast::Fixity)> = Vec::new();
         // Whether other modules may name the group's definitions on a line: it is marked `unfoldable`, or it unfolds
-        // everywhere, and then it is kept from nobody's line: the name is idle there, and a note says so. (A `mutual`
+        // everywhere, and then it is kept from nobody's line, where the elaborator says that the name has no place. (A `mutual`
         // block's `Sealing` stands on the block and speaks for its members, whose own is the default and says nothing.)
         let speaks = matches!(
             group.kind,

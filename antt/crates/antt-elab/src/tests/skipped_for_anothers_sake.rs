@@ -275,7 +275,7 @@ fn a_limit_in_a_block_is_told_of_its_first_member() {
 #[test]
 fn a_later_attempt_stops_at_what_a_limit_stopped() {
     let text = format!(
-        "{PRE}data K : Type 0 where\n  ks : K → K\n  kz : K\n\ndata P2 : Type 0 where\n  mk2 : ℕ → ℕ → P2\n\nabbrev f : P2 → K → ℕ\nf (mk2 zero y) (ks k) = unfold add in zero\nf (mk2 zero y) kz = zero\nf (mk2 (suc a) y) (ks k) = f (mk2 zero zero) k\nf (mk2 (suc a) y) kz = slow\n"
+        "{PRE}shut : ℕ\nshut = zero\n\ndata K : Type 0 where\n  ks : K → K\n  kz : K\n\ndata P2 : Type 0 where\n  mk2 : ℕ → ℕ → P2\n\nabbrev f : P2 → K → ℕ\nf (mk2 zero y) (ks k) = unfold shut in zero\nf (mk2 zero y) kz = zero\nf (mk2 (suc a) y) (ks k) = f (mk2 zero zero) k\nf (mk2 (suc a) y) kz = slow\n"
     );
     assert_eq!(run(&text, None, false).verdict(), Verdict::Accepted);
     let cut = run(&text, Some(FEW), false);

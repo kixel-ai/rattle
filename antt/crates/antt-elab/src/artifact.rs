@@ -4816,6 +4816,20 @@ pub(crate) fn fixity_at_home(
     })
 }
 
+/// Refuses the row `spelling` for the operator `wanted` that stated the fixity `then` of it, if `home`, its module's table, gives it another now.
+pub(crate) fn passed_on_as_declared(
+    (spelling, wanted): (&str, &str),
+    then: Option<crate::ast::Fixity>,
+    (scope_globals, home, global): (&GlobalTable, &ModuleExports, GlobalId),
+) -> Result<(), String> {
+    match fixity_at_home(scope_globals, home, global) {
+        Some(now) if now != then => Err(format!(
+            "it passes `{spelling}` on as an operator of another fixity than {wanted} has now. Make it again from the texts at hand"
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// The file in which a cache keeps built-in modules as they were elaborated. Between a line that names the build and a checksum, each has a line with a key and two lengths, then the interface and the items,
 /// which the kernel checks at each load. That both are what the texts gave is believed, as with any cached file. The key is a SHA-256 of the build, of what a host's added extensions state, and of the texts of the module and of those before it in the session.
 pub(crate) struct BuiltIn {
@@ -6214,15 +6228,13 @@ pub(crate) fn enter_tables(
             .ok_or_else(|| {
                 format!("the row `{spelling}` denotes {wanted}, which no row loaded before this module stands for")
             })?;
-        if let Some(then) = row.declared
+        let declared = row.declared.map(|it| it.map(fixity_of));
+        // (one whose module is still to be opened is held to it when it is looked up)
+        if let Some(then) = declared
             && home.is_none()
             && let Some(of) = table_of(module_of_row(table, global, &wanted))
-            && let Some(now) = fixity_at_home(scope_globals, &of, global)
-            && now != then.map(fixity_of)
         {
-            return Err(format!(
-                "it passes `{spelling}` on as an operator of another fixity than {wanted} has now. Make it again from the texts at hand"
-            ));
+            passed_on_as_declared((&spelling, &wanted), then, (scope_globals, &of, global))?;
         }
         let row = Import {
             own: Default::default(),
@@ -6238,6 +6250,7 @@ pub(crate) fn enter_tables(
                 of: (wanted, bytes, FileId(k as u32 + 1)),
                 home: stated,
                 row,
+                declared: declared.map(|it| (it, file)),
                 found: Default::default(),
             }),
             None => all.entry(path).or_default().0.push(row),

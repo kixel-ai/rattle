@@ -212,20 +212,18 @@ fn an_axiom_is_a_rigid_head() {
     assert_eq!(decl(&c, "same").status, Status::Admitted);
     assert_eq!(decl(&c, "other").status, Status::Rejected);
     assert_eq!(decl(&c, "value").status, Status::Rejected);
-    // on a line its name is idle, and a note says so
-    let c = check("axiom f : ℕ → ℕ\n\ng : ℕ\nunfolding f\ng = f zero\n");
-    assert_eq!(decl(&c, "g").status, Status::Admitted);
-    let notes: Vec<&str> = decl(&c, "g")
-        .notes
-        .iter()
-        .map(|(_, n)| n.as_str())
-        .collect();
-    assert!(
-        notes
-            .iter()
-            .any(|n| n.contains("`f` is an axiom, which has no body")),
-        "{notes:?}"
-    );
+    // so to unfold it is an error, on a line and in a term
+    for g in [
+        "g : ℕ\nunfolding f\ng = f zero\n",
+        "g : ℕ\ng = unfold f in f zero\n",
+        "g : unfold f in ℕ\ng = zero\n",
+    ] {
+        let c = check(&format!("axiom f : ℕ → ℕ\n\n{g}"));
+        let g = decl(&c, "g");
+        assert_eq!(g.status, Status::Rejected);
+        let why = "`f` is an axiom, which has no body";
+        assert!(g.errors[0].words().contains(why), "{:?}", g.errors);
+    }
 }
 
 /// Schematic levels, used at two levels; and the parameters of a `mod _` block, which lead its type.
@@ -860,7 +858,7 @@ fn a_writer_that_drops_the_line_writes_no_file() {
 #[test]
 fn an_axiom_with_a_note_comes_back_once() {
     let room = Room::new("note");
-    let low = "pub data Two : Type 0 where\n  ff : Two\n\nabbrev s : Type 0\ns = Two\n\naxiom pub t : unfold s in Two\n";
+    let low = "pub data Two : Type 0 where\n  ff : Two\n\npub data Sq (h : IsSet Two → IsSet Two) : Type 0 where\n  sq : Sq h\n\naxiom pub t : Sq (λ h. search ff)\n";
     let rows = |c: &LibraryChecked| {
         let m = c.module("Low").expect("reported");
         let noted: Vec<String> = match &m.origin {

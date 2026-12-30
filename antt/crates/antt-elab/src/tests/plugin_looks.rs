@@ -2293,28 +2293,18 @@ fn once(asker: &str, beside: &[(&str, &str)]) -> Seen {
     seen
 }
 
-/// [`refused_once_private`] with no cache: one check from scratch over each text of `K`.
-#[track_caller]
-fn refused_where_private(asker: &str, m: &str, k: (&str, &str), cited: &str) {
-    assert_ne!(k.0, k.1);
-    let public = once(asker, &[("M", m), ("K", k.0)]);
-    assert_eq!(public, (true, false, "M.z".to_string()), "{asker}");
-    let (accepted, _, said) = once(asker, &[("M", m), ("K", k.1)]);
-    let why = format!("module `Ask.{asker}` cites `{cited}`, which is private to `K`");
-    assert!(!accepted && said.contains(&why), "{asker}: {said}");
-}
-
 /// The ids on a group's `unfolding` list ([`Group::unfold`]) are held to privacy as the ids in its terms are: a
-/// text cannot name another module's private definition on its line. The elaborator asks only whether the definition is marked `unfoldable`, and lets an `abbrev`
-/// stand idle on the list.
+/// text cannot name another module's private definition on its line. The elaborator asks only whether the definition is marked `unfoldable`; an `abbrev`
+/// has no place on the list.
 #[test]
 fn a_filled_module_unfolds_no_private_definition_of_another_module() {
     let m = format!("pub from K use A\n\n{NAT}");
     let k = format!("{K}\nunfoldable pub h : U\nh = u\n");
     let private_h = k.replace("unfoldable pub h", "unfoldable h");
     refused_once_private("Unfh", &asking("Unfh"), &m, (&k, &private_h), "h");
-    let private_k = k.replace("abbrev pub k", "abbrev k");
-    refused_where_private("Unfk", &m, (&k, &private_k), "k");
+    let (accepted, _, said) = once("Unfk", &[("M", &m), ("K", &k)]);
+    let why = "`k` is an `abbrev` with no `unfolding` line of its own, so it unfolds everywhere";
+    assert!(!accepted && said.contains(why), "{said}");
     // (beside the definition's module; and below it, where a text may name it on its line)
     let (accepted, _, said) = once("BesideUnfolds", &[("M", NAT)]);
     let why = "module `Ask.BesideUnfolds` cites `p`, which is private to `Ask.Home`";

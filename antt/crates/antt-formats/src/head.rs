@@ -766,7 +766,6 @@ impl MadeIn {
             serde_json::from_str(val).map_err(|e| format!("bad session line: {e}"))?;
         Ok(MadeIn { kernel, added })
     }
-
 }
 
 /// The limits a run elaborated a module under, as the module's artifact states them (one

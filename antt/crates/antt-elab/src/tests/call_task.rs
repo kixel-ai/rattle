@@ -274,7 +274,7 @@ fn first_of_goes_on_after_a_call_that_broke_off() {
             "",
         ),
         (
-            format!("unfold big in first_of ({dear}, {dear}, {dear}, {dear}, search)"),
+            format!("unfold shut in first_of ({dear}, {dear}, {dear}, {dear}, search)"),
             "",
         ),
         (format!("first_of (first_of ({dear}, {dear}), search)"), ""),
@@ -289,7 +289,7 @@ fn first_of_goes_on_after_a_call_that_broke_off() {
         ),
     ] {
         let text = format!(
-            "same : Q (add big zero) → Q (add big zero)\nsame q = q\n\nt : Q big → Q (add big zero)\nt h = {call}\n"
+            "shut : ℕ\nshut = zero\n\nsame : Q (add big zero) → Q (add big zero)\nsame q = q\n\nt : Q big → Q (add big zero)\nt h = {call}\n"
         );
         let c = under(50_000_000, &text);
         let said = the_last(&c)
@@ -306,13 +306,13 @@ fn first_of_goes_on_after_a_call_that_broke_off() {
 /// One text may be tried at two goals: in each case of a catch-all, and before and after a blank is solved.
 #[test]
 fn a_call_that_broke_off_is_made_at_another_goal() {
-    let by_cases = "data B : Type 0 where\n  t1 : B\n  t2 : B\n  t3 : B\n
+    let by_cases = "shut : ℕ\nshut = zero\n\ndata B : Type 0 where\n  t1 : B\n  t2 : B\n  t3 : B\n
 abbrev G : B → Type 0\nG t1 = P zero\nG t2 = P zero\nG t3 = Q (add big zero)\n
-t : Q big → (b : B) → G b\nt h t1 = ok\nt h _ = unfold big in first_of (search ok steps 3000, search)\n";
-    let a_blank = "abbrev T : ℕ → Type 0\nT zero = ℕ\nT (suc n) = P n\n
+t : Q big → (b : B) → G b\nt h t1 = ok\nt h _ = unfold shut in first_of (search ok steps 3000, search)\n";
+    let a_blank = "shut : ℕ\nshut = zero\n\nabbrev T : ℕ → Type 0\nT zero = ℕ\nT (suc n) = P n\n
 axiom W : ℕ → Type 0 → Type 0\naxiom mk : (y : ℕ) → W (add big zero) (T y)\n
 t : (y : ℕ) → W big (T y) → W (add big zero) (T y)
-t y h = let x : W (add big zero) (T _) = mk y in unfold big in first_of (search steps 3000, search steps 2000)\n";
+t y h = let x : W (add big zero) (T _) = mk y in unfold shut in first_of (search steps 3000, search steps 2000)\n";
     for (limit, text) in [
         (50_000_000, by_cases),
         (50_000_000, a_blank),
@@ -327,7 +327,7 @@ t y h = let x : W (add big zero) (T _) = mk y in unfold big in first_of (search 
 #[test]
 fn calls_that_break_off_cost_their_own_steps_alone() {
     let text = format!(
-        "t : Q big → {}P zero\nt h = unfold big in ({}ok)\n",
+        "shut : ℕ\nshut = zero\n\nt : Q big → {}P zero\nt h = unfold shut in ({}ok)\n",
         "Q (add big zero) × ".repeat(16),
         "first_of (search steps 1, search), ".repeat(16)
     );

@@ -883,7 +883,7 @@ pub struct Scoper<'a, 't> {
     /// globals of groups not marked `pub`: their rows are for this module and those below it ([`Scoper::exports`])
     private_globals: Set<GlobalId>,
     /// globals of definitions that are marked `unfoldable`, or unfold everywhere ([`Sealing::everywhere`]). Nobody is kept
-    /// from naming one of the latter on a line: the name is idle there, and the elaborator's note says so
+    /// from naming one of the latter on a line: the elaborator refuses the name there, and says why
     unfoldable_globals: Set<GlobalId>,
     /// the definitions that this file has declared, each with what it says of unfolding (`scope/shown.rs`)
     definitions: crate::hash::Map<GlobalId, shown::Declared>,

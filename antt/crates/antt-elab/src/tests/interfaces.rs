@@ -631,7 +631,13 @@ fn two_states_of_a_text_beside_the_root_are_told_apart() {
     laid.text("r/Lib", "pub mod a\npub mod b\npub mod c\npub mod top\n");
     let n = "pub data N : Type 0 where\n  z : N\n  s : N → N\n\n";
     let state = |mark: &str, value: &str, user: &str| {
-        let law = format!("pub law : Path N k ({value})\nunfolding k\nlaw = λ i. {value}\n");
+        // (an `abbrev` unfolds with no line)
+        let line = if mark == "abbrev " {
+            ""
+        } else {
+            "unfolding k\n"
+        };
+        let law = format!("pub law : Path N k ({value})\n{line}law = λ i. {value}\n");
         laid.text("r/a", &format!("{n}{mark}pub k : N\nk = {value}\n\n{law}"));
         let text = format!("from r.a use N, z, s, k, law\n\npub p : Path N k ({value})\np = law\n");
         laid.text(&format!("r/{user}"), &text);

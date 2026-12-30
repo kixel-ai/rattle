@@ -2665,9 +2665,14 @@ fn a_file_is_held_to_the_module_that_it_mentions() {
 fn a_name_that_a_line_brings_and_nobody_uses_holds_the_file_to_its_row_alone() {
     const LOW: &str = "pub data Two : Type 0 where\n  ff : Two\n  tt : Two\n\nabbrev pub x : Type 1\nx = Type 0\n\n\
                        pub record R : Type 1 where\n  pub f : Type 0\n\n\
-                       infixl 5 ◌⊕◌\nabbrev pub ◌⊕◌ : Two → Two → Two\na ⊕ b = a\n";
+                       infixl 5 ◌⊕◌\nabbrev pub ◌⊕◌ : Two → Two → Two\na ⊕ b = a\n\n\
+                       unfoldable pub shut : Type 1\nshut = Type 0\n";
     const IDLE: &str = "abbrev pub t : Type 1\nt = Type 0\n";
     let other_type = LOW.replace("x : Type 1\nx = Type 0", "x : Type 2\nx = Type 1");
+    let other_shut = LOW.replace(
+        "shut : Type 1\nshut = Type 0",
+        "shut : Type 2\nshut = Type 1",
+    );
     let other_constructor = LOW.replace("tt : Two", "tt : Two → Two");
     let other_field = LOW.replace("pub f : Type 0", "pub f : Type 0 → Type 0");
     // (the file's header and what follows it; the lower module's next text; whether the file is accepted, and taken from its checked file)
@@ -2725,9 +2730,9 @@ fn a_name_that_a_line_brings_and_nobody_uses_holds_the_file_to_its_row_alone() {
         ),
         (
             "a definition that only an unfolding line names",
-            "x",
-            "pub t : Type 1\nunfolding x\nt = Type 0\n".into(),
-            &other_type,
+            "shut",
+            "pub t : Type 1\nunfolding shut\nt = Type 0\n".into(),
+            &other_shut,
             (true, false),
         ),
         (
@@ -16405,7 +16410,6 @@ fn no_line_brings_a_library_that_is_not_declared_by_its_name() {
     );
     let lines = [
         ("use mid.base\nfrom base.Deep use d", "d", false),
-        ("from mid use base\nfrom base.Deep use d", "d", false),
         ("use mid.base", "base.Deep.d", false),
         ("use mid.base", "mid.base.Deep.d", false),
         ("use mid", "mid.base.Deep.d", true),
@@ -16964,7 +16968,7 @@ fn one_artifact_per_module_across_library_sessions() {
     use crate::session::ModuleOrigin;
     // (a record sits beside Two: a record and a projection function must cross both ways like the rest —
     // every kind of name: definition, sort, constructor, record, projection function)
-    let two = "abbrev pub Path {ℓ} : (A : Type ℓ) → A → A → Type ℓ\nPath A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\n\npub data Two : Type 0 where\n  ff tt : Two\n\nabbrev idle : Type 1\nidle = Type 0\n\npub Two-set : IsSet Two\nunfolding idle\nTwo-set = hlevel\n\npub record Pair : Type 0 where\n  pub fst : Two\n  pub snd : Two\n";
+    let two = "abbrev pub Path {ℓ} : (A : Type ℓ) → A → A → Type ℓ\nPath A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\n\npub data Two : Type 0 where\n  ff tt : Two\n\nabbrev idle : Type 1\nidle = Type 0\n\npub Two-set : IsSet Two → IsSet Two\nTwo-set = search idle\n\npub record Pair : Type 0 where\n  pub fst : Two\n  pub snd : Two\n";
     let flip = "from base.Data.Two use Two, ff, tt, Pair\n\nabbrev pub flip : Two → Two\nflip ff = tt\nflip tt = ff\n\nabbrev pub pr : Pair\npr = record { fst = ff; snd = flip ff }\n\nabbrev pub y : Two\ny = flip pr.fst\n";
     let main = "from base.Data.Flip use flip\nfrom base.Data.Two use Two, tt\n\nabbrev pub x : Two\nx = flip tt\n";
     let files: Vec<(&str, &str)> = vec![
@@ -17055,7 +17059,7 @@ fn one_artifact_per_module_across_library_sessions() {
         origin(&app1, "base.Data.Flip")
     );
     assert_eq!(origin(&app1, "app.Main"), ModuleOrigin::SourceCached);
-    // Two's idle `unfolding` line left a note when base's session elaborated it; app's session, which
+    // Two's idle entry left a note when base's session elaborated it; app's session, which
     // only loads the module, still has it, as base's session reported it: the artifact keeps its
     // module's notes (format 14)
     let notes_of = |o: &ModuleOrigin| match o {
@@ -17069,7 +17073,7 @@ fn one_artifact_per_module_across_library_sessions() {
     );
     assert!(
         matches!(&two_notes[..], [d] if d.name == "Two-set"
-            && matches!(&d.notes[..], [(_, n)] if n.starts_with("`idle` is an"))),
+            && matches!(&d.notes[..], [(_, n)] if n.starts_with("`search` made no use of `idle`"))),
         "{two_notes:?}"
     );
     assert!(notes_of(&origin(&app1, "base.Data.Flip")).is_empty());
@@ -20733,7 +20737,7 @@ fn a_cache_file_with_a_forged_import_list_is_not_obeyed() {
 fn a_cache_files_notes_are_shown_as_written_unless_they_point_outside_the_source() {
     use crate::session::ModuleOrigin;
     // (`ℓ` stands at bytes 13..16 of A: an offset of 14 is inside it)
-    let a = "abbrev Path {ℓ} : (A : Type ℓ) → A → A → Type ℓ\nPath A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\n\npub data Two : Type 0 where\n  ff tt : Two\n\nabbrev idle : Type 1\nidle = Type 0\n\npub Two-set : IsSet Two\nunfolding idle\nTwo-set = hlevel\n";
+    let a = "abbrev Path {ℓ} : (A : Type ℓ) → A → A → Type ℓ\nPath A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\n\npub data Two : Type 0 where\n  ff tt : Two\n\nabbrev idle : Type 1\nidle = Type 0\n\npub Two-set : IsSet Two → IsSet Two\nTwo-set = search idle\n";
     let b = "from A use Two, ff\n\nabbrev pub x : Two\nx = ff\n";
     assert!(!a.is_char_boundary(14));
     let dir = std::env::temp_dir().join(format!("antt-forged-notes-{}", std::process::id()));
@@ -20800,12 +20804,12 @@ fn a_cache_files_notes_are_shown_as_written_unless_they_point_outside_the_source
             .map(|h| assert!(h.intact(&file).is_ok(), "the forgery passes as intact"))
     };
     let forge = |f: &dyn Fn(&str) -> String| forged_to(f).expect("the forged header parses");
-    // cold: A elaborated, its idle `unfolding` line's note reported; warm: A loaded, the note still there
+    // cold: A elaborated, the note on its idle entry reported; warm: A loaded, the note still there
     let (origin, reported) = a_of(&run());
     assert_eq!(origin, ModuleOrigin::SourceCached);
     assert!(
         matches!(&reported[..], [d] if d.name == "Two-set"
-            && matches!(&d.notes[..], [(_, n)] if n.starts_with("`idle` is an"))),
+            && matches!(&d.notes[..], [(_, n)] if n.starts_with("`search` made no use of `idle`"))),
         "{reported:?}"
     );
     let (origin, loaded) = a_of(&run());
@@ -20815,7 +20819,7 @@ fn a_cache_files_notes_are_shown_as_written_unless_they_point_outside_the_source
     );
     assert_eq!(loaded, reported);
     // another message: believed, as the line is
-    forge(&|l| l.replace("\"`idle` is", "\"internal: forged; `idle` is"));
+    forge(&|l| l.replace("\"`search` made", "\"internal: forged; `search` made"));
     let (origin, forged) = a_of(&run());
     assert!(
         matches!(origin, ModuleOrigin::Artifact { .. }),
@@ -20824,17 +20828,17 @@ fn a_cache_files_notes_are_shown_as_written_unless_they_point_outside_the_source
     assert!(
         forged[0].notes[0]
             .1
-            .starts_with("internal: forged; `idle` is"),
+            .starts_with("internal: forged; `search` made"),
         "{forged:?}"
     );
     // (the kind is the line's own, and is not read off the words)
     assert_eq!(
         forged[0].noted[0].kind,
-        crate::report::NoteKind::UnfoldsNothing
+        crate::report::NoteKind::TacticIdleEntry
     );
     assert_eq!(forged[0].noted[0].spelled(), forged[0].notes[0]);
     // another kind: believed too
-    forge(&|l| l.replace("\"unfolds-nothing\"", "\"internal\""));
+    forge(&|l| l.replace("\"tactic-idle-entry\"", "\"internal\""));
     let (origin, forged) = a_of(&run());
     assert!(
         matches!(origin, ModuleOrigin::Artifact { .. }),

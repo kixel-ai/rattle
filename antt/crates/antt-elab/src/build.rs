@@ -3344,7 +3344,7 @@ impl<'t> Group<'t> {
     }
 
     /// `unfolding g` under the signature: the body of the function that this group declares, and not its type, is
-    /// elaborated with `g` unfolded. `g` is a definition (one that unfolds everywhere already is idle here, and no error; so is an axiom, even another module's, which a text may not name here) that a text
+    /// elaborated with `g` unfolded. `g` is a definition (neither an axiom nor one that unfolds everywhere already) that a text
     /// in this group's place might unfold: one of the same module or of a module above it, or one that is marked
     /// `unfoldable` where it is declared. ([`crate::scope::Import::unfold`] can be false on a row even where a host may unfold
     /// `g`: a `pub use` without `unfoldable` clears it, and that rule binds only texts.) The session

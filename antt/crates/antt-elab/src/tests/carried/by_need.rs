@@ -686,6 +686,10 @@ impl antt_terms::native::NativeExtension for HasTheSet {
     fn name(&self) -> &'static str {
         "has-the-set"
     }
+    // (it stands for the one of antt's own that has the theorems)
+    fn comes_with_antt(&self) -> bool {
+        true
+    }
     fn summary(&self) -> &'static str {
         "binds nothing"
     }

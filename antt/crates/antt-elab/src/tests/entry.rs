@@ -3915,6 +3915,75 @@ fn a_module_is_not_opened_under_a_name_that_its_import_lines_bring() {
     }
 }
 
+/// Nor does a later module of the entry begin below another library that the entry imports, whose private items it would see (C74). One below the entry's
+/// own library does, and one below a name that nothing here has.
+#[test]
+fn a_later_module_does_not_begin_below_an_imported_library() {
+    let texts = [
+        ("lib.P", "hidden : Type 1\nhidden = Type 0\n"),
+        ("own.Q", "q : Type 1\nq = Type 0\n"),
+    ];
+    let mut modules =
+        MemoryModules((texts.iter().map(|(n, t)| (n.to_string(), t.to_string()))).collect());
+    let lines = ["lib.P", "own.Q"].map(|module| ImportLine {
+        module: module.to_string(),
+        at: Span::at(0),
+    });
+    let opts = CheckOptions::on(antt_terms::StackBudget::UNLIMITED);
+    let mut entry = Entry::open("own.M", &lines, &mut modules, opts).expect("opens");
+    for below in ["lib", "lib.P.Evil", "lib.R"] {
+        let why = entry.next_module(below).expect_err(below);
+        assert!(
+            why.contains("lies under `lib`, a library that this entry imports"),
+            "{why}"
+        );
+    }
+    for fine in ["own.Q.In", "own", "library.P"] {
+        assert_eq!(entry.next_module(fine), Ok(()), "{fine}");
+    }
+}
+
+/// What a host builds shows other modules nothing hidden, as a text does not (E237): here a private abstract `p`, in the body of an `abbrev` or in an axiom's type.
+#[test]
+fn what_a_host_builds_shows_nothing_hidden() {
+    use crate::build::{Level, Lhs, NameTable};
+    let run = |private: bool, in_a_type: bool| {
+        let mut entry =
+            Entry::open("M", &[], &mut NoModules, CheckOptions::on(UNLIMITED)).expect("opens");
+        let (mut names, at) = (NameTable::unbranded(""), Span::at(0));
+        let mut b = entry.builder();
+        let mut g = b.group(&[], &[]);
+        let (ty, body) = (g.universe(Level::num(1), at), g.universe(Level::num(0), at));
+        g.set_abstract();
+        if private {
+            g.set_private();
+        }
+        g.clause(Lhs::Alias, body, Vec::new(), at);
+        let p = names.given(&nm("p"), "this test", at).expect("a name");
+        let out = entry.submit(&names, &g.function(p, ty).expect("closes"));
+        let (_, p) = out.minted[0];
+        let mut g = b.group(&[], &[]);
+        let shown = g.global(p, at);
+        let x = names.given(&nm("x"), "this test", at).expect("a name");
+        let built = match in_a_type {
+            true => g.axiom(x, shown),
+            false => {
+                let ty = g.universe(Level::num(1), at);
+                g.clause(Lhs::Alias, shown, Vec::new(), at);
+                g.function(x, ty)
+            }
+        };
+        let out = entry.submit(&names, &built.expect("closes"));
+        let errors = out.reports.iter().flat_map(|d| &d.errors);
+        Vec::from_iter(errors.map(|e| e.words().into_owned())).join("\n")
+    };
+    for in_a_type in [false, true] {
+        assert_eq!(run(false, in_a_type), "");
+        let said = run(true, in_a_type);
+        assert!(said.contains("`p` is private"), "{said}");
+    }
+}
+
 /// What every key of a record begins with: the build, the options that move words, and the room of the arena.
 #[test]
 fn the_build_and_the_options_are_in_every_key() {
@@ -4376,14 +4445,18 @@ fn a_record_and_its_fields_are_installed() {
 /// An admitted declaration's note comes back where the declaration now stands.
 #[test]
 fn a_note_moves_with_its_installed_declaration() {
-    let text = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev idle : Type 1\nidle = Type 0\n\nℕ-isSet : IsSet ℕ\nunfolding idle\nℕ-isSet = hlevel\n";
+    let text = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev idle : Type 1\nidle = Type 0\n\nℕ-isSet : IsSet ℕ → IsSet ℕ\nℕ-isSet = search idle\n";
     let first = recorded("M", text, &[]);
     let noted = |f: &Finished| {
         let d = (f.report.decls.iter())
             .find(|d| d.name == "ℕ-isSet")
             .expect("it");
         assert_eq!(d.status, Status::Admitted, "{:?}", d.errors);
-        assert!(d.notes[0].1.starts_with("`idle` is an"), "{:?}", d.notes);
+        assert!(
+            d.notes[0].1.starts_with("`search` made no use of `idle`"),
+            "{:?}",
+            d.notes
+        );
         d.notes[0].0
     };
     let moved = format!("abbrev front : Type 1\nfront = Type 0\n\n{text}");

@@ -5004,6 +5004,16 @@ impl<'a> Checking<'a, '_> {
                 let why = crate::artifact::Refused::PartWay(why);
                 return Err(self.refused_by_need(graph, home(it), why));
             };
+            if let Some((then, by)) = it.declared
+                && let Some(of) = graph.outside_view(&it.of.0[..it.of.1], &self.done, self.builtins)
+            {
+                let row = (&*it.row.spelling, &*it.of.0);
+                let at_home = (&*self.scope_globals, &*of, global);
+                if let Err(why) = crate::artifact::passed_on_as_declared(row, then, at_home) {
+                    let why = crate::artifact::Refused::PartWay(why);
+                    return Err(self.refused_by_need(graph, by.0 as usize - 1, why));
+                }
+            }
             #[expect(
                 clippy::disallowed_methods,
                 reason = "it completes a table as its file has it: nothing is read"

@@ -87,10 +87,6 @@ pub trait Looks {
     fn clauses_of(&self, _h: u32) -> Option<u32> {
         None
     }
-    /// Whether a host has built the group, in place of a text.
-    fn is_built(&self) -> bool {
-        false
-    }
     /// The number of the session's refusal that stands unless no form in the body is one that other modules may have to open; and what the
     /// forms list beyond the line as it is written; and whether this run has added to the line.
     fn refusal_for_a_form(&self) -> Option<(u32, Vec<Item>, bool)> {
@@ -172,7 +168,6 @@ blind! {
     fn name_of(Ref) -> &str;
     fn name_taken(&str) -> bool;
     fn clauses_of(u32) -> Option<u32>;
-    fn is_built() -> bool;
     fn refusal_for_a_form() -> Option<(u32, Vec<Item>, bool)>;
     fn is_declared_here(Ref) -> bool;
     fn sealed_by(u32) -> Vec<Item>;

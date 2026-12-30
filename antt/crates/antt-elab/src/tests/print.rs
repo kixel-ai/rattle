@@ -6492,7 +6492,8 @@ fn a_field_behind_its_record_has_the_records_name_once() {
 #[test]
 fn a_name_behind_unfold_takes_no_parentheses() {
     let text = "unfold plus in plus'";
-    let parts = format!("{PARTS}\npub plus' : ℕ\nplus' = zero\n");
+    let parts = format!("{PARTS}\npub plus' : ℕ\nplus' = zero\n")
+        .replace("abbrev pub plus : ℕ", "unfoldable pub plus : ℕ");
     let mut c = Citing::over(text, &[("lib.P", &parts)], &[]);
     let lines = ["ℕ", "plus", "plus'", "◌plus◌"].map(|name| stated(&format!("lib.P.{name}")));
     c.headed(&[], &lines);

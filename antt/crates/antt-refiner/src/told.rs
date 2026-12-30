@@ -568,9 +568,11 @@ impl El<'_, '_> {
     }
 
     /// Refuses the first variable that [`Self::look_at_patterns`] found: it would match every value where one constructor was likely
-    /// meant. The others are told beside the refusal.
+    /// meant. The others are told beside the refusal. What it takes to find the types of the patterns is not the declaration's own work.
     pub(crate) fn no_pattern_is_misread(&mut self) -> Res {
-        self.look_at_patterns();
+        if let Err(stop) = self.beside_the_run(Self::look_at_patterns) {
+            stop.go_on()
+        }
         if self.told.warnings.is_empty() {
             return Ok(());
         }

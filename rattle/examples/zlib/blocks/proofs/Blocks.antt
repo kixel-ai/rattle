@@ -244,7 +244,7 @@ impl-Blocks-a-finish-returns known fits =
     let input = known.args.self.input in
     let all = known.borrow-write_block.new.bits in
     let done = known.finish.ensures.value in
-    let closed : Decodes true all (take (length input) input) = grind_qf in
+    let closed : Decodes true all (take (length input) input) = choose_grind_qf in
     let last : known.args.self.last ≡ known.borrow-align.new.last = grind_qf in
     rw (last, (done.1).1 (omega (ap length last)))
       (is_deflated input all done.0 (rw take-length at closed)
@@ -254,7 +254,7 @@ pub impl-Blocks-a-write_rest-invariant_of-self : impl-Blocks-a-write_rest-invari
 impl-Blocks-a-write_rest-invariant_of-self known =
     let inside = walk_inside _ _ _ known.invariant_of-self.waiting in
     let none = no_walk known.fields_of-self.input.now known.args.to grind_qf in
-    record { room = grind_qf; waiting = grind_qf; written = grind_qf }
+    record { room = grind_qf; waiting = choose_grind_qf; written = choose_grind_qf }
 
 pub impl-Blocks-a-write_rest-returns-clause-room : impl-Blocks-a-write_rest-returns-clause-room-goal
 impl-Blocks-a-write_rest-returns-clause-room known = grind_qf span-nil
@@ -282,4 +282,4 @@ write_parts-write_block-requires-clause-tokens known =
     ((part_walks known.at-span-requires).0, omega)
 
 pub write_parts-blocks-preserved : write_parts-blocks-preserved-goal
-write_parts-blocks-preserved known = grind_qf (part_walks known.at-span-requires)
+write_parts-blocks-preserved known = choose_grind_qf (part_walks known.at-span-requires)

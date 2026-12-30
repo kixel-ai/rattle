@@ -663,14 +663,23 @@ fn once(
 impl<'a, 'h> El<'a, 'h> {
     /// What is done after the run has the run's limit again, beside what showing may take.
     fn telling(&mut self, work: impl FnOnce(&mut Self)) -> Result<(), Stopped> {
+        self.m.reads_to_show(true);
+        let told = self.beside_the_run(work);
+        self.m.reads_to_show(false);
+        told
+    }
+
+    /// `work` has the run's limit again, beside what showing may take, and none of it counts as the run's.
+    pub(crate) fn beside_the_run<T>(
+        &mut self,
+        work: impl FnOnce(&mut Self) -> T,
+    ) -> Result<T, Stopped> {
         let beside = self.m.meter.beside(SHOWN_IN_ALL);
         let meter = std::mem::replace(&mut self.m.meter, beside);
-        self.told.began = self.m.meter.spent();
-        self.m.reads_to_show(true);
-        let told = catch(self, |el| el.m, work);
-        self.m.reads_to_show(false);
-        self.m.meter = meter;
-        told
+        let began = std::mem::replace(&mut self.told.began, self.m.meter.spent());
+        let done = catch(self, |el| el.m, work);
+        (self.m.meter, self.told.began) = (meter, began);
+        done
     }
 
     pub(crate) fn new(

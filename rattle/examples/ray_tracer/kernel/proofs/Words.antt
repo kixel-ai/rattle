@@ -24,7 +24,7 @@ mod _ {A : Type 0} (missing : A) (list : List A) (k : ℕ) {old : A}
         ≡ put k (view new) λ i. view (get_or list i missing)
   unfolding put
   written _ new =
-      fun_ext λ i. grind_qf (rewritten missing list k new found, get_or-set-ne list k i new missing)
+      fun_ext λ i. choose_grind_qf (rewritten missing list k new found, get_or-set-ne list k i new missing)
 
 pub read_word : (list : List ℕ) (k word : ℕ) → get_elem? list k ≡ some word → words list k ≡ word
 read_word list k _ found = read 0 list k found

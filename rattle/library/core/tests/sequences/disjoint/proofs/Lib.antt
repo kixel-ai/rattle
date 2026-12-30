@@ -27,7 +27,7 @@ shown _ (_ ∷ _ ∷ _ ∷ _) never = absurd (never.1).1
 pub ends-returns-clause-lent : needs.ends-returns-clause-lent-goal
 ends-returns-clause-lent it =
     shown it.args.items it.unwrap.result
-      (grind only (it.get_disjoint_mut.ensures.lends, it.unwrap.ensures.value, it.end-items))
+      (choose_grind only (it.get_disjoint_mut.ensures.lends, it.unwrap.ensures.value, it.end-items))
 
 overlap : (len : ℕ)
     → ¬ (AreDisjoint (λ (it : Range ℕ). it.start ≤ it.end × it.end ≤ len) (λ it. (it.start, it.end))

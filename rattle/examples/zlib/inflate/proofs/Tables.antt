@@ -22,7 +22,7 @@ tables-fill-widen-requires k = grind pow_mono
 
 pub tables-fill-pairs-init : needs.tables-fill-pairs-init-goal
 tables-fill-pairs-init k =
-    (k.put_lengths-count.ensures.keeps _ (k.put_literals-ends.ensures.keeps _ grind), omega)
+    (k.put_lengths-count.ensures.keeps _ (k.put_literals-ends.ensures.keeps _ choose_grind), omega)
 
 pub tables-fill-pairs-preserved : needs.tables-fill-pairs-preserved-goal
 tables-fill-pairs-preserved k =
@@ -52,7 +52,7 @@ pub tables-impl-Tables-set-fill-2-requires-clause-canonical :
     needs.tables-impl-Tables-set-fill-2-requires-clause-canonical-goal
 tables-impl-Tables-set-fill-2-requires-clause-canonical k =
     let ls = k.args.lengths.now in
-    grind_qf (k.set.ensures.canonical (grind_qf (whole_is ls, lone_is ls)))
+    choose_grind_qf (k.set.ensures.canonical (grind_qf (whole_is ls, lone_is ls)))
 
 pub tables-impl-Tables-set-returns-clause-allowed :
     needs.tables-impl-Tables-set-returns-clause-allowed-goal

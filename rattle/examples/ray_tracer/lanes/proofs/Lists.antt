@@ -38,11 +38,11 @@ mod _ where
 
   mod _ {A : Type 0} (missing : A) (a : List A) (eight : Eight a) where
     pub lanes_get : (i : ℕ) → i < 8 → get_elem? a i ≡ some (lanes_of missing a i)
-    lanes_get i inside = grind_qf (get_elem?-eq-get_or a missing {n = i})
+    lanes_get i inside = choose_grind_qf (get_elem?-eq-get_or a missing {n = i})
 
     pub lanes_set :
         (lane : ℕ) (x : A) → lanes_of missing (set a lane x) ≡ put (lanes_of missing a) lane x
-    lanes_set lane x = fun_ext λ i. grind (get_or-set-ne, get_or-set_same)
+    lanes_set lane x = fun_ext λ i. choose_grind (get_or-set-ne, get_or-set_same)
 
     pub lanes_select : (flags : List Bool) (b : List A)
         → Eight flags × Eight b

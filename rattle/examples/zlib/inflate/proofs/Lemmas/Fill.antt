@@ -127,9 +127,9 @@ mod _ {ls : List ℕ} {x total : ℕ} {step : Step}
 found_in_set : (runs : List Run) (at i : ℕ) (new run : Run)
     → get_elem? (set runs at new) i ≡ some run
     → (new ≡ run) ⊎ (i ≢ at × (get_elem? runs i ≡ some run))
-found_in_set (r ∷ runs) (suc at) (suc i) new run e = grind_qf (found_in_set runs at i new run e)
-found_in_set (r ∷ runs) zero zero new run e = grind_qf
-found_in_set runs at i new run e = grind_qf
+found_in_set (r ∷ runs) (suc at) (suc i) new run e = choose_grind_qf (found_in_set runs at i new run e)
+found_in_set (r ∷ runs) zero zero new run e = choose_grind_qf
+found_in_set runs at i new run e = choose_grind_qf
 
 pub one_more_run : (ls : List ℕ) (runs : List Run) (count : ℕ) (new : Run)
     → count < 32

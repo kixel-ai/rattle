@@ -21,6 +21,7 @@ nix = false
 os = ["linux"]
 cache = false
 paths = [
+  "antt/tools/recursion-audit/**",
   "antt/crates/**",
   "antt/kernels/**",
   "antt/Cargo.*",
@@ -37,6 +38,7 @@ mkdir -p "$work"
 export CARGO_BUILD_JOBS=1 RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1' ANTT_CACHE_DIR="$work/antt-cache"
 export CARGO_TARGET_DIR="$work/target"
 cd antt
+env -u RUSTFLAGS tools/recursion-audit/audit.sh "$work/recursion-audit"
 cargo test --release --config profile.release.lto=false --config profile.release.codegen-units=16 -p antt-appendvec
 cargo test --release --config profile.release.lto=false --config profile.release.codegen-units=16 -p antt-judge
 cargo test --release --config profile.release.lto=false --config profile.release.codegen-units=16 -p antt-elab --lib -- artifact::
@@ -137,6 +139,9 @@ paths = [
   "rattle/library/**",
   "rattle/logic/**",
   "rattle/compiler/**",
+  "rattle/tools/format/**",
+  "rattle/tools/tracer/**",
+  "rattle/tools/stack-depth/**",
   "rattle/bazel/**",
   "rattle/MODULE.bazel",
   "rattle/bootstrap/**",
@@ -226,5 +231,6 @@ if ! diff -u "$work/expected-logic" "$work/actual-logic"; then
   exit 1
 fi
 cd rattle
-bazel test //library/core //library/os //library/access //library/heap //library/global //library/alloc //library/std //compiler:proved //compiler:verdicts
+bazel test //library/core //library/os //library/access //library/heap //library/global //library/alloc //library/std //compiler:proved //compiler:verdicts \
+  //compiler/cli/tests/recursion/... //tools/stack-depth/tests/... //tools/format/cli:cli_test
 '''

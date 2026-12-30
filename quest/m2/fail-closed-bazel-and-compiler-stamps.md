@@ -4,7 +4,7 @@
 
 Eliminate silent stale-compiler and skipped-proof builds outside `quest.toml` by adding `rattle version` and expanding `SOURCE_HASH` to cover Rust/AnTT/`antt-facade` sources, making `//:bootstrapped` fail closed on stale `rattle/build/rattle`, fixing `checked.bzl` and `dev.bzl` staleness bugs, removing `proves_on_build = False` so `NAME.tests` proofs and `rattle typing` are never silently skipped, requiring explicit `proved = False` on `rattle_join`, and isolating bootstrap script workspaces from shared `build/` clobbering.
 
-The existing 5-stage `stage4 == stage5` landing bootstrap stays in place. The [2-stage dev driver](/quest/m2/spike-decouple-antt-and-fast-bootstrap.md) is separate. [PR #76](https://github.com/kixel-ai/rattle/pull/76) covers Cargo/Bazel deduplication and the opt-in `RATTLE_COMPILER_CACHE`.
+The existing 5-stage `stage4 == stage5` landing bootstrap stays in place. The [2-stage dev driver](/rattle/docs/bootstrap-spike.md) is separate. [PR #76](https://github.com/kixel-ai/rattle/pull/76) covers Cargo/Bazel deduplication and the opt-in `RATTLE_COMPILER_CACHE`.
 
 ## Plan
 
@@ -34,7 +34,7 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ enforce compiler/AnTT freshness mechan
 
 - [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](/quest/m2/fail-closed-rattle-cli-and-tracking.md) - sibling CLI fail-closed quest
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` also edits `steps.sh` and `build-static.sh`
-- [Spike decoupled AnTT worker and fast 2-stage dev bootstrap](/quest/m2/spike-decouple-antt-and-fast-bootstrap.md) - open PR `#81` explores fast 2-stage dev rebuilds over the same bootstrap scripts
+- [Fast compiler rebuilds and the AnTT boundary](/rattle/docs/bootstrap-spike.md) - measures direct rebuilds using the same bootstrap scripts
 
 ## Hosts
 

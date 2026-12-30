@@ -1,0 +1,52 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A model that is chosen once, as for a latch or a value that is set once.
+
+use super::{Algebra, Element};
+
+pub struct OneShot;
+
+unsafe impl Algebra for OneShot {
+    ghost compose = { specs.one_shot.compose };
+}
+
+impl Element<OneShot> {
+    /// Its owner may still choose the value, so nobody else knows one.
+    #[inline]
+    pub fn pending() -> Self
+        ensures { result ≡ specs.one_shot.pending result.name }
+    {
+        Element::new()
+    }
+
+    #[inline]
+    pub fn shoot(&mut self)
+        ghost value: { specs.algebra.Model }
+        requires { self.old ≡ specs.one_shot.pending self.old.name }
+        ensures { self.new ≡ specs.one_shot.shot self.old.name value }
+    {
+        *self = self.take().updated();
+    }
+
+    #[inline]
+    pub fn duplicate(&mut self) -> Self
+        requires { specs.one_shot.IsShot self.old }
+        ensures same { self.new ≡ self.old }
+        ensures copy { result ≡ self.old }
+    {
+        let (left, right) = self.take().split();
+        *self = left;
+        right
+    }
+
+    /// Two with one name have one value.
+    #[inline]
+    pub fn agree(&mut self, other: &mut Self)
+        requires { specs.one_shot.IsShot self.old × specs.one_shot.IsShot other.old × (self.old.name ≡ other.old.name) }
+        ensures agree { self.old ≡ other.old }
+        ensures same { (self.new ≡ self.old) × (other.new ≡ other.old) }
+    {
+        self.exchange(other);
+    }
+}

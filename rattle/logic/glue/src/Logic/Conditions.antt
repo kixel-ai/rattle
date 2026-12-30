@@ -10,7 +10,7 @@ from RattleDescriptions.Mode {𝓁} use Effects, is_a_panic
 from RattleGenerated.Logic.Claims {𝓁} use AllOf, AnyOf, any_among
 from RattleGenerated.Logic.Conditions {𝓁} use
     DoesWithOwn, EndsWithOwn, IfMarked, OrByOwn, PanicsWithOwn, by_itself, by_own, effects_with,
-    with_effects, with_listing, with_mark, without_mark
+    with_effects, with_limit, with_listing, with_mark, without_mark
 from RattleLanguage.Syntax use user_abort
 pub from RattleOwnership.Name {𝓁} use SmallPredicate
 from std.Bool use Bool, cond, false, true
@@ -73,6 +73,7 @@ pub ends_with_own : (member : IfMarked) (own : ThisCall → List (Type 𝓁)) �
 ends_with_own without_mark _ _ all = all.0
 ends_with_own (with_mark bounds) own this all = all_of_both (bounds this) (own this) all.0 all.1
 ends_with_own (with_listing _ _ _) _ _ all = all.0
+ends_with_own (with_limit _ _) _ _ all = all.0
 ends_with_own (with_effects _) _ _ all = all.0
 
 pub panics_with_own :
@@ -82,6 +83,11 @@ panics_with_own without_mark _ _ _ cause = inl cause
 panics_with_own (with_mark bounds) own _ this cause = any_of_both (bounds this) (own this) cause
 panics_with_own (with_listing _ _ marks) own does this cause =
     panics_with_own marks own does this cause
+panics_with_own (with_limit _ marks) own does this cause =
+    elim (panics_with_own marks own does this cause.1) [
+      | inl it ↦ inl (cause.0, it)
+      | inr it ↦ inr it
+    ]
 panics_with_own (with_effects effects) own does this cause =
     panics_by_either effects this (own this) (does this) cause
 
@@ -97,6 +103,11 @@ does_with_own (with_listing _ bounds _) _ does this operation is_other =
         | inl it ↦ inl (inr it)
         | inr it ↦ inr it
       ]
+    ]
+does_with_own (with_limit _ marks) own does this operation is_other = λ cause.
+    elim (does_with_own marks own does this operation is_other cause.1) [
+      | inl it ↦ inl (cause.0, it)
+      | inr it ↦ inr it
     ]
 does_with_own (with_effects effects) own does this operation is_other =
     does_by_either effects this (own this) (does this) operation is_other

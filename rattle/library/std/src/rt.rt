@@ -9,13 +9,38 @@ pub use expect::{Expect, ExpectErr, Unwrap, UnwrapErr};
 
 use crate::fmt::Debug;
 use crate::fmt::eager::Arguments;
+use crate::io::STANDARD_ERROR;
 use crate::io::shared_stream::OUTPUT;
+use crate::os::linux;
 use crate::panic::Location;
 
 /// The compiler starts a `main` that may print with this, and ends it with `leave_main`.
 #[lang = "enter_main"]
+#[partial]
+#[unconfined]
 pub fn enter_main(_: ()) {
+    open_standard_descriptors();
     OUTPUT.start_buffering();
+}
+
+const F_GETFD: u32 = 1;
+
+/// `O_RDWR | O_NOCTTY`.
+const FOR_BOTH: u32 = 0x102;
+
+/// Opens `/dev/null` in place of each standard stream that is closed. Otherwise the next file that the program
+/// opens would take its number, and get what is printed. It aborts if it can't.
+#[partial]
+#[unconfined]
+fn open_standard_descriptors() {
+    for descriptor in 0..STANDARD_ERROR + 1 {
+        // This fails only if the descriptor is closed. Those below are open, so Linux gives out this one.
+        if linux::fcntl_getfd(descriptor, F_GETFD) < 0
+            && linux::open(b"/dev/null\0", FOR_BOTH, 0) != descriptor as isize
+        {
+            abort();
+        }
+    }
 }
 
 #[lang = "leave_main"]

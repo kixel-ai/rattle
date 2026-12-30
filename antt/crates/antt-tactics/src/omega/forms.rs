@@ -263,8 +263,7 @@ impl Call<'_, '_, '_> {
                 };
                 (it.operands, it.cases) = (vec![s, t], Some((k, vec![a, b], cases.map(Vec::from))));
             }
-            Is::Monomial(all) if how.wide >= 2 => self.of_a_monomial(cx, &all, how, &mut it),
-            Is::Monomial(_) => {}
+            Is::Monomial(all) => self.of_a_monomial(cx, &all, how, &mut it),
         }
         let it = Rc::new(it);
         self.known.forms.brings.insert((x, how), it.clone());
@@ -274,6 +273,21 @@ impl Call<'_, '_, '_> {
     /// The facts come with both quotient and remainder, the cases with the remainder.
     fn of_a_division(&mut self, cx: Cx, x: Atom, (a, b): (Val, Val), how: How, it: &mut Brings) {
         let by = self.number(cx, b, false);
+        if self.numeral(by).is_some_and(Int::is_zero) {
+            let (name, result) = match self.class(x).is {
+                Is::Op(K::Div, ..) => ("Prim.Native.Nat.div.zero", by),
+                _ => ("Prim.Native.Nat.mod.zero", self.number(cx, a, how.products)),
+            };
+            if let Some(d) = self.tc.built_in(name) {
+                let def = self.tc.def(d, &[]);
+                let head = self.pf(P::Tm(def, 0));
+                let arg = self.written_number(cx, a);
+                let proof = self.pf(P::App(head, vec![arg]));
+                let me = self.ex(Node::At(x.0));
+                it.facts.push((eq(me, result), proof));
+                return;
+            }
+        }
         let numeral = self.numeral(by).filter(|n| n.is_pos()).cloned();
         if numeral.is_none() && !how.sums {
             return;
@@ -453,8 +467,15 @@ impl Call<'_, '_, '_> {
     /// The first factor that equals something is put in, on the rest.
     fn of_a_monomial(&mut self, cx: Cx, all: &[Atom], how: How, it: &mut Brings) {
         for (k, &x) in all.iter().enumerate() {
-            let is_a_power = matches!(self.class(x).is, Is::Op(K::Pow, ..));
-            let brings = is_a_power.then(|| self.brought_by(cx, x, how));
+            let rewrite = match self.class(x).is {
+                Is::Op(K::Pow, ..) => how.wide >= 2,
+                Is::Op(K::Div | K::Mod, _, b) => {
+                    let by = self.number(cx, b, false);
+                    self.numeral(by).is_some_and(Int::is_zero)
+                }
+                _ => false,
+            };
+            let brings = rewrite.then(|| self.brought_by(cx, x, how));
             let first = brings.and_then(|it| it.facts.first().copied());
             if let Some((says, proof)) = first.filter(|it| it.0.eq) {
                 let rest = self.product_of(&[&all[..k], &all[k + 1..]].concat());

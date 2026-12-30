@@ -6685,7 +6685,7 @@ else:
 
 @contextlib.contextmanager
 def environment_has(name, value):
-    """While it lasts os.environ has the variable; afterwards what it had before."""
+    """While it lasts os.environ has the variable; afterward what it had before."""
     before = os.environ.get(name)
     os.environ[name] = value
     try:

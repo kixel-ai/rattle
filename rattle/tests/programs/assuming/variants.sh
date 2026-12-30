@@ -206,6 +206,10 @@ check_assuming() {
     edit $source 'fn main' "unsafe extern \"C\" { #[total] #[link_name = \"htons\"] $both ensures* { specs.nothing_of a } ensures* { specs.nothing_of b }; } fn main"
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(None, None);'
     proves assuming 'an import whose starred clauses name each pointer'
+
+    edit $source 'fn main' "unsafe extern \"C\" { #[total] #[link_name = \"htons\"] $both ensures* { specs.nothing_of a-mir } ensures* { specs.nothing_of b-model }; } fn main"
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(None, None);'
+    proves assuming 'an import whose starred clauses name the parts of each pointer'
     rm "$here/assuming/specs/Lib.antt"
 
     edit $source 'fn main' 'unsafe extern "C" { #[total] #[link_name = "htons"] safe fn fill(to: &mut core::mem::MaybeUninit<u32>); } fn main'

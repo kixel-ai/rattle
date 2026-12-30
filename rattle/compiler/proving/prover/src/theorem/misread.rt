@@ -33,13 +33,18 @@ pub(super) fn misreading(clauses: &[String], parameters: &[Name], items: &Items)
     None
 }
 
-/// Whether a clause names this parameter, or the `result`, outside its comments.
+/// Whether a starred clause names this parameter, or the `result`, outside its comments. `x-mir` and
+/// `x-model` name `x` too.
 #[never_panics]
 pub(super) fn names_value(clauses: &[String], name: &str) -> bool {
     clauses.iter().any(|clause| {
         without_comments(clause)
             .split(|it: char| SEPARATORS.contains(it))
-            .any(|word| word.split_once('.').map_or(word, |(it, _)| it) == bare(name))
+            .any(|word| {
+                let first = word.split_once('.').map_or(word, |(it, _)| it);
+                let part = first.strip_suffix("-mir").or(first.strip_suffix("-model"));
+                part.unwrap_or(first) == bare(name)
+            })
     })
 }
 

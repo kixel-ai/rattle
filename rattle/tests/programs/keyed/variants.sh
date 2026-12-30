@@ -73,7 +73,7 @@ early = record {
 
     edit keyed/consensus/src/main.rt 'let learned = guard.with(|decision| decision.propose(mine));' \
         'let learned = guard.with(|decision| decision.propose(mine)); decision.lock().unlock();'
-    fails keyed/consensus 'taking a lock that its thread holds' lock-2-ends
+    fails keyed/consensus 'taking a lock that its thread holds' lock-ends 'in order of falling level'
 
     edit keyed/consensus/src/main.rt 'guard.with(|decision| decision.propose(mine))' \
         'guard.with(|decision| { loop {} decision.propose(mine) })'

@@ -12,7 +12,7 @@ from std.Bool use Bool
 from std.Path use ◌≡◌
 
 -- An entry's map has what the map that made it had.
-pub same_at_entry : {K V : Type 0} (eq : K → K → Bool) (hash : K → ℕ → Type 0) (key : K) (is_start : V → Type 0)
+pub same_at_entry : {K V S : Type 0} (eq : K → K → Bool) (hash : S → K → ℕ → Type 0) (key : K) (is_start : V → Type 0)
     (seen new : Map K V) (value : MutValue V)
     → Gives eq hash key is_start seen new value
     → (old : Map K V) → IsSameMap eq hash old seen → lookup seen (eq key) ≡ lookup old (eq key)

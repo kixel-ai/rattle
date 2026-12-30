@@ -60,17 +60,20 @@ InAnyOrder {A} leaves old new =
 
 pub record Draining (K V : Type 0) : Type 0 where
   pub left : List (K × V)
-  -- What the map's owner gets back. Dropping this shows that it is empty.
-  pub new : Map K V
+  -- The map, which has nothing meanwhile. Dropping this shows that its owner gets it back with nothing.
+  pub map : MutValue (Map K V)
 
 abbrev pub Drains {𝓁} : {K V : Type 0} → Steps {𝓁} (Draining K V) (K × V)
-Drains before it after = Lift {0, 𝓁} (YieldsFirst before.left it after.left × (after.new ≡ before.new))
+Drains before it after = Lift {0, 𝓁} (YieldsFirst before.left it after.left × (after.map ≡ before.map))
 
 abbrev pub drained {𝓁} : {K V : Type 0} → Remaining (Drains {𝓁} {K = K} {V = V})
 drained = record {
   at_most = λ it. length it.left;
   shrinks = λ before x after step _. let it = step.lower.0 in grind auto;
 }
+
+abbrev pub draining : {K V : Type 0} → MutValue (Map K V) → Draining K V
+draining it = record { left = it.old; map = record { old = []; new = it.new } }
 
 -- ---- Extracting
 

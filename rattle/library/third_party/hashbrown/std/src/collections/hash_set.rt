@@ -204,7 +204,7 @@ impl<K: Hash, S: BuildHasher> HashSet<K, S> {
 
     /// The set is empty at once. It gets its table back when what this gives is dropped.
     pub fn drain(&mut self) -> Drain<'_, K, S>
-        ensures { result ≡ record { left = specs.hashed.entries self.old; new = self.new } }
+        ensures { result ≡ specs.visiting.draining self }
         ensures fits { length result.left < 2 ^ 64 }
     {
         Firsts(self.map.drain())

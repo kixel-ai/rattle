@@ -4,12 +4,35 @@
 -- The collections' iterators that override `count`.
 from RattleGenerated.Prelude use ThisTarget
 mod Counting {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ
 from Rattle.alloc.specs.Lemmas.Draining {𝓁} use counts_drained
-from Rattle.core.specs.Lemmas.Traits.Skipping use counts_list
+from Rattle.core.specs.Lemmas.Traits.Skipping use
+    Counts, counts_list, counts_passed, first_of, no_items, passes_by
 use Rattle.std.crate.needs {𝓁} as needs
 from Rattle.std.crate.proofs.Collections.Linked.Nodes use on_nodes
+from Rattle.std.specs.Collections.Hashed.Visiting use Draining, Drains
 from RattleOwnership.References use RefValue
-from std.Path use refl
+from native.List use length
+from std.Path use refl, sym, ◌≡◌
+
+counts_map : {K V : Type 0} (source : Draining K V) (count : ℕ)
+    → count ≡ length source.left
+    → Counts (Drains {𝓁}) source count
+counts_map source count is =
+    let steps = Drains {𝓁} in
+    let (rest, passes, done) =
+        passes_by steps (λ left it. length it.left ≡ left)
+          (λ left it has.
+            let (x, others, parts, fewer) = first_of it.left left has in
+            (x, record { left = others; map = it.map }, record { lower = (parts, refl) }, fewer))
+          count source (sym is) in
+    let none_left = no_items rest.left done in
+    counts_passed steps source count rest rest passes (record { lower = ((none_left, none_left), refl) })
+
+pub collections-hash_map-drain-impl-Iterator-for-Drain-K-V-S-count-returns :
+    needs.collections-hash_map-drain-impl-Iterator-for-Drain-K-V-S-count-returns-goal
+collections-hash_map-drain-impl-Iterator-for-Drain-K-V-S-count-returns _ known =
+    counts_map known.args.self known.len.result known.len.ensures.value
 
 pub collections-hash_map-iter-impl-Iterator-for-Iter-a-K-V-count-returns :
     needs.collections-hash_map-iter-impl-Iterator-for-Iter-a-K-V-count-returns-goal

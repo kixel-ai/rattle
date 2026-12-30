@@ -233,7 +233,7 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
     /// The map is empty at once. It gets its table back when what this gives is dropped.
     #[inline]
     pub fn drain(&mut self) -> Drain<'_, K, V, S>
-        ensures { result ≡ record { left = specs.hashed.entries self.old; new = self.new } }
+        ensures { result ≡ specs.visiting.draining self }
         ensures fits { length result.left < 2 ^ 64 }
     {
         Drain::new(&mut self.0)

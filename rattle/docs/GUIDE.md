@@ -208,7 +208,7 @@ Rattle doesn't check for overflows or out of bounds indices at run time. Instead
 | `n as u8` | The number fits. A `usize` may have 32 bits, unless the crate has `#![targets("x86_64-linux")]`. |
 | Arithmetic on `f32` or `f64` | The result isn't NaN. |
 
-Use methods like `wrapping_add` if you want wrapping, and `std::num::MaybeNan<f64>` if you want to allow NaNs. Only the operators and `f64::sqrt` rule out NaNs, so methods like `mul_add` and `hypot` can still produce one in a verified program.
+Use methods like `wrapping_add` if you want wrapping, and `std::num::MaybeNan<f64>` if you want to allow NaNs. Only the operators rule out NaNs, so methods like `sqrt`, `mul_add` and `hypot` can still produce one in a verified program.
 
 ### Types are linear unless they implement `Drop`
 

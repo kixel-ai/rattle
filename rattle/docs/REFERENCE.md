@@ -455,7 +455,7 @@ A `rattle_logic` lists the axioms that its libraries use or declare, and a crate
 
 None of these is checked at run time. Use `wrapping_add` and the like to wrap, and `std::num::MaybeNan<f64>` to allow a NaN. `num::casts::FloatCast` casts a float to an integer by saturating. A float literal with no suffix is a `MaybeNan` where one is expected, as in `m * 2.0`, but not `2.0 * m`.
 
-Only the operators and `f64::sqrt` have that goal, so an `f64` can still be a NaN in a proved program. For example, `mul_add`, `hypot`, an iterator's `sum` and a generic `Add` can each give one. `MaybeNan::new` takes an `f64`, and `MaybeNan::<f32>::new` an `f32`. A float argument may be a NaN, so the default tactic doesn't prove even `a * 2.0`. [This function](../tests/programs/quadratic/roots/src/lib.rt) has clauses about floats, and [here](../tests/programs/quadratic/roots/proofs/NoNan.antt) is its proof.
+Only the operators have that goal, so an `f64` can still be a NaN in a proved program. For example, `sqrt`, `mul_add`, `hypot`, an iterator's `sum` and a generic `Add` can each give one. `MaybeNan::new` takes an `f64`, and `MaybeNan::<f32>::new` an `f32`. A float argument may be a NaN, so the default tactic doesn't prove even `a * 2.0`. [This function](../tests/programs/quadratic/roots/src/lib.rt) has clauses about floats, and [here](../tests/programs/quadratic/roots/proofs/NoNan.antt) is its proof.
 
 ### A type is linear unless it has `Drop`
 

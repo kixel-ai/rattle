@@ -1,0 +1,36 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! In the dialect, `hash_set` has the types that its set's methods return.
+
+#![dialect(Rust)]
+
+use std::collections::{HashSet, hash_set};
+use std::hash::FoldState;
+
+fn drained(set: &mut HashSet<u8>) -> hash_set::Drain<'_, u8> {
+    set.drain()
+}
+
+fn odd<'a, F: FnMut(&u8) -> bool>(set: &'a mut HashSet<u8>, test: F) -> hash_set::ExtractIf<'a, u8, F> {
+    set.extract_if(test)
+}
+
+fn common<'a>(left: &'a HashSet<u8>, right: &'a HashSet<u8>) -> hash_set::Intersection<'a, u8, FoldState> {
+    left.intersection(right)
+}
+
+fn all(set: &HashSet<u8>) -> hash_set::Iter<'_, u8> {
+    set.iter()
+}
+
+fn owned(set: hash_set::HashSet<u8>) -> hash_set::IntoIter<u8> {
+    set.into_iter()
+}
+
+fn main() {
+    let mut set: HashSet<u8> = (0..10).collect();
+    println!("{} {}", odd(&mut set, |it| it % 2 == 1).count(), set.len());
+    println!("{} {}", common(&set, &[2, 3, 4].into()).count(), all(&set).count());
+    println!("{} {}", drained(&mut set).count(), owned(set).count());
+}

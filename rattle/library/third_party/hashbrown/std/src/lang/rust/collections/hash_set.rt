@@ -1,12 +1,19 @@
 // Modified by Anthropic, 2026-12-14
 
+//! What the dialect means by `hash_set`.
+
+pub use super::set_operations::{
+    Selected as Difference, Selected as Intersection, Selected as SymmetricDifference, Selected as Union,
+};
+pub use crate::collections::hash_set::{IntoIter, Iter};
+
 use super::LooseEquivalent;
 use crate::alloc::AllocError;
 use crate::collections::hash_map::likely_new;
 use crate::collections::hash_map::RawMap;
 use crate::collections::halves::Firsts;
 use crate::collections::hash_map::loose::{self, Entry, LooseMap};
-use crate::collections::hash_set::{self as lawful, IntoIter, Iter};
+use crate::collections::hash_set as lawful;
 use crate::fmt::{self, Debug, Formatter};
 use core::hash::{BuildHasher, FoldState, Hash};
 use core::lang::rust::{LooseEq, LooseHash, LoosePartialEq, hash_with};

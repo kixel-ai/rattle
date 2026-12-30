@@ -1109,7 +1109,7 @@ check_hello() {
     edit $source 'let text' 'drop(None::<std::sync::atomic::AtomicPtr<u8>>); let text'
     proves hello "reaching an AtomicPtr's drop through a bound"
 
-    edit $source 'let text' 'let it: &dyn std::error::Error = &std::fmt::Error; it.is::<std::fmt::Error>(); let text'
+    edit $source 'let text' 'use std::error::unproved::DowncastRef; let it: &dyn std::error::Error = &std::fmt::Error; it.is::<std::fmt::Error>(); let text'
     fails hello 'calling a method of an unproved impl' '`std::error::unproved::' "$reason"
 
     edit $source 'let text' 'std::sync::Condvar::new().notify_all(); let text'
@@ -1118,7 +1118,7 @@ check_hello() {
     edit $source 'let text' 'std::sync::atomic::AtomicPtr::new(std::ptr::null_mut::<u8>()).into_inner(); let text'
     proves hello 'using an AtomicPtr'
 
-    edit $source 'let text' 'let boxed: Box<dyn std::any::Any> = Box::new(1u8); std::mem::forget(boxed.downcast::<u8>()); let text'
+    edit $source 'let text' 'use std::any::unproved::DowncastBox; let boxed: Box<dyn std::any::Any> = Box::new(1u8); std::mem::forget(boxed.downcast::<u8>()); let text'
     fails hello 'calling an unproved function' '`alloc::object::unproved::' "$reason"
 
     edit $source 'let text' 'std::lang::rust::native::thread::scope(|scope| drop(scope.defer(|| {}))); let text'

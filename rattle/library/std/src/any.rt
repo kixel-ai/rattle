@@ -5,6 +5,15 @@
 
 pub use core::any::*;
 
+/// The downcasts of an owned `dyn Any`. A program that calls one gets no verdict, so they take an import.
+/// The dialect has them without one.
+pub mod unproved {
+    pub use ::alloc::object::unproved::DowncastBox;
+    pub use core::any::unproved::*;
+    pub use crate::rc::object::DowncastRc;
+    pub use crate::sync::arc::object::DowncastArc;
+}
+
 use crate::collections::HashMap;
 use crate::string::String;
 use crate::sync::Mutex;

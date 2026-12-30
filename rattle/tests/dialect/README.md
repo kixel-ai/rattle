@@ -53,7 +53,7 @@ A dialect works as an edition does. Each module has one record of [settings](../
 | `implicit_twins` | `trait A: Debug` | `dyn A` implements `DynDebug`, so a pointer to it is `Debug`. So does one that adds `Send`, `Sync` or `Unpin`. Plain Rattle's traits get no such impl. | `resolve/src/scope/twins.rt` |
 | `checked_operations` | `a + b`, `a[i]` | A check that aborts, and then the plain operation. A few operators call `core`. | `elaborate/src/walk/operations.rt`, `emit/arithmetic.rt` |
 | | `&s[i..j]` | `s.get(i..j).unwrap()` | `elaborate/src/walk/slices.rt` |
-| | `x.sqrt()`, `s.split_at(n)` | A second version of the method, with no precondition | `resolve/src/definitions/members.rt` |
+| | `s.split_at(n)` | A second version of the method, with no precondition | `resolve/src/definitions/members.rt` |
 | `lossy_casts` | `a as T` | A call into `core` that has no precondition | `elaborate/src/walk/operations.rt` |
 | `constants_as_methods` | `const N: usize;` in a trait | `fn N() -> usize;` that only returns a constant, in every impl of that trait | `resolve/src/headers.rt` |
 | `unsized_syntax` | `T: Sized`, `T: ?Sized`, `type A: ?Sized` | No bound | `resolve/src/scope/sizes.rt` |
@@ -94,7 +94,7 @@ Rattle's `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Hash` have laws. In the dia
 
 In either dialect, a call takes the first method that fits, by Rattle's types and Rattle's library. That may not be the one that you expect, and nothing warns of it yet. A verdict is about the method that runs. To be sure of one, call it through its trait, as `Trait::name(&value)`.
 
-- **The library's extra methods come before your trait's,** as `try_push` on a `Vec` and `close` on a `File` do. One of a library trait, such as `call`, can make yours ambiguous. So can `is` and the three downcasts on a `dyn Error`, and `error_outline` on any error. On a `Box<dyn Error>`, `downcast_mut` comes before a `&self` method of that name from your impl for any `T: Error + ?Sized`. A few, such as `destroy_empty`, have a `requires`, which only a proof checks.
+- **The library's extra methods come before your trait's,** as `try_push` on a `Vec` and `close` on a `File` do. One of a library trait, such as `call`, can make yours ambiguous. So can `is` and the three downcasts on a `dyn Error`, `downcast` on a `Box`, an `Rc` or an `Arc` of a `dyn Any`, and `error_outline` on any error. On a `Box<dyn Error>`, `downcast_mut` comes before a `&self` method of that name from your impl for any `T: Error + ?Sized`. A few, such as `destroy_empty`, have a `requires`, which only a proof checks.
 - **A reference is `Drop`,** so calling your own `fn drop(self)` through one finds `Drop::drop`, and is refused.
 - **Where the library lacks a usual method,** your trait's method of that name runs.
 - **Where it lacks a usual impl,** lookup passes over an impl that needs it. For example, a `String` isn't `Deref` or `Index<RangeFull>`.
@@ -208,7 +208,7 @@ Besides [what both dialects lack](../../docs/REFERENCE.md#what-is-missing), it r
 - **An associated type that names one of its own impl at other arguments,** as `type A = <S<(X, X)> as T>::B` does in `impl<X> T for S<X>`, or two impls whose types name each other's.
 - **A bound that takes a default such as `O = <Self as A>::T`,** as `X: M` does under `trait M<O = <Self as A>::T>: A`. Write `X: A + M`.
 - **A look-up in a set of `Rc<str>` by `&Rc::from("a")`.** Write `Rc::<str>::from`, or look up the `&str`.
-- **Naming some of a set's iterators,** such as `btree_set::Union` or `hash_set::ExtractIf`. Write `impl Iterator`. A `BTreeSet`'s `union` isn't a `FusedIterator` either.
+- **Naming some of a set's iterators,** such as `btree_set::Union`. Write `impl Iterator`. A `BTreeSet`'s `union` isn't a `FusedIterator` either.
 - **A struct whose bound names that struct,** as in `struct Node<P: Kind<Node<P>>>`, if the trait has an associated type. The struct holds the impl, which would hold the struct.
 - **`RefMut::filter_map`.**
 - **A `const` block that names one of its function's lifetimes,** or `Self` with one, as `const { Vec::<&'a u8>::new() }` does. Leave the type to be inferred.

@@ -14,10 +14,14 @@ use crate::sync::{Arc, from_boxed_dyn, round_up, value_offset};
 
 from_boxed_dyn!(ArcDyn);
 
+pub trait DowncastArc {
+    fn downcast<T: Any>(self) -> Result<Arc<T>, Self>;
+}
+
 macro_rules! downcast {
     ($($bound:ident)*) => {
-        impl<'b> Arc<dyn Any $(+ $bound)* + 'b> {
-            pub fn downcast<T: Any>(self) -> Result<Arc<T>, Self> {
+        impl<'b> DowncastArc for Arc<dyn Any $(+ $bound)* + 'b> {
+            fn downcast<T: Any>(self) -> Result<Arc<T>, Self> {
                 if !self.is::<T>() {
                     return Err(self);
                 }

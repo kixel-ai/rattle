@@ -35,7 +35,7 @@ A raw call's buffer has what the call received, and then what it had before. Onl
 
 A path buffer keeps its bytes when borrowed as a path. A C string read as text leaves out the terminating zero. A failed `CString::into_string` gives back the original C string through the error. The strict and lossy UTF-16 conversions describe their results in terms of paired and unpaired surrogates. See [the decoding examples](tests/decoded/src/lib.rt).
 
-This crate's `BUILD.bazel` and `alloc`'s list the modules that have no proofs. A program that can reach one gets no verdict, and needs `proved = False`. Among them are the `downcast`s and `String::as_mut_vec`. A proof can use `set_len` only to shorten a vector, and `spare_capacity_mut` says only that the vector keeps its elements.
+This crate's `BUILD.bazel` and `alloc`'s list the modules that have no proofs. A program that can reach one gets no verdict, and needs `proved = False`. Among them are the `downcast`s and `String::as_mut_vec`. Outside the dialect, a `downcast` of an owned `dyn Any` needs a trait of `std::any::unproved` in scope, and `is` and the downcasts of a `dyn Error` need one of `std::error::unproved`. Making an `Rc` or an `Arc` of a `dyn` from a `Box` needs no import. A proof can use `set_len` only to shorten a vector, and `spare_capacity_mut` says only that the vector keeps its elements.
 
 The logic's theorem that a total call returns needs every triple of its function to be total, and `lock` has partial ones for a mutex with no level. So it can reach a mutex only through a caller that requires a level.
 

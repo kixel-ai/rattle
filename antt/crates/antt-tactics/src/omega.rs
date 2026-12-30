@@ -53,6 +53,8 @@ struct Call<'c, 'a, 'h> {
     later: Later,
     /// a part was not read in which a function at hand may end
     a_function_may_turn: bool,
+    /// a comparison in the goal was read as the order that it decides
+    turned_a_comparison: bool,
     /// a field that the look for such a function did not enter
     large: Option<(Cx, Val)>,
     /// By context and statement: the proofs; and by the reading and whether the counts were on, what came of the first means.
@@ -82,6 +84,7 @@ impl<'c, 'a, 'h> Call<'c, 'a, 'h> {
             plans,
             later,
             a_function_may_turn,
+            turned_a_comparison: false,
             large,
             proved,
             bases,

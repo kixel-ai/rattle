@@ -149,6 +149,7 @@ impl Call<'_, '_, '_> {
             Plan::Turned(rule, self.look(cx, premise, false)?)
         } else if let Some((rule, premise)) = self.turn_compare_backward(cx, ty) {
             self.place.statement[1] += usize::from(whole);
+            self.turned_a_comparison |= whole;
             Plan::Turned(rule, self.look(cx, premise, false)?)
         } else {
             let head = self.tc.m.force(ty);

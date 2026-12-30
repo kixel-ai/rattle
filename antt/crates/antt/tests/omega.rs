@@ -3981,6 +3981,9 @@ mod _ (size : ℕ → ℕ) (fits : (x y : ℕ) → x ≤ 5 → leb (size x) y �
   backward : (a b : ℕ) → a ≤ 5 → leb (size a) b ≡ true
   backward a b h = omega (arith, fits)
 
+unlisted : (size : ℕ → ℕ) (fits : (x : ℕ) → x ≤ 5 → leb (size x) 10 ≡ true) (a : ℕ) → a ≤ 5 → leb (size a) 10 ≡ true
+unlisted size fits a h = omega arith
+
 leb_true_iff : (m n : ℕ) → (leb m n ≡ true) ↔ (m ≤ n)
 leb_true_iff m n = omega arith
 

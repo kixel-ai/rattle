@@ -13902,6 +13902,12 @@ g_add1_vs_suc f step i xs = grind (arith, step)
 g_suc_repeated : (f : ℕ → ℕ → ℕ) (step : (k : ℕ) → f (k + 1) k ≡ 42) (i : ℕ) → f (suc i) i ≡ 42
 g_suc_repeated f step i = grind (arith, step)
 
+g_of_a_product : (f : ℕ → ℕ → ℕ) (step : (k : ℕ) → f k (2 * k + 1) ≡ 0) (a b : ℕ) → a ≡ 20 → b ≡ 41 → f a b ≡ 0
+g_of_a_product f step a b h1 h2 = grind (arith, step)
+
+g_of_another : (f : ℕ → ℕ → ℕ) (step : (k : ℕ) → f k (2 * k + 1) ≡ 0) (a b : ℕ) → a ≡ 20 → b ≡ 42 → f a b ≡ 0
+g_of_another f step a b h1 h2 = grind (arith, step)
+
 g_false : (i n : ℕ) → i ≤ n → bump n i ≡ 2 * i + 2
 g_false i n h = grind (arith, bump_step)
 ",
@@ -13912,10 +13918,13 @@ g_false i n h = grind (arith, bump_step)
         "g_zero_lt1",
         "g_add1_vs_suc",
         "g_suc_repeated",
+        "g_of_a_product",
     ] {
         assert_eq!(said[name].0, "admitted", "{name}: {}", said[name].2);
     }
-    assert_eq!(said["g_false"].0, "rejected", "{}", said["g_false"].2);
+    for name in ["g_of_another", "g_false"] {
+        assert_eq!(said[name].0, "rejected", "{name}: {}", said[name].2);
+    }
 }
 
 /// A goal that asks for a value of a declared record, of which a later field speaks, is proved by its fields: they are sought one by one, as the parts of a tuple are, and the record is built of them. It may stand first or later, and inside another record. Where no value serves, the goal is refused as before.
@@ -13947,6 +13956,9 @@ later = grind
 inside : (p : Tagged) × ((fires p.one) ≡ true) × (code p.color ≡ 2)
 inside = grind
 
+in_each_case : (b c : Bool) → (b ≡ true) ⊎ (c ≡ true) → (r : Request) × (either r.hard b c ≡ true)
+in_each_case b c h = grind
+
 either_way : ((r : Request) × (fires r ≡ true)) ⊎ ((r : Request) → fires r ≡ false)
 either_way = grind
 
@@ -13954,7 +13966,14 @@ no_such : (r : Request) × ((r.force && not r.force) ≡ true)
 no_such = grind
 ",
     );
-    for name in ["a_field", "a_rule", "later", "inside", "either_way"] {
+    for name in [
+        "a_field",
+        "a_rule",
+        "later",
+        "inside",
+        "in_each_case",
+        "either_way",
+    ] {
         assert_eq!(said[name].0, "admitted", "{name}: {}", said[name].2);
     }
     assert_eq!(said["no_such"].0, "rejected", "{}", said["no_such"].2);

@@ -982,29 +982,7 @@ impl Search<'_, '_, '_> {
     fn a_way_is_found(&mut self, it: &mut Fitting) -> Try {
         for k in 0..it.later.len() {
             let (p, t) = it.later[k];
-            let came_to = (it.lemma).and_then(|lemma| self.evaluated(lemma, &it.way, p, t));
-            self.of_matching.short |= came_to.is_none();
-            let fits = match came_to {
-                Some(n) => {
-                    let mut left = SPELLED;
-                    if self.is_like(n, t)? {
-                        true
-                    } else if self.is_linear_op(p)
-                        && self.is_a_number(t)
-                        && self.linear_value(n, &mut left) == Some(self.value(t))
-                    {
-                        if !self.is_added(n) {
-                            self.add(n);
-                        }
-                        self.follows_eq(n, t)?
-                            .map(|eq| self.see_and_join(eq))
-                            .is_some()
-                    } else {
-                        false
-                    }
-                }
-                None => false,
-            };
+            let fits = self.comes_to(it, p, t)?;
             if !fits {
                 return Ok(());
             }
@@ -1019,6 +997,39 @@ impl Search<'_, '_, '_> {
         Ok(())
     }
 
+    /// Whether the part that was put off is `t`, now that the way has a term for each of its variables.
+    fn comes_to(&mut self, it: &Fitting, p: N, t: N) -> Try<bool> {
+        let Some(lemma) = it.lemma else {
+            self.of_matching.short = true;
+            return Ok(false);
+        };
+        // (an offset is read at the terms first, which need no known form; what is no sum there may still be a numeral at the forms)
+        if self.is_linear_op(p)
+            && !self.takes_a_field(p)
+            && let ty = self.type_of(t)
+            && let Some(n) = self.part_at(lemma, (p, ty), &it.way)
+            && (self.is_like(n, t)? || self.is_equal_by_sums(n, t)?)
+        {
+            return Ok(true);
+        }
+        let came_to = self.evaluated(lemma, &it.way, p, t);
+        self.of_matching.short |= came_to.is_none();
+        came_to.map_or(Ok(false), |n| self.is_like(n, t))
+    }
+
+    /// Whether linear arithmetic proves the instantiated offset equal to the number `t`; it is then joined to it.
+    fn is_equal_by_sums(&mut self, n: N, t: N) -> Try<bool> {
+        let mut left = SPELLED;
+        if !self.is_a_number(t) || self.linear_value(n, &mut left) != Some(self.value(t)) {
+            return Ok(false);
+        }
+        if !self.is_added(n) {
+            self.add(n);
+        }
+        let joined = self.follows_eq(n, t)?.map(|eq| self.see_and_join(eq));
+        Ok(joined.is_some())
+    }
+
     /// Whether a term with no hole, which need not be in the graph, fits `t`.
     fn is_like(&mut self, n: N, t: N) -> Try<bool> {
         let mut it = Fitting {
@@ -1031,7 +1042,7 @@ impl Search<'_, '_, '_> {
 
     /// What the part comes to at the known forms of its variables' terms, at the type of `t`.
     fn evaluated(&mut self, lemma: &Lemma, way: &Way, p: N, t: N) -> Option<N> {
-        if self.takes_a_field(p) || self.is_linear_op(p) {
+        if self.takes_a_field(p) {
             let ty = self.type_of(t);
             return self.part_at(lemma, (p, ty), way);
         }

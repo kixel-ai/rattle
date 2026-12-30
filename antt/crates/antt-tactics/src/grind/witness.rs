@@ -102,8 +102,8 @@ pub struct Kept {
     pub pairs_owed: Map<St, u64>,
     /// the same as `owed` where a later one may be taken, of which a note then tells
     passed: Map<(St, Vec<Val>), N>,
-    /// the records for whose first field its own fields have been sought in its place
-    spread: Set<St>,
+    /// the records for whose first field its own fields have been sought in its place, with the context and how much was known
+    spread: Set<(St, Val, u64)>,
 }
 
 /// What a part of the goal holds, through records and the ends of functions.
@@ -293,7 +293,8 @@ impl Search<'_, '_, '_> {
     fn by_the_fields_of_a_field(&mut self, it: St) -> Try<Option<P>> {
         use std::cmp::Ordering::{Equal, Greater, Less};
         let (head, holes) = (self.former(it), self.holes(it));
-        if !self.of_witnesses.spread.insert(it) {
+        let key = (it, self.cx.env.list, self.how_much_is_known());
+        if !self.of_witnesses.spread.insert(key) {
             return Ok(None);
         }
         let whole = self.tc.m.quote(self.cx, self.ty(it));

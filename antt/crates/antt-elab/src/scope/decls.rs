@@ -186,7 +186,7 @@ impl<'a, 't> Scoper<'a, 't> {
             return Ok(());
         };
         let unclear = |t: &&TokIx| {
-            self.text(**t).is_ascii() && !levels.bounds.iter().any(|it| it.name == **t)
+            !names_a_level(self.text(**t)) && !levels.bounds.iter().any(|it| it.name == **t)
         };
         match levels.names.iter().find(unclear) {
             Some(&open) if !self.is_a_later_part(name) => {
@@ -1842,4 +1842,11 @@ impl<'a, 't> Scoper<'a, 't> {
         self.skip_fresh = was;
         r
     }
+}
+
+/// Its letters tell a level: `ℓ` or `𝓁` with anything after it, or `κ`, `μ` or `ν` with a number or primes.
+fn names_a_level(name: &str) -> bool {
+    let marks = |c: char| matches!(c, '0'..='9' | '₀'..='₉' | '\'' | '′');
+    name.starts_with(['ℓ', '𝓁'])
+        || (name.strip_prefix(['κ', 'μ', 'ν'])).is_some_and(|rest| rest.chars().all(marks))
 }

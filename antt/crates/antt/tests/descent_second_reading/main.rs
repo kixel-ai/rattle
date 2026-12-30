@@ -291,6 +291,7 @@ const NOT_READ: &[&str] = &[
     "records/RecordPatternHoldsAConstructor.antt: f",
     "records/RecordPatternNamesAFieldTwice.antt: f",
     "signatures/ABraceOnABlocksFirstLineIsAmbiguous.antt: Block.claim",
+    "signatures/ABraceOnABlocksFirstLineIsAmbiguousInAnyLetters.antt: Block.claim",
     "signatures/ModuleParameterRebound.antt: thrice",
 ];
 

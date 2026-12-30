@@ -114,6 +114,17 @@ fn a_type_that_takes_too_long_is_told_over_the_cache_too() {
     }
 }
 
+/// A variable that the text goes on to use was meant as one, so its type's cost refuses nothing.
+#[test]
+fn a_used_variable_at_a_type_that_takes_too_long_is_only_told() {
+    let p = Project::new("dear-used");
+    let app = "from l.Nat use ℕ, zero, suc\n\ndata Side : Type 0 where\n  up : Side\n\nabbrev Slow : ℕ → Type 0\nSlow zero = Side\nSlow (suc n) = Slow n\n\ndata Holder : Type 0 where\n  none : Holder\n  holding : Slow 200000 → Holder\n\nabbrev p : Holder → Holder\np none = none\np (holding op) = holding op\n";
+    common::write(p.0.join("src/App.antt"), app).expect("a file");
+    let (code, _, all) = p.antt(&["check", "--no-cache", "-j", "1", "."]);
+    let says = "note: this pattern binds a variable at a type that takes too long to compute: `op`";
+    assert!(code == Some(0) && all.contains(says), "{all}");
+}
+
 #[test]
 fn a_run_over_the_cache_says_it_again() {
     let p = Project::new("cache");

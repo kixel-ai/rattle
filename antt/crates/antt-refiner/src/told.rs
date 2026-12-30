@@ -562,8 +562,15 @@ impl El<'_, '_> {
             }
         }
         for var in dear.into_iter().filter(|&var| told.insert(var)) {
-            let (place, kind, of) = (tree[var].at, NoteKind::VariableAtADearType(var), Vec::new());
-            self.told.warnings.push(Note { place, kind, of });
+            let info = tree[var];
+            let (place, kind, of) = (info.at, NoteKind::VariableAtADearType(var), Vec::new());
+            // (its spelling is held against nothing, so it is refused only where `_` would do)
+            let meant = info.pun || used.contains(&var);
+            let told = match meant {
+                true => &mut self.told.notes,
+                false => &mut self.told.warnings,
+            };
+            told.push(Note { place, kind, of });
         }
     }
 

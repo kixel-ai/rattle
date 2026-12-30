@@ -314,9 +314,23 @@ fn read_contracts(
         }
         whole.add_to(&mut all);
     }
-    let names: Vec<&str> = interfaces.keys().map(|name| name.as_str()).collect();
-    arguments.check_crates(&names)?;
+    check_crates(arguments, &interfaces)?;
     Ok((all, interfaces))
+}
+
+/// Fails if an option names a crate whose contracts this step doesn't read.
+#[never_panics]
+fn check_crates(arguments: &Arguments<'_>, read: &Interfaces) -> Result<(), String> {
+    let names: Vec<&str> = read.keys().map(|name| name.as_str()).collect();
+    arguments.check_crates(&names)
+}
+
+#[never_panics]
+fn check_owner(arguments: &Arguments<'_>, path: &str, theorem: &Inputs) -> Result<(), String> {
+    if theorem.krate() == arguments.crate_name {
+        return Ok(());
+    }
+    Err(format!("error: {path} is a theorem for another crate"))
 }
 
 type Whole = (Inputs, Contracts, StoredInterface);
@@ -547,11 +561,8 @@ pub fn typing(arguments: &Arguments<'_>) -> Result<(), String>
     }
 
     let (inputs, made, untyped, proved) = read_theorem(arguments, &known, path)?;
-    let names: Vec<&str> = interfaces.keys().map(|name| name.as_str()).collect();
-    arguments.check_crates(&names)?;
-    if inputs.krate() != arguments.crate_name {
-        return Err(format!("error: {path} is a theorem for another crate"));
-    }
+    check_crates(arguments, &interfaces)?;
+    check_owner(arguments, path, &inputs)?;
     let theorem = prover
         .check_typing(
             untyped,

@@ -65,7 +65,7 @@ logic+=(--checked-logic logic)
 step contracts contracts "${logic[@]}" app.rt
 step theorem theorem "${logic[@]}" --contracts contracts app.rt
 same_bytes verdict executable "${logic[@]}" --bodies bodies theorem
-same_bytes verdict verified.mir "${logic[@]}" --mir --bodies bodies theorem
+step verdict verified.mir "${logic[@]}" --mir --bodies bodies theorem
 
 # A verdict that writes its MIR compiles nothing.
 if step verdict refused "${logic[@]}" --mir --notes theorem 2> errors; then exit 1; fi

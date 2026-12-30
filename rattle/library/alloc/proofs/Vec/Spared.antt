@@ -188,7 +188,7 @@ len_of m = number_of (left_of (right_of (right_of m)))
 abbrev kept_by : Model → List Model
 kept_by m = fulls (take (len_of m) (slots_of m))
 
-raw : Ends → Model → Model
+abbrev raw : Ends → Model → Model
 raw _ m = m
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {c : Concrete} {T : Name}
@@ -222,7 +222,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {c : Concrete}
         ⨾ mono itself (add_emp ⨾ mono (scalar_in _ (a_usize len)) itself)
         ⨾ from_fields spared defines (arguments_of (Spared T)) 0
             [ listed (padded ms capacity), number len ] [ s, a_usize len ] refl
-            λ π. is_run raw π ms capacity facts.0)
+            λ π. record { lower = record { full = is_run raw π ms capacity facts.0 } })
     exact [ "header", "fields" ] (place_in (state (padded ms capacity) len) p v (Spared T))
 
   -- Whatever a `Spared<T>` ends as, it is a vector.
@@ -249,8 +249,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {c : Concrete}
     let (is_slice, _) = slice_parts alike.slots_struct.fields s_typed
     let n = len_of m
     let ms = slots_of m
-    let inside : n ≤ length ms = omega (holds.lower.0, length-map ms (decode raw π))
-    let are_full = all_of_run raw π n ms inside holds.lower
+    let inside : n ≤ length ms = omega (holds.lower.full.0, length-map ms (decode raw π))
+    let are_full = all_of_run raw π n ms inside holds.lower.full
     have [ "cell" ] [ "header" ] (
         along (points _ whole p) (sym is ∙ λ i. aggregate (concrete_of (Spared T)) 0 (to_values [ is_slice i, is_len i ]))
         ⨾ spared_as_header alike whole p (ptr (start_of s)) (a_usize (slice_length s)) (a_usize n) laid

@@ -24820,9 +24820,9 @@ fn a_declaration_keyed_inside_many_blocks_does_not_overflow_the_stack() {
         inside_blocks(STACK, blocks, &format!("abbrev f : N\nf = {f}\n\n"), &t)
     };
     let followed = most_blocks_followed(1 << 17, |n| run(n, 2).1);
-    assert!(run(2, 8_000).1, "near the top there is stack enough for f");
+    assert!(run(2, 16_000).1, "near the top there is stack enough for f");
     for back in [0, 8, 64, 512] {
-        let (origin, admitted, _) = run(followed - back, 8_000);
+        let (origin, admitted, _) = run(followed - back, 16_000);
         assert!(
             !admitted,
             "f should find too little stack inside the blocks"

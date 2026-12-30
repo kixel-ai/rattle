@@ -33,7 +33,12 @@ impl<'a> Closure<'a> {
     }
 
     pub(crate) fn limit(&self) -> Option<syntax::Term<'a>> {
-        Some(self.clauses().iter().find(|it| crate::clauses::is_limit(it))?.text())
+        Some(
+            self.clauses()
+                .iter()
+                .find(|it| crate::clauses::is_limit(it))?
+                .text(),
+        )
     }
 
     pub(crate) fn has_total_spec(&self) -> bool
@@ -60,7 +65,13 @@ pub(super) fn part_of_spec<'a>(
     panics_only_if { AnttMayPanic }
 {
     if let Some(text) = closure.limit() {
-        if closure.clauses().iter().filter(|it| crate::clauses::is_limit(it)).count() != 1 {
+        if closure
+            .clauses()
+            .iter()
+            .filter(|it| crate::clauses::is_limit(it))
+            .count()
+            != 1
+        {
             return Err(Error::DuplicateClauseName);
         }
         if closure.spec().is_some() || !antt::is_just_a_limit(text.as_str()) {

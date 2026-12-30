@@ -67,7 +67,8 @@ fn summarize_clauses(
     let is_supplied = crate::callable::is_supplied(function);
     let has_limit = clauses::limit_of(written).is_some();
     // Its impls say when they end, and there is no body here that would lose the crate's mark.
-    let is_only_a_limit = has_limit && matches!(function.owner(), OwnerRef::Trait(..))
+    let is_only_a_limit = has_limit
+        && matches!(function.owner(), OwnerRef::Trait(..))
         && !function.get().has_body();
     let is_marked_total = is_supplied
         || has_attribute(written, "total")

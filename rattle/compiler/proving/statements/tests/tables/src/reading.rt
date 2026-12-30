@@ -27,19 +27,22 @@ fn read(table: &str) -> String {
 
 #[test]
 fn a_plain_table() {
-    let text = "allowances = [\n  (\"\", no_more),\n  (\"a::b\", calls_named [ \"read\", \"write\" ]),\n]\n";
+    let text =
+        "allowances = [\n  (\"\", no_more),\n  (\"a::b\", calls_named [ \"read\", \"write\" ]),\n]\n";
     assert_eq!(read(text), ": no_more; a::b: calling read write");
 }
 
 #[test]
 fn each_kind_of_calls() {
-    let text = "allowances = [ (\"a\", only_calls_named [ \"read\" ]), (\"b\", fallible_calls_named [ \"read\" ]) ]";
+    let text =
+        "allowances = [ (\"a\", only_calls_named [ \"read\" ]), (\"b\", fallible_calls_named [ \"read\" ]) ]";
     assert_eq!(read(text), "a: calling_only read; b: calling_fallibly read");
 }
 
 #[test]
 fn comments_and_strings_elsewhere() {
-    let text = "{- allowances = [ (\"a\", unrestricted) ] {- nested -} -}\ntitle = \"-- {- \"\nallowances = [\n  {- one -} (\"a\", no_more), -- (\"b\", no_more)\n]\n";
+    let text =
+        "{- allowances = [ (\"a\", unrestricted) ] {- nested -} -}\ntitle = \"-- {- \"\nallowances = [\n  {- one -} (\"a\", no_more), -- (\"b\", no_more)\n]\n";
     assert_eq!(read(text), "a: no_more");
 }
 
@@ -50,7 +53,8 @@ fn a_comment_sign_in_a_path() {
 
 #[test]
 fn constants_here_and_in_an_imported_file() {
-    let table = "from Rattle.app.specs.Budgets use nap, patient\nown = only_calls_named [ nap ]\nallowances = [ (\"a\", own), (\"b\", patient) ]";
+    let table =
+        "from Rattle.app.specs.Budgets use nap, patient\nown = only_calls_named [ nap ]\nallowances = [ (\"a\", own), (\"b\", patient) ]";
     let budgets = "nap = \"nanosleep\"\npatient = (fallible_allocations)\nquiet = no_more";
     assert_eq!(
         read_beside(table, "nap = \"nanosleep\"\npatient = fallible_allocations"),

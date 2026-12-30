@@ -49,7 +49,11 @@ fn tokens(source: &str) -> Option<Vec<String>> {
 
 fn string(token: &str) -> Option<&str> {
     let value = token.strip_prefix("\"")?.strip_suffix("\"")?;
-    if value.contains("\\") { None } else { Some(value) }
+    if value.contains("\\") {
+        None
+    } else {
+        Some(value)
+    }
 }
 
 fn take<'a>(rest: &mut &'a [String]) -> Option<&'a str> {
@@ -83,7 +87,9 @@ fn resolve<'a>(mut words: &'a [String], sources: &'a [Vec<String>]) -> Option<&'
     loop {
         let name = words.first()?.as_str();
         let short = name.rsplit_once(".").map_or(name, |it| it.1);
-        if name == "[" || name.starts_with("\"") || Allowance::named(short).is_some()
+        if name == "["
+            || name.starts_with("\"")
+            || Allowance::named(short).is_some()
             || ["calls_named", "only_calls_named", "fallible_calls_named"].contains(&short)
         {
             return Some(words);
@@ -165,7 +171,9 @@ fn read(sources: &[Vec<String>]) -> Option<Summary> {
                 _ => {}
             }
         }
-        table.wordings.push(Wording::unparsed(path, allowed.as_str()));
+        table
+            .wordings
+            .push(Wording::unparsed(path, allowed.as_str()));
         if !eat(&mut rest, ",") {
             break;
         }
@@ -186,7 +194,8 @@ pub fn read_allowances(text: &str, specs: &[File]) -> Option<Summary> {
         let module = path.trim_end_matches(".antt").replace("/", ".");
         let suffix = format!(".specs.{module}");
         if sources.first()?.iter().any(|word| {
-            word.as_str() == module.as_str() || word.ends_with(suffix.as_str())
+            word.as_str() == module.as_str()
+                || word.ends_with(suffix.as_str())
                 || module.as_str() == "Lib" && word.ends_with(".specs")
         }) {
             sources.push(tokens(file.text())?);

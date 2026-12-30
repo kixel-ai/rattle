@@ -97,9 +97,7 @@ fn answer(number: u8) -> u8
         requires { it ≤ 100 }
         ensures { result ≡ it / 2 }
         spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
-    {
-        half(it)
-    };
+    { half(it) };
     apply(&change, number)
 }
 
@@ -113,9 +111,7 @@ fn least(number: u8) -> u8
         ensures { result ≡ it }
         total_if { it ≤ 100 }
         spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
-    {
-        it
-    };
+    { it };
     let checked = |it: u8| -> u8
         ensures { result ≡ it }
         panics_only_if { it ≡ 200 }

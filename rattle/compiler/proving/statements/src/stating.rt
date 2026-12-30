@@ -424,7 +424,8 @@ pub fn summarize_closures(
                 paths::summarize(summaries, item, &mut summary);
             }
             // A future's methods do what its block's clauses allow, as an `async fn`'s do.
-            if (!summary.has_limit || closure_of(closures, item).is_some_and(|it| it.limit().is_some()))
+            if (!summary.has_limit
+                || closure_of(closures, item).is_some_and(|it| it.limit().is_some()))
                 && !paths::is_of_path(summaries, item)
                 && crate::opaque::async_function_of(item).is_none()
             {

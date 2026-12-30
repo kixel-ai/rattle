@@ -461,7 +461,8 @@ impl<'a> Clauses<'a> {
 
     fn with_limit(&self, kind: &str, limits: Term, values: Term) -> Term {
         // A trait's limit is what it demands, so a default body adds nothing to it.
-        if kind == "allows" && !matches!(self.function.owner(), OwnerRef::Trait(..))
+        if kind == "allows"
+            && !matches!(self.function.owner(), OwnerRef::Trait(..))
             && let Some((_, text)) = self.texts(LIMIT).pop()
         {
             let text = lambdas(&["_", "_", "_", "limited_to", "this-clauses"], text);

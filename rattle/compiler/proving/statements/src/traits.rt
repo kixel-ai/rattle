@@ -613,7 +613,9 @@ pub(crate) fn state_impl<'a>(
                     .apply(Term::lambda("this-call", each))
                     .apply(member);
             }
-            if keyword == "allows" && let Some(text) = limit {
+            if keyword == "allows"
+                && let Some(text) = limit
+            {
                 let mut quoted = written.snippet(text);
                 for binder in ["this-clauses", "limited_to", "_", "_", "_"] {
                     quoted = Term::lambda(binder, quoted);

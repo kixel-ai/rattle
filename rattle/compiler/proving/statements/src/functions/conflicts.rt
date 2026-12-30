@@ -46,7 +46,8 @@ pub(super) fn check_guarantees(
         return Err(Error::GuaranteeOnTrait);
     }
     // Its limit is all that a caller of an impl may rely on, so the crate's mark on each would be lost.
-    if matches!(role, Role::TraitMethod(..)) && limit_of(written.syntax).is_some()
+    if matches!(role, Role::TraitMethod(..))
+        && limit_of(written.syntax).is_some()
         && (summary.never_panics || summary.is_unconfined)
     {
         return Err(Error::LimitOnMarkedTrait);
@@ -67,7 +68,8 @@ pub(super) fn check_guarantees(
         return Err(Error::SpecNotAlone);
     }
     // An impl has just one member for its panic condition and its limit.
-    if totals > 1 || panics > 1
+    if totals > 1
+        || panics > 1
         || matches!(role, Role::ImplMethod(..)) && panic_clauses > 0 && summary.has_limit
     {
         return Err(Error::GuaranteeTwice);

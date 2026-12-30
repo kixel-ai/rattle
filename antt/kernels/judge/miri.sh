@@ -9,15 +9,16 @@
 #   kernels/judge/miri.sh key   # print the key, which devloop.sh compares with the record; needs no Miri
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+source tools/miri/below-the-license.sh
 CRATE=kernels/judge
 RECORD=$CRATE/miri-checked
 MANIFEST=Cargo.toml LOCK=Cargo.lock
 [[ ! -f tools/workspace/workspace.toml ]] || MANIFEST=tools/workspace/workspace.toml LOCK=tools/workspace/workspace.lock
 
-# The two files and this one, and of the workspace what antt-appendvec's key takes. The crate's other files cost no run.
+# The two files, this script and its hashing helper, and of the workspace what antt-appendvec's key takes. The crate's other files cost no run.
 key() {
   {
-    sha256sum "$CRATE/src/raw.rs" "$CRATE/src/raw/tests.rs" "$CRATE/miri.sh" \
+    below_the_license "$CRATE/src/raw.rs" "$CRATE/src/raw/tests.rs" "$CRATE/miri.sh" tools/miri/below-the-license.sh \
       && awk '
         # the tables kept whole; the libc entry kept to its end, be it one line, an inline table
         # broken over several, or a [workspace.dependencies.libc] table
@@ -27,7 +28,7 @@ key() {
         libc && !/[{\[,][[:space:]]*(#.*)?$/ { libc = 0 }' "$MANIFEST" \
       && grep -A3 '^name = "libc"$' "$LOCK" \
       && rustc --version
-  } | sha256sum | cut -d' ' -f1
+  } | command sha256sum | cut -d' ' -f1
 }
 if [[ $# -eq 1 && $1 == key ]]; then
   key
@@ -68,7 +69,7 @@ for road in "" "--config=tools/cfg/any-unix.toml"; do
   both "$road" "" ""
   both "$road" threads "-Zmiri-many-seeds=$SEEDS"
 done
-if [[ "$(key)" != "$BEFORE" ]]; then
+if ! AFTER=$(key) || [[ "$AFTER" != "$BEFORE" ]]; then
   echo "miri.sh: the files changed while Miri ran; nothing recorded. Run it again." >&2
   exit 1
 fi

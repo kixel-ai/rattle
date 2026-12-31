@@ -4,7 +4,6 @@
 
 # Prints a crate whose one constant is the standard input, which has no quotes or backslashes.
 
-echo '#![dialect(Rust)]'
 printf 'pub const HASHES: &str = "'
 cat
 echo '";'

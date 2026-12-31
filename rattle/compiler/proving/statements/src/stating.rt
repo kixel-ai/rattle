@@ -362,7 +362,7 @@ pub fn summarize_closures(
     // A closure in a scalar constant can't be called, so it gets no contract.
     if !matches!(function.kind(), KindRef::Function(_) | KindRef::Static(_)) {
         for closure in closures {
-            if !closure.clauses().is_empty() {
+            if !closure.clauses().is_empty() || closure.is_partial() {
                 let location = Location::new(file, Span::new(closure.origin, 0));
                 stated
                     .errors
@@ -385,6 +385,7 @@ pub fn summarize_closures(
     }
     refuse_hidden_ghosts(function.id(), &outer_ghosts, closures, file, stated);
     refuse_isize_parameters(function, closures, file, stated);
+    refuse_weaker_specs(function, closures, marks, file, stated);
 
     let allowance = String::from(allowance_within(function, summaries));
     for &item in made {
@@ -470,6 +471,41 @@ pub fn state_closures(
         } else if let Err(error) = crate::closures::kept::define_beside_kept(&written, stated) {
             stated.errors.push((item.id(), written.location(), error));
         }
+    }
+}
+
+/// A closure's spec replaces its crate's mark, so one that promises less needs a `#[partial]`. `marks` are
+/// what the closure would have without a spec. Its function's own mark may be replaced freely.
+fn refuse_weaker_specs(
+    item: ItemRef<'_>,
+    closures: &[Closure<'_>],
+    marks: Marks,
+    file: u32,
+    stated: &mut Stated,
+)
+    panics_only_if { AnttMayPanic }
+{
+    let of_crate = stated.marks;
+    let crate_is_total = of_crate.is_total
+        || of_crate.derives_are_total && matches!(item.kind(), KindRef::Static(_));
+    let kept = Marks {
+        is_total: marks.is_total && crate_is_total,
+        never_panics: marks.never_panics && (of_crate.never_panics || crate_is_total),
+        ..marks
+    };
+    for closure in closures {
+        let error = match closure.spec() {
+            None if closure.is_partial() => Error::PartialWithoutSpec,
+            Some(text)
+                if !closure.is_partial()
+                    && functions::beside::weakens(text.as_str(), kept) =>
+            {
+                Error::ClosureWeakensMark
+            }
+            _ => continue,
+        };
+        let location = Location::new(file, Span::new(closure.origin, 0));
+        stated.errors.push((closure.ty.id(), location, error));
     }
 }
 

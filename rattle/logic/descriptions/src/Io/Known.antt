@@ -9,7 +9,7 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from RattleDenotation.Platform use Exchange
 from RattleDescriptions.Io.Models use step_in
-from RattleDescriptions.Io.Sessions use Log, Throughout, history, no_calls, own_calls, then_call
+from RattleDescriptions.Io.Sessions use Log, Throughout, history, no_calls, own_entries, then_call
 from RattleOwnership.Model use Model, nil, number, pair
 from native.Bool use eqb
 from native.List use length
@@ -72,6 +72,6 @@ after it call = record it { calls = it.calls ++ [ call ] }
 pub record MayEndAs {κ} (Always : Log → Type κ) (run : Run) (own : List Exchange) (log : Log)
     : Type κ where
   pub may_be : MayBe run log
-  pub has_own : own_calls log ≡ own
+  pub has_own : own_entries log ≡ own
   pub no_others : (id : ℕ) → length own < id → history id log ≡ []
   pub is_kept : Throughout Always log

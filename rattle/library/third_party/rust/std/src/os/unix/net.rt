@@ -2,8 +2,6 @@
 
 //! Sockets between processes on one machine, which are named by paths.
 
-#![dialect(Rust)]
-
 pub(crate) mod address;
 
 pub use address::SocketAddr;
@@ -30,7 +28,7 @@ impl UnixStream {
     #[partial]
     #[never_panics]
     #[unconfined]
-    pub fn connect<P: AsPath>(path: P) -> io::Result<UnixStream> {
+    pub fn connect<P: AsPath + Drop>(path: P) -> io::Result<UnixStream> {
         UnixStream::connect_addr(&SocketAddr::from_pathname(path)?)
     }
 
@@ -292,7 +290,7 @@ impl UnixListener {
     #[partial]
     #[never_panics]
     #[unconfined]
-    pub fn bind<P: AsPath>(path: P) -> io::Result<UnixListener> {
+    pub fn bind<P: AsPath + Drop>(path: P) -> io::Result<UnixListener> {
         UnixListener::bind_addr(&SocketAddr::from_pathname(path)?)
     }
 
@@ -366,6 +364,7 @@ impl Debug for UnixListener {
 }
 
 /// It never ends.
+#[derive(Drop)]
 pub struct Incoming<'a> {
     listener: &'a UnixListener,
 }
@@ -390,7 +389,7 @@ impl UnixDatagram {
     #[partial]
     #[never_panics]
     #[unconfined]
-    pub fn bind<P: AsPath>(path: P) -> io::Result<UnixDatagram> {
+    pub fn bind<P: AsPath + Drop>(path: P) -> io::Result<UnixDatagram> {
         UnixDatagram::bind_addr(&SocketAddr::from_pathname(path)?)
     }
 
@@ -422,7 +421,7 @@ impl UnixDatagram {
     #[partial]
     #[never_panics]
     #[unconfined]
-    pub fn connect<P: AsPath>(&self, path: P) -> io::Result<()> {
+    pub fn connect<P: AsPath + Drop>(&self, path: P) -> io::Result<()> {
         self.connect_addr(&SocketAddr::from_pathname(path)?)
     }
 
@@ -457,7 +456,7 @@ impl UnixDatagram {
     #[partial]
     #[never_panics]
     #[unconfined]
-    pub fn send_to<P: AsPath>(&self, bytes: &[u8], path: P) -> io::Result<usize> {
+    pub fn send_to<P: AsPath + Drop>(&self, bytes: &[u8], path: P) -> io::Result<usize> {
         self.send_to_addr(bytes, &SocketAddr::from_pathname(path)?)
     }
 
@@ -574,6 +573,7 @@ fn show(name: &str, socket: &Socket, f: &mut Formatter<'_>) -> fmt::Result
     fields.finish()
 }
 
+#[derive(Drop)]
 struct FileDesc<'a>(&'a OwnedFd);
 
 impl Debug for FileDesc<'_> {

@@ -2,6 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 use Prim.Native.Nat
+from RattleGuarantees.SysCalls use sys_read, sys_write
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 pub from Rattle.std.specs.System.Io use Own, all_calls
 from Rattle.roots.specs use huge, root, zero
@@ -22,7 +23,7 @@ bytes_of Nat.zero _ = []
 bytes_of (Nat.suc size) number = number % 256 ∷ bytes_of size (number / 256)
 
 abbrev pub is_standard : Exchange → Bool
-is_standard call = is_transfer "read" 0 call || is_transfer "write" 1 call
+is_standard call = is_transfer sys_read 0 call || is_transfer sys_write 1 call
 
 abbrev pub EndsWith : List Exchange → (Exchange → Type 0) → Type 0
 EndsWith calls Holds =

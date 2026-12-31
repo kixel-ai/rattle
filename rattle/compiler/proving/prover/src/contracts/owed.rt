@@ -19,7 +19,7 @@ use base::{IdVec, ItemPath, Name, Span};
 use goals::linking;
 use pool::Pool;
 use quote::{cite, quote_index};
-use statements::{Library, Located, Owed, list};
+use statements::{Library, Located, Owed, Summaries, list};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The contracts step is given the second by its path from `specs/`.
@@ -97,13 +97,26 @@ fn check_is_no_table(file: &File) -> Result<(), Vec<Error>> {
 }
 
 #[never_panics]
-pub fn check_listed_paths(specs: &[File], own: &[Located<'_>]) -> Result<(), Vec<Error>> {
-    if let Some(file) = specs.iter().find(|it| it.path() == TABLE)
-        && let Some(table) = statements::read_allowances(file.text(), specs)
-        && let Some(path) = statements::find_misleading(&table, own)
-    {
+pub fn check_listed_paths(
+    specs: &[File],
+    own: &[Located<'_>],
+    summaries: &Summaries,
+) -> Result<(), Vec<Error>> {
+    let Some(file) = specs.iter().find(|it| it.path() == TABLE) else {
+        return Ok(());
+    };
+    let Some(table) = statements::read_allowances(file.text(), specs) else {
+        return Ok(());
+    };
+    if let Some(path) = statements::find_ambiguous(&table, own) {
         let text = format!(
-            "`{path}` has no function to limit, or is a type, or misses an impl of the same name such as `impl-Name-2`, which needs its own line; a type's methods are under paths like `impl-Name` and `Name::impl-Drop`"
+            "`{path}` is both a function and a module, a type or a trait, so its line would cover both; rename one, or list what is in it"
+        );
+        return Err(vec![Error::NoRule(file.location(), text)]);
+    }
+    if let Some(path) = statements::find_misleading(&table, own, summaries) {
+        let text = format!(
+            "`{path}` has no function to limit, or is a type, or misses an impl of the same name such as `impl-Name-2`, which needs its own line; a type's methods are under paths like `impl-Name` and `Name::impl-Drop`. No line limits `main`, an `async` or foreign function, or one with `io` clauses or a whole `spec`"
         );
         return Err(vec![Error::NoRule(file.location(), text)]);
     }

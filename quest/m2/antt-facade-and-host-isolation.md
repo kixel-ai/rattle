@@ -4,7 +4,7 @@
 
 Close silent failure coercions, bypassable name-based tactic restrictions, untyped host-term protocols, and host/plugin TCB isolation gaps between Rattle and AnTT: replace silent `unwrap_or_default`/error-dropping in `rattle/compiler/antt-facade` with fail-closed `Result` APIs, replace bypassable `GuestScope::tactics_refused` with a refiner-enforced `TacticCaps` bitmask, type de Bruijn levels/indices/locations and validate `Packer` eagerly, and close open host/cache isolation rows (`E237`, `C74`, `C112`, `C128`, `E247`, `N4`, and uncached `CheckOptions::kernel`).
 
-Non-goals: decoupling AnTT into an external worker/dylib (spiked in [`/rattle/docs/bootstrap-spike.md`](/rattle/docs/bootstrap-spike.md), owned by [`/quest/m2/decoupled-antt-worker.md`](/quest/m2/decoupled-antt-worker.md)), or duplicating PR `#45` (`C93`/`C104`/`C117`/`C125`), PR `#46` (`N3`), or PR `#48` (`E273`/`E291`/`C116`).
+Non-goals: decoupling AnTT into an external worker/dylib (spiked and retired in [`/rattle/docs/bootstrap-spike.md`](/rattle/docs/bootstrap-spike.md)), or duplicating PR `#45` (`C93`/`C104`/`C117`/`C125`), PR `#46` (`N3`), or PR `#48` (`E273`/`E291`/`C116`).
 
 ## Plan
 

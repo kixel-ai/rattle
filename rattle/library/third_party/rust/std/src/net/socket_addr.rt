@@ -2,7 +2,6 @@
 
 //! An address with a port.
 
-use core::lang::rust::native::{Eq, Hash, Ord, PartialEq, PartialOrd};
 use core::marker::Model;
 use core::str::FromStr;
 use crate::fmt::{self, Debug, Display, Formatter};
@@ -96,7 +95,7 @@ impl From<SocketAddrV6> for SocketAddr {
     }
 }
 
-impl<I: Into<IpAddr>> From<(I, u16)> for SocketAddr {
+impl<I: Into<IpAddr> + Drop> From<(I, u16)> for SocketAddr {
     ghost from_gives = {
         λ parts result. (ip : _) × I-Into.into_gives parts.0 ip × (result ≡ specs.net_ranges.socket ip parts.1)
     };

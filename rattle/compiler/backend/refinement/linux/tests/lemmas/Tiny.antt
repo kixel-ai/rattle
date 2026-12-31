@@ -345,7 +345,7 @@ asks_to_claim values cpu it known =
       grind_qf only known.2 in
     let asks : by_number (value Gpr.rax) ≡ some (claims_stack (values 6)) =
       ap by_number number
-      ∙ (λ i. row_service value 14 (eqb (how i) 3))
+      ∙ (λ i. row_service value 14 (eqb (how i) 3) false)
       ∙ (λ i. by_row (how i) (probe i) (size i) (no_old i))
       ∙ λ i. only_if (is_fit i) (claims_stack (values 6)) in
     with_any (checked_call image cpu.registers) ∙ λ i.

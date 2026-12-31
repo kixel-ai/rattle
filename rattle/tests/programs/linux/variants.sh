@@ -31,6 +31,12 @@ check_linux() {
     edit linux/unclaimed/src/main.rt '(0, None, 0, 0)' '(0, None, 56, 0)'
     fails linux/unclaimed 'a null pointer with a size' 'sched_getattr-requires-clause-buffer_2_not_empty'
 
+    edit linux/unclaimed/src/main.rt '0, 0], 1) != -9' '0, 0], 2) != -9'
+    fails linux/unclaimed 'a filter longer than its bytes' 'setsockopt_attach_reuseport_cbpf-requires-clause-filter'
+
+    edit linux/unclaimed/src/main.rt '&[6, 0, 0, 0, 0, 0, 0, 0], 1' '&[], 0'
+    fails linux/unclaimed 'a filter with no instructions' 'setsockopt_attach_reuseport_cbpf-requires-clause-not_empty'
+
     edit linux/unclaimed/src/main.rt '#[unconfined]' 'fn confined() { unsafe { linux::close(9) }; } #[unconfined]'
     fails linux/unclaimed 'a call from code with no IO' 'may do any IO'
 

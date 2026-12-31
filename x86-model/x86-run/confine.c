@@ -549,8 +549,7 @@ static const long link_queries[] = {
     ETHTOOL_GGSO,      ETHTOOL_GFLAGS,      ETHTOOL_GGRO,          ETHTOOL_GRXRINGS,
     ETHTOOL_GCHANNELS, ETHTOOL_GET_TS_INFO, ETHTOOL_GLINKSETTINGS, 0};
 
-static const long port_filters[] = {SO_ATTACH_REUSEPORT_CBPF, SO_ATTACH_REUSEPORT_EBPF,
-                                    SO_DETACH_REUSEPORT_BPF, 0};
+static const long port_filters[] = {SO_ATTACH_REUSEPORT_EBPF, SO_DETACH_REUSEPORT_BPF, 0};
 
 long answer(long number, const long *a) {
   enum { FCHMODAT2 = 452, STATMOUNT = 457, LISTMOUNT, WIRELESS_NAME = 0x8B01 };
@@ -719,8 +718,10 @@ long answer(long number, const long *a) {
   case SYS_sendto: return online || a[4] == 0 ? perform(number, a) : -EACCES;
   case SYS_sendmsg: return online || stays((struct msghdr *)a[1]) ? perform(number, a) : -EACCES;
   case SYS_setsockopt:
+    // It steers all sockets that share a port, so it needs the network as `bind` does.
+    if (a[1] == SOL_SOCKET && a[2] == SO_ATTACH_REUSEPORT_CBPF && !online) return -EACCES;
     // Rebuild the filter's header from the count in a[5] and the address in a[3].
-    if (a[1] == SOL_SOCKET && a[2] == SO_ATTACH_FILTER)
+    if (a[1] == SOL_SOCKET && (a[2] == SO_ATTACH_FILTER || a[2] == SO_ATTACH_REUSEPORT_CBPF))
       return perform(number, (long[6]){a[0], a[1], a[2], (long)(long[]){a[5], a[3]}, 16});
     // These act on an interface, or on all sockets that share a port.
     if (a[1] == SOL_PACKET || (a[1] == SOL_SOCKET && among(a[2], port_filters))) return -EPERM;

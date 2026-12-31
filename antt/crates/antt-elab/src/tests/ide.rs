@@ -3613,7 +3613,7 @@ fn a_poll_shares_an_import_across_versions() {
 }
 
 /// An analysis names the project file when that has changed: other words, words that cannot be read, no file, a file
-/// where there was none. White space, and a key that antt does not read, are no change.
+/// where there was none, a key that antt does not know. White space is no change.
 #[test]
 fn an_analysis_names_the_project_file_that_has_changed() {
     let dir = std::env::temp_dir().join(format!("antt-ide-project-{}", std::process::id()));

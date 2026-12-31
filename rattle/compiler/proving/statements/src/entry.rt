@@ -56,10 +56,6 @@ pub(crate) fn check_clauses(
     {
         return Err(Error::ClauseOnUnmarkedMain);
     }
-    if summary.has_io && named_clause(written.syntax, "always", "io").is_none() {
-        return Err(Error::IoWithoutAlways);
-    }
-
     let generics = written.item.generics();
     let is_generic = !generics.parameters().is_empty() || !generics.lifetimes().is_empty();
 

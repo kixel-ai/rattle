@@ -48,6 +48,9 @@ pub enum Error {
     NotOneTripleOfClauses,
     MisplacedSpecOfClauses,
     MarkBesideSpec,
+    SpecWeakensMark,
+    ClosureWeakensMark,
+    PartialWithoutSpec,
     SpecUnderAllowance,
     AliveInSpec,
     NotSpecOfMark,
@@ -137,7 +140,7 @@ impl Error {
             Error::ClauseOnUnmarkedMain =>
                 "a `main` that a macro writes is unconfined in this crate, so its clause needs `#[unconfined]`; add that, or write `main` without a macro",
             Error::IoWithoutAlways =>
-                "`ensures io` says nothing of a run that doesn't end, so `main` also needs `always io`",
+                "`requires io` and `ensures io` need an explicit `always io` clause to constrain each step",
             Error::UnclearImport =>
                 "expected one import in antt's syntax, like `from M use a, b as c` or `use M {0} as N`; it can't have a glob, a mark or a dash in its path",
             Error::ImportOfProofs =>
@@ -196,6 +199,10 @@ impl Error {
                 "a `spec` can't name the other clauses yet on an unconfined `main`, an `async fn`, a trait's method, `drops_nothing`, or a function with no Rattle body",
             Error::MarkBesideSpec =>
                 "this `spec` says when the function ends and what it may do, so remove its mark, `total_if`, `panics_only_if`, `spec rows` or `spec defaults`",
+            Error::SpecWeakensMark | Error::ClosureWeakensMark =>
+                "this `spec` promises less than its crate's `#![total]` or `#![never_panics]`; add `#[partial]` to say so, or use a `total` triple with `panics_only_if ⊥` or `no_effects`",
+            Error::PartialWithoutSpec =>
+                "`#[partial]` on a closure only lets its `spec` promise less than its crate does, so it needs a `spec`",
             Error::SpecUnderAllowance =>
                 "`Allows.antt` limits this function, so this `spec` can limit only its panics; use `limited_to`, or list it as `unrestricted`",
             Error::AliveInSpec =>

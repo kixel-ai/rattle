@@ -41,3 +41,6 @@ items calls/src/Row.antt derived_commands '\("' | sed -E '
   fill signatures/src/Commands.antt
 
 antt fmt calls/src/Rows.antt signatures/src/{Commands,Shapes}.antt
+
+awk -f syscalls.awk signatures/src/Shapes.antt | fill ../guarantees/src/SysCalls.antt
+antt fmt ../guarantees/src/SysCalls.antt

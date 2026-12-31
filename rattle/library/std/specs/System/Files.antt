@@ -9,11 +9,11 @@
 -- which file a call is on.
 
 from Prim.Native.Nat use suc, zero, ℕ
-from Prim.Native.String use String
 from RattleDenotation.Platform use Exchange
 from RattleDescriptions.Io.Known use MayBe, Session
 from RattleDescriptions.Io.Sessions use Log, OfLastStep, Preserves, history, is_start, then_call
-from RattleGuarantees.Calls use is_named
+from RattleGuarantees.Calls use SysCall, is_syscall
+use RattleGuarantees.SysCalls as Sys
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use any
 from native.Bool use eqb, ltb
@@ -34,19 +34,22 @@ pub data Stage : Type 0 where
 pub data Naming : Type 0 where
   by_descriptor by_path no_file unlisted : Naming
 
-abbrev pub is_among : Exchange → (names : List String) → Bool
-is_among call = any λ (name : String). is_named name call.request.name
+abbrev pub is_among : Exchange → (names : List SysCall) → Bool
+is_among call = any λ (name : SysCall). is_syscall name call
 
 -- A call by descriptor takes no path and no second descriptor, and gives none. A negative clock would name a
 -- descriptor, but the clocks' signatures allow only 0 to 7.
 abbrev pub naming : Exchange → Naming
 naming call =
     cond
-      (is_among call [ "read", "write", "close", "fstat", "fsync", "fdatasync", "ftruncate", "lseek",
-        "pread64", "pwrite64", "getdents64" ])
+      (is_among call [ Sys.sys_read, Sys.sys_write, Sys.sys_close, Sys.sys_fstat,
+          Sys.sys_fsync, Sys.sys_fdatasync, Sys.sys_ftruncate, Sys.sys_lseek,
+        Sys.sys_pread64, Sys.sys_pwrite64, Sys.sys_getdents64 ])
       by_descriptor
-      (cond (is_among call [ "renameat2", "unlinkat", "newfstatat", "mkdirat" ]) by_path (
-        cond (is_among call [ "clock_gettime", "clock_getres", "nanosleep", "clock_nanosleep", "getrandom" ])
+      (cond (is_among call [ Sys.sys_renameat2, Sys.sys_unlinkat, Sys.sys_newfstatat,
+          Sys.sys_mkdirat ]) by_path (
+        cond (is_among call [ Sys.sys_clock_gettime, Sys.sys_clock_getres,
+            Sys.sys_nanosleep, Sys.sys_clock_nanosleep, Sys.sys_getrandom ])
           no_file unlisted))
 
 -- The first of these is the descriptor.
@@ -56,7 +59,7 @@ if_by_descriptor _ _ = []
 
 abbrev pub is_on_any : (is_wanted : ℕ → Bool) → Exchange → Bool
 is_on_any is_wanted call =
-    not (is_named "openat" call.request.name)
+    not (is_syscall Sys.sys_openat call)
     && elim (if_by_descriptor (naming call) call.request.arguments) as (λ _. Bool) [
       | own ∷ _ ↦ is_wanted own
       | [] ↦ false
@@ -72,8 +75,9 @@ is_no_file _ = false
 -- Every thread shares the standard streams, so none may close, move or resize one.
 abbrev pub is_standard : Exchange → Bool
 is_standard call =
-    (is_among call [ "read", "write", "fstat" ] && is_on_any (λ own. ltb own 3) call)
-    || (not (is_named "openat" call.request.name) && is_no_file (naming call))
+    (is_among call [ Sys.sys_read, Sys.sys_write, Sys.sys_fstat ]
+      && is_on_any (λ own. ltb own 3) call)
+    || (not (is_syscall Sys.sys_openat call) && is_no_file (naming call))
 
 abbrev pub as_a_stream : (is_start : Bool) (arguments : List ℕ) → Stage
 as_a_stream true [] = standard
@@ -92,12 +96,12 @@ without_opening _ starts arguments = as_a_stream starts arguments
 abbrev pub next_stage : Stage → Exchange → Stage
 next_stage standard call = cond (is_standard call) standard misused
 next_stage unopened call =
-    cond (is_named "openat" call.request.name)
+    cond (is_syscall Sys.sys_openat call)
       (elim call.result [ pos descriptor ↦ open_as descriptor | _ ↦ over ])
       (without_opening (naming call) (is_start call) call.request.arguments)
 next_stage (open_as descriptor) call =
     cond (is_on descriptor call)
-      (cond (is_named "close" call.request.name) over (open_as descriptor)) misused
+      (cond (is_syscall Sys.sys_close call) over (open_as descriptor)) misused
 next_stage _ _ = misused
 
 abbrev pub stage_from : Stage → List Exchange → Stage

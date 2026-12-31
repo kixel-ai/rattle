@@ -1,5 +1,6 @@
 -- With Linux's table of descriptors, the verdict says that a completed write of the byte, to a descriptor of 3 or more,
 -- is to one that was last given to "b". That holds even if "b" gets it before the other thread's `close` of it returns.
+from RattleGuarantees.SysCalls use sys_close, sys_openat
 from RattleGenerated.Prelude use ThisTarget
 mod Race ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌≤◌
@@ -15,7 +16,7 @@ from RattleDenotation.Platform use
     Event, Exchange, SystemCall, SystemRequest, map_refused, replied, requested, spawn_refused
 from RattleDescriptions.Io.Sessions use
     Log, Throughout, all_calls, history, is_start, no_calls, then_call
-from RattleGuarantees.Calls use calls_of, is_named
+from RattleGuarantees.Calls use calls_of, is_named, same_text
 from RattleGuarantees.Crates use CrateCode, link
 from RattleGuarantees.Guarantee use main_call
 from RattleGuarantees.Verified use IsVerified, Loader, StartsWith, with_statics
@@ -50,7 +51,7 @@ ReachesB n latest (call ∷ rest) =
 -- ---- From the sessions to the calls
 
 abbrev is_called : String → SystemRequest → Bool
-is_called name it = is_named name it.name
+is_called name it = same_text name it.name
 
 has_a_name : {call : Exchange} {file : ℕ} → IsExpected call file → false ≡ is_called "" call.request
 has_a_name (IsExpected.prints is) = ap (is_called "") is.request
@@ -155,12 +156,12 @@ mod _ (n : ℕ) where
   passing call latest is =
       ap
         (λ (name : String).
-          cond (is_named "openat" name && is_the_answer n call.result) (some call) latest)
+          cond (is_named sys_openat name && is_the_answer n call.result) (some call) latest)
         (sym (named "close" call.request.name is))
 
   mod _ (result : SystemRequest → Option ℤ → ℤ) where
     abbrev early : List Event → List Exchange
-    early = early_calls (is_named "close") result
+    early = early_calls (is_named sys_close) result
 
     abbrev Carries : List Event → Type 0
     Carries trace =
@@ -210,7 +211,7 @@ pub the_byte_reaches_b {𝓁} :
     → IsVerified x86_64 limits calls loader crates main (main-guarantee {𝓁})
     → (inputs : Inputs) → StartsWith loader (link x86_64 limits calls crates) main inputs
     → let program = with_statics (loader.statics inputs) (link x86_64 limits calls crates) in
-      CanReorder program (is_named "close")
+      CanReorder program (is_named sys_close)
       → (inherited : Descriptors) (trace : List Event)
       → MayHaveTrace program (main_call main) trace
       → IsRunFrom inherited trace
@@ -234,7 +235,7 @@ pub it_is_seen_to_reach_b {𝓁} :
     → IsVerified x86_64 limits calls loader crates main (main-guarantee {𝓁})
     → (inputs : Inputs)
     → let program = link x86_64 limits calls crates in
-      CanReorder (with_statics (loader.statics inputs) program) (is_named "close")
+      CanReorder (with_statics (loader.statics inputs) program) (is_named sys_close)
       → (inherited : Descriptors) (seen : List Event)
       → IsSeenOf loader program main inputs inherited seen
       → (n : ℕ) → 3 ≤ n

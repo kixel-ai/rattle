@@ -568,10 +568,6 @@ impl<'a> Described<'a> {
             &["ensures", "always io", "ensures io", LIMIT, BESIDE]
         };
         clauses.allow_only(allowed)?;
-        if clauses.has_io() && !clauses.has(&["always io"]) {
-            return Err(Error::NoPlace);
-        }
-
         let generics = item.generics();
         if clauses.result_type.head() != Head::Scalar(Scalar::Int(IntTy::U8))
             || !clauses.parameter_types.is_empty()

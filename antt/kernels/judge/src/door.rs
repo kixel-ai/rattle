@@ -390,6 +390,8 @@ impl Hand {
         cost: &mut (u64, u64),
         work: impl Fn(&mut Machine) -> Res<bool>,
     ) -> Res<Said> {
+        // One allowance across conversion restarts and changes of room for this item.
+        let mut factor_visits = 4096;
         let (mut wider, session) = (
             first_room(self.most, self.limits.1),
             self.m.with(|m| m.session),
@@ -406,6 +408,7 @@ impl Hand {
             let said = self.m.with(|m| {
                 m.begin(self.limits.0, self.limits.1, self.limits.2);
                 m.session = session;
+                m.conv.cof_factor_probe_left = factor_visits;
                 m.first.clear();
                 m.first.extend(first);
                 m.first.sort_unstable();
@@ -416,6 +419,7 @@ impl Hand {
                     Err(Some(limit)) => Err(limit),
                     Err(None) => Ok(Err(BROKE)),
                 });
+                factor_visits = m.conv.cof_factor_probe_left;
                 said
             });
             let last = std::mem::replace(&mut wider, (16 * self.room).min(self.most));

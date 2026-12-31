@@ -603,7 +603,7 @@ Also read upward to the `open` lines of those sections.
     A method takes the constructor's fields in their order, and right after each recursive field its induction hypothesis: for `node : T → A → T → T` it is `λ l h x r h'. …`.
   - The names of bound variables are hints that the elaborator chose, and the kernel goes by position. `λ b a. a` gives back its second argument, whatever the names suggest.
   - An abstract definition `f` is three items: `symbol "M.@{f}"`, the body as `"M.f.@unfolding"`, and a sealed constant.
-    The functions of a `mutual` block share one symbol.
+    The functions in each recursive component of a `mutual` block share one symbol.
     `sealed "M.f" : Sub A [Υ "M.@{f}" ↦ "M.f.@unfolding"]` says that `f` is that body where the symbol holds.
   - What AnTT made beside the item is printed with it if it is named after it and the item mentions it: a `where` function `"M.f.@where.g"`, or a shared part `"M.f.@3"`.
     So is an item of a child module that is spelled like the definition, `"M.f.g"`, if the definition mentions it.

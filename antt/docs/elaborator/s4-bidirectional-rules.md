@@ -408,7 +408,10 @@ A known fault is left: where a premise whose type has at most one element has no
   An `abbrev` with no guard, outside `mutual`, with no made item or hole, whose body is a shorthand (256 nodes at most; no eliminator, `let`, cube or line; if `pub`, nothing private without a body) and leaves part of Γ unused is `h = λ Γ. h.@abbrev ξ̄`, the twin taking the used part.
   What was inferred is computed for that: in the signature if the marks allow a twin (a closed part within a bound), in the body if its text does too.
   A use from inside all its blocks is the twin, so lemmas do not carry what `h` ignores; the two convert.
-- R4.12.12 **`mutual` functions** are one task with one symbol: Γ once, all signatures (none names a member), then the bodies by `matches/` §11.9.
+- R4.12.12 **`mutual` functions** are one task. Read Γ once and all signatures (none names a member), then split the functions into strongly connected components of their scoped sibling references.
+  Compile callees before callers, in declaration order within each component. A call across components uses the term already compiled under Γ. A singleton goes by `matches/` §11.3 and a cycle of several functions by §11.9.
+  In a sketch a hole could call back into any member, so keep the block together.
+  Each opaque component has its own symbol. It entails the symbols of the components it calls, so a caller's defining equations hold when the caller unfolds. Admission and the order of the reported declarations still follow the original block.
   A hole or an open blank in a signature withholds all bodies; a refusal rejects all members.
   A block that mixes data and functions is refused, by what its members name.
 - R4.12.13 `use`, `from`, `mod` and `pub` are s3's and `docs/packaging.md`'s.
@@ -638,7 +641,8 @@ double-one = refl                                    -- read with `double` unfol
 - R4.14.0 **What is written.**
   The marks stand before a signature, in the order `instance` or `pattern`, `unfoldable`, `abbrev` or `axiom`, `pub`.
   In a `mutual` block of functions `unfoldable` and `abbrev` stand on the block, the others on a member; in a `where` block, which unfolds what its function does, `instance` alone.
-  A block unfolds as a whole; a line first in a `mod _` block is on each definition inside but an `abbrev`.
+  A line first in a `mutual` block applies to all its bodies. Naming one function on a later line unfolds its recursive component and those it reaches within the block (R4.12.12).
+  A line first in a `mod _` block is on each definition inside but an `abbrev`.
   What other modules can see (a `pub` signature, the body of a `pub` `abbrev` or `unfoldable` definition) names a private definition only if it unfolds there.
   That is held of the text and, for values, of the finished term, so also of what a tactic, a look-up or a solved blank has put there (s3 §3.1).
 - R4.14.1 **The guard** of `x`: its own symbol if it is abstract; the guards of its line if it is an `abbrev`.
@@ -652,10 +656,11 @@ double-one = refl                                    -- read with `double` unfol
   The signature is read with nothing unfolded, and by its own text and marks alone: what the body holds does not move what it states, but for the levels of R4.9.2.
 - R4.14.5 **What goes to the kernel**, if the guard is not empty:
   ```
-  symbol @{x} ≤ ψ′                            -- if x is abstract; a block's: @{even,odd}
+  symbol @{x} ≤ χ                             -- if x is abstract, e.g. @{even,odd}
   x.@unfolding : [ψ′] → S = λ[ψ′]. M          -- ψ′ empty: x.@unfolding : S = M
   sealed x : S [ψ ↦ x.@unfolding *]           -- ψ: the symbol, else ψ′
   ```
+  Here χ is the conjunction of the symbols of the other components directly called from this one, or ψ′ if there are none. In either case χ entails ψ′.
   The statement of `x` is `S` alone.
 - R4.14.6 **What a refusal asked for.**
   A refusal names the sealed definitions on which a wanted head form, or the normal forms of two compared sides, are stuck (`related`, kind `does-not-unfold`); so does a tactic that searched in vain.

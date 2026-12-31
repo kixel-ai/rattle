@@ -180,7 +180,7 @@ That holds for a library too, so confined code can't call those functions. To av
 
 `#![total]` and `#![never_panics]` set a crate's default. A function's `total_if` or `panics_only_if` replaces that, and `#[partial]` cancels `#![total]`, even on `main`, or on a type for its derives. `#![total(derives)]` leaves out each function whose body you or a macro write, and still covers the standard derives, constants and the closures in statics. On a generic function, each mark assumes the same of its bounds' methods. That includes methods that it never calls. If it calls none, write `total_if { ⊤ }` and `panics_only_if { ⊥ }` in place of the mark, so that its callers needn't show anything of them. Most functions can [say the same in a `spec`](../compiler/proving/statements/README.md#naming-the-other-clauses).
 
-A closure keeps its crate's mark even if its function has a `panics_only_if`. To let it panic, give it its own, as in `|it| panics_only_if { ⊤ } { check(it) }`.
+A closure keeps its crate's mark even if its function has a `panics_only_if`. To let it panic, give it its own, as in `|it| panics_only_if { ⊤ } { check(it) }`. If its `spec` promises less than its crate's mark, write `#[partial]` before its bars.
 
 Ending assumes that no thread is starved. For an `async fn` it means that each poll returns, and not that the future finishes. No contract rules out running out of stack. A [limit](../compiler/proving/statements/README.md#what-a-call-may-do) can rule out the heap's abort, for code that uses the `try_` methods, as in [this program](../tests/programs/allowing/frugal).
 
@@ -598,6 +598,62 @@ Code that is generic in the count needs `LaneCount<N>: SupportedLaneCount`. Code
 - [The borrow checker](../compiler/borrowck/README.md) follows a loan path by path (Polonius-style fallback), supports an unheld-loans pass for returned `impl Trait + 'a`, ranges `for<'a>` only over well-formed lifetimes, and defers GAT `where` clauses to call sites.
 
 The READMEs of [`core`](../library/core/README.md), [`alloc`](../library/alloc/README.md), [`std`](../library/std/README.md), [`arena`](../library/arena/README.md), [`bump`](../library/bump/README.md), [`heap`](../library/heap/README.md), [`os`](../library/os/README.md), [`access`](../library/access/README.md), and [`global`](../library/global/README.md) describe the libraries.
+
+## Output for tools
+
+These are for agents and scripts. Without their options, every step prints and exits as before.
+
+### Errors as JSON
+
+`rattle build`, `contracts`, `theorem` and `verdict` take `--diagnostic-format json`. The step then writes one JSON document on one line of standard output, whether it succeeds or fails. The usual text still goes to standard error, and the exit status is the same. `--diagnostic-format text` is the default. An argument that the step refuses is reported only as text, since the report starts once the arguments are read. `--incremental` and `--watch` refuse the option, because their standard output has a line of `ok` or `failed` for each build.
+
+| Key | Holds |
+|---|---|
+| `version` | `1`. It changes when a key goes away or means something else, and not when one is added |
+| `error_count` | How many errors there are, or 0 if the step succeeded. `diagnostics` has only the first ones, as the text does |
+| `diagnostics` | The errors in the order of the text, or the warnings of `--weak-contracts` |
+
+Each diagnostic has these keys:
+
+| Key | Holds |
+|---|---|
+| `severity` | `error` or `warning` |
+| `kind` | One of the kinds below. More may be added |
+| `message` | The text, without `error:`. Its first line is the summary, and a proof's open goals are on the others |
+| `location` | `null`, or `{"file", "start_byte", "end_byte"}`. The bytes count from 0 in the file on disk, and the end is the first position after. Code that a macro wrote has the place of the call |
+| `macro_expansion` | Such places again, for code that a macro of this crate wrote: where its rules have the code, and then each call in a macro's rules that led there. The innermost is first |
+
+An empty `location`, where both ends are equal, stands for the item that starts there.
+
+| `kind` | An error in |
+|---|---|
+| `syntax`, `resolve`, `type`, `trait`, `borrow`, `elaboration`, `lowering`, `compile` | Compiling the source |
+| `antt` | An AnTT file, or a clause that AnTT refuses |
+| `goal` | A proof that is missing or fails. `message` lists the open goals |
+| `statement`, `unsupported` | Stating or proving something that the prover can't express yet, or stale contracts |
+| `io` | The use of an unconfined function |
+| `typing` | The check of a theorem's MIR |
+| `link` | Linking a verdict's theorems |
+| `internal` | The compiler |
+| `general` | Anything with no place, such as a file that can't be read |
+| `weak-contract` | Nothing: this is the warning below |
+
+```json
+{"version":1,"error_count":1,"diagnostics":[{"severity":"error","kind":"type","message":"expected `u8`, found `bool`","location":{"file":"src/lib.rt","start_byte":18,"end_byte":22},"macro_expansion":[]}]}
+```
+
+### Contracts that say nothing
+
+`rattle theorem --weak-contracts` also asks AnTT two questions of each function's contract, and warns on standard error where it proves one:
+
+- The `requires` implies `⊥`, so no arguments meet it, and each `ensures` holds for no reason.
+- An `ensures` follows from the `requires` for every result of its type, as `result < 256` does for a `u8`.
+
+A warning changes neither the theorem's bytes nor the exit status. With `--diagnostic-format json`, the report has the warnings too. Only a proof gives a warning, so silence doesn't mean that a contract is strong. Parameters and results of `u8` to `u128` count as in range, and other types give no such fact. `main`, constants, closures, async functions, methods of a trait or its impls, and functions with an `impl Trait` in their result aren't asked about. The option needs a whole theorem, so `--trial` refuses it.
+
+### Contracts as data
+
+`rattle contract-list ROOT --crate-name NAME --output FILE` writes a line of JSON for each function, with its place, generics, parameters, result, marks and clauses. It needs no proofs. [The page of the format](CONTRACTS-JSON.md) describes it.
 
 ## What is missing
 

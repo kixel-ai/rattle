@@ -653,22 +653,11 @@ mutual
   suc : ℕ → ℕ
 
 mutual
-  data T1 : Type 0 where
-    t0 : T1
-    t1 : T2 → T1
-  data T2 : Type 0 where
-    u1 : T1 → T2
-  data Ring : Type 0 where
-    knot : Ring
-    round : (i : 𝕀) → Ring [ i = 0 ↦ knot | i = 1 ↦ knot ]
-
-mutual
-  a : T1 → ℕ
-  a t0 = zero
-  a y = zero
-
-  b : T2 → ℕ
-  b (u1 x) = a x
+  f : ℕ → ℕ
+  f zero = zero
+  f (suc n) = g n
+  g : ℕ → ℕ
+  g n = f n
 "#,
     ),
     // (written for this test)
@@ -677,18 +666,16 @@ mutual
         r#"data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-
-data Bool : Type 0 where
-  true false : Bool
-
+data B : Type 0 where
+  end : B
+  step : B → B
 mutual
   f : ℕ → ℕ
   f zero = zero
-  f (suc n) = f n
-
-  k : Bool → ℕ
-  k true = zero
-  k false = zero
+  f (suc n) = k n
+  k : B → ℕ
+  k end = zero
+  k (step b) = f b
 "#,
     ),
     // (fixtures/surface/reject/clauses/SeveralFunctionsOfAMutualBlockOnOneTypeInTwoUniverses.antt)
@@ -698,13 +685,17 @@ mutual
   zero : ℕ
   suc  : ℕ → ℕ
 
+count : Type 0 → ℕ
+count _ = zero
+family : ℕ → Type 0
+family _ = ℕ
 mutual
   size : ℕ → ℕ
   size zero    = zero
-  size (suc n) = suc (size n)
+  size (suc n) = count (Shape n)
   Shape : ℕ → Type 0
   Shape zero    = ℕ
-  Shape (suc n) = ℕ → Shape n
+  Shape (suc n) = family (size n)
 "#,
     ),
     // (fixtures/matches/R.21.2.11-call-in-a-case-of-elim)
@@ -944,10 +935,10 @@ data L {ℓ} : Type ℓ where
 mutual
   f : L {0} → ℕ
   f n0 = zero
-  f (c t) = f t
+  f (c t) = g t
   g : L {1} → ℕ
   g n0 = zero
-  g (c t) = g t
+  g (c t) = f t
 "#,
     ),
 ];

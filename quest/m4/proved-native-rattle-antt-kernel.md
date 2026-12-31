@@ -32,7 +32,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`), rescoped and gated 2026-12-30 (m
 
 ## Related
 
-- [Ship decoupled AnTT worker for sub-2-minute edit-to-proof dev loops](/quest/m2/decoupled-antt-worker.md) - conditional dev-mode AnTT boundary quest
 - [Close quest.toml verification blind spots and mechanize AnTT profile invariants](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md) - mechanizes current Rust kernel invariants while the native-Rattle kernel is built
 
 ## Hosts

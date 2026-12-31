@@ -891,7 +891,9 @@ fn children_not_checked(
         .filter(|k| tokens.kind(TokIx(k - 1)) == TokKind::Rw(Rw::Mod))
         .filter(|k| tokens.kind(TokIx(*k)) == TokKind::Name)
         .map(|k| (k, tokens.kind(TokIx(k + 1))))
-        .filter(|(_, next)| !(next.opens_bracket() || *next == TokKind::Rw(Rw::Where)))
+        // (a named block, which a bare name after its own opens again: `mod X n where`)
+        .filter(|(_, next)| !matches!(next, TokKind::Rw(Rw::Where) | TokKind::Name))
+        .filter(|(_, next)| !next.opens_bracket())
         .map(|it| it.0)
         .map(|k| antt_text::atoms::plain(tokens.text(src, TokIx(k))));
     let is_read = |child: &str| {

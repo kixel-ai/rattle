@@ -102,6 +102,26 @@ fn a_declaration_does_not_hide_an_unchecked_child() {
 }
 
 #[test]
+fn a_block_that_is_opened_again_is_no_unchecked_child() {
+    let room = Room::new();
+    let text = "pub data N : Type 0 where
+  z : N
+
+mod X (n : N) where
+  pub f : N
+  f = n
+
+mod X n where
+  pub g : N
+  g = n
+";
+    room.put(FILE, text);
+    for path in [FILE, "."] {
+        room.run(&["check", path], 0);
+    }
+}
+
+#[test]
 fn a_child_is_checked_under_the_name_of_what_is_mounted_there() {
     let room = Room::new();
     fs::create_dir_all(room.0.join("dep/src")).unwrap();

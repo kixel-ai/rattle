@@ -28,7 +28,7 @@ of the just-built AnTT CLI before replacing `build/rattle-dev`, and records
 build.
 
 Per the 2026-12-30 tiered verification policy ([`VISION.md`](../../VISION.md),
-[`quest/m1/merge-queue-workflows.md`](../../quest/m1/merge-queue-workflows.md)),
+[`.github/workflows/queue-build.yml`](../../.github/workflows/queue-build.yml)),
 `scripts/rattle-proofs.sh` uses `build/rattle-dev` (`--//bazel:rattle=//:development`)
 for compiler/logic/AnTT changes in `pr` and batched `quest-land` `gate` runs,
 while keeping the full five-stage `stage4 == stage5` bootstrap for

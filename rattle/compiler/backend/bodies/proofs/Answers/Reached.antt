@@ -752,7 +752,8 @@ reached-roots_of-returns known =
     let list-test = loops.counted_ended list-loop list-same list-steps in
     λ id wanted. list-holds id (rw (take_of_length-le _ list-test) wanted)
 
-same_eq : {eq : ℕ → ℕ → Bool} {hash : ℕ → ℕ → Type 0} {key : ℕ} {old new : hashed.Set ℕ}
+same_eq : {eq : ℕ → ℕ → Bool} {S : Type 0} {hash : S → ℕ → ℕ → Type 0}
+    {key : ℕ} {old new : hashed.Set ℕ}
     → hashed.Adds eq hash key old new
     → ((x y : ℕ) → eq x y ≡ is_eq (nat_cmp x y))
     → eq ≡ λ x y. is_eq (nat_cmp x y)

@@ -1,0 +1,89 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Why a `Seen` is `Copy`: it owns nothing, and its shared form is its readable bytes.
+from RattleGenerated.Prelude use ThisTarget
+mod Seen {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ
+use Rattle.core.contracts {𝓁} as contracts
+use Rattle.core.crate.goals {𝓁} as goals
+from Rattle.core.specs.Cells.KeyedCell {𝓁} use seen
+from RattleAssertions.Assertion {𝓁} use Resources, emp, ◌∗◌, ◌⊢◌
+from RattleAssertions.Quantifiers use exists
+from RattleContracts.Copy {𝓁} use start_reading
+from RattleDescriptions.DataType {𝓁} use Fixed, fixed_in
+from RattleLanguage.Value use Value
+from RattleOwnership.Formula {𝓁} use fpoints
+from RattleOwnership.Lifetime use Lifetime
+from RattleOwnership.Meaning {𝓁} use own
+from RattleOwnership.Model use Model
+from RattleOwnership.Name {𝓁} use Name, Subtype, elastic, item
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Stored.Setting {𝓁} use Defines
+from RattleSep.Places.Laws {𝓁} use points_join, points_split
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Markers {𝓁} use CopyLaws
+from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, comm, itself, mono, ◌⨾◌
+from RattleSpecs.Proofs.SepObtaining use obtain
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each_beside
+from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleStatements.Proofs.DataType {𝓁} use same_fixed_part
+from RattleTypes.Builtin.Shared {𝓁} use freeze_bytes, readable, some_twice
+from RattleTypes.Pin {𝓁} use never_pinned
+from RattleTypes.Rules.Borrows {𝓁} use fractured_included, fractured_twice
+from RattleTypes.Rules.Ownership {𝓁} use Shares, look, pack
+from std.Bool use false≢true
+from std.List use [], ◌∷◌
+from std.Path use refl, subst, sym
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  seen_copies : {id : ℕ}
+      → Defines id (λ a. seen (fixed_in a).self)
+      → (a : Name) → CopyLaws (item (fixed_in a).self id a)
+  seen_copies {id} it a =
+      let c = (fixed_in a).self in
+      let made : (m : Model) (v : Value) → emp ⊢ own (item c id a) m v = λ m v. pack m v it c a in
+      record {
+        is_unpin = never_pinned it (λ _. refl) c a;
+        twice = λ m v. alone ⨾ mono itself (made m v);
+        read = λ κ τ m p live.
+            let bytes = exists λ v. readable c κ p v in
+            let shares = λ (b : Name) (β : Lifetime) (below : Subtype b a).
+              let T = item c id b in
+              subst (λ (x : Fixed). Shares T (seen x.self) τ.lifetime κ β m p bytes)
+                (sym (same_fixed_part below))
+                (record {
+                  begins = λ r G σ lasts _. by do
+                    begin [ "both" ]
+                    update [ "both" ] [ "all" ] (freeze_bytes G σ T r m p lasts)
+                    v ← obtain "all" itself
+                    _ ← obtain "all" itself
+                    have [ "all" ] [ "bytes", "_", "alive" ] itself
+                    finish [ "bytes", "alive" ] (mono (choosing _ v itself) itself);
+                  begins_pinned = tt;
+                  twice = some_twice λ _. fractured_twice _ _;
+                  shortens =
+                      comm _ _
+                      ⨾ for_each_beside _ _ λ v. comm _ _ ⨾ choosing _ v (fractured_included κ β _);
+                }) in
+            by do
+              begin [ "seen", "alive" ]
+              update [ "seen", "alive" ] [ "seen", "alive" ] (look c τ m p bytes it a live shares)
+              v ← obtain "seen" itself
+              update [ "seen", "alive" ] [ "bytes" ] (
+                  start_reading (λ q. fpoints c q p v) τ
+                    (record {
+                      split = λ q. points_split _ _ _ _;
+                      join = λ q. points_join _ _ _ _ _;
+                    })
+                    live)
+              finish [ "bytes" ] (choosing _ v (alone ⨾ mono itself (made m v)));
+      }
+
+  pub cell-keyed_cell-impl-Copy-for-Seen-T-by_hand : goals.cell-keyed_cell-impl-Copy-for-Seen-T
+  cell-keyed_cell-impl-Copy-for-Seen-T-by_hand _ _ _ has (item _ _ a) is_it _ =
+      subst CopyLaws (λ i. item (is_it.lower.1 i) (is_it.lower.2 i) a) (seen_copies has.0 a)
+  cell-keyed_cell-impl-Copy-for-Seen-T-by_hand _ _ _ _ (elastic _ _ _) is_it _ =
+      absurd (false≢true (sym is_it.lower.0))
+  cell-keyed_cell-impl-Copy-for-Seen-T-by_hand _ _ _ _ _ is_it _ = absurd is_it.lower

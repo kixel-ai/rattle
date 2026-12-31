@@ -130,9 +130,18 @@ map-map : (g : B → C) (f : A → B) (l : List A) → map g (map f l) ≡ map (
 
 For `Perm.refl`, `Perm.symm`, `Perm.trans`, `Perm.cons`, `Perm.swap` and `Perm.append`, add the line `use std.List.Perm`. This module's own `length`, `take`, `drop`, `get_or` and `get_elem?` count in unary and don't fit a clause.
 
-## Numbers and bits
+## Numbers, bits, and finite lookup tables
 
-`omega` proves linear facts, also with `/` and `%` by a numeral, so few need a lemma. The rest are in `antt/lib/native/src`: `Nat.antt`, `DivMod.antt` and `Bits.antt`. To show that two words are equal, or what one bit of a word is, use `test_bit`:
+`omega` proves linear facts, also with `/` and `%` by a numeral, so few need a lemma. The rest are in `antt/lib/native/src`: `Nat.antt`, `DivMod.antt`, `Bits.antt`, `Int.antt` (`omega linear` / `omega (linear, division)`), `Rat.antt`, `Fin.antt` (equal `.val` ⇒ equal by `refl`), `Gcd.antt`, and `Bool.antt`.
+
+To prove a property or equality over a finite index range `i < N` (such as a 256-entry byte/LUT/SIMD permutation table) in **one `refl`**, use `native.Bool`:
+
+```antt
+from native.Bool use all_below, eq_of_all_below, of_all_below
+-- eq_of_all_below 256 f g refl : (i : ℕ) → i < 256 → f i ≡ g i
+```
+
+To show that two words are equal, or what one bit of a word is, use `test_bit`:
 
 ```antt
 eq_of_test_bit-eq_of_lt : (w a b : ℕ) → a < 2 ^ w → b < 2 ^ w → ((i : ℕ) → i < w → test_bit a i ≡ test_bit b i) → a ≡ b
@@ -140,19 +149,48 @@ test_bit-bit_and : (a b i : ℕ) → test_bit (bit_and a b) i ≡ (test_bit a i 
 test_bit-div-two-pow : (k n i : ℕ) → test_bit (n / 2 ^ k) i ≡ test_bit n (k + i)
 ```
 
-What `count_ones`, `rotate_left` and their kin mean is in `rattle/library/core/specs/Numbers/Bits.antt`.
+What `count_ones`, `rotate_left`, `carryless_mul`, `bit_deposit`/`bit_extract`, `funnel_shl`/`funnel_shr` and their kin mean is in `rattle/library/core/specs/Numbers/Bits.antt`. Integer and network round-trips are in `Rattle.core.specs.Lemmas.Numbers.Decimal` (`natural_round_trip`, `integer_round_trip`, `few_digits`) and `Rattle.std.specs.System.Lemmas.Net` (`ipv4_round_trip`, `ipv6_round_trip`, `socket_v4_round_trip`, `socket_v6_round_trip`).
 
-## Floats
+## Floats and reflective solvers
 
-A clause sees an `f64` as a `Float` of `RattleIeee.Float`, compares by `le x y ≡ true` from `RattleIeee.Compare`, and computes by `add binary64 x y`, with `add` from `RattleIeee.Arithmetic`. `RattleFloats.Ieee` gathers these names for one import. The default tactic knows no float laws, and `grind` runs out of steps if it unfolds an operation. Cite lemmas instead. Each file has a line on what it holds, under its license.
+A clause sees an `f64` as a `Float` of `RattleIeee.Float`, compares by `le x y ≡ true` from `RattleIeee.Compare`, and computes by `add binary64 x y`, with `add` from `RattleIeee.Arithmetic`. `RattleFloats.Ieee` gathers these names for one import. The default tactic knows no float laws, and `grind` runs out of steps if it unfolds an operation. Cite lemmas or reflective solvers instead. See `rattle/logic/floats/README.md` for full details.
 
-| For | Folder | Start with |
+| For | Folder / Module | Start with |
 |---|---|---|
-| No NaN, order and bounds | `rattle/logic/sep/src/Proofs/Ieee`, as `RattleSep.Proofs.Ieee` | `Nan`, `Order`, `Chain`, `Exact` |
-| Values as reals, and rounding errors | `rattle/logic/floats/src/Proofs`, as `RattleFloats.Proofs` | `FloatOps`, `Rounding`, `Bounds` |
+| No NaN, order and bounds | `RattleSep.Proofs.Ieee` (`rattle/logic/sep/src/Proofs/Ieee`) | `Nan`, `Order`, `Chain`, `Exact` |
+| Values as reals, and rounding errors | `RattleFloats.Proofs` (`rattle/logic/floats/src/Proofs`) | `FloatOps`, `Rounding`, `Bounds`, `ErrorFree`, `Whole`, `Compare` |
+| Certified reflective `ring` & `lin` over `ℚ` / `ℝ` | `RattleFloats.Solve.Rat`, `RattleFloats.Solve.Real` | `ring (reify atom) (unfold alike in tt)`, `lin (h & k & h ✕ k & multiple z e & square w) (reify atom) (unfold follows in tt)`, plus `of_≡`/`to_≡` on `ℝ` |
+| Symbolic error-cancellation & double-double proofs | `RattleFloats.Tracking`, `Code`, `Proofs.Tracking`, `Report` for `f64`, or their `.For binary32` for `f32` | `Code.{add,mul,fused,fast_sum,sum,product,polynomial}`, `Proofs.Tracking.accurate`, `Report.report` (for `antt nf`) |
+| Elementary function ranges & symmetries | `Rattle.core.specs.Lemmas.Numbers.Elementary` | `OfResults`, `OfAngles`, `OfExponentials`, `OfLogarithms`, `Weaker`, `Symmetries` |
 
-To bound a result, work with the rational `val x` of `RattleFloats.Value`. `add_val` and `div_val` (`FloatOps`) say that a result is finite and is `fl` of the exact value, given `in_range` (`ErrorFree`). `fl_mono`, `fl_nonneg` (`Rounding`) and `fl-nat` (`RoundRat`) bound `fl`, `of_int_exact` (`Whole`) reads a cast, and `le_iff` (`Compare`) goes back to `le`. `lin (p & q) (reify atom) unfold follows in tt`, from `RattleFloats.Solve.Rat`, proves linear facts on rationals from at least one fact.
+`//bazel:logic` in this repository already mounts `reals` (Dedekind reals `ℝ`, `reals.Analysis.*`), `text` (`text.Text*` UTF-8 laws), zero-axiom `solver` (`ring`, `field`, `field_simp`, `ideal`, `linarith`/`nlinarith`, `normal`, `NormNum`, `tauto`, `order`, and `OrderLaws` positivity/monotonicity), `collections` (`Finset`, `Multiset`, `Finsupp`, `Nat.Find` — note `bootstrap/recheck` does not mount `collections` for direct spec imports), and `seplogic`. Downstream `snek` wiring in `rattle2`'s `rattle/steps.py` is separate. `//antt:reals_classical` can be added via `rattle_logic`.
 
-## The library's own
+## Stdlib rulesets and combinator libraries
 
-The last section of `rattle/library/core/README.md` and of `rattle/library/std/README.md` lists each file of lemmas. A library's `proofs/` can't be imported, but they are good examples to copy from.
+All 21 `pub ruleset`s across `rattle/library/*/specs/` (usable as `default_tactic`, `PREFIX-default_tactic`, or arguments to `grind`):
+
+| Ruleset | Module | What it adds over `auto` |
+|---|---|---|
+| `auto` | `Rattle.core.specs.Lemmas.Auto` | Integers, lengths, bit-op bounds, equal clones/copies |
+| `with_exact_clones` | `Rattle.core.specs.Lemmas.Auto` | Generic clones with `IsEquality T-Clone.is_clone` |
+| `with_powers` | `Rattle.core.specs.Lemmas.Auto` | Powers of two (`2 ^ k`) and `1 << k` |
+| `with_lists` | `Rattle.core.specs.Lemmas.Auto` | `==`/`cmp` on lists and text, `Perm-length-eq`, `at_replicate`, `strips_shorten` |
+| `with_elements` | `Rattle.core.specs.Lemmas.Auto` | `with_lists` + `push`/`pop` and `get_elem?` ↔ `get_or` |
+| `lanes` | `Rattle.core.specs.Lemmas.Numbers.Simd` | SIMD vector/mask `replicate`, `map`, `zip_with`, `foldl`, `all`/`any` |
+| `signed` | `Rattle.core.specs.Lemmas.Numbers.Integers.Signed` | Signed `pow`, `/`, `div_euclid`, `rem_euclid` |
+| `more` | `Rattle.core.specs.Lemmas.Numbers.Integers.Digits` | `small_exponent` for digit/base proofs |
+| `running` | `Rattle.core.specs.Lemmas.Traits.Iterator` | `begins`, `may_turn` for `Runs`-based loop invariants |
+| `with_iterators` | `Rattle.alloc.specs.Lemmas.Collecting` | `collect`/`extend`/`count` over ranges, text, slices, and adapters |
+| `joining`, `growing`, `removing`, `deduplicating`, `zeroing` | `Rattle.alloc.specs.Lemmas.Rules` | Targeted `Vec`/list rewrite sets (`++`, `drop`, `take`, `set`, `replicate`) |
+| `with_maps` | `Rattle.std.specs.Lemmas.Lookups` | `with_lists` + `default_hasher`, `HashMap`/`HashSet` lookups |
+| `bytes` | `Rattle.std.specs.Lemmas.Streams` | Full `take`/`drop`/`++` rewrite suite for byte slices and I/O streams |
+| `in_core` | `Rattle.core.specs.Lemmas.Threads.Threadless` | `Send`/`Sync` by-hand proofs over `core` formulas |
+| `in_alloc`, `in_std`, `in_parts` | `Rattle.{alloc,std,os}.specs.Lemmas.Threadless` | `Send`/`Sync` by-hand proofs over `alloc`/`std`/`os` formulas |
+
+High-value combinator lemma libraries beyond rulesets:
+
+- **One-line iterator chains → lists:** `Rattle.core.specs.Lemmas.Traits.Listing` (`items`, `mapped`, `filtered`, `taken`, `skipped`, `zipped`, `chained`, `backwards` → `folds`, `finds`, `locates`, `any_passes`, `all_pass`, `counts`, `collects`), plus `Iterator.runs_keep` and `Calls.{calls_keep, each_call}`.
+- **Collections & trait laws:** `Rattle.std.specs.Lemmas.{Distinct, Hashed, Ordered, BTree, Query}`, `Rattle.core.specs.Lemmas.Traits.{Cmp, PartialCmp, Hash, Clone}`, and `Rattle.std.specs.Lemmas.{Fmt, Debug}`.
+- **I/O streams & threads:** `Rattle.std.specs.Lemmas.{Claims, Io, StreamsKnown, InMemory, Numbers, Promises}`.
+
+The last section of `rattle/library/core/README.md`, `rattle/library/alloc/README.md`, and `rattle/library/std/README.md` lists every lemma file. A library's `proofs/` can't be imported, but they are good examples to copy from.

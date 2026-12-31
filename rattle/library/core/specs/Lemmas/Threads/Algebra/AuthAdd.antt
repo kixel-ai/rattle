@@ -1,0 +1,249 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The laws of a sum and its shares.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.core.specs.Lemmas.Threads.Algebra.Carrier use is_algebra
+from Rattle.core.specs.Lemmas.Threads.Algebra.Owner use
+    IsAuthority, exchanged, given_back, is_carrier, may_update, met, part_and_part, taken_in
+from Rattle.core.specs.Threads.Algebra.AuthAdd use
+    AreBoth, IsShare, IsTotal, Shares, added, authority, before, compose, fits, lowered, one_more,
+    raised, reclaimed, share, share_count, share_sum, total, total_count, total_sum
+use Rattle.core.specs.Threads.Algebra.Owner as owner
+from Rattle.core.specs.Threads.Algebra.Owner use part, whole
+from Rattle.core.specs.Threads.Algebra.Parts use
+    IsAlgebra, IsValid, MayBecome, MaySplit, Owned, composed, is_valid
+from std.Bool use true
+from std.Option use none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- What `fits` tests.
+Holds : (sum count a more : ℕ) → Type 0
+Holds sum count a more = (a ≤ sum) × (more < count) × (suc more ≡ count → a ≡ sum)
+
+to_holds :
+    (sum count a more : ℕ) → fits (sum, count) (some (a, more)) ≡ true → Holds sum count a more
+unfolding Holds
+to_holds sum count a more e = (grind, grind, λ all. grind)
+
+from_holds :
+    (sum count a more : ℕ) → Holds sum count a more → fits (sum, count) (some (a, more)) ≡ true
+unfolding Holds
+from_holds sum count a more (x, y, z) = grind
+
+pub laws : IsAuthority authority
+laws = record {
+  commutes = commutes;
+  associates = associates;
+  none-op = λ _. refl;
+  has_parts = λ _ _ _. refl;
+  fits_parts = fits_parts;
+  are_parts = λ _ _ _. refl;
+  reads_back = λ _. refl;
+  reads_part = elim [ none ↦ refl | some _ ↦ refl ];
+}
+  where
+    commutes : (a b : Shares) → added a b ≡ added b a
+    commutes none none = refl
+    commutes none (some _) = refl
+    commutes (some _) none = refl
+    commutes (some a) (some b) = grind
+
+    associates : (a b c : Shares) → added (added a b) c ≡ added a (added b c)
+    associates none _ _ = refl
+    associates (some _) none _ = refl
+    associates (some _) (some _) none = refl
+    associates (some a) (some b) (some c) = grind
+
+    fits_parts : (x : ℕ × ℕ) (a b : Shares) → fits x (added a b) ≡ true → fits x b ≡ true
+    fits_parts _ none _ e = e
+    fits_parts x (some a) none e = grind
+    fits_parts x (some a) (some b) e = grind
+
+empty_fits : (sum count : ℕ) → (count ≡ 0 → sum ≡ 0) → fits (sum, count) none ≡ true
+empty_fits sum zero starts = grind (starts refl)
+empty_fits _ (suc _) _ = grind
+
+no_more : (sum count a more : ℕ) → fits (sum, count) (some (a, more)) ≡ true → a ≤ sum
+no_more sum count a more e = grind
+
+have_all :
+    (sum count a more : ℕ) → fits (sum, count) (some (a, more)) ≡ true → suc more ≡ count → a ≡ sum
+have_all sum count a more e all = grind
+
+left_over : (sum count a more : ℕ)
+    → fits (sum, count) (some (a, more)) ≡ true
+    → fits (sum - a, count - suc more) none ≡ true
+left_over sum count a more e = grind
+
+nothing_left : (sum count a more : ℕ)
+    → fits (sum, count) (some (a, more)) ≡ true
+    → count - suc more ≡ 0
+    → sum - a ≡ 0
+nothing_left sum count a more e all = grind
+
+pub new_share : (sum count : ℕ) (others : Shares)
+    → fits (sum, count) (added none others) ≡ true
+    → fits (sum, count + 1) (added (some (0, 0)) others) ≡ true
+new_share sum count none e = grind
+new_share sum count (some b) e = grind
+
+pub both_grow : (sum count a more by : ℕ) (others : Shares)
+    → fits (sum, count) (added (some (a, more)) others) ≡ true
+    → fits (sum + by, count) (added (some (a + by, more)) others) ≡ true
+both_grow sum count a more by none e = grind
+both_grow sum count a more by (some b) e = grind
+
+pub both_shrink : (sum count a more by : ℕ) (others : Shares)
+    → by ≤ a
+    → fits (sum, count) (added (some (a, more)) others) ≡ true
+    → fits (sum - by, count) (added (some (a - by, more)) others) ≡ true
+both_shrink sum count a more by none less e = grind
+both_shrink sum count a more by (some b) less e = grind
+
+pub without_share : (sum count a more : ℕ) (others : Shares)
+    → fits (sum, count) (added (some (a, more)) others) ≡ true
+    → fits (sum - a, count - suc more) (added none others) ≡ true
+without_share sum count a more none e = grind
+without_share sum count a more (some b) e = grind
+
+-- ---- Of an `Element`
+
+pub it_is_algebra : IsAlgebra compose
+it_is_algebra = is_algebra (is_carrier laws)
+
+mod _ (a : Owned) (is : IsTotal a) where
+  pub may_add : (total_count a ≡ 0 → total_sum a ≡ 0) → MaySplit compose a.part (one_more a.part)
+  may_add starts =
+      subst (λ m. MaySplit compose m (one_more m)) (sym λ i. (is i).part)
+        (may_update laws (total_sum a, total_count a) (total_sum a, total_count a + 1) none
+          (some (0, 0)) (empty_fits (total_sum a) (total_count a) starts)
+          (new_share (total_sum a) (total_count a)))
+
+mod _ (a b : Owned) (are : AreBoth a b) where
+  pub may_raise : (by : ℕ)
+      → let whole = composed compose a.part b.part in
+        IsValid whole → MaySplit compose whole (raised by whole)
+  may_raise by =
+      exchanged laws (total_sum a, total_count a) (some (share_sum b, before (share_count b)))
+        (λ i. (are.0 i).part) (λ i. (are.1 i).part) (total_sum a + by, total_count a)
+        (some (share_sum b + by, before (share_count b))) (raised by) refl
+        (both_grow (total_sum a) (total_count a) (share_sum b) (before (share_count b)) by)
+
+  pub raises : (by : ℕ)
+      → let whole = composed compose a.part b.part in
+        IsValid whole
+        → raised by whole ≡ ((total a.name (total_sum a + by) (total_count a)).part,
+            (share b.name (share_sum b + by) (share_count b)).part)
+  raises by =
+      given_back laws (total_sum a, total_count a) (some (share_sum b, before (share_count b)))
+        (λ i. (are.0 i).part) (λ i. (are.1 i).part) (total_sum a + by, total_count a)
+        (some (share_sum b + by, before (share_count b))) (raised by) refl
+
+  pub may_lower : (by : ℕ)
+      → by ≤ share_sum b
+      → let whole = composed compose a.part b.part in
+        IsValid whole → MaySplit compose whole (lowered by whole)
+  may_lower by less =
+      exchanged laws (total_sum a, total_count a) (some (share_sum b, before (share_count b)))
+        (λ i. (are.0 i).part) (λ i. (are.1 i).part) (total_sum a - by, total_count a)
+        (some (share_sum b - by, before (share_count b))) (lowered by) refl
+        λ others.
+          both_shrink (total_sum a) (total_count a) (share_sum b) (before (share_count b)) by others
+            less
+
+  pub lowers : (by : ℕ)
+      → let whole = composed compose a.part b.part in
+        IsValid whole
+        → lowered by whole ≡ ((total a.name (total_sum a - by) (total_count a)).part,
+            (share b.name (share_sum b - by) (share_count b)).part)
+  lowers by =
+      given_back laws (total_sum a, total_count a) (some (share_sum b, before (share_count b)))
+        (λ i. (are.0 i).part) (λ i. (are.1 i).part) (total_sum a - by, total_count a)
+        (some (share_sum b - by, before (share_count b))) (lowered by) refl
+
+  pub may_look :
+      let whole = composed compose a.part b.part in
+      IsValid whole → MaySplit compose whole (owner.apart authority whole)
+  may_look =
+      exchanged laws (total_sum a, total_count a) (some (share_sum b, before (share_count b)))
+        (λ i. (are.0 i).part) (λ i. (are.1 i).part) (total_sum a, total_count a)
+        (some (share_sum b, before (share_count b))) (owner.apart authority) refl λ _ e. e
+
+  pub looks :
+      let whole = composed compose a.part b.part in
+      IsValid whole → owner.apart authority whole ≡ (a.part, b.part)
+  looks e =
+      given_back laws (total_sum a, total_count a) (some (share_sum b, before (share_count b)))
+        (λ i. (are.0 i).part) (λ i. (are.1 i).part) (total_sum a, total_count a)
+        (some (share_sum b, before (share_count b))) (owner.apart authority) refl e
+      ∙ sym λ i. ((are.0 i).part, (are.1 i).part)
+
+  pub at_most : IsValid (composed compose a.part b.part) → share_sum b ≤ total_sum a
+  at_most e =
+      no_more (total_sum a) (total_count a) (share_sum b) (before (share_count b))
+        (met laws (total_sum a, total_count a) (some (share_sum b, before (share_count b)))
+          (λ i. (are.0 i).part) (λ i. (are.1 i).part) e).0
+
+  pub all_of_it :
+      IsValid (composed compose a.part b.part)
+      → share_count b ≡ total_count a
+      → share_sum b ≡ total_sum a
+  all_of_it e =
+      have_all (total_sum a) (total_count a) (share_sum b) (before (share_count b))
+        (met laws (total_sum a, total_count a) (some (share_sum b, before (share_count b)))
+          (λ i. (are.0 i).part) (λ i. (are.1 i).part) e).0
+
+  pub may_reclaim :
+      let whole = composed compose a.part b.part in
+      IsValid whole → MayBecome compose whole (reclaimed whole)
+  may_reclaim e =
+      let fits =
+        (met laws (total_sum a, total_count a) (some (share_sum b, before (share_count b)))
+          (λ i. (are.0 i).part) (λ i. (are.1 i).part) e).0 in
+      taken_in laws (total_sum a, total_count a) (some (share_sum b, before (share_count b)))
+        (λ i. (are.0 i).part) (λ i. (are.1 i).part)
+        (total_sum a - share_sum b, total_count a - share_count b) reclaimed refl
+        (left_over (total_sum a) (total_count a) (share_sum b) (before (share_count b)) fits)
+        (without_share (total_sum a) (total_count a) (share_sum b) (before (share_count b))) e
+
+  pub reclaims :
+      let whole = composed compose a.part b.part in
+      IsValid whole
+      → reclaimed whole
+        ≡ (total a.name (total_sum a - share_sum b) (total_count a - share_count b)).part
+  reclaims e =
+      ap reclaimed
+        (met laws (total_sum a, total_count a) (some (share_sum b, before (share_count b)))
+          (λ i. (are.0 i).part) (λ i. (are.1 i).part) e).1
+
+  pub none_left :
+      IsValid (composed compose a.part b.part)
+      → total_count a - share_count b ≡ 0
+      → total_sum a - share_sum b ≡ 0
+  none_left e =
+      nothing_left (total_sum a) (total_count a) (share_sum b) (before (share_count b))
+        (met laws (total_sum a, total_count a) (some (share_sum b, before (share_count b)))
+          (λ i. (are.0 i).part) (λ i. (are.1 i).part) e).0
+
+joint : (a b : ℕ) → suc (a + b) ≡ before (suc a + suc b)
+joint a b = ap before {x = suc (suc (a + b))} {y = suc a + suc b} grind
+
+pub merges : (a b : Owned)
+    → IsShare a
+    → IsShare b
+    → IsValid (composed compose a.part b.part)
+    → composed compose a.part b.part
+      ≡ (share a.name (share_sum a + share_sum b) (share_count a + share_count b)).part
+merges a b is_a is_b e =
+    let (first, second) : (a.part ≡ (share a.name (share_sum a) (share_count a)).part)
+        × (b.part ≡ (share b.name (share_sum b) (share_count b)).part) =
+      (λ i. (is_a i).part, λ i. (is_b i).part) in
+    let together =
+      ap (λ m. composed compose m b.part) first
+      ∙ ap (composed compose (share a.name (share_sum a) (share_count a)).part) second in
+    together
+    ∙ (part_and_part laws (some (share_sum a, before (share_count a)))
+        (some (share_sum b, before (share_count b))) refl refl (ap is_valid (sym together) ∙ e)).1
+    ∙ ap (λ n. owner.part authority (some (share_sum a + share_sum b, n)))
+        (joint (before (share_count a)) (before (share_count b)))

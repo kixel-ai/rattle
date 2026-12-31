@@ -32,6 +32,8 @@ pub struct Value {
     pub(crate) is_bool: bool,
     /// It is a slice's address, which C may leave null if the slice is empty.
     pub(crate) starts_slice: bool,
+    /// The position in [`Plan::valid`](crate::plan::Plan) of the only values that it can have.
+    pub(crate) valid: Option<usize>,
 }
 
 impl Value {
@@ -44,6 +46,7 @@ impl Value {
             is_signed: false,
             is_bool: false,
             starts_slice: false,
+            valid: None,
         }
     }
 
@@ -58,6 +61,7 @@ impl Value {
             is_signed: is_signed(types, view),
             is_bool: matches!(view, View::Scalar(Ty::Bool)),
             starts_slice: false,
+            valid: None,
         };
         if value.align > 16 {
             return None;
@@ -155,4 +159,49 @@ fn is_signed(types: &Types<'_>, view: View) -> bool {
         _ => None,
     };
     matches!(int, Some(it) if it.is_signed())
+}
+
+/// The first and the last of some consecutive values of up to eight bytes, extended to all eight. They may
+/// wrap around, from an `i64`'s -1 to 0.
+pub type Range = (u64, u64);
+
+/// The Unicode scalar values, which leave out the surrogates.
+pub fn chars() -> Vec<Range> {
+    vec![(0, 0xd7ff), (0xe000, 0x10ffff)]
+}
+
+/// The tags of an enum with a `repr`, in order.
+#[partial]
+pub fn tags(types: &Types<'_>, ty: Concrete) -> Option<Vec<Range>> {
+    let View::Instance(id) = types.try_view(ty)? else {
+        return None;
+    };
+    let Some(Declaration::Type(definition)) = types.declaration(id) else {
+        return None;
+    };
+    definition.repr.tag?;
+
+    let mut numbers = Vec::new();
+    for number in definition.repr.discriminants.clone() {
+        numbers.push(number);
+    }
+    numbers.sort();
+    Some(join(&numbers))
+}
+
+fn join(numbers: &[i64]) -> Vec<Range> {
+    let (mut ranges, mut open) = (Vec::new(), None);
+    for number in numbers {
+        let number = number.cast_unsigned();
+        open = match open {
+            Some((first, last)) if number == u64::wrapping_add(last, 1) => Some((first, number)),
+            Some(range) => {
+                ranges.push(range);
+                Some((number, number))
+            }
+            None => Some((number, number)),
+        };
+    }
+    ranges.extend(open);
+    ranges
 }

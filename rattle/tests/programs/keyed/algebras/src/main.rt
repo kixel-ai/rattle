@@ -1,0 +1,87 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! What each algebra of `std::algebra` shows, in safe code.
+
+use std::algebra::{Agree, AuthAdd, Element, Excl, Frac, GhostMap, MonoNat, OneShot};
+
+/// Its owner alone may change it, by `Element::updated` too.
+fn exclusive()
+{
+    let mut mine: Element<Excl> = Element::own();
+    mine.update();
+    let changed = mine.updated();
+    let _ = changed;
+}
+
+fn agreed(value: u8) -> u8
+    ensures { result ≡ value }
+{
+    let mut one: Element<Agree> = Element::agreed();
+    let mut other = one.duplicate();
+    one.agree(&mut other);
+    value
+}
+
+fn chosen_once() {
+    let mut state = Element::pending();
+    state.shoot();
+    let mut witness = state.duplicate();
+    state.agree(&mut witness);
+}
+
+/// Splits a value three ways, and puts it together again to change it.
+fn in_shares() {
+    let mut whole: Element<Frac> = Element::all();
+    let mut quarter = whole.split_off();
+    let half = whole.split_off();
+    quarter.agree(&mut whole);
+    whole.merge(half);
+    whole.merge(quarter);
+    whole.update();
+}
+
+fn growing() {
+    let mut now = Element::counter();
+    let mut seen = now.witness();
+    let mut copy = seen.duplicate();
+    now.advance();
+    now.bound_le(&mut copy);
+    now.bound_le(&mut seen);
+}
+
+fn adding() {
+    let mut total = Element::total();
+    let mut mine = total.add_fragment();
+    let mut other = total.add_fragment();
+    total.inc(&mut mine);
+    total.inc(&mut other);
+    total.dec(&mut mine);
+    mine.merge(other);
+    total.agree_le(&mut mine);
+    total.reclaim(mine);
+}
+
+fn mapping() {
+    let mut map = Element::empty_map();
+    let mut one = map.insert();
+    let mut other = map.insert();
+    map.update_key(&mut one);
+    map.lookup_agrees(&mut one);
+    map.fix_key(&mut other);
+    let mut copy = other.duplicate();
+    map.lookup_agrees(&mut copy);
+    map.remove(one);
+}
+
+fn main() -> u8
+    ensures { result ≡ 42 }
+{
+    exclusive();
+    chosen_once();
+    in_shares();
+    growing();
+    adding();
+    mapping();
+    agreed(42)
+}

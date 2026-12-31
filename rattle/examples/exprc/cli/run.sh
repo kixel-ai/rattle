@@ -6,6 +6,8 @@
 set -euo pipefail
 
 # Writing over a copy keeps it executable.
+# NixOS makes the original read-only.
 cp /usr/bin/true "$TEST_TMPDIR/program"
+chmod u+w "$TEST_TMPDIR/program"
 echo '1 2 add 7 mul neg' | "$1" > "$TEST_TMPDIR/program"
 [ "$("$TEST_TMPDIR/program")" = -21 ]

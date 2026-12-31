@@ -1,7 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A thread local whose drop does nothing keeps its value while the others are dropped.
+//! A thread local whose drop does nothing still has its turn. A destructor that runs before that can use it, and
+//! a later one is refused.
 
 #![dialect(Rust)]
 
@@ -12,9 +13,12 @@ struct Reader(&'static str);
 
 impl Drop for Reader {
     fn drop(&mut self) {
-        COUNT.set(COUNT.get() + 1);
-        let pair = PAIR.with_borrow(|pair| *pair);
-        println!("{} {} {} {:?}", self.0, FIXED.with(|it| *it), COUNT.get(), pair);
+        let count = COUNT.try_with(|count| {
+            count.set(count.get() + 1);
+            count.get()
+        });
+        let pair = PAIR.try_with(|pair| *pair.borrow());
+        println!("{} {:?} {:?} {:?}", self.0, FIXED.try_with(|it| *it), count, pair);
     }
 }
 

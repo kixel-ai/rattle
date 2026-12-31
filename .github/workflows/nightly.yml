@@ -50,8 +50,11 @@ jobs:
     timeout-minutes: 240
     env:
       # Persistent shared compiler cache mounted read-write on trusted main-only async slots
-      # (mounted read-only on public queue slots).
+      # (mounted read-only on public queue slots), plus read-write Bazel HTTP cache.
       RATTLE_COMPILER_CACHE: /var/cache/ci-shared/kx-compiler
+      RATTLE_BAZEL_DISK_CACHE: ""
+      RATTLE_BAZEL_REMOTE_CACHE: http://127.0.0.1:8339/bazel
+      RATTLE_BAZEL_REMOTE_UPLOAD: "1"
     steps:
       - name: Verify main ref
         run: |
@@ -96,6 +99,5 @@ jobs:
         if: github.event_name != 'push' && inputs.mode != 'cache-only'
         run: |
           export RATTLE_DEV_CACHE="$HOME/.cache/rattle-async-dev"
-          export RATTLE_BAZEL_DISK_CACHE="$HOME/.cache/rattle-async-bazel"
           export RATTLE_DEV_CARGO_TARGET_DIR="$HOME/.cache/rattle-async-cargo"
           nix develop --command quest gate --timeout 230m -- quest test --tier nightly --all

@@ -43,7 +43,7 @@ _printed = rule(
         "header": attr.label(allow_single_file = True),
         "library": attr.label(providers = [AnttLibraryInfo]),
         "module": attr.string(),
-        "_antt": attr.label(default = "@antt_src//:antt", executable = True, cfg = "target"),
+        "_antt": attr.label(default = "//bazel:antt", executable = True, cfg = "target"),
         "_lay_out": attr.label(default = "//bazel:lay_out.sh", allow_single_file = True),
     },
 )

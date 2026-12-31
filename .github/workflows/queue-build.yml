@@ -28,6 +28,10 @@ jobs:
       RATTLE_COMPILER_CACHE: /var/cache/ci-shared/kx-compiler
       RATTLE_DEV_CACHE: ""
       RATTLE_BAZEL_DISK_CACHE: ""
+      # Read-only HTTP Bazel remote cache (published only by nightly.yml on main;
+      # host forwarder rejects PUT/POST/DELETE with 403 on non-async slots).
+      RATTLE_BAZEL_REMOTE_CACHE: http://127.0.0.1:8339/bazel
+      RATTLE_BAZEL_REMOTE_UPLOAD: "0"
     steps:
       - uses: kixel-ai/quest/.github/actions/queue-run@4a26ace0dabf617e9086af02c13b5bc4abd17423 # v0.39.43
         with:

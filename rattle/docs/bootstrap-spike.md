@@ -28,7 +28,7 @@ of the just-built AnTT CLI before replacing `build/rattle-dev`, and records
 build.
 
 Per the 2026-12-30 tiered verification policy ([`VISION.md`](../../VISION.md),
-[`quest/m1/merge-queue-workflows.md`](../../quest/m1/merge-queue-workflows.md)),
+[`.github/workflows/queue-build.yml`](../../.github/workflows/queue-build.yml)),
 `scripts/rattle-proofs.sh` uses `build/rattle-dev` (`--//bazel:rattle=//:development`)
 for compiler/logic/AnTT changes in `pr` and batched `quest-land` `gate` runs,
 while keeping the full five-stage `stage4 == stage5` bootstrap for
@@ -37,11 +37,13 @@ reference implementation, bootstrap proofs, `overflow-checks = true`, and
 `package.antt-appendvec.debug-assertions = true` are unchanged. Neither the dev
 binary nor its local cache is evidence of a proof.
 
-To exercise a dev compiler explicitly, select the manual Bazel target. The
-default `//bazel:rattle` flag still points at the landing compiler.
+To exercise a dev compiler explicitly, select the manual Bazel target (and add
+`--//bazel:antt=//:built_antt` to reuse `build/cargo/release/antt` instead of
+recompiling `@antt_src`). The default `//bazel:rattle` flag still points at the
+landing compiler.
 
 ```sh
-bazel build --//bazel:rattle=//:development //library/core
+bazel build --//bazel:rattle=//:development --//bazel:antt=//:built_antt //library/core
 ```
 
 ## Measurements

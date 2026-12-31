@@ -106,7 +106,7 @@ fn head(bytes: &[u8], verify: bool) -> Option<Head> {
     let mut exports = Views::default();
     if verify {
         // The writer length-prefixes each original header line and the whole body.
-        // The seal itself, framing lengths and fast checksums are added afterwards.
+        // The seal itself, framing lengths and fast checksums are added afterward.
         seal.bytes(body);
         if *lines.get("seal")? != seal.finish().to_hex() || is_a_part {
             return None;

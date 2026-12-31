@@ -850,18 +850,34 @@ fn linked_parse_errors_do_not_quote_source() {
     std::os::unix::fs::symlink("../../plain", room.0.join("q/src/Child.antt")).unwrap();
     room.write("elsewhere/Child.antt", "PRIVATE_MARKER !\n");
     std::os::unix::fs::symlink("elsewhere", room.0.join("linked")).unwrap();
+    std::os::unix::fs::symlink("q", room.0.join("other")).unwrap();
+    // As for any other file: a refusal, not a file that cannot be read.
     for args in [
-        ["check", "q"],
-        ["check", "q/src/Child.antt"],
-        ["report", "q/src/Child.antt"],
-        ["check", "linked/Child.antt"],
-        ["report", "linked/Child.antt"],
+        &["check", "q"][..],
+        &["check", "q/src/Child.antt"],
+        &["check", "other/src/Child.antt"],
     ] {
-        let (status, said) = antt(&room.0, &args);
-        assert_ne!(status, Some(0), "{args:?}");
+        let (status, said) = antt(&room.0, args);
+        assert_eq!(status, Some(1), "{args:?} {said}");
         assert!(!said.contains("PRIVATE_MARKER"), "{args:?} {said}");
         assert!(said.contains("symbolic link"), "{args:?} {said}");
         assert!(said.contains("1:1: Parse"), "{args:?} {said}");
+    }
+    let (status, said) = antt(&room.0, &["report", "q/src/Child.antt"]);
+    assert_eq!(status, Some(1), "{said}");
+    assert!(!said.contains("PRIVATE_MARKER"), "{said}");
+    let report: serde_json::Value = serde_json::from_str(&said).unwrap();
+    assert_eq!(report["verdict"], "rejected:user");
+    assert_eq!(report["stopped"]["kind"], "Parse");
+    assert_eq!(
+        report["stopped"]["message"],
+        "source omitted (symbolic link)"
+    );
+    // (no project file governs this one)
+    for cmd in ["check", "report"] {
+        let (status, said) = antt(&room.0, &[cmd, "linked/Child.antt"]);
+        assert_eq!(status, Some(2), "{cmd} {said}");
+        assert!(!said.contains("PRIVATE_MARKER"), "{cmd} {said}");
     }
     std::os::unix::fs::symlink("plain", room.0.join("bad.core.antt")).unwrap();
     let (status, said) = antt(&room.0, &["check", "bad.core.antt"]);

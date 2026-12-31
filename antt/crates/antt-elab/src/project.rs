@@ -205,7 +205,7 @@ fn hidden(c: char) -> bool {
 }
 
 /// `text` with each such character, quote and backslash written out.
-fn written_out(text: &str) -> String {
+pub(crate) fn written_out(text: &str) -> String {
     // (not `{text:?}`: that escapes by Rust's notion of what prints, which lets through a blank
     // such as U+2800 and every right-to-left letter)
     (text.chars())
@@ -247,20 +247,27 @@ pub(crate) fn what_is_at(p: &Path) -> Option<std::fs::FileType> {
     p.symlink_metadata().ok().map(|it| it.file_type())
 }
 
-/// Read the text and tell whether any part of the path goes through a symbolic link.
-/// Such text may come from outside the project. Do not quote it in parse errors.
-pub fn source_text(path: &Path) -> std::io::Result<(String, bool)> {
-    let text = std::fs::read_to_string(path)?;
+/// Whether any part of the path goes through a symbolic link. The text there may come
+/// from outside the project: do not quote it in parse errors.
+fn is_linked(path: &Path) -> std::io::Result<bool> {
     for part in path.ancestors().take_while(|p| !p.as_os_str().is_empty()) {
         if part.symlink_metadata()?.is_symlink() {
-            return Ok((text, true));
+            return Ok(true);
         }
     }
-    Ok((text, false))
+    Ok(false)
 }
 
-/// A parse error can quote both tokens and entire lines. Check the same buffer
-/// that will be used by the ordinary reader before it reaches those diagnostics.
+/// Read the text and tell whether [`is_linked`] holds of its path.
+pub fn source_text(path: &Path) -> std::io::Result<(String, bool)> {
+    let text = std::fs::read_to_string(path)?;
+    Ok((text, is_linked(path)?))
+}
+
+const OMITTED: &str = "source omitted (symbolic link)";
+
+/// The text of an imported module. A parse error can quote both tokens and entire lines, so
+/// the text of a linked file is parsed before it reaches those diagnostics.
 pub fn module_text(path: &Path) -> std::io::Result<String> {
     let (text, linked) = source_text(path)?;
     if !linked {
@@ -271,14 +278,36 @@ pub fn module_text(path: &Path) -> std::io::Result<String> {
             let (line, column) = crate::span::LineMap::new(&text).line_col(&text, e.span.start);
             std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
-                format!(
-                    "{line}:{column}: {}: source omitted (symbolic link)",
-                    e.kind.name()
-                ),
+                format!("{line}:{column}: {}: {OMITTED}", e.kind.name()),
             )
         })?;
         Ok(text)
     })?
+}
+
+/// Withholds what a check of the file at `path` says of its syntax if the file is linked. The
+/// kind and place stay, and with them the verdict.
+pub fn omit_linked_source(
+    path: &Path,
+    src: &str,
+    checked: &mut crate::session::Checked,
+) -> std::io::Result<()> {
+    use crate::elab::error::ElabErrorKind;
+    let Some(e) = (checked.stopped.as_mut()).filter(|e| e.kind != ElabErrorKind::NoModule) else {
+        return Ok(());
+    };
+    // (where the links can no longer be told, take it for linked)
+    let src = src.to_string();
+    let parses =
+        || antt_terms::try_with_large_stack(move |stack| crate::parse_file(&src, stack).is_ok());
+    if is_linked(path).unwrap_or(true) && !parses()? {
+        e.message = OMITTED.into();
+        e.related.clear();
+        e.sides = None;
+        e.name = None;
+        e.also = None;
+    }
+    Ok(())
 }
 
 /// What a check goes by at a path: what stands there, of a folder only whether it is a link; and whether a link leads to a file.

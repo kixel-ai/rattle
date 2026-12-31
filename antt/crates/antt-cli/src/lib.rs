@@ -738,9 +738,23 @@ fn checked_or_refused(
         antt_elab::session::try_check_path(path, src, jobs.of(opts))
     });
     let checked = checked.inspect(|it| say_the_interfaces(&it.table));
-    checked.map_err(|refused| {
+    let mut checked = checked.map_err(|refused| {
         say(format_args!("antt: {refused}"));
         session_refused(&refused)
+    })?;
+    omit_linked_source(file, src, &mut checked)?;
+    Ok(checked)
+}
+
+/// [`antt_elab::project::omit_linked_source`]. If that cannot be told, nothing of the check is shown.
+fn omit_linked_source(
+    file: &str,
+    src: &str,
+    checked: &mut antt_elab::session::Checked,
+) -> Result<(), ExitCode> {
+    antt_elab::project::omit_linked_source(file.as_ref(), src, checked).map_err(|e| {
+        say(format_args!("antt: {file}: {e}"));
+        ExitCode::from(3)
     })
 }
 
@@ -775,9 +789,10 @@ fn checked_naming(
     };
     if let Some(asked) = name.zip(alone) {
         let by_need = progress::checking(file, |it| check_path_for_a_name(text, asked, with(it)));
-        if let Ok(Some((checked, why))) = by_need
+        if let Ok(Some((mut checked, why))) = by_need
             && serves(&checked)
         {
+            omit_linked_source(file, src, &mut checked)?;
             say_unread_keys_above(file);
             say_the_interfaces(&checked.table);
             let verdict = checked.verdict_were_its_axioms_accepted();
@@ -3667,7 +3682,7 @@ fn front_ends<'a>(
 fn report(file: &str, opts: CheckOptions) -> ExitCode {
     use antt_elab::report::{goal_json, span_json};
     use serde_json::json;
-    let src = match antt_elab::project::module_text(file.as_ref()) {
+    let src = match std::fs::read_to_string(file) {
         Ok(s) => s,
         Err(e) => {
             say(format_args!("antt report: cannot read {file}: {e}"));
@@ -6292,12 +6307,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             print_artifact(&file, bytes, out)
         };
     }
-    let read = if antt_elab::ide::is_surface(&file) {
-        antt_elab::project::module_text(file.as_ref()).map(|src| (src, false))
-    } else {
-        antt_elab::project::source_text(file.as_ref())
-    };
-    let (src, linked_core) = match read {
+    let (src, linked) = match antt_elab::project::source_text(file.as_ref()) {
         Ok(s) => s,
         Err(e) => {
             say(format_args!("antt: cannot read {file}: {e}"));
@@ -6721,7 +6731,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
                 }
             }
             Err(e) => {
-                if linked_core {
+                if linked {
                     let pos = e.pos.map_or(String::new(), |(l, c)| format!("{l}:{c}: "));
                     say(format_args!("{file}:{pos}source omitted (symbolic link)"));
                 } else {

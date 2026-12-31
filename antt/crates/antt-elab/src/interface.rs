@@ -260,7 +260,7 @@ pub(crate) fn of(
         let whole = matches!(how, Taken::Mounted) || how.is_linked();
         let it = Interface::read(&file, whole).map_err(bad)?;
         if module.is_some_and(|module| module != it.root) {
-            let root = &it.root;
+            let root = crate::project::written_out(&it.root);
             return Err(bad(format!(
                 "it is the interface of {root}: put it where that module's file would be"
             )));

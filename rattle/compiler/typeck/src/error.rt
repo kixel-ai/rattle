@@ -42,6 +42,11 @@ pub enum Error {
         to: Ty,
     },
     NotAPlace,
+    /// A `packed` struct may hold this number where a reference to it isn't allowed to point.
+    UnalignedBorrow,
+    /// The same, for `+=` and its like.
+    UnalignedUpdate,
+    UnalignedPattern,
     InclusiveRangeWithNoEnd,
     CannotDereference(Ty),
     CannotIndex(Ty),

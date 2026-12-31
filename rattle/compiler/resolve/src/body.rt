@@ -29,7 +29,10 @@ use base::{ItemId, SmallVec, Span};
 use std::marker::Model;
 use syntax::{Block, Expr, Path, Segment, Type};
 use types::proved::Inference;
-use types::{Goal, Head, IntTy, Item, ItemKind, Items, Lifetime, Scalar, Settings, Ty, Visibility};
+use types::{
+    Access, Goal, Head, IntTy, Item, ItemKind, Items, Lifetime, Receiver, Scalar, Settings, Ty,
+    Visibility,
+};
 
 /// What a path in an expression or a pattern names.
 #[derive(Drop)]
@@ -521,6 +524,21 @@ impl<'a> BodyScope<'a> {
     /// What an item is a form of, or else the item itself.
     pub fn origin_of(&self, id: ItemId) -> ItemId {
         self.scope.definitions().forms.origin_of(id)
+    }
+
+    /// Whether this impl's method of the name only calls it on what a pointer holds.
+    pub fn passes_on(&self, owner: ItemId, name: &str) -> bool {
+        let definitions = self.scope.definitions();
+        let Some(method) = definitions.items().find_child(owner, name) else {
+            return false;
+        };
+        // By `&mut self`, another trait's method that takes `&self` would be found first.
+        let is_unique = matches!(
+            method.kind(),
+            ItemKind::Function(it) if it.receiver() == Some(Receiver::Reference(Access::Unique))
+        );
+        definitions.passing_on.contains(&method.id())
+            && (!is_unique || definitions.index().traits_with(ItemId::root(name)).len() == 1)
     }
 
     /// Whether this struct is what `&` before a name with no size means, as in `&Path`.

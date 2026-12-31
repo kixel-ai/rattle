@@ -7,9 +7,9 @@ from Rattle.syntax.specs.Hints use at_tool
 use Rattle.syntax.specs.Internal.Productions as M
 from Rattle.syntax.specs.Internal.Steps use Mark, Nested
 from Rattle.syntax.specs.Internal.Tests use
-    at_angle_end, at_extern_crate, at_ghost_use, at_global_import, at_level, at_level_bound,
-    at_logic, at_macro_item, at_macro_rules, at_modifier_word, at_pin, at_plain_path,
-    at_predicate_end, at_receiver, at_restart, at_restriction, at_where_end
+    at_angle_end, at_extern_crate, at_ghost_use, at_global_import, at_impl_generics, at_level,
+    at_level_bound, at_logic, at_macro_item, at_macro_rules, at_modifier_word, at_pin,
+    at_plain_path, at_predicate_end, at_receiver, at_restart, at_restriction, at_where_end
 from Rattle.syntax.specs.Lemmas.Grammar.Depth.Expressions use
     clause_list, condition, expression_list, initializer, plain_parameter
 from Rattle.syntax.specs.Lemmas.Grammar.Depth.Steps use
@@ -26,7 +26,7 @@ from Rattle.syntax.types use
     Mod, Mut, OpenBrace, OpenBracket, OpenParen, OpenPath, Pound, Pub, Question, Quoted, SelfValue,
     Semicolon, Star, Static, Struct, Trait, TypeKeyword, Underscore, Unsafe, Use, Where,
     form-Form as Form, token-TokenKind as TokenKind
-from std.Bool use false
+from std.Bool use Bool, false, true
 
 pub attribute_name : Tame Start.reads M.attribute_name
 attribute_name =
@@ -52,9 +52,9 @@ pub attribute_list : Tame Start.nests M.attribute_list
 unfolding M.attribute_list
 attribute_list = node Form.List attributes
 
-pub optional_bounds : Tame Start.waits M.optional_bounds
+pub optional_bounds : (supertraits : Bool) → Tame Start.waits (M.optional_bounds supertraits)
 unfolding M.optional_bounds
-optional_bounds = optional Colon bound_list
+optional_bounds supertraits = optional Colon (bound_list supertraits)
 
 pub const_default : Tame Start.waits M.const_default
 const_default = optional Eq generic_argument
@@ -63,7 +63,7 @@ pub generic : Tame Start.nests M.generic
 unfolding M.generic
 generic = marked λ start.
     attribute_list
-    >> (at Lifetime ⇒ keep >> optional_bounds >> close start Form.LifetimeParameter
+    >> (at Lifetime ⇒ keep >> optional_bounds false >> close start Form.LifetimeParameter
         ∣ after Const (
             token Identifier
             >> expect Colon
@@ -71,7 +71,10 @@ generic = marked λ start.
             >> const_default
             >> close start Form.ConstParameter)
         ∣ at_level ⇒ skip >> token Identifier >> close start Form.LevelParameter
-        ∣ token Identifier >> optional_bounds >> optional Eq ty >> close start Form.TypeParameter)
+        ∣ token Identifier
+          >> optional_bounds false
+          >> optional Eq ty
+          >> close start Form.TypeParameter)
 
 pub generics : Tame Start.nests M.generics
 generics = until at_angle_end (generic >> angle_comma)
@@ -88,7 +91,7 @@ predicate = marked λ start.
     ∣ binder
       >> (at Lifetime ⇒ keep ∣ ty)
       >> expect Colon
-      >> bound_list
+      >> bound_list false
       >> close start Form.Predicate
 
 pub where_comma : Tame Start.waits M.where_comma
@@ -233,7 +236,7 @@ trait_item = node Form.Trait (
     expect Trait
     >> token Identifier
     >> generic_list
-    >> optional_bounds
+    >> optional_bounds true
     >> where_clause
     >> item_list)
 
@@ -244,11 +247,14 @@ impl_types =
         >> (after Bang (group >> close start Form.MacroType >> absent) ∣ optional For ty))
     ∣ ty >> absent
 
+impl_generics : Tame Start.waits M.impl_generics
+impl_generics = at_impl_generics ⇒ generic_list ∣ node Form.List nothing
+
 pub impl_item : Tame Start.reads M.impl_item
 unfolding M.impl_item
 impl_item = node Form.Impl (
     expect Impl
-    >> generic_list
+    >> impl_generics
     >> (at Bang or at Question ⇒ keep ∣ absent)
     >> impl_types
     >> optional As (token Identifier)
@@ -261,7 +267,7 @@ type_alias = node Form.TypeAlias (
     expect TypeKeyword
     >> token Identifier
     >> generic_list
-    >> optional_bounds
+    >> optional_bounds false
     >> where_clause
     >> optional Eq ty
     >> where_clause

@@ -51,6 +51,7 @@ impl<'src> Checker<'src> {
         ensures { Builds self.old.cx self.new.cx result }
     {
         let tested = self.unless_too_large(value.expr);
+        self.refuse_ref_of_moved(pattern, tested);
         let bound = self.bind_scrutinee(pattern, self.cx.ty(tested), value.is_unsized);
         self.cx
             .add(ExprKind::Let(bound, tested), self.cx.boolean(), span)
@@ -210,6 +211,7 @@ impl<'src> Checker<'src> {
             return done(self.end_match(begun));
         }
         let (arm, Operand { expr, is_unsized }) = (written.element(begun.next), begun.scrutinee);
+        self.refuse_ref_of_moved(arm.pattern(), expr);
         let pattern = self.bind_scrutinee(arm.pattern(), self.cx.ty(expr), is_unsized);
 
         let later = OpenMatch {

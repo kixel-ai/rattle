@@ -19,7 +19,7 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 ## Migrating from an older compiler
 
-`./bootstrap.sh COMPILER` has `COMPILER` build stage 1, so its front end has to know every intrinsic that `library/core` calls. A change that adds an intrinsic therefore takes two commits: one that teaches the front ends its name (`compiler/lower` and `../reference`), and a later one that calls it from `core`. A compiler from before both can build only the first. Without an argument, `bootstrap.sh` needs none of these steps, since AnTT and the reference front end of the same commit build stage 1.
+`./bootstrap.sh COMPILER` has `COMPILER` build stage 1, so its front end has to know every intrinsic, lang item and built-in macro that `library/core` uses. A change that adds one therefore takes two commits: one that teaches the front ends its name (`compiler` and `../reference`), and a later one that uses it in `core`. A compiler from before both can build only the first. Without an argument, `bootstrap.sh` needs none of these steps, since AnTT and the reference front end of the same commit build stage 1.
 
 | Compiler built from | Steps |
 |---|---|
@@ -40,6 +40,12 @@ Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on t
 To reuse an already-verified `RATTLE_COMPILER_CACHE` entry without rebuilding, run `./bootstrap.sh --from-cache` (seedless; fails closed on cache miss or stamp mismatch). `--from-cache` runs no bootstrap stage and never verifies a seed migration or stage 4/5 equivalence; `./bootstrap.sh` and `./bootstrap.sh <seed>` always run stages 1–5.
 
 A change that adds another such step has to add its row here, once it has been run.
+
+The lang item `moved` and the built-in macro `include_bytes` are at the first of their two commits. The compiler knows them, but `core` doesn't use them yet, so the table has no row for them, and `b3c879a96` or later still builds this source. The commit that uses them in `core` adds the row, and its intermediate compiler is built from the commit that taught them to the compiler. From a checkout of `main`, this finds that commit:
+
+```sh
+git log --first-parent --format=%H -S'Moved => "type<' -- compiler/types/lang_items/src/expected.rt | tail -n 1
+```
 
 The `--unproved` change needs no intermediate compiler. From `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
 

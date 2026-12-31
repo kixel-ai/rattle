@@ -13,9 +13,9 @@ from Rattle.syntax.specs.Internal.Steps use
     group, hints, item_group, keep, marked, nested, node, nothing, optional, optional_token,
     recover, repeat, report, separated, skip, skip_group, token, until, while, ◌>>◌, ◌⇒◌, ◌∣◌
 from Rattle.syntax.specs.Internal.Tests use
-    at_angle_end, at_extern_crate, at_ghost_use, at_global_import, at_level, at_level_bound,
-    at_logic, at_macro_item, at_macro_rules, at_modifier_word, at_pin, at_plain_path,
-    at_predicate_end, at_receiver, at_restart, at_restriction, at_where_end
+    at_angle_end, at_extern_crate, at_ghost_use, at_global_import, at_impl_generics, at_level,
+    at_level_bound, at_logic, at_macro_item, at_macro_rules, at_modifier_word, at_pin,
+    at_plain_path, at_predicate_end, at_receiver, at_restart, at_restriction, at_where_end
 from Rattle.syntax.specs.Internal.TypeProductions use
     angle_comma, binder, borrow_access, bound_list, closing_angle, generic_argument, name, path,
     result_type, trait_path, ty
@@ -26,7 +26,7 @@ from Rattle.syntax.types use
     Mod, Mut, OpenBrace, OpenBracket, OpenParen, OpenPath, Pound, Pub, Question, Quoted, SelfValue,
     Semicolon, Star, Static, Struct, Trait, TypeKeyword, Underscore, Unsafe, Use, Where,
     form-Form as Form, token-TokenKind as TokenKind
-from std.Bool use false
+from std.Bool use Bool, false, true
 
 abbrev pub attribute_name : Rule
 attribute_name =
@@ -50,8 +50,8 @@ attributes = while (at Pound) attribute
 unfoldable pub attribute_list : Rule
 attribute_list = node Form.List attributes
 
-unfoldable pub optional_bounds : Rule
-optional_bounds = optional Colon bound_list
+unfoldable pub optional_bounds : (supertraits : Bool) → Rule
+optional_bounds supertraits = optional Colon (bound_list supertraits)
 
 abbrev pub const_default : Rule
 const_default = optional Eq generic_argument
@@ -59,7 +59,7 @@ const_default = optional Eq generic_argument
 unfoldable pub generic : Rule
 generic = marked λ start.
     attribute_list
-    >> (at Lifetime ⇒ keep >> optional_bounds >> close start Form.LifetimeParameter
+    >> (at Lifetime ⇒ keep >> optional_bounds false >> close start Form.LifetimeParameter
         ∣ after Const (
             token Identifier
             >> expect Colon
@@ -67,7 +67,10 @@ generic = marked λ start.
             >> const_default
             >> close start Form.ConstParameter)
         ∣ at_level ⇒ skip >> token Identifier >> close start Form.LevelParameter
-        ∣ token Identifier >> optional_bounds >> optional Eq ty >> close start Form.TypeParameter)
+        ∣ token Identifier
+          >> optional_bounds false
+          >> optional Eq ty
+          >> close start Form.TypeParameter)
 
 abbrev pub generics : Rule
 generics = until at_angle_end (generic >> angle_comma)
@@ -82,7 +85,7 @@ predicate = marked λ start.
     ∣ binder
       >> (at Lifetime ⇒ keep ∣ ty)
       >> expect Colon
-      >> bound_list
+      >> bound_list false
       >> close start Form.Predicate
 
 unfoldable pub where_comma : Rule
@@ -210,7 +213,7 @@ trait_item = node Form.Trait (
     expect Trait
     >> token Identifier
     >> generic_list
-    >> optional_bounds
+    >> optional_bounds true
     >> where_clause
     >> item_list)
 
@@ -221,10 +224,13 @@ impl_types =
         >> (after Bang (group >> close start Form.MacroType >> absent) ∣ optional For ty))
     ∣ ty >> absent
 
+abbrev pub impl_generics : Rule
+impl_generics = at_impl_generics ⇒ generic_list ∣ node Form.List nothing
+
 unfoldable pub impl_item : Rule
 impl_item = node Form.Impl (
     expect Impl
-    >> generic_list
+    >> impl_generics
     >> (at Bang or at Question ⇒ keep ∣ absent)
     >> impl_types
     >> optional As (token Identifier)
@@ -236,7 +242,7 @@ type_alias = node Form.TypeAlias (
     expect TypeKeyword
     >> token Identifier
     >> generic_list
-    >> optional_bounds
+    >> optional_bounds false
     >> where_clause
     >> optional Eq ty
     >> where_clause

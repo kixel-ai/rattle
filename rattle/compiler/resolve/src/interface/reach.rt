@@ -622,6 +622,20 @@ pub(super) fn forms_among(
     forms
 }
 
+/// No crate asks for the library's.
+pub(super) fn passing_among(definitions: &Definitions, ids: &Reached) -> Vec<ItemId> {
+    let mut methods = Vec::new();
+    for &id in definitions.passing_on.iter() {
+        if ids.contains(id)
+            && matches!(definitions.items().find(id), Some(item) if !item.is_in_library())
+        {
+            methods.push(id);
+        }
+    }
+    methods.sort_by_key(|it| it.to_bits());
+    methods
+}
+
 pub(super) fn macros_among(
     definitions: &Definitions,
     ids: &Reached,

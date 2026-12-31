@@ -14,12 +14,12 @@
 //! ```
 
 use crate::build::*;
-use crate::generics::declare_impl;
+use crate::generics::{declare_impl, declare_static};
 use interpreter::{Fault, Options, Outcome, Program};
 use limits::Limit;
 use mir::{
-    Constant, ConstantBuf, Constants, Declaration, List, PackedDeclaration, Rvalue, Static, Term,
-    TermIndex, Ty,
+    BinaryOp, Constant, ConstantBuf, Constants, Declaration, Intrinsic, List, PackedDeclaration,
+    Rvalue, Static, Term, TermIndex, Ty,
 };
 
 /// Its `Of<T>` is the last of these terms, and `T` comes after the impl's own parameters.
@@ -108,6 +108,45 @@ fn a_word_comes_from_an_impl_or_an_argument() {
 #[test]
 fn a_type_of_exponentially_many_parts_is_not_followed_to_its_end() {
     holder("Marked", "Doubled", 40);
+}
+
+/// Whether `size` bytes can be mapped once the static `FIVE` has been read.
+fn maps_beside_a_static(size: u64) -> bool {
+    let mut f = Code::new("main", Ty::Bool);
+    let pointer = f.bind(Ty::NonNull, Rvalue::StaticPointer(id("FIVE")));
+    f.load(pointer, U64);
+    let pages = f.map_pages(size);
+    let address = f.intrinsic(U64, Intrinsic::Addr, &[pages]);
+    let is_null = f.bind(
+        Ty::Bool,
+        Rvalue::Binary(BinaryOp::Eq, U64, address, long(0)),
+    );
+    f.returns(is_null);
+
+    let mut program = link(vec![f]);
+    declare_static(&mut program, "FIVE", U64, Constant::Scalar(U64, 5), false);
+    let mut options = Options::new();
+    options.limits.max_interpreted_block_bytes = size;
+    // The second run finds the static already read.
+    let first = maps(&mut program, &options);
+    assert!(maps(&mut program, &options) == first);
+    first
+}
+
+fn maps(program: &mut Program, options: &Options) -> bool {
+    let computed = program.compute(id("main"), id("VALUE"), false, options);
+    let value = computed.value.ok().expect("it has no value");
+    match value.get() {
+        Declaration::Static(item) => matches!(item.initial, Constant::Scalar(_, 0)),
+        _ => panic!("it isn't a static"),
+    }
+}
+
+/// The first static is at `1 << 63`, which is in any block of so many bytes.
+#[test]
+fn no_block_is_placed_over_a_static() {
+    assert!(maps_beside_a_static(1 << 12));
+    assert!(!maps_beside_a_static(1 << 63));
 }
 
 /// Reading a real static element in compute, not eager whole-program initialization.

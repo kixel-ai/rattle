@@ -63,7 +63,8 @@ pub(super) fn at_plain_path(parser: &Parser<'_>) -> bool
 pub(super) fn at_path(parser: &Parser<'_>) -> bool
     ensures { result ≡ passes at_path parser.now }
 {
-    at_plain_path(parser) || parser.at_byte(b'<')
+    // A `<=` or a `<<=` begins with a `<`, but no path begins with it.
+    at_plain_path(parser) || (parser.at_byte(b'<') && !(parser.at(Le) || parser.at(ShlEq)))
 }
 
 pub(super) fn name(parser: &mut Parser<'_>)
@@ -261,7 +262,10 @@ pub(super) fn after_type_argument(parser: &mut Parser<'_>, start: Mark)
     if parser.eat(Eq) {
         parser.later(&[Task::Type, Task::Close(start, Form::GenericAssociatedType)]);
     } else if parser.eat(Colon) {
-        parser.later(&[Task::BoundList, Task::Close(start, Form::AssociatedBound)]);
+        parser.later(&[
+            Task::BoundList(false),
+            Task::Close(start, Form::AssociatedBound),
+        ]);
     }
 }
 
@@ -465,7 +469,7 @@ fn dyn_type(parser: &mut Parser<'_>)
 {
     let start = parser.mark();
     parser.expect(Dyn);
-    parser.later(&[Task::BoundList, Task::Close(start, Form::DynType)]);
+    parser.later(&[Task::BoundList(false), Task::Close(start, Form::DynType)]);
 }
 
 fn impl_type(parser: &mut Parser<'_>)
@@ -474,7 +478,7 @@ fn impl_type(parser: &mut Parser<'_>)
 {
     let start = parser.mark();
     parser.expect(Impl);
-    parser.later(&[Task::BoundList, Task::Close(start, Form::ImplType)]);
+    parser.later(&[Task::BoundList(false), Task::Close(start, Form::ImplType)]);
 }
 
 fn fn_type(parser: &mut Parser<'_>)
@@ -579,19 +583,21 @@ fn lifetimes(parser: &mut Parser<'_>)
     parser.fail(Error::TooLong);
 }
 
-pub(super) fn bound_list(parser: &mut Parser<'_>)
-    ensures { Begins bound_list (rank 12) parser.old parser.new }
+pub(super) fn bound_list(parser: &mut Parser<'_>, supertraits: bool)
+    ensures { Begins (bound_list supertraits) (rank 12) parser.old parser.new }
 {
     let start = parser.mark();
     parser.later(&[Task::Close(start, Form::List)]);
-    bounds(parser, MAX_FILE_BYTES);
+    bounds(parser, MAX_FILE_BYTES, supertraits);
 }
 
-pub(super) fn bounds(parser: &mut Parser<'_>, limit: u32)
-    ensures { Begins (bounds_up_to limit) (rounds limit 5 parser.old) parser.old parser.new }
+pub(super) fn bounds(parser: &mut Parser<'_>, limit: u32, supertraits: bool)
+    ensures {
+        Begins (bounds_up_to limit supertraits) (rounds limit 5 parser.old) parser.old parser.new
+    }
 {
-    if parser.allows(limit) && at_bound(parser) {
-        parser.later(&[Task::MoreBounds(limit - 1)]);
+    if parser.allows(limit) && at_bound(parser, supertraits) {
+        parser.later(&[Task::MoreBounds(supertraits, limit - 1)]);
         bound(parser);
     }
 }
@@ -679,25 +685,25 @@ pub(super) fn at_clause(parser: &Parser<'_>) -> bool
         || (at_clause_word(parser) && (parser.second_is(OpenBrace) || parser.second_is(Identifier)))
 }
 
-fn at_bound(parser: &Parser<'_>) -> bool
-    ensures passes { result ≡ passes at_bound parser.now }
+fn at_bound(parser: &Parser<'_>, supertraits: bool) -> bool
+    ensures passes { result ≡ passes (at_bound supertraits) parser.now }
     ensures text { result ≡ true → 0 < size parser.now.tokens.rest }
 {
     parser.at(Lifetime)
         || parser.at(OpenParen)
         || parser.at(Question)
-        || parser.at(For)
+        || (parser.at(For) && !parser.second_is(Quoted))
         || (parser.at(Use) && parser.second_is(Lt))
-        || (at_plain_path(parser) && !at_clause(parser) && !at_logic(parser))
+        || (at_plain_path(parser) && (supertraits || !at_clause(parser)) && !at_logic(parser))
 }
 
-pub(super) fn plus(parser: &mut Parser<'_>)
-    ensures { Parses plus parser.old parser.new }
+pub(super) fn plus(parser: &mut Parser<'_>, supertraits: bool)
+    ensures { Parses (plus supertraits) parser.old parser.new }
 {
     if parser.eat(Plus) {
         return;
     }
-    if at_bound(parser) {
+    if at_bound(parser, supertraits) {
         parser.fail(Error::Expected(Plus));
     }
 }

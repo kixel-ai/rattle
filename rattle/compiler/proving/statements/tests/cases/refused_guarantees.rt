@@ -568,7 +568,7 @@ impl Get for u8 {
     }
 }
 
-// ---- A limit can say what its own mark does: GuaranteeTwice
+// ---- A limit narrows a never_panics mark: accepted
 
 #[never_panics]
 pub fn f()
@@ -599,14 +599,174 @@ pub fn f()
 {
 }
 
-// ---- Each impl gives its own limit: GuaranteeOnTrait
+// ---- A trait can demand a limit of each impl: accepted
 
 pub trait Quiet {
     fn f(&self)
         spec { λ run. limited_to (λ _ _. no_effects) this-clauses run };
 }
 
-// ---- A limit wouldn't cover the future: MisplacedSpec
+// ---- A limit narrows a total mark: accepted
+
+#[total]
+pub fn f()
+    spec { λ run. limited_to (λ _. no_effects) this-clauses run }
+{
+}
+
+// ---- Its limit can't say how it ends and panics too: GuaranteeTwice
+
+#[total]
+pub fn f()
+    total_if { ⊤ }
+    spec { λ run. limited_to (λ _. no_effects) this-clauses run }
+{
+}
+
+// ---- Spaces and comments don't change a limit: accepted
+
+pub fn f()
+    spec {
+        λ  run.
+            limited_to -- no more than this
+                (λ _. (no_effects))
+                this-clauses   run
+    }
+{
+}
+
+// ---- A limit can't drop its run: SpecNotAlone
+
+pub fn f()
+    spec { λ run other. limited_to (λ _. no_effects) this-clauses run }
+{
+}
+
+// ---- A trait can limit a generic method: accepted
+
+pub trait Keep {
+    fn keep<T: Copy>(&self, value: T) -> T
+        spec { λ run. limited_to (λ _ _ _. no_effects) this-clauses run };
+}
+
+// ---- An impl can limit a generic method: accepted
+
+pub trait Keep {
+    fn keep<T: Copy>(&self, value: T) -> T;
+}
+
+impl Keep for u8 {
+    fn keep<T: Copy>(&self, value: T) -> T
+        spec { λ run. limited_to (λ _ _ _. no_effects) this-clauses run }
+    {
+        value
+    }
+}
+
+// ---- A closure may have a limit beside its clauses: accepted
+
+fn f() -> u8 {
+    let g = |x: u8| -> u8
+        ensures { result ≡ x }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
+        x
+    };
+    g(1)
+}
+
+// ---- One of a closure's two limits would be ignored: DuplicateClauseName
+// Described: a closure has no description to lack.
+
+fn f() -> u8 {
+    let g = |x: u8| -> u8
+        spec { λ run. limited_to (λ _ _. any_effects) this-clauses run }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
+        x
+    };
+    g(1)
+}
+
+// ---- Rows would say what each call does too: LimitBesideRows
+
+pub fn f(value: u8) -> u8
+    spec rows { λ _ _. Unit }
+    spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+{
+    value
+}
+
+// ---- A trait's limit would drop the mark of each impl: LimitOnMarkedTrait
+// Described: no theorem rests on this refusal.
+
+#![never_panics]
+
+pub trait Quiet {
+    fn f(&self)
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run };
+}
+
+// ---- A default body would lose its crate's mark to the limit: LimitOnMarkedTrait
+// Described: no theorem rests on this refusal.
+
+#![total]
+
+pub trait Quiet {
+    fn f(&self)
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
+    }
+}
+
+// ---- Under a trait's limit, an impl has to leave its crate's mark: SpecNotAlone
+// Described: antt refuses the description.
+
+#![total]
+
+pub trait Quiet {
+    fn f(&self)
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run };
+}
+
+impl Quiet for u8 {
+    fn f(&self) {}
+}
+
+// ---- One that does may stand under the limit: accepted
+
+#![total]
+
+pub trait Quiet {
+    fn f(&self)
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run };
+
+    #[partial]
+    fn g(&self)
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
+    }
+}
+
+impl Quiet for u8 {
+    #[partial]
+    fn f(&self) {}
+}
+
+// ---- A closure's limit leaves its other guarantees: accepted
+
+fn f() -> u8 {
+    let g = |x: u8| -> u8
+        total_if { x ≡ x }
+        panics_only_if { x ≡ 0 }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
+        x
+    };
+    g(1)
+}
+
+// ---- A limit wouldn't cover the future: LimitOnFuture
 
 pub async fn f()
     spec { λ run. limited_to (λ _. no_effects) this-clauses run }

@@ -53,10 +53,43 @@ impl<T: HasKey> KeyedCell<T> {
         let Entry { first: _, value } = self.0.replace(Entry { first, value });
         value
     }
+
+    /// A copy of the value.
+    #[inline]
+    pub fn get(&self) -> T
+    where
+        T: Copy,
+        ensures { T-HasKey.key result ≡ T-HasKey.key self.now.first }
+    {
+        self.0.get().value
+    }
+
+    /// Replace the value, then drop the old one outside the cell.
+    #[inline]
+    pub fn set(&self, value: T)
+    where
+        T: Drop,
+        requires { T-HasKey.key value ≡ T-HasKey.key self.now.first }
+    {
+        self.replace(value);
+    }
+
+    /// Take the current value when every possible default has this cell's key.
+    #[inline]
+    pub fn take(&self) -> T
+    where
+        T: Default,
+        requires {
+            (value : T) → T-Default.is_default value → T-HasKey.key value ≡ T-HasKey.key self.now.first
+        }
+        ensures { T-HasKey.key result ≡ T-HasKey.key self.now.first }
+    {
+        self.replace(T::default())
+    }
 }
 
 /// An `impl Owns` can't cite `HasKey`. So this does, and the cell only keeps `first` the same.
-#[derive(Drop)]
+#[derive(Copy, Drop)]
 #[keyed_by(HasKey)]
 struct Entry<T: HasKey> {
     first: Seen<T>,
@@ -73,8 +106,10 @@ unsafe impl<T> Owns for Seen<T> {
     ghost Value = { specs.keyed_cell.Model × T };
     ghost decode = { λ ends model. (model, T-decode ends model) };
     ghost agrees = { true };
-    ghost definition = { specs.keyed_cell.owns_nothing };
+    ghost definition = { specs.keyed_cell.seen Self-mir };
 }
+
+impl<T> Copy for Seen<T> {}
 
 unsafe impl<T> Send for Seen<T> {}
 
@@ -137,6 +172,15 @@ impl<T: HasKey> EntryCell<Entry<T>> {
         let EntryCell { value } = self;
         let UnsafeCell(content) = value;
         content
+    }
+
+    #[inline]
+    fn get(&self) -> Entry<T>
+    where
+        Entry<T>: Copy,
+        ensures { result.first ≡ self.now.first }
+    {
+        unsafe { intrinsics::load(&raw const self.value as *const Entry<T>) }
     }
 
     #[inline]

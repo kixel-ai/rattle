@@ -19,7 +19,7 @@ front() {
 }
 
 specialize() {
-    "$rattle" object --crate-name app --output out app.rtb "$core.rtg" low.rtg
+    "$rattle" object --unproved --crate-name app --output out app.rtb "$core.rtg" low.rtg
 }
 
 link() {
@@ -97,7 +97,7 @@ publish() {
     "$rattle" interface --crate-name low "${below[@]}" --output low.rti --codegen-output low.rtc low.rt
     "$rattle" bodies --crate-name low "${below[@]}" --output low.rtb low.rt
     "$rattle" export --crate-name low --output low.rtg low.rtb
-    "$rattle" object --crate-name low --output low.rts low.rtb "$core.rtg"
+    "$rattle" object --unproved --crate-name low --output low.rts low.rtb "$core.rtg"
 }
 
 cat > low.rt <<'END'

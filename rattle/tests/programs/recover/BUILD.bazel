@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+
+load("//bazel:rules.bzl", "rattle_binary")
+load("//tests:defs.bzl", "interpreter_test")
+
+rattle_binary(
+    name = "recover",
+    deps = ["//library/std"],
+)
+
+# Static initialization also draws from the seed, so check recovery across the
+# alphabet without assuming which write falls short. Exercise a seed above u32.
+interpreter_test(
+    name = "reliable_test",
+    output = "output",
+    program = ":recover",
+    seed = 4294967297,
+)
+
+interpreter_test(
+    name = "unreliable_test",
+    output = "output",
+    program = ":recover",
+    seed = 4294967297,
+    status = 1,
+    unreliable = True,
+)

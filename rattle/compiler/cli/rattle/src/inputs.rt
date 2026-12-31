@@ -19,9 +19,12 @@ type Checksums = IdVec<(), (Name, u64)>;
 
 type Pair = (Checksums, Checksums);
 
-pub type StoredInputs = ((Pair, Pair), (Pair, IdVec<(), Name>));
+/// Record the actual options even for --untracked. Only tracked steps compare later flags.
+type Options = (bool, (Name, Name));
 
-/// A step that is `--untracked` records nothing of its own.
+pub type StoredInputs = (((Checksums, Options), Pair), (Pair, IdVec<(), Name>));
+
+/// A step that is `--untracked` records no source checksums.
 #[derive(Drop)]
 pub struct Inputs {
     /// These two are by path.
@@ -33,7 +36,7 @@ pub struct Inputs {
     /// The paths at which a file would make the crate fail to load.
     missing: IdVec<(), Name>,
     /// This and the next two are by crate.
-    options: Checksums,
+    options: Options,
     read_interfaces: Checksums,
     /// What the crate's source gives. Only a theorem has them.
     own_interfaces: Checksums,
@@ -51,12 +54,13 @@ impl Inputs {
         interfaces: &[Summed],
         sources: &Sources<'_>,
     ) -> Result<Self, String> {
+        let krate = arguments.crate_name;
         let mut inputs = Inputs {
             files: Checksums::new(),
             antt_files: Checksums::new(),
             beside: Checksums::new(),
             missing: IdVec::new(),
-            options: Checksums::new(),
+            options: (!arguments.is_untracked, (Name::new(krate), options_of(arguments, krate))),
             read_interfaces: Checksums::new(),
             own_interfaces: Checksums::new(),
             by_path: HashMap::new(),
@@ -64,11 +68,6 @@ impl Inputs {
         if arguments.is_untracked {
             return Ok(inputs);
         }
-
-        let krate = arguments.crate_name;
-        inputs
-            .options
-            .push((Name::new(krate), options_of(arguments, krate)));
 
         inputs.add_session(session, interfaces)?;
         for (path, text) in sources.antt_files() {
@@ -196,15 +195,19 @@ impl Inputs {
             }
         }
 
-        for (krate, recorded) in self.options.as_slice() {
-            let krate = krate.as_str();
-            if options_of(arguments, krate) != *recorded {
-                return Err(format!(
-                    "error: {proof} was made with another `--feature`, `--no-debug-assertions`, `--edition` or `--env` for `{krate}` than this step has"
-                ));
-            }
+        let (tracked, (krate, recorded)) = &self.options;
+        let krate = krate.as_str();
+        if *tracked && options_of(arguments, krate) != *recorded {
+            return Err(format!(
+                "error: {proof} was made with another `--feature`, `--no-debug-assertions`, `--edition` or `--env` for `{krate}` than this step has"
+            ));
         }
         Ok(())
+    }
+
+    #[never_panics]
+    pub fn options(&self) -> &(Name, Name) {
+        &self.options.1
     }
 
     /// Fails if a theorem read an interface that its dependency's proved source doesn't give.
@@ -265,9 +268,9 @@ fn has(all: &Checksums, name: &Name, sum: u64) -> bool {
     all.as_slice().iter().any(|it| it.1 == sum && it.0 == *name)
 }
 
-/// The checksum of the options that change what a crate's source means, in whichever order they come.
+/// The options that change what a crate's source means, in whichever order they come.
 #[never_panics]
-fn options_of(arguments: &Arguments<'_>, krate: &str) -> u64 {
+fn options_of(arguments: &Arguments<'_>, krate: &str) -> Name {
     let (mut features, mut variables) = (
         arguments.features_of(krate),
         arguments.variables_of(krate),
@@ -276,7 +279,10 @@ fn options_of(arguments: &Arguments<'_>, krate: &str) -> u64 {
     features.dedup();
     variables.sort_by(|a, b| a.0.cmp(&b.0));
 
-    let mut words = format!("{}", arguments.has_debug_assertions(krate));
+    let mut words = String::new();
+    if !arguments.has_debug_assertions(krate) {
+        words.push_str("\0--no-debug-assertions");
+    }
     for name in &features {
         words.push_str(&format!("\0--feature {name}"));
     }
@@ -286,7 +292,7 @@ fn options_of(arguments: &Arguments<'_>, krate: &str) -> u64 {
     for (name, value) in &variables {
         words.push_str(&format!("\0--env {name}={value}"));
     }
-    checksum(words.as_bytes())
+    Name::from_string(words)
 }
 
 #[never_panics]

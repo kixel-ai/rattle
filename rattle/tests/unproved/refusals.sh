@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Checks that no step but the verdict writes an executable, unless it is given --unproved.
+# Steps that produce code without a verdict require --unproved.
 set -euo pipefail
 
 rattle=$(realpath -s "$RATTLE")
@@ -31,8 +31,18 @@ needs_flag() {
 echo 'fn main() -> u8 { 7 }' > app.rt
 step interface core "$core"
 step codegen-interface core "$core"
-step object core --baseline "$core"
-step object app --baseline --interface core.interface --codegen-interface core.codegen-interface app.rt
+step object core --unproved --baseline "$core"
+below=(--interface core.interface --codegen-interface core.codegen-interface)
+refuses 'needs `--unproved`' mir "${below[@]}" app.rt
+step mir app --unproved "${below[@]}" app.rt
+[[ -s app.mir ]]
+step bodies app "${below[@]}" app.rt
+[[ -s app.bodies ]]
+rm app.bodies
+refuses 'only build, link, mir and object take `--unproved`' bodies --unproved "${below[@]}" app.rt
+refuses 'needs `--unproved`' object --baseline "${below[@]}" app.rt
+step object app --unproved --baseline "${below[@]}" app.rt
+[[ -s app.object ]]
 
 needs_flag build "core=$core" app=app.rt,core
 needs_flag link {core,app}.object
@@ -47,7 +57,7 @@ for name in core os access heap global alloc std; do
 done
 
 # The flag can't skip a verdict.
-refuses 'takes `--unproved`' verdict --unproved
+refuses 'take `--unproved`' verdict --unproved
 
 # No verdict rests on what an earlier build left in memory.
 refuses 'needs `--unproved`' build --incremental
@@ -92,7 +102,7 @@ refuses 'both outputs' interface --codegen-output core.rtc --output core.rtc app
 refuses 'both outputs' bodies --export-output app.rtg --output app.rtg app.rt
 refuses 'would overwrite' bodies --interface app.rtg --export-output app.rtg app.rt
 rm app.object
-refuses 'would overwrite' object -O3 --profile core.rtc --output core.rtc app.rt
+refuses 'would overwrite' object --unproved -O3 --profile core.rtc --output core.rtc app.rt
 cmp core.rtc core.codegen-interface
 echo keep > input
 for option in --spec --antt --logic; do

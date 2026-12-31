@@ -34,7 +34,7 @@ steps:
   test-list ROOT          write each test's id and name, and how it has to end
 
 options:
-  --unproved                allow an executable with no verdict; build and link require this
+  --unproved                required by build, link, mir and object
   --incremental             make build run again for each line of its standard input, redoing only
                             what has changed; it prints `ok` or `failed` after each build
   --watch                   the same, but each time that one of its files changes
@@ -56,7 +56,7 @@ options:
   --codegen-output FILE     where the interface step also writes the codegen interface
   --export-output FILE      where the bodies step also writes what `export` would
   --image FILE              what the system's linker made of the imports, foreign code and libc
-  --axiom CRATE_OR_ITEM     let a verdict with an --image take the contracts of the foreign
+  --axiom CRATE_OR_ITEM     let a verdict with --image or --mir take the contracts of foreign
                             functions in a crate or MODULE::*, or of this one, as axioms
   --axiom MODULE.NAME       let proofs use Prim.Axiom.lem, Prim.Axiom.ac or an axiom of a --logic;
                             each step that reads those proofs needs it too, and a verdict lists it
@@ -86,6 +86,7 @@ options:
                             (default: 100 KiB)
   --threads COUNT           how many threads to use (default: 1, or for build, up to one per processor)
   --seed NUMBER             what decides the interpret step's choices, such as its schedule (default: 0)
+  --unreliable              simulate short or interrupted IO and failed maps and spawns in interpret
 
 options of build, object and verdict, which by default make a dev build. That specializes generic
 code, inlines small functions and allocates registers, and compiles quickly:
@@ -141,7 +142,7 @@ options of link and verdict:
   --stack-size BYTES   the stack size to use when `ulimit -s` is too large (default: 8 MiB)
   --table-space BYTES  room for the tables that generic code builds (default: 256 MiB)
 
-option of theorem, and of verdict with no --image:
+option of theorem and verdict:
   --processor NAME  x86-64-v3 (default) or x86-64-v4+vbmi2+vnni+vpopcntdq, which needs VBMI
                     too. A theorem has the code of each `asm fn` that runs on it, and a verdict
                     with such code holds only on it
@@ -238,6 +239,7 @@ pub struct Arguments<'a> {
     /// If it isn't antt's own default.
     pub proof_steps: Option<u64>,
     pub seed: Option<u64>,
+    pub is_unreliable: bool,
 }
 
 impl<'a> Arguments<'a> {
@@ -295,6 +297,7 @@ impl<'a> Arguments<'a> {
             threads: None,
             proof_steps: None,
             seed: None,
+            is_unreliable: false,
         };
 
         let mut allows_unproved = false;
@@ -322,6 +325,8 @@ impl<'a> Arguments<'a> {
                 arguments.writes_mir = true;
             } else if word.as_str() == "--whole-program" {
                 arguments.is_whole_program = true;
+            } else if word.as_str() == "--unreliable" {
+                arguments.is_unreliable = true;
             } else if word.as_str() == "--notes" {
                 arguments.asks_for_notes = true;
             } else if word.as_str() == "--trial" {
@@ -354,6 +359,9 @@ impl<'a> Arguments<'a> {
         }
         if arguments.seed.is_some() && !matches!(arguments.step, Step::Interpret) {
             return Err(String::from("error: only `interpret` takes `--seed`"));
+        }
+        if arguments.is_unreliable && !matches!(arguments.step, Step::Interpret) {
+            return Err(String::from("error: only `interpret` takes `--unreliable`"));
         }
         arguments.check_image()?;
         arguments.check_processor()?;
@@ -451,10 +459,10 @@ impl<'a> Arguments<'a> {
     }
 
     fn check_processor(&self) -> Result<(), String> {
-        let is_used = matches!(self.step, Step::Theorem | Step::Verdict) && self.image.is_none();
+        let is_used = matches!(self.step, Step::Theorem | Step::Verdict);
         if self.uses_avx512 && !is_used {
             return Err(String::from(
-                "error: only `theorem`, and `verdict` with no `--image`, take this `--processor`",
+                "error: only `theorem` and `verdict` take this `--processor`",
             ));
         }
         Ok(())
@@ -500,10 +508,10 @@ impl<'a> Arguments<'a> {
             return Err(String::from("error: only `link` and `verdict` take an `--image`"));
         }
         if !self.axioms.is_empty()
-            && (self.image.is_none() || !matches!(self.step, Step::Verdict))
+            && ((!self.writes_mir && self.image.is_none()) || !matches!(self.step, Step::Verdict))
         {
             return Err(String::from(
-                "error: only a verdict with an `--image` takes an `--axiom` for foreign code",
+                "error: only a verdict with `--image` or `--mir` takes an `--axiom` for foreign code",
             ));
         }
         Ok(())
@@ -666,26 +674,24 @@ fn set_effort(it: &mut EffortConfig, option: &str, value: &str) -> Result<(), St
 fn check_unproved(step: Step, is_allowed: bool) -> Result<(), String> {
     match (writes_unproved(step), is_allowed) {
         (true, false) => Err(String::from(
-            "error: this step's executable has no verdict, so it needs `--unproved`",
+            "error: this step's output has no verdict, so it needs `--unproved`",
         )),
         (false, true) => Err(String::from(
-            "error: only a step that writes an unproved executable takes `--unproved`",
+            "error: only build, link, mir and object take `--unproved`",
         )),
         _ => Ok(()),
     }
 }
 
-/// Whether the step writes an executable with no verdict.
+/// Whether the step writes code with no verdict.
 fn writes_unproved(step: Step) -> bool {
     match step {
-        Step::Build | Step::Link => true,
+        Step::Build | Step::Link | Step::Mir | Step::Object => true,
         Step::Interface
         | Step::CodegenInterface
         | Step::Shims
-        | Step::Mir
-        | Step::Object
-        | Step::Imports
         | Step::Bodies
+        | Step::Imports
         | Step::Export
         | Step::Interpret
         | Step::Expand

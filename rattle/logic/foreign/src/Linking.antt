@@ -12,7 +12,7 @@ from RattleDescriptions.Crate {𝓁} use AllHold, Contents, Every, IsInListing, 
 from RattleDescriptions.Function {𝓁} use FunctionContract
 from RattleDescriptions.Use {𝓁} use Host, Use
 from RattleForeign.Verified {𝓁} use Assumption, ForeignCode, Keeps, Promises
-from RattleLanguage.Syntax use Function, type_overflow
+from RattleLanguage.Syntax use type_overflow
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Callee
 from RattleOwnership.Formula {𝓁} use Row
@@ -28,11 +28,13 @@ from RattleSpecs.Proofs.SepAssertion {𝓁} use forget, ◌⨾◌
 from RattleSpecs.Proofs.SepQuantifiers use give
 from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
 from RattleSpecs.Runtime {𝓁} use HasRuntime
-from RattleStatements.Linking.Programs {𝓁} use KnownForeign, KnownHost, KnownHostWith, all_contents
+from RattleStatements.Linking.Finding {𝓁} use every_joined
+from RattleStatements.Linking.Programs {𝓁} use KnownForeign, KnownHostWith, all_contents
 from RattleStatements.Linking.Staged {𝓁} use StagedCrate, all_linked
 from RattleStatements.Use {𝓁} use calls_function, calls_partially
-from std.Bool use Bool, false, true
-from std.List use List, [], ◌∷◌
+from RattleSwapping.Entries {𝓁} use both_true
+from std.Bool use Bool, false, true, ◌&&◌
+from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use Lift, inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, ◌≡◌
@@ -47,13 +49,13 @@ abbrev pub uses_of : List FunctionContract → List Use
 uses_of [] = []
 uses_of (f ∷ rest) = calls_function f ∷ calls_partially f ∷ uses_of rest
 
-abbrev pub if_absent : Option Function → Bool → Bool
+abbrev pub if_absent : {X : Type 0} → Option X → Bool → Bool
 if_absent none rest = rest
 if_absent (some _) _ = false
 
-abbrev pub have_no_mir : List FunctionContract → (bodies : ℕ → Option Function) → Bool
-have_no_mir [] _ = true
-have_no_mir (f ∷ rest) bodies = if_absent (bodies f.id) (have_no_mir rest bodies)
+abbrev pub absent_from : {X : Type 0} → List FunctionContract → (ℕ → Option X) → Bool
+absent_from [] _ = true
+absent_from (f ∷ rest) bodies = if_absent (bodies f.id) (absent_from rest bodies)
 
 pub of_each_use {ℓ} : (P : Use → Type ℓ)
     → ((f : FunctionContract) → P (calls_function f) × P (calls_partially f))
@@ -61,22 +63,22 @@ pub of_each_use {ℓ} : (P : Use → Type ℓ)
 of_each_use _ _ [] = tt
 of_each_use P each (f ∷ rest) = ((each f).0, ((each f).1, of_each_use P each rest))
 
-was_absent : (body : Option Function) (rest : Bool)
+was_absent : {X : Type 0} (body : Option X) (rest : Bool)
     → if_absent body rest ≡ true
     → (body ≡ none) × (rest ≡ true)
 was_absent none _ holds = (refl, holds)
 was_absent (some _) _ clash = absurd (cc only clash)
 
-pub is_absent : (assumed : List FunctionContract) (bodies : ℕ → Option Function)
-    → have_no_mir assumed bodies ≡ true
+pub is_absent : {X : Type 0} (assumed : List FunctionContract) (bodies : ℕ → Option X)
+    → absent_from assumed bodies ≡ true
     → (D : Declarations) (markers : Markers) (callee : Callee) (row : Row)
     → IsAssumed assumed D markers callee row
     → bodies callee.id ≡ none
 is_absent [] _ _ _ _ _ _ never = absurd never.lower
 is_absent (f ∷ rest) bodies each _ _ _ _ (inl it) =
-    subst (λ id. bodies id ≡ none) it.0 (was_absent (bodies f.id) (have_no_mir rest bodies) each).0
+    subst (λ id. bodies id ≡ none) it.0 (was_absent (bodies f.id) (absent_from rest bodies) each).0
 is_absent (f ∷ rest) bodies each D markers callee row (inr it) =
-    is_absent rest bodies (was_absent (bodies f.id) (have_no_mir rest bodies) each).1 D markers
+    is_absent rest bodies (was_absent (bodies f.id) (absent_from rest bodies) each).1 D markers
       callee row it
 
 abbrev pub overflows : ForeignCode
@@ -110,29 +112,45 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   of_its_contract markers P (_ ∷ rest) each callee row (inr it) =
       of_its_contract markers P rest each.1 callee row it
 
-abbrev pub known_to_overflow : List FunctionContract → KnownForeign overflows
-known_to_overflow assumed = record {
-  specs = λ D markers. one_triple_each (IsAssumed assumed D markers);
-  uses = uses_of assumed;
-  uses_are_listed = λ it. of_each_use (IsInListing it) (λ _. (tt, tt)) assumed;
+-- The staged checks read no tree. Both kinds of row hold of a tree that overflows.
+abbrev pub known_to_overflow :
+    List FunctionContract → {trees : ForeignCode} → KnownForeign trees → KnownForeign overflows
+known_to_overflow assumed other = record {
+  specs = λ D markers.
+      one_triple_each
+        λ f row. IsAssumed assumed D markers f row ⊎ (other.specs D markers).Declares f row;
+  uses = uses_of assumed ++ other.uses;
+  uses_are_listed = λ it.
+      every_joined (IsInListing it) (uses_of assumed) other.uses
+        (of_each_use (IsInListing it) (λ _. (tt, tt)) assumed) (other.uses_are_listed it);
   gives_no_body = λ ⦃R⦄ ⦃S⦄ bodies markers callees.
-      of_each_use (MeetIfAsked bodies markers callees) (λ _. (tt, tt)) assumed;
-  are_absent = have_no_mir assumed;
-  uses_hold = λ ⦃R⦄ ⦃S⦄. all_offered assumed;
+      let P = MeetIfAsked bodies markers callees in
+      every_joined P (uses_of assumed) other.uses (of_each_use P (λ _. (tt, tt)) assumed)
+        (other.gives_no_body bodies markers callees);
+  are_absent = λ bodies. absent_from assumed bodies && other.are_absent bodies;
+  uses_hold = λ ⦃R⦄ ⦃S⦄ runtime markers callees declared.
+      every_joined _ (uses_of assumed) other.uses
+        (all_offered assumed runtime markers callees λ f row it. declared f row (inl it))
+        (other.uses_hold runtime markers callees λ f row it. declared f row (inr it));
   meets = λ ⦃R⦄ ⦃S⦄ markers bodies each f row it.
-      (is_absent assumed bodies each S.declarations markers f row it,
+      let both = both_true (absent_from assumed bodies) (other.are_absent bodies) each in
+      (elim it [
+        | inl own ↦ is_absent assumed bodies both.0 S.declarations markers f row own
+        | inr rest ↦ (other.meets markers bodies both.1 f row rest).0
+      ],
         λ z arguments typed.
           past_reserve true for_frame _ (overflow_meets f.id row z arguments typed));
 }
 
--- The link's checks read no tree. So they run with one that overflows, which keeps any contract.
 abbrev pub assuming :
-    List FunctionContract → {host : Host} → KnownHost host → KnownHostWith host overflows
+    List FunctionContract
+    → {host : Host} {trees : ForeignCode} → KnownHostWith host trees
+    → KnownHostWith host overflows
 assuming assumed known = record {
   valid = known.valid;
   loading = known.loading;
   facts = known.facts;
-  foreign = known_to_overflow assumed;
+  foreign = known_to_overflow assumed known.foreign;
 }
 
 abbrev pub contents_of : List StagedCrate → Contents

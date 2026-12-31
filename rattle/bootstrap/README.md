@@ -59,7 +59,7 @@ To reuse an already-verified `RATTLE_COMPILER_CACHE` entry without rebuilding, r
 
 A change that adds another such step has to add its row here, once it has been run.
 
-The `--unproved` change needs no intermediate compiler. From `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
+The `--unproved` change needs no intermediate compiler of its own. In a checkout from before `core` calls the codec intrinsics, such as `f7d27e0ec`, from `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
 
 ```sh
 seed=$(mktemp)

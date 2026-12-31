@@ -8,8 +8,7 @@
 //!
 //! A function that uses A can be called only where A is alive. Its callers prove that, and A's destructor finds
 //! alive all that A `uses`. Unproved code aborts if it uses one whose destructor has started. One that it first
-//! uses after its turn is never dropped. One whose drop does nothing keeps its value until its thread ends, which
-//! only unproved code can see.
+//! uses after its turn is never dropped. Even a slot with a trivial drop stops lending its value at its turn.
 //!
 //! Dropping is best effort: any of them may be skipped, so no proof can count on one running. Today one is
 //! added to its thread's list on first use, and a new thread walks that list after its closure. The main
@@ -17,7 +16,6 @@
 
 use core::cell::UnsafeCell;
 use core::marker::{Owns, Unconditional};
-use core::mem;
 use crate::intrinsics;
 
 /// The type of a `#[thread_local]`, which starts out empty. `access::thread_local!` declares one with
@@ -108,9 +106,6 @@ pub unsafe fn destroy<T: Drop + 'static>(local: *const ThreadLocal<T>)
           × ¬ ((value : T) × T-Drop.drop-allows call value panic)
     }
 {
-    if !mem::needs_drop::<T>() {
-        return;
-    }
     unsafe {
         let slot = &raw const (*local).0 as *mut Slot<T>;
         if (*slot).state == DESTROYED {

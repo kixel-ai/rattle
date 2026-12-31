@@ -7,7 +7,7 @@ use core::convert::Infallible;
 use core::num::{FloatErrorKind, FpCategory, IntErrorKind, ParseFloatError, ParseIntError, TryFromIntError};
 use core::str::Utf8Error;
 use crate::fmt::{Debug, Display, Error, Formatter, Result};
-use crate::string::FromUtf8Error;
+use crate::string::{FromUtf8Error, TryFromUtf8Error};
 
 impl Display for Error {
     ghost shows = { λ _. Some specs.fmt.message };
@@ -164,5 +164,25 @@ impl Debug for FromUtf8Error {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         let (bytes, error) = (self.as_bytes(), self.utf8_error());
         f.debug_struct("FromUtf8Error").field("bytes", &bytes).field("error", &error).finish()
+    }
+}
+
+impl Display for TryFromUtf8Error {
+    ghost shows = { λ _. Some specs.fmt.message };
+
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        match self {
+            TryFromUtf8Error::Invalid(error) => Display::fmt(error, f),
+            TryFromUtf8Error::Full(error) => Display::fmt(error, f),
+        }
+    }
+}
+
+impl Debug for TryFromUtf8Error {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        match self {
+            TryFromUtf8Error::Invalid(error) => f.debug_tuple("Invalid").field(error).finish(),
+            TryFromUtf8Error::Full(error) => f.debug_tuple("Full").field(error).finish(),
+        }
     }
 }

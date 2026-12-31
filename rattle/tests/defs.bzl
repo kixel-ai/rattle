@@ -201,7 +201,7 @@ def _errors_test_impl(ctx):
     layouts = [dep[CrateInfo].codegen_interface for dep in ctx.attr.deps if ctx.attr.const_eval]
     rattle, source, expected = ctx.executable._rattle, ctx.file.src, ctx.file.expected
 
-    step = "object --baseline" if ctx.attr.const_eval else "interface"
+    step = "object --unproved --baseline" if ctx.attr.const_eval else "interface"
     words = ["$root/" + rattle.short_path, step, "--crate-name app", "--output /dev/null"]
     words += [] if interfaces else ["--library-crates app"]
     words += ["--interface $root/" + interface.short_path for interface in interfaces]
@@ -229,3 +229,31 @@ _errors_test = rule(
 def errors_test(**kwargs):
     """Checks that compiling `src` fails, and prints exactly `expected`."""
     _errors_test(**dict(kwargs))
+
+def _exports_test_impl(ctx):
+    rattle, expected = ctx.executable._rattle, ctx.file.expected
+    objects = ctx.attr.crate[CrateInfo].objects.to_list()
+    text = """
+{rattle} imports --crate-name {name} --output /dev/null {objects} 2> $TEST_TMPDIR/errors
+[ $? = 1 ] && diff -u {expected} $TEST_TMPDIR/errors
+""".format(
+        rattle = rattle.short_path,
+        name = ctx.attr.crate.label.name,
+        objects = " ".join([file.short_path for file in objects]),
+        expected = expected.short_path,
+    )
+    return _script(ctx, text, [rattle, expected] + objects)
+
+_exports_test = rule(
+    implementation = _exports_test_impl,
+    attrs = {
+        "crate": attr.label(providers = [CrateInfo]),
+        "expected": attr.label(allow_single_file = True),
+        "_rattle": attr.label(default = "//bazel:rattle", executable = True, cfg = "target"),
+    },
+    test = True,
+)
+
+def exports_test(**kwargs):
+    """Checks that a crate's exports can't be linked, and that the compiler prints exactly `expected`."""
+    _exports_test(**dict(kwargs, size = "small"))

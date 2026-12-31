@@ -1,0 +1,83 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Shares of a model. Any part of it knows the value, and all of it may change that.
+
+use super::{Algebra, Element};
+
+/// An amount is a rational of `native.Rat`, above 0 and at most 1.
+pub struct Frac;
+
+unsafe impl Algebra for Frac {
+    ghost compose = { specs.frac.compose };
+}
+
+impl Element<Frac> {
+    #[inline]
+    pub fn all() -> Self
+        ghost value: { specs.algebra.Model }
+        ensures { result ≡ specs.frac.share result.name specs.frac.𝟙 value }
+    {
+        Element::new()
+    }
+
+    /// Splits off any smaller amount, so n - 1 calls make n shares.
+    #[inline]
+    pub fn split_off(&mut self) -> Self
+        ghost amount: { specs.frac.ℚ }
+        requires share { specs.frac.IsShare self.old }
+        requires smaller { specs.frac.IsPartOf amount (specs.frac.amount self.old) }
+        ensures rest {
+            self.new ≡ specs.frac.share self.old.name (specs.frac.less (specs.frac.amount self.old) amount) (specs.frac.value self.old)
+        }
+        ensures taken { result ≡ specs.frac.share self.old.name amount (specs.frac.value self.old) }
+    {
+        let (left, right) = self.take().split();
+        *self = left;
+        right
+    }
+
+    #[inline]
+    pub fn merge(&mut self, other: Self)
+        requires { specs.frac.IsShare self.old × specs.frac.IsShare other × (self.old.name ≡ other.name) }
+        ensures agree { specs.frac.value self.old ≡ specs.frac.value other }
+        ensures whole {
+            self.new ≡ specs.frac.share self.old.name (specs.frac.plus (specs.frac.amount self.old) (specs.frac.amount other)) (specs.frac.value self.old)
+        }
+        ensures fits { specs.frac.IsShare self.new }
+    {
+        *self = self.take().join(other);
+    }
+
+    /// Two with one name have one value.
+    #[inline]
+    pub fn agree(&mut self, other: &mut Self)
+        requires { specs.frac.IsShare self.old × specs.frac.IsShare other.old × (self.old.name ≡ other.old.name) }
+        ensures agree { specs.frac.value self.old ≡ specs.frac.value other.old }
+        ensures same { (self.new ≡ self.old) × (other.new ≡ other.old) }
+    {
+        let (left, right) = self.take().kept(other.take());
+        *self = left;
+        *other = right;
+    }
+
+    /// `agree`, whose ghost argument can cite the two only if they are values.
+    #[inline]
+    fn kept(self, other: Self) -> (Self, Self)
+        requires { specs.frac.IsShare self × specs.frac.IsShare other × (self.name ≡ other.name) }
+        ensures agree { specs.frac.value self ≡ specs.frac.value other }
+        ensures same { (result.0 ≡ self) × (result.1 ≡ other) }
+    {
+        self.join(other).split()
+    }
+
+    /// Who has all of it may change the value.
+    #[inline]
+    pub fn update(&mut self)
+        ghost value: { specs.algebra.Model }
+        requires { self.old ≡ specs.frac.share self.old.name specs.frac.𝟙 (specs.frac.value self.old) }
+        ensures { self.new ≡ specs.frac.share self.old.name specs.frac.𝟙 value }
+    {
+        *self = self.take().updated();
+    }
+}

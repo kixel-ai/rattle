@@ -1,0 +1,43 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A model that everyone agrees on for good.
+
+use super::{Algebra, Element};
+
+pub struct Agree;
+
+unsafe impl Algebra for Agree {
+    ghost compose = { specs.agree.compose };
+}
+
+impl Element<Agree> {
+    #[inline]
+    pub fn agreed() -> Self
+        ghost value: { specs.algebra.Model }
+        ensures { result ≡ specs.agree.agreed result.name value }
+    {
+        Element::new()
+    }
+
+    #[inline]
+    pub fn duplicate(&mut self) -> Self
+        requires { specs.agree.IsAgreed self.old }
+        ensures same { self.new ≡ self.old }
+        ensures copy { result ≡ self.old }
+    {
+        let (left, right) = self.take().split();
+        *self = left;
+        right
+    }
+
+    /// Two with one name have one value.
+    #[inline]
+    pub fn agree(&mut self, other: &mut Self)
+        requires { specs.agree.IsAgreed self.old × specs.agree.IsAgreed other.old × (self.old.name ≡ other.old.name) }
+        ensures agree { self.old ≡ other.old }
+        ensures same { (self.new ≡ self.old) × (other.new ≡ other.old) }
+    {
+        self.exchange(other);
+    }
+}

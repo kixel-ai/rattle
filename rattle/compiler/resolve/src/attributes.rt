@@ -36,6 +36,7 @@ fn check_known(attribute: Attribute<'_>) -> Outcome<()> {
         | "rust_path"
         | "system_call"
         | "unsafe" => Ok(()),
+        "opaque_pointer" => check_mark(attribute, true),
         "uses" if !attribute.arguments().is_empty() => Ok(()),
         "export_name" | "no_mangle" => Err((
             attribute.name().span(),
@@ -77,7 +78,7 @@ fn is_bare(attribute: Attribute<'_>) -> bool {
 }
 
 /// A mark that nothing reads would silently claim nothing.
-fn check_mark(attribute: Attribute<'_>, fits: bool) -> Outcome<()> {
+pub(crate) fn check_mark(attribute: Attribute<'_>, fits: bool) -> Outcome<()> {
     let name = attribute.name();
     if !fits {
         return Err((name.span(), Error::MisplacedAttribute));
@@ -136,7 +137,7 @@ pub(crate) fn check_on_item(attribute: Attribute<'_>, kind: Kind, derives: bool)
         "must_use" => matches!(kind, Kind::Function | Kind::Type | Kind::Trait),
         "default_in_dyn" => kind == Kind::Trait,
         "derived" | "long_tuples" => return check_mark(attribute, kind == Kind::Impl),
-        "default" | "link_name" | "rust_name" | "rust_path" => false,
+        "default" | "link_name" | "opaque_pointer" | "rust_name" | "rust_path" => false,
         "track_caller" => return check_mark(attribute, kind == Kind::Function),
         "never_panics" | "partial" | "total" | "unconfined" => {
             return check_mark(attribute, kind == Kind::Function || derives);

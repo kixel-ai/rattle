@@ -1,0 +1,37 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What a contract sees of a `KeyedMutex`, and of the parts that it is made of.
+from Prim.Native.Nat use ℕ
+from Rattle.std.specs.Concurrency.Mutex use debt_for, held_in
+from RattleDescriptions.Locking use Debt
+from RattleOwnership.Ends use Ends
+from RattleOwnership.Model use Model, left_of, right_of
+
+-- The value that it was made with, and not the one that it holds. A `Leveled` one's level is an option.
+pub record FirstValue (T L : Type 0) : Type 0 where
+  pub first : T
+  pub level : L
+
+-- The mutex inside. Its model has the entry's on its left, and the level's on its right.
+pub record Made (E L : Type 0) : Type 0 where
+  pub made : E
+  pub level : L
+
+abbrev pub decode_made :
+    {E L : Type 0} → (Ends → Model → E) → (Ends → Model → L) → Ends → Model → Made E L
+decode_made decode decode_level π m = record {
+  made = decode π (left_of m);
+  level = decode_level π (right_of m);
+}
+
+-- Who holds the lock. Its model has the mutex's entry on its left, and what a `MutexGuard`'s has on its right.
+pub record Holder (E : Type 0) : Type 0 where
+  pub made : E
+  pub debt : Debt
+
+abbrev pub decode_holder : {E : Type 0} → (Ends → Model → E) → Ends → Model → Holder E
+decode_holder decode π m = record {
+  made = decode π (left_of m);
+  debt = debt_for (held_in (right_of m));
+}

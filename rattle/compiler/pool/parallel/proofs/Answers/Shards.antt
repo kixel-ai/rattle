@@ -194,13 +194,14 @@ shards-impl-Shards-HashMap-ItemId-E-filled-returns generics known =
         (rw known.unwrap-last.ensures.value at last) others key
 
 assigned_by :
-    {V : Type 0} {hash : ℕ → ℕ → Type 0} {eq : ℕ → ℕ → bools.Bool} (old new : hashed.Map ℕ V)
+    {V S : Type 0} {hash : S → ℕ → ℕ → Type 0} {eq : ℕ → ℕ → bools.Bool}
+    (old new : hashed.Map ℕ V)
     (key : ℕ) {value : options.Option V}
     → hashed.Assigns eq hash (eq key) value old new
     → ((a b : ℕ) → paths.◌≡◌ (eq a b) (order.is_eq (order.nat_cmp a b)))
     → (other : ℕ)
     → paths.◌≡◌ (get eqb new other) (bools.cond (eqb key other) value (get eqb old other))
-assigned_by {hash} old new key {value} it same =
+assigned_by {hash = hash} old new key {value} it same =
     (bridge.assigned old new key (
       paths.subst (λ (eq : ℕ → ℕ → bools.Bool). hashed.Assigns eq hash (eq key) value old new)
         (λ i a b. same a b i) it)).0

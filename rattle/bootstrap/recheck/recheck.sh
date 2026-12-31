@@ -107,9 +107,10 @@ if [ "${MIR:-}" ]; then
   cp crates "$own"
   env -C "$own" $RUN_UNDER "$LISTING" file crates < "$MIR" > cut.mir
   env -C "$own" $RUN_UNDER "$LISTING" terms crates < cut.mir > cut.listing
+  env -C "$own" $RUN_UNDER "$LISTING" settings crates < cut.mir > settings
   digits() { sed -E 's/^ *(0x)?0*//'; }
-  [ "$(number max_type_depth | digits)" = "$(od -An -tx4 -N4 --endian=little cut.mir | digits)" ] &&
-    [ "$(number '\)\)' | digits)" = "$(od -An -tx8 -j4 -N8 --endian=little cut.mir | digits)" ] ||
+  [ "$(number max_type_depth | digits)" = "$(od -An -tx4 -N4 --endian=little settings | digits)" ] &&
+    [ "$(number '\)\)' | digits)" = "$(od -An -tx8 -j4 -N8 --endian=little settings | digits)" ] ||
     { echo "error: the file's limits or main aren't the proof's" >&2; exit 1; }
   awk -v crates="$(grep -oE '^"Quoted-[0-9]+.code' cut.listing | tr -d '"' | paste -sd' ')" \
     -v terms=RattleGenerated.Terms -f "$here/quote.awk" cut.listing

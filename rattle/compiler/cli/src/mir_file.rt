@@ -1,24 +1,128 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A whole program's MIR in one file, which `verified compile` reads.
+//! Whole-program MIR. Repeat the kind under the checksum so a header swap cannot promote MIR.
 
-use base::{IdVec, ItemId};
-use codegen::Unit;
+use crate::header::{self, Kind};
+use base::{IdVec, ItemId, Name};
+use codegen::{Named, Unit};
 use limits::CompilationConfig;
+use link_versions::Versions;
 use mir_library::Bodies;
 use object::Rope;
+use resolve::BuildTarget;
 
-/// The limits and `main`, then the crates and their hints for the optimizers.
-pub type MirFile = ((CompilationConfig, ItemId), (IdVec<(), Unit>, Rope));
+/// Limits and main, then crates, optimization hints and the encoded attestation.
+pub type MirFile = ((CompilationConfig, ItemId), (IdVec<(), Unit>, (Rope, Rope)));
+
+/// The crate and its non-default source options.
+pub type Settings = IdVec<(), (Name, Name)>;
+
+/// A function with its external symbol and the complete foreign::Crossing encoding.
+pub type Imports = IdVec<(), Named<(Name, Rope)>>;
+
+/// Processor requirement, machine code by routine, then the reference bodies.
+pub type Assembly = (bool, (IdVec<(), Named<Rope>>, Unit));
+
+/// Kind, target and ABI, settings, exact .axioms text, imports and assembly.
+type Attestation = ((Name, (Name, Name)), ((Settings, Name), (Imports, Assembly)));
+
+fn platform(kind: Kind) -> (Name, (Name, Name)) {
+    let target = BuildTarget::X64Linux.name();
+    (Name::new(kind.name()), (Name::new(target), Name::new("sysv")))
+}
+
+pub fn attestation(
+    kind: Kind,
+    options: Settings,
+    axioms: &str,
+    imports: Imports,
+    assembly: Assembly,
+) -> Rope {
+    let details: Attestation = (
+        platform(kind),
+        ((options, Name::new(axioms)), (imports, assembly)),
+    );
+    Rope::from_vec(encoding::to_payload(&details))
+}
 
 pub fn to_bytes(
+    kind: Kind,
     crates: Vec<Unit>,
     hints: &[Bodies],
     main: ItemId,
     limits: CompilationConfig,
+    details: Rope,
 ) -> Vec<u8> {
     let hints = Rope::from_vec(encoding::list_to_bytes(hints, 0));
-    let file: MirFile = ((limits, main), (IdVec::from_vec(crates), hints));
-    encoding::to_bytes(&file)
+    encode(kind, ((limits, main), (IdVec::from_vec(crates), (hints, details))))
+}
+
+fn encode(kind: Kind, file: MirFile) -> Vec<u8> {
+    let mut bytes = header::new(kind, Versions::none());
+    bytes.append(&mut encoding::to_bytes(&file));
+    bytes
+}
+
+/// Cutting or compiling sources can never confer a verdict.
+pub fn unproved(
+    settings: (CompilationConfig, ItemId),
+    crates: Vec<Unit>,
+    hints: Rope,
+) -> Vec<u8> {
+    let kind = Kind::UnprovedMir;
+    let details = attestation(
+        kind,
+        Settings::new(),
+        "",
+        Imports::new(),
+        (false, (IdVec::new(), Unit::new(Vec::new(), Vec::new()))),
+    );
+    encode(kind, (settings, (IdVec::from_vec(crates), (hints, details))))
+}
+
+/// The two accepted kinds have fixed, canonical prefixes, including the empty
+/// versions block. The verified compiler's claim names the exact suffix it decodes.
+pub fn split(input: &[u8], allows_unproved: bool) -> Result<(Kind, &[u8]), String>
+    ensures { (it : _) → result ≡ Ok it → it.1.now ≡ specs.mir_payload input.now }
+{
+    if input.len() < 55 {
+        return Err(String::from("error: truncated MIR file"));
+    }
+    let start = if input[24] == b'p' { 53 } else { 55 };
+    let (prefix, payload) = input.split_at(start);
+    let kind = check_header(prefix, allows_unproved)?;
+    Ok((kind, payload))
+}
+
+fn check_header(prefix: &[u8], allows_unproved: bool) -> Result<Kind, String> {
+    if prefix == header::new(Kind::ProvedMir, Versions::none()).as_slice() {
+        return Ok(Kind::ProvedMir);
+    }
+    if prefix == header::new(Kind::UnprovedMir, Versions::none()).as_slice() {
+        if allows_unproved {
+            return Ok(Kind::UnprovedMir);
+        }
+        return Err(String::from("error: unproved MIR requires `--unproved`"));
+    }
+    // Report the compiler or kind mismatch, including conditional MIR.
+    header::check("standard input", prefix, Kind::ProvedMir)?;
+    Err(String::from("error: damaged MIR header"))
+}
+
+/// Neither verified compile's theorem nor listing's recheck covers foreign calls or machine code.
+pub fn check_details(kind: Kind, details: &Rope) -> Result<(), String> {
+    let Ok((found, ((_, _), (imports, assembly)))) =
+        encoding::from_payload::<Attestation>(&details.to_vec())
+    else {
+        return Err(String::from("error: damaged MIR attestation"));
+    };
+    if found != platform(kind) || !imports.is_empty() {
+        return Err(String::from("error: wrong MIR kind, target, ABI or imports"));
+    }
+    let (avx512, (routines, _)) = assembly;
+    if avx512 || !routines.is_empty() {
+        return Err(String::from("error: this backend does not support `asm fn` machine code"));
+    }
+    Ok(())
 }

@@ -13,12 +13,15 @@ pub from RattleDescriptions.Mode {𝓁} use
     Effects, any_effects, at_some, no_effects, panics_only_if, ◌∪◌
 from RattleGenerated.Prelude.CallNames use
     AreKnownCalls, IsCallNamed, IsCallOn, IsKnownCall, IsKnownCallOnANumber
+from RattleGuarantees.Calls use CallFamily, SysCall, in_family, leads, syscall_name
+from std.Bool use true
+from std.Path use ◌≡◌
 from RattleLanguage.MemoryOp use map_pages, unmap_pages
 from RattleLanguage.Syntax use heap_overflow, user_abort
 -- It is the same at every level, so a clause couldn't infer one.
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleDescriptions.Callable {𝓁} use Over, Written
-from RattleDescriptions.Mode {𝓁} use Allowance, calling, in_both
+from RattleDescriptions.Mode {𝓁} use Allowance, calling, calling_fallibly, calling_only, in_both
 from RattleDescriptions.Spec {𝓁} use Limit, SourceRun, desugared
 from RattleOwnership.Setting {𝓁} use Setting, the_base
 from RattleOwnership.Source {𝓁} use SourceType
@@ -34,14 +37,25 @@ abbrev pub system_calls : Effects
 system_calls (system_call _ _) = Unit {𝓁}
 system_calls _ = Lift {0, 𝓁} ⊥
 
--- The name must be a row's in Linux's table, such as "ioctl_tcgets". A ban on one row leaves the others that do
--- the same thing, so list the calls that are allowed.
+-- Positive limits pick one exact row. A ban on a family's leader also excludes the rest of it (see all_but).
+abbrev pub call_family : CallFamily → Effects
+call_family family (system_call name _) = Lift {0, 𝓁} (in_family family name ≡ true)
+call_family _ _ = Lift {0, 𝓁} ⊥
+
 abbrev pub call_named : (name : String) {is_known : IsKnownCall name} → Effects
 call_named name operation = Lift {0, 𝓁} (IsCallNamed name operation)
 
 -- The same for a crate's table. It also allows `allocations`.
 abbrev pub calls_named : (names : List String) {are_known : AreKnownCalls names} → Allowance
 calls_named names = calling names
+
+-- These retain the named-call allowlist while choosing which allocation effects are included.
+abbrev pub fallible_calls_named :
+    (names : List String) {are_known : AreKnownCalls names} → Allowance
+fallible_calls_named names = calling_fallibly names
+
+abbrev pub only_calls_named : (names : List String) {are_known : AreKnownCalls names} → Allowance
+only_calls_named names = calling_only names
 
 -- Its first operand is this number, such as a descriptor. Nothing checks that the number is in range.
 abbrev pub call_on : (name : String) {is_known : IsKnownCallOnANumber name} → ℕ → Effects
@@ -74,6 +88,11 @@ abbrev pub only_if : Type 𝓁 → Effects → Effects
 only_if condition effects operation = condition × effects operation
 
 abbrev pub all_but : Effects → Effects
+all_but effects (system_call name args) =
+    (¬ (effects (system_call name args)))
+    × ((family : CallFamily) → in_family family name ≡ true
+        → (row : SysCall) → leads family (syscall_name row) ≡ true
+        → ¬ (effects (system_call (syscall_name row) args)))
 all_but effects operation = ¬ (effects operation)
 
 abbrev both_over :

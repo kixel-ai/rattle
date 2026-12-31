@@ -274,6 +274,9 @@ impl<'a> Builder<'a> {
         if called.function.signature().is_async() {
             return Some(walk.fold.value(ending.of(x, x.unit())));
         }
+        if called.is_limited_member() && called.function.summary().is_marked_total {
+            return Some(walk.fold.after(self.witnesses_kept(called)?, ending));
+        }
         ending.law = self.defaults_law(called, walk.call(x), values);
         ending.is_raised = self.is_raised(called.function, "total_if");
         if ending.law.is_none()
@@ -474,6 +477,10 @@ impl<'a> Builder<'a> {
         if called.function.signature().is_async() {
             return Some(walk.fold.value(x.call("from_never", &[cause])));
         }
+        if called.is_limited_member() && called.function.summary().never_panics {
+            let kept = self.witnesses_kept(called)?;
+            return Some(walk.fold.after(kept, Cause::by(x.field(cause, "1"))));
+        }
         if let Some(law) = self.defaults_law(called, walk.call(x), values) {
             let written = if self.is_raised(called.function, "panics_only_if") {
                 x.lowered(cause)
@@ -537,6 +544,12 @@ impl Called<'_> {
 
     pub(super) fn has_own_arguments(&self) -> bool {
         self.is_generic_method() && !self.lacks_own_arguments()
+    }
+
+    /// Whether it is a generic method with a limit, as its impl's member. That keeps the marks as they are, and
+    /// pairs what they allow with the limit.
+    fn is_limited_member(&self) -> bool {
+        self.lacks_own_arguments() && self.function.summary().has_limit
     }
 
     fn is_generic_method(&self) -> bool {

@@ -39,7 +39,7 @@ pub enum Finding in NotStructural {
         /// if the function that is called never calls the caller: the cut that puts it first
         parted: Option<Box<Cut>>,
     },
-    /// Each function of a `mutual` block recurses on one of its arguments, and no choice of those arguments serves these calls together: under each choice one of them fails to pass, at the
+    /// Each function in a recursive group recurses on one of its arguments, and no choice of those arguments serves these calls together: under each choice one of them fails to pass, at the
     /// argument of the function that it calls, a proper part of the pattern at the argument of the function in whose clause it stands. As far as the text and the declarations tell, no smaller set of the block's calls has that fault (the
     /// matches specification, 11.9.2). The error's place is the first of the calls.
     MatchNoChoiceOfArgumentsServesTheCalls = "match-no-choice-of-arguments-serves-the-calls" {
@@ -427,7 +427,7 @@ impl Worded for Finding {
                 } else {
                     let free =
                         |pair: &&Across| pair.from_barred.is_none() && pair.to_barred.is_none();
-                    to.words("each function of a `mutual` block recurses on one of its arguments, and no choice of those arguments serves these calls together: ")
+                    to.words("each function in this recursive group recurses on one of its arguments, and no choice of those arguments serves these calls together: ")
                         .list(calls, "; ", |to, call| {
                             let pairs: Vec<&Across> = call.descends.iter().filter(free).collect();
                             to.words("`").quoted(&call.call.written).words("`");

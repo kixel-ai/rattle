@@ -266,12 +266,20 @@ closure_body structs =
     at Arrow or at_clause ⇒ result_type >> clause_list >> block
     ∣ absent >> absent >> binary ASSIGNMENT structs
 
+unfoldable pub partial_mark : Rule
+partial_mark =
+    after Pound (
+        expect OpenBracket >> (at_word (codes "partial") ⇒ keep ∣ fail) >> expect CloseBracket)
+    ∣ absent
+
 unfoldable pub closure : (structs : Bool) → Rule
 closure structs =
-    node Form.Closure (optional_token Move >> closure_parameter_list >> closure_body structs)
+    node Form.Closure (
+        partial_mark >> optional_token Move >> closure_parameter_list >> closure_body structs)
 
 abbrev pub hinted_closure : (structs : Bool) → Rule
-hinted_closure structs = skip_hints true >> (at Or or at OrOr or at Move ⇒ closure structs ∣ fail)
+hinted_closure structs =
+    skip_hints true >> (at Or or at OrOr or at Move or at Pound ⇒ closure structs ∣ fail)
 
 unfoldable pub keyword_expression : (structs : Bool) → Rule
 keyword_expression structs =

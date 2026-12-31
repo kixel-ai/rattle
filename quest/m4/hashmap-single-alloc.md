@@ -12,7 +12,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ optimize `RawMap`'s two-allo
 
 - **Single-allocation `RawMap<K, V>` ([`rattle/library/std/src/collections/hash_map.rt:45-47`](/rattle/library/std/src/collections/hash_map.rt#L45-L47), [`rattle/library/std/src/collections/hash_table.rt`](/rattle/library/std/src/collections/hash_table.rt)):**
   - Today `RawMap<K, V>` owns two separate heap buffers (`table: HashTable` holding a `Block` and `slots: Slots<(K, V)>`), requiring two allocator round-trips per grow/create and two independent cache-line fetches per probe.
-  - Combine the control-tag/mark `Block` bytes and the aligned `(K, V)` slot array into a single allocation with explicit padding/alignment layout proofs in `rattle/library/std/specs/Collections/` (handling arbitrary `align_of::<(K, V)>()`, zero-sized keys/values, and the `A: Allocator` + fallible `try_*` APIs from [`/quest/m1/seeded-build-hasher-and-fallible-collections.md`](/quest/m1/seeded-build-hasher-and-fallible-collections.md) cleanly).
+  - Combine the control-tag/mark `Block` bytes and the aligned `(K, V)` slot array into a single allocation with explicit padding/alignment layout proofs in `rattle/library/std/specs/Collections/` (handling arbitrary `align_of::<(K, V)>()`, zero-sized keys/values, and the `A: Allocator` + fallible `try_*` APIs from [`/quest/m4/allocator-generic-maps-and-sets.md`](/quest/m4/allocator-generic-maps-and-sets.md) cleanly).
   - Verify all `HashMap` and `HashSet` contracts (`Entry`, `Iter`, `Drain`, `Drop`, `Clone`, `try_*`) remain intact or strengthened with zero new axioms.
 - **Verification & benchmarks:**
   - Benchmark `HashMap` create/insert/lookup/drop allocation counts (confirming 1 allocation per grow instead of 2) and lookup throughput before vs after.
@@ -20,7 +20,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ optimize `RawMap`'s two-allo
 
 ## Required
 
-- [Fix seeded BuildHasher contracts and finish fallible/allocator stdlib collection APIs](/quest/m1/seeded-build-hasher-and-fallible-collections.md) - adds `A: Allocator` and `try_*` APIs on `HashMap`/`HashSet` so both `hash_map.rt` rewrites do not collide
+- [Parameterize HashMap, HashSet, BTreeMap, and BTreeSet by A: Allocator](/quest/m4/allocator-generic-maps-and-sets.md) - adds `A: Allocator` to `HashMap`/`HashSet` so both `hash_map.rt` rewrites do not collide
 
 ## Hosts
 

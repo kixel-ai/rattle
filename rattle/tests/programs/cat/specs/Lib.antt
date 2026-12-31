@@ -3,6 +3,7 @@
 
 -- What `cat` claims of its system calls.
 
+from RattleGuarantees.SysCalls use sys_read, sys_write
 from Prim.Native.Nat use ℕ, ◌≤◌
 pub from Rattle.std.specs.System.Io use Own, all_calls
 from Rattle.std.specs.System.Io use Exchange, bytes_in, bytes_out, is_transfer
@@ -15,7 +16,7 @@ from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
 abbrev pub is_copying : Exchange → Bool
-is_copying call = is_transfer "read" 0 call || is_transfer "write" 1 call
+is_copying call = is_transfer sys_read 0 call || is_transfer sys_write 1 call
 
 -- It has written all that it has read but `waiting`, and has done nothing else.
 abbrev pub Lags : List Exchange → (waiting : List ℕ) → Type 0
@@ -44,7 +45,7 @@ HasFailed calls =
 -- The input has ended, and the output is all of it.
 abbrev pub IsDone : List Exchange → Type 0
 IsDone calls =
-    EndsWith calls (λ last. (is_transfer "read" 0 last ≡ true) × (last.result ≡ pos 0))
+    EndsWith calls (λ last. (is_transfer sys_read 0 last ≡ true) × (last.result ≡ pos 0))
     × Behind calls []
 
 abbrev pub Exits : (status : ℕ) → List Exchange → Type 0

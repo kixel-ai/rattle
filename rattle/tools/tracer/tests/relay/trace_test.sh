@@ -17,7 +17,9 @@ expect() {
 }
 
 # Writing over a copy keeps it executable, even where chmod does nothing.
+# NixOS makes the original read-only.
 cp /usr/bin/true "$copy"
+chmod u+w "$copy"
 "$tracer" instrument "$program" "$copy" "$trace" "${@:3}"
 "$program" > "$TEST_TMPDIR/expected"
 "$copy" | cmp - "$TEST_TMPDIR/expected"

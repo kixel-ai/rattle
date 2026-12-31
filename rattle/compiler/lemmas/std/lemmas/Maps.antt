@@ -122,7 +122,7 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
 
   -- ## Inserting into a hash map, or removing from it
 
-  mod _ {hash : K → ℕ → Type 0} {old new : Map K V} (key : K) {value : Option V}
+  mod _ {S : Type 0} {hash : S → K → ℕ → Type 0} {old new : Map K V} (key : K) {value : Option V}
       (is_map : IsMap eq hash old) (assigns : Assigns eq hash (eq key) value old new) where
     pub All-Assigns : (P : V → Type 0) → All P (values old) → IfSome value P → All P (values new)
     All-Assigns P all holds =

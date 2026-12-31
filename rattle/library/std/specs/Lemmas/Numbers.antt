@@ -11,6 +11,7 @@
 -- and opens a new file counts as the new file's. A `File` rules that out, since its calls borrow it. An `openat`'s
 -- directory doesn't count as a use.
 
+from RattleGuarantees.SysCalls use sys_close, sys_fstat, sys_openat, sys_read, sys_write
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.std.specs.System.Files use
     AreFiles, Kept, WithFiles, Naming, Stage, are_here, as_a_stream, by_descriptor, by_path,
@@ -47,10 +48,10 @@ mod _ (descriptor : ℕ) where
   is_the_answer (negsuc _) = false
 
   abbrev pub opens : Exchange → Bool
-  opens call = is_named "openat" call.request.name && is_the_answer call.result
+  opens call = is_named sys_openat call.request.name && is_the_answer call.result
 
   abbrev pub closes : Exchange → Bool
-  closes call = is_named "close" call.request.name && is_on descriptor call
+  closes call = is_named sys_close call.request.name && is_on descriptor call
 
   -- If this opens it, then every earlier request to remove it was a `close`, and has returned.
   abbrev pub is_alone : (earlier : List Event) → Event → Bool
@@ -201,10 +202,10 @@ mod _ (n : ℕ) where
 
     mod _ (call : Exchange) where
       abbrev is_an_open : Bool
-      is_an_open = is_named "openat" call.request.name
+      is_an_open = is_named sys_openat call.request.name
 
       abbrev is_a_close : Bool
-      is_a_close = is_named "close" call.request.name
+      is_a_close = is_named sys_close call.request.name
 
       abbrev its_numbers : List ℕ
       its_numbers = if_by_descriptor (naming call) call.request.arguments
@@ -212,7 +213,7 @@ mod _ (n : ℕ) where
       change_of : (it : Stage)
           → Follows it (next_stage it call) is_an_open is_a_close its_numbers call.result
       change_of standard =
-          from_standard (is_among call [ "read", "write", "fstat" ]) is_an_open
+          from_standard (is_among call [ sys_read, sys_write, sys_fstat ]) is_an_open
             (starts_with (λ own. ltb own 3) its_numbers) (is_no_file (naming call))
             (is_the_answer n call.result) (starts_with (λ own. eqb own n) its_numbers) is_a_close _
             (is_not_on (naming call) call.request.arguments) refl
@@ -330,7 +331,7 @@ mod _ (n : ℕ) where
         let (old, goes) = tracked earlier (were_in_order earlier own call tidy) free.0 in
         let o = opens n call in
         let u = is_on n call in
-        let c = is_named "close" call.request.name in
+        let c = is_named sys_close call.request.name in
         let change = λ (file : ℕ) (is : eqb file own ≡ true).
           change_of n high call (stage file earlier) (fits earlier own call tidy file is) in
         let is_own : eqb own own ≡ true = grind in
@@ -360,7 +361,7 @@ mod _ (n : ℕ) where
   opens_gives call e = let (is_open, answers) = both_of _ _ e in at call.result is_open answers
     where
       at : (result : ℤ)
-          → is_named "openat" call.request.name ≡ true
+          → is_named sys_openat call.request.name ≡ true
           → is_the_answer n result ≡ true
           → given_if call result ≡ [ n ]
       at (negsuc _) _ answers = absurd (cc only answers)
@@ -370,7 +371,7 @@ mod _ (n : ℕ) where
 
   opens_once : (call : Exchange) → opens n call ≡ true → returning n (replied 0 call) ≡ 1
   opens_once call e =
-      let (is_open, _) = both_of (is_named "openat" call.request.name) _ e in
+      let (is_open, _) = both_of (is_named sys_openat call.request.name) _ e in
       (λ i. cond (is_open i || is_like_openat call.request) (times_in n (opens_gives call e i)) 0)
       ∙ grind only tt
 
@@ -530,8 +531,8 @@ mod _ (n : ℕ) where
       stays_unraced others (spawn_refused size ∷ earlier) (grind only done)
   stays_unraced (returned {thread} call this others) earlier done =
       let (now, next) =
-        one_call (is_named "openat" call.request.name) (is_the_answer n call.result)
-          (is_named "close" call.request.name)
+        one_call (is_named sys_openat call.request.name) (is_the_answer n call.result)
+          (is_named sys_close call.request.name)
           (starts_with n (λ own. eqb own n) (if_by_descriptor (naming call) call.request.arguments))
           (may_remove call.request n) _ _ this done in
       let later =
@@ -566,7 +567,7 @@ closes_as_seen n (_ ∷ rest) all = closes_as_seen n rest all
 
 mod _ (n : ℕ) (result : SystemRequest → Option ℤ → ℤ) where
   abbrev with_early_closes : List Event → List Exchange
-  with_early_closes = early_calls (is_named "close") result
+  with_early_closes = early_calls (is_named sys_close) result
 
   early_are_free : (later earlier : List Event) (opened closed : ℕ)
       → StaysUnique n earlier later
@@ -576,11 +577,11 @@ mod _ (n : ℕ) (result : SystemRequest → Option ℤ → ℤ) where
       → AreOpenedFree n opened closed (with_early_closes later)
   early_are_free [] _ _ _ _ _ _ _ = tt
   early_are_free (requested thread it ∷ rest) earlier opened closed unique closing below above =
-      either (is_named "close" it.name) refl
+      either (is_named sys_close it.name) refl
         λ o c. early_are_free rest (requested thread it ∷ earlier) o c unique.1 closing.1
     where
       either : (b : Bool)
-          → is_named "close" it.name ≡ b
+          → is_named sys_close it.name ≡ b
           → ((o c : ℕ)
               → o ≤ times_returned n (requested thread it ∷ earlier)
               → times_removed n (requested thread it ∷ earlier) ≤ c
@@ -590,15 +591,15 @@ mod _ (n : ℕ) (result : SystemRequest → Option ℤ → ℤ) where
                 (bare it (result it (next_reply rest thread)) ∷ with_early_closes rest)
                 (with_early_closes rest))
       either true is others =
-          let no_open : is_named "openat" it.name ≡ false =
-            ap (is_named "openat") (sym (named "close" it.name is)) in
+          let no_open : is_named sys_openat it.name ≡ false =
+            ap (is_named sys_openat) (sym (named "close" it.name is)) in
           let this = closing.0 in
           (λ e. absurd (grind only (e, no_open)),
             others _ _ (grind only (no_open, below)) (grind only (this, above)))
       either false is others =
           let this = closing.0 in others _ _ (grind only below) (grind only (this, is, above))
   early_are_free (replied thread call ∷ rest) earlier opened closed unique closing below above =
-      either (is_named "close" call.request.name)
+      either (is_named sys_close call.request.name)
         λ o c. early_are_free rest (replied thread call ∷ earlier) o c unique.1 closing
     where
       either : (b : Bool)
@@ -626,7 +627,7 @@ mod _ (n : ℕ) (result : SystemRequest → Option ℤ → ℤ) where
   pub numbers_always_decide :
       3 ≤ n
       → (inherited : Descriptors) (trace : List Event) (log : Log)
-      → all_calls log ≡ early_calls (is_named "close") result trace
+      → all_calls log ≡ early_calls (is_named sys_close) result trace
       → AreFiles log
       → IsRunFrom inherited trace
       → OnlyCloses n trace
@@ -651,7 +652,7 @@ pub claimed_by_numbers {κ μ} :
     → IsCorrect program main claim
     → claim.always ≡ AfterEachCall (AlwaysInSessions (Kept Allowed))
     → no_foreign_code ≡ program.foreign
-    → CanReorder program (is_named "close")
+    → CanReorder program (is_named sys_close)
     → (inherited : Descriptors) (trace : List Event) → MayHaveTrace program (main_call main) trace
     → IsRunFrom inherited trace
     → ∥ IsByNumbers Allowed trace (closing_early program trace) ∥₁

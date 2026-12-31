@@ -26,7 +26,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ include strictly provable na
 
 ## Related
 
-- [Lift large static byte-array proving cap above 65,536 scalars](/quest/m2/large-static-arrays.md) - lifts the 65,536-scalar `MAX_PROVED_SCALARS` cap so `include_bytes!` proves cleanly on >64 KiB assets
+- [Prove static tables of over 250,000 scalars](/quest/m2/large-static-arrays.md) - proves tables of over 250,000 scalars, the most that an `include_bytes!` can hold in proved code until then
 
 ## Hosts
 

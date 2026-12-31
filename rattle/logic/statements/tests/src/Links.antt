@@ -18,7 +18,7 @@ from RattleContractsTests.Support.Twins use may_end
 from RattleDescriptions.Calls use alive_floor
 from RattleDescriptions.Crate {𝓁} use AnyStatic, CanStart, Contents, CrateIsProved, no_contents
 from RattleDescriptions.Function {𝓁} use FunctionContract, no_lower_than
-from RattleDescriptions.Io.Sessions use own_calls
+from RattleDescriptions.Io.Sessions use own_entries
 from RattleDescriptions.Io.Started use arguments_in, only_started
 from RattleDescriptions.Linking.Main use main_function
 from RattleDescriptions.Linking.Sorting {𝓁} use sort
@@ -132,7 +132,7 @@ calling_only callee =
 
 abbrev pub silent_main : MainContract {0, 0}
 silent_main = record (giving 31 λ _. ⊥) {
-  clauses = about_io (λ _ _. ⊥) λ _ status log. (status ≡ 7) × ([] ≡ own_calls log);
+  clauses = about_io (λ _ _. ⊥) λ _ status log. (status ≡ 7) × ([] ≡ own_entries log);
 }
 
 abbrev pub silent-mir : Function

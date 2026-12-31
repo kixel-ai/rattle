@@ -4,6 +4,7 @@
 -- Descriptors, as a library over the log of system calls. An invariant owns the log, and hands out one
 -- token for each open descriptor.
 mod Sessions {𝓁} where
+from RattleGuarantees.SysCalls use sys_accept, sys_close
 from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update
@@ -59,7 +60,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 -- An `accept` that fails has none.
 abbrev pub descriptor : Exchange → Option ℕ
 descriptor call =
-    cond (is_named "accept" call.request.name)
+    cond (is_named sys_accept call.request.name)
       (elim call.result [ pos file ↦ some file | _ ↦ none ])
       (some (get_or call.request.arguments 0 no_file))
 
@@ -70,9 +71,9 @@ pub record FileState : Type 0 where
 
 abbrev pub changed_by : Exchange → FileState → FileState
 changed_by call old =
-    cond (is_named "accept" call.request.name) (record { is_open = true; session = [ call ] })
+    cond (is_named sys_accept call.request.name) (record { is_open = true; session = [ call ] })
       (record {
-        is_open = not (is_named "close" call.request.name) && old.is_open;
+        is_open = not (is_named sys_close call.request.name) && old.is_open;
         session = old.session ++ [ call ];
       })
 
@@ -443,12 +444,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                           (cell γ file (kept_share state) next ∗ cell γ file (half whole) next))
                       (sym changes)))
 
-        mod _ (phase : Model) (is_no_accept : is_named "accept" call.request.name ≡ false)
+        mod _ (phase : Model) (is_no_accept : is_named sys_accept call.request.name ≡ false)
             (follows : (session : List Exchange)
               → it.IsIn phase file session
               → it.IsIn next file (session ++ [ call ])) where
           by_its_token : (closing : Bool) (B : Assertion)
-              → is_named "close" call.request.name ≡ closing
+              → is_named sys_close call.request.name ≡ closing
               → cell γ file whole next
                 ⊢ cell γ file (cond (not closing && true) (half whole) whole) next ∗ B
               → Records (mean (fconnection γ file phase)) B
@@ -475,7 +476,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                         changes))
 
           pub goes_on :
-              is_named "close" call.request.name ≡ false
+              is_named sys_close call.request.name ≡ false
               → Records (mean (fconnection γ file phase)) (mean (fconnection γ file next))
           goes_on e = by_its_token false _ e (
               named_split S.cells γ _ (one_cell file (half whole) next)
@@ -483,6 +484,6 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
           -- Closing gives the token up, whatever the kernel answers.
           pub gives_up :
-              is_named "close" call.request.name ≡ true
+              is_named sys_close call.request.name ≡ true
               → Records (mean (fconnection γ file phase)) emp
           gives_up e = by_its_token true emp e alone

@@ -143,7 +143,8 @@ is_word IntTy.I64 _ (least, most) = (grind least, grind most)
 is_word IntTy.I128 _ (least, most) = (grind least, grind most)
 is_word IntTy.Isize _ (least, most) = (grind least, grind most)
 
-same_eq : {eq : ℤ → ℤ → Bool} {hash : ℤ → ℕ → Type 0} {key : ℤ} {old new : hashed.Set ℤ}
+same_eq : {eq : ℤ → ℤ → Bool} {S : Type 0} {hash : S → ℤ → ℕ → Type 0}
+    {key : ℤ} {old new : hashed.Set ℤ}
     → hashed.Adds eq hash key old new
     → ((x y : ℤ) → eq x y ≡ int_eq x y)
     → eq ≡ int_eq

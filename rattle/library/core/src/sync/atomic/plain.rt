@@ -26,7 +26,7 @@ pub type AtomicUsize = Atomic<usize>;
 ///
 /// To know more, wrap one in a type that `specs.atomic.definition_under` gives an invariant. That can speak of
 /// each value that is ever written. If every write is `SeqCst`, or none is a `store`, it can also speak of the
-/// latest.
+/// latest, for calls stronger than `Relaxed`. A `Relaxed` call keeps only facts of each value.
 pub struct Atomic<T>(UnsafeCell<T>);
 
 unsafe impl<T> Owns for Atomic<T> {

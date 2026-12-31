@@ -191,30 +191,8 @@ fi
 
 # Compute memory-bounded Bazel --local_ram_resources from active cgroup + host RAM.
 bazel_local_ram_mb() {
-  local host_mb=0 cgroup_mb=0
-  if [[ -r /proc/meminfo ]]; then
-    host_mb=$(awk '/^MemTotal:/ { print int($2 / 1024); exit }' /proc/meminfo)
-  fi
-  if [[ -r /proc/self/cgroup ]]; then
-    local rel dir limit
-    rel=$(awk -F: '$1 == "0" { print $3; exit }' /proc/self/cgroup)
-    dir="/sys/fs/cgroup${rel}"
-    while true; do
-      for file in memory.max memory.high; do
-        if [[ -r "$dir/$file" ]]; then
-          limit=$(cat "$dir/$file" 2>/dev/null || true)
-          if [[ "$limit" =~ ^[0-9]+$ && "$limit" -gt 0 ]]; then
-            local mb=$(( limit / 1048576 ))
-            if (( cgroup_mb == 0 || mb < cgroup_mb )); then
-              cgroup_mb=$mb
-            fi
-          fi
-        fi
-      done
-      [[ "$dir" == "/sys/fs/cgroup" || "$dir" == "/" ]] && break
-      dir=$(dirname "$dir")
-    done
-  fi
+  local host_mb cgroup_mb
+  read -r host_mb cgroup_mb < <("$repo_root/scripts/memory-limit.sh")
 
   local budget_mb=0
   if (( cgroup_mb > 0 )); then
@@ -398,6 +376,10 @@ if [[ "$tier" == nightly || "$touched_bootstrap" -eq 1 ]]; then
   [[ -n "${QUEST_LAND_BASE:-}" ]] && require_base_seed=1
   if [[ -n "$cache_root" && -n "$diff_merge_base" ]] && seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 1); then
     :
+  elif [[ "$require_base_seed" -eq 1 && -n "$cache_root" && -n "$diff_merge_base" ]]; then
+    # The merge base changed the compiler, and nightly.yml takes most of an hour to publish it. Build it here.
+    seed="$work/merge-base-seed"
+    "$repo_root/rattle/bootstrap/build-seed.sh" "$cache_root" "$diff_merge_base" "$seed"
   elif [[ "$require_base_seed" -eq 0 && -n "$cache_root" ]] && seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 0); then
     [[ "$tier" != nightly ]] && echo "warning: merge-base seed unavailable locally; using latest verified cached seed $seed (queue gate enforces exact merge-base seed)" >&2
   elif [[ "$require_base_seed" -eq 0 && -x rattle/build/rattle ]]; then

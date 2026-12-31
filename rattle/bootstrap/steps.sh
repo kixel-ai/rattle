@@ -354,25 +354,55 @@ check_rattle_stamps() (
   fi
 )
 
-# Returns 0 if any file changed between ANC and COMMIT_SHA affects compiler, AnTT, logic,
-# bootstrap, reference, core intrinsics, rustflags, or x86-model inputs (fail-closed if diff fails).
+# Whether a change to FILE, a path from the repository's root, can change the compiler that a seed builds. It has
+# to cover all that hash_compiler_only, hash_logic and hash_image read, which check-seed.sh tests. BUILD.bazel
+# counts, since crates() follows its deps. Other library sources don't: they change no intrinsic that a seed knows.
+affects_compiler() {
+  case "$1" in
+    antt/crates/*|antt/kernels/*|antt/Cargo.*|antt/rust-toolchain.toml|\
+    rattle/compiler/antt-facade/*|rattle/compiler/backend/abi/tables/assembly/*|rattle/compiler/backend/abi/tables/listings/*|\
+    rattle/bootstrap.sh|rattle/bootstrap/steps.sh|rattle/bootstrap/for-musl.sh|rattle/bootstrap/image/*|\
+    rattle/bazel/rust.bzl|rattle/bazel/BUILD.bazel|rattle/bazel/hash_*.sh|rattle/library/core/src/intrinsics*)
+      return 0 ;;
+    *.md|rattle/compiler/*.bzl|rattle/compiler/*/tests/*) return 1 ;;
+    x86-model/x86/lean/*|x86-model/x86-user/lean/*|x86-model/x86-run/*|x86-model/x86-demo/*|x86-model/x86-examples/*)
+      return 1 ;;
+    antt/lib/*|antt/port/*|antt/third_party/*|rattle/compiler/*|rattle/logic/*|rattle/third_party/*|x86-model/*)
+      return 0 ;;
+  esac
+  return 1
+}
+
+# Returns 0 if a file that changed between ANC and COMMIT_SHA affects the compiler, or if the diff fails.
 commit_diff_changes_compiler() {
   local anc=$1 commit_sha=$2 diff_out f
-  diff_out=$(git diff --no-renames --name-only "$anc" "$commit_sha" 2>/dev/null) || return 0
+  # Unquoted names, since a quoted one would match no pattern above.
+  diff_out=$(git -c core.quotePath=false diff --no-renames --name-only "$anc" "$commit_sha" 2>/dev/null) || return 0
   while IFS= read -r f; do
-    [ -n "$f" ] || continue
-    case "$f" in
-      *.md) continue ;;
-      x86-model/x86/lean/*|x86-model/x86-user/lean/*|x86-model/x86-run/*|x86-model/x86-demo/*|x86-model/x86-examples/*)
-        continue
-        ;;
-      antt/crates/*|antt/kernels/*|antt/Cargo.*|antt/rust-toolchain.toml|antt/lib/*|antt/port/*|antt/third_party/*|\
-      rattle/compiler/*|rattle/library/core/src/intrinsics*|rattle/logic/*|rattle/third_party/*|\
-      rattle/bootstrap.sh|rattle/bootstrap/*|rattle/reference/*|rattle/bazel/rust.bzl|x86-model/*)
-        return 0
-        ;;
-    esac
+    ! affects_compiler "$f" || return 0
   done <<< "$diff_out"
+  return 1
+}
+
+# Prints the verified compiler that CACHE_ROOT records for exactly COMMIT_SHA.
+cached_seed_of_commit() {
+  local cache_root=$1 pointer=$1/by-commit/$2.key key
+  [ -f "$pointer" ] && [ ! -L "$pointer" ] || return 1
+  key=$(head -n 1 "$pointer" | tr -d '\r\n')
+  [ -n "$key" ] && [[ "$key" != */* ]] && verify_cached_rattle "$cache_root/$key" || return 1
+  printf '%s\n' "$cache_root/$key/rattle"
+}
+
+# Prints "COMMIT SEED" for the nearest first-parent ancestor of COMMIT_SHA, or itself, with a verified seed.
+nearest_cached_seed() {
+  local cache_root=$1 commits commit seed
+  commits=$(git rev-list --first-parent -n 64 "$2" 2>/dev/null) || return 1
+  while IFS= read -r commit; do
+    if seed=$(cached_seed_of_commit "$cache_root" "$commit"); then
+      printf '%s %s\n' "$commit" "$seed"
+      return 0
+    fi
+  done <<< "$commits"
   return 1
 }
 
@@ -381,32 +411,18 @@ commit_diff_changes_compiler() {
 # (so non-compiler commits on main reuse their ancestor's verified seed). When REQUIRE_COMMIT=1,
 # refuses to cross a compiler-changing commit or fall back to an unrelated seed.
 find_verified_seed_in_cache() {
-  local cache_root=$1 commit_sha=${2:-} require_commit=${3:-0} key entry
+  local cache_root=$1 commit_sha=${2:-} require_commit=${3:-0} key entry seed nearest
   [ -d "$cache_root" ] || return 1
   if [ -n "$commit_sha" ] && [[ "$commit_sha" =~ ^[[:xdigit:]]{40}$ ]]; then
-    if [ -f "$cache_root/by-commit/$commit_sha.key" ] && [ ! -L "$cache_root/by-commit/$commit_sha.key" ]; then
-      key=$(head -n 1 "$cache_root/by-commit/$commit_sha.key" | tr -d '\r\n')
-      if [ -n "$key" ] && [[ "$key" != */* ]] && verify_cached_rattle "$cache_root/$key"; then
-        printf '%s\n' "$cache_root/$key/rattle"
-        return 0
-      fi
+    # The commit's object may be missing, though the cache has its seed.
+    if seed=$(cached_seed_of_commit "$cache_root" "$commit_sha"); then
+      printf '%s\n' "$seed"
+      return 0
     fi
-    if git rev-parse --verify --quiet "$commit_sha^{commit}" >/dev/null 2>&1; then
-      local ancestors anc
-      ancestors=$(git rev-list --first-parent -n 64 "$commit_sha" 2>/dev/null || true)
-      while IFS= read -r anc; do
-        [ -n "$anc" ] && [ "$anc" != "$commit_sha" ] || continue
-        if [ -f "$cache_root/by-commit/$anc.key" ] && [ ! -L "$cache_root/by-commit/$anc.key" ]; then
-          key=$(head -n 1 "$cache_root/by-commit/$anc.key" | tr -d '\r\n')
-          if [ -n "$key" ] && [[ "$key" != */* ]] && verify_cached_rattle "$cache_root/$key"; then
-            if ! commit_diff_changes_compiler "$anc" "$commit_sha"; then
-              printf '%s\n' "$cache_root/$key/rattle"
-              return 0
-            fi
-            break
-          fi
-        fi
-      done <<< "$ancestors"
+    if nearest=$(nearest_cached_seed "$cache_root" "$commit_sha") &&
+       ! commit_diff_changes_compiler "${nearest%% *}" "$commit_sha"; then
+      printf '%s\n' "${nearest#* }"
+      return 0
     fi
     if [ "$require_commit" = 1 ]; then
       return 1

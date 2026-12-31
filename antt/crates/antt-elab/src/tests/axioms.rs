@@ -210,17 +210,20 @@ fn an_axiom_needs_explicit_terms_all_the_way_down() {
         "want : (A : Type 0) ⦃x : A⦄ → A\nwant A ⦃x⦄ = x\n\naxiom a : ⦃n : ℕ⦄ → Id ℕ (want ℕ) n\n",
         "v : ℕ\nv = zero\n\naxiom a : Id ℕ (unfold v in v) zero\n",
         "v : ℕ → ℕ\nv n = assumption\n\nw : ℕ\nw = v zero\n\naxiom a : Id ℕ w zero\n",
+        // (`w` calls `v` and not the reverse, so the block compiles them apart)
+        "mutual\n  v : ℕ → ℕ\n  v n = assumption\n\n  w : ℕ → ℕ\n  w n = v n\n\naxiom a : Id ℕ (w zero) zero\n",
     ] {
         let why = refusal(src);
         assert!(why.contains("explicitly"), "{src}: {why}");
     }
-    let c = check("id : {A : Type 0} → A → A\nid x = x\n\naxiom a : Id ℕ (id {A = ℕ} zero) zero\n");
-    assert_eq!(
-        decl(&c, "a").status,
-        Status::Axiom,
-        "{:?}",
-        decl(&c, "a").errors
-    );
+    for src in [
+        "id : {A : Type 0} → A → A\nid x = x\n\naxiom a : Id ℕ (id {A = ℕ} zero) zero\n",
+        "mutual\n  v : ℕ → ℕ\n  v n = n\n\n  w : ℕ → ℕ\n  w n = v n\n\naxiom a : Id ℕ (w zero) zero\n",
+    ] {
+        let c = check(src);
+        let a = decl(&c, "a");
+        assert_eq!(a.status, Status::Axiom, "{src}: {:?}", a.errors);
+    }
 }
 
 /// A later operator would take the name F as a sign. Its absence changes

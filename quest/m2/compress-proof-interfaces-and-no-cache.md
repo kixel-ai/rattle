@@ -40,7 +40,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ turn PR `#77` and PR `#80`'s
 
 ## Related
 
-- [Bound antt-facade verification threads and eliminate write-time RSS doubling](/quest/m1/bound-antt-facade-threads-and-write-rss.md) - open PR `#79` modifies `interface.rs` write memory
 - [Fix Bazel NixOS portability, prover thread scheduling, hosted processor forwarding, baseline --notes, and gate paths](/quest/m1/fix-bazel-portability-threads-processor-and-notes.md) - fixes PR `#77`'s shell wrapper in `m1` before `--no-cache` removes it here
 - [Immutable proof cache spike](/rattle/docs/cas-manifest-spike.md) - PR `#80` measurements motivating native zstd over offline CAS
 

@@ -883,7 +883,9 @@ fn children_not_checked(
     snapshot: Option<&antt_elab::project::Snapshot>,
 ) -> usize {
     use antt_elab::token::{Rw, TokIx, TokKind};
-    let (Some(here), Ok(tokens)) = (&checked.module, antt_elab::token::lex(src)) else {
+    // (laid out, so that a line's end parts `mod X` from a declaration's name below it)
+    let tokens = antt_elab::token::lex(src).and_then(|it| antt_elab::layout::layout(src, it));
+    let (Some(here), Ok(tokens)) = (&checked.module, tokens) else {
         return 0;
     };
     let project = snapshot.and_then(|it| it.project().ok()?);

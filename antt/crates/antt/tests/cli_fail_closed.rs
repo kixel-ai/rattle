@@ -94,11 +94,16 @@ fn an_open_goal_is_never_success() {
 #[test]
 fn a_declaration_does_not_hide_an_unchecked_child() {
     let room = Room::new();
-    room.put(FILE, &format!("pub mod Bad\n\n{OK}"));
     room.put("src/Bad.antt", "bad : Missing\n");
-    assert!(room.run(&["check", FILE], 1).contains("--single-file"));
-    room.run(&["check", "--single-file", FILE], 0);
-    room.run(&["check", "."], 1);
+    // (a declaration may begin with a word of its own, or with its name)
+    for text in [OK, "x : Type 1\nx = Type 0\n"] {
+        for gap in ["\n", "\n\n", " -- a note\n"] {
+            room.put(FILE, &format!("pub mod Bad{gap}{text}"));
+            assert!(room.run(&["check", FILE], 1).contains("--single-file"));
+            room.run(&["check", "--single-file", FILE], 0);
+            room.run(&["check", "."], 1);
+        }
+    }
 }
 
 #[test]

@@ -499,36 +499,29 @@ impl Files {
 /// One file's governing project, including a missing or refused project. A command
 /// holds this across preflight, checking, name lookup and diagnostic rendering.
 #[derive(Clone, Debug)]
-pub struct Snapshot {
-    path: PathBuf,
-    project: Arc<crate::session::Located>,
-}
+pub struct Snapshot(Arc<(PathBuf, crate::session::Located)>);
 
 impl Snapshot {
     pub fn of(path: &Path) -> Self {
-        Self {
-            path: path.into(),
-            project: Arc::new(Project::locate(path)),
-        }
+        Self(Arc::new((path.into(), Project::locate(path))))
     }
 
     pub fn project(&self) -> Result<Option<&Project>, &str> {
-        self.project
-            .as_ref()
-            .as_ref()
+        (self.0.1.as_ref())
             .map(Option::as_ref)
             .map_err(String::as_str)
     }
 
     pub(crate) fn at(&self, path: &Path) -> crate::session::Located {
-        if self.path != path {
+        let (own, project) = &*self.0;
+        if own != path {
             return Err(format!(
                 "the project was located for {}, not {}",
-                self.path.display(),
+                own.display(),
                 path.display()
             ));
         }
-        (*self.project).clone()
+        project.clone()
     }
 }
 

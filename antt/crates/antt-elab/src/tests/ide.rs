@@ -3638,10 +3638,14 @@ fn an_analysis_names_the_project_file_that_has_changed() {
     let mut a = analyzed();
     assert!(a.diagnostics().is_empty(), "{:?}", a.diagnostics());
     assert_eq!(a.changed_files(), Vec::new(), "nothing has changed yet");
-    const SAME: &str = r#"{ "name": "p", "unread": 1 }"#;
+    const SAME: &str = r#"{ "name":  "p" }"#;
     std::fs::write(&project, SAME).unwrap();
     assert_eq!(a.changed_files(), Vec::new(), "the same to an analysis");
-    for (text, what) in [(OTHER, "another name"), ("{", "it cannot be read")] {
+    for (text, what) in [
+        (OTHER, "another name"),
+        ("{", "it cannot be read"),
+        (r#"{"name": "p", "unread": 1}"#, "a key that is refused"),
+    ] {
         std::fs::write(&project, text).unwrap();
         assert_eq!(a.changed_files(), named(Some(&project)), "{what}");
     }

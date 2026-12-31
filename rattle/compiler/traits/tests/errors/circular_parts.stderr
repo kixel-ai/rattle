@@ -31,7 +31,13 @@ error: this impl may get a supertrait from itself, by way of one of its bounds
 error: this impl may get a supertrait from itself, by way of one of its bounds
   --> circular_parts.rt:94:1
    |
-94 | impl Stack for Late { type Push = Late; type Pop = Both<Late, Late>; }
+94 | impl<X: Stack> Stack for Over<X> { type Push = Over<Over<X>>; type Pop = Under<X>; }
    | ^
 
-found 6 errors
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_parts.rt:99:1
+   |
+99 | impl Stack for Late { type Push = Late; type Pop = Both<Late, Late>; }
+   | ^
+
+found 7 errors

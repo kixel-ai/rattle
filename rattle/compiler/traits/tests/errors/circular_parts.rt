@@ -88,6 +88,11 @@ impl<X: Store> Store for Moved<X> { type Row = X; fn with(self) -> impl Store { 
 trait Stack { type Push: Stack; type Pop: Stack; }
 struct Top<X>(X);
 impl<X: Stack> Stack for Top<X> { type Push = Top<Top<X>>; type Pop = X; }
+// Only `Under` shows that `Over` takes its argument.
+struct Over<X>(X);
+struct Under<X>(X);
+impl<X: Stack> Stack for Over<X> { type Push = Over<Over<X>>; type Pop = Under<X>; }
+impl<X: Stack> Stack for Under<X> { type Push = Under<X>; type Pop = X; }
 struct Both<X, Y>(X, Y);
 impl<X: Stack, Y: Stack> Stack for Both<X, Y> { type Push = Both<Y::Push, X::Push>; type Pop = X; }
 struct Late;

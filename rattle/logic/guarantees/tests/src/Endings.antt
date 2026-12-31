@@ -7,7 +7,7 @@ from RattleDenotation.Operations use Builtin
 from RattleDenotation.Platform use
     Event, Exchange, SystemRequest, calls_in, map_refused, replied, requested
 from RattleDenotation.Program use Program
-from RattleGuarantees.Calls use calls_of, is_named
+from RattleGuarantees.Calls use calls_of, same_text
 from RattleGuarantees.Crates use CrateCode, all_code, link
 from RattleGuarantees.Guarantee use
     AfterEachCall, AnyIo, Claim, IsCorrect, IsExit, MayEndAs, NoIo, OfCalls, main_call
@@ -72,7 +72,7 @@ writing_to file = transfer "write" file 1
 -- How these claims read a transfer. Its first argument is its file, and its result counts its bytes.
 abbrev is_on : (name : String) (file : ℕ) → Exchange → Bool
 is_on name file call =
-    is_named name call.request.name && eqb (get_or call.request.arguments 0 0) file
+    same_text name call.request.name && eqb (get_or call.request.arguments 0 0) file
 
 abbrev moved_by : Exchange → List ℕ
 moved_by call = elim call.result [

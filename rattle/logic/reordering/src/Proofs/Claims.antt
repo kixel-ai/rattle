@@ -3,12 +3,13 @@
 
 -- A claim on completed calls also holds with each `close` counted at its request.
 
+from RattleGuarantees.SysCalls use sys_close
 from Prim.Native.Nat use Ordering, ℕ, ◌<◌
 from Prim.Native.String use String, compare
 from RattleDenotation.Platform use
     Event, Exchange, calls_in, map_refused, replied, requested, spawn_refused
 from RattleDenotation.Program use Program, no_foreign_code
-from RattleGuarantees.Calls use calls_of, is_named
+from RattleGuarantees.Calls use calls_of, is_named, same_text
 from RattleGuarantees.Guarantee use AfterEachCall, Claim, IsCorrect, OfCalls, main_call
 from RattleIntegers.Integer use pos
 from RattleLanguage.Syntax use u8
@@ -26,7 +27,7 @@ from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 from text.TextEquality use path_by_compare
 
-pub named : (wanted name : String) → is_named wanted name ≡ true → wanted ≡ name
+pub named : (wanted name : String) → same_text wanted name ≡ true → wanted ≡ name
 named wanted name e = path_by_compare wanted name (is_equal (compare wanted name) e)
   where
     is_equal : (it : Ordering)
@@ -52,7 +53,7 @@ has_halted (halted own trace) outcome e =
 
 mod _ {κ μ} {program : Program} {main : ℕ} {claim : Claim {κ, μ}}
     (correct : IsCorrect program main claim) (is_own : no_foreign_code ≡ program.foreign)
-    (table : CanReorder program (is_named "close")) where
+    (table : CanReorder program (is_named sys_close)) where
   pub always_with_early_closes : (always : List Exchange → Type κ)
       → claim.always ≡ AfterEachCall always
       → (trace : List Event) → MayHaveTrace program (main_call main) trace

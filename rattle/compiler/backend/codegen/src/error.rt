@@ -4,6 +4,7 @@
 //! Why a build can fail.
 
 use base::{ItemId, Name};
+use object::{Runtime, Symbol};
 use x64_backend::Refusal;
 
 #[derive(Debug, Drop)]
@@ -51,6 +52,19 @@ pub enum BuildError {
 }
 
 impl BuildError {
+    /// A baseline object may contain a call that only a different host supports.
+    /// Wait for the linker's relocation check so that unused calls disappear with
+    /// their callers, and calls in specialized copies are checked too.
+    #[never_panics]
+    pub(crate) fn from_link(error: link::Error) -> Self {
+        match error {
+            link::Error::UnknownTarget(caller, Symbol::Runtime(Runtime::SystemCall(_))) => {
+                BuildError::Refused(caller, Refusal::Unsupported)
+            }
+            other => BuildError::Link(other),
+        }
+    }
+
     #[never_panics]
     pub fn refused(name: &Name, refusal: Refusal) -> Self {
         match refusal {

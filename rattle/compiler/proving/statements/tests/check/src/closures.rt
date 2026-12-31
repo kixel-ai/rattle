@@ -69,7 +69,8 @@ fn state_body(
         let text = file
             .find_snippet(0, *span)
             .expect("the span is in the file");
-        texts.push(format!("{{{text}}}"));
+        // The parentheses let it start with an attribute.
+        texts.push(format!("{{({text})}}"));
     }
     let mut bodies = Vec::new();
     for text in &texts {
@@ -114,7 +115,7 @@ fn closures_in<'a>(
                 ty: items.expect_data(*id),
                 syntax: Some(syntax),
                 function: None,
-                origin: span.start().saturating_sub(1),
+                origin: span.start().saturating_sub(2),
             });
         }
     }

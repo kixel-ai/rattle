@@ -1,0 +1,97 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A `FilterHeader` is a `usize` and then a pointer, with no padding, on every target.
+
+from Prim.Native.Nat use max, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌
+from Rattle.std.crate.proofs.System.Vectored.Layout use
+    IsSmall, as_item, as_last, both_decode, has_shape, larger, no_padding, pointer, usize,
+    usize_is_word, word
+from RattleLanguage.Bytes use Bytes, from_offset
+from RattleLanguage.Layout use Layout
+from RattleLanguage.Layout.Rules use round_up
+from RattleLanguage.Layout.Shapes use Shape, aggregate_layout
+from RattleLanguage.Syntax use TypeDefinition, default_repr
+from RattleLanguage.Target use unsigned_word
+from RattleLanguage.Types use Concrete, Declarations, instance_of, no_args
+from RattleLanguage.Value use Value
+from RattleOwnership.Values use
+    HasLayout, HasVariants, IsValidTarget, layout_for, raw_pointer_type, type_size
+from RattleSep.Places.Aggregates use arranged
+from RattleSep.Places.Alignments use align_1, alignment_bounds, capped, int_alignment, sum_aligned
+from RattleSep.Places.Layouts use hiding
+from RattleSep.Places.Shapes use pointer_alignment, word_alignment
+from RattleSep.Places.Typing use structure_of
+from RattleSep.Statements.Scalars use usize_type
+from std.Bool use Bool
+from std.List use List, [], ◌∷◌
+from std.Option use some
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+mod _ ⦃D : Declarations⦄ where
+  abbrev pub header_fields : List Concrete
+  header_fields = [ usize_type, raw_pointer_type ]
+
+  abbrev header_shape : Shape
+  header_shape = arranged default_repr [ [ usize, pointer ] ]
+
+  abbrev first_offset : ℕ
+  first_offset = round_up 0 usize.align
+
+  abbrev second_offset : ℕ
+  second_offset = round_up (first_offset + usize.size) pointer.align
+
+  offsets :
+      IsValidTarget D.target
+      → (first_offset ≡ 0) × (second_offset ≡ word) × (header_shape.size ≡ 2 * word)
+  offsets valid =
+      let (positive, at_zero, at_word) = alignment_bounds word_alignment in
+      let both_words : word + word ≡ 2 * word = omega in
+      let at_end = ap (◌% word) (sym both_words) ∙ sum_aligned word word word at_word at_word in
+      let one : IsSmall 1 = (align_1, positive) in
+      let a : IsSmall usize.align =
+        (capped (int_alignment (unsigned_word D.target)) valid.int_max_align,
+          omega only usize_is_word) in
+      let b : IsSmall pointer.align = (pointer_alignment valid, valid.pointers_fit) in
+      let all = larger one (larger a (as_last b)) in
+      let first = no_padding a 0 0 refl at_zero in
+      let second =
+        no_padding b (first_offset + usize.size) word (omega only (first, usize_is_word)) at_word in
+      let ends = max (first_offset + usize.size) (max (second_offset + word) 0) in
+      let padded =
+        no_padding all ends (2 * word) (omega only (first, second, usize_is_word)) at_end in
+      (first, second, no_padding (larger one (as_last all)) _ (2 * word) (omega only padded) at_end)
+
+  pub record IsFilterHeader (c : Concrete) : Type 0 where
+    pub size : HasLayout c → type_size c ≡ 2 * word
+    pub decodes : {count start : Value} (bytes : Bytes)
+        → HasLayout c
+        → (layout_for c).decode bytes ≡ some (as_item c count start)
+        → (usize.decode (from_offset (0 * word) bytes) ≡ some count)
+          × (pointer.decode (from_offset (1 * word) bytes) ≡ some start)
+
+  pub is_filter_header : {id : ℕ} {definition : TypeDefinition} {hides : Bool}
+      → HasVariants (instance_of id no_args) hides [ header_fields ]
+      → D.types id ≡ some definition
+      → definition.repr ≡ default_repr
+      → IsValidTarget D.target
+      → IsFilterHeader (instance_of id no_args)
+  is_filter_header {id} {hides} declared defined is_plain valid =
+      let c = instance_of id no_args in
+      let (first, second, at_end) = offsets valid in
+      let has_layout = λ (laid : HasLayout c).
+        ap (λ shape. hiding hides (aggregate_layout D.target c shape))
+          (has_shape declared defined is_plain [ [ usize, pointer ] ]
+            (elim [ zero ↦ tt | suc _ ↦ refl ]) laid)
+        ∙ (structure_of laid declared).is in
+      record {
+        size = λ laid. ap (λ (it : Layout). it.size) (sym (has_layout laid)) ∙ at_end;
+        decodes = λ bytes laid found.
+            let at_offset = λ (it : Layout) (offset : ℕ). it.decode (from_offset offset bytes) in
+            let (count, start) =
+              both_decode (at_offset usize first_offset) (at_offset pointer second_offset)
+                (ap (λ (it : Layout). it.decode bytes) (has_layout laid) ∙ found) in
+            (ap (at_offset usize) {x = 0 * word} {y = first_offset} (omega only first) ∙ count,
+              ap (at_offset pointer) {x = 1 * word} {y = second_offset} (omega only second)
+                ∙ start);
+      }

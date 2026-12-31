@@ -12,7 +12,7 @@ from RattleDescriptions.Mode {𝓁} use
     calling_fallibly, calling_only, extent_of,
     allocations, fallible_allocations, heap_aborts, is_a_panic, least_allowance, no_more, unrestricted
 from RattleGenerated.Prelude.CallNames use IsCallNamed, IsCallOn
-from RattleGuarantees.Calls use is_named
+from RattleGuarantees.Calls use same_text
 from RattleIntegers.Integer use pos
 from RattleLanguage.Syntax use heap_overflow, user_abort
 from RattleLanguage.Value use Value
@@ -66,7 +66,7 @@ calls_in _ = []
 abbrev pub with_found : (listed : List String) (wanted : String) → List String → List String
 with_found [] _ later = later
 with_found (first ∷ rest) wanted later =
-    cond (is_named first wanted) (first ∷ later) (with_found rest wanted later)
+    cond (same_text first wanted) (first ∷ later) (with_found rest wanted later)
 
 abbrev pub found_in : (listed wanted : List String) → List String
 found_in _ [] = []
@@ -104,7 +104,7 @@ among_with_found : (listed : List String) (wanted : String) (later : List String
     → IsCallAmong listed it ⊎ IsCallAmong later it
 among_with_found [] _ _ _ = inr
 among_with_found (first ∷ rest) wanted later it =
-    elim (is_named first wanted)
+    elim (same_text first wanted)
       as (λ b. IsCallAmong (cond b (first ∷ later) (with_found rest wanted later)) it
         → IsCallAmong (first ∷ rest) it ⊎ IsCallAmong later it) [
       | true ↦ by_first it

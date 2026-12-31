@@ -3,6 +3,7 @@
 
 -- What one more read or write does to the calls so far.
 
+from RattleGuarantees.SysCalls use sys_read, sys_write
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
 from Rattle.cat.specs use Behind, Copying, HasFailed, IsDone, Lags, has_succeeded, is_copying
 from Rattle.std.specs.System.Io use
@@ -52,10 +53,10 @@ mod _ (io after : List Exchange) where
           λ i. has_succeeded (record call { result = answered i })
 
   reading_copies : {size : ℕ} (it : Reads 0 size io after) → is_copying it.call ≡ true
-  reading_copies it = ap (◌|| is_transfer "write" 1 it.call) (is_a_read it)
+  reading_copies it = ap (◌|| is_transfer sys_write 1 it.call) (is_a_read it)
 
   writing_copies : {bytes : List ℕ} (it : Writes 1 bytes io after) → is_copying it.call ≡ true
-  writing_copies it = ap (is_transfer "read" 0 it.call ||◌) (is_a_write it) ∙ or_true _
+  writing_copies it = ap (is_transfer sys_read 0 it.call ||◌) (is_a_write it) ∙ or_true _
 
   after_read :
       {size : ℕ} (it : Reads 0 size io after) → Lags io [] → Lags after (bytes_read it.call)

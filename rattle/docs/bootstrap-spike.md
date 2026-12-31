@@ -117,13 +117,16 @@ that function reported the **host executable's** build ID. The harness had
 to check the library ELF ID separately. Shipping a loader would also require
 including that ID in the cache identity before any artifact lookup.
 
-Prefer a worker for further experiments. Keep opaque handles and callbacks
-inside one process and send a whole project with its inputs per check.
-A production protocol would need bounded decoding, trusted expected source
-and executable IDs, and explicit failure on any mismatch. Marshalling each
-of the 142 foreign functions separately would expose process-local state
-and add many round trips. This spike adds no FFI axioms or wire format.
-Neither mechanism justifies changing the trusted path on these results.
+*(Historical note — superseded by the 2026-12-31 retirement verdict below once
+the shared Cargo workspace cut `image` linking from 369 s to 1.20–2.55 s.)*
+At the time of this probe, a worker looked preferable to a shared library if
+further decoupled experiments were run: keeping opaque handles and callbacks
+inside one process and sending a whole project with its inputs per check avoided
+exposing process-local state across 142 marshalled foreign functions, though a
+production protocol would have needed bounded decoding, trusted expected source
+and executable IDs, and explicit failure on any mismatch. This spike added no
+FFI axioms or wire format, and neither mechanism justified changing the trusted
+path.
 
 The direct backend remains x86-64 Linux only. AArch64 Linux and Darwin keep
 MIR export, `mir2llvm` and the existing static library. A native worker on
@@ -157,13 +160,13 @@ metric as the 2026-12-28 table above):
 | Warm 1-line edit to `antt/crates/antt-elab/src/lib.rs` (209/209 crate hits) | 8 | **315 s** | — | 242 s incremental `antt-dev`, **1.86 s** `image` link |
 | 1-line edit to `rattle/compiler/limits/src/lib.rt` (new seed, 209 crates cold, warm `dev` Cargo target) | 8 | ~120 s | — | **2.55 s** `image` link; repeat with unchanged sources hits `local exact rattle-dev` in 0 s |
 
-**Verdict for `decoupled-antt-worker`:** Eliminating the duplicate `antt-elab`
-compilation cut the `image` link from 369 s to **1.20–2.55 s** and halved the
-paired `CARGO_BUILD_JOBS=4` warm 1-line `antt-elab` edit from **825 s (6.65 GiB)**
-to **375 s (6.08 GiB)** (315 s at `jobs=8`; 873 s / 4.78 GiB at `jobs=1`).
-Because compiling `antt-elab` once in `release` mode still takes ~4–5 minutes at
-4–8 jobs, single-target incremental `bootstrap-dev.sh` does not hit `<2 min` for
-Rust AnTT edits on its own, though the remaining cost is inside `rustc` on
-`antt-elab` rather than the static `image` link. For Rattle compiler edits (no
-AnTT change), `bootstrap-dev.sh` already runs in seconds to ~2 minutes without
-needing a worker protocol.
+**Verdict for `decoupled-antt-worker` (retired 2026-12-31):** Eliminating the
+duplicate `antt-elab` compilation cut the `image` link from 369 s to **1.20–2.55 s**
+and halved the paired `CARGO_BUILD_JOBS=4` warm 1-line `antt-elab` edit from
+**825 s (6.65 GiB)** to **375 s (6.08 GiB)** (315 s at `jobs=8`; 873 s / 4.78 GiB
+at `jobs=1`). Because the remaining ~4–5 minutes on a 1-line `antt-elab` edit is
+inside `rustc` compiling `antt-elab` itself — which an out-of-process worker must
+also compile — decoupling AnTT behind a 126-FFI binary IPC protocol would save
+only a few seconds of link time and was retired rather than built. For Rattle
+compiler edits (no AnTT change), `bootstrap-dev.sh` already runs in seconds to
+~2 minutes without a worker protocol.

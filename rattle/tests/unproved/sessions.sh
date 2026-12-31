@@ -25,8 +25,6 @@ build_low() {
     "$rattle" object --unproved --crate-name low --output low.rts low.rtb "$core.rtg"
 }
 
-crates=("core=$core.rti" low=low.rti,core app=app.rt,core,low)
-
 status() {
     [[ -f $1 ]] || { echo none; return; }
     "./$1" && echo 0 || echo $?
@@ -81,6 +79,32 @@ steps() {
     for ((step = 0; step < $1; step++)); do echo 'it = black_box(it) + 1;'; done
 }
 
+# The library always contains calls without native routines. Only the caller
+# changes. A specialized copy needs the same check as an ordinary function.
+cat > std.rt <<'END'
+#[system_call = "host_only"]
+unsafe fn host_only(value: usize) -> isize;
+pub fn ordinary() -> u8 { 7 }
+#[inline(never)]
+pub fn direct() -> u8 { unsafe { host_only(1) as u8 } }
+#[inline(always)]
+pub fn generic<T>() -> u8 { unsafe { host_only(core::mem::size_of::<T>()) as u8 } }
+END
+crates=(--library-crates core,std "core=$core.rti" std=std.rt,core app=app.rt,core,std)
+start
+program 'fn main() -> u8 { std::ordinary() }' 7
+program 'fn main() -> u8 { std::direct() }' none
+grep -qF "\`std::direct\` can't be compiled" fresh.errors
+program 'fn main() -> u8 { std::ordinary() }' 7
+program 'fn main() -> u8 { std::generic::<u32>() }' none
+# The dev build specializes the generic body and inlines it into main.
+caller=std::generic
+[[ -n $level ]] || caller=app::main
+grep -qF "\`$caller\` can't be compiled" fresh.errors
+program 'fn main() -> u8 { std::ordinary() }' 7
+stop
+
+crates=("core=$core.rti" low=low.rti,core app=app.rt,core,low)
 low='#[derive(Clone, Copy)] pub struct Cell { pub it: u8 } pub fn cell() -> Cell { Cell { it: 1 } }
     #[inline(never)] pub fn plain() -> u8 { 2 } pub fn generic<T>() -> u8 { 3 }'
 build_low "$low"

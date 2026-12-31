@@ -1,6 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
+from RattleGuarantees.SysCalls use sys_openat
 from Prim.Native.Nat use ℕ
 from Rattle.std.specs.System.Io use Exchange
 pub from Rattle.std.specs.System.Io use Own
@@ -16,7 +17,7 @@ from std.Path use ◌≡◌
 abbrev pub OpensNothing : List Exchange → Type 0
 OpensNothing calls =
     (earlier : List Exchange) × (last : Exchange) × (earlier ++ [ last ] ≡ calls)
-    × (is_named "openat" last.request.name ≡ false)
+    × (is_named sys_openat last.request.name ≡ false)
 
 -- It read `SIGTERM` from a descriptor, and then closed that.
 abbrev pub WasStopped : List Exchange → Type 0

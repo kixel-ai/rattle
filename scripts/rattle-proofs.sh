@@ -7,7 +7,7 @@
 #             build 1-stage rattle-dev for compiler/logic/AnTT edits, run 5-stage bootstrap
 #             only for bootstrap/intrinsic edits, and prove affected Bazel targets.
 #   gate    - Batched quest-land merge-queue gate: reuse cached main compiler for library-only
-#             batches, build 1-stage rattle-dev for compiler/logic/AnTT batches, run 5-stage
+#             batches, build 1-stage O3 rattle-dev for compiler/logic/AnTT batches, run 5-stage
 #             bootstrap for bootstrap/intrinsic batches, and run the full proof suite.
 #   nightly - Full 5-stage stage4==stage5 O3 bootstrap, publish verified compiler to
 #             RATTLE_COMPILER_CACHE (when writable), and run the full proof suite + //compiler:runs.
@@ -25,6 +25,19 @@ esac
 
 # Resolve merge base and collect changed files (plus unstaged and untracked files).
 diff_merge_base=""
+
+# Proving the full suite takes most of a gate's time, so an O3 compiler is worth its longer build there. The gate
+# alone may link the image that nightly.yml built from the same sources.
+dev_mode=baseline
+bootstrap_flags=() dev_flags=()
+if [[ "$tier" == gate ]]; then
+  dev_mode=optimize
+  dev_flags=(--optimize)
+  if [[ -n "${RATTLE_COMPILER_CACHE:-}" ]]; then
+    bootstrap_flags=(--reuse-image-cache)
+    dev_flags+=(--reuse-image-cache)
+  fi
+fi
 resolve_merge_base() {
   local base_ref=${QUEST_BASE:-${QUEST_LAND_BASE:-}}
   if [[ -z "$base_ref" ]]; then
@@ -214,7 +227,7 @@ bazel_local_ram_mb() {
 mkdir -p rattle/build
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-export QUEST_GATE_WORK="$work"
+export QUEST_GATE_WORK="$work" QUEST_DEV_MODE="$dev_mode"
 export CARGO_BUILD_JOBS
 CARGO_BUILD_JOBS=$("$repo_root/scripts/build-jobs.sh" 6)
 
@@ -239,7 +252,7 @@ compute_expected_stamps() {
     expected_logic_sha256=$(sha256sum "$QUEST_GATE_WORK/expected-logic" | cut -d" " -f1)
     expected_image_sha256=$(hash_image)
     printf "%s\n" "$expected_image_sha256" > "$QUEST_GATE_WORK/expected-image"
-    hash_dev_image > "$QUEST_GATE_WORK/expected-dev-image"
+    hash_dev_image "$QUEST_DEV_MODE" > "$QUEST_GATE_WORK/expected-dev-image"
     printf "%s-%s-%s-%s\n" "$expected_antt" "$(cat "$QUEST_GATE_WORK/expected-compiler")" "$expected_logic_sha256" "$expected_image_sha256" > "$QUEST_GATE_WORK/full-key"
     printf "%s-%s-%s-%s\n" "$expected_antt" "$(cat "$QUEST_GATE_WORK/expected-compiler-only")" "$expected_logic_sha256" "$expected_image_sha256" > "$QUEST_GATE_WORK/compiler-only-key"
   '
@@ -391,7 +404,7 @@ if [[ "$tier" == nightly || "$touched_bootstrap" -eq 1 ]]; then
   fi
   echo "Running 5-stage bootstrap (stage4==stage5) from verified seed: $seed"
   rm -f rattle/build/rattle.image-hash
-  "$repo_root/rattle/bootstrap.sh" "$seed"
+  "$repo_root/rattle/bootstrap.sh" "${bootstrap_flags[@]}" "$seed"
   run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic" "$expected_compiler"
   if [[ -n "$cache_root" ]]; then
     antt_key=$(run_steps_helper hash_antt_dev_inputs)
@@ -429,18 +442,18 @@ elif [[ "$touched_compiler_or_logic" -eq 0 ]]; then
     compiler_mode="bootstrapped (RATTLE_COMPILER_CACHE compiler-only reuse; library-only diff)"
   elif can_reuse_local_rattle_dev; then
     rattle_bazel_flag="--//bazel:rattle=//:development"
-    compiler_mode="development (local exact rattle-dev)"
+    compiler_mode="development (local exact rattle-dev, $dev_mode)"
   else
     echo "note: no matching cached compiler in RATTLE_COMPILER_CACHE; building 1-stage rattle-dev" >&2
     dev_seed=""
     if [[ -n "$cache_root" ]] && dev_seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 0); then
-      "$repo_root/rattle/bootstrap-dev.sh" "$dev_seed"
+      "$repo_root/rattle/bootstrap-dev.sh" "${dev_flags[@]}" "$dev_seed"
     else
-      "$repo_root/rattle/bootstrap-dev.sh"
+      "$repo_root/rattle/bootstrap-dev.sh" "${dev_flags[@]}"
     fi
     run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle-dev" "$expected_antt" "$work/expected-logic" "$expected_compiler"
     rattle_bazel_flag="--//bazel:rattle=//:development"
-    compiler_mode="development (1-stage rattle-dev)"
+    compiler_mode="development (1-stage rattle-dev, $dev_mode)"
   fi
 
 else
@@ -458,20 +471,20 @@ else
     compiler_mode="bootstrapped (RATTLE_COMPILER_CACHE exact)"
   elif can_reuse_local_rattle_dev; then
     rattle_bazel_flag="--//bazel:rattle=//:development"
-    compiler_mode="development (local exact rattle-dev)"
+    compiler_mode="development (local exact rattle-dev, $dev_mode)"
   else
     # Non-migration 1-stage dev build: prefer the merge-base seed when cached, falling back to
     # latest-seed.key so consecutive non-migration compiler batches are not blocked 45m behind
     # nightly.yml's async cache refresh (migration batches enforce require_base_seed=1 above).
     dev_seed=""
     if [[ -n "$cache_root" ]] && dev_seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 0); then
-      "$repo_root/rattle/bootstrap-dev.sh" "$dev_seed"
+      "$repo_root/rattle/bootstrap-dev.sh" "${dev_flags[@]}" "$dev_seed"
     else
-      "$repo_root/rattle/bootstrap-dev.sh"
+      "$repo_root/rattle/bootstrap-dev.sh" "${dev_flags[@]}"
     fi
     run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle-dev" "$expected_antt" "$work/expected-logic" "$expected_compiler"
     rattle_bazel_flag="--//bazel:rattle=//:development"
-    compiler_mode="development (1-stage rattle-dev)"
+    compiler_mode="development (1-stage rattle-dev, $dev_mode)"
   fi
 fi
 

@@ -10,6 +10,8 @@
 //! The format is a few lines of JSON, `antt-project.json`, one file for each project (`project/file.rs`). Any key that antt does not read is ignored, and
 //! collected ([`Project::unread_note`]). A file imports modules of its own project and of those that its project mounts; any other is an error that names it.
 
+use crate::error::SyntaxErrorKind;
+use crate::span::Span;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -266,23 +268,44 @@ pub fn source_text(path: &Path) -> std::io::Result<(String, bool)> {
 
 const OMITTED: &str = "source omitted (symbolic link)";
 
+/// The kind and place of the error for which `src` does not parse, without its words.
+///
+/// A project may link hundreds of modules, and an address-space limit has no room for a stack of
+/// [`antt_terms::STACK_BYTES`] beside the caller's. Only a text that nests too deeply for a small one takes that.
+fn syntax_error(src: &str) -> std::io::Result<Option<(SyntaxErrorKind, Span)>> {
+    const SMALL: usize = 8 << 20;
+    let on = |bytes| {
+        std::thread::scope(|scope| {
+            let parse = move || {
+                let stack = antt_terms::StackBudget::at_thread_entry(bytes);
+                (crate::parse_file(src, stack).err()).map(|e| (e.kind, e.span))
+            };
+            let thread = std::thread::Builder::new()
+                .stack_size(bytes)
+                .spawn_scoped(scope, parse)?;
+            Ok(thread
+                .join()
+                .unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+        })
+    };
+    match on(SMALL)? {
+        Some((SyntaxErrorKind::ResourceLimit, _)) => on(antt_terms::STACK_BYTES),
+        said => Ok(said),
+    }
+}
+
 /// The text of an imported module. A parse error can quote both tokens and entire lines, so
 /// the text of a linked file is parsed before it reaches those diagnostics.
 pub fn module_text(path: &Path) -> std::io::Result<String> {
     let (text, linked) = source_text(path)?;
-    if !linked {
-        return Ok(text);
+    if linked && let Some((kind, at)) = syntax_error(&text)? {
+        let (line, column) = crate::span::LineMap::new(&text).line_col(&text, at.start);
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!("{line}:{column}: {}: {OMITTED}", kind.name()),
+        ));
     }
-    antt_terms::try_with_large_stack(move |stack| {
-        crate::parse_file(&text, stack).map_err(|e| {
-            let (line, column) = crate::span::LineMap::new(&text).line_col(&text, e.span.start);
-            std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                format!("{line}:{column}: {}: {OMITTED}", e.kind.name()),
-            )
-        })?;
-        Ok(text)
-    })?
+    Ok(text)
 }
 
 /// Withholds what a check of the file at `path` says of its syntax if the file is linked. The
@@ -297,10 +320,7 @@ pub fn omit_linked_source(
         return Ok(());
     };
     // (where the links can no longer be told, take it for linked)
-    let src = src.to_string();
-    let parses =
-        || antt_terms::try_with_large_stack(move |stack| crate::parse_file(&src, stack).is_ok());
-    if is_linked(path).unwrap_or(true) && !parses()? {
+    if is_linked(path).unwrap_or(true) && syntax_error(src)?.is_some() {
         e.message = OMITTED.into();
         e.related.clear();
         e.sides = None;

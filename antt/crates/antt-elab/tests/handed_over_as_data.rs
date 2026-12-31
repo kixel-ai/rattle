@@ -589,11 +589,18 @@ fn one_segment_of_a_modules_name_is_asked_about_by_itself() {
             "{segment}"
         );
     }
-    // it is refused as a whole name with that segment is, in the same words, which quote what was asked about
+    // it is refused as a whole name with that segment is, in the same words, which quote what was asked about,
+    // with a quote, a backslash and what a reader cannot see written out
     for segment in unfit {
         let alone = check_module_segment(segment).expect_err(segment);
         let in_a_name = check_module_name(&format!("m.{segment}")).expect_err(segment);
-        assert!(alone.starts_with(&format!("`{segment}`")), "{alone}");
+        let quoted = match segment {
+            "a\\b" => r"a\\b",
+            "a\tb" => r"a\u{9}b",
+            "a\"b" => r#"a\"b"#,
+            plain => plain,
+        };
+        assert!(alone.starts_with(&format!("`{quoted}`")), "{alone}");
         assert_eq!(format!("`m.{}", &alone[1..]), in_a_name);
     }
     // a dot separates two segments, so what holds one is not ONE segment, though it can stand in a name

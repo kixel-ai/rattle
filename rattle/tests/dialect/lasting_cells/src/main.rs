@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A thread local with nothing to drop is still there for another's destructor.
+//! A thread local with nothing to drop is still there for another's destructor that declares the use.
 
 use std::cell::UnsafeCell;
 use std::mem::needs_drop;
@@ -17,6 +17,7 @@ impl Drop for Reporter {
 
 thread_local! {
     static COUNT: UnsafeCell<u32> = const { UnsafeCell::new(7) };
+    #[uses(COUNT)]
     static REPORTER: Reporter = const { Reporter };
 }
 

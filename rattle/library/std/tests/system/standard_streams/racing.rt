@@ -1,0 +1,25 @@
+//! Ends while another thread prints. Standard error gets how many of its prints had returned before that.
+
+use std::env;
+use std::process;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
+
+static PRINTED: AtomicUsize = AtomicUsize::new(0);
+
+#[unconfined]
+fn main() {
+    thread::spawn(|| {
+        loop {
+            print!("x");
+            PRINTED.fetch_add(1, Ordering::Release);
+        }
+    });
+    while PRINTED.load(Ordering::Acquire) < 1500 {
+        thread::yield_now();
+    }
+    eprintln!("{}", PRINTED.load(Ordering::Acquire));
+    if env::args().count() > 1 {
+        process::exit(0);
+    }
+}

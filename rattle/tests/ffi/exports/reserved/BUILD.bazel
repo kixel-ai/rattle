@@ -1,0 +1,17 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+load("//bazel:rules.bzl", "rattle_library")
+load("//tests:defs.bzl", "exports_test")
+
+rattle_library(
+    name = "reserved",
+    proved = False,
+    deps = ["//library/std"],
+)
+
+exports_test(
+    name = "reserved_test",
+    crate = ":reserved",
+    expected = "expected.stderr",
+)

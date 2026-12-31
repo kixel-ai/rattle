@@ -554,6 +554,8 @@ The short form is `primer.md` §6.3.
   Any other field that is a declared record with a type or a family in it, such as a model with its laws, is not entered: list the fact or the function in it, `omega g.model.small`.
   Not a field that is private to another module, and not what stands behind a definition that does not unfold where the call stands: the refusal names it, if the type is a call of it.
   A record in the list, `omega c.before`, is read by its fields at once.
+- **Comparisons.** `omega arith` reads equations about native `Nat.compare` and the Boolean tests `leb`, `ltb` and `eqb`.
+  For example, it proves `true ≡ leb m n → m ≤ n` and the converse.
 - **Rules.** A listed lemma whose last argument is no statement that `omega` reads, and whose result is one, is applied to each hypothesis and field that fits it.
   So with `ltb→lt : (m n : ℕ) → T (ltb m n) → m < n` in the list, `h : T (ltb a b)` counts as `a < b`.
   One whose result is not read, and whose last argument is, turns a goal: with `lt→ltb`, the goal `T (ltb a b)` is proved from `a < b`.
@@ -597,6 +599,7 @@ The short form is `primer.md` §6.3.
   One sum of more than 16 cases is never read, and the refusal does not say why.
   Both sides must say something that it reads: a statement, a record of such, or a `⊎` again.
   And `a / b` and `a % b` bring `b * (a / b) + a % b ≡ a` and `a / b ≤ a`, and `a % b < b` unless `b` is 0.
+  At zero it knows `a / 0 ≡ 0` and `a % 0 ≡ a`, including inside products.
   A goal that is a `⊎` is proved by the first side that holds: `j < k + 1 → (j < k) ⊎ (j ≡ k)`.
   It decides the sides that are statements, or records of such, in turn; each field of such a record can double the work. Of two sides that are functions choose one: `inl omega`.
   It takes apart no truncation, `∥ A ∥₁` or `A ∨₁ B`, and proves one only by a listed rule.
@@ -637,12 +640,14 @@ It does not use a path constructor that is listed bare, nor a bare lemma with an
 For a path constructor with no arguments call `cc`, `simp` or `grind_qf`.
 Like `cc`, it does not conclude `i ≡ j` from `fs i ≡ fs j`, for a constructor whose later field's type names an earlier field: take `ap` of a function by cases.
 A test that computes to `compare` says its order with no lemma listed.
+For positive `c`, `grind` can use `j ≤ k` to prove `c ^ j ≤ c ^ k`.
+When a listed lemma mentions `f (suc k)` or `f (k + 2)`, it can match a call at a number that linear arithmetic shows has that form.
 It takes the fields of a call's result as facts: `(f n).0 ≤ n + 1` follows from `f : (n : ℕ) → (m : ℕ) × (m ≤ n)`. Of a recursive call it does so if you list it, `grind (f n)`.
 List the call too once it has computed, by an equation or a split.
 It proves a goal that is a sum, `(a ≤ b) ⊎ (b ≤ a)`, and finds a value that an equation after it tells, `(m : ℕ) × (m ≡ n + 1)`.
 Failing that, it tries a term at which what follows is at hand (`k` from `h : P k`), and the constants of a type with at most six constructors (`false`, `0`).
-Before the constants come the values in dependent pairs at hand. What the later fields alone name is not at hand: for `(z : ℕ) × (f z ≡ f b)` write `b`.
-An argument of the goal's name is: with `Im f y = (x : ℕ) × (f x ≡ y)` an `abbrev`, `grind` finds `a` for `Im f (f a)`.
+Before the constants come the values in dependent pairs at hand.
+With `Im f y = (x : ℕ) × (f x ≡ y)` an `abbrev`, `grind` finds `a` for `Im f (f a)`.
 Last of all it tries `1`, and a number at the bounds that later fields set (no numeral over 16; not a bound inside a sum or an implication).
 In a signature, an `abbrev`, an `unfoldable` definition, a `let`'s value or a `where` function that try may wait (below).
 It also tries the number that solves an equation, `b - a` for `a + k ≡ b` (not if that number is a numeral over 16), and `suc i` where what follows then fits at `i`.
@@ -651,9 +656,13 @@ Where others read the term, or the goal is closed or ends in data, it takes no l
 That does not hold yet in each case (a known fault): where a value matters, write it.
 There it also reads further before it gives up, and a computation that runs on ends the search.
 Elsewhere it goes on, and a note shows the term if it then took a later value.
+A text or a character has no constant to try: the literals of its type that the later fields name are tried, so `(s : String) × ((s == "stash") ≡ true)` gets `"stash"`.
 Any other value is yours to write: `(v, grind)`, with a call for each later part of a flat tuple.
+If there is no value of a declared record at hand, `grind` tries to build one field by field.
+It reads `(r : R) × P r` as `(x : A) × (y : B) × P (record { a = x; b = y })`. The fields must be independent.
 It does not take `(a ≤ b) ⊎ Err` apart, with `Err` data. As a goal, write the side, `inl grind`. As a hypothesis, split it by `elim`, unless a term names it.
 Inside a goal that has other fields a last try may make up any field that nothing tells, an error or a result, even where the other side holds or such a value is at hand. As a rule a note says so.
+A function has no constant either: the constant functions at the constants of what it gives are tried (`λ _. true`). Another function is yours to write.
 It does so as an early entry of a `first_of` too. Write the fields, `(a, refl, inl grind)`, or put first the call that you mean.
 `grind_qf` takes such a sum apart, but may make up an error, with no note; and both take a constructor with no field (`none`) at once, with no note, even if you list a value.
 Where a later field tells it, as `f n ≡ some x` does, split on `f n` and keep the equation. Or try `grind_qf`.
@@ -678,6 +687,8 @@ It does not in a probe, a signature or a `mutual` block, nor where `first_of` te
 "The goal does not follow" comes with values at which the hypotheses hold and the goal fails, which the call has checked.
 It speaks of the goal as posed: of a recursive call's result only the type is known, so a true statement can get it.
 Then give what the call returns as a hypothesis.
+Set `ANTT_CONCISE_GOALS=1` to shorten the failing values and goal excerpts in a `grind` refusal.
+Leave it unset, empty or `0` for the usual output. In that mode, `antt report` keeps the values beyond the first twelve shown in the message.
 "Found no proof" names the terms that it did not look into (list a lemma about them), or the part that is left, or values that it could not check.
 It also names the lemmas in the list, and the hypotheses about all values of a variable, that it had not used when it stopped: try such a lemma with its arguments.
 "The proof that it wrote is not well typed" says nothing against the goal: take a step first, `rw e grind` or a clause for each case, or bind an equation that is not needed as `_`.

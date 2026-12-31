@@ -14,8 +14,9 @@ from RattleDescriptions.Mode {𝓁} use
     Allowance, Effects, any_effects, at_any_time, keeping_to, no_effects, panics_only_if, throughout
 from RattleGenerated.Logic.Claims {𝓁} use AllOf, AnyOf, any_among
 from RattleGenerated.Logic.Constants {𝓁} use holding_value, with_wide_words
-from RattleGenerated.Logic.Specs {𝓁} use BoundRule, Rule, as_rule, change_by
-pub from RattleGenerated.Logic.Specs {𝓁} use limit_in
+from RattleGenerated.Logic.Specs {𝓁} use
+    BoundRule, LimitText, Rule, as_rule, change_by, guessed_limit, limit_text
+pub from RattleGenerated.Logic.Specs {𝓁} use limit_in, uniform_limit
 from RattleGenerated.Source.Functions {𝓁} use
     Curried, AtAll, Condition, ConditionOn, Limit, LimitOn, Signature, Triple, at_some_arguments,
     both_allow, each_limit, callable_of, constantly, panicking_if, whatever_is_passed, over_sources
@@ -455,6 +456,25 @@ mod _ (it : Method) where
 
   abbrev pub may_do_anything : it.triple.Ghosts → LimitOn it.signature
   may_do_anything _ _ = whatever_is_passed (values_of it.signature.parameters) any_effects
+
+  -- A limit beside the ordinary clauses binds every impl, without promising termination.
+  abbrev pub demanding_limit :
+      (text : it.triple.Ghosts → LimitText (LimitOn it.signature))
+      → ((g : it.triple.Ghosts) → text g ≡
+          limit_text (LimitOn it.signature)
+            (guessed_limit (LimitOn it.signature) (text g)))
+      → Method
+  demanding_limit text same =
+      let parameters = values_of it.signature.parameters in
+      record it {
+        demanded = some (record {
+          total_if = may_not_end;
+          allows = λ g call. both_allow parameters
+            (limit_in (LimitOn it.signature) (text g) (same g) call) (may_do_anything g call);
+        });
+        total_if = λ _. constantly parameters Unit;
+        allows = λ _. whatever_is_passed parameters no_effects;
+      }
 
   abbrev pub inherited-total_if :
       (own : EndingOf) (is_unconfined : Bool) → IsQuiet it own may_not_end is_unconfined → EndingOf

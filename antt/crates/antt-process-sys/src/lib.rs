@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The process-level system calls that std does not offer safely: an exit status in place of an abort where memory runs out
-//! ([`exit_where_memory_ran_out`]), no huge pages ([`no_huge_pages`]), an exit that runs nothing more ([`exit_now`]), and two
-//! questions about processes. Each unsafe block carries its safety argument; nothing here touches antt's own data.
+//! ([`exit_where_memory_ran_out`]), no huge pages ([`no_huge_pages`]), an exit that runs nothing more ([`exit_now`]), two
+//! questions about processes, and what macOS says about memory ([`memory`]), where Linux has `/proc`. Each unsafe block carries its safety argument; nothing here touches antt's own data.
 #![allow(unsafe_code)]
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
@@ -101,4 +101,122 @@ pub fn pid_alive(pid: u32) -> bool {
     // SAFETY: kill with signal 0 performs only the existence and permission check.
     let r = unsafe { libc::kill(pid, 0) };
     r == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+}
+
+/// What Linux's `/proc` says about memory, asked of macOS. None of these allocates or takes a lock.
+#[cfg(target_os = "macos")]
+pub mod memory {
+    use std::mem::{MaybeUninit, size_of};
+
+    /// The bytes that this process holds: its footprint, which is what the system itself goes by.
+    /// It counts pages that were compressed or swapped out, which a resident size leaves out.
+    pub fn footprint() -> Option<u64> {
+        let mut usage = MaybeUninit::<libc::rusage_info_v4>::zeroed();
+        // SAFETY: the buffer is a whole `rusage_info_v4`, the type that this flavor fills in. Each of
+        // its fields is a plain number, so zeros are a value of it too.
+        let usage = unsafe {
+            let status = libc::proc_pid_rusage(
+                libc::getpid(),
+                libc::RUSAGE_INFO_V4,
+                usage.as_mut_ptr().cast(),
+            );
+            (status == 0).then(|| usage.assume_init())
+        }?;
+        Some(usage.ri_phys_footprint)
+    }
+
+    /// How many bytes of memory the machine has.
+    pub fn of_the_machine() -> Option<u64> {
+        let (mut bytes, mut size) = (0u64, size_of::<u64>());
+        // SAFETY: `hw.memsize` is a 64-bit number, and `size` says that there is room for one.
+        let status = unsafe {
+            libc::sysctlbyname(
+                c"hw.memsize".as_ptr(),
+                (&raw mut bytes).cast(),
+                &raw mut size,
+                std::ptr::null_mut(),
+                0,
+            )
+        };
+        (status == 0 && size == size_of::<u64>()).then_some(bytes)
+    }
+
+    /// How many bytes the machine could give out without swapping: pages that are free, and those
+    /// of files that it can read again.
+    #[allow(deprecated)] // (libc names another crate for `mach_host_self`, which is this same call)
+    pub fn available() -> Option<u64> {
+        let mut pages = MaybeUninit::<libc::vm_statistics64>::zeroed();
+        let mut count = libc::HOST_VM_INFO64_COUNT;
+        // SAFETY: `count` is the buffer's size in the call's units, and the call writes no more than
+        // that. Each field is a plain number, so zeros are a value of it too.
+        let pages = unsafe {
+            // mach_host_self grants a send right on each call. Reuse the process's
+            // first right for all subsequent readings.
+            static HOST: std::sync::OnceLock<libc::mach_port_t> = std::sync::OnceLock::new();
+            let host = *HOST.get_or_init(|| libc::mach_host_self());
+            let status = libc::host_statistics64(
+                host,
+                libc::HOST_VM_INFO64,
+                pages.as_mut_ptr().cast(),
+                &raw mut count,
+            );
+            (status == libc::KERN_SUCCESS).then(|| pages.assume_init())
+        }?;
+        // SAFETY: the call takes and returns plain numbers.
+        let size = u64::try_from(unsafe { libc::sysconf(libc::_SC_PAGESIZE) }).ok()?;
+        // (`free_count` has the speculative pages too)
+        Some((u64::from(pages.free_count) + u64::from(pages.external_page_count)) * size)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn what_is_touched_is_seen() {
+            let before = footprint().expect("macOS says");
+            let held = std::hint::black_box(vec![1u8; 64 << 20]);
+            let after = footprint().expect("macOS says");
+            assert!(after >= before + (48 << 20), "{before} {after}");
+            drop(held);
+            let machine = of_the_machine().expect("macOS says");
+            assert!(after < machine);
+            assert!(available().is_some_and(|it| 0 < it && it < machine));
+        }
+    }
+}
+
+/// The executable and, if different, the image containing `anchor`.
+/// Copy just their Mach-O headers and load commands for the build-id reader.
+#[cfg(target_os = "macos")]
+#[allow(deprecated)] // libc points to mach2, which exposes the same dyld API.
+pub fn mach_headers(anchor: &'static u8) -> Option<Vec<Vec<u8>>> {
+    use std::mem::{MaybeUninit, size_of};
+    let mut info = MaybeUninit::<libc::Dl_info>::uninit();
+    // SAFETY: dladdr fills info on success. Both images remain mapped while we
+    // copy them: the executable lives for the process and anchor is static.
+    let (exe, image) = unsafe {
+        if libc::dladdr(std::ptr::from_ref(anchor).cast(), info.as_mut_ptr()) == 0 {
+            return None;
+        }
+        (
+            libc::_dyld_get_image_header(0),
+            info.assume_init().dli_fbase.cast_const().cast(),
+        )
+    };
+    let mut headers = Vec::new();
+    for base in std::iter::once(exe).chain((image != exe).then_some(image)) {
+        // SAFETY: dyld returns the base of a loaded Mach-O image. On these
+        // 64-bit targets its header is followed by sizeofcmds mapped bytes
+        // of load commands. No pointer into an image escapes this function.
+        unsafe {
+            let header = base.cast::<libc::mach_header_64>().as_ref()?;
+            if header.magic != 0xfeed_facf {
+                return None;
+            }
+            let len = size_of::<libc::mach_header_64>() + header.sizeofcmds as usize;
+            headers.push(std::slice::from_raw_parts(base.cast::<u8>(), len).to_vec());
+        }
+    }
+    Some(headers)
 }

@@ -349,6 +349,20 @@ first_zero-read e h _ _ = do
 - A variable `x` has `old.x.model` and `old.x.value`. One that the block doesn't write goes back as it came. So copy a `&[T]` with `ref_slice_twice`, and in place of `naming_size`, rewrite by `size_by_model` and back.
 - There is no `no_limit`, and so no `asking_only`. For a callee that does nothing, use `doing_nothing`.
 
+## Hybrid starred-clause proofs
+
+A safe function that has `requires*`/`ensures*`, or calls one that does (such as `thread::spawn` / `JoinHandle::join` when recovering a thread's postcondition), does **not** need a full `f-by_hand` proof. Instead:
+
+- In `proofs/Invariants.antt`, supply `f-CALL*-rest : RestAfterCall (f-contract {𝓁})` (or `AsyncRestAfterCall` across `.await`) and plain bridge clauses `CALL*-ensures` / `returns*-requires` in `f-given`.
+- In `proofs/Lib.antt`, prove only the small framing steps `f-CALL*` (`kept`, `gives`, `takes`) and `f-returns*`; the compiler still generates the rest of the ownership and control-flow proof automatically ([`starred` example](../compiler/proving/proof-terms/tests/examples/resources/starred)).
+
+When a single unsupported statement (such as `&raw mut place`) appears without a label, the compiler also auto-widens it to minimal straight-line code under a generated block name (such as `unlabeled-address_of-place`) that you can prove in the same way as a labeled block.
+
+## Writing `spec rows` and raw MIR operations
+
+- **`spec rows`:** An `unsafe fn` whose preconditions do not own its signature's arguments (such as `as_ptr`, atomics, or `spawn`) can write `spec rows { λ ... row. ... }` instead of ordinary clauses, exporting a family of separation-logic triples that callers invoke via `the_row` / `bounded_row` ([`tests/prover/claims/rows`](../tests/prover/claims/rows/src/main.rt), [`logic/descriptions/src/Rows.antt`](../logic/descriptions/src/Rows.antt)).
+- **Raw MIR primitives (`core::operations`):** [`core/src/operations.rt`](../library/core/src/operations.rt) publicly exposes raw MIR intrinsics (`size_of`, `align_of`, `select`, `transmute`, `addr`, `with_addr`, `load`/`store`, `load_unaligned`/`store_unaligned`, `copy_bytes`/`copy_nonoverlapping`, `drop_in_place`, `forget`, `map_pages`, `unmap_pages`, `remap_pages`, `heap_overflow`, `inputs`, and `atomic_load`/`atomic_store`/`swap`/`fetch_add`/`compare_exchange`), each documenting the exact script rule it requires.
+
 ## A type that owns raw memory
 
 An `impl Owns` says what a type's values own, where its fields' types don't. Each function that reaches a field is then proved by hand.
@@ -410,15 +424,15 @@ leaving [ "place", "value", "block" ] refl (
       ⨾ with_clause λ _. refl))
 ```
 
-Such a type may owe more proofs. If it is `Send` or `Sync`, that is [`Held-threads-by_hand`](../library/core/README.md#reading-a-contract), unless the compiler finds it. A `drop` gets its value from `unpinned`, and a derived one is proved by hand too, if a field needs dropping. These members are optional:
+Such a type may owe more proofs. If it is `Send` or `Sync`, that is [`Held-threads-by_hand`](../library/core/README.md#reading-a-contract), unless the compiler finds it. A `drop` gets its value from `RattleContracts.Witness.unpinned` (or `unpinned_elastic`, or `RattleTypes.Pin.never_pinned` when `definition.pinned ≡ none`), and a derived one is proved by hand too if a field needs dropping. Functions in crates with a `specs/Allows.antt` enter via `implementing_listed` and call callees with `asking_listed` / `asking_fallibly`. These members are optional:
 
 | Member | What it says |
 |---|---|
 | `ghost agrees = { true };` | `decode` applies `T-decode` only to parts of its model, so a type may recur through this one. The goal is `NAME-agrees`. |
 | `ghost is_elastic = { true };` | A loan inside it can escape on just one branch. |
-| `ghost facts = { λ it. .. };` | [What holds of every value](../compiler/proving/statements/README.md#a-types-facts) |
+| `ghost facts = { λ it. .. };` | [What holds of every value](../compiler/proving/statements/README.md#a-types-facts) — supported on **both `impl Owns` and `impl Model`**, proved once as `X-facts-by_hand` (using `RattleTyping.Rules.StatedFacts.{by_decoding, by_first_field}` for models), injecting `x-facts` automatically into every downstream goal. |
 | `ghost keeps_invariants = { true };` | `definition` names [a type whose name keeps its invariant](../compiler/proving/statements/README.md#invariants). |
-| `ghost reads_ends = { true };` | `decode` [reads `π` itself](../compiler/proving/statements/README.md#hidden-parts). |
+| `ghost reads_ends = { true };` | `decode` [reads `π` itself](../compiler/proving/statements/README.md#hidden-parts) (also supported on `impl Model`). |
 | `ghost allows: { .. };` | With a type and no value, it is a ghost parameter of the type, as [`File`'s](../library/std/src/fs/file.rt) is. |
 
 ### An atomic
@@ -456,6 +470,8 @@ found ← obtain "found" itself
 ```
 
 `each` holds of every value that was written. `latest` is for what only the last one owns, and its steps are `keeping_only_latest`, `keeping_either`, `updating` and `exchanging`.
+
+For lock-free protocols that depend on write ordering or thread views (such as SPSC ring buffers or release-acquire ownership handoff), use `history_row` with the `accessing` step in `Rattle.core.specs.Lemmas.Threads.AtomicCalls`, as in [`library/core/tests/threads/ring`](../library/core/tests/threads/ring/proofs/Functions.antt).
 
 ## Where the lemmas are
 

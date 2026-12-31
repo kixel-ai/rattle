@@ -22,6 +22,6 @@ for count in $(seq 64 127); do
   } > "$work/app.rt"
   "$RATTLE" bodies --crate-name app --output "$work/app.rtb" \
     --interface "$work/core.rti" --codegen-interface "$work/core.rtc" "$work/app.rt"
-  "$RATTLE" object --crate-name app --output "$work/app.rts" -O3 --whole-program "$work"/{app,core}.rtb
+  "$RATTLE" object --unproved --crate-name app --output "$work/app.rts" -O3 --whole-program "$work"/{app,core}.rtb
   "$RATTLE" link --unproved --crate-name app --output "$work/app" "$work/app.rts"
 done

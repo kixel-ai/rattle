@@ -111,7 +111,7 @@ impl<'a> Sources<'a> {
         for error in errors.iter().take(limits::MAX_PRINTED_ERRORS) {
             report.push_str(&match error {
                 Error::Antt(
-                    antt::Error::Rejected { location, message }
+                    antt::Error::Rejected { location, message, .. }
                     | antt::Error::Undefined { location, message },
                 ) => self.diagnostic(*location, message),
                 Error::Antt(antt::Error::Other { message }) => format!("error: {message}\n\n"),
@@ -270,7 +270,7 @@ impl<'a> Sources<'a> {
                     reason.as_str()
                 ),
                 Error::NoImports => String::from(
-                    "error: the program calls no foreign function, so it takes no `--image`\n\n",
+                    "error: the program calls no foreign function, so it takes no `--image` or foreign `--axiom`\n\n",
                 ),
                 Error::NotDefined(name) => format!(
                     "error: the program uses `{}`, which is declared in an `extern \"Rattle\"` block and which no crate defines{}\n\n",
@@ -300,6 +300,13 @@ impl<'a> Sources<'a> {
                     *location,
                     &format!(
                         "`{}` has goals that proofs/ doesn't answer\n{goals}",
+                        name.as_str()
+                    ),
+                ),
+                Error::AnswerFailed(location, name, goals) => self.diagnostic(
+                    *location,
+                    &format!(
+                        "`{}` has goals whose answers in proofs/ failed to check\n{goals}",
                         name.as_str()
                     ),
                 ),

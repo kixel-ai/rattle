@@ -1,6 +1,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:rules.bzl", "rattle_binary")
 load("//tests:defs.bzl", "verdict_test")
 
@@ -34,4 +35,13 @@ verdict_test(
     name = "rattle_format_verdict_test",
     tags = ["manual"],
     program = ":rattle_format.proved",
+)
+
+sh_test(
+    name = "cli_test",
+    size = "small",
+    srcs = ["cli_test.sh"],
+    args = ["$(rootpath :rattle_format)"],
+    data = [":rattle_format"],
+    tags = ["runs_program"],
 )

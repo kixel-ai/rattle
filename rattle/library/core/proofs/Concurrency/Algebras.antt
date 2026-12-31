@@ -1,0 +1,331 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What `auto` leaves of the algebras' generated proofs. Each is a law from `specs/Lemmas/Threads/Algebra`.
+from RattleGenerated.Prelude use ThisTarget
+mod Algebras {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.core.crate.needs {𝓁} as needs
+use Rattle.core.specs.Lemmas.Threads.Algebra.Frac as frac_laws
+use Rattle.core.specs.Lemmas.Threads.Algebra.GhostMap as ghost_map_laws
+use Rattle.core.specs.Lemmas.Threads.Algebra.Slots as slots_laws
+from Rattle.core.specs.Threads.Algebra.Carrier use lifted
+use Rattle.core.specs.Threads.Algebra.Frac as frac
+use Rattle.core.specs.Threads.Algebra.GhostMap as ghost_map
+from Rattle.core.specs.Threads.Algebra.Parts use
+    Composition, IsValid, MayBecome, MaySplit, Owned, composed, is_valid
+from Rattle.core.specs.Threads.Algebra.Slots use carrier
+from RattleOwnership.Model use Model
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+same_owned : {a b : Owned} → a.name ≡ b.name → a.part ≡ b.part → a ≡ b
+same_owned name part i = record { name = name i; part = part i }
+
+-- After a `take` and a `join`.
+joined_valid : (compose : Composition) {old taken whole : Owned} (other : Owned)
+    → taken ≡ old
+    → whole ≡ record { name = taken.name; part = composed compose taken.part other.part }
+    → IsValid whole.part
+    → IsValid (composed compose old.part other.part)
+joined_valid compose other is_old is_whole valid =
+    sym (λ i. is_valid (composed compose (is_old i).part other.part))
+    ∙ sym (λ i. is_valid (is_whole i).part)
+    ∙ valid
+
+pub algebra-agree-impl-Element-Agree-duplicate-split-left-requires-clause-laws :
+    needs.algebra-agree-impl-Element-Agree-duplicate-split-left-requires-clause-laws-goal
+algebra-agree-impl-Element-Agree-duplicate-split-left-requires-clause-laws _ =
+    slots_laws.it_is_algebra
+
+pub algebra-agree-impl-Element-Agree-duplicate-split-left-requires-clause-fits :
+    needs.algebra-agree-impl-Element-Agree-duplicate-split-left-requires-clause-fits-goal
+algebra-agree-impl-Element-Agree-duplicate-split-left-requires-clause-fits known =
+    subst (λ (o : Owned). MaySplit (lifted carrier) o.part ((o.part, o.part)))
+      (sym known.take.ensures.value)
+      (slots_laws.may_duplicate known.args.self.old.part _ λ i. (known.requires i).part)
+
+pub algebra-one_shot-impl-Element-OneShot-duplicate-split-left-requires-clause-laws :
+    needs.algebra-one_shot-impl-Element-OneShot-duplicate-split-left-requires-clause-laws-goal
+algebra-one_shot-impl-Element-OneShot-duplicate-split-left-requires-clause-laws _ =
+    slots_laws.it_is_algebra
+
+pub algebra-one_shot-impl-Element-OneShot-duplicate-split-left-requires-clause-fits :
+    needs.algebra-one_shot-impl-Element-OneShot-duplicate-split-left-requires-clause-fits-goal
+algebra-one_shot-impl-Element-OneShot-duplicate-split-left-requires-clause-fits known =
+    subst (λ (o : Owned). MaySplit (lifted carrier) o.part ((o.part, o.part)))
+      (sym known.take.ensures.value)
+      (slots_laws.may_duplicate known.args.self.old.part _ λ i. (known.requires i).part)
+
+pub algebra-agree-impl-Element-Agree-agree-exchange-requires-clause-laws :
+    needs.algebra-agree-impl-Element-Agree-agree-exchange-requires-clause-laws-goal
+algebra-agree-impl-Element-Agree-agree-exchange-requires-clause-laws _ = slots_laws.it_is_algebra
+
+pub algebra-agree-impl-Element-Agree-agree-exchange-requires-clause-fits :
+    needs.algebra-agree-impl-Element-Agree-agree-exchange-requires-clause-fits-goal
+algebra-agree-impl-Element-Agree-agree-exchange-requires-clause-fits known =
+    slots_laws.may_look known.args.self.old.part known.args.other.old.part _ _
+      (λ i. (known.requires.0 i).part) λ i. (known.requires.1 i).part
+
+pub algebra-agree-impl-Element-Agree-agree-returns-clause-agree :
+    needs.algebra-agree-impl-Element-Agree-agree-returns-clause-agree-goal
+algebra-agree-impl-Element-Agree-agree-returns-clause-agree known =
+    same_owned known.requires.2
+      (slots_laws.all_agree known.args.self.old.part known.args.other.old.part _ _
+        (λ i. (known.requires.0 i).part) (λ i. (known.requires.1 i).part)
+        known.exchange.ensures.valid).0
+
+pub algebra-agree-impl-Element-Agree-agree-returns-clause-same :
+    needs.algebra-agree-impl-Element-Agree-agree-returns-clause-same-goal
+algebra-agree-impl-Element-Agree-agree-returns-clause-same known =
+    let (alike, one) =
+      slots_laws.all_agree known.args.self.old.part known.args.other.old.part _ _
+        (λ i. (known.requires.0 i).part) (λ i. (known.requires.1 i).part)
+        known.exchange.ensures.valid in
+    let ensured = known.exchange.ensures in
+    (same_owned ensured.names.0 (ensured.parts.0 ∙ one),
+      same_owned ensured.names.1 (ensured.parts.1 ∙ one ∙ alike))
+
+pub algebra-one_shot-impl-Element-OneShot-agree-exchange-requires-clause-laws :
+    needs.algebra-one_shot-impl-Element-OneShot-agree-exchange-requires-clause-laws-goal
+algebra-one_shot-impl-Element-OneShot-agree-exchange-requires-clause-laws _ =
+    slots_laws.it_is_algebra
+
+pub algebra-one_shot-impl-Element-OneShot-agree-exchange-requires-clause-fits :
+    needs.algebra-one_shot-impl-Element-OneShot-agree-exchange-requires-clause-fits-goal
+algebra-one_shot-impl-Element-OneShot-agree-exchange-requires-clause-fits known =
+    slots_laws.may_look known.args.self.old.part known.args.other.old.part _ _
+      (λ i. (known.requires.0 i).part) λ i. (known.requires.1 i).part
+
+pub algebra-one_shot-impl-Element-OneShot-agree-returns-clause-agree :
+    needs.algebra-one_shot-impl-Element-OneShot-agree-returns-clause-agree-goal
+algebra-one_shot-impl-Element-OneShot-agree-returns-clause-agree known =
+    same_owned known.requires.2
+      (slots_laws.all_agree known.args.self.old.part known.args.other.old.part _ _
+        (λ i. (known.requires.0 i).part) (λ i. (known.requires.1 i).part)
+        known.exchange.ensures.valid).0
+
+pub algebra-one_shot-impl-Element-OneShot-agree-returns-clause-same :
+    needs.algebra-one_shot-impl-Element-OneShot-agree-returns-clause-same-goal
+algebra-one_shot-impl-Element-OneShot-agree-returns-clause-same known =
+    let (alike, one) =
+      slots_laws.all_agree known.args.self.old.part known.args.other.old.part _ _
+        (λ i. (known.requires.0 i).part) (λ i. (known.requires.1 i).part)
+        known.exchange.ensures.valid in
+    let ensured = known.exchange.ensures in
+    (same_owned ensured.names.0 (ensured.parts.0 ∙ one),
+      same_owned ensured.names.1 (ensured.parts.1 ∙ one ∙ alike))
+
+pub algebra-excl-impl-Element-Excl-exclude-exchange-requires-clause-laws :
+    needs.algebra-excl-impl-Element-Excl-exclude-exchange-requires-clause-laws-goal
+algebra-excl-impl-Element-Excl-exclude-exchange-requires-clause-laws _ = slots_laws.it_is_algebra
+
+pub algebra-frac-impl-Element-Frac-split_off-split-left-requires-clause-laws :
+    needs.algebra-frac-impl-Element-Frac-split_off-split-left-requires-clause-laws-goal
+algebra-frac-impl-Element-Frac-split_off-split-left-requires-clause-laws ghosts _ =
+    frac_laws.it_is_algebra
+
+pub algebra-frac-impl-Element-Frac-split_off-split-left-requires-clause-fits :
+    needs.algebra-frac-impl-Element-Frac-split_off-split-left-requires-clause-fits-goal
+algebra-frac-impl-Element-Frac-split_off-split-left-requires-clause-fits ghosts known =
+    subst (λ (o : Owned). MaySplit frac.compose o.part (frac.taking ghosts.amount o.part))
+      (sym known.take.ensures.value)
+      (frac_laws.may_take known.args.self.old ghosts.amount known.requires.share
+        known.requires.smaller)
+
+pub algebra-frac-impl-Element-Frac-update-updated-self-requires :
+    needs.algebra-frac-impl-Element-Frac-update-updated-self-requires-goal
+algebra-frac-impl-Element-Frac-update-updated-self-requires ghosts known =
+    subst
+      (λ (o : Owned).
+        MayBecome frac.compose o.part (frac.portion_model (frac.part frac.𝟙 ghosts.value)))
+      (sym known.take.ensures.value)
+      (frac_laws.may_set known.args.self.old ghosts.value known.requires)
+
+pub algebra-frac-impl-Element-Frac-merge-returns-clause-agree :
+    needs.algebra-frac-impl-Element-Frac-merge-returns-clause-agree-goal
+algebra-frac-impl-Element-Frac-merge-returns-clause-agree known =
+    frac_laws.one_value known.args.self.old known.args.other known.requires.0 known.requires.1 (
+      joined_valid frac.compose known.args.other known.take.ensures.value
+        known.join-self.ensures.whole known.join-self.ensures.valid)
+
+pub algebra-frac-impl-Element-Frac-merge-returns-clause-fits :
+    needs.algebra-frac-impl-Element-Frac-merge-returns-clause-fits-goal
+algebra-frac-impl-Element-Frac-merge-returns-clause-fits known =
+    let valid =
+      joined_valid frac.compose known.args.other known.take.ensures.value
+        known.join-self.ensures.whole known.join-self.ensures.valid in
+    let is = known.end-self ∙ known.join-self.ensures.whole ∙ λ i. record {
+      name = (known.take.ensures.value i).name;
+      part =
+          (ap (λ (o : Owned). composed frac.compose o.part known.args.other.part)
+                known.take.ensures.value
+              ∙ frac_laws.sum_is known.args.self.old known.args.other known.requires.0
+                  known.requires.1 valid)
+            i;
+    } in
+    subst frac.IsShare (sym is) (
+      frac_laws.is_share known.args.self.old.name _ _ (
+        frac_laws.sum_fits known.args.self.old known.args.other known.requires.0 known.requires.1
+          valid))
+
+pub algebra-ghost_map-impl-Element-GhostMap-insert-split-map-requires-clause-laws :
+    needs.algebra-ghost_map-impl-Element-GhostMap-insert-split-map-requires-clause-laws-goal
+algebra-ghost_map-impl-Element-GhostMap-insert-split-map-requires-clause-laws ghosts _ =
+    ghost_map_laws.it_is_algebra
+
+pub algebra-ghost_map-impl-Element-GhostMap-insert-split-map-requires-clause-fits :
+    needs.algebra-ghost_map-impl-Element-GhostMap-insert-split-map-requires-clause-fits-goal
+algebra-ghost_map-impl-Element-GhostMap-insert-split-map-requires-clause-fits ghosts known =
+    subst
+      (λ (o : Owned).
+        MaySplit ghost_map.compose o.part
+          (ghost_map.inserted ghosts.key (ghost_map.only ghosts.value) o.part))
+      (sym known.take.ensures.value)
+      (ghost_map_laws.may_insert known.args.self.old ghosts.key ghosts.value known.requires.map
+        known.requires.free)
+
+pub algebra-ghost_map-impl-Element-GhostMap-duplicate-split-left-requires-clause-laws :
+    needs.algebra-ghost_map-impl-Element-GhostMap-duplicate-split-left-requires-clause-laws-goal
+algebra-ghost_map-impl-Element-GhostMap-duplicate-split-left-requires-clause-laws _ =
+    ghost_map_laws.it_is_algebra
+
+pub algebra-ghost_map-impl-Element-GhostMap-duplicate-split-left-requires-clause-fits :
+    needs.algebra-ghost_map-impl-Element-GhostMap-duplicate-split-left-requires-clause-fits-goal
+algebra-ghost_map-impl-Element-GhostMap-duplicate-split-left-requires-clause-fits known =
+    subst (λ (o : Owned). MaySplit ghost_map.compose o.part ((o.part, o.part)))
+      (sym known.take.ensures.value)
+      (ghost_map_laws.may_duplicate known.args.self.old known.requires)
+
+pub algebra-ghost_map-impl-Element-GhostMap-update_key-exchange-requires-clause-laws :
+    needs.algebra-ghost_map-impl-Element-GhostMap-update_key-exchange-requires-clause-laws-goal
+algebra-ghost_map-impl-Element-GhostMap-update_key-exchange-requires-clause-laws ghosts _ =
+    ghost_map_laws.it_is_algebra
+
+pub algebra-ghost_map-impl-Element-GhostMap-update_key-exchange-requires-clause-fits :
+    needs.algebra-ghost_map-impl-Element-GhostMap-update_key-exchange-requires-clause-fits-goal
+algebra-ghost_map-impl-Element-GhostMap-update_key-exchange-requires-clause-fits ghosts known =
+    ghost_map_laws.may_change known.args.self.old known.args.entry.old known.requires
+      (λ _. ghost_map.only ghosts.value) refl
+
+pub algebra-ghost_map-impl-Element-GhostMap-update_key-returns-clause-map :
+    needs.algebra-ghost_map-impl-Element-GhostMap-update_key-returns-clause-map-goal
+algebra-ghost_map-impl-Element-GhostMap-update_key-returns-clause-map ghosts known =
+    let ensured = known.exchange.ensures in
+    same_owned ensured.names.0 (
+      ensured.parts.0
+      ∙ ap (λ (z : Model × Model). z.0)
+          (ghost_map_laws.changes known.args.self.old known.args.entry.old known.requires
+            (λ _. ghost_map.only ghosts.value) ensured.valid))
+
+pub algebra-ghost_map-impl-Element-GhostMap-update_key-returns-clause-entry :
+    needs.algebra-ghost_map-impl-Element-GhostMap-update_key-returns-clause-entry-goal
+algebra-ghost_map-impl-Element-GhostMap-update_key-returns-clause-entry ghosts known =
+    let ensured = known.exchange.ensures in
+    same_owned ensured.names.1 (
+      ensured.parts.1
+      ∙ ap (λ (z : Model × Model). z.1)
+          (ghost_map_laws.changes known.args.self.old known.args.entry.old known.requires
+            (λ _. ghost_map.only ghosts.value) ensured.valid))
+
+pub algebra-ghost_map-impl-Element-GhostMap-fix_key-exchange-requires-clause-laws :
+    needs.algebra-ghost_map-impl-Element-GhostMap-fix_key-exchange-requires-clause-laws-goal
+algebra-ghost_map-impl-Element-GhostMap-fix_key-exchange-requires-clause-laws _ =
+    ghost_map_laws.it_is_algebra
+
+pub algebra-ghost_map-impl-Element-GhostMap-fix_key-exchange-requires-clause-fits :
+    needs.algebra-ghost_map-impl-Element-GhostMap-fix_key-exchange-requires-clause-fits-goal
+algebra-ghost_map-impl-Element-GhostMap-fix_key-exchange-requires-clause-fits known =
+    ghost_map_laws.may_change known.args.self.old known.args.entry.old known.requires
+      (λ old. ghost_map.same (ghost_map.model_in old)) refl
+
+pub algebra-ghost_map-impl-Element-GhostMap-fix_key-returns-clause-map :
+    needs.algebra-ghost_map-impl-Element-GhostMap-fix_key-returns-clause-map-goal
+algebra-ghost_map-impl-Element-GhostMap-fix_key-returns-clause-map known =
+    let ensured = known.exchange.ensures in
+    same_owned ensured.names.0 (
+      ensured.parts.0
+      ∙ ap (λ (z : Model × Model). z.0)
+          (ghost_map_laws.changes known.args.self.old known.args.entry.old known.requires
+            (λ old. ghost_map.same (ghost_map.model_in old)) ensured.valid))
+
+pub algebra-ghost_map-impl-Element-GhostMap-fix_key-returns-clause-entry :
+    needs.algebra-ghost_map-impl-Element-GhostMap-fix_key-returns-clause-entry-goal
+algebra-ghost_map-impl-Element-GhostMap-fix_key-returns-clause-entry known =
+    let ensured = known.exchange.ensures in
+    same_owned ensured.names.1 (
+      ensured.parts.1
+      ∙ ap (λ (z : Model × Model). z.1)
+          (ghost_map_laws.changes known.args.self.old known.args.entry.old known.requires
+            (λ old. ghost_map.same (ghost_map.model_in old)) ensured.valid))
+
+pub algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-exchange-requires-clause-laws :
+    needs.algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-exchange-requires-clause-laws-goal
+algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-exchange-requires-clause-laws _ =
+    ghost_map_laws.it_is_algebra
+
+pub algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-exchange-requires-clause-fits :
+    needs.algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-exchange-requires-clause-fits-goal
+algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-exchange-requires-clause-fits known =
+    ghost_map_laws.may_look known.args.self.old known.args.entry.old known.requires.map
+      known.requires.entry
+
+pub algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-returns-clause-found :
+    needs.algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-returns-clause-found-goal
+algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-returns-clause-found known =
+    ghost_map_laws.finds known.args.self.old known.args.entry.old known.requires.map
+      known.requires.entry known.exchange.ensures.valid
+
+pub algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-returns-clause-same :
+    needs.algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-returns-clause-same-goal
+algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-returns-clause-same known =
+    let ensured = known.exchange.ensures in
+    let same =
+      ghost_map_laws.looks known.args.self.old known.args.entry.old known.requires.map
+        known.requires.entry ensured.valid in
+    (same_owned ensured.names.0 (ensured.parts.0 ∙ ap (λ (z : Model × Model). z.0) same),
+      same_owned ensured.names.1 (ensured.parts.1 ∙ ap (λ (z : Model × Model). z.1) same))
+
+-- What a `take` and a `join` give, as a model.
+joined_is : (compose : Composition) {old taken whole : Owned} (other : Owned)
+    → taken ≡ old
+    → whole ≡ record { name = taken.name; part = composed compose taken.part other.part }
+    → (whole.name ≡ old.name) × (whole.part ≡ composed compose old.part other.part)
+joined_is compose other is_old is_whole =
+    (ap (λ (o : Owned). o.name) is_whole ∙ ap (λ (o : Owned). o.name) is_old,
+      ap (λ (o : Owned). o.part) is_whole
+        ∙ ap (λ (o : Owned). composed compose o.part other.part) is_old)
+
+pub algebra-ghost_map-impl-Element-GhostMap-remove-updated-self-requires :
+    needs.algebra-ghost_map-impl-Element-GhostMap-remove-updated-self-requires-goal
+algebra-ghost_map-impl-Element-GhostMap-remove-updated-self-requires known =
+    let a = known.args.self.old in
+    let b = known.args.entry in
+    let is = joined_is ghost_map.compose b known.take.ensures.value known.join.ensures.whole in
+    let valid =
+      joined_valid ghost_map.compose b known.take.ensures.value known.join.ensures.whole
+        known.join.ensures.valid in
+    subst (λ whole. MayBecome ghost_map.compose whole (ghost_map.removed whole)) (sym is.1)
+      (ghost_map_laws.may_remove a b known.requires valid)
+
+pub algebra-ghost_map-impl-Element-GhostMap-remove-returns :
+    needs.algebra-ghost_map-impl-Element-GhostMap-remove-returns-goal
+algebra-ghost_map-impl-Element-GhostMap-remove-returns known =
+    let a = known.args.self.old in
+    let b = known.args.entry in
+    let is = joined_is ghost_map.compose b known.take.ensures.value known.join.ensures.whole in
+    let valid =
+      joined_valid ghost_map.compose b known.take.ensures.value known.join.ensures.whole
+        known.join.ensures.valid in
+    known.end-self
+    ∙ known.updated-self.ensures.value
+    ∙ same_owned is.0 (ap ghost_map.removed is.1 ∙ ghost_map_laws.removes a b known.requires valid)
+
+pub algebra-frac-impl-Element-Frac-kept-split-requires-clause-laws :
+    needs.algebra-frac-impl-Element-Frac-kept-split-requires-clause-laws-goal
+algebra-frac-impl-Element-Frac-kept-split-requires-clause-laws _ = frac_laws.it_is_algebra
+
+pub algebra-frac-impl-Element-Frac-kept-returns-clause-agree :
+    needs.algebra-frac-impl-Element-Frac-kept-returns-clause-agree-goal
+algebra-frac-impl-Element-Frac-kept-returns-clause-agree known =
+    frac_laws.one_value known.args.self known.args.other known.requires.0 known.requires.1 (
+      joined_valid frac.compose {old = known.args.self} known.args.other refl
+        known.join.ensures.whole known.join.ensures.valid)

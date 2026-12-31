@@ -1,0 +1,105 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A sum, and shares that add up to it. Whoever has all the shares knows the sum.
+
+use super::{Algebra, Element};
+
+pub struct AuthAdd;
+
+unsafe impl Algebra for AuthAdd {
+    ghost compose = { specs.auth_add.compose };
+}
+
+impl Element<AuthAdd> {
+    /// A sum of 0, which has no shares yet.
+    #[inline]
+    pub fn total() -> Self
+        ensures { result ≡ specs.auth_add.total result.name 0 0 }
+    {
+        Element::new()
+    }
+
+    /// One more share, which has added nothing. A sum that has no shares is 0.
+    #[inline]
+    pub fn add_fragment(&mut self) -> Self
+        requires total { specs.auth_add.IsTotal self.old }
+        requires starts { specs.auth_add.total_count self.old ≡ 0 → specs.auth_add.total_sum self.old ≡ 0 }
+        ensures total {
+            self.new ≡ specs.auth_add.total self.old.name (specs.auth_add.total_sum self.old) (specs.auth_add.total_count self.old + 1)
+        }
+        ensures fragment { result ≡ specs.auth_add.share self.old.name 0 1 }
+    {
+        let (total, fragment) = self.take().split();
+        *self = total;
+        fragment
+    }
+
+    #[inline]
+    pub fn inc(&mut self, fragment: &mut Self)
+        ghost by: { ℕ }
+        requires { specs.auth_add.AreBoth self.old fragment.old }
+        ensures total {
+            self.new ≡ specs.auth_add.total self.old.name (specs.auth_add.total_sum self.old + by) (specs.auth_add.total_count self.old)
+        }
+        ensures fragment {
+            fragment.new ≡ specs.auth_add.share fragment.old.name (specs.auth_add.share_sum fragment.old + by) (specs.auth_add.share_count fragment.old)
+        }
+    {
+        self.exchange(fragment);
+    }
+
+    #[inline]
+    pub fn dec(&mut self, fragment: &mut Self)
+        ghost by: { ℕ }
+        requires both { specs.auth_add.AreBoth self.old fragment.old }
+        requires enough { by ≤ specs.auth_add.share_sum fragment.old }
+        ensures total {
+            self.new ≡ specs.auth_add.total self.old.name (specs.auth_add.total_sum self.old - by) (specs.auth_add.total_count self.old)
+        }
+        ensures fragment {
+            fragment.new ≡ specs.auth_add.share fragment.old.name (specs.auth_add.share_sum fragment.old - by) (specs.auth_add.share_count fragment.old)
+        }
+    {
+        self.exchange(fragment);
+    }
+
+    /// The shares have at most the sum, and all of it if none is missing.
+    #[inline]
+    pub fn agree_le(&mut self, fragment: &mut Self)
+        requires { specs.auth_add.AreBoth self.old fragment.old }
+        ensures at_most { specs.auth_add.share_sum fragment.old ≤ specs.auth_add.total_sum self.old }
+        ensures all {
+            specs.auth_add.share_count fragment.old ≡ specs.auth_add.total_count self.old
+            → specs.auth_add.share_sum fragment.old ≡ specs.auth_add.total_sum self.old
+        }
+        ensures same { (self.new ≡ self.old) × (fragment.new ≡ fragment.old) }
+    {
+        self.exchange(fragment);
+    }
+
+    /// Two owners' shares as one owner's.
+    #[inline]
+    pub fn merge(&mut self, other: Self)
+        requires { specs.auth_add.IsShare self.old × specs.auth_add.IsShare other × (self.old.name ≡ other.name) }
+        ensures {
+            self.new ≡ specs.auth_add.share self.old.name (specs.auth_add.share_sum self.old + specs.auth_add.share_sum other)
+              (specs.auth_add.share_count self.old + specs.auth_add.share_count other)
+        }
+    {
+        *self = self.take().join(other);
+    }
+
+    /// Takes these shares, and what they added, out of the sum.
+    #[inline]
+    pub fn reclaim(&mut self, fragment: Self)
+        requires { specs.auth_add.AreBoth self.old fragment }
+        ensures starts { specs.auth_add.total_count self.new ≡ 0 → specs.auth_add.total_sum self.new ≡ 0 }
+        ensures total {
+            self.new ≡ specs.auth_add.total self.old.name (specs.auth_add.total_sum self.old - specs.auth_add.share_sum fragment)
+              (specs.auth_add.total_count self.old - specs.auth_add.share_count fragment)
+        }
+    {
+        *self = self.take().join(fragment).updated();
+    }
+}

@@ -1,0 +1,120 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- SipHash-1-3, one byte at a time. So a hash depends on the bytes, and not on how they were split into writes.
+from Prim.Native.Nat use bit_or, bit_xor, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌^◌
+from Rattle.core.specs.Traits.Hash use Seeded, Digest, State, shifted
+from native.Bool use eqb
+from std.Bool use cond
+from std.List use List, [], ◌∷◌
+from std.Option use some
+
+pub record Sip : Type 0 where
+  pub v0 : ℕ
+  pub v1 : ℕ
+  pub v2 : ℕ
+  pub v3 : ℕ
+  -- The bytes since the last whole word, the first of them lowest.
+  pub tail : ℕ
+  -- How many bytes were written, modulo 2^64.
+  pub count : ℕ
+
+abbrev pub starting : (key0 key1 : ℕ) → Sip
+starting key0 key1 = record {
+  v0 = bit_xor key0 0x736f_6d65_7073_6575;
+  v1 = bit_xor key1 0x646f_7261_6e64_6f6d;
+  v2 = bit_xor key0 0x6c79_6765_6e65_7261;
+  v3 = bit_xor key1 0x7465_6462_7974_6573;
+  tail = 0;
+  count = 0;
+}
+
+-- ---- A round
+
+abbrev pub sum : (a b : ℕ) → ℕ
+sum a b = (a + b) % 2 ^ 64
+
+-- Where `bits + rest` is 64.
+abbrev pub rotated : (word bits rest : ℕ) → ℕ
+rotated word bits rest = bit_or (shifted word bits) (word / 2 ^ rest)
+
+abbrev pub second_half : Sip → (v0 v1 v2 v3 word : ℕ) → Sip
+second_half it v0 v1 v2 v3 word =
+    let low = sum v2 v1 in
+    let high = sum (rotated v0 32 32) v3 in
+    record it {
+      v0 = bit_xor high word;
+      v1 = bit_xor (rotated v1 17 47) low;
+      v2 = rotated low 32 32;
+      v3 = bit_xor (rotated v3 21 43) high;
+    }
+
+abbrev pub first_half : Sip → (v3 word : ℕ) → Sip
+first_half it v3 word =
+    let v0 = sum it.v0 it.v1 in
+    let v2 = sum it.v2 v3 in
+    second_half it v0 (bit_xor (rotated it.v1 13 51) v0) v2 (bit_xor (rotated v3 16 48) v2) word
+
+unfoldable pub round : (word : ℕ) → Sip → Sip
+round word it = first_half it (bit_xor it.v3 word) word
+
+-- ---- Writes
+
+-- The byte joins the tail, and the eighth one ends a word.
+unfoldable pub after_byte : (byte : ℕ) → Sip → Sip
+after_byte byte it =
+    let tail = bit_or it.tail (shifted byte (8 * (it.count % 8))) in
+    let count = (it.count + 1) % 2 ^ 64 in
+    cond (eqb (count % 8) 0) (round tail (record it { tail = 0; count = count }))
+      (record it { tail = tail; count = count })
+
+unfoldable pub after : List ℕ → Sip → Sip
+after [] it = it
+after (byte ∷ rest) it = after rest (after_byte byte it)
+
+-- ---- The hash
+
+abbrev pub scrambled : Sip → Sip
+scrambled it = round 0 (round 0 (round 0 (record it { v2 = bit_xor it.v2 0xff })))
+
+abbrev pub joined : Sip → ℕ
+joined it = bit_xor (bit_xor (bit_xor it.v0 it.v1) it.v2) it.v3
+
+unfoldable pub finished : Sip → ℕ
+finished it = joined (scrambled (round (bit_or (shifted (it.count % 2 ^ 8) 56) it.tail) it))
+
+-- ---- As one number
+
+-- Each part takes 64 bits, the first of them lowest.
+unfoldable pub packed : Sip → ℕ
+packed it =
+    it.v0 + 2 ^ 64 * (it.v1 + 2 ^ 64 * (it.v2 + 2 ^ 64 * (it.v3 + 2 ^ 64 * (it.tail + 2 ^ 64 * it.count))))
+
+abbrev pub part : (word index : ℕ) → ℕ
+part word index = word / 2 ^ (64 * index) % 2 ^ 64
+
+unfoldable pub unpacked : ℕ → Sip
+unpacked word = record {
+  v0 = part word 0;
+  v1 = part word 1;
+  v2 = part word 2;
+  v3 = part word 3;
+  tail = part word 4;
+  count = part word 5;
+}
+
+unfoldable pub write : (bytes : List ℕ) (word : ℕ) → ℕ
+write bytes word = packed (after bytes (unpacked word))
+
+abbrev pub sipping : Sip → State
+sipping it = record { word = packed it; step = write }
+
+unfoldable pub its_hash : State → ℕ
+its_hash it = finished (unpacked it.word)
+
+abbrev pub digest : Digest
+digest it = some (its_hash it)
+
+-- What holds of a hasher that has these keys, and of no other.
+abbrev pub Keyed : (key0 key1 : ℕ) → Digest → State → Type 0
+Keyed key0 key1 = Seeded its_hash (sipping (starting key0 key1))

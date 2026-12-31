@@ -87,7 +87,7 @@ pub struct ExtractIf<'a, K: Hash, F, S: BuildHasher = FoldState> {
 
 impl<'a, K: Hash, F, S: BuildHasher> Model for ExtractIf<'a, K, F, S> {
     ghost Value = { specs.visiting.Extracting K (Unit {0}) F };
-    ghost ExtractIf = { λ map slot test. specs.raw.extracting map slot test };
+    ghost ExtractIf = { λ map slot test. specs.raw.extracting (specs.raw.its_raw map) slot test };
 }
 
 unsafe impl<

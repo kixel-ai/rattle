@@ -53,17 +53,6 @@ abbrev IsNamed : Emitter → Places → (parent : Place) → Bool → Type 0
 IsNamed it places parent result =
     (whole : Ty) × (result ≡ names_slice it whole) × Says places parent λ entry. whole ≡ entry.ty
 
-pub emitter-places-locate_part-ty-requires : goal.emitter-places-locate_part-ty-requires-goal
-emitter-places-locate_part-ty-requires known = grind (usual, elements)
-
-pub emitter-places-locate_part-follow-requires-clause-pointer :
-    goal.emitter-places-locate_part-follow-requires-clause-pointer-goal
-emitter-places-locate_part-follow-requires-clause-pointer known = grind (usual, elements)
-
-pub emitter-places-locate_part-follow-requires-clause-pointee :
-    goal.emitter-places-locate_part-follow-requires-clause-pointee-goal
-emitter-places-locate_part-follow-requires-clause-pointee known = grind (usual, elements)
-
 pub emitter-places-locate_part-select-requires-clause-whole :
     goal.emitter-places-locate_part-select-requires-clause-whole-goal
 emitter-places-locate_part-select-requires-clause-whole known =
@@ -84,14 +73,6 @@ emitter-places-locate_part-select-in-Payload-requires-clause-whole known =
     is_no_field old known.args.parent known.args.base known.requires.form
       (rw known.in-Payload.is at follows)
 
-pub emitter-places-locate_part-ty-in-Element-requires :
-    goal.emitter-places-locate_part-ty-in-Element-requires-goal
-emitter-places-locate_part-ty-in-Element-requires known = grind (usual, elements)
-
-pub emitter-places-locate_part-local-requires-clause-has :
-    goal.emitter-places-locate_part-local-requires-clause-has-goal
-emitter-places-locate_part-local-requires-clause-has known = grind (usual, elements)
-
 pub emitter-places-locate_part-in_slice-element-requires-clause-whole :
     goal.emitter-places-locate_part-in_slice-element-requires-clause-whole-goal
 emitter-places-locate_part-in_slice-element-requires-clause-whole known =
@@ -102,18 +83,6 @@ emitter-places-locate_part-in_slice-element-requires-clause-whole known =
     is_no_field old known.args.parent known.args.base known.requires.form (
       indexes_no_field old known.args.parent known.in-Element.field-0
         (rw known.in-Element.is at follows))
-
-pub emitter-places-locate_part-in_slice-element-requires-clause-known :
-    goal.emitter-places-locate_part-in_slice-element-requires-clause-known-goal
-emitter-places-locate_part-in_slice-element-requires-clause-known known = grind (usual, elements)
-
-pub emitter-places-locate_part-by_address-requires-clause-known :
-    goal.emitter-places-locate_part-by_address-requires-clause-known-goal
-emitter-places-locate_part-by_address-requires-clause-known known = grind (usual, elements)
-
-pub emitter-places-locate_part-local-else-is_slice-requires-clause-has :
-    goal.emitter-places-locate_part-local-else-is_slice-requires-clause-has-goal
-emitter-places-locate_part-local-else-is_slice-requires-clause-has known = grind (usual, elements)
 
 pub emitter-places-locate_part-by_address-else-is_slice-requires-clause-memory :
     goal.emitter-places-locate_part-by_address-else-is_slice-requires-clause-memory-goal
@@ -130,11 +99,6 @@ emitter-places-locate_part-by_address-else-is_slice-requires-clause-memory known
       indexes_memory old known.args.parent known.in-Element.field-0 whole
         (rw known.places-places.ensures.value at has_type) (sym names ∙ known.if-is_slice.is)
         (rw known.in-Element.is at follows))
-
-pub emitter-places-locate_part-by_address-else-is_slice-requires-clause-known :
-    goal.emitter-places-locate_part-by_address-else-is_slice-requires-clause-known-goal
-emitter-places-locate_part-by_address-else-is_slice-requires-clause-known known =
-    grind (usual, elements)
 
 pub emitter-places-locate_part-returns-clause-form :
     goal.emitter-places-locate_part-returns-clause-form-goal

@@ -88,7 +88,10 @@ impl Reading {
     #[partial]
     #[never_panics]
     #[unconfined]
-    pub(super) fn try_monotonic() -> io::Result<Reading> {
+    pub(super) fn try_monotonic() -> io::Result<Reading>
+        always io { specs.io.Own (specs.linux.Appends (specs.control.clock true) io.old) io.log }
+        ensures io { specs.time.Asks true io.old io.new λ now. specs.time.at_if_ok specs.time.place result ≡ now }
+    {
         let mut bytes = [0; 16];
         checked(linux::clock_gettime(CLOCK_MONOTONIC, &mut bytes))?;
         Ok(Reading::decode(bytes))

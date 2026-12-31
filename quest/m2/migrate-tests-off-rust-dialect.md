@@ -23,7 +23,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ overturn the Dec 28 scope cu
 
 ## Related
 
-- [Migrate production interpreter and stdlib modules off Rust dialect](/quest/m4/migrate-off-rust-dialect.md) - open PR `#85` handles the 5 production interpreter/stdlib modules
 - [Migrate compiler tests, Bazel harnesses, tools, and examples off Rust dialect](/quest/m2/migrate-compiler-tools-examples-off-rust-dialect.md) - parallel sibling migration quest covering `compiler/`, `bazel/harness/`, `tools/`, and `examples/`
 - [Delete Rust dialect and lang/rust from compiler, reference, and stdlib](/quest/m4/delete-rust-dialect-and-lang-rust.md) - downstream deletion quest blocked on this migration
 

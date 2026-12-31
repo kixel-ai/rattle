@@ -62,7 +62,6 @@ These say less than their names may suggest:
 - Reading a file may never end.
 - A few public functions never panic only if a method that the caller gives them never does, or if a length fits half a word.
 - A spec has its own copy of each constant that isn't a plain unsigned number. Only the proofs that use both tie it to the code's.
-- Two modules of the interpreter are in the dialect, so their float operations have no clause about NaN.
 
 ## With foreign code
 

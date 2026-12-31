@@ -8,7 +8,7 @@ ghost {
   from Rattle.syntax.specs.Internal.Productions use
     after_value_path, array, array_rest, closure, closure_body, closure_parameters_up_to,
     field_value, field_value_list, field_values_up_to, from, hinted_closure, keyword_expression,
-    path_expression, primary, prove, struct_base, tuple, tuple_rest
+    partial_mark, path_expression, primary, prove, struct_base, tuple, tuple_rest
 };
 ghost {
   from Rattle.syntax.specs.Internal.State use Begins, Extends, IsMark, Parses, passes, rounds
@@ -273,10 +273,26 @@ fn hinted_closure(parser: &mut Parser<'_>, structs: bool)
     ensures { Begins (hinted_closure structs) (rank 0) parser.old parser.new }
 {
     skip_hints(parser, true);
-    if parser.at(Or) || parser.at(OrOr) || parser.at(Move) {
+    if parser.at(Or) || parser.at(OrOr) || parser.at(Move) || parser.at(Pound) {
         closure(parser, structs);
     } else {
         parser.fail(Error::ExpectedExpression);
+    }
+}
+
+fn partial_mark(parser: &mut Parser<'_>)
+    ensures { Parses partial_mark parser.old parser.new }
+{
+    if parser.eat(Pound) {
+        parser.expect(OpenBracket);
+        if parser.at_word("partial") {
+            parser.keep();
+        } else {
+            parser.fail(Error::ExpectedExpression);
+        }
+        parser.expect(CloseBracket);
+    } else {
+        parser.absent();
     }
 }
 
@@ -285,6 +301,7 @@ fn closure(parser: &mut Parser<'_>, structs: bool)
     ensures { Begins (closure structs) (rank 0) parser.old parser.new }
 {
     let start = parser.mark();
+    partial_mark(parser);
     parser.optional_token(Move);
 
     let parameters = parser.mark();

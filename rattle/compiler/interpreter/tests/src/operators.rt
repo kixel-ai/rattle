@@ -164,7 +164,7 @@ fn only_a_shift_mixes_widths() {
     );
 }
 
-const UNARY: [(UnaryOp, Ty, u64, Ty, Expected); 11] = [
+const UNARY: [(UnaryOp, Ty, u64, Ty, Expected); 14] = [
     (Neg, I8, 0x80, I8, Err(Overflow)),
     (Not, I8, 5, I8, Ok(0xfa)),
     (Neg, F32, NAN, F32, Ok(0xff80_0001)),
@@ -172,8 +172,29 @@ const UNARY: [(UnaryOp, Ty, u64, Ty, Expected); 11] = [
     (IsNan, MAYBE, NAN, Ty::Bool, Ok(1)),
     (IsNan, F32, INFINITY, Ty::Bool, Ok(0)),
     (Canonical, MAYBE, NAN, F32, Ok(0x7fc0_0000)),
+    (
+        Canonical,
+        Ty::MaybeNan(Format::Binary64),
+        0xfff0_0000_0000_0001,
+        F64,
+        Ok(0x7ff8_0000_0000_0000),
+    ),
     (Sqrt(Strict), F32, 0x4080_0000, F32, Ok(0x4000_0000)),
     (Sqrt(Strict), F32, 0xbf80_0000, F32, Err(NanResult)),
+    (
+        ToWhole(Strict, Rounding::TiesEven),
+        F32,
+        NAN,
+        F32,
+        Err(NanResult),
+    ),
+    (
+        ToWhole(Strict, Rounding::TiesEven),
+        F32,
+        0xbf00_0000,
+        F32,
+        Ok(MINUS_ZERO),
+    ),
     (
         ToWhole(Strict, Rounding::TiesEven),
         F32,

@@ -6,18 +6,20 @@
 //! The host does the arithmetic, as an `f64`. That has more than twice the precision of an
 //! `f32`, so rounding a sum, product, quotient or root a second time gives the right `f32`.
 
-// Its floats may be NaNs.
-#![dialect(Rust)]
-
 ghost { from Rattle.layout.specs.Handles use is_scalar };
+ghost { from Rattle.mir.specs.Meaning use format_of };
+ghost { from RattleIeee.Bits use to_bits as ieee_bits };
+ghost { from RattleIeee.Float use canonical_nan, is_nan };
 
 use crate::choices::Choices;
 use crate::language::integer::Integer;
 use crate::outcome::{Fault, require};
 use mir::{Format, Mode, Ty};
-use std::lang::rust::native::{Eq, Ord, PartialEq, PartialOrd};
+use std::num::MaybeNan;
+use std::num::casts::FloatCast;
 
-pub(crate) type Number = f64;
+/// Arithmetic forgets NaN payloads. Only `Float` retains the original bits of a plain float.
+pub(crate) type Number = MaybeNan<f64>;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 #[total]
@@ -41,22 +43,28 @@ fn sign_bit(format: Format) -> u64 {
 }
 
 fn infinity_bits(format: Format) -> u64 {
-    to_bits(format, f64::INFINITY)
+    to_bits(format, MaybeNan::new(f64::INFINITY))
 }
 
 fn from_bits(format: Format, bits: u64) -> Number {
     match format {
-        Format::Binary32 => f32::from_bits((bits & 0xffff_ffff) as u32) as f64,
-        Format::Binary64 => f64::from_bits(bits),
+        Format::Binary32 => MaybeNan::<f32>::new(f32::from_bits((bits & 0xffff_ffff) as u32)).cast(),
+        Format::Binary64 => MaybeNan::new(f64::from_bits(bits)),
     }
 }
 
 /// Rounds to the format. Every NaN becomes the canonical one.
-fn to_bits(format: Format, number: Number) -> u64 {
+fn to_bits(format: Format, number: Number) -> u64
+    ensures { is_nan number ≡ true → result ≡ ieee_bits (format_of format) canonical_nan }
+{
+    if number.is_nan() {
+        return match format {
+            Format::Binary32 => 0x7fc0_0000,
+            Format::Binary64 => 0x7ff8_0000_0000_0000,
+        };
+    }
     match format {
-        Format::Binary32 if number.is_nan() => 0x7fc0_0000,
-        Format::Binary64 if number.is_nan() => 0x7ff8_0000_0000_0000,
-        Format::Binary32 => (number as f32).to_bits() as u64,
+        Format::Binary32 => FloatCast::<MaybeNan<f32>>::cast(number).to_bits() as u64,
         Format::Binary64 => number.to_bits(),
     }
 }
@@ -72,8 +80,8 @@ pub(crate) fn has_no_gaps_to(format: Format, integer: Integer) -> bool {
 /// Rounds only once, which going through an `f64` wouldn't.
 pub(crate) fn nearest(format: Format, integer: Integer) -> Number {
     let magnitude: Number = match format {
-        Format::Binary32 => integer.magnitude() as f32 as f64,
-        Format::Binary64 => integer.magnitude() as f64,
+        Format::Binary32 => FloatCast::<MaybeNan<f32>>::cast(integer.magnitude()).cast(),
+        Format::Binary64 => integer.magnitude().cast(),
     };
     if integer.is_negative() {
         -magnitude
@@ -85,7 +93,10 @@ pub(crate) fn nearest(format: Format, integer: Integer) -> Number {
 /// This also has to round only once.
 pub(crate) fn mul_add(format: Format, a: Number, b: Number, c: Number) -> Number {
     match format {
-        Format::Binary32 => (a as f32).mul_add(b as f32, c as f32) as f64,
+        Format::Binary32 => {
+            let first: MaybeNan<f32> = a.cast();
+            first.mul_add(b.cast(), c.cast()).cast()
+        }
         Format::Binary64 => a.mul_add(b, c),
     }
 }
@@ -97,7 +108,7 @@ pub(crate) fn truncate(number: Number) -> Option<Integer> {
     }
 
     // No float is exactly `u128::MAX`, so only one that saturates gives it.
-    let magnitude = number.abs() as u128;
+    let magnitude: u128 = number.abs().cast();
     let whole = Integer::new(false, magnitude).add(Integer::natural(
         (magnitude == u128::MAX) as u64,
     ));

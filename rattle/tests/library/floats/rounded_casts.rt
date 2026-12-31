@@ -1,0 +1,33 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+#![dialect(Rust)]
+
+//! Integer casts use nearest-even rounding for both float formats.
+
+fn main() {
+    // Every primitive integer width is accepted by both generic methods.
+    assert!(f32::rounded_from(1u8) == 1.0 && f64::rounded_from(1u8) == 1.0);
+    assert!(f32::rounded_from(1u16) == 1.0 && f64::rounded_from(1u16) == 1.0);
+    assert!(f32::rounded_from(1u32) == 1.0 && f64::rounded_from(1u32) == 1.0);
+    assert!(f32::rounded_from(1u64) == 1.0 && f64::rounded_from(1u64) == 1.0);
+    assert!(f32::rounded_from(1u128) == 1.0 && f64::rounded_from(1u128) == 1.0);
+    assert!(f32::rounded_from(1usize) == 1.0 && f64::rounded_from(1usize) == 1.0);
+    assert!(f32::rounded_from(-1i8) == -1.0 && f64::rounded_from(-1i8) == -1.0);
+    assert!(f32::rounded_from(-1i16) == -1.0 && f64::rounded_from(-1i16) == -1.0);
+    assert!(f32::rounded_from(-1i32) == -1.0 && f64::rounded_from(-1i32) == -1.0);
+    assert!(f32::rounded_from(-1i64) == -1.0 && f64::rounded_from(-1i64) == -1.0);
+    assert!(f32::rounded_from(-1i128) == -1.0 && f64::rounded_from(-1i128) == -1.0);
+    assert!(f32::rounded_from(-1isize) == -1.0 && f64::rounded_from(-1isize) == -1.0);
+
+    // Wide edges stay finite when representable and overflow to IEEE infinity otherwise.
+    assert!(f32::rounded_from(u128::MAX) == f32::INFINITY);
+    assert!(f64::rounded_from(u128::MAX) == 340282366920938463463374607431768211456.0);
+    assert!(f32::rounded_from(i128::MIN) == -170141183460469231731687303715884105728.0);
+    assert!(f64::rounded_from(i128::MIN) == -170141183460469231731687303715884105728.0);
+
+    // Integers halfway between adjacent floats use the even endpoint.
+    assert!(f32::rounded_from(16_777_217u32) == 16_777_216.0);
+    assert!(f32::rounded_from(16_777_219u32) == 16_777_220.0);
+    assert!(f64::rounded_from(9_007_199_254_740_993u64) == 9_007_199_254_740_992.0);
+}

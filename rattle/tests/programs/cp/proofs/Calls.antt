@@ -20,7 +20,7 @@ from RattleDenotation.Platform use Exchange, SystemRequest
 from RattleDescriptions.Io.Known use HasMade, MayBe, MayEndAs, Run, Session, after
 from RattleDescriptions.Io.Sessions use Log, history, then_call
 from RattleGenerated.Prelude use Err, Ok, Result
-from RattleGuarantees.Calls use is_named
+from RattleGuarantees.Calls use same_text
 from RattleIntegers.Integer use pos
 from native.Bool use eqb
 from native.Decide use dec_lt
@@ -47,8 +47,8 @@ empty_if_no_length (_ ∷ _) short = absurd (omega only short)
 
 pub named : {request : SystemRequest} (name : String) (call : Exchange)
     → request ≡ call.request
-    → is_a name call ≡ is_named name request.name
-named name _ is i = is_named name (sym is i).name
+    → is_a name call ≡ same_text name request.name
+named name _ is i = same_text name (sym is i).name
 
 mod _ (name : String) (bytes : Exchange → List ℕ) (call : Exchange) where
   moved_after : {b : Bool} (calls : List Exchange)

@@ -9,7 +9,6 @@ use std::fmt;
 use std::fs::DirEntry;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::thread::JoinHandle;
 
 use antt_elab::session::RestedOn;
 
@@ -87,7 +86,6 @@ pub struct Project {
     pub(crate) max_steps: Option<u64>,
     /// Each with whether the check passes it on.
     pub(crate) interfaces: Vec<(Arc<Interface>, bool)>,
-    pub(crate) looking_for_damage: Vec<JoinHandle<()>>,
     /// The interfaces' libraries that each later check has without this one.
     pub(crate) shared: BTreeSet<String>,
     /// The layered modules that this one exports as they came.
@@ -207,7 +205,6 @@ impl Project {
         };
 
         let interface = Arc::new(head.over(stored));
-        self.looking_for_damage.extend(interface.look_for_damage());
         self.interfaces.push((interface, is_passed_on));
     }
 

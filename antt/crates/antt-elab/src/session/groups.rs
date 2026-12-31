@@ -936,8 +936,7 @@ impl Elaborating {
                     .iter()
                     .all(|m| matches!(m.kind, ScopedKind::Function { .. }))
                 {
-                    // one level-parameter list for the block: its hypotheses are not
-                    // level-polymorphic, and one eliminator serves every member
+                    // The block shares one level-parameter list before its clauses are split.
                     let first: Vec<String> = members[0]
                         .levels
                         .iter()

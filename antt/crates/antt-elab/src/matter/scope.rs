@@ -3453,7 +3453,7 @@ impl Worded for Finding {
                 });
             }
             Finding::UnfoldingLineOfAMember => {
-                to.words("a `mutual` block unfolds as a whole, so it has one `unfolding` line, which comes first inside the block, above its first signature: move this line there, and if the block has several, make them one");
+                to.words("a `mutual` block specifies unfolding for all its bodies, so it has one `unfolding` line, which comes first inside the block, above its first signature. Move this line there and combine any others with it");
             }
             Finding::UnfoldingLineOutOfPlace => {
                 to.words("an `unfolding` line stands directly under the signature of a definition, above its first clause; for several definitions, put one line first in a `mod _ where` block around them");
@@ -3476,7 +3476,7 @@ impl Worded for Finding {
                     MarkOfABody::Unfoldable => "unfoldable",
                     MarkOfABody::Abbrev => "abbrev",
                 };
-                to.words("a `mutual` block unfolds as a whole, so `")
+                to.words("the mark applies to every member of a `mutual` block, so `")
                     .words(word)
                     .words("` stands on the block (`")
                     .words(word)

@@ -37,6 +37,8 @@ pub struct ErasedFile {
     pub text: String,
     /// Whether a `#![cfg(..)]` leaves out its whole module.
     pub is_left_out: bool,
+    /// Where `text` has each byte that the file doesn't, in order. A `cfg_attr` of several attributes has some.
+    pub added: Vec<usize>,
 }
 
 /// It gives `None` if the file doesn't change. Spaces are written over what is erased, so each line keeps
@@ -64,9 +66,10 @@ pub fn erase_in_file(
                 && let Some(start) = syntax::find_forbidden(source.as_str().as_bytes()) => Err(
             forbidden_at(start),
         ),
-        Some((erased, is_left_out)) => Ok(Some(ErasedFile {
+        Some((erased, is_left_out, added)) => Ok(Some(ErasedFile {
             text: String::from(erased.input().as_str()),
             is_left_out: *is_left_out,
+            added: added.clone(),
         })),
         None => Ok(None),
     }
@@ -93,7 +96,7 @@ pub(crate) fn erase_in_expansion(
         allows_any: conditions.allows_any,
     };
     match erase(conditions, text) {
-        Ok(Some((erased, _))) => {
+        Ok(Some((erased, _, _))) => {
             let mut kept = Written::new(erased, written.may_have_contracts);
             kept.own_words = written.own_words.clone();
             Ok(kept)
@@ -155,16 +158,20 @@ pub(crate) fn blanked(input: Input<'_>, spans: &[Span]) -> Result<TokenBuf, Erro
     Ok(out)
 }
 
-/// It also says whether the text is a file that is left out.
-fn erase(conditions: Conditions<'_>, text: Text<'_>) -> Result<Option<(TokenBuf, bool)>, Errors> {
+/// It also says whether the text is a file that is left out, and where a file's result has a byte more.
+fn erase(
+    conditions: Conditions<'_>,
+    text: Text<'_>,
+) -> Result<Option<(TokenBuf, bool, Vec<usize>)>, Errors> {
     if !find::may_change(text.input.as_str()) {
         return Ok(None);
     }
 
     let plan = Plan::new(conditions, text)?;
     let (first, positions) = text.edited(&plan.edits).map_err(at_start)?;
+    let added = added_by(&plan.edits, &positions);
     if plan.marks.is_empty() {
-        return Ok(Some((first, plan.is_left_out)));
+        return Ok(Some((first, plan.is_left_out, added)));
     }
 
     let reread = text.reread(first);
@@ -178,8 +185,22 @@ fn erase(conditions: Conditions<'_>, text: Text<'_>) -> Result<Option<(TokenBuf,
     } else {
         owners::edits(next, &plan.marks, &positions)?
     };
+    // These only erase, so in a file each byte keeps its place.
     let (second, _) = next.edited(&edits).map_err(at_start)?;
-    Ok(Some((second, false)))
+    Ok(Some((second, false, added)))
+}
+
+/// Each filler comes after the spaces that a file has for what was erased.
+fn added_by(edits: &[Edit], positions: &[usize]) -> Vec<usize> {
+    let mut added = Vec::new();
+    for (edit, &position) in edits.iter().zip(positions) {
+        let erased = edit.erased.end.saturating_sub(edit.erased.start);
+        let start = position.saturating_add(erased);
+        for offset in 0..edit.filler.kinds().len() {
+            added.push(start.saturating_add(offset));
+        }
+    }
+    added
 }
 
 pub(crate) fn keeps_attribute(name: &str) -> bool {

@@ -1,0 +1,294 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The proofs of `setsockopt_attach_reuseport_cbpf`, which passes a slice by a header.
+from RattleGenerated.Prelude use ThisTarget
+mod Filters {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use calls_down, nth_number, rewriting_latest
+from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered, passed_on
+from Rattle.core.specs.Lemmas.Steps.Invoking use invoking
+from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use slices_used
+from Rattle.core.specs.Lemmas.Written use asked_possible, fact_among, io_asked_possible
+use Rattle.core.types {𝓁} as core_types
+use Rattle.std.contracts {𝓁} as contracts
+use Rattle.std.crate.goals {𝓁} as goals
+from Rattle.std.crate.proofs.System.Io.Steps {𝓁} use
+    is_false, may_rest, shared_bytes, the_ptr, the_ptr_use
+from Rattle.std.crate.proofs.System.Linux.ByHeader {𝓁} use ByHeader, by_header, in_role, loading
+from Rattle.std.crate.proofs.System.Linux.FilterHeader use IsFilterHeader, is_filter_header
+from Rattle.std.crate.proofs.System.Linux.Rule {𝓁} use Lent, sends, sent_bytes, span
+from Rattle.std.crate.proofs.System.Linux.Steps {𝓁} use
+    appending, as_named, as_slice, each_after, may_append, measured, nth_lent, outlives_nth,
+    plainly, slice_is, u32_is, usize_is
+from Rattle.std.crate.proofs.System.Vectored.Layout use as_item
+use Rattle.std.crate.src
+use Rattle.std.types {𝓁} as types
+from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌⊢◌
+from RattleContracts.Steps use implementing
+from RattleContracts.Steps {𝓁, 𝓁} use leaving
+from RattleDenotation.Operations use system_call
+from RattleDescriptions.Linking.HostFacts {𝓁} use SupportsSystemCalls, makes_system_call
+from RattleDescriptions.Use {𝓁} use of_the_host
+from RattleLanguage.Bytes use Bytes, from_offset
+from RattleLanguage.Syntax use u8
+from RattleLanguage.Target use word_bytes
+from RattleLanguage.Types use Concrete, no_args, to_args
+from RattleLanguage.Value use Pointer, Value, ptr
+from RattleLinuxSignatures.Signatures use named
+from RattleOwnership.Builtin {𝓁} use HasBuiltins
+from RattleOwnership.Lifetime use ◌⊑◌
+from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Tokens use Token
+from RattleOwnership.Values use Represents, a_usize, int_type
+from RattleSep.Obtaining use learn
+from RattleSep.Operations.BufferLists {𝓁} use reads_size
+from RattleSep.Operations.Filters {𝓁} use called_with_filter
+from RattleSep.Operations.SystemCalls {𝓁} use CanCall
+from RattleSep.Places.Laws {𝓁} use room_place
+from RattleSep.Places.Typing use declared_variants, int_typed
+from RattleSep.State.Calls {𝓁} use HasFootprint
+from RattleSep.Statements.Accesses {𝓁} use releasing, reserving, storing
+from RattleSep.Statements.Copies {𝓁} use past_copies
+from RattleSep.Statements.Effects {𝓁} use addressing, by_intrinsic, performing
+from RattleSep.Statements.Steps {𝓁} use assigning, receiving, returning, rewriting, typing
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, itself
+from RattleSpecs.Proofs.SepObtaining use obtain
+from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleSpecs.SystemCalls use Filter, HoldsFilter, IsFilter, filter_footprint, filter_operands
+from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleStatements.Proofs.HostFacts {𝓁} use host_calls
+from RattleStatements.Proofs.Sessions {𝓁} use Right, free_right, own_right
+from RattleTriples.Fold use Allows
+from RattleTriples.Rule {𝓁} use Claim, rests_in_call
+from RattleTypes.Builtin.Owned {𝓁} use scalar_out
+from RattleTypes.Slice {𝓁} use HasSlices
+from RattleTyping.Givens {𝓁} use use_among
+from native.List use length
+from std.List use List, [], ◌∷◌
+from std.Option use none
+from std.Path use refl, subst, sym, ◌≡◌
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slices : HasSlices⦄ where
+  abbrev filter_of : (descriptor count : ℕ) → Lent → Filter
+  filter_of descriptor count filter = record {
+    descriptor = descriptor;
+    start = (span sent_bytes filter).start;
+    count = count;
+  }
+
+  abbrev header_for : Concrete → Filter → Value
+  header_for T it = as_item T (a_usize it.count) (ptr it.start)
+
+  holds_filter : {T : Concrete} {h : Pointer} {bytes : Bytes} (it : Filter)
+      → IsFilterHeader T
+      → Represents T h (header_for T it) bytes
+      → HoldsFilter S.declarations.target it bytes
+  holds_filter {bytes = bytes} it is stored =
+      let target = S.declarations.target in
+      let (count, start) = is.decodes bytes stored.place.has_layout stored.decodes in
+      record {
+        count =
+            reads_size target (from_offset (0 * word_bytes target) bytes) it.count
+              (λ i. stored.are_bytes (0 * word_bytes target + i)) count;
+        start = start;
+      }
+
+  attaching {ℓ} :
+      {c : Claim} {F : Assertion} (τ : Token) (why : Right {ℓ}) (descriptor count : ℕ)
+      (filter : Lent) (h : Pointer) {T : Concrete}
+      → IsFilterHeader T
+      → F ⊢ rests_in_call c
+      → 0 < (span sent_bytes filter).start.address
+      → τ.lifetime ⊑ filter.lifetime
+      → CanCall "setsockopt_attach_reuseport_cbpf" (named "setsockopt_attach_reuseport_cbpf")
+      → ((operands : List Value)
+          → Allows c.fold (system_call "setsockopt_attach_reuseport_cbpf" operands))
+      → length (sent_bytes filter) ≡ count * 8
+      → 0 < count
+      → count ≤ 4096
+      → ByHeader c "setsockopt_attach_reuseport_cbpf" F τ why
+          (filter_operands 1 51 (filter_of descriptor count filter) h)
+          [ descriptor, 1, 51, 1, 16, count ]
+          [ in_role sends filter ]
+          h T
+          (header_for T (filter_of descriptor count filter))
+  attaching τ why descriptor count filter h is_known rests not_null lasts can allowed size not_empty
+        is_short =
+      let it = filter_of descriptor count filter in
+      let is : IsFilter it = record {
+        not_empty = not_empty;
+        is_short = is_short;
+        not_null = not_null;
+      } in
+      by_header can τ why _ _ [ in_role sends filter ] h is_known.size (allowed _) can.stops rests
+        (λ bytes stored.
+          subst
+            (λ n.
+              HasFootprint can.row (filter_operands 1 51 it h)
+                (record (filter_footprint 1 51 it) {
+                  sent = [ record { start = it.start; size = n } ];
+                })
+                (loading h (2 * word_bytes S.declarations.target) bytes))
+            (sym size)
+            (called_with_filter {level = 1} {option = 51} can it h bytes is
+              (holds_filter it is_known stored)).has_footprint)
+        tt ((lasts, tt), tt) tt
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  pub os-linux-setsockopt_attach_reuseport_cbpf-by_hand :
+      goals.os-linux-setsockopt_attach_reuseport_cbpf
+  os-linux-setsockopt_attach_reuseport_cbpf-by_hand G B x uses _ granted =
+      let has = use_among G B.callees goals.os-linux-setsockopt_attach_reuseport_cbpf-uses uses in
+      let fact = fact_among G B.callees goals.os-linux-setsockopt_attach_reuseport_cbpf-uses uses in
+      let K = known_by G B.callees goals.os-linux-setsockopt_attach_reuseport_cbpf-uses uses in
+      let instance builtins = G.runtime.builtins in
+      let instance calls = host_calls (fact (of_the_host 6 SupportsSystemCalls) refl) in
+      let instance slices =
+        slices_used G B.callees goals.os-linux-setsockopt_attach_reuseport_cbpf-uses uses refl in
+      let can =
+        fact
+          (makes_system_call "setsockopt_attach_reuseport_cbpf"
+            (named "setsockopt_attach_reuseport_cbpf"))
+          refl in
+      let id = types.os-linux-FilterHeader-head.id in
+      let known =
+        is_filter_header (declared_variants (K.has_types id _ refl) no_args refl)
+          (K.has_types id _ refl) refl S.valid_target in
+      implementing src.os-linux-setsockopt_attach_reuseport_cbpf []
+        (goal_contract contracts.os-linux-setsockopt_attach_reuseport_cbpf-contract none B x) K refl
+        refl
+        λ (a, _) τ t lasts suits. do
+          let instance calm = entered B t suits
+          have [ "pre" ] [ "arguments", "requires" ] itself
+          have [] [ "permit" ] itself
+          have [ "arguments" ] [ "0", "1", "2", "_" ] itself
+          z ← learn [ "requires" ] (asked_possible _)
+          let asked = z.1.0
+          let partly = is_false B.wanted.is_total (z.1).1
+          let n0 = nth_number a.models 0
+          typed ← typing 0 refl
+          is ← learn [ "0" ] (scalar_out _ _ _)
+          rewriting 0 refl (u32_is typed is)
+          let s1 = nth_lent (a.ghost.0 0) a.models a.values 1
+          let lasts1 = outlives_nth a.ghost.0 1 B.witnesses.during 0 refl lasts
+          is1 ← learn [ "1" ] (measured s1)
+          typed ← typing 1 refl
+          let parts1 =
+              slice_is shared_bytes sent_bytes s1
+                (declared_variants (K.has_types core_types.slice-RefSlice-head.id _ refl)
+                  (to_args [ int_type u8 ]) refl)
+                typed is1
+          rewriting 1 refl parts1.0
+          let n2 = nth_number a.models 2
+          typed ← typing 2 refl
+          is ← learn [ "2" ] (scalar_out _ _ _)
+          rewriting 2 refl (usize_is typed is)
+          h ← reserving "header" "storage" refl
+          is_place ← learn [ "header" ] (room_place _ _)
+          _ ←
+              invoking τ t (the_ptr G B (has the_ptr_use refl) partly)
+                (as_slice shared_bytes sent_bytes s1) [] "field" refl ⊑_static
+                (passed_on B t _ suits) (calls_down B 1) itself
+          is ← obtain "field" itself
+          rewriting_latest refl is
+          assigning refl
+          storing "header" refl itself
+          addressing refl is_place
+          have [ "1" ] [ "sent" ] alone
+          have [] [ "filled" ] itself
+          answer ←
+              performing [ "sent", "filled", "permit", "header", "alive", "thread" ] "after" refl
+                (by_intrinsic refl)
+                (attaching τ (free_right λ call. granted.calls call refl) n0 n2 s1 h known
+                  (may_rest B t suits (z.1).1) parts1.1 lasts1 can
+                  (λ _. (z.1).2 (system_call "setsockopt_attach_reuseport_cbpf" _) as_named)
+                  asked.filter asked.not_empty asked.is_short λ _ _. tt)
+          r ← obtain "after" itself
+          have [ "after" ] [ "permit", "ends", "alive", "header", "thread" ] itself
+          receiving refl refl (int_typed _ answer r.1)
+          past_copies refl
+          releasing "header" "storage" refl itself
+          returning refl
+          leaving [ "permit", "ends" ] refl (plainly G _ (each_after []) answer r)
+
+  pub os-linux-setsockopt_attach_reuseport_cbpf-io-by_hand :
+      goals.os-linux-setsockopt_attach_reuseport_cbpf-io
+  os-linux-setsockopt_attach_reuseport_cbpf-io-by_hand G B x uses _ granted =
+      let has = use_among G B.callees goals.os-linux-setsockopt_attach_reuseport_cbpf-uses uses in
+      let fact = fact_among G B.callees goals.os-linux-setsockopt_attach_reuseport_cbpf-uses uses in
+      let K = known_by G B.callees goals.os-linux-setsockopt_attach_reuseport_cbpf-uses uses in
+      let instance builtins = G.runtime.builtins in
+      let instance calls = host_calls (fact (of_the_host 6 SupportsSystemCalls) refl) in
+      let instance slices =
+        slices_used G B.callees goals.os-linux-setsockopt_attach_reuseport_cbpf-uses uses refl in
+      let can =
+        fact
+          (makes_system_call "setsockopt_attach_reuseport_cbpf"
+            (named "setsockopt_attach_reuseport_cbpf"))
+          refl in
+      let id = types.os-linux-FilterHeader-head.id in
+      let known =
+        is_filter_header (declared_variants (K.has_types id _ refl) no_args refl)
+          (K.has_types id _ refl) refl S.valid_target in
+      implementing src.os-linux-setsockopt_attach_reuseport_cbpf []
+        (goal_contract contracts.os-linux-setsockopt_attach_reuseport_cbpf-io-contract none B x) K
+        refl refl
+        λ (a, _) τ t lasts suits. do
+          let instance calm = entered B t suits
+          have [ "pre" ] [ "arguments", "requires", "permit" ] itself
+          have [ "arguments" ] [ "0", "1", "2", "_" ] itself
+          z ← learn [ "requires" ] (io_asked_possible _ _)
+          let asked = z.1.0.0.plain
+          let partly = is_false B.wanted.is_total (z.1).1
+          let n0 = nth_number a.models 0
+          typed ← typing 0 refl
+          is ← learn [ "0" ] (scalar_out _ _ _)
+          rewriting 0 refl (u32_is typed is)
+          let s1 = nth_lent (a.ghost.0 0) a.models a.values 1
+          let lasts1 = outlives_nth a.ghost.0 1 B.witnesses.during 0 refl lasts
+          is1 ← learn [ "1" ] (measured s1)
+          typed ← typing 1 refl
+          let parts1 =
+              slice_is shared_bytes sent_bytes s1
+                (declared_variants (K.has_types core_types.slice-RefSlice-head.id _ refl)
+                  (to_args [ int_type u8 ]) refl)
+                typed is1
+          rewriting 1 refl parts1.0
+          let n2 = nth_number a.models 2
+          typed ← typing 2 refl
+          is ← learn [ "2" ] (scalar_out _ _ _)
+          rewriting 2 refl (usize_is typed is)
+          h ← reserving "header" "storage" refl
+          is_place ← learn [ "header" ] (room_place _ _)
+          _ ←
+              invoking τ t (the_ptr G B (has the_ptr_use refl) partly)
+                (as_slice shared_bytes sent_bytes s1) [] "field" refl ⊑_static
+                (passed_on B t _ suits) (calls_down B 1) itself
+          is ← obtain "field" itself
+          rewriting_latest refl is
+          assigning refl
+          storing "header" refl itself
+          addressing refl is_place
+          have [ "1" ] [ "sent" ] alone
+          have [] [ "filled" ] itself
+          answer ←
+              performing [ "sent", "filled", "permit", "header", "alive", "thread" ] "after" refl
+                (by_intrinsic refl)
+                (attaching τ (own_right x.1 (a.ghost.1).1) n0 n2 s1 h known
+                  (may_rest B t suits (z.1).1) parts1.1 lasts1 can
+                  (λ _. (z.1).2 (system_call "setsockopt_attach_reuseport_cbpf" _) as_named)
+                  asked.filter asked.not_empty asked.is_short
+                  (may_append x.1 (a.ghost.1).1 _ z.1.0.1))
+          r ← obtain "after" itself
+          have [ "after" ] [ "permit", "ends", "alive", "header", "thread" ] itself
+          receiving refl refl (int_typed _ answer r.1)
+          past_copies refl
+          releasing "header" "storage" refl itself
+          returning refl
+          leaving [ "permit", "ends" ] refl (
+              appending G _ (each_after []) answer r _ x.1 (a.ghost.1).1
+                λ π plain io. record { plain = plain; io = io })

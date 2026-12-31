@@ -1,0 +1,47 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Calls that find a socket's filter by a header. They use `by_call`, with a share of it.
+
+mod Filters {𝓁} where
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌
+from Prim.Native.String use String
+from RattleAssertions.Assertion {𝓁} use Resources
+from RattleLanguage.Bytes use Bytes, from_offset
+from RattleLanguage.Proofs.Bytes use same_number
+from RattleLanguage.Target use word_bytes
+from RattleLanguage.Types use Declarations
+from RattleLanguage.Value use Pointer
+from RattleSep.Operations.Messages {𝓁} use same_pointer
+from RattleSep.Operations.SystemCalls {𝓁} use Callable, CanCall
+from RattleSep.State.Accessing {𝓁} use trimmed, trimmed_at
+from RattleSpecs.SystemCalls use
+    Filter, HoldsFilter, IsFilter, filter_footprint, filter_operands, takes_filter
+from RattleTriples.Memory {𝓁} use Machine
+from std.Option use none, some
+from std.Path use ◌∙◌
+
+mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
+  abbrev pub called_with_filter : {name : String} {level option : ℕ}
+      → CanCall name (takes_filter level option)
+      → (it : Filter) (start : Pointer) (header : Bytes) → IsFilter it
+      → HoldsFilter D.target it header
+      → Callable name (filter_operands level option it start) (filter_footprint level option it)
+  called_with_filter can it start header is_valid holds = record {
+    row = can.row;
+    listed = can.listed;
+    kind = can.kind;
+    list = (some (record { start = start; size = 2 * word_bytes D.target }, header), none);
+    has_footprint =
+        let word = word_bytes D.target in
+        let loaded = trimmed (2 * word) header in
+        let agree = trimmed_at (2 * word) header in
+        let same_count =
+          same_number D.target.endianness word (from_offset (0 * word) loaded)
+            (from_offset (0 * word) header) λ i below. agree (0 * word + i) (omega only below) in
+        let loads = can.loads it start loaded is_valid (record {
+          count = same_count ∙ holds.count;
+          start = same_pointer D.target (2 * word) loaded header agree 1 omega ∙ holds.start;
+        }) in
+        (loads.0, (loads.1, loads.2));
+  }

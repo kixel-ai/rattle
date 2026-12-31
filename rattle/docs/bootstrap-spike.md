@@ -197,6 +197,12 @@ passed all 320 tests. Peak GiB is the cgroup's `memory.peak`, with file cache.
 
 CPU time depends less on the host's load than wall time does, and it fell 2.7 times.
 
+With the image in the cache and AnTT's CLI built, `bootstrap-dev.sh --optimize
+--reuse-image-cache` takes 131 s from an O3 seed at `RATTLE_DEV_JOBS=32`, where its
+processes held 1.5 GiB of anonymous memory, and 200 s at 8. Building the baseline
+compiler from nothing took 610 s. From a baseline seed at 8 jobs, `--optimize` took
+2,756 s, so the gate's seeds have to be O3 builds, as the cache's are.
+
 When AnTT changes, the cache has no image for it, and the gate builds one. Thin
 LTO doesn't pay for that. These proved `//library/core:core` and
 `//compiler/resolve:resolve_test`, one run each, with the same O3 crates:

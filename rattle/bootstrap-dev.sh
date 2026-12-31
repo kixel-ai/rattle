@@ -64,7 +64,12 @@ trap 'rm -rf "$work"' EXIT
 export ANTT_CACHE_DIR=$PWD/$work/antt-cache
 export CARGO_BUILD_JOBS
 CARGO_BUILD_JOBS=$(../scripts/build-jobs.sh 6)
-crate_jobs=${RATTLE_DEV_JOBS:-$(CARGO_BUILD_JOBS= ../scripts/build-jobs.sh 3 8)}
+if [ $mode = optimize ]; then
+  # 32 of these took 1.5 GiB together (docs/bootstrap-spike.md).
+  crate_jobs=${RATTLE_DEV_JOBS:-$(CARGO_BUILD_JOBS= ../scripts/build-jobs.sh 1 32)}
+else
+  crate_jobs=${RATTLE_DEV_JOBS:-$(CARGO_BUILD_JOBS= ../scripts/build-jobs.sh 3 8)}
+fi
 fast=(--config profile.release.lto=false --config profile.release.codegen-units=16 --config profile.release.incremental=true)
 
 dev_image_hash_at_start=$(hash_dev_image $mode)

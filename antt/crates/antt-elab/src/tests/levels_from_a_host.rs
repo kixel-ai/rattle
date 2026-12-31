@@ -158,7 +158,7 @@ fn a_plugin_learns_the_levels_at_which_its_syntax_was_brought() {
     let room = super::axioms::Room::new("syntax-levels");
     for (given, meant) in [("v + 2", "v + 2"), ("7", "v + 2"), ("7", "7"), ("v", "a")] {
         let user = format!(
-            "mod User {{v}} where\nfrom H.Goal {{{given}}} use syntax ⟦◌⟧\n\nt {{a}} : ⟦x⟧ → H.Goal.cited {{{meant}}}\nt x = x\n"
+            "mod User {{v ≥ 0}} where\nfrom H.Goal {{{given}}} use syntax ⟦◌⟧\n\nt {{a}} : ⟦x⟧ → H.Goal.cited {{{meant}}}\nt x = x\n"
         );
         let accepted = accepted_over(&room, Host(false, 1), user);
         assert_eq!(accepted, given == meant, "{given}, {meant}");

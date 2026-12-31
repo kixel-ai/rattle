@@ -68,7 +68,7 @@ fn a_use_finds_the_level_from_the_bound_up() {
 /// A `use` line passes a bounded level as a term would, and a `mod … where` line may have a bound too.
 #[test]
 fn a_use_line_passes_the_join() {
-    let low = "mod Low {a (b ≥ a + 1)} where\n\npub K : Type b → Type b\nK A = A\n";
+    let low = "mod Low {(a ≥ 0) (b ≥ a + 1)} where\n\npub K : Type b → Type b\nK A = A\n";
     let app = "from lib.Low {0, 0} use K\nuse lib.Low\n\n\
                data Same {l} {A : Type l} (x : A) : A → Type l where\n  same : Same x x\n\n\
                at_the_bound : Same K (Low.K {0, 1})\nat_the_bound = same\n\n\
@@ -99,7 +99,7 @@ fn a_tactic_finds_a_bounded_level_in_a_type() {
 /// A module that passes a bounded level on has to be applied, so it is no way to the item at any level.
 #[test]
 fn a_line_that_passes_a_bounded_level_moves_it() {
-    for (line, moves) in [("{a b}", 0), ("{a (b ≥ a + 1)}", 1)] {
+    for (line, moves) in [("{(a ≥ 0) (b ≥ 0)}", 0), ("{(a ≥ 0) (b ≥ a + 1)}", 1)] {
         let src = format!("mod M {line} where\npub from lib.Low {{a, b}} use K\n");
         let stack = antt_terms::StackBudget::UNLIMITED;
         let (toks, cst) = crate::parse_file(&src, stack).expect("parses");
@@ -117,11 +117,11 @@ fn a_lemma_does_not_get_the_bound_of_another() {
              pub law : (x : One {{h}}) → Path N (f x) z\nunfolding f\nlaw x = λ _. z\n"
         )
     };
-    let (bounded, plain) = (module("B", "h ≥ 1"), module("P", "h"));
+    let (bounded, plain) = (module("B", "h ≥ 1"), module("P", "h ≥ 0"));
     let modules = [("lib.Base", base), ("lib.B", &bounded), ("lib.P", &plain)];
     for list in ["B.law, P.law", "P.law, B.law"] {
         let app = format!(
-            "mod App {{v}} where\nfrom lib.Base use One, N\nuse lib.B {{v}} as B\nuse lib.P {{v}} as P\n\n\
+            "mod App {{v ≥ 0}} where\nfrom lib.Base use One, N\nuse lib.B {{v}} as B\nuse lib.P {{v}} as P\n\n\
              t : (y : One {{v}}) → Path N (P.f y) (B.f (record {{}}))\nt y = simp ({list})\n"
         );
         let c = run_as(&modules, "lib.App", &app);

@@ -1350,6 +1350,7 @@ macro_rules! grp {
 mod binding;
 mod blocks;
 mod decls;
+pub(crate) use decls::names_a_level;
 mod expr;
 mod guests;
 mod header;

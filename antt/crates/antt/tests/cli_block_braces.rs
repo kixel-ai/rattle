@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What a brace with no type is on the first line of a named block, and on a file's own: a level where its letters say so, and else refused, since the text
-//! may mean a hypothesis, which would be lost.
+//! What a brace with no type is on the first line of a named block, and on a file's own: a level where its letters say so, and
+//! else refused, since the text may mean a hypothesis, which would be lost.
 
 mod common;
 
@@ -12,7 +12,7 @@ fn check(brace: &str, the_files: bool) -> (Option<i32>, String) {
     let text = match the_files {
         // (its other names are read on the lines below it)
         true => format!(
-            "mod Lib {} where\n\ndata ⊥ : Type 0 where\n\nabbrev claim : ⊥ → ⊥\nclaim x = x\n",
+            "mod l {} where\n\ndata ⊥ : Type 0 where\n\nabbrev claim : ⊥ → ⊥\nclaim x = x\n",
             brace.replace("⊥", "Type 0")
         ),
         false => format!(

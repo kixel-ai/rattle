@@ -60,7 +60,7 @@ fn it_gathers_names_under_one() {
         format!("use L.Card as C\nmod Bag where\n  pub from C use card, Bag-empty as empty\n{X}"),
         format!("mod Bag where\n  use L.Card as C\n  pub from C use card, Bag-empty as empty\n{X}"),
         format!("{BAG}mod A where\n  pub from Bag use card\n\nx : L.Defs.ℕ\nx = A.card Bag.empty\n"),
-        format!("mod P {{u}} (A : Type u) where\n{BAG}\nx : A → A\nx a = a\n"),
+        format!("mod P {{u ≥ 0}} (A : Type u) where\n{BAG}\nx : A → A\nx a = a\n"),
         format!(
             "mod P where\nmod P where\n  pub from L.Card use card\n{BAG}\nx : L.Defs.ℕ\nx = P.card Bag.empty\n"
         ),

@@ -45,12 +45,12 @@ pub(super) fn run_as(files: &[(&str, &str)], name: &str, entry: &str) -> Checked
 #[test]
 fn a_header_does_not_go_through_the_modules_that_it_names() {
     let low = (0..500).map(|k| format!("pub t{k} : Type 1\nt{k} = Type 0\n\n"));
-    let low = format!("mod Low {{u}} where\n\n{}", low.collect::<String>());
+    let low = format!("mod Low {{u ≥ 0}} where\n\n{}", low.collect::<String>());
     let up = |k: usize| format!("use lib.Low {{1}} as L\n\npub f{k} : L.t1 → L.t2\nf{k} x = x\n");
     let walked = |files: usize, divided: bool| {
         let named = (0..files).map(|k| (format!("lib.Up{k}"), up(k)));
         let face = (0..500).map(|k| format!("pub from lib.Piece {{u}} use t{k}\n"));
-        let face = format!("mod Low {{u}} where\n{}", face.collect::<String>());
+        let face = format!("mod Low {{u ≥ 0}} where\n{}", face.collect::<String>());
         let below = match divided {
             true => vec![
                 ("lib.Low".to_string(), face),

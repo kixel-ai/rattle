@@ -1850,7 +1850,7 @@ impl<'a, 't> Scoper<'a, 't> {
 }
 
 /// Its letters tell a level: `ℓ` or `𝓁` with anything after it, or `κ`, `μ` or `ν` with a number or primes.
-fn names_a_level(name: &str) -> bool {
+pub(crate) fn names_a_level(name: &str) -> bool {
     let marks = |c: char| matches!(c, '0'..='9' | '₀'..='₉' | '\'' | '′');
     name.starts_with(['ℓ', '𝓁'])
         || (name.strip_prefix(['κ', 'μ', 'ν'])).is_some_and(|rest| rest.chars().all(marks))

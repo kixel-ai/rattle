@@ -37,7 +37,7 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ fold [`kixel-ai/rattle#61`](ht
 
 ## Related
 
-- [Selectively land and re-prove `origin/perf` prover, driver, CLI, and bootstrap speedups](/quest/m1/prover-and-cli-perf.md) - open PR `#21` also modifies `rattle/bootstrap/steps.sh`
+- [Selectively land and re-prove `origin/perf` prover, driver, CLI, and bootstrap speedups](https://github.com/kixel-ai/rattle/pull/21) - open PR `#21` also modifies `rattle/bootstrap/steps.sh`
 - [Reduce prover memory footprint and fix GAT/trait-bound proof generation](/quest/m2/prover-memory-scaling-and-gat-proofs.md) - open PR `#55` reduces single-process prover RSS
 - [`kixel-ai/rattle#58`](https://github.com/kixel-ai/rattle/issues/58) - unifies the two `quest.toml` proof tasks so library and compiler proofs run in one task/invocation without colliding over a shared Bazel server
 - [`kixel-ai/quest#2886`](https://github.com/kixel-ai/quest/issues/2886) - `quest gate` memory budgeting for slow-ramping heavy builds on 60 GiB hosts

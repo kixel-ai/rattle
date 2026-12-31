@@ -1,0 +1,23 @@
+name: Queue
+
+# Kixel Quest's queue (`quest-queue/main/candidate`) batches up to 8 picked PRs
+# onto `main`, runs `Queue / Check` once on the combined candidate on `azure-x64`,
+# bisects automatically on failure, and fast-forwards `main` to the exact tested tree.
+on:
+  push:
+    branches: [quest-queue/main/candidate]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+# No concurrency group: every candidate shares one ref, so stale reruns must not
+# cancel an active candidate; Kixel Quest cancels superseded runs by commit.
+jobs:
+  build:
+    name: Queue
+    # The public runner group admits only the reusable workflow on main.
+    uses: kixel-ai/rattle/.github/workflows/queue-build.yml@main
+    permissions:
+      contents: read
+      pull-requests: read

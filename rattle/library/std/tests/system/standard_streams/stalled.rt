@@ -1,0 +1,19 @@
+//! Ends while another thread is stuck in a write to a full pipe that nobody reads.
+
+use std::env;
+use std::process;
+use std::thread;
+use std::time::Duration;
+
+#[unconfined]
+fn main() {
+    thread::spawn(|| {
+        loop {
+            println!("0123456789");
+        }
+    });
+    thread::sleep(Duration::from_millis(200));
+    if env::args().count() > 1 {
+        process::exit(0);
+    }
+}

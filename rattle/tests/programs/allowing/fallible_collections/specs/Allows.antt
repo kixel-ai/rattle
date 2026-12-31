@@ -5,5 +5,11 @@ from Prim.Native.String use String
 from RattleDescriptions.Mode use Allowance, fallible_allocations
 from std.List use List, [], ◌∷◌
 
+abbrev pub budget {𝓁} : Allowance {𝓁}
+budget = fallible_allocations
+
 abbrev pub allowances {𝓁} : List (String × Allowance {𝓁})
-allowances = [ ("", fallible_allocations) ]
+allowances = [
+  {- A comment and an imported constant must not change the table. -}
+  ("", budget),
+]

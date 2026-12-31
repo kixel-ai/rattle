@@ -3,8 +3,6 @@
 
 //! Refuses clauses and marks that can't go together.
 
-ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
-
 use super::Role;
 use crate::callable::has_traits_spec;
 use crate::clauses::{all_clauses, has_attribute, is_marked, limit_of, plain_clauses};
@@ -34,11 +32,7 @@ pub(super) fn check_guarantees(
     };
     let panic_clauses = plain_clauses(written.syntax, "panics_only_if").len();
 
-    // A trait has one member for both, so only a function outside one may have that clause and a limit.
-    let is_apart = panic_clauses > 0 && matches!(role, Role::Function);
-    let panics = panic_clauses
-        .saturating_add(panic_marks)
-        .saturating_add((limit_of(written.syntax).is_some() && !is_apart) as usize);
+    let panics = panic_clauses.saturating_add(panic_marks);
 
     let is_marked_default = !crate::unassumed_methods(function, summary).is_empty();
     let allowed = if is_marked_default {
@@ -50,6 +44,13 @@ pub(super) fn check_guarantees(
         && (totals > allowed.0 || panics > allowed.1 || !has_body && is_marked(written.syntax))
     {
         return Err(Error::GuaranteeOnTrait);
+    }
+    // Its limit is all that a caller of an impl may rely on, so the crate's mark on each would be lost.
+    if matches!(role, Role::TraitMethod(..))
+        && limit_of(written.syntax).is_some()
+        && (summary.never_panics || summary.is_unconfined)
+    {
+        return Err(Error::LimitOnMarkedTrait);
     }
     if matches!(role, Role::TraitMethod(..))
         && has_body
@@ -66,25 +67,14 @@ pub(super) fn check_guarantees(
     {
         return Err(Error::SpecNotAlone);
     }
-    if totals > 1 || panics > 1 {
+    // An impl has just one member for its panic condition and its limit.
+    if totals > 1
+        || panics > 1
+        || matches!(role, Role::ImplMethod(..)) && panic_clauses > 0 && summary.has_limit
+    {
         return Err(Error::GuaranteeTwice);
     }
     Ok(())
-}
-
-/// Whether the text is `λ run. limited_to (..) this-clauses run` and no more. Anything around that could change the limit.
-pub(super) fn is_just_a_limit(text: &str) -> bool
-    panics_only_if { AnttMayPanic }
-{
-    let packed = |text: &str| text.replace(" ", "").as_str().replace("\n", "");
-    let found = antt::arguments(text, "limited_to", 0);
-    let [limit] = found.as_slice() else {
-        return false;
-    };
-
-    let (whole, limit) = (packed(text), packed(limit.as_str()));
-    whole == format!("λrun.limited_to{limit}this-clausesrun")
-        || whole == format!("λrun.limited_to({limit})this-clausesrun")
 }
 
 pub(super) fn check_kinds(
@@ -101,7 +91,7 @@ pub(super) fn check_kinds(
     }
 
     if limit_of(written.syntax).is_some() && summary.has_rows {
-        return Err(Error::MisplacedSpec);
+        return Err(Error::LimitBesideRows);
     }
 
     if is_async_under_clause(written, role)? {

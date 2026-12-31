@@ -18,7 +18,7 @@ libraries=$(find -L "$root"/{logic,compiler,antt/lib,antt/port} -name antt-proje
 # library NAME SOURCES: it mounts the crates before it, and the libraries that its files name.
 library() {
   local named
-  named=$(grep -RhoE '\b(Rattle[A-Za-z0-9]+|X86|X86User|std|native|text|reals|mathlib|seplogic)\.[A-Z]' "$2" | sed 's/..$//' | sort -u || :)
+  named=$(grep -RhoE '\b(Rattle[A-Za-z0-9]+|X86|X86User|std|native|text|reals|solver|mathlib|seplogic)\.[A-Z]' "$2" | sed 's/..$//' | sort -u || :)
   mkdir -p "$out/$1"
   printf '{"name": "%s", "src": "%s", "mounts": {\n%s%s}, "native-extensions": ["nat", "char", "string"]}\n' "$1" "$2" \
     "$(for it in $named; do grep "^\"$it\"" <<< "$libraries" || :; done)" "$below" > "$out/$1/antt-project.json"

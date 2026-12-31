@@ -407,10 +407,10 @@ pub fn summarize_closures(
                 summary.may_be_total = marks.is_total && closure.spec().is_none()
                     || closure.has_clause("total_if")
                     || closure.has_total_spec();
-                summary.has_guarantees = closure.spec().is_some()
+                summary.has_limit = closure.spec().is_some() || closure.limit().is_some();
+                summary.has_guarantees = summary.has_limit
                     || closure.has_clause("total_if")
                     || closure.has_clause("panics_only_if");
-                summary.has_limit = closure.spec().is_some();
                 if closure.binds_account() {
                     (summary.is_locking, summary.has_requires) = (true, true);
                     (summary.is_plain, summary.may_be_total) = (false, true);
@@ -424,7 +424,8 @@ pub fn summarize_closures(
                 paths::summarize(summaries, item, &mut summary);
             }
             // A future's methods do what its block's clauses allow, as an `async fn`'s do.
-            if !summary.has_limit
+            if (!summary.has_limit
+                || closure_of(closures, item).is_some_and(|it| it.limit().is_some()))
                 && !paths::is_of_path(summaries, item)
                 && crate::opaque::async_function_of(item).is_none()
             {

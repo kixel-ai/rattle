@@ -30,6 +30,7 @@ def actions_for(ctx):
         return ctx.actions
 
     def run_shell(command, tools, arguments, inputs, outputs, progress_message, **kwargs):
+        kwargs["env"] = {"PATH": "/usr/bin:/bin"} | kwargs.get("env", {})
         # A release has only the theorem of NAME.tests, and not the steps that running its tests adds.
         if ctx.label.name.endswith(".tests") and outputs[0].extension != "theorem":
             ctx.actions.run_shell(command = command, tools = tools, arguments = arguments, inputs = inputs, outputs = outputs, progress_message = progress_message, **kwargs)
@@ -48,7 +49,7 @@ def actions_for(ctx):
             kwargs["execution_requirements"] = kwargs["execution_requirements"] | {"no-cache": ""}
 
         ctx.actions.run_shell(
-            command = 'exec bash %s "$@"' % ctx.file._checked_script.path,
+            command = 'exec /bin/bash %s "$@"' % ctx.file._checked_script.path,
             arguments = words + [folder] + arguments,
             inputs = depset([ctx.file._checked_by, ctx.file._checked_script] + others, transitive = [inputs]),
             tools = tools,

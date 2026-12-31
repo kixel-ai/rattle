@@ -14,6 +14,7 @@ from RattleGuarantees.Calls use is_named
 from RattleStatements.Proofs.OwnCalls use own_steps
 from std.Bool use false
 from std.List use List
+from std.Logic use inl, inr
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 another : {asked : SystemRequest} {before after : List Exchange}
@@ -36,13 +37,16 @@ is_stopped-write-always _ =
 
 pub is_stopped-wait-taken-always : needs.is_stopped-wait-taken-always-goal
 is_stopped-wait-taken-always _ =
-    own_steps λ _ it. (_, it.last.call, it.last.is_next, ap (is_named "openat") it.last.name)
+    own_steps λ _ step. elim step [
+      | inl (_, _, made) ↦ another made refl
+      | inr it ↦ let last = it.attempt.last in
+          (_, last.call, last.is_next, ap (is_named "openat") last.name)
+    ]
 
 pub is_stopped-close-always : needs.is_stopped-close-always-goal
 is_stopped-close-always _ = own_steps λ _ it. another it refl
 
 pub is_stopped-returns-in-Terminate : needs.is_stopped-returns-in-Terminate-goal
 is_stopped-returns-in-Terminate it =
-    let (waited, given) = it.wait-taken.ensures.io in
-    let told = rw (it.in-Ok-taken.is, it.in-Terminate.is) at given in
+    let (waited, told) = rw (it.in-Ok-taken.is, it.in-Terminate.is) at it.wait-taken.ensures.io in
     record { plain = tt; io = λ _. (_, _, _, it.close.ensures.io.0, waited, told) }

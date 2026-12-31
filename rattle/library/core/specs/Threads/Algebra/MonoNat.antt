@@ -1,0 +1,53 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A number that only grows, and lower bounds of it, which hold for good.
+from Prim.Native.Nat use max, ℕ
+from Rattle.core.specs.Threads.Algebra.Carrier use lifted
+use Rattle.core.specs.Threads.Algebra.Owner as owner
+from Rattle.core.specs.Threads.Algebra.Parts use Composition, Owned
+from RattleOwnership.Model use Model, number, number_of
+from native.Bool use leb
+from std.Bool use true
+from std.Path use ◌≡◌
+
+abbrev pub authority : owner.Authority ℕ ℕ
+authority = record {
+  encode = number;
+  decode = number_of;
+  encode_part = number;
+  decode_part = number_of;
+  none = 0;
+  op = max;
+  is_part = λ _. true;
+  fits = λ now bound. leb bound now;
+}
+
+abbrev pub compose : Composition
+compose = lifted (owner.carrier authority)
+
+-- ---- What a contract says of an `Element<MonoNat>`
+
+abbrev pub now : (name count : ℕ) → Owned
+now name count = record { name = name; part = owner.whole authority count }
+
+abbrev pub at_least : (name bound : ℕ) → Owned
+at_least name bound = record { name = name; part = owner.part authority bound }
+
+abbrev pub count : Owned → ℕ
+count it = owner.whole_in authority it.part
+
+abbrev pub bound : Owned → ℕ
+bound it = owner.part_in authority it.part
+
+abbrev pub IsNow : Owned → Type 0
+IsNow it = it ≡ now it.name (count it)
+
+abbrev pub IsBound : Owned → Type 0
+IsBound it = it ≡ at_least it.name (bound it)
+
+-- ---- What its functions make of a part
+
+abbrev pub witnessed : Model → Model × Model
+witnessed m =
+    let now = owner.whole_in authority m in (owner.whole authority now, owner.part authority now)

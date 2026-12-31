@@ -4,14 +4,17 @@
 -- What subscribing to signals and waiting for one add to a program's calls.
 
 from Prim.Native.Nat use bit_or, ℕ, ◌%◌, ◌-◌, ◌/◌, ◌^◌
+from Rattle.core.specs.Numbers.Bits use little_endian
+pub from Rattle.std.specs.System.Descriptors use Answers, closing
 from Rattle.std.specs.System.Io use Exchange, Reads, bytes_read, decode
 from Rattle.std.specs.System.Linux use Appends, request
 from Rattle.std.types use signal-Signal as Signal
 from RattleDenotation.Platform use SystemRequest
-from RattleGenerated.Prelude use Err, Ok, Result
+from RattleGenerated.Prelude use Err, None, Ok, Option, Result, Some
 from RattleIntegers.Integer use negsuc
 from native.List use take
-from std.List use List, [], ◌∷◌
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
 abbrev pub number : Signal → ℕ
@@ -32,17 +35,10 @@ abbrev pub as_bytes : (bits : ℕ) → List ℕ
 as_bytes it = [ it % 256, it / 0x100 % 256, it / 0x1_0000 % 256, it / 0x100_0000, 0, 0, 0, 0 ]
 
 abbrev pub opening : List Signal → SystemRequest
-opening signals = request "signalfd4" [ 0xffff_ffff, 1, 8, 0x8_0000 ] [ as_bytes (bits signals) ]
+opening signals = request "signalfd4" [ 0xffff_ffff, 1, 8, 0x8_0800 ] [ as_bytes (bits signals) ]
 
 abbrev pub blocking : List Signal → SystemRequest
 blocking signals = request "rt_sigprocmask_block" [ 0, 1, 0, 8 ] [ as_bytes (bits signals) ]
-
-abbrev pub closing : (file : ℕ) → SystemRequest
-closing file = request "close" [ file ] []
-
-abbrev pub Answers : SystemRequest → (before after : List Exchange) → Result ℕ ℕ → Type 0
-Answers asked before after result =
-    (it : Appends asked before after) × (result ≡ decode Ok Err it.call.result)
 
 -- ---- Subscribing
 
@@ -85,7 +81,7 @@ pub data Interrupted (file : ℕ) (before : List Exchange) : (after : List Excha
       → (it : Reads file 128 middle after) → it.call.result ≡ negsuc 3
       → Interrupted file before after
 
-pub record IsWaiting (file : ℕ) (before now : List Exchange) : Type 0 where
+pub record IsTrying (file : ℕ) (before now : List Exchange) : Type 0 where
   pub middle : List Exchange
   pub earlier : Interrupted file before middle
   pub last : Reads file 128 middle now
@@ -100,3 +96,47 @@ Gives call (Err error) =
     (error ≡ decode (λ _. 0) (λ it. it) call.result)
     × ¬ (error ≡ 4)
     × ((signal : Signal) → ¬ (Tells call signal))
+
+-- No signal is reported precisely when the non-blocking read returned EAGAIN.
+abbrev pub Tried : Exchange → Result (Option Signal) ℕ → Type 0
+Tried call (Ok (Some signal)) = Tells call signal
+Tried call (Ok None) = call.result ≡ negsuc 10
+Tried call (Err error) = Gives call (Err error) × ¬ (error ≡ 11)
+
+-- One pollfd, requesting POLLIN with no timeout and with revents cleared.
+abbrev pub polling : ℕ → SystemRequest
+polling file = request "poll" [ 1, 0xffff_ffff ] [ little_endian 4 file ++ [ 1, 0, 0, 0 ] ]
+
+-- An interrupted poll or another reader winning the race starts a new round.
+pub data Retrying (file : ℕ) (before : List Exchange) : List Exchange → Type 0 where
+  at_start : Retrying file before before
+  interrupted : (middle after : List Exchange)
+      → Retrying file before middle → Answers (polling file) middle after (Err 4)
+      → Retrying file before after
+  raced : (middle ready after : List Exchange) (count : ℕ)
+      → Retrying file before middle → Answers (polling file) middle ready (Ok count)
+      → (it : IsTrying file ready after) → it.last.call.result ≡ negsuc 10
+      → Retrying file before after
+
+pub record IsWaiting (file : ℕ) (before now : List Exchange) : Type 0 where
+  pub middle : List Exchange
+  pub ready : List Exchange
+  pub count : ℕ
+  pub earlier : Retrying file before middle
+  pub polled : Answers (polling file) middle ready (Ok count)
+  pub attempt : IsTrying file ready now
+
+abbrev pub IsPolling : ℕ → List Exchange → List Exchange → Type 0
+IsPolling file before now =
+    (middle : List Exchange) × Retrying file before middle × Appends (polling file) middle now
+
+abbrev pub IsActive : ℕ → List Exchange → List Exchange → Type 0
+IsActive file before now = IsPolling file before now ⊎ IsWaiting file before now
+
+abbrev pub Waited : ℕ → List Exchange → List Exchange → Result Signal ℕ → Type 0
+Waited file before now (Ok signal) =
+    (it : IsWaiting file before now) × Tells it.attempt.last.call signal
+Waited file before now (Err error) =
+    ((it : IsPolling file before now) × (Err error ≡ decode {A = Result ℕ ℕ} Ok Err it.2.call.result)
+      × ¬ (error ≡ 4))
+    ⊎ ((it : IsWaiting file before now) × Tried it.attempt.last.call (Err error))

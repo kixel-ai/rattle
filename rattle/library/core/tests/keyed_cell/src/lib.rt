@@ -5,7 +5,7 @@
 
 #![total]
 
-use core::cell::{HasKey, KeyedCell};
+use core::cell::{HasKey, KeyedCell, Seen};
 
 #[derive(Clone, Copy)]
 pub struct Ticket {
@@ -41,6 +41,24 @@ impl Desk {
         self.next.replace(Ticket { desk: ticket.desk, serial: ticket.serial.wrapping_add(1) });
         ticket
     }
+}
+
+impl Desk {
+    /// The next ticket, which stays in the cell.
+    #[never_panics]
+    pub fn peek(&self) -> Ticket
+        ensures { result.desk ≡ self.now.id }
+    {
+        self.next.get()
+    }
+}
+
+/// What a `KeyedCell` was made with can be copied, though its type can't.
+pub fn seen_twice<T>(value: &T) -> (Seen<T>, Seen<T>)
+    ensures { (result.0.1 ≡ value.now) × (result.1.1 ≡ value.now) }
+{
+    let seen = Seen::of(value);
+    (seen, seen)
 }
 
 /// A generic type can hold one too.
@@ -85,4 +103,21 @@ pub fn dropped(ticket: Ticket) -> Ticket
 {
     let cell = KeyedCell::new(ticket);
     cell.replace(Ticket { desk: ticket.desk, serial: 1 })
+}
+
+impl Default for Ticket {
+    ghost is_default = { λ ticket. ticket.desk ≡ 0 };
+
+    fn default() -> Ticket {
+        Ticket { desk: 0, serial: 0 }
+    }
+}
+
+/// A reset is safe on the desk whose identifier is also the default's key.
+pub fn reset(serial: u32) -> Ticket
+    ensures { result.desk ≡ 0 }
+{
+    let cell = KeyedCell::new(Ticket { desk: 0, serial: 1 });
+    cell.set(Ticket { desk: 0, serial });
+    cell.take()
 }

@@ -57,30 +57,44 @@ _run_test = rule(
 
 def _interpreter_test_impl(ctx):
     rattle, mir = ctx.executable._rattle, ctx.attr.program[CrateInfo].mir.to_list()
+    options = limit_words(ctx)
+    if ctx.attr.seed:
+        options += ["--seed", ctx.attr.seed]
+    if ctx.attr.unreliable:
+        options.append("--unreliable")
     text = """
-{rattle} interpret --crate-name {name} --output $TEST_TMPDIR/outcome {limits} {mir} > $TEST_TMPDIR/output || exit
+{rattle} interpret --crate-name {name} --output $TEST_TMPDIR/outcome {options} {mir} > $TEST_TMPDIR/output || exit
 cat $TEST_TMPDIR/outcome
 head -n 1 $TEST_TMPDIR/outcome | grep -qx '{outcome}' && cmp {output} $TEST_TMPDIR/output
 """.format(
         rattle = rattle.short_path,
         name = ctx.attr.program.label.name,
-        limits = " ".join(limit_words(ctx)),
+        options = " ".join(options),
         mir = " ".join([file.short_path for file in mir]),
         outcome = "aborted.*" if ctx.attr.status in (PANICKED, OVERFLOWED) else "returned %d" % ctx.attr.status,
         output = ctx.file.output.short_path if ctx.file.output else "/dev/null",
     )
     return _script(ctx, text, [rattle] + mir + ctx.files.output)
 
-interpreter_test = rule(
+_interpreter_test = rule(
     implementation = _interpreter_test_impl,
     attrs = LIMIT_ATTRIBUTES | {
         "output": attr.label(allow_single_file = True),
         "program": attr.label(providers = [CrateInfo]),
+        "seed": attr.string(),
         "status": attr.int(),
+        "unreliable": attr.bool(),
         "_rattle": attr.label(default = "//bazel:rattle", executable = True, cfg = "target"),
     },
     test = True,
 )
+
+def interpreter_test(name, seed = None, **kwargs):
+    """Runs the program's MIR with an optional u64 seed and simulated IO failures (unreliable = True)."""
+    # Bazel integer attributes have only 32 bits.
+    if seed != None and (type(seed) != "int" or seed < 0 or seed >= 1 << 64):
+        fail("seed must be an unsigned 64-bit integer")
+    _interpreter_test(name = name, seed = str(seed) if seed != None else "", **kwargs)
 
 def _theorem_test_impl(ctx):
     proof = ctx.attr.crate[ProofInfo]
@@ -187,7 +201,7 @@ def _errors_test_impl(ctx):
     layouts = [dep[CrateInfo].codegen_interface for dep in ctx.attr.deps if ctx.attr.const_eval]
     rattle, source, expected = ctx.executable._rattle, ctx.file.src, ctx.file.expected
 
-    step = "object --baseline" if ctx.attr.const_eval else "interface"
+    step = "object --unproved --baseline" if ctx.attr.const_eval else "interface"
     words = ["$root/" + rattle.short_path, step, "--crate-name app", "--output /dev/null"]
     words += [] if interfaces else ["--library-crates app"]
     words += ["--interface $root/" + interface.short_path for interface in interfaces]
@@ -215,3 +229,31 @@ _errors_test = rule(
 def errors_test(**kwargs):
     """Checks that compiling `src` fails, and prints exactly `expected`."""
     _errors_test(**dict(kwargs))
+
+def _exports_test_impl(ctx):
+    rattle, expected = ctx.executable._rattle, ctx.file.expected
+    objects = ctx.attr.crate[CrateInfo].objects.to_list()
+    text = """
+{rattle} imports --crate-name {name} --output /dev/null {objects} 2> $TEST_TMPDIR/errors
+[ $? = 1 ] && diff -u {expected} $TEST_TMPDIR/errors
+""".format(
+        rattle = rattle.short_path,
+        name = ctx.attr.crate.label.name,
+        objects = " ".join([file.short_path for file in objects]),
+        expected = expected.short_path,
+    )
+    return _script(ctx, text, [rattle, expected] + objects)
+
+_exports_test = rule(
+    implementation = _exports_test_impl,
+    attrs = {
+        "crate": attr.label(providers = [CrateInfo]),
+        "expected": attr.label(allow_single_file = True),
+        "_rattle": attr.label(default = "//bazel:rattle", executable = True, cfg = "target"),
+    },
+    test = True,
+)
+
+def exports_test(**kwargs):
+    """Checks that a crate's exports can't be linked, and that the compiler prints exactly `expected`."""
+    _exports_test(**dict(kwargs, size = "small"))

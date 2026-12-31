@@ -82,7 +82,7 @@ pub fn describe_generic_method<'a>(
         .map(|it| it.name)
         .collect();
     clauses.check_names(&generics, &ghosts)?;
-    clauses.allow_only(&["ghost", "requires", "ensures"])?;
+    clauses.allow_only(&["ghost", "requires", "ensures", crate::clauses::LIMIT])?;
     let is_marked_default = method.never_panics()
         && function.get().has_body()
         && is_markable(of, function);
@@ -152,7 +152,7 @@ pub fn describe_generic_method<'a>(
             vec![member("total_if"), member("allows"), list(own), described],
         );
     }
-    Ok(generics.into_function(word("Method"), described))
+    Ok(generics.into_function(word("Method"), clauses.demanding_limit(described)))
 }
 
 /// The same, from its trait's generics and a `Picked` to a `PickedMethod`.

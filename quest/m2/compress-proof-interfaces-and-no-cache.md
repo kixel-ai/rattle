@@ -19,7 +19,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ turn PR `#77` and PR `#80`'s
   - PR `#80` only measured the 7 `sliced = True` stdlib crates (2.7 GiB total, where `.typing` is a 7-byte `passed\n` marker) and missed the ~42 GiB unsliced `compiler/` graph where `typing()` calls `write_theorem(...)` writing another full uncompressed `Interface` alongside `.theorem`.
   - Profile `.contracts` vs `.theorem` vs `.typing` disk totals across `//compiler:proved //compiler:verdicts`, and either avoid duplicating already-written `.theorem` bytes when `.typing` can reference/compact them (while preserving Bazel action inputs and `--define checked=record|take`) or shrink both via native zstd below.
 - **Native block/part zstd compression in [`rattle/compiler/antt-facade/src/interface.rs`](/rattle/compiler/antt-facade/src/interface.rs):**
-  - Coordinate with open PR `#45` (`antt-cache-soundness`) and PR `#49` (`antt-deserialization-and-security-hardening`) on `interface.rs` framing/bounds checks before editing.
+  - Coordinate with open PR `#45` (`antt-cache-soundness`) on `interface.rs` framing/bounds checks before editing.
   - Compress each `SHARE` chunk or per-module part with zstd (level 1–3, benchmarked for wall-time vs size) inside `encode_interface` / `Interface::reader` while preserving:
     - Random-access `ByNeed` module reads (no full-file decompression on warm typing/verdict),
     - `Head::hash` SHA-256 identity and per-block integrity verification,
@@ -36,7 +36,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ turn PR `#77` and PR `#80`'s
 ## Required
 
 - [Close AnTT cache soundness bugs (atomic writes, input verification, transitive axiom reporting)](/quest/m2/antt-cache-soundness.md) - open PR `#45` hardens `interface.rs` and cache checks; land before adding native zstd framing
-- [Fix AnTT deserialization, security, symlink, and x86-run hardening bugs](/quest/m2/antt-deserialization-and-security-hardening.md) - open PR `#49` hardens interface deserialization bounds; land before adding bounded zstd decompression
 
 ## Related
 

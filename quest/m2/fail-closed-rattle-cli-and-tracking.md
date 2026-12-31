@@ -37,7 +37,6 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ make every `rattle` and `verified` CLI
 
 ## Related
 
-- [Harden AnTT deserialization, dependencies, symlink errors, and x86-run sandbox](/quest/m2/antt-deserialization-and-security-hardening.md) - open PR `#49` hardens CLI overwrite protection and `FoldHasher` build IDs
 - [Add --weak-contracts linting and machine-readable JSON CLI outputs](/quest/m2/weak-contract-lints-and-json-cli.md) - open PR `#52` adds new CLI flags/subcommands (`--weak-contracts`, `contract-list`, `--diagnostic-format json`); include them in the per-step option table once merged
 - [Enforce fresh compiler stamps, complete SOURCE_HASH, and non-skipping Bazel proof rules](/quest/m2/fail-closed-bazel-and-compiler-stamps.md) - sibling Bazel and `SOURCE_HASH` hardening quest
 

@@ -38,7 +38,6 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ make `antt-core`, `antt` CLI cache/exi
 ## Related
 
 - [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](/quest/m2/antt-cache-soundness.md) - open PR `#45` hardens cache locking and link records
-- [Harden AnTT deserialization, dependencies, symlink errors, and x86-run sandbox](/quest/m2/antt-deserialization-and-security-hardening.md) - open PR `#49` hardens wire readers and symlink parse redaction
 
 ## Hosts
 

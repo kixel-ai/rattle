@@ -13,6 +13,7 @@ ghost { from RattleLemmas.Options use IfSome };
 
 use super::OpenVariant;
 use crate::checker::Checker;
+use crate::checker::patterns::has_ref;
 use crate::{Error, Expr, ExprKind};
 use base::Span;
 use types::{Head, LangItem, Ty};
@@ -106,6 +107,16 @@ impl Checker<'_> {
             return Some(field);
         }
         None
+    }
+
+    /// A `ref` that binds such a number would borrow a copy of it.
+    pub(crate) fn refuse_ref_of_moved(&mut self, pattern: syntax::Pattern<'_>, value: Expr)
+        requires { HasExpr self.old.cx value }
+        ensures { Grows self.old.cx self.new.cx }
+    {
+        if self.moved_field(value).is_some() && has_ref(pattern) {
+            self.report(self.at(pattern.span()), Error::UnalignedBorrow);
+        }
     }
 
     /// `&raw const p.k`, as the address of the `Moved`, which starts where its number does.

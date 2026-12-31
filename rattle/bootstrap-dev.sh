@@ -67,6 +67,8 @@ tmp_stamp=$(mktemp "$work/stamp.XXXXXX")
 printf '%s\n' "pub const SOURCE: &[u8] = b\"$stamp\";" > "$tmp_stamp"
 sync_file "$tmp_stamp" "$dev_workspace/antt_source_stamp.rs" 644
 
+seed=$(migrated_seed "$seed")
+
 # Content-addressed crate cache (shared across worktrees when RATTLE_DEV_CACHE is set).
 # Hash seed content without its absolute path so separate worktrees share crate hits.
 seed_sha=$(sha256sum < "$seed" | cut -d' ' -f1)

@@ -220,6 +220,9 @@ impl<'src> Checker<'src> {
         }
         ensures { Grows self.old.cx self.new.cx × HasStatement self.new.cx result }
     {
+        if let Some(value) = subject.value {
+            self.refuse_ref_of_moved(source.pattern, value);
+        }
         let pattern = self.bind_scrutinee(source.pattern, subject.ty, subject.is_unsized);
         if let Some(annotated) = source.written
             && !matches!(

@@ -64,4 +64,28 @@ error: this number may not be aligned, since its struct is `packed`, so read it 
 68 |     Pair(_, number) = it;
    |             ^^^^^^
 
-found 11 errors
+error: this number may not be aligned, since its struct is `packed`, so copy it to a variable first, or take a `&raw` pointer
+  --> unaligned.rs:76:9
+   |
+76 |     let ref mut length = it.length;
+   |         ^^^^^^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so copy it to a variable first, or take a `&raw` pointer
+  --> unaligned.rs:78:9
+   |
+78 |     let ref annotated: u32 = it.length;
+   |         ^^^^^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so copy it to a variable first, or take a `&raw` pointer
+  --> unaligned.rs:84:9
+   |
+84 |         ref number => *number,
+   |         ^^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so copy it to a variable first, or take a `&raw` pointer
+  --> unaligned.rs:89:12
+   |
+89 |     if let ref number @ 1..=9 = it.length { *number } else { 0 }
+   |            ^^^^^^^^^^^^^^^^^^
+
+found 15 errors

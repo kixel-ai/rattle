@@ -560,6 +560,49 @@ unproved_options() {
   esac
 }
 
+# A commit whose front end knows each lang item and built-in macro that core uses now, and whose own core
+# an older compiler can still build. A core that needs another such step replaces it.
+migration_step=65495733b52a1c3b4c78238f38d10270f26926f5
+
+# migrated_seed COMPILER: prints a compiler that can build this core. That is COMPILER itself, or if it is
+# too old, stage 1 of $migration_step, which it builds. Stages 2 to 5 depend only on the source.
+migrated_seed() {
+  local probe errors tree built
+  mkdir -p build/seed
+  probe=$(mktemp -d build/seed/probe.XXXXXX)
+  errors=$(source_step "$1" "$probe" library/core interface 2>&1) || true
+  rm -rf "$probe"
+  case "$errors" in
+    *'error: unknown lang item'*) ;;
+    *) echo "$1"; return ;;
+  esac
+
+  built=$PWD/build/seed/$migration_step-$(sha256sum < "$1" | cut -d' ' -f1)
+  if [ ! -x "$built" ]; then
+    echo "The seed is too old for this core, so it first builds stage 1 of $migration_step" >&2
+    if ! git cat-file -e "$migration_step^{commit}" 2> /dev/null; then
+      local depth=()
+      [ "$(git rev-parse --is-shallow-repository)" = false ] || depth=(--depth 1)
+      git fetch --quiet "${depth[@]}" origin "$migration_step" >&2
+    fi
+    tree=$(mktemp -d "$PWD/build/seed/step.XXXXXX")
+    git -C .. archive "$migration_step" | tar -x -C "$tree"
+    ANTT_CACHE_DIR=$tree/antt-cache bash -euo pipefail -s "$1" "$tree" >&2 <<'EOF'
+      shopt -s inherit_errexit
+      cd "$2/rattle"
+      source bootstrap/steps.sh
+      mkdir -p build/stage1
+      build_antt --config profile.release.lto=false --config profile.release.codegen-units=16
+      generate_sources
+      compile "$1" build/stage1 compiler/cli/bootstrap
+      link "$1" build/stage1 bootstrap
+EOF
+    install_atomic "$tree/rattle/build/stage1/bootstrap" "$built"
+    rm -rf "$tree"
+  fi
+  echo "$built"
+}
+
 # step COMPILER FOLDER CRATE STEP ARGUMENT..
 step() {
   local flags=()

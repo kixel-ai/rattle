@@ -51,6 +51,27 @@ fn passing_methods(
     methods
 }
 
+/// Whether an impl, as it is now written, passes on calls to other methods than was noted.
+pub(crate) fn passes_on_otherwise(
+    definitions: &Definitions,
+    owner: ItemId,
+    written: syntax::Impl<'_>,
+) -> bool {
+    let members = written.members();
+    for index in 0..members.len() {
+        if let Written::Function(function) = members.element(index).kind()
+            && let Some(method) = definitions
+                .items()
+                .find_child(owner, function.name().as_str())
+            && definitions.passing_on.contains(&method.id())
+                != passing_method(definitions, owner, function).is_some()
+        {
+            return true;
+        }
+    }
+    false
+}
+
 /// The impl's method that is written here, if it passes calls on.
 fn passing_method(
     definitions: &Definitions,

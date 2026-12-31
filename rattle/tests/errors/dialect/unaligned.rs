@@ -71,3 +71,28 @@ fn assigned(it: Pair) {
 fn aligned(it: &Pair) -> &u8 {
     &it.0
 }
+
+fn by_ref(mut it: Message) {
+    let ref mut length = it.length;
+    *length = 5;
+    let ref annotated: u32 = it.length;
+}
+
+fn by_arm(it: Message) -> u32 {
+    match it.length {
+        0 => 0,
+        ref number => *number,
+    }
+}
+
+fn by_test(it: Message) -> u32 {
+    if let ref number @ 1..=9 = it.length { *number } else { 0 }
+}
+
+/// These bind copies, which are aligned.
+fn copied(it: Message) -> u32 {
+    let ref copy = { it.length };
+    match it.length {
+        number => number + *copy,
+    }
+}

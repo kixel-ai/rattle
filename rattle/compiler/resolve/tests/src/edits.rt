@@ -3,7 +3,7 @@
 
 //! Editing one piece of a crate's text.
 
-use crate::fixture::{accepted, app, core, id, resolve_source};
+use crate::fixture::{accepted, app, core, core_with, id, resolve_source};
 use base::{ItemId, Span};
 use pool::Pool;
 use resolve::{Changes, Definitions, Interface, Location, Source};
@@ -173,6 +173,39 @@ fn other_edits_are_not() {
     assert!(update("// item", "fn imported() {}").is_none());
     assert!(update("fn other", "async fn other").is_none());
     assert!(update("x: u8", "x: Missing").is_none());
+}
+
+/// Whether a plain update takes this method's body in place of the one that it had.
+fn updates_body(before: &str, after: &str) -> bool {
+    let text = "
+        #![dialect(Rust)]
+        use core::marker::Sized;
+        trait Put { fn put(&self, a: u8, b: u8) -> u8; }
+        impl<T: ?Sized + Put> Put for &T { fn put(&self, a: u8, b: u8) -> u8 { BODY } }
+    ";
+    let (old, new) = (text.replace("BODY", before), text.replace("BODY", after));
+    let (old_file, new_file) = (crate::fixture::parsed(&old), crate::fixture::parsed(&new));
+
+    let core = core_with("pub mod marker { pub trait Sized {} }");
+    let mut resolved = resolve_source("app", source(&old_file), &[core]);
+    assert_eq!(resolved.errors.first(), None);
+    resolved
+        .definitions
+        .update_functions(
+            source(&old_file),
+            &spans(&resolved.locations),
+            source(&new_file),
+        )
+        .is_some()
+}
+
+#[test]
+fn a_method_that_starts_or_stops_passing_calls_on_is_no_plain_edit() {
+    let (passes, swaps) = ("(**self).put(a, b)", "(**self).put(b, a)");
+    assert!(!updates_body(passes, swaps));
+    assert!(!updates_body(swaps, passes));
+    assert!(updates_body(swaps, "a"));
+    assert!(updates_body(passes, "(**self).put(a,  b)"));
 }
 
 #[test]

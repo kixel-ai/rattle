@@ -127,7 +127,14 @@ fn maps_beside_a_static(size: u64) -> bool {
     declare_static(&mut program, "FIVE", U64, Constant::Scalar(U64, 5), false);
     let mut options = Options::new();
     options.limits.max_interpreted_block_bytes = size;
-    let computed = program.compute(id("main"), id("VALUE"), false, &options);
+    // The second run finds the static already read.
+    let first = maps(&mut program, &options);
+    assert!(maps(&mut program, &options) == first);
+    first
+}
+
+fn maps(program: &mut Program, options: &Options) -> bool {
+    let computed = program.compute(id("main"), id("VALUE"), false, options);
     let value = computed.value.ok().expect("it has no value");
     match value.get() {
         Declaration::Static(item) => matches!(item.initial, Constant::Scalar(_, 0)),

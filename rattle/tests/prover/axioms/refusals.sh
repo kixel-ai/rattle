@@ -54,7 +54,10 @@ program() {
 }
 
 verdict() {
-  proving_step verdict app --fuel 0 "$work"/{lib,app}.theorem "$@"
+  local fuel=(--fuel 0)
+  # A verdict that writes its MIR compiles nothing.
+  [[ " $* " != *" --mir "* ]] || fuel=()
+  proving_step verdict app "${fuel[@]}" "$work"/{lib,app}.theorem "$@"
 }
 
 echo '#[lang = "prelude"] pub mod prelude {}

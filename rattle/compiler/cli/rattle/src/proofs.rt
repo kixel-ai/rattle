@@ -328,7 +328,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<Vec<String>, Fa
     // Every proved build runs this with `--tests` too. With no tests there is no harness to read the output.
     if arguments.tests == Tests::Kept && !crate::testing::has_test_code(arguments, pool)? {
         if arguments.emit_antt.is_some() {
-            return Err(String::from("error: no tests to emit an AnTT project for"));
+            return Err(Failure::from(String::from("error: no tests to emit an AnTT project for")));
         }
         disk::write(arguments.output, &[])?;
         return Ok(Vec::new());

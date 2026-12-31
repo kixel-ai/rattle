@@ -583,7 +583,7 @@ fn mod_lines() {
 /// `mod` is read wherever `module` is; a file's own line has the file's name.
 #[test]
 fn mod_for_module() {
-    let pow = "mod Pow {u} (A : Type u) where\n\nmod _ (a : A) where\n  pub it : A\n  it = a\n";
+    let pow = "mod Pow {u ≥ 0} (A : Type u) where\n\nmod _ (a : A) where\n  pub it : A\n  it = a\n";
     let lib = [("L", "pub mod Pow\n"), ("L.Pow", pow)];
     accepted(&lib, "M", "from L.Pow ⊥ use it\n\nx : ⊥ → ⊥\nx = it\n");
     accepted(&[], "L", "mod L where\n");

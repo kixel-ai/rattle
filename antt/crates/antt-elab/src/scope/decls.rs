@@ -173,28 +173,33 @@ impl<'a, 't> Scoper<'a, 't> {
 
     // ---- modules
 
-    /// On the first line of a named block `{h}` is a level, where the text may mean a hypothesis whose type the reader has to see. So a name that is no level by its
-    /// letters says which it is. (A later opening repeats the names, and never comes here.)
+    /// On the first line of a named block, and on the file's own, `{h}` is a level, where the text may mean a hypothesis whose type the reader has to see. So a name that is
+    /// no level by its letters says which it is. (A later opening repeats the names. A block with no name has none, and there `{u}` reads as it does after an item's name.)
     /// (Not inlined: its caller recurs once for each block around.)
     #[inline(never)]
     fn a_first_opening_is_clear(
         &self,
         named: Option<TokIx>,
+        the_files: bool,
         levels: Option<&cst::LevelParams>,
     ) -> SResult<()> {
-        let (Some(name), Some(levels)) = (named, levels) else {
+        let Some(levels) = levels.filter(|_| the_files || named.is_some()) else {
             return Ok(());
         };
         let unclear = |t: &&TokIx| {
             !names_a_level(self.text(**t)) && !levels.bounds.iter().any(|it| it.name == **t)
         };
         match levels.names.iter().find(unclear) {
-            Some(&open) if !self.is_a_later_part(name) => {
+            Some(&open) if !named.is_some_and(|it| self.is_a_later_part(it)) => {
                 let name = self.text(open);
+                let line = match the_files {
+                    true => "`mod` line of a file",
+                    false => "first opening of a named block",
+                };
                 self.err(
                     self.span(open),
                     format!(
-                        "ambiguous first opening of a named block: `{name}` would be a level here. Write `{{{name} : P}}` for a hypothesis, or `{{{name} ≥ 0}}` for a level"
+                        "ambiguous {line}: `{name}` would be a level here. Write `{{{name} : P}}` for a hypothesis, or `{{{name} ≥ 0}}` for a level"
                     ),
                 )
             }
@@ -251,7 +256,7 @@ impl<'a, 't> Scoper<'a, 't> {
         let recorded = self.written_so_far();
         let (unfolded_around, mut below) = (self.blocks_unfold.0.len(), body);
         let header = (|| -> SResult<(crate::build::Group<'t>, Vec<Bind<'t>>)> {
-            self.a_first_opening_is_clear(named, levels)?;
+            self.a_first_opening_is_clear(named, the_files.is_some(), levels)?;
             self.check_params_not_module_params(
                 params,
                 &crate::matter::scope::SharesTheTelescope::ParameterOfAnInnerBlock,

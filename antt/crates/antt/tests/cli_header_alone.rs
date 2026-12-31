@@ -311,7 +311,7 @@ const CASES: &[Case] = &[
         name: "the same behind a module that passes its names on",
         files: &[
             ("M", &[LEVELED]),
-            ("Mid", &["mod Mid {a} where\npub from t.M {a} use v\n"]),
+            ("Mid", &["mod Mid {a ≥ 0} where\npub from t.M {a} use v\n"]),
             ("Far", &["from t.Mid {1} use v\n", AT_ONE]),
         ],
         edit: ("M", &["mod M {ℓ} where"], &["mod M {ℓ κ} where"]),
@@ -321,7 +321,7 @@ const CASES: &[Case] = &[
         name: "a name is passed on at another level",
         files: &[
             ("M", &[LEVELED]),
-            ("Mid", &["mod Mid {a} where\npub from t.M {a} use v\n"]),
+            ("Mid", &["mod Mid {a ≥ 0} where\npub from t.M {a} use v\n"]),
             ("Far", &["from t.Mid {1} use v\n", AT_ONE]),
         ],
         edit: ("Mid", &["t.M {a}"], &["t.M {a + 1}"]),
@@ -331,7 +331,7 @@ const CASES: &[Case] = &[
         name: "a module is passed on at another level",
         files: &[
             ("M", &[LEVELED]),
-            ("Mid", &["mod Mid {a} where\npub use t.M {a} as O\n"]),
+            ("Mid", &["mod Mid {a ≥ 0} where\npub use t.M {a} as O\n"]),
             ("Far", &["from t.Mid {1} use O.v\n", AT_ONE]),
         ],
         edit: ("Mid", &["t.M {a}"], &["t.M {a + 1}"]),

@@ -1156,7 +1156,7 @@ fn a_part_that_passes_on_an_applied_name_brings_its_line() {
 /// A part that shows no names does not say how many levels its module takes. So the step is stopped whose plug-in asks that, or drops the refusal of a leaf at levels.
 #[test]
 fn a_module_whose_plugin_applies_a_part_that_shows_no_names_is_stopped() {
-    let own = "mod Own {k} where\nfrom Aa.Nat use N, z\n\nabbrev pub o : N\no = z\n";
+    let own = "mod Own {k ≥ 0} where\nfrom Aa.Nat use N, z\n\nabbrev pub o : N\no = z\n";
     let a = vec![("Aa.Nat", AA_NAT.to_string()), ("Aa.Own", own.to_string())];
     let b = "pub from Aa.Nat use N, z, s\n\nabbrev pub x : N\nx = Aa.Own.o {0}\n\nabbrev pub other : N\nother = s z\n";
     let b = ("Bb", vec![("Bb.Top", b.to_string())]);

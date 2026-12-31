@@ -651,6 +651,7 @@ An `unfoldable pub from` line lists only names that can be unfolded; the others 
 
 `mod X (params) where`, with declarations indented below it, is a named block.
 On its first opening a brace with no type is a level, so there `{u}` is refused: write `{u : P}` for an implicit parameter and `{u ≥ 0}` for a level.
+So it is on a file's own `mod` line.
 A level's name needs no bound: one that begins with `ℓ` or `𝓁`, or `κ`, `μ` or `ν` with a number or primes.
 Below it write `X.f`, or bring names back with `from X use f`; so too its instances, which are not looked up outside it until a line names them.
 Another file brings the block by `use lib.M.X`, also where it has the type `X` by `from lib.M use X`.

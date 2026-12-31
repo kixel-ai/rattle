@@ -26,15 +26,15 @@ const LIBRARY: [(&str, &str); 4] = [
     ("L", "pub mod Own\npub mod Face\npub mod Far\n"),
     (
         "L.Own",
-        "mod Own {l} where\n\npub Holds : Type 0\nHolds = Unit {0}\n",
+        "mod Own {l ≥ 0} where\n\npub Holds : Type 0\nHolds = Unit {0}\n",
     ),
     (
         "L.Face",
-        "mod Face {l} where\npub from L.Own {l + 1} use Holds as Up\npub from L.Far {l} use Far\n",
+        "mod Face {l ≥ 0} where\npub from L.Own {l + 1} use Holds as Up\npub from L.Far {l} use Far\n",
     ),
     (
         "L.Far",
-        "mod Far {l} where\n\npub Far : Type 0\nFar = Unit {0}\n",
+        "mod Far {l ≥ 0} where\n\npub Far : Type 0\nFar = Unit {0}\n",
     ),
 ];
 

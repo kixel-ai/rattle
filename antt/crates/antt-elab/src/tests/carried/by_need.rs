@@ -1883,7 +1883,7 @@ fn a_literal_hashed_on_a_thread_holds_in_the_step_above() {
 #[test]
 fn a_module_that_takes_parameters_is_opened_late() {
     for (line, at) in [
-        ("mod Low {k} where\n", " {0}"),
+        ("mod Low {k ≥ 0} where\n", " {0}"),
         ("mod Low (n : Aa.Nat.N) where\n", " Aa.Nat.z"),
     ] {
         let room = Room::new("takes-and-waits");

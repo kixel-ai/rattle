@@ -6756,7 +6756,7 @@ fn a_hosts_term_does_not_go_through_the_modules_of_its_scope() {
     for (line, applied) in [
         ("", None),
         (
-            "mod Low {u} where\n\n",
+            "mod Low {u ≥ 0} where\n\n",
             Some((2, crate::ast::Passes::by([at_one]))),
         ),
     ] {

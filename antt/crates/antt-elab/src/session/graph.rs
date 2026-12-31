@@ -4478,7 +4478,7 @@ mod source_facts_tests {
             ("use A", true),
             ("use A\nx : Type 1\nx = Type 0\n", false),
             ("use A\ninfixl 5 ◌+◌\n", false),
-            ("mod M {u} (x : A) where\nuse A\n", true),
+            ("mod M {u ≥ 0} (x : A) where\nuse A\n", true),
             ("use A\nmod M (x : A) where\nf = x\n", false),
             ("use A\nmod _ (x : A) where\n  f = x\n", false),
             (

@@ -188,3 +188,24 @@ fn what_is_no_bound_is_refused() {
         assert_eq!(last(text).errors[0].kind, kind, "{text}");
     }
 }
+
+/// `h ≥ 0` says only that `h` is a level: a module with it is the same as one that leaves it out.
+#[test]
+fn a_bound_of_zero_is_none() {
+    let module = |line: &str| {
+        let src = format!("mod _ {line} where\n  pub K : Type a → Type a\n  K A = A\n");
+        let t = last(&src);
+        assert_eq!(t.status, Status::Admitted, "{line}: {:?}", t.errors);
+        t.signature
+    };
+    assert_eq!(module("{a ≥ 0}"), module("{a}"));
+    let stack = antt_terms::StackBudget::UNLIMITED;
+    for (line, kept) in [
+        ("{a ≥ 0}", 0),
+        ("{(a ≥ 0) (b ≥ 0)}", 0),
+        ("{(a ≥ 0) (b ≥ 1)}", 1),
+    ] {
+        let (_, cst) = crate::parse_file(&format!("mod M {line} where\n"), stack).expect("parses");
+        assert_eq!(cst.bounds.len(), kept, "{line}");
+    }
+}

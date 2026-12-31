@@ -538,8 +538,11 @@ impl Ast {
         Ok(all.into())
     }
 
+    /// The parameter number `k` is at least `least`. (Every level is at least 0, so that bound says nothing and is not kept: with it or without, the text is the same module.)
     pub(crate) fn bound_level(&mut self, k: u32, least: Level) {
-        self.seldom_mut().level_bounds.push((k, least));
+        if !matches!(least, Level::Num(0)) {
+            self.seldom_mut().level_bounds.push((k, least));
+        }
     }
 
     pub(crate) fn set_instances_told(&mut self, told: Vec<InstanceTold>) {

@@ -20,6 +20,7 @@ impl Size for One {
     }
 }
 
+#[partial]
 fn size_of<T: Size>(it: &T, count: u8) -> u8
     spec {
         λ run. total_if (λ call _ count. bounds-end call × (0 < count))
@@ -30,6 +31,7 @@ fn size_of<T: Size>(it: &T, count: u8) -> u8
     it.size()
 }
 
+#[partial]
 #[track_caller]
 fn positive(number: u8) -> u8
     ensures { result ≡ number }
@@ -39,12 +41,14 @@ fn positive(number: u8) -> u8
     number
 }
 
+#[partial]
 fn spin()
     spec { λ run. partial (λ _. any_effects) requires run ensures }
 {
     loop {}
 }
 
+#[partial]
 fn unless_zero(number: u8)
     ghost least: { ℕ }
     requires { least ≤ number }
@@ -60,6 +64,7 @@ struct Countdown {
 }
 
 impl Drop for Countdown {
+    #[partial]
     fn drop(&mut self)
         spec {
             λ run. total_if (λ _ self. Lift (0 < self.left)) (λ _ _. no_effects) requires run ensures
@@ -74,6 +79,7 @@ fn count_down() {
 struct Endless;
 
 impl Drop for Endless {
+    #[partial]
     fn drop(&mut self)
         spec { λ run. partial (λ _ _. any_effects) requires run ensures }
     {

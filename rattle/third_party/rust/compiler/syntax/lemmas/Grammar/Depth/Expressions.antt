@@ -250,16 +250,25 @@ pub block : Tame Start.reads M.block
 unfolding M.block
 block = node Form.Block (open_block >> statements >> expect CloseBrace)
 
+partial_mark : Tame Start.waits M.partial_mark
+unfolding M.partial_mark
+partial_mark =
+    after Pound (
+        expect OpenBracket >> (at_word (codes "partial") ⇒ keep ∣ fail) >> expect CloseBracket)
+    ∣ absent
+
 pub closure : (structs : Bool) → Tame Start.reads (M.closure structs)
 unfolding M.closure
 closure structs = node Form.Closure (
-    optional_token Move
+    partial_mark
+    >> optional_token Move
     >> closure_parameter_list
     >> (at Arrow or at_clause ⇒ result_type >> clause_list >> block
         ∣ absent >> absent >> binary ASSIGNMENT structs))
 
 pub hinted_closure : (structs : Bool) → Tame Start.reads (M.hinted_closure structs)
-hinted_closure structs = skip_hints true >> (at Or or at OrOr or at Move ⇒ closure structs ∣ fail)
+hinted_closure structs =
+    skip_hints true >> (at Or or at OrOr or at Move or at Pound ⇒ closure structs ∣ fail)
 
 pub keyword_expression : (structs : Bool) → Tame Start.reads (M.keyword_expression structs)
 unfolding M.keyword_expression

@@ -75,7 +75,7 @@ item_path Γ (Ast.named path) = only_if (not (is_some (variable_at Γ path))) pa
 item_path _ _ = none
 
 abbrev is_closure : Ast Ast.expr → Bool
-is_closure (Ast.closure _ _ _ _ _) = true
+is_closure (Ast.closure _ _ _ _ _ _) = true
 is_closure _ = false
 
 abbrev star : Expr → Rule Expr
@@ -252,7 +252,7 @@ abbrev mutual
     let segment = segment_of method
     own ← lift (type_arguments segment)
     call_method (← inferred (expression Γ operand)) segment.name own (arguments Γ inner) expected
-  expression Γ (Ast.closure is_move parameters result _ body) expected = do
+  expression Γ (Ast.closure _ is_move parameters result _ body) expected = do
     τ ← annotation result
     closure_of Γ is_move (list_of parameters) τ (λ Δ. expression Δ body) expected
   expression Γ (Ast.await operand) _ = do

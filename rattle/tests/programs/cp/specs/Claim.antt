@@ -11,7 +11,7 @@ from Rattle.std.specs.System.Fs.Status use Status, is_directory, status_in
 from Rattle.std.specs.System.Io use bytes_read, bytes_written
 from RattleDenotation.Platform use Exchange
 from RattleDescriptions.Io.Sessions use Log, history, no_calls, then_call
-from RattleGuarantees.Calls use is_named
+from RattleGuarantees.Calls use same_text
 from RattleIntegers.Integer use negsuc, pos
 from native.Bool use eqb
 from native.List use get_or, length
@@ -28,7 +28,7 @@ abbrev pub target : List ℕ
 target = [ 111, 117, 116, 0 ]
 
 abbrev pub is_a : (name : String) → Exchange → Bool
-is_a name call = is_named name call.request.name
+is_a name call = same_text name call.request.name
 
 abbrev pub moved : (name : String) (bytes : Exchange → List ℕ) → List Exchange → List ℕ
 moved _ _ [] = []

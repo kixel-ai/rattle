@@ -3,45 +3,37 @@
 
 -- `getxattrat` and `setxattrat` read a header, and then go on as a call with seven words does.
 
-from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌+◌, ◌/◌, ◌^◌
-from Rattle.linux.specs.Lemmas.Follows.Calls use HasResult, Never, asked_for, entering
-from Rattle.linux.specs.Lemmas.Follows.Follows use Stay, Then, Wp
+from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌+◌, ◌^◌
+from Rattle.linux.specs.Lemmas.Follows.Calls use HasResult, asked_for
 from Rattle.linux.specs.Lemmas.Follows.Futex.Faults use wp_fail_if_faults
-from Rattle.linux.specs.Lemmas.Follows.Group use calm
 from Rattle.linux.specs.Lemmas.Follows.Rules use
     own_task, unchanged, wp_bind, wp_demand, wp_request, wp_same
 from Rattle.linux.specs.Lemmas.Follows.Scene use Scene, Sees, Setup, allocator_of
-from Rattle.linux.specs.Lemmas.Follows.Table use clear
-from Rattle.linux.specs.Lemmas.Follows.Transfers.Ask use knows_part, model_row, part_of
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Ask use model_row
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Choice use as_numbers, found_by_stricter
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Gather use
     AreWithin, buffer_for, guards_sent, has_room, kind_for, names_fit
-from Rattle.linux.specs.Lemmas.Follows.Transfers.Invoke use IsRow, invokes
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Headers use
+    caller, spread_transfer, starts, was_spread, with_pins
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Invoke use IsRow
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Passing use word_in
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Perform use performs, splits_result
-from Rattle.linux.specs.Lemmas.Follows.Transfers.Phases use Caller, enters_phase
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Pieces use has_field
-from Rattle.linux.specs.Lemmas.Follows.Transfers.Pointers use
-    checks_each, must_fault, no_bad_pointer
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Rows use Serves, ServesWith, call_for
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Words use truncated
 from Rattle.linux.specs.Lemmas.Listed use
-    after_header, attribute_at, find_attribute, find_spread, if_asked, spread_words, word_from
+    after_header, attribute_at, find_attribute, find_spread, spread_words, word_from
 from Rattle.linux.specs.Lemmas.Operands use
-    Operand, as_passed, find_transfer, has_its_forms, if_valid, is_lendable, itself, may_ask,
-    operands_from, operands_of, resolved, transfer_with, wide
+    Operand, as_passed, find_transfer, if_valid, itself, may_ask, operands_from, resolved, wide
 from Rattle.linux.specs.Observe use numbers
 from Rattle.x86_processor.specs.Instruction use Registers
 from RattleLanguage.Bytes use range
-from RattleLanguage.Options use all, only_if
-from RattleLinux.Proofs use
-    attribute_row, by_attribute, call_of, call_table, indirect_call, kinds_of, room_in
-from RattleLists.Cases use both_true, both_true as and_right, by_test
+from RattleLanguage.Options use all
+from RattleLinux.Proofs use attribute_row, by_attribute, call_table, indirect_call, kinds_of
+from RattleLists.Cases use both_true, by_test
 from RattleMemory.Memory use ThreadId
-from RattleThreads.Buffers use no_patch, seen_by
-from RattleThreads.Kernel use Transfer, bytes_in, finds_transfer, sent_from, transfers
-from RattleThreads.Machine use by_kernel, entered, gathers, holding, in_kernel
-from RattleThreads.Runs use stays, then_steps
+from RattleThreads.Buffers use seen_by
+from RattleThreads.Kernel use Transfer, bytes_in, finds_transfer, transfers
 from RattleX86Words.Proofs.Words use toNat-shr, word_arithmetic
 from X86.Base.Bits use Byte, ofNat, toNat
 from X86.Init use eqBits, ◌==◌
@@ -52,9 +44,7 @@ from X86.Std.BitVec use toNat_lt, ◌>>>◌
 use X86.Std.List
 use X86User.Abi.Sysno
 from X86User.Abi.Sysno use Sysno, eqSysno
-from X86User.Linux.External.Marshal use
-    Result-allows, Signature-invoke, Signature-words, State-argMustFault, argNat, external,
-    marshalArg
+from X86User.Linux.External.Marshal use Signature-words, argNat, external
 from X86User.Linux.External.Rows use Signature-external, Signature-find
 from X86User.Linux.External.Signature use
     FdUse, Locking, Param, Param-accepts, Param-truncate, Result, Signature, accepts
@@ -64,7 +54,6 @@ from X86User.Linux.Mm.UserCopy use copyFromUser
 from X86User.Linux.Monad use pinRead, syscallArgs, u64At
 from X86User.Linux.State use Scope-alone
 from X86User.Linux.Syscalls use doSyscall
-from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelProg use KernelReq
 from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
@@ -73,7 +62,7 @@ from native.List use get_or
 from std.Bool use Bool, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 use std.Option
-from std.Option use none-ne-some, some, some-injective
+from std.Option use some
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
 
 abbrev its_call : (fills : Bool) → Sysno
@@ -86,38 +75,15 @@ in_model fills =
 
 -- ## A transfer says what its header was
 
-was_found : (word : ℕ → ℕ) (passes is_valid : Bool) (own wants : Transfer)
-    → if_asked word passes (only_if is_valid own) ≡ some wants
-    → (passes ≡ true) × (is_valid ≡ true) × (after_header word own ≡ wants)
-was_found _ true true _ wants same = (refl, refl, some-injective _ wants same)
-was_found _ _ _ _ wants never = absurd (none-ne-some wants never)
-
 abbrev fields_in : (fills : Bool) → Transfer → ℕ × ℕ × ℕ
 fields_in true it =
     ((get_or it.filled 0 (range 0 0)).start, get_or it.arguments 2 0, get_or it.arguments 3 0)
 fields_in false it =
     ((get_or it.sent 3 (range 0 0)).start, get_or it.arguments 3 0, get_or it.arguments 4 0)
 
-mod _ (word own bytes : ℕ → ℕ) where
-  abbrev spread_transfer : (fills : Bool) → Transfer
-  spread_transfer fills =
-      let row = attribute_row fills in
-      transfer_with itself row.name (operands_of itself row own bytes)
-
-  was_spread : (fills : Bool) (wants : Transfer)
-      → find_spread word fills own bytes ≡ some wants
-      → (may_ask (attribute_row fills) own ≡ true)
-        × (after_header word (spread_transfer fills) ≡ wants)
-  was_spread fills wants found =
-      let row = attribute_row fills in
-      let is_valid =
-        all (is_lendable itself) (operands_of itself row own bytes)
-        && (call_of row).accepts (sent_from bytes (spread_transfer fills)) in
-      let it = was_found word (may_ask row own) is_valid (spread_transfer fills) wants found in
-      (it.0, it.2)
-
+mod _ (start : ℕ) (own bytes : ℕ → ℕ) where
   has_fields : (fills : Bool)
-      → fields_in fills (after_header word (spread_transfer fills))
+      → fields_in fills (after_header start (spread_transfer (attribute_row fills) own bytes))
         ≡ (own 4, own 5 % 2 ^ 32, own 6 % 2 ^ 32)
   has_fields true = refl
   has_fields false =
@@ -136,12 +102,12 @@ mod _ (word : ℕ → ℕ) (fills : Bool) (wants : Transfer) where
 
   pub has_attribute_name : (bytes : ℕ → ℕ) → Finds bytes → (attribute_row fills).name ≡ wants.name
   has_attribute_name bytes found i =
-      ((was_spread word (words_in bytes) bytes fills wants found).1 i).name
+      ((was_spread (attribute_row fills) (word 4) (words_in bytes) bytes wants found).1 i).name
 
   sends_header : (bytes : ℕ → ℕ) → Finds bytes → AreWithin [ range (word 4) 16 ] wants.sent
   sends_header bytes found =
       subst (λ (own : Transfer). AreWithin [ range (word 4) 16 ] own.sent)
-        (was_spread word (words_in bytes) bytes fills wants found).1
+        (was_spread (attribute_row fills) (word 4) (words_in bytes) bytes wants found).1
         λ _ inside. grind_qf only inside
 
   same_header : (first second : ℕ → ℕ)
@@ -150,8 +116,9 @@ mod _ (word : ℕ → ℕ) (fills : Bool) (wants : Transfer) where
       → attribute_at first (word 4) ≡ attribute_at second (word 4)
   same_header first second before after =
       let shown = λ (bytes : ℕ → ℕ) (found : Finds bytes).
-        ap (fields_in fills) (sym (was_spread word (words_in bytes) bytes fills wants found).1)
-        ∙ has_fields word (words_in bytes) bytes fills in
+        ap (fields_in fills)
+          (sym (was_spread (attribute_row fills) (word 4) (words_in bytes) bytes wants found).1)
+        ∙ has_fields (word 4) (words_in bytes) bytes fills in
       let same = sym (shown first before) ∙ shown second after in
       let low : words_in first 5 % 2 ^ 32 ≡ words_in second 5 % 2 ^ 32 = λ i. (same i).1 in
       let high : words_in first 6 % 2 ^ 32 ≡ words_in second 6 % 2 ^ 32 = λ i. (same i).2 in
@@ -306,74 +273,6 @@ mod _ (word : ℕ → U64) where
       removes = refl;
     }
 
-mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (fills : Bool) where
-  abbrev with_pins : Transfer → List Buffer → Stay setup
-  with_pins wants pins =
-      record (entering setup id (in_kernel registers (transfers wants) entered)) { pins = pins }
-
-  abbrev caller : Transfer → Caller
-  caller wants = record {
-    slot = slot;
-    id = id;
-    registers = registers;
-    wants = wants;
-    pins = [];
-    duty = clear;
-  }
-
-  mod _ (word : ℕ → U64) (pins : List Buffer) (now : Scene setup) where
-    abbrev Starts : Transfer → Type 0
-    Starts wants =
-        let given = given_for word fills in
-        let it = in_model fills in
-        Sees slot (with_pins wants pins).local now
-        → (List.any (List.zip it.params given) (State-argMustFault now.kernel given) ≡ false)
-          × Then slot (with_pins wants pins) now now.kernel now.events (
-              Wp slot (HasResult slot registers (transfers wants)) Never (
-                Signature-invoke it slot now.kernel given
-                  (λ result. Result-allows given result it.result) (marshalArg given)))
-
-    starts : (held : ℕ → ℕ) (asked : Transfer)
-        → find_spread held fills (λ i. toNat (word i)) (seen_by now.process.memory id) ≡ some asked
-        → Starts asked
-    starts held asked found =
-        let old = seen_by now.process.memory id in
-        let row = attribute_row fills in
-        let given = given_for word fills in
-        let operands = operands_for word old fills in
-        let own = transfer_with toNat row.name operands in
-        let wants = after_header held own in
-        let passes = may_ask row λ i. toNat (word i) in
-        let are_filled = all (is_lendable toNat) operands in
-        let paths_end = (call_of row).accepts (sent_from old own) in
-        let (was_passed, is_valid, is_asked) =
-          was_found held passes (are_filled && paths_end) own asked
-            (ap (if_asked held passes) (same_transfer word old fills) ∙ found) in
-        let it =
-          is_row word old fills (eqb (toNat (word 4)) 0) (same_operands word old fills)
-            (has_its_rooms word fills was_passed) in
-        let have_bytes = (both_true are_filled paths_end is_valid).0 in
-        subst Starts is_asked λ sees.
-          (ap (λ each. List.any each (State-argMustFault now.kernel given)) it.is_paired
-              ∙ checks_each word given old (room_in row) now.kernel 0 (in_model fills).params
-                  it.are_known it.have_room
-                  (ap (all (is_lendable toNat)) (sym it.has_operands) ∙ have_bytes)
-                  (ap (λ each. List.any each (must_fault now.kernel)) (sym it.has_operands)
-                    ∙ no_bad_pointer setup (caller wants) sees operands have_bytes
-                        (λ _ inside. grind_qf only inside) λ _ inside. inside),
-            (_,
-            enters_phase setup (caller wants) entered calm false no_patch sees
-              (holding (sent_from old wants)) calm (part_of wants.filled old) pins now.process.trace
-              now.events
-              (λ is_own. then_steps id sees.scene.is_running (by_kernel is_own gathers) stays)
-              sees.scene.ordinary sees.scene.trace (λ _. refl) sees.scene.ledger sees.knows.mood
-              (knows_part wants.filled old) λ _ _ holds. holds,
-            invokes setup slot id registers it [ range (held 4) 16 ] pins now sees have_bytes
-              (has_no_name word old fills)
-              ((λ i. (sym it.has_kinds i).0 (sent_from old own))
-                ∙ has_its_forms row (sent_from old own)
-                    ((and_right are_filled paths_end is_valid).1))))
-
 -- ## Reading the header
 
 abbrev with_header : (word : ℕ → U64) (header : List Byte) (index : ℕ) → U64
@@ -436,9 +335,10 @@ serves_attribute fills setup slot id registers context wants has_size (bytes, fo
     let word = word_in context in
     let held = λ (i : ℕ). toNat (word i) in
     let buffer = buffer_for AccessKind.read (word 4) 16 in
-    let stay = with_pins setup slot id registers fills wants [ buffer ] in
+    let row = attribute_row fills in
+    let stay = with_pins setup slot id registers wants [ buffer ] in
     let guards =
-      guards_sent setup (caller setup slot id registers fills wants) (word 4) 16
+      guards_sent setup (caller setup slot id registers wants) (word 4) 16
         (sends_header held fills wants bytes found) in
     let memory = λ (now : Scene setup). seen_by now.process.memory id in
     let finds = λ (now : Scene setup) (sees : Sees slot stay.local now).
@@ -463,15 +363,20 @@ serves_attribute fills setup slot id registers context wants has_size (bytes, fo
                         (finds now sees)))
             ∙ finds now sees in
         let passes =
-          (was_spread held (λ i. toNat (own i)) (memory first) fills wants (still first saw)).0 in
+          (was_spread row (held 4) (λ i. toNat (own i)) (memory first) wants (still first saw)).0 in
         performs {stay = stay}
           (λ result _.
             splits_result {slot = slot} (HasResult slot registers (transfers wants)) result)
           (its_call fills) (seven_words own) (given_for own fills) (in_model fills)
           (is_found own fills passes) refl
           λ now sees.
-            starts setup slot id registers fills own [ buffer ] now held wants (still now sees)
-              sees in
+            let old = memory now in
+            starts setup slot id registers row (in_model fills) own (given_for own fills) [ buffer ]
+              now (operands_for own old fills) (held 4) wants (same_transfer own old fills)
+              (λ passed.
+                is_row own old fills (eqb (toNat (own 4)) 0) (same_operands own old fills)
+                  (has_its_rooms own fills passed))
+              (has_no_name own old fills) (still now sees) sees in
     wp_same _ (is_passed_on fills slot context) (
       wp_bind _ _ (
         wp_demand _ (is_sixteen (word 5) has_size) (

@@ -13,7 +13,7 @@ from Rattle.std.specs.System.Linux use Appends, IsCall
 from RattleDenotation.Platform use Exchange, SystemRequest
 from RattleDescriptions.Io.Known use HasMade, MayBe, Session
 from RattleDescriptions.Io.Sessions use
-    Log, OwnStep, Preserves, Step, history, no_calls, own_calls, then_call
+    Log, OwnStep, Preserves, Step, history, no_calls, own_entries, then_call
 from RattleStatements.Io.Known use MayAdd
 from native.Bool use eqb
 from native.List use length
@@ -120,7 +120,7 @@ by_own_call Claim _ _ adds fits at_first may step own = record {
                 differs
               ∙ wrong)
       ] in
-      let is_call = same_last call step.call old (own_calls step.before) is_next in
+      let is_call = same_last call step.call old (own_entries step.before) is_next in
       subst (WithFiles Claim) {x = then_call step.before 0 call}
         {y = then_call step.before step.session step.call}
         (λ i. then_call step.before (own.is_own i) (is_call i))

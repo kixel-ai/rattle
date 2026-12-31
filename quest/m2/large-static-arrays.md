@@ -1,28 +1,33 @@
-# [S] Lift large static byte-array proving cap above 65,536 scalars
+# [L] Prove static tables of over 250,000 scalars
 
 ## Goal
 
-Lift or stream the 65,536-scalar (`MAX_PROVED_SCALARS`) and 10,000-element (`MAX_PROVED_ELEMENTS`) static-array proving ceiling so `include_bytes!` and large `&'static [u8]` / lookup tables (>64 KiB TLS roots, codec tables, assets) prove cleanly in O(1) AnTT time without expanding hundreds of thousands of individual scalar terms.
+A static or a constant that is an array of any number of scalars, such as a 1 MiB `include_bytes!`, proves in AnTT time that doesn't grow with its length. Its contracts still know its length and that each element is in its type's range.
 
-Non-goals: implementing `include_bytes!`, `#[repr(C)]` enums, or `#[repr(packed)]` structs themselves (owned by [`/quest/m4/native-ffi-layout-and-parser-fixes.md`](/quest/m4/native-ffi-layout-and-parser-fixes.md)).
+Plain tables of up to 250,000 scalars prove today. AnTT checks each table once per crate in time linear in its length. Borrows cite that check. Statics that hold a cell still have a limit of 65,536 scalars per table.
+
+The [native layout and parser quest](/quest/m4/native-ffi-layout-and-parser-fixes.md) owns `include_bytes!`, `#[repr(C)]` enums and `#[repr(packed)]` structs. Computing individual elements of an opaque table is out of scope.
 
 ## Plan
 
 Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ lift the static byte-blob proving limit in `m2` (deduplicated against PR `#26`'s `m4` `include_bytes!` quest) so >64 KiB embedded assets prove cleanly.
 
-- **Large static byte-array / scalar-blob proving ([`rattle/compiler/limits/src/lib.rt:200-209`](/rattle/compiler/limits/src/lib.rt#L200-L209), `rattle/compiler/proving/{goals,proof-terms,prover}/`):**
-  - Today `MAX_PROVED_ELEMENTS = 10_000` and `MAX_PROVED_SCALARS = 1 << 16` are enforced across [`goals/src/mentions.rt:193`](/rattle/compiler/proving/goals/src/mentions.rt#L193), [`goals/src/cells.rt:61`](/rattle/compiler/proving/goals/src/cells.rt#L61), [`goals/src/tables.rt:265`](/rattle/compiler/proving/goals/src/tables.rt#L265), [`goals/src/values.rt:71`](/rattle/compiler/proving/goals/src/values.rt#L71), [`proof-terms/src/callees/statics/aggregates.rt:67`](/rattle/compiler/proving/proof-terms/src/callees/statics/aggregates.rt#L67), and [`prover/src/constants/scalars.rt:381`](/rattle/compiler/proving/prover/src/constants/scalars.rt#L381), causing any `&'static [u8; N]` or `include_bytes!` blob over 64 KiB to be rejected during proving.
-  - Represent large scalar/byte-array statics above `MAX_PROVED_SCALARS` as opaque-contents-with-exact-length (preserving `length s ≡ N` and `Each s (λ b. b < 256)` without expanding 100k+ individual scalar terms in AnTT, while preserving exact byte emission in MIR/object files) so contracts that only need bounds/length/slice validity prove in O(1) AnTT time while small arrays keep full element-wise evaluation.
-  - Update [`rattle/compiler/proving/proof-terms/README.md`](/rattle/compiler/proving/proof-terms/README.md) to document the lifted byte-blob behavior and add regression tests proving a >128 KiB static `[u8; N]` table.
-- **Verification & bootstrap:**
-  - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`).
-  - Prove `rattle/library/{core,os,access,heap,global,alloc,std}`, `//compiler:proved`, and `//compiler:verdicts` with zero new axioms or unproved modules.
+The decided form still stands: a table above `MAX_PROVED_SCALARS` has opaque contents and an exact length, with `length s ≡ N` and `Each s (λ b. b < 256)`, while its bytes in the object file stay exact, and small arrays keep full evaluation.
+
+✅ On 2026-12-29 the [maintainer approved](https://github.com/kixel-ai/rattle/pull/47#issuecomment-8190288357) landing the 250,000-scalar cap first. This quest stays open for the O(1) opaque byte-blob form.
+
+- **What stops it:** a static's MIR is quoted as a `next_constant` for each element (`rattle/compiler/proving/quote/src/bodies.rt`). AnTT refuses a term that nests over 261,888 levels, so `MAX_PROVED_SCALARS` in [`rattle/compiler/limits/src/lib.rt`](/rattle/compiler/limits/src/lib.rt) is 250,000. AnTT's step limit isn't reached there, even for `u128` or `char`, except beside a cell, between 131,073 and 180,000 bytes, so `MAX_SCALARS_BESIDE_CELLS` is 65,536.
+- **Quote a blob as one term:** give the logic a form for bytes, such as a count and one number whose digits they are, that unfolds to `next_constant`. The quoter is proved against `rattle/compiler/proving/quote/specs/Bodies.antt`, and verdicts rest on it, so change the two together.
+- **Accept it by a lemma:** prove once for all blobs that `array_reader` accepts one and that it has its length (`rattle/logic/checker/src/Proofs/Constants.antt`), instead of computing over its elements.
+- **Then look at the verdict:** it computes each static's first bytes (`rattle/logic/contracts/src/Proofs/Loading.antt`), which has to stop growing too.
+- Raise the case `many_scalars` in `rattle/compiler/proving/proof-terms/tests/unsupported`, and extend `tests/examples/constants/large`.
+- Rebuild the compiler, and prove the library, `//compiler:proved` and `//compiler:verdicts` with no new axiom.
 
 ## Related
 
-- [Add proved repr(C)/packed layouts, include_bytes!, and native .rt parser fixes](/quest/m4/native-ffi-layout-and-parser-fixes.md) - `m4` quest adding `include_bytes!`, `#[repr(C)]` enums, and `#[repr(packed)]` structs
+- [Add proved repr(C)/packed layouts, include_bytes!, and native .rt parser fixes](/quest/m4/native-ffi-layout-and-parser-fixes.md) - adds `include_bytes!`, whose files can exceed 250,000 bytes
 
 ## Hosts
 
 - linux
-- x86_64 - rebuilding `rattle/build/rattle`, running large-static proof tests, and proving `//compiler:proved` and `//compiler:verdicts` require x86-64 Linux
+- x86_64 - rebuilds `rattle/build/rattle` and proves `//compiler:proved` and `//compiler:verdicts`

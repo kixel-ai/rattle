@@ -41,6 +41,8 @@ To reuse an already-verified `RATTLE_COMPILER_CACHE` entry without rebuilding, r
 
 A change that adds another such step has to add its row here, once it has been run.
 
+The merge queue uses the compiler of the commit that a batch lands on as its seed. If the cache doesn't have that one yet, because `nightly.yml` publishes it most of an hour after the commit lands, [build-seed.sh](build-seed.sh) builds it from the nearest older commit in the cache, with one stage. It goes through each commit between them only if the direct build fails, as it does when two migration steps landed together. [check-seed.sh](check-seed.sh) tests this.
+
 The `--unproved` change needs no intermediate compiler. From `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
 
 ```sh

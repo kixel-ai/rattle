@@ -13,7 +13,8 @@ use crate::instances::Leveled;
 use crate::layouts::typing::{define_plain_header, header_lists, header_table};
 use crate::theorem::assembly::Code;
 use crate::verdict::Assembled;
-use crate::{Error, Theorem};
+use crate::verdict::assuming::define_imports;
+use crate::{Error, Import, Theorem};
 use antt::{Module, Project};
 use base::{IdVec, ItemId, Name};
 use codegen::{Named, Unit};
@@ -87,15 +88,21 @@ impl Routines {
         }
     }
 
-    /// Adds a crate that gives the routines their types. Only its type check reads this theorem.
+    /// A single crate gives the routines and imports their types. Only the type check reads it.
     #[never_panics]
-    pub fn add_stand_ins<level l>(&self, project: &mut Project) -> Theorem
+    pub fn add_stand_ins<level l>(
+        &self,
+        project: &mut Project,
+        theorems: &[Theorem],
+        imports: &[Import],
+    ) -> Theorem
         logic l
         ensures { (StaysDirect {l}) (libraries_of project.old) (libraries_of project.new) }
     {
         let (mut src, mut headers) = (Module::new(), Module::new());
         let (mut functions, mut defined) = (Vec::new(), Vec::new());
         headers.take_level();
+        define_imports(theorems, imports, &mut src, &mut headers, &mut functions, &mut defined);
         for (_, it) in &self.all {
             let name = Name::from_string(format!("code-{}", functions.len()));
             let function = stand_in(it.id(), &it.item().0, name);
@@ -105,14 +112,14 @@ impl Routines {
         }
 
         let mir = Unit::new(functions, Vec::new());
-        let (lists, _) = header_lists(STAND_INS, &mir, &defined);
+        let (lists, named) = header_lists(STAND_INS, &mir, &defined);
         let table = header_table(STAND_INS, &[], &mir, &defined);
         let code = code_module(code_of(STAND_INS, &[], &mir), lists, table);
         project.add_module(Library::Src.path(STAND_INS), src);
         project.add_module(Library::Headers.path(STAND_INS), headers);
         project.add_module(Library::Code.path(STAND_INS), code);
 
-        stand_in_theorem(mir, Vec::new())
+        stand_in_theorem(mir, named)
     }
 
     #[never_panics]
@@ -166,7 +173,7 @@ fn has_function(layers: &[Theorem], id: ItemId) -> bool {
 }
 
 #[never_panics]
-pub fn stand_in_theorem(mir: Unit, named: Vec<ItemId>) -> Theorem {
+fn stand_in_theorem(mir: Unit, named: Vec<ItemId>) -> Theorem {
     Theorem {
         krate: Name::new(STAND_INS),
         mir,

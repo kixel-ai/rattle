@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! Both ends can be tracked through creation and explicit closure.
+
+use std::io::{self, PipeReader, PipeWriter, Read, Write};
+
+#[unconfined]
+fn main() -> u8 {
+    let Ok((mut reader, mut writer)) = io::pipe() else { return 1 };
+    if writer.write_all(b"x").is_err() { return 2; }
+    if writer.close().is_err() { return 3; }
+    let mut byte = [0u8];
+    let Ok(1) = reader.read(&mut byte) else { return 4 };
+    if byte[0] != b'x' { return 5; }
+    let Ok(0) = reader.read(&mut byte) else { return 6 };
+    if reader.close().is_ok() { 0 } else { 7 }
+}

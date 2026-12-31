@@ -1,10 +1,12 @@
 -- Copyright 2026 Anthropic PBC
+-- Modified by the Open Rattle contributors, 2026.
 -- SPDX-License-Identifier: Apache-2.0
 
 mod proofs {𝓁} where
 from RattleStatements.ThisTarget use usize_bits_cases
 from Rattle.core.crate.proofs.Numbers.Integers.NonZero.Methods {𝓁} use
     some_power, some_signed_power, some_times
+from Rattle.core.crate.proofs.Numbers.Integers.Ones use isolate_high, isolate_low
 from Rattle.core.crate.proofs.Numbers.Operators.Arithmetic use word_width
 from Rattle.core.specs.Lemmas.Numbers.Integers.Digits use more
 from Rattle.core.specs.Lemmas.Numbers.Integers.Signed use signed
@@ -786,9 +788,49 @@ pub from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.LimbGoals {𝓁} us
     num-elementary-nearest-unwind-add_term-returns-then-subtracts-is_negative,
     num-elementary-nearest-unwind-add_term-returns-then-add-gt0,
     num-elementary-nearest-unwind-add_term-returns
+pub from Rattle.core.crate.proofs.Concurrency.Algebras {𝓁} use
+    algebra-agree-impl-Element-Agree-agree-exchange-requires-clause-fits,
+    algebra-agree-impl-Element-Agree-agree-exchange-requires-clause-laws,
+    algebra-agree-impl-Element-Agree-agree-returns-clause-agree,
+    algebra-agree-impl-Element-Agree-agree-returns-clause-same,
+    algebra-agree-impl-Element-Agree-duplicate-split-left-requires-clause-fits,
+    algebra-agree-impl-Element-Agree-duplicate-split-left-requires-clause-laws,
+    algebra-excl-impl-Element-Excl-exclude-exchange-requires-clause-laws,
+    algebra-frac-impl-Element-Frac-kept-returns-clause-agree,
+    algebra-frac-impl-Element-Frac-kept-split-requires-clause-laws,
+    algebra-frac-impl-Element-Frac-merge-returns-clause-agree,
+    algebra-frac-impl-Element-Frac-merge-returns-clause-fits,
+    algebra-frac-impl-Element-Frac-split_off-split-left-requires-clause-fits,
+    algebra-frac-impl-Element-Frac-split_off-split-left-requires-clause-laws,
+    algebra-frac-impl-Element-Frac-update-updated-self-requires,
+    algebra-ghost_map-impl-Element-GhostMap-duplicate-split-left-requires-clause-fits,
+    algebra-ghost_map-impl-Element-GhostMap-duplicate-split-left-requires-clause-laws,
+    algebra-ghost_map-impl-Element-GhostMap-fix_key-exchange-requires-clause-fits,
+    algebra-ghost_map-impl-Element-GhostMap-fix_key-exchange-requires-clause-laws,
+    algebra-ghost_map-impl-Element-GhostMap-fix_key-returns-clause-entry,
+    algebra-ghost_map-impl-Element-GhostMap-fix_key-returns-clause-map,
+    algebra-ghost_map-impl-Element-GhostMap-insert-split-map-requires-clause-fits,
+    algebra-ghost_map-impl-Element-GhostMap-insert-split-map-requires-clause-laws,
+    algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-exchange-requires-clause-fits,
+    algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-exchange-requires-clause-laws,
+    algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-returns-clause-found,
+    algebra-ghost_map-impl-Element-GhostMap-lookup_agrees-returns-clause-same,
+    algebra-ghost_map-impl-Element-GhostMap-remove-returns,
+    algebra-ghost_map-impl-Element-GhostMap-remove-updated-self-requires,
+    algebra-ghost_map-impl-Element-GhostMap-update_key-exchange-requires-clause-fits,
+    algebra-ghost_map-impl-Element-GhostMap-update_key-exchange-requires-clause-laws,
+    algebra-ghost_map-impl-Element-GhostMap-update_key-returns-clause-entry,
+    algebra-ghost_map-impl-Element-GhostMap-update_key-returns-clause-map,
+    algebra-one_shot-impl-Element-OneShot-agree-exchange-requires-clause-fits,
+    algebra-one_shot-impl-Element-OneShot-agree-exchange-requires-clause-laws,
+    algebra-one_shot-impl-Element-OneShot-agree-returns-clause-agree,
+    algebra-one_shot-impl-Element-OneShot-agree-returns-clause-same,
+    algebra-one_shot-impl-Element-OneShot-duplicate-split-left-requires-clause-fits,
+    algebra-one_shot-impl-Element-OneShot-duplicate-split-left-requires-clause-laws
 pub from Rattle.core.crate.proofs.Concurrency.Algebra {𝓁} use
     algebra-Element-threads-by_hand, algebra-impl-Element-A-join-by_hand,
-    algebra-impl-Element-A-new-by_hand, algebra-impl-Element-A-split-by_hand
+    algebra-impl-Element-A-new-by_hand, algebra-impl-Element-A-split-by_hand,
+    algebra-impl-Element-A-updated-by_hand
 pub from Rattle.core.crate.proofs.Concurrency.Threads {𝓁} use slot-Slot-threads-by_hand
 pub from Rattle.core.crate.proofs.Concurrency.Threads {𝓁} use
     sync-atomic-plain-Atomic-threads-by_hand, sync-keyed_once-EntryOnce-threads-by_hand,
@@ -1063,7 +1105,7 @@ pub from Rattle.core.crate.proofs.Unsafe.Memory.Mem {𝓁} use
     mem-align_of-by_hand, mem-drop, mem-forget-by_hand, mem-forget_linear-by_hand,
     mem-replace-by_hand, mem-size_of-by_hand
 pub from Rattle.core.crate.proofs.Unsafe.Memory.Casts {𝓁} use
-    ptr-casts-from_ref-by_hand, ptr-casts-moved_to-by_hand, ptr-casts-impl-const-T-cast_mut-by_hand,
+    ptr-casts-from_ref-by_hand, ptr-casts-impl-const-T-cast_mut-by_hand,
     ptr-casts-impl-mut-T-cast_const-by_hand, ptr-casts-from_mut-by_hand,
     ptr-functions-as_non_null-by_hand
 pub from Rattle.core.crate.proofs.Unsafe.Memory.Swapping {𝓁} use
@@ -1118,7 +1160,9 @@ pub from Rattle.core.crate.proofs.Shared.OnceCell {𝓁} use
     cell-once_cell-impl-OnceCell-T-holding-by_hand,
     cell-once_cell-impl-OnceCell-T-into_inner-by_hand,
     cell-once_cell-impl-OnceCell-T-slot_mut-by_hand, cell-once_cell-impl-OnceCell-T-try_fill-by_hand
+pub from Rattle.core.crate.proofs.Shared.Seen {𝓁} use cell-keyed_cell-impl-Copy-for-Seen-T-by_hand
 pub from Rattle.core.crate.proofs.Shared.KeyedCell {𝓁} use
+    cell-keyed_cell-impl-EntryCell-Entry-T-get-by_hand,
     cell-keyed_cell-impl-Drop-for-EntryCell-E-drop-by_hand,
     cell-keyed_cell-impl-EntryCell-E-new-by_hand,
     cell-keyed_cell-impl-EntryCell-Entry-T-first-by_hand,
@@ -1244,6 +1288,9 @@ pub from Rattle.core.crate.proofs.Sequences.Slice.Parts {𝓁} use
     slice-impl-MutSlice-a-T-as_mut_ptr-by_hand, slice-impl-MutSlice-a-T-as_mut_ptr-rows-by_hand,
     slice-impl-RefSlice-a-T-as_ptr-by_hand, slice-impl-RefSlice-a-T-as_ptr-rows-by_hand,
     slice-impl-RefSlice-a-T-3-len-rows-by_hand
+pub from Rattle.core.crate.proofs.Sequences.Slice.Places {𝓁} use
+    slice-places-impl-RefSlice-a-T-as_ptr_range-by_hand,
+    slice-places-impl-MutSlice-a-T-as_mut_ptr_range-by_hand
 pub from Rattle.core.crate.proofs.Sequences.Slice.Views {𝓁} use
     slice-views-are_bytes-by_hand, slice-views-array_of_one-by_hand, slice-views-empty_mut-by_hand,
     slice-views-from_ref-by_hand, slice-views-to_mut_array-by_hand
@@ -1292,7 +1339,8 @@ pub from Rattle.core.crate.proofs.Traits.Jumping {𝓁} use
     iter-sources-impl-Iterator-for-RepeatN-T-last-returns
 pub from Rattle.core.crate.proofs.Traits.Futures {𝓁} use
     future-references-impl-Future-for-a-mut-F-poll-returns,
-    future-references-impl-Future-for-a-pin-mut-F-poll-returns
+    future-references-impl-Future-for-a-pin-mut-F-poll-returns,
+    future-sources-impl-Future-for-PollFn-F-poll-returns
 pub from Rattle.core.crate.proofs.Traits.Blocks {𝓁} use cmp-blocks-size-by_hand
 pub from Rattle.core.crate.proofs.Traits.Runs {𝓁} use
     cmp-scalars-impl-Ord-for-u8-cmp_in_bulk-returns-then-are_long,
@@ -1325,8 +1373,6 @@ pub from Rattle.core.crate.proofs.Traits.Cmp {𝓁} use
     cmp-impl-u128-max, cmp-impl-u128-min, cmp-impl-u16-max, cmp-impl-u16-min, cmp-impl-u32-max,
     cmp-impl-u32-min, cmp-impl-u64-max, cmp-impl-u64-min, cmp-impl-u8-max, cmp-impl-u8-min,
     cmp-impl-usize-max, cmp-impl-usize-min
-pub from Rattle.core.crate.proofs.Traits.Hash {𝓁} use
-    hash-sip-impl-DefaultHasher-write_byte, hash-sip-impl-Hasher-for-DefaultHasher-write
 pub from Rattle.core.crate.proofs.Traits.Ops use
     ops-impl-Drop-for-A-B-C-drop, ops-impl-Drop-for-A-B-drop, ops-impl-Drop-for-A-drop,
     ops-impl-Drop-for-T-N-drops_nothing, ops-impl-Drop-for-a-mut-T-drop,
@@ -1346,8 +1392,7 @@ pub from Rattle.core.crate.proofs.Values.Option {𝓁} use
     option-Option-impl-Drop-drop, option-impl-Option-T-2-unwrap_or, option-impl-Option-T-3-ok_or,
     option-impl-Option-T-is_none, option-impl-Option-T-is_some, option-impl-Option-T-take
 pub from Rattle.core.crate.proofs.Values.Result {𝓁} use
-    result-Result-impl-Drop-drop, result-impl-Result-T-E-is_err, result-impl-Result-T-E-is_ok,
-    result-impl-Result-T-E-ok, result-impl-Result-T-E-unwrap_or
+    result-Result-impl-Drop-drop, result-impl-Result-T-E-is_err, result-impl-Result-T-E-is_ok
 pub from Rattle.core.crate.proofs.Numbers.Simd.Accesses {𝓁} use
     simd-lanes-impl-Lanes-N-for-u8-load_lanes-by_hand,
     simd-lanes-impl-Lanes-N-for-u8-store_lanes-by_hand,
@@ -1652,6 +1697,7 @@ pub from Rattle.core.crate.proofs.Numbers.Integers.Word {𝓁} use
     num-unsigned-mixed-impl-usize-checked_signed_diff-returns
 
 pub ruleset num-unsigned-default_tactic = (more, word_width, usize_bits_cases)
+pub ruleset num-unsigned-ones-default_tactic = (num-unsigned-default_tactic, isolate_low, isolate_high)
 pub ruleset num-signed-default_tactic = (signed, word_width, usize_bits_cases)
 pub ruleset num-wrappers-default_tactic = (default_tactic, usize_bits_cases)
 pub ruleset num-nonzero-unsigned-default_tactic = (default_tactic, some_power, usize_bits_cases)

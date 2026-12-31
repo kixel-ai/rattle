@@ -12,7 +12,7 @@ use core::hash::BuildHasher;
 use core::mem;
 
 impl<K, V> RawMap<K, V> {
-    /// The slot of the key, whose hash by an `S` this is.
+    /// The slot of the key. If this is its hash by the map's own `S`, it finds each key that is there.
     #[inline(always)]
     pub(crate) fn find<Q: HashQuery, S: BuildHasher>(&self, hash: u64, key: Q) -> Option<usize>
     where
@@ -27,8 +27,8 @@ impl<K, V> RawMap<K, V> {
         }
         ensures absent {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
-            specs.raw.IsValid K-PartialEq.eq hashes self.now
-            → specs.hash.Hashes S-BuildHasher.starts Q-Hash.hash key hash
+            (hasher : S) → specs.raw.IsValid K-PartialEq.eq hashes hasher self.now
+            → specs.hash.Hashes S-BuildHasher.starts Q-Hash.hash hasher key hash
             → result ≡ None
             → specs.hashed.lookup (specs.raw.entries self.now) (specs.against Q-PartialEq.eq K-Borrow.borrowed key)
                 ≡ None

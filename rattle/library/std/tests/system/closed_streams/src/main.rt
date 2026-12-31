@@ -1,0 +1,19 @@
+//! The interpreter has no close. Exercise the real descriptors after startup.
+
+use std::io::{self, IoSliceMut, Read, Write};
+use std::os::linux;
+
+#[unconfined]
+fn main() {
+    unsafe {
+        assert!(linux::close(0) == 0);
+        assert!(linux::close(1) == 0);
+        assert!(linux::close(2) == 0);
+    }
+    let mut bytes = [0; 8];
+    assert!(io::stdin().read(&mut bytes).unwrap_err().raw_os_error() == Some(9));
+    assert!(io::stdin().read_vectored(&mut [IoSliceMut::new(&mut bytes)]).unwrap_err().raw_os_error() == Some(9));
+    assert!(io::stdin().read_to_end(&mut Vec::new()).unwrap_err().raw_os_error() == Some(9));
+    assert!(io::stdout().write_all(b"line\n").unwrap_err().raw_os_error() == Some(9));
+    assert!(io::stderr().write_all(b"error").unwrap_err().raw_os_error() == Some(9));
+}

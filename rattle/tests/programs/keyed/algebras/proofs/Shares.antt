@@ -1,0 +1,137 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Each share in `in_shares` has an amount that is known, so its goals compute.
+from RattleGenerated.Prelude use ThisTarget
+mod Shares ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ
+from native.Rat use computes, ℚ, 𝟘, 𝟙, ≤→leb
+use Rattle.algebras.crate.needs as needs
+from Rattle.algebras.specs use half, quarter
+from Rattle.core.specs.Lemmas.Threads.Algebra.Frac use is_share
+from Rattle.core.specs.Threads.Algebra.Frac use
+    IsPartOf, IsShare, amount, is_portion, less, number_in, number_model, part, plus, share,
+    value
+from Rattle.core.specs.Threads.Algebra.Parts use Owned
+from RattleOwnership.Model use Model
+from std.Bool use true
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- The share's own amount, which is in lowest terms.
+abbrev kept : ℚ → ℚ
+kept q = number_in (number_model q)
+
+fits : {it : Owned} {name : ℕ} {m : Model} (q : ℚ)
+    → it ≡ share name q m
+    → is_portion (part q m) ≡ true
+    → IsShare it
+fits {name} {m} q is e = subst IsShare (sym is) (is_share name q m e)
+
+rest : {before after : Owned} {name : ℕ} {m : Model} (q some : ℚ)
+    → before ≡ share name q m
+    → after ≡ share before.name (less (amount before) some) (value before)
+    → after ≡ share name (less (kept q) some) m
+rest _ some is e = e ∙ ap (λ it. share it.name (less (amount it) some) (value it)) is
+
+taken : {before after : Owned} {name : ℕ} {m : Model} (q some : ℚ)
+    → before ≡ share name q m
+    → after ≡ share before.name some (value before)
+    → after ≡ share name some m
+taken _ some is e = e ∙ ap (λ it. share it.name some (value it)) is
+
+joined : {one other after : Owned} {name : ℕ} {m : Model} (p q : ℚ)
+    → one ≡ share name p m
+    → other ≡ share name q m
+    → after ≡ share one.name (plus (amount one) (amount other)) (value one)
+    → after ≡ share name (plus (kept p) (kept q)) m
+joined _ _ x y e = e ∙ λ i. share (x i).name (plus (amount (x i)) (amount (y i))) (value (x i))
+
+abbrev after_quarter : ℚ
+after_quarter = less (kept 𝟙) quarter
+
+abbrev after_both : ℚ
+after_both = less (kept after_quarter) half
+
+abbrev with_half : ℚ
+with_half = plus (kept after_both) (kept half)
+
+-- What the two calls of `split_off` leave.
+shares : {all rest_1 rest_2 one other : Owned} {m : Model}
+    → all ≡ share all.name 𝟙 m
+    → rest_1 ≡ share all.name (less (amount all) quarter) (value all)
+    → one ≡ share all.name quarter (value all)
+    → rest_2 ≡ share rest_1.name (less (amount rest_1) half) (value rest_1)
+    → other ≡ share rest_1.name half (value rest_1)
+    → (rest_2 ≡ share all.name after_both m) × (one ≡ share all.name quarter m)
+      × (other ≡ share all.name half m)
+shares {all} {m} is rest_is one_is last_is other_is =
+    let then = rest {name = all.name} {m = m} 𝟙 quarter is rest_is in
+    (rest after_quarter half then last_is, taken 𝟙 quarter is one_is,
+      taken after_quarter half then other_is)
+
+mod _ {𝓁} where
+  unfolding computes
+
+  pub in_shares-split_off-quarter-requires-clause-share :
+      needs.in_shares-split_off-quarter-requires-clause-share-goal {𝓁}
+  in_shares-split_off-quarter-requires-clause-share c = fits 𝟙 c.all-whole.ensures.value refl
+
+  pub in_shares-split_off-quarter-requires-clause-smaller :
+      needs.in_shares-split_off-quarter-requires-clause-smaller-goal {𝓁}
+  in_shares-split_off-quarter-requires-clause-smaller c =
+      subst (λ it. IsPartOf quarter (amount it)) (sym c.all-whole.ensures.value)
+        (≤→leb quarter 𝟘, ≤→leb 𝟙 quarter)
+
+  pub in_shares-split_off-half-requires-clause-share :
+      needs.in_shares-split_off-half-requires-clause-share-goal {𝓁}
+  in_shares-split_off-half-requires-clause-share c =
+      fits after_quarter
+        (rest 𝟙 quarter c.all-whole.ensures.value c.split_off-quarter.ensures.rest) refl
+
+  pub in_shares-split_off-half-requires-clause-smaller :
+      needs.in_shares-split_off-half-requires-clause-smaller-goal {𝓁}
+  in_shares-split_off-half-requires-clause-smaller c =
+      let is = rest 𝟙 quarter c.all-whole.ensures.value c.split_off-quarter.ensures.rest in
+      subst (λ it. IsPartOf half (amount it)) (sym is)
+        (≤→leb half 𝟘, ≤→leb (kept after_quarter) half)
+
+  pub in_shares-agree-requires : needs.in_shares-agree-requires-goal {𝓁}
+  in_shares-agree-requires c =
+      let first = c.split_off-quarter.ensures in
+      let second = c.split_off-half.ensures in
+      let (whole, one, _) =
+        shares c.all-whole.ensures.value first.rest first.taken second.rest second.taken in
+      (fits quarter one refl, fits after_both whole refl,
+        ap (λ it. it.name) one ∙ sym (ap (λ it. it.name) whole))
+
+  pub in_shares-merge-requires : needs.in_shares-merge-requires-goal {𝓁}
+  in_shares-merge-requires c =
+      let first = c.split_off-quarter.ensures in
+      let second = c.split_off-half.ensures in
+      let (whole, _, other) =
+        shares c.all-whole.ensures.value first.rest first.taken second.rest second.taken in
+      let still = c.agree.ensures.same.1 ∙ whole in
+      (fits after_both still refl, fits half other refl,
+        ap (λ it. it.name) still ∙ sym (ap (λ it. it.name) other))
+
+  pub in_shares-merge-2-requires : needs.in_shares-merge-2-requires-goal {𝓁}
+  in_shares-merge-2-requires c =
+      let first = c.split_off-quarter.ensures in
+      let second = c.split_off-half.ensures in
+      let (whole, one, other) =
+        shares c.all-whole.ensures.value first.rest first.taken second.rest second.taken in
+      let grown = joined after_both half (c.agree.ensures.same.1 ∙ whole) other c.merge.ensures.whole in
+      let still = c.agree.ensures.same.0 ∙ one in
+      (fits with_half grown refl, fits quarter still refl,
+        ap (λ it. it.name) grown ∙ sym (ap (λ it. it.name) still))
+
+  pub in_shares-update-requires : needs.in_shares-update-requires-goal {𝓁}
+  in_shares-update-requires c =
+      let first = c.split_off-quarter.ensures in
+      let second = c.split_off-half.ensures in
+      let (whole, one, other) =
+        shares c.all-whole.ensures.value first.rest first.taken second.rest second.taken in
+      let grown = joined after_both half (c.agree.ensures.same.1 ∙ whole) other c.merge.ensures.whole in
+      let is =
+        joined with_half quarter grown (c.agree.ensures.same.0 ∙ one) c.merge-2.ensures.whole in
+      is ∙ λ i. share (sym is i).name 𝟙 (value (sym is i))

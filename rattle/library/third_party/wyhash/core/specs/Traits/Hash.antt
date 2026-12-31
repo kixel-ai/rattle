@@ -64,19 +64,25 @@ abbrev pub Admits : Option ℕ → (result : ℕ) → Type 0
 Admits none _ = Unit {0}
 Admits (some number) result = result ≡ number
 
--- A hasher that `starts` holds of may give this number for the key.
-pub record Hashes {K : Type 0} (starts : Digest → State → Type 0) (hash : K → State → State) (key : K)
-    (number : ℕ) : Type 0 where
+-- `builder` may give this number for the key: a hasher that it `starts` does.
+pub record Hashes {S K : Type 0} (starts : S → Digest → State → Type 0) (hash : K → State → State)
+    (builder : S) (key : K) (number : ℕ) : Type 0 where
   pub digest : Digest
   pub start : State
-  pub is_start : starts digest start
+  pub is_start : starts builder digest start
   pub is_number : Admits (digest (hash key start)) number
 
-abbrev pub IsFunction : {K : Type 0} → (K → ℕ → Type 0) → Type 0
-IsFunction {K} hashes = (key : K) (m n : ℕ) → hashes key m → hashes key n → m ≡ n
+-- Each builder gives a key the same number every time. Two builders may differ, as those with other seeds do.
+abbrev pub IsFunction : {S K : Type 0} → (S → K → ℕ → Type 0) → Type 0
+IsFunction {S} {K} hashes =
+    (builder : S) (key : K) (m n : ℕ) → hashes builder key m → hashes builder key n → m ≡ n
 
-abbrev pub IsFixed : (starts : Digest → State → Type 0) → Type 0
+abbrev pub IsFixed : {S : Type 0} (starts : S → Digest → State → Type 0) → Type 0
 IsFixed starts = IsFunction (Hashes {K = State → State} starts λ write. write)
+
+-- What holds of a hasher that always starts in this state, and always says its number.
+abbrev pub Seeded : (number : State → ℕ) (own : State) → Digest → State → Type 0
+Seeded number own digest start = (digest ≡ λ it. some (number it)) × (start ≡ own)
 
 abbrev pub ByDefault : {H : Type 0} (is_default : H → Type 0) → (H → State) → Digest → Digest → State → Type 0
 ByDefault {H} is_default state own digest start =
@@ -156,5 +162,8 @@ seed = folding 0x243f_6a88_85a3_08d3
 abbrev pub IsSeed : (word : ℕ) → Type 0
 IsSeed word = word ≡ seed.word
 
+abbrev pub word_of : State → ℕ
+word_of it = it.word
+
 abbrev pub its_word : Digest
-its_word it = some it.word
+its_word it = some (word_of it)

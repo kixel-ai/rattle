@@ -3,7 +3,7 @@
 
 load("//bazel:rules.bzl", "rattle_binary", "rattle_library", "rattle_test")
 load("//tests:defs.bzl", "theorem_test")
-load(":defs.bzl", "proves_test", "with_notes_test", "without_notes_test")
+load(":defs.bzl", "fails_test", "option_test", "proves_test", "with_notes_test", "without_notes_test")
 
 rattle_library(name = "below")
 
@@ -94,4 +94,53 @@ proves_test(
         ("proved_foreign", ["RattleVerdict"]),
     ]
     for mode, test in [("with_notes", with_notes_test), ("without_notes", without_notes_test)]
+]
+
+# `fallback` reaches a step that can try again, or is refused.
+[
+    rattle_binary(
+        name = name + "_fallback",
+        axioms = ["proved_foreign_fallback::*"] if name == "proved_foreign" else [],
+        baseline = name == "baseline",
+        cc_deps = [] if "foreign" in name else None,
+        fallback = True,
+        o3 = o3,
+        proved = not name.startswith("unproved"),
+        tags = ["manual"],
+    )
+    for name, o3 in [
+        ("baseline", False),
+        ("proved", False),
+        ("proved_foreign", False),
+        ("unproved", False),
+        ("unproved_foreign", True),
+        ("unproved_o3", True),
+    ]
+]
+
+[
+    option_test(
+        name = target + "_fallback_test",
+        option = "--allow-fallback",
+        step = step,
+        target_under_test = ":%s_fallback" % target,
+    )
+    for target, step in [
+        ("proved", "RattleVerdict"),
+        ("proved_foreign", "RattleVerdict"),
+        ("unproved_o3", "RattleBuild"),
+    ]
+]
+
+[
+    fails_test(
+        name = target + "_fallback_test",
+        message = message,
+        target_under_test = ":%s_fallback" % target,
+    )
+    for target, message in [
+        ("baseline", "takes no `fallback`"),
+        ("unproved", "`fallback` needs `o3` or a verdict"),
+        ("unproved_foreign", "nothing would read its `fallback`"),
+    ]
 ]

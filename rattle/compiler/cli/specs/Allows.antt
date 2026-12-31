@@ -23,6 +23,11 @@ allowances = [
   ("disk::begin_executable", calls_named [ "newfstatat", "openat", "statx" ]),
   ("disk::create", calls_named [ "openat" ]),
   ("disk::begin_file", calls_named [ "newfstatat", "openat", "statx" ]),
+  ("disk::begin_output", calls_named [ "close", "fstat", "newfstatat", "openat", "statx" ]),
+  ("disk::open_stream", calls_named [ "close", "fstat", "newfstatat", "openat", "statx" ]),
+  ("disk::end_output",
+      calls_named
+        [ "close", "fstat", "newfstatat", "openat", "read", "renameat2", "statx", "unlinkat" ]),
   ("disk::end_executable",
       calls_named
         [ "close", "fstat", "newfstatat", "openat", "read", "renameat2", "statx", "unlinkat" ]),

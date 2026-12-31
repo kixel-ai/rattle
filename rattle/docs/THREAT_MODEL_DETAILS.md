@@ -227,7 +227,7 @@ A build with no verdict has only each pass's own checks, and so does a library's
 
 Other functions' contracts also trust the definitions of the program logic. So does the absence of heap buffer overflows and of use after free.
 
-A proved program has its theorem in a dev build and at O3. [With foreign code](#with-foreign-code), that theorem is about its MIR alone, at every level. A dev build optimizes the library only if the address space has room for O3's tables, so its bytes depend on the machine's limits. It prints a note if there is no room, and the theorem holds either way.
+A proved program has its theorem in a dev build and at O3. [With foreign code](#with-foreign-code), that theorem is about its MIR alone, at every level. A dev build also optimizes the library, and fails if the address space has no room for O3's tables. With `--allow-fallback` it prints a note and leaves the library as it is, so its bytes then depend on the machine's limits. The theorem holds either way.
 
 The borrow checker and the generator of proofs aren't trusted, since AnTT checks what they produce. But a returned closure's contract assumes bounds between lifetimes that the borrow checker and the prover's `closures/nested.rt` pick, and its maker's theorem doesn't show them. So a bug in those could leave a library's theorem saying nothing of that closure. A verdict shows them at each call.
 

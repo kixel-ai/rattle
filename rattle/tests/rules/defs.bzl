@@ -82,3 +82,26 @@ def _notes_test(enabled):
 
 with_notes_test = _notes_test(True)
 without_notes_test = _notes_test(False)
+
+def _option_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    found = [ctx.attr.option in it.argv for it in analysistest.target_actions(env) if it.mnemonic == ctx.attr.step]
+    asserts.equals(env, [True], found)
+    return analysistest.end(env)
+
+# Checks that the target's one action of this kind gets the option.
+option_test = analysistest.make(
+    _option_test_impl,
+    attrs = {"option": attr.string(), "step": attr.string()},
+)
+
+def _fails_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    asserts.expect_failure(env, ctx.attr.message)
+    return analysistest.end(env)
+
+fails_test = analysistest.make(
+    _fails_test_impl,
+    attrs = {"message": attr.string()},
+    expect_failure = True,
+)

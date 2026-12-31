@@ -75,7 +75,7 @@ These are the common ones. [`rules.bzl`](../bazel/rules.bzl) and [`proofs.bzl`](
 | `logic` | A `rattle_logic`, if its specs or proofs import other AnTT libraries |
 | `sliced` | Each verdict takes only the items that the program reaches, which is faster for a large library |
 | `baseline` | Forces one-pass baseline codegen (`--baseline`) |
-| `fallback` | Set `True` (`--allow-fallback`) to permit retries with fewer optimizations |
+| `fallback` | Set `True` (`--allow-fallback`) to permit retries with fewer optimizations, in a verdict or with `o3`. An unproved program with foreign code refuses it |
 | `proves_on_build` | Set `False` to defer proving to `theorem_test` / `verdict_test` |
 | `needs_type_depth` | Proves the crate from this type depth up so raising `--//bazel:max_type_depth` does not re-prove it |
 | `table_space`, `foreign_stack` | Runtime generic-table virtual address space (default 256 MiB) and foreign-call stack budget (default 100 KiB) |
@@ -99,9 +99,9 @@ These are the common ones. [`rules.bzl`](../bazel/rules.bzl) and [`proofs.bzl`](
 rattle verdict --crate-name app --output app.mir --mir --axiom app::read "${logic[@]}" app.theorem
 ```
 
-Each import must match a selector such as `app::read`, `app::io::*` or `app`. A conditional verdict covers the MIR under those contracts. The backend is responsible for supplying the imports and respecting their ABI. The file includes the exact text of the adjacent `.axioms` list, so the assumptions travel with the program even if the list is lost. A logic axiom alone does not make a foreign import.
+Each import must match a selector such as `app::read`, `app::io::*` or `app::*`. A conditional verdict covers the MIR under those contracts. The backend is responsible for supplying the imports and respecting their ABI. The file includes the exact text of the adjacent `.axioms` list, so the assumptions travel with the program even if the list is lost. A logic axiom alone does not make a foreign import.
 
-The [file header](../compiler/cli/header/src/lib.rt) starts with `rattle SOURCE_HASH KIND` and a newline. The length-prefixed versions block is empty of dependencies for a whole program. The checksummed [MirFile](../compiler/cli/src/mir_file.rt) follows. It holds the limits, main item ID, crates, optimization hints and an encoded attestation. The attestation repeats the kind and records the target (`x86_64-linux`), ABI (`sysv`), non-default source options by crate, axioms, imports with their symbols and encoded crossings, and assembly routines with machine code, processor requirement and reference bodies. Each crate's options are NUL-prefixed `--feature NAME`, `--env NAME=VALUE`, `--edition YEAR` or `--no-debug-assertions` strings from its theorem. Avoid putting secrets in `--env`.
+The [file header](../compiler/cli/header/src/lib.rt) starts with `rattle SOURCE_HASH KIND` and a newline. The length-prefixed versions block is empty of dependencies for a whole program. The checksummed [MirFile](../compiler/cli/src/mir_file.rt) follows. It holds the limits, main item ID, crates, optimization hints and an encoded attestation. The attestation repeats the kind and records the target (`x86_64-linux`), ABI (`sysv`), non-default source options by crate, axioms, imports with their symbols and encoded crossings, and assembly routines with machine code, processor requirement and reference bodies. Each crate's options are NUL-prefixed `--feature NAME`, `--env NAME=VALUE`, `--edition YEAR`, `--no-debug-assertions` or `--tests` strings from its theorem. Avoid putting secrets in `--env`.
 
 | Kind | Producer | Handling by `verified compile` |
 |---|---|---|

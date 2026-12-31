@@ -104,6 +104,23 @@ for file in interface contracts{,.below,.layouts}; do
   cmp "$work"/{first,second}/"lib.$file"
 done
 verdict second/lib first/app
+
+# Nor do the contracts of a crate that takes that codegen interface for its constants change. Its theorem does.
+above='const TWO: u8 = lib::two(); pub fn get() -> u8 { TWO }'
+for build in first second; do
+  echo "$above" > "$work/$build/above.rt"
+  name_inputs $build above lib
+  source+=(--codegen-interface "$work/$build/lib.codegen-interface")
+  step $build interface above "${source[@]}"
+  proving_step $build contracts above "${source[@]}" "${below[@]}"
+  proving_step $build theorem above "${source[@]}" "${below[@]}" --contracts "$work/$build/above.contracts" \
+    --antt "Lib.antt=$(antt proofs "$tactic")"
+done
+for file in interface contracts{,.below,.layouts}; do
+  cmp "$work"/{first,second}/"above.$file"
+done
+if cmp -s "$work"/{first,second}/above.theorem; then exit 1; fi
+
 prove first lib "$library" "$(lemma omega)" "$(law omega)"
 prove first app "$program" '' '' lib
 prove second lib "$library" "$(lemma omega)" "$(law omega)"

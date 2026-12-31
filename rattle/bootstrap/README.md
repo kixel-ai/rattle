@@ -80,7 +80,7 @@ Our backend only makes x86-64 code. Another one, such as rattle2's `mir2llvm` fo
 bootstrap/export-compiler-mir.sh OUTPUT [RATTLE]
 ```
 
-For a proved program, use the [whole-program MIR export](../docs/REFERENCE.md#exporting-mir) instead. `rattle verdict --mir` emits `proved-mir`, including any verified assembly routines. With foreign selectors such as `--axiom antt`, omit `--image` and consume `conditional-mir` with a backend that handles the embedded foreign crossings and axioms. Check the source hash and attestation before using either file. `verified compile` refuses foreign imports and machine code.
+For a proved program, use the [whole-program MIR export](../docs/REFERENCE.md#exporting-mir) instead. `rattle verdict --mir` emits `proved-mir`, including any verified assembly routines. With foreign selectors such as `--axiom 'antt::*'`, omit `--image` and consume `conditional-mir` with a backend that handles the embedded foreign crossings and axioms. Check the source hash and attestation before using either file. `verified compile` refuses foreign imports and machine code.
 
 It compiles the same crates as stage 2, in the same order and with the same options, but with the step `mir` in place of `object`. The order comes from the `deps` in each `BUILD.bazel`. It writes some generated sources under `build/`, so don't run it beside `bootstrap.sh`. `OUTPUT` mustn't exist, and appears only once all of it is written:
 

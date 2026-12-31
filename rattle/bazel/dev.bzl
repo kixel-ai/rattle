@@ -6,7 +6,7 @@
 A build proves a crate afresh after any edit. This keeps antt's cache between runs, so antt skips most of
 what hasn't changed. No build reads what it writes, so no verdict rests on that cache.
 It is a trial, so it doesn't link the proofs, check the starts of statics or assemble machine code.
-Its arguments go to the theorem step, such as `--only PREFIX`.
+Its arguments go to the theorem step, such as `--only PREFIX`, or `--threads COUNT` in place of every processor.
 """
 
 load(":proofs.bzl", "ProofInfo", "antt_name", "axiom_words", "checked_words", "contracts_below", "crate_name", "crate_words", "limits_for", "logic_for", "proof_settings", "read_by_contracts", "selection")
@@ -22,7 +22,12 @@ flock 9
 # A step with an axiom refuses its own file of a module that the logic has now.
 cmp -s {hashes} "$state/logic" || {{ rm -rf "$state/theorem.cache"; cat {hashes} > "$state/logic"; }}
 
-./{rattle} theorem --threads "$(nproc)" "$@" --no-source-hashes --output "$state/theorem" {common} {specs} {proofs} {root}
+threads="--threads $(nproc)"
+for word in "$@"; do
+  if [ "$word" = --threads ]; then threads=; fi
+done
+
+./{rattle} theorem $threads "$@" --no-source-hashes --output "$state/theorem" {common} {specs} {proofs} {root}
 
 # A trial writes nothing, unless it ends before it begins.
 [ ! -e "$state/theorem" ] || exec echo "{name} has no tests to prove."

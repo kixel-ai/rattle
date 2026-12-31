@@ -172,6 +172,8 @@ def _check_level(ctx):
         fail("`whole_program` needs `o3`")
     if _profile(ctx) and not ctx.attr.o3:
         fail("`profile` needs `o3`")
+    if getattr(ctx.attr, "fallback", False) and ctx.attr.baseline:
+        fail("the baseline generator has nothing to give up, so it takes no `fallback`")
 
 def _profile(ctx):
     return getattr(ctx.files, "profile", [])
@@ -253,6 +255,8 @@ def _binary_impl(ctx):
     elif ctx.attr.o3:
         executable = _build_whole(ctx, crate)
     else:
+        if ctx.attr.fallback:
+            fail("`fallback` needs `o3` or a verdict")
         executable = _link(ctx, "link", "unproved", _unproved_objects(ctx, crate))
     published = _publish(ctx, executable)
     return [crate, DefaultInfo(executable = published, files = depset([published] + listed)), OutputGroupInfo(_validation = checks)]
@@ -276,6 +280,11 @@ def _imports_impl(ctx):
     return [DefaultInfo(files = depset([_run_step(ctx, "imports", "o", ctx.actions.args().add_all(objects), objects)]))]
 
 def _hosted_binary_impl(ctx):
+    # Each crate builds its own objects, so only a verdict can take these.
+    for name, is_set in [("fallback", ctx.attr.fallback), ("profile", _profile(ctx))]:
+        if is_set:
+            fail("this program calls foreign code and isn't proved, so nothing would read its `%s`" % name)
+
     crate = ctx.attr.crate[CrateInfo]
     executable = _link(ctx, "link", "unproved", _unproved_objects(ctx, crate), [ctx.executable.image])
     return [crate, DefaultInfo(executable = _publish(ctx, executable))]
@@ -373,7 +382,7 @@ _shims = rule(implementation = _shims_impl, attrs = _ATTRIBUTES)
 _imports = rule(implementation = _imports_impl, attrs = _LINK_ATTRIBUTES)
 _hosted_binary = rule(
     implementation = _hosted_binary_impl,
-    attrs = _LINK_ATTRIBUTES | _RUNTIME_CONFIG | {"image": attr.label(executable = True, cfg = "target")},
+    attrs = _LINK_ATTRIBUTES | _FALLBACK | _RUNTIME_CONFIG | {"image": attr.label(executable = True, cfg = "target")},
     executable = True,
 )
 _conditional_binary = rule(
@@ -502,11 +511,7 @@ def rattle_binary(name, deps = [], cc_deps = None, rust_deps = None, axioms = []
 
     crate = name + ".crate"
     level = {key: attributes.pop(key) for key in _LEVEL if key in attributes} | _among(attributes, _FUEL)
-
-    # Each crate builds its own objects, so only a verdict can take these.
-    fallback, profile = attributes.pop("fallback", False), attributes.pop("profile", None)
-    if profile and not foreign:
-        fail("%s calls foreign code and isn't proved, so nothing would read its `profile`" % name)
+    guides = {key: attributes.pop(key) for key in _FALLBACK if key in attributes}
     common = {key: attributes[key] for key in ["tags", "threads", "visibility"] if key in attributes}
 
     _library(name = crate, **_with_tests(name, test_deps, unproved_tests, _with_shims(name, cc_deps, rust_deps, attributes)))
@@ -517,9 +522,9 @@ def rattle_binary(name, deps = [], cc_deps = None, rust_deps = None, axioms = []
     link_image(image, crate, name + ".imports")
     if foreign:
         proving = _among(attributes, ["large", "logic", "proof_megabytes"])
-        _conditional_binary(name = name, axioms = axioms, crate = crate, foreign_crates = foreign_crates, fallback = fallback, image = image, profile = profile, **(common | level | config | proving))
+        _conditional_binary(name = name, axioms = axioms, crate = crate, foreign_crates = foreign_crates, image = image, **(common | level | guides | config | proving))
     else:
-        _hosted_binary(name = name, crate = crate, image = image, **(common | level | config))
+        _hosted_binary(name = name, crate = crate, image = image, **(common | level | guides | config))
 
 def rattle_exports(name, crate, tags = [], **kwargs):
     """A C library with the functions that `crate` and the crates below it export.

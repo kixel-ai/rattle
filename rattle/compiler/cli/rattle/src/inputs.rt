@@ -36,18 +36,19 @@ pub struct Inputs {
     beside: Checksums,
     /// The paths at which a file would make the crate fail to load.
     missing: IdVec<(), Name>,
-    /// This and the next two are by crate.
     options: Options,
+    /// These two are by crate, and only a theorem has them. In contracts, a dependency's codegen interface would
+    /// carry each edit of a `const fn`'s body to every crate above.
     read_interfaces: Checksums,
-    /// What the crate's source gives. Only a theorem has them.
+    /// What the crate's source gives.
     own_interfaces: Checksums,
     /// The files that this step read. It isn't stored.
     by_path: HashMap<String, u64>,
 }
 
 impl Inputs {
-    /// The crate's own files and options, and its dependencies' interfaces. The checksums are of what the
-    /// step read, since a file may have changed by now.
+    /// The crate's options, and the files that it was made from. The checksums are of what the step read, since a
+    /// file may have changed by now.
     #[never_panics]
     pub fn new(
         arguments: &Arguments<'_>,
@@ -66,11 +67,6 @@ impl Inputs {
             own_interfaces: Checksums::new(),
             by_path: HashMap::new(),
         };
-        for it in interfaces {
-            inputs
-                .read_interfaces
-                .push((name_of(&it.krate, it.has_layouts), it.of_contents));
-        }
         if arguments.no_source_hashes {
             return Ok(inputs);
         }
@@ -142,16 +138,23 @@ impl Inputs {
         has(&self.beside, &Name::new(extension), checksum(contents))
     }
 
-    /// An interface doesn't list its sources, so this makes both again for a verdict to compare.
+    /// The interfaces that a theorem read, and the crate's own, for a verdict to compare. An interface doesn't list
+    /// its sources, so this makes both of the crate's again.
     /// The layouts take every dependency's. A build that tracks its sources can leave those out, so that no
     /// edit to a dependency's body proves this crate again. Then there are no layouts to compare.
     #[never_panics]
     #[unconfined]
-    pub fn add_own_interfaces(
+    pub fn add_interfaces(
         &mut self,
         arguments: &Arguments<'_>,
+        read: &[Summed],
         pool: &Pool,
     ) -> Result<(), String> {
+        for it in read {
+            self.read_interfaces
+                .push((name_of(&it.krate, it.has_layouts), it.of_contents));
+        }
+
         // A session that is resolved for proofs has no interface.
         let (mut session, interfaces) = steps::open_summed(arguments, pool)?;
         let (interface, layouts) = steps::both_interfaces(&mut session, pool)?;

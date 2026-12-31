@@ -53,8 +53,8 @@ program
 
 # Every setting of proving is checked, whether it is recorded or given.
 refused 'made from other files or options' step logic lib "${logic[@]}" --axiom Prim.Axiom.ac
-for changed in '--checked-axioms Prim.Axiom.lem' '--max-proof-steps 60000000'; do
-  refused 'run the logic step again' program $changed
+for changed in '--axiom Prim.Axiom.lem' '--checked-axioms Prim.Axiom.lem' '--max-proof-steps 60000000'; do
+  refused 'run the logic step again, or name its axioms by `--checked-axioms`' program $changed
 done
 refused '`--only` needs `--trial`' program --only main
 [[ ! -e $work/app.theorem ]]

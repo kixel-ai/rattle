@@ -135,6 +135,36 @@ refuses 'would overwrite' bodies --interface app.rtg --export-output app.rtg app
 refuses 'would overwrite' object --unproved -O3 --profile core.rtc --output core.rtc app.rt
 cmp core.rtc core.codegen-interface
 
+# A stream or a device takes the output as it comes, and nothing replaces it. A link to one is no different.
+echo 'macro_rules! make { () => { fn made() -> u8 { 7 } }; } make!(); fn main() -> u8 { made() }' > made.rt
+step expand app --output expanded "${below[@]}" made.rt
+[[ -s expanded ]]
+step expand app --output /dev/null "${below[@]}" made.rt
+[[ -c /dev/null ]]
+step expand app --output /dev/stdout "${below[@]}" made.rt | cmp - expanded
+echo before > shown
+step expand app --output /dev/stdout "${below[@]}" made.rt >> shown
+cmp shown <(echo before; cat expanded)
+[[ -L /dev/stdout ]]
+ln -s /dev/null nowhere
+step expand app --output nowhere "${below[@]}" made.rt
+[[ -L nowhere && ! -s nowhere ]]
+
+# A link to a file is replaced, and the file is left alone. A folder is refused, and an executable needs a file.
+cp expanded target
+ln -s target link
+step interface app --output link "${below[@]}" app.rt
+[[ ! -L link ]]
+cmp target expanded
+mkdir folder
+ln -s folder to_folder
+for path in folder to_folder; do
+    refuses "$path isn't a regular file" expand --output $path "${below[@]}" made.rt
+done
+[[ -L to_folder && -z $(ls folder) ]]
+refuses "/dev/null isn't a regular file" build --unproved --output /dev/null "core=$core" app=app.rt,core
+refuses "/dev/stdout isn't a regular file" build --unproved --output /dev/stdout "core=$core" app=app.rt,core
+
 # The first crate with an error is the one that is reported, on any number of threads.
 echo 'pub fn f() -> u8 { in_a_body }' > a.rt
 echo 'pub fn g() -> InAnInterface { 2 }' > b.rt

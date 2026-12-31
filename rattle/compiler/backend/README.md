@@ -63,7 +63,7 @@ Two builds of one program can need very different amounts of stack. In a test th
 
 ## O3
 
-`o3 = True` optimizes each of a binary's crates with what it imports, and `whole_program = True` optimizes them as one. A proved binary keeps its theorem, as [the build's README](build/README.md) explains. A build prints a note for each try that is set aside. At O3, or with `--notes`, it also names each function that a pass gives up on, with that pass and its reason, and each `#[inline(always)]` function outside the standard library that a loop still calls. The library's own crates do so only with `--notes`.
+`o3 = True` optimizes each of a binary's crates with what it imports, and `whole_program = True` optimizes them as one. A proved binary keeps its theorem, as [the build's README](build/README.md) explains. If a verdict's first try fails, or any crate's at O3, that is an error, unless `fallback = True` (`--allow-fallback`) lets it try again with fewer optimizations. Each try that is set aside is then a note. At O3, or with `--notes`, it also names each function that a pass gives up on, with that pass and its reason, and each `#[inline(always)]` function outside the standard library that a loop still calls. The library's own crates do so only with `--notes`.
 
 `--profile FILE`, or a binary's `profile`, names [what ran](profile/src/lib.rt) when the program was last measured. O3 then inlines the hot calls, places spills, and orders blocks and functions by the counts. The file reaches only those choices, so a stale or wrong one costs only speed, and stack where it has a call inlined. There is no tool yet that makes a profile of your own program, only [one for the compiler's](../../tools/profile/README.md).
 

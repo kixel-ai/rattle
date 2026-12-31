@@ -427,7 +427,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
             "error: give the crate's own contracts or its specs, and not both",
         ));
     }
-    inputs.add_own_interfaces(arguments, pool)?;
+    inputs.add_interfaces(arguments, &summed, pool)?;
 
     let proved = prover
         .check_theorem(
@@ -837,7 +837,9 @@ fn start(arguments: &Arguments<'_>) -> Result<(Prover, KnownLogic), String>
     if let Some(checked) = arguments.checked_logic
         && !checked_logic(arguments, checked, &known)
     {
-        return Err(format!("error: {checked} is out of date; run the logic step again"));
+        return Err(format!(
+            "error: {checked} is out of date, or was made with other axioms or another step limit\n    run the logic step again, or name its axioms by `--checked-axioms`"
+        ));
     }
     for accepted in &arguments.logic_axioms {
         known.accept_axiom(accepted);

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `rattle_format FILE..` formats each file in place.
+//! Format files in place, check their layout, or print one formatted file.
 
 #![targets("x86_64-linux")]
 #![total(derives)]
@@ -12,24 +12,48 @@ use std::fs;
 use std::io::{self, Write};
 use std::process::ExitCode;
 
+const USAGE: &str = "usage: rattle_format [--check | --stdout] [--] FILE..";
+
+#[derive(Clone, Copy)]
+enum Mode {
+    Write,
+    Check,
+    Stdout,
+}
+
 #[unconfined]
 fn main() -> ExitCode {
     let Ok(mut arguments) = std::env::try_args() else {
         return fail("can't read the arguments as UTF-8");
     };
     arguments.next();
-    let paths: Vec<String> = arguments.collect();
-    if paths.is_empty() || paths[0].starts_with("--") {
-        return fail("usage: rattle_format FILE..");
+    // Validate the whole command before opening any file for writing.
+    let mut mode = Mode::Write;
+    let mut literal = false;
+    let mut paths = Vec::new();
+    for argument in arguments {
+        if literal || !argument.starts_with("-") {
+            paths.push(argument);
+        } else {
+            match (mode, argument.as_str()) {
+                (_, "--") => literal = true,
+                (Mode::Write, "--check") => mode = Mode::Check,
+                (Mode::Write, "--stdout") => mode = Mode::Stdout,
+                _ => return fail(USAGE),
+            }
+        }
     }
-    format_all(&paths)
+    if paths.is_empty() || (matches!(mode, Mode::Stdout) && paths.len() != 1) {
+        return fail(USAGE);
+    }
+    format_all(&paths, mode)
 }
 
 #[unconfined]
-fn format_all(paths: &[String]) -> ExitCode {
+fn format_all(paths: &[String], mode: Mode) -> ExitCode {
     let mut status = ExitCode::SUCCESS;
     for path in paths {
-        if let Err(reason) = format_file(path) {
+        if let Err(reason) = format_file(path, mode) {
             status = fail(&format!("{path}: {reason}"));
         }
     }
@@ -37,15 +61,21 @@ fn format_all(paths: &[String]) -> ExitCode {
 }
 
 #[unconfined]
-fn format_file(path: &str) -> Result<(), String> {
+fn format_file(path: &str, mode: Mode) -> Result<(), String> {
     let text = fs::read_to_string(path).map_err(|error| format!("{error}"))?;
     let source = SourceFile::new(text).map_err(|_| String::from("it is too large"))?;
 
     match format::format(&source) {
-        Ok(output) if output.as_str() == source.as_str() => Ok(()),
-        Ok(output) => fs::write(path, output.as_str().as_bytes()).map_err(
-            |error| format!("{error}"),
-        ),
+        Ok(output) => match mode {
+            Mode::Stdout => io::stdout()
+                .write_all(output.as_str().as_bytes())
+                .map_err(|error| format!("can't print: {error}")),
+            _ if output.as_str() == source.as_str() => Ok(()),
+            Mode::Check => Err(String::from("needs formatting")),
+            Mode::Write => fs::write(path, output.as_str().as_bytes()).map_err(
+                |error| format!("{error}"),
+            ),
+        },
         Err(
             Error::Syntax {
                 origin,

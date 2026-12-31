@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Run from the repository root, inside the host's Quest gate.
+set -euo pipefail
+
+# Read the entire task before starting it. A command that reads stdin must
+# never consume the remaining checks in a multi-line task.
+if (( $# == 0 )); then
+  task=$(cat)
+  set -- bash -c "$task"
+fi
+
+if [[ ! -e /etc/NIXOS || ${RATTLE_IN_FHS:-} == 1 ]]; then
+  exec "$@"
+elif command -v rattle-fhs >/dev/null; then
+  exec rattle-fhs -- "$@"
+elif command -v nix >/dev/null; then
+  exec nix run .#fhs -- "$@"
+else
+  echo "NixOS needs rattle-fhs on PATH or Nix with flakes enabled. Run nix develop from the repository root." >&2
+  exit 127
+fi

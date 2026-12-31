@@ -68,6 +68,8 @@ import tempfile
 import time
 import typing
 
+sys.dont_write_bytecode = True  # nothing is written into the tree that holds this tool
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -881,7 +883,7 @@ def uncapped(farm, path, text, name, error):
     try:
         ran = subprocess.run(
             [o.whole_antt, "report", os.path.join(farm.root, path), *o.flags], capture_output=True, timeout=o.seconds,
-            env=dict(os.environ, ANTT_CACHE_DIR=cache),
+            env=dict(farm.env, ANTT_CACHE_DIR=cache),
         )  # fmt: skip
         report = json.loads(ran.stdout)
     except (subprocess.TimeoutExpired, ValueError):
@@ -972,12 +974,12 @@ def tried(farm, project, path, source, slip, options, keep=False):
 INDEX, OPS, FARM, BESIDE = None, None, None, None
 
 
-def take_a_farm(options, numbers, index, ops):
+def take_a_farm(options, numbers, index, ops, env):
     global INDEX, OPS, FARM, BESIDE
     INDEX, OPS = index, ops
     number = numbers.get()
-    FARM = pb.Farm(options, number)
-    BESIDE = pb.Farm(options.second, number) if options.second else None
+    FARM = pb.Farm(options, number, env)
+    BESIDE = pb.Farm(options.second, number, env) if options.second else None
 
 
 def as_slip(r):
@@ -1097,7 +1099,7 @@ def files_of(options):
     ]
 
 
-def made_ready(options):
+def made_ready(options, env):
     """OUT/work made anew, an earlier run's rows and table gone, and the cache filled by a check of each project. Gives the Farm that filled it."""
     work_folder = os.path.join(options.out, "work")
     for earlier in (work_folder, os.path.join(options.out, "beside")):
@@ -1107,7 +1109,7 @@ def made_ready(options):
     for earlier in ("rows.jsonl", "table.txt"):
         if os.path.exists(os.path.join(options.out, earlier)):
             os.remove(os.path.join(options.out, earlier))
-    first = pb.Farm(options, "fill")
+    first = pb.Farm(options, "fill", env)
     first.cache = os.path.join(work_folder, "cache")
     os.makedirs(first.cache)
     for project in options.all_projects:
@@ -1156,15 +1158,16 @@ def run(options, again=None):
         called_incorrectly(
             "no file is left to work on: see --project, --only and --except"
         )
-    first = made_ready(options)
+    env = dict(os.environ)
+    first = made_ready(options, env)
     if options.second:
-        made_ready(options.second)
+        made_ready(options.second, env)
     if options.whole_antt:
         os.makedirs(os.path.join(work_folder, "cache-whole"))
         for project in options.all_projects:
             subprocess.run(
                 [options.whole_antt, "check", "-j", str(options.jobs), ".", *options.flags], cwd=os.path.join(first.root, project),
-                capture_output=True, env=dict(os.environ, ANTT_CACHE_DIR=os.path.join(work_folder, "cache-whole")),
+                capture_output=True, env=dict(env, ANTT_CACHE_DIR=os.path.join(work_folder, "cache-whole")),
             )  # fmt: skip
     numbers = multiprocessing.Manager().Queue()
     for number in range(options.jobs):
@@ -1183,7 +1186,7 @@ def run(options, again=None):
         with concurrent.futures.ProcessPoolExecutor(
             options.jobs,
             initializer=take_a_farm,
-            initargs=(options, numbers, index, ops),
+            initargs=(options, numbers, index, ops, env),
         ) as pool:
             for rows in pool.map(work, jobs):
                 for r in rows:
@@ -3128,11 +3131,20 @@ else:
             (sorted(os.listdir(out)), os.listdir(os.path.join(out, "beside"))),
             (["beside", "rows.jsonl", "table.txt"], ["rows.jsonl"]),
         )
-        os.environ["NO_REPORT_FROM"] = "other"
-        with contextlib.redirect_stdout(io.StringIO()):
+        with (
+            pb.environment_has("NO_REPORT_FROM", "other"),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
             status = main(call)
-        del os.environ["NO_REPORT_FROM"]
         expect("the second program's silence is told by the exit status", status, 3)
+        expect(
+            "and by its rows alone",
+            [
+                {r["outcome"] for r in read_rows(os.path.join(out, *below, "rows.jsonl"))}
+                for below in ((), ("beside",))
+            ],
+            [{"refused"}, {"no report"}],
+        )
         with contextlib.redirect_stdout(io.StringIO()):
             main([a for a in call if a not in ("--beside", os.path.join(top, "other"))])
         expect(
@@ -3140,10 +3152,11 @@ else:
             sorted(os.listdir(out)),
             ["rows.jsonl", "table.txt"],
         )
-        os.environ["IT_HAD_TO_WAIT"] = "1"
-        with contextlib.redirect_stdout(io.StringIO()):
+        with (
+            pb.environment_has("IT_HAD_TO_WAIT", "1"),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
             main(call)
-        del os.environ["IT_HAD_TO_WAIT"]
         mine = read_rows(os.path.join(out, "rows.jsonl"))
         expect(
             "of a comparison that had to wait the uncapped build's sentence gives the sides",

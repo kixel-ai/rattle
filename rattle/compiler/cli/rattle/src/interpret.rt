@@ -16,16 +16,19 @@ use std::io::Write;
 #[unconfined]
 pub fn run(arguments: &Arguments<'_>) -> Result<(), String> {
     let (mut units, mut foreign) = (Vec::new(), Vec::new());
+    let mut versions = Vec::new();
     for path in &arguments.inputs {
-        let (_, (unit, own)) = disk::read_with_limits::<(Unit, Foreign)>(
+        let (version, (unit, own)) = disk::read_with_limits::<(Unit, Foreign)>(
             path,
             Kind::Mir,
             arguments.limits,
         )?;
         foreign.append(&mut own.names().to_vec());
         units.push(unit);
+        versions.push(version);
     }
 
+    steps::check_versions(&versions)?;
     steps::check_ids(&units, arguments.crate_name)?;
     for each in &units {
         crate::foreign::check_ids(each, &foreign)?;

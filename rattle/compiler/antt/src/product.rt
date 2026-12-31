@@ -67,6 +67,25 @@ pub fn is_just_triples(text: &str) -> bool
     is_just_a_triple(rest)
 }
 
+/// Whether the text is exactly `λ run. limited_to (..) this-clauses run`.
+pub fn is_just_a_limit(text: &str) -> bool
+    panics_only_if { AnttMayPanic }
+{
+    let nodes = parse(text);
+    let Form::Lambda(body) = Part::whole(nodes.as_slice()).form() else {
+        return false;
+    };
+    let Form::Applied(head, arguments) = body.form() else {
+        return false;
+    };
+    let [_, clauses, run] = arguments.as_slice() else {
+        return false;
+    };
+    head == "limited_to"
+        && clauses.is_name("this-clauses")
+        && matches!(run.form(), Form::Variable(0))
+}
+
 fn is_just_a_triple(factor: Part<'_>) -> bool {
     let Form::Applied(_, arguments) = factor.form() else {
         return false;

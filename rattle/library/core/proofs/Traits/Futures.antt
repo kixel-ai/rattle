@@ -1,10 +1,11 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The proofs of `future/references.rt`.
+-- The proofs of `future`.
 from RattleGenerated.Prelude use ThisTarget
 mod Futures {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.core.crate.needs {𝓁} as needs
+from Rattle.core.specs.Traits.Calls use polled as step, unpolled
 from std.Path use refl
 
 pub future-references-impl-Future-for-a-mut-F-poll-returns {m} :
@@ -29,4 +30,14 @@ future-references-impl-Future-for-a-pin-mut-F-poll-returns g known =
           let (start, reached) = polled.can_finish output is_ready in
           (record { old = start; new = known.args.self.old.new }, (reached, record { lower = refl }));
       waits = polled.waits;
+    })
+
+pub future-sources-impl-Future-for-PollFn-F-poll-returns :
+    needs.future-sources-impl-Future-for-PollFn-F-poll-returns-goal
+future-sources-impl-Future-for-PollFn-F-poll-returns g known =
+    rw known.end-self (record {
+      advances = λ start reached. step _ known.args.context _ _ reached known.self.ensures.value;
+      can_finish = λ _ _. (known.args.self.old,
+          step _ known.args.context _ _ unpolled known.self.ensures.value);
+      waits = λ _ _. refl;
     })

@@ -8,11 +8,13 @@ README.md says what it reads, what it prints and what it cannot see. Below, a fu
 stack budget "asks".
 
 usage: recursion_audit.py [--allowed FILE] [--list-allowed-unused] [--list-excused] CRATE.ll ...
+       recursion_audit.py --check-demangler
 status: 0 nothing to report; 1 something; 2 it could not tell
 """
 
 import os
 import re
+import shutil
 import subprocess
 import sys
 import traceback
@@ -119,7 +121,12 @@ def plain_args(n, level):
 
 def demangled(symbols):
     # ('-i': without it binutils prints each crate's disambiguator, as in 'antt_elab[846817f741e279d3]::')
-    for tool in (["rustfilt"], ["llvm-cxxfilt"], ["c++filt", "-i"]):
+    tools = [["rustfilt"], ["llvm-cxxfilt"], ["c++filt", "-i"]]
+    # Some toolchains expose only a symlink to cc on PATH, with binutils beside its target.
+    if cc := shutil.which("cc"):
+        bindir = os.path.dirname(os.path.realpath(cc))
+        tools.append([os.path.join(bindir, "c++filt"), "-i"])
+    for tool in tools:
         try:
             out = subprocess.run(
                 tool,
@@ -138,7 +145,7 @@ def demangled(symbols):
         if sum(n.startswith("_R") for n in names) * 100 < len(symbols):
             return dict(zip(symbols, names, strict=False))
     fail(
-        "recursion-audit: needs a rustfilt, llvm-cxxfilt or c++filt that reads Rust's v0 symbols"
+        "recursion-audit: install rustfilt, llvm-cxxfilt or GNU c++filt with Rust v0 support on PATH"
     )
 
 
@@ -248,6 +255,11 @@ def asks_late(paths, wanted, is_ask, same_cycle):
 
 def main():
     args = sys.argv[1:]
+    if args == ["--check-demangler"]:
+        probe = "_RNvC4demo3foo"
+        if demangled([probe]).get(probe) != "demo::foo":
+            fail("recursion-audit: the demangler could not read a Rust v0 symbol")
+        return
     allowed_file, list_unused, list_excused = None, False, False
     if "--allowed" in args:
         i = args.index("--allowed")

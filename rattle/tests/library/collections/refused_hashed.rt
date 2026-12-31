@@ -1,0 +1,112 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! What a hash map, a set, a string and a box do when memory runs out at each request in turn.
+
+use std::alloc::{AllocError, Allocator, Heap};
+use std::collections::hash_map::Entry;
+use std::collections::{HashMap, HashSet};
+use std::string::TryFromUtf8Error;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+
+#[global_allocator]
+static HEAP: Rationed = Rationed;
+
+/// How many more requests it grants.
+static RATION: AtomicUsize = AtomicUsize::new(usize::MAX);
+static LIVE: AtomicUsize = AtomicUsize::new(0);
+
+#[derive(Clone, Copy)]
+struct Rationed;
+
+unsafe impl Allocator for Rationed {
+    fn allocate(&self, size: usize, align: usize) -> Result<*mut u8, AllocError> {
+        if RATION.load(Relaxed) == 0 {
+            return Err(AllocError);
+        }
+        RATION.fetch_sub(1, Relaxed);
+        LIVE.fetch_add(1, Relaxed);
+        Heap.allocate(size, align)
+    }
+
+    unsafe fn deallocate(&self, block: *mut u8, size: usize, align: usize) {
+        LIVE.fetch_sub(1, Relaxed);
+        unsafe { Heap.deallocate(block, size, align) }
+    }
+}
+
+fn rationed<T>(ration: usize, run: impl FnOnce() -> T) -> T {
+    RATION.store(ration, Relaxed);
+    let answer = run();
+    RATION.store(usize::MAX, Relaxed);
+    answer
+}
+
+/// Each key is refused at every request that its entry makes, and then goes in. It returns how often it was refused.
+fn fill_map(count: u64) -> usize {
+    let mut map: HashMap<u64, u64> = HashMap::new();
+    let mut refused = 0;
+    for key in 0..count {
+        let mut ration = 0;
+        loop {
+            let live = LIVE.load(Relaxed);
+            match rationed(ration, || map.try_entry(key).map(|entry| match entry {
+                Entry::Vacant(entry) => *entry.insert(key * 2),
+                Entry::Occupied(entry) => *entry.get() + 1,
+            })) {
+                Ok(value) => {
+                    assert!(value == key * 2);
+                    break;
+                }
+                Err(given_back) => assert!(given_back == key && LIVE.load(Relaxed) == live),
+            }
+            assert!(map.len() == key as usize && !map.contains_key(&key));
+            (ration, refused) = (ration + 1, refused + 1);
+        }
+    }
+    for key in 0..count {
+        assert!(map.get(&key) == Some(&(key * 2)));
+    }
+
+    // It asks for nothing if the key is there.
+    assert!(rationed(0, || matches!(map.try_entry(0), Ok(Entry::Occupied(_)))));
+    assert!(rationed(0, || map.try_reserve(10_000)).is_err() && map.len() == count as usize);
+    refused
+}
+
+fn fill_set(count: u32) -> usize {
+    let mut set = HashSet::new();
+    let mut refused = 0;
+    for item in 0..count {
+        let mut ration = 0;
+        while rationed(ration, || set.try_insert(item)) != Ok(true) {
+            assert!(!set.contains(&item) && set.len() == item as usize);
+            (ration, refused) = (ration + 1, refused + 1);
+        }
+        assert!(rationed(0, || set.try_insert(item)) == Ok(false));
+    }
+    refused
+}
+
+fn texts() {
+    assert!(rationed(0, || String::try_with_capacity(3)).is_err());
+    assert!(rationed(0, || String::try_with_capacity(0)).is_ok());
+    assert!(matches!(rationed(0, || String::try_from_utf8(b"text")), Err(TryFromUtf8Error::Full(_))));
+    assert!(matches!(rationed(0, || String::try_from_utf8(b"te\xff")), Err(TryFromUtf8Error::Invalid(_))));
+    assert!(rationed(1, || String::try_from_utf8(b"text")).unwrap() == "text");
+}
+
+fn boxes() {
+    assert!(rationed(0, || Box::<u64>::try_new_zeroed()).is_err());
+    assert!(rationed(0, || Box::<u64, Rationed>::try_new_zeroed_in(Rationed)).is_err());
+    assert!(*Box::<u64, Rationed>::try_new_zeroed_in(Rationed).unwrap() == 0);
+}
+
+fn main() {
+    let live = LIVE.load(Relaxed);
+    assert!(fill_map(1000) > 10 && fill_set(1000) > 10);
+    assert!(rationed(1, || HashSet::<u32>::try_with_capacity(9)).is_err());
+    texts();
+    boxes();
+    assert!(LIVE.load(Relaxed) == live);
+}

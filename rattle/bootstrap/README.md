@@ -23,34 +23,34 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 | Compiler built from | Steps |
 |---|---|
-| `bd4c293e9` or later | `./bootstrap.sh COMPILER` |
-| `b3c879a96` or later, but before `bd4c293e9` | Build `bd4c293e9` first, then use that compiler for the newer commit |
-| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then `bd4c293e9` with that compiler, then the newer commit |
+| `f7d27e0ec` or later | `./bootstrap.sh COMPILER` |
+| `b3c879a96` or later, but before `f7d27e0ec` | Build `f7d27e0ec` first, then use that compiler for the newer commit |
+| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then `f7d27e0ec` with that compiler, then the newer commit |
 
 An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature`:
 
 - `b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. Without it, the error is in `library/core/src/num/unsigned/carryless.rt`.
-- `bd4c293e9` is the last commit of [#35](https://github.com/kixel-ai/rattle/pull/35) before `core` calls the intrinsics it adds, which are for the codec steps of `core::simd` and for masked accesses. Without it, the error is in `library/core/src/simd/codecs.rt`.
+- `f7d27e0ec` is a commit of [#35](https://github.com/kixel-ai/rattle/pull/35) from before `core` calls the intrinsics it adds, which are for the codec steps of `core::simd` and for masked accesses. Without it, the error is in `library/core/src/simd/codecs.rt`.
 
 From `b3c879a96` or later, run this from `rattle/`, with an absolute path for `OLD`:
 
 ```sh
-git worktree add --detach ../../rattle-bd4c293e9 bd4c293e9 &&
-../../rattle-bd4c293e9/rattle/bootstrap.sh OLD &&
-./bootstrap.sh ../../rattle-bd4c293e9/rattle/build/rattle &&
-git worktree remove --force ../../rattle-bd4c293e9
+git worktree add --detach ../../rattle-f7d27e0ec f7d27e0ec &&
+../../rattle-f7d27e0ec/rattle/bootstrap.sh OLD &&
+./bootstrap.sh ../../rattle-f7d27e0ec/rattle/build/rattle &&
+git worktree remove --force ../../rattle-f7d27e0ec
 ```
 
 From before `b3c879a96`, run this instead:
 
 ```sh
 git worktree add --detach ../../rattle-b3c879a96 b3c879a96 &&
-git worktree add --detach ../../rattle-bd4c293e9 bd4c293e9 &&
+git worktree add --detach ../../rattle-f7d27e0ec f7d27e0ec &&
 ../../rattle-b3c879a96/rattle/bootstrap.sh OLD &&
-../../rattle-bd4c293e9/rattle/bootstrap.sh "$PWD/../../rattle-b3c879a96/rattle/build/rattle" &&
-./bootstrap.sh ../../rattle-bd4c293e9/rattle/build/rattle &&
+../../rattle-f7d27e0ec/rattle/bootstrap.sh "$PWD/../../rattle-b3c879a96/rattle/build/rattle" &&
+./bootstrap.sh ../../rattle-f7d27e0ec/rattle/build/rattle &&
 git worktree remove --force ../../rattle-b3c879a96 &&
-git worktree remove --force ../../rattle-bd4c293e9
+git worktree remove --force ../../rattle-f7d27e0ec
 ```
 
 Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on the source, so the result is also the same file, byte for byte, as `./bootstrap.sh` without an argument makes from that commit.

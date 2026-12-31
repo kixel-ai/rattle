@@ -6,6 +6,8 @@ This crate lays out Rattle source. To format files in place, give their full pat
 bazel run //tools/format/cli:rattle_format -- FILE..
 ```
 
+See the [CLI examples](../README.md#format-rattle-files) for `--check`, `--stdout` and `--`.
+
 ## Big ideas
 
 1. **It uses the compiler's parser.** That tree has no comments, parentheses or bodies, but every node has a span. `src/tree.rt` gets the rest back by lexing between the spans.

@@ -4,7 +4,7 @@
 
 Eliminate four concrete stdlib/core misuse traps across proved and unproved builds: reject impossible non-literal `core::sync::atomic::Ordering` values (passed via variables, constants, or parameters) on `load`/`store`/`compare_exchange`/`fetch_update`/`fence`, enforce `size_of::<From>() == size_of::<To>()` at compile time in `core::mem::transmute`, prove or explicitly gate safe public APIs currently hidden in `unproved` stdlib modules, and fix `Vec::drain` / `VecDeque::drain` leak amplification and `RawMap::drain` / `RandomState` allocation/syscall traps.
 
-Non-goals: changing `HashMap::new()`'s fixed-seed `FoldState` default (already settled in [`/quest/m1/seeded-build-hasher-and-fallible-collections.md`](/quest/m1/seeded-build-hasher-and-fallible-collections.md)), hiding `alloc::out_of_memory()` (which cannot close OOM vacuity because `vec::from_elem(0u8, !0)` satisfies any `ensures` identically per [`rattle/docs/THREAT_MODEL_DETAILS.md:27`](/rattle/docs/THREAT_MODEL_DETAILS.md#L27), and ~20 callers sit outside `alloc` in `std` and `compiler/base`), rejecting `compare_exchange` failure orderings stronger than success (allowed by Rust std and handled by [`updates.rt:109`](/rattle/library/core/src/sync/atomic/updates.rt#L109)), or duplicating PR `#56`'s `Ordering::Relaxed` memory-model weakening and direct RMW lowering.
+Non-goals: changing `HashMap::new()`'s fixed-seed `FoldState` default (already settled in merged [PR `#34`](https://github.com/kixel-ai/rattle/pull/34)), hiding `alloc::out_of_memory()` (which cannot close OOM vacuity because `vec::from_elem(0u8, !0)` satisfies any `ensures` identically per [`rattle/docs/THREAT_MODEL_DETAILS.md:27`](/rattle/docs/THREAT_MODEL_DETAILS.md#L27), and ~20 callers sit outside `alloc` in `std` and `compiler/base`), rejecting `compare_exchange` failure orderings stronger than success (allowed by Rust std and handled by [`updates.rt:109`](/rattle/library/core/src/sync/atomic/updates.rt#L109)), or duplicating PR `#56`'s `Ordering::Relaxed` memory-model weakening and direct RMW lowering.
 
 ## Plan
 
@@ -30,7 +30,7 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ close non-literal invalid `atomic::Ord
 ## Related
 
 - [Weaken Ordering::Relaxed to true relaxed semantics and use direct atomic RMWs](/quest/m2/relaxed-atomics-and-direct-rmw.md) - open PR `#56` weakens `Ordering::Relaxed`, making non-literal invalid ordering rejection critical
-- [Fix seeded BuildHasher contracts and finish fallible/allocator stdlib collection APIs](/quest/m1/seeded-build-hasher-and-fallible-collections.md) - PR `#34` keeps `FoldState` default on `HashMap::new()` and adds `SeededFoldState`
+- [PR #34](https://github.com/kixel-ai/rattle/pull/34) - merged PR `#34` keeps `FoldState` default on `HashMap::new()` and adds `SeededFoldState`
 - [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](https://github.com/kixel-ai/rattle/pull/32) - merged PR `#32` already added `to_degrees`/`to_radians` `ensures`
 
 ## Hosts

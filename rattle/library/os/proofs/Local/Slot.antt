@@ -10,13 +10,13 @@ use Rattle.core.mir as core_mir
 from Rattle.core.specs.Threads.AtomicWord use a_u32
 from Rattle.core.specs.Lemmas.Steps.Allowances {𝓁} use asking_no_more
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
-    callee_floor, calls_down, passing_in, rewriting_latest, scalars, the_callee, with_plain
+    callee_floor, calls_down, passing_in, rewriting_latest, the_callee, with_plain
 from Rattle.core.specs.Lemmas.Threads.Cells {𝓁} use in_cell
 from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered, passed_on
 from Rattle.core.specs.Lemmas.Steps.Invoking use invoking
 from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use from_fields
 from Rattle.core.specs.Lemmas.Steps.Unlimited {𝓁} use covering
-from Rattle.core.specs.Lemmas.Written use fact_of, impossible
+from Rattle.core.specs.Lemmas.Written use fact_of
 use Rattle.core.types {𝓁} as core_types
 use Rattle.os.contracts {𝓁} as contracts
 use Rattle.os.crate.contracts {𝓁} as private
@@ -370,28 +370,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         the_callee G B private.thread_local-content-contract (record { T = x.T })
           (has (calls_function private.thread_local-content-contract) refl)
           (tt, (record { satisfied = by_fact lives }, tt)) in
-      let asks = core_contracts.mem-needs_drop-contract in
-      let the_question =
-        the_callee G B asks
-          (record { T = x.T; T-Drop-witness = x.T-Drop-witness; T-Drop = x.T-Drop })
-          (has (calls_function asks) refl) (tt,
-            (record { satisfied = has_self.satisfied },
-            (record { satisfied = has_method.satisfied },
-            (record { satisfied = has_answer.satisfied }, tt)))) in
       implementing src.thread_local-destroy [ concrete_of T, x.T-Drop-witness ]
         (destroying T stage (needs_for B.wanted (own_floor B))) K refl refl
         λ (home, local) τ t _ suits. do
           let instance calm = entered B t suits.1
           have [ "pre" ] [ "local", "past" ]
               (along (λ h. mean (fmy_local T stage h local ⋆ fpast h stage)) suits.0)
-          _ ←
-              invoking τ t the_question (scalars []) [] "_" refl ⊑_static (passed_on B t _ suits.1)
-                (calls_down B 1) (with_plain λ _. (tt, λ _. record { lower = tt },
-                  covering _ B.wanted impossible, tt))
-          assigning refl
-          _ ← branching refl λ _. do
-            returning refl
-            leaving [] refl itself
           update [ "local", "alive", "thread" ] [ "slot" ] (open_slot it stage t τ local)
           z ← obtain "slot" itself
           let slot = fslot T stage t.home z.1 (slot_in T local)

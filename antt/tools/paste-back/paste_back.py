@@ -892,10 +892,12 @@ def linked_copy(source, target):
 
 
 class Farm:
-    """One worker's copy of the folders that the projects need, and how it runs antt there."""
+    """One worker's copy of the folders that the projects need, and how it runs antt there, in the environment 'env'.
+    (It is given, since a worker's own os.environ may be older than the run: a fork server keeps the one it began with.)"""
 
-    def __init__(self, options, number):
+    def __init__(self, options, number, env):
         self.options = options
+        self.env = env
         self.root = os.path.join(options.out, "work", f"farm-{number}")
         self.cache = os.path.join(options.out, "work", f"cache-{number}")
         need = set()
@@ -922,7 +924,7 @@ class Farm:
         try:
             return subprocess.run(
                 [o.antt, *arguments, *o.flags], cwd=cwd, capture_output=True, timeout=o.seconds,
-                env=dict(os.environ, ANTT_CACHE_DIR=self.cache),
+                env=dict(self.env, ANTT_CACHE_DIR=self.cache),
             )  # fmt: skip
         except subprocess.TimeoutExpired:
             return None
@@ -3010,11 +3012,11 @@ FARM, BESIDE = None, None
 HOLES_IN_A_LOT = 8
 
 
-def take_a_farm(options, numbers):
+def take_a_farm(options, numbers, env):
     global FARM, BESIDE
     number = numbers.get()
-    FARM = Farm(options, number)
-    BESIDE = Farm(options.second, number) if options.second else None
+    FARM = Farm(options, number, env)
+    BESIDE = Farm(options.second, number, env) if options.second else None
 
 
 def listed_goals(farms, project, path, source, spans):
@@ -3065,7 +3067,7 @@ def work(job):
             farm.end()
 
 
-def made_ready(options):
+def made_ready(options, env):
     """Clears what an earlier run left (OUT/work, OUT/beside, the rows, the summary), so that a run that dies leaves no rows to be taken for its own. Then fills
     the cache once, by a check of each project, so that a file's imports are not elaborated again each time."""
     work_folder = os.path.join(options.out, "work")
@@ -3076,7 +3078,7 @@ def made_ready(options):
     for earlier in ("rows.jsonl", "summary.txt"):
         if os.path.exists(os.path.join(options.out, earlier)):
             os.remove(os.path.join(options.out, earlier))
-    first = Farm(options, "fill")
+    first = Farm(options, "fill", env)
     first.cache = os.path.join(work_folder, "cache")
     os.makedirs(first.cache)
     for project in options.all_projects:
@@ -3142,9 +3144,10 @@ def run(options):
             "no file is left to work on: see --project, --only and --except"
             + (" and --places" if options.places is not None else "")
         )
-    made_ready(options)
+    env = dict(os.environ)
+    made_ready(options, env)
     if options.second:
-        made_ready(options.second)
+        made_ready(options.second, env)
     numbers = multiprocessing.Manager().Queue()
     for number in range(options.jobs):
         numbers.put(number)
@@ -3155,7 +3158,7 @@ def run(options):
     )
     rows_of, beside_of = {}, {}
     with concurrent.futures.ProcessPoolExecutor(
-        options.jobs, initializer=take_a_farm, initargs=(options, numbers)
+        options.jobs, initializer=take_a_farm, initargs=(options, numbers, env)
     ) as pool:
         for done, (k, rows) in enumerate(
             zip(order, pool.map(work, [jobs[k] for k in order]), strict=True), start=1
@@ -5992,6 +5995,7 @@ def stand_in_cases(expect):  # noqa: C901 (a list of cases, each with its stand-
     # A whole run over a small tree, with a script that stands in for antt: first every hole, then two listed ones under two programs.
     script = f"""#!/usr/bin/env python3
 import json, os, sys, time
+sys.dont_write_bytecode = True
 sys.path.insert(0, {os.path.dirname(os.path.abspath(__file__))!r})
 import paste_back
 name, args = os.path.basename(sys.argv[0]), sys.argv[1:]
@@ -5999,6 +6003,10 @@ if args[0] == "check":
     open(os.path.join(os.environ["ANTT_CACHE_DIR"], "filled-by-" + name), "w").close()
 elif os.environ.get("NO_REPORT_FROM") == name or "filled-by-" + name not in os.listdir(os.environ["ANTT_CACHE_DIR"]):
     sys.exit(101)
+elif os.environ.get("NO_REPORT_FROM") == "both":
+    sys.exit(101)
+elif os.environ.get("MALFORMED_FROM") == name:
+    print('{{"declarations": [')
 else:
     time.sleep(0.05)
     with open([a for a in args[1:] if not a.startswith("--")][0], encoding="utf8") as f:
@@ -6064,19 +6072,25 @@ else:
             (sorted(os.listdir(out)), sorted(os.listdir(os.path.join(out, "beside"))))
             == (["beside", "rows.jsonl", "summary.txt"], ["rows.jsonl", "summary.txt"]),
         )
-        os.environ["NO_REPORT_FROM"] = "other"
-        with contextlib.redirect_stdout(io.StringIO()):
-            status = main(pair)
-        del os.environ["NO_REPORT_FROM"]
-        expect(
-            f"the second program's silence is told by the exit status: {status}",
-            status == 3,
-        )
-        os.environ["NO_REPORT_FROM"] = "one"
-        with contextlib.redirect_stdout(io.StringIO()):
-            status = main(pair)
-        del os.environ["NO_REPORT_FROM"]
-        expect(f"and so is the first's: {status}", status == 3)
+        for what, variable, value, silent in (
+            ("the second program's silence", "NO_REPORT_FROM", "other", [False, True]),
+            ("the first's", "NO_REPORT_FROM", "one", [True, False]),
+            ("both programs'", "NO_REPORT_FROM", "both", [True, True]),
+            ("a report cut short", "MALFORMED_FROM", "other", [False, True]),
+        ):
+            with (
+                environment_has(variable, value),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                status = main(pair)
+            missing = [
+                unanswered(read_rows(os.path.join(out, *below, "rows.jsonl")))
+                for below in ((), ("beside",))
+            ]
+            expect(
+                f"{what} is told by the exit status and by that program's rows: {status}, {missing}",
+                status == 3 and [n > 0 for n in missing] == silent,
+            )
         with contextlib.redirect_stdout(io.StringIO()):
             main([*call, "--alone", "goals"])
         expect(
@@ -6669,6 +6683,20 @@ else:
     )
 
 
+@contextlib.contextmanager
+def environment_has(name, value):
+    """While it lasts os.environ has the variable; afterward what it had before."""
+    before = os.environ.get(name)
+    os.environ[name] = value
+    try:
+        yield
+    finally:
+        if before is None:
+            del os.environ[name]
+        else:
+            os.environ[name] = before
+
+
 def cases():
     wrong = []
 
@@ -7148,7 +7176,7 @@ def cases():
             tree=tree, out=out, all_projects=["p"], antt="true", flags=[], seconds=5
         )
         os.makedirs(os.path.join(out, "work", "cache"))
-        farm = Farm(options, 0)
+        farm = Farm(options, 0, dict(os.environ))
         expect(
             "the copy holds the libraries that the project names",
             os.path.exists(os.path.join(farm.root, "q", "src", "Lib.antt")),

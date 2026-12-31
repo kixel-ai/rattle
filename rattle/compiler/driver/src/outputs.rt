@@ -162,6 +162,11 @@ impl Session {
         Ok(units(&check_all(self, pool)?))
     }
 
+    /// MIR for interpretation or export must pass the same layout and frame checks as bodies.
+    pub fn checked_mir(&mut self, pool: &Pool) -> Result<Vec<Arc<Unit>>, Errors> {
+        Ok(units(&self.check_layouts(pool)?))
+    }
+
     /// It is `None` unless the batch has been checked since the crate last resolved.
     pub fn mir(&self, batch: ItemId) -> Option<&Unit> {
         Some(&self.find(Key::Mir(batch))?.mir().unit)

@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! The runner sends SIGUSR1 only after the first empty read.
+
+use std::io;
+use std::os::fd::AsRawFd;
+use std::os::linux;
+use std::signal::{Signal, Signals};
+
+#[unconfined]
+fn main() -> u8 {
+    let Ok(signals) = Signals::new(&[Signal::User1]) else { return 1 };
+    let Ok(None) = signals.try_wait() else { return 2 };
+    println!("ready");
+
+    // There is no other reader. Wait for the harness without consuming the pending signal.
+    let [a, b, c, d] = signals.as_raw_fd().cast_unsigned().to_le_bytes();
+    let mut entry = [a, b, c, d, 1, 0, 0, 0];
+    if linux::poll(&mut entry, 1, 0xffff_ffff) != 1 {
+        return 3;
+    }
+    let Ok(Some(Signal::User1)) = signals.try_wait() else { return 4 };
+    let Ok(None) = signals.try_wait() else { return 5 };
+    if signals.close().is_ok() { 0 } else { 6 }
+}

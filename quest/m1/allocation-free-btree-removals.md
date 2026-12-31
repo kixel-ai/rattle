@@ -4,7 +4,7 @@
 
 Eliminate the infallible heap allocations in `BTreeMap` / `BTreeSet` removal rebalancing (`Node::mend -> refill` in [`rattle/library/std/src/collections/btree_map/node.rt:200-225`](/rattle/library/std/src/collections/btree_map/node.rt#L200-L225)) so `BTreeMap::{remove, remove_entry, pop_first, pop_last}` and `BTreeSet::{remove, pop_first, pop_last}` can never abort on OOM and prove under `fallible_allocations` in [`rattle/library/std/specs/Allows.antt`](/rattle/library/std/specs/Allows.antt), completing `moq-dev/kodecs#820` (`#109`) with zero public signature breakage and zero new axioms.
 
-Non-goals: wrapping `remove`/`pop_first`/`pop_last` in `Result` return types (removals must succeed without allocating or gracefully preserve a valid tree on OOM), duplicating `try_clone`/`Box::try_new`/`VecDeque` and BTree lookup `Allows.antt` entries (owned by [`/quest/m1/fallible-bounded-collections-contracts.md`](/quest/m1/fallible-bounded-collections-contracts.md)), or relaxing `V: Drop` for linear values (owned by [`/quest/m1/btreemap-linear-values.md`](/quest/m1/btreemap-linear-values.md), coordinate edits cleanly).
+Non-goals: wrapping `remove`/`pop_first`/`pop_last` in `Result` return types (removals must succeed without allocating or gracefully preserve a valid tree on OOM), duplicating `try_clone`/`Box::try_new`/`VecDeque` and BTree lookup `Allows.antt` entries (owned by [`/quest/m1/alloc-std-fallible-and-no-effects-contracts.md`](/quest/m1/alloc-std-fallible-and-no-effects-contracts.md)), or relaxing `V: Drop` for linear values (owned by [`/quest/m1/btreemap-linear-values.md`](/quest/m1/btreemap-linear-values.md), coordinate edits cleanly).
 
 ## Plan
 
@@ -27,7 +27,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan` `#109`): ✅ give B-tree removal r
 
 ## Required
 
-- [Expose try_clone, Box::try_new, and missing Allows.antt contracts for VecDeque, BTreeMap, BTreeSet, and Box](/quest/m1/fallible-bounded-collections-contracts.md) - sibling `[S]` `m1` quest from `#109`; land first so `#109` closes only once all parts of `#109` are done
+- [Alloc & std collection contracts: try_clone, Box/Vec no_effects & limited_to, and BTree/VecDeque Allows.antt](/quest/m1/alloc-std-fallible-and-no-effects-contracts.md) - consolidated `m1` quest covering `#109` part 1 (`try_clone`, `Box::try_new`, `Allows.antt`); land first so `#109` closes only once all parts of `#109` are done
 
 ## Closes
 
@@ -36,7 +36,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan` `#109`): ✅ give B-tree removal r
 ## Related
 
 - [Support linear values in BTreeMap insert, try_put, remove, remove_entry, pop_first, and pop_last](/quest/m1/btreemap-linear-values.md) - sibling `m1` quest editing `btree_map/editing.rt`, `node.rt`, and `fallible.rt` (`#103`); coordinate cleanly
-- [Fix seeded BuildHasher contracts and finish fallible/allocator stdlib collection APIs](/quest/m1/seeded-build-hasher-and-fallible-collections.md) - open PR `#34` threads `A: Allocator` through `BTreeMap`/`BTreeSet`
+- [Parameterize HashMap, HashSet, BTreeMap, and BTreeSet by A: Allocator](/quest/m4/allocator-generic-maps-and-sets.md) - downstream `m4` quest threading `A: Allocator` through `BTreeMap`/`BTreeSet`
 
 ## Hosts
 

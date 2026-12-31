@@ -26,7 +26,10 @@ impl Instant {
     #[partial]
     #[never_panics]
     #[unconfined]
-    pub fn try_now() -> io::Result<Instant> {
+    pub fn try_now() -> io::Result<Instant>
+        always io { specs.io.Own (specs.linux.Appends (specs.control.clock true) io.old) io.log }
+        ensures io { specs.time.Asks true io.old io.new λ now. specs.time.at_if_ok specs.time.instant result ≡ now }
+    {
         Ok(Instant(Reading::try_monotonic()?))
     }
 

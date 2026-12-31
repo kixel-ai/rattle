@@ -108,6 +108,17 @@ impl Call<'_, '_, '_> {
         if no.code == told::NOT_READ && !self.later.dropped_a_side {
             return Err(no);
         }
+        // (a function at hand may end in the comparison itself, and prove it where the order does not follow. If it does not, the first refusal stands)
+        if std::mem::take(&mut self.turned_a_comparison)
+            && !self.later.turns
+            && !self.later.dropped_a_side
+        {
+            self.later.turns = true;
+            if let done @ Ok(_) = self.pass() {
+                return done;
+            }
+            self.later.turns = false;
+        }
         if self.for_search {
             return Err(no);
         }
@@ -356,7 +367,7 @@ impl Call<'_, '_, '_> {
         let (from, left) = (self.tc.steps(), self.later.functions);
         let functions = (left > 0).then(|| self.functions(items));
         self.later.functions = left.saturating_sub(self.tc.steps() - from);
-        let serves = |it: &Rc<Lemma>| it.at_atoms || it.backward && self.later.turns;
+        let serves = |it: &Rc<Lemma>| it.at_atoms || it.role.is_backward() && self.later.turns;
         let at_atoms = functions.into_iter().flatten().filter(serves);
         listed.iter().cloned().chain(at_atoms).collect()
     }

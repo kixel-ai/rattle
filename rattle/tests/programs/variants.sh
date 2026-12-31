@@ -672,7 +672,7 @@ check_steps() {
     edit $source 'Box::into_inner(Box::new(value / 2))' 'once(halve, value)'
     fails steps 'recurring through a pointer' 'same cycle'
 
-    edit $source $'    #[uses(Global)]\n' ''
+    edit $source 'uses(Global)' 'uses_only()'
     fails steps 'a destructor that allocates through a pointer, after the heap' \
         'add `alloc::alloc::Global` to the `uses` of `steps::LAST`'
 
@@ -747,7 +747,7 @@ check_chosen() {
     edit chosen/src/main.rt "$static" 'static HEAP: Global = Global;'
     fails chosen 'an allocator that calls Global' 'calls `Global`'
 
-    edit chosen/src/main.rt '#[uses(Global)]' ''
+    edit chosen/src/main.rt 'uses(Global)' 'uses_only()'
     fails chosen "a destructor that doesn't declare Global" 'add `alloc::alloc::Global` to the `uses`'
 }
 
@@ -773,7 +773,7 @@ check_noting() {
     edit $source 'LATEST.replace(size);' 'LATEST.replace(size); hooks::run();'
     fails noting 'an allocator that reaches std through it' "can't be linked" noting::note hooks::run max_count
 
-    edit $source 'static LATEST' '#[uses(hooks::token::Token)] static LATEST'
+    edit $source 'uses_only()' 'uses_only(hooks::token::Token)'
     fails noting 'one whose thread local uses another linked type' 'needs an `extern "Rattle"` type'
     depends_on[noting]=
 
@@ -781,7 +781,7 @@ check_noting() {
     edit $source 'AtomicUsize);' 'AtomicUsize, std::cell::UnsafeCell<u8>); unsafe impl Sync for Noting {}'
     fails noting 'one with a bare cell' "this static's first value"
 
-    edit $source 'static LATEST' '#[uses(Global)] static LATEST'
+    edit $source 'uses_only()' 'uses_only(Global)'
     fails noting 'one whose thread local uses Global' 'a thread local that uses it'
 
     edit $source '_align: usize) {' '_align: usize) total_if { ⊥ } {'

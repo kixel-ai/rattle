@@ -7,7 +7,7 @@ mod Conditions {𝓁} where
 from RattleDenotation.Operations use Builtin
 from RattleDescriptions.Calls use ThisCall, panic
 from RattleDescriptions.Mode {𝓁} use
-    Allowance, Effects, any_effects, is_a_panic, keeping_to, panics_only_if
+    Allowance, Effects, any_effects, in_both, is_a_panic, keeping_to, panics_only_if
 from RattleGenerated.Logic.Claims {𝓁} use AllOf, AnyOf, any_among
 from RattleOwnership.Formula.Forms {𝓁} use Never
 from RattleOwnership.Name {𝓁} use SmallPredicate
@@ -23,6 +23,8 @@ pub data IfMarked : Type (𝓁 + 1) where
   with_mark : (ThisCall → List (Type 𝓁)) → IfMarked
   -- Its allowance, what each of those bounds may do, and when it panics.
   with_listing : Allowance → (ThisCall → List Effects) → IfMarked → IfMarked
+  -- A uniform method limit narrows the mark and listing even when the method has own bounds.
+  with_limit : (ThisCall → Effects) → IfMarked → IfMarked
   -- Only what it may do, apart from its own bounds. A generic method is given another this way.
   with_effects : (ThisCall → Effects) → IfMarked
 
@@ -56,6 +58,8 @@ effects_with without_mark _ _ _ = any_effects
 effects_with (with_mark bounds) this own _ = panics_only_if (AnyOf (bounds this ++ own))
 effects_with (with_listing allowance bounds marks) this own does =
     keeping_to allowance (any_among (bounds this ++ does)) (effects_with marks this own does panic)
+effects_with (with_limit limit marks) this own does =
+    in_both (limit this) (effects_with marks this own does)
 effects_with (with_effects effects) this [] _ = effects this
 effects_with (with_effects effects) this (first ∷ rest) does =
     OrByOwn effects this (first ∷ rest) does

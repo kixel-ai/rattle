@@ -4,7 +4,7 @@
 //! The options of `mir`, which are `verified`'s.
 
 pub const USAGE: &str =
-    "usage: listing mir [--library-crates NAME,...] [--threads COUNT] NAME=ROOT[,DEPENDENCY]... < SOURCES > MIR";
+    "usage: listing mir --unproved [--library-crates NAME,...] [--threads COUNT] NAME=ROOT[,DEPENDENCY]... < SOURCES > MIR";
 
 #[derive(Drop)]
 pub struct Options {
@@ -22,11 +22,13 @@ impl Options {
             library_crates: "",
             crates: Vec::new(),
         };
+        let mut allows_unproved = false;
         while let Some(word) = words.next_bytes() {
             match std::str::from_utf8(word).ok()? {
                 "--library-crates" => options.library_crates = std::str::from_utf8(
                     words.next_bytes()?,
                 ).ok()?,
+                "--unproved" => allows_unproved = true,
                 "--threads" => options.threads = std::str::from_utf8(words.next_bytes()?)
                     .ok()?
                     .parse()
@@ -34,7 +36,7 @@ impl Options {
                 other => options.crates.push(other),
             }
         }
-        if options.threads > 0 {
+        if allows_unproved && options.threads > 0 {
             Some(options)
         } else {
             None

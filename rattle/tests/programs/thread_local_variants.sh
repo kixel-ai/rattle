@@ -92,7 +92,7 @@ check_destructors() {
     edit $initial/src/main.rt 'uses(COUNT, Global)' 'uses(Global)'
     proves $initial 'leaving out a use that the destructor lacks'
 
-    edit $initial/src/main.rt 'uses(COUNT, Global)' 'uses(COUNT)'
+    edit $initial/src/main.rt 'uses(COUNT, Global)' 'uses_only()'
     fails $initial "a box whose allocator isn't declared" 'add `alloc::alloc::Global` to the `uses` of `initial::BOXED`'
 
     local cache=destructors/cache

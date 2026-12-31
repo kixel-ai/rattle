@@ -137,8 +137,12 @@ pub fn export_error(error: &hosted::ExportError) -> String {
 
     match error {
         ExportError::Repeated(name) => format!("two functions are exported as `{}`", name.as_str()),
+        ExportError::Imported(name) => format!(
+            "a crate of the program imports `{}`, so no function can be exported as that",
+            name.as_str()
+        ),
         ExportError::Reserved(name) => format!(
-            "the runtime needs the name `{}`, so no function can be exported as that",
+            "`{}` is libc's name or the program's own, so no function can be exported as that",
             name.as_str()
         ),
     }

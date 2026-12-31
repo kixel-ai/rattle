@@ -2801,13 +2801,14 @@ impl<'a> Pen<'a> {
         if toks.is_empty() {
             return;
         }
+        let zero = Level::Num(0);
         self.opens(TokKind::LBrace, None, false);
         for tok in toks {
             let no = self.bound(*tok, true);
             let k = self.levels.len() as u32;
             let stated = ast.level_bounds().iter().find(|it| it.0 == k);
             let unclear = the_files && !crate::scope::names_a_level(&self.bound[no as usize].base);
-            let bound = (stated.map(|it| &it.1)).or(unclear.then_some(&Level::Num(0)));
+            let bound = (stated.map(|it| &it.1)).or(unclear.then_some(&zero));
             self.parenthesized(bound.is_some() && toks.len() > 1, |pen| {
                 pen.next_kind = Some(antt_ide::TokenKind::Level);
                 pen.binds(no, *tok);

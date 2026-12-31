@@ -592,7 +592,7 @@ migrated_seed() {
       cd "$2/rattle"
       source bootstrap/steps.sh
       mkdir -p build/stage1
-      build_antt --config profile.release.lto=false --config profile.release.codegen-units=16
+      CARGO_BUILD_JOBS=$(../scripts/build-jobs.sh 6) build_antt --config profile.release.lto=false --config profile.release.codegen-units=16
       generate_sources
       compile "$1" build/stage1 compiler/cli/bootstrap
       link "$1" build/stage1 bootstrap

@@ -95,7 +95,7 @@ pub fn state(
     written.retain(|it| !hidden.has(it.id));
     for file in specs {
         if file.path() == crate::contracts::owed::TABLE {
-            let Some(table) = statements::read_allowances(file.text()) else {
+            let Some(table) = statements::read_allowances(file.text(), specs) else {
                 let error = statements::Error::UnclearAllowances;
                 return Err(vec![Error::Statement(file.location(), error)]);
             };

@@ -13,8 +13,14 @@ use crate::m;
 use crate::matter::{self, Datum, NamedItem, Part, ShownTerm};
 use crate::message::{Parts, words};
 use crate::report::NoteKind;
+use crate::session::concise_goals as concise;
 use crate::tactic::At;
+
 use antt_terms::syntax::{Ix, Tm as K, TmId};
+
+fn shown_bytes() -> u32 {
+    if concise() { 120 } else { 400 }
+}
 
 fn of<'f>(fields: &'f Fields, name: &str) -> &'f Part {
     fields
@@ -43,7 +49,8 @@ fn number(part: &Part) -> usize {
     }
 }
 
-/// The pairs that a refusal gives: by rank, a value other than 0 first, those that are short or are to be kept at any length; twelve, or one more if that is all. If there is none, the first.
+/// Keep every short or required pair for the report, ordered by rank and then nonzero values first.
+/// If none qualifies, keep the first. The wording has a separate limit.
 fn pairs_said(all: Vec<Option<told::TermAt>>, ranks: &[(u32, bool)]) -> Vec<told::TermAt> {
     let text = |it: &ShownTerm| {
         crate::message::Message::from(Parts::from(it.part()))
@@ -54,13 +61,13 @@ fn pairs_said(all: Vec<Option<told::TermAt>>, ranks: &[(u32, bool)]) -> Vec<told
     for (it, (rank, kept)) in all.iter().zip(ranks) {
         if let Some(it) = it
             && let value = text(&it.value)
-            && (*kept || text(&it.term).len() + value.len() <= 200)
+            && (*kept || text(&it.term).len() + value.len() <= if concise() { 60 } else { 200 })
         {
             said.push(((*rank, value == "0"), it.clone()));
         }
     }
+    // (all of them: the finding's wording names the first twelve, and `antt report` has every one)
     said.sort_by_key(|it| it.0);
-    said.truncate(if said.len() > 13 { 12 } else { 13 });
     match said.is_empty() {
         true => all.into_iter().flatten().take(1).collect(),
         false => said.into_iter().map(|it| it.1).collect(),
@@ -135,8 +142,12 @@ impl<'a, 'g, 'v> Maker<'_, '_, 'a, 'g, 'v> {
     }
 
     pub(super) fn pair(&mut self, it: &Part) -> Option<told::TermAt> {
-        let [term, value] = ["term", "value"]
-            .map(|side| Some(self.begun(of(row(it), side), 400)?.in_a_list_of_values()));
+        let [term, value] = ["term", "value"].map(|side| {
+            Some(
+                self.begun(of(row(it), side), shown_bytes())?
+                    .in_a_list_of_values(),
+            )
+        });
         Some(told::TermAt {
             term: term?,
             value: value?,
@@ -154,7 +165,7 @@ impl<'a, 'g, 'v> Maker<'_, '_, 'a, 'g, 'v> {
         let values = pairs_said(all.iter().map(|it| self.pair(it)).collect(), &ranks);
         Some(told::FailsAt {
             tactic: matter::field(fields, "tactic", self)?,
-            part: self.begun(of(fields, "part"), 400),
+            part: self.begun(of(fields, "part"), shown_bytes()),
             more: number(of(fields, "more")) + all.len() - values.len(),
             values,
             shut: matter::field(fields, "shut", self)?,

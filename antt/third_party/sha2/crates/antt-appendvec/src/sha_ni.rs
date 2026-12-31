@@ -1,4 +1,5 @@
 // Modified by Anthropic, 2026-12-15
+// Modified by Kixel, 2026-12-27
 // See NOTICE.md for its origin and license.
 
 //! SHA-256's compression function (FIPS 180-4, section 6.2.2), computed with the CPU's own SHA instructions where it has
@@ -6,9 +7,9 @@
 //! no such instructions, and its tests compare the two. Both compute the same function, so the digests are the same
 //! and only the time differs.
 //!
-//! This module is in this crate because it needs one `unsafe` block, the call in [`compress`], and antt-text, which
-//! calls it, forbids `unsafe`. It has nothing to do with the vectors beside it. Only x86-64 is served: ARM has such
-//! instructions too, and gets the portable code until somebody can test them.
+//! This module is in this crate because it needs one `unsafe` block for each architecture, the call in [`compress`], and antt-text, which
+//! calls it, forbids `unsafe`. It has nothing to do with the vectors beside it. x86-64 and AArch64 are served. Miri runs
+//! the code for x86-64 alone (`miri.sh`).
 
 /// Update `state`, the hash value H0 to H7 of FIPS 180-4, with each of `blocks` in turn. `false`: this CPU has no
 /// instructions for it, and `state` is as it was.
@@ -24,14 +25,28 @@ pub fn compress(state: &mut [u32; 8], blocks: &[[u8; 64]]) -> bool {
     true
 }
 
+/// Update `state`, the hash value H0 to H7 of FIPS 180-4, with each of `blocks` in turn. `false`: this CPU has no
+/// instructions for it, and `state` is as it was.
+#[cfg(target_arch = "aarch64")]
+pub fn compress(state: &mut [u32; 8], blocks: &[[u8; 64]]) -> bool {
+    use std::arch::is_aarch64_feature_detected as has;
+    if !(has!("neon") && has!("sha2")) {
+        return false;
+    }
+    // SAFETY: `by_armv8` is a safe function but for the two CPU features that it is compiled for, and the test at the top
+    // of this function has found that this CPU has both.
+    unsafe { by_armv8(state, blocks) };
+    true
+}
+
 /// [`compress`] where there is no code for the CPU's instructions.
-#[cfg(not(target_arch = "x86_64"))]
+#[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
 pub fn compress(_: &mut [u32; 8], _: &[[u8; 64]]) -> bool {
     false
 }
 
 /// The 64 round constants of FIPS 180-4, section 4.2.2.
-#[cfg(target_arch = "x86_64")]
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 const K: [u32; 64] = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -132,6 +147,88 @@ fn by_sha_ni(state: &mut [u32; 8], blocks: &[[u8; 64]]) {
     ];
 }
 
+/// It follows the pseudocode of these instructions in the Arm Architecture Reference Manual (SHA256H, SHA256H2, SHA256SU0
+/// and SHA256SU1). The first word of a vector is in the lowest lane. No raw pointer is used: vectors are made from integers
+/// and taken apart into integers.
+#[cfg(target_arch = "aarch64")]
+#[target_feature(enable = "neon,sha2")]
+fn by_armv8(state: &mut [u32; 8], blocks: &[[u8; 64]]) {
+    use std::arch::aarch64::{
+        vaddq_u32, vcombine_u64, vcreate_u64, vgetq_lane_u32, vreinterpretq_u8_u64,
+        vreinterpretq_u32_u8, vreinterpretq_u32_u64, vrev32q_u8, vsha256h2q_u32, vsha256hq_u32,
+        vsha256su0q_u32, vsha256su1q_u32,
+    };
+    macro_rules! vector {
+        ($p:expr, $q:expr, $r:expr, $s:expr) => {
+            vreinterpretq_u32_u64(vcombine_u64(
+                vcreate_u64(u64::from($p) | u64::from($q) << 32),
+                vcreate_u64(u64::from($r) | u64::from($s) << 32),
+            ))
+        };
+    }
+    let [a, b, c, d, e, f, g, h] = *state;
+    let mut abcd = vector!(a, b, c, d);
+    let mut efgh = vector!(e, f, g, h);
+    for block in blocks {
+        let (abcd_before, efgh_before) = (abcd, efgh);
+        let (eights, _) = block.as_chunks::<8>();
+        // the last sixteen words of the message schedule, four to a vector. A block's words are big-endian
+        macro_rules! words {
+            ($i:expr) => {{
+                let (low, high) = (eights[2 * $i], eights[2 * $i + 1]);
+                let bytes = vcombine_u64(
+                    vcreate_u64(u64::from_le_bytes(low)),
+                    vcreate_u64(u64::from_le_bytes(high)),
+                );
+                vreinterpretq_u32_u8(vrev32q_u8(vreinterpretq_u8_u64(bytes)))
+            }};
+        }
+        let (mut w0, mut w1, mut w2, mut w3) = (words!(0), words!(1), words!(2), words!(3));
+        // rounds 4i to 4i + 3, whose words of the schedule are `w`
+        macro_rules! four_rounds {
+            ($i:expr, $w:expr) => {
+                let at = 4 * $i;
+                let wk = vaddq_u32($w, vector!(K[at], K[at + 1], K[at + 2], K[at + 3]));
+                let abcd_old = abcd;
+                abcd = vsha256hq_u32(abcd, efgh, wk);
+                efgh = vsha256h2q_u32(efgh, abcd_old, wk);
+            };
+        }
+        // the next four words after the sixteen given: W(t) = σ1(W(t-2)) + W(t-7) + σ0(W(t-15)) + W(t-16)
+        macro_rules! next {
+            ($w16:expr, $w12:expr, $w8:expr, $w4:expr) => {
+                vsha256su1q_u32(vsha256su0q_u32($w16, $w12), $w8, $w4)
+            };
+        }
+        four_rounds!(0, w0);
+        four_rounds!(1, w1);
+        four_rounds!(2, w2);
+        four_rounds!(3, w3);
+        for sixteen in 1..4 {
+            w0 = next!(w0, w1, w2, w3);
+            four_rounds!(4 * sixteen, w0);
+            w1 = next!(w1, w2, w3, w0);
+            four_rounds!(4 * sixteen + 1, w1);
+            w2 = next!(w2, w3, w0, w1);
+            four_rounds!(4 * sixteen + 2, w2);
+            w3 = next!(w3, w0, w1, w2);
+            four_rounds!(4 * sixteen + 3, w3);
+        }
+        abcd = vaddq_u32(abcd, abcd_before);
+        efgh = vaddq_u32(efgh, efgh_before);
+    }
+    *state = [
+        vgetq_lane_u32::<0>(abcd),
+        vgetq_lane_u32::<1>(abcd),
+        vgetq_lane_u32::<2>(abcd),
+        vgetq_lane_u32::<3>(abcd),
+        vgetq_lane_u32::<0>(efgh),
+        vgetq_lane_u32::<1>(efgh),
+        vgetq_lane_u32::<2>(efgh),
+        vgetq_lane_u32::<3>(efgh),
+    ];
+}
+
 #[cfg(test)]
 mod tests {
     use super::compress;
@@ -187,7 +284,7 @@ mod tests {
         }
     }
 
-    /// A CPU that has the four features is used. (Without this, nothing but a clock would notice [`compress`] always
+    /// A CPU that has the features is used. (Without this, nothing but a clock would notice [`compress`] always
     /// saying no: the portable code gives the same digests.)
     #[test]
     #[cfg(target_arch = "x86_64")]
@@ -195,6 +292,14 @@ mod tests {
         use std::arch::is_x86_feature_detected as has;
         let has_all = has!("sha") && has!("sse2") && has!("ssse3") && has!("sse4.1");
         assert_eq!(compress(&mut [0; 8], &[]), has_all);
+    }
+
+    /// The same on AArch64.
+    #[test]
+    #[cfg(target_arch = "aarch64")]
+    fn a_cpu_that_has_the_instructions_is_used() {
+        use std::arch::is_aarch64_feature_detected as has;
+        assert_eq!(compress(&mut [0; 8], &[]), has!("neon") && has!("sha2"));
     }
 
     /// No block: the state is as it was, whatever the CPU.

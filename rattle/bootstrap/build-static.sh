@@ -23,6 +23,7 @@ mkdir -p "$(dirname "$2")"
 output=$(absolute_path "$2")
 cd "$(dirname "$0")/.."
 source bootstrap/steps.sh
+export CARGO_TARGET_DIR="$PWD/build/cargo/static-target"
 # That one builds even build scripts for x86-64.
 unset RUSTC_WRAPPER
 
@@ -47,6 +48,7 @@ ln -sfn ../../../../compiler/antt-facade/tests $static/facade/tests
 
 # As in build_image, it gets none of the caller's variables, but for the choice of a toolchain.
 env -i -C $static PATH="$PATH" HOME="$HOME" RUSTFLAGS="$RUSTFLAGS" ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} \
+  ${CARGO_BUILD_JOBS:+"CARGO_BUILD_JOBS=$CARGO_BUILD_JOBS"} \
   ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} ${RUSTUP_TOOLCHAIN:+"RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN"} \
   ${DYLD_FALLBACK_LIBRARY_PATH:+"DYLD_FALLBACK_LIBRARY_PATH=$DYLD_FALLBACK_LIBRARY_PATH"} \
   cargo rustc --release --target "$target" --target-dir "$CARGO_TARGET_DIR" --package antt-static -- --print native-static-libs

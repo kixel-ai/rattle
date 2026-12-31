@@ -4,7 +4,7 @@
 -- Vectors of zeros.
 from RattleGenerated.Prelude use ThisTarget
 mod Zeroed {𝓁} ⦃this_target : ThisTarget⦄ where
-from Prim.Native.Nat use suc, zero, ℕ, ◌-◌
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌-◌
 use Rattle.alloc.contracts {𝓁} as contracts
 use Rattle.alloc.crate.goals {𝓁} as goals
 from Rattle.alloc.crate.proofs.Vec.Calls {𝓁} use to_allocate_zeroed, to_from_parts
@@ -19,7 +19,7 @@ from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered
 from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use rooms
 from Rattle.core.specs.Lemmas.Tokens {𝓁} use for_ever
 from Rattle.core.specs.Lemmas.Unsafe.Zeroed {𝓁} use
-    zero_bool, zero_bytes, zero_float, zero_int, zero_places, zero_places_values
+    zero_bool, zero_bytes, zero_float, zero_int, zero_places, zero_places_values, zeros_places
 from Rattle.core.specs.Lemmas.Written use with_clause
 from Rattle.core.specs.Unsafe.Memory use element, size_of
 from Rattle.core.specs.Unsafe.Zeroed {𝓁} use owns_zeros_as, zero_value_as, zeros
@@ -29,11 +29,11 @@ from RattleAssertions.Shares use whole
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
 from RattleIeee.Float use binary32, binary64
 from RattleLanguage.Proofs.Copying use copies_lose
-from RattleLanguage.Syntax use IntTy
+from RattleLanguage.Syntax use IntTy, Ty
 from RattleLanguage.Target use signed_word, unsigned_word
 from RattleLanguage.Value use Pointer
 from RattleOwnership.Meaning {𝓁} use mean, place
-from RattleOwnership.Model use Model, left_of, listed, number_of, unlisted
+from RattleOwnership.Model use Model, left_of, listed, number, number_of, unlisted
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Place {𝓁} use points
 from Rattle.core.specs.Lemmas.Written use ghost_of
@@ -55,7 +55,26 @@ from RattleStatements.Proofs.Calls {𝓁} use known_by
 from native.List use length, length-replicate, replicate
 from std.List use [], map, ◌∷◌
 from std.Option use none
-from std.Path use ap, refl, ◌∙◌, ◌≡◌
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+use Rattle.core.contracts {𝓁} as core
+use Rattle.core.types {𝓁} as types
+from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use slices_used
+from RattleDescriptions.Use {𝓁} use Use, ownership
+from RattleLanguage.Types use a_const
+from RattleOwnership.Builtin {𝓁} use HasBuiltins, Scalar
+from RattleOwnership.Slice {𝓁} use Array, array_source
+from RattleOwnership.Stored.Setting {𝓁} use Defines
+from RattleSep.Places.Arrays {𝓁} use array_size, element_layout
+from RattleSep.Places.Vectors {𝓁} use as_array_place, as_array_size
+from RattleTypes.Builtin.Simd {𝓁} use simd_type
+from RattleTypes.Slice {𝓁} use HasSlices
+from RattleTypes.Slice.Arrays {𝓁} use places_array
+from RattleTyping.Givens {𝓁} use use_among
+from RattleTyping.Rules.Vectors.Arrays {𝓁} use place_as_vector
+
+abbrev owns_vectors : Use
+owns_vectors = ownership core.simd-Simd-head.id λ D. simd_type ⦃D = D⦄
 
 mod _ {A : Type 0} (decode : Model → A) where
   decoded_copies : (n : ℕ) (m : Model) → map decode (replicate n m) ≡ replicate n (decode m)
@@ -577,3 +596,738 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 [ "zeros" ] "vec" refl itself
           returning refl
           leaving [ "vec" ] refl (choosing _ _ (with_clause λ π. are_copies (T.decode π) len _))
+
+  abbrev ZerosAs : Name → Model → Type (𝓁 + 1)
+  ZerosAs T m = (p : Pointer) → IsPlace (concrete_of T) p → zero_bytes p (size_of T) ⊢ place T m p
+
+  abbrev row : ℕ → Model
+  row n = listed (replicate n (number 0))
+
+  -- Each element's place comes from the corresponding part of the zero-filled block.
+  zero_array : ⦃B : HasBuiltins⦄ ⦃A : HasSlices⦄ (T : Name) (n : ℕ)
+      → ZerosAs T (number 0) → ZerosAs (Array T n) (row n)
+  zero_array T n one p is =
+      let (size, align) = array_size is.valid_target is.has_layout in
+      along (zero_bytes p) size
+      ⨾ zeros_places T p n (record {
+        has_layout = element_layout is.has_layout;
+        aligned = ap (λ a. p.address % a) (sym align) ∙ is.aligned;
+        not_null = is.not_null;
+        in_space = omega only (is.in_space, size);
+      })
+      ⨾ zero_places_values T (number 0) one p n
+      ⨾ places_array T _ is (length-replicate n _)
+
+  -- Use the SIMD place's stronger alignment when reassembling the array as a vector.
+  zero_simd : ⦃B : HasBuiltins⦄ ⦃A : HasSlices⦄ (lane : Ty) (n : ℕ)
+      → Defines core.simd-Simd-head.id simd_type
+      → ZerosAs (Scalar lane) (number 0)
+      → ZerosAs (types.simd-Simd-name (Scalar lane) n) (row n)
+  zero_simd ⦃B⦄ ⦃A⦄ lane n defines one p is =
+      along (zero_bytes p) (as_array_size is.has_layout).1
+      ⨾ zero_array (Scalar lane) n one p (as_array_place is)
+      ⨾ place_as_vector lane A defines n (row n) p is
+
+  pub vec-zeroed-impl-Zeroable-for-u8-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-u8-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-u8-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = unsigned_source IntTy.u8 in
+      let T = array_source lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-u8-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-u8-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-u8-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_array lane.name g.N (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-u16-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-u16-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-u16-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = unsigned_source IntTy.u16 in
+      let T = array_source lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-u16-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-u16-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-u16-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_array lane.name g.N (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-u32-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-u32-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-u32-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = unsigned_source IntTy.u32 in
+      let T = array_source lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-u32-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-u32-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-u32-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_array lane.name g.N (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-u64-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-u64-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-u64-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = unsigned_source IntTy.u64 in
+      let T = array_source lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-u64-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-u64-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-u64-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_array lane.name g.N (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-usize-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-usize-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-usize-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = unsigned_source (unsigned_word S.declarations.target) in
+      let T = array_source lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-usize-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-usize-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-usize-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_array lane.name g.N (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-i8-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-i8-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-i8-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = signed_source IntTy.i8 in
+      let T = array_source lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-i8-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-i8-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-i8-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_array lane.name g.N (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-i16-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-i16-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-i16-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = signed_source IntTy.i16 in
+      let T = array_source lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-i16-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-i16-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-i16-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_array lane.name g.N (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-i32-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-i32-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-i32-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = signed_source IntTy.i32 in
+      let T = array_source lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-i32-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-i32-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-i32-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_array lane.name g.N (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-i64-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-i64-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-i64-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = signed_source IntTy.i64 in
+      let T = array_source lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-i64-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-i64-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-i64-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_array lane.name g.N (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-isize-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-isize-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-isize-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = signed_source (signed_word S.declarations.target) in
+      let T = array_source lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-isize-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-isize-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-isize-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_array lane.name g.N (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-Simd-u8-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-Simd-u8-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-Simd-u8-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = unsigned_source IntTy.u8 in
+      let T = core.simd-Simd-source S.declarations lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-Simd-u8-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-Simd-u8-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-Simd-u8-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let defines = use_among G B.callees used uses owns_vectors refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_simd _ g.N defines (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-Simd-u16-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-Simd-u16-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-Simd-u16-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = unsigned_source IntTy.u16 in
+      let T = core.simd-Simd-source S.declarations lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-Simd-u16-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-Simd-u16-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-Simd-u16-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let defines = use_among G B.callees used uses owns_vectors refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_simd _ g.N defines (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-Simd-u32-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-Simd-u32-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-Simd-u32-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = unsigned_source IntTy.u32 in
+      let T = core.simd-Simd-source S.declarations lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-Simd-u32-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-Simd-u32-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-Simd-u32-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let defines = use_among G B.callees used uses owns_vectors refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_simd _ g.N defines (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-Simd-u64-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-Simd-u64-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-Simd-u64-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = unsigned_source IntTy.u64 in
+      let T = core.simd-Simd-source S.declarations lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-Simd-u64-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-Simd-u64-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-Simd-u64-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let defines = use_among G B.callees used uses owns_vectors refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_simd _ g.N defines (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-Simd-usize-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-Simd-usize-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-Simd-usize-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = unsigned_source (unsigned_word S.declarations.target) in
+      let T = core.simd-Simd-source S.declarations lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-Simd-usize-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-Simd-usize-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-Simd-usize-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let defines = use_among G B.callees used uses owns_vectors refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_simd _ g.N defines (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-Simd-i8-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-Simd-i8-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-Simd-i8-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = signed_source IntTy.i8 in
+      let T = core.simd-Simd-source S.declarations lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-Simd-i8-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-Simd-i8-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-Simd-i8-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let defines = use_among G B.callees used uses owns_vectors refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_simd _ g.N defines (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-Simd-i16-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-Simd-i16-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-Simd-i16-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = signed_source IntTy.i16 in
+      let T = core.simd-Simd-source S.declarations lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-Simd-i16-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-Simd-i16-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-Simd-i16-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let defines = use_among G B.callees used uses owns_vectors refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_simd _ g.N defines (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-Simd-i32-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-Simd-i32-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-Simd-i32-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = signed_source IntTy.i32 in
+      let T = core.simd-Simd-source S.declarations lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-Simd-i32-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-Simd-i32-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-Simd-i32-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let defines = use_among G B.callees used uses owns_vectors refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_simd _ g.N defines (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-Simd-i64-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-Simd-i64-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-Simd-i64-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = signed_source IntTy.i64 in
+      let T = core.simd-Simd-source S.declarations lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-Simd-i64-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-Simd-i64-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-Simd-i64-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let defines = use_among G B.callees used uses owns_vectors refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_simd _ g.N defines (zero_int _)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-Simd-f32-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-Simd-f32-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-Simd-f32-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = float_source (plain binary32) in
+      let T = core.simd-Simd-source S.declarations lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-Simd-f32-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-Simd-f32-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-Simd-f32-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let defines = use_among G B.callees used uses owns_vectors refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_simd _ g.N defines (zero_float binary32)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))
+
+  pub vec-zeroed-impl-Zeroable-for-Simd-f64-N-zeroed_vec-by_hand :
+      goals.vec-zeroed-impl-Zeroable-for-Simd-f64-N-zeroed_vec
+  vec-zeroed-impl-Zeroable-for-Simd-f64-N-zeroed_vec-by_hand G B g uses met _ =
+      let lane = float_source (plain binary64) in
+      let T = core.simd-Simd-source S.declarations lane g.N in
+      let used = goals.vec-zeroed-impl-Zeroable-for-Simd-f64-N-zeroed_vec-uses in
+      implementing_allocator src.vec-zeroed-impl-Zeroable-for-Simd-f64-N-zeroed_vec [ a_const g.N ]
+        contracts.vec-zeroed-impl-Zeroable-for-Simd-f64-N-zeroed_vec-contract none B g
+        (known_by G B.callees used uses) refl refl
+        λ allocates (a, _) τ t lasts suits. do
+          let instance allocating = allocates
+          let instance calm = entered B t suits
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let defines = use_among G B.callees used uses owns_vectors refl
+          let len = number_of (left_of a.models)
+          have [ "pre" ] [ "len", "_" ] itself
+          _ ← naming_size _ _ G 0 "len" refl
+          p ←
+              calling_at directly (to_allocate_zeroed G B τ t suits used uses T refl (for_ever, lasts) met.1 len) []
+                "zeros" refl itself
+          facts ← obtain "zeros" itself
+          rewriting_latest refl facts.0
+          have [ "zeros" ] [ "zeros" ] (zeros_buffered T.name (row g.N)
+              (zero_simd _ g.N defines (zero_float binary64)) _ len facts.1)
+          v ←
+              calling_at directly
+                (to_from_parts G B τ t suits used uses T refl (for_ever, lasts) met.1 (pointer_of p) len len _
+                  (length-replicate len _))
+                [ "zeros" ] "vec" refl itself
+          returning refl
+          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π.
+              are_copies (T.decode π) len (row g.N) ∙ ap (replicate len) (are_copies (lane.decode π) g.N (number 0))))

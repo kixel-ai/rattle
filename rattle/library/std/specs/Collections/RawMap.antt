@@ -29,9 +29,17 @@ from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none
 from std.Path use ◌≡◌
 
+-- A table with the hasher whose numbers lead to its keys.
+pub record Lawful (K V S : Type 0) : Type 0 where
+  pub raw : Raw K V
+  pub hasher : S
+
 mod _ {K V : Type 0} where
   abbrev pub size : Raw K V → ℕ
   size raw = length (entries raw)
+
+  abbrev pub its_raw : {S : Type 0} → MutValue (Lawful K V S) → MutValue (Raw K V)
+  its_raw it = record { old = it.old.raw; new = it.new.raw }
 
   abbrev pub IsEmpty : Raw K V → Type 0
   IsEmpty raw = (entries raw ≡ []) × ((slot : ℕ) (entry : K × V) → Holds raw slot entry → ⊥)
@@ -101,17 +109,18 @@ mod _ {K V : Type 0} where
 
   -- ---- Keys with laws
 
-  mod _ (eq : K → K → Bool) (hash : K → ℕ → Type 0) where
-    pub record IsValid (raw : Raw K V) : Type 0 where
+  -- `hash` has a relation for each hasher, and a table is right for its own.
+  mod _ {S : Type 0} (eq : K → K → Bool) (hash : S → K → ℕ → Type 0) where
+    pub record IsValid (hasher : S) (raw : Raw K V) : Type 0 where
       pub is_map : IsMap eq hash (entries raw)
-      pub is_hashed : IsHashed hash raw
+      pub is_hashed : IsHashed (hash hasher) raw
 
-    abbrev pub IsKept : Raw K V → Type 0
-    IsKept raw = IsFunction hash → IsValid raw
+    abbrev pub IsKept : (hasher : S) → Raw K V → Type 0
+    IsKept hasher raw = IsFunction hash → IsValid hasher raw
 
-    abbrev pub IsNew : Raw K V → (key : K) (number : ℕ) → Type 0
-    IsNew raw key number =
-        hash key number × (IsFunction hash → lookup (entries raw) (eq key) ≡ none)
+    abbrev pub IsNew : (hasher : S) → Raw K V → (key : K) (number : ℕ) → Type 0
+    IsNew hasher raw key number =
+        hash hasher key number × (IsFunction hash → lookup (entries raw) (eq key) ≡ none)
 
 -- ---- Keys without laws, which closures test and hash
 

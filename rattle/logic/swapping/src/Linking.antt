@@ -197,7 +197,7 @@ knowing_routines routines known is_x86 = record {
   };
 }
 
-abbrev pub PointsPast : (stand_ins : ℕ → Option Function) → CrateCode → Type 0
+abbrev pub PointsPast : {X : Type 0} (stand_ins : ℕ → Option X) → CrateCode → Type 0
 PointsPast stand_ins code = points_only_to_mir (λ id. not (is_some (stand_ins id))) code ≡ true
 
 -- The program's code is read once, against an index.

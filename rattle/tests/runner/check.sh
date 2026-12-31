@@ -14,7 +14,7 @@ below=(--interface core.rti --codegen-interface core.rtc --interface std.rti --c
 # library FOLDER NAME ROOT [OPTION]..: writes everything that a library ships.
 library() {
   mkdir -p "$1"
-  for step in interface:rti codegen-interface:rtc mir:rtm 'object --baseline:rto'; do
+  for step in interface:rti codegen-interface:rtc 'mir --unproved:rtm' 'object --unproved --baseline:rto'; do
     $RATTLE ${step%:*} --crate-name "$2" --library-crates "$2" --output "$1/$2.${step#*:}" "${@:3}"
   done
 }
@@ -27,7 +27,7 @@ test_list() {
 harness() {
   local tested=(--interface "$1.rti" --codegen-interface "$1.rtc")
 
-  $RATTLE object --baseline --crate-name harness --output harness.rto "${below[@]}" "${tested[@]}" "$here/../../bazel/harness/$2.rt" &&
+  $RATTLE object --unproved --baseline --crate-name harness --output harness.rto "${below[@]}" "${tested[@]}" "$here/../../bazel/harness/$2.rt" &&
     $RATTLE link --unproved --crate-name harness --output "$1.$2.unproved" {core,os,access,heap,global,alloc,std,"$1",harness}.rto
 }
 

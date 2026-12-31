@@ -1,0 +1,22 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A model that everyone agrees on for good.
+from Prim.Native.Nat use ℕ
+from Rattle.core.specs.Threads.Algebra.Carrier use lifted
+from Rattle.core.specs.Threads.Algebra.Parts use Composition, Owned
+from Rattle.core.specs.Threads.Algebra.Slots use as_model, carrier, same
+from RattleOwnership.Model use Model, right_of
+from std.Path use ◌≡◌
+
+abbrev pub compose : Composition
+compose = lifted carrier
+
+abbrev pub agreed : (name : ℕ) (value : Model) → Owned
+agreed name value = record { name = name; part = as_model (same value) }
+
+abbrev pub value : Owned → Model
+value it = right_of it.part
+
+abbrev pub IsAgreed : Owned → Type 0
+IsAgreed it = it ≡ agreed it.name (value it)

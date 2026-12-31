@@ -149,6 +149,9 @@ impl char {
 
     pub fn encode_utf8(self, buffer: &mut [u8]) -> &str
         ensures { result.now ≡ specs.utf8.encode self }
+        ensures buffer {
+            buffer.new ≡ specs.utf8.encode self ++ drop (length (specs.utf8.encode self)) buffer.old
+        }
         panics_only_if { length buffer.old < min 4 (length (specs.utf8.encode self)) }
     {
         let (bytes, len, mut index) = (encode(self as u32), self.len_utf8(), 0);

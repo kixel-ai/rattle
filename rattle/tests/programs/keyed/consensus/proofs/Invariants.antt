@@ -1,0 +1,14 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+use Rattle.consensus.crate.given as given
+from RattleOwnership.Model use number
+from std.Option use some
+
+abbrev pub impl-Decision-propose {𝓁} : given.impl-Decision-propose-given {𝓁}
+impl-Decision-propose = record { shoot-ghosts = λ args. record { value = number args.mine } }
+
+abbrev pub decide {𝓁} : given.decide-given {𝓁}
+decide = record { with_level-decision-ghosts = λ _. record { level = some 0 } }

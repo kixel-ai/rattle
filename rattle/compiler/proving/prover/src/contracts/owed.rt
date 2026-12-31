@@ -99,7 +99,7 @@ fn check_is_no_table(file: &File) -> Result<(), Vec<Error>> {
 #[never_panics]
 pub fn check_listed_paths(specs: &[File], own: &[Located<'_>]) -> Result<(), Vec<Error>> {
     if let Some(file) = specs.iter().find(|it| it.path() == TABLE)
-        && let Some(table) = statements::read_allowances(file.text())
+        && let Some(table) = statements::read_allowances(file.text(), specs)
         && let Some(path) = statements::find_misleading(&table, own)
     {
         let text = format!(
@@ -336,7 +336,7 @@ impl Written {
 fn check_of_table(krate: &str, specs: &[File]) -> Option<Module> {
     let file = specs.iter().find(|it| it.path() == TABLE)?;
     let mut entries = Vec::new();
-    for entry in &statements::read_allowances(file.text())?.wordings {
+    for entry in &statements::read_allowances(file.text(), specs)?.wordings {
         entries.push(Term::pair(
             quote_string(entry.part.as_str()),
             statements::quote_allowance(entry.text.as_str()),

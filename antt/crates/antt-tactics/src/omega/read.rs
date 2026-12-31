@@ -313,8 +313,18 @@ impl Call<'_, '_, '_> {
         let divides = matches!(op, K::Div | K::Mod);
         if divides {
             let by = of(self, b, false)?;
-            if self.numeral(by).is_none_or(Int::is_zero) {
-                return Ok(self.at(cx, v, Is::Op(op, a, b), None));
+            match self.numeral(by) {
+                None => return Ok(self.at(cx, v, Is::Op(op, a, b), None)),
+                Some(n) if n.is_zero() => {
+                    // The native evaluator computes on numerals. With an open dividend,
+                    // the sealed operation still needs a proof of its zero clause.
+                    let dividend = of(self, a, false)?;
+                    if self.numeral(dividend).is_some() {
+                        return Ok(if op == K::Div { by } else { dividend });
+                    }
+                    return Ok(self.at(cx, v, Is::Op(op, a, b), None));
+                }
+                _ => {}
             }
         }
         let (x, y) = (of(self, a, products)?, of(self, b, products)?);
@@ -410,7 +420,6 @@ impl Call<'_, '_, '_> {
                     Shape::Pred(a) => self.atoms_in(a, true, found),
                     Shape::Op(K::Div | K::Mod, a, by) => {
                         self.atoms_in(by, true, found) | self.atoms_in(a, true, found)
-                            || self.tc.m.force(by) == Val::nat(0)
                     }
                     Shape::Op(_, a, b) => {
                         self.atoms_in(a, true, found) | self.atoms_in(b, true, found)

@@ -44,6 +44,12 @@ abbrev pub limit_of_main : (text : LimitText MainLimit)
     → SmallEffects
 limit_of_main text says = limit_in MainLimit text says no_call
 
+-- The limit beside a closure's other clauses, as a function of its arguments. It is as small as theirs.
+abbrev pub small_limit_in : (Limit : Type 1) (text : LimitText Limit)
+    → text ≡ limit_text Limit (guessed_limit Limit text)
+    → Limit
+small_limit_in = limit_in
+
 -- The limit in a whole triple on `main` has to be one of these two. `limited_to` takes any other.
 pub record LimitsOnlyPanics (limit : SmallEffects) : Type 1 where
   pub holds : Bool
@@ -77,6 +83,5 @@ pub record RequiresNothing (Condition : Type 0) : Type 1 where
 abbrev pub requires_nothing : RequiresNothing Unit
 requires_nothing = record { is_so = refl }
 
-abbrev pub promise_of_main {κ} :
-    (it : MainRule {κ}) → RequiresNothing (it.requires tt) → ℕ → Type κ
+abbrev pub promise_of_main {κ} : (it : MainRule {κ}) → RequiresNothing (it.requires tt) → ℕ → Type κ
 promise_of_main it _ = it.ensures tt

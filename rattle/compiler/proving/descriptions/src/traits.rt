@@ -10,7 +10,7 @@ pub mod owed;
 pub mod picking;
 pub mod plain;
 
-use crate::clauses::{Clauses, special, triples};
+use crate::clauses::{Clauses, LIMIT, special, triples};
 use crate::functions::{Method, describe_signature, named};
 use crate::generics::Generics;
 use crate::generics::picked::{is_generic_method, is_markable, markable_methods};
@@ -160,7 +160,14 @@ fn describe_method<'a>(
     if clauses.spec().is_some() {
         clauses.allow_only(&["spec"])?;
     } else {
-        clauses.allow_only(&["ghost", "requires", "ensures", "requires*", "ensures*"])?;
+        clauses.allow_only(&[
+            "ghost",
+            "requires",
+            "ensures",
+            "requires*",
+            "ensures*",
+            LIMIT,
+        ])?;
     }
     let is_marked_default = method.never_panics() && function.get().has_body();
     if !is_marked_default && (method.has_mark("total") || method.has_mark("never_panics")) {
@@ -199,7 +206,7 @@ fn describe_method<'a>(
     }
     match clauses.spec() {
         Some(spec) => triples::specified(clauses, word("a_method").apply(record(parts)), spec),
-        None => Ok(record(parts)),
+        None => Ok(clauses.demanding_limit(record(parts))),
     }
 }
 
@@ -403,6 +410,19 @@ fn ending_of<'a>(
                 .apply(crate::clauses::describe_allowance(allowance.as_str()))
                 .apply(generics.methods_of_bounds()?)
                 .apply(member);
+        }
+        if kind == "allows"
+            && let Some((_, text)) = clauses.texts(LIMIT).pop()
+        {
+            let quoted = crate::terms::lambdas(
+                &["_", "_", "_", "limited_to", "this-clauses"],
+                text,
+            );
+            let effect = word("uniform_limit")
+                .apply(Term::Number(clauses.parameters.len() as u64))
+                .apply(quoted)
+                .apply(word("refl"));
+            member = word("with_limit").apply(effect).apply(member);
         }
         return Ok(member);
     }

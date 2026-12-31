@@ -9,10 +9,13 @@ load("//tools/stack-depth:defs.bzl", "stack_test")
         as_baseline = True,
         program = program,
         recursion = recursion,
-        stack_size = 4 << 20,
+        stack_size = 4 << 20,  # WORKER_STACK_BYTES in //compiler/limits.
     )
     for name, program, recursion in [
         ("format", "//tools/format/cli:rattle_format", "format.txt"),
         ("rattle", "//compiler/cli/rattle", "library.txt"),
+        ("verified", "//compiler/cli/verified", "verified.txt"),
+        ("tracer", "//tools/tracer", "tracer.txt"),
+        ("stack_depth", "//tools/stack-depth:stack_depth", "stack_depth.txt"),
     ]
 ]

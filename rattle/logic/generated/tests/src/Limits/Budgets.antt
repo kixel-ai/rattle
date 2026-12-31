@@ -1,0 +1,40 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A list of calls grants those calls, and only the word before it grants anything of the heap.
+
+mod Budgets {𝓁} where
+from RattleDenotation.Operations use abort
+from RattleDescriptions.Mode {𝓁} use
+    Permits, allocations, calling, calling_fallibly, calling_only, fallible_allocations, no_more
+from RattleGenerated.Prelude.Allowed {𝓁} use calls_named, fallible_calls_named, only_calls_named
+from RattleLanguage.Syntax use heap_overflow
+from RattleStatements.Proofs.Allowances {𝓁} use Fits
+from std.List use [], ◌∷◌
+from std.Logic use inl, inr
+from std.Path use refl
+
+calls_may_run_out : Permits (calls_named [ "read" ]) (abort heap_overflow)
+calls_may_run_out = inl omega
+
+fallible_calls_never_do : ¬ (Permits (fallible_calls_named [ "read" ]) (abort heap_overflow))
+fallible_calls_never_do cause = elim cause [ inl fits ↦ absurd (omega fits) | inr never ↦ never ]
+
+only_calls_never_do : ¬ (Permits (only_calls_named [ "read" ]) (abort heap_overflow))
+only_calls_never_do cause = elim cause [ inl fits ↦ absurd (omega fits) | inr never ↦ never ]
+
+-- What a caller with the second allowance may call.
+only_calls_are_least : Fits (calling_only [ "read" ]) (calling_fallibly [ "write", "read" ])
+only_calls_are_least = refl
+
+fallible_calls_are_calls : Fits (calling_fallibly [ "read" ]) (calling [ "read" ])
+fallible_calls_are_calls = refl
+
+fallible_calls_may_ask_for_memory : Fits fallible_allocations (calling_fallibly [ "read" ])
+fallible_calls_may_ask_for_memory = refl
+
+nothing_is_less : Fits no_more (calling_only [ "read" ])
+nothing_is_less = refl
+
+calls_include_both : Fits allocations (calling [ "read" ])
+calls_include_both = refl

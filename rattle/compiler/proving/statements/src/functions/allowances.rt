@@ -16,9 +16,12 @@ use antt::Term;
 use base::ItemId;
 use types::{FunctionRef, KindRef, OwnerRef, TraitRef};
 
-const CALLING: &str = "calling ";
+mod table;
 
-/// The logic's `Allowance`. Each includes those before it, but `FallibleAllocations` has no abort.
+pub use table::read_allowances;
+
+/// Summary of the allocation effects and the presence of named calls. Their names follow the
+/// constructor in the wording. Inherited defaults can join any two of the three permissions.
 #[derive(Clone, Copy, PartialEq, Eq)]
 #[total]
 pub enum Allowance {
@@ -26,7 +29,9 @@ pub enum Allowance {
     HeapAborts,
     FallibleAllocations,
     Allocations,
-    /// Its text names the system calls, each followed by a space.
+    CallingOnly,
+    CallingAborting,
+    CallingFallibly,
     Calling,
     Unrestricted,
 }
@@ -39,30 +44,40 @@ impl Allowance {
             "fallible_allocations" => Some(Allowance::FallibleAllocations),
             "allocations" => Some(Allowance::Allocations),
             "unrestricted" => Some(Allowance::Unrestricted),
-            _ if word.starts_with(CALLING) => Some(Allowance::Calling),
+            _ if word.starts_with("calling_only ") => Some(Allowance::CallingOnly),
+            _ if word.starts_with("calling_aborting ") => Some(Allowance::CallingAborting),
+            _ if word.starts_with("calling_fallibly ") => Some(Allowance::CallingFallibly),
+            _ if word.starts_with("calling ") => Some(Allowance::Calling),
             _ => None,
         }
     }
 
-    /// `Calling` has none, as that would lose its calls.
     pub(crate) fn word(self) -> &'static str {
         match self {
             Allowance::NoMore => "no_more",
             Allowance::HeapAborts => "heap_aborts",
             Allowance::FallibleAllocations => "fallible_allocations",
             Allowance::Allocations => "allocations",
-            Allowance::Calling | Allowance::Unrestricted => "unrestricted",
+            Allowance::CallingOnly => "calling_only",
+            Allowance::CallingAborting => "calling_aborting",
+            Allowance::CallingFallibly => "calling_fallibly",
+            Allowance::Calling => "calling",
+            Allowance::Unrestricted => "unrestricted",
         }
     }
 
-    fn rank(self) -> u8 {
+    // Bits for heap aborts, page operations and listed calls, respectively.
+    fn permissions(self) -> u8 {
         match self {
             Allowance::NoMore => 0,
             Allowance::HeapAborts => 1,
             Allowance::FallibleAllocations => 2,
             Allowance::Allocations => 3,
-            Allowance::Calling => 4,
-            Allowance::Unrestricted => 5,
+            Allowance::CallingOnly => 4,
+            Allowance::CallingAborting => 5,
+            Allowance::CallingFallibly => 6,
+            Allowance::Calling => 7,
+            Allowance::Unrestricted => 15,
         }
     }
 
@@ -70,18 +85,25 @@ impl Allowance {
         self != Allowance::Unrestricted
     }
 
+    fn lists_calls(self) -> bool {
+        self.restricts() && self.includes(Allowance::CallingOnly)
+    }
+
     pub fn includes(self, other: Allowance) -> bool {
-        other.rank() <= self.rank()
-            && !(self == Allowance::FallibleAllocations && other == Allowance::HeapAborts)
+        self.permissions() & other.permissions() == other.permissions()
     }
 
     pub(crate) fn or(self, other: Allowance) -> Allowance {
-        if self.includes(other) {
-            self
-        } else if other.includes(self) {
-            other
-        } else {
-            Allowance::Allocations
+        match self.permissions() | other.permissions() {
+            0 => Allowance::NoMore,
+            1 => Allowance::HeapAborts,
+            2 => Allowance::FallibleAllocations,
+            3 => Allowance::Allocations,
+            4 => Allowance::CallingOnly,
+            5 => Allowance::CallingAborting,
+            6 => Allowance::CallingFallibly,
+            7 => Allowance::Calling,
+            _ => Allowance::Unrestricted,
         }
     }
 }
@@ -108,7 +130,7 @@ fn calls_of(function: &Summary) -> Vec<&str> {
 }
 
 fn calls_in(text: &str) -> Vec<&str> {
-    let (mut rest, mut names) = (text.strip_prefix(CALLING).unwrap_or(""), Vec::new());
+    let (mut rest, mut names) = (text.split_once(" ").map_or("", |it| it.1), Vec::new());
     while let Some((name, later)) = rest.split_once(" ") {
         names.push(name);
         rest = later;
@@ -143,7 +165,7 @@ pub(crate) fn allowance_term(function: &Summary) -> Term {
 
 pub fn quote_allowance(text: &str) -> Term {
     let allowance = in_text(text);
-    if allowance != Allowance::Calling {
+    if !allowance.lists_calls() {
         return logic(allowance.word());
     }
 
@@ -155,7 +177,7 @@ pub fn quote_allowance(text: &str) -> Term {
         }
         names.push(list(codes));
     }
-    logic("calling_rows").apply(list(names))
+    logic(&format!("{}_rows", allowance.word())).apply(list(names))
 }
 
 pub(crate) fn give_allowance(function: &mut Summary, text: &str) {
@@ -170,11 +192,11 @@ pub(crate) fn inherited_text(
     allowance: Allowance,
     all: &[ItemId],
 ) -> String {
-    if allowance != Allowance::Calling {
+    if !allowance.lists_calls() {
         return String::from(allowance.word());
     }
 
-    let mut text = String::from(CALLING);
+    let mut text = format!("{} ", allowance.word());
     for id in all {
         if let Some(summary) = summaries.find(*id) {
             for name in calls_of(summary) {
@@ -188,81 +210,67 @@ pub(crate) fn inherited_text(
     text
 }
 
-/// From a word of the table, such as `calls_named [ "openat", "close" ]`.
-fn read_allowance(word: &str) -> Option<String> {
-    let Some(listed) = word.strip_prefix("calls_named") else {
-        let allowance = Allowance::named(word).filter(|it| *it != Allowance::Calling)?;
-        return Some(String::from(allowance.word()));
-    };
-
-    let (mut rest, mut text) = (after_sign(listed, "[")?, String::from(CALLING));
-    loop {
-        let (name, later) = rest.strip_prefix("\"")?.split_once("\"")?;
-        if name.is_empty() || name.contains(" ") || name.contains("\n") || name.contains("\\") {
-            return None;
-        }
-        text.push_str(name);
-        text.push_str(" ");
-        rest = after_item(later);
-        if rest == "]" {
-            return Some(text);
+/// A path in the table that names both a function and something else, such as a module or a trait, so it would cover
+/// both. A line with no limit would free both, so it counts too.
+pub fn find_ambiguous<'t>(table: &'t Summary, all: &[Located<'_>]) -> Option<&'t str> {
+    let (mut functions, mut others) = (Vec::new(), Vec::new());
+    let mut futures = Vec::new();
+    for located in all {
+        if let KindRef::Function(function) = located.item.kind()
+            && function.get().is_async()
+        {
+            futures.push(format!("{}::future", located.item.path().as_str()));
         }
     }
-}
-
-/// The crate's own summary, with a wording for each entry like `("slice::iter", no_more)` in the list that
-/// `allowances = [` opens. It is `None` if the list has anything else or nothing, a string is anywhere else,
-/// a path is there twice, or a block comment could hide a line.
-pub fn read_allowances(text: &str) -> Option<Summary> {
-    let code = without_comments(text);
-    let (before, value) = code.as_str().split_once("\nallowances =")?;
-    let (mut table, mut rest) = (Summary::of_trait(Vec::new()), after_sign(value, "[")?);
-    while let Some(entry) = after_sign(rest, "(") {
-        let (path, after) = entry.strip_prefix("\"")?.split_once("\"")?;
-        let (word, later) = after_sign(after, ",")?.split_once(")")?;
-        if table.wordings.iter().any(|it| it.part.as_str() == path) {
-            return None;
+    for located in all {
+        let path = located.item.path().uncounted();
+        let Some((_, below)) = path.as_str().split_once("::") else {
+            continue;
+        };
+        let is_function = matches!(located.item.kind(), KindRef::Function(_));
+        for line in &table.wordings {
+            let listed = line.part.as_str();
+            if listed.is_empty() || !is_within(below, listed) {
+                continue;
+            }
+            if below == listed && is_function {
+                functions.push(listed);
+            } else if below == listed
+                || !is_in_function(below, listed)
+                    && !futures
+                        .iter()
+                        .any(|it| is_within(located.item.path().as_str(), it.as_str()))
+            {
+                others.push(listed);
+            }
         }
-        let allowed = read_allowance(word.trim())?;
-        table
-            .wordings
-            .push(Wording::unparsed(path, allowed.as_str()));
-        rest = after_item(later);
     }
+    functions.retain(|it| others.contains(it));
+    functions.first().copied()
+}
 
-    let after = rest.strip_prefix("]")?;
-    if before.contains("\"")
-        || after.contains("\"")
-        || text.contains("{-")
-        || table.wordings.is_empty()
-    {
-        None
-    } else {
-        Some(table)
+/// Whether a path just inside `outer` is one that only a function has, such as `f::block-1::g`, `f::closure-1` or
+/// the `f::impl-1` of its `impl Trait`. An impl in a module is named after its type.
+fn is_in_function(path: &str, outer: &str) -> bool {
+    let inside = path
+        .strip_prefix(outer)
+        .and_then(|rest| rest.strip_prefix("::"))
+        .unwrap_or("");
+    let name = inside.split_once("::").map_or(inside, |(first, _)| first);
+    match name.split_once("-") {
+        Some(("impl", of)) => of.parse::<u32>().is_ok(),
+        Some((word, _)) => word != "extern",
+        None => false,
     }
 }
 
-fn after_sign<'t>(text: &'t str, sign: &str) -> Option<&'t str> {
-    Some(text.trim_start().strip_prefix(sign)?.trim_start())
-}
-
-fn after_item(text: &str) -> &str {
-    after_sign(text, ",").unwrap_or(text.trim_start())
-}
-
-/// Each line has a break before it.
-fn without_comments(text: &str) -> String {
-    let mut code = String::new();
-    for line in text.lines() {
-        code.push('\n');
-        code.push_str(line.split_once("--").map_or(line, |(before, _)| before));
-    }
-    code
-}
-
-/// A path in the table that doesn't limit what it seems to. No function is in it, it is a type's, which has
-/// only the derived methods, or it misses another impl of the same name.
-pub fn find_misleading<'t>(table: &'t Summary, all: &[Located<'_>]) -> Option<&'t str> {
+/// A path in the table that doesn't limit what it seems to. No function in it can have a limit, it is a type's, which
+/// has only the derived methods, or it misses another impl of the same name.
+pub fn find_misleading<'t>(
+    table: &'t Summary,
+    all: &[Located<'_>],
+    summaries: &Summaries,
+) -> Option<&'t str> {
     // A line with no limit promises nothing, and may be for another build's code, such as the tests.
     let mut unused: Vec<&Wording> = table.wordings.iter().collect();
     unused.retain(|it| !it.part.as_str().is_empty() && in_text(it.text.as_str()).restricts());
@@ -278,30 +286,24 @@ pub fn find_misleading<'t>(table: &'t Summary, all: &[Located<'_>]) -> Option<&'
         };
         match located.item.kind() {
             KindRef::Function(function) if is_only_declared(function) => {}
+            // One with no summary has an error of its own.
+            KindRef::Function(function)
+                if let Some(summary) = summaries.find(function.id())
+                    && !takes_a_limit(located, summaries, function, summary) =>
+            {
+                if let Some(listed) = limit_on(table, below) {
+                    return Some(listed);
+                }
+            }
             KindRef::Function(_) if let Some(listed) = missed_by(table, &uncounted, below) => {
                 return Some(listed);
             }
             KindRef::Function(_) => unused.retain(|it| !is_within(below, it.part.as_str())),
-            KindRef::Type(_) if let Some(listed) = limit_on(table, below) => {
-                if !has_function_at(all, &path) {
-                    return Some(listed);
-                }
-            }
+            KindRef::Type(_) if let Some(listed) = limit_on(table, below) => return Some(listed),
             _ => {}
         }
     }
     unused.first().map(|it| it.part.as_str())
-}
-
-fn has_function_at(all: &[Located<'_>], path: &str) -> bool {
-    for located in all {
-        if matches!(located.item.kind(), KindRef::Function(_))
-            && located.item.path().uncounted().as_str() == path
-        {
-            return true;
-        }
-    }
-    false
 }
 
 fn is_only_declared(function: FunctionRef<'_>) -> bool {
@@ -401,15 +403,25 @@ pub(crate) fn give_listed(all: &[Located<'_>], summaries: &mut Summaries) {
         if let KindRef::Function(function) = located.item.kind()
             && listed_for(summaries, function).restricts()
             && let Some(mut summary) = summaries.find(function.id()).cloned()
-            && (located.is_unwritten_method()
-                || spec_of(Some(located.syntax)).is_none()
-                || summary.is_releasing_drop())
-            && can_have_one(summaries, function, &summary)
+            && takes_a_limit(located, summaries, function, &summary)
         {
             give_allowance(&mut summary, listed_text(summaries, function));
             summaries.insert(function.id(), summary);
         }
     }
+}
+
+/// Whether the table's limit applies to it. A whole `spec` has its own.
+fn takes_a_limit(
+    located: &Located<'_>,
+    summaries: &Summaries,
+    function: FunctionRef<'_>,
+    summary: &Summary,
+) -> bool {
+    let has_own_text = !located.is_unwritten_method()
+        && spec_of(Some(located.syntax)).is_some()
+        && !summary.is_releasing_drop();
+    !has_own_text && can_have_one(summaries, function, summary)
 }
 
 /// It has a plain contract that is proved, and whose limit is its own.

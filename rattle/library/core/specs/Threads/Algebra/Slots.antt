@@ -1,0 +1,51 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What one place of a ghost map holds. Alone, it is also the algebra of `Excl`, `Agree` and `OneShot`.
+from Prim.Native.Nat use suc, zero
+from Rattle.core.specs.Threads.Algebra.Carrier use Carrier
+from RattleOwnership.Model use Model, left_of, number, pair, right_of
+from native.Bool use eqb
+from std.Bool use Bool, cond, false, true, ◌&&◌
+
+pub data Slot : Type 0 where
+  empty : Slot
+  -- Its one owner may change it.
+  only : Model → Slot
+  -- Everyone who has it agrees on it for good.
+  same : Model → Slot
+  clash : Slot
+
+abbrev pub same_model : Model → Model → Bool
+same_model (number a) (number b) = eqb a b
+same_model (pair a b) (pair c d) = same_model a c && same_model b d
+same_model _ _ = false
+
+abbrev pub both_slots : Slot → Slot → Slot
+both_slots empty b = b
+both_slots (only m) empty = only m
+both_slots (same m) empty = same m
+both_slots (same m) (same n) = cond (same_model m n) (same m) clash
+both_slots _ _ = clash
+
+abbrev pub is_slot : Slot → Bool
+is_slot clash = false
+is_slot _ = true
+
+abbrev pub as_model : Slot → Model
+as_model empty = pair (number 0) (number 0)
+as_model (only m) = pair (number 1) m
+as_model (same m) = pair (number 2) m
+as_model clash = pair (number 3) (number 0)
+
+abbrev slot_at : Model → Model → Slot
+slot_at (number zero) _ = empty
+slot_at (number (suc zero)) m = only m
+slot_at (number (suc (suc zero))) m = same m
+slot_at _ _ = clash
+
+abbrev pub as_slot : Model → Slot
+as_slot m = slot_at (left_of m) (right_of m)
+
+abbrev pub carrier : Carrier Slot
+carrier = record { encode = as_model; decode = as_slot; op = both_slots; is_whole = is_slot }

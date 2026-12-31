@@ -14,7 +14,7 @@ from Rattle.linux_tests.specs.Lemmas.WrongFiles use WhenLoaded, when_loaded
 from RattleBehavior.Behavior use HangingCalls, Source
 from RattleBehavior.Budget use RuntimeConfig
 from RattleDenotation.Program use Program
-from RattleGuarantees.Calls use calls_of, count, is_named
+from RattleGuarantees.Calls use calls_of, count, same_text
 from RattleGuarantees.Guarantee use Assumptions, Claim, usual_assumptions
 from RattleLanguage.Syntax use FunctionId
 use X86.Base.Lts
@@ -35,7 +35,7 @@ from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 abbrev assuming : (name : String) → Assumptions
-assuming wanted = record usual_assumptions { returns = λ name _. is_named wanted name }
+assuming wanted = record usual_assumptions { returns = λ name _. same_text wanted name }
 
 abbrev total : Claim {0, 0} → Assumptions → Claim {0, 0}
 total claim assumed = record claim { total = some assumed }

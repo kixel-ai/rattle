@@ -26,7 +26,7 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ prioritize Tier-1 `Brand` re
 
 ## Related
 
-- [Add Element::update, reusable PCM algebras to core::algebra, and leveled KeyedMutex](/quest/m4/expand-core-algebra-and-leveled-keyed-mutex.md) - complementary safe ghost-state ergonomics (`Brand` + `core::algebra` + `KeyedMutex`)
+- [Add Element::update, reusable PCM algebras to core::algebra, and leveled KeyedMutex](https://github.com/kixel-ai/rattle/pull/137) - complementary safe ghost-state ergonomics (`Brand` + `core::algebra` + `KeyedMutex`)
 
 ## Hosts
 

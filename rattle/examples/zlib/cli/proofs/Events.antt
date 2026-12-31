@@ -3,6 +3,7 @@
 
 -- What one more call does to the calls so far.
 
+from RattleGuarantees.SysCalls use sys_read
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌
 from Prim.Native.String use String
 from Rattle.cli.specs use Moved
@@ -64,11 +65,11 @@ mod _ {before after : List Exchange} {input output : List ℕ} (was : Moved befo
     found_end is = rw (← it.is_next, foldl-append, is_a_read it, is) refl
 
   mod _ {waiting : List ℕ} (it : Writes 1 waiting before after) where
-    not_a_read : is_transfer "read" 0 it.call ≡ false
+    not_a_read : is_transfer sys_read 0 it.call ≡ false
     not_a_read =
         ap
           (λ (name : String).
-            is_transfer "read" 0
+            is_transfer sys_read 0
               (record it.call { request = record it.call.request { name = name } }))
           it.name
 

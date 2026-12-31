@@ -51,7 +51,9 @@ A borrow is passed as its address, with no copy. A struct's fields may be scalar
 
 ## AVX-512
 
-A function for `"x86-64-v4+vbmi2+vnni+vpopcntdq"` has to use `zmm` or `k` registers, or `WideNotation`, as [`avx512`](../../tests/programs/assembly/avx512) does. Its code runs if its crate and the program both name that `processor`. The verdict then holds only on such processors, with VBMI. The file neither checks nor records this, and elsewhere it may die by `SIGILL`, as a panic does. If neither names it, the reference runs, the verdict says so, and the `Claims` have to be `Unit`. If just one does, there is no verdict. These rules also apply to [a verdict with foreign imports](../../compiler/backend/abi/ffi/README.md#with-a-verdict).
+A function for `"x86-64-v4+vbmi2+vnni+vpopcntdq"` has to use `zmm` or `k` registers, or `WideNotation`, as [`avx512`](../../tests/programs/assembly/avx512) does. Its code runs if its crate and the program both name that `processor`. The verdict then holds only on such processors, with avx512vbmi2, avx512vbmi and avx512ifma. The file neither checks nor records this, and elsewhere it may die by `SIGILL`, as a panic does. If neither names it, the reference runs, the verdict says so, and the `Claims` have to be `Unit`. If just one does, there is no verdict. These rules also apply to [a verdict with foreign imports](../../compiler/backend/abi/ffi/README.md#with-a-verdict).
+
+The AVX-512 rotate, funnel-shift, IFMA and VBMI instruction support was ported under Apache-2.0 from [`rattle-foundation/rattle` PR #508](https://github.com/rattle-foundation/rattle/pull/508), commit [`0feac0d5bedfc12a8e1896f2d663975d75defbb3`](https://github.com/rattle-foundation/rattle/commit/0feac0d5bedfc12a8e1896f2d663975d75defbb3), authored by Brian Bland.
 
 ## The convention
 

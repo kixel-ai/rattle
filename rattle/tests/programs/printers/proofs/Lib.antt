@@ -1,6 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
+from RattleGuarantees.SysCalls use sys_openat
 from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 mod Guarantee
@@ -35,7 +36,7 @@ IsNoFile (open_as _) = ⊥
 IsNoFile _ = Unit {0}
 
 still_none : (stage : Stage) (call : Exchange)
-    → false ≡ is_named "openat" call.request.name
+    → false ≡ is_named sys_openat call.request.name
     → IsNoFile stage
     → IsNoFile (next_stage stage call)
 still_none standard call _ _ = either (is_standard call)
@@ -58,9 +59,9 @@ never_open (suc _) no_calls _ = tt
 never_open file (then_call earlier own call) (before, is_next) =
     let so_far = history file earlier in
     let was = never_open file earlier before in
-    let no_open : false ≡ is_named "openat" call.request.name = elim is_next [
-      | starts _ is ↦ λ i. is_named "openat" (is i).request.name
-      | writes _ _ is ↦ λ i. is_named "openat" (is.request i).name
+    let no_open : false ≡ is_named sys_openat call.request.name = elim is_next [
+      | starts _ is ↦ λ i. is_named sys_openat (is i).request.name
+      | writes _ _ is ↦ λ i. is_named sys_openat (is.request i).name
     ] in
     elim (eqb file own) as (λ b. IsNoFile (stage_in file (cond b (so_far ++ [ call ]) so_far))) [
       | true ↦

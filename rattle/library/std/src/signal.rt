@@ -18,6 +18,10 @@ use crate::thread;
 const SIG_BLOCK: u32 = 0;
 const NEW_DESCRIPTOR: u32 = 0xffff_ffff;
 const SFD_CLOEXEC: u32 = 0x8_0000;
+const SFD_NONBLOCK: u32 = 0x800;
+const FLAGS: u32 = SFD_CLOEXEC | SFD_NONBLOCK;
+const EAGAIN: u16 = 11;
+const POLLIN: u8 = 1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Signal {
@@ -98,7 +102,7 @@ impl Signals {
         }
 
         let set = set_of(signals);
-        let descriptor = io::described(io::decode(linux::signalfd4(NEW_DESCRIPTOR, &set, 8, SFD_CLOEXEC)))? as u32;
+        let descriptor = io::described(io::decode(linux::signalfd4(NEW_DESCRIPTOR, &set, 8, FLAGS)))? as u32;
         if let Err(error) = io::described(io::decode(linux::rt_sigprocmask_block(SIG_BLOCK, &set, 0, 8))) {
             unsafe { linux::close(descriptor) };
             return Err(error);
@@ -106,23 +110,63 @@ impl Signals {
         Ok(Signals(OwnedFd { descriptor }))
     }
 
-    /// Waits for one of the signals, and takes it. One that is sent again while it is pending may come only once.
+    /// Takes one pending signal without waiting. Returns `Ok(None)` if no signal is ready.
     #[partial]
     #[never_panics]
     #[unconfined]
-    pub fn wait(&self) -> io::Result<Signal>
-        always io { specs.io.Own (specs.signals.IsWaiting self.now io.old) io.log }
-        ensures io { (it : specs.signals.IsWaiting self.now io.old io.new) × specs.signals.Gives it.last.call result }
+    pub fn try_wait(&self) -> io::Result<Option<Signal>>
+        always io { specs.io.Own (specs.signals.IsTrying self.now io.old) io.log }
+        ensures io { (it : specs.signals.IsTrying self.now io.old io.new) × specs.signals.Tried it.last.call result }
     {
         // A `signalfd_siginfo`, which starts with the number.
         let mut details: [u8; 128] = [0; 128];
         loop {
             match io::read(self.0.descriptor, &mut details) {
                 Ok(0) => return Err(Error::from(ErrorKind::InvalidData)),
-                Ok(_) => return Signal::from_number(details[0] as u32).ok_or(Error::from(ErrorKind::InvalidData)),
-                Err(errno) => Error::from_errno(errno).unless_interrupted()?,
+                Ok(_) => {
+                    let signal = Signal::from_number(details[0] as u32).ok_or(Error::from(ErrorKind::InvalidData))?;
+                    return Ok(Some(signal));
+                }
+                Err(errno) => {
+                    if errno.0 == EAGAIN {
+                        return Ok(None);
+                    }
+                    Error::from_errno(errno).unless_interrupted()?;
+                }
             }
         }
+    }
+
+    /// Waits for one of the signals, and takes it. One that is sent again while it is pending may come only once.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn wait(&self) -> io::Result<Signal>
+        always io { specs.io.Own (specs.signals.IsActive self.now io.old) io.log }
+        ensures io { specs.signals.Waited self.now io.old io.new result }
+    {
+        loop {
+            if let Err(error) = self.poll() {
+                error.unless_interrupted()?;
+                continue;
+            }
+            // Another thread may have taken the signal since poll returned.
+            if let Some(signal) = self.try_wait()? {
+                return Ok(signal);
+            }
+        }
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    fn poll(&self) -> io::Result<usize>
+        always io { specs.io.Own (specs.linux.Appends (specs.signals.polling self.now) io.old) io.log }
+        ensures io { specs.signals.Answers (specs.signals.polling self.now) io.old io.new result }
+    {
+        let [a, b, c, d] = self.0.descriptor.to_le_bytes();
+        let mut entry = [a, b, c, d, POLLIN, 0, 0, 0];
+        io::described(io::decode(linux::poll(&mut entry, 1, 0xffff_ffff)))
     }
 
     /// Unlike a drop, this reports a failure. The descriptor is closed either way.

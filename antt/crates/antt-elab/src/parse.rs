@@ -1026,9 +1026,12 @@ impl<'a> Parser<'a> {
                 let (o, mut scan, _) = stack.pop().expect("nonempty while scanning");
                 let want = self.kind(o).closer().expect("an opener");
                 if k != want {
+                    let ot = &self.toks.toks[o];
                     return Err(
                         self.finds(i, move |this| Finding::GroupClosedByAnotherCloser {
                             closer: found::token_of(want, ""),
+                            opener: this.token(o),
+                            opened_at: Place::of(ot),
                             found: this.token(i),
                         }),
                     );
@@ -2114,7 +2117,7 @@ impl<'a> Parser<'a> {
             {
                 None
             }
-            // (a block unfolds as a whole, so what is said of the body stands on the block, and `pub` on its members)
+            // (the body marks stand on the block, and `pub` on its members)
             TokKind::Rw(Rw::Mutual) if !has(Rw::Pub) => None,
             TokKind::Rw(Rw::Mutual | Rw::Module) if has(Rw::Pub) => {
                 Some(MarksBefore::PubBeforeABlock)

@@ -9,7 +9,7 @@ use Rattle.std.crate.needs {𝓁} as needs
 from Rattle.std.specs.System.Io use Exchange, Reads, bytes_read, count_of, decode, described
 from Rattle.std.specs.System.Linux use Appends, Gave, may_start
 from Rattle.std.specs.System.Signals use
-    Answers, Gives, Interrupted, IsWaiting, as_bytes, bits, has_asked, has_backed_out, no_read_yet,
+    Answers, Gives, Interrupted, IsTrying, as_bytes, bits, has_asked, has_backed_out, no_read_yet,
     not_blocked, not_opened, number, once_more
 from Rattle.std.types use io-Errno, signal-Signal as Signal
 from RattleDenotation.Platform use SystemRequest
@@ -21,9 +21,12 @@ from native.Bits use bit_and-bit_or_distrib_right, bit_or-zero, bit_or_assoc, ze
 from native.Bool use eqb
 from native.List use get_elem?, length, take
 from std.Bool use true
-from std.List use List, [], ◌∷◌
-from std.Logic use ◌↔◌
-from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌↔◌
+from RattleSpecs.SystemCalls use next_entry, no_entries
+from Rattle.std.specs.System.Signals use IsWaiting, Retrying, at_start, interrupted, polling, raced
+from Rattle.core.specs.Numbers.Bits use little_endian
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- The set
 
@@ -99,9 +102,9 @@ same_answer (pos _) = refl
 same_answer (negsuc _) = refl
 
 answers :
-    {asked : SystemRequest} {before after : List Exchange} {answer : ℤ} {middle : Result ℕ io-Errno}
+    {buffers : List (List ℕ × List ℕ)} {asked : SystemRequest} {before after : List Exchange} {answer : ℤ} {middle : Result ℕ io-Errno}
     {result : Result ℕ ℕ}
-    → (it : Appends asked before after) × Gave it.call [] answer
+    → (it : Appends asked before after) × Gave it.call buffers answer
     → middle ≡ as_result answer
     → result ≡ described middle (λ it. it.field-0)
     → Answers asked before after result
@@ -117,14 +120,14 @@ signal-impl-Signals-close-io-returns it =
       plain = tt;
       io =
           rw is_own
-            (answers it.close.ensures.io it.decode.ensures.value it.described.ensures.value);
+            (answers {buffers = []} it.close.ensures.io it.decode.ensures.value it.described.ensures.value);
     }
 
 pub signal-impl-Signals-new-io-returns-in_err-described :
     needs.signal-impl-Signals-new-io-returns-in_err-described-goal
 signal-impl-Signals-new-io-returns-in_err-described it =
     let opened =
-      answers it.signalfd4.ensures.io it.decode.ensures.value
+      answers {buffers = []} it.signalfd4.ensures.io it.decode.ensures.value
         (sym it.in_err-described.is ∙ it.described.ensures.value) in
     record { plain = tt; io = not_opened (rw it.set_of-set.ensures.value at opened) }
 
@@ -132,7 +135,7 @@ pub signal-impl-Signals-new-io-rt_sigprocmask_block-always :
     needs.signal-impl-Signals-new-io-rt_sigprocmask_block-always-goal
 signal-impl-Signals-new-io-rt_sigprocmask_block-always it =
     let opened =
-      answers it.signalfd4.ensures.io it.decode.ensures.value
+      answers {buffers = []} it.signalfd4.ensures.io it.decode.ensures.value
         (sym it.in_ok-described.is ∙ it.described.ensures.value) in
     let is_set = it.set_of-set.ensures.value in
     own_steps λ _ asked.
@@ -141,10 +144,10 @@ signal-impl-Signals-new-io-rt_sigprocmask_block-always it =
 pub signal-impl-Signals-new-io-close-always : needs.signal-impl-Signals-new-io-close-always-goal
 signal-impl-Signals-new-io-close-always it =
     let opened =
-      answers it.signalfd4.ensures.io it.decode.ensures.value
+      answers {buffers = []} it.signalfd4.ensures.io it.decode.ensures.value
         (sym it.in_ok-described.is ∙ it.described.ensures.value) in
     let refused =
-      answers it.rt_sigprocmask_block.ensures.io it.decode-2.ensures.value
+      answers {buffers = []} it.rt_sigprocmask_block.ensures.io it.decode-2.ensures.value
         (sym it.in-Err.is ∙ it.described-2.ensures.value) in
     let is_set = it.set_of-set.ensures.value in
     own_steps λ _ closed.
@@ -154,10 +157,10 @@ signal-impl-Signals-new-io-close-always it =
 pub signal-impl-Signals-new-io-returns-in-Err : needs.signal-impl-Signals-new-io-returns-in-Err-goal
 signal-impl-Signals-new-io-returns-in-Err it =
     let opened =
-      answers it.signalfd4.ensures.io it.decode.ensures.value
+      answers {buffers = []} it.signalfd4.ensures.io it.decode.ensures.value
         (sym it.in_ok-described.is ∙ it.described.ensures.value) in
     let refused =
-      answers it.rt_sigprocmask_block.ensures.io it.decode-2.ensures.value
+      answers {buffers = []} it.rt_sigprocmask_block.ensures.io it.decode-2.ensures.value
         (sym it.in-Err.is ∙ it.described-2.ensures.value) in
     let is_set = it.set_of-set.ensures.value in
     let closed = it.close.ensures.io.0 in
@@ -178,10 +181,10 @@ is_zero (negsuc _) _ _ is = absurd (cc only is)
 pub signal-impl-Signals-new-io-returns : needs.signal-impl-Signals-new-io-returns-goal
 signal-impl-Signals-new-io-returns it =
     let opened =
-      answers it.signalfd4.ensures.io it.decode.ensures.value
+      answers {buffers = []} it.signalfd4.ensures.io it.decode.ensures.value
         (sym it.in_ok-described.is ∙ it.described.ensures.value) in
     let blocked =
-      answers it.rt_sigprocmask_block.ensures.io it.decode-2.ensures.value
+      answers {buffers = []} it.rt_sigprocmask_block.ensures.io it.decode-2.ensures.value
         (sym it.in-Ok.is ∙ it.described-2.ensures.value) in
     let made = blocked.0 in
     let zero = is_zero made.call.result _ (λ _ is. (rw is at made.is_call.1).0) blocked.1 in
@@ -198,7 +201,7 @@ abbrev waiting : {own file size : ℕ} {before middle after : List Exchange}
     → size ≡ 128
     → Interrupted own before middle
     → Reads file size middle after
-    → IsWaiting own before after
+    → IsTrying own before after
 waiting {middle} is_own is_full earlier it = record {
   middle = middle;
   earlier = earlier;
@@ -257,12 +260,12 @@ gives _ byte _ None first is_found is_zero passed = (is_zero ∙ passed, omega o
       let same : number it ≡ byte = cc only (sym told ∙ first) in
       let is = (is_found it).1 same in cc only is)
 
-pub signal-impl-Signals-wait-io-loop-self-init :
-    needs.signal-impl-Signals-wait-io-loop-self-init-goal
-signal-impl-Signals-wait-io-loop-self-init _ = no_read_yet
+pub signal-impl-Signals-try_wait-io-loop-self-init :
+    needs.signal-impl-Signals-try_wait-io-loop-self-init-goal
+signal-impl-Signals-try_wait-io-loop-self-init _ = no_read_yet
 
-pub signal-impl-Signals-wait-io-returns-in_0 : needs.signal-impl-Signals-wait-io-returns-in_0-goal
-signal-impl-Signals-wait-io-returns-in_0 it =
+pub signal-impl-Signals-try_wait-io-returns-in_0 : needs.signal-impl-Signals-try_wait-io-returns-in_0-goal
+signal-impl-Signals-try_wait-io-returns-in_0 it =
     let (reads, _, is) = it.read.ensures.io in
     let took = succeeded reads.call reads.call.result _ (sym is ∙ it.in-Ok.is) in
     let is_zero : it.from.result ≡ 0 = grind in
@@ -271,13 +274,13 @@ signal-impl-Signals-wait-io-returns-in_0 it =
         reads in
     record {
       plain = tt;
-      io = (now, (is_zero ∙ took.1, omega only is_zero,
-          tells_nothing _ (reads.has_bytes ∙ took.0 ∙ it.in_0.is)));
+      io = (now, ((is_zero ∙ took.1, omega only is_zero,
+          tells_nothing _ (reads.has_bytes ∙ took.0 ∙ it.in_0.is)), omega only is_zero));
     }
 
-pub signal-impl-Signals-wait-io-returns-in_default :
-    needs.signal-impl-Signals-wait-io-returns-in_default-goal
-signal-impl-Signals-wait-io-returns-in_default it =
+pub signal-impl-Signals-try_wait-io-returns-in_default :
+    needs.signal-impl-Signals-try_wait-io-returns-in_default-goal
+signal-impl-Signals-try_wait-io-returns-in_default it =
     let (reads, starts, is) = it.read.ensures.io in
     let took = succeeded reads.call reads.call.result _ (sym is ∙ it.in-Ok.is) in
     let some : ¬ (count_of reads.call ≡ 0) = grind (took.0, it.in_default.is) in
@@ -288,11 +291,40 @@ signal-impl-Signals-wait-io-returns-in_default it =
     let given =
       gives reads.call _ it.from-in_default.result it.from_number.result first
         it.from_number.ensures.value grind took.1 in
-    record { plain = tt; io = (now, rw it.ok_or.ensures.value given) }
+    let told = subst (Gives reads.call) (sym it.ok_or-signal.ensures.value ∙ it.in_ok-signal.is) given in
+    record { plain = tt; io = (now, told) }
 
-pub signal-impl-Signals-wait-io-returns-in_err-unless_interrupted :
-    needs.signal-impl-Signals-wait-io-returns-in_err-unless_interrupted-goal
-signal-impl-Signals-wait-io-returns-in_err-unless_interrupted it =
+pub signal-impl-Signals-try_wait-io-returns-in_err-signal :
+    needs.signal-impl-Signals-try_wait-io-returns-in_err-signal-goal
+signal-impl-Signals-try_wait-io-returns-in_err-signal it =
+    let (reads, starts, is) = it.read.ensures.io in
+    let took = succeeded reads.call reads.call.result _ (sym is ∙ it.in-Ok.is) in
+    let some : ¬ (count_of reads.call ≡ 0) = grind (took.0, it.in_default.is) in
+    let first = ap (take 1) (sym starts) ∙ first_byte _ _ _ some it.element-details.is in
+    let now =
+      waiting it.fields_of-self.is it.ranges-loop-self.details-length it.loop-self.invariant
+        reads in
+    let given =
+      gives reads.call _ it.from-in_default.result it.from_number.result first
+        it.from_number.ensures.value grind took.1 in
+    let told = subst (Gives reads.call) (sym it.ok_or-signal.ensures.value ∙ it.in_err-signal.is) given in
+    record { plain = tt; io = (now, (told, grind only (told.0, took.1))) }
+
+would_block : (answer : ℤ) → 11 ≡ decode (λ _. 0) (λ n. n) answer → answer ≡ negsuc 10
+would_block (pos _) is = absurd (omega only is)
+would_block (negsuc n) is = ap negsuc (omega only is)
+
+pub signal-impl-Signals-try_wait-io-returns-then-errno-eq11 :
+    needs.signal-impl-Signals-try_wait-io-returns-then-errno-eq11-goal
+signal-impl-Signals-try_wait-io-returns-then-errno-eq11 it =
+    let (reads, _, is) = it.read.ensures.io in
+    let took = failed reads.call reads.call.result _ (sym is ∙ it.in-Err.is) in
+    let now = waiting it.fields_of-self.is it.ranges-loop-self.details-length it.loop-self.invariant reads in
+    record { plain = tt; io = (now, would_block _ (sym it.if-errno-eq11.is ∙ took.1)) }
+
+pub signal-impl-Signals-try_wait-io-returns-in_err-unless_interrupted :
+    needs.signal-impl-Signals-try_wait-io-returns-in_err-unless_interrupted-goal
+signal-impl-Signals-try_wait-io-returns-in_err-unless_interrupted it =
     let (reads, _, is) = it.read.ensures.io in
     let took = failed reads.call reads.call.result _ (sym is ∙ it.in-Err.is) in
     let same : it.in_err-unless_interrupted.field-0 ≡ it.in-Err.field-0.field-0 = grind in
@@ -301,12 +333,12 @@ signal-impl-Signals-wait-io-returns-in_err-unless_interrupted it =
         reads in
     record {
       plain = tt;
-      io = (now, (same ∙ took.1, grind, tells_nothing _ (reads.has_bytes ∙ took.0)));
+      io = (now, ((same ∙ took.1, grind, tells_nothing _ (reads.has_bytes ∙ took.0)), grind));
     }
 
-pub signal-impl-Signals-wait-io-loop-self-preserved :
-    needs.signal-impl-Signals-wait-io-loop-self-preserved-goal
-signal-impl-Signals-wait-io-loop-self-preserved it =
+pub signal-impl-Signals-try_wait-io-loop-self-preserved :
+    needs.signal-impl-Signals-try_wait-io-loop-self-preserved-goal
+signal-impl-Signals-try_wait-io-loop-self-preserved it =
     let (reads, _, is) = it.read.ensures.io in
     let took = failed reads.call reads.call.result _ (sym is ∙ it.in-Err.is) in
     let is_four : 4 ≡ it.in-Err.field-0.field-0 = grind in
@@ -314,3 +346,93 @@ signal-impl-Signals-wait-io-loop-self-preserved it =
       waiting it.fields_of-self.is it.ranges-loop-self.details-length it.loop-self.invariant
         reads in
     once_more _ _ now.earlier now.last (was_interrupted _ (is_four ∙ took.1))
+
+-- ---- Blocking until a non-blocking attempt yields a signal
+
+pub signal-impl-Signals-poll-poll-requires-clause-buffer_1_form :
+    needs.signal-impl-Signals-poll-poll-requires-clause-buffer_1_form-goal
+signal-impl-Signals-poll-poll-requires-clause-buffer_1_form _ = next_entry no_entries
+
+pub signal-impl-Signals-poll-io-poll-requires : needs.signal-impl-Signals-poll-io-poll-requires-goal
+signal-impl-Signals-poll-io-poll-requires _ = record {
+  plain = record { buffer_1_not_empty = omega; buffer_1 = refl; buffer_1_form = next_entry no_entries };
+  io = tt;
+}
+
+pub signal-impl-Signals-poll-io-returns : needs.signal-impl-Signals-poll-io-returns-goal
+signal-impl-Signals-poll-io-returns it =
+    let file = it.fields_of-self.field-0.descriptor in
+    let requested : [ it.element-value.value, it.element-value-2.value, it.element-value-3.value,
+        it.element-value-4.value, 1, 0, 0, 0 ] ≡ little_endian 4 file ++ [ 1, 0, 0, 0 ] =
+      grind only (it.to_le_bytes-a.ensures.value, it.element-value.is, it.element-value-2.is,
+          it.element-value-3.is, it.element-value-4.is) in
+    let (made, gave) = it.poll.ensures.io in
+    let told = answers {buffers = [ ([ it.element-value.value, it.element-value-2.value, it.element-value-3.value, it.element-value-4.value, 1, 0, 0, 0 ], it.borrow-poll.new) ]} (made, gave) it.decode.ensures.value it.described.ensures.value in
+    record { plain = tt; io = rw it.fields_of-self.is (rw requested at told) }
+
+pub signal-impl-Signals-wait-io-loop-self-init : needs.signal-impl-Signals-wait-io-loop-self-init-goal
+signal-impl-Signals-wait-io-loop-self-init _ = at_start
+
+pub signal-impl-Signals-wait-io-loop-self-preserved :
+    needs.signal-impl-Signals-wait-io-loop-self-preserved-goal
+signal-impl-Signals-wait-io-loop-self-preserved it =
+    let four : it.in-Err.field-0 ≡ 4 = grind in
+    interrupted _ _ it.loop-self.invariant (rw (it.in-Err.is, four) at it.poll.ensures.io)
+
+pub signal-impl-Signals-wait-io-returns-in_err-unless_interrupted :
+    needs.signal-impl-Signals-wait-io-returns-in_err-unless_interrupted-goal
+signal-impl-Signals-wait-io-returns-in_err-unless_interrupted it =
+    let (made, is) = it.poll.ensures.io in
+    let same : it.in_err-unless_interrupted.field-0 ≡ it.in-Err.field-0 = grind in
+    record {
+      plain = tt;
+      io = inl ((_, it.loop-self.invariant, made), ap Err same ∙ sym it.in-Err.is ∙ is, grind);
+    }
+
+abbrev waited : {file count : ℕ} {before middle ready now : List Exchange}
+    → Retrying file before middle → Answers (polling file) middle ready (Ok count)
+    → IsTrying file ready now → IsWaiting file before now
+waited {count} {middle} {ready} earlier polled attempt = record {
+  middle = middle; ready = ready; count = count; earlier = earlier; polled = polled; attempt = attempt;
+}
+
+pub signal-impl-Signals-wait-io-returns-in_err-try_wait :
+    needs.signal-impl-Signals-wait-io-returns-in_err-try_wait-goal
+signal-impl-Signals-wait-io-returns-in_err-try_wait it =
+    let (attempt, given) = it.try_wait.ensures.io in
+    let now = waited it.loop-self.invariant (rw it.in-Ok.is at it.poll.ensures.io) attempt in
+    record { plain = tt; io = inr (now, rw it.in_err-try_wait.is at given) }
+
+pub signal-impl-Signals-wait-io-returns-in-Some :
+    needs.signal-impl-Signals-wait-io-returns-in-Some-goal
+signal-impl-Signals-wait-io-returns-in-Some it =
+    let (attempt, given) = it.try_wait.ensures.io in
+    let now = waited it.loop-self.invariant (rw it.in-Ok.is at it.poll.ensures.io) attempt in
+    record { plain = tt; io = (now, rw (it.in_ok-try_wait.is, it.in-Some.is) at given) }
+
+pub signal-impl-Signals-wait-io-loop-self-preserved-2 :
+    needs.signal-impl-Signals-wait-io-loop-self-preserved-2-goal
+signal-impl-Signals-wait-io-loop-self-preserved-2 it =
+    let (attempt, given) = it.try_wait.ensures.io in
+    raced _ _ _ _ it.loop-self.invariant (rw it.in-Ok.is at it.poll.ensures.io) attempt
+      (rw (it.in_ok-try_wait.is, it.in-None.is) at given)
+
+pub io-pipe-impl-PipeReader-close-io-returns : needs.io-pipe-impl-PipeReader-close-io-returns-goal
+io-pipe-impl-PipeReader-close-io-returns it =
+    let is_own : it.args.self ≡ it.fields_of-value.field-0.descriptor = grind in
+    record {
+      plain = tt;
+      io =
+          rw is_own
+            (answers {buffers = []} it.close.ensures.io it.decode.ensures.value it.described.ensures.value);
+    }
+
+pub io-pipe-impl-PipeWriter-close-io-returns : needs.io-pipe-impl-PipeWriter-close-io-returns-goal
+io-pipe-impl-PipeWriter-close-io-returns it =
+    let is_own : it.args.self ≡ it.fields_of-value.field-0.descriptor = grind in
+    record {
+      plain = tt;
+      io =
+          rw is_own
+            (answers {buffers = []} it.close.ensures.io it.decode.ensures.value it.described.ensures.value);
+    }

@@ -10,12 +10,13 @@ tar c --format=ustar --dereference --hard-dereference -T "$PATHS" > "$out/source
 mapfile -t crates < "$CRATES"
 library=$(sed -n 's|=library/.*||p' "$CRATES" | paste -sd,)
 
-mir() { "$1" mir --threads 8 --library-crates "$library" "${crates[@]}" < "$out/sources"; }
+mir() { "$1" mir --unproved --threads 8 --library-crates "$library" "${crates[@]}" < "$out/sources"; }
 compile() { "$1" compile --threads 8 --unproved $2 < "$out/mir"; }
 
 # Writing over a copy keeps it executable, even where chmod does nothing.
-# The program itself is read-only.
+# The program itself is read-only, and on NixOS so is the original.
 cp /usr/bin/true "$out/next"
+chmod u+w "$out/next"
 
 mir "$PROGRAM" > "$out/mir"
 for level in --baseline "" "-O3 --whole-program"; do

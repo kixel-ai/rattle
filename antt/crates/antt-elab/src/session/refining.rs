@@ -434,6 +434,7 @@ impl Elaborating {
             session,
             idle,
             rows,
+            concise: concise_goals(),
         };
         let tactics = tactics::Calls::new(&host, tree, ours);
         // (a limit can be met outside the core's own catch: where a task begins, or where its reads are handed in)

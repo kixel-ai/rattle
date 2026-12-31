@@ -75,6 +75,8 @@ pub data CallSignature : Type 0 where
   takes_header : (fills : Bool) (may_pass : (argument : ℕ → ℕ) → Bool) → CallSignature
   -- It takes a directory, a path, options, a name, and a header with the value that it fills or sends.
   takes_attribute : (fills : Bool) → CallSignature
+  -- It takes a descriptor, that level and option, and a header with the filter that it attaches.
+  takes_filter : (level option : ℕ) → CallSignature
   -- It takes a status and stops the program.
   stops_program : CallSignature
 
@@ -123,6 +125,7 @@ parameters_of (returns_word parameters _) = parameters
 parameters_of (takes_buffers _ _) = []
 parameters_of (takes_header _ _) = []
 parameters_of (takes_attribute _) = [ sends_string, sends_string ]  -- only for `HasForms`
+parameters_of (takes_filter _ _) = []
 parameters_of stops_program = [ takes_u8 ]
 
 -- A platform may check even an empty buffer's address, so that has to be 1. Only `sending` and
@@ -274,6 +277,7 @@ passes (returns_word _ may_pass) arguments = may_pass λ index. get_or arguments
 passes (takes_buffers _ _) _ = false  -- `LoadsList` gives its footprint instead
 passes (takes_header _ _) _ = false
 passes (takes_attribute _) _ = false
+passes (takes_filter _ _) _ = false
 passes stops_program _ = true
 
 abbrev pub is_a_size : Parameter → Bool
@@ -513,6 +517,37 @@ attribute_footprint fills it = record {
   filled = cond fills [ it.value ] [];
 }
 
+-- ---- A socket's filter
+
+pub record Filter : Type 0 where
+  pub descriptor : ℕ
+  pub start : Pointer
+  pub count : ℕ
+
+abbrev pub filter_operands : (level option : ℕ) → Filter → (header : Pointer) → List Value
+filter_operands level option it header = [ int u32 (pos it.descriptor), int u32 (pos level),
+    int u32 (pos option), ptr header, int u32 (pos 16) ]
+
+-- The header has a `usize` and then a raw pointer. Linux takes only the count's two low bytes, which
+-- come first.
+pub record HoldsFilter (target : Target) (it : Filter) (header : Bytes) : Type 0 where
+  pub count : word_in target header 0 ≡ some it.count
+  pub start : pointer_in target header 1 ≡ some (ptr it.start)
+
+-- Linux takes no longer filter, and no empty one.
+pub record IsFilter (it : Filter) : Type 0 where
+  pub not_empty : 0 < it.count
+  pub is_short : it.count ≤ 4096
+  pub not_null : 0 < it.start.address
+
+-- An instruction has 8 bytes.
+abbrev pub filter_footprint : (level option : ℕ) → Filter → Footprint
+filter_footprint level option it = record {
+  arguments = [ it.descriptor, level, option, 1, 16, it.count ];
+  sent = [ record { start = it.start; size = it.count * 8 } ];
+  filled = [];
+}
+
 -- ---- What a call loads
 
 -- Only the `RWF_` flags that Linux 6.18 has. A write at an offset of -1 needs some flag.
@@ -566,6 +601,15 @@ LoadsList target row (takes_attribute fills) =
       (row.header operands ≡ record { start = start; size = word_bytes target + 8 })
       × ((row.list header operands).size ≡ 0)
       × ((list : Bytes) → row.footprint header list operands ≡ some (attribute_footprint fills it))
+LoadsList target row (takes_filter level option) =
+    (it : Filter) (start : Pointer) (header : Bytes)
+    → IsFilter it
+    → HoldsFilter target it header
+    → let operands = filter_operands level option it start in
+      (row.header operands ≡ record { start = start; size = 2 * word_bytes target })
+      × ((row.list header operands).size ≡ 0)
+      × ((list : Bytes)
+          → row.footprint header list operands ≡ some (filter_footprint level option it))
 LoadsList _ row _ =
     (header : Bytes) (operands : List Value)
     → ((row.header operands).size ≡ 0) × ((row.list header operands).size ≡ 0)
@@ -648,6 +692,8 @@ IsAnswer (takes_header _ _) _ (negsuc error) = error < 4095
 IsAnswer (takes_attribute fills) call (pos count) =
     count ≤ cond fills (length (get_or call.received 0 [])) 0
 IsAnswer (takes_attribute _) _ (negsuc error) = error < 4095
+IsAnswer (takes_filter _ _) _ (pos count) = count < 1
+IsAnswer (takes_filter _ _) _ (negsuc error) = error < 4095
 IsAnswer stops_program _ _ = Unit {0}
 
 abbrev pub is_an_exit : CallSignature → Bool
@@ -656,6 +702,7 @@ is_an_exit (returns_word _ _) = false
 is_an_exit (takes_buffers _ _) = false
 is_an_exit (takes_header _ _) = false
 is_an_exit (takes_attribute _) = false
+is_an_exit (takes_filter _ _) = false
 is_an_exit stops_program = true
 
 pub record HasCallAs (reports : Bool) (target : Target) (table : String → Option SystemCall)

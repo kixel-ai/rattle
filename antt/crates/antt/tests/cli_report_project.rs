@@ -1159,7 +1159,7 @@ fn project_goals_match_the_files_after_a_count_only_run() {
             jobs,
             ".",
         ]);
-        assert_eq!(run.code, Some(0), "{}", run.stderr);
+        assert_eq!(run.code, Some(4), "{}", run.stderr);
         let doc = run.doc();
         assert_eq!(doc["verdict"], "accepted:with-holes");
         assert_eq!(doc["declared"]["l.C"], json!(["swap"]));

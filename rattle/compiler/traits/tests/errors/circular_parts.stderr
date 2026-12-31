@@ -17,9 +17,21 @@ error: this impl may get a supertrait from itself, by way of one of its bounds
    | ^
 
 error: this impl may get a supertrait from itself, by way of one of its bounds
-  --> circular_parts.rt:62:1
+  --> circular_parts.rt:39:1
    |
-62 | impl Swap for Late { type One = Late; type Two = Pair<Late, Late>; }
+39 | impl<X: SyncsToo> SyncsToo for Loop<X> {}
    | ^
 
-found 4 errors
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_parts.rt:90:1
+   |
+90 | impl<X: Stack> Stack for Top<X> { type Push = Top<Top<X>>; type Pop = X; }
+   | ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_parts.rt:94:1
+   |
+94 | impl Stack for Late { type Push = Late; type Pop = Both<Late, Late>; }
+   | ^
+
+found 6 errors

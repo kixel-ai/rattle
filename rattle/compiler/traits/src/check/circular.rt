@@ -6,11 +6,14 @@
 //! With `A: Sync` and `B: A`, `impl<T: B> A for T` takes `Sync` from the `A` in its `B`. That is fine
 //! until `impl B for S` takes its `A` from that very impl, which would make any `S` `Sync`.
 
+mod taken;
+
 ghost { from Rattle.traits.specs.Solving use Continues, IsReady };
 ghost { from Rattle.types.specs.Table use Has };
 ghost { from RattleLemmas.Options use IfSome };
 
 use crate::bounds::trait_in;
+use crate::check::circular::taken::Taken;
 use crate::proved::Solver;
 use base::{ItemId, SmallVec};
 use types::proved::Inference;
@@ -112,9 +115,15 @@ fn own_head(item: &Item, subject: Ty) -> Option<Head> {
 /// Whether following the bounds that an impl's stored witness shows never ends.
 pub(crate) fn has_endless_part(items: &Items, item: &Item, index: u32) -> bool {
     match stored(item, index) {
-        Some(term) => Chain::new(items).is_endless_from(item, term).unwrap_or(true),
+        Some(term) => is_endless(items, item, term).unwrap_or(true),
         None => false,
     }
+}
+
+/// It is `None` if a term isn't as an impl stores it, or if there are too many impls to follow.
+fn is_endless(items: &Items, item: &Item, term: Ty) -> Option<bool> {
+    let taken = Taken::from(items, item, term)?;
+    Chain::new(items, taken).is_endless_from(item, term)
 }
 
 /// The witnesses that an impl's leads to, at the arguments that each has there. Equal ones have one
@@ -123,13 +132,16 @@ pub(crate) fn has_endless_part(items: &Items, item: &Item, index: u32) -> bool {
 /// `Error` stands for an argument that no chain depends on. That is any type, since no witness is
 /// chosen by it again. It is also a witness that the impl is given, and whatever is taken from one: it
 /// comes from another impl, whose own chains end. So `impl<X: T> T for V<X> { type Next = V<X::Next>; }`
-/// has one entry.
+/// has one entry. So does `impl<X: T> T for V<X> { type Next = V<V<X>>; }`, as no chain takes a part of
+/// its `X`.
 ///
 /// A part of a known impl is only looked up once a chain needs it. So one that keeps taking parts of its
 /// own arguments runs out of steps, although Rust would find that it comes back to the same types.
+/// So does one whose arguments grow, if a chain takes them, as with `type Before = X` beside that `Next`.
 #[derive(Drop)]
 struct Chain<'a> {
     items: &'a Items,
+    taken: Taken,
     met: Interner,
     seen: Seen<Ty>,
     pending: SmallVec<Ty>,
@@ -137,9 +149,10 @@ struct Chain<'a> {
 }
 
 impl<'a> Chain<'a> {
-    fn new(items: &'a Items) -> Self {
+    fn new(items: &'a Items, taken: Taken) -> Self {
         Chain {
             items,
+            taken,
             met: Interner::new(0),
             seen: Seen::new(),
             pending: SmallVec::new(),
@@ -260,8 +273,9 @@ impl<'a> Chain<'a> {
         let parameters = self.items.find(id)?.generics().parameters();
         let mut kept = SmallVec::new();
         for (&argument, parameter) in arguments.iter().zip(parameters) {
+            let index = base::checked::to_u32(kept.len());
             kept.push(match parameter {
-                Parameter::Witness(_) => argument,
+                Parameter::Witness(_) if self.taken.has(id, index) => argument,
                 _ => self.left_out()?,
             });
         }

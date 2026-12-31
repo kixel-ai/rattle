@@ -23,7 +23,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ delete `#![dialect(Rust)]` a
 
 ## Required
 
-- [Migrate production interpreter and stdlib modules off Rust dialect](/quest/m4/migrate-off-rust-dialect.md) - PR `#85` migrates the 5 production interpreter/stdlib modules
 - [Migrate test suites off Rust dialect and .rs files to native .rt](/quest/m2/migrate-tests-off-rust-dialect.md) - migrates `rattle/tests/` and `rattle/reference/tests/` off `#![dialect(Rust)]`
 - [Migrate compiler tests, Bazel harnesses, tools, and examples off Rust dialect](/quest/m2/migrate-compiler-tools-examples-off-rust-dialect.md) - migrates compiler tests, Bazel harnesses, tools, and examples off `#![dialect(Rust)]`
 

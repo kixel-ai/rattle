@@ -186,7 +186,6 @@ fn run(
     let floors = project.divide_by_floor(threads);
     project.divide_large_modules(threads);
     let interfaces = std::mem::take(&mut project.interfaces);
-    let looking_for_damage = std::mem::take(&mut project.looking_for_damage);
 
     let leaves_nothing = matches!(Leaves::of(&project), Leaves::Nothing);
     project.has_few_mounts = leaves_nothing && project.libraries.iter().all(Library::has_no_text);
@@ -205,17 +204,37 @@ fn run(
         }
         Ok(attempt)
     };
-    let attempt = begin(&mut project).and_then(|first| {
+    let elaborate = |project: &mut Project| begin(project).and_then(|first| {
         if first.has_fault() || !first.errors_show_layers(&project.handles) {
             return Ok(first);
         }
         project.libraries = first.into_libraries().map_err(fail)?;
         project.rejoin_layers(threads);
-        begin(&mut project)
+        begin(project)
     });
 
+    // Share the scan across at most four workers, including the thread driving for_each.
+    // If that thread cannot start, finish the scan here before accepting anything.
+    let (attempt, has_looked) = std::thread::scope(|scope| {
+        let scan = || {
+            let workers = threads.clamp(1, 4).min(interfaces.len());
+            crate::threads::for_each(interfaces.iter(), workers, |(it, _)| it.look_for_damage());
+        };
+        if interfaces.is_empty() {
+            return (elaborate(&mut project), true);
+        }
+        let scanning = std::thread::Builder::new().spawn_scoped(scope, scan);
+        let attempt = elaborate(&mut project);
+        let done = match scanning {
+            Ok(worker) => worker.join().is_ok(),
+            Err(_) => {
+                scan();
+                true
+            }
+        };
+        (attempt, done)
+    });
     let hashed = project.hashed.clone();
-    let has_looked = looking_for_damage.into_iter().all(|it| it.join().is_ok());
     let intact = || match !has_looked || interfaces.iter().any(|(it, _)| it.was_found_damaged()) {
         true => Err(fail(DAMAGED.to_string())),
         false => hashed.intact().map_err(fail),
@@ -328,7 +347,12 @@ fn run(
     // What the interface doesn't need goes first, to leave room for it.
     let parts = std::mem::take(&mut checked.handed_back.parts);
     let (table, rest) = held.0.take().map(|it| (it.table, (it.globals, it.modules))).unzip();
-    drop(FreedAside(rest));
+    if matches!(leaves, Leaves::Interface(_)) {
+        // Already on the large stack. Release the globals and reports before allocating the output.
+        drop(rest);
+    } else {
+        drop(FreedAside(rest));
+    }
     let table = FreedAside(table);
     let read = table.0.as_ref().and_then(Table::interfaces);
     let read = || read.ok_or_else(|| fail("antt kept no record of the check".to_string()));
@@ -384,7 +408,7 @@ struct FreedAside<T: Send + 'static>(Option<T>);
 
 impl<T: Send + 'static> Drop for FreedAside<T> {
     fn drop(&mut self) {
-        let held = self.0.take();
+        let Some(held) = self.0.take() else { return };
         let free = move || antt_terms::try_with_large_stack(move |_| drop(held));
         _ = std::thread::Builder::new().spawn(free);
     }

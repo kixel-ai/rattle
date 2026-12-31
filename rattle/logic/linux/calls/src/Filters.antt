@@ -1,0 +1,45 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What `setsockopt` means for MIR when it attaches a filter. Its last two arguments are a header and
+-- its size. The header is a `struct sock_fprog`: the number of instructions, which is a `u16`, and at
+-- offset 8 their address.
+
+from Prim.Native.Nat use ℕ
+from RattleDenotation.Platform use Buffer, SystemCall
+from RattleIntegers.Integer use pos
+from RattleLanguage.Bytes use Bytes, from_offset, read_digits
+from RattleLanguage.Options use bind, only_if, ◌>>=◌
+from RattleLanguage.Syntax use u32, u64
+from RattleLanguage.Value use Value, int, ptr
+from RattleLinux.Translation use no_load
+from RattleLinux.Vectored use pointer_in
+from native.Bool use eqb, leb, ltb
+from std.Bool use Bool, ◌&&◌
+from std.List use List, [], ◌∷◌
+from std.Option use Option, none
+
+abbrev pub filter_header : (operands : List Value) → Buffer
+filter_header (_ ∷ _ ∷ _ ∷ ptr start ∷ _) = record { start = start; size = 16 }
+filter_header _ = no_load
+
+-- Linux takes from 1 to 4096 instructions (`BPF_MAXINSNS`), so another number is undefined.
+abbrev pub may_attach : (header_size address count : ℕ) → Bool
+may_attach header_size address count =
+    eqb header_size 16 && ltb 0 address && ltb 0 count && leb count 4096
+
+-- The model's row has the instructions in place of the header, and their number after its size.
+abbrev pub filter_spread : (header : Bytes) (operands : List Value) → Option (List Value)
+filter_spread header [ descriptor, level, option, ptr _, int u32 (pos size) ] = do
+  count ← read_digits 2 header
+  filter ← pointer_in (from_offset 8 header)
+  only_if (may_attach size filter.address count)
+      [ descriptor, level, option, ptr filter, int u32 (pos size), int u64 (pos count) ]
+filter_spread _ _ = none
+
+abbrev pub with_filter : (by_the_row : SystemCall) → SystemCall
+with_filter call = record call {
+  header = filter_header;
+  footprint =
+      λ header list operands. bind (filter_spread header operands) (call.footprint header list);
+}

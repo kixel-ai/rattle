@@ -39,7 +39,7 @@ mod _ ⦃D : Declarations⦄ where
   abbrev pub pointer : Layout
   pointer = pointer_layout D.target 0
 
-  abbrev usize : Layout
+  abbrev pub usize : Layout
   usize = int_layout D.target (unsigned_word D.target)
 
   abbrev pub item_fields : List (List Concrete)
@@ -48,7 +48,7 @@ mod _ ⦃D : Declarations⦄ where
   abbrev item_shape : Shape
   item_shape = arranged default_repr [ [ pointer, usize ] ]
 
-  usize_is_word : usize.size ≡ word
+  pub usize_is_word : usize.size ≡ word
   usize_is_word =
       elim D.target.pointer_size
         as (λ (size : PointerSize).
@@ -102,10 +102,10 @@ mod _ ⦃D : Declarations⦄ where
       ((pointer_layout D.target 0).decode bytes ≡ some start)
       × ((int_layout D.target (unsigned_word D.target)).decode (from_offset word bytes) ≡ some size)
 
-  abbrev as_item : Concrete → (start size : Value) → Value
+  abbrev pub as_item : Concrete → (start size : Value) → Value
   as_item c start size = aggregate c 0 (next_value start (next_value size no_values))
 
-  both_decode : {c : Concrete} {start size : Value} (a b : Option Value)
+  pub both_decode : {c : Concrete} {start size : Value} (a b : Option Value)
       → bind
           (bind a
             λ x. bind (bind b λ y. some (next_value y no_values)) λ rest. some (next_value x rest))

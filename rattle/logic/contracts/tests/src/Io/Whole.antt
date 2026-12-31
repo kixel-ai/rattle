@@ -4,6 +4,7 @@
 -- The echo server, linked. Its output is a prefix of its input at every point of every run, and all
 -- of it at an exit.
 mod Whole {𝓁} where
+from RattleGuarantees.SysCalls use sys_exit_group
 from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Ambient {𝓁} use with_no_statics
@@ -92,10 +93,10 @@ other_files _ is_logger = grind_qf only is_logger
 
 apart_from_echo :
     (it : SystemRequest) → logging.calls it ≡ true → has_file echo.files (file_for it) ≡ false
-apart_from_echo it = by_name (is_named "exit_group" it.name) refl
+apart_from_echo it = by_name (is_named sys_exit_group it.name) refl
   where
     by_name : (is_exit : Bool)
-        → is_named "exit_group" it.name ≡ is_exit
+        → is_named sys_exit_group it.name ≡ is_exit
         → (has_file [ 2 ] (file_for it) || is_exit) ≡ true
         → has_file echo.files (file_for it) ≡ false
     by_name true named _ =

@@ -11,8 +11,9 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Rows use call_for
 from Rattle.linux.specs.Lemmas.Listed use has_known_flags, indirect_name, reports
 from Rattle.linux.specs.Lemmas.Operands use for_rows, is_clear
 from RattleLinux.Proofs use
-    Indirect, Row, by_attribute, by_header, by_list, call_table, indirect_row, rows, vectored_row
-from RattleLinux.SystemCalls use has_report_form, kinds_named
+    Indirect, Row, by_attribute, by_filter, by_header, by_list, call_table, indirect_row, rows,
+    vectored_row
+from RattleLinux.SystemCalls use has_report_form, kinds_named, lacks_address, name_for
 from RattleLinux.Vectored use at_cursor, with_flags
 from RattleLists.Cases use by_test
 from X86.Base.Bits use toNat
@@ -27,7 +28,7 @@ from native.Bool use eqb
 from std.Bool use Bool, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use some
-from std.Path use ap, refl, subst⁻¹, ◌∙◌, ◌≡◌
+from std.Path use ap, ap₂, refl, subst⁻¹, ◌∙◌, ◌≡◌
 
 pub row_is_no_report : {row : Row}
     → row ∈ rows
@@ -78,4 +79,11 @@ has_list_name (by_list (false, with_flags)) context is_low is_known =
 has_list_name (by_list (true, at_cursor)) _ is_low _ = (refl, is_low)
 has_list_name (by_header true) _ is_low _ = (refl, is_low)
 has_list_name (by_attribute true) _ is_low _ = (refl, is_low)
+has_list_name by_filter context is_low is_known =
+    let word = λ (i : ℕ). toNat (word_in context i) in
+    let shown = λ (level option : ℕ).
+      let given = [ word 0, level, option, word 3, word 4, word 5 ] in
+      name_for 54 (map (λ n. n % 2 ^ 32) given) (lacks_address 54 given) in
+    let level : word 1 ≡ 1 = grind_qf only (is_low, is_known) in
+    let option : word 2 ≡ 51 = grind_qf only (is_low, is_known) in (ap₂ shown level option, is_low)
 has_list_name _ _ is_low _ = (refl, is_low)

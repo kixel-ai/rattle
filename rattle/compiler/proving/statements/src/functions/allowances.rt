@@ -210,9 +210,67 @@ pub(crate) fn inherited_text(
     text
 }
 
-/// A path in the table that doesn't limit what it seems to. No function is in it, it is a type's, which has
-/// only the derived methods, or it misses another impl of the same name.
-pub fn find_misleading<'t>(table: &'t Summary, all: &[Located<'_>]) -> Option<&'t str> {
+/// A path in the table that names both a function and something else, such as a module or a trait, so it would cover
+/// both. A line with no limit would free both, so it counts too.
+pub fn find_ambiguous<'t>(table: &'t Summary, all: &[Located<'_>]) -> Option<&'t str> {
+    let (mut functions, mut others) = (Vec::new(), Vec::new());
+    let mut futures = Vec::new();
+    for located in all {
+        if let KindRef::Function(function) = located.item.kind()
+            && function.get().is_async()
+        {
+            futures.push(format!("{}::future", located.item.path().as_str()));
+        }
+    }
+    for located in all {
+        let path = located.item.path().uncounted();
+        let Some((_, below)) = path.as_str().split_once("::") else {
+            continue;
+        };
+        let is_function = matches!(located.item.kind(), KindRef::Function(_));
+        for line in &table.wordings {
+            let listed = line.part.as_str();
+            if listed.is_empty() || !is_within(below, listed) {
+                continue;
+            }
+            if below == listed && is_function {
+                functions.push(listed);
+            } else if below == listed
+                || !is_in_function(below, listed)
+                    && !futures
+                        .iter()
+                        .any(|it| is_within(located.item.path().as_str(), it.as_str()))
+            {
+                others.push(listed);
+            }
+        }
+    }
+    functions.retain(|it| others.contains(it));
+    functions.first().copied()
+}
+
+/// Whether a path just inside `outer` is one that only a function has, such as `f::block-1::g`, `f::closure-1` or
+/// the `f::impl-1` of its `impl Trait`. An impl in a module is named after its type.
+fn is_in_function(path: &str, outer: &str) -> bool {
+    let inside = path
+        .strip_prefix(outer)
+        .and_then(|rest| rest.strip_prefix("::"))
+        .unwrap_or("");
+    let name = inside.split_once("::").map_or(inside, |(first, _)| first);
+    match name.split_once("-") {
+        Some(("impl", of)) => of.parse::<u32>().is_ok(),
+        Some((word, _)) => word != "extern",
+        None => false,
+    }
+}
+
+/// A path in the table that doesn't limit what it seems to. No function in it can have a limit, it is a type's, which
+/// has only the derived methods, or it misses another impl of the same name.
+pub fn find_misleading<'t>(
+    table: &'t Summary,
+    all: &[Located<'_>],
+    summaries: &Summaries,
+) -> Option<&'t str> {
     // A line with no limit promises nothing, and may be for another build's code, such as the tests.
     let mut unused: Vec<&Wording> = table.wordings.iter().collect();
     unused.retain(|it| !it.part.as_str().is_empty() && in_text(it.text.as_str()).restricts());
@@ -228,30 +286,24 @@ pub fn find_misleading<'t>(table: &'t Summary, all: &[Located<'_>]) -> Option<&'
         };
         match located.item.kind() {
             KindRef::Function(function) if is_only_declared(function) => {}
+            // One with no summary has an error of its own.
+            KindRef::Function(function)
+                if let Some(summary) = summaries.find(function.id())
+                    && !takes_a_limit(located, summaries, function, summary) =>
+            {
+                if let Some(listed) = limit_on(table, below) {
+                    return Some(listed);
+                }
+            }
             KindRef::Function(_) if let Some(listed) = missed_by(table, &uncounted, below) => {
                 return Some(listed);
             }
             KindRef::Function(_) => unused.retain(|it| !is_within(below, it.part.as_str())),
-            KindRef::Type(_) if let Some(listed) = limit_on(table, below) => {
-                if !has_function_at(all, &path) {
-                    return Some(listed);
-                }
-            }
+            KindRef::Type(_) if let Some(listed) = limit_on(table, below) => return Some(listed),
             _ => {}
         }
     }
     unused.first().map(|it| it.part.as_str())
-}
-
-fn has_function_at(all: &[Located<'_>], path: &str) -> bool {
-    for located in all {
-        if matches!(located.item.kind(), KindRef::Function(_))
-            && located.item.path().uncounted().as_str() == path
-        {
-            return true;
-        }
-    }
-    false
 }
 
 fn is_only_declared(function: FunctionRef<'_>) -> bool {
@@ -351,15 +403,25 @@ pub(crate) fn give_listed(all: &[Located<'_>], summaries: &mut Summaries) {
         if let KindRef::Function(function) = located.item.kind()
             && listed_for(summaries, function).restricts()
             && let Some(mut summary) = summaries.find(function.id()).cloned()
-            && (located.is_unwritten_method()
-                || spec_of(Some(located.syntax)).is_none()
-                || summary.is_releasing_drop())
-            && can_have_one(summaries, function, &summary)
+            && takes_a_limit(located, summaries, function, &summary)
         {
             give_allowance(&mut summary, listed_text(summaries, function));
             summaries.insert(function.id(), summary);
         }
     }
+}
+
+/// Whether the table's limit applies to it. A whole `spec` has its own.
+fn takes_a_limit(
+    located: &Located<'_>,
+    summaries: &Summaries,
+    function: FunctionRef<'_>,
+    summary: &Summary,
+) -> bool {
+    let has_own_text = !located.is_unwritten_method()
+        && spec_of(Some(located.syntax)).is_some()
+        && !summary.is_releasing_drop();
+    !has_own_text && can_have_one(summaries, function, summary)
 }
 
 /// It has a plain contract that is proved, and whose limit is its own.

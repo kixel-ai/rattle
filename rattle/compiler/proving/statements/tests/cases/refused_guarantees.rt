@@ -176,6 +176,18 @@ fn main() -> u8
     0
 }
 
+// ---- A postcondition alone permits arbitrary IO before returning: IoWithoutAlways
+
+pub fn reply()
+    ensures io { io.new ≡ io.old }
+{}
+
+// ---- A precondition alone doesn't constrain subsequent calls: IoWithoutAlways
+
+pub fn ask()
+    requires io { io.old ≡ [] }
+{}
+
 // ---- Any IO at all: accepted
 
 pub fn f()
@@ -506,6 +518,75 @@ pub fn f()
 pub fn f()
     spec { λ run. terminates run }
 {
+}
+
+// ---- A closure's spec would drop its crate's mark: ClosureWeakensMark
+
+#![total]
+
+pub fn f()
+{
+    let g = ||
+        spec { λ run. partial (λ _. any_effects) (λ _. ⊤) run (λ _ _. ⊤) }
+    {};
+    g();
+}
+
+// ---- It says so: accepted
+
+#![total]
+
+pub fn f()
+{
+    let g = #[partial] ||
+        spec { λ run. partial (λ _. any_effects) (λ _. ⊤) run (λ _ _. ⊤) }
+    {};
+    let _unused = g;
+}
+
+// ---- A closure's spec ends as its crate says, but may panic: ClosureWeakensMark
+
+#![never_panics]
+
+pub fn f()
+{
+    let g = ||
+        spec { λ run. total (λ _. any_effects) (λ _. ⊤) run (λ _ _. ⊤) }
+    {};
+    g();
+}
+
+// ---- A closure's spec keeps both marks: accepted
+
+#![total]
+#![never_panics]
+
+pub fn f()
+{
+    let g = ||
+        spec { λ run. total (λ _. panics_only_if ⊥) (λ _. ⊤) run (λ _ _. ⊤) }
+    {};
+    g();
+}
+
+// ---- A closure may do less than its own function does: accepted
+
+#[total]
+pub fn f()
+{
+    let _g = ||
+        spec { λ run. partial (λ _. any_effects) (λ _. ⊤) run (λ _ _. ⊤) }
+    {};
+}
+
+// ---- A closure's mark says nothing without a spec: PartialWithoutSpec
+
+#![total]
+
+pub fn f()
+{
+    let g = #[partial] || {};
+    g();
 }
 
 // ---- A condition swaps two parameters: MisplacedBinder
@@ -846,6 +927,85 @@ pub fn f()
 {
 }
 
+// ---- Such a spec would drop its crate's total: SpecWeakensMark
+
+#![total]
+
+pub fn f()
+    spec { λ run. partial (λ _. no_effects) requires run ensures }
+{
+}
+
+// ---- A crate's total rules out panics too: SpecWeakensMark
+
+#![total]
+
+pub fn f()
+    spec { λ run. total (λ _. any_effects) requires run ensures }
+{
+}
+
+// ---- Such a spec would end only at some arguments: SpecWeakensMark
+
+#![total]
+
+pub fn f(n: u8)
+    spec { λ run. total_if (λ _ n. Lift (0 < n)) (λ _ _. no_effects) requires run ensures }
+{
+}
+
+// ---- Such a spec would let its crate panic: SpecWeakensMark
+
+#![never_panics]
+
+pub fn f()
+    spec { λ run. total (λ _. any_effects) requires run ensures }
+{
+}
+
+// ---- Such a spec would drop its crate's total on main: SpecWeakensMark
+
+#![total]
+
+fn main()
+    spec { λ run. partial (λ _. any_effects) requires run ensures }
+{
+}
+
+// ---- Each says so: accepted
+
+#![total]
+
+#[partial]
+pub fn f()
+    spec { λ run. partial (λ _. any_effects) requires run ensures }
+{
+}
+
+#[partial]
+fn main()
+    spec { λ run. partial (λ _. any_effects) requires run ensures }
+{
+}
+
+// ---- Such a spec promises as much as its crate's marks: accepted
+
+#![total]
+#![never_panics]
+
+pub fn f()
+    spec { λ run. total (λ _. panics_only_if (Lift ⊥)) requires run ensures }
+{
+}
+
+pub fn g(n: u8)
+    spec {
+        λ run. total_if (λ call _. bounds-end call) (λ call _. panics_only_if (bounds-panic call))
+            requires run ensures
+    }
+{
+}
+
 // ---- Such a spec swaps two parameters: MisplacedBinder
 
 pub fn f(a: u8, b: u8)
@@ -902,6 +1062,26 @@ fn main()
 
 fn main()
     spec { λ run. partial (λ _. any_effects) requires run ensures }
+{
+}
+
+// ---- No `#[partial]` lets it: NotSpecOfMark
+
+#![never_panics]
+
+#[partial]
+fn main()
+    spec { λ run. partial (λ _. any_effects) requires run ensures }
+{
+}
+
+// ---- Nor if it has to end: NotSpecOfMark
+
+#![never_panics]
+
+#[partial]
+fn main()
+    spec { λ run. total (λ _. any_effects) requires run ensures }
 {
 }
 

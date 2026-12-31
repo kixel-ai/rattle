@@ -11,7 +11,7 @@ from RattleDenotation.Platform use Exchange, SystemRequest
 from RattleDescriptions.Io.Known use GoesOn, MayBe, Point, Run
 from RattleDescriptions.Io.Models use events_model, step_model
 from RattleDescriptions.Io.Sessions use
-    EveryStep, InSessions, Log, Preserves, Step, all_calls, history, no_calls, own_calls
+    EveryStep, InSessions, Log, Preserves, Step, all_calls, history, no_calls, own_entries
 from RattleLanguage.Target use is_report
 from RattleOwnership.Atom {𝓁} use has_cells, has_trace
 from RattleOwnership.Formula {𝓁} use Formula, fatom, finvariant, fsome_name, ftracks, ◌⋆◌
@@ -37,7 +37,7 @@ abbrev pub halves : (is_held : ℕ → Bool) (calls : ℕ → List Exchange) →
 halves is_held calls id _ = cond (is_held id) (some (half whole, events_model (calls id))) none
 
 abbrev pub in_cell : Log → (id : ℕ) → List Exchange
-in_cell log zero = own_calls log
+in_cell log zero = own_entries log
 in_cell log (suc previous) = history (suc previous) log
 
 abbrev pub kept_of : (has_ended : ℕ → Bool) (calls : ℕ → List Exchange) → ℕ → ℕ → Piece Model

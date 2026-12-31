@@ -4102,7 +4102,7 @@ pub fn mutual<'t>(
     if (members.iter()).any(|m| m.scoped().sealing.speaks_of_a_body()) {
         return Err(Misuse {
             kind: MisuseKind::WrongShape(
-                "`set_abstract`, `set_unfoldable`, `unfold` or `no_unfolding_help` was called on a member of a `mutual` block: a block unfolds as a whole, so say it of the block (`mutual_with`); a block gets no unfolding help",
+                "`set_abstract`, `set_unfoldable`, `unfold` or `no_unfolding_help` was called on a member of a `mutual` block: say it of the block (`mutual_with`); a block gets no unfolding help",
             ),
             at: Span::default(),
             caller: std::panic::Location::caller(),
@@ -4160,9 +4160,9 @@ fn each_once(mut unfolding: Vec<(Span, GlobalId)>) -> Vec<(Span, GlobalId)> {
     unfolding
 }
 
-/// [`mutual`] of functions, with what the block says of unfolding (spec §4.14). A block unfolds as a whole, so this is said of the
-/// block and of no member: `sealing.opaque`, the block is abstract ([`Group::set_abstract`]); `sealing.unfoldable`
-/// ([`Group::set_unfoldable`]); `sealing.unfolding`, what its bodies unfold ([`Group::unfold`]). With [`Sealing::default`] it is
+/// [`mutual`] of functions, with what the block says of unfolding (spec §4.14). The marks and line apply to every member.
+/// `sealing.opaque` makes the block abstract ([`Group::set_abstract`]), `sealing.unfoldable`
+/// allows unfolding ([`Group::set_unfoldable`]) and `sealing.unfolding` says what its bodies unfold ([`Group::unfold`]). With [`Sealing::default`] it is
 /// [`mutual`]: the block unfolds everywhere. Also refused if it says anything and a member is a data declaration, which has no body.
 #[track_caller]
 pub fn mutual_with<'t>(

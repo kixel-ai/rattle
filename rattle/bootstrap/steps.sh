@@ -587,7 +587,7 @@ migrated_seed() {
     fi
     tree=$(mktemp -d "$PWD/build/seed/step.XXXXXX")
     git -C .. archive "$migration_step" | tar -x -C "$tree"
-    ANTT_CACHE_DIR=$tree/antt-cache bash -euo pipefail -s "$1" "$tree" >&2 <<'EOF'
+    ANTT_CACHE_DIR=$tree/antt-cache bash -euo pipefail -c '
       shopt -s inherit_errexit
       cd "$2/rattle"
       source bootstrap/steps.sh
@@ -596,7 +596,7 @@ migrated_seed() {
       generate_sources
       compile "$1" build/stage1 compiler/cli/bootstrap
       link "$1" build/stage1 bootstrap
-EOF
+    ' _ "$1" "$tree" >&2
     install_atomic "$tree/rattle/build/stage1/bootstrap" "$built"
     rm -rf "$tree"
   fi

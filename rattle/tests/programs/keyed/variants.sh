@@ -50,4 +50,35 @@ check_keyed() {
 
     edit keyed/counting/src/main.rt 'sender.send(1);' 'sender.send(2);'
     fails keyed/counting 'sending out of order' send-2-requires
+
+    local early='abbrev pub early {𝓁} : given.early-given {𝓁}
+early = record {
+  all-whole-ghosts = record { value = number 4 };
+  split_off-share-ghosts = record { amount = quarter };
+  update-ghosts = record { value = number 5 };
+}'
+    edit keyed/algebras/src/main.rt 'fn main()' \
+        'fn early() { let mut whole: Element<Frac> = Element::all(); let share = whole.split_off(); whole.update(); let _ = share; } fn main()'
+    edit keyed/algebras/proofs/Invariants.antt 'abbrev pub growing' "$early"$'\n\nabbrev pub growing'
+    fails keyed/algebras 'changing a value that another share has' early update-requires
+
+    edit keyed/algebras/src/main.rt 'map.fix_key(&mut other);' ''
+    fails keyed/algebras 'copying an entry that has one owner' mapping duplicate-copy-requires
+
+    edit keyed/tally/src/main.rt 'wrapping_add(1)' 'wrapping_add(2)'
+    fails keyed/tally 'counting what no share has' closure-1-FnOnce-call_once
+
+    edit keyed/tally/src/main.rt 'left.merge(right);' ''
+    fails keyed/tally 'a count that a missing share could have raised' count_on_two_threads
+
+    edit keyed/consensus/src/main.rt 'return Learned { value, witness: self.state.duplicate() };' ''
+    fails keyed/consensus 'deciding twice' propose shoot-requires
+
+    edit keyed/consensus/src/main.rt 'let learned = guard.with(|decision| decision.propose(mine));' \
+        'let learned = guard.with(|decision| decision.propose(mine)); decision.lock().unlock();'
+    fails keyed/consensus 'taking a lock that its thread holds' lock-ends 'in order of falling level'
+
+    edit keyed/consensus/src/main.rt 'guard.with(|decision| decision.propose(mine))' \
+        'guard.with(|decision| { loop {} decision.propose(mine) })'
+    fails keyed/consensus 'work under the lock that never ends' closure
 }

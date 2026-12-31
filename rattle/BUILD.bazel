@@ -11,6 +11,29 @@ genrule(
     visibility = ["//visibility:public"],
 )
 
+# The unproved compiler for local experiments. The landing target above stays the default.
+genrule(
+    name = "development",
+    srcs = ["build/rattle-dev"],
+    outs = ["rattle-dev"],
+    cmd = "cp $< $@",
+    executable = True,
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)
+
+# The prebuilt static antt binary (build/cargo/release/antt), avoiding recompiling @antt_src
+# at -O3 in Bazel when scripts/rattle-proofs.sh has already provisioned it.
+genrule(
+    name = "built_antt",
+    srcs = ["build/cargo/release/antt"],
+    outs = ["built-antt"],
+    cmd = "cp $< $@",
+    executable = True,
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)
+
 # A release's proof results. bazel/checked.bzl says when the rules take them.
 filegroup(
     name = "checked",

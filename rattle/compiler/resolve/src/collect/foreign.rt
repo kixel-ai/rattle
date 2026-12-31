@@ -3,7 +3,9 @@
 
 //! The items of an `extern` block, which belong to the module around it.
 
-use crate::attributes::{Attributes, check_marks_agree, check_on_item, find, refuse, string};
+use crate::attributes::{
+    Attributes, check_mark, check_marks_agree, check_on_item, find, refuse, string,
+};
 use crate::collect::{Collector, Declared, Kind, bind, visibility};
 use crate::definitions::Home;
 use crate::error::Outcome;
@@ -272,12 +274,16 @@ fn is_generic(function: Function<'_>) -> bool {
 
 /// Allows one attribute of the given name, and on a function the marks that a written one may have.
 fn check_only(attributes: Attributes<'_>, mut allowed: Option<&str>, kind: Kind) -> Outcome<()> {
+    let mut may_mark_pointer = kind == Kind::Function;
     for index in 0..attributes.len() {
         let attribute = attributes.element(index);
         if attribute.is_inner() {
             return refuse(attribute);
         } else if allowed == Some(attribute.name().as_str()) {
             allowed = None;
+        } else if attribute.name().as_str() == "opaque_pointer" && may_mark_pointer {
+            check_mark(attribute, true)?;
+            may_mark_pointer = false;
         } else if attribute.changes_contracts() {
             check_on_item(attribute, kind, false)?;
         } else {

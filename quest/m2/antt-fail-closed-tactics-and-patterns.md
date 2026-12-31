@@ -31,7 +31,7 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ make data-witness fabrication in `grin
 ## Related
 
 - [Close open AnTT elaborator F-class soundness bugs (E291, E280, C116, E273)](/quest/m2/antt-elaborator-axiom-soundness.md) - open PR `#48` closes explicit-axiom soundness
-- [Upgrade AnTT tactics, refusal diagnostics, core lemmas, macOS limits, and LSP](/quest/m2/antt-tactics-and-refusal-ergonomics.md) - open PR `#50` upgrades tactic capabilities and refusal diagnostics
+- https://github.com/kixel-ai/rattle/pull/50 - upgrades tactic capabilities and refusal diagnostics
 - [Close compiler contract-pattern, lifetime, and AnTT reading soundness holes](/quest/m2/compiler-contract-and-tcb-soundness.md) - open PR `#46` closes Rattle contract patterns (`KD-007`/`KD-008`) and reading rows
 
 ## Hosts

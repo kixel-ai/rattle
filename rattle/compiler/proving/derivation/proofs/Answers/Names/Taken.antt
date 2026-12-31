@@ -27,7 +27,8 @@ is_counted : (counts : Map (List ℕ) ℕ) (name : List ℕ) → count_of counts
 unfolding total
 is_counted counts name = value_of-le-sum_by (λ (count : ℕ). count) (text_eq name) (entries counts)
 
-after_insert : {hash : List ℕ → ℕ → Type 0} {old new : Map (List ℕ) ℕ} (name : List ℕ) (count : ℕ)
+after_insert : {S : Type 0} {hash : S → List ℕ → ℕ → Type 0}
+    {old new : Map (List ℕ) ℕ} (name : List ℕ) (count : ℕ)
     → Assigns text_eq hash (text_eq name) (some count) old new
     → total new + count_of old name ≡ total old + count
 unfolding total

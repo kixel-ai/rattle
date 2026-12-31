@@ -3,6 +3,7 @@
 
 //! The names that a program and its image know each other by.
 
+use crate::reserved;
 use base::{ItemId, Name};
 use object::{Batch, Declaration, Object, Symbol};
 use std::collections::BTreeSet;
@@ -22,7 +23,9 @@ pub const LIBC: [&str; 8] = [
 #[derive(Debug, Drop)]
 pub enum ExportError {
     Repeated(Name),
-    /// The runtime needs this name.
+    /// Some crate imports this name, and means another function by it.
+    Imported(Name),
+    /// This is libc's name, or the program's own `main`.
     Reserved(Name),
 }
 
@@ -94,6 +97,9 @@ impl Boundary {
             if self.is_reserved(name.as_str()) {
                 return Err(ExportError::Reserved(name.clone()));
             }
+            if self.imports.iter().any(|it| it.as_str() == name.as_str()) {
+                return Err(ExportError::Imported(name.clone()));
+            }
             if !seen.insert(name.as_str()) {
                 return Err(ExportError::Repeated(name.clone()));
             }
@@ -102,12 +108,7 @@ impl Boundary {
     }
 
     fn is_reserved(&self, name: &str) -> bool {
-        for function in LIBC {
-            if name == function {
-                return true;
-            }
-        }
-        name == "main" && !self.is_library()
+        reserved::is_in_libc(name) || (name == "main" && !self.is_library())
     }
 }
 

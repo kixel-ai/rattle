@@ -54,6 +54,12 @@ pub struct Import {
 }
 
 impl ConditionalVerdict {
+    /// Keep the crossings with the MIR when exporting a conditional verdict.
+    #[total]
+    pub fn into_parts(self) -> (Vec<Unit>, Vec<Import>) {
+        (self.crates, self.imports)
+    }
+
     /// The proved crates' layers, and then the imports' functions.
     #[total]
     pub fn crates(&self) -> &[Unit] {
@@ -104,6 +110,11 @@ impl ConditionalVerdict {
 }
 
 impl Import {
+    #[never_panics]
+    pub fn into_crossing(self) -> Vec<u8> {
+        self.crossing.into_bytes()
+    }
+
     /// It calls the import's adapter. The program that is proved has no MIR at its id.
     #[total]
     pub fn function(&self) -> &Named<PackedFunction> {

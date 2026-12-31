@@ -34,7 +34,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ group the compiler/bootstrap
 ## Related
 
 - [Enforce fresh compiler stamps, complete SOURCE_HASH, and non-skipping Bazel proof rules](/quest/m2/fail-closed-bazel-and-compiler-stamps.md) - supersedes raw `strings -a` stamp checks once `rattle version` lands
-- [Selectively land and re-prove `origin/perf` prover, driver, CLI, and bootstrap speedups](/quest/m1/prover-and-cli-perf.md) - PR `#21` references PR `#23`'s AnTT source stamp; coordinate cleanly
+- [Selectively land and re-prove `origin/perf` prover, driver, CLI, and bootstrap speedups](https://github.com/kixel-ai/rattle/pull/21) - PR `#21` references PR `#23`'s AnTT source stamp; coordinate cleanly
 - [Fix Bazel NixOS portability, prover thread scheduling, hosted processor forwarding, baseline --notes, and gate paths](/quest/m1/fix-bazel-portability-threads-processor-and-notes.md) - zero-bootstrap Bazel side of PR `#51` and `#105` fixes
 
 ## Hosts

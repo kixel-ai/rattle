@@ -30,7 +30,7 @@ done
   export PATH=$work/bin:$PATH
   # These three are generated from other sources, and may not exist yet.
   eval "$(declare -f crates | sed '1s/crates/all_crates/')"
-  crates() { all_crates "$@" | grep -vE '(cli/source-hash|proving/logic-hashes|tables/listings)$'; }
+  crates() { all_crates "$@" | grep -vE '(cli/source-hash|proving/logic-hashes|tables/listings):'; }
   mkdir -p build
   exec 9> build/quest-logic-hashes.lock
   [ "${IN_JAIL:-}" ] || flock 9
@@ -145,13 +145,21 @@ build_seed "$teach" 1
 grep -qx mul "$work/seed" || fail "the seed is not of the merge base"
 
 # (d) If the next one calls what that taught, the ancestor's compiler can't build it, so each step is built.
-echo mul >> library/core/src/calls; echo '# calls' >> compiler/lower/BUILD.bazel
+# The commit that calls it changes only core, so affects_compiler doesn't match it.
+echo mul >> library/core/src/calls
 calls=$(commit calls)
 echo x > ../notes.md
 after=$(commit notes)
 build_seed "$after" 3
 grep -qx mul "$work/seed" || fail "the seed is not of the merge base"
 build_seed "$calls" 3
+
+# Each commit that teaches something is a step, however many there are before the one that calls it.
+echo rem >> compiler/lower/intrinsics
+commit 'teach more' > "$work/log"
+echo rem >> library/core/src/calls
+build_seed "$(commit 'calls more')" 4
+git reset --quiet --hard "$after"
 
 # A missing step, a wrong stamp, a corrupt seed and an unknown commit all fail, and give no seed.
 refuse() {
@@ -160,7 +168,7 @@ refuse() {
   grep -q "$3" "$work/log" || { cat "$work/log" >&2; fail "$2 gives another error"; }
   clean
 }
-echo div >> library/core/src/calls; echo '# div' >> compiler/lower/BUILD.bazel
+echo div >> library/core/src/calls
 refuse "$(commit 'calls unknown')" "a missing step" "can't build the seed of"
 git reset --quiet --hard "$after"
 touch compiler/lower/wrong-stamp

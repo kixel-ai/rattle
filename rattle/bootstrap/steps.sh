@@ -714,8 +714,9 @@ build_image() {
   local hash
   require_plain_files build/stage2/{antt.shims,rattle.imports}
   image_key=$(hash_pgo_image_inputs build/stage2/{antt.shims,rattle.imports} "$stamp")
-  if [ "$REUSE_IMAGE_CACHE" = 1 ] && take_cached_image "$(realpath -m "$RATTLE_COMPILER_CACHE")" "$image_key" "$stamp" build/stage2/image; then
-    image=build/stage2/image
+  if [ "$REUSE_IMAGE_CACHE" = 1 ] && take_cached_image "$(realpath -m "$RATTLE_COMPILER_CACHE")" "$image_key" "$stamp" build/cargo/reused-image; then
+    # Outside the stages' folders, where the compilers can't write under $RUN_UNDER.
+    image=build/cargo/reused-image
     echo "Reusing the verified image $image_key"
     return 0
   fi

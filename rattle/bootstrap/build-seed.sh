@@ -6,7 +6,7 @@
 # It starts from the nearest first-parent ancestor in the cache, and runs COMMIT's bootstrap-dev.sh in a detached
 # worktree. One stage is enough: the seed only has to accept what COMMIT's compiler accepts, and the bootstrap that
 # uses it compares stages 4 and 5, which don't depend on the seed. If COMMIT is more than one migration step away
-# (see README.md), it builds each commit between that changed the compiler, in order.
+# (see README.md), it builds each commit between that changed the compiler, in order, and then COMMIT.
 
 set -euo pipefail
 shopt -s inherit_errexit
@@ -61,10 +61,10 @@ if ! build_step "$commit" "$ancestor_seed" "$output"; then
     ! commit_diff_changes_compiler "$parent" "$next" || steps+=("$next")
     parent=$next
   done
-  # What follows the last step doesn't change the compiler, so COMMIT itself can stand for it.
+  # COMMIT may only call from core what an earlier step taught, which changes no compiler source.
+  [ "${steps[*]: -1}" = "$commit" ] || steps+=("$commit")
   [ ${#steps[@]} -gt 1 ] ||
     { echo "error: the seed of $ancestor can't build $commit, and no step lies between them" >&2; exit 1; }
-  steps[-1]=$commit
   echo "The seed of $ancestor can't build $commit directly, so this takes ${#steps[@]} steps" >&2
   seed=$ancestor_seed
   for next in "${steps[@]}"; do

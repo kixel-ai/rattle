@@ -209,10 +209,10 @@ pub(super) fn folder_of(path: &str) -> &str {
 }
 
 /// The path from a folder, with no `.` or `..` after `top`, unless it leaves `top`. So a crate reads only its
-/// own files.
+/// own files. A backslash separates too, as it does on Windows, so none can hide a `..`.
 pub(super) fn within(top: &str, folder: &str, written: &str) -> Option<String> {
     let mut path = String::from(folder);
-    for part in written.split('/') {
+    for part in written.split(|it: char| it == '/' || it == '\\') {
         match part {
             "" => return None,
             "." => {}

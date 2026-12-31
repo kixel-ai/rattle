@@ -122,6 +122,7 @@ bootstrap/mounts/generate.sh
 
 echo "Stage 1"
 if [ "$given" ]; then
+  given=$(migrated_seed "$given")
   compile "$given" build/stage1 compiler/cli/bootstrap
   link "$given" build/stage1 bootstrap
 else

@@ -276,7 +276,7 @@ See the READMEs for [`core`](../library/core/README.md), [`alloc`](../library/al
 
 ## What is missing
 
-- **Language features**: There is no `static mut`, `union`, `repr(packed)`, `repr(C)` or 128-bit `repr` on enums, `asm!`, `core::arch` or `include_bytes!`. We also don't have procedural macros (though `macro_rules!` supports [declarative derives](MACROS.md#declarative-derive-macros)), build scripts or a package manager.
+- **Language features**: There is no `static mut`, `union`, `asm!` or `core::arch`, and [some uses of `repr`](REFERENCE.md#other-rules) are refused. We also don't have procedural macros (though `macro_rules!` supports [declarative derives](MACROS.md#declarative-derive-macros)), build scripts or a package manager.
 - **A full standard library**: The library has most of the usual types, including verified `try_*` fallible collection methods, correctly-rounded `f64::*_nearest` and `Simd::*_faithful` math, and 292 verified Linux syscall wrappers in `os::linux` (plus 10 functions in `std::io` wrapping 8 vectored/cmsg syscalls, and anonymous page mapping via `core::operations::{map_pages, unmap_pages, remap_pages}`), but it lacks rarer methods, can't start a process, and does not yet expose raw `mmap`, `mprotect`, `sigaltstack` or `io_uring`.
 - **Library contracts**: All but a few modules of the library are proven safe, but most of it doesn't have functional contracts yet. For example, you can't prove anything that depends on what some iterators yield.
 - **Verified FFI**: Calling [a foreign function](../compiler/backend/abi/ffi/README.md#with-a-verdict) takes its contract as an axiom, and no theorem covers the resulting executable. A program that foreign code calls into needs `proved = False`.

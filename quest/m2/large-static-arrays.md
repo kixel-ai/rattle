@@ -6,7 +6,7 @@ A static or a constant that is an array of any number of scalars, such as a 1 Mi
 
 Plain tables of up to 250,000 scalars prove today. AnTT checks each table once per crate in time linear in its length. Borrows cite that check. Statics that hold a cell still have a limit of 65,536 scalars per table.
 
-The [native layout and parser quest](/quest/m4/native-ffi-layout-and-parser-fixes.md) owns `include_bytes!`, `#[repr(C)]` enums and `#[repr(packed)]` structs. Computing individual elements of an opaque table is out of scope.
+Non-goals: changing `include_bytes!`, which already exists and whose files can exceed 250,000 bytes, and computing individual elements of an opaque table.
 
 ## Plan
 
@@ -22,10 +22,6 @@ The decided form still stands: a table above `MAX_PROVED_SCALARS` has opaque con
 - **Then look at the verdict:** it computes each static's first bytes (`rattle/logic/contracts/src/Proofs/Loading.antt`), which has to stop growing too.
 - Raise the case `many_scalars` in `rattle/compiler/proving/proof-terms/tests/unsupported`, and extend `tests/examples/constants/large`.
 - Rebuild the compiler, and prove the library, `//compiler:proved` and `//compiler:verdicts` with no new axiom.
-
-## Related
-
-- [Add proved repr(C)/packed layouts, include_bytes!, and native .rt parser fixes](/quest/m4/native-ffi-layout-and-parser-fixes.md) - adds `include_bytes!`, whose files can exceed 250,000 bytes
 
 ## Hosts
 

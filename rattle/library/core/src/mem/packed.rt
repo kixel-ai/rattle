@@ -1,0 +1,101 @@
+// Copyright 2026 Open Rattle contributors
+// SPDX-License-Identifier: Apache-2.0
+
+//! A number that a `packed` struct may hold where the number's own type isn't allowed to be.
+
+use crate::marker::PhantomData;
+
+/// The bytes of a `T`, aligned only as an `E` is. If the `packed` allows less alignment than a number
+/// needs, the compiler gives that field this type, and calls `From` to read and to write it, also in a
+/// constant. What is read is what was written, by these two contracts.
+#[lang = "moved"]
+#[derive(Drop)]
+#[repr(C)]
+pub struct Moved<T, E, const K: usize> {
+    alignment: [E; 0],
+    pub bytes: [u8; K],
+    number: PhantomData<T>,
+}
+
+impl<T: Copy, E: Copy, const K: usize> Copy for Moved<T, E, K> {}
+
+macro_rules! integers {
+    ($bits_of:path, $of_bits:path: $($T:ident $bytes:literal $width:path),*) => {$(
+        impl<E> From<$T> for Moved<$T, E, $bytes> {
+            ghost from_gives = {
+                λ value it.
+                  (it.bytes ≡ specs.bits.little_endian $bytes ( $bits_of ( $width usize_bits) value))
+                  × ( $of_bits ( $width usize_bits) (specs.bits.of_little_endian it.bytes) ≡ value)
+            };
+
+            #[inline]
+            const fn from(value: $T) -> Self {
+                Moved { alignment: [], bytes: value.to_ne_bytes(), number: PhantomData }
+            }
+        }
+
+        impl<E: Drop> From<Moved<$T, E, $bytes>> for $T {
+            ghost from_gives = {
+                λ it value. value ≡ $of_bits ( $width usize_bits) (specs.bits.of_little_endian it.bytes)
+            };
+
+            #[inline]
+            const fn from(it: Moved<$T, E, $bytes>) -> $T {
+                $T::from_ne_bytes(it.bytes)
+            }
+        }
+    )*};
+}
+
+integers! {
+    specs::Numbers::BitOrder::itself, specs::Numbers::BitOrder::itself:
+    u16 2 specs::Numbers::Int::Widths::of16, u32 4 specs::Numbers::Int::Widths::of32,
+    u64 8 specs::Numbers::Int::Widths::of64, u128 16 specs::Numbers::Int::Widths::of128
+}
+
+integers! {
+    specs::Numbers::BitOrder::itself, specs::Numbers::BitOrder::kept:
+    usize 8 specs::Numbers::Int::Widths::of_word
+}
+
+integers! {
+    specs::Numbers::Int::unsigned, specs::Numbers::Int::signed:
+    i16 2 specs::Numbers::Int::Widths::of16, i32 4 specs::Numbers::Int::Widths::of32,
+    i64 8 specs::Numbers::Int::Widths::of64, i128 16 specs::Numbers::Int::Widths::of128
+}
+
+integers! {
+    specs::Numbers::Int::unsigned, specs::Numbers::Int::signed_low:
+    isize 8 specs::Numbers::Int::Widths::of_word
+}
+
+macro_rules! floats {
+    ($($T:ident $bytes:literal $bits_of:path, $of_bits:path);*) => {$(
+        impl<E> From<$T> for Moved<$T, E, $bytes> {
+            ghost from_gives = {
+                λ value it.
+                  (it.bytes ≡ specs.bits.little_endian $bytes ( $bits_of value))
+                  × ( $of_bits (specs.bits.of_little_endian it.bytes) ≡ value)
+            };
+
+            #[inline]
+            const fn from(value: $T) -> Self {
+                Moved { alignment: [], bytes: value.to_ne_bytes(), number: PhantomData }
+            }
+        }
+
+        impl<E: Drop> From<Moved<$T, E, $bytes>> for $T {
+            ghost from_gives = { λ it value. value ≡ $of_bits (specs.bits.of_little_endian it.bytes) };
+
+            #[inline]
+            const fn from(it: Moved<$T, E, $bytes>) -> $T {
+                $T::from_ne_bytes(it.bytes)
+            }
+        }
+    )*};
+}
+
+floats! {
+    f32 4 specs::Numbers::Bits::of_f32, specs::Numbers::Bits::to_f32;
+    f64 8 specs::Numbers::F64::to_bits, specs::Numbers::F64::from_bits
+}

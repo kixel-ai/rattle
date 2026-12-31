@@ -19,7 +19,12 @@ impl Checker<'_> {
         if !self.is_field_offset(callee) {
             return;
         }
-        let outside = match self.cx.kind(operand) {
+        // The address of a number that `packed` moves is cast to the number's type.
+        let address = match self.cx.kind(operand) {
+            ExprKind::Cast(moved) => moved,
+            _ => operand,
+        };
+        let outside = match self.cx.kind(address) {
             ExprKind::Address(field) => self.step_outside(field),
             _ if self.cx.has_error(self.cx.ty(operand)) => None,
             _ => Some(operand),

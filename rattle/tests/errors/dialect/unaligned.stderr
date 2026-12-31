@@ -1,0 +1,91 @@
+error: this number may not be aligned, since its struct is `packed`, so read it by name instead, as in `p.k`
+  --> unaligned.rs:15:10
+   |
+15 | #[derive(Debug)]
+   |          ^^^^^
+
+error: the field `number` of `Compared` doesn't implement `LoosePartialEq`
+  --> unaligned.rs:21:13
+   |
+21 |     number: f64,
+   |             ^^^
+
+error: this number may not be aligned, since its struct is `packed`, so copy it to a variable first, or take a `&raw` pointer
+  --> unaligned.rs:25:5
+   |
+25 |     &it.length
+   |     ^^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so copy it to a variable first, or take a `&raw` pointer
+  --> unaligned.rs:29:18
+   |
+29 |     let length = &mut it.length;
+   |                  ^^^^^^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so copy it to a variable first, or take a `&raw` pointer
+  --> unaligned.rs:34:5
+   |
+34 |     it.length.clone()
+   |     ^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so copy it to a variable first, or take a `&raw` pointer
+  --> unaligned.rs:38:5
+   |
+38 |     println!("{}", it.length);
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so read it by name instead, as in `p.k`
+  --> unaligned.rs:48:9
+   |
+48 |     let Message { length, .. } = it;
+   |         ^^^^^^^^^^^^^^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so read it by name instead, as in `p.k`
+  --> unaligned.rs:54:9
+   |
+54 |         Pair(_, ref number) => *number,
+   |         ^^^^^^^^^^^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so read it by name instead, as in `p.k`
+  --> unaligned.rs:59:18
+   |
+59 |     matches!(it, Message { length: 3, .. })
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so assign the new one, as in `p.k = p.k + 1`
+  --> unaligned.rs:63:5
+   |
+63 |     it.length += 1;
+   |     ^^^^^^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so read it by name instead, as in `p.k`
+  --> unaligned.rs:68:13
+   |
+68 |     Pair(_, number) = it;
+   |             ^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so copy it to a variable first, or take a `&raw` pointer
+  --> unaligned.rs:76:9
+   |
+76 |     let ref mut length = it.length;
+   |         ^^^^^^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so copy it to a variable first, or take a `&raw` pointer
+  --> unaligned.rs:78:9
+   |
+78 |     let ref annotated: u32 = it.length;
+   |         ^^^^^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so copy it to a variable first, or take a `&raw` pointer
+  --> unaligned.rs:84:9
+   |
+84 |         ref number => *number,
+   |         ^^^^^^^^^^
+
+error: this number may not be aligned, since its struct is `packed`, so copy it to a variable first, or take a `&raw` pointer
+  --> unaligned.rs:89:12
+   |
+89 |     if let ref number @ 1..=9 = it.length { *number } else { 0 }
+   |            ^^^^^^^^^^^^^^^^^^
+
+found 15 errors

@@ -19,27 +19,31 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 ## Migrating from an older compiler
 
-`./bootstrap.sh COMPILER` has `COMPILER` build stage 1, so its front end has to know every intrinsic that `library/core` calls. A change that adds an intrinsic therefore takes two commits: one that teaches the front ends its name (`compiler/lower` and `../reference`), and a later one that calls it from `core`. A compiler from before both can build only the first. Without an argument, `bootstrap.sh` needs none of these steps, since AnTT and the reference front end of the same commit build stage 1.
+`./bootstrap.sh COMPILER` has `COMPILER` build stage 1, so its front end has to know every intrinsic, lang item and built-in macro that `library/core` uses. A change that adds one therefore takes two commits: one that teaches the front ends its name (`compiler` and `../reference`), and a later one that uses it in `core`. A compiler from before both can build only the first. Without an argument, `bootstrap.sh` needs none of these steps, since AnTT and the reference front end of the same commit build stage 1.
 
-| Compiler built from | Steps |
+`bootstrap.sh` and `bootstrap-dev.sh` take that step themselves. If `COMPILER` finds an unknown lang item in `core`, it first builds stage 1 of `migration_step` in [steps.sh](steps.sh), and the result builds this commit's stage 1. That commit has to stay reachable, so merge its PR with a merge commit. A change that needs another step sets `migration_step` to its own first commit, once that has been run.
+
+| `COMPILER` built from | Steps |
 |---|---|
 | `b3c879a96` or later | `./bootstrap.sh COMPILER` |
 | Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then use that compiler for the newer commit |
 
-`b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature` in `library/core/src/num/unsigned/carryless.rt`. To migrate, run this from `rattle/`, with an absolute path for `OLD`:
+`b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature` in `library/core/src/num/unsigned/carryless.rt`.
+
+`migration_step` is now a commit of [#30](https://github.com/kixel-ai/rattle/pull/30) whose compiler knows the lang item `moved` and the built-in `include_bytes`, which its own `core` doesn't use yet.
+
+To migrate past `b3c879a96`, run this from `rattle/`, with its hash for `STEP` and an absolute path for `OLD`:
 
 ```sh
-git worktree add --detach ../../rattle-b3c879a96 b3c879a96
-../../rattle-b3c879a96/rattle/bootstrap.sh OLD
-./bootstrap.sh ../../rattle-b3c879a96/rattle/build/rattle
-git worktree remove --force ../../rattle-b3c879a96
+git worktree add --detach ../../rattle-STEP STEP
+../../rattle-STEP/rattle/bootstrap.sh OLD
+./bootstrap.sh ../../rattle-STEP/rattle/build/rattle
+git worktree remove --force ../../rattle-STEP
 ```
 
 Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on the source, so the result is also the same file, byte for byte, as `./bootstrap.sh` without an argument makes from that commit.
 
 To reuse an already-verified `RATTLE_COMPILER_CACHE` entry without rebuilding, run `./bootstrap.sh --from-cache` (seedless; fails closed on cache miss or stamp mismatch). `--from-cache` runs no bootstrap stage and never verifies a seed migration or stage 4/5 equivalence; `./bootstrap.sh` and `./bootstrap.sh <seed>` always run stages 1–5.
-
-A change that adds another such step has to add its row here, once it has been run.
 
 The `--unproved` change needs no intermediate compiler. From `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
 

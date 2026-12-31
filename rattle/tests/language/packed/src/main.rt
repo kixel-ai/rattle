@@ -1,0 +1,45 @@
+// Copyright 2026 Open Rattle contributors
+// SPDX-License-Identifier: Apache-2.0
+
+//! A number that a `packed` struct holds where it isn't aligned is the number that was put there.
+
+#[repr(C, packed)]
+#[derive(Clone, Copy)]
+struct Header {
+    kind: u8,
+    length: u32,
+    offset: i64,
+}
+
+fn made(length: u32) -> u32
+    ensures { result ≡ length }
+{
+    let header = Header {
+        kind: 1,
+        length,
+        offset: -1,
+    };
+    header.length
+}
+
+fn assigned(mut header: Header, offset: i64) -> i64
+    ensures { result ≡ offset }
+{
+    header.offset = offset;
+    header.offset
+}
+
+fn main() -> u8
+    ensures { result ≡ 7 }
+{
+    let header = Header {
+        kind: 2,
+        length: 3,
+        offset: 4,
+    };
+    if assigned(header, -5) == -5 && made(9) == 9 {
+        7
+    } else {
+        0
+    }
+}

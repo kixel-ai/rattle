@@ -12,8 +12,8 @@ use limits::CompilationConfig;
 use mir::{Declaration, Generics, List, Repr, Term, TermBuf, TypeDefinition, VariantBuf};
 use std::collections::HashSet;
 use types::{
-    Definition, FloatTy, Footprint, Head, IntTy, Item, ItemKind, Items, Origin, Scalar, Table, Ty,
-    Variant,
+    Definition, FloatTy, Footprint, Head, IntTy, Item, ItemKind, Items, LangItem, Origin, Scalar,
+    Table, Ty, Variant,
 };
 
 /// Those of one crate's view that have been met, which are good until an item changes. Their
@@ -22,6 +22,8 @@ use types::{
 pub struct SimpleTypes {
     declared: ItemMap,
     seen: HashSet<ItemId>,
+    /// `core`'s type for a number that a `packed` moves.
+    moved: Option<ItemId>,
 }
 
 /// A declaration that lacks only its orders.
@@ -46,12 +48,14 @@ impl SimpleTypes {
         SimpleTypes {
             declared: ItemMap::new(CompilationConfig::default()),
             seen: HashSet::new(),
+            moved: None,
         }
     }
 
     /// Adds each type after those that it holds. Without `sees_private`, a type of the same crate
     /// counts only if its layout is a promise.
     pub(crate) fn add_held(&mut self, items: &Items, outer: &Item, sees_private: bool) {
+        self.moved = items.lang(LangItem::Moved);
         let mut left = Vec::new();
         push_held(outer, &mut left);
         while let Some((id, is_ready)) = left.pop() {
@@ -80,7 +84,7 @@ impl SimpleTypes {
 
     /// Lowering gives a `char` no niche, so an enum can't count on one. A struct still sorts as if it
     /// had one, which doesn't change its size.
-    fn declare_char(&mut self, has_niche: bool) {
+    pub(crate) fn declare_char(&mut self, has_niche: bool) {
         let valid = if has_niche {
             Some((0, char::MAX as u64))
         } else {
@@ -235,7 +239,7 @@ impl SimpleTypes {
         Some(orders)
     }
 
-    fn layouts_of(&self, table: &Table, variant: &Variant) -> Vec<Option<Layout>> {
+    pub(crate) fn layouts_of(&self, table: &Table, variant: &Variant) -> Vec<Option<Layout>> {
         let mut layouts = Vec::new();
         for field in variant.fields() {
             layouts.push(self.layout_of(table, field.ty()));
@@ -288,6 +292,7 @@ impl SimpleTypes {
     fn erase(&self, table: &Table, ty: Ty, terms: &mut TermBuf) -> Option<mir::Ty> {
         let (head, count) = elements_of(table, ty)?;
         let element = match head {
+            Head::Named(id) if self.moved == Some(id) => self.moved_number(table, ty, terms)?,
             Head::Named(id) => self.named(id, terms)?,
             Head::Scalar(Scalar::Char) => self.named(char_id(), terms)?,
             Head::Scalar(Scalar::Unit) => mir::Ty::Unit,
@@ -305,6 +310,27 @@ impl SimpleTypes {
             return Some(element);
         }
         Some(mir::Ty::Term(terms.push(&Term::FixedArray(element, count))))
+    }
+
+    /// As many of its units as are as large as the number.
+    fn moved_number(&self, table: &Table, ty: Ty, terms: &mut TermBuf) -> Option<mir::Ty> {
+        if !table.has(ty) {
+            return None;
+        }
+        let children = table.children_at(ty);
+        let (unit, size) = (*children.get(1)?, number_of(table, *children.get(2)?)?);
+        if !table.has(unit) {
+            return None;
+        }
+        let (unit, count) = match table.head_at(unit) {
+            Head::Scalar(Scalar::Int(IntTy::U8)) => (mir::IntTy::U8, size),
+            Head::Scalar(Scalar::Int(IntTy::U16)) => (mir::IntTy::U16, size / 2),
+            Head::Scalar(Scalar::Int(IntTy::U32)) => (mir::IntTy::U32, size / 4),
+            Head::Scalar(Scalar::Int(IntTy::U64)) => (mir::IntTy::U64, size / 8),
+            _ => return None,
+        };
+        let units = Term::FixedArray(mir::Ty::Int(unit), count);
+        Some(mir::Ty::Term(terms.push(&units)))
     }
 
     fn named(&self, id: ItemId, terms: &mut TermBuf) -> Option<mir::Ty> {

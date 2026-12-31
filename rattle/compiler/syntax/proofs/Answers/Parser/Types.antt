@@ -92,7 +92,8 @@ parser-types-bound_list-returns known = (grind_qf, grind)
 pub parser-types-bounds-returns : goal.parser-types-bounds-returns-goal
 parser-types-bounds-returns known =
     (grind_qf (
-        repeat_down known.args.limit (non at_bound) (bound >> plus)
+        repeat_down known.args.limit (non (at_bound known.args.supertraits))
+          (bound >> plus known.args.supertraits)
           (state_of known.args.parser.old)),
       grind)
 

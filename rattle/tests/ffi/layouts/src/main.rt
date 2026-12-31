@@ -1,0 +1,86 @@
+// Copyright 2026 Open Rattle contributors
+// SPDX-License-Identifier: Apache-2.0
+
+//! Packed structs and `repr(C)` enums that C reads and changes.
+
+use std::ffi::c_int;
+use std::mem::{offset_of, size_of};
+
+#[repr(C, packed)]
+#[derive(Clone, Copy)]
+struct Message {
+    kind: u8,
+    length: u32,
+    weight: f64,
+    wide: i128,
+}
+
+/// Linux's `epoll_event` is like this.
+#[repr(C, packed(4))]
+#[derive(Clone, Copy)]
+struct Entry {
+    events: u16,
+    data: u64,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+enum Shape {
+    Circle(f32),
+    Rectangle { width: f32, height: f32 },
+    Nothing,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Signal {
+    Hangup = 1,
+    Lost = -2,
+}
+
+unsafe extern "C" {
+    safe fn agree(
+        message: usize,
+        entry: usize,
+        shape: usize,
+        length_at: usize,
+        data_at: usize,
+    ) -> c_int;
+    fn update(it: *mut Message);
+    fn sum(entries: *const Entry, count: usize) -> u64;
+    fn grow(it: *mut Shape) -> f32;
+    safe fn other(it: Signal) -> Signal;
+}
+
+fn main() {
+    let (length_at, data_at) = (offset_of!(Message, length), offset_of!(Entry, data));
+    assert!(agree(size_of::<Message>(), size_of::<Entry>(), size_of::<Shape>(), length_at, data_at) == 1);
+
+    let mut message = Message {
+        kind: 3,
+        length: 1 << 20,
+        weight: 2.5,
+        wide: -7,
+    };
+    unsafe { update(&raw mut message) };
+    assert!(message.length == (1 << 20) + 3 && message.weight == -2.5);
+    assert!(message.wide == -7 * (1 << 64) && message.kind == 3);
+
+    let entries = [
+        Entry {
+            events: 2,
+            data: 1 << 40,
+        },
+        Entry { events: 3, data: 5 },
+    ];
+    assert!(unsafe { sum(&raw const entries as *const Entry, 2) } == (1 << 41) + 15);
+
+    let mut shape = Shape::Circle(1.5);
+    assert!(unsafe { grow(&raw mut shape) } == 0.0);
+    assert!(matches!(shape, Shape::Rectangle { width, height } if width == 3.0 && height == 1.5));
+    assert!(unsafe { grow(&raw mut shape) } == 4.5);
+    shape = Shape::Nothing;
+    assert!(unsafe { grow(&raw mut shape) } == -1.0);
+
+    assert!(other(Signal::Hangup) == Signal::Lost && other(Signal::Lost) == Signal::Hangup);
+}

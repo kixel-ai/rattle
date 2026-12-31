@@ -1,5 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
-mod proofs {𝓁} where
+from RattleGenerated.Prelude use ThisTarget
+mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+from Rattle.core.specs.Traits.Calls use unpolled
+use Rattle.futures.crate.needs {𝓁} as needs
+
+pub poll_function-returns : needs.poll_function-returns-goal
+poll_function-returns g it =
+    let reached = it.poll.ensures.advances it.poll_fn-future.result unpolled in
+    (_, rw it.poll_fn-future.ensures.value at reached)

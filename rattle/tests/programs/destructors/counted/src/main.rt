@@ -10,11 +10,16 @@ use std::rc::Rc;
 use std::thread;
 
 thread_local! {
-    #[uses(Global)]
+    static BYTES: Vec<u8> = Vec::new();
     static LATEST: Option<Rc<Cell<u8>>> = None;
 }
 
 fn round_trip(number: u8) -> u8 {
+    // Register first, then initialize the allocator. Even then, drop BYTES before the heap.
+    BYTES.replace(Vec::new());
+    let mut bytes = Vec::new();
+    bytes.push(number);
+    BYTES.replace(bytes);
     let mine = Rc::new(Cell::new(0));
     LATEST.replace(Some(mine.clone()));
     mine.set(number);

@@ -1,0 +1,199 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Sends control data with datagrams, over UDP on 127.0.0.1 and between two Unix sockets. Its port is fixed,
+//! so it needs a network of its own.
+
+use std::io::{self, Errno, IoSlice, IoSliceMut, Received};
+use std::os::linux;
+
+const UNIX: u32 = 1;
+
+const INTERNET: u32 = 2;
+
+const DATAGRAMS: u32 = 2;
+
+const LOST_CONTROL: usize = 8;
+
+const NO_WAIT: u32 = 0x40;
+
+const WOULD_BLOCK: u16 = 11;
+
+const INVALID: u16 = 22;
+
+/// An `IP_TOS` of ECT(0).
+const MARK: [u8; 24] = [
+    20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0,
+];
+
+/// An `IP_TOS` of 256, which is no byte.
+const BAD_MARK: [u8; 24] = [
+    20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+];
+
+/// An `IP_PKTINFO` that picks 127.0.0.2 as the source, then the `IP_TOS` above, and then a `UDP_SEGMENT` of 2.
+const ALL_THREE: [u8; 80] = [
+    28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0,
+    0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0,
+    0, 0, 17, 0, 0, 0, 103, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0,
+];
+
+#[partial]
+#[unconfined]
+fn send(socket: u32, address: &[u8], control: &[u8]) -> Result<usize, Errno>
+    requires { length address.now ≤ 128 × length control.now ≤ 128 }
+{
+    let list = [IoSlice::new(b"ab"), IoSlice::new(b"cde")];
+    io::send_message_with(socket, &list, address, control, 0)
+}
+
+#[partial]
+#[unconfined]
+fn sends(socket: u32, address: &[u8], control: &[u8]) -> bool
+    requires { length address.now ≤ 128 × length control.now ≤ 128 }
+{
+    match send(socket, address, control) {
+        Ok(count) => count == 5,
+        Err(_) => false,
+    }
+}
+
+#[partial]
+#[unconfined]
+fn is_refused(socket: u32, address: &[u8], control: &[u8]) -> bool
+    requires { length address.now ≤ 128 × length control.now ≤ 128 }
+{
+    match send(socket, address, control) {
+        Ok(_) => false,
+        Err(error) => error.0 == INVALID,
+    }
+}
+
+#[partial]
+#[unconfined]
+fn receive(
+    socket: u32,
+    bytes: &mut [u8],
+    address: &mut [u8],
+    control: &mut [u8],
+) -> Result<Received, Errno>
+    requires { length address.old ≤ 128 × length control.old ≤ 128 }
+    ensures same_address { length address.new ≡ length address.old }
+    ensures same_control { length control.new ≡ length control.old }
+{
+    let mut list = [IoSliceMut::new(bytes)];
+    io::receive_message_with(socket, &mut list, address, control, NO_WAIT)
+}
+
+/// Whether a datagram of this size came from 127.0.0.LAST. It asked for no control data, so there is none.
+#[partial]
+#[unconfined]
+fn receives(socket: u32, count: usize, last: u8) -> bool {
+    let mut bytes = [0; 8];
+    let mut address = [0; 16];
+    let mut control = [0; 64];
+    let Ok(message) = receive(socket, &mut bytes, &mut address, &mut control) else {
+        return false;
+    };
+    let has_nothing_more = message.control_size == 0 && message.flags == 0;
+    message.count == count && has_nothing_more && address[4] == 127 && address[7] == last
+}
+
+#[partial]
+#[unconfined]
+fn has_nothing(socket: u32) -> bool {
+    match receive(socket, &mut [], &mut [], &mut []) {
+        Ok(_) => false,
+        Err(error) => error.0 == WOULD_BLOCK,
+    }
+}
+
+#[partial]
+#[unconfined]
+fn over_internet(near: u32, far: u32) -> u8 {
+    let far_address = [2, 0, 0x1b, 0x5a, 127, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0];
+    if linux::bind(far, Some(&far_address), 16) != 0 {
+        return 2;
+    }
+
+    if !is_refused(near, &far_address, &BAD_MARK) {
+        return 3;
+    }
+    if !has_nothing(far) {
+        return 4;
+    }
+
+    if !sends(near, &far_address, &MARK) {
+        return 5;
+    }
+    if !receives(far, 5, 1) {
+        return 6;
+    }
+
+    if !sends(near, &far_address, &ALL_THREE) {
+        return 7;
+    }
+    if !receives(far, 2, 2) || !receives(far, 2, 2) || !receives(far, 1, 2) || !has_nothing(far) {
+        return 8;
+    }
+    0
+}
+
+/// It passes a copy of a socket, which is the only control data that needs no option.
+#[partial]
+#[unconfined]
+fn over_unix(near: u32, far: u32, passed: u8) -> u8 {
+    let control = [
+        20, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, passed, 0, 0, 0, 0, 0, 0, 0,
+    ];
+    let mut bytes = [0; 8];
+
+    if !sends(near, &[], &control) {
+        return 9;
+    }
+    let mut room = [0; 32];
+    let Ok(message) = receive(far, &mut bytes, &mut [], &mut room) else {
+        return 10;
+    };
+    let is_whole = message.count == 5 && message.control_size == 24 && message.flags == 0;
+    if !is_whole || bytes[4] != b'e' || room[0] != 20 || room[8] != 1 || room[12] != 1 {
+        return 11;
+    }
+    let copy = room[16];
+    if copy == passed || !has_nothing(copy as u32) {
+        return 12;
+    }
+
+    // There is no room for a descriptor.
+    if !sends(near, &[], &control) {
+        return 13;
+    }
+    let mut small = [0; 16];
+    let Ok(message) = receive(far, &mut bytes, &mut [], &mut small) else {
+        return 14;
+    };
+    if message.count == 5 && message.flags == LOST_CONTROL {
+        0
+    } else {
+        14
+    }
+}
+
+#[unconfined]
+fn main() -> u8 {
+    let near = linux::socket(INTERNET, DATAGRAMS, 0);
+    let far = linux::socket(INTERNET, DATAGRAMS, 0);
+    if near < 0 || near > 99 || far < 0 || far > 99 {
+        return 1;
+    }
+    let status = over_internet(near as u32, far as u32);
+    if status != 0 {
+        return status;
+    }
+
+    let mut pair = [0; 8];
+    if linux::socketpair(UNIX, DATAGRAMS, 0, &mut pair) != 0 || pair[0] > 99 || pair[4] > 99 {
+        return 15;
+    }
+    over_unix(pair[0] as u32, pair[4] as u32, near as u8)
+}

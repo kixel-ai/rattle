@@ -11,7 +11,7 @@ Paths are from AnTT's folder. What AnTT has today is in `docs/overview.md`.
 - `crates/` and `kernels/` — shared crates, the elaborator, the programs, and a folder for each kernel. The kernels take frames of bytes and answer yes or no (`docs/kernel/wire.md`); the two that are published link no other crate of AnTT.
   - `kernels/judge/` — the main kernel, which decides in `antt check` (`docs/kernel/judge.md`); `unsafe` code in one file and four calls of it;
   - `kernels/proved/` — the kernel with a proof, in four crates, which rechecks in `antt-core` and in a build by `tools/cfg/recheck.toml` (`docs/kernel/proved.md`); the proof is not published;
-  - `crates/antt-appendvec/` — the append-only reserved tables under the session's term arena, and SHA-256's compression function by the CPU's instructions: a dozen small `unsafe` blocks, each with its SAFETY argument, checked under Miri (`crates/antt-appendvec/miri.sh`; the gate holds the crate to what Miri last passed; `docs/parallelism.md` "The session arena");
+  - `crates/antt-appendvec/` — the append-only reserved tables under the session's term arena, and SHA-256's compression function by the CPU's instructions: a dozen small `unsafe` blocks, each with its SAFETY argument, checked under Miri, but for the call of the SHA-256 code for AArch64 (`crates/antt-appendvec/miri.sh`; the gate holds the crate to what Miri last passed; `docs/parallelism.md` "The session arena");
   - `crates/antt-bytes/`, `crates/antt-formats/` — the bytes in which builds of AnTT meet: terms, names, places, sums, the kernels' one interface and the rewriting of a file's items for it (`straight.rs`) in the first, checked files, parts and interfaces in the second;
   - `crates/antt-terms/` — a session's terms, levels, declarations and tables, which admit, name and order items; it has no checker, no `unsafe`, and the gate checks what it links;
   - `crates/antt-text/` — the textual core format (its grammar is in that crate's `lib.rs` doc):
@@ -29,11 +29,11 @@ Paths are from AnTT's folder. What AnTT has today is in `docs/overview.md`.
   - `crates/antt-refiner/` — the core of the elaborator: from the tree of a declaration to the terms that the kernel is given;
   - `crates/antt-tactics/` (these four link no kernel: `docs/elaborator/crates.md`) — the tactics, each a function from a call's task to a term;
   - `crates/antt-matches/` — the compiler of matches, which `antt-refiner` calls; it names no other crate, and cannot read a core term;
-  - `crates/antt-process-sys/` — the system calls that std does not offer safely (such as an exit status where memory runs out), with `unsafe` blocks; the binary links it;
+  - `crates/antt-process-sys/` — the system calls that std does not offer safely (such as an exit status where memory runs out), with `unsafe` blocks; the binary links it. On macOS `antt-meter` uses it for memory statistics and `antt-elab` for the loaded Mach-O headers.
   - `crates/antt-ide/`, `crates/antt-lsp/` — what a front end tells the editor, and the
     language server `antt lsp` that serves it (`docs/tooling.md`);
   - `crates/antt-meter/` — one limit on what a run holds: the thread that waits for the work
-    watches the resident memory of the process (`--process-memory`),
+    watches the resident memory of the process (`--process-memory`; on macOS, its footprint),
     for a binary that runs antt;
   - `crates/antt-native/` — the native extensions (`nat`, `list`, `char`, `string`) behind the
     `NativeExtension` trait, enabled per run by `--allow-native-ext` or per project by its file's
@@ -137,6 +137,20 @@ cargo run -p antt -- interface DIR FILE  # check DIR and write what its modules 
 cargo run -p antt -- lsp                 # the language server
 cargo run -p antt -- --version           # the version and the build's stamp, for a bug report
 ```
+
+`devloop.sh` keeps each checkout's build output under
+`${XDG_CACHE_HOME:-$HOME/.cache}/antt-devloop/<hash>`. Set `DEVLOOP_TARGET_DIR` to put
+that output somewhere else, such as the repository root's `.tmp/antt-devloop`, so removing a temporary
+worktree removes its build output with it. The script records the checkout path and
+prunes cache directories for worktrees that no longer exist. An active run's lock keeps
+its directory from being pruned.
+
+The number of long-running lanes defaults to one for a memory budget up to 32 GiB, two
+up to 64 GiB, and four above that. `DEVLOOP_MAX_LANES` overrides the automatic value.
+When `CARGO_BUILD_JOBS` is set, its jobs are divided among active lanes and the lane
+count is reduced when necessary to keep at least one job per lane. Set
+`DEVLOOP_KEEP_LANES=1` to retain per-lane target directories for debugging. They are
+removed as soon as each lane joins by default.
 
 For a first try, `CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 cargo build --release -p antt` takes some 3 minutes at 24 jobs and 9 GB, and gives a program about a tenth slower.
 For long checks, `tools/pgo/build.sh` takes some 11 minutes at 12 jobs and 10 GiB, needs `llvm-profdata`, and gives one about a tenth faster, in `target/pgo/release`.

@@ -1,15 +1,44 @@
-# `just ci` runs the gate tier. PRs run no GitHub Actions CI.
-# Every task uses host tools because this repository has no root flake.nix.
+# `just ci` runs the gate tier (`quest test --tier gate`), used by the quest-land merge queue.
+# Local PR checks use `quest test --tier pr` (fast affected targets + 1-stage rattle-dev or cached compiler).
+# Scheduled nightly checks on `main` use `quest test --tier nightly` (5-stage stage4==stage5 + full proofs + //compiler:runs).
+# PRs run no GitHub Actions CI. Inside each gate, scripts/with-fhs runs tools directly except on NixOS,
+# where it uses rattle-fhs or nix run .#fhs. Keep task result caching off because build gates depend on
+# host tools, generated files, and local compiler state outside paths.
 
 [repo]
 ci = false
+decisions = "orchestrator"
 
 [tests.quest-check]
-tier = "gate"
+tier = "pr"
 phase = "fast"
 nix = false
 cache = false
 run = "quest check"
+
+[tests.antt-recursion-audit]
+tier = "pr"
+phase = "fast"
+nix = false
+os = ["linux"]
+cache = false
+paths = [
+  "antt/tools/recursion-audit/**",
+  "antt/crates/**",
+  "antt/kernels/**",
+  "antt/Cargo.*",
+  "scripts/build-jobs.sh",
+]
+run = '''
+scripts/with-fhs <<'TASK'
+set -euo pipefail
+work=$(git rev-parse --show-toplevel)/rattle/build/quest-cargo/antt-recursion-audit
+mkdir -p "$work"
+export CARGO_BUILD_JOBS=$(scripts/build-jobs.sh 6)
+cd antt
+env -u RUSTFLAGS tools/recursion-audit/audit.sh "$work/recursion-audit"
+TASK
+'''
 
 [tests.antt-tests]
 tier = "pr"
@@ -22,26 +51,34 @@ paths = [
   "antt/kernels/**",
   "antt/Cargo.*",
   "antt/lib/**",
+  "antt/third_party/**/*.antt",
   "antt/port/seplogic/**",
   "antt/port/collections/**",
   "antt/port/cubical/**",
+  "scripts/build-jobs.sh",
 ]
 run = '''
+scripts/with-fhs <<'TASK'
 set -euo pipefail
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-export CARGO_BUILD_JOBS=1
+work=$(git rev-parse --show-toplevel)/rattle/build/quest-cargo/antt
+mkdir -p "$work"
+export CARGO_BUILD_JOBS=$(scripts/build-jobs.sh 6)
+export RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1'
+export ANTT_CACHE_DIR="$work/antt-cache-tests"
 export CARGO_TARGET_DIR="$work/target"
 cd antt
-cargo test --release -p antt-appendvec
-cargo test --release -p antt-judge
-RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1' cargo test --release -p antt-elab --lib -- artifact::
-cargo test --release -p antt --test artifact_identity_oracle
-cargo test --release -p antt --test antt_report -- a_report_names_its_build_and_the_cache_files_carry_that_stamp
-cargo build --release -p antt
+fast=(--config profile.release.lto=false --config profile.release.codegen-units=16)
+cargo test --release "${fast[@]}" -p antt-appendvec -p antt-judge
+cargo test --release "${fast[@]}" -p antt-elab --lib -- artifact::
+cargo test --release "${fast[@]}" -p antt --test artifact_identity_oracle
+cargo test --release "${fast[@]}" -p antt --test antt_report -- a_report_names_its_build_and_the_cache_files_carry_that_stamp
+cargo build --release "${fast[@]}" -p antt
 "$CARGO_TARGET_DIR/release/antt" check ../antt/lib
 "$CARGO_TARGET_DIR/release/antt" check ../antt/lib/reals
+"$CARGO_TARGET_DIR/release/antt" check ../antt/lib/solver
+"$CARGO_TARGET_DIR/release/antt" check ../antt/lib/solver/examples
 "$CARGO_TARGET_DIR/release/antt" check ../antt/port/seplogic
+TASK
 '''
 
 [tests.bootstrap-static]
@@ -51,6 +88,11 @@ nix = false
 os = ["linux", "macos"]
 cache = false
 paths = [
+  "flake.nix",
+  "flake.lock",
+  "scripts/with-fhs",
+  "scripts/build-jobs.sh",
+  "antt/rust-toolchain.toml",
   "rattle/bootstrap/build-static.sh",
   "rattle/bootstrap/check-static.sh",
   "rattle/bootstrap/steps.sh",
@@ -62,7 +104,7 @@ paths = [
   "antt/Cargo.*",
   "rattle/bazel/rust.bzl",
 ]
-run = "CARGO_BUILD_JOBS=1 rattle/bootstrap/check-static.sh"
+run = 'CARGO_BUILD_JOBS=$(scripts/build-jobs.sh 8) scripts/with-fhs rattle/bootstrap/check-static.sh'
 
 [tests.reference-check]
 tier = "pr"
@@ -104,25 +146,31 @@ paths = [
   "rattle/compiler/base/**",
   "rattle/compiler/lemmas/**",
   "rattle/bazel/rust.bzl",
+  "scripts/build-jobs.sh",
 ]
 run = '''
+scripts/with-fhs <<'TASK'
 set -euo pipefail
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-export CARGO_BUILD_JOBS=1 CARGO_TARGET_DIR="$work/target"
+work=$(git rev-parse --show-toplevel)/rattle/build/quest-cargo/antt
+mkdir -p "$work"
+export CARGO_BUILD_JOBS=$(scripts/build-jobs.sh 6)
+export RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1'
+export ANTT_CACHE_DIR="$work/antt-cache-reference"
+export CARGO_TARGET_DIR="$work/target"
 cd rattle/reference
 mounts/generate.sh --check
 mkdir -p ../build
 [ "${IN_JAIL:-}" ] || flock ../build/quest-logic-hashes.lock ../bootstrap/mounts/generate.sh
 stage0/check-library.sh
 ../bootstrap/check-steps.sh
-env -C ../../antt cargo build --release --package antt
+env -C ../../antt cargo build --release --config profile.release.lto=false --config profile.release.codegen-units=16 --package antt
 "$CARGO_TARGET_DIR/release/antt" check .
 "$CARGO_TARGET_DIR/release/antt" check stage0/src
+TASK
 '''
 
-[tests.rattle-library-proofs]
-tier = "gate"
+[tests.rattle-proofs]
+tier = "pr"
 os = ["linux"]
 arch = ["x86_64"]
 nix = false
@@ -131,132 +179,35 @@ paths = [
   "rattle/library/**",
   "rattle/logic/**",
   "rattle/compiler/**",
+  "rattle/third_party/**",
+  "rattle/reference/**",
+  "rattle/tests/**",
+  "rattle/tools/format/**",
+  "rattle/tools/tracer/**",
+  "rattle/tools/stack-depth/**",
   "rattle/bazel/**",
   "rattle/MODULE.bazel",
+  "rattle/BUILD.bazel",
+  "rattle/bootstrap.sh",
+  "rattle/bootstrap-dev.sh",
   "rattle/bootstrap/**",
+  "scripts/rattle-proofs.sh",
+  "scripts/build-jobs.sh",
   "x86-model/**",
   "antt/crates/**",
   "antt/kernels/**",
   "antt/Cargo.*",
+  "antt/rust-toolchain.toml",
   "antt/lib/**",
   "antt/port/**",
+  "antt/third_party/**",
 ]
-run = '''
-set -euo pipefail
-compiler=rattle/build/rattle
-rebuild='./bootstrap.sh build/rattle'
-if [ ! -x "$compiler" ]; then
-  echo "error: $compiler is missing or not executable; rebuild it with $rebuild" >&2
-  exit 1
-fi
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-printf 'fn main() {}\n' > "$work/stamp.rt"
-export QUEST_GATE_WORK="$work"
-flock rattle/build/quest-logic-hashes.lock bash -ceu '
-  cd rattle
-  source bootstrap/steps.sh
-  build_antt
-  export PATH="$PWD/build/cargo/release:$PATH"
-  generate_sources
-  antt_bin=$PWD/build/cargo/release/antt
-  expected_antt=$("$antt_bin" --version | sed -n '\''s/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p'\'')
-  if [ -z "$expected_antt" ] || ! strings -a "$PWD/build/rattle" | grep -F "$expected_antt" >/dev/null; then
-    echo "error: $PWD/build/rattle has no AnTT source hash matching ${expected_antt:-<missing>}" >&2
-    echo "run ./bootstrap.sh build/rattle" >&2
-    exit 1
-  fi
-  hash_compiler > "$QUEST_GATE_WORK/expected-compiler"
-  hash_logic > "$QUEST_GATE_WORK/expected-logic"
-'
-expected_compiler=$(cat "$work/expected-compiler")
-LC_ALL=C sort -u "$work/expected-logic" -o "$work/expected-logic"
-"$compiler" interface --crate-name quest_stamp --output "$work/stamp.rti" "$work/stamp.rt" >/dev/null
-actual_compiler=$(sed -n '1s/^rattle \([[:xdigit:]]\{16\}\) interface$/\1/p' "$work/stamp.rti")
-if [ -z "$actual_compiler" ] || [ "$actual_compiler" != "$expected_compiler" ]; then
-  echo "error: $compiler has compiler hash ${actual_compiler:-<missing>}, expected $expected_compiler for this tree" >&2
-  echo "rebuild it with $rebuild" >&2
-  exit 1
-fi
-strings -a "$compiler" |
-  grep -E '^(std|native|collections|seplogic|reals|Rattle[A-Za-z0-9]+) [[:xdigit:]]{64} ' |
-  LC_ALL=C sort -u > "$work/actual-logic"
-if ! diff -u "$work/expected-logic" "$work/actual-logic"; then
-  echo "error: $compiler has logic or AnTT library hashes from a different tree" >&2
-  echo "rebuild it with $rebuild" >&2
-  exit 1
-fi
-cd rattle
-bazel build //library/core //library/os //library/access //library/heap //library/global //library/alloc //library/std
-'''
-
-[tests.rattle-compiler-proofs]
-tier = "gate"
-os = ["linux"]
-arch = ["x86_64"]
-nix = false
-cache = false
-paths = [
-  "rattle/compiler/**",
-  "rattle/bazel/**",
-  "rattle/MODULE.bazel",
-  "rattle/bootstrap/**",
-  "x86-model/**",
-  "rattle/library/**",
-  "rattle/logic/**",
-  "antt/crates/**",
-  "antt/kernels/**",
-  "antt/Cargo.*",
-  "antt/lib/**",
-  "antt/port/**",
+exclude = [
+  "**/*.md",
+  "x86-model/x86/lean/**",
+  "x86-model/x86-user/lean/**",
+  "x86-model/x86-run/**",
+  "x86-model/x86-demo/**",
+  "x86-model/x86-examples/**",
 ]
-run = '''
-set -euo pipefail
-compiler=rattle/build/rattle
-rebuild='./bootstrap.sh build/rattle'
-if [ ! -x "$compiler" ]; then
-  echo "error: $compiler is missing or not executable; rebuild it with $rebuild" >&2
-  exit 1
-fi
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-printf 'fn main() {}\n' > "$work/stamp.rt"
-export QUEST_GATE_WORK="$work"
-flock rattle/build/quest-logic-hashes.lock bash -ceu '
-  cd rattle
-  source bootstrap/steps.sh
-  build_antt
-  export PATH="$PWD/build/cargo/release:$PATH"
-  generate_sources
-  antt_bin=$PWD/build/cargo/release/antt
-  expected_antt=$("$antt_bin" --version | sed -n '\''s/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p'\'')
-  if [ -z "$expected_antt" ] || ! strings -a "$PWD/build/rattle" | grep -F "$expected_antt" >/dev/null; then
-    echo "error: $PWD/build/rattle has no AnTT source hash matching ${expected_antt:-<missing>}" >&2
-    echo "run ./bootstrap.sh build/rattle" >&2
-    exit 1
-  fi
-  hash_compiler > "$QUEST_GATE_WORK/expected-compiler"
-  hash_logic > "$QUEST_GATE_WORK/expected-logic"
-'
-expected_compiler=$(cat "$work/expected-compiler")
-LC_ALL=C sort -u "$work/expected-logic" -o "$work/expected-logic"
-"$compiler" interface --crate-name quest_stamp --output "$work/stamp.rti" "$work/stamp.rt" >/dev/null
-actual_compiler=$(sed -n '1s/^rattle \([[:xdigit:]]\{16\}\) interface$/\1/p' "$work/stamp.rti")
-if [ -z "$actual_compiler" ] || [ "$actual_compiler" != "$expected_compiler" ]; then
-  echo "error: $compiler has compiler hash ${actual_compiler:-<missing>}, expected $expected_compiler for this tree" >&2
-  echo "rebuild it with $rebuild" >&2
-  exit 1
-fi
-strings -a "$compiler" |
-  grep -E '^(std|native|collections|seplogic|reals|Rattle[A-Za-z0-9]+) [[:xdigit:]]{64} ' |
-  LC_ALL=C sort -u > "$work/actual-logic"
-if ! diff -u "$work/expected-logic" "$work/actual-logic"; then
-  echo "error: $compiler has logic or AnTT library hashes from a different tree" >&2
-  echo "rebuild it with $rebuild" >&2
-  exit 1
-fi
-cd rattle
-# Retention of a wipe on dead storage is outside the compiler theorem.
-bazel test //compiler:proved //compiler:verdicts \
-  //compiler/backend/tests:crypto_test //compiler/backend/tests:zeroize_test
-'''
+run = "scripts/with-fhs scripts/rattle-proofs.sh"

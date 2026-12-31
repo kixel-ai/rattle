@@ -711,10 +711,12 @@ fn blame_generator(errors: Vec<Error>, debts: &[Debt], told: &mut Vec<Name>) -> 
 /// What is unsupported, if antt gave up on a proof and found nothing wrong with it.
 #[never_panics]
 fn limit_in(reason: &str) -> Option<&'static str> {
-    if reason.contains("step limit") || reason.contains("outgrew the memory limit") {
+    if reason.contains("step limit") {
         Some(
-            "a function whose proof exceeds antt's step or memory limit; split it into smaller ones",
+            "a function whose proof exceeds antt's step limit; split it into smaller ones, or raise `--max-proof-steps` (`--//bazel:max_proof_steps` in Bazel)",
         )
+    } else if reason.contains("outgrew the memory limit") {
+        Some("a function whose proof exceeds antt's memory limit; split it into smaller ones")
     } else if reason.contains("deep recursion") {
         Some(
             "a function whose proof nests too deeply for antt, as with a constant index of many millions",
@@ -771,7 +773,7 @@ fn blame_invariants(errors: Vec<Error>, debts: &[Debt], told: &mut Vec<Name>) ->
 #[never_panics]
 pub fn rejection_at<'a>(wanted: Location, error: &'a Error) -> Option<&'a str> {
     match error {
-        Error::Antt(antt::Error::Rejected { location, message }) if *location == wanted => message
+        Error::Antt(antt::Error::Rejected { location, message, .. }) if *location == wanted => message
             .lines()
             .next(),
         Error::Antt(antt::Error::Undefined { location, message })

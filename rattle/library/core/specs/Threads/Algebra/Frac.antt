@@ -1,0 +1,85 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Shares of a model, as rationals. Who has all of it, which is 1, may change it.
+from Prim.Native.Nat use ℕ, ◌-◌
+from Rattle.core.specs.Threads.Algebra.Carrier use Carrier, lifted
+from Rattle.core.specs.Threads.Algebra.Parts use Composition, Owned
+from Rattle.core.specs.Threads.Algebra.Slots use same_model
+from RattleOwnership.Model use Model, left_of, number, number_of, pair, right_of
+use native.Rat as rat
+from native.Rat use den, leb, mk, num_down, num_up, ◌<◌
+pub from native.Rat use ℚ, 𝟘, 𝟙
+from native.Rat.Frac use frac
+from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Path use ◌≡◌
+
+pub data Portion : Type 0 where
+  part : ℚ → Model → Portion
+  too_much : Portion
+
+abbrev pub is_some : ℚ → Bool
+is_some q = not (leb q 𝟘)
+
+abbrev pub both : Portion → Portion → Portion
+both (part p m) (part q n) =
+    cond (is_some p && (is_some q && same_model m n)) (part (rat.◌+◌ p q) m) too_much
+both _ _ = too_much
+
+abbrev pub is_portion : Portion → Bool
+is_portion (part q _) = is_some q && leb q 𝟙
+is_portion too_much = false
+
+abbrev pub number_model : ℚ → Model
+number_model q = pair (number (num_up q)) (pair (number (num_down q)) (number (den q)))
+
+abbrev pub number_in : Model → ℚ
+number_in m = mk (
+    frac (number_of (left_of m)) (number_of (left_of (right_of m)))
+      (number_of (right_of (right_of m)) - 1))
+
+abbrev pub portion_model : Portion → Model
+portion_model (part q m) = pair (number_model q) m
+portion_model too_much = pair (number 0) (number 0)
+
+abbrev pub carrier : Carrier Portion
+carrier = record {
+  encode = portion_model;
+  decode = λ m. part (number_in (left_of m)) (right_of m);
+  op = both;
+  is_whole = is_portion;
+}
+
+abbrev pub compose : Composition
+compose = lifted carrier
+
+-- ---- What a contract says of an `Element<Frac>`
+
+abbrev pub share : (name : ℕ) (amount : ℚ) (value : Model) → Owned
+share name amount value = record { name = name; part = portion_model (part amount value) }
+
+abbrev pub amount : Owned → ℚ
+amount it = number_in (left_of it.part)
+
+abbrev pub value : Owned → Model
+value it = right_of it.part
+
+abbrev pub IsShare : Owned → Type 0
+IsShare it =
+    (it ≡ share it.name (amount it) (value it)) × (is_portion (part (amount it) (value it)) ≡ true)
+
+abbrev pub plus : ℚ → ℚ → ℚ
+plus = rat.◌+◌
+
+abbrev pub less : ℚ → ℚ → ℚ
+less = rat.◌-◌
+
+-- Some of it, but not all.
+abbrev pub IsPartOf : (some whole : ℚ) → Type 0
+IsPartOf some whole = (𝟘 < some) × (some < whole)
+
+-- ---- What its functions make of a part
+
+abbrev pub taking : (some : ℚ) → Model → Model × Model
+taking some m = (portion_model (part (less (number_in (left_of m)) some) (right_of m)),
+    portion_model (part some (right_of m)))

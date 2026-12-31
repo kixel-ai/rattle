@@ -6,6 +6,7 @@ mod Linking {𝓁} where
 from Prim.Native.Nat use ℕ
 from Prim.Native.String use String
 from RattleAssertions.Assertion {𝓁} use Resources
+from RattleContracts.Crate {𝓁} use item_in
 from RattleDenotation.Denotation use reserving
 from RattleDenotation.Operations use for_frame
 from RattleDenotation.Platform use SystemCall
@@ -13,6 +14,7 @@ from RattleDenotation.Program use no_foreign_code
 from RattleDescriptions.Crate {𝓁} use AllHold, Every, IsInListing, Listing, MeetIfAsked
 from RattleDescriptions.Use {𝓁} use HoldsGiven, Host, Use
 from RattleGuarantees.Crates use CrateCode, link, with_id
+from RattleGuarantees.Index use find
 from RattleGuarantees.Verified use Loader
 from RattleLanguage.Limits use CompilationConfig
 from RattleLanguage.Options use all, is_some
@@ -25,13 +27,16 @@ from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use Declared
 from RattleOwnership.Values use or_else
+from RattleRoutines.Pointers use points_only_to_mir
 from RattleRoutines.Tree use Routine, tree_of
 from RattleRoutines.Verified use only_functions, trees_of
 from RattleSpecs.Contract {𝓁} use Meets
+from RattleSpecs.Crate {𝓁} use Items
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Markers {𝓁} use Markers
 from RattleSpecs.Runtime {𝓁} use HasRuntime
 from RattleSpecs.Spec {𝓁} use Trees
+from RattleStatements.Linking.Indexing {𝓁} use find-index_of, index_of
 from RattleStatements.Linking.Launching {𝓁} use LoadsWithInputs
 from RattleStatements.Linking.Programs {𝓁} use KnownHost, KnownHostWith
 from RattleSwapping.Entries {𝓁} use as_equal, both_true
@@ -50,9 +55,25 @@ abbrev pub IsRoutineRow : Routines → Declarations → Callee → Row → Type 
 IsRoutineRow routines D f row =
     (it : Routine) × (with_id routines f.id ≡ some it) × IsRowOf D it row
 
+-- The link asks for each of a list's ids, so it looks in an index and doesn't search the list.
+abbrev pub indexed : {X : Type 0} → Items X → (id : ℕ) → Option X
+indexed items = find (index_of items)
+
+item_in-with_id : {X : Type 0} (items : Items X) (id : ℕ) → item_in items id ≡ with_id items id
+item_in-with_id [] _ = refl
+item_in-with_id {X} (one ∷ rest) id =
+    let pick = λ (later : Option X). elim (eqb one.0 id) as (λ _. Option X) [
+      | true ↦ some one.1
+      | false ↦ later
+    ] in
+    ap pick (item_in-with_id rest id)
+
+pub indexed-with_id : {X : Type 0} (items : Items X) → indexed items ≡ with_id items
+indexed-with_id items = λ i id. (find-index_of items id ∙ item_in-with_id items id) i
+
 -- If two have one id, only the first counts.
-abbrev pub use_of : Routines → ℕ × Routine → Use
-use_of routines one = routine_use one.0 (or_else one.1 (with_id routines one.0))
+abbrev pub use_of : (known : ℕ → Option Routine) → ℕ × Routine → Use
+use_of known one = routine_use one.0 (or_else one.1 (known one.0))
 
 is_listed : (test : ℕ → Bool) (routines : Routines) (id : ℕ) (it : Routine)
     → all (λ (one : ℕ × Routine). test one.0) routines ≡ true
@@ -93,18 +114,18 @@ each_mapped : (P : Use → Type (𝓁 + 1)) (f : ℕ × Routine → Use) (routin
 each_mapped _ _ [] _ = tt
 each_mapped P f (_ ∷ rest) each = (each.0, each_mapped P f rest each.1)
 
-pub all_listed : (it : Listing) (routines some_routines : Routines)
-    → Every (IsInListing it) (map (use_of routines) some_routines)
+pub all_listed : (it : Listing) (known : ℕ → Option Routine) (some_routines : Routines)
+    → Every (IsInListing it) (map (use_of known) some_routines)
 all_listed _ _ [] = tt
-all_listed it routines (_ ∷ rest) = (tt, all_listed it routines rest)
+all_listed it known (_ ∷ rest) = (tt, all_listed it known rest)
 
 pub none_has_a_body :
-    ⦃R : Resources⦄ ⦃S : Setting⦄ (routines some_routines : Routines) (bodies : ℕ → Option Function)
-    (markers : Markers) (callees : ℕ)
-    → Every (MeetIfAsked bodies markers callees) (map (use_of routines) some_routines)
+    ⦃R : Resources⦄ ⦃S : Setting⦄ (known : ℕ → Option Routine) (some_routines : Routines)
+    (bodies : ℕ → Option Function) (markers : Markers) (callees : ℕ)
+    → Every (MeetIfAsked bodies markers callees) (map (use_of known) some_routines)
 none_has_a_body _ [] _ _ _ = tt
-none_has_a_body routines (_ ∷ rest) bodies markers callees =
-    (tt, none_has_a_body routines rest bodies markers callees)
+none_has_a_body known (_ ∷ rest) bodies markers callees =
+    (tt, none_has_a_body known rest bodies markers callees)
 
 is_none : (body : Option Function) → not (is_some body) ≡ true → body ≡ none
 is_none none _ = refl
@@ -116,25 +137,26 @@ have_no_mir routines bodies = all (λ (one : ℕ × Routine). not (is_some (bodi
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (routines : Routines) where
   pub all_offered : (runtime : HasRuntime) (markers : Markers) (callees : ℕ)
       → ((f : Callee) (row : Row) → IsRoutineRow routines S.declarations f row → Declared f row)
-      → AllHold runtime markers callees (map (use_of routines) routines)
+      → AllHold runtime markers callees (map (use_of (indexed routines)) routines)
   unfolding routine_offer
   all_offered runtime markers callees declared =
       let Holds = HoldsGiven markers runtime.globals.globals callees in
-      each_mapped Holds (use_of routines) routines (
-        each_is_found _ routines λ one.
-          (elim (with_id routines one.0)
-              as (λ o.
-                with_id routines one.0 ≡ o
-                → is_some o ≡ true
-                → Holds (routine_use one.0 (or_else one.1 o))) [
-                  | none ↦ λ _ clash. absurd (cc only clash)
-                  | some it ↦ λ is_it _. record {
-                    rows = λ generic_args row is_row.
-                        declared (record { id = one.0; generic_args = generic_args }) row
-                          (it, is_it, is_row);
-                  }
-                ])
-            refl)
+      subst (λ known. Every Holds (map (use_of known) routines)) (sym (indexed-with_id routines))
+        (each_mapped Holds (use_of (with_id routines)) routines (
+          each_is_found _ routines λ one.
+            (elim (with_id routines one.0)
+                as (λ o.
+                  with_id routines one.0 ≡ o
+                  → is_some o ≡ true
+                  → Holds (routine_use one.0 (or_else one.1 o))) [
+                    | none ↦ λ _ clash. absurd (cc only clash)
+                    | some it ↦ λ is_it _. record {
+                      rows = λ generic_args row is_row.
+                          declared (record { id = one.0; generic_args = generic_args }) row
+                            (it, is_it, is_row);
+                    }
+                  ])
+              refl))
 
   pub all_meet : (bodies : ℕ → Option Function)
       → have_no_mir routines bodies ≡ true
@@ -166,14 +188,23 @@ knowing_routines routines known is_x86 = record {
   facts = record { id = X86_64_FACT; Holds = IsX86; proof = is_x86 } ∷ known.facts;
   foreign = record {
     specs = λ D _. one_triple_each (IsRoutineRow routines D);
-    uses = map (use_of routines) routines;
-    uses_are_listed = λ it. all_listed it routines routines;
-    gives_no_body = λ ⦃R⦄ ⦃S⦄. none_has_a_body routines routines;
+    uses = map (use_of (indexed routines)) routines;
+    uses_are_listed = λ it. all_listed it (indexed routines) routines;
+    gives_no_body = λ ⦃R⦄ ⦃S⦄. none_has_a_body (indexed routines) routines;
     are_absent = have_no_mir routines;
     uses_hold = λ ⦃R⦄ ⦃S⦄. all_offered routines;
     meets = λ ⦃R⦄ ⦃S⦄ _. all_meet routines;
   };
 }
+
+abbrev pub PointsPast : {X : Type 0} (stand_ins : ℕ → Option X) → CrateCode → Type 0
+PointsPast stand_ins code = points_only_to_mir (λ id. not (is_some (stand_ins id))) code ≡ true
+
+-- The program's code is read once, against an index.
+pub are_only_called : (stand_ins : List (ℕ × Function)) (code : CrateCode)
+    → PointsPast (indexed stand_ins) code
+    → PointsPast (with_id stand_ins) code
+are_only_called stand_ins code = subst (λ found. PointsPast found code) (indexed-with_id stand_ins)
 
 -- Loading reads no function.
 pub without_stand_ins :

@@ -18,12 +18,18 @@ Set `KERNEL=both` for a release too. By default only the kernel that AnTT itself
 
 ```sh
 ./bootstrap.sh
-bazel build --define checked=off //compiler/cli/verified
+bazel build --define checked=off --//bazel:keep_proof_caches=true //compiler/cli/verified
 bootstrap/recheck/listing.sh build/listing
 bootstrap/recheck/mir.sh build/listing compiler/cli/verified > build/verified.mir
-MIR=$PWD/build/verified.mir LISTING=$PWD/build/listing RUN_UNDER= \
-  bootstrap/recheck/recheck.sh verified build/verified $(bootstrap/recheck/caches.sh compiler/cli/verified)
+caches=$(bootstrap/recheck/caches.sh compiler/cli/verified) &&
+  MIR=$PWD/build/verified.mir LISTING=$PWD/build/listing RUN_UNDER= \
+  bootstrap/recheck/recheck.sh verified build/verified $caches
 ```
+
+If you plan to recheck, keep the caches from the first proof build, for example with
+`build --//bazel:keep_proof_caches=true` in `user.bazelrc`. Changing this setting changes the
+proof actions and makes Bazel prove all crates again. By default each step removes its cache,
+so `caches.sh` stops with an error when the verdict cache is missing.
 
 Each step has passed, but with other scripts in place of Bazel and `listing.sh`. These commands use no sandbox. To rule out a hostile stage, set `KERNEL=both`, set `RUN_UNDER` to a sandbox for steps 1, 4 and 5, and run step 2 in one. It has to end all of a step's processes before it returns. Even so, Cargo runs outside the sandbox on two files that stage 1 writes, `antt.shims` and `rattle.imports`. So a hostile stage 1 can have the compiler's binary include any file that you can read.
 

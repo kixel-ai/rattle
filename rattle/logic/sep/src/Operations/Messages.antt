@@ -11,14 +11,16 @@ from RattleAssertions.Quantifiers use exists, truth
 from RattleAssertions.Shares use Share, whole
 from RattleDenotation.Operations use system_call
 from RattleDenotation.Platform use Buffer, Event, Exchange
-from RattleLanguage.Bytes use Bytes, byte_number, from_offset, range, read_digits, read_number
+from RattleLanguage.Bytes use
+    Bytes, Range, byte_number, from_offset, range, read_digits, read_number
 from RattleLanguage.Options use bind, only_if
 from RattleLanguage.Proofs.Bytes use Agree, same_number
 from RattleLanguage.Target use
     Endianness, Target, big_endian, bits32, bits64, little_endian, word_bytes
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Byte, Pointer, byte, ptr, uninit
-from RattleSep.Operations.BufferLists {𝓁} use all_apart, list_held, same_list, with_list
+from RattleSep.Operations.BufferLists {𝓁} use
+    all_apart, list_held, one_apart, same_list, with_list
 pub from RattleSep.Operations.Fields {𝓁} use AreOldOrPlain, IsOldOrPlain, IsPlain, refilled
 from RattleSep.Operations.Fields {𝓁} use
     AreBetween, field_with, gaps, includes_field, lend_fields, old_fields, take_fields
@@ -29,13 +31,14 @@ from RattleSep.Operations.SystemCalls {𝓁} use
 from RattleSep.Places.Agreement use same_origin
 from RattleSep.State.Accessing {𝓁} use trimmed, trimmed_at
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    add_emp, alone, applied, assoc, assoc', comm, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>◌
+    add_emp, alone, applied, assoc, assoc', comm, first, forget, itself, mono, second, ◌⨾◌
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
+from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleSep.Obtaining use learn
 from RattleSpecs.SystemCalls use
-    AreApart, HasAddress, IsHeader, IsList, Message, address_of, field_of, fields_read,
-    fields_written, header_at, header_operands, list_at, message_footprint, pointer_in,
-    takes_header, word_in
+    AreApart, ControlIsApart, HasAddress, HasControl, IsHeader, IsList, Message, address_of,
+    IsBefore, control_of, field_of, fields_read, header_at, header_operands, last_fields, list_at,
+    message_footprint, pointer_in, takes_header, word_in
 from RattleTriples.Fold use Allows
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Rule {𝓁} use Claim, Logic
@@ -43,6 +46,7 @@ from native.Bool use leb
 from native.List use get_or, length
 from std.Bool use Bool, true
 from std.List use List, [], drop, map, ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
 
@@ -86,13 +90,22 @@ mod _ (target : Target) (a b : Bytes) (agree : Agree (7 * word_bytes target) a b
       (same_pointer target _ a b agree 0 omega ∙ start, same_word target _ a b agree 1 omega ∙ size,
         not_null, not_empty, small)
 
+  same_control : (control : Option Buffer)
+      → HasControl target b control → HasControl target a control
+  same_control none (pointer, size) =
+      (same_word target _ a b agree 4 omega ∙ pointer,
+        same_word target _ a b agree 5 omega ∙ size)
+  same_control (some own) (pointer, size, not_null, not_empty, small) =
+      (same_pointer target _ a b agree 4 omega ∙ pointer,
+        same_word target _ a b agree 5 omega ∙ size,
+        not_null, not_empty, small)
+
   pub same_header : (it : Message) → IsHeader target it b → IsHeader target it a
   same_header it has = record {
     address = same_address it.address has.address;
     list = same_pointer target _ a b agree 2 omega ∙ has.list;
     count = same_word target _ a b agree 3 omega ∙ has.count;
-    control = same_word target _ a b agree 4 omega ∙ has.control;
-    control_size = same_word target _ a b agree 5 omega ∙ has.control_size;
+    control = same_control it.control has.control;
   }
 
 -- ---- The address's size, which a call that receives is sent
@@ -172,8 +185,11 @@ size_is_spelled target _ _ header (some address) (_, size, _, _, _) =
         (is_set 3 (omega only wide), tt)))),
       tt)
 
+abbrev fields_of : Target → Message → List Range
+fields_of target it = fields_read target it ++ last_fields target
+
 fields_fit : (target : Target) (it : Message) (address : Option Buffer)
-    → AreBetween 0 (7 * word_bytes target) (fields_written target (with_address it address))
+    → AreBetween 0 (7 * word_bytes target) (fields_of target (with_address it address))
 fields_fit target _ none = let wide = word_is_wide target in (omega, (omega, omega only wide))
 fields_fit target _ (some _) =
     let wide = word_is_wide target in (omega, (omega only wide, (omega, omega only wide)))
@@ -239,6 +255,76 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       let wide = word_is_wide target in
       all_apart target q (header_at target start) header buffers bytes old (omega only wide)
 
+  swapped : {A B : Type 0} → A ⊎ B → B ⊎ A
+  swapped (inl a) = inr a
+  swapped (inr b) = inl b
+
+  none_or_some : (n : ℕ) → 0 < n ⊎ (n ≡ 0)
+  none_or_some zero = inr refl
+  none_or_some (suc _) = inl omega
+
+  -- Whoever owns the control data to fill knows that nothing else the call uses overlaps it.
+  pub control_is_apart :
+      (target : Target) (q : Share) (start : Pointer) (it : Message) (header list : Bytes)
+      (control : Buffer) (address : Option Buffer) (old : ℕ → Bytes) (room space : Bytes)
+      → IsList target it.buffers list
+      → 0 < control.size
+      → HasAddress target header address
+      → (length it.buffers ≡ 0 → it.list.address ≡ 0)
+      → incoming it.buffers old
+          ∗ incoming (address_of (with_address it address)) (λ _. room)
+          ∗ list_held whole (header_at target start) header
+          ∗ list_held q (list_at target it.list (length it.buffers)) list
+          ∗ list_held whole control space
+        ⊢ truth (
+            ControlIsApart target start (record it { address = address; control = some control }))
+  control_is_apart target q start it header list control address old room space is_list has_room
+        has_address has_items =
+      let wide = word_is_wide target in
+      let items = list_at target it.list (length it.buffers) in
+      by do
+        from [ "buffers", "address", "header", "items", "control" ]
+        from_header ←
+            learn [ "header", "control" ] (
+              one_apart whole control (header_at target start) space header has_room
+                (inl (omega only wide)))
+        from_items ← learn [ "control", "items" ] (from_list (none_or_some (length it.buffers)))
+        from_buffers ←
+            learn [ "buffers", "control" ]
+              (all_apart target whole control space it.buffers list old has_room is_list)
+        from_address ← learn [ "address", "control" ] (from_peer address has_address)
+        exact [] (
+            give (from_header, (from_items, both_apart it.buffers _ from_buffers from_address)))
+    where
+      items_are : Buffer
+      items_are = list_at target it.list (length it.buffers)
+
+      from_list : 0 < length it.buffers ⊎ (length it.buffers ≡ 0)
+          → list_held whole control space ∗ list_held q items_are list
+            ⊢ truth (IsBefore control items_are ⊎ IsBefore items_are control)
+      from_list (inl some_items) =
+          one_apart q items_are control list space
+            (let wide = word_is_wide target in grind only (wide, some_items)) (inl has_room)
+          ⨾ for_each λ apart. give (swapped apart)
+      from_list (inr is_empty) =
+          forget ⨾ give (inr (grind only (is_empty, has_items is_empty)))
+
+      from_peer : (address : Option Buffer)
+          → HasAddress target header address
+          → incoming (address_of (with_address it address)) (λ _. room)
+              ∗ list_held whole control space
+            ⊢ truth (AreApart control (address_of (with_address it address)))
+      from_peer none _ = forget ⨾ give tt
+      from_peer (some own) (_, _, _, not_empty, _) =
+          mono (first _) itself
+          ⨾ one_apart whole control own space room has_room (inl not_empty)
+          ⨾ for_each λ apart. give (apart, tt)
+
+      both_apart : (a b : List Buffer)
+          → AreApart control a → AreApart control b → AreApart control (a ++ b)
+      both_apart [] _ _ last = last
+      both_apart (_ ∷ a) b (one, rest) last = (one, both_apart a b rest last)
+
   includes_second : (F Part : Assertion) → Includes (F ∗ Part) Part
   includes_second F _ = includes_by _ _ F (comm _ _) (comm _ _)
 
@@ -257,6 +343,58 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         (includes_field start header (7 * word_bytes target) field (omega only wide))
         (includes_by _ _ emp (alone ⨾ alone) (first _ ⨾ first _))
 
+  -- A header lends the address's size, if there is an address, and then the last two fields.
+  lend_both :
+      (target : Target) (start : Pointer) (it : Message) (header : Bytes) (address : Option Buffer)
+      → let read = fields_read target (with_address it address) in
+        list_held whole (header_at target start) header
+        ⊢ incoming (map (field_of start) read) (old_fields header read)
+          ∗ incoming (map (field_of start) (last_fields target))
+              (old_fields header (last_fields target))
+          ∗ gaps start header 0 (7 * word_bytes target) (fields_of target (with_address it address))
+  lend_both target start it header address =
+      lend_fields start header (7 * word_bytes target) _ (fields_fit target it address)
+      ⨾ apart address
+    where
+      apart : (address : Option Buffer)
+          → let read = fields_read target (with_address it address) in
+            let all = fields_of target (with_address it address) in
+            let last = last_fields target in
+            let Gaps = gaps start header 0 (7 * word_bytes target) all in
+            incoming (map (field_of start) all) (old_fields header all) ∗ Gaps
+            ⊢ incoming (map (field_of start) read) (old_fields header read)
+              ∗ incoming (map (field_of start) last) (old_fields header last)
+              ∗ Gaps
+      apart none = add_emp
+      apart (some _) = assoc _ _ _ ⨾ mono (alone) itself
+
+  take_both :
+      (target : Target) (start : Pointer) (it : Message) (header : Bytes) (address : Option Buffer)
+      (sizes last : List (List ℕ))
+      → let read = fields_read target (with_address it address) in
+        filled_in (map (field_of start) read) (old_fields header read) sizes
+          ∗ filled_in (map (field_of start) (last_fields target))
+              (old_fields header (last_fields target)) last
+          ∗ gaps start header 0 (7 * word_bytes target) (fields_of target (with_address it address))
+        ⊢ refilled start header (7 * word_bytes target)
+  take_both target start it header none _ last =
+      second _
+      ⨾ take_fields start header (7 * word_bytes target)
+          (fields_of target (with_address it none)) (fields_fit target it none) last
+  take_both target start it header (some own) sizes last =
+      mono (first _) itself
+      ⨾ assoc' _ _ _
+      ⨾ take_fields start header (7 * word_bytes target)
+          (fields_of target (with_address it (some own))) (fields_fit target it (some own))
+          (get_or sizes 0 [] ∷ last)
+
+-- What the call wrote to the control data, which follows the address and its size.
+abbrev pub control_received :
+    Target → (start : Pointer) (it : Message) (received : List (List ℕ)) → List (List ℕ)
+control_received target start it received =
+    received_after (map (field_of start) (fields_read target it))
+      (received_after (address_of it) (received_after it.buffers received))
+
 -- What both calls need of the header and its list.
 pub record IsMessage (target : Target) (fills : Bool) (start : Pointer) (it : Message)
     (header list : Bytes) : Type 0 where
@@ -267,6 +405,7 @@ pub record IsMessage (target : Target) (fills : Bool) (start : Pointer) (it : Me
       fills ≡ true
       → AreApart (list_at target it.list (length it.buffers)) it.buffers
         × AreApart (header_at target start) it.buffers
+        × ControlIsApart target start it
 
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : String} {test : (ℕ → ℕ) → Bool}
     (descriptor : ℕ) (start : Pointer) (flags : ℕ) (it : Message) (header list : Bytes)
@@ -313,10 +452,11 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
         includes_within _ (Header ∗ Items) Items both (includes_second Header Items)))
 
   -- The call fills parts of its header, so it takes the whole of that, and gives back `refilled`.
+  -- ROOM and SPACE are what the address's buffer and the control data's have before it.
   pub by_receiving :
       ⦃L : Logic⦄ (can : CanCall name (takes_header true test))
       (has : IsMessage D.target true start it header list) (q : Share) (old : ℕ → Bytes)
-      (room : Bytes) (c : Claim)
+      (room space : Bytes) (c : Claim)
       ⦃allowed : Allows c.fold (system_call name (header_operands descriptor start flags))⦄
       {T U : Assertion} {T' : Exchange → Assertion}
       → let call = called_with_header can has in
@@ -329,7 +469,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
             (request_made call sent)
             ((list_held whole (header_at D.target start) header
                 ∗ incoming it.buffers old
-                ∗ incoming (address_of it) λ _. room)
+                ∗ incoming (address_of it) (λ _. room)
+                ∗ incoming (control_of it) (λ _. space))
               ∗ (Items ∗ T)
               ∗ setback_bound bound)
             (Items ∗ U)
@@ -340,22 +481,29 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
                   let done = call_made call sent z.0 code in
                   (refilled start header (7 * word_bytes D.target)
                     ∗ filled_in it.buffers old z.0
-                    ∗ filled_in (address_of it) (λ _. room) (received_after it.buffers z.0))
+                    ∗ filled_in (address_of it) (λ _. room) (received_after it.buffers z.0)
+                    ∗ filled_in (control_of it) (λ _. space)
+                        (control_received D.target start it z.0))
                   ∗ (Items ∗ T' done)
                   ∗ setback_bound_after bound (M.outside.sets_back done)
-  by_receiving can has q old room c ⦃allowed⦄ {T} may bound =
+  by_receiving can has q old room space c ⦃allowed⦄ {T} may bound =
       let call = called_with_header can has in
       let sent = size_sent D.target header in
-      let size = 7 * word_bytes D.target in
-      let fields = fields_written D.target it in
-      let fit = fields_fit D.target it it.address in
-      let own = map (field_of start) fields in
+      let peer = address_of it in
+      let control = control_of it in
+      let sizes = map (field_of start) (fields_read D.target it) in
+      let last = map (field_of start) (last_fields D.target) in
       let rooms = λ (_ : ℕ). room in
-      let others = followed_by (address_of it) rooms (old_fields header fields) in
+      let spaces = λ (_ : ℕ). space in
+      let old_sizes = old_fields header (fields_read D.target it) in
+      let old_last = old_fields header (last_fields D.target) in
+      let from_control = followed_by control spaces old_last in
+      let from_sizes = followed_by sizes old_sizes from_control in
+      let others = followed_by peer rooms from_sizes in
       let Header = list_held whole (header_at D.target start) header in
       let Items = list_held q (list_at D.target it.list (length it.buffers)) list in
-      let Size = outgoing (map (field_of start) (fields_read D.target it)) sent in
-      let Rooms = incoming it.buffers old ∗ incoming (address_of it) rooms in
+      let Size = outgoing sizes sent in
+      let Rooms = incoming it.buffers old ∗ incoming peer rooms ∗ incoming control spaces in
       let Unsent = (Size -∗ Header) ∗ Rooms in
       let out : Header ∗ Rooms ⊢ Size ∗ Unsent =
         mono (includes_size D.target start it header it.address) itself ⨾ assoc _ _ _ in
@@ -364,18 +512,23 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
       answered_then
         (by_any_call call sent (followed_by it.buffers old others) c
           (as_any_other c.fold _ can.kind allowed) {T = Items ∗ T} Unsent
-          (gaps start header 0 size fields) ((whole,
+          (gaps start header 0 (7 * word_bytes D.target) (fields_of D.target it)) ((whole,
               includes_within _ (Size ∗ Unsent) Header (includes_second _ _)
                 (includes_by _ Header Rooms back out)),
             (q, includes_within _ (Items ∗ T) Items (includes_first _ _) (includes_first Items T)))
           (back
             ⨾ by do
-              from [ "header", "buffers", "address" ]
-              have [ "header" ] [ "fields", "gaps" ] (lend_fields start header size fields fit)
-              have [ "address", "fields" ] [ "others" ]
-                  (fill_both (address_of it) own rooms (old_fields header fields))
+              from [ "header", "buffers", "address", "control" ]
+              have [ "header" ] [ "sizes", "last", "gaps" ]
+                  (lend_both D.target start it header it.address)
+              have [ "control", "last" ] [ "others" ] (fill_both control last spaces old_last)
+              have [ "sizes", "others" ] [ "others" ]
+                  (fill_both sizes (control ++ last) old_sizes from_control)
+              have [ "address", "others" ] [ "others" ]
+                  (fill_both peer (sizes ++ (control ++ last)) rooms from_sizes)
               exact [ "gaps", "buffers", "others" ]
-                  (mono itself (fill_both it.buffers (address_of it ++ own) old others)))
+                  (mono itself
+                    (fill_both it.buffers (peer ++ (sizes ++ (control ++ last))) old others)))
           (with_list call sent c.thread Items may) bound
           (size_is_spelled D.target start it header it.address has.is_header.address)
           (can.accepts _ tt))
@@ -384,13 +537,18 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
           mono
             (by do
               from [ "gaps", "filled" ]
+              let after = received_after it.buffers z.0
+              let later = received_after peer after
               have [ "filled" ] [ "buffers", "others" ]
-                  (both_filled it.buffers (address_of it ++ own) old others z.0)
-              have [ "others" ] [ "address", "fields" ] (
-                  both_filled (address_of it) own rooms (old_fields header fields)
-                    (received_after it.buffers z.0))
-              have [ "fields", "gaps" ] [ "header" ] (
-                  take_fields start header size fields fit
-                    (received_after (address_of it) (received_after it.buffers z.0)))
-              exact [ "header", "buffers", "address" ] itself)
+                  (both_filled it.buffers (peer ++ (sizes ++ (control ++ last))) old others z.0)
+              have [ "others" ] [ "address", "others" ]
+                  (both_filled peer (sizes ++ (control ++ last)) rooms from_sizes after)
+              have [ "others" ] [ "sizes", "others" ]
+                  (both_filled sizes (control ++ last) old_sizes from_control later)
+              have [ "others" ] [ "control", "last" ]
+                  (both_filled control last spaces old_last (received_after sizes later))
+              have [ "sizes", "last", "gaps" ] [ "header" ] (
+                  take_both D.target start it header it.address later
+                    (received_after control (received_after sizes later)))
+              exact [ "header", "buffers", "address", "control" ] itself)
             itself)

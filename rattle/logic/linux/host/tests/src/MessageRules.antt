@@ -25,13 +25,13 @@ from RattleSep.Signature use HasCall
 from RattleSpecs.Proofs.SepAssertion {𝓁} use first, itself, ◌⨾◌
 from RattleSpecs.Proofs.SepQuantifiers use for_each
 from RattleSpecs.SystemCalls use
-    Message, address_of, header_at, header_operands, list_at, message_footprint
+    Message, address_of, control_of, header_at, header_operands, list_at, message_footprint
 from RattleTriples.Fold use partial_fold
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Rule {𝓁} use Claim, Logic
 from native.List use length
 from std.Bool use false, true
-from std.List use List, [], ◌∷◌
+from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
 from std.Path use refl
@@ -51,18 +51,21 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   -- Any share of the header will do.
   sends :
       (can : CanCall "sendmsg" (named "sendmsg"))
-      (has : IsMessage D.target false start it header list) (q : Share) (texts address : ℕ → Sent)
+      (has : IsMessage D.target false start it header list) (q : Share)
+      (texts address : ℕ → Sent)
       (old : ℕ → Bytes)
       → let call =
           called_with_header {test = test_of "sendmsg"} descriptor start 0 it header list refl can
             has in
-        let sent = followed_by it.buffers texts address in
+        let sent = followed_by it.buffers texts
+          (followed_by (address_of it ++ control_of it) address address) in
         let Held =
           list_held q (header_at D.target start) header
           ∗ list_held r (list_at D.target it.list (length it.buffers)) list in
         MayMake call sent why
         → AllSpelled it.buffers texts
-        → AllSpelled (address_of it) address
+        → AllSpelled (address_of it ++ control_of it)
+            (followed_by (address_of it ++ control_of it) address address)
         → Answers claim "sendmsg"
             (header_operands descriptor start 0)
             (request_made call sent)
@@ -75,7 +78,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       let call =
         called_with_header {test = test_of "sendmsg"} descriptor start 0 it header list refl can
           has in
-      let sent = followed_by it.buffers texts address in
+      let sent = followed_by it.buffers texts
+        (followed_by (address_of it ++ control_of it) address address) in
       let Held =
         list_held q (header_at D.target start) header
         ∗ list_held r (list_at D.target it.list (length it.buffers)) list in
@@ -83,12 +87,15 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         ⦃holds = holds_message {test = test_of "sendmsg"} descriptor start 0 it header list refl can
           has q r (permit why)⦄
         (with_list call sent thread Held (by_permit call sent thread why may)) none
-        (both_spelled it.buffers (address_of it) texts address texts_are address_is)
+        (both_spelled it.buffers (address_of it ++ control_of it) texts
+          (followed_by (address_of it ++ control_of it) address address)
+          texts_are address_is)
         (can.accepts _ tt)
 
   gets_its_header_back :
       (can : CanCall "recvmsg" (named "recvmsg"))
-      (has : IsMessage D.target true start it header list) (old : ℕ → Bytes) (room : Bytes)
+      (has : IsMessage D.target true start it header list) (old : ℕ → Bytes)
+      (room space : Bytes)
       → let call =
           called_with_header {test = test_of "recvmsg"} descriptor start 0 it header list refl can
             has in
@@ -100,18 +107,19 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             (request_made call sent)
             ((list_held whole (header_at D.target start) header
                 ∗ incoming it.buffers old
-                ∗ incoming (address_of it) λ _. room)
+                ∗ incoming (address_of it) (λ _. room)
+                ∗ incoming (control_of it) (λ _. space))
               ∗ (Items ∗ permit why)
               ∗ setback_bound none)
             (Items ∗ permit why)
             λ _. refilled start header (7 * word_bytes D.target)
-  gets_its_header_back can has old room may =
+  gets_its_header_back can has old room space may =
       let call =
         called_with_header {test = test_of "recvmsg"} descriptor start 0 it header list refl can
           has in
       answered_then
         (by_receiving {test = test_of "recvmsg"} descriptor start 0 it header list refl can has r
-          old room claim (by_permit call (size_sent D.target header) thread why may) none)
+          old room space claim (by_permit call (size_sent D.target header) thread why may) none)
         itself λ _. for_each λ _. first _ ⨾ first _
 
 -- ---- Those premises can be met
@@ -126,28 +134,32 @@ number n = record { address = n; provenance = no_provenance }
 abbrev text : Buffer
 text = record { start = pointer_into 0 16; size = 2 }
 
+abbrev control : Buffer
+control = record { start = pointer_into 4 128; size = 16 }
+
 abbrev a_message : Message
 a_message = record {
   address = some (record { start = pointer_into 1 256; size = 128 });
   list = pointer_into 2 32;
   buffers = [ text ];
+  control = some control;
 }
 
 is_a_message :
     IsMessage x86_64 true
       (pointer_into 3 64)
       a_message
-      (words [ pointer_into 1 256, number 128, a_message.list, number 1, number 0, number 0 ])
+      (words [ pointer_into 1 256, number 128, a_message.list, number 1, control.start, number 16 ])
       (words [ text.start, number 2 ])
 is_a_message = record {
   is_header = record {
     address = (refl, refl, omega, omega, omega);
     list = refl;
     count = refl;
-    control = refl;
-    control_size = refl;
+    control = (refl, refl, omega, omega, omega);
   };
   is_list = (refl, refl, inl omega, tt);
   is_short = omega;
-  are_apart = λ _. ((inr omega, tt), (inr omega, tt));
+  are_apart = λ _. ((inr omega, tt), (inr omega, tt),
+      (inr omega, (inr omega, (inr omega, (inl omega, tt)))));
 }

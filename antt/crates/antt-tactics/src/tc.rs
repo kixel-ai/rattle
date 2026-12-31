@@ -108,6 +108,8 @@ pub struct Tc<'a, 'h> {
     pub met_a_bound: bool,
     /// [`crate::Code::tries_again`]
     pub(crate) tries_again: bool,
+    /// [`crate::Tactics::concise`]
+    pub concise: bool,
     pub(crate) unchecked: bool,
     /// in [`Tc::by_spelling`]
     pub(crate) spells: bool,

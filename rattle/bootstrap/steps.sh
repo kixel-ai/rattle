@@ -14,7 +14,8 @@ unset CARGO_ENCODED_RUSTFLAGS
 unset ANTT TIME MAX_TYPE_DEPTH SEARCH_DEPTH MAX_MACRO_DEPTH
 musl=x86_64-unknown-linux-musl
 workspace=build/cargo/image
-image=build/cargo/$musl/release/image
+profiled=build/cargo/profiled
+image=$profiled/$musl/release/image
 
 name() {
   echo "${1##*[/:]}"
@@ -51,14 +52,186 @@ require_same_crates() {
 }
 
 # build_antt OPTION... Cargo runs in antt's folder, which chooses the toolchain.
-# Its copy of antt's lock file changes only in the allocator.
+# Its copy of antt's lock file changes only in the allocator. Run with a clean
+# environment so ambient CARGO_PROFILE_* variables cannot drift ANTT_SOURCE_STAMP.
 build_antt() {
   install -D -m 644 ../antt/Cargo.lock build/cargo/antt/Cargo.lock
-  env -C ../antt cargo build --release --package antt --target $musl "$@" \
+  env -i -C ../antt LC_ALL=C PATH="$PATH" HOME="$HOME" \
+    ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} \
+    CARGO_TARGET_DIR="$CARGO_TARGET_DIR" ${CARGO_BUILD_JOBS:+"CARGO_BUILD_JOBS=$CARGO_BUILD_JOBS"} \
+    RUSTFLAGS="$RUSTFLAGS" RUSTC_WRAPPER="$RUSTC_WRAPPER" \
+    cargo build --release --package antt --target $musl "$@" \
     --config "resolver.lockfile-path='$PWD/build/cargo/antt/Cargo.lock'" \
     --config "patch.crates-io.mimalloc.path='$PWD/bootstrap/image/for-antt'"
   require_same_crates build/cargo/antt/Cargo.lock
   install -D build/cargo/$musl/release/antt build/cargo/release/antt
+}
+
+# Verify a single cached plain file + SHA-256 sidecar inside ENTRY fail-closed.
+# Checks plain files inline (rather than calling require_plain_files which exits) so an
+# incomplete or half-pruned cache entry counts cleanly as a cache miss.
+verify_cached_file() {
+  local entry=$1 file=$2 cached_sha actual_sha
+  [ -d "$entry" ] && [ ! -L "$entry" ] || return 1
+  [ -f "$entry/$file" ] && [ ! -L "$entry/$file" ] || return 1
+  [ -f "$entry/$file.sha256" ] && [ ! -L "$entry/$file.sha256" ] || return 1
+  cached_sha=$(cat "$entry/$file.sha256")
+  [[ "$cached_sha" =~ ^[[:xdigit:]]{64}$ ]] || return 1
+  actual_sha=$(sha256sum "$entry/$file" | cut -d' ' -f1)
+  [ "$cached_sha" = "$actual_sha" ]
+}
+
+# Atomically publish a single file + SHA-256 sidecar under DIR/KEY. Skips cleanly if RO.
+store_cached_file() {
+  local dir=$1 key=$2 src=$3 file=$4 mode=${5:-644}
+  mkdir -p "$dir" 2>/dev/null || true
+  [ -d "$dir" ] && [ -w "$dir" ] || return 0
+  local entry="$dir/$key" tmp sha
+  if verify_cached_file "$entry" "$file"; then
+    return 0
+  fi
+  [ -e "$entry" ] && rm -rf "$entry" 2>/dev/null || true
+  sha=$(sha256sum "$src" | cut -d' ' -f1)
+  tmp=$(mktemp -d "$dir/.cache.XXXXXX")
+  install -m "$mode" "$src" "$tmp/$file"
+  printf '%s\n' "$sha" > "$tmp/$file.sha256"
+  mv --no-clobber --no-target-directory "$tmp" "$entry" 2>/dev/null || verify_cached_file "$entry" "$file" || true
+  rm -rf "$tmp"
+}
+
+# Lay out the shared dev Cargo workspace (both `antt-dev` and `image` share it so `antt-elab`
+# compiles once instead of twice, and `sync_file` keeps mtimes stable for incremental builds).
+lay_out_dev_workspace() {
+  local dir=$1 tmp
+  mkdir -p "$dir"
+  for f in bootstrap/image/*.rs; do
+    sync_file "$f" "$dir/$(basename "$f")" 644
+  done
+  sync_file ../antt/Cargo.lock "$dir/Cargo.lock" 644
+  ln -sfn ../../../../antt "$dir/antt"
+  ln -sfn ../../../compiler/antt-facade "$dir/facade"
+
+  tmp=$(mktemp)
+  awk '
+    /^\[dependencies\]/ {
+      print
+      print "antt-cli = { path = \"antt/crates/antt-cli\" }"
+      next
+    }
+    /^\[\[bin\]\]/ {
+      print "[[bin]]"
+      print "name = \"antt-dev\""
+      print "path = \"antt_dev.rs\""
+      print ""
+    }
+    { print }
+  ' bootstrap/image/Cargo.toml > "$tmp"
+  sync_file "$tmp" "$dir/Cargo.toml" 644
+
+  cat > "$tmp" <<'EOF'
+// SPDX-License-Identifier: Apache-2.0
+// Dev-only antt CLI built in the same workspace as image so antt-elab compiles once.
+
+mod allocator;
+#[cfg(target_arch = "x86_64")]
+mod memory;
+
+#[global_allocator]
+static ALLOCATOR: allocator::Allocator = allocator::Allocator;
+
+fn main() -> std::process::ExitCode {
+    antt_cli::run(None)
+}
+EOF
+  sync_file "$tmp" "$dir/antt_dev.rs" 644
+  rm -f "$tmp"
+}
+
+# Hash every input that can change the incremental `antt-dev` CLI binary.
+hash_antt_dev_inputs() {
+  {
+    rustc -vV
+    printf 'RUSTFLAGS=%s\n' "$RUSTFLAGS"
+    {
+      find -L ../antt/crates ../antt/kernels compiler/antt-facade bootstrap/image ! -type d -print0
+      find ../antt -maxdepth 1 -name 'Cargo.*' -print0
+      printf '%s\0' ../antt/rust-toolchain.toml bootstrap/for-musl.sh bootstrap/steps.sh bazel/rust.bzl
+    } | LC_ALL=C sort -zu | xargs -0 sha256sum
+  } | sha256sum | cut -d' ' -f1
+}
+
+# Ensure locked crates from ../antt/Cargo.lock are present in the local Cargo cache
+# before invoking cargo_in_workspace --offline (zero network if already populated).
+fetch_antt_crates() {
+  env -i -C ../antt LC_ALL=C PATH="$PATH" HOME="$HOME" \
+    ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} \
+    cargo fetch --locked --offline --target $musl >/dev/null 2>&1 || \
+  env -i -C ../antt LC_ALL=C PATH="$PATH" HOME="$HOME" \
+    ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} \
+    cargo fetch --locked --target $musl
+}
+
+# Build (or reuse from RATTLE_COMPILER_CACHE/antt-dev or RATTLE_DEV_CACHE/antt-dev) the
+# incremental `antt-dev` CLI into build/cargo/release/antt. Produces the same ANTT_SOURCE_STAMP
+# as build_antt while avoiding duplicate antt-elab builds and giving library-only PRs <1s antt
+# provisioning from a trusted read-only compiler cache. Never writes to RATTLE_COMPILER_CACHE
+# (which is published exclusively by publish_compiler_cache after 5-stage verification).
+build_antt_dev() {
+  local dev_workspace=build/cargo/dev-image
+  local dev_target=${RATTLE_DEV_CARGO_TARGET_DIR:-$PWD/build/cargo/dev}
+  dev_target=$(realpath -m "$dev_target")
+  local compiler_cache="" dev_cache="" cache_key=""
+  [ -n "${RATTLE_COMPILER_CACHE:-}" ] && compiler_cache=$(realpath -m "$RATTLE_COMPILER_CACHE")
+  [ -n "${RATTLE_DEV_CACHE:-}" ] && dev_cache=$(realpath -m "$RATTLE_DEV_CACHE")
+  if [ -n "$compiler_cache" ] || [ -n "$dev_cache" ]; then
+    cache_key=$(hash_antt_dev_inputs)
+    if [ -n "$compiler_cache" ] && verify_cached_file "$compiler_cache/antt-dev/$cache_key" antt; then
+      sync_file "$compiler_cache/antt-dev/$cache_key/antt" build/cargo/release/antt 755
+      return 0
+    fi
+    if [ -n "$dev_cache" ] && verify_cached_file "$dev_cache/antt-dev/$cache_key" antt; then
+      sync_file "$dev_cache/antt-dev/$cache_key/antt" build/cargo/release/antt 755
+      return 0
+    fi
+  fi
+  local jobs=${CARGO_BUILD_JOBS:-$(../scripts/build-jobs.sh 6)}
+  local fast=(--config profile.release.lto=false --config profile.release.codegen-units=16 --config profile.release.incremental=true)
+  echo "Building incremental antt-dev (CARGO_BUILD_JOBS=$jobs)"
+  fetch_antt_crates
+  lay_out_dev_workspace "$dev_workspace"
+  mkdir -p "$dev_target"
+  cargo_in_workspace "$dev_workspace" "$dev_target" CARGO_BUILD_JOBS="$jobs" -- \
+    "${fast[@]}" --offline --bin antt-dev -- -Clink-arg=--build-id=sha1
+  sync_file "$dev_target/$musl/release/antt-dev" build/cargo/release/antt 755
+  if [ -n "$dev_cache" ] && [ -n "$cache_key" ]; then
+    store_cached_file "$dev_cache/antt-dev" "$cache_key" "$dev_target/$musl/release/antt-dev" antt 755
+  fi
+}
+
+# Dev/PR/gate counterpart to generate_sources: always runs `antt nf` fresh (never caches partial
+# listings keys) and writes generated sources via sync_file to preserve mtimes when unchanged.
+generate_sources_dev() {
+  mkdir -p build/compiler/{backend/abi/tables/listings,proving/logic-hashes,cli/source-hash}/src
+  local tmp
+  tmp=$(mktemp)
+  {
+    cat compiler/backend/abi/tables/listings/line.rt
+    antt nf --whole --no-cache compiler/backend/abi/tables/assembly/src/Print.antt text | tr -d '"'
+  } > "$tmp"
+  sync_file "$tmp" build/compiler/backend/abi/tables/listings/src/lib.rt 644
+  hash_logic | compiler/proving/logic-hashes/quote.sh > "$tmp"
+  sync_file "$tmp" build/compiler/proving/logic-hashes/src/lib.rt 644
+  hash_compiler | compiler/cli/source-hash/quote.sh > "$tmp"
+  sync_file "$tmp" build/compiler/cli/source-hash/src/lib.rt 644
+  rm -f "$tmp"
+}
+
+# Hash the inputs of a 1-stage dev compiler's static image + driver (used to gate build/rattle-dev reuse).
+hash_dev_image() {
+  {
+    hash_image
+    sha256sum bootstrap-dev.sh
+  } | sha256sum | cut -d' ' -f1
 }
 
 # Writes the three crates that are computed from other sources. Their build files do the same.
@@ -79,6 +252,232 @@ hash_compiler() {
     folders+=("$(dirname "$(root "$crate")")")
   done
   bash bazel/hash_sources.sh $(find "${folders[@]}" -name '*.rt')
+}
+
+# Hash only compiler/* crates (plus library/core/src/intrinsics.rt, excluding other library/*
+# and cli/source-hash), so pure non-intrinsic library/* edits can reuse a verified compiler
+# binary from RATTLE_COMPILER_CACHE/by-compiler without bootstrapping.
+hash_compiler_only() {
+  local crate folders=()
+  for crate in $(crates compiler/cli/rattle | grep -v cli/source-hash | grep -v '^library/'); do
+    folders+=("$(dirname "$(root "$crate")")")
+  done
+  bash bazel/hash_sources.sh $(find "${folders[@]}" -name '*.rt') library/core/src/intrinsics.rt
+}
+
+# Copy SRC to DST only when contents differ, keeping mtime stable for incremental Cargo builds.
+sync_file() {
+  local src=$1 dst=$2 mode=${3:-644}
+  if [ -f "$dst" ] && [ ! -L "$dst" ] && cmp -s "$src" "$dst"; then
+    return 0
+  fi
+  local dir tmp
+  dir=$(dirname "$dst")
+  mkdir -p "$dir"
+  tmp=$(mktemp "$dir/.sync.XXXXXX")
+  install -m "$mode" "$src" "$tmp"
+  mv -T "$tmp" "$dst"
+}
+
+# Atomically install an executable binary from SRC to DST.
+install_atomic() {
+  local src=$1 dst=$2 dir tmp
+  dir=$(dirname "$dst")
+  mkdir -p "$dir"
+  tmp=$(mktemp "$dir/.install.XXXXXX")
+  install -m 755 "$src" "$tmp"
+  mv -T "$tmp" "$dst"
+}
+
+# Verify a RATTLE_COMPILER_CACHE entry's plain files and SHA-256 sidecar fail-closed.
+verify_cached_rattle() {
+  local entry=$1 cached_sha actual_sha
+  [ -d "$entry" ] && [ ! -L "$entry" ] || return 1
+  [ -f "$entry/rattle" ] && [ ! -L "$entry/rattle" ] || return 1
+  [ -f "$entry/rattle.sha256" ] && [ ! -L "$entry/rattle.sha256" ] || return 1
+  cached_sha=$(cat "$entry/rattle.sha256")
+  [[ "$cached_sha" =~ ^[[:xdigit:]]{64}$ ]] || return 1
+  actual_sha=$(sha256sum "$entry/rattle" | cut -d' ' -f1)
+  [ "$cached_sha" = "$actual_sha" ]
+}
+
+# Verify COMPILER embeds EXPECTED_ANTT, matches EXPECTED_LOGIC_FILE, and (when given) EXPECTED_COMPILER.
+check_rattle_stamps() (
+  local compiler=$1 expected_antt=$2 expected_logic=$3 expected_compiler=${4:-}
+  [ -x "$compiler" ] || { echo "error: $compiler is missing or not executable" >&2; return 1; }
+  if [ -z "$expected_antt" ] || ! grep -aFq "$expected_antt" "$compiler"; then
+    echo "error: $compiler has no AnTT source hash matching ${expected_antt:-<missing>}" >&2
+    return 1
+  fi
+  local tmp actual_compiler
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  if [ -n "$expected_compiler" ]; then
+    printf 'fn main() {}\n' > "$tmp/stamp.rt"
+    "$compiler" interface --crate-name quest_stamp --output "$tmp/stamp.rti" "$tmp/stamp.rt" >/dev/null
+    actual_compiler=$(sed -n '1s/^rattle \([[:xdigit:]]\{16\}\) interface$/\1/p' "$tmp/stamp.rti")
+    if [ -z "$actual_compiler" ] || [ "$actual_compiler" != "$expected_compiler" ]; then
+      echo "error: $compiler has compiler hash ${actual_compiler:-<missing>}, expected $expected_compiler" >&2
+      return 1
+    fi
+  fi
+  strings -a "$compiler" |
+    grep -E '^(std|native|collections|seplogic|reals|Rattle[A-Za-z0-9]+) [[:xdigit:]]{64} ' |
+    LC_ALL=C sort -u > "$tmp/actual-logic"
+  if ! diff -u "$expected_logic" "$tmp/actual-logic" >&2; then
+    echo "error: $compiler has logic or AnTT library hashes from a different tree" >&2
+    return 1
+  fi
+)
+
+# Returns 0 if any file changed between ANC and COMMIT_SHA affects compiler, AnTT, logic,
+# bootstrap, reference, core intrinsics, rustflags, or x86-model inputs (fail-closed if diff fails).
+commit_diff_changes_compiler() {
+  local anc=$1 commit_sha=$2 diff_out f
+  diff_out=$(git diff --no-renames --name-only "$anc" "$commit_sha" 2>/dev/null) || return 0
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    case "$f" in
+      *.md) continue ;;
+      x86-model/x86/lean/*|x86-model/x86-user/lean/*|x86-model/x86-run/*|x86-model/x86-demo/*|x86-model/x86-examples/*)
+        continue
+        ;;
+      antt/crates/*|antt/kernels/*|antt/Cargo.*|antt/rust-toolchain.toml|antt/lib/*|antt/port/*|antt/third_party/*|\
+      rattle/compiler/*|rattle/library/core/src/intrinsics*|rattle/logic/*|rattle/third_party/*|\
+      rattle/bootstrap.sh|rattle/bootstrap/*|rattle/reference/*|rattle/bazel/rust.bzl|x86-model/*)
+        return 0
+        ;;
+    esac
+  done <<< "$diff_out"
+  return 1
+}
+
+# Locate a verified seed binary in CACHE_ROOT. When COMMIT_SHA is given, checks
+# by-commit/<COMMIT_SHA>.key first, then walks compiler-equivalent first-parent ancestors
+# (so non-compiler commits on main reuse their ancestor's verified seed). When REQUIRE_COMMIT=1,
+# refuses to cross a compiler-changing commit or fall back to an unrelated seed.
+find_verified_seed_in_cache() {
+  local cache_root=$1 commit_sha=${2:-} require_commit=${3:-0} key entry
+  [ -d "$cache_root" ] || return 1
+  if [ -n "$commit_sha" ] && [[ "$commit_sha" =~ ^[[:xdigit:]]{40}$ ]]; then
+    if [ -f "$cache_root/by-commit/$commit_sha.key" ] && [ ! -L "$cache_root/by-commit/$commit_sha.key" ]; then
+      key=$(head -n 1 "$cache_root/by-commit/$commit_sha.key" | tr -d '\r\n')
+      if [ -n "$key" ] && [[ "$key" != */* ]] && verify_cached_rattle "$cache_root/$key"; then
+        printf '%s\n' "$cache_root/$key/rattle"
+        return 0
+      fi
+    fi
+    if git rev-parse --verify --quiet "$commit_sha^{commit}" >/dev/null 2>&1; then
+      local ancestors anc
+      ancestors=$(git rev-list --first-parent -n 64 "$commit_sha" 2>/dev/null || true)
+      while IFS= read -r anc; do
+        [ -n "$anc" ] && [ "$anc" != "$commit_sha" ] || continue
+        if [ -f "$cache_root/by-commit/$anc.key" ] && [ ! -L "$cache_root/by-commit/$anc.key" ]; then
+          key=$(head -n 1 "$cache_root/by-commit/$anc.key" | tr -d '\r\n')
+          if [ -n "$key" ] && [[ "$key" != */* ]] && verify_cached_rattle "$cache_root/$key"; then
+            if ! commit_diff_changes_compiler "$anc" "$commit_sha"; then
+              printf '%s\n' "$cache_root/$key/rattle"
+              return 0
+            fi
+            break
+          fi
+        fi
+      done <<< "$ancestors"
+    fi
+    if [ "$require_commit" = 1 ]; then
+      return 1
+    fi
+  elif [ "$require_commit" = 1 ]; then
+    return 1
+  fi
+  if [ -f "$cache_root/latest-seed.key" ] && [ ! -L "$cache_root/latest-seed.key" ]; then
+    key=$(head -n 1 "$cache_root/latest-seed.key" | tr -d '\r\n')
+    if [ -n "$key" ] && [[ "$key" != */* ]] && verify_cached_rattle "$cache_root/$key"; then
+      printf '%s\n' "$cache_root/$key/rattle"
+      return 0
+    fi
+  fi
+  while IFS= read -r entry; do
+    [ -n "$entry" ] || continue
+    case "$(basename "$entry")" in
+      .*|by-compiler|by-commit|antt-dev) continue ;;
+    esac
+    if verify_cached_rattle "$entry"; then
+      printf '%s\n' "$entry/rattle"
+      return 0
+    fi
+  done < <(find "$cache_root" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2-)
+  return 1
+}
+
+# Record by-commit/<HEAD>.key (on a clean checkout) and publish build/cargo/release/antt
+# into CACHE_ROOT/antt-dev for read-only queue consumers. Skips cleanly if CACHE_ROOT is read-only.
+record_compiler_cache_commit() {
+  local cache_root=$1 full_key=$2 tmp
+  [ -d "$cache_root" ] && [ -w "$cache_root" ] || return 0
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1 &&
+     git diff --quiet HEAD -- 2>/dev/null && git diff --cached --quiet HEAD -- 2>/dev/null; then
+    local head_sha
+    head_sha=$(git rev-parse HEAD 2>/dev/null || true)
+    if [[ "$head_sha" =~ ^[[:xdigit:]]{40}$ ]]; then
+      mkdir -p "$cache_root/by-commit"
+      tmp=$(mktemp "$cache_root/by-commit/.commit.XXXXXX")
+      printf '%s\n' "$full_key" > "$tmp"
+      mv -T "$tmp" "$cache_root/by-commit/$head_sha.key"
+    fi
+  fi
+  if [ -x build/cargo/release/antt ]; then
+    local antt_key
+    antt_key=$(hash_antt_dev_inputs)
+    store_cached_file "$cache_root/antt-dev" "$antt_key" build/cargo/release/antt antt 755
+  fi
+  tmp=$(mktemp "$cache_root/.latest-seed.XXXXXX")
+  printf '%s\n' "$full_key" > "$tmp"
+  mv -T "$tmp" "$cache_root/latest-seed.key"
+}
+
+# Atomically publish a verified stage4==stage5 compiler under full, compiler-only, and
+# (when built from a clean commit) by-commit keys, plus the matching antt binary for read-only
+# queue consumers. Skips cleanly if CACHE_ROOT is mounted read-only.
+publish_compiler_cache() {
+  local cache_root=$1 compiler=$2 full_key=$3 compiler_only_key=$4
+  mkdir -p "$cache_root" 2>/dev/null || true
+  if [ ! -d "$cache_root" ] || [ ! -w "$cache_root" ]; then
+    echo "note: RATTLE_COMPILER_CACHE ($cache_root) is not writable; skipping publish" >&2
+    return 0
+  fi
+  local sha tmp entry
+  sha=$(sha256sum "$compiler" | cut -d' ' -f1)
+  for pair in "$cache_root|$full_key" "$cache_root/by-compiler|$compiler_only_key"; do
+    local dir=${pair%|*} key=${pair#*|}
+    [ -n "$key" ] || continue
+    mkdir -p "$dir"
+    entry="$dir/$key"
+    if ! verify_cached_rattle "$entry"; then
+      [ -e "$entry" ] && rm -rf "$entry" 2>/dev/null || true
+      tmp=$(mktemp -d "$dir/.rattle.XXXXXX")
+      install -m 755 "$compiler" "$tmp/rattle"
+      printf '%s\n' "$sha" > "$tmp/rattle.sha256"
+      # Another worktree may have published this key while we were building.
+      mv --no-clobber --no-target-directory "$tmp" "$entry" 2>/dev/null || verify_cached_rattle "$entry" || true
+      rm -rf "$tmp"
+    fi
+  done
+  record_compiler_cache_commit "$cache_root" "$full_key"
+}
+
+# Hash every input that can change the static AnTT image or its link into rattle. Keep this
+# deliberately broader than Cargo's source stamp so a cache entry cannot outlive a build input.
+hash_image() {
+  {
+    # Some sources, including bootstrap/image/memory.rs, point into third_party.
+    find -L ../antt/crates ../antt/kernels compiler/antt-facade bootstrap/image \
+      compiler/backend/abi/tables/assembly compiler/backend/abi/tables/listings \
+      ! -type d -print0
+    find ../antt -maxdepth 1 -name 'Cargo.*' -print0
+    printf '%s\0' ../antt/rust-toolchain.toml bootstrap/for-musl.sh bootstrap.sh bootstrap/steps.sh \
+      bazel/rust.bzl compiler/cli/rattle/profile.txt
+  } | LC_ALL=C sort -zu | xargs -0 sha256sum | sha256sum | cut -d' ' -f1
 }
 
 # The license header of a file of the model of x86, if it has one. The locks' sums leave it out, so it has only comments.
@@ -149,9 +548,23 @@ require_plain_files() {
   done
 }
 
+# A supplied seed may predate the flag on these steps. Probe once before starting
+# any jobs. The small bootstrap compiler prints its usage on stderr and exits 1.
+unproved_options() {
+  local usage status=0
+  usage=$(${RUN_UNDER:-} "$1" object --help 2>&1) || status=$?
+  case "$usage" in
+    *'--unproved                required by build, link, mir and object'*) unproved=(--unproved) ;;
+    *'--unproved                allow an executable with no verdict; build and link require this'*) unproved=() ;;
+    *) echo "error: unrecognized compiler usage from $1 (status $status)" >&2; return 1 ;;
+  esac
+}
+
 # step COMPILER FOLDER CRATE STEP ARGUMENT..
 step() {
-  ${RUN_UNDER:-} "$1" "$4" --library-crates core,os,access,heap,global,alloc,std \
+  local flags=()
+  case "$4" in mir|object) flags=("${unproved[@]}") ;; esac
+  ${RUN_UNDER:-} "$1" "$4" "${flags[@]}" --library-crates core,os,access,heap,global,alloc,std \
     --crate-name "$(name "$3")" --output "$2/$(name "$3").$4" "${@:5}"
 }
 
@@ -169,6 +582,7 @@ source_step() {
 # compile COMPILER FOLDER CRATE [STEP]. Each crate waits only for the interfaces of those before it.
 compile() {
   local crate job jobs=()
+  unproved_options "$1"
   for crate in $(crates "$3"); do
     echo "  $(name "$crate")"
     source_step "$1" "$2" "$crate" "${4:-object}" &
@@ -221,14 +635,38 @@ lay_out_image() {
 # From stage 2 on they share one image. So that everyone's is the same, it gets none of the caller's
 # variables. Cargo still reads its configuration files.
 build_image() {
+  local hash
+  hash=$(sha256sum < bootstrap/image/antt.profdata.gz)
+  # Cargo doesn't know of the profile, so another one needs a fresh build.
+  [ "$(cat $profiled/hash 2> /dev/null)" = "$hash" ] || rm -rf $profiled
+  mkdir -p $profiled
+  echo "$hash" > $profiled/hash
+  gzip -dc bootstrap/image/antt.profdata.gz > $profiled/antt.profdata
+
   lay_out_image
   require_plain_files build/stage2/{antt.shims,rattle.imports}
   cp build/stage2/{antt.shims,rattle.imports} $workspace
-  env -i -C ../antt PATH="$PATH" HOME="$HOME" ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} \
-    RUSTFLAGS="$RUSTFLAGS" RUSTC_WRAPPER="$RUSTC_WRAPPER" \
-    cargo rustc --release --offline --target $musl --target-dir "$CARGO_TARGET_DIR" \
-    --manifest-path "$PWD/$workspace/Cargo.toml" --bin image -- -Lnative=. -Clink-arg=--build-id=sha1
-  require_same_crates $workspace/Cargo.lock
+  cargo_in_workspace $workspace $profiled IMAGE_PROFILE="$PWD/$profiled/antt.profdata" -- \
+    --offline --bin image -- -Lnative=. -Clink-arg=--build-id=sha1
+}
+
+# cargo_in_workspace WORKSPACE TARGET_DIR [VARIABLE=VALUE]... -- ARGUMENT... The last ones are for `cargo rustc`.
+cargo_in_workspace() {
+  local folder=$1 target_dir=$2 variables=()
+  shift 2
+  case "$target_dir" in
+    /*) ;;
+    *) target_dir=$PWD/$target_dir ;;
+  esac
+  while [ "$1" != -- ]; do
+    variables+=("$1")
+    shift
+  done
+  shift
+  env -i -C ../antt LC_ALL=C PATH="$PATH" HOME="$HOME" ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} \
+    RUSTFLAGS="$RUSTFLAGS" RUSTC_WRAPPER="$RUSTC_WRAPPER" "${variables[@]}" \
+    cargo rustc --release --target $musl --target-dir "$target_dir" --manifest-path "$PWD/$folder/Cargo.toml" "$@"
+  require_same_crates "$folder/Cargo.lock"
 }
 
 # link COMPILER FOLDER NAME OPTION..

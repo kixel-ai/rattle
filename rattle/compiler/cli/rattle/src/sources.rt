@@ -7,9 +7,10 @@ use antt::{File, Location};
 use base::{Name, SourceFile, Span};
 use cli::arguments::name_and_path;
 use cli::messages::{allocator_advice, compile_error};
+use cli::failure::{self, Failure};
 use cli::{disk, render};
-use driver::{Session, Tests};
-use prover::{Chain, Computed, Crate, Error};
+use driver::{Session, Shift, Tests};
+use prover::{Chain, Computed, Crate, Error, Weak};
 use resolve::Expansion;
 use std::collections::BTreeMap;
 
@@ -17,8 +18,9 @@ use std::collections::BTreeMap;
 #[derive(Drop)]
 pub struct Sources<'a> {
     krate: Crate<'a>,
-    /// Each file that is on disk, with its path, by the number that a `Location` has for it.
-    files: BTreeMap<u32, (String, SourceFile)>,
+    /// Each file that is on disk, by the number that a `Location` has for it. With its path, and how
+    /// the source's places differ from the file's.
+    files: BTreeMap<u32, (String, SourceFile, Shift)>,
 }
 
 impl<'a> Sources<'a> {
@@ -44,7 +46,7 @@ impl<'a> Sources<'a> {
                 continue;
             }
             let (id, path) = (module.id(), String::from(module.path()));
-            files.insert(krate.file_count(), (path, copy_of(module.source())));
+            files.insert(krate.file_count(), (path, copy_of(module.source()), module.shift().clone()));
             krate.add_module(id, module.file().clone(), session.items_in(id));
         }
 
@@ -87,7 +89,7 @@ impl<'a> Sources<'a> {
                 source.as_str(),
                 Location::new(number, Span::new(0, 0)),
             ).with_source(path));
-            self.files.insert(number, (String::from(path), source));
+            self.files.insert(number, (String::from(path), source, Shift::default()));
             number = number.saturating_add(1);
         }
         Ok(library)
@@ -97,7 +99,7 @@ impl<'a> Sources<'a> {
     #[never_panics]
     pub fn antt_files(&self) -> Vec<(&str, &str)> {
         let mut found = Vec::new();
-        for (number, (path, source)) in &self.files {
+        for (number, (path, source, _)) in &self.files {
             if *number >= self.krate.file_count() {
                 found.push((path.as_str(), source.as_str()));
             }
@@ -106,255 +108,59 @@ impl<'a> Sources<'a> {
     }
 
     #[never_panics]
-    pub fn render(&self, errors: &[Error]) -> String {
-        let mut report = String::new();
+    pub fn failure(&self, errors: &[Error]) -> Failure {
+        let (mut text, mut diagnostics) = (String::new(), Vec::new());
         for error in errors.iter().take(limits::MAX_PRINTED_ERRORS) {
-            report.push_str(&match error {
-                Error::Antt(
-                    antt::Error::Rejected { location, message, .. }
-                    | antt::Error::Undefined { location, message },
-                ) => self.diagnostic(*location, message),
-                Error::Antt(antt::Error::Other { message }) => format!("error: {message}\n\n"),
-                Error::Syntax(location, error) => self.diagnostic(
-                    *location,
-                    &compile_error(&driver::Error::Syntax(*error)),
-                ),
-                Error::Borrows(error) => format!("error: {}\n\n", error.message()),
-                Error::Statement(location, error) => self.diagnostic(*location, &error.message()),
-                Error::NoSize(name, error) => format!(
-                    "error: can't state the size of the recursive `{}`: {}\n\n",
-                    name.as_str(),
-                    error.message()
-                ),
-                Error::NoLocalItem(Some(location), error) => self.diagnostic(
-                    *location,
-                    &format!(
-                        "can't state what this thread local holds: {}",
-                        error.message()
-                    ),
-                ),
-                Error::NoLocalItem(None, error) => format!(
-                    "error: can't state what a thread local holds: {}\n\n",
-                    error.message()
-                ),
-                Error::Undescribed(location) => self.diagnostic(
-                    *location,
-                    "the compiler can't yet check this item's statement against its source",
-                ),
-                Error::NoGoal(location) => self.diagnostic(
-                    *location,
-                    "internal error: the crate's theorem would leave out this item, or something that it claims",
-                ),
-                Error::UncheckedClaim(location, None) => self.diagnostic(
-                    *location,
-                    "only a generated proof checks a `prove!`, and none reaches this one\nremove it if its code is proved by hand, or never runs",
-                ),
-                Error::UncheckedClaim(location, Some(what)) => self.diagnostic(
-                    *location,
-                    &format!(
-                        "no proof can be generated yet for {what}\nremove it, since a proof by hand can't check it"
-                    ),
-                ),
-                Error::UndescribedThreadLocal(location, name) => self.diagnostic(
-                    *location,
-                    &format!(
-                        "a thread local needs a description of what it owns\ndefine `{} {{𝓁}} : ThreadLocalItem {{𝓁}}` in proofs/Invariants.antt",
-                        name.as_str()
-                    ),
-                ),
-                Error::NotOnlyAModule(name) => format!(
-                    "error: `{}` can't be left unproved, since it isn't a module like `fs-names`, or another item has its name\n\n",
-                    name.as_str()
-                ),
-                Error::NoContract(name) => format!(
-                    "error: a proved function uses `{}`, whose signature proofs don't support yet\n\n",
-                    name.as_str()
-                ),
-                Error::NoRequires(place, name) => {
-                    let text = format!(
-                        "a proved function uses `{}`, which is foreign and unsafe\ndeclare it in a `.rt` file, with a `requires` that says when it may be called\nmark it `safe` only if it is safe at any arguments, since proofs then assume that",
-                        name.as_str()
-                    );
-                    match place {
-                        Some(location) => self.diagnostic(*location, &text),
-                        None => format!("error: {text}\n\n"),
-                    }
-                }
-                Error::Misdescribed(name) => format!(
-                    "error: the description of `{}` doesn't compute to its type and first value\n    one in proofs/Invariants.antt has to be an `abbrev`\n\n",
-                    name.as_str()
-                ),
-                Error::StaleContracts => String::from(
-                    "error: the crate's own contracts are out of date; run the contracts step again\n\n",
-                ),
-                Error::MissingContract(name) => format!(
-                    "error: no contracts have `{}`; run the contracts step again for each dependency\n\n",
-                    name.as_str()
-                ),
-                Error::SameId(first, second, id) => format!(
-                    "error: an item of `{}` and one of `{}` have the same hash, {:016x}\n\n",
-                    first.as_str(),
-                    second.as_str(),
-                    id.to_bits()
-                ),
-                Error::SameName(location, name) => self.diagnostic(
-                    *location,
-                    &format!(
-                        "proofs would use the name `{}` for both this and another item\nrename one of them",
-                        name.as_str()
-                    ),
-                ),
-                Error::NeedsCore(name) => format!(
-                    "error: `{}` has a tuple or `!`, so its proof needs `core`\n\n",
-                    name.as_str()
-                ),
-                Error::DamagedInterface(item) => format!(
-                    "error: a dependency's interface is damaged: `{}` mentions something that it lacks; build the dependencies again\n\n",
-                    item.as_str()
-                ),
-                Error::ResolverBug(item) => format!(
-                    "error: compiler bug: `{}` mentions something that wasn't resolved; please report it\n\n",
-                    item.as_str()
-                ),
-                Error::WrongLangItem(item, lang) => format!(
-                    "error: `{}` is the wrong kind of item for `#[lang = \"{lang}\"]`\n\n",
-                    item.as_str()
-                ),
-                Error::NoSuchFunction(root) => format!(
-                    "error: no function's name starts with `{}`\n\n",
-                    root.as_str()
-                ),
-                Error::Confined(location, callee) => self.diagnostic(
-                    *location,
-                    &format!(
-                        "the function around this uses `{}`, which may do any IO\nmark the function `#[unconfined]`",
-                        callee.as_str()
-                    ),
-                ),
-                Error::UnspecifiedIo(location, callee) => self.diagnostic(
-                    *location,
-                    &format!(
-                        "the function around this uses `{}`, which may do any IO, under clauses about IO\nan impl counts as used wherever it meets a bound, even if nothing calls it",
-                        callee.as_str()
-                    ),
-                ),
-                Error::NeedsTypeDepth(krate, depth) => format!(
-                    "error: `{}` is proved only for a `--max-type-depth` of at least {depth}\n\n",
-                    krate.as_str()
-                ),
-                Error::NeedsAvx512(name) => format!(
-                    "error: `{}` uses AVX-512, so this verdict needs `--processor x86-64-v4+vbmi2+vnni+vpopcntdq` (`processor` in Bazel)\n\n",
-                    name.as_str()
-                ),
-                Error::KeptReference(name) => format!(
-                    "error: `{}` would run its body, since its crate was proved without `--processor` (`processor` in Bazel)\n\n",
-                    name.as_str()
-                ),
-                Error::NotTyped(krate, _, reason) if reason.contains("step limit") => format!(
-                    "error: a function of `{}` is too large for the check of its MIR's types\n    split the longest ones into smaller functions, or raise `--max-proof-steps` (`--//bazel:max_proof_steps` in Bazel)\n\n",
-                    krate.as_str()
-                ),
-                Error::NotTyped(krate, limits, reason) => format!(
-                    "error: the MIR of `{}` fails its type check with `--max-type-depth {}`\n    if a larger one doesn't help, this is a compiler bug\n    {reason}\n\n",
-                    krate.as_str(),
-                    limits.max_type_depth()
-                ),
-                Error::NotProved(name, user) => format!(
-                    "error: the program needs `{}`, which is foreign or which its crate's theorem leaves out{}\n\n",
-                    name.as_str(),
-                    slicing_advice(user)
-                ),
-                Error::NoAxiom(name, reason) => format!(
-                    "error: a proved program with foreign code can't have `{}`, since {}\n\n",
-                    name.as_str(),
-                    reason.as_str()
-                ),
-                Error::NoImports => String::from(
-                    "error: the program calls no foreign function, so it takes no `--image` or foreign `--axiom`\n\n",
-                ),
-                Error::NotDefined(name) => format!(
-                    "error: the program uses `{}`, which is declared in an `extern \"Rattle\"` block and which no crate defines{}\n\n",
-                    name.as_str(),
-                    allocator_advice(name.as_str())
-                ),
-                Error::DefinedTwice(first, second, name) => format!(
-                    "error: `{}` and `{}` both define `{}`\n\n",
-                    first.as_str(),
-                    second.as_str(),
-                    name.as_str()
-                ),
-                Error::SlicedDefinition => String::from(
-                    "error: a sliced crate can't define an item of an `extern \"Rattle\"` block\n\n",
-                ),
-                Error::NeedsItself(chains) => needs_itself(chains),
-                Error::Unsupported(location, name, what) => {
-                    self.diagnostic(
-                        *location,
-                        &format!(
-                            "no proof can be generated yet for {what}\nprove the function as `{}-by_hand` in proofs/",
-                            name.as_str()
-                        ),
-                    )
-                }
-                Error::Unanswered(location, name, goals) => self.diagnostic(
-                    *location,
-                    &format!(
-                        "`{}` has goals that proofs/ doesn't answer\n{goals}",
-                        name.as_str()
-                    ),
-                ),
-                Error::AnswerFailed(location, name, goals) => self.diagnostic(
-                    *location,
-                    &format!(
-                        "`{}` has goals whose answers in proofs/ failed to check\n{goals}",
-                        name.as_str()
-                    ),
-                ),
-                Error::TacticFailed(location, name, goals) => self.diagnostic(
-                    *location,
-                    &format!(
-                        "`{}` has goals that its tactic doesn't prove\n{goals}",
-                        name.as_str()
-                    ),
-                ),
-                Error::NoRule(location, text) | Error::Levels(location, text) => self.diagnostic(
-                    *location, text,
-                ),
-                Error::GeneratorBug(location, name, reason) => {
-                    let name = name.as_str();
-                    self.diagnostic(
-                        *location,
-                        &format!(
-                            "compiler bug: the proof generated for `{name}` doesn't check, unless it needs a larger `--max-type-depth`\nin Bazel, that is the crate's `needs_type_depth`, or `--//bazel:max_type_depth` if it has none\nif that doesn't help, please report it, and meanwhile prove the function as `{name}-by_hand` in proofs/\nantt says: {reason}"
-                        ),
-                    )
-                }
-                Error::OpaqueCycle(location, name) => self.diagnostic(
-                    *location,
-                    &format!(
-                        "`{}` can't be proved yet, since it and another future or `impl Trait` use each other",
-                        name.as_str()
-                    ),
-                ),
-                Error::LevelTooHigh(name) => format!(
-                    "error: `{}` needs a universe level above the logic's level, or above {}, so check that no function calls itself at a higher level each time\n\n",
-                    name.as_str(),
-                    limits::MAX_LEVEL_OFFSET
-                ),
-                Error::ComputedConstant(name) => format!(
-                    "error: proved code can't use `{}` here yet; a trait's constant can't have a function pointer, a `dyn`, an associated type or its impl's lifetime in its type\n\n",
-                    name.as_str()
-                ),
+            let (location, message) = (place_of(error), worded(error));
+            text.push_str(&match location {
+                Some(it) => self.diagnostic(it, &message),
+                None => format!("error: {message}\n\n"),
             });
+            diagnostics.push(self.entry("error", kind_of(error), message.trim_end(), location));
         }
-        render::with_count(&report, errors.len())
+        Failure::new(render::with_count(&text, errors.len()), diagnostics, errors.len())
+    }
+
+    /// One of the report's diagnostics.
+    #[never_panics]
+    fn entry(&self, severity: &str, kind: &str, message: &str, found_at: Option<Location>) -> String {
+        let (mut place, mut frames) = (None, Vec::new());
+        if let Some(location) = found_at {
+            place = self.place(self.krate.place(location));
+            frames.extend(self.krate.in_macros(location).into_iter().filter_map(|it| self.place(it)));
+        }
+        failure::diagnostic(severity, kind, message, place, &frames)
+    }
+
+    #[never_panics]
+    fn place(&self, location: Location) -> Option<String> {
+        let (path, _, shift) = self.files.get(&location.file())?;
+        Some(failure::place(path, shift, location.span()))
+    }
+
+    /// What `--weak-contracts` found, as text and as the report's diagnostics.
+    #[never_panics]
+    pub fn warnings(&self, weak: &[Weak]) -> (String, Vec<String>) {
+        let (mut text, mut diagnostics) = (String::new(), Vec::new());
+        for it in weak {
+            let (location, message) = (self.krate.place(it.location), it.message());
+            text.push_str(&match self.files.get(&location.file()) {
+                Some((path, source, _)) => {
+                    let shown = render::warning(path, source, location.span(), &message);
+                    format!("{}\n\n", shown.trim_end())
+                }
+                None => format!("warning: {message}\n\n"),
+            });
+            diagnostics.push(self.entry("warning", "weak-contract", &message, Some(it.location)));
+        }
+        (text, diagnostics)
     }
 
     /// The first line of `message` goes above the source, and the others below it.
     #[never_panics]
     fn diagnostic(&self, found_at: Location, message: &str) -> String {
         let location = self.krate.place(found_at);
-        let Some((path, source)) = self.files.get(&location.file()) else {
+        let Some((path, source, _)) = self.files.get(&location.file()) else {
             return format!("error: {message}\n\n");
         };
         let mut lines = message.lines();
@@ -368,10 +174,258 @@ impl<'a> Sources<'a> {
     }
 }
 
+/// Where an error is, if it is at one place.
+#[never_panics]
+fn place_of(error: &Error) -> Option<Location> {
+    match error {
+        Error::Antt(
+            antt::Error::Rejected { location, .. } | antt::Error::Undefined { location, .. },
+        )
+        | Error::Syntax(location, _)
+        | Error::Statement(location, _)
+        | Error::NoLocalItem(Some(location), _)
+        | Error::Undescribed(location)
+        | Error::NoGoal(location)
+        | Error::UncheckedClaim(location, _)
+        | Error::UndescribedThreadLocal(location, _)
+        | Error::NoRequires(Some(location), _)
+        | Error::SameName(location, _)
+        | Error::Confined(location, _)
+        | Error::UnspecifiedIo(location, _)
+        | Error::Unsupported(location, ..)
+        | Error::Unanswered(location, ..)
+        | Error::AnswerFailed(location, ..)
+        | Error::TacticFailed(location, ..)
+        | Error::NoRule(location, _)
+        | Error::Levels(location, _)
+        | Error::GeneratorBug(location, ..)
+        | Error::OpaqueCycle(location, _) => Some(*location),
+        _ => None,
+    }
+}
+
+#[never_panics]
+fn kind_of(error: &Error) -> &'static str {
+    match error {
+        Error::Antt(_) => "antt",
+        Error::Syntax(..) => "syntax",
+        Error::Borrows(_) => "borrow",
+        Error::Unanswered(..)
+        | Error::AnswerFailed(..)
+        | Error::TacticFailed(..)
+        | Error::UncheckedClaim(..) => "goal",
+        Error::Unsupported(..) | Error::NoRule(..) | Error::Levels(..) => "unsupported",
+        Error::Confined(..) | Error::UnspecifiedIo(..) => "io",
+        Error::NotTyped(..) => "typing",
+        Error::NotProved(..)
+        | Error::NoAxiom(..)
+        | Error::NoImports
+        | Error::NotDefined(_)
+        | Error::DefinedTwice(..)
+        | Error::SlicedDefinition
+        | Error::NeedsItself(_) => "link",
+        Error::NoGoal(_) | Error::ResolverBug(_) | Error::GeneratorBug(..) => "internal",
+        _ => "statement",
+    }
+}
+
+/// The first line goes above the source, and the others below it.
+#[never_panics]
+fn worded(error: &Error) -> String {
+    match error {
+        Error::Antt(
+            antt::Error::Rejected { message, .. }
+            | antt::Error::Undefined { message, .. },
+        ) => message.clone(),
+        Error::Antt(antt::Error::Other { message }) => message.clone(),
+        Error::Syntax(_, error) => compile_error(&driver::Error::Syntax(*error)),
+        Error::Borrows(error) => String::from(error.message()),
+        Error::Statement(_, error) => String::from(error.message()),
+        Error::NoSize(name, error) => format!(
+            "can't state the size of the recursive `{}`: {}",
+            name.as_str(),
+            error.message()
+        ),
+        Error::NoLocalItem(Some(_), error) => format!(
+            "can't state what this thread local holds: {}",
+            error.message()
+        ),
+        Error::NoLocalItem(None, error) => format!(
+            "can't state what a thread local holds: {}",
+            error.message()
+        ),
+        Error::Undescribed(_) => String::from("the compiler can't yet check this item's statement against its source"),
+        Error::NoGoal(_) => String::from("internal error: the crate's theorem would leave out this item, or something that it claims"),
+        Error::UncheckedClaim(_, None) => String::from("only a generated proof checks a `prove!`, and none reaches this one\nremove it if its code is proved by hand, or never runs"),
+        Error::UncheckedClaim(_, Some(what)) => format!(
+            "no proof can be generated yet for {what}\nremove it, since a proof by hand can't check it"
+        ),
+        Error::UndescribedThreadLocal(_, name) => format!(
+            "a thread local needs a description of what it owns\ndefine `{} {{𝓁}} : ThreadLocalItem {{𝓁}}` in proofs/Invariants.antt",
+            name.as_str()
+        ),
+        Error::NotOnlyAModule(name) => format!(
+            "`{}` can't be left unproved, since it isn't a module like `fs-names`, or another item has its name",
+            name.as_str()
+        ),
+        Error::NoContract(name) => format!(
+            "a proved function uses `{}`, whose signature proofs don't support yet",
+            name.as_str()
+        ),
+        Error::NoRequires(_, name) => format!(
+            "a proved function uses `{}`, which is foreign and unsafe\ndeclare it in a `.rt` file, with a `requires` that says when it may be called\nmark it `safe` only if it is safe at any arguments, since proofs then assume that",
+            name.as_str()
+        ),
+        Error::Misdescribed(name) => format!(
+            "the description of `{}` doesn't compute to its type and first value\n    one in proofs/Invariants.antt has to be an `abbrev`",
+            name.as_str()
+        ),
+        Error::StaleContracts => String::from(
+            "the crate's own contracts are out of date; run the contracts step again",
+        ),
+        Error::MissingContract(name) => format!(
+            "no contracts have `{}`; run the contracts step again for each dependency",
+            name.as_str()
+        ),
+        Error::SameId(first, second, id) => format!(
+            "an item of `{}` and one of `{}` have the same hash, {:016x}",
+            first.as_str(),
+            second.as_str(),
+            id.to_bits()
+        ),
+        Error::SameName(_, name) => format!(
+            "proofs would use the name `{}` for both this and another item\nrename one of them",
+            name.as_str()
+        ),
+        Error::NeedsCore(name) => format!(
+            "`{}` has a tuple or `!`, so its proof needs `core`",
+            name.as_str()
+        ),
+        Error::DamagedInterface(item) => format!(
+            "a dependency's interface is damaged: `{}` mentions something that it lacks; build the dependencies again",
+            item.as_str()
+        ),
+        Error::ResolverBug(item) => format!(
+            "compiler bug: `{}` mentions something that wasn't resolved; please report it",
+            item.as_str()
+        ),
+        Error::WrongLangItem(item, lang) => format!(
+            "`{}` is the wrong kind of item for `#[lang = \"{lang}\"]`",
+            item.as_str()
+        ),
+        Error::NoSuchFunction(root) => format!(
+            "no function's name starts with `{}`",
+            root.as_str()
+        ),
+        Error::Confined(_, callee) => format!(
+            "the function around this uses `{}`, which may do any IO\nmark the function `#[unconfined]`",
+            callee.as_str()
+        ),
+        Error::UnspecifiedIo(_, callee) => format!(
+            "the function around this uses `{}`, which may do any IO, under clauses about IO\nan impl counts as used wherever it meets a bound, even if nothing calls it",
+            callee.as_str()
+        ),
+        Error::NeedsTypeDepth(krate, depth) => format!(
+            "`{}` is proved only for a `--max-type-depth` of at least {depth}",
+            krate.as_str()
+        ),
+        Error::NeedsAvx512(name) => format!(
+            "`{}` uses AVX-512, so this verdict needs `--processor x86-64-v4+vbmi2+vnni+vpopcntdq` (`processor` in Bazel)",
+            name.as_str()
+        ),
+        Error::KeptReference(name) => format!(
+            "`{}` would run its body, since its crate was proved without `--processor` (`processor` in Bazel)",
+            name.as_str()
+        ),
+        Error::NotTyped(krate, _, reason) if reason.contains("step limit") => format!(
+            "a function of `{}` is too large for the check of its MIR's types\n    split the longest ones into smaller functions, or raise `--max-proof-steps` (`--//bazel:max_proof_steps` in Bazel)",
+            krate.as_str()
+        ),
+        // A dependency whose contracts are missing leaves its headers out of the check, and a part of the
+        // crate that needs them then computes to `false`.
+        Error::NotTyped(krate, limits, reason) if reason.contains("PartPasses") => format!(
+            "the MIR of `{}` fails its type check with `--max-type-depth {}`\n    first check that each crate below it has its `--contracts` here, since the check needs their headers\n    if they are all here and a larger depth doesn't help, this is a compiler bug\n    {reason}",
+            krate.as_str(),
+            limits.max_type_depth()
+        ),
+        Error::NotTyped(krate, limits, reason) => format!(
+            "the MIR of `{}` fails its type check with `--max-type-depth {}`\n    if a larger one doesn't help, this is a compiler bug\n    {reason}",
+            krate.as_str(),
+            limits.max_type_depth()
+        ),
+        Error::NotProved(name, user) => format!(
+            "the program needs `{}`, which is foreign or which its crate's theorem leaves out{}",
+            name.as_str(),
+            slicing_advice(user)
+        ),
+        Error::NoAxiom(name, reason) => format!(
+            "a proved program with foreign code can't have `{}`, since {}",
+            name.as_str(),
+            reason.as_str()
+        ),
+        Error::NoImports => String::from(
+            "the program calls no foreign function, so it takes no `--image` or foreign `--axiom`",
+        ),
+        Error::NotDefined(name) => format!(
+            "the program uses `{}`, which is declared in an `extern \"Rattle\"` block and which no crate defines{}",
+            name.as_str(),
+            allocator_advice(name.as_str())
+        ),
+        Error::DefinedTwice(first, second, name) => format!(
+            "`{}` and `{}` both define `{}`",
+            first.as_str(),
+            second.as_str(),
+            name.as_str()
+        ),
+        Error::SlicedDefinition => String::from(
+            "a sliced crate can't define an item of an `extern \"Rattle\"` block",
+        ),
+        Error::NeedsItself(chains) => needs_itself(chains),
+        Error::Unsupported(_, name, what) => {
+            format!(
+                "no proof can be generated yet for {what}\nprove the function as `{}-by_hand` in proofs/",
+                name.as_str()
+            )
+        }
+        Error::Unanswered(_, name, goals) => format!(
+            "`{}` has goals that proofs/ doesn't answer\n{goals}",
+            name.as_str()
+        ),
+        Error::AnswerFailed(_, name, goals) => format!(
+            "`{}` has goals whose answers in proofs/ failed to check\n{goals}",
+            name.as_str()
+        ),
+        Error::TacticFailed(_, name, goals) => format!(
+            "`{}` has goals that its tactic doesn't prove\n{goals}",
+            name.as_str()
+        ),
+        Error::NoRule(_, text) | Error::Levels(_, text) => text.clone(),
+        Error::GeneratorBug(_, name, reason) => {
+            let name = name.as_str();
+            format!(
+                "compiler bug: the proof generated for `{name}` doesn't check, unless it needs a larger `--max-type-depth`\nin Bazel, that is the crate's `needs_type_depth`, or `--//bazel:max_type_depth` if it has none\nif that doesn't help, please report it, and meanwhile prove the function as `{name}-by_hand` in proofs/\nantt says: {reason}"
+            )
+        }
+        Error::OpaqueCycle(_, name) => format!(
+            "`{}` can't be proved yet, since it and another future or `impl Trait` use each other",
+            name.as_str()
+        ),
+        Error::LevelTooHigh(name) => format!(
+            "`{}` needs a universe level above the logic's level, or above {}, so check that no function calls itself at a higher level each time",
+            name.as_str(),
+            limits::MAX_LEVEL_OFFSET
+        ),
+        Error::ComputedConstant(name) => format!(
+            "proved code can't use `{}` here yet; a trait's constant can't have a function pointer, a `dyn`, an associated type or its impl's lifetime in its type",
+            name.as_str()
+        ),
+    }
+}
+
 #[never_panics]
 fn needs_itself(chains: &[Chain]) -> String {
     let mut text = String::from(
-        "error: these crates can't be linked, since what one defines for the crates below it needs a crate that uses it",
+        "these crates can't be linked, since what one defines for the crates below it needs a crate that uses it",
     );
     for (krate, names) in chains {
         let mut before = format!("\n    in `{}`,", krate.as_str());
@@ -380,7 +434,7 @@ fn needs_itself(chains: &[Chain]) -> String {
             before = String::from("\n        uses");
         }
     }
-    format!("{text}\n\n")
+    text
 }
 
 #[never_panics]

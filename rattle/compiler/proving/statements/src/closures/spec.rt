@@ -50,6 +50,11 @@ impl<'a> Closure<'a> {
         let product = Product::new(text.as_str());
         matches!(only_triple(&product), Some(triple) if triple.head.as_str() == "total")
     }
+
+    /// Whether a `#[partial]` says that its `spec` may promise less than its crate's marks do.
+    pub(crate) fn is_partial(&self) -> bool {
+        matches!(self.syntax, Some(source) if source.is_partial())
+    }
 }
 
 /// The part `keyword` of the triple, at the tuple of arguments in the variable `arguments`. `ensures` still

@@ -3,6 +3,7 @@
 
 -- Wrong lists of calls that no choice of sessions fits to `cp`'s claim. Each is a small edit of a right one.
 
+from RattleGuarantees.SysCalls use sys_openat
 from Prim.Native.Nat use Ordering, suc, zero, ℕ, ◌+◌
 use Prim.Native.String as Text
 from Prim.Native.String use String
@@ -19,7 +20,7 @@ from Rattle.std.specs.Lemmas.Files use no_files, stage_after
 from RattleDenotation.Platform use Exchange, SystemRequest
 from RattleDescriptions.Io.Sessions use
     InSessions, Log, Throughout, all_calls, history, is_start, no_calls, then_call
-from RattleGuarantees.Calls use is_named
+from RattleGuarantees.Calls use is_named, same_text
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from native.Bool use eqb, leb, ltb
 from native.List use get_or, length
@@ -190,9 +191,9 @@ clash : {b : Bool} → Holds (not b) → ¬ (Holds b)
 clash no_ yes_ = let wrong = ap not (sym yes_) ∙ no_ in cc only wrong
 
 has_a_name : (wanted name : String)
-    → is_named wanted "" ≡ false
-    → Holds (is_named wanted name)
-    → is_named "" name ≡ false
+    → same_text wanted "" ≡ false
+    → Holds (same_text wanted name)
+    → same_text "" name ≡ false
 has_a_name _ (Text.◌∷◌ first rest) _ _ =
     ap {B = Bool} (λ order. elim order [ Ordering.eq ↦ true | _ ↦ false ])
       (Text.compare.nil-cons first rest)
@@ -200,9 +201,9 @@ has_a_name _ _ other is = let wrong = sym other ∙ is in absurd (cc only wrong)
 
 is_named_call : (earlier : Log) (call : Exchange) (file : ℕ)
     → IsExpected earlier call file
-    → is_named "" call.request.name ≡ false
-is_named_call _ _ _ (opens is) = λ i. is_named "" (sym is i).name
-is_named_call _ _ _ (creates is _) = λ i. is_named "" (sym is i).name
+    → same_text "" call.request.name ≡ false
+is_named_call _ _ _ (opens is) = λ i. same_text "" (sym is i).name
+is_named_call _ _ _ (creates is _) = λ i. same_text "" (sym is i).name
 is_named_call _ call _ (reads is _) = has_a_name "read" call.request.name refl is
 is_named_call _ call _ (inspects_source is) = has_a_name "fstat" call.request.name refl is
 is_named_call _ call _ (inspects_target is) = has_a_name "fstat" call.request.name refl is
@@ -280,7 +281,7 @@ refuted _ test _ expects passes none (log, kept, has_all) =
 
 abbrev is_openat : (flags mode : ℕ) (path : List ℕ) → SystemRequest → Bool
 is_openat flags mode path request =
-    is_named "openat" request.name
+    is_named sys_openat request.name
     && is_prefix [ 0xffffff9c, flags, mode ] request.arguments
     && is_prefix path (get_or request.sent 0 [])
 

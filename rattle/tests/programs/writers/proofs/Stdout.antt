@@ -2,6 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- The two functions that open a `Stdout`.
+from RattleGuarantees.SysCalls use sys_write
 from RattleGenerated.Prelude use ThisTarget
 mod Stdout {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌≤◌
@@ -112,8 +113,8 @@ mod _ {bytes : List ℕ} {before after : List Exchange} (it : Writes 1 bytes bef
 
   still_greets : Greets before → IsStartOf (old.bytes ++ bytes) greetings → Greets after
   still_greets earlier allowed =
-      (subst (λ calls. all (is_transfer "write" 1) calls ≡ true) it.is_next
-          (all_and_one_more (is_transfer "write" 1) before it.call (is_a_write it) ∙ earlier.0),
+      (subst (λ calls. all (is_transfer sys_write 1) calls ≡ true) it.is_next
+          (all_and_one_more (is_transfer sys_write 1) before it.call (is_a_write it) ∙ earlier.0),
         subst (λ start. IsStartOf start greetings) (sym grew)
           (shorter_start old.bytes bytes greetings (count_of it.call) allowed))
 

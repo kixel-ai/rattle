@@ -424,7 +424,12 @@ fn ending_of<'a>(
                 .apply(word("refl"));
             member = word("with_limit").apply(effect).apply(member);
         }
-        return Ok(member);
+        return Ok(crate::clauses::beside::with_reading_checked(
+            &clauses,
+            is_total,
+            never_panics,
+            member,
+        ));
     }
 
     let mut parameters = Vec::new();

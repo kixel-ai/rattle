@@ -353,7 +353,7 @@ fn what_a_shown_body_may_name() {
         // (unfolded there: on the line; on the line of what is on the line)
         "unfoldable pub x : N\nunfolding p\nx = s p\n".to_string(),
         "r : N\nunfolding p\nr = p\n\nunfoldable pub x : N\nunfolding r\nx = s p\n".to_string(),
-        // (to name one function of a `mutual` block is to unfold them all)
+        // (to name one function of a cycle is to unfold them all)
         format!("{BLOCK}unfoldable pub x : N\nunfolding m1\nx = m2 z\n"),
         // (no other module can come to see the body: the definition is abstract, or private)
         "pub x : N\nx = s p\n".to_string(),
@@ -365,6 +365,46 @@ fn what_a_shown_body_may_name() {
         let (admitted, errors) = said(&c, "x");
         assert!(admitted, "{rest}: {errors:#?}");
     }
+}
+
+/// Opening a caller exposes its callees, even transitively, but not an unrelated sibling.
+#[test]
+fn a_later_unfolding_line_shows_only_the_members_it_reaches() {
+    for (body, exposes) in [("n", false), ("g n", true)] {
+        let c = checked(&format!(
+            "mutual\n  pub f : N → N\n  f n = h n\n\n  pub g : N → N\n  g n = p\n\n  h : N → N\n  h n = {body}\n\nunfoldable pub x : N\nunfolding f\nx = f z\n"
+        ));
+        assert!(c.stopped.is_none());
+        for name in ["f", "g", "h"] {
+            assert!(said(&c, name).0, "{name}");
+        }
+        let (admitted, errors) = said(&c, "x");
+        assert_eq!(admitted, !exposes, "{body}: {errors:#?}");
+        if exposes {
+            assert!(
+                errors
+                    .iter()
+                    .any(|e| e.contains("`p` stands in the body of `g`")),
+                "{errors:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_later_unfolding_line_checks_nested_where_functions() {
+    let c = checked(
+        "unfoldable mutual\n  pub f : N → N\n  f n = h n\n    where\n      h : N → N\n      h n = k n\n        where\n          k : N → N\n          k n = p\n\n  g : N → N\n  g n = z\n\nunfoldable pub x : N\nunfolding f\nx = f z\n",
+    );
+    assert!(c.stopped.is_none());
+    let (admitted, errors) = said(&c, "f");
+    assert!(!admitted, "{errors:#?}");
+    assert!(
+        errors.iter().any(
+            |e| e.contains("`p` is private and `f` is `pub` in an `unfoldable` `mutual` block")
+        ),
+        "{errors:#?}"
+    );
 }
 
 /// One refusal lists every private definition that the body names, each once, in the order of the text. It stands at the first.
@@ -897,7 +937,7 @@ fn a_block_of_functions_is_held_to_it_member_by_member() {
             None,
         ),
         (block("abbrev ", "", "pub ", "", "a"), None),
-        // (The member that names it is private. The block unfolds as a whole, so whoever unfolds the `pub` member sees that body too.)
+        // (Check a private member too when the block has a public member.)
         (
             block("unfoldable ", "", "", "pub ", "p"),
             Some(format!(

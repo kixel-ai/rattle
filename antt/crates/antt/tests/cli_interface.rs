@@ -718,7 +718,7 @@ fn no_interface_can_hide_a_broken_or_inaccessible_module() {
     std::fs::remove_file(&folder).unwrap();
     room.write("q/src/M/Lib.antt", EMPTY);
     let perms = folder.metadata().unwrap().permissions();
-    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0)).unwrap();
+    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o0)).unwrap();
     // A privileged process can still open the directory.
     let denied = std::fs::read_dir(&folder).is_err();
     let result = denied.then(|| antt(&room.0, &check));

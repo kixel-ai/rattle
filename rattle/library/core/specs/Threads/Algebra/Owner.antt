@@ -1,0 +1,69 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- One authority over a whole, and fragments of it. An instance says which fragments fit which whole.
+from Prim.Native.Nat use suc, zero
+from Rattle.core.specs.Threads.Algebra.Carrier use Carrier
+from RattleOwnership.Model use Model, left_of, number, pair, right_of
+from std.Bool use Bool, false
+
+pub data Owner (X : Type 0) : Type 0 where
+  nobody : Owner X
+  one : X → Owner X
+  several : Owner X
+
+pub record Authority (X F : Type 0) : Type 0 where
+  pub encode : X → Model
+  pub decode : Model → X
+  pub encode_part : F → Model
+  pub decode_part : Model → F
+  pub none : F
+  pub op : F → F → F
+  pub is_part : F → Bool
+  -- Whether these may be all of the whole's fragments, or some of them.
+  pub fits : X → F → Bool
+
+abbrev pub both_owners : {X : Type 0} → Owner X → Owner X → Owner X
+both_owners nobody b = b
+both_owners (one x) nobody = one x
+both_owners _ _ = several
+
+mod _ {X F : Type 0} (A : Authority X F) where
+  abbrev owner_model : Owner X → Model
+  owner_model nobody = number 0
+  owner_model (one x) = pair (number 0) (A.encode x)
+  owner_model several = number 1
+
+  abbrev owner_in : Model → Owner X
+  owner_in (number zero) = nobody
+  owner_in (number (suc _)) = several
+  owner_in (pair _ x) = one (A.decode x)
+
+  abbrev fits_owner : Owner X → F → Bool
+  fits_owner nobody f = A.is_part f
+  fits_owner (one x) f = A.fits x f
+  fits_owner several _ = false
+
+  abbrev pub carrier : Carrier (Owner X × F)
+  carrier = record {
+    encode = λ (x, f). pair (owner_model x) (A.encode_part f);
+    decode = λ m. (owner_in (left_of m), A.decode_part (right_of m));
+    op = λ (x, f) (y, g). (both_owners x y, A.op f g);
+    is_whole = λ (x, f). fits_owner x f;
+  }
+
+  abbrev pub whole : X → Model
+  whole x = carrier.encode (one x, A.none)
+
+  abbrev pub part : F → Model
+  part f = carrier.encode (nobody, f)
+
+  -- The two parts together, if they are a whole and a fragment.
+  abbrev pub whole_in : Model → X
+  whole_in m = A.decode (right_of (left_of m))
+
+  abbrev pub part_in : Model → F
+  part_in m = A.decode_part (right_of m)
+
+  abbrev pub apart : Model → Model × Model
+  apart m = (whole (whole_in m), part (part_in m))

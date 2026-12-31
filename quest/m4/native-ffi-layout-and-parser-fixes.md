@@ -24,6 +24,10 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ include strictly provable na
   - Add parser/layout/`include_bytes!`/interpreter regression tests; verify `reference-check` passes.
   - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`, documenting any bootstrap migration steps in [`rattle/bootstrap/README.md`](/rattle/bootstrap/README.md) if `library/core` uses new frontend features) and prove `rattle/library/core..std`, `//compiler:proved`, and `//compiler:verdicts` with zero new axioms.
 
+## Related
+
+- [Lift large static byte-array proving cap above 65,536 scalars](/quest/m2/large-static-arrays.md) - lifts the 65,536-scalar `MAX_PROVED_SCALARS` cap so `include_bytes!` proves cleanly on >64 KiB assets
+
 ## Hosts
 
 - linux

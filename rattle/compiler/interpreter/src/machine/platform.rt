@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A platform with `report` and Linux's `read`, `write` and `exit_group`, on standard streams that
+//! A platform with `report` and Linux's `read`, `write`, `fcntl_getfd` and `exit_group`, on standard streams that
 //! are buffers, and with the calls of `clock.rt`.
 //! See `Linux.antt` in the machine's tests.
 
@@ -139,13 +139,17 @@ impl World {
             (b"clock_gettime", [clock, buffer]) => {
                 Ok(self.read_clock(as_natural(clock)?, buffer.as_pointer()?)?)
             }
+            (b"fcntl_getfd", [file, _]) => {
+                Ok(if as_natural(file)? <= STDERR { Integer::natural(0) } else { error(EBADF) })
+            }
             (b"nanosleep", [asked, left]) => {
                 Ok(self.sleep(asked.as_pointer()?, left.as_pointer()?)?)
             }
             (b"exit_group", [status]) => Err(Outcome::Exited((as_natural(status)? % 256) as u8)),
-            (b"read" | b"write" | b"clock_gettime" | b"nanosleep" | b"exit_group", _) => {
-                Err(Outcome::Faulted(Fault::InvalidSystemCall))
-            }
+            (
+                b"read" | b"write" | b"fcntl_getfd" | b"clock_gettime" | b"nanosleep" | b"exit_group",
+                _,
+            ) => Err(Outcome::Faulted(Fault::InvalidSystemCall)),
             _ if self.may_call(name) => Err(Outcome::LacksSystemCall),
             _ => Err(Outcome::Faulted(Fault::InvalidSystemCall)),
         }

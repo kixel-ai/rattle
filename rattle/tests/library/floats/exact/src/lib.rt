@@ -1,9 +1,13 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Callers that rely on the value of a `mul_add` that gives a number.
+//! Callers that rely on the contracts of float arithmetic, conversions and classification.
 
 #![total]
+
+ghost { from RattleIeee.Bits use of_bits };
+ghost { from RattleIeee.Float use canonical_nan, canonicalize, fin, inf };
+ghost { from RattleIntegers.Integer use negative };
 
 pub fn fused(x: f64, factor: f64, term: f64) -> f64
     requires { specs.NotNan (specs.mul_add specs.binary64 x factor term) }
@@ -17,4 +21,155 @@ pub fn fused_narrow(x: f32, factor: f32, term: f32) -> f32
     ensures { result ≡ specs.mul_add specs.binary32 x factor term }
 {
     x.mul_add(factor, term)
+}
+
+macro_rules! check_algebraic {
+    ($T:ident, $finite:ident, $zeros:ident, $nans:ident, $limit:literal, $power:literal, $payload:literal) => {
+        pub fn $finite() -> ($T, $T, $T)
+            ensures sum { canonicalize result.0 ≡ fin false 1 (pos $power ) }
+            ensures difference { canonicalize result.1 ≡ fin true 1 (pos 1) }
+            ensures remainder { canonicalize result.2 ≡ fin true 3 (pos 0) }
+        {
+            // At 2^24 for f32 and 2^53 for f64, adding one ties and rounds back to the even value.
+            ($T::algebraic_add($limit, 1.0), $T::algebraic_sub(1.0, 3.0), $T::algebraic_rem(-7.0, 4.0))
+        }
+
+        pub fn $zeros() -> ($T, $T, $T)
+            ensures product { canonicalize result.0 ≡ fin true 0 (pos 0) }
+            ensures quotient { canonicalize result.1 ≡ inf true }
+            ensures remainder { canonicalize result.2 ≡ fin true 0 (pos 0) }
+        {
+            ($T::algebraic_mul(-0.0, 2.0), $T::algebraic_div(1.0, -0.0), $T::algebraic_rem(-4.0, 2.0))
+        }
+
+        pub fn $nans() -> ($T, $T)
+            ensures invalid { canonicalize result.0 ≡ canonical_nan }
+            ensures propagated { canonicalize result.1 ≡ canonical_nan }
+        {
+            let nan = $T::from_bits($payload);
+            ($T::INFINITY.algebraic_sub($T::INFINITY), nan.algebraic_add(1.0))
+        }
+    };
+}
+
+check_algebraic!(f32, finite_f32, signed_zero_f32, nans_f32, 16777216.0, 24, 0x7fc0_0001);
+check_algebraic!(f64, finite_f64, signed_zero_f64, nans_f64, 9007199254740992.0, 53, 0x7ff8_0000_0000_0001);
+
+macro_rules! check_abs_sub {
+    ($T:ident, $clamped:ident, $positive:ident, $nans:ident, $limit:literal, $power:literal, $payload:literal) => {
+        pub fn $clamped() -> ($T, $T, $T, $T)
+            ensures equal { result.0 ≡ fin false 0 (pos 0) }
+            ensures less { result.1 ≡ fin false 0 (pos 0) }
+            ensures signed_zero { result.2 ≡ fin false 0 (pos 0) }
+            ensures equal_infinities { result.3 ≡ fin false 0 (pos 0) }
+        {
+            (
+                $T::abs_sub(3.0, 3.0),
+                $T::abs_sub(1.0, 3.0),
+                $T::abs_sub(-0.0, 0.0),
+                $T::INFINITY.abs_sub($T::INFINITY),
+            )
+        }
+
+        pub fn $positive() -> ($T, $T, $T)
+            ensures difference { canonicalize result.0 ≡ fin false 5 (pos 0) }
+            ensures rounded { canonicalize result.1 ≡ fin false 1 (pos $power ) }
+            ensures infinite { canonicalize result.2 ≡ inf false }
+        {
+            // Subtracting -1 at 2^24 or 2^53 ties and rounds back to the even value.
+            ($T::abs_sub(7.0, 2.0), $T::abs_sub($limit, -1.0), $T::INFINITY.abs_sub(1.0))
+        }
+
+        pub fn $nans() -> ($T, $T)
+            ensures left { canonicalize result.0 ≡ canonical_nan }
+            ensures right { canonicalize result.1 ≡ canonical_nan }
+        {
+            let nan = $T::from_bits($payload);
+            (nan.abs_sub(1.0), $T::abs_sub(1.0, nan))
+        }
+    };
+}
+
+check_abs_sub!(f32, clamped_f32, positive_f32, unordered_f32, 16777216.0, 24, 0x7fc0_0001);
+check_abs_sub!(f64, clamped_f64, positive_f64, unordered_f64, 9007199254740992.0, 53, 0x7ff8_0000_0000_0001);
+
+macro_rules! check_angle {
+    ($name:ident, $T:ident, $format:path, $method:ident, $input:literal, $bits:literal, $payload:literal) => {
+        pub fn $name() -> ($T, $T, $T, $T, $T, $T)
+            ensures rounded { canonicalize result.0 ≡ of_bits $format $bits }
+            ensures positive_zero { canonicalize result.1 ≡ fin false 0 (pos 0) }
+            ensures negative_zero { canonicalize result.2 ≡ fin true 0 (pos 0) }
+            ensures positive_infinity { canonicalize result.3 ≡ inf false }
+            ensures negative_infinity { canonicalize result.4 ≡ inf true }
+            ensures nan { canonicalize result.5 ≡ canonical_nan }
+        {
+            (
+                $T::$method($input),
+                $T::$method(0.0),
+                $T::$method(-0.0),
+                $T::INFINITY.$method(),
+                $T::NEG_INFINITY.$method(),
+                $T::from_bits($payload).$method(),
+            )
+        }
+    };
+}
+
+// For 9 radians and 321 degrees, rounding the factor before multiplying changes
+// the result by one unit in the last place in both formats.
+check_angle!(degrees_f32, f32, specs::binary32, to_degrees, 9.0, 0x4400ea5f, 0x7fc0_0001);
+check_angle!(radians_f32, f32, specs::binary32, to_radians, 321.0, 0x40b347bc, 0x7fc0_0001);
+check_angle!(degrees_f64, f64, specs::binary64, to_degrees, 9.0, 0x40801d4bced81d1c, 0x7ff8_0000_0000_0001);
+check_angle!(radians_f64, f64, specs::binary64, to_radians, 321.0, 0x401668f791899724, 0x7ff8_0000_0000_0001);
+
+macro_rules! check_to_int_unchecked {
+    ($T:ident, $name:ident) => {
+        pub fn $name() -> (i8, i8, i8, u8, u8, u8)
+            ensures truncated { result.0 ≡ negative 2 }
+            ensures signed_min { result.1 ≡ negative 128 }
+            ensures signed_max { result.2 ≡ pos 127 }
+            ensures unsigned_min { result.3 ≡ 0 }
+            ensures unsigned_max { result.4 ≡ 255 }
+            ensures nan { result.5 ≡ 0 }
+        {
+            unsafe {
+                (
+                    $T::to_int_unchecked(-2.75),
+                    $T::to_int_unchecked(-129.0),
+                    $T::INFINITY.to_int_unchecked(),
+                    $T::to_int_unchecked(-1.0),
+                    $T::to_int_unchecked(256.0),
+                    $T::NAN.to_int_unchecked(),
+                )
+            }
+        }
+    };
+}
+
+check_to_int_unchecked!(f32, to_int_f32);
+check_to_int_unchecked!(f64, to_int_f64);
+
+macro_rules! check_classes {
+    ($($name:ident: $value:expr => ($normal:ident, $subnormal:ident)),*) => {$(
+        pub fn $name() -> (bool, bool)
+            ensures { result ≡ ( $normal, $subnormal ) }
+        {
+            let x = $value;
+            (x.is_normal(), x.is_subnormal())
+        }
+    )*};
+}
+
+// The largest subnormal is one bit pattern below the smallest positive normal.
+check_classes! {
+    normal_f32: f32::MIN_POSITIVE => (true, false),
+    subnormal_f32: f32::from_bits(0x007f_ffff) => (false, true),
+    zero_f32: -0.0f32 => (false, false),
+    infinite_f32: f32::INFINITY => (false, false),
+    nan_f32: f32::NAN => (false, false),
+    normal_f64: f64::MIN_POSITIVE => (true, false),
+    subnormal_f64: f64::from_bits(0x000f_ffff_ffff_ffff) => (false, true),
+    zero_f64: -0.0f64 => (false, false),
+    infinite_f64: f64::NEG_INFINITY => (false, false),
+    nan_f64: f64::NAN => (false, false)
 }

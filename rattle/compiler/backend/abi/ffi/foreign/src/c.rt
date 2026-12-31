@@ -84,6 +84,9 @@ fn has_one_layout<'a>(items: &'a Items, value: Type<'a>) -> bool {
 
 /// Whether C knows the layout of all that a function takes and returns by value. It can't see
 /// another crate's private fields. Generic structs can hold endlessly many types.
+///
+/// An adapter checks a `char` or an enum that crosses by itself, but looks inside no other value. So a
+/// field can't be either, and an enum can't have fields.
 pub(crate) fn knows_fields<'a>(
     items: &'a Items,
     item: &'a Item,
@@ -93,8 +96,10 @@ pub(crate) fn knows_fields<'a>(
         items,
         found: Vec::new(),
         opened: HashSet::new(),
+        crossing: 0,
     };
     Type::new(item, function).add_children(&mut search.found);
+    search.crossing = search.found.len();
 
     let most = items.limits().max_foreign_types;
     for position in 0..most {
@@ -117,10 +122,13 @@ struct Search<'a> {
     found: Vec<Type<'a>>,
     /// The types with no arguments whose fields have been found.
     opened: HashSet<ItemId>,
+    /// This many of the types that were found first cross by themselves. The others are inside those.
+    crossing: usize,
 }
 
 impl<'a> Search<'a> {
     fn visit(&mut self, position: usize, value: Type<'a>) -> Option<()> {
+        let is_inside = position >= self.crossing;
         match value.form(self.items) {
             Form::NeverNull => {}
             Form::Parameter(index) => {
@@ -131,6 +139,9 @@ impl<'a> Search<'a> {
                 });
             }
             _ if value.is_optional => return None,
+            Form::Scalar if is_inside && value.head() == Head::Scalar(Scalar::Char) => return None,
+            Form::Fixed(_, definition)
+                if definition.is_enum() && (is_inside || has_fields(definition)) => return None,
             Form::Scalar | Form::Empty | Form::Slice => {}
             Form::Option => self.found.push(Type {
                 is_optional: true,
@@ -164,6 +175,13 @@ impl<'a> Search<'a> {
             }
         }
     }
+}
+
+fn has_fields(definition: &Definition) -> bool {
+    definition
+        .variants()
+        .iter()
+        .any(|it| !it.fields().is_empty())
 }
 
 impl<'a> Type<'a> {

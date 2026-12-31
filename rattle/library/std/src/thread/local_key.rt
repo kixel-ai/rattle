@@ -5,7 +5,7 @@
 
 use core::cell::{Cell, RefCell};
 use core::marker::{PhantomData, Unconditional};
-use core::process::abort;
+use core::panicking;
 use crate::error::Error;
 use crate::fmt::{self, Debug, Display, Formatter};
 
@@ -133,7 +133,8 @@ impl<T: Drop, D: Declaration<T>> LocalKey<T, D> {
     pub fn with<F: FnOnce(&T) -> R + Unconditional, R>(&self, borrower: F) -> R {
         let value = match unsafe { D::lent() } {
             Ok(value) => value,
-            Err(_) => self.initialize(),
+            Err(true) => panicking::abort("cannot access a destroyed thread local"),
+            Err(false) => self.initialize(),
         };
         unsafe { value.with(borrower) }
     }
@@ -159,7 +160,7 @@ impl<T: Drop, D: Declaration<T>> LocalKey<T, D> {
     fn initialize(&self) -> Lent<T> {
         match self.try_initialize() {
             Ok(value) => value,
-            Err(_) => abort(),
+            Err(_) => panicking::abort("cannot initialize a thread local while its value is unavailable"),
         }
     }
 
@@ -192,8 +193,14 @@ impl<T: Drop, D: Declaration<Cell<T>>> LocalKey<Cell<T>, D> {
     pub fn set(&self, value: T) {
         let cell = match unsafe { D::lent() } {
             Ok(cell) => cell,
-            Err(_) if D::is_const() => self.initialize(),
-            Err(_) => return drop(D::store(Some(Cell::new(value)))),
+            Err(true) => panicking::abort("cannot set a destroyed thread local"),
+            Err(false) if D::is_const() => self.initialize(),
+            Err(false) => {
+                if D::store(Some(Cell::new(value))).is_some() {
+                    panicking::abort("cannot set a thread local while its value is lent");
+                }
+                return;
+            }
         };
         unsafe { cell.with(|cell| cell.set(value)) }
     }
@@ -233,8 +240,14 @@ impl<T: Drop, D: Declaration<RefCell<T>>> LocalKey<RefCell<T>, D> {
     pub fn set(&self, value: T) {
         let cell = match unsafe { D::lent() } {
             Ok(cell) => cell,
-            Err(_) if D::is_const() => self.initialize(),
-            Err(_) => return drop(D::store(Some(RefCell::new(value)))),
+            Err(true) => panicking::abort("cannot set a destroyed thread local"),
+            Err(false) if D::is_const() => self.initialize(),
+            Err(false) => {
+                if D::store(Some(RefCell::new(value))).is_some() {
+                    panicking::abort("cannot set a thread local while its value is lent");
+                }
+                return;
+            }
         };
         unsafe { cell.with(|cell| *cell.borrow_mut() = value) }
     }

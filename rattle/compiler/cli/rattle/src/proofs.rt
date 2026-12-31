@@ -16,6 +16,7 @@ use base::{IdVec, Name};
 use cli::arguments::{Arguments, name_and_path};
 use cli::disk::Summed;
 use cli::header::{self, Kind};
+use cli::mir_file::Settings;
 use cli::steps::{open_summed, whole_crate};
 use cli::{disk, messages, render};
 use driver::{Session, Tests};
@@ -49,6 +50,7 @@ pub fn logic(arguments: &Arguments<'_>) -> Result<(), String>
         logic_of(arguments, files)?,
         arguments.output,
         arguments.threads.unwrap_or(1),
+        arguments.proof_steps,
     );
     prover.check_logic().map_err(without_sources)?;
     disk::write(&list, &known.stamp(&[]))
@@ -514,7 +516,7 @@ pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     panics_only_if { AnttMayPanic }
 {
     let (prover, known) = start(arguments)?;
-    let (theorems, proved, ids) = read_theorems(arguments, &known, pool)?;
+    let (theorems, proved, ids, settings) = read_theorems(arguments, &known, pool)?;
 
     let verdict = prover
         .check_program(
@@ -526,20 +528,21 @@ pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
         )
         .map_err(without_sources)?;
 
-    crate::assembly::check_references(&verdict)?;
+    crate::assembly::check_references(verdict.crates(), verdict.references())?;
     let described = prover
         .describe_axioms(verdict.axioms())
         .map_err(without_sources)?;
     note_limits(verdict.limits())?;
-    note_processor(&verdict)?;
+    note_proof_steps(arguments.proof_steps)?;
+    note_processor(verdict.kept(), verdict.uses_avx512())?;
     let config = arguments.runtime();
     if !arguments.writes_mir {
         note_space(config)?;
     }
 
-    list_axioms(arguments.output, &described)?;
+    let list = list_axioms(arguments.output, &described)?;
     let written = if arguments.writes_mir {
-        crate::proved::write_mir(arguments, verdict, ids)
+        crate::proved::write_mir(arguments, verdict, ids, settings, &list)
     } else {
         crate::proved::write_executable(arguments, &verdict, ids, config, pool)
     };
@@ -557,7 +560,7 @@ fn read_theorems(
     arguments: &Arguments<'_>,
     known: &KnownLogic,
     pool: &Pool,
-) -> Result<(Vec<Theorem>, Vec<StoredInterface>, Ids), String> {
+) -> Result<(Vec<Theorem>, Vec<StoredInterface>, Ids, Settings), String> {
     let (mut made_from, mut crates, mut proved) = (Vec::new(), Vec::new(), Vec::new());
     let mut ids = Ids::new();
     for file in pool.map(
@@ -571,10 +574,15 @@ fn read_theorems(
         proved.push(interface);
     }
 
+    let mut settings = Settings::new();
     for (path, inputs) in arguments.inputs.iter().zip(&made_from) {
         inputs.check_interfaces(path, &made_from)?;
+        let options = inputs.options();
+        if !options.1.as_str().is_empty() {
+            settings.push(options.clone());
+        }
     }
-    Ok((all_layers(crates), proved, ids))
+    Ok((all_layers(crates), proved, ids, settings))
 }
 
 /// For a program that calls foreign code.
@@ -583,16 +591,28 @@ pub fn conditional_verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(),
     panics_only_if { AnttMayPanic }
 {
     let (prover, known) = start(arguments)?;
-    let (theorems, proved, ids) = read_theorems(arguments, &known, pool)?;
+    let (theorems, proved, ids, settings) = read_theorems(arguments, &known, pool)?;
 
     let verdict = prover
-        .check_assuming(theorems, &proved, arguments.crate_name, arguments.limits)
+        .check_assuming(
+            theorems,
+            &proved,
+            arguments.crate_name,
+            arguments.limits,
+            arguments.uses_avx512,
+        )
         .map_err(without_sources)?;
 
+    crate::assembly::check_references(verdict.crates(), verdict.references())?;
     let described = prover
         .describe_axioms(verdict.axioms())
         .map_err(without_sources)?;
     note_limits(verdict.limits())?;
+    note_proof_steps(arguments.proof_steps)?;
+    note_processor(verdict.kept(), verdict.uses_avx512())?;
+    if arguments.writes_mir {
+        return crate::proved::write_conditional_mir(arguments, verdict, ids, settings, &described);
+    }
     note_space(arguments.runtime())?;
     crate::hosted::write_executable(arguments, &verdict, ids, &described, pool)
 }
@@ -600,13 +620,14 @@ pub fn conditional_verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(),
 /// This and the notes come before the executable, so that none is left without them.
 #[never_panics]
 #[unconfined]
-fn list_axioms(executable: &str, descriptions: &[String]) -> Result<(), String> {
+fn list_axioms(executable: &str, descriptions: &[String]) -> Result<String, String> {
     if descriptions.is_empty() {
-        return Ok(());
+        return Ok(String::new());
     }
     let list = axioms::list_of_logic(descriptions);
     disk::write(&disk::axioms_beside(executable), list.as_bytes())?;
-    disk::note(list.trim_end())
+    disk::note(list.trim_end())?;
+    Ok(list)
 }
 
 /// A contract allows a program to abort at its limits, so smaller ones make the verdict say less.
@@ -622,16 +643,28 @@ fn note_limits(limits: CompilationConfig) -> Result<(), String> {
     ))
 }
 
+/// What an axiom's statement leaves for antt to fill in may come out otherwise under another limit.
 #[never_panics]
 #[unconfined]
-fn note_processor(verdict: &prover::Verdict) -> Result<(), String> {
-    for name in verdict.kept() {
+fn note_proof_steps(steps: Option<u64>) -> Result<(), String> {
+    match steps {
+        Some(steps) => disk::note(&format!(
+            "this verdict's proofs were checked with `--max-proof-steps {steps}`, and others may not check without it"
+        )),
+        None => Ok(()),
+    }
+}
+
+#[never_panics]
+#[unconfined]
+fn note_processor(kept: &[Name], uses_avx512: bool) -> Result<(), String> {
+    for name in kept {
         disk::note(&format!(
             "`{}` needs AVX-512, so without `--processor` its body runs and not its machine code",
             name.as_str()
         ))?;
     }
-    if !verdict.uses_avx512() {
+    if !uses_avx512 {
         return Ok(());
     }
     disk::note(
@@ -716,6 +749,7 @@ fn start(arguments: &Arguments<'_>) -> Result<(Prover, KnownLogic), String>
         logic_of(arguments, files)?,
         &cache,
         arguments.threads.unwrap_or(1),
+        arguments.proof_steps,
     );
     for name in &arguments.library_crates {
         prover.add_library_crate(name);

@@ -1,0 +1,27 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+mod Allows {𝓁} where
+from Prim.Native.String use String
+from Rattle.budgeted.specs.Budgets {𝓁} use nap, patient, silent
+from RattleDescriptions.Mode {𝓁} use Allowance
+from RattleGenerated.Prelude.Allowed {𝓁} use only_calls_named
+from std.List use List, [], ◌∷◌
+
+{- This isn't the table:
+allowances = [ ("saving", unrestricted) ]
+-}
+abbrev pub title : String
+title = "an unrelated string, with -- and {- in it"
+
+-- A policy of its own file.
+abbrev pub sleepy : Allowance
+sleepy = only_calls_named [ nap ]
+
+abbrev pub allowances : List (String × Allowance)
+allowances = [
+  ("quiet", silent), -- ("saving", unrestricted)
+  {- Its calls are named by a constant. -}
+  ("resting", sleepy),
+  ("saving", patient),
+]

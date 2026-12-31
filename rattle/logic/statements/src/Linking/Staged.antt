@@ -16,16 +16,16 @@ from RattleGenerated.Guards {𝓁} use
     IdKind, ids_in, of_copy, of_definition, of_function, of_impl, of_local, of_rule, of_static,
     of_type
 pub from RattleGenerated.Guards {𝓁} use HasIds
-from RattleGenerated.Tables {𝓁} use Table, entries, leaf
+from RattleGenerated.Tables {𝓁} use Table, entries
 from RattleGuarantees.Crates use link
-from RattleGuarantees.Index use find
+from RattleGuarantees.Index use Index, find
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use Declarations
 from RattleSpecs.Crate {𝓁} use Items
 from RattleSpecs.Spec {𝓁} use Trees
 from RattleStatements.Linking.Distinct {𝓁} use are_distinct, scanned
 from RattleStatements.Linking.Finding {𝓁} use
-    IsIn, each_is_in, every_apart, every_in, every_joined, key_of, rules_of
+    IsIn, each_is_in, every_apart, every_in, every_joined, found_keyed, key_of, keyed, rules_of
 from RattleStatements.Linking.Indexing {𝓁} use keeps_others
 from RattleStatements.Linking.Launching {𝓁} use static_names
 from RattleStatements.Linking.Programs {𝓁} use
@@ -33,7 +33,7 @@ from RattleStatements.Linking.Programs {𝓁} use
     depths_within, every_import, given_by, host_uses
 from RattleStatements.Linking.Sorting {𝓁} use
     AreDistinct, are_apart, count, count-++, count-has_all, count-map-++
-from RattleStatements.Linking.Tables {𝓁} use AreFoundIn, were_found_in
+from RattleStatements.Linking.Tables {𝓁} use AreFoundAmong, were_found_among
 from RattleStatements.Linking.ThreadLocals {𝓁} use local_code, local_items
 from native.Bool use leb
 from std.Bool use Bool, cond, false, true, ◌&&◌
@@ -172,12 +172,17 @@ depths_apart P host (type_depth depth ∷ a) b each =
 depths_apart P host (_ ∷ a) b each = depths_apart P host a b each
 
 mod _ (host : Host) {trees : ℕ → Trees} (known : KnownHostWith host trees) where
-  abbrev pub export_tables : (asked : List Use) → List StagedCrate → List (Table Use)
-  export_tables asked [] = [ leaf (builtin_uses ++ given_by host known asked) ]
-  export_tables asked (one ∷ rest) = one.exports ∷ export_tables asked rest
+  abbrev pub export_tables : List StagedCrate → List (Table Use)
+  export_tables [] = []
+  export_tables (one ∷ rest) = one.exports ∷ export_tables rest
+
+  -- The host offers each routine and foreign function, so a list would be searched once for each.
+  abbrev pub offered_by_host : (asked : List Use) → Index Use
+  offered_by_host asked = keyed key_of (builtin_uses ++ given_by host known asked)
 
   abbrev pub AreExportedBy : List StagedCrate → List Use → Type (𝓁 + 3)
-  AreExportedBy crates uses = AreFoundIn key_of (export_tables uses crates) uses
+  AreExportedBy crates uses =
+      AreFoundAmong key_of (offered_by_host uses) (export_tables crates) uses
 
   -- Each crate comes before its dependencies.
   abbrev pub AllImportsFound : List StagedCrate → Type (𝓁 + 3)
@@ -192,21 +197,28 @@ mod _ (host : Host) {trees : ℕ → Trees} (known : KnownHostWith host trees) w
     abbrev DepthsAreAsked : List Use → Type (𝓁 + 3)
     DepthsAreAsked uses = Every (IsIn (depths_within host asked)) (depths_within host uses)
 
-    in_each_table : (P : Use → Type (𝓁 + 3)) (crates : List StagedCrate) (uses : List Use)
+    in_each_table : (P : Use → Type (𝓁 + 3)) (crates : List StagedCrate)
+        → Every P (exports_of crates)
+        → Every (λ table. Every P (entries table)) (export_tables crates)
+    in_each_table _ [] _ = tt
+    in_each_table P (one ∷ rest) each =
+        let parts = every_apart P (entries one.exports) (exports_of rest) each in
+        (parts.0, in_each_table P rest parts.1)
+
+    by_the_host : (P : Use → Type (𝓁 + 3)) (crates : List StagedCrate) (uses : List Use)
         → DepthsAreAsked uses
         → Every P (exports_of crates)
-        → Every (λ table. Every P (entries table)) (export_tables uses crates)
-    in_each_table P [] uses depths each =
+        → Every P (builtin_uses ++ given_by host known uses)
+    by_the_host P [] uses depths each =
         let facts = host_uses known in
         let parts = every_apart P builtin_uses (given_by host known asked) each in
         let given = every_apart P facts (depths_within host asked) parts.1 in
         let own = every_in P (depths_within host asked) given.1 (depths_within host uses) depths in
-        (every_joined P builtin_uses (given_by host known uses) parts.0
-            (every_joined P facts (depths_within host uses) given.0 own),
-          tt)
-    in_each_table P (one ∷ rest) uses depths each =
-        let parts = every_apart P (entries one.exports) (exports_of rest) each in
-        (parts.0, in_each_table P rest uses depths parts.1)
+        every_joined P builtin_uses (given_by host known uses) parts.0
+          (every_joined P facts (depths_within host uses) given.0 own)
+    by_the_host P (one ∷ rest) uses depths each =
+        by_the_host P rest uses depths
+          (every_apart P (entries one.exports) (exports_of rest) each).1
 
     pub are_exported : (crates : List StagedCrate) (uses : List Use)
         → DepthsAreAsked uses
@@ -214,8 +226,11 @@ mod _ (host : Host) {trees : ℕ → Trees} (known : KnownHostWith host trees) w
         → AreExported (uses, exports_of crates)
     are_exported crates uses depths =
         let P = IsIn (exports_of crates) in
-        were_found_in key_of P (export_tables uses crates)
-          (in_each_table P crates uses depths (each_is_in (exports_of crates))) uses
+        let each = each_is_in (exports_of crates) in
+        were_found_among key_of P (offered_by_host uses)
+          (found_keyed P key_of (builtin_uses ++ given_by host known uses)
+            (by_the_host P crates uses depths each))
+          (export_tables crates) (in_each_table P crates each) uses
 
     pub all_are_exported : (crates : List StagedCrate)
         → DepthsAreAsked (every_import (all_linked crates))

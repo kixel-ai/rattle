@@ -1,0 +1,25 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A model that is chosen once. Until then one owner may choose it, and after that everyone agrees on it.
+from Prim.Native.Nat use ℕ
+from Rattle.core.specs.Threads.Algebra.Carrier use lifted
+from Rattle.core.specs.Threads.Algebra.Parts use Composition, Owned
+from Rattle.core.specs.Threads.Algebra.Slots use as_model, carrier, only, same
+from RattleOwnership.Model use Model, nil, right_of
+from std.Path use ◌≡◌
+
+abbrev pub compose : Composition
+compose = lifted carrier
+
+abbrev pub pending : (name : ℕ) → Owned
+pending name = record { name = name; part = as_model (only nil) }
+
+abbrev pub shot : (name : ℕ) (value : Model) → Owned
+shot name value = record { name = name; part = as_model (same value) }
+
+abbrev pub value : Owned → Model
+value it = right_of it.part
+
+abbrev pub IsShot : Owned → Type 0
+IsShot it = it ≡ shot it.name (value it)

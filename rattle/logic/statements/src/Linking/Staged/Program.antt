@@ -5,7 +5,6 @@
 
 mod Program {κ μ (𝓁 ≥ κ ⊔ μ)} where
 from Prim.Native.Nat use ℕ
-from RattleContracts.Crate {𝓁} use item_in
 from RattleContracts.Main {𝓁} use program_for, runtime
 from RattleContracts.Program {𝓁} use has_no_clash
 from RattleDescriptions.Crate {𝓁} use items_at
@@ -17,6 +16,7 @@ from RattleGenerated.Guards {𝓁} use
     IdKind, ids_in, of_copy, of_definition, of_function, of_impl, of_local, of_rule, of_static,
     of_type
 from RattleGuarantees.Crates use CrateCode, all_code, link
+from RattleGuarantees.Index use find
 from RattleGuarantees.Verified use IsCorrectForAllInputs
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value
@@ -26,6 +26,7 @@ from RattleStatements.Linking.Closing {κ, μ, 𝓁} use
     MarksAreRight, ProgramLinks, code_of, linked_is_correct, loaded_values, outline
 from RattleStatements.Linking.Executable {κ, μ, 𝓁} use executable_of
 from RattleStatements.Linking.Finding {𝓁} use each_is_in, rules_of
+from RattleStatements.Linking.Indexing {𝓁} use find-index_of, index_of
 from RattleStatements.Linking.Launching {𝓁} use LoadsWithInputs, launch_of, static_names, unlaunched
 from RattleStatements.Linking.Programs {𝓁} use
     KnownHost, KnownHostWith, all_contents, depths_within, every_import, meet_anywhere
@@ -41,7 +42,7 @@ from RattleTriples.Measure use no_calls
 from std.Bool use Bool, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option
-from std.Path use subst, ◌≡◌
+from std.Path use subst, sym, ◌∙◌, ◌≡◌
 
 mod _ (host : Host) {trees : ℕ → Trees} (known : KnownHostWith host trees) where
   mod _ (crates : List StagedCrate) (main : MainContract {κ, μ}) where
@@ -68,7 +69,7 @@ mod _ (host : Host) {trees : ℕ → Trees} (known : KnownHostWith host trees) w
               map (loaded_values host known.valid c main (launch_of known.loading inputs) placement)
                 c.statics,
             map (decoded_zeros ⦃D = (program_for plain).declarations⦄) c.thread_locals,
-            known.foreign.are_absent (item_in c.functions))
+            known.foreign.are_absent (find (index_of c.functions)))
           (all_code code, true, λ _ _. map (first_values host.target) c.statics,
             map (claimed_zeros host.target) c.thread_locals, true)
 
@@ -118,7 +119,9 @@ mod _ (host : Host) {trees : ℕ → Trees} (known : KnownHostWith host trees) w
               scans_as_distinct (rules_of c.rules)
                 (subst AreDistinct (ids_of-rules_of c.rules) (distinct of_rule)) i);
           no_clash = λ i. (have_code i).1;
-          foreign = meet_anywhere host c known.foreign λ i. (have_code i).4;
+          foreign = meet_anywhere host c known.foreign (
+              (λ i. known.foreign.are_absent λ id. sym (find-index_of c.functions id) i) ∙ λ i.
+              (have_code i).4);
           loads = loads;
           values = λ inputs placement i. (have_code i).2 inputs placement;
           zeros = λ i. (have_code i).3;

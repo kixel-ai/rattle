@@ -16,7 +16,7 @@ from RattleGenerated.Prelude use None, Option, Some
 from RattleLanguage.Value use Pointer
 from RattleLinuxInputs.Inputs use terminated
 from native.List use drop, length, length-drop, lengths, take
-from std.List use List, [], ◌++◌, ◌∷◌
+from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -165,3 +165,18 @@ env-strings-name_and_value-returns it =
     let (name, value) = it.in_ok-more.field-0 in
     let (parts, lacks) = rw it.in_ok-more.is at it.split_at_first-more.ensures.value in
     grind (has_value it.args.entry.now name.now value.now grind lacks)
+
+pub env-try_args-loop-rest-preserved : needs.env-try_args-loop-rest-preserved-goal
+env-try_args-loop-rest-preserved it =
+    let bytes = it.in-Some.field-0.now in
+    let copied = equal_clones bytes it.to_vec.result it.to_vec.ensures.value in
+    let text = (rw it.in_ok-from_utf8.is at it.from_utf8.ensures.value).1 in
+    let took = rw it.in-Some.is at it.next_bytes.ensures.value in
+    grind only (copied, text, took, it.push.ensures.value, it.loop-rest.invariant,
+      append_assoc it.loop-rest.arguments [ bytes ] it.borrow-next_bytes.new)
+
+pub env-try_args-returns : needs.env-try_args-returns-goal
+env-try_args-returns it values is =
+    let empty = (rw it.in-None.is at it.next_bytes.ensures.value).0 in
+    grind only (empty, is, it.into_iter.ensures.value, it.loop-rest.invariant,
+      append-nil it.loop-rest.arguments, it.args-1.ensures.value)

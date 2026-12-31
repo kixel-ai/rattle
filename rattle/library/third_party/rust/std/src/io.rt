@@ -46,7 +46,9 @@ pub use cursor::Cursor;
 pub use error::{Error, Result};
 pub use error_kind::ErrorKind;
 pub use input::{Stdin, StdinLock, stdin};
-pub use messages::{Received, receive_message, send_message};
+pub use messages::{
+    Received, receive_message, receive_message_with, send_message, send_message_with,
+};
 pub use output::{DynWrite, Write};
 pub use pipe::{PipeReader, PipeWriter, pipe};
 pub use read::{DynRead, Read};
@@ -66,8 +68,6 @@ pub mod prelude {
 
 /// How many bytes a buffer holds.
 const DEFAULT_CAPACITY: usize = 8192;
-
-const BAD_DESCRIPTOR: u16 = 9;
 
 pub(crate) const STANDARD_INPUT: u32 = 0;
 pub(crate) const STANDARD_OUTPUT: u32 = 1;

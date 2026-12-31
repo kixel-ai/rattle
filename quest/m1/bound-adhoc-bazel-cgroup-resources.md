@@ -45,7 +45,6 @@ Decided 2026-12-30 (triage, `/quest-import`): ✅ plan standalone `[S]` quest `q
 
 - [Fix Bazel NixOS portability, prover thread scheduling, hosted processor forwarding, baseline --notes, and gate paths](/quest/m1/fix-bazel-portability-threads-processor-and-notes.md) - coordinates CPU/thread reservations alongside action memory budgets
 - [Share Bazel disk cache across worktrees and add guarded RATTLE_COMPILER_CACHE default](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md) - downstream `#180` cache sharing layered onto the `flake.nix` `bazel` wrapper and cgroup bounds
-- [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - sibling `scripts/rattle-proofs.sh` merge-queue throughput quest
 - [PR #181](https://github.com/kixel-ai/rattle/pull/181) - merged PR introducing `scripts/rattle-proofs.sh` (`bazel_local_ram_mb()`, currently missing `--batch` on `bazel query`/`test`/`build`)
 - [PR #62](https://github.com/kixel-ai/rattle/pull/62) - earlier reviewed PR for `bound-build-memory.md` (closed as overlapped by PR `#181`), whose `rattle/bazel/local-ram-resources.sh` informs the consolidated budget helper
 - [`kixel-ai/dotfiles#2068`](https://github.com/kixel-ai/dotfiles/issues/2068) - `azure-x64` `OomdKillBurst` incident lowering `quest-gate-*.scope` caps to ~126–131 GiB

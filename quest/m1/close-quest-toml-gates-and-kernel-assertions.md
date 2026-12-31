@@ -31,7 +31,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ close `quest.toml`'s AnTT an
 
 ## Related
 
-- [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - sibling `m1` `scripts/rattle-proofs.sh` and `quest.toml` merge-queue throughput quest
 - [Run cfg erasure in crate_loader and gate compiler cases_test targets](/quest/m1/crate-loader-cfg-erasure-and-cases-gate.md) - fixes `crate_loader` `cfg` erasure and gates the 4 `cases_test`/`bare_test` targets (omitted from `//compiler:runs`) fail-closed in `quest.toml`
 - [Fix antt/devloop.sh fail-open lane limit, pruning races, and cgroup/end-to-end verification](/quest/m1/fix-antt-devloop-fail-open-and-races.md) - hardens `antt/devloop.sh` before wiring it into `quest.toml`
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` bounds Bazel/Cargo memory in `quest.toml`

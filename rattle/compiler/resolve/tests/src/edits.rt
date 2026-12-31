@@ -175,8 +175,9 @@ fn other_edits_are_not() {
     assert!(update("x: u8", "x: Missing").is_none());
 }
 
-/// Whether a plain update takes this method's body in place of the one that it had.
-fn updates_body(before: &str, after: &str) -> bool {
+/// Whether an update of the functions, and one of the file, takes this method's body in place of the one
+/// that it had.
+fn updates_body(before: &str, after: &str) -> (bool, bool) {
     let text = "
         #![dialect(Rust)]
         use core::marker::Sized;
@@ -185,27 +186,38 @@ fn updates_body(before: &str, after: &str) -> bool {
     ";
     let (old, new) = (text.replace("BODY", before), text.replace("BODY", after));
     let (old_file, new_file) = (crate::fixture::parsed(&old), crate::fixture::parsed(&new));
+    let resolved = || {
+        let core = core_with("pub mod marker { pub trait Sized {} }");
+        let resolved = resolve_source("app", source(&old_file), &[core]);
+        assert_eq!(resolved.errors.first(), None);
+        resolved
+    };
 
-    let core = core_with("pub mod marker { pub trait Sized {} }");
-    let mut resolved = resolve_source("app", source(&old_file), &[core]);
-    assert_eq!(resolved.errors.first(), None);
-    resolved
+    let (mut plain, mut whole) = (resolved(), resolved());
+    let by_function = plain
         .definitions
-        .update_functions(
+        .update_functions(source(&old_file), &spans(&plain.locations), source(&new_file))
+        .is_some();
+    let by_file = whole
+        .definitions
+        .update_file(
             source(&old_file),
-            &spans(&resolved.locations),
+            &spans(&whole.locations),
             source(&new_file),
+            &Pool::new(1),
         )
-        .is_some()
+        .is_some();
+    (by_function, by_file)
 }
 
 #[test]
 fn a_method_that_starts_or_stops_passing_calls_on_is_no_plain_edit() {
     let (passes, swaps) = ("(**self).put(a, b)", "(**self).put(b, a)");
-    assert!(!updates_body(passes, swaps));
-    assert!(!updates_body(swaps, passes));
-    assert!(updates_body(swaps, "a"));
-    assert!(updates_body(passes, "(**self).put(a,  b)"));
+    assert_eq!(updates_body(passes, swaps), (false, false));
+    assert_eq!(updates_body(swaps, passes), (false, false));
+    assert_eq!(updates_body(swaps, "a"), (true, true));
+    // A file with a method that passes calls on is never updated alone.
+    assert_eq!(updates_body(passes, "(**self).put(a,  b)"), (true, false));
 }
 
 #[test]

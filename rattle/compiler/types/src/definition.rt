@@ -322,8 +322,8 @@ impl Definition {
 
     /// The integer whose bytes its values are, if it has no fields and its discriminants have gaps.
     /// That integer is the discriminant, which fits the type of discriminants on any target. Proofs
-    /// have no rule for this if the enum has a model or a written `drop`. If an enum is ever allowed
-    /// `repr(C)` or `repr(align)`, this has to exclude it.
+    /// have no rule for this if the enum has a model or a written `drop`. Under `repr(C)`,
+    /// such an enum is still just its tag. If one is ever allowed `repr(align)`, this has to exclude it.
     pub fn bare_tag(&self, discriminants: &[i128]) -> Option<IntTy> {
         for variant in self.variants() {
             if !variant.fields().is_empty() {

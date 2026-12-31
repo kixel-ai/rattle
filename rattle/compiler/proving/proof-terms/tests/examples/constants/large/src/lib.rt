@@ -1,0 +1,99 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Tables as large as a proof can take. Goals compute their lengths, and each borrow cites one check of the table.
+
+#![targets("x86_64-linux")]
+
+use core::sync::atomic::{AtomicU32, Ordering};
+
+/// The largest, which is `limits::MAX_PROVED_SCALARS`.
+static BYTES: [u8; 250_000] = {
+    let mut table = [0; 250_000];
+    let mut i = 0;
+    while i < 250_000 {
+        table[i] = (i % 251) as u8;
+        i += 1;
+    }
+    table
+};
+
+static WIDE: [u64; 250_000] = {
+    let mut table = [0; 250_000];
+    let mut i = 0;
+    while i < 250_000 {
+        table[i] = u64::MAX - i as u64;
+        i += 1;
+    }
+    table
+};
+
+#[never_panics]
+pub fn size() -> usize
+    ensures { result ≡ 250000 }
+{
+    BYTES.len()
+}
+
+#[never_panics]
+pub fn whole() -> &'static [u8]
+    ensures { length result.now ≡ 250000 }
+{
+    &BYTES
+}
+
+#[never_panics]
+pub fn byte_at(index: usize) -> u8
+    requires { index < 250000 }
+    ensures { result < 256 }
+{
+    BYTES[index]
+}
+
+#[never_panics]
+pub fn wide_at(index: usize) -> u64
+    requires { index < 250000 }
+{
+    WIDE[index]
+}
+
+#[never_panics]
+pub fn sum() -> u32 {
+    let mut sum = 0u32;
+    for &byte in &BYTES {
+        sum = sum.wrapping_add(byte as u32);
+    }
+    sum
+}
+
+struct Counted {
+    table: [u8; 60_000],
+    /// It isn't written out, as so many scalars would take antt too many steps beside a cell.
+    blank: [u8; 200_000],
+    count: AtomicU32,
+}
+
+static COUNTED: Counted = Counted {
+    table: {
+        let mut table = [0; 60_000];
+        table[59_999] = 1;
+        table
+    },
+    blank: [0; 200_000],
+    count: AtomicU32::new(0),
+};
+
+#[never_panics]
+pub fn count(index: usize) -> (u8, u8)
+    requires { index < 60000 }
+{
+    COUNTED.count.fetch_add(1, Ordering::Relaxed);
+    (COUNTED.table[index], COUNTED.blank[index])
+}
+
+/// It is too long for a proof beside a cell. The crate still proves, since nothing borrows it.
+pub static UNUSED: ([u8; 200_000], AtomicU32) = {
+    let mut table = [0; 200_000];
+    table[1] = 1;
+    (table, AtomicU32::new(0))
+};

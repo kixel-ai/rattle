@@ -92,6 +92,9 @@ check() {
   for list in notes app.verdict.axioms; do
     [ "$(sed -n "/^axiom $1, in /{n;p}" "$work/$list")" = "    $3" ]
   done
+  verdict --mir --axiom "$1"
+  head -n1 "$work/app.verdict" | grep -Ex 'rattle [0-9a-f]{16} proved-mir'
+  grep -aFq -- "$3" "$work/app.verdict"
 
   refused "$below" verdict "${ac[@]}"
   [[ ! -e $work/app.verdict && ! -e $work/app.verdict.axioms ]]

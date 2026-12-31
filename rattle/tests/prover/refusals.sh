@@ -728,7 +728,7 @@ compile() {
 step contracts
 step theorem --contracts "$work/contracts" --max-type-depth 9
 run typing "$work/theorem"
-compile object --baseline "$work/main.rt"
+compile object --unproved --baseline "$work/main.rt"
 run verdict "$work/typing" --max-type-depth 9
 refuses verdict "at least 9" "$work/typing" --max-type-depth 8
 refuses link "object was built with" --unproved "$work/object" --max-type-depth 9
@@ -803,7 +803,7 @@ step contracts
 step theorem --contracts "$work/contracts"
 run verdict "$work/theorem"
 
-compile object --baseline "$work/main.rt"
+compile object --unproved --baseline "$work/main.rt"
 compile link --unproved "$work/object"
 refuses verdict "wrong kind of file" "$work/link"
 [[ ! -e $work/verdict ]]

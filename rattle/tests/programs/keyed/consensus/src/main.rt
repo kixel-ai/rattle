@@ -1,0 +1,91 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Two threads each propose a value, and both are proved to learn the same one. Neither can wait forever.
+
+use std::algebra::{Element, OneShot};
+use std::cell::HasKey;
+use std::sync::{KeyedMutex, Leveled};
+use std::thread;
+
+/// What has been decided, if anything.
+#[derive(Drop)]
+struct Decision {
+    value: Option<u8>,
+    state: Element<OneShot>,
+    ghost knows: { state ≡ specs.state_of state.name value },
+}
+
+impl HasKey for Decision {
+    ghost Key = { ℕ };
+    ghost key = { λ decision. decision.state.name };
+}
+
+/// The value that won, with a witness that no thread can ever learn another.
+struct Learned {
+    value: u8,
+    witness: Element<OneShot>,
+    ghost knows: { witness ≡ specs.state_of witness.name (Some value) },
+}
+
+impl Decision {
+    #[total]
+    fn propose(&mut self, mine: u8) -> Learned
+        ensures key { self.new.state.name ≡ self.old.state.name }
+        ensures witness { result.witness.name ≡ self.old.state.name }
+    {
+        if let Some(value) = self.value {
+            return Learned { value, witness: self.state.duplicate() };
+        }
+        self.state.shoot();
+        self.value = Some(mine);
+        Learned { value: mine, witness: self.state.duplicate() }
+    }
+}
+
+#[total]
+fn agree(left: Learned, right: Learned) -> u8
+    requires { left.witness.name ≡ right.witness.name }
+    ensures { (left.value ≡ right.value) × (result ≡ 0) }
+{
+    let Learned { value: one, mut witness } = left;
+    let Learned { value: other, witness: mut witnessed } = right;
+    witness.agree(&mut witnessed);
+    one - other
+}
+
+fn decide(mine: u8, theirs: u8) -> u8
+    ensures { result ≡ 0 }
+    total_if { 2 < this-call.lock_limit }
+    panics_only_if { ⊥ }
+{
+    let decision = KeyedMutex::with_level(Decision { value: None, state: Element::pending() });
+    let (left, right) = thread::join(
+        ||
+            ensures { result.witness.name ≡ decision.now.first.state.name }
+            total_if { specs.MayLock decision.now.level this-call.lock_limit }
+        {
+            let mut guard = decision.lock();
+            let learned = guard.with(|decision| decision.propose(mine));
+            guard.unlock();
+            learned
+        },
+        ||
+            ensures { result.witness.name ≡ decision.now.first.state.name }
+            total_if { specs.MayLock decision.now.level this-call.lock_limit }
+        {
+            let mut guard = decision.lock();
+            let learned = guard.with(|decision| decision.propose(theirs));
+            guard.unlock();
+            learned
+        },
+    );
+    agree(left, right)
+}
+
+#[total]
+fn main() -> u8
+    ensures { result ≡ 7 }
+{
+    7 + decide(3, 4)
+}

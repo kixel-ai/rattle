@@ -8,7 +8,7 @@ ghost { from Rattle.verified.specs.Results use IfOk };
 
 use crate::front;
 use backend::{Config, Generator, Program};
-use cli::mir_file::MirFile;
+use cli::mir_file::{self, MirFile};
 use mir_library::Bodies;
 use o3_worker::Worker;
 use object::Rope;
@@ -19,6 +19,7 @@ pub fn run<level l>(
     config: Config,
     allows_fallback: bool,
     input: &[u8],
+    allows_unproved: bool,
     pool: &Pool,
     notes: &mut String,
 ) -> Result<Vec<u8>, String>
@@ -27,10 +28,12 @@ where
     logic l
     ensures { IfOk result (Compiles {l} input.now) }
 {
-    let Ok(file) = encoding::from_bytes::<MirFile>(input) else {
+    let (kind, payload) = mir_file::split(input, allows_unproved)?;
+    let Ok(file) = encoding::from_bytes::<MirFile>(payload) else {
         return Err(String::from("error: the input isn't a file of MIR"));
     };
-    let ((limits, main), (crates, hints)) = file;
+    let ((limits, main), (crates, (hints, details))) = file;
+    mir_file::check_details(kind, &details)?;
     let hints = read_hints(config, &hints)?;
     let mut workers = workers(config, pool)?;
 

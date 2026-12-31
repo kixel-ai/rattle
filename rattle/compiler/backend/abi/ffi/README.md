@@ -17,12 +17,13 @@ A function is `unsafe` unless it is marked `safe`. It takes and returns:
 
 - numbers, `bool` and `char`;
 - raw pointers, references, `NonNull` and `extern "C" fn`, and an `Option` of the last three;
-- `#[repr(C)]` structs with no `align`, and enums with an integer `repr`, whose fields are any of these, arrays or slices. Another crate's private fields aren't checked.
+- enums with an integer `repr` and no fields;
+- `#[repr(C)]` structs with no `align`, whose fields are any of these but a `char` or an enum, or are arrays, slices or such structs. Another crate's private fields aren't checked.
 - Only as such a field: a `#[repr(transparent)]` struct around one of these. If its field is another crate's private one, it has to be a `MaybeUninit`.
 
 The check of this list is tested, and no spec states it.
 
-Rattle masks a `bool` that comes from foreign code, but not an enum. If the other side leaves stray high bits in one, the import's or callback's result is invalid, and an import's axiom is false. For two values, use a `bool`, or `repr(u32)`, on both sides.
+Rattle checks a `char` or an enum that comes from foreign code by itself, as an import's result or a callback's argument. If it is no Unicode scalar value, or none of the enum's discriminants, the process ends by `SIGILL`. Only the bits of the type count, since C may leave others above them, and a `bool` is its lowest bit. Nothing checks what is behind a pointer or a reference. So a struct that is passed by value can't have a `char` or an enum in it. Take the number there, and convert it.
 
 A slice parameter is two of C's: its address and its length. The other side has to declare two as well, since a struct of both can be passed differently. C may pass null for an empty one, but not for a slice in a field. To call a variadic function, declare it once for each list of arguments, with a `link_name` and with the types that C promotes them to.
 
@@ -41,7 +42,7 @@ pub extern "C" fn area(size: Size) -> f64 { .. }
 
 An `extern "C" fn` has the same kinds of signature, and can't be generic except in lifetimes. Its name, like an import's, is a pointer of an `extern "C" fn` type, which either language can call. That is another type than `fn`, and implements no `Fn` trait. The pointer isn't equal to the one that C has for the same import or export, so neither side can recognize a function by its address. What a call passes by value can name a generic parameter only behind a pointer. To pass a closure, give C the address of a `&mut dyn FnMut`.
 
-`#[unsafe(no_mangle)]` exports a function under its own name, and `#[unsafe(export_name = "..")]` under another. An export with the name of one of libc's functions, like `close`, replaces it with no warning. A panic ends the process, and foreign code mustn't unwind or jump past a Rattle frame, as `pthread_exit` and cancellation do.
+`#[unsafe(no_mangle)]` exports a function under its own name, and `#[unsafe(export_name = "..")]` under another. An export would replace a function of that name everywhere in the process. So it can't have a name of libc's, like `close`, one that C reserves, like `__close`, or one that a crate of the program imports. A panic ends the process, and foreign code mustn't unwind or jump past a Rattle frame, as `pthread_exit` and cancellation do.
 
 An import can't return twice, as `setjmp` and `vfork` do. After a `fork`, only the calling thread goes on in the child. It mustn't return to Rattle code if another thread may have held a lock or been in the allocator. A child process inherits the runtime's ignored `SIGPIPE` and any signals that `Signals::new` blocked, even across an `exec`, so reset those in the child.
 
@@ -169,7 +170,9 @@ A proved crate can't declare a foreign or `extern "Rattle"` function inside a bo
 
 An `extern "C" fn` is proved like any function. Nothing checks that foreign code meets its `requires`, passes valid values that meet their types' invariants, or keeps the default float mode: round to nearest, with subnormals and no traps. A value that isn't `Send`, such as an `Rc` or a `&Cell`, is valid only on the thread that it came from.
 
-[A verdict with axioms](../../../../docs/THREAT_MODEL_DETAILS.md#with-foreign-code) is about the program's MIR. It allows a verified [`asm fn`](../../../../logic/assembly/README.md#avx-512) under the usual processor rules. Only the imports need `--axiom`. It refuses an `extern "C" fn` and any use of a pointer to one. It also refuses an import that a macro wrote, that a sliced crate calls, whose contract is about IO or locks, or whose header has a function pointer, a `dyn` or a type with ghost parameters, whose meaning a proof would pick. Outside raw pointers, `NonNull` and `PhantomData`, the header can't reach an invariant, a `Model`, an `Owns`, a field that is a `dyn`, a function pointer or an associated type, an enum with no variant, another crate's private field, or an `UnsafeCell`. Nor can it reach a tuple, a type outside core with no `repr`, or an enum of core's with none, even through a reference. An `Option` of a reference or a `NonNull` is fine. Most of core's structs are allowed, and only their arguments are checked. So one like `option::IntoIter<bool>` passes, though C doesn't know its layout or that of the enum in it.
+[A verdict with axioms](../../../../docs/THREAT_MODEL_DETAILS.md#with-foreign-code) is about the program's MIR. It allows a verified [`asm fn`](../../../../logic/assembly/README.md#avx-512) under the usual processor rules. Only the imports need `--axiom`. It refuses an `extern "C" fn` and any use of a pointer to one. It also refuses an import that a macro wrote, that a sliced crate calls, whose contract is about IO or locks, or whose header has a function pointer, a `dyn` or a type with ghost parameters, whose meaning a proof would pick. Outside `PhantomData`, the header can't reach an invariant, a `Model`, an `Owns`, a field that is a `dyn`, a function pointer or an associated type, an enum with no variant, another crate's private field, or an `UnsafeCell`. Nor can it reach a tuple, a type outside core with no `repr`, or an enum of core's with none, even through a reference. An `Option` of a reference or a `NonNull` is fine. Of core's own types, it can reach only those with a `repr`, `ManuallyDrop`, `MaybeUninit`, `Cell` and `Atomic`, since C doesn't know the layout of one like `option::IntoIter<bool>`.
+
+If the header reaches a raw pointer or a `NonNull`, the import needs a `requires*` or an `ensures*` that names each argument or result that does, since its axiom otherwise says that it accesses nothing there. If that is so, because it only keeps the pointer or compares it, mark it `#[opaque_pointer]`, and the verdict prints that assumption. What such a pointer points to is held to the rules above too, unless it is a `c_void` or, under the mark, an enum with no variant.
 
 It also refuses a clause with an escaped name, a constant's name in a pattern, or a name that only looks like a parameter's. That is a check of the text, which misses some, such as a constant that a `use` renames.
 

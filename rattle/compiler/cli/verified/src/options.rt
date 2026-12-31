@@ -9,14 +9,14 @@ use backend::{Config, DEFAULT_FUEL, Scope};
 use std::env::Args;
 
 pub const USAGE: &str = "\
-usage: verified mir [OPTION]... NAME=ROOT[,DEPENDENCY]... < SOURCES > MIR
-       verified compile --unproved [OPTION]... < MIR > EXECUTABLE
+usage: verified mir --unproved [OPTION]... NAME=ROOT[,DEPENDENCY]... < SOURCES > MIR
+       verified compile [--unproved] [OPTION]... < MIR > EXECUTABLE
 
 SOURCES is an archive in the ustar format. List each crate after its dependencies. The last has main.
 
 options:
   --library-crates NAME,... the crates that may declare intrinsics, system calls and lang items
-  --unproved                required, since this checks no proof of the program that it compiles
+  --unproved                required for mir and for compiling unproved MIR
   --fuel COUNT              how many times its size a function may have specialized in a dev build
   -O3                       make the fastest code, in place of a dev build
   --allow-fallback          with compile -O3, permit retries with fewer optimizations
@@ -28,6 +28,7 @@ options:
 #[derive(Drop)]
 pub struct Options {
     pub is_mir: bool,
+    pub allows_unproved: bool,
     pub threads: usize,
     pub config: Config,
     pub allows_fallback: bool,
@@ -56,13 +57,13 @@ fn is_mir(step: &[u8]) -> bool
 fn after_step(mut words: Args, step: &str) -> Option<Options> {
     let mut options = Options {
         is_mir: false,
+        allows_unproved: false,
         threads: 1,
         config: Config::dev(DEFAULT_FUEL),
         allows_fallback: false,
         library_crates: "",
         crates: Vec::new(),
     };
-    let mut allows_unproved = false;
     let mut seen = Vec::new();
     let (mut is_o3, mut is_baseline) = (false, false);
     let (mut fuel, mut scope) = (None, Scope::EachCrate);
@@ -84,7 +85,7 @@ fn after_step(mut words: Args, step: &str) -> Option<Options> {
                 }
                 options.library_crates = names;
             }
-            ("compile", "--unproved") => allows_unproved = true,
+            ("compile" | "mir", "--unproved") => options.allows_unproved = true,
             ("compile", "-O3") => is_o3 = true,
             ("compile", "--allow-fallback") => options.allows_fallback = true,
             ("compile", "--baseline") => is_baseline = true,
@@ -103,8 +104,8 @@ fn after_step(mut words: Args, step: &str) -> Option<Options> {
     };
 
     let fits = match step {
-        "mir" => !options.crates.is_empty(),
-        "compile" => allows_unproved && options.crates.is_empty(),
+        "mir" => options.allows_unproved && !options.crates.is_empty(),
+        "compile" => options.crates.is_empty(),
         _ => false,
     };
     if options.allows_fallback && !is_o3 {

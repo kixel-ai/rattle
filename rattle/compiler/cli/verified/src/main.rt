@@ -3,7 +3,7 @@
 
 //! The compiler without its prover, as a filter. It has no foreign code, so it can have a verdict.
 //!
-//!     verified mir NAME=ROOT[,DEPENDENCY]... < sources | verified compile --unproved > program
+//!     verified mir --unproved NAME=ROOT[,DEPENDENCY]... < sources | verified compile --unproved > program
 //!
 //! The steps are apart so that the MIR is in the claim. Nothing else says what the source means.
 
@@ -57,5 +57,5 @@ fn run<level l>(options: &Options, input: &[u8], notes: &mut String) -> Result<V
     if options.is_mir {
         return front::run(options, input, &pool);
     }
-    back::run(options.config, options.allows_fallback, input, &pool, notes)
+    back::run(options.config, options.allows_fallback, input, options.allows_unproved, &pool, notes)
 }

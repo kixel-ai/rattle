@@ -20,7 +20,10 @@ type Checksums = IdVec<(), (Name, u64)>;
 
 type Pair = (Checksums, Checksums);
 
-pub type StoredInputs = ((Pair, Pair), (Pair, IdVec<(), Name>));
+/// A crate and its non-default options.
+pub type Options = (Name, Name);
+
+pub type StoredInputs = (((Checksums, Options), Pair), (Pair, IdVec<(), Name>));
 
 /// Crate options and interface identities survive even when Bazel tracks source files.
 #[derive(Drop)]
@@ -34,7 +37,7 @@ pub struct Inputs {
     /// The paths at which a file would make the crate fail to load.
     missing: IdVec<(), Name>,
     /// This and the next two are by crate.
-    options: Checksums,
+    options: Options,
     read_interfaces: Checksums,
     /// What the crate's source gives. Only a theorem has them.
     own_interfaces: Checksums,
@@ -52,21 +55,17 @@ impl Inputs {
         interfaces: &[Summed],
         sources: &Sources<'_>,
     ) -> Result<Self, String> {
+        let krate = arguments.crate_name;
         let mut inputs = Inputs {
             files: Checksums::new(),
             antt_files: Checksums::new(),
             beside: Checksums::new(),
             missing: IdVec::new(),
-            options: Checksums::new(),
+            options: (Name::new(krate), options_of(arguments, krate)),
             read_interfaces: Checksums::new(),
             own_interfaces: Checksums::new(),
             by_path: HashMap::new(),
         };
-        let krate = arguments.crate_name;
-        inputs
-            .options
-            .push((Name::new(krate), options_of(arguments, krate)));
-
         for it in interfaces {
             inputs
                 .read_interfaces
@@ -199,20 +198,18 @@ impl Inputs {
             }
         }
 
-        for (krate, recorded) in self.options.as_slice() {
-            let krate = krate.as_str();
-            if options_of(arguments, krate) != *recorded {
-                return Err(format!(
-                    "error: {proof} was made with another `--feature`, `--no-debug-assertions`, `--edition`, `--env` or `--tests` for `{krate}` than this step has"
-                ));
-            }
+        let krate = self.krate();
+        if options_of(arguments, krate) != self.options.1 {
+            return Err(format!(
+                "error: {proof} was made with another `--feature`, `--no-debug-assertions`, `--edition`, `--env` or `--tests` for `{krate}` than this step has"
+            ));
         }
         Ok(())
     }
 
     #[never_panics]
     pub fn krate(&self) -> &str {
-        self.options.as_slice().first().map_or("", |it| it.0.as_str())
+        self.options.0.as_str()
     }
 
     #[never_panics]
@@ -239,6 +236,11 @@ impl Inputs {
             disk::note(&format!("this verdict uses `{name}` with{text}"))?;
         }
         Ok(())
+    }
+
+    #[never_panics]
+    pub fn options(&self) -> &Options {
+        &self.options
     }
 
     /// Fails if a theorem read an interface that its dependency's proved source doesn't give.
@@ -308,9 +310,9 @@ fn name_of(krate: &Name, has_layouts: bool) -> Name {
     Name::from_string(format!("{} (code)", krate.as_str()))
 }
 
-/// The checksum of the options that change what a crate's source means, in whichever order they come.
+/// The options that change what a crate's source means, in whichever order they come.
 #[never_panics]
-fn options_of(arguments: &Arguments<'_>, krate: &str) -> u64 {
+fn options_of(arguments: &Arguments<'_>, krate: &str) -> Name {
     let (mut features, mut variables) = (
         arguments.features_of(krate),
         arguments.variables_of(krate),
@@ -319,7 +321,10 @@ fn options_of(arguments: &Arguments<'_>, krate: &str) -> u64 {
     features.dedup();
     variables.sort_by(|a, b| a.0.cmp(&b.0));
 
-    let mut words = format!("{}", arguments.has_debug_assertions(krate));
+    let mut words = String::new();
+    if !arguments.has_debug_assertions(krate) {
+        words.push_str("\0--no-debug-assertions");
+    }
     for name in &features {
         words.push_str(&format!("\0--feature {name}"));
     }
@@ -332,7 +337,7 @@ fn options_of(arguments: &Arguments<'_>, krate: &str) -> u64 {
     if arguments.keeps_tests(krate) {
         words.push_str("\0--tests");
     }
-    checksum(words.as_bytes())
+    Name::from_string(words)
 }
 
 #[never_panics]

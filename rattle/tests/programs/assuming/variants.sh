@@ -91,12 +91,12 @@ check_assuming() {
     fails assuming 'an import that takes a function' 'a pointer to a C function'
 
     # This name hashes to a crossing's id. The verdict reads none from a static, and this image was made without it.
-    local bytes='[176, 73, 203, 171, 174, 192, 127, 144, 10, 107, 102, 103, 58, 58, 115, 101, 118, 101, 110, 3, 1, 5, 104, 116, 111, 110, 115, 14, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 6, 1, 6, 1, 0, 0, 0, 1, 0, 170, 46, 109, 215, 95, 247, 240, 250]'
-    edit $source 'fn main' "static TABLE_GFHMQBSADGUTGOD: [[u8; 55]; 1] = [$bytes]; fn main"
+    local bytes='[176, 73, 203, 171, 174, 192, 127, 144, 10, 107, 102, 103, 58, 58, 115, 101, 118, 101, 110, 3, 1, 5, 104, 116, 111, 110, 115, 14, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 6, 1, 6, 1, 0, 0, 0, 1, 0, 2, 0, 0, 83, 220, 231, 168, 168, 153, 214, 12]'
+    edit $source 'fn main' "static TABLE_GFHMQBSADGUTGOD: [[u8; 58]; 1] = [$bytes]; fn main"
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let _table = &TABLE_GFHMQBSADGUTGOD;'
     proves assuming 'a static that looks like an export'
 
-    edit $source 'fn main' "static TABLE_GFHMQBSADGUTGOD: [u8; 55] = $bytes; fn main"
+    edit $source 'fn main' "static TABLE_GFHMQBSADGUTGOD: [u8; 58] = $bytes; fn main"
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let _table = &TABLE_GFHMQBSADGUTGOD;'
     proves assuming "such a static, with a real one's type"
 
@@ -139,8 +139,11 @@ check_assuming() {
     # The image has only the program's own symbols, and no variant is run.
     edit $source 'fn main' '#[repr(u32)] enum Nine { It = 9 } type Id = Nine; #[repr(C)] struct Pid { it: Id } unsafe extern "C" { #[total] #[link_name = "htons"] safe fn getpid() -> Pid; } fn main'
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let Pid { it: Nine::It } = getpid();'
+    fails assuming 'an import whose result has an enum field' 'has a field that is a `char`, an enum'
+
+    edit $source 'fn main' '#[repr(u32)] enum Nine { It = 9 } type Id = Nine; unsafe extern "C" { #[total] #[link_name = "htons"] safe fn getpid() -> Id; } fn main'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let Nine::It = getpid();'
     proves assuming 'an import whose result has one value'
-    grep -qF '// It relies on `#[repr(C)] struct assuming::Pid { it: assuming::Nine }`.' "$out/assuming.verdict.axioms"
     grep -qF '// It relies on `#[repr(u32)] enum assuming::Nine { It = 9 }`.' "$out/assuming.verdict.axioms"
 
     edit $source 'x % 256 * 256' '«x» % 256 * 256'
@@ -172,9 +175,54 @@ check_assuming() {
     edit $source 'ensures { result ≡ x % 256' 'requires { (lеngth : ℕ) → ⊤ } ensures { result ≡ x % 256'
     fails assuming 'a name in two alphabets' 'mixes alphabets'
 
-    edit $source 'fn main' 'enum File {} unsafe extern "C" { #[total] #[link_name = "htons"] safe fn tmpfile() -> Option<core::ptr::NonNull<File>>; } fn main'
+    edit $source 'fn main' 'enum File {} unsafe extern "C" { #[total] #[opaque_pointer] #[link_name = "htons"] safe fn tmpfile() -> Option<core::ptr::NonNull<File>>; } fn main'
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let _file = tmpfile();'
     proves assuming 'an import that gives a pointer to an empty enum'
+    grep -qF '// `#[opaque_pointer]` assumes that it accesses nothing' "$out/assuming.verdict.axioms"
+
+    edit $source 'fn main' 'unsafe extern "C" { #[total] #[link_name = "htons"] safe fn touch(pointer: *const u32); } fn main'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(core::mem::MaybeUninit::new(1).as_ptr());'
+    fails assuming 'an import that says nothing of its raw pointer' 'raw pointer or `NonNull` needs'
+
+    edit $source 'fn main' 'unsafe extern "C" { #[total] #[link_name = "htons"] safe fn touch(pointer: Option<core::ptr::NonNull<u8>>); } fn main'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(None);'
+    fails assuming 'an import that says nothing of its `NonNull`' 'raw pointer or `NonNull` needs'
+
+    edit $source 'fn main' 'unsafe extern "C" { #[total] #[opaque_pointer] #[link_name = "htons"] safe fn touch(pointer: *const core::ffi::c_void); } fn main'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(core::mem::MaybeUninit::new(1u32).as_ptr() as *const core::ffi::c_void);'
+    proves assuming 'an import that takes a `void *` as a handle'
+
+    edit $source 'fn main' '#[derive(Drop)] struct Pair(u8, u32); unsafe extern "C" { #[total] #[opaque_pointer] #[link_name = "htons"] safe fn touch(pointer: *const Pair); } fn main'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(core::mem::MaybeUninit::new(Pair(1, 2)).as_ptr());'
+    fails assuming 'an import that points to a struct with no `repr`' "whose layout C doesn't know"
+
+    # Each pointer needs a starred clause that names it. A comment doesn't.
+    printf 'from RattleOwnership.Formula use Formula, ftrue\nabbrev pub nothing_of {𝓁} : {A : Type 0} → A → Formula {𝓁}\nnothing_of _ = ftrue\n' > "$here/assuming/specs/Lib.antt"
+    local both='safe fn touch(a: Option<core::ptr::NonNull<u8>>, b: Option<core::ptr::NonNull<u8>>)'
+    edit $source 'fn main' "unsafe extern \"C\" { #[total] #[link_name = \"htons\"] $both ensures* { specs.nothing_of a {- b -} }; } fn main"
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(None, None);'
+    fails assuming 'an import whose starred clause leaves out a pointer' 'that names it'
+
+    edit $source 'fn main' "unsafe extern \"C\" { #[total] #[link_name = \"htons\"] $both ensures* { specs.nothing_of a } ensures* { specs.nothing_of b }; } fn main"
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(None, None);'
+    proves assuming 'an import whose starred clauses name each pointer'
+
+    edit $source 'fn main' "unsafe extern \"C\" { #[total] #[link_name = \"htons\"] $both ensures* { specs.nothing_of a-mir } ensures* { specs.nothing_of b-model }; } fn main"
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(None, None);'
+    proves assuming 'an import whose starred clauses name the parts of each pointer'
+    rm "$here/assuming/specs/Lib.antt"
+
+    edit $source 'fn main' 'unsafe extern "C" { #[total] #[link_name = "htons"] safe fn fill(to: &mut core::mem::MaybeUninit<u32>); } fn main'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); fill(&mut core::mem::MaybeUninit::new(1));'
+    proves assuming 'an import that fills a `MaybeUninit`'
+
+    edit $source 'fn main' 'struct Pair(u8, u32); unsafe extern "C" { #[total] #[link_name = "htons"] safe fn fill(to: &mut core::mem::MaybeUninit<Pair>); } fn main'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); fill(&mut core::mem::MaybeUninit::uninit());'
+    fails assuming 'an import that fills a struct with no `repr`' "whose layout C doesn't know"
+
+    edit $source 'fn main' 'unsafe extern "C" { #[total] #[link_name = "htons"] safe fn touch(it: &mut core::option::IntoIter<bool>); } fn main'
+    edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); touch(&mut Some(true).into_iter());'
+    fails assuming 'an import that borrows an iterator of core' "whose layout C doesn't know"
 
     edit $source 'fn main' '#[repr(C)] struct File(core::marker::PhantomData<(*mut u8, u8)>); unsafe extern "C" { #[total] #[link_name = "htons"] safe fn tmpfile() -> Option<&'"'"'static File>; } fn main'
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let _file = tmpfile();'

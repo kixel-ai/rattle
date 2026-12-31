@@ -71,8 +71,13 @@ refused 'low user gives' '`gives` and `app` both define `low::extern-g`'
 proofs='--unproved-module m' prove skips 'mod m { #[unsafe(defines(low::g))] fn g() -> u8 { 5 } }' low
 refused 'low user skips' '`skips` and `app` both define `low::extern-g`'
 
+below=()
 for name in low user gives app; do
-  step mir $name $(printf -- "--interface $work/%s.interface " low user | sed "s#--interface $work/$name.*##") "$work/$name.rt"
+  step mir "$name" --unproved "${below[@]}" "$work/$name.rt"
+  if [[ $name == low || $name == user ]]; then
+    step codegen-interface "$name" "${below[@]}" "$work/$name.rt"
+    below+=(--interface "$work/$name.interface" --codegen-interface "$work/$name.codegen-interface")
+  fi
 done
 if ! fails step interpret app "$work"/{low,user,gives,app}.mir || ! grep -q 'defined twice' "$work/errors"; then
   echo "expected a second body to be refused"

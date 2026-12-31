@@ -17,4 +17,4 @@ for crate in $(crates "$2"); do
   folders+=("$(dirname "$(root "$crate")")")
 done
 find "${folders[@]}" -name '*.rt' | tar c --format=ustar --dereference --hard-dereference -T - |
-  ${RUN_UNDER:-} "$compiler" mir --threads "${THREADS:-1}" --library-crates core,os,access,heap,global,alloc,std "${words[@]}"
+  ${RUN_UNDER:-} "$compiler" mir --unproved --threads "${THREADS:-1}" --library-crates core,os,access,heap,global,alloc,std "${words[@]}"

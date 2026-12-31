@@ -22,7 +22,8 @@ cd "$work"
 # step DEPTH STEP OUTPUT ARGUMENT...
 step() {
   local options=()
-  case $2 in export | interpret) ;; *) options=(--threads 8) ;; esac
+  case $2 in mir | object) options+=(--unproved) ;; esac
+  case $2 in export | interpret) ;; *) options+=(--threads 8) ;; esac
   "$rattle" "$2" --crate-name app "${options[@]}" --max-type-depth "$1" --output "$3" "${@:4}"
 }
 
@@ -109,10 +110,10 @@ done
 
 # This program builds a type of depth 300 as it runs, and overflows if that is too deep.
 core=$here/../../library/core/src/lib.rt
-"$rattle" interface --library-crates core --crate-name core --output core.rti "$core"
+"$rattle" interface --library-crates core --crate-name core --output core.rti --codegen-output core.rtc "$core"
 while read -r depth outcome; do
-  "$rattle" mir --library-crates core --crate-name core --max-type-depth "$depth" --output core.mir "$core"
-  step "$depth" mir mir --interface core.rti "$here/nested.rt"
+  "$rattle" mir --unproved --library-crates core --crate-name core --max-type-depth "$depth" --output core.mir "$core"
+  step "$depth" mir mir --interface core.rti --codegen-interface core.rtc "$here/nested.rt"
   step "$depth" interpret outcome core.mir mir
   grep -q "^$outcome" outcome
 done <<< '299 aborted

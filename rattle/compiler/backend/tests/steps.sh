@@ -13,7 +13,8 @@ cd "$1"
 # step STEP CRATE ARGUMENT...
 step() {
     local options=()
-    case $1 in link | imports | export | interpret) ;; *) options=(--library-crates core) ;; esac
+    case $1 in mir | object) options+=(--unproved) ;; esac
+    case $1 in link | imports | export | interpret) ;; *) options+=(--library-crates core) ;; esac
     [[ " ${*:3} " == *" --output "* ]] || options+=(--output "$2.$1")
     "$rattle" "$1" --crate-name "$2" "${options[@]}" "${@:3}"
 }
@@ -25,7 +26,7 @@ refuses() {
 
 # specialize CRATE ARGUMENT...
 specialize() {
-    "$rattle" object --crate-name "$1" --output "$1.rts" "${@:2}"
+    "$rattle" object --unproved --crate-name "$1" --output "$1.rts" "${@:2}"
 }
 
 # front CRATE ROOT DEPENDENCY...
@@ -169,9 +170,11 @@ refuses 'two crates are named' build app --unproved core=core.rti core=core.rti
 cp -rL "$(dirname "$core")" other
 rm -f other/lib.rt
 { cat "$core" && echo 'pub fn added() {}'; } > other/lib.rt
-"$rattle" interface --library-crates core --crate-name core --output other.interface other/lib.rt
-refuses 'built against a `core`' mir app --interface lib.interface app.rt
-refuses 'built against a `core`' mir app --interface other.interface --interface lib.interface app.rt
+"$rattle" interface --library-crates core --crate-name core --output other.interface --codegen-output other.rtc other/lib.rt
+refuses 'needs a `--codegen-interface`' mir app --interface lib.interface app.rt
+refuses 'built against a `core`' mir app --interface lib.interface --codegen-interface lib.codegen-interface app.rt
+refuses 'built against a `core`' mir app --interface other.interface --codegen-interface other.rtc \
+    --interface lib.interface --codegen-interface lib.codegen-interface app.rt
 
 # The interpreter prints a panic's message, and a seed moves its addresses.
 interpret() {
@@ -184,6 +187,10 @@ interpret 2> errors
 grep -q 'divide by zero' errors
 
 echo 'fn main() -> u8 { let it = 0u8; ((&raw const it).addr() >> 12) as u8 }' > app.rs
+interpret
+step mir core other/lib.rt
+refuses 'was compiled against another version of `core`' interpret app core.mir app.mir
+step mir core "$core"
 interpret
 mv app.interpret first
 interpret --seed 1

@@ -10,8 +10,7 @@ use crate::stored::{self, Input};
 use crate::{disk, messages, render};
 use base::{ItemId, Name};
 use codegen::{BuildError, Unit};
-use driver::{Diagnostic, Loaded, Session, Tests};
-use encoding::Encode;
+use driver::{Loaded, Session, Tests};
 use engine::Mode;
 use files::Disk;
 use hosted::{Boundary, Image};
@@ -119,15 +118,16 @@ fn add_layouts(versions: &mut Versions, interface: &Interface, layouts: &Arc<Uni
 
 #[unconfined]
 pub fn mir(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
-    let mut session = open(arguments, pool)?;
-    let mir = match session.check(pool) {
-        Ok(batches) => Ok((
-            whole_crate(&batches),
-            Foreign::new(session.foreign_functions()),
-        )),
-        Err(errors) => Err(errors),
-    };
-    finish(arguments, session, mir)
+    let (mut session, used) = open_for_linking(arguments, pool)?;
+    let outcome = session.checked_mir(pool);
+    check_layouts(arguments, &session)?;
+    let batches = outcome.map_err(|errors| render::errors(&session, &errors))?;
+    let mir = (whole_crate(&batches), Foreign::new(session.foreign_functions()));
+    let outcome = with_own_versions(&mut session, used, pool);
+    check_layouts(arguments, &session)?;
+    let versions = outcome?;
+    std::mem::forget(session);
+    disk::write_with_limits(arguments.output, Kind::Mir, versions, arguments.limits, &mir)
 }
 
 #[unconfined]
@@ -577,27 +577,4 @@ pub fn whole_crate(batches: &[Arc<Unit>]) -> Unit {
         }
     }
     Unit::new(functions, declarations)
-}
-
-/// Writes the MIR, or else renders its errors.
-#[unconfined]
-fn finish<T: Encode>(
-    arguments: &Arguments<'_>,
-    session: Session,
-    output: Result<T, Vec<Diagnostic>>,
-) -> Result<(), String> {
-    let outcome = match &output {
-        Ok(output) => disk::write_with_limits(
-            arguments.output,
-            Kind::Mir,
-            Versions::none(),
-            arguments.limits,
-            output,
-        ),
-        Err(errors) => Err(render::errors(&session, errors)),
-    };
-
-    // As in `interface`.
-    std::mem::forget((session, output));
-    outcome
 }

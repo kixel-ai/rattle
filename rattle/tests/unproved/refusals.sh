@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Checks that no step but the verdict writes an executable, unless it is given --unproved.
+# Steps that produce code without a verdict require --unproved.
 set -euo pipefail
 
 rattle=$(realpath -s "$RATTLE")
@@ -35,8 +35,18 @@ needs_flag() {
 echo 'fn main() -> u8 { 7 }' > app.rt
 step interface core "$core"
 step codegen-interface core "$core"
-step object core --baseline "$core"
-step object app --baseline --interface core.interface --codegen-interface core.codegen-interface app.rt
+step object core --unproved --baseline "$core"
+below=(--interface core.interface --codegen-interface core.codegen-interface)
+refuses 'needs `--unproved`' mir "${below[@]}" app.rt
+step mir app --unproved "${below[@]}" app.rt
+[[ -s app.mir ]]
+step bodies app "${below[@]}" app.rt
+[[ -s app.bodies ]]
+rm app.bodies
+refuses 'only build, link, mir and object take `--unproved`' bodies --unproved "${below[@]}" app.rt
+refuses 'needs `--unproved`' object --baseline "${below[@]}" app.rt
+step object app --unproved --baseline "${below[@]}" app.rt
+[[ -s app.object ]]
 
 needs_flag build "core=$core" app=app.rt,core
 needs_flag link {core,app}.object
@@ -51,7 +61,7 @@ for name in core os access heap global alloc std; do
 done
 
 # The flag can't skip a verdict.
-refuses 'takes `--unproved`' verdict --unproved
+refuses 'take `--unproved`' verdict --unproved
 
 # No verdict rests on what an earlier build left in memory.
 refuses 'needs `--unproved`' build --incremental
@@ -68,9 +78,9 @@ done
 for option in '--feature ap/x' '--env ap/X=1' '--no-debug-assertions ap' '--edition ap/2021'; do
     refuses "isn't a crate of this build" build --unproved $option "core=$core" app=app.rt,core
 done
-rm app.object app.link
+rm app.object app.link app.mir
 for option in '--feature ap/x' '--env ap/X=1' '--no-debug-assertions ap' '--edition ap/2021'; do
-    for step in interface codegen-interface shims mir expand bodies test-list 'object --baseline'; do
+    for step in interface codegen-interface shims 'mir --unproved' expand bodies test-list 'object --unproved --baseline'; do
         refuses "this step's crate is \`app\`" $step $option app.rt
     done
 done
@@ -79,11 +89,11 @@ done
 for step in build interface codegen-interface shims mir bodies export object imports link \
     expand logic contracts theorem typing verdict test-list; do
     extra=()
-    case $step in build | link) extra=(--unproved) ;; esac
+    case $step in build | link | mir | object) extra=(--unproved) ;; esac
     refuses "\`$step\` doesn't take \`--seed\`" $step "${extra[@]}" --seed 1
 done
 for words in 'interpret --threads 1' 'export --threads 1' 'link --unproved --search-depth 9' 'imports --stack-size 65536' \
-    'object --tests' 'mir --no-source-hashes' 'test-list --tests' 'typing --only main' 'contracts --trial'; do
+    'object --unproved --tests' 'mir --unproved --no-source-hashes' 'test-list --tests' 'typing --only main' 'contracts --trial'; do
     refuses "doesn't take" $words
 done
 
@@ -122,7 +132,7 @@ refuses 'would overwrite' logic --logic-hashes core.rtc --output core.rtc
 refuses 'both outputs' interface --codegen-output core.rtc --output core.rtc app.rt
 refuses 'both outputs' bodies --export-output app.rtg --output app.rtg app.rt
 refuses 'would overwrite' bodies --interface app.rtg --export-output app.rtg app.rt
-refuses 'would overwrite' object -O3 --profile core.rtc --output core.rtc app.rt
+refuses 'would overwrite' object --unproved -O3 --profile core.rtc --output core.rtc app.rt
 cmp core.rtc core.codegen-interface
 
 # The first crate with an error is the one that is reported, on any number of threads.

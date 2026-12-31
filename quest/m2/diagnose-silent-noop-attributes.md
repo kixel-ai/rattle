@@ -8,7 +8,7 @@ Non-goals: rejecting `#[must_use]` altogether or rejecting closure `#[inline]`/`
 
 ## Plan
 
-Decided 2026-12-28 (maintainer, `/quest-import` `#93`), amended 2026-12-29 (maintainer, `/quest-plan`): ✅ keep this `[M]` `m2` quest as the sole `## Closes` owner of [#93](https://github.com/kixel-ai/rattle/issues/93) (with `PollFn` in [`/quest/m4/stdlib-io-time-pipe-signal-contracts.md`](/quest/m4/stdlib-io-time-pipe-signal-contracts.md) and `Pending` already shipped in PR `#32`), dropping the two `async fn` quests (`async-fn-io-and-trait-contracts.md` / PR `#98` and `async-fn-limits-ghosts-and-linear-blocks.md`) to avoid permanent 5-`stated_logic`-library TCB complexity for a concurrency model `rattle2/VISION.md` replaces with single-owner sans-IO engines (rejected: carrying 5 `stated_logic` libraries of `async fn` IO/trait machinery with zero downstream callers; dropping silent no-op attribute diagnostics).
+Decided 2026-12-28 (maintainer, `/quest-import` `#93`), amended 2026-12-29 (maintainer, `/quest-plan`): ✅ keep this `[M]` `m2` quest as the sole `## Closes` owner of [#93](https://github.com/kixel-ai/rattle/issues/93) (with `PollFn` in [`https://github.com/kixel-ai/rattle/pull/140`](https://github.com/kixel-ai/rattle/pull/140) and `Pending` already shipped in PR `#32`), dropping the two `async fn` quests (`async-fn-io-and-trait-contracts.md` / PR `#98` and `async-fn-limits-ghosts-and-linear-blocks.md`) to avoid permanent 5-`stated_logic`-library TCB complexity for a concurrency model `rattle2/VISION.md` replaces with single-owner sans-IO engines (rejected: carrying 5 `stated_logic` libraries of `async fn` IO/trait machinery with zero downstream callers; dropping silent no-op attribute diagnostics).
 Decided 2026-12-28 (maintainer, `/quest-import` `#93`): ✅ enforce `#[must_use]` on discarded non-`()` expressions (keeping existing valid uses in-tree), reject `#[linear]` on non-`async` `fn` and unsupported `#[track_caller]` placements in native `.rt` (preserving `.rs` dialect compatibility), and wire closure `#[cold]`/`#[inline]` hints through proved `syntax/src/parser/hints.rt` instead of silently discarding them (rejected: rejecting closure hints in native `.rt`; rejecting `#[must_use]` altogether).
 
 - **Reject `#[linear]` on non-`async` functions:**
@@ -33,7 +33,7 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#93`): ✅ enforce `#[must_use]
 
 ## Related
 
-- [Complete Instant::try_now, env::try_args, pipe, Signals::try_wait, and PollFn contracts](/quest/m4/stdlib-io-time-pipe-signal-contracts.md) - covers the `PollFn` `ghost reaches` item from `#93`
+- [Complete Instant::try_now, env::try_args, pipe, Signals::try_wait, and PollFn contracts](https://github.com/kixel-ai/rattle/pull/140) - covers the `PollFn` `ghost reaches` item from `#93`
 - [Close remaining frontend, borrowck, trait-cycle, and comment-lexer soundness holes](/quest/m2/close-frontend-lexer-and-borrowck-soundness.md) - sibling frontend/resolve hardening
 
 ## Hosts

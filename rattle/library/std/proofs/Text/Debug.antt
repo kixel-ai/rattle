@@ -472,7 +472,7 @@ pub fmt-duration-show-returns : needs.fmt-duration-show-returns-goal
 fmt-duration-show-returns it =
     let start = it.args.f.old in
     let padded = it.match-width.f in
-    let signed = it.borrow-write_any.new in
+    let signed = it.borrow-write_piece.new in
     let bare = it.borrow-replace_options.new in
     let shown = it.borrow-show.new in
     let restored = it.borrow-replace_options-2.new in
@@ -480,8 +480,8 @@ fmt-duration-show-returns it =
     let number = it.show-outcome.ensures.value in
     let (passes, writes) =
       then_some start padded named done it.write_str.result (shows_nothing start padded grind grind) (
-        then_some padded signed named it.write_any.result it.write_str.result
-          (writes_some {text = message} _ it.write_any.ensures.value tt) (
+        then_some padded signed named it.write_piece.result it.write_str.result
+          (writes_some {text = message} _ it.write_piece.ensures.value tt) (
           then_some {first = message} signed restored named it.show-outcome.result it.write_str.result
             (grind, λ _ plain ok.
               let (still, (bytes, _, appends)) = number.1 refl (grind plain) ok in

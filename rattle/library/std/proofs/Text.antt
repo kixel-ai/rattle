@@ -61,6 +61,11 @@ followed_by _ _ _ _ _ _ _ _ _ one is_fine other =
         let b = other.1 (one.0 says).1.0 a.0 ok in
         (b.0, λ held is. grind only (append_assoc, b.1 _ (a.1 held is))))
 
+pub fmt-formatter-impl-Formatter-W-write_piece-returns-then-is_empty :
+    needs.fmt-formatter-impl-Formatter-W-write_piece-returns-then-is_empty-goal
+fmt-formatter-impl-Formatter-W-write_piece-returns-then-is_empty _ it =
+    (grind, λ _ plain _. (grind plain, λ _ is. grind (is, append-nil, no_bytes it.args.text.now)))
+
 pub fmt-Write-write_fmt-returns-in-Some-clause-shows :
     needs.fmt-Write-write_fmt-returns-in-Some-clause-shows-goal
 fmt-Write-write_fmt-returns-in-Some-clause-shows _ it _ succeeds is_told =
@@ -120,9 +125,9 @@ fmt-pieces-impl-Takes-Hole-P-T-for-W-write_pieces-returns g it =
     let writes =
       in_turn g.W-Write.written g.W-Write.failed (g.W-Takes.shows hole.before)
         (g.T-Display.shows hole.value) hole.after.now it.args.f.old it.borrow-write_pieces.new
-        it.borrow-show.new it.args.f.new it.write_pieces.result it.show.result it.write_any.result
+        it.borrow-show.new it.args.f.new it.write_pieces.result it.show.result it.write_piece.result
         it.write_pieces.ensures.writes grind (it.show.ensures.shows it.new.ensures.value) grind
-        it.write_any.ensures.value in
+        it.write_piece.ensures.value in
     record { passes = grind; writes = writes }
 
 pub string-impl-String-from_utf8-invariant_of-result :

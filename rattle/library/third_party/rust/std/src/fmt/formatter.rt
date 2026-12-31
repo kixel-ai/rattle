@@ -257,11 +257,22 @@ impl<W: Write> Formatter<'_, W> {
         outcome
     }
 
-    /// Pass even empty pieces to the writer, which may fail on any call.
+    /// Passes even an empty value to the writer, which may fail on any call.
     #[inline]
     pub(super) fn write_any(&mut self, text: &str) -> Result
         ensures { specs.fmt.Writes W-Write.written W-Write.failed text.now self.old self.new result }
     {
+        self.write_str(text)
+    }
+
+    /// Writes the text around a value: a literal, a sign or a prefix. As in Rust, the writer isn't called if it's empty.
+    #[inline]
+    pub(super) fn write_piece(&mut self, text: &str) -> Result
+        ensures { specs.fmt.Writes W-Write.written W-Write.failed text.now self.old self.new result }
+    {
+        if text.is_empty() {
+            return Ok(());
+        }
         self.write_str(text)
     }
 
@@ -344,8 +355,8 @@ impl<W: Write> Formatter<'_, W> {
             (0, self.pad_before(count, Alignment::Right)?)
         };
 
-        self.write_any(sign)?;
-        self.write_any(prefix)?;
+        self.write_piece(sign)?;
+        self.write_piece(prefix)?;
         self.repeat('0', zeros)?;
         self.write_str(digits)?;
         self.repeat(self.options.fill, after)

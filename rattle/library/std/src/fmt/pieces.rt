@@ -58,7 +58,7 @@ impl<W: Write> Takes<Start> for W {
 
     #[inline]
     fn write_pieces(start: &Start, f: &mut Formatter<'_, W>) -> Result {
-        f.write_any(start.text)
+        f.write_piece(start.text)
     }
 
     #[inline]
@@ -72,7 +72,7 @@ impl Pieces for Start {
 
     #[inline]
     fn show(&self, f: &mut Formatter<'_>) -> Result {
-        f.write_any(self.text)
+        f.write_piece(self.text)
     }
 
     #[inline]
@@ -98,7 +98,7 @@ impl<P, T: Display, W: Takes<P>> Takes<Hole<P, T>> for W {
     fn write_pieces(hole: &Hole<P, T>, f: &mut Formatter<'_, W>) -> Result {
         <W as Takes<P>>::write_pieces(&hole.before, f)?;
         show(&hole.value, Options::new(), f)?;
-        f.write_any(hole.after)
+        f.write_piece(hole.after)
     }
 }
 
@@ -106,7 +106,7 @@ impl<P, T: Display, W: Takes<P>> Takes<Hole<P, T, Options>> for W {
     fn write_pieces(hole: &Hole<P, T, Options>, f: &mut Formatter<'_, W>) -> Result {
         <W as Takes<P>>::write_pieces(&hole.before, f)?;
         show(&hole.value, hole.options, f)?;
-        f.write_any(hole.after)
+        f.write_piece(hole.after)
     }
 }
 
@@ -116,7 +116,7 @@ impl<P: Pieces, T: Display> Pieces for Hole<P, T> {
     fn show(&self, f: &mut Formatter<'_>) -> Result {
         self.before.show(f)?;
         show(&self.value, Options::new(), f)?;
-        f.write_any(self.after)
+        f.write_piece(self.after)
     }
 
     fn as_literal(&self) -> Option<&'static str> {
@@ -130,7 +130,7 @@ impl<P: Pieces, T: Display> Pieces for Hole<P, T, Options> {
     fn show(&self, f: &mut Formatter<'_>) -> Result {
         self.before.show(f)?;
         show(&self.value, self.options, f)?;
-        f.write_any(self.after)
+        f.write_piece(self.after)
     }
 
     fn as_literal(&self) -> Option<&'static str> {

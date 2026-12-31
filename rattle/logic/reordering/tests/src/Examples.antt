@@ -3,6 +3,7 @@
 
 -- What the definitions say of small traces.
 
+from RattleGuarantees.SysCalls use sys_close
 from Prim.Native.String use String
 from RattleDenotation.Platform use Event, Exchange, replied, requested
 from RattleGuarantees.Calls use calls_of, is_named
@@ -25,7 +26,7 @@ overtaken = [ requested 1 (made "close").request, requested 0 (made "openat").re
 
 only_the_close_moves :
     (calls_of overtaken ≡ [ made "openat", made "close" ])
-    × (early_calls (is_named "close") (λ _ _. pos 0) overtaken ≡ [ made "close", made "openat" ])
+    × (early_calls (is_named sys_close) (λ _ _. pos 0) overtaken ≡ [ made "close", made "openat" ])
 only_the_close_moves = (refl, refl)
 
 no_request : ¬ (IsPaired [ requested 1 (made "close").request, replied 0 (made "close") ])

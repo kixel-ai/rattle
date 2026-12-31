@@ -1,0 +1,69 @@
+-- `setsockopt_attach_reuseport_cbpf` finds its instructions by a header.
+
+from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌/◌
+from Prim.Native.String use String
+from RattleDenotation.Platform use Exchange, Footprint, SystemRequest
+from RattleIntegers.Integer use negsuc, pos, ℤ
+from RattleLanguage.Bytes use Bytes
+from RattleLanguage.Options use bind, is_some
+from RattleLanguage.Syntax use u32
+from RattleLanguage.Value use Pointer, byte, int, no_provenance, ptr, uninit
+from RattleLinux.Proofs use call_table
+from RattleLinux.SystemCalls use linux_calls
+from native.Bool use ltb
+from native.List use get_or
+from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.List use [], map, ◌∷◌
+from std.Option use Option, some
+from std.Path use refl, ◌≡◌
+
+abbrev at : (address : ℕ) → Pointer
+at address = record { address = address; provenance = no_provenance }
+
+-- The filter is at 256 times `page`. The bytes after its count are padding, which a program may leave
+-- uninitialized.
+abbrev header : (count page : ℕ) → Bytes
+header count page i =
+    let known = [ count % 256, count / 256, 0, 0, 0, 0, 0, 0, 0, page, 0, 0, 0, 0, 0, 0 ] in
+    cond (ltb 1 i && ltb i 8) uninit (byte (get_or known i 0) no_provenance)
+
+abbrev footprint : (option size count page : ℕ) → Option Footprint
+footprint option size count page =
+    let bytes = header count page in
+    bind (linux_calls "setsockopt_attach_reuseport_cbpf") λ call.
+      call.footprint bytes bytes
+        [ int u32 (pos 3), int u32 (pos 1), int u32 (pos option), ptr (at 96), int u32 (pos size) ]
+
+abbrev sending : (count : ℕ) → Option Footprint
+sending count = some (record {
+  arguments = [ 3, 1, 51, 1, 16, count ];
+  sent = [ record { start = at 0x3000; size = count * 8 } ];
+  filled = [];
+})
+
+every_instruction_is_sent :
+    map (λ count. footprint 51 16 count 0x30) [ 1, 2, 4096 ] ≡ map sending [ 1, 2, 4096 ]
+unfolding call_table
+every_instruction_is_sent = refl
+
+-- An empty filter, one that is too long, a null one, a header of another size, and another option.
+others_fault :
+    map is_some [ footprint 51 16 0 0x30, footprint 51 16 4097 0x30, footprint 51 16 2 0,
+      footprint 51 8 2 0x30, footprint 26 16 2 0x30 ]
+    ≡ [ false, false, false, false, false ]
+unfolding call_table
+others_fault = refl
+
+abbrev may_answer : ℤ → Option Bool
+may_answer result =
+    let name : String = "setsockopt_attach_reuseport_cbpf" in
+    let arguments = [ 3, 1, 51, 1, 16, 1 ] in
+    let request : SystemRequest = record { name = name; arguments = arguments; sent = [] } in
+    let call : Exchange = record { request = request; received = []; result = result } in
+    bind (linux_calls name) λ it. some (it.allows [] call)
+
+a_success_is_zero :
+    map may_answer [ pos 0, pos 1, negsuc 21, negsuc 4095 ]
+    ≡ [ some true, some false, some true, some false ]
+unfolding call_table
+a_success_is_zero = refl

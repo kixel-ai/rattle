@@ -4,7 +4,7 @@
 
 Eliminate silent fail-open behaviors across `rattle` and `verified` CLIs: enforce exhaustive per-step option and crate-name validation on all 18 subcommands, forbid partial `.theorem` output without `--trial` and silent 0-byte exit-0 short-circuits, replace blunt `--untracked` with `--no-source-hashes` so sidecar/interface/cfg checks stay active under Bazel, stamp `rattle logic` with compiler hash/axioms/step limits, check `Versions` in `rattle imports`, make non-executable artifact writes atomic, tighten `--axiom` wildcards/unused checks/escaping, and make optimization fallback opt-in (`--allow-fallback`).
 
-Non-goals: altering `--weak-contracts`, `contract-list`, or `--diagnostic-format json` (owned by [`/quest/m2/weak-contract-lints-and-json-cli.md`](/quest/m2/weak-contract-lints-and-json-cli.md)), duplicating PR `#49`'s input-overwrite protection and `FoldHasher` fixes, or modifying `rattle/bazel/rules.bzl` `proves_on_build` / `//:bootstrapped` freshness checks (owned by [`/quest/m2/fail-closed-bazel-and-compiler-stamps.md`](/quest/m2/fail-closed-bazel-and-compiler-stamps.md)).
+Non-goals: altering `--weak-contracts`, `contract-list`, or `--diagnostic-format json` (owned by https://github.com/kixel-ai/rattle/pull/52), duplicating PR `#49`'s input-overwrite protection and `FoldHasher` fixes, or modifying `rattle/bazel/rules.bzl` `proves_on_build` / `//:bootstrapped` freshness checks (owned by [`/quest/m2/fail-closed-bazel-and-compiler-stamps.md`](/quest/m2/fail-closed-bazel-and-compiler-stamps.md)).
 
 ## Plan
 
@@ -37,7 +37,7 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ make every `rattle` and `verified` CLI
 
 ## Related
 
-- [Add --weak-contracts linting and machine-readable JSON CLI outputs](/quest/m2/weak-contract-lints-and-json-cli.md) - open PR `#52` adds new CLI flags/subcommands (`--weak-contracts`, `contract-list`, `--diagnostic-format json`); include them in the per-step option table once merged
+- https://github.com/kixel-ai/rattle/pull/52 - adds CLI flags/subcommands (`--weak-contracts`, `contract-list`, `--diagnostic-format json`); include them in the per-step option table
 - [Enforce fresh compiler stamps, complete SOURCE_HASH, and non-skipping Bazel proof rules](/quest/m2/fail-closed-bazel-and-compiler-stamps.md) - sibling Bazel and `SOURCE_HASH` hardening quest
 
 ## Hosts

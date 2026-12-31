@@ -23,6 +23,7 @@ const LONGEST_WAIT: Duration = Duration::from_secs(3600);
 const NO_SUCH_FAMILY: i32 = 97;
 const NO_SUCH_ADDRESS: i32 = 99;
 
+#[derive(Drop)]
 pub(super) enum Outcome {
     Found(Vec<IpAddr>),
     Absent,
@@ -31,6 +32,7 @@ pub(super) enum Outcome {
 }
 
 /// A question is settled by the first server that answers it.
+#[derive(Drop)]
 struct Question {
     message: Vec<u8>,
     addresses: Option<Vec<IpAddr>>,
@@ -200,7 +202,7 @@ impl Question {
 #[unconfined]
 fn over_stream(question: &[u8], server: SocketAddr, deadline: Instant) -> Option<Answer> {
     let mut stream = TcpStream::connect_timeout(&server, time_left(deadline)?).ok()?;
-    let mut request = (question.len() as u16).to_be_bytes().to_vec();
+    let mut request = u16::try_from(question.len()).ok()?.to_be_bytes().to_vec();
     request.extend_from_slice(question);
     stream.set_write_timeout(Some(time_left(deadline)?)).ok()?;
     stream.write_all(request.as_slice()).ok()?;

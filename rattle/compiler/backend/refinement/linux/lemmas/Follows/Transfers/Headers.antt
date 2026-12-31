@@ -1,0 +1,126 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A call that reads a header of 16 bytes, and then goes on as a row does whose words are in it.
+
+from Prim.Native.Nat use ℕ
+from Rattle.linux.specs.Lemmas.Follows.Calls use HasResult, Never, entering
+from Rattle.linux.specs.Lemmas.Follows.Follows use Stay, Then, Wp
+from Rattle.linux.specs.Lemmas.Follows.Group use calm
+from Rattle.linux.specs.Lemmas.Follows.Scene use Scene, Sees, Setup
+from Rattle.linux.specs.Lemmas.Follows.Table use clear
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Ask use knows_part, part_of
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Gather use names_fit
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Invoke use IsRow, invokes
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Phases use Caller, enters_phase
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Pointers use
+    checks_each, must_fault, no_bad_pointer
+from Rattle.linux.specs.Lemmas.Listed use after_header, if_asked
+from Rattle.linux.specs.Lemmas.Operands use
+    Operand, find_transfer, has_its_forms, if_valid, is_lendable, itself, may_ask, operands_of,
+    transfer_with
+from Rattle.x86_processor.specs.Instruction use Registers
+from RattleLanguage.Bytes use range
+from RattleLanguage.Options use all, only_if
+from RattleLinux.Proofs use Row, call_of, room_in
+from RattleLists.Cases use both_true, both_true as and_right
+from RattleMemory.Memory use ThreadId
+from RattleThreads.Buffers use no_patch, seen_by
+from RattleThreads.Kernel use Transfer, sent_from, transfers
+from RattleThreads.Machine use by_kernel, entered, gathers, holding, in_kernel
+from RattleThreads.Runs use stays, then_steps
+from X86.Base.Bits use toNat
+use X86.Std.List
+from X86User.Linux.External.Marshal use
+    Result-allows, Signature-invoke, State-argMustFault, marshalArg
+from X86User.Linux.External.Signature use Signature
+from X86User.Machine.AddressSpace use Buffer
+from X86User.Machine.Interface use U64
+from std.Bool use Bool, false, true, ◌&&◌
+from std.List use List, [], ◌∷◌
+from std.Option use none-ne-some, some, some-injective
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub was_found : (start : ℕ) (passes is_valid : Bool) (own wants : Transfer)
+    → if_asked start passes (only_if is_valid own) ≡ some wants
+    → (passes ≡ true) × (is_valid ≡ true) × (after_header start own ≡ wants)
+was_found _ true true _ wants same = (refl, refl, some-injective _ wants same)
+was_found _ _ _ _ wants never = absurd (none-ne-some wants never)
+
+abbrev pub spread_transfer : Row → (own bytes : ℕ → ℕ) → Transfer
+spread_transfer row own bytes = transfer_with itself row.name (operands_of itself row own bytes)
+
+pub was_spread : (row : Row) (start : ℕ) (own bytes : ℕ → ℕ) (wants : Transfer)
+    → if_asked start (may_ask row own) (find_transfer itself row own bytes) ≡ some wants
+    → (may_ask row own ≡ true) × (after_header start (spread_transfer row own bytes) ≡ wants)
+was_spread row start own bytes wants found =
+    let operands = operands_of itself row own bytes in
+    let transfer = spread_transfer row own bytes in
+    let is_valid =
+      all (is_lendable itself) operands && (call_of row).accepts (sent_from bytes transfer) in
+    let it = was_found start (may_ask row own) is_valid transfer wants found in (it.0, it.2)
+
+mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
+  abbrev pub with_pins : Transfer → List Buffer → Stay setup
+  with_pins wants pins =
+      record (entering setup id (in_kernel registers (transfers wants) entered)) { pins = pins }
+
+  abbrev pub caller : Transfer → Caller
+  caller wants = record {
+    slot = slot;
+    id = id;
+    registers = registers;
+    wants = wants;
+    pins = [];
+    duty = clear;
+  }
+
+  mod _ (row : Row) (model : Signature) (word : ℕ → U64) (given : List U64) (pins : List Buffer)
+      (now : Scene setup) where
+    abbrev pub Starts : Transfer → Type 0
+    Starts wants =
+        Sees slot (with_pins wants pins).local now
+        → (List.any (List.zip model.params given) (State-argMustFault now.kernel given) ≡ false)
+          × Then slot (with_pins wants pins) now now.kernel now.events (
+              Wp slot (HasResult slot registers (transfers wants)) Never (
+                Signature-invoke model slot now.kernel given
+                  (λ result. Result-allows given result model.result) (marshalArg given)))
+
+    pub starts : (operands : List (Operand U64)) (start : ℕ) (asked : Transfer)
+        → let old = seen_by now.process.memory id in
+          let own = λ (i : ℕ). toNat (word i) in
+          if_valid toNat row old operands ≡ find_transfer itself row own old
+          → (may_ask row own ≡ true → IsRow row model word given old operands)
+          → names_fit word old 0 model.params ≡ true
+          → if_asked start (may_ask row own) (find_transfer itself row own old) ≡ some asked
+          → Starts asked
+    starts operands start asked same_transfer is_row fit_names found =
+        let old = seen_by now.process.memory id in
+        let own = transfer_with toNat row.name operands in
+        let wants = after_header start own in
+        let passes = may_ask row λ i. toNat (word i) in
+        let are_filled = all (is_lendable toNat) operands in
+        let paths_end = (call_of row).accepts (sent_from old own) in
+        let (was_passed, is_valid, is_asked) =
+          was_found start passes (are_filled && paths_end) own asked
+            (ap (if_asked start passes) same_transfer ∙ found) in
+        let it = is_row was_passed in
+        let have_bytes = (both_true are_filled paths_end is_valid).0 in
+        subst Starts is_asked λ sees.
+          (ap (λ each. List.any each (State-argMustFault now.kernel given)) it.is_paired
+              ∙ checks_each word given old (room_in row) now.kernel 0 model.params it.are_known
+                  it.have_room (ap (all (is_lendable toNat)) (sym it.has_operands) ∙ have_bytes)
+                  (ap (λ each. List.any each (must_fault now.kernel)) (sym it.has_operands)
+                    ∙ no_bad_pointer setup (caller wants) sees operands have_bytes
+                        (λ _ inside. grind_qf only inside) λ _ inside. inside),
+            (_,
+            enters_phase setup (caller wants) entered calm false no_patch sees
+              (holding (sent_from old wants)) calm (part_of wants.filled old) pins now.process.trace
+              now.events
+              (λ is_own. then_steps id sees.scene.is_running (by_kernel is_own gathers) stays)
+              sees.scene.ordinary sees.scene.trace (λ _. refl) sees.scene.ledger sees.knows.mood
+              (knows_part wants.filled old) λ _ _ holds. holds,
+            invokes setup slot id registers it [ range start 16 ] pins now sees have_bytes fit_names
+              ((λ i. (sym it.has_kinds i).0 (sent_from old own))
+                ∙ has_its_forms row (sent_from old own)
+                    ((and_right are_filled paths_end is_valid).1))))

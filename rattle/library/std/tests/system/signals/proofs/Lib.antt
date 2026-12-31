@@ -1,6 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
+from RattleGuarantees.SysCalls use sys_openat
 from RattleGenerated.Prelude use ThisTarget
 mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
@@ -19,10 +20,10 @@ from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 another : {asked : SystemRequest} {before after : List Exchange}
     → Appends asked before after
-    → is_named "openat" asked.name ≡ false
+    → is_named sys_openat asked.name ≡ false
     → OpensNothing after
 another it differs =
-    (_, it.call, it.is_next, ap (λ made. is_named "openat" made.name) it.is_call.0 ∙ differs)
+    (_, it.call, it.is_next, ap (λ made. is_named sys_openat made.name) it.is_call.0 ∙ differs)
 
 pub is_stopped-new-always : needs.is_stopped-new-always-goal
 is_stopped-new-always _ = own_steps λ _ it. elim it [
@@ -33,14 +34,14 @@ is_stopped-new-always _ = own_steps λ _ it. elim it [
 
 pub is_stopped-write-always : needs.is_stopped-write-always-goal
 is_stopped-write-always _ =
-    own_steps λ _ it. (_, it.call, it.is_next, ap (is_named "openat") it.name)
+    own_steps λ _ it. (_, it.call, it.is_next, ap (is_named sys_openat) it.name)
 
 pub is_stopped-wait-taken-always : needs.is_stopped-wait-taken-always-goal
 is_stopped-wait-taken-always _ =
     own_steps λ _ step. elim step [
       | inl (_, _, made) ↦ another made refl
       | inr it ↦ let last = it.attempt.last in
-          (_, last.call, last.is_next, ap (is_named "openat") last.name)
+          (_, last.call, last.is_next, ap (is_named sys_openat) last.name)
     ]
 
 pub is_stopped-close-always : needs.is_stopped-close-always-goal

@@ -3,6 +3,7 @@
 
 -- A trace's calls, with some of them counted at their requests and not at their replies.
 
+from RattleGuarantees.SysCalls use sys_close
 from Prim.Native.Nat use ℕ
 from Prim.Native.String use String
 from RattleDenotation.Platform use
@@ -85,4 +86,4 @@ mod _ (program : Program) where
   result_of _ none = negsuc 0
 
 abbrev pub closing_early : Program → List Event → List Exchange
-closing_early program = early_calls (is_named "close") (result_of program)
+closing_early program = early_calls (is_named sys_close) (result_of program)

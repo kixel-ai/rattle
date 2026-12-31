@@ -125,7 +125,7 @@ shaped! {
 /// A definition that does not unfold here and that this module may unfold.
 pub struct Shut {
     pub named: NamedItem,
-    /// the functions of its abstract `mutual` block, itself among them, if it is one of several: the block unfolds as a whole
+    /// all functions of its recursive component, including this one, if several share the same symbol
     pub block: Vec<NamedItem>,
 }
 }

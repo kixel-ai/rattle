@@ -382,7 +382,59 @@ impl<'h> Machine<'h> {
         }
     }
 
+    /// Compare the exact set of factors of one repeated associative connective.
+    /// A miss or a large form leaves the implication procedure unchanged.
+    fn same_factors(&mut self, a: Val, b: Val, kind: Kind) -> bool {
+        let mut sides = [Set::default(), Set::default()];
+        for (root, leaves) in [a, b].into_iter().zip(sides.iter_mut()) {
+            let mut seen = Set::default();
+            let mut work = vec![root];
+            while let Some(w) = work.pop() {
+                // Keep this optional, read-only work in its own per-item allowance.
+                // A miss must leave the existing implication meter untouched.
+                let Some(left) = self.conv.cof_factor_probe_left.checked_sub(1) else {
+                    return false;
+                };
+                self.conv.cof_factor_probe_left = left;
+                if !seen.insert(w) {
+                    continue;
+                }
+                if self.kind_of(w) == Some(kind) {
+                    work.extend([self.part(w, 0), self.part(w, 1)]);
+                } else {
+                    leaves.insert(w);
+                }
+            }
+        }
+        sides[0] == sides[1]
+    }
+
     pub fn equivalent(&mut self, a: Val, b: Val) -> bool {
+        if a == b {
+            return true;
+        }
+        if !cfg!(antt_plain_way)
+            && self.conv.cof_factor_probe_left > 0
+            && let Some(kind @ (Kind::CofAnd | Kind::CofOr)) = self.kind_of(a)
+            && self.kind_of(b) == Some(kind)
+        {
+            let (a0, a1, b0, b1) = (
+                self.part(a, 0),
+                self.part(a, 1),
+                self.part(b, 0),
+                self.part(b, 1),
+            );
+            if a0 == b1 && a1 == b0 {
+                return true;
+            }
+            if [a0, a1, b0, b1]
+                .into_iter()
+                .any(|w| self.kind_of(w) == Some(kind))
+                && self.same_factors(a, b, kind)
+            {
+                return true;
+            }
+        }
         self.entails(a, b) && self.entails(b, a)
     }
 
@@ -398,5 +450,40 @@ impl<'h> Machine<'h> {
             }
         }
         any
+    }
+}
+
+#[cfg(all(test, not(antt_plain_way)))]
+mod tests {
+    use super::*;
+    use crate::{globals::Globals, machine::Memory};
+
+    #[test]
+    fn factor_probes_preserve_the_cost_of_falling_back() {
+        let (g, memory) = (Globals::new(1 << 16), Memory::new(1 << 20).expect("room"));
+        let mut m = Machine::new(&g, &memory);
+        let [a, b, c, d] = [0, 1, 2, 3].map(|i| Val::imm(Imm::CofVar, i));
+        for last in [c, d] {
+            let mut run = |budget| {
+                m.begin(u64::MAX, u64::MAX, 0);
+                m.conv.cof_factor_probe_left = budget;
+                let ab = m.cof_and(a, b);
+                let lhs = m.cof_and(ab, c);
+                let ba = m.cof_and(b, a);
+                let rhs = m.cof_and(last, ba);
+                let ok = m.equivalent(lhs, rhs);
+                (ok, m.cost(), m.conv.cof_factor_probe_left)
+            };
+            let ordinary = run(0);
+            assert_eq!(ordinary.0, last == c);
+            // Two trees of five nodes. A partial set is never evidence.
+            assert_eq!(run(9), ordinary);
+            let complete = run(10);
+            assert_eq!(complete.0, ordinary.0);
+            assert_eq!(complete.2, 0);
+            if last != c {
+                assert_eq!(complete, ordinary);
+            }
+        }
     }
 }

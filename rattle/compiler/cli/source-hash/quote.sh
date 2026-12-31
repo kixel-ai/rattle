@@ -4,5 +4,4 @@
 
 # Prints a crate whose one constant is the standard input.
 
-echo '#![dialect(Rust)]'
 echo "pub const HASH: &[u8] = b\"$(cat)\";"

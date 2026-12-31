@@ -9,8 +9,8 @@ use codegen::{
 use limits::CompilationConfig;
 use mir::{
     BodyBuf, Constant, ConstantBuf, Declaration, Entry, Function, FunctionRef, Generics, IntTy,
-    List, Operand, PackedDeclaration, PackedFunction, Place, Repr, Rvalue, Statement, Static, Term,
-    TermBuf, ThreadLocal, Ty, TypeDefinition,
+    Intrinsic, List, Operand, PackedDeclaration, PackedFunction, Place, Repr, Rvalue, Statement,
+    Static, SystemCall, Term, TermBuf, ThreadLocal, Ty, TypeDefinition,
 };
 use pool::Pool;
 use std::sync::Arc;
@@ -156,6 +156,31 @@ fn error(
 #[test]
 fn a_good_program_builds() {
     assert!(error(vec![good("main"), good("f")], vec![empty_enum("E")]).is_none());
+}
+
+#[test]
+fn a_hosted_call_compiles_but_cannot_link_natively() {
+    let mut body = BodyBuf::new();
+    let call = Intrinsic::SystemCall(SystemCall::new(b"host_only"));
+    let args = [
+        Operand::Constant(Ty::Int(IntTy::U32), 1),
+        Operand::Constant(Ty::Usize, 0),
+    ];
+    body.push(&Statement::Assign(0, Rvalue::Intrinsic(call, List::new(&args))));
+    body.push(&Statement::Return(Operand::Constant(BYTE, 0)));
+    let app = code(function_with("main", BYTE, Term::Type(Ty::Isize), &body));
+    let piece = compile_piece(&app, &Dependency::new(&app, &nothing())).expect("it compiles");
+    let linked = link_pieces(
+        vec![piece],
+        ItemId::root("main"),
+        CompilationConfig::default(),
+        runtime_config(),
+        &Pool::new(1),
+    );
+    assert!(matches!(
+        &linked,
+        Err(BuildError::Refused(name, Refusal::Unsupported)) if name.as_str() == "main"
+    ));
 }
 
 const MANY: u32 = 17_000_000;

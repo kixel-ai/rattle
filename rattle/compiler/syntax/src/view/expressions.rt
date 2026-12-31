@@ -433,6 +433,7 @@ impl<'a> View<'a> for FieldValue<'a> {
 
 #[derive(Clone, Copy)]
 pub struct Closure<'a> {
+    is_partial: bool,
     is_move: bool,
     parameters: List<'a, Parameter<'a>>,
     result: Option<Type<'a>>,
@@ -442,6 +443,13 @@ pub struct Closure<'a> {
 
 impl<'a> Closure<'a> {
     ghost { from Rattle.syntax.specs.Views use closure_of };
+
+    /// Whether it has a `#[partial]`.
+    pub fn is_partial(self) -> bool
+        ensures { result ≡ self.is_partial }
+    {
+        self.is_partial
+    }
 
     pub fn is_move(self) -> bool
         ensures { result ≡ self.is_move }
@@ -478,11 +486,12 @@ impl<'a> Closure<'a> {
         ensures { closure_of result ≡ read_as Form.Closure Sort.expr node }
     {
         Closure {
-            is_move: node.get(0),
-            parameters: node.get(1),
-            result: node.get(2),
-            clauses: node.get(3),
-            body: node.get(4),
+            is_partial: node.get(0),
+            is_move: node.get(1),
+            parameters: node.get(2),
+            result: node.get(3),
+            clauses: node.get(4),
+            body: node.get(5),
         }
     }
 }

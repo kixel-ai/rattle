@@ -11,6 +11,10 @@ pub mod Buffers
 pub mod Ending
 pub mod Errors
 
+from RattleGuarantees.SysCalls use
+    SysCall, sys_read, sys_readv, sys_write, sys_writev, sys_pread64, sys_pwrite64,
+    sys_preadv, sys_pwritev, sys_preadv2, sys_pwritev2, sys_recvfrom,
+    sys_recvfrom_no_address, sys_recvmsg, sys_sendto, sys_sendmsg
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Prim.Native.String use String
 pub from RattleDenotation.Platform use Exchange
@@ -33,7 +37,7 @@ Own Claim = OfLastStep (OwnStep Claim)
 
 -- A transfer's arguments are its file and its size. An empty call isn't a transfer, since it gives 0
 -- before the end of the file.
-abbrev pub is_transfer : (name : String) (file : ℕ) → Exchange → Bool
+abbrev pub is_transfer : (name : SysCall) (file : ℕ) → Exchange → Bool
 is_transfer name file call =
     is_named name call.request.name
     && elim call.request.arguments as (λ _. Bool) [ [ own, suc _ ] ↦ eqb own file | _ ↦ false ]
@@ -50,7 +54,7 @@ bytes_written call = take (count_of call) (get_or call.request.sent 0 [])
 
 -- The arguments of `readv` and `writev` are a file, a count of buffers and each one's size. Any of
 -- them may be 0.
-abbrev pub is_vectored : (name : String) (file : ℕ) → Exchange → Bool
+abbrev pub is_vectored : (name : SysCall) (file : ℕ) → Exchange → Bool
 is_vectored name file call =
     is_named name call.request.name
     && elim call.request.arguments as (λ _. Bool) [ own ∷ _ ↦ eqb own file | [] ↦ false ]
@@ -58,8 +62,8 @@ is_vectored name file call =
 -- Only for such a call does a result of 0 mean the end of the file.
 abbrev pub asks_for_bytes : (file : ℕ) → Exchange → Bool
 asks_for_bytes file call =
-    is_transfer "read" file call
-    || (is_vectored "readv" file call && any (ltb 0) (drop 2 call.request.arguments))
+    is_transfer sys_read file call
+    || (is_vectored sys_readv file call && any (ltb 0) (drop 2 call.request.arguments))
 
 abbrev pub joined : (buffers : List (List ℕ)) → List ℕ
 joined [] = []
@@ -71,19 +75,33 @@ bytes_scattered call = take (count_of call) (joined call.received)
 abbrev pub bytes_gathered : Exchange → List ℕ
 bytes_gathered call = take (count_of call) (joined call.request.sent)
 
+-- A message appends address and control buffers after the payload vectors.
+abbrev payload : Exchange → List (List ℕ) → List ℕ
+payload call buffers =
+    take (count_of call) (joined (take (get_or call.request.arguments 1 0) buffers))
+
 abbrev pub input_of : (file : ℕ) → Exchange → List ℕ
 input_of file call =
-    cond (is_transfer "read" file call) (bytes_read call)
-      (cond (is_vectored "readv" file call) (bytes_scattered call) [])
+    cond (is_transfer sys_read file call) (bytes_read call)
+      (cond (is_vectored sys_readv file call) (bytes_scattered call)
+      (cond (is_vectored sys_pread64 file call || is_vectored sys_recvfrom file call
+          || is_vectored sys_recvfrom_no_address file call) (bytes_read call)
+      (cond (is_vectored sys_preadv file call || is_vectored sys_preadv2 file call)
+          (bytes_scattered call)
+      (cond (is_vectored sys_recvmsg file call) (payload call call.received) []))))
 
 abbrev pub output_of : (file : ℕ) → Exchange → List ℕ
 output_of file call =
-    cond (is_transfer "write" file call) (bytes_written call)
-      (cond (is_vectored "writev" file call) (bytes_gathered call) [])
+    cond (is_transfer sys_write file call) (bytes_written call)
+      (cond (is_vectored sys_writev file call) (bytes_gathered call)
+      (cond (is_vectored sys_pwrite64 file call || is_vectored sys_sendto file call)
+          (bytes_written call)
+      (cond (is_vectored sys_pwritev file call || is_vectored sys_pwritev2 file call)
+          (bytes_gathered call)
+      (cond (is_vectored sys_sendmsg file call) (payload call call.request.sent) []))))
 
--- This and `bytes_out` count only `read`, `readv`, `write` and `writev` on that number. They miss
--- calls like `pwrite64`, and don't notice if the number is closed and opened again. So a claim should use
--- `Transfers`, or else rule out every other call itself.
+-- Bytes present in the trace. Zero-copy calls supply no payload. Claims about all traffic
+-- must also exhaust the calls, as Transfers does below.
 abbrev pub bytes_in : (file : ℕ) → List Exchange → List ℕ
 bytes_in file calls = joined (map (input_of file) calls)
 
@@ -93,8 +111,8 @@ bytes_out file calls = joined (map (output_of file) calls)
 
 abbrev pub is_counted : (input output : ℕ) → Exchange → Bool
 is_counted input output call =
-    (is_transfer "read" input call || is_vectored "readv" input call)
-    || (is_transfer "write" output call || is_vectored "writev" output call)
+    (is_transfer sys_read input call || is_vectored sys_readv input call)
+    || (is_transfer sys_write output call || is_vectored sys_writev output call)
 
 -- The calls read just these bytes from one descriptor, wrote just those to another, and did nothing else.
 -- Like any claim, it doesn't see a call that is still waiting for its reply.

@@ -85,7 +85,8 @@ guard_of Sysno.accept4 _ whole = some (not (eqb (whole 1) 0) || eqb (whole 2) 0)
 guard_of Sysno.recvfrom _ whole =
     some (eqb (whole 4) 0 || leb (whole 5 + 4) (whole 1) || leb (whole 1 + whole 2) (whole 5))
 guard_of Sysno.ppoll _ whole = some (eqb (whole 3) 0)
-guard_of Sysno.setsockopt low _ = some (not (eqb (low 1) 1 && eqb (low 2) 26))
+guard_of Sysno.setsockopt low _ =
+    some (not (eqb (low 1) 1 && (eqb (low 2) 26 || eqb (low 2) 51)))
 guard_of Sysno.ioctl low _ =
     some (
       not (any (eqb (low 1)) [ 0x8912, 0x8946, 0xC020660B, 0xC0686611 ]) && leb (low 0) 0x7fff_ffff)
@@ -468,7 +469,7 @@ mod _ {setup : Setup} (Returns : U64 → Stay setup → Type 0) (Fails : ℕ →
               (is_zero_word (word 3) holds))
             goes))
   passes_guard Sysno.setsockopt _ _ holds goes =
-      if_not (half 1 == 1 && half 2 == 26) _ _
+      if_not (half 1 == 1 && (half 2 == 26 || half 2 == 51)) _ _
         (grind_qf only (holds, is_low_half (word_in context 1), is_low_half (word_in context 2)))
         goes
   passes_guard Sysno.ioctl _ _ holds goes =

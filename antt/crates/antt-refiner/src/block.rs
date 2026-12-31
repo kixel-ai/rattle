@@ -22,6 +22,78 @@ use antt_tree::{Finding, Place};
 use antt_values::hash::Map;
 use antt_values::{Binder, Labels, Lenv, Name, Node, Open, Tag, Tm, Val, View};
 
+/// Indices in source order within each component, callees before callers.
+/// Only members named by a *different* component need to be shared across runs of matches.
+pub struct Components {
+    pub parts: Vec<Vec<usize>>,
+    /// Indices of earlier components directly called from each component.
+    pub callees: Vec<Vec<usize>>,
+    pub called_across: Vec<bool>,
+}
+
+fn components(calls: &[Vec<usize>]) -> Components {
+    // Kosaraju, walking the reverse graph first. Both walks use explicit stacks:
+    // even a long chain of nonrecursive declarations should need no call stack.
+    let n = calls.len();
+    let mut callers = vec![Vec::new(); n];
+    for (i, callees) in calls.iter().enumerate() {
+        for &j in callees {
+            callers[j].push(i);
+        }
+    }
+    let (mut seen, mut order) = (vec![false; n], Vec::new());
+    let mut todo = Vec::new();
+    for root in (0..n).rev() {
+        todo.push((root, false));
+        while let Some((i, done)) = todo.pop() {
+            if done {
+                order.push(i);
+            } else if !std::mem::replace(&mut seen[i], true) {
+                todo.push((i, true));
+                todo.extend(callers[i].iter().map(|&j| (j, false)));
+            }
+        }
+    }
+    let (mut part, mut count) = (vec![None; n], 0);
+    let mut work = Vec::new();
+    for i in order.into_iter().rev() {
+        if part[i].is_some() {
+            continue;
+        }
+        work.push(i);
+        while let Some(j) = work.pop() {
+            if part[j].is_none() {
+                part[j] = Some(count);
+                work.extend_from_slice(&calls[j]);
+            }
+        }
+        count += 1;
+    }
+    let mut parts = vec![Vec::new(); count];
+    let mut callees = vec![Vec::new(); count];
+    let mut called_across = vec![false; n];
+    for (i, named) in calls.iter().enumerate() {
+        let caller = part[i].expect("every member");
+        parts[caller].push(i);
+        for &j in named {
+            let callee = part[j].expect("every member");
+            if caller != callee {
+                called_across[j] = true;
+                callees[caller].push(callee);
+            }
+        }
+    }
+    for named in &mut callees {
+        named.sort_unstable();
+        named.dedup();
+    }
+    Components {
+        parts,
+        callees,
+        called_across,
+    }
+}
+
 /// The parameters of the blocks around the group.
 pub struct Shared {
     pub cx: Cx,
@@ -178,6 +250,21 @@ impl El<'_, '_> {
             all if all == members.len() => self.data(members, made),
             _ => Err(self.mixed_block(members)),
         }
+    }
+
+    /// Use scoped sibling references (including those below a `where`), never spellings.
+    /// The signatures have already been checked without the members in scope.
+    pub fn components_of(&self, members: &[DeclId]) -> Components {
+        let index = Map::from_iter(members.iter().copied().zip(0..));
+        let calls = members.iter().map(|&d| {
+            let mut named = Vec::new();
+            self.members_named(d, &mut named);
+            named
+                .into_iter()
+                .filter_map(|(g, ..)| index.get(&g).copied())
+                .collect()
+        });
+        components(&Vec::from_iter(calls))
     }
 
     /// The members that a declaration names, each with the place, and the constructor by which it does.
@@ -630,5 +717,58 @@ impl El<'_, '_> {
         self.check_forms()?;
         made.rows[0].kernel = kernel;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::components;
+
+    /// Compare the partition and its order to reachability on every three-member graph.
+    #[test]
+    fn recursive_components_are_mutual_reachability_in_dependency_order() {
+        for mask in 0..1 << 9 {
+            let calls: Vec<Vec<_>> = (0..3)
+                .map(|i| (0..3).filter(|j| mask & (1 << (3 * i + j)) != 0).collect())
+                .collect();
+            let split = components(&calls);
+            let mut reach = [[false; 3]; 3];
+            for i in 0..3 {
+                reach[i][i] = true;
+                for &j in &calls[i] {
+                    reach[i][j] = true;
+                }
+            }
+            for k in 0..3 {
+                for i in 0..3 {
+                    for j in 0..3 {
+                        reach[i][j] |= reach[i][k] && reach[k][j];
+                    }
+                }
+            }
+            let mut order = [None; 3];
+            for (k, part) in split.parts.iter().enumerate() {
+                assert!(!part.is_empty() && part.is_sorted());
+                let calls_into = |&l: &usize| {
+                    part.iter()
+                        .any(|&i| calls[i].iter().any(|j| split.parts[l].contains(j)))
+                };
+                assert_eq!(split.callees[k], Vec::from_iter((0..k).filter(calls_into)));
+                for &i in part {
+                    assert!(order[i].replace(k).is_none());
+                }
+            }
+            for i in 0..3 {
+                assert!(order[i].is_some());
+                for j in 0..3 {
+                    assert_eq!(order[i] == order[j], reach[i][j] && reach[j][i]);
+                    if reach[i][j] {
+                        assert!(order[j] <= order[i]);
+                    }
+                }
+                let across = (0..3).any(|j| calls[j].contains(&i) && !reach[i][j]);
+                assert_eq!(split.called_across[i], across);
+            }
+        }
     }
 }

@@ -32,9 +32,14 @@ steps:
                           proved without this, though a verdict does it if it is missing
   verdict THEOREM...      link the theorems, with dependencies first, and compile their MIR
   test-list ROOT          write each test's id and name, and how it has to end
+  contract-list ROOT      write each function's signature and contract, as a line of JSON each, for a
+                          tool that reads contracts (docs/CONTRACTS-JSON.md); it needs no proof, and
+                          with --tests it says which functions only the test build has
 
 options:
   --unproved                required by build, link, mir and object
+  --diagnostic-format json  make build, contracts, theorem or verdict also print one JSON report of
+                            its errors and warnings (docs/REFERENCE.md), on standard output
   --incremental             make build run again for each line of its standard input, redoing only
                             what has changed; it prints `ok` or `failed` after each build
   --watch                   the same, but each time that one of its files changes
@@ -80,6 +85,8 @@ options:
   --trial                   report what is unproved, and write no theorem; the full step can still
                             fail after it, as on an asm fn's bytes
   --no-callees              with --trial and --only, leave the functions that those use unproved
+  --weak-contracts          warn of an `ensures` that antt proves holds of any result, and of a
+                            `requires` that it proves no arguments meet; the verdict is the same
   --records FILE            the .contracts.records of each crate below, even indirectly, which make a
                             trial over its cache faster
   --unproved-module MODULE  prove only as much of it as the other modules use
@@ -145,9 +152,10 @@ options of link and verdict:
   --table-space BYTES  room for the tables that generic code builds (default: 256 MiB)
 
 option of theorem and verdict:
-  --processor NAME  x86-64-v3 (default) or x86-64-v4+vbmi2+vnni+vpopcntdq, which needs VBMI
-                    too. A theorem has the code of each `asm fn` that runs on it, and a verdict
-                    with such code holds only on it
+  --processor NAME  x86-64-v3 (default) or x86-64-v4+vbmi2+vnni+vpopcntdq, which needs
+                    avx512vbmi2, avx512vbmi and avx512ifma too. A theorem has the code of
+                    each `asm fn` that runs on it, and a verdict with such code
+                    holds only on it
 
 `ulimit -s` sets the size of the main thread's stack, and of each thread that names no size. If it
 exceeds memory and swap, the main thread may use all of those, and the others get --stack-size. If
@@ -175,6 +183,7 @@ pub enum Step {
     Typing,
     Verdict,
     TestList,
+    ContractList,
 }
 
 /// How much to optimize. Each names a preset of the backend's `Config`.
@@ -208,11 +217,13 @@ pub struct Arguments<'a> {
     pub logic: Vec<&'a str>,
     pub logic_hashes: Option<&'a str>,
     pub is_incremental: bool,
+    pub json_diagnostics: bool,
     pub watches: bool,
     pub no_source_hashes: bool,
     pub is_sliced: bool,
     pub is_trial: bool,
     pub skips_callees: bool,
+    pub warns_of_weak_contracts: bool,
     pub writes_mir: bool,
     pub allows_fallback: bool,
     asks_for_notes: bool,
@@ -270,12 +281,14 @@ impl<'a> Arguments<'a> {
             logic: Vec::new(),
             logic_hashes: None,
             is_incremental: false,
+            json_diagnostics: false,
             watches: false,
             no_source_hashes: false,
             is_sliced: false,
             profile: None,
             is_trial: false,
             skips_callees: false,
+            warns_of_weak_contracts: false,
             writes_mir: false,
             allows_fallback: false,
             asks_for_notes: false,
@@ -346,6 +359,8 @@ impl<'a> Arguments<'a> {
                 arguments.asks_for_notes = true;
             } else if word.as_str() == "--trial" {
                 arguments.is_trial = true;
+            } else if word.as_str() == "--weak-contracts" {
+                arguments.warns_of_weak_contracts = true;
             } else if word.as_str() == "--no-callees" {
                 arguments.skips_callees = true;
             } else if word.as_str() == "--allow-fallback" {
@@ -364,6 +379,12 @@ impl<'a> Arguments<'a> {
             return Err(String::from("error: only -O3 takes a `--profile`"));
         }
         check_unproved(arguments.step, allows_unproved)?;
+        arguments.check_diagnostics()?;
+        if arguments.warns_of_weak_contracts && !matches!(arguments.step, Step::Theorem) {
+            return Err(String::from(
+                "error: only the `theorem` step takes `--weak-contracts`",
+            ));
+        }
         arguments.check_level()?;
         arguments.check_image()?;
         if arguments.writes_mir && arguments.image.is_some() {
@@ -376,6 +397,10 @@ impl<'a> Arguments<'a> {
         }
         if matches!(arguments.step, Step::Logic) && !arguments.inputs.is_empty() {
             return Err(String::from("error: `logic` takes no positional arguments"));
+        }
+        if arguments.warns_of_weak_contracts && arguments.is_trial {
+            // A trial's theorem exports none of the contracts that the questions read.
+            return Err(String::from("error: `--weak-contracts` needs a whole theorem, not `--trial`"));
         }
         if arguments.skips_callees && (!arguments.is_trial || arguments.only.is_empty()) {
             return Err(String::from("error: `--no-callees` needs `--trial` and `--only`"));
@@ -422,11 +447,12 @@ impl<'a> Arguments<'a> {
         let usual = parallel || option == "--max-type-depth";
         match self.step {
             Step::Build => usual || source || compile || link
-                || matches!(option, "--unproved" | "--incremental" | "--watch"),
+                || matches!(option, "--unproved" | "--incremental" | "--watch" | "--diagnostic-format"),
             Step::Interface => usual || single || option == "--codegen-output",
             Step::CodegenInterface | Step::Shims | Step::Expand => usual || single,
             Step::Mir => usual || single || option == "--unproved",
             Step::TestList => usual || single && option != "--tests",
+            Step::ContractList => usual || single,
             Step::Bodies => usual || single || option == "--export-output",
             Step::Export => option == "--max-type-depth",
             Step::Object => usual || compile || matches!(option, "--library-crates" | "--unproved")
@@ -437,13 +463,13 @@ impl<'a> Arguments<'a> {
                 "--max-type-depth" | "--max-interpreted-steps" | "--seed" | "--unreliable"),
             Step::Logic => parallel || proof,
             Step::Contracts | Step::Theorem => usual || single || reader
-                || matches!(option, "--contracts" | "--antt" | "--no-source-hashes")
+                || matches!(option, "--contracts" | "--antt" | "--no-source-hashes" | "--diagnostic-format")
                 || matches!(self.step, Step::Theorem) && matches!(option,
                     "--processor" | "--sliced" | "--trial" | "--only" | "--no-callees" | "--records"
-                    | "--spec" | "--unproved-module" | "--if-io-tests"),
+                    | "--spec" | "--unproved-module" | "--if-io-tests" | "--weak-contracts"),
             Step::Typing => usual || reader || matches!(option, "--contracts" | "--sliced"),
             Step::Verdict => usual || reader
-                || matches!(option, "--processor" | "--mir")
+                || matches!(option, "--processor" | "--mir" | "--diagnostic-format")
                 || option == "--bodies" && !matches!(self.level(), Level::Baseline)
                 || !self.writes_mir && (compile || link
                     || option == "--if-io-tests" && self.image.is_none()),
@@ -495,6 +521,25 @@ impl<'a> Arguments<'a> {
             Some(path) if path == self.output => Err(format!("error: both outputs are {path}")),
             _ => Ok(()),
         }
+    }
+
+    fn check_diagnostics(&self) -> Result<(), String> {
+        if self.json_diagnostics
+            && !matches!(
+                self.step,
+                Step::Build | Step::Contracts | Step::Theorem | Step::Verdict
+            )
+        {
+            return Err(String::from(
+                "error: only `build`, `contracts`, `theorem` and `verdict` take `--diagnostic-format json`",
+            ));
+        }
+        if self.json_diagnostics && self.is_incremental {
+            return Err(String::from(
+                "error: `--diagnostic-format json` takes neither `--incremental` nor `--watch`, which print `ok` or `failed` on standard output",
+            ));
+        }
+        Ok(())
     }
 
     fn check_level(&self) -> Result<(), String> {
@@ -625,6 +670,17 @@ impl<'a> Arguments<'a> {
 
     fn set(&mut self, option: &str, value: &'a str) -> Result<(), String> {
         match option {
+            "--diagnostic-format" => {
+                self.json_diagnostics = match value {
+                    "json" => true,
+                    "text" => false,
+                    _ => {
+                        return Err(format!(
+                            "error: `--diagnostic-format` takes `text` or `json`, and not `{value}`"
+                        ));
+                    }
+                };
+            }
             "--crate-name" => self.crate_name = parse_name(value)?,
             "--library-crates" => self.library_crates = parse_names(value)?,
             "--feature" => self.features.push(parse_feature(value)?),
@@ -765,7 +821,8 @@ fn writes_unproved(step: Step) -> bool {
         | Step::Theorem
         | Step::Typing
         | Step::Verdict
-        | Step::TestList => false,
+        | Step::TestList
+        | Step::ContractList => false,
     }
 }
 
@@ -800,6 +857,7 @@ fn parse_step(word: &str) -> Result<Step, String> {
         "typing" => Ok(Step::Typing),
         "verdict" => Ok(Step::Verdict),
         "test-list" => Ok(Step::TestList),
+        "contract-list" => Ok(Step::ContractList),
         _ => Err(String::from(USAGE)),
     }
 }

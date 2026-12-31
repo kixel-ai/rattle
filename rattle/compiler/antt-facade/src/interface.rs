@@ -24,8 +24,6 @@ use std::os::unix::fs::FileExt;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
-use std::thread::Builder;
-use std::thread::JoinHandle;
 
 use antt_elab::session::Archive;
 use antt_elab::session::FileBelow;
@@ -298,16 +296,13 @@ impl Interface {
         places.map(|(module, at)| (module.clone(), Part::PassedOn(self, at.clone())))
     }
 
-    /// Goes through all its parts on another thread, and keeps nothing. So damage is found even where
-    /// no check looks.
-    pub(crate) fn look_for_damage(self: &Arc<Self>) -> Option<JoinHandle<()>> {
-        let go_through = |it: Arc<Interface>| {
-            let (mut all, mut share) = (it.reader(0..it.head.body.len()), vec![0; SHARE]);
+    /// Even unused blocks have to match. In-memory interfaces were checked when added.
+    pub(crate) fn look_for_damage(&self) {
+        if let Body::ByNeed(..) = self.body {
+            let mut all = self.reader(0..self.head.body.len());
+            let mut share = vec![0; SHARE.min(self.head.body.len())];
             while let Ok(1..) = all.read(&mut share) {}
-        };
-        let shared = self.clone();
-        let thread = Builder::new().spawn(move || go_through(shared));
-        thread.inspect_err(|_| go_through(self.clone())).ok()
+        }
     }
 
     /// Nothing that was made from it counts then.

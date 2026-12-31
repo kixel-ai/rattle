@@ -475,6 +475,10 @@ check_cat() {
     edit cat/src/main.rt 'split_at(written)' 'split_at(bytes.len())'
     fails cat 'ignoring a short write' 'do not join `drop count'
 
+    edit cat/specs/Lib.antt 'use sys_read, sys_write' 'use sys_read, sys_pwrite'
+    edit cat/specs/Lib.antt 'sys_write 1 call' 'sys_pwrite 1 call'
+    fails cat 'a claim about a call that Linux lacks' sys_pwrite
+
     edit cat/src/main.rt 'Err(_) => 1' 'Err(_) => abort()'
     fails cat 'aborting after an error' 'abort-allowed'
 

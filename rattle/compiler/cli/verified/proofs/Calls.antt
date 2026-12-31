@@ -3,6 +3,7 @@
 
 -- What one more read or write does to the calls so far.
 
+from RattleGuarantees.SysCalls use sys_read, sys_write
 from RattleGenerated.Prelude use ThisTarget
 mod Calls {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ
@@ -55,7 +56,7 @@ mod _ {before after : List Exchange} where
       {size : ℕ} → UsesOnlyStreams before → Reads 0 size before after → UsesOnlyStreams after
   read_is_standard earlier it =
       one_more is_standard it.call it.is_next
-        (ap (◌|| (is_transfer "write" 1 it.call || is_transfer "write" 2 it.call)) (is_a_read it))
+        (ap (◌|| (is_transfer sys_write 1 it.call || is_transfer sys_write 2 it.call)) (is_a_read it))
         earlier
 
   pub write_is_standard : {bytes : List ℕ}
@@ -64,7 +65,7 @@ mod _ {before after : List Exchange} where
       → UsesOnlyStreams after
   write_is_standard earlier it =
       let passes =
-        ap (λ own. is_transfer "read" 0 it.call || (own || is_transfer "write" 2 it.call))
+        ap (λ own. is_transfer sys_read 0 it.call || (own || is_transfer sys_write 2 it.call))
           (is_a_write it)
         ∙ or_true _ in
       one_more is_standard it.call it.is_next passes earlier
@@ -74,9 +75,9 @@ mod _ {before after : List Exchange} where
       → Writes 2 bytes before after
       → UsesOnlyStreams after
   report_is_standard earlier it =
-      let writes = ap (is_transfer "write" 1 it.call ||◌) (is_a_write it) ∙ or_true _ in
+      let writes = ap (is_transfer sys_write 1 it.call ||◌) (is_a_write it) ∙ or_true _ in
       one_more is_standard it.call it.is_next
-        (ap (is_transfer "read" 0 it.call ||◌) writes ∙ or_true _) earlier
+        (ap (is_transfer sys_read 0 it.call ||◌) writes ∙ or_true _) earlier
 
   succeeds : {count : ℕ} (call : Exchange)
       → before ++ [ call ] ≡ after

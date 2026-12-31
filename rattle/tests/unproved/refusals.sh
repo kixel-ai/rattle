@@ -80,20 +80,20 @@ for option in '--feature ap/x' '--env ap/X=1' '--no-debug-assertions ap' '--edit
 done
 rm app.object app.link app.mir
 for option in '--feature ap/x' '--env ap/X=1' '--no-debug-assertions ap' '--edition ap/2021'; do
-    for step in interface codegen-interface shims 'mir --unproved' expand bodies test-list 'object --unproved --baseline'; do
+    for step in interface codegen-interface shims 'mir --unproved' expand bodies test-list contract-list 'object --unproved --baseline'; do
         refuses "this step's crate is \`app\`" $step $option app.rt
     done
 done
 
 # Each step says so of an option that only others read.
 for step in build interface codegen-interface shims mir bodies export object imports link \
-    expand logic contracts theorem typing verdict test-list; do
+    expand logic contracts theorem typing verdict test-list contract-list; do
     extra=()
     case $step in build | link | mir | object) extra=(--unproved) ;; esac
     refuses "\`$step\` doesn't take \`--seed\`" $step "${extra[@]}" --seed 1
 done
 for words in 'interpret --threads 1' 'export --threads 1' 'link --unproved --search-depth 9' 'imports --stack-size 65536' \
-    'object --unproved --tests' 'mir --unproved --no-source-hashes' 'test-list --tests' 'typing --only main' 'contracts --trial'; do
+    'object --unproved --tests' 'mir --unproved --no-source-hashes' 'test-list --tests' 'typing --only main' 'contracts --trial' 'interface --diagnostic-format text'; do
     refuses "doesn't take" $words
 done
 
@@ -172,4 +172,36 @@ echo 'mod missing;' > c.rt
 for threads in 1 4; do
     refuses 'in_a_body' build --unproved --threads $threads "core=$core" a=a.rt,core b=b.rt,core c=c.rt,core app=app.rt,core,a,b,c
     refuses 'InAnInterface' build --unproved --threads $threads "core=$core" b=b.rt,core c=c.rt,core a=a.rt,core app=app.rt,core,a,b,c
+done
+
+# A baseline object includes the whole library. The native link needs a
+# runtime routine only for a reached call. This fixture never runs the program.
+cat > std.rt <<'END'
+#[system_call = "io_uring_setup"]
+unsafe fn raw_setup(entries: u32, params: usize) -> isize;
+#[system_call = "io_uring_enter"]
+unsafe fn raw_enter(fd: u32, submit: u32, wait: u32, flags: u32, sig: usize, len: usize) -> isize;
+#[system_call = "io_uring_register"]
+unsafe fn raw_register(fd: u32, op: u32, arg: usize, count: u32) -> isize;
+pub fn setup() { unsafe { raw_setup(1, 0) }; }
+pub fn enter() { unsafe { raw_enter(0, 0, 0, 0, 0, 0) }; }
+pub fn register() { unsafe { raw_register(0, 22, 0, 1) }; }
+pub fn ordinary() {}
+END
+library=(--library-crates core,std --interface core.interface --codegen-interface core.codegen-interface)
+step interface std --codegen-output std.rtc "${library[@]}" std.rt
+step object std --unproved --baseline "${library[@]}" std.rt
+
+compile_caller() {
+    echo "fn main() -> u8 { std::$1(); 0 }" > caller.rt
+    step object app --unproved --baseline "${library[@]}" --interface std.interface --codegen-interface std.rtc caller.rt
+}
+
+compile_caller ordinary
+step link app --unproved {core,std,app}.object
+[[ -x app.link ]]
+rm app.link
+for call in setup enter register; do
+    compile_caller "$call"
+    refuses "\`std::$call\` can't be compiled: the backend has no code for a part of it yet" link --unproved {core,std,app}.object
 done

@@ -62,6 +62,18 @@ check_allowing() {
     edit $listed/src/main.rt 'fn main' 'fn same(item: u8) -> u8 { item } fn main'
     fails $listed 'a bound with no limit' tally -effects
 
+    edit $listed/src/main.rt 'fn main' 'async fn later() {} fn main'
+    edit $listed/specs/Allows.antt 'Allowance, allocations, no_more' 'Allowance, allocations, no_more, unrestricted'
+    edit $listed/specs/Allows.antt '("quiet"' '("later", unrestricted), ("quiet"'
+    proves $listed 'a line that frees an async function'
+
+    edit $listed/src/main.rt 'fn main' 'async fn later() {} fn main'
+    edit $listed/specs/Allows.antt '("quiet"' '("later", no_more), ("quiet"'
+    fails $listed 'a line for an async function' '`later` has no function to limit'
+
+    edit $listed/specs/Allows.antt '("quiet"' '("main", no_more), ("quiet"'
+    fails $listed 'a line for main' '`main` has no function to limit'
+
     local jumping=allowing/jumping nth='fn nth(&mut self, index: usize) -> Option<u8> {'
 
     edit $jumping/src/main.rt $'#[total]\n        '"$nth" "$nth while index > 9 {}"

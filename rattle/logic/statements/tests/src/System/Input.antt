@@ -6,6 +6,7 @@
 --     { read(0, &mut [0]); 0 }
 
 mod Input {𝓁} where
+from RattleGuarantees.SysCalls use sys_read
 from Prim.Native.Nat use ℕ
 from Prim.Native.String use String
 from RattleAssertions.Assertion {𝓁} use Resources, ◌⊢◌
@@ -91,7 +92,7 @@ from std.Option use none
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 abbrev is_one_read : List Exchange → Bool
-is_one_read [ it ] = is_named "read" it.request.name && eqb (get_or it.request.arguments 0 1) 0
+is_one_read [ it ] = is_named sys_read it.request.name && eqb (get_or it.request.arguments 0 1) 0
 is_one_read _ = false
 
 abbrev ReadsOnce : List Exchange → Type 0

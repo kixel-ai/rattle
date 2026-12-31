@@ -252,9 +252,9 @@ table=$work/lifted.antt limited Allows.antt
 sed 's/no_more, unrestricted$/no_more as unrestricted/' "$work/lifted.antt" > "$work/renamed.antt"
 table=$work/renamed.antt refused "aren't those of" limited Allows.antt
 printf 'abbrev pub others {𝓁} : List (String × Allowance {𝓁})\nothers = [\n  ("quiet::f", unrestricted),\n]\n' >> "$table"
-refused 'must have its entries' limited Allows.antt
+refused 'effects' limited Allows.antt
 
-# The entries can't be in another file, whether all of them or some.
+# All of the entries may be in another file that specs/ imports, but not some of them.
 sed 's/allowances/more/' "$work/lifted.antt" > "$work/more.antt"
 
 # elsewhere LIST
@@ -269,7 +269,8 @@ allowances = '
     --spec "Allows.antt=$(antt passed "$text$1")"
 }
 
-refused 'must have its entries' elsewhere more
+elsewhere more
+refused 'needs a nonempty list of pairs' elsewhere '[] ++ more'
 refused "aren't those of" elsewhere $'[\n  ("loud", unrestricted),\n] ++ more'
 
 # A path has to have a function, and a type's name isn't its impl's.
@@ -298,3 +299,17 @@ refused '`impl-It-2` has no function to limit, or is a type, or misses' listing 
 refused '`Can` has no function' listing Can
 echo 'pub trait Can { fn h<T>(&self, it: &T); }' > "$work/app.rt"
 refused '`Can` has no function' listing Can
+
+# Nor does a line that only names what the table can't limit, whether by its own path or by its module's.
+echo 'pub mod m { pub fn f() always io { ⊤ } {} } pub fn g() {} fn main() {}' > "$work/app.rt"
+refused '`main` has no function to limit' listing main
+refused '`m` has no function to limit' listing m
+refused '`m::f` has no function to limit' listing m::f
+
+# A path that is a function's and also something else's would cover both.
+echo 'pub fn run() {} pub mod run { pub fn f() {} } pub fn go() { fn inner() {} inner() }' > "$work/app.rt"
+listing go
+listing run::f
+refused '`run` is both a function and a module' listing run
+echo 'pub fn run() {} pub trait run { fn f(&self) {} }' > "$work/app.rt"
+refused '`run` is both a function and a module, a type or a trait' listing run

@@ -76,7 +76,7 @@ refused 'has this name in' prove 'pub enum Mode { A, B } trait A {} const A: u8 
 refused 'has this name in' prove 'struct SAFE {} const SAFE: bool = false; pub fn f() ensures { types.SAFE } {}'
 prove 'pub struct ONLY {} pub const ONLY: ONLY = ONLY {};'
 
-# A line of the table limits both.
+# No line of the table can have a path that both have, as it would limit both.
 echo 'pub mod Allows' > "$work/specs.antt"
 cat > "$work/table.antt" << 'END'
 from Prim.Native.String use String
@@ -92,7 +92,7 @@ limited() {
   prove "fn loud() {} $1" --spec "Lib.antt=$work/specs.antt" --spec "Allows.antt=$work/table.antt"
 }
 
-limited 'pub trait run { fn one() {} } pub fn run() {}'
-refused 'goal loud-effects' limited 'pub trait run { fn one() {} } pub fn run() { loud() }'
-refused 'goal loud-effects' limited 'pub struct run { pub a: u8 } pub fn run() { loud() }'
-refused 'goal loud-effects' limited 'pub fn run() {} pub trait run { fn one() { loud() } }'
+refused '`run` is both a function and' limited 'pub trait run { fn one() {} } pub fn run() {}'
+refused '`run` is both a function and' limited 'pub struct run { pub a: u8 } pub fn run() {}'
+refused '`run` is both a function and' limited 'pub fn run() {} pub trait run { fn one() {} }'
+refused 'goal loud-effects' limited 'pub fn run() { loud() }'

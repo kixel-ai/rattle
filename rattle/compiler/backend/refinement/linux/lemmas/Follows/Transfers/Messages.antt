@@ -16,6 +16,7 @@ from Rattle.linux.specs.Lemmas.Follows.Table use clear
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Ask use knows_filled, part_of, sent_args
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Attributes use has_attribute_name, serves_attribute
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Choice use as_numbers, found_by_stricter
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Filters use has_filter_name, serves_filter
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Gather use
     AreWithin, buffer_for, gathered, guards_sent, is_null_word, null_is_zero, with_target
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Grants use Suits
@@ -44,6 +45,7 @@ from Rattle.linux.specs.Lemmas.Listed use
     has_known_flags, indirect_name, is_apart, is_valid_header, is_valid_list, list_transfer, listed,
     may_be_listed, message_extras, word_from
 from Rattle.linux.specs.Lemmas.Reports use message_is_no_report, shows_whole
+from Rattle.linux.specs.Lemmas.Operands use is_clear
 from Rattle.linux.specs.Observe use
     as_number, is_ordinary_arg, numbers, sent_in, sizes_stack, takes_list
 from Rattle.x86_processor.specs.Instruction use Registers
@@ -52,7 +54,7 @@ from RattleLanguage.Bytes use Range, range
 from RattleLanguage.Options use all
 from RattleLanguage.Proofs.Options use only_if_found
 from RattleLinux.Proofs use
-    Indirect, by_attribute, by_header, by_list, call_table, indirect_call, indirect_row,
+    Indirect, by_attribute, by_filter, by_header, by_list, call_table, indirect_call, indirect_row,
     message_flags, message_row
 from RattleLinux.SystemCalls use call_name, linux_calls
 from RattleLinux.Vectored use sizes_in
@@ -1335,22 +1337,26 @@ has_indirect_name (by_header fills) word bytes it found i =
     ((was_valid fills word (fields_at bytes (word 1)) bytes it found).2 i).name
 has_indirect_name (by_attribute fills) word bytes it found i =
     has_attribute_name word fills it bytes found i
+has_indirect_name by_filter word bytes it found i = has_filter_name word it bytes found i
 
 pub serves_indirect :
     (call : Indirect) (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers)
     (context : UserRegs) (wants : Transfer)
     → let word = λ (i : ℕ). toNat (word_in context i) in
-      has_known_flags call word ≡ true
+      is_clear (indirect_row call) word ≡ true
+      → has_known_flags call word ≡ true
       → (bytes : ℕ → ℕ) × (find_indirect call word bytes ≡ some wants)
       → asked_for setup registers ≡ some (finds_transfer (find_indirect call word))
       → Serves setup slot id registers
           (transfers wants)
           (doSyscall (allocator_of setup) Scope-alone slot context (call_for (indirect_row call)))
-serves_indirect (by_list call) setup slot id registers context wants _ _ asks =
+serves_indirect (by_list call) setup slot id registers context wants _ _ _ asks =
     serves_list call setup slot id registers context wants asks
-serves_indirect (by_attribute fills) setup slot id registers context wants passes found asks =
+serves_indirect (by_attribute fills) setup slot id registers context wants _ passes found asks =
     serves_attribute fills setup slot id registers context wants passes found asks
-serves_indirect (by_header fills) setup slot id registers context wants passes (bytes, found) asks =
+serves_indirect by_filter setup slot id registers context wants is_low passes found asks =
+    serves_filter setup slot id registers context wants is_low passes found asks
+serves_indirect (by_header fills) setup slot id registers context wants _ passes (bytes, found) asks =
     let word = λ (i : ℕ). toNat (word_in context i) in
     serves_message fills setup slot id registers context wants passes
       (subst (λ (own : Transfer). AreWithin [ range (word 1) 56 ] own.sent)

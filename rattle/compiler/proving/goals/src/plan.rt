@@ -410,7 +410,7 @@ impl<'a> Plan<'a> {
         if mentions::has_negative_word(&initial) {
             self.with_negative_words.insert(id);
         }
-        if mentions::is_too_long(initial) {
+        if self.is_too_long(id, mir) {
             self.too_large.insert(id);
         } else if is_own && (self.holds_a_cell(id, mir) || self.needs_a_law(id, mir)) {
             self.with_cells.insert(id, mir.clone());

@@ -10,7 +10,6 @@ use crate::headers::Headers;
 use antt::{Module, Term};
 use codegen::Unit;
 use goals::{Declared, Library, Plan, can_be_lent, in_any_setting, linking, of_cells};
-use mir::{Declaration, Static};
 use statements::{Named, logic};
 
 const IS_DESCRIBED: &str =
@@ -43,11 +42,7 @@ pub fn check_owed(plan: &Plan<'_>, headers: &Headers) -> Result<(), Vec<Error>> 
                 || plan.has_cells(id)
                 || !plan.in_invariants.contains(&antt_name(it.name()))
         };
-        let is_unusable = match it.item().get() {
-            Declaration::Static(Static { initial, .. }) => goals::is_too_long(initial),
-            _ => false,
-        };
-        if !is_proved && !is_unusable {
+        if !is_proved && !plan.is_too_long(id, it.item()) {
             errors.push(match headers.locations.get(&id) {
                 Some(location) => Error::NoRule(*location, String::from(IS_DESCRIBED)),
                 None => Error::MissingContract(it.name().clone()),

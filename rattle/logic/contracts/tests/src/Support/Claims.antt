@@ -4,6 +4,7 @@
 -- From what adequacy proves of a test to the statement of `logic/guarantees`.
 
 mod Claims {𝓁} where
+from RattleGuarantees.SysCalls use sys_read, sys_write
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from RattleContracts.Main {𝓁} use Executable, IsAdequate, guarantee_for, no_protocol, program_for
 from RattleContractsTests.Support.Files use
@@ -63,7 +64,7 @@ pub retries_cover : Covers all_prompt if_retries_end
 retries_cover = record {
   returns = λ _ (clash : false ≡ true). absurd (cc only clash);
   setbacks = λ call.
-      only_retries (is_named "read" call.request.name) (is_named "write" call.request.name)
+      only_retries (is_named sys_read call.request.name) (is_named sys_write call.request.name)
         (size_asked call.request) call call.result;
 }
 

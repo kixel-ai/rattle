@@ -13,7 +13,7 @@ from RattleAssertions.Shares use
 from RattleDenotation.Platform use Exchange
 from RattleDescriptions.Io.Known use GoesOn, MayFollow, Point, Run, past
 from RattleDescriptions.Io.Models use events_model, step_in
-from RattleDescriptions.Io.Sessions use Log, history, own_calls, then_call
+from RattleDescriptions.Io.Sessions use Log, history, own_entries, then_call
 from RattleDescriptions.Io.Tokens {𝓁} use IsAt, fcell, funstarted, halves, in_cell, kept_of
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use Model, number, pair
@@ -127,7 +127,7 @@ with_cell all id new other = cond (eqb other id) new (all other)
 
 mod _ (log : Log) (call : Exchange) where
   abbrev own_if : Bool → List Exchange
-  own_if b = cond b (own_calls log ++ [ call ]) (own_calls log)
+  own_if b = cond b (own_entries log ++ [ call ]) (own_entries log)
 
   one_history : (id other : ℕ) (calls : List Exchange)
       → history id log ≡ calls
@@ -146,7 +146,7 @@ mod _ (log : Log) (call : Exchange) where
         λ e. ap before e ∙ ap after (sym e)
 
   pub after_own : (own : List Exchange)
-      → own_calls log ≡ own
+      → own_entries log ≡ own
       → (other : ℕ)
       → with_cell (in_cell log) 0 (own ++ [ call ]) other ≡ in_cell (then_call log 0 call) other
   after_own _ so_far zero = λ i. sym so_far i ++ [ call ]
@@ -157,7 +157,7 @@ mod _ (log : Log) (call : Exchange) where
       ∙ ap (λ b. cond b (rest ++ [ call ]) rest) (sym differs)
 
   pub after_start : (own : List Exchange) (last : ℕ)
-      → own_calls log ≡ own
+      → own_entries log ≡ own
       → history (suc last) log ≡ []
       → (other : ℕ)
       → with_cell (with_cell (in_cell log) (suc last) [ call ]) 0 (own ++ [ call ]) other
@@ -183,7 +183,7 @@ mod _ (log : Log) (call : Exchange) where
       let long = ap length so_far in
       let goes_on : false ≡ (eqb id 0 || eqb (length (history id log)) 0) =
         grind only (not_own, begun, long) in
-      ap (λ b. cond b (calls ++ [ call ]) (own_calls log)) differs ∙ ap own_if goes_on
+      ap (λ b. cond b (calls ++ [ call ]) (own_entries log)) differs ∙ ap own_if goes_on
   after_later id calls _ _ so_far (suc n) = one_history id (suc n) calls so_far
 
 pub is_history : (log : Log) (id : ℕ) → 0 < id → history id log ≡ in_cell log id

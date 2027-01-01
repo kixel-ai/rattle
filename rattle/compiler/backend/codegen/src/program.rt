@@ -4,6 +4,7 @@
 //! Linking a whole program.
 
 ghost { from Rattle.codegen.specs.Internal.Definitions use AreRuntime, HasByteRoutines };
+ghost { from Rattle.limits.specs.TheConstants use STACK_GUARD_BYTES };
 ghost { from Rattle.runtime.specs.Object use CountsReserve, IsRuntimeWith, wanted_by };
 ghost { from Rattle.runtime.specs.Routines use AreFew };
 ghost { from RattleLemmas.Results use IfOk };
@@ -16,22 +17,24 @@ use crate::define::definition;
 use crate::{BuildError, fills, system_calls};
 use base::{ItemId, Name};
 use holders::Holders;
-use limits::CompilationConfig;
+use limits::{CompilationConfig, STACK_GUARD_BYTES};
 use link::{Relinker, Rope, Update};
 use mir::{BodyBuf, Entry, Function, Generics, IntTy, List, PackedFunction, Ty};
 use object::{Contents, Declaration, Definition, Object, Runtime, Symbol};
 use pool::Pool;
 use runtime::{Calls, Fills, RuntimeConfig, Starter};
 pub use seen::Seen;
+use std::collections::HashSet;
 use std::sync::Arc;
 
-/// Foreign code and the tables' runtime share the room below each stack's limit.
+/// Foreign code and the tables' runtime share the room below each stack's limit. An `i32` holds it
+/// with the guard, since a spawned thread's mapping has both.
 #[total]
 fn hosted_reserve(foreign_stack: u64) -> Result<u32, BuildError>
-    ensures fits { IfOk result (λ it. it < 2 ^ 31) }
+    ensures fits { IfOk result (λ it. it + STACK_GUARD_BYTES < 2 ^ 31) }
     ensures suffices { IfOk result (λ it. foreign_stack ≤ it) }
 {
-    if foreign_stack > i32::MAX as u64 {
+    if foreign_stack > (i32::MAX as u32 - STACK_GUARD_BYTES) as u64 {
         return Err(BuildError::ForeignStackTooLarge);
     }
     let reserve = tables::stack_reserve();
@@ -112,7 +115,7 @@ pub(crate) fn link_calling(
         batches.append(&mut object.into_batches());
     }
     parallel::leave(pool, batches);
-    linked.map_err(|error| BuildError::Link(error))
+    linked.map_err(|error| BuildError::from_link(error))
 }
 
 /// Like [`link_program`], for a program that libc starts. `objects` has its image's stubs too. A
@@ -154,7 +157,7 @@ pub(crate) fn link_with_libc(
 
     let linked = link::link(&objects, pool);
     std::mem::forget(objects);
-    linked.map_err(|error| BuildError::Link(error))
+    linked.map_err(|error| BuildError::from_link(error))
 }
 
 /// A library has no `main`, so nothing would fill its statics. Its copies just go unused.
@@ -181,6 +184,9 @@ pub struct Program {
     holders: Holders,
     runtime: Vec<Arc<Object>>,
     relinker: Relinker,
+    /// Batches known to call only routines the runtime supplies, and those routines.
+    /// After a missing call, every edit can change whether a caller reaches it.
+    native_only: Option<(Seen, HashSet<ItemId>)>,
 }
 
 impl Program {
@@ -194,6 +200,7 @@ impl Program {
             holders: Holders::new(),
             runtime: Vec::new(),
             relinker: Relinker::new(),
+            native_only: Some((Seen::new(), system_calls::available())),
         }
     }
 
@@ -209,7 +216,7 @@ impl Program {
         }
 
         let (main, reserve) = (self.main.clone(), tables::stack_reserve());
-        let mut objects = unproved_runtime(
+        self.runtime = link::share(unproved_runtime(
             main,
             Starter::Linux,
             &Calls::all(),
@@ -217,9 +224,7 @@ impl Program {
             self.limits,
             self.config,
             reserve,
-        );
-        objects.push(runtime::refused_child_calls());
-        self.runtime = link::share(objects);
+        ));
         self.fills = fills;
         Ok(())
     }
@@ -237,6 +242,15 @@ impl Program {
         mut objects: Vec<Arc<Object>>,
         pool: &Pool,
     ) -> Result<Update, BuildError> {
+        if let Some((seen, available)) = &mut self.native_only
+            && system_calls::needs_pruning(&seen.take_new(&objects), available)
+        {
+            self.native_only = None;
+        }
+        if self.native_only.is_none() && let Symbol::Function(main) = self.main.symbol() {
+            objects = link::share(link_prune::prune(&link::unshare(&objects), vec![main], pool));
+        }
+
         if self.holders.update(&objects) || self.runtime.is_empty() {
             self.renew_runtime()?;
         }
@@ -244,11 +258,11 @@ impl Program {
         objects.append(&mut self.runtime.clone());
         match self.relinker.link_shared(&objects, pool) {
             Ok(update) => Ok(update),
-            // Nothing is pruned here, so what a `main` would bring may be missed first.
+            // When nothing is pruned, what a `main` would bring may be missed first.
             Err(link::Error::Undefined(_)) if !define(&objects, self.main.symbol()) => Err(
                 BuildError::Link(link::Error::Undefined(self.main.name().clone())),
             ),
-            Err(error) => Err(BuildError::Link(error)),
+            Err(error) => Err(BuildError::from_link(error)),
         }
     }
 }

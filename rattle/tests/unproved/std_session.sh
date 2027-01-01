@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Checks that a session links programs with the whole of std, which can start processes though our runtime
-# can't. A program that tries to start one there gets an error.
+# can't. No build links a program that reaches one of those calls.
 set -euo pipefail
 
 rattle=$(realpath -s "$RATTLE")
@@ -40,18 +40,14 @@ cat > app.rt <<'END'
 #[partial]
 #[unconfined]
 fn main() -> u8 {
-    match std::process::Command::new("/bin/sh").status() {
-        Ok(_) => 1,
-        Err(error) => if error.raw_os_error() == Some(38) { 9 } else { 2 },
-    }
+    match std::process::Command::new("/bin/sh").status() { Ok(_) => 1, Err(_) => 2 }
 }
 END
-build --incremental || { cat errors; exit 1; }
-gives 9
-
-# A fresh build sees that `main` reaches it.
-if build; then
-    echo 'a fresh build linked a program that starts processes'
-    exit 1
-fi
-grep -qF 'only another backend can compile that' errors
+for session in "" --incremental "--incremental --baseline"; do
+    if build $session; then
+        echo "build $session linked a program that starts processes"
+        exit 1
+    fi
+    grep -qF "can't be compiled: the backend has no code for a part of it yet" errors || { cat errors; exit 1; }
+    [[ ! -e app ]]
+done

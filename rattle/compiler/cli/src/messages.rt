@@ -10,7 +10,7 @@ use codegen::{BuildError, Refusal};
 pub use compile::{compile_error, error_about};
 use driver::LoadError;
 use limits::CompilationConfig;
-use object::{Runtime, Symbol};
+use object::Symbol;
 
 pub fn limits(limits: CompilationConfig) -> String {
     format!("`--max-type-depth {}`", limits.max_type_depth())
@@ -92,10 +92,6 @@ pub fn link_error(error: &link::Error, main: &str) -> String {
         Error::Undefined(name) => undefined(name.as_str()),
         Error::Stale(name) => format!(
             "`{}` has changed since a crate that uses it was compiled",
-            name.as_str()
-        ),
-        Error::UnknownTarget(name, Symbol::Runtime(Runtime::SystemCall(_))) => format!(
-            "`{}` makes a system call that our runtime lacks, as those of `std::process::Command`; only another backend can compile that",
             name.as_str()
         ),
         Error::UnknownTarget(name, symbol) => format!(
@@ -223,7 +219,7 @@ pub fn build_error(error: &BuildError, main: &str) -> String {
         ),
         BuildError::Link(error) => link_error(error, main),
         BuildError::ForeignStackTooLarge => String::from(
-            "`--foreign-stack` has to be less than 2 GiB",
+            "`--foreign-stack` has to be less than 2047 MiB",
         ),
         BuildError::OtherLimits => String::from(
             "an input was built with another `--max-type-depth` than this step was given",

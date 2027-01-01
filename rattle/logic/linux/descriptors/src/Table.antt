@@ -6,10 +6,11 @@
 --
 -- No contract or verdict assumes it. The compiler's theorem proves it of an executable's runs.
 
+from RattleGuarantees.SysCalls use sys_openat
 from Prim.Native.Nat use max, suc, zero, ℕ, ◌*◌, ◌+◌, ◌/◌, ◌^◌
 from Prim.Native.String use String
 from RattleDenotation.Platform use Event, Exchange, SystemRequest, is_refusal, replied, requested
-from RattleGuarantees.Calls use is_named
+from RattleGuarantees.Calls use is_named, same_text
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Options use any
 from native.Bool use eqb, leb, ltb
@@ -26,7 +27,7 @@ from std.Path use ◌≡◌
 
 mod _ (request : SystemRequest) where
   abbrev pub is_among : List String → Bool
-  is_among = any λ (name : String). is_named name request.name
+  is_among = any λ (name : String). same_text name request.name
 
   abbrev pub argument : (index : ℕ) → ℕ
   argument index = get_or request.arguments index 0
@@ -40,7 +41,7 @@ mod _ (request : SystemRequest) where
       "signalfd4", "landlock_create_ruleset", "accept4_no_address", "spawn_child" ]
 
   abbrev pub returns_one : Bool
-  returns_one = is_named "openat" request.name || is_like_openat
+  returns_one = is_named sys_openat request.name || is_like_openat
 
   abbrev pub fills_two : Bool
   fills_two = is_among [ "pipe", "pipe2", "socketpair" ]

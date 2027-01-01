@@ -27,7 +27,7 @@ END
 
 # One line for each call: its name, its kind, whether it takes any arguments or only some, and its parameters.
 calls=$(antt nf --whole "$project/src/Lib.antt" calls | sed 's/("/\n&/g' |
-  sed -E '/^$/d; s/(\w+\.)+(\w)/\2/g; s/\[\]\)? \(λ \w+\. true\).*/]any/; s/\[\]\)? \(λ.*/]some/; s/(stops_program|takes_buffers|takes_header|takes_attribute).*/\1 ]any/
+  sed -E '/^$/d; s/(\w+\.)+(\w)/\2/g; s/\[\]\)? \(λ \w+\. true\).*/]any/; s/\[\]\)? \(λ.*/]some/; s/(stops_program|takes_buffers|takes_header|takes_attribute|takes_filter).*/\1 ]any/
     s/\("(\w+)", (\w+) (.*)\](\w+)/\1 \2 \4\n\3/' | while read -r head && read -r rest; do
   echo "$head $(sed -E 's/[()]//g; s/ ∷ ?/,/g; s/ /:/g; s/,/ /g' <<< "$rest")"
 done)

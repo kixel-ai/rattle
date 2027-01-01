@@ -6,7 +6,7 @@
 
 from Prim.Native.Nat use bit_and, suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌
 from Prim.Native.String use String
-from RattleGuarantees.Calls use is_named
+from RattleGuarantees.Calls use same_text
 from RattleLanguage.Options use all, any, bind, find
 from RattleLinuxSignatures.Children use child_shapes
 from RattleLinuxSignatures.Commands use commands
@@ -203,7 +203,7 @@ starts = [
 ]
 
 abbrev pub look_up : {A : Type 0} → List (String × A) → (name : String) → Option A
-look_up entries name = bind (find (λ (it : String × _). is_named it.0 name) entries) λ it. some it.1
+look_up entries name = bind (find (λ (it : String × _). same_text it.0 name) entries) λ it. some it.1
 
 abbrev pub test_of : (name : String) → Test
 test_of name argument =

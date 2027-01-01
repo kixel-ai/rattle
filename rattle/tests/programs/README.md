@@ -23,12 +23,13 @@ Start with a program's `main`, whose contract is its claim. The build gives an e
 | `cp/named` | A claim about files that names the program's arguments | 0 to 2 | |
 | `children` | Running other programs with `Command`. It has a verdict only with `--mir`, for another backend, so nothing here runs it. | | An executable. Signalling the process of any descriptor. |
 | `linux/others` | Raw calls with unusual parameters | 42 | `openat2` without `O_NOCTTY`. A message of another size. |
-| `linux/unclaimed` | Raw system calls | 42 | A path with no zero. A call from total code. |
+| `linux/unclaimed` | Raw system calls | 42 | A path with no zero. A call from total code. A filter that is empty, or longer than its bytes. |
 | `linux/exists` | A claim about raw calls | 1 | Closing another descriptor. |
 | `linux/signals` | Reading a signal while another thread runs | 15 | |
 | `linux/sockets` | Raw calls whose buffer's size is in memory, over the loopback | 42 | |
 | `linux/options` | A socket's options, by raw calls | 0 | |
 | `linux/tcp` | A connection's options, counts and abrupt close, and a thread's name, by raw calls | 0 | |
+| `linux/steering` | A filter that picks which of two sockets on a port gets each datagram, over the loopback | 0 | |
 | `reopen` | One thread drops a file while another opens and writes a second | 0 | |
 | `replace` | Renames a file into place only after it has written and closed it | 0 | |
 | `replace/durable` | The same, after a sync, with `OpenOptions` and a clock | 0 | Renaming before the sync. Ignoring its failure. |

@@ -7,7 +7,7 @@ ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 
 use crate::Error;
 use crate::clauses::{Clauses, LIMIT};
-use crate::terms::{call, lambdas, variable, word};
+use crate::terms::{call, lambdas, list, variable, word};
 use antt::{Form, Part, Term};
 use base::ItemPath;
 use types::Implementation;
@@ -85,7 +85,6 @@ pub fn may_stand_beside(clauses: &Clauses<'_>) -> bool {
 
     let is_said_twice = written.has_mark("total")
         || written.has_mark("never_panics")
-        || written.has_mark("partial")
         || clauses.has(&[
             "total_if",
             "panics_only_if",
@@ -100,6 +99,46 @@ pub fn may_stand_beside(clauses: &Clauses<'_>) -> bool {
         || clauses.is_of_trait()
         || clauses.is_of_drop() && !is_written_drop;
     !is_said_twice && !is_special
+}
+
+/// Whether such a spec promises less than the crate's marks do, so that it needs a `#[partial]`.
+/// `#![total]` rules out panics too. A limit that this can't tell to be calm counts as allowing some.
+pub fn weakens_crate(clauses: &Clauses<'_>) -> bool
+    panics_only_if { AnttMayPanic }
+{
+    let written = clauses.written;
+    let is_total = written.inherits() && written.crate_is_total;
+    let is_calm = is_total || written.inherits() && written.crate_never_panics;
+    let Some((_, clause)) = clauses.all.iter().find(|it| it.0.as_str() == BESIDE) else {
+        return false;
+    };
+    if !is_calm {
+        return false;
+    }
+
+    let nodes = antt::parse(clause.text().as_str());
+    let Form::Applied(head, arguments) = Part::whole(nodes.as_slice()).body().0.form() else {
+        return true;
+    };
+    let (ends, limit) = match arguments.as_slice() {
+        [limit, _, _, _] if head == "total" => (true, limit.body().0),
+        [ends, limit, _, _, _] if head == "total_if" => {
+            (is_of_this_call(ends.body().0, "bounds-end"), limit.body().0)
+        }
+        [limit, _, _, _] => (false, limit.body().0),
+        _ => return true,
+    };
+    let never_panics = limit.is_name("no_effects")
+        || match only_argument(limit, "panics_only_if") {
+            Some(cause) => is_never(cause) || is_of_this_call(cause, "bounds-panic"),
+            None => false,
+        };
+    is_total && !ends || !never_panics
+}
+
+/// `⊥` or `Lift ⊥`.
+fn is_never(cause: Part<'_>) -> bool {
+    cause.is_name("⊥") || matches!(only_argument(cause, "Lift"), Some(it) if it.is_name("⊥"))
 }
 
 /// Whether `main` or an impl of a generic method is total, and whether it never panics.
@@ -120,27 +159,40 @@ pub fn marks_of(clauses: &Clauses<'_>) -> Result<(bool, bool), Error>
     Ok((clauses.written.is_total(), clauses.written.never_panics()))
 }
 
-/// `body`, once antt has checked that any such spec of `main` says just what these marks do.
+/// `body`, once antt has checked that any such spec of `main` or of an impl's generic method says just what these
+/// marks do. No condition in either text can depend on a parameter, so each stands here at the type `Bool`.
 pub fn with_reading_checked(
     clauses: &Clauses<'_>,
     is_total: bool,
     never_panics: bool,
     mut body: Term,
 ) -> Term {
+    let values = || {
+        let mut each = Vec::new();
+        for _ in &clauses.parameters {
+            each.push(Term::global(&ItemPath::root("std").child("Bool"), "Bool"));
+        }
+        list(each)
+    };
     for (kind, meaning) in [("total_if", "ends_if"), ("allows", "allowed_by")] {
         let Some((_, text)) = clauses.texts(BESIDE).pop() else {
             return body;
         };
         let said = |spec: Term| {
-            let guarantee = read_spec(kind, word("nil"), Term::lambda("_", of_words(spec)));
+            let guarantee = read_spec(
+                kind,
+                values(),
+                Term::lambda("_", of_words(spec)),
+            );
+            let bounds = word("nil");
             call(
                 word(meaning),
-                vec![word("Trivial"), word("nil"), word("nil"), guarantee, word("no_ghosts")],
+                vec![word("Trivial"), values(), bounds, guarantee, word("no_ghosts")],
             )
         };
         let same = Term::global(&ItemPath::root("std").child("Path"), "◌≡◌")
             .apply(said(text))
-            .apply(said(spec_of_marks(is_total, never_panics, &[])));
+            .apply(said(spec_of_marks(is_total, never_panics, &clauses.parameters)));
 
         // `read_spec` takes a type and then a function into it, so this checks `refl` against the equation.
         let checked = call(

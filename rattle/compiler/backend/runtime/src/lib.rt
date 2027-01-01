@@ -35,7 +35,7 @@ mod library;
 mod linux;
 mod pages;
 mod report;
-mod slots;
+pub mod slots;
 mod thread;
 mod vdso;
 mod wanted;
@@ -47,7 +47,7 @@ pub use fills::{Fills, Hole};
 pub use launch::MAX_STACK_BYTES;
 pub use library::set_up_library;
 use object::{Code, Contents, Declaration, Definition, Object, Runtime, Symbol};
-pub use pages::map_stack;
+pub use pages::{map, map_stack};
 pub use thread::{
     enter_region, find_region_size, find_stack_end, find_thread_pointer, load_stack_size,
 };
@@ -172,19 +172,6 @@ fn with_start(
     definitions.append(&mut report_if_wanted(calls));
     definitions.append(&mut system_calls(calls::CALLS, calls));
     Object::new(definitions, imports(main, fills))
-}
-
-/// What a session links for the calls that only another backend's runtime can answer. A session prunes
-/// nothing, so all of `std` refers to them, even if `main` reaches none. Each fails with `ENOSYS`.
-pub fn refused_child_calls() -> Object {
-    let mut definitions = Vec::new();
-    for name in ["spawn_child", "wait_child", "kill_child"] {
-        // mov rax, -38; ret
-        let code = Code::new(vec![0x48, 0xc7, 0xc0, 0xda, 0xff, 0xff, 0xff, 0xc3], Vec::new());
-        let symbol = Runtime::SystemCall(ItemId::root(name));
-        definitions.push(routine(symbol, &format!("_{name}"), code));
-    }
-    Object::new(definitions, Vec::new())
 }
 
 /// Those that a program may make.

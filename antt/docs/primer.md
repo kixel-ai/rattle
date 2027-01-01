@@ -713,11 +713,13 @@ half-pred n h = go (half n) refl
 `rw e t` also finds the value in what a call of the goal computes to.
 Where it stands only in a clause of `g` that has not fired, `rw (e, g) t` may reach it (§4.9), and then the refusal names `g`.
 
-In a `mutual` block of functions each function matches one argument on which the calls between them recurse; it may match others too.
+In a `mutual` block, AnTT groups functions that can call each other, directly or indirectly.
+A function in a group of its own is checked like a function outside the block.
+In a group of several functions each function matches one argument on which the calls between them recurse. It may match others too.
 Those arguments are all of one type, as for `even` and `odd` on `ℕ`, or of types of one `mutual` block.
 Several functions may match on one type.
-A call of another function of the block is made, like a recursive call, on a part of the pattern at that one argument.
-So keep in the block only functions that call each other: a helper that never calls back goes before it.
+A call of another function of the same group is made on a part of the pattern at that one argument.
+An ordinary call can go to a helper that never calls back, even if it comes later in the block.
 
 ### 4.6 `where` helpers, `let`, `do`
 

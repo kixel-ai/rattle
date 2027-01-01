@@ -1,6 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
+from RattleGuarantees.SysCalls use sys_write
 from Prim.Native.Nat use ℕ
 from Rattle.std.specs.System.Io use bytes_out, is_transfer
 from RattleDenotation.Platform use Exchange
@@ -59,7 +60,7 @@ output calls = record { bytes = bytes_out 1 calls; failed = last_failed false ca
 
 -- The program has only written, and only the start of its greetings.
 abbrev pub Greets : List Exchange → Type 0
-Greets calls = (all (is_transfer "write" 1) calls ≡ true) × IsStartOf (bytes_out 1 calls) greetings
+Greets calls = (all (is_transfer sys_write 1) calls ≡ true) × IsStartOf (bytes_out 1 calls) greetings
 
 abbrev pub Ends : (status : ℕ) → Taken → Type 0
 Ends status written =

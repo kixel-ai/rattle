@@ -385,6 +385,9 @@ vetted = [
   -- These are `getxattr` and `setxattr`, from a directory.
   ("getxattrat", Sysno.getxattrat, tested),
   ("setxattrat", Sysno.setxattrat, any_arguments),
+  -- This picks which of the sockets that share a port gets each packet. A filter only reads packets,
+  -- and Linux checks it first.
+  ("setsockopt_attach_reuseport_cbpf", Sysno.setsockopt, any_arguments),
   ("exit_group", Sysno.exit_group, any_arguments),
 ]
 
@@ -393,6 +396,9 @@ allowed = map (λ (it : Vetted). (it.0, it.1)) vetted
 
 abbrev pub so_linger : List ℕ
 so_linger = [ Abi.SOL_SOCKET, 13 ]
+
+abbrev pub so_attach_reuseport_cbpf : List ℕ
+so_attach_reuseport_cbpf = [ Abi.SOL_SOCKET, Abi.SO_ATTACH_REUSEPORT_CBPF ]
 
 -- These names each stand for one command of a call, and fix its arguments from `command_index` on.
 -- No proof checks a number that the model has no name for.
@@ -453,6 +459,7 @@ commands = [
   ("setsockopt_ipv6_drop_membership", [ Abi.SOL_IPV6, 21 ]),
   ("setsockopt_ipv6_v6only", [ Abi.SOL_IPV6, 26 ]),
   ("setsockopt_linger", so_linger),
+  ("setsockopt_attach_reuseport_cbpf", so_attach_reuseport_cbpf),
   ("getsockopt_reuseaddr", [ Abi.SOL_SOCKET, 2 ]),
   ("getsockopt_type", [ Abi.SOL_SOCKET, 3 ]),
   ("getsockopt_error", [ Abi.SOL_SOCKET, 4 ]),

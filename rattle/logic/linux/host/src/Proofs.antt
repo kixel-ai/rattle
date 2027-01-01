@@ -22,16 +22,19 @@ from RattleLanguage.Syntax use IntTy, u32, u64
 from RattleLanguage.Target use is_report, x86_64
 from RattleLanguage.Value use Pointer, Value, int
 from RattleLinux.Calls use so_linger
+from RattleLinux.Filters use with_filter
 from RattleLinux.Messages use message
 from RattleLinux.Proofs use attribute_row
 from RattleLinux.SystemCalls use
-    Entry, allowed, command_of, exit_group, exit_operands, linux_calls, may_receive, may_send,
-    may_start, may_take, meaning, report, room_of, row_of, same_name, starts_with, with_size
+    Entry, allowed, by_its_row as row_meaning, command_of, exit_group, exit_operands, has_filter,
+    linux_calls, may_receive, may_send, may_start, may_take, meaning, report, room_of, row_of,
+    same_name, starts_with, with_size
 from RattleLinux.Translation use
     Kind, add_operands, allows_counts, any_overlap, are_unanswered, bounds_result, call_with,
     ends_at_first_zero, has_form, has_forms, is_a_size, is_path, is_polled, is_unbounded,
     keeps_apart, kind_of, limit_of, narrow, number_at, size_of_room
 from RattleLinuxHost.Attributes use by_header_of, has_attribute, has_meaning, vetting
+from RattleLinuxHost.Filters use attaches_filter, has_filter as filter_signature
 from RattleLinuxHost.Host {𝓁} use host_with, linux_host
 from RattleLinuxHost.Lists use has_list, row_with
 from RattleLinuxHost.Loading {𝓁} use known_linux_loader
@@ -50,9 +53,9 @@ from RattleSpecs.SystemCalls use
     operands_of, parameter_of, past_first, previous_u32, returns_count, returns_number,
     returns_word, sending, sending_items, sending_none, sending_queued, sending_string, sends_bytes,
     sends_items, sends_queued, sends_string, starting_as, starts_as, stops_program, takes_attribute,
-    takes_buffers, takes_header, takes_u8, updates_entries, updates_room, updates_size,
-    updates_struct, updating_entries, updating_none, updating_room, updating_size, updating_struct,
-    with_flags, with_u32, with_u8, with_usize
+    takes_buffers, takes_filter, takes_header, takes_u8, updates_entries, updates_room,
+    updates_size, updates_struct, updating_entries, updating_none, updating_room, updating_size,
+    updating_struct, with_flags, with_u32, with_u8, with_usize
 from RattleSpecs.ThisTarget use targeting
 from RattleStatements.Linking.Programs {𝓁} use HostFact, KnownHost, nothing_foreign
 from native.Bool use eqb, ltb
@@ -650,6 +653,21 @@ by_its_attribute fills own listed = bind (if_nothing (command_of own)) λ plain.
     bind (has_meaning own plain fills (vetting own) refl)
       λ same. some (takes_attribute fills, has_attribute fills (takes_paths fills) (listed ∙ same))
 
+abbrev by_its_option : (name own : String) (is_filter : Bool)
+    → has_filter (own, Sysno.setsockopt) ≡ is_filter
+    → linux_calls name ≡ meaning (own, Sysno.setsockopt)
+    → Option (Described name)
+by_its_option _ own true _ listed =
+    bind (attaches_filter own) λ same. some (takes_filter 1 51, filter_signature (listed ∙ same))
+by_its_option name own false is_plain listed =
+    let it : Entry = (own, Sysno.setsockopt) in
+    with_a_start_for name it so_linger (starts_with so_linger (command_of own)) (
+      listed
+      ∙ ap
+          (λ is_filter.
+            cond is_filter (bind (row_meaning it) λ call. some (with_filter call)) (row_meaning it))
+          is_plain)
+
 abbrev by_its_number :
     (name : String) (it : Entry) → linux_calls name ≡ meaning it → Option (Described name)
 by_its_number _ (_, Sysno.exit_group) listed = some (stops_program, has_exit listed)
@@ -679,8 +697,7 @@ by_its_number name (own, Sysno.rt_sigprocmask) listed =
     with_a_start name (own, Sysno.rt_sigprocmask) listed
 by_its_number name (own, Sysno.signalfd4) listed = with_a_start name (own, Sysno.signalfd4) listed
 by_its_number name (own, Sysno.setsockopt) listed =
-    with_a_start_for name (own, Sysno.setsockopt) so_linger (starts_with so_linger (command_of own))
-      listed
+    by_its_option name own (has_filter (own, Sysno.setsockopt)) refl listed
 by_its_number name (own, Sysno.prctl) listed =
     with_a_start_for name (own, Sysno.prctl) [ PR_SET_NAME ]
       (starts_with [ PR_SET_NAME ] (command_of own)) listed
@@ -712,6 +729,7 @@ with_test (returns_word parameters _) test = returns_word parameters test
 with_test (takes_buffers fills position) _ = takes_buffers fills position
 with_test (takes_header fills _) test = takes_header fills test
 with_test (takes_attribute fills) _ = takes_attribute fills
+with_test (takes_filter level option) _ = takes_filter level option
 with_test stops_program _ = stops_program
 
 abbrev shapes_of : List Entry → List Shaped

@@ -23,6 +23,7 @@ ghost { from std.List use length as len, reverse as unused }; ghost { from Rattl
 fn imported(a: u8) -> u8 ensures bound { result < 256 } ensures other { len [ result ] ≡ 1 } { a }
 macro_rules! make { ($n:literal) => { fn made(a: u8) -> u8 ensures bound { result < $n } { a } }; }
 make!(256);
+pub fn either(x: u8) -> u8 ensures way { (result ≤ 5) ⊎ (3 ≤ result) } { x }
 END
 
 cat > "$work/Proofs.antt" << 'END'
@@ -66,11 +67,13 @@ told 8 'this `ensures` holds of any result'
 told 12 '`bound` holds of any result'
 told 12 '`other` holds of any result'
 told 14 '`bound` holds of any result'
+# A clause that states data, here which side holds, is asked about like any other.
+told 15 '`way` holds of any result'
 
 # A good clause, one under a `requires` that is never met, and one that grind_qf can't settle get none.
 count=$(grep -c '^warning' "$work/warnings" || true)
-if [ "$count" != 7 ]; then
-  echo "expected 7 warnings, not $count:"
+if [ "$count" != 8 ]; then
+  echo "expected 8 warnings, not $count:"
   cat "$work/warnings"
   exit 1
 fi

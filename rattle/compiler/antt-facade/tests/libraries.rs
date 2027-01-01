@@ -283,6 +283,12 @@ abbrev pub by_copy : (A : Type 0) → Derived A
 by_copy _ = record { is_clone = Equal }
 abbrev pub Projected : {A : Type 0} → Relation A
 Projected {A} a b = (by_copy A).is_clone a b
+abbrev pub Property : Type 1 → Type 1
+Property A = A → Type 0
+abbrev pub Trivial : Property (Type 0)
+Trivial A = (a b : A) → a ≡ b
+abbrev pub Chooses : {R : Type 1} (value : R → Type 0) (r : R) → value r → Type 0
+Chooses value r a = ◌≡◌ {A = value r} a a
 pub data Formula : Type 1 where
   pure : Type 0 → Formula
 abbrev pub owns : {A : Type 0} → A → Formula
@@ -351,6 +357,9 @@ Kept n _ = n ≡ n
         "(x : Cell) → (by_copy Cell).is_clone x x",
         "(x : Cell) → Projected x x",
         // The program logic's too.
+        // The type of a parameter can be a variable too.
+        "Trivial Cell",
+        "(x : Cell) → Chooses {R = Source} (λ s. s.Value) (source Cell ℕ) x",
         "(x : Cell) → Agree x x",
         "(x : Cell) → Matches x x",
         "let agree = Agree {A = Cell} in (x : Cell) → agree x x",
@@ -434,6 +443,8 @@ Kept n _ = n ≡ n
         "(x : Cell) → Kept 1 x",
         "(x : ℕ) → Chosen (source ℕ Cell) x x",
         "(x : ℕ) → (by_copy ℕ).is_clone x x",
+        "Trivial ℕ",
+        "(x : ℕ) → Chooses {R = Source} (λ s. s.Value) (source ℕ Cell) x",
         "(x : ℕ) → Recorded x x",
         "(x : ℕ) → Agree x x",
         "(x : Cell) → Means (owns x)",

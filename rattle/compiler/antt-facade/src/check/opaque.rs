@@ -299,9 +299,7 @@ impl Check<'_> {
         while let Tm::Pi(_, _, body) = ts.get(formation) {
             formation = body;
         }
-        Some(
-            matches!(ts.get(formation), Tm::Type(level) if ts.get_level(level).summands() == (0, &[])),
-        )
+        Some(self.is_lowest_universe(formation))
     }
 
     /// Whether a value of this type could have a type in it. It errs towards yes. What a function
@@ -666,14 +664,18 @@ impl Check<'_> {
         }
         // Only what carries a type can choose the one to compare at. That bounds what is followed, however much
         // a statement says of other data.
-        let domains = self.domains(ty);
+        let (domains, plain) = self.domains(ty);
         let is_logic = is_logic(name);
         for place in Vec::from_iter(places.iter().copied()) {
             let carries = match domains.get(place) {
                 // The logic's statements about a contract, such as what its callers may do, also take the types
                 // in it, and compare what their bytes read as. Only a helper is given the type itself.
                 Some(&domain) if is_logic => matches!(ts.get(domain), Tm::Type(_)),
-                Some(&domain) => self.mentions_universe(domain)?,
+                Some(&domain) => {
+                    self.mentions_universe(domain)?
+                        || self.ends_in_variable(domain)
+                            && !(place < plain && self.is_of_small_parameter(&domains[..=place]))
+                }
                 None => !is_logic,
             };
             if !carries {
@@ -684,25 +686,69 @@ impl Check<'_> {
         Some(places)
     }
 
-    /// The types of its parameters.
-    fn domains(&self, mut ty: TmId) -> Vec<TmId> {
+    /// The types of its parameters, and how many of those come before any alias, whose binders aren't
+    /// parameters.
+    fn domains(&self, mut ty: TmId) -> (Vec<TmId>, usize) {
         let ts = self.g.terms();
-        let mut domains = Vec::new();
+        let (mut domains, mut plain) = (Vec::new(), None);
         loop {
             match ts.get(ty) {
                 Tm::Pi(_, domain, body) => {
                     domains.push(domain);
                     ty = body;
+                    continue;
                 }
-                Tm::The(_, body) | Tm::Let(_, _, _, body) | Tm::Lam(_, body) => ty = body,
+                Tm::The(_, body) => {
+                    ty = body;
+                    continue;
+                }
+                _ => {}
+            }
+            plain.get_or_insert(domains.len());
+            match ts.get(ty) {
+                Tm::Let(_, _, _, body) | Tm::Lam(_, body) => ty = body,
                 // An alias, such as `Relation A`.
                 Tm::App(f, _) => ty = f,
                 Tm::Def(id, _) if let Some(body) = self.g.def(id).and_then(|d| self.meaning(d)) => {
                     ty = body;
                 }
-                _ => return domains,
+                _ => return (domains, plain.unwrap_or_default()),
             }
         }
+    }
+
+    /// Whether the last of these returns a value of an earlier parameter that is a type in `Type 0`, or that
+    /// makes one. Such a value holds no type, while that of `{R : Type 1} → R` may.
+    fn is_of_small_parameter(&self, domains: &[TmId]) -> bool {
+        let ts = self.g.terms();
+        let Some((&last, earlier)) = domains.split_last() else {
+            return false;
+        };
+        let (mut ty, mut under) = (last, 0);
+        let index = loop {
+            match ts.get(ty) {
+                Tm::Pi(_, _, body) => (ty, under) = (body, under + 1),
+                Tm::App(f, _) => ty = f,
+                Tm::The(_, body) => ty = body,
+                Tm::Var(i) => break i.0,
+                _ => return false,
+            }
+        };
+        let Some(&(mut of)) = (index.checked_sub(under))
+            .and_then(|out| earlier.len().checked_sub(out as usize + 1))
+            .and_then(|place| earlier.get(place))
+        else {
+            return false;
+        };
+        while let Tm::Pi(_, _, body) = ts.get(of) {
+            of = body;
+        }
+        self.is_lowest_universe(of)
+    }
+
+    fn is_lowest_universe(&self, ty: TmId) -> bool {
+        let ts = self.g.terms();
+        matches!(ts.get(ty), Tm::Type(level) if ts.get_level(level).summands() == (0, &[]))
     }
 
     fn arity(&self, mut ty: TmId) -> usize {

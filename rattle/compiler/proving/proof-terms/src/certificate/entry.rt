@@ -165,6 +165,7 @@ impl<'a> Builder<'a> {
             );
             self.add_fact(entry, "", claim, x.the("required"));
         }
+        self.ask_size_bound();
     }
 
     /// A number of over 32 bits doesn't compute on any target, and only the function's own are given values.
@@ -435,6 +436,7 @@ impl<'a> Builder<'a> {
             by_entry,
             &[x.value(&[("it", x.function(&["entry"], checked))])],
         );
+        let proof = self.with_size_bound(x.bound(needs), proof);
         let (goal, proof) = self.over_hand_proofs(goal, proof, true);
         let ty = self.in_any_setting(x.pi(needs, self.for_any_generics(self.needs_type()), goal));
         self.declare_as(

@@ -1,0 +1,145 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! What the steps of codecs compute for one lane. See `Operators.antt`.
+
+ghost { from Rattle.interpreter.specs.Holding use IsPlain };
+ghost { from RattleLemmas.Results use IfOk };
+
+use crate::language::integer::Integer;
+use crate::language::operators::{exact, shift_amount, wrapped};
+use crate::language::value::Value;
+use crate::outcome::{Fault, require};
+use mir::{IntTy, Mode};
+
+#[derive(Clone, Copy)]
+pub(crate) enum Step {
+    Average,
+    Narrow,
+    RoundedShift,
+    PairSum,
+    DistanceSum,
+    WidenedProduct,
+}
+
+impl Step {
+    /// How many lanes of each vector one lane of the result comes from.
+    pub(crate) fn size(self) -> usize {
+        match self {
+            Step::PairSum => 2,
+            Step::DistanceSum => 8,
+            Step::Average | Step::Narrow | Step::RoundedShift | Step::WidenedProduct => 1,
+        }
+    }
+}
+
+/// Those lanes, of one vector.
+#[derive(Drop)]
+pub(crate) struct Group {
+    pub(crate) ty: IntTy,
+    pub(crate) values: Vec<Integer>,
+}
+
+pub(crate) fn compute<level l>(
+    step: Step,
+    ty: IntTy,
+    first: &Group,
+    second: &Group,
+) -> Result<Value, Fault>
+    logic l
+    ensures { IfOk result (IsPlain {l}) }
+{
+    match step {
+        Step::Average => average(ty, first, second),
+        Step::Narrow => narrow(ty, first),
+        Step::RoundedShift => rounded_shift(ty, first, second),
+        Step::PairSum => pair_sum(ty, first, second),
+        Step::DistanceSum => distance_sum(ty, first, second),
+        Step::WidenedProduct => widened_product(ty, first, second),
+    }
+}
+
+fn only(group: &Group) -> Result<Integer, Fault> {
+    group.values.first().copied().ok_or(Fault::WrongType)
+}
+
+fn average<level l>(ty: IntTy, a: &Group, b: &Group) -> Result<Value, Fault>
+    logic l
+    ensures { IfOk result (IsPlain {l}) }
+{
+    require(
+        matches!(ty, IntTy::U8 | IntTy::U16) && a.ty == ty && b.ty == ty,
+        Fault::WrongType,
+    )?;
+    let sum = only(a)?.add(only(b)?);
+    exact(ty, sum.add(Integer::natural(1)).shr(1))
+}
+
+fn narrow<level l>(ty: IntTy, source: &Group) -> Result<Value, Fault>
+    logic l
+    ensures { IfOk result (IsPlain {l}) }
+{
+    require(
+        source.ty.width() <= 32 && ty.width() < source.ty.width(),
+        Fault::WrongType,
+    )?;
+    exact(ty, only(source)?.clamp(ty))
+}
+
+fn rounded_shift<level l>(ty: IntTy, value: &Group, amount: &Group) -> Result<Value, Fault>
+    logic l
+    ensures { IfOk result (IsPlain {l}) }
+{
+    require(
+        ty.width() <= 32 && value.ty == ty && amount.ty == ty,
+        Fault::WrongType,
+    )?;
+    let amount = shift_amount(Mode::Strict, ty, only(amount)?)?;
+    let half = Integer::new(false, 1u128.unbounded_shl(amount) / 2);
+    exact(ty, only(value)?.add(half).shr(amount))
+}
+
+fn widened_product<level l>(ty: IntTy, a: &Group, b: &Group) -> Result<Value, Fault>
+    logic l
+    ensures { IfOk result (IsPlain {l}) }
+{
+    let wide = match a.ty {
+        IntTy::U8 => IntTy::U16,
+        IntTy::I16 => IntTy::I32,
+        IntTy::U16 => IntTy::U32,
+        IntTy::I32 => IntTy::I64,
+        _ => return Err(Fault::WrongType),
+    };
+    require(ty == wide && b.ty == a.ty, Fault::WrongType)?;
+    exact(ty, only(a)?.mul(only(b)?))
+}
+
+fn pair_sum<level l>(ty: IntTy, a: &Group, b: &Group) -> Result<Value, Fault>
+    logic l
+    ensures { IfOk result (IsPlain {l}) }
+{
+    let mut sum = Integer::natural(0);
+    for (left, right) in a.values.iter().zip(b.values.iter()) {
+        sum = sum.add(left.mul(*right));
+    }
+    match (ty, a.ty, b.ty) {
+        (IntTy::I32, IntTy::I16, IntTy::I16) => Ok(wrapped(ty, sum.to_bits(ty))),
+        (IntTy::I16, IntTy::U8, IntTy::I8) => exact(ty, sum.clamp(ty)),
+        _ => Err(Fault::WrongType),
+    }
+}
+
+fn distance_sum<level l>(ty: IntTy, a: &Group, b: &Group) -> Result<Value, Fault>
+    logic l
+    ensures { IfOk result (IsPlain {l}) }
+{
+    require(
+        ty == IntTy::U64 && a.ty == IntTy::U8 && b.ty == IntTy::U8,
+        Fault::WrongType,
+    )?;
+    let mut sum = Integer::natural(0);
+    for (left, right) in a.values.iter().zip(b.values.iter()) {
+        sum = sum.add(left.sub(*right).abs());
+    }
+    exact(ty, sum)
+}

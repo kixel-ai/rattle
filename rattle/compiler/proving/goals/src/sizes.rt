@@ -1,10 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A total recursive function's size, which mustn't read a `&mut`'s last value.
-//!
-//! Computing usually shows that. If not, `Invariants.antt` has `NAME-size-settled`, for the function or else
-//! once for the type that it recurses on.
+//! A recursive function's size is either settled or bounded at entry. The bound belongs to
+//! the function's own proof. A recursive caller always uses its live size.
 
 use crate::{Callee, Library, Offer, Plan, Planned, linking};
 use antt::Term;
@@ -27,6 +25,29 @@ impl<'a> Plan<'a> {
         let written = function.cite(Library::Invariants, "size");
         let of = with_generics(own_generics(callee, offer), on_models(callee, written, 1)?);
 
+        let settled = if self.has_size_bound(function) {
+            quote::none()
+        } else {
+            quote::some(self.settled_proof(function, callee, offer)?)
+        };
+        Ok(
+            Named::new()
+                .with("of", Term::lambda("g", of))
+                .with("is_settled", settled)
+                .into_record(),
+        )
+    }
+
+    pub fn has_size_bound(&self, function: &Planned) -> bool {
+        self.in_invariants.contains(&format!("{}-size-bound", function.name()))
+    }
+
+    fn settled_proof(
+        &self,
+        function: &Planned,
+        callee: &Callee<'_>,
+        offer: Offer,
+    ) -> Result<Term, Error> {
         let lemma = format!("{}-size-settled", function.name());
         let is_settled = if self.in_invariants.contains(&lemma) {
             function
@@ -40,12 +61,7 @@ impl<'a> Plan<'a> {
         };
         let is_settled = with_generics(own_generics(callee, offer), is_settled);
 
-        Ok(
-            Named::new()
-                .with("of", Term::lambda("g", of))
-                .with("is_settled", Term::lambda("g", is_settled))
-                .into_record(),
-        )
+        Ok(Term::lambda("g", is_settled))
     }
 
     /// The name of a type's lemma, if `Invariants.antt` has it.

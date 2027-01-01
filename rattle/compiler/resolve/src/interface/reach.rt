@@ -500,7 +500,8 @@ impl<'a> Search<'a> {
 /// other crate may infer. A trait's can't wait for those, since another crate's impl may overlap it.
 fn push_awaited(items: &Items, item: &Item, ids: &mut Vec<ItemId>) {
     push_anchors(item, ids);
-    if matches!(item.kind(), ItemKind::Impl(it) if it.implements().is_none()) {
+    if matches!(item.kind(), ItemKind::Impl(it) if it.implements().is_none() && it.unsized_trait().is_none())
+    {
         let mut private = Vec::new();
         push_header_mentions(item, &mut private);
         private.retain(|id| items.find(*id).is_some_and(|it| !it.is_public()));

@@ -321,7 +321,15 @@ impl<'a> Builder<'a> {
         let serves = if is_counted {
             x.call("with_its_marks", &[self.identity()])
         } else {
-            self.without_marks(x.the("ensured"), x.unit())
+            // Under its trait's limit, each impl has just that.
+            let is_limited =
+                matches!(self.plan.summaries().find(declared.declared.id()), Some(it) if it.has_limit);
+            let wider = if is_limited {
+                x.the("allowed")
+            } else {
+                x.unit()
+            };
+            self.without_marks(x.the("ensured"), wider)
         };
         if shared.is_none()
             && !self.calling.picking.is_empty()

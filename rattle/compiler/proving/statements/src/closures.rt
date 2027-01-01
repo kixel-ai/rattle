@@ -59,6 +59,10 @@ impl<'a> Closure<'a> {
         panics_only_if { AnttMayPanic }
     {
         let mut all = crate::clauses::wordings(&self.clauses());
+        if let Some(text) = self.limit() {
+            // `f-allows` lifts it, so no rule for a function's limit applies.
+            all.push(crate::summary::Wording::of_term("raised-limit", text.as_str()));
+        }
         if self.spec().is_some() {
             for part in ["requires", "ensures", "total_if"] {
                 let text = format!("its spec's {part}");
@@ -307,13 +311,16 @@ pub(crate) fn guarantee<'a>(
     }
 
     let Some(closure) = written.closure.filter(|it| {
-        (it.has_clause(keyword) || it.spec().is_some()) && calls_closure(written.item)
+        calls_closure(written.item)
+            && (it.has_clause(keyword)
+                || it.spec().is_some()
+                || keyword == "allows" && it.limit().is_some())
     })
     else {
         return Ok(None);
     };
 
-    let claim = if closure.spec().is_some() {
+    let claim = if closure.spec().is_some() || keyword == "allows" && closure.limit().is_some() {
         let own = terms.scope.own();
         let signature = terms.signature(method, &own)?;
         let [result, _, tuple] = signature.as_slice() else {
@@ -391,7 +398,7 @@ fn names_in_scope<'a>(
     let (mut names, mut spellings) = captured_names(written, terms, closure, captures);
 
     // A spec's binder of such a name would be a parameter, though it reads as what is captured.
-    if let Some(text) = closure.spec() {
+    if let Some(text) = closure.spec().or(closure.limit()) {
         for name in &spellings {
             if antt::binds_elsewhere(text.as_str(), name, usize::MAX) {
                 return Err(Error::MisplacedBinder);
@@ -412,7 +419,10 @@ fn names_in_scope<'a>(
         }
     }
 
-    if closure.spec().is_some() {
+    if closure.limit().is_some() {
+        spellings.push("limited_to");
+    }
+    if closure.spec().is_some() || closure.limit().is_some() {
         spellings.extend(crate::functions::specs::EFFECT_WORDS.iter().copied());
     }
     check_clauses(written, closure, &spellings)?;
@@ -537,6 +547,9 @@ fn clauses_of<'a>(closure: Closure<'a>, keyword: &str) -> Result<Vec<Clause<'a>>
             Some(name) => name.as_str() == "io",
             None => false,
         };
+        if crate::clauses::is_limit(&clause) {
+            continue;
+        }
         if is_special
             || clause.has_star()
             || !["requires", "ensures", "total_if", "panics_only_if"].contains(

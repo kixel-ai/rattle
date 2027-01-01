@@ -6,13 +6,13 @@
 
 ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 
-use crate::clauses::{has_attribute, is_marked, on_one_line, plain_clauses, spec_beside};
+use crate::clauses::{has_attribute, on_one_line, plain_clauses, spec_beside};
 use crate::entry::is_main;
 use crate::functions::{Function, Role};
 use crate::names::{Named, logic};
 use crate::seeing::Says;
 use crate::stating::{Stated, Written};
-use crate::summary::Wording;
+use crate::summary::{Marks, Wording};
 use crate::terms::Selection;
 use crate::traits::generic_methods::is_generic_method;
 use crate::{Error, Summary};
@@ -86,6 +86,40 @@ fn of_limit(limit: Part<'_>) -> Said {
         Some(_) => Said::OnlyOfPanics,
         None => Said::Other,
     }
+}
+
+/// Whether a limit's text rules out each panic. One that this can't tell counts as allowing some.
+fn rules_out_panics(limit: Part<'_>) -> bool {
+    let body = limit.body().0;
+    if body.is_name("no_effects") {
+        return true;
+    }
+    let Some(cause) = only_argument_of(body, "panics_only_if") else {
+        return false;
+    };
+    cause.is_name("⊥") || matches!(only_argument_of(cause, "Lift"), Some(it) if it.is_name("⊥"))
+}
+
+/// Whether a spec of one triple promises less than these marks do. `#![total]` rules out panics too.
+/// A text that this can't read counts as less.
+pub(crate) fn weakens(text: &str, marks: Marks) -> bool
+    panics_only_if { AnttMayPanic }
+{
+    let nodes = antt::parse(text);
+    let Form::Lambda(triple) = Part::whole(nodes.as_slice()).form() else {
+        return true;
+    };
+    let Form::Applied(head, arguments) = triple.form() else {
+        return true;
+    };
+    let (ends, limit) = match arguments.as_slice() {
+        [limit, ..] if head == "total" || head == "total_triple" => (true, *limit),
+        [ends, limit, ..] if head == "total_if" => (matches!(of_ending(*ends), Said::AsBounds), *limit),
+        [limit, ..] => (false, *limit),
+        _ => return true,
+    };
+    let is_calm = rules_out_panics(limit) || matches!(of_limit(limit), Said::AsBounds);
+    marks.is_total && !ends || (marks.is_total || marks.never_panics) && !is_calm
 }
 
 /// The call is bound just inside the run.
@@ -162,6 +196,7 @@ pub(super) fn check(
     summary: &Summary,
     role: &Role<'_>,
     text: syntax::Term<'_>,
+    crate_marks: Marks,
 ) -> Result<(), Error>
     panics_only_if { AnttMayPanic }
 {
@@ -190,7 +225,7 @@ pub(super) fn check(
         return Err(Error::MisplacedSpecOfClauses);
     }
 
-    if is_marked(written.syntax)
+    if has_attribute(written.syntax, "total")
         || has_attribute(written.syntax, "never_panics")
         || !plain_clauses(written.syntax, "total_if").is_empty()
         || !plain_clauses(written.syntax, "panics_only_if").is_empty()
@@ -203,6 +238,9 @@ pub(super) fn check(
         || matches!(role, Role::ImplMethod(..)) && is_generic_method(function);
     if summary.has_guarantees && takes_only_marks {
         return Err(Error::NotSpecOfMark);
+    }
+    if weakens(text.as_str(), crate_marks) && !has_attribute(written.syntax, "partial") {
+        return Err(Error::SpecWeakensMark);
     }
     if summary.has_limit && crate::allowance_of(summary).restricts() {
         return Err(Error::SpecUnderAllowance);

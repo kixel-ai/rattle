@@ -78,6 +78,23 @@ abbrev pub seen_limit_in : (parameters : List (Type 0)) (views : Views parameter
 seen_limit_in parameters views text is_so =
     before parameters views Effects (limit_in (Before parameters views Effects) text is_so)
 
+-- Generic method members have no value or type arguments. Read the same limit at
+-- unit arguments here. Its equality to the actual method at every instantiation is checked
+-- independently when that method is supplied for a bound.
+abbrev pub Uniform : ℕ → Type (𝓁 + 1)
+Uniform zero = Effects
+Uniform (suc n) = Unit {0} → Uniform n
+
+abbrev pub at_units : (n : ℕ) → Uniform n → Effects
+at_units zero limit = limit
+at_units (suc n) limit = at_units n (limit tt)
+
+abbrev pub uniform_limit : (n : ℕ) (text : LimitText (ThisCall → Uniform n))
+    → text ≡ limit_text _ (guessed_limit _ text)
+    → ThisCall
+    → Effects
+uniform_limit n text same call = at_units n (limit_in _ text same call)
+
 -- A triple's three parts as they are written, each at its own level.
 pub record TripleText {κ μ ν} (First : Type κ) (Second : Type μ) (Last : Type ν)
     : Type (κ ⊔ μ ⊔ ν) where

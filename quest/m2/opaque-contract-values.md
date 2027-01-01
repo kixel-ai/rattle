@@ -24,7 +24,7 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ introduce an inhabited nominal `Opaque
 ## Related
 
 - [Close compiler contract-pattern, lifetime, and AnTT reading soundness holes](/quest/m2/compiler-contract-and-tcb-soundness.md) - sibling `m2` contract-soundness quest (PR `#46`)
-- [Add --weak-contracts linting and machine-readable JSON CLI outputs](/quest/m2/weak-contract-lints-and-json-cli.md) - complementary opt-in weak-contract linter (PR `#52`)
+- https://github.com/kixel-ai/rattle/pull/52 - complementary opt-in weak-contract linter
 
 ## Hosts
 

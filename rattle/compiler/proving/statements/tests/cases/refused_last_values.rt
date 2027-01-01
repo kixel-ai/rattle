@@ -135,6 +135,25 @@ pub fn once(total: &mut u8) {
     set(&mut 1);
 }
 
+// ---- So may a limit on a trait's method or on a closure, of its parameters and captures: accepted
+
+pub trait Limited {
+    fn step(&mut self, by: &mut u8)
+        requires { by.old < 9 }
+        spec { λ run. limited_to (λ _ _ by. panics_only_if (Lift (by.old ≡ 1))) this-clauses run };
+}
+
+pub fn f(total: &mut u8, x: &mut u8) {
+    let mut add = |by: &mut u8|
+        requires { by.old < 9 }
+        spec { λ run. limited_to (λ _ by. panics_only_if (total.old ≡ by.old)) this-clauses run }
+    {
+        *total = 0;
+        *by = 0;
+    };
+    add(x);
+}
+
 // ---- A precondition would read a last value: no field `new`
 
 pub fn f(x: &mut u8)
@@ -236,6 +255,7 @@ pub fn f(x: &mut u8)
 
 pub fn f(x: &mut u8)
     requires io { x.new ≡ 5 }
+    always io { x.old < 5 }
 {
 }
 
@@ -251,6 +271,35 @@ pub fn f(x: &mut u8)
 pub fn f(x: &mut u8)
     spec { λ run. limited_to (λ _ x. panics_only_if (Lift (x.new ≡ 1))) this-clauses run }
 {
+}
+
+// ---- Nor can a limit on a trait's method: no field `new`
+
+pub trait Limited {
+    fn step(&mut self, by: &mut u8)
+        spec { λ run. limited_to (λ _ _ by. panics_only_if (Lift (by.new ≡ 1))) this-clauses run };
+}
+
+// ---- Nor can one on a closure: no field `new`
+
+pub fn f(x: &mut u8) {
+    let mut reset = |by: &mut u8|
+        spec { λ run. limited_to (λ _ by. panics_only_if (by.new ≡ 1)) this-clauses run }
+    {
+        *by = 0;
+    };
+    reset(x);
+}
+
+// ---- Nor can it name a capture's: no field `new`
+
+pub fn f(total: &mut u8) {
+    let mut reset = ||
+        spec { λ run. limited_to (λ _. panics_only_if (total.new ≡ 1)) this-clauses run }
+    {
+        *total = 0;
+    };
+    reset();
 }
 
 // ---- Nor can one beside other clauses: no field `new`

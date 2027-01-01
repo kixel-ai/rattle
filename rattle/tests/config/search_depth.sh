@@ -25,7 +25,7 @@ chain() {
 
 # mir DEPTH
 mir() {
-    "$rattle" mir --search-depth "$1" --crate-name app --output "$1.rtm" --interface core.rti \
+    "$rattle" mir --unproved --search-depth "$1" --crate-name app --output "$1.rtm" --interface core.rti \
         --codegen-interface core.rtc app.rt
 }
 

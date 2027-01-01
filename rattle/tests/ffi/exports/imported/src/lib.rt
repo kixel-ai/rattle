@@ -1,0 +1,14 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! An export that would take the place of an import.
+
+unsafe extern "C" {
+    #[link_name = "compress"]
+    safe fn zlib_compress() -> i32;
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn compress() -> i32 {
+    zlib_compress()
+}

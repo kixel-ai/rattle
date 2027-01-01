@@ -13,7 +13,7 @@ use crate::closures::{Closure, field_of_tuple};
 use crate::functions::specs::only_triple;
 use crate::names::{Named, logic};
 use crate::scope::Value;
-use crate::seeing::{Says, seeing};
+use crate::seeing::{Says, seeing, seen_small_limit};
 use crate::stating::Written;
 use crate::terms::Terms;
 use antt::{Factor, Product, Term};
@@ -23,11 +23,23 @@ use syntax::Parameter;
 impl<'a> Closure<'a> {
     pub(crate) fn spec(&self) -> Option<syntax::Term<'a>> {
         for clause in self.clauses() {
-            if clause.keyword().as_str() == "spec" && clause.name().is_none() {
+            if clause.keyword().as_str() == "spec"
+                && clause.name().is_none()
+                && !crate::clauses::is_limit(&clause)
+            {
                 return Some(clause.text());
             }
         }
         None
+    }
+
+    pub(crate) fn limit(&self) -> Option<syntax::Term<'a>> {
+        Some(
+            self.clauses()
+                .iter()
+                .find(|it| crate::clauses::is_limit(it))?
+                .text(),
+        )
     }
 
     pub(crate) fn has_total_spec(&self) -> bool
@@ -38,6 +50,11 @@ impl<'a> Closure<'a> {
         };
         let product = Product::new(text.as_str());
         matches!(only_triple(&product), Some(triple) if triple.head.as_str() == "total")
+    }
+
+    /// Whether a `#[partial]` says that its `spec` may promise less than its crate's marks do.
+    pub(crate) fn is_partial(&self) -> bool {
+        matches!(self.syntax, Some(source) if source.is_partial())
     }
 }
 
@@ -53,6 +70,34 @@ pub(super) fn part_of_spec<'a>(
 ) -> Result<Term, Error>
     panics_only_if { AnttMayPanic }
 {
+    if let Some(text) = closure.limit() {
+        if closure
+            .clauses()
+            .iter()
+            .filter(|it| crate::clauses::is_limit(it))
+            .count()
+            != 1
+        {
+            return Err(Error::DuplicateClauseName);
+        }
+        if closure.spec().is_some() || !antt::is_just_a_limit(text.as_str()) {
+            return Err(Error::SpecNotAlone);
+        }
+        check_binders(closure, text, 1)?;
+        let mut quoted = written.snippet(text);
+        for name in ["this-clauses", "limited_to", "_", "_", "_"] {
+            quoted = Term::lambda(name, quoted);
+        }
+        let quoted = closure.before_call_of_captures(written.item, quoted);
+        let whole = binders(terms, types.0)?.into_pis(logic("SmallEffects"));
+        let (_, parameters) = closure.types_at(written.item);
+        let mut values = Vec::new();
+        for ty in &fields_of(types.0) {
+            values.push(terms.value_type(ty)?);
+        }
+        let limit = seen_small_limit(whole, &parameters, values, quoted);
+        return Ok(applied(limit, types.0, arguments));
+    }
     let text = closure.spec().ok_or(Error::MisplacedSpec)?;
     if closure.clauses().len() > 1 {
         return Err(Error::SpecNotAlone);
@@ -206,7 +251,7 @@ pub(super) fn check_binders(
 ) -> Result<(), Error>
     panics_only_if { AnttMayPanic }
 {
-    if !antt::is_just_triples(text.as_str()) {
+    if closure.limit().is_none() && !antt::is_just_triples(text.as_str()) {
         return Err(Error::MoreThanTriple);
     }
 

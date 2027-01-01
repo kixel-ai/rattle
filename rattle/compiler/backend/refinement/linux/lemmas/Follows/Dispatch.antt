@@ -45,17 +45,19 @@ from Rattle.linux.specs.Lemmas.Listed use find_indirect, has_known_flags, list_s
 from Rattle.linux.specs.Lemmas.Names use HasName, has_list_name, row_is_no_report
 from Rattle.linux.specs.Lemmas.Operands use
     Operand, as_passed, as_resolved, by_nulls, by_some_row, for_rows, has_its_name, has_own_name,
-    is_apart, is_clear, is_transfer_of, itself, may_ask, service_for, was_addressed, was_asked
+    is_apart, is_clear, is_transfer_of, itself, may_ask, same_member, service_for, was_addressed,
+    was_asked
 from Rattle.linux.specs.Lemmas.Services use
-    IsCallOf, advice_is_its_call, argument_register, has_settings, is_probe, list_services,
-    own_services, probe_service, register, row_service, service_at, service_of_call, services
+    IsCallOf, advice_is_its_call, argument_register, filter_service, has_settings, is_filter,
+    is_probe, list_services, numbered_service, own_services, probe_service, register, row_service,
+    service_at, service_of_call, services
 from Rattle.x86_processor.specs.Instruction use Registers
 from Rattle.x86_processor.specs.Lemmas.User.Thread use IsContext
 from RattleLanguage.Options use bind, find, only_if
 from RattleLanguage.Proofs.Options use only_if_found
 from RattleLinux.Proofs use
-    Indirect, Row, by_attribute, by_header, by_list, call_table, indirect_calls, indirect_row,
-    open_, rows
+    Indirect, Row, by_attribute, by_filter, by_header, by_list, call_table, indirect_row,
+    numbered_calls, open_, rows
 from RattleLinux.SystemCalls use has_command, kinds_named
 from RattleLinux.Vectored use at_cursor
 from RattleLists.Cases use both_true, both_true as and_right, by_test as by_bool, either_true
@@ -158,14 +160,14 @@ in_either test f (_ ∷ own) among = grind_qf only (in_either test f own among)
 
 own_numbers : (test : ℕ → Bool) (value : _ → ℕ)
     → (List.any [ 25, 9, 11, 56, 202, 60, 231, 13, 97, 99, 24, 28 ] test
-        || List.any indirect_calls λ it. test (indirect_row it).number)
+        || List.any numbered_calls λ it. test (indirect_row it).number)
       ≡ List.any (own_services value ++ list_services value) λ it. test it.0
 own_numbers _ _ = grind_qf
 
 names_a_call : (registers : Registers) (number : ℕ) (service : Service)
     → service_numbered registers number ≡ some service
     → (List.any used_calls (λ it. eqb (Sysno.number it) number)
-          || (List.any indirect_calls λ it. eqb (indirect_row it).number number)
+          || (List.any numbered_calls λ it. eqb (indirect_row it).number number)
         ≡ true)
       ⊎ (List.any rows (λ it. eqb it.number number) ≡ true)
 names_a_call registers number service found =
@@ -175,12 +177,12 @@ names_a_call registers number service found =
     either_true _ is_listed (
       ap
         (λ numbers.
-          (List.any numbers test || List.any indirect_calls λ it. test (indirect_row it).number)
+          (List.any numbers test || List.any numbered_calls λ it. test (indirect_row it).number)
           || is_listed)
         used_numbers
       ∙ ap (◌|| is_listed) (own_numbers test value)
       ∙ sym (
-          in_either test (λ row. row_service value row.number (is_probe value row.number))
+          in_either test (λ row. numbered_service value row.number)
             (own_services value ++ list_services value) rows)
       ∙ has_row number (services value) service found)
 
@@ -358,6 +360,124 @@ same_words is_context index =
     is_kept (suc (suc (suc (suc (suc _))))) = (λ same. cc only same, λ same. cc only same)
     is_kept _ = (λ same. cc only same, λ same. cc only same)
 
+-- ## The calls that read a list or a header
+
+abbrev list_call : Indirect → Sysno
+list_call call = call_for (indirect_row call)
+
+record IsListCall (call : Indirect) : Type 0 where
+  routed : IsRouted (list_call call)
+  keeps_registers : changes_registers (list_call call) ≡ false
+  usual : is_usual_use (list_call call) ≡ λ _. true
+  number : Sysno.number (list_call call) ≡ (indirect_row call).number
+
+is_list_call : (call : Indirect) → IsListCall call
+unfolding x86_user-specs-Proofs-Unfold-all call_table
+is_list_call (by_list (true, at_cursor)) = record {
+  routed = (refl, refl, refl);
+  keeps_registers = refl;
+  usual = refl;
+  number = refl;
+}
+is_list_call (by_list (false, at_cursor)) = record {
+  routed = (refl, refl, refl);
+  keeps_registers = refl;
+  usual = refl;
+  number = refl;
+}
+is_list_call (by_header true) = record {
+  routed = (refl, refl, refl);
+  keeps_registers = refl;
+  usual = refl;
+  number = refl;
+}
+is_list_call (by_attribute true) = record {
+  routed = (refl, refl, refl);
+  keeps_registers = refl;
+  usual = refl;
+  number = refl;
+}
+is_list_call _ = record {
+  routed = (refl, refl, refl);
+  keeps_registers = refl;
+  usual = refl;
+  number = refl;
+}
+
+is_numbered : {call : Indirect} (registers : Registers)
+    → call ∈ numbered_calls
+    → list_service call (λ i. register registers (argument_register i))
+      ≡ service_numbered registers (Sysno.number (list_call call))
+unfolding Sysno.number Sysno.decode Sysno.numbers call_table
+is_numbered registers member =
+    same_member (λ call. list_service call λ i. register registers (argument_register i))
+      (λ call. service_numbered registers (Sysno.number (list_call call))) numbered_calls member
+      refl
+
+mod _ (call : Indirect) {registers : Registers} {context : UserRegs} {service : Service}
+    (is_context : IsContext registers context)
+    (serves : list_service call (λ i. register registers (argument_register i)) ≡ some service)
+    (seen : ℕ → ℕ) where
+  abbrev in_context : (index : ℕ) → ℕ
+  in_context i = toNat (word_in context i)
+
+  list_is_asked :
+      (is_clear (indirect_row call) in_context && has_known_flags call in_context ≡ true)
+      × (finds_transfer (find_indirect call in_context) ≡ service)
+  list_is_asked =
+      only_if_found (is_clear (indirect_row call) in_context && has_known_flags call in_context)
+        (finds_transfer (find_indirect call in_context))
+        (ap (list_service call) (fun_ext (same_words is_context)) ∙ serves)
+
+  names_list :
+      WasFound seen service
+      → IsCallOf (syscallArgs context) (found_in seen service) (list_call call)
+  names_list was_found =
+      let (is_low, is_its) = list_is_asked in
+      let (bytes, is_found) = was_found _ _ (sym is_its) (ap (found_in seen) (sym is_its)) in
+      subst (λ it. IsCallOf (syscallArgs context) (found_in seen it) (list_call call)) is_its
+        (subst (HasName call context) (has_indirect_name call in_context bytes _ is_found) (
+          has_list_name call context ((both_true _ (has_known_flags call in_context) is_low).0)
+            ((and_right (is_clear (indirect_row call) in_context) _ is_low).1)))
+
+  provides_list : (setup : Setup) (slot : ℕ) (id : ThreadId)
+      → asked_for setup registers ≡ some service
+      → WasFound seen service
+      → ServesAndReturns setup slot id registers
+          (found_in seen service)
+          (doSyscall (allocator_of setup) Scope-alone slot context (list_call call))
+  provides_list setup slot id asks was_found =
+      let (passes, is_its) = list_is_asked in
+      then_returns (
+        subst
+          (λ it.
+            Serves setup slot id registers (found_in seen it)
+              (doSyscall (allocator_of setup) Scope-alone slot context (list_call call)))
+          is_its
+          (serves_indirect call setup slot id registers context _
+            ((both_true _ (has_known_flags call in_context) passes).0)
+            ((and_right (is_clear (indirect_row call) in_context) _ passes).1)
+            (was_found _ _ (sym is_its) (ap (found_in seen) (sym is_its)))
+            (asks ∙ ap some (sym is_its))))
+
+list_is_served :
+    {call : Indirect} (setup : Setup) → call ∈ numbered_calls → IsServed setup (list_call call)
+list_is_served {call} setup member =
+    let facts = is_list_call call in
+    record {
+      routed = facts.routed;
+      dispatched = is_dispatched (list_call call) facts.keeps_registers;
+      usual = λ _ context _ _ _ i. facts.usual i (syscallArgs context);
+      own = λ registers _ _ seen is_context found was_found.
+          names_list call is_context (is_numbered registers member ∙ found) seen was_found;
+      provides = λ slot id registers _ _ seen is_context is_number found _ asks was_found.
+          provides_list call is_context
+            (is_numbered registers member ∙ ap (service_numbered registers) (sym is_number) ∙ found)
+            seen setup slot id asks was_found;
+    }
+
+-- ## The rows
+
 same_halves : {row : Row}
     → row ∈ rows
     → (context : UserRegs)
@@ -457,6 +577,13 @@ probes_by_sigprocmask _ row probes =
     let same : 14 ≡ row.number = grind_qf only probes in
     ap (λ number. Option.get_or (Sysno.decode number) Sysno.read) same
 
+filters_by_setsockopt : (value : Gpr → ℕ) (row : Row)
+    → is_filter value row.number ≡ true
+    → list_call by_filter ≡ call_for row
+filters_by_setsockopt _ row attaches =
+    let same : 54 ≡ row.number = grind_qf only attaches in
+    ap (λ number. Option.get_or (Sysno.decode number) Sysno.read) same
+
 mod _ {row : Row} (member : row ∈ rows) where
   abbrev NamesARow : Registers → Service → Type 0
   NamesARow registers service =
@@ -464,26 +591,35 @@ mod _ {row : Row} (member : row ∈ rows) where
       × (it.number ≡ row.number)
       × (service_for it (λ i. register registers (argument_register i)) ≡ some service)
 
-  -- Several rows may have this number, and so may the probe of the stack.
+  -- Several rows may have this number, and so may the probe of the stack or a filter.
   probe_or_row : (Goal : Sysno → Type 0) (registers : Registers) (service : Service)
       → service_numbered registers (Sysno.number (call_for row)) ≡ some service
       → (probe_service (register registers) ≡ some service → Goal Sysno.rt_sigprocmask)
+      → (filter_service (register registers) ≡ some service → Goal (list_call by_filter))
       → (NamesARow registers service → Goal (call_for row))
       → Goal (call_for row)
-  probe_or_row Goal registers service found if_probe if_row =
+  probe_or_row Goal registers service found if_probe if_filter if_row =
       let value = register registers in
       let is_its =
-        for_rows member (λ it. row_service value it.number (is_probe value it.number))
+        for_rows member (λ it. numbered_service value it.number)
           (λ it. service_numbered registers it.number) refl
         ∙ ap (service_numbered registers) (sym (has_number member))
         ∙ found in
+      let filters = is_filter value row.number in
+      let with_test = λ (probes : Bool). row_service value row.number probes filters in
       by_bool (is_probe value row.number)
         (λ probes.
           subst Goal (probes_by_sigprocmask value row probes)
-            (if_probe (ap (row_service value row.number) (sym probes) ∙ is_its)))
-        λ is_other. if_row (
-          by_some_row (λ i. value (argument_register i)) rows row.number service
-            (ap (row_service value row.number) (sym is_other) ∙ is_its))
+            (if_probe (ap with_test (sym probes) ∙ is_its)))
+        λ is_other.
+          let is_past = ap with_test (sym is_other) ∙ is_its in
+          by_bool filters
+            (λ attaches.
+              subst Goal (filters_by_setsockopt value row attaches)
+                (if_filter (ap (row_service value row.number false) (sym attaches) ∙ is_past)))
+            λ is_plain. if_row (
+              by_some_row (λ i. value (argument_register i)) rows row.number service
+                (ap (row_service value row.number false) (sym is_plain) ∙ is_past))
 
   row_is_routed : IsRouted (call_for row) × (changes_registers (call_for row) ≡ false)
   unfolding x86_user-specs-Proofs-Unfold-all call_table
@@ -501,6 +637,7 @@ mod _ {row : Row} (member : row ∈ rows) where
     usual = λ registers context service is_context found.
         probe_or_row (λ call. is_usual_use call (syscallArgs context) ≡ true) registers service
           found (usual_probe service is_context)
+          (λ _ i. (is_list_call by_filter).usual i (syscallArgs context))
           λ named.
             let (own, listed, same, serves) = named in
             ap
@@ -515,6 +652,7 @@ mod _ {row : Row} (member : row ∈ rows) where
           (λ probes.
             let is_own = is_call_of_probe service is_context probes in
             rw (is_as_asked seen (syscallArgs context) Sysno.rt_sigprocmask service is_own) is_own)
+          (λ asks. names_list by_filter is_context asks seen was_found)
           λ named.
             let word = λ (i : ℕ). register registers (argument_register i) in
             let (own, listed, same, serves) = named in
@@ -546,6 +684,8 @@ mod _ {row : Row} (member : row ∈ rows) where
                 (is_call_of_probe service is_context probes))
               (then_returns
                 (provides_probe setup slot id registers context service is_context probes)))
+          (λ is_asked.
+            provides_list by_filter is_context is_asked seen setup slot id asks was_found)
           λ named.
             let word = λ (i : ℕ). toNat (word_in context i) in
             let (own, listed, same, serves) = named in
@@ -563,101 +703,6 @@ mod _ {row : Row} (member : row ∈ rows) where
                 (asks ∙ ap some (sym is_its)));
   }
 
--- ## The calls that take a list of buffers
-
-abbrev list_call : Indirect → Sysno
-list_call call = call_for (indirect_row call)
-
-record IsListCall (call : Indirect) : Type 0 where
-  routed : IsRouted (list_call call)
-  keeps_registers : changes_registers (list_call call) ≡ false
-  usual : is_usual_use (list_call call) ≡ λ _. true
-  number : Sysno.number (list_call call) ≡ (indirect_row call).number
-  service : (registers : Registers)
-      → list_service call (λ i. register registers (argument_register i))
-        ≡ service_numbered registers (Sysno.number (list_call call))
-
-is_list_call : (call : Indirect) → IsListCall call
-unfolding x86_user-specs-Proofs-Unfold-all call_table
-is_list_call (by_list (true, at_cursor)) = record {
-  routed = (refl, refl, refl);
-  keeps_registers = refl;
-  usual = refl;
-  number = refl;
-  service = λ _. refl;
-}
-is_list_call (by_list (false, at_cursor)) = record {
-  routed = (refl, refl, refl);
-  keeps_registers = refl;
-  usual = refl;
-  number = refl;
-  service = λ _. refl;
-}
-is_list_call (by_header true) = record {
-  routed = (refl, refl, refl);
-  keeps_registers = refl;
-  usual = refl;
-  number = refl;
-  service = λ _. refl;
-}
-is_list_call (by_attribute true) = record {
-  routed = (refl, refl, refl);
-  keeps_registers = refl;
-  usual = refl;
-  number = refl;
-  service = λ _. refl;
-}
-is_list_call _ = record {
-  routed = (refl, refl, refl);
-  keeps_registers = refl;
-  usual = refl;
-  number = refl;
-  service = λ _. refl;
-}
-
-list_is_served : (call : Indirect) (setup : Setup) → IsServed setup (list_call call)
-list_is_served call setup =
-    let facts = is_list_call call in
-    let asked =
-      λ (registers : Registers) (context : UserRegs) (service : Service)
-          (is_context : IsContext registers context)
-          (found : service_numbered registers (Sysno.number (list_call call)) ≡ some service).
-        let word = λ (i : ℕ). toNat (word_in context i) in
-        only_if_found (is_clear (indirect_row call) word && has_known_flags call word)
-          (finds_transfer (find_indirect call word))
-          (ap (list_service call) (fun_ext (same_words is_context))
-            ∙ facts.service registers
-            ∙ found) in
-    record {
-      routed = facts.routed;
-      dispatched = is_dispatched (list_call call) facts.keeps_registers;
-      usual = λ _ context _ _ _ i. facts.usual i (syscallArgs context);
-      own = λ registers context service seen is_context found was_found.
-          let word = λ (i : ℕ). toNat (word_in context i) in
-          let (is_low, is_its) = asked registers context service is_context found in
-          let (bytes, is_found) = was_found _ _ (sym is_its) (ap (found_in seen) (sym is_its)) in
-          subst (λ it. IsCallOf (syscallArgs context) (found_in seen it) (list_call call)) is_its
-            (subst (HasName call context) (has_indirect_name call word bytes _ is_found) (
-              has_list_name call context ((both_true _ (has_known_flags call word) is_low).0)
-                ((and_right (is_clear (indirect_row call) word) _ is_low).1)));
-      provides =
-          λ slot id registers context service seen is_context is_number found _ asks was_found.
-            let (passes, is_its) =
-              asked registers context service is_context
-                (ap (service_numbered registers) (sym is_number) ∙ found) in
-            then_returns (
-              subst
-                (λ it.
-                  Serves setup slot id registers (found_in seen it)
-                    (doSyscall (allocator_of setup) Scope-alone slot context (list_call call)))
-                is_its
-                (serves_indirect call setup slot id registers context _
-                  ((and_right (is_clear (indirect_row call) λ i. toNat (word_in context i)) _
-                    passes).1)
-                  (was_found _ _ (sym is_its) (ap (found_in seen) (sym is_its)))
-                  (asks ∙ ap some (sym is_its))));
-    }
-
 -- ## Every call
 
 is_served : (setup : Setup) (registers : Registers) (number : ℕ) (service : Service)
@@ -666,20 +711,21 @@ is_served : (setup : Setup) (registers : Registers) (number : ℕ) (service : Se
 is_served setup registers number service found =
     elim (names_a_call registers number service found) [
       | inl is_fixed ↦
-          elim (either_true _ (List.any indirect_calls λ it. eqb (indirect_row it).number number)
+          elim (either_true _ (List.any numbered_calls λ it. eqb (indirect_row it).number number)
             is_fixed) [
               | inr has_list ↦
-                  let (call, _, same) =
-                    mem_of_any (λ it. eqb (indirect_row it).number number) indirect_calls
+                  let (call, member, same) =
+                    mem_of_any (λ it. eqb (indirect_row it).number number) numbered_calls
                       has_list in
-                  (list_call call, list_is_served call setup,
+                  (list_call call, list_is_served setup member,
                     grind_qf only (same, (is_list_call call).number))
               | inl is_used ↦
                   let (call, member, same) =
                     mem_of_any (λ it. eqb (Sysno.number it) number) used_calls is_used in
-                  let own = λ (it : Registers) (context : UserRegs) (is_context : IsContext it context).
-                    each_member (NamesOwnService (syscallArgs context)) used_calls member
-                      (all_own (syscallArgs context)) it (third_word is_context) in
+                  let own =
+                    λ (it : Registers) (context : UserRegs) (is_context : IsContext it context).
+                      each_member (NamesOwnService (syscallArgs context)) used_calls member
+                        (all_own (syscallArgs context)) it (third_word is_context) in
                   (call,
                     record {
                       routed = each_member IsRouted used_calls member all_routed;

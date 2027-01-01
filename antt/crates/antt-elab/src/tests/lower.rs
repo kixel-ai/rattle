@@ -6776,9 +6776,18 @@ fn the_search_for_a_blocks_recursion_variables_meets_the_step_limit() {
             });
             text += &function(&name(i), n, &calls);
         }
+        // Keep the constraints in one component. Only after choosing all pairs
+        // would the search reach the last member, which calls each original function.
+        let width = n * (n - 1);
+        let args = |count| (0..count).map(|k| format!(" a{k}")).collect::<String>();
+        let back = format!("back{}", args(width));
         for (i, j) in (0..=n).flat_map(|j| (0..j).map(move |i| (i, j))) {
-            text += &function(&format!("e{i}x{j}"), n * (n - 1), "zero");
+            text += &function(&format!("e{i}x{j}"), width, &back);
         }
+        let calls = (0..=n).fold("zero".into(), |rest, i| {
+            format!("both ({}{}) ({rest})", name(i), args(n))
+        });
+        text += &function("back", width, &calls);
         text
     };
     let said = |n: usize| f_under(&block(n), 300_000).2.expect("no choice serves").1;
@@ -12776,7 +12785,7 @@ fn the_bare_name_of_a_function_whose_clauses_take_implicit_arguments_alone_is_to
     let block = "mutual\n  data A : Type 0 where\n    a0 : A\n    a1 : B → A\n  data B : Type 0 where\n    b1 : A → B\n\
          data TA : A → Type 0 where\n  ta : (a : A) → TA a\ndata TB : B → Type 0 where\n  tb : (b : B) → TB b\n\
          ign : {b : B} → TB b → A\nign x = a0\n\
-         mutual\n  fa : {a : A} → TA a\n  fa {a = a0} = ta a0\n  fa {a = a1 b} = let u = ign fb in ta (a1 b)\n  fb : {b : B} → TB b\n  fb {b = b1 a} = tb (b1 a)\n";
+         mutual\n  fa : {a : A} → TA a\n  fa {a = a0} = ta a0\n  fa {a = a1 b} = let u = ign fb in ta (a1 b)\n  fb : {b : B} → TB b\n  fb {b = b1 a} = let u = fa {a = a} in tb (b1 a)\n";
     let (kind, said) = antt_terms::with_large_stack(move |_| {
         let c = check_file(block, antt_terms::StackBudget::UNLIMITED);
         let e = (c.decls.iter().flat_map(|d| &d.errors).next()).expect("refused");

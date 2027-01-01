@@ -1,0 +1,127 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- `setsockopt_attach_reuseport_cbpf` has the signature `takes_filter`.
+
+from Prim.Native.Nat use ℕ, ◌*◌
+from Prim.Native.String use String
+from RattleCallTable.Abi.Sysno use Sysno
+from RattleDenotation.Platform use Exchange, SystemCall
+from RattleIntegers.Integer use negsuc, pos, ℤ
+from RattleLanguage.Bytes use Bytes, from_offset, read_digits, read_provenance
+from RattleLanguage.Options use bind, only_if
+from RattleLanguage.Syntax use u32, u64
+from RattleLanguage.Target use is_report, x86_64
+from RattleLanguage.Value use Pointer, Value, int, ptr
+from RattleLinux.Calls use Entry, Vetted, any_arguments, so_attach_reuseport_cbpf
+from RattleLinux.Filters use may_attach, with_filter
+from RattleLinux.Proofs use call_of, call_table, filter_row
+from RattleLinux.SystemCalls use command_of, meaning
+from RattleLinuxHost.Attributes use vetting
+from RattleLinuxHost.Messages use fewer_digits, same_pointer
+from RattleSpecs.SystemCalls use
+    Filter, HasCallAs, IsAnswer, IsFilter, filter_footprint, takes_filter
+from native.Bool use eqb, leb, ltb
+from std.Bool use Bool, false, true, ◌&&◌
+from std.List use List, [], ◌∷◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, ◌∙◌, ◌≡◌
+
+abbrev pub filter_call : SystemCall
+filter_call = with_filter (call_of filter_row)
+
+pub is_same : (level option : ℕ)
+    → eqb level 1 && eqb option 51 ≡ true
+    → [ level, option ] ≡ so_attach_reuseport_cbpf
+is_same level option same =
+    let is_level : level ≡ 1 = grind_qf only same in
+    let is_option : option ≡ 51 = grind_qf only same in cc only (is_level, is_option)
+
+abbrev if_true : (test : Bool) → Option (test ≡ true)
+if_true true = some refl
+if_true false = none
+
+abbrev is_command : (command : List ℕ) → Option (command ≡ so_attach_reuseport_cbpf)
+is_command [ level, option ] =
+    bind (if_true (eqb level 1 && eqb option 51)) λ same. some (is_same level option same)
+is_command _ = none
+
+mod _ (name : String) where
+  abbrev HasMeaning : Type 0
+  HasMeaning = meaning (name, Sysno.setsockopt) ≡ some filter_call
+
+  pub when_attaching : {it : Entry}
+      → command_of name ≡ so_attach_reuseport_cbpf
+      → vetting name ≡ some (it.0, it.1, any_arguments)
+      → HasMeaning
+  unfolding call_table
+  when_attaching is_it same = rw (is_it, same)
+
+  abbrev if_vetted : (found : Option Vetted)
+      → command_of name ≡ so_attach_reuseport_cbpf
+      → vetting name ≡ found
+      → Option HasMeaning
+  if_vetted (some (own, call, any_arguments)) is_it same =
+      some (when_attaching {it = (own, call)} is_it same)
+  if_vetted _ _ _ = none
+
+  abbrev pub attaches_filter : Option HasMeaning
+  attaches_filter = bind (is_command (command_of name)) λ is_it. if_vetted (vetting name) is_it refl
+
+abbrev spread_out : Filter → (start : Pointer) (count : ℕ) → List Value
+spread_out it start count = [ int u32 (pos it.descriptor), int u32 (pos 1), int u32 (pos 51),
+    ptr start, int u32 (pos 16), int u64 (pos count) ]
+
+by_the_row : (it : Filter) (header list : Bytes)
+    → IsFilter it
+    → (call_of filter_row).footprint header list (spread_out it it.start it.count)
+      ≡ some (filter_footprint 1 51 it)
+unfolding call_table
+by_the_row it header list is =
+    let has_bytes : ltb 0 (it.count * 8) ≡ true = grind_qf only is.not_empty in
+    let not_null : eqb it.start.address 0 ≡ false = grind_qf only is.not_null in
+    rw (has_bytes, not_null)
+
+is_attachable : (it : Filter) → IsFilter it → may_attach 16 it.start.address it.count ≡ true
+is_attachable it is =
+    let not_null : ltb 0 it.start.address ≡ true = grind_qf only is.not_null in
+    let not_empty : ltb 0 it.count ≡ true = grind_qf only is.not_empty in
+    let is_short : leb it.count 4096 ≡ true = grind_qf only is.is_short in
+    rw (not_null, not_empty, is_short)
+
+is_answer : (call : Exchange) (result : ℤ)
+    → filter_call.allows [] (record call { result = result }) ≡ true
+    → IsAnswer (takes_filter 1 51) call result
+is_answer _ (pos _) allowed = grind_qf only allowed
+is_answer _ (negsuc _) allowed = grind_qf only allowed
+
+pub has_filter : {table : String → Option SystemCall} {name : String}
+    → table name ≡ some filter_call
+    → HasCallAs (is_report name) x86_64 table name (takes_filter 1 51)
+unfolding call_table
+has_filter listed = record {
+  row = filter_call;
+  listed = listed;
+  loads = λ it _ header is holds. (refl, refl,
+      λ list.
+        let count = fewer_digits 2 6 header it.count (omega only is.is_short) holds.count in
+        let after = from_offset 8 header in
+        let start =
+          same_pointer (read_digits 8 after) (read_provenance 8 after) it.start holds.start in
+        let footprint = (call_of filter_row).footprint header list in
+        (λ i.
+          bind
+            (bind (count i) λ count.
+              bind (start i)
+                λ start. only_if (may_attach 16 start.address count) (spread_out it start count))
+            footprint)
+        ∙ ap
+            (λ (allowed : Bool). bind (only_if allowed (spread_out it it.start it.count)) footprint)
+            (is_attachable it is)
+        ∙ by_the_row it header list is);
+  has_footprint = λ _ _ _ never. absurd (cc only never);
+  accepts = λ _ _. refl;
+  kind = refl;
+  stops = refl;
+  answers = λ _ call. is_answer call call.result;
+}

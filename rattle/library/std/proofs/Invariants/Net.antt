@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loops that parse and show an address.
+-- The loops that parse and show an address, or encode a program for a socket.
 from RattleGenerated.Prelude use ThisTarget
 mod Net {𝓁} ⦃this_target : ThisTarget⦄ where
 
@@ -60,4 +60,10 @@ net-show-impl-Text-push_segments = record {
       × (now.self.old ++ cond (eqb now.index 0) (joined later) (after_colons later)
         ≡ now.args.self.old ++ joined now.segments.now);
   loop-index-measure = λ now. length now.segments - now.index;
+}
+
+abbrev pub os-linux-net-encode : asked_for.os-linux-net-encode-given
+os-linux-net-encode = record {
+  loop-it = λ now. length now.bytes + length now.it-iterator * 8 ≡ length now.args.program.now * 8;
+  loop-it-measure = λ now. length now.it-iterator;
 }

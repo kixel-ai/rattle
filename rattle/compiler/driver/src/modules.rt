@@ -14,6 +14,7 @@ pub(crate) mod findings;
 mod included;
 mod paths;
 pub(crate) mod rs_files;
+mod shift;
 
 use crate::Session;
 use crate::error::Error;
@@ -25,6 +26,7 @@ pub(crate) use paths::Asked;
 use paths::{Declared, children_of};
 use pool::Pool;
 use resolve::{Extension, Surroundings};
+pub use shift::Shift;
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::sync::Arc;
@@ -68,6 +70,7 @@ struct Contents {
     file: Arc<ParsedFile>,
     /// The text as it was read, if the file's may differ.
     original: Option<Arc<SourceFile>>,
+    shift: Shift,
     extension: Extension,
     is_left_out: bool,
     errors: Arc<Errors>,
@@ -98,6 +101,11 @@ impl Module {
             Some(original) => original.as_str(),
             None => self.source().as_str(),
         }
+    }
+
+    /// From `source` to the text as it was read.
+    pub fn shift(&self) -> &Shift {
+        &self.contents.shift
     }
 
     /// The other names that a submodule's file could have. A load fails if one is taken.
@@ -167,7 +175,9 @@ impl Contents {
         if extension == Extension::Rs
             && let Some(code) = rs_files::without_preamble(source.as_str())
         {
+            let preamble = source.as_str().len().saturating_sub(code.as_str().len());
             let mut contents = Contents::parse_code(code, extension, configuration);
+            contents.shift.preamble = preamble;
             contents.original = Some(Arc::new(source));
             return contents;
         }
@@ -183,15 +193,15 @@ impl Contents {
             Some(it) => it.input(),
             None => Input::source(source.as_str()),
         };
-        let (text, mut original, is_left_out, mut errors) = match erased(
+        let (text, mut original, is_left_out, added, mut errors) = match erased(
             input,
             extension.conditions(configuration),
         ) {
-            Ok(None) => (source, None, false, Vec::new()),
-            Ok(Some((text, is_left_out))) => {
-                (text, Some(Arc::new(source)), is_left_out, Vec::new())
+            Ok(None) => (source, None, false, Vec::new(), Vec::new()),
+            Ok(Some((text, is_left_out, added))) => {
+                (text, Some(Arc::new(source)), is_left_out, added, Vec::new())
             }
-            Err(errors) => (source, None, false, errors),
+            Err(errors) => (source, None, false, Vec::new(), errors),
         };
 
         let file = if tokens.is_some() {
@@ -214,6 +224,7 @@ impl Contents {
         Contents {
             file: Arc::new(file),
             original,
+            shift: Shift { preamble: 0, added },
             extension,
             is_left_out,
             errors: Arc::new(errors),
@@ -236,16 +247,16 @@ fn syntax_errors(file: &ParsedFile) -> Errors {
     errors
 }
 
-/// The file's text without what the build leaves out, if there is any of that, and whether that is
-/// the whole module.
+/// The file's text without what the build leaves out, if there is any of that, whether that is the whole
+/// module, and where the text has a byte that the file doesn't.
 fn erased(
     source: Input<'_>,
     conditions: Conditions<'_>,
-) -> Result<Option<(SourceFile, bool)>, Errors> {
+) -> Result<Option<(SourceFile, bool, Vec<usize>)>, Errors> {
     match expansion::erase_in_file(conditions, source) {
         Ok(None) => Ok(None),
-        Ok(Some(ErasedFile { text, is_left_out })) => match SourceFile::new(text) {
-            Ok(source) => Ok(Some((source, is_left_out))),
+        Ok(Some(ErasedFile { text, is_left_out, added })) => match SourceFile::new(text) {
+            Ok(source) => Ok(Some((source, is_left_out, added))),
             Err(_) => Err(vec![(
                 Span::new(0, 0),
                 Error::Syntax(syntax::Error::TooLong)

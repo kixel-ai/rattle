@@ -55,6 +55,37 @@ pub(crate) fn seeing(
             .apply(at_views("Seen", *first, *says))
             .apply(at_views("curried", *first, *says));
     }
+    with_views(values, views, seen.apply(head))
+}
+
+/// A closure's limit as it is written, as a function of a variable that stands for nothing and then of each
+/// argument. `whole` is that function's type, and the arguments' types are `values`.
+pub(crate) fn seen_small_limit(
+    whole: Term,
+    types: &[TypeRef<'_>],
+    values: Vec<Term>,
+    quoted: Term,
+) -> Term {
+    let Some(views) = drafts::views(types) else {
+        return small_limit_in(whole, quoted);
+    };
+    let (first, says) = (["⊤"], Says::SmallEffects);
+    let limit = at_views("curried", &first, says).apply(small_limit_in(
+        at_views("Seen", &first, says),
+        quoted,
+    ));
+    with_views(values, views, limit)
+}
+
+fn small_limit_in(ty: Term, quoted: Term) -> Term {
+    logic("small_limit_in")
+        .apply(ty)
+        .apply(quoted)
+        .apply(logic("refl"))
+}
+
+/// Names the arguments' types and what is seen of each, for `at_views`.
+fn with_views(values: Vec<Term>, views: Term, body: Term) -> Term {
     Term::let_in(
         "these-types",
         list(values),
@@ -63,7 +94,7 @@ pub(crate) fn seeing(
             pre_state("views_of")
                 .apply(variable("these-types"))
                 .apply(views),
-            seen.apply(head),
+            body,
         ),
     )
 }

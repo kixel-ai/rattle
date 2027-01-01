@@ -60,10 +60,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   mod _ {c : Concrete} {a : Name}
       (it : Defines types.algebra-Element-head.id λ b. element_definition (composition_of b))
       (m : Model) (v : Value) where
-    element_in : mean (its_part (composition_of a) m) ⊢ own (item c types.algebra-Element-head.id a) m v
+    element_in :
+        mean (its_part (composition_of a) m) ⊢ own (item c types.algebra-Element-head.id a) m v
     element_in = pack m v it c a
 
-    element_out : own (item c types.algebra-Element-head.id a) m v ⊢ mean (its_part (composition_of a) m)
+    element_out :
+        own (item c types.algebra-Element-head.id a) m v ⊢ mean (its_part (composition_of a) m)
     element_out = unpack c m v it a λ _ below.
         along (λ kept. mean (its_part (composition_in kept) m))
           (as_equal (parameters_vary types.algebra-Element-head below 1))
@@ -85,8 +87,29 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           past_copies refl
           returning refl
-          leaving [ "new" ] refl
-              (choosing _ m (element_in it m _ ⨾ with_clause λ _. refl))
+          leaving [ "new" ] refl (choosing _ m (element_in it m _ ⨾ with_clause λ _. refl))
+
+  pub algebra-impl-Element-A-updated-by_hand : goals.algebra-impl-Element-A-updated
+  algebra-impl-Element-A-updated-by_hand G B x uses _ _ =
+      let K = known_by G B.callees goals.algebra-impl-Element-A-updated-uses uses in
+      let has = use_among G B.callees goals.algebra-impl-Element-A-updated-uses uses in
+      implementing src.algebra-impl-Element-A-updated [ concrete_of x.A.name, x.A-Algebra-witness ]
+        (goal_contract contracts.algebra-impl-Element-A-updated-contract none B x) K refl refl
+        λ g _ _ _ _. do
+          let A = algebra_of x.A-Algebra.compose
+          let it = has contracts.algebra-Element-ownership refl
+          let old = owned_of (left_of g.0.models)
+          let new = (ghost_of g.0).change old.part
+          let m = pair (number old.name) new
+          facts ← learn [ "pre" ] (second _ ⨾ asked_possible _)
+          have [ "pre" ] [ "self" ] (first _ ⨾ first _ ⨾ element_out it _ _)
+          update [ "self" ] [ "new" ] (
+              basic (
+                element_becomes A old.name old.part new
+                  λ others fit. (fit.0, facts.1.0 others fit.1)))
+          past_copies refl
+          returning refl
+          leaving [ "new" ] refl (choosing _ m (element_in it m _ ⨾ with_clause λ _. refl))
 
   pub algebra-impl-Element-A-split-by_hand : goals.algebra-impl-Element-A-split
   algebra-impl-Element-A-split-by_hand G B x uses _ _ =
@@ -98,7 +121,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let A = algebra_of x.A-Algebra.compose
           let it = has contracts.algebra-Element-ownership refl
           let Result =
-              ((contracts.algebra-impl-Element-A-split-contract.at_generics S.declarations x).callable.stated
+              ((contracts.algebra-impl-Element-A-split-contract.at_generics S.declarations
+                  x).callable.stated
                 g.0.ghost).result
           let old = owned_of (left_of g.0.models)
           let new = (ghost_of g.0).parts old.part
@@ -110,8 +134,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           have [ "pre" ] [ "self" ] (first _ ⨾ first _ ⨾ element_out it _ _)
           update [ "self" ] [ "both" ] (
               basic (
-                element_becomes A old.name old.part whole (λ others fit. (fit.0, asked.fits.1 others fit.1))
-                ⨾ under (element_split A old.name new.0 new.1 whole ((asked.laws, asked.fits.0), refl))))
+                element_becomes A old.name old.part whole
+                  (λ others fit. (fit.0, asked.fits.1 others fit.1))
+                ⨾ under (
+                    element_split A old.name new.0 new.1 whole ((asked.laws, asked.fits.0), refl))))
           past_copies refl
           assigning refl
           assigning refl
@@ -123,7 +149,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 mono (element_in it (named new.0) _) (element_in it (named new.1) _ ⨾ alone)
                 ⨾ data_in ⦃B = G.runtime.builtins⦄
                     (structure_in (as_tuple Result 2) S.declarations (tuple_parts Result).1) both
-                    (aggregate (concrete_of Result) 0 (to_values [ first_value g.0.values, _ ])) refl
+                    (aggregate (concrete_of Result) 0 (to_values [ first_value g.0.values, _ ]))
+                    refl
                 ⨾ tuple_in Result 2 (has (fields_use (as_tuple Result 2)) refl) both _
                 ⨾ with_clause λ _. record { left = refl; right = refl }))
 
@@ -143,9 +170,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           facts ← learn [ "pre" ] (second _ ⨾ asked_possible _)
           have [ "pre" ] [ "both" ] (
               first _
-              ⨾ mono (element_out it _ _)
-                  (first _ ⨾ element_out it _ _
-                    ⨾ along (λ name. own_element A name other.part) (sym facts.1.0)))
+              ⨾ mono (element_out it _ _) (
+                  first _
+                  ⨾ element_out it _ _
+                  ⨾ along (λ name. own_element A name other.part) (sym facts.1.0)))
           fit ← learn [ "both" ] (elements_compose A one.name one.part other.part)
           past_copies refl
           returning refl

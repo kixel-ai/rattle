@@ -315,7 +315,8 @@ impl<'a> Builder<'a> {
                 continue;
             };
             for (position, part) in self.named_arguments(ty) {
-                if definition.logic_variance(position) != definition.variances().get(position).copied()
+                if definition.logic_variance(position)
+                    != definition.variances().get(position).copied()
                     && !matches!(part, Some(it) if self.lifetimes_in(it).is_empty())
                 {
                     return true;

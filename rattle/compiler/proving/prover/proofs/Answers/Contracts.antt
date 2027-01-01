@@ -71,6 +71,26 @@ contracts-impl-Encode-for-Contracts-decode-returns-in_err-unstated known =
                     grind_qf)))),
           refl))
 
+pub contracts-impl-Encode-for-Contracts-decode-returns-in_err-hidden_types :
+    goal.contracts-impl-Encode-for-Contracts-decode-returns-in_err-hidden_types-goal
+contracts-impl-Encode-for-Contracts-decode-returns-in_err-hidden_types known =
+    bridge.but known.args.input.new (
+      simp known.end-input
+        (Reads-bind _
+            (rw known.in_ok-krate.is at (
+              (simp known.end-input at
+                (bridge.beside known.args.input.new known.decode-krate.ensures.value)).0))
+            (Reads-bind _
+              (rw known.in_ok-fingerprints.is at known.decode-fingerprints.ensures.value)
+              (Reads-bind _
+                (rw known.in_ok-declarations.is at known.decode-declarations.ensures.value)
+                (Reads-bind _ (rw known.in_ok-summaries.is at known.decode-summaries.ensures.value)
+                  (Reads-bind _ (rw known.in_ok-unstated.is at known.decode-unstated.ensures.value)
+                    (Reads-bind_fails _
+                      (rw known.in_err-hidden_types.is at known.decode-hidden_types.ensures.value)
+                      grind_qf))))),
+          refl))
+
 pub contracts-impl-Encode-for-Contracts-decode-returns :
     goal.contracts-impl-Encode-for-Contracts-decode-returns-goal
 contracts-impl-Encode-for-Contracts-decode-returns known =
@@ -78,178 +98,175 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
       Reads-bind _ (rw known.in_ok-fingerprints.is at known.decode-fingerprints.ensures.value) (
         Reads-bind _ (rw known.in_ok-declarations.is at known.decode-declarations.ensures.value) (
           Reads-bind _ (rw known.in_ok-summaries.is at known.decode-summaries.ensures.value) (
-            Reads-bind _ (rw known.in_ok-unstated.is at known.decode-unstated.ensures.value)
-              (elim known.after-try-krate-2.branch [
-                | inl way ↦
-                    rw (way.value-is, way.end-input)
-                      (Reads-bind_fails _
-                        (rw way.in_err-hidden_types.is at known.decode-hidden_types.ensures.value)
-                        grind_qf)
-                | inr in-hidden_types ↦ rw in-hidden_types.value-is (
-                    Reads-bind _
-                      (rw in-hidden_types.in_ok-hidden_types.is at
-                        known.decode-hidden_types.ensures.value)
-                      (elim in-hidden_types.after-try-krate-3.branch [
-                        | inl way ↦
-                            rw (way.value-is, way.end-input)
-                              (Reads-bind_fails _
-                                (rw way.in_err-hidden_parts.is at
-                                  in-hidden_types.decode-hidden_parts.ensures.value)
-                                grind_qf)
-                        | inr in-hidden_parts ↦ rw in-hidden_parts.value-is (
-                            Reads-bind _
-                              (rw in-hidden_parts.in_ok-hidden_parts.is at
-                                in-hidden_types.decode-hidden_parts.ensures.value)
-                              (elim in-hidden_parts.after-try-krate-4.branch [
-                                | inl way ↦
-                                    rw (way.value-is, way.end-input)
-                                      (Reads-bind_fails _
-                                        (rw way.in_err-taking.is at
-                                          in-hidden_parts.decode-taking.ensures.value)
-                                        grind_qf)
-                                | inr in-taking ↦ rw in-taking.value-is (
-                                    Reads-bind _
-                                      (rw in-taking.in_ok-taking.is at
-                                        in-hidden_parts.decode-taking.ensures.value)
-                                      (elim in-taking.after-try-krate-5.branch [
-                                        | inl way ↦
-                                            rw (way.value-is, way.end-input)
-                                              (Reads-bind_fails _
-                                                (rw way.in_err-definitions.is at
-                                                  in-taking.decode-definitions.ensures.value)
-                                                grind_qf)
-                                        | inr in-definitions ↦ rw in-definitions.value-is (
-                                            Reads-bind _
-                                              (rw in-definitions.in_ok-definitions.is at
-                                                in-taking.decode-definitions.ensures.value)
-                                              (elim in-definitions.after-try-krate-6.branch [
-                                                | inl way ↦
-                                                    rw (way.value-is, way.end-input)
-                                                      (Reads-bind_fails _
-                                                        (rw way.in_err-passers.is at
-                                                          in-definitions.decode-passers.ensures.value)
-                                                        grind_qf)
-                                                | inr in-passers ↦ rw in-passers.value-is (
-                                                    Reads-bind _
-                                                      (rw in-passers.in_ok-passers.is at
-                                                        in-definitions.decode-passers.ensures.value)
-                                                      (elim in-passers.after-try-krate-7.branch [
-                                                        | inl way ↦
+            Reads-bind _ (rw known.in_ok-unstated.is at known.decode-unstated.ensures.value) (
+              Reads-bind _
+                (rw known.in_ok-hidden_types.is at known.decode-hidden_types.ensures.value)
+                (elim known.after-try-krate-2.branch [
+                  | inl way ↦
+                      rw (way.value-is, way.end-input)
+                        (Reads-bind_fails _
+                          (rw way.in_err-hidden_parts.is at known.decode-hidden_parts.ensures.value)
+                          grind_qf)
+                  | inr in-hidden_parts ↦ rw in-hidden_parts.value-is (
+                      Reads-bind _
+                        (rw in-hidden_parts.in_ok-hidden_parts.is at
+                          known.decode-hidden_parts.ensures.value)
+                        (elim in-hidden_parts.after-try-krate-3.branch [
+                          | inl way ↦
+                              rw (way.value-is, way.end-input)
+                                (Reads-bind_fails _
+                                  (rw way.in_err-taking.is at
+                                    in-hidden_parts.decode-taking.ensures.value)
+                                  grind_qf)
+                          | inr in-taking ↦ rw in-taking.value-is (
+                              Reads-bind _
+                                (rw in-taking.in_ok-taking.is at
+                                  in-hidden_parts.decode-taking.ensures.value)
+                                (elim in-taking.after-try-krate-4.branch [
+                                  | inl way ↦
+                                      rw (way.value-is, way.end-input)
+                                        (Reads-bind_fails _
+                                          (rw way.in_err-definitions.is at
+                                            in-taking.decode-definitions.ensures.value)
+                                          grind_qf)
+                                  | inr in-definitions ↦ rw in-definitions.value-is (
+                                      Reads-bind _
+                                        (rw in-definitions.in_ok-definitions.is at
+                                          in-taking.decode-definitions.ensures.value)
+                                        (elim in-definitions.after-try-krate-5.branch [
+                                          | inl way ↦
+                                              rw (way.value-is, way.end-input)
+                                                (Reads-bind_fails _
+                                                  (rw way.in_err-passers.is at
+                                                    in-definitions.decode-passers.ensures.value)
+                                                  grind_qf)
+                                          | inr in-passers ↦ rw in-passers.value-is (
+                                              Reads-bind _
+                                                (rw in-passers.in_ok-passers.is at
+                                                  in-definitions.decode-passers.ensures.value)
+                                                (elim in-passers.after-try-krate-6.branch [
+                                                  | inl way ↦
+                                                      rw (way.value-is, way.end-input)
+                                                        (Reads-bind_fails _
+                                                          (rw way.in_err-kinds.is at
+                                                            in-passers.decode-kinds.ensures.value)
+                                                          grind_qf)
+                                                  | inr in-kinds ↦ rw in-kinds.value-is (
+                                                      Reads-bind _
+                                                        (rw in-kinds.in_ok-kinds.is at
+                                                          in-passers.decode-kinds.ensures.value)
+                                                        (elim in-kinds.after-try-krate-7.branch [
+                                                          | inl way ↦
                                                             rw (way.value-is, way.end-input)
                                                             (Reads-bind_fails _
-                                                            (rw way.in_err-kinds.is at
-                                                            in-passers.decode-kinds.ensures.value)
+                                                            (rw way.in_err-private_fields.is at
+                                                            in-kinds.decode-private_fields.ensures.value)
                                                             grind_qf)
-                                                        | inr in-kinds ↦ rw in-kinds.value-is (
+                                                          | inr (inl way) ↦
+                                                            rw (way.value-is, way.end-input)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-private_fields.is at
+                                                            in-kinds.decode-private_fields.ensures.value)
+                                                            (Reads-bind_fails _
+                                                            (rw way.in_err-rules.is at
+                                                            way.decode-rules.ensures.value)
+                                                            grind_qf))
+                                                          | inr (inr (inl way)) ↦
+                                                            rw (way.value-is, way.end-input)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-private_fields.is at
+                                                            in-kinds.decode-private_fields.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-rules.is at
+                                                            way.decode-rules.ensures.value)
+                                                            (Reads-bind_fails _
+                                                            (rw way.in_err-in_specs.is at
+                                                            way.decode-in_specs.ensures.value)
+                                                            grind_qf)))
+                                                          | inr (inr (inr (inl way))) ↦
+                                                            rw (way.value-is, way.end-input)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-private_fields.is at
+                                                            in-kinds.decode-private_fields.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-rules.is at
+                                                            way.decode-rules.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-in_specs.is at
+                                                            way.decode-in_specs.ensures.value)
+                                                            (Reads-bind_fails _
+                                                            (rw way.in_err-returned.is at
+                                                            way.decode-returned.ensures.value)
+                                                            grind_qf))))
+                                                          | inr (inr (inr (inr (inl way)))) ↦
+                                                            rw (way.value-is, way.end-input)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-private_fields.is at
+                                                            in-kinds.decode-private_fields.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-rules.is at
+                                                            way.decode-rules.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-in_specs.is at
+                                                            way.decode-in_specs.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-returned.is at
+                                                            way.decode-returned.ensures.value)
+                                                            (Reads-bind_fails _
+                                                            (rw way.in_err-for_tests.is at
+                                                            way.decode-for_tests.ensures.value)
+                                                            grind_qf)))))
+                                                          | inr (inr (inr (inr (inr (inl way))))) ↦
+                                                            rw (way.value-is, way.end-input)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-private_fields.is at
+                                                            in-kinds.decode-private_fields.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-rules.is at
+                                                            way.decode-rules.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-in_specs.is at
+                                                            way.decode-in_specs.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-returned.is at
+                                                            way.decode-returned.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-for_tests.is at
+                                                            way.decode-for_tests.ensures.value)
+                                                            (Reads-bind_fails _
+                                                            (rw way.in_err-claimed.is at
+                                                            way.decode-claimed.ensures.value)
+                                                            grind_qf))))))
+                                                          | inr (inr (inr (inr (inr (inr way))))) ↦
+                                                            rw way.value-is (
                                                             Reads-bind _
-                                                            (rw in-kinds.in_ok-kinds.is at
-                                                            in-passers.decode-kinds.ensures.value)
-                                                            (elim in-kinds.after-try-krate-8.branch [
-                                                              | inl way ↦
-                                                                rw (way.value-is, way.end-input)
-                                                                (Reads-bind_fails _
-                                                                (rw way.in_err-private_fields.is at
-                                                                in-kinds.decode-private_fields.ensures.value)
-                                                                grind_qf)
-                                                              | inr in-private_fields ↦
-                                                                rw in-private_fields.value-is (
-                                                                Reads-bind _
-                                                                (rw
-                                                                in-private_fields.in_ok-private_fields.is
-                                                                at
-                                                                in-kinds.decode-private_fields.ensures.value)
-                                                                (elim in-private_fields.after-try-krate-9.branch [
-                                                                  | inl way ↦
-                                                                    rw (way.value-is, way.end-input)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way.in_err-rules.is at
-                                                                    in-private_fields.decode-rules.ensures.value)
-                                                                    grind_qf)
-                                                                  | inr (inl way) ↦
-                                                                    rw (way.value-is, way.end-input)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-rules.is at
-                                                                    in-private_fields.decode-rules.ensures.value)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way.in_err-in_specs.is at
-                                                                    way.decode-in_specs.ensures.value)
-                                                                    grind_qf))
-                                                                  | inr (inr (inl way)) ↦
-                                                                    rw (way.value-is, way.end-input)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-rules.is at
-                                                                    in-private_fields.decode-rules.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-in_specs.is at
-                                                                    way.decode-in_specs.ensures.value)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way.in_err-returned.is at
-                                                                    way.decode-returned.ensures.value)
-                                                                    grind_qf)))
-                                                                  | inr (inr (inr (inl way))) ↦
-                                                                    rw (way.value-is, way.end-input)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-rules.is at
-                                                                    in-private_fields.decode-rules.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-in_specs.is at
-                                                                    way.decode-in_specs.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-returned.is at
-                                                                    way.decode-returned.ensures.value)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way.in_err-for_tests.is at
-                                                                    way.decode-for_tests.ensures.value)
-                                                                    grind_qf))))
-                                                                  | inr
-                                                                    (inr (inr (inr (inl way)))) ↦
-                                                                    rw (way.value-is, way.end-input)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-rules.is at
-                                                                    in-private_fields.decode-rules.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-in_specs.is at
-                                                                    way.decode-in_specs.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-returned.is at
-                                                                    way.decode-returned.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-for_tests.is at
-                                                                    way.decode-for_tests.ensures.value)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way.in_err-claimed.is at
-                                                                    way.decode-claimed.ensures.value)
-                                                                    grind_qf)))))
-                                                                  | inr
-                                                                    (inr (inr (inr (inr way)))) ↦
-                                                                    rw way.value-is (
-                                                                    Reads-bind _
-                                                                    (rw way.in_ok-rules.is at
-                                                                    in-private_fields.decode-rules.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-in_specs.is at
-                                                                    way.decode-in_specs.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-returned.is at
-                                                                    way.decode-returned.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-for_tests.is at
-                                                                    way.decode-for_tests.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way.in_ok-claimed.is at
-                                                                    way.decode-claimed.ensures.value)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way.in_err-specified.is at
-                                                                    way.decode-specified.ensures.value)
-                                                                    grind_qf))))))
-                                                                ]))
-                                                            ]))
-                                                      ]))
-                                              ]))
-                                      ]))
-                              ]))
-                      ]))
-              ])))))
+                                                            (rw way.in_ok-private_fields.is at
+                                                            in-kinds.decode-private_fields.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-rules.is at
+                                                            way.decode-rules.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-in_specs.is at
+                                                            way.decode-in_specs.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-returned.is at
+                                                            way.decode-returned.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-for_tests.is at
+                                                            way.decode-for_tests.ensures.value)
+                                                            (Reads-bind _
+                                                            (rw way.in_ok-claimed.is at
+                                                            way.decode-claimed.ensures.value)
+                                                            (Reads-bind_fails _
+                                                            (rw way.in_err-specified.is at
+                                                            way.decode-specified.ensures.value)
+                                                            grind_qf)))))))
+                                                        ]))
+                                                ]))
+                                        ]))
+                                ]))
+                        ]))
+                ]))))))
 
 pub contracts-impl-Encode-for-Contracts-decode-returns-2 :
     goal.contracts-impl-Encode-for-Contracts-decode-returns-2-goal

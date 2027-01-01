@@ -37,7 +37,9 @@ pub(super) fn unvarying_of(items: &Items, known: &Known<'_>, item: &Item) -> Vec
         if is_raw_pointer(items, item, ty) {
             continue;
         }
-        if is_in_code && let Some((slot, _bound)) = parameter_at(items, item, ty) {
+        if is_in_code
+            && let Some((slot, _bound)) = parameter_at(items, item, ty)
+        {
             found[slot] = true;
         }
         visit_lifetimes(items, known, item, ty, is_in_code, &mut found);

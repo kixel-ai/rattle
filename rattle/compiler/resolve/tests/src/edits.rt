@@ -5,7 +5,6 @@
 
 use crate::fixture::{accepted, app, core, id, resolve_source};
 use base::{ItemId, Span};
-use expecting::ExpectInItems;
 use pool::Pool;
 use resolve::{Changes, Definitions, Interface, Location, Source};
 
@@ -233,12 +232,14 @@ fn what_a_dependencys_type_puts_in_a_function_pointer_touches_its_users() {
     let (old, new) = (hook(false), hook(true));
     assert!(!old[1].is_same(&new[1]));
 
-    let mut definitions = accepted("b", "pub fn f(x: a::Hook<'_>) {}", &old);
-    let Some(changes) = definitions.update_dependencies(&old, &new) else {
-        panic!("no name has changed")
-    };
-    assert!(changes.touches(&[id("b::f")]));
-    assert_eq!(definitions.items().definition(id("a::Hook")).unvarying(), &[true]);
+    let user = "pub fn f(x: a::Hook<'_>) {} pub fn g() {}";
+    let (mut before, after) = (accepted("b", user, &old), accepted("b", user, &new));
+    let changes = Changes::between(&before, &after);
+    assert!(changes.touches(&[id("b::f")]) && !changes.touches(&[id("b::g")]));
+
+    // Like any change to a type, it has the whole crate resolve again.
+    assert!(before.update_dependencies(&old, &hook(false)).is_some());
+    assert!(before.update_dependencies(&old, &new).is_none());
 }
 
 #[test]

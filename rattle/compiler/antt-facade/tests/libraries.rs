@@ -305,6 +305,10 @@ Kept n _ = n ≡ n
                 ),
             ]),
         );
+        project.add_files(&path("RattleTables"), files(&[
+            ("Lib.antt", "pub mod View\n"),
+            ("View.antt", "from RattleGenerated.Prelude use ◌≡◌\nabbrev pub Matches : {A : Type 0} → A → A → Type 0\nMatches a b = a ≡ b\npub record Table : Type 1 where\n  pub Row : Type 0\n  pub row : Row\nabbrev pub Holds : Table → Type 0\nHolds table = table.row ≡ table.row\n"),
+        ]));
         project.add_files(&path("RattleOwnership"), files(&[
             ("Lib.antt", "pub mod Reads\n"),
             ("Reads.antt", "from RattleGenerated.Prelude use ◌≡◌\nabbrev pub Agree : {A : Type 0} → A → A → Type 0\nAgree a b = a ≡ b\npub record Read : Type 1 where\n  pub Value : Type 0\n  pub value : Value\nabbrev pub Decodes : Read → Type 0\nDecodes read = read.value ≡ read.value\n"),
@@ -313,6 +317,7 @@ Kept n _ = n ≡ n
         let mut module = Module::default();
         module.open(path("RattleGenerated.Prelude"));
         module.open(path("RattleOwnership.Reads"));
+        module.open(path("RattleTables.View"));
         module.define(
             "claim",
             Term::Universe(0),
@@ -347,6 +352,7 @@ Kept n _ = n ≡ n
         "(x : Cell) → Projected x x",
         // The program logic's too.
         "(x : Cell) → Agree x x",
+        "(x : Cell) → Matches x x",
         "let agree = Agree {A = Cell} in (x : Cell) → agree x x",
         "(x : Cell) → Chosen (source Cell ℕ) x x",
         "(x : Cell) → Recorded x x",
@@ -433,6 +439,7 @@ Kept n _ = n ≡ n
         "(x : Cell) → Means (owns x)",
         // The logic's own statement about a contract.
         "(x : Cell) → Decodes (record { Value = Cell; value = x })",
+        "(x : Cell) → Holds (record { Row = Cell; row = x })",
     ] {
         let r = run(clause, 5, "");
         assert!(r.is_accepted(), "{clause}: {:?}", r.error(0));

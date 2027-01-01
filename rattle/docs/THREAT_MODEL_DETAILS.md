@@ -145,7 +145,7 @@ A contract cannot use `≡` or `≢` on a value whose mathematical type contains
 - The check also covers a definition that is given such a type, as `specs.clone.Equal a b` is, whichever library has it, and a relation taken from a record, as in `(by_copy A).is_clone a b`. So a clause can still compare opaque values only by way of these:
   - A whole record of relations that it passes to another definition.
   - A trait's own generic claim, at the type that a clause or a bound such as `where Cell<u8>: Clone` uses it with.
-  - What the compiler generates from a trait or an impl, such as `allows`, or a statement of the program logic that takes a contract or a formula and not the type itself. Those compare what bytes read as with a cell's value.
+  - What the compiler generates from a trait or an impl, such as `allows`, or a statement of a logic library that takes a contract, a formula or other data and not the type itself. Those compare what bytes read as with a cell's value.
 - Ordinary unit values can still be compared. An empty enum such as `Infallible` retains its unit model so that readers are total and `result ≡ Ok x` remains meaningful for `Result<T, Infallible>`.
 
 Equality can still say less than it does in code:

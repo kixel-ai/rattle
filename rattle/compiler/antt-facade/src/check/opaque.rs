@@ -37,17 +37,10 @@ fn is_generated(name: &str) -> bool {
     library.starts_with("Rattle-") && !states_contracts(library)
 }
 
-/// Whether it's in the program logic, which the compiler's claims and proofs by hand use. An author's
-/// statement can use it too.
+/// Whether it's in a logic library, and not in a crate's or in the prelude of what the compiler generates.
+/// The compiler's claims and proofs by hand use the program logic, but an author's statement can too.
 fn is_logic(name: &str) -> bool {
-    let (library, path) = name.split_once('.').unwrap_or((name, ""));
-    match library {
-        "RattleGenerated" => !path.starts_with("Prelude."),
-        "RattleAssertions" | "RattleContracts" | "RattleCoroutines" | "RattleDescriptions"
-        | "RattleFutures" | "RattleGlue" | "RattleOwnership" | "RattleSep" | "RattleSpecs"
-        | "RattleStatements" | "RattleTriples" | "RattleTypes" | "RattleTyping" => true,
-        _ => false,
-    }
+    !name.starts_with("Rattle-") && !name.starts_with("RattleGenerated.Prelude.")
 }
 
 /// Whether an author states contracts in it: `specs/`, `specs/Impls.antt`, or the `ForTests` of either,

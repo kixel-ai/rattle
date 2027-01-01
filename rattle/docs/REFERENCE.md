@@ -317,7 +317,7 @@ Advanced model, invariant, and ghost-state features:
 
 ### Empty slots, in-place editors, and snapshots
 
-A `std::slot::Slot<T>` is room for a `T`, with no flag. A clause sees an `Option T`, so a buffer that is partly full can be safe code. Its `put`, `get`, `get_mut`, `take` and `clear` are safe, and all but `put` require that it is full. `core::slot` also has `empty_array`, `from_array`, `take_array`, `values`, `values_mut`, `move_within`, `move_from`, `copy_from`, `clone_from`, `fill`, and `with_slots` (which safely turns `&mut [T]` into `&mut [Slot<T>]` for a closure whose postcondition restores `AreFull`). On the heap, `std::slot::Slots<T>` (`alloc::slot::Slots<T>`) is a verified `List (Option T)` buffer with `try_with_capacity` and `try_grow`, and `alloc::Gap<T, A>` edits a `Vec` in place across three runs.
+A `std::slot::Slot<T>` is room for a `T`, with no flag. A clause sees an `Option T`, so a buffer that is partly full can be safe code. Its `put`, `get`, `get_mut`, `take` and `clear` are safe, and all but `put` require that it is full. `core::slot` also has `empty_array`, `from_array`, `take_array`, `values`, `values_mut`, `move_within`, `move_from`, `copy_from`, `clone_from`, `fill`, and `with_slots` (which safely turns `&mut [T]` into `&mut [Slot<T>]` for a closure whose postcondition restores `AreFull`). On the heap, `std::slot::Slots<T>` (`alloc::slot::Slots<T>`) is a verified `List (Option T)` buffer with `try_with_capacity` and `try_grow`, and `std::vec::Gap<T, A>` (`alloc::Gap<T, A>`) edits a `Vec` in place across three runs.
 
 ```rattle
 pub struct Stack<T> {

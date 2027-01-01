@@ -158,7 +158,7 @@ A starred clause doesn't know any `&mut`'s last value. So it has only `x-model` 
 
 ## Before a call
 
-A `&mut`'s last value isn't known before a call. So `requires`, `requires io`, `always io`, `total_if`, `panics_only_if`, `requires*` and `ensures*`, the limit and the precondition of a triple in a `spec`, a closure's precondition and the invariant of a struct or a closure have no `.new` to name. The compiler binds each parameter there to what it shows of that moment, so AnTT's types refuse the rest, however it is written. The types are in `logic/generated/src/PreState.antt`, and `../drafts/src/before.rt` chooses one for each parameter.
+A `&mut`'s last value isn't known before a call. So `requires`, `requires io`, `always io`, `total_if`, `panics_only_if`, `requires*` and `ensures*`, a `limited_to` on a function, a trait's method or a closure, the limit and the precondition of a triple in a `spec`, a closure's precondition and the invariant of a struct or a closure have no `.new` to name. The compiler binds each parameter there to what it shows of that moment, so AnTT's types refuse the rest, however it is written. The types are in `logic/generated/src/PreState.antt`, and `../drafts/src/before.rt` chooses one for each parameter.
 
 | A parameter's type | What such a clause sees |
 |---|---|

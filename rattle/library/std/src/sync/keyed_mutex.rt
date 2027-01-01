@@ -188,6 +188,7 @@ pub struct KeyedGuard<'a, E> {
 unsafe impl<'a, E> Owns for KeyedGuard<'a, E> {
     ghost Value = { specs.keyed_mutex.Holder E };
     ghost decode = { specs.keyed_mutex.decode_holder E-decode };
+    ghost before = { λ it. it };
     ghost definition = { specs.keyed_mutex.holder_definition Self-mir E-name lifetime-a };
 }
 

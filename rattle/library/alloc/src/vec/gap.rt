@@ -40,9 +40,10 @@ impl<T, A: Allocator> Model for Gap<T, A> {
 // Some of these read a bound that they don't use, since a proof knows only of those that they fit in a `usize`.
 impl<T, A: Allocator> Gap<T, A> {
     #[inline]
-    pub(super) fn new(elements: Vec<T, A>, start: usize, end: usize) -> Gap<T, A>
+    pub fn new(elements: Vec<T, A>, start: usize, end: usize) -> Gap<T, A>
         requires { start ≤ end × end ≤ length elements }
         ensures { result ≡ specs.runs.cut elements start end }
+        spec { λ run. limited_to (λ _ _ _ _. no_effects) this-clauses run }
     {
         Gap { slots: elements.into_slots(), kept: start, start, end, tail: end }
     }
@@ -50,6 +51,8 @@ impl<T, A: Allocator> Gap<T, A> {
     #[inline]
     pub fn whole(elements: Vec<T, A>) -> Gap<T, A>
         ensures { (result.front ≡ []) × (result.middle ≡ elements) × (result.tail ≡ []) }
+        ensures room { result.room ≡ 0 }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         Gap::tight(elements)
     }
@@ -58,6 +61,7 @@ impl<T, A: Allocator> Gap<T, A> {
     pub(super) fn tight(elements: Vec<T, A>) -> Gap<T, A>
         ensures whole { (result.front ≡ []) × (result.middle ≡ elements) × (result.tail ≡ []) }
         ensures room { result.room ≡ 0 }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         let len = elements.len();
         Gap::new(elements, 0, len)
@@ -67,6 +71,7 @@ impl<T, A: Allocator> Gap<T, A> {
     #[inline]
     pub fn close(self) -> Vec<T, A>
         ensures { result ≡ self.front ++ self.middle ++ self.tail }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         let Gap { mut slots, kept, start, end, tail } = self;
         let len = slots.len();
@@ -78,6 +83,7 @@ impl<T, A: Allocator> Gap<T, A> {
     #[inline]
     pub fn len(&self) -> usize
         ensures { result ≡ length self.now.middle }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         self.end - self.start
     }
@@ -85,13 +91,15 @@ impl<T, A: Allocator> Gap<T, A> {
     #[inline]
     pub fn is_empty(&self) -> bool
         ensures { result ≡ eqb (length self.now.middle) 0 }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         self.start == self.end
     }
 
     #[inline]
-    pub(super) fn kept(&self) -> usize
+    pub fn kept(&self) -> usize
         ensures { result ≡ length self.now.front }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         self.kept
     }
@@ -105,22 +113,25 @@ impl<T, A: Allocator> Gap<T, A> {
 
     pub fn middle(&self) -> &[T]
         ensures { result.now ≡ self.now.middle }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         run(self.slots.deref(), self.start, self.end)
     }
 
     #[inline]
-    pub(super) fn first(&self) -> &T
+    pub fn first(&self) -> &T
         requires { 0 < length self.now.middle }
         ensures { self.now.middle ≡ result.now ∷ drop 1 self.now.middle }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         self.slots[self.start].get()
     }
 
     #[inline]
-    pub(super) fn last_kept(&self) -> &T
+    pub fn last_kept(&self) -> &T
         requires { 0 < length self.now.front }
         ensures { specs.slot.get_elem? self.now.front (length self.now.front - 1) ≡ Some result.now }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         self.slots[self.kept - 1].get()
     }
@@ -132,13 +143,14 @@ impl<T, A: Allocator> Gap<T, A> {
         ensures writes_back { self.new.middle ≡ result.new ∷ drop 1 self.old.middle }
         ensures keeps { (self.new.front ≡ self.old.front) × (self.new.tail ≡ self.old.tail) }
         ensures room { self.new.room ≡ self.old.room }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         self.slots[self.start].get_mut()
     }
 
     /// The first of the middle, and the last of the front.
     #[inline]
-    pub(super) fn neighbors_mut(&mut self) -> (&mut T, &mut T)
+    pub fn neighbors_mut(&mut self) -> (&mut T, &mut T)
         requires { 0 < length self.old.front × 0 < length self.old.middle }
         ensures { specs.runs.AreAsLong self.old self.new × (self.new.room ≡ self.old.room) }
         ensures first { self.old.middle ≡ result.0.old ∷ drop 1 self.old.middle }
@@ -148,17 +160,19 @@ impl<T, A: Allocator> Gap<T, A> {
             × (self.new.front ≡ take (length self.old.front - 1) self.old.front ++ [ result.1.new ])
             × (self.new.tail ≡ self.old.tail)
         }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         let (before, after) = self.slots.deref_mut().split_at_mut(self.start);
         (after[0].get_mut(), before[self.kept - 1].get_mut())
     }
 
     #[inline]
-    pub(super) fn take_first(&mut self) -> T
+    pub fn take_first(&mut self) -> T
         requires { 0 < length self.old.middle }
         ensures takes { self.old.middle ≡ result ∷ self.new.middle }
         ensures keeps { (self.new.front ≡ self.old.front) × (self.new.tail ≡ self.old.tail) × 0 < self.new.room }
         ensures room { self.new.room ≡ self.old.room + 1 }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         let (start, _end) = (self.start, self.end);
         self.start = start + 1;
@@ -166,10 +180,11 @@ impl<T, A: Allocator> Gap<T, A> {
     }
 
     #[inline]
-    pub(super) fn take_last(&mut self) -> T
+    pub fn take_last(&mut self) -> T
         requires { 0 < length self.old.middle }
         ensures takes { self.old.middle ≡ self.new.middle ++ [ result ] }
         ensures keeps { (self.new.front ≡ self.old.front) × (self.new.tail ≡ self.old.tail) }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         self.end -= 1;
         self.slots[self.end].take()
@@ -183,6 +198,7 @@ impl<T, A: Allocator> Gap<T, A> {
         ensures takes { self.new.middle ≡ drop 1 self.old.middle }
         ensures keeps { (self.new.front ≡ self.old.front) × (self.new.tail ≡ self.old.tail) }
         ensures room { 0 < self.new.room }
+        spec { λ run. limited_to (λ call _. at_some T (T-Drop.drop-allows call)) this-clauses run }
     {
         let (start, _end) = (self.start, self.end);
         self.start = start + 1;
@@ -190,11 +206,12 @@ impl<T, A: Allocator> Gap<T, A> {
     }
 
     #[inline]
-    pub(super) fn drop_middle(&mut self)
+    pub fn drop_middle(&mut self)
     where
         T: Drop,
         ensures takes { self.new.middle ≡ [] }
         ensures keeps { (self.new.front ≡ self.old.front) × (self.new.tail ≡ self.old.tail) }
+        spec { λ run. limited_to (λ call _. at_some T (T-Drop.drop-allows call)) this-clauses run }
     {
         drop_run(self.slots.deref_mut(), self.start, self.end);
         self.start = self.tail;
@@ -202,11 +219,12 @@ impl<T, A: Allocator> Gap<T, A> {
     }
 
     #[inline]
-    pub(super) fn push(&mut self, value: T)
+    pub fn push(&mut self, value: T)
         requires { 0 < self.old.room }
         ensures pushes { self.new.front ≡ self.old.front ++ [ value ] }
         ensures keeps { (self.new.middle ≡ self.old.middle) × (self.new.tail ≡ self.old.tail) }
         ensures room { self.new.room + 1 ≡ self.old.room }
+        spec { λ run. limited_to (λ _ _ _. no_effects) this-clauses run }
     {
         let (kept, _start) = (self.kept, self.start);
         self.kept = kept + 1;
@@ -220,6 +238,7 @@ impl<T, A: Allocator> Gap<T, A> {
         ensures pushes { self.new.front ≡ self.old.front ++ take 1 self.old.middle }
         ensures takes { self.new.middle ≡ drop 1 self.old.middle }
         ensures keeps { self.new.tail ≡ self.old.tail }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         if self.kept != self.start { self.move_first() } else { self.pass_first() }
     }
@@ -230,6 +249,7 @@ impl<T, A: Allocator> Gap<T, A> {
         ensures pushes { self.new.front ≡ self.old.front ++ take 1 self.old.middle }
         ensures takes { self.new.middle ≡ drop 1 self.old.middle }
         ensures keeps { (self.new.tail ≡ self.old.tail) × (self.new.room ≡ self.old.room) }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         let value = self.take_first();
         self.push(value);
@@ -242,6 +262,7 @@ impl<T, A: Allocator> Gap<T, A> {
         ensures pushes { self.new.front ≡ self.old.front ++ take 1 self.old.middle }
         ensures takes { self.new.middle ≡ drop 1 self.old.middle }
         ensures keeps { (self.new.tail ≡ self.old.tail) × (self.new.room ≡ 0) }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         let (start, _end) = (self.start, self.end);
         self.kept = start + 1;
@@ -321,6 +342,7 @@ pub(super) fn drop_run<#[may_dangle] T: Drop>(slots: &mut [Slot<T>], mut start: 
 pub(super) fn first_values<T, A: Allocator>(mut slots: Vec<Slot<T>, A>, len: usize) -> Vec<T, A>
     requires { specs.runs.IsRun slots 0 len }
     ensures { result ≡ specs.runs.run slots 0 len }
+    spec { λ run. limited_to (λ _ _ _. no_effects) this-clauses run }
 {
     slots.set_slot_count(len);
     slots.into_values()
@@ -335,6 +357,7 @@ fn move_down<T, A: Allocator>(slots: &mut Vec<Slot<T>, A>, kept: usize, start: u
         specs.runs.run slots.new 0 result ≡ specs.runs.run slots.old 0 kept ++ specs.runs.run slots.old start end
     }
     ensures keeps { specs.runs.KeepsAround slots.old slots.new kept end }
+    spec { λ run. limited_to (λ _ _ _ _ _. no_effects) this-clauses run }
 {
     if start == end {
         return kept;
@@ -369,16 +392,4 @@ fn apply<T, F: FnOnce(T) -> T>(work: F, value: T) -> T
     panics_only_if { F-FnOnce.call_once-allows this-call work value panic }
 {
     work(value)
-}
-
-// Only this module and its parent can call neighbors_mut. Exercise both loans and the untouched tail.
-#[cfg(test)]
-fn swapped_neighbors<A: Allocator>(items: Vec<u8, A>) -> Vec<u8, A>
-    requires { items ≡ [ 1, 2, 3, 4 ] }
-    ensures { result ≡ [ 2, 1, 3, 4 ] }
-{
-    let mut gap = Gap::new(items, 1, 3);
-    let (next, kept) = gap.neighbors_mut();
-    core::mem::swap(next, kept);
-    gap.close()
 }

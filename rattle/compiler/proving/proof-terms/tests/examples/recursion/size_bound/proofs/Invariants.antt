@@ -1,0 +1,25 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+use Rattle.size_bound.crate.given as given
+
+abbrev pub run-size {𝓁} : given.run-size-type {𝓁}
+run-size _ S-Steps s = S-Steps.left s.old
+
+abbrev pub run-size-bound {𝓁} : (g : _) (ghosts : _) → given.run-size-bound-given {𝓁} g ghosts
+run-size-bound _ ghosts = ghosts.fuel
+
+abbrev pub run {𝓁} : (g : _) (ghosts : _) → given.run-given {𝓁} g ghosts
+run _ ghosts = record { run-ghosts = record { fuel = ghosts.fuel } }
+
+abbrev pub left-size {𝓁} : given.left-size-type {𝓁}
+left-size = run-size {𝓁}
+
+abbrev pub right-size {𝓁} : given.right-size-type {𝓁}
+right-size = run-size {𝓁}
+
+abbrev pub left-size-bound {𝓁} : (g : _) → given.left-size-bound-given {𝓁} g
+left-size-bound _ = 10
+
+abbrev pub right-size-bound {𝓁} : (g : _) → given.right-size-bound-given {𝓁} g
+right-size-bound _ = 10

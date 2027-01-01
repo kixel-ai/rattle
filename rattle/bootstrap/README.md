@@ -41,7 +41,13 @@ To reuse an already-verified `RATTLE_COMPILER_CACHE` entry without rebuilding, r
 
 A change that adds another such step has to add its row here, once it has been run.
 
-The `_relaxed` forms of the atomic intrinsics, such as `atomic_load_relaxed` and `fetch_add_relaxed`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them, and `b3c879a96` or later still builds this source. The commit that calls them from `core` adds the row, and its intermediate compiler is built from the commit that taught them to the front ends. From a checkout of `main`, this finds that commit:
+The intrinsics for the codec steps of vectors and for masked accesses, from `simd_avg_round` to `simd_masked_store`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them, and `b3c879a96` or later still builds this source. The commit that calls them from `core` adds the row, and its intermediate compiler is built from the commit that taught them to the front ends. From a checkout of `main`, this finds that commit:
+
+```sh
+git log --first-parent --format=%H -S'"simd_avg_round"' -- compiler/lower/src/emitter/vectors.rt | tail -n 1
+```
+
+The `_relaxed` forms of the atomic intrinsics, such as `atomic_load_relaxed` and `fetch_add_relaxed`, are also at the first of their two commits, which this finds:
 
 ```sh
 git log --first-parent --format=%H -S'"_relaxed"' -- compiler/lower/src/emitter/calls.rt | tail -n 1

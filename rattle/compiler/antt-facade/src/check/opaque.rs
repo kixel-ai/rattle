@@ -84,6 +84,7 @@ pub(super) fn check(g: &Globals, libraries: &[Arc<Library>], handles: &Handles) 
         clear: HashSet::new(),
         holding: HashMap::new(),
         comparing: HashMap::new(),
+        is_authored: true,
     };
     let mut errors = Vec::new();
     // Check named specification functions when their defining crate is checked. Later
@@ -127,6 +128,9 @@ pub(super) fn check(g: &Globals, libraries: &[Arc<Library>], handles: &Handles) 
     }
     let generated = libraries.iter().flat_map(|l| l.generated());
     for (module, generated) in generated {
+        // Each type's laws, which say what its `impl Owns` reads.
+        let library = module.split('.').next().unwrap_or(module);
+        check.is_authored = !library.split(JOINER).any(|it| it == "descriptions");
         for d in &generated.definitions {
             let Some(first) = d.snippet_ids().next() else {
                 continue;
@@ -234,7 +238,10 @@ struct Check<'a> {
     clear: HashSet<TmId>,
     holding: HashMap<DefId, bool>,
     /// For each statement, the places of the parameters whose types it may compare values of.
-    comparing: HashMap<TmId, BTreeSet<usize>>,
+    comparing: HashMap<(TmId, bool), BTreeSet<usize>>,
+    /// Whether what is being checked is an author's, which is followed wherever it leads. The compiler's own
+    /// claims about a type aren't followed into the logic.
+    is_authored: bool,
 }
 
 impl Check<'_> {
@@ -418,14 +425,15 @@ impl Check<'_> {
         todo: &mut Vec<Node>,
     ) -> Option<bool> {
         let ts = self.g.terms();
-        let ((mut head, scope), mut arguments) = (node, Vec::new());
+        let ((mut head, scope), mut arguments, mut is_projected) = (node, Vec::new(), false);
         loop {
             match ts.get(head) {
                 Tm::App(f, a) => {
                     arguments.push((a, scope));
                     head = f;
                 }
-                Tm::Proj(record, _) => head = record,
+                // It may be a field of a record of relations.
+                Tm::Proj(record, _) => (head, is_projected) = (record, true),
                 _ => break,
             }
         }
@@ -441,13 +449,13 @@ impl Check<'_> {
             _ => {}
         }
         arguments.reverse();
-        for place in self.compared_by(head, arguments.len())? {
+        for place in self.compared_by(head, arguments.len(), is_projected)? {
             // What is missing is an argument where this is used.
             if let Some(&argument) = arguments.get(place)
                 // If a body isn't at hand, what the definition compares decides.
                 && self.may_hold_opaque(argument, bindings) != Some(false)
             {
-                return self.follow(node, head, bindings, todo);
+                return self.follow(node, head, bindings, opaque, todo);
             }
         }
         Some(false)
@@ -459,6 +467,7 @@ impl Check<'_> {
         node: Node,
         head: TmId,
         bindings: &mut Bindings,
+        opaque: &mut HashMap<Node, bool>,
         todo: &mut Vec<Node>,
     ) -> Option<bool> {
         let ts = self.g.terms();
@@ -473,12 +482,19 @@ impl Check<'_> {
                     todo.extend(self.telescope(data.cons.get(i as usize)?.fields, scope));
                 }
             }
-            Reduced::Stuck((t, scope), _) => {
-                // Its body isn't at hand, so it may compare them.
-                if let Tm::Def(id, _) = ts.get(t)
-                    && let DefBody::Withheld = self.g.def(id)?.body
-                {
-                    return None;
+            Reduced::Stuck((t, scope), steps) => {
+                if let Tm::Def(id, _) = ts.get(t) {
+                    let d = self.g.def(id)?;
+                    // As in `let eq = ◌≡◌ in eq {A = A} a b`.
+                    if is_equality(&d.name)
+                        && let Some(Step::Apply(carrier)) = steps.last()
+                    {
+                        return self.holds_opaque(*carrier, bindings, opaque);
+                    }
+                    // Its body isn't at hand, so it may compare them.
+                    if let DefBody::Withheld = d.body {
+                        return None;
+                    }
                 }
                 if t != head {
                     todo.push((t, scope));
@@ -512,13 +528,18 @@ impl Check<'_> {
 
     /// The places of the arguments that this head may compare values of, if they are types. It errs towards
     /// more, and only saves following the rest, whose bodies can lead to most of the logic.
-    fn compared_by(&mut self, head: TmId, given: usize) -> Option<BTreeSet<usize>> {
+    fn compared_by(
+        &mut self,
+        head: TmId,
+        given: usize,
+        is_projected: bool,
+    ) -> Option<BTreeSet<usize>> {
         let ts = self.g.terms();
         // Each body, with how many parameters and fields are around it, and where its parameters end.
         let (count, bodies) = match ts.get(head) {
             Tm::Def(id, _) => {
                 let d = self.g.def(id)?;
-                if is_for_proofs(&d.name) || !self.is_statement(d.ty)? {
+                if !self.is_followed(&d.name) || !(is_projected || self.is_statement(d.ty)?) {
                     return Some(BTreeSet::new());
                 }
                 let Some(mut body) = self.meaning(d) else {
@@ -542,7 +563,7 @@ impl Check<'_> {
             }
             Tm::RecordTy(id, _) => {
                 let record = self.g.record(id)?;
-                if is_for_proofs(&record.name) {
+                if !self.is_followed(&record.name) {
                     return Some(BTreeSet::new());
                 }
                 let count = record.nparams();
@@ -552,7 +573,7 @@ impl Check<'_> {
             Tm::DataTy(s, _) => {
                 let data = self.g.data(s.data)?;
                 let sort = data.sorts.get(s.sort as usize)?;
-                if is_for_proofs(&sort.name) {
+                if !self.is_followed(&sort.name) {
                     return Some(BTreeSet::new());
                 }
                 let (count, mut bodies) = (data.nparams(), Vec::new());
@@ -569,11 +590,12 @@ impl Check<'_> {
             }
             _ => return Some(BTreeSet::new()),
         };
-        if let Some(known) = self.comparing.get(&head) {
+        if let Some(known) = self.comparing.get(&(head, self.is_authored)) {
             return Some(known.clone());
         }
         // A data type can name itself, always with the same parameters.
-        self.comparing.insert(head, BTreeSet::new());
+        self.comparing
+            .insert((head, self.is_authored), BTreeSet::new());
 
         let (mut places, mut todo, mut seen) = (BTreeSet::new(), bodies.clone(), HashSet::new());
         while let Some((t, under)) = todo.pop() {
@@ -581,23 +603,24 @@ impl Check<'_> {
                 continue;
             }
             ts.push_children_under(t, under, &mut todo);
-            let (mut inner, mut arguments) = (t, Vec::new());
-            while let Tm::App(f, a) = ts.get(inner) {
-                arguments.push(a);
-                inner = f;
+            let (mut inner, mut arguments, mut is_projected) = (t, Vec::new(), false);
+            loop {
+                match ts.get(inner) {
+                    Tm::App(f, a) => {
+                        arguments.push(a);
+                        inner = f;
+                    }
+                    Tm::Proj(record, _) => (inner, is_projected) = (record, true),
+                    _ => break,
+                }
             }
             arguments.reverse();
             let compared = if let Tm::Def(id, _) = ts.get(inner)
                 && is_equality(&self.g.def(id)?.name)
             {
                 BTreeSet::from([0])
-            } else if matches!(
-                ts.get(inner),
-                Tm::Def(..) | Tm::RecordTy(..) | Tm::DataTy(..)
-            ) {
-                self.compared_by(inner, arguments.len())?
             } else {
-                continue;
+                self.compared_by(inner, arguments.len(), is_projected)?
             };
             for place in compared {
                 if let Some(&argument) = arguments.get(place) {
@@ -608,8 +631,13 @@ impl Check<'_> {
                 }
             }
         }
-        self.comparing.insert(head, places.clone());
+        self.comparing
+            .insert((head, self.is_authored), places.clone());
         Some(places)
+    }
+
+    fn is_followed(&self, name: &str) -> bool {
+        self.is_authored || !is_for_proofs(name)
     }
 
     fn arity(&self, mut ty: TmId) -> usize {
@@ -710,7 +738,8 @@ impl Check<'_> {
                 }
                 Tm::The(_, body) => t = body,
                 Tm::Def(id, _)
-                    if self.holds_type(id) == Some(true)
+                    if g.def(id).is_some_and(|d| !is_equality(&d.name))
+                        && self.holds_type(id) == Some(true)
                         && let Some(body) = g.def(id).and_then(|d| self.meaning(d)) =>
                 {
                     t = body;
@@ -941,6 +970,7 @@ proof = Proof Bool
                 clear: HashSet::new(),
                 holding: HashMap::new(),
                 comparing: HashMap::new(),
+                is_authored: false,
             };
             let found = check.contains_opaque((term, Scope::default()), &mut Bindings::default());
             assert_eq!(found, expected, "{name}");

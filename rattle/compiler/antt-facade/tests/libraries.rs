@@ -275,6 +275,14 @@ abbrev pub Same : {A : Type 0} → Relation A
 Same = Equal
 abbrev pub Aliased : {A : Type 0} → Relation A
 Aliased {A} a b = let B = A in Equal {A = B} a b
+abbrev pub Local : {A : Type 0} → Relation A
+Local {A} a b = let eq : A → A → Type 0 = ◌≡◌ {A = A} in eq a b
+pub record Derived (A : Type 0) : Type 1 where
+  pub is_clone : Relation A
+abbrev pub by_copy : (A : Type 0) → Derived A
+by_copy _ = record { is_clone = Equal }
+abbrev pub Projected : {A : Type 0} → Relation A
+Projected {A} a b = (by_copy A).is_clone a b
 pub data Formula : Type 1 where
   pure : Type 0 → Formula
 abbrev pub owns : {A : Type 0} → A → Formula
@@ -297,9 +305,14 @@ Kept n _ = n ≡ n
                 ),
             ]),
         );
+        project.add_files(&path("RattleOwnership"), files(&[
+            ("Lib.antt", "pub mod Reads\n"),
+            ("Reads.antt", "from RattleGenerated.Prelude use ◌≡◌\nabbrev pub Agree : {A : Type 0} → A → A → Type 0\nAgree a b = a ≡ b\n"),
+        ]));
         project.add_files(&path(specs), library(spec));
         let mut module = Module::default();
         module.open(path("RattleGenerated.Prelude"));
+        module.open(path("RattleOwnership.Reads"));
         module.define(
             "claim",
             Term::Universe(0),
@@ -328,6 +341,11 @@ Kept n _ = n ≡ n
         "(x : Cell) → Related Equal x x",
         "(x : Cell) → Same x x",
         "(x : Cell) → Aliased x x",
+        "(x : Cell) → Local x x",
+        "(x : Cell) → (by_copy Cell).is_clone x x",
+        "(x : Cell) → Projected x x",
+        // The program logic's too.
+        "(x : Cell) → Agree x x",
         "(x : Cell) → Chosen (source Cell ℕ) x x",
         "(x : Cell) → Recorded x x",
         "(x : Cell) → Built x x",
@@ -346,6 +364,7 @@ Kept n _ = n ≡ n
     }
     for declaration in [
         "abbrev pub same : Cell → Cell → Type 0\nsame a b = a ≡ b",
+        "from RattleOwnership.Reads use Agree\nabbrev pub same : Cell → Cell → Type 0\nsame a b = Agree a b",
         "pub record Same (a b : Cell) : Type 0 where\n  pub same : a ≡ b",
         "pub data Same (a b : Cell) : Type 0 where\n  same : a ≡ b → Same a b",
         "mod _ (a : Cell) where\n  pub same : Cell → Type 0\n  same b = a ≡ b",
@@ -395,7 +414,9 @@ Kept n _ = n ≡ n
         "(x : ℕ) → Equal x x",
         "(x : Cell) → Kept 1 x",
         "(x : ℕ) → Chosen (source ℕ Cell) x x",
+        "(x : ℕ) → (by_copy ℕ).is_clone x x",
         "(x : ℕ) → Recorded x x",
+        "(x : ℕ) → Agree x x",
         "(x : Cell) → Means (owns x)",
     ] {
         let r = run(clause, 5, "");

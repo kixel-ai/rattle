@@ -50,6 +50,7 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 abbrev pub operation_for : Intrinsic → Option ℕ
 operation_for (Intrinsic-variants.AtomicLoad _ _) = some 0
+operation_for (Intrinsic-variants.AtomicStore Ordering.Relaxed _) = some 1
 operation_for (Intrinsic-variants.AtomicStore Ordering.AcquireRelease _) = some 1
 operation_for (Intrinsic-variants.AtomicStore Ordering.SeqCst _) = some 2
 operation_for (Intrinsic-variants.Swap _ _) = some 2
@@ -115,11 +116,16 @@ mod _ (it : Run) (performed : Syntax.Intrinsic) (accessed : Data-Type)
         rw same (
           loads it made known now words values is_made are_words access _ ty (has_size ty found)
             (cc only is))
+    accesses (Intrinsic-variants.AtomicStore Ordering.Relaxed _) is like =
+        let (ty, found, same) = is_access performed _ refl like in
+        rw same (
+          releases it made known now words values is_made are_words access ty (has_size ty found) _
+            (λ never. cc only never) (cc only is))
     accesses (Intrinsic-variants.AtomicStore Ordering.AcquireRelease _) is like =
         let (ty, found, same) = is_access performed _ refl like in
         rw same (
-          releases it made known now words values is_made are_words access ty (has_size ty found)
-            (cc only is))
+          releases it made known now words values is_made are_words access ty (has_size ty found) _
+            (λ never. cc only never) (cc only is))
     accesses (Intrinsic-variants.AtomicStore Ordering.SeqCst _) is like =
         let (ty, found, same) = is_access performed _ refl like in
         rw same (

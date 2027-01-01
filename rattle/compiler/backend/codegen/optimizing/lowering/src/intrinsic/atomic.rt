@@ -60,7 +60,7 @@ where
             };
             load(out, w, words)
         }
-        Intrinsic::AtomicStore(Ordering::AcquireRelease, ty) => {
+        Intrinsic::AtomicStore(Ordering::Relaxed | Ordering::AcquireRelease, ty) => {
             let Some(w) = width(layouts, ty) else {
                 return decline(out, Declined::Operator);
             };
@@ -150,10 +150,11 @@ where
     logic l
     requires { HasWords out.old words.now × IsSound out.old }
     ensures value {
-        (ty : Mir.Ty)
+        (order : Mir.Ordering) (ty : Mir.Ty)
+        → order ≢ Mir.seq_cst
         → Performs out.old out.new
             (λ it _. HasWidth ty w it.context)
-            (Mir.atomic_store Mir.acquire_release ty)
+            (Mir.atomic_store order ty)
             words.now result
     }
     ensures exists { CallsFor out.old out.new result }

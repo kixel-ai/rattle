@@ -6,7 +6,7 @@
 use crate::build::*;
 use Line::*;
 use interpreter::{Fault, Options, Outcome, Program};
-use mir::Ordering::{AcquireRelease, SeqCst};
+use mir::Ordering::{AcquireRelease, Relaxed, SeqCst};
 use mir::{BinaryOp, Intrinsic, Mode, Operand, Ordering, Rvalue, Ty};
 
 // The offsets of `u32`s in a shared page.
@@ -297,6 +297,22 @@ fn message_passing() {
     );
 }
 
+/// A `Relaxed` flag says nothing of the other word, unless there is a fence on both sides.
+#[test]
+#[unconfined]
+fn relaxed_accesses_pass_nothing_on() {
+    let (store, load) = (Store(Relaxed, Y, 1), Load(Relaxed, Y));
+    let unfenced = [Write(X, 7), store];
+    let hasty = [load, If(1), Read(X)];
+    let fenced = [Write(X, 7), Fence, store];
+    let careful = [load, Fence, If(1), Read(X)];
+    let unsafe_ends = [Outcome::Returned(00), RACE];
+    ends(&litmus(&[&unfenced, &hasty], &[]), &unsafe_ends);
+    ends(&litmus(&[&fenced, &hasty], &[]), &unsafe_ends);
+    ends(&litmus(&[&unfenced, &careful], &[]), &unsafe_ends);
+    reads(&[&fenced, &careful], &[], &[00, 17]);
+}
+
 #[test]
 #[unconfined]
 fn both_increments_count() {
@@ -326,6 +342,7 @@ fn store_buffering(order: Ordering, digits: &[u128]) {
 #[test]
 #[unconfined]
 fn only_weak_stores_are_buffered() {
+    store_buffering(Relaxed, &[00, 01, 10, 11]);
     store_buffering(AcquireRelease, &[00, 01, 10, 11]);
     store_buffering(SeqCst, &[01, 10, 11]);
 }

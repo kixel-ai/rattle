@@ -334,7 +334,7 @@ where
 {
     let which = match intrinsic {
         Intrinsic::AtomicLoad(..) => ATOMIC_LOAD,
-        Intrinsic::AtomicStore(Ordering::AcquireRelease, _) => ATOMIC_STORE,
+        Intrinsic::AtomicStore(Ordering::Relaxed | Ordering::AcquireRelease, _) => ATOMIC_STORE,
         Intrinsic::AtomicStore(Ordering::SeqCst, _) => SWAP,
         Intrinsic::Swap(..) => SWAP,
         Intrinsic::Fetch(BinaryOp::Add(Mode::Wrapping), ..) => FETCH_ADD,

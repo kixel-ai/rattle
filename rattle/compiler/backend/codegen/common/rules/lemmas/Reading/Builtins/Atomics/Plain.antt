@@ -29,13 +29,15 @@ from RattleDenotation.Intrinsics use atomic_layout, atomically, intrinsic_action
 use RattleDenotation.Operations
 from RattleDenotation.Operations use AtomicAnswer, AtomicOp, Call, Op, on_world
 from RattleFunction.Operations use atomic_access
+use RattleFunction.Processor
+from RattleFunction.Processor use Setting
 from RattleFunction.Proofs.Blocks use by_test
 from RattleFunction.Proofs.Frame use Grows
-from RattleLanguage.Bytes use Bytes, range, read_number
+from RattleLanguage.Bytes use Bytes, Range, range, read_number
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Options use bind, only_if
 from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Syntax use Intrinsic, Ordering, Ty, acquire_release, seq_cst
+from RattleLanguage.Syntax use Intrinsic, Ordering, Ty, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use Target, little_endian
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Pointer, Value, ptr, unit
@@ -50,6 +52,7 @@ from native.List use get_or
 from native.Nat use mod-eq_of_lt
 from std.Bool use false, false≢true
 from std.List use List, [], ◌∷◌
+from std.Logic use ◌≢◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -181,6 +184,14 @@ exchanges_alike call later size expected _ _ word found _ new write is_expected 
                   (spells (grind_qf only same)),
               λ never. absurd (none-ne-some write (sym never))))
         λ differ. rw differ (λ never. absurd (none-ne-some new never), λ _. mod-eq_of_lt small))
+
+-- Only a `SeqCst` store needs more than a plain `mov`.
+stores_plainly : (setting : Setting) (order : Ordering) (new : Bytes) (range : Range)
+    → order ≢ seq_cst
+    → Processor.writes range ≡ atomic_access setting order (Operations.atomic_store new) false range
+stores_plainly _ relaxed _ _ _ = refl
+stores_plainly _ acquire_release _ _ _ = refl
+stores_plainly _ seq_cst _ _ differs = absurd (differs refl)
 
 -- An operation that writes its second word, whatever it finds.
 for_writing :
@@ -330,15 +341,17 @@ mod _ {it : Reader} {taken : Taken} {from to : it.Code} {known : Known} {now : M
       never_given λ _ _ given. given.1.1.1
   compare_exchange_operates _ _ _ _ _ _ = faults
 
-  pub release_store_operates : (operands : List it.Word) (found : it.Word) (values : List Value)
+  pub release_store_operates :
+      (order : Ordering) → order ≢ seq_cst
+      → (operands : List it.Word) (found : it.Word) (values : List Value)
       → (callee_at it number).action ≡ atomic Names.release_store size
       → IsInLine it taken from to number operands (GetsAny it found)
       → Operates it taken from to known now
-          (run_action
-            (intrinsic_action it.context (Intrinsic.atomic_store acquire_release ty) values))
+          (run_action (intrinsic_action it.context (Intrinsic.atomic_store order ty) values))
           (λ regs _. AreInputs it now regs operands values)
           found
-  release_store_operates [ address, source ] found [ ptr pointer, value ] is_action is_call =
+  release_store_operates order plain [ address, source ] found [ ptr pointer, value ] is_action
+        is_call =
       unless_none (atomic_layout it.context ty) _ λ layout has_layout.
         unless_none (layout.encode 0 value) _ λ new is_new.
           let (_, _, is_for) = is_atomic it.context ty layout (is_for_x86 it) has_layout in
@@ -346,17 +359,17 @@ mod _ {it : Reader} {taken : Taken} {from to : it.Code} {known : Known} {now : M
           given_more
             (λ _ _ _ given. ((given.0.1, (given.1.0.1, tt)),
               λ _ (rest, same).
-                subst⁻¹ (AreFor it now acquire_release o pointer layout.size Names.release_store)
-                  same
-                  (for_writing it now acquire_release o Names.release_store pointer value new _ _
-                    rest is_for is_new given.0 given.1.0 (λ _. refl) (λ _. refl) refl
+                subst⁻¹ (AreFor it now order o pointer layout.size Names.release_store) same
+                  (for_writing it now order o Names.release_store pointer value new _ _
+                    rest is_for is_new given.0 given.1.0 (λ _. refl) (λ _. refl)
+                    (stores_plainly (setting it.call) order new _ plain)
                     λ _ _ _. omega only)))
-            (storing is_for acquire_release pointer Names.release_store number size
+            (storing is_for order pointer Names.release_store number size
               [ address, source ] found (has_size layout has_layout) is_action new is_call)
-  release_store_operates [] _ [ ptr _, _ ] _ _ = never_given λ _ _ given. given
-  release_store_operates [ _ ] _ [ ptr _, _ ] _ _ = never_given λ _ _ given. given.1
-  release_store_operates (_ ∷ _ ∷ _ ∷ _) _ [ ptr _, _ ] _ _ = never_given λ _ _ given. given.1.1
-  release_store_operates _ _ _ _ _ = faults
+  release_store_operates _ _ [] _ [ ptr _, _ ] _ _ = never_given λ _ _ given. given
+  release_store_operates _ _ [ _ ] _ [ ptr _, _ ] _ _ = never_given λ _ _ given. given.1
+  release_store_operates _ _ (_ ∷ _ ∷ _ ∷ _) _ [ ptr _, _ ] _ _ = never_given λ _ _ given. given.1.1
+  release_store_operates _ _ _ _ _ _ _ = faults
 
   -- A swap, whose answer nothing reads.
   pub ordered_store_operates : (operands : List it.Word) (found : it.Word) (values : List Value)

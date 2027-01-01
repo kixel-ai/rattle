@@ -24,7 +24,7 @@ from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.MemoryOp use load, map_pages, store, unmap_pages
 from RattleLanguage.Options use any, is_some
-from RattleLanguage.Syntax use acquire_release, seq_cst, u8
+from RattleLanguage.Syntax use acquire_release, relaxed, seq_cst, u8
 from RattleLanguage.Target use Target, little_endian, x86_64
 from RattleLanguage.Value use Pointer, Value, int
 from RattleMachine.Fairness use passed_over
@@ -89,6 +89,7 @@ mod _ (id : ThreadId) where
         (result.1.trace ≡ trace_after request result.0 world.trace)
         × SleepersAfter id request world.sleepers result.1.sleepers
   perform_keeps (plain _) _ _ _ = grind_qf
+  perform_keeps (atomic relaxed o pointer size) _ age world = grind_qf
   perform_keeps (atomic acquire_release o pointer size) _ age world =
       keeps_then world _ (λ result. done (atomic_answer o result.0, result.1))
         (atomic_keeps o pointer size age world) λ _ kept. kept

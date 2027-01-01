@@ -739,7 +739,10 @@ fn atomic_named<'t>(name: &str, ty: mir::Ty) -> Option<Intrinsic<'t>>
 
     let (operation, ordering) = match name.strip_suffix("_seq_cst") {
         Some(operation) => (operation, Ordering::SeqCst),
-        None => (name, Ordering::AcquireRelease),
+        None => match name.strip_suffix("_relaxed") {
+            Some(operation) => (operation, Ordering::Relaxed),
+            None => (name, Ordering::AcquireRelease),
+        },
     };
 
     match operation {

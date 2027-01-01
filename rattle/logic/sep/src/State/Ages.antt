@@ -422,7 +422,7 @@ pub coherent_write :
     (current xs : Bytes) (new found : Message) (passed older : List Message)
     → 0 < size
     → new.access ≡ length h.accesses
-    → new.view ≡ (accessed me (atomically (located id p.address size) true) h).views me
+    → new.view ⊆ (accessed me (atomically (located id p.address size) true) h).views me
     → messages_at (located id p.address size) current h ≡ passed ++ found ∷ older
     → trimmed size xs ≡ (latest_of (passed ++ new ∷ found ∷ older)).bytes
     → Coherent c h
@@ -442,9 +442,7 @@ coherent_write {c} {h} me id p size current xs new found passed older sized numb
     let Now = λ (m : Message). Bounded m.view (length (h.accesses ++ [ write ])) in
     let logged = is_logged passed parts in
     coherent_messages l (passed ++ new ∷ found ∷ older)
-      (all_inserted Now new (found ∷ older)
-        (subst (λ V. Bounded V (length (h.accesses ++ [ write ]))) (sym viewed) (after.views me))
-        passed
+      (all_inserted Now new (found ∷ older) (λ k seen. after.views me k (viewed.each k seen)) passed
         (all_weaker Early Now
           (λ m bounded k e.
             let a = bounded k e in let b = length_snoc write h.accesses in omega only (a, b))

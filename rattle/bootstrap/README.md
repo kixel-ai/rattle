@@ -41,6 +41,12 @@ To reuse an already-verified `RATTLE_COMPILER_CACHE` entry without rebuilding, r
 
 A change that adds another such step has to add its row here, once it has been run.
 
+The `_relaxed` forms of the atomic intrinsics, such as `atomic_load_relaxed` and `fetch_add_relaxed`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them, and `b3c879a96` or later still builds this source. The commit that calls them from `core` adds the row, and its intermediate compiler is built from the commit that taught them to the front ends. From a checkout of `main`, this finds that commit:
+
+```sh
+git log --first-parent --format=%H -S'"_relaxed"' -- compiler/lower/src/emitter/calls.rt | tail -n 1
+```
+
 The `--unproved` change needs no intermediate compiler. From `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
 
 ```sh

@@ -29,7 +29,7 @@ from RattleFunction.Proofs.Moves use
     frame_after_store, from_done, loaded_from, public_is_shared, store_keeps_private
 from RattleLanguage.Bytes use Bytes, Range, end_of, in_range, range, read_number
 from RattleLanguage.Options use any, bind, is_some, only_if
-from RattleLanguage.Syntax use Ordering, acquire_release, seq_cst
+from RattleLanguage.Syntax use Ordering, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use little_endian
 from RattleLanguage.Value use Pointer, Provenance
 from RattleMachine.Thread use Computation, Thread
@@ -139,6 +139,16 @@ mod _ (setting : Setting) (order : Ordering) (o : AtomicOp) (w : Width) (to : �
 
 does : (setting : Setting) (order : Ordering) (o : AtomicOp) (w : Width) (to : ℕ) (s : Core)
     → Does setting order o w to s (effective (above Rcx 0) s)
+does _ relaxed atomic_load w to s = record {
+  can_execute = tt;
+  suits = tt;
+  access = refl;
+  has_range = refl;
+  goes_on = refl;
+  keeps = λ result. keeps_saved atomic_load w to result s;
+  bytes = λ _. refl;
+  answer = λ _ _ _. inl refl;
+}
 does _ acquire_release atomic_load w to s = record {
   can_execute = tt;
   suits = tt;

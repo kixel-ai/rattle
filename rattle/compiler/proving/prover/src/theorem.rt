@@ -821,6 +821,8 @@ fn add_stated(
 
     add_packed(private, private_contracts, hiding, project, pool);
     let (mut some, rounds) = checks.into_rounds(pool);
+    // antt gets what the module uses before any definition.
+    project.follow_split(&mut some, FOR_TESTS);
     let mut large = project.begin_large(&some);
     for round in rounds {
         some.add_packed(round, pool);

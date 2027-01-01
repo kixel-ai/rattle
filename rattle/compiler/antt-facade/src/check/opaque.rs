@@ -128,8 +128,8 @@ pub(super) fn check(g: &Globals, libraries: &[Arc<Library>], handles: &Handles) 
     }
     let generated = libraries.iter().flat_map(|l| l.generated());
     for (module, generated) in generated {
-        // Each type's laws, `Rattle.<crate>.descriptions.checks`, say what its `impl Owns` reads. A struct's
-        // invariant is in `descriptions`, and is an author's.
+        // Each type's laws, `Rattle.<crate>.descriptions.checks`, say what its `impl Owns` reads. They restate
+        // a struct's invariant too, which is checked as an author's where `contracts` states it.
         let library = module.split('.').next().unwrap_or(module);
         check.is_authored = !matches!(
             library.split(JOINER).collect::<Vec<_>>()[..],

@@ -34,10 +34,15 @@ key=$(hash_pgo_image_inputs "$work/shims" "$work/imports" "$stamp")
 [ "$key" != "$(hash_pgo_image_inputs "$work/shims" "$work/changed" "$stamp")" ] || fail "the key leaves out the imports"
 [ "$key" != "$(hash_pgo_image_inputs "$work/shims" "$work/imports" "$other_stamp")" ] || fail "the key leaves out AnTT's stamp"
 [ "$key" != "$(RUSTFLAGS=-Cx hash_pgo_image_inputs "$work/shims" "$work/imports" "$stamp")" ] || fail "the key leaves out RUSTFLAGS"
+# PINNED is the compiler that antt's rust-toolchain.toml chooses, and DEFAULT any other folder's.
+key_with() { (rustc() { if [ "${PWD##*/}" = antt ]; then echo "$pinned"; else echo "$default"; fi; }
+  pinned=$1 default=$2; hash_pgo_image_inputs "$work/shims" "$work/imports" "$stamp"); }
+[ "$(key_with 1 1)" = "$(key_with 1 2)" ] || fail "the key has a compiler that doesn't build the image"
+[ "$(key_with 1 1)" != "$(key_with 2 1)" ] || fail "the key leaves out the compiler that builds the image"
 [ "$(hash_dev_image baseline)" != "$(hash_dev_image optimize)" ] || fail "an O3 compiler passes for a baseline one"
 
 # What build_image does in an empty folder, with these three replaced.
-mkdir -p "$work/tree/build/stage2" "$work/tree/bootstrap/image"
+mkdir -p "$work/antt" "$work/tree/build/stage2" "$work/tree/bootstrap/image"
 cp "$work/shims" "$work/tree/build/stage2/antt.shims"
 cp "$work/imports" "$work/tree/build/stage2/rattle.imports"
 gzip < /dev/null > "$work/tree/bootstrap/image/antt.profdata.gz"

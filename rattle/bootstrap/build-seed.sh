@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 
-# build-seed.sh CACHE_ROOT COMMIT OUTPUT: builds COMMIT's own compiler as a seed, when the cache has none for it.
+# build-seed.sh [--reuse-image-cache] CACHE_ROOT COMMIT OUTPUT: builds COMMIT's own compiler as a seed, when the cache has none for it.
 #
 # It starts from the nearest first-parent ancestor in the cache, and runs COMMIT's bootstrap-dev.sh in a detached
 # worktree. One stage is enough: the seed only has to accept what COMMIT's compiler accepts, and the bootstrap that
@@ -10,7 +10,9 @@
 
 set -euo pipefail
 shopt -s inherit_errexit
-[ $# -eq 3 ] || { echo "usage: $0 CACHE_ROOT COMMIT OUTPUT" >&2; exit 2; }
+image_flags=()
+[ "${1:-}" != --reuse-image-cache ] || { image_flags=("$1"); shift; }
+[ $# -eq 3 ] || { echo "usage: $0 [--reuse-image-cache] CACHE_ROOT COMMIT OUTPUT" >&2; exit 2; }
 cache_root=$(realpath "$1") commit=$2 output=$(realpath -m "$3")
 
 cd "$(dirname "$0")/.."
@@ -40,9 +42,13 @@ build_step() {
   else
     git worktree add --quiet --detach "$tree" "$1"
   fi || return 1
+  # An O3 seed compiles its successor many times faster than a baseline one (docs/bootstrap-spike.md). Older commits
+  # can only build the latter.
+  local flags=()
+  ! grep -q -e --optimize "$tree/rattle/bootstrap-dev.sh" || flags=(--optimize "${image_flags[@]}")
   # Cargo trusts file times, so this tree can't share the caller's target folder.
   env -u RATTLE_DEV_CARGO_TARGET_DIR -u CARGO_TARGET_DIR -u RUSTFLAGS -u RUSTC_WRAPPER -u ANTT_CACHE_DIR \
-    "$tree/rattle/bootstrap-dev.sh" "$2" >&2 || return 1
+    RATTLE_COMPILER_CACHE="$cache_root" "$tree/rattle/bootstrap-dev.sh" "${flags[@]}" "$2" >&2 || return 1
   env -u RUSTFLAGS -C "$tree/rattle" bash -euo pipefail -c '
     shopt -s inherit_errexit
     source bootstrap/steps.sh

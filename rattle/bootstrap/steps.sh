@@ -479,19 +479,24 @@ record_compiler_cache_commit() {
   mv -T "$tmp" "$cache_root/latest-seed.key"
 }
 
-# publish_compiler_cache CACHE_ROOT COMPILER FULL_KEY COMPILER_ONLY_KEY IMAGE_KEY IMAGE
-# Atomically publish a verified stage4==stage5 compiler and its image under full, compiler-only, and
-# (when built from a clean commit) by-commit keys, plus the matching antt binary for read-only
-# queue consumers. Skips cleanly if CACHE_ROOT is mounted read-only.
-# seed_for_commit CACHE_ROOT COMMIT OUTPUT [any]: prints the path of a seed that builds on COMMIT. It is the cache's, if
-# that has COMMIT's compiler, or is built at OUTPUT from the nearest ancestor's. The newest seed of another commit
-# could lack what COMMIT's library calls. `any` takes that one only if the cache has no ancestor's to build from.
+# seed_for_commit CACHE_ROOT COMMIT OUTPUT [any] [--reuse-image-cache]: prints the path of a seed that builds on COMMIT.
+# It is the cache's, if that has COMMIT's compiler, or is built at OUTPUT from the nearest ancestor's. The newest seed
+# of another commit could lack what COMMIT's library calls. `any` takes that one only if the cache has no ancestor's
+# to build from. build-seed.sh gets the last option.
 seed_for_commit() {
+  local option any=0 flags=()
+  for option in "${@:4}"; do
+    case "$option" in
+      any) any=1 ;;
+      --reuse-image-cache) flags=("$option") ;;
+      *) echo "error: unknown option $option" >&2; return 2 ;;
+    esac
+  done
   find_verified_seed_in_cache "$1" "$2" 1 && return 0
   if nearest_cached_seed "$1" "$2" > /dev/null; then
-    bootstrap/build-seed.sh "$1" "$2" "$3" >&2 || return 1
+    bootstrap/build-seed.sh "${flags[@]}" "$1" "$2" "$3" >&2 || return 1
     printf '%s\n' "$3"
-  elif [ "${4:-}" = any ]; then
+  elif [ $any = 1 ]; then
     find_verified_seed_in_cache "$1" "$2" 0
   else
     echo "error: $1 has no seed of ${2:-<no commit>} or of its ancestors" >&2
@@ -499,6 +504,10 @@ seed_for_commit() {
   fi
 }
 
+# publish_compiler_cache CACHE_ROOT COMPILER FULL_KEY COMPILER_ONLY_KEY IMAGE_KEY IMAGE
+# Atomically publish a verified stage4==stage5 compiler and its image under full, compiler-only, and
+# (when built from a clean commit) by-commit keys, plus the matching antt binary for read-only
+# queue consumers. Skips cleanly if CACHE_ROOT is mounted read-only.
 publish_compiler_cache() {
   local cache_root=$1 compiler=$2 full_key=$3 compiler_only_key=$4
   mkdir -p "$cache_root" 2>/dev/null || true
@@ -593,7 +602,8 @@ hash_logic() {
 hash_pgo_image_inputs() {
   require_plain_files "$1" "$2"
   {
-    rustc -vV
+    # Cargo builds the image in this folder, whose rust-toolchain.toml chooses the compiler.
+    (cd ../antt && rustc -vV)
     printf 'RUSTFLAGS=%s\nSTAMP=%s\n' "$RUSTFLAGS" "$3"
     hash_image
     sha256sum < "$1"

@@ -80,6 +80,8 @@ EOF
 cat > "$fake/rattle/bootstrap-dev.sh" <<'EOF'
 #!/bin/bash
 set -euo pipefail
+options=
+while case "${1:-}" in --optimize|--reuse-image-cache) true ;; *) false ;; esac; do options+=" $1"; shift; done
 seed=$(realpath "$1")
 cd "$(dirname "$0")"
 source bootstrap/steps.sh
@@ -93,7 +95,7 @@ chmod +x build/cargo/release/antt
 { cat compiler/lower/intrinsics; echo "stamp $(hash_compiler)"; } > build/rattle-dev
 [ ! -e compiler/lower/wrong-stamp ] || echo "stamp 0" > build/rattle-dev
 chmod +x build/rattle-dev
-echo built >> "$BUILDS"
+echo "built$options" >> "$BUILDS"
 EOF
 chmod +x "$fake/rattle/bootstrap-dev.sh"
 printf 'build\n' > "$fake/.gitignore"
@@ -142,6 +144,7 @@ echo mul >> compiler/lower/intrinsics
 teach=$(commit teach)
 ! find_seed "$teach" || fail "a changed compiler took the ancestor's seed"
 build_seed "$teach" 1
+[ "$(cat "$BUILDS")" = "built --optimize" ] || fail "built a baseline seed, which compiles the next compiler slowly"
 grep -qx mul "$work/seed" || fail "the seed is not of the merge base"
 
 # (d) If the next one calls what that taught, the ancestor's compiler can't build it, so each step is built.
@@ -156,8 +159,9 @@ build_seed "$calls" 3
 
 # Whoever needs a seed gets the commit's own, never the latest one, which here lacks mul.
 : > "$BUILDS"
-seed=$(source bootstrap/steps.sh; seed_for_commit "$cache" "$after" "$work/chosen" any 2> "$work/log") || fail "no seed for $after"
+seed=$(source bootstrap/steps.sh; seed_for_commit "$cache" "$after" "$work/chosen" any --reuse-image-cache 2> "$work/log") || fail "no seed for $after"
 [ "$seed" = "$work/chosen" ] && grep -qx mul "$seed" || fail "took another commit's seed"
+[ "$(sort -u "$BUILDS")" = "built --optimize --reuse-image-cache" ] || fail "the gate's seed doesn't reuse an image"
 [ "$(source bootstrap/steps.sh; seed_for_commit "$cache" "$rules" "$work/unused")" = "$cache/base-key/rattle" ] && [ ! -e "$work/unused" ] ||
   fail "built a seed that the cache has"
 unknown=0000000000000000000000000000000000000000
@@ -171,6 +175,12 @@ echo rem >> compiler/lower/intrinsics
 commit 'teach more' > "$work/log"
 echo rem >> library/core/src/calls
 build_seed "$(commit 'calls more')" 4
+git reset --quiet --hard "$after"
+
+# A commit from before --optimize gets no option that it doesn't know.
+sed -i '/--optimize/d' bootstrap-dev.sh
+build_seed "$(commit 'old options')" 3
+[ "$(tail -n 1 "$BUILDS")" = built ] || fail "an older commit got an option"
 git reset --quiet --hard "$after"
 
 # A missing step, a wrong stamp, a corrupt seed and an unknown commit all fail, and give no seed.

@@ -381,7 +381,7 @@ resolve_by_compiler_entry() {
 build_rattle_dev() {
   local seed=()
   if [[ -n "$cache_root" && -n "${QUEST_LAND_BASE:-}" ]]; then
-    seed[0]=$(run_steps_helper seed_for_commit "$cache_root" "$diff_merge_base" "$work/seed" any) || return 1
+    seed[0]=$(run_steps_helper seed_for_commit "$cache_root" "$diff_merge_base" "$work/seed" any "${bootstrap_flags[@]}") || return 1
   elif [[ -n "$cache_root" ]]; then
     seed[0]=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 0) || seed=()
   fi
@@ -400,10 +400,10 @@ if [[ "$tier" == nightly || "$touched_bootstrap" -eq 1 ]]; then
   if [[ -n "$cache_root" && "$tier" == nightly ]]; then
     # A push cancels the cache refresh of the one before, so the parent's compiler may be missing.
     parent=$(git rev-parse --verify --quiet "HEAD^" || true)
-    seed=$(run_steps_helper seed_for_commit "$cache_root" "$parent" "$work/seed" any)
+    seed=$(run_steps_helper seed_for_commit "$cache_root" "$parent" "$work/seed" any) || seed=""
   elif [[ -n "$cache_root" && -n "${QUEST_LAND_BASE:-}" ]]; then
     # The merge base may have changed the compiler, and nightly.yml takes most of an hour to publish it.
-    seed=$(run_steps_helper seed_for_commit "$cache_root" "$diff_merge_base" "$work/seed")
+    seed=$(run_steps_helper seed_for_commit "$cache_root" "$diff_merge_base" "$work/seed" "${bootstrap_flags[@]}")
   elif [[ -n "${QUEST_LAND_BASE:-}" ]]; then
     :
   elif [[ -n "$cache_root" && -n "$diff_merge_base" ]] && seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 1); then

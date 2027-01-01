@@ -5,6 +5,14 @@
 
 mod CallNames {𝓁} where
 from Prim.Native.String use String
+from RattleDenotation.Operations use system_call
+from RattleGuarantees.Calls use
+    AcceptFamily, NetRecvFamily, NetSendFamily, OpenFamily, ReadFamily, WriteFamily, in_family, leads
+from RattleGuarantees.SysCalls use sys_write, syscall_name, syscalls
+from RattleLinuxSignatures.Shapes use shapes
+from std.Bool use false≢true, true
+from std.List use map, []
+from std.Path use refl, subst, sym, ◌≡◌
 from RattleGenerated.Prelude.Allowed {𝓁} use Effects, all_but, call_named, call_on, ◌∪◌
 from RattleGenerated.Prelude.CallNames use IsKnownCall, IsKnownCallOnANumber
 
@@ -34,3 +42,46 @@ named_asks name known = call_named name {is_known = known}
 
 on_asks : (name : String) → IsKnownCallOnANumber name → Effects
 on_asks name known = call_on name {is_known = known} 0
+
+-- Check the generated constructors against every row, including indirect calls.
+same_table : map syscall_name syscalls ≡ map (λ it. it.0) shapes
+same_table = refl
+
+also_bans_vectors : ¬ (all_but (call_named "write") (system_call "writev" []))
+also_bans_vectors allowed = allowed.1 WriteFamily refl sys_write refl (record { lower = refl })
+
+also_bans_sending : ¬ (all_but (call_named "write") (system_call "sendto" []))
+also_bans_sending allowed = allowed.1 WriteFamily refl sys_write refl (record { lower = refl })
+
+-- A ban on sending over a network leaves a program its output.
+still_writes : all_but (call_named "sendto") (system_call "write" [])
+still_writes = (
+    λ banned. cc only banned.lower,
+    λ family in_it row leading banned.
+      let leads_it = subst (λ name. leads family name ≡ true) (sym banned.lower) leading in
+      elim family as (λ it. in_family it "write" ≡ true → leads it "sendto" ≡ true → ⊥) [
+        | WriteFamily ↦ λ _ clash. false≢true clash
+        | ReadFamily ↦ λ _ clash. false≢true clash
+        | OpenFamily ↦ λ clash _. false≢true clash
+        | AcceptFamily ↦ λ clash _. false≢true clash
+        | NetSendFamily ↦ λ clash _. false≢true clash
+        | NetRecvFamily ↦ λ clash _. false≢true clash
+      ] in_it leads_it)
+
+positional : in_family WriteFamily "pwrite64" ≡ true
+positional = refl
+
+zero_copy : in_family ReadFamily "splice" ≡ true
+zero_copy = refl
+
+open_relative : in_family OpenFamily "openat2" ≡ true
+open_relative = refl
+
+address_optional : in_family AcceptFamily "accept4_no_address" ≡ true
+address_optional = refl
+
+without_address : in_family NetRecvFamily "recvfrom_no_address" ≡ true
+without_address = refl
+
+message : in_family NetSendFamily "sendmsg" ≡ true
+message = refl

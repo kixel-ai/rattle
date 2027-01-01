@@ -3446,50 +3446,28 @@ match-mutual-function-has-no-argument-to-recurse-on
     suc : ℕ → ℕ
   
   mutual
-    data T1 : Type 0 where
-      t0 : T1
-      t1 : T2 → T1
-    data T2 : Type 0 where
-      u1 : T1 → T2
-    data Ring : Type 0 where
-      knot : Ring
-      round : (i : 𝕀) → Ring [ i = 0 ↦ knot | i = 1 ↦ knot ]
-  
-  mutual
-    a : T1 → ℕ
-    a t0 = zero
-    a y = zero
-  
-    b : T2 → ℕ
-    b (u1 x) = a x
+    f : ℕ → ℕ
+    f zero = zero
+    f (suc n) = g n
+    g : ℕ → ℕ
+    g n = f n
   --
-  NotYetSupported, at `a`
+  NotYetSupported, at `g`
   {
-    "barred": [
-      {
-        "argument": 1,
-        "bar": {
-          "closed_by": {
-            "form": "mutual"
-          },
-          "form": "no-below",
-          "in_every_clause": false
-        }
-      }
-    ],
+    "barred": [],
     "called": true,
-    "calls": false,
+    "calls": true,
     "code": "match-mutual-function-has-no-argument-to-recurse-on",
     "function": {
       "module": "scratch.T",
-      "spelled": "a",
-      "whole": "scratch.T.a"
+      "spelled": "g",
+      "whole": "scratch.T.g"
     },
     "of": {
       "label": {
         "arguments": 1,
         "head": {
-          "spelled": "a"
+          "spelled": "g"
         },
         "operator": false,
         "places": [
@@ -3497,7 +3475,7 @@ match-mutual-function-has-no-argument-to-recurse-on
             "holds": {
               "form": "variable",
               "name": {
-                "spelled": "y"
+                "spelled": "n"
               }
             },
             "implicit": null
@@ -3508,40 +3486,23 @@ match-mutual-function-has-no-argument-to-recurse-on
         "form": "clauses"
       }
     },
-    "parted": {
-      "first": [
-        {
-          "module": "scratch.T",
-          "spelled": "a",
-          "whole": "scratch.T.a"
-        }
-      ],
-      "then": [
-        {
-          "module": "scratch.T",
-          "spelled": "b",
-          "whole": "scratch.T.b"
-        }
-      ]
-    }
+    "parted": null
   }
 
 match-mutual-functions-recurse-on-unrelated-types
   data ℕ : Type 0 where
     zero : ℕ
     suc : ℕ → ℕ
-  
-  data Bool : Type 0 where
-    true false : Bool
-  
+  data B : Type 0 where
+    end : B
+    step : B → B
   mutual
     f : ℕ → ℕ
     f zero = zero
-    f (suc n) = f n
-  
-    k : Bool → ℕ
-    k true = zero
-    k false = zero
+    f (suc n) = k n
+    k : B → ℕ
+    k end = zero
+    k (step b) = f b
   --
   NotYetSupported, at `k`
   {
@@ -3581,22 +3542,7 @@ match-mutual-functions-recurse-on-unrelated-types
         "form": "clauses"
       }
     },
-    "parted": {
-      "first": [
-        {
-          "module": "scratch.T",
-          "spelled": "k",
-          "whole": "scratch.T.k"
-        }
-      ],
-      "then": [
-        {
-          "module": "scratch.T",
-          "spelled": "f",
-          "whole": "scratch.T.f"
-        }
-      ]
-    },
+    "parted": null,
     "variables": [
       {
         "kind": {
@@ -3621,7 +3567,7 @@ match-mutual-functions-recurse-on-unrelated-types
           "part_of": null,
           "whole": true
         },
-        "ty": "Bool"
+        "ty": "B"
       }
     ]
   }
@@ -3631,13 +3577,17 @@ mutual-functions-in-different-universes
     zero : ℕ
     suc  : ℕ → ℕ
   
+  count : Type 0 → ℕ
+  count _ = zero
+  family : ℕ → Type 0
+  family _ = ℕ
   mutual
     size : ℕ → ℕ
     size zero    = zero
-    size (suc n) = suc (size n)
+    size (suc n) = count (Shape n)
     Shape : ℕ → Type 0
     Shape zero    = ℕ
-    Shape (suc n) = ℕ → Shape n
+    Shape (suc n) = family (size n)
   --
   TypeMismatch, at `Shape`
   {
@@ -3652,22 +3602,7 @@ mutual-functions-in-different-universes
       "spelled": "Shape",
       "whole": "scratch.T.Shape"
     },
-    "parted": {
-      "first": [
-        {
-          "module": "scratch.T",
-          "spelled": "Shape",
-          "whole": "scratch.T.Shape"
-        }
-      ],
-      "then": [
-        {
-          "module": "scratch.T",
-          "spelled": "size",
-          "whole": "scratch.T.size"
-        }
-      ]
-    }
+    "parted": null
   }
 
 match-not-structural
@@ -5074,10 +5009,10 @@ match-mutual-functions-differ-in-level-arguments
   mutual
     f : L {0} → ℕ
     f n0 = zero
-    f (c t) = f t
+    f (c t) = g t
     g : L {1} → ℕ
     g n0 = zero
-    g (c t) = g t
+    g (c t) = f t
   --
   NotYetSupported, at `f`
   {

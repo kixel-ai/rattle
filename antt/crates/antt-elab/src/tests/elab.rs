@@ -568,10 +568,9 @@ fn a_mark_goes_on_a_signature_and_the_line_directly_under_one() {
     // (inside a `mutual` block a member's error is the block's)
     let refused = all_said(format!("{NAT}\nmutual\n  abbrev g : ℕ\n  g = zero\n"));
     assert!(
-        refused
-            .iter()
-            .any(|m| m
-                .contains("a `mutual` block unfolds as a whole, so `abbrev` stands on the block")),
+        refused.iter().any(|m| m.contains(
+            "the mark applies to every member of a `mutual` block, so `abbrev` stands on the block"
+        )),
         "{refused:?}"
     );
 }
@@ -1403,6 +1402,9 @@ abbrev mutual
   cntF : Forest ℕ → ℕ
   cntF fnil        = zero
   cntF (fcons t f) = cntT t + cntF f
+  h : ℕ → ℕ
+  h zero = zero
+  h (suc n) = h n
 
 abbrev three : ℕ
 three = cntF (fcons (node (suc (suc zero)) fnil) grove)
@@ -1437,18 +1439,6 @@ three = cntF (fcons (node (suc (suc zero)) fnil) grove)
 ",
             "sT",
             "sF",
-        ),
-        // (and a member rooted at another data signature than the first member's: told at the member that differs)
-        (
-            "abbrev mutual
-  sT : Tree ℕ → ℕ
-  sT (node a f) = a
-  h : ℕ → ℕ
-  h zero    = zero
-  h (suc n) = h n
-",
-            "h",
-            "sT",
         ),
     ] {
         let src = format!("{TREES}{bad}");

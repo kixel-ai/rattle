@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌^◌
 from Rattle.linux.specs.Executable use are_clear, name_or_report
-from Rattle.linux.specs.Lemmas.Listed use list_service
+from Rattle.linux.specs.Lemmas.Listed use attaches, list_service
 from Rattle.linux.specs.Lemmas.Operands use
     arguments_of, for_rows, is_apart, itself, may_ask, operands_of, service_by
 from Rattle.linux.specs.Observe use are_map_flags, is_page_advice
@@ -20,8 +20,9 @@ from RattleLanguage.Options use bind, find, only_if
 from RattleLanguage.Proofs.Options use only_if_found
 from RattleLanguage.Syntax use i64
 from RattleLanguage.Value use from_bits
-from RattleLinux.Proofs use Row, indirect_calls, indirect_row, rows
-from RattleLinux.SystemCalls use has_command, kinds_named, padded, passes_test
+from RattleLinux.Proofs use Row, by_filter, indirect_row, numbered_calls, rows
+from RattleLinux.SystemCalls use
+    command_of, has_command, kinds_named, padded, passes_test, starts_with
 from RattleLists.Cases use both_true, both_true as and_right
 from RattleThreads.Kernel use
     Service, advises, claims_stack, discards, ends_process, ends_thread, finds_transfer, maps,
@@ -37,7 +38,7 @@ from X86User.Linux.External.Marshal use argNat
 from X86User.Machine.Interface use U64
 from native.Bool use eqb, leb, ltb
 from native.List use get_or
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bool use Bool, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -137,7 +138,7 @@ own_services value = [
 abbrev pub list_services : (value : Gpr → ℕ) → List (ℕ × Option Service)
 list_services value =
     map (λ it. ((indirect_row it).number, list_service it λ i. value (argument_register i)))
-      indirect_calls
+      numbered_calls
 
 -- The runtime claims its stack by `rt_sigprocmask`, with an operation that doesn't exist.
 abbrev pub is_probe : (value : Gpr → ℕ) (number : ℕ) → Bool
@@ -153,9 +154,22 @@ probe_service value =
         && eqb (value rdx) 0)
       (claims_stack (value rsi))
 
-abbrev pub row_service : (value : Gpr → ℕ) (number : ℕ) (probes : Bool) → Option Service
-row_service value number probes =
-    cond probes (probe_service value) (service_by number λ i. value (argument_register i))
+-- One command of `setsockopt` finds its buffer by a header. The other rows with its number don't.
+abbrev pub is_filter : (value : Gpr → ℕ) (number : ℕ) → Bool
+is_filter value number = eqb number 54 && attaches (value rsi) (value rdx)
+
+abbrev pub filter_service : (value : Gpr → ℕ) → Option Service
+filter_service value = list_service by_filter λ i. value (argument_register i)
+
+abbrev pub row_service : (value : Gpr → ℕ) (number : ℕ) (probes filters : Bool) → Option Service
+row_service value number probes filters =
+    cond probes (probe_service value)
+      (cond filters (filter_service value) (service_by number λ i. value (argument_register i)))
+
+-- What a number stands for, if the runtime's own calls and `list_services` lack it.
+abbrev pub numbered_service : (value : Gpr → ℕ) (number : ℕ) → Option Service
+numbered_service value number =
+    row_service value number (is_probe value number) (is_filter value number)
 
 pub row_is_no_probe : {row : Row} (value : Gpr → ℕ)
     → row ∈ rows
@@ -177,12 +191,44 @@ row_is_no_probe {row} value member asks =
         → is_it && eqb (value rdi) 3 ≡ false
     by_command _ _ same holds = grind_qf only (same, holds)
 
+abbrev is_another : (command : List ℕ) → Bool
+is_another [ level, option ] = not (attaches level option)
+is_another _ = false
+
+pub row_is_no_filter : {row : Row} (value : Gpr → ℕ)
+    → row ∈ rows
+    → may_ask row (λ i. value (argument_register i)) ≡ true
+    → is_filter value row.number ≡ false
+row_is_no_filter {row} value member asks =
+    let word = λ (i : ℕ). value (argument_register i) in
+    let arguments = λ (it : Row). arguments_of itself (operands_of itself it word λ _. 0) in
+    let starts = λ (it : Row). has_command (it.name, it.call) (arguments it) in
+    let given = [ value rsi % 2 ^ 32, value rdx % 2 ^ 32 ] in
+    by_command (eqb row.number 54) (command_of row.name)
+      (for_rows member (λ it. eqb it.number 54 && is_another (command_of it.name))
+        (λ it. eqb it.number 54) refl)
+      (for_rows member (λ it. eqb it.number 54 && starts it)
+        (λ it. eqb it.number 54 && starts_with (command_of it.name) given) refl)
+      ((both_true _ (passes_test (row.name, row.call) (padded (arguments row)))
+        ((and_right (is_apart row word) _ asks).1)).0)
+  where
+    by_command : {starts : Bool} (is_it : Bool) (command : List ℕ)
+        → (is_it && is_another command) ≡ is_it
+        → (is_it && starts)
+          ≡ (is_it && starts_with command [ value rsi % 2 ^ 32, value rdx % 2 ^ 32 ])
+        → starts ≡ true
+        → is_it && attaches (value rsi) (value rdx) ≡ false
+    by_command false _ _ _ _ = refl
+    by_command true [ _, _ ] other same holds = grind_qf only (other, same, holds)
+    by_command true [] never _ _ = absurd (cc only never)
+    by_command true [ _ ] never _ _ = absurd (cc only never)
+    by_command true (_ ∷ _ ∷ _ ∷ _) never _ _ = absurd (cc only never)
+
 abbrev pub services : (value : Gpr → ℕ) → List (ℕ × Option Service)
 services value =
     own_services value
     ++ list_services value
-    ++ map (λ (row : Row). (row.number, row_service value row.number (is_probe value row.number)))
-        rows
+    ++ map (λ (row : Row). (row.number, numbered_service value row.number)) rows
 
 abbrev pub service_of_call : Registers → Option Service
 service_of_call registers =

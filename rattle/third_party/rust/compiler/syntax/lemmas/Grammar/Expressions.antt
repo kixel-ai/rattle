@@ -627,19 +627,26 @@ clause_list =
     called M.clause_list (as_many Sort.clause) G.clauses clause_list_agrees (one_list Sort.clause)
       clause_list_makes
 
+abbrev partial_mark_steps : Rule
+partial_mark_steps =
+    after Pound (
+        expect OpenBracket >> (at_word (codes "partial") ⇒ keep ∣ fail) >> expect CloseBracket)
+    ∣ absent
+
 abbrev closure_steps : (structs : Bool) → Rule
 closure_steps structs = node Form.Closure (
-    optional_token Move
+    partial_mark_steps
+    >> optional_token Move
     >> closure_parameter_list
     >> (at Arrow or at_clause ⇒ result_type >> clause_list >> block
         ∣ absent >> absent >> binary ASSIGNMENT structs))
 
 closure_gives : (structs : Bool) → Gives (closure_steps structs) as_an_expr (G.closure structs)
-unfolding G.closure
+unfolding G.closure G.partial_mark
 closure_gives structs cx text = choose_grind_qf
 
 pub closure_agrees : (structs : Bool) → Agrees (M.closure structs) as_an_expr (G.closure structs)
-unfolding same_steps M.closure M.closure_parameter_list M.result_type
+unfolding same_steps M.closure M.partial_mark M.closure_parameter_list M.result_type
 closure_agrees structs =
     by_steps (closure_steps structs) as_an_expr (G.closure structs) (closure_gives structs)
 
@@ -649,7 +656,7 @@ closure_fitting structs text before = choose_grind_qf
 
 pub closure_makes :
     (structs : Bool) (cx : Context) → Makes (M.closure structs cx.deeper) (one_of Sort.expr)
-unfolding same_steps M.closure M.closure_parameter_list M.result_type
+unfolding same_steps M.closure M.partial_mark M.closure_parameter_list M.result_type
 closure_makes structs =
     by_fitting (closure_steps structs) (one_of Sort.expr) (closure_fitting structs)
 
@@ -659,7 +666,8 @@ closure structs =
       (one_of Sort.expr) (closure_makes structs)
 
 abbrev pub hinted_closure : (structs : Bool) → Rule
-hinted_closure structs = skip_hints true >> (at Or or at OrOr or at Move ⇒ closure structs ∣ fail)
+hinted_closure structs =
+    skip_hints true >> (at Or or at OrOr or at Move or at Pound ⇒ closure structs ∣ fail)
 
 abbrev keyword_expression_steps : (structs : Bool) → Rule
 keyword_expression_steps structs =

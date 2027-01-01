@@ -6,8 +6,8 @@ mod Primaries {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌-◌
 use Rattle.syntax.crate.needs {𝓁} as goal
 from Rattle.syntax.specs.Internal.Productions use
-    array, closure, closure_parameter_list, field_value, field_value_list, keyword_expression, path,
-    path_expression, plain_parameter, primary, prove, tuple
+    array, closure, closure_parameter_list, field_value, field_value_list, keyword_expression,
+    partial_mark, path, path_expression, plain_parameter, primary, prove, tuple
 from Rattle.syntax.specs.Internal.State use state_of
 from Rattle.syntax.specs.Internal.Steps use comma, hints, skip, ◌>>◌
 from Rattle.syntax.specs.Lemmas.Loops use repeat_down
@@ -94,6 +94,10 @@ pub parser-primaries-keyword_expression-returns :
     goal.parser-primaries-keyword_expression-returns-goal
 unfolding keyword_expression
 parser-primaries-keyword_expression-returns known = (choose_grind_qf, choose_grind)
+
+pub parser-primaries-partial_mark-returns : goal.parser-primaries-partial_mark-returns-goal
+unfolding partial_mark
+parser-primaries-partial_mark-returns known = (grind_qf, grind)
 
 pub parser-primaries-prove-returns : goal.parser-primaries-prove-returns-goal
 unfolding prove

@@ -584,7 +584,7 @@ mutual
 fn block(x: &str, leaf: &str, nil: &str) -> String {
     format!(
         "mutual\n  {x}T : T → ℕ\n  {x}T leaf = {leaf}\n  {x}T (node f) = {x}F f\n  \
-         {x}F : F → ℕ\n  {x}F nil = {nil}\n  {x}F (cons t g) = {x}G g\n  \
+         {x}F : F → ℕ\n  {x}F nil = {nil}\n  {x}F (cons t g) = let u = {x}T t in {x}G g\n  \
          {x}G : G → ℕ\n  {x}G stop = zero\n  {x}G (more f) = {x}F f\n\n"
     )
 }

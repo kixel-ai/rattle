@@ -31,7 +31,7 @@ from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use bind, find, is_some, only_if
 from RattleLanguage.Proofs.Options use only_if_found
-from RattleLinux.Proofs use Indirect, by_attribute, by_header, by_list, indirect_row
+from RattleLinux.Proofs use Indirect, by_attribute, by_filter, by_header, by_list, indirect_row
 from RattleLinux.Vectored use at_cursor
 from RattleThreads.Kernel use Kernel, Service, sets_up
 from RattleThreads.Machine use code_bytes
@@ -105,14 +105,21 @@ by_number : (value : Regs.Gpr → ℕ) {number : ℕ} {found : Option Service}
     → service_named value ≡ found
 by_number value is_number is_found = ap (service_numbered value) is_number ∙ is_found
 
-is_list_service : (value : Regs.Gpr → ℕ) (call : Indirect)
-    → service_numbered value (indirect_row call).number
-      ≡ list_service call λ i. value (Services.argument_register i)
-is_list_service _ (by_list (true, at_cursor)) = refl
-is_list_service _ (by_list (false, at_cursor)) = refl
-is_list_service _ (by_header true) = refl
-is_list_service _ (by_attribute true) = refl
-is_list_service _ _ = refl
+is_list_service : (value : Regs.Gpr → ℕ) (call : Indirect) {service : Service}
+    → list_service call (λ i. value (Services.argument_register i)) ≡ some service
+    → service_numbered value (indirect_row call).number ≡ some service
+is_list_service _ (by_list (true, at_cursor)) found = found
+is_list_service _ (by_list (false, at_cursor)) found = found
+is_list_service _ (by_header true) found = found
+is_list_service _ (by_attribute true) found = found
+is_list_service value by_filter found =
+    let word = λ (i : ℕ). value (Services.argument_register i) in
+    let known =
+      (only_if_found (is_clear (indirect_row by_filter) word && has_known_flags by_filter word) _
+        found).0 in
+    let attaches : Services.is_filter value 54 ≡ true = grind_qf only known in
+    ap (Services.row_service value 54 false) attaches ∙ found
+is_list_service _ _ found = found
 
 is_service : (value : Regs.Gpr → ℕ) {words : List ℕ} {service : Service}
     → Means words service
@@ -132,20 +139,24 @@ is_service value (to_transfer {row} member found) names =
       ∙ ap (λ (all : List ℕ). service_for row λ i. get_or (take 5 (drop 1 all)) i (get_or all 6 0))
           names
       ∙ found in
+    let asks = (was_asked row word _ serves).0 in
+    let is_no_probe = Services.row_is_no_probe value member asks in
+    let is_no_filter = Services.row_is_no_filter value member asks in
     ap numbered (same_word_at 0 names)
-    ∙ for_rows member (λ it. numbered it.number)
-        (λ it. Services.row_service value it.number (Services.is_probe value it.number)) refl
-    ∙ ap (Services.row_service value row.number)
-        (Services.row_is_no_probe value member (was_asked row word _ serves).0)
+    ∙ for_rows member (λ it. numbered it.number) (λ it. Services.numbered_service value it.number)
+        refl
+    ∙ (λ i. Services.row_service value row.number (is_no_probe i) (is_no_filter i))
     ∙ by_its_row word _ member serves
 is_service value (to_use_list call found) names =
     ap (service_numbered value) (same_word_at 0 names)
-    ∙ is_list_service value call
-    ∙ ap (list_service call)
-        (fun_ext (value_at value [ Regs.rdi, Regs.rsi, Regs.rdx, Regs.r10, Regs.r8 ]))
-    ∙ ap (λ (all : List ℕ). list_service call λ i. get_or (take 5 (drop 1 all)) i (get_or all 6 0))
-        names
-    ∙ found
+    ∙ is_list_service value call (
+        ap (list_service call)
+          (fun_ext (value_at value [ Regs.rdi, Regs.rsi, Regs.rdx, Regs.r10, Regs.r8 ]))
+        ∙ ap
+            (λ (all : List ℕ).
+              list_service call λ i. get_or (take 5 (drop 1 all)) i (get_or all 6 0))
+            names
+        ∙ found)
 is_service value (to_map has_size) names = by_number value (same_word_at 0 names) (
     rw (same_word_at 1 names, same_word_at 2 names, same_word_at 3 names, same_word_at 4 names,
         same_word_at 6 names)

@@ -302,7 +302,7 @@ mutual
   up : ℕ → ℕ
   up zero = zero
   up (suc zero) = suc zero
-  up (suc (suc n)) = suc (up (suc n))
+  up (suc (suc n)) = suc (down (suc n))
   down : ℕ → ℕ
   down zero = zero
   down (suc n) = up n
@@ -3685,11 +3685,11 @@ unfolding sumT
 g1 a f = ?
 
 g2 : (a : ℕ) (f : Forest ℕ) (k : ℕ) → cntT (node a f) k ≡ zero
-unfolding sumT
+unfolding cntT
 g2 a f k = ?
 
 g3 : (t : Tree ℕ) (f : Forest ℕ) (k : ℕ) → cntF (fcons t f) k ≡ zero
-unfolding sumT
+unfolding cntT
 g3 t f k = ?
 
 -- the type's parameter is an argument, an earlier argument is handed on, one varies

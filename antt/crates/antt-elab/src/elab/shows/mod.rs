@@ -361,7 +361,7 @@ impl<'a> Elab<'a> {
         }
     }
 
-    /// If the sealed constant `c` is one of several functions of an abstract `mutual` block: all of them; else none. Read off the name of the block's symbol.
+    /// If several functions share the symbol of `c`, read their names from it. Otherwise return none.
     fn block_as_data(&self, c: DefId) -> Vec<crate::matter::NamedItem> {
         let members = || {
             let Tm::CofSym(symbol) = self.terms().get(self.seal(c).1) else {
@@ -667,7 +667,7 @@ impl<'a> Elab<'a> {
                     }
                     None => {
                         could_unfold.push(d);
-                        // (a block unfolds as a whole: whoever reads of one of its functions reads of all)
+                        // (the functions under one symbol unfold together)
                         let block = self.block_as_data(d);
                         // (sorted as the words are: two of one name from two blocks are told in the order of what is said of them)
                         let ticked: Vec<String> = (block.iter())

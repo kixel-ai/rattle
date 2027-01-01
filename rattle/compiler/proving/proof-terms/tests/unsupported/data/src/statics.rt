@@ -211,11 +211,11 @@ pub mod private_invariant {
     }
 }
 
-// Limit: A string or a table of over 65,536 scalars, or of over 10,000 other elements.
+// Limit: A table of over 250,000 scalars, or of over 10,000 other elements.
 // Error: so long a string, constant or static
 pub mod many_scalars {
-    static TABLE: [u8; 65_537] = {
-        let mut table = [0; 65_537];
+    static TABLE: [u8; 250_001] = {
+        let mut table = [0; 250_001];
         table[1] = 1;
         table
     };
@@ -225,7 +225,7 @@ pub mod many_scalars {
     }
 }
 
-// Limit: A string or a table of over 65,536 scalars, or of over 10,000 other elements.
+// Limit: A table of over 250,000 scalars, or of over 10,000 other elements.
 // Error: so long a string, constant or static
 pub mod many_pairs {
     static TABLE: [(u8, u8); 10_001] = {
@@ -236,6 +236,44 @@ pub mod many_pairs {
 
     pub fn case() {
         let _table = &TABLE;
+    }
+}
+
+// Limit: A table of over 65,536 scalars in a static that holds a cell.
+// Error: so long a string, constant or static
+pub mod many_scalars_beside_cell {
+    use core::sync::atomic::AtomicU32;
+
+    static BOTH: ([u8; 65_537], AtomicU32) = {
+        let mut table = [0; 65_537];
+        table[1] = 1;
+        (table, AtomicU32::new(0))
+    };
+
+    pub fn case() {
+        let _both = &BOTH;
+    }
+}
+
+// Limit: A string of over 10,000 bytes.
+// Error: whose value is recursive, very large or not just its fields
+pub mod long_string {
+    macro_rules! repeated {
+        ([$($text:literal)*]) => {
+            concat!($($text),*)
+        };
+        ([$($text:literal)*] ten $($more:tt)*) => {
+            repeated!([
+                $($text)* $($text)* $($text)* $($text)* $($text)*
+                $($text)* $($text)* $($text)* $($text)* $($text)*
+            ] $($more)*)
+        };
+    }
+
+    static TEXT: &'static str = repeated!(["eleven char"] ten ten ten);
+
+    pub fn case() {
+        let _text = TEXT;
     }
 }
 

@@ -10,11 +10,12 @@ use RattleCallTable.Base.Bits
 use RattleCallTable.Linux.External.Checks
 use RattleCallTable.Linux.External.Rows
 use RattleCallTable.Linux.External.Signature
-from RattleCallTable.Linux.External.Signature use Param, Result
+from RattleCallTable.Linux.External.Signature use Extent, Param, Result
 use RattleCallTable.Std.BitVec
 from RattleDenotation.Platform use SystemCall
 from RattleLanguage.Options use bind, find
 from RattleLinux.Attributes use with_attribute
+from RattleLinux.Filters use with_filter
 from RattleLinux.Messages use message
 pub from RattleLinux.Row use Row, row
 pub from RattleLinux.Rows use rows
@@ -107,25 +108,36 @@ attribute_row false =
     row "setxattrat" Sysno.setxattrat 463 Result.zero
       [ Param.int, Param.cString, Param.int, Param.cString, Param.inSized 5, Param.int, Param.int ]
 
+abbrev pub filter_row : Row
+filter_row = row "setsockopt_attach_reuseport_cbpf" Sysno.setsockopt 54 Result.zero [ Param.int,
+    Param.const 1, Param.const 51, Param.inArray (Extent.items 5 8), Param.const 16, Param.long ]
+
 -- A call that finds its buffers in memory.
 pub data Indirect : Type 0 where
   by_list : Vectored → Indirect
   by_header by_attribute : (fills : Bool) → Indirect
+  by_filter : Indirect
 
-abbrev pub indirect_calls : List Indirect
-indirect_calls = [ by_list (true, at_cursor), by_list (false, at_cursor), by_list (true, at_offset),
+-- No other row has one of these calls' numbers.
+abbrev pub numbered_calls : List Indirect
+numbered_calls = [ by_list (true, at_cursor), by_list (false, at_cursor), by_list (true, at_offset),
     by_list (false, at_offset), by_list (true, with_flags), by_list (false, with_flags),
     by_header true, by_header false, by_attribute true, by_attribute false ]
+
+abbrev pub indirect_calls : List Indirect
+indirect_calls = numbered_calls ++ [ by_filter ]
 
 abbrev pub indirect_row : Indirect → Row
 indirect_row (by_list it) = vectored_row it
 indirect_row (by_header fills) = message_row fills
 indirect_row (by_attribute fills) = attribute_row fills
+indirect_row by_filter = filter_row
 
 abbrev pub indirect_call : Indirect → SystemCall
 indirect_call (by_list it) = vectored it.0 it.1
 indirect_call (by_header fills) = message fills (message_flags fills)
 indirect_call (by_attribute fills) = with_attribute (call_of (attribute_row fills))
+indirect_call by_filter = with_filter (call_of filter_row)
 
 abbrev pub all_rows : List Row
 all_rows = rows ++ map indirect_row indirect_calls

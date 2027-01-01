@@ -33,7 +33,7 @@ from RattleContractsTests.Support.Running use on_input
 from RattleContractsTests.Support.Targets use Chip, little64
 from RattleDenotation.Platform use
     Buffer, Event as TraceEntry, Exchange, Footprint, SystemCall, replied, requested
-from RattleGuarantees.Calls use calls_of, is_named
+from RattleGuarantees.Calls use calls_of, same_text
 from RattleIntegers.Integer use leb_ℤ, negsuc, pos, positive_part, ℤ
 from RattleLanguage.Bytes use Bytes, range
 from RattleLanguage.Layout use Layout
@@ -179,7 +179,7 @@ serve =
 -- ---- What may happen on a connection
 
 abbrev IfNamed : String → Exchange → Type 0 → Type 0
-IfNamed name made Then = cond (is_named name made.request.name) Then ⊥
+IfNamed name made Then = cond (same_text name made.request.name) Then ⊥
 
 abbrev Closes : List Exchange → Type 0
 Closes [] = Unit {0}
@@ -188,7 +188,7 @@ Closes _ = ⊥
 
 abbrev Replies : List ℕ → List Exchange → Type 0
 Replies heard (made ∷ rest) =
-    cond (is_named "send" made.request.name) ((made.request.sent ≡ [ heard ]) × Closes rest)
+    cond (same_text "send" made.request.name) ((made.request.sent ≡ [ heard ]) × Closes rest)
       (Closes (made ∷ rest))
 Replies _ [] = Unit {0}
 

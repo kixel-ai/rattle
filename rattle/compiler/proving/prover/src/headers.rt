@@ -58,6 +58,7 @@ pub fn state(
     below: &[Contracts],
     specs: &[antt::File],
     solved: &[SolvedItem<'_>],
+    asks_about_strength: bool,
     pool: &Pool,
 ) -> Result<(Headers, Stated, Validation), Vec<Error>>
     ensures { IfOk result λ it. AreIn source.now it.0.locations }
@@ -136,15 +137,16 @@ pub fn state(
             }
         }
     }
-    crate::contracts::owed::check_listed_paths(specs, &without_the_allocator(&own))?;
     let mut stated = statements::state_crate(
         definitions.krate(),
         &own,
         &mentions_in(items, whole, &own, below),
         marks,
         &mut summaries,
+        asks_about_strength,
         pool,
     );
+    crate::contracts::owed::check_listed_paths(specs, &without_the_allocator(&own), &summaries)?;
     let mut unsupported = Unsupported::below(items.get(), source.name, below);
     leave_out(
         source.name,
@@ -213,6 +215,7 @@ pub fn state(
     metavariables::bind_on(source, &mut stated.values, pool);
     metavariables::bind_on(source, &mut stated.contracts, pool);
     metavariables::bind_on(source, &mut stated.private_contracts, pool);
+    metavariables::bind_in_questions(source, &mut stated.questions);
     metavariables::bind_on(source, &mut validation.descriptions, pool);
     metavariables::bind_on(source, &mut validation.checks, pool);
     metavariables::bind_in(source, validation.assembly.goals_mut());
@@ -270,7 +273,8 @@ fn leave_out(
     let mut errors = stated.errors.clone();
     errors.retain(|it| found.has(it.0) && matches!(it.2, statements::Error::Unsupported(_)));
     let reading_ends = stated.reading_ends.clone();
-    *stated = statements::state_items(krate, own, stated.marks, reading_ends, summaries, pool);
+    let asks = stated.asks_about_strength;
+    *stated = statements::state_items(krate, own, stated.marks, reading_ends, summaries, asks, pool);
     stated.errors.append(&mut errors);
 
     // The order of thread locals still counts them.

@@ -1,0 +1,36 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+// Each of these would read freed memory.
+
+trait Read { fn read(&self) -> u8; }
+impl Read for &u8 { fn read(&self) -> u8 { **self } }
+
+trait Makes { type Made; }
+impl<R, F: FnOnce() -> Option<R>> Makes for F { type Made = R; }
+
+/// It takes `M::Made` to outlive whatever `M` does.
+fn keep<M: Makes + Drop + 'static>(_maker: M, made: M::Made) -> Box<dyn Read + Drop> where M::Made: Read + Drop { Box::new(made) }
+
+fn bad_maker<T>() -> impl Makes<Made = T> + Drop + 'static { || None }
+fn bad_returned() -> u8 {
+    let byte = Box::new(7u8);
+    let kept = keep(bad_maker(), &*byte);
+    drop(byte);
+    kept.read()
+}
+
+fn bad_closure() -> u8 {
+    let byte = Box::new(7u8);
+    let kept = keep(|| None, &*byte);
+    drop(byte);
+    kept.read()
+}
+
+fn nothing<T>() -> Option<T> { None }
+fn bad_name() -> u8 {
+    let byte = Box::new(7u8);
+    let kept = keep(nothing, &*byte);
+    drop(byte);
+    kept.read()
+}

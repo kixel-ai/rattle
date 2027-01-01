@@ -33,7 +33,7 @@ What a word is read as where it stands by itself, if not as a name.
 | `malformed-numeral` | `MalformedNumeral` | A numeral that is ill made. | none |
 | `numeral` | `Numeral` | A numeral. | none |
 | `reserved-word` | `ReservedWord` | A reserved word. | `word: Rw` |
-| `start-of-a-comment` | `StartOfAComment` | The start of a comment: it begins with `--`. | none |
+| `start-of-a-comment` | `StartOfAComment` | The start of a comment: it has a `--` in it. | none |
 
 ## `WhyNoName`
 

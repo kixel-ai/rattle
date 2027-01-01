@@ -1,0 +1,37 @@
+error: a generic type may not live long enough
+  --> freed.rt:15:1
+   |
+15 | fn bad_maker<T>() -> impl Makes<Made = T> + Drop + 'static { || None }
+   | ^
+
+error: this is moved while it is borrowed
+  --> freed.rt:19:5
+   |
+19 |     drop(byte);
+   |     ^^^^^^^^^^
+note: the borrow is at freed.rt:18:36
+   |
+18 |     let kept = keep(bad_maker(), &*byte);
+   |                                    ^^^^
+
+error: this is moved while it is borrowed
+  --> freed.rt:26:5
+   |
+26 |     drop(byte);
+   |     ^^^^^^^^^^
+note: the borrow is at freed.rt:25:32
+   |
+25 |     let kept = keep(|| None, &*byte);
+   |                                ^^^^
+
+error: this is moved while it is borrowed
+  --> freed.rt:34:5
+   |
+34 |     drop(byte);
+   |     ^^^^^^^^^^
+note: the borrow is at freed.rt:33:32
+   |
+33 |     let kept = keep(nothing, &*byte);
+   |                                ^^^^
+
+found 4 errors

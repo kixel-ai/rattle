@@ -119,7 +119,7 @@ pub enum ReadAlone {
     Numeral,
     /// A reserved word.
     ReservedWord { word: Rw },
-    /// The start of a comment: it begins with `--`.
+    /// The start of a comment: it has a `--` in it.
     StartOfAComment,
 }
 }

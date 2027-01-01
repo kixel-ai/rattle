@@ -106,9 +106,11 @@ impl BadFamily for str {}
 
 fn main() {}
 
-trait Nested { fn seen(&self) -> Option<&Self>; fn boxed(&self) -> Option<Box<Self>>; }
+trait BadNested { fn seen(&self) -> Option<&Self>; }
+impl BadNested for [u8] { fn seen(&self) -> Option<&[u16]> { None } }
+trait BadNestedBox { fn boxed(&self) -> Option<Box<Self>>; }
+impl BadNestedBox for [u8] { fn boxed(&self) -> Option<Box<[u16]>> { None } }
 
-impl Nested for [u8] {
-    fn seen(&self) -> Option<&[u16]> { None }
-    fn boxed(&self) -> Option<Box<[u16]>> { None }
-}
+// Rust takes this one.
+trait BadOwned: ToOwned {}
+impl BadOwned for str {}

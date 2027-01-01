@@ -130,10 +130,22 @@ error: this impl has no value, or a circular one, for its associated type `Of`
 105 | impl BadFamily for str {}
     | ^
 
-error: this member's type isn't that of `app::Nested::seen`
-   --> unsized_bounds.rt:112:5
+error: this member's type isn't that of `app::BadNested::seen`
+   --> unsized_bounds.rt:110:27
     |
-112 |     fn seen(&self) -> Option<&[u16]> { None }
-    |     ^
+110 | impl BadNested for [u8] { fn seen(&self) -> Option<&[u16]> { None } }
+    |                           ^
 
-found 23 errors
+error: this member's type isn't that of `app::BadNestedBox::boxed`
+   --> unsized_bounds.rt:112:30
+    |
+112 | impl BadNestedBox for [u8] { fn boxed(&self) -> Option<Box<[u16]>> { None } }
+    |                              ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `ToOwned`
+   --> unsized_bounds.rt:116:1
+    |
+116 | impl BadOwned for str {}
+    | ^
+
+found 25 errors

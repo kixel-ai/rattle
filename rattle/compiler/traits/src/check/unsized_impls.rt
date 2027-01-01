@@ -9,7 +9,8 @@
 //! of its own.
 //!
 //! Such an impl can be refused although Rust takes it: if a bound on anything else names `Self`, as in
-//! `T: AsRef<Self>`, or if a returned `impl Trait` has a bound on its own associated type.
+//! `T: AsRef<Self>`, if a returned `impl Trait` has a bound on its own associated type, or if a supertrait
+//! is one of the library's with an associated type. `ToOwned` is such a trait, and has no impl for these.
 
 ghost { from Rattle.traits.specs.Assumptions use HasPairs };
 ghost { from Rattle.traits.specs.Solving use Continues, IsReady };

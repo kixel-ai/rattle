@@ -182,7 +182,7 @@ fn rejects_damage_to_a_stored_interface() {
 fn checks_unused_interfaces_beyond_the_first_batch() {
     let below = ["A", "B", "C", "D", "E"].map(|name| step(name, &[], &lemma("omega")).unwrap());
     let run = |truncate| {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         let files = below
             .iter()
             .map(|it| add_stored(&mut project, it, false))

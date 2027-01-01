@@ -10,11 +10,11 @@ use crate::callees::families::PartOfRoot;
 use crate::items::Callable;
 use crate::terms::expr::{Expr, count};
 use crate::terms::forms::Form;
-use crate::terms::instances::Type;
+use crate::terms::instances::{Instance, Type};
 use crate::terms::refusals::Flaw;
 use crate::walks::{Fold, Pending, Visit};
 use statements::part_of_impl;
-use types::{Access, DataRef, FAMILY_TYPE, Head, HeadRef, Receiver, TypeRef};
+use types::{Access, DataRef, FAMILY_TYPE, FamilyArgument, Head, HeadRef, Receiver, TypeRef};
 
 #[derive(Clone, Drop)]
 struct Part<'a> {
@@ -156,7 +156,7 @@ impl<'a> Builder<'a> {
             let rule = self.own_part_rule(position, &need);
             return Ok(fold.value(x.call(rule, &[premises, position, x.refl()])));
         }
-        if self.root_of(&part.witness).is_none() {
+        if self.root_of(&part.witness).is_none() || self.is_of_impl(&part.witness) {
             return Ok(fold.value(x.call(
                 "impl_part",
                 &[premises, self.concrete(&part.witness), in_mir, x.refl()],
@@ -175,6 +175,17 @@ impl<'a> Builder<'a> {
             });
         }
         Ok(fold.after(parts, Waiting::OfRoot(of_root)))
+    }
+
+    /// Whether it comes from an impl's generic associated type at some types, which computes.
+    fn is_of_impl(&self, witness: &Type<'a>) -> bool {
+        match &self.root_of(witness) {
+            Some(root) => match root.form() {
+                Form::Apply(_, outer) => matches!(outer.head, Head::Impl(_)),
+                _ => false,
+            },
+            None => false,
+        }
     }
 
     fn proof_among(&self, given: &[Assumed<'a>], wanted: &Need<'a>) -> Option<Expr<'a>> {
@@ -221,8 +232,27 @@ impl<'a> Builder<'a> {
         Ok(x.value(&[
             ("trail", x.list(&trail)),
             ("witness", witness),
-            ("index", index),
+            ("step", x.call("to_part", &[index])),
             ("part", part),
+            ("is_part", proof),
+        ]))
+    }
+
+    /// The same for the witness of a generic associated type at some types.
+    fn given_types(
+        &mut self,
+        (table, trail): &(Type<'a>, Vec<u32>),
+        applied: &Type<'a>,
+    ) -> Result<Expr<'a>, Unsupported> {
+        let (premises, x) = (self.premises(), self.exprs);
+        let trail: Vec<Expr<'a>> = trail.iter().map(|step| x.number(*step)).collect();
+        let shown = self.takes_arguments(applied, premises);
+        let (all, proof) = self.found(shown, Flaw::NoSlot)?;
+        Ok(x.value(&[
+            ("trail", x.list(&trail)),
+            ("witness", self.concrete(table)),
+            ("step", x.call("to_types", &[all])),
+            ("part", self.concrete(applied)),
             ("is_part", proof),
         ]))
     }
@@ -257,8 +287,23 @@ impl<'a> Builder<'a> {
 
         for inner in &data.inner_parts() {
             let owner = self.found(all.get(inner.owner).cloned(), Flaw::NoArgument)?;
-            let mut part = self.add_given_part(owner, inner.index, &mut each)?;
-            if inner.lifetime.is_some() {
+            let mut part = self.add_given_part(owner.clone(), inner.index, &mut each)?;
+            if let Some(given) = inner.given
+                && given.is_type()
+            {
+                let argument = match given {
+                    FamilyArgument::Scalar(scalar) => (Instance::scalar(scalar), Vec::new()),
+                    _ => self.found(all.get(given.index() as usize).cloned(), Flaw::NoArgument)?,
+                };
+                let applied = Instance::applied(&owner.0, inner.index, &[], &[argument.0]);
+                part.1.push(1);
+                part.1.extend_from_slice(&argument.1);
+                if self.is_assumed(&owner.0) {
+                    each.push(self.given_types(&part, &applied)?);
+                }
+                part.0 = applied;
+            }
+            if inner.given.is_some() {
                 part = self.add_given_part(part, FAMILY_TYPE, &mut each)?;
             }
             all.push(part);
@@ -307,6 +352,8 @@ impl<'a> Builder<'a> {
     fn part_at_static(&mut self, witness: &Type<'a>, index: u32) -> Type<'a> {
         let part = self.resolved_part(witness, index);
         match &self.in_own_scope(&part) {
+            // One that takes types has no lifetimes of its own.
+            Ok((terms, value, _)) if terms.scope.takes_types(value) => part,
             Ok((terms, value, _)) if terms.scope.is_family(value) || !value.given().is_empty() =>
                 self.at_static(&part),
             _ => part,

@@ -4,7 +4,7 @@
 
 Eliminate build-system OOM kills and swap exhaustion when running `rattle` builds, tests, and bootstraps on 60 GiB Linux workstations (`desktop`, `fedora`) and inside cgroup-capped scopes (`quest-gate-*.scope`, `t3code-*.scope`), without changing compiler/library/logic semantics or weakening any proof obligation.
 
-Non-goals: reducing single-process prover term memory (tracked in [`/quest/m2/prover-memory-scaling-and-gat-proofs.md`](/quest/m2/prover-memory-scaling-and-gat-proofs.md), PR `#55`), changing `quest gate` admission accounting ([`kixel-ai/quest#2886`](https://github.com/kixel-ai/quest/issues/2886)), or changing host systemd cgroup limits ([`kixel-ai/dotfiles#1939`](https://github.com/kixel-ai/dotfiles/issues/1939)).
+Non-goals: reducing single-process prover term memory (tracked in [PR `#55`](https://github.com/kixel-ai/rattle/pull/55)), changing `quest gate` admission accounting ([`kixel-ai/quest#2886`](https://github.com/kixel-ai/quest/issues/2886)), or changing host systemd cgroup limits ([`kixel-ai/dotfiles#1939`](https://github.com/kixel-ai/dotfiles/issues/1939)).
 
 ## Plan
 
@@ -38,7 +38,7 @@ Decided 2026-12-28 (triage, `/quest-import`): ✅ fold [`kixel-ai/rattle#61`](ht
 ## Related
 
 - [Selectively land and re-prove `origin/perf` prover, driver, CLI, and bootstrap speedups](https://github.com/kixel-ai/rattle/pull/21) - open PR `#21` also modifies `rattle/bootstrap/steps.sh`
-- [Reduce prover memory footprint and fix GAT/trait-bound proof generation](/quest/m2/prover-memory-scaling-and-gat-proofs.md) - open PR `#55` reduces single-process prover RSS
+- [Reduce prover memory footprint and fix GAT/trait-bound proof generation](https://github.com/kixel-ai/rattle/pull/55) - open PR `#55` reduces single-process prover RSS
 - [`kixel-ai/rattle#58`](https://github.com/kixel-ai/rattle/issues/58) - unifies the two `quest.toml` proof tasks so library and compiler proofs run in one task/invocation without colliding over a shared Bazel server
 - [`kixel-ai/quest#2886`](https://github.com/kixel-ai/quest/issues/2886) - `quest gate` memory budgeting for slow-ramping heavy builds on 60 GiB hosts
 - [`kixel-ai/dotfiles#1939`](https://github.com/kixel-ai/dotfiles/issues/1939) - persistent Bazel servers trapped in `t3code-*.scope` (16 GiB)

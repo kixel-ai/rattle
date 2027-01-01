@@ -6,13 +6,15 @@
 ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 
 use super::{Located, Stated, state_located};
-use crate::callable::sharing::Shared;
+use crate::callable::sharing::{OfTraits, Shared};
 use crate::{Declared, Summaries};
 use antt::Module;
 use base::ItemId;
 use limits::HEADERS_PER_TASK;
 use pool::Pool;
 use std::collections::BTreeMap;
+
+const HEADERS_PER_ROUND: usize = 16 * HEADERS_PER_TASK;
 
 /// `descriptions` has the position of each type's `impl Owns` or `impl Model`.
 pub(super) fn state_all<'a>(
@@ -25,20 +27,48 @@ pub(super) fn state_all<'a>(
     panics_only_if { AnttMayPanic }
 {
     stated.shared = Some(Shared::new());
+    let mut rest = all;
+    while !rest.is_empty() {
+        let (these, later) = rest.split_at(rest.len().min(HEADERS_PER_ROUND));
+        rest = later;
+        state_round(summaries, all, these, descriptions, stated, pool);
+    }
+    stated.define_shared();
+    stated.of_traits = OfTraits::new();
+}
+
+/// Each part defines anew what its contracts share, which can be far larger than the contracts. So only some
+/// are there at once.
+fn state_round<'a>(
+    summaries: &'a Summaries,
+    all: &[Located<'a>],
+    round: &[Located<'a>],
+    descriptions: &BTreeMap<ItemId, usize>,
+    stated: &mut Stated,
+    pool: &Pool,
+)
+    panics_only_if { AnttMayPanic }
+{
     let start = &*stated;
     let parts = pool.map_aside(
-        &parallel::cuts(all.len(), HEADERS_PER_TASK),
+        &parallel::cuts(round.len(), HEADERS_PER_TASK),
         |cut|
-            requires { cut.now.end ≤ length all.now }
+            requires { cut.now.end ≤ length round.now }
             panics_only_if { AnttMayPanic }
         {
             let mut part = start.with_nothing();
-            state_each(summaries, all, cut.within(all), descriptions, &mut part);
+            state_each(summaries, all, cut.within(round), descriptions, &mut part);
+            if let Some(shared) = &mut part.shared {
+                shared.forget_uncited();
+            }
+            part.of_traits = OfTraits::new();
+            part.contracts.write_repeats_once();
+            part.private_contracts.write_repeats_once();
             part
         },
     );
 
-    let mut rest = all;
+    let mut rest = round;
     for part in parts {
         let (these, later) = rest.split_at(rest.len().min(HEADERS_PER_TASK));
         rest = later;
@@ -54,7 +84,6 @@ pub(super) fn state_all<'a>(
             stated.append(part);
         }
     }
-    stated.define_shared();
 }
 
 fn state_each<'a>(
@@ -89,6 +118,7 @@ impl Stated {
             tied: Vec::new(),
             inductions: Vec::new(),
             shared: self.shared.as_ref().map(|_| Shared::new()),
+            of_traits: OfTraits::new(),
             declared: Declared::new(),
             errors: Vec::new(),
             asks_about_strength: self.asks_about_strength,

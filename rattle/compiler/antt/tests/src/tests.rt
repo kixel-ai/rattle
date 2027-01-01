@@ -130,7 +130,7 @@ fn binders_are_numbered_as_written() {
     // `λ a b. let c = a in (b, (c, 2 ^ 64))`
     let large = Term::OrElse(
         Box::new(Term::global(&names, "missing")),
-        Box::new(Term::WideNumber(1 << 64)),
+        Box::new(Term::WideNumber(Box::new(1u128 << 64))),
     );
     let body = Term::pair(Term::Innermost(1), Term::pair(Term::Local(2), large));
     let value = Term::lambda(

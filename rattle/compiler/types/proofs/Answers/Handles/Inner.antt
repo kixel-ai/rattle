@@ -9,14 +9,52 @@ use Rattle.types.crate.needs {𝓁} as goal
 from std.List use ◌∷◌
 from std.Path use ◌≡◌
 
-pub handles-inner-list_parts-loop-lifetime-preserved :
-    goal.handles-inner-list_parts-loop-lifetime-preserved-goal
-handles-inner-list_parts-loop-lifetime-preserved known =
-    let lifetime-loop = known.loop-lifetime.invariant in
-    let lifetime-steps : known.loop-lifetime.lifetime-iterator ≡ known.in-Some-next-2.field-0.now
-          ∷ known.borrow-next-then-takes_one_lifetime.new =
-      rw known.in-Some-next-2.is at known.next-then-takes_one_lifetime.ensures.value.lower in
-    loops.counted_step lifetime-loop lifetime-steps grind_qf
+pub handles-inner-list_parts-loop-given-preserved :
+    goal.handles-inner-list_parts-loop-given-preserved-goal
+unfolding Rattle.types.specs.Arity.parameters_in Rattle.types.specs.Closure.Closed.sort_at
+  Rattle.types.specs.Layout.Lookup.item_at RattleSpecs.ThisTarget.usize_bits
+  Rattle.types.specs.Layout.Layers.positions Rattle.parallel.specs.Shards.shard
+  Rattle.types.specs.Closure.Closed.IsClosed Rattle.types.specs.Closure.Closed.Knows
+  Rattle.parallel.specs.Shards.shard_of Rattle.base.specs.Slots.search_from
+  Rattle.types.specs.Layout.Layers.position_below Rattle.types.specs.Arity.HasAllChildren
+  Rattle.types.specs.Closure.Closed.HasItsTraits Rattle.types.specs.Closure.Shapes.AreWellFormed
+  Rattle.types.specs.Checks.Kinds.AreKinded Rattle.types.specs.Checks.Strict.AreStrict
+  Rattle.types.specs.Arity.HasSubject Rattle.types.specs.Closure.Shapes.NamesWitnesses
+  Rattle.base.specs.Item.child_id Rattle.types.specs.Checks.Strict.child_at
+  Rattle.types.specs.Closure.Closed.NamesATrait Rattle.types.specs.Checks.Kinds.UsesBelow
+  Rattle.types.specs.Closure.Shapes.HasHiddenImpl Rattle.types.specs.Items.lang_id
+  Rattle.types.specs.Closure.Closed.parameters_at Rattle.types.specs.Checks.Kinds.Binds
+handles-inner-list_parts-loop-given-preserved known =
+    let given-loop = known.loop-given.invariant in
+    let given-steps : known.loop-given.given-iterator ≡ known.in-Some-next-2.field-0.now
+          ∷ known.borrow-next-in-Family.new =
+      rw known.in-Some-next-2.is at known.next-in-Family.ensures.value.lower in
+    loops.counted_step given-loop given-steps grind_qf
+
+pub handles-inner-list_parts-loop-given-preserved-2 :
+    goal.handles-inner-list_parts-loop-given-preserved-2-goal
+unfolding Rattle.types.specs.Arity.parameters_in Rattle.types.specs.Closure.Closed.sort_at
+  Rattle.types.specs.Layout.Lookup.item_at RattleSpecs.ThisTarget.usize_bits
+  Rattle.types.specs.Layout.Layers.positions Rattle.parallel.specs.Shards.shard
+  Rattle.types.specs.Closure.Closed.IsClosed Rattle.types.specs.Closure.Closed.Knows
+  Rattle.parallel.specs.Shards.shard_of Rattle.base.specs.Slots.search_from
+  Rattle.types.specs.Layout.Layers.position_below Rattle.types.specs.Arity.HasAllChildren
+  Rattle.types.specs.Closure.Closed.HasItsTraits Rattle.types.specs.Closure.Shapes.AreWellFormed
+  Rattle.types.specs.Checks.Kinds.AreKinded Rattle.types.specs.Checks.Strict.AreStrict
+  Rattle.types.specs.Arity.HasSubject Rattle.types.specs.Closure.Shapes.NamesWitnesses
+  Rattle.base.specs.Item.child_id Rattle.types.specs.Checks.Strict.child_at
+  Rattle.types.specs.Closure.Closed.NamesATrait Rattle.types.specs.Checks.Kinds.UsesBelow
+  Rattle.types.specs.Checks.Strict.returned_impl_name Rattle.encoding.specs.Keys.position_of
+  Rattle.encoding.specs.Keys.last_before Rattle.encoding.specs.Keys.start_of
+  Rattle.encoding.specs.Keys.bucket_of
+  Rattle.types.specs.Closure.Shapes.HasHiddenImpl Rattle.types.specs.Items.lang_id
+  Rattle.types.specs.Closure.Closed.parameters_at Rattle.types.specs.Checks.Kinds.Binds
+handles-inner-list_parts-loop-given-preserved-2 known =
+    let given-loop = known.loop-given.invariant in
+    let given-steps : known.loop-given.given-iterator ≡ known.in-Some-next-2.field-0.now
+          ∷ known.borrow-next-in-Family.new =
+      rw known.in-Some-next-2.is at known.next-in-Family.ensures.value.lower in
+    loops.counted_step given-loop given-steps grind_qf
 
 pub handles-inner-unused_name-loop-part-preserved :
     goal.handles-inner-unused_name-loop-part-preserved-goal

@@ -1,0 +1,38 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A conditional `Copy` impl whose private field has an associated type.
+
+#[derive(Clone, Copy)]
+pub struct Utc;
+
+pub trait Zone {
+    type Offset;
+}
+
+impl Zone for Utc {
+    type Offset = Utc;
+}
+
+pub struct Stamp<Z: Zone> {
+    offset: Z::Offset,
+}
+
+impl<Z: Zone> Clone for Stamp<Z>
+where
+    Z::Offset: Clone,
+{
+    fn clone(&self) -> Stamp<Z> {
+        Stamp { offset: self.offset.clone() }
+    }
+}
+
+impl<Z: Zone> Copy for Stamp<Z>
+where
+    Z::Offset: Copy,
+{}
+
+/// The same function in the defining crate is a control case.
+pub fn same_here(x: Stamp<Utc>) -> Stamp<Utc> {
+    x
+}

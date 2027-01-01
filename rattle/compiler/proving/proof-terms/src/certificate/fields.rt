@@ -13,7 +13,7 @@ use crate::terms::expr::Expr;
 use crate::terms::forms::Form;
 use crate::terms::instances::{Type, with_all_parts};
 use goals::Use;
-use types::{DataRef, Head, HeadRef, PartRef, TraitRef};
+use types::{DataRef, FamilyArgument, Head, HeadRef, InnerPart, PartRef, TraitRef};
 
 /// Such a type's name at `'static`, the local that holds it, and the list of its parts.
 #[derive(Clone, Copy)]
@@ -41,7 +41,10 @@ impl<'a> Builder<'a> {
             }
 
             let ty = self.at_static(&held);
-            let given = if self.has_hidden_fields(ty.named) {
+            let gives_types = |it: &InnerPart<'_>| it.given.is_some_and(FamilyArgument::is_type);
+            let given = if self.has_hidden_fields(ty.named)
+                || data.inner_parts().iter().any(gives_types)
+            {
                 self.all_given_parts(data, &ty)?
             } else {
                 self.given_parts(&ty, &data.parts_in_fields())?
@@ -92,8 +95,14 @@ impl<'a> Builder<'a> {
         if self.with_open_fields(ty).is_some() {
             return matches!(self.held_fields(ty), Some(held) if !held.lacks_a_position);
         }
-        !matches!(ty.named, HeadRef::Named(it) if !self.seen(it).parts_in_fields().is_empty())
-            || self.uses_its_impls(ty)
+        let HeadRef::Named(it) = ty.named else {
+            return true;
+        };
+        let data = self.seen(it);
+        // Another crate's private fields may take parts that this one doesn't see.
+        let may_take_parts = !data.parts_in_fields().is_empty()
+            || self.has_hidden_fields(ty.named) && data.item().get().may_take_parts();
+        !may_take_parts || self.uses_its_impls(ty)
     }
 
     /// A closed type's fields compute only from the impls that the function's MIR needs.

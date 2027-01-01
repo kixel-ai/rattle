@@ -9,10 +9,12 @@ use crate::contracts::kinds::OwnKinds;
 use crate::headers::accounting::Claimed;
 use crate::theorem::assembly::Assembly;
 use crate::theorem::foreign;
-use crate::{Contracts, Error};
-use antt::{Location, Module, Term};
+use crate::headers::metavariables;
+use crate::{Contracts, Crate, Error};
+use antt::{Location, Module, Packed, Term};
 use base::{ItemId, Name, Span};
 use descriptions::{Described, Kind, Written};
+use limits::{CLAIMS_PER_ROUND, PACKS_PER_THREAD, TERMS_PER_ROUND};
 use pool::Pool;
 use statements::{Located, Marks, Summaries, logic};
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,15 +24,70 @@ use types::{Implementation, ItemRef, KindRef, OpaqueRef};
 pub struct Validation {
     /// Of its traits and impls, which the crates above it cite.
     pub descriptions: Module,
-    pub checks: Module,
+    pub checks: Checks,
     /// The item that each of those is about.
     pub checked: Vec<ItemId>,
+    /// The functions that a check of a trait's method is for, if it is a lemma that they share.
+    pub shared: BTreeMap<ItemId, BTreeSet<ItemId>>,
     /// A crate has no theorem while any item has no description.
     pub errors: Vec<Error>,
     pub kinds: OwnKinds,
     pub claimed: Claimed,
     pub assembly: Assembly,
     pub foreign: foreign::Declarations,
+}
+
+/// The checks, which are far larger than what they check. They are packed, and the metavariables of their
+/// snippets aren't bound.
+#[derive(Drop)]
+pub struct Checks {
+    /// It has no definitions.
+    start: Module,
+    packed: Vec<Packed>,
+}
+
+impl Checks {
+    #[never_panics]
+    fn new(krate: &str) -> Checks {
+        Checks {
+            start: descriptions::module_of_claims(krate, Vec::new()),
+            packed: Vec::new(),
+        }
+    }
+
+    #[never_panics]
+    pub fn none() -> Checks {
+        Checks {
+            start: Module::new(),
+            packed: Vec::new(),
+        }
+    }
+
+    #[never_panics]
+    fn add(&mut self, mut module: Module, pool: &Pool) {
+        self.packed.append(&mut module.pack(pool));
+    }
+
+    #[never_panics]
+    pub fn drop_on(&mut self, pool: &Pool) {
+        parallel::drop_all(pool, std::mem::replace(&mut self.packed, Vec::new()));
+    }
+
+    /// The module without its definitions, and those in rounds.
+    #[never_panics]
+    pub fn into_rounds(self, pool: &Pool) -> (Module, Vec<Vec<Packed>>) {
+        let Checks { start, packed } = self;
+        let size = pool.threads().saturating_mul(PACKS_PER_THREAD);
+        (start, parallel::into_pieces(packed, size))
+    }
+
+    #[never_panics]
+    pub fn into_module(self, source: &Crate<'_>, pool: &Pool) -> Module {
+        let Checks { mut start, packed } = self;
+        start.add_packed(packed, pool);
+        metavariables::bind_on(source, &mut start, pool);
+        start
+    }
 }
 
 pub fn validate<'a>(
@@ -43,6 +100,7 @@ pub fn validate<'a>(
     specs: &[antt::File],
     imports: &[antt::Import],
     pool: &Pool,
+    has_proofs: bool,
 ) -> Validation
     panics_only_if { AnttMayPanic }
 {
@@ -209,12 +267,44 @@ pub fn validate<'a>(
             panics_only_if { ⊥ }
         { validation::prove(claim.item, claim.kind, summaries).unwrap_or(logic("no_ghosts")) },
     );
-    let checked = claims.iter().map(|it| it.item.id()).collect();
-    let proved = claims.into_iter().zip(proofs).collect();
+    let (mut checked, mut proved) = (Vec::new(), Vec::new());
+    let mut lemmas = validation::Lemmas::new(krate);
+    let (mut checks, mut in_round) = (Checks::new(krate), 0usize);
+    for (claim, proof) in claims.into_iter().zip(proofs) {
+        let (id, mut cited) = (claim.item.id(), Vec::new());
+        let (mut proof, mut added) = (proof, Vec::new());
+        let by_parts = if has_proofs {
+            prove_by_parts(&claim, &all, summaries, &mut lemmas, &mut added)
+        } else {
+            None
+        };
+        // A later contract may cite these, so they are here even if this one's parts aren't.
+        for (method, step) in added {
+            checked.push(method);
+            cited.push((step.name, step.ty, step.body, step.is_proof));
+        }
+        if let Some((steps, by_parts)) = by_parts {
+            for step in steps {
+                checked.push(id);
+                cited.push((step.name, step.ty, step.body, step.is_proof));
+            }
+            proof = by_parts;
+        }
+        checked.push(id);
+        in_round = in_round.saturating_add(claim.statement.size());
+        proved.push((claim, cited, proof));
+        if proved.len() >= CLAIMS_PER_ROUND || in_round >= TERMS_PER_ROUND {
+            in_round = 0;
+            let round = std::mem::replace(&mut proved, Vec::new());
+            checks.add(descriptions::module_of_claims(krate, round), pool);
+        }
+    }
+    checks.add(descriptions::module_of_claims(krate, proved), pool);
     Validation {
         descriptions: descriptions::module_of_definitions(krate, definitions),
-        checks: descriptions::module_of_claims(krate, proved),
+        checks,
         checked,
+        shared: lemmas.into_users(),
         errors,
         claimed,
         assembly,
@@ -227,17 +317,58 @@ pub fn validate<'a>(
     }
 }
 
-/// Leaves only the checks of these items.
+/// The proof of a contract that is too much for one definition.
+fn prove_by_parts(
+    claim: &descriptions::Claim<'_>,
+    all: &BTreeMap<ItemId, Written<'_>>,
+    summaries: &Summaries,
+    lemmas: &mut validation::Lemmas,
+    added: &mut Vec<(ItemId, validation::Step)>,
+) -> Option<(Vec<validation::Step>, Term)>
+    panics_only_if { AnttMayPanic }
+{
+    let (Kind::Contract, KindRef::Function(function)) = (&claim.kind, claim.item.kind()) else {
+        return None;
+    };
+    // The claim may be for any hidden type, and the steps can't be.
+    if !claim.is_plain {
+        return None;
+    }
+    let are_split = validation::split(function, summaries).ok()?;
+    if are_split.is_empty() {
+        return None;
+    }
+    let written = *all.get(&claim.item.id())?;
+    let mut statement = descriptions::has_contract(written, function).ok()?;
+    let Term::Apply(rest, contract) = &mut statement else {
+        return None;
+    };
+    let Term::Apply(_, header) = &mut **rest else {
+        return None;
+    };
+    let header = std::mem::replace(&mut **header, Term::Number(0));
+    let contract = std::mem::replace(&mut **contract, Term::Number(0));
+    added.extend(lemmas.add_for(function, summaries));
+    let own = (header, contract);
+    validation::prove_by_parts(claim.item, summaries, own, &are_split, lemmas).ok()
+}
+
+/// Leaves only the checks of these items, and the lemmas that those share.
 #[never_panics]
 pub fn keep_checks_of(
     items: &BTreeSet<ItemId>,
     checked: &[ItemId],
+    shared: &BTreeMap<ItemId, BTreeSet<ItemId>>,
     checks: &mut Module,
     pool: &Pool,
 ) {
     let mut others = Vec::new();
     for (check, item) in checks.take_definitions().into_iter().zip(checked) {
-        if items.contains(item) {
+        let is_used = match shared.get(item) {
+            Some(functions) => functions.iter().any(|it| items.contains(it)),
+            None => false,
+        };
+        if is_used || items.contains(item) {
             checks.add(check);
         } else {
             others.push(check);

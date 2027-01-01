@@ -5,7 +5,6 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Attributes {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌^◌
-from Prim.Native.String use String
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use calls_down, nth_number, rewriting_latest
 from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered, passed_on
 from Rattle.core.specs.Lemmas.Steps.Invoking use invoking
@@ -17,22 +16,18 @@ use Rattle.std.crate.goals {𝓁} as goals
 from Rattle.std.crate.proofs.System.Io.Steps {𝓁} use
     is_false, may_rest, shared_bytes, the_len, the_len_use, the_mut_ptr, the_mut_ptr_use, the_ptr,
     the_ptr_use
+from Rattle.std.crate.proofs.System.Linux.ByHeader {𝓁} use ByHeader, by_header, in_role
 from Rattle.std.crate.proofs.System.Linux.Header use IsHeader, as_header, is_header, is_number
 from Rattle.std.crate.proofs.System.Linux.Rule {𝓁} use
-    AllOutlive, HaveRoom, Lent, Role, a_string, all_mutable, all_shared, fills, footprint_for,
-    lending_with, measuring, mutable_bytes, mutable_of, old_bytes, replied, sends, sent_bytes,
-    sent_lists, shared_of, span
+    Lent, Role, a_string, fills, measuring, mutable_bytes, old_bytes, sends, sent_bytes, span
 from Rattle.std.crate.proofs.System.Linux.Steps {𝓁} use
     appending, as_named, as_slice, each_after, may_append, measured, nth_lent, outlives_nth,
     plainly, slice_is, u32_is, usize_is
 use Rattle.std.crate.src
 use Rattle.std.specs as specs
-from Rattle.std.specs.System.Io use Exchange
-from Rattle.std.specs.System.Linux use IsCall, is_string, request
+from Rattle.std.specs.System.Linux use is_string
 use Rattle.std.types {𝓁} as types
-from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
-from RattleAssertions.Quantifiers use exists
-from RattleAssertions.Shares use whole
+from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌⊢◌
 from RattleContracts.Steps use implementing
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
 from RattleDenotation.Operations use system_call
@@ -46,10 +41,8 @@ from RattleLanguage.Target use word_bytes
 from RattleLanguage.Types use Concrete, no_args, to_args
 from RattleLanguage.Value use Pointer, Value, int, ptr
 from RattleLinuxSignatures.Signatures use named, start_of
-from RattleOwnership.Alive {𝓁} use alive
 from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Lifetime use ◌⊑◌
-from RattleOwnership.Place {𝓁} use points, room
 from RattleOwnership.Proofs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -57,11 +50,10 @@ from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use HasType, Represents, int_type
 from RattleSep.Obtaining use learn
 from RattleSep.Operations.Attributes {𝓁} use called_with_attribute
-from RattleSep.Operations.SystemCalls {𝓁} use CanCall, asking, includes_by
-from RattleSep.Places.Laws {𝓁} use raw_bytes_of, raw_room, room_place
+from RattleSep.Operations.SystemCalls {𝓁} use CanCall
+from RattleSep.Places.Laws {𝓁} use room_place
 from RattleSep.Places.Restricted {𝓁} use read_small
 from RattleSep.Places.Typing use declared_variants, int_typed
-from RattleSep.State.Calls {𝓁} use HasFootprint, Loads
 from RattleSep.Statements.Accesses {𝓁} use releasing, reserving, storing
 from RattleSep.Statements.Copies {𝓁} use past_copies
 from RattleSep.Statements.Effects {𝓁} use addressing, by_intrinsic, performing
@@ -69,132 +61,43 @@ from RattleSep.Statements.Scalars use in_range_if, typed_int
 from RattleSep.Statements.Steps {𝓁} use
     assigning, computing, receiving, returning, rewriting, typing
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, comm, itself, mono, ◌⨾◌
+from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, itself, mono
 from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use for_any₀, strengthen, weaken
-from RattleSpecs.SystemCalls use
-    Attribute, HasForms, HoldsAttribute, IsAttribute, attribute_operands, parameters_of, u32_in
+from RattleSpecs.Proofs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.SystemCalls use Attribute, HoldsAttribute, IsAttribute, attribute_operands, u32_in
 from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
 from RattleStatements.Proofs.HostFacts {𝓁} use host_calls
 from RattleStatements.Proofs.Sessions {𝓁} use Right, free_right, own_right
 from RattleTriples.Fold use Allows
-from RattleTriples.Memory {𝓁} use bytes_at
 from RattleTriples.Rule {𝓁} use Claim, rests_in_call
-from RattleTriples.Triple {𝓁} use Triple
 from RattleTypes.Builtin.Owned {𝓁} use scalar_out
 from RattleTypes.Slice {𝓁} use HasSlices
 from RattleTyping.Givens {𝓁} use use_among
 from native.List use length
 from std.Bool use false, true
 from std.List use List, [], map, ◌∷◌
-from std.Option use none, some
-from std.Path use refl, sym, ◌≡◌
+from std.Option use none
+from std.Path use refl, ◌≡◌
 
 abbrev header_for : Concrete → Attribute → Value
 header_for T it = as_header T (ptr it.value.start) (int u32 (pos it.value.size)) (int u32 (pos it.flags))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slices : HasSlices⦄ where
-  abbrev holding {ℓ} : Assertion → Right {ℓ} → Right {ℓ}
-  holding H why = record {
-    before = why.before ∗ H;
-    after = λ call. why.after call ∗ H;
-    MayHear = why.MayHear;
-    asks = λ thread asked events. by do
-        begin [ "state", "right", "held" ]
-        update [ "state", "right" ] [ "state", "right" ] (why.asks thread asked events)
-        finish [ "state", "right", "held" ] itself
-    ;
-    hears = λ thread call events may. by do
-        begin [ "state", "right", "held" ]
-        update [ "state", "right" ] [ "state", "right" ] (why.hears thread call events may)
-        finish [ "state", "right", "held" ] itself
-    ;
-  }
-
-  abbrev loading : Pointer → Bytes → Loads
-  loading h bytes = (some (record { start = h; size = word_bytes S.declarations.target + 8 }, bytes), none)
-
-  mod _ {T : Concrete} (is : IsHeader T) (h : Pointer) (it : Attribute) where
-    abbrev held : Bytes → Assertion
-    held = bytes_at whole h (word_bytes S.declarations.target + 8)
-
-    header_out :
-        points T whole h (header_for T it)
-        ⊢ exists λ (z : (bytes : Bytes) × Represents T h (header_for T it) bytes). held z.0
-    unfolding points
-    header_out = for_each λ bytes. for_each λ stored.
-        choosing _ (bytes, stored) (along (λ n. bytes_at whole h n bytes) (is.size stored.place.has_layout))
-
-    mod _ {bytes : Bytes} (stored : Represents T h (header_for T it) bytes) where
-      header_back : held bytes ⊢ room T h
-      header_back =
-          along (λ n. bytes_at whole h n bytes) (sym (is.size stored.place.has_layout))
-          ⨾ raw_bytes_of h _ bytes (λ i _. stored.are_bytes i)
-          ⨾ raw_room stored.place
-
-      holds_attribute : HoldsAttribute S.declarations.target it bytes
-      holds_attribute =
-          let target = S.declarations.target in
-          let (start, size, flags) = is.decodes bytes stored.place.has_layout stored.decodes in
-          let reads = λ (offset n : ℕ). is_number (u32_in target bytes offset) n λ bits found.
-            omega only (
-              read_small target.endianness 4 (from_offset offset bytes) bits (λ i. stored.are_bytes (offset + i)) found) in
-          record {
-            start = start;
-            size = reads (word_bytes target) _ size;
-            flags = reads (word_bytes target + 4) _ flags;
-          }
-
-  abbrev ByHeader {ℓ} : Claim → String → Assertion → Token → Right {ℓ} → (operands : List Value)
-      (numbers : List ℕ) (these : List (Role × Lent)) (h : Pointer) → Concrete → Attribute → Type (ℓ ⊔ (𝓁 + 2))
-  ByHeader c name F τ why operands numbers these h T it =
-      let asked = request name numbers (sent_lists these) in
-      ((call : Exchange) → IsCall asked call → why.MayHear call)
-      → Triple c
-          (all_shared (shared_of these) ∗ all_mutable (mutable_of these) ∗ why.before
-            ∗ points T whole h (header_for T it) ∗ alive τ ∗ F)
-          (asking name operands)
-          (replied τ why asked (mutable_of these) (room T h ∗ F))
-
-  by_header {ℓ} : {c : Claim} {name : String} {F : Assertion}
-      (can : CanCall name (named name)) (τ : Token) (why : Right {ℓ}) (operands : List Value)
-      (numbers : List ℕ) (these : List (Role × Lent)) (h : Pointer) {T : Concrete} (it : Attribute)
+  holds_attribute : {T : Concrete} {h : Pointer} {bytes : Bytes} (it : Attribute)
       → IsHeader T
-      → Allows c.fold (system_call name operands)
-      → can.row.exits ≡ false
-      → F ⊢ rests_in_call c
-      → ((bytes : Bytes)
-          → HoldsAttribute S.declarations.target it bytes
-          → HasFootprint can.row operands (footprint_for numbers these) (loading h bytes))
-      → HaveRoom (mutable_of these)
-      → AllOutlive τ.lifetime (shared_of these) × AllOutlive τ.lifetime (mutable_of these)
-      → HasForms (parameters_of (named name)) (sent_lists these)
-      → ByHeader c name F τ why operands numbers these h T it
-  by_header {F} can τ why operands numbers these h {T} it is allowed returns rests has_footprint
-        have_room lasts forms may =
-      let Sent = all_shared (shared_of these) in
-      let Filled = all_mutable (mutable_of these) in
-      let opening : Sent ∗ Filled ∗ why.before ∗ points T whole h (header_for T it) ∗ alive τ ∗ F
-          ⊢ exists λ (z : (bytes : Bytes) × Represents T h (header_for T it) bytes).
-            Sent ∗ Filled ∗ (why.before ∗ held is h it z.0) ∗ alive τ ∗ F = by do
-        from [ "sent", "filled", "permit", "header", "rest" ]
-        z ← obtain "header" (header_out is h it)
-        have [ "permit", "header" ] [ "permit" ] itself
-        exact [ "sent", "filled", "permit", "rest" ] (choosing _ z itself)
-      in strengthen opening (for_any₀ λ opened.
-        let (bytes, stored) = opened.lower in
-        weaken
-          (lending_with can τ (holding (held is h it bytes) why) operands ⦃allowed = allowed⦄ numbers returns rests these
-            (loading h bytes) ((whole, includes_by _ _ why.before (comm _ _) (comm _ _)), tt)
-            (λ _. has_footprint bytes (holds_attribute is h it stored))
-            have_room lasts forms λ call is_call _. may call is_call)
-          λ _. for_each λ reply. by do
-            from [ "permit", "ends", "alive", "thread" ]
-            have [ "permit" ] [ "permit", "header" ] itself
-            have [ "header" ] [ "header" ] (header_back is h it stored)
-            exact [ "permit", "ends", "alive", "header", "thread" ] (choosing _ reply itself))
+      → Represents T h (header_for T it) bytes
+      → HoldsAttribute S.declarations.target it bytes
+  holds_attribute {bytes = bytes} it is stored =
+      let target = S.declarations.target in
+      let (start, size, flags) = is.decodes bytes stored.place.has_layout stored.decodes in
+      let reads = λ (offset n : ℕ). is_number (u32_in target bytes offset) n λ bits found.
+        omega only (
+          read_small target.endianness 4 (from_offset offset bytes) bits (λ i. stored.are_bytes (offset + i)) found) in
+      record {
+        start = start;
+        size = reads (word_bytes target) _ size;
+        flags = reads (word_bytes target + 4) _ flags;
+      }
 
   abbrev attribute : (directory options : ℕ) (path name : Lent) (value : Buffer) (flags : ℕ) → Attribute
   attribute directory options path name value flags = record {
@@ -207,9 +110,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
   }
 
   abbrev in_roles : (path name : Lent) → Role → (value : Lent) → List (Role × Lent)
-  in_roles path name role value =
-      let in_place = λ (it : Lent). record it { may_be_empty = false } in
-      [ (sends, in_place path), (sends, in_place name), (role, in_place value) ]
+  in_roles path name role value = [ in_role sends path, in_role sends name, in_role role value ]
 
   getting {ℓ} : {c : Claim} {F : Assertion} (τ : Token) (why : Right {ℓ}) (directory options : ℕ)
       (path name value : Lent) (h : Pointer) {T : Concrete}
@@ -226,7 +127,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
       → ByHeader c "getxattrat" F τ why
           (attribute_operands S.declarations.target (attribute directory options path name (span old_bytes value) 0) h)
           [ directory, options, length (old_bytes value), 0 ] (in_roles path name fills value)
-          h T (attribute directory options path name (span old_bytes value) 0)
+          h T (header_for T (attribute directory options path name (span old_bytes value) 0))
   getting τ why directory options path name value h is_known rests is_path is_name not_null lasts can allowed
         not_empty size =
       let it = attribute directory options path name (span old_bytes value) 0 in
@@ -236,9 +137,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
         size = omega only size;
         flags = omega only size;
       } in
-      by_header can τ why _ _ (in_roles path name fills value) h it is_known
+      by_header can τ why _ _ (in_roles path name fills value) h is_known.size
         (allowed _) can.stops rests
-        (λ bytes holds. (called_with_attribute {fills = true} can it h bytes is holds).has_footprint)
+        (λ bytes stored. (called_with_attribute {fills = true} can it h bytes is (holds_attribute it is_known stored)).has_footprint)
         (not_empty, tt) ((lasts.0, (lasts.1, tt)), (lasts.2, tt)) ((a_string _ is_path).0, ((a_string _ is_name).0, tt))
 
   setting {ℓ} : {c : Claim} {F : Assertion} (τ : Token) (why : Right {ℓ}) (directory options : ℕ)
@@ -257,7 +158,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
       → ByHeader c "setxattrat" F τ why
           (attribute_operands S.declarations.target (attribute directory options path name (span sent_bytes value) flags) h)
           [ directory, options, 1, length (sent_bytes value), flags ] (in_roles path name sends value)
-          h T (attribute directory options path name (span sent_bytes value) flags)
+          h T (header_for T (attribute directory options path name (span sent_bytes value) flags))
   setting τ why directory options path name value h is_known rests is_path is_name not_null lasts can flags is_small allowed
         not_empty size =
       let it = attribute directory options path name (span sent_bytes value) flags in
@@ -267,9 +168,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
         size = omega only size;
         flags = omega only is_small;
       } in
-      by_header can τ why _ _ (in_roles path name sends value) h it is_known
+      by_header can τ why _ _ (in_roles path name sends value) h is_known.size
         (allowed _) can.stops rests
-        (λ bytes holds. (called_with_attribute {fills = false} can it h bytes is holds).has_footprint)
+        (λ bytes stored. (called_with_attribute {fills = false} can it h bytes is (holds_attribute it is_known stored)).has_footprint)
         tt ((lasts.0, (lasts.1, (lasts.2, tt))), tt) ((a_string _ is_path).0, ((a_string _ is_name).0, tt))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where

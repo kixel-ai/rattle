@@ -3,6 +3,7 @@
 
 -- Rules for reading and writing, derived from the logic's one rule for a system call.
 mod Io {𝓁} where
+from RattleGuarantees.SysCalls use sys_exit_group
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌-◌, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update, never
@@ -258,7 +259,7 @@ on_calls P = record {
 abbrev pub file_permissions : (exits : Bool) (files : ℕ → Bool) → Permissions
 file_permissions may_exit files = record {
   exits = may_exit;
-  calls = λ call. is_on files call || is_named "exit_group" call.name;
+  calls = λ call. is_on files call || is_named sys_exit_group call.name;
   detaches = false;
 }
 
@@ -655,7 +656,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → files file ≡ true
       → IsFreeFile file
   is_free_file _ files _ granted may call on_it =
-      granted.calls call (ap (λ b. b || is_named "exit_group" call.name) (ap files on_it ∙ may))
+      granted.calls call (ap (λ b. b || is_named sys_exit_group call.name) (ap files on_it ∙ may))
 
   pub reads_freely : (file : ℕ)
       → IsFreeFile file

@@ -1,0 +1,14 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The state of a decision, by what it has decided.
+from Prim.Native.Nat use ℕ
+use Rattle.core.specs.Threads.Algebra.OneShot as one_shot
+from Rattle.core.specs.Threads.Algebra.Parts use Owned
+pub from Rattle.std.specs use MayLock
+from RattleOwnership.Model use number
+from std.Option use Option, none, some
+
+abbrev pub state_of : (name : ℕ) → Option ℕ → Owned
+state_of name none = one_shot.pending name
+state_of name (some value) = one_shot.shot name (number value)

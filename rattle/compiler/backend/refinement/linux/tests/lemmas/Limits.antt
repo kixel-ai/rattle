@@ -16,7 +16,7 @@ from RattleBehaviorTests.OneCall use never_hangs
 from RattleDenotation.Operations use Builtin, on_world, plain, spawn, system_call, wait
 from RattleDenotation.Platform use Event, requested
 from RattleDenotation.Program use Program
-from RattleGuarantees.Calls use is_named
+from RattleGuarantees.Calls use same_text
 from RattleGuarantees.Guarantee use Claim
 from RattleGuarantees.Limit use IsRequestable, RequestsOnly
 from RattleIntegers.Integer use pos
@@ -38,7 +38,7 @@ from std.Option use none, some, some-injective
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
 abbrev is_call : (name : String) → Builtin → Bool
-is_call wanted (system_call name _) = is_named wanted name
+is_call wanted (system_call name _) = same_text wanted name
 is_call _ _ = false
 
 abbrev IsCall : (name : String) → Builtin → Type 0

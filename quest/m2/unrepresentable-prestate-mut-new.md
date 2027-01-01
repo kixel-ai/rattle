@@ -4,7 +4,7 @@
 
 Eliminate vacuous contracts caused by referencing a `&mut` or `&pin mut` parameter's `.new` (end-of-borrow prophecy) value in preconditions, invariants, or pre-state clauses—not by patching text scanners, but by making `.new` unrepresentable in the AnTT type system for all pre-state positions (`requires`, `requires io`, `always io`, `total_if`, `panics_only_if`, `requires*`, `ensures*`, struct/closure invariants), and deleting the bypassable text heuristic in [`rattle/compiler/proving/descriptions/src/clauses/misread.rt`](/rattle/compiler/proving/descriptions/src/clauses/misread.rt).
 
-Non-goals: changing post-state `ensures` / `ensures io` prophecy semantics (`x.old` and `x.new` remain available in postconditions), adding opt-in weak-contract warnings (owned by [`/quest/m2/weak-contract-lints-and-json-cli.md`](/quest/m2/weak-contract-lints-and-json-cli.md)), or changing struct existential invariant bundling.
+Non-goals: changing post-state `ensures` / `ensures io` prophecy semantics (`x.old` and `x.new` remain available in postconditions), adding opt-in weak-contract warnings (owned by https://github.com/kixel-ai/rattle/pull/52), or changing struct existential invariant bundling.
 
 ## Plan
 
@@ -29,7 +29,7 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ split `&mut T` / `&pin mut T` contract
 
 - [Close compiler contract-pattern, lifetime, and AnTT reading soundness holes](/quest/m2/compiler-contract-and-tcb-soundness.md) - sibling contract-soundness quest (PR `#46`)
 - [Reject vacuous equality on opaque interior-mutable and identityless types](https://github.com/kixel-ai/rattle/pull/111) - sibling type-level contract anti-misuse quest
-- [Add --weak-contracts linting and machine-readable JSON CLI outputs](/quest/m2/weak-contract-lints-and-json-cli.md) - complementary opt-in weak-contract linter (PR `#52`)
+- https://github.com/kixel-ai/rattle/pull/52 - complementary opt-in weak-contract linter
 
 ## Hosts
 

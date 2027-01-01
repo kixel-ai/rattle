@@ -1,0 +1,201 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The laws of a carrier, and what they give for the parts of its elements.
+from Rattle.core.specs.Threads.Algebra.Carrier use Carrier, fit, lifted
+from Rattle.core.specs.Threads.Algebra.Parts use
+    IsAlgebra, IsValid, MayBecome, MaySplit, composed, invalid, is_valid
+from RattleOwnership.Model use Model
+from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub record IsCarrier {A : Type 0} (C : Carrier A) : Type 0 where
+  pub commutes : (a b : A) → C.op a b ≡ C.op b a
+  pub associates : (a b c : A) → C.op (C.op a b) c ≡ C.op a (C.op b c)
+  pub has_parts : (a b : A) → C.is_whole (C.op a b) ≡ true → C.is_whole b ≡ true
+  pub encodes : (a : A) → is_valid (C.encode a) ≡ true
+  pub reads_back : (a : A) → C.is_whole a ≡ true → C.decode (C.encode a) ≡ a
+
+pub both_true : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+both_true true b e = (refl, e)
+both_true false _ e = absurd (cc only e)
+
+mod _ {A : Type 0} {C : Carrier A} (laws : IsCarrier C) where
+  when_fit : (a b : Model)
+      → fit C a b ≡ true
+      → composed (lifted C) a b ≡ C.encode (C.op (C.decode a) (C.decode b))
+  when_fit a b e = ap (λ t. cond t (C.encode (C.op (C.decode a) (C.decode b))) invalid) e
+
+  parts_fit : (a b : Model)
+      → fit C a b ≡ true
+      → (is_valid a ≡ true)
+        × (is_valid b ≡ true)
+        × (C.is_whole (C.op (C.decode a) (C.decode b)) ≡ true)
+  parts_fit a b e =
+      let (first, rest) = both_true (is_valid a) _ e in
+      let (second, last) = both_true (is_valid b) _ rest in (first, second, last)
+
+  all_fit : (a b : Model)
+      → is_valid a ≡ true
+      → is_valid b ≡ true
+      → C.is_whole (C.op (C.decode a) (C.decode b)) ≡ true
+      → fit C a b ≡ true
+  all_fit a b x y z =
+      ap (λ t. t && (is_valid b && C.is_whole (C.op (C.decode a) (C.decode b)))) x
+      ∙ ap (λ t. t && C.is_whole (C.op (C.decode a) (C.decode b))) y
+      ∙ z
+
+  -- Parts that compose to something valid fit.
+  pub they_fit : (a b : Model) → IsValid (composed (lifted C) a b) → fit C a b ≡ true
+  they_fit a b = go (fit C a b)
+    where
+      go : (t : Bool)
+          → is_valid (cond t (C.encode (C.op (C.decode a) (C.decode b))) invalid) ≡ true
+          → t ≡ true
+      go true _ = refl
+      go false e = absurd (cc only e)
+
+  pub it_is_valid : (a b : Model) → fit C a b ≡ true → IsValid (composed (lifted C) a b)
+  it_is_valid a b e = ap is_valid (when_fit a b e) ∙ laws.encodes _
+
+  fit_other_way : (a b : Model) → fit C a b ≡ true → fit C b a ≡ true
+  fit_other_way a b e =
+      let (first, second, last) = parts_fit a b e in
+      all_fit b a second first (ap C.is_whole (laws.commutes (C.decode b) (C.decode a)) ∙ last)
+
+  has_first : (a b : A) → C.is_whole (C.op a b) ≡ true → C.is_whole a ≡ true
+  has_first a b e = laws.has_parts b a (ap C.is_whole (laws.commutes b a) ∙ e)
+
+  -- Two compositions are equal if either fits only when the other does.
+  same_if : (s t : Bool) (x y : Model)
+      → (s ≡ true → (t ≡ true) × (x ≡ y))
+      → (t ≡ true → s ≡ true)
+      → cond s x invalid ≡ cond t y invalid
+  same_if true t x y one _ = let (e, same) = one refl in same ∙ ap (λ b. cond b y invalid) (sym e)
+  same_if false true _ _ _ other = absurd let e = other refl in cc only e
+  same_if false false _ _ _ _ = refl
+
+  -- All three at once, on either side.
+  Three : (a b c : Model) → Type 0
+  Three a b c =
+      (is_valid a ≡ true)
+      × (is_valid b ≡ true)
+      × (is_valid c ≡ true)
+      × (C.is_whole (C.op (C.op (C.decode a) (C.decode b)) (C.decode c)) ≡ true)
+
+  decoded : (a b : Model)
+      → fit C a b ≡ true
+      → C.decode (composed (lifted C) a b) ≡ C.op (C.decode a) (C.decode b)
+  decoded a b e = ap C.decode (when_fit a b e) ∙ laws.reads_back _ (parts_fit a b e).2
+
+  first_two : (a b c : Model) → Three a b c → fit C a b ≡ true
+  unfolding Three
+  first_two a b c (x, y, _, all) = all_fit a b x y (has_first _ (C.decode c) all)
+
+  last_two : (a b c : Model) → Three a b c → fit C b c ≡ true
+  unfolding Three
+  last_two a b c (_, y, z, all) =
+      all_fit b c y z
+        (laws.has_parts (C.decode a) _ (ap C.is_whole (sym (laws.associates _ _ _)) ∙ all))
+
+  three_from_left : (a b c : Model) → fit C (composed (lifted C) a b) c ≡ true → Three a b c
+  unfolding Three
+  three_from_left a b c e =
+      let (inner, z, all) = parts_fit (composed (lifted C) a b) c e in
+      let fits = they_fit a b inner in
+      let (x, y, _) = parts_fit a b fits in
+      (x, y, z, ap (λ t. C.is_whole (C.op t (C.decode c))) (sym (decoded a b fits)) ∙ all)
+
+  three_from_right : (a b c : Model) → fit C a (composed (lifted C) b c) ≡ true → Three a b c
+  unfolding Three
+  three_from_right a b c e =
+      let (x, inner, all) = parts_fit a (composed (lifted C) b c) e in
+      let fits = they_fit b c inner in
+      let (y, z, _) = parts_fit b c fits in
+      (x, y, z,
+        ap C.is_whole (laws.associates _ _ _)
+          ∙ ap (λ t. C.is_whole (C.op (C.decode a) t)) (sym (decoded b c fits))
+          ∙ all)
+
+  to_left : (a b c : Model) → Three a b c → fit C (composed (lifted C) a b) c ≡ true
+  unfolding Three
+  to_left a b c h =
+      let fits = first_two a b c h in
+      all_fit (composed (lifted C) a b) c (it_is_valid a b fits) h.2
+        (ap (λ t. C.is_whole (C.op t (C.decode c))) (decoded a b fits) ∙ h.3)
+
+  to_right : (a b c : Model) → Three a b c → fit C a (composed (lifted C) b c) ≡ true
+  unfolding Three
+  to_right a b c h =
+      let fits = last_two a b c h in
+      all_fit a (composed (lifted C) b c) h.0 (it_is_valid b c fits) (
+        ap (λ t. C.is_whole (C.op (C.decode a) t)) (decoded b c fits)
+        ∙ ap C.is_whole (sym (laws.associates _ _ _))
+        ∙ h.3)
+
+  pub is_algebra : IsAlgebra (lifted C)
+  is_algebra =
+      (λ a b.
+          same_if (fit C a b) (fit C b a) _ _
+            (λ e. (fit_other_way a b e, ap C.encode (laws.commutes _ _))) (fit_other_way b a),
+        λ a b c.
+          same_if (fit C (composed (lifted C) a b) c) (fit C a (composed (lifted C) b c)) _ _
+            (λ e.
+              let h = three_from_left a b c e in
+              (to_right a b c h,
+                ap (λ t. C.encode (C.op t (C.decode c))) (decoded a b (first_two a b c h))
+                  ∙ ap C.encode (laws.associates _ _ _)
+                  ∙ ap (λ t. C.encode (C.op (C.decode a) t))
+                      (sym (decoded b c (last_two a b c h)))))
+            λ e. to_left a b c (three_from_right a b c e),
+        λ a b e. (parts_fit a b (they_fit a b e)).1)
+
+  -- ---- Of encoded parts
+
+  -- What a `join` of two encoded parts shows.
+  pub joined : (a b : A)
+      → C.is_whole a ≡ true
+      → C.is_whole b ≡ true
+      → IsValid (composed (lifted C) (C.encode a) (C.encode b))
+      → (C.is_whole (C.op a b) ≡ true)
+        × (composed (lifted C) (C.encode a) (C.encode b) ≡ C.encode (C.op a b))
+  joined a b x y e =
+      let fits = they_fit (C.encode a) (C.encode b) e in
+      let same : C.op (C.decode (C.encode a)) (C.decode (C.encode b)) ≡ C.op a b =
+        λ i. C.op (laws.reads_back a x i) (laws.reads_back b y i) in
+      (ap C.is_whole (sym same) ∙ (parts_fit _ _ fits).2, when_fit _ _ fits ∙ ap C.encode same)
+
+  pub whole_of : (a b : A)
+      → C.is_whole a ≡ true
+      → C.is_whole b ≡ true
+      → C.is_whole (C.op a b) ≡ true
+      → composed (lifted C) (C.encode a) (C.encode b) ≡ C.encode (C.op a b)
+  whole_of a b x y all =
+      let same : C.op (C.decode (C.encode a)) (C.decode (C.encode b)) ≡ C.op a b =
+        λ i. C.op (laws.reads_back a x i) (laws.reads_back b y i) in
+      when_fit _ _ (all_fit _ _ (laws.encodes a) (laws.encodes b) (ap C.is_whole same ∙ all))
+      ∙ ap C.encode same
+
+  -- An update has only to fit beside elements of the carrier.
+  pub may_become : (a b : A)
+      → C.is_whole a ≡ true
+      → C.is_whole b ≡ true
+      → ((c : A) → C.is_whole (C.op a c) ≡ true → C.is_whole (C.op b c) ≡ true)
+      → MayBecome (lifted C) (C.encode a) (C.encode b)
+  may_become a b x y kept c e =
+      let (_, is_c, all) = parts_fit _ _ (they_fit (C.encode a) c e) in
+      it_is_valid (C.encode b) c (
+        all_fit _ _ (laws.encodes b) is_c (
+          ap (λ t. C.is_whole (C.op t (C.decode c))) (laws.reads_back b y)
+          ∙ kept (C.decode c)
+              (ap (λ t. C.is_whole (C.op t (C.decode c))) (sym (laws.reads_back a x)) ∙ all)))
+
+  pub may_split : (a b c : A)
+      → C.is_whole a ≡ true
+      → C.is_whole (C.op b c) ≡ true
+      → ((d : A) → C.is_whole (C.op a d) ≡ true → C.is_whole (C.op (C.op b c) d) ≡ true)
+      → MaySplit (lifted C) (C.encode a) (C.encode b, C.encode c)
+  may_split a b c x all kept =
+      let is_new = whole_of b c (has_first b c all) (laws.has_parts b c all) all in
+      (ap is_valid is_new ∙ laws.encodes _,
+        subst (MayBecome (lifted C) (C.encode a)) (sym is_new) (may_become a (C.op b c) x all kept))

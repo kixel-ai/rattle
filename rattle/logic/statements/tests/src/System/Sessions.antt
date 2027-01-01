@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ
 from RattleDenotation.Platform use Exchange
 from RattleDescriptions.Io.Sessions use
     HoldsAfter, Log, OwnStep, Preserves, Step, Throughout, a_start, all_calls, history, no_calls,
-    then_call
+    own_calls, then_call
 from RattleIntegers.Integer use pos
 from native.Bool use leb
 from native.List use length
@@ -41,3 +41,12 @@ only_at_the_end = (refl, λ each. let clash : false ≡ true = (each.0).1 in cc 
 -- So starts can't make a silent run look busy.
 only_one_start : all_calls (then_call (then_call no_calls 1 a_start) 1 a_start) ≡ [ a_start ]
 only_one_start = refl
+
+a_start_is_not_a_call : own_calls (then_call no_calls 1 a_start) ≡ []
+a_start_is_not_a_call = refl
+
+-- Nor does it hide the call that follows.
+a_start_hides_no_call :
+    own_calls (then_call (then_call (then_call no_calls 1 a_start) 1 (a_write 97)) 1 (a_write 98))
+      ≡ [ a_write 97 ]
+a_start_hides_no_call = refl

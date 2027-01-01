@@ -62,6 +62,18 @@ check_allowing() {
     edit $listed/src/main.rt 'fn main' 'fn same(item: u8) -> u8 { item } fn main'
     fails $listed 'a bound with no limit' tally -effects
 
+    edit $listed/src/main.rt 'fn main' 'async fn later() {} fn main'
+    edit $listed/specs/Allows.antt 'Allowance, allocations, no_more' 'Allowance, allocations, no_more, unrestricted'
+    edit $listed/specs/Allows.antt '("quiet"' '("later", unrestricted), ("quiet"'
+    proves $listed 'a line that frees an async function'
+
+    edit $listed/src/main.rt 'fn main' 'async fn later() {} fn main'
+    edit $listed/specs/Allows.antt '("quiet"' '("later", no_more), ("quiet"'
+    fails $listed 'a line for an async function' '`later` has no function to limit'
+
+    edit $listed/specs/Allows.antt '("quiet"' '("main", no_more), ("quiet"'
+    fails $listed 'a line for main' '`main` has no function to limit'
+
     local jumping=allowing/jumping nth='fn nth(&mut self, index: usize) -> Option<u8> {'
 
     edit $jumping/src/main.rt $'#[total]\n        '"$nth" "$nth while index > 9 {}"
@@ -101,6 +113,54 @@ check_allowing() {
 
     edit $fallible/src/main.rt 'numbers.try_push(1).is_ok()' 'numbers.push(1); true'
     fails $fallible 'a push under a ban on running out' push-allowed
+
+    local budgeted=allowing/budgeted placed=allowing/placed
+
+    edit $budgeted/src/main.rt 'numbers.try_push(number).is_ok()' 'numbers.push(number); true'
+    fails $budgeted 'a push that may abort beside a listed call' saving-save push-effects
+
+    edit $budgeted/src/main.rt 'let asked' 'let _ = Vec::<u8>::new().try_push(1); let asked'
+    fails $budgeted 'asking for memory where only calls are listed' resting-rest try_push-effects
+
+    edit $budgeted/specs/Budgets.antt '"nanosleep"' '"clock_gettime"'
+    fails $budgeted 'a constant that names another call' nanosleep-effects
+
+    edit $budgeted/specs/Budgets.antt 'fallible_calls_named [ nap ]' 'only_calls_named [ nap ]'
+    edit $budgeted/specs/Budgets.antt 'use fallible_calls_named' 'use only_calls_named'
+    fails $budgeted 'a constant with a tighter budget' saving-save try_push-effects
+
+    edit $placed/src/main.rt '    number / 2' '    *Box::new(number / 2)'
+    fails $placed 'a total function that allocates past its limit' half new-allowed
+
+    edit $placed/src/main.rt 'if x < y { y } else { x }' '100 / x'
+    fails $placed 'a function that panics past its mark' larger
+
+    edit $placed/src/main.rt $'fn score(&self) -> u8 {\n        84' $'fn score(&self) -> u8 {\n        *Box::new(84)'
+    fails $placed "an impl that does more than its trait's limit" score new-allowed
+
+    edit $placed/src/main.rt $'T {\n        value' $'T {\n        *Box::new(value)'
+    fails $placed "a generic impl that does more than its trait's limit" keep
+
+    edit $placed/src/main.rt '        first
+' '        *Box::new(first)
+'
+    fails $placed 'a generic impl that does more than its own limit' pick
+
+    edit $placed/src/main.rt '{ half(it) }' '{ *Box::new(half(it)) }'
+    fails $placed 'a closure that allocates past its limit' new-allowed
+
+    edit $placed/src/main.rt $'{\n        100\n' $'{\n        *Box::new(100)\n'
+    fails $placed "a default body that does more than its trait's limit" most new-allowed
+
+    edit $placed/src/main.rt '        if it == 200' '        if it == 100'
+    fails $placed 'a closure that panics past its clause beside its limit' least
+
+    local kept=allowing/kept
+
+    edit $kept/src/main.rt '        first
+' '        *Box::new(first)
+'
+    fails $kept 'a generic impl that allocates past its limit under a mark' pick
 
     local system=allowing/system
 

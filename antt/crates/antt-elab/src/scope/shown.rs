@@ -10,8 +10,8 @@
 //! This file holds the refusal. A definition is SHOWN if it is `pub` and other modules can unfold it: it is an `abbrev`, or it is marked
 //! `unfoldable`. In the body of a shown definition, its `where` blocks included, a private definition, of the file or of a module above it, is allowed only if it
 //! unfolds there: it is an `abbrev`; or it is named on the shown definition's `unfolding` line, on the line of a definition that is named there, and so on. To
-//! name one function of a `mutual` block is to name them all. (To name a private function of the shown definition's own block is allowed: the block unfolds
-//! as a whole. Its body is held to the rule.) Of a definition of another file only its own name counts: what its line or its block unfolds with it is not known here.
+//! name one function of a `mutual` block is to open it and the members it reaches. Within a shown block, private members may be called and their bodies
+//! are held to the rule too. Of a definition of another file only its own name counts: what its line or its block unfolds with it is not known here.
 //!
 //! Four rules widen it:
 //! - what unfolds in a shown body is shown with it, so its own body is held to the rule too ([`Scoper::goes_through`]). So is a `pub` definition that the line of an
@@ -31,13 +31,11 @@ pub(super) struct Declared {
     abbreviation: bool,
     /// it is an `axiom`: it has no body, so nothing unfolds it, whatever line names it, and it takes no `abbrev`
     axiom: bool,
-    /// what unfolds wherever it does: the definitions on its `unfolding` line, and the other functions of its `mutual` block
-    with_it: Vec<GlobalId>,
     /// the definitions on its `unfolding` line, its own or its block's
     line: Vec<GlobalId>,
     /// it stands in a `mutual` block, which carries its marks and its line
     in_a_block: bool,
-    /// the other functions of that block, which unfold with it: a call of one is no global's name in `names`
+    /// the members it calls directly: a call of one is no global's name in `names`
     siblings: Vec<GlobalId>,
     /// it is held to the rule by itself: it is `pub`, and an `abbrev` or `unfoldable`
     shown: bool,
@@ -50,8 +48,14 @@ pub(super) struct Declared {
 /// The definitions that are unfolded at a place.
 type Open = Arc<Set<GlobalId>>;
 
-/// What a group's functions name in their bodies, each function by the token of its name ([`Scoper::note_definitions`]).
-pub(super) type Bodies = Vec<(TokIx, bool, Vec<(GlobalId, Vec<GlobalId>)>, Vec<GlobalId>)>;
+/// Names in a body, before the block's members have global ids ([`Scoper::note_definitions`]).
+pub(super) struct Body {
+    name: TokIx,
+    private: bool,
+    names: Vec<(GlobalId, Vec<GlobalId>)>,
+    unfolds: Vec<GlobalId>,
+    calls: Set<TokIx>,
+}
 
 /// Every place in the bodies of `clauses`, and in the types and bodies of the functions in their `where` blocks, that names a global ([`Ast::definitions_named`]).
 fn named_in_the_body(ast: &Ast, clauses: &[Clause]) -> Vec<(Span, GlobalId, Vec<GlobalId>)> {
@@ -88,18 +92,61 @@ fn unfolded_in_the_body(ast: &Ast, clauses: &[Clause]) -> Vec<(Span, GlobalId)> 
     out
 }
 
-/// [`Bodies`] of the group `g`; `private`: a function that is no member of a block is not marked `pub`.
-pub(super) fn bodies_of(g: &Scoped, private: bool) -> Bodies {
+/// Every pending sibling mentioned in a body or in any nested `where` body or type.
+fn sibling_mentions_in_the_body(ast: &Ast, clauses: &[Clause], siblings: &[TokIx]) -> Set<TokIx> {
+    let mut out = Set::new();
+    let mut todo: Vec<(&Ast, &[Clause], Option<TmRef>)> = vec![(ast, clauses, None)];
+    while let Some((ast, clauses, ty)) = todo.pop() {
+        let roots: Vec<TmRef> = clauses.iter().map(|c| c.body).chain(ty).collect();
+        out.extend(ast.mentions(&roots, siblings).into_iter().map(|(_, t)| t));
+        for w in clauses.iter().flat_map(|c| &c.where_) {
+            if let ScopedKind::Function { clauses, ty, .. } = &w.kind {
+                todo.push((&w.ast, clauses, Some(*ty)));
+            }
+        }
+    }
+    out
+}
+
+/// The bodies of the group `g`; `private`: a function that is no member of a block is not marked `pub`.
+pub(super) fn bodies_of(g: &Scoped, private: bool) -> Vec<Body> {
+    let mut siblings = Vec::new();
+    let mut sketch = false;
+    if let ScopedKind::Mutual(ms) = &g.kind
+        && ms
+            .iter()
+            .any(|m| matches!(m.kind, ScopedKind::Function { .. }))
+    {
+        // A hole can call back into any component. The refiner keeps such a block together.
+        siblings = g.declared_names();
+        let mut todo = Vec::from_iter(ms);
+        while let Some(m) = todo.pop() {
+            if m.ast.has_a_hole() {
+                sketch = true;
+                break;
+            }
+            todo.extend(m.below());
+        }
+    }
     let of = |m: &Scoped, private: bool| match &m.kind {
         ScopedKind::Function { name, clauses, .. } => {
             let names = named_in_the_body(&m.ast, clauses);
             let unfolds = unfolded_in_the_body(&m.ast, clauses);
-            Some((
-                *name,
+            // The enclosing block's functions are hidden inside a `where`.
+            let calls = if sketch {
+                siblings.iter().copied().collect()
+            } else if siblings.is_empty() {
+                Set::new()
+            } else {
+                sibling_mentions_in_the_body(&m.ast, clauses, &siblings)
+            };
+            Some(Body {
+                name: *name,
                 private,
-                names.into_iter().map(|(_, n, u)| (n, u)).collect(),
-                unfolds.into_iter().map(|(_, g)| g).collect(),
-            ))
+                names: names.into_iter().map(|(_, n, u)| (n, u)).collect(),
+                unfolds: unfolds.into_iter().map(|(_, g)| g).collect(),
+                calls,
+            })
         }
         ScopedKind::Open {
             openee,
@@ -109,7 +156,13 @@ pub(super) fn bodies_of(g: &Scoped, private: bool) -> Bodies {
             let names = m.ast.definitions_named(&[*openee]).into_iter();
             let unfolds = m.ast.unfolded_below(&[*openee]).into_iter();
             let names = names.map(|(_, n, u)| (n, u)).collect();
-            Some((*name, private, names, unfolds.map(|(_, g)| g).collect()))
+            Some(Body {
+                name: *name,
+                private,
+                names,
+                unfolds: unfolds.map(|(_, g)| g).collect(),
+                calls: Set::new(),
+            })
         }
         _ => None,
     };
@@ -190,26 +243,30 @@ impl Scoper<'_, '_> {
         declared: &[(TokIx, GlobalId)],
         sealing: &Sealing,
         block: bool,
-        mut bodies: Bodies,
+        mut bodies: Vec<Body>,
     ) {
         for (tok, g) in declared {
-            let on_the_line = sealing.unfolding.iter().map(|(_, on)| *on);
-            let others = declared.iter().map(|(_, o)| *o).filter(|other| other != g);
-            let body = bodies.iter_mut().find(|(name, ..)| name == tok);
+            let body = bodies
+                .iter()
+                .position(|b| b.name == *tok)
+                .map(|i| bodies.swap_remove(i));
+            let siblings = match &body {
+                Some(b) if !b.calls.is_empty() => declared
+                    .iter()
+                    .filter(|(t, _)| t != tok && b.calls.contains(t))
+                    .map(|(_, o)| *o)
+                    .collect(),
+                _ => Vec::new(),
+            };
             let (private, names, unfolds) = body.map_or((true, Vec::new(), Vec::new()), |b| {
-                (b.1, std::mem::take(&mut b.2), std::mem::take(&mut b.3))
+                (b.private, b.names, b.unfolds)
             });
             let noted = Declared {
                 abbreviation: !sealing.opaque,
                 axiom: sealing.axiom,
-                with_it: on_the_line.chain(others).collect(),
                 line: sealing.unfolding.iter().map(|(_, on)| *on).collect(),
                 in_a_block: block,
-                siblings: declared
-                    .iter()
-                    .map(|(_, o)| *o)
-                    .filter(|other| other != g)
-                    .collect(),
+                siblings,
                 shown: !private && (!sealing.opaque || sealing.unfoldable),
                 names,
                 unfolds,
@@ -266,7 +323,7 @@ impl Scoper<'_, '_> {
                 (false, *name)
             }
             ScopedKind::Mutual(members) => {
-                // (The block unfolds as a whole. So whoever unfolds a `pub` member sees the private members' bodies too: those count for the first `pub` one.)
+                // (Private bodies can be used in a public one. Check all of them here, before the split.)
                 let name_of = |m: &Scoped| match &m.kind {
                     ScopedKind::Function { name, .. } => Some(*name),
                     _ => None,
@@ -292,7 +349,7 @@ impl Scoper<'_, '_> {
                 let Some(d) = self.definitions.get(&item).filter(|_| met.insert(item)) else {
                     continue;
                 };
-                todo.extend(&d.with_it);
+                todo.extend(d.line.iter().chain(&d.siblings));
                 if !self.private_globals.contains(&item) {
                     names.push((at, item, open.clone()));
                 }
@@ -417,7 +474,7 @@ impl Scoper<'_, '_> {
             if open.insert(g)
                 && let Some(d) = self.definitions.get(&g)
             {
-                todo.extend(d.with_it.iter().copied());
+                todo.extend(d.line.iter().chain(&d.siblings).copied());
             }
         }
     }

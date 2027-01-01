@@ -58,7 +58,7 @@ fn points_to_data(mir: &PackedDeclaration) -> bool {
 
 /// The `longest` of the logic's `WithCells`. Every repeat is written out, unless that takes too many scalars.
 pub fn longest_written_out(mir: &PackedDeclaration) -> u64 {
-    let most = limits::MAX_PROVED_SCALARS as u64;
+    let most = limits::MAX_SCALARS_BESIDE_CELLS as u64;
     let Declaration::Static(mir::Static { initial, .. }) = mir.get() else {
         return most;
     };
@@ -94,6 +94,19 @@ impl<'a> Plan<'a> {
     /// Whether it is one that no reader can follow, as with a `Vec`. It starts as if it had a cell.
     pub(crate) fn needs_a_law(&self, id: ItemId, mir: &PackedDeclaration) -> bool {
         self.has_a_part_with_a_law(id, mir) && !points_to_data(mir)
+    }
+
+    /// Whether a proof can't take this static's value. Beside a cell, that takes fewer scalars.
+    pub fn is_too_long(&self, id: ItemId, mir: &PackedDeclaration) -> bool {
+        let Declaration::Static(mir::Static { initial, .. }) = mir.get() else {
+            return false;
+        };
+        let most = if has_a_cell(self.items(), mir) || self.needs_a_law(id, mir) {
+            limits::MAX_SCALARS_BESIDE_CELLS
+        } else {
+            limits::MAX_PROVED_SCALARS
+        };
+        mentions::lists_too_many(initial, most)
     }
 
     /// Whether it is read-only just because it holds a reference, for which there is no law.

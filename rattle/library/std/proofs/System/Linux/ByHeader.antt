@@ -1,0 +1,153 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A call that finds a slice by a header, which its wrapper keeps in a local.
+from RattleGenerated.Prelude use ThisTarget
+mod ByHeader {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ
+from Prim.Native.String use String
+from Rattle.std.crate.proofs.System.Linux.Rule {𝓁} use
+    AllOutlive, HaveRoom, Lent, Role, all_mutable, all_shared, footprint_for, lending_with,
+    mutable_of, replied, sent_lists, shared_of
+from Rattle.std.specs.System.Io use Exchange
+from Rattle.std.specs.System.Linux use IsCall, request
+from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
+from RattleAssertions.Quantifiers use exists
+from RattleAssertions.Shares use whole
+from RattleDenotation.Operations use system_call
+from RattleLanguage.Bytes use Bytes
+from RattleLanguage.Types use Concrete
+from RattleLanguage.Value use Pointer, Value
+from RattleLinuxSignatures.Signatures use named
+from RattleOwnership.Alive {𝓁} use alive
+from RattleOwnership.Builtin {𝓁} use HasBuiltins
+from RattleOwnership.Place {𝓁} use points, room
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Tokens use Token
+from RattleOwnership.Values use HasLayout, Represents, type_size
+from RattleSep.Operations.SystemCalls {𝓁} use CanCall, asking, includes_by
+from RattleSep.Places.Laws {𝓁} use raw_bytes_of, raw_room
+from RattleSep.State.Calls {𝓁} use HasFootprint, Loads
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Proofs.SepAssertion {𝓁} use along, comm, itself, ◌⨾◌
+from RattleSpecs.Proofs.SepObtaining use obtain
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
+from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Proofs.SepTriple {𝓁} use for_any₀, strengthen, weaken
+from RattleSpecs.SystemCalls use HasForms, parameters_of
+from RattleStatements.Proofs.Sessions {𝓁} use Right
+from RattleTriples.Fold use Allows
+from RattleTriples.Memory {𝓁} use bytes_at
+from RattleTriples.Rule {𝓁} use Claim, rests_in_call
+from RattleTriples.Triple {𝓁} use Triple
+from RattleTypes.Slice {𝓁} use HasSlices
+from std.Bool use false
+from std.List use List, [], ◌∷◌
+from std.Option use none, some
+from std.Path use sym, ◌≡◌
+
+-- A slice that isn't empty, in its role.
+abbrev pub in_role : Role → Lent → Role × Lent
+in_role role it = (role, record it { may_be_empty = false })
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slices : HasSlices⦄ where
+  abbrev holding {ℓ} : Assertion → Right {ℓ} → Right {ℓ}
+  holding H why = record {
+    before = why.before ∗ H;
+    after = λ call. why.after call ∗ H;
+    MayHear = why.MayHear;
+    asks = λ thread asked events. by do
+      begin [ "state", "right", "held" ]
+      update [ "state", "right" ] [ "state", "right" ] (why.asks thread asked events)
+      finish [ "state", "right", "held" ] itself;
+    hears = λ thread call events may. by do
+      begin [ "state", "right", "held" ]
+      update [ "state", "right" ] [ "state", "right" ] (why.hears thread call events may)
+      finish [ "state", "right", "held" ] itself;
+  }
+
+  mod _ {T : Concrete} {size : ℕ} (has_size : HasLayout T → type_size T ≡ size) (h : Pointer)
+      (v : Value) where
+    abbrev held : Bytes → Assertion
+    held = bytes_at whole h size
+
+    header_out :
+        points T whole h v ⊢ exists λ (z : (bytes : Bytes) × Represents T h v bytes). held z.0
+    unfolding points
+    header_out = for_each λ bytes. for_each λ stored.
+        choosing _ (bytes, stored)
+          (along (λ n. bytes_at whole h n bytes) (has_size stored.place.has_layout))
+
+    header_back : {bytes : Bytes} → Represents T h v bytes → held bytes ⊢ room T h
+    header_back {bytes} stored =
+        along (λ n. bytes_at whole h n bytes) (sym (has_size stored.place.has_layout))
+        ⨾ raw_bytes_of h _ bytes (λ i _. stored.are_bytes i)
+        ⨾ raw_room stored.place
+
+  abbrev pub loading : Pointer → (size : ℕ) → Bytes → Loads
+  loading h size bytes = (some (record { start = h; size = size }, bytes), none)
+
+  abbrev pub ByHeader {ℓ} :
+      Claim
+      → String
+      → Assertion
+      → Token
+      → Right {ℓ}
+      → (operands : List Value) (numbers : List ℕ) (these : List (Role × Lent)) (h : Pointer)
+      → Concrete
+      → Value
+      → Type (ℓ ⊔ (𝓁 + 2))
+  ByHeader c name F τ why operands numbers these h T v =
+      let asked = request name numbers (sent_lists these) in
+      ((call : Exchange) → IsCall asked call → why.MayHear call)
+      → Triple c
+          (all_shared (shared_of these)
+            ∗ all_mutable (mutable_of these)
+            ∗ why.before
+            ∗ points T whole h v
+            ∗ alive τ
+            ∗ F)
+          (asking name operands) (replied τ why asked (mutable_of these) (room T h ∗ F))
+
+  pub by_header {ℓ} :
+      {c : Claim} {name : String} {F : Assertion} (can : CanCall name (named name)) (τ : Token)
+      (why : Right {ℓ}) (operands : List Value) (numbers : List ℕ) (these : List (Role × Lent))
+      (h : Pointer) {T : Concrete} {v : Value} {size : ℕ}
+      → (HasLayout T → type_size T ≡ size)
+      → Allows c.fold (system_call name operands)
+      → can.row.exits ≡ false
+      → F ⊢ rests_in_call c
+      → ((bytes : Bytes)
+          → Represents T h v bytes
+          → HasFootprint can.row operands (footprint_for numbers these) (loading h size bytes))
+      → HaveRoom (mutable_of these)
+      → AllOutlive τ.lifetime (shared_of these) × AllOutlive τ.lifetime (mutable_of these)
+      → HasForms (parameters_of (named name)) (sent_lists these)
+      → ByHeader c name F τ why operands numbers these h T v
+  by_header {F} can τ why operands numbers these h {T} {v} {size} has_size allowed returns rests
+        has_footprint have_room lasts forms may =
+      let Sent = all_shared (shared_of these) in
+      let Filled = all_mutable (mutable_of these) in
+      let opening : Sent ∗ Filled ∗ why.before ∗ points T whole h v ∗ alive τ ∗ F
+          ⊢ exists λ (z : (bytes : Bytes) × Represents T h v bytes).
+            Sent ∗ Filled ∗ (why.before ∗ held has_size h v z.0) ∗ alive τ ∗ F =
+        by do
+          from [ "sent", "filled", "permit", "header", "rest" ]
+          z ← obtain "header" (header_out has_size h v)
+          have [ "permit", "header" ] [ "permit" ] itself
+          exact [ "sent", "filled", "permit", "rest" ] (choosing _ z itself)
+      in strengthen opening (
+        for_any₀ λ opened.
+          let (bytes, stored) = opened.lower in
+          weaken
+            (lending_with can τ (holding (held has_size h v bytes) why) operands ⦃allowed = allowed⦄
+              numbers returns rests these (loading h size bytes)
+              ((whole, includes_by _ _ why.before (comm _ _) (comm _ _)), tt)
+              (λ _. has_footprint bytes stored) have_room lasts forms
+              λ call is_call _. may call is_call)
+            λ _. for_each λ reply. by do
+              from [ "permit", "ends", "alive", "thread" ]
+              have [ "permit" ] [ "permit", "header" ] itself
+              have [ "header" ] [ "header" ] (header_back has_size h v stored)
+              exact [ "permit", "ends", "alive", "header", "thread" ] (choosing _ reply itself))

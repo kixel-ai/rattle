@@ -2,6 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- What one more read or write does to the calls so far.
+from RattleGuarantees.SysCalls use sys_read, sys_readv, sys_writev
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Sequences.Array use Each
 from Rattle.std.specs.System.Io use
@@ -62,11 +63,11 @@ has_written_all = (refl, refl)
 
 mod _ (io after : List Exchange) where
   read_copies : {sizes : List ℕ} (it : ReadsList 0 sizes io after) → is_copying it.call ≡ true
-  read_copies it = ap (◌|| is_vectored "writev" 1 it.call) (is_a_readv it)
+  read_copies it = ap (◌|| is_vectored sys_writev 1 it.call) (is_a_readv it)
 
   write_copies :
       {list : List (List ℕ)} (it : WritesList 1 list io after) → is_copying it.call ≡ true
-  write_copies it = ap (is_vectored "readv" 0 it.call ||◌) (is_a_writev it) ∙ or_true _
+  write_copies it = ap (is_vectored sys_readv 0 it.call ||◌) (is_a_writev it) ∙ or_true _
 
   still_copying : (call : Exchange)
       → io ++ [ call ] ≡ after
@@ -135,7 +136,7 @@ mod _ (io after : List Exchange) where
       subst (Outcome IfOk) (sym is) (
         by_answer IfOk it.call it.call.result it.is_next (read_copies it) refl λ count answered.
           let asks : asks_for_bytes 0 it.call ≡ true =
-            ap (is_transfer "read" 0 it.call ||◌)
+            ap (is_transfer sys_read 0 it.call ||◌)
               ((λ i. is_a_readv it i && any (ltb 0) (drop 2 (it.arguments i))) ∙ has_room)
             ∙ or_true _ in
           let behind : Behind after (take count buffer) =

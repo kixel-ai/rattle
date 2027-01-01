@@ -3,6 +3,7 @@
 
 -- What these programs share: a buffer of one byte, and filling it.
 mod Idling {𝓁} where
+from RattleGuarantees.SysCalls use sys_exit_group
 from Prim.Native.Nat use suc, zero, ℕ, ◌≤◌
 from Prim.Native.String use String
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
@@ -212,7 +213,7 @@ are_apart free covered apart no_exit it =
     (elim (is_on free it)
         as (λ b.
           is_on free it ≡ b
-          → (b || is_named "exit_group" it.name) ≡ true
+          → (b || is_named sys_exit_group it.name) ≡ true
           → is_on covered it ≡ false) [
             | true ↦ λ is_free _. apart (file_for it) is_free
             | false ↦ λ _ is_exit.

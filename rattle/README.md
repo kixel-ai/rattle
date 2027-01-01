@@ -43,8 +43,8 @@ From the repository root, run `nix develop` for Bazelisk (also available as
 `bazel`) and the Rust nightly pinned by [AnTT](../antt/rust-toolchain.toml).
 The shell includes LLVM tools and, on x86-64 Linux, the musl target, so you can
 skip the rustup setup below. It keeps the host C compiler on Linux and macOS.
-The [pre-push hook](../.githooks/pre-push) runs the gate tier with `nix develop`,
-so every host using the hook needs Nix with flakes enabled.
+The merge queue runs `just ci` (`quest test --tier gate`) with `nix develop`,
+and local PR checks run `quest test --tier pr`.
 
 On NixOS, use `rattle-fhs` for the Linux filesystem paths that bootstrap and
 Bazel's sandbox need. Run Quest on the host so it can start its systemd scopes.
@@ -95,9 +95,9 @@ Bootstrapping the compiler takes four to six hours on 12 cores with 32 GiB of me
 
 This builds AnTT with Cargo, uses AnTT to build a first compiler, and then rebuilds the compiler with itself four times, checking that the last two builds match byte for byte. The result is in `build/rattle`. A healthy run can be silent for an hour, and it prints a harmless note that some functions aren't compiled. After editing the compiler or the logic, run `./bootstrap.sh build/rattle` to rebuild from your existing compiler in about 45 minutes. A compiler that is older than the source may [need an extra step](bootstrap/README.md#migrating-from-an-older-compiler).
 
-For local, unproved iteration after a compiler edit, run `./bootstrap.sh --dev` to build `build/rattle-dev` from the existing `build/rattle` seed. Don't run it beside another bootstrap in the same checkout, since they share generated sources. See [the development bootstrap report](docs/bootstrap-spike.md) for its cache and trust boundaries.
+For fast 1-stage iteration (used automatically by `quest test --tier pr` and non-bootstrap `quest-land` batches), run `./bootstrap.sh --dev` to build `build/rattle-dev` from `build/rattle` or a verified seed in `RATTLE_COMPILER_CACHE`. Set `RATTLE_DEV_CACHE` on a trusted single-user host to share content-addressed per-crate dev outputs across worktrees, and `RATTLE_BAZEL_DISK_CACHE` to share Bazel proof outputs across worktrees. `scripts/rattle-proofs.sh` also accepts opt-in `RATTLE_BAZEL_REMOTE_CACHE` (with `RATTLE_BAZEL_REMOTE_UPLOAD=1` to enable uploads and `RATTLE_BAZEL_REMOTE_TIMEOUT` defaulting to `30s`) for a Bazel HTTP remote cache; because Bazel accepts cached proof and test verdicts from it, point `RATTLE_BAZEL_REMOTE_CACHE` only at a cache writable exclusively by trusted `main` jobs. Don't run `--dev` beside another bootstrap in the same checkout, since they share generated sources. See [the development bootstrap report](docs/bootstrap-spike.md) for its cache and trust boundaries.
 
-On a trusted single-user host, set `RATTLE_COMPILER_CACHE` to an external directory to let `rattle-proofs` reuse a verified `build/rattle` from another worktree. The cache is strictly opt-in. `bootstrap.sh` publishes an entry only after stages 4 and 5 compare byte-for-byte, keyed by the AnTT, compiler, logic, and image inputs with a SHA-256 sidecar for corruption detection. Do not use a shared or untrusted cache, since this setting controls which local compiler binary is copied into the worktree.
+On a trusted single-user host, set `RATTLE_COMPILER_CACHE` to an external directory to let `rattle-proofs` and `./bootstrap.sh --from-cache` reuse a verified `build/rattle` from another worktree (or reuse a `by-compiler` entry when only `rattle/library/` changed). The cache is strictly opt-in. `bootstrap.sh` publishes an entry only after stages 4 and 5 compare byte-for-byte, keyed by the AnTT, compiler (full and compiler-only), logic, and image inputs with a SHA-256 sidecar for corruption detection. Do not use a shared or untrusted writable cache, since this setting controls which local compiler binary is copied into the worktree.
 
 ## Testing
 

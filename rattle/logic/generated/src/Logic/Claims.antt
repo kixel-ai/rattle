@@ -5,7 +5,9 @@
 
 mod Claims {𝓁} where
 from Prim.Native.Nat use ℕ
-from RattleDescriptions.Mode {𝓁} use Allowance, Effects, at_some, calling, no_effects
+from RattleDescriptions.Mode {𝓁} use
+    Allowance, Effects, at_some, calling, calling_aborting, calling_fallibly, calling_only,
+    no_effects
 from RattleGenerated.Terms use string_of
 from std.List use List, [], map, ◌∷◌
 from std.Logic use Lift, ◌⊎◌
@@ -23,6 +25,15 @@ any_among each operation = AnyOf (map (λ (it : Effects). it operation) each)
 
 abbrev pub calling_rows : (names : List (List ℕ)) → Allowance
 calling_rows names = calling (map string_of names)
+
+abbrev pub calling_only_rows : List (List ℕ) → Allowance
+calling_only_rows names = calling_only (map string_of names)
+
+abbrev pub calling_fallibly_rows : List (List ℕ) → Allowance
+calling_fallibly_rows names = calling_fallibly (map string_of names)
+
+abbrev pub calling_aborting_rows : List (List ℕ) → Allowance
+calling_aborting_rows names = calling_aborting (map string_of names)
 
 -- What a method does at some arguments is one `at_any_argument` for each, around one of the next two.
 abbrev pub at_any_argument :

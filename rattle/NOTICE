@@ -10,6 +10,38 @@ rattlelang/rattle, openrattleorg/rattle and rattle-foundation/rattle, see librar
 
 Ported or copied
 
+Quest M4 runtime hardening
+Apache-2.0. These files adapt the following Apache-2.0 work. The listed issue, pull request or
+commit identifies the source patch.
+
+- `library/heap/src/alloc.rt` and its proofs follow
+  [rattle-foundation/rattle#740](https://github.com/rattle-foundation/rattle/pull/740),
+  merge commit `034e3e2083ec5a9a367ef15fe45aaee056292b9b` (the implementation for issue
+  [#569](https://github.com/rattle-foundation/rattle/issues/569)).
+- `library/heap/src/alloc/kept.rt` and its proofs adapt
+  [cykaan/rattle-tr@00e77948d](https://github.com/cykaan/rattle-tr/commit/00e77948d).
+- `library/alloc/src/alloc.rt` and its proofs adapt
+  [rattlelang/rattle#108](https://github.com/rattlelang/rattle/pull/108).
+- `compiler/backend/codegen/optimizing/passes/simplify/src/motion/carried.rt`,
+  `compiler/backend/codegen/optimizing/passes/simplify/src/walk/arith/limbs.rt` and their
+  proofs follow [cykaan/rattle-tr@410916046](https://github.com/cykaan/rattle-tr/commit/410916046),
+  [anthropics/rattle@40e51909](https://github.com/anthropics/rattle/commit/40e51909fc00f570556ab0513e858aeaa8bf5635),
+  and the proved work tracked by [anthropics/rattle#1447](https://github.com/anthropics/rattle/issues/1447).
+- `compiler/backend/abi/ffi/hosted/src/routines.rt` and `compiler/backend/runtime/src/` follow
+  [anthropics/rattle@23fb07b](https://github.com/anthropics/rattle/commit/23fb07b5147e7c5ed620d9562f82fba4381e309f)
+  and the proved thread reuse tracked by [anthropics/rattle#1449](https://github.com/anthropics/rattle/issues/1449).
+- `library/third_party/rust/core/src/panicking.rt` and its proofs follow
+  [anthropics/rattle#91](https://github.com/anthropics/rattle/pull/91).
+- `library/std/src/net/dns/` follows
+  [anthropics/rattle#1611](https://github.com/anthropics/rattle/pull/1611),
+  [anthropics/rattle#1624](https://github.com/anthropics/rattle/pull/1624),
+  [anthropics/rattle#1626](https://github.com/anthropics/rattle/pull/1626), and
+  [openrattleorg/rattle#148](https://github.com/openrattleorg/rattle/pull/148).
+- `library/third_party/rust/std/src/net/tcp.rt` follows
+  [anthropics/rattle#1439](https://github.com/anthropics/rattle/pull/1439).
+- `logic/floats/antt-project.json` follows
+  [anthropics/rattle#39](https://github.com/anthropics/rattle/pull/39).
+
 These files stay under their projects' licenses, and each says that we modified it.
 
 Most are those that "Compared side by side", below, lists as nearly a project's code or close to it. Each is
@@ -53,6 +85,20 @@ zopfli
 Apache-2.0. Copyright 2011 Google Inc. See examples/zlib/blocks/src/third_party/zopfli.
 - smooth.rt there is its smoothing of counts, rewritten in our language. The header is that of 1.0.3's
   src/zopfli/deflate.c.
+
+Open Rattle (https://github.com/openrattleorg/rattle, https://github.com/rattle-foundation/rattle)
+Apache-2.0. Copyright 2026 Open Rattle contributors. These forks of Rattle have our license, so their files
+are at their usual places.
+- theorem/weak.rt of compiler/proving/prover, the questions in compiler/proving/statements, and
+  tests/prover/contract_strength.sh are from openrattleorg/rattle#1250.
+- compiler/cli/rattle/src/contract_list.rt and its folder, compiler/cli/src/json.rt, docs/CONTRACTS-JSON.md
+  and tests/unproved/contract_list are from rattle-foundation/rattle 6c327f45883b (its #198), without its
+  parts for Windows and Cargo.
+
+Proposed changes to Rattle (https://github.com/anthropics/rattle)
+Apache-2.0.
+- The format in compiler/cli/src/failure.rt is from anthropics/rattle#108. Our version covers the proving steps too.
+- The advice on missing contracts in compiler/proving/prover/src/layouts.rt follows anthropics/rattle#1519.
 
 Rust's standard library (https://github.com/rust-lang/rust)
 MIT or Apache-2.0. Copyright (c) The Rust Project Contributors. See each folder below.
@@ -416,7 +462,7 @@ See third_party/rust.
   collections/hash_map/entry.rt, collections/hash_map/methods.rt, collections/vec_deque.rt,
   collections/vec_deque/capacity.rt, collections/vec_deque/ring.rt, fmt/formatter.rt, fmt/pointers.rt,
   fs/attributes.rt, fs/control.rt, fs/file/offsets.rt, fs/links.rt, io.rt, io/adapters.rt, io/buf_read.rt,
-  io/buf_reader.rt, io/buf_writer.rt, io/error.rt, io/error_kind.rt, io/output.rt, io/read.rt,
+  io/buf_reader.rt, io/buf_writer.rt, io/error.rt, io/error_kind.rt, io/output.rt, io/reading.rt,
   io/vectored/lists.rt, lang/rust/collections/hash_map.rt, lang/rust/sync/condvar.rt, lang/rust/sync/mpsc.rt,
   lang/rust/sync/mutex.rt, lang/rust/sync/mutex/object.rt, lang/rust/sync/rw_lock.rt,
   lang/rust/sync/rw_lock/object.rt, macros.rt, net/lookup.rt, net/show.rt, net/tcp.rt, net/udp.rt,

@@ -180,7 +180,7 @@ That holds for a library too, so confined code can't call those functions. To av
 
 `#![total]` and `#![never_panics]` set a crate's default. A function's `total_if` or `panics_only_if` replaces that, and `#[partial]` cancels `#![total]`, even on `main`, or on a type for its derives. `#![total(derives)]` leaves out each function whose body you or a macro write, and still covers the standard derives, constants and the closures in statics. On a generic function, each mark assumes the same of its bounds' methods. That includes methods that it never calls. If it calls none, write `total_if { ⊤ }` and `panics_only_if { ⊥ }` in place of the mark, so that its callers needn't show anything of them. Most functions can [say the same in a `spec`](../compiler/proving/statements/README.md#naming-the-other-clauses).
 
-A closure keeps its crate's mark even if its function has a `panics_only_if`. To let it panic, give it its own, as in `|it| panics_only_if { ⊤ } { check(it) }`.
+A closure keeps its crate's mark even if its function has a `panics_only_if`. To let it panic, give it its own, as in `|it| panics_only_if { ⊤ } { check(it) }`. If its `spec` promises less than its crate's mark, write `#[partial]` before its bars.
 
 Ending assumes that no thread is starved. For an `async fn` it means that each poll returns, and not that the future finishes. No contract rules out running out of stack. A [limit](../compiler/proving/statements/README.md#what-a-call-may-do) can rule out the heap's abort, for code that uses the `try_` methods, as in [this program](../tests/programs/allowing/frugal).
 
@@ -195,7 +195,7 @@ pub fn push(&mut self, value: T)
     ensures { self.new ≡ self.old ++ [ value ] }
 ```
 
-Contracts can also describe [IO](../tests/programs/cat/src/main.rt), [locks](../tests/programs/counter/src/main.rt) and [cancellation](../tests/programs/cancel/src/main.rt). For a first proof about IO, start from [`cat`'s](../tests/programs/cat/proofs), and std's lemmas on [IO](../library/std/specs/Lemmas/Io.antt) and [claims](../library/std/specs/Lemmas/Claims.antt). [`std::algebra`](../library/core/src/algebra.rt) has ghost state in an algebra that you define, which [this program](../tests/programs/keyed/in_order) uses to prove what a channel delivers. [`core`'s README](../library/core/README.md#reading-a-contract) has the notation for these, and [the contract reference](../compiler/proving/statements/README.md) has the other clauses.
+Contracts can also describe [IO](../tests/programs/cat/src/main.rt), [locks](../tests/programs/counter/src/main.rt) and [cancellation](../tests/programs/cancel/src/main.rt). For a first proof about IO, start from [`cat`'s](../tests/programs/cat/proofs), and std's lemmas on [IO](../library/std/specs/Lemmas/Io.antt) and [claims](../library/std/specs/Lemmas/Claims.antt). [`std::algebra`](../library/core/src/algebra.rt) has ghost state in the algebras that proofs most often need, such as the shares of [a counter](../tests/programs/keyed/tally) or [a value that is chosen once](../tests/programs/keyed/consensus). It can also be in one that you define, as [this program](../tests/programs/keyed/in_order) does to prove what a channel delivers. [`core`'s README](../library/core/README.md#reading-a-contract) has the notation for these, and [the contract reference](../compiler/proving/statements/README.md) has the other clauses.
 
 ### Imports
 
@@ -241,8 +241,8 @@ Clauses come after the signature and any `where`, in any order. [This crate](../
 
 Every contract desugars to a `spec { λ run. ... }` predicate on the call's run ([contract reference](../compiler/proving/statements/README.md)):
 
-- **Effect algebra (`limited_to`):** `RattleGenerated.Prelude.Allowed` defines `no_effects`, `any_effects`, `panics`, `runs_out_of_heap`, `system_calls`, `call_named "openat"`, `call_on "write" 1`, `spawns`, `futexes`, `maps_pages`, `unmaps_pages`, `all_but E`, `only_if P E`, `panics_only_if P`, `at_some`, and `E₁ ∪ E₂`. `all_but runs_out_of_heap` rules out OOM aborts (including on `#[unconfined] main`, where it enters the final `IsVerified` verdict).
-- **Crate-wide policies (`specs/Allows.antt`):** Exporting `abbrev pub allowances {𝓁} : List (String × Allowance {𝓁})` from `specs/Allows.antt` (re-exported via `pub mod Allows` in `specs/Lib.antt`) sets per-path-prefix budgets (`no_more`, `fallible_allocations`, `allocations`, `heap_aborts`, `calls_named [...]`, `unrestricted`). Calls staying within budget generate zero `-effects` goals. Custom `#[global_allocator]` crates require `("", fallible_allocations)`.
+- **Effect algebra (`limited_to`):** `RattleGenerated.Prelude.Allowed` defines `no_effects`, `any_effects`, `panics`, `runs_out_of_heap`, `system_calls`, `call_named "openat"`, `call_on "write" 1`, `spawns`, `futexes`, `maps_pages`, `unmaps_pages`, `all_but E`, `only_if P E`, `panics_only_if P`, `at_some`, and `E₁ ∪ E₂`. `all_but runs_out_of_heap` rules out OOM aborts (including on `#[unconfined] main`, where it enters the final `IsVerified` verdict). A limit can stand beside `#[total]` or `#[never_panics]`, on a trait's method (binding every impl, in place of its marks: refused in a `#![never_panics]` or unconfined crate, and under `#![total]` each impl adds `#[partial]`), and on a closure ([`tests/programs/allowing/placed`](../tests/programs/allowing/placed/src/main.rt)), but not on an `async fn` or beside `spec rows`.
+- **Crate-wide policies (`specs/Allows.antt`):** Exporting `abbrev pub allowances {𝓁} : List (String × Allowance {𝓁})` from `specs/Allows.antt` (re-exported via `pub mod Allows` in `specs/Lib.antt`) sets per-path-prefix budgets (`no_more`, `fallible_allocations`, `allocations`, `heap_aborts`, `calls_named [...]`, `only_calls_named [...]`, `fallible_calls_named [...]`, `unrestricted`). Calls staying within budget generate zero `-effects` goals. Custom `#[global_allocator]` crates require `("", fallible_allocations)`. `calls_named` also permits every heap operation; `only_calls_named` permits none, and `fallible_calls_named` all but the abort ([`tests/programs/allowing/budgeted`](../tests/programs/allowing/budgeted/specs/Allows.antt)). Policies, paths and call names may be constants from the crate's `specs`.
 - **Multi-triple specs, `bounds-end`/`bounds-panic`, and `dyn` totality:** A `spec` may conjoin multiple Hoare triples (`×`), chosen per call site via the ghost argument `triple` in `Invariants.antt`, or conjoin `terminates run` / `performs_only allows run`. `total_if` and `panics_only_if` may cite `bounds-end` and `bounds-panic`, and a `spec` may cite the function's own `requires run ensures`. Putting `spec` on a trait method fixes its effect/panic bound even through `&dyn Trait` ([`tests/programs/triples/reports`](../tests/programs/triples/reports/src/main.rt)).
 - **Thread accounts (`partial_triple`, `total_triple`, `acquiring`, `releasing`, `OnAccount`):** Functions and `Drop` impls that acquire, release, or transfer leveled locks or `Promise` debts use `acquiring`/`releasing` or `partial_triple`/`total_triple`. Closures that change the thread account use `F: FnOnce(..) + core::marker::OnAccount` (`F-FnOnce-call_once-rule`).
 - **Universe-level polymorphism:** Items, impls, `Fn<m>`, and `fn<m>` may bind up to 8 extra universe levels (`pub fn f<level l, level m>() where l >= m + 1, logic l`, `{ max(a, b) }`) to quantify over `Type 1` objects such as Dedekind reals `ℝ` or higher-order predicates ([`compiler/proving/levels/README.md`](../compiler/proving/levels/README.md)).
@@ -313,7 +313,7 @@ Advanced model, invariant, and ghost-state features:
 - **`#[keyed_by(Trait)]`:** Keying a generic struct on a trait bound (such as `#[keyed_by(Ord)] struct Heap<T: Ord>`) prevents mixing incompatible named impls and lets `ghost` fields cite that bound's ghost members (`T-Ord.cmp`).
 - **Additional `impl Model` hooks:** `ghost facts = { λ it. ... };` (proved once as `X-facts-by_hand` via `RattleTyping.Rules.StatedFacts.{by_decoding, by_first_field}`) automatically injects `x-facts` into every downstream goal in every crate without exposing private fields. `ghost given: { T } = { expr };` lets a model depend on const parameters or `#[keyed_by]` trait ghost members; `ghost any = { ... };` models types whose every variant recurses through `Vec`/`BTreeMap`/`Arc`/`Rc`/`Option`/`VecDeque`; `ghost reads_ends = { true };` opts out of hidden readers. Exporting `abbrev pub NAME-fields` in `specs/Lib.antt` enables `#[derive(PartialEq, Eq, PartialOrd, Ord, Hash)]` on modeled structs and enums; `X-map_values` + `X-read_maps-by_hand` let downstream crates prove `-settled`/`is_parametric` through generic hidden containers; `X-first_value`, `X-first_values`, and `X-integers` allow hidden/`Owns` types in cross-crate `static`/`const` items.
 - **`ExactClone` & derived contracts:** Adding `K: core::clone::ExactClone` guarantees `x.clone() ≡ x` in generic code (required to clone keyed maps/sets). Derived `Default` generates `is_default` contracts, and derived `Debug` generates `shows` contracts.
-- **Keyed interior mutability & ghost algebras:** Plain `Cell`, `RefCell`, `OnceCell`, and `Mutex` are opaque in contracts, but `core::cell::KeyedCell<T: HasKey>`, `core::sync::KeyedOnce<K, T: Suits<K>>`, and `std::sync::KeyedMutex<T: HasKey>` preserve a ghost key across mutation and sharing. [`core::algebra`](../library/core/src/algebra.rt) (`Algebra`, `Element<A>`, `Halves`, `Half`) provides user-defined zero-cost PCM ghost state (`new`/`split`/`join`/`exchange`) in safe code.
+- **Keyed interior mutability & ghost algebras:** Plain `Cell`, `RefCell`, `OnceCell`, and `Mutex` are opaque in contracts, but `core::cell::KeyedCell<T: HasKey>`, `core::sync::KeyedOnce<K, T: Suits<K>>`, and `std::sync::KeyedMutex<T: HasKey, L = Unleveled>` preserve a ghost key across mutation and sharing. [`core::algebra`](../library/core/src/algebra.rt) (`Algebra`, `Element<A>`) provides user-defined zero-cost PCM ghost state (`new`/`split`/`join`/`exchange`/`updated`) in safe code, and ready-made algebras: `AuthAdd` (a sum and its shares), `Frac` (N-way fractional shares), `OneShot` (chosen once), `MonoNat` (a count that only grows, and lower bounds of it), `Agree`, `Excl`, `GhostMap` (a map and its entries), and `Halves`/`Half`.
 
 ### Empty slots, in-place editors, and snapshots
 
@@ -534,7 +534,7 @@ Rattle does not enforce Rust's object-safety restrictions on `dyn Trait`: `final
 
 - A plain `Mutex` needs no proof, and may deadlock. A `Mutex<T, Leveled>` or `RwLock<T, Leveled>` may be given a number, its level, which is a ghost argument of `with_level`. [`Invariants.antt`](../tests/programs/counter/proofs/Invariants.antt) gives it, as in `with_level-locked-ghosts = record { level = some 0 }`. You prove that such locks are taken from the highest level to the lowest, and that each guard is dropped or unlocked. Only a program whose `main` is `#[total]` is proved free of deadlock. Such a `main` can't read or write, so its only output is its exit status. Export `pub main-lock_limit : ℕ` from `specs/Lib.antt` to override `main`'s default `2^32` lock limit.
 - Levels help in partial and async code too. While a lock with a level is held, every call must be total, so the proof catches taking it again, or waking or dropping a `Waker` under it.
-- `Condvar::wait` requires an unleveled mutex; with a `Leveled` mutex or `KeyedMutex`, wait via `Condvar::listen` (partial). For **total (deadlock-free)** condition-variable waits, use [`std::sync::promise`](../library/std/src/sync/promise.rt) (`with_brand`, `Condvar::promise`, linear `Promise`, `Waiter`, `Flag`, and `Promise::spawn` using `OnAccount`).
+- `Condvar::wait` requires an unleveled mutex; with a `Leveled` mutex or `KeyedMutex`, wait via `Condvar::listen` (partial). A `KeyedMutex<T, Leveled>`, from `with_level`, is locked by `lock`, `guard.with(..)` and `guard.unlock()`, which are total under `specs.MayLock`. For **total (deadlock-free)** condition-variable waits, use [`std::sync::promise`](../library/std/src/sync/promise.rt) (`with_brand`, `Condvar::promise`, linear `Promise`, `Waiter`, `Flag`, and `Promise::spawn` using `OnAccount`).
 - `std::thread::join` / `join_with_stack` give fork-join with plain postconditions; `Scope::defer` / `Deferred` support verified scoped thread pools; `spawn_detached` is total under any lock; `spawn_endless` spawns non-terminating background threads; `core::sync::{SetOnce, TakeOnce}` provide lock-free write-once and take-once cells.
 - Thread-local destruction order is declared with `#[thread_local(uses(A, B))]` / `#[uses(A)]` and `access::thread_local!` (total `replace`, usable in destructors where `std`'s `LocalKey::with` is partial). Functions can pin liveness requirements with `AreAlive [ types.POOL-stage ] this-call` and allow higher-level exit locks with `MayLockAtExit specs.NAME-exit_level this-call`.
 - Dropping a `JoinHandle` detaches its thread.
@@ -598,6 +598,62 @@ Code that is generic in the count needs `LaneCount<N>: SupportedLaneCount`. Code
 - [The borrow checker](../compiler/borrowck/README.md) follows a loan path by path (Polonius-style fallback), supports an unheld-loans pass for returned `impl Trait + 'a`, ranges `for<'a>` only over well-formed lifetimes, and defers GAT `where` clauses to call sites.
 
 The READMEs of [`core`](../library/core/README.md), [`alloc`](../library/alloc/README.md), [`std`](../library/std/README.md), [`arena`](../library/arena/README.md), [`bump`](../library/bump/README.md), [`heap`](../library/heap/README.md), [`os`](../library/os/README.md), [`access`](../library/access/README.md), and [`global`](../library/global/README.md) describe the libraries.
+
+## Output for tools
+
+These are for agents and scripts. Without their options, every step prints and exits as before.
+
+### Errors as JSON
+
+`rattle build`, `contracts`, `theorem` and `verdict` take `--diagnostic-format json`. The step then writes one JSON document on one line of standard output, whether it succeeds or fails. The usual text still goes to standard error, and the exit status is the same. `--diagnostic-format text` is the default. An argument that the step refuses is reported only as text, since the report starts once the arguments are read. `--incremental` and `--watch` refuse the option, because their standard output has a line of `ok` or `failed` for each build.
+
+| Key | Holds |
+|---|---|
+| `version` | `1`. It changes when a key goes away or means something else, and not when one is added |
+| `error_count` | How many errors there are, or 0 if the step succeeded. `diagnostics` has only the first ones, as the text does |
+| `diagnostics` | The errors in the order of the text, or the warnings of `--weak-contracts` |
+
+Each diagnostic has these keys:
+
+| Key | Holds |
+|---|---|
+| `severity` | `error` or `warning` |
+| `kind` | One of the kinds below. More may be added |
+| `message` | The text, without `error:`. Its first line is the summary, and a proof's open goals are on the others |
+| `location` | `null`, or `{"file", "start_byte", "end_byte"}`. The bytes count from 0 in the file on disk, and the end is the first position after. Code that a macro wrote has the place of the call |
+| `macro_expansion` | Such places again, for code that a macro of this crate wrote: where its rules have the code, and then each call in a macro's rules that led there. The innermost is first |
+
+An empty `location`, where both ends are equal, stands for the item that starts there.
+
+| `kind` | An error in |
+|---|---|
+| `syntax`, `resolve`, `type`, `trait`, `borrow`, `elaboration`, `lowering`, `compile` | Compiling the source |
+| `antt` | An AnTT file, or a clause that AnTT refuses |
+| `goal` | A proof that is missing or fails. `message` lists the open goals |
+| `statement`, `unsupported` | Stating or proving something that the prover can't express yet, or stale contracts |
+| `io` | The use of an unconfined function |
+| `typing` | The check of a theorem's MIR |
+| `link` | Linking a verdict's theorems |
+| `internal` | The compiler |
+| `general` | Anything with no place, such as a file that can't be read |
+| `weak-contract` | Nothing: this is the warning below |
+
+```json
+{"version":1,"error_count":1,"diagnostics":[{"severity":"error","kind":"type","message":"expected `u8`, found `bool`","location":{"file":"src/lib.rt","start_byte":18,"end_byte":22},"macro_expansion":[]}]}
+```
+
+### Contracts that say nothing
+
+`rattle theorem --weak-contracts` also asks AnTT two questions of each function's contract, and warns on standard error where it proves one:
+
+- The `requires` implies `⊥`, so no arguments meet it, and each `ensures` holds for no reason.
+- An `ensures` follows from the `requires` for every result of its type, as `result < 256` does for a `u8`.
+
+A warning changes neither the theorem's bytes nor the exit status. With `--diagnostic-format json`, the report has the warnings too. Only a proof gives a warning, so silence doesn't mean that a contract is strong. Parameters and results of `u8` to `u128` count as in range, and other types give no such fact. `main`, constants, closures, async functions, methods of a trait or its impls, and functions with an `impl Trait` in their result aren't asked about. The option needs a whole theorem, so `--trial` refuses it.
+
+### Contracts as data
+
+`rattle contract-list ROOT --crate-name NAME --output FILE` writes a line of JSON for each function, with its place, generics, parameters, result, marks and clauses. It needs no proofs. [The page of the format](CONTRACTS-JSON.md) describes it.
 
 ## What is missing
 

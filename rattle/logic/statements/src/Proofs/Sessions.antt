@@ -15,7 +15,7 @@ from RattleDescriptions.Io.Known use HasEnded, HasMade, MayBe, MayFollow, Point,
 from RattleDescriptions.Io.Models use events_model, step_in, step_model
 from RattleDescriptions.Io.Sessions use
     EveryStep, InSessions, Log, OwnStep, Preserves, Step, a_start, a_step, all_calls, history,
-    is_start, no_calls, own_calls, then_call
+    is_start, no_calls, own_entries, then_call
 from RattleDescriptions.Io.Tokens {𝓁} use
     IsAt, IsStarted, every_claimed_call, fcell, fcontents, fown_calls, frunning, fsession,
     funstarted, halves, in_cell, is_claimed, kept_of, steps_named
@@ -116,7 +116,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   }
 
   abbrev pub IsNew : (own : List Exchange) → Log → Type 0
-  IsNew own log = (own_calls log ≡ own) × (history (suc (length own)) log ≡ [])
+  IsNew own log = (own_entries log ≡ own) × (history (suc (length own)) log ≡ [])
 
   as_a_start : (own : List Exchange) → Logs (suc (length own)) a_start (IsNew own) emp emp
   as_a_start own = record {
@@ -373,7 +373,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (Allowed : Step → Type 𝓁) where
   pub record IsLast (run : Run) (own : List Exchange) (events : List Event) (log : Log)
       : Type 𝓁 where
     pub may_be : MayBe run log
-    pub has_own : own_calls log ≡ own
+    pub has_own : own_entries log ≡ own
     pub no_others : (id : ℕ) → length own < id → history id log ≡ []
     pub is_allowed : EveryStep Allowed log
     pub is_traced : only_calls is_claimed (calls_of events) ≡ all_calls log
@@ -467,7 +467,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (mono itself (choosing _ (record { name = cells }) itself))
 
     abbrev pub MayOwn : Exchange → Type 𝓁
-    MayOwn call = (log : Log) → own_calls log ≡ own → Allowed (a_step log 0 call)
+    MayOwn call = (log : Log) → own_entries log ≡ own → Allowed (a_step log 0 call)
 
     pub own_hears :
         (thread : ℕ) (call : Exchange) ⦃claimed : IsClaimed call.request⦄ (events : List Event)
@@ -483,7 +483,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [] [ "known" ] (observed_always {P = λ _. Unit {𝓁}} λ _. tt)
       update [ "shared", "machine", "own", "known" ] [ "shared", "machine", "own", "_" ] (
           hears Allowed cells 0 call (mean (fcell cells 0 own))
-            (mean (fcell cells 0 (own ++ [ call ]))) (λ log. own_calls log ≡ own) (λ _. Unit {𝓁})
+            (mean (fcell cells 0 (own ++ [ call ]))) (λ log. own_entries log ≡ own) (λ _. Unit {𝓁})
             (as_a_reply 0 thread call events refl)
             (record {
               objective = named_objective _ _ _;

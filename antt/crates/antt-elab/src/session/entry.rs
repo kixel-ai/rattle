@@ -2822,14 +2822,17 @@ impl<'t> Entry<'t> {
                         false => path.into_owned(),
                     };
                 }
-                let applied = Some((module.split('.').count(), given));
-                let gives = |it: &&Line| *it.leaf.path == *module && it.leaf.applied == applied;
+                let names = module.split('.').count();
+                let gives = |it: &&Line| {
+                    let applied = it.leaf.applied.as_ref();
+                    *it.leaf.path == *module
+                        && applied.is_some_and(|it| (it.0, &it.1) == (names, &given))
+                };
                 if let Some(line) = lines.iter().find(gives) {
                     return line.name().to_string();
                 }
                 let last = module.rsplit('.').next().unwrap_or_default();
                 let name = crate::print::first_free(last, &|it| taken.contains(it) || begins(it));
-                let (_, given) = applied.expect("just made");
                 lines.push(a_module_line((module, declared), given, &name));
                 taken.insert(name.clone());
                 name

@@ -232,7 +232,7 @@ fn only_bytes_are_computed() {
 #[test]
 fn opaque_comparisons_are_refused_even_from_cache() {
     // Give the operators and carrier the same kernel names as in a Rattle check.
-    let run_in = |specs, clause, at, spec: &str| {
+    let run_as = |claims, specs, clause, at, spec: &str| {
         let mut project = Project::default();
         project.add_files(&path("std"), files(&[
             ("Lib.antt", "pub mod Path\npub mod Logic\n"),
@@ -320,9 +320,10 @@ Kept n _ = n ≡ n
             false,
             2,
         );
-        project.add_module(&path("Claims"), module);
+        project.add_module(&path(claims), module);
         report(project)
     };
+    let run_in = |specs, clause, at, spec: &str| run_as("Claims", specs, clause, at, spec);
     let run = |clause, at, spec: &str| run_in("Rattle.app.specs", clause, at, spec);
     for clause in [
         "(x : Counted) → x.count ≡ x.count",
@@ -392,6 +393,15 @@ Kept n _ = n ≡ n
             "{:?}",
             r.error(0)
         );
+    }
+    // Only the compiler's own laws of a type can use the program logic to compare them.
+    for (claims, is_accepted) in [
+        ("Rattle.app.descriptions.checks", true),
+        ("Rattle.app.descriptions", false),
+        ("Rattle.descriptions.contracts", false),
+    ] {
+        let r = run_as(claims, "Rattle.app.specs", "(x : Cell) → Agree x x", 3, "");
+        assert_eq!(r.is_accepted(), is_accepted, "{claims}");
     }
     // A type synonym can use another twice without duplicating its whole expansion.
     let mut shared = String::from("from RattleGenerated.Prelude use ℕ, ◌≡◌\n");

@@ -10,6 +10,13 @@ filegroup(
     tags = ["manual"],
 )
 
+filegroup(
+    name = "std",
+    srcs = ["//library/" + it for it in ["core", "os", "access", "global", "alloc", "heap", "std"]],
+    output_group = "code",
+    tags = ["manual"],
+)
+
 [
     logic_test(
         name = name,
@@ -63,6 +70,17 @@ filegroup(
         ("entries.baseline_test", ["--baseline"]),
     ]
 ]
+
+logic_test(
+    name = "std_session_test",
+    size = "small",
+    compiler = "//bazel:rattle",
+    data = [":std"],
+    program = "std_session.sh",
+    tags = [
+        "runs_program",
+    ],
+)
 
 logic_test(
     name = "racing_test",

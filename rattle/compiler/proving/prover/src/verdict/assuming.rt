@@ -7,7 +7,9 @@ ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 
 use super::layer::{Assembled, Layer, layers_of};
 use super::staged::{self, Host, program_path};
-use super::{add_interfaces, add_typing, assembling, find_too_deep, main_of, mir_of, owners, quoting};
+use super::{
+    add_interfaces, add_typing, assembling, children, find_too_deep, main_of, mir_of, owners, quoting,
+};
 use crate::code::{antt_name, define_function};
 use crate::instances::{Added, find_added};
 use crate::layers::stack;
@@ -153,6 +155,7 @@ impl Prover {
     {
         owners::check_program(&theorems)?;
         cut_to_slices(&mut theorems);
+        children::check(&theorems, false)?;
         let imports = find_imports(&theorems)?;
 
         let mut missing = find_missing(&theorems, main_crate);
@@ -332,6 +335,7 @@ fn program_theorem(
 
     let host = Host {
         limits,
+        starts_children: false,
         has_routines: !assembled.is_empty(),
         has_imports: true,
     };

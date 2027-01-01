@@ -1,0 +1,313 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A process that this program started.
+
+use crate::fmt::{self, Debug, Formatter};
+use crate::io::{self, Error, IoSlice, IoSliceMut, PipeReader, PipeWriter, Read, Write};
+use crate::os::fd::{
+    AsFd, AsRawFd, BorrowedFd, FromRawFd, IntoRawFd, OwnedFd, RawFd, checked, descriptor_impls,
+};
+use crate::os::linux;
+use crate::process::ExitStatus;
+use crate::string::String;
+use crate::vec::Vec;
+
+const NO_HANG: u32 = 1;
+const AGAIN: isize = -11;
+const INTERRUPTED: isize = -4;
+
+const POLLIN: u8 = 1;
+const NO_TIMEOUT: u32 = 0xffff_ffff;
+
+/// A process that a `Command` started. Dropping it closes the pipes and forgets the process, which runs on.
+/// Unless something waits for it, Linux keeps its status until this program ends.
+pub struct Child {
+    pub stdin: Option<ChildStdin>,
+    pub stdout: Option<ChildStdout>,
+    pub stderr: Option<ChildStderr>,
+    /// Only `spawn_child` gives one. Nothing else may come here, and nothing lends it, since a signal through
+    /// another descriptor could reach this program itself.
+    process: OwnedFd,
+    status: Option<ExitStatus>,
+}
+
+/// What a program wrote, and how it ended.
+#[derive(Clone, Debug, Drop, PartialEq, Eq)]
+pub struct Output {
+    pub status: ExitStatus,
+    pub stdout: Vec<u8>,
+    pub stderr: Vec<u8>,
+}
+
+impl Child {
+    pub(super) fn new(
+        process: OwnedFd,
+        stdin: Option<ChildStdin>,
+        stdout: Option<ChildStdout>,
+        stderr: Option<ChildStderr>,
+    ) -> Child {
+        Child { stdin, stdout, stderr, process, status: None }
+    }
+
+    /// Closes `stdin`, and waits for the end.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn wait(&mut self) -> io::Result<ExitStatus> {
+        self.stdin = None;
+        if let Some(status) = self.status {
+            return Ok(status);
+        }
+        loop {
+            let answer = linux::wait_child(self.process.descriptor, 0);
+            if answer != INTERRUPTED {
+                return self.ended(answer);
+            }
+        }
+    }
+
+    /// `None` if it still runs. This leaves `stdin` open.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
+        if self.status.is_some() {
+            return Ok(self.status);
+        }
+        let answer = linux::wait_child(self.process.descriptor, NO_HANG);
+        if answer == AGAIN {
+            return Ok(None);
+        }
+        Ok(Some(self.ended(answer)?))
+    }
+
+    /// Linux gives the status only once.
+    fn ended(&mut self, answer: isize) -> io::Result<ExitStatus> {
+        let status = ExitStatus::new((checked(answer)? & 0xffff_ffff) as u32);
+        self.status = Some(status);
+        Ok(status)
+    }
+
+    /// Ends it by `SIGKILL`. It still has to be waited for. If that has been done, this does nothing.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn kill(&mut self) -> io::Result<()> {
+        if self.status.is_none() {
+            checked(linux::kill_child(self.process.descriptor))?;
+        }
+        Ok(())
+    }
+
+    /// Closes `stdin`, collects what the pipes still give, and waits for the end.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn wait_with_output(mut self) -> io::Result<Output> {
+        self.stdin = None;
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        match (&self.stdout, &self.stderr) {
+            (None, None) => {}
+            (Some(it), None) => collect(&it.0, &mut stdout)?,
+            (None, Some(it)) => collect(&it.0, &mut stderr)?,
+            (Some(out), Some(err)) => collect_both(&out.0, &mut stdout, &err.0, &mut stderr)?,
+        }
+        let status = self.wait()?;
+        Ok(Output { status, stdout, stderr })
+    }
+}
+
+impl Drop for Child {
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    fn drop(&mut self);
+}
+
+#[partial]
+#[never_panics]
+#[unconfined]
+fn collect(pipe: &PipeReader, bytes: &mut Vec<u8>) -> io::Result<()> {
+    io::described(io::read_to_end(pipe.0.descriptor, bytes))?;
+    Ok(())
+}
+
+/// Reads whichever pipe has something, since the child may fill one before it writes to the other.
+#[partial]
+#[never_panics]
+#[unconfined]
+fn collect_both(
+    out: &PipeReader,
+    out_bytes: &mut Vec<u8>,
+    err: &PipeReader,
+    err_bytes: &mut Vec<u8>,
+) -> io::Result<()> {
+    let [a, b, c, d] = out.0.descriptor.to_le_bytes();
+    let [e, f, g, h] = err.0.descriptor.to_le_bytes();
+    loop {
+        let mut entries = [a, b, c, d, POLLIN, 0, 0, 0, e, f, g, h, POLLIN, 0, 0, 0];
+        let answer = linux::poll(&mut entries, 2, NO_TIMEOUT);
+        if answer == INTERRUPTED {
+            continue;
+        }
+        checked(answer)?;
+
+        // At its end, or on an error, a pipe has other events, and then a read doesn't wait either.
+        if entries[6] != 0 && !read_some(out, out_bytes)? {
+            return collect(err, err_bytes);
+        }
+        if entries[14] != 0 && !read_some(err, err_bytes)? {
+            return collect(out, out_bytes);
+        }
+    }
+}
+
+/// Whether there may be more.
+#[partial]
+#[never_panics]
+#[unconfined]
+fn read_some(pipe: &PipeReader, bytes: &mut Vec<u8>) -> io::Result<bool> {
+    match io::read_more(pipe.0.descriptor, bytes) {
+        Ok(count) => Ok(count > 0),
+        Err(errno) => {
+            Error::from_errno(errno).unless_interrupted()?;
+            Ok(true)
+        }
+    }
+}
+
+// ---- The ends of its pipes
+
+/// The end of the child's standard input that writes. Dropping it ends that input.
+pub struct ChildStdin(pub(super) PipeWriter);
+
+/// The end of the child's standard output that reads.
+pub struct ChildStdout(pub(super) PipeReader);
+
+/// The end of the child's standard error that reads.
+pub struct ChildStderr(pub(super) PipeReader);
+
+macro_rules! writes_to_child {
+    ($T:ty) => {
+        impl Write for $T {
+            ghost write_gives = { λ _ bytes result _. specs.streams.AtMost bytes result };
+
+            #[partial]
+            #[never_panics]
+            #[unconfined]
+            fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+                io::described(io::write(self.0.0.descriptor, bytes))
+            }
+
+            #[partial]
+            #[never_panics]
+            #[unconfined]
+            fn write_all(&mut self, bytes: &[u8]) -> io::Result<()> {
+                io::write_all(self.0.0.descriptor, bytes)
+            }
+
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+
+            #[partial]
+            #[never_panics]
+            #[unconfined]
+            fn write_vectored(&mut self, buffers: &[IoSlice<'_>]) -> io::Result<usize> {
+                io::described(io::write_vectored(self.0.0.descriptor, buffers))
+            }
+        }
+    };
+}
+
+writes_to_child!(ChildStdin);
+writes_to_child!(&ChildStdin);
+
+macro_rules! reads_from_child {
+    ($T:ident) => {
+        impl Read for $T {
+            ghost read_gives = { λ _ old _ result _. specs.streams.AtMost old result };
+
+            ghost read_to_end_gives = { specs.streams.AppendsRest };
+
+            ghost read_to_string_gives = { specs.streams.AsText specs.streams.AppendsRest };
+
+            #[partial]
+            #[never_panics]
+            #[unconfined]
+            fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+                io::described(io::read(self.0.0.descriptor, buffer))
+            }
+
+            #[partial]
+            #[never_panics]
+            #[unconfined]
+            fn read_to_end(&mut self, bytes: &mut Vec<u8>) -> io::Result<usize> {
+                io::described(io::read_to_end(self.0.0.descriptor, bytes))
+            }
+
+            #[partial]
+            #[never_panics]
+            #[unconfined]
+            fn read_to_string(&mut self, text: &mut String) -> io::Result<usize> {
+                let mut bytes = Vec::new();
+                let answer = self.read_to_end(&mut bytes);
+                io::append_text(text, bytes.as_slice(), answer)
+            }
+
+            #[partial]
+            #[never_panics]
+            #[unconfined]
+            fn read_vectored(&mut self, buffers: &mut [IoSliceMut<'_>]) -> io::Result<usize> {
+                io::described(io::read_vectored(self.0.0.descriptor, buffers))
+            }
+
+            #[partial]
+            #[never_panics]
+            #[unconfined]
+            fn read_exact(&mut self, buffer: &mut [u8]) -> io::Result<()> {
+                io::fill_by_reading(self, buffer)
+            }
+        }
+    };
+}
+
+reads_from_child!(ChildStdout);
+reads_from_child!(ChildStderr);
+
+macro_rules! pipe_end {
+    ($T:ident, $Inner:ident, $name:literal) => {
+        impl Drop for $T {
+            #[partial]
+            #[never_panics]
+            #[unconfined]
+            fn drop(&mut self);
+        }
+
+        descriptor_impls!($T, $Inner);
+
+        impl Debug for $T {
+            #[partial]
+            fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+                f.debug_tuple($name).field(&self.0).finish()
+            }
+        }
+    };
+}
+
+pipe_end!(ChildStdin, PipeWriter, "ChildStdin");
+pipe_end!(ChildStdout, PipeReader, "ChildStdout");
+pipe_end!(ChildStderr, PipeReader, "ChildStderr");
+
+impl Debug for Child {
+    #[partial]
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Child")
+            .field("stdin", &self.stdin)
+            .field("stdout", &self.stdout)
+            .field("stderr", &self.stderr)
+            .field("status", &self.status)
+            .finish()
+    }
+}

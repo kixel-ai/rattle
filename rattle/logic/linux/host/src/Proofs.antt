@@ -35,7 +35,7 @@ from RattleLinux.Translation use
     keeps_apart, kind_of, limit_of, narrow, number_at, size_of_room
 from RattleLinuxHost.Attributes use by_header_of, has_attribute, has_meaning, vetting
 from RattleLinuxHost.Filters use attaches_filter, has_filter as filter_signature
-from RattleLinuxHost.Host {𝓁} use linux_host
+from RattleLinuxHost.Host {𝓁} use host_with, linux_host
 from RattleLinuxHost.Lists use has_list, row_with
 from RattleLinuxHost.Loading {𝓁} use known_linux_loader
 from RattleLinuxHost.Messages use has_header
@@ -576,7 +576,7 @@ has_exit listed = record {
 
 -- ---- Each allowed call's signature
 
-abbrev Described : (name : String) → Type 0
+abbrev pub Described : (name : String) → Type 0
 Described name =
     (signature : CallSignature) × HasCallAs (is_report name) x86_64 linux_calls name signature
 
@@ -714,7 +714,7 @@ by_its_entry name true _ listed =
 by_its_entry name false (some it) listed = by_its_number name it listed
 by_its_entry _ false none _ = none
 
-abbrev described : (name : String) → Option (Described name)
+abbrev pub described : (name : String) → Option (Described name)
 described name =
     by_its_entry name (same_name "report" name) (find (λ (it : Entry). same_name it.0 name) allowed)
       refl
@@ -743,7 +743,7 @@ shapes_of (first ∷ rest) = elim (described first.0) as (λ _. List Shaped) [
 abbrev pub derived_shapes : List Shaped
 derived_shapes = shapes_of allowed
 
-abbrev Offers : (name : String) → Option (Described name) → Host → Type 0
+abbrev pub Offers : (name : String) → Option (Described name) → Host → Type 0
 Offers name (some it) = HasSystemCall name it.0
 Offers _ none = λ _. Unit {0}
 
@@ -770,28 +770,41 @@ x86_64_is_valid = record {
   has_futexes = omega;
 }
 
-pub supports_core : (limits : CompilationConfig) → Supports (linux_host limits)
-supports_core _ = record { aligns_atomics = omega; aligns_pages = refl }
+abbrev Calls : Type 0
+Calls = (name : String) → Option SystemCall
+
+pub supports_core : (calls : Calls) (limits : CompilationConfig) → Supports (host_with calls limits)
+supports_core _ _ = record { aligns_atomics = omega; aligns_pages = refl }
 
 pub supports_atomic_pointers :
-    (limits : CompilationConfig) → SupportsAtomicPointers (linux_host limits)
-supports_atomic_pointers _ = record { aligned = refl; wide = omega; aligns_words = omega }
+    (calls : Calls) (limits : CompilationConfig) → SupportsAtomicPointers (host_with calls limits)
+supports_atomic_pointers _ _ = record { aligned = refl; wide = omega; aligns_words = omega }
 
-abbrev pub known_linux : (limits : CompilationConfig) → KnownHost (linux_host limits)
-known_linux limits = record {
+abbrev pub known_with : (calls : Calls) (limits : CompilationConfig)
+    → List (HostFact (host_with calls limits))
+    → KnownHost (host_with calls limits)
+known_with calls limits call_facts = record {
   valid = x86_64_is_valid;
   foreign = nothing_foreign;
   loading = known_linux_loader;
   facts =
       [
-        record { id = 0; Holds = Supports; proof = supports_core limits },
-        record { id = 1; Holds = SupportsAtomicPointers; proof = supports_atomic_pointers limits },
+        record { id = 0; Holds = Supports; proof = supports_core calls limits },
+        record {
+          id = 1;
+          Holds = SupportsAtomicPointers;
+          proof = supports_atomic_pointers calls limits;
+        },
         record { id = 2; Holds = Has64BitPointers; proof = record { size = refl } },
         record { id = 3; Holds = HasTarget (targeting x86_64); proof = record { it = refl } },
         record { id = 4; Holds = SupportsMapping; proof = record { it = refl } },
         record { id = 5; Holds = SupportsThreads; proof = record { it = refl } },
         record { id = 6; Holds = SupportsSystemCalls; proof = record { it = refl } },
       ]
-      ++ map (λ (it : Entry). call_fact limits it.0) allowed
-      ++ [ call_fact limits "report" ];
+      ++ call_facts;
 }
+
+abbrev pub known_linux : (limits : CompilationConfig) → KnownHost (linux_host limits)
+known_linux limits =
+    known_with linux_calls limits
+      (map (λ (it : Entry). call_fact limits it.0) allowed ++ [ call_fact limits "report" ])

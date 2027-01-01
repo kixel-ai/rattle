@@ -44,6 +44,10 @@ The model is known to miss some rare executions, and our theorems say nothing ab
 
 Each foreign function's contract becomes an axiom, and one false axiom voids every guarantee, including memory safety. Verifying a program prints these axioms and writes them to `NAME.verdict.axioms`, which is where to look after an up-to-date rebuild. You should read them carefully since [a clause can assume more than it appears to](THREAT_MODEL_DETAILS.md#with-foreign-code). These programs are only verified down to MIR, so we also trust the backend's handling of them, the linker, libc and everything else in the executable.
 
+## With child processes
+
+Our own backend can't start a process, so a verified executable of ours never starts a child with `std::process::Command`. For [another backend](THREAT_MODEL_DETAILS.md#with-child-processes), a program that does is only verified down to MIR. The child counts as a part of the outside world, and we trust that backend and its runtime.
+
 ## With axioms in proofs
 
 A crate can opt into axioms such as excluded middle and choice, and verifying a program prints all of them. We expect AnTT to be consistent with those two, but this has not been proven. Our logic, standard library and compiler don't opt into any.

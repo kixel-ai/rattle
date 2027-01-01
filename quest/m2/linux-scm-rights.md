@@ -4,7 +4,7 @@
 
 Expose proven, additive `std::os::linux` wrappers for `AF_UNIX` `SCM_RIGHTS` file-descriptor passing (`send_fds` and `recv_fds`) enforcing `MSG_CMSG_CLOEXEC` with full `AreFiles` / owned-descriptor-table accounting on top of [PR #25](https://github.com/kixel-ai/rattle/pull/25)'s already-merged `send_message_with` / `receive_message_with` and `Table.antt` `SCM_RIGHTS` accounting, enabling multi-process privilege separation and zero-downtime socket handoff across `moq`, `kodecs`, and `klaw` with zero new axioms.
 
-Non-goals: exposing a typed `seccomp` filter builder or relaxing `Executable.antt:166` (owned by [`/quest/m2/linux-seccomp-and-scm-rights.md`](/quest/m2/linux-seccomp-and-scm-rights.md)), duplicating general `sendmsg`/`recvmsg` cmsg framing (already landed in [PR #25](https://github.com/kixel-ai/rattle/pull/25)), or spawning child processes (owned by [`/quest/m4/std-process-command.md`](/quest/m4/std-process-command.md)).
+Non-goals: exposing a typed `seccomp` filter builder or relaxing `Executable.antt:166` (owned by [`/quest/m2/linux-seccomp-and-scm-rights.md`](/quest/m2/linux-seccomp-and-scm-rights.md)), duplicating general `sendmsg`/`recvmsg` cmsg framing (already landed in [PR #25](https://github.com/kixel-ai/rattle/pull/25)), or spawning child processes (`std::process::Command` does that, in [`rattle/library/std/src/process/`](/rattle/library/std/src/process/)).
 
 ## Plan
 
@@ -27,7 +27,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`) and split 2026-12-28 (planning au
 - [Add proven Linux cmsg control data for sendmsg and recvmsg](https://github.com/kixel-ai/rattle/pull/25) - merged control-buffer framing and `Table.antt` `SCM_RIGHTS` descriptor accounting this quest builds on
 - [Expose typed Linux seccomp filter builder](/quest/m2/linux-seccomp-and-scm-rights.md) - sibling `m2` privilege-separation quest split for parallel execution
 - [mir2llvm: hosted Linux runtime support for io_uring, SCM_RIGHTS, and std::process::Command](https://github.com/kixel-ai/rattle2/issues/597) - companion `rattle2` `hosted.c` support for `SCM_RIGHTS`
-- [Add narrow modeled external-child std::process::Command](/quest/m4/std-process-command.md) - complementary `m4` privilege-separation/process-spawning quest
 
 ## Hosts
 

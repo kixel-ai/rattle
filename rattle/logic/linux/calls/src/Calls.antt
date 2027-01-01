@@ -143,6 +143,7 @@ vetted = [
   ("eventfd2", Sysno.eventfd2, any_arguments),
   ("landlock_create_ruleset", Sysno.landlock_create_ruleset, tested),
   ("memfd_create", Sysno.memfd_create, tested),
+  -- It may be of this very process, so no allowed call may signal the process of a descriptor.
   ("pidfd_open", Sysno.pidfd_open, tested),
   -- These report events through a descriptor, and not by a signal.
   ("epoll_create", Sysno.epoll_create, any_arguments),
@@ -556,11 +557,14 @@ left_out = [
       Sysno.get_robust_list, Sysno.rseq, Sysno.arch_prctl ],
   -- It is harmless, but the model answers it itself, and its trace has no call to match MIR's.
   [ Sysno.membarrier ],
-  -- The theorem is about one process that runs one program.
+  -- The theorem is about one process that runs one program. For MIR that another backend compiles,
+  -- `Children.antt` has a call that starts another executable, and two on the process that it starts.
   [ Sysno.fork, Sysno.vfork, Sysno.execve, Sysno.execveat ],
   -- A program starts no child.
   [ Sysno.wait4, Sysno.waitid ],
-  -- These can send the process a signal, or put it where a terminal will.
+  -- These can send the process a signal, or put it where a terminal will. The theorem assumes that no
+  -- signal comes from the program itself. `pidfd_send_signal` would break that even for descriptors
+  -- alone, since `pidfd_open` gives one of any process.
   [ Sysno.kill, Sysno.tkill, Sysno.tgkill, Sysno.rt_sigqueueinfo, Sysno.rt_tgsigqueueinfo,
       Sysno.pidfd_send_signal, Sysno.vhangup, Sysno.setpgid, Sysno.mq_notify ],
   -- These timers send signals.

@@ -4,11 +4,22 @@
 -- x86-64 Linux, as the logic sees it. A program's theorem names only its target, limits and table.
 
 mod Host {𝓁} where
+from Prim.Native.String use String
+from RattleDenotation.Platform use SystemCall
 from RattleDescriptions.Use {𝓁} use Host
 from RattleLanguage.Limits use CompilationConfig
 from RattleLanguage.Target use x86_64
+from RattleLinux.Children use calls_with_children
 from RattleLinux.SystemCalls use linux_calls
-from std.Bool use true
+from std.Option use Option
+
+-- With this table of system calls.
+abbrev pub host_with : ((name : String) → Option SystemCall) → CompilationConfig → Host
+host_with calls limits = record { target = x86_64; limits = limits; system_calls = calls }
 
 abbrev pub linux_host : CompilationConfig → Host
-linux_host limits = record { target = x86_64; limits = limits; system_calls = linux_calls }
+linux_host = host_with linux_calls
+
+-- The same machine for MIR that another backend compiles, whose runtime also starts processes.
+abbrev pub linux_with_children : CompilationConfig → Host
+linux_with_children = host_with calls_with_children

@@ -533,6 +533,7 @@ pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), Failure>
             &proved,
             arguments.crate_name,
             arguments.limits,
+            arguments.writes_mir,
             arguments.uses_avx512,
         )
         .map_err(without_sources)?;
@@ -547,6 +548,9 @@ pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), Failure>
     let config = arguments.runtime();
     if !arguments.writes_mir {
         note_space(config)?;
+    }
+    if verdict.starts_children() {
+        disk::note("this program may start processes, so its verdict assumes the runtime's part in `calls_with_children`")?;
     }
 
     let list = list_axioms(arguments.output, &described)?;

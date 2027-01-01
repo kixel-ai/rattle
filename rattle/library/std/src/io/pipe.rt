@@ -43,9 +43,9 @@ fn ends(both: [u8; 8]) -> (PipeReader, PipeWriter)
     (PipeReader(reader), PipeWriter(writer))
 }
 
-pub struct PipeReader(OwnedFd);
+pub struct PipeReader(pub(crate) OwnedFd);
 
-pub struct PipeWriter(OwnedFd);
+pub struct PipeWriter(pub(crate) OwnedFd);
 
 impl Model for PipeReader {
     ghost Value = { ℕ };

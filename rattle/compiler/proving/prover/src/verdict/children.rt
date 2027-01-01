@@ -1,0 +1,53 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Finds the functions that start other processes, which our own backend has no routine for.
+
+ghost { from RattleLemmas.Results use IfOk };
+
+use crate::{Error, Theorem};
+use mir::{AllStatements, Body, Intrinsic, Rvalue, Statement};
+
+/// `child_calls` in `logic/linux/calls/src/Children.antt`. A name that this lacked would make antt refuse
+/// the program, since `linux_calls` lacks it too.
+const CHILD_CALLS: [&[u8]; 3] = [b"spawn_child", b"wait_child", b"kill_child"];
+
+/// Whether the program has such a function. It is an error unless they are allowed.
+#[never_panics]
+pub fn check(theorems: &[Theorem], are_allowed: bool) -> Result<bool, Vec<Error>>
+    ensures { IfOk result λ starts. are_allowed ≡ false → starts ≡ false }
+{
+    let found = find(theorems);
+    if found.is_empty() {
+        Ok(false)
+    } else if are_allowed {
+        Ok(true)
+    } else {
+        Err(found)
+    }
+}
+
+#[never_panics]
+fn find(theorems: &[Theorem]) -> Vec<Error> {
+    let mut found = Vec::new();
+    'crates: for theorem in theorems {
+        for it in theorem.mir.functions() {
+            if makes_child_call(it.item().get().body) {
+                found.push(Error::NeedsMir(it.name().clone()));
+            }
+        }
+    }
+    found
+}
+
+#[never_panics]
+fn makes_child_call(body: Body<'_>) -> bool {
+    for statement in AllStatements::new(body) {
+        if let Statement::Assign(_, Rvalue::Intrinsic(Intrinsic::SystemCall(call), _)) = statement
+            && CHILD_CALLS.contains(&call.name())
+        {
+            return true;
+        }
+    }
+    false
+}

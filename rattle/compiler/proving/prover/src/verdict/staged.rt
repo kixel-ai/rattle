@@ -7,7 +7,7 @@
 //! has a small check for each crate's imports, and three cheap ones over the whole program.
 
 ghost { from Rattle.antt.specs.Term use term_of };
-ghost { from Rattle.prover.specs.Verdict use quote_limits };
+ghost { from Rattle.prover.specs.Verdict use calls_of, quote_limits };
 ghost { from RattleLemmas.Text use codes };
 
 use crate::Theorem;
@@ -81,6 +81,8 @@ pub fn program_path() -> ItemPath
 #[derive(Clone, Copy)]
 pub struct Host {
     pub limits: CompilationConfig,
+    /// If so, it needs another backend, whose runtime starts processes too.
+    pub starts_children: bool,
     /// If so, `program` gets `routines` later, and their stand-ins have a crate.
     pub has_routines: bool,
     /// If so, the imports' stand-ins have that crate, and the proof stands under `foreign` and `axioms`.
@@ -154,7 +156,7 @@ fn from_headers(lemma: &str, crates: &[Place<'_>], limits: CompilationConfig) ->
 
 #[never_panics]
 fn loads(crates: &[Place<'_>], host: &Host) -> Term {
-    let calls = || cite("RattleLinux", "SystemCalls", "linux_calls");
+    let calls = || calls_of(host.starts_children);
     let loads = from_headers("program_loads", crates, host.limits)
         .apply(calls())
         .apply(linking("refl"));
@@ -210,6 +212,18 @@ pub fn quote_limits<level l>(limits: CompilationConfig) -> Term
     Term::record_value(Fields::cons("max_type_depth", depth, Fields::Empty))
 }
 
+/// The system calls that a program may make.
+#[never_panics]
+pub fn calls_of<level l>(starts_children: bool) -> Term
+    logic l
+    ensures { term_of result ≡ (calls_of {l}) starts_children }
+{
+    if starts_children {
+        return cite("RattleLinux", "Children", "calls_with_children");
+    }
+    cite("RattleLinux", "SystemCalls", "linux_calls")
+}
+
 #[never_panics]
 fn own(name: &str) -> Term {
     Term::global(&program_path(), name)
@@ -223,7 +237,18 @@ fn routines(host: &Host) -> Term {
 #[never_panics]
 fn on_linux(definition: Term, host: &Host) -> Term {
     let limits = host.limits;
-    let mut known = cite("RattleLinuxHost", "Proofs", "known_linux").apply(quote_limits(limits));
+    let (linux, known) = if host.starts_children {
+        (
+            cite("RattleLinuxHost", "Host", "linux_with_children"),
+            cite("RattleLinuxHost", "Children", "known_with_children"),
+        )
+    } else {
+        (
+            cite("RattleLinuxHost", "Host", "linux_host"),
+            cite("RattleLinuxHost", "Proofs", "known_linux"),
+        )
+    };
+    let mut known = known.apply(quote_limits(limits));
     if host.has_stand_ins() {
         let knowing = cite("RattleSwapping", "Linking", "knowing_routines");
         known = apply_all(knowing, vec![routines(host), known, linking("refl")]);
@@ -235,7 +260,7 @@ fn on_linux(definition: Term, host: &Host) -> Term {
         );
     }
     definition
-        .apply(cite("RattleLinuxHost", "Host", "linux_host").apply(quote_limits(limits)))
+        .apply(linux.apply(quote_limits(limits)))
         .apply(known)
 }
 

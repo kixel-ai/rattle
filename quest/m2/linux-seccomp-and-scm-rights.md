@@ -4,7 +4,7 @@
 
 Expose a proven, additive, sound restricted typed `seccomp` filter builder in `std::os::linux` built on the existing `x86-model/x86-user` `seccomp` model—enabling self-sandboxing relays and untrusted media decoders in `moq`, `kodecs`, and `klaw` without allowing filters to forge `SECCOMP_RET_ERRNO | 0` success or break required runtime syscalls—with zero new axioms.
 
-Non-goals: exposing raw arbitrary BPF `seccomp` bytecode (which could return `SECCOMP_RET_ERRNO | 0` and violate output-buffer contracts or deny runtime syscalls), `AF_UNIX` `SCM_RIGHTS` file-descriptor passing (split into parallel quest [`/quest/m2/linux-scm-rights.md`](/quest/m2/linux-scm-rights.md)), adding `SECCOMP_RET_USER_NOTIF` supervisor loops, or spawning child processes (owned by [`/quest/m4/std-process-command.md`](/quest/m4/std-process-command.md)).
+Non-goals: exposing raw arbitrary BPF `seccomp` bytecode (which could return `SECCOMP_RET_ERRNO | 0` and violate output-buffer contracts or deny runtime syscalls), `AF_UNIX` `SCM_RIGHTS` file-descriptor passing (split into parallel quest [`/quest/m2/linux-scm-rights.md`](/quest/m2/linux-scm-rights.md)), adding `SECCOMP_RET_USER_NOTIF` supervisor loops, or spawning child processes (`std::process::Command` does that, in [`rattle/library/std/src/process/`](/rattle/library/std/src/process/)).
 
 ## Plan
 
@@ -25,7 +25,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`) and split 2026-12-28 (planning au
 
 - [Expose proven AF_UNIX SCM_RIGHTS fd passing with MSG_CMSG_CLOEXEC](/quest/m2/linux-scm-rights.md) - sibling `m2` IPC quest split for parallel execution
 - [mir2llvm: hosted Linux runtime support for io_uring, SCM_RIGHTS, and std::process::Command](https://github.com/kixel-ai/rattle2/issues/597) - companion `rattle2` hosted Linux sandboxing/IPC tracking
-- [Add narrow modeled external-child std::process::Command](/quest/m4/std-process-command.md) - complementary `m4` privilege-separation/process-spawning quest
 
 ## Hosts
 

@@ -1,0 +1,65 @@
+-- Calls that no Linux number stands for, which only another backend's runtime makes.
+--
+-- Each starts, waits for or ends another process. That process runs another executable in its own
+-- address space, so MIR sees it only as a part of the world: any answer may come, and no step of it
+-- shows. A runtime has to meet what is said of each call here, and no proof checks that it does.
+--
+-- `linux_calls` lacks them, and so does the compiler's theorem. Our own linker has no routine for
+-- them, and a verdict that makes an executable refuses a program that can reach one.
+
+from Prim.Native.String use String
+from RattleCallTable.Linux.External.Signature use Param, Result
+from RattleDenotation.Platform use SystemCall
+from RattleLanguage.Options use find
+from RattleLinux.SystemCalls use linux_calls, same_name
+from RattleLinux.Translation use call_with, kind_of, room_size
+from native.Bool use leb
+from native.List use get_or
+from std.Bool use true
+from std.List use List, [], map, ◌∷◌
+from std.Option use Option, none, some
+
+-- A program's path, then its strings and the size of all of them, how many of those are arguments,
+-- and the descriptors that become its 0, 1 and 2. Each string ends at its first zero, and those after
+-- the arguments are the environment. The answer is a new descriptor of the process, a pidfd.
+--
+-- The runtime marks that descriptor to close on `execve`, and copies the three for the child alone,
+-- without that mark. It gives the child an empty signal mask, and the default action for SIGPIPE. It
+-- runs no code of the program in the child. If `execve` fails there, the answer is its error, and no
+-- process is left.
+abbrev pub spawn_child : SystemCall
+spawn_child =
+    call_with (λ _. true) Result.small
+      (map (kind_of room_size)
+        [ Param.cString, Param.inSized 2, Param.long, Param.int, Param.int, Param.int, Param.int ])
+
+-- A descriptor from `spawn_child`, and 1 to fail with EAGAIN instead of waiting for the end. It gives
+-- the status as `wait4` does, and only once: a later one fails with ECHILD. So SIGCHLD has to keep its
+-- default action, since Linux keeps no status for a process that ignores it by SIG_IGN.
+abbrev pub wait_child : SystemCall
+wait_child =
+    call_with (λ arguments. leb (get_or arguments 1 0) 1) Result.small
+      (map (kind_of room_size) [ Param.int, Param.int ])
+
+-- It sends SIGKILL to the process of a descriptor from `spawn_child`.
+--
+-- The compiler's theorem assumes that a program sends itself no signal, and `pidfd_open` gives a
+-- descriptor of any process, even this one. So nothing may offer this call on just any descriptor:
+-- `std` keeps it private, for a `Child`, whose descriptor only `spawn_child` can give. For the same
+-- reason `pidfd_send_signal` is left out altogether. A runtime has to refuse its own process.
+abbrev pub kill_child : SystemCall
+kill_child = call_with (λ _. true) Result.zero (map (kind_of room_size) [ Param.int ])
+
+abbrev pub child_calls : List (String × SystemCall)
+child_calls =
+    [ ("spawn_child", spawn_child), ("wait_child", wait_child), ("kill_child", kill_child) ]
+
+abbrev pub child_call : (name : String) → Option SystemCall
+child_call name = elim (find (λ (it : String × SystemCall). same_name it.0 name) child_calls) [
+  | some it ↦ some it.1
+  | none ↦ none
+]
+
+-- What a program may call if another backend compiles its MIR.
+abbrev pub calls_with_children : (name : String) → Option SystemCall
+calls_with_children name = elim (child_call name) [ some it ↦ some it | none ↦ linux_calls name ]

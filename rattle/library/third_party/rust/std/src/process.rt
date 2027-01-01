@@ -1,8 +1,16 @@
 // Modified by Anthropic, 2026-12-14
 
-//! How a program ends.
+//! How a program ends, and running others.
 
+mod child;
+mod command;
+mod status;
+mod strings;
+
+pub use child::{Child, ChildStderr, ChildStdin, ChildStdout, Output};
+pub use command::{Command, Stdio};
 pub use core::process::abort;
+pub use status::ExitStatus;
 use crate::fmt::{self, Debug, Formatter};
 use crate::io::shared_stream::OUTPUT;
 use crate::os::linux;

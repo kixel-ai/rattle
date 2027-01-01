@@ -1,11 +1,12 @@
 -- If this fails, the table of system calls has changed, so run library/std/generate-linux.sh.
 from Prim.Native.String use String
+from RattleLinuxSignatures.Children use child_shapes
 from RattleLinuxSignatures.Shapes use shapes
-from std.List use [], map, ◌∷◌
+from std.List use [], map, ◌++◌, ◌∷◌
 from std.Path use refl, ◌≡◌
 
 -- generate-linux.sh wrote the rest of this file.
-is_current : map (λ (it : String × _). it.0) shapes ≡
+is_current : map (λ (it : String × _). it.0) (shapes ++ child_shapes) ≡
     [ "read", "write", "open", "openat", "openat2", "lseek", "pread64", "pwrite64", "sendfile",
     "copy_file_range", "splice", "tee", "close", "dup", "dup2", "dup3", "close_range_cloexec",
     "stat", "lstat", "fstat", "newfstatat", "statx", "statfs", "fstatfs", "access", "faccessat",
@@ -61,5 +62,5 @@ is_current : map (λ (it : String × _). it.0) shapes ≡
     "epoll_pwait2", "prlimit64", "prctl_get_dumpable", "prctl_set_dumpable", "prctl_get_name",
     "prctl_set_name", "prctl_set_no_new_privs", "prctl_get_no_new_privs", "readv", "writev",
     "preadv", "pwritev", "preadv2", "pwritev2", "recvmsg", "sendmsg", "getxattrat", "setxattrat",
-    "setsockopt_attach_reuseport_cbpf", "exit_group" ]
+    "setsockopt_attach_reuseport_cbpf", "exit_group", "spawn_child", "wait_child", "kill_child" ]
 is_current = refl

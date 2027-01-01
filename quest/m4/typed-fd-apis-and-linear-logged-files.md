@@ -2,7 +2,7 @@
 
 ## Goal
 
-Eliminate file-descriptor, buffer-length, NUL-termination, claim-tracking, and silent-close footguns in `library/std`: replace bare `u32` fd parameters in safe `std::io` and `std::os::linux` functions with `BorrowedFd<'_>`, generate fixed-size array (`&mut [u8; N]`) and `&CStr` signatures in `std::os::linux` instead of erased-`requires` raw slices, reject all negative fds (`< 0`) in `OwnedFd`/`BorrowedFd`, split linear claim-tracked `LoggedFile` (with `write_all`/`read_exact` and explicit `.close()`) from unconfined `File`, and add magiclink-safe regular-file open helpers.
+Eliminate file-descriptor, buffer-length, NUL-termination, claim-tracking, and silent-close footguns in `library/std`: replace bare `u32` fd parameters in safe `std::io` and `std::os::linux` functions with `BorrowedFd<'_>`, generate fixed-size array (`&mut [u8; N]`) and `&CStr` signatures in `std::os::linux` instead of erased-`requires` raw slices, reject all negative fds (`< 0`) in `OwnedFd`/`BorrowedFd`, split linear claim-tracked `LoggedFile` (with `write_all`/`read_exact` and explicit `.close()`) from unconfined `File`, prove descriptor ownership and non-aliasing for `OwnedFd`, pipes and `std::process::Child`, and add magiclink-safe regular-file open helpers.
 
 Non-goals: turning Rattle's core proof-erased slice/integer preconditions (`xs[i]`, `+`, `Slot`) into runtime panics, duplicating PR `#53` (`SCM_RIGHTS` / `seccomp`) or PR `#57` (`io_uring`), or adding unproved syscalls.
 
@@ -13,6 +13,9 @@ Decided 2026-12-28 (afk, /quest-afk), confirmed 2026-12-29 (maintainer, `/quest-
 - **Replace bare `u32` fds with `BorrowedFd<'_>` & reject `< 0` fds ([`rattle/library/std/src/io.rt`](/rattle/library/std/src/io.rt#L78-L153), [`vectored.rt`](/rattle/library/std/src/io/vectored.rt#L104-L239), [`messages.rt`](/rattle/library/std/src/io/messages.rt#L35-L190), [`os/fd.rt`](/rattle/library/std/src/os/fd.rt#L48-L52), [`os/fd/owned.rt`](/rattle/library/std/src/os/fd/owned.rt#L76-L81)):**
   - Change safe `std::io::{read, write, write_all, read_vectored*, write_vectored*, send_message*, receive_message*}` and safe `std::os::linux` fd wrappers to take `BorrowedFd<'_>` (moving any raw-`u32` entry points into `unsafe` / `std::os::linux::raw`), migrating the ~49 in-tree `io::*` callers.
   - Reject all negative `i32` descriptors (`descriptor < 0`, not only `descriptor == -1`) in `BorrowedFd::borrow_raw` and `OwnedFd::from_raw_fd` so `-2`, `AT_FDCWD` (`-100`), and `i32::MIN` cannot silently cast to invalid `u32` fds.
+- **Prove descriptor ownership across std** ([`OwnedFd`](/rattle/library/std/src/os/fd/owned.rt), [`Child`](/rattle/library/std/src/process/child.rt), [`Command`](/rattle/library/std/src/process/command.rt)):
+  - Give each live descriptor a unique owner. Prove that borrows preserve ownership, moves transfer it, and closing or dropping an owner retires only its own descriptor. Distinct descriptors may still refer to the same open file.
+  - Use the pipe contracts to show that a successful spawn gives `Child` a private pidfd distinct from the pipe ends. Prove that setup errors release temporary descriptors, `wait` closes attached stdin, and dropping the child closes its pidfd and only the streams it still owns. Cover a stream taken by the caller and cleanup after a failed spawn in proof tests. Keep the external runtime's close-on-exec obligations explicit.
 - **Type `std::os::linux` fixed-size buffers & `&CStr` paths (`rattle/library/std/src/os/linux.rt` and its generator):**
   - Today `std::os::linux::{stat, fstat, statx, open, readlink, ...}` take unsized `&mut [u8]` / `&[u8]` guarded only by erased `requires { length buffer.old ≡ 144 }` or `is_string path.now ≡ true` — causing silent 140-byte kernel stack overflows in unproved builds and boilerplate length goals in proved callers.
   - Update the `os::linux` generator so fixed-size struct buffers take `&mut [u8; N]` (e.g., `&mut [u8; 144]` for `stat`/`fstat`) and NUL-terminated paths take `&CStr`, relegating raw-slice wrappers to `unsafe fn` in `os::linux::raw`.
@@ -30,13 +33,13 @@ Decided 2026-12-28 (afk, /quest-afk), confirmed 2026-12-29 (maintainer, `/quest-
 
 - [Add proven Linux UDP offload and metadata setsockopt wrappers](/quest/m1/linux-udp-offload-sockopts.md) - open PR `#24` edits `std/src/os/linux.rt`
 - [Expose Linux QUIC/TCP socket options, CPU affinity and netlink route dumps in std](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) - open PR `#37` edits `std/src/os/linux.rt` and `generate-linux.sh`
-- [Add narrow modeled external-child std::process::Command](/quest/m4/std-process-command.md) - open PR `#36` edits `std/src/os/linux.rt` and `generate-linux.sh`
 
 ## Related
 
 - [Expose typed Linux seccomp filter builder](/quest/m2/linux-seccomp-and-scm-rights.md) - sibling `os::linux` security API
 - [Expose proven AF_UNIX SCM_RIGHTS file-descriptor passing](/quest/m2/linux-scm-rights.md) - sibling fd-passing API (`SCM_RIGHTS` builds on `messages.rt` and `OwnedFd`)
 - [Model Linux io_uring ownership at MIR level and add proven std::os::linux::io_uring wrappers](/quest/m2/linux-io-uring.md) - sibling `os::linux` surface
+- [Add narrow modeled external-child std::process::Command](https://github.com/kixel-ai/rattle/pull/36) - [deferred descriptor contracts](https://github.com/kixel-ai/rattle/pull/36#issuecomment-8190286655) for `Child` and its streams
 
 ## Hosts
 

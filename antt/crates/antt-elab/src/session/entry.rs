@@ -2946,8 +2946,8 @@ impl<'t> Entry<'t> {
             });
         };
         in_order(&mut lines);
-        for (g, record, passes) in fields {
-            if let Some(its) = ways.iter().find(|it| (it.0, &it.1) == (record, &passes))
+        for &(g, record, ref passes) in &fields {
+            if let Some(its) = ways.iter().find(|it| (it.0, &it.1) == (record, passes))
                 && let Some(own) = row_of(g).whole.strip_prefix(&*row_of(record).whole)
             {
                 ways.push((g, its.1.clone(), format!("{}{own}", its.2), None));
@@ -2992,13 +2992,22 @@ impl<'t> Entry<'t> {
             };
             let (mut lines, mut ways) = (Vec::<Line>::new(), Vec::new());
             for (g, passes) in &lacks.names {
-                let found = found_for(*g, passes).filter(|it| !it.2.is_empty());
+                // (a field that passes terms stands behind its record)
+                let field = fields.iter().find(|it| (it.0, &it.2) == (*g, passes));
+                let (it, own) = field.map_or((*g, String::new()), |&(g, record, _)| {
+                    let (own, whole) = (row_of(g).whole, row_of(record).whole);
+                    (
+                        record,
+                        own.strip_prefix(&*whole).unwrap_or_default().to_string(),
+                    )
+                });
+                let found = found_for(it, passes).filter(|it| !it.2.is_empty());
                 let Some(((module, declared), (rest, fixity, passes), given)) = found else {
                     // (the group is refused: `Pen::each_name_has_its_line`)
                     continue 'groups;
                 };
                 // (a line in braces would bring the mark too)
-                let behind = row(*g).instance || row(*g).pattern;
+                let behind = row(it).instance || row(it).pattern;
                 let path = if behind {
                     &module
                 } else {
@@ -3009,11 +3018,16 @@ impl<'t> Entry<'t> {
                 let (line, way) = match behind {
                     true => (
                         a_module_line((&module, &declared), given, &name),
-                        (*g, passes, format!("{name}.{rest}"), None),
+                        (*g, passes, format!("{name}.{rest}{own}"), None),
                     ),
                     false => (
-                        an_item_line(&module, &rest, given, (*g, &name, fixity)),
-                        (*g, passes, name, fixity),
+                        an_item_line(&module, &rest, given, (it, &name, fixity)),
+                        (
+                            *g,
+                            passes,
+                            format!("{name}{own}"),
+                            fixity.filter(|_| own.is_empty()),
+                        ),
                     ),
                 };
                 if !lines.iter().any(|it| it.leaf == line.leaf) {

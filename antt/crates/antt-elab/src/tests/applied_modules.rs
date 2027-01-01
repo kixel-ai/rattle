@@ -43,6 +43,9 @@ fn modules() -> Vec<(&'static str, &'static str)> {
             "from lib.Base use ℕ\nmod False (j : ℕ) where\n\nabbrev pub ⊥ : Type 0\n⊥ = ℕ\n",
         ),
         ("lib.Own", OWN),
+        ("lib.For", super::levels_of_a_group::FOR),
+        ("lib.Kept", super::levels_of_a_group::KEPT),
+        ("lib.Above", super::levels_of_a_group::ABOVE),
         ("lib.Face", FACE),
         ("lib.Far", FAR),
         ("lib.Paths", PATHS),
@@ -1224,6 +1227,23 @@ fn lines_that_give_terms_are_printed_and_read_back() {
         (
             "use lib.Rows {a} as R\n\ny : Type (a + 2)\ny = R.Up.A.it\n",
             &["from lib.Rows {a} use Up.A.it"],
+        ),
+        // (at a level of a block, which a line in the block gives)
+        (
+            "mod _ {b} where\n  use lib.Rows {b} as R\n\n  y : Type (b + 2)\n  y = R.Up.A.it\n",
+            &[
+                "mod _ {b} where\n",
+                "  from lib.Rows {b} use Up.A.it",
+                "  y = it\n",
+            ],
+        ),
+        (
+            "mod _ {b} where\n  use lib.Kept {b} as K\n\n  y : K.R → ℕ\n  y r = K.R.n r\n",
+            &[
+                "mod _ {b} where\n",
+                "  from lib.Kept {b} use R\n",
+                "  y r = R.n r\n",
+            ],
         ),
         // (a name that passes nothing, behind a module that is applied)
         (

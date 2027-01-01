@@ -675,8 +675,7 @@ impl Kept {
                     let Some((item, passes)) = passed_by(t) else {
                         continue;
                     };
-                    let in_force =
-                        line.is_some() || passes.levels().is_empty() || passes.begins_below(0);
+                    let in_force = line.is_some() || passes.begins_below(0);
                     if in_force && self.applied.way(item, passes).is_some() {
                         continue;
                     }
@@ -684,11 +683,7 @@ impl Kept {
                     let above = std::ptr::eq(part, g) && in_the_headers[at.0 as usize];
                     let among = |n: &u32| passes.begins_below(*n);
                     let needs = (0..=g.levels.len() as u32).find(among)?;
-                    if above
-                        || passes.levels().is_empty()
-                        || !passes.all_given()
-                        || needs <= of_the_file
-                    {
+                    if above || !passes.all_given() || needs <= of_the_file {
                         return None;
                     }
                     most = needs.max(most);
@@ -1503,7 +1498,10 @@ impl Printing {
         if self.header_goes_on {
             self.last = Some(DeclSort::Other);
         }
-        let gives = |it: &&Block| !(it.levels.is_empty() && it.binders.is_empty());
+        // (a block of the print's own closes before the next group)
+        let gives = |it: &&Block| {
+            it.id != ModuleId::OF_THE_PRINT && !(it.levels.is_empty() && it.binders.is_empty())
+        };
         if let Some(block) = self.blocks.iter().find(gives) {
             (self.declared_in).extend(minted.iter().map(|it| (it.1, block.id)));
         }

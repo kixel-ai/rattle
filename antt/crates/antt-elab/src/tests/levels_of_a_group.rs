@@ -21,11 +21,16 @@ use antt_terms::level::LevelParam;
 use std::sync::Arc;
 
 /// At other levels than it takes: no line leads from it to the lemma at its own level.
-const ABOVE: &str = "mod Above {k} where\npub from lib.Own {k + 1} use count-zero\n";
+pub(super) const ABOVE: &str = "mod Above {k} where\npub from lib.Own {k + 1} use count-zero\n";
 
-const READS: [&str; 3] = [
+/// A module that takes a term, and one that passes its items on at a level of its own.
+pub(super) const FOR: &str = "from lib.Base use ℕ, zero, ◌≡◌, refl\nmod For {k} (A : Type k) where\n\npub same : zero ≡ zero\nsame = refl\n\npub record R : Type 0 where\n  pub n : ℕ\n";
+pub(super) const KEPT: &str = "mod Kept {k} where\npub from lib.For (Type k) use same, R\n";
+
+const READS: [&str; 4] = [
+    "L.Kept.{same}",
     "L.Own.{count, count-zero, some}",
-    "L.Base.{zero, ◌≡◌, Some}",
+    "L.Base.{zero, ◌≡◌, refl, Some}",
     "L.Above.{count-zero}",
 ];
 
@@ -119,7 +124,7 @@ impl Host {
         let [zero, is, class] =
             ["zero", "◌≡◌", "Some"].map(|it| m.named("L.Base", &nm(it))[0].global);
         let level = names.given(&nm("l"), "the host", at)?;
-        let [d, c, d0, inst, a] = ["D", "c", "D0", "inst", "A"]
+        let [d, c, d0, inst, a, makes] = ["D", "c", "D0", "inst", "A", "makes"]
             .map(|it| names.given(&nm(it), "the host", at).expect("a name"));
         let mut g = m.builder().group(&[level], &[]);
         let (eq, n, z) = (
@@ -142,7 +147,35 @@ impl Host {
         let sort = g.universe(Level::num(0), at);
         let out = m.submit(names, &g.data(d, Vec::new(), sort).expect("closes"));
         assert!(out.refused.is_none(), "{:?}", out.refused);
-        let of = out.minted.iter().find(|it| it.0 == d).expect("its row").1;
+        let [of, con] = [d, c].map(|name| {
+            out.minted
+                .iter()
+                .find(|it| it.0 == name)
+                .expect("its row")
+                .1
+        });
+
+        // (another group in a block of its own, which calls the constructor)
+        let mut g = m.builder().group(&[level], &[]);
+        let refl = m.named("L.Base", &nm("refl"))[0].global;
+        let (con, refl) = (g.constructor_ref(vec![con], at), g.global(refl, at));
+        let made = g.app(con, Argument::Explicit(refl), at);
+        let lemma = g.global_at(lemma, passes(0), at);
+        let found = search(m, &mut g, vec![lemma]);
+        let body = g.tuple(vec![made, found], at);
+        g.clause(Lhs::Alias, body, Vec::new(), at);
+        let it = g.global(of, at);
+        let it = g.app(it, Argument::Levels(vec![Level::param(0)]), at);
+        let (is, n, z) = (
+            g.global(is, at),
+            g.global_at(count, passes(0), at),
+            g.constructor_ref(vec![zero], at),
+        );
+        let eq = g.app(is, Argument::Explicit(n), at);
+        let eq = g.app(eq, Argument::Explicit(z), at);
+        let ty = g.times(vec![component(it, at), component(eq, at)], at);
+        let out = m.submit(names, &g.function(makes, ty).expect("closes"));
+        assert!(out.refused.is_none(), "{:?}", out.refused);
 
         let mut g = m.builder().group(&[], &[]);
         let it = g.global(of, at);
@@ -217,8 +250,8 @@ impl Plugin for Host {
     }
     fn module(&self, name: &str) -> Result<PluginModule, String> {
         let reads = match name {
-            "H.Proves" | "H.Line" | "H.Calls" => &READS[..2],
-            _ => &READS[1..],
+            "H.Proves" | "H.Line" | "H.Calls" => &READS[..3],
+            _ => &READS[2..],
         };
         let built = BuiltModule {
             stretches: vec![Stretch::at_the_margin("zero", crate::span::Handle(0))],
@@ -282,6 +315,14 @@ impl Plugin for Host {
             return Ok(());
         }
         Host::a_data_type_and_an_instance(m, names)?;
+        // (an import passes a level of the group's and then a term)
+        let same = m.named("L.Kept", &nm("same"))[0];
+        let (same, at_its_level) = (same.global, same.passes.at((1, 0), &passes(0)));
+        assert_eq!(at_its_level.steps().len(), 2);
+        let terms = Host::is_refl(m, names, "terms", &|g, _, at| {
+            vec![g.global_at(same, at_its_level.clone(), at)]
+        })?;
+        assert!(m.submit(names, &terms).refused.is_none());
         let mut cited = Vec::new();
         for def in PROVED[0] {
             cited.push(Host::proves(m, names, (def, None))?);
@@ -336,11 +377,13 @@ fn print_of(module: &'static str) -> (Printed, Vec<(String, bool)>) {
         let files = [
             (
                 "L",
-                "pub mod Base\npub mod Own\npub mod Above\n".to_string(),
+                "pub mod Base\npub mod Own\npub mod Above\npub mod For\npub mod Kept\n".to_string(),
             ),
             ("L.Base", in_l(BASE)),
             ("L.Own", in_l(OWN)),
             ("L.Above", in_l(ABOVE)),
+            ("L.For", in_l(FOR)),
+            ("L.Kept", in_l(KEPT)),
         ];
         let texts = MemoryModules(Map::from_iter(files.map(|(n, t)| (n.to_string(), t))));
         let plugins = Plugins::new(vec![Arc::new(Host)]).expect("one");
@@ -390,9 +433,13 @@ fn a_group_gets_its_lines_in_a_block_and_reads_back() {
             &format!(
                 "{OWN_BLOCK}mod _ {{l}} where\n  from L.Own {{l}} use count-zero\n\n  pub data D : "
             ),
+            // (the block of the data type has closed)
+            "  makes = (c Base.refl, search count-zero)\n",
             "\nmod _ {l} where\n  use L.Own {l}\n",
             " inst : ",
             "search Own.some",
+            "\nmod _ {l} where\n  from L.Kept {l} use same\n",
+            "  terms = search same\n",
             // the group's own level; and two groups with one name at levels of their own
             &format!("{OWN_BLOCK}mod _ {{l}} where\n  from L.Own {{l}} use count-zero\n\n  "),
             "\n  one = search count-zero\n",

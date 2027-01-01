@@ -2774,6 +2774,37 @@ impl<'t> Entry<'t> {
         let imports = &self.imports[..self.imports.len() - self.at_rows];
         let mut lines = Vec::new();
         let mounts = &self.admit.table.home.mounts;
+        let begins = |it: &str| it == ROOT_WORD || self.heads_a_whole_name(it) || mounts.hide(it);
+        // (a line that brings `module` at `given` under that name)
+        let a_module_line = |(module, declared): (&str, &str), given, name: &str| {
+            let last = module.rsplit('.').next().unwrap_or_default();
+            let rename = (name != last).then(|| Name::of_canonical(name).ok());
+            let leaf = UseLine::new(module, rename.flatten(), false, false, Span::default());
+            let applied = Some((module.split('.').count(), given));
+            Line {
+                leaf: UseLine { applied, ..leaf }.of_form(LeafForm::Module),
+                stands: Stands::Module(declared.into()),
+                brings: None,
+            }
+        };
+        // (a line that brings the item `g` behind `module` at `given` under that name)
+        let an_item_line = |module: &str,
+                            rest: &str,
+                            given: crate::ast::Passes,
+                            (g, name, fixity): (_, &str, _)| {
+            let last = rest.rsplit('.').next().unwrap_or_default();
+            let rename = (name != last).then(|| Name::of_canonical(name).ok());
+            let path = format!("{module}.{rest}");
+            let leaf = UseLine {
+                applied: (!given.is_empty()).then(|| (module.split('.').count(), given)),
+                ..UseLine::new(path, rename.flatten(), false, false, Span::default())
+            };
+            Line {
+                leaf: leaf.of_form(LeafForm::Item),
+                stands: Stands::Global(crate::print::name_in_a_place(&row_of, g)),
+                brings: Some((name.to_string(), g, row(g).kind, fixity)),
+            }
+        };
         // (how a path through `module` at `given` begins: a stated name, else the module's path, else a new line's name)
         let name_for =
             |(module, declared): (&str, &str),
@@ -2796,17 +2827,10 @@ impl<'t> Entry<'t> {
                 if let Some(line) = lines.iter().find(gives) {
                     return line.name().to_string();
                 }
-                let begins =
-                    |it: &str| it == ROOT_WORD || self.heads_a_whole_name(it) || mounts.hide(it);
                 let last = module.rsplit('.').next().unwrap_or_default();
                 let name = crate::print::first_free(last, &|it| taken.contains(it) || begins(it));
-                let rename = (name != last).then(|| Name::of_canonical(&name).ok());
-                let leaf = UseLine::new(module, rename.flatten(), false, false, Span::default());
-                lines.push(Line {
-                    leaf: UseLine { applied, ..leaf }.of_form(LeafForm::Module),
-                    stands: Stands::Module(declared.into()),
-                    brings: None,
-                });
+                let (_, given) = applied.expect("just made");
+                lines.push(a_module_line((module, declared), given, &name));
                 taken.insert(name.clone());
                 name
             };
@@ -2844,19 +2868,8 @@ impl<'t> Entry<'t> {
         kept.applied.giving = self.lines_that_give_terms(kept, &wanted, (&mut ways, &mut taken));
         // (by import: what lies behind it, at its own levels)
         let afar = Vec::from_iter(imports.iter().map(|_| std::cell::OnceCell::new()));
-        for (g, passes) in wanted.iter().cloned() {
-            let bare =
-                |it: &(_, _, String, _)| (it.0, &it.1) == (g, &passes) && !it.2.contains('.');
-            let an_operator = antt_text::atoms::has_a_hole(&row(g).name);
-            let has = |it: &(_, _, String, _)| (it.0, &it.1) == (g, &passes);
-            if ways
-                .iter()
-                .any(|it| if an_operator { bare(it) } else { has(it) })
-                || !in_view(&passes)
-            {
-                continue;
-            }
-            let terms = passes.rows().next().is_some();
+        // (the first import that yields `g` where it passes these: the module with its whole name; the path behind it, the fixity and the passes; and what the line gives the module)
+        let found_for = |g: crate::ast::GlobalId, passes: &crate::ast::Passes| {
             let yields = |k: usize, near: bool| {
                 let (line, table) = &imports[k];
                 let table = table.as_ref().ok().filter(|it| it.taken_at.is_empty())?;
@@ -2878,7 +2891,7 @@ impl<'t> Entry<'t> {
                 };
                 let reached = &reached[reached.partition_point(|its| its.item < g)..];
                 (reached.iter().take_while(|its| its.item == g)).find_map(|its| {
-                    let given = its.passes.given_for(takes, &passes)?;
+                    let given = its.passes.given_for(takes, passes)?;
                     let its = self
                         .behind((table, most), given.clone(), &[&sought])
                         .pop()?;
@@ -2887,8 +2900,23 @@ impl<'t> Entry<'t> {
                 })
             };
             // (first by an import's own row of the item's name)
-            let found = ([true, false].into_iter())
-                .find_map(|near| (0..imports.len()).find_map(|k| yields(k, near)));
+            ([true, false].into_iter())
+                .find_map(|near| (0..imports.len()).find_map(|k| yields(k, near)))
+        };
+        for (g, passes) in wanted.iter().cloned() {
+            let bare =
+                |it: &(_, _, String, _)| (it.0, &it.1) == (g, &passes) && !it.2.contains('.');
+            let an_operator = antt_text::atoms::has_a_hole(&row(g).name);
+            let has = |it: &(_, _, String, _)| (it.0, &it.1) == (g, &passes);
+            if ways
+                .iter()
+                .any(|it| if an_operator { bare(it) } else { has(it) })
+                || !in_view(&passes)
+            {
+                continue;
+            }
+            let terms = passes.rows().next().is_some();
+            let found = found_for(g, &passes);
             let Some(((module, declared), (rest, fixity, passes), given)) = found else {
                 continue;
             };
@@ -2904,27 +2932,20 @@ impl<'t> Entry<'t> {
             if an_operator && !terms && name != last {
                 continue;
             }
-            let rename = (name != last).then(|| Name::of_canonical(&name).ok());
-            let path = format!("{module}.{rest}");
-            let leaf = UseLine {
-                applied: (!given.is_empty()).then(|| (module.split('.').count(), given)),
-                ..UseLine::new(path, rename.flatten(), false, false, Span::default())
-            };
-            lines.push(Line {
-                leaf: leaf.of_form(LeafForm::Item),
-                stands: Stands::Global(crate::print::name_in_a_place(&row_of, g)),
-                brings: Some((name.clone(), g, row(g).kind, fixity)),
-            });
+            lines.push(an_item_line(&module, &rest, given, (g, &name, fixity)));
             taken.extend(crate::elab::parts_of(&name).map(str::to_string));
             taken.insert(name.clone());
             ways.push((g, passes, name, fixity));
         }
         let text = |it: &crate::ast::Passes| it.text(&|row| row.to_string());
-        lines.sort_by_cached_key(|line: &Line| {
-            let (names, passes) = line.leaf.applied.clone().unwrap_or_default();
-            let module = Vec::from_iter(line.leaf.path.split('.').take(names)).join(".");
-            (module, text(&passes), line.leaf.path.clone())
-        });
+        let in_order = |lines: &mut Vec<Line>| {
+            lines.sort_by_cached_key(|line: &Line| {
+                let (names, passes) = line.leaf.applied.clone().unwrap_or_default();
+                let module = Vec::from_iter(line.leaf.path.split('.').take(names)).join(".");
+                (module, text(&passes), line.leaf.path.clone())
+            });
+        };
+        in_order(&mut lines);
         for (g, record, passes) in fields {
             if let Some(its) = ways.iter().find(|it| (it.0, &it.1) == (record, &passes))
                 && let Some(own) = row_of(g).whole.strip_prefix(&*row_of(record).whole)
@@ -2938,6 +2959,81 @@ impl<'t> Entry<'t> {
             (row(g).module.take(passes)).then(|| row(g).level_names.len() - passes.levels().len())
         };
         kept.write_out_what_names_pass(&own, &|g| row(g).pattern);
+        // What is left and names a level of one group, or of a block, gets lines there. Their names are free in the whole module; two lines have one name where neither stands in the other's
+        // scope, or where they are one line. (A scope: the blocks, and the group whose own block it is.)
+        let mut named = crate::hash::TextMap::<String, Vec<(Vec<u64>, String)>>::default();
+        let mut in_blocks = Vec::<(Vec<u64>, String, String)>::new();
+        let mut of_groups = crate::hash::Map::default();
+        'groups: for lacks in kept.what_groups_lack() {
+            let its_own = (lacks.lifts > 0).then(|| (1 << 32) + lacks.nth as u64);
+            let blocks = lacks.blocks.iter().map(|it| u64::from(it.0));
+            let scope = Vec::from_iter(blocks.chain(its_own));
+            let mut name_for = |last: &str, line: &str| {
+                // (the line stands above already, or can)
+                let same =
+                    |it: &&(Vec<u64>, String, String)| it.1 == line && scope.starts_with(&it.0);
+                if let Some(it) = in_blocks.iter().find(same) {
+                    return it.2.clone();
+                }
+                let other = |it: &(Vec<u64>, String)| {
+                    it.1 != line && (it.0.starts_with(&scope) || scope.starts_with(&it.0))
+                };
+                let busy = |word: &str| {
+                    (taken.contains(word) || begins(word))
+                        || named.get(word).is_some_and(|all| all.iter().any(other))
+                };
+                let name = crate::print::first_free(last, &busy);
+                for word in crate::elab::parts_of(&name).chain([&*name]) {
+                    let all = named.entry(word.to_string()).or_default();
+                    all.push((scope.clone(), line.to_string()));
+                }
+                in_blocks.push((scope.clone(), line.to_string(), name.clone()));
+                name
+            };
+            let (mut lines, mut ways) = (Vec::<Line>::new(), Vec::new());
+            for (g, passes) in &lacks.names {
+                let found = found_for(*g, passes).filter(|it| !it.2.is_empty());
+                let Some(((module, declared), (rest, fixity, passes), given)) = found else {
+                    // (the group is refused: `Pen::each_name_has_its_line`)
+                    continue 'groups;
+                };
+                // (a line in braces would bring the mark too)
+                let behind = row(*g).instance || row(*g).pattern;
+                let path = if behind {
+                    &module
+                } else {
+                    &format!("{module}.{rest}")
+                };
+                let last = path.rsplit('.').next().unwrap_or_default();
+                let name = name_for(last, &format!("{path} {behind} {}", text(&given)));
+                let (line, way) = match behind {
+                    true => (
+                        a_module_line((&module, &declared), given, &name),
+                        (*g, passes, format!("{name}.{rest}"), None),
+                    ),
+                    false => (
+                        an_item_line(&module, &rest, given, (*g, &name, fixity)),
+                        (*g, passes, name, fixity),
+                    ),
+                };
+                if !lines.iter().any(|it| it.leaf == line.leaf) {
+                    lines.push(line);
+                }
+                ways.push(way);
+            }
+            in_order(&mut lines);
+            for line in &mut lines {
+                line.leaf = self.placed(&line.leaf);
+            }
+            ways.sort_by_key(|it| it.0);
+            let of = crate::print::OfAGroup {
+                lifts: lacks.lifts,
+                lines,
+                ways,
+            };
+            of_groups.insert(lacks.nth, of);
+        }
+        kept.applied.of_groups = of_groups;
     }
 
     /// The lines that give terms to a module. Each brings those of `wanted` that pass its terms, under names that are free where it holds; they join `ways` and `taken`.
@@ -3151,6 +3247,24 @@ impl<'t> Entry<'t> {
                 || table.home.prefix.split('.').next() == Some(name))
     }
 
+    /// `leaf` by the mounts. (A library's own line brings it under its name.)
+    fn placed(&self, leaf: &UseLine) -> UseLine {
+        let mounts = &self.admit.table.home.mounts;
+        let names = |path: &str| path.split('.').count();
+        UseLine {
+            path: mounts.written(&leaf.path).into_owned(),
+            applied: (leaf.applied.clone()).map(|(at, passes)| {
+                let written = names(&mounts.written(&leaf.path));
+                (written + at - names(&leaf.path), passes)
+            }),
+            rename: (leaf.rename.clone()).or_else(|| {
+                let elsewhere = mounts.hide(&leaf.path);
+                Name::atom(&leaf.path).ok().filter(|_| elsewhere)
+            }),
+            ..leaf.clone()
+        }
+    }
+
     /// The path by which a line of the print names `module`. It goes through a row if it is by such a path alone that a line or a leaf comes to the module.
     fn path_for_a_line(&self, module: &str, uses: &[UseLine]) -> String {
         let to_it = |(_, found): &&(ImportLine, crate::scope::Loaded)| {
@@ -3256,12 +3370,16 @@ impl<'t> Entry<'t> {
         });
         let built: Vec<AsBuilt<'_>> = (groups.clone().zip(held).enumerate())
             .filter(|(_, (_, held))| **held != Held::No)
-            .map(|(nth, ((group, minted, fields, name), _))| AsBuilt {
+            .map(|(nth, ((group, minted, fields, name), held))| AsBuilt {
                 group,
                 minted,
                 fields: fields.as_ref(),
                 name,
                 nth,
+                wrapped: match held {
+                    Held::InABlockOfItsOwn(levels) => Some(*levels),
+                    Held::AsBuilt | Held::No => None,
+                },
             })
             .collect();
         // which group of those that were kept declares each of the module's own items, and whether the print holds it
@@ -3552,20 +3670,6 @@ impl<'t> Entry<'t> {
                 })
             })
             .unzip();
-        // (by the mounts; a library's own line brings it under its name)
-        let names = |path: &str| path.split('.').count();
-        let placed = |leaf: &UseLine| UseLine {
-            path: admit.table.home.mounts.written(&leaf.path).into_owned(),
-            applied: (leaf.applied.clone()).map(|(at, passes)| {
-                let written = names(&admit.table.home.mounts.written(&leaf.path));
-                (written + at - names(&leaf.path), passes)
-            }),
-            rename: (leaf.rename.clone()).or_else(|| {
-                let elsewhere = admit.table.home.mounts.hide(&leaf.path);
-                Name::atom(&leaf.path).ok().filter(|_| elsewhere)
-            }),
-            ..leaf.clone()
-        };
         let written = stated
             .iter()
             .zip(&through)
@@ -3575,11 +3679,11 @@ impl<'t> Entry<'t> {
                     applied: None,
                     ..leaf.clone()
                 },
-                None => placed(leaf),
+                None => self.placed(leaf),
             });
         let written = Vec::from_iter(written);
         let uses: Vec<_> = written.iter().zip(stated.iter().map(brought)).collect();
-        let applied = (kept.applied.lines.iter()).map(|it| (placed(&it.leaf), &it.stands));
+        let applied = (kept.applied.lines.iter()).map(|it| (self.placed(&it.leaf), &it.stands));
         let applied = Vec::from_iter(applied);
         let own: Vec<_> = (lines.iter().map(|line| (&line.leaf, &line.stands)))
             .chain(applied.iter().map(|it| (&it.0, it.1)))

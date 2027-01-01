@@ -290,6 +290,27 @@ pub(crate) struct Applied {
     pub written_plain: Vec<String>,
     /// the stated leaves that are written as two lines: the leaf's number, the second line's path (`N.K`), and the applied module's path
     pub through: Vec<(usize, String, String)>,
+    /// by a group's number among the groups that are kept: what it needs beside the lines of the file
+    pub of_groups: Map<usize, OfAGroup>,
+}
+
+/// The lines for one group, whose names pass levels that no line of the file can name: those of a block around it, or its own.
+#[derive(Clone)]
+pub(crate) struct OfAGroup {
+    /// How many of the group's own level parameters, the first ones, the `mod _` block binds that the print puts around it. 0: its lines stand in the innermost block that it was built in.
+    pub lifts: u32,
+    pub lines: Vec<Line>,
+    /// what those lines give, for this group alone: the levels are counted among its own parameters
+    pub ways: Vec<Way>,
+}
+
+/// What a group lacks that [`OfAGroup`] is to give ([`Kept::what_groups_lack`]).
+pub(crate) struct Lacks {
+    pub nth: usize,
+    pub blocks: Vec<ModuleId>,
+    /// [`OfAGroup::lifts`]
+    pub lifts: u32,
+    pub names: Vec<(GlobalId, Passes)>,
 }
 
 /// An item, what its name passes, the text that means it so, and its fixity as an operator.
@@ -320,16 +341,24 @@ pub(crate) fn first_free(name: &str, taken: &dyn Fn(&str) -> bool) -> String {
     spellings.find(free).expect("they have no end")
 }
 
+/// The best of `ways`, which are in the order of their items, for `g` where it passes these.
+fn way_among<'w>(
+    ways: &'w [Way],
+    g: GlobalId,
+    passes: &Passes,
+) -> Option<(&'w str, Option<Fixity>)> {
+    (!passes.is_empty()).then_some(())?;
+    let from = ways.partition_point(|it| it.0 < g);
+    // (a shortcut other than the line's own is nothing that a text can say)
+    let same =
+        |it: &&Way| it.1 == *passes && [passes.steps(), it.1.fewest()].contains(&passes.fewest());
+    let its = (ways[from..].iter().take_while(|it| it.0 == g)).find(same)?;
+    Some((&its.2, its.3))
+}
+
 impl Applied {
     fn way(&self, g: GlobalId, passes: &Passes) -> Option<(&str, Option<Fixity>)> {
-        (!passes.is_empty()).then_some(())?;
-        let from = self.ways.partition_point(|it| it.0 < g);
-        // (a shortcut other than the line's own is nothing that a text can say)
-        let same = |it: &&Way| {
-            it.1 == *passes && [passes.steps(), it.1.fewest()].contains(&passes.fewest())
-        };
-        let its = (self.ways[from..].iter().take_while(|it| it.0 == g)).find(same)?;
-        Some((&its.2, its.3))
+        way_among(&self.ways, g, passes)
     }
 }
 
@@ -378,6 +407,8 @@ pub(crate) enum OfTheWhole {
 pub(crate) enum Held {
     /// the print does not hold it: a line stands for it
     No,
+    /// as [`Self::AsBuilt`], in a `mod _` block that the print has put around it alone, which binds so many of its level parameters ([`OfAGroup::lifts`])
+    InABlockOfItsOwn(u32),
     /// The print holds it, as the text that scopes to its tree. (The shapes that a host can build and no text gives, and that mean the same as one which a text does give, are evened
     /// out on both sides before the trees are compared: `print/net.rs`.)
     AsBuilt,
@@ -623,6 +654,65 @@ impl Kept {
         }
     }
 
+    /// The groups with names that [`Self::write_out_what_names_pass`] has left and that no line of the file can give, since they pass level parameters of the group or of a block around it.
+    /// Not a group of which lines of its own cannot mend all, which [`Pen::each_name_has_its_line`] then refuses.
+    pub(crate) fn what_groups_lack(&self) -> Vec<Lacks> {
+        let lacks = |(nth, g): (usize, &Scoped)| {
+            // (An `open` line in a block would end with it, and the members of a `mutual` block have level parameters each for itself.)
+            matches!(
+                g.kind,
+                ScopedKind::Function { .. } | ScopedKind::Data(_) | ScopedKind::Record(_)
+            )
+            .then_some(())?;
+            let line = g.modules.first();
+            let line = line.filter(|it| it.0 == ModuleId::OF_THE_LINE);
+            let of_the_file = line.map_or(0, |it| it.2);
+            let in_the_headers = g.modules.iter().flat_map(|it| &it.1).map(|b| b.ty);
+            let in_the_headers = g.ast.reached_from(in_the_headers.collect());
+            let (mut names, mut most, mut todo) = (Vec::new(), 0, vec![g]);
+            while let Some(part) = todo.pop() {
+                for (at, t) in (0..).map(TmRef).zip(part.ast.terms()) {
+                    let Some((item, passes)) = passed_by(t) else {
+                        continue;
+                    };
+                    let in_force =
+                        line.is_some() || passes.levels().is_empty() || passes.begins_below(0);
+                    if in_force && self.applied.way(item, passes).is_some() {
+                        continue;
+                    }
+                    // (the lines that the group could have stand below the headers of its blocks)
+                    let above = std::ptr::eq(part, g) && in_the_headers[at.0 as usize];
+                    let among = |n: &u32| passes.begins_below(*n);
+                    let needs = (0..=g.levels.len() as u32).find(among)?;
+                    if above
+                        || passes.levels().is_empty()
+                        || !passes.all_given()
+                        || needs <= of_the_file
+                    {
+                        return None;
+                    }
+                    most = needs.max(most);
+                    let it = (item, passes.clone());
+                    if !names.contains(&it) {
+                        names.push(it);
+                    }
+                }
+                todo.extend(part.below());
+            }
+            let around: u32 = g.modules.iter().map(|it| it.2).sum();
+            let lifts = most.saturating_sub(around);
+            // (in the block a call of the group's own name would have to leave those levels out)
+            let fits = !names.is_empty() && (lifts == 0 || !gives_levels_to_itself(g));
+            fits.then(|| Lacks {
+                nth,
+                blocks: g.blocks(),
+                lifts,
+                names,
+            })
+        };
+        self.groups().enumerate().filter_map(lacks).collect()
+    }
+
     /// The host's comment on the group that it submits next: `words`, line by line.
     pub(crate) fn says(&mut self, words: &str) {
         self.said.extend(words.lines().map(str::to_string));
@@ -654,6 +744,30 @@ impl Kept {
     pub(crate) fn toks(&self) -> Toks<'_> {
         Toks::new(&self.src, &self.toks)
     }
+}
+
+/// The item that `t` names, or that it applies as an operator, and what the name passes, if that is anything; of a derived name, its data type.
+fn passed_by(t: &Tm) -> Option<(GlobalId, &Passes)> {
+    let (Tm::Head(head) | Tm::OpApp { op: head, .. }) = t else {
+        return None;
+    };
+    let (item, passes) = match head {
+        Head::Global(item, passes) => (*item, passes),
+        Head::Derived(it) => (it.sort, &it.passes),
+        _ => return None,
+    };
+    (!passes.is_empty()).then_some((item, passes))
+}
+
+/// Whether a name that `g` declares is given levels in `g`.
+fn gives_levels_to_itself(g: &Scoped) -> bool {
+    let mut todo = vec![g];
+    std::iter::from_fn(|| todo.pop().inspect(|g| todo.extend(g.below()))).any(|g| {
+        g.ast.terms().any(|t| match t {
+            Tm::App(f, Arg::Levels(_)) => matches!(g.ast.get(*f), Tm::Head(Head::Sibling(_))),
+            _ => false,
+        })
+    })
 }
 
 /// What a walk over a module tells whoever chooses `use` lines for its print ([`lines`]).
@@ -781,6 +895,10 @@ pub(crate) struct Printing {
     header_goes_on: bool,
     /// the lines in force that give terms ([`Giving::by`]), each with how many blocks stood open where it stands
     given: Vec<(GlobalId, usize)>,
+    /// [`OfAGroup::ways`] of the group in hand, once its lines are written
+    ways_of_this_group: Vec<Way>,
+    /// the lines of [`OfAGroup`]s that are in force, each with how many blocks stood open where it stands
+    lines_in_blocks: Vec<(crate::session::entry::UseLine, usize)>,
     /// those of them that name a module before a dot
     modules: TextSet<String>,
     /// those of them that the module has declared so far: no `open` line may bring such a name
@@ -920,6 +1038,10 @@ pub(crate) fn most_rounds() -> usize {
 /// The line above the `use` lines that a print has and its module does not state.
 const THE_PRINTS_OWN: &str =
     "-- the `use` lines below are this print's own: the module states none of them";
+
+/// The line above a `mod _` block that the print has put around a group ([`OfAGroup::lifts`]).
+const A_BLOCK_OF_THE_PRINTS_OWN: &str =
+    "the `mod _` block below and its `use` lines are this print's own: the module states neither";
 
 impl Printing {
     /// The print begins: of a module whose items are written as `home` says. `covered`: [`Printing::covered`].
@@ -1161,10 +1283,23 @@ impl Printing {
         }
         let modules = applied.lines.iter().filter(|it| it.brings.is_none());
         self.taken.extend(modules.map(|it| it.name().to_string()));
+        // (Such a line holds in a block alone, but its name is free in the whole module, and nothing is to be respelled to it.)
+        for (_, of) in applied.of_groups.sorted() {
+            for line in &of.lines {
+                self.taken.insert(line.name().to_string());
+                (self.parts).extend(parts_of(line.name()).map(str::to_string));
+                if line.brings.is_none() {
+                    self.modules.insert(line.name().to_string());
+                }
+            }
+        }
     }
 
     /// [`Applied::ways`], where the line that gives it is in force.
     fn way(&self, g: GlobalId, passes: &Passes) -> Option<(&str, Option<Fixity>)> {
+        if let Some(its) = way_among(&self.ways_of_this_group, g, passes) {
+            return Some(its);
+        }
         // (no block is open while the line's own header is written, if it is written as a block)
         let below_it = self.is_under_the_line && !self.blocks.is_empty();
         let in_force = match passes.steps().first() {
@@ -1249,6 +1384,7 @@ impl Printing {
     ) -> Held {
         let name = format!("`{}`", crate::names::shown(name));
         self.said = said.to_vec();
+        self.ways_of_this_group.clear();
         self.spelled_by_group.push(Vec::new());
         // (a `mutual` block's wrapper lists no blocks: its members do, all the same ones)
         let under = match &g.kind {
@@ -1289,6 +1425,16 @@ impl Printing {
             }
         }
         self.writes_what_waits(&blocks);
+        let nth = self.spelled_by_group.len() - 1;
+        let its_own = self.applied.of_groups.get(&nth).cloned();
+        if let Some(of) = &its_own {
+            if let Err(why) = self.writes_the_lines_of(rows, minted, (g, outer), of) {
+                self.goes_back_to(before);
+                self.left_out_under(Some(&blocks), &name, &why);
+                return Held::No;
+            }
+            outer += of.lifts as usize;
+        }
         // (the lines above the group are written when it is known that the group is: [`Pen::finish`])
         let mut above = self.said.clone();
         let lists = match &g.kind {
@@ -1365,7 +1511,63 @@ impl Printing {
         let new = std::mem::take(&mut self.fixity_lines_of_this_group);
         self.fixity_lines.extend(new);
         self.said.clear();
-        Held::AsBuilt
+        let Some(of) = its_own else {
+            return Held::AsBuilt;
+        };
+        let lines = of.lines.into_iter().map(|it| (it.leaf, self.blocks.len()));
+        self.lines_in_blocks.extend(lines);
+        match of.lifts {
+            0 => Held::AsBuilt,
+            lifts => Held::InABlockOfItsOwn(lifts),
+        }
+    }
+
+    /// Writes the lines that the group `g` alone needs, but for those in force: in a `mod _` block that binds the first of its own level parameters, which begin at `from`, if they name any;
+    /// else where the print stands.
+    fn writes_the_lines_of(
+        &mut self,
+        rows: &Rows<'_>,
+        minted: &[(TokIx, GlobalId)],
+        (g, from): (&Scoped, usize),
+        of: &OfAGroup,
+    ) -> Result<(), String> {
+        if of.lifts > 0 {
+            let mut pen = Pen::new(self, rows, minted);
+            pen.above.push(A_BLOCK_OF_THE_PRINTS_OWN.to_string());
+            let levels = &g.levels[from..from + of.lifts as usize];
+            let (levels, _) = pen.block_header(&g.ast, (&[], levels), false);
+            let settled = pen.finish()?;
+            let kept = |no: u32| {
+                let (name, at) = &settled[no as usize];
+                at.map(|at| (Arc::clone(name), at))
+            };
+            self.blocks.push(Block {
+                id: ModuleId::OF_THE_PRINT,
+                levels: levels.into_iter().filter_map(kept).collect(),
+                binders: Vec::new(),
+                respelled: Vec::new(),
+                begins: self.spelled_by_group.len() - 1,
+            });
+            self.last = None;
+        }
+        let new = |it: &&Line| !self.lines_in_blocks.iter().any(|had| had.0 == it.leaf);
+        let leaves = of.lines.iter().filter(new).map(|it| {
+            let rooted = self.hides_a_library(first_name(&it.leaf.path));
+            ((it.leaf.clone(), it.stands.clone()), rooted)
+        });
+        let leaves = Vec::from_iter(leaves);
+        let mut pen = Pen::new(self, rows, minted);
+        pen.leaves(&leaves);
+        pen.finish()?;
+        self.ways_of_this_group = of.ways.clone();
+        Ok(())
+    }
+
+    /// Whether a reader takes `library`, at the beginning of a line's path, for a name of the module's. (A variable's name is the pen's to ask for.)
+    fn hides_a_library(&self, library: &str) -> bool {
+        self.brought.contains_key(library)
+            || self.modules.contains(library)
+            || self.declared_by_some_group.contains(library)
     }
 
     /// Writes the header of the `k`th block that `under` stands in, whose level parameters begin at `from` among the group's; and under the `module` line what waited for it.
@@ -1429,6 +1631,7 @@ impl Printing {
         self.blocks.truncate(open);
         self.opened.retain(|o| o.depth <= open);
         self.given.retain(|it| it.1 <= open);
+        self.lines_in_blocks.retain(|it| it.1 <= open);
         (self.last, self.waiting) = (last, waiting);
     }
 
@@ -1484,6 +1687,7 @@ impl Printing {
             self.blocks.truncate(keep);
             self.opened.retain(|o| o.depth <= keep);
             self.given.retain(|it| it.1 <= keep);
+            self.lines_in_blocks.retain(|it| it.1 <= keep);
             // (a blank line follows a block)
             self.last = Some(DeclSort::Other);
         }
@@ -3007,11 +3211,7 @@ impl<'a> Pen<'a> {
         };
         let (whole, mut path) = giving.module;
         let library = first_name(&path);
-        if self.p.brought.contains_key(library)
-            || self.p.modules.contains(library)
-            || self.p.declared_by_some_group.contains(library)
-            || self.found(library).is_some()
-        {
+        if self.p.hides_a_library(library) || self.found(library).is_some() {
             path.insert_str(0, BEHIND_PACKAGE);
         }
         self.line(DeclSort::Import);
@@ -3053,17 +3253,9 @@ impl<'a> Pen<'a> {
 
     /// The group is left out if a name in it passes something and no line in force brings it so.
     fn each_name_has_its_line(&mut self, g: &Scoped) {
-        // TODO: write what [`Ast::write_out_what_names_pass`] leaves
         let lacks = |t: &Tm| {
-            let (Tm::Head(head) | Tm::OpApp { op: head, .. }) = t else {
-                return None;
-            };
-            let (item, passes) = match head {
-                Head::Global(item, passes) => (*item, passes),
-                Head::Derived(it) => (it.sort, &it.passes),
-                _ => return None,
-            };
-            (!passes.is_empty() && self.p.way(item, passes).is_none()).then_some(item)
+            let (item, passes) = passed_by(t)?;
+            self.p.way(item, passes).is_none().then_some(item)
         };
         if let Some(item) = g.ast.terms().find_map(lacks) {
             let name = self.own_name(item);

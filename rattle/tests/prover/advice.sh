@@ -141,3 +141,24 @@ told "$down" 'needs a size'
 sed -n '/define it in.*like this:/,/ = /s/^      //p' "$work/errors" | sed 's/= \.\./= n/' > "$work/Invariants.antt"
 proofs+=(--antt "Invariants.antt=$work/Invariants.antt")
 proved "$down"
+
+# A decreasing size still has to fit its entry bound. Conversely a loose bound
+# cannot justify a call with the same live size.
+cat > "$work/Invariants.antt" <<'END'
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+use Rattle.app.crate.given as given
+
+abbrev pub f-size {𝓁} : given.f-size-type {𝓁}
+f-size n = n
+
+abbrev pub f-size-bound {𝓁} : given.f-size-bound-given {𝓁}
+f-size-bound = 10
+END
+proved '#[total] fn f(n: u8) requires { n ≤ 10 } { if n > 0 { f(n - 1) } }'
+proved 'fn f(n: u8) total_if { n ≤ 10 } { if n > 0 { f(n - 1) } }'
+proved '#[unconfined] #[total] fn f(n: u8) requires { n ≤ 10 } always io { ⊤ } { if n > 0 { f(n - 1) } }'
+told '#[total] fn f(n: u8) requires { n ≤ 11 } { if n > 0 { f(n - 1) } }' 'goal size-bounded'
+but_not 'goal f-smaller'
+told '#[total] fn f(n: u8) requires { n ≤ 10 } { if n > 0 { f(n) } }' 'goal f-smaller'
+but_not 'goal size-bounded'

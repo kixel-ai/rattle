@@ -8,7 +8,7 @@ Non-goals: forking `rattle2`'s multi-arch compiler/`stdlib.sh` build scripts, ad
 
 ## Plan
 
-Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ keep [`kixel-ai/rattle#8`](https://github.com/kixel-ai/rattle/issues/8) as a low-priority release-milestone quest waiting on `rattle2`'s multi-arch pipeline so standalone packaging reuses the exact same compiler and `stdlib` artifacts without gating `m4` (rejected: closing `#8` as out-of-scope).
+Decided 2026-12-27 (maintainer, `/quest-plan`) and reprioritized 2027-01-01 (maintainer, `/quest-plan` vision backlog audit): ✅ keep [`kixel-ai/rattle#8`](https://github.com/kixel-ai/rattle/issues/8) as a low-priority release-packaging quest reusing `rattle2`/`snek`'s multi-arch pipeline (`snek-v0.3.0` has now shipped across `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin`, clearing the external wait), and move it to `m5` so low-priority release tarballs never outrank `m3` TCB burn-down (`delete-rust-dialect`, zero stdlib `unproved`, native-Rattle AnTT kernel) or `m4` additive stdlib/FFI work (rejected: leaving `#8` in `m3` ahead of `VISION.md` TCB burn-down; closing `#8` as out-of-scope).
 
 - **Packaging script & release workflow:**
   - Add a packaging script that takes the exact per-platform compiler (`bin/rattle`, `bin/antt`), pre-checked `logic/`, and complete `stdlib/` artifacts produced by `rattle2`'s multi-arch pipeline—including `.rti`, `.oantt`, sibling `.rtc` (`rattle/compiler/cli/rattle/src/build/crates.rt:72`), and build-mode artifacts (`.rts`/`.rtg` for default, `.rto` for baseline, `.rtb` for O3 per `build/jobs.rt:306-319`)—and creates deterministic `rattle-<tag>-<arch>-<os>.tar.zst` archives.
@@ -22,10 +22,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ keep [`kixel-ai/rattle#8`](h
 ## Closes
 
 - [#8](https://github.com/kixel-ai/rattle/issues/8)
-
-## Waiting
-
-- kixel-ai/rattle2: multi-arch `snek` compiler and `stdlib.sh` build pipeline stabilized across `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin` (verify via `gh release list -R kixel-ai/rattle2` for `snek-v0.3.0` or equivalent multi-arch release artifacts)
 
 ## Hosts
 

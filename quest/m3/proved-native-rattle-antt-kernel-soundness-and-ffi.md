@@ -1,0 +1,34 @@
+# [M] Phase 3: Prove antt-kernel soundness in AnTT and retire Rust kernel FFI in rattle
+
+## Goal
+
+Close the final trust-base gap in [`VISION.md`](/VISION.md)'s self-hosting proof-kernel bet: (1) establish an open, in-tree AnTT soundness specification and proof for `rattle/compiler/antt-kernel/` (replacing upstream's unpublished Lean kernel proof so admitted declarations entail semantic/logical validity), and (2) wire `antt-kernel` directly into `rattle`'s verification pipeline (`verified` and `rattle` verdict checking) to begin retiring the unverified Rust fast kernel (`antt/kernels/judge`) and the **127 `extern "Rust"`** FFI axioms in [`rattle/compiler/antt/src/facade.rt`](/rattle/compiler/antt/src/facade.rt)—starting with a self-verified `verified` / verdict rechecker binary with zero foreign Rust kernel axioms.
+
+Non-goals: running before Phase 2 ([`/quest/m3/proved-native-rattle-antt-kernel-checker.md`](/quest/m3/proved-native-rattle-antt-kernel-checker.md)) reaches 100% differential parity with `antt/kernels/proved`, or rewriting the untrusted elaborator (`antt-elab`) in Rattle (the elaborator stays outside the soundness TCB once a proved native-Rattle kernel independently checks every admitted term!).
+
+## Plan
+
+Decided 2027-01-01 (maintainer, `/quest-plan` vision backlog audit): ✅ track Phase 3 of [`VISION.md`](/VISION.md)'s self-hosting proof-kernel bet in `m3`, gated on Phase 2, explicitly targeting both the open in-tree soundness proof and retiring Rust kernel FFI axioms in `rattle` so `rattle`'s verifier becomes a genuinely proved binary rather than *"no theorem covers it"* (rejected: leaving kernel soundness and FFI retirement untracked).
+
+- **1. Open in-tree soundness specification & proof for `rattle/compiler/antt-kernel/`:**
+  - Formalize AnTT's core typing/conversion rules in `rattle/compiler/antt-kernel/specs/` and prove soundness of `antt-kernel`'s admission decisions (every accepted core wire declaration satisfies the formalized typing judgment, with zero axioms and zero `unproved` modules, replacing upstream's unpublished Lean proof).
+  - Verify the soundness proof independently using both `antt/kernels/proved` and `antt-kernel` itself (`recheck.sh` self-checking).
+- **2. Retire Rust kernel trust from `rattle` / `verified` (`rattle/compiler/antt/src/facade.rt`, `rattle/compiler/cli/`):**
+  - Audit all **127 `extern "Rust"`** functions in [`rattle/compiler/antt/src/facade.rt`](/rattle/compiler/antt/src/facade.rt) and split untrusted elaboration calls from kernel-verdict checking: wire `rattle`'s verdict/recheck boundary to validate elaborated core wire output through the proved native-Rattle `antt-kernel` directly inside Rattle, removing `antt/kernels/judge` from the TCB and eliminating Rust kernel FFI axioms from `verified`/recheck binaries.
+  - Update [`rattle/docs/THREAT_MODEL.md`](/rattle/docs/THREAT_MODEL.md), [`rattle/docs/THREAT_MODEL_DETAILS.md`](/rattle/docs/THREAT_MODEL_DETAILS.md), and [`antt/docs/overview.md`](/antt/docs/overview.md) to reflect the proved native-Rattle kernel and narrowed TCB.
+- **3. Verification & bootstrap:**
+  - Run a full seeded 5-stage `stage4 == stage5` bootstrap confirming byte-identical stages, run `recheck.sh` verifying `antt-kernel` and `verified` independently with zero foreign kernel axioms, and pass `quest test --tier gate`.
+
+## Required
+
+- [Phase 2: Implement full cubical typechecker in proved native-Rattle antt-kernel](/quest/m3/proved-native-rattle-antt-kernel-checker.md) - completes the native-Rattle cubical checker with 100% `kernels/proved` parity before proving soundness and wiring into `rattle`
+
+## Related
+
+- [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m3/proved-native-rattle-antt-kernel.md) - Phase 1 foundation
+- [Harden antt-facade error handling, tactic capability guards, and host TCB isolation](/quest/m2/antt-facade-and-host-isolation.md) - open PR `#129` hardens the existing `facade.rt` boundary until Phase 3 retires the kernel trust
+
+## Hosts
+
+- linux
+- x86_64 - proves `//compiler/antt-kernel/...`, runs seeded 5-stage bootstrap, `recheck.sh`, and `quest test --tier gate`

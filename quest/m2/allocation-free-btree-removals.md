@@ -36,7 +36,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan` `#109`): ✅ give B-tree removal r
 ## Related
 
 - [Support linear values in BTreeMap insert, try_put, remove, remove_entry, pop_first, and pop_last](/quest/m1/btreemap-linear-values.md) - sibling `m1` quest editing `btree_map/editing.rt`, `node.rt`, and `fallible.rt` (`#103`); coordinate cleanly
-- [Parameterize HashMap, HashSet, BTreeMap, and BTreeSet by A: Allocator](/quest/m4/allocator-generic-maps-and-sets.md) - downstream `m4` quest threading `A: Allocator` through `BTreeMap`/`BTreeSet`
+- [Parameterize HashMap, HashSet, BTreeMap, and BTreeSet by A: Allocator](/quest/m5/allocator-generic-maps-and-sets.md) - downstream `m4` quest threading `A: Allocator` through `BTreeMap`/`BTreeSet`
 
 ## Hosts
 

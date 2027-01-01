@@ -1,7 +1,7 @@
-# Proving, CLI, AnTT speed, and immediate Rust-repo unblocks
+# Fast iteration, mechanical verification gates, active soundness fixes, and immediate downstream unblocks
 
 ## Goal
 
-Accelerate Rattle proving, crate planning, MIR encoding/interpretation, and AnTT elaboration/caching for real CI across `kixel-ai/rattle` and `kixel-ai/rattle2` (`snek`) by selectively landing proven high-ROI speedups from `origin/perf`, profiling/optimizing AnTT's proving hot paths, and porting verified community AnTT speedups ([`anthropics/rattle#105`](https://github.com/anthropics/rattle/pull/105), [`anthropics/rattle#98`](https://github.com/anthropics/rattle/pull/98), `openrattleorg/rattle#488`), while landing immediate additive unblocks for `moq`, `kodecs`, and `klaw` (Linux QUIC/TCP sockopts, `sched_setaffinity`, `AF_NETLINK`, `SO_ATTACH_REUSEPORT_CBPF`, seeded `BuildHasher` & fallible collections, and codec/crypto SIMD + `zeroize_bytes` MIR ops).
+Keep edit-to-proof iteration fast, fail-closed, and OOM-free across `kixel-ai/rattle` and `kixel-ai/rattle2` (`snek`): harden merge-queue O3 gating, shared Bazel/compiler caches, cgroup memory bounds, NixOS/Bazel portability, `quest.toml` gates, and AnTT profile assertions; close active fail-open TCB breaches (such as `Kind::ProvedMir` axiom stripping and nested FFI `bool`); and unblock `moq`, `kodecs`, `klaw`, and `rattle2` with 32-bit proofs, Linux QUIC/TCP sockopts, fallible/linear collections, and codec/crypto SIMD + `zeroize_bytes` MIR ops.
 
-Non-goals: merging unverified O3 codegen passes from `origin/perf` (explicitly dropped under our LLVM-first short-term backend strategy), or trading away AnTT soundness/cache safety for speed.
+Non-goals: merging unverified O3 codegen passes from `origin/perf` (dropped under our LLVM-first short-term backend strategy), or trading away AnTT soundness/cache safety for speed.

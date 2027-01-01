@@ -1,0 +1,95 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Each collection can be cloned with an error in place of the abort when memory runs out.
+
+use std::alloc::Global;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::hash::{Hash, Hasher};
+
+#[derive(PartialEq, Eq, Hash, Drop)]
+pub struct Owner {
+    pub bytes: Vec<u8>,
+    pub names: Vec<String>,
+    pub one: Box<u8>,
+    pub slice: Box<[u8]>,
+    pub text: Box<str>,
+    pub queue: VecDeque<u8>,
+    pub map: BTreeMap<u32, u8>,
+    pub set: BTreeSet<u32>,
+}
+
+pub fn hash_it<T: Hash, H: Hasher>(it: T, state: &mut H)
+where
+    T: Drop,
+{
+    it.hash(state);
+}
+
+pub fn hash_owner<H: Hasher>(it: Owner, state: &mut H) {
+    hash_it(it, state);
+}
+
+fn boxed() -> Option<bool> {
+    let one = Box::try_new(7u8).ok()?;
+    let other = one.try_clone().ok()?;
+    let third = other.try_clone_in(Global).ok()?;
+    Some(one == other && *third == 7)
+}
+
+fn queue() -> Option<bool> {
+    let mut queue = VecDeque::try_with_capacity(4).ok()?;
+    queue.try_push_back(2u8).ok()?;
+    queue.try_push_back(3).ok()?;
+    queue.try_push_front(1).ok()?;
+    let copy = queue.try_clone().ok()?;
+    Some(copy == queue && copy.len() == 3 && VecDeque::<u8>::new().try_clone().ok()?.is_empty())
+}
+
+/// It has inner nodes, and a full root.
+fn map() -> Option<bool> {
+    let mut map = BTreeMap::new();
+    for key in 0..1000u32 {
+        if map.try_put(key, 7u8).is_err() {
+            return None;
+        }
+    }
+    let mut copy = map.try_clone().ok()?;
+    if copy != map || copy.len() != 1000 {
+        return Some(false);
+    }
+    if let Some(value) = copy.get_mut(&7) {
+        *value = 8;
+    }
+    Some(
+        copy != map
+            && map.get(&7) == Some(&7)
+            && BTreeMap::<u32, u8>::new().try_clone().ok()?.is_empty(),
+    )
+}
+
+fn set() -> Option<bool> {
+    let mut set = BTreeSet::new();
+    for key in 0..100u32 {
+        if set.try_put(key).is_err() {
+            return None;
+        }
+    }
+    Some(set.try_clone().ok()? == set)
+}
+
+fn main() -> u8 {
+    if boxed() != Some(true) {
+        return 1;
+    }
+    if queue() != Some(true) {
+        return 2;
+    }
+    if map() != Some(true) {
+        return 3;
+    }
+    if set() != Some(true) {
+        return 4;
+    }
+    0
+}

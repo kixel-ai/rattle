@@ -1,0 +1,109 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! What comparing, hashing and dropping owned values does is what their elements' methods do. The variants make
+//! one of those do more, or let go of memory where that isn't allowed.
+
+use std::hash::{DefaultHasher, Hash, Hasher};
+
+#[derive(Drop)]
+pub struct Item {
+    id: u8,
+}
+
+impl PartialEq for Item {
+    ghost eq = { λ x y. specs.is_eq (specs.nat_cmp x.id y.id) };
+
+    #[total]
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
+impl Eq for Item {}
+
+impl Hash for Item {
+    ghost hash = { λ x. specs.bytes [ x.id ] };
+
+    #[total]
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        state.write_u8(self.id);
+    }
+}
+
+/// A hasher that passes everything on.
+#[derive(Drop)]
+pub struct Passing<H> {
+    inner: H,
+}
+
+impl<H: Hasher> Hasher for Passing<H> {
+    ghost state = { λ it. H-Hasher.state it.inner };
+    ghost digest = { H-Hasher.digest };
+
+    #[total]
+    fn finish(&self) -> u64 {
+        self.inner.finish()
+    }
+
+    #[total]
+    fn write(&mut self, bytes: &[u8]) {
+        self.inner.write(bytes);
+    }
+}
+
+pub struct Parting {
+    id: u8,
+}
+
+impl Drop for Parting {
+    #[total]
+    fn drop(&mut self) {
+        self.id = 0;
+    }
+}
+
+mod comparing {
+    use super::Item;
+
+    #[total]
+    pub fn vectors(one: &Vec<Item>, other: &Vec<Item>) -> bool {
+        one == other
+    }
+
+    #[total]
+    pub fn boxes(one: &Box<Item>, other: &Box<Item>) -> bool {
+        one == other
+    }
+}
+
+mod hashing {
+    use super::{DefaultHasher, Hash, Item, Passing};
+
+    #[total]
+    pub fn vector(it: &Vec<Item>, state: &mut DefaultHasher) {
+        it.hash(state);
+    }
+
+    #[total]
+    pub fn boxed(it: &Box<Item>, state: &mut DefaultHasher) {
+        it.hash(state);
+    }
+
+    #[total]
+    pub fn through(it: &Vec<u8>, state: &mut Passing<DefaultHasher>) {
+        it.hash(state);
+    }
+}
+
+mod dropping {
+    use super::Parting;
+
+    #[total]
+    pub fn boxed(_it: Box<Parting>) {}
+}
+
+fn main() -> u8 {
+    let (one, other) = ([Item { id: 1 }], [Item { id: 2 }]);
+    (one[0] == other[0]) as u8
+}

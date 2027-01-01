@@ -12,6 +12,7 @@ use super::RawMap;
 use super::node::Node;
 use super::row::Row;
 use super::search::NO_TREND;
+use crate::alloc::AllocError;
 use crate::vec::Vec;
 
 impl<K: Clone, V: Clone> RawMap<K, V> {
@@ -72,4 +73,54 @@ fn duplicate_inner<K: Clone, V: Clone>(node: &Node<K, V>) -> Node<K, V>
         entries.push((K::clone(key), V::clone(value)));
         index += 1;
     }
+}
+
+// ---- The same, with an error in place of the abort when memory runs out
+
+impl<K: Clone + Drop, V: Clone + Drop> RawMap<K, V> {
+    /// On failure, it drops what it has cloned.
+    #[inline]
+    pub(crate) fn try_duplicate(&self) -> Result<RawMap<K, V>, AllocError>
+        ensures clones {
+            (copy : _) → result ≡ Ok copy
+            → AreClones (IsEntryClone K-Clone.is_clone V-Clone.is_clone) self.now.entries copy.entries
+        }
+        ensures len { (copy : _) → result ≡ Ok copy → copy.len ≡ self.now.len }
+        ensures valid {
+            (copy : _) → result ≡ Ok copy
+            → specs.clone.IsEquality K-Clone.is_clone → specs.raw_tree.KeepsValid self.now copy
+        }
+    {
+        if self.len == 0 {
+            return Ok(RawMap::new());
+        }
+        let Some(root) = try_duplicate(&self.root) else {
+            return Err(AllocError);
+        };
+        Ok(RawMap {
+            root,
+            len: self.len,
+            insertions: NO_TREND,
+            removals: NO_TREND,
+        })
+    }
+}
+
+/// It clones a node's entries before its children's.
+fn try_duplicate<K: Clone + Drop, V: Clone + Drop>(node: &Node<K, V>) -> Option<Node<K, V>>
+    ensures shape { (copy : _) → result ≡ Some copy → shape_of copy ≡ shape_of node.now }
+    ensures clones {
+        (copy : _) → result ≡ Some copy
+        → AreClones (IsEntryClone K-Clone.is_clone V-Clone.is_clone) node.now.all copy.all
+    }
+{
+    let entries = node.entries.try_duplicate()?;
+    let originals = node.children.as_slice();
+    let mut children = Vec::try_with_capacity(originals.len()).ok()?;
+    let mut index = 0;
+    while index < originals.len() {
+        children.try_push(try_duplicate(&originals[index])?).ok()?;
+        index += 1;
+    }
+    Some(Node { entries, children })
 }

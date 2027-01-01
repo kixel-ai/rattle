@@ -68,7 +68,7 @@ fn len(&self) -> usize
 It may stand beside ghost parameters, starred clauses, and the function's own `#[total]` or `#[never_panics]`, which it only narrows. Outside a trait's impl it may also stand beside IO clauses and `panics_only_if`. `tests/programs/allowing/placed` has each of these:
 
 - On a trait's method, it is a limit for every impl, and callers through a bound may rely on it. It says nothing of ending or of panics that `this-clauses` doesn't.
-- On an impl of a trait's method, a generic one too, it is that impl's own.
+- On an impl of a trait's method, it is that impl's own. If the method is generic, the limit leaves out what the method's own bounds may do, and that is added to it. So on `hash<H: Hasher>` it says what the impl does apart from `H`.
 - On a closure, it stands beside the closure's other clauses, but not beside a whole `spec`. A bound sees it as `F-Fn.call-allows`.
 
 It is refused on an `async fn`, since the call only makes the future and the limit wouldn't cover what that does. Limit a `fn` that it calls instead. It is also refused beside `spec rows`, which already say what each call may do.

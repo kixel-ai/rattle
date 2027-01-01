@@ -98,6 +98,21 @@ collections-btree_map-impl-Clone-for-BTreeMap-K-V-clone-returns g it =
       λ keys values.
         all_equal (both_equal {R = g.K-Clone.is_clone} {S = g.V-Clone.is_clone} keys values) _ _ clones)
 
+pub collections-btree_map-impl-BTreeMap-K-V-3-try_clone-invariant_of-result :
+    needs.collections-btree_map-impl-BTreeMap-K-V-3-try_clone-invariant_of-result-goal
+collections-btree_map-impl-BTreeMap-K-V-3-try_clone-invariant_of-result g it =
+    record { valid =
+        it.try_duplicate.ensures.valid _ it.in_ok-try_duplicate.is (g.K-Clone-exact (Unit {𝓁})) g.K-Ord.cmp
+          it.invariant_of-self-sorted.valid }
+
+pub collections-btree_map-impl-BTreeMap-K-V-3-try_clone-returns-clause-exact :
+    needs.collections-btree_map-impl-BTreeMap-K-V-3-try_clone-returns-clause-exact-goal
+collections-btree_map-impl-BTreeMap-K-V-3-try_clone-returns-clause-exact g it copy is keys values =
+    let same =
+      all_equal (both_equal {R = g.K-Clone.is_clone} {S = g.V-Clone.is_clone} keys values) _ _
+        (it.try_duplicate.ensures.clones _ it.in_ok-try_duplicate.is) in
+    grind (same, is)
+
 pub collections-btree_set-impl-Clone-for-BTreeSet-K-clone-returns :
     needs.collections-btree_set-impl-Clone-for-BTreeSet-K-clone-returns-goal
 collections-btree_set-impl-Clone-for-BTreeSet-K-clone-returns g it exact =

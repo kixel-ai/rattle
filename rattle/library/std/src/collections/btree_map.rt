@@ -46,6 +46,7 @@ pub(crate) use raw::RawMap;
 pub(crate) use sorted::Sorted;
 pub(crate) use walks::IntoEntries;
 
+use crate::alloc::AllocError;
 use crate::collections::halves::{Firsts, Seconds};
 use crate::collections::ord_key::ByOrd;
 use crate::collections::{OrdKey, OrdQuery};
@@ -483,6 +484,22 @@ impl<K: Ord + Clone + ExactClone, V: Clone> Clone for BTreeMap<K, V> {
 
     fn clone(&self) -> BTreeMap<K, V> {
         BTreeMap { sorted: Sorted { raw: self.sorted.raw.duplicate() } }
+    }
+}
+
+impl<K: Ord + Clone + ExactClone + Drop, V: Clone + Drop> BTreeMap<K, V> {
+    /// As `clone`, but it gives an error if memory runs out.
+    pub fn try_clone(&self) -> Result<BTreeMap<K, V>, AllocError>
+        ensures clones {
+            (copy : _) → result ≡ Ok copy
+            → specs.clone.AreClones (specs.btree.IsEntryClone K-Clone.is_clone V-Clone.is_clone) self.now copy
+        }
+        ensures exact {
+            (copy : _) → result ≡ Ok copy
+            → specs.clone.IsEquality K-Clone.is_clone → specs.clone.IsEquality V-Clone.is_clone → copy ≡ self.now
+        }
+    {
+        Ok(BTreeMap { sorted: Sorted { raw: self.sorted.raw.try_duplicate()? } })
     }
 }
 

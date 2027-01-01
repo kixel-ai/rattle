@@ -157,9 +157,9 @@ mod _ {A : Type 0} (is_clone : Relation A) where
   each_clone (first ∷ originals) (clone ∷ clones) count each =
       (each 0 first clone refl refl, each_clone originals clones (grind only count) λ i. each (suc i))
 
-pub collections-btree_map-row-impl-Row-K-V-3-duplicate-loop-index-preserved :
-    needs.collections-btree_map-row-impl-Row-K-V-3-duplicate-loop-index-preserved-goal
-collections-btree_map-row-impl-Row-K-V-3-duplicate-loop-index-preserved g it =
+pub collections-btree_map-row-impl-Row-K-V-3-duplicate_in-loop-index-preserved :
+    needs.collections-btree_map-row-impl-Row-K-V-3-duplicate_in-loop-index-preserved-goal
+collections-btree_map-row-impl-Row-K-V-3-duplicate_in-loop-index-preserved g it =
     let was = it.loop-index in
     let originals = it.slots-originals.result in
     rw (it.index.is, it.put.ensures.value, it.put-2.ensures.value) (
@@ -170,14 +170,39 @@ collections-btree_map-row-impl-Row-K-V-3-duplicate-loop-index-preserved g it =
         was.invariant.1 (at_bound was.values was.index it.element-values.is)
         (it.element-originals-field-1.is ∙ ap some it.get-2.ensures.value) it.clone-2.ensures.value)
 
-pub collections-btree_map-row-impl-Row-K-V-3-duplicate-returns :
-    needs.collections-btree_map-row-impl-Row-K-V-3-duplicate-returns-goal
-collections-btree_map-row-impl-Row-K-V-3-duplicate-returns g it =
+pub collections-btree_map-row-impl-Row-K-V-3-duplicate_in-in_bounds-keys :
+    needs.collections-btree_map-row-impl-Row-K-V-3-duplicate_in-in_bounds-keys-goal
+collections-btree_map-row-impl-Row-K-V-3-duplicate_in-in_bounds-keys _ it =
+    let row = it.fields_of-self in
+    grind (count_is row.block row.len it.invariant_of-self.is_full)
+
+pub collections-btree_map-row-impl-Row-K-V-3-duplicate_in-in_bounds-values :
+    needs.collections-btree_map-row-impl-Row-K-V-3-duplicate_in-in_bounds-values-goal
+collections-btree_map-row-impl-Row-K-V-3-duplicate_in-in_bounds-values _ it =
+    let row = it.fields_of-self in
+    grind (count_is row.block row.len it.invariant_of-self.is_full)
+
+pub collections-btree_map-row-impl-Row-K-V-3-duplicate_in-invariant_of-result :
+    needs.collections-btree_map-row-impl-Row-K-V-3-duplicate_in-invariant_of-result-goal
+collections-btree_map-row-impl-Row-K-V-3-duplicate_in-invariant_of-result _ it =
+    let row = it.fields_of-self in
+    let count = count_is row.block row.len it.invariant_of-self.is_full in
+    let (keys, values) = it.loop-index.invariant in
+    record {
+      is_sized = grind;
+      is_full = (grind count, grind count, λ i. grind (keys.0 i), λ i. grind (values.0 i));
+      is_current = grind;
+    }
+
+pub collections-btree_map-row-impl-Row-K-V-3-duplicate_in-returns :
+    needs.collections-btree_map-row-impl-Row-K-V-3-duplicate_in-returns-goal
+collections-btree_map-row-impl-Row-K-V-3-duplicate_in-returns g it =
     let row = it.fields_of-self in
     let full = it.invariant_of-self.is_full in
     let block = it.borrow-slots_mut.new in
     let (keys, values) = it.loop-index.invariant in
-    let filled : IsFullTo block row.len = (grind, grind, λ i. grind (keys.0 i), λ i. grind (values.0 i)) in
+    let count = count_is row.block row.len full in
+    let filled : IsFullTo block row.len = (grind count, grind count, λ i. grind (keys.0 i), λ i. grind (values.0 i)) in
     each_clone (IsEntryClone g.K-Clone.is_clone g.V-Clone.is_clone) it.args.self.now (entries_in block row.len)
       (count_is block row.len filled ∙ sym (ap length row.is ∙ count_is row.block row.len full))
       λ i entry clone at cloned.

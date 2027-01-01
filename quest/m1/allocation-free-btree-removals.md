@@ -4,7 +4,7 @@
 
 Eliminate the infallible heap allocations in `BTreeMap` / `BTreeSet` removal rebalancing (`Node::mend -> refill` in [`rattle/library/std/src/collections/btree_map/node.rt:200-225`](/rattle/library/std/src/collections/btree_map/node.rt#L200-L225)) so `BTreeMap::{remove, remove_entry, pop_first, pop_last}` and `BTreeSet::{remove, pop_first, pop_last}` can never abort on OOM and prove under `fallible_allocations` in [`rattle/library/std/specs/Allows.antt`](/rattle/library/std/specs/Allows.antt), completing `moq-dev/kodecs#820` (`#109`) with zero public signature breakage and zero new axioms.
 
-Non-goals: wrapping `remove`/`pop_first`/`pop_last` in `Result` return types (removals must succeed without allocating or gracefully preserve a valid tree on OOM), duplicating `try_clone`/`Box::try_new`/`VecDeque` and BTree lookup `Allows.antt` entries (owned by [`/quest/m1/alloc-std-fallible-and-no-effects-contracts.md`](/quest/m1/alloc-std-fallible-and-no-effects-contracts.md)), or relaxing `V: Drop` for linear values (owned by [`/quest/m1/btreemap-linear-values.md`](/quest/m1/btreemap-linear-values.md), coordinate edits cleanly).
+Non-goals: wrapping `remove`/`pop_first`/`pop_last` in `Result` return types (removals must succeed without allocating or gracefully preserve a valid tree on OOM), duplicating `try_clone`/`Box::try_new`/`VecDeque` and BTree lookup `Allows.antt` entries (landed in PR `#220`), or relaxing `V: Drop` for linear values (owned by [`/quest/m1/btreemap-linear-values.md`](/quest/m1/btreemap-linear-values.md), coordinate edits cleanly).
 
 ## Plan
 
@@ -24,10 +24,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan` `#109`): ✅ give B-tree removal r
 - **Verification & bootstrap:**
   - Add proved tests under `limited_to { fallible_allocations }` exercising multi-level `BTreeMap` and `BTreeSet` removals (`remove`, `remove_entry`, `pop_first`, `pop_last`) across >128 entries, including sibling-steal, node-merge, root-collapse, and OOM-injected rebalancing cases, proving zero `heap_aborts`, exact key/value preservation, and valid B-tree ordering.
   - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`) and prove `library/core..std`, `//compiler:proved`, and `//compiler:verdicts` with zero new axioms.
-
-## Required
-
-- [Alloc & std collection contracts: try_clone, Box/Vec no_effects & limited_to, and BTree/VecDeque Allows.antt](/quest/m1/alloc-std-fallible-and-no-effects-contracts.md) - consolidated `m1` quest covering `#109` part 1 (`try_clone`, `Box::try_new`, `Allows.antt`); land first so `#109` closes only once all parts of `#109` are done
 
 ## Closes
 

@@ -32,10 +32,10 @@ An older compiler stops in stage 1 at the crate `core`, with `error: this calls 
 - `b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. Without it, the error is in `library/core/src/num/unsigned/carryless.rt`.
 - The codec commit is [#203](https://github.com/kixel-ai/rattle/pull/203), which teaches the front ends the intrinsics for the codec steps of vectors and for masked accesses, from `simd_avg_round` to `simd_masked_store`. `core` doesn't call them until [#35](https://github.com/kixel-ai/rattle/pull/35). Without it, the error is in `library/core/src/simd/codecs.rt`.
 
-From `b3c879a96` or later, run this from `rattle/` in a checkout of `main`, with an absolute path for `OLD`. The first line finds the codec commit by what it added:
+From `b3c879a96` or later, run this from `rattle/`, with an absolute path for `OLD`. The first line finds the codec commit on `main` by what it added:
 
 ```sh
-codecs=$(git log --first-parent --format=%H -S'"simd_avg_round"' -- compiler/lower/src/emitter/vectors.rt | tail -n 1)
+codecs=$(git log --first-parent --format=%H -S'"simd_avg_round"' origin/main -- compiler/lower/src/emitter/vectors.rt | tail -n 1)
 git worktree add --detach ../../rattle-codecs "$codecs" &&
 ../../rattle-codecs/rattle/bootstrap.sh OLD &&
 ./bootstrap.sh ../../rattle-codecs/rattle/build/rattle &&

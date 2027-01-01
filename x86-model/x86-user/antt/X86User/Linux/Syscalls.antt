@@ -10,7 +10,9 @@ use X86.Init.{
 }
 use X86.State.Regs.{Gpr, UserRegs}
 use X86.Std.List
-use X86User.Abi.Commands.{CLOSE_RANGE_UNSHARE, GETALL, SETALL, SOL_SOCKET, SO_ATTACH_FILTER}
+use X86User.Abi.Commands.{
+  CLOSE_RANGE_UNSHARE, GETALL, SETALL, SOL_SOCKET, SO_ATTACH_FILTER, SO_ATTACH_REUSEPORT_CBPF,
+}
 use X86User.Abi.Errno.{EINVAL}
 use X86User.Abi.Flags.{
   CLONE_FILES, CLONE_VFORK, CLONE_VM, MAP_FIXED, MLOCK_ONFAULT, MREMAP_FIXED, TIMER_ABSTIME,
@@ -238,7 +240,7 @@ doSyscall A scope i u call =
       | Sysno.socketpair ↦
           if List.contains Signature.socketFamilies (int 0) then world else onlyFailing world
       | Sysno.setsockopt ↦
-          if int 1 == SOL_SOCKET && int 2 == SO_ATTACH_FILTER
+          if int 1 == SOL_SOCKET && (int 2 == SO_ATTACH_FILTER || int 2 == SO_ATTACH_REUSEPORT_CBPF)
           then attachFilter i (arg 3) args
           else world
       | Sysno.recvfrom ↦ recvfrom args world

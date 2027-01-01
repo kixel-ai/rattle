@@ -498,9 +498,10 @@ pub fn read_error(raw: &facade::Error, found: Option<Location>) -> Error
         Error::Rejected {
             location: location.slice(facade::start(raw), facade::end(raw)),
             message: advised(message),
+            declaration: String::from(facade::declaration(raw)),
         }
     } else {
-        Error::Rejected { location, message }
+        Error::Rejected { location, message, declaration: String::new() }
     }
 }
 

@@ -4,6 +4,7 @@
 -- A claim about requests, which the completed calls can't state.
 
 mod Requests {𝓁} where
+from RattleGuarantees.SysCalls use sys_exit_group
 from RattleContracts.Main {𝓁} use Executable, guarantee_for, program_for
 from RattleContractsTests.Io.EventLoop {𝓁} use event_loop
 from RattleContractsTests.Io.Whole {𝓁} use echoes_with_no_assumption, server
@@ -58,7 +59,7 @@ mod _ (e : Executable) where
 abbrev is_standard : SystemRequest → Bool
 is_standard call =
     is_on (has_file [ 0, 1 ]) call
-    || (is_on (has_file [ 2 ]) call || is_named "exit_group" call.name)
+    || (is_on (has_file [ 2 ]) call || is_named sys_exit_group call.name)
 
 -- It asks for nothing but to read or write a standard file, or to exit.
 abbrev asks_for_little : Claim

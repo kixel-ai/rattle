@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loop of `Condvar::wait_while`, and whether a deferred closure may panic.
+-- The loops of `Condvar::wait_while` and `wait_timeout_while`, a `KeyedMutex`'s level, and whether a deferred closure may panic.
 from RattleGenerated.Prelude use ThisTarget
 mod Sync {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.std.crate.given {𝓁} as given
@@ -14,10 +14,24 @@ sync-mutex-condvar-impl-Condvar-wait_while _ = record {
   loop-condition = λ now. now.guard.debt.is_owed ≡ false;
 }
 
+abbrev pub sync-mutex-condvar-timed-impl-Condvar-wait_timeout_while :
+    (generics : _) → given.sync-mutex-condvar-timed-impl-Condvar-wait_timeout_while-given generics
+sync-mutex-condvar-timed-impl-Condvar-wait_timeout_while _ = record {
+  loop-condition = λ now. now.guard.debt.is_owed ≡ false;
+}
+
 abbrev pub thread-scoped-impl-Scope-env-defer :
     (generics : _) → given.thread-scoped-impl-Scope-env-defer-given generics
 thread-scoped-impl-Scope-env-defer _ = record { prepare-ghosts = record { may_panic = true } }
 
 abbrev pub thread-scoped-impl-Scope-env-defer_without_panics :
     (generics : _) → given.thread-scoped-impl-Scope-env-defer_without_panics-given generics
-thread-scoped-impl-Scope-env-defer_without_panics _ = record { prepare-ghosts = record { may_panic = false } }
+thread-scoped-impl-Scope-env-defer_without_panics _ = record {
+  prepare-ghosts = record { may_panic = false };
+}
+
+abbrev pub sync-keyed_mutex-impl-KeyedMutex-T-Leveled-with_level : (generics ghosts : _)
+    → given.sync-keyed_mutex-impl-KeyedMutex-T-Leveled-with_level-given generics ghosts
+sync-keyed_mutex-impl-KeyedMutex-T-Leveled-with_level _ ghosts = record {
+  with_level-ghosts = record { level = ghosts.level };
+}

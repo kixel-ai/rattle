@@ -10,7 +10,7 @@ ghost { from RattleLemmas.Quantifiers use All };
 use crate::Computed;
 use antt::Location;
 use base::{ItemId, Name, SourceFile, Span, checked};
-use expansion::Binding;
+use expansion::{Binding, Home, Traced};
 use resolve::Expansion;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -239,6 +239,49 @@ impl<'a> Crate<'a> {
         location
     }
 
+    /// Where this crate's macros have what is at a location in an expansion, and then each call that led to it.
+    /// The innermost is first, and all are in modules.
+    #[never_panics]
+    pub fn in_macros(&self, mut location: Location) -> Vec<Location> {
+        let mut found = Vec::new();
+        while let Some((traced, outer)) = self.trace(location) {
+            found.extend(traced.in_rules.iter().filter_map(|it| self.in_rules(it.0, it.1)));
+            location = outer;
+        }
+        found
+    }
+
+    /// What led to a location in an expansion, and where that is in the expansion's parent.
+    #[never_panics]
+    fn trace(&self, location: Location) -> Option<(Traced, Location)> {
+        let file = self.file(location.file())?;
+        let expansion = file.expansion.as_ref()?;
+        let parent = *self.numbers.get(&expansion.parent)?;
+        let traced = expansion.origins.trace(file.parsed.file().input(), location.span());
+        let outer = Location::new(parent, shifted(traced.in_item, expansion.span.start()));
+        Some((traced, outer))
+    }
+
+    /// Where a module has this span of a macro's rules, which another macro may have written.
+    #[never_panics]
+    fn in_rules(&self, home: Home, span: Span) -> Option<Location> {
+        let mut location = self.in_home(home, span)?;
+        while let Some((traced, outer)) = self.trace(location) {
+            location = match traced.in_rules.first() {
+                Some(&(home, within)) => self.in_home(home, within)?,
+                None => outer,
+            };
+        }
+        Some(location)
+    }
+
+    #[never_panics]
+    fn in_home(&self, home: Home, span: Span) -> Option<Location> {
+        let number = *self.numbers.get(&home.file())?;
+        let start = home.start_in(&self.file(number)?.parsed)?;
+        Some(Location::new(number, shifted(span, start)))
+    }
+
     #[never_panics]
     fn lines_of(&self, expansion: &Expansion) -> Vec<usize> {
         let text = expansion.file.source().as_str().as_bytes();
@@ -262,6 +305,11 @@ impl<'a> Crate<'a> {
         let placed = self.place(location);
         Some(self.file(placed.file())?.source().line(0, placed.span()))
     }
+}
+
+#[never_panics]
+fn shifted(span: Span, offset: u32) -> Span {
+    Span::new(span.start().saturating_add(offset), span.len())
 }
 
 impl File {

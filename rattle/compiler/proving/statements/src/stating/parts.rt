@@ -121,6 +121,8 @@ impl Stated {
             of_traits: OfTraits::new(),
             declared: Declared::new(),
             errors: Vec::new(),
+            asks_about_strength: self.asks_about_strength,
+            questions: Vec::new(),
         }
     }
 
@@ -136,6 +138,7 @@ impl Stated {
         self.inductions.append(&mut part.inductions);
         self.declared.append_items(&mut part.declared);
         self.errors.append(&mut part.errors);
+        self.questions.append(&mut part.questions);
         if let (Some(shared), Some(more)) = (&mut self.shared, part.shared.take()) {
             shared.append(more);
         }

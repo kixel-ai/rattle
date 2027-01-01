@@ -206,8 +206,13 @@ pub const MAX_PRINTED_DEPTH: usize = 64;
 /// The fewest elements of an array of literals that is copied from a static.
 pub const MIN_COPIED_ELEMENTS: u64 = 64;
 
-/// A string or an array of scalars may be this long, since each takes antt fewer steps.
-pub const MAX_PROVED_SCALARS: usize = 1 << 16;
+/// An array of scalars may be this long, since each takes antt fewer steps. Its MIR nests one level for
+/// each, and antt refuses a term of over 261,888. The rest is for what is around the array.
+pub const MAX_PROVED_SCALARS: usize = 250_000;
+
+/// Beside a cell, an array of scalars may be this long, since each takes antt more steps there. Repeats are
+/// written out if that takes no more scalars than this.
+pub const MAX_SCALARS_BESIDE_CELLS: usize = 1 << 16;
 
 /// A generated lemma ends at the first statement after this many steps.
 pub const STEPS_PER_LEMMA: u32 = 16;

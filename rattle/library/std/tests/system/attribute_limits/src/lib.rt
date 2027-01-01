@@ -1,12 +1,25 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The two calls that take a header keep to the limit in `specs/Allows.antt`.
+//! The calls that take a header keep to the limits in `specs/Allows.antt`.
 
-use std::os::linux;
+use std::io;
+use std::net::UdpSocket;
+use std::os::linux::{self, net::{SockFilter, attach_reuseport_cbpf}};
 
 #[unconfined]
 pub fn relabel(directory: u32) -> isize {
     linux::setxattrat(directory, &[b'a', 0], 0, &[b'b', 0], &[1], 0);
     linux::getxattrat(directory, &[b'a', 0], 0, &[b'b', 0], &mut [0])
+}
+
+/// Its one instruction returns 0.
+#[unconfined]
+pub fn steer(descriptor: u32) -> isize {
+    linux::setsockopt_attach_reuseport_cbpf(descriptor, &[6, 0, 0, 0, 0, 0, 0, 0], 1)
+}
+
+#[unconfined]
+pub fn steer_typed(socket: &UdpSocket, program: &[SockFilter]) -> io::Result<()> {
+    attach_reuseport_cbpf(socket, program)
 }

@@ -1,0 +1,12 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Why `String::try_from_utf8` gave no text.
+from Prim.Native.Nat use ℕ
+from Rattle.core.specs.Text.Utf8 use IsUtf8
+from Rattle.std.types use string-TryFromUtf8Error as Error
+from std.List use List
+
+abbrev pub Explains : List ℕ → Error → Type 0
+Explains bytes (Error.Invalid _) = ¬ (IsUtf8 bytes)
+Explains bytes (Error.Full _) = IsUtf8 bytes

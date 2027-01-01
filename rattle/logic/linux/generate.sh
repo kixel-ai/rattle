@@ -26,7 +26,7 @@ rows=$(items calls/src/Row.antt derived_rows 'record ' | sed -E '
   s/ ∷ \[\]\}$/ ]/; s/params = ([A-Z])/params = [ \1/; s/\}$//; s/ ∷ /, /g')
 
 sed -E 's/result = ([^; ]* [^;]*)/result = (\1)/; s/^record \{name =/  row/; s/; [a-z]+ =//g; s/$/,/' <<< "$rows" |
-  grep -Ev 'iovcnt|"[gs]etxattrat"' | fill calls/src/Rows.antt
+  grep -Ev 'iovcnt|"([gs]etxattrat|setsockopt_attach_reuseport_cbpf)"' | fill calls/src/Rows.antt
 
 items host/src/Proofs.antt derived_shapes '\("' | sed -E '
   s/RattleSpecs\.SystemCalls\.//g
@@ -41,3 +41,6 @@ items calls/src/Row.antt derived_commands '\("' | sed -E '
   fill signatures/src/Commands.antt
 
 antt fmt calls/src/Rows.antt signatures/src/{Commands,Shapes}.antt
+
+awk -f syscalls.awk signatures/src/Shapes.antt | fill ../guarantees/src/SysCalls.antt
+antt fmt ../guarantees/src/SysCalls.antt

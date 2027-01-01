@@ -21,7 +21,7 @@ use expansion::{Home, Origins};
 use resolve::{Definitions, Expansion, Location};
 use std::collections::HashMap;
 use std::sync::Arc;
-use syntax::{Call, Input, ItemKind, KeptItem, Kind, ParsedFile, Walk};
+use syntax::{Call, Input, ItemKind, KeptItem, Kind, ParsedFile};
 
 /// A function with the calls in its body replaced.
 #[derive(Drop)]
@@ -302,25 +302,9 @@ impl<'a> Placer<'a> {
         Some(place)
     }
 
-    /// It is `None` if two of the file's modules have the same macro, since either could be meant.
     fn in_home(self, home: Home, span: Span) -> Option<(ItemId, Span)> {
-        let file = self.file(home.file())?.file();
-        let (mut items, mut starts) = (Walk::new(file.items(), ()), Vec::new());
-        while let Some(item) = items.next() {
-            match item.kind() {
-                ItemKind::MacroRules { name, rules } if home.is_of(name.as_str(), rules.input()) =>
-                    { starts.push(rules.span().start()) }
-                ItemKind::Module {
-                    items: Some(inner),
-                    ..
-                } => items.enter(inner, ()),
-                _ => {}
-            }
-        }
-        match starts.as_slice() {
-            &[start] => Some((home.file(), shifted(span, start))),
-            _ => None,
-        }
+        let start = home.start_in(self.file(home.file())?)?;
+        Some((home.file(), shifted(span, start)))
     }
 
     fn file(self, id: ItemId) -> Option<&'a ParsedFile> {

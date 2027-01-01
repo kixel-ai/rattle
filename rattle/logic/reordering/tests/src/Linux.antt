@@ -1,5 +1,6 @@
 -- Every program that a verdict is about can have its `close`s counted at their requests.
 
+from RattleGuarantees.SysCalls use sys_close
 from Prim.Native.String use String
 from RattleCallTable.Linux.External.Signature use Result
 from RattleDenotation.Platform use Event, Exchange, Footprint, SystemCall
@@ -91,7 +92,7 @@ any_row (first ∷ rest) name =
     one_more name (first.name, call_of first) (table_of rest) (λ _ _. refl) (any_row rest name)
 
 pub on_linux : (limits : _) (crates : List CrateCode)
-    → CanReorder (link x86_64 limits linux_calls crates) (is_named "close")
+    → CanReorder (link x86_64 limits linux_calls crates) (is_named sys_close)
 on_linux _ _ = record {
   ignores_the_trace = λ name _ found.
       subst (IfAny Forgets) (as_computed name ∙ found)

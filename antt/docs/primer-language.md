@@ -69,7 +69,8 @@ The full account is `docs/surface-syntax.md`.
   `String` has the constructors `[]` and `◌∷◌`, which a `use` line may bring beside `List`'s, or under other names (`[] as []ˢ`).
   Recurse on them for a literal's characters; `code c` is a character's number.
   A quoted text is no pattern: test in the body, as in `elim (compare (code c) b'+') [ Ordering.eq ↦ 1 | _ ↦ 0 ]`.
-  `grind` and `grind_qf` don't treat a text or `String`'s `[]` as constructors, but `cc` proves `c ∷ s ≡ [] → ⊥`. No library declares `Discrete Char` yet.
+  Like distinct constructors, different text and character literals are apart for `cc`, `grind` and `grind_qf`.
+  They prove `"commit" ≡ "push" → ⊥` and `c ∷ s ≡ "" → ⊥`. No library declares `Discrete Char` yet.
   `to_list` of `text.TextBridge` (AnTT's `lib/native-text`) is shut (§4.11). The laws of `◌++◌`, `len` and their kin are their clauses:
   `append.cons` and `len.cons`, after `use Prim.Native.String.append` and `use Prim.Native.String.len`.
 
@@ -406,14 +407,18 @@ Or take the fixed point from the library: `std.Former` and `std.Mu`, or `std.Sor
 Their first lines list what they have, `crates/antt/tests/formers/` has worked files, and a `pattern abbrev` names each case.
 Prefer the copy: clauses over `Mu` cost 20 to 30 times as much to declare, and computing on a value moved by `subst`, `rw` or `coe` meets the step limit (a known fault).
 
-In a `mutual` block of functions each function matches one argument of a data type on which the calls between them recurse; it may match others too, and call itself on a part of one.
+In a `mutual` block of functions, group together the functions that can call each other, directly or indirectly.
+A function in a group of its own is checked like a function outside the block.
+It can so be refused for the order of its arguments (above), and declaring them as the refusal says mends it.
+While a hole is left in the block, the block is checked whole, so filling the last hole can bring such a refusal.
+In a group of several functions each function matches one argument of a data type on which the calls between them recurse. It may match others too, and call itself on a part of one.
 Those types are one type, or types of one `mutual` block of types, at the same parameters; a type may go without a function.
 A parameter may be a term over arguments that every call passes on, as in `Tree (A × B)`.
 Several functions may match on one type.
-A call of another function of the block is made, like a recursive call, on a part of the pattern at that one argument.
+A call of another function of the same group is made, like a recursive call, on a part of the pattern at that one argument.
 That part may lie several constructors deep, also through the types of a `mutual` block, if none of them has a path constructor.
-So keep in the block only functions that call each other: a helper that never calls back goes before it.
-The functions' types stand in one universe `Type κ`: the other arguments count with the result, but not the matched one or what its type's parameters name.
+An ordinary call can go to another group, even to a function written later in the block.
+Within a group the functions' types stand in one universe `Type κ`. The other arguments count with the result, apart from the matched one and what its type's parameters name.
 
 ```antt
 mutual
@@ -816,10 +821,11 @@ A private data type, record or constructor has no body, so it stands in neither 
 A private field's label is not held to this: it passes, and other modules' goals show it as `r.‹private …›`.
 What AnTT fills in from that field's type passes too, and so does what it fills in from the type of a private definition.
 Privacy is about names: if `T` is an `abbrev pub` for a `pub data Q` of a private module, `grind` may build a `T` by `Q`'s constructors. To hide them, leave `T` abstract.
-A `mutual` block of functions unfolds as a whole.
+Functions in a `mutual` block that can call each other, directly or indirectly, unfold together.
 The keywords `unfoldable` and `abbrev` stand on the `mutual` block (`unfoldable mutual`), not on the members of the block.
 The `unfolding` line of a `mutual` block stands first inside the block.
-To name one member of a `mutual` block on an `unfolding` line is to unfold all the members of the block.
+For example, if `even` and `odd` call each other and a third function `f` calls `even`, then `unfolding even` opens both `even` and `odd`.
+Writing `unfolding f` opens all three, since it follows calls within the block.
 A line first in a `mod _` block is added to the line of each definition inside, but not to an `abbrev`'s.
 Whoever unfolds a definition of the block unfolds those names too, whether it needs them or not.
 The line often has to name a definition that the proof never writes.

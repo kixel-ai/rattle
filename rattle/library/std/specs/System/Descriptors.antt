@@ -4,12 +4,32 @@
 -- A descriptor as a stream, whose state is the program's calls so far.
 
 from Prim.Native.Nat use ℕ
+from Rattle.core.specs.Numbers.Bits use of_little_endian
 from Rattle.std.specs.System.Io use Exchange, Reads, StartsWith, bytes_read, decode
 from Rattle.std.specs.System.Io.Streams use Reading, ReadsToEnd, Received
-from RattleGenerated.Prelude use Err, Ok
-from native.List use length
-from std.List use List, ◌++◌
+from Rattle.std.specs.System.Linux use Appends, request
+from RattleDenotation.Platform use SystemRequest
+from RattleGenerated.Prelude use Err, Ok, Result
+from native.List use drop, get_or, length, take
+from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
+
+abbrev pub closing : (file : ℕ) → SystemRequest
+closing file = request "close" [ file ] []
+
+abbrev pub Answers : SystemRequest → (before after : List Exchange) → Result ℕ ℕ → Type 0
+Answers asked before after result =
+    (it : Appends asked before after) × (result ≡ decode Ok Err it.call.result)
+
+-- A successful pipe2 fills two little-endian descriptor slots, reader first.
+abbrev pub pipe : SystemRequest
+pipe = request "pipe2" [ 0x8_0000 ] []
+
+abbrev pub pair : List ℕ → ℕ × ℕ
+pair bytes = (of_little_endian (take 4 bytes), of_little_endian (drop 4 bytes))
+
+abbrev pub ends : Exchange → Result (ℕ × ℕ) ℕ
+ends call = decode (λ _. Ok (pair (get_or call.received 0 []))) Err call.result
 
 mod _ (file : ℕ) where
   abbrev pub ReadsFrom : Reading (List Exchange) ℕ

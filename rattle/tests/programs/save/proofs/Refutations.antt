@@ -2,6 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- What the claim rules out.
+from RattleGuarantees.SysCalls use sys_write
 from Prim.Native.Nat use ℕ
 from Rattle.save.specs use IsNext, closes, creates, reads, starts, writes
 from RattleDenotation.Platform use Exchange, SystemRequest
@@ -13,7 +14,7 @@ from std.List use [], ◌++◌, ◌∷◌
 from std.Path use ap, ◌≡◌
 
 abbrev is_write : SystemRequest → Bool
-is_write it = is_named "write" it.name
+is_write it = is_named sys_write it.name
 
 no_write_comes_first :
     {call : Exchange} {session : ℕ} → IsNext no_calls call session → false ≡ is_write call.request

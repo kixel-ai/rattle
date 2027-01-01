@@ -80,6 +80,12 @@ A type that hides its fields can be in another crate's static if its own crate's
 
 Another crate can borrow a public one, by a law that its own crate proves. Goals there don't know its value. `tests/examples/constants/counting` is an example. `Invariants.antt` can describe only its own crate's statics, and only those that no other crate can borrow.
 
+## A large table
+
+A static or a constant can be an array of up to 250,000 scalars, such as `[u8; 200_000]`. AnTT checks each scalar once for the crate, and each borrow cites that, so a function that uses the table takes no longer to prove. Goals compute the length, and `TABLE[i]` is in its type's range. Above 10,000 scalars the array has no name in `types`, and another crate can't borrow it, so give out a slice from a function, with an `ensures` for its length. `tests/examples/constants/large` is an example.
+
+The limit is how deeply AnTT lets a term nest, since a table's MIR nests a level for each scalar. A repeat like `[0; 1_000_000]` is one scalar, and has no limit here. In a static that holds a cell, each scalar takes AnTT more steps, so a table there can have 65,536.
+
 ## A struct of one integer
 
 Such a struct with an `impl Owns` can be in any constant or static, and goals know its value. Its crate's `specs/Lib.antt` exports `X-integers`, a test of which integers it may hold, and its `definition` is the logic's `one_integer` of that. The proof computes the test on each value, so AnTT rejects it if one fails. `library/core/specs/Numbers/NonZero.antt` has such tests, and `tests/examples/constants/ports` is an example.
@@ -157,7 +163,9 @@ The limits that we expect programs to meet most come first. Each line has a case
 - A static that points to itself, or to a part of another.
 - A constant or a static that holds a string from another crate's `const fn`. The same goes for a constant's pointer to a function of an indirect dependency, so depend on that crate directly.
 - A static whose value has another crate's private field, if that holds a private or generic type with an invariant. It can't hold a reference other than a `&str` either. A static with a cell can hold no private type, but may use the type's `first_value`, in which only scalars vary, and which can't hold one hidden type at two generic arguments. Goals don't know such a value, so no invariant around it can depend on it.
-- A string or a table of over 65,536 scalars, or of over 10,000 other elements. A repeat like `[0; 70_000]` is fine.
+- A table of over 250,000 scalars, or of over 10,000 other elements. A repeat like `[0; 300_000]` is fine.
+- A table of over 65,536 scalars in a static that holds a cell. Put it in a static of its own.
+- A string of over 10,000 bytes. Use a `&[u8]` instead.
 - A static whose type has an invariant and holds a recursive type.
 - A static with a cell, if it holds a type that has an `impl Owns` and no `first_values`. A struct of one integer may have `X-integers` instead.
 - A static that holds an `isize` from 2^31 up to 2^32.

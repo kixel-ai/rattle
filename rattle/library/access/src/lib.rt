@@ -20,10 +20,13 @@ pub type Lending<T> = Result<Lent<T>, bool>;
 /// thread_local! {
 ///     static POOL: Pool = Pool::new();
 ///
-///     #[uses(POOL, Global)]
+///     #[uses(POOL)]
 ///     static BUFFER: Vec<u8> = Vec::new();
 /// }
 /// ```
+///
+/// By default, each slot also uses std's global allocator. Use #[uses_only()] for a runtime
+/// slot with no dependencies, or #[uses_only(A, B)] for exactly those dependencies.
 ///
 /// Each name is a constant with the method `replace`. The first call stores its argument, and then runs the
 /// initializer for the value to return.
@@ -33,9 +36,26 @@ pub type Lending<T> = Result<Lent<T>, bool>;
 /// at level 0. Each name is also a module, so a path in the type or in `uses` can't start with `super`.
 #[macro_export]
 macro_rules! thread_local {
+    (@slot [uses_only] [$($($used:ident)::+),+] $type:ty) => {
+        #[thread_local(uses($($($used)::+),+))]
+        pub static SLOT: $crate::ThreadLocal<$type>;
+    };
+    (@slot [uses_only] [] $type:ty) => {
+        #[thread_local]
+        pub static SLOT: $crate::ThreadLocal<$type>;
+    };
+    (@slot [] [] $type:ty) => {
+        $crate::thread_local!(@slot [uses] [] $type);
+    };
+    (@slot [uses] [$($($used:ident)::+),*] $type:ty) => {
+        use ::std::alloc::Global as __Global;
+
+        #[thread_local(uses(__Global $(, $($used)::+)*))]
+        pub static SLOT: $crate::ThreadLocal<$type>;
+    };
     ($(
         $(#[doc = $doc:literal])*
-        $(#[uses($($($used:ident)::+),+ $(,)?)])?
+        $(#[$kind:ident($($($used:ident)::+),* $(,)?)])?
         $visibility:vis static $name:ident: $type:ty = $initial:expr
     );* $(;)?) => {$(
         $visibility const $name: $name::LocalKey = $name::LocalKey;
@@ -47,8 +67,7 @@ macro_rules! thread_local {
             #[uses(SLOT)]
             pub struct LocalKey;
 
-            #[thread_local$((uses($($($used)::+),+)))?]
-            pub static SLOT: $crate::ThreadLocal<$type>;
+            $crate::thread_local!(@slot [$($kind)?] [$($($($used)::+),*)?] $type);
         }
 
         impl $name::LocalKey {

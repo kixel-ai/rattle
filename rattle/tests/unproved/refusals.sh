@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Checks that no step but the verdict writes an executable, unless it is given --unproved.
+# Steps that produce code without a verdict require --unproved.
 set -euo pipefail
 
 rattle=$(realpath -s "$RATTLE")
@@ -31,8 +31,18 @@ needs_flag() {
 echo 'fn main() -> u8 { 7 }' > app.rt
 step interface core "$core"
 step codegen-interface core "$core"
-step object core --baseline "$core"
-step object app --baseline --interface core.interface --codegen-interface core.codegen-interface app.rt
+step object core --unproved --baseline "$core"
+below=(--interface core.interface --codegen-interface core.codegen-interface)
+refuses 'needs `--unproved`' mir "${below[@]}" app.rt
+step mir app --unproved "${below[@]}" app.rt
+[[ -s app.mir ]]
+step bodies app "${below[@]}" app.rt
+[[ -s app.bodies ]]
+rm app.bodies
+refuses 'only build, link, mir and object take `--unproved`' bodies --unproved "${below[@]}" app.rt
+refuses 'needs `--unproved`' object --baseline "${below[@]}" app.rt
+step object app --unproved --baseline "${below[@]}" app.rt
+[[ -s app.object ]]
 
 needs_flag build "core=$core" app=app.rt,core
 needs_flag link {core,app}.object
@@ -47,7 +57,7 @@ for name in core os access heap global alloc std; do
 done
 
 # The flag can't skip a verdict.
-refuses 'takes `--unproved`' verdict --unproved
+refuses 'take `--unproved`' verdict --unproved
 
 # No verdict rests on what an earlier build left in memory.
 refuses 'needs `--unproved`' build --incremental
@@ -92,7 +102,7 @@ refuses 'both outputs' interface --codegen-output core.rtc --output core.rtc app
 refuses 'both outputs' bodies --export-output app.rtg --output app.rtg app.rt
 refuses 'would overwrite' bodies --interface app.rtg --export-output app.rtg app.rt
 rm app.object
-refuses 'would overwrite' object -O3 --profile core.rtc --output core.rtc app.rt
+refuses 'would overwrite' object --unproved -O3 --profile core.rtc --output core.rtc app.rt
 cmp core.rtc core.codegen-interface
 
 # The first crate with an error is the one that is reported, on any number of threads.
@@ -102,4 +112,36 @@ echo 'mod missing;' > c.rt
 for threads in 1 4; do
     refuses 'in_a_body' build --unproved --threads $threads "core=$core" a=a.rt,core b=b.rt,core c=c.rt,core app=app.rt,core,a,b,c
     refuses 'InAnInterface' build --unproved --threads $threads "core=$core" b=b.rt,core c=c.rt,core a=a.rt,core app=app.rt,core,a,b,c
+done
+
+# A baseline object includes the whole library. The native link needs a
+# runtime routine only for a reached call. This fixture never runs the program.
+cat > std.rt <<'END'
+#[system_call = "io_uring_setup"]
+unsafe fn raw_setup(entries: u32, params: usize) -> isize;
+#[system_call = "io_uring_enter"]
+unsafe fn raw_enter(fd: u32, submit: u32, wait: u32, flags: u32, sig: usize, len: usize) -> isize;
+#[system_call = "io_uring_register"]
+unsafe fn raw_register(fd: u32, op: u32, arg: usize, count: u32) -> isize;
+pub fn setup() { unsafe { raw_setup(1, 0) }; }
+pub fn enter() { unsafe { raw_enter(0, 0, 0, 0, 0, 0) }; }
+pub fn register() { unsafe { raw_register(0, 22, 0, 1) }; }
+pub fn ordinary() {}
+END
+library=(--library-crates core,std --interface core.interface --codegen-interface core.codegen-interface)
+step interface std --codegen-output std.rtc "${library[@]}" std.rt
+step object std --unproved --baseline "${library[@]}" std.rt
+
+compile_caller() {
+    echo "fn main() -> u8 { std::$1(); 0 }" > caller.rt
+    step object app --unproved --baseline "${library[@]}" --interface std.interface --codegen-interface std.rtc caller.rt
+}
+
+compile_caller ordinary
+step link app --unproved {core,std,app}.object
+[[ -x app.link ]]
+rm app.link
+for call in setup enter register; do
+    compile_caller "$call"
+    refuses "\`std::$call\` can't be compiled: the backend has no code for a part of it yet" link --unproved {core,std,app}.object
 done

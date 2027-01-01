@@ -12,7 +12,9 @@ fn divide(x: u8, y: u8) -> u8
 
 `partial allows pre run post` says that from `pre`, the function is safe, does only what `allows` says, and returns only with `post`. `total` adds that it ends, and `total_if ends allows pre run post` that it ends if `ends`. Each condition binds `this-call` and then the parameters, and `post` also binds the result. Under `#[track_caller]` there is one more parameter, after the written ones, which a condition binds as `_`. A condition has to be one λ that spells each parameter and the result with its own name or `_`, so reordering parameters can't change what it says. Nothing else in a spec may be called `partial`, `total` or `total_if`. A triple that `specs/` builds or exports isn't checked, and takes them by position. So does a member like `m-total_if`.
 
-A spec is a function's whole contract, so it is refused where a mark would promise more. Under `#![total]` the function says `#[partial]`, which only cancels that. A crate with `#![never_panics]` can't have one. `limited_to` and a spec that names the other clauses, both below, are the exceptions to all three. So is a closure's spec, which replaces its crate's mark.
+A spec is a function's whole contract, so it is refused where a mark would promise more. Under `#![total]` the function says `#[partial]`, which only cancels that. A crate with `#![never_panics]` can't have one. `limited_to` and a spec that names the other clauses, both below, are the exceptions to all three, but a trait's `limited_to` isn't: it takes the place of each impl's marks, as a trait's spec does.
+
+A closure's spec replaces its crate's mark. If it promises less, as any `partial` does under `#![total]`, the closure says `#[partial]` before its bars: `#[partial] |x: u8| -> u8 spec { .. } { .. }`. `#![total]` rules out panics too, so there a `total` triple also needs a limit that does, such as `no_effects`. Without a `spec`, a closure can't say `#[partial]`. An attribute that starts a statement is for an item, so there the closure needs parentheses.
 
 A caller can use each triple that is a conjunct of the spec. With several, it picks one by the ghost argument `triple`. Any other conjunct, such as `terminates run`, is proved by hand, and no caller can use it yet. `tests/programs/triples` is an example.
 
@@ -38,7 +40,7 @@ fn half(number: u8) -> u8
 
 - It has to be just `λ run.` and one `partial`, `total` or `total_if` that ends in `requires run ensures`. Anywhere else, those two names can't change what it says. It can't hold a comment or a tab, and no import may bring either name.
 - Any other spec that mentions `requires` and ends in `ensures` is taken for this form, and refused. Put its last λ in parentheses, so that it doesn't end in that word.
-- It replaces the crate's `#![total]` or `#![never_panics]`. Ghost parameters and starred and IO clauses still apply.
+- It replaces the crate's `#![total]` or `#![never_panics]`. If it promises less than that, the function says `#[partial]` too, which here cancels either. `#![total]` rules out panics, so a `total` with `any_effects` promises less. Any limit but `no_effects`, `never_panics` and `panics_only_if (bounds-panic call)` counts as allowing panics. Ghost parameters and starred and IO clauses still apply.
 - It is refused beside the function's own mark, `total_if`, `panics_only_if` or another `spec`. Nor can it go on an unconfined `main`, an `async fn`, a closure, a trait's method, or a function with no Rattle body. On `main` or an impl of a generic method, it has to be one that a mark stands for, and `main`'s can't cancel `#![never_panics]`. Unlike a mark, one on `main` confines a crate in the dialect, as any clause there does.
 - A condition is at the logic's level, so a small one needs `Lift`, as in `total_if (λ _ n. Lift (0 < n))`. `AreAlive` and `MayLockAtExit` need a `total_if` clause instead.
 - `specs/Allows.antt` still applies. Where that limits the function, the spec's limit has to be `any_effects` or a `panics_only_if`.
@@ -63,7 +65,13 @@ fn len(&self) -> usize
 
 `this-clauses` is what its other clauses and its crate's mark say. The spec has to be exactly this form, and AnTT checks that reading. A limit only adds to them, so in a crate that never panics, `all_but system_calls` allows no panic. Under `#![total]` its callers get no new goal, unless it writes a `total_if` or a `panics_only_if`, or has ghost parameters.
 
-It may stand beside ghost parameters and starred clauses, and on an impl's method whose trait has those. Outside a trait's impl it may also stand beside IO clauses and `panics_only_if`. It is refused with the function's own `#[total]` or `#[never_panics]`, or rows. Nor can it go on a trait's method, an impl of a generic one, an `async fn` or a closure. `library/arena/tests/quiet` is an example.
+It may stand beside ghost parameters, starred clauses, and the function's own `#[total]` or `#[never_panics]`, which it only narrows. Outside a trait's impl it may also stand beside IO clauses and `panics_only_if`. `tests/programs/allowing/placed` has each of these:
+
+- On a trait's method, it is a limit for every impl, and callers through a bound may rely on it. It says nothing of ending or of panics that `this-clauses` doesn't.
+- On an impl of a trait's method, a generic one too, it is that impl's own.
+- On a closure, it stands beside the closure's other clauses, but not beside a whole `spec`. A bound sees it as `F-Fn.call-allows`.
+
+It is refused on an `async fn`, since the call only makes the future and the limit wouldn't cover what that does. Limit a `fn` that it calls instead. It is also refused beside `spec rows`, which already say what each call may do.
 
 - Panics, system calls, spawns, waits, wakes, mapping, remapping and unmapping pages, and the heap's abort can be banned. `logic/generated/src/Prelude/Allowed.antt` has the words. `panics_only_if K` allows everything else, unlike `only_if K panics`. A panic prints its text even under a ban on system calls. No limit bans a write to memory, or an atomic.
 - In such a function, each call has the goal `-allowed`, that the callee does no more, unless that is `limited_to` no effects. Plain clauses and marks limit only panics.
@@ -73,7 +81,7 @@ It may stand beside ghost parameters and starred clauses, and on an impl's metho
 
 ## A module's limit
 
-A crate's `specs/Allows.antt` limits many functions at once. No other file or folder of `specs/` or `proofs/` may be named `Allows`. `specs/Lib.antt` needs `pub mod Allows`. This form is provisional.
+A crate's `specs/Allows.antt` limits many functions at once. No other file or folder of `specs/` or `proofs/` may be named `Allows`. `specs/Lib.antt` needs `pub mod Allows`. The list has to be written out, but its paths, policies and names of calls may be constants with no arguments, from this file or a `specs` module that it imports. AnTT checks that the list was read right.
 
 ```
 from Prim.Native.String use String
@@ -96,6 +104,8 @@ A function then does only what its bounds' methods do, at any arguments, and wha
 | `fallible_allocations` | Mapping, remapping and unmapping pages, waits and wakes |
 | `allocations` | Both of those |
 | `calls_named [ "openat", "close" ]` | `allocations`, and those rows of Linux's table, with any operands |
+| `only_calls_named [ "openat", "close" ]` | Just those rows, and nothing of the heap |
+| `fallible_calls_named [ "openat", "close" ]` | `fallible_allocations`, and those rows |
 | `unrestricted`, or no entry | Anything. Such a line needs no function in its path, so it can free the tests. |
 
 - A call has no new goal if its callee, and every method of every impl that it is given, has an allowance that is no larger. Otherwise it has the goal `-effects`. A call through a pointer or a `dyn`, or in a function with `limited_to`, has `-allowed`.
@@ -103,14 +113,14 @@ A function then does only what its bounds' methods do, at any arguments, and wha
 - A callee whose own limit is just `call_named` or `call_on` needs that name in the caller's list.
 - A trait's generic method does what its impl's allowance and its own bounds do. Through a bound, it may do anything if no mark counts it.
 - A closure has its function's or its constant's allowance, unless it has a spec or is a function's path. An inherited default has the least that includes the default's and those that it rests on, with all their calls. Its impl's entry doesn't count.
-- The table passes over `main`, and any function that is foreign or `async`, or has an IO contract (even beside plain clauses), only rows, or a whole `spec` of its own or its trait's. It also passes over a generic default body with no mark, a closure in a static, the methods of a `dyn`, and an `async` block. So a limited function may return a block, but can't poll or drop it.
-- Each path with a limit needs a function in it, and a type's own path can't have a limit, unless a function has that path too.
+- The table passes over `main`, and any function that is foreign or `async`, or has an IO contract (even beside plain clauses), only rows, or a whole `spec` of its own or its trait's. It also passes over a generic default body with no mark, a closure in a static, the methods of a `dyn`, and an `async` block. So a limited function may return a block, but can't poll or drop it. A line with a limit is refused if every function that it covers is passed over, or if it is the exact path of one that is.
+- Each path with a limit needs a function in it, and a type's own path can't have a limit.
 - Impls with one name differ by a count, as `impl-Name` and `impl-Name-2` do. If a line limits one of them, another that may do more needs a line of its own.
 - A default body with an allowance can use only its trait's required methods and earlier defaults, as a total one can.
 - A guard's `drop` has its allowance where it pays no debt. A leveled lock's triples state their own limits.
 - A function marked `defines` has the limit that its declaration's crate gives it. Its own crate's table has to give it as much, even if it does IO, unless the declaration is in `global` or is limited to `no_effects`.
 - No limit covers the destructor of a thread local that the call uses, which runs when its thread ends.
-- Paths are as in a contract's name, with `::`. So a type's own methods are under `vec::impl-Vec-T-A`, and `vec::Vec` has only its derived ones. To limit those, name their impl, as in `vec::Vec::impl-Drop`. A function shares its path with a module, a type or a trait of its name, so a line is for both.
+- Paths are as in a contract's name, with `::`. So a type's own methods are under `vec::impl-Vec-T-A`, and `vec::Vec` has only its derived ones. To limit those, name their impl, as in `vec::Vec::impl-Drop`. If a function shares its path with a module, a type or a trait, no line can have that path, as it would cover both.
 
 ## The spec that each word means
 
@@ -124,7 +134,7 @@ A function then does only what its bounds' methods do, at any arguments, and wha
 | `#[total]` | That, and `T` is that every method of its bounds ends, so `⊤` with no bounds |
 | `ghost x: { X }` | `(x : X) → ..` around the whole spec |
 | `requires* { A }` and `ensures* { B }` | The same triples, of `owning A B run` |
-| `requires io`, `always io` and `ensures io` | Starred clauses that own the log of system calls. Beside any of them, a missing one is `⊤`, though `main` has to write its `always io`. Unlike other starred clauses, `ensures io` can name a `&mut`'s `.new`, which is its last value |
+| `requires io`, `always io` and `ensures io` | Starred clauses that own the log of system calls. Beside any of them, a missing one is `⊤`, but `requires io` and `ensures io` need an `always io`, if only `{ ⊤ }`. Unlike other starred clauses, `ensures io` can name a `&mut`'s `.new`, which is its last value |
 
 A spec in the form of the last three rows isn't read as a triple, so callers need those words.
 
@@ -509,7 +519,9 @@ An `Unseen` value is all that the logic records of the program's value. A clause
 
 ## Cells and locks
 
-A clause sees nothing inside a `Cell`, `RefCell`, `OnceCell`, `Mutex`, atomic or `Weak`, so any two are equal, as are such fields of another type. It does see a lock's level. `ensures { result ≡ a }` holds of a function that takes two cells and returns `b`.
+A clause sees nothing inside a plain `Cell`, `RefCell`, `OnceCell`, `Mutex`, atomic or `Weak`, so any two are equal, as are such fields of another type. It does see a lock's level. `ensures { result ≡ a }` holds of a function that takes two plain cells and returns `b`.
+
+Where a contract needs to track an invariant across interior mutation or locking, use `core::cell::KeyedCell<T: HasKey>`, `core::sync::KeyedOnce<K, T: Suits<K>>`, `std::sync::KeyedMutex<T: HasKey>`, or a ghost snapshot `core::cell::Seen<T>`, which preserve a ghost key (or snapshot) in their `Model`.
 
 ## Types and levels
 

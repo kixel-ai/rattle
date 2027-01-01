@@ -21,7 +21,7 @@ use crate::{
     Closure, Declared, Error, Feature, Flaw, Ghost, Summaries, Summary, data, functions, opaque,
     traits,
 };
-use antt::{Factor, Location, Module, Signature, Snippet, Term};
+use antt::{Factor, Fields, Location, Module, Signature, Snippet, Term};
 use base::{ItemId, ItemPath, Name, Span, checked};
 use pool::Pool;
 use std::collections::BTreeMap;
@@ -56,6 +56,28 @@ pub struct Stated {
     pub errors: Vec<(ItemId, Location, Error)>,
     /// The crate's own.
     pub marks: Marks,
+    /// Whether to add `questions`, which only `--weak-contracts` reads.
+    pub asks_about_strength: bool,
+    /// What `--weak-contracts` asks of the contracts. Nothing cites them.
+    pub questions: Vec<Question>,
+}
+
+/// A statement that holds only if a contract says less than it seems to. Its module has nothing else.
+#[derive(Drop)]
+pub struct Question {
+    pub module: Module,
+    /// The function whose contract it is about.
+    pub item: ItemId,
+    pub location: Location,
+    pub weakness: Weakness,
+}
+
+#[derive(Clone, Drop, PartialEq, Eq)]
+pub enum Weakness {
+    /// No arguments meet the function's `requires`.
+    NeverMet,
+    /// This `ensures` holds of any result. It has the clause's name if it has one.
+    AnyResult(Option<Name>),
 }
 
 /// What an impl claims, and its crate's `proofs/` has to prove.
@@ -122,6 +144,7 @@ pub fn state_crate<'a>(
     mentions: &Mentions,
     marks: crate::summary::Marks,
     summaries: &mut Summaries,
+    asks_about_strength: bool,
     pool: &Pool,
 ) -> Stated
     panics_only_if { AnttMayPanic }
@@ -151,7 +174,7 @@ pub fn state_crate<'a>(
     data::pins::find_pin_sources(all, summaries);
 
     let reading_ends = data::ends::find_readers(all, summaries);
-    state_items(krate, written, marks, reading_ends, summaries, pool)
+    state_items(krate, written, marks, reading_ends, summaries, asks_about_strength, pool)
 }
 
 /// States some of the items again, once `state_crate` has summarized them all.
@@ -161,6 +184,7 @@ pub fn state_items<'a>(
     marks: crate::summary::Marks,
     reading_ends: Vec<ItemId>,
     summaries: &Summaries,
+    asks_about_strength: bool,
     pool: &Pool,
 ) -> Stated
     panics_only_if { AnttMayPanic }
@@ -199,6 +223,8 @@ pub fn state_items<'a>(
         of_traits: OfTraits::new(),
         declared: Declared::new(),
         errors,
+        asks_about_strength,
+        questions: Vec::new(),
     };
     stated.values.take_level();
     stated
@@ -364,7 +390,7 @@ pub fn summarize_closures(
     // A closure in a scalar constant can't be called, so it gets no contract.
     if !matches!(function.kind(), KindRef::Function(_) | KindRef::Static(_)) {
         for closure in closures {
-            if !closure.clauses().is_empty() {
+            if !closure.clauses().is_empty() || closure.is_partial() {
                 let location = Location::new(file, Span::new(closure.origin, 0));
                 stated
                     .errors
@@ -387,6 +413,7 @@ pub fn summarize_closures(
     }
     refuse_hidden_ghosts(function.id(), &outer_ghosts, closures, file, stated);
     refuse_isize_parameters(function, closures, file, stated);
+    refuse_weaker_specs(function, closures, marks, file, stated);
 
     let allowance = String::from(allowance_within(function, summaries));
     for &item in made {
@@ -409,10 +436,10 @@ pub fn summarize_closures(
                 summary.may_be_total = marks.is_total && closure.spec().is_none()
                     || closure.has_clause("total_if")
                     || closure.has_total_spec();
-                summary.has_guarantees = closure.spec().is_some()
+                summary.has_limit = closure.spec().is_some() || closure.limit().is_some();
+                summary.has_guarantees = summary.has_limit
                     || closure.has_clause("total_if")
                     || closure.has_clause("panics_only_if");
-                summary.has_limit = closure.spec().is_some();
                 if closure.binds_account() {
                     (summary.is_locking, summary.has_requires) = (true, true);
                     (summary.is_plain, summary.may_be_total) = (false, true);
@@ -426,7 +453,8 @@ pub fn summarize_closures(
                 paths::summarize(summaries, item, &mut summary);
             }
             // A future's methods do what its block's clauses allow, as an `async fn`'s do.
-            if !summary.has_limit
+            if (!summary.has_limit
+                || closure_of(closures, item).is_some_and(|it| it.limit().is_some()))
                 && !paths::is_of_path(summaries, item)
                 && crate::opaque::async_function_of(item).is_none()
             {
@@ -473,6 +501,41 @@ pub fn state_closures(
         }
     }
     stated.of_traits = OfTraits::new();
+}
+
+/// A closure's spec replaces its crate's mark, so one that promises less needs a `#[partial]`. `marks` are
+/// what the closure would have without a spec. Its function's own mark may be replaced freely.
+fn refuse_weaker_specs(
+    item: ItemRef<'_>,
+    closures: &[Closure<'_>],
+    marks: Marks,
+    file: u32,
+    stated: &mut Stated,
+)
+    panics_only_if { AnttMayPanic }
+{
+    let of_crate = stated.marks;
+    let crate_is_total = of_crate.is_total
+        || of_crate.derives_are_total && matches!(item.kind(), KindRef::Static(_));
+    let kept = Marks {
+        is_total: marks.is_total && crate_is_total,
+        never_panics: marks.never_panics && (of_crate.never_panics || crate_is_total),
+        ..marks
+    };
+    for closure in closures {
+        let error = match closure.spec() {
+            None if closure.is_partial() => Error::PartialWithoutSpec,
+            Some(text)
+                if !closure.is_partial()
+                    && functions::beside::weakens(text.as_str(), kept) =>
+            {
+                Error::ClosureWeakensMark
+            }
+            _ => continue,
+        };
+        let location = Location::new(file, Span::new(closure.origin, 0));
+        stated.errors.push((closure.ty.id(), location, error));
+    }
 }
 
 /// The marks and the ghost parameters that an item's closures have. A constant or a static never calls its
@@ -793,6 +856,40 @@ impl<'a> Written<'a> {
     fn as_written(&self, text: &str, column: usize, span: Span) -> Term {
         let in_file = Span::new(self.origin().saturating_add(span.start()), span.len());
         let snippet = Snippet::new(text, column, Location::new(self.file, in_file));
+        Term::Snippet(snippet.naming_level(level_in(self.item)))
+    }
+
+    /// Asks `item-part : (binders) → ty` in `module`, for `grind_qf` to answer.
+    pub(crate) fn ask(
+        &self,
+        stated: &mut Stated,
+        mut module: Module,
+        part: &str,
+        binders: Named,
+        ty: Term,
+        location: Location,
+        weakness: Weakness,
+    ) {
+        let tactic = Term::Tactic(Name::new("grind_qf"), Box::new(Fields::Empty));
+        let body = binders.lambdas(tactic);
+        module.set_signature(signature_with(self.item, self.item));
+        module.define_opaque(
+            &Library::PrivateContracts.name_in(self.item, part),
+            binders.into_pis(ty),
+            body,
+            Some(location),
+        );
+        stated.questions.push(Question {
+            module,
+            item: self.item.id(),
+            location,
+            weakness,
+        });
+    }
+
+    /// A claim that `rattle` writes, and not the author, in the item's scope.
+    pub(crate) fn fact(&self, text: &str) -> Term {
+        let snippet = Snippet::new(text, 0, self.location());
         Term::Snippet(snippet.naming_level(level_in(self.item)))
     }
 

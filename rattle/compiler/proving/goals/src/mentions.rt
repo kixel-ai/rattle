@@ -182,15 +182,15 @@ pub(crate) fn in_constant(constant: Constant<'_>, found: &mut Vec<ItemId>) {
     }
 }
 
-/// Whether one of its arrays lists more elements than a proof can take.
-pub fn is_too_long(constant: Constant<'_>) -> bool {
+/// Whether one of its arrays lists more elements than a proof can take, or more scalars than `most_scalars`.
+pub(crate) fn lists_too_many(constant: Constant<'_>, most_scalars: usize) -> bool {
     for part in constant.parts() {
         let Constant::Aggregate(_, _, mut fields) = part else {
             continue;
         };
         let count = fields.len();
         let most = match fields.next() {
-            Some(Constant::Scalar(..)) => limits::MAX_PROVED_SCALARS,
+            Some(Constant::Scalar(..)) => most_scalars,
             _ => limits::MAX_PROVED_ELEMENTS,
         };
         if count > most {

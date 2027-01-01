@@ -15,6 +15,7 @@ pub mod Joining
 pub mod Laws
 pub mod Splicing
 pub mod Text
+pub mod Utf16
 pub from Rattle.std.crate.proofs.Collections.Rows.Holding {𝓁} use
     in_rows as collections-btree_map-row-impl-default_tactic
 pub from Rattle.std.crate.proofs.Agreeing {𝓁} use
@@ -120,6 +121,10 @@ pub from Rattle.std.crate.proofs.System.Fs.OtherCalls {𝓁} use
     fs-file-other_calls-impl-File-call_sync-by_hand,
     fs-file-other_calls-impl-File-call_write_at-by_hand
 pub from Rattle.std.crate.proofs.System.Time {𝓁} use
+    time-clock-impl-Reading-try_monotonic-io-returns,
+    time-clock-impl-Reading-try_monotonic-io-returns-in_err-checked,
+    time-instant-impl-Instant-try_now-io-returns,
+    time-instant-impl-Instant-try_now-io-returns-in_err-try_monotonic,
     time-clock-impl-Reading-now-io-returns, time-clock-impl-Reading-try_realtime-io-returns,
     time-clock-impl-Reading-try_realtime-io-returns-in_err-checked,
     time-instant-impl-Instant-elapsed-io-returns, time-system-impl-SystemTime-elapsed-io-returns,
@@ -164,6 +169,13 @@ pub from Rattle.std.crate.proofs.Collections.HeapFacts {𝓁} use
     collections-binary_heap-BinaryHeap-facts-by_hand
 pub from Rattle.std.crate.proofs.Collections.Deque.Facts {𝓁} use
     collections-vec_deque-VecDeque-facts-by_hand
+pub from Rattle.std.crate.proofs.Utf16 {𝓁} use
+    string-decoding-impl-String-from_utf16-loop-decoded-init,
+    string-decoding-impl-String-from_utf16-loop-decoded-preserved,
+    string-decoding-impl-String-from_utf16-returns,
+    string-decoding-impl-String-from_utf16_lossy-loop-decoded-init,
+    string-decoding-impl-String-from_utf16_lossy-loop-decoded-preserved,
+    string-decoding-impl-String-from_utf16_lossy-returns
 pub from Rattle.std.crate.proofs.Text.Facts {𝓁} use string-String-facts-by_hand
 pub from Rattle.std.crate.proofs.System.Fs.Strings {𝓁} use
     fs-path-impl-Terminated-of-loop-rest-preserved,
@@ -178,6 +190,9 @@ pub from Rattle.std.crate.proofs.System.Io.Standard {𝓁} use
 pub from Rattle.std.crate.proofs.System.Linux.Attributes {𝓁} use
     os-linux-getxattrat-by_hand, os-linux-getxattrat-io-by_hand, os-linux-setxattrat-by_hand,
     os-linux-setxattrat-io-by_hand
+pub from Rattle.std.crate.proofs.System.Linux.Filters {𝓁} use
+    os-linux-setsockopt_attach_reuseport_cbpf-by_hand,
+    os-linux-setsockopt_attach_reuseport_cbpf-io-by_hand
 pub from Rattle.std.crate.proofs.System.Linux.Wrappers {𝓁} use
     os-linux-exit_group-by_hand, os-linux-read-by_hand, os-linux-read-io-by_hand,
     os-linux-write-by_hand, os-linux-write-io-by_hand, os-linux-open-by_hand,
@@ -457,6 +472,7 @@ pub from Rattle.std.crate.proofs.Concurrency.RwLock.ObjectWriter {𝓁} use
     sync-rw_lock-object-impl-DerefUnsizedMut-a-for-RwLockWriteGuardDyn-b-D-deref_mut-by_hand,
     sync-rw_lock-object-impl-Drop-for-RwLockWriteGuardDyn-D-drop-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.Sync.Condvar {𝓁} use
+    sync-mutex-condvar-timed-impl-MutexGuard-T-wait_at_most-by_hand,
     sync-mutex-impl-MutexGuard-T-wait-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.Sync.Promises {𝓁} use
     sync-promise-impl-Brand-B-with_level-by_hand, sync-promise-impl-Condvar-promise-by_hand,
@@ -478,14 +494,20 @@ pub from Rattle.std.crate.proofs.Concurrency.Sync.Futex {𝓁} use
     sync-futex-timed_wait-by_hand, sync-futex-wait-by_hand, sync-futex-wake_all-by_hand,
     sync-futex-wake_one-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.Sync.Keyed {𝓁} use
-    sync-keyed_mutex-EntryMutex-agrees-by_hand, sync-keyed_mutex-EntryMutex-threads-by_hand,
-    sync-keyed_mutex-impl-Drop-for-EntryMutex-E-drop-by_hand,
+    sync-keyed_mutex-EntryMutex-agrees-by_hand,
+    sync-keyed_mutex-EntryMutex-threads-by_hand,
+    sync-keyed_mutex-impl-Drop-for-EntryMutex-E-L-drop-by_hand,
+    sync-keyed_mutex-impl-KeyedGuard-E-unlock-by_hand,
+    sync-keyed_mutex-impl-KeyedGuard-Entry-T-with-by_hand,
+    sync-keyed_mutex-impl-EntryMutex-E-Leveled-lock-by_hand,
+    sync-keyed_mutex-impl-EntryMutex-E-Leveled-with_level-by_hand,
+    sync-keyed_mutex-impl-EntryMutex-E-lock-by_hand,
     sync-keyed_mutex-impl-EntryMutex-E-new-by_hand,
-    sync-keyed_mutex-impl-EntryMutex-Entry-T-with-by_hand
+    sync-keyed_mutex-impl-EntryMutex-E-try_lock-by_hand,
+    sync-keyed_mutex-impl-EntryMutex-Entry-T-L-into_inner-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.Sync.Visits use
     sync-keyed_mutex-impl-Entry-T-visit-returns-clause-ran,
-    sync-keyed_mutex-impl-Entry-T-visit-work-allowed,
-    sync-keyed_mutex-impl-KeyedMutex-T-with-returns-clause-ran
+    sync-keyed_mutex-impl-Entry-T-visit-work-allowed
 pub from Rattle.std.crate.proofs.Concurrency.Sync.MutexDrop {𝓁} use
     sync-mutex-impl-Drop-for-Mutex-T-L-drop-by_hand
 pub from Rattle.std.crate.proofs.Concurrency.Sync.Mutex {𝓁} use
@@ -677,7 +699,8 @@ pub from Rattle.std.crate.proofs.System.Vectored.Transfers {𝓁} use
     io-vectored-read_vectored-by_hand, io-vectored-read_vectored-io-by_hand,
     io-vectored-write_vectored-by_hand, io-vectored-write_vectored-io-by_hand
 pub from Rattle.std.crate.proofs.System.Env.Answers {𝓁} use
-    env-args-returns, env-environment-returns, env-var_text-returns,
+    env-args-returns, env-try_args-loop-rest-preserved, env-try_args-returns,
+    env-environment-returns, env-var_text-returns,
     env-var_text-returns-clause-unnamed-2, env-var_bytes-returns, env-var_bytes-returns-in-Some
 pub from Rattle.std.crate.proofs.System.Env.Block {𝓁} use
     env-address-by_hand, env-arguments_size-by_hand, env-argv_size-by_hand, env-block-by_hand,

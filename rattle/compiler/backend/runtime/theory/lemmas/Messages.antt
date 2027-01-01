@@ -5,10 +5,11 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌^◌, ◌≤◌
 from Rattle.linux.specs.Lemmas.Listed use
-    Fields, as_listed, attribute_at, fields_at, find_attribute, find_by_fields, find_indirect,
-    half_from, has_known_flags, if_asked, is_apart, is_none_or_whole, is_null_or_sized,
-    is_valid_header, is_valid_list, list_service,
-    may_be_listed, message_extras, spread_words, transfer_over, word_from
+    Fields, as_listed, attribute_at, fields_at, filter_at, filter_words, find_attribute,
+    find_by_fields, find_filter, find_indirect, half_from, has_known_flags, if_asked, is_apart,
+    is_none_or_whole, is_null_or_sized, is_valid_header, is_valid_list, list_service, may_be_listed,
+    message_extras, quarter_from, spread_words, transfer_over, word_from
+from Rattle.linux.specs.Lemmas.Operands use is_clear as are_clear
 from Rattle.runtime_theory.specs.Lemmas.Simple use cleared
 from Rattle.runtime_theory.specs.Lemmas.SystemCalls use
     AreHeld, HoldsFirst, IsHeldAs, are_passed, by_bool, is_a_transfer, one_more_shared
@@ -26,12 +27,13 @@ from RattleLanguage.Proofs.Options use only_if_found
 from RattleLanguage.Syntax use u32, u64
 from RattleLanguage.Value use Pointer, Provenance, Value, int, ptr, uninit
 from RattleLinux.Attributes use spread
+from RattleLinux.Filters use filter_spread, may_attach
 from RattleLinux.Messages use
     Header, besides_list, field_at, header_at, header_in, is_clear, message_footprint, only,
     size_field
 from RattleLinux.Proofs use
-    Indirect, Row, attribute_row, by_attribute, by_header, by_list, indirect_call, indirect_calls,
-    indirect_row, kinds_of, message_flags, message_row
+    Indirect, Row, attribute_row, by_attribute, by_filter, by_header, by_list, filter_row,
+    indirect_call, indirect_calls, indirect_row, kinds_of, message_flags, message_row
 from RattleLinux.Row use narrow_bits
 from RattleLinux.Translation use no_load
 from RattleLinux.Vectored use
@@ -94,6 +96,9 @@ has_seven :
     (fills : Bool) → let kinds = kinds_of (attribute_row fills) in are_passed 7 kinds 0 kinds ≡ true
 has_seven true = refl
 has_seven false = refl
+
+has_six : let kinds = kinds_of filter_row in are_passed 6 kinds 0 kinds ≡ true
+has_six = refl
 
 mod _ (Describes : Provenance → Type 0) (memory : Memory) (actual : ℕ → ℕ) where
   has_pointer : (bytes : Bytes) (start : ℕ) (it : Pointer)
@@ -478,8 +483,51 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (word : ℕ → ℕ)
               by_row).is_named
             memory words (subst (λ each. HoldsFirst each 7 memory words) is_whole are_held) in
         (named.1, ap (λ it. eqb it 16) (holds 5 (int u64 (pos size)) omega refl) ∙ has_size,
-          λ accepted i. if_asked (λ _. is_start i) (named.0 i) (named.2 bytes accepted i))
+          λ accepted i. if_asked (is_start i) (named.0 i) (named.2 bytes accepted i))
     attribute_is_named _ _ _ footprint _ never _ _ = absurd (none-ne-some footprint never)
+
+    filter_is_named : (operands : List Value) (list : Bytes) (footprint : Footprint)
+        → AreHeld operands memory word
+        → (indirect_call by_filter).footprint header list operands ≡ some footprint
+        → IsNamed by_filter operands list footprint
+    unfolding quarter_from
+    filter_is_named [ a, b, c, ptr start, int u32 (pos size) ] list footprint holds found stored _ =
+        let (whole, is_spread, by_row) =
+          bind_found (filter_spread header [ a, b, c, ptr start, int u32 (pos size) ]) _ found in
+        let (count, has_count, second) = bind_found (read_digits 2 header) _ is_spread in
+        let (filter, has_filter, last) = bind_found (pointer_in (from_offset 8 header)) _ second in
+        let own = [ a, b, c, ptr filter, int u32 (pos size), int u64 (pos count) ] in
+        let (is_valid, is_whole) = only_if_found (may_attach size filter.address count) own last in
+        let is_start = (holds 3 (ptr start) omega refl).0 in
+        let lies : (offset width : ℕ)
+            → offset + width ≤ 16
+            → LiesAt Describes memory bytes (from_offset offset header) (start.address + offset)
+                width =
+          λ offset _ inside i address less place.
+            let is_there : start.address + (offset + i) ≡ address = omega only place in
+            subst (λ at. Encodes Describes memory (header (offset + i)) (bytes at)) is_there
+              (stored (offset + i) (omega only (less, inside))) in
+        let is_filter =
+          has_pointer Describes memory bytes (from_offset 8 header) (start.address + 8) filter
+            (lies 8 8 omega) has_filter in
+        let is_count =
+          has_number Describes memory bytes 2 header start.address count
+            (λ i _ less place.
+              subst (λ at. Encodes Describes memory (header i) (bytes at)) place
+                (stored i (omega only less)))
+            has_count in
+        let words = filter_words word (filter_at bytes (word 3)) in
+        let are_held = each_is_held memory words own [] (holds 0 a omega refl,
+          (holds 1 b omega refl, (holds 2 c omega refl,
+          ((ap (λ at. word_from bytes (at + 8)) is_start ∙ is_filter.0, is_filter.1),
+          (holds 4 (int u32 (pos size)) omega refl, (ap (quarter_from bytes) is_start ∙ is_count,
+          tt)))))) in
+        let named =
+          (is_a_transfer whole 6 filter_row header list footprint has_six omega by_row).is_named
+            memory words (subst (λ each. HoldsFirst each 6 memory words) is_whole are_held) in
+        (named.1, grind_qf only (named.0, holds 4 (int u32 (pos size)) omega refl, is_valid),
+          λ accepted i. if_asked (is_start i) (named.0 i) (named.2 bytes accepted i))
+    filter_is_named _ _ footprint _ never _ _ = absurd (none-ne-some footprint never)
 
     -- ## With a header or without
 
@@ -497,6 +545,8 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (word : ℕ → ℕ)
         message_is_named fills operands list footprint holds found
     indirect_is_named (by_attribute fills) operands list footprint holds found =
         attribute_is_named fills operands list footprint holds found
+    indirect_is_named by_filter operands list footprint holds found =
+        filter_is_named operands list footprint holds found
 
     pub own_list_is_shared : (call : Indirect) (operands : List Value)
         → AreHeld operands memory word
@@ -506,6 +556,7 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (word : ℕ → ℕ)
     own_list_is_shared (by_list it) operands holds _ _ =
         list_is_shared Describes memory word it.0 it.1 operands holds
     own_list_is_shared (by_attribute _) _ _ _ _ = λ _ never. cc only never
+    own_list_is_shared by_filter _ _ _ _ = λ _ never. cc only never
     own_list_is_shared (by_header _) (_ ∷ ptr start ∷ _) _ stored _ =
         when_found (header_in header) refl
       where
@@ -525,6 +576,7 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (word : ℕ → ℕ)
   header_is_shared (by_header _) (_ ∷ ptr start ∷ _) holds = (holds 1 (ptr start) omega refl).1
   header_is_shared (by_attribute _) (_ ∷ _ ∷ _ ∷ _ ∷ ptr start ∷ _) holds =
       (holds 4 (ptr start) omega refl).1
+  header_is_shared by_filter (_ ∷ _ ∷ _ ∷ ptr start ∷ _) holds = (holds 3 (ptr start) omega refl).1
   header_is_shared _ _ _ = λ _ never. cc only never
 
 mod _ (word : ℕ → ℕ) where
@@ -548,6 +600,16 @@ mod _ (word : ℕ → ℕ) where
       by_bool (eqb (word_from bytes (word 4)) 0) (λ is_null. rw (is_null, stays_low 0, stays_low 2))
         λ not_null. rw (not_null, stays_low 0, stays_low 2)
 
+  abbrev all_low : (index : ℕ) → ℕ
+  all_low index =
+      get_or [ word 0 % 2 ^ 32, word 1 % 2 ^ 32, word 2 % 2 ^ 32, word 3 ] index (word 4 % 2 ^ 32)
+
+  same_filter : find_filter all_low ≡ find_filter word
+  same_filter = fun_ext λ bytes.
+      by_bool (eqb (word_from bytes (word 3 + 8)) 0)
+        (λ is_null. rw (is_null, stays_low 0, stays_low 1, stays_low 2, stays_low 4))
+        λ not_null. rw (not_null, stays_low 0, stays_low 1, stays_low 2, stays_low 4)
+
   has_size : eqb (word 5) 16 ≡ true → word 5 % 2 ^ 32 ≡ 16
   has_size known = grind_qf only known
 
@@ -566,6 +628,10 @@ mod _ (word : ℕ → ℕ) where
   is_its_service (by_attribute false) known =
       rw (is_low 0, is_low 2, has_size known)
         (ap {B = Option Service} (λ it. some (finds_transfer it)) (same_attribute false))
+  is_its_service by_filter known =
+      let passes : are_clear filter_row all_low && has_known_flags by_filter all_low ≡ true =
+        rw (is_low 0, is_low 1, is_low 2, is_low 4, stays_low 1, stays_low 2, stays_low 4) known in
+      λ i. only_if (passes i) (finds_transfer (same_filter i))
   is_its_service _ _ = rw (is_low 0, stays_low 0)
 
   pub uses_list : (call : Indirect)
@@ -601,4 +667,5 @@ at_back [] (by_header true) = is_at _ 6 refl
 at_back [] (by_header false) = is_at _ 7 refl
 at_back [] (by_attribute true) = is_at _ 8 refl
 at_back [] (by_attribute false) = is_at _ 9 refl
+at_back [] by_filter = is_at _ 10 refl
 at_back (_ ∷ rest) call = ◌∈◌.tail (at_back rest call)

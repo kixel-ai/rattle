@@ -13,6 +13,9 @@ pub enum Kind {
     Interface,
     CodegenInterface,
     Mir,
+    ProvedMir,
+    ConditionalMir,
+    UnprovedMir,
     /// A crate's bodies, or those that it exports.
     Bodies,
     Object,
@@ -21,11 +24,14 @@ pub enum Kind {
 }
 
 impl Kind {
-    fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Kind::Interface => "interface",
             Kind::CodegenInterface => "codegen-interface",
             Kind::Mir => "mir",
+            Kind::ProvedMir => "proved-mir",
+            Kind::ConditionalMir => "conditional-mir",
+            Kind::UnprovedMir => "unproved-mir",
             Kind::Bodies => "bodies",
             Kind::Object => "object",
             Kind::Proof => "proof",

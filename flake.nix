@@ -99,6 +99,7 @@
                 common
                 gcc
                 p.binutils
+                p.glibc.static # tests/ffi/images links static executables
                 p.zlib # Bazel's bundled JVM
                 p.util-linux
                 p.python313 # Unicode 15.1.0, as antt/tools/invisible-characters/invisible_characters.py requires

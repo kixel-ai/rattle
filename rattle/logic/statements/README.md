@@ -59,7 +59,7 @@ The compiler describes each function, type and crate as flat data. `../descripti
 - A weakening's proof can't open the crate's own types.
 - A foreign function's contract is assumed.
 - Values are in `Type 0`.
-- A recursive call can't pass a new closure or impl that is costlier than the caller's own bounds. A size is a natural number, and can't read a `&mut`'s last value.
+- A recursive call can't pass a new closure or impl that is costlier than the caller's own bounds. A size is a natural number. If it reads a `&mut`'s last value, it needs an upper bound at entry that can be chosen before the last values are known.
 - That a `ByLifetimes` has one MIR type is a law, and doesn't compute. Generic code can't pass on an impl whose generic associated type wraps one, or have one in the bound of another.
 - A `Bound` is small, so it can't quantify over all of a bound's members. One on a generic method has its own bounds' ghost members that are data or laws, and packs when their methods end or panic into a name. One on a method of a `Family`'s bound has none of these, and gives only partial triples.
 - A generic method's measure depends on the methods that each caller gives it. So a `Floor` has a cost, from their measure to its own, and a rank raises that cost along with the measure.

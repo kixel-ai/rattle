@@ -8,12 +8,13 @@ from Rattle.reopen.specs use AllExpected, closes, creates_first, creates_second,
 from Rattle.std.specs.System.Files use is_among
 from RattleDenotation.Platform use Exchange
 from RattleDescriptions.Io.Sessions use Log, then_call
+from RattleGuarantees.SysCalls use sys_ftruncate, sys_lseek, sys_pwrite64
 from std.Bool use Bool, false
 from std.List use [], ◌∷◌
 from std.Path use sym, ◌≡◌
 
 abbrev is_unwanted : Exchange → Bool
-is_unwanted call = is_among call [ "lseek", "ftruncate", "pwrite64" ]
+is_unwanted call = is_among call [ sys_lseek, sys_ftruncate, sys_pwrite64 ]
 
 never : (earlier : Log) (file : ℕ) (call : Exchange)
     → AllExpected (then_call earlier file call)

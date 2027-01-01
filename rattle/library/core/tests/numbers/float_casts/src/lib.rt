@@ -4,6 +4,8 @@
 //! A caller learns what `as` gives from a float.
 #![dialect(Rust)]
 
+use core::num::casts::FloatCast;
+
 pub fn byte(x: f64) -> u8
     ensures { result ≡ specs.float_as_unsigned 8 x }
 {
@@ -14,4 +16,43 @@ pub fn wide(x: f32) -> i128
     ensures { result ≡ specs.float_as_signed 128 x }
 {
     x as i128
+}
+
+pub fn rounded_f32<T: FloatCast<f32>>(value: T) -> f32
+    ensures { T-FloatCast.cast_gives value result }
+{
+    f32::rounded_from(value)
+}
+
+pub fn rounded_f64<T: FloatCast<f64>>(value: T) -> f64
+    ensures { T-FloatCast.cast_gives value result }
+{
+    f64::rounded_from(value)
+}
+
+pub fn all_integer_types() {
+    let _ = rounded_f32(0u8);
+    let _ = rounded_f32(0u16);
+    let _ = rounded_f32(0u32);
+    let _ = rounded_f32(0u64);
+    let _ = rounded_f32(0u128);
+    let _ = rounded_f32(0usize);
+    let _ = rounded_f32(0i8);
+    let _ = rounded_f32(0i16);
+    let _ = rounded_f32(0i32);
+    let _ = rounded_f32(0i64);
+    let _ = rounded_f32(0i128);
+    let _ = rounded_f32(0isize);
+    let _ = rounded_f64(0u8);
+    let _ = rounded_f64(0u16);
+    let _ = rounded_f64(0u32);
+    let _ = rounded_f64(0u64);
+    let _ = rounded_f64(0u128);
+    let _ = rounded_f64(0usize);
+    let _ = rounded_f64(0i8);
+    let _ = rounded_f64(0i16);
+    let _ = rounded_f64(0i32);
+    let _ = rounded_f64(0i64);
+    let _ = rounded_f64(0i128);
+    let _ = rounded_f64(0isize);
 }

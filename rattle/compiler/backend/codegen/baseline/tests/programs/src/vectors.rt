@@ -56,7 +56,7 @@ impl Generator {
             Ty::RawPointer,
         ]);
 
-        match self.random.below(14) {
+        match self.random.below(13) {
             0 => self.integer_lanes(integer, count),
             1 => self.float_lanes(format, count),
             2 => {
@@ -71,7 +71,7 @@ impl Generator {
             7 => self.get_and_set(any, count),
             8 => self.swizzle(integer, count),
             9 => self.processor_steps(),
-            10 => self.codec_steps(count),
+            10 if self.has_codec_steps => self.codec_steps(count),
             3 => self.shuffle(any, count),
             4 => {
                 let op = self

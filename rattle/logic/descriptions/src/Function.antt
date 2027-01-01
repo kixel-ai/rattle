@@ -4,10 +4,10 @@
 -- A function's contract, with its generics, and the specs that it stands for.
 
 mod Function {𝓁} where
-from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
+from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
 from RattleDescriptions.Callable {𝓁} use
     AllOutlive, Callable, Regions, first_regions, header_at, meet_all, row_at
-from RattleDescriptions.Calls use Floor, Wanted, alive_for
+from RattleDescriptions.Calls use Floor, ThisCall, Wanted, alive_for
 from RattleDescriptions.Generics.GenericMethod {𝓁} use GenericMethod, generic_bound
 from RattleDescriptions.Generics.Picked {𝓁} use Picked
 from RattleDescriptions.Mode {𝓁} use
@@ -254,8 +254,19 @@ no_ends _ = nil
 
 pub record Size (f : FunctionContract) : Type (𝓁 + 1) where
   pub of : f.Generics → Ends → (arguments : Model) → ℕ
-  -- It doesn't read a last value.
-  pub is_settled : (g : f.Generics) (π : Ends) (m : Model) → of g no_ends m ≡ of g π m
+  -- Without this proof the function's goal must supply a bound at entry.
+  pub is_settled : Option ((g : f.Generics) (π : Ends) (m : Model) → of g no_ends m ≡ of g π m)
+
+-- Pick the budget before the last values are known. A call's ghosts, like its models,
+-- are fixed by then. Only the proof that the live size fits may read the last values.
+pub record SizeBound (D : Declarations) (f : FunctionContract) (size : Size f) : Type (𝓁 + 1) where
+  pub bound : (g : f.Generics) → (f.at_generics D g).callable.Ghost → Model → ℕ
+  pub is_bounded : (g : f.Generics)
+      → let c = (f.at_generics D g).callable in
+        (x : c.Ghost) (m : Model) (this : ThisCall)
+        → (c.stated x).Requires this m
+        → (c.stated x).IsTotal this m
+        → size.of g this.ends m ≤ bound g x m
 
 abbrev pub total_below : (Ends → Model → ℕ) → (limit : ℕ) → Callable → Callable
 total_below size limit c = record c {

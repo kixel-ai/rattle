@@ -32,7 +32,7 @@ Calls, commands and arguments that `Linux/` neither carries out nor fails, unles
 
 - `ptrace`, `io_setup`, `io_uring`, `perf_event_open`, `bpf`, `userfaultfd`, `vmsplice`, `futex_wait`, `futex_wake`, `futex_requeue`, and `process_vm_writev` to a thread or another process in the model,
 - most of `ioctl`, commands of `fcntl` from 1039 up, some of `prctl` and `arch_prctl`, most personalities, names from `PROCMAP_QUERY`, binary options of `mount`,
-- getting a socket outside `socketFamilies`, options outside `socketOptions` (but for `SO_PEERPIDFD` and setting `SO_ATTACH_FILTER`), `recvmmsg` with `MSG_OOB`, receiving with `MSG_SOCK_DEVMEM`, sending with `MSG_ZEROCOPY` or `MSG_PROBE`,
+- getting a socket outside `socketFamilies`, options outside `socketOptions` (but for `SO_PEERPIDFD` and setting `SO_ATTACH_FILTER` or `SO_ATTACH_REUSEPORT_CBPF`), `recvmmsg` with `MSG_OOB`, receiving with `MSG_SOCK_DEVMEM`, sending with `MSG_ZEROCOPY` or `MSG_PROBE`,
 - shadow stacks, a `pkey_alloc` that succeeds, `pkey_mprotect`, merging of pages, using the expedited global `membarrier` or listing its registrations,
 - `PROT_EXEC` alone, other `PROT` bits in `mmap`, `MAP_GROWSDOWN`, `MAP_DROPPABLE` with `MAP_LOCKED`, `MFD_HUGETLB`, `SHM_HUGETLB`, a `MAP_HUGETLB` that succeeds or, with `MAP_FIXED`, is not in whole pages of 2 MiB, `mremap` flags without `MREMAP_MAYMOVE`,
 - most of `PR_SET_MM`, `AT_EXECVE_CHECK`, and `clone3` with chosen numbers, a time namespace or a control group for a thread,

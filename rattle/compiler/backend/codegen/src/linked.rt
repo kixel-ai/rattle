@@ -57,7 +57,7 @@ where
         Ok(executable) => Ok(Linked::new(
             limits, main, origins, locals, holders, executable, unlinked,
         )),
-        Err(error) => Err(BuildError::Link(error)),
+        Err(error) => Err(BuildError::from_link(error)),
     }
 }
 
@@ -102,7 +102,7 @@ where
         Ok(executable) => Ok(Linked::new(
             limits, main, origins, locals, holders, executable, unlinked,
         )),
-        Err(error) => Err(BuildError::Link(error)),
+        Err(error) => Err(BuildError::from_link(error)),
     }
 }
 
@@ -190,7 +190,7 @@ where
     std::mem::forget(objects);
     match outcome {
         Ok(executable) => Ok((executable, unlinked)),
-        Err(error) => Err(BuildError::Link(error)),
+        Err(error) => Err(BuildError::from_link(error)),
     }
 }
 

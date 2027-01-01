@@ -3,6 +3,7 @@
 
 -- The standard input, output and error.
 
+from RattleGuarantees.SysCalls use sys_read, sys_write
 from Prim.Native.Nat use zero, ℕ
 from Rattle.std.specs.System.Io use Exchange, bytes_in, bytes_out, is_transfer
 from RattleIntegers.Integer use negsuc, pos
@@ -14,7 +15,7 @@ from std.Path use ◌≡◌
 
 abbrev pub is_standard : Exchange → Bool
 is_standard call =
-    is_transfer "read" 0 call || (is_transfer "write" 1 call || is_transfer "write" 2 call)
+    is_transfer sys_read 0 call || (is_transfer sys_write 1 call || is_transfer sys_write 2 call)
 
 abbrev pub UsesOnlyStreams : List Exchange → Type 0
 UsesOnlyStreams calls = all is_standard calls ≡ true
@@ -31,7 +32,7 @@ pub record HasEnded (calls : List Exchange) : Type 0 where
   pub last : Exchange
   pub later : List Exchange
   pub is_split : (earlier ++ [ last ]) ++ later ≡ calls
-  pub is_read : is_transfer "read" 0 last ≡ true
+  pub is_read : is_transfer sys_read 0 last ≡ true
   pub is_empty : last.result ≡ pos 0
   pub is_all : bytes_in 0 calls ≡ bytes_in 0 (earlier ++ [ last ])
 

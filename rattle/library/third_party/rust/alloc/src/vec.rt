@@ -698,28 +698,16 @@ impl<T: Hash, A: Allocator> Hash for Vec<T, A> {
     ghost hash = { specs.hash.slice T-Hash.is_byte T-Hash.hash };
 
     fn hash<H: Hasher>(&self, state: &mut H)
-        spec {
-            λ run. limited_to
-              (λ call _ _.
-                specs.vec.comparing (T-PartialEq.eq-allows call)
-                ∪ specs.vec.hashing T-Hash.hash-allows call
-                ∪ specs.vec.hashing T-Hash.hash_slice-allows call)
-              this-clauses run
-        }
+        spec { λ run. limited_to (λ call _ _. specs.vec.hashing T-Hash.hash_slice-allows call) this-clauses run }
     {
-        self.deref().hash(state);
+        // The slice's own `hash` does this too, but is stated with all that `T: Hash` may do, such as `eq`.
+        state.write_usize(self.len());
+        T::hash_slice(self.as_slice(), state);
     }
 
     /// The trait's default body counts `A` among what this may do, and it never uses it.
     fn hash_slice<H: Hasher>(items: &[Self], state: &mut H)
-        spec {
-            λ run. limited_to
-              (λ call _ _.
-                specs.vec.comparing (T-PartialEq.eq-allows call)
-                ∪ specs.vec.hashing T-Hash.hash-allows call
-                ∪ specs.vec.hashing T-Hash.hash_slice-allows call)
-              this-clauses run
-        }
+        spec { λ run. limited_to (λ call _ _. specs.vec.hashing T-Hash.hash_slice-allows call) this-clauses run }
     {
         let len = items.len();
         let mut index = 0;

@@ -153,31 +153,40 @@ vec-impl-Ord-for-Vec-T-A-cmp-cmp-allowed _ _ =
         | inr (inr (inr (inr (inr never)))) ↦ impossible never
       ]
 
--- The last bound is the method's own.
-pub vec-impl-Hash-for-Vec-T-A-hash-hash-allowed :
-    needs.vec-impl-Hash-for-Vec-T-A-hash-hash-allowed-goal
-vec-impl-Hash-for-Vec-T-A-hash-hash-allowed _ _ =
-    bounded_within_both
-      (λ cause. elim cause [
-        | inl (inl it) ↦ (by_itself (inl it), inl (inl it))
-        | inl (inr never) ↦ impossible never
-        | inr (inl never) ↦ impossible never
-        | inr (inr (inl (inl it))) ↦ (by_itself (inr (inl it)), inr (inr (inl (inl it))))
-        | inr (inr (inl (inr (inl it)))) ↦
-            (by_itself (inr (inr it)), inr (inr (inl (inr (inl it)))))
-        | inr (inr (inl (inr (inr never)))) ↦ impossible never
-        | inr (inr (inr own)) ↦ (by_own own, inr (inr (inr (inr own))))
-      ])
-      λ _ other cause. elim cause [
-        | inl (inl it) ↦ (by_itself (inl it), inl (inl it))
-        | inl (inr never) ↦ impossible never
-        | inr (inl never) ↦ impossible never
-        | inr (inr (inl (inl it))) ↦ (by_itself (inr (inl it)), inr (inr (inl (inl it))))
-        | inr (inr (inl (inr (inl it)))) ↦
-            (by_itself (inr (inr it)), inr (inr (inl (inr (inl it)))))
-        | inr (inr (inl (inr (inr never)))) ↦ impossible never
-        | inr (inr (inr own)) ↦ (by_own (is_kept_to other own), inr (inr (inr (inr own))))
-      ]
+-- `write_usize` is the eighth of `Hasher`'s methods.
+pub vec-impl-Hash-for-Vec-T-A-hash-write_usize-allowed :
+    needs.vec-impl-Hash-for-Vec-T-A-hash-write_usize-allowed-goal
+vec-impl-Hash-for-Vec-T-A-hash-write_usize-allowed _ _ =
+    within_both _
+      (λ cause.
+        let own = inl (inr (inr (inr (inr (inr (inr (inr (inl (_, (_, cause)))))))))) in
+        (by_own own, inr (inr (inr (inr own)))))
+      λ _ other cause.
+        let own = inl (inr (inr (inr (inr (inr (inr (inr (inl (_, (_, cause)))))))))) in
+        (by_own (is_kept_to other own), inr (inr (inr (inr own))))
+
+pub vec-impl-Hash-for-Vec-T-A-hash-hash_slice-ends :
+    needs.vec-impl-Hash-for-Vec-T-A-hash-hash_slice-ends-goal
+vec-impl-Hash-for-Vec-T-A-hash-hash_slice-ends g before ends =
+    core.hash-Hash-hash_slice-ends_with_own g.T.Value g.T-PartialEq g.T-Eq g.T-Hash g.H.Value
+      g.H-Hasher before.this-call (ends.1.1.0.1.0, ends.1.1.1.1)
+
+pub vec-impl-Hash-for-Vec-T-A-hash-hash_slice-allowed :
+    needs.vec-impl-Hash-for-Vec-T-A-hash-hash_slice-allowed-goal
+vec-impl-Hash-for-Vec-T-A-hash-hash_slice-allowed g known =
+    within_both _
+      (λ cause.
+        elim (core.hash-Hash-hash_slice-panics_with_own g.T.Value g.T-PartialEq g.T-Eq g.T-Hash
+          g.H.Value g.H-Hasher known.this-call cause) [
+            | inl it ↦ (by_itself it, inr (inr (inl (inr (inl it)))))
+            | inr it ↦ (by_own it, inr (inr (inr (inr it))))
+          ])
+      λ o other cause.
+        elim (core.hash-Hash-hash_slice-does_with_own g.T.Value g.T-PartialEq g.T-Eq g.T-Hash
+          g.H.Value g.H-Hasher known.this-call o other.no_panic cause) [
+            | inl it ↦ (by_itself it, inr (inr (inl (inr (inl it)))))
+            | inr it ↦ (by_own (is_kept_to other it), inr (inr (inr (inr it))))
+          ]
 
 -- ---- Hashing several, one by one
 

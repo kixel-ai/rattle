@@ -227,6 +227,11 @@ check_owned() {
         edit $source "$2" "if $3 == 200 { panic!() } $2"
     }
 
+    edit $source 'one: &Vec<Item>, other: &Vec<Item>' 'one: &Vec<u8>, other: &Vec<u8>'
+    edit $source 'one: &Box<Item>, other: &Box<Item>' 'one: &Box<u8>, other: &Box<u8>'
+    allocates impl-PartialEq-for-Item::eq "$equal"
+    proves $owned 'hashing what allocates only when compared'
+
     # The first error is all that counts, so these leave one owner of such elements.
     local owner other
     for owner in Vec Box; do

@@ -1,0 +1,16 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+load("//tests:defs.bzl", "program_test")
+
+# It needs a limit on address space, in KiB, which the interpreter doesn't have.
+program_test(
+    name = "refused_clones",
+    status = 0,
+    interpret = False,
+    ulimits = [
+        "-s 8192",
+        "-v 500000",
+    ],
+    deps = ["//library/std"],
+)

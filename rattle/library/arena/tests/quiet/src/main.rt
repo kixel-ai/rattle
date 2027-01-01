@@ -43,6 +43,12 @@ fn grow_local(numbers: &mut Vec<u8, &arena::local::Bump>) -> bool
     true
 }
 
+/// The arena has less room than the copy takes.
+fn refuses_copy(bump: &Bump) -> bool {
+    let Ok(one) = Box::try_new([7u8; 100]) else { return false };
+    one.try_clone_in(bump).is_err() && one.try_clone().is_ok()
+}
+
 fn local() -> bool {
     let Ok(arena) = arena::local::Arena::new_in(16, Global) else { return false };
     let Ok(mut numbers) = Vec::<u8, _>::try_with_capacity_in(1, &*arena) else { return false };
@@ -61,5 +67,6 @@ fn main() -> u8 {
     let first = shuffle(&mut numbers, 42);
     add(&mut numbers, 7);
     if !zeroed(&*arena) { return 8; }
+    if !refuses_copy(&*arena) { return 9; }
     first
 }

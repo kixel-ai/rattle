@@ -488,7 +488,8 @@ impl<K: Ord + Clone + ExactClone, V: Clone> Clone for BTreeMap<K, V> {
 }
 
 impl<K: Ord + Clone + ExactClone + Drop, V: Clone + Drop> BTreeMap<K, V> {
-    /// As `clone`, but it gives an error if memory runs out.
+    /// As `clone`, but it gives an error if there is no memory for the map's nodes. A key's or value's `clone` may
+    /// still abort. It clones all of a node's entries before those below it, so not in the order of the keys.
     pub fn try_clone(&self) -> Result<BTreeMap<K, V>, AllocError>
         ensures clones {
             (copy : _) → result ≡ Ok copy

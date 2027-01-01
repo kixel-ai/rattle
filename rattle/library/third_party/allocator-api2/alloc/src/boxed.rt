@@ -171,16 +171,18 @@ impl<T, A: Allocator> Box<T, A> {
     }
 }
 
-impl<T: Clone + Drop, A: Allocator> Box<T, A> {
-    /// As `clone`, but it gives an error if there is no memory.
+impl<T: Clone + Drop> Box<T> {
+    /// As `clone`, but it gives an error if there is no memory for the box. The value's own `clone` may still abort.
     #[inline]
     pub fn try_clone(&self) -> Result<Box<T>, AllocError>
         ensures { (copy : _) → result ≡ Ok copy → T-Clone.is_clone self.now copy }
     {
         self.try_clone_in(Global)
     }
+}
 
-    /// The same, in another allocator. If that has no room, it drops both the clone and the allocator.
+impl<T: Clone + Drop, A: Allocator> Box<T, A> {
+    /// The same, in an allocator that may be another. If that has no room, it drops both the clone and the allocator.
     pub fn try_clone_in<B: Allocator + Drop>(&self, alloc: B) -> Result<Box<T, B>, AllocError>
         ensures { (copy : _) → result ≡ Ok copy → T-Clone.is_clone self.now copy }
     {

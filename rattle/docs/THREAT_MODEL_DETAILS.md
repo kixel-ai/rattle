@@ -142,6 +142,7 @@ A contract cannot use `≡` or `≢` on a value whose mathematical type contains
 
 - A clause sees neither the contents nor the identity of a `Cell`, `RefCell`, `OnceCell`, atomic, unleveled `Mutex` or `RwLock`, `OnceLock`, `LazyCell`, `LazyLock` or `TakeOnce`. A leveled lock still exposes its level.
 - A `Weak`, a `Waker`, a C function pointer and a guard of a `dyn` such as a `Ref` or `MutexGuard` also have opaque values. The check adds no notion of address or identity.
+- The check also covers a definition that is given such a type, as `specs.clone.Equal a b` is, if it states a proposition. It doesn't look into the program logic's own definitions, such as those of `RattleOwnership`, nor into a generic claim of a trait's impl that a clause names. So a clause that names one of those can still compare opaque values.
 - Ordinary unit values can still be compared. An empty enum such as `Infallible` retains its unit model so that readers are total and `result ≡ Ok x` remains meaningful for `Result<T, Infallible>`.
 
 Equality can still say less than it does in code:

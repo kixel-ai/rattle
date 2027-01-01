@@ -4,6 +4,7 @@
 //! information which a reader could reasonably take the equality to guarantee.
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -28,15 +29,39 @@ use crate::report::NO_LOCATION;
 const OPAQUE: &str = "RattleGenerated.Prelude.Opaque";
 const MESSAGE: &str = "a contract can't use `≡` or `≢` on a type containing `Opaque`. Compare only the observable fields";
 
+/// Whether the compiler states its own claims with it, and not an author: a crate's generated modules, and
+/// the program logic. Those compare what bytes read as with a cell's value, which misleads no one. Any
+/// other library can have a helper for clauses.
+fn is_for_proofs(name: &str) -> bool {
+    let (library, path) = name.split_once('.').unwrap_or((name, ""));
+    if library.starts_with("Rattle-") {
+        return !states_contracts(library);
+    }
+    match library {
+        "RattleGenerated" => !path.starts_with("Prelude."),
+        "RattleAssertions" | "RattleContracts" | "RattleCoroutines" | "RattleDescriptions"
+        | "RattleFutures" | "RattleGlue" | "RattleOwnership" | "RattleSep" | "RattleSpecs"
+        | "RattleStatements" | "RattleTriples" | "RattleTypes" | "RattleTyping" => true,
+        _ => false,
+    }
+}
+
 /// Whether an author states contracts in it: `specs/`, `specs/Impls.antt`, or the `ForTests` of either,
 /// each of which the prover makes a library of its own.
-fn specs(library: &Library) -> bool {
-    let mut path = Vec::from_iter(library.name.split(JOINER));
+fn states_contracts(library: &str) -> bool {
+    let mut path = Vec::from_iter(library.split(JOINER));
     if path.last() == Some(&"ForTests") {
         path.pop();
     }
-    matches!(library.source, Source::Files(_))
-        && matches!(path[..], [.., "specs"] | [.., "crate", "impls"])
+    matches!(path[..], [.., "specs"] | [.., "crate", "impls"])
+}
+
+fn specs(library: &Library) -> bool {
+    matches!(library.source, Source::Files(_)) && states_contracts(&library.name)
+}
+
+fn is_equality(name: &str) -> bool {
+    matches!(name, "std.Path.◌≡◌" | "std.Logic.◌≢◌")
 }
 
 /// Keep the kernel terms of these definitions even on a cache hit. Generated goals and proofs
@@ -58,6 +83,7 @@ pub(super) fn check(g: &Globals, libraries: &[Arc<Library>], handles: &Handles) 
         g,
         clear: HashSet::new(),
         holding: HashMap::new(),
+        comparing: HashMap::new(),
     };
     let mut errors = Vec::new();
     // Check named specification functions when their defining crate is checked. Later
@@ -207,6 +233,8 @@ struct Check<'a> {
     g: &'a Globals,
     clear: HashSet<TmId>,
     holding: HashMap<DefId, bool>,
+    /// For each statement, the places of the parameters whose types it may compare values of.
+    comparing: HashMap<TmId, BTreeSet<usize>>,
 }
 
 impl Check<'_> {
@@ -403,27 +431,37 @@ impl Check<'_> {
         }
         match ts.get(head) {
             // Both operators take the common carrier first, including when it was implicit.
-            Tm::Def(id, _)
-                if matches!(&*self.g.def(id)?.name, "std.Path.◌≡◌" | "std.Logic.◌≢◌") =>
-            {
+            Tm::Def(id, _) if is_equality(&self.g.def(id)?.name) => {
+                // The arguments are still the last one first.
                 let Some(&carrier) = arguments.last() else {
                     return Some(false);
                 };
                 return self.holds_opaque(carrier, bindings, opaque);
             }
-            // A proof or a value states nothing.
-            Tm::Def(id, _) if !self.holds_type(id)? => return Some(false),
-            Tm::Con(..) | Tm::Elim(..) => return Some(false),
             _ => {}
         }
-        let mut takes_opaque = false;
-        for argument in arguments {
-            takes_opaque = takes_opaque || self.holds_opaque(argument, bindings, opaque)?;
+        arguments.reverse();
+        for place in self.compared_by(head, arguments.len())? {
+            // What is missing is an argument where this is used.
+            if let Some(&argument) = arguments.get(place)
+                // If a body isn't at hand, what the definition compares decides.
+                && self.may_hold_opaque(argument, bindings) != Some(false)
+            {
+                return self.follow(node, head, bindings, todo);
+            }
         }
-        if !takes_opaque {
-            return Some(false);
-        }
+        Some(false)
+    }
 
+    /// Adds what an application states once its head has its arguments.
+    fn follow(
+        &mut self,
+        node: Node,
+        head: TmId,
+        bindings: &mut Bindings,
+        todo: &mut Vec<Node>,
+    ) -> Option<bool> {
+        let ts = self.g.terms();
         match self.reduce(node, bindings) {
             Reduced::To(nodes) => todo.extend(nodes),
             Reduced::Stuck((t, _), steps) if let Tm::DataTy(s, _) = ts.get(t) => {
@@ -442,12 +480,169 @@ impl Check<'_> {
                 {
                     return None;
                 }
-                if (t, scope) != (head, node.1) {
+                if t != head {
                     todo.push((t, scope));
                 }
             }
         }
         Some(false)
+    }
+
+    /// Whether what it returns is a proposition or a type. A formula of the separation logic isn't: a
+    /// proof by hand can say that a cell's bytes read as its value, which misleads no one.
+    fn is_statement(&self, mut ty: TmId) -> Option<bool> {
+        let ts = self.g.terms();
+        loop {
+            match ts.get(ty) {
+                Tm::Pi(_, _, body)
+                | Tm::Lam(_, body)
+                | Tm::The(_, body)
+                | Tm::Let(_, _, _, body) => ty = body,
+                Tm::SubTy(family, _, _) => ty = family,
+                Tm::App(f, _) => ty = f,
+                Tm::Def(id, _) => match self.meaning(self.g.def(id)?) {
+                    Some(body) => ty = body,
+                    None => return Some(false),
+                },
+                Tm::Type(_) => return Some(true),
+                _ => return Some(false),
+            }
+        }
+    }
+
+    /// The places of the arguments that this head may compare values of, if they are types. It errs towards
+    /// more, and only saves following the rest, whose bodies can lead to most of the logic.
+    fn compared_by(&mut self, head: TmId, given: usize) -> Option<BTreeSet<usize>> {
+        let ts = self.g.terms();
+        // Each body, with how many parameters and fields are around it, and where its parameters end.
+        let (count, bodies) = match ts.get(head) {
+            Tm::Def(id, _) => {
+                let d = self.g.def(id)?;
+                if is_for_proofs(&d.name) || !self.is_statement(d.ty)? {
+                    return Some(BTreeSet::new());
+                }
+                let Some(mut body) = self.meaning(d) else {
+                    // Nothing says what a withheld one compares.
+                    let all = if let DefBody::Withheld = d.body {
+                        self.arity(d.ty)
+                    } else {
+                        0
+                    };
+                    return Some((0..all).collect());
+                };
+                let mut count = 0;
+                loop {
+                    match ts.get(body) {
+                        Tm::Lam(_, inner) => (body, count) = (inner, count + 1),
+                        Tm::The(_, inner) => body = inner,
+                        _ => break,
+                    }
+                }
+                (count, vec![(body, count as u32)])
+            }
+            Tm::RecordTy(id, _) => {
+                let record = self.g.record(id)?;
+                if is_for_proofs(&record.name) {
+                    return Some(BTreeSet::new());
+                }
+                let count = record.nparams();
+                let field = |i| (ts.field(record.fields, i).1, (count + i) as u32);
+                (count, (0..record.fields.len()).map(field).collect())
+            }
+            Tm::DataTy(s, _) => {
+                let data = self.g.data(s.data)?;
+                let sort = data.sorts.get(s.sort as usize)?;
+                if is_for_proofs(&sort.name) {
+                    return Some(BTreeSet::new());
+                }
+                let (count, mut bodies) = (data.nparams(), Vec::new());
+                for &i in &sort.cons {
+                    let fields = data.cons.get(i as usize)?.fields;
+                    let field = |i| (ts.field(fields, i).1, (count + i) as u32);
+                    bodies.extend((0..fields.len()).map(field));
+                }
+                (count, bodies)
+            }
+            // A function that is an argument here, or a field of one.
+            Tm::Var(_) | Tm::Lam(..) | Tm::Let(..) | Tm::The(..) | Tm::Rec(_) => {
+                return Some((0..given).collect());
+            }
+            _ => return Some(BTreeSet::new()),
+        };
+        if let Some(known) = self.comparing.get(&head) {
+            return Some(known.clone());
+        }
+        // A data type can name itself, always with the same parameters.
+        self.comparing.insert(head, BTreeSet::new());
+
+        let (mut places, mut todo, mut seen) = (BTreeSet::new(), bodies.clone(), HashSet::new());
+        while let Some((t, under)) = todo.pop() {
+            if !seen.insert((t, under)) {
+                continue;
+            }
+            ts.push_children_under(t, under, &mut todo);
+            let (mut inner, mut arguments) = (t, Vec::new());
+            while let Tm::App(f, a) = ts.get(inner) {
+                arguments.push(a);
+                inner = f;
+            }
+            arguments.reverse();
+            let compared = if let Tm::Def(id, _) = ts.get(inner)
+                && is_equality(&self.g.def(id)?.name)
+            {
+                BTreeSet::from([0])
+            } else if matches!(
+                ts.get(inner),
+                Tm::Def(..) | Tm::RecordTy(..) | Tm::DataTy(..)
+            ) {
+                self.compared_by(inner, arguments.len())?
+            } else {
+                continue;
+            };
+            for place in compared {
+                if let Some(&argument) = arguments.get(place) {
+                    self.parameters_in(argument, under, count, &mut places);
+                } else if bodies.contains(&(t, under)) {
+                    // As in `Same = Equal`, the body's missing arguments are the next of its own.
+                    places.insert(count + place - arguments.len());
+                }
+            }
+        }
+        self.comparing.insert(head, places.clone());
+        Some(places)
+    }
+
+    fn arity(&self, mut ty: TmId) -> usize {
+        let mut count = 0;
+        loop {
+            match self.g.terms().get(ty) {
+                Tm::Pi(_, _, body) => (ty, count) = (body, count + 1),
+                Tm::The(_, body) | Tm::Let(_, _, _, body) => ty = body,
+                _ => return count,
+            }
+        }
+    }
+
+    /// Adds the places of the `count` outermost of the `under` binders that it names. One that names
+    /// another binder, such as a `let`, may have any of them from there.
+    fn parameters_in(&self, t: TmId, under: u32, count: usize, places: &mut BTreeSet<usize>) {
+        let ts = self.g.terms();
+        let (mut todo, mut seen) = (vec![(t, 0)], HashSet::new());
+        while let Some((t, inner)) = todo.pop() {
+            if !seen.insert((t, inner)) {
+                continue;
+            }
+            if let Tm::Var(i) = ts.get(t)
+                && let Some(out) = i.0.checked_sub(inner)
+                && let Some(level) = under.checked_sub(out + 1)
+            {
+                match (level as usize) < count {
+                    true => _ = places.insert(level as usize),
+                    false => places.extend(0..count),
+                }
+            }
+            ts.push_children_under(t, inner, &mut todo);
+        }
     }
 
     fn holds_opaque(
@@ -570,10 +765,9 @@ impl Check<'_> {
         }
     }
 
-    /// First search the shared term graph, including every argument and local definition.
-    /// Without a possible occurrence there is no need to instantiate anything. Reducing every
-    /// application eagerly can expand a small graph of mathematical definitions exponentially.
-    fn contains_opaque(&mut self, ty: Node, bindings: &mut Bindings) -> Option<bool> {
+    /// Search the shared term graph, including every argument and local definition. Without a possible
+    /// occurrence there is no need to instantiate anything.
+    fn may_hold_opaque(&mut self, ty: Node, bindings: &Bindings) -> Option<bool> {
         let mut roots = vec![(ty.0, Scope::default())];
         // A bound value can name what its own scope binds.
         let (mut scopes, mut reached) = (vec![ty.1], HashSet::new());
@@ -586,7 +780,13 @@ impl Check<'_> {
                 scopes.extend([parent, value.1]);
             }
         }
-        if self.walk(roots, None) == Some(false) {
+        self.walk(roots, None)
+    }
+
+    /// Reducing every application eagerly can expand a small graph of mathematical definitions
+    /// exponentially, so this first looks for a possible occurrence.
+    fn contains_opaque(&mut self, ty: Node, bindings: &mut Bindings) -> Option<bool> {
+        if self.may_hold_opaque(ty, bindings) == Some(false) {
             return Some(false);
         }
         // An unused argument or an unrelated projection may have been the only occurrence.
@@ -740,6 +940,7 @@ proof = Proof Bool
                 g: &g,
                 clear: HashSet::new(),
                 holding: HashMap::new(),
+                comparing: HashMap::new(),
             };
             let found = check.contains_opaque((term, Scope::default()), &mut Bindings::default());
             assert_eq!(found, expected, "{name}");

@@ -269,6 +269,18 @@ pub data Wrap (A : Type 0) : Type 0 where
   wrap : A → Wrap A
 abbrev pub Equal : {A : Type 0} → A → A → Type 0
 Equal a b = b ≡ a
+abbrev pub Relation : Type 0 → Type 1
+Relation A = A → A → Type 0
+abbrev pub Same : {A : Type 0} → Relation A
+Same = Equal
+abbrev pub Aliased : {A : Type 0} → Relation A
+Aliased {A} a b = let B = A in Equal {A = B} a b
+pub data Formula : Type 1 where
+  pure : Type 0 → Formula
+abbrev pub owns : {A : Type 0} → A → Formula
+owns a = pure (a ≡ a)
+abbrev pub Means : Formula → Type 0
+Means _ = ℕ
 abbrev pub Twice : {A : Type 0} → A → A → Type 0
 Twice a b = Equal a b × Equal b a
 abbrev pub Related : {A : Type 0} → (A → A → Type 0) → A → A → Type 0
@@ -314,6 +326,8 @@ Kept n _ = n ≡ n
         "(x : Cell) → Equal x x",
         "(x : Counted) → Twice x x",
         "(x : Cell) → Related Equal x x",
+        "(x : Cell) → Same x x",
+        "(x : Cell) → Aliased x x",
         "(x : Cell) → Chosen (source Cell ℕ) x x",
         "(x : Cell) → Recorded x x",
         "(x : Cell) → Built x x",
@@ -382,6 +396,7 @@ Kept n _ = n ≡ n
         "(x : Cell) → Kept 1 x",
         "(x : ℕ) → Chosen (source ℕ Cell) x x",
         "(x : ℕ) → Recorded x x",
+        "(x : Cell) → Means (owns x)",
     ] {
         let r = run(clause, 5, "");
         assert!(r.is_accepted(), "{clause}: {:?}", r.error(0));

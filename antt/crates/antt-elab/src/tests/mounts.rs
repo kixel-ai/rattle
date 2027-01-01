@@ -363,6 +363,8 @@ fn nothing_stands_once_a_mount_meets_a_child() {
         ("", "", false, true),
         ("", "", false, true),
         ("pub mod M\n", "", false, false),
+        ("pub mod (\n", "", false, false),
+        ("pub data M : Type 0 where\n  bad : (", "", false, false),
         ("", "", false, true),
         ("", "-- no line\n", false, true),
         ("", "mod Own\n", false, true),
@@ -394,6 +396,54 @@ fn nothing_stands_once_a_mount_meets_a_child() {
         assert_eq!(checked, accepted, "{l}");
     }
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Even when the ordinary file is visible, a failed lookup at the second
+/// location is not evidence that the module has a unique file.
+#[test]
+fn an_unreadable_second_location_cannot_be_ignored() {
+    let dir = std::env::temp_dir().join(format!("antt-mount-closed-{}", std::process::id()));
+    let project = project_of(&dir, &[("L", &[])]);
+    std::fs::create_dir_all(dir.join("L/M")).unwrap();
+    std::fs::write(dir.join("L/M.antt"), "").unwrap();
+    let m = project.module_named("L.M").unwrap();
+    let inside = dir.join("L/M/Lib.antt");
+    let mut look = |at: &std::path::Path| {
+        if at == inside {
+            Err("permission denied".into())
+        } else {
+            crate::project::what_is_at(at)
+        }
+    };
+    use crate::project::ModuleFileError;
+    assert!(matches!(
+        project.file_by(&m, &mut look),
+        Err(ModuleFileError::Unreadable(why)) if why == "permission denied"
+    ));
+    std::fs::write(inside, "").unwrap();
+    let both = project
+        .file_by(&m, &mut crate::project::what_is_at)
+        .unwrap_err();
+    assert!(matches!(both, ModuleFileError::Duplicate(why) if why.contains("two files")));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// An editor must look again when a failed inspection becomes possible.
+#[cfg(unix)]
+#[test]
+fn repairing_a_module_path_invalidates_an_unreadable_lookup() {
+    let dir = std::env::temp_dir().join(format!("antt-looked-{}", std::process::id()));
+    let link = dir.join("loop");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::os::unix::fs::symlink("loop", &link).unwrap();
+    let inside = link.join("M.antt");
+    let looked = crate::project::Looked::noted();
+    assert!(looked.at("L.M", &inside).is_err());
+    std::fs::remove_file(&link).unwrap();
+    std::fs::create_dir(&link).unwrap();
+    std::fs::write(&inside, "").unwrap();
+    assert_eq!(looked.changed(), [(inside, "L.M".to_string())]);
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 /// A module above a mount has a `pub` name where the mount's path goes on. Beside a type or what a line brings, the check is refused even with a filled cache.

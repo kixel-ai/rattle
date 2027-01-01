@@ -16,7 +16,7 @@ data List (A : Type 0) : Type 0 where
 abbrev nth : {A : Type 0} → A → List A → ℕ → A
 nth d nil i = d
 nth d (cons x xs) zero = x
-nth d (cons x xs) (suc i) = nth d xs i
+nth {A = A} d (cons x xs) (suc i) = nth {A = A} d xs i
 
 record Ring : Type 1 where
   C : Type 0
@@ -40,7 +40,7 @@ run R env (sub a b) = R.add (run R env a) (R.neg (run R env b))
 run R env (twice a) = R.add (run R env a) (run R env a)
 run R env (same a) = run R env a
 run R env (neg a) = R.neg (run R env a)
-run R env (var i) = nth (R.lit 0) env i
+run R env (var i) = nth {A = R.C} (R.lit 0) env i
 
 abbrev One : (R : Ring) → R.C → Type 0
 One R t = (vs : List R.C) × (e : E) × Path R.C (run R vs e) t

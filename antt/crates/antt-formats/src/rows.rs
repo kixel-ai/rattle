@@ -366,6 +366,7 @@ pub struct Global {
     pub unfoldable: bool,
     pub private: bool,
     pub axiom: bool,
+    pub not_explicit: bool,
     pub pattern: bool,
     pub instance: bool,
 }
@@ -393,6 +394,7 @@ impl Global {
             "unfoldable": self.unfoldable,
             "private": self.private,
             "axiom": self.axiom,
+            "not-explicit": self.not_explicit,
             "pattern": self.pattern,
         });
         if self.instance {
@@ -453,6 +455,7 @@ impl Global {
             stands_for: StandsFor::of_json(&row["kernel"])?,
             set: (list(row, "set")?.iter().enumerate().map(member)).collect::<Result<_, _>>()?,
             axiom: says("axiom")?,
+            not_explicit: says("not-explicit")?,
             levels: (list(row, "levels")?.iter().map(string)).collect::<Result<_, _>>()?,
             telescope: (list(row, "telescope")?.iter().map(Binder::of_json)).collect(),
             determined: (list(row, "determined")?.iter().map(Determined::of_json))

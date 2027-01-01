@@ -17,6 +17,7 @@ Declared in `crates/antt-elab/src/matter/scope.rs`. What the columns are: `READM
 | `asked-to-read-from-no-place-in-the-body` | `AskedToReadFromNoPlaceInTheBody` | A plug-in that says where a use of its syntax ends asked antt to read antt text from a byte that is no place in the body (`LexScope::antt`). This is what the plug-in is handed: the error that the text's author sees is `plug-in-says-wrongly-where-a-use-ends`. | `from: usize` |
 | `atomic-expression-expected` | `AtomicExpressionExpected` | An argument of a tactic's call, a `ruleset`'s list or the last argument of `coe` is no atom. | none |
 | `axiom-in-a-mutual-block` | `AxiomInAMutualBlock` | An axiom stands in a `mutual` block. | none |
+| `axiom-needs-explicit-terms` | `AxiomNeedsExplicitTerms` | An axiom or a declaration it uses depends on a choice made by elaboration. | none |
 | `axiom-with-clauses` | `AxiomWithClauses` | An axiom's signature is followed by clauses. | `axiom: NamedItem` |
 | `blank-level-for-a-module` | `BlankLevelForAModule` | A blank stands among the levels that a `use` line gives to a module. | none |
 | `block-is-applied-inside-itself` | `BlockIsAppliedInsideItself` | A `use` line gives arguments to a named block in which it stands. | `module: NamedModule` |

@@ -806,6 +806,7 @@ impl Admit for Elaborating {
                     unfoldable: false,
                     private: false,
                     axiom: false,
+                    not_explicit: false,
                     pattern,
                     instance,
                     lends: Vec::new(),

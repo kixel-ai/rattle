@@ -75,7 +75,7 @@ axiom R : ℕ → Type 0
 axiom f : ℕ → ℕ
 axiom g : ℕ → ℕ
 
-axiom eq2 : (n : ℕ) → (ℕ → Cond n) → f n ≡ g n
+axiom eq2 : (n : ℕ) → (ℕ → Cond n) → Path ℕ (f n) (g n)
 
 -- the fact's type has one argument here, and two under i = 0: the side condition's goal is a function type, so every lemma is tried
 grows : (i : 𝕀) (p : (n : ℕ) → (ℕ → Cond n) ≡ Q n) (w : (n : ℕ) → p n i) (P : ([ i = 0 ] → ℕ) → Type 0) → P ([ i = 0 ↦ g zero ]) → P ([ i = 0 ↦ f zero ])

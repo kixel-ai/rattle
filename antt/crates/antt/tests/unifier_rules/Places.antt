@@ -27,16 +27,16 @@ T (suc zero) = Bool
 T (suc (suc n)) = List ℕ
 
 data Show {A : Type 0} : A → Type 0 where
-  show : (a : A) → Show a
+  show : (a : A) → Show {A = A} a
 
 -- a place that names one that waits, directly and through another
-axiom E : (n : ℕ) (a : T n) (p : Show a) (k : ℕ) → Type 0
-axiom useE : (k : ℕ) (a : T (dbl k)) (p : Show a) → E (dbl k) a p k → ℕ
+axiom E : (n : ℕ) (a : T n) (p : Show {A = T n} a) (k : ℕ) → Type 0
+axiom useE : (k : ℕ) (a : T (dbl k)) (p : Show {A = T (dbl k)} a) → E (dbl k) a p k → ℕ
 
 free_later : E 2 [] (show []) 1 → ℕ
 free_later e = useE _ _ _ e
 
-axiom useE2 : (k : ℕ) (a : T (dbl k)) (p : Show a) (m : ℕ) → E (dbl k) a p m → ℕ
+axiom useE2 : (k : ℕ) (a : T (dbl k)) (p : Show {A = T (dbl k)} a) (m : ℕ) → E (dbl k) a p m → ℕ
 
 -- refuse Unsolved
 bad_transitive : E 2 [] (show []) 1 → ℕ

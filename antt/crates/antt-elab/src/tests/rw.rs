@@ -64,7 +64,7 @@ abbrev ◌≡◌ {ℓ} : {A : Type ℓ} → A → A → Type ℓ
 abbrev refl {ℓ} : {A : Type ℓ} {a : A} → a ≡ a
 refl {a = a} = λ _. a
 
-abbrev sym {ℓ} : {A : Type ℓ} {a b : A} → a ≡ b → b ≡ a
+abbrev sym {ℓ} : {A : Type ℓ} {a b : A} → Path A a b → Path A b a
 sym {a = a} p = λ i. hcom 0 1 a [ i = 0 ↦ j. p j | i = 1 ↦ _. a ]
 
 abbrev ap {ℓ ℓ'} : {A : Type ℓ} {B : Type ℓ'} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
@@ -2202,7 +2202,7 @@ fn a_call_is_rewritten_in_its_arguments_first() {
         "{PRE}
 axiom test : ℕ → ℕ
 axiom D : ℕ → Type 0
-axiom sym-law : {{a b : ℕ}} (p : a ≡ b) → sym (sym p) ≡ p
+axiom sym-law : {{a b : ℕ}} (p : Path ℕ a b) → Path (Path ℕ a b) (sym {{A = ℕ}} {{a = b}} {{b = a}} (sym {{A = ℕ}} {{a = a}} {{b = b}} p)) p
 
 abbrev clamp : ℕ → ℕ → ℕ
 clamp zero m = m
@@ -2406,7 +2406,7 @@ fn the_occurrences_that_typing_ties_to_the_endpoint_are_left() {
                 axiom P : ℕ → ℕ → ℕ → Type 0\naxiom at : (n : ℕ) → P n n n → ℕ\naxiom all : (a b c : ℕ) → P a b c\n\n\
                 abbrev W : ℕ → Type 0\nW n = D n\n\nabbrev Le : ℕ → ℕ → Type 0\nLe a b = Lt a (suc b)\n\nabbrev first : ℕ → ℕ → ℕ\nfirst a b = a\n\n\
                 axiom via : (n : ℕ) → W n → ℕ\naxiom get : (n i : ℕ) → Le i n → ℕ\naxiom two : (n m : ℕ) → D (first n m) → ℕ\n\
-                axiom R : (a b : ℕ) → a ≡ b → Type 0\naxiom many : (n : ℕ) → D n → ℕ\n";
+                axiom R : (a b : ℕ) → Path ℕ a b → Type 0\naxiom many : (n : ℕ) → D n → ℕ\n";
     // (what is left, and the goal: `k` stands for `n` wherever it can)
     for left in [
         "Q n d k",
@@ -4173,7 +4173,7 @@ refl {a = a} = λ _. a
 g : U → U
 g x = x
 
-axiom applied : (f : U → U) (x : U) → g (f x) ≡ x
+axiom applied : (f : U → U) (x : U) → Path U (g (f x)) x
 
 goal : g (g u0) ≡ u0
 goal = rw applied refl
@@ -4397,7 +4397,7 @@ flip u1 = u0
 abbrev f0 : {D : Type 0} (F : D → Type 0) (d : D) → Two
 f0 F d = two
 
-axiom wrongE2 : (T : (B → B) → Type 0) (f : B → B) (z : Chk (f tt)) → f0 {D = B → B} T f ≡ two'
+axiom wrongE2 : (T : (B → B) → Type 0) (f : B → B) (z : Chk (f tt)) → Path Two (f0 {D = B → B} T f) two'
 
 s-panic : (G : (U → U) → Type 0) → f0 {D = U → U} G flip ≡ two'
 s-panic G = simp (wrongE2, one) refl
@@ -4440,7 +4440,7 @@ flip u1 = u0
 abbrev f0 : {D : Type 0} (F : D → Type 0) (d : D) → Two
 f0 F d = two
 
-axiom wrongK : (f : B → B) (z : Chk (f tt)) → f0 {D = B → B} (λ _. One) f ≡ two'
+axiom wrongK : (f : B → B) (z : Chk (f tt)) → Path Two (f0 {D = B → B} (λ _. One) f) two'
 
 simp-k : f0 {D = U → U} (λ _. One) flip ≡ two'
 simp-k = simp (wrongK, one) refl
@@ -4546,9 +4546,9 @@ f0 F d m = two
 
 -- wrong: over B → B; right: the plain fact
 
-axiom wrongE : (T : (B → B) → Type 0) (f : B → B) (x : T f) → f0 {D = B → B} T f x ≡ two'
+axiom wrongE : (T : (B → B) → Type 0) (f : B → B) (x : T f) → Path Two (f0 {D = B → B} T f x) two'
 
-axiom rightE : (y : One) → f0 {D = U → U} (λ _. One) flip y ≡ two'
+axiom rightE : (y : One) → Path Two (f0 {D = U → U} (λ _. One) flip y) two'
 
 -- simp: a wrong lemma first, the right one second
 s-regress : (y : One) → f0 {D = U → U} (λ _. One) flip y ≡ two'
@@ -4563,7 +4563,7 @@ r-regress y = rw wrongE refl
 r-only : (y : One) → f0 {D = U → U} (λ _. One) flip y ≡ two'
 r-only y = rw rightE refl
 
-axiom wrongE2 : (T : (B → B) → Type 0) (f : B → B) (x : T f) (z : Chk (f tt)) → f0 {D = B → B} T f x ≡ two'
+axiom wrongE2 : (T : (B → B) → Type 0) (f : B → B) (x : T f) (z : Chk (f tt)) → Path Two (f0 {D = B → B} T f x) two'
 
 s-panic : (G : (U → U) → Type 0) (y : G flip) → f0 {D = U → U} G flip y ≡ two'
 s-panic G y = simp (wrongE2, one) refl
@@ -4667,7 +4667,7 @@ flip u1 = u0
 abbrev sel2 : {D : Type 0} (F : D → Type 0) (d : D) (m : F d) (G : D → Type 0) → G d → G d
 sel2 F d m G w = w
 
-axiom wrongR : (T : (B → B) → Type 0) (f : B → B) (x : T f) (w : Chk (f tt)) → sel2 {D = B → B} T f x (λ g. Chk (g tt)) w ≡ w
+axiom wrongR : (T : (B → B) → Type 0) (f : B → B) (x : T f) (w : Chk (f tt)) → Path (Chk (f tt)) (sel2 {D = B → B} T f x (λ g. Chk (g tt)) w) w
 
 rw-panic : (G : (U → U) → Type 0) (y : G flip) → sel2 {D = U → U} G flip y (λ g. One) one ≡ one
 rw-panic G y = rw wrongR refl
@@ -4713,7 +4713,7 @@ f0 F d m = u0
 abbrev f1 : {D : Type 0} (F : D → Type 0) (d : D) → U
 f1 F d = u0
 
-axiom wrongK : (f : B → B) (z : Chk (f tt)) → f1 {D = B → B} (λ _. One) f ≡ u1
+axiom wrongK : (f : B → B) (z : Chk (f tt)) → Path U (f1 {D = B → B} (λ _. One) f) u1
 
 -- no family: trunk's hole under a λ of no type
 ctl-V : (c : U → U) (pf : (f : U → U) (b : U) → Prim.IsContr (Prim.Fiber U U f b))
@@ -4721,7 +4721,7 @@ ctl-V : (c : U → U) (pf : (f : U → U) (b : U) → Prim.IsContr (Prim.Fiber U
   → P (V i U U (λ x. c (f1 {D = U → U} (λ _. One) (flipw x)), pf (λ x. c (f1 {D = U → U} (λ _. One) (flipw x)))))
 ctl-V c pf P i u = simp (wrongK, one) u
 
-axiom wrongE2 : (T : (B → B) → Type 0) (f : B → B) (x : T f) (z : Chk (f tt)) → f0 {D = B → B} T f x ≡ u1
+axiom wrongE2 : (T : (B → B) → Type 0) (f : B → B) (x : T f) (z : Chk (f tt)) → Path U (f0 {D = B → B} T f x) u1
 
 -- a family's argument: trunk's no at T f
 s-V : (c : U → U) (G : (U → U) → Type 0) (y : (w : U) → G (flipw w)) (pf : (f : U → U) (b : U) → Prim.IsContr (Prim.Fiber U U f b))
@@ -4779,9 +4779,9 @@ Q b a = B
 abbrev f3 : U → {D : Type 0} (F : D → Type 0) (d : D) → U
 f3 a F d = u0
 
-axiom wrongK : (f : B → B) (z : Chk (f tt)) → f1 {D = B → B} (λ _. One) f ≡ u1
+axiom wrongK : (f : B → B) (z : Chk (f tt)) → Path U (f1 {D = B → B} (λ _. One) f) u1
 
-axiom wrongE2 : (T : (B → B) → Type 0) (f : B → B) (x : T f) (z : Chk (f tt)) → f0 {D = B → B} T f x ≡ u1
+axiom wrongE2 : (T : (B → B) → Type 0) (f : B → B) (x : T f) (z : Chk (f tt)) → Path U (f0 {D = B → B} T f x) u1
 
 -- a λ note: it has no own type
 lam-K : (c : U → U) (pf : (f : U → U) (b : U) → Prim.IsContr (Prim.Fiber U U f b))
@@ -4796,7 +4796,7 @@ lam-E c q pf P i u = simp (wrongE2, one) u
 
 -- a closed wrong note at a type that mentions the variable
 
-axiom wrongQ : (a : U) (f : (b : B) → Q b a) (z : Chk (f tt)) → f3 a {D = (b : B) → Q b a} (λ _. One) f ≡ u1
+axiom wrongQ : (a : U) (f : (b : B) → Q b a) (z : Chk (f tt)) → Path U (f3 a {D = (b : B) → Q b a} (λ _. One) f) u1
 
 ty-leg : (c : U → U) (pf : (f : U → U) (b : U) → Prim.IsContr (Prim.Fiber U U f b))
     (P : Type 0 → Type 0) (i : 𝕀) (u : P (V i U U (λ x. c u1, pf (λ x. c u1))))
@@ -4916,7 +4916,7 @@ f1 F d = u0
 
 -- no family: trunk's hole, by simp
 
-axiom wrongKc : (f : B × One) (z : Chk f.0) → f1 {D = B × One} (λ _. One) f ≡ u1
+axiom wrongKc : (f : B × One) (z : Chk f.0) → Path U (f1 {D = B × One} (λ _. One) f) u1
 
 k-c : f1 {D = U × One} (λ _. One) (u0, one) ≡ u1
 k-c = simp (wrongKc, one) refl
@@ -5066,7 +5066,7 @@ refl {a = a} = λ _. a
 
 axiom q : U → U
 
-axiom e : (x : U) (d : Done) → q x ≡ x
+axiom e : (x : U) (d : Done) → Path U (q x) x
 
 side : (h : Is4 (λ _. One) {D = U → U} flip) (y : U) → q y ≡ y
 side h y = simp (e, rule) refl
@@ -5111,7 +5111,7 @@ refl {a = a} = λ _. a
 
 axiom g : U → U
 
-axiom lem : (f : B → B) (a : Rc {D = B → B} f) (c : Rc2 (f tt)) (x : U) → g x ≡ x
+axiom lem : (f : B → B) (a : Rc {D = B → B} f) (c : Rc2 (f tt)) (x : U) → Path U (g x) x
 
 goal-rw : (b0 : Rc {D = U → U} flip) (y : U) → g y ≡ y
 goal-rw b0 y = rw (lem, b0) refl
@@ -5160,8 +5160,8 @@ refl {a = a} = λ _. a
 axiom g : U → U
 
 abbrev Sel : B → Type 0
-Sel tt = (x : U) → g x ≡ x
-Sel ff = (x : U) → g x ≡ x
+Sel tt = (x : U) → Path U (g x) x
+Sel ff = (x : U) → Path U (g x) x
 
 axiom lem2 : (f : B → B) (a : Rc {D = B → B} f) → Sel (f tt)
 
@@ -5175,7 +5175,7 @@ abbrev Keep : B → U → U
 Keep tt x = x
 Keep ff x = x
 
-axiom lem4 : (f : B → B) (a : Rc {D = B → B} f) (x : U) → g (Keep (f tt) x) ≡ x
+axiom lem4 : (f : B → B) (a : Rc {D = B → B} f) (x : U) → Path U (g (Keep (f tt) x)) x
 
 open-simp4 : (b0 : Rc {D = U → U} flip) (y : U) → g y ≡ y
 open-simp4 b0 y = simp (lem4, b0) refl
@@ -5230,12 +5230,12 @@ refl {a = a} = λ _. a
 axiom g : U → U
 
 abbrev Sel : B → Type 0
-Sel tt = (x : U) → g x ≡ x
-Sel ff = (x : U) → g x ≡ x
+Sel tt = (x : U) → Path U (g x) x
+Sel ff = (x : U) → Path U (g x) x
 
 axiom lem2 : (f : B → B) (a : Rc {D = B → B} f) → Sel (f tt)
 
-axiom rightg : (x : U) → g x ≡ x
+axiom rightg : (x : U) → Path U (g x) x
 
 -- a right goal: the right equation is listed beside the other one
 right-with-lem2 : (b0 : Rc {D = U → U} flip) (y : U) → g y ≡ y
@@ -5315,10 +5315,10 @@ refl {a = a} = λ _. a
 axiom g : U → U
 
 abbrev Sel : B → Type 0
-Sel tt = (x : U) → g x ≡ x
-Sel ff = (x : U) → g x ≡ x
+Sel tt = (x : U) → Path U (g x) x
+Sel ff = (x : U) → Path U (g x) x
 
-axiom rightg : (x : U) → g x ≡ x
+axiom rightg : (x : U) → Path U (g x) x
 
 axiom lem {ℓ} : (f : B → B) (a : Rc {D = B → B} f) (X : Type ℓ) → Sel (f tt)
 
@@ -5371,10 +5371,10 @@ refl {a = a} = λ _. a
 axiom g : U → U
 
 abbrev Sel : B → Type 0
-Sel tt = (x : U) → g x ≡ x
-Sel ff = (x : U) → g x ≡ x
+Sel tt = (x : U) → Path U (g x) x
+Sel ff = (x : U) → Path U (g x) x
 
-axiom rightg : (x : U) → g x ≡ x
+axiom rightg : (x : U) → Path U (g x) x
 
 data Fam (c : One) : Type 0 where
   mk : Fam c
@@ -5436,7 +5436,7 @@ data Fam (c : One) : Type 0 where
 
 axiom g2 : One → U → U
 
-axiom lem8 : (c : One) (f : Fam c → B) (a : Rc {D = Fam c → B} f) (w : Rc2 (f mk)) (x : U) → g2 c x ≡ x
+axiom lem8 : (c : One) (f : Fam c → B) (a : Rc {D = Fam c → B} f) (w : Rc2 (f mk)) (x : U) → Path U (g2 c x) x
 
 r1 : (bad : Rc {D = U → U} flip) (good : Rc {D = Fam one → B} (λ _. tt)) (w : Rc2 tt) (y : U) → g2 one y ≡ y
 r1 bad good w y = rw (lem8, bad, good, w) refl
@@ -5507,7 +5507,7 @@ axiom hh : {D : Type 0} (d : D) → U
 
 axiom two : U → U → U
 
-axiom lem : (c : One) (f : Fam c → B) (w : Chk (f mk)) → hh {D = Fam c → B} f ≡ u0
+axiom lem : (c : One) (f : Fam c → B) (w : Chk (f mk)) → Path U (hh {D = Fam c → B} f) u0
 
 -- a right goal: the second place is an instance, and the first is not
 r1 : two (hh {D = U → U} flip) (hh {D = Fam one → B} (λ _. tt)) ≡ two (hh {D = U → U} flip) u0
@@ -5528,21 +5528,21 @@ r5 h = rw lem at h
 
 -- backward
 
-axiom lem2 : (c : One) (f : Fam c → B) (w : Chk (f mk)) → u0 ≡ hh {D = Fam c → B} f
+axiom lem2 : (c : One) (f : Fam c → B) (w : Chk (f mk)) → Path U u0 (hh {D = Fam c → B} f)
 
 r6 : hh {D = U → U} flip ≡ u0
 r6 = rw⁻¹ lem2 refl
 
 -- the other side computes
 
-axiom lem3 : (c : One) (f : Fam c → B) → hh {D = Fam c → B} f ≡ Keep (f mk) u0
+axiom lem3 : (c : One) (f : Fam c → B) → Path U (hh {D = Fam c → B} f) (Keep (f mk) u0)
 
 r7 : hh {D = U → U} flip ≡ u0
 r7 = rw lem3 refl
 
 -- a level
 
-axiom lem4 {ℓ} : (X : Type ℓ) (c : One) (f : Fam c → B) (w : Chk (f mk)) → hh {D = Fam c → B} f ≡ u0
+axiom lem4 {ℓ} : (X : Type ℓ) (c : One) (f : Fam c → B) (w : Chk (f mk)) → Path U (hh {D = Fam c → B} f) u0
 
 r8 : hh {D = U → U} flip ≡ u0
 r8 = rw lem4 refl
@@ -5595,7 +5595,7 @@ axiom wrap : RR → U
 abbrev kbt : B → B
 kbt _ = tt
 
-axiom lemi : (f : B → B) (x : Rc {D = B → B} f) → wrap x ≡ Keep (f tt) u0
+axiom lemi : (f : B → B) (x : Rc {D = B → B} f) → Path U (wrap x) (Keep (f tt) u0)
 
 o1 : (y : Rc {D = U → U} flip) → wrap y ≡ u0
 o1 y = cc (lemi _ _)
@@ -5603,7 +5603,7 @@ o1 y = cc (lemi _ _)
 o2 : (y : Rc {D = U → U} flip) (z : Rc {D = B → B} kbt) → two (wrap y) (wrap z) ≡ two (wrap y) u0
 o2 y z = cc (lemi _ _)
 
-axiom lemd : (c : One) (f : Fam c → B) (x : Rc {D = Fam c → B} f) → wrap x ≡ Keep (f mk) u0
+axiom lemd : (c : One) (f : Fam c → B) (x : Rc {D = Fam c → B} f) → Path U (wrap x) (Keep (f mk) u0)
 
 o8 : (y : Rc {D = U → U} flip) → wrap y ≡ u0
 o8 y = cc (lemd _ _ _)
@@ -5711,7 +5711,7 @@ record R3 (D : Type 0) : Type 0 where
 abbrev b1 : R3 (U → U)
 b1 = record { fld = flip }
 
-axiom lemR : (c : One) (a : R3 (Fam c → B)) (w : Chk (a.fld mk)) (x : U) → g x ≡ x
+axiom lemR : (c : One) (a : R3 (Fam c → B)) (w : Chk (a.fld mk)) (x : U) → Path U (g x) x
 
 o1 : (y : U) → g y ≡ y
 o1 y = rw (lemR, b1) refl
@@ -5722,7 +5722,7 @@ b2 = record { fld = λ _. tt }
 
 axiom g3 : One → U → U
 
-axiom lemT : (c : One) (a : R3 (Fam c → B)) (w : Chk (a.fld mk)) (x : U) → g3 c x ≡ x
+axiom lemT : (c : One) (a : R3 (Fam c → B)) (w : Chk (a.fld mk)) (x : U) → Path U (g3 c x) x
 
 o7 : (y : U) → g3 one y ≡ y
 o7 y = rw (lemT, b1, b2, one) refl
@@ -5767,14 +5767,14 @@ refl {a = a} = λ _. a
 
 axiom g : U → U
 
-axiom rightg : (x : U) → g x ≡ x
+axiom rightg : (x : U) → Path U (g x) x
 
 record RV : Type 0 where
   fv : U
 
 axiom xv : RV → B
 
-axiom hp : tt ≡ ff
+axiom hp : Path B tt ff
 
 abbrev Chk2 : B → Type 0
 Chk2 tt = One
@@ -5831,13 +5831,13 @@ axiom B₀ : Big ℕ
 axiom tag {ℓ ℓ'} : {X : Type ℓ'} {A : Type ℓ} (c : X) (a : A) → ℕ
 
 record Idem {ℓ} (A : Type ℓ) (f : A → A → A) : Type ℓ where
-  idem : (x : A) → f x x ≡ x
+  idem : (x : A) → Path A (f x x) x
 
 axiom I₁ : Idem ℕ B₀.mag.op
 
 -- two levels: ℓ is shown by the given, ℓ' only by the place
 
-axiom c1 {ℓ ℓ'} : {A : Type ℓ} (M : Mag A) {X : Type ℓ'} (c : X) (x : A) → tag c (M.op x x) ≡ tag c x
+axiom c1 {ℓ ℓ'} : {A : Type ℓ} (M : Mag A) {X : Type ℓ'} (c : X) (x : A) → Path ℕ (tag {X = X} {A = A} c (M.op x x)) (tag {X = X} {A = A} c x)
 
 a1 : (a : ℕ) → tag u0 (M₀.op a a) ≡ tag u0 a
 a1 a = simp (c1, M₀) refl
@@ -5848,7 +5848,7 @@ a3 a = rw (c1, M₀) refl
 
 -- a level that nothing in the given shows, and the given at the lemma's own level
 
-axiom c2 {ℓ ℓ'} : {A : Type ℓ} (M : Mag A) (X : Type ℓ') (x : A) → tag X (M.op x x) ≡ tag X x
+axiom c2 {ℓ ℓ'} : {A : Type ℓ} (M : Mag A) (X : Type ℓ') (x : A) → Path ℕ (tag {X = Type ℓ'} {A = A} X (M.op x x)) (tag {X = Type ℓ'} {A = A} X x)
 
 b1 : (a : ℕ) → tag U (M₀.op a a) ≡ tag U a
 b1 a = simp (c2, M₀) refl
@@ -5857,7 +5857,7 @@ b2 a = rw (c2, M₀) refl
 
 -- under a projection: the given shows B
 
-axiom c3 {ℓ} : {A : Type ℓ} (B : Big A) (i : Idem A B.mag.op) (x : A) → B.mag.op x x ≡ x
+axiom c3 {ℓ} : {A : Type ℓ} (B : Big A) (i : Idem A B.mag.op) (x : A) → Path A (B.mag.op x x) x
 
 d1 : (a : ℕ) → B₀.mag.op a a ≡ a
 d1 a = simp (c3, I₁) refl
@@ -5868,7 +5868,7 @@ d3 a = rw (c3, B₀, I₁) refl
 
 -- an argument still open before the law record
 
-axiom c4 {ℓ} : {A : Type ℓ} (x : A) (M : Mag A) → M.op x x ≡ x
+axiom c4 {ℓ} : {A : Type ℓ} (x : A) (M : Mag A) → Path A (M.op x x) x
 
 e1 : (a : ℕ) → M₀.op a a ≡ a
 e1 a = simp (c4, M₀) refl
@@ -5910,7 +5910,7 @@ Fam2 tt = U
 Fam2 ff = B
 
 record Sq {D : Type 0} (a b : D) : Type 0 where
-  pf : a ≡ b
+  pf : Path D a b
 
 axiom hg : (b : B) → Fam2 b → B
 
@@ -5922,7 +5922,7 @@ abbrev v1 : B → B
 v1 tt = tt
 v1 ff = ff
 
-axiom lem : (b : B) (v : Fam2 b → B) (s : Sq {D = Fam2 b → B} v v) (x : Fam2 b) → hg b x ≡ v x
+axiom lem : (b : B) (v : Fam2 b → B) (s : Sq {D = Fam2 b → B} v v) (x : Fam2 b) → Path B (hg b x) (v x)
 
 axiom s0 : Sq {D = U → B} v0 v0
 
@@ -5994,15 +5994,15 @@ kf mk = tt
 
 axiom ka : Fam one → B
 
-axiom lem : (c : One) (f : Fam c → B) → hh {D = Fam c → B} f ≡ u0
+axiom lem : (c : One) (f : Fam c → B) → Path U (hh {D = Fam c → B} f) u0
 
 -- a pair whose type is read unread
 
-axiom lemp : (c : One) (p : Fam c × B) → hh {D = Fam c × B} p ≡ u0
+axiom lemp : (c : One) (p : Fam c × B) → Path U (hh {D = Fam c × B} p) u0
 
 -- a constructor at a family over the open argument
 
-axiom lemq : (c : One) (f : B → Fam c) → hh {D = B → Fam c} f ≡ u0
+axiom lemq : (c : One) (f : B → Fam c) → Path U (hh {D = B → Fam c} f) u0
 
 -- the same by simp and cc
 a7 : hh {D = Fam one → B} (λ _. tt) ≡ u0
@@ -6067,7 +6067,7 @@ axiom tagl {ℓ} : (X : Type ℓ) → U → U
 
 -- the level stands only under a Π, which the matcher does not read
 
-axiom lv {ℓ} : (f : Type ℓ → B) (a : RL (Type ℓ → B) f) (X : Type ℓ) (x : U) → tagl X x ≡ x
+axiom lv {ℓ} : (f : Type ℓ → B) (a : RL (Type ℓ → B) f) (X : Type ℓ) (x : U) → Path U (tagl X x) x
 
 b1 : (b0 : RL (Type 0 → B) kB) (y : U) → tagl U y ≡ y
 b1 b0 y = simp (lv, b0) refl
@@ -6080,7 +6080,7 @@ b3 b0 y = search (lv, b0)
 
 -- with a computing use
 
-axiom lw {ℓ} : (f : Type ℓ → B) (a : RL (Type ℓ → B) f) (X : Type ℓ) (w : Chk (f X)) (x : U) → tagl X x ≡ x
+axiom lw {ℓ} : (f : Type ℓ → B) (a : RL (Type ℓ → B) f) (X : Type ℓ) (w : Chk (f X)) (x : U) → Path U (tagl X x) x
 
 b4 : (b0 : RL (Type 0 → B) kB) (y : U) → tagl U y ≡ y
 b4 b0 y = simp (lw, b0, one) refl
@@ -6115,7 +6115,7 @@ axiom hhl {ℓ} : {D : Type ℓ} (d : D) → U
 abbrev kB : Type 0 → B
 kB _ = tt
 
-axiom lq {ℓ} : (f : Type ℓ → B) → hhl {D = Type ℓ → B} f ≡ u0
+axiom lq {ℓ} : (f : Type ℓ → B) → Path U (hhl {D = Type ℓ → B} f) u0
 
 v1 : hhl {D = Type 0 → B} kB ≡ u0
 v1 = rw lq refl
@@ -6216,8 +6216,8 @@ abbrev ◌≡◌ {ℓ} : {A : Type ℓ} → A → A → Type ℓ
 axiom g : U → U
 
 abbrev Sel : B → Type 0
-Sel tt = (x : U) → g x ≡ x
-Sel ff = (x : U) → g x ≡ x
+Sel tt = (x : U) → Path U (g x) x
+Sel ff = (x : U) → Path U (g x) x
 
 axiom Rcd : {D : Type 0} (d : D) → Type 0
 
@@ -6225,12 +6225,12 @@ record Lw (b : B) : Type 0 where
   v : One
 
 abbrev Sel2 : B → Type 0
-Sel2 tt = (x : U) (w : One) → g x ≡ x
-Sel2 ff = (x : U) (w : One) → g x ≡ x
+Sel2 tt = (x : U) (w : One) → Path U (g x) x
+Sel2 ff = (x : U) (w : One) → Path U (g x) x
 
 abbrev SelF : B → Type 0
-SelF tt = (x : U) → Rcd x
-SelF ff = (x : U) → Rcd x
+SelF tt = (x : U) → Rcd {D = U} x
+SelF ff = (x : U) → Rcd {D = U} x
 
 axiom lemS : (b : B) (a : Lw b) → Sel b
 
@@ -6287,7 +6287,7 @@ axiom kk : Fam one → B
 
 axiom W : One → Type 0
 
-axiom lemw : (c : One) (f : Fam c → B) (a : Rc {D = Fam c → B} f) (w : W c) (x : U) → g x ≡ x
+axiom lemw : (c : One) (f : Fam c → B) (a : Rc {D = Fam c → B} f) (w : W c) (x : U) → Path U (g x) x
 
 r5 : (a0 : Rc {D = Fam one → B} kk) (w0 : W one) (y : U) → g y ≡ y
 r5 a0 w0 y = rw (lemw, a0, w0) refl
@@ -6328,7 +6328,7 @@ axiom kU : Fam one → U
 
 axiom Rd3 : One → Type 0
 
-axiom lemA : (c : One) (f : Fam c → U) (a : Rc {D = Fam c → U} f) → g2 c (f mk) ≡ u0
+axiom lemA : (c : One) (f : Fam c → U) (a : Rc {D = Fam c → U} f) → Path U (g2 c (f mk)) u0
 
 -- the side applies what a given's type shows: with a rigid variable that is no pattern
 s1 : (a0 : Rc {D = Fam one → U} kU) → g2 one (kU mk) ≡ u0
@@ -6350,7 +6350,7 @@ s5 h a0 = rw (lemA, a0) refl
 
 axiom kV2 : (c : One) → Fam c → U
 
-axiom lemB : (c : One) (f : Fam c → U) (a : Rc {D = Fam c → U} f) (w : Rd3 c) → f ≡ kV2 c
+axiom lemB : (c : One) (f : Fam c → U) (a : Rc {D = Fam c → U} f) (w : Rd3 c) → Path (Fam c → U) f (kV2 c)
 
 axiom hf : (Fam one → U) → U
 
@@ -6396,7 +6396,7 @@ data Fam (c : One) : Type 0 where
 
 axiom g2 : One → U → U
 
-axiom lemd : (c : One) (f : Fam c → B) (a : Rc {D = Fam c → B} f) (x : U) → g2 c x ≡ x
+axiom lemd : (c : One) (f : Fam c → B) (a : Rc {D = Fam c → B} f) (x : U) → Path U (g2 c x) x
 
 axiom Rd3 : One → U → Type 0
 
@@ -6453,7 +6453,7 @@ axiom two : U → U → U
 
 axiom kk : Fam one → B
 
-axiom lem3 : (c : One) (f : Fam c → B) → hh {D = Fam c → B} f ≡ u0
+axiom lem3 : (c : One) (f : Fam c → B) → Path U (hh {D = Fam c → B} f) u0
 
 -- the first place is wrong and canonical, the second right and stuck
 d1 : two (hh {D = U → U} flip) (hh {D = Fam one → B} kk) ≡ two (hh {D = U → U} flip) u0
@@ -6500,7 +6500,7 @@ axiom kk : Fam one → B
 
 -- a type that is stuck on what the place settles: the second reading of a type must not call it a misfit
 
-axiom lem3T : (c : One) (f : T c → B) → hh {D = T c → B} f ≡ u0
+axiom lem3T : (c : One) (f : T c → B) → Path U (hh {D = T c → B} f) u0
 
 q4 : hh {D = Fam one → B} kk ≡ u0
 q4 = rw (lem3T, one) refl
@@ -6544,7 +6544,7 @@ axiom kk : Fam one → B
 
 axiom h3 : B → {D : Type 0} (d : D) → U
 
-axiom lemH : (d : B) (r : Lw d) (c : One) (f : Fam c → B) → h3 d {D = Fam c → B} f ≡ u0
+axiom lemH : (d : B) (r : Lw d) (c : One) (f : Fam c → B) → Path U (h3 d {D = Fam c → B} f) u0
 
 -- of two fillings, the first has something that only looks like an instance
 w1 : (r1 : Lw tt) (r2 : Lw ff) → two (h3 tt {D = U → U} (λ x. x)) (h3 ff {D = Fam one → B} kk) ≡ two (h3 tt {D = U → U} (λ x. x)) u0
@@ -6590,7 +6590,7 @@ data Fb (c : B) : Type 0 where
 
 axiom g2b : B → U → U
 
-axiom lemd2 : (c : B) (f : Fb c → B) (a : Rc {D = Fb c → B} f) (x : U) → g2b c x ≡ x
+axiom lemd2 : (c : B) (f : Fb c → B) (a : Rc {D = Fb c → B} f) (x : U) → Path U (g2b c x) x
 
 axiom Rd3 : B → U → Type 0
 
@@ -6657,7 +6657,7 @@ ub u1 = ff
 
 axiom kk : Fam one → B
 
-axiom lem3T : (c : One) (f : T c → B) → hh {D = T c → B} f ≡ u0
+axiom lem3T : (c : One) (f : T c → B) → Path U (hh {D = T c → B} f) u0
 
 -- the first place has a type of its own and shows no misfit; it is canonical, so trunk turned it away
 a1 : two (hh {D = U → B} ub) (hh {D = Fam one → B} kk) ≡ two (hh {D = U → B} ub) u0
@@ -6670,7 +6670,7 @@ a2 r = rw (lem3T, one) at r
 
 axiom g2h : B → {D : Type 0} (d : D) → U
 
-axiom lemX : (d : One) (c : B) (f : Fb c → B) (a : Rc {D = Fb c → B} f) (h : T d → B) → g2h c {D = T d → B} h ≡ u0
+axiom lemX : (d : One) (c : B) (f : Fb c → B) (a : Rc {D = Fb c → B} f) (h : T d → B) → Path U (g2h c {D = T d → B} h) u0
 
 a5 : (bad : Rc {D = Fb ff → B} (λ _. tt)) (h0 : Fb tt → B) → g2h tt {D = Fam one → B} kk ≡ u0
 a5 bad h0 = rw (lemX, h0, bad, one) refl
@@ -6720,7 +6720,7 @@ axiom k2 : Fam one → B
 
 axiom Pw : {D : Type 0} → (B → D) → Type 0
 
-axiom lemV : (c : One) (f : T c → B) (w : Pw {D = T c → B} (λ _. f)) → hh {D = T c → B} f ≡ u0
+axiom lemV : (c : One) (f : T c → B) (w : Pw {D = T c → B} (λ _. f)) → Path U (hh {D = T c → B} f) u0
 
 -- every place waits, and the given's type shows f under a binder, where the matcher does not see it; the givens are asked first
 c1 : (w1 : Pw {D = Fam one → B} (λ _. k1)) (w2 : Pw {D = Fam one → B} (λ _. k2)) → hh {D = Fam one → B} k2 ≡ u0
@@ -6783,7 +6783,7 @@ axiom k1 : Fam one → B
 
 axiom k2 : Fam one → B
 
-axiom V6 : (c : One) (f : T c → B) (w : Rc {D = T c → B} f) → hh {D = T c → B} f ≡ u0
+axiom V6 : (c : One) (f : T c → B) (w : Rc {D = T c → B} f) → Path U (hh {D = T c → B} f) u0
 
 d101 : (w1 : Rc {D = Fam one → B} (λ _. tt)) (w2 : Rc {D = Fam one → B} (λ _. tt)) → two (hh {D = Fam one → B} k1) (hh {D = Fam one → B} k1) ≡ two (hh {D = Fam one → B} k1) u0
 d101 w1 w2 = rw (V6, w1, w2, one) refl
@@ -6830,7 +6830,7 @@ abbrev Keep : B → U → U
 Keep tt x = x
 Keep ff x = x
 
-axiom L1 : (c : One) (f : Fam c → B) (a : Rc {D = Fam c → B} f) (x : U) → Keep (f mk) (g x) ≡ x
+axiom L1 : (c : One) (f : Fam c → B) (a : Rc {D = Fam c → B} f) (x : U) → Path U (Keep (f mk) (g x)) x
 
 d62 : (b0 : Rc {D = One → B} (λ _. tt)) (y : U) → Keep tt (g y) ≡ y
 d62 b0 y = simp (L1, b0, one) refl
@@ -6871,7 +6871,7 @@ axiom kU : Fam one → U
 
 axiom g3 : (P : One → Type 0) → One → U → U
 
-axiom lemP2 : (P : One → Type 0) (c : One) (f : P c → U) (w : P c) (a : Rc {D = P c → U} f) → g3 P c (f w) ≡ u0
+axiom lemP2 : (P : One → Type 0) (c : One) (f : P c → U) (w : P c) (a : Rc {D = P c → U} f) → Path U (g3 P c (f w)) u0
 
 r1 : (a0 : Rc {D = Fam one → U} kU) → g3 Fam one (kU mk) ≡ u0
 r1 a0 = simp (lemP2, a0) refl
@@ -6947,11 +6947,11 @@ abbrev Keep : B → U → U
 Keep tt x = x
 Keep ff x = x
 
-axiom pp : flip ≡ flip
+axiom pp : Path (U → U) flip flip
 
-axiom rany : {D : Type 0} (d : D) → Rcd d
+axiom rany : {D : Type 0} (d : D) → Rcd {D = D} d
 
-axiom lemK : (c : One) (f : Fam c → B) (a : Rc {D = Fam c → B} f) (x : U) → Keep (f mk) (g x) ≡ x
+axiom lemK : (c : One) (f : Fam c → B) (a : Rc {D = Fam c → B} f) (x : U) → Path U (Keep (f mk) (g x)) x
 
 o1 : (j : 𝕀) (b0 : Rc {D = U → U} (pp j)) (y : U) → Rcd (hcom 0 1 (Keep tt (g y)) [ j = 0 ↦ _. Keep tt (g y) ])
 o1 j b0 y = simp (lemK, b0) (rany _)
@@ -6961,7 +6961,7 @@ o2 j b0 y = rw (lemK, b0) (rany _)
 
 -- control: no wrong note, the same goal
 
-axiom lemG : (x : U) → Keep tt (g x) ≡ x
+axiom lemG : (x : U) → Path U (Keep tt (g x)) x
 
 o3 : (j : 𝕀) (y : U) → Rcd (hcom 0 1 (Keep tt (g y)) [ j = 0 ↦ _. Keep tt (g y) ])
 o3 j y = simp lemG (rany _)
@@ -7016,12 +7016,12 @@ abbrev Chk2 : B → Type 0
 Chk2 tt = One
 Chk2 ff = One
 
-axiom lemS : (c : One) (f : Fam c → B) (a : Rc {D = Fam c → B} f) (w : Chk2 (f mk)) (x : U) → g x ≡ x
+axiom lemS : (c : One) (f : Fam c → B) (a : Rc {D = Fam c → B} f) (w : Chk2 (f mk)) (x : U) → Path U (g x) x
 
 o1 : (b0 : Rc {D = RV → B} xv) (w0 : Chk2 (xv t0)) (y : U) → g y ≡ y
 o1 b0 w0 y = rw (lemS, b0, w0) refl
 
-axiom lemP : (c : One) (f : Fam c → B) (w : Chk2 (f mk)) → hh {D = Fam c → B} f ≡ u0
+axiom lemP : (c : One) (f : Fam c → B) (w : Chk2 (f mk)) → Path U (hh {D = Fam c → B} f) u0
 
 o4 : (w0 : Chk2 (xv t0)) → hh {D = RV → B} xv ≡ u0
 o4 w0 = rw (lemP, w0) refl
@@ -7067,7 +7067,7 @@ record RV : Type 0 where
 
 axiom xv : RV → B
 
-axiom lemC : (c : One) (f : Fam c → B) → hh {D = Fam c → B} f ≡ Keep (f mk) u0
+axiom lemC : (c : One) (f : Fam c → B) → Path U (hh {D = Fam c → B} f) (Keep (f mk) u0)
 
 o8 : (v : RV) → hh {D = RV → B} xv ≡ Keep (xv v) u0
 o8 v = rw (lemC, one) refl
@@ -7113,13 +7113,13 @@ axiom pth : (◌≡◌ {A = DD U tt} (mkd tt) (mkd tt))
 
 axiom L : ◌≡◌ {A = Type 0} U U
 
-axiom rany : {D : Type 0} (d : D) → Rcd d
+axiom rany : {D : Type 0} (d : D) → Rcd {D = D} d
 
-axiom lemT : (p : B × B) (a : Rc {D = B × B} p) (x : U) → Keep p.0 (g x) ≡ x
+axiom lemT : (p : B × B) (a : Rc {D = B × B} p) (x : U) → Path U (Keep p.0 (g x)) x
 
 axiom KD : {D : Type 0} → D → U → U
 
-axiom lemD : (p : B × B) (x : U) → KD {D = B × B} p (g x) ≡ x
+axiom lemD : (p : B × B) (x : U) → Path U (KD {D = B × B} p (g x)) x
 
 -- the wrong note: a pair of stuck total-space coercions, held by its parts
 o1 : (k : 𝕀) (b0 : Rc {D = DD U tt × DD U tt} (tcoe 0 1 (z. DD (L z)) (pth k), tcoe 0 1 (z. DD (L z)) (pth k))) (y : U) → Rcd (hcom 0 1 (Keep tt (g y)) [ k = 0 ↦ _. Keep tt (g y) ])
@@ -7474,7 +7474,7 @@ ql m = g m
 axiom a0 : ℕ
 axiom b0 : ℕ
 axiom c0 : ℕ
-axiom lem {{ℓ}} : h (drops (ql {{ℓ}} c0) a0) ≡ c0
+axiom lem {{ℓ}} : Path ℕ (h (drops (ql {{ℓ}} c0) a0)) c0
 
 by-simp : T c0 → T (h (drops (ql {{0}} c0) b0))
 by-simp t = simp lem t
@@ -7574,7 +7574,7 @@ E m k n = g2 (gl k zero) m
 terms-compared : (a b c d : ℕ) → ((z : ℕ) → g2 (drops a a) (C z (q z) a) ≡ z) → T c → T (g2 (drops a b) (C d (q c) b))
 terms-compared a b c d e t = rw e t
 
-axiom lem-l {{ℓ}} : g2 (drops a0 a0) (C (qd {{ℓ}} a0) (qd {{ℓ}} a0) a0) ≡ a0
+axiom lem-l {{ℓ}} : Path ℕ (g2 (drops a0 a0) (C (qd {{ℓ}} a0) (qd {{ℓ}} a0) a0)) a0
 levels-compared : T a0 → T (g2 (drops a0 b0) (C (qd {{1}} a0) (qd {{0}} a0) b0))
 levels-compared t = simp lem-l t
 
@@ -7584,7 +7584,7 @@ marks-compared a b c d e t = simp e t
 terms-put-back : (a b c : ℕ) → ((z : ℕ) → g2 (drops a a) (drops (q z) a) ≡ z) → T c → T (g2 (drops a b) (drops (q c) b))
 terms-put-back a b c e t = rw e t
 
-axiom lem-p {{ℓ}} : g2 (drops a0 a0) (drops (qd {{ℓ}} a0) a0) ≡ a0
+axiom lem-p {{ℓ}} : Path ℕ (g2 (drops a0 a0) (drops (qd {{ℓ}} a0) a0)) a0
 levels-put-back : T a0 → T (g2 (drops a0 b0) (drops (qd {{0}} a0) b0))
 levels-put-back t = simp lem-p t
 

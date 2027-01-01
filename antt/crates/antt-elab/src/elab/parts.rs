@@ -1144,6 +1144,7 @@ mod tests {
             unfoldable: false,
             private: false,
             axiom: false,
+            not_explicit: false,
             pattern: false,
             instance: false,
             lends: Vec::new(),

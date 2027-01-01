@@ -765,7 +765,10 @@ The prelude `Prim` provides `IsProp IsSet ⊥ absurd ¬◌ Dec yes no Discrete �
 The text of the prelude `Prim` is `crates/antt-elab/prelude/Prim.antt`.
 The text of `Prim.Axiom` is `Axiom.antt` beside it.
 It has the axioms `lem` and `ac` (`from Prim.Axiom use lem`), their types `Lem` and `Ac`, and `resize`, which is proved from `lem`.
-A name with a type and no definition is `axiom f : A`. It is not proved: a check of the file that declares it, or of anything that rests on it, lists it.
+A name with a type and no definition is `axiom f : A`. A check of the file that declares it, or of anything that rests on it, lists it as unproved.
+Write the terms of `A` and the declarations it uses explicitly.
+Supply implicit and instance arguments and avoid tactics, term blanks, `unfold … in` and signs of unavailable operators.
+For example, write `Path ℕ x y` where `x ≡ y` would leave the type of the endpoints to inference.
 The check is refused unless `antt-project.json` has the whole name in its list `"axioms"`, or `--allow-axioms` names it.
 The verdict is then `accepted:with-axioms`. The whole name begins with the library's own name, wherever it is mounted.
 The list goes by names: an accepted axiom whose type changes stays accepted. `antt type FILE NAME`, at the file that declares it, prints what it states.

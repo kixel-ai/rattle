@@ -302,7 +302,8 @@ n = B.no
         "abbrev pick : B\npick = first_of (search (w), search (n))\n",
         "abbrev by : C (B → B) zero → B\nby h = search (w)\n\nabbrev pick : B\npick = by (record {c = B.no})\n",
     ] {
-        let text = format!("{HEAD}{pick}\naxiom ax : El pick\n\nboom : ⊥\nboom = ax\n");
+        // The axiom cannot depend on a tactic. Check the chosen branch independently in `boom`.
+        let text = format!("{HEAD}{pick}\naxiom ax : El pick\n\nboom : El pick → ⊥\nboom v = v\n");
         common::write(dir.0.join("T.antt"), text).expect("a file");
         for (steps, status, said) in [
             ("500000", 3, "verdict step-limit:"),
@@ -311,7 +312,14 @@ n = B.no
             let (code, out, err) =
                 dir.antt(&["check", "--no-cache", "--step-limit", steps, "T.antt"]);
             assert_eq!(code, Some(status), "{pick}{steps}: {out}\n{err}");
-            assert!((out + &err).contains(said), "{pick}{steps}: {err}");
+            let report = out + &err;
+            assert!(report.contains(said), "{pick}{steps}: {report}");
+            if status == 1 {
+                assert!(
+                    report.contains("must give all arguments explicitly"),
+                    "{pick}{steps}: {report}"
+                );
+            }
         }
     }
 }

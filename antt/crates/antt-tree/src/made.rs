@@ -205,6 +205,8 @@ pub struct Made {
     pub own_work: Vec<OwnWork>,
     /// blanks made and solved
     pub blanks: (u32, u32),
+    /// An implicit argument or instance was supplied, even if found without allocating a blank.
+    pub filled_argument: bool,
     /// clauses whose right side was carried over from the compiled case (s6 §6.8): by a rule of the text, and since it could not be read
     /// apart
     pub carried: (u32, u32),

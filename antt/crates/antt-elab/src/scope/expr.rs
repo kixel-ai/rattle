@@ -272,7 +272,16 @@ impl<'a, 't> Scoper<'a, 't> {
     fn escaped_part(&self, e: ExprId, start: usize) -> Option<TokIx> {
         match self.cst.expr(e) {
             cst::Expr::Seq(items) => match items.as_slice() {
-                [Item::Name(t)] if self.ops.is_part(self.text(*t), start as u32) => Some(*t),
+                [Item::Name(t)] => {
+                    let name = self.text(*t);
+                    // A parenthesized sign is explicitly the name, even if
+                    // the operator that would take it is unavailable here.
+                    (self.ops.is_part(name, start as u32)
+                        || (!self.pattern_mode
+                            && !name.contains(atoms::HOLE)
+                            && self.is_refused_sign(name)))
+                    .then_some(*t)
+                }
                 _ => None,
             },
             _ => None,
@@ -1132,6 +1141,9 @@ impl<'a, 't> Scoper<'a, 't> {
         start: usize,
     ) -> SResult<SeqItem> {
         let span = self.item_span(it);
+        if let Item::QName(t) = it {
+            self.note_refused_path(self.text(*t));
+        }
         Ok(match it {
             Item::Name(t) | Item::QName(t)
                 if let Some((_, g, at)) = self.head_of_a_line.clone().filter(|it| it.0 == *t) =>
@@ -1141,6 +1153,7 @@ impl<'a, 't> Scoper<'a, 't> {
             }
             Item::Name(t) => {
                 let text = self.text(*t);
+                self.note_refused_sign(text);
                 // (escaped or not: `«then»` and `then` are one atom)
                 if self.ops_at(start).is_part(text) {
                     self.uses_the_operators_with_the_part(text);

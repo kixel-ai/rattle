@@ -195,12 +195,58 @@ fn a_hole_or_a_blank_in_the_type_makes_no_axiom() {
         );
         assert!(!c.verdict().builds());
     }
-    let c = check("axiom u : (A : Type 0) → Id _ zero zero\n");
-    assert_eq!(
-        decl(&c, "u").status,
-        Status::Axiom,
-        "a blank that is determined is no open blank"
-    );
+    // Even a solved blank requires an explicit term at the trust boundary.
+    assert!(refusal("axiom u : (A : Type 0) → Id _ zero zero\n").contains("explicitly"));
+}
+
+/// Each control is a well-typed term. A hidden choice in a helper matters even
+/// when the axiom names it through an abstract definition in another group.
+#[test]
+fn an_axiom_needs_explicit_terms_all_the_way_down() {
+    for src in [
+        "axiom a : (n : ℕ) → Id ℕ assumption n\n",
+        "axiom a : (n : ℕ) → Id ℕ (first_of (assumption, search)) n\n",
+        "id : {A : Type 0} → A → A\nid x = x\n\naxiom a : Id ℕ (id zero) zero\n",
+        "want : (A : Type 0) ⦃x : A⦄ → A\nwant A ⦃x⦄ = x\n\naxiom a : ⦃n : ℕ⦄ → Id ℕ (want ℕ) n\n",
+        "v : ℕ\nv = zero\n\naxiom a : Id ℕ (unfold v in v) zero\n",
+        "v : ℕ → ℕ\nv n = assumption\n\nw : ℕ\nw = v zero\n\naxiom a : Id ℕ w zero\n",
+        // (`w` calls `v` and not the reverse, so the block compiles them apart)
+        "mutual\n  v : ℕ → ℕ\n  v n = assumption\n\n  w : ℕ → ℕ\n  w n = v n\n\naxiom a : Id ℕ (w zero) zero\n",
+    ] {
+        let why = refusal(src);
+        assert!(why.contains("explicitly"), "{src}: {why}");
+    }
+    for src in [
+        "id : {A : Type 0} → A → A\nid x = x\n\naxiom a : Id ℕ (id {A = ℕ} zero) zero\n",
+        "mutual\n  v : ℕ → ℕ\n  v n = n\n\n  w : ℕ → ℕ\n  w n = v n\n\naxiom a : Id ℕ (w zero) zero\n",
+    ] {
+        let c = check(src);
+        let a = decl(&c, "a");
+        assert_eq!(a.status, Status::Axiom, "{src}: {:?}", a.errors);
+    }
+}
+
+/// A later operator would take the name F as a sign. Its absence changes
+/// grouping even when the plain reading happens to be well typed.
+#[test]
+fn an_axiom_does_not_fall_back_to_a_plain_name() {
+    let before = "F : Type 0\nF = ℕ\n\n";
+    let op = "◌F◌ : F → F → F\n◌F◌ = λ x y. x\n";
+    let ordinary = check(&format!("{before}{op}"));
+    assert!(ordinary.accepted(), "{:?}", ordinary.decls);
+    let escaped = check(&format!(
+        "{before}mod B where\n  axiom a : (F)\n\n  ◌F◌ : F → F → F\n  ◌F◌ = λ x y. x\n"
+    ));
+    assert_eq!(escaped.verdict(), Verdict::AcceptedWithAxioms);
+    assert_eq!(decl(&escaped, "B.a").status, Status::Axiom);
+    for text in [
+        "axiom ◌F◌ : F → F → F\n".to_string(),
+        format!("{op}\naxiom a : Id ((F) → (F) → (F)) ◌F◌ ◌F◌\n"),
+        "mod B where\n  axiom a : F\n\n  ◌F◌ : F → F → F\n  ◌F◌ = λ x y. x\n".to_string(),
+    ] {
+        let why = refusal(&format!("{before}{text}"));
+        assert!(why.contains("unavailable operators"), "{text}: {why}");
+    }
 }
 
 /// Nothing unfolds it: it is equal to itself, at equal arguments, and to nothing else.

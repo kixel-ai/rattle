@@ -1514,6 +1514,7 @@ type Forms = (
 /// What the admission of one function declaration leaves in the session besides the kernel's items:
 /// written by `Elaborating::commit_function`.
 struct FunctionOutcome {
+    not_explicit: bool,
     name: TokIx,
     report: DeclReport,
     info: Vec<Info>,

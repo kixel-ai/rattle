@@ -9,7 +9,7 @@ use antt_terms::native::ExtensionRef;
 use antt_text::{FrontError, Pool, Schedule, Session};
 
 /// `artifact::FORMAT` of antt-elab.
-pub const FORMAT: u32 = 98;
+pub const FORMAT: u32 = 99;
 
 /// The kinds of line in a checked file's head.
 pub const LINE_KEYS: &str = "antt-checked seal kernel module library source part content exports shows import saw stands written passes applies covers reaches unowned over-parts \

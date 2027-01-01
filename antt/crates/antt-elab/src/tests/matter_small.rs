@@ -13,7 +13,7 @@ const MORE: &str = "infix 4 ◌≡◌\nabbrev ◌≡◌ {ℓ} : {A : Type ℓ} �
 /// Each row: a text, which stands after [`NUMBERS`] and [`MORE`]; the declaration that is refused; the matter of its first error that has the row's code, EVERY FIELD ([`short`]). In the order of the codes.
 const ROWS: &[(&str, &str, &str)] = &[
     (
-        "axiom f : ℕ → ℕ\n\naxiom e : f zero ≡ zero\n\nt : zero ≡ zero\nt = simp (e, f) (λ _. zero)\n",
+        "axiom f : ℕ → ℕ\n\naxiom e : ◌≡◌ {A = ℕ} (f zero) zero\n\nt : zero ≡ zero\nt = simp (e, f) (λ _. zero)\n",
         "t",
         r#"{"axiom":"f = scratch.T.f","code":"axiom-to-open"}"#,
     ),

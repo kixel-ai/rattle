@@ -583,6 +583,7 @@ impl El<'_, '_> {
         (head, name): (Thing, Name),
         said: Option<Val>,
     ) -> Res<Out> {
+        self.filled_argument = true;
         let binder = Thing::Instance(sym(name));
         if self.ambient(cx).opens_a_name {
             return Err(ImplicitRequired::InstanceOfAnOpenedName { binder, head }.at(at));

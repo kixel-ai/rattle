@@ -775,6 +775,10 @@ fn group_into(
     re: &Re<'_, '_, '_>,
     gr: &mut Group<'static>,
 ) -> Result<(), Misuse> {
+    // (a fact of how the text was read: a host names what it means, so no former says it)
+    if g.ast.used_refused_operator() {
+        gr.used_refused_sign();
+    }
     for (n, f) in &g.fixities {
         gr.fixity(names.of_token(*n), *f);
     }

@@ -67,6 +67,8 @@ enum On<'a> {
 }
 
 pub(crate) struct Host<'a> {
+    /// Set by the same tracked row reads as elaboration, including imported rows.
+    pub(super) not_explicit: Cell<bool>,
     on: On<'a>,
     ast: &'a crate::ast::Ast,
     /// the names by which a test's fault can name the group
@@ -141,6 +143,7 @@ impl<'a> Host<'a> {
                 _ => None,
             },
             took: Default::default(),
+            not_explicit: Cell::new(false),
             needs_a_group: Default::default(),
             ast: &told.ast,
             #[cfg(test)]
@@ -169,6 +172,7 @@ impl<'a> Host<'a> {
         Host {
             promised: None,
             took: Default::default(),
+            not_explicit: Cell::new(false),
             needs_a_group: Default::default(),
             ast,
             #[cfg(test)]
@@ -343,6 +347,9 @@ impl Looks for Host<'_> {
         }
         self.seen(|seen| {
             let row = seen.row(GlobalId(g.0));
+            if row.not_explicit {
+                self.not_explicit.set(true);
+            }
             #[cfg(test)]
             if row.name == "breaks" {
                 self.a_tests_fault(&[FaultAt::ALook, FaultAt::Once]);

@@ -4036,6 +4036,7 @@ fn global_row(g: &Globals, table: &Table, gl: &Global) -> Result<rows::Global, N
         unfoldable: gl.unfoldable,
         private: gl.private,
         axiom: gl.axiom,
+        not_explicit: gl.not_explicit,
         pattern: gl.pattern,
         instance: gl.instance,
     })
@@ -4267,6 +4268,7 @@ fn global_of(
         unfoldable: row.unfoldable,
         private: row.private,
         axiom: row.axiom,
+        not_explicit: row.not_explicit,
         pattern: row.pattern,
         instance: row.instance,
         lends: row.lends.into_iter().map(listed).collect(),

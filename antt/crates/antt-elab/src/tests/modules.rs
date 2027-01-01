@@ -24815,15 +24815,18 @@ fn most_blocks_followed(most: usize, admitted: impl Fn(usize) -> bool) -> usize 
 fn a_declaration_keyed_inside_many_blocks_does_not_overflow_the_stack() {
     // (sized for the dev profile)
     const STACK: usize = 64 << 20;
+    // About 31,000 fit near the top and 8,000 in the stack that 512 blocks take, so each side has room for
+    // a build whose frames are of other sizes.
+    const DEEP: usize = 16_000;
     let t = ["open r use x as y".to_string()];
     let run = |blocks: usize, deep: usize| {
         let f = format!("{}zero{}", "suc (".repeat(deep), ")".repeat(deep));
         inside_blocks(STACK, blocks, &format!("abbrev f : N\nf = {f}\n\n"), &t)
     };
     let followed = most_blocks_followed(1 << 17, |n| run(n, 2).1);
-    assert!(run(2, 8_000).1, "near the top there is stack enough for f");
+    assert!(run(2, DEEP).1, "near the top there is stack enough for f");
     for back in [0, 8, 64, 512] {
-        let (origin, admitted, _) = run(followed - back, 8_000);
+        let (origin, admitted, _) = run(followed - back, DEEP);
         assert!(
             !admitted,
             "f should find too little stack inside the blocks"

@@ -2736,10 +2736,10 @@ impl Analysis for SurfaceAnalysis {
                 .changed_with(|path| {
                     let key = path.as_os_str();
                     if let Some(kind) = poll.file_types.get(key) {
-                        return *kind;
+                        return kind.clone();
                     }
                     let kind = crate::project::what_is_at(path);
-                    poll.file_types.insert(key.to_owned(), kind);
+                    poll.file_types.insert(key.to_owned(), kind.clone());
                     kind
                 })
                 .into_iter();

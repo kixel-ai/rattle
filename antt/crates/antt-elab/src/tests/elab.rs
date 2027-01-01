@@ -9710,6 +9710,7 @@ mod table_rows {
             unfoldable: false,
             private: false,
             axiom: false,
+            not_explicit: false,
             pattern: false,
             instance: false,
             lends: Vec::new(),

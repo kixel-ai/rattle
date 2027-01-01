@@ -378,6 +378,7 @@ impl<'a, 't> Scoper<'a, 't> {
     #[inline(never)]
     fn connective(&mut self, t: TokIx, binds: bool) -> SResult<Former> {
         let (text, at) = (self.text(t), self.span(t));
+        self.note_refused_sign(text);
         let a_part = self.ops_at(self.locals.len()).is_part(text);
         let named = match self.toks.kind(t) {
             TokKind::QName => Some(self.item_qname(t, at)?),

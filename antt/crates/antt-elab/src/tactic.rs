@@ -256,7 +256,7 @@ pub trait Tactic: Send + Sync {
     }
 
     /// The whole name of a set that a call is handed without writing it ([`on_values::Given::own`]). A call in a file imports it, as the set's whole path would. If it cannot be had, the file is stopped, but for a call in a probe.
-    /// In the set's own library a call has no set, nor has it in a host's term if the host states nothing of that library (of a built-in set: not its module). Else the host is to state the set's module, or a line of the term's scope is to lead to it by rows.
+    /// In the set's own library a call has no set. Else a host must state the set's module or give a line of the term's scope leading to it. Only a built-in set can be omitted by leaving its module unstated.
     fn its_own_set(&self) -> Option<&'static str> {
         None
     }

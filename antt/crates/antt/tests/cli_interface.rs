@@ -650,12 +650,82 @@ fn no_library_is_mounted_below_a_text_that_cannot_be_read() {
     room.is(&check, 1, "declares a child too");
     room.write("q/src/A.antt", b"pub mod W\n-- \xff\n");
     room.is(&check, 1, "mounted on a name of module `q.A`");
+    room.write("q/src/A.antt", "pub mod (\n");
+    room.is(&check, 1, "module `q.A`");
     room.write("q/src/A.antt", "pub use q.B.*\n");
     room.write("q/src/B.antt", b"pub mod W where\n-- \xff\n");
     room.is(&check, 1, "mounted on a name of module `q.B`");
     // (a folder on the way need be no module)
     std::fs::remove_file(room.0.join("q/src/A.antt")).expect("a file");
     room.is(&check, 0, "");
+}
+
+/// The interface and the source supply the same helper. This changes only
+/// the way its body was obtained, while the resulting kernel term stays put.
+#[test]
+fn axiom_dependencies_are_checked_over_source_cache_and_interfaces() {
+    let room = Room::new("explicit-terms");
+    let check = ["check", "--allow-axioms", "top.ax", "top/src"];
+    for (body, code) in [("x", 0), ("assumption", 1), ("x", 0)] {
+        let source = format!("pub f : (A : Type 0) → A → A\nf A x = {body}\n");
+        room.step("q", "q", &[], &source);
+        room.library(
+            "top",
+            "top",
+            &["q"],
+            "axiom ax : (A : Type 0) (x : A) → Id A (q.f A x) x\n",
+        );
+        let says = if code == 0 { "top.ax" } else { "explicitly" };
+        room.is(&[&check[..], &["--interfaces"]].concat(), code, says);
+        room.write(
+            "top/antt-project.json",
+            r#"{"name":"top","mounts":{"q":"../q"}}"#,
+        );
+        room.is(&check, code, says);
+        room.is(&check, code, says);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn no_interface_can_hide_a_broken_or_inaccessible_module() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+    let room = Room::new("unseen-text");
+    room.library("q", "q", &[], "pub mod M\n");
+    room.write("q/src/M/Lib.antt", UNIT);
+    room.is(&["interface", "q/src/M", "q/src/M.iantt"], 0, "");
+    let folder = room.0.join("q/src/M");
+    std::fs::remove_dir_all(&folder).unwrap();
+    // Check the client alone so there is no separate walk of q to catch
+    // the bad link. It is the interface selection that must refuse it.
+    room.library("top", "top", &[], "x : Type 0\nx = q.M.T\n");
+    room.write(
+        "top/antt-project.json",
+        r#"{"name":"top","mounts":{"q":"../q"}}"#,
+    );
+    let check = ["check", "--interfaces", "top/src"];
+    room.is(&check, 0, "");
+    symlink("missing", &folder).unwrap();
+    room.is(&check, 2, "symbolic link");
+    std::fs::remove_file(&folder).unwrap();
+    // Exceed the kernel's limit on followed links without exceeding PATH_MAX.
+    for k in 0..64 {
+        symlink(format!("hop{}", k + 1), room.0.join(format!("hop{k}"))).unwrap();
+    }
+    room.write("hop64/Lib.antt", EMPTY);
+    symlink("../../hop0", &folder).unwrap();
+    room.is(&check, 2, "symbolic link");
+    std::fs::remove_file(&folder).unwrap();
+    room.write("q/src/M/Lib.antt", EMPTY);
+    let perms = folder.metadata().unwrap().permissions();
+    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o0)).unwrap();
+    // A privileged process can still open the directory.
+    let denied = std::fs::read_dir(&folder).is_err();
+    let result = denied.then(|| antt(&room.0, &check));
+    std::fs::set_permissions(&folder, perms).unwrap();
+    if let Some((code, said)) = result {
+        assert!(code == Some(2) && said.contains("cannot inspect"), "{said}");
+    }
 }
 
 #[test]

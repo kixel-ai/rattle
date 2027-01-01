@@ -3362,8 +3362,8 @@ fn a_refusal_that_is_kept_of_a_dropped_try_gets_its_note_from_the_form_around() 
     let src = "axiom T : ℕ → Type 0
 axiom f1 : ℕ → ℕ
 axiom f2 : ℕ → ℕ
-axiom e1 : (n : ℕ) → f1 n ≡ n
-axiom e2 : (n : ℕ) → f2 n ≡ n
+axiom e1 : (n : ℕ) → Path ℕ (f1 n) n
+axiom e2 : (n : ℕ) → Path ℕ (f2 n) n
 axiom ap8 : {A : Type 0} → (A → T (f1 zero)) → T zero
 
 dropped : T (f2 zero)

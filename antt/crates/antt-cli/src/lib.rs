@@ -1817,6 +1817,9 @@ fn run_project(
     // all the libraries in one session: a module is looked at once, however many of them reach it
     let (folder, opts) = (folder.flatten(), jobs.of(opts));
     let (stack, refusals_are_shown) = (opts.limits.stack, opts.carry.is_none());
+    // Count a dependency by use only if it was outside both before and
+    // after checking. A lost or retargeted link must not excuse its axioms.
+    let outside = project.outside_dependencies();
     let checked = progress::shown("checking modules", |progress| {
         let opts = CheckOptions { progress, ..opts };
         antt_elab::session::check_project_below(&project, &present, folder.as_deref(), opts)
@@ -1838,7 +1841,7 @@ fn run_project(
             tell_where_names_are(|| Some(project.clone()), stack, modules);
             // (a library that is checked by its own folder is held in full, whoever wrote it)
             for lib in project.outside_dependencies() {
-                if only != Some(lib) {
+                if only != Some(lib) && outside.binary_search(&lib).is_ok() {
                     (checked.session).count_by_use(&project.libraries[lib].name);
                 }
             }

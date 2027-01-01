@@ -77,11 +77,11 @@ fn the_cost_does_not_double_with_each_level() {
         "  n : ℕ\n",
         "  f : ℕ → ℕ\n",
         "  n : Sealed\n",
-        "  p : zero ≡ zero\n",
-        "  n : ℕ\n  p : n ≡ n\n",
+        "  p : ◌≡◌ {A = ℕ} zero zero\n",
+        "  n : ℕ\n  p : ◌≡◌ {A = ℕ} n n\n",
     ];
     for leaf in leaves {
-        for first in ["", "  e : Empty\n", "  p : zero ≡ zero\n"] {
+        for first in ["", "  e : Empty\n", "  p : ◌≡◌ {A = ℕ} zero zero\n"] {
             for head in ["shut", "line l", "y"] {
                 // (in a `where` function the elaborator makes the comparison too)
                 for body in ["h", "k\n  where\n    k : RIGHT\n    k = h"] {
@@ -99,7 +99,13 @@ fn the_cost_does_not_double_with_each_level() {
 #[test]
 fn a_leaf_with_many_arguments_decides_too() {
     for arguments in [15, 31, 70] {
-        let (status, _, kernel) = tower("  n : ℕ\n  p : n ≡ n\n", "", "shut", arguments, "h");
+        let (status, _, kernel) = tower(
+            "  n : ℕ\n  p : ◌≡◌ {A = ℕ} n n\n",
+            "",
+            "shut",
+            arguments,
+            "h",
+        );
         assert_eq!(status, Status::Admitted, "{arguments}");
         assert!(kernel < 20_000, "{arguments}: {kernel} steps");
     }

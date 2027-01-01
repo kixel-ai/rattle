@@ -169,7 +169,7 @@ fn what_it_does_not_prove() {
 /// The place stands under a dimension that the goal binds, and the equation's premise mentions that dimension. It is searched for where it stands.
 #[test]
 fn a_premise_that_mentions_a_dimension_of_the_goal() {
-    let line = "axiom f : ℕ → ℕ\naxiom Fit : ℕ → Type 0\naxiom f-if : (n : ℕ) → Fit n → f n ≡ n\naxiom Ln : ((i : 𝕀) → ℕ [ ]) → Type 0\n\n";
+    let line = "axiom f : ℕ → ℕ\naxiom Fit : ℕ → Type 0\naxiom f-if : (n : ℕ) → Fit n → Path ℕ (f n) n\naxiom Ln : ((i : 𝕀) → ℕ [ ]) → Type 0\n\n";
     assert_eq!(
         verdict(&format!(
             "{line}it : (a b : ℕ) (p : a ≡ b) (o : (n : ℕ) → Fit n) → Ln (λ i. p i) → Ln (λ i. f (p i))\nit a b p o q = search f-if"
@@ -196,7 +196,7 @@ fn a_premise_that_mentions_a_dimension_of_the_goal() {
 #[test]
 fn an_equation_over_a_record_of_laws_is_listed_applied() {
     let laws = "record Mg : Type 1 where\n  car : Type 0\n  e : car\n  op : car → car → car\n\n\
-                axiom unit-l : (M : Mg) (a : M.car) → M.op M.e a ≡ a\naxiom mul : ℕ → ℕ → ℕ\n\n\
+                axiom unit-l : (M : Mg) (a : M.car) → Path M.car (M.op M.e a) a\naxiom mul : ℕ → ℕ → ℕ\n\n\
                 abbrev MM : Mg\nMM = record { car = ℕ; e = zero; op = mul }\n\n\
                 it : (a : ℕ) (Q : ℕ → Type 0) → Q a → Q (mul zero a)\nit a Q q =";
     assert_eq!(verdict(&format!("{laws} simp (unit-l, MM) q")), ADMITTED);
@@ -245,7 +245,7 @@ fn it_counts_as_a_lemma_toward_the_depth() {
 /// and not that every way was tried.
 #[test]
 fn a_count_that_is_spent_on_the_premises_is_told() {
-    let three = "axiom v : ℕ → ℕ\naxiom Yes : ℕ → Type 0\naxiom yes : (n : ℕ) → Yes n\naxiom v-if : (n : ℕ) → Yes n → v n ≡ n\n\
+    let three = "axiom v : ℕ → ℕ\naxiom Yes : ℕ → Type 0\naxiom yes : (n : ℕ) → Yes n\naxiom v-if : (n : ℕ) → Yes n → Path ℕ (v n) n\n\
                  axiom pr : ℕ → ℕ → ℕ\naxiom Pq : ℕ → Type 0\n\n\
                  it : (a b c : ℕ) → Pq (pr a (pr b c)) → Pq (pr (v a) (pr (v b) (v c)))\nit a b c h = search (v-if, yes)";
     assert_eq!(verdict(three), ADMITTED);
@@ -272,8 +272,8 @@ fn a_count_that_is_spent_on_the_premises_is_told() {
 fn the_count_bounds_the_rewritings_below_rewritings() {
     let d = report(
         "axiom t : ℕ → ℕ\naxiom pr : ℕ → ℕ → ℕ\naxiom Pz : ℕ → Type 0\n\
-         axiom t-1 : (n : ℕ) → Pz (t (pr zero n)) → t n ≡ n\naxiom t-2 : (n : ℕ) → Pz (t (pr (suc zero) n)) → t n ≡ n\n\
-         axiom t-3 : (n : ℕ) → Pz (t (pr (suc (suc zero)) n)) → t n ≡ n\n\n\
+         axiom t-1 : (n : ℕ) → Pz (t (pr zero n)) → Path ℕ (t n) n\naxiom t-2 : (n : ℕ) → Pz (t (pr (suc zero) n)) → Path ℕ (t n) n\n\
+         axiom t-3 : (n : ℕ) → Pz (t (pr (suc (suc zero)) n)) → Path ℕ (t n) n\n\n\
          it : (a : ℕ) → Le (t a) a\nit a = search (t-1, t-2, t-3, le-refl) depth 9",
     );
     assert_eq!(d.status, Status::Rejected);
@@ -418,7 +418,7 @@ fn equations_that_go_on_for_ever_end_the_rule() {
 #[test]
 fn an_equation_that_fits_its_own_result_is_left_out() {
     let more = "axiom get : ℕ → ℕ → ℕ\naxiom bk : ℕ → ℕ\naxiom R : ℕ → ℕ → Type 0\n\
-                axiom again : (i d : ℕ) → get i d ≡ get i (get i d)\naxiom bk-is : (n : ℕ) → bk n ≡ n\n\n";
+                axiom again : (i d : ℕ) → Path ℕ (get i d) (get i (get i d))\naxiom bk-is : (n : ℕ) → Path ℕ (bk n) n\n\n";
     for list in ["bk-is, again", "again, bk-is"] {
         let text = format!(
             "{more}it : (i n : ℕ) → R (get i zero) n → R (get i zero) (bk n)\nit i n r = search ({list})"
@@ -495,7 +495,7 @@ fn a_path_constructor_that_has_rewritten_is_not_told_as_idle() {
 #[test]
 fn an_equation_whose_premise_wants_the_equation_ends() {
     let d = report(
-        "axiom again : (s : St) → Ok (back2 s) → back2 s ≡ s\n\nit : (s : St) → (back2 s).x ≡ s.x\nit s = search again",
+        "axiom again : (s : St) → Ok (back2 s) → Path St (back2 s) s\n\nit : (s : St) → (back2 s).x ≡ s.x\nit s = search again",
     );
     assert_eq!(d.status, Status::Rejected);
     assert_eq!(d.errors[0].kind, EK::NoProofFound);
@@ -510,7 +510,7 @@ fn an_equation_whose_premise_wants_the_equation_ends() {
 fn writes(n: usize) -> String {
     let chain = (0..n).fold("l".to_string(), |l, _| format!("(put {l} a)"));
     format!(
-        "axiom L : Type 0\naxiom len : L → ℕ\naxiom put : L → ℕ → L\naxiom len-put : (l : L) (a : ℕ) → len (put l a) ≡ len l\n\n\
+        "axiom L : Type 0\naxiom len : L → ℕ\naxiom put : L → ℕ → L\naxiom len-put : (l : L) (a : ℕ) → Path ℕ (len (put l a)) (len l)\n\n\
          it : (l : L) (a : ℕ) → len {chain} ≡ len l\nit l a = search len-put"
     )
 }
@@ -560,7 +560,7 @@ fn a_rewriting_has_a_bound_on_its_rounds() {
     let chain = (0..65).fold("l".to_string(), |l, _| format!("(put {l} a)"));
     assert_eq!(
         verdict(&format!(
-            "axiom L : Type 0\naxiom len : L → ℕ\naxiom put : L → ℕ → L\naxiom len-put : (l : L) (a : ℕ) → len (put l a) ≡ len l\n\
+            "axiom L : Type 0\naxiom len : L → ℕ\naxiom put : L → ℕ → L\naxiom len-put : (l : L) (a : ℕ) → Path ℕ (len (put l a)) (len l)\n\
              axiom G : L → ℕ → Type 0\naxiom long : (l : L) (a : ℕ) → Le (len {chain}) (len l) → G l a\naxiom short : (l : L) (a : ℕ) → Le (len (put l a)) (len l) → G l a\n\n\
              it : (l : L) (a : ℕ) → G l a\nit l a = search (len-put, long, short, le-refl)"
         )),
@@ -574,7 +574,7 @@ fn a_rewriting_has_a_bound_on_its_rounds() {
 fn an_equation_that_unfolds_for_ever_ends_the_rule_soon() {
     let d = report(
         "axiom step : St → St\naxiom run : St → St\n\
-         axiom run-more : (s : St) → run s ≡ record { x = (run (step s)).x; k = (run (step s)).k }\n\n\
+         axiom run-more : (s : St) → Path St (run s) (record { x = (run (step s)).x; k = (run (step s)).k })\n\n\
          it : (s : St) → Le (run s).x zero\nit s = search (run-more, le-refl)",
     );
     assert_eq!(d.status, Status::Rejected);
@@ -641,9 +641,9 @@ fn that_search_is_the_last_and_is_made_only_at_need() {
 /// An entry that ends in a path and by which nothing can be rewritten is named in a note, with why, if the last search was come to.
 #[test]
 fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
-    let more = "axiom inj : (a b : ℕ) → suc a ≡ suc b → a ≡ b\n\
-                axiom F : ℕ → Type 0\naxiom over : (p : F zero ≡ F (suc zero)) (u : F zero) (v : F (suc zero)) → (i : 𝕀) → p i [ i = 0 ↦ u | i = 1 ↦ v ]\n\
-                axiom f : ℕ → ℕ\naxiom hidden : (a b : ℕ) → Le (f b) b → f a ≡ f (f b)\n\n";
+    let more = "axiom inj : (a b : ℕ) → Path ℕ (suc a) (suc b) → Path ℕ a b\n\
+                axiom F : ℕ → Type 0\naxiom over : (p : Path (Type 0) (F zero) (F (suc zero))) (u : F zero) (v : F (suc zero)) → (i : 𝕀) → p i [ i = 0 ↦ u | i = 1 ↦ v ]\n\
+                axiom f : ℕ → ℕ\naxiom hidden : (a b : ℕ) → Le (f b) b → Path ℕ (f a) (f (f b))\n\n";
     let d = report(&format!(
         "{more}it : (a : ℕ) → Le (ping a) zero\nit a = search (inj, over, hidden, ping-pong)"
     ));
@@ -667,7 +667,7 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
     );
     assert!(!told.contains("ping-pong"), "{told}");
     // (an argument that stands only under a binder is found in the call's second attempt; the note of the first stands if that finds no proof)
-    let beneath = "axiom F : (ℕ → ℕ) → ℕ\naxiom gg : ℕ → ℕ → ℕ\naxiom F-is : (n : ℕ) → F (λ w. gg n w) ≡ n\n\n";
+    let beneath = "axiom F : (ℕ → ℕ) → ℕ\naxiom gg : ℕ → ℕ → ℕ\naxiom F-is : (n : ℕ) → Path ℕ (F (λ w. gg n w)) n\n\n";
     let d = report(&format!(
         "{beneath}it : (a : ℕ) → Le (F (λ w. gg a w)) (suc a)\nit a = search (F-is, le-refl)"
     ));
@@ -881,11 +881,11 @@ fn towers(of: &str, two: &str, n: usize) -> String {
 #[test]
 fn a_goal_that_shares_its_parts_costs_its_graph() {
     let calls = format!(
-        "axiom u : ℕ → ℕ\naxiom u-is : (n : ℕ) → u n ≡ n\naxiom pr : ℕ → ℕ → ℕ\naxiom Pq : ℕ → Type 0\n{}",
+        "axiom u : ℕ → ℕ\naxiom u-is : (n : ℕ) → Path ℕ (u n) n\naxiom pr : ℕ → ℕ → ℕ\naxiom Pq : ℕ → Type 0\n{}",
         towers("ℕ", "pr", 20)
     );
     let built = format!(
-        "axiom u : ℕ → ℕ\naxiom u-is : (n : ℕ) → u n ≡ n\ndata Tr : Type 0 where\n  lf : ℕ → Tr\n  nd : Tr → Tr → Tr\n\naxiom Pq : Tr → Type 0\n{}",
+        "axiom u : ℕ → ℕ\naxiom u-is : (n : ℕ) → Path ℕ (u n) n\ndata Tr : Type 0 where\n  lf : ℕ → Tr\n  nd : Tr → Tr → Tr\n\naxiom Pq : Tr → Type 0\n{}",
         towers("Tr", "nd", 20)
     );
     for (text, status) in [
@@ -932,7 +932,7 @@ fn a_goal_that_shares_its_parts_costs_its_graph() {
 fn a_premise_at_a_shared_place_is_counted_once() {
     assert_eq!(
         verdict(&format!(
-            "axiom v : ℕ → ℕ\naxiom Yes : ℕ → Type 0\naxiom yes : (n : ℕ) → Yes n\naxiom v-if : (n : ℕ) → Yes n → v n ≡ n\n\
+            "axiom v : ℕ → ℕ\naxiom Yes : ℕ → Type 0\naxiom yes : (n : ℕ) → Yes n\naxiom v-if : (n : ℕ) → Yes n → Path ℕ (v n) n\n\
              axiom pr : ℕ → ℕ → ℕ\naxiom Pq : ℕ → Type 0\n{}\nit : (a : ℕ) → Pq (t10 a) → Pq (t10 (v a))\nit a h = search (v-if, yes) fits 20",
             towers("ℕ", "pr", 10)
         )),
@@ -947,7 +947,7 @@ fn places(n: usize) -> String {
     });
     format!(
         "axiom L : Type 0\naxiom I : Type 0\naxiom at : ℕ → I\naxiom In : I → L → Type 0\naxiom get : L → I → ℕ\naxiom put : L → I → L\naxiom add : ℕ → ℕ → ℕ\n\
-         axiom get-put : (l : L) (i : I) → In i l → get (put l i) i ≡ zero\n\
+         axiom get-put : (l : L) (i : I) → In i l → Path ℕ (get (put l i) i) zero\n\
          axiom Lt : ℕ → ℕ → Type 0\naxiom le-of-lt : (a b : ℕ) → Lt a b → Le a b\naxiom lt-of-le : (a b : ℕ) → Le (suc a) b → Lt a b\n\
          axiom In' : I → L → Type 0\naxiom in-of : (i : I) (l : L) → In' i l → In i l\naxiom in'-of : (i : I) (l : L) → In i (put l i) → In' i l\n\n\
          {}it : (l : L) → Le ({sum}) zero\nit l = search (get-put, le-of-lt, lt-of-le, in-of, in'-of, le-refl)",

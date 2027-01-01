@@ -369,7 +369,7 @@ abbrev ◌≡◌ {ℓ} : {A : Type ℓ} → A → A → Type ℓ
 abbrev refl {ℓ} : {A : Type ℓ} {a : A} → a ≡ a
 refl {a = a} = λ _. a
 
-abbrev sym {ℓ} : {A : Type ℓ} {a b : A} → a ≡ b → b ≡ a
+abbrev sym {ℓ} : {A : Type ℓ} {a b : A} → Path A a b → Path A b a
 sym {a = a} p = λ i. hcom 0 1 a [ i = 0 ↦ j. p j | i = 1 ↦ _. a ]
 
 abbrev ap {ℓ ℓ'} : {A : Type ℓ} {B : Type ℓ'} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
@@ -389,7 +389,7 @@ abbrev +-suc : (n k : ℕ) → n + suc k ≡ suc (n + k)
 -- axiom
 axiom test : ℕ → ℕ
 -- axiom
-axiom sym-law : {a b : ℕ} (p : a ≡ b) → sym (sym p) ≡ p
+axiom sym-law : {a b : ℕ} (p : Path ℕ a b) → Path (Path ℕ a b) (sym {A = ℕ} {a = b} {b = a} (sym {A = ℕ} {a = a} {b = b} p)) p
 
 abbrev wrap : ℕ → ℕ
 wrap n = test n

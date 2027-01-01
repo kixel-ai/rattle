@@ -862,8 +862,11 @@ impl Elaborating {
         );
         let items = resumed.items.clone();
         #[expect(clippy::disallowed_methods, reason = "the group's own row")]
-        let kernel = |table: &Table| table.whatever_the_stand(row).kernel;
-        let was = kernel(&self.table);
+        let promised = |table: &Table| {
+            let it = table.whatever_the_stand(row);
+            (it.kernel, it.not_explicit)
+        };
+        let was = promised(&self.table);
         self.ahead.resumed = Some(resumed);
         self.ahead.turn = match outcome {
             Some(outcome) => Turn::TakingIn(Some(outcome)),
@@ -893,7 +896,9 @@ impl Elaborating {
         self.group_is_built = built;
         self.table.go_to_place(&self.globals, place);
         self.table.stand_at(stood);
-        if kernel(&self.table) != was {
+        // If the body changed the row's eligibility for axioms, recheck
+        // every speculative use of the signature just as for a refused body.
+        if promised(&self.table) != was {
             broken.insert(row);
         }
         self.table.promised_looks();

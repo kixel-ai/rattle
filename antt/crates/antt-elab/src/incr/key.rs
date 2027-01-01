@@ -959,6 +959,9 @@ impl<'a, 't> GroupKey<'a, 't> {
         if ast.derives_nothing() && !self.likeness {
             self.tag(0xAD);
         }
+        if ast.used_refused_operator() && !self.likeness {
+            self.tag(0xAE);
+        }
         self.tag(0xA0);
         // (one byte of flags: 1 private, 2 abstract, 4 an `unfolding` list follows, 8 `unfoldable`, 16 an axiom, 32 `pattern`, 64 no advice is wanted, which no text says, 128 `instance`)
         let marks = [

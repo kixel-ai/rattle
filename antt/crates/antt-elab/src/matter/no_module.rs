@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `NoModule`: the file that a check names is no module of a library, so nothing of it is checked (docs/packaging.md §2.2). The seven reasons that `session::resolver_under` finds, and what a
+//! `NoModule`: the file that a check names is no module of a library, so nothing of it is checked (docs/packaging.md §2.2). The reasons that `session::resolver_under` finds, and what a
 //! host's own resolver says. The error's place is the top of the file, whatever its text holds.
 
 use super::{FilePath, NamedItem, NamedModule, NotYet, Worded, Wording};
@@ -23,6 +23,8 @@ pub enum Finding in NoModule {
         /// why, in the host's words, which are the whole sentence
         why: Box<NotYet>,
     },
+    /// A source location could not be inspected, so it is not known which file to check.
+    CannotInspectModuleFiles = "cannot-inspect-module-files" { file: Box<FilePath>, why: Box<NotYet> },
     /// The module that the file's place makes it has a file in both of its places.
     ModuleHasTwoFiles = "module-has-two-files" { file: Box<FilePath>, why: Box<NotYet> },
     /// The file's place makes it a module of a library, and no chain of `mod` lines leads to it from the library's root module.
@@ -90,7 +92,8 @@ impl Worded for Finding {
                     .name(library)
                     .words("`'s `src/`, but its path there is no module name: each folder's name, and the file's before `.antt`, is one segment of the name, and a segment is not empty and holds no `.`; rename it");
             }
-            Finding::ModuleHasTwoFiles { file, why }
+            Finding::CannotInspectModuleFiles { file, why }
+            | Finding::ModuleHasTwoFiles { file, why }
             | Finding::ProjectFileCannotBeUsed { file, why } => {
                 to.path(file).words(" was not checked: ").not_yet(why);
             }

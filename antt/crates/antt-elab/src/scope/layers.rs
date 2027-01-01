@@ -173,6 +173,9 @@ pub(super) struct Frames<'a> {
     open: Vec<Frame<'a>>,
     /// the blocks that have something, outermost first
     binding: Vec<u32>,
+    /// Operator candidates seen in this file, by sign. The current frames'
+    /// `below` tables decide whether a candidate still covers a name.
+    pub(super) signs_below: TextMap<&'a str, TextSet<&'a str>>,
     /// per block: the nearest block, itself or one around it, that is not the body of a `module _`: what is declared there is bound in it
     joins: Vec<u32>,
     /// the data type of each constructor that is declared here or that a line brings
@@ -573,6 +576,11 @@ impl<'a> Frames<'a> {
     /// From now on the block `at` takes these names further down.
     pub(super) fn cover(&mut self, at: usize, names: Below<'a>) {
         for (name, mut all) in names.into_sorted() {
+            if is_operator_name(name) {
+                for sign in atoms::atoms(name) {
+                    self.signs_below.entry(sign).or_default().insert(name);
+                }
+            }
             let below = self.binding_in(at).below.entry(name).or_default();
             all.append(below);
             *below = all;
@@ -846,6 +854,8 @@ impl Pendings {
 pub(super) struct Hiddens {
     names: Vec<(String, Hidden)>,
     places: Places,
+    /// Positions of unavailable operators, indexed by each of their signs.
+    signs: TextMap<String, Vec<usize>>,
 }
 
 impl std::ops::Deref for Hiddens {
@@ -857,6 +867,14 @@ impl std::ops::Deref for Hiddens {
 
 impl Hiddens {
     pub(super) fn push(&mut self, name: String, why: Hidden) {
+        if is_operator_name(&name) {
+            for sign in atoms::atoms(&name) {
+                self.signs
+                    .entry(sign.to_owned())
+                    .or_default()
+                    .push(self.names.len());
+            }
+        }
         self.names.push((name, why));
         (self.places).grown(self.names.len(), |at| self.names[at].0.as_str());
     }
@@ -864,8 +882,21 @@ impl Hiddens {
     pub(super) fn truncate(&mut self, n: usize) {
         while self.names.len() > n {
             let (name, _) = self.names.pop().expect("nonempty");
+            if is_operator_name(&name) {
+                for sign in atoms::atoms(&name) {
+                    self.signs.get_mut(sign).expect("indexed").pop();
+                }
+            }
             (self.places).shrunk(&name, self.names.len(), |at| self.names[at].0.as_str());
         }
+    }
+
+    pub(super) fn with_sign(&self, sign: &str) -> impl Iterator<Item = &str> {
+        self.signs
+            .get(sign)
+            .into_iter()
+            .flatten()
+            .map(|&k| self.names[k].0.as_str())
     }
 
     /// Why `name` is hidden: the reasons of the entries of that spelling, outermost first.

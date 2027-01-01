@@ -732,7 +732,7 @@ fn search_does_not_try_again_after_grind() {
          mod _ (l : (n : ℕ) → sub n zero ≡ n) (w : ℕ → ℕ) (a : ℕ) where\n\
          \x20 fired : w (sub (suc a) 1) ≡ a\n  fired = search (arith, l)\n\n\
          \x20 plain : w (sub a 0) ≡ a\n  plain = search (arith, l)\n";
-    let law = "record Mon : Type 0 where\n  op : ℕ → ℕ → ℕ\n  e : ℕ\n  law : (x : ℕ) → op x e ≡ x\n\naxiom f : ℕ → ℕ → ℕ\naxiom f-zero : (x : ℕ) → f x 0 ≡ x\n\n\
+    let law = "record Mon : Type 0 where\n  op : ℕ → ℕ → ℕ\n  e : ℕ\n  law : (x : ℕ) → op x e ≡ x\n\naxiom f : ℕ → ℕ → ℕ\naxiom f-zero : (x : ℕ) → Path ℕ (f x 0) x\n\n\
          instance abbrev m : Mon\nm = record { op = f; e = 0; law = f-zero }\n\nunit : ⦃n : Mon⦄ (x : ℕ) → n.op x n.e ≡ x\nunit ⦃n⦄ x = n.law x\n\n\
          t : (w : ℕ → ℕ) (a b : ℕ) → b ≡ f a 0 → w b ≡ w a\nt w a b h = search (arith, unit)\n";
     let out = check("asks", law);
@@ -897,7 +897,7 @@ fn an_entry_that_is_not_read_does_not_hide_the_reason() {
 /// A refusal points at an equation with a flag that no listed rule takes: of `omega` and of `search`, in reach and in a field.
 #[test]
 fn a_refusal_points_at_an_equation_with_a_flag() {
-    let head = "data B : Type 0 where\n  on : B\n  off : B\n\naxiom below : ℕ → ℕ → B\naxiom says : (a b : ℕ) → below a b ≡ on → a < b\n\nabbrev slow : ℕ → B\nslow zero = on\nslow (suc n) = slow n\n\n";
+    let head = "data B : Type 0 where\n  on : B\n  off : B\n\naxiom below : ℕ → ℕ → B\naxiom says : (a b : ℕ) → Path B (below a b) on → a < b\n\nabbrev slow : ℕ → B\nslow zero = on\nslow (suc n) = slow n\n\n";
     for (fact, call, notes) in [
         ("below a b ≡ on", "omega arith", 1),
         ("(a ≤ a) × (off ≡ below a b)", "search arith", 1),
@@ -918,7 +918,7 @@ fn a_refusal_points_at_an_equation_with_a_flag() {
     // (also if the later steps are cut)
     let text = format!(
         "{head}abbrev add : ℕ → ℕ → ℕ\nadd a zero = a\nadd a (suc b) = suc (add a b)\n
-axiom law : (a b : ℕ) → add a b ≡ b + a\n\nt : (z : B) (x : ℕ → ℕ) → z ≡ on → {} → add (add (x 0) (x 1)) 0 ≡ 3\nt z x e h = omega law\n",
+axiom law : (a b : ℕ) → Path ℕ (add a b) (b + a)\n\nt : (z : B) (x : ℕ → ℕ) → z ≡ on → {} → add (add (x 0) (x 1)) 0 ≡ 3\nt z x e h = omega law\n",
         hard_for_the_solver()
     );
     let out = check("cut", &text);
@@ -1345,7 +1345,7 @@ fn a_field_above_type_0_is_not_entered() {
   pub n : ℕ
   pub small : n ≤ 3
   pub other : ℕ
-  pub same : n ≡ other
+  pub same : Path ℕ n other
   pub P : ℕ → Type 0
   pub lift : (a : ℕ) → a ≤ 3 → P a
 
@@ -1689,7 +1689,7 @@ listed-record rule f a = omega (arith, rule, f a)\n";
 #[test]
 fn every_rule_that_fits_is_applied() {
     let text = "\
-axiom Made : ℕ → ℕ → Type 0\naxiom reads : (f : ℕ → ℕ) (x y : ℕ) → Made x y → f x ≡ f y\naxiom apart : (x y : ℕ) → Made x y → x ≢ y\n\n\
+axiom Made : ℕ → ℕ → Type 0\naxiom reads : (f : ℕ → ℕ) (x y : ℕ) → Made x y → Path ℕ (f x) (f y)\naxiom apart : (x y : ℕ) → Made x y → (Path ℕ x y → ⊥)\n\n\
 first : (lo up : ℕ → ℕ) (a b : ℕ) → Made a b → lo b ≤ 3 → lo a ≤ 3\nfirst lo up a b m h = omega (arith, reads lo, reads up)\n\n\
 second : (lo up : ℕ → ℕ) (a b : ℕ) → Made a b → up b ≤ 3 → up a ≤ 3\nsecond lo up a b m h = omega (arith, reads lo, reads up)\n\n\
 in-a-field : (up : ℕ → ℕ) (a b : ℕ) → ℕ × Made a b → a ≤ b → (a < b) × (up a ≡ up b)\nin-a-field up a b m h = omega (arith, apart, reads up)\n";
@@ -1702,11 +1702,11 @@ in-a-field : (up : ℕ → ℕ) (a b : ℕ) → ℕ × Made a b → a ≤ b → 
 fn an_instance_argument_is_looked_up() {
     let pre = "\
 record Sized (A : Type 0) : Type 0 where\n  size : A → ℕ\n\naxiom Nice : Type 0 → Type 0\naxiom Test : {A : Type 0} → A → A → Type 0\naxiom len : {A : Type 0} → A → ℕ\n\
-instance axiom nice : Nice ℕ\naxiom first : {A : Type 0} ⦃n : Nice A⦄ (x : A) → len x ≤ 10\naxiom last : {A : Type 0} (x : A) ⦃n : Nice A⦄ → len x ≤ 10\n\
-axiom shown : {A : Type 0} ⦃s : Sized A⦄ (x : A) → s.size x ≤ 10\naxiom alone : ⦃n : Nice ℕ⦄ → len zero ≤ 10\n\
-axiom from : {A : Type 0} ⦃n : Nice A⦄ (x y : A) → Test x y → len x ≤ len y\naxiom to : {A : Type 0} ⦃n : Nice A⦄ (x y : A) → len x ≤ len y → Test x y\n\
-axiom by : {A : Type 0} → Nice A → A → ℕ\naxiom later : {A : Type 0} ⦃n : Nice A⦄ (x : A) → len x + by n x ≤ 10\n\
-axiom tested : {A : Type 0} (x : A) ⦃n : Nice A⦄ → Test x x → len x ≤ 10\n\
+instance axiom nice : Nice ℕ\naxiom first : {A : Type 0} ⦃n : Nice A⦄ (x : A) → len {A = A} x ≤ 10\naxiom last : {A : Type 0} (x : A) ⦃n : Nice A⦄ → len {A = A} x ≤ 10\n\
+axiom shown : {A : Type 0} ⦃s : Sized A⦄ (x : A) → s.size x ≤ 10\naxiom alone : ⦃n : Nice ℕ⦄ → len {A = ℕ} zero ≤ 10\n\
+axiom from : {A : Type 0} ⦃n : Nice A⦄ (x y : A) → Test {A = A} x y → len {A = A} x ≤ len {A = A} y\naxiom to : {A : Type 0} ⦃n : Nice A⦄ (x y : A) → len {A = A} x ≤ len {A = A} y → Test {A = A} x y\n\
+axiom by : {A : Type 0} → Nice A → A → ℕ\naxiom later : {A : Type 0} ⦃n : Nice A⦄ (x : A) → len {A = A} x + by {A = A} n x ≤ 10\n\
+axiom tested : {A : Type 0} (x : A) ⦃n : Nice A⦄ → Test {A = A} x x → len {A = A} x ≤ 10\n\
 axiom W : Type 0\naxiom weigh : W → ℕ\ninstance abbrev sized : Sized W\nsized = record { size = weigh }\n\n";
     let under = "(A : Type 0) (a : A)";
     let all = [
@@ -2612,7 +2612,7 @@ const SUMS: &str = "\
 data T : ℕ → Type 0 where
   t : T 1
 
-axiom is-one : (n : ℕ) → T n → n ≡ 1
+axiom is-one : (n : ℕ) → T n → Path ℕ n 1
 
 ";
 
@@ -3051,13 +3051,13 @@ record Fits (z : Z) : Type 0 where\n  within : In z\n\n\
 axiom fits-out : (z : Z) → Fits z → (up z < down z + 128) × (down z ≤ up z + 128)\n\
 axiom fits-in : (z : Z) → (up z < down z + 128) × (down z ≤ up z + 128) → Fits z\n\
 axiom small-out : (z : Z) → Small z → (up z ≤ down z + 9) × (down z ≤ up z)\n\
-axiom apart-out : (a b : Z) → (a ≡ b → ⊥) → up a + down b ≢ up b + down a\n\
-axiom sum-is : (a b : Z) → up (add a b) + down a + down b ≡ down (add a b) + up a + up b\n\
-axiom neg-is : (a : Z) → (up (neg a) ≡ down a) × (down (neg a) ≡ up a)\n\
-axiom size-out : (a : Z) → size a ≡ up a + down a\n\
-axiom one-side : (a : Z) → (size a ≡ up a) ⊎ (size a ≡ down a)\n\
-axiom back-is : (z : Z) → (up z < down z + 128) × (down z ≤ up z + 128) → (up (back z) ≡ up z) × (down (back z) ≡ down z)\n\
-axiom kept-is : (z : Z) → Fits z → Small z → size (back z) ≡ size z\n\n\
+axiom apart-out : (a b : Z) → (Path Z a b → ⊥) → Path ℕ (up a + down b) (up b + down a) → ⊥\n\
+axiom sum-is : (a b : Z) → Path ℕ (up (add a b) + down a + down b) (down (add a b) + up a + up b)\n\
+axiom neg-is : (a : Z) → (Path ℕ (up (neg a)) (down a)) × (Path ℕ (down (neg a)) (up a))\n\
+axiom size-out : (a : Z) → Path ℕ (size a) (up a + down a)\n\
+axiom one-side : (a : Z) → (Path ℕ (size a) (up a)) ⊎ (Path ℕ (size a) (down a))\n\
+axiom back-is : (z : Z) → (up z < down z + 128) × (down z ≤ up z + 128) → (Path ℕ (up (back z)) (up z)) × (Path ℕ (down (back z)) (down z))\n\
+axiom kept-is : (z : Z) → Fits z → Small z → Path ℕ (size (back z)) (size z)\n\n\
 ruleset ints = (arith, fits-out, fits-in, small-out, apart-out, sum-is, neg-is, size-out, one-side, back-is, kept-is)\n\n";
 
 /// A rule may lead from or to a pair of statements, and from a denial. A lemma is taken at each atom that fits it, and at the atoms which that brings; its premise is a hypothesis, a field, or
@@ -3386,8 +3386,8 @@ fn a_conclusion_may_compute_with_its_premise() {
     let text = "\
 from std.Bool use Bool\n\n\
 axiom f : Bool → ℕ\naxiom g : ℕ → ℕ → ℕ\naxiom yes : Bool\naxiom no : Bool\n\
-axiom rule : (x y : Bool) (p : x ≡ y) → f (p 0) ≤ 3\n\
-axiom lemma : (x y : ℕ) (p : x ≡ y) → g (p 0) y ≤ 3\n\n\
+axiom rule : (x y : Bool) (p : Path Bool x y) → f (p 0) ≤ 3\n\
+axiom lemma : (x y : ℕ) (p : Path ℕ x y) → g (p 0) y ≤ 3\n\n\
 by-a-rule : (a b : Bool) → a ≡ b → f a ≤ 4\nby-a-rule a b h = omega (arith, rule)\n\n\
 at-an-atom : (a b : ℕ) → a ≤ b → b ≤ a → g a b ≤ 4\nat-an-atom a b p q = omega (arith, lemma)\n\n\
 implied : (a : ℕ) → (a < 9 → yes ≡ no) → a < 5 → f yes ≤ 4\nimplied a h p = omega (arith, rule)\n";

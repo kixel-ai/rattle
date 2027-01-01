@@ -205,7 +205,11 @@ impl<'a, 't> Scoper<'a, 't> {
     /// The set that `tactic` names ([`crate::tactic::Tactic::its_own_set`]), read as a whole path at `at`, or, in a term that a front end hands over, taken from an import that the front end states, if there is one. It is not read in the set's own library.
     fn its_own_set(&mut self, tactic: &TacticAt, at: Span) -> Option<GlobalId> {
         use antt_text::show::first_name;
-        let (module, name) = tactic.set?.rsplit_once('.')?;
+        let set = tactic.set?;
+        let Some((module, name)) = set.rsplit_once('.') else {
+            self.lacks_its_own_set(set, set, true);
+            return None;
+        };
         let here = self.module_name.as_deref().map(first_name);
         if here == Some(first_name(module)) {
             return None;
@@ -225,12 +229,17 @@ impl<'a, 't> Scoper<'a, 't> {
             self.lacks_its_own_set(module, names, covered);
             return None;
         };
+        if self.globals.looks().get(row.global).kind != GlobalKind::Set {
+            self.lacks_its_own_set(module, names, true);
+            return None;
+        }
         self.notes_the_home_of(row.global, at);
         Some(row.global)
     }
 
-    /// A call goes on without a set of `module`, whose path this text writes `written`; `covered`: that leads into another library. That stops the module, unless the call stands in a probe, or in a term
-    /// whose front end states nothing of the set's library, or, if `module` is built in, does not state that.
+    /// A plug-in's set is required even in a host term. Removing the last import
+    /// that led to it must stop the module. A probe never admits a term. Hosts
+    /// can still run the built-in arithmetic tactics without the native module.
     #[cold]
     fn lacks_its_own_set(&self, module: &str, written: &str, covered: bool) {
         let from = match crate::session::is_builtin_module(module) {
@@ -238,7 +247,8 @@ impl<'a, 't> Scoper<'a, 't> {
             false => antt_text::show::first_name(module),
         };
         let stated = |path: &String, _: &Loaded| ModuleExports::seen_whole_from(from, path);
-        let wanted = covered
+        let wanted = !crate::session::is_builtin_module(module)
+            || covered
             || self.mentioned.is_some()
             || self.held(from).is_some()
             || self.available.any(stated);

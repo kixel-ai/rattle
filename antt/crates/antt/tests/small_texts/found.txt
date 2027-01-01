@@ -4140,7 +4140,7 @@ S = W ℕ
 -- axiom
 axiom all : {A : Type 0} {P : W A → Type 0} → ((x : W A) → P x) → (q : W A) → P q
 -- axiom
-axiom any : {A : Type 0} {x y : A} → x ≡ y
+axiom any : {A : Type 0} {x y : A} → Path A x y
 
 -- rejected TypeMismatch
 i2 : (x : S) → x ≡ x
@@ -5565,7 +5565,7 @@ axiom F : ℕ → Type 0
 -- axiom
 axiom p : ℕ → ℕ
 -- axiom
-axiom pe : (n : ℕ) → p n ≡ n
+axiom pe : (n : ℕ) → Path ℕ (p n) n
 -- axiom
 axiom sz : (n : ℕ) → F n → ℕ
 
@@ -5898,16 +5898,16 @@ abbrev refl {ℓ} : {A : Type ℓ} {a : A} → a ≡ a
 refl {a = a} = λ _. a
 
 -- axiom
-axiom sym {ℓ} : {A : Type ℓ} {a b : A} → a ≡ b → b ≡ a
+axiom sym {ℓ} : {A : Type ℓ} {a b : A} → Path A a b → Path A b a
 
 infixr 5 ◌∙◌
 -- axiom
-axiom ◌∙◌ {ℓ} : {A : Type ℓ} {a b c : A} → a ≡ b → b ≡ c → a ≡ c
+axiom ◌∙◌ {ℓ} : {A : Type ℓ} {a b c : A} → Path A a b → Path A b c → Path A a c
 
 -- axiom
 axiom f : ℕ → ℕ
 -- axiom
-axiom e : (n : ℕ) → f n ≡ n
+axiom e : (n : ℕ) → Path ℕ (f n) n
 
 data P (a b : ℕ) : Type 0 where
   p : P a b
@@ -5977,11 +5977,11 @@ abbrev refl {ℓ} : {A : Type ℓ} {a : A} → a ≡ a
 refl {a = a} = λ _. a
 
 -- axiom
-axiom sym {ℓ} : {A : Type ℓ} {a b : A} → a ≡ b → b ≡ a
+axiom sym {ℓ} : {A : Type ℓ} {a b : A} → Path A a b → Path A b a
 
 infixr 5 ◌∙◌
 -- axiom
-axiom ◌∙◌ {ℓ} : {A : Type ℓ} {a b c : A} → a ≡ b → b ≡ c → a ≡ c
+axiom ◌∙◌ {ℓ} : {A : Type ℓ} {a b c : A} → Path A a b → Path A b c → Path A a c
 
 record R : Type 0 where
   g : ℕ → ℕ
@@ -6752,7 +6752,7 @@ refl {a} = λ i. a
 
 infixr 20 ◌∙◌
 -- axiom
-axiom ◌∙◌ : {A : Type 0} {a b c : A} → a ≡ b → b ≡ c → a ≡ c
+axiom ◌∙◌ : {A : Type 0} {a b c : A} → Path A a b → Path A b c → Path A a c
 
 t : (f : ℕ → ℕ → ℕ) (l : (x : ℕ) → f x x ≡ x) (a : ℕ) → ℕ
 t f l a =
@@ -9921,11 +9921,11 @@ abbrev refl {ℓ} : {A : Type ℓ} {a : A} → a ≡ a
 refl {a = a} = λ _. a
 
 -- axiom
-axiom sym {ℓ} : {A : Type ℓ} {a b : A} → a ≡ b → b ≡ a
+axiom sym {ℓ} : {A : Type ℓ} {a b : A} → Path A a b → Path A b a
 
 infixr 5 ◌∙◌
 -- axiom
-axiom ◌∙◌ {ℓ} : {A : Type ℓ} {a b c : A} → a ≡ b → b ≡ c → a ≡ c
+axiom ◌∙◌ {ℓ} : {A : Type ℓ} {a b c : A} → Path A a b → Path A b c → Path A a c
 
 -- rejected TypeMismatch
 t {ℓ} : {A : Type ℓ} (x y : A) → x ≡ y → y ≡ x
@@ -15284,7 +15284,7 @@ record R1 (n : ℕ) : Type 0 where
   r1 : Pf {a = n} {b = n} cc
   r2 : P assumption
 
--- axiom
+-- rejected Scope axiom-needs-explicit-terms
 axiom a1 : (n : ℕ) → P assumption
 
 mutual

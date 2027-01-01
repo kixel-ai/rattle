@@ -326,8 +326,9 @@ pub enum ReadFile {
 pub struct FilePoll {
     /// SHA-256 of successfully read source files.
     pub sha256: std::collections::HashMap<std::ffi::OsString, String>,
-    /// File types from symlink_metadata, without following links.
-    pub file_types: std::collections::HashMap<std::ffi::OsString, Option<std::fs::FileType>>,
+    /// File types from symlink_metadata, without following links, or why a path could not be inspected.
+    pub file_types:
+        std::collections::HashMap<std::ffi::OsString, Result<Option<std::fs::FileType>, String>>,
 }
 
 /// One analyzed file. Every method returns the same answer each time, except

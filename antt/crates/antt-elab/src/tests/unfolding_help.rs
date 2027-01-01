@@ -4632,7 +4632,7 @@ fn a_form_of_a_v_type_asks_for_what_its_type_is_stuck_on() {
 /// A call asks for what its goal, its list and the types around name: a line tells that, with no trial.
 #[test]
 fn a_call_asks_for_what_its_types_name() {
-    let more = "axiom ax : ℕ → ℕ\n\nabbrev wrap : ℕ\nwrap = double zero\n\nsame : (n : ℕ) → n ≡ n\nsame n = refl\n\naxiom listed : (n : ℕ) → ax n ≡ twice zero\n\n";
+    let more = "axiom ax : ℕ → ℕ\n\nabbrev wrap : ℕ\nwrap = double zero\n\nsame : (n : ℕ) → n ≡ n\nsame n = refl\n\naxiom listed : (n : ℕ) → ◌≡◌ {A = ℕ} (ax n) (twice zero)\n\n";
     let hypothesis = "(n : ℕ) → n ≡ double zero → same n ≡ same (n) → ax n ≡ ax n → n ≡ zero";
     let of = |ty: &str, line: &str, body: &str| {
         let c = run(&format!("{more}t : {ty}\n{line}t n e p q = {body}\n"));

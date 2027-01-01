@@ -452,7 +452,7 @@ fn what_only_looks_like_part_of_a_library_is_refused_aloud() {
     let (code, said) = run("src/Top.antt");
     assert_eq!(code, Some(1), "{said}");
     assert!(
-        said.contains("module `p.Out.Bad`: its file would be reached through")
+        said.contains("module `p.Out`: its file would be reached through")
             && said.contains(through),
         "{said}"
     );
@@ -494,20 +494,21 @@ fn what_only_looks_like_part_of_a_library_is_refused_aloud() {
         std::fs::remove_file(src.join(beside.0)).unwrap();
         module("L.antt", plain_l);
     }
-    // the folder beside a module is itself the link: `L` has no `mod` line for what is behind it, so that is no bar
-    // to a data type `T` of `L`, over the cache of a run before the link came and over an empty one
+    // Even with no `mod` line in L.antt, ruling out a second source at L/Lib.antt would take us through the link.
+    // This holds over a cache from before the link came and over an empty one.
     std::fs::remove_dir(src.join("L")).unwrap();
     module("L.antt", data_t);
     top("use p.L\n");
     assert_eq!(antt("kept", &["check"], "src/Top.antt").0, Some(0));
     symlink("../../ext/LL", src.join("L")).unwrap();
-    for (cache, what) in [
-        ("kept", "src/Top.antt"),
-        ("empty", "src/Top.antt"),
-        ("empty-2", "src/L.antt"),
+    for (cache, what, status) in [
+        ("kept", "src/Top.antt", 1),
+        ("empty", "src/Top.antt", 1),
+        ("empty-2", "src/L.antt", 2),
     ] {
         let (code, said) = antt(cache, &["check"], what);
-        assert_eq!(code, Some(0), "{cache}, {what}: {said}");
+        assert_eq!(code, Some(status), "{cache}, {what}: {said}");
+        assert!(said.contains(through), "{cache}, {what}: {said}");
     }
     // (and with the line no import reaches it)
     module("L.antt", "pub mod T\n");

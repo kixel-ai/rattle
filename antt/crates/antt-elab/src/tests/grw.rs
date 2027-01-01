@@ -337,8 +337,8 @@ Le ⦃o⦄ = o.le
 
 axiom via : {over} (x y z : A) → {le} x y → {le} y z → {le} x z
 axiom same : {over} (x : A) → {le} x x
-axiom mono : {over} (x y : A) → {le} x y → {le} (g x) (g y)
-axiom below : {over} (x : A) → {le} (f x) x
+axiom mono : {over} (x y : A) → {le} x y → {le} (g {{A = A}} x) (g {{A = A}} y)
+axiom below : {over} (x : A) → {le} (f {{A = A}} x) x
 "
     )
 }
@@ -346,7 +346,7 @@ axiom below : {over} (x : A) → {le} (f x) x
 /// An argument in `⦃ ⦄` that neither the place nor the statement wanted shows is looked up.
 #[test]
 fn an_instance_argument_is_looked_up() {
-    let src = of_the_class("Le")
+    let src = of_the_class("Le {A = A} ⦃o = o⦄")
         + "
 declared : (x : B) → Le (g (f x)) (g x)
 declared x = grw (via, same, mono, below)

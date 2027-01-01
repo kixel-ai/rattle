@@ -1770,7 +1770,7 @@ module _ (F : Type 0 → Type 0) (fmap : (A B : Type 0) → (A → B) → F A �
   fm {A} {B} f x = fmap A B f x
 
   -- axiom
-  axiom fmap_comp : {A B C : Type 0} (g : B → C) (f : A → B) (x : F A) → fm g (fm f x) ≡ fm (λ a. g (f a)) x
+  axiom fmap_comp : {A B C : Type 0} (g : B → C) (f : A → B) (x : F A) → Path (F C) (fm {A = B} {B = C} g (fm {A = A} {B = B} f x)) (fm {A = A} {B = C} (λ a. g (f a)) x)
 
   -- rejected RewriteNoOccurrence
   u4 : {A : Type 0} (f : A → A) (x : F A) → fm f (fm f (fm f x)) ≡ fm (λ a. f (f (f a))) x
@@ -2404,21 +2404,21 @@ axiom P : ℕ → Type 0
 -- axiom
 axiom f : ℕ → ℕ
 -- axiom
-axiom lp : P 3 → f 0 ≡ 0
+axiom lp : P 3 → Path ℕ (f 0) 0
 -- axiom
-axiom lq : (n : ℕ) → P n → f n ≡ 0
+axiom lq : (n : ℕ) → P n → Path ℕ (f n) 0
 -- axiom
-axiom index : {n : ℕ} → (P n → f 0 ≡ 0) → ℕ
+axiom index : {n : ℕ} → (P n → Path ℕ (f 0) 0) → ℕ
 -- axiom
-axiom keep : (n : ℕ) → f n ≡ 0 → ℕ
+axiom keep : (n : ℕ) → Path ℕ (f n) 0 → ℕ
 -- axiom
-axiom at_f : {n : ℕ} → f n ≡ 0 → ℕ
+axiom at_f : {n : ℕ} → Path ℕ (f n) 0 → ℕ
 -- axiom
 axiom below : {n : ℕ} → n ≤ 3 → ℕ
 -- axiom
 axiom wants : {n : ℕ} → P n → ℕ
 -- axiom
-axiom f3 : f 3 ≡ 0
+axiom f3 : Path ℕ (f 3) 0
 -- axiom
 axiom p3 : P 3
 
@@ -2513,15 +2513,15 @@ let_at h = let m : ℕ = _ in let q : P m → f m ≡ 0 = lq m in rw (q, p3) at 
 data Bx {ℓ} : Type ℓ where
   bx : Bx
 -- axiom
-axiom needs : Bx {1} → f 0 ≡ 0
+axiom needs : Bx {1} → Path ℕ (f 0) 0
 -- axiom
-axiom use_l {ℓ} : (Bx {ℓ} → f 0 ≡ 0) → ℕ
+axiom use_l {ℓ} : (Bx {ℓ} → Path ℕ (f 0) 0) → ℕ
 -- axiom
 axiom size {ℓ} : Bx {ℓ} → ℕ
 -- axiom
-axiom size_is : (u : Bx {1}) → size u ≡ 0
+axiom size_is : (u : Bx {1}) → Path ℕ (size u) 0
 -- axiom
-axiom at_size {ℓ} : ((u : Bx {ℓ}) → size u ≡ 0) → ℕ
+axiom at_size {ℓ} : ((u : Bx {ℓ}) → Path ℕ (size u) 0) → ℕ
 -- rejected RewriteUndetermined
 level_rw : ℕ
 level_rw = use_l (λ x. rw (needs, x))

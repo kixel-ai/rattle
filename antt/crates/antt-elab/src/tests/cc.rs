@@ -1311,7 +1311,7 @@ a-constructor : (z : B) (r : z ≡ tt) → kk (hk z (mk z)) ≡ kk tt
 a-constructor z r = cc r
 
 axiom kw : B → B
-axiom lem : {x : B} → kw x ≡ x
+axiom lem : {x : B} → ◌≡◌ {A = B} (kw x) x
 
 reached-before-what-holds-it : (z : B) (r : z ≡ tt) → kk (hk z (mk z)) ≡ kk (kw tt)
 reached-before-what-holds-it z r = cc (r, lem)
@@ -1426,7 +1426,7 @@ as-generated c = cc
 
 axiom fa : ℕ → ℕ
 axiom ga : ℕ → ℕ
-axiom qa : (n : ℕ) → fa n ≡ ga n
+axiom qa : (n : ℕ) → ◌≡◌ {A = ℕ} (fa n) (ga n)
 
 bound-by-a-let : fa zero ≡ ga zero
 bound-by-a-let = let k : ℕ × (fa zero ≡ ga zero) = (zero, λ i. qa zero i) in cc

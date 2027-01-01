@@ -143,13 +143,14 @@ pub(super) fn settled(
         let (tree, resolve) = &mut *reader.borrow_mut();
         (!plugins.lack(module) && resolve.named_whole(module).is_ok()).then_some(())?;
         // (no `mod` line leads to it now, and an empty entry matches no record)
-        if !tree.is_named(module, *resolve) {
+        if !matches!(tree.is_named(module, *resolve), Ok(true)) {
             return Some(String::new());
         }
         let text = resolve.read(module);
         // (nor is a record asked in place of a text that lies here and can't be read)
         let looked = (resolve.kept()).map_or_else(Default::default, |it| it.looked.clone());
-        let lies_here = |(project, _)| looked.a_file_of(module, project) == Some(true);
+        let lies_here =
+            |(project, _)| !matches!(looked.a_file_of(module, project), Ok(None | Some(false)));
         if text.is_err() && resolve.project().is_some_and(lies_here) {
             return Some(String::new());
         }
@@ -417,6 +418,7 @@ fn prelude(
                     unfoldable: false,
                     private: false,
                     axiom: false,
+                    not_explicit: false,
                     pattern: false,
                     instance: false,
                     lends: Vec::new(),

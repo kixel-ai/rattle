@@ -317,7 +317,7 @@ Advanced model, invariant, and ghost-state features:
 
 ### Empty slots, in-place editors, and snapshots
 
-A `std::slot::Slot<T>` is room for a `T`, with no flag. A clause sees an `Option T`, so a buffer that is partly full can be safe code. Its `put`, `get`, `get_mut`, `take` and `clear` are safe, and all but `put` require that it is full. `core::slot` also has `empty_array`, `from_array`, `take_array`, `values`, `values_mut`, `move_within`, `move_from`, `copy_from`, `clone_from`, `fill`, and `with_slots` (which safely turns `&mut [T]` into `&mut [Slot<T>]` for a closure whose postcondition restores `AreFull`). On the heap, `std::slot::Slots<T>` (`alloc::slot::Slots<T>`) is a verified `List (Option T)` buffer with `try_with_capacity` and `try_grow`, and `alloc::Gap<T, A>` edits a `Vec` in place across three runs.
+A `std::slot::Slot<T>` is room for a `T`, with no flag. A clause sees an `Option T`, so a buffer that is partly full can be safe code. Its `put`, `get`, `get_mut`, `take` and `clear` are safe, and all but `put` require that it is full. `core::slot` also has `empty_array`, `from_array`, `take_array`, `values`, `values_mut`, `move_within`, `move_from`, `copy_from`, `clone_from`, `fill`, and `with_slots` (which safely turns `&mut [T]` into `&mut [Slot<T>]` for a closure whose postcondition restores `AreFull`). On the heap, `std::slot::Slots<T>` (`alloc::slot::Slots<T>`) is a verified `List (Option T)` buffer with `try_with_capacity` and `try_grow`, and `std::vec::Gap<T, A>` (`alloc::Gap<T, A>`) edits a `Vec` in place across three runs.
 
 ```rattle
 pub struct Stack<T> {
@@ -390,14 +390,21 @@ That adds the goal `prove`, and later goals get its fact as `known.prove`. It is
 
 A loop's invariant goes in [`proofs/Invariants.antt`](../tests/programs/vec/app/proofs/Invariants.antt), with a decreasing measure if the loop has to end. An invariant sees what a `&` variable points to as its `.now` (and `now.v-initial` for the entry value of a variable changed in the loop), while a measure sees it directly. If a function mentions a type like `String`, its answers and invariants may have to take [that type's hidden part](../compiler/proving/statements/README.md#hidden-parts).
 
-A recursive `f` that has to end gives a size there, as `abbrev pub f-size`.
+A recursive `f` that has to end gives a size there, as `abbrev pub f-size`. Each call within a cycle must strictly decrease the size. By default it must be independent of the last values of mutable references. If a trait's ghost member may read a last value, give an upper bound as well. For example, [this recursive function](../compiler/proving/proof-terms/tests/examples/recursion/size_bound/src/lib.rt) takes a ghost `fuel` and gives this bound in [its invariants](../compiler/proving/proof-terms/tests/examples/recursion/size_bound/proofs/Invariants.antt).
+
+```antt
+abbrev pub run-size-bound {𝓁} : (g : _) (ghosts : _) → given.run-size-bound-given {𝓁} g ghosts
+run-size-bound _ ghosts = ghosts.fuel
+```
+
+The bound sees only the generics and ghost arguments. Omit either binder if the function has none of that kind. The goal `run-size-bounded` asks you to prove that the size at entry is at most the bound, given `requires` and `total_if`. The fuel itself can stay the same on every call.
 
 That file also gives a call's ghost arguments. Inside `f-given`, `CALL-ghosts` sees only plain parameters (no lifetimes or type parameters); local variables still need a small helper function, but generic or lifetime parameters can be read directly by giving `f-CALL-ghosts {𝓁} : f-CALL-ghosts-given {𝓁}` as a standalone declaration in `Invariants.antt` (with a `CALL-ghosts-settled` goal, defaulting to `refl`). Where a call passes `core::marker::Brand` for a methodless ghost trait, `Invariants.antt` instantiates that trait's members from the caller's plain arguments (such as `Brand-Opening = λ args. record { total = args.total }`), as in [`tests/programs/keyed/bank`](../tests/programs/keyed/bank/proofs/Invariants.antt) and [`ghosts`](../compiler/proving/proof-terms/tests/examples/ghosts/proofs/Invariants.antt).
 
 Additional prover hooks in `proofs/` and `specs/`:
 
 - **Prefix-scoped tactics (`PREFIX-default_tactic`):** `pub ruleset m-default_tactic = (...)` in `proofs/Lib.antt` applies to every proof name matching the longest prefix `m`, avoiding global ruleset blowup ([`tests/prover/tactics`](../tests/prover/tactics/proofs/Lib.antt)). Public submodules of `proofs/Lib.antt` can export `f` or `f-GOAL` directly without re-exporting them in `Lib.antt`.
-- **Loop bounds, partial-function measures & settled sizes:** `f-loop-i-bound` supplies a constant upper bound when a measure depends on generic `&mut` end values; `f-loop-i-measure` gives a measure for a single loop under a leveled lock inside a partial function; `X-size-settled` proves once per generic recursive type that its size is independent of `&mut` ends (`RattleStatements.Proofs.Settled.by_induction`).
+- **Loop bounds, partial-function measures & settled sizes:** Like `f-size-bound`, `f-loop-i-bound` supplies an initial upper bound when a measure depends on generic `&mut` end values; `f-loop-i-measure` gives a measure for a single loop under a leveled lock inside a partial function; `X-size-settled` proves once per generic recursive type that its size is independent of `&mut` ends (`RattleStatements.Proofs.Settled.by_induction`).
 - **Short slices & stable goal contexts:** `NAME-short_slices : Unit {0}` in `Invariants.antt` tells proofs that slices of non-ZST structs/enums/references fit in `isize`. Factor large goal proofs into helper lemmas taking `known : needs.f-at-GOAL`.
 - **Detached trait specs & test-only proofs:** `specs/Impls.antt` can supply omitted ghost members or replace default ghost members for any trait impl (including macro-generated impls), while `proofs/Impls.antt` is wrapped opaquely so proof edits do not recheck downstream crates. Test-only specs and proofs live in `specs/ForTests.antt`, `proofs/ForTests.antt`, `proofs/Invariants/ForTests.antt`, and `proofs/Impls/ForTests.antt`.
 

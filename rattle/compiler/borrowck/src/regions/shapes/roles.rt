@@ -8,7 +8,7 @@ ghost { from Rattle.types.specs.Table use Has, node_at };
 
 use crate::context::Scope;
 use crate::regions::shapes::{Implied, Position, Shape};
-use crate::regions::unheld::{Generic, Hold, hold_of};
+use crate::regions::unheld::{Generic, Hold, Holding, hold_in};
 use crate::tables::Tables;
 use base::ItemId;
 use types::{Access, Definition, DropUse, Head, Lifetime, Origin, Ty, Variance};
@@ -28,8 +28,8 @@ pub struct Role {
 }
 
 impl Role {
-    /// The role of an entry's lifetime or part, counting the lifetimes first.
-    pub fn of(scope: &Scope<'_>, ty: Ty, index: usize) -> Role
+    /// The role of an entry's lifetime or part, counting the lifetimes first. `holding` is the type's.
+    pub fn of(scope: &Scope<'_>, ty: Ty, index: usize, holding: &Option<Holding>) -> Role
         requires ty { Has scope.now.table.now ty }
         requires index {
             index < length (node_at scope.now.table.now ty).lifetimes
@@ -40,8 +40,13 @@ impl Role {
             Head::Named(id) => {
                 let definition = scope.definition_at(ty, id);
                 let drop_use = definition.drop_uses()[index];
-                let hold = hold_at(scope, ty, index, definition);
-                let is_replaced = hold == Hold::Unheld && is_replaced_by(definition.promised(), index);
+                let generic = match index.checked_sub(scope.table.lifetimes_at(ty).len()) {
+                    Some(part) => Generic::Parameter(part),
+                    None => Generic::Lifetime(index),
+                };
+                let hold = hold_in(holding, generic);
+                let is_replaced = hold == Hold::Unheld
+                    && is_replaced_by(definition.promised(), index);
                 let is_replaced_outside = is_replaced_by(
                     promised_outside(scope, id, definition),
                     index,
@@ -226,18 +231,19 @@ fn within(outer: Hold, inner: Hold) -> Hold {
     }
 }
 
+/// What a value of this type holds, or nothing if that is everything.
 #[inline]
-fn hold_at(scope: &Scope<'_>, ty: Ty, index: usize, definition: &Definition) -> Hold
+pub fn holding_of(scope: &Scope<'_>, ty: Ty) -> Option<Holding>
     requires { Has scope.now.table.now ty }
 {
+    let Head::Named(id) = scope.head(scope.home(), ty) else {
+        return None;
+    };
+    let definition = scope.definition_at(ty, id);
     if !matches!(definition.origin(), Origin::Closure(_) | Origin::Coroutine(_))
         && definition.promised().is_none()
     {
-        return Hold::Held;
+        return None;
     }
-    let generic = match index.checked_sub(scope.table.lifetimes_at(ty).len()) {
-        Some(part) => Generic::Parameter(part),
-        None => Generic::Lifetime(index),
-    };
-    hold_of(scope, scope.table, ty, generic)
+    Holding::new(scope, scope.table, ty)
 }

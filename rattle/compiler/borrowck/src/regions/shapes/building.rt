@@ -13,12 +13,13 @@ ghost { from Rattle.types.specs.Table use Has, node_at };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Quantifiers use All };
 
-use super::roles::{Role, Shared};
+use super::roles::{Role, Shared, holding_of};
 use super::{Implied, Placed, Position, Shape, pointee_len};
 use crate::context::Scope;
 use crate::ids::{ImpliedId, PositionId, key};
 use crate::range::{IdRange, successor};
 use crate::regions::Region;
+use crate::regions::unheld::Holding;
 use crate::tables::Tables;
 use base::{Id, ItemId, SmallVec};
 use types::{DropUse, Head, Lifetime, Outlives, Ty, Variance};
@@ -41,9 +42,10 @@ impl Tables {
             has_applied |= part.has_applied;
         }
 
-        let (start, from_end, of_parts) = self.place(scope, ty, parts);
+        let holding = holding_of(scope, ty);
+        let (start, from_end, of_parts) = self.place(scope, ty, parts, &holding);
         let pointee = pointee_len(scope.table.head_at(ty), parts);
-        let shared = self.push_lifetimes(scope, ty, pointee, of_parts);
+        let shared = self.push_lifetimes(scope, ty, pointee, of_parts, &holding);
         let positions = self.positions_since(start);
         let placed = from_front(self, positions, from_end.as_slice());
         Shape {
@@ -64,9 +66,10 @@ impl Tables {
         ensures valid { IsShape self.new result }
     {
         let (next, mut of_part) = (self.next_position(), Shared::none());
-        let start = self.place_part(scope, ty, 0, part, next, &mut of_part);
+        let holding = holding_of(scope, ty);
+        let start = self.place_part(scope, ty, 0, part, next, &mut of_part, &holding);
         let pointee = pointee_len(scope.table.head_at(ty), &[part]);
-        let shared = self.push_lifetimes(scope, ty, pointee, of_part);
+        let shared = self.push_lifetimes(scope, ty, pointee, of_part, &holding);
         let positions = self.positions_since(start);
         let placed = Placed {
             shape: part,
@@ -108,6 +111,7 @@ impl Tables {
         ty: Ty,
         pointee: u32,
         mut shared: Shared,
+        holding: &Option<Holding>,
     ) -> Shared
         requires { Has scope.now.table.now ty }
         ensures grows { Grows self.old self.new }
@@ -120,7 +124,7 @@ impl Tables {
         let binders = scope.table.head_at(ty).binds_lifetimes() as u32;
         for pushed in 0..lifetimes.len() {
             let index = lifetimes.len() - 1 - pushed;
-            let role = Role::of(scope, ty, index);
+            let role = Role::of(scope, ty, index, holding);
             self.push_lifetime(lifetimes[index], role, binders, pointee);
             shared.note(role);
         }
@@ -134,6 +138,7 @@ impl Tables {
         scope: &Scope<'_>,
         ty: Ty,
         parts: &[Shape],
+        holding: &Option<Holding>,
     ) -> (PositionId, SmallVec<Placed>, Shared)
         requires ty { Has scope.now.table.now ty }
         requires parts { All (IsShape self.old) parts.now }
@@ -149,7 +154,7 @@ impl Tables {
         for pushed in 0..count {
             let index = count - 1 - pushed;
             let (shape, offset) = (parts[index], self.positions_since(start).len());
-            start = self.place_part(scope, ty, index, shape, start, &mut shared);
+            start = self.place_part(scope, ty, index, shape, start, &mut shared, holding);
             placed.push(Placed { shape, offset });
         }
         (start, placed, shared)
@@ -165,6 +170,7 @@ impl Tables {
         part: Shape,
         start: PositionId,
         shared: &mut Shared,
+        holding: &Option<Holding>,
     ) -> PositionId
         requires ty { Has scope.now.table.now ty }
         requires index { index < length (node_at scope.now.table.now ty).children }
@@ -180,7 +186,12 @@ impl Tables {
         if part.len() == 0 {
             return start;
         }
-        let role = Role::of(scope, ty, scope.table.lifetimes_at(ty).len() + index);
+        let role = Role::of(
+            scope,
+            ty,
+            scope.table.lifetimes_at(ty).len() + index,
+            holding,
+        );
         let is_binder = scope.table.head_at(ty).binds_lifetimes();
         let next = self.next_position();
         if start == next

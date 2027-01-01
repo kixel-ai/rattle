@@ -119,3 +119,11 @@ fn promises<T: Copy>(_: T) -> impl Fn(u8) -> u8 + 'static { |x| x }
 fn keeps_a_promise<T: Copy>(x: T) { lasts(&promises(x)) }
 // Nor do they in the type of a closure or a future that it gives.
 fn gives_others<T: Copy>() { lasts(&|| async { 1u8 }); lasts(&async { || 1u8 }); lasts(&|x| promises::<T>(x)) }
+
+// It may be any number of closures and futures deep, and one may be named in many places.
+fn wraps<R, F: Fn() -> R>(f: F) -> impl Fn() -> R { move || f() }
+fn waits<F: Future>(f: F) -> impl Future<Output = F::Output> { f }
+fn bad_type_far_inside<T: Copy>() { lasts(&|| || async { || || async { || None::<T> } }) }
+fn nothing_far_inside<T: Copy>() { lasts(&|| || async { || || async { || 1u8 } }) }
+fn bad_type_behind_others<T: Copy>() { lasts(&wraps(|| wraps(|| waits(async { wraps(|| async { wraps(|| None::<T>) }) })))) }
+fn bad_item_behind_others<I: Iterator>() { lasts(&wraps(|| wraps(|| async { |_: &I| async { None::<I::Item> } }))) }

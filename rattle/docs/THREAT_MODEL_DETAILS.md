@@ -142,7 +142,10 @@ A contract cannot use `≡` or `≢` on a value whose mathematical type contains
 
 - A clause sees neither the contents nor the identity of a `Cell`, `RefCell`, `OnceCell`, atomic, unleveled `Mutex` or `RwLock`, `OnceLock`, `LazyCell`, `LazyLock` or `TakeOnce`. A leveled lock still exposes its level.
 - A `Weak`, a `Waker`, a C function pointer and a guard of a `dyn` such as a `Ref` or `MutexGuard` also have opaque values. The check adds no notion of address or identity.
-- The check also covers a definition that is given such a type, as `specs.clone.Equal a b` is, whichever library has it, and a relation taken from a record, as in `(by_copy A).is_clone a b`. It doesn't look into a whole record of relations that a clause passes to another definition, so that can still compare opaque values. The compiler's own claims about how a type's bytes read may also compare them by way of the program logic.
+- The check also covers a definition that is given such a type, as `specs.clone.Equal a b` is, whichever library has it, and a relation taken from a record, as in `(by_copy A).is_clone a b`. So a clause can still compare opaque values only by way of these:
+  - A whole record of relations that it passes to another definition.
+  - A trait's own generic claim, at the type that a clause or a bound such as `where Cell<u8>: Clone` uses it with.
+  - What the compiler generates from a trait or an impl, such as `allows`, or a statement of the program logic that takes a contract or a formula and not the type itself. Those compare what bytes read as with a cell's value.
 - Ordinary unit values can still be compared. An empty enum such as `Infallible` retains its unit model so that readers are total and `result ≡ Ok x` remains meaningful for `Result<T, Infallible>`.
 
 Equality can still say less than it does in code:

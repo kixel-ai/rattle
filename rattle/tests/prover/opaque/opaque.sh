@@ -66,14 +66,16 @@ done
 # A theorem also elaborates clauses that other crates cannot see.
 cat > "$work/app.rt" <<'RT'
 use core::cell::Cell;
+ghost { from Rattle.core.specs.Traits.Clone use Equal };
 fn private(a: Cell<u8>, b: Cell<u8>) -> Cell<u8> ensures { result ≡ a } { b }
+fn helped(a: Cell<u8>, b: Cell<u8>) -> Cell<u8> ensures { Equal a result } { b }
 pub fn caller(a: Cell<u8>) -> Cell<u8> {
     let f = |c: Cell<u8>| -> Cell<u8> ensures { result ≡ c } { c };
     f(a)
 }
 RT
 if ! fails step theorem app "${options[@]}" --antt "Lib.antt=$work/Lib.antt" "$work/app.rt" ||
-    [[ $(grep -cF 'containing `Opaque`' "$work/errors") != 2 ]]; then
+    [[ $(grep -cF 'containing `Opaque`' "$work/errors") != 3 ]]; then
     cat "$work/errors"
     exit 1
 fi

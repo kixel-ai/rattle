@@ -307,7 +307,7 @@ Kept n _ = n ≡ n
         );
         project.add_files(&path("RattleOwnership"), files(&[
             ("Lib.antt", "pub mod Reads\n"),
-            ("Reads.antt", "from RattleGenerated.Prelude use ◌≡◌\nabbrev pub Agree : {A : Type 0} → A → A → Type 0\nAgree a b = a ≡ b\n"),
+            ("Reads.antt", "from RattleGenerated.Prelude use ◌≡◌\nabbrev pub Agree : {A : Type 0} → A → A → Type 0\nAgree a b = a ≡ b\npub record Read : Type 1 where\n  pub Value : Type 0\n  pub value : Value\nabbrev pub Decodes : Read → Type 0\nDecodes read = read.value ≡ read.value\n"),
         ]));
         project.add_files(&path(specs), library(spec));
         let mut module = Module::default();
@@ -347,6 +347,7 @@ Kept n _ = n ≡ n
         "(x : Cell) → Projected x x",
         // The program logic's too.
         "(x : Cell) → Agree x x",
+        "let agree = Agree {A = Cell} in (x : Cell) → agree x x",
         "(x : Cell) → Chosen (source Cell ℕ) x x",
         "(x : Cell) → Recorded x x",
         "(x : Cell) → Built x x",
@@ -394,14 +395,16 @@ Kept n _ = n ≡ n
             r.error(0)
         );
     }
-    // Only the compiler's own laws of a type can use the program logic to compare them.
-    for (claims, is_accepted) in [
-        ("Rattle.app.descriptions.checks", true),
-        ("Rattle.app.descriptions", false),
-        ("Rattle.descriptions.contracts", false),
+    // The compiler's restatement of a clause can hold a trait's own claims of a type. An author's can't.
+    for (claims, clause, is_accepted) in [
+        ("Rattle.app.descriptions.checks", "(x : Cell) → Equal x x", true),
+        ("Rattle.app.descriptions.checks", "(x : Cell) → x ≡ x", false),
+        ("Rattle.app.descriptions", "(x : Cell) → Equal x x", false),
+        ("Rattle.app.crate.contracts", "(x : Cell) → Equal x x", false),
+        ("Rattle.descriptions.contracts", "(x : Cell) → Equal x x", false),
     ] {
-        let r = run_as(claims, "Rattle.app.specs", "(x : Cell) → Agree x x", 3, "");
-        assert_eq!(r.is_accepted(), is_accepted, "{claims}");
+        let r = run_as(claims, "Rattle.app.specs", clause, 3, "");
+        assert_eq!(r.is_accepted(), is_accepted, "{claims}: {clause}");
     }
     // A type synonym can use another twice without duplicating its whole expansion.
     let mut shared = String::from("from RattleGenerated.Prelude use ℕ, ◌≡◌\n");
@@ -428,6 +431,8 @@ Kept n _ = n ≡ n
         "(x : ℕ) → Recorded x x",
         "(x : ℕ) → Agree x x",
         "(x : Cell) → Means (owns x)",
+        // The logic's own statement about a contract.
+        "(x : Cell) → Decodes (record { Value = Cell; value = x })",
     ] {
         let r = run(clause, 5, "");
         assert!(r.is_accepted(), "{clause}: {:?}", r.error(0));

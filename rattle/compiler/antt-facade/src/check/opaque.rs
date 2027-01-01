@@ -29,14 +29,18 @@ use crate::report::NO_LOCATION;
 const OPAQUE: &str = "RattleGenerated.Prelude.Opaque";
 const MESSAGE: &str = "a contract can't use `≡` or `≢` on a type containing `Opaque`. Compare only the observable fields";
 
-/// Whether the compiler states its own claims with it, and not an author: a crate's generated modules, and
-/// the program logic. Those compare what bytes read as with a cell's value, which misleads no one. Any
-/// other library can have a helper for clauses.
-fn is_for_proofs(name: &str) -> bool {
+/// Whether it's in a module that the compiler generates from a crate. Its claims compare what bytes read as
+/// with a cell's value, which misleads no one. No author writes a helper there, and what a clause says is
+/// checked where it's stated.
+fn is_generated(name: &str) -> bool {
+    let library = name.split('.').next().unwrap_or(name);
+    library.starts_with("Rattle-") && !states_contracts(library)
+}
+
+/// Whether it's in the program logic, which the compiler's claims and proofs by hand use. An author's
+/// statement can use it too.
+fn is_logic(name: &str) -> bool {
     let (library, path) = name.split_once('.').unwrap_or((name, ""));
-    if library.starts_with("Rattle-") {
-        return !states_contracts(library);
-    }
     match library {
         "RattleGenerated" => !path.starts_with("Prelude."),
         "RattleAssertions" | "RattleContracts" | "RattleCoroutines" | "RattleDescriptions"
@@ -84,7 +88,7 @@ pub(super) fn check(g: &Globals, libraries: &[Arc<Library>], handles: &Handles) 
         clear: HashSet::new(),
         holding: HashMap::new(),
         comparing: HashMap::new(),
-        is_authored: true,
+        is_restating: false,
     };
     let mut errors = Vec::new();
     // Check named specification functions when their defining crate is checked. Later
@@ -128,10 +132,11 @@ pub(super) fn check(g: &Globals, libraries: &[Arc<Library>], handles: &Handles) 
     }
     let generated = libraries.iter().flat_map(|l| l.generated());
     for (module, generated) in generated {
-        // Each type's laws, `Rattle.<crate>.descriptions.checks`, say what its `impl Owns` reads. They restate
-        // a struct's invariant too, which is checked as an author's where `contracts` states it.
+        // `Rattle.<crate>.descriptions.checks` restates what `contracts` and `crate.contracts` state, with each
+        // bound spelled out. So `where Cell<u8>: Clone` has the trait's own clauses at that type there, which
+        // no author wrote of it. Helpers are followed only from the others.
         let library = module.split('.').next().unwrap_or(module);
-        check.is_authored = !matches!(
+        check.is_restating = matches!(
             library.split(JOINER).collect::<Vec<_>>()[..],
             [_, _, "descriptions", "checks"]
         );
@@ -242,10 +247,9 @@ struct Check<'a> {
     clear: HashSet<TmId>,
     holding: HashMap<DefId, bool>,
     /// For each statement, the places of the parameters whose types it may compare values of.
-    comparing: HashMap<(TmId, bool), BTreeSet<usize>>,
-    /// Whether what is being checked is an author's, which is followed wherever it leads. The compiler's own
-    /// claims about a type aren't followed into the logic.
-    is_authored: bool,
+    comparing: HashMap<TmId, BTreeSet<usize>>,
+    /// Whether it's the compiler's restatement of clauses that are also checked where an author's are stated.
+    is_restating: bool,
 }
 
 impl Check<'_> {
@@ -429,7 +433,7 @@ impl Check<'_> {
         todo: &mut Vec<Node>,
     ) -> Option<bool> {
         let ts = self.g.terms();
-        let ((mut head, scope), mut arguments, mut is_projected) = (node, Vec::new(), false);
+        let ((mut head, mut scope), mut arguments, mut is_projected) = (node, Vec::new(), false);
         loop {
             match ts.get(head) {
                 Tm::App(f, a) => {
@@ -438,6 +442,11 @@ impl Check<'_> {
                 }
                 // It may be a field of a record of relations.
                 Tm::Proj(record, _) => (head, is_projected) = (record, true),
+                Tm::The(_, body) => head = body,
+                // A `let` names it. Whose it is decides whether to follow it.
+                Tm::Var(i) if let Some(known) = bindings.lookup(scope, i.0) => {
+                    (head, scope) = known;
+                }
                 _ => break,
             }
         }
@@ -451,6 +460,9 @@ impl Check<'_> {
                 return self.holds_opaque(carrier, bindings, opaque);
             }
             _ => {}
+        }
+        if self.is_restating {
+            return Some(false);
         }
         arguments.reverse();
         for place in self.compared_by(head, arguments.len(), is_projected)? {
@@ -540,10 +552,10 @@ impl Check<'_> {
     ) -> Option<BTreeSet<usize>> {
         let ts = self.g.terms();
         // Each body, with how many parameters and fields are around it, and where its parameters end.
-        let (count, bodies) = match ts.get(head) {
+        let (count, bodies, name, ty) = match ts.get(head) {
             Tm::Def(id, _) => {
                 let d = self.g.def(id)?;
-                if !self.is_followed(&d.name) || !(is_projected || self.is_statement(d.ty)?) {
+                if is_generated(&d.name) || !(is_projected || self.is_statement(d.ty)?) {
                     return Some(BTreeSet::new());
                 }
                 let Some(mut body) = self.meaning(d) else {
@@ -563,21 +575,22 @@ impl Check<'_> {
                         _ => break,
                     }
                 }
-                (count, vec![(body, count as u32)])
+                (count, vec![(body, count as u32)], &d.name, d.ty)
             }
             Tm::RecordTy(id, _) => {
                 let record = self.g.record(id)?;
-                if !self.is_followed(&record.name) {
+                if is_generated(&record.name) {
                     return Some(BTreeSet::new());
                 }
                 let count = record.nparams();
                 let field = |i| (ts.field(record.fields, i).1, (count + i) as u32);
-                (count, (0..record.fields.len()).map(field).collect())
+                let bodies = (0..record.fields.len()).map(field).collect();
+                (count, bodies, &record.name, record.formation_ty)
             }
             Tm::DataTy(s, _) => {
                 let data = self.g.data(s.data)?;
                 let sort = data.sorts.get(s.sort as usize)?;
-                if !self.is_followed(&sort.name) {
+                if is_generated(&sort.name) {
                     return Some(BTreeSet::new());
                 }
                 let (count, mut bodies) = (data.nparams(), Vec::new());
@@ -586,7 +599,7 @@ impl Check<'_> {
                     let field = |i| (ts.field(fields, i).1, (count + i) as u32);
                     bodies.extend((0..fields.len()).map(field));
                 }
-                (count, bodies)
+                (count, bodies, &sort.name, sort.formation_ty)
             }
             // A function that is an argument here, or a field of one.
             Tm::Var(_) | Tm::Lam(..) | Tm::Let(..) | Tm::The(..) | Tm::Rec(_) => {
@@ -594,12 +607,11 @@ impl Check<'_> {
             }
             _ => return Some(BTreeSet::new()),
         };
-        if let Some(known) = self.comparing.get(&(head, self.is_authored)) {
+        if let Some(known) = self.comparing.get(&head) {
             return Some(known.clone());
         }
         // A data type can name itself, always with the same parameters.
-        self.comparing
-            .insert((head, self.is_authored), BTreeSet::new());
+        self.comparing.insert(head, BTreeSet::new());
 
         let (mut places, mut todo, mut seen) = (BTreeSet::new(), bodies.clone(), HashSet::new());
         while let Some((t, under)) = todo.pop() {
@@ -635,13 +647,32 @@ impl Check<'_> {
                 }
             }
         }
-        self.comparing
-            .insert((head, self.is_authored), places.clone());
+        // The logic's statements about a contract, such as what its callers may do, also take the types in
+        // it, and compare what their bytes read as. Only a helper is given the type that it compares at.
+        if is_logic(name) {
+            let types = self.type_parameters(ty);
+            places.retain(|place| types.contains(place));
+        }
+        self.comparing.insert(head, places.clone());
         Some(places)
     }
 
-    fn is_followed(&self, name: &str) -> bool {
-        self.is_authored || !is_for_proofs(name)
+    /// The places of the parameters that are types.
+    fn type_parameters(&self, mut ty: TmId) -> BTreeSet<usize> {
+        let ts = self.g.terms();
+        let (mut types, mut place) = (BTreeSet::new(), 0);
+        loop {
+            match ts.get(ty) {
+                Tm::Pi(_, domain, body) => {
+                    if let Tm::Type(_) = ts.get(domain) {
+                        types.insert(place);
+                    }
+                    (ty, place) = (body, place + 1);
+                }
+                Tm::The(_, body) | Tm::Let(_, _, _, body) => ty = body,
+                _ => return types,
+            }
+        }
     }
 
     fn arity(&self, mut ty: TmId) -> usize {
@@ -974,7 +1005,7 @@ proof = Proof Bool
                 clear: HashSet::new(),
                 holding: HashMap::new(),
                 comparing: HashMap::new(),
-                is_authored: false,
+                is_restating: false,
             };
             let found = check.contains_opaque((term, Scope::default()), &mut Bindings::default());
             assert_eq!(found, expected, "{name}");

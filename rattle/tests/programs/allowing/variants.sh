@@ -229,6 +229,8 @@ check_owned() {
 
     edit $source 'one: &Vec<Item>, other: &Vec<Item>' 'one: &Vec<u8>, other: &Vec<u8>'
     edit $source 'one: &Box<Item>, other: &Box<Item>' 'one: &Box<u8>, other: &Box<u8>'
+    # An `Item` inherits `hash_slice`, which is stated with all that `Item: Hash` may do. A box has its own.
+    edit $source 'it: &Vec<Item>' 'it: &Vec<Box<Item>>'
     allocates impl-PartialEq-for-Item::eq "$equal"
     proves $owned 'hashing what allocates only when compared'
 

@@ -65,6 +65,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The parent's compiler may have to be built from an older commit's.
+          fetch-depth: 0
       - run: mbx setup --yes
       - name: Run 5-stage bootstrap and publish compiler cache
         if: github.event_name == 'push' || inputs.mode == 'cache-only'
@@ -88,8 +90,9 @@ jobs:
               echo "Verified 5-stage compiler already cached for main."
               exit 0
             fi
-            parent_sha=$(git rev-parse HEAD^ 2>/dev/null || true)
-            if ! seed=$(cd rattle && source bootstrap/steps.sh && find_verified_seed_in_cache "$cache_root" "$parent_sha" 0) || [[ -z "$seed" || ! -x "$seed" ]]; then
+            parent_sha=$(git rev-parse --verify --quiet HEAD^ || true)
+            mkdir -p rattle/build
+            if ! seed=$(cd rattle && source bootstrap/steps.sh && seed_for_commit "$cache_root" "$parent_sha" "$PWD/build/parent-seed" any) || [[ -z "$seed" || ! -x "$seed" ]]; then
               echo "::error::No verified seed in RATTLE_COMPILER_CACHE ($RATTLE_COMPILER_CACHE); seed the initial compiler once." >&2
               exit 1
             fi

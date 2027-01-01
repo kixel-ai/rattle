@@ -154,6 +154,18 @@ build_seed "$after" 3
 grep -qx mul "$work/seed" || fail "the seed is not of the merge base"
 build_seed "$calls" 3
 
+# Whoever needs a seed gets the commit's own, never the latest one, which here lacks mul.
+: > "$BUILDS"
+seed=$(source bootstrap/steps.sh; seed_for_commit "$cache" "$after" "$work/chosen" any 2> "$work/log") || fail "no seed for $after"
+[ "$seed" = "$work/chosen" ] && grep -qx mul "$seed" || fail "took another commit's seed"
+[ "$(source bootstrap/steps.sh; seed_for_commit "$cache" "$rules" "$work/unused")" = "$cache/base-key/rattle" ] && [ ! -e "$work/unused" ] ||
+  fail "built a seed that the cache has"
+unknown=0000000000000000000000000000000000000000
+[ "$(source bootstrap/steps.sh; seed_for_commit "$cache" "$unknown" "$work/unused" any)" = "$cache/base-key/rattle" ] ||
+  fail "a first bootstrap doesn't take the latest seed"
+! (source bootstrap/steps.sh; seed_for_commit "$cache" "$unknown" "$work/unused") 2> "$work/log" || fail "a batch took another commit's seed"
+clean
+
 # Each commit that teaches something is a step, however many there are before the one that calls it.
 echo rem >> compiler/lower/intrinsics
 commit 'teach more' > "$work/log"

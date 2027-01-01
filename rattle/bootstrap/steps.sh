@@ -483,6 +483,22 @@ record_compiler_cache_commit() {
 # Atomically publish a verified stage4==stage5 compiler and its image under full, compiler-only, and
 # (when built from a clean commit) by-commit keys, plus the matching antt binary for read-only
 # queue consumers. Skips cleanly if CACHE_ROOT is mounted read-only.
+# seed_for_commit CACHE_ROOT COMMIT OUTPUT [any]: prints the path of a seed that builds on COMMIT. It is the cache's, if
+# that has COMMIT's compiler, or is built at OUTPUT from the nearest ancestor's. The newest seed of another commit
+# could lack what COMMIT's library calls. `any` takes that one only if the cache has no ancestor's to build from.
+seed_for_commit() {
+  find_verified_seed_in_cache "$1" "$2" 1 && return 0
+  if nearest_cached_seed "$1" "$2" > /dev/null; then
+    bootstrap/build-seed.sh "$1" "$2" "$3" >&2 || return 1
+    printf '%s\n' "$3"
+  elif [ "${4:-}" = any ]; then
+    find_verified_seed_in_cache "$1" "$2" 0
+  else
+    echo "error: $1 has no seed of ${2:-<no commit>} or of its ancestors" >&2
+    return 1
+  fi
+}
+
 publish_compiler_cache() {
   local cache_root=$1 compiler=$2 full_key=$3 compiler_only_key=$4
   mkdir -p "$cache_root" 2>/dev/null || true

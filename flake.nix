@@ -86,6 +86,9 @@
                 # emits the 20-byte SHA-1 note AnTT's cache identity expects.
                 gcc = p.gcc.override {
                   extraBuildCommands = ''
+                    # Bazel clears the environment that lets the linker find /usr/lib. The shared folder is first, so
+                    # that only -static takes libc.a.
+                    echo "-L${p.glibc}/lib -L${p.glibc.static}/lib" >> "$out/nix-support/cc-ldflags"
                     printf '*link:\n+ %%{!r:--build-id=sha1}\n' > "$out/nix-support/build-id.specs"
                     cat <<EOF > "$out/nix-support/cc-wrapper-hook"
                     if (( ! dontLink && ! cc1 )) && [[ "\$*" != -v ]]; then
@@ -99,7 +102,6 @@
                 common
                 gcc
                 p.binutils
-                p.glibc.static # tests/ffi/images links static executables
                 p.zlib # Bazel's bundled JVM
                 p.util-linux
                 p.python313 # Unicode 15.1.0, as antt/tools/invisible-characters/invisible_characters.py requires

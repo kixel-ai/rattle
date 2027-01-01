@@ -47,7 +47,6 @@ Decided 2026-12-31 (maintainer, `/quest-plan` 24h audit): ✅ switch `tier = gat
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - coordinates bounded `optimize()` / `compile()` parallelism, tight 27 GiB scope safety, and `--batch`
 - [Bound ad-hoc and gated Bazel memory to cgroup v2 limits](/quest/m1/bound-adhoc-bazel-cgroup-resources.md) - consolidates `bazel_local_ram_mb()` and `--batch` in `scripts/rattle-proofs.sh`
 - [Share Bazel disk cache across worktrees and add guarded RATTLE_COMPILER_CACHE default](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md) - sibling cache-sharing and reader-safe GC quest (explicitly aligned on no-cache default for `./bootstrap.sh` and opt-in `--reuse-image-cache` exception for `tier = gate`)
-- [Enforce Allows.antt literal-list contract and fix //tests/prover:owed_test](/quest/m1/fix-owed-test-allows-table-contract.md) - fixes the `#179` `owed_test` failure currently hitting queue batches touching `rattle/tests/prover/`
 
 ## Hosts
 

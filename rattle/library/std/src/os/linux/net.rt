@@ -6,7 +6,74 @@
 mod netlink;
 mod options;
 
+use crate::fmt::Debug;
+use crate::io::{self, Error, ErrorKind};
+use crate::os::fd::{AsFd, AsRawFd, checked};
+use crate::os::linux;
+use crate::vec::Vec;
+
 pub use netlink::{Interface, InterfaceAddress, NextHop, Prefix, Route, RouteKind};
 pub use netlink::{interface_addresses, interfaces, routes};
 pub use options::{MtuDiscovery, SockRef};
 pub use crate::os::unix::net::address::SocketAddrExt;
+
+/// The most instructions that Linux takes, its `BPF_MAXINSNS`.
+const MOST_INSTRUCTIONS: usize = 4096;
+
+/// An instruction of classic BPF, with the fields of Linux's `sock_filter`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SockFilter {
+    /// What it does, such as `BPF_LD | BPF_B | BPF_ABS`.
+    pub code: u16,
+    /// How many instructions a jump skips if its test holds.
+    pub jt: u8,
+    /// How many it skips otherwise.
+    pub jf: u8,
+    /// The operand, such as an offset into the packet or a constant.
+    pub k: u32,
+}
+
+impl SockFilter {
+    /// The bytes of a `sock_filter`.
+    fn encode(self) -> [u8; 8] {
+        let [a, b] = self.code.to_le_bytes();
+        let [c, d, e, f] = self.k.to_le_bytes();
+        [a, b, self.jt, self.jf, c, d, e, f]
+    }
+}
+
+/// Has a program choose which socket gets each packet, among those that share an address by `SO_REUSEPORT`.
+///
+/// It reads a UDP datagram from its first byte of data, and returns a socket's index. Sockets count from 0 in the
+/// order in which they were bound, but when one closes, the last takes its place. If the program returns any other
+/// number, Linux goes by the addresses' hash, as it does without a program. A QUIC server can so keep each
+/// connection on one socket, by the bytes that it put in the connection's ID.
+///
+/// It holds for all of the sockets that share the address, and replaces the last one. It has from 1 to 4096
+/// instructions, and Linux checks them. `ErrorKind::InvalidInput` means that the program is invalid, or that the
+/// socket was bound without `SO_REUSEPORT` or has yet to set it. `ErrorKind::OutOfMemory` can mean that the program
+/// is too long for `net.core.optmem_max`.
+#[partial]
+#[never_panics]
+#[unconfined]
+pub fn attach_reuseport_cbpf<S: AsFd + Drop>(socket: S, program: &[SockFilter]) -> io::Result<()> {
+    let count = program.len();
+    if count == 0 || count > MOST_INSTRUCTIONS {
+        return Err(Error::from(ErrorKind::InvalidInput));
+    }
+    let descriptor = socket.as_fd().as_raw_fd().cast_unsigned();
+    checked(linux::setsockopt_attach_reuseport_cbpf(descriptor, encode(program).as_slice(), count))?;
+    Ok(())
+}
+
+/// The program as Linux takes it.
+fn encode(program: &[SockFilter]) -> Vec<u8>
+    requires is_short { length program.now ≤ 4096 }
+    ensures { length result ≡ length program.now * 8 }
+{
+    let mut bytes = Vec::with_capacity(program.len() * 8);
+    for it in program {
+        bytes.extend_from_slice(&it.encode());
+    }
+    bytes
+}

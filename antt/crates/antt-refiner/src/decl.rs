@@ -3,7 +3,7 @@
 
 //! Functions: signature, skeleton, body, items (s4 §4.9).
 
-use crate::block::Shared;
+use crate::block::{Components, Shared};
 use crate::face::Carried;
 use crate::items::Body;
 use crate::lam::binder_at;
@@ -40,6 +40,8 @@ pub struct State {
     pub stands: bool,
     /// each member of the block has its own tree
     pub apart: bool,
+    /// Terms and types under the shared parameters, for calls to an earlier component.
+    pub earlier: antt_values::hash::Map<DeclId, (Cx, [Tm; 2])>,
     /// of a record's fields
     fields: Vec<(Var, u32)>,
     /// the types of the functions whose bodies are read; whether all are statements, once that is asked
@@ -238,7 +240,7 @@ impl El<'_, '_> {
         self.declared(self.tree[it.d].name.at, kernel, &it.places, &it.determined)
     }
 
-    /// A function, or those of the `mutual` block `group`: one task, one symbol (s4 §4.9, §4.12).
+    /// A function, or those of the `mutual` block `group`: one task, one symbol per recursive component (s4 §4.9, §4.12).
     pub fn declare_functions(&mut self, group: DeclId, members: &[DeclId], made: &mut Made) -> Res {
         let (mut no_pattern, sketch) = (None, self.sketch);
         let found = self.declare(group, members, made, &mut no_pattern);
@@ -353,6 +355,10 @@ impl El<'_, '_> {
         let top = self.empty_cx();
         let top = self.unfolding(top, &guard);
         let (stands, cx) = (self.looks.mark(), self.under_guard(&shared, top, all[0].ty));
+        // A hole can stand for a call to any member, including a call back.
+        let parts = (members.len() > 1 && !self.sketch)
+            .then(|| self.components_of(members))
+            .filter(|parts| parts.parts.len() > 1);
         let (mut bodies, owed) = (vec![None; all.len()], self.owed_so_far());
         self.phase(Phase::Terms);
         if !bodiless {
@@ -364,7 +370,10 @@ impl El<'_, '_> {
                 true => {
                     vec![self.unread(|el| el.body(cx, group, typed[0].1, &el.decls.first.clone()))?]
                 }
-                false => self.unread(|el| el.clauses_together(cx, &typed))?,
+                false => self.unread(|el| match &parts {
+                    Some(parts) => el.by_component(cx, &typed, &all, shared.len(), parts),
+                    _ => el.clauses_together(cx, &typed),
+                })?,
             };
             self.text_ends(mark)?;
             self.a_clause_was_left_open()?;
@@ -433,9 +442,30 @@ impl El<'_, '_> {
                 self.shows_nothing_hidden(it.d, (&[body], &private), Some(line))?;
             }
         }
-        let symbol = self.own_symbol(group, members, &guard)?;
         let (mut kernels, mut stand_for) = (Vec::new(), Vec::new());
-        for (it, body) in all.iter().zip(bodies) {
+        let mut symbols = Vec::new();
+        let whole = if let Some(parts) = parts.filter(|_| sealing.opaque) {
+            symbols.resize(members.len(), None);
+            let mut earlier = Vec::new();
+            for (part, callees) in parts.parts.into_iter().zip(parts.callees) {
+                let names = Vec::from_iter(part.iter().map(|&i| members[i]));
+                // A call across components uses the compiled term. Unfolding its
+                // caller must also unfold the name in the clause it came from.
+                // Each callee's symbol already entails the shared line.
+                let called = Vec::from_iter(callees.into_iter().map(|i| earlier[i]));
+                let bound = if called.is_empty() { &guard } else { &called };
+                let symbol = self.own_symbol(group, &names, bound)?;
+                earlier.push(symbol.expect("opaque"));
+                for i in part {
+                    symbols[i] = symbol;
+                }
+            }
+            None
+        } else {
+            self.own_symbol(group, members, &guard)?
+        };
+        for (i, (it, body)) in all.iter().zip(bodies).enumerate() {
+            let symbol = symbols.get(i).copied().unwrap_or(whole);
             let (kernel, stands_for) = match body {
                 Some(body) if !sealing.opaque && guard.is_empty() => {
                     self.put_plain(it, body, made.uses.as_deref())?
@@ -455,6 +485,39 @@ impl El<'_, '_> {
         self.check_forms()?;
         (made.rows.iter_mut().zip(kernels)).for_each(|(row, kernel)| row.kernel = kernel);
         Ok(())
+    }
+
+    /// Compile only the calls that can lead back as recursive calls. Keep results in
+    /// source order for confirmation, reporting and admission of the whole block.
+    fn by_component(
+        &mut self,
+        cx: Cx,
+        typed: &[(DeclId, Val)],
+        all: &[Stated],
+        params: usize,
+        parts: &Components,
+    ) -> Res<Vec<Tm>> {
+        let mut bodies = vec![None; typed.len()];
+        for part in &parts.parts {
+            let members = Vec::from_iter(part.iter().map(|&i| typed[i]));
+            let read = self.clauses_together(cx, &members)?;
+            for (&i, body) in part.iter().zip(read) {
+                bodies[i] = Some(body);
+                if parts.called_across[i] {
+                    // The same lifting and kernel checks as for a shared motive. A
+                    // term still waiting on a blank stays under its original binders.
+                    let d = typed[i].0;
+                    let ty = self.beneath(all[i].ty, params).1;
+                    let shared = self.lift_shared(cx, ty, body, self.tree[d].name.at)?;
+                    let term = shared.unwrap_or_else(|| self.mk(Node::The(ty, body)));
+                    self.decls.earlier.insert(d, (cx, [term, ty]));
+                }
+            }
+        }
+        Ok(bodies
+            .into_iter()
+            .map(|it| it.expect("every member"))
+            .collect())
     }
 
     /// What a name on the line opens is not known while it has a hole.

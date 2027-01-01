@@ -20,7 +20,7 @@ These definitions are trusted, with [MIR's semantics](../../../logic/semantics/R
 | `linux` | `Executable`, `NewMemory`, `Rights`, `Settings`, `Claim` | `Observe`, `Subset`, `Vdso` |
 | `x86` | | `Subset`, the instructions that an executable may run, and what AVX-512 needs of the host |
 | `../../../logic/linux/inputs` | `Inputs` | |
-| `../../../logic/linux/calls` | `Calls`, `Translation`, `Vectored`, `Messages`, `Attributes`, `SystemCalls` | `Proofs` |
+| `../../../logic/linux/calls` | `Calls`, `Translation`, `Vectored`, `Messages`, `Attributes`, `Filters`, `SystemCalls` | `Proofs` |
 | `../../../logic/linux/descriptors` | `Table` | |
 | `../codegen` | `Program`, whose `IsBuiltFrom` is what a build ensures, and for a claim above `Type 0` the statement in `Lemmas/AnyClaim` | `Crate`, `Closed`, and the struct `Named` |
 | `../../mir` | | `Items`, `Meaning`, `Constants`, `Bodies`, and `Internal`'s `Grammar`, `Parser` and `Nesting`. Their types are the crate's structs and enums, some by way of `Types` |
@@ -90,6 +90,7 @@ A program can break these by its own calls, and no proof sees that:
 - The sizes and flags that come back may be anything, and don't say how much was filled. `poll` and `select` may give any count below 2^31, and any bytes in their buffers.
 - A call like `readv` takes up to 1024 buffers, and one may be empty if it starts at address 0 or 1. No listed buffer may fill the list, or `recvmsg`'s header, and nothing that `recvmsg` uses may overlap the control data that it fills. `sendmsg` and `recvmsg` take the flags that `sendto` and `recvfrom` do.
 - `getxattrat` and `setxattrat` take a header of exactly 16 bytes. The trace shows the value, its size and the flags instead.
+- `setsockopt_attach_reuseport_cbpf` takes a header of exactly 16 bytes, whose first two count from 1 to 4096 instructions. The trace shows the instructions and their number instead. Nothing says what the filter does with a packet, so which socket gets one is up to the kernel.
 - On some files, such as an eventfd, `writev` is one write per buffer.
 - The trace doesn't show where buffers are. If two outputs overlap, the later one may show the other's bytes.
 - Nothing ties what a `signalfd` gives to the signals that arrived, or says that one is ever read.

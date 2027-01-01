@@ -18,8 +18,9 @@ from RattleLanguage.Value use Value, int, ptr
 from RattleLinux.Attributes use with_attribute
 from RattleLinux.Calls use
     Vetted, any_arguments, command_index, command_place, commands, no_address, only_routes,
-    so_linger, vetted
+    so_attach_reuseport_cbpf, so_linger, vetted
 pub from RattleLinux.Calls use Entry, allowed
+from RattleLinux.Filters use with_filter
 from RattleLinux.Messages use message
 from RattleLinux.Translation use Kind, call_with, kind_of, no_load, room_size
 from RattleLinux.Vectored use at_cursor, at_offset, vectored, with_flags
@@ -325,6 +326,14 @@ abbrev pub by_its_row : Entry → Option SystemCall
 by_its_row it =
     bind (row_of it) λ row. some (by_row it row.result (map (with_size it.1) row.params))
 
+-- Whether the call finds a filter by a header.
+abbrev pub has_filter : Entry → Bool
+has_filter it = starts_with so_attach_reuseport_cbpf (command_of it.0)
+
+abbrev pub option_meaning : Entry → Option SystemCall
+option_meaning it =
+    cond (has_filter it) (bind (by_its_row it) λ call. some (with_filter call)) (by_its_row it)
+
 abbrev pub meaning : Entry → Option SystemCall
 meaning (_, Sysno.exit_group) = some exit_group
 meaning (_, Sysno.readv) = some (vectored true at_cursor)
@@ -339,6 +348,7 @@ meaning (name, Sysno.getxattrat) =
     bind (by_its_row (name, Sysno.getxattrat)) λ call. some (with_attribute call)
 meaning (name, Sysno.setxattrat) =
     bind (by_its_row (name, Sysno.setxattrat)) λ call. some (with_attribute call)
+meaning (name, Sysno.setsockopt) = option_meaning (name, Sysno.setsockopt)
 meaning it = by_its_row it
 
 -- It sends a panic's message, and is like `write` with no descriptor.
@@ -357,7 +367,7 @@ linux_calls name =
 
 -- What its registers hold. The model's row for a message has its header's fields instead.
 -- For `getxattrat` and `setxattrat` it is the row's, whose fifth and sixth are a pointer and a
--- `u32`, as the header and its size are.
+-- `u32`, as the header and its size are. A filter's row fits its call in the same way.
 abbrev pub params_of : Entry → List Param
 params_of (_, Sysno.sendmsg) = [ Param.int, Param.long, Param.int ]
 params_of (_, Sysno.recvmsg) = [ Param.int, Param.long, Param.int ]

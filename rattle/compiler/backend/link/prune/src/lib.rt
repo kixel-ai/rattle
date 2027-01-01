@@ -33,8 +33,8 @@ pub fn prune(objects: &[Object], roots: Vec<ItemId>, pool: &Pool) -> Vec<Object>
     choice.mark(pool);
     let kept = keep_all(choice.index(), objects, pool);
 
-    // The process is about to exit, so freeing this would only waste time.
-    std::mem::forget(choice);
+    // An incremental session may prune again on every edit.
+    parallel::leave(pool, vec![choice]);
     kept
 }
 

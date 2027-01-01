@@ -11,8 +11,8 @@ use crate::slice::ToVec;
 use crate::string::String;
 use crate::vec::{IntoIter, Vec};
 
-pub trait ToSocketAddrs {
-    type Iter: Iterator<Item = SocketAddr>;
+pub trait ToSocketAddrs: Drop {
+    type Iter: Iterator<Item = SocketAddr> + Drop;
 
     #[unconfined]
     fn to_socket_addrs(&self) -> io::Result<Self::Iter>;

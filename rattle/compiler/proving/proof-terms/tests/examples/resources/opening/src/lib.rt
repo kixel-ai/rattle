@@ -13,16 +13,19 @@ pub trait Shape: Clone + Drop {
 
 #[total]
 fn quietly()
+    always io { ⊤ }
     ensures io { io.new ≡ io.old }
 {}
 
 fn quietly_with<T: Shape>(shape: &T)
+    always io { ⊤ }
     ensures io { io.new ≡ io.old }
 {
     shape.is_round();
 }
 
 pub fn around_io(shape: &dyn Shape, other: &dyn Shape) -> bool
+    always io { ⊤ }
     ensures io { io.new ≡ io.old }
 {
     quietly();

@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌
 from Prim.Native.String use String
 from RattleDenotation.Platform use Exchange, SystemRequest
-from RattleGuarantees.Calls use is_named
+from RattleGuarantees.Calls use same_text
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Options use any
 from RattleLinuxDescriptors.Table use
@@ -49,16 +49,16 @@ of_each_thread Holds _ thread it own others other =
 
 -- ---- Kinds of call
 
-same_name : (wanted name : String) → is_named wanted name ≡ true → wanted ≡ name
+same_name : (wanted name : String) → same_text wanted name ≡ true → wanted ≡ name
 same_name wanted name is = path_by_compare wanted name (grind_qf only is)
 
 none_among : (test : String → Bool) (name : String) (names : List String)
     → any test names ≡ false
-    → any (λ (own : String). is_named own name) names ≡ true
+    → any (λ (own : String). same_text own name) names ≡ true
     → test name ≡ false
 none_among _ _ [] _ never = absurd (false≢true never)
 none_among test name (first ∷ rest) none_ among =
-    either_way (is_named first name)
+    either_way (same_text first name)
       (λ is. ap test (sym (same_name first name is)) ∙ grind_qf only none_)
       λ differs. none_among test name rest (grind_qf only none_) (rw differs at among)
 

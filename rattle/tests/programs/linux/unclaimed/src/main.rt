@@ -61,6 +61,11 @@ fn main() -> u8 {
         return 14;
     }
 
+    // A filter of one instruction. Descriptor 0 is closed.
+    if linux::setsockopt_attach_reuseport_cbpf(0, &[6, 0, 0, 0, 0, 0, 0, 0], 1) != -9 {
+        return 16;
+    }
+
     // The first thread's id is the process's.
     if linux::getpid() <= 0 || linux::getpid() != linux::gettid() || std::process::id() == 0 {
         return 15;

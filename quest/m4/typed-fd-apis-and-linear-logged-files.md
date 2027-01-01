@@ -29,7 +29,6 @@ Decided 2026-12-28 (afk, /quest-afk), confirmed 2026-12-29 (maintainer, `/quest-
 ## Required
 
 - [Add proven Linux UDP offload and metadata setsockopt wrappers](/quest/m1/linux-udp-offload-sockopts.md) - open PR `#24` edits `std/src/os/linux.rt`
-- [Model and expose Linux SO_ATTACH_REUSEPORT_CBPF for QUIC shard steering](/quest/m1/linux-reuseport-cbpf.md) - open PR `#38` edits `std/src/os/linux.rt` and `generate-linux.sh`
 - [Add narrow modeled external-child std::process::Command](/quest/m4/std-process-command.md) - open PR `#36` edits `std/src/os/linux.rt` and `generate-linux.sh`
 
 ## Related

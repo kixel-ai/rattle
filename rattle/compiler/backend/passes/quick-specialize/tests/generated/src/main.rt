@@ -11,15 +11,18 @@ use specializer::{DEFAULT_FUEL, Policy};
 use test_programs::{FIRST_DENSE_SEED, FIRST_O3_SEED, Program, generate, interpret};
 use versions::{Made, Order};
 
-/// From each of the two first seeds.
+/// The programs from here on have codec steps.
+const FIRST_SEED: u64 = 1;
+
+/// From each of the first seeds.
 const PROGRAMS: u64 = 24;
 
-const LEAST_MADE: usize = 2700;
+const LEAST_MADE: usize = 4200;
 
 fn main() {
     for fuel in [DEFAULT_FUEL, 4, 1] {
         let (mut count, mut agree, mut run_alike) = (0, true, true);
-        for first in [FIRST_O3_SEED, FIRST_DENSE_SEED] {
+        for first in [FIRST_SEED, FIRST_O3_SEED, FIRST_DENSE_SEED] {
             for seed in first..first + PROGRAMS {
                 let (program, policy) = (generate(seed), Policy::new(fuel));
                 let made = versions::of(&program, seed, policy, Order::Forward);

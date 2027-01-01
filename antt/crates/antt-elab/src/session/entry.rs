@@ -719,6 +719,8 @@ pub struct Entry<'t> {
     told_of_telescopes: Vec<crate::scope::PatternRead>,
     /// which `module _` blocks the groups so far stand in and have left ([`Entry::submit`])
     blocks: BlocksSoFar,
+    /// what the groups so far have declared, for the rule on `unfold … in` ([`Entry::opens_beyond_its_line`]). Of all the entry's modules: they are one file
+    shown: crate::scope::shown::Built,
     /// what the header of a module that a plug-in fills has made names of the module ([`Entry::bring`])
     header: Brought,
     /// The groups that were submitted, kept to be printed when the module has been filled ([`crate::print`]). `None` in every check: only
@@ -1274,6 +1276,7 @@ impl<'t> Entry<'t> {
             noted: Vec::new(),
             told_of_telescopes: Vec::new(),
             blocks: BlocksSoFar::default(),
+            shown: Default::default(),
             header: Default::default(),
             printing: None,
             handles: Vec::new(),
@@ -4111,7 +4114,7 @@ impl<'t> Entry<'t> {
                 self.admit.for_a_print = self.printing.is_some() && self.admit.note_types;
                 self.admit.ahead.verdict_is_wanted =
                     verdict_is_wanted || !names.gives_back() || self.printing.is_some();
-                let check = |it: &Self| {
+                let check = |it: &Self, scoped: &Scoped| {
                     let rows = Some((it.admit.privacy.as_ref(), &it.admit.table));
                     let (held_to, maker) = ((it.admit.may_cite.as_ref(), rows), Maker::FrontEnd);
                     let stack = it.admit.globals.limits().stack;
@@ -4125,13 +4128,43 @@ impl<'t> Entry<'t> {
                     }
                     Ok(fine)
                 };
-                let mut checked = check(self);
+                let mut checked = check(self, scoped);
                 if checked.is_err() && !self.imports.shut.is_empty() {
                     self.open_what_is_shut(None);
-                    checked = check(self);
+                    checked = check(self, scoped);
                 }
+                let bodies = match &checked {
+                    Ok(_) => crate::scope::shown::bodies_of_what_is_built(scoped),
+                    Err(_) => Vec::new(),
+                };
+                // (a group that antt's own scope checker made can have its refusal already)
+                let beyond = match &checked {
+                    Ok(_) if !has_its_refusal(scoped) => {
+                        self.opens_beyond_its_line(tk, scoped, &bodies)
+                    }
+                    _ => None,
+                };
+                let (mut with_it, mut of_the_text) = (None, false);
+                match beyond {
+                    Some(it) if it.through_another => {
+                        (checked, of_the_text) = (Err(it.why), true);
+                    }
+                    Some(it) => {
+                        let mut group = scoped.clone();
+                        it.leave_with(&mut group);
+                        // (the refusal is in the group's key, which the check makes)
+                        checked = check(self, &group);
+                        with_it = Some(group);
+                    }
+                    None => {}
+                }
+                let scoped = with_it.as_ref().unwrap_or(scoped);
                 let table = &mut self.scope_globals;
-                let admitted = admit_checked(&mut self.admit, tk, table, scoped, checked);
+                let mut admitted = admit_checked(&mut self.admit, tk, table, scoped, checked);
+                if admitted.1.is_none() {
+                    self.shown
+                        .note(&self.scope_globals, scoped, bodies, &admitted.0);
+                }
                 // (With no report there was nowhere to say it: the next group's report says it, as in a file. What a telescope drew
                 // waits for the next group under its block, which has it in its own arena.)
                 match self.admit.decls.len() == before {
@@ -4155,8 +4188,16 @@ impl<'t> Entry<'t> {
                     }
                     Some(_) => {
                         let under = Some(scoped.blocks());
-                        self.print_leaves_out(tk, &admitted.0, "it is malformed", under)
+                        let why = match of_the_text {
+                            true => "an `unfold … in` opens more than its line",
+                            false => "it is malformed",
+                        };
+                        self.print_leaves_out(tk, &admitted.0, why, under)
                     }
+                }
+                // (the text's mistake, not the front end's, as a clash is)
+                if of_the_text {
+                    admitted.1 = None;
                 }
                 admitted
             }
@@ -4238,6 +4279,60 @@ impl<'t> Entry<'t> {
         // (one that gave way to the same sentence of the group's own is not told yet)
         of_telescopes.retain(|p| all.contains(p));
         (all, of_telescopes)
+    }
+
+    /// Whether an `unfold … in` that other modules come to see in the group opens more than the group's `unfolding` line, by the rule and the code that hold a text to it
+    /// (`scope/shown.rs`).
+    fn opens_beyond_its_line(
+        &self,
+        tk: Toks<'_>,
+        group: &Scoped,
+        bodies: &[crate::scope::shown::Body],
+    ) -> Option<crate::scope::shown::BeyondTheLine> {
+        let (own, table) = (self.admit.file, &self.scope_globals);
+        let at_hand = || {
+            let tables = self.imports.iter().filter_map(|(_, it)| it.as_deref().ok());
+            tables.filter(|it| it.whole && it.block_path().is_none())
+        };
+        let home_of = |g: crate::ast::GlobalId| match table.file_of(g) {
+            file if file == own => {
+                let begun = self.begun_from.partition_point(|from| *from <= g.0);
+                self.begun[..begun].last().map(String::as_str)
+            }
+            super::PRIM_FILE => Some(super::PRIM_MODULE_NAME),
+            file => {
+                let homes = self.admit.privacy.as_ref().map(|it| &it.homes);
+                let named = homes.and_then(|it| it.get(&file)).map(String::as_str);
+                named.or_else(|| Some(at_hand().find(|it| it.file == file)?.module.as_str()))
+            }
+        };
+        let here = self.begun.last().unwrap_or(&self.module);
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "of a global that stands in the group's tree, or in that of a group before it: each has a read of the row, whose hash covers the name and the kind"
+        )]
+        let is_shut_above = |g: crate::ast::GlobalId| {
+            let file = table.file_of(g);
+            file != own && table.get(g).kind.may_be_unfolded() && {
+                let above = |it: &&ModuleExports| {
+                    it.file == file && ModuleExports::seen_whole_from(&it.module, here)
+                };
+                at_hand().filter(above).any(|it| {
+                    let mut rows = self.asked.named(it, &table.get(g).name).into_iter();
+                    rows.any(|row| {
+                        row.global == g && !row.public && !self.asked.unfolds_outside(it, row)
+                    })
+                })
+            }
+        };
+        let around = crate::scope::shown::Around {
+            toks: tk,
+            globals: table,
+            file: own,
+            home_of: &home_of,
+            is_shut_above: &is_shut_above,
+        };
+        self.shown.opens_beyond_the_line(around, group, bodies)
     }
 
     /// What of `group` is the text's mistake and not its maker's, if anything. A level parameter named
@@ -4735,6 +4830,15 @@ impl Maker {
     }
 }
 
+/// Whether the scope checker has left a refusal with the group ([`crate::ast::Ast::refused_for_a_form`]).
+fn has_its_refusal(group: &Scoped) -> bool {
+    let first = match &group.kind {
+        crate::scope::ScopedKind::Mutual(members) => members.first(),
+        _ => Some(group),
+    };
+    first.is_some_and(|it| it.ast.refused_for_a_form().is_some())
+}
+
 /// One group of a front end's into the session. `table` is the [`Entry`]'s table of globals, and
 /// `checked` what [`check_group`] says of the group. A group that it refuses touches nothing of the session: no kernel task, no record, no
 /// key; its usable names are entered unadmitted and it is reported rejected ([`refuse`]), so the
@@ -5143,6 +5247,7 @@ pub(super) fn fill(
             noted: Vec::new(),
             told_of_telescopes: Vec::new(),
             blocks: BlocksSoFar::default(),
+            shown: Default::default(),
             header: Default::default(),
             printing: printer.then(Default::default),
             // (the stated lines' tickets are given out before the plug-in is handed the table)
@@ -5832,7 +5937,8 @@ pub mod testing {
     use crate::names::NameTable;
     use crate::scope::{FileId, GlobalKind, GlobalTable, ScopeError, ScopedKind, Site};
 
-    /// A session that elaborates nothing. It makes every check that the real one makes but one: that a
+    /// A session that elaborates nothing. It makes every check that the real one makes but two: that an `unfold … in` which other modules come to see
+    /// opens no more than the line does, where the real one's answer can turn on types; and that a
     /// name is no module begun or imported in the entry, or a dotted prefix of one
     /// ([`super::Entry::submit`]), because a [`Session`] can neither begin nor import a module. (It also refuses an `open` of a record
     /// that has no fields since it was refused, which the real one skips.) It mints the names

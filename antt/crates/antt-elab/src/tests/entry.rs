@@ -1055,13 +1055,7 @@ pub(super) fn replayed_through_the_builder(
     // (the scope checker's own groups leave the same bytes)
     let (own, _, _, _) =
         run_with(false, None, Some(Default::default())).expect("what drove once drives again");
-    // (but for a group with which it has left a refusal, which is in the key)
-    let left = (path.file_stem()).is_some_and(|it| it.to_string_lossy().starts_with("AFormAtA"));
-    assert!(
-        left || packs(&own) == first,
-        "{}: other bytes",
-        path.display()
-    );
+    assert!(packs(&own) == first, "{}: other bytes", path.display());
     let (warm, _, _, _) = run_with(
         false,
         rebuilding(),

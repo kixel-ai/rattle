@@ -285,7 +285,7 @@ mod means;
 mod named;
 mod nested;
 mod optable;
-mod shown;
+pub(crate) mod shown;
 pub(crate) mod term_names;
 mod unbound;
 use layers::{Came, Clash, FILE, Frames, HEADER, Hiddens, Lines, Meant, Pendings};

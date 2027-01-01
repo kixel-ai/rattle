@@ -19,9 +19,12 @@
 //! - the signature of every `pub` declaration is held to it, with nothing unfolded ([`Scoper::signature_shows_nothing_private`]).
 //! - a private data type, record, constructor or axiom of the file has no body, so it is never allowed.
 //! - an `abbrev` with an `unfolding` line of its own unfolds only where what that line names does, and an `unfold g in e` needs `g` on the line, unless it is a field whose type has one element at most.
+//!
+//! The rule reads through [`Rule`], so what a host builds ([`Built`]) is held to the last of these by the code that holds a text to it. The core looks for the private names in what a host builds.
 
 use super::*;
 use crate::hash::Map;
+use crate::matter::NamedItem;
 use crate::matter::scope::{Finding, MOST_FURTHER, MarksThatShow, ShownDefinition, ShownItem};
 
 /// What the rule needs to know of a definition that the file has declared ([`Scoper::definitions`]).
@@ -49,7 +52,7 @@ pub(super) struct Declared {
 type Open = Arc<Set<GlobalId>>;
 
 /// Names in a body, before the block's members have global ids ([`Scoper::note_definitions`]).
-pub(super) struct Body {
+pub(crate) struct Body {
     name: TokIx,
     private: bool,
     names: Vec<(GlobalId, Vec<GlobalId>)>,
@@ -235,89 +238,127 @@ enum Shown {
     Bundle,
 }
 
-impl Scoper<'_, '_> {
-    /// Records what `sealing` says of each of `declared`: one function, or (`block`) the functions of a `mutual` block. Each comes with the token of its name, by which
-    /// `bodies` has what its body names.
-    pub(super) fn note_definitions(
-        &mut self,
-        declared: &[(TokIx, GlobalId)],
-        sealing: &Sealing,
-        block: bool,
-        mut bodies: Vec<Body>,
-    ) {
-        for (tok, g) in declared {
-            let body = bodies
+/// Records in `definitions` what `sealing` says of each of `declared`: one function, or (`block`) the functions of a `mutual` block. Each comes with the token of its name, by which
+/// `bodies` has what its body names.
+fn note(
+    definitions: &mut Map<GlobalId, Declared>,
+    declared: &[(TokIx, GlobalId)],
+    sealing: &Sealing,
+    block: bool,
+    mut bodies: Vec<Body>,
+) {
+    for (tok, g) in declared {
+        let body = bodies
+            .iter()
+            .position(|b| b.name == *tok)
+            .map(|i| bodies.swap_remove(i));
+        let siblings = match &body {
+            Some(b) if !b.calls.is_empty() => declared
                 .iter()
-                .position(|b| b.name == *tok)
-                .map(|i| bodies.swap_remove(i));
-            let siblings = match &body {
-                Some(b) if !b.calls.is_empty() => declared
-                    .iter()
-                    .filter(|(t, _)| t != tok && b.calls.contains(t))
-                    .map(|(_, o)| *o)
-                    .collect(),
-                _ => Vec::new(),
-            };
-            let (private, names, unfolds) = body.map_or((true, Vec::new(), Vec::new()), |b| {
-                (b.private, b.names, b.unfolds)
-            });
-            let noted = Declared {
-                abbreviation: !sealing.opaque,
-                axiom: sealing.axiom,
-                line: sealing.unfolding.iter().map(|(_, on)| *on).collect(),
-                in_a_block: block,
-                siblings,
-                shown: !private && (!sealing.opaque || sealing.unfoldable),
-                names,
-                unfolds,
-            };
-            self.definitions.insert(*g, noted);
-        }
+                .filter(|(t, _)| t != tok && b.calls.contains(t))
+                .map(|(_, o)| *o)
+                .collect(),
+            _ => Vec::new(),
+        };
+        let (private, names, unfolds) = body.map_or((true, Vec::new(), Vec::new()), |b| {
+            (b.private, b.names, b.unfolds)
+        });
+        let noted = Declared {
+            abbreviation: !sealing.opaque,
+            axiom: sealing.axiom,
+            line: sealing.unfolding.iter().map(|(_, on)| *on).collect(),
+            in_a_block: block,
+            siblings,
+            shown: !private && (!sealing.opaque || sealing.unfoldable),
+            names,
+            unfolds,
+        };
+        definitions.insert(*g, noted);
     }
+}
 
-    /// Refuses the group `g`, a function or a `mutual` block, if it is shown and its body, or what its line opens for other modules, names a private definition that is not allowed there.
-    /// `private`: the function is not marked `pub`; of a block each member says so for itself. The refusal stands at the first such name and lists them all, of one kind (private names, or `unfold … in`s); of a
-    /// block, those that count for the same `pub` member.
-    /// The refusal for `unfold … in`s of its own text is left with the group, since it turns on their types.
-    pub(super) fn shows_no_private_definition(
-        &mut self,
-        g: &mut Scoped,
-        private: bool,
-    ) -> SResult<()> {
-        let mut found = Vec::new();
-        self.shows_none_of_the_kind(g, private, (false, &mut found))?;
-        if let Err(why) = self.shows_none_of_the_kind(g, private, (true, &mut found)) {
-            if found.iter().any(|it| it.through.is_some()) {
-                return Err(why);
+/// What [`Rule::what_is_shown`] finds.
+struct WhatIsShown {
+    how: Shown,
+    /// it is a `mutual` block
+    block: bool,
+    /// what the line opens
+    open: Open,
+    found: Vec<Found>,
+}
+
+/// Where a refusal stands, the shown definition that it is of, and what it lists, each with [`Found::through`].
+type Listed = (Span, TokIx, Vec<(GlobalId, Option<GlobalId>)>);
+
+impl WhatIsShown {
+    /// What the refusal says of what was found: of one kind ([`Found::by_an_unfold`]), and for one definition.
+    fn first_of_the_kind(&self, by_an_unfold: bool) -> Option<Listed> {
+        let of_the_kind = |f: &&Found| f.by_an_unfold == by_an_unfold && f.through != Some(f.item);
+        let mut found = Vec::from_iter(self.found.iter().filter(of_the_kind));
+        found.sort_by_key(|f| (f.at.start, f.at.end));
+        let &Found { at, user, .. } = *found.first()?;
+        let mut items: Vec<(GlobalId, Option<GlobalId>)> = Vec::new();
+        for f in &found {
+            if f.user == user && !items.iter().any(|(item, _)| *item == f.item) {
+                items.push((f.item, f.through));
             }
-            let first = match &mut g.kind {
-                ScopedKind::Mutual(members) => &mut members[0].ast,
-                _ => &mut g.ast,
-            };
-            first.refuse_for_a_form(why, found.iter().map(|it| it.item).collect());
         }
-        Ok(())
+        Some((at, user, items))
     }
+}
 
-    /// `all`: for what is found.
-    fn shows_none_of_the_kind(
-        &mut self,
-        g: &Scoped,
-        private: bool,
-        (by_an_unfold, all): (bool, &mut Vec<Found>),
-    ) -> SResult<()> {
+/// A shown body has an `unfold … in` that opens more than the line of its definition does.
+pub(crate) struct BeyondTheLine {
+    pub why: ScopeError,
+    /// what they open so
+    opened: Vec<GlobalId>,
+    /// One stands in the body of another definition, or opens what is private to a module above. Then the group is refused as it is. If not, that turns on the types of the forms, which the
+    /// refiner knows.
+    pub through_another: bool,
+}
+
+impl BeyondTheLine {
+    /// Leaves the refusal with the group, for the refiner ([`Ast::refused_for_a_form`]).
+    pub(crate) fn leave_with(self, g: &mut Scoped) {
+        let first = match &mut g.kind {
+            ScopedKind::Mutual(members) => &mut members[0].ast,
+            _ => &mut g.ast,
+        };
+        first.refuse_for_a_form(self.why, self.opened);
+    }
+}
+
+/// What the rule asks of the check that it stands in, and the rule itself: of a file's text ([`Scoper`]), or of what a host builds ([`Built`]).
+trait Rule {
+    fn kind_of(&self, g: GlobalId) -> GlobalKind;
+    /// The item's own name.
+    fn name_of(&self, g: GlobalId) -> &str;
+    fn is_of_this_file(&self, g: GlobalId) -> bool;
+    /// What was noted of `g`, if it is a definition that the file has declared ([`note`]).
+    fn definition(&self, g: GlobalId) -> Option<&Declared>;
+    /// Whether the file has declared `g`, and not as `pub`.
+    fn is_private(&self, g: GlobalId) -> bool;
+    /// [`Scoper::is_private_above_and_shut`]
+    fn is_shut_above(&self, g: GlobalId) -> bool;
+    /// The item `g` as a finding holds it, by its own name.
+    fn item_named(&self, g: GlobalId) -> NamedItem;
+    /// [`Scoper::named_at`]
+    fn spelled_at(&self, tok: TokIx) -> NamedItem;
+
+    /// What the group `g`, a function or a `mutual` block, shows to other modules that it may not. `None`: they do not see its body. `private`: as for [`Scoper::shows_no_private_definition`].
+    fn what_is_shown(&self, g: &Scoped, private: bool) -> Option<WhatIsShown> {
         let how = match (g.sealing.opaque, g.sealing.unfoldable) {
             (false, false) => Shown::Abbreviation,
             (false, true) => Shown::Both,
             (true, true) if g.sealing.bundle => Shown::Bundle,
             (true, true) => Shown::Unfoldable,
-            (true, false) => return Ok(()),
+            (true, false) => return None,
         };
         let open = self.open_where_these_are(g.sealing.unfolding.iter().map(|(_, on)| *on));
         let open = Arc::new(open);
         let mut found: Vec<Found> = Vec::new();
         let (block, first) = match &g.kind {
-            ScopedKind::Function { .. } if private => return Ok(()),
+            _ if private => return None,
             ScopedKind::Function { name, clauses, .. } => {
                 self.private_definitions_in(&g.ast, clauses, &open, *name, &mut found);
                 (false, *name)
@@ -328,9 +369,7 @@ impl Scoper<'_, '_> {
                     ScopedKind::Function { name, .. } => Some(*name),
                     _ => None,
                 };
-                let Some(first) = members.iter().filter(|m| !m.private).find_map(name_of) else {
-                    return Ok(());
-                };
+                let first = members.iter().filter(|m| !m.private).find_map(name_of)?;
                 for m in members {
                     if let ScopedKind::Function { name, clauses, .. } = &m.kind {
                         let user = if m.private { first } else { *name };
@@ -339,99 +378,43 @@ impl Scoper<'_, '_> {
                 }
                 (true, first)
             }
-            _ => return Ok(()),
+            _ => return None,
         };
         // (Whoever unfolds it unfolds what its line names, and can write the `pub` ones among those, whether the body names them or not.)
         let (mut names, mut met) = (Vec::new(), Set::new());
         for &(at, on) in (g.sealing.unfolding.iter()).filter(|_| g.sealing.unfoldable) {
             let mut todo = vec![on];
             while let Some(item) = todo.pop() {
-                let Some(d) = self.definitions.get(&item).filter(|_| met.insert(item)) else {
+                let Some(d) = self.definition(item).filter(|_| met.insert(item)) else {
                     continue;
                 };
                 todo.extend(d.line.iter().chain(&d.siblings));
-                if !self.private_globals.contains(&item) {
+                if !self.is_private(item) {
                     names.push((at, item, open.clone()));
                 }
             }
         }
         self.goes_through(names.into_iter(), &open, first, &mut found);
-        found.retain(|f| f.by_an_unfold == by_an_unfold);
-        all.clone_from(&found);
-        found.retain(|f| f.through != Some(f.item));
-        found.sort_by_key(|f| (f.at.start, f.at.end));
-        let Some(&Found { at, user, .. }) = found.first() else {
-            return Ok(());
-        };
-        let mut items: Vec<(GlobalId, Option<GlobalId>)> = Vec::new();
-        for f in &found {
-            if f.user == user && !items.iter().any(|(item, _)| *item == f.item) {
-                items.push((f.item, f.through));
-            }
-        }
-        if by_an_unfold {
-            return self.finds(
-                at,
-                Finding::UnfoldInAShownBodyOpensMoreThanTheLine {
-                    opened: self.shown_items(&items),
-                    shown: self.shown_definition(user, how, block),
-                },
-            );
-        }
-        let has_a_line = !g.sealing.unfolding.is_empty();
-        // (a line seals an `abbrev` that has none, and it helps only a definition that has a body)
-        let definitions = (items.iter()).all(|(g, _)| {
-            self.globals.get(*g).kind == GlobalKind::Def
-                && !self.definitions.get(g).is_some_and(|d| d.axiom)
-        });
-        // (An `abbrev` with a line of its own does not unfold everywhere, and a function of a block or an axiom cannot be an `abbrev`: there the advice would lead nowhere.)
-        let plain = |g: &GlobalId| {
-            (self.definitions.get(g))
-                .is_some_and(|d| d.line.is_empty() && !d.in_a_block && !d.axiom)
-        };
-        let may_be_abbreviations = items.iter().all(|(g, _)| plain(g));
-        let [behind, in_signatures] = [Some(&open), None].map(|it| self.further(&items, user, it));
-        self.finds(
-            at,
-            Finding::PrivateInAShownBody {
-                private: self.shown_items(&items),
-                shown: self.shown_definition(user, how, block),
-                may_be_abbreviations,
-                may_go_on_the_line: definitions && (how != Shown::Abbreviation || has_a_line),
-                behind,
-                in_signatures,
-            },
-        )
+        Some(WhatIsShown {
+            how,
+            block,
+            open,
+            found,
+        })
     }
 
-    /// What of this file would be refused next, and so on, if `items` were unfolded beside `open`, or with no `open` were marked `pub`. It stops past [`MOST_FURTHER`].
-    fn further(
-        &mut self,
-        items: &[(GlobalId, Option<GlobalId>)],
-        user: TokIx,
-        open: Option<&Open>,
-    ) -> Vec<ShownItem> {
-        self.leaving_no_mark(|s| {
-            let mut all = Vec::from_iter(items.iter().map(|it| it.0));
-            let (nothing, at, mut from) = (Arc::new(Set::new()), Span::default(), 0);
-            while from < all.len() && all.len() - items.len() <= MOST_FURTHER {
-                let (new, mut found) = (all[from..].to_vec(), Vec::new());
-                from = all.len();
-                let (open, names) = match open {
-                    Some(open) => (s.with(open, &all), new),
-                    None => {
-                        let stated = new.iter().filter_map(|g| s.stated.get(g));
-                        (Arc::clone(&nothing), stated.flatten().copied().collect())
-                    }
-                };
-                let names = names.into_iter().map(|g| (at, g, open.clone()));
-                s.goes_through(names, &open, user, &mut found);
-                found.retain(|it| !it.by_an_unfold && s.private_globals.contains(&it.item));
-                let mut met = all.iter().copied().collect::<Set<_>>();
-                all.extend(found.iter().map(|it| it.item).filter(|it| met.insert(*it)));
-            }
-            let more = all[items.len()..].iter().take(MOST_FURTHER + 1);
-            s.shown_items(&Vec::from_iter(more.map(|&g| (g, None))))
+    /// The refusal for the `unfold … in`s in `shown` that open more than the line does.
+    fn opens_beyond_the_line(&self, shown: &WhatIsShown) -> Option<BeyondTheLine> {
+        let (at, user, items) = shown.first_of_the_kind(true)?;
+        let finding = Finding::UnfoldInAShownBodyOpensMoreThanTheLine {
+            opened: self.shown_items(&items),
+            shown: self.shown_definition(user, shown.how, shown.block),
+        };
+        let all = || shown.found.iter().filter(|it| it.by_an_unfold);
+        Some(BeyondTheLine {
+            why: ScopeError::of(at, finding),
+            opened: all().map(|it| it.item).collect(),
+            through_another: all().any(|it| it.through.is_some()),
         })
     }
 
@@ -439,9 +422,9 @@ impl Scoper<'_, '_> {
     fn shown_items(&self, items: &[(GlobalId, Option<GlobalId>)]) -> Vec<ShownItem> {
         (items.iter())
             .map(|(item, through)| ShownItem {
-                item: self.item_by_its_own_name(*item),
-                through: (through.filter(|by| !self.globals.get(*by).name.contains('@')))
-                    .map(|by| self.item_by_its_own_name(by)),
+                item: self.item_named(*item),
+                through: (through.filter(|by| !self.name_of(*by).contains('@')))
+                    .map(|by| self.item_named(by)),
             })
             .collect()
     }
@@ -449,7 +432,7 @@ impl Scoper<'_, '_> {
     /// The definition that is declared at `user`, as a finding holds it. `block`: it stands in a `mutual` block.
     fn shown_definition(&self, user: TokIx, how: Shown, block: bool) -> Box<ShownDefinition> {
         Box::new(ShownDefinition {
-            name: self.named_at(user),
+            name: self.spelled_at(user),
             marks: match how {
                 Shown::Abbreviation => MarksThatShow::Abbrev,
                 Shown::Unfoldable => MarksThatShow::Unfoldable,
@@ -472,7 +455,7 @@ impl Scoper<'_, '_> {
         let mut todo: Vec<GlobalId> = named.collect();
         while let Some(g) = todo.pop() {
             if open.insert(g)
-                && let Some(d) = self.definitions.get(&g)
+                && let Some(d) = self.definition(g)
             {
                 todo.extend(d.line.iter().chain(&d.siblings).copied());
             }
@@ -536,8 +519,8 @@ impl Scoper<'_, '_> {
             for (at, item, open, through) in met.drain(..) {
                 // (A private constructor of the file is told as its type, which carries the mark. Another file's is left as it is: to look at its type's row, which the text
                 // does not name, would be one more read in the checked file.)
-                let item = match self.globals.get(item).kind {
-                    GlobalKind::Con { sort } if self.private_globals.contains(&item) => sort,
+                let item = match self.kind_of(item) {
+                    GlobalKind::Con { sort } if self.is_private(item) => sort,
                     _ => item,
                 };
                 let refused = Found {
@@ -547,14 +530,14 @@ impl Scoper<'_, '_> {
                     through,
                     by_an_unfold: false,
                 };
-                let Some(d) = self.definitions.get(&item) else {
+                let Some(d) = self.definition(item) else {
                     if self.is_private_and_has_no_body(item)
-                        || (!open.contains(&item) && self.is_private_above_and_shut(item))
+                        || (!open.contains(&item) && self.is_shut_above(item))
                     {
                         found.push(refused);
                     } else if !for_all.contains(&item)
                         && open.contains(&item)
-                        && self.is_private_above_and_shut(item)
+                        && self.is_shut_above(item)
                     {
                         // (only a form lets it pass, and the core does not look at it)
                         let (through, by_an_unfold) = (Some(item), true);
@@ -568,7 +551,7 @@ impl Scoper<'_, '_> {
                 };
                 // (an `abbrev` with a line of its own unfolds only where all that the line names does)
                 let unfolds = |open| !d.axiom && self.unfolds_where(item, open);
-                let private = self.private_globals.contains(&item);
+                let private = self.is_private(item);
                 if private && !unfolds(&open) {
                     found.push(refused);
                 }
@@ -597,7 +580,9 @@ impl Scoper<'_, '_> {
             let Some((item, (at, open, through))) = waiting.pop_last() else {
                 return;
             };
-            let d = &self.definitions[&item];
+            let Some(d) = self.definition(item) else {
+                continue;
+            };
             met.extend(d.siblings.iter().map(|s| (at, *s, open.clone(), through)));
             let through = Some(item);
             for opened in d.unfolds.iter().filter(|g| !self.unfolds_where(**g, &open)) {
@@ -623,7 +608,7 @@ impl Scoper<'_, '_> {
             if open.contains(&g) || !seen.insert(g) {
                 continue;
             }
-            match self.definitions.get(&g) {
+            match self.definition(g) {
                 Some(d) if d.abbreviation || d.axiom => todo.extend(d.line.iter().copied()),
                 _ => return false,
             }
@@ -634,13 +619,146 @@ impl Scoper<'_, '_> {
     /// Whether `g` is a private data type, record or constructor of the file, or the projection function of a private field. It has no body, so no print can
     /// unfold it.
     fn is_private_and_has_no_body(&self, g: GlobalId) -> bool {
-        match self.globals.get(g).kind {
-            GlobalKind::Sort | GlobalKind::Record | GlobalKind::Con { .. } => {
-                self.private_globals.contains(&g)
-            }
-            GlobalKind::Field { public, .. } => !public && self.globals.file_of(g) == self.file,
+        match self.kind_of(g) {
+            GlobalKind::Sort | GlobalKind::Record | GlobalKind::Con { .. } => self.is_private(g),
+            GlobalKind::Field { public, .. } => !public && self.is_of_this_file(g),
             _ => false,
         }
+    }
+}
+
+impl Rule for Scoper<'_, '_> {
+    fn kind_of(&self, g: GlobalId) -> GlobalKind {
+        self.globals.get(g).kind
+    }
+
+    fn name_of(&self, g: GlobalId) -> &str {
+        self.globals.looks().get(g).name
+    }
+
+    fn is_of_this_file(&self, g: GlobalId) -> bool {
+        self.globals.file_of(g) == self.file
+    }
+
+    fn definition(&self, g: GlobalId) -> Option<&Declared> {
+        self.definitions.get(&g)
+    }
+
+    fn is_private(&self, g: GlobalId) -> bool {
+        self.private_globals.contains(&g)
+    }
+
+    fn is_shut_above(&self, g: GlobalId) -> bool {
+        self.is_private_above_and_shut(g)
+    }
+
+    fn item_named(&self, g: GlobalId) -> NamedItem {
+        self.item_by_its_own_name(g)
+    }
+
+    fn spelled_at(&self, tok: TokIx) -> NamedItem {
+        self.named_at(tok)
+    }
+}
+
+impl Scoper<'_, '_> {
+    /// [`note`], of what this file declares.
+    pub(super) fn note_definitions(
+        &mut self,
+        declared: &[(TokIx, GlobalId)],
+        sealing: &Sealing,
+        block: bool,
+        bodies: Vec<Body>,
+    ) {
+        note(&mut self.definitions, declared, sealing, block, bodies);
+    }
+
+    /// Refuses the group `g`, a function or a `mutual` block, if it is shown and its body, or what its line opens for other modules, names a private definition that is not allowed there.
+    /// `private`: the function is not marked `pub`; of a block each member says so for itself. The refusal stands at the first such name and lists them all, of one kind (private names, or `unfold … in`s); of a
+    /// block, those that count for the same `pub` member.
+    /// The refusal for `unfold … in`s of its own text is left with the group, since it turns on their types.
+    pub(super) fn shows_no_private_definition(
+        &mut self,
+        g: &mut Scoped,
+        private: bool,
+    ) -> SResult<()> {
+        let Some(shown) = self.what_is_shown(g, private) else {
+            return Ok(());
+        };
+        if let Some(refusal) = self.names_what_is_private(&shown, !g.sealing.unfolding.is_empty()) {
+            return Err(refusal);
+        }
+        match self.opens_beyond_the_line(&shown) {
+            Some(it) if it.through_another => Err(it.why),
+            Some(it) => {
+                it.leave_with(g);
+                Ok(())
+            }
+            None => Ok(()),
+        }
+    }
+
+    /// The refusal for the private names that are met in `shown`. `has_a_line`: the shown definition has an `unfolding` line.
+    fn names_what_is_private(
+        &mut self,
+        shown: &WhatIsShown,
+        has_a_line: bool,
+    ) -> Option<ScopeError> {
+        let (at, user, items) = shown.first_of_the_kind(false)?;
+        let how = shown.how;
+        // (a line seals an `abbrev` that has none, and it helps only a definition that has a body)
+        let definitions = (items.iter()).all(|(g, _)| {
+            self.globals.get(*g).kind == GlobalKind::Def
+                && !self.definitions.get(g).is_some_and(|d| d.axiom)
+        });
+        // (An `abbrev` with a line of its own does not unfold everywhere, and a function of a block or an axiom cannot be an `abbrev`: there the advice would lead nowhere.)
+        let plain = |g: &GlobalId| {
+            (self.definitions.get(g))
+                .is_some_and(|d| d.line.is_empty() && !d.in_a_block && !d.axiom)
+        };
+        let may_be_abbreviations = items.iter().all(|(g, _)| plain(g));
+        let [behind, in_signatures] =
+            [Some(&shown.open), None].map(|it| self.further(&items, user, it));
+        let finding = Finding::PrivateInAShownBody {
+            private: self.shown_items(&items),
+            shown: self.shown_definition(user, how, shown.block),
+            may_be_abbreviations,
+            may_go_on_the_line: definitions && (how != Shown::Abbreviation || has_a_line),
+            behind,
+            in_signatures,
+        };
+        Some(ScopeError::of(at, finding))
+    }
+
+    /// What of this file would be refused next, and so on, if `items` were unfolded beside `open`, or with no `open` were marked `pub`. It stops past [`MOST_FURTHER`].
+    fn further(
+        &mut self,
+        items: &[(GlobalId, Option<GlobalId>)],
+        user: TokIx,
+        open: Option<&Open>,
+    ) -> Vec<ShownItem> {
+        self.leaving_no_mark(|s| {
+            let mut all = Vec::from_iter(items.iter().map(|it| it.0));
+            let (nothing, at, mut from) = (Arc::new(Set::new()), Span::default(), 0);
+            while from < all.len() && all.len() - items.len() <= MOST_FURTHER {
+                let (new, mut found) = (all[from..].to_vec(), Vec::new());
+                from = all.len();
+                let (open, names) = match open {
+                    Some(open) => (s.with(open, &all), new),
+                    None => {
+                        let stated = new.iter().filter_map(|g| s.stated.get(g));
+                        (Arc::clone(&nothing), stated.flatten().copied().collect())
+                    }
+                };
+                let names = names.into_iter().map(|g| (at, g, open.clone()));
+                s.goes_through(names, &open, user, &mut found);
+                found.retain(|it| !it.by_an_unfold && s.private_globals.contains(&it.item));
+                let mut met = all.iter().copied().collect::<Set<_>>();
+                all.extend(found.iter().map(|it| it.item).filter(|it| met.insert(*it)));
+            }
+            let more = all[items.len()..].iter().take(MOST_FURTHER + 1);
+            s.shown_items(&Vec::from_iter(more.map(|&g| (g, None))))
+        })
     }
 
     /// Refuses the group `g` if it is `pub` and its signature names something private that no print can unfold there. A signature is read with nothing unfolded,
@@ -809,5 +927,140 @@ impl Scoper<'_, '_> {
                     row.global == g && !row.public && !self.asked.unfolds_outside(table, row)
                 })
             })
+    }
+}
+
+/// What the groups of one host's entry have declared, as the rule needs to know it.
+#[derive(Default)]
+pub(crate) struct Built {
+    definitions: Map<GlobalId, Declared>,
+    private: Set<GlobalId>,
+    /// some body so far has an `unfold … in`
+    has_forms: bool,
+}
+
+/// The check that a built group stands in.
+#[derive(Clone, Copy)]
+pub(crate) struct Around<'a> {
+    pub toks: Toks<'a>,
+    pub globals: &'a GlobalTable,
+    /// the file that the groups are of
+    pub file: FileId,
+    /// the module that declares an item, if the entry knows it
+    pub home_of: &'a dyn Fn(GlobalId) -> Option<&'a str>,
+    /// [`Scoper::is_private_above_and_shut`]
+    pub is_shut_above: &'a dyn Fn(GlobalId) -> bool,
+}
+
+impl Built {
+    /// Whether an `unfold … in` that other modules come to see in `g`, or through it, opens more than the line does. `bodies`: [`bodies_of_what_is_built`].
+    pub(crate) fn opens_beyond_the_line(
+        &self,
+        around: Around<'_>,
+        g: &Scoped,
+        bodies: &[Body],
+    ) -> Option<BeyondTheLine> {
+        if !self.has_forms && bodies.iter().all(|b| b.unfolds.is_empty()) {
+            return None;
+        }
+        let rule = OfWhatIsBuilt {
+            built: self,
+            around,
+        };
+        rule.opens_beyond_the_line(&rule.what_is_shown(g, g.private)?)
+    }
+
+    /// Notes what `g` has declared, which was entered as `minted`.
+    pub(crate) fn note(
+        &mut self,
+        globals: &GlobalTable,
+        g: &Scoped,
+        bodies: Vec<Body>,
+        minted: &[(TokIx, GlobalId)],
+    ) {
+        let mut shut = Vec::new();
+        match &g.kind {
+            ScopedKind::Mutual(members) => {
+                let private = members.iter().filter(|m| g.private || m.private);
+                shut.extend(private.flat_map(Scoped::declared_names));
+            }
+            // (no text can name the value of an `open`)
+            ScopedKind::Open { .. } => shut.extend(g.declared_names()),
+            _ if g.private => shut.extend(g.declared_names()),
+            _ => {}
+        }
+        let private = minted.iter().filter(|(tok, _)| shut.contains(tok));
+        self.private.extend(private.map(|it| it.1));
+        self.has_forms |= bodies.iter().any(|b| !b.unfolds.is_empty());
+        let unmarked = Sealing::default();
+        let (sealing, block) = match &g.kind {
+            ScopedKind::Function { .. } => (&g.sealing, false),
+            ScopedKind::Mutual(_) => (&g.sealing, true),
+            ScopedKind::Open { .. } => (&unmarked, false),
+            _ => return,
+        };
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "the rows that were just entered for the group: the module's own"
+        )]
+        let unfolds = |it: &&(TokIx, GlobalId)| globals.get(it.1).kind.may_be_unfolded();
+        let declared = Vec::from_iter(minted.iter().filter(unfolds).copied());
+        note(&mut self.definitions, &declared, sealing, block, bodies);
+    }
+}
+
+/// [`bodies_of`] a group that a host has built.
+pub(crate) fn bodies_of_what_is_built(g: &Scoped) -> Vec<Body> {
+    let mut all = bodies_of(g, matches!(g.kind, ScopedKind::Open { .. }));
+    // (a host can mark a whole block private)
+    all.iter_mut().for_each(|it| it.private |= g.private);
+    all
+}
+
+struct OfWhatIsBuilt<'b, 'a> {
+    built: &'b Built,
+    around: Around<'a>,
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "of a global that stands in the group's tree, or in that of a group before it: each has a read of the row, whose hash covers the name and the kind"
+)]
+impl Rule for OfWhatIsBuilt<'_, '_> {
+    fn kind_of(&self, g: GlobalId) -> GlobalKind {
+        self.around.globals.get(g).kind
+    }
+
+    fn name_of(&self, g: GlobalId) -> &str {
+        &self.around.globals.get(g).name
+    }
+
+    fn is_of_this_file(&self, g: GlobalId) -> bool {
+        self.around.globals.file_of(g) == self.around.file
+    }
+
+    fn definition(&self, g: GlobalId) -> Option<&Declared> {
+        self.built.definitions.get(&g)
+    }
+
+    fn is_private(&self, g: GlobalId) -> bool {
+        self.built.private.contains(&g)
+    }
+
+    fn is_shut_above(&self, g: GlobalId) -> bool {
+        (self.around.is_shut_above)(g)
+    }
+
+    fn item_named(&self, g: GlobalId) -> NamedItem {
+        let home = (self.around.home_of)(g);
+        let row = |g| {
+            let row = self.around.globals.get(g);
+            (&*row.name, row.kind)
+        };
+        super::found::item_of_its_own_name(home, row, g)
+    }
+
+    fn spelled_at(&self, tok: TokIx) -> NamedItem {
+        super::found::spelled_at(self.around.toks, tok)
     }
 }

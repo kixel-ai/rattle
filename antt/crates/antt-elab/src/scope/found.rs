@@ -51,6 +51,40 @@ fn written(name: &str) -> String {
     crate::names::shown(name).into_owned()
 }
 
+/// [`Scoper::item`], where the module `home` declares `g`. `row`: the name and the kind of an item.
+pub(super) fn item_of<'g>(
+    home: Option<&str>,
+    row: impl Fn(GlobalId) -> (&'g str, GlobalKind),
+    g: GlobalId,
+    spelled: String,
+) -> NamedItem {
+    let (name, kind) = row(g);
+    let whole = home.map(|home| match kind {
+        // (a field's row has the field's name alone; the kernel holds its projection function behind the record's name)
+        GlobalKind::Field { record, .. } => format!("{home}.{}.{name}", row(record).0),
+        _ => format!("{home}.{name}"),
+    });
+    NamedItem::made(whole.as_deref(), home, spelled, false)
+}
+
+/// [`Scoper::item_by_its_own_name`], as [`item_of`].
+pub(super) fn item_of_its_own_name<'g>(
+    home: Option<&str>,
+    row: impl Fn(GlobalId) -> (&'g str, GlobalKind),
+    g: GlobalId,
+) -> NamedItem {
+    let name = written(row(g).0);
+    item_of(home, row, g, name)
+}
+
+/// [`Scoper::named_at`]
+pub(super) fn spelled_at(toks: Toks<'_>, tok: TokIx) -> NamedItem {
+    match toks.tokens().kind(tok) {
+        crate::token::TokKind::Name => Scoper::name_spelling(toks.text(tok)),
+        _ => Scoper::label_spelling(toks.text(tok)),
+    }
+}
+
 /// An operator, by the name that the table of operators keeps for it (`fixity::Operators::name`), by its spelling alone. The operator parser does not ask what the name denotes where it
 /// refuses: it knows an operator by its number in the table.
 pub(crate) fn operator_named(kept: &str) -> NamedItem {
@@ -180,10 +214,7 @@ impl Scoper<'_, '_> {
     /// The name that the author wrote at the token `tok`, by its spelling alone: a binder's, a label's, that of something which is being declared, or one that stands where another kind of
     /// thing is read. What it names, if anything, is not looked at.
     pub(super) fn named_at(&self, tok: TokIx) -> NamedItem {
-        match self.toks.kind(tok) {
-            crate::token::TokKind::Name => Self::name_spelling(self.text(tok)),
-            _ => Self::label_spelling(self.text(tok)),
-        }
+        spelled_at(self.toks_view(), tok)
     }
 
     /// A record's label ([`crate::names::label`]).
@@ -265,15 +296,11 @@ impl Scoper<'_, '_> {
     /// The item `g`, which the sentence spells `spelled`. Its whole name is its module's name and then its own ([`crate::session::Checked::kernel_name`]): the name by which the kernel
     /// holds it, or would if it held such a thing (of a `ruleset` and a tactic it never hears). It has one where this check knows the module.
     pub(super) fn item(&self, g: GlobalId, spelled: String) -> NamedItem {
-        let (home, row) = (self.home_of(g), self.globals.get(g));
-        let whole = home.map(|home| match row.kind {
-            // (a field's row has the field's name alone; the kernel holds its projection function behind the record's name)
-            GlobalKind::Field { record, .. } => {
-                format!("{home}.{}.{}", self.globals.get(record).name, row.name)
-            }
-            _ => format!("{home}.{}", row.name),
-        });
-        NamedItem::made(whole.as_deref(), home, spelled, false)
+        let row = |g| {
+            let row = self.globals.looks().get(g);
+            (row.name, row.kind)
+        };
+        item_of(self.home_of(g), row, g, spelled)
     }
 
     /// The item `g`, which the sentence spells by its own name, with no module before it.

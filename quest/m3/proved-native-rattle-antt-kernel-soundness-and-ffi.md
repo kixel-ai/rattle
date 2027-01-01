@@ -1,14 +1,14 @@
-# [M] Phase 3: Prove antt-kernel soundness in AnTT and retire Rust kernel FFI in rattle
+# [M] Phase 4: Prove antt-kernel soundness in AnTT and retire Rust kernel FFI in rattle
 
 ## Goal
 
 Close the final trust-base gap in [`VISION.md`](/VISION.md)'s self-hosting proof-kernel bet: (1) establish an open, in-tree AnTT soundness specification and proof for `rattle/compiler/antt-kernel/` (replacing upstream's unpublished Lean kernel proof so admitted declarations entail semantic/logical validity), and (2) wire `antt-kernel` directly into `rattle`'s verification pipeline (`verified` and `rattle` verdict checking) to begin retiring the unverified Rust fast kernel (`antt/kernels/judge`) and the **127 `extern "Rust"`** FFI axioms in [`rattle/compiler/antt/src/facade.rt`](/rattle/compiler/antt/src/facade.rt)—starting with a self-verified `verified` / verdict rechecker binary with zero foreign Rust kernel axioms.
 
-Non-goals: running before Phase 2 ([`/quest/m3/proved-native-rattle-antt-kernel-checker.md`](/quest/m3/proved-native-rattle-antt-kernel-checker.md)) reaches 100% differential parity with `antt/kernels/proved`, or rewriting the untrusted elaborator (`antt-elab`) in Rattle (the elaborator stays outside the soundness TCB once a proved native-Rattle kernel independently checks every admitted term!).
+Non-goals: running before Phase 3 ([`/quest/m3/proved-native-rattle-antt-kernel-inductives.md`](/quest/m3/proved-native-rattle-antt-kernel-inductives.md)) reaches 100% differential parity with `antt/kernels/proved`, or rewriting the untrusted elaborator (`antt-elab`) in Rattle (the elaborator stays outside the soundness TCB once a proved native-Rattle kernel independently checks every admitted term!).
 
 ## Plan
 
-Decided 2027-01-01 (maintainer, `/quest-plan` vision backlog audit): ✅ track Phase 3 of [`VISION.md`](/VISION.md)'s self-hosting proof-kernel bet in `m3`, gated on Phase 2, explicitly targeting both the open in-tree soundness proof and retiring Rust kernel FFI axioms in `rattle` so `rattle`'s verifier becomes a genuinely proved binary rather than *"no theorem covers it"* (rejected: leaving kernel soundness and FFI retirement untracked).
+Decided 2027-01-01 (maintainer, `/quest-plan` vision backlog audit; renumbered to Phase 4 to match Phase 1's outline): ✅ track Phase 4 of [`VISION.md`](/VISION.md)'s self-hosting proof-kernel bet in `m3`, gated on Phase 3, explicitly targeting both the open in-tree soundness proof and retiring Rust kernel FFI axioms in `rattle` so `rattle`'s verifier becomes a genuinely proved binary rather than *"no theorem covers it"* (rejected: leaving kernel soundness and FFI retirement untracked).
 
 - **1. Open in-tree soundness specification & proof for `rattle/compiler/antt-kernel/`:**
   - Formalize AnTT's core typing/conversion rules in `rattle/compiler/antt-kernel/specs/` and prove soundness of `antt-kernel`'s admission decisions (every accepted core wire declaration satisfies the formalized typing judgment, with zero axioms and zero `unproved` modules, replacing upstream's unpublished Lean proof).
@@ -21,12 +21,13 @@ Decided 2027-01-01 (maintainer, `/quest-plan` vision backlog audit): ✅ track P
 
 ## Required
 
-- [Phase 2: Implement full cubical typechecker in proved native-Rattle antt-kernel](/quest/m3/proved-native-rattle-antt-kernel-checker.md) - completes the native-Rattle cubical checker with 100% `kernels/proved` parity before proving soundness and wiring into `rattle`
+- [Phase 3: Implement inductive eliminators and full declaration admission in antt-kernel](/quest/m3/proved-native-rattle-antt-kernel-inductives.md) - completes the native-Rattle cubical checker with 100% `kernels/proved` parity before proving soundness and wiring into `rattle`
 
 ## Related
 
 - [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m3/proved-native-rattle-antt-kernel.md) - Phase 1 foundation
-- [Harden antt-facade error handling, tactic capability guards, and host TCB isolation](/quest/m2/antt-facade-and-host-isolation.md) - open PR `#129` hardens the existing `facade.rt` boundary until Phase 3 retires the kernel trust
+- [Phase 2: Implement typed conversion, Π/records with η, and cubical Kan operations in antt-kernel](/quest/m3/proved-native-rattle-antt-kernel-checker.md) - Phase 2 core conversion and Kan operations
+- [Harden antt-facade error handling, tactic capability guards, and host TCB isolation](/quest/m2/antt-facade-and-host-isolation.md) - open PR `#129` hardens the existing `facade.rt` boundary until Phase 4 retires kernel trust
 
 ## Hosts
 

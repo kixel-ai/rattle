@@ -16,7 +16,7 @@ pub mod trunc;
 pub mod unlift;
 
 use crate::antt_library::{AnttLibrary, Import};
-use crate::names::{HOLE, Named, Names, last};
+use crate::names::{HOLE, Named, Names, joined, last};
 use crate::sexp;
 use crate::syntax::{self, Defn, Entry, QName, Term};
 use sig::Sig;
@@ -254,9 +254,9 @@ pub const MARKER: &str = "-- @generated ";
 pub struct SelfRecord {
     pub g: QName,
     pub args: Vec<Option<String>>,
-    /// what the where block's names begin with: `self-` or a primed `self'-`; empty until
-    /// decl.rs copattern_fields sets it
-    pub prefix: String,
+    /// the word before the hyphen in the where block's names: `self` or a primed `self'`; empty
+    /// until decl.rs copattern_fields sets it
+    pub word: String,
 }
 
 /// For Emitter::rec_hyps (see there): the function being rewritten, the position of the
@@ -726,7 +726,7 @@ impl<'a> Emitter<'a> {
     /// The names 'word-m' for every 'm' of 'members', where 'word' is the first of 'words' for
     /// which none of them is taken: for a where block that names its members by one word (a
     /// copattern definition's 'self-f'). All are noted in 'invented' (not as top-level
-    /// definitions). Returns the prefix 'word-'.
+    /// definitions). Returns 'word'.
     pub fn invent_family(
         &self,
         mut words: impl Iterator<Item = String>,
@@ -741,14 +741,14 @@ impl<'a> Emitter<'a> {
             .find(|w| {
                 members
                     .iter()
-                    .all(|m| !self.taken(&format!("{w}-{m}"), taboo, true))
+                    .all(|m| !self.taken(&joined(w, m), taboo, true))
             })
             .expect("the candidates do not run out");
         let mut invented = self.invented.borrow_mut();
         for m in members {
-            invented.insert(format!("{word}-{m}"), false);
+            invented.insert(joined(&word, m), false);
         }
-        format!("{word}-")
+        word
     }
 
     /// `stem`, `stem'`, `stem''`, …: the candidates for a name that is primed when taken.
@@ -3396,13 +3396,13 @@ mod tests {
         let last = ["x".to_string(), "split".to_string()];
         assert_eq!(
             em.invent_family(Emitter::primed("own"), &last, &taboo),
-            "own'-"
+            "own'"
         );
         let last = ["x".to_string(), "λ₀".to_string()];
-        assert_eq!(em.invent_family(Emitter::primed("k"), &last, &taboo), "k'-");
+        assert_eq!(em.invent_family(Emitter::primed("k"), &last, &taboo), "k'");
         assert_eq!(
             em.invent_family(Emitter::primed("self"), &[], &taboo),
-            "self-"
+            "self"
         );
         // an abandoned rendering's invention is taken back with it (fold.rs Snapshot)
         em.invented.borrow_mut().clear();
@@ -3417,26 +3417,26 @@ mod tests {
         em.invented.borrow_mut().clear();
         assert_eq!(
             em.invent_family(Emitter::primed("self"), &fields, &taboo),
-            "self-"
+            "self"
         );
         assert_eq!(em.invented.borrow().get("self-λ₀"), Some(&false));
         assert_eq!(em.invent(numbered("self"), &taboo, true), "self-λ₁");
         // (another clause's where block of the same declaration takes the same names: neither
         // block is in scope in the other)
         let again = em.invent_family(Emitter::primed("self"), &fields, &taboo);
-        assert_eq!(again, "self-");
+        assert_eq!(again, "self");
         em.invented.borrow_mut().clear();
         assert_eq!(em.invent(numbered("self"), &taboo, true), "self-λ₀");
         assert_eq!(
             em.invent_family(Emitter::primed("self"), &fields, &taboo),
-            "self'-"
+            "self'"
         );
         // a field spelled like a definition of a module called 'self' (the whole family moves)
         em.invented.borrow_mut().clear();
         let fields = ["a".to_string(), "b".to_string()];
         assert_eq!(
             em.invent_family(Emitter::primed("self"), &fields, &taboo),
-            "self'-"
+            "self'"
         );
         assert_eq!(em.invented.borrow().get("self'-b"), Some(&false));
     }

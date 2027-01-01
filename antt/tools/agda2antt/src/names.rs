@@ -82,12 +82,21 @@ pub const HOLE: char = '◌';
 /// Make an Agda-side string into a legal antt identifier: [`HOLE`] for each '_', apostrophes for primes, none of [`DELIMITERS`],
 /// no whitespace, and no part between the places reserved, a numeral, starting with '?', or with a "--" in it.
 pub fn sanitize(raw: &str) -> String {
-    let mut s = sanitize_ends(raw);
-    // antt takes no "--" in a name: it would look like a comment
-    while s.contains("--") {
-        s = s.replace("--", "-x-");
+    apart(sanitize_ends(raw))
+}
+
+/// The name 'front-back' that the emitter makes of two that are legal by themselves.
+pub fn joined(front: &str, back: &str) -> String {
+    apart(format!("{front}-{back}"))
+}
+
+/// Writes '_' between two hyphens, since antt takes no "--" in a name: it would look like a comment.
+/// [`sanitize`] leaves no '_' of Agda's, so no other name becomes the same.
+pub fn apart(mut name: String) -> String {
+    while name.contains("--") {
+        name = name.replace("--", "-_-");
     }
-    s
+    name
 }
 
 /// [`sanitize`], but a part may have "--" after its start.
@@ -728,9 +737,16 @@ mod tests {
     #[test]
     fn sanitizes_generated_names() {
         assert_eq!(sanitize("y.A"), "y-A");
-        assert_eq!(sanitize("a--b"), "a-x-b");
-        assert_eq!(sanitize("S.-_"), "S-x-◌");
-        assert_eq!(sanitize("a---b"), "a-x-x-b");
+        assert_eq!(sanitize("a--b"), "a-_-b");
+        assert_eq!(sanitize("S.-_"), "S-_-◌");
+        assert_eq!(sanitize("a---b"), "a-_-_-b");
+        assert_eq!(joined("self", "f"), "self-f");
+        assert_eq!(joined("self", &sanitize("-_")), "self-_-◌");
+        assert_eq!(joined(&sanitize("_-"), "split"), "◌-_-split");
+        assert_ne!(
+            joined("self", &sanitize("-_")),
+            joined("self", &sanitize("x-_"))
+        );
         assert_eq!(sanitize("_"), "x");
         assert_eq!(sanitize("1"), "n1");
         assert_eq!(sanitize("0b"), "n0b");

@@ -9,7 +9,7 @@ use super::sig::{self, INTERVAL, ISONE, LEVEL, Sig, Slot, imp_name, is_def};
 use super::term::{CORE_PATH, CORE_PATHP, PATH_EQ, PATHP, result_body};
 use super::{Decl, Emitter};
 use crate::antt::{self, Cof, Dim, Ex, LamB};
-use crate::names::HOLE;
+use crate::names::{HOLE, apart, joined};
 use crate::syntax::{Clause, Defn, Pattern, QName, Term, db};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -287,12 +287,7 @@ pub fn emit(em: &Emitter<'_>, q: &QName, m: &str, cyclic: bool, taboo: &HashSet<
                 // their defining occurrences, so every use follows a definition.
                 let snap = em.snapshot();
                 let avoid = vec![q.clone()];
-                // an operator's name parts joined: '◌∙◌' gives '∙-λ₀', 'if◌then◌else◌'
-                // 'if-then-else-λ₀' (and '◌-◌' 'f-λ₀', since "--" would begin a comment)
-                let base = match local.trim_matches(HOLE).replace(HOLE, "-") {
-                    b if b.is_empty() || b == "-" => "f".to_string(),
-                    b => b,
-                };
+                let base = helper_base(&local);
                 let mut stage = 0;
                 let mut again: Option<(super::fold::Block, HashSet<String>, bool)> = None;
                 loop {
@@ -1248,7 +1243,7 @@ fn pointwise_split(
     // back too)
     let snap = em.snapshot();
     // the helper's name, primed until it is free (Emitter::invent)
-    let helper = em.invent(Emitter::primed(&format!("{local}-pointwise")), taboo, true);
+    let helper = em.invent(Emitter::primed(&joined(local, "pointwise")), taboo, true);
     let nlev = hsig.binders[..p]
         .iter()
         .filter(|b| b.slot == Slot::Level)
@@ -1777,7 +1772,7 @@ fn sigma_split(
         }
         hclauses.push(c);
     }
-    let helper = em.invent(Emitter::primed(&format!("{local}-split")), taboo, true);
+    let helper = em.invent(Emitter::primed(&joined(local, "split")), taboo, true);
     // the helper is a local of this module too: no binder may capture it
     let mut taboo2 = taboo.clone();
     taboo2.insert(helper.clone());
@@ -2626,7 +2621,7 @@ fn copattern_body(
     let selfrec = super::SelfRecord {
         g: q.clone(),
         args: self_args,
-        prefix: String::new(),
+        word: String::new(),
     };
     if dims.is_empty()
         && let Some(text) = copattern_fields(
@@ -2692,9 +2687,9 @@ fn copattern_fields(
     // λ in its signature). The names are noted as invented, so that a helper made later, while
     // the fields are rendered, keeps off them in turn.
     let members: Vec<String> = rec.fields.iter().map(|f| em.field_local(f)).collect();
-    let prefix = em.invent_family(Emitter::primed("self"), &members, taboo);
+    let word = em.invent_family(Emitter::primed("self"), &members, taboo);
     *em.self_record.borrow_mut() = Some(super::SelfRecord {
-        prefix: prefix.clone(),
+        word: word.clone(),
         ..selfrec
     });
     let out = copattern_fields_body(
@@ -2710,7 +2705,7 @@ fn copattern_fields(
         &r,
         &rargs,
         &rec,
-        &prefix,
+        &word,
         m,
     );
     *em.self_record.borrow_mut() = None;
@@ -2735,20 +2730,20 @@ fn copattern_fields_body(
     r: &QName,
     rargs: &[crate::syntax::Arg<Rc<Term>>],
     rec: &super::RecordInfo,
-    prefix: &str,
+    word: &str,
     m: &str,
 ) -> Option<String> {
-    // (the where block binds a name '<prefix>f' for every field f; 'prefix' is 'self-' or a
-    // primed `self'-`: copattern_fields)
+    // (the where block binds a name '<word>-f' for every field f; 'word' is 'self' or a
+    // primed `self'`: copattern_fields)
     let mut cx_self = cx0.clone();
     cx_self.push(
         "self".into(),
-        LocalKind::RecordSelfAs(r.clone(), prefix.to_string()),
+        LocalKind::RecordSelfAs(r.clone(), word.to_string()),
     );
     // every name the where block binds is taboo inside the fields' clauses
     let mut taboo2 = taboo.clone();
     for f in &rec.fields {
-        taboo2.insert(format!("{prefix}{}", em.field_local(f)));
+        taboo2.insert(joined(word, &em.field_local(f)));
     }
     for n in pnames {
         taboo2.insert(n.clone());
@@ -2762,7 +2757,7 @@ fn copattern_fields_body(
     let mut lit: Vec<(String, Ex)> = Vec::new();
     for f in &rec.fields {
         let fl = em.field_local(f);
-        let name = format!("{prefix}{fl}");
+        let name = joined(word, &fl);
         let group: Vec<Clause> = clauses_all
             .iter()
             .filter(|c| {
@@ -4091,6 +4086,15 @@ fn pattern_as_term(em: &Emitter<'_>, p: &Pattern) -> Option<Term> {
     })
 }
 
+/// What the names of a definition's helpers begin with: an operator's name parts joined. '◌∙◌' gives '∙-λ₀',
+/// 'if◌then◌else◌' 'if-then-else-λ₀', and '◌-◌' 'f-λ₀'.
+fn helper_base(local: &str) -> String {
+    match apart(local.trim_matches(HOLE).replace(HOLE, "-")) {
+        b if b.is_empty() || b == "-" => "f".to_string(),
+        b => b,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4170,9 +4174,14 @@ mod tests {
 
     /// The copattern rendering of definition NAME of ABSURD_FIELDS.
     fn absurd_fields(name: &str) -> String {
+        copatterns_of(ABSURD_FIELDS, name)
+    }
+
+    /// The copattern rendering of definition NAME of a dump's 'entries'.
+    fn copatterns_of(entries: &str, name: &str) -> String {
         use crate::emit::Library;
         use crate::names::Names;
-        let lib = Library::parse(ABSURD_FIELDS).unwrap();
+        let lib = Library::parse(entries).unwrap();
         let names = Names::new(vec![]);
         let em = Emitter::new(&lib, &names, false);
         let q = lib.order.iter().find(|x| x.is(name)).cloned().unwrap();
@@ -4206,6 +4215,23 @@ mod tests {
         );
         // the fst field, with no dimension beside its '()', keeps the plain elimination
         assert!(f.contains("\n  self-fst x = elim x [ ]\n"), "{f}");
+    }
+
+    #[test]
+    fn a_field_that_begins_with_a_hyphen_makes_no_comment() {
+        let f = copatterns_of(&ABSURD_FIELDS.replace("T.Σ.snd", "T.Σ.-_"), "T.F");
+        assert!(f.contains("-◌ = self-_-◌"), "{f}");
+        assert!(f.contains("\n  self-_-◌ g i x = let p"), "{f}");
+        assert!(!f.contains("--"), "{f}");
+    }
+
+    #[test]
+    fn an_operators_helpers_make_no_comment() {
+        assert_eq!(helper_base("◌∙◌"), "∙");
+        assert_eq!(helper_base("if◌then◌else◌"), "if-then-else");
+        assert_eq!(helper_base("◌-◌"), "f");
+        assert_eq!(helper_base("◌-◌+◌"), "-_-+");
+        assert_eq!(helper_base("a◌-b"), "a-_-b");
     }
 
     #[test]

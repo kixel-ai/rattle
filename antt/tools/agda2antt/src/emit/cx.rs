@@ -22,7 +22,7 @@ pub enum LocalKind {
     Proof,
     /// inside a record declaration: the record value whose projections are the earlier fields
     RecordSelf(QName),
-    /// inside a copattern definition's where block: projections are the where-bound 'prefix-f'
+    /// inside a copattern definition's where block: projections are the where-bound 'word-f'
     RecordSelfAs(QName, String),
 }
 

@@ -281,6 +281,29 @@ impl Check<'_> {
         }
     }
 
+    /// Whether it's a nominal type in `Type 0`, whatever its arguments are. The universes are predicative, so
+    /// the kernel lets none of its fields hold a type.
+    fn is_in_lowest_universe(&self, mut ty: TmId) -> Option<bool> {
+        let ts = self.g.terms();
+        while let Tm::App(f, _) = ts.get(ty) {
+            ty = f;
+        }
+        let mut formation = match ts.get(ty) {
+            Tm::RecordTy(id, _) => self.g.record(id)?.formation_ty,
+            Tm::DataTy(s, _) => {
+                let data = self.g.data(s.data)?;
+                data.sorts.get(s.sort as usize)?.formation_ty
+            }
+            _ => return Some(false),
+        };
+        while let Tm::Pi(_, _, body) = ts.get(formation) {
+            formation = body;
+        }
+        Some(
+            matches!(ts.get(formation), Tm::Type(level) if ts.get_level(level).summands() == (0, &[])),
+        )
+    }
+
     /// Whether a value of this type could have a type in it. It errs towards yes. What a function
     /// takes is no part of its value, since its caller's arguments are searched too.
     fn mentions_universe(&self, ty: TmId) -> Option<bool> {
@@ -302,6 +325,7 @@ impl Check<'_> {
                 }
                 Tm::The(_, body) => todo.push(body),
                 Tm::Let(_, _, value, body) => todo.extend([value, body]),
+                _ if self.is_in_lowest_universe(t)? => {}
                 Tm::RecordTy(id, _) => {
                     let fields = self.g.record(id)?.fields;
                     todo.extend((0..fields.len()).map(|i| ts.field(fields, i).1));
@@ -640,30 +664,43 @@ impl Check<'_> {
                 }
             }
         }
-        // The logic's statements about a contract, such as what its callers may do, also take the types in
-        // it, and compare what their bytes read as. Only a helper is given the type that it compares at.
-        if is_logic(name) {
-            let types = self.type_parameters(ty);
-            places.retain(|place| types.contains(place));
+        // Only what carries a type can choose the one to compare at. That bounds what is followed, however much
+        // a statement says of other data.
+        let domains = self.domains(ty);
+        let is_logic = is_logic(name);
+        for place in Vec::from_iter(places.iter().copied()) {
+            let carries = match domains.get(place) {
+                // The logic's statements about a contract, such as what its callers may do, also take the types
+                // in it, and compare what their bytes read as. Only a helper is given the type itself.
+                Some(&domain) if is_logic => matches!(ts.get(domain), Tm::Type(_)),
+                Some(&domain) => self.mentions_universe(domain)?,
+                None => !is_logic,
+            };
+            if !carries {
+                places.remove(&place);
+            }
         }
         self.comparing.insert(head, places.clone());
         Some(places)
     }
 
-    /// The places of the parameters that are types.
-    fn type_parameters(&self, mut ty: TmId) -> BTreeSet<usize> {
+    /// The types of its parameters.
+    fn domains(&self, mut ty: TmId) -> Vec<TmId> {
         let ts = self.g.terms();
-        let (mut types, mut place) = (BTreeSet::new(), 0);
+        let mut domains = Vec::new();
         loop {
             match ts.get(ty) {
                 Tm::Pi(_, domain, body) => {
-                    if let Tm::Type(_) = ts.get(domain) {
-                        types.insert(place);
-                    }
-                    (ty, place) = (body, place + 1);
+                    domains.push(domain);
+                    ty = body;
                 }
-                Tm::The(_, body) | Tm::Let(_, _, _, body) => ty = body,
-                _ => return types,
+                Tm::The(_, body) | Tm::Let(_, _, _, body) | Tm::Lam(_, body) => ty = body,
+                // An alias, such as `Relation A`.
+                Tm::App(f, _) => ty = f,
+                Tm::Def(id, _) if let Some(body) = self.g.def(id).and_then(|d| self.meaning(d)) => {
+                    ty = body;
+                }
+                _ => return domains,
             }
         }
     }
@@ -936,6 +973,13 @@ abbrev Holds : Bool → Type 0
 Holds false = Bool
 Holds true = Bool → Bool
 
+abbrev Ignores : Type 1 → Type 0
+Ignores _ = Bool
+
+record Small (S : Source) : Type 0 where
+  held : S.Value
+  value : Ignores Source
+
 record Proof (A : Type 0) : Type 0 where
   value : A
   is : Id _ value value
@@ -965,6 +1009,8 @@ abbrev predicate : Type 0
 predicate = (b : Bool) → Holds b
 abbrev proof : Type 0
 proof = Proof Bool
+abbrev small : Type 0
+small = Small (record { Value = Bool })
 ";
 
     #[test]
@@ -976,7 +1022,14 @@ proof = Proof Bool
         let hiding = [
             "former", "family", "alias", "source", "sources", "payload", "cast",
         ];
-        let plain = ["boolean", "equation", "polymorphic", "predicate", "proof"];
+        let plain = [
+            "boolean",
+            "equation",
+            "polymorphic",
+            "predicate",
+            "proof",
+            "small",
+        ];
         for (name, expected) in
             (hiding.iter().map(|it| (it, None))).chain(plain.iter().map(|it| (it, Some(false))))
         {

@@ -37,6 +37,8 @@ fn tiers(cap: usize) -> impl Iterator<Item = (usize, usize)> {
 }
 
 pub struct AtomicIndex {
+    /// Immutable tier layout, shared by the writer and every probe.
+    bounds: Box<[(usize, usize)]>,
     slots: *const AtomicU64,
     /// a power of two
     cap: usize,
@@ -91,6 +93,7 @@ impl AtomicIndex {
             .map_err(|errno| ReserveError::CommitRefused { bytes, errno })?;
         let slots = region.start().cast::<AtomicU64>().as_ptr().cast_const();
         let index = Arc::new(AtomicIndex {
+            bounds: tiers(cap).collect(),
             slots,
             cap,
             all_slots,
@@ -100,7 +103,7 @@ impl AtomicIndex {
         let writer = IndexWriter {
             index: Arc::clone(&index),
             occupied: 0,
-            tier: (0, FIRST_TIER.min(cap)),
+            tier: index.bounds[0],
             in_tier: 0,
         };
         Ok((index, writer))
@@ -128,7 +131,7 @@ impl AtomicIndex {
     #[inline]
     pub fn find(&self, hash: u64, visible: u32, mut is_it: impl FnMut(u32) -> bool) -> Option<u32> {
         let tag = tag_of(hash);
-        for (at, size) in tiers(self.cap).take(self.in_use.load(Ordering::Acquire)) {
+        for &(at, size) in &self.bounds[..self.in_use.load(Ordering::Acquire)] {
             let mask = size - 1;
             let mut i = (hash as usize) & mask;
             // the writer keeps each tier at most half full, so an empty slot always ends the run
@@ -159,7 +162,7 @@ impl IndexWriter {
         // (the last tier is never half full before the index is)
         if self.in_tier >= self.tier.1 / 2 {
             let next = index.in_use.fetch_add(1, Ordering::Release);
-            self.tier = tiers(index.cap).nth(next).expect("the last has room");
+            self.tier = index.bounds[next];
             self.in_tier = 0;
         }
         let (at, mask) = (self.tier.0, self.tier.1 - 1);

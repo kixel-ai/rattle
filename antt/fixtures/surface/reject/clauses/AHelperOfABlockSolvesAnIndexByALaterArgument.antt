@@ -1,0 +1,28 @@
+-- expect: reject [IndexEquationNotSolved] starts
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+-- message: declare argument 3 (`here`) before argument 2 (`after`)
+-- code: match-equation-solves-a-variable-by-what-stands-after-it starts
+-- `starts` never calls back, so it is checked as if it stood outside the block (s4 R4.12.12), where `after` cannot be solved by `also here before`:
+-- `also` does not unfold there, and `here` is declared after `after`.
+-- twin: accept/clauses/AHelperOfABlockSolvesAnIndexByALaterArgumentTwin.antt; broken: `after` is declared before `here`
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+also : ℕ → ℕ → ℕ
+also n m = m
+
+data One : ℕ → ℕ → ℕ → Type 0 where
+  one : (before here : ℕ) → One before here (also here before)
+
+data Many : Type 0 where
+  ends : Many
+  goes : {before here after : ℕ} → One before here after → Many → Many
+
+abbrev mutual
+  count : Many → ℕ
+  count ends           = zero
+  count (goes it rest) = suc (starts it)
+  starts : {before after here : ℕ} → One before here after → ℕ
+  starts (one b h) = zero

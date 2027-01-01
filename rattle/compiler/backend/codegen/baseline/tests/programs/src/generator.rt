@@ -52,6 +52,8 @@ pub struct Generator {
     /// Whether values go into the checksum, instead of being printed.
     pub is_quiet: bool,
     pub has_scopes: bool,
+    /// Only the baseline compiles a codec's step, so only the seeds before `FIRST_O3_SEED` have any.
+    pub has_codec_steps: bool,
     /// A scope's own terms have no layout until run time, which rules out some statements.
     pub is_in_scope: bool,
     pub program: Program,
@@ -96,6 +98,7 @@ impl Generator {
             prefers_bytes: seed >= FIRST_O3_SEED && seed % 7 < 2,
             is_quiet: false,
             has_scopes: seed % 4 != 0 && seed >= FIRST_SCOPE_SEED && seed < FIRST_O3_SEED,
+            has_codec_steps: seed < FIRST_O3_SEED,
             is_in_scope: false,
             program: Program {
                 functions: Vec::new(),

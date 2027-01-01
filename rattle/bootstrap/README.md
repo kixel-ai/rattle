@@ -43,6 +43,12 @@ A change that adds another such step has to add its row here, once it has been r
 
 The merge queue uses the compiler of the commit that a batch lands on as its seed. If the cache doesn't have that one yet, because `nightly.yml` publishes it most of an hour after the commit lands, [build-seed.sh](build-seed.sh) builds it from the nearest older commit in the cache, with one stage. It goes through each commit between them only if the direct build fails, as it does when two migration steps landed together. [check-seed.sh](check-seed.sh) tests this.
 
+The intrinsics for the codec steps of vectors and for masked accesses, from `simd_avg_round` to `simd_masked_store`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them, and `b3c879a96` or later still builds this source. The commit that calls them from `core` adds the row, and its intermediate compiler is built from the commit that taught them to the front ends. From a checkout of `main`, this finds that commit:
+
+```sh
+git log --first-parent --format=%H -S'"simd_avg_round"' -- compiler/lower/src/emitter/vectors.rt | tail -n 1
+```
+
 The `--unproved` change needs no intermediate compiler. From `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
 
 ```sh

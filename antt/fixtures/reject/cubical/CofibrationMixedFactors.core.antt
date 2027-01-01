@@ -1,0 +1,7 @@
+-- expect: reject [TypeMismatch] bad
+-- SPDX-License-Identifier: Apache-2.0
+-- Flattening through a different connective would give the same four leaves.
+-- The left holds at i = j = 0, k = l = 1, where the right does not.
+
+bad : (P : (φ : 𝔽) → Type 0) (i j k l : 𝕀) → P (((i = 0) ∧ (j = 0)) ∧ ((k = 0) ∨ (l = 1))) → P (((i = 0) ∧ (k = 0)) ∧ ((j = 0) ∨ (l = 1)))
+bad = λ P (i j k l : 𝕀) p. p

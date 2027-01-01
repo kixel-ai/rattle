@@ -9,7 +9,7 @@
 
 use crate::token::{Placed, closer_of, is_closer};
 use base::{ItemId, Span, hash_with};
-use syntax::{Input, Kind, Trace};
+use syntax::{Input, ItemKind, Kind, ParsedFile, Trace, Walk};
 
 /// Identifies a `macro_rules!` in the crate's source, wherever an edit moves it in its file.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -34,6 +34,27 @@ impl Home {
 
     pub fn file(self) -> ItemId {
         self.file
+    }
+
+    /// Where its rules start in its file. It is `None` if two of the file's modules have the same macro, since
+    /// either could be meant.
+    pub fn start_in(self, file: &ParsedFile) -> Option<u32> {
+        let (mut items, mut starts) = (Walk::new(file.file().items(), ()), Vec::new());
+        while let Some(item) = items.next() {
+            match item.kind() {
+                ItemKind::MacroRules { name, rules } if self.is_of(name.as_str(), rules.input()) =>
+                    { starts.push(rules.span().start()) }
+                ItemKind::Module {
+                    items: Some(inner),
+                    ..
+                } => items.enter(inner, ()),
+                _ => {}
+            }
+        }
+        match starts.as_slice() {
+            &[start] => Some(start),
+            _ => None,
+        }
     }
 }
 

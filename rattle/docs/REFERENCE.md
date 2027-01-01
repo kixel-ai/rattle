@@ -317,7 +317,7 @@ Advanced model, invariant, and ghost-state features:
 
 ### Empty slots, in-place editors, and snapshots
 
-A `std::slot::Slot<T>` is room for a `T`, with no flag. A clause sees an `Option T`, so a buffer that is partly full can be safe code. Its `put`, `get`, `get_mut`, `take` and `clear` are safe, and all but `put` require that it is full. `core::slot` also has `empty_array`, `from_array`, `take_array`, `values`, `values_mut`, `move_within`, `move_from`, `copy_from`, `clone_from`, `fill`, and `with_slots` (which safely turns `&mut [T]` into `&mut [Slot<T>]` for a closure whose postcondition restores `AreFull`). On the heap, `std::slot::Slots<T>` (`alloc::slot::Slots<T>`) is a verified `List (Option T)` buffer with `try_with_capacity` and `try_grow`, and `alloc::Gap<T, A>` edits a `Vec` in place across three runs.
+A `std::slot::Slot<T>` is room for a `T`, with no flag. A clause sees an `Option T`, so a buffer that is partly full can be safe code. Its `put`, `get`, `get_mut`, `take` and `clear` are safe, and all but `put` require that it is full. `core::slot` also has `empty_array`, `from_array`, `take_array`, `values`, `values_mut`, `move_within`, `move_from`, `copy_from`, `clone_from`, `fill`, and `with_slots` (which safely turns `&mut [T]` into `&mut [Slot<T>]` for a closure whose postcondition restores `AreFull`). On the heap, `std::slot::Slots<T>` (`alloc::slot::Slots<T>`) is a verified `List (Option T)` buffer with `try_with_capacity` and `try_grow`, and `std::vec::Gap<T, A>` (`alloc::Gap<T, A>`) edits a `Vec` in place across three runs.
 
 ```rattle
 pub struct Stack<T> {
@@ -390,14 +390,21 @@ That adds the goal `prove`, and later goals get its fact as `known.prove`. It is
 
 A loop's invariant goes in [`proofs/Invariants.antt`](../tests/programs/vec/app/proofs/Invariants.antt), with a decreasing measure if the loop has to end. An invariant sees what a `&` variable points to as its `.now` (and `now.v-initial` for the entry value of a variable changed in the loop), while a measure sees it directly. If a function mentions a type like `String`, its answers and invariants may have to take [that type's hidden part](../compiler/proving/statements/README.md#hidden-parts).
 
-A recursive `f` that has to end gives a size there, as `abbrev pub f-size`.
+A recursive `f` that has to end gives a size there, as `abbrev pub f-size`. Each call within a cycle must strictly decrease the size. By default it must be independent of the last values of mutable references. If a trait's ghost member may read a last value, give an upper bound as well. For example, [this recursive function](../compiler/proving/proof-terms/tests/examples/recursion/size_bound/src/lib.rt) takes a ghost `fuel` and gives this bound in [its invariants](../compiler/proving/proof-terms/tests/examples/recursion/size_bound/proofs/Invariants.antt).
+
+```antt
+abbrev pub run-size-bound {𝓁} : (g : _) (ghosts : _) → given.run-size-bound-given {𝓁} g ghosts
+run-size-bound _ ghosts = ghosts.fuel
+```
+
+The bound sees only the generics and ghost arguments. Omit either binder if the function has none of that kind. The goal `run-size-bounded` asks you to prove that the size at entry is at most the bound, given `requires` and `total_if`. The fuel itself can stay the same on every call.
 
 That file also gives a call's ghost arguments. Inside `f-given`, `CALL-ghosts` sees only plain parameters (no lifetimes or type parameters); local variables still need a small helper function, but generic or lifetime parameters can be read directly by giving `f-CALL-ghosts {𝓁} : f-CALL-ghosts-given {𝓁}` as a standalone declaration in `Invariants.antt` (with a `CALL-ghosts-settled` goal, defaulting to `refl`). Where a call passes `core::marker::Brand` for a methodless ghost trait, `Invariants.antt` instantiates that trait's members from the caller's plain arguments (such as `Brand-Opening = λ args. record { total = args.total }`), as in [`tests/programs/keyed/bank`](../tests/programs/keyed/bank/proofs/Invariants.antt) and [`ghosts`](../compiler/proving/proof-terms/tests/examples/ghosts/proofs/Invariants.antt).
 
 Additional prover hooks in `proofs/` and `specs/`:
 
 - **Prefix-scoped tactics (`PREFIX-default_tactic`):** `pub ruleset m-default_tactic = (...)` in `proofs/Lib.antt` applies to every proof name matching the longest prefix `m`, avoiding global ruleset blowup ([`tests/prover/tactics`](../tests/prover/tactics/proofs/Lib.antt)). Public submodules of `proofs/Lib.antt` can export `f` or `f-GOAL` directly without re-exporting them in `Lib.antt`.
-- **Loop bounds, partial-function measures & settled sizes:** `f-loop-i-bound` supplies a constant upper bound when a measure depends on generic `&mut` end values; `f-loop-i-measure` gives a measure for a single loop under a leveled lock inside a partial function; `X-size-settled` proves once per generic recursive type that its size is independent of `&mut` ends (`RattleStatements.Proofs.Settled.by_induction`).
+- **Loop bounds, partial-function measures & settled sizes:** Like `f-size-bound`, `f-loop-i-bound` supplies an initial upper bound when a measure depends on generic `&mut` end values; `f-loop-i-measure` gives a measure for a single loop under a leveled lock inside a partial function; `X-size-settled` proves once per generic recursive type that its size is independent of `&mut` ends (`RattleStatements.Proofs.Settled.by_induction`).
 - **Short slices & stable goal contexts:** `NAME-short_slices : Unit {0}` in `Invariants.antt` tells proofs that slices of non-ZST structs/enums/references fit in `isize`. Factor large goal proofs into helper lemmas taking `known : needs.f-at-GOAL`.
 - **Detached trait specs & test-only proofs:** `specs/Impls.antt` can supply omitted ghost members or replace default ghost members for any trait impl (including macro-generated impls), while `proofs/Impls.antt` is wrapped opaquely so proof edits do not recheck downstream crates. Test-only specs and proofs live in `specs/ForTests.antt`, `proofs/ForTests.antt`, `proofs/Invariants/ForTests.antt`, and `proofs/Impls/ForTests.antt`.
 
@@ -598,6 +605,62 @@ Code that is generic in the count needs `LaneCount<N>: SupportedLaneCount`. Code
 - [The borrow checker](../compiler/borrowck/README.md) follows a loan path by path (Polonius-style fallback), supports an unheld-loans pass for returned `impl Trait + 'a`, ranges `for<'a>` only over well-formed lifetimes, and defers GAT `where` clauses to call sites.
 
 The READMEs of [`core`](../library/core/README.md), [`alloc`](../library/alloc/README.md), [`std`](../library/std/README.md), [`arena`](../library/arena/README.md), [`bump`](../library/bump/README.md), [`heap`](../library/heap/README.md), [`os`](../library/os/README.md), [`access`](../library/access/README.md), and [`global`](../library/global/README.md) describe the libraries.
+
+## Output for tools
+
+These are for agents and scripts. Without their options, every step prints and exits as before.
+
+### Errors as JSON
+
+`rattle build`, `contracts`, `theorem` and `verdict` take `--diagnostic-format json`. The step then writes one JSON document on one line of standard output, whether it succeeds or fails. The usual text still goes to standard error, and the exit status is the same. `--diagnostic-format text` is the default. An argument that the step refuses is reported only as text, since the report starts once the arguments are read. `--incremental` and `--watch` refuse the option, because their standard output has a line of `ok` or `failed` for each build.
+
+| Key | Holds |
+|---|---|
+| `version` | `1`. It changes when a key goes away or means something else, and not when one is added |
+| `error_count` | How many errors there are, or 0 if the step succeeded. `diagnostics` has only the first ones, as the text does |
+| `diagnostics` | The errors in the order of the text, or the warnings of `--weak-contracts` |
+
+Each diagnostic has these keys:
+
+| Key | Holds |
+|---|---|
+| `severity` | `error` or `warning` |
+| `kind` | One of the kinds below. More may be added |
+| `message` | The text, without `error:`. Its first line is the summary, and a proof's open goals are on the others |
+| `location` | `null`, or `{"file", "start_byte", "end_byte"}`. The bytes count from 0 in the file on disk, and the end is the first position after. Code that a macro wrote has the place of the call |
+| `macro_expansion` | Such places again, for code that a macro of this crate wrote: where its rules have the code, and then each call in a macro's rules that led there. The innermost is first |
+
+An empty `location`, where both ends are equal, stands for the item that starts there.
+
+| `kind` | An error in |
+|---|---|
+| `syntax`, `resolve`, `type`, `trait`, `borrow`, `elaboration`, `lowering`, `compile` | Compiling the source |
+| `antt` | An AnTT file, or a clause that AnTT refuses |
+| `goal` | A proof that is missing or fails. `message` lists the open goals |
+| `statement`, `unsupported` | Stating or proving something that the prover can't express yet, or stale contracts |
+| `io` | The use of an unconfined function |
+| `typing` | The check of a theorem's MIR |
+| `link` | Linking a verdict's theorems |
+| `internal` | The compiler |
+| `general` | Anything with no place, such as a file that can't be read |
+| `weak-contract` | Nothing: this is the warning below |
+
+```json
+{"version":1,"error_count":1,"diagnostics":[{"severity":"error","kind":"type","message":"expected `u8`, found `bool`","location":{"file":"src/lib.rt","start_byte":18,"end_byte":22},"macro_expansion":[]}]}
+```
+
+### Contracts that say nothing
+
+`rattle theorem --weak-contracts` also asks AnTT two questions of each function's contract, and warns on standard error where it proves one:
+
+- The `requires` implies `⊥`, so no arguments meet it, and each `ensures` holds for no reason.
+- An `ensures` follows from the `requires` for every result of its type, as `result < 256` does for a `u8`.
+
+A warning changes neither the theorem's bytes nor the exit status. With `--diagnostic-format json`, the report has the warnings too. Only a proof gives a warning, so silence doesn't mean that a contract is strong. Parameters and results of `u8` to `u128` count as in range, and other types give no such fact. `main`, constants, closures, async functions, methods of a trait or its impls, and functions with an `impl Trait` in their result aren't asked about. The option needs a whole theorem, so `--trial` refuses it.
+
+### Contracts as data
+
+`rattle contract-list ROOT --crate-name NAME --output FILE` writes a line of JSON for each function, with its place, generics, parameters, result, marks and clauses. It needs no proofs. [The page of the format](CONTRACTS-JSON.md) describes it.
 
 ## What is missing
 

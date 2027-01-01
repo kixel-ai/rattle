@@ -172,7 +172,8 @@ fn an_errors_advice_is_printed_after_what_it_found() {
     .expect("write");
     let out = Command::new(common::antt_program())
         .arg("check")
-        .arg(&file)
+        .arg("Advice.antt")
+        .current_dir(&dir)
         .output()
         .expect("antt runs");
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -333,7 +334,7 @@ fn goal_blocks_are_the_named_files_only() {
         )
     };
     // the directory: no goal block anywhere; the error in full; counts on the summary lines
-    let (stdout, stderr) = run(&[dir.as_os_str()]);
+    let (stdout, stderr) = run(&[std::ffi::OsStr::new(".")]);
     assert!(
         !stdout.contains("goal ?"),
         "a directory check prints no goal block:\n{stdout}"

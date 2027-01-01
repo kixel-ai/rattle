@@ -99,6 +99,8 @@ pub(crate) struct Asked<'a> {
     pub(crate) parts: Parts<'a>,
     pub(crate) records: Vec<Arc<Record<'a>>>,
     pub(crate) givens: Vec<(Binder<'a>, Expr<'a>)>,
+    /// The entry bound and its proof, before a recursive call has a budget.
+    pub(crate) size_bound: Option<Expr<'a>>,
     /// Their record, once a pick takes them.
     pub(crate) plain_parameters: Option<Expr<'a>>,
     /// What the loops' invariants and measures see. Each record follows its name.
@@ -348,6 +350,7 @@ impl<'a> Builder<'a> {
                 givens: Vec::new(),
                 given_records: Vec::new(),
                 plain_parameters: None,
+                size_bound: None,
                 choices: Vec::new(),
                 goals: Vec::new(),
                 advice: String::new(),

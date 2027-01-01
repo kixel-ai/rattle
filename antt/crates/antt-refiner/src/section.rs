@@ -206,6 +206,8 @@ impl El<'_, '_> {
             _ => e,
         };
         match self.tree[head] {
+            // Calls to completed components are ordinary applications.
+            Text::Sibling(d) if self.being_compiled(cx, d).is_none() => Ok(it.out),
             Text::Sibling(_) if self.ambient(cx).second => {
                 self.serve_again(cx, e, it.out.tm, it.ty, checked)
             }

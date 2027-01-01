@@ -1,0 +1,57 @@
+//! An implementation of Steps may count through an inner mutable reference.
+
+pub trait Steps {
+    ghost left: { Self → ℕ };
+
+    fn step(&mut self) -> bool
+        ensures { result ≡ true → left self.new < left self.old };
+}
+
+// Fuel only bounds the initial size. The recursive call passes it unchanged.
+#[total]
+pub fn run<S: Steps>(s: &mut S)
+    ghost fuel: { ℕ }
+    requires { S-Steps.left s.old ≤ fuel }
+{
+    if s.step() {
+        run(s);
+    }
+}
+
+// Both functions use the same upper bound, even across the two edges of the cycle.
+#[total]
+pub fn left<S: Steps>(s: &mut S)
+    requires { S-Steps.left s.old ≤ 10 }
+{
+    if s.step() {
+        right(s);
+    }
+}
+
+#[total]
+pub fn right<S: Steps>(s: &mut S)
+    requires { S-Steps.left s.old ≤ 10 }
+{
+    if s.step() {
+        left(s);
+    }
+}
+
+// The last value of target contributes to the size, even though step only changes count.
+pub struct Counter<'a> {
+    pub count: u8,
+    pub target: &'a mut u8,
+}
+
+impl<'a> Steps for Counter<'a> {
+    ghost left = { λ it. it.count + it.target.new };
+
+    #[total]
+    fn step(&mut self) -> bool {
+        if self.count == 0 {
+            return false;
+        }
+        self.count -= 1;
+        true
+    }
+}

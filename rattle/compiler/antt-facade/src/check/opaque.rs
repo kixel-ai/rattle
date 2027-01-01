@@ -28,12 +28,15 @@ use crate::report::NO_LOCATION;
 const OPAQUE: &str = "RattleGenerated.Prelude.Opaque";
 const MESSAGE: &str = "a contract can't use `≡` or `≢` on a type containing `Opaque`. Compare only the observable fields";
 
+/// Whether an author states contracts in it: `specs/`, `specs/Impls.antt`, or the `ForTests` of either,
+/// each of which the prover makes a library of its own.
 fn specs(library: &Library) -> bool {
+    let mut path = Vec::from_iter(library.name.split(JOINER));
+    if path.last() == Some(&"ForTests") {
+        path.pop();
+    }
     matches!(library.source, Source::Files(_))
-        && library
-            .name
-            .rsplit_once(JOINER)
-            .is_some_and(|(_, leaf)| leaf == "specs")
+        && matches!(path[..], [.., "specs"] | [.., "crate", "impls"])
 }
 
 /// Keep the kernel terms of these definitions even on a cache hit. Generated goals and proofs
@@ -132,13 +135,21 @@ struct Scope {
 
 type Node = (TmId, Scope);
 
+/// Equal bindings are one, so a shared term is walked once in each scope rather than once for each use.
 #[derive(Default)]
-struct Bindings(Vec<(Scope, Node)>);
+struct Bindings(Vec<(Scope, Node)>, HashMap<(Scope, Node), usize>);
 
 impl Bindings {
-    fn bind(&mut self, parent: Scope, value: Node) -> Scope {
-        let index = self.0.len();
-        self.0.push((parent, value));
+    fn bind(&mut self, g: &Globals, parent: Scope, mut value: Node) -> Scope {
+        while let Tm::Var(i) = g.terms().get(value.0)
+            && let Some(known) = self.lookup(value.1, i.0)
+        {
+            value = known;
+        }
+        let index = *self.1.entry((parent, value)).or_insert_with(|| {
+            self.0.push((parent, value));
+            self.0.len() - 1
+        });
         Scope {
             binding: Some(index),
             under: 0,
@@ -161,7 +172,7 @@ impl Bindings {
     fn children(&mut self, g: &Globals, (t, scope): Node, todo: &mut Vec<Node>) {
         let ts = g.terms();
         if let Tm::Let(_, ty, value, body) = ts.get(t) {
-            let bound = self.bind(scope, (value, scope));
+            let bound = self.bind(g, scope, (value, scope));
             todo.extend([(ty, scope), (value, scope), (body, bound)]);
         } else if scope.binding.is_none() {
             ts.each_child(t, &mut |child| todo.push((child, scope)));
@@ -177,6 +188,19 @@ impl Bindings {
             }
         }
     }
+}
+
+/// What an application or a projection comes to.
+enum Reduced {
+    /// Its head's body, or the fields of a record type.
+    To(Vec<Node>),
+    /// It ends at this head, which still has these arguments and projections, the last one first.
+    Stuck(Node, Vec<Step>),
+}
+
+enum Step {
+    Apply(Node),
+    Project(Name),
 }
 
 struct Check<'a> {
@@ -325,21 +349,18 @@ impl Check<'_> {
                 }
             }
         }
-        let mut bindings = Bindings::default();
+        let (mut bindings, mut opaque) = (Bindings::default(), HashMap::new());
         let ts = g.terms();
         let mut seen = HashSet::new();
-        while let Some(node @ (t, scope)) = todo.pop() {
+        while let Some(node @ (t, _)) = todo.pop() {
             if !seen.insert(node) {
                 continue;
             }
             match ts.get(t) {
-                // Both operators take the common carrier first, including when it was implicit.
-                Tm::App(f, a)
-                    if let Tm::Def(id, _) = ts.get(f)
-                        && matches!(&*g.def(id)?.name, "std.Path.◌≡◌" | "std.Logic.◌≢◌")
-                        && self.contains_opaque((a, scope), &mut bindings)? =>
-                {
-                    return Some(true);
+                Tm::App(..) | Tm::Proj(..) => {
+                    if self.compares_opaque(node, &mut bindings, &mut opaque, &mut todo)? {
+                        return Some(true);
+                    }
                 }
                 // AnTT may lift a shared solution or a case into a helper of this definition.
                 Tm::Def(id, _) => {
@@ -358,20 +379,124 @@ impl Check<'_> {
         Some(false)
     }
 
+    /// Whether an application is an equality on a type that contains `Opaque`. If it instead gives such a
+    /// type to another definition, as in `Equal {Cell} a b`, adds what that states of it to `todo`. That
+    /// definition's own check saw only a type variable there.
+    fn compares_opaque(
+        &mut self,
+        node: Node,
+        bindings: &mut Bindings,
+        opaque: &mut HashMap<Node, bool>,
+        todo: &mut Vec<Node>,
+    ) -> Option<bool> {
+        let ts = self.g.terms();
+        let ((mut head, scope), mut arguments) = (node, Vec::new());
+        loop {
+            match ts.get(head) {
+                Tm::App(f, a) => {
+                    arguments.push((a, scope));
+                    head = f;
+                }
+                Tm::Proj(record, _) => head = record,
+                _ => break,
+            }
+        }
+        match ts.get(head) {
+            // Both operators take the common carrier first, including when it was implicit.
+            Tm::Def(id, _)
+                if matches!(&*self.g.def(id)?.name, "std.Path.◌≡◌" | "std.Logic.◌≢◌") =>
+            {
+                let Some(&carrier) = arguments.last() else {
+                    return Some(false);
+                };
+                return self.holds_opaque(carrier, bindings, opaque);
+            }
+            // A proof or a value states nothing.
+            Tm::Def(id, _) if !self.holds_type(id)? => return Some(false),
+            Tm::Con(..) | Tm::Elim(..) => return Some(false),
+            _ => {}
+        }
+        let mut takes_opaque = false;
+        for argument in arguments {
+            takes_opaque = takes_opaque || self.holds_opaque(argument, bindings, opaque)?;
+        }
+        if !takes_opaque {
+            return Some(false);
+        }
+
+        match self.reduce(node, bindings) {
+            Reduced::To(nodes) => todo.extend(nodes),
+            Reduced::Stuck((t, _), steps) if let Tm::DataTy(s, _) = ts.get(t) => {
+                let data = self.g.data(s.data)?;
+                let Some(scope) = self.parameters(&steps, data.nparams(), bindings) else {
+                    return Some(false);
+                };
+                for &i in &data.sorts.get(s.sort as usize)?.cons {
+                    todo.extend(self.telescope(data.cons.get(i as usize)?.fields, scope));
+                }
+            }
+            Reduced::Stuck((t, scope), _) => {
+                // Its body isn't at hand, so it may compare them.
+                if let Tm::Def(id, _) = ts.get(t)
+                    && let DefBody::Withheld = self.g.def(id)?.body
+                {
+                    return None;
+                }
+                if (t, scope) != (head, node.1) {
+                    todo.push((t, scope));
+                }
+            }
+        }
+        Some(false)
+    }
+
+    fn holds_opaque(
+        &mut self,
+        node: Node,
+        bindings: &mut Bindings,
+        known: &mut HashMap<Node, bool>,
+    ) -> Option<bool> {
+        if let Some(&it) = known.get(&node) {
+            return Some(it);
+        }
+        let it = self.contains_opaque(node, bindings)?;
+        known.insert(node, it);
+        Some(it)
+    }
+
+    /// The scope of a nominal type's `count` parameters. `None` if it has too few arguments.
+    fn parameters(&self, steps: &[Step], count: usize, bindings: &mut Bindings) -> Option<Scope> {
+        if steps.len() < count {
+            return None;
+        }
+        let mut scope = Scope::default();
+        for step in steps.iter().rev().take(count) {
+            let Step::Apply(argument) = step else {
+                return None;
+            };
+            scope = bindings.bind(self.g, scope, *argument);
+        }
+        Some(scope)
+    }
+
+    /// Field i binds the preceding i fields.
+    fn telescope(&self, fields: Fields, parameters: Scope) -> Vec<Node> {
+        let field = |i| {
+            let scope = Scope {
+                under: i as u32,
+                ..parameters
+            };
+            (self.g.terms().field(fields, i).1, scope)
+        };
+        (0..fields.len()).map(field).collect()
+    }
+
     /// Reduce applications and projections before inspecting their children. A leveled mutex
     /// reads its level even when it protects a cell, and `source.Value` need not mention every
-    /// type in the implementation of `source.decode`. If the head is stuck, inspect all children.
-    fn reduce(
-        &mut self,
-        (mut t, mut scope): Node,
-        bindings: &mut Bindings,
-        todo: &mut Vec<Node>,
-    ) -> Option<()> {
-        enum Step {
-            Apply(Node),
-            Project(Name),
-        }
-        let ts = self.g.terms();
+    /// type in the implementation of `source.decode`.
+    fn reduce(&mut self, (mut t, mut scope): Node, bindings: &mut Bindings) -> Reduced {
+        let g = self.g;
+        let ts = g.terms();
         let mut steps = Vec::new();
         loop {
             match ts.get(t) {
@@ -383,66 +508,65 @@ impl Check<'_> {
                     steps.push(Step::Project(field));
                     t = record;
                 }
-                Tm::Var(i) => (t, scope) = bindings.lookup(scope, i.0)?,
+                Tm::Var(i) if let Some(known) = bindings.lookup(scope, i.0) => (t, scope) = known,
                 Tm::Let(_, _, value, body) => {
-                    scope = bindings.bind(scope, (value, scope));
+                    scope = bindings.bind(g, scope, (value, scope));
                     t = body;
                 }
                 Tm::The(_, body) => t = body,
-                Tm::Def(id, _) => {
-                    if !self.holds_type(id)? {
-                        return None;
-                    }
-                    t = self.g.def(id)?.body.held()?;
+                Tm::Def(id, _)
+                    if self.holds_type(id) == Some(true)
+                        && let Some(body) = g.def(id).and_then(|d| self.meaning(d)) =>
+                {
+                    t = body;
                     scope = Scope::default();
                 }
-                Tm::Lam(_, body) => {
-                    let Step::Apply(arg) = steps.pop()? else {
-                        return None;
-                    };
-                    scope = bindings.bind(scope, arg);
+                Tm::Lam(_, body) if let Some(Step::Apply(argument)) = steps.last() => {
+                    scope = bindings.bind(g, scope, *argument);
+                    steps.pop();
                     t = body;
                 }
                 // A nominal record can be indexed by a whole implementation, including its
                 // proofs. Only what the fields use of that index belongs to the carrier.
-                // Records are non-recursive and field i binds the preceding i fields.
-                Tm::RecordTy(id, _) => {
-                    let record = self.g.record(id)?;
-                    if steps.len() != record.nparams() {
-                        return None;
-                    }
-                    let mut parameters = Scope::default();
-                    for step in steps.into_iter().rev() {
-                        let Step::Apply(arg) = step else { return None };
-                        parameters = bindings.bind(parameters, arg);
-                    }
-                    for i in 0..record.fields.len() {
-                        let field = ts.field(record.fields, i).1;
-                        todo.push((
-                            field,
-                            Scope {
-                                under: i as u32,
-                                ..parameters
-                            },
-                        ));
-                    }
-                    return Some(());
+                // Records are non-recursive.
+                Tm::RecordTy(id, _)
+                    if let Some(record) = g.record(id)
+                        && steps.len() == record.nparams()
+                        && let Some(scope) = self.parameters(&steps, steps.len(), bindings) =>
+                {
+                    return Reduced::To(self.telescope(record.fields, scope));
                 }
-                Tm::Rec(fields) => {
-                    let Step::Project(name) = steps.pop()? else {
-                        return None;
-                    };
-                    t = (0..fields.len())
-                        .map(|i| ts.field(fields, i))
-                        .find(|(field, _)| *field == name)?
-                        .1;
+                Tm::Rec(fields)
+                    if let Some(Step::Project(name)) = steps.last()
+                        && let Some((_, value)) = (0..fields.len())
+                            .map(|i| ts.field(fields, i))
+                            .find(|(field, _)| field == name) =>
+                {
+                    steps.pop();
+                    t = value;
                 }
-                _ => return None,
+                _ => return Reduced::Stuck((t, scope), steps),
             }
             if steps.is_empty() {
-                todo.push((t, scope));
-                return Some(());
+                return Reduced::To(vec![(t, scope)]);
             }
+        }
+    }
+
+    /// Its body. That of a sealed definition is in the boundary of its type.
+    fn meaning(&self, d: &Def) -> Option<TmId> {
+        let ts = self.g.terms();
+        match d.body {
+            DefBody::Checked(body) => Some(body),
+            DefBody::Sealed => match ts.get(d.ty) {
+                Tm::SubTy(_, _, body) => match ts.get(body) {
+                    Tm::Sys(parts) if parts.len() == 2 => Some(ts.arg(parts, 1)),
+                    Tm::Sys(_) => None,
+                    _ => Some(body),
+                },
+                _ => None,
+            },
+            DefBody::Assumed | DefBody::Symbol(_) | DefBody::Withheld => None,
         }
     }
 
@@ -451,11 +575,16 @@ impl Check<'_> {
     /// application eagerly can expand a small graph of mathematical definitions exponentially.
     fn contains_opaque(&mut self, ty: Node, bindings: &mut Bindings) -> Option<bool> {
         let mut roots = vec![(ty.0, Scope::default())];
-        let mut scope = ty.1;
-        while let Some(id) = scope.binding {
-            let (parent, value) = bindings.0[id];
-            roots.push((value.0, Scope::default()));
-            scope = parent;
+        // A bound value can name what its own scope binds.
+        let (mut scopes, mut reached) = (vec![ty.1], HashSet::new());
+        while let Some(scope) = scopes.pop() {
+            if let Some(id) = scope.binding
+                && reached.insert(id)
+            {
+                let (parent, value) = bindings.0[id];
+                roots.push((value.0, Scope::default()));
+                scopes.extend([parent, value.1]);
+            }
         }
         if self.walk(roots, None) == Some(false) {
             return Some(false);
@@ -499,10 +628,14 @@ impl Check<'_> {
                     Some(env) => match ts.get(t) {
                         Tm::Var(i) => todo.extend(env.lookup(scope, i.0)),
                         Tm::Let(_, _, value, body) => {
-                            todo.push((body, env.bind(scope, (value, scope))))
+                            todo.push((body, env.bind(self.g, scope, (value, scope))))
                         }
+                        // If the head is stuck, inspect all children.
                         Tm::App(..) | Tm::Proj(..)
-                            if self.reduce(node, env, &mut todo).is_some() => {}
+                            if let Reduced::To(nodes) = self.reduce(node, env) =>
+                        {
+                            todo.extend(nodes)
+                        }
                         _ => env.children(self.g, node, &mut todo),
                     },
                 },

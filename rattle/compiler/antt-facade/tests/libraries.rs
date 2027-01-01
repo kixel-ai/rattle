@@ -232,7 +232,7 @@ fn only_bytes_are_computed() {
 #[test]
 fn opaque_comparisons_are_refused_even_from_cache() {
     // Give the operators and carrier the same kernel names as in a Rattle check.
-    let run = |clause, at, spec: &str| {
+    let run_in = |specs, clause, at, spec: &str| {
         let mut project = Project::default();
         project.add_files(&path("std"), files(&[
             ("Lib.antt", "pub mod Path\npub mod Logic\n"),
@@ -267,11 +267,25 @@ pub record Counted : Type 0 where
   pub count : Cell
 pub data Wrap (A : Type 0) : Type 0 where
   wrap : A → Wrap A
+abbrev pub Equal : {A : Type 0} → A → A → Type 0
+Equal a b = b ≡ a
+abbrev pub Twice : {A : Type 0} → A → A → Type 0
+Twice a b = Equal a b × Equal b a
+abbrev pub Related : {A : Type 0} → (A → A → Type 0) → A → A → Type 0
+Related R a b = R a b
+abbrev pub Chosen : (s : Source) → s.Value → s.Value → Type 0
+Chosen s a b = Equal {A = s.Value} a b
+pub record Recorded {A : Type 0} (a b : A) : Type 0 where
+  pub same : a ≡ b
+pub data Built {A : Type 0} (a b : A) : Type 0 where
+  built : a ≡ b → Built a b
+abbrev pub Kept : {A : Type 0} → ℕ → A → Type 0
+Kept n _ = n ≡ n
 ",
                 ),
             ]),
         );
-        project.add_files(&path("Rattle.app.specs"), library(spec));
+        project.add_files(&path(specs), library(spec));
         let mut module = Module::default();
         module.open(path("RattleGenerated.Prelude"));
         module.define(
@@ -284,6 +298,7 @@ pub data Wrap (A : Type 0) : Type 0 where
         project.add_module(&path("Claims"), module);
         report(project)
     };
+    let run = |clause, at, spec: &str| run_in("Rattle.app.specs", clause, at, spec);
     for clause in [
         "(x : Counted) → x.count ≡ x.count",
         "(x : Counted) → x ≢ x",
@@ -294,6 +309,15 @@ pub data Wrap (A : Type 0) : Type 0 where
         "(x : Indexed (source Cell ℕ)) → x ≡ x",
         "let A = Cell in (x : A) → x ≡ x",
         "let A = Cell in (x : A) → ◌≡◌ {A = A} x x",
+        "let s = source Cell ℕ in let A = s.Value in (x : Cell) → ◌≡◌ {A = A} x x",
+        // The equality is another definition's, which gets its type here.
+        "(x : Cell) → Equal x x",
+        "(x : Counted) → Twice x x",
+        "(x : Cell) → Related Equal x x",
+        "(x : Cell) → Chosen (source Cell ℕ) x x",
+        "(x : Cell) → Recorded x x",
+        "(x : Cell) → Built x x",
+        "let same = Equal {A = Cell} in (x : Cell) → same x x",
     ] {
         for at in [3, 4] {
             let r = run(clause, at, "");
@@ -322,6 +346,20 @@ pub data Wrap (A : Type 0) : Type 0 where
             named.error(0)
         );
     }
+    for library in [
+        "Rattle.app.specs.ForTests",
+        "Rattle.app.crate.impls",
+        "Rattle.app.crate.impls.ForTests",
+    ] {
+        let spec = "from RattleGenerated.Prelude use Cell, ◌≡◌\nabbrev pub same : Cell → Cell → Type 0\nsame a b = a ≡ b\n";
+        let r = run_in(library, "(x : ℕ) → x ≡ x", 6, spec);
+        assert!(!r.is_accepted(), "{library}");
+        assert!(
+            r.error(0).message().contains("containing `Opaque`"),
+            "{:?}",
+            r.error(0)
+        );
+    }
     // A type synonym can use another twice without duplicating its whole expansion.
     let mut shared = String::from("from RattleGenerated.Prelude use ℕ, ◌≡◌\n");
     shared.push_str("abbrev pub T0 : Type 0 → Type 0\nT0 A = A\n");
@@ -340,6 +378,10 @@ pub data Wrap (A : Type 0) : Type 0 where
         "(x : Level Cell ℕ) → x ≡ x",
         "(x : (source ℕ Cell).Value) → x ≡ x",
         "(x : Indexed (source ℕ Cell)) → x ≡ x",
+        "(x : ℕ) → Equal x x",
+        "(x : Cell) → Kept 1 x",
+        "(x : ℕ) → Chosen (source ℕ Cell) x x",
+        "(x : ℕ) → Recorded x x",
     ] {
         let r = run(clause, 5, "");
         assert!(r.is_accepted(), "{clause}: {:?}", r.error(0));

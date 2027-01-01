@@ -26,6 +26,7 @@ echo 'pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic' > "$wor
 step theorem app "${options[@]}" --antt "Lib.antt=$work/Lib.antt" "$work/app.rt"
 
 # Each declaration has exactly one comparison. Check both operand orders and a constructed value.
+# The library's `Equal` compares them in its own body.
 types=(
     'core::cell::Cell<u8>' 'core::cell::RefCell<u8>' core::sync::atomic::AtomicU32
     'std::sync::Mutex<u8>' 'std::sync::RwLock<u8>' 'std::sync::Weak<u8>' core::task::Waker
@@ -37,6 +38,7 @@ types=(
 )
 for kind in ordinary imported; do
     cat > "$work/app.rt" <<'RT'
+ghost { from Rattle.core.specs.Traits.Clone use Equal };
 #[derive(Drop)]
 pub struct Nested { pub pair: (u8, Option<core::cell::Cell<u8>>) }
 RT
@@ -44,7 +46,7 @@ RT
     for type in "${types[@]}"; do
         # C can pass references to these types. Most cannot cross the ABI by value.
         if [[ $kind == imported ]]; then type="&'static $type"; fi
-        for clause in 'result ≡ a' 'a ≡ result' 'Some a ≡ Some b' 'a ≢ b'; do
+        for clause in 'result ≡ a' 'a ≡ result' 'Some a ≡ Some b' 'a ≢ b' 'Equal a result'; do
             n=$((n + 1))
             signature="fn $kind$n(a: $type, b: $type) -> $type ensures { $clause }"
             if [[ $kind == imported ]]; then

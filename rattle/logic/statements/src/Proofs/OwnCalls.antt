@@ -6,7 +6,7 @@
 from RattleDenotation.Platform use Exchange
 from RattleDescriptions.Io.Known use MayEndAs, Run
 from RattleDescriptions.Io.Sessions use
-    Log, OfLastStep, OwnStep, Step, Throughout, all_calls, no_calls, own_calls, then_call
+    Log, OfLastStep, OwnStep, Step, Throughout, all_calls, no_calls, own_entries, then_call
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
@@ -19,10 +19,10 @@ own_steps follows _ it = record { is_own = it.is_own; holds = follows _ it.holds
 
 all_are_own {κ} : (Claim : List Exchange → Type κ) (log : Log)
     → Throughout (OfLastStep (OwnStep Claim)) log
-    → own_calls log ≡ all_calls log
+    → own_entries log ≡ all_calls log
 all_are_own _ no_calls _ = refl
 all_are_own Claim (then_call earlier _ call) (before, last) =
-    subst (λ it. own_calls (then_call earlier it call) ≡ all_calls (then_call earlier it call))
+    subst (λ it. own_entries (then_call earlier it call) ≡ all_calls (then_call earlier it call))
       last.is_own λ i. all_are_own Claim earlier before i ++ [ call ]
 
 pub holds_of_all {κ} : (Claim : List Exchange → Type κ) (log : Log)

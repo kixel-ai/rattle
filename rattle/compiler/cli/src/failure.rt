@@ -1,0 +1,117 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Why a step failed, as text for a terminal and as `--diagnostic-format json` reports it.
+//! `docs/REFERENCE.md` has the format.
+
+use crate::json::Object;
+use crate::{messages, render};
+use base::{ItemId, Span};
+use driver::{Diagnostic, Error, Session, Shift};
+
+/// Of the format. It changes when a key goes away or means something else.
+const VERSION: usize = 1;
+
+#[derive(Drop)]
+pub struct Failure {
+    text: String,
+    /// Each as an object. The first few errors have one, as in the text.
+    diagnostics: Vec<String>,
+    error_count: usize,
+}
+
+/// An error with no place in the source.
+impl From<String> for Failure {
+    fn from(text: String) -> Self {
+        let message = text.strip_prefix("error: ").unwrap_or(&text);
+        let diagnostics = vec![diagnostic("error", "general", message, None, &[])];
+        Failure { text, diagnostics, error_count: 1 }
+    }
+}
+
+impl Failure {
+    pub fn new(text: String, diagnostics: Vec<String>, error_count: usize) -> Self {
+        Failure { text, diagnostics, error_count }
+    }
+
+    pub fn of_errors(session: &Session, errors: &[Diagnostic]) -> Self {
+        let mut diagnostics = Vec::new();
+        for found in errors.iter().take(limits::MAX_PRINTED_ERRORS) {
+            let mut frames = Vec::new();
+            for &(module, span) in found.in_macros() {
+                frames.extend(place_in(session, module, span));
+            }
+            diagnostics.push(diagnostic(
+                "error",
+                kind_of(found.error()),
+                &messages::error_about(found.error(), found.name()),
+                place_in(session, found.module(), found.span()),
+                &frames,
+            ));
+        }
+        Failure::new(render::errors(session, errors), diagnostics, errors.len())
+    }
+
+    pub fn into_text(self) -> String {
+        self.text
+    }
+
+    pub fn report(&self) -> String {
+        report(self.error_count, &self.diagnostics)
+    }
+}
+
+/// The whole document, on one line.
+pub fn report(error_count: usize, diagnostics: &[String]) -> String {
+    Object::new()
+        .number("version", VERSION)
+        .number("error_count", error_count)
+        .list("diagnostics", diagnostics)
+        .end()
+}
+
+/// `frames` has where macros wrote what is at `location`, the innermost first.
+pub fn diagnostic(
+    severity: &str,
+    kind: &str,
+    message: &str,
+    location: Option<String>,
+    frames: &[String],
+) -> String {
+    Object::new()
+        .text("severity", severity)
+        .text("kind", kind)
+        .text("message", message)
+        .json_or_null("location", location)
+        .list("macro_expansion", frames)
+        .end()
+}
+
+/// `shift` is of the file that the span is in, so that the place is right on disk.
+pub fn place(path: &str, shift: &Shift, span: Span) -> String {
+    let (start, end) = shift.on_disk(span);
+    Object::new()
+        .text("file", path)
+        .number("start_byte", start)
+        .number("end_byte", end)
+        .end()
+}
+
+fn place_in(session: &Session, id: ItemId, span: Span) -> Option<String> {
+    let module = session.modules().iter().find(|it| it.id() == id)?;
+    Some(place(module.path(), module.shift(), span))
+}
+
+fn kind_of(error: &Error) -> &'static str {
+    match error {
+        Error::Syntax(_) => "syntax",
+        Error::Resolve(_) => "resolve",
+        Error::Types(_) => "type",
+        Error::Traits(..) => "trait",
+        Error::Borrows(_) => "borrow",
+        Error::Elaborate(..) => "elaboration",
+        Error::Lower(_) => "lowering",
+        Error::Internal(_) => "internal",
+        _ => "compile",
+    }
+}

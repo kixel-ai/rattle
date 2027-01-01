@@ -11,7 +11,7 @@ use crate::write;
 /// This counts the zero at the end.
 const MAX_PATH_BYTES: usize = 108;
 
-#[derive(Clone)]
+#[derive(Clone, Drop)]
 pub struct SocketAddr {
     /// Linux's `sockaddr_un`, with no zero at the end of a path. An unnamed one may have no bytes at all.
     raw: RawAddress,
@@ -20,7 +20,7 @@ pub struct SocketAddr {
 impl SocketAddr {
     #[partial]
     #[never_panics]
-    pub fn from_pathname<P: AsPath>(path: P) -> io::Result<SocketAddr> {
+    pub fn from_pathname<P: AsPath + Drop>(path: P) -> io::Result<SocketAddr> {
         let name = path.as_ref().bytes();
         if split_at_first(name, 0).is_some() {
             return Err(Error::with_message(message!(InvalidInput, "paths must not contain interior null bytes")));
@@ -63,15 +63,15 @@ impl SocketAddr {
 }
 
 /// An abstract name is any bytes, and no file has it.
-pub trait SocketAddrExt {
-    fn from_abstract_name<N: AsRef<[u8]>>(name: N) -> io::Result<SocketAddr>;
+pub trait SocketAddrExt: Drop {
+    fn from_abstract_name<N: AsRef<[u8]> + Drop>(name: N) -> io::Result<SocketAddr>;
     fn as_abstract_name(&self) -> Option<&[u8]>;
 }
 
 impl SocketAddrExt for SocketAddr {
     #[partial]
     #[never_panics]
-    fn from_abstract_name<N: AsRef<[u8]>>(name: N) -> io::Result<SocketAddr> {
+    fn from_abstract_name<N: AsRef<[u8]> + Drop>(name: N) -> io::Result<SocketAddr> {
         let bytes = name.as_ref();
         if bytes.len() >= MAX_PATH_BYTES {
             let message = message!(InvalidInput, "abstract socket name must be shorter than SUN_LEN");

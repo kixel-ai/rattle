@@ -13,6 +13,9 @@ pub from RattleDescriptions.Mode {𝓁} use
     Effects, any_effects, at_some, no_effects, panics_only_if, ◌∪◌
 from RattleGenerated.Prelude.CallNames use
     AreKnownCalls, IsCallNamed, IsCallOn, IsKnownCall, IsKnownCallOnANumber
+from RattleGuarantees.Calls use CallFamily, SysCall, in_family, leads, syscall_name
+from std.Bool use true
+from std.Path use ◌≡◌
 from RattleLanguage.MemoryOp use map_pages, unmap_pages
 from RattleLanguage.Syntax use heap_overflow, user_abort
 -- It is the same at every level, so a clause couldn't infer one.
@@ -34,8 +37,11 @@ abbrev pub system_calls : Effects
 system_calls (system_call _ _) = Unit {𝓁}
 system_calls _ = Lift {0, 𝓁} ⊥
 
--- The name must be a row's in Linux's table, such as "ioctl_tcgets". A ban on one row leaves the others that do
--- the same thing, so list the calls that are allowed.
+-- Positive limits pick one exact row. A ban on a family's leader also excludes the rest of it (see all_but).
+abbrev pub call_family : CallFamily → Effects
+call_family family (system_call name _) = Lift {0, 𝓁} (in_family family name ≡ true)
+call_family _ _ = Lift {0, 𝓁} ⊥
+
 abbrev pub call_named : (name : String) {is_known : IsKnownCall name} → Effects
 call_named name operation = Lift {0, 𝓁} (IsCallNamed name operation)
 
@@ -82,6 +88,11 @@ abbrev pub only_if : Type 𝓁 → Effects → Effects
 only_if condition effects operation = condition × effects operation
 
 abbrev pub all_but : Effects → Effects
+all_but effects (system_call name args) =
+    (¬ (effects (system_call name args)))
+    × ((family : CallFamily) → in_family family name ≡ true
+        → (row : SysCall) → leads family (syscall_name row) ≡ true
+        → ¬ (effects (system_call (syscall_name row) args)))
 all_but effects operation = ¬ (effects operation)
 
 abbrev both_over :

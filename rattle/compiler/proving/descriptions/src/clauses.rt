@@ -52,10 +52,17 @@ const SINGLE: [&str; 11] = [
 pub const LIMIT: &str = "spec of a limit";
 
 /// The prelude's words for a limit.
-const EFFECT_WORDS: [&str; 16] = [
+const EFFECT_WORDS: [&str; 23] = [
     "all_but",
     "any_effects",
     "at_some",
+    "call_family",
+    "WriteFamily",
+    "ReadFamily",
+    "OpenFamily",
+    "AcceptFamily",
+    "NetSendFamily",
+    "NetRecvFamily",
     "call_named",
     "call_on",
     "futexes",
@@ -161,11 +168,16 @@ impl<'a> Clauses<'a> {
         clauses.unbind_unused_result();
         clauses.refuse_last_values()?;
 
+        if clauses.has_io() && !clauses.has(&["always io"]) {
+            return Err(Error::NoPlace);
+        }
+
         let is_said_twice = written.has_mark("total")
             && clauses.has(&["total_if", "panics_only_if"])
             || written.has_mark("never_panics") && clauses.has(&["panics_only_if"])
             || clauses.has(&[LIMIT]) && !clauses.may_have_limit()
             || clauses.has(&[BESIDE]) && !beside::may_stand_beside(&clauses)
+            || !written.has_mark("partial") && beside::weakens_crate(&clauses)
             || written.never_panics()
                 && clauses.has(&["spec"])
                 && (signature.has_body() || written.item.get().is_linked())

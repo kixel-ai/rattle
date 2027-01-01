@@ -50,6 +50,28 @@ impl FloatCast<f64> for f64 {
     }
 }
 
+// ---- From an integer, to the nearest float
+
+macro_rules! from_integers {
+    ($Gives:path: $($Int:ident)*) => {$(
+        from_integers!($Int => f32 specs::Numbers::F64::Methods::binary32, $Gives);
+        from_integers!($Int => f64 specs::Numbers::F64::Methods::binary64, $Gives);
+    )*};
+    ($Int:ident => $Float:ident $format:path, $Gives:path) => {
+        impl FloatCast<$Float> for $Int {
+            ghost cast_gives = { $Gives $format };
+
+            #[inline]
+            const fn cast(self) -> $Float {
+                rounding_cast(self)
+            }
+        }
+    };
+}
+
+from_integers!(specs::Numbers::F64::Plain::IsOfUnsigned: u8 u16 u32 u64 u128 usize);
+from_integers!(specs::Numbers::F64::Plain::IsOfSigned: i8 i16 i32 i64 i128 isize);
+
 macro_rules! to_integers {
     ($value_of:path: $($T:ident $At:path),*) => {$(
         to_integers!(f32 => $T, $At, $value_of);

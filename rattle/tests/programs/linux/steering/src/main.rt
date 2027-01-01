@@ -1,0 +1,96 @@
+//! Two sockets share a port, and a program sends each datagram to the one that its connection's ID names.
+
+#![dialect(Rust)]
+
+use std::io;
+use std::net::UdpSocket;
+use std::os::fd::{AsRawFd, FromRawFd};
+use std::os::linux::{self, net::{SockFilter, attach_reuseport_cbpf}};
+
+const AF_INET: u32 = 2;
+const SOCK_DGRAM: u32 = 2;
+const SOL_SOCKET: u32 = 1;
+const SO_REUSEPORT: u32 = 15;
+const POLLIN: u8 = 1;
+
+/// The packet's byte at `k`.
+const LOAD_BYTE: u16 = 0x30;
+const AND: u16 = 0x54;
+const RETURN: u16 = 0x06;
+const RETURN_LOADED: u16 = 0x16;
+
+fn step(code: u16, k: u32) -> SockFilter {
+    SockFilter { code, jt: 0, jf: 0, k }
+}
+
+fn done(answer: isize) -> io::Result<u32> {
+    u32::try_from(answer).map_err(|_| io::Error::from_raw_os_error(answer.wrapping_neg() as i32))
+}
+
+/// A socket on this port of the loopback, or on any port if it is 0.
+fn share(port: u16) -> io::Result<UdpSocket> {
+    let descriptor = done(linux::socket(AF_INET, SOCK_DGRAM, 0))?;
+    let socket = unsafe { UdpSocket::from_raw_fd(descriptor.cast_signed()) };
+    done(linux::setsockopt_reuseport(descriptor, SOL_SOCKET, SO_REUSEPORT, Some(&[1, 0, 0, 0]), 4))?;
+
+    let mut address = [0; 16];
+    address[0] = 2;
+    address[2..4].copy_from_slice(&port.to_be_bytes());
+    address[4..8].copy_from_slice(&[127, 0, 0, 1]);
+    done(linux::bind(descriptor, Some(&address), 16))?;
+    Ok(socket)
+}
+
+/// Waits until a datagram comes, and tells whether each socket has one.
+fn wait(sockets: &[UdpSocket; 2]) -> io::Result<[bool; 2]> {
+    let [a, b, c, d] = sockets[0].as_raw_fd().to_le_bytes();
+    let [e, f, g, h] = sockets[1].as_raw_fd().to_le_bytes();
+    let mut entries = [a, b, c, d, POLLIN, 0, 0, 0, e, f, g, h, POLLIN, 0, 0, 0];
+    done(linux::poll(&mut entries, 2, u32::MAX))?;
+    Ok([entries[6] & POLLIN != 0, entries[14] & POLLIN != 0])
+}
+
+/// Which sockets get this datagram. It comes from a new address each time, so the hash would spread them.
+fn receivers(sockets: &[UdpSocket; 2], datagram: &[u8]) -> io::Result<Vec<usize>> {
+    UdpSocket::bind("127.0.0.1:0")?.send_to(datagram, sockets[0].local_addr()?)?;
+
+    let mut receivers = Vec::new();
+    for (index, has_one) in wait(sockets)?.into_iter().enumerate() {
+        if has_one {
+            let mut buffer = [0; 16];
+            let size = sockets[index].recv(&mut buffer)?;
+            assert_eq!(&buffer[..size], datagram);
+            receivers.push(index);
+        }
+    }
+    Ok(receivers)
+}
+
+fn main() -> io::Result<()> {
+    let first = share(0)?;
+    let port = first.local_addr()?.port();
+    let sockets = [first, share(port)?];
+
+    // A short QUIC header has its connection's ID after one byte, and the ID's lowest bit names a socket.
+    let by_connection = [step(LOAD_BYTE, 1), step(AND, 1), step(RETURN_LOADED, 0)];
+    attach_reuseport_cbpf(&sockets[0], &by_connection)?;
+    for connection in [0, 1, 2, 3, 0xfe, 0xff, 7, 7, 7, 4, 4, 4] {
+        println!("connection {connection}: {:?}", receivers(&sockets, &[0x40, connection, 9])?);
+    }
+
+    // Either socket replaces the program of both.
+    attach_reuseport_cbpf(&sockets[1], &[step(RETURN, 1)])?;
+    for connection in 0..4 {
+        println!("always the second: {:?}", receivers(&sockets, &[0x40, connection])?);
+    }
+
+    // There is no third socket, so one of the two gets it.
+    attach_reuseport_cbpf(&sockets[0], &[step(RETURN, 2)])?;
+    println!("by the hash: {}", receivers(&sockets, b"hi")?.len());
+
+    println!("nothing: {:?}", attach_reuseport_cbpf(&sockets[0], &[]).err());
+    println!("too long: {:?}", attach_reuseport_cbpf(&sockets[0], &vec![step(RETURN, 0); 4097]).err());
+    println!("longest: {:?}", attach_reuseport_cbpf(&sockets[0], &vec![step(RETURN, 0); 4096]));
+    println!("no return: {:?}", attach_reuseport_cbpf(&sockets[0], &[step(LOAD_BYTE, 0)]).err());
+    Ok(())
+}

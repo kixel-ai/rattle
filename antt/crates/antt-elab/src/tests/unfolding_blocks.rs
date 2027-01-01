@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A `mutual` block of functions unfolds as a whole (spec §4.14): one symbol, every member sealed under it, what is
+//! A recursive component of a `mutual` block unfolds as a whole (spec §4.14): one symbol, every member sealed under it, what is
 //! said of bodies said of the block.
 
 use crate::session::{Checked, Fault, FaultAt, Status, check_file, check_file_with_fault};
@@ -60,6 +60,34 @@ fn a_block_has_one_symbol_and_each_function_is_sealed_under_it() {
             g.lookup(&super::own(&format!("@{{{f}}}"))).is_none(),
             "{f} has a symbol of its own"
         );
+    }
+}
+
+/// Unfolding a caller makes its defining equation hold, down to the shared line.
+/// Its callee cannot open it or another caller.
+#[test]
+fn unfolding_a_component_unfolds_only_what_it_calls() {
+    let text = block("", "  unfolding double\n", "d");
+    let c = run(format!(
+        "{text}  outer : E → ℕ\n  outer x = caller x\n  caller : E → ℕ\n  caller x = dE x\n\n\
+         equation : (x : E) → caller x ≡ dE x\nunfolding caller\nequation x = refl\n\
+         by-caller : caller ez ≡ zero\nunfolding caller\nby-caller = refl\n\
+         through : dO (os ez) ≡ suc (double zero)\nunfolding outer\nthrough = refl\n\
+         stuck : outer ez ≡ zero\nunfolding dE\nstuck = refl\n"
+    ));
+    let no = refused(&c);
+    assert!(matches!(&no[..], [(name, _)] if name == "stuck"), "{no:?}");
+    let g = &c.globals;
+    let item = |n: &str| g.lookup(&super::own(n)).unwrap_or_else(|| panic!("no {n}"));
+    for (name, opens) in [
+        ("@{dE,dO}", "@{double}"),
+        ("@{caller}", "@{dE,dO}"),
+        ("@{outer}", "@{caller}"),
+    ] {
+        let DefBody::Symbol(bound) = g.def(item(name)).expect("admitted").body else {
+            panic!("no symbol")
+        };
+        assert_eq!(g.terms().get(bound), Tm::CofSym(item(opens)));
     }
 }
 

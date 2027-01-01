@@ -111,7 +111,7 @@ fn rejects_two_states_of_an_opaque_definition() {
 }
 
 /// Adds the interface from the middle of a file.
-fn add_stored(project: &mut Project, interface: &[u8], is_passed_on: bool) {
+fn add_stored(project: &mut Project, interface: &[u8], is_passed_on: bool) -> std::path::PathBuf {
     static FILES: AtomicUsize = AtomicUsize::new(0);
     let file = (std::process::id(), FILES.fetch_add(1, Ordering::Relaxed));
     let file = std::env::temp_dir().join(format!("antt-facade-{file:?}.stored"));
@@ -120,6 +120,7 @@ fn add_stored(project: &mut Project, interface: &[u8], is_passed_on: bool) {
     std::fs::write(&file, [b"before", rest, b"after"].concat()).unwrap();
     let (path, length) = (file.to_str().unwrap(), rest.len() as u64);
     project.add_stored_interface(records, path, 6, length, &rest[..16], true, is_passed_on);
+    file
 }
 
 fn step_over_stored(library: &str, below: &[(&[u8], bool)], text: &str) -> Result<Vec<u8>, Error> {
@@ -175,6 +176,29 @@ fn rejects_damage_to_a_stored_interface() {
         let error = step_over_stored("B", &[(&damaged, false)], &lemma_from("A")).unwrap_err();
         assert_eq!(error.message(), "an interface is damaged");
     }
+}
+
+#[test]
+fn checks_unused_interfaces_beyond_the_first_batch() {
+    let below = ["A", "B", "C", "D", "E"].map(|name| step(name, &[], &lemma("omega")).unwrap());
+    let run = |truncate| {
+        let mut project = Project::default();
+        let files = below
+            .iter()
+            .map(|it| add_stored(&mut project, it, false))
+            .collect::<Vec<_>>();
+        if truncate {
+            // The head was valid at registration. Only the full scan needs this file's body.
+            std::fs::File::create(files.last().unwrap()).unwrap();
+        }
+        let result = step_over("Upper", project, &lemma("omega"));
+        for file in files {
+            std::fs::remove_file(file).unwrap();
+        }
+        result
+    };
+    run(false).unwrap();
+    assert_eq!(run(true).unwrap_err().message(), "an interface is damaged");
 }
 
 #[test]

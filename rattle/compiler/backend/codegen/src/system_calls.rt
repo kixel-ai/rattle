@@ -19,6 +19,7 @@ use mir::{AllStatements, Body, Intrinsic, PackedFunction, Rvalue, Statement};
 use object::{Batch, Object, Runtime, Symbol};
 use pool::Pool;
 use runtime::Calls;
+use std::collections::HashSet;
 
 #[never_panics]
 pub(crate) fn in_origins(origins: &[Origin], pool: &Pool) -> Calls
@@ -122,4 +123,26 @@ fn in_batch(batch: &Batch) -> Vec<ItemId> {
         }
     }
     ids
+}
+
+/// The incremental linker includes every routine. The runtime emits `report`
+/// separately from the Linux call table.
+#[never_panics]
+pub(crate) fn available() -> HashSet<ItemId> {
+    let mut ids = HashSet::new();
+    ids.insert(ItemId::root("report"));
+    for name in runtime::system_call_names() {
+        ids.insert(ItemId::root(name.as_str()));
+    }
+    ids
+}
+
+#[never_panics]
+pub(crate) fn needs_pruning(added: &[Batch], available: &HashSet<ItemId>) -> bool {
+    for batch in added {
+        if in_batch(batch).iter().any(|id| !available.contains(id)) {
+            return true;
+        }
+    }
+    false
 }

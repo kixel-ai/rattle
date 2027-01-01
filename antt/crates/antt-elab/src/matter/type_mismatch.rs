@@ -333,10 +333,10 @@ pub enum Finding in TypeMismatch {
         first: Box<NamedItem>,
         first_levels: Vec<NamedItem>,
     },
-    /// The result type of a function of a `mutual` block lives in another universe than those of the functions before it.
+    /// Two functions in one recursive group have result types in different universes.
     MutualFunctionsInDifferentUniverses = "mutual-functions-in-different-universes" {
         function: NamedItem,
-        /// the first function of the block, whose result type's universe the block's motives have
+        /// the first function of the group, whose result type's universe its motives have
         first: Box<NamedItem>,
         /// a cut that parts the two, if there is one
         parted: Option<Box<Cut>>,
@@ -1421,14 +1421,20 @@ impl Worded for Finding {
                 first,
                 first_levels,
             } => {
-                to.words("the functions of one `mutual` block share ONE list of level parameters (one eliminator serves them all): ");
+                to.words(
+                    "the functions of one `mutual` block share ONE list of level parameters: ",
+                );
                 declare_other_levels(to, (declared, levels), (first, first_levels));
             }
             Finding::MutualFunctionsInDifferentUniverses {
-                function, parted, ..
+                function,
+                first,
+                parted,
             } => {
                 ticked(to, function);
-                to.words("'s result type lives in another universe than the block's earlier functions': one eliminator serves the whole block, with ONE motive universe — the result types of a `mutual` block's functions must all be in the same `Type κ`");
+                to.words("'s result type lives in a different universe from ");
+                ticked(to, first);
+                to.words("'s. Mutually recursive functions share one eliminator, so their result types must be in the same `Type κ`");
                 if let Some(cut) = parted {
                     super::matches_words::cut_the_block_since(to.advice(), cut);
                 }

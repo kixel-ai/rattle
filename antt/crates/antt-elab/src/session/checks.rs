@@ -1627,75 +1627,46 @@ fn check_modules_once(
         told.for_the_editor.take();
         told.listed.take();
     }
-    let mut scope_globals = GlobalTable::default();
     let stopped_root = |name: &String, e: ElabError| ModuleReport {
         stopped: Some(e),
         ..ModuleReport::new(name.clone())
     };
-    let (
-        opts,
-        Prelude {
-            globals,
-            mut table,
-            prim,
-            exports: prim_exports,
-            axiom_exports,
-            native_exports,
-            signatures: prim_signatures,
-        },
-    ) = match prelude_over(&mut scope_globals, (&opts, None), resolve) {
-        Ok(p) => p,
+    let not_opened = |refused, first_attempt| match refused {
         // the environment's refusal, not any module's fault: the caller's to report
-        Err(PreludeError::Refused(r)) => return Err(r),
+        PreludeError::Refused(r) => Err(r),
         // the prelude failing is the elaborator's bug, and extensions that cannot be had are the project file's fault;
         // every module would stop on either alike
-        Err(PreludeError::Bug(e) | PreludeError::Project(e)) => {
+        PreludeError::Bug(e) | PreludeError::Project(e) => {
             let modules: Vec<ModuleReport> =
                 (roots.iter()).map(|n| stopped_root(n, e.clone())).collect();
             opts.tell_of(&modules, 0);
-            return Ok(Ok(LibraryChecked {
+            Ok(Ok(LibraryChecked {
                 modules,
-                opened_for_nothing: Vec::new(),
-                unusable: Vec::new(),
-                globals: placeholder_globals(opts.limits.stack)?,
-                table: Table::default(),
-                prim: None,
-                sources_parsed: 0,
-                packs_unwritten: None,
-                imports: Imports::default(),
-                cached_with_natives: Vec::new(),
                 first_attempt,
-                carried: None,
-                handed_back: Default::default(),
-                #[cfg(test)]
-                loader: None,
-                #[cfg(test)]
-                unread: 0,
-                #[cfg(test)]
-                unread_parts: 0,
-                #[cfg(test)]
-                stood: Vec::new(),
-            }));
+                ..LibraryChecked::of_nothing(opts.limits.stack)?
+            }))
         }
     };
-    table.prim = Some(prim);
-    table.keeps_loaded_signatures = opts.carry.is_some();
-    let builtins = Builtins {
-        prim: std::sync::Arc::clone(&prim_exports),
-        axiom: axiom_exports,
-        natives: native_exports,
+    let settled = match settled((&opts, None), resolve) {
+        Ok(settled) => settled,
+        Err(refused) => return not_opened(refused, first_attempt),
     };
+    let opts = settled.opts.clone();
     let leave_unopened = !road.opens_all(&opts);
-    let mut lower = Lower::of_a_check(&opts, &table);
-    have_stayed(&table, &lower)?;
-    // (no more than an address-space limit leaves room for)
-    lower.helpers = antt_text::Pool::new(road.helpers(&opts)).helpers();
+    let helpers = antt_text::Pool::new(road.helpers(&opts)).helpers();
+    let below = |table: &Table| {
+        let mut lower = Lower::of_a_check(&opts, table);
+        have_stayed(table, &lower)?;
+        // (no more than an address-space limit leaves room for)
+        lower.helpers = helpers;
+        Ok::<_, SessionRefused>(lower)
+    };
     // (a session for a whole project is given its roots by their names)
     let as_written = !matches!(resolve.project(), Some((_, None)));
     // (a row that was missed says nothing against the record)
     let afresh = (first_attempt.as_ref()).is_none_or(|it| it.why == a_row_was_missed());
     // The roots that stand as judged, or wait, are not asked for (`crate::judged`).
-    let mut load = |roots_wait: bool| {
+    let mut load = |(table, lower): (&Table, &Lower), roots_wait: bool, opening: bool| {
         let (front, asked, also) = match (&opts.cache, &road) {
             (Some(cache), Road::Alone | Road::Printing { .. })
                 if leave_unopened
@@ -1720,7 +1691,7 @@ fn check_modules_once(
                     _ => standing::RootsMay::Stand,
                 };
                 let under = (&opts, roots_may, !afresh);
-                let over = (cache, &lower, &carried[..]);
+                let over = (cache, lower, &carried[..]);
                 let (front, asked, also) =
                     standing::Front::new(roots, as_written, over, under, resolve);
                 (Some(front), asked, also)
@@ -1733,17 +1704,74 @@ fn check_modules_once(
             as_written,
             resolve,
             opts.cache.as_ref(),
-            (&lower, opts.carry.is_some() && !opts.allow_holes),
+            (lower, opts.carry.is_some() && !opts.allow_holes),
             (leave_unopened, road.named()),
-            (&opts, road.places_to_read(&opts)),
+            (&opts, road.places_to_read(&opts), opening),
         );
         (graph, loaded, asked)
     };
-    let (mut graph, mut loaded, mut asked) = load(true);
+    // Only a check without interfaces can start discovery without the prelude's table.
+    // Keep the same Lower (open folders and read errors) if we have to load again.
+    let (opened, begun) = std::thread::scope(|threads| {
+        let Some(thread) = (helpers > 0)
+            .then(|| settled.opens_beside(threads))
+            .flatten()
+        else {
+            return (settled.opens(), None);
+        };
+        let table = Table::default();
+        let begun = below(&table).map(|mut lower| {
+            lower.helpers = helpers - 1;
+            (load((&table, &lower), true, true), lower)
+        });
+        let opened = (thread.join()).unwrap_or_else(|it| std::panic::resume_unwind(it));
+        (opened, Some(begun))
+    });
+    let (mut scope_globals, prelude) = match opened {
+        Ok(opened) => opened,
+        Err(refused) => return not_opened(refused, first_attempt),
+    };
+    let Prelude {
+        mut globals,
+        mut table,
+        prim,
+        exports: prim_exports,
+        axiom_exports,
+        native_exports,
+        signatures: prim_signatures,
+    } = prelude;
+    // (another thread's stack is not this one's)
+    globals.set_limits(opts.limits);
+    table.prim = Some(prim);
+    table.keeps_loaded_signatures = opts.carry.is_some();
+    let builtins = Builtins {
+        prim: std::sync::Arc::clone(&prim_exports),
+        axiom: axiom_exports,
+        natives: native_exports,
+    };
+    let ((mut graph, mut loaded, mut asked), lower) = match begun {
+        Some(begun) => {
+            let ((mut graph, loaded, asked), mut lower) = begun?;
+            // Discovery took copies for reading by need and for walking the tree.
+            lower.helpers = helpers;
+            graph.below.helpers = helpers;
+            if opts.cache.is_some() {
+                graph.tree.below.helpers = helpers;
+            }
+            if let Some(workers) = &graph.workers {
+                workers.beside_prelude(false);
+            }
+            ((graph, loaded, asked), lower)
+        }
+        None => {
+            let lower = below(&table)?;
+            (load((&table, &lower), true, false), lower)
+        }
+    };
     if graph.a_cycle_beside_roots_that_waited().is_some() {
         // (first, since it takes its hook off the plug-ins as it goes)
         graph.for_visits = None;
-        (graph, loaded, asked) = load(false);
+        (graph, loaded, asked) = load((&table, &lower), false, false);
     }
     let goes_by_the_record = graph.front.is_some();
     let stand: Vec<String> = (graph.front.iter())

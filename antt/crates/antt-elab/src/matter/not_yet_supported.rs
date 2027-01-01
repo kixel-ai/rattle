@@ -45,8 +45,7 @@ pub enum Finding in NotYetSupported {
         /// the dimension, or the argument at a pretype
         entry: Box<Entry>,
     },
-    // TODO: split the block wherever no cycle of calls joins its functions
-    /// A function of a `mutual` block has no argument on which it could recurse, whatever the block's calls do; and every function of a block recurses on one of its arguments (the matches
+    /// A function in a recursive group has no argument on which it could recurse (the matches
     /// specification, 11.9.2). The error's place is that function's name.
     MatchMutualFunctionHasNoArgumentToRecurseOn = "match-mutual-function-has-no-argument-to-recurse-on" {
         of: Box<Of>,
@@ -61,8 +60,7 @@ pub enum Finding in NotYetSupported {
         /// if it never calls a function that calls it: the cut that puts it first
         parted: Option<Box<Cut>>,
     },
-    // TODO: split the block wherever no cycle of calls joins its functions
-    /// The types on which the functions of a `mutual` block recurse stand at different universe levels (the matches specification, 11.9).
+    /// The types on which mutually recursive functions recurse stand at different universe levels (the matches specification, 11.9).
     MatchMutualFunctionsDifferInLevelArguments = "match-mutual-functions-differ-in-level-arguments" {
         of: Box<Of>,
         /// the functions of the block
@@ -70,8 +68,7 @@ pub enum Finding in NotYetSupported {
         /// their recursion variables
         variables: Vec<Entry>,
     },
-    // TODO: split the block wherever no cycle of calls joins its functions
-    /// The types on which the functions of a `mutual` block recurse have different parameters (the matches specification, 11.9).
+    /// The types on which mutually recursive functions recurse have different parameters (the matches specification, 11.9).
     MatchMutualFunctionsDifferInParameters = "match-mutual-functions-differ-in-parameters" {
         of: Box<Of>,
         /// the functions of the block
@@ -96,9 +93,8 @@ pub enum Finding in NotYetSupported {
         /// In some function it depends on an argument that antt does not find in it, as under a function that is bound outside the block.
         cannot_be_shared: bool,
     },
-    // TODO: split the block wherever no cycle of calls joins its functions
-    /// The arguments on which the functions of a `mutual` block recurse are not of one type, nor of types that are declared in one `mutual` block (the matches specification, 11.9). The error's
-    /// place is the name of the first function that recurses on another type than the block's first function does.
+    /// The arguments on which mutually recursive functions recurse are not of one type, nor of types declared in one `mutual` block (the matches specification, 11.9). The error's
+    /// place is the name of the first function that recurses on another type than the group's first function does.
     MatchMutualFunctionsRecurseOnUnrelatedTypes = "match-mutual-functions-recurse-on-unrelated-types" {
         of: Box<Of>,
         /// the functions of the block
@@ -217,7 +213,9 @@ impl Worded for Finding {
                     matches_words::cut_the_block_since(to, cut);
                     to.words("; or ");
                 }
-                to.words("let every function of the block recurse on one type, or on types of one `mutual` block");
+                to.words(
+                    "let these functions recurse on one type, or on types of one `mutual` block",
+                );
             }
             Finding::MatchMutualFunctionsDifferInParameters {
                 members,
@@ -238,9 +236,7 @@ impl Worded for Finding {
                     matches_words::cut_the_block_since(to, cut);
                     to.words("; or ");
                 }
-                to.words(
-                    "give the types on which the block's functions recurse the same parameters",
-                );
+                to.words("give the types on which these functions recurse the same parameters");
             }
             Finding::MatchMutualFunctionsDifferInLevelArguments { members, .. } => {
                 to.words("the functions `")
@@ -250,7 +246,7 @@ impl Worded for Finding {
                     .words("` cannot be compiled together: ");
                 to.words("the types on which they recurse stand at different universe levels")
                     .advice()
-                    .words("declare the functions in two blocks");
+                    .words("use the same universe levels for the types on which these functions recurse");
             }
             Finding::MatchMutualFunctionsDifferInTheKindOfAParameter {
                 members,
@@ -274,7 +270,7 @@ impl Worded for Finding {
                     .advice()
                     .words("give parameter ")
                     .number(u64::from(*position))
-                    .words(" of the recursion's type in the same way in every function of the block, or declare the functions in two blocks");
+                    .words(" of the recursion's type in the same way in each of these functions");
             }
             Finding::MatchMutualFunctionHasADimensionOrAnArgumentAtAPretype {
                 members,
@@ -304,7 +300,7 @@ impl Worded for Finding {
             } => {
                 to.words("`")
                     .name(function)
-                    .words("` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: ");
+                    .words("` must recurse on one argument in this recursive group, and it has none to recurse on: ");
                 if barred.is_empty() {
                     to.words("no clause of it matches an argument on a constructor");
                 }

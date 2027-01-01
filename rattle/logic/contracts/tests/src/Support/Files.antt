@@ -3,6 +3,7 @@
 
 -- How the tests read Linux's system calls as input and output. The logic knows none of this.
 
+from RattleGuarantees.SysCalls use sys_read, sys_write
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleDenotation.Platform use Event as TraceEntry, SystemCall, SystemRequest
 from RattleGuarantees.Calls use is_named
@@ -65,8 +66,8 @@ abbrev pub event_of : Exchange → Event
 event_of call =
     let file = file_used call.request in
     let name = call.request.name in
-    cond (is_named "read" name) (as_a_read file call call.result)
-      (cond (is_named "write" name) (as_a_write file call call.result) (other_call no_file call))
+    cond (is_named sys_read name) (as_a_read file call call.result)
+      (cond (is_named sys_write name) (as_a_write file call call.result) (other_call no_file call))
 
 abbrev pub events_of : (calls : List Exchange) → List Event
 events_of = map event_of
@@ -76,11 +77,11 @@ file_events trace = events_of (calls_of trace)
 
 abbrev pub file_for : SystemRequest → ℕ
 file_for call =
-    cond (is_named "read" call.name || is_named "write" call.name) (file_used call) no_file
+    cond (is_named sys_read call.name || is_named sys_write call.name) (file_used call) no_file
 
 pub same_file : (call : Exchange) → file_for call.request ≡ file_of (event_of call)
 same_file call =
-    by_names (is_named "read" call.request.name) (is_named "write" call.request.name) call.result
+    by_names (is_named sys_read call.request.name) (is_named sys_write call.request.name) call.result
   where
     by_names : (reads writes : Bool) (result : ℤ)
         → let file = file_used call.request in
@@ -159,7 +160,7 @@ numbers_among (_ ∷ rest) = numbers_among rest
 -- A transfer at an idle file need never return, and nor need any other call.
 abbrev pub hangs_at : (is_idle : ℕ → Bool) → SystemRequest → Bool
 hangs_at is_idle call =
-    cond (is_named "read" call.name || is_named "write" call.name)
+    cond (is_named sys_read call.name || is_named sys_write call.name)
       (not (eqb (size_asked call) 0) && is_idle (file_used call)) true
 
 -- The end of a file is no setback.
@@ -176,9 +177,9 @@ write_sets_back_at _ (pos (suc _)) = false
 abbrev pub sets_back_at : (input_ends : ℕ → Bool) → Exchange → Bool
 sets_back_at input_ends call =
     let name = call.request.name in
-    cond (is_named "read" name)
+    cond (is_named sys_read name)
       (read_sets_back_at (input_ends (file_used call.request)) call.result)
-      (cond (is_named "write" name) (write_sets_back_at (size_asked call.request) call.result)
+      (cond (is_named sys_write name) (write_sets_back_at (size_asked call.request) call.result)
         (elim call.result [ pos _ ↦ false | negsuc n ↦ is_interrupted (suc n) ]))
 
 -- A server waits at the idle files. The finite inputs give only finitely many bytes.

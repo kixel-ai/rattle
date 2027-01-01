@@ -34,23 +34,23 @@ match-call-beside-a-dimension-or-an-argument-at-a-pretype: a call, where an argu
 
 match-mutual-functions-recurse-on-unrelated-types: the signature
   the functions `f`, `g` cannot be compiled together: the arguments on which they recurse are not of one type, nor of types declared in one `mutual` block
-  WRITE: let every function of the block recurse on one type, or on types of one `mutual` block
+  WRITE: let these functions recurse on one type, or on types of one `mutual` block
 
 match-mutual-functions-recurse-on-unrelated-types: the signature; the block can be cut
   the functions `f`, `g`, `h`, `k`, `l` cannot be compiled together: the arguments on which they recurse are not of one type, nor of types declared in one `mutual` block
-  WRITE: declare `k`, `l` after the block, in this order, with `mutual` only around those calling each other: the block's functions do not all call each other; or let every function of the block recurse on one type, or on types of one `mutual` block
+  WRITE: declare `k`, `l` after the block, in this order, with `mutual` only around those calling each other: the block's functions do not all call each other; or let these functions recurse on one type, or on types of one `mutual` block
 
 match-mutual-functions-differ-in-parameters: the parameters
   the functions `f`, `g` cannot be compiled together: the types on which they recurse have different parameters, `suc m` and `m` (at type `ℕ`)
-  WRITE: give the types on which the block's functions recurse the same parameters
+  WRITE: give the types on which these functions recurse the same parameters
 
 match-mutual-functions-differ-in-level-arguments: the level arguments
   the functions `f`, `g` cannot be compiled together: the types on which they recurse stand at different universe levels
-  WRITE: declare the functions in two blocks
+  WRITE: use the same universe levels for the types on which these functions recurse
 
 match-mutual-functions-differ-in-the-kind-of-a-parameter: a parameter's kind
   the functions `f`, `g` cannot be compiled together: parameter 2 of the type on which they recurse does not depend on their arguments in the same way in all of them
-  WRITE: give parameter 2 of the recursion's type in the same way in every function of the block, or declare the functions in two blocks
+  WRITE: give parameter 2 of the recursion's type in the same way in each of these functions
 
 match-mutual-functions-differ-in-the-kind-of-a-parameter: a parameter that cannot be shared
   the functions `f`, `g` cannot be compiled together: parameter 2 of the type on which they recurse depends on an argument in a way that antt cannot follow from one function to the next
@@ -61,27 +61,27 @@ match-mutual-function-has-a-dimension-or-an-argument-at-a-pretype: an argument t
   WRITE: declare `i` as a module's parameter, and with it every other argument that is a dimension or stands at a pretype
 
 match-mutual-function-has-no-argument-to-recurse-on: no constructor is written; nothing of the block calls it
-  `g` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: no clause of it matches an argument on a constructor
+  `g` must recurse on one argument in this recursive group, and it has none to recurse on: no clause of it matches an argument on a constructor
   WRITE: declare `g` after the block
 
 match-mutual-function-has-no-argument-to-recurse-on: no constructor is written; the block calls it, and it calls nothing of the block
-  `g` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: no clause of it matches an argument on a constructor
+  `g` must recurse on one argument in this recursive group, and it has none to recurse on: no clause of it matches an argument on a constructor
   WRITE: declare `g` before the block
 
 match-mutual-function-has-no-argument-to-recurse-on: no constructor is written; it calls and is called
-  `g` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: no clause of it matches an argument on a constructor
+  `g` must recurse on one argument in this recursive group, and it has none to recurse on: no clause of it matches an argument on a constructor
   WRITE: write the body of `g` in place of the calls of it in the block's other functions, and declare it after the block
 
 match-mutual-function-has-no-argument-to-recurse-on: a variable in some clause, at a type with no recursion but at the first match; and no data type
-  `g` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: a recursion on argument 1 of `g` would have to be the function's first match, because the type is declared in a `mutual` block that has a path constructor, and some clause writes no constructor there; the type of argument 3 of `g` is no data type
+  `g` must recurse on one argument in this recursive group, and it has none to recurse on: a recursion on argument 1 of `g` would have to be the function's first match, because the type is declared in a `mutual` block that has a path constructor, and some clause writes no constructor there; the type of argument 3 of `g` is no data type
   WRITE: write a constructor at argument 1 in every clause of `g`
 
 match-mutual-function-has-no-argument-to-recurse-on: no data type
-  `g` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: the type of argument 2 of `g` is no data type
+  `g` must recurse on one argument in this recursive group, and it has none to recurse on: the type of argument 2 of `g` is no data type
   WRITE: write a variable at argument 2 in the clauses of `g`, and match on an argument whose type is a data type, or declare `g` outside the block
 
 mutual-functions-in-different-universes: the universes
-  `g`'s result type lives in another universe than the block's earlier functions': one eliminator serves the whole block, with ONE motive universe — the result types of a `mutual` block's functions must all be in the same `Type κ`
+  `g`'s result type lives in a different universe from `f`'s. Mutually recursive functions share one eliminator, so their result types must be in the same `Type κ`
 
 match-face-not-met: a path constructor's face
   on the face `φ` this case gives `false`, where `true` is wanted (at type `Bool`): a clause for the path constructor `loop` must agree there with the clauses for its end points

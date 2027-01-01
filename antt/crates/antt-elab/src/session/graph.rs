@@ -3111,7 +3111,7 @@ impl DepGraph {
         cache: Option<&Cache>,
         (below, carries): (&Lower, bool),
         (leave_unopened, named): (bool, Option<&str>),
-        (opts, places): (&CheckOptions, Option<std::sync::Arc<dyn Places>>),
+        (opts, places, opening): (&CheckOptions, Option<std::sync::Arc<dyn Places>>, bool),
     ) -> (DepGraph, Vec<Result<usize, WhyNot>>) {
         let mut g = DepGraph::empty(opts);
         g.rests_as_said =
@@ -3125,6 +3125,7 @@ impl DepGraph {
         g.leave_unopened |= g.over_parts;
         if let Some(cache) = cache.filter(|_| places.is_some()) {
             let workers = walks::Employed::at(places, opts.limits.stack);
+            workers.beside_prelude(opening);
             let ahead = fetched::ForVisits::begin(&mut g, (cache, &workers), resolve);
             let named = |root: &String| match as_written {
                 true => Some((resolve.resolve(None, root).ok()?, false)),

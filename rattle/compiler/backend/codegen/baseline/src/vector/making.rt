@@ -17,6 +17,7 @@ use crate::codegen::Codegen;
 use crate::frame::Repr;
 use crate::refusal::Refusal;
 use crate::vector::buffer::{Buffer, find_buffer, keep_lane, read_buffer};
+use crate::vector::codecs::codec_step;
 use crate::vector::lanes::{
     Lanes, end_lanes, lane_repr, next_lane, spare_for, start_lanes, test_mask, vector_in,
 };
@@ -117,6 +118,12 @@ fn lane_value(
         VectorOp::Gather(mask, pointers, fallback) => {
             load_active(pass, lanes, true, mask, pointers, fallback, lane)?
         }
+        VectorOp::AvgRound(..)
+        | VectorOp::SaturatingNarrow(_)
+        | VectorOp::RoundingShr(..)
+        | VectorOp::DotPairs(..)
+        | VectorOp::SumAbsDiff(..)
+        | VectorOp::WideningMul(..) => codec_step(pass, lanes, lane, op)?,
         _ => unreachable!(),
     }
     Ok(())

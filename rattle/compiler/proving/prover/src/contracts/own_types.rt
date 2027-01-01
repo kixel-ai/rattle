@@ -8,7 +8,7 @@ use crate::headers::{Headers, closed_items};
 use base::{IdVec, ItemId, Name};
 use codegen::Named;
 use statements::{Asks, MarkerRule, Summaries};
-use types::{ItemKind, KindRef};
+use types::KindRef;
 
 /// Nothing may depend on the fields of a `hidden` type.
 #[never_panics]
@@ -28,36 +28,6 @@ pub fn private_fields(
         }
     }
     Ok(all)
-}
-
-#[never_panics]
-pub fn unvarying(headers: &Headers) -> Vec<Named<IdVec<(), bool>>> {
-    let mut all = Vec::new();
-    for id in headers.locations.keys() {
-        if let Some(item) = headers.definitions.items().find(*id)
-            && let ItemKind::Type(definition) = item.kind()
-        {
-            let mut each = Vec::new();
-            for position in 0..definition.variances().len() {
-                each.push(headers.summaries.is_unvarying(*id, position));
-            }
-            if each.contains(&true) {
-                all.push(Named::new(*id, Name::new(item.name()), IdVec::from_vec(each)));
-            }
-        }
-    }
-    all
-}
-
-#[never_panics]
-pub fn load_unvarying(all: &[Named<IdVec<(), bool>>], summaries: &mut Summaries) {
-    for it in all {
-        for (position, is_unvarying) in it.item().as_slice().iter().enumerate() {
-            if *is_unvarying {
-                summaries.insert_unvarying(it.id(), position);
-            }
-        }
-    }
 }
 
 /// In a written rule, each impl starts with one of these. Every other number is one thing that it asks: twice

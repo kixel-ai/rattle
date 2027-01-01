@@ -1,0 +1,143 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Nothing varies inside a function pointer's name. So a parameter that a type's fields put in one is
+//! invariant to the logic, whatever it is to the borrow checker.
+
+ghost { from Rattle.resolve.specs.Arities use HasSlot, IsFlawless, slot_count };
+ghost { from Rattle.resolve.specs.Rounds use IsOf };
+ghost { from Rattle.resolve.specs.Terms use HasData, HasFirsts };
+ghost { from Rattle.types.specs.Closure.Closed use KnowsHead };
+ghost { from Rattle.types.specs.Closure.Mentions use sort_of };
+ghost { from Rattle.types.specs.Table use Has };
+ghost { from Rattle.types.types use closed-Sort as Sort };
+ghost { from Rattle.types.types use head-Head as Head };
+
+use super::arity::{data_item, definition_in, open, parameter_at};
+use super::{Known, fields_of, slot_count};
+use base::ItemId;
+use types::{Head, Item, Items, LangItem, Lifetime, ProofView, Ty};
+use walk::Preorder;
+
+/// Says which slots those are.
+pub(super) fn unvarying_of(items: &Items, known: &Known<'_>, item: &Item) -> Vec<bool>
+    requires known { IsOf items.now known.now }
+    requires item { IsFlawless items.now item.now }
+    ensures { length result ≡ slot_count item.now }
+{
+    let mut found = vec![false; slot_count(item)];
+    if found.is_empty() || !is_its_fields(item) {
+        return found;
+    }
+
+    let mut uses = Preorder::empty();
+    uses.enter_with(&fields_of(item), false);
+    while let Some((ty, is_in_code)) = uses.next() {
+        // Their names don't mention what they point to.
+        if is_raw_pointer(items, item, ty) {
+            continue;
+        }
+        if is_in_code && let Some((slot, _bound)) = parameter_at(items, item, ty) {
+            found[slot] = true;
+        }
+        visit_lifetimes(items, known, item, ty, is_in_code, &mut found);
+        enter(items, known, item, ty, is_in_code, &mut uses);
+    }
+    found
+}
+
+/// Whether the logic names it by its fields.
+fn is_its_fields(item: &Item) -> bool
+    requires { sort_of item.now.kind ≡ Sort.Data }
+{
+    definition_in(item).proof_view() != ProofView::Custom
+        && !matches!(
+            item.lang(),
+            Some(LangItem::NonNull | LangItem::RefSlice | LangItem::MutSlice)
+        )
+}
+
+fn is_raw_pointer(items: &Items, item: &Item, ty: Ty) -> bool
+    requires item { IsFlawless items.now item.now }
+    requires has { Has item.now.table ty }
+{
+    let (head, _lifetimes, _parts) = open(item, ty);
+    match head {
+        Head::Pointer { .. } => true,
+        Head::Named(id) => data_item(items, id).lang() == Some(LangItem::NonNull),
+        _ => false,
+    }
+}
+
+fn visit_lifetimes(
+    items: &Items,
+    known: &Known<'_>,
+    item: &Item,
+    ty: Ty,
+    is_in_code: bool,
+    found: &mut Vec<bool>,
+)
+    requires known { IsOf items.now known.now }
+    requires item { IsFlawless items.now item.now }
+    requires has { Has item.now.table ty }
+    requires slots { length found.old ≡ slot_count item.now }
+    ensures { length found.new ≡ length found.old }
+{
+    let (head, lifetimes, _parts) = open(item, ty);
+    for slot in 0..lifetimes.len() {
+        if let Lifetime::Declared(index) = lifetimes[slot]
+            && (is_in_code || puts_in_code(items, known, head, slot))
+        {
+            found[index as usize] = true;
+        }
+    }
+}
+
+/// Adds the types in `ty` to `uses`.
+fn enter(
+    items: &Items,
+    known: &Known<'_>,
+    item: &Item,
+    ty: Ty,
+    is_in_code: bool,
+    uses: &mut Preorder<(Ty, bool)>,
+)
+    requires known { IsOf items.now known.now }
+    requires item { IsFlawless items.now item.now }
+    requires has { Has item.now.table ty }
+    requires uses { HasFirsts item.now.table uses.old }
+    ensures { HasFirsts item.now.table uses.new }
+{
+    let (head, lifetimes, parts) = open(item, ty);
+    for index in 0..parts.len() {
+        let slot = lifetimes.len() + index;
+        uses.push((
+            parts[index],
+            is_in_code || puts_in_code(items, known, head, slot),
+        ));
+    }
+}
+
+fn puts_in_code(items: &Items, known: &Known<'_>, head: Head, slot: usize) -> bool
+    requires known { IsOf items.now known.now }
+    requires head { KnowsHead items.now head }
+    requires slot { (id : ℕ) → head ≡ Head.Named id → HasSlot items.now id slot }
+{
+    match head {
+        Head::Function { .. } => true,
+        Head::Named(id) => is_unvarying_so_far(items, known, id, slot),
+        _ => false,
+    }
+}
+
+fn is_unvarying_so_far(items: &Items, known: &Known<'_>, id: ItemId, slot: usize) -> bool
+    requires known { IsOf items.now known.now }
+    requires is_type { HasData items.now id }
+    requires slot { HasSlot items.now id slot }
+{
+    let named = data_item(items, id);
+    match known.get(id) {
+        Some(facts) => facts.unvarying[slot],
+        None => definition_in(named).unvarying()[slot],
+    }
+}

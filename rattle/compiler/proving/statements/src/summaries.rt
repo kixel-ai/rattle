@@ -54,8 +54,6 @@ pub struct Summaries {
     marker_rules: BTreeMap<ItemId, MarkerRule>,
     /// Of other crates' structs that have public fields too.
     private_fields: BTreeMap<ItemId, Vec<Name>>,
-    /// A type, and the position of an argument that its fields put in a function pointer.
-    unvarying: BTreeSet<(ItemId, usize)>,
     /// The types of any crate whose `specs/` export `X-integers`.
     one_integer: BTreeSet<ItemId>,
     /// One of the crate's types, with the positions of a variant and a field that its invariant may read.
@@ -94,7 +92,6 @@ impl Summaries {
             carriers: BTreeSet::new(),
             marker_rules: BTreeMap::new(),
             private_fields: BTreeMap::new(),
-            unvarying: BTreeSet::new(),
             one_integer: BTreeSet::new(),
             constrained: BTreeSet::new(),
             invariant_texts: BTreeMap::new(),
@@ -201,15 +198,6 @@ impl Summaries {
             Some(names) => names.as_slice(),
             None => &[],
         }
-    }
-
-    /// Returns whether it is new.
-    pub fn insert_unvarying(&mut self, ty: ItemId, position: usize) -> bool {
-        self.unvarying.insert((ty, position))
-    }
-
-    pub fn is_unvarying(&self, ty: ItemId, position: usize) -> bool {
-        self.unvarying.contains(&(ty, position))
     }
 
     pub fn insert_one_integer(&mut self, ty: ItemId) {

@@ -5,6 +5,7 @@
 
 use crate::fixture::{accepted, app, core, id, resolve_source};
 use base::{ItemId, Span};
+use expecting::ExpectInItems;
 use pool::Pool;
 use resolve::{Changes, Definitions, Interface, Location, Source};
 
@@ -218,6 +219,26 @@ fn a_change_spreads_to_what_mentions_it() {
         touched_by("// item", "struct New; impl Show for New {}"),
         [false; 3]
     );
+}
+
+/// A dependency's private fields show only in such answers.
+#[test]
+fn what_a_dependencys_type_puts_in_a_function_pointer_touches_its_users() {
+    let hook = |is_unvarying: bool| {
+        let mut low = accepted("a", "pub struct Hook<'a>(&'a u8);", &[core()]);
+        let item = low.items_mut().find_mut(id("a::Hook"));
+        item.expect("it is there").set_unvarying(vec![is_unvarying]);
+        vec![core(), Interface::new(&low, &Pool::new(1))]
+    };
+    let (old, new) = (hook(false), hook(true));
+    assert!(!old[1].is_same(&new[1]));
+
+    let mut definitions = accepted("b", "pub fn f(x: a::Hook<'_>) {}", &old);
+    let Some(changes) = definitions.update_dependencies(&old, &new) else {
+        panic!("no name has changed")
+    };
+    assert!(changes.touches(&[id("b::f")]));
+    assert_eq!(definitions.items().definition(id("a::Hook")).unvarying(), &[true]);
 }
 
 #[test]

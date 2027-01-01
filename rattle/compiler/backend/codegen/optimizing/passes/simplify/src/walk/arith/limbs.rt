@@ -67,7 +67,7 @@ fn made_by(w: &Walk, op: BinOp, a: Operand) -> Option<Two>
 
 /// The parts of a difference. A line that takes away a number adds what gives 2^64 with it.
 fn less_by(w: &Walk, d: Operand) -> Option<Two>
-    requires { WalkOk w.now × Live (out_of w.now) d }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) d }
     ensures { Less (out_of w.now) (values_of w.now) d result }
 {
     if let Some(of) = made_by(w, BinOp::Sub, d) {
@@ -308,7 +308,7 @@ fn taken(w: &mut Walk, dest: Dest, a: Operand, sum: Operand) -> Option<Operand>
 /// Whether a test made the bit, and a line above asked if `x` is below `y`. So the difference is the
 /// second limb of a long one.
 fn follows_test(w: &Walk, of: Two, bit: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) bit }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) bit }
 {
     below(w, bit).is_some() && was_tested(w, of.x, of.y)
 }

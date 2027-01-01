@@ -89,7 +89,7 @@ fn line<'a>(krate: Crate<'a>, it: DataRef<'a>, models: &HashMap<ItemId, Option<&
     let (item, definition) = (it.item(), it.get());
     let written = krate.written.get(&it.id());
     let model = models.get(&it.id()).copied();
-    let is_modeled = definition.proof_view() == ProofView::Modeled;
+    let is_modeled = definition.proof_view().has_model_or_invariant();
     let mut generics = Vec::new();
     for (index, parameter) in item.parameters().into_iter().enumerate() {
         match parameter {

@@ -47,7 +47,7 @@ use mir::{Declaration, PackedDeclaration};
 use pool::Pool;
 use reaching::Step;
 use resolve::Definitions;
-use statements::{Conjuncts, Library, Stated, Summaries, Summary, constant_names};
+use statements::{Conjuncts, Library, Stated, Summaries, Summary};
 use std::collections::{BTreeMap, BTreeSet};
 use types::{Item, ItemKind, Items, LangItem, Tested};
 
@@ -161,10 +161,11 @@ impl Prover {
 
         let in_specs = scalars::named_in(&specs, &headers);
         scalars::state_for_specs(&in_specs, &headers, &mut values);
+        let constants = headers.constant_names();
         let fingerprints = fingerprints_of(
             [&values, &contracts, &described],
             declared.imports(),
-            &constant_names(headers.definitions.items()),
+            &constants,
             pool,
         );
         let layouts = header_declarations(&headers, from_bodies, closures)?;
@@ -180,7 +181,7 @@ impl Prover {
         let for_tests = written.for_tests(krate);
 
         let mut project = self.project_over(below, interfaces, Step::Contracts);
-        declared.withhold_in(&mut project, headers.definitions.items());
+        declared.withhold_in(&mut project, &constants);
         gather_parts(&mut project, below, krate, "contracts");
         project.add_module(goals::Library::Mir.path(krate), mir);
         let values = crate::target::where_needed(krate, values);
@@ -407,7 +408,7 @@ impl Contracts {
         krate: &str,
         stated: &Stated,
         validation: &Validation,
-        items: &Items,
+        constants: &BTreeSet<Name>,
         pool: &Pool,
     ) -> bool
         panics_only_if { AnttMayPanic }
@@ -419,7 +420,7 @@ impl Contracts {
                 == fingerprints_of(
                     [&stated.values, &stated.contracts, &validation.descriptions],
                     stated.declared.imports(),
-                    &constant_names(items),
+                    constants,
                     pool,
                 )
                 .as_slice()

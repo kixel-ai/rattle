@@ -26,7 +26,7 @@ use codegen::Unit;
 use mir::{Declaration, PackedDeclaration};
 use pool::Pool;
 use resolve::Definitions;
-use statements::{Located, Mentions, Stated, Summaries};
+use statements::{Located, Mentions, Stated, Summaries, bare, constant_names, is_constant};
 use std::collections::{BTreeMap, BTreeSet};
 use types::{ClosedItems, Earlier, Flaw, ItemKind, ItemRef, KindRef};
 
@@ -46,6 +46,25 @@ pub struct Headers {
     pub statics: BTreeMap<ItemId, PackedDeclaration>,
     /// The items when they were first closed.
     pub earlier: Earlier,
+}
+
+impl Headers {
+    /// All that an author may call a constant or a static. Every crate's count, since a `use` may bring any.
+    pub fn constant_names(&self) -> BTreeSet<Name> {
+        let items = self.definitions.items();
+        let (mut names, mut constants) = (constant_names(items), BTreeSet::new());
+        for item in items.all() {
+            if is_constant(item) {
+                constants.insert(item.id());
+            }
+        }
+        for (name, id) in self.definitions.item_names() {
+            if constants.contains(&id) {
+                names.insert(Name::new(bare(name.as_str())));
+            }
+        }
+        names
+    }
 }
 
 /// `definitions` is what `source` resolved to, and `whole` is its MIR. `solved` has at least each body with a future

@@ -21,7 +21,7 @@ use expecting::ExpectInItems;
 use pool::Pool;
 use prover::{Hiding, Taking, assumed_laws};
 use resolve::{Interface, Source, resolve_round};
-use statements::{Library, Stated, Summaries, name_of};
+use statements::{Library, Stated, Summaries, constant_names, name_of};
 use std::collections::BTreeSet;
 use syntax::{ItemKind, parse_file};
 use types::Items;
@@ -266,7 +266,7 @@ impl Build {
             declared,
             ..
         } = stated;
-        declared.withhold_in(&mut project, items);
+        declared.withhold_in(&mut project, &constant_names(items));
         project.add_module(Library::Values.path(name), values);
         let mut contracts = contracts;
         let mut taking = hiding.rewrite(&Library::Contracts.path(name), &mut contracts);

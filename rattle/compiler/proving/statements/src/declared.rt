@@ -19,7 +19,9 @@ use base::{ItemId, ItemPath, Name, Span};
 use body::{Ranged, Variable};
 use drafts::{as_parameter, as_self, constants_named, names_an_isize, without_identity};
 use std::collections::{BTreeMap, BTreeSet};
-use types::{HeadRef, ItemKind, ItemRef, Items, KindRef, OwnerRef, ParameterRef, PartRef, TypeRef};
+use types::{
+    HeadRef, Item, ItemKind, ItemRef, Items, KindRef, OwnerRef, ParameterRef, PartRef, TypeRef,
+};
 
 #[derive(Drop)]
 pub struct Declared {
@@ -280,8 +282,8 @@ impl Declared {
         self.variables.contains(&function.child(name))
     }
 
-    /// The project also refuses each pattern that binds the name of one of these items' constants.
-    pub fn withhold_in(self, project: &mut antt::Project, items: &Items) {
+    /// The project also refuses each pattern that binds the name of one of these constants.
+    pub fn withhold_in(self, project: &mut antt::Project, constants: &BTreeSet<Name>) {
         let Declared {
             mut names,
             imports,
@@ -292,25 +294,36 @@ impl Declared {
         }
         project.withhold(names);
         project.import(imports);
-        project.refuse_in_patterns(&constant_names(items));
+        project.refuse_in_patterns(constants);
     }
 }
 
-/// What an author may call each constant and static: its own name, and its path, as `types` has it. Every crate's
-/// count, since a `use` may bring any.
+/// What an author may call each constant and static of any crate: its own name, and its path, as `types` has it. A
+/// `use` may give it others.
 pub fn constant_names(items: &Items) -> BTreeSet<Name> {
     let mut names = BTreeSet::new();
     for item in items.all() {
-        // One that isn't a scalar may have become a function.
-        let is_value = item.constant().is_some()
-            || matches!(item.kind(), ItemKind::Const(_) | ItemKind::Static(_) | ItemKind::ThreadLocal(_));
-        if is_value {
-            let name = item.name();
-            names.insert(Name::new(name.strip_prefix("r#").unwrap_or(name)));
+        if is_constant(item) {
+            names.insert(Name::new(bare(item.name())));
             names.insert(Name::from_string(name_of(item.path())));
         }
     }
     names
+}
+
+/// Or a static. One that isn't a scalar may have become a function.
+pub fn is_constant(item: &Item) -> bool {
+    item.constant().is_some()
+        || matches!(
+            item.kind(),
+            ItemKind::Const(_) | ItemKind::Static(_) | ItemKind::ThreadLocal(_)
+        )
+}
+
+/// As a clause spells it.
+#[never_panics]
+pub fn bare(name: &str) -> &str {
+    name.strip_prefix("r#").unwrap_or(name)
 }
 
 /// A clause can't spell `r#move`, so its `move` mustn't mean something else.

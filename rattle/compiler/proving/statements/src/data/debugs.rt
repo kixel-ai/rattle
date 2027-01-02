@@ -11,6 +11,7 @@ use crate::data::derived::cycles::may_cite;
 use crate::data::derived::{Impls, constructors, deriving_module, find_only_impl, list_impls};
 use crate::data::described_type;
 use crate::data::values::field_name;
+use crate::declared::bare;
 use crate::names::{Library, Named, apply_all, list};
 use crate::scope::Value;
 use crate::stating::{Located, Stated, Written};
@@ -238,10 +239,6 @@ pub fn shown_name<'a>(ty: DataRef<'a>, variant: &'a Variant) -> &'a str {
     } else {
         ty.item().name()
     })
-}
-
-fn bare(name: &str) -> &str {
-    name.strip_prefix("r#").unwrap_or(name)
 }
 
 fn bytes(text: &str) -> Term {

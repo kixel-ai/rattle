@@ -162,6 +162,8 @@ for name in N limit; do
   binds m-$name "mod m { pub const $name: u8 = 1; }"
 done
 binds move 'const r#move: u8 = 1;'
+binds l 'mod m { pub const limit: u8 = 1; } use m::limit as l;'
+binds type 'mod m { pub static limit: [u8; 1] = [1]; } mod n { pub use super::m::limit as r#type; } use n::*;'
 
 # Other names bind a variable, and a constant that no clause names leaves the contracts as they are. One that gets a
 # pattern's name doesn't.

@@ -5,7 +5,7 @@
 
 use base::Name;
 use descriptions::type_after;
-use statements::constant_names;
+use statements::{bare, constant_names};
 use std::collections::BTreeSet;
 use types::{Head, HeadRef, Items, LangItem, TypeRef};
 
@@ -120,11 +120,6 @@ fn passes_for_a_letter(character: char) -> bool {
         && character.is_alphabetic()
         && !matches!(character, '\u{2100}'..='\u{214f}')
         && !"ΓΔΠΣΦΨΩβδεζθλμξπσφψ𝓁".contains(character)
-}
-
-#[never_panics]
-fn bare(name: &str) -> &str {
-    name.strip_prefix("r#").unwrap_or(name)
 }
 
 /// A soft hyphen, combining marks, and those that only join, direct or select.

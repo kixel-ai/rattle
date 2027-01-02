@@ -1,7 +1,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-load("//tests:defs.bzl", "errors_test", "program_test")
+load("//tests:defs.bzl", "PANICKED", "errors_test", "program_test")
 
 # Don't regenerate the output with the compiler that it tests.
 [
@@ -85,3 +85,26 @@ errors_test(
     expected = "orderings.stderr",
     deps = ["//library/core"],
 )
+
+# Nothing in these calls names the ordering, so only the library can refuse it.
+[
+    program_test(
+        name = "ordering_" + case,
+        srcs = ["held_orderings.rt"],
+        arguments = [case],
+        interpret = False,
+        # They owe that their orderings are legal.
+        proved = False,
+        root = "held_orderings.rt",
+        status = PANICKED if case != "legal" else 0,
+        deps = ["//library/std"],
+    )
+    for case in [
+        "fence",
+        "legal",
+        "load",
+        "store",
+        "failure",
+        "update",
+    ]
+]

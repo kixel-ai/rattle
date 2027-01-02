@@ -56,7 +56,7 @@ pub collections-vec_deque-impl-VecDeque-T-push_front-returns :
     needs.collections-vec_deque-impl-VecDeque-T-push_front-returns-goal
 collections-vec_deque-impl-VecDeque-T-push_front-returns _ known =
     let room = known.make_room.ensures in
-    grind_qf (pushed_front _ _ known.fields_of-self.len known.args.value room.fits room.full)
+    grind_qf (pushed_front _ _ known.fields_of-self.ring.len known.args.value room.fits room.full)
 
 pub collections-vec_deque-impl-VecDeque-T-truncate-returns :
     needs.collections-vec_deque-impl-VecDeque-T-truncate-returns-goal
@@ -83,10 +83,10 @@ pub collections-vec_deque-editing-impl-VecDeque-T-remove-returns-clause-rest :
 collections-vec_deque-editing-impl-VecDeque-T-remove-returns-clause-rest _ known =
     known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind on_rings)
 
-pub collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-self :
-    needs.collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-self-goal
-collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-self _ known =
-    let it = known.fields_of-self in
+pub collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-ring :
+    needs.collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-ring-goal
+collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-ring _ known =
+    let it = known.fields_of-self.ring in
     let kept = kept_before it.slots known.borrow-as_mut_slice-2.new it.head known.args.start 0
       known.len.result grind grind in
     grind kept
@@ -94,7 +94,7 @@ collections-vec_deque-editing-impl-VecDeque-T-split_off-invariant_of-self _ know
 pub collections-vec_deque-editing-impl-VecDeque-T-split_off-returns-clause-kept :
     needs.collections-vec_deque-editing-impl-VecDeque-T-split_off-returns-clause-kept-goal
 collections-vec_deque-editing-impl-VecDeque-T-split_off-returns-clause-kept _ known =
-    let it = known.fields_of-self in
+    let it = known.fields_of-self.ring in
     let kept = kept_before it.slots known.borrow-as_mut_slice-2.new it.head known.args.start 0
       known.len.result grind grind in
     known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind (on_rings, kept i))
@@ -247,6 +247,6 @@ collections-vec_deque-extending-impl-VecDeque-T-2-try_push_back-returns _ it =
 pub collections-vec_deque-extending-impl-VecDeque-T-2-try_push_front-returns :
     needs.collections-vec_deque-extending-impl-VecDeque-T-2-try_push_front-returns-goal
 collections-vec_deque-extending-impl-VecDeque-T-2-try_push_front-returns _ it =
-    let before = it.fields_of-self in
+    let before = it.fields_of-self.ring in
     inl (refl, grind_qf (pushed_front before.slots before.head before.len it.args.value
-        grind it.invariant_of-self.full))
+        grind it.ranges-fields_of-self.self-ring-invariant.full))

@@ -1,0 +1,24 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! `transmute` can't change a value's size, whether it is called or named.
+
+use core::mem::transmute;
+
+struct Pair(u16, u16);
+
+fn widens(x: u32) -> u64 {
+    unsafe { transmute(x) }
+}
+
+fn drops_a_byte(x: Pair) -> [u8; 3] {
+    unsafe { transmute(x) }
+}
+
+fn names() -> unsafe fn(u32) -> u16 {
+    transmute::<u32, u16>
+}
+
+fn keeps(x: Pair) -> (f32, [u8; 4], u32) {
+    unsafe { (transmute(1u32), transmute(x), transmute::<_, u32>([0u8; 4])) }
+}

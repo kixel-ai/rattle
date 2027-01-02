@@ -239,7 +239,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {c : Concrete} {X : Members {𝓁}} 
   abbrev pub after_header : (a : Model) → Pointer → Assertion
   after_header a p = place A a (alloc_at p) ∗ given (IsPlace c p) (remainder c whole p 0)
 
-  take_apart : (m : Model) (p : Pointer)
+  pub take_apart : (m : Model) (p : Pointer)
       → place Vec m p
         ⊢ exists λ (z : Pointer × ℕ × Model).
           header_at T p z.0 z.1 (length (unlisted m))
@@ -262,7 +262,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {c : Concrete} {X : Members {𝓁}} 
         (assoc' _ _ _ ⨾ mono (place_in z.2 (alloc_at p) z.3 A) (give is_place))
     exact [ "header", "rest", "held" ] (choosing _ (z.0, z.1, z.2) itself)
 
-  put_together : (a : Model) (p buffer : Pointer) (capacity len : ℕ) (models : List Model)
+  pub put_together : (a : Model) (p buffer : Pointer) (capacity len : ℕ) (models : List Model)
       → len ≡ length models
       → header_at T p buffer capacity len ∗ after_header a p ∗ held X T A a buffer capacity models
         ⊢ place Vec (listed models) p
@@ -374,7 +374,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {c : Concrete} {X : Members {𝓁}} 
         finish [ "opened", "alive", "contents" ] itself
 
       -- A reborrow into the elements. They will be F of what it ends with.
-      nest_elements : (models : List Model) (F : Model → List Model)
+      pub nest_elements : (models : List Model) (F : Model → List Model)
           → τ.lifetime ⊑ κ
           → κ ⊑ life_of A
           → set_aside γ p z ∗ buffered T z.0 z.1 models ∗ header_at T p z.0 z.1 (length models)

@@ -12,8 +12,10 @@ from Rattle.std.specs.Collections.Hashed use IsFor
 from Rattle.std.specs.Collections.RawMap use entries
 from Rattle.std.specs.Lemmas.Distinct use after_seeking
 from Rattle.std.specs.Lemmas.Hashed use no_key
+from native.List use length
+from std.List use []
 from std.Logic use inl, inr
-from std.Path use ap, refl, subst, ◌∙◌
+from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
 pub collections-hash_map-entry-impl-OccupiedEntry-a-K-V-S-key-returns :
     needs.collections-hash_map-entry-impl-OccupiedEntry-a-K-V-S-key-returns-goal
@@ -135,6 +137,12 @@ collections-hash_set-methods-impl-Iterator-for-ExtractIf-K-F-S-next-invariant_of
       with_no_more g.K-Eq.laws (it.invariant_of-self-map.is_valid fixed)
         (after_seeking _ it.extract_key.ensures.seeks) it.extract_key.ensures.hashes;
 }
+
+pub collections-hash_map-drain-impl-Drop-for-Drain-a-K-V-S-drop-returns :
+    needs.collections-hash_map-drain-impl-Drop-for-Drain-a-K-V-S-drop-returns-goal
+collections-hash_map-drain-impl-Drop-for-Drain-a-K-V-S-drop-returns _ it =
+    let none_left : it.args.self.map.new ≡ [] = grind (it.take_back.ensures.value.0) in
+    record { lower = (none_left, ap length none_left) }
 
 -- ---- The dialect's
 

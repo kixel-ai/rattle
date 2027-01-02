@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use super::Vec;
-use super::gap::Gap;
+use super::gap::{drop_run, move_down, run};
+use super::spared::Spared;
 use core::iter::FusedIterator;
 use core::marker::Model;
-use core::mem;
 use core::ops::RangeBounds;
 use core::slice;
 
@@ -27,49 +27,45 @@ impl<T: Drop> Vec<T> {
             ⊎ R-Drop.drop-allows this-call range panic
         }
     {
-        Drain { gap: self.open(range), source: self }
-    }
-}
-
-impl<T> Vec<T> {
-    /// The vector is empty until the gap is closed, so forgetting a gap only leaks.
-    #[inline]
-    pub(super) fn open<R: RangeBounds<usize> + Drop>(&mut self, range: R) -> Gap<T>
-        ensures {
-            specs.bound.Picks (R-RangeBounds.starts_at range) (R-RangeBounds.ends_at range) (length self.old)
-                λ start end. result ≡ specs.runs.cut self.old start end
-        }
-        panics_only_if {
-            specs.bound.Misses (R-RangeBounds.starts_at range) (R-RangeBounds.ends_at range) (length self.old) (λ _ _. ⊤)
-            ⊎ R-RangeBounds.start_bound-allows this-call (record { now = range }) panic
-            ⊎ R-RangeBounds.end_bound-allows this-call (record { now = range }) panic
-            ⊎ R-Drop.drop-allows this-call range panic
-        }
-    {
         let range = slice::range(range, ..self.len());
-        Gap::new(mem::replace(self, Vec::new()), range.start, range.end)
+        let source = self.spared();
+        let stop = source.len;
+        source.len = range.start;
+        Drain { source, start: range.start, end: range.end, tail: range.end, stop }
     }
 }
 
-impl<T> Gap<T> {
-    #[inline]
-    pub(super) fn take_closed(&mut self) -> Vec<T>
-        ensures { result ≡ self.old.front ++ self.old.middle ++ self.old.tail }
-    {
-        mem::replace(self, Gap::whole(Vec::new())).close()
-    }
-}
-
-/// The vector gets its other elements back when this is dropped.
+/// The vector gets the elements after its range back when this is dropped. If it never is, the vector keeps those
+/// before the range, and the others leak.
+///
+/// ```text
+/// | kept |        | left |     | tail |      |
+/// 0      len      start  end   tail   stop   capacity
+/// ```
 pub struct Drain<'a, T> {
-    source: &'a mut Vec<T>,
-    gap: Gap<T>,
+    source: &'a mut Spared<T>,
+    start: usize,
+    end: usize,
+    tail: usize,
+    stop: usize,
+
+    ghost left: { source.old.len ≤ start × specs.runs.IsRun source.old.slots start end },
+    ghost after: { end ≤ tail × tail ≤ stop × specs.runs.IsRun source.old.slots tail stop },
 }
 
 impl<'a, T> Model for Drain<'a, T> {
     ghost Value = { specs.vec.Draining T };
     ghost Drain = {
-        λ source gap. record { left = gap.middle; others = gap.front ++ gap.tail; vector = source }
+        λ source start end tail stop.
+          record {
+            left = specs.runs.run source.old.slots start end;
+            others =
+                specs.runs.run source.old.slots 0 source.old.len ++ specs.runs.run source.old.slots tail stop;
+            vector = record {
+              old = specs.runs.run source.old.slots 0 source.old.len;
+              new = specs.runs.run source.new.slots 0 source.new.len;
+            };
+          }
     };
 }
 
@@ -77,7 +73,7 @@ impl<T> Drain<'_, T> {
     pub fn as_slice(&self) -> &[T]
         ensures { result.now ≡ self.now.left }
     {
-        self.gap.middle()
+        run(self.source.slots.as_slice(), self.start, self.end)
     }
 }
 
@@ -86,8 +82,15 @@ impl<'a, level l, T: Drop<l>> Drop<l> for Drain<'a, T> logic l {
 
     #[inline]
     fn drop(&mut self) {
-        self.gap.drop_middle();
-        *self.source = self.gap.take_closed();
+        drop_run(self.source.slots.as_mut_slice(), self.start, self.end);
+        let kept = self.source.len;
+        let len = move_down(self.source.slots.as_mut_slice(), kept, self.tail, self.stop);
+        self.source.len = len;
+        // What it holds is still a `Drain`.
+        self.start = len;
+        self.end = len;
+        self.tail = len;
+        self.stop = len;
     }
 }
 
@@ -100,12 +103,17 @@ impl<T> Iterator for Drain<'_, T> {
 
     #[inline]
     fn next(&mut self) -> Option<T> {
-        if self.gap.is_empty() { None } else { Some(self.gap.take_first()) }
+        if self.start == self.end {
+            return None;
+        }
+        let first = self.start;
+        self.start = first + 1;
+        Some(self.source.slots.take(first))
     }
 
     #[inline]
     fn size_hint(&self) -> (usize, Option<usize>) {
-        (self.gap.len(), Some(self.gap.len()))
+        (self.len(), Some(self.len()))
     }
 
     #[inline]
@@ -125,7 +133,11 @@ impl<T> DoubleEndedIterator for Drain<'_, T> {
 
     #[inline]
     fn next_back(&mut self) -> Option<T> {
-        if self.gap.is_empty() { None } else { Some(self.gap.take_last()) }
+        if self.start == self.end {
+            return None;
+        }
+        self.end -= 1;
+        Some(self.source.slots.take(self.end))
     }
 }
 
@@ -134,6 +146,6 @@ impl<T> ExactSizeIterator for Drain<'_, T> {
 
     #[inline]
     fn len(&self) -> usize {
-        self.gap.len()
+        self.end - self.start
     }
 }

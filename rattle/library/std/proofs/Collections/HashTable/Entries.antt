@@ -137,9 +137,9 @@ collections-hash_map-impl-RawMap-K-V-with_capacity-invariant_of-result _ it = re
   is_laid_out = vacant_layout _ _ it.with_capacity-table.ensures.is_unused grind;
 }
 
-pub collections-hash_map-impl-RawMap-K-V-clear-invariant_of-self :
-    needs.collections-hash_map-impl-RawMap-K-V-clear-invariant_of-self-goal
-collections-hash_map-impl-RawMap-K-V-clear-invariant_of-self _ it = record {
+pub collections-hash_map-impl-RawMap-K-V-take_back-invariant_of-self :
+    needs.collections-hash_map-impl-RawMap-K-V-take_back-invariant_of-self-goal
+collections-hash_map-impl-RawMap-K-V-take_back-invariant_of-self _ it = record {
   is_laid_out = vacant_layout _ _ it.clear-2.ensures.value.0 (
       it.vacated-slots.ensures.value
       ∙ ap vacant (it.invariant_of-rest.is_laid_out.as_many ∙ sym it.clear-2.ensures.value.1));
@@ -157,9 +157,9 @@ collections-hash_map-impl-RawMap-K-V-clear-returns-then-len-eq0 _ it =
     is_empty it.args.self.new
       (grind (no_entries slots (none_full slots (grind it.invariant_of-self.is_laid_out.counts))))
 
-pub collections-hash_map-impl-RawMap-K-V-clear-returns :
-    needs.collections-hash_map-impl-RawMap-K-V-clear-returns-goal
-collections-hash_map-impl-RawMap-K-V-clear-returns g it =
+pub collections-hash_map-impl-RawMap-K-V-take_back-returns :
+    needs.collections-hash_map-impl-RawMap-K-V-take_back-returns-goal
+collections-hash_map-impl-RawMap-K-V-take_back-returns g it =
     let none_left = none_in_vacant {A = g.K.Value × g.V.Value} (length it.fields_of-rest.slots) in
     is_empty it.args.self.new (grind only (it.end-self, it.vacated-slots.ensures.value, none_left))
 

@@ -12,13 +12,13 @@ impl<T> VecDeque<T> {
     pub fn capacity(&self) -> usize
         ensures { length self.now ≤ result }
     {
-        self.slots.capacity()
+        self.ring.slots.capacity()
     }
 
     pub fn reserve(&mut self, additional: usize)
         ensures { self.new ≡ self.old }
     {
-        make_room(&mut self.slots, &mut self.head, self.len, additional);
+        make_room(&mut self.ring.slots, &mut self.ring.head, self.ring.len, additional);
     }
 
     pub fn reserve_exact(&mut self, additional: usize)
@@ -72,8 +72,8 @@ impl<T> VecDeque<T> {
         ensures { self.new ≡ self.old }
     {
         let fresh = Slots::try_with_capacity(capacity)?;
-        move_to(fresh, &mut self.slots, self.head, self.len);
-        self.head = 0;
+        move_to(fresh, &mut self.ring.slots, self.ring.head, self.ring.len);
+        self.ring.head = 0;
         Ok(())
     }
 }

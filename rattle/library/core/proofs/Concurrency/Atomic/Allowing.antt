@@ -1,0 +1,139 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What a method's `requires` says of its ordering's variant number.
+from RattleGenerated.Prelude use ThisTarget
+mod Allowing {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use suc, zero, ℕ
+use Rattle.core.contracts {𝓁} as contracts
+from Rattle.core.crate.proofs.Concurrency.Atomic.Code {𝓁} use ordering_type
+use Rattle.core.mir
+from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use arguments_of
+from Rattle.core.specs.Lemmas.Written use AsStated, Asked, asked_possible
+from Rattle.core.specs.Threads.Atomic use IsLoadOrder, IsStoreOrder, can_load, can_store
+from Rattle.core.types use sync-atomic-Ordering as Ordering
+use Rattle.core.types {𝓁} as types
+from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
+from RattleAssertions.Quantifiers use truth
+from RattleDescriptions.DataType {𝓁} use DataType, fields_in, fields_use, owning_fields
+from RattleDescriptions.Use {𝓁} use Basics, Use
+from RattleLanguage.Value use Value, aggregate, no_values
+from RattleOwnership.Builtin {𝓁} use HasBuiltins
+from RattleOwnership.Ends use Ends
+from RattleOwnership.Meaning {𝓁} use own
+from RattleOwnership.Model use Model, number, pair, right_of
+from RattleOwnership.Observations.Observing use observed
+from RattleOwnership.References use variant_number
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Stored.Setting {𝓁} use Defines
+from RattleSpecs.Proofs.SepAssertion {𝓁} use comm, first, forget, itself, mono, second, ◌⨾◌
+from RattleSpecs.Proofs.SepQuantifiers use for_each, for_each_beside, give
+from RattleStatements.Proofs.DataType {𝓁} use owns_its_fields
+from RattleTypes.Builtin.Owned {𝓁} use data_unpack
+from native.Bool use ltb
+from std.Bool use Bool, true
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+abbrev orderings : DataType
+orderings = contracts.sync-atomic-Ordering-type mir.sync-atomic-Ordering
+
+abbrev pub orderings_use : Use
+orderings_use = fields_use orderings
+
+-- An argument's ordering, if it is one, is one that `can` allows.
+abbrev pub Allowed : (can : ℕ → Bool) → Value → Type 0
+Allowed can v = (k : ℕ) → v ≡ aggregate ordering_type k no_values → can k ≡ true
+
+abbrev tag_of : Value → ℕ
+tag_of (aggregate _ k _) = k
+tag_of _ = 0
+
+abbrev numbered : Ordering → ℕ
+numbered Ordering.Relaxed = 0
+numbered Ordering.Release = 1
+numbered Ordering.Acquire = 2
+numbered Ordering.AcqRel = 3
+numbered Ordering.SeqCst = 4
+
+loads_in : (o : Ordering) → IsLoadOrder o → can_load (numbered o) ≡ true
+loads_in Ordering.Relaxed _ = refl
+loads_in Ordering.Acquire _ = refl
+loads_in Ordering.SeqCst _ = refl
+loads_in Ordering.Release none = absurd none
+loads_in Ordering.AcqRel none = absurd none
+
+stores_in : (o : Ordering) → IsStoreOrder o → can_store (numbered o) ≡ true
+stores_in Ordering.Relaxed _ = refl
+stores_in Ordering.Release _ = refl
+stores_in Ordering.SeqCst _ = refl
+stores_in Ordering.Acquire none = absurd none
+stores_in Ordering.AcqRel none = absurd none
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  abbrev pub decoded : Ends → Model → Ordering
+  decoded = (contracts.sync-atomic-Ordering-source S.declarations).decode
+
+  by_number : (π : Ends) (k : ℕ) (rest : Model) → ltb k 5 ≡ true
+      → numbered (decoded π (pair (number k) rest)) ≡ k
+  by_number _ zero _ _ = refl
+  by_number _ (suc zero) _ _ = refl
+  by_number _ (suc (suc zero)) _ _ = refl
+  by_number _ (suc (suc (suc zero))) _ _ = refl
+  by_number _ (suc (suc (suc (suc zero)))) _ _ = refl
+  by_number _ (suc (suc (suc (suc (suc _))))) _ few = absurd (grind only few)
+
+  mod _ ⦃builtins : HasBuiltins⦄
+      (defines : Defines orderings.head.id (owning_fields orderings S.declarations)) where
+    its_number : (m : Model) (v : Value)
+        → own types.sync-atomic-Ordering-name m v
+          ⊢ truth ((π : Ends) → numbered (decoded π m) ≡ tag_of v)
+    its_number m v =
+        (owns_its_fields orderings defines (arguments_of types.sync-atomic-Ordering-name)).opens m v
+        ⨾ first _
+        ⨾ data_unpack _ _ _ _
+        ⨾ for_each λ is.
+            let k = variant_number m in
+            forget
+            ⨾ give λ π.
+                ap (λ m. numbered (decoded π m)) (sym is.model_is)
+                ∙ by_number π k _ is.in_range
+                ∙ ap tag_of is.value_is
+
+    allowed_number :
+        (Allows : Ordering → Type 0) (can : ℕ → Bool)
+        → ((o : Ordering) → Allows o → can (numbered o) ≡ true)
+        → {m : Model} {v : Value} {after : Assertion} (asked : Asked {0, 𝓁})
+        → ((π : Ends) → asked.Requires π → Allows (decoded π m))
+        → (own types.sync-atomic-Ordering-name m v ∗ after) ∗ observed {𝓁, 𝓁} (AsStated asked)
+          ⊢ truth (Allowed can v)
+    allowed_number _ can suits {m} {v} asked allows =
+        mono (first _ ⨾ its_number m v) (asked_possible asked)
+        ⨾ for_each_beside _ _ λ is.
+            comm _ _
+            ⨾ for_each_beside _ _ λ (π, h).
+                forget
+                ⨾ give λ k is_k.
+                    ap can (sym (is π ∙ ap tag_of is_k)) ∙ suits _ (allows π h.0)
+
+  -- What a `load` and a `store` ask of their ordering, from what precedes it in their preconditions.
+  mod _ (G : Basics) (defines : Defines orderings.head.id (owning_fields orderings S.declarations))
+      {m : Model} {v : Value} {after : Assertion} (asked : Asked {0, 𝓁}) where
+    pub lets_load : {before : Assertion}
+        → ((π : Ends) → asked.Requires π → IsLoadOrder (decoded π m))
+        → (before ∗ own types.sync-atomic-Ordering-name m v ∗ after) ∗ observed {𝓁, 𝓁} (AsStated asked)
+          ⊢ truth (Allowed can_load v)
+    lets_load allows =
+        mono (second _) itself
+        ⨾ allowed_number ⦃builtins = G.runtime.builtins⦄ defines IsLoadOrder can_load loads_in
+            asked allows
+
+    pub lets_store : {before content : Assertion}
+        → ((π : Ends) → asked.Requires π → IsStoreOrder (decoded π m))
+        → (before ∗ content ∗ own types.sync-atomic-Ordering-name m v ∗ after)
+            ∗ observed {𝓁, 𝓁} (AsStated asked)
+          ⊢ truth (Allowed can_store v)
+    lets_store allows =
+        mono (second _ ⨾ second _) itself
+        ⨾ allowed_number ⦃builtins = G.runtime.builtins⦄ defines IsStoreOrder can_store stores_in
+            asked allows

@@ -1,6 +1,15 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What other languages' dialects need.
+//! What other languages' dialects need, and what the compiler calls.
 
 pub mod rust;
+
+use crate::mem::size_of;
+
+/// The compiler runs this for each `mem::transmute` between known types, which can't compile if it panics.
+pub const fn same_size<From, To>()
+    panics_only_if { ⊤ }
+{
+    assert!(size_of::<From>() == size_of::<To>(), "can't transmute between types of different sizes");
+}

@@ -21,7 +21,7 @@ use core::ops::{BitAnd, BitOr, BitXor, Sub};
 
 pub type Iter<'a, K> = hash_map::Keys<'a, K, ()>;
 pub type IntoIter<K> = hash_map::IntoKeys<K, ()>;
-pub type Drain<'a, K> = IntoIter<K>;
+pub type Drain<'a, K: Hash, S: BuildHasher = FoldState> = Firsts<hash_map::Drain<'a, K, (), S>>;
 
 #[keyed_by(Eq, Hash, BuildHasher)]
 pub struct HashSet<K: Hash, S: BuildHasher = FoldState> {
@@ -216,12 +216,12 @@ impl<K: Hash, S: BuildHasher> HashSet<K, S> {
         });
     }
 
-    /// The set is empty at once, and gets a new table of the same capacity.
-    pub fn drain(&mut self) -> Drain<'_, K>
-        ensures { (result ≡ specs.hashed.entries self.old) × specs.hashed.IsEmptySet self.new }
-        ensures fits { length result < 2 ^ 64 }
+    /// The set is empty at once. It gets its table back when what this gives is dropped.
+    pub fn drain(&mut self) -> Drain<'_, K, S>
+        ensures { result ≡ specs.visiting.draining self }
+        ensures fits { length result.left < 2 ^ 64 }
     {
-        self.map.drain_keys()
+        Firsts(self.map.drain())
     }
 }
 

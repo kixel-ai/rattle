@@ -25,6 +25,14 @@ impl<T> Model for Remains<T> {
 
 impl<#[may_dangle] T> Remains<T> {
     #[inline]
+    pub(super) fn none() -> Remains<T>
+        ensures { result ≡ [] }
+    {
+        let table = HashTable::new();
+        Remains { cursor: Cursor::new(&table), table, slots: Slots::new(), len: 0 }
+    }
+
+    #[inline]
     pub(super) fn clear(&mut self)
     where
         T: Drop,

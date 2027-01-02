@@ -105,9 +105,9 @@ impl<T> VecDeque<T> {
             ⊎ R-Drop.drop-allows this-call range panic
         }
     {
-        let Range { start, end } = slice::range(range, ..self.len);
-        let first = position(self.slots.capacity(), self.head, start);
-        let (front, back) = ring::halves(self.slots.as_slice(), first, end - start);
+        let Range { start, end } = slice::range(range, ..self.ring.len);
+        let first = position(self.ring.slots.capacity(), self.ring.head, start);
+        let (front, back) = ring::halves(self.ring.slots.as_slice(), first, end - start);
         Iter { front: front.iter(), back: back.iter() }
     }
 
@@ -125,9 +125,9 @@ impl<T> VecDeque<T> {
             ⊎ R-Drop.drop-allows this-call range panic
         }
     {
-        let Range { start, end } = slice::range(range, ..self.len);
-        let first = position(self.slots.capacity(), self.head, start);
-        let (front, back) = ring::halves_mut(self.slots.as_mut_slice(), first, end - start);
+        let Range { start, end } = slice::range(range, ..self.ring.len);
+        let first = position(self.ring.slots.capacity(), self.ring.head, start);
+        let (front, back) = ring::halves_mut(self.ring.slots.as_mut_slice(), first, end - start);
         IterMut { front: front.iter_mut(), back: back.iter_mut(), len: end - start }
     }
 }

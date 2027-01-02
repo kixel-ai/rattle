@@ -1,0 +1,60 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+#![dialect(Rust)]
+
+//! Atomics whose orderings are in a variable, a constant or a parameter. An illegal one stops the program.
+
+use std::sync::atomic::Ordering::{self, AcqRel, Acquire, Relaxed, Release, SeqCst};
+use std::sync::atomic::{AtomicBool, AtomicU32, compiler_fence, fence};
+
+const STORES: Ordering = Acquire;
+
+#[inline(never)]
+fn exchange(count: &AtomicU32, success: Ordering, failure: Ordering) -> Result<u32, u32> {
+    count.compare_exchange(1, 2, success, failure)
+}
+
+fn legal(count: &AtomicU32) {
+    for order in [Relaxed, Acquire, SeqCst] {
+        assert_eq!(count.load(order), 0);
+        for success in [Relaxed, Release, Acquire, AcqRel, SeqCst] {
+            count.store(1, Relaxed);
+            assert_eq!(exchange(count, success, order), Ok(1));
+            assert_eq!(exchange(count, success, order), Err(2));
+            count.store(0, Release);
+        }
+    }
+    for order in [Relaxed, Release, SeqCst] {
+        count.store(5, order);
+        assert_eq!(count.load(Relaxed), 5);
+    }
+    for order in [Release, Acquire, AcqRel, SeqCst] {
+        fence(order);
+        compiler_fence(order);
+    }
+}
+
+fn main() {
+    let count = AtomicU32::new(0);
+    match std::env::args().nth(1).as_deref() {
+        Some("legal") => legal(&count),
+        Some("load") => {
+            let order = Release;
+            count.load(order);
+        }
+        Some("store") => AtomicBool::new(false).store(true, STORES),
+        Some("failure") => {
+            let _ = exchange(&count, SeqCst, AcqRel);
+        }
+        Some("update") => {
+            let order = Release;
+            let _ = count.fetch_update(SeqCst, order, |old| Some(old + 1));
+        }
+        Some("fence") => {
+            let order = Relaxed;
+            fence(order);
+        }
+        _ => std::process::exit(3),
+    }
+}

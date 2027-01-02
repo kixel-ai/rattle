@@ -6,6 +6,7 @@ from Prim.Native.Nat use ℕ, ◌<◌
 from Rattle.core.specs.Threads.AtomicWord use
     AtomicInvariant, History, HoldsContent, IsJustA, IsKind, Kind, MarksAnAtomic, WrapsAnAtomic,
     Writers, any_history, history_under, only_field, only_seq_cst, only_updates, shared_word
+from Rattle.core.types use sync-atomic-Ordering as Ordering
 from RattleAssertions.Views use ◌⊆◌
 from RattleDenotation.Operations use AtomicOp
 from RattleDescriptions.Calls use Asked
@@ -27,10 +28,29 @@ from RattleOwnership.Word use fseen
 from RattleSpecs.Forms.Picking use Contract, contract, row_of
 from RattleTriples.State.Messages use AtomicStep, messages_after, stored_by
 from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bool use Bool, cond, false, not, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
+from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
+
+-- A failed comparison only loads, independently of the success ordering.
+abbrev pub IsLoadOrder : Ordering → Type 0
+IsLoadOrder Ordering.Release = ⊥
+IsLoadOrder Ordering.AcqRel = ⊥
+IsLoadOrder _ = Unit
+
+abbrev pub IsStoreOrder : Ordering → Type 0
+IsStoreOrder Ordering.Acquire = ⊥
+IsStoreOrder Ordering.AcqRel = ⊥
+IsStoreOrder _ = Unit
+
+abbrev pub IsFailureOrder : Ordering → Type 0
+IsFailureOrder = IsLoadOrder
+
+abbrev pub IsFenceOrder : Ordering → Type 0
+IsFenceOrder Ordering.Relaxed = ⊥
+IsFenceOrder _ = Unit
 
 pub data Method : Type 0 where
   load store swap fetch_add exchange : Method
@@ -38,6 +58,19 @@ pub data Method : Type 0 where
 -- `SeqCst` is the last of `Ordering`'s five variants.
 abbrev pub is_seq_cst : (variant : ℕ) → Bool
 is_seq_cst order = eqb order 4
+
+-- A load can't release, and a store can't acquire. These say of a variant's number what `IsLoadOrder` and
+-- `IsStoreOrder` say of the variant.
+abbrev pub can_load : (variant : ℕ) → Bool
+can_load order = not (eqb order 1 || eqb order 3)
+
+abbrev pub can_store : (variant : ℕ) → Bool
+can_store order = not (eqb order 2 || eqb order 3)
+
+abbrev pub can_order : Method → (variant : ℕ) → Bool
+can_order load order = can_load order
+can_order store order = can_store order
+can_order _ _ = true
 
 abbrev pub contains {𝓁} : (self word : Value) → Formula {𝓁}
 contains self word = ftruth (only_field (only_field self) ≡ word)
@@ -171,6 +204,7 @@ mod _ ⦃kind : Kind⦄ where
     pub address : Pointer
     pub order : ℕ
     pub is_order : order < 5
+    pub is_allowed : can_order (method_for action) order ≡ true
 
   -- What is in an owner's MIR value.
   abbrev pub content_in : Value → Content
@@ -293,6 +327,8 @@ mod _ ⦃D : Declarations⦄ ⦃kind : Kind⦄ where
     pub success : ℕ
     pub failure : ℕ
     pub are_orders : success < 5 × failure < 5
+    -- A comparison that fails only loads.
+    pub is_allowed : can_load failure ≡ true
 
   -- `Ok` or `Err` of what it found.
   abbrev pub outcome : (result : Concrete) (expected old : Content) → Value

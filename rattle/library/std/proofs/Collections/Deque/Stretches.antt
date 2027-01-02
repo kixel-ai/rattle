@@ -150,16 +150,16 @@ collections-vec_deque-impl-From-VecDeque-T-for-Vec-T-from-returns _ known =
 pub collections-vec_deque-iter-impl-VecDeque-T-range-invariant_of-result :
     needs.collections-vec_deque-iter-impl-VecDeque-T-range-invariant_of-result-goal
 collections-vec_deque-iter-impl-VecDeque-T-range-invariant_of-result _ known =
-    let it = known.fields_of-self in
-    let holds = known.invariant_of-self in
+    let it = known.fields_of-self.ring in
+    let holds = known.ranges-fields_of-self.self-ring-invariant in
     let range = known.range-start.result in
     grind (lengths, stretch_length it.slots it.head range.start range.end grind (grind holds.full))
 
 pub collections-vec_deque-iter-impl-VecDeque-T-range-returns :
     needs.collections-vec_deque-iter-impl-VecDeque-T-range-returns-goal
 collections-vec_deque-iter-impl-VecDeque-T-range-returns _ known =
-    let it = known.fields_of-self in
-    let holds = known.invariant_of-self in
+    let it = known.fields_of-self.ring in
+    let holds = known.ranges-fields_of-self.self-ring-invariant in
     let range = known.range-start.result in
     let (first, last, starts, ends, _, _, picked) = known.range-start.ensures.value in
     let count = counts it.slots it.head it.len holds.fits holds.full in
@@ -170,8 +170,8 @@ collections-vec_deque-iter-impl-VecDeque-T-range-returns _ known =
 pub collections-vec_deque-iter-impl-VecDeque-T-range_mut-returns :
     needs.collections-vec_deque-iter-impl-VecDeque-T-range_mut-returns-goal
 collections-vec_deque-iter-impl-VecDeque-T-range_mut-returns _ known =
-    let it = known.fields_of-self in
-    let holds = known.invariant_of-self in
+    let it = known.fields_of-self.ring in
+    let holds = known.ranges-fields_of-self.self-ring-invariant in
     let range = known.range-start.result in
     let lent = known.halves_mut-front in
     let (first, last, starts, ends, _, _, picked) = known.range-start.ensures.value in
@@ -218,88 +218,118 @@ collections-vec_deque-iter-impl-DoubleEndedIterator-for-IntoIter-T-next_back-ret
 pub collections-vec_deque-drain-impl-VecDeque-T-drain-returns-clause-cuts :
     needs.collections-vec_deque-drain-impl-VecDeque-T-drain-returns-clause-cuts-goal
 collections-vec_deque-drain-impl-VecDeque-T-drain-returns-clause-cuts _ known =
-    let (slots, head, len) = known.take_parts-slots.result in
-    let parts = known.take_parts-slots.ensures in
+    let it = known.fields_of-self.ring in
+    let holds = known.ranges-fields_of-self.self-ring-invariant in
     let range = known.range-start.result in
     let (first, last, starts, ends, _, _, picked) = known.range-start.ensures.value in
     let old = known.args.self.old in
-    let tail = stretch_of slots head len parts.fits parts.full range.end len grind in
-    (first, last, starts, ends, grind, grind,
-        (grind (picked, stretch_of slots head len parts.fits parts.full range.start range.end grind),
-          grind (picked, tail, take_of_length-le old {i = len},
-            start_of slots head len parts.fits parts.full range.start grind)))
+    let count = counts it.slots it.head it.len holds.fits holds.full in
+    let part = stretch_of it.slots it.head it.len holds.fits holds.full in
+    (first, last, starts, ends, grind count, grind count,
+        (grind (count, picked, part range.start range.end grind),
+          grind (count, picked, part range.end it.len grind, take_of_length-le old {i = it.len},
+            start_of it.slots it.head it.len holds.fits holds.full range.start grind)))
 
-pub collections-vec_deque-drain-impl-Parts-T-pop_front-returns-clause-takes :
-    needs.collections-vec_deque-drain-impl-Parts-T-pop_front-returns-clause-takes-goal
-collections-vec_deque-drain-impl-Parts-T-pop_front-returns-clause-takes _ known =
+-- Emptying a slot past the front changes neither what is before the range nor what is after it.
+abbrev Apart : {A : Type 0} (old new : List (Option A)) (head start end stop : ℕ) → Type 0
+Apart old new head start end stop =
+    start ≤ end × end ≤ stop × Fits old head stop × (length new ≡ length old)
+
+mod _ {A : Type 0} (old new : List (Option A)) (head start end stop : ℕ)
+    (inside : Apart old new head start end stop)
+    (before : AreFull old head 0 start) (after : AreFull old head end stop)
+    (same : (i : ℕ) → i < start ⊎ (end ≤ i × i < stop) → slot new head i ≡ slot old head i) where
+  others_stay : elements new head start ++ stretch new head end stop
+      ≡ elements old head start ++ stretch old head end stop
+  others_stay =
+      let front : elements new head start ≡ elements old head start =
+          determines _ _ _ _ (grind (inside, counts old head start (grind only inside) before))
+            λ i below. grind (inside, same i, at_element old head start (grind only inside) before i) in
+      let tail = stretch_is new head end stop (grind only inside) (stretch old head end stop)
+        (stretch_length old head end stop (grind only inside) after)
+        λ i below. grind (inside, below, same (end + i), stretch_at old head end stop (grind only inside) after i) in
+      cc only (front, tail)
+
+  front_stays : elements new head start ≡ elements old head start
+  front_stays =
+      determines _ _ _ _ (grind (inside, counts old head start (grind only inside) before))
+        λ i below. grind (inside, same i, at_element old head start (grind only inside) before i)
+
+pub collections-vec_deque-drain-impl-Drain-T-pop_front-returns-clause-takes :
+    needs.collections-vec_deque-drain-impl-Drain-T-pop_front-returns-clause-takes-goal
+collections-vec_deque-drain-impl-Drain-T-pop_front-returns-clause-takes _ known =
     let it = known.fields_of-self in
+    let ring = it.ring.old in
     let holds = known.invariant_of-self in
     let new = known.borrow-take.new in
-    let full : AreFull new it.head (it.next + 1) it.last = grind on_rings in
-    let rest = stretch new it.head (it.next + 1) it.last in
-    let size = stretch_length new it.head (it.next + 1) it.last (grind lengths) full in
-    let at = stretch_at new it.head (it.next + 1) it.last (grind lengths) full in
-    grind (stretch_is it.slots it.head it.next it.last grind (known.take.result ∷ rest) (grind (lengths, size))
+    let full : AreFull new ring.head (it.next + 1) it.last = grind on_rings in
+    let rest = stretch new ring.head (it.next + 1) it.last in
+    let size = stretch_length new ring.head (it.next + 1) it.last (grind lengths) full in
+    let at = stretch_at new ring.head (it.next + 1) it.last (grind lengths) full in
+    grind (stretch_is ring.slots ring.head it.next it.last grind (known.take.result ∷ rest) (grind (lengths, size))
       λ i below. grind (on_rings, below, size, at (i - 1)))
 
-pub collections-vec_deque-drain-impl-Parts-T-pop_front-returns-clause-keeps :
-    needs.collections-vec_deque-drain-impl-Parts-T-pop_front-returns-clause-keeps-goal
-collections-vec_deque-drain-impl-Parts-T-pop_front-returns-clause-keeps _ known =
+pub collections-vec_deque-drain-impl-Drain-T-pop_front-returns-clause-keeps :
+    needs.collections-vec_deque-drain-impl-Drain-T-pop_front-returns-clause-keeps-goal
+collections-vec_deque-drain-impl-Drain-T-pop_front-returns-clause-keeps _ known =
     let it = known.fields_of-self in
-    let holds = known.invariant_of-self in
+    let ring = it.ring.old in
     let new = known.borrow-take.new in
-    let fits : Fits it.slots it.head it.start = grind in
-    let front : elements new it.head it.start ≡ elements it.slots it.head it.start =
-        determines _ _ _ _ (grind (lengths, counts it.slots it.head it.start fits holds.before))
-          λ i below. grind (on_rings, at_element it.slots it.head it.start fits holds.before i) in
-    let tail = stretch_is new it.head it.end it.len (grind lengths) (stretch it.slots it.head it.end it.len)
-      (stretch_length it.slots it.head it.end it.len grind holds.after)
-      λ i below. grind (on_rings, below, stretch_at it.slots it.head it.end it.len grind holds.after i) in
-    grind (front, tail)
+    let inside : Apart ring.slots new ring.head ring.len it.end it.stop = grind lengths in
+    let same : (i : ℕ) → i < ring.len ⊎ (it.end ≤ i × i < it.stop)
+        → slot new ring.head i ≡ slot ring.slots ring.head i =
+        λ i outside. grind (on_rings, outside) in
+    let before = known.ranges-fields_of-self.self-ring-invariant.full in
+    let after = known.invariant_of-self.after in
+    grind (others_stay ring.slots new ring.head ring.len it.end it.stop inside before after same,
+      front_stays ring.slots new ring.head ring.len it.end it.stop inside before after same)
 
-pub collections-vec_deque-drain-impl-Parts-T-pop_back-returns-clause-takes :
-    needs.collections-vec_deque-drain-impl-Parts-T-pop_back-returns-clause-takes-goal
-collections-vec_deque-drain-impl-Parts-T-pop_back-returns-clause-takes _ known =
+pub collections-vec_deque-drain-impl-Drain-T-pop_back-returns-clause-takes :
+    needs.collections-vec_deque-drain-impl-Drain-T-pop_back-returns-clause-takes-goal
+collections-vec_deque-drain-impl-Drain-T-pop_back-returns-clause-takes _ known =
     let it = known.fields_of-self in
+    let ring = it.ring.old in
     let holds = known.invariant_of-self in
     let new = known.borrow-take.new in
-    let full : AreFull new it.head it.next (it.last - 1) = grind on_rings in
-    let rest = stretch new it.head it.next (it.last - 1) in
-    let size = stretch_length new it.head it.next (it.last - 1) (grind lengths) full in
-    let at = stretch_at new it.head it.next (it.last - 1) (grind lengths) full in
-    let kept : (i : ℕ) → i < it.last - 1 → slot new it.head i ≡ slot it.slots it.head i =
+    let full : AreFull new ring.head it.next (it.last - 1) = grind on_rings in
+    let rest = stretch new ring.head it.next (it.last - 1) in
+    let size = stretch_length new ring.head it.next (it.last - 1) (grind lengths) full in
+    let at = stretch_at new ring.head it.next (it.last - 1) (grind lengths) full in
+    let kept : (i : ℕ) → i < it.last - 1 → slot new ring.head i ≡ slot ring.slots ring.head i =
         λ i below. grind on_rings in
-    let taken : slot it.slots it.head (it.last - 1) ≡ some (some known.take.result) = grind on_positions in
-    grind (stretch_is it.slots it.head it.next it.last grind (rest ++ [ known.take.result ]) (grind (lengths, size))
+    let taken : slot ring.slots ring.head (it.last - 1) ≡ some (some known.take.result) = grind on_positions in
+    grind (stretch_is ring.slots ring.head it.next it.last grind (rest ++ [ known.take.result ]) (grind (lengths, size))
       λ i below. grind (by_index, below, size, at i, kept (it.next + i), taken))
 
-pub collections-vec_deque-drain-impl-Parts-T-pop_back-returns-clause-keeps :
-    needs.collections-vec_deque-drain-impl-Parts-T-pop_back-returns-clause-keeps-goal
-collections-vec_deque-drain-impl-Parts-T-pop_back-returns-clause-keeps _ known =
+pub collections-vec_deque-drain-impl-Drain-T-pop_back-returns-clause-keeps :
+    needs.collections-vec_deque-drain-impl-Drain-T-pop_back-returns-clause-keeps-goal
+collections-vec_deque-drain-impl-Drain-T-pop_back-returns-clause-keeps _ known =
     let it = known.fields_of-self in
-    let holds = known.invariant_of-self in
+    let ring = it.ring.old in
     let new = known.borrow-take.new in
-    let fits : Fits it.slots it.head it.start = grind in
-    let front : elements new it.head it.start ≡ elements it.slots it.head it.start =
-        determines _ _ _ _ (grind (lengths, counts it.slots it.head it.start fits holds.before))
-          λ i below. grind (on_rings, at_element it.slots it.head it.start fits holds.before i) in
-    let tail = stretch_is new it.head it.end it.len (grind lengths) (stretch it.slots it.head it.end it.len)
-      (stretch_length it.slots it.head it.end it.len grind holds.after)
-      λ i below. grind (on_rings, below, stretch_at it.slots it.head it.end it.len grind holds.after i) in
-    grind (front, tail)
+    let inside : Apart ring.slots new ring.head ring.len it.end it.stop = grind lengths in
+    let same : (i : ℕ) → i < ring.len ⊎ (it.end ≤ i × i < it.stop)
+        → slot new ring.head i ≡ slot ring.slots ring.head i =
+        λ i outside. grind (on_rings, outside) in
+    let before = known.ranges-fields_of-self.self-ring-invariant.full in
+    let after = known.invariant_of-self.after in
+    grind (others_stay ring.slots new ring.head ring.len it.end it.stop inside before after same,
+      front_stays ring.slots new ring.head ring.len it.end it.stop inside before after same)
 
-pub collections-vec_deque-drain-impl-Parts-T-join-returns :
-    needs.collections-vec_deque-drain-impl-Parts-T-join-returns-goal
-collections-vec_deque-drain-impl-Parts-T-join-returns _ known =
+pub collections-vec_deque-drain-impl-Drop-for-Drain-a-T-drop-returns :
+    needs.collections-vec_deque-drain-impl-Drop-for-Drain-a-T-drop-returns-goal
+collections-vec_deque-drain-impl-Drop-for-Drain-a-T-drop-returns _ known =
     let it = known.fields_of-self in
-    let holds = known.invariant_of-self in
-    let fits : Fits it.slots it.head it.start = grind in
-    let count = counts it.slots it.head it.start fits holds.before in
-    let size = stretch_length it.slots it.head it.end it.len grind holds.after in
-    let same : elements known.borrow-2.new known.close_gap-head.result (it.len - (it.end - it.start))
-        ≡ elements it.slots it.head it.start ++ stretch it.slots it.head it.end it.len =
+    let ring = it.ring.old in
+    let after = known.invariant_of-self.after in
+    let before = known.ranges-fields_of-self.self-ring-invariant.full in
+    let fits : Fits ring.slots ring.head ring.len = grind in
+    let count = counts ring.slots ring.head ring.len fits before in
+    let size = stretch_length ring.slots ring.head it.end it.stop grind after in
+    let same : elements known.borrow-as_mut_slice-2.new known.close_gap-head.result (ring.len + (it.stop - it.end))
+        ≡ elements ring.slots ring.head ring.len ++ stretch ring.slots ring.head it.end it.stop =
         determines _ _ _ _ (grind (lengths, count, size)) λ i below.
-          grind (by_index, count, size, at_element it.slots it.head it.start fits holds.before i,
-            stretch_at it.slots it.head it.end it.len grind holds.after (i - it.start),
-            known.drop_range.ensures.value i, known.drop_range.ensures.value (it.end + (i - it.start))) in
-    grind same
+          grind (by_index, count, size, at_element ring.slots ring.head ring.len fits before i,
+            stretch_at ring.slots ring.head it.end it.stop grind after (i - ring.len),
+            known.drop_range.ensures.value i, known.drop_range.ensures.value (it.end + (i - ring.len))) in
+    record { lower = grind same }

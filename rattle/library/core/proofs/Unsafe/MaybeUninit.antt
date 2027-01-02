@@ -14,7 +14,7 @@ from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use naming_pointer, scalar_own
 from Rattle.core.specs.Lemmas.Threads.Threadless {𝓁} use room_lends, room_owns
 from Rattle.core.specs.Lemmas.Unsafe.Memory.Rooms {𝓁} use
     IsLaid, empty_owned, filled_in, filled_out, inner, inner_below, laid_above, outer, read_as_room,
-    room_id, room_in, room_meaning, room_out, same_outer, value_in, value_out
+    represents, room_id, room_in, room_meaning, room_out, room_value, same_outer, value_in, value_out
 from Rattle.core.specs.Lemmas.Unsafe.Memory.SlotLayout {𝓁} use is_slot_for
 from Rattle.core.specs.Lemmas.Unsafe.Memory.Slots {𝓁} use
     AreSlots, Slot, any_out, are_slots, empty_in, full_by_clause, full_in, full_out, slots_agree
@@ -22,6 +22,7 @@ from Rattle.core.specs.Lemmas.Written use asked_possible, to_clause, with_clause
 from Rattle.core.specs.Unsafe.MaybeUninit {𝓁} use lent
 from Rattle.core.specs.Unsafe.Slot.Owning use decode
 use Rattle.core.types {𝓁} as types
+from Rattle.core.specs.Unsafe.Zeroed {𝓁} use zeros
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists, given
 from RattleAssertions.Shares use Share, whole
@@ -30,6 +31,7 @@ from RattleContracts.Steps {𝓁, 𝓁} use leaving
 from RattleContracts.Steps use implementing
 from RattleDescriptions.Derived {𝓁} use arguments_of
 from RattleGenerated.Logic.Types.Markers {𝓁} use HasHead
+from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Syntax use Ty
 from RattleLanguage.Types use maybe_uninit_of, to_args
 from RattleLanguage.Value use Pointer, Value, ptr
@@ -41,7 +43,7 @@ from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
 from RattleOwnership.Meaning {𝓁} use own, place, shared
 from RattleOwnership.Model use Model, left_of, nil, number, pair, right_of
 from RattleOwnership.Name {𝓁} use Name, Subtype, concrete_of, elastic, item
-from RattleOwnership.Place {𝓁} use points
+from RattleOwnership.Place {𝓁} use points, raw_bytes
 from RattleOwnership.Proofs.Lifetime use ⊑_trans
 from RattleOwnership.References use mut, mut_name, mut_now, scalar_model
 from RattleOwnership.Setting {𝓁} use
@@ -52,11 +54,14 @@ from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use IsPlace, first_value, pointer_of
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Laws {𝓁} use
-    lent_typed, lent_without_niche, points_join, points_room, points_split, points_without_niche
+    lent_typed, lent_without_niche, points_join, points_room, points_split, points_without_niche,
+    room_place, room_raw
 from RattleSep.Places.Padding {𝓁} use any_smaller, pick_share, share_then
 from RattleSep.Places.Typing use declared_variants
-from RattleSep.Statements.Accesses {𝓁} use leaving_blank
+from RattleSep.Statements.Accesses {𝓁} use leaving_blank, loading, releasing, reserving, storing
 from RattleSep.Statements.Copies {𝓁} use converting, past_copies
+from RattleSep.Statements.Effects {𝓁} use addressing
+from RattleSep.Statements.Pointers {𝓁} use filling_bytes
 from RattleSep.Statements.Scalars use as_raw
 from RattleSep.Statements.Steps {𝓁} use assigning, returning, sizing
 from RattleSpecs.Contract {𝓁} use the_logic
@@ -290,6 +295,50 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [] refl (
               choosing _ nil (empty_owned defined (arguments_of U) 0 _ ⨾ with_clause λ _. refl))
+
+  pub mem-maybe_uninit-impl-MaybeUninit-T-zeroed-by_hand :
+      goals.mem-maybe_uninit-impl-MaybeUninit-T-zeroed
+  unfolding points raw_bytes
+  mem-maybe_uninit-impl-MaybeUninit-T-zeroed-by_hand G B x uses _ _ =
+      let used = goals.mem-maybe_uninit-impl-MaybeUninit-T-zeroed-uses in
+      let K = known_by G B.callees used uses in
+      let defined =
+        use_among G B.callees used uses contracts.mem-maybe_uninit-MaybeUninit-ownership refl in
+      let declared = K.has_types room_id _ refl in
+      implementing src.mem-maybe_uninit-impl-MaybeUninit-T-zeroed [ concrete_of x.T.name ]
+        (goal_contract contracts.mem-maybe_uninit-impl-MaybeUninit-T-zeroed-contract none B x) K refl
+        refl
+        λ _ _ _ _ _. do
+          let U = types.mem-maybe_uninit-MaybeUninit-name x.T.name
+          let a = arguments_of U
+          p ← reserving "room" "storage" refl
+          is_room ← learn [ "room" ] (room_place _ _)
+          let laid =
+            is_slot_for S.valid_target
+              (declared_variants {variants = [ [ maybe_uninit_of (concrete_of x.T.name) ] ]} declared
+                (to_args [ concrete_of x.T.name ]) refl)
+              declared refl is_room.has_layout
+          _ ← leaving_blank refl
+          past_copies refl
+          assigning refl
+          past_copies refl
+          storing "room" refl itself
+          addressing refl is_room
+          past_copies refl
+          _ ← sizing refl
+          past_copies refl
+          have [ "room" ] [ "room" ] (points_room _ _ _ ⨾ room_raw _ _)
+          old ← obtain "room" itself
+          _ ← obtain "room" itself
+          filling_bytes old "room" refl itself
+          have [ "room" ] [ "room" ]
+              (choosing {X = Bytes} _ zeros (give (represents a p zeros laid is_room λ _. refl)))
+          loading whole (room_value a zeros) "room" refl itself
+          past_copies refl
+          releasing "room" "storage" refl (mono (points_room _ _ _) itself)
+          past_copies refl
+          returning refl
+          leaving [] refl (choosing _ nil (empty_owned defined a 0 _ ⨾ with_clause λ _. refl))
 
   pub mem-maybe_uninit-impl-MaybeUninit-T-as_mut_ptr-by_hand :
       goals.mem-maybe_uninit-impl-MaybeUninit-T-as_mut_ptr

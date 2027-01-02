@@ -6,7 +6,7 @@ use crate::collections::hash_map::likely_new;
 use crate::collections::hash_map::{
     self as lawful, IntoIter, IntoKeys, IntoValues, Iter, IterMut, Keys, Values, ValuesMut,
 };
-use crate::collections::hash_map::loose::{Entry, ExtractIf, LooseMap};
+use crate::collections::hash_map::loose::{Drain, Entry, ExtractIf, LooseMap};
 use crate::fmt::{self, Debug, Formatter};
 use core::hash::{BuildHasher, FoldState, Hash};
 use core::lang::rust::{LooseEq, LooseHash, LoosePartialEq, hash_with};
@@ -166,7 +166,7 @@ impl<K: Drop, V, S> HashMap<K, V, S> {
     }
 
     #[partial]
-    pub fn drain(&mut self) -> IntoIter<K, V> {
+    pub fn drain(&mut self) -> Drain<'_, K, V> {
         self.0.drain()
     }
 }

@@ -75,8 +75,8 @@ impl<T, A: Allocator> Gap<T, A> {
     {
         let Gap { mut slots, kept, start, end, tail } = self;
         let len = slots.len();
-        let kept = move_down(&mut slots, kept, start, end);
-        let kept = move_down(&mut slots, kept, tail, len);
+        let kept = move_down(slots.deref_mut(), kept, start, end);
+        let kept = move_down(slots.deref_mut(), kept, tail, len);
         first_values(slots, kept)
     }
 
@@ -350,7 +350,7 @@ pub(super) fn first_values<T, A: Allocator>(mut slots: Vec<Slot<T>, A>, len: usi
 
 /// Moves a run down to follow the first `kept` slots, and returns where it then ends.
 #[inline]
-fn move_down<T, A: Allocator>(slots: &mut Vec<Slot<T>, A>, kept: usize, start: usize, end: usize) -> usize
+pub(super) fn move_down<T>(slots: &mut [Slot<T>], kept: usize, start: usize, end: usize) -> usize
     requires { specs.runs.IsRun slots.old 0 kept × kept ≤ start × specs.runs.IsRun slots.old start end }
     ensures len { (result ≡ kept + (end - start)) × (length slots.new ≡ length slots.old) }
     ensures joins {
@@ -365,7 +365,7 @@ fn move_down<T, A: Allocator>(slots: &mut Vec<Slot<T>, A>, kept: usize, start: u
     if kept == start {
         return end;
     }
-    slot::move_within(slots.deref_mut(), start, kept, end - start);
+    slot::move_within(slots, start, kept, end - start);
     kept + (end - start)
 }
 

@@ -3,51 +3,44 @@
 
 use super::editing::{close_gap, drop_range};
 use super::ring::position;
-use super::VecDeque;
+use super::{Ring, VecDeque};
 use crate::fmt::{self, Debug, Formatter};
-use crate::slot::Slots;
 use core::iter::FusedIterator;
 use core::marker::Model;
-use core::mem;
 use core::ops::{Range, RangeBounds};
 use core::slice;
 
-/// It has the queue's buffer until it is dropped, so leaking it leaves the queue empty.
+/// The elements from `next` up to `last` are still to leave, and those from `end` up to `stop` stay. Until this is
+/// dropped the queue has only those before the range, so if it never is, the others leak.
 pub struct Drain<'a, T> {
-    queue: &'a mut VecDeque<T>,
-    parts: Parts<T>,
-}
-
-/// The elements from `start` up to `end` are leaving, and those from `next` up to `last` are still here.
-#[derive(Drop)]
-struct Parts<T> {
-    slots: Slots<T>,
-    head: usize,
-    start: usize,
+    ring: &'a mut Ring<T>,
     next: usize,
     last: usize,
     end: usize,
-    len: usize,
+    stop: usize,
 
-    ghost fits: { start ≤ next × next ≤ last × last ≤ end × end ≤ len × specs.ring.Fits slots head len },
-    ghost before: { specs.ring.AreFull slots head 0 start },
-    ghost inside: { specs.ring.AreFull slots head next last },
-    ghost after: { specs.ring.AreFull slots head end len },
-}
-
-/// A contract sees the elements that have yet to leave, and those that stay.
-impl<T> Model for Parts<T> {
-    ghost Value = { List T × List T };
-    ghost Parts = {
-        λ slots head start next last end len.
-            (specs.ring.stretch slots head next last,
-                specs.ring.elements slots head start ++ specs.ring.stretch slots head end len)
-    };
+    ghost fits: {
+        ring.old.len ≤ next × next ≤ last × last ≤ end × end ≤ stop
+        × specs.ring.Fits ring.old.slots ring.old.head stop
+    },
+    ghost inside: { specs.ring.AreFull ring.old.slots ring.old.head next last },
+    ghost after: { specs.ring.AreFull ring.old.slots ring.old.head end stop },
 }
 
 impl<'a, T> Model for Drain<'a, T> {
     ghost Value = { specs.vec.Draining T };
-    ghost Drain = { λ queue parts. record { left = parts.0; others = parts.1; vector = queue } };
+    ghost Drain = {
+        λ ring next last end stop.
+          let front = specs.ring.elements ring.old.slots ring.old.head ring.old.len in
+          record {
+            left = specs.ring.stretch ring.old.slots ring.old.head next last;
+            others = front ++ specs.ring.stretch ring.old.slots ring.old.head end stop;
+            vector = record {
+              old = front;
+              new = specs.ring.elements ring.new.slots ring.new.head ring.new.len;
+            };
+          }
+    };
 }
 
 impl<T: Drop> VecDeque<T> {
@@ -69,59 +62,38 @@ impl<T: Drop> VecDeque<T> {
         }
     {
         let Range { start, end } = slice::range(range, ..self.len());
-        let (slots, head, len) = self.take_parts();
-        Drain { queue: self, parts: Parts { slots, head, start, next: start, last: end, end, len } }
+        let ring = &mut self.ring;
+        let stop = ring.len;
+        ring.len = start;
+        Drain { ring, next: start, last: end, end, stop }
     }
 }
 
-impl<T> Parts<T> {
-    #[inline]
-    fn empty() -> Parts<T> {
-        Parts { slots: Slots::new(), head: 0, start: 0, next: 0, last: 0, end: 0, len: 0 }
-    }
-
+impl<T> Drain<'_, T> {
     #[inline]
     fn pop_front(&mut self) -> Option<T>
-        ensures takes { specs.iter.YieldsFirst self.old.0 result self.new.0 }
-        ensures keeps { self.new.1 ≡ self.old.1 }
+        ensures takes { specs.iter.YieldsFirst self.old.left result self.new.left }
+        ensures keeps { (self.new.others ≡ self.old.others) × (self.new.vector ≡ self.old.vector) }
     {
         if self.next == self.last {
             return None;
         }
-        let at = position(self.slots.capacity(), self.head, self.next);
+        let at = position(self.ring.slots.capacity(), self.ring.head, self.next);
         self.next += 1;
-        Some(self.slots.take(at))
+        Some(self.ring.slots.take(at))
     }
 
     #[inline]
     fn pop_back(&mut self) -> Option<T>
-        ensures takes { specs.iter.YieldsLast self.old.0 result self.new.0 }
-        ensures keeps { self.new.1 ≡ self.old.1 }
+        ensures takes { specs.iter.YieldsLast self.old.left result self.new.left }
+        ensures keeps { (self.new.others ≡ self.old.others) × (self.new.vector ≡ self.old.vector) }
     {
         if self.next == self.last {
             return None;
         }
         self.last -= 1;
-        let at = position(self.slots.capacity(), self.head, self.last);
-        Some(self.slots.take(at))
-    }
-
-    #[inline]
-    fn len(&self) -> usize
-        ensures { result ≡ length self.now.0 }
-    {
-        self.last - self.next
-    }
-
-    fn join(self) -> VecDeque<T>
-    where
-        T: Drop,
-        ensures { result ≡ self.1 }
-    {
-        let Parts { mut slots, head, start, next, last, end, len } = self;
-        drop_range(slots.as_mut_slice(), head, next, last);
-        let head = close_gap(slots.as_mut_slice(), head, start, end, len);
-        VecDeque { slots, head, len: len - (end - start) }
+        let at = position(self.ring.slots.capacity(), self.ring.head, self.last);
+        Some(self.ring.slots.take(at))
     }
 }
 
@@ -129,7 +101,16 @@ impl<'a, level l, T: Drop<l>> Drop<l> for Drain<'a, T> logic l {
     ghost dropped = { λ it. Lift {0, l} (it.vector.new ≡ it.others) };
 
     fn drop(&mut self) {
-        *self.queue = mem::replace(&mut self.parts, Parts::empty()).join();
+        let (head, start) = (self.ring.head, self.ring.len);
+        drop_range(self.ring.slots.as_mut_slice(), head, self.next, self.last);
+        self.ring.head = close_gap(self.ring.slots.as_mut_slice(), head, start, self.end, self.stop);
+        let len = start + (self.stop - self.end);
+        self.ring.len = len;
+        // What it holds is still a `Drain`.
+        self.next = len;
+        self.last = len;
+        self.end = len;
+        self.stop = len;
     }
 }
 
@@ -142,12 +123,11 @@ impl<T> Iterator for Drain<'_, T> {
 
     #[inline]
     fn next(&mut self) -> Option<T> {
-        self.parts.pop_front()
+        self.pop_front()
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
-        let len = self.parts.len();
-        (len, Some(len))
+        (self.len(), Some(self.len()))
     }
 
     fn count(self) -> usize
@@ -164,7 +144,7 @@ impl<T> DoubleEndedIterator for Drain<'_, T> {
 
     #[inline]
     fn next_back(&mut self) -> Option<T> {
-        self.parts.pop_back()
+        self.pop_back()
     }
 }
 
@@ -172,7 +152,7 @@ impl<T> ExactSizeIterator for Drain<'_, T> {
     ghost len_gives = { λ it len. len ≡ length it.left };
 
     fn len(&self) -> usize {
-        self.parts.len()
+        self.last - self.next
     }
 }
 

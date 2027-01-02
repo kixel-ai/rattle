@@ -1,0 +1,119 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Emptying a map into an iterator. The map lends its table to that, and gets it back empty once that is dropped.
+//! Until then the map has no table, so if it never is, the entries that are left leak.
+
+use super::lawful::LawfulMap;
+use super::{RawMap, Remains};
+use core::hash::{BuildHasher, FoldState, Hash};
+use core::iter::FusedIterator;
+use core::marker::Model;
+use core::mem;
+
+#[keyed_by(Eq, Hash, BuildHasher)]
+pub struct Drain<'a, K: Hash, V, S: BuildHasher = FoldState> {
+    map: &'a mut LawfulMap<K, V, S>,
+    rest: Remains<(K, V)>,
+}
+
+impl<'a, K: Hash, V, S: BuildHasher> Model for Drain<'a, K, V, S> {
+    ghost Value = { specs.visiting.Draining K V };
+    ghost Drain = { λ map rest. record { left = rest; map = specs.raw.borrowed (specs.raw.its_raw map) } };
+}
+
+impl<'a, K: Hash, V, S: BuildHasher> Drain<'a, K, V, S> {
+    #[inline]
+    pub(super) fn new(map: &'a mut LawfulMap<K, V, S>) -> Self
+        ensures drains { result ≡ specs.visiting.draining (specs.raw.borrowed (specs.raw.its_raw map)) }
+        ensures fits { length result.left < 2 ^ 64 }
+    {
+        let rest = map.raw.take_entries();
+        Drain { map, rest }
+    }
+}
+
+impl<'a, level l, K: Hash + Drop<l>, V: Drop<l>, S: BuildHasher> Drop<l> for Drain<'a, K, V, S> logic l {
+    ghost dropped = { λ it. Lift {0, l} (specs.hashed.IsEmptyMap it.map.new) };
+
+    #[inline]
+    fn drop(&mut self) {
+        self.map.raw.take_back(mem::replace(&mut self.rest, Remains::none()));
+    }
+}
+
+impl<K: Hash, V, S: BuildHasher> Iterator for Drain<'_, K, V, S> {
+    type Item = (K, V);
+
+    ghost next_gives = { specs.visiting.Drains };
+    ghost remaining = { specs.visiting.drained };
+    ghost size_hint_gives = { λ it hint. hint ≡ ((length it.left), Some (length it.left)) };
+
+    #[inline]
+    fn next(&mut self) -> Option<(K, V)> {
+        self.rest.next()
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (self.len(), Some(self.len()))
+    }
+
+    fn count(self) -> usize
+    where
+        Self: Drop,
+    {
+        self.len()
+    }
+}
+
+impl<K: Hash, V, S: BuildHasher> FusedIterator for Drain<'_, K, V, S> {}
+
+impl<K: Hash, V, S: BuildHasher> ExactSizeIterator for Drain<'_, K, V, S> {
+    ghost len_gives = { λ it len. len ≡ length it.left };
+
+    fn len(&self) -> usize {
+        self.rest.len()
+    }
+}
+
+/// The dialect's, whose map has no bounds.
+pub struct LooseDrain<'a, K, V> {
+    map: &'a mut RawMap<K, V>,
+    rest: Remains<(K, V)>,
+}
+
+impl<'a, K, V> LooseDrain<'a, K, V> {
+    #[inline]
+    pub(super) fn new(map: &'a mut RawMap<K, V>) -> Self {
+        let rest = map.take_entries();
+        LooseDrain { map, rest }
+    }
+}
+
+impl<'a, level l, K: Drop<l>, V: Drop<l>> Drop<l> for LooseDrain<'a, K, V> logic l {
+    #[inline]
+    fn drop(&mut self) {
+        self.map.take_back(mem::replace(&mut self.rest, Remains::none()));
+    }
+}
+
+impl<K, V> Iterator for LooseDrain<'_, K, V> {
+    type Item = (K, V);
+
+    #[inline]
+    fn next(&mut self) -> Option<(K, V)> {
+        self.rest.next()
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (self.len(), Some(self.len()))
+    }
+}
+
+impl<K, V> FusedIterator for LooseDrain<'_, K, V> {}
+
+impl<K, V> ExactSizeIterator for LooseDrain<'_, K, V> {
+    fn len(&self) -> usize {
+        self.rest.len()
+    }
+}

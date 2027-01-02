@@ -9,3 +9,13 @@ program_test(
     output = "output",
     deps = ["//library/std"],
 )
+
+program_test(
+    name = "random_states",
+    srcs = ["random_states.rt"],
+    # The interpreter has no `getrandom`.
+    interpret = False,
+    output = "random_states.stdout",
+    root = "random_states.rt",
+    deps = ["//library/std"],
+)

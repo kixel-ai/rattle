@@ -1,0 +1,139 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- `Vec::drain`, which edits the vector's own buffer.
+from RattleGenerated.Prelude use ThisTarget
+mod Draining {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌
+use Rattle.alloc.crate.needs {𝓁} as needs
+from Rattle.alloc.crate.proofs.Vec.Jumping {𝓁} use in_two
+from Rattle.alloc.crate.proofs.Vec.Slots use run_around, run_empty, runs
+from Rattle.alloc.specs.Runs use IsRun, KeepsAround, run
+from native.List use drop, drop_left, length, lengths, take, take_left
+from std.List use List, append_assoc, ◌++◌
+from std.Option use Option
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+mod _ {A : Type 0} where
+  in_three : (list front middle tail : List A) (start end : ℕ)
+      → list ≡ front ++ (middle ++ tail)
+      → length front ≡ start
+      → start + length middle ≡ end
+      → (take start list ≡ front) × (drop start (take end list) ≡ middle) × (drop end list ≡ tail)
+  in_three list front middle tail start end is at_start at_end =
+      let whole : list ≡ (front ++ middle) ++ tail = is ∙ sym (append_assoc front middle tail) in
+      let size : length (front ++ middle) ≡ end = grind (lengths, at_start, at_end) in
+      let to_end : take end list ≡ front ++ middle =
+        (λ i. take (sym size i) (whole i)) ∙ take_left (front ++ middle) tail in
+      ((λ i. take (sym at_start i) (is i)) ∙ take_left front (middle ++ tail),
+        (λ i. drop (sym at_start i) (to_end i)) ∙ drop_left front middle,
+        (λ i. drop (sym size i) (whole i)) ∙ drop_left (front ++ middle) tail)
+
+  -- A run of no slots.
+  none_left : (slots : List (Option A)) (len : ℕ) → len ≤ length slots → IsRun slots len len
+  none_left slots len inside = (inside, grind (lengths, run_empty slots len len))
+
+  -- Emptying the slots of a range changes neither what is before it nor what is after it.
+  mod _ (old emptied : List (Option A)) (len start end tail stop : ℕ)
+      (keeps : KeepsAround old emptied start end) (size : length emptied ≡ length old)
+      (in_order : len ≤ start × start ≤ end × end ≤ tail × tail ≤ stop) where
+    same_front : run emptied 0 len ≡ run old 0 len
+    same_front = run_around keeps 0 len omega λ inside. omega only (in_order, inside)
+
+    same_tail : run emptied tail stop ≡ run old tail stop
+    same_tail = run_around keeps tail stop (omega only in_order) λ _. omega only in_order
+
+    still_runs : IsRun old 0 len → IsRun old tail stop
+        → IsRun emptied 0 len × len ≤ tail × IsRun emptied tail stop
+    still_runs front rest =
+        ((omega only (front.0, size), ap (λ it. 0 + length it) same_front ∙ front.1),
+          omega only in_order,
+          (omega only (rest.0, size), ap (λ n. tail + length n) same_tail ∙ rest.1))
+
+pub vec-drain-impl-Vec-T-drain-invariant_of-source :
+    needs.vec-drain-impl-Vec-T-drain-invariant_of-source-goal
+vec-drain-impl-Vec-T-drain-invariant_of-source _ known =
+    let (_, _, _, _, in_order, inside, _) = known.range-range.ensures.value in
+    let slots = known.spared-source.result.old.slots in
+    let full = known.spared-source.range-invariant.full in
+    let cut = in_two slots 0 known.range-range.result.start known.spared-source.result.old.len full grind grind in
+    record { full = cut.0 }
+
+pub vec-drain-impl-Vec-T-drain-invariant_of-result :
+    needs.vec-drain-impl-Vec-T-drain-invariant_of-result-goal
+vec-drain-impl-Vec-T-drain-invariant_of-result _ known =
+    let (_, _, _, _, in_order, inside, _) = known.range-range.ensures.value in
+    let slots = known.spared-source.result.old.slots in
+    let len = known.spared-source.result.old.len in
+    let range = known.range-range.result in
+    let full = known.spared-source.range-invariant.full in
+    let front = in_two slots 0 range.start len full grind grind in
+    let back = in_two slots range.start range.end len front.1 grind grind in
+    record { left = (grind, back.0); after = (grind, grind, back.1) }
+
+pub vec-drain-impl-Vec-T-drain-returns-clause-cuts :
+    needs.vec-drain-impl-Vec-T-drain-returns-clause-cuts-goal
+vec-drain-impl-Vec-T-drain-returns-clause-cuts _ known =
+    let (first, last, starts, ends, in_order, inside, picked) = known.range-range.ensures.value in
+    let slots = known.spared-source.result.old.slots in
+    let len = known.spared-source.result.old.len in
+    let range = known.range-range.result in
+    let full = known.spared-source.range-invariant.full in
+    let front = in_two slots 0 range.start len full grind grind in
+    let back = in_two slots range.start range.end len front.1 grind grind in
+    let whole : known.args.self.old
+        ≡ run slots 0 range.start ++ (run slots range.start range.end ++ run slots range.end len) =
+      sym known.spared-source.ensures.before ∙ front.2 ∙ ap (λ it. run slots 0 range.start ++ it) back.2 in
+    let parts =
+      in_three known.args.self.old (run slots 0 range.start) (run slots range.start range.end)
+        (run slots range.end len) range.start range.end whole (omega only front.0.1) back.0.1 in
+    (first, last, starts, ends, grind, grind, (grind (parts, picked), grind (parts, picked)))
+
+pub vec-drain-impl-Drop-for-Drain-a-T-drop-move_down-len-requires :
+    needs.vec-drain-impl-Drop-for-Drain-a-T-drop-move_down-len-requires-goal
+vec-drain-impl-Drop-for-Drain-a-T-drop-move_down-len-requires _ known =
+    let it = known.fields_of-self in
+    let holds = known.invariant_of-self in
+    let still =
+      still_runs it.source.old.slots known.borrow-as_mut_slice.new it.source.old.len it.start it.end
+        it.tail it.stop grind grind (grind (holds.left, holds.after))
+        known.ranges-fields_of-self.self-source-invariant.full (holds.after).2 in
+    grind still
+
+pub vec-drain-impl-Drop-for-Drain-a-T-drop-invariant_of-source :
+    needs.vec-drain-impl-Drop-for-Drain-a-T-drop-invariant_of-source-goal
+vec-drain-impl-Drop-for-Drain-a-T-drop-invariant_of-source _ known =
+    let it = known.fields_of-self in
+    let holds = known.invariant_of-self in
+    let still =
+      still_runs it.source.old.slots known.borrow-as_mut_slice.new it.source.old.len it.start it.end
+        it.tail it.stop grind grind (grind (holds.left, holds.after))
+        known.ranges-fields_of-self.self-source-invariant.full (holds.after).2 in
+    record { full = grind (lengths, still) }
+
+pub vec-drain-impl-Drop-for-Drain-a-T-drop-invariant_of-self :
+    needs.vec-drain-impl-Drop-for-Drain-a-T-drop-invariant_of-self-goal
+vec-drain-impl-Drop-for-Drain-a-T-drop-invariant_of-self _ known =
+    let holds = known.invariant_of-self in
+    let none =
+      none_left known.borrow-as_mut_slice-2.new known.move_down-len.result
+        (grind (known.move_down-len.ensures.len, holds.left, holds.after)) in
+    record { left = (grind, none); after = (grind, grind, none) }
+
+pub vec-drain-impl-Drop-for-Drain-a-T-drop-returns :
+    needs.vec-drain-impl-Drop-for-Drain-a-T-drop-returns-goal
+vec-drain-impl-Drop-for-Drain-a-T-drop-returns _ known =
+    let it = known.fields_of-self in
+    let holds = known.invariant_of-self in
+    let old = it.source.old.slots in
+    let emptied = known.borrow-as_mut_slice.new in
+    let len = it.source.old.len in
+    let in_order : len ≤ it.start × it.start ≤ it.end × it.end ≤ it.tail × it.tail ≤ it.stop =
+      grind (holds.left, holds.after) in
+    let keeps : KeepsAround old emptied it.start it.end = grind in
+    let front = same_front old emptied len it.start it.end it.tail it.stop keeps grind in_order in
+    let rest = same_tail old emptied len it.start it.end it.tail it.stop keeps grind in_order in
+    let joined : run known.borrow-as_mut_slice-2.new 0 known.move_down-len.result
+        ≡ run old 0 len ++ run old it.tail it.stop =
+      grind (known.move_down-len.ensures.joins, front, rest) in
+    record { lower = grind joined }

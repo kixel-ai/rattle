@@ -1,0 +1,27 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! What has no proof takes an import whose path says so.
+
+use std::any::Any;
+use std::error::Error;
+use std::rc::Rc;
+use std::sync::Arc;
+
+fn of_an_error(error: &(dyn Error + 'static)) -> bool {
+    error.is::<std::fmt::Error>()
+}
+
+fn of_a_box(it: Box<dyn Any + Drop>) -> bool {
+    it.downcast::<u8>().is_ok()
+}
+
+fn of_an_rc(it: Rc<dyn Any + Drop>) -> bool {
+    it.downcast::<u8>().is_ok()
+}
+
+fn of_an_arc(it: Arc<dyn Any + Drop + Send + Sync>) -> bool {
+    it.downcast::<u8>().is_ok()
+}
+
+fn main() {}

@@ -5,6 +5,7 @@
 mod by_position;
 mod cloning;
 mod disjoint;
+mod drain;
 mod entry;
 mod equality;
 mod growing;
@@ -20,6 +21,7 @@ mod sifting;
 mod slots;
 
 pub use core::hash::DefaultHasher;
+pub use drain::Drain;
 pub use entry::{Entry, ExtractIf, OccupiedEntry, VacantEntry};
 pub use iter::{IntoIter, Iter, IterMut, Keys, Values, ValuesMut};
 pub use map::HashMap;
@@ -36,7 +38,6 @@ use core::mem;
 use equality::{has_the_rest, match_each};
 use remains::Remains;
 
-pub type Drain<'a, K, V> = IntoIter<K, V>;
 pub type IntoKeys<K, V> = Firsts<IntoIter<K, V>>;
 pub type IntoValues<K, V> = Seconds<IntoIter<K, V>>;
 
@@ -76,7 +77,7 @@ unsafe impl<#[may_dangle] K: Drop, #[may_dangle] V: Drop> Drop for RawMap<K, V> 
         }
     {
         if self.table.len() > 0 && (mem::needs_drop::<K>() || mem::needs_drop::<V>()) {
-            self.swap_entries(HashTable::new(), Slots::new()).clear();
+            self.take_entries().clear();
         }
     }
 }
@@ -119,7 +120,7 @@ impl<K, V> RawMap<K, V> {
     pub(crate) fn destroy_empty(mut self)
         requires { specs.raw.size self ≡ 0 }
     {
-        self.take_entries(HashTable::new());
+        self.take_entries();
         forget(self);
     }
 
@@ -133,7 +134,18 @@ impl<K, V> RawMap<K, V> {
         if self.table.len() == 0 {
             return;
         }
-        let mut rest = self.take_entries(HashTable::new());
+        let rest = self.take_entries();
+        self.take_back(rest);
+    }
+
+    /// Drops what is left of the entries of `take_entries`, and gives the map its table back, with no entry.
+    pub(crate) fn take_back(&mut self, mut rest: Remains<(K, V)>)
+    where
+        K: Drop,
+        V: Drop,
+        ensures { specs.raw.IsEmpty self.new }
+        ensures drops { specs.dropping.AllEntries rest K-Drop.dropped V-Drop.dropped }
+    {
         if mem::needs_drop::<K>() || mem::needs_drop::<V>() {
             rest.clear();
         }
@@ -205,15 +217,6 @@ impl<K, V> RawMap<K, V> {
     {
         let Some(slot) = self.find::<_, S>(hash_with(hasher, &key), key) else { return None };
         Some(self.take(slot).1)
-    }
-
-    pub(crate) fn drain(&mut self) -> IntoIter<K, V>
-        ensures entries { result ≡ specs.raw.entries self.old }
-        ensures empty { specs.raw.IsEmpty self.new }
-        ensures fits { length result < 2 ^ 64 }
-    {
-        let empty = RawMap::with_capacity(self.capacity());
-        mem::replace(self, empty).into_iter()
     }
 }
 
@@ -301,7 +304,7 @@ impl<K, V> IntoIterator for RawMap<K, V> {
 
     fn into_iter(mut self) -> IntoIter<K, V> {
         let _len = self.table.len();
-        let entries = self.take_entries(HashTable::new());
+        let entries = self.take_entries();
         // It is empty now, and has no memory.
         forget(self);
         IntoIter(entries)

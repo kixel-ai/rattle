@@ -8,7 +8,8 @@ from Prim.Native.Nat use ℕ, ◌<◌
 use Rattle.core.crate.contracts {𝓁} as private
 use Rattle.core.crate.goals {𝓁} as goals
 from Rattle.core.crate.proofs.Concurrency.Atomic.Code {𝓁} use
-    is_earlier_order, is_last_order, order_fits, ordering_type
+    is_earlier, is_earlier_order, is_last, is_last_order, no_load_releases, order_fits,
+    ordering_type
 use Rattle.core.crate.src
 from Rattle.core.specs.Threads.Atomic use
     Access, Comparison, Content, IsOneComparison, IsOneStep, MayUse, Method, address_row,
@@ -47,7 +48,8 @@ from RattleOwnership.Values use HasType, integer_of, or_else, pointer_of
 from RattleSep.Statements.Copies {𝓁} use past_copies
 from RattleSep.Statements.Scalars use typed_int
 from RattleSep.Statements.Steps {𝓁} use
-    Invariant, arriving, assigning, branching, comparing, computing, joining, returning, typing
+    Invariant, arriving, assigning, branching, computing, joining, returning, typing
+from RattleSep.Statements.Switches {𝓁} use taking_each_arm
 from RattleSep.Statements.Symbolic use shown_value
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking use row_of
@@ -141,6 +143,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
     address = a.address;
     order = z.0;
     is_order = z.1;
+    is_allowed = refl;
   }
 
   -- `exchange` has a row for this precondition, in whichever ordering is stronger.
@@ -318,11 +321,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           expected_typed ← typing 1 refl
           computing refl (order_fits a.failure a.are_orders.1)
           z ← joining (stronger a) [] "_" do
-            e ←
-                comparing refl
-                  λ e. do assigning refl; arriving (by_failure a e) [] refl itself itself tt
-            assigning refl
-            arriving (by_success a e) [] refl itself itself tt
+            taking_each_arm refl (λ last. do
+              assigning refl
+              arriving (by_failure a (is_last a.failure last)) [] refl itself itself tt,
+              λ earlier. (λ wrong. absurd (no_load_releases a.failure a.is_allowed wrong), λ _. do
+              assigning refl
+              arriving (by_success a (is_earlier a.failure earlier)) [] refl itself itself tt))
           _ ←
               invoking τ t
                 (the_row G B it.callee it.rows it.generics
@@ -363,11 +367,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           expected_typed ← typing 1 refl
           computing refl (order_fits a.failure a.are_orders.1)
           z ← joining (stronger a) [] "_" do
-            e ←
-                comparing refl
-                  λ e. do assigning refl; arriving (by_failure a e) [] refl itself itself tt
-            assigning refl
-            arriving (by_success a e) [] refl itself itself tt
+            taking_each_arm refl (λ last. do
+              assigning refl
+              arriving (by_failure a (is_last a.failure last)) [] refl itself itself tt,
+              λ earlier. (λ wrong. absurd (no_load_releases a.failure a.is_allowed wrong), λ _. do
+              assigning refl
+              arriving (by_success a (is_earlier a.failure earlier)) [] refl itself itself tt))
           _ ←
               invoking τ t
                 (the_row G B it.callee it.rows it.generics

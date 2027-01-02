@@ -28,6 +28,7 @@ from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use Represents
 from RattleOwnership.Word {𝓁} use fmessages, fword
 from RattleSep.Assertion {𝓁} use seen_nothing, ⊆_least
+from RattleSep.Quantifiers {0, 𝓁} use learned
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.Statements.Symbolic use AllTyped
 from RattleSpecs.Contract {𝓁} use the_logic
@@ -111,10 +112,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
   }
 
 -- A function meets a contract if it meets each call of it, with the arguments in a known form.
+-- `Known` is what the precondition says of the arguments.
 pub call_by_call :
     ⦃R : Resources⦄ ⦃S : Setting⦄ (f : Function) (generics : List Concrete) (c : Contract)
-    → ((g : c.Ghost)
-        → AllTyped c.parameters (c.arguments g)
+    (Known : (g : c.Ghost) → AllTyped c.parameters (c.arguments g) → Type 0)
+    → ((g : c.Ghost) (typed : AllTyped c.parameters (c.arguments g))
+        → mean (c.pre g) ⊢ truth (Known g typed))
+    → ((g : c.Ghost) (typed : AllTyped c.parameters (c.arguments g))
+        → Known g typed
         → (values : List Value) × (post : Value → Formula) × (c.arguments g ≡ values)
           × ((v : Value) → mean (post v) ⊢ mean (c.post g v))
           × Implements f generics (
@@ -130,8 +135,11 @@ pub call_by_call :
                 post = λ _. post;
               })))
     → Implements f generics (row_of c)
-call_by_call f _ c each z arguments typed = from_each λ e.
-    let (_, _, is, gives, meets) = each z.picked (subst (AllTyped c.parameters) (sym e) typed) in
+call_by_call f _ c Known knows each z arguments typed = from_each λ e.
+    let shown = subst (AllTyped c.parameters) (sym e) typed in
+    strengthen (learned (Known z.picked shown) (second _ ⨾ second _ ⨾ knows z.picked shown)) (
+      from_each λ known.
+    let (_, _, is, gives, meets) = each z.picked shown known in
     weaken
       (strengthen (give (sym is ∙ e)) (
         meets
@@ -143,4 +151,4 @@ call_by_call f _ c each z arguments typed = from_each λ e.
             suits = z.suits;
           })
           arguments typed))
-      λ v. for_each λ has_type. choosing _ has_type (mono itself (mono itself (gives v)))
+      λ v. for_each λ has_type. choosing _ has_type (mono itself (mono itself (gives v))))

@@ -6,6 +6,7 @@
 
 use crate::intrinsics::{addr, wrapping_sub};
 use crate::marker::Unconditional;
+use crate::panicking::abort;
 use crate::ptr;
 use super::{Atomic, Ordering};
 
@@ -22,7 +23,9 @@ macro_rules! every_atomic {
                 new: $T,
                 success: Ordering,
                 failure: Ordering,
-            ) -> Result<$T, $T> {
+            ) -> Result<$T, $T>
+                requires { specs.atomic.IsFailureOrder failure }
+            {
                 self.compare_exchange(current, new, success, failure)
             }
 
@@ -34,6 +37,7 @@ macro_rules! every_atomic {
                 fetch_order: Ordering,
                 mut update: F,
             ) -> Result<$T, $T>
+                requires { specs.atomic.IsLoadOrder fetch_order }
                 panics_only_if {
                     ¬ (((f : _) (seen : _) → ¬ F-FnMut.call_mut-allows this-call f seen panic)
                       × ((f : F) → ¬ F-Drop.drop-allows this-call f panic))
@@ -58,6 +62,7 @@ macro_rules! every_atomic {
                 fetch_order: Ordering,
                 update: F,
             ) -> Result<$T, $T>
+                requires { specs.atomic.IsLoadOrder fetch_order }
                 panics_only_if {
                     ¬ (((f : _) (seen : _) → ¬ F-FnMut.call_mut-allows this-call f seen panic)
                       × ((f : F) → ¬ F-Drop.drop-allows this-call f panic))
@@ -106,10 +111,12 @@ impl<T> Atomic<*mut T> {
         success: Ordering,
         failure: Ordering,
     ) -> Result<*mut T, *mut T>
+        requires { specs.atomic.IsFailureOrder failure }
         spec rows { specs.atomic.IsOneComparison new-source.name success-source.name result-source.name }
     {
         let order = match failure {
             Ordering::SeqCst => failure,
+            Ordering::Release | Ordering::AcqRel => abort("a load can't release"),
             _ => success,
         };
         let found = self.exchange(current, new, order);
@@ -163,11 +170,13 @@ macro_rules! bits {
                 success: Ordering,
                 failure: Ordering,
             ) -> Result<$T, $T>
+                requires { specs.atomic.IsFailureOrder failure }
                 ensures { elim result [ Ok found ↦ found ≡ current | Err found ↦ ¬ (found ≡ current) ] }
                 spec rows { specs.atomic.IsOneComparison new-source.name success-source.name result-source.name }
             {
                 let order = match failure {
                     Ordering::SeqCst => failure,
+                    Ordering::Release | Ordering::AcqRel => abort("a load can't release"),
                     _ => success,
                 };
                 let found = self.exchange(current, new, order);

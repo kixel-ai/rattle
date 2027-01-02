@@ -1,0 +1,21 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+#![dialect(Rust)]
+
+//! Each `RandomState` has keys of its own, and one can be made without a panic if Linux refuses them.
+
+use std::collections::hash_map::RandomState;
+use std::collections::HashMap;
+use std::hash::BuildHasher;
+use std::io;
+
+fn main() -> io::Result<()> {
+    let (one, other) = (RandomState::try_new()?, RandomState::try_new()?);
+    println!("{} {}", one.hash_one(7u64) == one.clone().hash_one(7u64), one.hash_one(7u64) == other.hash_one(7u64));
+
+    let mut map = HashMap::with_hasher(RandomState::try_new()?);
+    map.insert("a", 1);
+    println!("{:?} {:?}", map.get("a"), map.get("b"));
+    Ok(())
+}

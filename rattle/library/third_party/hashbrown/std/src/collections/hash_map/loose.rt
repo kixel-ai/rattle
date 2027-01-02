@@ -2,6 +2,7 @@
 
 //! What the dialect's map and set are built on. Nothing here has a bound, or says that a table is right.
 
+pub use super::drain::LooseDrain as Drain;
 pub use super::methods::ExtractIf;
 
 use super::{IntoIter, IntoKeys, IntoValues, Iter, IterMut, Keys, RawMap, Values, ValuesMut};
@@ -87,8 +88,8 @@ impl<K, V, S> LooseMap<K, V, S> {
         Firsts(self.into_iter())
     }
 
-    pub(crate) fn drain_firsts(&mut self) -> Firsts<IntoIter<K, V>> {
-        Firsts(self.raw.drain())
+    pub(crate) fn drain_firsts(&mut self) -> Firsts<Drain<'_, K, V>> {
+        Firsts(self.drain())
     }
 
     pub fn into_values(self) -> IntoValues<K, V>
@@ -118,13 +119,10 @@ impl<K, V, S> LooseMap<K, V, S> {
         self.raw.retain(keep);
     }
 
-    /// The map is empty at once, and gets a new table of the same capacity.
+    /// The map is empty at once. It gets its table back when what this gives is dropped.
     #[inline]
-    pub fn drain(&mut self) -> IntoIter<K, V>
-    where
-        K: Drop,
-    {
-        self.raw.drain()
+    pub fn drain(&mut self) -> Drain<'_, K, V> {
+        Drain::new(&mut self.raw)
     }
 
     /// Removes each entry that passes the test, as the iterator reaches it.

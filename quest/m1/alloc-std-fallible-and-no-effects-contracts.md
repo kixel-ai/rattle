@@ -54,6 +54,7 @@ Decided 2026-12-30 (maintainer, `/quest-import #172`): ✅ fold `#172` into `que
 
 - [#109](https://github.com/kixel-ai/rattle/issues/109) - parent fallible collections issue (owned by [`/quest/m1/allocation-free-btree-removals.md`](/quest/m1/allocation-free-btree-removals.md))
 - [Make BTreeMap and BTreeSet removals OOM-abort-free without infallible refill allocations](/quest/m1/allocation-free-btree-removals.md) - sibling `m1` quest completing `#109` (`BTreeMap`/`BTreeSet` removals)
+- [PR #128](https://github.com/kixel-ai/rattle/pull/128) - merged PR `#128` unblocks `limited_to` on generic trait method impls (`Hash::hash<H: Hasher>` on `Vec<T, A>` and `Box<T, A>`)
 - [Tighten std specs/Allows.antt calls_named entries to only_calls_named and fallible_calls_named](/quest/m2/tighten-std-allows-calls-named.md) - disjoint `std/specs/Allows.antt` syscall tightening quest
 - [Parameterize HashMap, HashSet, BTreeMap, and BTreeSet by A: Allocator](/quest/m4/allocator-generic-maps-and-sets.md) - downstream `m4` allocator-generic maps/sets quest
 

@@ -180,7 +180,7 @@ check_vectors() {
     edit alloc/src/lang/rust.rt 'self.dedup_by(|later, earlier| T' 'self.first().unwrap(); self.dedup_by(|later, earlier| T'
     edit alloc/src/vec/removing.rt 'T::eq(gap.first(), gap.last_kept())' 'T::eq(gap.first(), gap.first())'
     edit alloc/src/vec/growing.rt 'extended_within(all, start, end)' 'extended_within(all, start - start, end)'
-    edit alloc/src/vec/drain.rt 'self.gap.drop_middle();' ''
+    edit alloc/src/vec/drain.rt 'kept, self.tail, self.stop)' 'kept, self.start, self.stop)'
     edit alloc/src/vec/extending.rt 'elements.push(C::element_of(item))' 'elements.insert(0, C::element_of(item))'
     edit alloc/src/vec/removing.rt '{ self.pop() } else { None }' '{ None } else { self.pop() }'
     edit $editing 'additional <= capacity - len' 'additional <= capacity'
@@ -194,7 +194,7 @@ check_vectors() {
         vec-editing-impl-Vec-T-A-try_reserve vec-growing-impl-Vec-T-A-{insert_mut,try_reserve_exact} \
         vec-copying-impl-Vec-T-resize_with_copies \
         vec-removing-{deduped,retained-loose-preserved} vec-growing-impl-Vec-T-A-extend_from_within-closure-1-FnOnce-call_once \
-        vec-removing-impl-Vec-T-A-pop_if vec-drain-impl-Drop-for-Drain-a-T-drop \
+        vec-removing-impl-Vec-T-A-pop_if vec-drain-impl-Drop-for-Drain-a-T-drop-{invariant_of-source,move_down-len-requires,returns} \
         vec-extending-extended{,-loop-items-preserved} \
         vec-editing-impl-Vec-T-A-{push_mut-returns{,-clause-writes_back},remove,swap_remove-returns{,-clause-rest}} \
         vec-editing-impl-Vec-T-A-{split_off,append} \

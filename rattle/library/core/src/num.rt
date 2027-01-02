@@ -62,10 +62,9 @@ impl f64 {
 
     #[inline]
     pub fn sqrt(self) -> f64
-        requires { specs.f64.NotNan (specs.f64.sqrt self) }
-        ensures { result ≡ specs.f64.sqrt self }
+        ensures value { specs.f64.forget_nan_bits result ≡ specs.f64.sqrt self }
     {
-        intrinsics::sqrt(self)
+        intrinsics::choose_bits(MaybeNan::new(self).sqrt())
     }
 
     #[inline]
@@ -275,13 +274,6 @@ impl bool {
     }
 }
 
-/// The Rust dialect sees these in place of the methods that have a precondition.
+/// The Rust dialect would see a method here in place of one that has a precondition. No method has one.
 #[lang = "rust_f64"]
-impl f64 {
-    #[inline]
-    pub fn sqrt(self) -> f64
-        ensures { specs.f64.forget_nan_bits result ≡ specs.f64.sqrt self }
-    {
-        intrinsics::choose_bits(MaybeNan::new(self).sqrt())
-    }
-}
+impl f64 {}

@@ -7,7 +7,7 @@ mod Visiting {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌≤◌
 use Rattle.core.contracts {𝓁} as core
 from Rattle.core.specs.Threads.Atomic use
-    Access, Operation, loads, on_latest, one_step_row, only_latest, stores
+    Access, Operation, can_order, loads, method_for, on_latest, one_step_row, only_latest, stores
 from Rattle.core.specs.Threads.AtomicWord use
     IsJustA, WrapsAnAtomic, a_u32, as_number, is_unsigned, only_field, only_seq_cst, u32_kind,
     word_type
@@ -124,13 +124,14 @@ visits_type = concrete_of Visits
 abbrev ticket_type : Concrete
 ticket_type = concrete_of (types.Ticket-name)
 
-abbrev in_seq_cst : Operation → Lifetime → Pointer → Access
-in_seq_cst action κ p = record {
+abbrev in_seq_cst : (action : Operation) → can_order (method_for action) 4 ≡ true → Lifetime → Pointer → Access
+in_seq_cst action allowed κ p = record {
   action = action;
   lifetime = κ;
   address = p;
   order = 4;
   is_order = omega;
+  is_allowed = allowed;
 }
 
 all_three : {κ : Lifetime} (α β γ rest : Lifetime)
@@ -335,7 +336,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       core.sync-atomic-plain-impl-Atomic-u32-store-rows)
                     refl)
                   (tt, tt)
-                  (one_step_row (is_unsigned u32 refl) (in_seq_cst (stores 1) (κ 0) mine_at) _ _
+                  (one_step_row (is_unsigned u32 refl) (in_seq_cst (stores 1) refl (κ 0) mine_at) _ _
                     (shows mine (half whole) 0) (λ _. is_up mine) refl
                     (on_latest only_seq_cst (shows mine (half whole)) (λ _. ftrue) refl)))
                 tt [ "mine", "law", "copy" ] "up" refl is_within.0 (passed_on B t _ suits)
@@ -362,7 +363,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       core.sync-atomic-plain-impl-Atomic-u32-load-rows)
                     refl)
                   (tt, tt)
-                  (one_step_row (is_unsigned u32 refl) (in_seq_cst loads (κ 1) other_at) _ _ (placed race side)
+                  (one_step_row (is_unsigned u32 refl) (in_seq_cst loads refl (κ 1) other_at) _ _ (placed race side)
                     (after_seeing race) refl
                     (on_latest only_seq_cst (shows other (half whole)) (λ _. ftrue) refl)))
                 tt [ "other", "law", "placed" ] "prize" refl is_within.1 (passed_on B t _ suits)

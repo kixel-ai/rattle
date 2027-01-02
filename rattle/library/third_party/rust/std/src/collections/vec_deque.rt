@@ -24,8 +24,12 @@ use core::ops::{Index, IndexMut};
 use core::slice::check_bound;
 use ring::position;
 
-/// A ring buffer: its elements start at `head`, and wrap around at the end of the slots.
 pub struct VecDeque<T> {
+    ring: Ring<T>,
+}
+
+/// Its elements start at `head`, and wrap around at the end of the slots. A `Drain` borrows it to use its other slots.
+struct Ring<T> {
     slots: Slots<T>,
     head: usize,
     len: usize,
@@ -34,9 +38,13 @@ pub struct VecDeque<T> {
     ghost full: { specs.ring.AreFull slots head 0 len },
 }
 
+unsafe impl<#[may_dangle] T> Drop for Ring<T> {
+    fn drop(&mut self);
+}
+
 impl<T> Model for VecDeque<T> {
     ghost Value = { List T };
-    ghost VecDeque = { λ slots head len. specs.ring.elements slots head len };
+    ghost VecDeque = { λ ring. specs.ring.elements ring.slots ring.head ring.len };
     ghost facts = { λ items. length items < specs.vec.address_space target × specs.vec.All {0} items T-facts };
 }
 
@@ -46,9 +54,7 @@ impl<T> VecDeque<T> {
         ensures { result ≡ [] }
     {
         VecDeque {
-            slots: Slots::new(),
-            head: 0,
-            len: 0,
+            ring: Ring { slots: Slots::new(), head: 0, len: 0 },
         }
     }
 
@@ -56,9 +62,7 @@ impl<T> VecDeque<T> {
         ensures { result ≡ [] }
     {
         VecDeque {
-            slots: Slots::with_capacity(capacity),
-            head: 0,
-            len: 0,
+            ring: Ring { slots: Slots::with_capacity(capacity), head: 0, len: 0 },
         }
     }
 
@@ -66,14 +70,14 @@ impl<T> VecDeque<T> {
     pub fn len(&self) -> usize
         ensures { result ≡ length self.now }
     {
-        self.len
+        self.ring.len
     }
 
     #[inline]
     pub fn is_empty(&self) -> bool
         ensures { result ≡ eqb (length self.now) 0 }
     {
-        self.len == 0
+        self.ring.len == 0
     }
 
     #[inline]
@@ -82,10 +86,10 @@ impl<T> VecDeque<T> {
             specs.slice.Gets (index < length self.now) (λ it. specs.slice.HasAt self.now index it.now) result
         }
     {
-        if index < self.len {
+        if index < self.ring.len {
             return Some(
-                self.slots
-                    .at(position(self.slots.capacity(), self.head, index)),
+                self.ring.slots
+                    .at(position(self.ring.slots.capacity(), self.ring.head, index)),
             );
         }
         None
@@ -109,10 +113,10 @@ impl<T> VecDeque<T> {
     pub fn front(&self) -> Option<&T>
         ensures { specs.slice.Gets (0 < length self.now) (λ it. specs.slice.HasAt self.now 0 it.now) result }
     {
-        if self.len == 0 {
+        if self.ring.len == 0 {
             None
         } else {
-            Some(self.slots.at(self.head))
+            Some(self.ring.slots.at(self.ring.head))
         }
     }
 
@@ -132,7 +136,7 @@ impl<T> VecDeque<T> {
             specs.slice.Gets (0 < len) (λ it. specs.slice.HasAt self.now (len - 1) it.now) result
         }
     {
-        self.get(self.len.wrapping_sub(1))
+        self.get(self.ring.len.wrapping_sub(1))
     }
 
     #[inline]
@@ -142,7 +146,7 @@ impl<T> VecDeque<T> {
             specs.slice.GetsOr (0 < len) (specs.slice.LendsAt self (len - 1)) (specs.slice.IsKept self) result
         }
     {
-        let last = self.len.wrapping_sub(1);
+        let last = self.ring.len.wrapping_sub(1);
         self.get_mut(last)
     }
 
@@ -151,7 +155,7 @@ impl<T> VecDeque<T> {
     pub fn as_slices(&self) -> (&[T], &[T])
         ensures { result.0.now ++ result.1.now ≡ self.now }
     {
-        ring::halves(self.slots.as_slice(), self.head, self.len)
+        ring::halves(self.ring.slots.as_slice(), self.ring.head, self.ring.len)
     }
 
     #[inline]
@@ -159,7 +163,7 @@ impl<T> VecDeque<T> {
         ensures before { result.0.old ++ result.1.old ≡ self.old }
         ensures after { self.new ≡ result.0.new ++ result.1.new }
     {
-        ring::halves_mut(self.slots.as_mut_slice(), self.head, self.len)
+        ring::halves_mut(self.ring.slots.as_mut_slice(), self.ring.head, self.ring.len)
     }
 
     pub fn contains(&self, value: &T) -> bool
@@ -175,21 +179,21 @@ impl<T> VecDeque<T> {
     pub fn push_front(&mut self, value: T)
         ensures { self.new ≡ value ∷ self.old }
     {
-        make_room(&mut self.slots, &mut self.head, self.len, 1);
-        let head = ring::previous(self.slots.capacity(), self.head);
-        self.slots.put(head, value);
-        self.head = head;
-        self.len += 1;
+        make_room(&mut self.ring.slots, &mut self.ring.head, self.ring.len, 1);
+        let head = ring::previous(self.ring.slots.capacity(), self.ring.head);
+        self.ring.slots.put(head, value);
+        self.ring.head = head;
+        self.ring.len += 1;
     }
 
     #[inline]
     pub fn push_back(&mut self, value: T)
         ensures { self.new ≡ self.old ++ [ value ] }
     {
-        make_room(&mut self.slots, &mut self.head, self.len, 1);
-        let end = position(self.slots.capacity(), self.head, self.len);
-        self.len += 1;
-        self.slots.put(end, value);
+        make_room(&mut self.ring.slots, &mut self.ring.head, self.ring.len, 1);
+        let end = position(self.ring.slots.capacity(), self.ring.head, self.ring.len);
+        self.ring.len += 1;
+        self.ring.slots.put(end, value);
     }
 
     #[inline]
@@ -197,13 +201,13 @@ impl<T> VecDeque<T> {
         ensures first { result ≡ specs.vec.get_elem? self.old 0 }
         ensures rest { self.new ≡ drop 1 self.old }
     {
-        if self.len == 0 {
+        if self.ring.len == 0 {
             return None;
         }
-        let first = self.head;
-        self.head = ring::next(self.slots.capacity(), first);
-        self.len -= 1;
-        Some(self.slots.take(first))
+        let first = self.ring.head;
+        self.ring.head = ring::next(self.ring.slots.capacity(), first);
+        self.ring.len -= 1;
+        Some(self.ring.slots.take(first))
     }
 
     #[inline]
@@ -211,12 +215,12 @@ impl<T> VecDeque<T> {
         ensures last { result ≡ specs.vec.get_elem? self.old (length self.old - 1) }
         ensures rest { self.new ≡ take (length self.old - 1) self.old }
     {
-        if self.len == 0 {
+        if self.ring.len == 0 {
             return None;
         }
-        self.len -= 1;
-        let last = position(self.slots.capacity(), self.head, self.len);
-        Some(self.slots.take(last))
+        self.ring.len -= 1;
+        let last = position(self.ring.slots.capacity(), self.ring.head, self.ring.len);
+        Some(self.ring.slots.take(last))
     }
 
     pub fn pop_front_if<F: FnOnce(&mut T) -> bool + Unconditional + Drop>(
@@ -261,11 +265,11 @@ impl<T> VecDeque<T> {
         T: Drop,
         ensures { self.new ≡ take len self.old }
     {
-        if len >= self.len {
+        if len >= self.ring.len {
             return;
         }
-        editing::drop_range(self.slots.as_mut_slice(), self.head, len, self.len);
-        self.len = len;
+        editing::drop_range(self.ring.slots.as_mut_slice(), self.ring.head, len, self.ring.len);
+        self.ring.len = len;
     }
 
     /// Frees its buffer. This needs no `T: Drop`.
@@ -284,10 +288,10 @@ impl<T> VecDeque<T> {
         ensures full { specs.ring.AreFull result.0 result.1 0 result.2 }
         ensures same { specs.ring.elements result.0 result.1 result.2 ≡ self.old }
     {
-        let (head, len) = (self.head, self.len);
-        self.head = 0;
-        self.len = 0;
-        (mem::replace(&mut self.slots, Slots::new()), head, len)
+        let (head, len) = (self.ring.head, self.ring.len);
+        self.ring.head = 0;
+        self.ring.len = 0;
+        (mem::replace(&mut self.ring.slots, Slots::new()), head, len)
     }
 }
 
@@ -303,9 +307,9 @@ impl<#[may_dangle] T> VecDeque<T> {
             record { ends = λ bounds _ x _. (bounds.0).0 x; panics = λ cause. inl (inl (cause.1, cause.3)) }
         }
     {
-        editing::drop_range(self.slots.as_mut_slice(), self.head, 0, self.len);
-        self.head = 0;
-        self.len = 0;
+        editing::drop_range(self.ring.slots.as_mut_slice(), self.ring.head, 0, self.ring.len);
+        self.ring.head = 0;
+        self.ring.len = 0;
     }
 }
 
@@ -341,9 +345,7 @@ fn from_vec<T>(elements: Vec<T>) -> VecDeque<T>
 {
     let len = elements.len();
     VecDeque {
-        slots: Slots::from_vec(elements),
-        head: 0,
-        len,
+        ring: Ring { slots: Slots::from_vec(elements), head: 0, len },
     }
 }
 
@@ -470,9 +472,9 @@ impl<T> Index<usize> for VecDeque<T> {
         total_if { ⊤ }
         panics_only_if { length self.now ≤ index }
     {
-        check_bound(index, self.len);
-        self.slots
-            .at(position(self.slots.capacity(), self.head, index))
+        check_bound(index, self.ring.len);
+        self.ring.slots
+            .at(position(self.ring.slots.capacity(), self.ring.head, index))
     }
 }
 
@@ -530,8 +532,8 @@ fn at_mut<T>(queue: &mut VecDeque<T>, index: usize) -> &mut T
     requires { index < length queue.old }
     ensures { specs.slice.LendsAt queue index result }
 {
-    let at = position(queue.slots.capacity(), queue.head, index);
-    queue.slots.at_mut(at)
+    let at = position(queue.ring.slots.capacity(), queue.ring.head, index);
+    queue.ring.slots.at_mut(at)
 }
 
 // ---- A queue compares and hashes as a slice of its elements does
@@ -542,8 +544,9 @@ fn at<T>(queue: &VecDeque<T>, index: usize) -> &T
     ensures { specs.vec.get_elem? queue.now index ≡ Some result.now }
 {
     queue
+        .ring
         .slots
-        .at(position(queue.slots.capacity(), queue.head, index))
+        .at(position(queue.ring.slots.capacity(), queue.ring.head, index))
 }
 
 type Thirds<'a, T> = (&'a [T], &'a [T], &'a [T]);

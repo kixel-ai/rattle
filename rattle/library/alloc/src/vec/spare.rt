@@ -1,0 +1,38 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A vector's spare room.
+//!
+//! A `size_of` whose result isn't used shows the logic that the type has a layout.
+
+use super::{Header, Vec, slot};
+use crate::alloc::Allocator;
+use crate::intrinsics;
+use core::mem::MaybeUninit;
+use core::slice;
+
+impl<T, A: Allocator> Vec<T, A> {
+    /// Whatever is written there, the vector keeps its elements and gains none.
+    #[inline]
+    pub fn spare_capacity_mut<'a>(&'a mut self) -> &'a mut [MaybeUninit<T>]
+    where
+        A: 'a,
+        ensures { self.new ≡ self.old }
+    {
+        spare(self)
+    }
+}
+
+#[inline]
+fn spare<'a, T, A: Allocator>(whole: &'a mut Vec<T, A>) -> &'a mut [MaybeUninit<T>]
+where
+    A: 'a,
+    ensures { whole.new ≡ whole.old }
+{
+    intrinsics::size_of::<MaybeUninit<T>>();
+    let header = whole as *mut Vec<T, A> as *mut Header<T>;
+    unsafe {
+        let start = slot((*header).buffer, (*header).len);
+        slice::from_raw_parts_mut(start as *mut MaybeUninit<T>, (*header).capacity - (*header).len)
+    }
+}

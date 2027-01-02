@@ -1,0 +1,73 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+#![dialect(Rust)]
+
+//! A `drain` that is never dropped leaks what is in and after its range, and nothing before it. A map's leaks all.
+
+use std::collections::{HashMap, VecDeque};
+use std::mem;
+
+/// The queue holds `0..7`, starting at `turned` in a buffer of 8.
+fn turned_queue(turned: usize) -> VecDeque<String> {
+    let mut queue = VecDeque::with_capacity(8);
+    for _ in 0..turned {
+        queue.push_back(String::new());
+        queue.pop_front();
+    }
+    for number in 0..7 {
+        queue.push_back(number.to_string());
+    }
+    queue
+}
+
+fn main() {
+    let mut numbers: Vec<String> = (0..6).map(|number: u8| number.to_string()).collect();
+    let mut drain = numbers.drain(2..4);
+    println!("{:?}", drain.next());
+    mem::forget(drain);
+    println!("{numbers:?}");
+    numbers.push(String::from("more"));
+    println!("{numbers:?}");
+    mem::forget(numbers.drain(..));
+    println!("{numbers:?}");
+
+    for turned in 0..7 {
+        for start in [0, 2, 5] {
+            let mut queue = turned_queue(turned);
+            let mut drain = queue.drain(start..6);
+            let ends = (drain.next(), drain.next_back());
+            mem::forget(drain);
+            let left = queue.len();
+            queue.push_back(String::from("back"));
+            queue.push_front(String::from("front"));
+            if turned == 3 {
+                println!("{ends:?} {left} {queue:?}");
+            }
+            assert!(left == start && queue.len() == start + 2);
+            assert!((0..start).all(|index| queue[index + 1] == index.to_string()));
+
+            let mut queue = turned_queue(turned);
+            let mut drain = queue.drain(start..6);
+            drain.next_back();
+            drop(drain);
+            queue.push_back(String::from("back"));
+            if turned == 3 {
+                println!("{queue:?}");
+            }
+            assert!(queue.len() == start + 2 && queue[start] == "6");
+        }
+    }
+
+    let mut text = String::from("abcdef");
+    mem::forget(text.drain(2..4));
+    println!("{}", &text[..2]);
+
+    let mut lengths: HashMap<String, usize> = (0..40).map(|number: u8| (number.to_string(), 1)).collect();
+    let mut drain = lengths.drain();
+    println!("{}", drain.next().is_some() && drain.len() == 39);
+    mem::forget(drain);
+    println!("{} {:?}", lengths.len(), lengths.get("7"));
+    lengths.insert(String::from("seven"), 5);
+    println!("{lengths:?}");
+}

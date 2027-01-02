@@ -408,7 +408,7 @@ Such a program can get a verdict, which is about the code that runs.
 - A `where` clause can decide a number differently: one about a type with no parameter, as `P: Into<u64>`, is taken as a hint, and one about `<W<T> as A>::Out` isn't, if an impl gave a callee's result that type. Write the number's type.
 - Only the library should implement `DerefMove`, but an impl for a `&dyn A` or a `&mut dyn A` of your own trait is accepted. Calls of its `deref` and `deref_mut` are then left out after a move out of such a pointer, and where a pattern such as `_` reads nothing.
 
-The library has a few more. Some collections drop in an unusual order, forgetting a `drain` also loses the items before its range, and `zip` may take an extra item. An impossible atomic ordering from a variable doesn't panic. An exit can lose an unfinished line that another thread is slow to write out.
+The library has a few more. Some collections drop in an unusual order, and `zip` may take an extra item. An exit can lose an unfinished line that another thread is slow to write out.
 
 ### Safe code can corrupt memory in an unproved build
 

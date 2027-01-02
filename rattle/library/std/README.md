@@ -35,7 +35,7 @@ A raw call's buffer has what the call received, and then what it had before. Onl
 
 A path buffer keeps its bytes when borrowed as a path. A C string read as text leaves out the terminating zero. A failed `CString::into_string` gives back the original C string through the error. The strict and lossy UTF-16 conversions describe their results in terms of paired and unpaired surrogates. See [the decoding examples](tests/decoded/src/lib.rt).
 
-This crate's `BUILD.bazel` and `alloc`'s list the modules that have no proofs. A program that can reach one gets no verdict, and needs `proved = False`. Among them are `Box::new_uninit`, `spare_capacity_mut` and the like, which have no contracts yet. A proof can use `set_len` only to shorten a vector.
+This crate's `BUILD.bazel` and `alloc`'s list the modules that have no proofs. A program that can reach one gets no verdict, and needs `proved = False`. Among them are the `downcast`s and `String::as_mut_vec`. Outside the dialect, a `downcast` of an owned `dyn Any` needs a trait of `std::any::unproved` in scope, and `is` and the downcasts of a `dyn Error` need one of `std::error::unproved`. Making an `Rc` or an `Arc` of a `dyn` from a `Box` needs no import. A proof can use `set_len` only to shorten a vector, and `spare_capacity_mut` says only that the vector keeps its elements.
 
 The logic's theorem that a total call returns needs every triple of its function to be total, and `lock` has partial ones for a mutex with no level. So it can reach a mutex only through a caller that requires a level.
 
@@ -165,9 +165,10 @@ No contract rules out:
 - A `Copy` type may write its own `clone`, which `extend_from_slice` and `resize` call, even under the bound `T: Copy`. So generic code that needs equal values calls `extend_from_copies` and `resize_with_copies`, which never call it. Or it requires `IsEquality T-Clone.is_clone`, with the tactic `with_exact_clones`.
 - A `Vec<T, A>` needs `A: Copy` to make a second buffer, as in `clone`. Only with `Global` can a `for` loop take a `&Vec` or `&mut Vec`, so use `iter()` or `iter_mut()`.
 - A `HashMap`'s `try_reserve` and `try_entry`, a `HashSet`'s `try_reserve` and `try_insert`, and a `String`'s `try_with_capacity` and `try_from_utf8` give an error if memory runs out, and never abort for it. `try_entry` and `try_insert` give the key back.
-- A `Vec` has `drain`, `splice`, `extract_if` and `leak` only in `Global`. The first three hold the buffer until their iterator is dropped, so forgetting it leaves the vector empty. `Drain` is invariant in its element's type.
+- A `Vec` has `drain`, `splice`, `extract_if` and `leak` only in `Global`. Forgetting a `drain` keeps the elements before its range. `splice` and `extract_if` hold the buffer until their iterator is dropped, so forgetting one leaves the vector empty. `Drain` is invariant in its element's type.
 - A slice's `sort`, `to_vec`, `concat`, `join` and `repeat` come from traits in the prelude. A stable sort of more than 20 items allocates.
-- A `VecDeque` moves to the start of a new block when it grows. Its binary searches may give any match, and not the last. Its `Drain` is invariant in `T`, and leaking one empties the queue. Elements of no size have a capacity too.
+- A hash map's or set's `drain` takes its table, and gives it back empty when dropped. Forgetting one leaves the map or set empty, with no capacity.
+- A `VecDeque` moves to the start of a new block when it grows. Its binary searches may give any match, and not the last. Its `Drain` is invariant in `T`, and forgetting one keeps the elements before its range. Elements of no size have a capacity too.
 - A `BinaryHeap` gives equal elements in no promised order.
 - A `LinkedList` checks its length for overflow as it grows. Its `Iter` takes five words, and is shown as a list. Forgetting its `ExtractIf` loses the elements that weren't tested.
 - Some of the collections' iterators are other names for a slice's, a `Vec`'s or each other's, so a trait can't have an impl for each, and they may be shown differently.

@@ -33,14 +33,13 @@ impl Outline {
     }
 }
 
-mod unproved {
+/// A program that reaches this gets no verdict.
+pub mod unproved {
     use super::{NotGeneric, Outline, table};
     use crate::intrinsics::{is_same, retype};
 
-    impl Outline {
-        #[inline]
-        pub fn is<T: NotGeneric>(self) -> bool {
-            unsafe { is_same(retype(self.table), retype(table::<T>())) }
-        }
+    #[inline]
+    pub fn is_outline_of<T: NotGeneric>(outline: Outline) -> bool {
+        unsafe { is_same(retype(outline.table), retype(table::<T>())) }
     }
 }

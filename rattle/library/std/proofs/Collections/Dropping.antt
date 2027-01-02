@@ -33,13 +33,13 @@ none_vacant {slots = slots} is_empty no_slots =
 pub collections-vec_deque-impl-VecDeque-T-2-clear-drop_range-ends :
     needs.collections-vec_deque-impl-VecDeque-T-2-clear-drop_range-ends-goal
 collections-vec_deque-impl-VecDeque-T-2-clear-drop_range-ends _ known ends index x is_in =
-    let it = known.fields_of-self in
+    let it = known.fields_of-self.ring in
     ends index x (grind (at_element it.slots it.head it.len grind grind index grind))
 
 pub collections-vec_deque-impl-VecDeque-T-2-clear-drop_range-allowed :
     needs.collections-vec_deque-impl-VecDeque-T-2-clear-drop_range-allowed-goal
 collections-vec_deque-impl-VecDeque-T-2-clear-drop_range-allowed _ known (index, x, is_in, panics) =
-    let it = known.fields_of-self in
+    let it = known.fields_of-self.ring in
     (index, x, grind (at_element it.slots it.head it.len grind grind index grind), panics)
 
 pub collections-linked_list-impl-LinkedList-T-2-clear-loop-self-preserved :
@@ -70,10 +70,10 @@ collections-hash_map-remains-impl-Remains-T-clear-loop-left-preserved _ known =
     let (first, rest, is) = has_first known.loop-left.self grind in
     (grind auto, clears_next known.loop-left.invariant.1 first _ grind grind)
 
-pub collections-hash_map-impl-Drop-for-RawMap-K-V-drop-swap_entries-requires-clause-slots :
-    needs.collections-hash_map-impl-Drop-for-RawMap-K-V-drop-swap_entries-requires-clause-slots-goal
-collections-hash_map-impl-Drop-for-RawMap-K-V-drop-swap_entries-requires-clause-slots _ known =
-    none_vacant known.new-then-needs_drop.ensures.value known.new.ensures.value.1
+pub collections-hash_map-slots-impl-RawMap-K-V-2-take_entries-swap_entries-requires-clause-slots :
+    needs.collections-hash_map-slots-impl-RawMap-K-V-2-take_entries-swap_entries-requires-clause-slots-goal
+collections-hash_map-slots-impl-RawMap-K-V-2-take_entries-swap_entries-requires-clause-slots _ known =
+    none_vacant known.new-2.ensures.value known.new.ensures.value.1
 
 pub collections-hash_map-impl-Drop-for-RawMap-K-V-drop-clear-allowed :
     needs.collections-hash_map-impl-Drop-for-RawMap-K-V-drop-clear-allowed-goal
@@ -103,9 +103,9 @@ pub collections-hash_set-impl-Drop-for-HashSet-K-S-drop-drop-value-map-allowed :
 collections-hash_set-impl-Drop-for-HashSet-K-S-drop-drop-value-map-allowed _ known =
     elim [ inl (index, entry, at, panics) ↦ inl (index, entry, grind, grind) | inr hasher ↦ inr hasher ]
 
-pub collections-hash_map-impl-RawMap-K-V-clear-returns-clause-drops :
-    needs.collections-hash_map-impl-RawMap-K-V-clear-returns-clause-drops-goal
-collections-hash_map-impl-RawMap-K-V-clear-returns-clause-drops _ known index entry at =
+pub collections-hash_map-impl-RawMap-K-V-take_back-returns-clause-drops :
+    needs.collections-hash_map-impl-RawMap-K-V-take_back-returns-clause-drops-goal
+collections-hash_map-impl-RawMap-K-V-take_back-returns-clause-drops _ known index entry at =
     elim known.after-if-needs_drop.branch [
       | inl it ↦ grind (it.clear.ensures.drops index entry grind)
       | inr it ↦ grind auto

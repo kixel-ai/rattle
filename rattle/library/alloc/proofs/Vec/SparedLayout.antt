@@ -1,0 +1,396 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- `Header<T>` holds the three words of `Spared<T>`, whose first two are a struct of their own.
+mod SparedLayout {𝓁} where
+from Prim.Native.Nat use max, ℕ, ◌%◌, ◌+◌, ◌/◌, ◌≤◌
+from Rattle.core.specs.Lemmas.Objects.Tails.Structs use IsStruct
+from RattleAssertions.Assertion {𝓁} use Resources, ◌⊢◌
+from RattleAssertions.Shares use Share
+from RattleLanguage.Bytes use Bytes, from_offset
+from RattleLanguage.Layout use Layout
+from RattleLanguage.Layout.Rules use round_up
+from RattleLanguage.Layout.Scalars use int_layout, pointer_layout
+from RattleLanguage.Layout.Shapes use aggregate_layout
+from RattleLanguage.Options use bind
+from RattleLanguage.Syntax use default_repr
+from RattleLanguage.Target use PointerSize, bits32, bits64, unsigned_word, word_bytes
+from RattleLanguage.Types use Concrete, Declarations
+from RattleLanguage.Value use Pointer, Value, aggregate, next_value, no_values, to_values, width
+from RattleOwnership.Place {𝓁} use points
+from RattleOwnership.Place.Alignments use IsAlignment
+from RattleOwnership.Setting {𝓁} use Setting, the_declarations, the_machine
+from RattleOwnership.Values use
+    HasLayout, HasType, IsPlace, IsValidTarget, hides_niche, layout_for, non_null_type, type_align,
+    type_size, usize_type
+from RattleSep.Places.Aggregates use arranged
+from RattleSep.Places.Alignments use
+    alignment_bounds, capped, either_number, int_alignment, less_aligned, rounding, sum_aligned
+from RattleSep.Places.Layouts use hiding
+from RattleSep.Places.Shapes use pointer_alignment, word_alignment
+from RattleSep.Places.Typing use
+    aggregate_typed, field_has_layout, fields_typed, layout_is, structure_of, the_variant
+from RattleSpecs.Proofs.SepAssertion {𝓁} use along, itself, ◌⨾◌
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
+from std.Bool use true
+from RattleTriples.Memory {𝓁} use bytes_at
+from std.List use List, [], map, ◌∷◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- ---- Numbers
+
+rounds_to :
+    {n a : ℕ} (m b : ℕ) → IsAlignment a → n % a ≡ 0 → m ≡ n → b ≡ a → round_up m b ≡ n
+rounds_to {n} _ _ is_alignment divides e f =
+    let both : round_up _ _ ≡ round_up n _ = λ i. round_up (e i) (f i) in
+    both ∙ (rounding n is_alignment).1 divides
+
+-- The rules round a struct's size twice, once as a variant and once as a type.
+abbrev all_align : ℕ → ℕ
+all_align align = max 1 (max (max (max 1 1) align) 0)
+
+abbrev all_size : (end align : ℕ) → ℕ
+all_size end align = round_up (max (round_up end (max (max 1 1) align)) 0) (all_align align)
+
+whole_is : {n a : ℕ} (end align : ℕ)
+    → IsAlignment a
+    → n % a ≡ 0
+    → end ≡ n
+    → align ≡ a
+    → (all_size end align ≡ n) × (all_align align ≡ a)
+whole_is {n} {a} end align is_alignment divides at_end is_align =
+    let positive = (alignment_bounds is_alignment).0 in
+    let once : max (max 1 1) align ≡ a = omega only (positive, is_align) in
+    let twice : all_align align ≡ a = omega only (positive, is_align) in
+    let own = rounds_to end (max (max 1 1) align) is_alignment divides at_end once in
+    (rounds_to (max (round_up end (max (max 1 1) align)) 0) (all_align align) is_alignment divides
+        ((λ i. max (own i) 0) ∙ omega) twice,
+      twice)
+
+-- ---- Values
+
+mod _ (header spared slots : Concrete) where
+  abbrev pub grouped : Value → Value
+  grouped (aggregate _ _ (next_value start (next_value capacity rest))) =
+      aggregate spared 0 (next_value (aggregate slots 0 (to_values [ start, capacity ])) rest)
+  grouped other = other
+
+  abbrev pub split : Value → Value
+  split (aggregate _ _ (next_value (aggregate _ _ (next_value start (next_value capacity _))) rest)) =
+      aggregate header 0 (next_value start (next_value capacity rest))
+  split other = other
+
+abbrev two : Concrete → (first second : Option Value) → Option Value
+two c first second =
+    bind
+      (bind first λ a.
+        bind (bind second λ b. bind (some no_values) λ rest. some (next_value b rest)) λ rest.
+          some (next_value a rest))
+      λ values. some (aggregate c 0 values)
+
+abbrev three : Concrete → (first second third : Option Value) → Option Value
+three c first second third =
+    bind
+      (bind first λ a.
+        bind
+          (bind second λ b.
+            bind (bind third λ d. bind (some no_values) λ rest. some (next_value d rest)) λ rest.
+              some (next_value b rest))
+          λ rest. some (next_value a rest))
+      λ values. some (aggregate c 0 values)
+
+groups : (h p s : Concrete) (a b d : Option Value)
+    → two p (two s a b) d ≡ bind (three h a b d) λ v. some (grouped h p s v)
+groups _ _ _ none _ _ = refl
+groups _ _ _ (some _) none _ = refl
+groups _ _ _ (some _) (some _) none = refl
+groups _ _ _ (some _) (some _) (some _) = refl
+
+splits : (h p s : Concrete) (a b d : Option Value)
+    → three h a b d ≡ bind (two p (two s a b) d) λ v. some (split h p s v)
+splits _ _ _ none _ _ = refl
+splits _ _ _ (some _) none _ = refl
+splits _ _ _ (some _) (some _) none = refl
+splits _ _ _ (some _) (some _) (some _) = refl
+
+shifted : (n : ℕ) (b : Bytes) → from_offset n (from_offset 0 b) ≡ from_offset n b
+shifted n b =
+    let same : (j : ℕ) → 0 + (n + j) ≡ n + j = λ j. omega in
+    λ i j. b (same j i)
+
+-- ---- Layouts
+
+mod _ ⦃D : Declarations⦄ where
+  abbrev struct_of : Concrete → List Layout → Layout
+  struct_of c fields =
+      hiding (hides_niche c) (aggregate_layout D.target c (arranged default_repr [ fields ]))
+
+  is_struct_of : {c : Concrete} {types : List Concrete}
+      → IsStruct c types
+      → HasLayout c
+      → layout_for c ≡ struct_of c (map layout_for types)
+  is_struct_of {c} it laid =
+      sym (
+        ap (λ shape. hiding (hides_niche c) (aggregate_layout D.target c shape)) (it.in_order laid)
+        ∙ (structure_of laid it.fields).is)
+
+  abbrev word : ℕ
+  word = word_bytes D.target
+
+  abbrev Start : Layout
+  Start = pointer_layout D.target 1
+
+  abbrev Size : Layout
+  Size = int_layout D.target (unsigned_word D.target)
+
+  size_is_word : Size.size ≡ word
+  size_is_word =
+      elim D.target.pointer_size
+        as (λ (size : PointerSize).
+          let target = record D.target { pointer_size = size } in
+          width (unsigned_word target) / 8 ≡ word_bytes target) [ bits32 ↦ refl | bits64 ↦ refl ]
+
+  -- So that the first field's own layout may be any that has values.
+  abbrev with_values : Layout → Layout
+  with_values layout = record layout { inhabited = true }
+
+  mod _ (valid : IsValidTarget D.target) where
+    abbrev most : ℕ
+    most = max Start.align Size.align
+
+    start_aligned : IsAlignment Start.align
+    start_aligned = pointer_alignment valid
+
+    size_aligned : IsAlignment Size.align
+    size_aligned = capped (int_alignment (unsigned_word D.target)) valid.int_max_align
+
+    most_aligned : IsAlignment most
+    most_aligned =
+        either_number IsAlignment Start.align Size.align (λ _. start_aligned) λ _. size_aligned
+
+    size_within : Size.align ≤ word
+    size_within = omega only size_is_word
+
+    suits : (n : ℕ) → n % word ≡ 0 → (n % Size.align ≡ 0) × (n % most ≡ 0)
+    suits n divides =
+        (less_aligned n size_aligned word_alignment size_within divides,
+          less_aligned n most_aligned word_alignment (omega only (size_within, valid.pointers_fit))
+            divides)
+
+    once : word % word ≡ 0
+    once = (alignment_bounds word_alignment).2
+
+    twice : (word + word) % word ≡ 0
+    twice = sum_aligned word word word once once
+
+    thrice : (word + word + word) % word ≡ 0
+    thrice = sum_aligned word (word + word) word twice once
+
+    -- A `usize` after another field.
+    pair_is : (c : Concrete) (first : Layout) {size align : ℕ}
+        → first.size ≡ size
+        → first.align ≡ align
+        → IsAlignment align
+        → size % word ≡ 0
+        → (size + word) % word ≡ 0
+        → max align (max Size.align 0) ≡ most
+        → let it = struct_of c [ with_values first, Size ] in
+          (it.size ≡ size + word) × (it.align ≡ most)
+          × ((b : Bytes) →
+            it.decode b
+            ≡ two c (first.decode (from_offset 0 b)) (Size.decode (from_offset size b)))
+    pair_is c first {size} {align} is_size is_align aligned after whole widest =
+        let start = round_up 0 first.align in
+        let at_start : start ≡ 0 =
+          rounds_to 0 first.align aligned (alignment_bounds aligned).1 refl is_align in
+        let before : start + first.size ≡ size = (λ i. at_start i + is_size i) ∙ omega in
+        let next = round_up (start + first.size) Size.align in
+        let at_next : next ≡ size =
+          rounds_to (start + first.size) Size.align size_aligned (suits size after).0 before refl in
+        let end : max (start + first.size) (max (next + Size.size) 0) ≡ size + word =
+          (λ i. max (before i) (max (at_next i + size_is_word i) 0)) ∙ omega in
+        let (all, own_align) =
+          whole_is (max (start + first.size) (max (next + Size.size) 0))
+            (max first.align (max Size.align 0)) most_aligned (suits (size + word) whole).1 end
+            ((λ i. max (is_align i) (max Size.align 0)) ∙ widest) in
+        (all, own_align,
+          λ b i.
+            two c (first.decode (from_offset (at_start i) b))
+              (Size.decode (from_offset (at_next i) b)))
+
+    triple_is : (c : Concrete)
+        → let it = struct_of c [ Start, Size, Size ] in
+          (it.size ≡ word + word + word) × (it.align ≡ most)
+          × ((b : Bytes) →
+            it.decode b
+            ≡ three c (Start.decode (from_offset 0 b)) (Size.decode (from_offset word b))
+                (Size.decode (from_offset (word + word) b)))
+    triple_is c =
+        let start = round_up 0 Start.align in
+        let at_start : start ≡ 0 =
+          rounds_to 0 Start.align start_aligned (alignment_bounds start_aligned).1 refl refl in
+        let before : start + word ≡ word = (λ i. at_start i + word) ∙ omega in
+        let next = round_up (start + word) Size.align in
+        let at_next : next ≡ word =
+          rounds_to (start + word) Size.align size_aligned (suits word once).0 before refl in
+        let between : next + Size.size ≡ word + word = λ i. at_next i + size_is_word i in
+        let last = round_up (next + Size.size) Size.align in
+        let at_last : last ≡ word + word =
+          rounds_to (next + Size.size) Size.align size_aligned (suits (word + word) twice).0 between
+            refl in
+        let end : max (start + word) (max (next + Size.size) (max (last + Size.size) 0))
+            ≡ word + word + word =
+          (λ i. max (before i) (max (between i) (max (at_last i + size_is_word i) 0))) ∙ omega in
+        let (all, own_align) =
+          whole_is (max (start + word) (max (next + Size.size) (max (last + Size.size) 0)))
+            (max Start.align (max Size.align (max Size.align 0))) most_aligned
+            (suits (word + word + word) thrice).1 end omega in
+        (all, own_align,
+          λ b i.
+            three c (Start.decode (from_offset (at_start i) b))
+              (Size.decode (from_offset (at_next i) b)) (Size.decode (from_offset (at_last i) b)))
+
+  pub record AreAlike (header spared slots : Concrete) : Type 0 where
+    pub header_struct : IsStruct header [ non_null_type, usize_type, usize_type ]
+    pub spared_struct : IsStruct spared [ slots, usize_type ]
+    pub slots_struct : IsStruct slots [ non_null_type, usize_type ]
+
+  mod _ {h p s : Concrete} (alike : AreAlike h p s) where
+    pub record Regroups : Type 0 where
+      pub size : type_size p ≡ type_size h
+      pub align : type_align p ≡ type_align h
+      pub forth : (b : Bytes) →
+          (layout_for p).decode b ≡ bind ((layout_for h).decode b) λ v. some (grouped h p s v)
+      pub back : (b : Bytes) →
+          (layout_for h).decode b ≡ bind ((layout_for p).decode b) λ v. some (split h p s v)
+
+    slots_laid : HasLayout p → HasLayout s
+    slots_laid laid = field_has_layout laid (the_variant alike.spared_struct.fields 0 refl) 0 refl
+
+    pub regroups : IsValidTarget D.target → HasLayout h → HasLayout p → Regroups
+    regroups valid header_laid laid =
+        let start_is : layout_for non_null_type ≡ Start = layout_is non_null_type Start refl in
+        let size_is : layout_for usize_type ≡ Size = layout_is usize_type Size refl in
+        let is_header : layout_for h ≡ struct_of h [ Start, Size, Size ] =
+          is_struct_of alike.header_struct header_laid
+          ∙ λ i. struct_of h [ start_is i, size_is i, size_is i ] in
+        let is_slots : layout_for s ≡ struct_of s [ Start, Size ] =
+          is_struct_of alike.slots_struct (slots_laid laid)
+          ∙ λ i. struct_of s [ start_is i, size_is i ] in
+        let is_spared : layout_for p ≡ struct_of p [ struct_of s [ Start, Size ], Size ] =
+          is_struct_of alike.spared_struct laid ∙ λ i. struct_of p [ is_slots i, size_is i ] in
+        let header = triple_is valid h in
+        let inner =
+          pair_is valid s Start refl refl (start_aligned valid) (once valid) (twice valid) omega in
+        let outer =
+          pair_is valid p (struct_of s [ Start, Size ]) inner.0 inner.1 (most_aligned valid) (twice valid)
+            (thrice valid) omega in
+        let start_in = λ (b : Bytes). Start.decode (from_offset 0 b) in
+        let capacity_in = λ (b : Bytes). Size.decode (from_offset word b) in
+        let len_in = λ (b : Bytes). Size.decode (from_offset (word + word) b) in
+        let of_header : (b : Bytes)
+            → (layout_for h).decode b ≡ three h (start_in b) (capacity_in b) (len_in b) =
+          λ b. ap (λ (l : Layout). l.decode b) is_header ∙ header.2 b in
+        let of_spared : (b : Bytes)
+            → (layout_for p).decode b ≡ two p (two s (start_in b) (capacity_in b)) (len_in b) =
+          λ b.
+            ap (λ (l : Layout). l.decode b) is_spared
+            ∙ outer.2 b
+            ∙ ap (λ o. two p o (len_in b)) (
+                inner.2 (from_offset 0 b)
+                ∙ λ i. two s (Start.decode (shifted 0 b i)) (Size.decode (shifted word b i))) in
+        record {
+          size =
+              ap (λ (l : Layout). l.size) is_spared
+              ∙ outer.0
+              ∙ sym (ap (λ (l : Layout). l.size) is_header ∙ header.0);
+          align =
+              ap (λ (l : Layout). l.align) is_spared
+              ∙ outer.1
+              ∙ sym (ap (λ (l : Layout). l.align) is_header ∙ header.1);
+          forth = λ b.
+              of_spared b
+              ∙ groups h p s (start_in b) (capacity_in b) (len_in b)
+              ∙ ap (λ o. bind o λ v. some (grouped h p s v)) (sym (of_header b));
+          back = λ b.
+              of_header b
+              ∙ splits h p s (start_in b) (capacity_in b) (len_in b)
+              ∙ ap (λ o. bind o λ v. some (split h p s v)) (sym (of_spared b));
+        }
+
+    mod _ (start capacity len : Value) where
+      abbrev pub as_header : Value
+      as_header = aggregate h 0 (to_values [ start, capacity, len ])
+
+      abbrev pub as_spared : Value
+      as_spared = aggregate p 0 (to_values [ aggregate s 0 (to_values [ start, capacity ]), len ])
+
+      spared_typed : HasLayout p → HasType h as_header → HasType p as_spared
+      spared_typed laid typed =
+          let (a, (b, (d, _))) =
+            fields_typed (the_variant alike.header_struct.fields 0 refl)
+              (start, (capacity, (len, tt))) typed in
+          let inner =
+            aggregate_typed (slots_laid laid) (the_variant alike.slots_struct.fields 0 refl)
+              (start, (capacity, tt)) (a, (b, tt)) in
+          aggregate_typed laid (the_variant alike.spared_struct.fields 0 refl)
+            (aggregate s 0 (to_values [ start, capacity ]), (len, tt)) (inner, (d, tt))
+
+      header_typed : HasLayout h → HasType p as_spared → HasType h as_header
+      header_typed laid typed =
+          let (inner, (d, _)) =
+            fields_typed (the_variant alike.spared_struct.fields 0 refl)
+              (aggregate s 0 (to_values [ start, capacity ]), (len, tt)) typed in
+          let (a, (b, _)) =
+            fields_typed (the_variant alike.slots_struct.fields 0 refl) (start, (capacity, tt)) inner in
+          aggregate_typed laid (the_variant alike.header_struct.fields 0 refl)
+            (start, (capacity, (len, tt))) (a, (b, (d, tt)))
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {h p s : Concrete} (alike : AreAlike h p s) where
+  same_place : {c d : Concrete} {r : Pointer}
+      → HasLayout d
+      → type_size d ≡ type_size c
+      → type_align d ≡ type_align c
+      → IsPlace c r
+      → IsPlace d r
+  same_place {r} laid size align place = record {
+    has_layout = laid;
+    valid_target = place.valid_target;
+    aligned = ap (λ a. r.address % a) align ∙ place.aligned;
+    not_null = place.not_null;
+    in_space = omega only (place.in_space, size);
+  }
+
+  mod _ (q : Share) (r : Pointer) (start capacity len : Value) where
+    pub header_as_spared : HasLayout p
+        → points h q r (as_header alike start capacity len)
+          ⊢ points p q r (as_spared alike start capacity len)
+    unfolding points
+    header_as_spared laid =
+        for_each λ b. for_each λ it.
+          let same = regroups alike it.place.valid_target it.place.has_layout laid in
+          along (λ size. bytes_at q r size b) (sym same.size)
+          ⨾ give (record {
+            place = same_place laid same.size same.align it.place;
+            typed = spared_typed alike start capacity len laid it.typed;
+            decodes = same.forth b ∙ ap (λ o. bind o λ v. some (grouped h p s v)) it.decodes;
+            are_bytes = it.are_bytes;
+          })
+          ⨾ choosing _ b itself
+
+    pub spared_as_header : HasLayout h
+        → points p q r (as_spared alike start capacity len)
+          ⊢ points h q r (as_header alike start capacity len)
+    unfolding points
+    spared_as_header laid =
+        for_each λ b. for_each λ it.
+          let same = regroups alike it.place.valid_target laid it.place.has_layout in
+          along (λ size. bytes_at q r size b) same.size
+          ⨾ give (record {
+            place = same_place laid (sym same.size) (sym same.align) it.place;
+            typed = header_typed alike start capacity len laid it.typed;
+            decodes = same.back b ∙ ap (λ o. bind o λ v. some (split h p s v)) it.decodes;
+            are_bytes = it.are_bytes;
+          })
+          ⨾ choosing _ b itself

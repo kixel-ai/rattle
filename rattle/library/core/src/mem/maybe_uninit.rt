@@ -32,6 +32,17 @@ impl<T> MaybeUninit<T> {
         MaybeUninit(unsafe { intrinsics::uninit() })
     }
 
+    /// Every byte is 0. A contract sees `None`, since it can't tell whether zeros are a `T`: `mem::zeroed`
+    /// asks for that.
+    #[inline]
+    pub const fn zeroed() -> Self
+        ensures { result ≡ None }
+    {
+        let mut room = MaybeUninit(unsafe { intrinsics::uninit() });
+        unsafe { intrinsics::fill_bytes(&raw mut room as *mut u8, 0, intrinsics::size_of::<Self>()) };
+        room
+    }
+
     /// This and `write` ask for `Drop`, as `mem::forget` does.
     #[inline]
     pub const fn new(value: T) -> Self

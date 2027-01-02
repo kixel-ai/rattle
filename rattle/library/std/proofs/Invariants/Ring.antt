@@ -34,19 +34,17 @@ mod _ {A B : Type 0} (f : Model → A) (g : Model → B) (π : Ends) where
   unfolding slot
   stay_full ms head _ _ full i = grind only (lengths, full i, stays_empty ms (position (length ms) head i))
 
-pub collections-vec_deque-VecDeque-is_parametric : asked_for.collections-vec_deque-VecDeque-is_parametric-goal
-collections-vec_deque-VecDeque-is_parametric _ _ π read _ = (
+pub collections-vec_deque-Ring-is_parametric : asked_for.collections-vec_deque-Ring-is_parametric-goal
+collections-vec_deque-Ring-is_parametric _ _ π read _ = (
     λ it. record { lower = record { fits = grind lengths; full = stay_full read_code read π _ _ _ _ it.lower.full } },
     λ it. record { lower = record { fits = grind lengths; full = stay_full read read_code π _ _ _ _ it.lower.full } })
 
-pub collections-vec_deque-drain-Parts-is_parametric : asked_for.collections-vec_deque-drain-Parts-is_parametric-goal
-collections-vec_deque-drain-Parts-is_parametric _ _ π read _ = (
+pub collections-vec_deque-drain-Drain-is_parametric : asked_for.collections-vec_deque-drain-Drain-is_parametric-goal
+collections-vec_deque-drain-Drain-is_parametric _ _ π read _ = (
     λ it. record { lower = record { fits = grind lengths;
-      before = stay_full read_code read π _ _ _ _ it.lower.before;
       inside = stay_full read_code read π _ _ _ _ it.lower.inside;
       after = stay_full read_code read π _ _ _ _ it.lower.after } },
     λ it. record { lower = record { fits = grind lengths;
-      before = stay_full read read_code π _ _ _ _ it.lower.before;
       inside = stay_full read read_code π _ _ _ _ it.lower.inside;
       after = stay_full read read_code π _ _ _ _ it.lower.after } })
 

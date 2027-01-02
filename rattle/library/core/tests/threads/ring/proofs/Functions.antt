@@ -9,7 +9,7 @@ from Rattle.core.contracts {𝓁} use
     sync-atomic-plain-impl-Atomic-u32-load-rows as load_rows,
     sync-atomic-plain-impl-Atomic-u32-store-contract as store,
     sync-atomic-plain-impl-Atomic-u32-store-rows as store_rows
-from Rattle.core.specs.Threads.Atomic use Access, Operation, loads, stores
+from Rattle.core.specs.Threads.Atomic use Access, Operation, can_order, loads, method_for, stores
 from Rattle.core.specs.Threads.AtomicWord use a_u32, as_number, is_unsigned, u32_kind
 from Rattle.core.specs.Lemmas.Threads.AtomicCalls {𝓁} use accessing
 from Rattle.core.specs.Lemmas.Threads.AtomicTypes {𝓁} use value_of_content
@@ -50,13 +50,23 @@ from RattleStatements.Proofs.Calls {𝓁} use known_by
 from RattleTypes.Builtin.Owned {𝓁} use place_in
 from RattleTypes.Observing use observed_always
 from RattleTyping.Givens {𝓁} use use_among
+from std.Bool use true
 from std.List use [], ◌∷◌
 from std.Option use none
-from std.Path use refl, sym
+from std.Path use refl, sym, ◌≡◌
 
-abbrev of_counter : Operation → Pointer → (order : ℕ) → order < 5 → Access
-of_counter action p order is_order =
-    record { action = action; lifetime = []; address = p; order = order; is_order = is_order }
+abbrev of_counter : (action : Operation) → Pointer → (order : ℕ)
+    → order < 5
+    → can_order (method_for action) order ≡ true
+    → Access
+of_counter action p order is_order allowed = record {
+  action = action;
+  lifetime = [];
+  address = p;
+  order = order;
+  is_order = is_order;
+  is_allowed = allowed;
+}
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub poll-by_hand : goals.poll
@@ -73,7 +83,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let K = passes x.T.name slot side
           let P = has_seen it.reader it.last
           let Q = polled x.T.name slot it side
-          let access = of_counter loads p 2 omega
+          let access = of_counter loads p 2 omega refl
           have [ "pre" ] [ "counter", "mine" ] (second _ ⨾ second _)
           is_place ← obtain "counter" itself
           addressing refl is_place
@@ -106,7 +116,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let n = as_number (first_value (other_values (other_values g.0.values)))
           let P = has_seen it.writer it.last ⋆ baton it ⋆ K
           let Q = λ (_ : ℕ). has_seen it.writer n
-          let access = of_counter (stores n) p 1 omega
+          let access = of_counter (stores n) p 1 omega refl
           typed ← typing 2 refl
           rewriting 2 refl (value_of_content (is_unsigned u32 refl) typed)
           have [ "pre" ] [ "arguments", "_", "counter", "seen", "baton", "slot" ] itself
@@ -147,7 +157,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let n = as_number (first_value (other_values (other_values g.0.values)))
           let P = has_seen it.writer it.last ⋆ baton it ⋆ K
           let Q = λ (_ : ℕ). has_seen it.writer n
-          let access = of_counter (stores n) p 1 omega
+          let access = of_counter (stores n) p 1 omega refl
           typed ← typing 2 refl
           rewriting 2 refl (value_of_content (is_unsigned u32 refl) typed)
           have [ "pre" ] [ "counter", "seen", "baton", "slot" ] (second _ ⨾ second _)

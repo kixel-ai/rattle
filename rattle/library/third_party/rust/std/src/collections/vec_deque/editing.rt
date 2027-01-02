@@ -4,7 +4,7 @@
 
 use super::capacity::make_room;
 use super::ring::{self, position};
-use super::{VecDeque, at, at_mut};
+use super::{Ring, VecDeque, at, at_mut};
 use crate::slot::{Slot, Slots};
 use core::mem;
 
@@ -13,27 +13,27 @@ impl<T> VecDeque<T> {
         ensures { self.new ≡ take index self.old ++ (value ∷ drop index self.old) }
         panics_only_if { length self.old < index }
     {
-        if index > self.len {
+        if index > self.ring.len {
             core::panicking::abort("index out of bounds");
         }
-        make_room(&mut self.slots, &mut self.head, self.len, 1);
-        self.head = open_gap(self.slots.as_mut_slice(), self.head, index, self.len);
-        let at = position(self.slots.capacity(), self.head, index);
-        self.slots.put(at, value);
-        self.len += 1;
+        make_room(&mut self.ring.slots, &mut self.ring.head, self.ring.len, 1);
+        self.ring.head = open_gap(self.ring.slots.as_mut_slice(), self.ring.head, index, self.ring.len);
+        let at = position(self.ring.slots.capacity(), self.ring.head, index);
+        self.ring.slots.put(at, value);
+        self.ring.len += 1;
     }
 
     pub fn remove(&mut self, index: usize) -> Option<T>
         ensures value { result ≡ specs.vec.get_elem? self.old index }
         ensures rest { self.new ≡ take index self.old ++ drop (index + 1) self.old }
     {
-        if index >= self.len {
+        if index >= self.ring.len {
             return None;
         }
-        let at = position(self.slots.capacity(), self.head, index);
-        let value = self.slots.take(at);
-        self.head = close_gap(self.slots.as_mut_slice(), self.head, index, index + 1, self.len);
-        self.len -= 1;
+        let at = position(self.ring.slots.capacity(), self.ring.head, index);
+        let value = self.ring.slots.take(at);
+        self.ring.head = close_gap(self.ring.slots.as_mut_slice(), self.ring.head, index, index + 1, self.ring.len);
+        self.ring.len -= 1;
         Some(value)
     }
 
@@ -42,17 +42,17 @@ impl<T> VecDeque<T> {
         ensures { specs.slice.Swaps self one other }
         panics_only_if { one < length self.old → length self.old ≤ other }
     {
-        if one >= self.len || other >= self.len {
+        if one >= self.ring.len || other >= self.ring.len {
             core::panicking::abort("index out of bounds");
         }
         if one == other {
             return;
         }
-        let capacity = self.slots.capacity();
-        let (one, other) = (position(capacity, self.head, one), position(capacity, self.head, other));
-        let value = self.slots.take(one);
-        let value = mem::replace(self.slots.at_mut(other), value);
-        self.slots.put(one, value);
+        let capacity = self.ring.slots.capacity();
+        let (one, other) = (position(capacity, self.ring.head, one), position(capacity, self.ring.head, other));
+        let value = self.ring.slots.take(one);
+        let value = mem::replace(self.ring.slots.at_mut(other), value);
+        self.ring.slots.put(one, value);
     }
 
     /// The first element takes its place.
@@ -91,12 +91,12 @@ impl<T> VecDeque<T> {
         ensures gains { self.new ≡ self.old ++ other.old }
         ensures empties { other.new ≡ [] }
     {
-        let count = other.len;
-        make_room(&mut self.slots, &mut self.head, self.len, count);
-        let (ours, theirs) = (self.slots.as_mut_slice(), other.slots.as_mut_slice());
-        self.len = ring::move_in(ours, self.head, self.len, theirs, other.head, count);
-        other.head = 0;
-        other.len = 0;
+        let count = other.ring.len;
+        make_room(&mut self.ring.slots, &mut self.ring.head, self.ring.len, count);
+        let (ours, theirs) = (self.ring.slots.as_mut_slice(), other.ring.slots.as_mut_slice());
+        self.ring.len = ring::move_in(ours, self.ring.head, self.ring.len, theirs, other.ring.head, count);
+        other.ring.head = 0;
+        other.ring.len = 0;
     }
 
     /// Leaves the first `count` elements in their slots, which is as good as dropping them.
@@ -107,8 +107,8 @@ impl<T> VecDeque<T> {
         requires { count ≤ length self.old }
         ensures { self.new ≡ drop count self.old }
     {
-        self.head = ring::position(self.slots.capacity(), self.head, count);
-        self.len -= count;
+        self.ring.head = ring::position(self.ring.slots.capacity(), self.ring.head, count);
+        self.ring.len -= count;
     }
 
     pub fn split_off(&mut self, start: usize) -> VecDeque<T>
@@ -117,15 +117,15 @@ impl<T> VecDeque<T> {
         ensures fits { start ≤ length self.old }
         panics_only_if { length self.old < start }
     {
-        if start > self.len {
+        if start > self.ring.len {
             core::panicking::abort("index out of bounds");
         }
-        let len = self.len - start;
-        let from = position(self.slots.capacity(), self.head, start);
+        let len = self.ring.len - start;
+        let from = position(self.ring.slots.capacity(), self.ring.head, start);
         let mut slots = Slots::with_capacity(len);
-        ring::move_in(slots.as_mut_slice(), 0, 0, self.slots.as_mut_slice(), from, len);
-        self.len = start;
-        VecDeque { slots, head: 0, len }
+        ring::move_in(slots.as_mut_slice(), 0, 0, self.ring.slots.as_mut_slice(), from, len);
+        self.ring.len = start;
+        VecDeque { ring: Ring { slots, head: 0, len } }
     }
 
     /// Moves the first `count` elements to the back.
@@ -134,10 +134,10 @@ impl<T> VecDeque<T> {
         ensures turns { self.new ≡ drop count self.old ++ take count self.old }
         panics_only_if { length self.old < count }
     {
-        if count > self.len {
+        if count > self.ring.len {
             core::panicking::abort("range out of bounds");
         }
-        self.head = turn(self.slots.as_mut_slice(), self.head, self.len, count);
+        self.ring.head = turn(self.ring.slots.as_mut_slice(), self.ring.head, self.ring.len, count);
     }
 
     pub fn rotate_right(&mut self, count: usize)
@@ -158,8 +158,8 @@ impl<T> VecDeque<T> {
         ensures before { result.old ≡ self.old }
         ensures after { self.new ≡ result.new }
     {
-        self.head = ring::straighten(self.slots.as_mut_slice(), self.head, self.len);
-        ring::halves_mut(self.slots.as_mut_slice(), self.head, self.len).0
+        self.ring.head = ring::straighten(self.ring.slots.as_mut_slice(), self.ring.head, self.ring.len);
+        ring::halves_mut(self.ring.slots.as_mut_slice(), self.ring.head, self.ring.len).0
     }
 }
 

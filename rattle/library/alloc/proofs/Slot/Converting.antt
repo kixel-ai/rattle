@@ -96,7 +96,7 @@ from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-decoded_padded : {A : Type 0} (f : Ends → Model → A) (π : Ends) (ms : List Model) (spare : ℕ)
+pub decoded_padded : {A : Type 0} (f : Ends → Model → A) (π : Ends) (ms : List Model) (spare : ℕ)
     → map (decode f π) (map full ms ++ repeat spare nil) ≡ filled (map (f π) ms) ++ vacant spare
 decoded_padded f π [] spare = decoded_vacant f π spare
 decoded_padded f π (m ∷ rest) spare = λ i. some (f π m) ∷ decoded_padded f π rest spare i
@@ -107,7 +107,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   always_alive portions = itself
 
   -- `Global` lasts for good, so its bytes needn't go back.
-  held_contents : (T : Name) (a : Model) (p : Pointer) (capacity : ℕ) (ms : List Model) (τ : Token)
+  pub held_contents : (T : Name) (a : Model) (p : Pointer) (capacity : ℕ) (ms : List Model) (τ : Token)
       → HasLayout (concrete_of T)
       → held global T Global a p capacity ms ⇛ mean (contents T p capacity ms)
   unfolding allocation

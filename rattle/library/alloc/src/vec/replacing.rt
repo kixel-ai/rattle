@@ -7,7 +7,9 @@ use super::Vec;
 use super::gap::Gap;
 use core::iter::FusedIterator;
 use core::marker::Model;
+use core::mem;
 use core::ops::RangeBounds;
+use core::slice;
 
 impl<T: Drop> Vec<T> {
     /// Gives the elements in the range, and puts the new ones in their place. It panics unless the range fits.
@@ -59,6 +61,35 @@ impl<T: Drop> Vec<T> {
         }
     {
         ExtractIf { gap: self.open(range), source: self, is_chosen }
+    }
+}
+
+impl<T> Vec<T> {
+    /// The vector is empty until the gap is closed, so forgetting a gap only leaks.
+    #[inline]
+    fn open<R: RangeBounds<usize> + Drop>(&mut self, range: R) -> Gap<T>
+        ensures {
+            specs.bound.Picks (R-RangeBounds.starts_at range) (R-RangeBounds.ends_at range) (length self.old)
+                λ start end. result ≡ specs.runs.cut self.old start end
+        }
+        panics_only_if {
+            specs.bound.Misses (R-RangeBounds.starts_at range) (R-RangeBounds.ends_at range) (length self.old) (λ _ _. ⊤)
+            ⊎ R-RangeBounds.start_bound-allows this-call (record { now = range }) panic
+            ⊎ R-RangeBounds.end_bound-allows this-call (record { now = range }) panic
+            ⊎ R-Drop.drop-allows this-call range panic
+        }
+    {
+        let range = slice::range(range, ..self.len());
+        Gap::new(mem::replace(self, Vec::new()), range.start, range.end)
+    }
+}
+
+impl<T> Gap<T> {
+    #[inline]
+    fn take_closed(&mut self) -> Vec<T>
+        ensures { result ≡ self.old.front ++ self.old.middle ++ self.old.tail }
+    {
+        mem::replace(self, Gap::whole(Vec::new())).close()
     }
 }
 

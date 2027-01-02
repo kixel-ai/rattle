@@ -17,6 +17,7 @@ use antt_elab::token::TokIx;
 use antt_elab::token::lex;
 use antt_terms::StackBudget;
 
+use crate::Error;
 use crate::stacks::on_large_stack;
 
 const PREFIX: &str = "it =\n ";
@@ -79,44 +80,83 @@ impl Product {
     }
 }
 
-/// Whether some λ in a term has this name at any other position among its binders. It skips tuple,
-/// record and implicit binders. It reads the text as a snippet at column 0, and finds no binders if
-/// that doesn't parse.
-pub fn binds_elsewhere(text: &str, name: &str, position: usize) -> bool {
-    // This only saves parsing. A pattern counts as `_`.
-    if name != "_" && !may_spell(text, name) {
-        return false;
-    }
-
+/// Whether any λ binds this name at a different argument position. A pattern consumes one
+/// argument, however many names it binds. An annotated group of names consumes one per name.
+pub fn binds_elsewhere(text: &str, name: &str, position: usize) -> Result<bool, Error> {
     let file = as_file(text);
     let name = name.to_string();
-
     on_large_stack(move |stack| {
-        let binders = lambda_binders(&file, stack).unwrap_or_default();
-        binders
-            .iter()
-            .any(|(at, bound)| *bound == name && *at != position)
+        let bad =
+            |error: antt_elab::error::SyntaxError| Error::without_location(error.render(&file));
+        let tokens = layout(&file, lex(&file).map_err(bad)?).map_err(bad)?;
+        let tree = parse(&file, &tokens, stack).map_err(bad)?;
+        let mut parts = Vec::new();
+        for expr in tree.exprs() {
+            let Expr::Lam { binders, .. } = expr else {
+                continue;
+            };
+            let mut at = 0;
+            for binder in binders {
+                let misplaced = |token| at != position && tokens.text(&file, token) == name;
+                match binder {
+                    LamBinder::Name(token) | LamBinder::Underscore(token) => {
+                        if misplaced(*token) {
+                            return Ok(true);
+                        }
+                    }
+                    LamBinder::Implicit { name, rename, .. } => {
+                        if misplaced(rename.map_or(*name, |(_, local)| local)) {
+                            return Ok(true);
+                        }
+                    }
+                    LamBinder::Typed(typed) => {
+                        for &token in &typed.names {
+                            if at != position && tokens.text(&file, token) == name {
+                                return Ok(true);
+                            }
+                            at += 1;
+                        }
+                        continue;
+                    }
+                    LamBinder::Tuple { elems, .. } => parts.extend(elems.iter().copied()),
+                    LamBinder::Record { fields, .. } => parts.extend(fields.iter().map(|f| f.val)),
+                    LamBinder::Annotated { pat, .. } => parts.extend(pat.parts()),
+                }
+                // Walk nested patterns without recursing on the parser thread's stack.
+                while let Some(part) = parts.pop() {
+                    match tree.expr(part) {
+                        Expr::Seq(items) => match &items[..] {
+                            [Item::Name(token) | Item::Underscore(token)] => {
+                                if misplaced(*token) {
+                                    return Ok(true);
+                                }
+                            }
+                            [Item::Paren { inner, .. }] => parts.push(*inner),
+                            [Item::Tuple { elems, .. }] => parts.extend(elems.iter().copied()),
+                            [Item::RecordLit { fields, .. }] => {
+                                parts.extend(fields.iter().map(|f| f.val))
+                            }
+                            _ => {
+                                return Err(Error::without_location(
+                                    "unknown lambda pattern".into(),
+                                ));
+                            }
+                        },
+                        _ => {
+                            return Err(Error::without_location("expected a lambda pattern".into()));
+                        }
+                    }
+                }
+                at += 1;
+            }
+        }
+        Ok(false)
     })
 }
 
-/// Each name that a λ binds, with its position there.
-fn lambda_binders(file: &str, stack: StackBudget) -> Option<Vec<(usize, String)>> {
-    let tokens = layout(file, lex(file).ok()?).ok()?;
-    let tree = parse(file, &tokens, stack).ok()?;
-    let spelling = |token: &TokIx| tokens.text(file, *token);
-
-    let mut found = Vec::new();
-    for expr in tree.exprs() {
-        if let Expr::Lam { binders, .. } = expr {
-            let names = binders.iter().flat_map(|binder| match binder {
-                LamBinder::Name(name) => vec![spelling(name)],
-                LamBinder::Typed(typed) => typed.names.iter().map(spelling).collect(),
-                _ => vec!["_"],
-            });
-            found.extend(names.map(String::from).enumerate());
-        }
-    }
-    Some(found)
+/// The Rattle FFI accepts a boolean. Only a successful check can clear a spec.
+pub fn misplaced_or_invalid(text: &str, name: &str, position: usize) -> bool {
+    binds_elsewhere(text, name, position).unwrap_or(true)
 }
 
 fn read(file: &str, stack: StackBudget) -> Option<Product> {

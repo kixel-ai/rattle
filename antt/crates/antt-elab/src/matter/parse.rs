@@ -815,7 +815,7 @@ impl Worded for Finding {
                 to.words(" is not a comment, and no name begins with `--`: put a space before it to make it a comment");
             }
             Finding::DashesWantASpace => {
-                to.words("`--` begins a comment; put a space before it");
+                to.words("put a space before `--` for a comment or enclose the name in `«…»`");
             }
             Finding::DeclarationBeginsWithDo => {
                 to.words("no declaration begins with `do`: ");

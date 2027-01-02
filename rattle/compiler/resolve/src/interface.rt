@@ -576,8 +576,10 @@ fn push_header_mentions(item: &Item, ids: &mut Vec<ItemId>) {
         return;
     };
     let table = item.own_table();
-    let Some(bound) = header.implements() else {
-        return push_named(table, header.self_ty(), ids);
+    let bound = match (header.implements(), header.unsized_header()) {
+        (Some(bound), _) => bound,
+        (None, Some(written)) if table.has(written) => written,
+        _ => return push_named(table, header.self_ty(), ids),
     };
 
     for &argument in table.children_at(bound) {

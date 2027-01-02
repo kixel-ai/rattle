@@ -29,14 +29,14 @@ fn lex_err(src: &str) -> String {
 fn names_are_maximal_runs() {
     use TokKind::*;
     assert_eq!(
-        kinds("[] [[◌]] +-comm x=y ∣◌∣ a--b even? x' α₁"),
+        kinds("[] [[◌]] +-comm x=y ∣◌∣ «a--b» even? x' α₁"),
         vec![
             (Name, "[]"),
             (Name, "[[◌]]"),
             (Name, "+-comm"),
             (Name, "x=y"),
             (Name, "∣◌∣"),
-            (Name, "a--b"),
+            (Name, "«a--b»"),
             (Name, "even?"),
             (Name, "x'"),
             (Name, "α₁")
@@ -95,7 +95,7 @@ fn a_names_parts_are_not_the_lexers_business() {
     use TokKind::*;
     assert_eq!(
         kinds(
-            "◌rw◌ count◌0 and◌elim◌left [◌] λ◌ ◌?a◌ ◌--◌ ◌inj◌ a__b M.◌rw◌ Sg.tail_pair_0 r .◌in◌"
+            "◌rw◌ count◌0 and◌elim◌left [◌] λ◌ ◌?a◌ ◌«--»◌ ◌inj◌ a__b M.◌rw◌ Sg.tail_pair_0 r .◌in◌"
         ),
         vec![
             (Name, "◌rw◌"),
@@ -104,7 +104,7 @@ fn a_names_parts_are_not_the_lexers_business() {
             (Name, "[◌]"),
             (Name, "λ◌"),
             (Name, "◌?a◌"),
-            (Name, "◌--◌"),
+            (Name, "◌«--»◌"),
             (Name, "◌inj◌"),
             (Name, "a__b"),
             (QName, "M.◌rw◌"),
@@ -118,8 +118,7 @@ fn a_names_parts_are_not_the_lexers_business() {
         "do", "in", "λ", "∧", "[", "|", "=", ":", "0", "42", "0x1f", "?", "?x", "--", "--x", "x",
         "+", "[]", "even?", "a--b", "Type₁", "do'", "rw",
     ] {
-        let alone = lex(part).unwrap();
-        let is_name = alone.toks.first().is_some_and(|t| t.kind == Name);
+        let is_name = lex(part).is_ok_and(|ts| ts.toks.first().is_some_and(|t| t.kind == Name));
         assert_eq!(crate::token::not_a_name(part).is_none(), is_name, "{part}");
     }
     // and a name with such a part is no operator's; nor is one atom, whatever it holds
@@ -592,7 +591,7 @@ fn the_four_dots() {
     assert_eq!(kinds("x.0"), vec![(QName, "x.0")]);
     assert_eq!(kinds("x.1.f"), vec![(QName, "x.1.f")]);
     assert!(lex_err("1.5").contains("no fractional part"));
-    assert!(lex_err("λ x.--c").contains("begins a comment"));
+    assert!(lex_err("λ x.--c").contains("put a space before `--` for a comment"));
     // reserved words are fine as segments: generated names are spelled that way
     assert_eq!(kinds("f.where.g"), vec![(QName, "f.where.g")]);
     assert!(lex_err("(.)").contains("none of those"));
@@ -962,7 +961,7 @@ fn the_lexer_says_what_a_brace_is_kept_from() {
     // (the test has something to bite on: most characters can begin a name and end one)
     assert!(began > 70 && ended > 70, "{began} {ended}");
     // What a name cannot begin with, so that no printer writes it bare: two dashes begin a comment after a space and after a delimiter.
-    assert!(!is_a_name("--a") && is_a_name("a--b") && is_a_name("-a"));
+    assert!(!is_a_name("--a") && !is_a_name("a--b") && is_a_name("-a"));
     assert_eq!(crate::names::written("--a"), "«--a»");
 }
 

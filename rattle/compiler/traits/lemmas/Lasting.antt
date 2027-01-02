@@ -3,14 +3,21 @@
 
 -- What still holds once the table has more types, or the list more goals.
 
-from Prim.Native.Nat use ℕ, ◌≤◌
+from Prim.Native.Nat use suc, ℕ, ◌≤◌
 from Rattle.traits.specs.Assumptions use HasAssumed
 from Rattle.traits.types use assumed-Assumed as Assumed
 from Rattle.types.specs.Layout.Storage use Table
-from Rattle.types.specs.Ranges use AddsGoals, Grows, HasGoals, HasGoalsFrom, KeepsFirst
-from Rattle.types.types use inference-Goal as Goal
+from Rattle.types.specs.Ranges use AddsGoals, Grows, HasAll, HasGoals, HasGoalsFrom, KeepsFirst
+from Rattle.types.types use inference-Goal as Goal, table-Ty as Ty
+from RattleLemmas.Quantifiers use All
 from native.List use length
-from std.List use List
+from std.List use List, ◌∷◌
+
+-- What is left of a list, after its first.
+pub left_of : {A : Type 0} (P : A → Type 0) (first : A) (left : List A)
+    → All P (first ∷ left)
+    → All P left
+left_of _ _ _ has k d inside = has (suc k) d omega
 
 pub has_later_goals : (table : Table) (low high : ℕ) (goals : List Goal)
     → low ≤ high
@@ -29,6 +36,9 @@ keeps_both _ _ _ _ _ above first second =
 mod _ (old new : Table) (grown : Grows old new) where
   pub goals_last : (goals : List Goal) → HasGoals old goals → HasGoals new goals
   goals_last _ has k d inside = (omega (has k d inside).0, omega (has k d inside).1)
+
+  pub all_last : (types : List Ty) → HasAll old types → HasAll new types
+  all_last _ has k d inside = omega (has k d inside)
 
   pub assumed_last : (assumed : List Assumed) → HasAssumed old assumed → HasAssumed new assumed
   assumed_last _ has k d inside = (omega (has k d inside).0, omega (has k d inside).1)

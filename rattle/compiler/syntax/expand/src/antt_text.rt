@@ -41,8 +41,13 @@ pub(crate) fn read_around_antt(input: Input<'_>) -> Result<(Vec<Placed>, Vec<Ant
 
     let mut finder = Finder {
         after: After::Other,
+        previous: Previous::Other,
         depth: 0,
+        attribute: None,
+        parameters: None,
         header: None,
+        is_closure: false,
+        may_repeat: false,
     };
     let (mut list, mut texts) = (Vec::new(), Vec::new());
     let (mut from, len) = (0usize, input.as_str().len());
@@ -94,6 +99,8 @@ enum After {
     /// One that a name has to follow, such as `->`.
     Prefix,
     Fn,
+    /// The end of a closure's parameters.
+    Parameters,
     /// A clause's keyword, and its `*` if it has one.
     Keyword,
     /// `for`, in a function's header.
@@ -106,14 +113,34 @@ enum After {
     Text,
 }
 
+/// What the last token was, for a `|` or `||` that follows it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Previous {
+    /// A closure may start. That is also so after a `}` or a `$name`, which may be a whole statement.
+    Other,
+    /// The end of a value, so an operator follows.
+    Value,
+    /// The start of an attribute, before its bracket.
+    Pound,
+}
+
 /// A rule needn't parse, so this goes by the tokens. The parser has to agree, in what the rule writes.
 #[derive(Clone, Copy)]
 struct Finder {
     after: After,
+    previous: Previous,
     /// How many brackets are open.
     depth: usize,
-    /// That of the function's header that it is in. Only there does a word such as `spec` start a clause.
+    /// The depth outside the attribute that it is in.
+    attribute: Option<usize>,
+    /// The depth of the closure's parameters that it is in.
+    parameters: Option<usize>,
+    /// That of the header that it is in, of a function or a closure. Only there does a word such as `spec` start a clause.
     header: Option<usize>,
+    /// Whether that is a closure's, which ends where no clause follows.
+    is_closure: bool,
+    /// Whether there was a `$(`. After one, `)?` may end a repetition, which may be a whole statement.
+    may_repeat: bool,
 }
 
 impl Finder {
@@ -127,6 +154,7 @@ impl Finder {
                 && matches!(self.after, After::Keyword | After::Ghost | After::Opening)
             {
                 self.after = After::Text;
+                self.previous = Previous::Other;
                 return Some(start);
             }
             self.pass(&token);
@@ -137,21 +165,23 @@ impl Finder {
     fn pass(&mut self, token: &Token) {
         let (spelling, after) = (token.spelling(), self.after);
         let is_name = token.kind() == Kind::Plain(TokenKind::Identifier);
+        if self.is_closure && self.header == Some(self.depth) && !may_go_on(token, after) {
+            self.header = None;
+        }
         let is_in_header = self.header == Some(self.depth);
 
         if after == After::Fn && (is_name || spelling == "$") {
             self.header = Some(self.depth);
+            self.is_closure = false;
         } else if is_in_header && matches!(spelling, ";" | "{" | "}" | ")" | "]") {
             self.header = None;
         }
-        match spelling {
-            "(" | "[" | "{" => self.depth = self.depth.saturating_add(1),
-            ")" | "]" | "}" => self.depth = self.depth.saturating_sub(1),
-            _ => {}
-        }
+        let ends_parameters = self.pass_bar(spelling);
+        self.pass_bracket(token);
 
         self.after = match spelling {
             "$" => After::Dollar,
+            _ if ends_parameters => After::Parameters,
             _ if after == After::Dollar && is_name => After::Other,
             "prove" if !matches!(after, After::Keyword | After::Ghost) => After::Prove,
             "!" if after == After::Prove => After::Opening,
@@ -171,5 +201,88 @@ impl Finder {
             _ if is_name && after == After::Ghost => After::GhostName,
             _ => After::Other,
         };
+    }
+
+    /// Whether this ends a closure's parameters.
+    fn pass_bar(&mut self, spelling: &str) -> bool {
+        let is_inside = self.parameters == Some(self.depth);
+        match spelling {
+            "|" if !is_inside && self.previous != Previous::Value => {
+                self.parameters = Some(self.depth);
+                return false;
+            }
+            "|" | "||" if is_inside || self.previous != Previous::Value => {}
+            // It was a pattern's first `|`.
+            "=>" | ";" if is_inside => {
+                self.parameters = None;
+                return false;
+            }
+            _ => return false,
+        }
+        self.parameters = None;
+        self.header = Some(self.depth);
+        self.is_closure = true;
+        true
+    }
+
+    fn pass_bracket(&mut self, token: &Token) {
+        let mut previous = if ends_value(token.kind()) && self.after != After::Dollar {
+            Previous::Value
+        } else {
+            Previous::Other
+        };
+        match token.spelling() {
+            "#" => previous = Previous::Pound,
+            "?" if !self.may_repeat => previous = self.previous,
+            "!" if self.previous == Previous::Pound => previous = Previous::Pound,
+            "(" | "[" | "{" => {
+                self.may_repeat = self.may_repeat || self.after == After::Dollar;
+                if self.previous == Previous::Pound {
+                    self.attribute = Some(self.depth);
+                }
+                self.depth = self.depth.saturating_add(1);
+            }
+            ")" | "]" | "}" => {
+                self.depth = self.depth.saturating_sub(1);
+                if self.attribute == Some(self.depth) {
+                    self.attribute = None;
+                    previous = Previous::Other;
+                }
+                if matches!(self.parameters, Some(depth) if depth > self.depth) {
+                    self.parameters = None;
+                }
+            }
+            _ => {}
+        }
+        self.previous = previous;
+    }
+}
+
+fn ends_value(kind: Kind) -> bool {
+    use TokenKind::{
+        Await, CloseBracket, CloseParen, False, Identifier, Number, Quoted, SelfType, SelfValue, True,
+    };
+
+    matches!(
+        kind,
+        Kind::Plain(
+            Await | CloseBracket | CloseParen | False | Identifier | Number | Quoted | SelfType
+                | SelfValue | True
+        )
+    )
+}
+
+/// Whether a closure's header may go on with this token, by what is before it.
+fn may_go_on(token: &Token, after: After) -> bool {
+    let spelling = token.spelling();
+    match after {
+        After::Parameters => matches!(
+            spelling,
+            "->" | "always" | "canceled" | "ensures" | "for" | "ghost" | "panics_only_if"
+                | "requires" | "spec" | "total_if"
+        ),
+        After::Keyword => spelling == "*" || token.kind() == Kind::Plain(TokenKind::Identifier),
+        After::For => spelling.starts_with("\""),
+        _ => true,
     }
 }

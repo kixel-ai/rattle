@@ -8,6 +8,7 @@ use super::cubical::{I0, I1, IMAX, IMIN, INEG, vis};
 use super::cx::{Cx, LocalKind};
 use super::sig::{INTERVAL, ISONE, LEVEL, Slot, imp_name, is_def};
 use crate::antt::{Dim, EArg, Ex, LamB, Lvl, PiB};
+use crate::names::joined;
 use crate::syntax::{Arg, Defn, Literal, QName, Sort, Term, Visibility, db};
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -1118,7 +1119,7 @@ impl Emitter<'_> {
             Some(fi) if self.is_sigma(&fi.record) => fi.index.to_string(),
             Some(fi) if self.qualified_labels => {
                 let record = match self.names.get(&fi.record) {
-                    Some(n) => format!("{}-{}", n.found_in.replace('.', "-"), n.local),
+                    Some(n) => joined(&n.found_in.replace('.', "-"), &n.local),
                     None => fi
                         .record
                         .text
@@ -1127,7 +1128,7 @@ impl Emitter<'_> {
                         .collect::<Vec<_>>()
                         .join("-"),
                 };
-                format!("{record}-{}", label())
+                joined(&record, &label())
             }
             _ => label(),
         }
@@ -1214,7 +1215,7 @@ impl Emitter<'_> {
                     let fty = self.entry(f).map(|e| e.ty.clone());
                     let rest_ty = nth_pi_body(fty, npars + 1);
                     return self.apply_plain(
-                        Ex::name(format!("{}{proj}", selfrec.prefix)),
+                        Ex::name(joined(&selfrec.word, &proj)),
                         rest_ty,
                         rest,
                         cx,
@@ -1231,7 +1232,7 @@ impl Emitter<'_> {
                     )
                 {
                     let head = match &l.kind {
-                        LocalKind::RecordSelfAs(_, pre) => Ex::name(format!("{pre}{proj}")),
+                        LocalKind::RecordSelfAs(_, word) => Ex::name(joined(word, &proj)),
                         _ => Ex::name(proj),
                     };
                     return self.apply_plain(head, None, rest, cx, m);

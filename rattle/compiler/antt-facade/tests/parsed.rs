@@ -44,7 +44,7 @@ fn an_operator_hides_the_form() {
 fn an_escaped_name_is_found_by_its_spelling() {
     assert_eq!(antt_facade::arguments("«total» a b", "total", 1).get(0), "b");
     assert_eq!(antt_facade::arguments("m.«f» a", "m.f", 0).get(0), "a");
-    assert!(antt_facade::binds_elsewhere("λ «x» y. y", "x", 1));
+    assert!(antt_facade::binds_elsewhere("λ «x» y. y", "x", 1).unwrap());
     assert_eq!(antt_facade::arguments("partial a", "total", 0).count(), 0);
 }
 

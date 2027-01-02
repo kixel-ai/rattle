@@ -63,7 +63,7 @@ pub(crate) fn function<'a>(
         return Ok(standalone);
     };
 
-    check_unsized_method(definitions.items(), owner, &standalone.0, written)?;
+    check_unsized_method(definitions, owner, &standalone.0, written)?;
     match elision::preset(definitions.items(), owner, &standalone.0) {
         Some(preset) => function_with(definitions, types, entry, written, Some(&preset)),
         None => Ok(standalone),

@@ -13,7 +13,7 @@ use serde_json::json;
 
 /// Texts on which a copy of a lexical rule is likely to go wrong. The table has each with what antt makes of it.
 const SAMPLES: &[&str] = &[
-    "x=--y a--b →--c [--d :--e",
+    "«x=--y» «a--b» «→--c» «[--d» «:--e»",
     "\"x\"-- c",
     "«in» -- c",
     "(-- c",

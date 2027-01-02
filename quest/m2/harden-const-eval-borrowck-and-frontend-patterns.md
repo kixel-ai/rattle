@@ -4,7 +4,7 @@
 
 Close concrete untracked compiler soundness and silent-miscompilation holes across `rattle/compiler/{interpreter,driver,elaborate,borrowck,proving,typeck}` outside PR `#46` and PR `#110`: `MaybeUninit` `UnsafeCell` bypass and overwritable dangling `[&local; 0]` detection in const-eval, double-tested long `|` patterns with bindings, associated-type lifetime loss through intermediate impls in `borrowck`, mechanical `#[may_dangle]` dropck enforcement, `const`-eval calls to `unproved` functions, and `Copy`/`move` closure miscompilations.
 
-Non-goals: duplicating [`/quest/m2/compiler-contract-and-tcb-soundness.md`](/quest/m2/compiler-contract-and-tcb-soundness.md) (PR `#46`), [`/quest/m2/close-frontend-lexer-and-borrowck-soundness.md`](/quest/m2/close-frontend-lexer-and-borrowck-soundness.md) (PR `#110`, which covers `roles.rt`, circular assoc bounds, unsized impls, and comment lexers), or Rust-dialect (`.rs`) compatibility fixes.
+Non-goals: duplicating [`/quest/m2/compiler-contract-and-tcb-soundness.md`](/quest/m2/compiler-contract-and-tcb-soundness.md) (PR `#46`), PR `#110` (which covers `roles.rt`, circular assoc bounds, unsized impls, and comment lexers), or Rust-dialect (`.rs`) compatibility fixes.
 
 ## Plan
 
@@ -31,7 +31,6 @@ Decided 2026-12-31 (orchestrator, `/quest-plan` repo-wide bug hunt): ✅ close t
 
 ## Related
 
-- [Close remaining frontend, borrowck, trait-cycle, and comment-lexer soundness holes](/quest/m2/close-frontend-lexer-and-borrowck-soundness.md) - sibling `m2` frontend/borrowck soundness quest (PR `#110`)
 - [Close compiler contract-pattern, lifetime, and AnTT reading soundness holes](/quest/m2/compiler-contract-and-tcb-soundness.md) - sibling `m2` compiler soundness quest (PR `#46`)
 - [Fail closed on ProvedMir axioms, nested FFI bool, and --weak-contracts errors](/quest/m2/close-verified-mir-axioms-ffi-bool-and-weak-contracts.md) - companion `m2` compiler/FFI audit quest
 

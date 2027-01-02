@@ -156,7 +156,7 @@ A derived drop or clone is `#[total]` in any crate, if each function that it cal
 
 A starred clause doesn't know any `&mut`'s last value. So it has only `x-model` and `x-mir` for a value whose type has a lifetime, other than that of a `&T` or a `&[T]`. Any other `new` that it reaches, as through a ghost member, is an unknown constant and not the last value.
 
-A path like `x.new` from a parameter is refused in a starred clause other than `ensures io`, a `requires`, an `always io`, a `total_if`, a `panics_only_if` and a `spec` that names the other clauses. That is a check of the text, for slips. It doesn't cover any other `spec`, a closure, a ghost field or a function from `specs/`. It also misses a `&pin mut`, and the rest of a line after any `--`, even one in a string.
+A path like `x.new` from a parameter is refused in a starred clause other than `ensures io`, a `requires`, an `always io`, a `total_if`, a `panics_only_if` and a `spec` that names the other clauses. That is a check of the text, for slips. It doesn't cover any other `spec`, a closure, a ghost field or a function from `specs/`. It also misses a `&pin mut`.
 
 ## A thread's account
 

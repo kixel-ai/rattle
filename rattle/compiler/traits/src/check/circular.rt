@@ -1,22 +1,27 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Refuses impls whose supertraits rest on each other.
+//! Refuses impls whose supertraits or associated-type bounds rest on each other.
 //!
 //! With `A: Sync` and `B: A`, `impl<T: B> A for T` takes `Sync` from the `A` in its `B`. That is fine
 //! until `impl B for S` takes its `A` from that very impl, which would make any `S` `Sync`.
 
+mod taken;
+
 ghost { from Rattle.traits.specs.Solving use Continues, IsReady };
 ghost { from Rattle.types.specs.Table use Has };
+ghost { from RattleLemmas.Options use IfSome };
 
 use crate::bounds::trait_in;
+use crate::check::circular::taken::Taken;
 use crate::proved::Solver;
 use base::{ItemId, SmallVec};
+use std::collections::{HashMap, HashSet};
 use types::proved::Inference;
-use types::{Head, Item, ItemKind, Items, Part, Sort, Table, Ty};
-use walk::Seen;
+use types::{Head, Interner, Item, ItemKind, Items, Parameter, Part, Sort, Table, Ty};
+use walk::{Postorder, Seen, Step};
 
-/// A real chain takes a few steps for each impl on it.
+/// A real chain takes a few steps for each witness on it.
 const MAX_STEPS: u32 = 1 << 16;
 
 /// Whether `ty` has each marker that a bound by this trait implies, by a search of its own. If every
@@ -52,7 +57,7 @@ fn lacks_marker(solver: &Solver<'_>, inference: &mut Inference, id: ItemId, ty: 
 }
 
 /// The trait, and each of its supertraits once.
-fn implied_by(items: &Items, trait_id: ItemId) -> SmallVec<ItemId> {
+pub(super) fn implied_by(items: &Items, trait_id: ItemId) -> SmallVec<ItemId> {
     let (mut all, mut next) = (SmallVec::from_slice(&[trait_id]), 0usize);
     while next < all.len() {
         add_supertraits(items, all.as_slice()[next], &mut all);
@@ -108,98 +113,350 @@ fn own_head(item: &Item, subject: Ty) -> Option<Head> {
     Some(if whole == own { head } else { Head::Error })
 }
 
-/// A term that an impl stores. `caller` is the place of the term that gave that impl its arguments.
-#[derive(Clone, Copy)]
-struct Stored {
-    owner: ItemId,
-    term: Ty,
-    caller: Option<usize>,
-}
-
-/// Whether following supertraits from one of an impl's stored witnesses never ends.
+/// Whether following the bounds that an impl's stored witness shows never ends.
 pub(crate) fn has_endless_part(items: &Items, item: &Item, index: u32) -> bool {
-    let Some(start) = stored(items, item.id(), index, None) else {
-        return false;
-    };
-    let (mut pending, mut callers, mut seen) = (
-        SmallVec::from_slice(&[start]),
-        SmallVec::new(),
-        Seen::new(),
-    );
-    while let Some(next) = pending.pop() {
-        if callers.len() > MAX_STEPS as usize {
-            return true;
-        }
-        if !follow(items, next, &mut pending, &mut callers, &mut seen) {
-            return true;
-        }
+    match stored(item, index) {
+        Some(term) => is_endless(items, item, term).unwrap_or(true),
+        None => false,
     }
-    false
 }
 
-/// Finds the impl that a witness is, and adds its supertraits' witnesses. It is false if that never ends.
-fn follow(
-    items: &Items,
-    start: Stored,
-    pending: &mut SmallVec<Stored>,
-    callers: &mut SmallVec<Stored>,
-    seen: &mut Seen<(ItemId, Ty)>,
-) -> bool {
-    let (mut at, mut wanted) = (start, SmallVec::new());
-    for _ in 0..MAX_STEPS {
-        let Some(next) = step(items, at, &mut wanted, callers) else {
-            add_parts(items, at, pending, callers, seen);
-            return true;
+/// It is `None` if a term isn't as an impl stores it, or if there are too many impls to follow.
+fn is_endless(items: &Items, item: &Item, term: Ty) -> Option<bool> {
+    let taken = Taken::from(items, item, term)?;
+    Chain::new(items, taken).is_endless_from(item, term)
+}
+
+/// A term that a witness leads to.
+#[derive(Clone, Copy)]
+enum Lead {
+    Start(Ty),
+    /// One of its parts, or a witness that an unknown family is given.
+    Part(Ty, Ty),
+    Argument(Ty, Ty),
+}
+
+/// The witnesses that an impl's leads to, at the arguments that each has there. Equal ones have one
+/// entry.
+///
+/// `Error` stands for an argument that no chain depends on. That is any type, since no witness is
+/// chosen by it again. It is also a witness that the impl is given, and whatever is taken from one: it
+/// comes from another impl, whose own chains end. So `impl<X: T> T for V<X> { type Next = V<X::Next>; }`
+/// has one entry. So does `impl<X: T> T for V<X> { type Next = V<V<X>>; }`, as no chain takes a part of
+/// its `X`.
+///
+/// An `Error` with children is taken from a family, such as `T::Of<X>`, of an impl that isn't known here.
+/// Its children are the witnesses that this impl gives the family. The family may hand back any of them,
+/// or any part of one, so it leads to each of them. If one leads back to it, then some impl of the family
+/// takes it from itself, as one with `type Of<X: T> = X;` can. So this is refused, even if no impl does.
+///
+/// Such a family can also come back inside an argument, as with `impl<W: I> T for Q<W> where W::Of: T`.
+/// A witness with itself inside would never end either. Of a witness that is only an argument, just its
+/// own arguments count, and not its parts, as those aren't inside it.
+///
+/// A part of a known impl is only looked up once a chain needs it. So one that keeps taking parts of its
+/// own arguments runs out of steps, although Rust would find that it comes back to the same types.
+/// So does one whose arguments grow, if a chain takes them, as with `type Before = X` beside that `Next`.
+#[derive(Drop)]
+struct Chain<'a> {
+    items: &'a Items,
+    taken: Taken,
+    met: Interner,
+    seen: Seen<Ty>,
+    pending: SmallVec<Lead>,
+    parts: HashMap<Ty, SmallVec<Ty>>,
+    arguments: HashMap<Ty, SmallVec<Ty>>,
+    /// Each argument that an impl was met with.
+    held: HashSet<(Ty, Ty)>,
+    /// Those that are taken from a family that isn't known here.
+    unknown: SmallVec<Ty>,
+    steps_left: u32,
+}
+
+impl<'a> Chain<'a> {
+    fn new(items: &'a Items, taken: Taken) -> Self {
+        Chain {
+            items,
+            taken,
+            met: Interner::new(0),
+            seen: Seen::new(),
+            pending: SmallVec::new(),
+            parts: HashMap::new(),
+            arguments: HashMap::new(),
+            held: HashSet::new(),
+            unknown: SmallVec::new(),
+            steps_left: MAX_STEPS,
+        }
+    }
+
+    /// It is `None` if a term isn't as an impl stores it.
+    fn is_endless_from(&mut self, item: &Item, term: Ty) -> Option<bool> {
+        let mut given = SmallVec::new();
+        for _ in item.generics().parameters() {
+            given.push(self.left_out()?);
+        }
+        let start = self.at_arguments(item.table(), term, given.as_slice())?;
+        self.pending.push(Lead::Start(start));
+        while let Some(lead) = self.pending.pop() {
+            let (Lead::Start(next) | Lead::Part(_, next) | Lead::Argument(_, next)) = lead;
+            let Some((found, passed)) = self.follow(next)? else {
+                return Some(true);
+            };
+            match lead {
+                Lead::Start(_) => {}
+                Lead::Part(from, _) => add_lead(&mut self.parts, from, found),
+                Lead::Argument(from, _) => add_lead(&mut self.arguments, from, found),
+            }
+            // What it was taken from may hand on an argument that has no entry of its own there.
+            if let Lead::Part(from, _) | Lead::Argument(from, _) = lead
+                && self.taken.gives_witnesses()
+            {
+                for &it in passed.as_slice() {
+                    add_lead(&mut self.arguments, from, it);
+                }
+            }
+            self.expand(lead, found)?;
+        }
+        Some(self.has_circle())
+    }
+
+    /// Adds what one leads to, once.
+    fn expand(&mut self, lead: Lead, found: Ty) -> Option<()> {
+        if let Some(Head::Impl(id)) = head_in(self.met.table(), found) {
+            if !matches!(lead, Lead::Argument(..)) && self.seen.is_new(found) {
+                self.add_parts(id, found)?;
+            }
+        } else if !self.is_left_out(found) && self.seen.is_new(found) {
+            self.unknown.push(found);
+            for &given in children_in(self.met.table(), found)?.as_slice() {
+                self.pending.push(Lead::Part(found, given));
+            }
+        }
+        Some(())
+    }
+
+    /// Whether one from an unknown family leads back to itself, or there are too many to tell.
+    fn has_circle(&mut self) -> bool {
+        for index in 0..self.unknown.len() {
+            let Some(&start) = self.unknown.as_slice().get(index) else {
+                return true;
+            };
+            if self.leads_back(start) {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn leads_back(&mut self, start: Ty) -> bool {
+        // Each with whether its parts count.
+        let (mut whole, mut inside) = (Seen::new(), Seen::new());
+        let mut pending = SmallVec::from_slice(&[(start, true)]);
+        while let Some((at, has_parts)) = pending.pop() {
+            for &(leads, are_parts) in &[(&self.parts, true), (&self.arguments, false)] {
+                let Some(all) = leads.get(&at) else {
+                    continue;
+                };
+                if are_parts && !has_parts {
+                    continue;
+                }
+                for &next in all.as_slice() {
+                    if next == start || self.steps_left == 0 {
+                        return true;
+                    }
+                    self.steps_left = self.steps_left.saturating_sub(1);
+                    let counts_parts = are_parts || self.is_unknown(next);
+                    let seen = if counts_parts { &mut whole } else { &mut inside };
+                    if seen.is_new(next) {
+                        pending.push((next, counts_parts));
+                    }
+                }
+            }
+        }
+        false
+    }
+
+    /// The impl that a witness is, or what it is taken from if that isn't known here. The inner `None`
+    /// means that it is taken from itself. This also gives each impl that it is taken from on the way.
+    fn follow(&mut self, start: Ty) -> Option<Option<(Ty, SmallVec<Ty>)>> {
+        let (mut at, mut wanted, mut passed) = (start, SmallVec::new(), SmallVec::new());
+        while self.steps_left > 0 {
+            self.steps_left = self.steps_left.saturating_sub(1);
+            match head_in(self.met.table(), at)? {
+                Head::Part(_) | Head::Apply(_) => {
+                    wanted.push(at);
+                    at = child_in(self.met.table(), at, 0)?;
+                }
+                Head::Impl(id) => {
+                    let Some(part) = wanted.pop() else {
+                        return Some(Some((at, passed)));
+                    };
+                    passed.push(at);
+                    at = self.part_of(id, at, part)?;
+                }
+                _ => {
+                    // The family that it is taken from is given the witnesses of each `Apply` on the way.
+                    let mut given = SmallVec::from_slice(&[at]);
+                    while let Some(part) = wanted.pop() {
+                        let own = children_in(self.met.table(), part)?;
+                        given.extend_from_slice(own.as_slice().get(1..)?);
+                    }
+                    return Some(Some((self.unknown_given(given.as_slice())?, passed)));
+                }
+            }
+        }
+        Some(None)
+    }
+
+    /// `part` is a `Part` or an `Apply`, and `whole` is the impl that it is taken from.
+    fn part_of(&mut self, id: ItemId, whole: Ty, part: Ty) -> Option<Ty> {
+        let item = self.items.find(id)?;
+        let mut arguments = children_in(self.met.table(), whole)?;
+        match head_in(self.met.table(), part)? {
+            // A family's arguments have types too, and a type isn't on a chain.
+            Head::Part(index) if is_type(self.items, trait_of(item)?, index) => self.left_out(),
+            Head::Part(index) => {
+                self.at_arguments(item.table(), stored(item, index)?, arguments.as_slice())
+            }
+            Head::Apply(family) => {
+                let own = children_in(self.met.table(), part)?;
+                arguments.extend_from_slice(own.as_slice().get(1..)?);
+                // What is behind a returned `impl Trait` isn't known here, as for a witness that is given.
+                if self.items.is_returned_impl(id) {
+                    return self.unknown_given(arguments.as_slice());
+                }
+                self.hidden_impl(id, family, arguments)
+            }
+            _ => None,
+        }
+    }
+
+    /// Every other part of an impl counts, whatever type it is a bound on.
+    fn add_parts(&mut self, id: ItemId, whole: Ty) -> Option<()> {
+        let item = self.items.find(id)?;
+        let ItemKind::Impl(it) = item.kind() else {
+            return None;
         };
-        at = next;
+        let arguments = children_in(self.met.table(), whole)?;
+        for &(_, term) in it.witnesses() {
+            let part = self.at_arguments(item.table(), term, arguments.as_slice())?;
+            self.pending.push(Lead::Part(whole, part));
+        }
+        if self.items.is_returned_impl(id) {
+            return Some(());
+        }
+
+        let trait_id = trait_of(item)?;
+        for index in 0..part_count(self.items, trait_id) {
+            if is_family(self.items, trait_id, index) {
+                let arguments = SmallVec::from_slice(arguments.as_slice());
+                let hidden = self.hidden_impl(id, base::checked::to_u32(index), arguments)?;
+                self.pending.push(Lead::Part(whole, hidden));
+            }
+        }
+        Some(())
     }
-    false
+
+    /// An impl's hidden one for a family. Any arguments that are missing are the family's own, which can
+    /// be anything.
+    fn hidden_impl(&mut self, id: ItemId, family: u32, mut arguments: SmallVec<Ty>) -> Option<Ty> {
+        let trait_id = trait_of(self.items.find(id)?)?;
+        let hidden = self.items.family(trait_id, family)?.impl_in(id);
+        let count = self.items.find(hidden)?.generics().parameters().len();
+        while arguments.len() < count {
+            arguments.push(self.left_out()?);
+        }
+        self.impl_at(hidden, arguments.as_slice())
+    }
+
+    fn left_out(&mut self) -> Option<Ty> {
+        self.met.try_add(Head::Error, &[], &[])
+    }
+
+    /// What is taken from a family that isn't known here, and is given these.
+    fn unknown_given(&mut self, given: &[Ty]) -> Option<Ty> {
+        let mut all: SmallVec<Ty> = SmallVec::new();
+        for &term in given {
+            let own = if head_in(self.met.table(), term)? == Head::Error {
+                children_in(self.met.table(), term)?
+            } else {
+                SmallVec::from_slice(&[term])
+            };
+            for &it in own.as_slice() {
+                if !all.as_slice().contains(&it) {
+                    all.push(it);
+                }
+            }
+        }
+        self.met.try_add(Head::Error, &[], all.as_slice())
+    }
+
+    fn is_unknown(&self, term: Ty) -> bool {
+        head_in(self.met.table(), term) == Some(Head::Error)
+    }
+
+    /// Whether it is an `Error` with no children.
+    fn is_left_out(&self, term: Ty) -> bool {
+        self.is_unknown(term) && child_in(self.met.table(), term, 0).is_none()
+    }
+
+    fn impl_at(&mut self, id: ItemId, arguments: &[Ty]) -> Option<Ty> {
+        let parameters = self.items.find(id)?.generics().parameters();
+        let (mut kept, mut inside) = (SmallVec::new(), SmallVec::new());
+        for (&argument, parameter) in arguments.iter().zip(parameters) {
+            let index = base::checked::to_u32(kept.len());
+            if matches!(parameter, Parameter::Witness(_)) && !self.is_left_out(argument) {
+                inside.push(argument);
+            }
+            kept.push(match parameter {
+                Parameter::Witness(_) if self.taken.has(id, index) => argument,
+                _ => self.left_out()?,
+            });
+        }
+        let made = self.met.try_add(Head::Impl(id), &[], kept.as_slice())?;
+        if self.taken.gives_witnesses() {
+            for &argument in inside.as_slice() {
+                if self.held.insert((made, argument)) {
+                    self.pending.push(Lead::Argument(made, argument));
+                }
+            }
+        }
+        Some(made)
+    }
+
+    /// An impl's term, at the arguments of a witness that it is part of.
+    fn at_arguments(&mut self, table: &Table, term: Ty, arguments: &[Ty]) -> Option<Ty> {
+        let mut walk = Postorder::new(term);
+        loop {
+            match walk.step() {
+                Step::Enter(part) => match head_in(table, part)? {
+                    Head::Parameter(index) => walk.finish(*arguments.get(index as usize)?),
+                    Head::Part(_) | Head::Apply(_) | Head::Impl(_) => {
+                        walk.open(part, table.children_at(part));
+                    }
+                    _ => walk.finish(self.left_out()?),
+                },
+                Step::Leave(part) => {
+                    let made = match head_in(table, part)? {
+                        Head::Impl(id) => self.impl_at(id, walk.results())?,
+                        _ if self.is_unknown(*walk.results().first()?) =>
+                            self.unknown_given(walk.results())?,
+                        head => self.met.try_add(head, &[], walk.results())?,
+                    };
+                    walk.finish(made);
+                }
+                Step::Done => return Some(walk.result()),
+            }
+        }
+    }
 }
 
-fn add_parts(
-    items: &Items,
-    at: Stored,
-    pending: &mut SmallVec<Stored>,
-    callers: &mut SmallVec<Stored>,
-    seen: &mut Seen<(ItemId, Ty)>,
-) -> Option<()> {
-    let Head::Impl(id) = head_in(items.find(at.owner)?.table(), at.term)? else {
-        return None;
-    };
-    let trait_id = trait_of(items.find(id)?)?;
-    if is_repeated(items, trait_id, at, seen) {
-        return None;
+fn add_lead(leads: &mut HashMap<Ty, SmallVec<Ty>>, from: Ty, to: Ty) {
+    if let Some(all) = leads.get_mut(&from) {
+        all.push(to);
+    } else {
+        leads.insert(from, SmallVec::from_slice(&[to]));
     }
-
-    let caller = callers.len();
-    callers.push(at);
-    for part in 0..part_count(items, trait_id) {
-        add_part(items, (id, trait_id), part, caller, pending);
-    }
-    Some(())
-}
-
-/// `Self` is the same throughout. But under a trait's other arguments one term is many witnesses.
-fn is_repeated(items: &Items, trait_id: ItemId, at: Stored, seen: &mut Seen<(ItemId, Ty)>) -> bool {
-    // Each trait has `Self` and its own witness.
-    if !matches!(items.find(trait_id), Some(item) if item.generics().parameter_count() == 2) {
-        return false;
-    }
-    !seen.is_new((at.owner, at.term))
-}
-
-fn add_part(
-    items: &Items,
-    (id, trait_id): (ItemId, ItemId),
-    part: usize,
-    caller: usize,
-    pending: &mut SmallVec<Stored>,
-) -> Option<()> {
-    if part_bound(items, trait_id, part)?.0 != Head::Parameter(0) {
-        return None;
-    }
-    pending.push(stored(items, id, base::checked::to_u32(part), Some(caller))?);
-    Some(())
 }
 
 pub(crate) fn trait_of(item: &Item) -> Option<ItemId> {
@@ -209,51 +466,39 @@ pub(crate) fn trait_of(item: &Item) -> Option<ItemId> {
     }
 }
 
-/// `wanted` has the parts that are still to be taken, the next one last. It ends with `None`.
-fn step(
-    items: &Items,
-    at: Stored,
-    wanted: &mut SmallVec<u32>,
-    callers: &mut SmallVec<Stored>,
-) -> Option<Stored> {
-    match head_in(items.find(at.owner)?.table(), at.term)? {
-        Head::Part(index) => {
-            wanted.push(index);
-            child_of(items, at, 0)
-        }
-        Head::Parameter(index) => child_of(
-            items,
-            *callers.as_slice().get(at.caller?)?,
-            index as usize,
-        ),
-        Head::Impl(id) => {
-            let (part, caller) = (wanted.pop()?, callers.len());
-            callers.push(at);
-            stored(items, id, part, Some(caller))
-        }
-        _ => None,
-    }
+fn is_family(items: &Items, trait_id: ItemId, index: usize) -> bool {
+    let Some(item) = items.find(trait_id) else {
+        return false;
+    };
+    matches!(item.kind(), ItemKind::Trait(it) if matches!(it.parts().get(index), Some(Part::Family(_))))
 }
 
-fn child_of(items: &Items, whole: Stored, index: usize) -> Option<Stored> {
-    let term = child_in(items.find(whole.owner)?.table(), whole.term, index)?;
-    Some(Stored { term, ..whole })
+fn is_type(items: &Items, trait_id: ItemId, index: u32) -> bool {
+    let Some(item) = items.find(trait_id) else {
+        return false;
+    };
+    matches!(item.kind(), ItemKind::Trait(it)
+        if matches!(it.parts().get(index as usize), Some(Part::Type(_))))
 }
 
-fn stored(items: &Items, owner: ItemId, part: u32, caller: Option<usize>) -> Option<Stored> {
-    let ItemKind::Impl(it) = items.find(owner)?.kind() else {
+fn stored(item: &Item, part: u32) -> Option<Ty> {
+    let ItemKind::Impl(it) = item.kind() else {
         return None;
     };
     for &(index, term) in it.witnesses() {
         if index == part {
-            return Some(Stored {
-                owner,
-                term,
-                caller,
-            });
+            return Some(term);
         }
     }
     None
+}
+
+fn children_in(table: &Table, whole: Ty) -> Option<SmallVec<Ty>> {
+    if table.has(whole) {
+        Some(SmallVec::from_slice(table.children_at(whole)))
+    } else {
+        None
+    }
 }
 
 fn child_in(table: &Table, whole: Ty, index: usize) -> Option<Ty> {
@@ -264,7 +509,9 @@ fn child_in(table: &Table, whole: Ty, index: usize) -> Option<Ty> {
     }
 }
 
-fn head_in(table: &Table, ty: Ty) -> Option<Head> {
+fn head_in(table: &Table, ty: Ty) -> Option<Head>
+    ensures { IfSome result (λ _. Has table.now ty) }
+{
     if table.has(ty) {
         Some(table.head_at(ty))
     } else {

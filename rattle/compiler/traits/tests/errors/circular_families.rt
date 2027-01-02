@@ -1,0 +1,80 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+// An impl of a family such as `T::Of<X>` may hand back a witness that it is given. So an impl can't give
+// it one that leads back to what it is for.
+
+trait Magic { fn magic() -> u8; }
+
+// Nothing implements `Magic` here, as `Part` of `Q<Wrap<T>>` is the family's, which may be given by `X`.
+trait Has { type Part; }
+trait Claims: Has<Part: Magic> {}
+trait Marked: Claims {}
+trait Fam { type Of<X: Marked>: Claims; }
+trait Indirect { type Target<Z>: Claims; }
+struct Q<W>(W);
+impl<W: Indirect> Has for Q<W> { type Part = <W::Target<u8> as Has>::Part; }
+impl<W: Indirect> Claims for Q<W> {}
+impl<W: Indirect> Marked for Q<W> {}
+struct Wrap<T>(T);
+impl<T: Fam> Indirect for Wrap<T> { type Target<Z> = T::Of<Q<Wrap<T>>>; }
+
+// Here no associated type uses the bound that leads back, and only a method does.
+trait Goes { type Part; fn go(n: u8) -> u8; }
+trait GoesToo: Goes {}
+trait GoesFam { type Of<X: GoesToo>: Goes; }
+trait GoesIndirect { type Target<Z>: Goes; }
+struct G<W>(W);
+impl<W: GoesIndirect> Goes for G<W> where W::Target<u8>: Goes {
+    type Part = u8;
+    fn go(n: u8) -> u8 { <W::Target<u8> as Goes>::go(n) }
+}
+impl<W: GoesIndirect> GoesToo for G<W> {}
+impl<T: GoesFam> GoesIndirect for Wrap<T> { type Target<Z> = T::Of<G<Wrap<T>>>; }
+
+// And here nothing uses it at all.
+trait Named { type Part; }
+trait NamedToo: Named {}
+trait NamedFam { type Of<X: NamedToo>: Named; }
+trait NamedIndirect { type Target<Z>: Named; }
+struct N<W>(W);
+impl<W: NamedIndirect> Named for N<W> where W::Target<u8>: Named { type Part = u8; }
+impl<W: NamedIndirect> NamedToo for N<W> {}
+impl<T: NamedFam> NamedIndirect for Wrap<T> { type Target<Z> = T::Of<N<Wrap<T>>>; }
+
+// Nor can it inside another witness, as a second argument, by turns, or by way of another family.
+struct Fixed;
+impl Magic for u8 { fn magic() -> u8 { 1 } }
+impl Has for Fixed { type Part = u8; }
+impl Claims for Fixed {}
+impl Marked for Fixed {}
+struct Two<X, Y>(X, Y);
+impl<X: Claims, Y: Claims> Has for Two<X, Y> { type Part = Y::Part; }
+impl<X: Claims, Y: Claims> Claims for Two<X, Y> {}
+impl<X: Claims, Y: Claims> Marked for Two<X, Y> {}
+
+struct Nested<T>(T);
+impl<T: Fam> Indirect for Nested<T> { type Target<Z> = T::Of<Two<Fixed, Q<Nested<T>>>>; }
+
+trait Pairs { type Of<X: Marked, Y: Marked>: Claims; }
+struct Second<T>(T);
+impl<T: Pairs> Indirect for Second<T> { type Target<Z> = T::Of<Fixed, Q<Second<T>>>; }
+
+struct Left<T>(T);
+struct Right<T>(T);
+impl<T: Fam> Indirect for Left<T> { type Target<Z> = T::Of<Q<Right<T>>>; }
+impl<T: Fam> Indirect for Right<T> { type Target<Z> = T::Of<Q<Left<T>>>; }
+
+trait Deep { type Of<X: Marked>: Marked; }
+struct Both<T, U>(T, U);
+impl<T: Deep, U: Fam> Indirect for Both<T, U> { type Target<Z> = U::Of<T::Of<Q<Both<T, U>>>>; }
+
+// None of these leads back to itself.
+struct Plain<T>(T);
+impl<T: Fam> Indirect for Plain<T> { type Target<Z> = T::Of<Fixed>; }
+struct Twice<T>(T);
+impl<T: Deep, U: Fam> Indirect for Two<Twice<T>, U> { type Target<Z> = U::Of<T::Of<Fixed>>; }
+struct Other<T>(T);
+impl<T: Fam> Indirect for Other<T> { type Target<Z> = T::Of<Q<Plain<T>>>; }
+struct Handed<T, U>(T, U);
+impl<T: Fam, U: Indirect> Indirect for Handed<T, U> { type Target<Z> = T::Of<Q<U>>; }

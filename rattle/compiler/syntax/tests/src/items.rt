@@ -291,6 +291,9 @@ fn refuses_misleading_characters() {
         " ForbiddenCharacter at ",
     );
     check("mod a;\t// ≤\r\n", "Module [a];");
+    for gap in ["\u{a0}", "\u{2007}", "\u{202f}", "\u{3000}"] {
+        check(&format!("fn f() ensures {{\n P{gap}-- }}\n }};"), " ForbiddenCharacter at ");
+    }
 }
 
 fn check_clause(text: &str) {
@@ -301,7 +304,10 @@ fn check_clause(text: &str) {
 #[test]
 fn a_clause_ends_where_antt_ends_it() {
     check_clause("\n a {- 6\" -} -- \" }} requires { False\n");
-    check_clause(" P a--b ");
+    check_clause("\n P\t-- } requires { False\n");
+    check_clause(" P «a--b» ");
+    assert_eq!(syntax::antt_len(b"{\n P\r-- }\n}"), Ok(11));
+    assert_eq!(syntax::antt_code("\"--\" «--» {- {- x -} -} y -- }"), "\"--\" «--»               y     ");
     check_clause(" P {- a -- b {- } -} -} ");
     check_clause("\n P (--}\n) ");
     check_clause(" \"}\\\"\" b'}' b'\\'' x' «}» ");

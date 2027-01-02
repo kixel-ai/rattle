@@ -568,6 +568,16 @@ impl<'a> Scope<'a> {
         check_size(self.items(), types, default)?;
         Ok(default)
     }
+
+    /// How many of a trait's parameters a bound gives arguments for, with `Self`. Its levels don't count.
+    pub(crate) fn written_count(&self, item: &Item, segment: Segment<'a>) -> u32 {
+        let mut position = after_levels(item, segment, self.level_argument_count(item, segment));
+        let mut count = 1u32;
+        while next_term(item, segment, &mut position).is_some() {
+            count = count.saturating_add(1);
+        }
+        count
+    }
 }
 
 /// How many of its lifetimes aren't elided, from this one on.

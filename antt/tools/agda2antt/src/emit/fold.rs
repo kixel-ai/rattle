@@ -22,6 +22,7 @@
 use super::Emitter;
 use super::cx::{Cx, LocalKind};
 use crate::antt::{self, EArg, Ex, LamB, Lvl};
+use crate::names::{joined, subscript};
 use crate::syntax::{Arg, Clause, Pattern, QName, Term, db};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
@@ -42,6 +43,11 @@ pub struct Block {
     pending: HashSet<String>,
     /// clause keys shared by helpers of different types
     ambiguous: HashSet<String>,
+}
+
+/// The name of the 'k'th helper: 'base-λₖ'.
+fn lambda(base: &str, k: usize) -> String {
+    joined(base, &format!("λ{}", subscript(k)))
 }
 
 /// Helper names renumbered from ₀ per base, in block order — candidates that did not earn their
@@ -74,12 +80,12 @@ pub fn renumber(
             continue;
         };
         let k = next.entry(base.to_string()).or_default();
-        let mut new = format!("{base}-λ{}", crate::names::subscript(*k));
+        let mut new = lambda(base, *k);
         // a name another declaration of the module already took (two operators whose bases
         // coincide), or one the texts already use for something else, is skipped
         while (taken(&new) || present.contains(new.as_str())) && new != *name {
             *k += 1;
-            new = format!("{base}-λ{}", crate::names::subscript(*k));
+            new = lambda(base, *k);
         }
         *k += 1;
         if new != *name {
@@ -819,7 +825,7 @@ impl Emitter<'_> {
                     // 'base-λₖ' from the block's size on (a name the block holds already, taken
                     // over from an earlier rendering, is no candidate)
                     let candidates = (b.names.len()..)
-                        .map(|k| format!("{}-λ{}", frame.base, crate::names::subscript(k)))
+                        .map(|k| lambda(&frame.base, k))
                         .filter(|c| !b.names.contains(c));
                     self.invent(candidates, &cx.taboo, true)
                 };

@@ -7,12 +7,16 @@ from Prim.Native.Nat use ◌-◌
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
 use Rattle.goal_lemmas.specs.Loops as loops
 use Rattle.traits.crate.needs {𝓁} as goal
+from Rattle.traits.specs.Lemmas.Lasting use left_of
+from Rattle.types.specs.Table use Has
+from Rattle.types.types use table-Ty as Ty
+from RattleLemmas.Proofs.Rules use elements
 from std.List use ◌∷◌
 from std.Path use ◌≡◌
 
-pub check-unsized_impls-bounds_self-starts_with_self-requires :
-    goal.check-unsized_impls-bounds_self-starts_with_self-requires-goal
-check-unsized_impls-bounds_self-starts_with_self-requires known =
+pub check-unsized_impls-bounds_self-subject_of-requires :
+    goal.check-unsized_impls-bounds_self-subject_of-requires-goal
+check-unsized_impls-bounds_self-subject_of-requires known =
     let parameter-same : known.into_iter.result ≡ known.parameters.result.now = grind_qf in
     let parameter-loop = known.loop-parameter.invariant in
     let parameter-steps : known.loop-parameter.parameter-iterator ≡ known.in-Some.field-0.now
@@ -73,22 +77,121 @@ check-unsized_impls-first_missing-loop-member-preserved known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     loops.counted_step member-loop member-steps grind_qf
 
-pub check-unsized_impls-may_take_a_form-head_at-requires :
-    goal.check-unsized_impls-may_take_a_form-head_at-requires-goal
-check-unsized_impls-may_take_a_form-head_at-requires known =
-    let part-same : known.into_iter.result ≡ known.children_at.result.now = grind_qf in
-    let part-loop = known.loop-part.invariant in
-    let part-steps : known.loop-part.part-iterator ≡ known.in-Some.field-0.now
-          ∷ known.borrow-next.new =
-      rw known.in-Some.is at known.next.ensures.value.lower in
-    let part-item = loops.counted_item part-loop part-same part-steps known.in-Some.field-0.now in
-    grind usual
+pub check-unsized_impls-meets_bound-solve_fully-2-requires-clause-goals :
+    goal.check-unsized_impls-meets_bound-solve_fully-2-requires-clause-goals-goal
+check-unsized_impls-meets_bound-solve_fully-2-requires-clause-goals known =
+    grind (usual, elements)
 
-pub check-unsized_impls-may_take_a_form-loop-part-preserved :
-    goal.check-unsized_impls-may_take_a_form-loop-part-preserved-goal
-check-unsized_impls-may_take_a_form-loop-part-preserved known =
-    let part-loop = known.loop-part.invariant in
-    let part-steps : known.loop-part.part-iterator ≡ known.in-Some.field-0.now
-          ∷ known.borrow-next.new =
+pub check-unsized_impls-target_meets-meets_given-requires-clause-has :
+    goal.check-unsized_impls-target_meets-meets_given-requires-clause-has-goal
+check-unsized_impls-target_meets-meets_given-requires-clause-has known =
+    grind (usual, elements)
+
+pub check-unsized_impls-needs_of-loop-index-preserved-2 :
+    goal.check-unsized_impls-needs_of-loop-index-preserved-2-goal
+check-unsized_impls-needs_of-loop-index-preserved-2 known =
+    grind (usual, elements)
+
+pub check-unsized_impls-elements_have-loop-element-preserved :
+    goal.check-unsized_impls-elements_have-loop-element-preserved-goal
+check-unsized_impls-elements_have-loop-element-preserved known =
+    let steps : known.loop-element.element-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step part-loop part-steps grind_qf
+    let left = left_of (Has known.loop-element.inference.table) known.in-Some.field-0.now known.borrow-next.new (rw steps at known.loop-element.invariant.1) in
+    grind (usual, elements)
+
+pub check-unsized_impls-fits-add-requires :
+    goal.check-unsized_impls-fits-add-requires-goal
+check-unsized_impls-fits-add-requires known =
+    known.new-pairs.ensures.value known.args.in_trait.now.table known.args.in_impl.now.table
+
+pub check-unsized_impls-impl-Pairs-add-loop-pairs-preserved :
+    goal.check-unsized_impls-impl-Pairs-add-loop-pairs-preserved-goal
+check-unsized_impls-impl-Pairs-add-loop-pairs-preserved known =
+    grind (usual, elements)
+
+pub check-unsized_impls-have_elements-loop-pointer-preserved :
+    goal.check-unsized_impls-have_elements-loop-pointer-preserved-goal
+check-unsized_impls-have_elements-loop-pointer-preserved known =
+    let steps : known.loop-pointer.pointer-iterator ≡ known.in-Some-next.field-0.now ∷ known.borrow-next.new =
+      rw known.in-Some-next.is at known.next.ensures.value.lower in
+    let left = left_of (Has known.args.in_impl.now.table) known.in-Some-next.field-0.now known.borrow-next.new (rw steps at known.loop-pointer.invariant.1) in
+    grind (usual, elements)
+
+pub check-unsized_impls-results_fit-loop-hidden-preserved :
+    goal.check-unsized_impls-results_fit-loop-hidden-preserved-goal
+check-unsized_impls-results_fit-loop-hidden-preserved known =
+    let steps : known.loop-hidden.hidden-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
+      rw known.in-Some.is at known.next.ensures.value.lower in
+    let left = left_of 
+        (λ (pair : Ty × Ty). Has known.args.in_trait.now.table pair.0 × Has known.args.in_impl.now.table pair.1)
+        known.in-Some.field-0.now known.borrow-next.new (rw steps at known.loop-hidden.invariant.1) in
+    grind (usual, elements)
+
+pub check-unsized_impls-result_fits-loop-index-init :
+    goal.check-unsized_impls-result_fits-loop-index-init-goal
+check-unsized_impls-result_fits-loop-index-init known =
+    grind (usual, elements)
+
+pub check-unsized_impls-target_meets-meets_given-requires-clause-pending :
+    goal.check-unsized_impls-target_meets-meets_given-requires-clause-pending-goal
+check-unsized_impls-target_meets-meets_given-requires-clause-pending known =
+    grind (usual, elements)
+
+pub check-unsized_impls-impl-Pairs-add-loop-pairs-preserved-2 :
+    goal.check-unsized_impls-impl-Pairs-add-loop-pairs-preserved-2-goal
+check-unsized_impls-impl-Pairs-add-loop-pairs-preserved-2 known =
+    grind (usual, elements)
+
+pub check-unsized_impls-have_elements-loop-pointer-2-preserved :
+    goal.check-unsized_impls-have_elements-loop-pointer-2-preserved-goal
+check-unsized_impls-have_elements-loop-pointer-2-preserved known =
+    let steps : known.loop-pointer-2.pointer-iterator ≡ known.in-Some-next-2.field-0.now ∷ known.borrow-next-2.new =
+      rw known.in-Some-next-2.is at known.next-2.ensures.value.lower in
+    let left = left_of (Has known.borrow-solve_fully.new.table) known.in-Some-next-2.field-0.now known.borrow-next-2.new (rw steps at known.loop-pointer-2.invariant) in
+    grind (usual, elements)
+
+pub check-unsized_impls-result_fits-instantiate_counting-requires-clause-arguments :
+    goal.check-unsized_impls-result_fits-instantiate_counting-requires-clause-arguments-goal
+check-unsized_impls-result_fits-instantiate_counting-requires-clause-arguments known =
+    rw known.as_slice-3.ensures.value known.loop-index.invariant.2
+
+pub check-unsized_impls-result_fits-loop-index-preserved :
+    goal.check-unsized_impls-result_fits-loop-index-preserved-goal
+check-unsized_impls-result_fits-loop-index-preserved known =
+    grind (usual, elements)
+
+pub check-unsized_impls-result_fits-loop-parameter-preserved :
+    goal.check-unsized_impls-result_fits-loop-parameter-preserved-goal
+check-unsized_impls-result_fits-loop-parameter-preserved known =
+    grind (usual, elements)
+
+pub check-unsized_impls-result_fits-instantiate_counting-ty-requires-clause-arguments :
+    goal.check-unsized_impls-result_fits-instantiate_counting-ty-requires-clause-arguments-goal
+check-unsized_impls-result_fits-instantiate_counting-ty-requires-clause-arguments known =
+    rw known.as_slice-5.ensures.value known.loop-parameter.invariant.2
+
+pub check-unsized_impls-result_fits-loop-index-2-init :
+    goal.check-unsized_impls-result_fits-loop-index-2-init-goal
+check-unsized_impls-result_fits-loop-index-2-init known =
+    let has = known.loop-part.invariant.1 in
+    let ty : Has known.loop-part.inference.table known.instantiate_counting-ty.result =
+      has 0 known.instantiate_counting-ty.result omega in
+    grind (usual, elements, has, ty)
+
+pub check-unsized_impls-result_fits-instantiate_within-requires-clause-arguments :
+    goal.check-unsized_impls-result_fits-instantiate_within-requires-clause-arguments-goal
+check-unsized_impls-result_fits-instantiate_within-requires-clause-arguments known =
+    rw known.as_slice-6.ensures.value (
+      left_of (Has known.loop-index-2.inference.table) known.instantiate_counting-ty.result
+        known.loop-parameter.arguments known.loop-index-2.invariant.1)
+
+pub check-unsized_impls-result_fits-loop-index-2-preserved :
+    goal.check-unsized_impls-result_fits-loop-index-2-preserved-goal
+check-unsized_impls-result_fits-loop-index-2-preserved known =
+    grind (usual, elements)
+
+pub check-unsized_impls-result_fits-loop-part-preserved-2 :
+    goal.check-unsized_impls-result_fits-loop-part-preserved-2-goal
+check-unsized_impls-result_fits-loop-part-preserved-2 known =
+    grind (usual, elements)

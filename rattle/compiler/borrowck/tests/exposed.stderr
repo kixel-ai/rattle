@@ -1,0 +1,143 @@
+error: a value is dropped while it is borrowed
+  --> exposed.rt:36:1
+   |
+36 | }
+   | ^
+note: the borrow is at exposed.rt:34:21
+   |
+34 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a value is dropped while it is borrowed
+  --> exposed.rt:42:1
+   |
+42 | }
+   | ^
+note: the borrow is at exposed.rt:40:21
+   |
+40 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a value is dropped while it is borrowed
+  --> exposed.rt:48:1
+   |
+48 | }
+   | ^
+note: the borrow is at exposed.rt:46:21
+   |
+46 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a generic type may not live long enough
+  --> exposed.rt:50:1
+   |
+50 | fn bad_promise<T: Copy>() -> impl Fn() -> Slot<T> + 'static { || slot::<T>() }
+   | ^
+
+error: a value is dropped while it is borrowed
+  --> exposed.rt:56:1
+   |
+56 | }
+   | ^
+note: the borrow is at exposed.rt:54:21
+   |
+54 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a lifetime may not live long enough
+  --> exposed.rt:57:1
+   |
+57 | fn bad_hidden_item<'a>(_: &'a u8) -> impl Iterator + 'static { None::<Slot<&'a u8>>.into_iter() }
+   | ^
+
+error: a value is dropped while it is borrowed
+  --> exposed.rt:71:1
+   |
+71 | }
+   | ^
+note: the borrow is at exposed.rt:69:21
+   |
+69 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a value is dropped while it is borrowed
+  --> exposed.rt:83:1
+   |
+83 | }
+   | ^
+note: the borrow is at exposed.rt:81:21
+   |
+81 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a generic type may not live long enough
+  --> exposed.rt:86:38
+   |
+86 | fn bad_type_in_a_result<T: Copy>() { lasts(&|| None::<T>) }
+   |                                      ^^^^^^^^^^^^^^^^^^^^
+
+error: a generic type may not live long enough
+  --> exposed.rt:87:39
+   |
+87 | fn bad_type_in_an_output<T: Copy>() { lasts(&async { None::<T> }) }
+   |                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: a generic type may not live long enough
+  --> exposed.rt:88:45
+   |
+88 | fn bad_type_in_a_nested_output<T: Copy>() { lasts(&|| async { None::<T> }) }
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: a generic type may not live long enough
+  --> exposed.rt:89:45
+   |
+89 | fn bad_type_in_a_nested_result<T: Copy>() { lasts(&|| || None::<T>) }
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^
+
+error: a generic type may not live long enough
+  --> exposed.rt:90:40
+   |
+90 | fn bad_nested_capture<T: Copy>(x: T) { lasts(&async move { move || { let _kept = x; } }) }
+   |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: a value is dropped while it is borrowed
+  --> exposed.rt:97:1
+   |
+97 | }
+   | ^
+note: the borrow is at exposed.rt:95:21
+   |
+95 |     made.set(Some(&*local));
+   |                     ^^^^^
+
+error: a lifetime may not live long enough
+   --> exposed.rt:106:14
+    |
+106 |     made.set(Some(local));
+    |              ^^^^^^^^^^^
+
+error: a lifetime may not live long enough
+   --> exposed.rt:110:33
+    |
+110 |     let (made, kept) = (slot(), makes_dyn(local).1);
+    |                                 ^^^^^^^^^^^^^^^^
+
+error: a generic type may not live long enough
+   --> exposed.rt:126:37
+    |
+126 | fn bad_type_far_inside<T: Copy>() { lasts(&|| || async { || || async { || None::<T> } }) }
+    |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: a generic type may not live long enough
+   --> exposed.rt:128:40
+    |
+128 | fn bad_type_behind_others<T: Copy>() { lasts(&wraps(|| wraps(|| waits(async { wraps(|| async { wraps(|| None::<T>) }) })))) }
+    |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: a generic type may not live long enough
+   --> exposed.rt:129:44
+    |
+129 | fn bad_item_behind_others<I: Iterator>() { lasts(&wraps(|| wraps(|| async { |_: &I| async { None::<I::Item> } }))) }
+    |                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+found 19 errors

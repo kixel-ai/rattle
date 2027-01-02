@@ -368,7 +368,7 @@ fn what_is_a_comment() {
 #[test]
 fn dashes_begin_a_comment_after_a_closed_list_of_characters() {
     let list = [
-        ' ', '\n', '(', ')', '{', '}', '⦃', '⦄', '.', ';', ',', '@', '"', '»',
+        ' ', '\n', '\t', '\r', '(', ')', '{', '}', '⦃', '⦄', '.', ';', ',', '@', '"', '»',
     ];
     let mut differ = 0;
     for c in (0..=0x10_FFFF).filter_map(char::from_u32) {
@@ -376,7 +376,7 @@ fn dashes_begin_a_comment_after_a_closed_list_of_characters() {
         let the_old_rule = !(crate::token::is_name_char(c) || c == '«');
         let forbidden = antt_text::lexer::is_forbidden(c);
         assert!(listed == the_old_rule || forbidden, "{c:?}");
-        assert!(!(listed && forbidden), "{c:?}");
+        assert_eq!(listed && forbidden, matches!(c, '\t' | '\r'), "{c:?}");
         differ += usize::from(listed != the_old_rule);
         let src = format!("{c}-- x");
         let want = Vec::from_iter(listed.then(|| Span::new(c.len_utf8(), src.len())));
@@ -405,16 +405,28 @@ fn dashes_begin_a_comment_after_a_closed_list_of_characters() {
         let e = lex(src).expect_err(src);
         assert!(e.render(src).contains("tab character"), "{}", e.render(src));
     }
-    // a host's own text may hold one, right before a stretch of antt's: there the dashes are refused, and the character,
-    // which is not drawn, is named
-    let host = "fn f() {\t-- c\n x }";
-    let at = Span::new(host.find('-').unwrap(), host.len() - 2);
-    let e = uses_in_term(host, at, &[]).expect_err("dashes after a tab");
-    let said = e.message.finding();
-    assert!(
-        said.contains("right after a character that no text of antt's may hold (tab character (U+0009)) is not a comment"),
-        "{said}"
-    );
+    // The gap can belong to the host. The same boundary applies to a plug-in counting braces.
+    for gap in ['\t', '\r'] {
+        let host = format!("fn f() {{{gap}-- }}\n x }}");
+        let at = Span::new(host.find('-').unwrap(), host.find('\n').unwrap());
+        uses_in_term(&host, at, &[]).unwrap();
+        assert_eq!(
+            crate::token::pair_end(&host, at.start as usize, "{", "}"),
+            Ok(Some(host.len() - 1))
+        );
+    }
+    for gap in ['\u{a0}', '\u{2007}', '\u{202f}', '\u{3000}'] {
+        let src = format!("from Rattle.b use syntax ⟦◌⟧\nx = ⟦y{gap}-- }} ⟧\n");
+        assert!(lex(&src).is_err());
+    }
+}
+
+#[test]
+fn two_dashes_in_a_name_need_an_escape() {
+    for name in ["a--b", "λx--", "M.a--b", "(x).a--b"] {
+        assert!(lex(&format!("x = {name}\n")).is_err(), "{name}");
+    }
+    assert!(lex("x = «a--b» M.«x--» (x).«a--b»\n").is_ok());
 }
 
 /// The comments that the lexer found: its trivia.
@@ -437,7 +449,7 @@ fn the_lexer_finds_the_comments_that_the_rule_finds() {
         "a = «--x» -- y\n",
         "a = M.«--».«--z»\n",
         "a = (--x\n  b) {--} c\n",
-        "a = x-- -->y {- -- -} z--{- w -}--v\n",
+        "a = «x--» -->y\n  {- -- -} «z--»{- w -}--v\n",
         "a = f b'\"' -- \"c\nb = q.b'\"' -- \"\n",
     ]
     .into_iter()

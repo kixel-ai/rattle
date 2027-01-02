@@ -217,6 +217,17 @@ fn an_inherent_impl_with_a_private_argument_stays_hidden() {
     assert!(!shows(&interface, "a::P"));
 }
 
+/// Another crate may call the impl's methods, or write one that overlaps it.
+#[test]
+fn a_trait_impl_with_a_private_argument_shows() {
+    for header in ["T<P> for u8", "T<P> for [u8]", "T<u8> for [P]"] {
+        let interface = library(
+            &format!("#![dialect(Rust)] struct P; pub trait T<A> {{}} impl {header} {{}}"),
+        );
+        assert!(shows(&interface, "a::P"));
+    }
+}
+
 #[test]
 fn a_named_impl_brings_its_hidden_impls() {
     let a = "pub trait L { type I<'x>; }";

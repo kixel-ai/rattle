@@ -1,0 +1,25 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+// A constant's pointers to `Self` have to be the library's own forms for a slice or a string.
+
+#![dialect(Rust)]
+
+impl Early for str { const C: Option<Box<str>> = None; }
+impl BadEarly for str { const C: Option<String> = None; }
+trait Early { const C: Option<Box<Self>>; }
+trait BadEarly { const C: Option<Box<Self>>; }
+
+impl Early for [u8] { const C: Option<Box<[u8]>> = None; }
+impl BadEarly for [u8] { const C: Option<Vec<u8>> = None; }
+
+trait Called { const C: fn(&mut Self); const SEEN: Option<&'static Self>; }
+impl Called for [u8] { const C: fn(&mut [u8]) = |_| (); const SEEN: Option<&'static [u8]> = None; }
+
+trait Gives<T> { const C: [Option<T>; 2]; const LIMIT: u8 = 1; }
+impl Gives<u8> for str { const C: [Option<u8>; 2] = [None; 2]; }
+
+trait Lacks {}
+impl Lacks for str { const C: u8 = 1; }
+
+fn main() {}

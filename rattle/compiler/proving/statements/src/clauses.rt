@@ -421,17 +421,15 @@ pub(crate) fn reads(text: &str, path: &str) -> bool {
     syntax::antt_reads(plain.as_bytes(), path.as_bytes())
 }
 
-/// A line that may have a comment keeps its end, or that comment would take in the later lines.
+/// Remove comments before joining lines so that a comment cannot take in the following code.
 pub(crate) fn on_one_line(text: &str) -> String {
     let mut joined = String::new();
-    for line in text.trim().lines() {
+    let code = syntax::antt_code(text);
+    for line in code.as_str().trim().lines() {
         if !joined.is_empty() {
             joined.push(' ');
         }
         joined.push_str(line.trim());
-        if line.contains("--") {
-            joined.push('\n');
-        }
     }
     joined
 }

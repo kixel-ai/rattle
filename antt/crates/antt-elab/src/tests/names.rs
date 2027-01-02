@@ -214,7 +214,6 @@ fn a_name_is_written_escaped_only_where_it_must_be() {
         "⊔",
         "+-comm",
         "even?",
-        "a--b",
         "◌+◌",
         "if◌then◌else◌",
         "[[◌]]",
@@ -243,6 +242,8 @@ fn a_name_is_written_escaped_only_where_it_must_be() {
     for (name, is) in [
         ("in", "«in»"),
         ("--x", "«--x»"),
+        ("a--b", "«a--b»"),
+        ("M.a--b", "M.«a--b»"),
         // a qualified name's segments are held to what the lexer asks of a segment, no more
         ("M.--x.f", "M.«--x».f"),
         ("0x1.0b6a.1_0.0", "«0x1».«0b6a».«1_0».0"),

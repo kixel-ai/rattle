@@ -1,40 +1,318 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! An impl for `str` or `[T]`. It meets no bound, so only its members are held to its trait's.
+//! The dialect's impls for `str` and for slices.
+//!
+//! Neither is a type, so such an impl is no witness, and no generic code takes it. A call takes its types
+//! from the impl's method. What the trait asks is still checked, as in Rust. There, `Self` is what has no
+//! size. Here, the shared reference to it stands in the header, and each other pointer to it is a type
+//! of its own.
+//!
+//! Such an impl can be refused although Rust takes it: if a bound on anything else names `Self`, as in
+//! `T: AsRef<Self>`, if a returned `impl Trait` has a bound on its own associated type, or if a supertrait
+//! is one of the library's with an associated type. `ToOwned` is such a trait, and has no impl for these.
 
-ghost { from Rattle.types.specs.Closure.Closed use AreKnown, HasItsTypes };
-ghost { from Rattle.types.specs.Known use IsIn, IsTrait };
+ghost { from Rattle.traits.specs.Assumptions use HasPairs };
+ghost { from Rattle.traits.specs.Solving use Continues, IsReady };
+ghost { from Rattle.traits.specs.UnsizedImpls use IsOwner, IsPaired };
+ghost { from Rattle.types.specs.Closure.Closed use AreKnown, HasItsTypes, IsClosed, Knows };
+ghost { from Rattle.types.specs.Known use AreEnough, IsImplIn, IsIn, IsTrait };
+ghost { from Rattle.types.specs.Ranges use HasAll };
 ghost { from Rattle.types.specs.Table use Has, HasAny };
+ghost { from RattleLemmas.Options use IfSome };
 
-use super::methods::{member_named, members};
-use crate::Error;
-use crate::bounds::are_alike;
-use base::{ItemId, checked};
+use crate::bounds::{argument_count, are_alike, are_equal, own_parameters, trait_in, unify_arguments};
+use crate::check::circular::implied_by;
+use crate::check::methods::{
+    arguments_in_trait, member_named, members, pair_bounds, parameters_after, types_agree,
+};
+use crate::families::inferred;
+use crate::impls::implemented;
+use crate::proved::Solver;
+use crate::sizes::{treats_target_alike, unsized_subject};
+use crate::{Error, Impls};
+use crate::built_in::Rule;
+use base::{ItemId, SmallVec, checked};
+use types::proved::Inference;
 use types::{
-    Access, Head, Implementation, Initializer, Item, ItemKind, Items, Parameter, Part, Table, Ty,
+    Access, FAMILY_TYPE, Goal, Head, Implementation, Initializer, Item, ItemKind, Items, LangItem,
+    Parameter, Part, Table, Ty, UnknownKind,
 };
 use walk::Preorder;
 
-pub(super) fn check_unsized_impl(items: &Items, item: &Item) -> Result<(), (ItemId, Error)>
+/// Each blanket impl on the way to a supertrait takes one, and two that need each other never end.
+const MAX_IMPLS: u32 = 1 << 10;
+
+pub(super) fn check_unsized_impl(
+    items: &Items,
+    impls: &Impls,
+    inference: &mut Inference,
+    item: &Item,
+) -> Result<(), (ItemId, Error)>
     requires { IsIn items.now item.now }
 {
-    if let ItemKind::Impl(it) = item.kind()
-        && let Some(trait_id) = it.unsized_trait()
-        && !item.is_impl_for_dyn()
-        && let Some(declared) = items.find_known(trait_id)
-        && let ItemKind::Trait(_) = declared.kind()
-    {
-        let shared = item.own_table().head_at(it.self_ty());
-        return check_members(items, item, trait_id, shared);
+    let ItemKind::Impl(it) = item.kind() else {
+        return Ok(());
+    };
+    let Some(trait_id) = it.unsized_trait() else {
+        return Ok(());
+    };
+    if item.is_impl_for_dyn() {
+        return Ok(());
     }
-    Ok(())
+
+    let (Some(header), Some(declared)) = (unsized_header(item, trait_id), items.find_known(trait_id))
+    else {
+        return Err((item.id(), Error::Internal));
+    };
+    let ItemKind::Trait(of_trait) = declared.kind() else {
+        return Err((item.id(), Error::Internal));
+    };
+
+    if let Some(index) = first_type(items, of_trait.parts()) {
+        return Err((item.id(), Error::MissingType(index)));
+    }
+    for index in 0..of_trait.parts().len() {
+        if let Part::Witness(bound) = &of_trait.parts()[index]
+            && !meets_bound(items, impls, inference, item, header, declared, *bound)
+        {
+            return Err((item.id(), or_limit(inference, Error::UnmetBound(checked::to_u32(index)))));
+        }
+    }
+    check_members(items, impls, inference, item, header, declared)
 }
 
-/// Such an impl can't give an associated type. The first part is `Self`.
-fn first_type(parts: &[Part]) -> Option<u32> {
+fn or_limit(inference: &Inference, error: Error) -> Error {
+    match inference.limit_reached() {
+        Some(limit) => Error::Reached(limit),
+        None => error,
+    }
+}
+
+/// The written header, in which the shared reference stands for `Self`.
+fn unsized_header(item: &Item, trait_id: ItemId) -> Option<Ty>
+    ensures { IfSome result (Has item.now.table) }
+{
+    let ItemKind::Impl(it) = item.kind() else {
+        return None;
+    };
+    let header = it.unsized_header()?;
+    if item.table().has(header)
+        && trait_in(item.table().head_at(header)) == Some(trait_id)
+        && !item.table().children_at(header).is_empty()
+    {
+        Some(header)
+    } else {
+        None
+    }
+}
+
+/// Whether the impl has what a supertrait, or a bound on one of the trait's other parameters, asks.
+fn meets_bound(
+    items: &Items,
+    impls: &Impls,
+    inference: &mut Inference,
+    item: &Item,
+    header: Ty,
+    declared: &Item,
+    bound: Ty,
+) -> bool
+    requires item { IsImplIn items.now item.now }
+    requires declared { IsIn items.now declared.now }
+{
+    let table = declared.table();
+    if !table.has(bound) || !item.table().has(header) {
+        return false;
+    }
+    inference.clear();
+    let solver = Solver::new(items, impls, inference, item.id());
+    let (own, mut goals) = (own_parameters(inference, item), inference.take_goals());
+    let arguments = arguments_in_trait(inference, item, header, own.as_slice(), &mut goals);
+    let needed = inference.instantiate_counting(declared, bound, arguments.as_slice(), &mut goals);
+
+    if starts_with_self(item, declared, table, bound) {
+        return solver.solve_fully(inference, goals) && target_meets(&solver, inference, needed);
+    }
+    if names_self(item, declared, table, bound) {
+        return false;
+    }
+    let witness = inference.fresh(UnknownKind::Any);
+    goals.push(Goal::Holds { bound: needed, witness });
+    solver.solve_fully(inference, goals)
+}
+
+/// Whether `str` or a slice meets a bound, which is given for its shared reference.
+fn target_meets(solver: &Solver<'_>, inference: &mut Inference, bound: Ty) -> bool
+    requires ready { IsReady solver.now inference.old }
+    requires has { Has inference.old.table bound }
+    ensures { Continues solver.now inference.old inference.new }
+{
+    let (mut pending, mut left) = (SmallVec::from_slice(&[bound]), MAX_IMPLS);
+    while let Some(next) = pending.pop() {
+        if left == 0 || !meets_given(solver, inference, next, &mut pending) {
+            return false;
+        }
+        left -= 1;
+    }
+    true
+}
+
+/// The same, given the bounds that it adds to `pending`.
+fn meets_given(
+    solver: &Solver<'_>,
+    inference: &mut Inference,
+    bound: Ty,
+    pending: &mut SmallVec<Ty>,
+) -> bool
+    requires ready { IsReady solver.now inference.old }
+    requires has { Has inference.old.table bound }
+    requires pending { HasAll inference.old.table pending.old }
+    ensures keeps { Continues solver.now inference.old inference.new }
+    ensures pending { HasAll inference.new.table pending.new }
+{
+    let (items, impls) = (solver.items(), solver.impls());
+    let Some(trait_id) = trait_in(inference.head(bound)) else {
+        return false;
+    };
+    match impls.rule(trait_id) {
+        Some(Rule::Drop) => return true,
+        Some(Rule::Copy) => return false,
+        Some(Rule::Send | Rule::Sync | Rule::Unpin) => {
+            return elements_have(solver, inference, trait_id, bound);
+        }
+        _ => {}
+    }
+
+    for &id in impls.for_unsized(trait_id).iter().chain(impls.wide(trait_id)) {
+        if let Some(other) = items.find_known(id)
+            && let Some((header, target)) = header_for_target(other, trait_id)
+        {
+            let start = inference.checkpoint();
+            let (arguments, mut goals) = (inference.fresh_arguments(other), inference.take_goals());
+            let given = inference.instantiate_counting(other, header, arguments.as_slice(), &mut goals);
+            if solver.solve_fully(inference, goals) && unify_arguments(inference, bound, given) {
+                return needs_of(solver, inference, other, target, arguments.as_slice(), pending)
+                    && has_values(solver, inference, bound);
+            }
+            inference.rewind(start);
+        }
+    }
+
+    // The library has its impls for the shared reference.
+    for &id in implied_by(items, trait_id).as_slice() {
+        if !treats_target_alike(items, id) {
+            return false;
+        }
+    }
+    holds(solver, inference, bound)
+}
+
+/// An impl's header, if it is for `str` or slices, or else for any type, even with no size. Then this also
+/// gives which parameter that is.
+fn header_for_target(other: &Item, trait_id: ItemId) -> Option<(Ty, Option<u32>)>
+    requires { HasItsTypes other.now }
+    ensures { IfSome result (λ it. Has other.now.table it.0) }
+{
+    if !other.is_impl_for_dyn()
+        && let Some(header) = unsized_header(other, trait_id)
+    {
+        return Some((header, None));
+    }
+    match implemented(other) {
+        Some((id, header)) if id == trait_id => Some((
+            header,
+            Some(unsized_subject(other, header)?),
+        )),
+        _ => None,
+    }
+}
+
+/// Whether an impl's own bounds hold. Those on `target` have no size either, so they join `pending`.
+fn needs_of(
+    solver: &Solver<'_>,
+    inference: &mut Inference,
+    other: &Item,
+    target: Option<u32>,
+    arguments: &[Ty],
+    pending: &mut SmallVec<Ty>,
+) -> bool
+    requires ready { IsReady solver.now inference.old }
+    requires other { IsIn solver.now.items.now other.now }
+    requires arguments { HasAll inference.old.table arguments.now }
+    requires enough { AreEnough other.now arguments.now }
+    requires pending { HasAll inference.old.table pending.old }
+    ensures keeps { Continues solver.now inference.old inference.new }
+    ensures pending { HasAll inference.new.table pending.new }
+{
+    let (parameters, mut goals) = (other.generics().parameters(), inference.take_goals());
+    for index in 0..parameters.len() {
+        let Parameter::Witness(bound) = &parameters[index] else {
+            continue;
+        };
+        if !other.table().has(*bound) {
+            return false;
+        }
+        let needed = inference.instantiate_counting(other, *bound, arguments, &mut goals);
+        match other.table().children_at(*bound).first() {
+            Some(&subject)
+                if let Some(place) = target
+                    && other.table().head_at(subject) == Head::Parameter(place) => pending.push(needed),
+            _ => goals.push(Goal::Holds { bound: needed, witness: arguments[index] }),
+        }
+    }
+    solver.solve_fully(inference, goals)
+}
+
+/// Whether the associated types are as a bound says. An impl for `str` or slices has none.
+fn has_values(solver: &Solver<'_>, inference: &mut Inference, bound: Ty) -> bool
+    requires ready { IsReady solver.now inference.old }
+    requires has { Has inference.old.table bound }
+    ensures { Continues solver.now inference.old inference.new }
+{
+    argument_count(inference, bound) == inference.children(bound).len() || holds(solver, inference, bound)
+}
+
+fn holds(solver: &Solver<'_>, inference: &mut Inference, bound: Ty) -> bool
+    requires ready { IsReady solver.now inference.old }
+    requires has { Has inference.old.table bound }
+    ensures { Continues solver.now inference.old inference.new }
+{
+    let (witness, mut goals) = (inference.fresh(UnknownKind::Any), inference.take_goals());
+    goals.push(Goal::Holds { bound, witness });
+    solver.solve_fully(inference, goals)
+}
+
+/// A slice is `Send` if its elements are, but its shared reference is if they are `Sync`.
+fn elements_have(
+    solver: &Solver<'_>,
+    inference: &mut Inference,
+    trait_id: ItemId,
+    bound: Ty,
+) -> bool
+    requires ready { IsReady solver.now inference.old }
+    requires has { Has inference.old.table bound }
+    requires is_trait { IsTrait solver.now.items.now trait_id }
+    ensures { Continues solver.now inference.old inference.new }
+{
+    let elements = SmallVec::from_slice(inference.children(inference.child(bound, 0)));
+    for &element in elements.as_slice() {
+        if solver.witness(inference, trait_id, element).is_none() {
+            return false;
+        }
+    }
+    true
+}
+
+/// Such an impl can't give an associated type. The first part is `Self`. The hidden type of a method's
+/// result has a name that can't be written.
+fn first_type(items: &Items, parts: &[Part]) -> Option<u32> {
     for index in 1..parts.len() {
-        if matches!(&parts[index], Part::Type(_)) {
+        let is_written = match &parts[index] {
+            Part::Type(_) => true,
+            Part::Family(id) => !matches!(items.find(*id), Some(it) if it.name().contains('-')),
+            Part::Witness(_) => false,
+        };
+        if is_written {
             return Some(checked::to_u32(index));
         }
     }
@@ -78,7 +356,7 @@ fn bounds_self(method: &Item) -> bool
     for parameter in method.generics().parameters() {
         if position >= inherited
             && let Parameter::Witness(bound) = parameter
-            && starts_with_self(method.table(), *bound)
+            && subject_of(method.table(), *bound) == Some(Head::Parameter(0))
         {
             return true;
         }
@@ -87,29 +365,51 @@ fn bounds_self(method: &Item) -> bool
     false
 }
 
-fn starts_with_self(table: &Table, ty: Ty) -> bool
+/// The head of a type's first part.
+fn subject_of(table: &Table, ty: Ty) -> Option<Head>
     requires { Has table.now ty }
 {
-    let parts = table.children_at(ty);
-    !parts.is_empty() && table.head_at(parts[0]) == Head::Parameter(0)
+    Some(table.head_at(*table.children_at(ty).first()?))
 }
 
-/// `shared` is the head of `&Self`.
+/// Whether a type of the trait's is `Self`, or a parameter that the header leaves to default to it.
+fn is_self(item: &Item, declared: &Item, head: Head) -> bool {
+    matches!(
+        (head, item.kind()),
+        (Head::Parameter(place), ItemKind::Impl(it)) if it.stands_for_self(declared, place)
+    )
+}
+
+fn starts_with_self(item: &Item, declared: &Item, table: &Table, ty: Ty) -> bool
+    requires { Has table.now ty }
+{
+    matches!(subject_of(table, ty), Some(head) if is_self(item, declared, head))
+}
+
+/// Whether a type names `Self` anywhere.
+fn names_self(item: &Item, declared: &Item, table: &Table, ty: Ty) -> bool
+    requires { Has table.now ty }
+{
+    table.any_part(ty, |part| is_self(item, declared, table.head_at(part)))
+}
+
 fn check_members(
     items: &Items,
+    impls: &Impls,
+    inference: &mut Inference,
     item: &Item,
-    trait_id: ItemId,
-    shared: Head,
+    header: Ty,
+    declared: &Item,
 ) -> Result<(), (ItemId, Error)>
-    requires item { IsIn items.now item.now }
-    requires is_trait { IsTrait items.now trait_id }
+    requires item { IsImplIn items.now item.now }
+    requires header { Has item.now.table header }
+    requires declared { IsIn items.now declared.now }
 {
-    let of_trait = items.known_trait(trait_id);
+    let ItemKind::Trait(of_trait) = declared.kind() else {
+        return Err((item.id(), Error::Internal));
+    };
     if of_trait.has_contracts() {
         return Err((item.id(), Error::UnheldContracts));
-    }
-    if let Some(index) = first_type(of_trait.parts()) {
-        return Err((item.id(), Error::MissingType(index)));
     }
     if let Some(member) = first_missing(items, item, of_trait.methods()) {
         return Err((item.id(), Error::MissingMethod(member)));
@@ -120,55 +420,258 @@ fn check_members(
 
     for &member in members(item) {
         let in_impl = items.known(member);
-        let method = member_named(items, trait_id, of_trait.methods(), in_impl.name());
-        let constant = member_named(items, trait_id, of_trait.constants(), in_impl.name());
-        let Some(declared) = method.or(constant) else {
+        let method = member_named(items, declared.id(), of_trait.methods(), in_impl.name());
+        let constant = member_named(items, declared.id(), of_trait.constants(), in_impl.name());
+        let Some(id) = method.or(constant) else {
             return Err((member, Error::NotInTrait));
         };
-        if !fits(items.known(declared), in_impl, shared) {
-            return Err((member, Error::SignatureMismatch(declared)));
+        let owner = Owner { item, header, declared };
+        if !fits(items, impls, inference, owner, items.known(id), in_impl) {
+            return Err((member, or_limit(inference, Error::SignatureMismatch(id))));
         }
     }
     Ok(())
 }
 
-/// Whether the types agree wherever the trait's doesn't depend on what the impl is for.
-fn fits(in_trait: &Item, in_impl: &Item, shared: Head) -> bool
-    requires { HasItsTypes in_trait.now × HasItsTypes in_impl.now }
+/// The impl, its header, and its trait.
+#[derive(Clone, Copy)]
+struct Owner<'a> {
+    item: &'a Item,
+    header: Ty,
+    declared: &'a Item,
+}
+
+/// Whether a member has the type and the bounds that the trait gives it. The resolver checks its receiver.
+fn fits(
+    items: &Items,
+    impls: &Impls,
+    inference: &mut Inference,
+    owner: Owner<'_>,
+    in_trait: &Item,
+    in_impl: &Item,
+) -> bool
+    requires owner { IsOwner items.now owner }
+    requires members { IsIn items.now in_trait.now × IsIn items.now in_impl.now }
 {
     let (Some(expected), Some(found)) = (type_of(in_trait), type_of(in_impl)) else {
         return false;
     };
-    if in_trait.constant().is_some() != in_impl.constant().is_some() {
+    let (Ok(trait_own), Ok(impl_own)) = (
+        parameters_after(in_trait, owner.declared),
+        parameters_after(in_impl, owner.item),
+    ) else {
+        return false;
+    };
+    let impl_own = without_pointer_markers(items, in_impl, impl_own, trait_own.len());
+    if in_trait.constant().is_some() != in_impl.constant().is_some()
+        || trait_own.len() != impl_own.len()
+        || !in_impl.generics().has_const_types_of(in_trait.generics())
+        || !owner.item.table().has(owner.header)
+    {
         return false;
     }
-    let (declared, written) = (in_trait.table(), in_impl.table());
-    let inherited = in_trait.generics().inherited();
-    let mut pairs = Preorder::new((expected, found));
-    while let Some((wanted, given)) = pairs.next() {
-        let (head, other) = (declared.head_at(wanted), written.head_at(given));
-        if let Some(place) = own_type(in_trait, head) {
-            if own_type(in_impl, other) != Some(place) {
-                return false;
-            }
-            continue;
-        }
-        if head == Head::Reference(Access::Shared) && starts_with_self(declared, wanted) {
-            if other != shared {
-                return false;
-            }
-            continue;
-        }
-        if is_open(head) || is_projection(other) || may_take_a_form(declared, wanted, inherited) {
-            continue;
-        }
-        let (parts, others) = (declared.children_at(wanted), written.children_at(given));
-        if !are_alike(head, other) || parts.len() != others.len() {
+    let mut bounds = SmallVec::new();
+    if !pair_bounds(trait_own, impl_own, in_impl.generics(), &mut bounds) {
+        return false;
+    }
+
+    let mut pairs = Pairs::new();
+    if !pairs.add(items, owner, in_trait, in_impl, (expected, found), true) {
+        return false;
+    }
+    for &bound in bounds.as_slice() {
+        if !pairs.add(items, owner, in_trait, in_impl, bound, false) {
             return false;
         }
-        pairs.enter_pairs(parts, others);
+    }
+    inference.clear();
+    let solver = Solver::new(items, impls, inference, in_impl.id());
+    types_agree(
+        &solver,
+        inference,
+        owner.item,
+        owner.header,
+        in_trait,
+        in_impl,
+        pairs.alike.as_slice(),
+    )
+        && have_elements(&solver, inference, owner, in_impl, pairs.pointers.as_slice())
+        && results_fit(&solver, inference, owner, in_trait, in_impl, pairs.results.as_slice())
+}
+
+/// Without the last ones, beyond `count`, that only say that a function pointer is `Unconditional`. The
+/// resolver adds those to such an impl's method, and a call of it shows them.
+fn without_pointer_markers<'a>(
+    items: &Items,
+    member: &Item,
+    own: &'a [Parameter],
+    count: usize,
+) -> &'a [Parameter] {
+    let mut left = own;
+    while left.len() > count
+        && let Some((Parameter::Witness(bound), front)) = left.split_last()
+        && is_pointer_marker(items, member.table(), *bound)
+    {
+        left = front;
+    }
+    left
+}
+
+fn is_pointer_marker(items: &Items, table: &Table, bound: Ty) -> bool {
+    if table.has(bound)
+        && let Head::Bound { trait_id, .. } = table.head_at(bound)
+        && let Some(&subject) = table.children_at(bound).first()
+    {
+        return items.lang(LangItem::Unconditional) == Some(trait_id)
+            && table.has(subject)
+            && matches!(table.head_at(subject), Head::Function { .. });
+    }
+    false
+}
+
+/// The types of a trait's member, each with the impl's in its place.
+#[derive(Drop)]
+struct Pairs {
+    /// They have to agree. `Self` is only ever a whole one, for a shared reference to it.
+    alike: SmallVec<(Ty, Ty)>,
+    /// The impl's for each other pointer to `Self`.
+    pointers: SmallVec<Ty>,
+    /// The trait's are what its method hides.
+    results: SmallVec<(Ty, Ty)>,
+}
+
+impl Pairs {
+    fn new() -> Self
+        ensures { (left right : _) → IsPaired left right result }
+    {
+        Pairs {
+            alike: SmallVec::new(),
+            pointers: SmallVec::new(),
+            results: SmallVec::new(),
+        }
+    }
+
+    /// It is false if the two can't agree, or if `Self` is somewhere else. In a signature, the resolver has
+    /// checked that each pointer is of the kind that the trait's is.
+    fn add(
+        &mut self,
+        items: &Items,
+        owner: Owner<'_>,
+        in_trait: &Item,
+        in_impl: &Item,
+        written: (Ty, Ty),
+        is_signature: bool,
+    ) -> bool
+        requires { IsPaired in_trait.now.table in_impl.now.table self.old }
+        ensures { IsPaired in_trait.now.table in_impl.now.table self.new }
+    {
+        let (declared, given) = (in_trait.table(), in_impl.table());
+        let own_witness = in_trait.generics().inherited().saturating_sub(1);
+        let mut pairs = Preorder::new(written);
+        while let Some((a, b)) = pairs.next() {
+            if !declared.has(a) || !given.has(b) {
+                return false;
+            }
+            let (head, other) = (declared.head_at(a), given.head_at(b));
+            if is_signature && hidden_result(declared, a, own_witness).is_some() {
+                self.results.push((a, b));
+            } else if !is_open(owner, declared, a, own_witness) {
+                self.alike.push((a, b));
+            } else if matches!(head, Head::Reference(_) | Head::Named(_)) && starts_with_self(owner.item, owner.declared, declared, a) {
+                match head {
+                    Head::Reference(Access::Shared) => {
+                        let Some(&target) = declared.children_at(a).first() else {
+                            return false;
+                        };
+                        self.alike.push((target, b));
+                        continue;
+                    }
+                    Head::Reference(Access::Unique)
+                        if matches!(other, Head::Named(id) if items.lang(LangItem::MutSlice) == Some(id)) => {}
+                    Head::Named(id)
+                        if is_signature && matches!(other, Head::Named(_)) && has_defaults(items, id, declared, declared.children_at(a)) => {}
+                    _ => return false,
+                }
+                self.pointers.push(b);
+            } else {
+                let (parts, others) = (declared.children_at(a), given.children_at(b));
+                if is_self(owner.item, owner.declared, head) || !are_alike(head, other) || parts.len() != others.len() {
+                    return false;
+                }
+                pairs.enter_pairs(parts, others);
+            }
+        }
+        true
+    }
+}
+
+/// Whether a pointer's own type parameters but the first have their defaults, as in `Box<Self>`. The type
+/// that stands for it at a target with no size takes no others.
+fn has_defaults(items: &Items, pointer: ItemId, table: &Table, arguments: &[Ty]) -> bool {
+    let Some(item) = items.find(pointer) else {
+        return false;
+    };
+    for index in 1..item.generics().parameters().len() {
+        if is_witness(item, index) {
+            continue;
+        }
+        let Some(&given) = arguments.get(index) else {
+            return false;
+        };
+        if !has_default(item, index, table, given) {
+            return false;
+        }
     }
     true
+}
+
+/// Only a default with no arguments counts, as `Global` is.
+fn has_default(item: &Item, index: usize, table: &Table, given: Ty) -> bool {
+    for &(place, default) in item.generics().defaults() {
+        if place as usize == index
+            && item.table().has(default)
+            && table.has(given)
+            && item.table().children_at(default).is_empty()
+            && table.children_at(given).is_empty()
+        {
+            return item.table().head_at(default) == table.head_at(given);
+        }
+    }
+    false
+}
+
+fn is_witness(item: &Item, index: usize) -> bool {
+    matches!(item.generics().parameters().get(index), Some(Parameter::Witness(_)))
+}
+
+/// Whether a type of the trait's names `Self`, or a type that a method hides.
+fn is_open(owner: Owner<'_>, table: &Table, ty: Ty, own_witness: u32) -> bool
+    requires { Has table.now ty }
+{
+    table.any_part(
+        ty,
+        |part| {
+            is_self(owner.item, owner.declared, table.head_at(part))
+                || hidden_result(table, part, own_witness).is_some()
+        },
+    )
+}
+
+/// If a type is what a method of the trait hides, the witness that it is part of, and its family.
+fn hidden_result(table: &Table, ty: Ty, own_witness: u32) -> Option<(Ty, u32)>
+    requires { Has table.now ty }
+    ensures { IfSome result (λ it. Has table.now it.0) }
+{
+    if let Head::Part(FAMILY_TYPE) = table.head_at(ty)
+        && let &[applied] = table.children_at(ty)
+        && let Head::Apply(family) = table.head_at(applied)
+        && let Some(&whole) = table.children_at(applied).first()
+        && table.head_at(whole) == Head::Parameter(own_witness)
+    {
+        Some((applied, family))
+    } else {
+        None
+    }
 }
 
 /// A trait may keep a constant as a method.
@@ -182,38 +685,182 @@ fn type_of(member: &Item) -> Option<Ty>
     }
 }
 
-/// Its place among the member's own parameters, if it is one of those and not a witness.
-fn own_type(member: &Item, head: Head) -> Option<u32> {
-    let Head::Parameter(index) = head else {
-        return None;
-    };
-    match member.generics().parameters().get(index as usize)? {
-        Parameter::Witness(_) => None,
-        _ => index.checked_sub(member.generics().inherited()),
-    }
-}
-
-fn is_open(head: Head) -> bool {
-    matches!(head, Head::Parameter(_)) || is_projection(head)
-}
-
-fn is_projection(head: Head) -> bool {
-    matches!(head, Head::Part(_) | Head::Apply(_))
-}
-
-/// A pointer to `Self`, or to another of the trait's types, is another type if that has no size.
-fn may_take_a_form(table: &Table, ty: Ty, inherited: u32) -> bool
-    requires { Has table.now ty }
+/// Whether each pointer is to a slice with the elements that the header gives.
+fn have_elements(
+    solver: &Solver<'_>,
+    inference: &mut Inference,
+    owner: Owner<'_>,
+    in_impl: &Item,
+    pointers: &[Ty],
+) -> bool
+    requires ready { IsReady solver.now inference.old }
+    requires owner { IsOwner solver.now.items.now owner }
+    requires member { IsIn solver.now.items.now in_impl.now }
+    requires pointers { HasAll in_impl.now.table pointers.now }
+    ensures { Continues solver.now inference.old inference.new }
 {
-    if matches!(table.head_at(ty), Head::Function { .. }) {
+    let Some(&target) = owner.item.table().children_at(owner.header).first() else {
+        return false;
+    };
+    let (own, mut goals) = (own_parameters(inference, in_impl), inference.take_goals());
+    let shared = inference.instantiate_counting(owner.item, target, own.as_slice(), &mut goals);
+    let mut found = SmallVec::new();
+    for &pointer in pointers {
+        found.push(inference.instantiate_counting(in_impl, pointer, own.as_slice(), &mut goals));
+    }
+    if !solver.solve_fully(inference, goals) {
         return false;
     }
-    for &part in table.children_at(ty) {
-        match table.head_at(part) {
-            Head::Parameter(index) if index < inherited => return true,
-            Head::Part(_) | Head::Apply(_) => return true,
-            _ => {}
+
+    let elements = SmallVec::from_slice(inference.children(shared));
+    for &pointer in found.as_slice() {
+        let given = SmallVec::from_slice(inference.children(pointer));
+        let Head::Named(id) = inference.head(pointer) else {
+            return false;
+        };
+        let Some(item) = solver.items().find(id) else {
+            return false;
+        };
+        if given.len() < elements.len() {
+            return false;
+        }
+        for index in 0..given.len() {
+            let fits = if index < elements.len() {
+                are_equal(inference, elements.as_slice()[index], given.as_slice()[index])
+            } else {
+                is_witness(item, index)
+            };
+            if !fits {
+                return false;
+            }
         }
     }
-    false
+    true
+}
+
+/// Whether each type that the impl gives in place of a hidden one meets the bounds that the trait shows.
+fn results_fit(
+    solver: &Solver<'_>,
+    inference: &mut Inference,
+    owner: Owner<'_>,
+    in_trait: &Item,
+    in_impl: &Item,
+    results: &[(Ty, Ty)],
+) -> bool
+    requires ready { IsReady solver.now inference.old }
+    requires owner { IsOwner solver.now.items.now owner }
+    requires members {
+        IsIn solver.now.items.now in_trait.now × IsIn solver.now.items.now in_impl.now
+    }
+    requires inherits {
+        length owner.item.now.generics.parameters ≤ length in_impl.now.generics.parameters
+    }
+    requires results { HasPairs in_trait.now.table in_impl.now.table results.now }
+    ensures { Continues solver.now inference.old inference.new }
+{
+    for &(hidden, given) in results {
+        if result_fits(solver, inference, owner, in_trait, in_impl, hidden, given).is_none() {
+            return false;
+        }
+    }
+    true
+}
+
+fn result_fits(
+    solver: &Solver<'_>,
+    inference: &mut Inference,
+    owner: Owner<'_>,
+    in_trait: &Item,
+    in_impl: &Item,
+    hidden: Ty,
+    given: Ty,
+) -> Option<()>
+    requires ready { IsReady solver.now inference.old }
+    requires owner { IsOwner solver.now.items.now owner }
+    requires members {
+        IsIn solver.now.items.now in_trait.now × IsIn solver.now.items.now in_impl.now
+    }
+    requires inherits {
+        length owner.item.now.generics.parameters ≤ length in_impl.now.generics.parameters
+    }
+    requires has { Has in_trait.now.table hidden × Has in_impl.now.table given }
+    ensures { Continues solver.now inference.old inference.new }
+{
+    let own_witness = in_trait.generics().inherited().checked_sub(1)?;
+    let (applied, index) = hidden_result(in_trait.table(), hidden, own_witness)?;
+    let items = solver.items();
+    let second = items.bounds_family(items.family(owner.declared.id(), index)?.id())?;
+    let bounds = second.item();
+    let ItemKind::Trait(it) = bounds.kind() else {
+        return None;
+    };
+
+    let (own, mut goals) = (own_parameters(inference, in_impl), inference.take_goals());
+    let all = arguments_in_trait(inference, owner.item, owner.header, own.as_slice(), &mut goals);
+    let mut arguments = SmallVec::from_slice(
+        all.as_slice().get(..bounds.generics().inherited() as usize)?,
+    );
+    let written = in_trait.table().children_at(applied);
+    for index in 1..written.len() {
+        arguments.push(inference.instantiate_counting(
+            in_trait,
+            written[index],
+            all.as_slice(),
+            &mut goals,
+        ));
+    }
+    let table = bounds.table();
+    for parameter in second.parameters().get(written.len().checked_sub(1)?..)? {
+        let Parameter::Witness(clause) = parameter else {
+            return None;
+        };
+        if !table.has(*clause) {
+            return None;
+        }
+        let bound = inference.instantiate_within(
+            table,
+            *clause,
+            arguments.as_slice(),
+            &mut goals,
+        );
+        let witness = inference.fresh(UnknownKind::Any);
+        goals.push(Goal::Holds { bound, witness });
+        arguments.push(witness);
+    }
+    let ty = inference.instantiate_counting(in_impl, given, own.as_slice(), &mut goals);
+
+    for part in it.parts() {
+        let bound = match part {
+            Part::Type(_) => continue,
+            Part::Family(_) => return None,
+            Part::Witness(bound) => *bound,
+        };
+        if !table.has(bound) {
+            return None;
+        }
+        let children = table.children_at(bound);
+        hidden_result(table, *children.first()?, own_witness)?;
+        let mut parts = SmallVec::from_slice(&[ty]);
+        for index in 1..children.len() {
+            parts.push(inference.instantiate_within(
+                table,
+                children[index],
+                arguments.as_slice(),
+                &mut goals,
+            ));
+        }
+        let lifetimes = inferred(table.lifetimes_at(bound).len());
+        let needed = inference.make(
+            table.head_for(bound, parts.as_slice()),
+            lifetimes.as_slice(),
+            parts.as_slice(),
+        );
+        let witness = inference.fresh(UnknownKind::Any);
+        goals.push(Goal::Holds { bound: needed, witness });
+    }
+    if solver.solve_fully(inference, goals) {
+        Some(())
+    } else {
+        None
+    }
 }

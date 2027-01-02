@@ -35,7 +35,7 @@ let _count = all.len();
 
 Other functions' contracts are proved only of their MIR, and count only once a proved program uses them. A library may build with some functions unproved, if its rule has `unproved`. One with an `extern` block assumes its functions' contracts, so a false one lets it prove anything. Only an `unsafe` block can have written clauses. But a function with none is still assumed to be safe and, unless it is `#[unconfined]`, not to exit, which can be false too.
 
-A build with `proved = False` guarantees nothing, and safe code in it can corrupt memory. For example, a closure or a returned `impl Trait` can count as `'static` while one of its associated types borrows, and only the prover refuses the use after free that this allows. A program that foreign code calls needs such a build. `rattle_join` requires that choice explicitly and checks no proof. Every step but the verdict refuses to write an executable without `--unproved`.
+A build with `proved = False` guarantees nothing, and safe code in it can corrupt memory. For example, a signature can lose a lifetime in an associated type, and only the prover refuses the use after free that this allows. A program that foreign code calls needs such a build. `rattle_join` requires that choice explicitly and checks no proof. Every step but the verdict refuses to write an executable without `--unproved`.
 
 A proved executable runs [an `asm fn`](../logic/assembly/README.md)'s machine code, and not its body, unless the code needs AVX-512 and its crate isn't built for that. The guarantees above are proved with that code in the program. Only the function's contract relates it to the body. The code can use the bits of a NaN that it computes, so a verdict may rest on which NaN the processor makes. For FMA and AVX-512 on AMD's processors, our model assumes that this is Intel's choice (its notes N28 and N30).
 
@@ -159,7 +159,7 @@ A crate's `lemmas/` has the proofs that other crates may import, as `Rattle.CRAT
 
 These are out of scope:
 
-- **A hostile `src/`, `specs/`, build file or command line.** Someone has to read the contracts and the specs that they cite. A weak `ensures` says little, and a `requires` that no caller can meet says nothing. That includes a dependency's, whose macros can declare items in your crate, even `main`. `rattle theorem --weak-contracts` warns where antt proves that an `ensures` holds of any result or that no arguments meet a `requires`. No warning doesn't mean that a contract is strong: it asks only `grind_qf`, which decides linear facts about the values and their types' ranges, so a clause that says nothing for a reason in `specs/` passes. Crafted text can also look unlike how it parses, so that a `main` which you see lies in a comment. For example, a `--` after a tab starts no AnTT comment.
+- **A hostile `src/`, `specs/`, build file or command line.** Someone has to read the contracts and the specs that they cite. A weak `ensures` says little, and a `requires` that no caller can meet says nothing. That includes a dependency's, whose macros can declare items in your crate, even `main`. `rattle theorem --weak-contracts` warns where antt proves that an `ensures` holds of any result or that no arguments meet a `requires`. No warning doesn't mean that a contract is strong: it asks only `grind_qf`, which decides linear facts about the values and their types' ranges, so a clause that says nothing for a reason in `specs/` passes. Crafted text can also look unlike how it parses. For example, two of AnTT's names can differ only in letters that look the same.
 - **A hostile Bazel module.** Any module that you depend on can run code that changes our rules or the checked results, even if you use none of its targets. So it can make any claim pass. Copy an untrusted library's files under a build file of your own instead.
 - **The build machine.** We don't defend against forged, stale or corrupted files and caches, or races in the file system. Checksums are there to catch accidents. They can miss a few. An author can also make them collide, so that a verdict is of the source before an edit. Steps under Bazel take none, so a source that is saved during such a build may get a verdict for its earlier text. After such a save, delete the build's outputs and caches, and build again.
 
@@ -190,12 +190,12 @@ The compiler accepts each of these with no warning. They are easy to write by ac
 - A `λ`, a `let` or a quantifier may bind a parameter's name again.
 - A trait's clauses use the trait's names for the parameters, even if an impl swaps them.
 - `min` and the prelude's other names are never the crate's own functions or types. A mistaken name can also be the prelude's in a closure's clause, a `spec`, or an impl's `total_if` or `panics_only_if`.
-- An impl for `str` or `[T]` needn't meet its trait's supertraits, the bounds on its parameters, or those of a returned `impl Trait`.
+- An impl for `str` or `[T]` isn't held to its trait's lifetimes. Each call goes by the impl's own signature instead.
 - A mark on a trait's default body doesn't bind an impl that overrides it.
 - A tactic, an instance or an `unfold` in a spec's definition may choose otherwise in a build than over the texts together, or when specs are split into crates differently, so read what the build states.
 - If a type parameter is named `bounds`, and has an associated type `panic` or `end`, then `bounds-panic` or `bounds-end` in a clause can mean that type.
 - A spec with operators can be read another way than it looks, where one of them is hidden, shadowed or refused at that place, or where levels clash inside a longer one.
-- A reference's `.new` in a precondition or an invariant can make a contract empty. That isn't caught in a `spec`, a closure or a ghost field, through `let`, `elim` or a function, or later on a line where a string or a name contains `--`. Nor is it on a `&pin mut`, by comparing the whole reference, through a model that renames it, or inside a struct that has a field `new` of its own. The check reads only the text, so it misses other forms too, such as a trait's ghost member, `( x ).new` and `max (x.new)(y)`.
+- A reference's `.new` in a precondition or an invariant can make a contract empty. That isn't caught in a `spec`, a closure or a ghost field, or through `let`, `elim` or a function. Nor is it on a `&pin mut`, by comparing the whole reference, through a model that renames it, or inside a struct that has a field `new` of its own. The check reads only the text, so it misses other forms too, such as a trait's ghost member, `( x ).new` and `max (x.new)(y)`.
 - An existential over a struct ignores its invariant. So a proof of `(it : types.Tally) × ..` can make up a value that no program could hold, and a wrong body may then meet the claim. State the invariant beside it.
 - Files of `specs/`, closures' clauses, another crate's variants, a variant that is imported from `specs/` and an `impl Owns` take parameters and fields by position. Reread them after reordering any.
 - Reordering two impls whose names differ only by a count swaps their members in `specs/Impls.antt`.
@@ -246,7 +246,6 @@ These are rarer:
 - If a clause leaves out an instance, an imported one that is generic is passed over, so another import can fill it.
 - A ghost member in `specs/Impls.antt` gets a signed const parameter's bits, so `-5i8` is 251 there.
 - A tactic such as `search` in a definition of `specs/` means whatever it found, since the kernel checks only that value's type. A clause can call only `cc`.
-- In a macro's rules, a `--` starts no comment in code, or even in a closure's `spec`. Brackets after it count, so the macro can swallow the items and marks that follow.
 - A variable named `types` or `specs` hides that module only in the clauses that can see the variable.
 - A tuple of one is its content, so `t.0` on `((u8, u8),)` is the first byte. That isn't caught in a closure, a generic field, a trait's argument or associated type, or an `async fn`'s result.
 - In a closure's clause, `Self` is the closure's own type, `x` can be a shadowed variable that a macro captures, and `x.now` can be the captured reference's and not a field of that name.
@@ -256,7 +255,6 @@ These are rarer:
 - An `impl Model` or `impl Owns` applies to every instance of its type, whatever bounds it adds.
 - A name that the compiler makes, such as a thread local's `types.POOL-stage`, hides a constant that would have that name. A static's `types.X-id` is the exception: it means the constant `X::id`, if there is one.
 - Nothing checks the order of fields if a clause's constructor is a macro's `$name`, or of parameters in a triple that an import in `ghost { .. };` renames.
-- Text that looks like an AnTT comment can be code, and hide what follows, even `main`. A `--` starts no comment after a tab or a no-break space, in a macro's arguments, or in a rule, outside a clause.
 - In the definition of an `extern` function, a name in a `prove!` can mean a ghost in place of a parameter.
 - Where variables share a name, a `prove!` or a loop's invariant can mean another of them than the code does, so give them different names. For example, it can mean an arm's variable that its `if let` guard shadows, an ended block's variable after a call there that opens a `dyn`, or a shadowed variable once the latest was moved. In a `prove!`, a block's item `x` doesn't hide a variable `x`, and `args` is always the arguments.
 - Such a definition keeps its declaration's `total_if` and `panics_only_if`, even under its own crate's `#![total]`. An allocator's also ignores its crate's limits.
@@ -401,7 +399,6 @@ Such a program can get a verdict, which is about the code that runs.
 - An imported named impl can be passed over for the default one: inside a default impl, even a derived one, for a type with the same outermost constructor, as `W<u8>` has with `W<u16>`; for `as_ref` from a `String` to `&str`; and for `==` between two different types of text or of sequences, as in `String == &str`. Call it by its name. Conversely, an imported impl that compares a `&str`, a `&[T]` or a `&Path` with its own type also runs for their other forms, as in `string == "a"`.
 - A `.rs` file that was written for an older edition gets [most of the newest one's rules](../tests/dialect/README.md#older-editions), such as what a closure captures, what an array's `into_iter()` gives and what an `$e:expr` matches, and those for when temporaries are dropped unless the build names its edition. A macro's temporaries follow its caller's edition.
 - A closure that is passed inside `Some(..)`, `Box::new(..)`, an array or a struct is only `FnOnce` if the callee's bound, or a supertrait of it, says so. If the callee gives it back, calling it drops its captures early.
-- A borrowed `const` block may compute the size of an `async` block without the function's type parameters, if only a variable that is never assigned names them.
 - A derive macro can miss its type's own doc, so another of its rules can match.
 - An ambiguous call of a macro, after a `#[macro_use] mod` that redefines it in one expansion, can run the older macro.
 - In a `.rs` file, `r#gen` matches a macro rule's `gen`, and a `$t:ty` takes `gen`, so another rule can run.
@@ -415,13 +412,8 @@ The library has a few more. Some collections drop in an unusual order, forgettin
 No case that we tried gets a verdict, but some stop only because proofs don't support them yet.
 
 - A safe function's `requires` isn't checked, and neither are a trait's laws. For example, `vec::at` checks no bound, even in a `.rs` file. Nor does `SliceIndex`'s `index`, which comes before your own trait's `index` if both traits are in scope.
-- A closure, a function's name, an async block or a returned `impl Trait` can be `'static` while its associated type borrows.
 - A signature can lose a lifetime in an associated type whose value goes through another impl.
-- A reference to a closure, an async block, a returned `impl Trait` or its associated type is taken to be no longer than its function's lifetimes, though such a type can outlive them. So a closure or an impl that takes one at every lifetime can make any borrow `'static`.
-- An impl can meet a bound on an associated type by way of itself. So any type can pass as `Copy` or `Send`, and calling that bound's method traps.
 - A lifetime that is only in a named impl, as in `S<N<'a>>`, can decide an impl's associated type or a function's result, though nothing checks it. That can make any borrow `'static`.
-- A borrowed constant whose type names an `async` block is laid out without the function's type parameters, if only a variable that is never assigned names them. Safe code can then read past it.
-- A `const` block whose type names a closure is checked as if its function's type parameters had no size. So repeating a crafted one can give two `Vec`s one buffer.
 - The dialect lends `&mut` to an unmarked field of a pinned value, so safe code can move a field that unsafe code pinned by hand. It also pins a variable or a field for a method that takes `Pin<&mut Self>`, and safe code can still change its parts afterward.
 
 We know no way to misuse the other programs that it wrongly accepts. Those have an unchecked bound or lifetime. They can get a verdict.

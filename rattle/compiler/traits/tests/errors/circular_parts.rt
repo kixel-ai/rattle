@@ -1,0 +1,99 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+// An impl can't take the bound on an associated type from itself. Nothing implements `Marked`.
+
+trait Marked {}
+
+trait Has { type Part; }
+trait Copies: Has<Part: Copy> {}
+trait Sends: Has<Part: Send> {}
+trait Marks: Has<Part: Marked> {}
+
+struct Buffer<T>(*const T);
+
+trait CopiesToo: Has + Copies {}
+struct A;
+impl Has for A { type Part = Buffer<A>; }
+impl<T: CopiesToo> Copies for T {}
+impl CopiesToo for A {}
+
+trait SendsToo: Has + Sends {}
+struct B;
+impl Has for B { type Part = Buffer<B>; }
+impl<T: SendsToo> Sends for T {}
+impl SendsToo for B {}
+
+trait MarksToo: Has + Marks {}
+struct C;
+impl Has for C { type Part = Buffer<C>; }
+impl<T: MarksToo> Marks for T {}
+impl MarksToo for C {}
+
+// The impl for `Loop` never uses that `X: SyncsToo`, and still takes `Syncs` from itself.
+trait Syncs: Has<Part: Sync> {}
+trait SyncsToo: Has + Syncs {}
+struct Loop<X>(X);
+impl<X> Has for Loop<X> { type Part = Buffer<X>; }
+impl<T: SyncsToo> Syncs for T {}
+impl<X: SyncsToo> SyncsToo for Loop<X> {}
+
+// Each `Next` has one of its own, and yet none of these goes in a circle.
+trait Chain { type Next: Chain; }
+struct Fixed;
+impl Chain for Fixed { type Next = Fixed; }
+struct Kept<X>(X);
+impl<X: Chain> Chain for Kept<X> { type Next = Kept<X>; }
+struct Moved<X>(X);
+impl<X: Chain> Chain for Moved<X> { type Next = Moved<X::Next>; }
+struct Nested<X>(X);
+impl<X> Chain for Nested<X> { type Next = Nested<Nested<X>>; }
+struct Grown<X>(X);
+impl<X: Chain> Chain for Grown<X> { type Next = Grown<Grown<X>>; }
+// This one's argument has its part taken, but only where `Grown` doesn't use it.
+struct Around<X>(X);
+impl<X: Chain> Chain for Around<X> { type Next = Grown<Moved<Around<X>>>; }
+struct Left<X>(X);
+struct Right<X>(X);
+impl<X: Chain> Chain for Left<X> { type Next = Right<Left<X>>; }
+impl<X: Chain> Chain for Right<X> { type Next = Left<Right<X>>; }
+
+trait Nat { type Next: Nat; }
+struct Z;
+struct S<N>(N);
+impl Nat for Z { type Next = S<Z>; }
+impl<N: Nat> Nat for S<N> { type Next = S<S<N>>; }
+
+trait Swap { type One: Swap; type Two: Swap; }
+struct Pair<X, Y>(X, Y);
+impl Swap for Fixed { type One = Fixed; type Two = Fixed; }
+impl<X: Swap, Y: Swap> Swap for Pair<X, Y> { type One = Pair<Y, X>; type Two = Pair<Y::One, X::One>; }
+struct Mixed;
+impl Swap for Mixed { type One = Mixed; type Two = Pair<Mixed, Mixed>; }
+
+trait Family { type Of<Z>: Family; }
+impl Family for Fixed { type Of<Z> = Kept<Z>; }
+impl<X> Family for Kept<X> { type Of<Z> = Kept<Kept<Z>>; }
+impl<X: Family> Family for Moved<X> { type Of<Z> = Moved<X::Of<Z>>; }
+impl<X: Family> Family for Grown<X> { type Of<Z> = Grown<Grown<X>>; }
+
+// A method may give a type with the same trait, which hides the impl that it has.
+trait Store { type Row; fn with(self) -> impl Store; }
+impl Store for Fixed { type Row = u8; fn with(self) -> impl Store { self } }
+impl<X: Store> Store for Kept<X> { type Row = X::Row; fn with(self) -> impl Store { Moved(self.0) } }
+impl<X: Store> Store for Moved<X> { type Row = X; fn with(self) -> impl Store { self.0.with() } }
+
+// Nor do these, but the check gives up on arguments that grow, or are parts of each other, if they are
+// also what a part is.
+trait Stack { type Push: Stack; type Pop: Stack; }
+struct Top<X>(X);
+impl<X: Stack> Stack for Top<X> { type Push = Top<Top<X>>; type Pop = X; }
+// Only `Under` shows that `Over` takes its argument.
+struct Over<X>(X);
+struct Under<X>(X);
+impl<X: Stack> Stack for Over<X> { type Push = Over<Over<X>>; type Pop = Under<X>; }
+impl<X: Stack> Stack for Under<X> { type Push = Under<X>; type Pop = X; }
+struct Both<X, Y>(X, Y);
+impl<X: Stack, Y: Stack> Stack for Both<X, Y> { type Push = Both<Y::Push, X::Push>; type Pop = X; }
+struct Late;
+impl Stack for Late { type Push = Late; type Pop = Both<Late, Late>; }

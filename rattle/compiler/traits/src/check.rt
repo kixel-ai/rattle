@@ -73,7 +73,7 @@ pub fn check_item(
     if let Some(limit) = inference.limit_reached() {
         return Err((id, Error::Reached(limit)));
     }
-    check_unsized_impl(items, item)
+    check_unsized_impl(items, impls, inference, item)
 }
 
 /// A solver that gives up finds no witness, which looks like another error.

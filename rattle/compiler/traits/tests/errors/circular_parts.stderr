@@ -1,0 +1,43 @@
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_parts.rt:19:1
+   |
+19 | impl CopiesToo for A {}
+   | ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_parts.rt:25:1
+   |
+25 | impl SendsToo for B {}
+   | ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_parts.rt:31:1
+   |
+31 | impl MarksToo for C {}
+   | ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_parts.rt:39:1
+   |
+39 | impl<X: SyncsToo> SyncsToo for Loop<X> {}
+   | ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_parts.rt:90:1
+   |
+90 | impl<X: Stack> Stack for Top<X> { type Push = Top<Top<X>>; type Pop = X; }
+   | ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_parts.rt:94:1
+   |
+94 | impl<X: Stack> Stack for Over<X> { type Push = Over<Over<X>>; type Pop = Under<X>; }
+   | ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_parts.rt:99:1
+   |
+99 | impl Stack for Late { type Push = Late; type Pop = Both<Late, Late>; }
+   | ^
+
+found 7 errors

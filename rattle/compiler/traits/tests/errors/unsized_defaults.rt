@@ -1,0 +1,45 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+// A trait's parameter that defaults to `Self` is the `str` or slice itself, and an argument that is written
+// is not. Each impl of a trait whose name starts with `Bad` is refused.
+
+#![dialect(Rust)]
+
+trait Similar<Rhs: ?Sized = Self> { fn similar(&self, other: &Rhs) -> bool; }
+impl Similar for str { fn similar(&self, other: &str) -> bool { self.len() == other.len() } }
+impl<T> Similar for [T] { fn similar(&self, other: &[T]) -> bool { self.len() == other.len() } }
+
+trait Every<A: ?Sized = Self, B: ?Sized = A> {
+    fn all(&self, one: Option<&A>, two: &mut B, three: Box<B>);
+}
+impl Every for [u8] { fn all(&self, _one: Option<&[u8]>, _two: &mut [u8], _three: Box<[u8]>) {} }
+
+trait Written<Rhs: ?Sized = Self> { fn same(&self, other: &Rhs) -> bool; }
+impl Written<&str> for str { fn same(&self, other: &&str) -> bool { self.len() == other.len() } }
+impl Written<u8> for [u8] { fn same(&self, other: &u8) -> bool { self[0] == *other } }
+
+trait AtLevel<level l, Rhs: ?Sized = Self> { fn same(&self, other: &Rhs) -> bool; }
+impl AtLevel<0> for str { fn same(&self, other: &str) -> bool { self.len() == other.len() } }
+
+trait Equal<Rhs: ?Sized = Self>: PartialEq<Rhs> {}
+impl Equal for str {}
+trait Shown<Rhs: ?Sized + std::fmt::Debug = Self> {}
+impl Shown for str {}
+
+trait BadSimilar<Rhs: ?Sized = Self> { fn alike(&self, other: &Rhs) -> bool; }
+impl BadSimilar for str { fn alike(&self, other: &&str) -> bool { self.len() == other.len() } }
+impl BadSimilar for [u8] { fn alike(&self, other: &[u16]) -> bool { self.len() == other.len() } }
+trait BadWritten<Rhs: ?Sized = Self> { fn same(&self, other: &Rhs) -> bool; }
+impl BadWritten<&str> for str { fn same(&self, other: &str) -> bool { self.len() == other.len() } }
+
+trait Kept {}
+impl Kept for &str {}
+trait BadKept<Rhs: ?Sized + Kept = Self> {}
+impl BadKept for str {}
+trait BadLevel<level l, Rhs: ?Sized + Kept = Self> {}
+impl BadLevel<0> for str {}
+trait BadCloned<Rhs: ?Sized + Clone = Self> {}
+impl BadCloned for str {}
+
+fn main() { println!("{}", "ab".similar("cd")); }

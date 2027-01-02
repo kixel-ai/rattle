@@ -28,10 +28,10 @@ async fn later<T>(_: T) {}
 fn bad_behind_another<T>(it: T) -> impl Sized + 'static { hide(it) }
 fn bad_behind_a_future<T>(it: T) -> impl Sized + 'static { later(it) }
 
-fn same<T>() -> impl Fn(T) -> T + 'static { |it| it }
+fn bad_same<T>() -> impl Fn(T) -> T + 'static { |it| it }
 fn lend<'x, F: Fn(&'x u8) -> &'x u8 + 'static>(_: F, _: &'x u8, _: impl for<'r> Fn(&'r F, &'x u8) -> &'r u8) {}
-fn bad_implied_by_a_reference(x: &u8) { lend(same(), x, |_, x| x) }
-fn bad_implied_by_a_header(x: &u8) { lend(same(), x, |f, x| f(x)) }
+fn bad_implied_by_a_reference(x: &u8) { lend(bad_same(), x, |_, x| x) }
+fn bad_implied_by_a_header(x: &u8) { lend(bad_same(), x, |f, x| f(x)) }
 
 trait Tag { fn tag(&self) -> impl Sized + 'static; }
 impl<T> Tag for Vec<T> { fn tag(&self) -> impl Sized + 'static { 0 } }

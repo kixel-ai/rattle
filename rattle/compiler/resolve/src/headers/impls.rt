@@ -25,7 +25,7 @@ use crate::headers::opaque::is_opaque;
 use crate::headers::sizes::{check_sized_clauses, check_unsized_impl, unsized_deref, wide_heads};
 use crate::headers::{finish, member_ids, scope_of};
 use crate::names::Namespace;
-use crate::scope::{Elision, Scope, Subject};
+use crate::scope::{Elision, Scope, Subject, last_segment};
 use crate::steps::is_derivable;
 use crate::terms::{TraitBound, intern, intern_bound, trait_arguments};
 use crate::{Definitions, Error, Feature, ImplError, LevelError};
@@ -467,6 +467,20 @@ fn implemented<'a>(
     Ok(bound)
 }
 
+/// How many arguments the header of an impl for something unsized has, with `Self`.
+fn count_written<'a>(
+    scope: &Scope<'a>,
+    of_trait: Option<ItemId>,
+    written: syntax::Impl<'a>,
+) -> u32 {
+    if let Some(item) = of_trait.and_then(|id| scope.items().find(id))
+        && let Some(path) = written.trait_path()
+    {
+        return scope.written_count(item, last_segment(path));
+    }
+    0
+}
+
 fn intern_header(
     _items: &Items,
     types: &Inference,
@@ -501,7 +515,7 @@ pub(super) fn finish_impl(
     finish(items, entry, table, generics, ItemKind::Impl(it))
 }
 
-/// The bound that the impl is a witness of. One for `str` or `[T]` has none.
+/// The bound in the header, including its arguments even for an unsized impl.
 fn whole_bound<'a>(
     scope: &mut Scope<'a>,
     types: &mut Inference,
@@ -516,7 +530,7 @@ fn whole_bound<'a>(
 {
     if scope.has_unsized_self {
         check_unsized_impl(scope.definitions(), written, plain.trait_id)?;
-        return Ok(None);
+        return Ok(Some(plain));
     }
     if let Some(other) = unsized_deref(scope, types, written, plain)? {
         return Ok(Some(other));
@@ -548,6 +562,11 @@ fn impl_item<'a>(
     ensures names { IfOk result (HasItsTraits (items_of scope.now)) }
 {
     let (definitions, span) = (scope.definitions(), written.self_type().span());
+    let (implements, unsized_header) = if scope.has_unsized_self {
+        (None, implements)
+    } else {
+        (implements, None)
+    };
     let origin = origin_of(
         scope.items(),
         entry,
@@ -567,7 +586,9 @@ fn impl_item<'a>(
 
     let members = member_ids(entry.path.id(), written.members())?;
     let mut it = Impl::new(self_ty, implements, members, origin);
-    it.set_unsized(unsized_trait, wide);
+    let header = intern_header(scope.items(), types, unsized_header, &mut table);
+    let count = count_written(scope, unsized_trait, written);
+    it.set_unsized(unsized_trait, header.map(|ty| (ty, count)), wide);
     if let (Some(name), Some(id)) = (written.name(), first) {
         it.set_name(Name::new(name.as_str()), definitions.namesakes(id).to_vec());
     }

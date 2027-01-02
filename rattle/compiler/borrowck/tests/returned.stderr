@@ -50,17 +50,23 @@ error: a generic type may not live long enough
 29 | fn bad_behind_a_future<T>(it: T) -> impl Sized + 'static { later(it) }
    | ^
 
+error: a generic type may not live long enough
+  --> returned.rt:31:1
+   |
+31 | fn bad_same<T>() -> impl Fn(T) -> T + 'static { |it| it }
+   | ^
+
 error: a lifetime may not live long enough
   --> returned.rt:33:41
    |
-33 | fn bad_implied_by_a_reference(x: &u8) { lend(same(), x, |_, x| x) }
-   |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^
+33 | fn bad_implied_by_a_reference(x: &u8) { lend(bad_same(), x, |_, x| x) }
+   |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 error: a lifetime may not live long enough
   --> returned.rt:34:38
    |
-34 | fn bad_implied_by_a_header(x: &u8) { lend(same(), x, |f, x| f(x)) }
-   |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+34 | fn bad_implied_by_a_header(x: &u8) { lend(bad_same(), x, |f, x| f(x)) }
+   |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 error: a generic type may not live long enough
   --> returned.rt:40:1
@@ -148,4 +154,4 @@ error: a lifetime may not live long enough
 79 | fn bad_any(x: &u8) -> impl std::any::Any { x }
    | ^
 
-found 23 errors
+found 24 errors

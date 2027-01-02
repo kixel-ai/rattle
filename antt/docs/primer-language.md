@@ -16,7 +16,7 @@ The full account is `docs/surface-syntax.md`.
   `λ x y. body`: a dot ends the binders.
 - A name is any run of characters other than spaces and `( ) { } ⦃ ⦄ . ; , @ " « »`.
   So `n+n` is one name: put spaces around every operator (`n + n`, `x ≡ y`, `¬ A`).
-  These are no names: a numeral, `_`, what begins with `?` or `--`, and `→ × ↦ = | : [ ]` alone or as a part of an operator's name.
+  These are no names: a numeral, `_`, what begins with `?` or has a `--` in it, and `→ × ↦ = | : [ ]` alone or as a part of an operator's name.
 - `◌` (U+25CC) in a name marks an operator's argument places (`◌≡◌`, `¬◌`, `∥◌∥₁`).
   A word that holds a `◌` must be an operator's name: places and parts alternate, and each part is itself a name.
   A `_` in a name marks nothing: `max_len`, `x_2` and `_+_` are plain names.

@@ -12,6 +12,7 @@ ghost { from RattleLemmas.Results use IfOk };
 
 use super::families::check_plain_type;
 use super::impls::associated::with_binding;
+use crate::collect::Declared;
 use crate::error::Outcome;
 use crate::resolver::Shape;
 use crate::scope::sizes::{first_child, named_sized};
@@ -58,14 +59,15 @@ fn has_other_members(written: syntax::Impl<'_>) -> bool {
     false
 }
 
-/// Nothing else compares such an impl with its trait. A call checks its receiver against the trait's, and
-/// takes all else from the impl. So the receiver has to be the same, and no bound may be left out.
+/// Check the receiver and library forms here, while the resolver knows each form's origin.
+/// Trait checking compares the substituted types and bounds after resolution.
 pub(super) fn check_unsized_method(
-    items: &Items,
+    definitions: &Definitions,
     owner: ItemId,
     method: &Item,
     written: syntax::Function<'_>,
 ) -> Outcome<()> {
+    let items = definitions.items();
     let Some(trait_id) = unsized_trait(items, owner) else {
         return Ok(());
     };
@@ -78,10 +80,87 @@ pub(super) fn check_unsized_method(
         && matches!(signature.owner(), Owner::Trait(..))
         && signature.receiver() == written_receiver(written)
         && own_bounds(items, declared) == own_bounds(items, method)
+        && matches!(method.kind(), ItemKind::Function(found)
+            if has_forms(definitions, owner, (declared, signature.ty()), (method, found.ty())))
     {
         return Ok(());
     }
     Err((span, Error::UnlikeTraitMethod))
+}
+
+/// A constant has no receiver or bounds of its own, so only the library forms in its type are left.
+pub(super) fn check_unsized_constant(
+    definitions: &Definitions,
+    entry: &Declared<'_>,
+    constant: &Item,
+) -> Outcome<()> {
+    let items = definitions.items();
+    let Some(owner) = entry.home.owner else {
+        return Ok(());
+    };
+    let Some(trait_id) = unsized_trait(items, owner) else {
+        return Ok(());
+    };
+    let span = entry.item.span();
+    let Some(declared) = items.find_child(trait_id, constant.name()) else {
+        return Err((span, Error::UnknownMember));
+    };
+
+    if let (Some(expected), Some(found)) = (declared.constant_ty(), constant.constant_ty())
+        && has_forms(definitions, owner, (declared, expected), (constant, found))
+    {
+        return Ok(());
+    }
+    Err((span, Error::UnlikeTraitConstant))
+}
+
+/// Only the resolver has the mapping from a pointer like Box to its slice or string form.
+fn has_forms(
+    definitions: &Definitions,
+    owner: ItemId,
+    (declared, expected): (&Item, Ty),
+    (method, found): (&Item, Ty),
+) -> bool {
+    let Some(item) = definitions.items().find(owner) else {
+        return false;
+    };
+    let ItemKind::Impl(it) = item.kind() else {
+        return false;
+    };
+    let Some(of_trait) = it.unsized_trait().and_then(|id| definitions.items().find(id)) else {
+        return false;
+    };
+    let shape = if item.own_table().children_at(it.self_ty()).is_empty() {
+        Shape::Str
+    } else {
+        Shape::Slice
+    };
+    let (a, b) = (declared.table(), method.table());
+    let mut pairs = Preorder::new((expected, found));
+    while let Some((x, y)) = pairs.next() {
+        if !a.has(x) || !b.has(y) {
+            return false;
+        }
+        if let Head::Named(origin) = a.head_at(x)
+            && let Some(&target) = a.children_at(x).first()
+            && let Head::Parameter(place) = a.head_at(target)
+            && it.stands_for_self(of_trait, place)
+        {
+            if !matches!(b.head_at(y), Head::Named(id)
+                if definitions.forms.find(origin, shape) == Some(id))
+            {
+                return false;
+            }
+            continue;
+        }
+        if x == expected || a.head_at(x) == b.head_at(y) {
+            pairs.enter_pairs(a.children_at(x), b.children_at(y));
+        } else if matches!(a.head_at(x), Head::Function { .. } | Head::Bound { .. }) {
+            // The trait checker takes two that differ only in the lifetimes that they bind.
+            return false;
+        }
+    }
+    true
 }
 
 /// The trait that an impl is of, if it is for `str` or `[T]`.

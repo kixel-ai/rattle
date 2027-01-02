@@ -438,12 +438,12 @@ impl<'w, 'a> Data<'w, 'a> {
 fn check_order(description: &Written<'_>, variant: &types::Variant) -> Result<(), Error>
     panics_only_if { AnttMayPanic }
 {
-    let mut function = "";
+    let mut function = None;
     for it in ghost_members(description.syntax) {
         if let Some(value) = it.value
             && it.name == model_member(variant)
         {
-            function = value.as_str();
+            function = Some(value.as_str());
         }
     }
 
@@ -451,7 +451,9 @@ fn check_order(description: &Written<'_>, variant: &types::Variant) -> Result<()
         if field.position() as usize != index {
             return Err(Error::PrivateFieldFirst);
         }
-        if antt::binds_elsewhere(function, field.name(), index) {
+        if let Some(it) = function
+            && antt::binds_elsewhere(it, field.name(), index)
+        {
             return Err(Error::MisplacedField);
         }
     }

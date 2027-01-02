@@ -60,6 +60,7 @@ pub use positions::arguments;
 pub use positions::binders;
 pub use product::Product;
 pub use product::binds_elsewhere;
+pub use product::misplaced_or_invalid;
 pub use project::Path;
 pub use project::Project;
 pub use records::records_length;

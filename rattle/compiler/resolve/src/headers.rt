@@ -242,7 +242,9 @@ pub(crate) fn constant<'a>(
     };
     let mut draft = item.draft();
     draft.set_constant(owner, initializer);
-    Ok(item.edited(draft))
+    let item = item.edited(draft);
+    sizes::check_unsized_constant(definitions, entry, &item)?;
+    Ok(item)
 }
 
 /// Whether a constant's trait keeps it as a method.

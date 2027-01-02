@@ -32,7 +32,7 @@ step_in_word first second third =
     else if first == 0xc2 && second == 0xab then (Mode.EscapedName, 1)  -- «
     else if first == 0xe2 && second == 0xa6 && (third == 0x83 || third == 0x84) then (Mode.Gap, 2)  -- ⦃ ⦄
     else if first == b'.' && second == b'b' && third == 0x27 then (Mode.Word, 0)
-    else if any (eqb first) (codes " \n(){}.;,@") then (Mode.Gap, 0)
+    else if any (eqb first) (codes " \t\r\n(){}.;,@") then (Mode.Gap, 0)
     else (Mode.Word, 0)
 
 abbrev pub is_plain_byte : ℕ → Bool
@@ -44,7 +44,7 @@ is_escape first second = first == b'\\' && any (eqb second) (codes "\\\"'nrt0")
 
 abbrev pub ends_word : (first second third : ℕ) → Bool
 ends_word first second third =
-    any (eqb first) (codes " \n(){}.;,@\"")
+    any (eqb first) (codes " \t\r\n(){}.;,@\"")
     || first == 0xc2 && (second == 0xab || second == 0xbb)  -- « »
     || first == 0xe2 && second == 0xa6 && (third == 0x83 || third == 0x84)  -- ⦃ ⦄
 

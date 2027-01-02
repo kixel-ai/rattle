@@ -1,0 +1,33 @@
+error: a constant can't depend on a generic parameter, except to forward a bound's constant, or its impl's const parameter (a `usize` in a trait's impl)
+  --> closure_layout.rt:19:67
+   |
+19 | fn of_a_closure<T: 'static>(value: T) { at(&move || drop(value), &const { measure() }) }
+   |                                                                   ^^^^^^^^^^^^^^^^^^^
+
+error: a constant can't depend on a generic parameter, except to forward a bound's constant, or its impl's const parameter (a `usize` in a trait's impl)
+  --> closure_layout.rt:20:86
+   |
+20 | fn of_a_future<T: Copy + 'static>() { at_static(&async { let _never_assigned: T; }, &const { measure() }) }
+   |                                                                                      ^^^^^^^^^^^^^^^^^^^
+
+error: a value is dropped while it is borrowed
+  --> closure_layout.rt:21:86
+   |
+21 | fn borrows_none<T: Copy + 'static>() { none(&async { let _never_assigned: T; }, &None) }
+   |                                                                                      ^
+note: the borrow is at closure_layout.rt:21:81
+   |
+21 | fn borrows_none<T: Copy + 'static>() { none(&async { let _never_assigned: T; }, &None) }
+   |                                                                                 ^^^^^
+
+error: a value is dropped while it is borrowed
+  --> closure_layout.rt:22:88
+   |
+22 | fn borrows_none_by_macro<T: Copy + 'static>() { none(&block!(_never_assigned, T), &None) }
+   |                                                                                        ^
+note: the borrow is at closure_layout.rt:22:83
+   |
+22 | fn borrows_none_by_macro<T: Copy + 'static>() { none(&block!(_never_assigned, T), &None) }
+   |                                                                                   ^^^^^
+
+found 4 errors

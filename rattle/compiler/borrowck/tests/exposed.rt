@@ -1,0 +1,129 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+// A type that shows a lifetime in an associated type lasts no longer than that, whatever it captures.
+
+#![dialect(Rust)]
+
+use std::cell::Cell;
+use std::future::Future;
+use std::rc::Rc;
+
+type Slot<T> = Rc<Cell<Option<T>>>;
+fn slot<T: Copy>() -> Slot<T> { Rc::new(Cell::new(None)) }
+
+trait Show { fn show(&self) -> u8; }
+impl<'a> Show for Slot<&'a u8> { fn show(&self) -> u8 { self.get().map_or(0, |x| *x) } }
+
+trait Makes {
+    type Out;
+    fn hold(&self, made: Self::Out) -> Box<dyn Show> where Self: 'static, Self::Out: Show { Box::new(made) }
+}
+struct Calls<F>(F);
+impl<R, F: Fn() -> R> Makes for Calls<F> { type Out = R; }
+struct Waits<F>(F);
+impl<R, F: Future<Output = R>> Makes for Waits<F> { type Out = R; }
+struct Loops<I>(I);
+impl<I: Iterator> Makes for Loops<I> { type Out = I::Item; }
+
+fn keep<M: Makes + 'static>(_: M, made: M::Out) -> Box<dyn Show> where M::Out: Show { Box::new(made) }
+
+fn bad_closure() -> Box<dyn Show> {
+    let (local, made) = (Box::new(7u8), slot());
+    let kept = keep(Calls(|| slot::<&u8>()), made.clone());
+    made.set(Some(&*local));
+    kept
+}
+fn bad_name() -> Box<dyn Show> {
+    let (local, made) = (Box::new(7u8), slot());
+    let kept = keep(Calls(slot::<&u8>), made.clone());
+    made.set(Some(&*local));
+    kept
+}
+fn bad_block() -> Box<dyn Show> {
+    let (local, made) = (Box::new(7u8), slot());
+    let kept = keep(Waits(async { slot::<&u8>() }), made.clone());
+    made.set(Some(&*local));
+    kept
+}
+
+fn bad_promise<T: Copy>() -> impl Fn() -> Slot<T> + 'static { || slot::<T>() }
+fn bad_returned() -> Box<dyn Show> {
+    let (local, made) = (Box::new(7u8), slot());
+    let kept = keep(Calls(bad_promise::<&u8>()), made.clone());
+    made.set(Some(&*local));
+    kept
+}
+fn bad_hidden_item<'a>(_: &'a u8) -> impl Iterator + 'static { None::<Slot<&'a u8>>.into_iter() }
+
+// An impl may take it that the item lasts as long as the reference, if whatever makes the items does.
+trait At<'x, A> { fn at(self, made: A) -> Box<dyn Show + 'x>; }
+impl<'x, I: Iterator<Item: Show>> At<'x, I::Item> for &'x I { fn at(self, made: I::Item) -> Box<dyn Show + 'x> { Box::new(made) } }
+fn at_static<I: 'static, A>(items: I, made: A) -> Box<dyn Show> where for<'x> &'x I: At<'x, A> {
+    let kept: &'static I = Box::leak(Box::new(items));
+    kept.at(made)
+}
+fn bad_at_every_lifetime() -> Box<dyn Show> {
+    let (local, made) = (Box::new(7u8), slot());
+    let kept = at_static(Some(()).into_iter().map(|_| slot::<&u8>()), made.clone());
+    made.set(Some(&*local));
+    kept
+}
+trait AtFuture<'x, A> { fn at(self, made: A) -> Box<dyn Show + 'x>; }
+impl<'x, F: Future<Output: Show>> AtFuture<'x, F::Output> for &'x F { fn at(self, made: F::Output) -> Box<dyn Show + 'x> { Box::new(made) } }
+fn at_static_future<F: 'static, A>(future: F, made: A) -> Box<dyn Show> where for<'x> &'x F: AtFuture<'x, A> {
+    let kept: &'static F = Box::leak(Box::new(future));
+    kept.at(made)
+}
+fn bad_future_at_every_lifetime() -> Box<dyn Show> {
+    let (local, made) = (Box::new(7u8), slot());
+    let kept = at_static_future(async { slot::<&u8>() }, made.clone());
+    made.set(Some(&*local));
+    kept
+}
+
+fn lasts<T: 'static>(_: &T) {}
+fn bad_type_in_a_result<T: Copy>() { lasts(&|| None::<T>) }
+fn bad_type_in_an_output<T: Copy>() { lasts(&async { None::<T> }) }
+fn bad_type_in_a_nested_output<T: Copy>() { lasts(&|| async { None::<T> }) }
+fn bad_type_in_a_nested_result<T: Copy>() { lasts(&|| || None::<T>) }
+fn bad_nested_capture<T: Copy>(x: T) { lasts(&async move { move || { let _kept = x; } }) }
+
+fn bad_method() -> Box<dyn Show> {
+    let (local, made) = (Box::new(7u8), slot());
+    let kept = Calls(|| slot::<&u8>()).hold(made.clone());
+    made.set(Some(&*local));
+    kept
+}
+
+// Making a `dyn` asks nothing of what is only shown, since the `dyn` names it.
+fn makes_dyn<'a, T: Copy>(_: &'a T) -> (Box<dyn Fn() -> Slot<&'a T> + 'static>, Box<dyn Makes<Out = Slot<&'a T>> + 'static>) {
+    (Box::new(|| slot::<&'a T>()), Box::new(Calls(|| slot::<&'a T>())))
+}
+fn bad_dyn<'a>(local: &'a u8) -> Box<dyn Show> {
+    let (made, kept) = (slot(), makes_dyn(local).0);
+    let kept = keep(Calls(kept), made.clone());
+    made.set(Some(local));
+    kept
+}
+fn bad_dyn_method<'a>(local: &'a u8) -> Box<dyn Show> {
+    let (made, kept) = (slot(), makes_dyn(local).1);
+    let kept = kept.hold(made.clone());
+    made.set(Some(local));
+    kept
+}
+
+// Its parameters and its function's other generics don't count.
+fn only_takes<'a, T: Copy>(_: &'a T) { lasts(&|_: &'a T| 1u8); lasts(&|_: T| 1u8); lasts(&async { 1u8 }) }
+fn promises<T: Copy>(_: T) -> impl Fn(u8) -> u8 + 'static { |x| x }
+fn keeps_a_promise<T: Copy>(x: T) { lasts(&promises(x)) }
+// Nor do they in the type of a closure or a future that it gives.
+fn gives_others<T: Copy>() { lasts(&|| async { 1u8 }); lasts(&async { || 1u8 }); lasts(&|x| promises::<T>(x)) }
+
+// It may be any number of closures and futures deep, and one may be named in many places.
+fn wraps<R, F: Fn() -> R>(f: F) -> impl Fn() -> R { move || f() }
+fn waits<F: Future>(f: F) -> impl Future<Output = F::Output> { f }
+fn bad_type_far_inside<T: Copy>() { lasts(&|| || async { || || async { || None::<T> } }) }
+fn nothing_far_inside<T: Copy>() { lasts(&|| || async { || || async { || 1u8 } }) }
+fn bad_type_behind_others<T: Copy>() { lasts(&wraps(|| wraps(|| waits(async { wraps(|| async { wraps(|| None::<T>) }) })))) }
+fn bad_item_behind_others<I: Iterator>() { lasts(&wraps(|| wraps(|| async { |_: &I| async { None::<I::Item> } }))) }

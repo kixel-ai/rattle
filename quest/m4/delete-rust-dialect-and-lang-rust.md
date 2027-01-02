@@ -27,10 +27,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ delete `#![dialect(Rust)]` a
 - [Migrate test suites off Rust dialect and .rs files to native .rt](/quest/m2/migrate-tests-off-rust-dialect.md) - migrates `rattle/tests/` and `rattle/reference/tests/` off `#![dialect(Rust)]`
 - [Migrate compiler tests, Bazel harnesses, tools, and examples off Rust dialect](/quest/m2/migrate-compiler-tools-examples-off-rust-dialect.md) - migrates compiler tests, Bazel harnesses, tools, and examples off `#![dialect(Rust)]`
 
-## Related
-
-- [Close remaining frontend, borrowck, trait-cycle, and comment-lexer soundness holes](/quest/m2/close-frontend-lexer-and-borrowck-soundness.md) - complementary frontend soundness hardening
-
 ## Hosts
 
 - linux

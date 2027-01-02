@@ -37,7 +37,6 @@ Decided 2026-12-29 (triage, `/quest-import` `#149`): ✅ plan as `[M]` `m2` ques
 
 ## Related
 
-- [Close remaining frontend, borrowck, trait-cycle, and comment-lexer soundness holes](/quest/m2/close-frontend-lexer-and-borrowck-soundness.md) - related `resolve`/`borrowck` work
 - [kixel-ai/snek#682](https://github.com/kixel-ai/snek/issues/682) - downstream `mir2rs` opaque cursor variance consumer (PR `kixel-ai/snek#712`)
 
 ## Hosts

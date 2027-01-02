@@ -57,9 +57,10 @@ And it is lenient about these:
 - A signature may name a generic associated type without its `where` clause, which each call then has to show.
 - An impl may give `type A = Kept<T>` with no `T: 'static`, which each use of the impl then has to show.
 - `for<'a> T::Item<'a>: Bound` doesn't force `T: 'static`, since it ranges only over the lifetimes that `Item` allows.
-- A closure outlives whatever its captures do, even if its result doesn't. A function is first checked without this, since a proof needs the closure's other lifetimes and its function's bounds to last too. That stricter rule stays for an impl's header.
-- An `async` block outlives whatever its captures do. If it captures another block, or a type that mentions a bound, it holds all of that one's generics or its function's.
-- A returned `impl Trait + 'a` outlives whatever `'a` does, and keeps only `'a`'s loans alive, whatever its other arguments. So it may be returned in turn, even if a type argument borrows a local. This too is tried second (`src/regions/unheld.rt`).
+- A closure outlives whatever its captures and its result do, whatever else its type names. A function is first checked without this, since a proof needs the closure's other lifetimes and its function's bounds to last too. That stricter rule stays for an impl's header.
+- An `async` block outlives whatever its captures and its output do. If it captures another block, or a type that mentions a bound, it holds all of that one's generics or its function's.
+- A returned `impl Trait + 'a` outlives whatever `'a` and its associated types do, and keeps alive only `'a`'s loans and those of the arguments that its associated types name. So it may be returned in turn, even if another type argument borrows a local. This too is tried second (`src/regions/unheld.rt`).
+- Any of these three may become a `dyn` that outlives its associated types, since the `dyn` names them itself.
 - A closure captures only what it reaches through a reference.
 - A guard may change a place that no later test or binding reads.
 - A closure's inferred result may borrow from an annotated parameter, as in `|x: &u8| x`.

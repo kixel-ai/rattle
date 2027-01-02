@@ -192,3 +192,57 @@ fn refuses_what_was_made_under_another_step_limit() {
     let theorem = build.step("First", &[], PROOF).unwrap();
     build.step_within(Some(USUAL), "Second", &[&theorem], USE).unwrap();
 }
+
+/// Folders of one file each, which a step takes in the order that they're listed.
+fn add_folders(build: &Build, project: &mut Project, folders: &[(&str, &str)]) {
+    for (name, text) in folders {
+        let folder = build.folder(name);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(format!("{folder}/Lib.antt"), text).unwrap();
+        project.add_folder(name, &folder);
+        project.hold_folder(name, "Lib.antt", format!("{text}\0").as_bytes());
+    }
+}
+
+#[test]
+fn a_folder_is_the_same_beside_others_that_it_does_not_name() {
+    const ONE: &str = "from Prim.Native.Nat use ℕ\nabbrev pub one : ℕ\none = 1\n";
+    const LIMIT: &str = "from One use one\nfrom Prim.Native.Nat use ℕ\nabbrev pub limit : ℕ\nlimit = one\n";
+
+    let build = Build::new("beside");
+    let (one, logic, other) = (("One", ONE), ("Logic", LIMIT), ("Other", ONE));
+    let check = |folders: &[(&str, &str)], library: &str, below: &[&[u8]], text: &str| {
+        let mut logics = Project::default();
+        add_folders(&build, &mut logics, folders);
+        folders.iter().for_each(|(name, _)| logics.check_whole(name));
+        let checked = format!("checked-{library}");
+        build.check(logics, &checked).unwrap();
+
+        let mut project = Project::default();
+        add_folders(&build, &mut project, folders);
+        project.add_cache(&build.folder(&checked));
+        below.iter().for_each(|it| project.add_interface(it));
+        let (mut path, mut files) = (Path::default(), Files::default());
+        path.push(library);
+        files.add("Lib.antt", text, NO_LOCATION);
+        project.add_files(&path, files);
+        if below.is_empty() {
+            project.export(&path);
+        }
+        build.check(project, library)
+    };
+
+    let theorem = check(&[one, logic], "First", &[], PROOF).unwrap();
+    for (library, folders) in [
+        ("Before", [other, one, logic]),
+        ("Between", [one, other, logic]),
+        ("After", [one, logic, other]),
+    ] {
+        check(&folders, library, &[&theorem], USE).unwrap();
+    }
+
+    // It is another library once the folder that it names is.
+    let edited = ("One", &*ONE.replace('1', "0"));
+    let error = check(&[edited, logic], "Edited", &[&theorem], USE).unwrap_err();
+    assert!(error.message().contains("complete sources for One"), "{error:?}");
+}

@@ -10,6 +10,7 @@ mod renames;
 
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
+use std::collections::HashMap;
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -544,14 +545,6 @@ impl Attempt {
         let roots = Vec::from_iter(modules.keys().chain(&project.whole).cloned());
         let names = Paths::of(project.libraries.iter().map(|it| &it.name));
 
-        // antt finds the roots from the last library, so that one has to see them all.
-        let apart = project.libraries.iter().filter(|it| is_set_apart(&it.name));
-        let mut last = Library::new(ABOVE_ALL, Source::Pieces(Pieces::passing_on(Vec::new())));
-        last.sees = apart.map(|it| it.name.clone()).collect();
-        if !last.sees.is_empty() {
-            project.libraries.push(last);
-        }
-
         let (libraries, mut resolver) = resolver(project)?;
         let checked = check_modules(&roots, &mut resolver, options).map_err(|it| it.to_string())?;
         Ok(Attempt {
@@ -608,9 +601,21 @@ type Libraries = FreedAside<Vec<Arc<Library>>>;
 
 /// Takes the project's libraries. They outlive the resolver, which can't be freed on another thread.
 fn resolver(project: &mut Project) -> Result<(Libraries, WithPlugins<'static>), String> {
+    if project.folders.is_empty() && project.libraries.is_empty() {
+        return Err("the project is empty".to_string());
+    }
+
+    // antt finds the roots from the last library, so that one has to see them all.
+    let apart = project.libraries.iter().filter(|it| is_set_apart(&it.name));
+    let mut last = Library::new(ABOVE_ALL, Source::Pieces(Pieces::passing_on(Vec::new())));
+    last.sees = apart.map(|it| it.name.clone()).collect();
+    if project.libraries.is_empty() || !last.sees.is_empty() {
+        project.libraries.push(last);
+    }
+
     let layout = layout(project);
-    let last = layout.libraries.len().checked_sub(1);
-    let all = ProjectModules::new(layout, last.ok_or("the project is empty")?);
+    let last = layout.libraries.len() - 1;
+    let all = ProjectModules::new(layout, last);
     let mut texts = HeldTexts::new(Box::new(project.hashed.over(all)));
     for (name, file) in project.libraries.iter().flat_map(Library::files) {
         texts.hold(name, file.text.as_str(), None);
@@ -628,9 +633,16 @@ fn layout(project: &Project) -> antt::Project {
     let mut libraries = Vec::<antt::Library>::new();
     let mut mounts = Vec::new();
 
-    for (name, folder) in &project.folders {
-        let earlier = (0..libraries.len()).collect();
-        libraries.push(antt::Library::of_files(name, folder, earlier));
+    // What a folder may name is part of its hash, and must not depend on which others a step has. Otherwise
+    // steps that share the folder couldn't be linked.
+    let mut folders = HashMap::new();
+    for (by, (name, folder)) in project.folders.iter().enumerate() {
+        let deps = match project.hashed.libraries.get(name) {
+            Some(texts) => texts.may_name(&folders).into_iter().collect(),
+            None => (0..by).collect(),
+        };
+        libraries.push(antt::Library::of_files(name, folder, deps));
+        folders.insert(name.as_str(), by);
     }
 
     for library in &project.libraries {

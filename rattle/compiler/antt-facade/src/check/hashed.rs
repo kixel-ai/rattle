@@ -4,6 +4,8 @@
 //! Holds antt to the bytes of a folder that the caller has hashed.
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
+use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::Arc;
 use std::sync::OnceLock;
@@ -45,9 +47,30 @@ impl Texts {
         self.modules.keys()
     }
 
+    /// Returns the libraries whose names are words of the files. No path in them can begin with another's.
+    /// Each step calls this, so it only looks at the words that begin as some library does.
+    pub(crate) fn may_name(&self, libraries: &HashMap<&str, usize>) -> BTreeSet<usize> {
+        let longest = libraries.keys().map(|it| it.len()).max().unwrap_or(0);
+        let initials = BTreeSet::from_iter(libraries.keys().filter_map(|it| it.chars().next()));
+        let (all, text) = (&self.all, self.all.as_bytes());
+
+        let starts = initials.iter().flat_map(|it| all.match_indices(*it)).map(|(at, _)| at);
+        let starts = starts.filter(|at| *at == 0 || !is_plain(&text[at - 1]));
+        let words = starts.map(|at| {
+            let length = text[at..].iter().take(longest + 1).take_while(|it| is_plain(it)).count();
+            &all[at..at + length]
+        });
+        words.filter_map(|it| libraries.get(it).copied()).collect()
+    }
+
     fn of(&self, module: &str) -> Option<&str> {
         Some(&self.all[self.modules.get(module)?.clone()])
     }
+}
+
+/// Whether a library's name may have it. See `Project::find_shadowing_folder`.
+fn is_plain(byte: &u8) -> bool {
+    byte.is_ascii_alphanumeric() || *byte == b'_'
 }
 
 #[derive(Clone, Default)]
@@ -153,5 +176,37 @@ impl Modules for Over {
 
     fn plugins(&self) -> Plugins {
         self.inner.plugins()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_library_may_be_named_only_by_a_whole_word() {
+        let mut seed = 1_u64;
+        let mut below = |limit: u64| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed % limit
+        };
+        let mut text = |letters: &[char], length: u64| {
+            String::from_iter((0..below(length)).map(|_| letters[below(letters.len() as u64) as usize]))
+        };
+        let mut named = 0;
+        for _ in 0..20_000 {
+            let bytes = text(&['a', 'B', '_', '.', ' ', 'λ', '\n'], 40) + "\0";
+            let texts = Texts::new("Logic", "Lib.antt", bytes.as_bytes()).expect("one file");
+            let names = BTreeSet::from_iter((0..4).map(|_| text(&['a', 'B', '_'], 6)));
+            let names = HashMap::from_iter(names.iter().filter(|it| !it.is_empty()).map(String::as_str).zip(0..));
+
+            let words = bytes.split(|it: char| !it.is_ascii_alphanumeric() && it != '_');
+            let expected = BTreeSet::from_iter(words.filter_map(|it| names.get(it).copied()));
+            assert_eq!(texts.may_name(&names), expected, "{names:?} in {bytes:?}");
+            named += expected.len();
+        }
+        assert!(named > 0, "PREMISE");
     }
 }

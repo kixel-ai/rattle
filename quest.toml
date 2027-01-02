@@ -81,6 +81,8 @@ export ANTT_CACHE_DIR="$work/antt-cache-tests"
 export CARGO_TARGET_DIR="$work/target"
 cd antt
 fast=(--config profile.release.lto=false --config profile.release.codegen-units=16)
+# This builds antt-elab both with and without its tests, and each takes minutes, so both at once.
+cargo test --release "${fast[@]}" --no-run -p antt-appendvec -p antt-judge -p antt-elab -p antt --lib --test artifact_identity_oracle --test antt_report
 cargo test --release "${fast[@]}" -p antt-appendvec -p antt-judge
 cargo test --release "${fast[@]}" -p antt-elab --lib -- artifact:: tests::build::
 cargo test --release "${fast[@]}" -p antt --test artifact_identity_oracle

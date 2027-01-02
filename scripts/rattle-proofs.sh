@@ -234,7 +234,8 @@ bazel_local_ram_mb() {
 
 mkdir -p rattle/build
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+rust_tests=""
+trap '[[ -z "$rust_tests" ]] || kill "$rust_tests" 2>/dev/null || true; rm -rf "$work"' EXIT
 export QUEST_GATE_WORK="$work" QUEST_DEV_MODE="$dev_mode"
 export CARGO_BUILD_JOBS
 CARGO_BUILD_JOBS=$("$repo_root/scripts/build-jobs.sh" 6)
@@ -384,11 +385,55 @@ resolve_by_compiler_entry() {
   return 1
 }
 
+# Build Bazel invocation flags.
+bazel_startup_flags=()
+if [[ -n "${RATTLE_BAZEL_OUTPUT_BASE:-}" ]]; then
+  output_base=$(realpath -m "$RATTLE_BAZEL_OUTPUT_BASE")
+  mkdir -p "$output_base"
+  bazel_startup_flags+=("--output_base=$output_base")
+fi
+
+ram_mb=$(bazel_local_ram_mb)
+bazel_flags=("--//bazel:antt=//:built_antt" "--local_resources=memory=$ram_mb")
+if [[ -n "${RATTLE_BAZEL_DISK_CACHE:-}" ]]; then
+  disk_cache=$(realpath -m "$RATTLE_BAZEL_DISK_CACHE")
+  mkdir -p "$disk_cache" 2>/dev/null || true
+  if [[ -d "$disk_cache" ]]; then
+    bazel_flags+=("--disk_cache=$disk_cache")
+    if [[ -w "$disk_cache" ]]; then
+      max_size=${RATTLE_BAZEL_DISK_CACHE_MAX_SIZE:-150G}
+      bazel_flags+=("--experimental_disk_cache_gc_max_size=$max_size" "--experimental_disk_cache_gc_idle_delay=10s")
+      max_gib=${max_size%[Gg]*}
+      [[ "$max_gib" =~ ^[0-9]+$ ]] || max_gib=150
+      prune_bazel_disk_cache "$disk_cache" "$max_gib"
+    fi
+  fi
+fi
+if [[ -n "${RATTLE_BAZEL_REMOTE_CACHE:-}" ]]; then
+  bazel_flags+=(
+    "--remote_cache=$RATTLE_BAZEL_REMOTE_CACHE"
+    "--remote_timeout=${RATTLE_BAZEL_REMOTE_TIMEOUT:-30s}"
+  )
+  if [[ "${RATTLE_BAZEL_REMOTE_UPLOAD:-0}" != "1" ]]; then
+    bazel_flags+=("--remote_upload_local_results=false")
+  fi
+fi
+
+# The facade's Rust tests need AnTT but no Rattle compiler. AnTT's largest crate takes minutes to compile on one core, so
+# after a change to it the gate starts on them while it builds the compiler, and not once all else has finished.
+start_rust_tests() {
+  [[ "$tier" == gate && -z "$rust_tests" ]] || return 0
+  (cd "$repo_root/rattle" && exec bazel "${bazel_startup_flags[@]}" build --noshow_progress "${bazel_flags[@]}" \
+    --build_tests_only //compiler/antt-facade:all) > "$work/rust-tests.log" 2>&1 &
+  rust_tests=$!
+}
+
 # Builds rattle-dev in one stage. Only proved compilers are published, so a landing batch may lie several landed
 # changes past the newest. That one usually builds the batch as well. If it can't, the batches before may have taught
 # the compiler something and then called it, so the merge base's own compiler is built first.
 build_rattle_dev() {
   local seed=() nearest
+  start_rust_tests
   if [[ -n "$cache_root" && -n "${QUEST_LAND_BASE:-}" ]]; then
     if ! run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 1 > /dev/null &&
        nearest=$(run_steps_helper nearest_cached_seed "$cache_root" "$diff_merge_base"); then
@@ -518,40 +563,6 @@ else
   fi
 fi
 
-# Build Bazel invocation flags.
-bazel_startup_flags=()
-if [[ -n "${RATTLE_BAZEL_OUTPUT_BASE:-}" ]]; then
-  output_base=$(realpath -m "$RATTLE_BAZEL_OUTPUT_BASE")
-  mkdir -p "$output_base"
-  bazel_startup_flags+=("--output_base=$output_base")
-fi
-
-ram_mb=$(bazel_local_ram_mb)
-bazel_flags=("${rattle_bazel_flags[@]}" "--//bazel:antt=//:built_antt" "--local_resources=memory=$ram_mb")
-if [[ -n "${RATTLE_BAZEL_DISK_CACHE:-}" ]]; then
-  disk_cache=$(realpath -m "$RATTLE_BAZEL_DISK_CACHE")
-  mkdir -p "$disk_cache" 2>/dev/null || true
-  if [[ -d "$disk_cache" ]]; then
-    bazel_flags+=("--disk_cache=$disk_cache")
-    if [[ -w "$disk_cache" ]]; then
-      max_size=${RATTLE_BAZEL_DISK_CACHE_MAX_SIZE:-150G}
-      bazel_flags+=("--experimental_disk_cache_gc_max_size=$max_size" "--experimental_disk_cache_gc_idle_delay=10s")
-      max_gib=${max_size%[Gg]*}
-      [[ "$max_gib" =~ ^[0-9]+$ ]] || max_gib=150
-      prune_bazel_disk_cache "$disk_cache" "$max_gib"
-    fi
-  fi
-fi
-if [[ -n "${RATTLE_BAZEL_REMOTE_CACHE:-}" ]]; then
-  bazel_flags+=(
-    "--remote_cache=$RATTLE_BAZEL_REMOTE_CACHE"
-    "--remote_timeout=${RATTLE_BAZEL_REMOTE_TIMEOUT:-30s}"
-  )
-  if [[ "${RATTLE_BAZEL_REMOTE_UPLOAD:-0}" != "1" ]]; then
-    bazel_flags+=("--remote_upload_local_results=false")
-  fi
-fi
-
 # Prints the tests that //... leaves out with --//bazel:prove=false.
 tests_that_need_proofs() {
   (
@@ -667,6 +678,12 @@ else
   if (( ${#targets[@]} == 0 )); then
     add_target //library/core //tools/format/cli:cli_test
   fi
+fi
+
+bazel_flags+=("${rattle_bazel_flags[@]}")
+if [[ -n "$rust_tests" ]]; then
+  wait "$rust_tests" || { cat "$work/rust-tests.log" >&2; exit 1; }
+  rust_tests=""
 fi
 
 echo "rattle-proofs: tier=$tier compiler=$compiler_mode ram=${ram_mb}MB targets=${#targets[@]}"

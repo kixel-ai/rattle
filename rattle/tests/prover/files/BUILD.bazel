@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("//bazel:logic.bzl", "logic_test")
+load("//bazel:needs_proof.bzl", "NEEDS_PROOF")
 
 _CORE = ["//library/core:core_files"]
 
@@ -12,6 +13,7 @@ _CORE = ["//library/core:core_files"]
         compiler = "//bazel:rattle",
         data = data + ["//tests/prover:steps.sh"],
         program = name + ".sh",
+        target_compatible_with = NEEDS_PROOF,
     )
     for name, size, data in [
         ("bounds", "medium", _CORE),

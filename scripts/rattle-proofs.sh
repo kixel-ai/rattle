@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Tiered fail-closed Rattle compiler provisioning and Bazel proof driver.
+# Tiered fail-closed Rattle compiler provisioning and Bazel driver.
 #
 # Tiers (from $1 or $QUEST_TIER, default "pr"):
 #   pr      - Fast PR check: reuse cached main compiler for library-only edits (0s rebuild),
 #             build 1-stage rattle-dev for compiler/logic/AnTT edits, run 5-stage bootstrap
 #             only for bootstrap/intrinsic edits, and prove affected Bazel targets.
-#   gate    - Batched quest-land merge-queue gate: reuse cached main compiler for library-only
-#             batches, build 1-stage O3 rattle-dev for compiler/logic/AnTT batches, run 5-stage
-#             bootstrap for bootstrap/intrinsic batches, and run the full proof suite.
-#   nightly - Full 5-stage stage4==stage5 O3 bootstrap, publish verified compiler to
-#             RATTLE_COMPILER_CACHE (when writable), and run the full proof suite + //compiler:runs.
+#   gate    - Batched quest-land merge-queue gate, which proves nothing: reuse the published compiler for
+#             library-only batches, build 1-stage rattle-dev for the others, then compile every crate
+#             and run every test that needs no proof (--//bazel:prove=false).
+#   nightly - What landed, in full: 5-stage stage4==stage5 O3 bootstrap, the full proof suite and
+#             //compiler:runs. Only then does it publish the compiler to RATTLE_COMPILER_CACHE (when writable).
+#             With RATTLE_ROLLING=1, for each push to main, it takes the published compiler and image where
+#             their sources are the same.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -26,8 +28,8 @@ esac
 # Resolve merge base and collect changed files (plus unstaged and untracked files).
 diff_merge_base=""
 
-# Proving the full suite takes most of a gate's time, so an O3 compiler is worth its longer build there. The gate
-# alone may link the image that nightly.yml built from the same sources.
+# The gate's builds run this compiler thousands of times, so O3 is worth its longer build there. The gate and the
+# rolling proofs may link the image that an earlier proof run built from the same sources.
 dev_mode=baseline
 bootstrap_flags=() dev_flags=()
 if [[ "$tier" == gate ]]; then
@@ -37,6 +39,12 @@ if [[ "$tier" == gate ]]; then
     bootstrap_flags=(--reuse-image-cache)
     dev_flags+=(--reuse-image-cache)
   fi
+fi
+rolling=0
+if [[ "$tier" == nightly && "${RATTLE_ROLLING:-0}" == 1 ]]; then
+  [[ -n "${RATTLE_COMPILER_CACHE:-}" ]] || { echo "error: RATTLE_ROLLING needs RATTLE_COMPILER_CACHE" >&2; exit 2; }
+  rolling=1
+  bootstrap_flags=(--reuse-image-cache)
 fi
 resolve_merge_base() {
   local base_ref=${QUEST_BASE:-${QUEST_LAND_BASE:-}}
@@ -376,11 +384,18 @@ resolve_by_compiler_entry() {
   return 1
 }
 
-# Builds rattle-dev in one stage. A landing batch needs the merge base's seed here too: the batches before it may have
-# taught the compiler something and then called it, which no older seed can build.
+# Builds rattle-dev in one stage. Only proved compilers are published, so a landing batch may lie several landed
+# changes past the newest. That one usually builds the batch as well. If it can't, the batches before may have taught
+# the compiler something and then called it, so the merge base's own compiler is built first.
 build_rattle_dev() {
-  local seed=()
+  local seed=() nearest
   if [[ -n "$cache_root" && -n "${QUEST_LAND_BASE:-}" ]]; then
+    if ! run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 1 > /dev/null &&
+       nearest=$(run_steps_helper nearest_cached_seed "$cache_root" "$diff_merge_base"); then
+      echo "note: the newest proved compiler at or below the merge base is that of ${nearest%% *}"
+      "$repo_root/rattle/bootstrap-dev.sh" "${dev_flags[@]}" "${nearest#* }" && return 0
+      echo "note: that compiler can't build this batch, so the merge base's own is built first" >&2
+    fi
     seed[0]=$(run_steps_helper seed_for_commit "$cache_root" "$diff_merge_base" "$work/seed" any "${bootstrap_flags[@]}") || return 1
   elif [[ -n "$cache_root" ]]; then
     seed[0]=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 0) || seed=()
@@ -392,8 +407,17 @@ build_rattle_dev() {
 rattle_bazel_flags=()
 compiler_mode=""
 
-if [[ "$tier" == nightly || "$touched_bootstrap" -eq 1 ]]; then
-  # Bootstrap/reference/CLI/intrinsic changes and nightly runs ALWAYS perform a real seeded
+if [[ "$rolling" -eq 1 ]] && by_compiler_entry=$(resolve_by_compiler_entry); then
+  # No source of the compiler changed since a proof run published this one, which passed stage4 == stage5.
+  rm -f rattle/build/rattle.image-hash
+  run_steps_helper install_atomic "$by_compiler_entry/rattle" "$repo_root/rattle/build/rattle"
+  run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-version" library-only
+  record_rattle_image_hash
+  rattle_bazel_flags=("--//bazel:rattle=//:bootstrapped" "--//bazel:allow_stale_rattle=true")
+  compiler_mode="bootstrapped (published; its sources are unchanged)"
+
+elif [[ "$tier" == nightly || ( "$tier" == pr && "$touched_bootstrap" -eq 1 ) ]]; then
+  # Bootstrap/reference/CLI/intrinsic PRs and nightly runs ALWAYS perform a real seeded
   # 5-stage bootstrap (stage4 == stage5) from a pre-change seed rather than reusing any
   # target-tree cache hit (which would skip migration checks and reference-source changes).
   seed=""
@@ -419,8 +443,9 @@ if [[ "$tier" == nightly || "$touched_bootstrap" -eq 1 ]]; then
     exit 1
   fi
   echo "Running 5-stage bootstrap (stage4==stage5) from verified seed: $seed"
-  rm -f rattle/build/rattle.image-hash
-  "$repo_root/rattle/bootstrap.sh" "${bootstrap_flags[@]}" "$seed"
+  rm -f rattle/build/rattle.image-hash rattle/build/publish-later
+  RATTLE_PUBLISH_LATER=$([[ "$tier" != nightly ]] || echo "$repo_root/rattle/build/publish-later") \
+    "$repo_root/rattle/bootstrap.sh" "${bootstrap_flags[@]}" "$seed"
   run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-version"
   if [[ -n "$cache_root" ]]; then
     antt_key=$(run_steps_helper hash_antt_dev_inputs)
@@ -527,6 +552,21 @@ if [[ -n "${RATTLE_BAZEL_REMOTE_CACHE:-}" ]]; then
   fi
 fi
 
+# Prints the tests that //... leaves out with --//bazel:prove=false.
+tests_that_need_proofs() {
+  (
+    cd rattle
+    # cquery analyzes all that its expression names, and some manual targets are there to fail.
+    {
+      echo 'set('
+      bazel "${bazel_startup_flags[@]}" query --noshow_progress 'kind(".*_test rule", //...) except attr(tags, "\bmanual\b", //...)'
+      echo ')'
+    } > "$work/tests"
+    bazel "${bazel_startup_flags[@]}" cquery --noshow_progress "${rattle_bazel_flags[@]}" --//bazel:prove=false --query_file="$work/tests" --output=starlark \
+      --starlark:expr='target.label if "IncompatiblePlatformProvider" in providers(target) else ""' | sed -n 's/^@@//p'
+  )
+}
+
 # Select Bazel targets by tier.
 targets=()
 full_gate_targets=(
@@ -537,20 +577,30 @@ full_gate_targets=(
 )
 
 if [[ "$tier" == gate ]]; then
-  targets=("${full_gate_targets[@]}")
-  if (( ${#touched_tests[@]} > 0 )); then
-    mapfile -t unique_tests < <(printf '%s\n' "${touched_tests[@]}" | LC_ALL=C sort -u)
-    for tpkg in "${unique_tests[@]}"; do
-      targets+=("$tpkg/...")
-    done
-  fi
+  # Every crate's code, and every test but those whose rules say NEEDS_PROOF. nightly.yml proves the batch once it has
+  # landed.
+  bazel_flags+=("--//bazel:prove=false" "--build_tests_only=false")
+  targets=(//... //compiler:runs)
 elif [[ "$tier" == nightly ]]; then
   targets=("${full_gate_targets[@]}" //compiler:runs)
+  # And each test that the gate skips, for its own or a dependency's NEEDS_PROOF.
+  skipped=$(tests_that_need_proofs)
+  [[ -n "$skipped" ]] || { echo "error: found none of the tests that the gate skips" >&2; exit 1; }
+  mapfile -t -O "${#targets[@]}" targets <<< "$skipped"
+  # The gate ran the tests that landed since the last proof run, but proved none of their programs.
+  if proved=$(git merge-base origin/proved HEAD 2>/dev/null); then
+    while IFS= read -r file; do
+      dir=$(dirname "${file#rattle/}")
+      while [[ "$dir" != . && ! -f "rattle/$dir/BUILD.bazel" ]]; do dir=$(dirname "$dir"); done
+      [[ "$dir" == . ]] || targets+=("//$dir/...")
+    done < <(git diff --no-renames --name-only "$proved" HEAD -- rattle/tests 'rattle/library/*/tests' ':!rattle/tests/outside' ':!*.md')
+    mapfile -t targets < <(printf '%s\n' "${targets[@]}" | LC_ALL=C sort -u)
+  fi
 elif [[ "$have_diff" -eq 0 ]]; then
   # Missing base ref in pr tier: fail closed by proving the full gate target set.
   targets=("${full_gate_targets[@]}")
 else
-  # PR tier: prove affected targets only (batched quest-land gate proves the full suite).
+  # PR tier: prove affected targets only. nightly.yml proves the full suite after landing.
   declare -A seen_target=()
   add_target() {
     local t
@@ -625,6 +675,12 @@ printf '  %s\n' "${targets[@]}"
 if [[ "$tier" == nightly ]]; then
   rm -rf "$work"
   (cd "$repo_root/rattle" && bazel "${bazel_startup_flags[@]}" test "${bazel_flags[@]}" "${targets[@]}")
+  # Queue batches and PRs start from a published compiler, so it has to be one whose proofs passed.
+  if [[ -f rattle/build/publish-later ]]; then
+    mapfile -t publish < rattle/build/publish-later
+    run_steps_helper publish_compiler_cache "$cache_root" build/rattle "${publish[@]}"
+    rm rattle/build/publish-later
+  fi
   if [[ -n "$cache_root" && -d "$cache_root" && -w "$cache_root" ]] && \
      run_steps_helper verify_cached_rattle "$cache_root/$full_key"; then
     mkdir -p "$cache_root/by-compiler"

@@ -166,8 +166,23 @@ def logic_for(ctx, step):
     own, linux = _checked(ctx.attr.logic), _checked(ctx.attr._linux_logic)
     return linux if step == "verdict" and linux.hashes not in own.bases else own
 
+def proves(ctx):
+    """Whether this build checks the proofs of what is `proved`."""
+    return ctx.attr.proved and ctx.attr._prove[BuildSettingInfo].value
+
+def _refuse(ctx, step, outputs):
+    """Stands in for a step that --//bazel:prove=false leaves out, and fails if anything needs it."""
+    ctx.actions.run_shell(
+        command = 'echo "the %s of %s is a proof, and this build has --//bazel:prove=false" >&2; exit 1' % (step, ctx.label),
+        outputs = outputs,
+        mnemonic = "RattleUnproved",
+    )
+
 def _run_step(ctx, step, arguments, inputs, other_outputs = [], extension = None):
     output = ctx.actions.declare_file("%s.%s" % (ctx.label.name, extension or step))
+    if not ctx.attr._prove[BuildSettingInfo].value:
+        _refuse(ctx, step, [output] + other_outputs)
+        return output
     logic = logic_for(ctx, step)
     arguments = ["--checked-logic", logic.checked.path] + limits_for(ctx, step) + arguments
 
@@ -327,11 +342,21 @@ PROOF_ATTRIBUTES = CHECKED_ATTRIBUTES | {
     "_keep_proof_caches": attr.label(default = "//bazel:keep_proof_caches", providers = [BuildSettingInfo]),
     "_linux_logic": attr.label(default = "//bazel:checked_linux_logic"),
     "_proof_threads": attr.label(default = "//bazel:proof_threads", providers = [BuildIntInfo]),
+    "_prove": attr.label(default = "//bazel:prove", providers = [BuildSettingInfo]),
     "_library_reserved_percent": attr.label(default = "//bazel:library_reserved_percent", providers = [BuildIntInfo]),
 }
 
+def _checked_logic_info(logic, output):
+    return [
+        DefaultInfo(files = depset([output])),
+        LogicInfo(bases = logic.bases, checked = output, hashes = logic.hashes, roots = logic.roots, sources = logic.sources),
+    ]
+
 def _checked_logic_impl(ctx):
     logic, output = ctx.attr.logic[LogicInfo], ctx.actions.declare_directory(ctx.label.name)
+    if not ctx.attr._prove[BuildSettingInfo].value:
+        _refuse(ctx, "logic", [output])
+        return [DefaultInfo(), _checked_logic_info(logic, output)[1]]
 
     # The output is antt's cache, so with a copy of the base's it checks only the other libraries.
     bases = [_checked(ctx.attr.base).checked] if ctx.attr.base else []
@@ -341,10 +366,7 @@ def _checked_logic_impl(ctx):
         tools = [ctx.executable._rattle],
         **_prover_action(ctx, "logic", logic, output, threads = 8, arguments = proof_limit_words(ctx), inputs = bases)
     )
-    return [
-        DefaultInfo(files = depset([output])),
-        LogicInfo(bases = logic.bases, checked = output, hashes = logic.hashes, roots = logic.roots, sources = logic.sources),
-    ]
+    return _checked_logic_info(logic, output)
 
 checked_logic = rule(
     doc = "Checks the logic once per build of the compiler, for every crate's proofs to reuse.",
@@ -355,6 +377,7 @@ checked_logic = rule(
         "logic": attr.label(providers = [LogicInfo]),
         "_rattle": attr.label(default = "//bazel:rattle", executable = True, cfg = "target"),
         "_proof_threads": attr.label(default = "//bazel:proof_threads", providers = [BuildIntInfo]),
+        "_prove": attr.label(default = "//bazel:prove", providers = [BuildSettingInfo]),
         "_library_reserved_percent": attr.label(default = "//bazel:library_reserved_percent", providers = [BuildIntInfo]),
     },
 )

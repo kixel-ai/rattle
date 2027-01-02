@@ -43,8 +43,8 @@ From the repository root, run `nix develop` for Bazelisk (also available as
 `bazel`) and the Rust nightly pinned by [AnTT](../antt/rust-toolchain.toml).
 The shell includes LLVM tools and, on x86-64 Linux, the musl target, so you can
 skip the rustup setup below. It keeps the host C compiler on Linux and macOS.
-The merge queue runs `just ci` (`quest test --tier gate`) with `nix develop`,
-and local PR checks run `quest test --tier pr`.
+The merge queue runs `just ci` with `nix develop`, which proves nothing. Local
+PR checks run `quest test --tier pr`, and `nightly.yml` proves what has landed.
 
 On NixOS, use `rattle-fhs` for the Linux filesystem paths that bootstrap and
 Bazel's sandbox need. Run Quest on the host so it can start its systemd scopes.

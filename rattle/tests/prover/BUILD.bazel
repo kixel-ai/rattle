@@ -2,9 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("//bazel:logic.bzl", "logic_test")
+load("//bazel:needs_proof.bzl", "NEEDS_PROOF")
 load("//tests:defs.bzl", "library_inputs")
 
-library_inputs(name = "library_inputs")
+library_inputs(
+    name = "library_inputs",
+    target_compatible_with = NEEDS_PROOF,
+)
 
 exports_files(
     ["steps.sh"],
@@ -20,6 +24,7 @@ _CORE = ["//library/core:core_files"]
         compiler = "//bazel:rattle",
         data = data + ["steps.sh"],
         program = name + ".sh",
+        target_compatible_with = NEEDS_PROOF,
     )
     for name, size, data in [
         ("advice", "large", _CORE),

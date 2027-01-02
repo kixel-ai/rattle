@@ -167,7 +167,12 @@ fi
 if [ -n "${RATTLE_COMPILER_CACHE:-}" ]; then
   if [ "$CACHE_FULL_KEY" = "$cache_key_at_start" ]; then
     cache_root=$(realpath -m "$RATTLE_COMPILER_CACHE")
-    publish_compiler_cache "$cache_root" build/rattle "$CACHE_FULL_KEY" "$CACHE_COMPILER_ONLY_KEY" "$image_key" "$image"
+    if [ -n "${RATTLE_PUBLISH_LATER:-}" ]; then
+      # The caller publishes it once its proofs pass, with these arguments.
+      printf '%s\n' "$CACHE_FULL_KEY" "$CACHE_COMPILER_ONLY_KEY" "$image_key" "$image" > "$RATTLE_PUBLISH_LATER"
+    else
+      publish_compiler_cache "$cache_root" build/rattle "$CACHE_FULL_KEY" "$CACHE_COMPILER_ONLY_KEY" "$image_key" "$image"
+    fi
   else
     echo "warning: source inputs changed during bootstrap; not publishing RATTLE_COMPILER_CACHE entry" >&2
   fi

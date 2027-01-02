@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//bazel:needs_proof.bzl", "NEEDS_PROOF")
 load("//bazel:rules.bzl", "rattle_binary", "rattle_library", "rattle_test")
 load("//tests:defs.bzl", "theorem_test")
 load(":defs.bzl", "proves_test", "refused_test", "runs_test", "with_notes_test", "without_notes_test")
@@ -87,6 +88,7 @@ proves_test(
     test(
         name = target + "_" + mode + "_test",
         steps = steps,
+        target_compatible_with = NEEDS_PROOF if "RattleVerdict" in steps else [],
         target_under_test = ":" + target,
     )
     for target, steps in [
@@ -104,6 +106,7 @@ runs_test(
         "RattleTheorem",
         "RattleTyping",
     ],
+    target_compatible_with = NEEDS_PROOF,
     target_under_test = ":below.tests",
 )
 

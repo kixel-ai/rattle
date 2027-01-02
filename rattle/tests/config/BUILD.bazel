@@ -3,6 +3,7 @@
 
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:logic.bzl", "logic_test")
+load("//bazel:needs_proof.bzl", "NEEDS_PROOF")
 load("//bazel:rules.bzl", "rattle_library")
 load("//tests:defs.bzl", "OVERFLOWED", "program_test", "theorem_test")
 
@@ -153,6 +154,7 @@ logic_test(
         "//library/core:core_files",
     ],
     program = "limits.sh",
+    target_compatible_with = NEEDS_PROOF,
 )
 
 logic_test(
@@ -167,6 +169,7 @@ logic_test(
     tags = [
         "runs_program",
     ],
+    target_compatible_with = NEEDS_PROOF,
 )
 
 logic_test(
@@ -212,6 +215,7 @@ logic_test(
     compiler = "//bazel:rattle",
     data = ["//library/core:core_files"],
     program = "effort.sh",
+    target_compatible_with = NEEDS_PROOF,
 )
 
 logic_test(

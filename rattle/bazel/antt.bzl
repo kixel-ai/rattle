@@ -3,6 +3,9 @@
 
 """Libraries that are written in antt alone."""
 
+load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
+load(":needs_proof.bzl", "NEEDS_PROOF")
+
 AnttLibraryInfo = provider(
     doc = "An antt library.",
     fields = {
@@ -40,7 +43,7 @@ def _library_impl(ctx):
     )
 
     info = AnttLibraryInfo(checked = depset([checked], transitive = [below]), folder = folder, layout = layout, sources = sources, srcs = ctx.files.srcs)
-    return [DefaultInfo(files = depset([checked])), info]
+    return [DefaultInfo(files = depset([checked] if ctx.attr._prove[BuildSettingInfo].value else [])), info]
 
 _library = rule(
     implementation = _library_impl,
@@ -55,6 +58,7 @@ _library = rule(
         "_antt": attr.label(default = "//bazel:antt", executable = True, cfg = "target"),
         "_check": attr.label(default = "//bazel:check_antt.sh", allow_single_file = True, executable = True, cfg = "exec"),
         "_lay_out": attr.label(default = "//bazel:lay_out.sh", allow_single_file = True),
+        "_prove": attr.label(default = "//bazel:prove", providers = [BuildSettingInfo]),
     },
 )
 
@@ -109,4 +113,4 @@ def antt_library(name, deps = [], axioms = [], jobs = 1, folder = None, project 
         visibility = visibility,
         deps = _ALWAYS + deps,
     )
-    _checked_test(name = name + "_test", size = "small", library = name, tags = tags)
+    _checked_test(name = name + "_test", size = "small", library = name, tags = tags, target_compatible_with = NEEDS_PROOF)

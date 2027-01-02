@@ -4,6 +4,7 @@
 """Tests of the steps and options in the action graph, without running the actions."""
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
+load("//bazel:needs_proof.bzl", "NEEDS_PROOF")
 load("//bazel:proofs.bzl", "ProofInfo")
 
 _GraphInfo = provider(fields = {"actions": "A depset of a target's actions, and those of all the targets below it."})
@@ -58,7 +59,7 @@ _proves_test = rule(
 
 def proves_test(**kwargs):
     """Checks that building `target` proves the crates in `proves`, or with none, that it runs no proof."""
-    _proves_test(**dict(kwargs, size = "small"))
+    _proves_test(**dict(kwargs, size = "small", target_compatible_with = NEEDS_PROOF))
 
 def _notes_test_impl(ctx):
     env = analysistest.begin(ctx)

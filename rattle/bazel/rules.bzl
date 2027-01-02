@@ -14,6 +14,7 @@ by its verdict. In an unproved dev build, each object also reads the generic and
 
 NAME.tests is the same crate as a library, with its tests. Building a proved crate proves that too, and every crate below.
 Building an unproved one proves nothing, and nor does building a library with `--output_groups=code`.
+With `--//bazel:prove=false`, every crate builds as an unproved one, and a step that proves something fails.
 
 A crate is identified by its target's name alone, so two crates in one program can't share one.
 TODO(crate-ids): give each crate an id apart from its name.
@@ -24,7 +25,8 @@ load(":dev.bzl", "dev_script")
 load(":foreign.bzl", "FOREIGN_ATTRIBUTES", "ForeignInfo", "compile_shims", "foreign_info", "image_library", "link_image")
 load(":limits.bzl", "LIMIT_ATTRIBUTES", "limit_words")
 load(":malloc.bzl", "MALLOC_TUNING")
-load(":proofs.bzl", "PROOF_ATTRIBUTES", "ProofInfo", "crate_name", "crate_words", "if_io_tests", "is_io_harness", "is_library", "prove_and_compile", "prove_crate")
+load(":needs_proof.bzl", "NEEDS_PROOF")
+load(":proofs.bzl", "PROOF_ATTRIBUTES", "ProofInfo", "crate_name", "crate_words", "if_io_tests", "is_io_harness", "is_library", "prove_and_compile", "prove_crate", "proves")
 
 CrateInfo = provider(
     doc = "A compiled crate.",
@@ -227,7 +229,7 @@ def _library_impl(ctx):
 
     # These can't be validations, which Bazel would run for an unproved dependent too.
     proof = _prove(ctx, is_program = False)
-    return common + [proof, DefaultInfo(files = depset(transitive = [code, proof.checks]))]
+    return common + [proof, DefaultInfo(files = depset(transitive = [code, proof.checks] if proves(ctx) else [code]))]
 
 def _build_whole(ctx, crate):
     """Compiles every crate's bodies in one step, as a verdict would."""
@@ -241,7 +243,7 @@ def _binary_impl(ctx):
         fail("a crate below this program calls foreign code, so the program needs `cc_deps = []`")
 
     crate, listed, checks = _compile(ctx), [], []
-    if ctx.attr.proved:
+    if proves(ctx):
         checks = ctx.attr.with_tests[ProofInfo].checks
 
         # An IO harness with no test writes no list, so only the plain harness declares one. The two would be equal.
@@ -290,8 +292,11 @@ def _check_axioms(ctx):
 def _conditional_binary_impl(ctx):
     _check_axioms(ctx)
     crate, proof, image = ctx.attr.crate[CrateInfo], ctx.attr.crate[ProofInfo], ctx.executable.image
-    options = ["--image", image.path] + _level_options(ctx) + _runtime_options(ctx)
+    if not proves(ctx):
+        executable = _link(ctx, "link", "unproved", _unproved_objects(ctx, crate), [image])
+        return [crate, DefaultInfo(executable = _publish(ctx, executable))]
 
+    options = ["--image", image.path] + _level_options(ctx) + _runtime_options(ctx)
     listed = ctx.actions.declare_file(ctx.label.name + ".verdict.axioms")
     executable = prove_and_compile(ctx, proof, options, _hints(ctx, crate), [image] + _profile(ctx), [listed])
     published = _publish(ctx, executable)
@@ -418,7 +423,7 @@ def _export_files(name):
 def _add_dev(name, attributes):
     """NAME.dev rechecks a proved crate as it is edited."""
     if attributes.get("proved", True) and "." not in name.removesuffix(".tests"):
-        _dev(name = name + ".dev", tags = ["manual"], **_among(attributes, _ATTRIBUTES))
+        _dev(name = name + ".dev", tags = ["manual"], target_compatible_with = NEEDS_PROOF, **_among(attributes, _ATTRIBUTES))
 
 def _among(attributes, keys):
     return {key: it for key, it in attributes.items() if key in keys}

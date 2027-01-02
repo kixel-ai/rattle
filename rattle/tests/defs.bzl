@@ -4,6 +4,7 @@
 """Rules for testing the compiler on whole programs."""
 
 load("//bazel:limits.bzl", "LIMIT_ATTRIBUTES", "limit_words")
+load("//bazel:needs_proof.bzl", "NEEDS_PROOF")
 load("//bazel:proofs.bzl", "ProofInfo")
 load("//bazel:rules.bzl", "CrateInfo", "rattle_binary", "rattle_join")
 
@@ -125,7 +126,7 @@ _theorem_test = rule(
 
 def theorem_test(name, tags = [], **kwargs):
     """Proves a crate without building its code."""
-    _theorem_test(name = name, tags = tags, **kwargs)
+    _theorem_test(name = name, tags = tags, target_compatible_with = NEEDS_PROOF, **kwargs)
 
 def _verdict_test_impl(ctx):
     program = ctx.executable.program
@@ -142,7 +143,7 @@ def verdict_test(name, program, tags = [], **kwargs):
     declared = native.existing_rule(program.removeprefix(":"))
     if declared["kind"] == "_hosted_binary" or not declared.get("proved", True):
         fail("%s isn't proved" % program)
-    _verdict_test(name = name, program = program, size = "small", tags = tags, **kwargs)
+    _verdict_test(name = name, program = program, size = "small", tags = tags, target_compatible_with = NEEDS_PROOF, **kwargs)
 
 def program_test(name, status = 0, input = None, output = None, interpret = True, optimize_too = False, loopback = False, ulimits = ["-s 8192"], arguments = [], variables = {}, signal = None, **kwargs):
     """Builds the program NAME. NAME_test runs it on these arguments, or else on a scratch directory, with

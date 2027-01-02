@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("//bazel:logic.bzl", "logic_test")
+load("//bazel:needs_proof.bzl", "NEEDS_PROOF")
 load("//bazel:rules.bzl", "rattle_library")
 
 rattle_library(
@@ -14,4 +15,5 @@ logic_test(
     compiler = "//bazel:rattle",
     data = ["//tests/prover:steps.sh"],
     program = "statics.sh",
+    target_compatible_with = NEEDS_PROOF,
 )

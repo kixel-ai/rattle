@@ -48,6 +48,20 @@ bool_flag(
     visibility = ["//visibility:public"],
 )
 
+# With this off, a library gives only its code, and a program is linked from that with no verdict. Whatever still needs
+# a proof fails. The merge queue builds so, and nightly.yml proves the same commits once they have landed.
+bool_flag(
+    name = "prove",
+    build_setting_default = True,
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
+    name = "unproving",
+    flag_values = {":prove": "False"},
+    visibility = ["//visibility:public"],
+)
+
 # Only bootstrap/recheck reads a proof step's cache after the step finishes.
 bool_flag(
     name = "keep_proof_caches",

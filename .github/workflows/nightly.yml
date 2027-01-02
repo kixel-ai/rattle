@@ -1,51 +1,34 @@
 name: Nightly
 
-# Verifies 5-stage byte-identical `stage4 == stage5` O3 PGO bootstrapping on `main`,
-# publishes the verified `build/rattle` into the CI runner's trusted `RATTLE_COMPILER_CACHE`
-# (mounted read-only on `kx-public` queue slots, read-write here on `kx-async`), and runs
-# the full proof + `//compiler:runs` suite on schedule / manual dispatch.
+# Proves what the merge queue landed without proving it. Each push to `main` runs every test and proof, and moves the
+# `proved` branch to the commit if they all pass. A push that arrives meanwhile waits, and only the newest one does, so
+# a run covers every commit since the last. Ship only from `proved`.
+#
+# The daily run reuses nothing: a 5-stage byte-identical `stage4 == stage5` O3 PGO bootstrap, then the same proofs.
+#
+# A compiler goes into the CI runner's trusted `RATTLE_COMPILER_CACHE` (mounted read-only on `kx-public` queue slots,
+# read-write here on `kx-async`) only after its proofs pass.
 on:
   schedule:
     - cron: "23 11 * * *"
   workflow_dispatch:
-    inputs:
-      mode:
-        description: "full (5-stage bootstrap + full proofs + //compiler:runs) or cache-only (5-stage bootstrap + publish)"
-        type: choice
-        default: full
-        options: [full, cache-only]
   push:
     branches: [main]
-    paths:
-      - "antt/crates/**"
-      - "antt/kernels/**"
-      - "antt/Cargo.*"
-      - "antt/rust-toolchain.toml"
-      - "antt/lib/**"
-      - "antt/port/**"
-      - "antt/third_party/**"
-      - "rattle/compiler/**"
-      - "rattle/library/core/src/intrinsics*"
-      - "rattle/logic/**"
-      - "rattle/third_party/**"
-      - "rattle/bootstrap.sh"
-      - "rattle/bootstrap/**"
-      - "rattle/reference/**"
-      - "rattle/bazel/**"
-      - "x86-model/**"
 
 permissions:
   contents: read
 
 concurrency:
-  group: nightly-${{ github.event_name == 'push' && 'cache' || 'full' }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' }}
+  group: nightly-${{ github.event_name == 'push' && 'proved' || 'full' }}-${{ github.ref }}
+  # Landing faster than the proofs run must not starve them.
+  cancel-in-progress: false
 
 jobs:
   verify:
-    name: ${{ (github.event_name == 'push' || inputs.mode == 'cache-only') && 'Refresh compiler cache' || 'Nightly 5-stage & proofs' }}
+    # The ruleset of `proved` requires the check named `Prove main`.
+    name: ${{ github.event_name == 'push' && 'Prove main' || 'Nightly 5-stage & proofs' }}
     if: github.repository == 'kixel-ai/rattle' && github.ref == 'refs/heads/main'
-    # Pin azure-x64 so nightly always updates azure-x64's shared compiler cache and avoids 64 GiB workstations.
+    # Pin azure-x64 so this always updates azure-x64's shared compiler cache and avoids 64 GiB workstations.
     runs-on: [self-hosted, Linux, X64, public-async, azure-x64]
     timeout-minutes: 240
     env:
@@ -55,6 +38,8 @@ jobs:
       RATTLE_BAZEL_DISK_CACHE: ""
       RATTLE_BAZEL_REMOTE_CACHE: http://127.0.0.1:8339/bazel
       RATTLE_BAZEL_REMOTE_UPLOAD: "1"
+      # Take the published compiler and image where no source of theirs changed.
+      RATTLE_ROLLING: ${{ github.event_name == 'push' && '1' || '0' }}
     steps:
       - name: Verify main ref
         run: |
@@ -65,42 +50,67 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The parent's compiler may have to be built from an older commit's.
+          # The seed may be an older commit's compiler.
           fetch-depth: 0
       - run: mbx setup --yes
-      - name: Run 5-stage bootstrap and publish compiler cache
-        if: github.event_name == 'push' || inputs.mode == 'cache-only'
-        run: |
-          export RATTLE_DEV_CACHE="$HOME/.cache/rattle-async-dev"
-          export RATTLE_DEV_CARGO_TARGET_DIR="$HOME/.cache/rattle-async-cargo"
-          nix develop --command quest gate --timeout 180m -- scripts/with-fhs bash -euo pipefail -c '
-            if [[ -z "${RATTLE_COMPILER_CACHE:-}" ]]; then
-              echo "::error::RATTLE_COMPILER_CACHE is not set on this async runner" >&2
-              exit 1
-            fi
-            cache_root=$(realpath -m "$RATTLE_COMPILER_CACHE")
-            if rattle/bootstrap.sh --from-cache --exact 2>/dev/null; then
-              (
-                cd rattle
-                source bootstrap/steps.sh
-                expected_antt=$(build/cargo/release/antt --version | sed -n '\''s/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p'\'')
-                full_key="$expected_antt-$(hash_compiler)-$(sha256sum build/cache-logic-hashes | cut -d" " -f1)-$(hash_image)"
-                record_compiler_cache_commit "$cache_root" "$full_key"
-              )
-              echo "Verified 5-stage compiler already cached for main."
-              exit 0
-            fi
-            parent_sha=$(git rev-parse --verify --quiet HEAD^ || true)
-            mkdir -p rattle/build
-            if ! seed=$(cd rattle && source bootstrap/steps.sh && seed_for_commit "$cache_root" "$parent_sha" "$PWD/build/parent-seed" any) || [[ -z "$seed" || ! -x "$seed" ]]; then
-              echo "::error::No verified seed in RATTLE_COMPILER_CACHE ($RATTLE_COMPILER_CACHE); seed the initial compiler once." >&2
-              exit 1
-            fi
-            exec rattle/bootstrap.sh "$seed"
-          '
-      - name: Run full nightly 5-stage bootstrap and proof suite
-        if: github.event_name != 'push' && inputs.mode != 'cache-only'
+      - name: Run every test and proof
         run: |
           export RATTLE_DEV_CACHE="$HOME/.cache/rattle-async-dev"
           export RATTLE_DEV_CARGO_TARGET_DIR="$HOME/.cache/rattle-async-cargo"
           nix develop --command quest gate --timeout 230m -- quest test --tier nightly --all
+
+  # These two jobs can write, and run nothing from the repository.
+  advance:
+    name: Move the proved branch
+    needs: verify
+    if: github.event_name == 'push'
+    runs-on: [self-hosted, Linux, X64, public-async, azure-x64]
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Fast-forward proved to the commit
+        run: |
+          refs="repos/$GITHUB_REPOSITORY/git/refs"
+          if [[ -n "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/proved" --jq '.[] | select(.ref == "refs/heads/proved").ref')" ]]; then
+            gh api -X PATCH "$refs/heads/proved" -f sha="$GITHUB_SHA" -F force=false --silent
+          else
+            gh api "$refs" -f ref=refs/heads/proved -f sha="$GITHUB_SHA" --silent
+          fi
+
+  report:
+    name: Report whether main is proved
+    needs: [verify, advance]
+    if: always() && github.event_name == 'push' && needs.verify.result != 'skipped'
+    runs-on: [self-hosted, Linux, X64, public-async, azure-x64]
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: main is not proved
+      PASSED: ${{ needs.advance.result == 'success' }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open, update or close the issue
+        run: |
+          issue=$(gh issue list --state open --author app/github-actions --limit 100 --json number,title \
+            --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          if [[ "$PASSED" == true ]]; then
+            [[ -z "$issue" ]] || gh issue close "$issue" --comment "$GITHUB_SHA is proved: $RUN"
+            exit 0
+          fi
+          landed=$(gh api "repos/$GH_REPO/compare/proved...$GITHUB_SHA" \
+            --jq '.commits[] | "- \(.sha[0:9]) \(.commit.message | split("\n")[0])"') || landed="- unknown, since there is no proved branch to compare with"
+          printf '%s\n' "The proofs of $GITHUB_SHA failed: $RUN" "" \
+            "Fix this within 45 minutes, or revert the pull request that broke it. Revert at once if it broke a soundness check, the proof kernel or the bootstrap." "" \
+            "Landed since the last proved commit:" "$landed" > "$RUNNER_TEMP/body"
+          if [[ -n "$issue" ]]; then
+            gh issue comment "$issue" --body-file "$RUNNER_TEMP/body"
+          else
+            gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/body"
+          fi

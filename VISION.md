@@ -7,7 +7,7 @@
 ## Bold bets
 
 - **Fast edit-to-proof iteration, never waiting on 45-minute monolithic bootstraps:**
-  - Ship fast single-target incremental dev rebuilds (`./bootstrap.sh --dev`, `RATTLE_DEV_CACHE`, `RATTLE_COMPILER_CACHE` with `by-compiler` stdlib reuse and content-addressed PGO `image` caching, shared Bazel `--disk_cache`, 1-stage `-O3` batched `quest-land` merge-queue gating), native zstd proof interfaces with `--no-cache`, and sound per-function incremental verdicts so 1-line compiler, logic, stdlib, or AnTT edits prove in seconds to minutes — keeping the full 5-stage byte-identical `stage4 == stage5` bootstrap for bootstrap/intrinsic PRs, nightly `main` verification, and releases.
+  - Ship fast single-target incremental dev rebuilds (`./bootstrap.sh --dev`, `RATTLE_DEV_CACHE`, `RATTLE_COMPILER_CACHE` with `by-compiler` stdlib reuse and content-addressed PGO `image` caching, shared Bazel `--disk_cache`, a batched `quest-land` merge queue that compiles and tests in under 10 minutes and proves nothing), native zstd proof interfaces with `--no-cache`, and sound per-function incremental verdicts so 1-line compiler, logic, stdlib, or AnTT edits prove in seconds to minutes — keeping full proofs and the 5-stage byte-identical `stage4 == stage5` bootstrap for what has landed: they run after each merge and move `proved`, the branch we ship from.
 - **Shrink the trusted computing base toward zero Rust and zero unproved gaps:**
   - **Self-host the proof kernel in proved native Rattle:** replace AnTT's unverified fast Rust kernel (`antt/kernels/judge`) and `rattle`'s 142 `extern "Rust"` FFI axioms with a proved native-Rattle kernel backed by an open in-tree soundness proof, making `rattle` itself a verified binary rather than *"no theorem covers it"*.
   - **Close every soundness & TCB hole, fail closed everywhere:** eliminate all open `F`-class AnTT cache/elaborator/contract-pattern bugs, authenticate all MIR exports (`ProvedMir`/`ConditionalMir`), require explicit `--unproved`, and run automated independent `recheck.sh` (`KERNEL=both`) plus differential oracles across the trusted frontend (`rattle/tests/random` vs interpreter/`rustc`) and `x86-model` (Lean ↔ AnTT).
@@ -25,7 +25,7 @@
 
 ## Anti-goals
 
-- **No unverified shortcuts in shipped compiler, logic, or stdlib:** never merge unproved edits, new axioms, or weaker contracts to ship faster; make proving faster instead.
+- **No unverified shortcuts in shipped compiler, logic, or stdlib:** never ship or publish from a commit that isn't on `proved`, and never merge new axioms, `unproved` modules or deliberately weaker contracts. Proofs run after merging; fix or revert what they refuse.
 - **No Rust-dialect (`.rs`) compatibility or upstream-parity shims:** native `.rt` → MIR only; make clean breaking internal changes when they yield a simpler, sounder design.
 - **No non-x86-64 ISA backends inside `rattle/compiler/backend` (verified or unverified) ahead of an explicit convergence plan:** off-x86-64 ships through `mir2llvm` + `rattle/bootstrap/build-static.sh` (and `mir2llvm-tv`).
-- **No trading soundness for speed:** never disable overflow checks, weaken cache/axiom validation, or hide slow proofs behind skipped gates or stale artifacts.
+- **No trading soundness for speed:** never disable overflow checks, weaken cache/axiom validation, or hide slow proofs behind skipped gates or stale artifacts. Proofs that run after merging must fail closed: `proved` never moves past a failure.

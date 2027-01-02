@@ -1,6 +1,8 @@
-# `just ci` runs the gate tier (`quest test --tier gate`), used by the quest-land merge queue.
+# `just ci` runs the gate tier's tests tagged `merge`, used by the quest-land merge queue. They prove nothing, and a
+# batch has to pass them within 10 minutes. nightly.yml runs every test on each push to main, and moves the `proved`
+# branch to the commits that pass.
 # Local PR checks use `quest test --tier pr` (fast affected targets + 1-stage rattle-dev or cached compiler).
-# Scheduled nightly checks on `main` use `quest test --tier nightly` (5-stage stage4==stage5 + full proofs + //compiler:runs).
+# Checks on `main` use `quest test --tier nightly` (5-stage stage4==stage5 + full proofs + //compiler:runs).
 # PRs run no GitHub Actions CI. Inside each gate, scripts/with-fhs runs tools directly except on NixOS,
 # where it uses rattle-fhs or nix run .#fhs. Keep task result caching off because build gates depend on
 # host tools, generated files, and local compiler state outside paths.
@@ -11,10 +13,20 @@ decisions = "orchestrator"
 
 [tests.quest-check]
 tier = "pr"
+tags = ["merge"]
 phase = "fast"
 nix = false
 cache = false
 run = "quest check"
+
+# Only fixes, reverts and documentation land while the proofs of `main` are far behind.
+[tests.proved-lag]
+tier = "gate"
+tags = ["merge"]
+phase = "fast"
+nix = false
+cache = false
+run = "scripts/check-proved-lag-test.sh && scripts/check-proved-lag.sh"
 
 [tests.antt-recursion-audit]
 tier = "pr"
@@ -42,6 +54,7 @@ TASK
 
 [tests.antt-tests]
 tier = "pr"
+tags = ["merge"]
 phase = "fast"
 nix = false
 os = ["linux"]
@@ -72,7 +85,38 @@ cargo test --release "${fast[@]}" -p antt-appendvec -p antt-judge
 cargo test --release "${fast[@]}" -p antt-elab --lib -- artifact:: tests::build::
 cargo test --release "${fast[@]}" -p antt --test artifact_identity_oracle
 cargo test --release "${fast[@]}" -p antt --test antt_report -- a_report_names_its_build_and_the_cache_files_carry_that_stamp
-cargo build --release "${fast[@]}" -p antt
+TASK
+'''
+
+# What AnTT's own libraries prove.
+[tests.antt-libraries]
+tier = "pr"
+phase = "fast"
+nix = false
+os = ["linux"]
+cache = false
+paths = [
+  "antt/crates/**",
+  "antt/kernels/**",
+  "antt/Cargo.*",
+  "antt/lib/**",
+  "antt/third_party/**/*.antt",
+  "antt/port/seplogic/**",
+  "antt/port/collections/**",
+  "antt/port/cubical/**",
+  "scripts/build-jobs.sh",
+]
+run = '''
+scripts/with-fhs <<'TASK'
+set -euo pipefail
+work=$(git rev-parse --show-toplevel)/rattle/build/quest-cargo/antt
+mkdir -p "$work"
+export CARGO_BUILD_JOBS=$(scripts/build-jobs.sh 6)
+export RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1'
+export ANTT_CACHE_DIR="$work/antt-cache-tests"
+export CARGO_TARGET_DIR="$work/target"
+cd antt
+cargo build --release --config profile.release.lto=false --config profile.release.codegen-units=16 -p antt
 "$CARGO_TARGET_DIR/release/antt" check ../antt/lib
 "$CARGO_TARGET_DIR/release/antt" check ../antt/lib/reals
 "$CARGO_TARGET_DIR/release/antt" check ../antt/lib/solver
@@ -109,6 +153,45 @@ paths = [
 ]
 run = 'CARGO_BUILD_JOBS=$(scripts/build-jobs.sh 8) scripts/with-fhs scripts/in-turn-if-tight.sh rattle/bootstrap/check-static.sh'
 
+# The generated copies and the bootstrap's own scripts.
+[tests.bootstrap-scripts]
+tier = "pr"
+tags = ["merge"]
+phase = "fast"
+nix = false
+os = ["linux"]
+cache = false
+paths = [
+  "rattle/reference/**",
+  "rattle/logic/**",
+  "rattle/compiler/**",
+  "rattle/library/**",
+  "rattle/bootstrap/**",
+  "rattle/bootstrap.sh",
+  "rattle/bootstrap-dev.sh",
+  "rattle/bazel/hash_*.sh",
+  "rattle/bazel/rust.bzl",
+  "antt/crates/**",
+  "antt/kernels/**",
+  "antt/Cargo.*",
+  "x86-model/**",
+]
+exclude = ["**/*.md"]
+run = '''
+scripts/with-fhs <<'TASK'
+set -euo pipefail
+cd rattle/reference
+mounts/generate.sh --check
+mkdir -p ../build
+[ "${IN_JAIL:-}" ] || flock ../build/quest-logic-hashes.lock ../bootstrap/mounts/generate.sh
+stage0/check-library.sh
+../bootstrap/check-steps.sh
+../bootstrap/check-seed.sh
+../bootstrap/check-image-cache.sh
+TASK
+'''
+
+# What the reference compiler proves.
 [tests.reference-check]
 tier = "pr"
 phase = "fast"
@@ -164,21 +247,18 @@ export RUSTFLAGS='-C link-arg=-Wl,--build-id=sha1'
 export ANTT_CACHE_DIR="$work/antt-cache-reference"
 export CARGO_TARGET_DIR="$work/target"
 cd rattle/reference
-mounts/generate.sh --check
 mkdir -p ../build
 [ "${IN_JAIL:-}" ] || flock ../build/quest-logic-hashes.lock ../bootstrap/mounts/generate.sh
-stage0/check-library.sh
-../bootstrap/check-steps.sh
-../bootstrap/check-seed.sh
-../bootstrap/check-image-cache.sh
 env -C ../../antt cargo build --release --config profile.release.lto=false --config profile.release.codegen-units=16 --package antt
 "$CARGO_TARGET_DIR/release/antt" check .
 "$CARGO_TARGET_DIR/release/antt" check stage0/src
 TASK
 '''
 
+# In the gate tier this compiles all code and runs the tests that need no proof. In the others it proves.
 [tests.rattle-proofs]
 tier = "pr"
+tags = ["merge"]
 os = ["linux"]
 arch = ["x86_64"]
 nix = false
@@ -224,6 +304,7 @@ run = "scripts/with-fhs scripts/in-turn-if-tight.sh scripts/rattle-proofs.sh"
 
 [tests.antt-lanes]
 tier = "pr"
+tags = ["merge"]
 phase = "fast"
 nix = false
 os = ["linux"]

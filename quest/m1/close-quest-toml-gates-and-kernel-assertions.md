@@ -25,10 +25,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ close `quest.toml`'s AnTT an
   - Verify negative tests for `antt-judge` (`overflow-checks=false`) and `antt-appendvec` (`debug-assertions=false`).
   - Rebuild `rattle/build/rattle` via seeded `./bootstrap.sh <seed>` (confirming byte-identical stages 4 and 5 on `x86_64-linux`) since `antt/` changes, and run full `quest test --tier gate` + `quest test --tier pr` (`antt-tests`, `antt-oracles`, `bootstrap-static`, `reference-check`, `rattle-proofs`) on Linux and `bootstrap-static` on macOS.
 
-## Required
-
-- [Enforce Allows.antt literal-list contract and fix //tests/prover:owed_test](/quest/m1/fix-owed-test-allows-table-contract.md) - repairs `//tests/prover:owed_test` on `main` before gating `//tests/prover/...` in `full_gate_targets`
-
 ## Related
 
 - [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - sibling `m1` `scripts/rattle-proofs.sh` and `quest.toml` merge-queue throughput quest

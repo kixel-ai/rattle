@@ -9,6 +9,7 @@ This crate turns a function's derivation into its goals, and a proof of the func
 | `NAME-given` | What the author states: each loop's invariant and measure. A `for` needs no measure (`flow/loops/items_left.rt`). |
 | `NAME-LOOP-measure-given` | The measure of a loop under a lock, in a function that needn't end. Giving `NAME-LOOP-measure` is what asks for it. |
 | `NAME-LOOP-bound-given` | A number that a loop's measure starts within, so that it may read a last value. Giving `NAME-LOOP-bound` is what asks for it. |
+| `NAME-size-bound-given` | A number bounding a recursive function's size at entry. Giving `NAME-size-bound` asks for a proof of `NAME-size-bounded` from the preconditions and `total_if` (`callees/recursion.rt`). |
 | `NAME-needs` | What the author proves. Each goal takes a record of what is known on the way to it. |
 | `NAME-LABEL-given` | The clauses of a statement that is proved by hand. Giving them for a labeled block is what asks for that. |
 | `NAME-LABEL-goal` | A statement that is proved by hand, in the separation logic (`resources/hands.rt`). |

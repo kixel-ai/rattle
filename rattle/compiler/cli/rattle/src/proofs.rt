@@ -15,10 +15,11 @@ use antt::{Interface, StoredInterface};
 use base::{IdVec, Name};
 use cli::arguments::{Arguments, name_and_path};
 use cli::disk::Summed;
+use cli::failure::Failure;
 use cli::header::{self, Kind};
 use cli::mir_file::Settings;
 use cli::steps::{open_summed, whole_crate};
-use cli::{disk, messages, render};
+use cli::{disk, messages};
 use driver::{Session, Tests};
 use elaborate::Elaborated;
 use encoding::{Encode, SharedBytes};
@@ -52,7 +53,7 @@ pub fn logic(arguments: &Arguments<'_>) -> Result<(), String>
         arguments.threads.unwrap_or(1),
         arguments.proof_steps,
     );
-    prover.check_logic().map_err(without_sources)?;
+    prover.check_logic().map_err(as_text)?;
     disk::write(&list, &known.stamp(&[]))
 }
 
@@ -76,11 +77,11 @@ fn list_in(checked: &str) -> String {
 }
 
 #[unconfined]
-pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
+pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), Failure>
     panics_only_if { AnttMayPanic }
 {
     if !arguments.spec_files.is_empty() {
-        return Err(String::from("error: this step takes its specs by `--antt`"));
+        return Err(Failure::from(String::from("error: this step takes its specs by `--antt`")));
     }
 
     let (prover, known) = start(arguments)?;
@@ -88,7 +89,7 @@ pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     let declaring = session.check_declarations(pool).map_err(
         |errors|
             panics_only_if { ⊥ }
-        { render::errors(&session, &errors) },
+        { Failure::of_errors(&session, &errors) },
     )?;
 
     let computed = Computed::new(&whole_crate(&declaring), session.built_constants());
@@ -111,7 +112,7 @@ pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
         all = session.check(pool).map_err(
             |errors|
                 panics_only_if { ⊥ }
-            { render::errors(&session, &errors) },
+            { Failure::of_errors(&session, &errors) },
         )?;
     }
 
@@ -131,7 +132,7 @@ pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
         .map_err(
             |errors|
                 panics_only_if { ⊥ }
-            { sources.render(&errors) },
+            { sources.failure(&errors) },
         )?;
     Ids::new().with_own()?;
     let passed = IdVec::<(), Contracts>::from_vec(passed);
@@ -143,7 +144,7 @@ pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     let (records, rest) = Interface::split_records(interface.as_bytes());
     let records = SharedBytes::from_vec(records.to_vec());
     beside::write(arguments, &known, beside::RECORDS, &records, &mut inputs)?;
-    write_before(&known, arguments.output, inputs, contracts, rest)
+    write_before(&known, arguments.output, inputs, contracts, rest).map_err(Failure::from)
 }
 
 #[never_panics]
@@ -151,11 +152,11 @@ pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
 fn open_for_proofs(
     arguments: &Arguments<'_>,
     pool: &Pool,
-) -> Result<(Session, Vec<Summed>), String> {
+) -> Result<(Session, Vec<Summed>), Failure> {
     let (mut session, summed) = open_summed(arguments, pool)?;
     session
         .resolve_for_proofs(pool)
-        .map_err(|errors| render::errors(&session, &errors))?;
+        .map_err(|errors| Failure::of_errors(&session, &errors))?;
     Ok((session, summed))
 }
 
@@ -164,7 +165,7 @@ fn bodies_of(
     session: &driver::Session,
     ids: &[base::ItemId],
     pool: &Pool,
-) -> Result<(Vec<Elaborated>, Vec<Expansion>), String> {
+) -> Result<(Vec<Elaborated>, Vec<Expansion>), Failure> {
     let typed = pool.map(ids, |id| {
         if session.items().find(*id).is_some() {
             session.try_typed_bodies(*id)
@@ -175,7 +176,7 @@ fn bodies_of(
 
     let (mut found, mut expansions) = (Vec::new(), Vec::new());
     for it in typed {
-        if let Some((mut bodies, expansion)) = it.map_err(|errors| render::errors(
+        if let Some((mut bodies, expansion)) = it.map_err(|errors| Failure::of_errors(
             session, &errors,
         ))? {
             bodies.list_exported();
@@ -210,8 +211,14 @@ fn ids_of(unit: &codegen::Unit) -> Vec<base::ItemId> {
 }
 
 #[never_panics]
-fn without_sources(errors: Vec<prover::Error>) -> String {
-    Sources::none().render(&errors)
+fn without_sources(errors: Vec<prover::Error>) -> Failure {
+    Sources::none().failure(&errors)
+}
+
+/// For the steps that make no report.
+#[never_panics]
+fn as_text(errors: Vec<prover::Error>) -> String {
+    without_sources(errors).into_text()
 }
 
 #[never_panics]
@@ -313,13 +320,15 @@ fn given_twice(krate: &str) -> String {
     format!("error: there are two contracts files for `{krate}`")
 }
 
+/// Gives the warnings of `--weak-contracts`, for the report.
 #[unconfined]
-pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
+pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<Vec<String>, Failure>
     panics_only_if { AnttMayPanic }
 {
     // Every proved build runs this with `--tests` too. With no tests there is no harness to read the output.
     if arguments.tests == Tests::Kept && !crate::testing::has_test_code(arguments, pool)? {
-        return disk::write(arguments.output, &[]);
+        disk::write(arguments.output, &[])?;
+        return Ok(Vec::new());
     }
 
     let (prover, known) = start(arguments)?;
@@ -327,7 +336,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     let batches = session.check(pool).map_err(
         |errors|
             panics_only_if { ⊥ }
-        { render::errors(&session, &errors) },
+        { Failure::of_errors(&session, &errors) },
     )?;
 
     let mir = whole_crate(&batches);
@@ -353,9 +362,9 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
             { it.krate() == arguments.crate_name },
         )
     {
-        return Err(String::from(
+        return Err(Failure::from(String::from(
             "error: give the crate's own contracts or its specs, and not both",
-        ));
+        )));
     }
     inputs.add_own_interfaces(arguments, pool)?;
 
@@ -377,6 +386,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
                 is_trial: arguments.is_trial,
                 skips_callees: arguments.skips_callees,
                 has_records: !arguments.records.is_empty(),
+                warns_of_weak_contracts: arguments.warns_of_weak_contracts,
             },
             arguments.limits.max_type_depth(),
             pool,
@@ -384,23 +394,22 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
         .map_err(
             |errors|
                 panics_only_if { ⊥ }
-            { sources.render(&errors) },
+            { sources.failure(&errors) },
         );
+    let (shown, warnings) = match &proved {
+        Ok((_, weak)) => sources.warnings(weak),
+        Err(_) => (String::new(), Vec::new()),
+    };
 
     // The process is about to exit, so freeing these would only waste time.
     std::mem::forget(sources);
     std::mem::forget((bodies, mir, batches, session));
-    match proved? {
-        Some((theorem, interface)) => write_theorem(
-            &known,
-            arguments.output,
-            inputs,
-            Ids::new(),
-            theorem,
-            &interface,
-        ),
-        None => Ok(()),
+    let (proved, _) = proved?;
+    disk::warn(&shown)?;
+    if let Some((theorem, interface)) = proved {
+        write_theorem(&known, arguments.output, inputs, Ids::new(), theorem, &interface)?;
     }
+    Ok(warnings)
 }
 
 #[unconfined]
@@ -497,7 +506,7 @@ pub fn typing(arguments: &Arguments<'_>) -> Result<(), String>
             &layouts,
             arguments.limits,
         )
-        .map_err(without_sources)?;
+        .map_err(as_text)?;
 
     // A verdict reads the untyped theorem, and type checks its own slice.
     if arguments.is_sliced {
@@ -512,7 +521,7 @@ pub fn typing(arguments: &Arguments<'_>) -> Result<(), String>
 
 /// antt compares the MIR in the theorems' files with what they prove.
 #[unconfined]
-pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
+pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), Failure>
     panics_only_if { AnttMayPanic }
 {
     let (prover, known) = start(arguments)?;
@@ -548,7 +557,7 @@ pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     };
     if let Err(message) = written {
         disk::remove_old(&disk::axioms_beside(arguments.output))?;
-        return Err(message);
+        return Err(Failure::from(message));
     }
     Ok(())
 }
@@ -587,7 +596,7 @@ fn read_theorems(
 
 /// For a program that calls foreign code.
 #[unconfined]
-pub fn conditional_verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
+pub fn conditional_verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), Failure>
     panics_only_if { AnttMayPanic }
 {
     let (prover, known) = start(arguments)?;
@@ -611,10 +620,11 @@ pub fn conditional_verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(),
     note_proof_steps(arguments.proof_steps)?;
     note_processor(verdict.kept(), verdict.uses_avx512())?;
     if arguments.writes_mir {
-        return crate::proved::write_conditional_mir(arguments, verdict, ids, settings, &described);
+        crate::proved::write_conditional_mir(arguments, verdict, ids, settings, &described)?;
+        return Ok(());
     }
     note_space(arguments.runtime())?;
-    crate::hosted::write_executable(arguments, &verdict, ids, &described, pool)
+    crate::hosted::write_executable(arguments, &verdict, ids, &described, pool).map_err(Failure::from)
 }
 
 /// This and the notes come before the executable, so that none is left without them.

@@ -7,9 +7,9 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌/◌, ◌^◌
 from RattleDenotation.Context use Action, Context, as_pointer, concrete, type_layout
 from RattleDenotation.Expressions use Locals, evaluate, read
 from RattleDenotation.Vectors use
-    Plan, as_all_ones, as_index, as_vector, build, fold_from, for_lanes, in_lane, is_active,
-    lane_of, lane_pointer, loads, plan_for, read_lane, read_lane_as, read_numbers, read_vector,
-    read_words, shuffled, stores
+    Plan, as_all_ones, as_index, as_vector, build, fold_from, for_lanes, grouped, in_lane,
+    is_active, lane_of, lane_pointer, loads, plan_for, read_group, read_lane, read_lane_as,
+    read_numbers, read_vector, read_words, shuffled, stores
 from RattleIntegers.Integer use pos
 from RattleLanguage.Operators use binary_mode
 from RattleLanguage.Options use bind
@@ -200,6 +200,22 @@ mod _ (context : Context) (old new : Locals)
           (read_words context new destination nans count source)
   words _ source = then_same _ _ _ (numbers u32 source)
 
+  groups : (size : ℕ) (source : Operand) (count lane : ℕ)
+      → Stays Any
+          (read_group context old destination nans size source count lane)
+          (read_group context new destination nans size source count lane)
+  groups _ source _ _ = then_same _ _ _ (vectors source)
+
+  combines :
+      (size : ℕ) (first second : Operand) (combine : Ty → List Value → List Value → Option Value)
+      → PlanStays
+          (grouped context old destination nans size first second combine)
+          (grouped context new destination nans size first second combine)
+  combines size first second combine = builds _ _ λ ty count lane.
+      stays_bind _ _ _ _ (groups size first count lane) λ left _.
+        stays_bind _ _ _ _ (groups size second count lane)
+          λ right _. after (combine ty left right) _ _ λ _. is_still _ tt
+
   pub plans : (operation : VectorOp)
       → PlanStays
           (plan_for context old destination nans operation)
@@ -263,3 +279,9 @@ mod _ (context : Context) (old new : Locals)
         λ _. plan_after _ _ _ _ (words 4 sums) λ _. by_lanes _ _ _ no_lanes
   plans (Mir.sha256_schedule source) =
       plan_after _ _ _ _ (words 16 source) λ _. by_lanes _ _ _ no_lanes
+  plans (Mir.avg_round a b) = combines 1 a b _
+  plans (Mir.saturating_narrow a) = combines 1 a a _
+  plans (Mir.rounding_shr a b) = combines 1 a b _
+  plans (Mir.dot_pairs a b) = combines 2 a b _
+  plans (Mir.sum_abs_diff a b) = combines 8 a b _
+  plans (Mir.simd_widening_mul a b) = combines 1 a b _

@@ -1626,7 +1626,11 @@ abbrev mutual
 "#,
     );
     assert_eq!((&*t.declaration, t.code), ("hc", "match-face-not-met"));
-    holds(&t.finding, "` gives `suc k`, where `k` is wanted");
+    holds(
+        &t.finding,
+        "the two values are `suc k` (found) and `k` (required)",
+    );
+    holds(&t.finding, "the case `hc (cp k i)` gives `suc k`");
     assert!(!t.finding.contains("not in scope"), "{}", t.finding);
 }
 
@@ -2060,7 +2064,7 @@ fn what_is_advised_where_a_match_is_not_supported_yet_is_admitted() {
         (
             "match-mutual-functions-differ-in-parameters",
             "data ℕ : Type 0 where\n  zero : ℕ\n  suc  : ℕ → ℕ\n\nmutual\n  data Tree (A : Type 0) : Type 0 where\n    node : A → Forest A → Tree A\n  data Forest (A : Type 0) : Type 0 where\n    fnil  : Forest A\n    fcons : Tree A → Forest A → Forest A\n\nmod _ (A B : Type 0) where\n  abbrev mutual\n    sizeT : Tree A → ℕ\n    sizeT (node a f) = suc (sizeF f)\n    sizeF : Forest B → ℕ\n    sizeF fnil        = zero\n    sizeF (fcons t f) = sizeT t\n",
-            "give the types on which the block's functions recurse the same parameters",
+            "give the types on which these functions recurse the same parameters",
             &[(
                 "the same parameters",
                 "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nmutual\n  data Tree (A : Type 0) : Type 0 where\n    node : A → Forest A → Tree A\n  data Forest (A : Type 0) : Type 0 where\n    fnil  : Forest A\n    fcons : Tree A → Forest A → Forest A\n\nmod _ (A : Type 0) where\n  mutual\n    sizeT : Tree A → ℕ\n    sizeT (node a f) = suc (sizeF f)\n    sizeF : Forest A → ℕ\n    sizeF fnil        = zero\n    sizeF (fcons t f) = sizeT t\n",
@@ -2069,7 +2073,7 @@ fn what_is_advised_where_a_match_is_not_supported_yet_is_admitted() {
         (
             "match-mutual-functions-differ-in-the-kind-of-a-parameter",
             "data ℕ : Type 0 where\n  zero : ℕ\n  suc  : ℕ → ℕ\n\nmutual\n  data Tree (A : Type 0) : Type 0 where\n    node : A → Forest A → Tree A\n  data Forest (A : Type 0) : Type 0 where\n    fnil  : Forest A\n    fcons : Tree A → Forest A → Forest A\n\nmod _ (A : Type 0) where\n  abbrev mutual\n    sizeT : {X : Type 0} → Tree X → ℕ\n    sizeT (node a f) = suc (sizeF f)\n    sizeF : Forest A → ℕ\n    sizeF fnil        = zero\n    sizeF (fcons t f) = sizeT t\n",
-            "give parameter 1 of the recursion's type in the same way in every function of the block",
+            "give parameter 1 of the recursion's type in the same way in each of these functions",
             &[
                 (
                     "an argument in both",
@@ -2623,10 +2627,9 @@ fn what_opens_a_sealed_definition_is_advised_where_it_can_be_done() {
     assert_eq!(drawn, "cannot-be-unfolded-here");
 }
 
-/// Where the functions of a refused `mutual` block do not all call each other, the refusal says which to declare outside it. A row: the functions' texts; the code; how the advice begins; and the
-/// text that follows it, which is admitted.
+/// One-way calls need no common recursion argument, type or motive universe.
 #[test]
-fn a_function_that_need_not_be_in_the_block_is_told_to_leave_it() {
+fn only_calls_within_a_cycle_must_decrease_together() {
     const OVER: &str = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\ndata L (A : Type 0) : Type 0 where\n  nil : L A\n  cons : A → L A → L A\n";
     let on_n =
         |f: &str, step: &str| format!("{f} : ℕ → ℕ\n{f} zero = zero\n{f} (suc n) = {step}\n");
@@ -2648,78 +2651,25 @@ fn a_function_that_need_not_be_in_the_block_is_told_to_leave_it() {
     );
     let top = on_n("top", "via n");
     let ty = "T : ℕ → Type 0\nT zero = ℕ\nT (suc n) = T n\n".to_string();
-    let since = "the block: the block's functions do not all call each other";
-    let rows = [
-        (
-            block(&[&h, &sum]),
-            "match-not-structural",
-            "declare `h` before the block".to_string(),
-            h.clone() + &block(&[&sum]),
-        ),
-        (
-            block(&[&f_h, &g, &h]),
-            "match-not-structural",
-            "declare `h` before the block".to_string(),
-            h.clone() + &block(&[&f_h, &g]),
-        ),
-        (
-            block(&[&f, &g, &main]),
-            "match-not-structural",
-            "declare `main` after the block".to_string(),
-            block(&[&f, &g]) + &main,
-        ),
-        (
-            block(&[&add, &swapped]),
-            "match-no-choice-of-arguments-serves-the-calls",
-            "declare `add` before the block".to_string(),
-            add.clone() + &swapped,
-        ),
-        (
-            block(&[&top, &via, &h]),
-            "match-mutual-function-has-no-argument-to-recurse-on",
-            "declare `h`, `via` before the block, in this order, with `mutual` only around those calling each other".to_string(),
-            h.clone() + &via + &block(&[&top]),
-        ),
-        (
-            block(&[&f, &g, &len]),
-            "match-mutual-functions-recurse-on-unrelated-types",
-            format!("declare `len` before {since}; or let every function"),
-            len.clone() + &block(&[&f, &g]),
-        ),
-        (
-            block(&[&len, &on_l("len2", "ℕ", "len2 xs"), &lens]),
-            "match-mutual-functions-differ-in-parameters",
-            format!("declare `lens` before {since}; or give the types"),
-            lens.clone() + &block(&[&len, &on_l("len2", "ℕ", "len2 xs")]),
-        ),
-        (
-            block(&[&h, &ty]),
-            "mutual-functions-in-different-universes",
-            format!("declare `T` before {since}"),
-            ty.clone() + &block(&[&h]),
-        ),
-    ];
-    for (refused, code, advice, followed) in rows {
-        let t = the_refusal(&format!("{OVER}{refused}"));
-        assert_eq!(t.code, code, "{refused}");
-        assert!(t.advice.starts_with(&advice), "{}\n{refused}", t.advice);
-        admitted(&format!("{OVER}{followed}"));
+    for members in [
+        block(&[&h, &sum]),
+        block(&[&f_h, &g, &h]),
+        block(&[&f, &g, &main]),
+        block(&[&add, &swapped]),
+        block(&[&top, &via, &h]),
+        block(&[&f, &g, &len]),
+        block(&[&len, &on_l("len2", "ℕ", "len2 xs"), &lens]),
+        block(&[&h, &ty]),
+    ] {
+        admitted(&format!("{OVER}{members}"));
     }
-    holds(
-        &the_refusal(&format!("{OVER}{}", block(&[&h, &sum]))).finding,
-        "`h` never calls `sum`, directly or through another function",
-    );
-    // (functions that call each other are named together, after what they call)
     let (aa, bb) = (on_n("aa", "add2 (bb n) (h n)"), on_n("bb", "aa n"));
     let others = ["u", "v", "w"].map(|f| on_n(f, "aa (suc n)"));
     let all = block(&[&aa, &bb, &h, &others[0], &others[1], &others[2]]);
     let plus = add.replace("add", "add2");
-    holds(
-        &the_refusal(&format!("{OVER}{plus}{all}")).advice,
-        "declare `h`, `aa`, `bb` before the block",
-    );
-    // (a hole may be the call back)
+    admitted(&format!("{OVER}{plus}{all}"));
     let open = format!("{OVER}{}", block(&[&on_n("h", "?"), &sum]));
+    // A hole may be the call back.
     holds(&told_with(&open, true)[0].finding, "is not structural");
     // (a call on a cycle is told as ever, though a helper stands beside it)
     let t = the_refusal(&format!(
@@ -2753,6 +2703,75 @@ mutual
     base : T3
     loop : (i : 𝕀) → T3 [ i = 0 ↦ base | i = 1 ↦ base ]
 "#;
+    // Each of these used to be refused because of a different component's recursion.
+    for block in [
+        r#"mutual
+  f : ℕ → ⊥ → ℕ
+  f n y = elim y [ ]
+  g : ℕ → ℕ
+  g zero = zero
+  g (suc n) = g n
+"#,
+        r#"mutual
+  f : ℕ → ℕ
+  f zero = zero
+  f (suc n) = g n
+  g : ℕ → ℕ
+  g zero = zero
+  g (suc n) = f n
+  k : ℕ → ℕ
+  k n = n
+"#,
+        r#"mutual
+  f : ℕ → ℕ
+  f zero = zero
+  f (suc n) = zero
+  g : ℕ → ℕ
+  g x = zero
+"#,
+        r#"mutual
+  f : ℕ → ℕ
+  f x = x
+  g : ℕ → ℕ
+  g zero = zero
+  g (suc n) = f n
+"#,
+        r#"mutual
+  a : T1 → ℕ
+  a t0 = zero
+  a y = zero
+  b : T2 → ℕ
+  b (u1 x) = zero
+"#,
+        r#"mutual
+  f : ℕ → ℕ
+  f zero = zero
+  f (suc n) = f n
+  k : Bool → ℕ → ℕ
+  k true zero = zero
+  k true (suc n) = zero
+  k false zero = zero
+  k false (suc n) = zero
+"#,
+    ] {
+        admitted(&format!("{OVER}{block}"));
+    }
+    // A bad constructor pattern still fails in its own component.
+    let t = the_refusal(&format!(
+        "{OVER}{}",
+        r#"mutual
+  f : (ℕ → ℕ) → ℕ
+  f zero = zero
+  g : ℕ → ℕ
+  g zero = zero
+  g (suc n) = g n
+"#
+    ));
+    assert_eq!(t.declaration, "f");
+    assert_eq!(
+        t.finding,
+        "a match on constructors stands here, and the type of what it matches on, `ℕ → ℕ`, is a function type"
+    );
     #[allow(clippy::type_complexity)]
     let rows: &[(&str, &str, (&str, &str, &str), &str, &str, &[(&str, &str)])] = &[
         (
@@ -2878,120 +2897,6 @@ abbrev mutual
             )],
         ),
         (
-            "a function that matches nothing, and that nothing of the block calls; no call is at fault",
-            r#"mutual
-  f : ℕ → ⊥ → ℕ
-  f n y = elim y [ ]
-  g : ℕ → ℕ
-  g zero = zero
-  g (suc n) = g n
-"#,
-            (
-                "f",
-                "match-mutual-function-has-no-argument-to-recurse-on",
-                "f",
-            ),
-            "`f` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: no clause of it matches an argument on a constructor",
-            "declare `f` after the block",
-            &[(
-                "after the block",
-                r#"mutual
-  g : ℕ → ℕ
-  g zero = zero
-  g (suc n) = g n
-f : ℕ → ⊥ → ℕ
-f n y = elim y [ ]
-"#,
-            )],
-        ),
-        (
-            "the third function matches nothing; the first two are blameless",
-            r#"mutual
-  f : ℕ → ℕ
-  f zero = zero
-  f (suc n) = g n
-  g : ℕ → ℕ
-  g zero = zero
-  g (suc n) = f n
-  k : ℕ → ℕ
-  k n = n
-"#,
-            (
-                "k",
-                "match-mutual-function-has-no-argument-to-recurse-on",
-                "k",
-            ),
-            "`k` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: no clause of it matches an argument on a constructor",
-            "declare `k` after the block",
-            &[(
-                "after the block",
-                r#"mutual
-  f : ℕ → ℕ
-  f zero = zero
-  f (suc n) = g n
-  g : ℕ → ℕ
-  g zero = zero
-  g (suc n) = f n
-k : ℕ → ℕ
-k n = n
-"#,
-            )],
-        ),
-        (
-            "no call in the whole block",
-            r#"mutual
-  f : ℕ → ℕ
-  f zero = zero
-  f (suc n) = zero
-  g : ℕ → ℕ
-  g x = zero
-"#,
-            (
-                "g",
-                "match-mutual-function-has-no-argument-to-recurse-on",
-                "g",
-            ),
-            "`g` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: no clause of it matches an argument on a constructor",
-            "declare `g` after the block",
-            &[(
-                "after the block",
-                r#"mutual
-  f : ℕ → ℕ
-  f zero = zero
-  f (suc n) = zero
-g : ℕ → ℕ
-g x = zero
-"#,
-            )],
-        ),
-        (
-            "a function that matches nothing, and that the block calls",
-            r#"mutual
-  f : ℕ → ℕ
-  f x = x
-  g : ℕ → ℕ
-  g zero = zero
-  g (suc n) = f n
-"#,
-            (
-                "f",
-                "match-mutual-function-has-no-argument-to-recurse-on",
-                "f",
-            ),
-            "`f` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: no clause of it matches an argument on a constructor",
-            "declare `f` before the block",
-            &[(
-                "before the block",
-                r#"f : ℕ → ℕ
-f x = x
-mutual
-  g : ℕ → ℕ
-  g zero = zero
-  g (suc n) = f n
-"#,
-            )],
-        ),
-        (
             "a function that matches nothing, calls the block and is called by it",
             r#"mutual
   f : ℕ → ℕ
@@ -3005,7 +2910,7 @@ mutual
                 "match-mutual-function-has-no-argument-to-recurse-on",
                 "g",
             ),
-            "`g` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: no clause of it matches an argument on a constructor",
+            "`g` must recurse on one argument in this recursive group, and it has none to recurse on: no clause of it matches an argument on a constructor",
             "write the body of `g` in place of the calls of it in the block's other functions, and declare it after the block",
             &[(
                 "its body in place of the call, and itself after the block",
@@ -3032,7 +2937,7 @@ g n = f n
                 "match-mutual-function-has-no-argument-to-recurse-on",
                 "g",
             ),
-            "`g` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: no clause of it matches an argument on a constructor",
+            "`g` must recurse on one argument in this recursive group, and it has none to recurse on: no clause of it matches an argument on a constructor",
             "write the body of `g` in place of the calls of it in the block's other functions, and declare it after the block",
             &[(
                 "its body in place of the call, and itself after the block",
@@ -3042,60 +2947,6 @@ g n = f n
   f (suc n) = f n
 g : ℕ × ℕ → ℕ
 g (a , b) = f a
-"#,
-            )],
-        ),
-        (
-            "the one argument with a constructor has a variable in some clause, at a type of a `mutual` block",
-            r#"mutual
-  a : T1 → ℕ
-  a t0 = zero
-  a y = zero
-  b : T2 → ℕ
-  b (u1 x) = zero
-"#,
-            (
-                "a",
-                "match-mutual-function-has-no-argument-to-recurse-on",
-                "a",
-            ),
-            "`a` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: a recursion on argument 1 of `a` would have to be the function's first match, because the type is declared in a `mutual` block that has a path constructor, and some clause writes no constructor there",
-            "write a constructor at argument 1 in every clause of `a`",
-            &[(
-                "a constructor in every clause",
-                r#"mutual
-  a : T1 → ℕ
-  a t0 = zero
-  a (t1 y) = zero
-  b : T2 → ℕ
-  b (u1 x) = zero
-"#,
-            )],
-        ),
-        (
-            "a constructor pattern at a function type",
-            r#"mutual
-  f : (ℕ → ℕ) → ℕ
-  f zero = zero
-  g : ℕ → ℕ
-  g zero = zero
-  g (suc n) = g n
-"#,
-            (
-                "f",
-                "match-mutual-function-has-no-argument-to-recurse-on",
-                "f",
-            ),
-            "`f` stands in a `mutual` block, each of whose functions recurses on one of its arguments, and it has none to recurse on: the type of argument 1 of `f` is no data type",
-            "write a variable at argument 1 in the clauses of `f`, and match on an argument whose type is a data type, or declare `f` outside the block",
-            &[(
-                "a variable there, and the function outside the block",
-                r#"f : (ℕ → ℕ) → ℕ
-f h = zero
-mutual
-  g : ℕ → ℕ
-  g zero = zero
-  g (suc n) = g n
 "#,
             )],
         ),
@@ -3214,7 +3065,7 @@ mutual
   g (suc n) = f n n
 "#,
             ("f", "match-no-choice-of-arguments-serves-the-calls", "g a"),
-            "each function of a `mutual` block recurses on one of its arguments, and no choice of those arguments serves these calls together: `g a` passes, at argument 1 of `g`, a proper part of the pattern at argument 1 of `f`; `g b` passes, at argument 1 of `g`, a proper part of the pattern at argument 2 of `f`",
+            "each function in this recursive group recurses on one of its arguments, and no choice of those arguments serves these calls together: `g a` passes, at argument 1 of `g`, a proper part of the pattern at argument 1 of `f`; `g b` passes, at argument 1 of `g`, a proper part of the pattern at argument 2 of `f`",
             "change one of the calls `g a`, `g b`, or the patterns of its clause, so that all of them get smaller along one argument of each function",
             &[(
                 "one of the two is changed",
@@ -3241,7 +3092,7 @@ mutual
   g (suc m) = f m m
 "#,
             ("f", "match-no-choice-of-arguments-serves-the-calls", "g a"),
-            "each function of a `mutual` block recurses on one of its arguments, and no choice of those arguments serves these calls together: `g a` passes, at argument 1 of `g`, a proper part of the pattern at argument 1 of `f`; `f (suc (suc a)) b` gets smaller at argument 2 of `f`",
+            "each function in this recursive group recurses on one of its arguments, and no choice of those arguments serves these calls together: `g a` passes, at argument 1 of `g`, a proper part of the pattern at argument 1 of `f`; `f (suc (suc a)) b` gets smaller at argument 2 of `f`",
             "change one of the calls `g a`, `f (suc (suc a)) b`, or the patterns of its clause, so that all of them get smaller along one argument of each function",
             &[(
                 "one of the two is changed",
@@ -3273,7 +3124,7 @@ mutual
                 "match-no-choice-of-arguments-serves-the-calls",
                 "g a b",
             ),
-            "each function of a `mutual` block recurses on one of its arguments, and no choice of those arguments serves these calls together: `g a b` passes, at argument 1 of `g`, a proper part of the pattern at argument 1 of `f`, or at argument 2 of `g`, a proper part of the pattern at argument 2 of `f`; `f b a` passes, at argument 2 of `f`, a proper part of the pattern at argument 1 of `g`, or at argument 1 of `f`, a proper part of the pattern at argument 2 of `g`",
+            "each function in this recursive group recurses on one of its arguments, and no choice of those arguments serves these calls together: `g a b` passes, at argument 1 of `g`, a proper part of the pattern at argument 1 of `f`, or at argument 2 of `g`, a proper part of the pattern at argument 2 of `f`; `f b a` passes, at argument 2 of `f`, a proper part of the pattern at argument 1 of `g`, or at argument 1 of `f`, a proper part of the pattern at argument 2 of `g`",
             "change one of the calls `g a b`, `f b a`, or the patterns of its clause, so that all of them get smaller along one argument of each function",
             &[(
                 "one of the two is changed",
@@ -3306,7 +3157,7 @@ mutual
                 "match-no-choice-of-arguments-serves-the-calls",
                 "g n (suc zero)",
             ),
-            "each function of a `mutual` block recurses on one of its arguments, and no choice of those arguments serves these calls together: `g n (suc zero)` passes, at argument 1 of `g`, a proper part of the pattern at argument 1 of `f`; `g (suc (suc a)) b` gets smaller at argument 2 of `g`",
+            "each function in this recursive group recurses on one of its arguments, and no choice of those arguments serves these calls together: `g n (suc zero)` passes, at argument 1 of `g`, a proper part of the pattern at argument 1 of `f`; `g (suc (suc a)) b` gets smaller at argument 2 of `g`",
             "change one of the calls `g n (suc zero)`, `g (suc (suc a)) b`, or the patterns of its clause, so that all of them get smaller along one argument of each function",
             &[(
                 "one of the two is changed",
@@ -3319,39 +3170,6 @@ mutual
   g (suc a) zero = zero
   g (suc a) (suc b) = g (suc (suc a)) b
   g zero (suc b) = f b
-"#,
-            )],
-        ),
-        (
-            "two unrelated types: told at the function that differs from the first",
-            r#"mutual
-  f : ℕ → ℕ
-  f zero = zero
-  f (suc n) = f n
-  k : Bool → ℕ → ℕ
-  k true zero = zero
-  k true (suc n) = zero
-  k false zero = zero
-  k false (suc n) = zero
-"#,
-            (
-                "k",
-                "match-mutual-functions-recurse-on-unrelated-types",
-                "k",
-            ),
-            "the functions `f`, `k` cannot be compiled together: the arguments on which they recurse are not of one type, nor of types declared in one `mutual` block",
-            "declare `k` before the block: the block's functions do not all call each other; or let every function of the block recurse on one type, or on types of one `mutual` block",
-            &[(
-                "both recurse on one type",
-                r#"mutual
-  f : ℕ → ℕ
-  f zero = zero
-  f (suc n) = f n
-  k : ℕ → Bool → ℕ
-  k zero true = zero
-  k (suc n) true = zero
-  k zero false = zero
-  k (suc n) false = zero
 "#,
             )],
         ),
@@ -4346,4 +4164,30 @@ fn of_many_long_cases_the_first_are_listed_and_the_rest_counted() {
         it.words
     );
     assert!(it.advice.contains("g (cons x0 nil) = …"), "{}", it.words);
+}
+
+#[test]
+fn a_mutual_block_compiles_its_cycles_before_their_callers() {
+    admitted(
+        r#"data ℕ : Type 0 where
+  zero : ℕ
+  suc : ℕ → ℕ
+data Bool : Type 0 where
+  true false : Bool
+abbrev mutual
+  f : ℕ → Bool
+  f n = even n
+  even : ℕ → Bool
+  even zero = true
+  even (suc n) = odd n
+  flip : Bool → Bool
+  flip true = false
+  flip false = true
+  odd : ℕ → Bool
+  odd zero = flip true
+  odd (suc n) = even n
+test : Id Bool (f (suc zero)) false
+test = refl
+"#,
+    );
 }

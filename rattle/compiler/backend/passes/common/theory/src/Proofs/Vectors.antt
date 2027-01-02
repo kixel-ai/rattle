@@ -8,9 +8,9 @@ from RattleDenotation.Context use Action, Context, concrete, gives, has_type, ty
 from RattleDenotation.Denotation use choose_nans, or_fault, run_action, run_actions
 from RattleDenotation.Expressions use Locals, evaluate, read
 from RattleDenotation.Vectors use
-    Plan, Vector, as_index, as_vector, becomes_bytes, build, for_lanes, is_active, lane_of,
-    lane_pointer, loads, plan_for, read_lane, read_lane_as, read_numbers, read_vector, shuffled,
-    stores
+    Plan, Vector, as_index, as_vector, becomes_bytes, build, for_lanes, grouped, is_active, lane_of,
+    lane_pointer, loads, plan_for, read_group, read_lane, read_lane_as, read_numbers, read_vector,
+    shuffled, stores
 from RattleLanguage.Options use bind, only_if, traverse
 from RattleLanguage.Proofs.Options use bind_found
 from RattleLanguage.Syntax use
@@ -27,11 +27,13 @@ from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Refines, Same, Sett
 from RattleMirOptimizer.Proofs.Renaming use
     Kept, kept_bind, kept_found, kept_then, mapped, unchanged, was_faulty, with_two
 from RattleMirOptimizer.Vectors use
-    SameMask, SameVector, same_all_ones_if, same_each_lane, same_first_lanes, same_fold,
-    same_from_array, same_gather, same_get_lane, same_lane_indices, same_masked_load,
-    same_masked_store, same_reinterpret, same_scatter, same_select, same_set_bits, same_set_lane,
-    same_sha256_rounds, same_sha256_schedule, same_shuffle, same_shuffle_by, same_swizzle,
-    same_to_array, same_to_bitmask, same_to_bools, same_top_bits, same_true_lanes
+    SameMask, SameVector, same_all_ones_if, same_avg_round, same_dot_pairs, same_each_lane,
+    same_first_lanes, same_fold, same_from_array, same_gather, same_get_lane, same_lane_indices,
+    same_masked_load, same_masked_store, same_reinterpret, same_rounding_shr,
+    same_saturating_narrow, same_scatter, same_select, same_set_bits, same_set_lane,
+    same_sha256_rounds, same_sha256_schedule, same_shuffle, same_shuffle_by, same_simd_widening_mul,
+    same_sum_abs_diff, same_swizzle, same_to_array, same_to_bitmask, same_to_bools, same_top_bits,
+    same_true_lanes
 from RattleTrees.Node use choose, fault, ω
 from RattleTrees.Proofs.Tree use fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use node, pure, ◌>>=◌
@@ -309,6 +311,24 @@ mod _ {declarations : Declarations} {old_terms new_terms : Environment} {old new
               λ _. kept_then _ (kept_address is_scattered r (length it.values) lane layout.size),
           refl)
 
+  kept_group : (size : ℕ) {a b : Operand}
+      → R a b
+      → (count lane : ℕ)
+      → Kept
+          (read_group before old ty nans size a count lane)
+          (read_group after new own nans size b count lane)
+  kept_group _ r _ _ = kept_then _ (kept_vector r)
+
+  both_group :
+      (size : ℕ) (combine : Ty → List Value → List Value → Option Value) {a b a' b' : Operand}
+      → R a b
+      → R a' b'
+      → SamePlan
+          (grouped before old ty nans size a a' combine)
+          (grouped after new own nans size b b' combine)
+  both_group size _ r s = built _ _ λ _ count lane _.
+      kept_bind (kept_group size r count lane) λ _. kept_then _ (kept_group size s count lane)
+
   plans_alike : {from to : VectorOp}
       → SameVector R Lanes from to
       → SamePlan (plan_for before old ty nans from) (plan_for after new own nans to)
@@ -349,6 +369,12 @@ mod _ {declarations : Declarations} {old_terms new_terms : Environment} {old new
       kept_bind (kept_then _ (kept_numbers u32 r))
         λ _. kept_then _ (kept_then _ (kept_numbers u32 s)))
   plans_alike (same_sha256_schedule r) = same_plan (kept_then _ (kept_then _ (kept_numbers u32 r)))
+  plans_alike (same_avg_round r s) = both_group 1 _ r s
+  plans_alike (same_saturating_narrow r) = both_group 1 _ r r
+  plans_alike (same_rounding_shr r s) = both_group 1 _ r s
+  plans_alike (same_dot_pairs r s) = both_group 2 _ r s
+  plans_alike (same_sum_abs_diff r s) = both_group 8 _ r s
+  plans_alike (same_simd_widening_mul r s) = both_group 1 _ r s
 
 mod _ {declarations : Declarations} {old_terms new_terms : Environment} {old new : Locals}
     {was is : Option Ty} {R : Operand → Operand → Type 0} {Lanes : Rvalue → Rvalue → Type 0}

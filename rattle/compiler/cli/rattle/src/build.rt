@@ -24,6 +24,7 @@ use backend::Generator;
 use base::ItemId;
 use cli::arguments::Arguments;
 use cli::exports::Export;
+use cli::failure::Failure;
 use cli::{disk, messages, steps, stored};
 use crates::Crate;
 use jobs::Compiled;
@@ -46,10 +47,10 @@ pub fn build(
     pool: &Pool,
     started: &Started,
     most_threads: usize,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     let listed = crates::parse(&arguments.inputs, arguments)?;
     if arguments.is_incremental {
-        return incremental::run(arguments, &listed, pool);
+        return incremental::run(arguments, &listed, pool).map_err(Failure::from);
     }
     lend_together(arguments, &listed, pool, started, most_threads)
 }
@@ -63,7 +64,7 @@ fn lend_together(
     pool: &Pool,
     started: &Started,
     most_threads: usize,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     build_listed(arguments, &*listed, pool, &*started, most_threads)
 }
 
@@ -75,7 +76,7 @@ fn build_listed<'a>(
     pool: &Pool,
     started: &'a Started,
     most_threads: usize,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     let schedule = Schedule::new(arguments.limits, arguments.effort(), arguments.level());
     let mut build = Build::new();
     if pool.threads() == 1 {
@@ -98,7 +99,7 @@ fn build_listed<'a>(
             whole::write_executable(arguments, &build.bodies, pool)?;
         }
     }
-    note_unproved()
+    note_unproved().map_err(Failure::from)
 }
 
 /// The sources share their copies.
@@ -234,7 +235,7 @@ impl Build {
         mut schedule: Schedule<'a>,
         listed: &'a [Crate<'a>],
         pool: &Pool,
-    ) -> Result<(), String> {
+    ) -> Result<(), Failure> {
         for it in listed {
             schedule.add(it);
             schedule = pool.work_off(schedule, STEPS_PER_CRATE);
@@ -253,7 +254,7 @@ impl Build {
         pool: &Pool,
         started: &'a Started,
         most_threads: usize,
-    ) -> Result<(), String> {
+    ) -> Result<(), Failure> {
         let steps = listed.len().saturating_mul(STEPS_PER_CRATE);
         let opening = most_threads.min(listed.len() / CRATES_PER_OPENING_THREAD);
         pool.grow(opening, started);
@@ -269,7 +270,7 @@ impl Build {
     }
 
     #[never_panics]
-    fn keep_all(&mut self, outcomes: Vec<Result<Compiled, String>>) -> Result<(), String> {
+    fn keep_all(&mut self, outcomes: Vec<Result<Compiled, Failure>>) -> Result<(), Failure> {
         for outcome in outcomes {
             self.keep(outcome?);
         }

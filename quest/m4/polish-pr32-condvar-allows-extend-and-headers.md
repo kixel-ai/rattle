@@ -1,8 +1,8 @@
-# [S] Polish PR #32 Condvar::wait_timeout_while, Allows.antt narrowing, extend totality, dead test, and headers
+# [S] Polish PR #32 Condvar::wait_timeout_while, Allows.antt narrowing, extend totality, and headers
 
 ## Goal
 
-Fix the five targeted stdlib/contract flaws identified in our 2026-12-29 audit of merged PR `#32`: narrow `Allows.antt` so pure `WaitTimeoutResult::timed_out` and `String::into_raw_parts` are `no_more`, eliminate 2 redundant `clock_gettime` syscalls per wakeup (and 1 on immediate-false entry) in `Condvar::wait_timeout_while`, restore `total_if` on the 6 partial inherent collection `extend` methods, replace dead `#[cfg(test)] fn swapped_neighbors` with an active proved caller test, and fix the 9 misattributed copyright headers contradicting `PORTS.md`.
+Fix the four targeted stdlib/contract flaws identified in our 2026-12-29 audit of merged PR `#32`: narrow `Allows.antt` so pure `WaitTimeoutResult::timed_out` and `String::into_raw_parts` are `no_more`, eliminate 2 redundant `clock_gettime` syscalls per wakeup (and 1 on immediate-false entry) in `Condvar::wait_timeout_while`, restore `total_if` on the 6 partial inherent collection `extend` methods, and fix the 9 misattributed copyright headers contradicting `PORTS.md`.
 
 Non-goals: reverting PR `#32`, reopening the settled inherent `extend` shadowing design, or adding `Leveled` timed condvar waits on `Listener` (track separately if pulled).
 
@@ -19,8 +19,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ clean up PR `#32`'s verified
 - **Restore `total_if` on 6 partial inherent `extend` methods & fix `std/README.md`:**
   - Add `total_if` (propagating `I-Iterator.next-total_if` and element/key totality, matching `core::iter::extending::extend_each` and `binary_heap::extending::add_items`) to `BTreeMap::extend`, `BTreeSet::extend`, `HashMap::extend`, `HashSet::extend`, `BinaryHeap::extend`, and `VecDeque::extend` ([`rattle/library/std/src/collections/extending.rt`](/rattle/library/std/src/collections/extending.rt), [`binary_heap/extending.rt`](/rattle/library/std/src/collections/binary_heap/extending.rt), [`vec_deque/extending.rt`](/rattle/library/std/src/collections/vec_deque/extending.rt)), so `#![total]` crates can use `.extend(...)` uniformly (and add `#![total]` coverage in `rattle/library/std/tests/collections/extended/`). Note: rebase cleanly if PR `#34` (`seeded-build-hasher-and-fallible-collections`) has updated `HashMap::extend`/`HashSet::extend`'s `Hashes` arity.
   - Fix [`rattle/library/std/README.md:161`](/rattle/library/std/README.md#L161) to note that `String::extend` bounds `String: Extend<I::Item>` directly and does not shadow custom `Extend` impls on `String`.
-- **Replace dead `#[cfg(test)] fn swapped_neighbors`, prune dead `Parse.antt` lemmas, & fix copyright headers:**
-  - Replace dead `#[cfg(test)] fn swapped_neighbors` at [`rattle/library/alloc/src/vec/gap.rt:375-384`](/rattle/library/alloc/src/vec/gap.rt#L375-L384) (never compiled/proved because `//library/alloc` omits `cfg(test)`) with an active proved caller test (coordinating cleanly with PR `#117` `expose-std-vec-gap.md`).
+- **Prune dead `Parse.antt` lemmas, & fix copyright headers:**
   - Prune the 4 unused `pub` lemmas in [`rattle/library/core/proofs/Values/Parse.antt:76-114`](/rattle/library/core/proofs/Values/Parse.antt#L76-L114) (`natural_is_integer`, `minus_is_integer`, `one_natural_kind`, `one_integer_kind`).
   - Align file copyright headers with [`rattle/library/PORTS.md`](/rattle/library/PORTS.md): fix `Copyright 2026 Anthropic PBC` on new PR `#32` files (`rattle/library/std/tests/stated_views/{BUILD.bazel,proofs/Lib.antt,src/lib.rt}`), fix `Open Rattle contributors` -> `rattle-foundation/rattle` attribution on `alloc/src/vec/raw_parts.rt:3`, `std/src/string.rt:3`, `core/src/result.rt:2`, `core/proofs/Values/Result.antt:2`, `std/proofs/Utf16.antt:1`, `tests/library/operators/result_drops.rt:1`, and add missing `Copyright` lines beside `SPDX-License-Identifier: Apache-2.0` on `core/proofs/Numbers/Integers/Ones.antt:1`, `core/proofs/Sequences/Slice/Places.antt:1`, `tests/library/bits/proofs/Lib.antt:1`.
 - **Verification & bootstrap:**
@@ -28,7 +27,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ clean up PR `#32`'s verified
 
 ## Related
 
-- [Expose std::vec::Gap with safe zero-allocation editing API](/quest/m4/expose-std-vec-gap.md) - open PR `#117` also exercises `Gap::neighbors_mut`
 - [Make LeveledMutexGuard linear, fix Barrier wraparound, and harden Display/Debug contracts](https://github.com/kixel-ai/rattle/pull/135) - sibling `m4` `MutexGuard`/`Condvar` quest
 - [PR #34](https://github.com/kixel-ai/rattle/pull/34) - merged PR `#34` updated `HashMap`/`HashSet` `Hashes` arity used in `collections/extending.rt`
 

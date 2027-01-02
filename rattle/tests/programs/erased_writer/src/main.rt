@@ -1,0 +1,157 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! How far `fmt` can go with a writer whose type is erased, for `quest/m4/stream-display-and-debug-into-writers.md`.
+//!
+//! `format` keeps the writer's type, and every claim of `std::fmt` holds for a writer that may fail. `erased` hides it,
+//! and can only claim to end if the writer does. `variants.sh` has the stronger claims, which are refused.
+
+mod ending;
+mod erased;
+mod format;
+mod writers;
+
+use format::{Items, MiniDebug, MiniDisplay, MiniFormatter, Pair, Secret, Word, Words};
+use std::fmt::{Result, Write};
+use std::string::String;
+use writers::{Bracketing, Capped, ROOM, Silent, ToOutput};
+
+fn word(text: &str) -> Word {
+    Word { text: String::from(text) }
+}
+
+/// What a caller gets from any writer that says what it holds.
+#[total]
+fn show<T: MiniDisplay, W: Write>(value: &T, out: &mut W) -> Result
+    ensures {
+        specs.fmt.is_stated (W-Write.failed out.old) ≡ true → specs.fmt.is_ok result ≡ true
+          → specs.fmt.AppendsSome W-Write.written (T-MiniDisplay.shows value.now) out.old out.new
+    }
+    ensures fails {
+        specs.fmt.is_stated (W-Write.failed out.old) ≡ true → specs.fmt.Reports (W-Write.failed out.new) result
+    }
+{
+    let mut f = MiniFormatter::new(out);
+    let outcome = value.fmt(&mut f);
+    f.close();
+    outcome
+}
+
+#[total]
+fn debug<T: MiniDebug, W: Write>(value: &T, out: &mut W) -> Result
+    ensures shows {
+        specs.fmt.is_stated (T-MiniDebug.shows value.now) ≡ true → specs.fmt.is_stated (W-Write.failed out.old) ≡ true
+          → specs.fmt.is_ok result ≡ true
+          → specs.fmt.AppendsSome W-Write.written (specs.fmt.Fits (T-MiniDebug.shows value.now)) out.old out.new
+    }
+    ensures fails {
+        specs.fmt.is_stated (W-Write.failed out.old) ≡ true → specs.fmt.Reports (W-Write.failed out.new) result
+    }
+{
+    let mut f = MiniFormatter::new(out);
+    let outcome = value.fmt(&mut f);
+    f.close();
+    outcome
+}
+
+/// A `String` never fails, so its text is known.
+#[total]
+fn to_string(value: &Word) -> String
+    ensures { result ≡ value.now.text }
+{
+    let mut text = String::new();
+    let _ = show(value, &mut text);
+    text
+}
+
+fn empty() -> Capped {
+    Capped { bytes: [0; ROOM], len: 0, failed: false }
+}
+
+fn holds(capped: &Capped, text: &str) -> bool {
+    capped.len <= ROOM && capped.len == text.len() && capped.bytes[..capped.len] == *text.as_bytes()
+}
+
+/// Its status is the number of the first check that fails.
+#[unconfined]
+fn main() -> u8 {
+    let pair = Pair { left: word("ab"), right: Pair { left: word(""), right: word("c") } };
+    let words = Words { items: vec![word("x"), word("yz")] };
+
+    let mut text = String::new();
+    if debug(&pair, &mut text).is_err() || text.as_str() != "Pair(ab, Pair(, c))" {
+        return 1;
+    }
+    text.clear();
+    if debug(&words, &mut text).is_err() || text.as_str() != "[x, yz]" || to_string(&words.items[1]).as_str() != "yz" {
+        return 2;
+    }
+
+    // Some of these leave their texts open.
+    text.clear();
+    let secrets = Pair { left: Secret, right: Items { items: vec![Secret, Secret] } };
+    if debug(&secrets, &mut text).is_err() || text.as_str() != "Pair(?, [?, ?])" {
+        return 15;
+    }
+    let mut capped = empty();
+    if debug(&secrets, &mut capped).is_ok() || !holds(&capped, "Pair(?, ") || !capped.failed {
+        return 16;
+    }
+
+    // It fails inside a write, and nothing is written after that.
+    let mut capped = empty();
+    if debug(&pair, &mut capped).is_ok() || !holds(&capped, "Pair(ab,") || !capped.failed {
+        return 3;
+    }
+    let mut capped = empty();
+    if debug(&words, &mut capped).is_err() || !holds(&capped, "[x, yz]") || capped.failed {
+        return 4;
+    }
+
+    // Each piece arrives by itself, an empty one too, and the inner writer's error comes back.
+    text.clear();
+    let bracketed = debug(&pair.right, &mut Bracketing { inner: &mut text });
+    if bracketed.is_err() || text.as_str() != "<Pair(><><, ><c><)>" {
+        return 5;
+    }
+    let mut capped = empty();
+    if debug(&words, &mut Bracketing { inner: &mut capped }).is_ok() || !holds(&capped, "<[><><x>") {
+        return 6;
+    }
+
+    let mut silent = Silent { calls: 0 };
+    if debug(&pair, &mut silent).is_err() || silent.calls != 9 {
+        return 7;
+    }
+
+    // The same for a writer whose type is hidden.
+    text.clear();
+    let twice = erased::Twice { word: word("a") };
+    if erased::quote(&twice, &mut text).is_err() || text.as_str() != "'a''a'" {
+        return 8;
+    }
+    text.clear();
+    if erased::quote(&pair.left, &mut Bracketing { inner: &mut text }).is_err() || text.as_str() != "<'><ab><'>" {
+        return 9;
+    }
+    let mut capped = empty();
+    if erased::quote(&word("1234567"), &mut capped).is_ok() || !holds(&capped, "'1234567") {
+        return 10;
+    }
+    if erased::quote(&twice, &mut silent).is_err() || silent.calls != 15 {
+        return 11;
+    }
+    let mut capped = empty();
+    if ending::show_capped(&word("123456789"), &mut capped).is_ok() || !holds(&capped, "12345678") {
+        return 12;
+    }
+
+    let mut output = ToOutput { failed: false };
+    if debug(&pair, &mut output).is_err() {
+        return 13;
+    }
+    if ending::show_output(&word("\n"), &mut output).is_err() {
+        return 14;
+    }
+    0
+}

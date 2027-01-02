@@ -4,7 +4,7 @@
 
 Eliminate the silent verification gaps between [`AGENTS.md`](/AGENTS.md) and [`quest.toml`](/quest.toml): enforce `overflow-checks = true` in `antt/kernels/judge` and `debug_assertions` in `antt/crates/antt-appendvec` mechanically (removing prose reliance), expand `[tests.antt-tests]` beyond 3/22 crates to run full `antt/devloop.sh --landing` plus a path-scoped differential-oracle gate, expand `[tests.rattle-proofs]` (`full_gate_targets` in [`scripts/rattle-proofs.sh`](/scripts/rattle-proofs.sh)) to run `//compiler:runs` and core `//tests/{prover,unproved,rules,config}/...`, and add an automated pre-PR seed bootstrap compatibility check.
 
-Non-goals: duplicating [PR `#104`](https://github.com/kixel-ai/rattle/pull/104) (which wires `recursion-audit`, `stack_test`, and `rattle_format --check`), duplicating PR `#131` ([`/quest/m2/fail-closed-bazel-and-compiler-stamps.md`](/quest/m2/fail-closed-bazel-and-compiler-stamps.md), which removes `proves_on_build = False` and adds `rattle version`), duplicating `#122`'s GitHub merge-queue workflow, or running slow `recheck.sh` / `//examples/...` on every local push (tracked in [`/quest/m2/frontend-backend-differential-oracles-and-recheck.md`](/quest/m2/frontend-backend-differential-oracles-and-recheck.md)).
+Non-goals: duplicating [PR `#104`](https://github.com/kixel-ai/rattle/pull/104) (which wires `recursion-audit`, `stack_test`, and `rattle_format --check`), duplicating PR `#131` (which removes `proves_on_build = False` and adds `rattle version`), duplicating `#122`'s GitHub merge-queue workflow, or running slow `recheck.sh` / `//examples/...` on every local push (tracked in [`/quest/m2/frontend-backend-differential-oracles-and-recheck.md`](/quest/m2/frontend-backend-differential-oracles-and-recheck.md)).
 
 ## Plan
 
@@ -25,10 +25,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ close `quest.toml`'s AnTT an
   - Verify negative tests for `antt-judge` (`overflow-checks=false`) and `antt-appendvec` (`debug-assertions=false`).
   - Rebuild `rattle/build/rattle` via seeded `./bootstrap.sh <seed>` (confirming byte-identical stages 4 and 5 on `x86_64-linux`) since `antt/` changes, and run full `quest test --tier gate` + `quest test --tier pr` (`antt-tests`, `antt-oracles`, `bootstrap-static`, `reference-check`, `rattle-proofs`) on Linux and `bootstrap-static` on macOS.
 
-## Required
-
-- [Enforce Allows.antt literal-list contract and fix //tests/prover:owed_test](/quest/m1/fix-owed-test-allows-table-contract.md) - repairs `//tests/prover:owed_test` on `main` before gating `//tests/prover/...` in `full_gate_targets`
-
 ## Related
 
 - [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - sibling `m1` `scripts/rattle-proofs.sh` and `quest.toml` merge-queue throughput quest
@@ -37,7 +33,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ close `quest.toml`'s AnTT an
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` bounds Bazel/Cargo memory in `quest.toml`
 - [Fix Bazel NixOS portability, prover thread scheduling, hosted processor forwarding, baseline --notes, and gate paths](/quest/m1/fix-bazel-portability-threads-processor-and-notes.md) - closes `quest.toml` path-trigger gaps
 - [Wire recursion-audit, stack_test, and rattle_format --check](https://github.com/kixel-ai/rattle/pull/104) - PR `#104` adds `recursion-audit` and `stack_test` to `quest.toml`
-- [Enforce fresh compiler stamps, complete SOURCE_HASH, and non-skipping Bazel proof rules](/quest/m2/fail-closed-bazel-and-compiler-stamps.md) - open PR `#131` removes `proves_on_build = False` and adds `rattle version`
 - [Add frontend/backend and x86-model differential oracles plus automated recheck.sh KERNEL=both](/quest/m2/frontend-backend-differential-oracles-and-recheck.md) - sibling deep-assurance oracle quest
 
 ## Hosts

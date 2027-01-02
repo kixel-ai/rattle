@@ -24,7 +24,6 @@ Decided 2026-12-28 (maintainer, `/quest-plan`): ✅ run a measurement spike firs
 ## Related
 
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - `//compiler/cli/rattle` verdict peak RSS is the tightest memory constraint
-- [Export proved noalias, inbounds provenance, and pre-scalarized MIR for mir2llvm](/quest/m2/mir-export-opt-metadata.md) - LLVM-first fast dev/release codegen path in `rattle2`
 - [Add codec SIMD MIR ops and lower core::simd load_select/store_select to masked accesses](https://github.com/kixel-ai/rattle/pull/35) - example MIR op that currently touches all 3 x86-64 backends
 - [Add portable AES, SHA-512, and zeroize_bytes MIR ops and core intrinsics](/quest/m1/crypto-simd-and-zeroize-mir-ops.md) - example MIR op touching all 3 x86-64 backends
 - [Weaken Ordering::Relaxed to true relaxed semantics and add direct atomic RMWs](/quest/m2/relaxed-atomics-and-direct-rmw.md) - example MIR op touching all 3 x86-64 backends

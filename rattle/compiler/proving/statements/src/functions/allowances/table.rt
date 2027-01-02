@@ -150,8 +150,10 @@ fn policy<'a>(mut rest: &'a [String], sources: &'a [Vec<String>]) -> Option<Stri
     Some(text)
 }
 
+/// The list itself has to be written out, so that `Allows.antt` shows every entry. Only the parts of
+/// an entry may be constants.
 fn read(sources: &[Vec<String>]) -> Option<Summary> {
-    let mut rest = resolve(definition(sources.first()?, "allowances")?, sources)?;
+    let mut rest = definition(sources.first()?, "allowances")?;
     if !eat(&mut rest, "[") {
         return None;
     }

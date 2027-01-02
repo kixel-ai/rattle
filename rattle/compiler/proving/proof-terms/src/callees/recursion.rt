@@ -10,7 +10,7 @@
 use crate::Unsupported;
 use crate::builder::Builder;
 use crate::callees::bounds::Called;
-use crate::callees::relaxed::Span;
+use crate::callees::relaxed::{Span, substituted};
 use crate::callees::showing::Goal;
 use crate::items::Callable;
 use crate::ownership::values::Typed;
@@ -156,6 +156,70 @@ impl<'a> Builder<'a> {
             values.push(it.original.typed);
         }
         self.size_of(&own, self.own_planned(), &values)
+    }
+
+    /// The initial budget can depend on the caller's choice of ghosts, but never on
+    /// `ends`. Only the inequality is proved at the live call, from its preconditions.
+    pub(crate) fn ask_size_bound(&mut self) {
+        let (x, planned) = (self.exprs, self.own_planned());
+        if !planned.is_recursive() || !self.plan.has_size_bound(planned) {
+            return;
+        }
+        let bound = if self.planned.is_second() {
+            let name = format!("{}-size-bound", planned.name());
+            self.at_generics(x.global(&self.modules.invariants, &name))
+        } else {
+            self.declare_apart("size-bound", x.library("Natural"))
+        };
+        let total = self.own_clause("total_if", None);
+        let fits = x.call("NaturalAtMost", &[self.own_size().term, bound]);
+        let claim = x.call("Entails", &[total.term, fits]);
+        let record = self.record_now();
+        let written = x.pi(x.common("before"), record.ty, x.as_written(claim));
+        self.add_goal("size-bounded", written, Some(record.clone()));
+
+        // There is no Entry yet: the linker supplies the call, models and ghosts
+        // directly. Use the same decoded arguments and requires as the body.
+        let mut replacements = vec![(self.state.this_call.decoded, x.the("this"))];
+        if self.has_io_generics() {
+            let old = x.field(x.field(x.the("picked"), "1"), "1");
+            replacements.push((x.field(self.own_io(), "old"), old));
+        }
+        let mut fields = Vec::new();
+        for entry in record.own_entries() {
+            let witness = self.asked.parts.witness(x, *entry);
+            fields.push((entry.binder, substituted(x, witness, &replacements)));
+        }
+        let known = x.record(Braces::Value, &fields);
+        let answer = x.field(self.at_generics(x.the("answers")), "size-bounded");
+        let proof = x.convert(claim, x.apply(answer, &[known]), true);
+        let proof = x.apply(proof, &[x.the("total")]);
+        let proof = x.given("ends", x.field(x.the("this"), "ends"), proof);
+        let proof = x.function(&["this", "required", "total"], x.add(Node::LemmaProof(0, proof)));
+
+        self.asked.size_bound = Some(x.value(&[
+            ("bound", self.over_size_arguments(bound)),
+            ("is_bounded", self.over_size_arguments(proof)),
+        ]));
+    }
+
+    fn over_size_arguments(&self, body: Expr<'a>) -> Expr<'a> {
+        let x = self.exprs;
+        let g = x.the("g");
+        let generics = if self.has_io_generics() { x.field(g, "0") } else { g };
+        let ghosts = x.field(x.the("picked"), "1");
+        let own = if self.does_io() { x.field(ghosts, "0") } else { ghosts };
+        x.function(
+            &["g", "picked", "arguments"],
+            x.given("generics", generics, x.given("ghosts", x.lowered(own), body)),
+        )
+    }
+
+    pub(crate) fn with_size_bound(&self, answers: Expr<'a>, proof: Expr<'a>) -> Expr<'a> {
+        match self.asked.size_bound {
+            Some(bound) => self.exprs.pair(self.exprs.given("answers", answers, bound), proof),
+            None => proof,
+        }
     }
 
     pub(crate) fn ask_smaller(

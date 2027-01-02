@@ -16,7 +16,7 @@ const RETURNING: usize = 19;
 
 const WITH_SCOPES: usize = 12;
 
-const FORMS: [&str; 21] = [
+const FORMS: [&str; 27] = [
     "each-lane",
     "all-ones-if",
     "lane-indices",
@@ -38,14 +38,20 @@ const FORMS: [&str; 21] = [
     "scatter",
     "sha256-rounds",
     "sha256-schedule",
+    "avg-round",
+    "saturating-narrow",
+    "rounding-shr",
+    "dot-pairs",
+    "sum-abs-diff",
+    "widening-mul",
 ];
 
 #[derive(Drop)]
 struct Proved {
     scratch: Scratch,
     /// How often each form is in proved code, by whether the number of lanes is known.
-    fixed: [u64; 21],
-    open: [u64; 21],
+    fixed: [u64; 27],
+    open: [u64; 27],
     /// Statements on a scope's own vectors.
     scoped: u64,
     /// Functions that have some other form with no proof.
@@ -125,14 +131,20 @@ fn form_of(local: Local, op: &VectorOp<'_>) -> (usize, Local) {
         VectorOp::Scatter(_, _, lanes) => (18, source(lanes)),
         VectorOp::Sha256Rounds(..) => (19, local),
         VectorOp::Sha256Schedule(_) => (20, local),
+        VectorOp::AvgRound(..) => (21, local),
+        VectorOp::SaturatingNarrow(_) => (22, local),
+        VectorOp::RoundingShr(..) => (23, local),
+        VectorOp::DotPairs(..) => (24, local),
+        VectorOp::SumAbsDiff(..) => (25, local),
+        VectorOp::WideningMul(..) => (26, local),
     }
 }
 
 fn main() {
     let mut backend = Proved {
         scratch: Scratch::new(),
-        fixed: [0; 21],
-        open: [0; 21],
+        fixed: [0; 27],
+        open: [0; 27],
         scoped: 0,
         unproved: 0,
         refused: 0,

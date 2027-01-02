@@ -254,7 +254,7 @@ table=$work/renamed.antt refused "aren't those of" limited Allows.antt
 printf 'abbrev pub others {𝓁} : List (String × Allowance {𝓁})\nothers = [\n  ("quiet::f", unrestricted),\n]\n' >> "$table"
 refused 'effects' limited Allows.antt
 
-# All of the entries may be in another file that specs/ imports, but not some of them.
+# The list has to be written out, so neither all nor some of its entries may be another file's list.
 sed 's/allowances/more/' "$work/lifted.antt" > "$work/more.antt"
 
 # elsewhere LIST
@@ -269,7 +269,7 @@ allowances = '
     --spec "Allows.antt=$(antt passed "$text$1")"
 }
 
-elsewhere more
+refused 'needs a nonempty list' elsewhere more
 refused 'needs a nonempty list of pairs' elsewhere '[] ++ more'
 refused "aren't those of" elsewhere $'[\n  ("loud", unrestricted),\n] ++ more'
 

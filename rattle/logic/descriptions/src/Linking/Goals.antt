@@ -15,7 +15,7 @@ from RattleDescriptions.Changing {𝓁} use ChangingContract, changing_at
 from RattleDescriptions.Clauses {𝓁} use Arguments
 from RattleDescriptions.Crate {𝓁} use AllHold, MeetUse
 from RattleDescriptions.Function {𝓁} use
-    Constraint, FunctionContract, Instance, Size, bound_at, cycle_measure, permissions_if,
+    Constraint, FunctionContract, Instance, Size, SizeBound, bound_at, cycle_measure, permissions_if,
     total_below
 from RattleDescriptions.Mode {𝓁} use ◌⪯◌
 from RattleDescriptions.Rows {𝓁} use GenericRows
@@ -24,6 +24,7 @@ from RattleDescriptions.Spec {𝓁} use
     no_triple, read_as, read_changing, signature_in, some_clauses, source_run
 from RattleDescriptions.Use {𝓁} use Basics, Law, Use, UsesHold
 from RattleLanguage.Syntax use Function
+from RattleLanguage.Types use Declarations
 from RattleOwnership.Formula {𝓁} use Row
 from RattleOwnership.Model use Model
 from RattleOwnership.Setting {𝓁} use Setting, the_declarations
@@ -78,13 +79,22 @@ abbrev pub within_size :
 within_size _ none _ _ c = c
 within_size _ (some size) at_most g c = total_below (size.of g) (suc at_most) c
 
--- A function in a cycle of total calls has a size.
-abbrev pub Goal : ⦃R : Resources⦄ ⦃S : Setting⦄
+-- The size is shared with recursive callers. Its entry proof depends on the author's
+-- answers, so it belongs to the goal alone.
+abbrev pub WithBound : Declarations → (f : FunctionContract) → Option (Size f)
+    → Type (𝓁 + 2) → Type (𝓁 + 2)
+WithBound _ _ none P = P
+WithBound D f (some size) P = elim size.is_settled [
+  | some _ ↦ P
+  | none ↦ SizeBound D f size × P
+]
+
+abbrev pub BodyGoal : ⦃R : Resources⦄ ⦃S : Setting⦄
     → List Use
     → Function
     → (f : FunctionContract) → Option (Size f)
     → Type (𝓁 + 2)
-Goal ⦃S⦄ uses mir f size =
+BodyGoal ⦃S⦄ uses mir f size =
     (G : Basics) (B : Budget) (g : f.Generics)
     → let it = f.at_generics S.declarations g in
       UsesHold G B.callees uses
@@ -93,12 +103,16 @@ Goal ⦃S⦄ uses mir f size =
       → Implements mir it.generic_args
           (row_at (within_size f size B.size g it.callable) B.wanted (own_floor B))
 
+abbrev pub Goal : ⦃R : Resources⦄ ⦃S : Setting⦄
+    → List Use → Function → (f : FunctionContract) → Option (Size f) → Type (𝓁 + 2)
+Goal ⦃S⦄ uses mir f size = WithBound S.declarations f size (BodyGoal uses mir f size)
+
 -- For an impl's method that is its trait's default body. Any body with the default's spec has this one.
-abbrev pub InheritedGoal : ⦃R : Resources⦄ ⦃S : Setting⦄
+abbrev pub InheritedBodyGoal : ⦃R : Resources⦄ ⦃S : Setting⦄
     → List Use
     → (default : Use) (f : FunctionContract) → Option (Size f)
     → Type (𝓁 + 2)
-InheritedGoal ⦃S⦄ uses default f size =
+InheritedBodyGoal ⦃S⦄ uses default f size =
     (G : Basics) (B : Budget) (g : f.Generics) (bodies : ℕ → Option Function)
     → let it = f.at_generics S.declarations g in
       MeetUse bodies G.markers B.callees default
@@ -108,6 +122,11 @@ InheritedGoal ⦃S⦄ uses default f size =
             → MayRoam f
             → Implements mir it.generic_args
                 (row_at (within_size f size B.size g it.callable) B.wanted (own_floor B)))
+
+abbrev pub InheritedGoal : ⦃R : Resources⦄ ⦃S : Setting⦄
+    → List Use → Use → (f : FunctionContract) → Option (Size f) → Type (𝓁 + 2)
+InheritedGoal ⦃S⦄ uses default f size =
+    WithBound S.declarations f size (InheritedBodyGoal uses default f size)
 
 abbrev pub ChangingGoal :
     ⦃R : Resources⦄ ⦃S : Setting⦄ → List Use → Function → ChangingContract → Type (𝓁 + 2)

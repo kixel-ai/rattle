@@ -242,6 +242,11 @@ pub data SysCall : Type 0 where
   sys_setsockopt_user_timeout : SysCall
   sys_setsockopt_rto_max_ms : SysCall
   sys_setsockopt_rto_min_us : SysCall
+  sys_setsockopt_udp_segment : SysCall
+  sys_setsockopt_udp_gro : SysCall
+  sys_setsockopt_ip_recvtos : SysCall
+  sys_setsockopt_ip_pktinfo : SysCall
+  sys_setsockopt_ip_mtu_discover : SysCall
   sys_setsockopt_ip_ttl : SysCall
   sys_setsockopt_ip_multicast_ttl : SysCall
   sys_setsockopt_ip_multicast_loop : SysCall
@@ -286,6 +291,11 @@ pub data SysCall : Type 0 where
   sys_getsockopt_user_timeout : SysCall
   sys_getsockopt_rto_max_ms : SysCall
   sys_getsockopt_rto_min_us : SysCall
+  sys_getsockopt_udp_segment : SysCall
+  sys_getsockopt_udp_gro : SysCall
+  sys_getsockopt_ip_recvtos : SysCall
+  sys_getsockopt_ip_pktinfo : SysCall
+  sys_getsockopt_ip_mtu_discover : SysCall
   sys_getsockopt_ip_ttl : SysCall
   sys_getsockopt_ip_multicast_ttl : SysCall
   sys_getsockopt_ip_multicast_loop : SysCall
@@ -571,6 +581,11 @@ syscall_name sys_setsockopt_quickack = "setsockopt_quickack"
 syscall_name sys_setsockopt_user_timeout = "setsockopt_user_timeout"
 syscall_name sys_setsockopt_rto_max_ms = "setsockopt_rto_max_ms"
 syscall_name sys_setsockopt_rto_min_us = "setsockopt_rto_min_us"
+syscall_name sys_setsockopt_udp_segment = "setsockopt_udp_segment"
+syscall_name sys_setsockopt_udp_gro = "setsockopt_udp_gro"
+syscall_name sys_setsockopt_ip_recvtos = "setsockopt_ip_recvtos"
+syscall_name sys_setsockopt_ip_pktinfo = "setsockopt_ip_pktinfo"
+syscall_name sys_setsockopt_ip_mtu_discover = "setsockopt_ip_mtu_discover"
 syscall_name sys_setsockopt_ip_ttl = "setsockopt_ip_ttl"
 syscall_name sys_setsockopt_ip_multicast_ttl = "setsockopt_ip_multicast_ttl"
 syscall_name sys_setsockopt_ip_multicast_loop = "setsockopt_ip_multicast_loop"
@@ -615,6 +630,11 @@ syscall_name sys_getsockopt_quickack = "getsockopt_quickack"
 syscall_name sys_getsockopt_user_timeout = "getsockopt_user_timeout"
 syscall_name sys_getsockopt_rto_max_ms = "getsockopt_rto_max_ms"
 syscall_name sys_getsockopt_rto_min_us = "getsockopt_rto_min_us"
+syscall_name sys_getsockopt_udp_segment = "getsockopt_udp_segment"
+syscall_name sys_getsockopt_udp_gro = "getsockopt_udp_gro"
+syscall_name sys_getsockopt_ip_recvtos = "getsockopt_ip_recvtos"
+syscall_name sys_getsockopt_ip_pktinfo = "getsockopt_ip_pktinfo"
+syscall_name sys_getsockopt_ip_mtu_discover = "getsockopt_ip_mtu_discover"
 syscall_name sys_getsockopt_ip_ttl = "getsockopt_ip_ttl"
 syscall_name sys_getsockopt_ip_multicast_ttl = "getsockopt_ip_multicast_ttl"
 syscall_name sys_getsockopt_ip_multicast_loop = "getsockopt_ip_multicast_loop"
@@ -709,7 +729,9 @@ syscalls = [ sys_read, sys_write, sys_open, sys_openat, sys_openat2, sys_lseek, 
     sys_setsockopt_rcvbuf, sys_setsockopt_reuseport, sys_setsockopt_keepidle,
     sys_setsockopt_keepintvl, sys_setsockopt_keepcnt, sys_setsockopt_quickack,
     sys_setsockopt_user_timeout, sys_setsockopt_rto_max_ms, sys_setsockopt_rto_min_us,
-    sys_setsockopt_ip_ttl, sys_setsockopt_ip_multicast_ttl, sys_setsockopt_ip_multicast_loop,
+    sys_setsockopt_udp_segment, sys_setsockopt_udp_gro, sys_setsockopt_ip_recvtos,
+    sys_setsockopt_ip_pktinfo, sys_setsockopt_ip_mtu_discover, sys_setsockopt_ip_ttl,
+    sys_setsockopt_ip_multicast_ttl, sys_setsockopt_ip_multicast_loop,
     sys_setsockopt_ip_add_membership, sys_setsockopt_ip_drop_membership,
     sys_setsockopt_ipv6_unicast_hops, sys_setsockopt_ipv6_multicast_hops,
     sys_setsockopt_ipv6_multicast_loop, sys_setsockopt_ipv6_add_membership,
@@ -724,7 +746,9 @@ syscalls = [ sys_read, sys_write, sys_open, sys_openat, sys_openat2, sys_lseek, 
     sys_getsockopt_reuseport, sys_getsockopt_keepidle, sys_getsockopt_keepintvl,
     sys_getsockopt_keepcnt, sys_getsockopt_tcp_info, sys_getsockopt_quickack,
     sys_getsockopt_user_timeout, sys_getsockopt_rto_max_ms, sys_getsockopt_rto_min_us,
-    sys_getsockopt_ip_ttl, sys_getsockopt_ip_multicast_ttl, sys_getsockopt_ip_multicast_loop,
+    sys_getsockopt_udp_segment, sys_getsockopt_udp_gro, sys_getsockopt_ip_recvtos,
+    sys_getsockopt_ip_pktinfo, sys_getsockopt_ip_mtu_discover, sys_getsockopt_ip_ttl,
+    sys_getsockopt_ip_multicast_ttl, sys_getsockopt_ip_multicast_loop,
     sys_getsockopt_ipv6_unicast_hops, sys_getsockopt_ipv6_multicast_hops,
     sys_getsockopt_ipv6_multicast_loop, sys_getsockopt_ipv6_v6only, sys_getsockopt_timestampns,
     sys_getsockopt_no_check, sys_getsockopt_acceptconn, sys_getsockopt_busy_poll,

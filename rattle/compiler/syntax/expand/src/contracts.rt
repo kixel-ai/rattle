@@ -191,7 +191,9 @@ impl Written {
         };
         let origin = self.input().origin_at(node.span().start());
         self.wrote(name)
-            || is_partial && self.text_of(name) == "partial" && origin == Origin::Source
+            || is_partial
+                && syntax::without_raw(self.text_of(name)) == "partial"
+                && origin == Origin::Source
     }
 
     fn wrote(&self, word: Option<AnyNode<'_>>) -> bool {
@@ -255,7 +257,7 @@ fn without_literals(input: Input<'_>) -> String {
     let mut text = String::new();
     for (_, token) in input.tokens().unwrap_or(Vec::new()) {
         if matches!(token.kind(), Kind::Plain(kind) if kind != TokenKind::Quoted) {
-            text.push_str(token.spelling());
+            text.push_str(syntax::without_raw(token.spelling()));
         }
     }
     text

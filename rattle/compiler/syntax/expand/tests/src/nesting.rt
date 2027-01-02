@@ -257,6 +257,18 @@ fn a_rs_file_passes_a_clause_word_as_a_name() {
 }
 
 #[test]
+fn a_raw_mark_is_refused_like_a_plain_one() {
+    let marked = "{ ($mark:ident) => { #[$mark] fn f() {} #[total] fn g() {} } }";
+    for mark in ["unconfined", "r#unconfined", "total", "r#total"] {
+        assert_eq!(expand_in(false, marked, mark), Err(Error::WritesContract));
+    }
+    let chosen = "{ ($dialect:ident) => { mod a { #![$dialect(Rattle)] } } }";
+    for dialect in ["dialect", "r#dialect"] {
+        assert_eq!(expand(chosen, dialect), Err(Error::WritesContract));
+    }
+}
+
+#[test]
 fn a_rt_file_passes_a_clause_word_that_starts_no_clause() {
     let rules = "{ ($($any:tt)*) => { struct S; } }";
     for arguments in [

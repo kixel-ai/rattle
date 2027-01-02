@@ -77,6 +77,15 @@ fn list_in(checked: &str) -> String {
     format!("{checked}/libraries")
 }
 
+/// What the theorem step writes with `--tests`, as every proved build runs it, for a crate that has no tests.
+/// No harness reads it, and only the typing step takes it.
+#[never_panics]
+fn no_tests() -> Vec<u8> {
+    let mut file = header::new(Kind::Proof, Versions::none());
+    file.extend_from_slice(b"no tests\n");
+    file
+}
+
 #[unconfined]
 pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), Failure>
     panics_only_if { AnttMayPanic }
@@ -326,9 +335,8 @@ fn given_twice(krate: &str) -> String {
 pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<Vec<String>, Failure>
     panics_only_if { AnttMayPanic }
 {
-    // Every proved build runs this with `--tests` too. With no tests there is no harness to read the output.
     if arguments.tests == Tests::Kept && !crate::testing::has_test_code(arguments, pool)? {
-        disk::write(arguments.output, &[])?;
+        disk::write(arguments.output, &no_tests())?;
         return Ok(Vec::new());
     }
 
@@ -493,6 +501,11 @@ pub fn typing(arguments: &Arguments<'_>) -> Result<(), String>
     let [path] = arguments.inputs.as_slice() else {
         return Err(String::from("error: the typing step takes one theorem"));
     };
+
+    // Its output is empty, so that a test of the theorem fails.
+    if arguments.tests == Tests::Kept && disk::holds(path, &no_tests()) {
+        return disk::write(arguments.output, &[]);
+    }
 
     let (mut contracts, mut interfaces) = (Vec::new(), Interfaces::new());
     let mut layouts: Vec<Layouts> = Vec::new();

@@ -17,7 +17,9 @@ target=$bin/${1%:*}/$(name "$1")
 }
 
 ls -d "$bin"/bazel/checked_linux_logic "$bin"/compiler/*logic 2> /dev/null
-for crate in $(crates "$1"); do
+know_crates "$1"
+listed=$(crates "$1")
+for crate in $listed; do
   own=$bin/${crate%:*}/$(name "$crate")
   # A verdict type checks its own part of each crate of the library.
   for step in contracts theorem $([[ $crate = library/* ]] || echo typing) verdict; do

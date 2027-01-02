@@ -4,7 +4,7 @@
 
 Replace two error-prone `AGENTS.md` prose rules with mechanical guards: (1) eliminate accidental ~15-minute `@antt_src` Rust rebuilds and stale-compiler mismatches on direct developer/agent `bazel` runs (86% of direct `bazel` sessions in transcripts omitted `--//bazel:antt=//:built_antt`, and 48% triggered `@antt_src` compilation) by writing a managed block in gitignored `rattle/user.bazelrc` from local provisioning scripts (never in CI) and making [`//:built_antt`](/rattle/BUILD.bazel#L27-L32) fail closed when `rattle/build/cargo/release/antt` is stale against live `antt/` sources; and (2) require an explicit `--from-scratch` flag on unseeded [`rattle/bootstrap.sh`](/rattle/bootstrap.sh) so bare `./bootstrap.sh` never silently launches a 4–6 hour stage-1 bootstrap when a seed or `quest test --tier pr` should be used instead.
 
-Non-goals: writing `rattle/user.bazelrc` during CI or merge-queue jobs (`CI` or `GITHUB_ACTIONS` non-empty), replacing [`/quest/m1/bound-adhoc-bazel-cgroup-resources.md`](/quest/m1/bound-adhoc-bazel-cgroup-resources.md) (`#178` cgroup v2 memory wrapper in `flake.nix`) or [`/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md`](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md) (`#180` shared `--disk_cache`), changing `//:bootstrapped` freshness checks (owned by [`/quest/m2/fail-closed-bazel-and-compiler-stamps.md`](/quest/m2/fail-closed-bazel-and-compiler-stamps.md) / PR `#131`), or injecting startup flags that restart the Bazel server.
+Non-goals: writing `rattle/user.bazelrc` during CI or merge-queue jobs (`CI` or `GITHUB_ACTIONS` non-empty), replacing [`/quest/m1/bound-adhoc-bazel-cgroup-resources.md`](/quest/m1/bound-adhoc-bazel-cgroup-resources.md) (`#178` cgroup v2 memory wrapper in `flake.nix`) or [`/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md`](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md) (`#180` shared `--disk_cache`), changing `//:bootstrapped` freshness checks (owned by `/quest/m2/fail-closed-bazel-and-compiler-stamps.md` / PR `#131`), or injecting startup flags that restart the Bazel server.
 
 ## Plan
 
@@ -43,7 +43,6 @@ Decided 2026-12-31 (maintainer, `/quest-plan`): ✅ plan a standalone `[S]` `m1`
 
 - [Streamline AGENTS.md, VISION.md, skill discovery, and stale quest bootstrap instructions](/quest/m1/streamline-agent-context-skills-and-quests.md) - sibling `m1` context audit quest
 - [Enforce mechanical quest.toml ratchet for no new Rust dialect, unproved modules, or axioms](/quest/m1/enforce-no-new-rust-dialect-unproved-or-axioms-gate.md) - sibling `m1` mechanical guard quest
-- [Enforce fresh compiler stamps, complete SOURCE_HASH, and non-skipping Bazel proof rules](/quest/m2/fail-closed-bazel-and-compiler-stamps.md) - open PR `#131` adding `@antt_src//:source_files`, `rattle/bazel/hash_sources.sh`, and fail-closed `//:bootstrapped` freshness checks
 - [Bound ad-hoc and gated Bazel memory to cgroup v2 limits](/quest/m1/bound-adhoc-bazel-cgroup-resources.md) - sibling `#178` ad-hoc Bazel cgroup memory guardrail
 - [Share Bazel disk cache across worktrees and add guarded RATTLE_COMPILER_CACHE default](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md) - sibling `#180` shared cache default
 - [PR #188](https://github.com/kixel-ai/rattle/pull/188) - introduced `//:built_antt` and `//bazel:antt`

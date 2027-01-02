@@ -50,14 +50,14 @@ compute_cache_keys() {
   local expected_antt expected_compiler expected_compiler_only expected_logic_sha256 expected_image_sha256
   expected_antt=$(build/cargo/release/antt --version | sed -n 's/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p')
   [ -n "$expected_antt" ] || { echo "error: missing AnTT source hash" >&2; exit 1; }
-  expected_compiler=$(hash_compiler)
+  compiler_version > build/cache-version
+  expected_compiler=$(cut -d' ' -f1 build/cache-version)
   expected_compiler_only=$(hash_compiler_only)
   hash_logic > build/cache-logic-hashes
   LC_ALL=C sort -u build/cache-logic-hashes -o build/cache-logic-hashes
   expected_logic_sha256=$(sha256sum build/cache-logic-hashes | cut -d' ' -f1)
   expected_image_sha256=$(hash_image)
   CACHE_EXPECTED_ANTT=$expected_antt
-  CACHE_EXPECTED_COMPILER=$expected_compiler
   CACHE_EXPECTED_IMAGE=$expected_image_sha256
   CACHE_FULL_KEY="$expected_antt-$expected_compiler-$expected_logic_sha256-$expected_image_sha256"
   CACHE_COMPILER_ONLY_KEY="$expected_antt-$expected_compiler_only-$expected_logic_sha256-$expected_image_sha256"
@@ -72,7 +72,7 @@ if [ "$from_cache" -eq 1 ]; then
   export CARGO_BUILD_JOBS
   CARGO_BUILD_JOBS=$(../scripts/build-jobs.sh 6)
   build_antt_dev
-  generate_sources_dev
+  generate_sources
   compute_cache_keys
   cache_root=$(realpath -m "$RATTLE_COMPILER_CACHE")
   cache_entry="$cache_root/$CACHE_FULL_KEY"
@@ -80,15 +80,16 @@ if [ "$from_cache" -eq 1 ]; then
   if verify_cached_rattle "$cache_entry"; then
     rm -f build/rattle.image-hash
     install_atomic "$cache_entry/rattle" build/rattle
-    check_rattle_stamps "$PWD/build/rattle" "$CACHE_EXPECTED_ANTT" build/cache-logic-hashes "$CACHE_EXPECTED_COMPILER"
+    check_rattle_stamps "$PWD/build/rattle" "$CACHE_EXPECTED_ANTT" build/cache-version
     printf '%s\n' "$CACHE_EXPECTED_IMAGE" > build/.image-hash.tmp && mv -T build/.image-hash.tmp build/rattle.image-hash
     echo "Installed build/rattle from RATTLE_COMPILER_CACHE (exact key; no bootstrap stage ran; does not verify seed migration or stage 4/5 equivalence)."
   elif [ "$from_cache_exact" -eq 0 ] && verify_cached_rattle "$compiler_only_entry"; then
     rm -f build/rattle.image-hash
     install_atomic "$compiler_only_entry/rattle" build/rattle
-    check_rattle_stamps "$PWD/build/rattle" "$CACHE_EXPECTED_ANTT" build/cache-logic-hashes
+    check_rattle_stamps "$PWD/build/rattle" "$CACHE_EXPECTED_ANTT" build/cache-version library-only
     printf '%s\n' "$CACHE_EXPECTED_IMAGE" > build/.image-hash.tmp && mv -T build/.image-hash.tmp build/rattle.image-hash
     echo "Installed build/rattle from RATTLE_COMPILER_CACHE/by-compiler (library-only delta; no bootstrap stage ran; does not verify seed migration or stage 4/5 equivalence)."
+    echo "Its own hash is that of another library, so direct bazel commands need --//bazel:allow_stale_rattle=true."
   else
     echo "error: no verified cached compiler at $cache_entry" >&2
     [ "$from_cache_exact" -eq 0 ] && echo "  (and no compiler-only match at $compiler_only_entry)" >&2
@@ -100,7 +101,6 @@ if [ "$from_cache" -eq 1 ]; then
 fi
 
 rm -rf build/stage{1..5}
-[ "$given" ] || rm -f build/rattle
 mkdir -p build/stage{1..5}
 
 # antt trusts its cache, and two builds that share one overwrite each other's modules.

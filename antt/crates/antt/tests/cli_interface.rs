@@ -151,10 +151,10 @@ fn no_field_is_read_for_a_library_whose_root_cannot_be_had() {
     let project = r#"{"name": "top", "mounts": {"q": "../q"}}"#;
     room.write("top/antt-project.json", project);
     let root = room.0.join("d/src/Lib.antt");
-    let stops = || {
+    let stops = |code, reason| {
         room.is(&["check", "q/src"], 1, stop);
         room.is(&["check", "--no-cache", "q/src/Lib.antt"], 1, "`(d).T`");
-        room.is(&["interface", "q", "q.iantt"], 1, "no interface");
+        room.is(&["interface", "q", "q.iantt"], code, reason);
         for asks in [
             &["type"][..],
             &["nf"],
@@ -167,18 +167,18 @@ fn no_field_is_read_for_a_library_whose_root_cannot_be_had() {
         }
     };
     room.write("d/src/Lib.antt", b"-- caf\xe9\n");
-    stops();
+    stops(2, "cannot verify interface sources");
     std::fs::remove_file(&root).expect("removed");
-    stops();
+    stops(1, "no interface");
     std::os::unix::fs::symlink("nowhere", &root).expect("linked");
-    stops();
+    stops(2, "cannot verify interface sources");
     std::fs::remove_dir_all(room.0.join("d/src")).expect("removed");
-    stops();
+    stops(2, "cannot verify interface sources");
     room.write(
         "q/src/Lib.antt",
         format!("{records}{star}\nbad : ⊥\nbad = tt\n"),
     );
-    stops();
+    stops(2, "cannot verify interface sources");
     // (a nearer name hides the library, which is then not asked for)
     let local = "U : In → Type 0\nU d = d.T\n";
     room.write("q/src/Lib.antt", format!("{records}{local}"));
@@ -396,11 +396,11 @@ fn no_record_stands_for_a_text_that_is_there_and_cannot_be_read() {
         "q/src/V.antt",
         b"abbrev pub T : Type 0\nT = Unit {0}\n-- \xff\n",
     );
-    room.is(&check, 2, "did not read the same text");
+    room.is(&check, 2, "cannot verify interface sources");
     std::fs::remove_file(room.0.join("q/src/V.antt")).expect("a file");
-    room.is(&check, 0, "of one build");
-    room.write("q/src/V.antt/x", "");
     room.is(&check, 2, "did not read the same text");
+    room.write("q/src/V.antt/x", "");
+    room.is(&check, 2, "cannot verify interface sources");
 }
 
 #[test]
@@ -868,4 +868,95 @@ fn writing_an_interface_requires_a_link_or_explicit_trust() {
         2,
         "conflicts",
     );
+}
+
+/// A negative lookup can determine how an axiom reads. The link must see
+/// changes outside the files the lower step happened to open, too.
+#[test]
+fn a_link_rejects_a_new_or_edited_sibling_even_without_an_axiom_allowlist() {
+    let room = Room::new("changed-sibling");
+    room.library("q", "q", &[], "pub mod K\n");
+    room.write("q/src/K/Lib.antt", UNIT);
+    room.is(&["interface", "q/src/K", "q/src/K.iantt"], 0, "");
+    let record = std::fs::read(room.0.join("q/src/K.iantt.record")).unwrap();
+    room.write("records/K", record);
+    std::fs::remove_dir_all(room.0.join("q/src/K")).unwrap();
+    room.library("top", "top", &[], "x : q.K.T\nx = q.K.mk\n");
+    room.write(
+        "top/antt-project.json",
+        r#"{"name":"top", "mounts":{"q":"../q"}}"#,
+    );
+    let link = ["check", "--recheck-links", "records", "top/src"];
+    room.is(&link, 0, "of one build");
+    room.write("q/src/New.antt", "");
+    room.is(&link, 2, "same text or mounts for q.New");
+}
+
+#[test]
+fn a_public_child_can_import_the_file_that_exports_its_parent() {
+    let room = Room::new("facade-child");
+    // Two dependencies are ready together when the entry is checked.
+    room.library(
+        "lib",
+        "lib",
+        &[],
+        "pub mod Data\npub mod Prelude\npub mod Other\n",
+    );
+    room.write("lib/src/Other.antt", "pub z : Type 1\nz = Type 0\n");
+    room.write(
+        "lib/src/Data.antt",
+        "pub mod List\n\npub value : Type 1\nvalue = Type 0\n",
+    );
+    room.write(
+        "lib/src/Prelude.antt",
+        "use lib.Other as O\npub use lib.Data as Data\nuse lib.Data.{value as alias}\n\npub x : Type 1\nx = Type 0\n",
+    );
+    room.write(
+        "lib/src/Data/List.antt",
+        "use lib.Prelude as Pre\n\ny : Type 1\ny = Pre.x\n",
+    );
+    let file = "lib/src/Prelude.antt";
+    let cached = &["check", file][..];
+    let uncached = &["check", "--no-cache", file][..];
+    for args in [uncached, cached, cached] {
+        room.is(args, 0, "1 declaration(s) admitted");
+    }
+    for args in [&["print", "--no-cache", file][..], &["print", file][..]] {
+        let (code, printed) = antt(&room.0, args);
+        assert_eq!(code, Some(0), "{printed}");
+        assert!(printed.contains("sealed \"lib.Prelude.x\""), "{printed}");
+        assert!(!printed.contains("lib.Data."), "{printed}");
+    }
+    for jobs in ["1", "2"] {
+        for (query, answer) in [("type", "Type 1"), ("nf", "Type 0")] {
+            room.is(&[query, "--no-cache", "-j", jobs, file, "alias"], 0, answer);
+            room.is(&[query, "-j", jobs, file, "alias"], 0, answer);
+        }
+    }
+    // A name query appends a synthetic ruleset. A linked check must
+    // compare the source on disk without that extra line.
+    room.step("d", "d", &[], UNIT);
+    room.write(
+        "records/d",
+        std::fs::read(room.0.join("d.iantt.record")).unwrap(),
+    );
+    room.write(
+        "lib/antt-project.json",
+        r#"{"name":"lib","mounts":{"d":"../d.iantt"}}"#,
+    );
+    for (query, answer) in [("type", "Type 1"), ("nf", "Type 0")] {
+        room.is(
+            &[query, "--recheck-links", "records", file, "alias"],
+            0,
+            answer,
+        );
+    }
+    room.write("lib/antt-project.json", r#"{"name":"lib","mounts":{}}"#);
+    room.write(
+        "lib/src/Data/List.antt",
+        "use lib.Prelude as Pre\n\ny : Type 1\ny = Pre.x\naxiom pub bad : ⊥\n",
+    );
+    for args in [uncached, cached, cached] {
+        room.is(args, 1, "lib.Data.List.bad");
+    }
 }

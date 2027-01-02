@@ -11,8 +11,8 @@ use crate::{Error, Feature, ForeignError};
 use base::Span;
 use syntax::escapes::{Escapes, unescape};
 use syntax::{
-    Attribute, Clause, Enum, Expr, ExprKind, Fields, Function, GenericKind, Item, ItemKind, List,
-    Literal, Path,
+    Attribute, Clause, Enum, Expr, ExprKind, Fields, Function, GenericKind, Input, Item, ItemKind,
+    Kind as TokenClass, List, Literal, Path, Token, TokenKind,
 };
 use types::{Inline, LangItem};
 
@@ -49,7 +49,6 @@ fn check_known(attribute: Attribute<'_>) -> Outcome<()> {
         "default" | "default_in_dyn" | "derived" | "long_tuples" | "never_zero" => Ok(()),
         "dialect" => Err((attribute.name().span(), Error::OnlyInModule)),
         "tactic" => Err((attribute.name().span(), Error::TacticAttribute)),
-        // Nothing reads `must_use` yet.
         "cold" | "must_use" if attribute.arguments().is_empty() => Ok(()),
         "non_exhaustive" | "test" if is_bare(attribute) => Ok(()),
         "cold" | "must_use" | "non_exhaustive" | "test" | "uses" => Err((
@@ -159,6 +158,15 @@ pub(crate) fn check_on_parameter(attributes: Attributes<'_>) -> Outcome<()> {
         if !matches!(attributes.element(index).name().as_str(), "may_dangle") {
             return refuse(attributes.element(index));
         }
+    }
+    Ok(())
+}
+
+pub(crate) fn check_function(attributes: Attributes<'_>, is_async: bool) -> Outcome<()> {
+    if let Some(attribute) = find(attributes, "linear")
+        && !is_async
+    {
+        return Err((attribute.name().span(), Error::MisplacedAttribute));
     }
     Ok(())
 }
@@ -406,6 +414,63 @@ pub(crate) fn inline(attributes: Attributes<'_>) -> Outcome<Inline> {
 
 pub(crate) fn is_cold(attributes: Attributes<'_>) -> bool {
     find(attributes, "cold").is_some()
+}
+
+/// The `inline` and `cold` attributes that the parser kept before a closure, or `None` if one is
+/// malformed. It reads tokens, so a comment or a string holds no hint.
+pub fn closure_hints(hints: Input<'_>) -> Option<(Inline, bool)> {
+    let mut tokens = hints.tokens()?;
+    // The parser doesn't see the brackets around a macro's fragment either.
+    tokens.retain(|it| matches!(it.1.kind(), TokenClass::Plain(_)));
+    let (mut inline, mut is_cold) = (Inline::Unmarked, false);
+    let mut rest = tokens.as_slice();
+    while let Some(((_, token), after)) = rest.split_first() {
+        rest = after;
+        // The parser refuses a bracket inside a hint, so each `[` starts one.
+        if !is_plain_token(token, TokenKind::OpenBracket) {
+            continue;
+        }
+        let ((_, name), arguments) = up_to_bracket(after)?.split_first()?;
+        match name.spelling() {
+            "cold" if arguments.is_empty() => is_cold = true,
+            "cold" => return None,
+            "inline" => inline = closure_inline(arguments)?,
+            _ => {}
+        }
+    }
+    Some((inline, is_cold))
+}
+
+fn closure_inline(arguments: &[(usize, Token)]) -> Option<Inline> {
+    if arguments.is_empty() {
+        return Some(Inline::Hint);
+    }
+    let [(_, open), (_, name), (_, close)] = arguments else {
+        return None;
+    };
+    if !is_plain_token(open, TokenKind::OpenParen)
+        || !is_plain_token(close, TokenKind::CloseParen)
+    {
+        return None;
+    }
+    match name.spelling() {
+        "always" => Some(Inline::Always),
+        "never" => Some(Inline::Never),
+        _ => None,
+    }
+}
+
+fn up_to_bracket(tokens: &[(usize, Token)]) -> Option<&[(usize, Token)]> {
+    for end in 0..tokens.len() {
+        if is_plain_token(&tokens[end].1, TokenKind::CloseBracket) {
+            return tokens.get(..end);
+        }
+    }
+    None
+}
+
+fn is_plain_token(token: &Token, kind: TokenKind) -> bool {
+    token.kind() == TokenClass::Plain(kind)
 }
 
 /// What a test has to do to pass.

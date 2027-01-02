@@ -1096,6 +1096,24 @@ impl Front {
         }
     }
 
+    /// Public modules denoted by a standing table. Use the same decoder as
+    /// the loader, so that a host's mark can still spare it a source read.
+    pub(super) fn whole_exports(&self, name: &str) -> Option<Vec<String>> {
+        self.sources.iter().enumerate().find_map(|(i, source)| {
+            let k = source.record.number(name)?;
+            let at = source.at.get(&k)?.clone();
+            let unread = Unread::read(source.record.rest(k)?.unread?, at, (i, k))?;
+            Some(
+                unread
+                    .passes
+                    .iter()
+                    .filter(|row| row.public)
+                    .filter_map(|row| row.module().map(ToString::to_string))
+                    .collect(),
+            )
+        })
+    }
+
     /// The whole names of the roots that stand, or wait above an edit.
     pub(super) fn roots_not_asked(&self) -> impl Iterator<Item = String> + '_ {
         let stand = (self.sources.iter()).flat_map(|s| {

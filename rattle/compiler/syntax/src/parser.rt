@@ -21,7 +21,7 @@ ghost {
 ghost {
   from Rattle.syntax.specs.Internal.Steps use
     absent, braced, braced_antt, braced_code, close, comma, eat, expect, fail, group, keep,
-    keep_bytes, keep_word, nothing, optional_token, report, skip, skip_byte, skip_group, token
+    keep_as, keep_bytes, keep_word, nothing, optional_token, report, skip, skip_byte, skip_group, token
 };
 ghost {
   from Rattle.syntax.specs.Lookahead use
@@ -319,7 +319,16 @@ impl Parser<'_> {
         ensures parses { Parses (keep_bytes len) self.old self.new }
         ensures reads { size self.new.tokens.rest + len ≤ size self.old.tokens.rest }
     {
-        let kind = self.peek();
+        self.keep_as(self.peek(), len);
+    }
+
+    /// The same, but of this kind, whatever the bytes start with.
+    #[inline(always)]
+    fn keep_as(&mut self, kind: TokenKind, len: usize)
+        requires { CanRead self.old.tokens len }
+        ensures parses { Parses (keep_as kind len) self.old self.new }
+        ensures reads { size self.new.tokens.rest + len ≤ size self.old.tokens.rest }
+    {
         let span = self.tokens.advance(len);
         self.nodes.push_leaf(Form::Token, kind, span);
     }

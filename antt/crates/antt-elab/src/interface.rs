@@ -326,10 +326,11 @@ pub struct Met {
     pub(crate) checked: std::sync::OnceLock<BTreeSet<String>>,
     /// and the `mod` lines that it read in those modules, and those on which its parts rest
     pub(crate) lines: std::sync::OnceLock<Lines>,
-    /// and the texts that it read, if `lists_texts`
-    pub(crate) texts: std::sync::OnceLock<Texts>,
-    /// it is a session for a whole project of files and interface files ([`crate::session::check_project`])
-    pub(crate) lists_texts: bool,
+    /// and the source texts that it read, and whether those are all: of a plug-in's libraries only some are listed
+    pub(crate) texts: std::sync::OnceLock<(Texts, bool)>,
+    /// Files present even if the step did not open them. A missing module can
+    /// change resolution just as a change to a successfully read one can.
+    pub(crate) sources: Sources,
     /// The libraries that the axioms of a linked session over a host's steps can reach.
     /// In these it takes no checked file of a lower step that was made over parts or reaches a part here, because nothing holds such a file to what its names meant.
     pub(crate) by_texts: Vec<Reached>,
@@ -337,6 +338,9 @@ pub struct Met {
 
 /// By module: one hash of its text, the libraries at which its paths may begin and, for a library's root, the mounts in its tree.
 pub(crate) type Texts = BTreeMap<String, String>;
+
+/// By library, all its source files and the modules that interfaces replaced.
+pub(crate) type Sources = BTreeMap<String, (Texts, BTreeSet<String>)>;
 
 /// Libraries, by name. `None`: any.
 pub(crate) type Reached = Option<BTreeSet<String>>;
@@ -350,35 +354,83 @@ pub(crate) struct Witness<'w> {
     /// accepted axioms whose statements may rest on a part, each with the libraries that the texts of its library can reach
     pub axioms: Vec<(String, Reached)>,
     /// the entry of [`Texts`] for a module at hand. `None`: it is not at hand.
+    pub sources: &'w Sources,
     pub here: &'w mut dyn FnMut(&str) -> Option<String>,
 }
 
 /// `mod` lines, by the child's whole name: whether it is `pub`, and the library that is mounted there.
 pub(crate) type Lines = BTreeMap<String, (bool, Option<String>)>;
 
-/// The last 32 bytes, in hexadecimal.
-fn last_of(sum: &[u8]) -> String {
-    let last = &sum[sum.len().saturating_sub(32)..];
-    last.iter().map(|byte| format!("{byte:02x}")).collect()
+/// Host sums need not be SHA-256. Every byte identifies the output.
+fn hex(sum: &[u8]) -> String {
+    sum.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn library_sum(files: &Texts) -> String {
+    // Texts is ordered by module name. Hash the names as well as the texts,
+    // so adding a previously missing file changes this sum.
+    crate::artifact::sha256(&serde_json::to_vec(files).expect("source hashes"))
 }
 
 /// What the step that wrote `file` read and checked. It moves when they do, so it is an input of the link alone. `file`: what [`written`] gave, or the [`FileBelow::Sum`] of a step whose output is
 /// no such file. `root` must be unique. The record of a step that refused something links with nothing.
 pub fn record(root: &str, file: &[u8], met: &Met) -> Vec<u8> {
     let read = BTreeSet::from_iter(met.files.iter().map(|it| &it.1));
-    let (wrote, checked, lines) = (last_of(file), met.checked.get(), met.lines.get());
+    // Only an intact native interface has a trailing checksum. Never slice
+    // an opaque FileBelow::Sum just because it is longer than 32 bytes.
+    let native = places(std::io::Cursor::new(file), file.len(), false)
+        .ok()
+        .filter(|(_, name, _, _)| name == root && summed(file).is_ok());
+    let host = native.is_none();
+    let wrote = native.map_or_else(|| hex(file), |(_, _, _, sum)| hex(&sum));
+    let (checked, lines) = (met.checked.get(), met.lines.get());
     let mut it = serde_json::json!({"root": root, "wrote": wrote, "read": read, "checked": checked, "lines": lines});
-    if let Some(texts) = met.texts.get() {
+    if let Some((texts, all)) = met.texts.get() {
         it["texts"] = serde_json::json!(texts);
+        it["all-texts"] = (*all).into();
     }
+    // A file interface may later hide just a subtree of a mounted library.
+    // Keep its inventory for comparing the remaining siblings. A host that
+    // hands on a whole tree can use one digest per complete library.
+    let mut complete = BTreeMap::new();
+    let mut listed = BTreeMap::new();
+    for (name, source) in &met.sources {
+        if host && source.1.is_empty() {
+            complete.insert(name, library_sum(&source.0));
+        } else {
+            listed.insert(name, source);
+        }
+    }
+    it["sources"] = serde_json::json!(listed);
+    it["libraries"] = serde_json::json!(complete);
+    it["seal"] = crate::artifact::sha256(it.to_string().as_bytes()).into();
     it.to_string().into_bytes()
+}
+
+/// Publish an interface and its record. Publishers with different caches
+/// coordinate on a stable sibling inode. A killed publisher leaves no lock.
+/// Between renames a link sees a matching checksum or refuses the pair.
+pub fn publish(to: &Path, bytes: &[u8], record: &[u8]) -> std::io::Result<()> {
+    let beside = |suffix: &str| {
+        let mut name = to.as_os_str().to_owned();
+        name.push(suffix);
+        PathBuf::from(name)
+    };
+    let guard = std::fs::File::options()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(beside(".lock"))?;
+    let _guard = crate::atomic_write::Locked::alone(guard)?;
+    crate::atomic_write::write_atomic(&beside(".record"), record)?;
+    crate::atomic_write::write_atomic(to, bytes)
 }
 
 pub(crate) fn sums<'b>(
     below: impl Iterator<Item = &'b Below>,
 ) -> Result<Vec<(PathBuf, String)>, String> {
     let sum = |it: &Below| match it.bytes(FileBelow::Sum) {
-        Ok(sum) if sum.len() >= 32 => Ok((it.dir.clone(), last_of(&sum))),
+        Ok(sum) if sum.len() >= 32 => Ok((it.dir.clone(), hex(&sum))),
         _ => Err(format!(
             "{} states no sum of 32 bytes or more, by which a step's record could name it: run that step again, or have its archive give one",
             it.dir.display()
@@ -390,10 +442,15 @@ pub(crate) fn sums<'b>(
 /// Whether the file `at` ends in that sum.
 pub(crate) fn still_has(at: &Path, sum: &str) -> bool {
     let last = |file: std::fs::File| {
-        let (mut it, length) = ([0; 32], file.metadata()?.len());
-        (file.read_exact_at(&mut it, length.saturating_sub(32))).map(|()| it)
+        let bytes = sum.len() / 2;
+        let length = file.metadata()?.len();
+        let mut it = vec![0; bytes];
+        file.read_exact_at(&mut it, length.saturating_sub(bytes as u64))
+            .map(|()| it)
     };
-    at.is_file() && (std::fs::File::open(at).and_then(last)).is_ok_and(|it| last_of(&it) == sum)
+    sum.len() >= 64
+        && at.is_file()
+        && (std::fs::File::open(at).and_then(last)).is_ok_and(|it| hex(&it) == sum)
 }
 
 impl Met {
@@ -463,9 +520,21 @@ fn linked(
         BTreeMap::<_, Names>::new(),
     );
     let (mut modules, mut trees, mut texts) = (BTreeMap::new(), Vec::new(), BTreeMap::new());
+    let mut sources = BTreeMap::new();
+    let mut complete = BTreeMap::new();
+    // Only these can confirm the text of an axiom.
+    let mut lists_all = Names::new();
     for it in records {
         let (at, bytes) = it?;
         let mut it: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_default();
+        let seal = it.as_object_mut().and_then(|it| it.remove("seal"));
+        if seal.as_ref().and_then(|it| it.as_str())
+            != Some(&crate::artifact::sha256(it.to_string().as_bytes()))
+        {
+            return mixed(format!(
+                "{at} has a missing or invalid checksum. Run that step again"
+            ));
+        }
         let fields = ["root", "wrote", "read", "checked", "lines"].map(|key| it[key].clone());
         let (root, wrote, its, checked, lines): (String, String, Names, Names, Lines) =
             serde_json::from_value(fields.into())
@@ -475,6 +544,15 @@ fn linked(
         }
         if let Some(module) = checked.iter().find(|it| modules.contains_key(*it)) {
             return mixed(format!("two steps checked {module}"));
+        }
+        let seen = serde_json::from_value::<Sources>(it["sources"].take())
+            .map_err(|_| format!("{at}: missing source inventory, run that step again"))?;
+        sources.insert(root.clone(), seen);
+        let sums = serde_json::from_value::<Texts>(it["libraries"].take())
+            .map_err(|_| format!("{at}: missing library hashes, run that step again"))?;
+        complete.insert(root.clone(), sums);
+        if it["all-texts"] == true {
+            lists_all.insert(root.clone());
         }
         let listed = serde_json::from_value::<Texts>(it["texts"].take());
         texts.insert(root.clone(), listed.ok());
@@ -504,11 +582,12 @@ fn linked(
     let mut beneath = BTreeMap::new();
     for (axiom, reached) in &witness.axioms {
         let had = |its: &Texts| its.keys().any(|it| is_reached(it, reached));
-        let had = (below.iter().copied()).filter(|root| texts[*root].as_ref().is_none_or(had));
+        let had = (below.iter().copied())
+            .filter(|root| !lists_all.contains(*root) || texts[*root].as_ref().is_none_or(had));
         for root in with_those_below(had.collect()) {
-            let Some(its) = &texts[root] else {
+            let Some(its) = texts[root].as_ref().filter(|_| lists_all.contains(root)) else {
                 let why = format!(
-                    "the record of {root} does not list the texts that it read. Run that step again with `antt interface`"
+                    "the record of {root} does not list all the texts that it read. Run that step again with `antt interface`"
                 );
                 return no(axiom, why);
             };
@@ -541,6 +620,48 @@ fn linked(
                 _ => continue,
             };
             return no(beneath[module].0, why);
+        }
+    }
+    // A live input always takes precedence, even if no axiom was named
+    // explicitly. This also covers a host's modules outside a project.
+    let mut live = BTreeMap::new();
+    for &root in &below {
+        for (library, sum) in &complete[root] {
+            let Some((now, hidden)) = witness.sources.get(library) else {
+                continue;
+            };
+            if !hidden.is_empty() || live.entry(library).or_insert_with(|| library_sum(now)) != sum
+            {
+                return mixed(format!(
+                    "{root} and this check do not have the same complete sources for {library}. Run that step again with the current mounts"
+                ));
+            }
+        }
+        for (module, hash) in texts[root].iter().flatten() {
+            if !beneath.contains_key(module)
+                && (witness.here)(module).is_some_and(|now| &now != hash)
+            {
+                return mixed(format!(
+                    "{root} and this check did not read the same text or mounts for {module}. Run that step again"
+                ));
+            }
+        }
+        // Compare in both directions, except under a subtree deliberately
+        // handed over as an interface on either side of the link.
+        for (library, (was, absent)) in &sources[root] {
+            let Some((now, missing)) = witness.sources.get(library) else {
+                continue;
+            };
+            for name in was.keys().chain(now.keys()) {
+                let hidden = |at: &String| {
+                    name == at || name.strip_prefix(at).is_some_and(|it| it.starts_with('.'))
+                };
+                if was.get(name) != now.get(name) && !absent.iter().chain(missing).any(hidden) {
+                    return mixed(format!(
+                        "{root} and this check did not read the same text or mounts for {name}. Run that step again"
+                    ));
+                }
+            }
         }
     }
     modules.retain(|_, at| below.contains(&trees[*at].0));

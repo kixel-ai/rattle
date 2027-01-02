@@ -11,8 +11,15 @@ from Prim.Native.Nat use ◌-◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Loops as loops
 use Rattle.typeck.crate.given {𝓁} as goal
 from Rattle.typeck.specs.Forms use HasOpenBlock
-from Rattle.typeck.specs.Ids use Grows
+from Rattle.typeck.specs.Ids use Grows, HasExpr
 from std.Path use ◌≡◌
+
+abbrev pub checker-control-impl-Checker-src-has_must_use_bound :
+    goal.checker-control-impl-Checker-src-has_must_use_bound-given {0}
+checker-control-impl-Checker-src-has_must_use_bound = record {
+  loop-bound =
+      λ now. loops.Counted now.bound-iterator-initial now.bound-iterator λ bound-index. Unit;
+}
 
 abbrev pub checker-control-impl-Checker-src-hide_variables :
     goal.checker-control-impl-Checker-src-hide_variables-given {0}
@@ -30,4 +37,10 @@ checker-control-impl-Checker-src-next_statement = record {
         now.index
         λ index-at.
           Grows now.self-initial.old.cx now.self.old.cx × HasOpenBlock now.self.old.cx now.begun;
+}
+
+abbrev pub checker-control-impl-Checker-src-without_blocks :
+    goal.checker-control-impl-Checker-src-without_blocks-given {0}
+checker-control-impl-Checker-src-without_blocks = record {
+  loop-self = λ now. HasExpr now.self.now.cx now.value;
 }

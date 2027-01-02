@@ -28,6 +28,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 PER_MODULE = 40  # terms in one generated antt module
@@ -131,9 +132,9 @@ def libraries_of(project):
 
 def antt_values(antt, project, library, terms, seconds):
     """antt's normal form of each term, in the shape of the sampler's VALUES.json. 'library' is the name of the library in project/src."""
-    environment = dict(os.environ, ANTT_CACHE_DIR=os.path.join(project, ".cache"))
-
     def run(*arguments):
+        cache = os.path.join(project, ".cache", str(threading.get_ident()))
+        environment = dict(os.environ, ANTT_CACHE_DIR=cache)
         try:
             done = subprocess.run(
                 [antt, *arguments],

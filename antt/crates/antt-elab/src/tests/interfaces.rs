@@ -720,3 +720,461 @@ fn a_row_that_is_passed_on_is_read_where_it_lies() {
         assert!(laid.checked("out", true).0.contains("two instances fit"));
     }
 }
+
+/// For each module of the library `library` that a check of its `src` reports: its name, the axioms that it lists, and its verdict.
+fn listed_in(laid: &Laid, library: &str) -> Vec<(String, Vec<String>, crate::session::Verdict)> {
+    let file = laid.0.join(library).join(PROJECT_FILE);
+    let project = Project::read(&file).expect("read");
+    let at = laid
+        .0
+        .join(library)
+        .join("src")
+        .canonicalize()
+        .expect("there");
+    let dir = laid.0.join("cache");
+    antt_terms::with_large_stack(move |stack| {
+        let opts = CheckOptions {
+            cache: Some(Cache { dir, threads: 0 }),
+            session_wanted: false,
+            ..CheckOptions::on(stack)
+        };
+        let c = check_project_below(&project, &[0], Some(&at), opts).expect("opened");
+        let own = c.libraries.iter().flat_map(|l| l.modules.iter().copied());
+        let all = own.map(|k| &c.session.modules[k]).map(|m| {
+            let rests = m.rests_on.iter().map(|a| a.whole_name()).collect();
+            (m.name.clone(), rests, m.verdict())
+        });
+        all.collect()
+    })
+}
+
+/// A module that passes another on whole lists that module's axioms, and is refused where they are not accepted.
+#[test]
+fn a_module_that_passes_another_on_lists_its_axioms() {
+    let laid = Laid::new("passes-on");
+    laid.write("q/antt-project.json", r#"{"name": "q"}"#);
+    laid.write(
+        "r/antt-project.json",
+        r#"{"name": "r", "mounts": {"q": "../q"}}"#,
+    );
+    laid.text("q/Lib", "pub mod Bad\n");
+    laid.text("q/Bad", "axiom pub a : ⊥\n");
+    laid.text("r/Lib", "pub mod Face\npub mod Back\n");
+    laid.text("r/Face", "pub use q.Bad as Bad\n");
+    laid.text("r/Back", "pub use r.Face as Front\n");
+    let listed = listed_in(&laid, "r");
+    let of = |name: &str| listed.iter().find(|it| it.0 == name).expect("reported");
+    for module in ["r.Face", "r.Back"] {
+        let (_, rests, verdict) = of(module);
+        assert_eq!(rests, &["q.Bad.a".to_string()], "{module}: {listed:?}");
+        assert_eq!(*verdict, crate::session::Verdict::RejectedUser, "{module}");
+    }
+    // (the root passes on its own children, which are checked in their own right: nothing is added to it)
+    assert!(of("r").1.is_empty(), "{listed:?}");
+}
+
+/// The same over two libraries: `s` passes on what `r` passes on of `q`.
+#[test]
+fn a_facade_over_two_libraries_lists_the_axioms_of_the_third() {
+    let laid = Laid::new("passes-on-two");
+    laid.write("q/antt-project.json", r#"{"name": "q"}"#);
+    laid.write(
+        "r/antt-project.json",
+        r#"{"name": "r", "mounts": {"q": "../q"}}"#,
+    );
+    laid.write(
+        "s/antt-project.json",
+        r#"{"name": "s", "mounts": {"r": "../r"}}"#,
+    );
+    laid.text("q/Lib", "pub mod Bad\n");
+    laid.text("q/Bad", "axiom pub a : ⊥\n");
+    laid.text("r/Lib", "pub mod Face\n");
+    laid.text("r/Face", "pub use q.Bad as Bad\n");
+    laid.text("s/Lib", "pub mod Top\n");
+    laid.text("s/Top", "pub use r.Face as F\n");
+    let listed = listed_in(&laid, "s");
+    let top = listed.iter().find(|it| it.0 == "s.Top").expect("reported");
+    assert_eq!(top.1, ["q.Bad.a".to_string()], "{listed:?}");
+    assert_eq!(top.2, crate::session::Verdict::RejectedUser, "{listed:?}");
+}
+
+#[test]
+fn publishing_replaces_both_files_and_leaves_another_writers_temporary_alone() {
+    use crate::interface::publish;
+    use std::io::Read;
+    let laid = Laid::new("publish");
+    let path = laid.0.join("r.iantt");
+    let record = laid.0.join("r.iantt.record");
+    publish(&path, b"old interface", b"old record").unwrap();
+    let handles = [&path, &record].map(|p| std::fs::File::open(p).unwrap());
+    publish(&path, b"new interface", b"new record").unwrap();
+    for (mut file, old) in handles.into_iter().zip(["old interface", "old record"]) {
+        let mut held = String::new();
+        file.read_to_string(&mut held).unwrap();
+        assert_eq!(held, old);
+    }
+    let busy = laid.0.join("r.iantt.new");
+    std::fs::write(&busy, "another check").unwrap();
+    let lock = std::fs::File::open(laid.0.join("r.iantt.lock")).unwrap();
+    lock.try_lock().unwrap();
+    let err = publish(&path, b"racing", b"racing").unwrap_err();
+    assert_eq!(err.kind(), std::io::ErrorKind::WouldBlock);
+    lock.unlock().unwrap();
+    // The previous publisher's temporary and lock file still exist.
+    publish(&path, b"new interface", b"new record").unwrap();
+    for (p, expected) in [
+        (busy, "another check"),
+        (path, "new interface"),
+        (record, "new record"),
+    ] {
+        assert_eq!(std::fs::read_to_string(p).unwrap(), expected);
+    }
+}
+
+#[test]
+fn a_whole_export_reaches_public_children_but_a_plain_import_does_not() {
+    let laid = Laid::new("passes-on-children");
+    laid.text("r/Lib", "pub mod A\n");
+    laid.text("r/A", "pub mod C\nmod Hidden\n");
+    laid.text("r/A/C", "axiom pub bad : ⊥\n");
+    laid.text("r/A/Hidden", "axiom pub private : ⊥\n");
+    laid.text("out/Lib", "pub use r.A as All\n");
+    let out = || {
+        listed_in(&laid, "out")
+            .into_iter()
+            .find(|m| m.0 == "out")
+            .expect("out")
+    };
+    for _ in 0..2 {
+        let listed = out();
+        assert_eq!(listed.1, ["r.A.C.bad"], "{listed:?}");
+        assert_eq!(listed.2, crate::session::Verdict::RejectedUser);
+    }
+    laid.text("r/A/C", "axiom pub other : ⊥\n");
+    assert_eq!(out().1, ["r.A.C.other"]);
+    laid.text("out/Lib", "use r.A as All\n");
+    assert!(out().1.is_empty());
+}
+
+#[test]
+fn a_single_entry_lists_what_is_passed_through_a_facade() {
+    use crate::session::{MemoryModules, check_with};
+    antt_terms::with_large_stack(|stack| {
+        let texts = [
+            ("Bad", "axiom pub a : ⊥\n"),
+            ("Face", "pub use Bad as Hidden\n"),
+        ];
+        let mut resolve = MemoryModules(
+            texts
+                .into_iter()
+                .map(|(k, v)| (k.into(), v.into()))
+                .collect(),
+        );
+        let checked = check_with(
+            "pub use Face as F\n",
+            "Entry",
+            &mut resolve,
+            CheckOptions::on(stack),
+        );
+        assert_eq!(
+            checked
+                .rests_on
+                .iter()
+                .map(|a| a.whole_name())
+                .collect::<Vec<_>>(),
+            ["Bad.a"]
+        );
+    });
+}
+
+#[test]
+fn a_public_child_reads_the_entry_text_in_hand() {
+    use crate::session::{MemoryModules, check_with};
+    antt_terms::with_large_stack(|stack| {
+        let mut resolve = MemoryModules(
+            [
+                ("Face".into(), "old : Type 1\nold = Type 0\n".into()),
+                ("R".into(), "pub mod C\n".into()),
+                (
+                    "R.C".into(),
+                    "use Face as F\n\ny : Type 1\ny = F.x\n".into(),
+                ),
+            ]
+            .into_iter()
+            .collect(),
+        );
+        let checked = check_with(
+            "pub use R as All\n\npub x : Type 1\nx = Type 0\n",
+            "Face",
+            &mut resolve,
+            CheckOptions {
+                record_info: true,
+                ..CheckOptions::on(stack)
+            },
+        );
+        assert!(checked.stopped.is_none());
+        assert!(checked.cst.is_some());
+        assert_eq!(checked.decls[0].name, "x");
+        assert_eq!(checked.decls[0].status, Status::Admitted);
+        assert!(checked.modules.iter().all(|m| m.name != "Face"));
+        let child = checked
+            .modules
+            .iter()
+            .find(|m| m.name == "R.C")
+            .expect("public child");
+        assert!(child.stopped.is_none());
+        assert_eq!(child.decls[0].status, Status::Admitted);
+    });
+}
+
+#[test]
+fn a_hosts_entry_only_lists_the_import_it_passes_on() {
+    use crate::session::MemoryModules;
+    use crate::session::entry::{Entry, ImportLine, LeafForm, UseLine};
+    use crate::span::Span;
+    use std::sync::Arc;
+    antt_terms::with_large_stack(|stack| {
+        let files = [
+            ("Bad", "axiom pub a : ⊥\n"),
+            ("Face", "pub mod Child\npub use Bad as Shown\n"),
+            ("Face.Child", "axiom pub bad : ⊥\n"),
+            ("Other", "axiom pub hidden : ⊥\n"),
+        ];
+        let mut resolve = MemoryModules(
+            files
+                .into_iter()
+                .map(|(name, src)| (name.into(), src.into()))
+                .collect(),
+        );
+        let mut check = |imports: &[&str]| {
+            let imports = imports
+                .iter()
+                .map(|&module| ImportLine::new(module, Span::default()))
+                .collect::<Vec<_>>();
+            let mut entry = Entry::open("Host", &imports, &mut resolve, CheckOptions::on(stack))
+                .expect("opened");
+            let available = entry
+                .imports()
+                .iter()
+                .map(|(line, found)| (line.module.clone(), found.clone()))
+                .collect();
+            let loaded = Arc::new(crate::scope::with_reasons_in_words(&available));
+            let line =
+                UseLine::new("Face", None, true, false, Span::default()).of_form(LeafForm::Module);
+            entry
+                .headed(Vec::new(), &[line], &loaded)
+                .expect("valid use line");
+            entry.finish(&crate::names::NameTable::unbranded(""))
+        };
+        let missing = check(&["Face", "Other"]);
+        let why = missing
+            .report
+            .stopped
+            .expect("cannot pass on an unloaded public child");
+        assert!(why.message.finding().to_string().contains("Face.Child"));
+        let done = check(&["Face", "Face.Child", "Other"]);
+        assert!(done.report.stopped.is_none());
+        assert_eq!(done.report.not_accepted.len(), 2);
+        assert_eq!(
+            done.axioms_rested_on()
+                .iter()
+                .map(|a| a.whole_name())
+                .collect::<Vec<_>>(),
+            ["Bad.a", "Face.Child.bad"]
+        );
+    });
+}
+
+/// A named block is a row of the file's table even when the header does
+/// not show it. It must remain visible when that file stands unopened.
+#[test]
+fn a_whole_export_of_a_named_block_lists_its_axiom() {
+    let laid = Laid::new("passes-on-block");
+    laid.text("r/Lib", "pub mod K where\n  axiom pub bad : ⊥\n");
+    laid.text("out/Lib", "pub use r.K as K\n");
+    for _ in 0..2 {
+        let out = listed_in(&laid, "out")
+            .into_iter()
+            .find(|m| m.0 == "out")
+            .expect("out");
+        assert_eq!(out.1, ["r.K.bad"]);
+        assert_eq!(out.2, crate::session::Verdict::RejectedUser);
+    }
+}
+
+#[test]
+fn a_file_is_held_to_all_the_bytes_of_a_long_sum() {
+    let laid = Laid::new("long-output-sum");
+    let path = laid.0.join("sum");
+    let sum = "ab".repeat(64);
+    let mut bytes = [0xab; 64];
+    std::fs::write(&path, bytes).unwrap();
+    assert!(crate::interface::still_has(&path, &sum));
+    bytes[0] = 0;
+    std::fs::write(&path, bytes).unwrap();
+    assert!(!crate::interface::still_has(&path, &sum));
+}
+
+#[test]
+fn a_whole_export_of_prim_axiom_lists_both_built_ins() {
+    let laid = Laid::new("prim-axioms");
+    laid.text("out/Lib", "pub use Prim.Axiom as Ax\n");
+    for _ in 0..2 {
+        let listed = listed_in(&laid, "out");
+        let out = listed.iter().find(|m| m.0 == "out").expect("out");
+        assert_eq!(out.1, ["Prim.Axiom.ac", "Prim.Axiom.lem"]);
+        assert_eq!(out.2, crate::session::Verdict::RejectedUser);
+    }
+}
+
+#[test]
+fn a_hosts_import_of_a_parent_does_not_pull_in_a_sibling() {
+    use crate::session::MemoryModules;
+    use crate::session::entry::{Entry, ImportLine};
+    use crate::span::Span;
+    antt_terms::with_large_stack(|stack| {
+        let mut modules = MemoryModules(
+            [
+                ("R".into(), "pub mod C\npub mod D\n".into()),
+                ("R.D".into(), "use R.C as C\n".into()),
+            ]
+            .into_iter()
+            .collect(),
+        );
+        let imports = [ImportLine::new("R", Span::default())];
+        let entry =
+            Entry::open("R.C", &imports, &mut modules, CheckOptions::on(stack)).expect("no cycle");
+        let done = entry.finish(&crate::names::NameTable::unbranded(""));
+        assert!(done.imported.iter().all(|m| m.name != "R.D"));
+    });
+}
+
+#[test]
+fn a_host_digest_holds_the_complete_library_to_its_file_names() {
+    use crate::interface::{Met, Taken, Texts, Witness, record, taken};
+    let room = Laid::new("host-library-sum");
+    let sum = [7; 32];
+    room.write("step/carried/sum", std::str::from_utf8(&sum).unwrap());
+    let step = super::below::all_of(room.0.join("step"));
+    let mut met = Met::default();
+    met.checked.set(Default::default()).unwrap();
+    met.lines.set(Default::default()).unwrap();
+    let files = Texts::from([("R.A".into(), "hash".into())]);
+    met.sources.insert("R".into(), (files, Default::default()));
+    let bytes = record("step", &sum, &met);
+    let data: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert!(data["libraries"]["R"].is_string());
+    assert!(data["sources"]["R"].is_null());
+    let how = Taken::LinkedBy(vec![bytes]);
+    let check = |sources| {
+        let witness = Witness {
+            axioms: Vec::new(),
+            sources,
+            here: &mut |_| None,
+        };
+        taken(&how, std::iter::once(&step), (&mut |_, _, _| None, witness))
+    };
+    assert!(check(&met.sources).unwrap().linked);
+    let mut edited = met.sources.clone();
+    let (files, _) = edited.get_mut("R").unwrap();
+    let hash = files.remove("R.A").unwrap();
+    files.insert("R.B".into(), hash);
+    assert!(check(&edited).is_err_and(|why| why.contains("complete sources for R")));
+}
+
+#[test]
+fn a_named_block_passes_on_another_modules_axioms() {
+    let laid = Laid::new("passes-on-block-again");
+    laid.write("q/antt-project.json", r#"{"name": "q"}"#);
+    laid.write(
+        "r/antt-project.json",
+        r#"{"name": "r", "mounts": {"q": "../q"}}"#,
+    );
+    laid.text("q/Lib", "pub mod Bad\n");
+    laid.text("q/Bad", "axiom pub a : ⊥\n");
+    laid.text("r/Lib", "pub mod K where\n  pub from q.Bad use a\n");
+    laid.text("out/Lib", "pub use r.K as K\n");
+    for _ in 0..2 {
+        let listed = listed_in(&laid, "out");
+        let out = listed.iter().find(|it| it.0 == "out").expect("reported");
+        assert_eq!(out.1, ["q.Bad.a"], "{listed:?}");
+        assert_eq!(out.2, crate::session::Verdict::RejectedUser);
+    }
+}
+
+/// A step over plug-ins lists only some of the texts that it read, so its record can't confirm an axiom's.
+#[test]
+fn a_record_that_lists_only_some_texts_confirms_no_axiom() {
+    use crate::interface::{Met, Taken, Texts, Witness, record, taken};
+    let room = Laid::new("some-texts");
+    let sum = [7; 32];
+    room.write("step/carried/sum", std::str::from_utf8(&sum).unwrap());
+    let step = super::below::all_of(room.0.join("step"));
+    let check = |is_all| {
+        let met = Met::default();
+        met.checked.set(["R.A".to_string()].into()).unwrap();
+        met.lines.set(Default::default()).unwrap();
+        let texts = Texts::from([("R.A".into(), "hash".into())]);
+        met.texts.set((texts, is_all)).unwrap();
+        let how = Taken::LinkedBy(vec![record("step", &sum, &met)]);
+        let witness = Witness {
+            axioms: vec![("R.A.ax".into(), Some(["R".to_string()].into()))],
+            sources: &Default::default(),
+            here: &mut |_| None,
+        };
+        taken(&how, std::iter::once(&step), (&mut |_, _, _| None, witness)).map(|_| ())
+    };
+    assert_eq!(check(true), Ok(()));
+    assert!(check(false).is_err_and(|why| why.contains("does not list all the texts")));
+}
+
+/// The check starts over where a public child imports the file. It has to begin from the caller's options, to which the first
+/// attempt had added the project's interfaces.
+#[test]
+fn a_file_that_its_public_child_imports_is_checked_over_an_interface() {
+    let laid = Laid::new("starts-over");
+    laid.mounts(&laid.interface("r"));
+    laid.text("out/Lib", "pub mod Face\npub mod R\n");
+    laid.text("out/R", "pub mod C\n");
+    laid.text("out/R/C", "use out.Face as F\n\npub y : Type 0\ny = F.x\n");
+    let face = "pub use out.R as All\n\npub x : Type 0\nx = Unit {0}\n";
+    laid.text("out/Face", face);
+    let (path, dir) = (laid.0.join("out/src/Face.antt"), laid.0.join("cache-above"));
+    antt_terms::with_large_stack(move |stack| {
+        let opts = CheckOptions {
+            cache: Some(Cache { dir, threads: 0 }),
+            interfaces: Taken::Unlinked,
+            ..CheckOptions::on(stack)
+        };
+        let checked = crate::session::try_check_path(&path, face, opts);
+        let checked = checked.unwrap_or_else(|why| panic!("{why}"));
+        assert!(checked.stopped.is_none());
+        assert_eq!(checked.decls[0].status, Status::Admitted);
+    });
+}
+
+/// Until a host's entry ends, no other check may write where its imports' files lie.
+#[test]
+fn an_entry_keeps_its_cache_from_other_checks() {
+    use crate::session::entry::Entry;
+    use crate::session::{MemoryModules, NoModules, check_modules};
+    let laid = Laid::new("entry-lock");
+    let dir = laid.0.join("entry-cache");
+    antt_terms::with_large_stack(move |stack| {
+        let opts = || CheckOptions {
+            cache: Some(Cache {
+                dir: dir.clone(),
+                threads: 0,
+            }),
+            ..CheckOptions::on(stack)
+        };
+        let other = || {
+            let mut texts = MemoryModules([("A".to_string(), String::new())].into_iter().collect());
+            check_modules(&["A".to_string()], &mut texts, opts()).map(|_| ())
+        };
+        let entry = Entry::open("Host", &[], &mut NoModules, opts()).expect("opened");
+        assert!(other().is_err_and(|why| why.to_string().contains("another check")));
+        entry.finish(&crate::names::NameTable::unbranded(""));
+        assert!(other().is_ok());
+    });
+}

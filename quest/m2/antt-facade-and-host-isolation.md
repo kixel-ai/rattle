@@ -30,7 +30,6 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ harden both sides of the Rattle↔AnTT
 
 ## Related
 
-- [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](/quest/m2/antt-cache-soundness.md) - open PR `#45`
 - [Close open AnTT elaborator F-class soundness bugs (E291, E280, C116, E273)](/quest/m2/antt-elaborator-axiom-soundness.md) - open PR `#48`
 - [Spike decoupled AnTT worker and fast 2-stage dev bootstrap](/rattle/docs/bootstrap-spike.md) - compares the worker and library boundaries
 

@@ -1321,8 +1321,9 @@ fn a_report_gives_the_largest_single_task_beside_the_sums() {
 /// where there is nothing to tell, and for a declaration that was installed from the cache.
 #[test]
 fn a_report_says_which_block_parameters_a_definition_uses() {
-    let dir = std::env::temp_dir().join(format!("antt-report-blocks-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    let base = std::env::temp_dir().join(format!("antt-report-blocks-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let (dir, cache) = (base.join("p"), base.join("cache"));
     std::fs::create_dir_all(&dir).expect("mkdir");
     common::scratch_project(&dir);
     common::write(
@@ -1338,6 +1339,7 @@ fn a_report_says_which_block_parameters_a_definition_uses() {
             .args(flags)
             .arg("Blocks.antt")
             .current_dir(&dir)
+            .env("ANTT_CACHE_DIR", &cache)
             .output()
             .expect("antt runs")
     };
@@ -1376,7 +1378,7 @@ fn a_report_says_which_block_parameters_a_definition_uses() {
     let warm = decl(&report(&[]), "step");
     assert_eq!(warm["reused"], true, "{warm}");
     assert!(warm.get("block_parameters").is_none(), "{warm}");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = std::fs::remove_dir_all(&base);
 }
 
 /// `steps.toil` (s7 §7.1): the most toil that one task of a declaration reported, beside the limit that each task is held to,

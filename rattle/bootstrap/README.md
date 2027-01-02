@@ -23,16 +23,17 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 | Compiler built from | Steps |
 |---|---|
-| `b3c879a96` or later | `./bootstrap.sh COMPILER` |
-| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then use that compiler for the newer commit |
+| `97a1925f1` or later | `./bootstrap.sh COMPILER` |
+| `b3c879a96` or later, but before `97a1925f1` | Build `97a1925f1` first, then use that compiler for the newer commit |
+| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then `97a1925f1`, then the newer commit |
 
-`b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature` in `library/core/src/num/unsigned/carryless.rt`. To migrate, run this from `rattle/`, with an absolute path for `OLD`:
+`b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. A compiler from before it stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature`. `97a1925f1` is [#225](https://github.com/kixel-ai/rattle/pull/225), which teaches the front ends `cfg(target_pointer_width = "32")` and `cfg(target_pointer_width = "64")`. A compiler from before it stops at `core` too, with `error: outside a .rs file, the only condition is cfg(test)`. To migrate past either commit, run this from `rattle/`, with the commit's ID for `STEP` and an absolute path for `OLD`:
 
 ```sh
-git worktree add --detach ../../rattle-b3c879a96 b3c879a96
-../../rattle-b3c879a96/rattle/bootstrap.sh OLD
-./bootstrap.sh ../../rattle-b3c879a96/rattle/build/rattle
-git worktree remove --force ../../rattle-b3c879a96
+git worktree add --detach ../../rattle-STEP STEP
+../../rattle-STEP/rattle/bootstrap.sh OLD
+./bootstrap.sh ../../rattle-STEP/rattle/build/rattle
+git worktree remove --force ../../rattle-STEP
 ```
 
 Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on the source, so the result is also the same file, byte for byte, as `./bootstrap.sh` without an argument makes from that commit.
@@ -41,16 +42,10 @@ To reuse an already-verified `RATTLE_COMPILER_CACHE` entry without rebuilding, r
 
 A change that adds another such step has to add its row here, once it has been run.
 
-The intrinsics for the codec steps of vectors and for masked accesses, from `simd_avg_round` to `simd_masked_store`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them, and `b3c879a96` or later still builds this source. The commit that calls them from `core` adds the row, and its intermediate compiler is built from the commit that taught them to the front ends. From a checkout of `main`, this finds that commit:
+The intrinsics for the codec steps of vectors and for masked accesses, from `simd_avg_round` to `simd_masked_store`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them, and `97a1925f1` or later still builds this source. The commit that calls them from `core` adds the row, and its intermediate compiler is built from the commit that taught them to the front ends. From a checkout of `main`, this finds that commit:
 
 ```sh
 git log --first-parent --format=%H -S'"simd_avg_round"' -- compiler/lower/src/emitter/vectors.rt | tail -n 1
-```
-
-The conditions `cfg(target_pointer_width = "32")` and `cfg(target_pointer_width = "64")` in a `.rt` file are also at the first of their two commits. Both front ends know them, but `core` has none yet, and an older compiler would stop at the first with `error: outside a .rs file, the only condition is cfg(test)`. This finds the commit that taught them to the front ends:
-
-```sh
-git log --first-parent --format=%H -S'is_target_condition' -- compiler/syntax/expand/src/conditions.rt | tail -n 1
 ```
 
 The `--unproved` change needs no intermediate compiler. From `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
@@ -65,7 +60,7 @@ rm "$seed"
 
 Before each batch, `compile` in [steps.sh](steps.sh) probes that compiler's `object --help`. The old seed rejects `--unproved` on `object`, so it builds stage 1 without the flag on that step. The resulting stage 1 compiler requires the flag when it builds stage 2. Every later compiler uses it for `mir` and `object`; `bodies` remains a proof input and accepts the legacy invocation without the flag. The same probe selects `mir` or `mir --unproved` in `export-compiler-mir.sh`. An unknown usage message stops the build. Rebuild old artifacts before mixing steps across this change.
 
-The intrinsics for AES, SHA-512 and wiping memory, from `simd_aes_enc_round` to `simd_sha512_schedule` and `zeroize_bytes`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them, and `b3c879a96` or later still builds this source. The commit that calls them from `core` adds the row, and its intermediate compiler is built from the commit that taught them to the front ends. From a checkout of `main`, this finds that commit:
+The intrinsics for AES, SHA-512 and wiping memory, from `simd_aes_enc_round` to `simd_sha512_schedule` and `zeroize_bytes`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them, and `97a1925f1` or later still builds this source. The commit that calls them from `core` adds the row, and its intermediate compiler is built from the commit that taught them to the front ends. From a checkout of `main`, this finds that commit:
 
 ```sh
 git log --first-parent --format=%H -S'"simd_aes_enc_round"' -- compiler/lower/src/emitter/vectors.rt | tail -n 1

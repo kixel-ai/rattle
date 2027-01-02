@@ -7,7 +7,7 @@
 mod Constants {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌^◌
 from RattleChecker.Operators {𝓁} use is_a_char
-from RattleDescriptions.Linking.Constant {𝓁} use is_plain_scalar, scalar_with, witnesses_of
+from RattleDescriptions.Linking.Constant {𝓁} use is_plain_scalar, is_scalar, scalar_with, witnesses_of
 from RattleGenerated.Statics.Integers {𝓁} use integer_model
 from RattleGuarantees.Index use Index, find
 from RattleIntegers.Integer use ℤ
@@ -15,7 +15,7 @@ from RattleLanguage.Options use repeat
 from RattleLanguage.Syntax use
     Constant, Constants, Static, StaticId, Ty, aggregate_constant, next_constant, no_constants,
     repeat_constant, scalar_constant, static_constant
-from RattleLanguage.Target use PointerSize, Target, x86_64
+from RattleLanguage.Target use PointerSize, Target, bits32, bits64, x86_64
 from RattleLanguage.Types use Concrete, Declarations, scalar
 from RattleOwnership.Ends use Ends
 from RattleOwnership.Model use Model, listed, nil, number, pair
@@ -48,17 +48,22 @@ char_reader = record scalar_reader {
   accepts = λ k. scalar_reader.accepts k && is_a_char (scalar_reader.read k);
 }
 
--- For a struct of one integer, which has to pass this test.
-abbrev pub integer_reader : (allows : ℤ → Bool) → ConstantReader
-integer_reader allows = record {
+abbrev pub integer_at : PointerSize → Ty → ℕ → ℤ
+integer_at size ty bits =
+    integer_of (scalar_with (record x86_64 { pointer_size = size }) ty bits)
+
+-- A struct of one integer can have a different value at each width. Its invariant
+-- must hold at both, so the check computes even before the target is known.
+abbrev pub integer_reader : PointerSize → (allows : ℤ → Bool) → ConstantReader
+integer_reader size allows = record {
   accepts = elim [
     | aggregate_constant _ _ (next_constant (scalar_constant ty bits) _) ↦
-        is_plain_scalar ty bits && allows (integer_of (scalar_with x86_64 ty bits))
+        is_scalar ty && (allows (integer_at bits32 ty bits) && allows (integer_at bits64 ty bits))
     | _ ↦ false
   ];
   read = elim [
     | aggregate_constant _ _ (next_constant (scalar_constant ty bits) _) ↦
-        integer_model (integer_of (scalar_with x86_64 ty bits))
+        integer_model (integer_at size ty bits)
     | _ ↦ nil
   ];
 }

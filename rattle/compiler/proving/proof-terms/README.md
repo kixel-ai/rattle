@@ -168,7 +168,7 @@ The limits that we expect programs to meet most come first. Each line has a case
 - A string of over 10,000 bytes. Use a `&[u8]` instead.
 - A static whose type has an invariant and holds a recursive type.
 - A static with a cell, if it holds a type that has an `impl Owns` and no `first_values`. A struct of one integer may have `X-integers` instead.
-- A static that holds an `isize` from 2^31 up to 2^32.
+- A static that holds an `isize` from 2^31 up to 2^32. A [struct of one integer](#a-struct-of-one-integer) can hold these bits if its test passes at both widths. Its reader takes the signed value at the actual target width.
 - Meeting a bound by an impl with a constant whose type names a `dyn` that has ghost parameters or starred clauses.
 
 ### Calling through a `dyn`

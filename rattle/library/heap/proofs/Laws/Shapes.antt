@@ -39,10 +39,10 @@ abbrev ordered : List (List ℕ) → Repr
 ordered orders = record default_repr { orders = orders }
 
 abbrev local_order : List (List ℕ)
-local_order = [ [ 9, 0, 5, 1, 2, 3, 4, 6, 7, 8 ] ]
+local_order = mir.local-Local.repr.orders
 
 abbrev lent_order : List (List ℕ)
-lent_order = [ [ 6, 7, 0, 1, 2, 3, 4, 5, 8, 9, 10 ] ]
+lent_order = mir.lent-Lent.repr.orders
 
 mod _ ⦃D : Declarations⦄ where
   record IsStruct (orders : List (List ℕ)) (id : ℕ) (fields : List Concrete) : Type 0 where
@@ -374,7 +374,7 @@ mod _ ⦃D : Declarations⦄ where
       let spare = D.limits.max_type_depth - 3 in
       let depth = suc (suc (suc spare)) in
       let is_deep : D.limits.max_type_depth ≡ depth = omega only deep in
-      let it : IsStruct local_order types.local-Local-head.id local_fields = struct declared refl refl in
+      let it : IsStruct local_order types.local-Local-head.id local_fields = struct declared grind refl in
       let recent : IsStruct [] types.recent-Recent-head.id recent_fields = struct has_recent refl refl in
       let inner = layout_within D (suc (suc spare)) in
       let recent_laid =
@@ -383,7 +383,7 @@ mod _ ⦃D : Declarations⦄ where
             (array_laid (suc spare) 65 raw_pointer_type _ refl good.11)
             (one_more inner (array_of usize_type 65) [] (array_laid (suc spare) 65 usize_type _ refl good.12) refl))
           good.10 in
-      let lent : IsStruct lent_order types.lent-Lent-head.id lent_fields = struct has_lent refl refl in
+      let lent : IsStruct lent_order types.lent-Lent-head.id lent_fields = struct has_lent grind refl in
       let past = λ (n : ℕ). drop n lent_fields in
       let eight_laid = array_laid (suc spare) 8 usize_type _ refl good.14 in
       let lent_laid =

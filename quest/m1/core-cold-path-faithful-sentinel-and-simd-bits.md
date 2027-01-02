@@ -36,7 +36,7 @@ Decided 2026-12-30 (maintainer, `/quest-plan` 24h audit): ✅ consolidate the th
 
 - [#155](https://github.com/kixel-ai/rattle/issues/155) - parent issue for `cold_path` (owned by [`/quest/m1/round-ties-even-maybenan-and-simd.md`](/quest/m1/round-ties-even-maybenan-and-simd.md))
 - [Add MaybeNan/StdFloat round_ties_even and vector-MIR float-int Simd::cast](/quest/m1/round-ties-even-maybenan-and-simd.md) - sibling `m1` float/SIMD quest owning `#155` and `#187`
-- [Fix 32-bit core, alloc, heap, and std proof blockers](/quest/m1/unblock-32bit-stdlib-proofs.md) - sibling 32-bit stdlib quest (PR `#22`, disjoint from `faithful.rt`)
+- [Fix 32-bit core, alloc, heap, and std proof blockers](https://github.com/kixel-ai/rattle/pull/22) - sibling 32-bit stdlib quest (PR `#22`, disjoint from `faithful.rt`)
 - [Add 32-bit BuildTarget and Host model for proven 32-bit MIR verdicts](/quest/m1/add-32bit-mir-target-and-host.md) - full 32-bit target modeling
 - [Add codec SIMD MIR ops and lower core::simd load_select/store_select to masked accesses](/quest/m1/codec-simd-mir-ops.md) - sibling `m1` SIMD quest
 - [kixel-ai/snek#729](https://github.com/kixel-ai/snek/issues/729) - downstream `cold_path` / SIMD lowering companion

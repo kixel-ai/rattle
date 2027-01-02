@@ -210,14 +210,16 @@ mod _ (files : Files) where
     enabled ← lift (cfg_enabled inner)
     when (not enabled) (undecided "an inner cfg that leaves out its module")
     lift (attributes_of false inner) >> pure []
-  declare_item other (suc _) parent (Ast.declared _ _ _ (Ast.macro_item path input), _) = do
-    let call : Call = record { input = inside (front input); is_derive = false; locals = none }
-    elim (macro_named (← get) false parent path) [
-      | none ↦ pure [ a_call parent path call ]
-      | some macro ↦ do
-        output ← lift (output_of macro call)
-        try_flat_map (← lift (parse_items output)) (other (length output) parent)
-    ]
+  declare_item other (suc _) parent (Ast.declared attributes _ _ (Ast.macro_item path input), _) = do
+    enabled ← lift (try_map (list_of attributes) cfg_enabled)
+    if not (all (λ it. it) enabled) then pure [] else do
+      let call : Call = record { input = inside (front input); is_derive = false; locals = none }
+      elim (macro_named (← get) false parent path) [
+        | none ↦ pure [ a_call parent path call ]
+        | some macro ↦ do
+          output ← lift (output_of macro call)
+          try_flat_map (← lift (parse_items output)) (other (length output) parent)
+      ]
   declare_item other (suc fuel) parent (Ast.declared attributes seen modifiers syntax, source) = do
     enabled ← lift (try_map (list_of attributes) cfg_enabled)
     if not (all (λ it. it) enabled) then pure [] else do

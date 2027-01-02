@@ -8,10 +8,10 @@ Non-goals: adding a verified 32-bit native ISA codegen backend inside `rattle/co
 
 ## Plan
 
-Decided 2026-12-27 (maintainer, `/quest-import` for [`kixel-ai/rattle#11`](https://github.com/kixel-ai/rattle/issues/11)): ✅ land this 32-bit target/host quest in `m1` right after [`/quest/m1/unblock-32bit-stdlib-proofs.md`](/quest/m1/unblock-32bit-stdlib-proofs.md) so `kixel-ai/rattle` directly produces 32-bit MIR verdicts without maintaining external `stdlib32` workarounds.
+Decided 2026-12-27 (maintainer, `/quest-import` for [`kixel-ai/rattle#11`](https://github.com/kixel-ai/rattle/issues/11)): ✅ land this 32-bit target/host quest in `m1` right after [PR #22](https://github.com/kixel-ai/rattle/pull/22) so `kixel-ai/rattle` directly produces 32-bit MIR verdicts without maintaining external `stdlib32` workarounds.
 
 - **32-bit `Host` & target specification (`rattle/logic/`):**
-  - Define a 32-bit `Host` alongside [`rattle/logic/linux/host/src/Host.antt`](/rattle/logic/linux/host/src/Host.antt) specifying 32-bit pointers (`bits32`) plus the explicit 64-bit atomic capability premise introduced by `/quest/m1/unblock-32bit-stdlib-proofs.md`, matching `wasm32` / `armv7` semantics.
+  - Define a 32-bit `Host` alongside [`rattle/logic/linux/host/src/Host.antt`](/rattle/logic/linux/host/src/Host.antt) specifying 32-bit pointers (`bits32`) plus the explicit 64-bit atomic capability premise introduced by [PR #22](https://github.com/kixel-ai/rattle/pull/22), matching `wasm32` / `armv7` semantics.
   - Align x86-64-hardcoded 16-byte Linux syscall headers in [`rattle/library/std/src/os/linux.rt`](/rattle/library/std/src/os/linux.rt) (`FilterHeader` for `setsockopt_attach_reuseport_cbpf` and `AttributeHeader` for `getxattrat`/`setxattrat`, currently coupled to `eqb header_size 16` in `rattle/logic/linux/calls/src/{Filters,Attributes}.antt`) with the 32-bit `Host` model (using `size_of::<FilterHeader>()` / explicit `__aligned_u64` `xattr_args` layout or target-gating 64-bit-only wrappers) so `library/std` proves cleanly under 32-bit targets.
 - **Compiler target plumbing (`rattle/compiler/driver/`, `rattle/compiler/cli/`, `rattle/compiler/resolve/`):**
   - Replace the hardcoded `const TARGET: BuildTarget = BuildTarget::X64Linux;` in [`rattle/compiler/driver/src/outputs.rt`](/rattle/compiler/driver/src/outputs.rt#L44) with configurable target selection (defaulting to `X64Linux` so all existing CLI/Bazel invocations remain unchanged).
@@ -21,10 +21,6 @@ Decided 2026-12-27 (maintainer, `/quest-import` for [`kixel-ai/rattle#11`](https
   - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`).
   - Prove `library/{core,os,access,heap,global,alloc,std}` under the new 32-bit target AND re-prove 64-bit `library/core..std`, `//compiler:proved`, and `//compiler:verdicts` with zero new axioms or unproved modules.
   - Add a regression test crate proving a small arithmetic/indexing module under the 32-bit target and checking that 32-bit `usize` overflow obligations are genuinely enforced (e.g., a proof relying on `usize::BITS == 64` is rejected under the 32-bit target).
-
-## Required
-
-- [Fix 32-bit `core`, `alloc`, `heap`, and `std` proof blockers](/quest/m1/unblock-32bit-stdlib-proofs.md)
 
 ## Closes
 

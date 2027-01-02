@@ -33,7 +33,7 @@ pub enum Declined {
 
 /// How often the blocks of the next function ran in training, when it had this shape and these marks.
 pub fn take_counts(tables: &mut Tables, shape: u32, counts: &[u8], marks: &[u16])
-    requires { Ready_ tables.old }
+    requires { Ready_ tables.old.as-it-is }
     ensures { Ready_ tables.new }
 {
     tables.passes.back.trained = Trained::marked(shape, counts, marks);
@@ -41,7 +41,7 @@ pub fn take_counts(tables: &mut Tables, shape: u32, counts: &[u8], marks: &[u16]
 
 /// Whether lowering refused the plan for the next function's large locals.
 pub fn note_plan(tables: &mut Tables, was_refused: bool)
-    requires { Ready_ tables.old }
+    requires { Ready_ tables.old.as-it-is }
     ensures { Ready_ tables.new }
 {
     tables.refused_plan = was_refused;
@@ -55,7 +55,7 @@ pub fn optimize<level l>(
 where
     l >= 1,
     logic l
-    requires { Ready_ tables.old }
+    requires { Ready_ tables.old.as-it-is }
     ensures ready { Ready_ tables.new }
     ensures has_bytes { IfOk result λ it. 0 < length it.bytes }
     ensures optimizes { IfOk result λ it. Optimizes graph.now it }

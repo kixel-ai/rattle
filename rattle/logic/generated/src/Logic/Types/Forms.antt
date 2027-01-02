@@ -12,7 +12,7 @@ from RattleDescriptions.Reader use Reader, list_reader
 from RattleDescriptions.Tuple {𝓁} use tuple_type
 from RattleDescriptions.Use {𝓁} use Use, copy_impl, ownership
 from RattleGenerated.Logic.Types.Values use
-    DynValue, NestedPairs, TupleOf, mut_slice-Value, ref_slice-Value
+    DynValue, NestedPairs, TupleOf, flatten, mut_slice-Value, ref_slice-Value
 from RattleLanguage.Syntax use Ty, TypeDefinition, default_repr
 from RattleLanguage.Types use Concrete, Declarations, instance_of, simd_of, to_args
 from RattleLanguage.Value use Pointer
@@ -62,27 +62,6 @@ no_layout = record {
   hides_niche = false;
   repr = default_repr;
 }
-
-abbrev pub flatten : (types : List (Type 0)) → NestedPairs types → TupleOf types
-flatten [] it = it
-flatten [ _ ] it = it
-flatten [ _, _ ] it = it
-flatten [ _, _, _ ] (a, (b, c)) = (a, b, c)
-flatten [ _, _, _, _ ] (a, (b, (c, d))) = (a, b, c, d)
-flatten [ _, _, _, _, _ ] (a, (b, (c, (d, e)))) = (a, b, c, d, e)
-flatten [ _, _, _, _, _, _ ] (a, (b, (c, (d, (e, f))))) = (a, b, c, d, e, f)
-flatten [ _, _, _, _, _, _, _ ] (a, (b, (c, (d, (e, (f, g)))))) = (a, b, c, d, e, f, g)
-flatten [ _, _, _, _, _, _, _, _ ] (a, (b, (c, (d, (e, (f, (g, h))))))) = (a, b, c, d, e, f, g, h)
-flatten [ _, _, _, _, _, _, _, _, _ ] (a, (b, (c, (d, (e, (f, (g, (h, i)))))))) =
-    (a, b, c, d, e, f, g, h, i)
-flatten [ _, _, _, _, _, _, _, _, _, _ ] (a, (b, (c, (d, (e, (f, (g, (h, (i, j))))))))) =
-    (a, b, c, d, e, f, g, h, i, j)
-flatten [ _, _, _, _, _, _, _, _, _, _, _ ] (a, (b, (c, (d, (e, (f, (g, (h, (i, (j, k)))))))))) =
-    (a, b, c, d, e, f, g, h, i, j, k)
-flatten [ _, _, _, _, _, _, _, _, _, _, _, _ ]
-      (a, (b, (c, (d, (e, (f, (g, (h, (i, (j, (k, l))))))))))) =
-    (a, b, c, d, e, f, g, h, i, j, k, l)
-flatten (_ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _) it = record { fields = it }
 
 abbrev pub nest : (types : List (Type 0)) → TupleOf types → NestedPairs types
 nest [] it = it

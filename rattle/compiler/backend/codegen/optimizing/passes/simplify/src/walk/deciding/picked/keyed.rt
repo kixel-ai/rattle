@@ -41,7 +41,7 @@ fn asks_equal(test: Test) -> bool {
 
 /// Whether a select of these two values by an order wrote `x`.
 fn picks_between(w: &Walk, x: Operand, a: Operand, b: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) x }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x }
 {
     match def(w.out, &w.t.values, x) {
         Inst::Select { test, yes, no, .. } => !asks_equal(test) && same_pair(yes, no, a, b),
@@ -52,10 +52,10 @@ fn picks_between(w: &Walk, x: Operand, a: Operand, b: Operand) -> bool
 /// For a select whose second side is a select by the opposite order.
 pub fn tied(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Tied>
     requires {
-        WalkOk w.now
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { TiedAs w.now test yes no result }
 {
@@ -99,10 +99,10 @@ pub struct Keyed {
 /// For a test of equality between two selects of the same two values.
 fn of_sides(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Keyed>
     requires {
-        WalkOk w.now
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { KeyedAs w.now test yes no result }
 {
@@ -152,7 +152,7 @@ fn of_sides(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Keyed>
 
 /// 1 where the selects pick `a`, and else 0.
 pub fn flag(w: &mut Walk, k: Keyed) -> Operand
-    requires { WalkOk w.old × KeyedLive (out_of w.old) k }
+    requires { WalkOk w.old.as-it-is × KeyedLive (out_of w.old.as-it-is) k }
     ensures { Valued w.old w.new Dest.Fresh (KeyedHas k) (word_of (keyed_flag k)) result }
 {
     let held = k.outcome as u64;
@@ -170,7 +170,7 @@ pub struct Split {
 }
 
 fn split(w: &Walk, test: Test) -> Option<Split>
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { SplitAs w.now test result }
 {
     let Test::Int {
@@ -218,7 +218,7 @@ fn by_keys(
     a: Operand,
     b: Operand,
 ) -> Option<Keyed>
-    requires { WalkOk w.now × LiveTest (out_of w.now) test × LiveTest (out_of w.now) inner }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test × LiveTest (out_of w.now.as-it-is) inner }
     ensures { ByKeys w.now test keeps_a inner a b result }
 {
     let outer = split(w, test)?;
@@ -245,7 +245,7 @@ fn by_keys(
 
 /// For a select of 0 or 1 and a flag.
 fn over_flag(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Keyed>
-    requires { WalkOk w.now × LiveTest (out_of w.now) test × Live (out_of w.now) no }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test × Live (out_of w.now.as-it-is) no }
     ensures { KeyedAs w.now test yes no result }
 {
     let Operand::Imm { bits } = yes else {
@@ -270,10 +270,10 @@ fn over_flag(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Keyed>
 /// do. The first picks a value that the second may pick.
 fn over_order(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Keyed>
     requires {
-        WalkOk w.now
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { KeyedAs w.now test yes no result }
 {
@@ -300,10 +300,10 @@ fn over_order(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Keyed>
 
 pub fn keyed(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Keyed>
     requires {
-        WalkOk w.now
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { KeyedAs w.now test yes no result }
 {

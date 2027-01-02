@@ -37,7 +37,7 @@ fn operation(op: FloatOp) -> x64::FloatOp
 }
 
 fn xm(cx: &mut Cx, r: Reg) -> Xm
-    requires { Ready_ cx.old × ReadOk cx.old r }
+    requires { Ready_ cx.old.as-it-is × ReadOk cx.old.as-it-is r }
     ensures {
         Did cx.old cx.new []
         × (Fine cx.new
@@ -52,7 +52,9 @@ fn xm(cx: &mut Cx, r: Reg) -> Xm
 
 /// The instruction keeps what its first operand has above the float.
 pub fn bin(cx: &mut Cx, kind: FloatOp, f: Float, to: Reg, lhs: Reg, rhs: Reg)
-    requires { Ready_ cx.old × RegOk cx.old to × ReadOk cx.old lhs × ReadOk cx.old rhs }
+    requires {
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × ReadOk cx.old.as-it-is lhs × ReadOk cx.old.as-it-is rhs
+    }
     ensures alone { LineSelected cx.old cx.new (MidInst.FloatBin kind f to lhs rhs) }
     ensures lowest {
         f ≡ Float.F32
@@ -78,7 +80,8 @@ pub fn bin(cx: &mut Cx, kind: FloatOp, f: Float, to: Reg, lhs: Reg, rhs: Reg)
 /// The sum goes to the register that holds `c`.
 pub fn fused(cx: &mut Cx, f: Float, to: Reg, a: Reg, b: Reg, c: Reg)
     requires {
-        Ready_ cx.old × RegOk cx.old to × ReadOk cx.old a × ReadOk cx.old b × ReadOk cx.old c
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × ReadOk cx.old.as-it-is a × ReadOk cx.old.as-it-is b
+        × ReadOk cx.old.as-it-is c
     }
     ensures { LineSelected cx.old cx.new (MidInst.Three (ThreeOp.Fma f) to a b c) }
 {
@@ -94,7 +97,7 @@ pub fn fused(cx: &mut Cx, f: Float, to: Reg, a: Reg, b: Reg, c: Reg)
 /// A new register that holds the number. A conversion writes only the low bits of its destination,
 /// so zeros there remove the wait for an old value and keep the upper bits clear.
 fn holding(cx: &mut Cx, bits: u64) -> Vreg
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -111,7 +114,7 @@ fn holding(cx: &mut Cx, bits: u64) -> Vreg
 }
 
 pub fn neg(cx: &mut Cx, f: Float, to: Reg, from: Reg)
-    requires { Ready_ cx.old × RegOk cx.old to × ReadOk cx.old from }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × ReadOk cx.old.as-it-is from }
     ensures { LineSelected cx.old cx.new (MidInst.FloatNeg f to from) }
 {
     let dst = holding(cx, if f == Float::F32 { 1 << 31 } else { 1 << 63 });
@@ -121,7 +124,7 @@ pub fn neg(cx: &mut Cx, f: Float, to: Reg, from: Reg)
 }
 
 pub fn from_int(cx: &mut Cx, f: Float, s: Size, to: Reg, from: Reg)
-    requires { Ready_ cx.old × RegOk cx.old to × ReadOk cx.old from }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × ReadOk cx.old.as-it-is from }
     ensures { LineSelected cx.old cx.new (MidInst.IntToFloat f s to from) }
 {
     let dst = holding(cx, 0);
@@ -137,7 +140,7 @@ pub fn from_int(cx: &mut Cx, f: Float, s: Size, to: Reg, from: Reg)
 }
 
 pub fn to_int(cx: &mut Cx, f: Float, s: Size, to: Reg, from: Reg)
-    requires { Ready_ cx.old × RegOk cx.old to × ReadOk cx.old from }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × ReadOk cx.old.as-it-is from }
     ensures { LineSelected cx.old cx.new (MidInst.FloatToInt f s to from) }
 {
     let src = xm(cx, from);
@@ -147,7 +150,7 @@ pub fn to_int(cx: &mut Cx, f: Float, s: Size, to: Reg, from: Reg)
 
 /// The low half of `word`, from the vector register that has the same.
 pub fn bits(cx: &mut Cx, to: Reg, _word: Reg, from: Reg)
-    requires { Ready_ cx.old × RegOk cx.old to × MovedFrom cx.old _word (Some from) }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × MovedFrom cx.old.as-it-is _word (Some from) }
     ensures { LineSelected cx.old cx.new (MidInst.Zext Width.W32 to _word) }
 {
     let src = cx.use_xmm(from);
@@ -158,7 +161,7 @@ pub fn bits(cx: &mut Cx, to: Reg, _word: Reg, from: Reg)
 
 /// A double fills the word, so nothing has to be cleared for it.
 fn widen(cx: &mut Cx, to: Reg, from: Reg)
-    requires { Ready_ cx.old × RegOk cx.old to × ReadOk cx.old from }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × ReadOk cx.old.as-it-is from }
     ensures { LineSelected cx.old cx.new (MidInst.FloatToFloat Float.F64 to from) }
 {
     let dst = cx.fresh_xmm();
@@ -173,7 +176,7 @@ fn widen(cx: &mut Cx, to: Reg, from: Reg)
 }
 
 pub fn convert(cx: &mut Cx, format: Float, to: Reg, from: Reg)
-    requires { Ready_ cx.old × RegOk cx.old to × ReadOk cx.old from }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × ReadOk cx.old.as-it-is from }
     ensures { LineSelected cx.old cx.new (MidInst.FloatToFloat format to from) }
 {
     if let Float::F64 = format {

@@ -20,7 +20,7 @@ use crate::clauses::{
     check_names_of_code, conjunction, name_of_pattern, raised_to, refuse_patterns,
 };
 use crate::functions::futures::impls_of;
-use crate::names::{Named, logic};
+use crate::names::{Named, logic, take_from};
 use crate::opaque::is_opaque;
 use crate::scope::{Form, Region, Value};
 use crate::stating::Written;
@@ -34,7 +34,8 @@ use paths::{is_uncalled_path, referent_of};
 use spec::part_of_spec;
 use syntax::{Clause, Parameter};
 use types::{
-    Access, DataRef, FunctionRef, Head, HeadRef, ItemRef, KindRef, LangItem, TraitRef, TypeRef,
+    Access, DataRef, FunctionRef, Head, HeadRef, ItemRef, KindRef, LangItem, OwnerRef, TraitRef,
+    TypeRef,
 };
 
 #[derive(Clone, Copy)]
@@ -79,6 +80,97 @@ impl<'a> Closure<'a> {
             }
         }
         all
+    }
+
+    /// A claim about the moment before a call, where each capture and each parameter has its name. This item is an
+    /// impl or a method of the closure, or an `async` block's function.
+    pub(crate) fn before_call(&self, item: ItemRef<'_>, claim: Term) -> Term {
+        let (names, types) = self.names_at(item);
+        drafts::before_call(claim, &names, &types)
+    }
+
+    /// The same, of only the captures.
+    fn before_call_of_captures(&self, item: ItemRef<'_>, claim: Term) -> Term {
+        let ((mut names, types), count) = (self.names_at(item), self.parameters().len());
+        for index in 0..count {
+            if let Some(name) = names.get_mut(index) {
+                *name = "_";
+            }
+        }
+        drafts::before_call(claim, &names, &types)
+    }
+
+    /// Whether some capture may hold a `&mut`.
+    fn captures_mut(&self, item: ItemRef<'_>) -> bool {
+        let (_, types) = self.names_at(item);
+        types
+            .iter()
+            .skip(self.parameters().len())
+            .any(|ty| drafts::may_hold_mut(*ty))
+    }
+
+    fn parameters(&self) -> Vec<&'a str> {
+        let mut names = Vec::new();
+        if let Some(source) = self.syntax {
+            let written = source.parameters();
+            for index in 0..written.len() {
+                names.push(match written.element(index) {
+                    Parameter::Pattern { pattern, .. } => name_of_pattern(pattern),
+                    _ => "_",
+                });
+            }
+        }
+        names
+    }
+
+    /// The parameters and then the captures, with their types.
+    fn names_at<'b>(&self, item: ItemRef<'b>) -> (Vec<&'a str>, Vec<TypeRef<'b>>) {
+        let ((mut arguments, mut types), mut names) = (self.types_at(item), self.parameters());
+        let mut captures = Vec::new();
+        for variant in self.ty.get().variants() {
+            for capture in variant.fields() {
+                // A parameter hides a capture of its name.
+                captures.push(if names.contains(&capture.name()) {
+                    "_"
+                } else {
+                    capture.name()
+                });
+            }
+        }
+
+        // The captures' types are the closure's last arguments.
+        let first = arguments.len().saturating_sub(captures.len());
+        types.append(&mut take_from(&mut arguments, first));
+        names.append(&mut captures);
+        (names, types)
+    }
+
+    /// The type arguments of the closure, and the types of its parameters.
+    fn types_at<'b>(&self, item: ItemRef<'b>) -> (Vec<TypeRef<'b>>, Vec<TypeRef<'b>>) {
+        let implementation = match item.kind() {
+            KindRef::Impl(implementation) => implementation,
+            KindRef::Function(function) => match function.owner() {
+                OwnerRef::Impl(implementation) => implementation,
+                _ => {
+                    let captures = function.signature().parameters().next();
+                    let captures = captures.map_or(Vec::new(), |it| it.children().collect());
+                    return (captures, Vec::new());
+                }
+            },
+            _ => return (Vec::new(), Vec::new()),
+        };
+
+        let captures = implementation.self_ty().children().collect();
+        let mut arguments = Vec::new();
+        if let Some(bound) = implementation.implements() {
+            arguments.extend(bound.children());
+        }
+        // The first is the closure.
+        let parameters = match arguments.get(1) {
+            Some(tuple) => fields_of_tuple(*tuple),
+            None => Vec::new(),
+        };
+        (captures, parameters)
     }
 
     pub(crate) fn has_clause(&self, keyword: &str) -> bool {
@@ -149,7 +241,12 @@ pub(crate) fn member<'a>(
         let clauses = clauses_of(closure, keyword)?;
         logic("Raised").apply(with_kept(written, &clauses, &kept, depth)?)
     } else {
-        raised_to(level, written, &clauses_of(closure, keyword)?)?
+        let claim = raised_to(level, written, &clauses_of(closure, keyword)?)?;
+        if is_post {
+            claim
+        } else {
+            closure.before_call(written.item, claim)
+        }
     };
 
     if is_post {
@@ -242,7 +339,7 @@ pub(crate) fn guarantee<'a>(
         if clauses.len() > 1 {
             return Err(Error::GuaranteeTwice);
         }
-        conjunction(written, &clauses)?
+        closure.before_call(written.item, conjunction(written, &clauses)?)
     };
 
     let receiver = Term::Local(this_call.saturating_add(1));
@@ -267,16 +364,20 @@ pub(crate) fn guarantee<'a>(
     }))
 }
 
+/// The `async` block that has this item as its function.
+pub(crate) fn block_of<'a>(written: &Written<'a>) -> Option<Closure<'a>> {
+    written
+        .closure
+        .filter(|_| written.item.name() == body::ASYNC_BLOCK_FUNCTION)
+}
+
 /// What the clauses of an `async` block's function can name, if its parameter is this variable.
 pub(crate) fn names_in_block<'a>(
     written: &'a Written<'a>,
     terms: &Terms<'_>,
     captures: usize,
 ) -> Result<Named, Error> {
-    let Some(block) = written
-        .closure
-        .filter(|_| written.item.name() == body::ASYNC_BLOCK_FUNCTION)
-    else {
+    let Some(block) = block_of(written) else {
         return Ok(Named::new());
     };
     let (names, spellings) = captured_names(written, terms, block, captures);
@@ -462,6 +563,20 @@ fn clauses_of<'a>(closure: Closure<'a>, keyword: &str) -> Result<Vec<Clause<'a>>
         }
     }
     Ok(found)
+}
+
+/// The types of a tuple's fields, as the source lists them.
+pub(crate) fn fields_of_tuple(tuple: TypeRef<'_>) -> Vec<TypeRef<'_>> {
+    let mut row: Vec<TypeRef<'_>> = tuple.children().collect();
+    let mut fields = Vec::new();
+    while row.len() > TUPLE_WIDTH
+        && let Some(rest) = row.pop()
+    {
+        fields.append(&mut row);
+        row = rest.children().collect();
+    }
+    fields.append(&mut row);
+    fields
 }
 
 /// A long tuple keeps its later fields in inner tuples.

@@ -16,6 +16,34 @@ from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl
 
+pub solver-run-impl-Machine-Task-a-for-Run-a-resume-unnest-requires :
+    goal.solver-run-impl-Machine-Task-a-for-Run-a-resume-unnest-requires-goal
+solver-run-impl-Machine-Task-a-for-Run-a-resume-unnest-requires known =
+    let how = rw known.in-Choosing.is at known.requires in
+    (known.args.self.old,
+      record {
+        old = how.old;
+        task = how.task;
+        middle = how.middle;
+        inner = how.inner;
+        awaits = how.awaits.lower;
+        returned = how.returned.lower;
+      })
+
+pub solver-run-impl-Machine-Task-a-for-Run-a-resume-end_screening-requires :
+    goal.solver-run-impl-Machine-Task-a-for-Run-a-resume-end_screening-requires-goal
+solver-run-impl-Machine-Task-a-for-Run-a-resume-end_screening-requires known =
+    let how = rw known.in-Screening.is at known.requires in
+    (known.args.self.old,
+      record {
+        old = how.old;
+        task = how.task;
+        middle = how.middle;
+        inner = how.inner;
+        awaits = how.awaits.lower;
+        returned = how.returned.lower;
+      })
+
 pub solver-run-impl-Machine-Task-a-for-Run-a-resume-returns :
     goal.solver-run-impl-Machine-Task-a-for-Run-a-resume-returns-goal
 solver-run-impl-Machine-Task-a-for-Run-a-resume-returns known = record {

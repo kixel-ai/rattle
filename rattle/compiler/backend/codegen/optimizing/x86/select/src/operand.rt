@@ -27,7 +27,7 @@ use x64::{AluOp, Op, Rm, Xm};
 /// Where in memory the low `w` bits are now that the operand held at `point`. The instruction at
 /// `reader` is the one that reads it.
 pub fn from_memory(cx: &mut Cx, w: Width, operand: Operand, point: u32, reader: u32) -> Option<Addr>
-    requires { Ready_ cx.old × OperandIn cx.old operand × (point ≤ cx.old.at) }
+    requires { Ready_ cx.old.as-it-is × OperandIn cx.old.as-it-is operand × (point ≤ cx.old.at) }
     ensures { Did cx.old cx.new [] × InMemory cx.old w operand point result }
 {
     from_memory_among(cx, w, operand, point, reader, reader)
@@ -60,7 +60,7 @@ fn from_memory_among(
     first: u32,
     last: u32,
 ) -> Option<Addr>
-    requires { Ready_ cx.old × OperandIn cx.old operand × (point ≤ cx.old.at) }
+    requires { Ready_ cx.old.as-it-is × OperandIn cx.old.as-it-is operand × (point ≤ cx.old.at) }
     ensures { Did cx.old cx.new [] × InMemory cx.old w operand point result }
 {
     let found = load_among(cx, operand, point, first, last)?;
@@ -80,7 +80,7 @@ pub struct Loaded {
 
 /// The load that wrote what the operand held at `point`, if only these rows read it.
 fn load_among(cx: &mut Cx, operand: Operand, point: u32, first: u32, last: u32) -> Option<Loaded>
-    requires { Ready_ cx.old × OperandIn cx.old operand × (point ≤ cx.old.at) }
+    requires { Ready_ cx.old.as-it-is × OperandIn cx.old.as-it-is operand × (point ≤ cx.old.at) }
     ensures { Did cx.old cx.new [] × LoadedBy cx.old operand point result }
 {
     let Operand::Reg { reg } = operand else {
@@ -101,7 +101,7 @@ fn load_among(cx: &mut Cx, operand: Operand, point: u32, first: u32, last: u32) 
 
 /// The load that may fold into the current instruction.
 pub fn load_of(cx: &mut Cx, operand: Operand) -> Option<Loaded>
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures { Did cx.old cx.new [] × LoadedBy cx.old operand cx.old.at result }
 {
     let at = cx.at;
@@ -109,14 +109,14 @@ pub fn load_of(cx: &mut Cx, operand: Operand) -> Option<Loaded>
 }
 
 pub fn folds(cx: &mut Cx, w: Width, operand: Operand, reader: u32) -> bool
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures { Did cx.old cx.new [] }
 {
     folds_among(cx, w, operand, reader, reader)
 }
 
 pub fn folds_among(cx: &mut Cx, w: Width, operand: Operand, first: u32, last: u32) -> bool
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures { Did cx.old cx.new [] }
 {
     let at = cx.at;
@@ -128,7 +128,7 @@ pub fn folds_among(cx: &mut Cx, w: Width, operand: Operand, first: u32, last: u3
 
 /// Where the current instruction reads the low `w` bits of the operand.
 pub fn rm_operand(cx: &mut Cx, w: Width, operand: Operand) -> Rm
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -144,7 +144,7 @@ pub fn rm_operand(cx: &mut Cx, w: Width, operand: Operand) -> Rm
 
 /// The same, where the current instruction absorbs the one at `reader`, which reads the operand.
 pub fn rm_for(cx: &mut Cx, w: Width, operand: Operand, reader: u32) -> Rm
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -159,7 +159,7 @@ pub fn rm_for(cx: &mut Cx, w: Width, operand: Operand, reader: u32) -> Rm
 
 /// The same, where it absorbs the rows from `first` to `last`.
 pub fn rm_among(cx: &mut Cx, w: Width, operand: Operand, first: u32, last: u32) -> Rm
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -187,7 +187,7 @@ fn width_of(f: Float) -> Width
 
 /// Where the current instruction reads a float.
 pub fn xm_operand(cx: &mut Cx, f: Float, reg: Reg) -> Xm
-    requires { Ready_ cx.old × ReadOk cx.old reg }
+    requires { Ready_ cx.old.as-it-is × ReadOk cx.old.as-it-is reg }
     ensures { Did cx.old cx.new [] × (Fine cx.new → PlacedX cx.old cx.new f result reg) }
 {
     let at = cx.at;
@@ -203,7 +203,7 @@ pub fn xm_operand(cx: &mut Cx, f: Float, reg: Reg) -> Xm
 
 /// `dst op= by`, with `by` as an immediate if it fits.
 pub fn apply(cx: &mut Cx, op: AluOp, w: Width, dst: Rm, by: Operand)
-    requires { Ready_ cx.old × OperandOk cx.old by }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is by }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new

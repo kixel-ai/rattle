@@ -33,7 +33,7 @@ pub struct Run {
 }
 
 pub fn run_from(e: &Emitter<'_>, first: Op, start: u32) -> Option<Run>
-    requires { CanScan e.now start × HasOperands e.now.b.now first }
+    requires { CanScan e.now.as-it-is start × HasOperands e.now.b.now first }
     ensures { IfSome result (IsWhole e.now first start) }
 {
     let key = key_of(e.b, first, first)?;
@@ -76,10 +76,10 @@ where
     l >= 1,
     logic l
     requires {
-        CanScan e.old start
-        × CanWrite e.old start first
+        CanScan e.old.as-it-is start
+        × CanWrite e.old.as-it-is start first
         × ((first.kind ≡ Kinds.Branch) × (first.width ≤ 8))
-        × IsWhole e.old first start run
+        × IsWhole e.old.as-it-is first start run
     }
     ensures same { SameButCode e.old e.new × (e.new.moves.old ≡ e.old.moves.old) }
     ensures tabled {
@@ -98,7 +98,7 @@ fn entries<level l>(e: &mut Emitter<'_>, start: u32, last: u32)
 where
     l >= 1,
     logic l
-    requires { CanScan e.old start × (start ≤ last) × (last < e.old.count) }
+    requires { CanScan e.old.as-it-is start × (start ≤ last) × (last < e.old.count) }
     ensures { HasEntries e.old e.new start (last + 1) }
 {
     for position in start..last + 1 {

@@ -1,0 +1,61 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- How a `spec` sees each argument in what it says of the moment before the call. The compiler gives the
+-- views, so none of that can read a `&mut`'s last value.
+mod Seeing {𝓁} where
+from RattleAssertions.Assertion {𝓁} use Resources
+from RattleDescriptions.Callable {𝓁} use Over
+from RattleDescriptions.Mode {𝓁} use Effects
+from RattleDescriptions.Spec {𝓁} use Limit, SourceRun
+from RattleGenerated.PreState use Before, Seen, Views, as_it_is, same_views, through
+from RattleOwnership.Setting {𝓁} use Setting, the_base
+from RattleOwnership.Source {𝓁} use SourceType
+from std.List use List, [], ◌∷◌
+
+abbrev pub values : List SourceType → List (Type 0)
+values [] = []
+values (T ∷ rest) = T.Value ∷ values rest
+
+abbrev pub over {ℓ} : (types : List SourceType) (views : Views (values types)) (A : Type ℓ)
+    → Seen (values types) views A
+    → Over types A
+over [] _ _ it = it
+over (_ ∷ rest) (as_it_is, views) A it = λ x. over rest views A (it x)
+over (_ ∷ rest) (through view, views) A it = λ x. over rest views A (it (view x))
+
+mod _ (parameters : List SourceType) (views : Views (values parameters)) where
+  abbrev pub SeenLimit : Type (𝓁 + 1)
+  SeenLimit = Before (values parameters) views Effects
+
+  abbrev pub limit : SeenLimit → Limit parameters
+  limit it this = over parameters views Effects (it this)
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  -- The variable of `spec { λ run. .. }`, whose type says how its triples see the arguments.
+  pub record SeenRun (parameters : List SourceType) (result : SourceType)
+      (views : Views (values parameters)) : Type (𝓁 + 2) where
+    pub run : SourceRun parameters result
+
+  mod _ {parameters : List SourceType} {result : SourceType} where
+    abbrev pub seen_by : (views : Views (values parameters))
+        → SourceRun parameters result
+        → SeenRun parameters result views
+    seen_by _ run = record { run = run }
+
+    abbrev pub seen_whole :
+        SourceRun parameters result → SeenRun parameters result (same_views (values parameters))
+    seen_whole = seen_by (same_views (values parameters))
+
+    -- A spec's text, as what it says of a run.
+    abbrev pub with_views : (views : Views (values parameters))
+        → (SeenRun parameters result views → Type (𝓁 + 2))
+        → SourceRun parameters result
+        → Type (𝓁 + 2)
+    with_views views text run = text (seen_by views run)
+
+    abbrev pub without_views :
+        (SeenRun parameters result (same_views (values parameters)) → Type (𝓁 + 2))
+        → SourceRun parameters result
+        → Type (𝓁 + 2)
+    without_views = with_views (same_views (values parameters))

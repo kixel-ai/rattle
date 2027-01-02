@@ -129,7 +129,11 @@ mod _ {State A B : Type 0} {post : State → ℕ → B → State → Type 𝓁} 
   still_left _ _ _ zero (_ ∷ _) never = impossible never
   still_left _ _ _ (suc _) [] never = impossible never
 
-  views_all : (it : State) (turns : List ℕ) (made : List B)
+mod _ {State Turn A B : Type 0} {post : State → Turn → B → State → Type 𝓁} (rest : State → List A)
+    (view : B → A)
+    (takes : (it : State) (turn : Turn) (x : B) (after : State) → post it turn x after → rest it ≡ view x ∷ rest after)
+    where
+  views_all : (it : State) (turns : List Turn) (made : List B)
       → Steps post it turns made
       → length made ≡ length (rest it)
       → map view made ≡ rest it
@@ -140,6 +144,17 @@ mod _ {State A B : Type 0} {post : State → ℕ → B → State → Type 𝓁} 
       ap (λ others. view x ∷ others) (views_all next turns made later omega) ∙ sym first
   views_all _ [] (_ ∷ _) never _ = impossible never
   views_all _ (_ ∷ _) [] never _ = impossible never
+
+  -- Each step takes one, so there is one for each turn.
+  may_take_each : (it : State) (turns : List Turn)
+      → length turns ≡ length (rest it)
+      → MayStep (λ now _. Lift {0, 𝓁} (0 < length (rest now))) post it turns
+  may_take_each _ [] _ = tt
+  may_take_each it (_ ∷ turns) same = (
+      record { lower = omega only same },
+      λ x next gave.
+        let first = ap length (takes _ _ x next gave) in
+        may_take_each next turns (grind only (first, same)))
 
 at_view : {A B : Type 0} (view : B → A) (list : List B) (index : ℕ) (x : B)
     → get_elem? list index ≡ some x
@@ -162,15 +177,20 @@ array-impl-T-N-each_ref _ = record {
 }
 
 pub array-impl-T-N-each_mut : (generics : _) → needs.array-impl-T-N-each_mut-needs generics
-array-impl-T-N-each_mut _ = record {
-  from_fn-requires = λ known index made _ below steps.
-      grind (still_left (λ it. it.items.old.rest.old) (λ x. x.old) (λ _ _ _ _ gave. gave.lower.0) _ _ 0 index made steps);
+array-impl-T-N-each_mut generics = record {
+  step_through-requires = λ known.
+      may_take_each (λ it. it.rest.old) (λ x. x.old) (λ _ _ _ _ gave. gave.lower.0) _
+        (replicate generics.N tt) (grind (length-replicate generics.N tt));
   returns-clause-before = λ known.
-      grind (views_all (λ it. it.items.old.rest.old) (λ x. x.old) (λ _ _ _ _ gave. gave.lower.0) _ _ _
-        known.from_fn.ensures.value grind);
+      let over = known.over.ensures.value.0 in
+      let all = views_all (λ it. it.rest.old) (λ x. x.old) (λ _ _ _ _ gave. gave.lower.0) _ _ _
+        known.step_through.ensures.value (grind (ap (λ rest. rest.old) over)) in
+      all ∙ ap (λ rest. rest.old) over;
   returns-clause-after = λ known.
-      grind (views_all (λ it. it.items.old.rest.new) (λ x. x.new) (λ _ _ _ _ gave. gave.lower.1) _ _ _
-        known.from_fn.ensures.value grind);
+      let (over, same) = known.over.ensures.value in
+      let all = views_all (λ it. it.rest.new) (λ x. x.new) (λ _ _ _ _ gave. gave.lower.1) _ _ _
+        known.step_through.ensures.value (grind (ap (λ rest. rest.new) over, same)) in
+      grind only (all, ap (λ rest. rest.new) over);
 }
 
 -- ---- Defaults

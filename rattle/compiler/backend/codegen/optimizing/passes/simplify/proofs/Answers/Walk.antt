@@ -58,7 +58,7 @@ from Rattle.simplify.specs.Walk.Between use
     source_of
 from Rattle.simplify.specs.Walk.Calling use HomesTo, OutOnly, operand_at
 from Rattle.simplify.specs.Walk.Known use k_of
-from Rattle.simplify.specs.Walk.Told use HeldIn, WalkOk, out_of, values_of
+from Rattle.simplify.specs.Walk.Told use HeldIn, WalkOk, out_of, values_of, walk_in
 from Rattle.simplify.specs.Walk.Values use InTable, Resolved, class_at
 from Rattle.simplify.types use
     values-known-Known as Known, walk-state-Dest as Dest, walk-state-Walk as Walker
@@ -185,7 +185,7 @@ walk-bind-returns known =
         (bridge.beside known.args.w.new known.in_reg-holder.ensures.value.0)).0 in
     bridge.but known.args.w.new (
       simp known.end-w
-        ((ok_named held.valued.ok
+        ((ok_named {w = walk_in held.valued.ok} held.valued.ok
               (record {
                 frame = record {
                   source = refl;
@@ -338,7 +338,7 @@ walk-call-loop-k-init known = record {
           rows_few known.borrow-resolve_all.new.f.now.results known.args.results
             known.requires.3.0) in
       (omega,
-        ok_rows _ _ _ (Inst.Call known.args.callee known.args.args known.copy_results-to.result) _ _
+        ok_rows (walk_in r.0) _ _ (Inst.Call known.args.callee known.args.args known.copy_results-to.result) _ _
           r.0
           record {
             source = refl;
@@ -1192,7 +1192,10 @@ walk-resolve_all-loop-k-preserved known =
               e₁ rs₀ in
           bridge.but known.at.result (
             simp (known.at.is, same_1) ((omega known.loop-k-test.is,
-                  ok_operands _ _
+                  ok_operands
+                    (walk_in
+                      ((simp (known.at.is, same_1) at (bridge.beside known.at.result k-holds)).0).1)
+                    _
                     (set
                       (out_of (record known.args.w.old {
                         f = known.args.w.old.f;

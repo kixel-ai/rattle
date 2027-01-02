@@ -32,7 +32,7 @@ use support::word;
 
 /// A count of turns, the other way.
 pub fn negated(e: &mut Emitter, count: Reg) -> Reg
-    requires { IsReady e.old × (Whole (out_of e.old) → count.id < regs_of e.old) }
+    requires { IsReady e.old.as-it-is × (Whole (out_of e.old.as-it-is) → count.id < regs_of e.old.as-it-is) }
     ensures {
         (Whole (out_of e.new) → result.id < regs_of e.new)
         × Wrote e.old e.new (λ φ ρ ρ'. ρ' result.id ≡ (2 ^ 64 - ρ count.id % 2 ^ 64) % 2 ^ 64)
@@ -77,8 +77,8 @@ fn pick(w: Width, q: u32) -> LaneOp
 /// Lanes of 32 or 64 bits in the opposite order.
 fn by_picks(e: &mut Emitter, a: Group) -> Group
     requires {
-        IsReady e.old
-        × Held e.old a
+        IsReady e.old.as-it-is
+        × Held e.old.as-it-is a
         × ((a.w ≡ Width.W32) ⊎ (a.w ≡ Width.W64))
         × (words_of e.old.turns a.w % 2 ≡ 0)
     }
@@ -130,11 +130,11 @@ fn place(q: u32, below: Operand, above: Operand) -> Operand
 /// nothing, which is how selection wants the four look-ups of a pair, to join them.
 fn looked_up(e: &mut Emitter, a: Group, below: Operand, above: Operand, other: bool) -> Group
     requires {
-        IsReady e.old
-        × Held e.old a
+        IsReady e.old.as-it-is
+        × Held e.old.as-it-is a
         × (words_of e.old.turns a.w % 2 ≡ 0)
-        × Older e.old below
-        × Older e.old above
+        × Older e.old.as-it-is below
+        × Older e.old.as-it-is above
     }
     ensures {
         Shaped e.new result a.w
@@ -158,8 +158,8 @@ fn looked_up(e: &mut Emitter, a: Group, below: Operand, above: Operand, other: b
 /// Lanes of 8 or 16 bits in the opposite order. The pair of words is the table of each look-up.
 fn by_lookups(e: &mut Emitter, a: Group) -> Group
     requires {
-        IsReady e.old
-        × Held e.old a
+        IsReady e.old.as-it-is
+        × Held e.old.as-it-is a
         × ((a.w ≡ Width.W8) ⊎ (a.w ≡ Width.W16))
         × (words_of e.old.turns a.w % 2 ≡ 0)
     }
@@ -181,7 +181,7 @@ fn by_lookups(e: &mut Emitter, a: Group) -> Group
 
 /// The lanes of all the words, in the opposite order.
 pub fn reversed(e: &mut Emitter, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures {
         Shaped e.new result a.w × Wrote e.old e.new (λ φ ρ ρ'. Reverses e.old.turns ρ ρ' result a)
     }
@@ -201,7 +201,7 @@ pub fn reversed(e: &mut Emitter, a: Group) -> Group
 /// turns come in the opposite order.
 pub fn against(b: &mut Body, row: usize, w: Width, addr: Addr) -> Group
     requires {
-        Set b.old
+        Set b.old.as-it-is
         × (row < len_of b.old.f.now b.old.t.now)
         × ((d : Reg) × (row_at b.old.f.now b.old.t.now row ≡ Inst.Load w d addr))
         × ((range_of b.old.p.now.ranges row).against ≡ true)
@@ -229,9 +229,9 @@ pub fn against(b: &mut Body, row: usize, w: Width, addr: Addr) -> Group
 /// for a neighbor, since it fills its stride.
 pub fn store_against(b: &mut Body, row: usize, addr: Addr, lanes: Group)
     requires {
-        Set b.old
+        Set b.old.as-it-is
         × (row < len_of b.old.f.now b.old.t.now)
-        × Held b.old.e lanes
+        × Held b.old.e.as-it-is lanes
         × (b.old.waiting ≡ Option.none)
         × ((range_of b.old.p.now.ranges row).against ≡ true)
     }

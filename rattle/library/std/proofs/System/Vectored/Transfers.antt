@@ -24,7 +24,7 @@ from Rattle.std.crate.proofs.System.Io.Steps {𝓁} use
 from Rattle.std.crate.proofs.System.Io.Transfers {𝓁} use is_answer
 from Rattle.std.crate.proofs.System.Vectored.Calls {𝓁} use
     a_readv, a_writev, head_of, readv_rule, writev_rule
-from Rattle.std.crate.proofs.System.Vectored.Filling {𝓁} use as_rooms
+from Rattle.std.crate.proofs.System.Vectored.Filling {𝓁} use as_rooms, first_sizes_seen
 from Rattle.std.crate.proofs.System.Vectored.Lists {𝓁} use both_parts, length_taken
 from Rattle.std.crate.proofs.System.Vectored.Steps {𝓁} use
     after_read, front_places, it_reads, it_writes, known_item, len_row, len_use, mut_ptr_row,
@@ -37,6 +37,7 @@ from Rattle.std.specs.System.Vectored use sizes, two_words
 use Rattle.std.types {𝓁} as types
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
+from RattleDescriptions.Io.Sessions use OwnStep
 from RattleDescriptions.Linking.HostFacts {𝓁} use SupportsSystemCalls, makes_system_call
 from RattleDescriptions.Use {𝓁} use of_the_host, partial_only
 from RattleLanguage.Target use signed_word
@@ -479,7 +480,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     may_own x.1 (a.ghost.1).1
                       (Scatters head.name file head.options
                         (sizes (take 1024 (as_rooms z.0 models))) (a.ghost.1).1)
-                      (λ it own. z.1.0.1 it (record { lower = own })) _
+                      (λ it own.
+                        z.1.0.1 it (record {
+                          lower =
+                              subst
+                                (λ rooms.
+                                  OwnStep (Scatters head.name file head.options rooms (a.ghost.1).1)
+                                    it)
+                                (first_sizes_seen 1024 (as_rooms z.0 models)) own;
+                        }))
+                      _
                       (it_reads 1024 head z.0 m [] received answer old (a.ghost.1).1 was))
           r ← obtain "after" itself
           have [ "after" ] [ "permit", "ends", "alive", "thread" ] itself

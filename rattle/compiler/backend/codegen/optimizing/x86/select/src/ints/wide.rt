@@ -23,7 +23,7 @@ use x64::{Op, RAX, RDX, WideOp};
 
 /// Leaves its two results in rax and rdx.
 fn on_pair(cx: &mut Cx, op: WideOp, s: Size, lhs: Operand, rhs: Operand)
-    requires { Ready_ cx.old × OperandOk cx.old lhs × OperandOk cx.old rhs }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is lhs × OperandOk cx.old.as-it-is rhs }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -45,7 +45,10 @@ fn on_pair(cx: &mut Cx, op: WideOp, s: Size, lhs: Operand, rhs: Operand)
 }
 
 pub fn mul_high_signed(cx: &mut Cx, s: Size, to: Reg, lhs: Operand, rhs: Operand)
-    requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old lhs × OperandOk cx.old rhs }
+    requires {
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is lhs
+        × OperandOk cx.old.as-it-is rhs
+    }
     ensures { LineSelected cx.old cx.new (MidInst.Bin BinOp.MulHighSigned s to lhs rhs) }
 {
     cx.def_gpr(to);
@@ -55,7 +58,9 @@ pub fn mul_high_signed(cx: &mut Cx, s: Size, to: Reg, lhs: Operand, rhs: Operand
 
 /// Both halves of a product of words.
 pub fn product(cx: &mut Cx, signed: bool, low: Reg, high: Reg, of: Sides)
-    requires { Ready_ cx.old × RegOk cx.old low × RegOk cx.old high × SidesOk cx.old of }
+    requires {
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is low × RegOk cx.old.as-it-is high × SidesOk cx.old.as-it-is of
+    }
     ensures { MultipliesBoth chip cx.old cx.new signed low high of }
 {
     if !signed {
@@ -74,7 +79,10 @@ pub fn product(cx: &mut Cx, signed: bool, low: Reg, high: Reg, of: Sides)
 }
 
 pub fn div(cx: &mut Cx, op: DivOp, s: Size, to: Reg, lhs: Operand, rhs: Operand)
-    requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old lhs × OperandOk cx.old rhs }
+    requires {
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is lhs
+        × OperandOk cx.old.as-it-is rhs
+    }
     ensures { LineSelected cx.old cx.new (MidInst.Div op s to lhs rhs) }
 {
     cx.def_gpr(to);
@@ -101,11 +109,11 @@ pub fn div(cx: &mut Cx, op: DivOp, s: Size, to: Reg, lhs: Operand, rhs: Operand)
 /// The pair is the dividend as it stands.
 pub fn divide_long(cx: &mut Cx, rest: bool, to: Reg, high: Reg, low: Reg, divisor: Reg)
     requires {
-        Ready_ cx.old
-        × RegOk cx.old to
-        × OperandOk cx.old (Operand.Reg high)
-        × OperandOk cx.old (Operand.Reg low)
-        × OperandOk cx.old (Operand.Reg divisor)
+        Ready_ cx.old.as-it-is
+        × RegOk cx.old.as-it-is to
+        × OperandOk cx.old.as-it-is (Operand.Reg high)
+        × OperandOk cx.old.as-it-is (Operand.Reg low)
+        × OperandOk cx.old.as-it-is (Operand.Reg divisor)
     }
     ensures { LineSelected cx.old cx.new (MidInst.Three (ThreeOp.Divide rest) to high low divisor) }
 {

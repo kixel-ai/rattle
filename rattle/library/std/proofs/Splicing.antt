@@ -5,7 +5,7 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Splicing {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.core.specs.Traits.Iterator use or_empty
+from Rattle.core.specs.Traits.Iterator use old_or_empty, or_empty
 from Rattle.core.specs.Lemmas.Traits.Clone use equal_clones
 from Rattle.core.specs.Lemmas.Text.Str use
     before_suffix, boundary_in_front, boundary_in_whole, past_one, test_append, test_cut, test_in,
@@ -15,6 +15,8 @@ from Rattle.core.specs.Lemmas.Text.Utf8 use utf8_encode
 from Rattle.core.specs.Text.Str use IsBoundary, IsRange, between, is_utf8
 from Rattle.core.specs.Text.Utf8 use IsFirst, encode, encode_all
 use Rattle.std.crate.needs {𝓁} as needs
+from RattleGenerated.PreState use before_mut, before_option_by
+from RattleOwnership.References use MutValue
 from native.List use
     drop, drop-append_of_le, drop-drop, drop_left, drop_of_length-le, get_elem?, length, lengths,
     set, set-eq-take-append-cons-drop, take, take-append-drop, take-append_of_le, take-take,
@@ -22,7 +24,7 @@ from native.List use
 from std.Bool use cond, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
-from std.Option use some
+from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 parted : (n : ℕ) (front back : List ℕ)
@@ -234,13 +236,20 @@ cut_within text start end front back range same is_back =
         (parted start before front sizes.0).1),
       cc only (joined, parts.1))
 
+-- The invariant sees only what the string is now.
+unread : (string : Option (MutValue (List ℕ))) {start end : ℕ}
+    → IsRange (old_or_empty (before_option_by string (before_mut (0, 0)))) start end
+    → IsRange (or_empty string).old start end
+unread none range = range
+unread (some _) range = range
+
 pub string-drain-impl-Iterator-for-Drain-next-overflow_sub-start :
     needs.string-drain-impl-Iterator-for-Drain-next-overflow_sub-start-goal
 string-drain-impl-Iterator-for-Drain-next-overflow_sub-start it =
     let now = it.fields_of-self in
     let cut =
       cut_within (or_empty now.string).old now.unread.start now.unread.end
-        (encode it.in_ok-first.field-0) it.as_str-2.result.now it.invariant_of-self.is_unread grind
+        (encode it.in_ok-first.field-0) it.as_str-2.result.now (unread now.string it.invariant_of-self.is_unread) grind
         (test_in it.as_bytes.ensures.is_utf8) in
     grind cut
 
@@ -250,7 +259,7 @@ string-drain-impl-Iterator-for-Drain-next-invariant_of-self it =
     let now = it.fields_of-self in
     let cut =
       cut_within (or_empty now.string).old now.unread.start now.unread.end
-        (encode it.in_ok-first.field-0) it.as_str-2.result.now it.invariant_of-self.is_unread grind
+        (encode it.in_ok-first.field-0) it.as_str-2.result.now (unread now.string it.invariant_of-self.is_unread) grind
         (test_in it.as_bytes.ensures.is_utf8) in
     grind cut
 
@@ -260,7 +269,7 @@ string-drain-impl-Iterator-for-Drain-next-returns it =
     let now = it.fields_of-self in
     let cut =
       cut_within (or_empty now.string).old now.unread.start now.unread.end
-        (encode it.in_ok-first.field-0) it.as_str-2.result.now it.invariant_of-self.is_unread grind
+        (encode it.in_ok-first.field-0) it.as_str-2.result.now (unread now.string it.invariant_of-self.is_unread) grind
         (test_in it.as_bytes.ensures.is_utf8) in
     grind cut
 
@@ -271,7 +280,7 @@ string-drain-impl-DoubleEndedIterator-for-Drain-next_back-invariant_of-self it =
     let last = it.in_ok-last.field-0 in
     let cut =
       cut_within (or_empty now.string).old now.unread.start now.unread.end it.borrow-next_back.new
-        (encode last) it.invariant_of-self.is_unread grind (test_in (utf8_encode last grind)) in
+        (encode last) (unread now.string it.invariant_of-self.is_unread) grind (test_in (utf8_encode last grind)) in
     grind cut
 
 pub string-drain-impl-DoubleEndedIterator-for-Drain-next_back-returns :
@@ -281,7 +290,7 @@ string-drain-impl-DoubleEndedIterator-for-Drain-next_back-returns it =
     let last = it.in_ok-last.field-0 in
     let cut =
       cut_within (or_empty now.string).old now.unread.start now.unread.end it.borrow-next_back.new
-        (encode last) it.invariant_of-self.is_unread grind (test_in (utf8_encode last grind)) in
+        (encode last) (unread now.string it.invariant_of-self.is_unread) grind (test_in (utf8_encode last grind)) in
     grind cut
 
 -- ---- `String`

@@ -96,7 +96,7 @@ pub fn find(
 }
 
 fn lines(e: &mut Emitter, a: Group, count: u64, w: Width) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures {
         Shaped e.new result w
         × Wrote e.old e.new (λ φ ρ ρ'. (f : ℕ → ℕ)
@@ -117,7 +117,7 @@ pub fn emit(
     w: Width,
     at: Width,
 ) -> Group
-    requires { Set b.old × Reaches op s count w at }
+    requires { Set b.old.as-it-is × Reaches op s count w at }
     ensures {
         Held b.new.e result
         × Pure b.old b.new (λ σ μ ρ ρ'.

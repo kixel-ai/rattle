@@ -1,0 +1,759 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Sections as in `refused.rt`. Before a call no `&mut`'s last value is known, so a clause about that moment sees
+//! a record with only an `old`.
+
+// ---- Each clause may read what a reference points to at the call, and an `ensures` its last value: accepted
+
+pub struct Both<'a, T> { pub first: &'a mut T, pub count: u8 }
+
+pub fn f(x: &mut u8)
+    requires { x.old < 5 }
+    ensures { x.new ≡ x.old + 1 }
+    total_if { x.old ≡ 1 }
+    panics_only_if { x.old ≡ 2 }
+{
+    *x += 1;
+}
+
+pub fn swap(x: &mut u8, y: &mut u8)
+    requires { x.old ≡ y.old }
+    ensures { (x.new ≡ y.old) × (y.new ≡ x.old) }
+{
+    std::mem::swap(x, y);
+}
+
+pub fn within(both: Both<'_, u8>, pair: (&mut u8, u8), nested: &mut &mut u8, some: Option<&mut u8>, all: &[&mut u8])
+    requires both { both.first.old < both.count }
+    requires pair { pair.0.old < pair.1 }
+    requires nested { nested.old.old < 5 }
+    requires some { some ≡ None → both.count ≡ 1 }
+    ensures { both.first.new ≡ both.first.old }
+{
+}
+
+pub fn events(x: &mut u8)
+    requires io { x.old < 5 }
+    always io { x.old < 5 }
+    ensures io { x.new ≡ x.old }
+{
+}
+
+// ---- So may the conditions of a spec, and its last part the last value: accepted
+
+pub fn partial(x: &mut u8, by: u8)
+    spec {
+        λ run. partial (λ _ x by. panics_only_if (Lift (x.old ≡ by))) (λ _ x by. x.old + by < 9) run
+          λ _ x by _. x.new ≡ x.old + by
+    }
+{
+    *x += by;
+}
+
+pub fn total_if(x: &mut u8)
+    spec {
+        λ run. total_if (λ _ x. x.old < 7) (λ _ x. panics_only_if (Lift (x.old ≡ 9))) (λ _ x. x.old < 9) run
+          (λ _ x _. x.new ≡ x.old)
+          × performs_only (λ _ x. panics_only_if (Lift (x.old ≡ 9))) run
+    }
+{
+}
+
+pub fn with_account(x: &mut u8)
+    spec {
+        λ run. total_triple (λ _ _ x. panics_only_if (Lift (x.old ≡ 9))) (λ _ _ x. x.old < 9) run
+          (λ _ _ x _ _. x.new ≡ x.old)
+    }
+{
+}
+
+pub fn limited(x: &mut u8)
+    requires { x.old < 9 }
+    spec { λ run. limited_to (λ _ x. panics_only_if (Lift (x.old ≡ 1))) this-clauses run }
+{
+}
+
+pub fn beside(x: &mut u8)
+    requires { x.old < 9 }
+    ensures { x.new ≡ x.old }
+    spec { λ run. total_if (λ _ x. Lift (x.old ≡ 1)) (λ _ x. panics_only_if (Lift (x.old ≡ 1))) requires run ensures }
+{
+}
+
+// ---- A trait's clauses may too, and each impl's: accepted
+
+pub trait Step {
+    ghost is_ready: { Self → Type 0 };
+
+    fn step(&mut self, by: &mut u8)
+        requires { is_ready self.old × (by.old < 9) }
+        ensures { by.new ≡ by.old };
+
+    fn reset(&mut self, by: &mut u8)
+        spec { λ run. partial (λ _ _ by. panics_only_if (Lift (by.old ≡ 1))) (λ _ self by. is_ready self.old) run (λ _ _ by _. by.new ≡ 0) };
+}
+
+impl Step for u8 {
+    ghost is_ready = { λ it. it < 5 };
+
+    fn step(&mut self, by: &mut u8)
+        spec { λ run. total (λ _ _ by. panics_only_if (Lift (by.old ≡ 1))) (λ _ self by. Lift ((self.old < 5) × (by.old < 9))) run (λ _ _ by _. Lift (by.new ≡ by.old)) }
+    {
+    }
+
+    fn reset(&mut self, by: &mut u8) {
+        *by = 0;
+    }
+}
+
+pub fn twice<T: Step>(it: &mut T, by: &mut u8)
+    requires { T-Step.is_ready it.old × (by.old < 9) }
+{
+    it.step(by);
+}
+
+// ---- A closure's clauses may too, of its parameters and captures: accepted
+
+pub fn f(total: &mut u8, x: &mut u8) {
+    let mut add = |by: &mut u8|
+        requires { total.old + by.old < 9 }
+        ensures { by.new ≡ 0 }
+    {
+        *total += *by;
+        *by = 0;
+    };
+    add(x);
+}
+
+pub fn once(total: &mut u8) {
+    let set = move |by: &mut u8|
+        spec { λ run. partial (λ _ by. panics_only_if (total.old ≡ by.old)) (λ _ by. total.old + by.old < 9) run (λ _ by _. (total.new ≡ 0) × (by.new ≡ by.old)) }
+    {
+        *total = 0;
+    };
+    set(&mut 1);
+}
+
+// ---- A closure's spec may span lines, and use the triple's name and words in other places: accepted
+
+pub fn once(total: &mut u8) {
+    let set = move |to: &mut u8|
+        spec {
+            λ run. partial -- to (λ _
+              (λ _ to. panics_only_if
+                (total.old ≡ to.old))
+              (λ _ to.
+                total.old + to.old < 9)
+              run
+              λ _ to _.
+                (total.new ≡ 0) × (to.new ≡ to.old)
+        }
+    {
+        *total = 0;
+    };
+    set(&mut 1);
+}
+
+// ---- A type that is applied to a closure shows its model, if the closure captures no reference: accepted
+
+use core::marker::Model;
+
+struct Counted<F> { call: F, used: u8 }
+
+fn touch<F>(held: &mut Counted<F>) {}
+
+impl<F> Model for Counted<F> {
+    ghost Value = { ℕ };
+    ghost Counted = { λ call used. used };
+}
+
+pub fn f(by: u8) {
+    let mut held = Counted { call: move || by, used: 1 };
+    let mut step = || requires { held.old < 5 } { touch(&mut held); };
+    step();
+}
+
+// ---- It shows nothing if the closure captures one: MayHoldMut
+
+use core::marker::Model;
+
+struct Counted<F> { call: F, used: u8 }
+
+fn touch<F>(held: &mut Counted<F>) {}
+
+impl<F> Model for Counted<F> {
+    ghost Value = { ℕ };
+    ghost Counted = { λ call used. used };
+}
+
+pub fn f(x: &mut u8) {
+    let mut held = Counted { call: || { *x = 1; }, used: 1 };
+    let mut step = || requires { held.old < 5 } { touch(&mut held); };
+    step();
+}
+
+// ---- So may a limit on a trait's method or on a closure, of its parameters and captures: accepted
+
+pub trait Limited {
+    fn step(&mut self, by: &mut u8)
+        requires { by.old < 9 }
+        spec { λ run. limited_to (λ _ _ by. panics_only_if (Lift (by.old ≡ 1))) this-clauses run };
+}
+
+pub fn f(total: &mut u8, x: &mut u8) {
+    let mut add = |by: &mut u8|
+        requires { by.old < 9 }
+        spec { λ run. limited_to (λ _ by. panics_only_if (total.old ≡ by.old)) this-clauses run }
+    {
+        *total = 0;
+        *by = 0;
+    };
+    add(x);
+}
+
+// ---- A precondition would read a last value: no field `new`
+
+pub fn f(x: &mut u8)
+    requires { x.new ≡ 5 }
+{
+}
+
+// ---- So would one with spaces in its parentheses: no field `new`
+
+pub fn f(x: &mut u8)
+    requires { ( x ).new ≡ 5 }
+{
+}
+
+// ---- So would one that calls it something else: no field `new`
+
+pub fn f(x: &mut u8)
+    requires { let y = x in y.new ≡ 5 }
+{
+}
+
+// ---- So would one after what isn't a comment: no field `new`
+
+pub fn f(x: &mut u8)
+    requires { ("--" ≡ "--") × (x.new ≡ 5) }
+{
+}
+
+// ---- So would one that passes it to a function: no field `new`
+
+pub fn f(x: &mut u8)
+    requires { (λ (y : _). y.new ≡ 5) x }
+{
+}
+
+// ---- So would one of a pinned reference: no field `new`
+
+pub fn f(x: &pin mut u8)
+    requires { x.new ≡ 5 }
+{
+}
+
+// ---- Two references are never the same, since that would be about their last values: MayHoldMut
+
+pub enum Held<'a> { One(&'a mut u8), None }
+
+pub fn f(x: Held<'_>, y: Held<'_>)
+    requires { x ≡ y }
+{
+}
+
+// ---- That goes for the references themselves: PreMut
+
+pub fn f(x: &mut u8, y: &mut u8)
+    requires { x ≡ y }
+{
+}
+
+// ---- It goes for parts of one parameter: PreMut
+
+pub fn f(both: (&mut u8, &mut u8))
+    requires { both.0 ≡ both.1 }
+{
+}
+
+// ---- A struct's field may be called new, and hold a reference: no field `new`
+
+pub struct Change<'a> { pub new: &'a mut u8 }
+
+pub fn f(change: Change<'_>)
+    requires { change.new.new ≡ 5 }
+{
+}
+
+// ---- An enum may hold one, and shows nothing: MayHoldMut
+
+pub enum Held<'a> { One(&'a mut u8), None }
+
+pub fn f(x: Held<'_>)
+    requires { x.old ≡ 5 }
+{
+}
+
+// ---- When it ends can't depend on one: no field `new`
+
+pub fn f(x: &mut u8)
+    total_if { x.new ≡ 5 }
+{
+}
+
+// ---- Nor can when it panics: no field `new`
+
+pub fn f(x: &mut u8)
+    panics_only_if { x.new ≡ 5 }
+{
+}
+
+// ---- Nor can what it needs of earlier events: no field `new`
+
+pub fn f(x: &mut u8)
+    requires io { x.new ≡ 5 }
+    always io { x.old < 5 }
+{
+}
+
+// ---- Nor can what holds after each event: no field `new`
+
+pub fn f(x: &mut u8)
+    always io { x.new ≡ 5 }
+{
+}
+
+// ---- Nor can a limit: no field `new`
+
+pub fn f(x: &mut u8)
+    spec { λ run. limited_to (λ _ x. panics_only_if (Lift (x.new ≡ 1))) this-clauses run }
+{
+}
+
+// ---- Nor can a limit on a trait's method: no field `new`
+
+pub trait Limited {
+    fn step(&mut self, by: &mut u8)
+        spec { λ run. limited_to (λ _ _ by. panics_only_if (Lift (by.new ≡ 1))) this-clauses run };
+}
+
+// ---- Nor can one on a closure: no field `new`
+
+pub fn f(x: &mut u8) {
+    let mut reset = |by: &mut u8|
+        spec { λ run. limited_to (λ _ by. panics_only_if (by.new ≡ 1)) this-clauses run }
+    {
+        *by = 0;
+    };
+    reset(x);
+}
+
+// ---- Nor can it name a capture's: no field `new`
+
+pub fn f(total: &mut u8) {
+    let mut reset = ||
+        spec { λ run. limited_to (λ _. panics_only_if (total.new ≡ 1)) this-clauses run }
+    {
+        *total = 0;
+    };
+    reset();
+}
+
+// ---- Nor can one beside other clauses: no field `new`
+
+pub fn f(x: &mut u8)
+    requires { x.old < 9 }
+    spec { λ run. partial (λ _ x. panics_only_if (Lift (x.new ≡ 1))) requires run ensures }
+{
+}
+
+// ---- Nor can a spec's precondition: no field `new`
+
+pub fn f(x: &mut u8)
+    spec { λ run. partial (λ _ _. any_effects) (λ _ x. x.new ≡ 5) run (λ _ _ _. ⊤) }
+{
+}
+
+// ---- Whatever that calls it: no field `new`
+
+pub fn f(x: &mut u8)
+    spec { λ run. partial (λ _ _. any_effects) (λ _ y. y.new ≡ 5) run (λ _ _ _. ⊤) }
+{
+}
+
+// ---- Nor can its limit: no field `new`
+
+pub fn f(x: &mut u8)
+    spec { λ run. partial (λ _ x. panics_only_if (Lift (x.new ≡ 5))) (λ _ _. ⊤) run (λ _ _ _. ⊤) }
+{
+}
+
+// ---- Nor can its ending: no field `new`
+
+pub fn f(x: &mut u8)
+    spec { λ run. total_if (λ _ x. x.new ≡ 5) (λ _ _. any_effects) (λ _ _. ⊤) run (λ _ _ _. ⊤) }
+{
+}
+
+// ---- Nor can one that binds the account: no field `new`
+
+pub fn f(x: &mut u8)
+    spec { λ run. total_triple (λ _ _ _. any_effects) (λ _ _ x. x.new ≡ 5) run (λ _ _ _ _ _. ⊤) }
+{
+}
+
+// ---- Nor can its other conjuncts: no field `new`
+
+pub fn f(x: &mut u8)
+    spec { λ run. performs_only (λ _ x. panics_only_if (Lift (x.new ≡ 5))) run × terminates run }
+{
+}
+
+// ---- Nor can a trait's clause: no field `new`
+
+pub trait Step {
+    fn step(&mut self, by: &mut u8)
+        requires { by.new ≡ 5 };
+}
+
+// ---- Nor can its spec: no field `new`
+
+pub trait Step {
+    fn step(&mut self, by: &mut u8)
+        spec { λ run. partial (λ _ _ _. any_effects) (λ _ _ by. by.new ≡ 5) run (λ _ _ _ _. ⊤) };
+}
+
+// ---- Nor can an impl's: no field `new`
+
+pub trait Step {
+    fn step(&mut self, by: &mut u8);
+}
+
+impl Step for u8 {
+    fn step(&mut self, by: &mut u8)
+        spec { λ run. total (λ _ _ by. panics_only_if (Lift (by.new ≡ 1))) (λ _ _ _. ⊤) run (λ _ _ _ _. ⊤) }
+    {
+    }
+}
+
+// ---- A closure's precondition can't read its parameter's: no field `new`
+
+pub fn f(x: &mut u8) {
+    let g = |y: &mut u8|
+        requires { y.new ≡ 5 }
+    {};
+    g(x);
+}
+
+// ---- Nor what it captures: no field `new`
+
+pub fn f(x: &mut u8) {
+    let mut g = ||
+        requires { x.new ≡ 5 }
+    {
+        *x = 1;
+    };
+    g();
+}
+
+// ---- Nor can when it panics: no field `new`
+
+pub fn f(x: &mut u8) {
+    let g = |y: &mut u8|
+        panics_only_if { y.new ≡ 5 }
+    {};
+    g(x);
+}
+
+// ---- Nor can its spec: no field `new`
+
+pub fn f(x: &mut u8) {
+    let g = |y: &mut u8|
+        spec { λ run. partial (λ _ _. any_effects) (λ _ y. y.new ≡ 5) run (λ _ _ _. ⊤) }
+    {};
+    g(x);
+}
+
+// ---- Nor can that read what it captures: no field `new`
+
+pub fn f(x: &mut u8) {
+    let g = move |y: u8|
+        spec { λ run. partial (λ _ _. any_effects) (λ _ _. x.new ≡ 5) run (λ _ _ _. ⊤) }
+    {
+        *x = y;
+    };
+    g(1);
+}
+
+// ---- An invariant holds before its value's references have their last values: no field `new`
+
+pub struct Both<'a> {
+    pub first: &'a mut u8,
+    pub second: u8,
+    ghost is_so: { first.new ≡ second },
+}
+
+// ---- So does each variant's: no field `new`
+
+pub enum Both<'a> {
+    One {
+        first: &'a mut u8,
+        ghost is_so: { first.new ≡ 5 },
+    },
+    None,
+}
+
+// ---- It may read what they point to: accepted
+
+pub struct Both<'a> {
+    pub first: &'a mut u8,
+    pub second: u8,
+    ghost is_so: { first.old ≡ second },
+}
+
+// ---- A clause may pass a struct whole, and a reference to a predicate of any last value: accepted
+
+pub struct Both<'a, T> { first: &'a mut T, pub count: u8 }
+
+fn reads(both: &mut Both<'_, u8>, pair: (Both<'_, u8>, u8))
+    requires whole { (λ (it : contracts.Both-Value _). it.first.old < it.count) both.old.as-it-is }
+    requires part { pair.0.as-it-is.first.old < pair.1 }
+    requires any { ForAnyLast (λ it. it.old < 5) both.old.first.old }
+{
+}
+
+// ---- What that has as a last value isn't one: accepted
+
+pub struct Both<'a> { pub first: &'a mut u8 }
+
+fn f(both: Both<'_>)
+    requires { both.as-it-is.first.new < 5 }
+    ensures { both.first.old < 5 }
+{
+}
+
+// ---- A model may say what it shows then, if its fields do: accepted
+
+use core::marker::Model;
+
+struct Out<'a> { room: &'a mut u8, used: u8 }
+
+impl<'a> Model for Out<'a> {
+    ghost Value = { record { last : ℕ; room : ℕ; used : ℕ } };
+    ghost Out = { λ room used. record { last = room.new; room = room.old; used = used } };
+    ghost before = { λ it. let shown : ℕ × ℕ = (it.room, it.used) in shown };
+    ghost before_Out = { λ room used. (room.old, used) };
+}
+
+struct Outer<'a> { out: Out<'a> }
+
+impl<'a> Model for Outer<'a> {
+    ghost Value = { record { last : ℕ; room : ℕ; used : ℕ } };
+    ghost Outer = { λ out. out };
+    ghost before = { λ it. let shown : ℕ × ℕ = (it.room, it.used) in shown };
+    ghost before_Outer = { λ out. out };
+}
+
+fn f(out: &mut Outer<'_>)
+    requires { out.old.1 < out.old.0 }
+    ensures { out.new.last ≡ out.old.last }
+{
+}
+
+// ---- That shows no last value: `.last`: the components of a
+
+use core::marker::Model;
+
+struct Out<'a> { room: &'a mut u8, used: u8 }
+
+impl<'a> Model for Out<'a> {
+    ghost Value = { record { last : ℕ; room : ℕ; used : ℕ } };
+    ghost Out = { λ room used. record { last = room.new; room = room.old; used = used } };
+    ghost before = { λ it. let shown : ℕ × ℕ = (it.room, it.used) in shown };
+    ghost before_Out = { λ room used. (room.old, used) };
+}
+
+fn f(out: &mut Out<'_>)
+    requires { out.old.last ≡ 5 }
+{
+}
+
+// ---- Nor can what it says show one: no field `new`
+
+use core::marker::Model;
+
+struct Out<'a> { room: &'a mut u8, used: u8 }
+
+impl<'a> Model for Out<'a> {
+    ghost Value = { record { last : ℕ; room : ℕ; used : ℕ } };
+    ghost Out = { λ room used. record { last = room.new; room = room.old; used = used } };
+    ghost before = { λ it. let shown : ℕ × ℕ = (it.last, it.used) in shown };
+    ghost before_Out = { λ room used. (room.new, used) };
+}
+
+// ---- It has to be what its fields show: IsSeenAlike
+
+use core::marker::Model;
+
+struct Out<'a> { room: &'a mut u8, used: u8 }
+
+impl<'a> Model for Out<'a> {
+    ghost Value = { record { last : ℕ; room : ℕ; used : ℕ } };
+    ghost Out = { λ room used. record { last = room.new; room = room.old; used = used } };
+    ghost before = { λ it. let shown : ℕ × ℕ = (it.last, it.used) in shown };
+    ghost before_Out = { λ room used. (room.old, used) };
+}
+
+// ---- A model that says nothing shows nothing: MayHoldMut
+
+use core::marker::Model;
+
+struct Out<'a> { room: &'a mut u8, used: u8 }
+
+impl<'a> Model for Out<'a> {
+    ghost Value = { record { last : ℕ; room : ℕ; used : ℕ } };
+    ghost Out = { λ room used. record { last = room.new; room = room.old; used = used } };
+}
+
+fn f(out: &mut Out<'_>)
+    requires { out.old.used < 5 }
+{
+}
+
+// ---- A type with only a pointer may say that it holds one, and what it shows then: no field `new`
+
+ghost { from RattleOwnership.Formula use ftrue };
+ghost { from RattleOwnership.References use MutValue };
+ghost { from std.List use [], map };
+ghost { from std.Option use none };
+
+use core::marker::{Owns, PhantomData};
+
+pub struct Room<'a> { start: *const PhantomData<&'a mut u8> }
+
+unsafe impl<'a> Owns for Room<'a> {
+    ghost Value = { MutValue ℕ };
+    ghost decode = { λ _ _. record { old = 0; new = 0 } };
+    ghost before = { old_only };
+    ghost definition = { record { owned = λ _ _. ftrue; lent = λ _ _ _. ftrue; pinned = none } };
+}
+
+pub fn f(x: Room<'_>)
+    requires { x.new ≡ 5 }
+{
+}
+
+// ---- Nor does a list of them show one: no field `new`
+
+ghost { from RattleOwnership.Formula use ftrue };
+ghost { from RattleOwnership.References use MutValue };
+ghost { from std.List use [], map };
+ghost { from std.Option use none };
+
+use core::marker::{Owns, PhantomData};
+
+pub struct Room<'a> { start: *const PhantomData<&'a mut u8> }
+
+unsafe impl<'a> Owns for Room<'a> {
+    ghost Value = { MutValue ℕ };
+    ghost decode = { λ _ _. record { old = 0; new = 0 } };
+    ghost before = { old_only };
+    ghost definition = { record { owned = λ _ _. ftrue; lent = λ _ _ _. ftrue; pinned = none } };
+}
+
+pub fn f(all: &mut [Room<'_>])
+    requires { map (λ it. it.new) all.old ≡ [] }
+{
+}
+
+// ---- An impl may give one to a field two structs deep: no field `new`
+
+pub trait Source { type Item; }
+
+pub struct One;
+
+impl Source for One { type Item = &'static mut u8; }
+
+pub struct Peeking<I: Source> { pub held: I::Item }
+
+pub struct Outer { pub inner: Peeking<One> }
+
+pub fn f(x: Outer)
+    requires { x.inner.held.new ≡ 5 }
+{
+}
+
+// ---- That may be a slice: no field `new`
+
+pub trait Source { type Item; }
+
+pub struct Bytes;
+
+impl Source for Bytes { type Item = &'static mut [u8]; }
+
+pub struct Peeking<I: Source> { pub held: I::Item }
+
+pub struct Outer { pub inner: Peeking<Bytes> }
+
+pub fn f(x: Outer)
+    requires { x.inner.held.new ≡ [] }
+{
+}
+
+// ---- Or a struct that holds one, of which it shows nothing: MayHoldMut
+
+pub trait Source { type Item; }
+
+pub struct Pair<'a> { pub room: &'a mut u8, pub used: u8 }
+
+pub struct Pairs;
+
+impl Source for Pairs { type Item = Pair<'static>; }
+
+pub struct Peeking<I: Source> { pub held: I::Item }
+
+pub struct Outer { pub inner: Peeking<Pairs> }
+
+pub fn f(x: Outer)
+    requires { x.inner.held.room.new ≡ 5 }
+{
+}
+
+// ---- Nor does it show what another impl gives: MayHoldMut
+
+pub trait Source { type Item; }
+
+pub struct Bytes;
+
+impl Source for Bytes { type Item = &'static mut [u8]; }
+
+pub struct Peeking<I: Source> { pub held: I::Item }
+
+pub struct Peeks;
+
+impl Source for Peeks { type Item = Peeking<Bytes>; }
+
+pub struct Outer { pub inner: Peeking<Peeks> }
+
+pub fn f(x: Outer)
+    requires { x.inner.held.held.new ≡ [] }
+{
+}
+
+// ---- What an impl gives with no reference in it is as it is: accepted
+
+pub trait Source { type Item; }
+
+pub struct Numbers;
+
+impl Source for Numbers { type Item = u8; }
+
+pub struct Peeking<I: Source> { pub held: I::Item }
+
+pub struct Outer { pub inner: Peeking<Numbers> }
+
+pub fn f(x: Outer, y: Outer)
+    requires { (x ≡ y) × (x.inner.held ≡ 5) }
+{
+}

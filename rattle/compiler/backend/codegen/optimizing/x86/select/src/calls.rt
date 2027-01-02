@@ -22,7 +22,7 @@ use x64::RSP;
 use x64_convention::is_kept;
 
 pub fn send(cx: &mut Cx, at: At, word: Operand)
-    requires { Ready_ cx.old × OperandOk cx.old word × (Fine cx.old → Travels at) }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word × (Fine cx.old.as-it-is → Travels at) }
     ensures { Emitting cx.old cx.new (λ c c' code. PutsCode c c' code at word) }
 {
     match at {
@@ -36,7 +36,7 @@ pub fn send(cx: &mut Cx, at: At, word: Operand)
 }
 
 pub fn receive(cx: &mut Cx, at: At, dst: mid::Reg)
-    requires { Ready_ cx.old × RegOk cx.old dst × (Fine cx.old → Travels at) }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is dst × (Fine cx.old.as-it-is → Travels at) }
     ensures {
         Emitting cx.old cx.new
           (λ c c' code. TakesCode c c' code at dst × Lone ((frame_of c).class dst.id))

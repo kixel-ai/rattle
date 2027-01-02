@@ -180,6 +180,7 @@ pub struct MutexGuard<'a, T> {
 unsafe impl<'a, T> Owns for MutexGuard<'a, T> {
     ghost Value = { specs.mutex.Guard T };
     ghost decode = { specs.mutex.decode_guard T-decode };
+    ghost before = { λ it. it };
     ghost definition = { specs.mutex.guard_definition Self-mir T-name lifetime-a };
 }
 

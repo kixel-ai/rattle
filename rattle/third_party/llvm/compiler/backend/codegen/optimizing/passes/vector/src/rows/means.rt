@@ -162,7 +162,7 @@ fn step_for(up: bool) -> BinOp
 }
 
 fn lines(e: &mut Emitter, x: Group, y: Group, up: bool) -> Group
-    requires { IsReady e.old × Held e.old x × Shaped e.old y x.w }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is x × Shaped e.old.as-it-is y x.w }
     ensures {
         Shaped e.new result x.w
         × Wrote e.old e.new (λ φ ρ ρ'. (f g : ℕ → ℕ)
@@ -178,7 +178,7 @@ fn lines(e: &mut Emitter, x: Group, y: Group, up: bool) -> Group
 }
 
 pub fn emit(b: &mut Body, s: Size, sum: Operand, m: Mean) -> Group
-    requires { Set b.old × Halves b.old.f.now b.old.t.now b.old.p.now.bounds s sum 1 m }
+    requires { Set b.old.as-it-is × Halves b.old.f.now b.old.t.now b.old.p.now.bounds s sum 1 m }
     ensures {
         Held b.new.e result
         × Pure b.old b.new (λ σ μ ρ ρ'.

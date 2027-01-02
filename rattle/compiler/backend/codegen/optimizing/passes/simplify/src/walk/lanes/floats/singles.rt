@@ -58,9 +58,9 @@ pub fn is_single(v: &Values, line: Line) -> bool
 /// The line, in a block whose operations on `f32` the walk writes as lines on lanes.
 pub fn as_line(w: &Walk, of: OnFloats) -> Option<Line>
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) (Operand.Reg of.lhs)
-        × Live (out_of w.now) (Operand.Reg of.rhs)
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) (Operand.Reg of.lhs)
+        × Live (out_of w.now.as-it-is) (Operand.Reg of.rhs)
     }
     ensures { Raised w.now of result }
 {
@@ -85,7 +85,7 @@ const LOW: u64 = 0xffff_ffff;
 
 /// Whether any operation on `f32` goes by a line and a mask, in such a block.
 pub fn is_masked(w: &Walk, of: OnFloats) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
     ensures { T result → of.f ≡ Float.F32 }
 {
     let op = LaneOp::Float { op: of.op };
@@ -98,10 +98,10 @@ pub fn is_masked(w: &Walk, of: OnFloats) -> bool
 /// The low lane of the line, which drops what the operation made of the other lane.
 pub fn masked(w: &mut Walk, dest: Dest, of: OnFloats) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) (Operand.Reg of.lhs)
-        × Live (out_of w.old) (Operand.Reg of.rhs)
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.lhs)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.rhs)
     }
     ensures {
         Valued w.old w.new dest
@@ -129,7 +129,7 @@ pub fn masked(w: &mut Walk, dest: Dest, of: OnFloats) -> Operand
 
 /// The operation of which the line keeps the low lane, in the last walk.
 fn unmasked(w: &Walk, line: Line) -> Option<OnFloats>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { Unmasked w.now line result }
 {
     if w.stage != Stage::Last || !same(line.op, AND) || !is_word(w, line.rhs, LOW) {
@@ -157,7 +157,7 @@ fn unmasked(w: &Walk, line: Line) -> Option<OnFloats>
 /// Whether a float's sign turns by a line: an `f32` in such a block, and an `f64` in the last walk,
 /// so that the sign's bit can stay in a register round a loop.
 pub fn turns_sign(w: &Walk, f: Float) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let wanted = match f {
         Float::F32 => w.t.is_raised(w.block),
@@ -177,7 +177,9 @@ pub fn sign_bit(f: Float) -> u64
 
 /// The line that turns the sign.
 pub fn negated(w: &mut Walk, dest: Dest, f: Float, src: Reg) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) (Operand.Reg src) }
+    requires {
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) (Operand.Reg src)
+    }
     ensures { Valued w.old w.new dest (Holding (Operand.Reg src)) (sign_word f src) result }
 {
     let sign = moved(w, Dest::Fresh, imm(sign_bit(f)));
@@ -192,7 +194,7 @@ pub fn negated(w: &mut Walk, dest: Dest, f: Float, src: Reg) -> Operand
 
 /// The operation again, in the last walk.
 fn unraised(w: &Walk, line: Line) -> Option<OnFloats>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { Restored w.now line result }
 {
     let (LaneOp::Float { op }, Operand::Reg { reg: lhs }, Operand::Reg { reg: rhs }) = (
@@ -210,7 +212,7 @@ fn unraised(w: &Walk, line: Line) -> Option<OnFloats>
 
 /// The operation on `f32` that the line stands for, in the last walk.
 pub fn as_float(w: &Walk, line: Line) -> Option<OnFloats>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { Restoring w.now line result }
 {
     match unraised(w, line) {

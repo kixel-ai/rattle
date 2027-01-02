@@ -24,7 +24,7 @@ use mid_func::operand::reg;
 
 /// Whether `lhs` is known to be no less than `rhs`, on 32 bits.
 fn is_no_less(w: &Walk, lhs: Operand, rhs: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) lhs × Live (out_of w.now) rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) lhs × Live (out_of w.now.as-it-is) rhs }
     ensures { T result → NoBorrow w.now lhs rhs }
 {
     let test = Test::Int {
@@ -42,7 +42,8 @@ fn is_no_less(w: &Walk, lhs: Operand, rhs: Operand) -> bool
 /// Whether a line above added the two on 32 bits, and a test found the sum no less than a term.
 fn has_no_carry(w: &Walk, x: Reg, y: Reg) -> bool
     requires {
-        WalkOk w.now × Live (out_of w.now) (Operand.Reg x) × Live (out_of w.now) (Operand.Reg y)
+        WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg x)
+        × Live (out_of w.now.as-it-is) (Operand.Reg y)
     }
     ensures { T result → NoCarry w.now (Operand.Reg x) (Operand.Reg y) }
 {
@@ -71,7 +72,7 @@ fn has_no_carry(w: &Walk, x: Reg, y: Reg) -> bool
 }
 
 fn narrow(w: &Walk, op: BinOp, a: Operand, b: Operand) -> Option<Narrow>
-    requires { WalkOk w.now × Live (out_of w.now) a × Live (out_of w.now) b }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × Live (out_of w.now.as-it-is) b }
     ensures { IfSome result (AsNarrow w.now op a b) }
 {
     if !w.t.values.known_of(a).fits(Width::W32) || !w.t.values.known_of(b).fits(Width::W32) {
@@ -95,7 +96,8 @@ fn narrow(w: &Walk, op: BinOp, a: Operand, b: Operand) -> Option<Narrow>
 /// It waits for the last walk, since orders are read from the whole words.
 pub fn rule(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, b: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) b
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { LimbRule w.old w.new dest s op a b result }
 {

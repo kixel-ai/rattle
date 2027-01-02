@@ -47,7 +47,7 @@ fn mark(s: &mut Tables, block: Label, r: Reg, live: bool)
 /// Whether a register that the current instruction writes is live after it.
 pub fn is_needed<S: Chip>(cx: &mut CxOf<S>) -> bool
     requires ready_at {
-        Ready_ S-Chip.chip cx.old × (cx.old.at < cx.old.first + (mid_block cx.old).insts.len)
+        Ready_ S-Chip.chip cx.old.as-it-is × (cx.old.at < cx.old.first + (mid_block cx.old.as-it-is).insts.len)
     }
     ensures {
         Did S-Chip.chip cx.old cx.new []
@@ -67,7 +67,7 @@ pub fn is_needed<S: Chip>(cx: &mut CxOf<S>) -> bool
 /// Marks the registers that the current instruction writes as dead before it.
 pub fn kill_writes<S: Chip>(cx: &mut CxOf<S>)
     requires ready_at {
-        Ready_ S-Chip.chip cx.old × (cx.old.at < cx.old.first + (mid_block cx.old).insts.len)
+        Ready_ S-Chip.chip cx.old.as-it-is × (cx.old.at < cx.old.first + (mid_block cx.old.as-it-is).insts.len)
     }
     ensures {
         Ready_ S-Chip.chip cx.new
@@ -84,7 +84,7 @@ pub fn kill_writes<S: Chip>(cx: &mut CxOf<S>)
 
 /// Marks the register as dead before the block's end, whose code is to write it.
 pub fn take_over<S: Chip>(cx: &mut CxOf<S>, r: Reg)
-    requires ready_reg { Ready_ S-Chip.chip cx.old × RegOk cx.old r }
+    requires ready_reg { Ready_ S-Chip.chip cx.old.as-it-is × RegOk cx.old.as-it-is r }
     ensures {
         Ready_ S-Chip.chip cx.new
         × ((q : ℕ) → live_of cx.new q ≡ (live_of cx.old q && not (has_key (r.id ∷ []) q)))

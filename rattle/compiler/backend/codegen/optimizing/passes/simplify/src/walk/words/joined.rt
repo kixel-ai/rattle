@@ -30,7 +30,7 @@ const POWERS: u64 = 0x4530_0000_0010_0000;
 
 /// The word whose lower or upper half `part` has below its half of `TOPS`.
 fn word_of(w: &Walk, part: Reg, op: VectorOp) -> Option<Reg>
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg part) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg part) }
     ensures { PartOf w.now part op result }
 {
     let line = defined(w, reg(part))?;
@@ -47,7 +47,7 @@ fn word_of(w: &Walk, part: Reg, op: VectorOp) -> Option<Reg>
 
 /// The float from which `POWERS` was taken to make `x`.
 fn before_powers(w: &Walk, x: Reg) -> Option<Reg>
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg x) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg x) }
     ensures { Lowers w.now x result }
 {
     let Inst::FloatBin {
@@ -70,9 +70,9 @@ fn before_powers(w: &Walk, x: Reg) -> Option<Reg>
 /// The general register whose word the operation makes a float, if it has no top bit.
 fn small_word(w: &Walk, of: OnFloats) -> Option<Reg>
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) (Operand.Reg of.lhs)
-        × Live (out_of w.now) (Operand.Reg of.rhs)
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) (Operand.Reg of.lhs)
+        × Live (out_of w.now.as-it-is) (Operand.Reg of.rhs)
     }
     ensures { JoinsTo w.now of result }
 {
@@ -95,10 +95,10 @@ fn small_word(w: &Walk, of: OnFloats) -> Option<Reg>
 
 pub fn value(w: &mut Walk, dst: Reg, of: OnFloats) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) (Operand.Reg of.lhs)
-        × Live (out_of w.old) (Operand.Reg of.rhs)
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.lhs)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.rhs)
     }
     ensures {
         WalkOk w.new

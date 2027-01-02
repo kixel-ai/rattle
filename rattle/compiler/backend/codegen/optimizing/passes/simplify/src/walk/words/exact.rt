@@ -47,10 +47,10 @@ pub struct Narrow {
 impl Narrow {
     pub fn emit(self, w: &mut Walk, dest: Dest) -> Operand
         requires {
-            WalkOk w.old
-            × Aimed (out_of w.old) dest
-            × Live (out_of w.old) self.lhs
-            × Live (out_of w.old) self.rhs
+            WalkOk w.old.as-it-is
+            × Aimed (out_of w.old.as-it-is) dest
+            × Live (out_of w.old.as-it-is) self.lhs
+            × Live (out_of w.old.as-it-is) self.rhs
         }
         ensures {
             Valued w.old w.new dest (Both_ self.lhs self.rhs) (word_of (result_of self)) result
@@ -127,7 +127,7 @@ fn unsigned(out: &Func, v: &Values, whole: Operand) -> Option<Narrow>
 /// The operation whose result is the low `width` bits of `whole`. An unsigned sum waits for the last
 /// walk, since gaps are read from whole words.
 pub fn narrowed(w: &Walk, width: Width, whole: Operand) -> Option<Narrow>
-    requires { WalkOk w.now × Live (out_of w.now) whole }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) whole }
     ensures { IfSome result (LowOf (out_of w.now) (values_of w.now) width whole) }
 {
     if width != Width::W32 {
@@ -271,11 +271,11 @@ fn sides_of(n: Narrow, low: Operand) -> Sides
 /// round. A difference does where it is above its first term.
 fn of_terms(w: &mut Walk, cond: Cond, kept: Operand, whole: Operand, n: Narrow) -> Test
     requires {
-        WalkOk w.old
-        × Live (out_of w.old) kept
-        × Live (out_of w.old) whole
+        WalkOk w.old.as-it-is
+        × Live (out_of w.old.as-it-is) kept
+        × Live (out_of w.old.as-it-is) whole
         × IsEquality cond
-        × Overflows (out_of w.old) (values_of w.old) kept whole n
+        × Overflows (out_of w.old.as-it-is) (values_of w.old.as-it-is) kept whole n
     }
     ensures { KeptTest w.old w.new (Test.Int cond Width.W64 kept whole) result }
 {
@@ -303,11 +303,11 @@ fn of_terms(w: &mut Walk, cond: Cond, kept: Operand, whole: Operand, n: Narrow) 
 /// The same for a sum with a number, whose sign is known.
 fn of_step(w: &mut Walk, cond: Cond, kept: Operand, whole: Operand, n: Narrow, by: u64) -> Test
     requires {
-        WalkOk w.old
-        × Live (out_of w.old) kept
-        × Live (out_of w.old) whole
+        WalkOk w.old.as-it-is
+        × Live (out_of w.old.as-it-is) kept
+        × Live (out_of w.old.as-it-is) whole
         × IsEquality cond
-        × Overflows (out_of w.old) (values_of w.old) kept whole n
+        × Overflows (out_of w.old.as-it-is) (values_of w.old.as-it-is) kept whole n
         × (n.rhs ≡ Operand.Imm by)
     }
     ensures { KeptTest w.old w.new (Test.Int cond Width.W64 kept whole) result }
@@ -331,7 +331,7 @@ fn of_step(w: &mut Walk, cond: Cond, kept: Operand, whole: Operand, n: Narrow, b
 /// A test that an exact result fits 32 bits, in the form that selection reads from the flags of the
 /// operation. It waits for the last walk, since ranges are read from the exact result.
 pub fn of_overflow(w: &mut Walk, test: Test) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     let Test::Int {

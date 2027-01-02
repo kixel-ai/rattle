@@ -36,7 +36,7 @@ impl<'a> Builder<'a> {
     pub(crate) fn has_model(&self, head: HeadRef<'a>) -> bool {
         matches!(
             head,
-            HeadRef::Named(it) if self.seen(it).get().proof_view() == ProofView::Modeled
+            HeadRef::Named(it) if self.seen(it).get().proof_view().has_model_or_invariant()
                 && self.plan.has_model(it.id())
         )
     }

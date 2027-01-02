@@ -5,6 +5,7 @@
 from Prim.Native.Nat use zero, ℕ
 from Rattle.std.specs.System.Io use bytes_scattered, count_of, joined
 from RattleDenotation.Platform use Exchange
+from RattleGenerated.PreState use PreMut
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Pointer, Value, ptr
 from RattleOwnership.Builtin use IsMut, Mut, freadable
@@ -38,6 +39,10 @@ contents rooms = joined (map (λ (it : Room). it.old) rooms)
 
 abbrev pub sizes : List Room → List ℕ
 sizes = map λ (it : Room). length it.old
+
+-- The same, as a clause about the moment before a call sees them.
+abbrev pub sizes_before : List (PreMut (0, 0) (List ℕ)) → List ℕ
+sizes_before = map λ (it : PreMut (0, 0) (List ℕ)). length it.old
 
 -- The lists have the same buffers, whatever those hold now.
 abbrev pub AreSame : (before after : List Room) → Type 0

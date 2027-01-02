@@ -308,7 +308,9 @@ fn hurry(
     requires ready { specs.Ready blocks.old data.now at stop }
     requires inside { (from ≤ at) × (types.REACH ≤ at) × (at ≤ stop) × (stop + 512 ≤ length data.now) }
     requires steps { stop + 512 ≤ from + length steps.now }
-    ensures { specs.Passed blocks.old blocks.new at result × specs.Ready blocks.new data.now result stop }
+    ensures {
+        specs.Passed blocks.old blocks.new at result × specs.Ready (specs.ahead_of blocks.new) data.now result stop
+    }
 {
     let mut step = steps[at - from];
     if step & 0x1fd == 0 {

@@ -658,7 +658,7 @@ pub fn decide(t: &Tables, dom: &Dom, at: Label, test: Test) -> Truth
 
 /// Records the outcome for the code that this point dominates.
 pub fn assume(w: &mut Walk, test: Test, outcome: bool)
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { WalkOk w.new × Assumes w.old w.new test outcome }
 {
     narrow_by(w, test, outcome);
@@ -670,7 +670,7 @@ pub fn assume(w: &mut Walk, test: Test, outcome: bool)
 
 /// Narrows the ranges of the operands by a signed condition that holds.
 fn narrow_signed(w: &mut Walk, holding: Cond, width: Width, lhs: Operand, rhs: Operand)
-    requires { WalkOk w.old × Live (out_of w.old) lhs × Live (out_of w.old) rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) lhs × Live (out_of w.old.as-it-is) rhs }
     ensures { WalkOk w.new × Learns w.old w.new (Test.Int holding width lhs rhs) true }
 {
     let a = w.t.values.known_of(lhs);
@@ -688,7 +688,7 @@ fn narrow_signed(w: &mut Walk, holding: Cond, width: Width, lhs: Operand, rhs: O
 
 /// Narrows the ranges of the operands by the outcome, and of what the first is a sum of.
 pub fn narrow_by(w: &mut Walk, test: Test, outcome: bool)
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { WalkOk w.new × Learns w.old w.new test outcome }
 {
     narrow_sides(w, test, outcome);
@@ -701,7 +701,7 @@ pub fn narrow_by(w: &mut Walk, test: Test, outcome: bool)
 
 /// A test of the low byte or two of a sum with a number bounds what was added to, if that fits.
 fn narrow_span(w: &mut Walk, test: Test, outcome: bool)
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { WalkOk w.new × LearnsMore w.old w.new test outcome }
 {
     let Test::Int {
@@ -728,7 +728,7 @@ fn narrow_span(w: &mut Walk, test: Test, outcome: bool)
 }
 
 fn narrow_sides(w: &mut Walk, test: Test, outcome: bool)
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { WalkOk w.new × Learns w.old w.new test outcome }
 {
     let Test::Int {
@@ -759,7 +759,7 @@ fn narrow_sides(w: &mut Walk, test: Test, outcome: bool)
 
 /// What is known of a sum with a number bounds what was added to.
 fn narrow_term(w: &mut Walk, s: Size, sum: Operand)
-    requires { WalkOk w.old × Live (out_of w.old) sum }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) sum }
     ensures { WalkOk w.new × Follows w.old w.new sum }
 {
     let parts = arith::parts_of(w.out, &w.t.values, s, sum);

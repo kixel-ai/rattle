@@ -28,6 +28,7 @@ from Rattle.wide_low.specs.Grown use Appended, Sized
 from Rattle.wide_low.specs.Target use Target
 from Rattle.wide_low.types use Inst, Term
 from Rattle.wide_run.specs.Places use Places
+from RattleGenerated.PreState use unchanged_mut
 from RattleLemmas.Tests use Passes, is_one_of
 from native.Bool use eqb, ltb
 from native.List use get_elem?, get_or, length, take
@@ -38,6 +39,11 @@ from std.Option use some
 from std.Path use ◌∙◌, ◌≡◌
 
 mod _ {S O C : Type 0} where
+  -- What a precondition sees of it: each borrow ends as it began. What is said of this doesn't depend on a
+  -- last value, so it is the same of both.
+  abbrev pub settled : Cx S O C → Cx S O C
+  settled c = record c { out = unchanged_mut c.out; s = unchanged_mut c.s }
+
   abbrev pub source : Cx S O C → MidFunc
   source c = c.f.now
 
@@ -126,13 +132,17 @@ mod _ {S O C : Type 0} where
 
 mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
   -- what the head of select has set up
-  pub record Head (c : Cx S O C) : Type 0 where
+  pub record HeadOf (c : Cx S O C) : Type 0 where
     pub kept : c.kept ≡ τ.first + (source c).nregs
     pub regs : c.kept + length τ.saved ≤ (out c).nregs
     pub vectors : c.kept ≤ (out c).nxmms
     pub count : (out c).nblocks ≡ (source c).nblocks
     pub area : (out c).area ≡ (source c).area
     pub stack : (out c).outgoing < 2 ^ 32
+
+mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
+  abbrev pub Head : Cx S O C → Type 0
+  Head c = HeadOf χ (settled c)
 
 abbrev pub NoneWrites : ℕ → List Mid.Line → Type 0
 NoneWrites r [] = Unit {0}
@@ -180,7 +190,7 @@ pub record ListAt (p : Point) (rs : List ℕ) : Type 0 where
   pub reads : (r : ℕ) → Passes (is_one_of rs r) → ReadAt p r
 
 mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
-  pub record Base (c : Cx S O C) : Type 0 where
+  pub record BaseOf (c : Cx S O C) : Type 0 where
     pub built : Sized (out c)
     pub read : MidGrown.Sized (source c)
     pub shaped : Shaped (source c)
@@ -193,7 +203,7 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
     pub at_small : c.at < 2 ^ 32
 
   -- at the top of a block, and a point in one
-  pub record Ready (c : Cx S O C) : Type 0 where
+  pub record ReadyOf (c : Cx S O C) : Type 0 where
     pub built : Sized (out c)
     pub read : MidGrown.Sized (source c)
     pub shaped : Shaped (source c)
@@ -211,6 +221,16 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
     pub in_block : c.first ≤ c.at
     pub to_end : c.at ≤ c.first + (mid_block c).insts.len
     pub below : (out c).full ≡ false → row_of c ≤ (out c).ninsts
+
+  abbrev pub Base : Cx S O C → Type 0
+  Base c = BaseOf (settled c)
+
+  abbrev pub Ready : Cx S O C → Type 0
+  Ready c = ReadyOf (settled c)
+
+  -- The c that such a proof is of. Its last values are unknown, so nothing else gives it.
+  abbrev pub seen_in : {c : Cx S O C} → ReadyOf c → Cx S O C
+  seen_in {c} _ = c
 
 mod _ {S O C : Type 0} where
   -- the source's register, operand, address or test names only registers that it has

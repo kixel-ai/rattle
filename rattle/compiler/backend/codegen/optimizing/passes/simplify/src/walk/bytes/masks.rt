@@ -104,7 +104,7 @@ fn goes_on(f: &Func, block: Label, dst: Reg, next: u32) -> bool
 
 /// The place to which a shift moved a flag.
 fn flag_place(w: &Walk, word: Operand) -> Option<u32>
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
 {
     let Inst::Bin {
         op: BinOp::Shl,
@@ -124,7 +124,7 @@ fn flag_place(w: &Walk, word: Operand) -> Option<u32>
 
 /// The place of the one bit that an or set.
 fn added_place(w: &Walk, with: Operand) -> Option<u32>
-    requires { WalkOk w.now × Live (out_of w.now) with }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) with }
 {
     let Inst::Bin {
         op: BinOp::Or,
@@ -143,7 +143,7 @@ fn added_place(w: &Walk, with: Operand) -> Option<u32>
 
 /// How many bits the mask has, if the line that writes `dst` sets its last one at `place`. Else 0.
 fn count_at(w: &Walk, dst: Reg, place: Option<u32>) -> u32
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
     ensures { result ≤ 64 }
 {
     match place {
@@ -154,7 +154,7 @@ fn count_at(w: &Walk, dst: Reg, place: Option<u32>) -> u32
 
 /// The count, unless it is none for a mask or a line that makes bit `next` follows.
 fn count_unless(w: &Walk, dst: Reg, count: u32, next: u32) -> u32
-    requires { WalkOk w.now × (next < 64) }
+    requires { WalkOk w.now.as-it-is × (next < 64) }
     ensures { result ≤ 64 }
 {
     if count == MOST {
@@ -169,7 +169,7 @@ fn count_unless(w: &Walk, dst: Reg, count: u32, next: u32) -> u32
 
 /// How many bits the mask has, if it was moved up by one to take `flag` as its last. Else 0.
 fn pushed_count(w: &Walk, dst: Reg, moved: Operand, flag: Operand) -> u32
-    requires { WalkOk w.now × Live (out_of w.now) moved × Live (out_of w.now) flag }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) moved × Live (out_of w.now.as-it-is) flag }
     ensures { result ≤ 64 }
 {
     let Inst::Bin {
@@ -190,7 +190,7 @@ fn pushed_count(w: &Walk, dst: Reg, moved: Operand, flag: Operand) -> u32
 
 /// How many bits the mask has that the line completes, or 0.
 fn count_of(w: &Walk, dst: Reg, a: Operand, b: Operand) -> u32
-    requires { WalkOk w.now × Live (out_of w.now) a × Live (out_of w.now) b }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × Live (out_of w.now.as-it-is) b }
     ensures { result ≤ 64 }
 {
     let place = match flag_place(w, b) {
@@ -211,7 +211,7 @@ fn count_of(w: &Walk, dst: Reg, a: Operand, b: Operand) -> u32
 
 /// The mask from lanes, or the word as it stands.
 fn from_lanes(w: &mut Walk, word: Operand, count: u32) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) word × (count ≤ 64) }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) word × (count ≤ 64) }
     ensures { Valued w.old w.new Dest.Fresh (Holding word) (operand_word word) result }
 {
     let flipped = gather::is_flipped(w, word);
@@ -228,10 +228,10 @@ fn from_lanes(w: &mut Walk, word: Operand, count: u32) -> Operand
 /// Only the last walk asks, since the steps on loops take no line on lanes.
 pub fn bin(w: &mut Walk, dst: Reg, op: BinOp, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) (Dest.Reg dst)
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) (Dest.Reg dst)
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new (Dest.Reg dst) (Both_ a b) (word_of (On s op a b)) result }
 {
@@ -248,11 +248,11 @@ pub fn bin(w: &mut Walk, dst: Reg, op: BinOp, s: Size, a: Operand, b: Operand) -
 
 pub fn select(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new

@@ -36,7 +36,7 @@ pub struct Head {
 }
 
 pub fn first_mark(e: &Emitter<'_>) -> u64
-    requires { IsGiven e.now × IsSized e.now }
+    requires { IsGiven e.now.as-it-is × IsSized e.now.as-it-is }
     ensures { IsFirstMark e.now result }
 {
     if e.b.latest_loop == 0 {
@@ -51,7 +51,7 @@ pub fn first_mark(e: &Emitter<'_>) -> u64
 
 #[inline(always)]
 fn past_label(e: &Emitter<'_>, position: u32) -> u64
-    requires { IsGiven e.now × IsSized e.now × (position < e.now.count) }
+    requires { IsGiven e.now.as-it-is × IsSized e.now.as-it-is × (position < e.now.count) }
     ensures { result ≡ past_label (op_at (swept e.now.b.now e.now.s.now) position) }
 {
     let op = e.b.op(position);
@@ -76,7 +76,7 @@ fn is_repeated(kind: Kind) -> bool
 
 #[inline(always)]
 fn may_repeat(e: &Emitter<'_>, position: u32) -> bool
-    requires { IsGiven e.now × IsSized e.now × (position < e.now.count) }
+    requires { IsGiven e.now.as-it-is × IsSized e.now.as-it-is × (position < e.now.count) }
     ensures { result ≡ may_repeat (op_at (swept e.now.b.now e.now.s.now) position) }
 {
     let op = e.b.op(position);
@@ -87,7 +87,7 @@ fn may_repeat(e: &Emitter<'_>, position: u32) -> bool
 #[inline(always)]
 fn is_kept(e: &Emitter<'_>, position: u32, kind: Kind) -> bool
     requires {
-        (IsGiven e.now × IsSized e.now × (position < e.now.count))
+        (IsGiven e.now.as-it-is × IsSized e.now.as-it-is × (position < e.now.count))
         × ((kind ≡ Kinds.Loop) ⊎ (kind ≡ Kinds.Branch))
     }
     ensures { IsKept e.now position kind result }
@@ -97,7 +97,7 @@ fn is_kept(e: &Emitter<'_>, position: u32, kind: Kind) -> bool
 }
 
 fn has_head(e: &Emitter<'_>, test: u32) -> bool
-    requires { IsGiven e.now × IsSized e.now × (test < e.now.count) }
+    requires { IsGiven e.now.as-it-is × IsSized e.now.as-it-is × (test < e.now.count) }
     ensures { (given : IsGiven e.now) → result ≡ has_head (setup_of given) 16 test }
 {
     for back in 0..test.min(16) {
@@ -112,7 +112,7 @@ fn has_head(e: &Emitter<'_>, test: u32) -> bool
 /// The label to bind after this operation, if it is the test at a loop's head, or `NONE`.
 #[inline(always)]
 pub fn label_after(e: &Emitter<'_>, first: u64, op: Op, test: u32) -> Label
-    requires can { CanScan e.now test × IsFirstMark e.now first }
+    requires can { CanScan e.now.as-it-is test × IsFirstMark e.now.as-it-is first }
     requires kind {
         let own = op_at (swept e.now.b.now e.now.s.now) test in
         (own.kind ≡ op.kind) × (op.kind ≡ Kinds.Branch → own ≡ op)
@@ -144,7 +144,7 @@ pub fn label_after(e: &Emitter<'_>, first: u64, op: Op, test: u32) -> Label
 /// The loop that this operation jumps back to, if it starts with a test.
 #[inline(always)]
 pub fn head_for(e: &Emitter<'_>, first: u64, op: Op, from: u32) -> Option<Head>
-    requires { CanScan e.now from × IsFirstMark e.now first }
+    requires { CanScan e.now.as-it-is from × IsFirstMark e.now.as-it-is first }
     ensures { IfSome result λ head. (op.kind ≡ Kinds.Jump) × IsHead e.now from op head }
 {
     if op.kind == Kind::Jump {
@@ -155,7 +155,7 @@ pub fn head_for(e: &Emitter<'_>, first: u64, op: Op, from: u32) -> Option<Head>
 }
 
 fn head_of(e: &Emitter<'_>, first: u64, jump: Op, from: u32) -> Option<Head>
-    requires { CanScan e.now from × IsFirstMark e.now first }
+    requires { CanScan e.now.as-it-is from × IsFirstMark e.now.as-it-is first }
     ensures { IfSome result (IsHead e.now from jump) }
 {
     if first >= NONE as u64 || jump.c >= e.b.targets.len() {
@@ -184,7 +184,7 @@ fn head_of(e: &Emitter<'_>, first: u64, jump: Op, from: u32) -> Option<Head>
 
 /// The first operation that isn't written twice, if it is near.
 fn first_other(e: &Emitter<'_>, start: u32, from: u32) -> Option<u32>
-    requires { CanScan e.now from × (start < from) }
+    requires { CanScan e.now.as-it-is from × (start < from) }
     ensures {
         IfSome result λ test.
           ((start < test) × (test < from) × (test ≤ start + 17))
@@ -203,7 +203,7 @@ fn test<level l>(e: &mut Emitter<'_>, op: Op, position: u32, condition: u8, labe
 where
     l >= 1,
     logic l
-    requires { CanWrite e.old position op × (op.kind ≡ Kinds.Branch) × (condition < 16) }
+    requires { CanWrite e.old.as-it-is position op × (op.kind ≡ Kinds.Branch) × (condition < 16) }
     ensures same { SameButCode e.old e.new × (e.new.moves.old ≡ e.old.moves.old) }
     ensures tested {
         (given : IsGiven e.old) (call : ℕ)
@@ -220,7 +220,7 @@ pub fn mark<level l>(e: &mut Emitter<'_>, op: Op, position: u32, label: Label)
 where
     l >= 1,
     logic l
-    requires { CanWrite e.old position op × (op.kind ≡ Kinds.Branch) × (op.x < 16) }
+    requires { CanWrite e.old.as-it-is position op × (op.kind ≡ Kinds.Branch) × (op.x < 16) }
     ensures same { SameButCode e.old e.new × (e.new.moves.old ≡ e.old.moves.old) }
     ensures marked {
         (given : IsGiven e.old) (call : ℕ)
@@ -237,7 +237,7 @@ where
     l >= 1,
     logic l
     requires {
-        (CanScan e.old from × IsHead e.old from _jump head)
+        (CanScan e.old.as-it-is from × IsHead e.old.as-it-is from _jump head)
         × ((_jump.kind ≡ Kinds.Jump) × (op_at (swept e.old.b.now e.old.s.now) from ≡ _jump))
         × (e.old.moves.old ≡ [])
     }
@@ -262,7 +262,7 @@ where
     l >= 1,
     logic l
     requires {
-        CanScan e.old position
+        CanScan e.old.as-it-is position
         × ((e.old.oldest ≡ 0) × (e.old.moves.old ≡ []))
         × (may_repeat (op_at (swept e.old.b.now e.old.s.now) position) ≡ true)
     }

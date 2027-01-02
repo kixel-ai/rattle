@@ -53,6 +53,7 @@ pub(super) struct Lent<'a, L, T>(PhantomData<(&'a L, &'a mut Node<L, T>)>);
 unsafe impl<'a, L, T> Owns for Lent<'a, L, T> {
     ghost Value = { List (specs.linked.Entry (specs.linked.Node L (specs.MutValue T))) };
     ghost decode = { specs.linked_owning.decode (specs.linked_owning.decode_lent L-decode T-decode) };
+    ghost before = { specs.linked.olds };
     ghost definition = { specs.linked_owning.lent_definition lifetime-a L-name T-name };
 }
 

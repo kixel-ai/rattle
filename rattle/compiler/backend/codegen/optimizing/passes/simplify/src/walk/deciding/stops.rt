@@ -14,7 +14,7 @@ use mid::{BLOCKS, BinOp, Cond, Inst, Operand, Test};
 
 /// Whether a sum with a number wrote the word, and the block is in a loop.
 fn is_step(w: &Walk, x: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) x }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x }
 {
     let adds = matches!(
         def(w.out, &w.t.values, x),
@@ -31,7 +31,7 @@ fn is_step(w: &Walk, x: Operand) -> bool
 const MIN_STOP: u64 = 2;
 
 pub fn by_order(w: &Walk, test: Test) -> Test
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { KeptTest w.now w.now test result }
 {
     let Test::Int {

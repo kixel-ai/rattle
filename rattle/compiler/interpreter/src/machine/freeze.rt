@@ -155,7 +155,7 @@ impl<'v, level l> Machine<l, Freeze<'v>> for Freezer<'_, '_> {
 impl Freezer<'_, '_> {
     fn start_freezing<'v, level l>(&mut self, task: Freeze<'v>) -> Result<FreezeStep<'v>, Fault>
         logic l
-        requires { (freezing {l}).Pre self.old task }
+        requires { (freezing {l}).Pre self.old.as-it-is task }
         ensures { IfOk result (Goes (freezing {l}) self.old task self.new) }
     {
         let Freeze {
@@ -214,7 +214,7 @@ impl Freezer<'_, '_> {
         fields: ConstantBuf,
     ) -> Result<FreezeStep<'v>, Fault>
         logic l
-        requires { (IsFreezing {l}) self.old frame }
+        requires { (IsFreezing {l}) self.old.as-it-is frame }
         ensures { IfOk result ((FreezesRest {l}) self.old frame self.new) }
     {
         let Some(value) = frame.values.get(frame.index) else {

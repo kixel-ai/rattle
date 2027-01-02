@@ -12,6 +12,13 @@ pub record Filling : Type 0 where
   pub last : List ℕ
   pub bytes : List ℕ
 
+-- What a precondition sees of it.
+pub record SoFar : Type 0 where
+  pub bytes : List ℕ
+
+abbrev pub so_far : List ℕ → SoFar
+so_far bytes = record { bytes = bytes }
+
 -- There are n bytes, and `out` starts with them if they fit.
 abbrev pub Holds : (out : List ℕ) (n : ℕ) (bytes : List ℕ) → Type 0
 Holds out n bytes = (n ≡ length bytes) × (n ≤ length out → take n out ≡ bytes)

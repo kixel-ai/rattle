@@ -46,10 +46,10 @@ impl<'w, 'a> Function<'w, 'a> {
 
         let body = match self.guarantee_of_trait(keyword)? {
             Some(given) => given,
-            None if is_written => values.lambdas(
-                self.members_in_scope()?
-                    .into_lets(names.into_lets(all_of(self.written, keyword)?)),
-            ),
+            None if is_written => {
+                let claim = self.before_call(all_of(self.written, keyword)?)?;
+                values.lambdas(self.members_in_scope()?.into_lets(names.into_lets(claim)))
+            }
             None if beside::says(self.summary, &format!("{keyword}-by-spec")) => self.part_of_spec(
                 keyword,
             )?,
@@ -286,10 +286,13 @@ impl<'w, 'a> Function<'w, 'a> {
         let limit = if is_main(self.written.item.get()) {
             self.define_limit_of_main(stated, text)
         } else {
-            logic("limit_in")
-                .apply(self.type_of_limit()?)
-                .apply(text)
-                .apply(logic("refl"))
+            let limit_in = match drafts::views(&self.parameter_types()) {
+                Some(views) => logic("seen_limit_in")
+                    .apply(list(self.parameter_values()?))
+                    .apply(views),
+                None => logic("limit_in").apply(self.type_of_limit()?),
+            };
+            limit_in.apply(text).apply(logic("refl"))
         };
         let body = ghosts.lambdas(self.members_in_scope()?.into_lets(names.into_lets(limit)));
 

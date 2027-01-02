@@ -39,7 +39,7 @@ use support::word;
 use x64::{AluOp, Mem, Op, RAX, Rm};
 
 pub fn lea(cx: &mut Cx, to: mid::Reg, addr: Addr)
-    requires { Ready_ cx.old × RegOk cx.old to × AddrOk cx.old addr }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × AddrOk cx.old.as-it-is addr }
     ensures { LineSelected cx.old cx.new (MidInst.Lea to addr) }
 {
     let s = Size::S64;
@@ -49,7 +49,7 @@ pub fn lea(cx: &mut Cx, to: mid::Reg, addr: Addr)
 }
 
 pub fn prefetch(cx: &mut Cx, addr: Addr)
-    requires { Ready_ cx.old × AddrOk cx.old addr }
+    requires { Ready_ cx.old.as-it-is × AddrOk cx.old.as-it-is addr }
     ensures { Nothing chip cx.old cx.new }
 {
     let at = cx::mem(cx, addr);
@@ -63,7 +63,7 @@ fn has_format(w: Width) -> bool {
 
 /// The format in which a vector register moves `w` bits.
 fn format(cx: &mut Cx, w: Width) -> Float
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures { Did cx.old cx.new [] × (Fine cx.new → width w ≡ float_width result) }
 {
     if w == Width::W8 || w == Width::W16 {
@@ -77,7 +77,7 @@ fn format(cx: &mut Cx, w: Width) -> Float
 }
 
 pub fn load(cx: &mut Cx, w: Width, to: mid::Reg, addr: Addr)
-    requires { Ready_ cx.old × RegOk cx.old to × AddrOk cx.old addr }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × AddrOk cx.old.as-it-is addr }
     ensures { LineSelected cx.old cx.new (MidInst.Load w to addr) }
 {
     let src = cx::mem(cx, addr);
@@ -91,7 +91,7 @@ pub fn load(cx: &mut Cx, w: Width, to: mid::Reg, addr: Addr)
 }
 
 pub fn store(cx: &mut Cx, w: Width, addr: Addr, from: Operand)
-    requires { Ready_ cx.old × AddrOk cx.old addr × OperandOk cx.old from }
+    requires { Ready_ cx.old.as-it-is × AddrOk cx.old.as-it-is addr × OperandOk cx.old.as-it-is from }
     ensures { LineSelected cx.old cx.new (MidInst.Store w addr from) }
 {
     if is_half(cx.f, from) {
@@ -119,7 +119,9 @@ pub fn store(cx: &mut Cx, w: Width, addr: Addr, from: Operand)
 
 /// Loads `low` from `addr`, and `high` from the 8 bytes above.
 pub fn load_both(cx: &mut Cx, low: mid::Reg, high: mid::Reg, addr: Addr)
-    requires { Ready_ cx.old × RegOk cx.old low × RegOk cx.old high × AddrOk cx.old addr }
+    requires {
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is low × RegOk cx.old.as-it-is high × AddrOk cx.old.as-it-is addr
+    }
     ensures { LoadsBoth chip cx.old cx.new low high addr }
 {
     let src = cx::mem(cx, addr);
@@ -129,7 +131,9 @@ pub fn load_both(cx: &mut Cx, low: mid::Reg, high: mid::Reg, addr: Addr)
 
 /// Stores `low` at `addr`, and `high` in the 8 bytes above.
 pub fn store_both(cx: &mut Cx, addr: Addr, low: mid::Reg, high: mid::Reg)
-    requires { Ready_ cx.old × AddrOk cx.old addr × ReadOk cx.old low × ReadOk cx.old high }
+    requires {
+        Ready_ cx.old.as-it-is × AddrOk cx.old.as-it-is addr × ReadOk cx.old.as-it-is low × ReadOk cx.old.as-it-is high
+    }
     ensures { StoresBoth chip cx.old cx.new addr low high }
 {
     let dst = cx::mem(cx, addr);
@@ -139,7 +143,7 @@ pub fn store_both(cx: &mut Cx, addr: Addr, low: mid::Reg, high: mid::Reg)
 
 /// Stores one word of a shared vector register.
 fn store_half(cx: &mut Cx, w: Width, addr: Addr, from: Operand)
-    requires { Ready_ cx.old × AddrOk cx.old addr × OperandOk cx.old from }
+    requires { Ready_ cx.old.as-it-is × AddrOk cx.old.as-it-is addr × OperandOk cx.old.as-it-is from }
     ensures { LineSelected cx.old cx.new (MidInst.Store w addr from) }
 {
     let f = format(cx, w);
@@ -150,7 +154,9 @@ fn store_half(cx: &mut Cx, w: Width, addr: Addr, from: Operand)
 
 /// Whether the operand, as read at `point`, has the `w` bits that are at `addr` now.
 fn is_held_at(cx: &mut Cx, w: Width, addr: Addr, operand: Operand, point: u32) -> bool
-    requires { Ready_ cx.old × AddrOk cx.old addr × OperandIn cx.old operand × (point ≤ cx.old.at) }
+    requires {
+        Ready_ cx.old.as-it-is × AddrOk cx.old.as-it-is addr × OperandIn cx.old.as-it-is operand × (point ≤ cx.old.at)
+    }
     ensures {
         Did cx.old cx.new [] × (T result → InMemory cx.old w operand point (Option.some addr))
     }
@@ -194,11 +200,11 @@ fn update_by(
     point: u32,
 ) -> bool
     requires {
-        Ready_ cx.old
-        × AddrOk cx.old addr
-        × OperandIn cx.old held
-        × OperandIn cx.old by
-        × RowReads cx.old point by
+        Ready_ cx.old.as-it-is
+        × AddrOk cx.old.as-it-is addr
+        × OperandIn cx.old.as-it-is held
+        × OperandIn cx.old.as-it-is by
+        × RowReads cx.old.as-it-is point by
         × (point < cx.old.at)
     }
     ensures {
@@ -226,7 +232,7 @@ fn update_by(
 /// Emits the store as a read-modify-write instruction, if its value was computed from a load of
 /// the same address. Returns whether it did.
 fn update(cx: &mut Cx, w: Width, addr: Addr, from: Operand) -> bool
-    requires { Ready_ cx.old × AddrOk cx.old addr × OperandOk cx.old from }
+    requires { Ready_ cx.old.as-it-is × AddrOk cx.old.as-it-is addr × OperandOk cx.old.as-it-is from }
     ensures {
         (T (not result) → Did cx.old cx.new [])
         × (T result → LineSelected cx.old cx.new (MidInst.Store w addr from))
@@ -290,7 +296,7 @@ enum Held {
 }
 
 fn load_piece(cx: &mut Cx, piece: u32, src: Mem) -> Held
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -312,7 +318,7 @@ fn load_piece(cx: &mut Cx, piece: u32, src: Mem) -> Held
 }
 
 fn store_piece(cx: &mut Cx, piece: u32, dst: Mem, held: Held)
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures { Did cx.old cx.new (piece_store (width_of_piece piece) dst held ∷ []) }
 {
     let w = width_of_piece(piece);
@@ -340,7 +346,7 @@ fn batch_end(stored: u32, len: u32) -> u32
 /// The pieces do not overlap, so that a later load of a piece is served by one store. Unless the
 /// ranges are apart, every piece is loaded before any is stored, and too many pieces are refused.
 pub fn copy(cx: &mut Cx, dst: Addr, src: Addr, len: u32, apart: bool)
-    requires { Ready_ cx.old × AddrOk cx.old dst × AddrOk cx.old src }
+    requires { Ready_ cx.old.as-it-is × AddrOk cx.old.as-it-is dst × AddrOk cx.old.as-it-is src }
     ensures { LineSelected cx.old cx.new (MidInst.Copy dst src len apart) }
 {
     if len == 0 || len > MAX_APART_COPY {

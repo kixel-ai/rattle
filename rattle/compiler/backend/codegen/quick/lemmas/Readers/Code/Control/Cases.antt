@@ -9,8 +9,8 @@ from Rattle.flat.specs.Internal.Code.Control use
 from Rattle.flat.specs.Internal.Code.Handle use tables_in
 from Rattle.flat.specs.Internal.Code.Lending use Plan, loans_at
 from Rattle.flat.specs.Internal.Code.Reading use
-    AchievesAiming, AreLive, Context, Deed, HasItem, IsAbout, Landing, Source, State, both,
-    exits_of, frame_in, place_of
+    AchievesAiming, AreLive, Context, Deed, HasItem, IsAboutOf, Landing, Source, State,
+    both, exits_of, frame_in, place_of
 from Rattle.flat.specs.Internal.Control use Picks, TestsKeys
 from Rattle.flat.specs.Internal.Data use IsFit, code_of
 from Rattle.flat.specs.Internal.Flow use Closes, JumpsTo, Opens
@@ -109,7 +109,7 @@ mod _ {source : Source} {around : List Target} {before : Ready} {from to : ℕ} 
 
 -- The position after a row of the listing.
 pub after_row : {source : Source} {now : State} (here : ℕ)
-    → IsAbout source now
+    → IsAboutOf source now
     → here < length (frame_in source).listing
     → here + 1 ≡ suc here
 after_row _ about inside = omega only (inside, rows_are_few about)

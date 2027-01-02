@@ -34,7 +34,7 @@ pub struct Made {
 
 /// The operation that made the operand, if only the instruction at `reader` reads it.
 pub fn by_bin(cx: &mut Cx, operand: Operand, reader: u32) -> Option<Made>
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures { Did cx.old cx.new [] × MadeBy cx.old operand result }
 {
     let Operand::Reg { reg } = operand else {
@@ -49,7 +49,7 @@ pub fn by_bin(cx: &mut Cx, operand: Operand, reader: u32) -> Option<Made>
 
 /// The same, whatever else reads it.
 pub fn by_any_bin(cx: &mut Cx, operand: Operand) -> Option<Made>
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures { Did cx.old cx.new [] × MadeBy cx.old operand result }
 {
     let Operand::Reg { reg } = operand else {
@@ -63,7 +63,7 @@ pub fn by_any_bin(cx: &mut Cx, operand: Operand) -> Option<Made>
 }
 
 fn bin_of(cx: &mut Cx, _reg: Reg, inst: Inst, at: u32) -> Option<Made>
-    requires { Ready_ cx.old × Defined cx.old _reg.id cx.old.at (Found.Def inst at) }
+    requires { Ready_ cx.old.as-it-is × Defined cx.old.as-it-is _reg.id cx.old.at (Found.Def inst at) }
     ensures { Did cx.old cx.new [] × MadeBy cx.old (Operand.Reg _reg) result }
 {
     let Inst::Bin {
@@ -97,7 +97,7 @@ pub struct Extended {
 
 /// The extension that made the operand, if only the current instruction reads it.
 pub fn by_zext(cx: &mut Cx, operand: Operand) -> Option<Extended>
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures { Did cx.old cx.new [] × ExtendedBy cx.old operand result }
 {
     let Operand::Reg { reg } = operand else {
@@ -111,7 +111,7 @@ pub fn by_zext(cx: &mut Cx, operand: Operand) -> Option<Extended>
 }
 
 fn zext_of(cx: &mut Cx, _reg: Reg, inst: Inst, at: u32) -> Option<Extended>
-    requires { Ready_ cx.old × Defined cx.old _reg.id cx.old.at (Found.Def inst at) }
+    requires { Ready_ cx.old.as-it-is × Defined cx.old.as-it-is _reg.id cx.old.at (Found.Def inst at) }
     ensures { Did cx.old cx.new [] × ExtendedBy cx.old (Operand.Reg _reg) result }
 {
     let Inst::Zext { from, src, .. } = inst else {
@@ -126,7 +126,7 @@ fn zext_of(cx: &mut Cx, _reg: Reg, inst: Inst, at: u32) -> Option<Extended>
 /// The vector register that a move brought the word from, whatever else reads it, with no store or
 /// call since. A call would have to save that register.
 pub fn by_move(cx: &mut Cx, reg: Reg) -> Option<Reg>
-    requires { Ready_ cx.old × OperandOk cx.old (Operand.Reg reg) }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is (Operand.Reg reg) }
     ensures { Did cx.old cx.new [] × MovedFrom cx.old reg result }
 {
     let point = cx.at;
@@ -140,7 +140,7 @@ pub fn by_move(cx: &mut Cx, reg: Reg) -> Option<Reg>
 }
 
 fn move_of(cx: &mut Cx, _reg: Reg, inst: Inst, at: u32) -> Option<Reg>
-    requires { Ready_ cx.old × Defined cx.old _reg.id cx.old.at (Found.Def inst at) }
+    requires { Ready_ cx.old.as-it-is × Defined cx.old.as-it-is _reg.id cx.old.at (Found.Def inst at) }
     ensures { Did cx.old cx.new [] × MovedFrom cx.old _reg result }
 {
     let Inst::Move {
@@ -240,7 +240,7 @@ fn first_to_pick(f: &Func, flag: Reg, point: u32) -> u32 {
 
 /// The select that made the operand, if nothing that it read has changed since.
 pub fn by_select(cx: &mut Cx, operand: Operand) -> Option<Picked>
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures { Did cx.old cx.new [] × PickedBy cx.old operand result }
 {
     let Operand::Reg { reg } = operand else {
@@ -282,7 +282,7 @@ pub fn by_select(cx: &mut Cx, operand: Operand) -> Option<Picked>
 
 /// The test that set the flag in the operand, if only the instruction at `reader` reads it.
 pub fn by_set_for(cx: &mut Cx, operand: Operand, reader: u32) -> Option<Flag>
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures { Did cx.old cx.new [] × FlagBy cx.old operand result }
 {
     by_set_among(cx, operand, reader, reader)
@@ -290,7 +290,7 @@ pub fn by_set_for(cx: &mut Cx, operand: Operand, reader: u32) -> Option<Flag>
 
 /// The same, where the rows from `first` to `last` may read it.
 pub fn by_set_among(cx: &mut Cx, operand: Operand, first: u32, last: u32) -> Option<Flag>
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures { Did cx.old cx.new [] × FlagBy cx.old operand result }
 {
     let Operand::Reg { reg } = operand else {
@@ -322,7 +322,7 @@ pub fn by_set_among(cx: &mut Cx, operand: Operand, first: u32, last: u32) -> Opt
 /// Whether the operand is the carry of a step of a carry chain, if only the instruction at `reader`
 /// reads it.
 pub fn is_carry(cx: &mut Cx, operand: Operand, reader: u32) -> bool
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures { Did cx.old cx.new [] × (T result → OneBit cx.old operand) }
 {
     let Operand::Reg { reg } = operand else {
@@ -342,7 +342,7 @@ pub fn is_carry(cx: &mut Cx, operand: Operand, reader: u32) -> bool
 }
 
 pub fn by_set(cx: &mut Cx, operand: Operand) -> Option<Flag>
-    requires { Ready_ cx.old × OperandOk cx.old operand }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is operand }
     ensures { Did cx.old cx.new [] × FlagBy cx.old operand result }
 {
     let at = cx.at;

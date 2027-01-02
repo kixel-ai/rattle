@@ -14,7 +14,7 @@ from Rattle.simplify.specs.Lemmas.Walking.Blocks.WalkAt use
     built_of, copies_length, not_set, ok_at, ok_of_walk, out_at, out_eq, placed_at_lem, ready_at,
     roles_eq, src_eq, start_of_lem
 from Rattle.simplify.specs.Walk.Between use Ready, Whole, Works
-from Rattle.simplify.specs.Walk.Told use Placed, roles_of
+from Rattle.simplify.specs.Walk.Told use Placed, roles_of, walk_in
 from Rattle.simplify.types use
     analyses-Analyses as Analyses, ssa-roles-Role as Role, ssa-roles-Roles as Roles
 from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
@@ -60,7 +60,7 @@ walk-walk-loop-i-init known =
     let clean = Clean-of _ _ _ _ C P E (known.requires.3.renamed, known.requires.3.saved,
       known.requires.3.renamed_rows, known.requires.3.saved_rows) in
     let copies = copies_length _ _ _ _ C P E known.requires.3.copies in
-    (Framed-self _, R₃.0.readable.sized, ok_of_walk _ R₃.0 clean copies, R₃.0.roles, omega, ready,
+    (Framed-self _, R₃.0.readable.sized, ok_of_walk (walk_in R₃.0) R₃.0 clean copies, R₃.0.roles, omega, ready,
       src_eq _ _ _ _ C P E, ana_eq _ _ _ _ C P E,
       λ wh. (R₃.0, clean, λ l m. Counts-of _ _ _ _ C P E 0 l (rw (src_eq _ _ _ _ C P E) m),
         start_of_lem _ _ _ _ C P E

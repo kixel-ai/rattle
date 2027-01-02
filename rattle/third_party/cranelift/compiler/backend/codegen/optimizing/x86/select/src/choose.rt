@@ -33,7 +33,7 @@ use x64::{AluOp, Cond, Op};
 use x64_support::negated;
 
 pub fn setcc(cx: &mut Cx, cond: Cond, reg: Reg)
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures { Did cx.old cx.new (flag_code cx.old cond reg) }
 {
     cx::materialize(cx, reg, imm(0));
@@ -42,7 +42,7 @@ pub fn setcc(cx: &mut Cx, cond: Cond, reg: Reg)
 }
 
 fn setcc_pair(cx: &mut Cx, first: Cond, second: Cond, op: AluOp, dst: Reg)
-    requires { Ready_ cx.old }
+    requires { Ready_ cx.old.as-it-is }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -64,7 +64,7 @@ fn setcc_pair(cx: &mut Cx, first: Cond, second: Cond, op: AluOp, dst: Reg)
 }
 
 pub fn set(cx: &mut Cx, test: Test, to: mid::Reg)
-    requires { Ready_ cx.old × TestOk cx.old test × RegOk cx.old to }
+    requires { Ready_ cx.old.as-it-is × TestOk cx.old.as-it-is test × RegOk cx.old.as-it-is to }
     ensures { LineSelected cx.old cx.new (MidInst.Set test to) }
 {
     let dst = cx.def_gpr(to);
@@ -77,7 +77,7 @@ pub fn set(cx: &mut Cx, test: Test, to: mid::Reg)
 
 /// A new register that starts as `start` and becomes `other` if either condition holds.
 fn pick(cx: &mut Cx, first: Cond, second: Cond, start: Operand, other: Operand) -> Reg
-    requires { Ready_ cx.old × OperandOk cx.old start × OperandOk cx.old other }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is start × OperandOk cx.old.as-it-is other }
     ensures {
         Ready_ cx.new
         × SameFrame cx.old cx.new
@@ -150,7 +150,7 @@ fn comes_back(cx: &Cx, to: mid::Reg, operand: Operand) -> bool {
 /// Either arm is right. Starting from one that ends here lets allocation drop the move, and so
 /// does starting from the one that a loop carries.
 fn starts_from_yes(cx: &Cx, to: mid::Reg, yes: Operand, no: Operand) -> bool
-    requires { Ready_ cx.now × OperandOk cx.now yes × OperandOk cx.now no }
+    requires { Ready_ cx.now.as-it-is × OperandOk cx.now.as-it-is yes × OperandOk cx.now.as-it-is no }
 {
     if cx::is_reg(yes, to) {
         return true;
@@ -162,11 +162,11 @@ fn starts_from_yes(cx: &Cx, to: mid::Reg, yes: Operand, no: Operand) -> bool
 /// Chooses by the flags of the comparison.
 fn select_by_flags(cx: &mut Cx, test: Test, to: mid::Reg, yes: Operand, no: Operand)
     requires {
-        Ready_ cx.old
-        × TestOk cx.old test
-        × RegOk cx.old to
-        × OperandOk cx.old yes
-        × OperandOk cx.old no
+        Ready_ cx.old.as-it-is
+        × TestOk cx.old.as-it-is test
+        × RegOk cx.old.as-it-is to
+        × OperandOk cx.old.as-it-is yes
+        × OperandOk cx.old.as-it-is no
     }
     ensures { LineSelected cx.old cx.new (MidInst.Select test to yes no) }
 {
@@ -187,11 +187,11 @@ fn select_by_flags(cx: &mut Cx, test: Test, to: mid::Reg, yes: Operand, no: Oper
 
 pub fn select(cx: &mut Cx, test: Test, to: mid::Reg, yes: Operand, no: Operand)
     requires {
-        Ready_ cx.old
-        × TestOk cx.old test
-        × RegOk cx.old to
-        × OperandOk cx.old yes
-        × OperandOk cx.old no
+        Ready_ cx.old.as-it-is
+        × TestOk cx.old.as-it-is test
+        × RegOk cx.old.as-it-is to
+        × OperandOk cx.old.as-it-is yes
+        × OperandOk cx.old.as-it-is no
     }
     ensures { LineSelected cx.old cx.new (MidInst.Select test to yes no) }
 {
@@ -207,11 +207,11 @@ pub fn select(cx: &mut Cx, test: Test, to: mid::Reg, yes: Operand, no: Operand)
 /// Where one side is the word of an operation whose flags say the test, that operation comes here.
 fn select_words(cx: &mut Cx, test: Test, to: mid::Reg, yes: Operand, no: Operand)
     requires {
-        Ready_ cx.old
-        × TestOk cx.old test
-        × RegOk cx.old to
-        × OperandOk cx.old yes
-        × OperandOk cx.old no
+        Ready_ cx.old.as-it-is
+        × TestOk cx.old.as-it-is test
+        × RegOk cx.old.as-it-is to
+        × OperandOk cx.old.as-it-is yes
+        × OperandOk cx.old.as-it-is no
     }
     ensures { LineSelected cx.old cx.new (MidInst.Select test to yes no) }
 {
@@ -242,7 +242,9 @@ fn apart(yes: Label, no: Label) -> Term
 }
 
 pub fn branch(cx: &mut Cx, test: Test, yes: Label, no: Label) -> Term
-    requires { Ready_ cx.old × TestOk cx.old test × EndsHere cx.old (MidTerm.Branch test yes no) }
+    requires {
+        Ready_ cx.old.as-it-is × TestOk cx.old.as-it-is test × EndsHere cx.old.as-it-is (MidTerm.Branch test yes no)
+    }
     ensures { EndSelected cx.old cx.new (Mid.branch test yes.id no.id) result }
 {
     let found = overflow::of_test(cx, test);

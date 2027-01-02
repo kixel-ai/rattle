@@ -13,7 +13,8 @@ from Rattle.mid.specs.Meaning use Regs, address, operand
 from Rattle.mid.types use Addr, Cond, Func, Inst, Operand, Reg-Type as Reg
 from Rattle.simplify_theory.specs.Uses use All, OfReg, inputs
 from Rattle.vector.specs.Groups use
-    Added, Fine, Held, Ready, Wrote, at_lanes, group_of, out_of, regs_of, twice_of
+    Added, Fine, Held, Ready, Wrote, at_lanes, group_of, out_of, regs_of, settled,
+    twice_of
 from Rattle.vector.specs.Parts use ItemFits, part_of
 from Rattle.vector.specs.Sizes use RangesSized, RolesSized
 from Rattle.vector.specs.Turns.Bounds use Filled, Shapely, Small
@@ -241,8 +242,7 @@ WholeItem b x =
         → i < x.all
         → (p : Part) × (part_of x i ≡ Option.some p) × Held b.e p.lanes × (p.lanes.w ≡ x.w))
 
--- what each function of the body asks, and keeps
-pub record Set (b : Body) : Type 0 where
+pub record SetOf (b : Body) : Type 0 where
   pub ready : Ready b.e
   pub found : Found b.f.now b.t.now
   pub count : b.e.turns ≡ b.trip.turns
@@ -278,6 +278,11 @@ pub record Set (b : Body) : Type 0 where
       → (row n : ℕ) (a : Addr) → row < len_of b.f.now b.t.now
       → access (row_of b.f.now b.t.now row) ≡ some (a, n)
       → Against (b.p.now).ranges row n
+
+-- What each function of the body asks, and keeps. It doesn't depend on the last value of what the emitter
+-- borrows, so it is the same of what a precondition sees.
+abbrev pub Set : Body → Type 0
+Set b = SetOf (record b { e = settled b.e })
 
 -- only the emitter changed
 abbrev pub Keeps : Body → Body → Type 0

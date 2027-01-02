@@ -31,7 +31,7 @@ const ZIP: LaneOp = LaneOp::Vector {
 
 /// The word whose low lane the operand is, with 0 above it.
 pub fn word_of(w: &Walk, a: Operand) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { Cleared w.now a result }
 {
     let line = defined(w, a)?;
@@ -44,7 +44,7 @@ pub fn word_of(w: &Walk, a: Operand) -> Option<Operand>
 
 /// A word with the operand's low lane.
 pub fn with_low_lane(w: &Walk, a: Operand) -> Operand
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { SameLow w.now a result }
 {
     match word_of(w, a) {
@@ -54,7 +54,7 @@ pub fn with_low_lane(w: &Walk, a: Operand) -> Operand
 }
 
 fn is_returned(w: &Walk, float: Reg) -> bool
-    requires { WalkOk w.now × (float.id < (out_of w.now).nregs) }
+    requires { WalkOk w.now.as-it-is × (float.id < (out_of w.now.as-it-is).nregs) }
 {
     let is_result = matches!(def(w.out, &w.t.values, reg(float)), Inst::Call { .. });
     is_result && class(w.out, float) == Class::Float
@@ -64,7 +64,7 @@ fn is_returned(w: &Walk, float: Reg) -> bool
 /// from a general register is stored from there, where it may join its neighbor. The bits of a float
 /// that a call gave are stored from the float.
 pub fn to_store(w: &Walk, width: Width, a: Operand) -> Operand
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { ToStore w.now width a result }
 {
     if width != Width::W32 {
@@ -87,10 +87,10 @@ pub fn to_store(w: &Walk, width: Width, a: Operand) -> Operand
 /// A product stays: some machines are slow on a subnormal number, which the other lane may hold.
 fn sum(w: &mut Walk, dst: Reg, of: OnFloats) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) (Operand.Reg of.lhs)
-        × Live (out_of w.old) (Operand.Reg of.rhs)
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.lhs)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.rhs)
     }
     ensures { Rounded w.old w.new dst of result }
 {
@@ -119,7 +119,7 @@ fn sum(w: &mut Walk, dst: Reg, of: OnFloats) -> Option<Operand>
 /// A word with the low lane of a pick that clears the other: its source, or that word's upper lane
 /// in both, if a register has it.
 fn under_pick(w: &Walk, a: Operand) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { IfSome result (SameLow w.now a) }
 {
     let line = defined(w, a)?;
@@ -145,9 +145,9 @@ fn under_pick(w: &Walk, a: Operand) -> Option<Operand>
 /// float names it twice, and stays.
 fn past_zip(w: &Walk, of: OnFloats) -> OnFloats
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) (Operand.Reg of.lhs)
-        × Live (out_of w.now) (Operand.Reg of.rhs)
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) (Operand.Reg of.lhs)
+        × Live (out_of w.now.as-it-is) (Operand.Reg of.rhs)
     }
     ensures { PastZip w.now of result }
 {
@@ -169,10 +169,10 @@ fn past_zip(w: &Walk, of: OnFloats) -> OnFloats
 /// An operation on floats, past a zip where it can go.
 pub fn value(w: &mut Walk, dst: Reg, of: OnFloats) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) (Operand.Reg of.lhs)
-        × Live (out_of w.old) (Operand.Reg of.rhs)
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.lhs)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.rhs)
     }
     ensures {
         WalkOk w.new

@@ -292,6 +292,14 @@ impl Draft {
         }
     }
 
+    pub fn show_before(&mut self)
+        ensures { IsVersion self.old.header self.new.header }
+    {
+        if let ItemKind::Type(it) = &mut self.header.kind {
+            it.show_before();
+        }
+    }
+
     pub fn set_proof_view(&mut self, view: ProofView)
         ensures { IsVersion self.old.header self.new.header }
     {

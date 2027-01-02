@@ -28,11 +28,11 @@ fn item(base: Reg, at: Reg, scale: Scale, disp: i32) -> Addr
 
 pub fn rebased(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures { Blended w.old w.new dst test yes no result }
 {

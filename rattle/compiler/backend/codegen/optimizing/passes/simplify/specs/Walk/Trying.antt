@@ -13,7 +13,8 @@ from Rattle.mid.specs.TheConstants use REGS
 from Rattle.mid.types use Func, Inst, Operand, Reg-Type as Reg, Term
 from Rattle.simplify.specs.TheConstants use ssa-roles-PHIS as PHIS
 from Rattle.simplify.specs.Walk.Between use Left, Ready, Setting, order_in
-from Rattle.simplify.specs.Walk.Told use Live, out_of, roles_of, table_of, tables_of, values_of
+from Rattle.simplify.specs.Walk.Told use
+    Live, out_of, roles_of, settled, table_of, tables_of, values_of
 pub from Rattle.simplify.specs.Walk.Told use TermRead
 from Rattle.simplify.specs.Walk.Values use History, known_at, log_at, name_at
 from Rattle.simplify.types use
@@ -72,7 +73,7 @@ saved_nth w k =
       (record { nth = 0; was = Operand.Reg record { id = 0 } })).nth
 
 -- what a try has written can be read back
-pub record TrialOk (w : Walk) : Type 0 where
+pub record TrialOkOf (w : Walk) : Type 0 where
   pub few_renamed : (tables_of w).threading.nrenamed ≤ 64
   pub few_saved : (tables_of w).threading.nsaved ≤ 64
   pub renamed_rows : length (tables_of w).threading.renamed ≡ 64
@@ -80,6 +81,10 @@ pub record TrialOk (w : Walk) : Type 0 where
   pub renamed_low : (k : ℕ) → k < (tables_of w).threading.nrenamed → (renamed_at w k).id < REGS
   pub saved_low : (k : ℕ) → k < (tables_of w).threading.nsaved → saved_nth w k < PHIS
   pub saved_live : (k : ℕ) → k < (tables_of w).threading.nsaved → Live (out_of w) (saved_was w k)
+
+-- It doesn't depend on a last value.
+abbrev pub TrialOk : (w : Walk) → Type 0
+TrialOk w = TrialOkOf (settled w)
 
 -- the registers of a line lie below the function's
 abbrev pub InstIn : Func → Inst → Type 0

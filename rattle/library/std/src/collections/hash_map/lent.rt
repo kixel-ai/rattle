@@ -19,6 +19,7 @@ unsafe impl<'a, T, K, V> Owns for Lent<'a, T, K, V> {
     ghost Value = { List (Option (K × specs.MutValue V)) };
     ghost decode = { specs.lent.decode K-decode V-decode };
     ghost reads_ends = { true };
+    ghost before = { specs.hash_slots.as_lent };
     ghost definition = { specs.lent.definition T-name K-name V-name lifetime-a };
 }
 

@@ -101,7 +101,7 @@ impl Words {
 
     /// Notes the words of which `word` is made. Returns whether vector registers have them all.
     fn note(&mut self, w: &Walk, word: Operand, in_mate: bool) -> bool
-        requires { WalkOk w.now × Live (out_of w.now) word }
+        requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     {
         for nth in 0..8 {
             if is_zero(&w.t.values, word, nth) {
@@ -121,7 +121,7 @@ impl Words {
     }
 
     fn map(&self, w: &Walk, word: Operand) -> Map
-        requires { WalkOk w.now × Live (out_of w.now) word }
+        requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     {
         let mut bytes = [NOWHERE; 8];
         for nth in 0..8 {
@@ -138,14 +138,14 @@ impl Words {
 
 /// `lanes::moved` joins two such floats, and the lines that gave them.
 fn is_one_float(w: &Walk, from: Reg) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg from) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg from) }
 {
     matches!(def(w.out, &w.t.values, reg(from)), Inst::FloatBin { .. })
 }
 
 /// Whether a vector register has the word.
 fn is_whole(w: &Walk, from: Reg) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg from) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg from) }
 {
     let key = Key::Moved {
         class: Class::Float,
@@ -226,7 +226,7 @@ impl Map {
 
 /// What the move beside that to `dst` takes to a vector register, and whether it comes later.
 fn beside(w: &Walk, dst: Reg) -> Option<(Operand, bool)>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let own = row_of(w, dst)? as u64;
     if follows(w, own, 1) && (!follows(w, own, 2) || follows(w, own, 3)) {
@@ -237,14 +237,14 @@ fn beside(w: &Walk, dst: Reg) -> Option<(Operand, bool)>
 
 /// Whether the row so many above, in the same block, is such a move too.
 fn follows(w: &Walk, own: u64, back: u64) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let first = w.f.blocks[w.block.id as usize % BLOCKS].insts.first as u64;
     first.saturating_add(back) <= own && brings(w, own.wrapping_sub(back)).is_some()
 }
 
 fn brings(w: &Walk, at: u64) -> Option<Operand>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     match row(w.f, at) {
         Inst::Move {
@@ -258,7 +258,7 @@ fn brings(w: &Walk, at: u64) -> Option<Operand>
 
 /// The vector register of the word at the spot.
 fn fetch(w: &mut Walk, word: Operand, mate: Operand, spot: Spot) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) word }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) word }
     ensures { Emits w.old w.new [ word ] [ result ] }
 {
     if spot.in_mate {
@@ -271,13 +271,13 @@ fn fetch(w: &mut Walk, word: Operand, mate: Operand, spot: Spot) -> Operand
 }
 
 fn is_in_vector(w: &Walk, a: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
 {
     matches!(a, Operand::Reg { reg } if class(w.out, reg) == Class::Float)
 }
 
 fn in_vector(w: &mut Walk, from: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) from }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) from }
     ensures { Emits w.old w.new [ from ] [ result ] }
 {
     if is_in_vector(w, from) {
@@ -287,7 +287,7 @@ fn in_vector(w: &mut Walk, from: Operand) -> Operand
 }
 
 fn emit(w: &mut Walk, op: LaneOp, width: Width, lhs: Operand, rhs: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) lhs × Live (out_of w.old) rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) lhs × Live (out_of w.old.as-it-is) rhs }
     ensures { Emits w.old w.new [ lhs, rhs ] [ result ] }
 {
     let line = Line {
@@ -301,11 +301,11 @@ fn emit(w: &mut Walk, op: LaneOp, width: Width, lhs: Operand, rhs: Operand) -> O
 
 fn either(w: &mut Walk, a: Sides, b: Sides) -> Sides
     requires {
-        WalkOk w.old
-        × Live (out_of w.old) a.own
-        × Live (out_of w.old) a.mate
-        × Live (out_of w.old) b.own
-        × Live (out_of w.old) b.mate
+        WalkOk w.old.as-it-is
+        × Live (out_of w.old.as-it-is) a.own
+        × Live (out_of w.old.as-it-is) a.mate
+        × Live (out_of w.old.as-it-is) b.own
+        × Live (out_of w.old.as-it-is) b.mate
     }
     ensures { Emits w.old w.new [ a.own, a.mate, b.own, b.mate ] [ result.own, result.mate ] }
 {
@@ -317,11 +317,11 @@ fn either(w: &mut Walk, a: Sides, b: Sides) -> Sides
 /// Two look-ups, in opposite halves of a table.
 fn crossed(w: &mut Walk, high: bool, table: Sides, at: Sides) -> Sides
     requires {
-        WalkOk w.old
-        × Live (out_of w.old) table.own
-        × Live (out_of w.old) table.mate
-        × Live (out_of w.old) at.own
-        × Live (out_of w.old) at.mate
+        WalkOk w.old.as-it-is
+        × Live (out_of w.old.as-it-is) table.own
+        × Live (out_of w.old.as-it-is) table.mate
+        × Live (out_of w.old.as-it-is) at.own
+        × Live (out_of w.old.as-it-is) at.mate
     }
     ensures {
         Emits w.old w.new [ table.own, table.mate, at.own, at.mate ] [ result.own, result.mate ]
@@ -334,7 +334,7 @@ fn crossed(w: &mut Walk, high: bool, table: Sides, at: Sides) -> Sides
 }
 
 fn numbers(w: &mut Walk, first: u64, second: u64) -> Sides
-    requires { WalkOk w.old }
+    requires { WalkOk w.old.as-it-is }
     ensures { Emits w.old w.new [] [ result.own, result.mate ] }
 {
     let own = in_vector(w, imm(first));
@@ -344,7 +344,9 @@ fn numbers(w: &mut Walk, first: u64, second: u64) -> Sides
 
 /// The bytes of the table at both words of places, in the lines that selection joins.
 fn looked_up(w: &mut Walk, table: Sides, first: u64, second: u64) -> Sides
-    requires { WalkOk w.old × Live (out_of w.old) table.own × Live (out_of w.old) table.mate }
+    requires {
+        WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) table.own × Live (out_of w.old.as-it-is) table.mate
+    }
     ensures { Emits w.old w.new [ table.own, table.mate ] [ result.own, result.mate ] }
 {
     let at = numbers(w, first, second);
@@ -365,7 +367,7 @@ struct Plan {
 
 impl Plan {
     fn two(self, w: &mut Walk, word: Operand, a: u64, b: u64) -> Sides
-        requires { WalkOk w.old × Live (out_of w.old) word }
+        requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) word }
         ensures { Emits w.old w.new [ word ] [ result.own, result.mate ] }
     {
         let last = self.words.len.saturating_sub(1);
@@ -376,7 +378,7 @@ impl Plan {
     }
 
     fn in_table(self, w: &mut Walk, word: Operand, table: u64) -> Sides
-        requires { WalkOk w.old × Live (out_of w.old) word × (table < 2) }
+        requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) word × (table < 2) }
         ensures { Emits w.old w.new [ word ] [ result.own, result.mate ] }
     {
         let words = self.two(w, word, 2 * table, 2 * table + 1);
@@ -389,7 +391,7 @@ impl Plan {
     }
 
     fn in_tables(self, w: &mut Walk, word: Operand) -> Sides
-        requires { WalkOk w.old × Live (out_of w.old) word }
+        requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) word }
         ensures { Emits w.old w.new [ word ] [ result.own, result.mate ] }
     {
         let low = self.in_table(w, word, 0);
@@ -402,7 +404,7 @@ impl Plan {
 }
 
 fn by_line(w: &mut Walk, word: Operand, words: Words) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) word }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) word }
     ensures { Proposes w.old w.new word result }
 {
     let map = words.map(w, word);
@@ -421,7 +423,7 @@ fn by_line(w: &mut Walk, word: Operand, words: Words) -> Option<Operand>
 }
 
 fn by_tables(w: &mut Walk, dst: Reg, word: Operand, own: Words) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) word }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) word }
     ensures { Proposes w.old w.new word result }
 {
     let set = &w.t.lanes;
@@ -451,7 +453,7 @@ fn by_tables(w: &mut Walk, dst: Reg, word: Operand, own: Words) -> Option<Operan
 
 /// Two halves are left to the rule that packs the lines which computed them.
 fn is_joined(w: &Walk, word: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
 {
     if has_halves_of_lanes(w, word) {
         return false;
@@ -464,7 +466,7 @@ fn is_joined(w: &Walk, word: Operand) -> bool
 }
 
 fn proposed(w: &mut Walk, dst: Reg, word: Operand) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) word }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) word }
     ensures { Proposes w.old w.new word result }
 {
     if !is_joined(w, word) {
@@ -482,7 +484,7 @@ fn proposed(w: &mut Walk, dst: Reg, word: Operand) -> Option<Operand>
 
 /// The word in a vector register, or as it stands. `dst` is the register to which it moves.
 pub fn of(w: &mut Walk, dst: Reg, word: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) word }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) word }
     ensures { HeldIn w.old w.new Dest.Fresh word result }
 {
     let Some(found) = proposed(w, dst, word) else {

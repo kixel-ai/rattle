@@ -42,7 +42,7 @@ fn is_short_width(w: Width) -> bool
 
 /// Whether the low lane came from a general register that holds a signed number of 16 bits.
 fn is_short(w: &Walk, a: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → ShortLow w.now a }
 {
     let Operand::Reg { reg: held } = a else {
@@ -67,7 +67,7 @@ enum Takes {
 }
 
 fn takes(w: &Walk, a: Operand, depth: u32) -> Takes
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { TakesIs w.now a depth result }
 {
     let (half, any) = (Takes::Bits { k: HALF }, Takes::Bits { k: ANY });
@@ -123,7 +123,7 @@ fn takes(w: &Walk, a: Operand, depth: u32) -> Takes
 
 /// Whether each lane of 32 bits is a signed number of 16.
 pub fn is_half(w: &Walk, a: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → IsHalf w.now a }
 {
     // Each word goes with the most bits that it may need.

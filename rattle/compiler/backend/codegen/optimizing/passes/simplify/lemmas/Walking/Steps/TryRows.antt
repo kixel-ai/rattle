@@ -22,9 +22,11 @@ from Rattle.simplify.specs.View use Analyzed, phi_of
 from Rattle.simplify.specs.Walk.Between use Left, Ready, Setting, join_of, order_in
 from Rattle.simplify.specs.Walk.Conditions use InTest, LiveTest
 from Rattle.simplify.specs.Walk.Told use
-    LastLive, Live, Logged, Readable, TermRead, WalkOk, out_of, roles_of, tables_of, values_of
+    LastLive, Live, Logged, Readable, TermRead, WalkOk, WalkOkOf, out_of, roles_of, tables_of,
+    values_of
 from Rattle.simplify.specs.Walk.Trying use
-    Around, EdgesBelow, OwnBlock, SameCount, Taken, TrialOk, Trying, renamed_at, saved_nth
+    Around, EdgesBelow, OwnBlock, SameCount, Taken, TrialOk, TrialOkOf, Trying, renamed_at,
+    saved_nth
 from Rattle.simplify.specs.Walk.Values use InTable, ValuesOk, home_at, name_at
 from Rattle.simplify.types use
     analyses-Analyses as Analyses, ssa-roles-Role as Role, ssa-roles-Roles as Roles,
@@ -46,14 +48,14 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- the walk stands where only what it tries has moved
 pub try_ok : {w w' : Walk}
-    → WalkOk w
+    → WalkOkOf w
     → Around w w'
     → Readable (out_of w) (values_of w')
     → ((r : ℕ) → r < (out_of w).nregs → home_at (values_of w') r ≡ home_at (values_of w) r)
     → PhisSized (tables_of w').phis
     → LastLive (out_of w) (roles_of w) (tables_of w').phis.last
     → ((r : ℕ) → r < w.f.now.nregs → (name_at (values_of w') r).id < (out_of w).nregs)
-    → WalkOk w'
+    → WalkOkOf w'
 try_ok o a rd homes ps lasts names = record {
   edges = rw a.edges o.edges;
   phis = ps;
@@ -162,7 +164,7 @@ no_reg = record { id = 0 }
 
 -- one more input saved
 pub trial_saved : (w w' : Walk) (row : Saved)
-    → TrialOk w
+    → TrialOkOf w
     → (tables_of w').threading.nrenamed ≡ (tables_of w).threading.nrenamed
     → (tables_of w').threading.renamed ≡ (tables_of w).threading.renamed
     → (tables_of w').threading.nsaved ≡ (tables_of w).threading.nsaved + 1
@@ -172,7 +174,7 @@ pub trial_saved : (w w' : Walk) (row : Saved)
     → row.nth < PHIS
     → out_of w' ≡ out_of w
     → Live (out_of w) row.was
-    → TrialOk w'
+    → TrialOkOf w'
 trial_saved w w' row t nr rn ns few sv low out live = record {
   few_renamed = rw nr t.few_renamed;
   few_saved = omega (ns, few);
@@ -213,7 +215,7 @@ trial_saved w w' row t nr rn ns few sv low out live = record {
 
 -- one more register renamed
 pub trial_renamed : (w w' : Walk) (dst : Reg)
-    → TrialOk w
+    → TrialOkOf w
     → (tables_of w').threading.nsaved ≡ (tables_of w).threading.nsaved
     → (tables_of w').threading.saved ≡ (tables_of w).threading.saved
     → (tables_of w').threading.nrenamed ≡ (tables_of w).threading.nrenamed + 1
@@ -222,7 +224,7 @@ pub trial_renamed : (w w' : Walk) (dst : Reg)
       ≡ set (tables_of w).threading.renamed (tables_of w).threading.nrenamed dst
     → dst.id < REGS
     → out_of w' ≡ out_of w
-    → TrialOk w'
+    → TrialOkOf w'
 trial_renamed w w' dst t ns sv nr few rn low out = record {
   few_renamed = omega (nr, few);
   few_saved = rw ns t.few_saved;
@@ -387,13 +389,13 @@ Taken-aside t a v n r = record {
 
 -- the last row taken back
 pub trial_down : (w w' : Walk)
-    → TrialOk w
+    → TrialOkOf w
     → (tables_of w').threading.nsaved ≡ (tables_of w).threading.nsaved
     → (tables_of w').threading.saved ≡ (tables_of w).threading.saved
     → (tables_of w').threading.renamed ≡ (tables_of w).threading.renamed
     → (tables_of w').threading.nrenamed + 1 ≡ (tables_of w).threading.nrenamed
     → out_of w' ≡ out_of w
-    → TrialOk w'
+    → TrialOkOf w'
 trial_down w w' t ns sv rn nr out = record {
   few_renamed = omega (nr, t.few_renamed);
   few_saved = rw ns t.few_saved;
@@ -405,13 +407,13 @@ trial_down w w' t ns sv rn nr out = record {
 }
 
 pub trial_saved_down : (w w' : Walk)
-    → TrialOk w
+    → TrialOkOf w
     → (tables_of w').threading.nrenamed ≡ (tables_of w).threading.nrenamed
     → (tables_of w').threading.renamed ≡ (tables_of w).threading.renamed
     → (tables_of w').threading.saved ≡ (tables_of w).threading.saved
     → (tables_of w').threading.nsaved + 1 ≡ (tables_of w).threading.nsaved
     → out_of w' ≡ out_of w
-    → TrialOk w'
+    → TrialOkOf w'
 trial_saved_down w w' t nr rn sv ns out = record {
   few_renamed = rw nr t.few_renamed;
   few_saved = omega (ns, t.few_saved);

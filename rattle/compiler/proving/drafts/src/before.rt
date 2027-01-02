@@ -1,0 +1,795 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! What a clause about the moment before a call sees of each parameter.
+//!
+//! A `&mut`'s last value isn't known then, and a clause that read one could hold of no call. So such a clause
+//! has a parameter that may hold a `&mut` through the logic's `PreState`, where that is a `PreMut`, with only
+//! an `old`. This goes by the declared types and never by the clause's text.
+//!
+//! It looks inside references, tuples, arrays, slices, options and plain structs. A type with an `impl Owns`
+//! or an `impl Model` is what that says in its `before`. Anything else that may hold a `&mut`, such as an enum, is a
+//! `MayHoldMut`, which shows nothing.
+//!
+//! A clause can't pass such a struct to a function of the struct's type. So there is also `it.as-it-is`, which has
+//! that type. Each borrow in it ends as it began, so it has no last value either. That is all a clause sees of
+//! another crate's struct with a private field, and that crate generates it.
+
+use crate::{Writer, write};
+use antt::{Fields, Term};
+use base::{ItemId, ItemPath, Name};
+use std::collections::BTreeSet;
+use types::{Access, DataRef, Form, Head, HeadRef, ItemRef, LangItem, Origin, Parameter, Part, ProofView, TypeRef};
+
+type Draft<'a> = crate::Draft<Seen<'a>, EachBy, Never>;
+
+/// `claim`, where each of these parameters is as it was before the call.
+pub fn before_call(mut claim: Term, names: &[&str], types: &[TypeRef<'_>]) -> Term {
+    for (index, (name, ty)) in names.iter().zip(types.iter()).enumerate() {
+        if *name != "_"
+            && let Some(seen) = before(*ty, index, variable(name))
+        {
+            claim = Term::let_in(name, seen, claim);
+        }
+    }
+    claim
+}
+
+/// The logic's `Views` of these parameters. It is `None` if a clause sees each as it is.
+pub fn views(types: &[TypeRef<'_>]) -> Option<Term> {
+    if !types.iter().any(|ty| may_hold_mut(*ty)) {
+        return None;
+    }
+
+    let mut views = Term::record_value(Fields::Empty);
+    for (index, ty) in types.iter().enumerate().rev() {
+        let view = match before(*ty, index, variable(PARAMETER)) {
+            Some(seen) => pre_state("through").apply(Term::lambda(PARAMETER, seen)),
+            None => pre_state("as_it_is"),
+        };
+        views = Term::pair(view, views);
+    }
+    Some(views)
+}
+
+/// What such a clause sees of this value of a parameter. It is `None` if that is the value itself.
+fn before(ty: TypeRef<'_>, parameter: usize, value: Term) -> Option<Term> {
+    if !may_hold_mut(ty) {
+        return None;
+    }
+
+    let mut looking = Looking::at(parameter);
+    let whole = Seen {
+        ty,
+        at: At {
+            scope: None,
+            as_it_is: false,
+        },
+        value,
+    };
+    match write(&mut looking, Draft::Wanted(whole)) {
+        Ok(seen) => Some(seen),
+        Err(never) => match never {},
+    }
+}
+
+/// `λ it. ..`, which gives a value of the struct's type where each borrow ends as it began. The struct's crate defines
+/// `X-unchanged` as this, for others that don't see its private fields. It is `None` if there is no such value, or
+/// no need of one, or if a bound has an associated type, since `X-unchanged` has no parameter for that.
+pub fn unchanged(it: DataRef<'_>) -> Option<Term> {
+    let mut looking = Looking::at(0);
+    let mut fields = Vec::new();
+    push_fields(it, &mut fields);
+    if !it.get().contents().may_hold_mut
+        || it.item().lang().is_some()
+        || !matches!(it.get().origin(), Origin::Written)
+        || !is_plain_struct(it)
+        || has_associated_types(it.item())
+        || !looking.have_unchanged(fields)
+    {
+        return None;
+    }
+
+    let own = At {
+        scope: None,
+        as_it_is: true,
+    };
+    let draft = looking.draft_fields(it, own, None, variable(PARAMETER));
+    match write(&mut looking, draft) {
+        Ok(same) => Some(Term::lambda(PARAMETER, same)),
+        Err(never) => match never {},
+    }
+}
+
+/// What a clause about the moment before a call sees of the parameter at this index.
+pub fn seen(ty: TypeRef<'_>, index: usize, name: &str) -> Term {
+    before(ty, index, variable(name)).unwrap_or_else(|| variable(name))
+}
+
+/// The function by which such a definition of the type's crate shows a value.
+pub fn shown_by(it: DataRef<'_>, mut showing: Term) -> Term {
+    for parameter in it.item().generics().parameters() {
+        if matches!(parameter, Parameter::Type(_)) {
+            showing = Term::project(showing, "each");
+        }
+    }
+    pre_state("shown_by").apply(showing)
+}
+
+/// The member of an `impl Model` that makes what a value of this variant shows from what its fields show.
+pub fn shown_member(variant: &str) -> String {
+    format!("before_{variant}")
+}
+
+/// Stands for a parameter of which a clause sees nothing.
+pub fn hidden(parameter: usize) -> Term {
+    pre_state("hidden").apply(place_of(parameter as u64, 0))
+}
+
+pub fn may_hold_mut(ty: TypeRef<'_>) -> bool {
+    may_hold(&[], ty, None)
+}
+
+/// Each type that the item's bounds fix, or that their traits do in turn.
+pub fn fixed_types<'a>(item: ItemRef<'a>) -> Vec<TypeRef<'a>> {
+    let (mut found, mut seen, mut pending) = (Vec::new(), BTreeSet::new(), vec![item]);
+    while let Some(next) = pending.pop() {
+        for ty in next.types() {
+            if let (Head::Binding(_), Some(fixed)) = (ty.head(), ty.children().next()) {
+                found.push(fixed);
+            } else if let HeadRef::Bound { of, .. } = &ty.head_ref()
+                && seen.insert(of.id())
+            {
+                pending.push(of.item());
+            }
+        }
+    }
+    found
+}
+
+/// Whether one of the item's bounds has an associated type, or one of their traits' bounds does.
+fn has_associated_types(item: ItemRef<'_>) -> bool {
+    let (mut seen, mut pending) = (BTreeSet::new(), vec![item]);
+    while let Some(next) = pending.pop() {
+        for ty in next.types() {
+            if let HeadRef::Bound { of, .. } = &ty.head_ref()
+                && seen.insert(of.id())
+            {
+                // The first part is `Self`.
+                for (index, part) in of.get().parts().iter().enumerate() {
+                    if index > 0 && matches!(part, Part::Type(_)) {
+                        return true;
+                    }
+                }
+                pending.push(of.item());
+            }
+        }
+    }
+    false
+}
+
+/// No name in Rattle has a `-`, so this can't hide one that a clause uses.
+const PARAMETER: &str = "this-parameter";
+
+/// The field of such a struct that has a value of the struct's own type.
+const AS_IT_IS: &str = "as-it-is";
+
+/// The most fields that a tuple has with `.0`, `.1` and so on in the logic, by its `TupleOf`.
+const MAX_FLAT_FIELDS: usize = 12;
+
+#[derive(Drop)]
+enum Never {}
+
+/// A value to look at. Its type may be a field's, in terms of its struct's parameters.
+#[derive(Drop)]
+struct Seen<'a> {
+    ty: TypeRef<'a>,
+    at: At,
+    value: Term,
+}
+
+#[derive(Clone, Copy)]
+struct At {
+    scope: Option<usize>,
+    /// Whether this is for a value of the same type, where each borrow ends as it began.
+    as_it_is: bool,
+}
+
+/// What is left to do with a list once one of its elements, `element`, has been looked at.
+#[derive(Drop)]
+struct EachBy {
+    list: Term,
+    element: String,
+    hidden: u64,
+}
+
+/// A struct that is being looked into.
+#[derive(Drop)]
+struct Scope<'a> {
+    arguments: Vec<TypeRef<'a>>,
+    outer: Option<usize>,
+    /// Whether each argument may hold a `&mut`.
+    may_hold: Vec<bool>,
+    /// The same, of the associated types that a field may have.
+    part_may_hold: bool,
+}
+
+#[derive(Drop)]
+struct Looking<'a> {
+    scopes: Vec<Scope<'a>>,
+    parameter: u64,
+    /// How many `PreMut`s and `MayHoldMut`s there are so far.
+    places: u64,
+    hidden: u64,
+    names: u64,
+}
+
+impl<'a> Writer for Looking<'a> {
+    type Wanted = Seen<'a>;
+
+    type After = EachBy;
+
+    type Error = Never;
+
+    fn draft(&mut self, wanted: Seen<'a>) -> Draft<'a> {
+        let Seen { ty, at, value } = wanted;
+        if !may_hold(&self.scopes, ty, at.scope) {
+            return written(value);
+        }
+
+        match &ty.head_ref() {
+            HeadRef::Named(it) => self.draft_named(*it, ty, at, value),
+            HeadRef::Plain(Head::Parameter(index)) => {
+                if let Some(within) = at.scope
+                    && let Some(it) = self.scopes.get(within)
+                    && let Some(argument) = it.arguments.get(*index as usize)
+                {
+                    return see(*argument, at.of(it.outer), value);
+                }
+                self.hide()
+            }
+            HeadRef::Plain(Head::Reference(access)) => {
+                let Some(target) = ty.children().next() else {
+                    return self.hide();
+                };
+                match access {
+                    Access::Unique | Access::Pinned => self.draft_mut(Some(target), at, value),
+                    Access::Shared => self.draft_by(pre_state("before_ref_by"), target, at, value),
+                    Access::Owning | Access::OwningPinned => see(target, at, value),
+                }
+            }
+            HeadRef::Plain(Head::MaybeUninit) if let Some(content) = ty.children().next() => {
+                self.draft_by(pre_state("before_option_by"), content, at, value)
+            }
+            HeadRef::Plain(Head::Array) if let Some(element) = ty.children().next() => {
+                self.draft_each(element, at, value)
+            }
+            HeadRef::Plain(Head::Tuple) => self.draft_tuple(ty, at, value),
+            _ => self.hide(),
+        }
+    }
+
+    fn resume(&mut self, after: EachBy, seen: Result<Term, Never>) -> Draft<'a> {
+        let EachBy {
+            list,
+            element,
+            hidden,
+        } = after;
+        match seen {
+            // All the elements would have one type, so a clause could compare what they hide.
+            Ok(_) if self.hidden != hidden => self.hide(),
+            Ok(seen) => written(
+                pre_state("before_each_by")
+                    .apply(list)
+                    .apply(Term::lambda(&element, seen)),
+            ),
+            Err(never) => match never {},
+        }
+    }
+}
+
+impl<'a> Looking<'a> {
+    fn at(parameter: usize) -> Self {
+        Looking {
+            scopes: Vec::new(),
+            parameter: parameter as u64,
+            places: 0,
+            hidden: 0,
+            names: 0,
+        }
+    }
+
+    fn draft_named(
+        &mut self,
+        it: DataRef<'a>,
+        ty: TypeRef<'a>,
+        at: At,
+        value: Term,
+    ) -> Draft<'a> {
+        let argument = ty.children().next();
+        match (it.item().lang(), argument) {
+            (Some(LangItem::MutDyn | LangItem::PinDyn), _) => self.draft_mut(None, at, value),
+            (Some(LangItem::MutSlice), Some(element)) => {
+                if !may_hold(&self.scopes, element, at.scope) {
+                    return written(self.of_mut(at).apply(value));
+                }
+                let through = self.of_mut_by(at);
+                let name = self.next_name();
+                let each = self.draft_each(element, at, variable(&name));
+                written(through.apply(value)).apply(each.lambda(&name))
+            }
+            (Some(LangItem::RefSlice), Some(element)) => {
+                let name = self.next_name();
+                let each = self.draft_each(element, at, variable(&name));
+                written(pre_state("before_ref_by").apply(value)).apply(each.lambda(&name))
+            }
+            (Some(LangItem::Option), Some(content)) => {
+                self.draft_by(pre_state("before_option_by"), content, at, value)
+            }
+            (None, _) if it.get().shows_before() => {
+                if self.has_arguments_that_hold(it, ty, at.scope) {
+                    return self.hide();
+                }
+                written(shown_by(it, exported(it, "before")).apply(value))
+            }
+            (None, _) if is_plain_struct(it) => self.draft_struct(it, ty, at, value),
+            (None, _) if !at.as_it_is && is_partly_seen(it) && !self.has_arguments_that_hold(it, ty, at.scope) => {
+                self.draft_partly_seen(it, value)
+            }
+            _ => self.hide(),
+        }
+    }
+
+    /// Its crate may have found that the type has no such value. Then this shows nothing.
+    fn draft_partly_seen(&mut self, it: DataRef<'a>, value: Term) -> Draft<'a> {
+        let (whole, first, second) = (self.next_name(), self.next_place(), self.next_place());
+        let mut nothing = pre_state("showing")
+            .apply(pre_state("TypeOf").apply(variable(&whole)))
+            .apply(Term::lambda("_", pre_state("hidden").apply(first)));
+        for parameter in it.item().generics().parameters() {
+            if matches!(parameter, Parameter::Type(_)) {
+                nothing = pre_state("for_any").apply(nothing);
+            }
+        }
+
+        let same = Term::OrElse(Box::new(exported(it, "unchanged")), Box::new(nothing));
+        let shown = shown_by(it, same).apply(variable(&whole));
+        written(value).let_in(
+            &whole,
+            written(pre_state("unchanged_at").apply(second).apply(shown)),
+        )
+    }
+
+    /// A `&mut` to a target of this type, or to a `dyn`.
+    fn draft_mut(
+        &mut self,
+        target: Option<TypeRef<'a>>,
+        at: At,
+        value: Term,
+    ) -> Draft<'a> {
+        match target {
+            Some(target) if may_hold(&self.scopes, target, at.scope) => {
+                let through = self.of_mut_by(at);
+                self.draft_by(through, target, at, value)
+            }
+            _ => written(self.of_mut(at).apply(value)),
+        }
+    }
+
+    fn of_mut(&mut self, at: At) -> Term {
+        if at.as_it_is {
+            pre_state("unchanged_mut")
+        } else {
+            pre_state("before_mut").apply(self.next_place())
+        }
+    }
+
+    /// The same, where what it points to may hold another.
+    fn of_mut_by(&mut self, at: At) -> Term {
+        if at.as_it_is {
+            pre_state("unchanged_mut_by")
+        } else {
+            pre_state("before_mut_by").apply(self.next_place())
+        }
+    }
+
+    /// `through value (λ it. ..)`
+    fn draft_by(
+        &mut self,
+        through: Term,
+        content: TypeRef<'a>,
+        at: At,
+        value: Term,
+    ) -> Draft<'a> {
+        let name = self.next_name();
+        written(through.apply(value)).apply(see(content, at, variable(&name)).lambda(&name))
+    }
+
+    fn draft_each(
+        &mut self,
+        element: TypeRef<'a>,
+        at: At,
+        list: Term,
+    ) -> Draft<'a> {
+        let name = self.next_name();
+        let after = EachBy {
+            list,
+            element: name.clone(),
+            hidden: self.hidden,
+        };
+        see(element, at, variable(&name)).then(after)
+    }
+
+    fn draft_tuple(&mut self, ty: TypeRef<'a>, at: At, value: Term) -> Draft<'a> {
+        // A tuple of one has its content's value.
+        if let Some(content) = ty.only_child() {
+            return see(content, at, value);
+        }
+        if ty.children().len() > MAX_FLAT_FIELDS {
+            return self.hide();
+        }
+
+        let (whole, mut names, mut parts) = (self.next_name(), Vec::new(), Vec::new());
+        for (index, part) in ty.children().enumerate() {
+            let name = self.next_name();
+            let value = Term::project(variable(&whole), &format!("{index}"));
+            parts.push((name.clone(), see(part, at, value)));
+            names.push(name);
+        }
+
+        let (mut types, mut nested) = (list("nil"), None);
+        for name in names.iter().rev() {
+            types = list("cons")
+                .apply(pre_state("TypeOf").apply(variable(name)))
+                .apply(types);
+            nested = Some(match nested {
+                Some(later) => Term::pair(variable(name), later),
+                None => variable(name),
+            });
+        }
+        let Some(nested) = nested else {
+            return self.hide();
+        };
+        let values = ItemPath::root("RattleGenerated")
+            .child("Logic")
+            .child("Types")
+            .child("Values");
+        let all = Term::global(&values, "flatten").apply(types).apply(nested);
+        let_all(whole, value, parts, all)
+    }
+
+    /// What it gives has a field more than the struct if a value of the struct's type can go with it.
+    fn draft_struct(
+        &mut self,
+        it: DataRef<'a>,
+        ty: TypeRef<'a>,
+        at: At,
+        value: Term,
+    ) -> Draft<'a> {
+        let within = at.of(Some(self.enter(it, ty, at.scope)));
+        let same = At {
+            scope: at.scope,
+            as_it_is: true,
+        };
+        let has_same = !at.as_it_is && self.has_unchanged(ty, at.scope);
+        self.draft_fields(it, within, has_same.then_some((ty, same)), value)
+    }
+
+    /// Its fields as they are seen `within` it, and perhaps a value of its own type.
+    fn draft_fields(
+        &mut self,
+        it: DataRef<'a>,
+        within: At,
+        same: Option<(TypeRef<'a>, At)>,
+        value: Term,
+    ) -> Draft<'a> {
+        let (whole, mut parts) = (self.next_name(), Vec::new());
+        let (mut types, mut values) = (Fields::Empty, Fields::Empty);
+        if let Some((ty, same)) = same {
+            let name = self.next_name();
+            let own = pre_state("TypeOf").apply(variable(&name));
+            types = Fields::cons(AS_IT_IS, own, types);
+            values = Fields::cons(AS_IT_IS, variable(&name), values);
+            parts.push((name, see(ty, same, variable(&whole))));
+        }
+
+        for (variant, fields) in &it.variants_with_fields() {
+            for (field, part) in fields.iter().rev() {
+                let (name, field) = (
+                    self.next_name(),
+                    match variant.form() {
+                        Form::Tuple => format!("field-{}", field.name()),
+                        _ => String::from(field.name()),
+                    },
+                );
+                let own = pre_state("TypeOf").apply(variable(&name));
+                types = Fields::cons(&field, own, types);
+                values = Fields::cons(&field, variable(&name), values);
+                let value = Term::project(variable(&whole), &field);
+                parts.push((name, see(*part, within, value)));
+            }
+        }
+        parts.reverse();
+
+        let ty = if within.as_it_is {
+            pre_state("TypeOf").apply(variable(&whole))
+        } else {
+            Term::RecordType(Box::new(types))
+        };
+        let all = pre_state("of_type")
+            .apply(ty)
+            .apply(Term::record_value(values));
+        let_all(whole, value, parts, all)
+    }
+
+    /// Whether the values in it that may hold a `&mut` can all be rebuilt at their own types.
+    fn has_unchanged(&mut self, ty: TypeRef<'a>, scope: Option<usize>) -> bool {
+        self.all_have_unchanged(vec![(ty, scope)])
+    }
+
+    fn have_unchanged(&mut self, fields: Vec<TypeRef<'a>>) -> bool {
+        let mut waiting = Vec::new();
+        for field in fields {
+            waiting.push((field, None));
+        }
+        self.all_have_unchanged(waiting)
+    }
+
+    fn all_have_unchanged(&mut self, mut waiting: Vec<(TypeRef<'a>, Option<usize>)>) -> bool {
+        while let Some((next, scope)) = waiting.pop() {
+            if !may_hold(&self.scopes, next, scope) {
+                continue;
+            }
+            match &next.head_ref() {
+                HeadRef::Named(it) => {
+                    if !matches!(
+                        it.item().lang(),
+                        Some(
+                            LangItem::MutDyn
+                                | LangItem::MutSlice
+                                | LangItem::Option
+                                | LangItem::PinDyn
+                                | LangItem::RefSlice
+                        )
+                    ) {
+                        if it.item().lang().is_some() || it.get().shows_before() || !is_plain_struct(*it) {
+                            return false;
+                        }
+                        let (within, mut fields) = (self.enter(*it, next, scope), Vec::new());
+                        push_fields(*it, &mut fields);
+                        for field in fields {
+                            waiting.push((field, Some(within)));
+                        }
+                        continue;
+                    }
+                }
+                HeadRef::Plain(Head::Tuple) if next.children().len() > MAX_FLAT_FIELDS => return false,
+                HeadRef::Plain(Head::Array | Head::MaybeUninit | Head::Reference(_) | Head::Tuple) => {}
+                _ => return false,
+            }
+            for part in next.children() {
+                waiting.push((part, scope));
+            }
+        }
+        true
+    }
+
+    /// Whether what the type is applied to may hold a `&mut`, besides any that the type itself names.
+    fn has_arguments_that_hold(
+        &mut self,
+        it: DataRef<'a>,
+        ty: TypeRef<'a>,
+        scope: Option<usize>,
+    ) -> bool {
+        let entered = self.enter(it, ty, scope);
+        self.scopes.get(entered).is_none_or(|it| it.part_may_hold)
+    }
+
+    /// The scope of a struct's fields.
+    fn enter(&mut self, it: DataRef<'a>, ty: TypeRef<'a>, scope: Option<usize>) -> usize {
+        let (mut arguments, mut each) = (Vec::new(), Vec::new());
+        let mut part_may_hold = false;
+        for argument in ty.children() {
+            let may_hold = may_hold(&self.scopes, argument, scope);
+            part_may_hold = part_may_hold || may_hold;
+            each.push(may_hold);
+            arguments.push(argument);
+        }
+        for part in &ty.inner_types(&mut Vec::new()) {
+            part_may_hold = part_may_hold || may_hold(&self.scopes, *part, None);
+        }
+        for fixed in &fixed_types(it.item()) {
+            part_may_hold = part_may_hold || may_hold(&self.scopes, *fixed, None);
+        }
+        // Its fields may have the associated types of a parameter, which the bounds around it fix.
+        if it.item().get().may_take_parts() {
+            part_may_hold = part_may_hold || is_with_such_a_part(&self.scopes, scope);
+            for fixed in &fixed_types(ty.item()) {
+                part_may_hold = part_may_hold || may_hold(&self.scopes, *fixed, None);
+            }
+        }
+
+        self.scopes.push(Scope {
+            arguments,
+            outer: scope,
+            may_hold: each,
+            part_may_hold,
+        });
+        self.scopes.len().saturating_sub(1)
+    }
+
+    fn hide(&mut self) -> Draft<'a> {
+        self.hidden = self.hidden.saturating_add(1);
+        let place = self.next_place();
+        written(pre_state("hidden").apply(place))
+    }
+
+    fn next_place(&mut self) -> Term {
+        let place = self.places;
+        self.places = place.saturating_add(1);
+        place_of(self.parameter, place)
+    }
+
+    fn next_name(&mut self) -> String {
+        self.names = self.names.saturating_add(1);
+        format!("this-part-{}", self.names)
+    }
+}
+
+/// `let whole = value in let part = .. in .. all`
+fn let_all<'a>(
+    whole: String,
+    value: Term,
+    mut parts: Vec<(String, Draft<'a>)>,
+    all: Term,
+) -> Draft<'a> {
+    let mut body = written(all);
+    while let Some((name, part)) = parts.pop() {
+        body = part.let_in(&name, body);
+    }
+    written(value).let_in(&whole, body)
+}
+
+fn is_with_such_a_part(scopes: &[Scope<'_>], scope: Option<usize>) -> bool {
+    scope
+        .and_then(|at| scopes.get(at))
+        .is_some_and(|it| it.part_may_hold)
+}
+
+fn may_hold<'a>(scopes: &[Scope<'a>], ty: TypeRef<'a>, scope: Option<usize>) -> bool {
+    let (mut waiting, mut impls, mut has_part) = (vec![ty], Vec::new(), false);
+    while let Some(next) = waiting.pop() {
+        let mut parts = next.parts();
+        while let Some(part) = parts.next() {
+            match &part.head_ref() {
+                HeadRef::Named(it) => {
+                    // A closure's contents are unknown. What it captures are its arguments.
+                    let is_closure = matches!(it.get().origin(), Origin::Closure(_));
+                    if it.get().contents().may_hold_mut && !is_closure {
+                        return true;
+                    }
+                    waiting.append(&mut part.inner_types(&mut impls));
+                    if it.item().get().may_take_parts() {
+                        if is_with_such_a_part(scopes, scope) {
+                            return true;
+                        }
+                        if !has_part {
+                            has_part = true;
+                            waiting.append(&mut fixed_types(ty.item()));
+                        }
+                    }
+                }
+                HeadRef::Plain(Head::Reference(Access::Unique | Access::Pinned)) => return true,
+                HeadRef::Plain(Head::Reference(_) | Head::Array | Head::MaybeUninit | Head::Tuple) => {}
+                HeadRef::Plain(Head::Parameter(index)) => {
+                    if let Some(at) = scope
+                        && let Some(at) = scopes.get(at)
+                        && part.item().id() == ty.item().id()
+                        && at.may_hold.get(*index as usize) == Some(&true)
+                    {
+                        return true;
+                    }
+                }
+                HeadRef::Plain(Head::Part(_) | Head::Apply(_)) => {
+                    parts.skip_children();
+                    if is_with_such_a_part(scopes, scope) {
+                        return true;
+                    }
+                    if !has_part {
+                        has_part = true;
+                        waiting.append(&mut fixed_types(ty.item()));
+                    }
+                }
+                // Nothing shows what a pointer or a `dyn` leads to, or what a function takes.
+                _ => parts.skip_children(),
+            }
+        }
+    }
+    false
+}
+
+/// Whether a clause sees it as a record of its fields.
+fn is_plain_struct(it: DataRef<'_>) -> bool {
+    let definition = it.get();
+    !definition.is_enum()
+        && matches!(definition.proof_view(), ProofView::Plain | ProofView::Invariant)
+        && !definition.variants().iter().any(|variant| variant.has_hidden_fields())
+        && !recurs(it)
+}
+
+/// Whether it is such a struct of another crate, with fields that this one doesn't see.
+fn is_partly_seen(it: DataRef<'_>) -> bool {
+    let definition = it.get();
+    !definition.is_enum()
+        && matches!(definition.proof_view(), ProofView::Plain | ProofView::Invariant)
+        && definition.variants().iter().any(|variant| variant.has_hidden_fields())
+}
+
+/// What the type's crate generates for it under this name.
+fn exported(it: DataRef<'_>, part: &str) -> Term {
+    let item = it.item();
+    let module = ItemPath::root("Rattle").child(item.krate()).child("contracts");
+    let (_, below) = item.path().as_str().split_once("::").unwrap_or(("", ""));
+    Term::global(&module, &format!("{}-{part}", below.replace("::", "-")))
+}
+
+/// Such a type may have only values that show nothing.
+fn recurs(it: DataRef<'_>) -> bool {
+    let (mut seen, mut waiting): (BTreeSet<ItemId>, _) = (BTreeSet::new(), Vec::new());
+    push_fields(it, &mut waiting);
+    while let Some(ty) = waiting.pop() {
+        let mut parts = ty.parts();
+        while let Some(part) = parts.next() {
+            if let HeadRef::Named(inner) = part.head_ref() {
+                if inner.id() == it.id() {
+                    return true;
+                }
+                if seen.insert(inner.id()) {
+                    push_fields(inner, &mut waiting);
+                }
+            }
+        }
+    }
+    false
+}
+
+fn push_fields<'a>(it: DataRef<'a>, waiting: &mut Vec<TypeRef<'a>>) {
+    for (_, fields) in &it.variants() {
+        waiting.extend_from_slice(fields);
+    }
+}
+
+fn see<'a>(ty: TypeRef<'a>, at: At, value: Term) -> Draft<'a> {
+    Draft::Wanted(Seen { ty, at, value })
+}
+
+impl At {
+    fn of(self, scope: Option<usize>) -> At {
+        At {
+            scope,
+            as_it_is: self.as_it_is,
+        }
+    }
+}
+
+fn list(constructor: &str) -> Term {
+    let module = ItemPath::root("RattleGenerated").child("Logic");
+    Term::global(&module, constructor)
+}
+
+fn place_of(parameter: u64, index: u64) -> Term {
+    Term::pair(Term::Number(parameter), Term::Number(index))
+}
+
+fn written<'a>(term: Term) -> Draft<'a> {
+    Draft::Written(Ok(term))
+}
+
+fn variable(name: &str) -> Term {
+    Term::Variable(Name::new(name))
+}
+
+/// A name of the logic's `PreState`.
+pub fn pre_state(name: &str) -> Term {
+    Term::global(&ItemPath::root("RattleGenerated").child("PreState"), name)
+}

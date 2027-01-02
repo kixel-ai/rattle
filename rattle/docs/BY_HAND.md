@@ -431,6 +431,7 @@ Such a type may owe more proofs. If it is `Send` or `Sync`, that is [`Held-threa
 | `ghost agrees = { true };` | `decode` applies `T-decode` only to parts of its model, so a type may recur through this one. The goal is `NAME-agrees`. |
 | `ghost is_elastic = { true };` | A loan inside it can escape on just one branch. |
 | `ghost facts = { λ it. .. };` | [What holds of every value](../compiler/proving/statements/README.md#a-types-facts) — supported on **both `impl Owns` and `impl Model`**, proved once as `X-facts-by_hand` (using `RattleTyping.Rules.StatedFacts.{by_decoding, by_first_field}` for models), injecting `x-facts` automatically into every downstream goal. |
+| `ghost before = { λ it. .. };` | What a clause [about the moment before a call](../compiler/proving/statements/README.md#before-a-call) sees of a type that holds a `&mut`, which is otherwise nothing. It mustn't read a last value, and nothing checks that. |
 | `ghost keeps_invariants = { true };` | `definition` names [a type whose name keeps its invariant](../compiler/proving/statements/README.md#invariants). |
 | `ghost reads_ends = { true };` | `decode` [reads `π` itself](../compiler/proving/statements/README.md#hidden-parts) (also supported on `impl Model`). |
 | `ghost allows: { .. };` | With a type and no value, it is a ghost parameter of the type, as [`File`'s](../library/std/src/fs/file.rt) is. |

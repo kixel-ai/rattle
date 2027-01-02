@@ -47,7 +47,7 @@ pub fn known_of(line: Line) -> Option<Known>
 
 /// Whether the word is known, with each lane all ones or 0.
 fn is_known_mask(w: &Walk, word: Operand, width: Width) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     ensures { T result → IsMask w.now word width }
 {
     let k = w.t.values.known_of(word);
@@ -57,7 +57,7 @@ fn is_known_mask(w: &Walk, word: Operand, width: Width) -> bool
 
 /// Whether each lane of the word is all ones or 0.
 pub fn is_mask(w: &Walk, word: Operand, width: Width) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     ensures { T result → IsMask w.now word width }
 {
     let mut parts = Descent::<_, ROOM>::new(word, MAX_DEPTH);
@@ -86,7 +86,7 @@ pub fn is_mask(w: &Walk, word: Operand, width: Width) -> bool
 
 /// The word, if the mask tests the top bit of each of its lanes.
 fn tested_for_sign(w: &Walk, mask: Operand, width: Width) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) mask }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) mask }
     ensures { SignsFrom w.now mask width result }
 {
     let Some(test) = defined(w, mask) else {
@@ -112,7 +112,7 @@ fn tested_for_sign(w: &Walk, mask: Operand, width: Width) -> Option<Operand>
 
 /// The top bits of masks that test top bits are those of the words themselves.
 pub fn of_signs(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     if !lanes::same(line.op, TOPS) {
@@ -134,7 +134,7 @@ pub fn of_signs(w: &Walk, line: Line) -> Option<Line>
 
 /// The word, if the operand is that word with the top bit of each lane changed.
 fn flipped_from(w: &Walk, word: Operand, width: Width) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     ensures { FlipsOf w.now word width result }
 {
     let Some(flip) = defined(w, word) else {
@@ -161,7 +161,7 @@ fn flipped_from(w: &Walk, word: Operand, width: Width) -> Option<Operand>
 
 /// The same, also where a mask tests the top bits of the changed word.
 fn flipped_behind(w: &Walk, word: Operand, width: Width) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     ensures { FlipsOf w.now word width result }
 {
     match tested_for_sign(w, word, width) {
@@ -172,7 +172,7 @@ fn flipped_behind(w: &Walk, word: Operand, width: Width) -> Option<Operand>
 
 /// The line that gives the opposite top bits, if both words had theirs changed.
 pub fn opposite(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { OppositeIf w.now line result }
 {
     if !lanes::same(line.op, TOPS) {
@@ -195,7 +195,8 @@ pub fn opposite(w: &Walk, line: Line) -> Option<Line>
 /// Changes the bits in a general register, which needs no constant from memory.
 pub fn negated(w: &mut Walk, dst: Reg, _line: Line, other: Line) -> Operand
     requires {
-        WalkOk w.old × (dst.id < (out_of w.old).nregs) × OppositeIf w.old _line (Option.some other)
+        WalkOk w.old.as-it-is × (dst.id < (out_of w.old.as-it-is).nregs)
+        × OppositeIf w.old.as-it-is _line (Option.some other)
     }
     ensures {
         Valued w.old w.new (Dest.Reg dst) (Both_ _line.lhs _line.rhs) (lanes_word _line) result
@@ -214,7 +215,7 @@ pub fn negated(w: &mut Walk, dst: Reg, _line: Line, other: Line) -> Operand
 }
 
 pub fn fresh(w: &mut Walk, op: LaneOp, width: Width, lhs: Operand, rhs: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) lhs × Live (out_of w.old) rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) lhs × Live (out_of w.old.as-it-is) rhs }
     ensures {
         LineIn w.old w.new Dest.Fresh (record { op = op; w = width; lhs = lhs; rhs = rhs }) result
     }

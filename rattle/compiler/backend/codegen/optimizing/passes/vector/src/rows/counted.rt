@@ -37,7 +37,7 @@ const HIGH: u64 = 0x0403_0302_0302_0201;
 
 /// The sums of the bytes of both groups.
 fn added(e: &mut Emitter, a: Group, b: Group) -> Group
-    requires { IsReady e.old × Held e.old a × Shaped e.old b a.w }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a × Shaped e.old.as-it-is b a.w }
     ensures {
         Shaped e.new result a.w
         × (e.new.turns ≡ e.old.turns)
@@ -60,7 +60,7 @@ fn added(e: &mut Emitter, a: Group, b: Group) -> Group
 
 /// The operation at the width `at` on each word and one more.
 fn by_word(e: &mut Emitter, op: LaneOp, at: Width, a: Group, by: Operand) -> Group
-    requires { IsReady e.old × Held e.old a × Older e.old by }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a × Older e.old.as-it-is by }
     ensures {
         Shaped e.new result a.w
         × (e.new.turns ≡ e.old.turns)
@@ -78,7 +78,7 @@ fn by_word(e: &mut Emitter, op: LaneOp, at: Width, a: Group, by: Operand) -> Gro
 
 /// The same with a number in each lane of that width.
 fn by_number(e: &mut Emitter, op: LaneOp, at: Width, a: Group, bits: u64) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures {
         Shaped e.new result a.w
         × (e.new.turns ≡ e.old.turns)
@@ -98,7 +98,7 @@ fn half_for(is_high: bool, low: Operand, high: Operand) -> Operand
 
 /// One look-up for each word, in the half of the table that selection wants, to join those of a pair.
 fn in_half(e: &mut Emitter, at: Group, low: Operand, high: Operand, other: bool) -> Group
-    requires { IsReady e.old × Held e.old at × Older e.old low × Older e.old high }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is at × Older e.old.as-it-is low × Older e.old.as-it-is high }
     ensures {
         Shaped e.new result at.w
         × (e.new.turns ≡ e.old.turns)
@@ -123,7 +123,7 @@ fn in_half(e: &mut Emitter, at: Group, low: Operand, high: Operand, other: bool)
 }
 
 fn looked_up(e: &mut Emitter, at: Group) -> Group
-    requires { IsReady e.old × Held e.old at }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is at }
     ensures {
         Shaped e.new result at.w
         × (e.new.turns ≡ e.old.turns)
@@ -139,7 +139,7 @@ fn looked_up(e: &mut Emitter, at: Group) -> Group
 
 /// The counts of the low four bits of each byte.
 fn in_nibbles(e: &mut Emitter, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures {
         Shaped e.new result a.w
         × (e.new.turns ≡ e.old.turns)
@@ -152,7 +152,7 @@ fn in_nibbles(e: &mut Emitter, a: Group) -> Group
 }
 
 fn in_bytes(e: &mut Emitter, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures {
         Shaped e.new result a.w
         × (e.new.turns ≡ e.old.turns)
@@ -166,7 +166,7 @@ fn in_bytes(e: &mut Emitter, a: Group) -> Group
 }
 
 fn in_pairs(e: &mut Emitter, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures {
         Shaped e.new result a.w
         × (e.new.turns ≡ e.old.turns)
@@ -178,7 +178,7 @@ fn in_pairs(e: &mut Emitter, a: Group) -> Group
 }
 
 fn in_quarters(e: &mut Emitter, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures {
         Shaped e.new result a.w
         × (e.new.turns ≡ e.old.turns)
@@ -190,7 +190,7 @@ fn in_quarters(e: &mut Emitter, a: Group) -> Group
 }
 
 fn in_words(e: &mut Emitter, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures {
         Shaped e.new result a.w
         × (e.new.turns ≡ e.old.turns)
@@ -202,7 +202,7 @@ fn in_words(e: &mut Emitter, a: Group) -> Group
 }
 
 fn in_lanes(e: &mut Emitter, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures {
         Shaped e.new result a.w
         × (e.new.turns ≡ e.old.turns)
@@ -228,7 +228,7 @@ pub fn width_for(s: Size, most: u64) -> Width
 }
 
 pub fn count(b: &mut Body, s: Size, src: Reg) -> Group
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures {
         Held b.new.e result
         × Pure b.old b.new (λ σ μ ρ ρ'.

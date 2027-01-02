@@ -7,8 +7,9 @@ from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, at_set_other, at_set_same, same_elements
 from Rattle.std.crate.proofs.Collections.Deque.Lists use by_index
 from Rattle.std.specs.Collections.Linked use
-    AreLinked, AreLinkedBut, Entry, Links, Node, entry, links_of, news, node, olds, or_null,
+    AreLinked, AreLinkedBut, Entry, IsAt, Links, Node, entry, links_of, news, node, olds, or_null,
     seen_by, values_of, without
+from RattleLanguage.Value use Pointer
 from RattleOwnership.References use MutValue
 from native.List use drop_of_length-le, get_elem?, length, lengths, set, take_of_length-le
 from std.List use List, [], append-nil, map, ◌++◌, ◌∷◌
@@ -98,6 +99,23 @@ mod _ {A : Type 0} (part : MutValue A → A) where
   unfolding links_of
   links_seen [] = refl
   links_seen (it ∷ rest) = ap (λ later. entry it.address it.value.links ∷ later) (links_seen rest)
+
+seen_there : {L A : Type 0} (nodes : List (Entry (Node L (MutValue A)))) (i : ℕ)
+    (it : Entry (Node L (MutValue A)))
+    → get_elem? nodes i ≡ some it
+    → get_elem? (olds nodes) i ≡ some (seen_by (λ value. value.old) it)
+unfolding olds
+seen_there [] _ _ never = absurd (grind only never)
+seen_there (_ ∷ _) zero _ found = grind only found
+seen_there (_ ∷ rest) (suc i) it found = seen_there rest i it found
+
+-- A clause sees the nodes as they are, at the same addresses.
+pub at_olds : {L A : Type 0} (nodes : List (Entry (Node L (MutValue A)))) (i : ℕ) (p : Pointer)
+    → IsAt (olds nodes) i p
+    → IsAt nodes i p
+unfolding olds
+at_olds nodes i p (inside, is_at) =
+    (grind only (lengths, inside), λ it found. is_at _ (seen_there nodes i it found))
 
 mod _ {A : Type 0} (nodes : List (Entry (Node Links (MutValue A)))) where
   unfolding news olds

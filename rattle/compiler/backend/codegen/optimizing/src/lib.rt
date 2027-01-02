@@ -37,7 +37,7 @@ pub enum Declined {
 
 /// How often the blocks of the next function ran in training, when it had this shape and these marks.
 pub fn take_counts(tables: &mut Tables, shape: u32, counts: &[u8], marks: &[u16])
-    requires { Ready_ tables.old }
+    requires { Ready_ tables.old.as-it-is }
     ensures { Ready_ tables.new }
 {
     o3_pipeline::take_counts(tables, shape, counts, marks);
@@ -55,7 +55,7 @@ pub fn compile<'a, level l>(
 where
     l >= 1,
     logic l
-    requires { Ready_ tables.old }
+    requires { Ready_ tables.old.as-it-is }
     ensures ready { Ready_ tables.new }
     ensures has_shapes { IfOk result λ _. MayLower function.now layouts.now }
     ensures has_bytes { IfOk result λ it. 0 < length it.code.bytes }

@@ -37,7 +37,7 @@ const MUL_ADD: LaneOp = LaneOp::Vector {
 };
 
 fn made_by(w: &Walk, op: VectorOp, width: Width, a: Operand) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { MadeBy w.now op width a result }
 {
     let line = defined(w, a)?;
@@ -50,7 +50,7 @@ fn made_by(w: &Walk, op: VectorOp, width: Width, a: Operand) -> Option<Line>
 
 /// The product of lanes of 32 bits whose upper halves the shift brought down.
 fn product_under(w: &Walk, by: VectorOp, a: Operand) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { ProductUnder w.now by a result }
 {
     let shift = made_by(w, by, Width::W32, a)?;
@@ -64,7 +64,7 @@ fn product_under(w: &Walk, by: VectorOp, a: Operand) -> Option<Line>
 
 /// The word of which these are the low and the high lanes, with their signs.
 fn unextended(w: &Walk, low: Operand, high: Operand) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) low × Live (out_of w.now) high }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) low × Live (out_of w.now.as-it-is) high }
     ensures { Unextended w.now low high result }
 {
     let a = made_by(w, VectorOp::ExtendLow, Width::W16, low)?;
@@ -93,9 +93,9 @@ fn if_has(w: &Walk, op: LaneOp, lhs: Operand, rhs: Operand) -> Option<Line>
 
 fn signed_high(w: &Walk, line: Line) -> Option<Line>
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) line.lhs
-        × Live (out_of w.now) line.rhs
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) line.lhs
+        × Live (out_of w.now.as-it-is) line.rhs
         × (line.op ≡ LaneOp.Vector VectorOp.PackSigned)
         × (line.w ≡ Width.W16)
     }
@@ -111,7 +111,8 @@ fn signed_high(w: &Walk, line: Line) -> Option<Line>
 
 fn unsigned_high(w: &Walk, line: Line) -> Option<Line>
     requires {
-        WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs × Narrows line
+        WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs
+        × Narrows line
     }
     ensures { SameIf w.now line result }
 {
@@ -124,7 +125,7 @@ fn unsigned_high(w: &Walk, line: Line) -> Option<Line>
 
 /// Whether each lane of 32 bits is below 2^15.
 pub fn is_small(w: &Walk, a: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → IsSmall w.now a }
 {
     let k = w.t.values.known_of(a);
@@ -142,7 +143,7 @@ pub fn is_small(w: &Walk, a: Operand) -> bool
 
 /// Whether one factor is small and the other a signed number of 16 bits.
 fn halves_fit(w: &Walk, line: Line) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { T result → HalfFactors w.now line }
 {
     if is_small(w, line.rhs) {
@@ -161,9 +162,9 @@ fn halves_fit(w: &Walk, line: Line) -> bool
 /// Where the upper half of one factor is 0, the sum of the products of the halves is the product.
 fn by_halves(w: &Walk, line: Line) -> Option<Line>
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) line.lhs
-        × Live (out_of w.now) line.rhs
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) line.lhs
+        × Live (out_of w.now.as-it-is) line.rhs
         × (line.op ≡ LaneOp.Each BinOp.Mul)
     }
     ensures { SameIf w.now line result }
@@ -180,7 +181,7 @@ fn by_halves(w: &Walk, line: Line) -> Option<Line>
 
 /// Whether the upper halves of both words of the line are 0.
 fn halves_clear(w: &Walk, line: Line) -> bool
-    requires { WalkOk w.now × InTable line.lhs × InTable line.rhs }
+    requires { WalkOk w.now.as-it-is × InTable line.lhs × InTable line.rhs }
     ensures { T result → ClearAbove w.now line.lhs × ClearAbove w.now line.rhs }
 {
     let a = w.t.values.known_of(line.lhs);
@@ -191,7 +192,7 @@ fn halves_clear(w: &Walk, line: Line) -> bool
 /// A product of 64 bits whose upper halves are 0, as one wide product: an instruction that costs
 /// less than the product of two whole lanes. The line on the other word has to turn as well.
 pub fn of_halves(w: &Walk, dst: Reg, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     if !lanes::same(line.op, MUL) || line.w != Width::W64 || !halves_clear(w, line) {
@@ -217,7 +218,7 @@ pub fn of_halves(w: &Walk, dst: Reg, line: Line) -> Option<Line>
 
 /// The word under a mask that keeps its low half, or else the word itself.
 fn unmasked(w: &Walk, a: Operand) -> Operand
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { LowHalfOf w.now a result }
 {
     if let Some(line) = defined(w, a) {
@@ -233,9 +234,9 @@ fn unmasked(w: &Walk, a: Operand) -> Operand
 /// A wide product reads the low halves alone.
 fn past_masks(w: &Walk, line: Line) -> Option<Line>
     requires {
-        WalkOk w.now
-        × Live (out_of w.now) line.lhs
-        × Live (out_of w.now) line.rhs
+        WalkOk w.now.as-it-is
+        × Live (out_of w.now.as-it-is) line.lhs
+        × Live (out_of w.now.as-it-is) line.rhs
         × (line.op ≡ LaneOp.Vector VectorOp.MulWide)
     }
     ensures { SameIf w.now line result }
@@ -249,7 +250,7 @@ fn past_masks(w: &Walk, line: Line) -> Option<Line>
 
 /// The sums of the even and the odd lanes of products of widened words.
 pub fn paired(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     if !lanes::same(line.op, LaneOp::Each { op: BinOp::Add }) || line.w != Width::W32 {
@@ -287,7 +288,7 @@ pub struct Zip {
 }
 
 fn zip_for(w: &Walk, a: Operand) -> Option<Zip>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { ZipOf w.now a result }
 {
     if let Some(low) = made_by(w, VectorOp::ExtendLow, Width::W16, a) {
@@ -316,10 +317,10 @@ fn zipped(op: VectorOp, lhs: Operand, rhs: Operand) -> Line
 
 fn zips(w: &mut Walk, first: Zip, second: Zip, zero: Operand) -> Sides
     requires {
-        WalkOk w.old
-        × Live (out_of w.old) first.narrow
-        × Live (out_of w.old) second.narrow
-        × Live (out_of w.old) zero
+        WalkOk w.old.as-it-is
+        × Live (out_of w.old.as-it-is) first.narrow
+        × Live (out_of w.old.as-it-is) second.narrow
+        × Live (out_of w.old.as-it-is) zero
     }
     ensures { Zips w.old w.new first second zero result }
 {
@@ -330,7 +331,9 @@ fn zips(w: &mut Walk, first: Zip, second: Zip, zero: Operand) -> Sides
 
 /// Zips where both factors were widened, and else the factors.
 fn factors(w: &mut Walk, a: Sides, x: Option<Zip>, y: Option<Zip>, zero: Operand) -> Sides
-    requires { WalkOk w.old × ZipLive w.old x × ZipLive w.old y × Live (out_of w.old) zero }
+    requires {
+        WalkOk w.old.as-it-is × ZipLive w.old.as-it-is x × ZipLive w.old.as-it-is y × Live (out_of w.old.as-it-is) zero
+    }
     ensures { Factors w.old w.new a x y zero result }
 {
     if let Some(first) = x {
@@ -346,10 +349,10 @@ fn factors(w: &mut Walk, a: Sides, x: Option<Zip>, y: Option<Zip>, zero: Operand
 /// product.
 pub fn of_extended(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) line.lhs
-        × Live (out_of w.old) line.rhs
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) line.lhs
+        × Live (out_of w.old.as-it-is) line.rhs
     }
     ensures { Divided_ w.old w.new dst line result }
 {
@@ -385,7 +388,7 @@ pub fn of_extended(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
 
 /// The same for the high lanes, where the line on the low lanes has written it.
 fn second_half(w: &Walk, dst: Reg, line: Line, zip: Zip) -> Option<Operand>
-    requires { WalkOk w.now × SecondHalf w.now line zip }
+    requires { WalkOk w.now.as-it-is × SecondHalf w.now.as-it-is line zip }
     ensures { Divided_ w.now w.now dst line result }
 {
     if zip.op != VectorOp::ZipHigh {
@@ -412,7 +415,7 @@ fn summed(lhs: Operand, rhs: Operand) -> Line
 }
 
 pub fn narrower(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     match line.op {

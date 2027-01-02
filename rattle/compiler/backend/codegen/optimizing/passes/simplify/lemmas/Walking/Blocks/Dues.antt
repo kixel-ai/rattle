@@ -22,7 +22,8 @@ from Rattle.simplify.specs.Walk.Between use
 from Rattle.simplify.specs.Walk.Known use k_of
 from Rattle.simplify.specs.Walk.Table use fact_of, row
 from Rattle.simplify.specs.Walk.Told use
-    Fixed, LastLive, Live, RowFits, Speaks, Told, WalkOk, last_at, out_of, roles_of, tables_of
+    Fixed, LastLive, Live, RowFits, Speaks, Told, WalkOk, WalkOkOf, last_at, out_of, roles_of,
+    tables_of
 from Rattle.simplify.specs.Walk.Values use known_at
 from Rattle.simplify.types use
     ssa-roles-Roles as Roles, walk-state-Walk as Walker, walk-tables-edges-Entered as Entered,
@@ -363,7 +364,7 @@ Only-then x y = record {
 }
 
 -- the walk's block is a block of the function
-pub block_near : {w : Walker} → WalkOk w → w.block.id < w.f.now.nblocks
+pub block_near : {w : Walker} → WalkOkOf w → w.block.id < w.f.now.nblocks
 block_near o = let io = o.block.1 in let at₀ = (o.analyzed.0.0.rows _ io.0).0 in rw io.1 at at₀
 
 pub count-le : (f : Func) (t : Term) (l k : ℕ) → count_to f t l k ≤ k
@@ -429,7 +430,7 @@ get_elem_row (x ∷ xs) (suc i) d l = get_elem_row xs i d (omega l)
 
 -- the walk's block reads rows of the function
 pub block_run : {w : Walker}
-    → WalkOk w
+    → WalkOkOf w
     → Good w.f.now
     → (block_row w.f.now w.block.id).insts.first + (block_row w.f.now w.block.id).insts.len
       ≤ w.f.now.ninsts

@@ -4,11 +4,13 @@
 -- What the plain clauses stand for, as one rule. Each of its three conditions has a level of its own.
 mod TotalIf {κ μ ν (𝓁 ≥ κ ⊔ μ ⊔ ν)} where
 from RattleAssertions.Assertion {𝓁} use Resources
-from RattleDescriptions.Spec {𝓁} use Limit, SourceRun, desugared
+from RattleDescriptions.Spec {𝓁} use desugared
 from RattleGenerated.Prelude.Raising use raised, raised_promise
 use RattleGenerated.Prelude.Raising {κ, 𝓁} as Ends
 use RattleGenerated.Prelude.Raising {μ, 𝓁} as Before
 use RattleGenerated.Prelude.Raising {ν, 𝓁} as After
+from RattleGenerated.PreState use Views
+from RattleGenerated.Prelude.Seeing {𝓁} use SeenLimit, SeenRun, limit, values
 from RattleOwnership.Setting {𝓁} use Setting, the_base
 from RattleOwnership.Source {𝓁} use SourceType
 from std.List use List
@@ -16,17 +18,17 @@ from std.List use List
 -- A caller needn't pick between its two triples.
 abbrev pub total_if :
     ⦃R : Resources⦄ ⦃S : Setting⦄ {parameters : List SourceType} {result : SourceType}
-    (ends : Ends.Condition parameters) (allows : Limit parameters)
-    (pre : Before.Condition parameters)
-    → SourceRun parameters result
+    {views : Views (values parameters)} (ends : Ends.Condition parameters views)
+    (allows : SeenLimit parameters views) (pre : Before.Condition parameters views)
+    → SeenRun parameters result views
     → After.Promise parameters result
     → Type (𝓁 + 2)
-total_if {parameters = parameters} {result = result} ends allows pre run post =
+total_if {parameters = parameters} {result = result} {views = views} ends allows pre seen post =
     desugared
       (record {
-        requires = raised parameters pre;
+        requires = raised parameters views pre;
         ensures = raised_promise parameters result post;
-        total_if = raised parameters ends;
-        allows = allows;
+        total_if = raised parameters views ends;
+        allows = limit parameters views allows;
       })
-      run
+      seen.run

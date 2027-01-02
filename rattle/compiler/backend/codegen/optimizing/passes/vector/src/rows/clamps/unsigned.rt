@@ -36,7 +36,7 @@ pub fn has(set: &LaneSet, op: VectorOp, w: Width) -> bool {
 }
 
 pub fn sum(e: &mut Emitter, x: Group, y: Group) -> Group
-    requires { IsReady e.old × Held e.old x × Shaped e.old y x.w }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is x × Shaped e.old.as-it-is y x.w }
     ensures {
         Shaped e.new result x.w
         × Wrote e.old e.new (λ φ ρ ρ'. (f g : ℕ → ℕ)
@@ -55,7 +55,7 @@ pub fn sum(e: &mut Emitter, x: Group, y: Group) -> Group
 }
 
 pub fn difference(e: &mut Emitter, x: Group, y: Group) -> Group
-    requires { IsReady e.old × Held e.old x × Shaped e.old y x.w }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is x × Shaped e.old.as-it-is y x.w }
     ensures {
         Shaped e.new result x.w
         × Wrote e.old e.new (λ φ ρ ρ'. (f g : ℕ → ℕ)

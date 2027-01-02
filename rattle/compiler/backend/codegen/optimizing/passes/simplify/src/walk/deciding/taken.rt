@@ -30,7 +30,7 @@ use mid::{BinOp, Operand, Reg, Test};
 use mid_func::operand::same;
 
 fn side(w: &Walk, x: Operand) -> Operand
-    requires { WalkOk w.now × Live (out_of w.now) x }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) x }
     ensures { TurnedIs (out_of w.now) (tables_of w.now) (dom_of w.now) w.now.block x result }
 {
     let Operand::Reg { reg } = x else {
@@ -44,10 +44,10 @@ fn side(w: &Walk, x: Operand) -> Operand
 
 pub fn bin(w: &mut Walk, dst: Reg, op: BinOp, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) (Dest.Reg dst)
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) (Dest.Reg dst)
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new (Dest.Reg dst) (Both_ a b) (word_of (On s op a b)) result }
 {
@@ -56,7 +56,7 @@ pub fn bin(w: &mut Walk, dst: Reg, op: BinOp, s: Size, a: Operand, b: Operand) -
 }
 
 pub fn zext(w: &mut Walk, dest: Dest, from: Width, src: Operand) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) src }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) src }
     ensures { Valued w.old w.new dest (Holding src) (word_of (Zx (width_bits from) src)) result }
 {
     let taken = side(w, src);
@@ -64,7 +64,7 @@ pub fn zext(w: &mut Walk, dest: Dest, from: Width, src: Operand) -> Operand
 }
 
 fn of_sides(w: &Walk, test: Test) -> Test
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { ReadsAs w.now test result }
 {
     let Test::Int {
@@ -94,7 +94,7 @@ fn of_sides(w: &Walk, test: Test) -> Test
 }
 
 pub fn decide(w: &Walk, test: Test) -> Truth
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { SaysAt w.now test result }
 {
     let taken = of_sides(w, test);
@@ -102,7 +102,7 @@ pub fn decide(w: &Walk, test: Test) -> Truth
 }
 
 pub fn for_branch(w: &mut Walk, test: Test, is_rung: bool) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     let taken = of_sides(w, test);

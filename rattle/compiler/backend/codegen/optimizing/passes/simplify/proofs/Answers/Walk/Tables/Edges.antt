@@ -33,7 +33,7 @@ from Rattle.simplify.specs.Lemmas.Walking.Steps.Switching use key_row
 from Rattle.simplify.specs.Walk.Between use
     Framed, Onward, cases_of, entered_at, entered_in, left_row, never_row
 from Rattle.simplify.specs.Walk.Storing use OutKept
-from Rattle.simplify.specs.Walk.Told use Narrows, WalkOk, dom_of, out_of, tables_of
+from Rattle.simplify.specs.Walk.Told use Narrows, WalkOk, dom_of, out_of, tables_of, walk_in
 from Rattle.simplify.types use
     walk-memory-Version as Version, walk-state-Walk as Walk, walk-tables-edges-Entered as Entered
 from Rattle.simplify.types {𝓁} use walk-state-Walk as TheWalk
@@ -110,7 +110,7 @@ walk-tables-edges-enter-dominates-requires known =
         known.element-w-analyses-dom-idom.value (record { id = 0 })
         known.element-w-analyses-dom-idom.is) in
     let ok = known.requires.0 in
-    let near = block_near _ ok in
+    let near = block_near known.args.w.old ok in
     let h = known.requires.1.homes _ near in
     bridge.but known.element-w-t-edges-entered.value
       (simp (same_0, same_1, same_2) ((h.0.0, ok.block.0.0, h.0.1), refl))
@@ -137,7 +137,7 @@ walk-tables-edges-enter-in_bounds-w-out-blocks known =
         known.element-w-analyses-dom-idom.value (record { id = 0 })
         known.element-w-analyses-dom-idom.is) in
     let ok = known.requires.0 in
-    let near = block_near _ ok in
+    let near = block_near known.args.w.old ok in
     let fr = known.requires.1.froms _ near in
     let most = ok.source.nblocks in
     bridge.but known.element-w-t-edges-entered.value (simp (same_0, same_1, same_2) (omega, refl))
@@ -755,7 +755,7 @@ walk-tables-edges-leave-loop-k-preserved known =
           let e_b : b₀ ≡ w₀.block = inv.1.block in
           let e_v : v₀ ≡ w₀.version = inv.1.version in
           let sv₀ : sv ≡ left_row row 1 w₀.block w₀.version = rw (← e_b, ← e_v) sv_eq in
-          (ok_edges inv.0
+          (ok_edges {w = walk_in inv.0} inv.0
               (record {
                 source = refl;
                 analyses = refl;
@@ -1166,7 +1166,7 @@ walk-tables-edges-reset-loop-b-preserved known =
             omega (low, sized.walked) in
           bridge.but known.element-w-t-edges-entered.value (
             simp (same_0, same_1)
-              ((ok_edges inv.0
+              ((ok_edges {w = walk_in inv.0} inv.0
                     (record {
                       source = refl;
                       analyses = refl;

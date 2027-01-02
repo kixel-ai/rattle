@@ -19,7 +19,7 @@ use support::word;
 impl Emitter<'_> {
     /// Each turn's lane from the turn before. The first turn's is the top lane of `before`.
     pub fn slid(&mut self, before: Operand, a: Group) -> Group
-        requires { IsReady self.old × Held self.old a × Older self.old before }
+        requires { IsReady self.old.as-it-is × Held self.old.as-it-is a × Older self.old.as-it-is before }
         ensures {
             Shaped self.new result a.w
             × Wrote self.old self.new (λ φ ρ ρ'. (f : ℕ → ℕ)
@@ -36,7 +36,7 @@ impl Emitter<'_> {
 
 /// For each word, the operation on the word below it and on the word.
 fn on_below(e: &mut Emitter, op: LaneOp, before: Operand, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a × Older e.old before }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a × Older e.old.as-it-is before }
     ensures {
         Shaped e.new result a.w
         × Wrote e.old e.new (λ φ ρ ρ'. OnBelow e.old.turns φ ρ ρ' result op before a)
@@ -53,7 +53,7 @@ fn on_below(e: &mut Emitter, op: LaneOp, before: Operand, a: Group) -> Group
 }
 
 fn moved_up(e: &mut Emitter, before: Operand, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a × Older e.old before }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a × Older e.old.as-it-is before }
     ensures {
         Shaped e.new result a.w
         × Wrote e.old e.new (λ φ ρ ρ'. MovedUp e.old.turns ρ ρ' result before a)
@@ -74,7 +74,7 @@ fn moved_up(e: &mut Emitter, before: Operand, a: Group) -> Group
 
 /// Each word has the top lane of the word below it, and then its own lanes.
 fn slid_words(e: &mut Emitter, before: Operand, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a × Older e.old before }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a × Older e.old.as-it-is before }
     ensures {
         Shaped e.new result a.w
         × Wrote e.old e.new (λ φ ρ ρ'. Slid e.old.turns ρ ρ' result before a)

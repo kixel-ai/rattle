@@ -440,28 +440,28 @@ pub fn f<F: Fn((u8, u8))>(g: &F, h: &dyn Fn((u8, u8)), pair: (u8, u8))
 {
 }
 
-// ---- A precondition would read a last value: LastValueTooEarly
+// ---- A precondition would read a last value: no field `new`
 
 pub fn f(x: &mut u8)
     requires { x.new ≡ 5 }
 {
 }
 
-// ---- So would one that writes a name in marks: LastValueTooEarly
+// ---- So would one that writes a name in marks: no field `new`
 
 pub fn f(data: &mut u8)
     requires { «data».new ≡ 5 }
 {
 }
 
-// ---- So would one that writes the field in marks: LastValueTooEarly
+// ---- So would one that writes the field in marks: no field `new`
 
 pub fn f(x: &mut u8)
-    requires { x.«new»≡ 5 }
+    requires { x.«new» ≡ 5 }
 {
 }
 
-// ---- So would that of a function that is named like a closure: LastValueTooEarly
+// ---- So would that of a function that is named like a closure: no field `new`
 
 pub type closure = u8;
 
@@ -470,7 +470,7 @@ pub fn closure(x: &mut u8)
 {
 }
 
-// ---- So would a guarantee, inside another type: LastValueTooEarly
+// ---- So would a guarantee, inside another type: no field `new`
 
 pub struct S<'a> { pub x: &'a mut u8 }
 
@@ -479,7 +479,7 @@ pub fn f(s: &S<'_>)
 {
 }
 
-// ---- So would a precondition, in an associated type: LastValueTooEarly
+// ---- So would a precondition, in an associated type: no field `new`
 
 pub trait Tr { type Item; }
 impl<'a> Tr for &'a () { type Item = &'a mut u8; }
@@ -490,7 +490,7 @@ pub fn f<'a>(s: &S<&'a ()>)
 {
 }
 
-// ---- So would one in a field whose type a bound fixes: LastValueTooEarly
+// ---- So would one in a field whose type a bound fixes: no field `new`
 
 pub trait Source { type Item; }
 
@@ -501,7 +501,32 @@ pub fn f<'a, I: Source<Item = &'a mut u8>>(p: &Peeking<I>)
 {
 }
 
-// ---- So would a starred clause, in a static field: LastValueTooEarly
+// ---- The same, two structs deep: no field `new`
+
+pub trait Source { type Item; }
+
+pub struct Peeking<I: Source> { pub held: I::Item }
+pub struct Counted<I: Source> { pub inner: Peeking<I>, pub count: u8 }
+
+pub fn f<'a, I: Source<Item = &'a mut u8>>(p: Counted<I>)
+    requires { p.inner.held.new ≡ 5 }
+{
+}
+
+// ---- The same, in a method whose impl has the bound: no field `new`
+
+pub trait Source { type Item; }
+
+pub struct Peeking<I: Source> { pub held: I::Item }
+
+impl<'a, I: Source<Item = &'a mut u8>> Peeking<I> {
+    pub fn f(&mut self)
+        requires { self.old.held.new ≡ 5 }
+    {
+    }
+}
+
+// ---- So would a starred clause, in a static field: no field `now`
 
 pub struct S { pub x: &'static mut u8 }
 
@@ -520,7 +545,7 @@ pub fn f(change: &mut Change, other: &Change, byte: &mut u8)
 {
 }
 
-// ---- That doesn't excuse a last value: LastValueTooEarly
+// ---- That doesn't excuse a last value: no field `new`
 
 pub struct Change { pub old: u8, pub new: u8 }
 
@@ -529,7 +554,7 @@ pub fn f(change: &mut Change)
 {
 }
 
-// ---- Nor does another type's field: LastValueTooEarly
+// ---- Nor does another type's field: no field `new`
 
 pub struct Change { pub new: u8 }
 pub struct S<'a> { pub change: Change, pub x: &'a mut u8 }

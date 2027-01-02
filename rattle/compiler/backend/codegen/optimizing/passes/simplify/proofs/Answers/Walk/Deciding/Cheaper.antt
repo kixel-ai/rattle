@@ -16,9 +16,9 @@ from Rattle.simplify.specs.Lemmas.Walking.Arms.Cheaper use
     Select-Live, arms_else, arms_then, eq_of, forced_Has, join_live, kept_flag_eq, kept_flag_ne,
     kept_simple, ne_of, read_by, says_join, says_set
 from Rattle.simplify.specs.Lemmas.Walking.Arms.Overflow use
-    Bounds-uge, Bounds-ugt, Bounds-ult, Divides-Live, Fitting-of, Quotient-Has, kept_half,
-    kept_next, kept_number, kept_product, kept_sum, kept_unmade, low_word, made_of, next_Has,
-    quotient_max, quotient_of, sum_Has
+    Bounds-uge, Bounds-ugt, Bounds-ult, Complements-Live, Divides-Live, Fitting-of, Quotient-Has,
+    kept_half, kept_next, kept_number, kept_product, kept_sum, kept_unmade, low_word, made_of,
+    next_Has, quotient_max, quotient_of, sum_Has
 from Rattle.simplify.specs.Lemmas.Walking.Arms.WideSums use kept_apart, kept_wide_sum
 from Rattle.simplify.specs.Lemmas.Walking.Tests.Picking.Flags use kept_then
 from Rattle.simplify.specs.Lemmas.Walking.Tests.Picking.Lines use Emits-fewer
@@ -224,6 +224,15 @@ walk-deciding-cheaper-by_next-returns known =
         ])
         (rw known.imm.ensures.value at known.bin-next.ensures.value)
         (rw known.imm-2.ensures.value at made))
+
+pub walk-deciding-cheaper-by_sum-bin-sum-requires :
+    goal.walk-deciding-cheaper-by_sum-bin-sum-requires-goal
+walk-deciding-cheaper-by_sum-bin-sum-requires known =
+    let r = known.requires in
+    let live =
+      Complements-Live known.args.w.old known.args.test known.args.b known.args.s known.args.other
+        r.0 r.1 r.2 r.3 in
+    (r.0, tt, live.0, live.1)
 
 pub walk-deciding-cheaper-by_sum-returns-then-not-is_made :
     goal.walk-deciding-cheaper-by_sum-returns-then-not-is_made-goal

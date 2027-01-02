@@ -11,6 +11,7 @@ pub mod Accumulate
 pub mod Extending
 pub mod Drained
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from RattleGenerated.PreState use Place, PreMut
 from RattleGenerated.Prelude use Err, Ok, Result, ThisTarget, usize_bits
 from RattleIntegers.Integer use pos, ℤ, ◌+ℤ◌, ◌-ℤ◌, ◌<ℤ◌, ◌≤ℤ◌
 from RattleOwnership.References use MutValue, RefValue
@@ -157,6 +158,11 @@ mod _ {A : Type 0} where
   abbrev pub or_empty : Option (MutValue (List A)) → MutValue (List A)
   or_empty (some rest) = rest
   or_empty none = record { old = []; new = [] }
+
+  -- The same before a call, when what the list ends as isn't known.
+  abbrev pub old_or_empty : {place : Place} → Option (PreMut place (List A)) → List A
+  old_or_empty (some rest) = rest.old
+  old_or_empty none = []
 
   abbrev pub IsCounted : Lending A → Type 0
   IsCounted it = it.len ≡ length it.rest.old

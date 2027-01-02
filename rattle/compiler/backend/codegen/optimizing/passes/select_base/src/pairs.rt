@@ -35,7 +35,7 @@ fn is_call(inst: &Inst) -> bool
 /// Whether the line is the upper half of a signed product that a test for overflow took, so that
 /// the lower half alone is left.
 fn is_unread_high<S: Chip>(cx: &CxOf<S>, inst: &Inst) -> bool
-    requires ready { Ready_ S-Chip.chip cx.now }
+    requires ready { Ready_ S-Chip.chip cx.now.as-it-is }
 {
     match *inst {
         Inst::Bin {
@@ -50,7 +50,7 @@ fn is_unread_high<S: Chip>(cx: &CxOf<S>, inst: &Inst) -> bool
 /// What the current instruction and the one before it do together.
 pub fn joint_here<S: Joins>(cx: &CxOf<S>) -> Joint
     requires ready_at {
-        Ready_ S-Chip.chip cx.now × (cx.now.at < cx.now.first + (mid_block cx.now).insts.len)
+        Ready_ S-Chip.chip cx.now.as-it-is × (cx.now.at < cx.now.first + (mid_block cx.now.as-it-is).insts.len)
     }
     ensures { cx.now.first < cx.now.at → JointAt cx.now result }
 {
@@ -64,7 +64,7 @@ pub fn joint_here<S: Joins>(cx: &CxOf<S>) -> Joint
 /// Whether the two go together, where `joint` is what they do.
 pub fn end_here<S: Joins>(cx: &mut CxOf<S>, joint: Joint) -> bool
     requires ready_at {
-        Ready_ S-Chip.chip cx.old × (cx.old.at < cx.old.first + (mid_block cx.old).insts.len)
+        Ready_ S-Chip.chip cx.old.as-it-is × (cx.old.at < cx.old.first + (mid_block cx.old.as-it-is).insts.len)
     }
     ensures {
         Did S-Chip.chip cx.old cx.new []
@@ -96,9 +96,9 @@ pub fn end_here<S: Joins>(cx: &mut CxOf<S>, joint: Joint) -> bool
 /// Selects both, and steps back to the first.
 pub fn select<S: Joins>(cx: &mut CxOf<S>, joint: Joint)
     requires ready_pair_no_reads {
-        Ready_ S-Chip.chip cx.old × PairEnds cx.old × ((tables cx.old).nreads ≡ 0)
+        Ready_ S-Chip.chip cx.old.as-it-is × PairEnds cx.old.as-it-is × ((tables cx.old.as-it-is).nreads ≡ 0)
     }
-    requires joined { JointAt cx.old joint × Joined joint }
+    requires joined { JointAt cx.old.as-it-is joint × Joined joint }
     ensures { PairAt S-Chip.chip cx.old cx.new }
 {
     live::kill_writes(cx);
@@ -110,7 +110,7 @@ pub fn select<S: Joins>(cx: &mut CxOf<S>, joint: Joint)
 }
 
 fn put_two<S: Chip>(cx: &mut CxOf<S>, low: Reg, high: Reg, src: Vreg)
-    requires ready_regs { Ready_ S-Chip.chip cx.old × RegOk cx.old low × RegOk cx.old high }
+    requires ready_regs { Ready_ S-Chip.chip cx.old.as-it-is × RegOk cx.old.as-it-is low × RegOk cx.old.as-it-is high }
     ensures { PutBoth S-Chip.chip cx.old cx.new low high src }
 {
     let dst = cx.def_pair(low, high);
@@ -119,7 +119,7 @@ fn put_two<S: Chip>(cx: &mut CxOf<S>, low: Reg, high: Reg, src: Vreg)
 
 /// The code for two lines, which do what `joint` says.
 pub fn pair<S: Joins>(cx: &mut CxOf<S>, first: &Inst, second: &Inst, joint: Joint)
-    requires ready_pair { Ready_ S-Chip.chip cx.old × PairHere cx.old first.now second.now }
+    requires ready_pair { Ready_ S-Chip.chip cx.old.as-it-is × PairHere cx.old.as-it-is first.now second.now }
     requires joined { Describes first.now second.now joint × Joined joint }
     ensures { PairSelected S-Chip.chip cx.old cx.new first.now second.now }
 {

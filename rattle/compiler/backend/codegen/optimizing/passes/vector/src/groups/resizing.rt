@@ -24,7 +24,7 @@ use support::word;
 
 impl Emitter<'_> {
     pub fn zero_extended(&mut self, a: Group) -> Group
-        requires { IsReady self.old × Held self.old a × ¬ (a.w ≡ Width.W64) }
+        requires { IsReady self.old.as-it-is × Held self.old.as-it-is a × ¬ (a.w ≡ Width.W64) }
         ensures {
             Shaped self.new result (twice_of a.w)
             × Wrote self.old self.new (λ φ ρ ρ'. (f : ℕ → ℕ)
@@ -37,7 +37,7 @@ impl Emitter<'_> {
     }
 
     pub fn sign_extended(&mut self, a: Group) -> Group
-        requires { IsReady self.old × Held self.old a × ¬ (a.w ≡ Width.W64) }
+        requires { IsReady self.old.as-it-is × Held self.old.as-it-is a × ¬ (a.w ≡ Width.W64) }
         ensures {
             Shaped self.new result (twice_of a.w)
             × Wrote self.old self.new (λ φ ρ ρ'. (f : ℕ → ℕ)
@@ -52,7 +52,7 @@ impl Emitter<'_> {
 
     /// Lanes of half the width, each made by `op`.
     pub fn packed(&mut self, op: VectorOp, a: Group) -> Group
-        requires { IsReady self.old × Held self.old a × ¬ (a.w ≡ Width.W8) }
+        requires { IsReady self.old.as-it-is × Held self.old.as-it-is a × ¬ (a.w ≡ Width.W8) }
         ensures {
             Shaped self.new result (half_of a.w)
             × Wrote self.old self.new (λ φ ρ ρ'.
@@ -77,7 +77,7 @@ impl Emitter<'_> {
 
     /// The low halves of lanes that are at most `most`.
     pub fn halved(&mut self, a: Group, most: u64) -> Group
-        requires { IsReady self.old × Held self.old a × ¬ (a.w ≡ Width.W8) }
+        requires { IsReady self.old.as-it-is × Held self.old.as-it-is a × ¬ (a.w ≡ Width.W8) }
         ensures {
             Shaped self.new result (half_of a.w)
             × Wrote self.old self.new (λ φ ρ ρ'. (f : ℕ → ℕ)
@@ -103,7 +103,7 @@ impl Emitter<'_> {
 
     /// A value that is at most `most`, at another width. Wider lanes need all of its bits.
     pub fn resized(&mut self, a: Group, w: Width, most: u64) -> Group
-        requires { IsReady self.old × Held self.old a }
+        requires { IsReady self.old.as-it-is × Held self.old.as-it-is a }
         ensures {
             Shaped self.new result w
             × Wrote self.old self.new (λ φ ρ ρ'. (f : ℕ → ℕ)
@@ -130,7 +130,7 @@ impl Emitter<'_> {
 
     /// Lanes of all ones or 0, at another width.
     pub fn mask_resized(&mut self, mask: Group, w: Width) -> Group
-        requires { IsReady self.old × Held self.old mask }
+        requires { IsReady self.old.as-it-is × Held self.old.as-it-is mask }
         ensures {
             Shaped self.new result w
             × Wrote self.old self.new (λ φ ρ ρ'. (t : ℕ → Bool)

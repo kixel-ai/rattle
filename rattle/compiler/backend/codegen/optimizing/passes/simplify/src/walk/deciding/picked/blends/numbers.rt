@@ -29,7 +29,7 @@ fn line(cond: Cond, w: Width, lhs: Operand, rhs: Operand) -> Line
 
 /// Whether the operand fits the width, and is not negative as a whole word.
 fn is_small(w: &Walk, width: Width, a: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → IsSmall w.now width a }
 {
     let k = w.t.values.known_of(a);
@@ -41,7 +41,7 @@ fn is_small(w: &Walk, width: Width, a: Operand) -> bool
 
 /// The test on whole words, which masks a float of either size.
 fn on_words(w: &Walk, test: Test) -> Option<Line>
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { NumberLine w.now test result }
 {
     let Test::Int {
@@ -79,7 +79,7 @@ fn is_floating(width: Width) -> bool
 
 /// The test at its own width.
 fn as_it_is(w: &Walk, test: Test) -> Option<Line>
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { NumberLine w.now test result }
 {
     let Test::Int {
@@ -104,7 +104,7 @@ fn as_it_is(w: &Walk, test: Test) -> Option<Line>
 
 /// The test for a negative number, where the test asks if its top bit is other than 0.
 fn by_sign(w: &Walk, s: Size, test: Test) -> Option<Line>
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { NumberLine w.now test result }
 {
     let Test::Int { cond, lhs, rhs, .. } = test else {
@@ -122,7 +122,7 @@ fn by_sign(w: &Walk, s: Size, test: Test) -> Option<Line>
 
 /// Whether `by_sign` is to take the opposite test.
 fn asks_sign(w: &Walk, test: Test) -> bool
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
 {
     let Test::Int { lhs, rhs, .. } = test else {
         return false;
@@ -133,7 +133,7 @@ fn asks_sign(w: &Walk, test: Test) -> bool
 }
 
 fn any_line(w: &Walk, test: Test) -> Option<Line>
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { NumberLine w.now test result }
 {
     if let Some(found) = by_sign(w, Size::S64, test) {
@@ -153,7 +153,7 @@ fn any_line(w: &Walk, test: Test) -> Option<Line>
 
 /// The line whose lowest lane is all ones where the test holds, and else 0.
 pub fn line_of(w: &Walk, test: Test) -> Option<Line>
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { NumberLine w.now test result }
 {
     let found = any_line(w, test)?;

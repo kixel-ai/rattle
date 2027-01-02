@@ -54,7 +54,7 @@ fn is_link(w: &Walk, a: Operand) -> bool {
 }
 
 fn top_of(w: &Walk, op: BinOp, s: Size, a: Operand) -> Option<Top>
-    requires { WalkOk w.now × Live (out_of w.now) a × Associates op }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × Associates op }
     ensures { TopOf w.now op s a result }
 {
     let Inst::Bin {
@@ -77,7 +77,7 @@ fn top_of(w: &Walk, op: BinOp, s: Size, a: Operand) -> Option<Top>
 
 /// How late the operand is, or its last operand if it is a link.
 fn late_end(w: &Walk, op: BinOp, s: Size, a: Operand) -> u32
-    requires { WalkOk w.now × Live (out_of w.now) a × Associates op }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × Associates op }
 {
     match top_of(w, op, s, a) {
         Some(t) => lateness(w, t.last),
@@ -87,7 +87,9 @@ fn late_end(w: &Walk, op: BinOp, s: Size, a: Operand) -> u32
 
 /// The link that writes `a`, if its last operand is later than the end of `other`.
 fn later_top(w: &Walk, op: BinOp, s: Size, a: Operand, other: Operand) -> Option<Top>
-    requires { WalkOk w.now × Live (out_of w.now) a × Live (out_of w.now) other × Associates op }
+    requires {
+        WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × Live (out_of w.now.as-it-is) other × Associates op
+    }
     ensures { TopOf w.now op s a result }
 {
     let t = top_of(w, op, s, a)?;
@@ -101,7 +103,7 @@ fn later_top(w: &Walk, op: BinOp, s: Size, a: Operand, other: Operand) -> Option
 /// Whether `b` goes first: `a` is a number, or `b` came from a phi, whose register the result may
 /// take.
 fn turns(w: &Walk, a: Operand, b: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) b }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) b }
 {
     let from_phi = match def(w.out, &w.t.values, b) {
         Inst::Move {
@@ -115,10 +117,10 @@ fn turns(w: &Walk, a: Operand, b: Operand) -> bool
 
 fn number_last(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × Associates op
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On s op a b)) result }
@@ -133,10 +135,10 @@ fn number_last(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, b: Oper
 /// `a op b`. Late operands come off the ends of both, and are joined last, in reverse order.
 fn placed(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × Associates op
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On s op a b)) result }
@@ -164,10 +166,10 @@ fn placed(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, b: Operand) 
 /// `a op b` for the line that writes `dst`.
 pub fn bin(w: &mut Walk, dst: Reg, op: BinOp, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) (Dest.Reg dst)
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) (Dest.Reg dst)
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new (Dest.Reg dst) (Both_ a b) (word_of (On s op a b)) result }
 {

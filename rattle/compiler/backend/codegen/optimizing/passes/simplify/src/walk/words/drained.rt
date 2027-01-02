@@ -48,7 +48,7 @@ fn works_on(inst: Inst, r: Reg) -> bool {
 /// Whether `total` is what the turn before left, `dst` goes to the next turn in its place, and no
 /// other line works on `dst`.
 fn is_total(w: &Walk, dst: Reg, total: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) total }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) total }
 {
     let Inst::Move {
         src: Operand::Reg { reg: phi },
@@ -98,10 +98,10 @@ fn taken(out: &Func, v: &Values, s: Size, a: Operand) -> Option<Operand>
 
 fn less(w: &mut Walk, dst: Reg, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) (Dest.Reg dst)
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) (Dest.Reg dst)
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new (Dest.Reg dst) (Both_ a b) (word_of (On s BinOp.Sub a b)) result }
 {
@@ -114,10 +114,10 @@ fn less(w: &mut Walk, dst: Reg, s: Size, a: Operand, b: Operand) -> Operand
 
 fn more(w: &mut Walk, dst: Reg, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) (Dest.Reg dst)
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) (Dest.Reg dst)
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new (Dest.Reg dst) (Both_ a b) (word_of (On s BinOp.Add a b)) result }
 {
@@ -135,10 +135,10 @@ fn more(w: &mut Walk, dst: Reg, s: Size, a: Operand, b: Operand) -> Operand
 
 pub fn bin(w: &mut Walk, dst: Reg, op: BinOp, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) (Dest.Reg dst)
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) (Dest.Reg dst)
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new (Dest.Reg dst) (Both_ a b) (word_of (On s op a b)) result }
 {

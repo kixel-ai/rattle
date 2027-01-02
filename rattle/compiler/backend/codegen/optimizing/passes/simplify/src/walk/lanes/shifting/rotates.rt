@@ -61,7 +61,7 @@ fn of_shifts(up: Line, down: Line) -> Option<Line>
 
 /// The rotate that an or of two shifts gives, in either order.
 fn of_or(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result × IsTurn result }
 {
     let is_or = lanes::same(line.op, LaneOp::Each { op: BinOp::Or });
@@ -95,7 +95,7 @@ fn sources(width: Width, bytes: u64) -> u64
 }
 
 fn look(w: &mut Walk, high: bool, table: Operand, at: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) table × Live (out_of w.old) at }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) table × Live (out_of w.old.as-it-is) at }
     ensures { LineOf w.old w.new Dest.Fresh (look_line high table at) result }
 {
     let line = Line {
@@ -108,7 +108,7 @@ fn look(w: &mut Walk, high: bool, table: Operand, at: Operand) -> Operand
 }
 
 fn either(w: &mut Walk, lhs: Operand, rhs: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) lhs × Live (out_of w.old) rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) lhs × Live (out_of w.old.as-it-is) rhs }
     ensures { LineOf w.old w.new Dest.Fresh (either_line lhs rhs) result }
 {
     let op = LaneOp::Each { op: BinOp::Or };
@@ -127,7 +127,7 @@ fn either(w: &mut Walk, lhs: Operand, rhs: Operand) -> Operand
 
 /// Both words of a table with their bytes moved as `from` says, in the lines that selection joins.
 fn moved_bytes(w: &mut Walk, low: Operand, high: Operand, from: u64) -> Sides
-    requires { WalkOk w.old × Live (out_of w.old) low × Live (out_of w.old) high }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) low × Live (out_of w.old.as-it-is) high }
     ensures { BytesMoved w.old w.new low high from result }
 {
     let below = reg(moved(w, Dest::Fresh, imm(from)));
@@ -138,11 +138,11 @@ fn moved_bytes(w: &mut Walk, low: Operand, high: Operand, from: u64) -> Sides
 /// The bytes of the table of `low` and `high` that two words name.
 fn looked_up(w: &mut Walk, low: Operand, high: Operand, below: Operand, above: Operand) -> Sides
     requires {
-        WalkOk w.old
-        × Live (out_of w.old) low
-        × Live (out_of w.old) high
-        × Live (out_of w.old) below
-        × Live (out_of w.old) above
+        WalkOk w.old.as-it-is
+        × Live (out_of w.old.as-it-is) low
+        × Live (out_of w.old.as-it-is) high
+        × Live (out_of w.old.as-it-is) below
+        × Live (out_of w.old.as-it-is) above
     }
     ensures { LookedUp w.old w.new low high below above result }
 {
@@ -172,7 +172,7 @@ const HIGH: LaneOp = LaneOp::Lookup { high: true };
 
 /// What two look-ups at the same places find, if all the places lie in one word of the table.
 fn moved_by(w: &Walk, low: Line, high: Line) -> Option<Moved>
-    requires { WalkOk w.now × Live (out_of w.now) low.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) low.rhs }
     ensures { MovedBy w.now low high result }
 {
     if !same(low.rhs, high.rhs) {
@@ -191,7 +191,7 @@ fn moved_by(w: &Walk, low: Line, high: Line) -> Option<Moved>
 }
 
 fn moved_of(w: &Walk, a: Operand) -> Option<Moved>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { MovedOf w.now a result }
 {
     let or = defined_by(w, a, LaneOp::Each { op: BinOp::Or }, Width::W64)?;
@@ -226,13 +226,13 @@ fn again(
     bits: u64,
 ) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × SameWord w.old line found
+        WalkOk w.old.as-it-is
+        × SameWord w.old.as-it-is line found
         × IsTurn (Option.some found)
         × (found.rhs ≡ Operand.Imm bits)
         × (bits % 8 ≡ 0)
         × (bits < 64)
-        × Live (out_of w.old) beside
+        × Live (out_of w.old.as-it-is) beside
     }
     ensures { TurnedBytes w.old w.new dst line result }
 {
@@ -260,10 +260,10 @@ fn has_lookup(w: &Walk) -> bool {
 /// look-ups.
 pub fn by_bytes(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) line.lhs
-        × Live (out_of w.old) line.rhs
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) line.lhs
+        × Live (out_of w.old.as-it-is) line.rhs
     }
     ensures { TurnedBytes w.old w.new dst line result }
 {

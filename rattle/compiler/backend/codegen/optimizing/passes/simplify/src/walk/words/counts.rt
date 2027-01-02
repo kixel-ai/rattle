@@ -50,7 +50,7 @@ fn under_mask(out: &Func, v: &Values, a: Operand, kept: u64) -> Operand
 /// A count with the same low bits and no mask. It waits for the last walk, since `known::bin` reads
 /// the bound that the masks set on the count.
 fn raised(w: &Walk, s: Size, count: Operand) -> Option<Plain>
-    requires { WalkOk w.now × Live (out_of w.now) count }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) count }
     ensures { Recounted w.now s count result }
 {
     if w.stage == Stage::Early {
@@ -81,10 +81,10 @@ fn raised(w: &Walk, s: Size, count: Operand) -> Option<Plain>
 /// A shift by a register, whose count sheds such masks in the last walk.
 pub fn shifted(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × Shifts op
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On s op a b)) result }

@@ -39,7 +39,7 @@ pub struct Order {
 
 /// The word whose lanes had their top bits flipped.
 pub fn unflipped(w: &Walk, width: Width, flipped: Operand) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) flipped }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) flipped }
     ensures { Compared w.now width flipped result }
 {
     let Some(flip) = defined(w, flipped) else {
@@ -78,7 +78,7 @@ fn tested(test: Line, greater: Cond, less: Cond) -> Order
 
 /// The order that the mask tests. Bytes whose top bits were flipped go by their unsigned order.
 fn order_of(w: &Walk, mask: Operand) -> Option<Order>
-    requires { WalkOk w.now × Live (out_of w.now) mask }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) mask }
     ensures { Orders w.now mask result }
 {
     let Some(test) = defined(w, mask) else {
@@ -111,7 +111,7 @@ fn choice(cond: Cond, w: Width, lhs: Operand, rhs: Operand) -> Line
 /// The choice of `kept` where the mask is set and of `rest` where it is not, if the mask says which
 /// of the two floats is less.
 fn of_floats(w: &Walk, mask: Operand, kept: Operand, rest: Operand) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) mask }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) mask }
     ensures { Lesser w.now mask kept rest result }
 {
     let Some(test) = defined(w, mask) else {
@@ -138,7 +138,7 @@ fn of_floats(w: &Walk, mask: Operand, kept: Operand, rest: Operand) -> Option<Li
 /// folded to `m`. It is the choice of the greater, which `clamped` can read; for unsigned lanes
 /// that is all ones, left as a choice so that the word stays like the words beside it.
 fn of_ones(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     if !lanes::same(line.op, OR) {
@@ -161,7 +161,7 @@ fn of_ones(w: &Walk, line: Line) -> Option<Line>
 
 /// The choice that a blend makes of two words, by the mask's order.
 pub fn chosen(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     if let Some(found) = of_ones(w, line) {
@@ -176,7 +176,7 @@ pub fn chosen(w: &Walk, line: Line) -> Option<Line>
 /// A blend with 0, of which one half has folded away: the greater or the lesser of a lane and 0. It
 /// waits for the last walk, since `packs` and `clamped` read the blend.
 fn of_zero(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     if w.stage == Stage::Early {
@@ -203,7 +203,7 @@ fn of_zero(w: &Walk, line: Line) -> Option<Line>
 }
 
 fn blended(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     if !lanes::same(line.op, OR) {

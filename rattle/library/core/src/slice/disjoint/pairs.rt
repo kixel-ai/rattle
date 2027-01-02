@@ -21,7 +21,7 @@ pub fn pairs_mut<'a, K, V>(items: &'a mut [(K, V)]) -> PairsMut<'a, K, V>
 pub struct PairsMut<'a, K, V> {
     rest: Option<Keeping<'a, (K, V)>>,
     len: usize,
-    ghost counted: { len ≡ length (specs.iter.or_empty rest).old },
+    ghost counted: { len ≡ length (specs.iter.old_or_empty rest) },
 }
 
 impl<'a, K, V> Model for PairsMut<'a, K, V> {

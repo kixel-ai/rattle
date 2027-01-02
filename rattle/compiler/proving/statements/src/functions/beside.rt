@@ -10,6 +10,7 @@ use crate::clauses::{has_attribute, on_one_line, plain_clauses, spec_beside};
 use crate::entry::is_main;
 use crate::functions::{Function, Role};
 use crate::names::{Named, logic};
+use crate::seeing::Says;
 use crate::stating::{Stated, Written};
 use crate::summary::{Marks, Wording};
 use crate::terms::Selection;
@@ -304,13 +305,17 @@ impl<'w, 'a> Function<'w, 'a> {
         text: syntax::Term<'_>,
     ) -> Result<(), Error> {
         let mut body = self.written.snippet(text);
+        let limit: (&[&str], Says) = (&["ThisCall"], Says::Effects);
         for (head, ends) in [("partial", "Never"), ("total", "Trivial")] {
             let as_rule = self
                 .at_spec_types("as_rule")?
                 .apply(self.for_any_arguments(ends)?);
+            let as_rule = self.seeing(as_rule, &[limit])?;
             body = Term::let_in(head, as_rule, body);
         }
-        body = Term::let_in("total_if", self.at_spec_types("as_rule")?, body);
+        let as_rule = self.at_spec_types("as_rule")?;
+        let parts = [(limit.0, Says::RaisedClaim), limit];
+        body = Term::let_in("total_if", self.seeing(as_rule, &parts)?, body);
 
         let four = Named::new()
             .with("bounds-end", claim_of_call())

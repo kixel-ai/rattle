@@ -33,6 +33,9 @@ impl<'w, 'a> Function<'w, 'a> {
                 .apply(all_of(self.written, keyword)?)
                 .apply(clause);
         }
+        if keyword != "ensures" {
+            clause = self.before_call(clause)?;
+        }
         self.define_with_io(stated, keyword, "as-written", clause)?;
 
         let binders = self.terms.bind(Selection::Plain, 0)?;

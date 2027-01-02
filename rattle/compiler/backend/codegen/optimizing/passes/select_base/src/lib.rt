@@ -209,10 +209,10 @@ fn reverse_from<I: Copy, K>(out: &mut Rows<I, K>, first: usize)
 /// the whole block at the end.
 fn block<S: Selects>(cx: &mut CxOf<S>, sigs: &Signatures, label: Label, depth: u8)
     requires base_seen {
-        Base S-Chip.chip cx.old
-        × (label.id < (source cx.old).nblocks)
-        × SeenBefore cx.old label.id
-        × SigsCover S-Chip.chip sigs.now (source cx.old) (out cx.old).id
+        Base S-Chip.chip cx.old.as-it-is
+        × (label.id < (source cx.old.as-it-is).nblocks)
+        × SeenBefore cx.old.as-it-is label.id
+        × SigsCover S-Chip.chip sigs.now (source cx.old.as-it-is) (out cx.old.as-it-is).id
     }
     ensures { BlockClosed S-Chip.chip sigs.now cx.old cx.new label.id }
 {
@@ -254,9 +254,9 @@ fn block<S: Selects>(cx: &mut CxOf<S>, sigs: &Signatures, label: Label, depth: u
 
 fn instruction<S: Selects>(cx: &mut CxOf<S>, sigs: &Signatures)
     requires ready_at_sigs {
-        Ready_ S-Chip.chip cx.old
-        × (cx.old.at < cx.old.first + (mid_block cx.old).insts.len)
-        × SigsCover S-Chip.chip sigs.now (source cx.old) (out cx.old).id
+        Ready_ S-Chip.chip cx.old.as-it-is
+        × (cx.old.at < cx.old.first + (mid_block cx.old.as-it-is).insts.len)
+        × SigsCover S-Chip.chip sigs.now (source cx.old.as-it-is) (out cx.old.as-it-is).id
     }
     ensures { LineAt S-Chip.chip sigs.now cx.old cx.new }
 {
@@ -324,7 +324,7 @@ fn instruction<S: Selects>(cx: &mut CxOf<S>, sigs: &Signatures)
 
 /// A line whose result nothing reads gets no code, but for a prefetch.
 fn unread<S: Selects>(cx: &mut CxOf<S>, inst: &Inst)
-    requires ready_row { Ready_ S-Chip.chip cx.old × RowHere cx.old inst.now }
+    requires ready_row { Ready_ S-Chip.chip cx.old.as-it-is × RowHere cx.old.as-it-is inst.now }
     ensures { Nothing S-Chip.chip cx.old cx.new }
 {
     if let Inst::Un {
@@ -339,7 +339,7 @@ fn unread<S: Selects>(cx: &mut CxOf<S>, inst: &Inst)
 }
 
 pub fn havoc<S: Chip>(cx: &mut CxOf<S>, to: mid::Reg)
-    requires ready_reg { Ready_ S-Chip.chip cx.old × RegOk cx.old to }
+    requires ready_reg { Ready_ S-Chip.chip cx.old.as-it-is × RegOk cx.old.as-it-is to }
     ensures { LineSelected S-Chip.chip cx.old cx.new (MidInst.Havoc to) }
 {
     let n = cx::vreg_number::<S>(to);
@@ -352,7 +352,7 @@ pub fn havoc<S: Chip>(cx: &mut CxOf<S>, to: mid::Reg)
 }
 
 pub fn address<S: Chip>(cx: &mut CxOf<S>, to: mid::Reg, at: u32)
-    requires ready_reg { Ready_ S-Chip.chip cx.old × RegOk cx.old to }
+    requires ready_reg { Ready_ S-Chip.chip cx.old.as-it-is × RegOk cx.old.as-it-is to }
     ensures { LineSelected S-Chip.chip cx.old cx.new (MidInst.Address to at) }
 {
     let dst = cx.def_gpr(to);
@@ -365,9 +365,9 @@ fn terminator<S: Selects>(
     term: &Term,
 ) -> wide_low::Term<S::Cond>
     requires ready_ends_sigs {
-        Ready_ S-Chip.chip cx.old
-        × EndsHere cx.old term.now
-        × SigsCover S-Chip.chip sigs.now (source cx.old) (out cx.old).id
+        Ready_ S-Chip.chip cx.old.as-it-is
+        × EndsHere cx.old.as-it-is term.now
+        × SigsCover S-Chip.chip sigs.now (source cx.old.as-it-is) (out cx.old.as-it-is).id
     }
     ensures {
         EndAt S-Chip.chip (places_at sigs.now) cx.old cx.new (Mid.end_of (source cx.old) term.now) result
@@ -396,7 +396,7 @@ fn terminator<S: Selects>(
 }
 
 fn table<S: Chip>(cx: &mut CxOf<S>, on: mid::Reg, cases: Run) -> wide_low::Term<S::Cond>
-    requires ready_switch { Ready_ S-Chip.chip cx.old × SwitchHere cx.old on cases }
+    requires ready_switch { Ready_ S-Chip.chip cx.old.as-it-is × SwitchHere cx.old.as-it-is on cases }
     ensures {
         EndSelected S-Chip.chip cx.old cx.new
           (Mid.switch on.id (map (λ c. (c.key, c.to.id)) (rows (source cx.old).cases cases)) none)

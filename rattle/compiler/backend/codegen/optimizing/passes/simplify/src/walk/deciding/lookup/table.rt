@@ -123,7 +123,7 @@ fn number(bits: u64) -> Operand
 }
 
 fn wide(w: &mut Walk, op: BinOp, a: Operand, b: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) a × Live (out_of w.old) b }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) a × Live (out_of w.old.as-it-is) b }
     ensures { Valued w.old w.new Dest.Fresh (Both_ a b) (word_of (On Size.S64 op a b)) result }
 {
     arith::bin(w, Dest::Fresh, op, Size::S64, a, b)
@@ -131,7 +131,9 @@ fn wide(w: &mut Walk, op: BinOp, a: Operand, b: Operand) -> Operand
 
 /// `yes` where the key is below the bound, else the constant.
 fn if_below(w: &mut Walk, c: &Chain, bound: u64, yes: Operand, bits: u64) -> Operand
-    requires { WalkOk w.old × (c.now.key.id < (out_of w.old).nregs) × Live (out_of w.old) yes }
+    requires {
+        WalkOk w.old.as-it-is × (c.now.key.id < (out_of w.old.as-it-is).nregs) × Live (out_of w.old.as-it-is) yes
+    }
     ensures { Keyed w.old w.new (key_of c.now ∷ yes ∷ []) (key_of c.now) result }
 {
     let test = Test::Int {
@@ -154,7 +156,8 @@ fn if_below(w: &mut Walk, c: &Chain, bound: u64, yes: Operand, bits: u64) -> Ope
 /// `word` where the key is below `first`, and else word `n` of the form.
 fn with_word(w: &mut Walk, c: &Chain, form: &Form, word: Operand, n: usize, first: u64) -> Operand
     requires {
-        WalkOk w.old × (c.now.key.id < (out_of w.old).nregs) × Live (out_of w.old) word × (n < 4)
+        WalkOk w.old.as-it-is × (c.now.key.id < (out_of w.old.as-it-is).nregs) × Live (out_of w.old.as-it-is) word
+        × (n < 4)
     }
     ensures { Keyed w.old w.new (key_of c.now ∷ word ∷ []) (key_of c.now) result }
 {
@@ -165,7 +168,7 @@ fn with_word(w: &mut Walk, c: &Chain, form: &Form, word: Operand, n: usize, firs
 }
 
 fn unpacked(w: &mut Walk, c: &Chain, form: &Form, log: u64) -> Operand
-    requires { WalkOk w.old × ChainIn (out_of w.old) c.now × (log < 6) }
+    requires { WalkOk w.old.as-it-is × ChainIn (out_of w.old.as-it-is) c.now × (log < 6) }
     ensures { Emitted w.old w.new (key_of c.now ∷ []) result }
 {
     let each = 64 >> log;
@@ -179,7 +182,7 @@ fn unpacked(w: &mut Walk, c: &Chain, form: &Form, log: u64) -> Operand
 }
 
 fn linear(w: &mut Walk, c: &Chain, start: u64, step: u64) -> Operand
-    requires { WalkOk w.old × ChainIn (out_of w.old) c.now }
+    requires { WalkOk w.old.as-it-is × ChainIn (out_of w.old.as-it-is) c.now }
     ensures { Emitted w.old w.new (key_of c.now ∷ []) result }
 {
     if step == u64::MAX {
@@ -190,7 +193,7 @@ fn linear(w: &mut Walk, c: &Chain, start: u64, step: u64) -> Operand
 }
 
 fn by_rule(w: &mut Walk, c: &Chain, form: &Form) -> Operand
-    requires { WalkOk w.old × ChainIn (out_of w.old) c.now × FormOk form.now }
+    requires { WalkOk w.old.as-it-is × ChainIn (out_of w.old.as-it-is) c.now × FormOk form.now }
     ensures { Emitted w.old w.new (key_of c.now ∷ []) result }
 {
     let rule = form.rule;
@@ -201,7 +204,7 @@ fn by_rule(w: &mut Walk, c: &Chain, form: &Form) -> Operand
 }
 
 pub fn emit(w: &mut Walk, c: &Chain, form: &Form) -> Operand
-    requires { WalkOk w.old × ChainIn (out_of w.old) c.now × FormOk form.now }
+    requires { WalkOk w.old.as-it-is × ChainIn (out_of w.old.as-it-is) c.now × FormOk form.now }
     ensures { Emitted w.old w.new (key_of c.now ∷ []) result }
 {
     let below = by_rule(w, c, form);
@@ -213,7 +216,7 @@ pub fn emit(w: &mut Walk, c: &Chain, form: &Form) -> Operand
 }
 
 pub fn apply(w: &mut Walk, shared: Shared, picked: Operand) -> Operand
-    requires { WalkOk w.old × SharedIn w.old.f.now shared × Live (out_of w.old) picked }
+    requires { WalkOk w.old.as-it-is × SharedIn w.old.f.now shared × Live (out_of w.old.as-it-is) picked }
     ensures { Emitted w.old w.new (picked ∷ read_of (values_of w.old) shared) result }
 {
     match shared {

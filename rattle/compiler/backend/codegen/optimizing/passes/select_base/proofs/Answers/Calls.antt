@@ -29,7 +29,7 @@ from Rattle.select_base.specs.Lemmas.LineForms.Sending use
 from Rattle.select_base.specs.Lemmas.Places.Dying use
     dead_not, dies_ok, id_next, result_ok, when_not-false
 from Rattle.select_base.specs.Steps use SignatureFound, Travels, no_signature
-from Rattle.select_base.specs.Views use Did, OperandOk, live_of, source
+from Rattle.select_base.specs.Views use Did, OperandOk, live_of, seen_in, source
 from Rattle.selected.specs.Lemmas.Registers use mov_code
 from RattleLanguage.Target use address_space
 from RattleLemmas.Proofs.Tests use true_of_not
@@ -128,7 +128,7 @@ pub calls-enter-receive_all-requires-clause-ready :
 calls-enter-receive_all-requires-clause-ready generics known = bridge.but known.len.result (
     simp known.len.ensures.value
       (let e = known.signature-ats.ensures.value in
-          (e.0.0, e.1, params_ok generics.S-Chip.chip _ e.0.0, λ f. (e.3 f).3),
+          (e.0.0, e.1, params_ok generics.S-Chip.chip (seen_in generics.S-Chip.chip e.0.0) e.0.0, λ f. (e.3 f).3),
         refl))
 
 pub calls-enter-returns : goal.calls-enter-returns-goal
@@ -161,7 +161,7 @@ pub calls-leave-send_all-requires-clause-ready_ats_rows_travels :
 calls-leave-send_all-requires-clause-ready_ats_rows_travels generics known =
     let pre = known.requires.ready_ends_sigs in
     let e = known.signature-ats.ensures.value in
-    (e.0.0, e.2, rows_on _ _ _ e.0.1 (rows_of_end generics.S-Chip.chip _ _ pre.0 pre.1),
+    (e.0.0, e.2, rows_on _ _ _ e.0.1 (rows_of_end generics.S-Chip.chip known.args.cx.old _ pre.0 pre.1),
       λ f.
         registers_travel generics.S-Chip.chip
           (rows known.args.sigs.now.ats known.signature-ats.result.results) (e.3 f).4)

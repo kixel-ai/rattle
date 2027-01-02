@@ -45,7 +45,7 @@ struct Tests {
 
 impl Tests {
     fn link(self, w: &Walk, nth: u32) -> Option<Link>
-        requires { WalkOk w.now × Live (out_of w.now) self.mask × (nth < 64) }
+        requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) self.mask × (nth < 64) }
         ensures { LinkBeside w.now self.mask result }
     {
         let bit = Bit {
@@ -70,7 +70,7 @@ struct Side {
 
 impl Side {
     fn tested(self, w: &Walk, k: u32) -> Option<Byte>
-        requires { WalkOk w.now × SideOk w.now self × (k < 8) }
+        requires { WalkOk w.now.as-it-is × SideOk w.now.as-it-is self × (k < 8) }
         ensures { Beside w.now self.of.mask result }
     {
         let flag = self.of.link(w, self.first + k)?.flag;
@@ -82,7 +82,7 @@ impl Side {
     }
 
     fn byte(self, w: &Walk, k: u32) -> Option<Byte>
-        requires { WalkOk w.now × SideOk w.now self × (k < 8) }
+        requires { WalkOk w.now.as-it-is × SideOk w.now.as-it-is self × (k < 8) }
         ensures { Beside w.now self.of.mask result }
     {
         let byte = self.tested(w, k)?;
@@ -94,7 +94,7 @@ impl Side {
     }
 
     fn numbers(self, w: &Walk) -> Option<u64>
-        requires { WalkOk w.now × SideOk w.now self }
+        requires { WalkOk w.now.as-it-is × SideOk w.now.as-it-is self }
     {
         let mut all = 0;
         for k in 0..word::bytes(self.width) {
@@ -106,7 +106,7 @@ impl Side {
 
     /// Whether memory holds the bytes in a row from `start` on.
     fn lies_from(self, w: &Walk, start: Addr) -> bool
-        requires { WalkOk w.now × SideOk w.now self }
+        requires { WalkOk w.now.as-it-is × SideOk w.now.as-it-is self }
         ensures { T result → (k : ℕ) → k < bytes (width self.width) → Reads w.now start k }
     {
         for k in 0..word::bytes(self.width) {
@@ -121,7 +121,7 @@ impl Side {
     }
 
     fn loaded(self, w: &mut Walk, start: Addr) -> Option<Operand>
-        requires { WalkOk w.old × SideOk w.old self × AddrLive (out_of w.old) start }
+        requires { WalkOk w.old.as-it-is × SideOk w.old.as-it-is self × AddrLive (out_of w.old.as-it-is) start }
         ensures { Proposes w.old w.new self.of.mask result }
     {
         if !self.lies_from(w, start) {
@@ -138,7 +138,7 @@ impl Side {
 
     /// A vector register with the bytes. The check finds out if the first two misled.
     fn word(self, w: &mut Walk) -> Option<Operand>
-        requires { WalkOk w.old × SideOk w.old self }
+        requires { WalkOk w.old.as-it-is × SideOk w.old.as-it-is self }
         ensures { Proposes w.old w.new self.of.mask result }
     {
         if let Some(bits) = self.numbers(w) {
@@ -167,7 +167,7 @@ impl Side {
 
     /// The same, by an operation on lanes if one gave the first byte.
     fn lanes(self, w: &mut Walk) -> Option<Operand>
-        requires { WalkOk w.old × SideOk w.old self }
+        requires { WalkOk w.old.as-it-is × SideOk w.old.as-it-is self }
         ensures { Proposes w.old w.new self.of.mask result }
     {
         let first = self.tested(w, 0)?;
@@ -204,7 +204,7 @@ struct Words {
 /// One side of the tests for sixteen bits from `first` on. Where eight or fewer are left, both
 /// words are one.
 fn words(w: &mut Walk, of: Tests, first: u32, count: u32, right: bool) -> Option<Words>
-    requires { WalkOk w.old × Live (out_of w.old) of.mask × (first ≤ 48) }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) of.mask × (first ≤ 48) }
     ensures { ProposesBoth w.old w.new of.mask result }
 {
     let below = Side {
@@ -228,7 +228,9 @@ fn words(w: &mut Walk, of: Tests, first: u32, count: u32, right: bool) -> Option
 }
 
 fn tops(w: &mut Walk, masks: Words) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) masks.low × Live (out_of w.old) masks.high }
+    requires {
+        WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) masks.low × Live (out_of w.old.as-it-is) masks.high
+    }
     ensures { Emits w.old w.new (masks.low ∷ masks.high ∷ []) (result ∷ []) }
 {
     let dst = w.target(Dest::Fresh);
@@ -244,7 +246,7 @@ fn tops(w: &mut Walk, masks: Words) -> Operand
 
 /// The outcomes of the tests for sixteen bits from `first` on. `like` is the first test.
 fn sixteen(w: &mut Walk, of: Tests, first: u32, count: u32, like: Flag) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) of.mask × (first ≤ 48) }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) of.mask × (first ≤ 48) }
     ensures { Proposes w.old w.new of.mask result }
 {
     let left = words(w, of, first, count, false)?;
@@ -263,7 +265,7 @@ fn sixteen(w: &mut Walk, of: Tests, first: u32, count: u32, like: Flag) -> Optio
 }
 
 fn outcomes(w: &mut Walk, of: Tests, count: u32, like: Flag) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) of.mask }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) of.mask }
     ensures { Proposes w.old w.new of.mask result }
 {
     let mut all = sixteen(w, of, 0, count, like)?;
@@ -302,7 +304,7 @@ fn has_lines(w: &Walk, cond: Cond) -> bool {
 
 /// The outcomes without those of lanes past `count`.
 fn cut_to(w: &mut Walk, found: Operand, count: u32) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) found }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) found }
     ensures { Emits w.old w.new (found ∷ []) (result ∷ []) }
 {
     if count % 16 == 0 {
@@ -313,7 +315,7 @@ fn cut_to(w: &mut Walk, found: Operand, count: u32) -> Operand
 }
 
 fn flip_if(w: &mut Walk, found: Operand, count: u32, flipped: bool) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) found }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) found }
     ensures { Emits w.old w.new (found ∷ []) (result ∷ []) }
 {
     if !flipped {
@@ -325,7 +327,7 @@ fn flip_if(w: &mut Walk, found: Operand, count: u32, flipped: bool) -> Operand
 
 /// The flags of one test in each bit.
 fn flags(w: &mut Walk, of: Tests, count: u32) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) of.mask }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) of.mask }
     ensures { Proposes w.old w.new of.mask result }
 {
     let like = of.link(w, 0)?.flag;
@@ -339,7 +341,7 @@ fn flags(w: &mut Walk, of: Tests, count: u32) -> Option<Operand>
 
 /// How many tests come before the last in the lowest bit.
 fn before_last(w: &Walk, mask: Operand, flipped: bool) -> Option<u32>
-    requires { WalkOk w.now × Live (out_of w.now) mask }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) mask }
 {
     for after in 0..MAX_TESTS {
         let of = Tests {
@@ -356,14 +358,14 @@ fn before_last(w: &Walk, mask: Operand, flipped: bool) -> Option<u32>
 
 /// Whether the bits join tests only when they are read the other way.
 pub fn is_flipped(w: &Walk, mask: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) mask }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) mask }
 {
     before_last(w, mask, false).is_none()
 }
 
 /// A word that may be `mask`, whose low `count` bits are flags.
 pub fn mask(w: &mut Walk, mask: Operand, count: u32, flipped: bool) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) mask }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) mask }
     ensures { Proposes w.old w.new mask result }
 {
     let mut after = before_last(w, mask, flipped)?;

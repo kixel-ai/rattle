@@ -30,6 +30,7 @@ from Rattle.flat_machine.specs.Lines use Line, entry, here
 from Rattle.flat_machine.specs.Live use Item, goes_on, is_last, returns_here, value
 from Rattle.wide_run.specs.Run use Mem
 from Rattle.x64.specs.State use Core
+from RattleGenerated.PreState use unchanged_mut
 from RattleLanguage.Options use all, only_if
 from RattleTables.Table use IsIn
 from native.Bool use eqb
@@ -77,12 +78,20 @@ setup_of {b} {s} {a} given = record {
 abbrev pub IsGiven : Emitter → Type 0
 IsGiven e = Given e.b.now e.s.now e.a.now
 
-pub record IsSized (e : Emitter) : Type 0 where
+-- What a precondition sees of it: each borrow ends as it began.
+abbrev pub as_before : Emitter → Emitter
+as_before e = record e { out = unchanged_mut e.out; moves = unchanged_mut e.moves }
+
+pub record IsSizedOf (e : Emitter) : Type 0 where
   pub count : e.count ≡ length e.b.now.ops
   pub size : e.frame.size ≡ (layout e.b.now e.s.now e.a.now).size
   pub checks_late :
       is_framed e.b.now e.s.now e.a.now ≡ true
       → e.frame.checks_late ≡ (layout e.b.now e.s.now e.a.now).checks_late
+
+-- It doesn't depend on a last value.
+abbrev pub IsSized : (e : Emitter) → Type 0
+IsSized e = IsSizedOf (as_before e)
 
 -- The number of the first label that the program doesn't have, if it is needed.
 abbrev pub IsFirstMark : Emitter → (first : ℕ) → Type 0
@@ -310,7 +319,7 @@ mod _ (it : Setup) (position : ℕ) where
         → IsShort new.out.old
         → is_used new.out.old label ≡ true
 
-  pub record IsReady (e : Emitter) (walk : Walk) : Type 0 where
+  pub record IsReadyOf (e : Emitter) (walk : Walk) : Type 0 where
     pub are_due : AreDue it walk.call position e.moves.old
     pub have_ended : HaveEnded e (since it walk.call position)
     pub is_fresh : (from : ℕ)
@@ -321,6 +330,10 @@ mod _ (it : Setup) (position : ℕ) where
     pub is_idle : walk.is_reached ≡ false → (walk.call ≡ 0) × (e.moves.old ≡ [])
     pub holds_alone :
         ¬ (walk.left ≡ 0) → (walk.call ≡ 0) × (e.moves.old ≡ []) × (walk.is_reached ≡ true)
+
+  -- It doesn't depend on a last value.
+  abbrev pub IsReady : (e : Emitter) (walk : Walk) → Type 0
+  IsReady e walk = IsReadyOf (as_before e) walk
 
 -- ## Contracts
 
@@ -495,7 +508,7 @@ abbrev pub IsFresh : Emitter → Type 0
 IsFresh e =
     IsClear e.out.old × (e.count ≡ length e.b.now.ops) × ((e.frame.size ≡ 0) × (e.oldest ≡ 0))
 
-pub record IsUnderway (entry e : Emitter) (position : ℕ) (walk : Walk) : Type 1 where
+pub record IsUnderwayOf (entry e : Emitter) (position : ℕ) (walk : Walk) : Type 1 where
   pub tables : (e.b.now ≡ entry.b.now) × (e.s.now ≡ entry.s.now) × (e.a.now ≡ entry.a.now)
   pub count : e.count ≡ entry.count
   pub so_far : (given : IsGiven entry)
@@ -503,3 +516,7 @@ pub record IsUnderway (entry e : Emitter) (position : ℕ) (walk : Walk) : Type 
       → IsSized e
         × IsReady (setup_of given) position e walk
         × (IsShort e.out.old → Walked (setup_of given) e.out.old position walk e.moves.old)
+
+-- It doesn't depend on a last value.
+abbrev pub IsUnderway : (entry e : Emitter) (position : ℕ) (walk : Walk) → Type 1
+IsUnderway begun e position walk = IsUnderwayOf (as_before begun) (as_before e) position walk

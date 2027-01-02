@@ -117,7 +117,7 @@ pub fn receive_message(
     ensures at_most { (count : ℕ) → specs.messages.map_ok result (λ it. it.count) ≡ Ok count → count ≤ length (specs.vectored.contents buffers.old) }
     panics_only_if { ⊥ }
 
-    always io { specs.io.Own (specs.messages.Receives socket (specs.vectored.sizes buffers.old) (length address.old) 0 flags io.old) io.log }
+    always io { specs.io.Own (specs.messages.Receives socket (specs.vectored.sizes_before buffers.old) (length address.old) 0 flags io.old) io.log }
     ensures io {
         (it : specs.messages.Receives socket (specs.vectored.sizes buffers.old) (length address.old) 0 flags io.old io.new)
         × specs.vectored.StartWith buffers.new it.call
@@ -148,7 +148,7 @@ pub fn receive_message_with(
     ensures at_most { (count : ℕ) → specs.messages.map_ok result (λ it. it.count) ≡ Ok count → count ≤ length (specs.vectored.contents buffers.old) }
     panics_only_if { ⊥ }
 
-    always io { specs.io.Own (specs.messages.Receives socket (specs.vectored.sizes buffers.old) (length address.old) (length control.old) flags io.old) io.log }
+    always io { specs.io.Own (specs.messages.Receives socket (specs.vectored.sizes_before buffers.old) (length address.old) (length control.old) flags io.old) io.log }
     ensures io {
         (it : specs.messages.Receives socket (specs.vectored.sizes buffers.old) (length address.old) (length control.old) flags io.old io.new)
         × specs.vectored.StartWith buffers.new it.call

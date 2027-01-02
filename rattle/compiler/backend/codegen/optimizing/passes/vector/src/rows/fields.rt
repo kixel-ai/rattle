@@ -25,7 +25,7 @@ use mid::{Addr, Inst};
 /// The stores from the row on that fill the first words of its item, if no other store lies among
 /// them and a load does.
 fn item_of(b: &Body, row: usize, addr: Addr) -> Option<Waiting>
-    requires { Set b.now × (row < len_of b.now.f.now b.now.t.now) }
+    requires { Set b.now.as-it-is × (row < len_of b.now.f.now b.now.t.now) }
     ensures {
         IfSome result
           λ x. (x.row ≡ row) × (length x.parts ≡ 4) × ((i : ℕ) → part_of x i ≡ Option.none)
@@ -82,9 +82,9 @@ fn lanes_of(x: Waiting, row: usize) -> Option<Group>
 /// Makes the store of the row, if it is one.
 fn put(b: &mut Body, x: Waiting, row: usize, end: usize)
     requires {
-        Set b.old
+        Set b.old.as-it-is
         × (row < len_of b.old.f.now b.old.t.now)
-        × Awaits b.old (Option.some x)
+        × Awaits b.old.as-it-is (Option.some x)
         × (b.old.waiting ≡ Option.none)
     }
     ensures {
@@ -112,10 +112,10 @@ fn put(b: &mut Body, x: Waiting, row: usize, end: usize)
 /// Makes the stores that wait, in the order of their rows.
 fn flush(b: &mut Body, x: Waiting, end: usize)
     requires {
-        Set b.old
+        Set b.old.as-it-is
         × (end ≤ len_of b.old.f.now b.old.t.now)
         × (x.row ≤ end)
-        × Awaits b.old (Option.some x)
+        × Awaits b.old.as-it-is (Option.some x)
         × (b.old.waiting ≡ Option.none)
     }
     ensures {
@@ -133,10 +133,10 @@ fn flush(b: &mut Body, x: Waiting, end: usize)
 /// Places the store in its item, and stores the item if that was the last of it.
 fn park(b: &mut Body, row: usize, addr: Addr, lanes: Group, x: Waiting)
     requires {
-        Set b.old
+        Set b.old.as-it-is
         × (row < len_of b.old.f.now b.old.t.now)
-        × Held b.old.e lanes
-        × Awaits b.old (Option.some x)
+        × Held b.old.e.as-it-is lanes
+        × Awaits b.old.as-it-is (Option.some x)
         × (b.old.waiting ≡ Option.none)
     }
     ensures {
@@ -173,9 +173,9 @@ fn park(b: &mut Body, row: usize, addr: Addr, lanes: Group, x: Waiting)
 
 pub fn store(b: &mut Body, row: usize, addr: Addr, lanes: Group)
     requires {
-        Set b.old
+        Set b.old.as-it-is
         × (row < len_of b.old.f.now b.old.t.now)
-        × Held b.old.e lanes
+        × Held b.old.e.as-it-is lanes
         × Spaced (stride_of b.old.p.now.ranges row)
     }
     ensures {

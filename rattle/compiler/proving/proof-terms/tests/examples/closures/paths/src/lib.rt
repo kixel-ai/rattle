@@ -40,7 +40,7 @@ pub fn tracked() -> u8
 }
 
 fn update<F: FnOnce(&mut u8, u8)>(function: F, slot: &mut u8)
-    requires { F-FnOnce.pre function (slot, 3) }
+    requires { ForAnyLast (λ lent. F-FnOnce.pre function (lent, 3)) slot.old }
     ensures { F-FnOnce.post function (slot, 3) tt }
 {
     function(slot, 3)

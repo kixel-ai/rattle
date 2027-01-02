@@ -12,7 +12,7 @@ from Rattle.simplify.specs.Lemmas.Walking.Blocks.Dues use Framed-then, last_set
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Trying use Taken-step
 from Rattle.simplify.specs.Lemmas.Walking.Steps.TryRows use
     Readable-names, Taken-aside, name_back, ok_names, phis_set, trial_down, trial_saved_down, try_ok
-from Rattle.simplify.specs.Walk.Told use out_of, tables_of, values_of
+from Rattle.simplify.specs.Walk.Told use out_of, tables_of, values_of, walk_in
 from Rattle.simplify.types use walk-state-Walk as Walk
 from native.List use length-set
 from std.List use [], ◌∷◌
@@ -67,7 +67,7 @@ walk-threading-restore-loop-w-preserved known =
                 name_back v.names _ x _
                   (omega (n₀, t.renamed_low ((tables_of w).threading.nrenamed - 1) (omega few)))
                   (omega (l, ok.regs)) λ ne. ok.names x l,
-            trial_down w _ t refl refl refl (omega few) refl,
+            trial_down _ _ t refl refl refl (omega few) refl,
             λ u t₀. Taken-step (inv.2 u t₀) (record {
               around = record {
                 source = refl;
@@ -156,7 +156,7 @@ walk-threading-restore-loop-w-2-preserved known =
               (last_set (out_of w) _ _ _ _ ok.lasts
                 (t.saved_live ((tables_of w).threading.nsaved - 1) (omega few)))
               ok.names,
-            trial_saved_down w _ t refl refl refl (omega few) refl,
+            trial_saved_down _ _ t refl refl refl (omega few) refl,
             λ u t₀.
               Taken-aside (inv.2 u t₀)
                 (record {

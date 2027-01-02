@@ -19,7 +19,9 @@ This notation is `std`'s too.
 | In a clause | What it is |
 |---|---|
 | `x.now` | What a `&` points to |
-| `x.old`, `x.new` | What a `&mut` points to, and what its lender gets back |
+| `x.old`, `x.new` | What a `&mut` points to, and what its lender gets back. A clause about the moment before the call has only `x.old`. |
+| `x.as-it-is` | In such a clause, a struct that holds a `&mut`, for a function of the whole struct |
+| `ForAnyLast Holds x.old` | In such a clause, that `Holds` is true of the whole `&mut`, whatever its last value is |
 | `total_if`, `panics_only_if` | When a call surely returns, and when it may panic |
 | `spec defaults` | A proof that those two give all that `#[total]` would, so a caller that needs no more proves nothing |
 | `this-call.lock_limit` | What a total call may wait for has to be below this. The heap counts as 0, a mutex as its level plus 1, and a `JoinHandle` as its level. |

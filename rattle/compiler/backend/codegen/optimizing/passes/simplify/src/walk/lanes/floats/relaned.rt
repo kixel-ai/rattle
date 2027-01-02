@@ -30,7 +30,7 @@ use support::word;
 
 /// The word whose low lane the float is.
 fn low_of(w: &Walk, x: Reg) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg x) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg x) }
     ensures { LaneIn w.now x 0 result }
 {
     let bits = before_move(w, x, Class::Float);
@@ -47,7 +47,7 @@ fn low_of(w: &Walk, x: Reg) -> Option<Operand>
 
 /// The word before a mask that keeps its high half, or the word itself where no such mask wrote it.
 fn kept_high(w: &Walk, word: Operand) -> Operand
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     ensures { HighIn w.now word result }
 {
     if let Inst::Bin {
@@ -68,7 +68,7 @@ fn kept_high(w: &Walk, word: Operand) -> Operand
 
 /// The word whose high lane the float is.
 fn high_of(w: &Walk, x: Reg) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg x) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg x) }
     ensures { LaneIn w.now x 1 result }
 {
     let bits = before_move(w, x, Class::Float);
@@ -87,7 +87,7 @@ fn high_of(w: &Walk, x: Reg) -> Option<Operand>
 
 /// The word of which a load brought lane `nth`, if a vector register holds what memory has there.
 fn from_memory(w: &Walk, x: Reg, nth: u8) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg x) × (nth < 2) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg x) × (nth < 2) }
     ensures { LaneIn w.now x nth result }
 {
     let Inst::Load { addr: at, .. } = def(w.out, &w.t.values, reg(x)) else {
@@ -122,7 +122,7 @@ fn takes_lane(line: Line, nth: u8) -> bool
 
 /// The word of which the float is lane `nth`.
 pub fn word_with(w: &Walk, x: Reg, nth: u8) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg x) × (nth < 2) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg x) × (nth < 2) }
     ensures { LaneIn w.now x nth result }
 {
     if let Some(word) = from_memory(w, x, nth) {
@@ -142,7 +142,7 @@ pub fn word_with(w: &Walk, x: Reg, nth: u8) -> Option<Operand>
 
 /// The operation on `f32` that wrote the operand.
 pub fn single(w: &Walk, a: Operand) -> Option<OnFloats>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { FloatIs w.now a result }
 {
     match def(w.out, &w.t.values, a) {
@@ -164,7 +164,7 @@ pub fn single(w: &Walk, a: Operand) -> Option<OnFloats>
 
 /// The line that gives half a word which came from a vector register, for a move back to one.
 pub fn of_half(w: &Walk, word: Operand) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) word }
     ensures { HalvesLine w.now word result }
 {
     let line = match def(w.out, &w.t.values, word) {
@@ -204,7 +204,7 @@ pub fn of_half(w: &Walk, word: Operand) -> Option<Line>
 /// Whether a line on the word moves nothing: a line wrote it, or a load brought it to a vector
 /// register. A root of a load stays as it is.
 fn in_lanes(w: &Walk, word: Reg, op: FloatUn) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg word) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg word) }
 {
     match def(w.out, &w.t.values, reg(word)) {
         Inst::Lanes { .. } => true,
@@ -220,10 +220,10 @@ fn in_lanes(w: &Walk, word: Reg, op: FloatUn) -> bool
 /// whole.
 pub fn of_double(w: &mut Walk, dst: Reg, of: OnFloats) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) (Operand.Reg of.lhs)
-        × Live (out_of w.old) (Operand.Reg of.rhs)
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.lhs)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.rhs)
     }
     ensures { Rounded w.old w.new dst of result }
 {

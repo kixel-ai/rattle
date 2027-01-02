@@ -54,7 +54,7 @@ fn of_shifts(down: Line, up: Line) -> Option<Line>
 /// Whether the pick takes the middle of its two words. Either lane serves of a word whose two lanes
 /// are one number.
 fn picks_middle(w: &Walk, line: Line) -> bool
-    requires { WalkOk w.now × InTable line.lhs }
+    requires { WalkOk w.now.as-it-is × InTable line.lhs }
     ensures { T result → PicksMiddle (values_of w.now) line }
 {
     let LaneOp::Pick { low, high: 2 } = line.op else {
@@ -69,7 +69,7 @@ fn picks_middle(w: &Walk, line: Line) -> bool
 
 /// The slide by 4 bytes that a pick is, where the line beside it slides over the next word.
 pub fn of_pick(w: &Walk, dst: Reg, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     let op = LaneOp::Slide { skip: 4 };
@@ -95,7 +95,7 @@ pub fn of_pick(w: &Walk, dst: Reg, line: Line) -> Option<Line>
 /// The slide that the line is, where the line beside it, if there is one, slides over the next word
 /// or is no slide. Two slides over other words cost more shuffles than the shifts do.
 pub fn slid_with_mate(w: &Walk, dst: Reg, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     let found = slid(w, line)?;
@@ -113,7 +113,7 @@ pub fn slid_with_mate(w: &Walk, dst: Reg, line: Line) -> Option<Line>
 }
 
 fn slid(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     let is_or = lanes::same(line.op, LaneOp::Each { op: BinOp::Or });

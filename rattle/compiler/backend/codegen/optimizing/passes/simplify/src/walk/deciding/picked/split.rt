@@ -23,7 +23,7 @@ pub struct Either {
 
 /// The test whose outcome the flag holds.
 fn test_of(w: &Walk, flag: Operand) -> Option<Test>
-    requires { WalkOk w.now × Live (out_of w.now) flag }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) flag }
     ensures { TestOf w.now flag result }
 {
     let Inst::Set { test, .. } = def(w.out, &w.t.values, flag) else {
@@ -34,7 +34,7 @@ fn test_of(w: &Walk, flag: Operand) -> Option<Test>
 
 /// This test holds where either of the two does.
 pub fn either_of(w: &Walk, test: Test) -> Option<Either>
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { EitherOf w.now test result }
 {
     let Test::Int {
@@ -61,7 +61,7 @@ pub fn either_of(w: &Walk, test: Test) -> Option<Either>
 }
 
 fn outcome(w: &Walk, test: Test) -> Truth
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { SaysAt w.now test result }
 {
     gaps::decide(w.out, w.t, &w.analyses.dom, w.block, test)
@@ -69,7 +69,7 @@ fn outcome(w: &Walk, test: Test) -> Truth
 
 /// What is known of the test, which holds too where one of two that it joins does.
 pub fn decide(w: &Walk, test: Test) -> Truth
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { SaysAt w.now test result }
 {
     if let Some(tests) = either_of(w, test) {
@@ -85,7 +85,7 @@ pub fn decide(w: &Walk, test: Test) -> Truth
 
 /// The one test of two that is left where the other fails.
 pub fn left_of(w: &Walk, test: Test) -> Test
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { ReadsAs w.now test result }
 {
     let Some(tests) = either_of(w, test) else {

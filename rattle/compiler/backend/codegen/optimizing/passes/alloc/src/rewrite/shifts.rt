@@ -15,7 +15,7 @@ use low_func::target::Machine;
 
 /// Keeps the slot current after a write, where the bundle's split asks for that.
 pub fn write_through<M: Machine>(cx: &mut RewriteCx<M, M::Op, M::Cond>, b: VReg)
-    requires { InBlock cx.old × (b.id < cx.old.vregs.now.count) }
+    requires { InBlock cx.old.as-it-is × (b.id < cx.old.vregs.now.count) }
     ensures { Stepped cx.old cx.new }
 {
     let split = cx.splitter.splits.of(b);
@@ -26,7 +26,7 @@ pub fn write_through<M: Machine>(cx: &mut RewriteCx<M, M::Op, M::Cond>, b: VReg)
 }
 
 fn shift_one<M: Machine>(cx: &mut RewriteCx<M, M::Op, M::Cond>, b: VReg, when: When)
-    requires { InBlock cx.old × (b.id < cx.old.vregs.now.count) }
+    requires { InBlock cx.old.as-it-is × (b.id < cx.old.vregs.now.count) }
     ensures { Stepped cx.old cx.new }
 {
     let bit = cx.splitter.splits.of(b).bit % 64;
@@ -41,7 +41,7 @@ fn shift_one<M: Machine>(cx: &mut RewriteCx<M, M::Op, M::Cond>, b: VReg, when: W
 }
 
 pub fn shift_all<M: Machine>(cx: &mut RewriteCx<M, M::Op, M::Cond>, block: Label, when: When)
-    requires { InBlock cx.old }
+    requires { InBlock cx.old.as-it-is }
     ensures { Stepped cx.old cx.new }
 {
     let mut at = cx.splitter.splits.first_shift(block);

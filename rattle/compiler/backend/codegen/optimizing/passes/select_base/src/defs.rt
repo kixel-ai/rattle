@@ -81,7 +81,7 @@ fn reads(f: &Func, s: &mut Tables, row: u32, r: Reg) -> bool
 
 /// The definition of `r` that reaches row `point`, if it is within the window.
 pub fn writer<S: Chip>(cx: &mut CxOf<S>, r: Reg, point: u32) -> Found
-    requires ready_reg_point { Ready_ S-Chip.chip cx.old × RegOk cx.old r × (point ≤ cx.old.at) }
+    requires ready_reg_point { Ready_ S-Chip.chip cx.old.as-it-is × RegOk cx.old.as-it-is r × (point ≤ cx.old.at) }
     ensures { Did S-Chip.chip cx.old cx.new [] × Defined cx.old r.id point result }
 {
     let mut at = point;
@@ -98,7 +98,7 @@ pub fn writer<S: Chip>(cx: &mut CxOf<S>, r: Reg, point: u32) -> Found
 /// As `writer`, but `Unseen` unless folding the definition into the instruction at `point` leaves
 /// it dead. That test is about cost only: `unchanged_since` decides whether a fold is right.
 pub fn sole_def<S: Chip>(cx: &mut CxOf<S>, r: Reg, point: u32) -> Found
-    requires ready_reg_point { Ready_ S-Chip.chip cx.old × RegOk cx.old r × (point ≤ cx.old.at) }
+    requires ready_reg_point { Ready_ S-Chip.chip cx.old.as-it-is × RegOk cx.old.as-it-is r × (point ≤ cx.old.at) }
     ensures { Did S-Chip.chip cx.old cx.new [] × Defined cx.old r.id point result }
 {
     sole_def_for(cx, r, point, point)
@@ -106,7 +106,7 @@ pub fn sole_def<S: Chip>(cx: &mut CxOf<S>, r: Reg, point: u32) -> Found
 
 /// The same, where the instruction at `reader` reads `r` and is itself absorbed at `point`.
 pub fn sole_def_for<S: Chip>(cx: &mut CxOf<S>, r: Reg, point: u32, reader: u32) -> Found
-    requires ready_reg_point { Ready_ S-Chip.chip cx.old × RegOk cx.old r × (point ≤ cx.old.at) }
+    requires ready_reg_point { Ready_ S-Chip.chip cx.old.as-it-is × RegOk cx.old.as-it-is r × (point ≤ cx.old.at) }
     ensures { Did S-Chip.chip cx.old cx.new [] × Defined cx.old r.id point result }
 {
     sole_def_among(cx, r, point, reader, reader)
@@ -114,7 +114,7 @@ pub fn sole_def_for<S: Chip>(cx: &mut CxOf<S>, r: Reg, point: u32, reader: u32) 
 
 /// The same, where the rows from `first` to `last` are absorbed.
 pub fn sole_def_among<S: Chip>(cx: &mut CxOf<S>, r: Reg, point: u32, first: u32, last: u32) -> Found
-    requires ready_reg_point { Ready_ S-Chip.chip cx.old × RegOk cx.old r × (point ≤ cx.old.at) }
+    requires ready_reg_point { Ready_ S-Chip.chip cx.old.as-it-is × RegOk cx.old.as-it-is r × (point ≤ cx.old.at) }
     ensures { Did S-Chip.chip cx.old cx.new [] × Defined cx.old r.id point result }
 {
     let found = writer(cx, r, point);
@@ -141,7 +141,7 @@ pub fn sole_def_among<S: Chip>(cx: &mut CxOf<S>, r: Reg, point: u32, first: u32,
 
 /// Whether `r` holds at the current instruction what it held before row `from`.
 pub fn unchanged_since<S: Chip>(cx: &mut CxOf<S>, r: Reg, from: u32) -> bool
-    requires ready_reg_from { Ready_ S-Chip.chip cx.old × RegOk cx.old r × (cx.old.first ≤ from) }
+    requires ready_reg_from { Ready_ S-Chip.chip cx.old.as-it-is × RegOk cx.old.as-it-is r × (cx.old.first ≤ from) }
     ensures { Did S-Chip.chip cx.old cx.new [] × (T result → Stood cx.old r.id from) }
 {
     for row in from..cx.at {
@@ -154,7 +154,7 @@ pub fn unchanged_since<S: Chip>(cx: &mut CxOf<S>, r: Reg, from: u32) -> bool
 
 pub fn operand_unchanged_since<S: Chip>(cx: &mut CxOf<S>, operand: Operand, from: u32) -> bool
     requires ready_operand_from {
-        Ready_ S-Chip.chip cx.old × OperandIn cx.old operand × (cx.old.first ≤ from)
+        Ready_ S-Chip.chip cx.old.as-it-is × OperandIn cx.old.as-it-is operand × (cx.old.first ≤ from)
     }
     ensures { Did S-Chip.chip cx.old cx.new [] × (T result → OperandStood cx.old operand from) }
 {
@@ -165,7 +165,9 @@ pub fn operand_unchanged_since<S: Chip>(cx: &mut CxOf<S>, operand: Operand, from
 }
 
 pub fn addr_unchanged_since<S: Chip>(cx: &mut CxOf<S>, addr: Addr, from: u32) -> bool
-    requires ready_addr_from { Ready_ S-Chip.chip cx.old × AddrIn cx.old addr × (cx.old.first ≤ from) }
+    requires ready_addr_from {
+        Ready_ S-Chip.chip cx.old.as-it-is × AddrIn cx.old.as-it-is addr × (cx.old.first ≤ from)
+    }
     ensures { Did S-Chip.chip cx.old cx.new [] × (T result → AddrStood cx.old addr from) }
 {
     if let Base::Reg { reg } = addr.base {
@@ -181,7 +183,7 @@ pub fn addr_unchanged_since<S: Chip>(cx: &mut CxOf<S>, addr: Addr, from: u32) ->
 
 /// The address that a `Lea` left in `r` for this line alone, or else `r` as an address.
 pub fn address_in<S: Chip>(cx: &mut CxOf<S>, r: Reg) -> Addr
-    requires ready_read { Ready_ S-Chip.chip cx.old × ReadOk cx.old r }
+    requires ready_read { Ready_ S-Chip.chip cx.old.as-it-is × ReadOk cx.old.as-it-is r }
     ensures { Did S-Chip.chip cx.old cx.new [] × AddrOk cx.new result }
 {
     let point = cx.at;

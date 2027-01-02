@@ -14,6 +14,7 @@ pub(super) struct Keeping<'a, T> {
 unsafe impl<'a, T> Owns for Keeping<'a, T> {
     ghost Value = { specs.MutValue (List T) };
     ghost decode = { specs.keeping.decode T-decode };
+    ghost before = { old_only };
     ghost definition = { specs.keeping.definition T-name lifetime-a };
 }
 

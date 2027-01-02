@@ -41,7 +41,7 @@ fn count(op: VectorOp, width: Width, line: Line) -> Option<u64>
 }
 
 fn field_of(w: &Walk, line: Line) -> Option<Field>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs }
     ensures { FieldOf w.now line result }
 {
     let up = count(VectorOp::Shl, line.w, line)?;
@@ -63,7 +63,7 @@ fn field_of(w: &Walk, line: Line) -> Option<Field>
 /// What the field of the other word reads, or `found.x` where there is no other word. None where
 /// the line on the other word is no such field.
 fn mate_of(w: &Walk, dst: Reg, found: Field) -> Option<Operand>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let Some(other) = beside::mate(w, dst) else {
         return Some(found.x);
@@ -78,7 +78,7 @@ fn mate_of(w: &Walk, dst: Reg, found: Field) -> Option<Operand>
 
 /// Each lane shifted to where the field ends.
 fn moved(w: &mut Walk, width: Width, x: Sides, found: Field) -> Sides
-    requires { WalkOk w.old × SidesLive w.old x × (found.down < 2 ^ 32) × (found.up < 2 ^ 32) }
+    requires { WalkOk w.old.as-it-is × SidesLive w.old.as-it-is x × (found.down < 2 ^ 32) × (found.up < 2 ^ 32) }
     ensures { Moved_ w.old w.new width x found result }
 {
     if found.down <= found.up {
@@ -90,10 +90,10 @@ fn moved(w: &mut Walk, width: Width, x: Sides, found: Field) -> Sides
 
 pub fn moved_once(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) line.lhs
-        × Live (out_of w.old) line.rhs
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) line.lhs
+        × Live (out_of w.old.as-it-is) line.rhs
     }
     ensures { Divided_ w.old w.new dst line result }
 {

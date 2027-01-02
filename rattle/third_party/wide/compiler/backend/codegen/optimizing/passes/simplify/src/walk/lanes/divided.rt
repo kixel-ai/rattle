@@ -39,7 +39,7 @@ const QUOTIENT: LaneOp = LaneOp::Vector {
 
 /// The number that each lane of the word holds.
 pub fn each_lane(w: &Walk, width: Width, a: Operand) -> Option<u64>
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { EachLane w.now width a result }
 {
     let first = word::low(width, w.t.values.known_of(a).lo);
@@ -52,7 +52,7 @@ pub fn each_lane(w: &Walk, width: Width, a: Operand) -> Option<u64>
 
 /// The upper half of the product of each lane and `m`.
 fn high_products(w: &mut Walk, width: Width, a: Sides, m: u64) -> Sides
-    requires { WalkOk w.old × SidesLive w.old a × Narrow width × LaneFits width m }
+    requires { WalkOk w.old.as-it-is × SidesLive w.old.as-it-is a × Narrow width × LaneFits width m }
     ensures { Products w.old w.new width a m result }
 {
     let by = sides::number(w, m * lanes::units(width));
@@ -71,8 +71,8 @@ fn high_products(w: &mut Walk, width: Width, a: Sides, m: u64) -> Sides
 /// The quotients of lanes that are not above `top`.
 fn quotients(w: &mut Walk, width: Width, mut a: Sides, mut d: u64, mut top: u64) -> Sides
     requires {
-        WalkOk w.old
-        × SidesLive w.old a
+        WalkOk w.old.as-it-is
+        × SidesLive w.old.as-it-is a
         × Narrow width
         × (0 < d)
         × LaneFits width d
@@ -116,7 +116,7 @@ fn quotients(w: &mut Walk, width: Width, mut a: Sides, mut d: u64, mut top: u64)
 
 /// A byte times the error of the multiplier stays below 2^16, so one product of 16 bits serves.
 fn byte_quotients(w: &mut Walk, a: Sides, d: u64) -> Sides
-    requires { WalkOk w.old × SidesLive w.old a × (0 < d) × (d < 2 ^ 8) }
+    requires { WalkOk w.old.as-it-is × SidesLive w.old.as-it-is a × (0 < d) × (d < 2 ^ 8) }
     ensures { ByteQuotients w.old w.new a d result }
 {
     if d == 1 {
@@ -144,10 +144,10 @@ fn has_products(set: &LaneSet, width: Width) -> bool
 
 pub fn divided(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) line.lhs
-        × Live (out_of w.old) line.rhs
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) line.lhs
+        × Live (out_of w.old.as-it-is) line.rhs
     }
     ensures { Divided_ w.old w.new dst line result }
 {

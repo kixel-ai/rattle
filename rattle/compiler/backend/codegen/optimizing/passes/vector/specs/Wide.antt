@@ -22,7 +22,7 @@ from Rattle.mid.specs.Ops use bin
 from Rattle.mid.specs.TheConstants use BLOCKS
 from Rattle.mid.types use
     Addr, BinOp, Cond, Func, Inst, Operand, Reg-Type as Reg, Term, Test-Type as Test
-from Rattle.vector.specs.Groups use Fine, Steady, Wrote, out_of, regs_of
+from Rattle.vector.specs.Groups use Fine, Steady, Wrote, out_of, regs_of, settled
 from Rattle.vector.specs.Lanes.Asked use Picking
 from Rattle.vector.specs.Readers use Noted, old_of
 from Rattle.vector.specs.Sizes use TablesSized
@@ -495,8 +495,7 @@ pub record Beginning (f : Func) (t : Turn) (tables : Tables) (w : Wide) (y : Try
   pub laps : w.laps ≡ true → Laps f t tables.plan w.trip.way
   pub tail : w.has_tail ≡ true → TailOk f t tables.plan w.trip.turns w.trip.way × (w.laps ≡ false)
 
--- the same, of the body
-pub record Begins (b : Body) (f : Func) (t : Turn) (tables : Tables) (w : Wide) (y : Try)
+pub record BeginsOf (b : Body) (f : Func) (t : Turn) (tables : Tables) (w : Wide) (y : Try)
     : Type 0 where
   pub set : Set b
   pub scene : scene_of b ≡ scene_for f t tables.plan w
@@ -521,6 +520,10 @@ pub record Begins (b : Body) (f : Func) (t : Turn) (tables : Tables) (w : Wide) 
         × (y.tests.id < w.top.id)
         × (w.top.id < w.after.id)
         × (w.has_tail ≡ true → (w.after.id < w.tail.id) × (w.tail.id < w.join.id))
+
+-- The same, of the body. It doesn't depend on the last value of what the emitter borrows.
+abbrev pub Begins : (b : Body) (f : Func) (t : Turn) (tables : Tables) (w : Wide) (y : Try) → Type 0
+Begins b f t tables w y = BeginsOf (record b { e = settled b.e }) f t tables w y
 
 -- the loop's block is in hand and empty, and the block after it waits
 abbrev pub InLoop : Wide → Progress → Type 0

@@ -61,7 +61,7 @@ pub struct Tables {
 }
 
 pub fn reset(w: &mut Walk)
-    requires { WalkOk w.old }
+    requires { WalkOk w.old.as-it-is }
     ensures { WalkOk w.new × EdgesReset w.old w.new }
 {
     for b in 0..w.f.nblocks {
@@ -84,7 +84,7 @@ pub fn goes_to(f: &Func, term: &Term, to: Label) -> bool
 
 /// Counts the original edges out of the current block.
 pub fn pass(w: &mut Walk)
-    requires { WalkOk w.old × Edged w.old.f.now × PassRoomy w.old }
+    requires { WalkOk w.old.as-it-is × Edged w.old.f.now × PassRoomy w.old.as-it-is }
     ensures { WalkOk w.new × PassedRows w.old w.new }
 {
     let term = &w.f.blocks[w.block.id as usize].term;
@@ -96,10 +96,10 @@ pub fn pass(w: &mut Walk)
 /// Records the edges that the rewritten terminator keeps.
 pub fn leave(w: &mut Walk, term: &Term)
     requires {
-        WalkOk w.old
+        WalkOk w.old.as-it-is
         × EdgesRead term.now
-        × EdgesBelow w.old.f.now (out_of w.old) term.now
-        × Roomy w.old
+        × EdgesBelow w.old.f.now (out_of w.old.as-it-is) term.now
+        × Roomy w.old.as-it-is
         × (edge_count term.now ≤ LISTS + 1)
     }
     ensures { WalkOk w.new × LeftRows w.old w.new term.now }
@@ -172,7 +172,7 @@ fn may_change(is_open: bool, a: &Analyses, b: Label) -> bool
 
 /// Sets up the facts at the start of the current block, and returns whether it is reachable.
 pub fn enter(w: &mut Walk) -> bool
-    requires { WalkOk w.old × EnterReady w.old × CanName w.old 1 }
+    requires { WalkOk w.old.as-it-is × EnterReady w.old.as-it-is × CanName w.old.as-it-is 1 }
     ensures {
         WalkOk w.new × EntersBlock w.old w.new result × Framed w.old w.new × Onward w.old w.new
     }
@@ -211,7 +211,7 @@ pub fn enter(w: &mut Walk) -> bool
 
 /// Narrows the facts to what holds on the edge to `to`.
 pub fn narrow_towards(w: &mut Walk, term: &Term, to: Label)
-    requires { WalkOk w.old × TermRead (out_of w.old) term.now }
+    requires { WalkOk w.old.as-it-is × TermRead (out_of w.old.as-it-is) term.now }
     ensures {
         WalkOk w.new
         × Logged w.old w.new
@@ -244,9 +244,9 @@ pub fn narrow_towards(w: &mut Walk, term: &Term, to: Label)
 /// one. Nothing is narrowed where a case leads to the same block.
 fn narrow_past_cases(w: &mut Walk, on: Reg, cases: Run, to: Label)
     requires {
-        WalkOk w.old
-        × (on.id < (out_of w.old).nregs)
-        × (cases.first + cases.len ≤ length (out_of w.old).cases)
+        WalkOk w.old.as-it-is
+        × (on.id < (out_of w.old.as-it-is).nregs)
+        × (cases.first + cases.len ≤ length (out_of w.old.as-it-is).cases)
     }
     ensures {
         WalkOk w.new
@@ -284,9 +284,9 @@ const MAX_CASES: u32 = 2048;
 
 fn narrow_to_cases(w: &mut Walk, on: Reg, cases: Run, to: Label)
     requires {
-        WalkOk w.old
-        × (on.id < (out_of w.old).nregs)
-        × (cases.first + cases.len ≤ length (out_of w.old).cases)
+        WalkOk w.old.as-it-is
+        × (on.id < (out_of w.old.as-it-is).nregs)
+        × (cases.first + cases.len ≤ length (out_of w.old.as-it-is).cases)
     }
     ensures {
         WalkOk w.new

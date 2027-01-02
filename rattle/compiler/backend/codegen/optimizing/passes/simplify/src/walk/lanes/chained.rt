@@ -46,7 +46,7 @@ struct Chain {
 }
 
 fn find(w: &Walk, line: Line) -> Option<Chain>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { ChainOf w.now line result }
 {
     let inner = defined(w, line.lhs)?;
@@ -65,7 +65,7 @@ fn find(w: &Walk, line: Line) -> Option<Chain>
 
 /// The same from the other end: the line is `y op (x op onto)`.
 fn find_behind(w: &Walk, line: Line) -> Option<Chain>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { ChainBehind w.now line result }
 {
     let inner = defined(w, line.rhs)?;
@@ -91,7 +91,7 @@ fn is_in(w: &Walk, head: Label) -> bool {
 /// Whether the operand is what the turn before left for this block. Past the loop, the line that
 /// took it in stays for the next turn.
 pub fn is_carried(w: &Walk, a: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
 {
     match def(w.out, &w.t.values, a) {
         Inst::Move {
@@ -110,7 +110,7 @@ const BEHIND: u64 = 64;
 
 /// Whether a recent line on lanes reads the word, which then has to be computed anyway.
 fn is_read(w: &Walk, word: Operand) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     for back in 0..BEHIND {
         let at = (w.out.ninsts as u64).wrapping_sub(back).wrapping_sub(1);
@@ -125,7 +125,7 @@ fn is_read(w: &Walk, word: Operand) -> bool
 
 /// The chain of the line paired with this one, if any, and else `own`.
 fn mate_of(w: &Walk, dst: Reg, own: Chain, behind: bool) -> Chain
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let Some(other) = beside::mate(w, dst) else {
         return own;
@@ -143,7 +143,7 @@ fn mate_of(w: &Walk, dst: Reg, own: Chain, behind: bool) -> Chain
 
 /// The value of a line that takes a second part into a carried vector.
 fn rejoined(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) line.lhs × Live (out_of w.old) line.rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) line.lhs × Live (out_of w.old.as-it-is) line.rhs }
     ensures { Joined_ w.old w.new dst line result }
 {
     if w.stage != Stage::Last || !associates(line.op) {
@@ -163,7 +163,7 @@ fn rejoined(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
 
 /// The same for parts that are taken away, which add up first.
 fn lessened(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) line.lhs × Live (out_of w.old) line.rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) line.lhs × Live (out_of w.old.as-it-is) line.rhs }
     ensures { Joined_ w.old w.new dst line result }
 {
     let add = LaneOp::Each { op: BinOp::Add };
@@ -187,7 +187,7 @@ fn lessened(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
 
 /// The same where the carried vector is on the right.
 fn rejoined_behind(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) line.lhs × Live (out_of w.old) line.rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) line.lhs × Live (out_of w.old.as-it-is) line.rhs }
     ensures { Joined_ w.old w.new dst line result }
 {
     if w.stage != Stage::Last || !associates(line.op) {
@@ -207,7 +207,7 @@ fn rejoined_behind(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
 
 /// The value of a line whose two parts join before they are taken in.
 pub fn joined(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
-    requires { WalkOk w.old × Live (out_of w.old) line.lhs × Live (out_of w.old) line.rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) line.lhs × Live (out_of w.old.as-it-is) line.rhs }
     ensures { Joined_ w.old w.new dst line result }
 {
     if let Some(value) = summed::joined(w, dst, line) {

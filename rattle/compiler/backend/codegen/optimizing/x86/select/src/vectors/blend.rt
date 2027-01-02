@@ -104,7 +104,7 @@ fn on_masks(op: LaneOp) -> bool
 
 /// The line `op` that wrote the word, where its operands still hold what they held then.
 fn line_of(cx: &mut Cx, op: LaneOp, word: Operand) -> Option<Written>
-    requires { Ready_ cx.old × OperandOk cx.old word × Exact op }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word × Exact op }
     ensures { Seen cx.old cx.new word result }
 {
     let Some(line) = line_before(cx, op, word) else {
@@ -115,7 +115,7 @@ fn line_of(cx: &mut Cx, op: LaneOp, word: Operand) -> Option<Written>
 
 /// The line on lanes that wrote the word, if `is_mask` looks through it.
 fn writer_of(cx: &mut Cx, word: Operand) -> Option<Written>
-    requires { Ready_ cx.old × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word }
     ensures { Seen cx.old cx.new word result }
 {
     let Operand::Reg { reg } = word else {
@@ -137,7 +137,7 @@ fn writer_of(cx: &mut Cx, word: Operand) -> Option<Written>
 
 /// Whether a test made the word.
 fn is_tested(cx: &mut Cx, word: Operand) -> bool
-    requires { Ready_ cx.old × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word }
     ensures { MaskIf cx.old cx.new word result }
 {
     let Some(seen) = writer_of(cx, word) else {
@@ -148,7 +148,7 @@ fn is_tested(cx: &mut Cx, word: Operand) -> bool
 
 /// Whether each byte of the word is all ones or 0, by the lines that made it.
 fn is_mask(cx: &mut Cx, word: Operand) -> bool
-    requires { Ready_ cx.old × OperandOk cx.old word }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is word }
     ensures { MaskIf cx.old cx.new word result }
 {
     let Some(seen) = writer_of(cx, word) else {
@@ -181,7 +181,7 @@ fn kept_by(on: Sides, mask: Operand) -> Option<Operand>
 
 /// The blend that the `Or` of these two words is, if it is one.
 fn parts_of(cx: &mut Cx, kept: Operand, rest: Operand) -> Option<Blend>
-    requires { Ready_ cx.old × SidesOk cx.old (record { lhs = kept; rhs = rest }) }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is (record { lhs = kept; rhs = rest }) }
     ensures { Blends cx.old cx.new (LaneOp.Each BinOp.Or) (record { lhs = kept; rhs = rest }) result }
 {
     let Some(on) = made_by(cx, AND, kept) else {
@@ -205,7 +205,7 @@ fn parts_of(cx: &mut Cx, kept: Operand, rest: Operand) -> Option<Blend>
 
 /// The blend that `op` of these operands is, if it is one.
 fn blend_of(cx: &mut Cx, op: LaneOp, of: Sides) -> Option<Blend>
-    requires { Ready_ cx.old × SidesOk cx.old of }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is of }
     ensures { Blends cx.old cx.new op of result }
 {
     if !mid_func::lanes::same(op, OR) {
@@ -253,7 +253,7 @@ fn lowers(shift: Line, word: Operand) -> bool
 
 /// Whether the second word is the upper half of the first.
 fn is_rejoined(cx: &mut Cx, of: Sides) -> bool
-    requires { Ready_ cx.old × SidesOk cx.old of }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is of }
     ensures { RejoinedIf cx.old cx.new of result }
 {
     let Some(shift) = line_before(cx, SHIFT, of.rhs) else {
@@ -264,7 +264,7 @@ fn is_rejoined(cx: &mut Cx, of: Sides) -> bool
 
 /// The low halves of the two words.
 fn zipped(cx: &mut Cx, of: Sides) -> Vreg
-    requires { Ready_ cx.old × SidesOk cx.old of }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is of }
     ensures { One cx.old cx.new result (zip_of of) }
 {
     if is_rejoined(cx, of) {
@@ -275,7 +275,7 @@ fn zipped(cx: &mut Cx, of: Sides) -> Vreg
 
 /// One line on lanes whose result is no half of a register.
 pub fn alone(cx: &mut Cx, op: LaneOp, w: Width, to: Reg, of: Sides)
-    requires { Ready_ cx.old × RegOk cx.old to × SidesOk cx.old of }
+    requires { Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × SidesOk cx.old.as-it-is of }
     ensures { LineSelected cx.old cx.new (MidInst.Lanes op w to of.lhs of.rhs) }
 {
     if let Way::Tops = way_of(op, w) {
@@ -302,7 +302,7 @@ pub fn alone(cx: &mut Cx, op: LaneOp, w: Width, to: Reg, of: Sides)
 /// A register whose low word is `op` of `low`, and whose high word is `op` of `high`, by one blend
 /// where each is one.
 pub fn together(cx: &mut Cx, op: LaneOp, w: Width, low: Sides, high: Sides) -> Vreg
-    requires { Ready_ cx.old × SidesOk cx.old low × SidesOk cx.old high }
+    requires { Ready_ cx.old.as-it-is × SidesOk cx.old.as-it-is low × SidesOk cx.old.as-it-is high }
     ensures { Together chip cx.old cx.new result op w low high }
 {
     if let Some(below) = blend_of(cx, op, low) {

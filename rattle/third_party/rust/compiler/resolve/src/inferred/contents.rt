@@ -6,11 +6,12 @@ ghost { from Rattle.resolve.specs.Terms use HasData };
 ghost { from Rattle.types.specs.Ranges use HasAll };
 ghost { from Rattle.types.specs.Table use Has };
 
-use super::arity::open;
+use super::arity::{definition_in, open};
 use super::plain::has_plain_fields;
 use super::{Known, fields_of};
 use base::ItemId;
-use types::{Contents, Head, Item, Items, LangItem, Ty};
+use std::collections::HashSet;
+use types::{Access, Contents, Head, Item, Items, LangItem, Sort, Ty};
 use walk::Preorder;
 
 pub(super) fn contents_of(items: &Items, known: &Known<'_>, item: &Item) -> Contents
@@ -25,7 +26,104 @@ pub(super) fn contents_of(items: &Items, known: &Known<'_>, item: &Item) -> Cont
     while let Some(ty) = walk.next() {
         visit(items, known, item, ty, &mut walk, &mut contents);
     }
+    contents.may_hold_mut = may_hold_mut(items, known, item);
     contents
+}
+
+/// See `Contents::may_hold_mut`. This looks behind references too, and at what each bound fixes an associated
+/// type to, which a field may have. A type that says what it shows before a call counts, though its fields may
+/// have only a pointer.
+fn may_hold_mut(items: &Items, known: &Known<'_>, item: &Item) -> bool
+    requires known { IsOf items.now known.now }
+    requires item { IsFlawless items.now item.now }
+{
+    if matches!(
+        item.lang(),
+        Some(LangItem::MutSlice | LangItem::MutDyn | LangItem::PinDyn)
+    ) || definition_in(item).shows_before()
+    {
+        return true;
+    }
+
+    let mut walk = Preorder::over(&fields_of(item));
+    for index in 0..item.table().len() {
+        let ty = Ty::from_index(index);
+        if let Head::Binding(_) = item.table().head_at(ty) {
+            walk.enter(item.table().children_at(ty));
+        }
+    }
+    while let Some(ty) = walk.next() {
+        if is_mut(items, known, item, ty, &mut walk) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether it is a `&mut`, or a type that may hold one. Otherwise this enters what a contract sees of it.
+fn is_mut(
+    items: &Items,
+    known: &Known<'_>,
+    item: &Item,
+    ty: Ty,
+    walk: &mut Preorder<Ty>,
+) -> bool
+    requires known { IsOf items.now known.now }
+    requires item { IsFlawless items.now item.now }
+    requires has { Has item.now.table ty }
+    requires walk { HasAll item.now.table walk.old }
+    ensures { HasAll item.now.table walk.new }
+{
+    let (head, _lifetimes, parts) = open(item, ty);
+    match head {
+        Head::Reference(Access::Unique | Access::Pinned) => return true,
+        Head::Named(id) if contents_so_far(items, known, id).may_hold_mut => return true,
+        Head::Array | Head::MaybeUninit | Head::Named(_) | Head::Reference(_) | Head::Tuple => {
+            walk.enter(parts);
+        }
+        // A field may have one of its associated types, or one of an impl that this is applied to.
+        Head::Impl(id) => {
+            if may_give_mut(items, known, id) {
+                return true;
+            }
+            walk.enter(parts);
+        }
+        _ => {}
+    }
+    false
+}
+
+/// Whether an associated type of this impl may have a `&mut`, or one of an impl that it names, or that those do.
+/// It counts any `&mut` that such an impl's header names.
+fn may_give_mut(items: &Items, known: &Known<'_>, id: ItemId) -> bool
+    requires { IsOf items.now known.now }
+{
+    let (mut pending, mut seen) = (vec![id], HashSet::new());
+    while let Some(id) = pending.pop() {
+        if !seen.insert(id) {
+            continue;
+        }
+        let Some(witness) = items.find(id) else {
+            return true;
+        };
+
+        let (mut has_type, mut has_mut) = (false, false);
+        for index in 0..witness.table().len() {
+            match witness.table().head_at(Ty::from_index(index)) {
+                Head::Binding(_) => has_type = true,
+                Head::Impl(other) => pending.push(other),
+                Head::Reference(Access::Unique | Access::Pinned) => has_mut = true,
+                Head::Named(id) if !items.has(id, Sort::Data) || contents_so_far(items, known, id).may_hold_mut => {
+                    has_mut = true;
+                }
+                _ => {}
+            }
+        }
+        if has_type && has_mut {
+            return true;
+        }
+    }
+    false
 }
 
 fn visit(

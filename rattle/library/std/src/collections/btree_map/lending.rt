@@ -22,6 +22,7 @@ unsafe impl<'a, K, V> Owns for EntriesMut<'a, K, V> {
     ghost Value = { specs.MutValue (List (K × V)) };
     ghost decode = { specs.lent_nodes.decode K-decode V-decode };
     ghost reads_ends = { true };
+    ghost before = { old_only };
     ghost definition = { specs.lent_nodes.definition K-name V-name lifetime-a };
 }
 

@@ -83,5 +83,18 @@ progress input last from tokens count = record {
   room = length tokens - count;
 }
 
+-- What a precondition sees of it.
+pub record Ahead : Type 0 where
+  pub input : List ℕ
+  pub capacity : ℕ
+  pub at : ℕ
+  pub room : ℕ
+
+abbrev pub ahead : (input : List ℕ) (capacity at room : ℕ) → Ahead
+ahead input capacity at room = record { input = input; capacity = capacity; at = at; room = room }
+
+abbrev pub ahead_of : Progress → Ahead
+ahead_of now = ahead now.input now.capacity now.at now.room
+
 abbrev pub Keeps : (old new : Progress) → Type 0
 Keeps old new = (new.input ≡ old.input) × (new.last ≡ old.last) × (new.capacity ≡ old.capacity)

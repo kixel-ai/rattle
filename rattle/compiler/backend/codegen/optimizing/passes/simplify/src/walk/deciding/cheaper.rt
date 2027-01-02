@@ -108,11 +108,11 @@ fn words(cond: Cond, lhs: Operand, rhs: Operand) -> Test
 /// bits, the product fits a word.
 fn by_product(w: &mut Walk, test: Test, b: Bounded, n: u64, by: Operand) -> Test
     requires {
-        WalkOk w.old
-        × LiveTest (out_of w.old) test
+        WalkOk w.old.as-it-is
+        × LiveTest (out_of w.old.as-it-is) test
         × Bounds test b
-        × Live (out_of w.old) by
-        × ((s : Size) × Quotient w.old b.most n s by)
+        × Live (out_of w.old.as-it-is) by
+        × ((s : Size) × Quotient w.old.as-it-is b.most n s by)
     }
     ensures { KeptTest w.old w.new test result }
 {
@@ -133,12 +133,12 @@ fn by_product(w: &mut Walk, test: Test, b: Bounded, n: u64, by: Operand) -> Test
 /// `a <= u64::MAX / by` holds just where the upper half of the product is 0.
 fn by_upper_half(w: &mut Walk, test: Test, b: Bounded, by: Operand) -> Test
     requires {
-        WalkOk w.old
-        × LiveTest (out_of w.old) test
+        WalkOk w.old.as-it-is
+        × LiveTest (out_of w.old.as-it-is) test
         × Bounds test b
-        × Live (out_of w.old) by
+        × Live (out_of w.old.as-it-is) by
         × (b.w ≡ Width.W64)
-        × Quotient w.old b.most 18446744073709551615 Size.S64 by
+        × Quotient w.old.as-it-is b.most 18446744073709551615 Size.S64 by
     }
     ensures { KeptTest w.old w.new test result }
 {
@@ -151,7 +151,7 @@ fn by_upper_half(w: &mut Walk, test: Test, b: Bounded, by: Operand) -> Test
 
 /// The other way round, where the product is by a number.
 fn by_number(w: &Walk, test: Test) -> Test
-    requires { WalkOk w.now × LiveTest (out_of w.now) test }
+    requires { WalkOk w.now.as-it-is × LiveTest (out_of w.now.as-it-is) test }
     ensures { KeptTest w.now w.now test result }
 {
     let Test::Int {
@@ -184,10 +184,10 @@ fn by_number(w: &Walk, test: Test) -> Test
 /// serve many tests.
 fn under_quotient(w: &mut Walk, test: Test, b: Bounded, s: Size, of: Operand, by: Operand) -> Test
     requires {
-        WalkOk w.old
-        × LiveTest (out_of w.old) test
+        WalkOk w.old.as-it-is
+        × LiveTest (out_of w.old.as-it-is) test
         × Bounds test b
-        × Divides (out_of w.old) (values_of w.old) b.most s of by
+        × Divides (out_of w.old.as-it-is) (values_of w.old.as-it-is) b.most s of by
     }
     ensures { KeptTest w.old w.new test result }
 {
@@ -226,11 +226,11 @@ fn is_short(w: Width) -> bool
 /// Of short numbers, the sum as a word is above the most that fits.
 fn by_wide_sum(w: &mut Walk, test: Test, b: Bounded, _s: Size, other: Operand) -> Test
     requires {
-        WalkOk w.old
-        × LiveTest (out_of w.old) test
+        WalkOk w.old.as-it-is
+        × LiveTest (out_of w.old.as-it-is) test
         × Bounds test b
-        × Complements (out_of w.old) (values_of w.old) b.most _s other
-        × Live (out_of w.old) other
+        × Complements (out_of w.old.as-it-is) (values_of w.old.as-it-is) b.most _s other
+        × Live (out_of w.old.as-it-is) other
     }
     ensures { KeptTest w.old w.new test result }
 {
@@ -262,10 +262,10 @@ fn by_wide_sum(w: &mut Walk, test: Test, b: Bounded, _s: Size, other: Operand) -
 /// are read from the test as it was written.
 fn by_sum(w: &mut Walk, test: Test, b: Bounded, s: Size, other: Operand) -> Test
     requires {
-        WalkOk w.old
-        × LiveTest (out_of w.old) test
+        WalkOk w.old.as-it-is
+        × LiveTest (out_of w.old.as-it-is) test
         × Bounds test b
-        × Complements (out_of w.old) (values_of w.old) b.most s other
+        × Complements (out_of w.old.as-it-is) (values_of w.old.as-it-is) b.most s other
     }
     ensures { KeptTest w.old w.new test result }
 {
@@ -325,7 +325,7 @@ fn has_room(b: Bounded) -> bool
 
 /// A word is the greatest just where the next one wraps to 0, which the sum's own flags tell.
 fn by_next(w: &mut Walk, test: Test, b: Bounded) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test × Bounds test b }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test × Bounds test b }
     ensures { KeptTest w.old w.new test result }
 {
     if !has_room(b) || w.stage != Stage::Last || !wants_next(w, b.a) {
@@ -341,7 +341,7 @@ fn by_next(w: &mut Walk, test: Test, b: Bounded) -> Test
 
 /// A test for overflow, with no division and no complement.
 pub fn of_overflow(w: &mut Walk, test: Test) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     let Some(b) = bound_of(test) else {
@@ -420,7 +420,7 @@ fn forcing(cond: Cond, w: Width, rhs: Operand, outcome: bool) -> Option<Operand>
 
 /// The test `own`, made to give the outcome `either` where `other` has it too.
 fn steered(w: &mut Walk, own: Test, other: Test, either: bool) -> Option<Test>
-    requires { WalkOk w.old × LiveTest (out_of w.old) own × LiveTest (out_of w.old) other }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) own × LiveTest (out_of w.old.as-it-is) other }
     ensures { Emitting w.old w.new (of_test other [] ++ of_test own []) result }
 {
     let Test::Int {
@@ -448,7 +448,7 @@ fn steered(w: &mut Walk, own: Test, other: Test, either: bool) -> Option<Test>
 
 /// Proposes one test for a flag of this block, which `says` checks.
 fn propose(w: &mut Walk, flag: Operand) -> Option<Test>
-    requires { WalkOk w.old × Live (out_of w.old) flag }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) flag }
     ensures { Emitting w.old w.new (flag ∷ []) result }
 {
     let mut joins = FixedStack::<(Test, bool), MAX_DEPTH>::new();
@@ -515,7 +515,7 @@ pub fn says(out: &Func, v: &Values, flag: Operand, test: Test, depth: usize) -> 
 /// A test of flags that `|` and `&` join, as one test of a value that the other tests steer.
 /// It waits for the last walk, so that the steps on loops and spans still see the flags.
 fn of_flags(w: &mut Walk, test: Test) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     let Test::Int { cond, lhs, rhs, .. } = test else {
@@ -552,7 +552,7 @@ fn of_flags(w: &mut Walk, test: Test) -> Test
 
 /// The test for a branch or a select.
 pub fn cheaper(w: &mut Walk, test: Test) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     let simple = simplest(w.out, &w.t.values, test);

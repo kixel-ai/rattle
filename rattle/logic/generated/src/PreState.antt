@@ -1,0 +1,200 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What a clause about the moment before a call sees of a `&mut`, whose last value isn't known yet.
+-- The compiler puts each parameter that holds one through these, so `x.new` has no meaning there.
+mod PreState where
+from Prim.Native.Nat use ℕ
+from RattleDescriptions.Calls use ThisCall
+from RattleOwnership.References use MutValue, RefValue
+from std.List use List, [], map, ◌∷◌
+from std.Option use Option, none, some
+from std.Path use ◌≡◌
+
+-- The parameter that something is in, and which of those in it this is.
+abbrev pub Place : Type 0
+Place = ℕ × ℕ
+
+-- Two places' types differ, so a clause can't compare two whole references. It compares what they
+-- point to, as in `x.old ≡ y.old`.
+pub record PreMut (place : Place) (A : Type 0) : Type 0 where
+  pub old : A
+
+-- Stands for a value that may hold a `&mut` where the compiler doesn't look for it, as an enum's may. It
+-- shows nothing, and can't be compared with another place's.
+pub record MayHoldMut (place : Place) : Type 0 where
+
+abbrev pub hidden : (place : Place) → MayHoldMut place
+hidden _ = record {}
+
+abbrev pub before_mut : (place : Place) {A : Type 0} → MutValue A → PreMut place A
+before_mut _ x = record { old = x.old }
+
+-- The same, where what it points to holds another.
+abbrev pub before_mut_by :
+    (place : Place) {A B : Type 0} → MutValue A → (A → B) → PreMut place B
+before_mut_by _ x view = record { old = view x.old }
+
+abbrev pub before_ref_by : {A B : Type 0} → RefValue A → (A → B) → RefValue B
+before_ref_by x view = record { now = view x.now }
+
+abbrev pub before_option_by : {A B : Type 0} → Option A → (A → B) → Option B
+before_option_by none _ = none
+before_option_by (some x) view = some (view x)
+
+abbrev pub before_each_by : {A B : Type 0} → List A → (A → B) → List B
+before_each_by all view = map view all
+
+-- ---- A value of the same type, where each borrow ends as it began. It has no last value either.
+
+-- A struct has one as `it.as-it-is`, for a function of the whole struct that reads each `old`.
+abbrev pub unchanged_mut : {A : Type 0} → MutValue A → MutValue A
+unchanged_mut x = record { old = x.old; new = x.old }
+
+abbrev pub unchanged_mut_by : {A : Type 0} → MutValue A → (A → A) → MutValue A
+unchanged_mut_by x view = record { old = view x.old; new = view x.old }
+
+-- All that a clause sees of another crate's struct with a private field.
+pub record Unchanged (place : Place) (A : Type 0) : Type 0 where
+  pub as-it-is : A
+
+abbrev pub unchanged_at : (place : Place) {A : Type 0} → A → Unchanged place A
+unchanged_at _ it = record { as-it-is = it }
+
+-- Whether a predicate of a whole `&mut` holds whatever the last value is, as a closure's `pre` may.
+abbrev pub ForAnyLast {ℓ} : {A : Type 0} → (MutValue A → Type ℓ) → A → Type ℓ
+ForAnyLast {A = A} Holds now = (last : A) → Holds (record { old = now; new = last })
+
+-- What a clause sees of a type whose `impl Owns` or `impl Model` has a `before`, which says it.
+pub record Showing (V : Type 0) : Type 1 where
+  pub Shown : Type 0
+  pub show : V → Shown
+
+abbrev pub showing : (V : Type 0) {S : Type 0} → (V → S) → Showing V
+showing _ {S} show = record { Shown = S; show = show }
+
+-- An impl may show a value like a `&mut`'s through this.
+abbrev pub old_only : {A : Type 0} → MutValue A → PreMut (0, 0) A
+old_only = before_mut (0, 0)
+
+abbrev pub shown_by : {V : Type 0} (it : Showing V) → V → it.Shown
+shown_by it x = it.show x
+
+-- One for each type parameter, which is found from the value that it is to show.
+pub record ForEach (S : Type 0 → Type 1) : Type 1 where
+  pub each : {T : Type 0} → S T
+
+abbrev pub for_each : {S : Type 0 → Type 1} → ((T : Type 0) → S T) → ForEach S
+for_each all = record { each = λ {T}. all T }
+
+-- The same, for a type parameter that the value's type doesn't mention.
+pub record ForAny (S : Type 1) : Type 1 where
+  pub each : S
+
+abbrev pub for_any : {S : Type 1} → S → ForAny S
+for_any it = record { each = it }
+
+-- A term with this checks only if the two are the same.
+abbrev pub is_as_written : (V : Type 0) (it written : Showing V) → it ≡ written → Unit {0}
+is_as_written _ _ _ _ = tt
+
+-- Whether what a model shows of a value that it makes is made from what the value's fields show. It then
+-- doesn't depend on a last value, since no field shows one.
+abbrev pub IsSeenAlike : {Shown : Type 0} (of_value of_fields : Shown) → Type 0
+IsSeenAlike of_value of_fields = of_value ≡ of_fields
+
+-- A term with this checks only if the second has the first as its type.
+abbrev pub checked_as : (A : Type 0) → A → Unit {0}
+checked_as _ _ = tt
+
+-- These give a record that the compiler writes its type.
+abbrev pub TypeOf : {A : Type 0} → A → Type 0
+TypeOf {A} _ = A
+
+abbrev pub of_type : (A : Type 0) → A → A
+of_type _ x = x
+
+-- ---- How the conditions of a `spec` see each argument
+
+pub data View (A : Type 0) : Type 1 where
+  as_it_is : View A
+  through : {B : Type 0} → (A → B) → View A
+
+abbrev pub Views : List (Type 0) → Type 1
+Views [] = Unit {1}
+Views (A ∷ rest) = View A × Views rest
+
+abbrev pub same_views : (types : List (Type 0)) → Views types
+same_views [] = tt
+same_views (_ ∷ rest) = (as_it_is, same_views rest)
+
+-- It gives a tuple of views its type.
+abbrev pub views_of : (types : List (Type 0)) → Views types → Views types
+views_of _ views = views
+
+-- A function of all that is seen.
+abbrev pub Seen {ℓ} : (types : List (Type 0)) → Views types → Type ℓ → Type ℓ
+Seen [] _ R = R
+Seen (A ∷ rest) (as_it_is, views) R = A → Seen rest views R
+Seen (_ ∷ rest) (through {B} _, views) R = B → Seen rest views R
+
+-- ---- What a compiler's term has of a condition: its type as it is written, and what it then says.
+
+abbrev pub Before {ℓ} : (types : List (Type 0)) → Views types → Type ℓ → Type ℓ
+Before types views R = ThisCall → Seen types views R
+
+abbrev pub Curried {ℓ} : List (Type 0) → Type ℓ → Type ℓ
+Curried [] R = R
+Curried (A ∷ rest) R = A → Curried rest R
+
+abbrev pub curried {ℓ} : (types : List (Type 0)) (views : Views types) (R : Type ℓ)
+    → Seen types views R
+    → Curried types R
+curried [] _ _ it = it
+curried (_ ∷ rest) (as_it_is, views) R it = λ x. curried rest views R (it x)
+curried (_ ∷ rest) (through view, views) R it = λ x. curried rest views R (it (view x))
+
+abbrev pub before {ℓ} : (types : List (Type 0)) (views : Views types) (R : Type ℓ)
+    → Before types views R
+    → ThisCall
+    → Curried types R
+before types views R it this = curried types views R (it this)
+
+-- A function of a triple's parts, for parts as they are written.
+abbrev pub of_written {α β ρ} : {A : Type α} {R : Type ρ} (Written : Type β)
+    → (Written → A)
+    → (A → R)
+    → Written
+    → R
+of_written _ read f x = f (read x)
+
+abbrev pub of_two_written {α β α' β' ρ} :
+    {A : Type α} {A' : Type α'} {R : Type ρ} (Written : Type β) (read : Written → A)
+    (Written' : Type β') (read' : Written' → A')
+    → (A → A' → R)
+    → Written
+    → Written'
+    → R
+of_two_written _ read _ read' f x y = f (read x) (read' y)
+
+abbrev pub of_three_written {α β α' β' α'' β'' ρ} :
+    {A : Type α} {A' : Type α'} {A'' : Type α''} {R : Type ρ}
+    (Written : Type β) (read : Written → A) (Written' : Type β') (read' : Written' → A')
+    (Written'' : Type β'') (read'' : Written'' → A'')
+    → (A → A' → A'' → R)
+    → Written
+    → Written'
+    → Written''
+    → R
+of_three_written _ read _ read' _ read'' f x y z = f (read x) (read' y) (read'' z)
+
+-- The same, with a part between them that isn't about the moment before the call.
+abbrev pub of_two_around {α β γ α' β' ρ} :
+    {A : Type α} {A' : Type α'} {Between : Type γ} {R : Type ρ}
+    (Written : Type β) (read : Written → A) (Written' : Type β') (read' : Written' → A')
+    → (A → Between → A' → R)
+    → Written
+    → Between
+    → Written'
+    → R
+of_two_around _ read _ read' f x between y = f (read x) between (read' y)

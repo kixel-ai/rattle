@@ -13,7 +13,7 @@ use low_func::target::Machine;
 
 impl<'a, M: Machine<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> RewriteCx<'a, M, Op, Cond> {
     fn open_cluster(&mut self, c: Cluster, bit: u32)
-        requires { InBlock self.old × (c.bundle.id < self.old.vregs.now.count) × (bit < 64) }
+        requires { InBlock self.old.as-it-is × (c.bundle.id < self.old.vregs.now.count) × (bit < 64) }
         ensures { Stepped self.old self.new }
     {
         if self.splitter.holds(c.bundle, self.block) {
@@ -34,7 +34,7 @@ impl<'a, M: Machine<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> RewriteCx<'a, M
 
     /// Opens the clusters that start at the current instruction and have a register.
     pub(super) fn open_clusters(&mut self)
-        requires { InBlock self.old }
+        requires { InBlock self.old.as-it-is }
         ensures { Stepped self.old self.new }
     {
         let mut next = self.next_cluster;
@@ -57,7 +57,7 @@ impl<'a, M: Machine<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> RewriteCx<'a, M
     /// Runs after this instruction. Stores the register if that was the cluster's last write,
     /// and ends the cluster if that was its last instruction.
     fn leave_cluster(&mut self, bit: u32)
-        requires { InBlock self.old × (bit < 64) }
+        requires { InBlock self.old.as-it-is × (bit < 64) }
         ensures { Stepped self.old self.new }
     {
         let c = self.holders[bit as usize];
@@ -72,7 +72,7 @@ impl<'a, M: Machine<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> RewriteCx<'a, M
     }
 
     pub(super) fn leave_clusters(&mut self)
-        requires { InBlock self.old }
+        requires { InBlock self.old.as-it-is }
         ensures { Stepped self.old self.new }
     {
         let mut rest = self.open;

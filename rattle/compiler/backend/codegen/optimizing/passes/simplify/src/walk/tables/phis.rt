@@ -102,7 +102,7 @@ impl Tables {
 }
 
 pub fn reset(w: &mut Walk)
-    requires { WalkOk w.old × PhisNumbered w.old.f.now (roles_of w.old) }
+    requires { WalkOk w.old.as-it-is × PhisNumbered w.old.f.now (roles_of w.old.as-it-is) }
     ensures { WalkOk w.new × PhisCleared w.old w.new }
 {
     for r in 0..w.f.nregs {
@@ -154,10 +154,10 @@ fn needs_no_move(out: &Func, res: Reg, value: Operand) -> bool {
 /// Returns the value of the phi's result.
 pub fn read(w: &mut Walk, res: Reg, phi: Reg, nth: u32) -> Operand
     requires {
-        WalkOk w.old
+        WalkOk w.old.as-it-is
         × (nth < PHIS)
-        × (res.id < (out_of w.old).nregs)
-        × (phi.id < (out_of w.old).nregs)
+        × (res.id < (out_of w.old.as-it-is).nregs)
+        × (phi.id < (out_of w.old.as-it-is).nregs)
     }
     ensures {
         WalkOk w.new
@@ -193,14 +193,14 @@ pub fn read(w: &mut Walk, res: Reg, phi: Reg, nth: u32) -> Operand
 /// walk's output if memory is not as a loop's head was claimed to keep it.
 pub fn write_all(w: &mut Walk, look: &lookup::Tables, term: &Term)
     requires {
-        WalkOk w.old
+        WalkOk w.old.as-it-is
         × Good w.old.f.now
         × EdgesRead term.now
-        × (Whole w.old → TermRead (out_of w.old) term.now)
-        × EdgesBelow w.old.f.now (out_of w.old) term.now
-        × TermRuns (out_of w.old) term.now
+        × (Whole w.old.as-it-is → TermRead (out_of w.old.as-it-is) term.now)
+        × EdgesBelow w.old.f.now (out_of w.old.as-it-is) term.now
+        × TermRuns (out_of w.old.as-it-is) term.now
         × LookOk look.now
-        × ((l : ℕ) → l < w.old.f.now.nblocks → Homed (tables_of w.old).edges l)
+        × ((l : ℕ) → l < w.old.f.now.nblocks → Homed (tables_of w.old.as-it-is).edges l)
     }
     ensures {
         WalkOk w.new
@@ -245,12 +245,12 @@ fn first_input(f: &Func, roles: &Roles, insts: Run) -> u32
 
 fn write_inputs(w: &mut Walk, look: &lookup::Tables, term: &Term)
     requires {
-        WalkOk w.old
+        WalkOk w.old.as-it-is
         × Good w.old.f.now
         × EdgesRead term.now
-        × (Whole w.old → TermRead (out_of w.old) term.now)
-        × EdgesBelow w.old.f.now (out_of w.old) term.now
-        × TermRuns (out_of w.old) term.now
+        × (Whole w.old.as-it-is → TermRead (out_of w.old.as-it-is) term.now)
+        × EdgesBelow w.old.f.now (out_of w.old.as-it-is) term.now
+        × TermRuns (out_of w.old.as-it-is) term.now
         × LookOk look.now
     }
     ensures {
@@ -296,7 +296,7 @@ fn takes_one_number(w: &Walk, a: Operand) -> bool {
 /// The input, as a number where a move of one wrote it, or a join of one number. A loop also starts
 /// from a number that is only known, so that unrolling can count its turns.
 fn input_for(w: &Walk, to: Label, named: Operand) -> Operand
-    requires { WalkOk w.now × Live (out_of w.now) named }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) named }
     ensures { ReadsAlike w.now named result }
 {
     match def(w.out, &w.t.values, named) {
@@ -316,11 +316,11 @@ fn input_for(w: &Walk, to: Label, named: Operand) -> Operand
 
 fn write(w: &mut Walk, look: &lookup::Tables, term: &Term, phi: Reg, src: Operand)
     requires {
-        WalkOk w.old
+        WalkOk w.old.as-it-is
         × EdgesRead term.now
-        × TermRead (out_of w.old) term.now
-        × EdgesBelow w.old.f.now (out_of w.old) term.now
-        × TermRuns (out_of w.old) term.now
+        × TermRead (out_of w.old.as-it-is) term.now
+        × EdgesBelow w.old.f.now (out_of w.old.as-it-is) term.now
+        × TermRuns (out_of w.old.as-it-is) term.now
         × (phi.id < w.old.f.now.nregs)
         × Live w.old.f.now src
         × LookOk look.now
@@ -368,7 +368,7 @@ fn write(w: &mut Walk, look: &lookup::Tables, term: &Term, phi: Reg, src: Operan
 
 /// Gives up the walk's output if the input is not shown to be as claimed.
 fn hold_to_claim(w: &mut Walk, nth: u32, k: Known)
-    requires { WalkOk w.old × (nth < PHIS) }
+    requires { WalkOk w.old.as-it-is × (nth < PHIS) }
     ensures {
         WalkOk w.new
         × Framed w.old w.new

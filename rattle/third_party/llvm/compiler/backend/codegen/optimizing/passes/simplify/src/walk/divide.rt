@@ -59,7 +59,8 @@ use support::word;
 
 pub fn div(w: &mut Walk, dest: Dest, op: DivOp, s: Size, lhs: Operand, rhs: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) lhs × Live (out_of w.old) rhs
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) lhs
+        × Live (out_of w.old.as-it-is) rhs
     }
     ensures {
         Valued w.old w.new dest (Both_ lhs rhs) (inst_word (Inst.Div op s no_reg lhs rhs)) result
@@ -142,7 +143,8 @@ fn after_quotient(
     rhs: Operand,
 ) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) lhs × Live (out_of w.old) rhs
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) lhs
+        × Live (out_of w.old.as-it-is) rhs
     }
     ensures {
         Valued w.old w.new dest (Both_ lhs rhs) (inst_word (Inst.Div op s no_reg lhs rhs)) result
@@ -159,7 +161,8 @@ fn after_quotient(
 
 fn by_rules(w: &mut Walk, dest: Dest, op: DivOp, s: Size, lhs: Operand, rhs: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) lhs × Live (out_of w.old) rhs
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) lhs
+        × Live (out_of w.old.as-it-is) rhs
     }
     ensures {
         Valued w.old w.new dest (Both_ lhs rhs) (inst_word (Inst.Div op s no_reg lhs rhs)) result
@@ -224,7 +227,7 @@ fn by_rules(w: &mut Walk, dest: Dest, op: DivOp, s: Size, lhs: Operand, rhs: Ope
 
 /// The division of a short number waits for the last walk, since `vector` makes it in short lanes.
 fn waits_for_lanes(w: &Walk, a: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
 {
     let is_short = match def(w.out, &w.t.values, a) {
         Inst::Sext { from, .. } => word::bits(from) <= 16,
@@ -291,7 +294,8 @@ fn is_step(out: &Func, v: &Values, s: Size, a: Operand, by: Operand) -> bool
 /// The remainder as an instruction.
 fn rest(w: &mut Walk, dest: Dest, s: Size, a: Operand, by: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) by
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) by
     }
     ensures {
         Valued w.old w.new dest (Both_ a by) (inst_word (Inst.Div DivOp.Rem s no_reg a by)) result
@@ -308,7 +312,8 @@ fn rest(w: &mut Walk, dest: Dest, s: Size, a: Operand, by: Operand) -> Operand
 /// that was enough, and divides only where it was not.
 fn of_step(w: &mut Walk, dest: Dest, s: Size, a: Operand, by: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) by
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) by
     }
     ensures {
         Valued w.old w.new dest (Both_ a by) (inst_word (Inst.Div DivOp.Rem s no_reg a by)) result
@@ -368,12 +373,12 @@ fn by_shift(
     c: Operand,
 ) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) d
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) d
         × PlainOp op
-        × OneBy (out_of w.old) (values_of w.old) s d c
+        × OneBy (out_of w.old.as-it-is) (values_of w.old.as-it-is) s d c
     }
     ensures { Valued w.old w.new dest (Both_ a d) (inst_word (Inst.Div op s no_reg a d)) result }
 {
@@ -423,10 +428,10 @@ fn is_steady(a: &Analyses, f: &Func, v: &Values, roles: &Roles, at: Label, b: Op
 /// else that of a * m, or one more.
 fn by_reciprocal(w: &mut Walk, dest: Dest, op: DivOp, s: Size, x: Operand, y: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) x
-        × Live (out_of w.old) y
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) x
+        × Live (out_of w.old.as-it-is) y
         × PlainOp op
     }
     ensures { Reciprocated w.old w.new dest op s x y result }
@@ -466,11 +471,11 @@ fn by_reciprocal(w: &mut Walk, dest: Dest, op: DivOp, s: Size, x: Operand, y: Op
 /// A select that stays, so that the register of `dest` is always written.
 pub fn picked(w: &mut Walk, dest: Dest, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new dest
@@ -503,10 +508,10 @@ fn signed_by_reciprocal(
     d: Operand,
 ) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) d
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) d
         × SignedOp op
     }
     ensures { Valued w.old w.new dest (Both_ a d) (inst_word (Inst.Div op s no_reg a d)) result }
@@ -530,10 +535,10 @@ fn signed_by_reciprocal(
 /// The number if `sign` is 0, and its negative if `sign` is all ones.
 fn with_sign(w: &mut Walk, dest: Dest, s: Size, part: Operand, sign: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) part
-        × Live (out_of w.old) sign
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) part
+        × Live (out_of w.old.as-it-is) sign
     }
     ensures {
         Valued w.old w.new dest
@@ -550,9 +555,9 @@ fn with_sign(w: &mut Walk, dest: Dest, s: Size, part: Operand, sign: Operand) ->
 /// A shift rounds down, so a negative dividend first gains `d - 1` to round towards zero.
 fn signed_by_power(w: &mut Walk, dest: Dest, op: DivOp, s: Size, a: Operand, d: u64) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
         × (ones d ≡ 1)
         × (1 < d)
         × (2 * d < P s)
@@ -582,7 +587,7 @@ fn signed_by_power(w: &mut Walk, dest: Dest, op: DivOp, s: Size, a: Operand, d: 
 /// where 2^l is the power of two below `d`. The product fits a word.
 fn floored_half(w: &mut Walk, a: Operand, d: u64) -> Operand
     requires {
-        WalkOk w.old × Live (out_of w.old) a × (2 * d < P Size.S32) × (2 < d) × ¬ (ones d ≡ 1)
+        WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) a × (2 * d < P Size.S32) × (2 < d) × ¬ (ones d ≡ 1)
     }
     ensures { Floored w.old w.new Size.S32 a d result }
 {
@@ -605,7 +610,7 @@ fn floored_half(w: &mut Walk, a: Operand, d: u64) -> Operand
 /// its high word.
 fn floored_word(w: &mut Walk, a: Operand, d: u64) -> Operand
     requires {
-        WalkOk w.old × Live (out_of w.old) a × (2 * d < P Size.S64) × (2 < d) × ¬ (ones d ≡ 1)
+        WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) a × (2 * d < P Size.S64) × (2 < d) × ¬ (ones d ≡ 1)
     }
     ensures { Floored w.old w.new Size.S64 a d result }
 {
@@ -621,9 +626,9 @@ fn floored_word(w: &mut Walk, a: Operand, d: u64) -> Operand
 /// The floor is one below the quotient where the dividend is negative.
 fn signed_by_constant(w: &mut Walk, dest: Dest, op: DivOp, s: Size, a: Operand, d: u64) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
         × (2 < d)
         × ¬ (ones d ≡ 1)
         × (2 * d < P s)
@@ -652,7 +657,8 @@ fn signed_by_constant(w: &mut Walk, dest: Dest, op: DivOp, s: Size, a: Operand, 
 
 fn wide(w: &mut Walk, dest: Dest, op: BinOp, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) b
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On Size.S64 op a b)) result }
 {
@@ -661,7 +667,8 @@ fn wide(w: &mut Walk, dest: Dest, op: BinOp, a: Operand, b: Operand) -> Operand
 
 fn by_quotient(w: &mut Walk, dest: Dest, a: Operand, d: u64) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (0 < d) × (d < 2 ^ 64)
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (0 < d)
+        × (d < 2 ^ 64)
     }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (λ ρ. low Size.S64 (operand ρ a) % d)) result
@@ -674,7 +681,8 @@ fn by_quotient(w: &mut Walk, dest: Dest, a: Operand, d: u64) -> Operand
 
 fn remainder(w: &mut Walk, dest: Dest, a: Operand, d: u64) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (0 < d) × (d < 2 ^ 64)
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (0 < d)
+        × (d < 2 ^ 64)
     }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (λ ρ. low Size.S64 (operand ρ a) % d)) result
@@ -721,7 +729,8 @@ fn reciprocal_of(l: u32, d: u64) -> Reciprocal
 /// e = m * d - 2^(64 + l), the quotient is a * m / 2^(64 + l) wherever a * e is below 2^(64 + l).
 pub fn quotient(w: &mut Walk, dest: Dest, mut a: Operand, mut d: u64) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (0 < d) × (d < 2 ^ 64)
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (0 < d)
+        × (d < 2 ^ 64)
     }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (λ ρ. low Size.S64 (operand ρ a) / d)) result

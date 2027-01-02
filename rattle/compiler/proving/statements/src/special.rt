@@ -30,7 +30,7 @@ use crate::stating::{Stated, Written};
 use crate::terms::{Binding, Selection, Terms};
 use crate::{Error, Summary};
 use antt::Term;
-use types::{Access, FunctionRef, Head, HeadRef, LangItem, Owner};
+use types::{Access, FunctionRef, Head, HeadRef, LangItem, Owner, TypeRef};
 
 /// How many variables `λ D g.` binds.
 const OUTER: usize = 2;
@@ -267,6 +267,7 @@ fn add_values<'a>(
     let (result_type, parameters) = terms.split_signature(function, &terms.scope.own())?;
 
     let mut position = 0;
+    let mut types = function.signature().parameters();
     for parameter in parameters {
         let name = parameter_name(written.syntax, function, position as usize)?;
         let part = |getter: &str| {
@@ -279,7 +280,13 @@ fn add_values<'a>(
         names.push(&format!("{name}-mir"), part("mir_at"));
         names.push(
             name,
-            starred_value(terms, &parameter, part("model_at"), part("mir_at"))?,
+            starred_value(
+                terms,
+                (&parameter, types.next()),
+                position,
+                part("model_at"),
+                part("mir_at"),
+            )?,
         );
         position = position.saturating_add(1);
     }
@@ -290,7 +297,8 @@ fn add_values<'a>(
             "result",
             starred_value(
                 terms,
-                &result_type,
+                (&result_type, Some(function.signature().output)),
+                position,
                 Term::Local(OUTER + 1),
                 Term::Local(OUTER + 2),
             )?,
@@ -301,7 +309,8 @@ fn add_values<'a>(
 
 fn starred_value<'a>(
     terms: &mut Terms<'a>,
-    ty: &Value<'a>,
+    (ty, declared): (&Value<'a>, Option<TypeRef<'_>>),
+    position: u32,
     model: Term,
     mir: Term,
 ) -> Result<Term, Error> {
@@ -312,8 +321,8 @@ fn starred_value<'a>(
     if is_pointer {
         return Ok(logic("pointer_of").apply(mir));
     }
-    if may_hold_mut(ty) {
-        return Ok(logic("large"));
+    if has_lifetime(ty) || declared.is_some_and(|ty| drafts::may_hold_mut(ty)) {
+        return Ok(drafts::hidden(position as usize));
     }
     Ok(
         Term::project(terms.source(ty)?, "decode")
@@ -322,8 +331,8 @@ fn starred_value<'a>(
     )
 }
 
-/// Any type with a lifetime counts, unless it is a `&`.
-fn may_hold_mut(ty: &Value<'_>) -> bool {
+/// Whether a part of it has one, other than a `&`'s.
+fn has_lifetime(ty: &Value<'_>) -> bool {
     let mut walk = ty.within();
     while let Some(ty) = walk.next() {
         let is_shared = match ty.form() {

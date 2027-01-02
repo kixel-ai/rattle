@@ -21,7 +21,7 @@ use support::word;
 /// for the store. Only a word that a line on lanes made gains that, and a word with another below
 /// it may be the high word of a pair.
 pub fn first_word(w: &mut Walk, dst: Reg, width: Width, at: Addr) -> Option<Operand>
-    requires { WalkOk w.old × (dst.id < (out_of w.old).nregs) }
+    requires { WalkOk w.old.as-it-is × (dst.id < (out_of w.old.as-it-is).nregs) }
     ensures { WordTaken w.old w.new dst width at result }
 {
     if class(w.out, dst) != Class::Int || width != Width::W64 {

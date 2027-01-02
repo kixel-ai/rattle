@@ -3,10 +3,28 @@
 
 from RattleGenerated.Prelude use ThisTarget
 mod Contents {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ◌+◌
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-from Rattle.resolve.crate.needs {𝓁} use inferred-contents-visit-returns-goal
+use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.resolve.crate.needs {𝓁} as goal
 from RattleLemmas.Proofs.Rules use common_steps, elements
 
-pub inferred-contents-visit-returns : inferred-contents-visit-returns-goal
+pub inferred-contents-visit-returns : goal.inferred-contents-visit-returns-goal
 inferred-contents-visit-returns known =
     first_of (grind (usual, elements), grind (usual, common_steps))
+
+pub inferred-contents-is_mut-returns : goal.inferred-contents-is_mut-returns-goal
+inferred-contents-is_mut-returns known =
+    first_of (grind (usual, elements), grind (usual, common_steps))
+
+pub inferred-contents-may_hold_mut-loop-index-preserved :
+    goal.inferred-contents-may_hold_mut-loop-index-preserved-goal
+inferred-contents-may_hold_mut-loop-index-preserved known =
+    let index-loop = known.loop-index.invariant in
+    let index-holds = index-loop.holds in
+    let index-starts = index-loop.starts in
+    loops.ranged_at (known.loop-index.index + 1) (first_of (grind_qf, grind usual)) (record {
+      starts = omega;
+      stays = grind_qf;
+      holds = first_of (grind_qf, grind (usual, elements), grind (usual, common_steps));
+    })

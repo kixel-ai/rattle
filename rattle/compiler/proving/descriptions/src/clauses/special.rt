@@ -12,6 +12,7 @@ use crate::generics::Generics;
 use crate::terms::{call, lambdas, lets, record, variable, word};
 use crate::values::{Arguments, Node};
 use antt::Term;
+use base::ItemPath;
 use types::{Access, Head, HeadRef, LangItem, Owner, ParameterRef, TypeRef};
 use walk::Preorder;
 
@@ -73,12 +74,12 @@ fn io(clauses: &Clauses<'_>) -> Term {
     };
     let events = || vec![variable("io-old"), variable("io-later")];
     let later = |clause: Term| lambdas(&["io-old", "io-later"], clauses.of_arguments(clause));
-    let always = Term::lambda("io", clauses.all_of("always io"));
+    let always = Term::lambda("io", clauses.before_call(clauses.all_of("always io")));
 
     let before = with_io(
         "io_before",
         vec![variable("io-old")],
-        clauses.of_arguments(both("requires", "requires io")),
+        clauses.of_arguments(clauses.before_call(both("requires", "requires io"))),
     );
     clauses.of_ghosts(record(vec![
         ("requires", Term::lambda("io-old", before)),
@@ -108,7 +109,7 @@ pub fn starred<'a>(
 
     let after = Term::let_in(
         "result",
-        starred_value(generics, "result", clauses.result_type, at)?,
+        starred_value(generics, "result", clauses.result_type, clauses.parameters.len(), at)?,
         separately(clauses, "ensures*"),
     );
     let written = generics.values.written_type(clauses.result_type, at)?;
@@ -172,7 +173,7 @@ fn at_a_call<'a>(
             format!("{name}-mir"),
             of_call("mir_at").apply(Term::Number(index as u64)),
         ));
-        names.push((String::from(*name), starred_value(generics, name, *ty, at)?));
+        names.push((String::from(*name), starred_value(generics, name, *ty, index, at)?));
     }
 
     let inside = Term::let_in(
@@ -191,11 +192,12 @@ fn at_a_call<'a>(
 }
 
 /// In a starred clause a raw pointer is MIR's. No `&mut`'s last value is known, so the name of a value
-/// that may hold one stands for a placeholder with no fields.
+/// that may hold one stands for a placeholder that shows nothing.
 fn starred_value<'a>(
     generics: &mut Generics<'a>,
     name: &str,
     ty: TypeRef<'a>,
+    position: usize,
     at: &Arguments<'a>,
 ) -> Result<Term, Error> {
     let is_pointer = match ty.head_ref() {
@@ -205,8 +207,8 @@ fn starred_value<'a>(
     if is_pointer {
         return Ok(word("pointer_of").apply(variable(&format!("{name}-mir"))));
     }
-    if may_hold_mut(ty) {
-        return Ok(word("large"));
+    if has_lifetime(ty) || drafts::may_hold_mut(ty) {
+        return Ok(drafts::hidden(position));
     }
     let written = generics.values.written_type(ty, at)?;
     Ok(decoded(
@@ -216,8 +218,8 @@ fn starred_value<'a>(
     ))
 }
 
-/// Any type with a lifetime counts, unless it is a `&`.
-fn may_hold_mut(root: TypeRef<'_>) -> bool {
+/// Whether a part of it has one, other than a `&`'s.
+fn has_lifetime(root: TypeRef<'_>) -> bool {
     let mut walk = Preorder::new(root);
     while let Some(ty) = walk.next() {
         let is_shared = match ty.head_ref() {
@@ -236,7 +238,13 @@ fn may_hold_mut(root: TypeRef<'_>) -> bool {
 
 /// A `spec` is read in any resources and setting.
 fn of_runs(generics: &Generics<'_>, clauses: &Clauses<'_>) -> Term {
-    let mut body = generics.in_context(clauses.all_of("spec"));
+    let seeing = ItemPath::root("RattleGenerated").child("Prelude").child("Seeing");
+    let text = clauses.all_of("spec");
+    let text = match drafts::views(&clauses.parameter_types) {
+        Some(views) => Term::global(&seeing, "with_views").apply(views).apply(text),
+        None => Term::global(&seeing, "without_views").apply(text),
+    };
+    let mut body = generics.in_context(text);
     body = Term::LetInstance(Box::new(variable("this-setting")), Box::new(body));
     body = Term::LetInstance(Box::new(variable("these-resources")), Box::new(body));
     lambdas(&["this-context", "these-resources", "this-setting"], body)

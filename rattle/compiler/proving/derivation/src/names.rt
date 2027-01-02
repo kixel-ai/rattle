@@ -332,7 +332,7 @@ fn is_named(source: &Reader<'_>, subjects: &Subjects, point: Point) -> bool
                     | BinaryOp::Shr
             )
         }
-        Rvalue::Construct(..) => source.meaning_of(source.whole(variable)) == ProofView::Modeled,
+        Rvalue::Construct(..) => source.meaning_of(source.whole(variable)).has_model_or_invariant(),
         Rvalue::Cast(_) | Rvalue::ToTable(..) | Rvalue::ToPointer(_) => true,
         Rvalue::VariantOf(_) | Rvalue::Address(_) => true,
         _ => false,

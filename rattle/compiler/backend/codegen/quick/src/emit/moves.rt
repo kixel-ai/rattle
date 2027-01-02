@@ -36,7 +36,7 @@ pub fn get<level l>(e: &mut Emitter<'_>, op: Op, position: u32)
 where
     l >= 1,
     logic l
-    requires { CanWrite e.old position op × (op.kind ≡ Kinds.Get) }
+    requires { CanWrite e.old.as-it-is position op × (op.kind ≡ Kinds.Get) }
     ensures same { SameButCode e.old e.new }
     ensures operates { op.kind ≡ Kinds.Get → Operates e.old e.new position op }
 {
@@ -68,7 +68,7 @@ pub fn set<level l>(e: &mut Emitter<'_>, op: Op, position: u32)
 where
     l >= 1,
     logic l
-    requires { CanWrite e.old position op × (op.kind ≡ Kinds.Set) }
+    requires { CanWrite e.old.as-it-is position op × (op.kind ≡ Kinds.Set) }
     ensures same { SameButCode e.old e.new }
     ensures operates { op.kind ≡ Kinds.Set → Operates e.old e.new position op }
 {
@@ -86,7 +86,7 @@ pub fn incoming<level l>(e: &mut Emitter<'_>, op: Op, position: u32)
 where
     l >= 1,
     logic l
-    requires { CanWrite e.old position op × (op.kind ≡ Kinds.Incoming) × HasSmallFrame e.old }
+    requires { CanWrite e.old.as-it-is position op × (op.kind ≡ Kinds.Incoming) × HasSmallFrame e.old.as-it-is }
     ensures same { SameButCode e.old e.new }
     ensures operates { op.kind ≡ Kinds.Incoming → Operates e.old e.new position op }
 {
@@ -137,7 +137,7 @@ pub fn outgoing<level l>(e: &mut Emitter<'_>, op: Op, position: u32)
 where
     l >= 1,
     logic l
-    requires { CanWrite e.old position op × (op.kind ≡ Kinds.Outgoing) }
+    requires { CanWrite e.old.as-it-is position op × (op.kind ≡ Kinds.Outgoing) }
     ensures same { SameButCode e.old e.new }
     ensures operates { op.kind ≡ Kinds.Outgoing → Operates e.old e.new position op }
 {

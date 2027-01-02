@@ -5,7 +5,7 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Loans {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
-from Rattle.std.crate.invariants {𝓁} use same_fulls, same_layout, same_picks
+from Rattle.std.crate.invariants {𝓁} use flags_seen, same_fulls, same_layout, same_picks
 use Rattle.std.crate.needs {𝓁} as needs
 from Rattle.std.crate.proofs.Collections.HashTable.Changes use keeps_keys
 from Rattle.std.crate.proofs.Collections.HashTable.Picked {𝓁} use
@@ -14,7 +14,7 @@ from Rattle.std.crate.proofs.Collections.HashTable.Slots {𝓁} use none_is_pick
 from Rattle.core.specs.Unsafe.Slot use contents
 from Rattle.std.specs.Collections.HashTable use Table, is_ahead
 from Rattle.std.specs.Collections.HashTable.Slots use
-    IsLaidOut, as_lent, as_returned, flags, is_full, keys, picked, seen_by
+    IsLaidOut, Picks, as_lent, as_returned, flags, is_full, keys, picked, seen_by
 from RattleOwnership.References use MutValue
 from native.Bool use eqb
 from native.List use get_elem?, get_or-set-ne, length, set
@@ -25,12 +25,6 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 mod _ {K V : Type 0} where
   mod _ (side : MutValue V → V) where
-    flags_seen :
-        (loans : List (Option (K × MutValue V))) → flags (map (seen_by side) loans) ≡ flags loans
-    flags_seen [] = refl
-    flags_seen (none ∷ rest) = ap (λ it. false ∷ it) (flags_seen rest)
-    flags_seen (some _ ∷ rest) = ap (λ it. true ∷ it) (flags_seen rest)
-
     keys_seen :
         (loans : List (Option (K × MutValue V))) → keys (map (seen_by side) loans) ≡ keys loans
     keys_seen [] = refl
@@ -55,14 +49,14 @@ mod _ {K V : Type 0} where
 
     as_many : (picks : ℕ → Bool) (loans : List (Option (K × MutValue V)))
         → length (picked picks (map (seen_by side) loans)) ≡ length (picked picks loans)
-    as_many picks loans = same_picks picks _ _ (flags_seen loans)
+    as_many picks loans = same_picks picks _ _ (flags_seen side loans)
 
     all_seen : (picks : ℕ → Bool) (loans : List (Option (K × MutValue V)))
         → ((i : ℕ) → picks i ≡ is_full loans i)
         → picked picks (map (seen_by side) loans) ≡ contents (map (seen_by side) loans)
     all_seen picks loans each =
         let seen = map (seen_by side) loans in
-        same_picked seen picks _ (λ i. each i ∙ same_fulls loans seen (sym (flags_seen loans)) i)
+        same_picked seen picks _ (λ i. each i ∙ same_fulls loans seen (sym (flags_seen side loans)) i)
         ∙ all_full seen
 
   mod _ (loans : List (Option (K × MutValue V))) {old new : List (Option (K × V))}
@@ -81,6 +75,17 @@ mod _ {K V : Type 0} where
       → as_lent loans ≡ old
       → (i : ℕ) → is_full old i ≡ is_full loans i
   were_full loans {old} before = same_fulls old loans (ap flags (sym before) ∙ flags_seen _ loans)
+
+  -- An invariant sees the loans as they are.
+  pub picks_seen : {picks : ℕ → Bool} {loans : List (Option (K × MutValue V))} {count : ℕ}
+      → Picks picks loans count
+      → Picks picks (as_lent loans) count
+  picks_seen {loans = loans} it = record { is = it.is ∙ sym (as_many _ _ loans) }
+
+  pub picks_lent : {picks : ℕ → Bool} {loans : List (Option (K × MutValue V))} {count : ℕ}
+      → Picks picks (as_lent loans) count
+      → Picks picks loans count
+  picks_lent {loans = loans} it = record { is = it.is ∙ as_many _ _ loans }
 
 mod _ {A : Type 0} where
   unpicked : (slots : List (Option A)) (picks : ℕ → Bool) (slot : ℕ)
@@ -115,8 +120,8 @@ collections-hash_map-iter-impl-RawMap-K-V-iter_mut-invariant_of-result _ it =
       sym (as_many _ _ loans)
       ∙ ap length (all_seen (λ value. value.old) _ loans lent ∙ ap contents before) in
     record {
-      are_lent = λ i ahead. sym (lent i) ∙ ahead;
-      counts = record { is = grind only (count, laid.counts, it.len.ensures) };
+      are_lent = λ i ahead. were_full loans refl i ∙ sym (lent i) ∙ ahead;
+      counts = picks_seen {loans = loans} (record { is = grind only (count, laid.counts, it.len.ensures) });
     }
 
 pub collections-hash_map-iter-impl-RawMap-K-V-iter_mut-invariant_of-self :
@@ -170,9 +175,10 @@ pub collections-hash_map-iter-impl-Iterator-for-IterMut-a-K-V-next-overflow_sub-
     needs.collections-hash_map-iter-impl-Iterator-for-IterMut-a-K-V-next-overflow_sub-len-goal
 collections-hash_map-iter-impl-Iterator-for-IterMut-a-K-V-next-overflow_sub-len _ it =
     let ahead = (it.next_of-slot.ensures.steps _ it.in-Some.is).was_ahead in
-    omega only (it.invariant_of-self.counts.is,
-      some_picked it.fields_of-self.entries (is_ahead _ _) _ (it.invariant_of-self.are_lent _ ahead)
-        ahead)
+    let entries = it.fields_of-self.entries in
+    omega only ((picks_lent {loans = entries} it.invariant_of-self.counts).is,
+      some_picked entries (is_ahead _ _) _
+        (sym (were_full entries refl _) ∙ it.invariant_of-self.are_lent _ ahead) ahead)
 
 pub collections-hash_map-iter-impl-RawMap-K-V-iter_mut-new-requires :
     needs.collections-hash_map-iter-impl-RawMap-K-V-iter_mut-new-requires-goal
@@ -187,12 +193,16 @@ collections-hash_map-iter-impl-Iterator-for-IterMut-a-K-V-next-invariant_of-self
     let step = it.next_of-slot.ensures.steps slot it.in-Some.is in
     let parts =
       taken own.entries _ _ slot _ it.take.ensures.was step.was_ahead step.is_first step.passes in
+    let left = it.borrow-take.new in
+    let was = λ (i : ℕ). λ (ahead : _). sym (were_full own.entries refl i) ∙ it.invariant_of-self.are_lent i ahead in
+    let counts = (picks_lent {loans = own.entries} it.invariant_of-self.counts).is in
     record {
-      are_lent = λ i ahead. grind only (ahead, step.passes i, it.invariant_of-self.are_lent i,
-          it.take.ensures.empties, get_or-set-ne);
-      counts = record {
-        is = grind only (it.invariant_of-self.counts.is ∙ ap length parts, it.take.ensures.empties);
-      };
+      are_lent = λ i ahead.
+          were_full left refl i
+          ∙ grind only (ahead, step.passes i, was i, it.take.ensures.empties, get_or-set-ne);
+      counts = picks_seen {loans = left} (record {
+        is = grind only (counts ∙ ap length parts, it.take.ensures.empties);
+      });
     }
 
 pub collections-hash_map-iter-impl-Iterator-for-IterMut-a-K-V-next-returns :
@@ -215,14 +225,13 @@ pub collections-hash_map-iter-impl-Iterator-for-IterMut-a-K-V-size_hint-returns 
     needs.collections-hash_map-iter-impl-Iterator-for-IterMut-a-K-V-size_hint-returns-goal
 collections-hash_map-iter-impl-Iterator-for-IterMut-a-K-V-size_hint-returns _ it =
     let all : it.fields_of-self.len ≡ length it.args.self.now.rest.old =
-      rw it.fields_of-self.is (it.invariant_of-self.counts.is ∙ sym (as_many _ _ it.fields_of-self.entries)) in
+      rw it.fields_of-self.is it.invariant_of-self.counts.is in
     ap (λ n. (n, some n)) all
 
 pub collections-hash_map-iter-impl-ExactSizeIterator-for-IterMut-K-V-len-returns :
     needs.collections-hash_map-iter-impl-ExactSizeIterator-for-IterMut-K-V-len-returns-goal
 collections-hash_map-iter-impl-ExactSizeIterator-for-IterMut-K-V-len-returns _ it =
-    rw it.fields_of-self.is
-      (it.invariant_of-self.counts.is ∙ sym (as_many _ _ it.fields_of-self.entries))
+    rw it.fields_of-self.is it.invariant_of-self.counts.is
 
 pub collections-hash_map-iter-impl-Iterator-for-IterMut-a-K-V-next-next_of-slot-requires :
     needs.collections-hash_map-iter-impl-Iterator-for-IterMut-a-K-V-next-next_of-slot-requires-goal

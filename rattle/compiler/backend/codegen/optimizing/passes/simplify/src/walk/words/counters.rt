@@ -31,7 +31,7 @@ const MOST_SIGNED: u64 = 0x7fff_ffff;
 
 /// Whether the sum of the counter and `n` fits the size, which is 32 bits.
 pub fn steps_within(w: &Walk, s: Size, a: Operand, n: u64) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → StepsWithin w.now s a n }
 {
     s == Size::S32 && w.t.is_counter(a) && n <= MOST && w.t.values.known_of(a).hi <= MOST - n
@@ -39,7 +39,7 @@ pub fn steps_within(w: &Walk, s: Size, a: Operand, n: u64) -> bool
 
 /// Whether `n` is a negative number of 32 bits, and the counter is at least what it takes away.
 pub fn steps_back(w: &Walk, s: Size, a: Operand, n: u64) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → StepsBack w.now s a n }
 {
     if s != Size::S32 || !w.t.is_counter(a) || n <= MOST_SIGNED || n > MOST {
@@ -84,7 +84,7 @@ fn clamps(out: &Func, v: &Values, x: Operand, a: Operand) -> bool
 
 /// Proposes such a word, which `clamps` checks.
 fn not_negative(w: &mut Walk, a: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) a }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) a }
     ensures { Emits w.old w.new (a ∷ []) (result ∷ []) }
 {
     let size = arith::plain(w, Dest::Fresh, BinOp::And, Size::S64, a, imm(MOST_SIGNED));
@@ -133,9 +133,9 @@ fn against_unsigned(
     bound: Operand,
 ) -> Test
     requires {
-        WalkOk w.old
-        × Live (out_of w.old) counter
-        × Live (out_of w.old) bound
+        WalkOk w.old.as-it-is
+        × Live (out_of w.old.as-it-is) counter
+        × Live (out_of w.old.as-it-is) bound
         × (signed_of cond ≡ false)
     }
     ensures { KeptTest w.old w.new (Test.Int cond width counter bound) result }
@@ -154,7 +154,7 @@ fn against_unsigned(
 
 /// A counter that is not negative is below a bound just where it is below the clamped bound.
 fn against_signed(w: &mut Walk, cond: Cond, width: Width, counter: Operand, bound: Operand) -> Test
-    requires { WalkOk w.old × Live (out_of w.old) counter × Live (out_of w.old) bound }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) counter × Live (out_of w.old.as-it-is) bound }
     ensures { KeptTest w.old w.new (Test.Int cond width counter bound) result }
 {
     let Some(unsigned) = as_unsigned(cond, width) else {
@@ -172,7 +172,7 @@ fn against_signed(w: &mut Walk, cond: Cond, width: Width, counter: Operand, boun
 
 /// The test of a counter, on its left, against a bound.
 fn against(w: &mut Walk, cond: Cond, width: Width, counter: Operand, bound: Operand) -> Test
-    requires { WalkOk w.old × Live (out_of w.old) counter × Live (out_of w.old) bound }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) counter × Live (out_of w.old.as-it-is) bound }
     ensures { KeptTest w.old w.new (Test.Int cond width counter bound) result }
 {
     if eval::is_signed(cond) {
@@ -183,7 +183,7 @@ fn against(w: &mut Walk, cond: Cond, width: Width, counter: Operand, bound: Oper
 }
 
 pub fn test(w: &mut Walk, test: Test) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     let Test::Int {

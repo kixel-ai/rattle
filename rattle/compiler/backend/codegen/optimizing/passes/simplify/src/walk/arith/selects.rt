@@ -191,7 +191,7 @@ fn is_ordered(v: &Values, test: Test, a: Operand, b: Operand) -> bool
 /// The one test that a select gives, if it picks 0 or 1 where two words are equal, and else the
 /// flag of a strict order.
 fn past_equal(w: &Walk, dst: Reg, test: Test, a: Operand, b: Operand) -> Option<Test>
-    requires { WalkOk w.now × (dst.id < (out_of w.now).nregs) × Live (out_of w.now) b }
+    requires { WalkOk w.now.as-it-is × (dst.id < (out_of w.now.as-it-is).nregs) × Live (out_of w.now.as-it-is) b }
     ensures { PastEqual (out_of w.now) (values_of w.now) test a b result }
 {
     let Test::Int {
@@ -248,7 +248,7 @@ pub fn is_limit(test: Test, arm: Operand) -> bool {
 
 /// A limit stays in the line until the last walk, where `vector` reads it.
 fn held_arm(w: &mut Walk, dst: Reg, test: Test, arm: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) arm }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) arm }
     ensures { HeldIn w.old w.new Dest.Fresh arm result }
 {
     if w.stage == Stage::Early && is_limit(test, arm) {
@@ -290,11 +290,11 @@ fn settled(out: &Func, v: &Values, asked: Test, arm: Operand) -> Operand
 
 pub fn select(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new
@@ -330,11 +330,11 @@ pub fn select(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> 
 
 fn carry_or_choose(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new
@@ -361,11 +361,11 @@ fn carry_or_choose(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand
 
 fn choose(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new
@@ -419,11 +419,11 @@ fn choose(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Oper
 /// The select as it stands, unless a block above holds it.
 fn write(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new

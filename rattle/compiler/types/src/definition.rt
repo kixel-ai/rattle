@@ -67,6 +67,7 @@ pub struct Definition {
     is_non_exhaustive: bool,
     promised: Option<Lifetime>,
     takes_given: bool,
+    shows_before: bool,
     is_never_zero: bool,
     align: u32,
     footprint: Option<Footprint>,
@@ -114,6 +115,7 @@ impl Definition {
             is_non_exhaustive: false,
             promised: None,
             takes_given: false,
+            shows_before: false,
             is_never_zero: false,
             align: 1,
             footprint: None,
@@ -510,6 +512,22 @@ impl Definition {
         self.keeps_invariants = true;
     }
 
+    /// Whether its `impl Owns` or `impl Model` has the member `before`, which gives what a clause about the moment
+    /// before a call sees of it.
+    pub fn shows_before(&self) -> bool {
+        self.shows_before
+    }
+
+    pub fn show_before(&mut self)
+        ensures {
+            (self.new.variants ≡ self.old.variants)
+            × (self.new.bounds ≡ self.old.bounds)
+            × (self.new.discriminants ≡ self.old.discriminants)
+        }
+    {
+        self.shows_before = true;
+    }
+
     pub fn set_ghost_parameters(&mut self, parameters: Vec<GhostParameter>)
         ensures {
             (self.new.variants ≡ self.old.variants)
@@ -642,6 +660,7 @@ impl Encode for Definition {
         self.is_non_exhaustive.encode(out);
         self.promised.encode(out);
         self.takes_given.encode(out);
+        self.shows_before.encode(out);
         self.is_never_zero.encode(out);
         self.align.encode(out);
         self.footprint.encode(out);
@@ -674,6 +693,7 @@ impl Encode for Definition {
             is_non_exhaustive: bool::decode(input)?,
             promised: Option::decode(input)?,
             takes_given: bool::decode(input)?,
+            shows_before: bool::decode(input)?,
             is_never_zero: bool::decode(input)?,
             align: u32::decode(input)?,
             footprint: Option::decode(input)?,
@@ -688,10 +708,18 @@ impl Encode for Definition {
 pub enum ProofView {
     /// As its fields.
     Plain,
-    /// Through a model or an invariant.
+    /// As its fields, which have an invariant.
+    Invariant,
+    /// Through a model, and perhaps an invariant.
     Modeled,
     /// It defines what it owns.
     Custom,
+}
+
+impl ProofView {
+    pub fn has_model_or_invariant(self) -> bool {
+        matches!(self, ProofView::Invariant | ProofView::Modeled)
+    }
 }
 
 impl Encode for ProofView {
@@ -701,8 +729,9 @@ impl Encode for ProofView {
     fn encode(&self, out: &mut Encoder) {
         match self {
             ProofView::Plain => 0u8.encode(out),
-            ProofView::Modeled => 1u8.encode(out),
-            ProofView::Custom => 2u8.encode(out),
+            ProofView::Invariant => 1u8.encode(out),
+            ProofView::Modeled => 2u8.encode(out),
+            ProofView::Custom => 3u8.encode(out),
         }
     }
 
@@ -710,8 +739,9 @@ impl Encode for ProofView {
     fn decode(input: &mut Decoder<'_>) -> Result<Self, DecodeError> {
         match u8::decode(input)? {
             0 => Ok(ProofView::Plain),
-            1 => Ok(ProofView::Modeled),
-            2 => Ok(ProofView::Custom),
+            1 => Ok(ProofView::Invariant),
+            2 => Ok(ProofView::Modeled),
+            3 => Ok(ProofView::Custom),
             _ => Err(input.error(DecodeErrorKind::InvalidValue)),
         }
     }

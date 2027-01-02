@@ -46,7 +46,7 @@ fn keeps_low(op: BinOp) -> bool
 /// An operand with the low `width` bits of `a`. In the last walk an operation on 32 bits is made
 /// again of its operands without their zero extensions. Before it, `vector` reads them.
 pub fn low_bits(w: &mut Walk, width: Width, a: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) a }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) a }
     ensures { SameLow w.old w.new width a result }
 {
     if let Some(n) = exact::narrowed(w, width, a) {
@@ -77,7 +77,9 @@ pub fn low_bits(w: &mut Walk, width: Width, a: Operand) -> Operand
 }
 
 pub fn emit(w: &mut Walk, dest: Dest, from: Width, to: Size, src: Reg) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) (Operand.Reg src) }
+    requires {
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) (Operand.Reg src)
+    }
     ensures {
         Valued w.old w.new dest
           (Holding (Operand.Reg src))
@@ -103,7 +105,7 @@ pub fn emit(w: &mut Walk, dest: Dest, from: Width, to: Size, src: Reg) -> Operan
 
 /// Whether the word is a counter, or is made of one and a number, as an index beside it is.
 fn follows_counter(w: &Walk, a: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
 {
     match def(w.out, &w.t.values, a) {
         Inst::Bin {
@@ -117,7 +119,9 @@ fn follows_counter(w: &Walk, a: Operand) -> bool
 
 /// A number that is not negative is extended with zeros, and two extensions of the sign are one.
 pub fn sext(w: &mut Walk, dest: Dest, from: Width, to: Size, src: Reg) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) (Operand.Reg src) }
+    requires {
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) (Operand.Reg src)
+    }
     ensures {
         Valued w.old w.new dest
           (Holding (Operand.Reg src))

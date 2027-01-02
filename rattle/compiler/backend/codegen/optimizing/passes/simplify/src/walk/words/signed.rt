@@ -105,7 +105,8 @@ fn factors(out: &Func, v: &Values, a: Operand, b: Operand) -> Pair
 /// A difference of whole words, which may be the upper half of a signed product.
 pub fn difference(w: &mut Walk, dest: Dest, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) b
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On Size.S64 BinOp.Sub a b)) result }
 {
@@ -145,7 +146,8 @@ fn added_factors(out: &Func, v: &Values, a: Operand, b: Operand) -> Pair
 /// A sum of whole words, which may be the upper half of a signed product.
 pub fn sum(w: &mut Walk, dest: Dest, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) b
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On Size.S64 BinOp.Add a b)) result }
 {
@@ -186,7 +188,7 @@ fn extends_tested(f: &Func, b: Label, line: Inst) -> bool
 /// The left operand of the last line near the block's end that is `op` by the number, and that
 /// writes `dst` or reads `lhs`.
 fn by_number(w: &Walk, op: BinOp, n: u64, dst: Operand, lhs: Operand) -> Option<Operand>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let rows = w.f.blocks[w.block.id as usize].insts;
     let last = rows.len.saturating_sub(MAX_ROWS);
@@ -215,7 +217,7 @@ fn by_number(w: &Walk, op: BinOp, n: u64, dst: Operand, lhs: Operand) -> Option<
 /// Whether the block takes the signed upper half of the product too. The lower half then stays a
 /// product, since one instruction says whether it fits. A shift is faster, and selection reads it.
 pub fn has_upper_half(w: &Walk, dest: Dest, n: u64) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let Dest::Reg { reg: dst } = dest else {
         return false;
@@ -231,7 +233,7 @@ pub fn has_upper_half(w: &Walk, dest: Dest, n: u64) -> bool
 
 /// Whether a product by the number is to stay one line, since the instruction says that it fits.
 pub fn stays_whole(w: &Walk, s: Size, a: Operand, n: u64) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     if w.stage == Stage::Early {
         return false;
@@ -383,7 +385,7 @@ fn halves(out: &Func, v: &Values, x: Operand) -> Pair
 
 /// The high word against the sign of the low one.
 fn of_words(w: &mut Walk, cond: Cond, x: Operand) -> Test
-    requires { WalkOk w.old × Live (out_of w.old) x × IsEquality cond }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) x × IsEquality cond }
     ensures { KeptTest w.old w.new (Test.Int cond Width.W64 x (Operand.Imm 0)) result }
 {
     let test = Test::Int {
@@ -439,9 +441,9 @@ fn are_halves(
 /// The same at 32 bits, which selection reads from the flags of the product.
 pub fn of_halves(w: &mut Walk, test: Test, cond: Cond, a: Operand, b: Operand) -> Test
     requires {
-        WalkOk w.old
-        × LiveTest (out_of w.old) test
-        × AsksHalves (out_of w.old) (values_of w.old) test cond a b
+        WalkOk w.old.as-it-is
+        × LiveTest (out_of w.old.as-it-is) test
+        × AsksHalves (out_of w.old.as-it-is) (values_of w.old.as-it-is) test cond a b
     }
     ensures { KeptTest w.old w.new test result }
 {
@@ -463,7 +465,7 @@ pub fn of_halves(w: &mut Walk, test: Test, cond: Cond, a: Operand, b: Operand) -
 /// A test that a signed product fits its type, as a comparison of its upper half with the sign of
 /// its lower half. At 32 bits it waits for the last walk, since `vector` takes the wide product.
 pub fn of_product(w: &mut Walk, test: Test) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     let Test::Int {
@@ -523,11 +525,11 @@ fn is_past_complement(out: &Func, v: &Values, s: Size, a: Operand, x: Operand) -
 /// the ranges are read from the sum.
 pub fn select(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new

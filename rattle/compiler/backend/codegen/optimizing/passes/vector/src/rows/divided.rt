@@ -79,7 +79,7 @@ fn can_divide(set: &LaneSet, w: Width, d: u64) -> bool
 /// product: the upper half of a product with a little more than the reciprocal, whose excess stays
 /// below one. Otherwise `simplify` takes the line, and it knows the width alone.
 fn quotients(e: &mut Emitter, a: Group, most: u64, d: u64) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures {
         Shaped e.new result a.w
         × Wrote e.old e.new (λ φ ρ ρ'. (f : ℕ → ℕ)
@@ -104,7 +104,7 @@ fn quotients(e: &mut Emitter, a: Group, most: u64, d: u64) -> Group
 
 /// Each lane, or its negative where the mask is set.
 fn negated_by(e: &mut Emitter, mask: Group, a: Group) -> Group
-    requires { IsReady e.old × Held e.old a × Shaped e.old mask a.w }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a × Shaped e.old.as-it-is mask a.w }
     ensures {
         Shaped e.new result a.w
         × Wrote e.old e.new
@@ -117,7 +117,7 @@ fn negated_by(e: &mut Emitter, mask: Group, a: Group) -> Group
 
 /// The quotients of signed lanes by a positive number, by their magnitudes.
 fn signed_quotients(e: &mut Emitter, a: Group, d: u64) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures {
         Shaped e.new result a.w
         × Wrote e.old e.new (λ φ ρ ρ'. (f : ℕ → ℕ)
@@ -137,7 +137,7 @@ fn signed_quotients(e: &mut Emitter, a: Group, d: u64) -> Group
 
 /// What is left of `a` past `quotient` times `d`.
 fn remainders(e: &mut Emitter, a: Group, quotient: Group, d: u64) -> Group
-    requires { IsReady e.old × Held e.old a × Shaped e.old quotient a.w }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a × Shaped e.old.as-it-is quotient a.w }
     ensures {
         Shaped e.new result a.w
         × Wrote e.old e.new (λ φ ρ ρ'. (f g : ℕ → ℕ)
@@ -154,7 +154,7 @@ fn remainders(e: &mut Emitter, a: Group, quotient: Group, d: u64) -> Group
 
 /// Each lane of `a`, divided by `d` as the operation says.
 fn divided(e: &mut Emitter, op: DivOp, a: Group, most: u64, d: u64) -> Group
-    requires { IsReady e.old × Held e.old a }
+    requires { IsReady e.old.as-it-is × Held e.old.as-it-is a }
     ensures { Shaped e.new result a.w × Divides e.old e.new op a most result d }
 {
     match op {
@@ -173,7 +173,7 @@ fn divided(e: &mut Emitter, op: DivOp, a: Group, most: u64, d: u64) -> Group
 
 /// The row's division, which works in lanes if it is by a number.
 pub fn divide(b: &mut Body, op: DivOp, s: Size, lhs: Operand, rhs: Operand, need: Width) -> Group
-    requires { Set b.old }
+    requires { Set b.old.as-it-is }
     ensures {
         Held b.new.e result
         × Pure b.old b.new (λ σ μ ρ ρ'.

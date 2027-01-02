@@ -4,7 +4,7 @@
 from RattleGenerated.Prelude use ThisTarget
 mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use bit_and, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
-from Rattle.blocks.specs.Tokens use Keeps, Progress
+from Rattle.blocks.specs.Tokens use Keeps, Progress, ahead_of
 use Rattle.deflate.crate.given {𝓁} as given
 from Rattle.deflate.specs use ALL, IsBegun, Passed, Ready, Repeats
 from Rattle.deflate.specs.Passes use hash, least, next_pass
@@ -16,7 +16,7 @@ from std.Path use ◌≡◌
 
 -- within a stretch
 abbrev OnWay : (old now : Progress) (input : List ℕ) (at stop : ℕ) → Type 0
-OnWay old now input at stop = Keeps old now × Ready now input at stop × (at ≤ length input)
+OnWay old now input at stop = Keeps old now × Ready (ahead_of now) input at stop × (at ≤ length input)
 
 abbrev Found : (input : List ℕ) (at distance len : ℕ) → Type 0
 Found input at distance len =

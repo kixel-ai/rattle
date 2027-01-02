@@ -21,7 +21,7 @@ use mid_func::operand::{imm, same};
 
 /// The number, if `product` is that many times the quotient of `whole` by it.
 fn divisor(w: &Walk, s: Size, whole: Operand, product: Operand) -> Option<u64>
-    requires { WalkOk w.now × Live (out_of w.now) product }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) product }
     ensures { TakenFrom w.now s whole product result }
 {
     let Inst::Bin {
@@ -54,7 +54,8 @@ fn divisor(w: &Walk, s: Size, whole: Operand, product: Operand) -> Option<u64>
 /// The operation, which stays below the divisor where it takes such a product away.
 pub fn bounded(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) b
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On s op a b)) result }
 {

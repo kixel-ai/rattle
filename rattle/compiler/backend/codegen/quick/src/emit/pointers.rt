@@ -36,7 +36,7 @@ pub fn is_through(op: Op) -> bool
 /// The slot of the pointer, if it has no register.
 #[inline(always)]
 pub fn slot_of(e: &Emitter<'_>, op: Op, _position: u32) -> Option<u32>
-    requires { CanWrite e.now _position op }
+    requires { CanWrite e.now.as-it-is _position op }
     ensures { IfSome result λ slot. IsSlotOf e.now op.a slot }
 {
     match place(e, op.a) {
@@ -56,7 +56,7 @@ pub fn access<level l>(
 where
     l >= 1,
     logic l
-    requires { CanWrite e.old position op × IsThrough op × IsSlotOf e.old op.a slot }
+    requires { CanWrite e.old.as-it-is position op × IsThrough op × IsSlotOf e.old.as-it-is op.a slot }
     ensures same { SameButCode e.old e.new }
     ensures operates {
         OperatesAlone e.old e.new position op (holding_if is_held op.a) (holding result 0xffffffff)
@@ -90,9 +90,9 @@ where
     l >= 1,
     logic l
     requires {
-        CanWrite e.old position op
+        CanWrite e.old.as-it-is position op
         × IsThrough op
-        × IsSlotOf e.old op.a slot
+        × IsSlotOf e.old.as-it-is op.a slot
         × (op.kind ≡ Kinds.Store)
     }
     ensures same { SameButCode e.old e.new }

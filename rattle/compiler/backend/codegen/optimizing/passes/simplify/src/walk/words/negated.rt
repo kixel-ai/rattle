@@ -56,7 +56,7 @@ fn taken(out: &Func, v: &Values, a: Operand) -> Option<Operand>
 
 /// Whether the product, or the shift with which the last walk starts it, is at hand.
 fn is_at_hand(w: &Walk, x: Operand, n: u64) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let odd = n >> u64::trailing_zeros(n).min(63);
     let (op, by) = if w.stage == Stage::Early {
@@ -76,7 +76,9 @@ fn is_at_hand(w: &Walk, x: Operand, n: u64) -> bool
 
 /// `(x + m) * n` is `x * n + m * n`, where an address can take the number.
 fn of_sum(w: &mut Walk, dest: Dest, a: Operand, n: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (n < P Size.S64) }
+    requires {
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (n < P Size.S64)
+    }
     ensures {
         Valued w.old w.new dest
           (Holding a)
@@ -101,7 +103,7 @@ fn of_sum(w: &mut Walk, dest: Dest, a: Operand, n: u64) -> Operand
 }
 
 pub fn product(w: &mut Walk, dest: Dest, s: Size, a: Operand, n: u64) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × (n < P s) }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a × (n < P s) }
     ensures {
         Valued w.old w.new dest (Holding a) (word_of (On s BinOp.Mul a (Operand.Imm n))) result
     }
@@ -126,7 +128,8 @@ pub fn product(w: &mut Walk, dest: Dest, s: Size, a: Operand, n: u64) -> Operand
 
 pub fn sum(w: &mut Walk, dest: Dest, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) b
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On Size.S64 BinOp.Add a b)) result }
 {
@@ -159,7 +162,8 @@ fn is_sign(out: &Func, v: &Values, a: Operand) -> bool
 /// A product by 0 or -1, as in the high word of a product of 128 bits, is a mask and a negation.
 pub fn times(w: &mut Walk, dest: Dest, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) a × Live (out_of w.old) b
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On Size.S64 BinOp.Mul a b)) result }
 {
@@ -200,10 +204,10 @@ pub fn top_of(out: &Func, v: &Values, s: Size, a: Operand) -> Option<Operand>
 /// waits for the last walk, since not every machine has this shift on lanes.
 pub fn of_top_bit(w: &mut Walk, dest: Dest, op: BinOp, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
         × ((n : ℕ) → a ≡ Operand.Imm n → n < P s)
     }
     ensures { Valued w.old w.new dest (Both_ a b) (word_of (On s op a b)) result }

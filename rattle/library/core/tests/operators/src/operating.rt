@@ -34,7 +34,9 @@ fn set_both(flags: &mut u8, is_set: &mut bool)
 
 fn add_to<T: AddAssign>(total: &mut T, more: T)
     ensures { T-AddAssign.gives total.old more total.new }
-    panics_only_if { T-AddAssign.add_assign-allows this-call total more panic }
+    panics_only_if {
+        (last : T) × T-AddAssign.add_assign-allows this-call (record { old = total.old; new = last }) more panic
+    }
 {
     *total += more;
 }

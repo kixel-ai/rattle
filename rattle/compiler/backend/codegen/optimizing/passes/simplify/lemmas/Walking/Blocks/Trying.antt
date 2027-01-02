@@ -15,7 +15,7 @@ from Rattle.simplify.specs.Walk.Between use
 from Rattle.simplify.specs.Walk.Told use Logged, WalkOk, out_of, tables_of, values_of
 from Rattle.simplify.specs.Walk.Trying use
     Around, Clean, OwnInst, OwnRun, Renamed, Restored, SameCount, SearchKeeps, Taken, TakesBack,
-    TrialOk, Tried, TriedFrom, Trying, renamed_at
+    TrialOk, TrialOkOf, Tried, TriedFrom, Trying, renamed_at
 from Rattle.simplify.specs.Walk.Values use History, Undone, ValuesOk, known_at, name_at
 from Rattle.simplify.types use
     values-known-Known as Known, walk-state-Walk as Walk, walk-tables-edges-Entered as Entered,
@@ -193,8 +193,8 @@ Clean-trial w c = record {
 pub trial_on : (w w' : Walk)
     → (tables_of w').threading ≡ (tables_of w).threading
     → out_of w' ≡ out_of w
-    → TrialOk w
-    → TrialOk w'
+    → TrialOkOf w
+    → TrialOkOf w'
 trial_on w w' e o t = record {
   few_renamed = rw e t.few_renamed;
   few_saved = rw e t.few_saved;

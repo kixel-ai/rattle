@@ -25,7 +25,7 @@ struct Division {
 
 /// The division that made `quotient`, if a product alone reads its result.
 fn division(w: &Walk, quotient: Operand, low: Operand, by: Operand) -> Option<Division>
-    requires { WalkOk w.now × Live (out_of w.now) quotient }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) quotient }
     ensures { Quotient (out_of w.now) (values_of w.now) quotient low by result }
 {
     let Inst::Three {
@@ -51,11 +51,11 @@ fn division(w: &Walk, quotient: Operand, low: Operand, by: Operand) -> Option<Di
 
 fn rest(w: &mut Walk, dest: Dest, of: Division) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) (Operand.Reg of.high)
-        × Live (out_of w.old) (Operand.Reg of.low)
-        × Live (out_of w.old) (Operand.Reg of.by)
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.high)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.low)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.by)
     }
     ensures { Rest_ w.old w.new dest of result }
 {
@@ -72,10 +72,10 @@ fn rest(w: &mut Walk, dest: Dest, of: Division) -> Operand
 /// `low - quotient * by`, which the division gives in place of the quotient.
 pub fn rule(w: &mut Walk, dest: Dest, low: Operand, product: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × Live (out_of w.old) low
-        × Live (out_of w.old) product
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × Live (out_of w.old.as-it-is) low
+        × Live (out_of w.old.as-it-is) product
     }
     ensures { LimbRule w.old w.new dest Size.S64 BinOp.Sub low product result }
 {

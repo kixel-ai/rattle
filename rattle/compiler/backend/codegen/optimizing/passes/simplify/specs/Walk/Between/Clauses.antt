@@ -21,7 +21,7 @@ from Rattle.simplify.specs.Walk.Between.Moves use
     Closing, Left, LineIs, Owing, OwingInputs, Whole, left_row, passed_row
 from Rattle.simplify.specs.Walk.Told use
     Gave, Has, HeldIn, Open, Placed, TablesOk, Taught, TermRead, ToldAt, Valued, WalkOk, dom_of,
-    inst_word, out_of, roles_of, table_of, tables_of, values_of
+    inst_word, out_of, roles_of, settled, table_of, tables_of, values_of
 from Rattle.simplify.specs.Walk.Values use Named, any_known, home_at, known_at, name_at, writer_at
 from Rattle.simplify.types use
     link-Link as Link, ssa-roles-Role as Role, walk-state-Dest as Dest, walk-state-Walk as Walker,
@@ -306,7 +306,7 @@ pub record EnterReady (w : Walker) : Type 0 where
   pub reads : (b : ℕ) → b < w.f.now.nblocks → TermRead (out_of w) (block_row (out_of w) b).term
 
 -- what walk_block asks of the walk where it starts a block
-pub record BlockReady (w : Walker) : Type 0 where
+pub record BlockReadyOf (w : Walker) : Type 0 where
   pub copies : length (tables_of w).threading.list ≡ COPIES
   pub enters : EnterReady w
   pub whole : Whole w
@@ -317,6 +317,10 @@ pub record BlockReady (w : Walker) : Type 0 where
       0 < get_or (dom_of w).depth w.block.id 0
       → get_or (values_of w).log_at_depth (get_or (dom_of w).depth w.block.id 0 - 1) 0
         ≤ (values_of w).nlog
+
+-- It doesn't depend on a last value.
+abbrev pub BlockReady : (w : Walker) → Type 0
+BlockReady w = BlockReadyOf (settled w)
 
 -- a block adds to each row at most the edges of its end
 abbrev pub CountsGrew : Walker → Walker → Type 0

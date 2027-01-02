@@ -4,7 +4,8 @@
 -- The test at a loop's head, and its copies.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.flat.specs.Internal.Writing.Emitting use Extends, IsGiven, IsShort, SameTables, setup_of
+from Rattle.flat.specs.Internal.Writing.Emitting use
+    Extends, IsGiven, IsShort, SameTables, as_before, setup_of
 from Rattle.flat.specs.Swept use swept
 from Rattle.flat.specs.Types.EmitEmitter use Emitter
 from Rattle.flat.specs.View use program_of
@@ -79,7 +80,7 @@ mod _ (it : Setup) where
         → IsCopied it from 17 start settled (lines ++ rest)
 
 -- The jump at `from` goes to this loop, which starts with a test.
-pub record IsHead (e : Emitter) (from : ℕ) (jump : Op) (head : Head) : Type 0 where
+pub record IsHeadOf (e : Emitter) (from : ℕ) (jump : Op) (head : Head) : Type 0 where
   pub order : (head.start < head.test) × (head.test < from) × (head.test ≤ head.start + 17)
   pub is_bound : is_used e.out.old jump.c ≡ true
   pub holds : (given : IsGiven e)
@@ -88,6 +89,10 @@ pub record IsHead (e : Emitter) (from : ℕ) (jump : Op) (head : Head) : Type 0 
         × MayRepeat it.program head.start head.test
         × IsMarked it head.test
         × (head.label ≡ mark it head.test)
+
+-- It doesn't depend on a last value.
+abbrev pub IsHead : (e : Emitter) (from : ℕ) (jump : Op) (head : Head) → Type 0
+IsHead e from jump head = IsHeadOf (as_before e) from jump head
 
 pub record IsRepeating (entry e : Emitter) (from start position : ℕ) : Type 1 where
   pub same : SameTables entry e

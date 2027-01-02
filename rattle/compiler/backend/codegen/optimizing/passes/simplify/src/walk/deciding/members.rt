@@ -225,7 +225,7 @@ fn is_joined_again(w: &Walk, dest: Dest) -> bool {
 
 /// The set that `a | b` tests. `vector` reads the flags, so only the last walk asks.
 pub fn of_both(w: &Walk, dest: Dest, s: Size, a: Operand, b: Operand) -> Option<Set>
-    requires { WalkOk w.now × Live (out_of w.now) a × Live (out_of w.now) b }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a × Live (out_of w.now.as-it-is) b }
     ensures { Both_ (out_of w.now) (values_of w.now) s a b result }
 {
     if w.stage == Stage::Early {
@@ -254,7 +254,7 @@ pub fn of_both(w: &Walk, dest: Dest, s: Size, a: Operand, b: Operand) -> Option<
 
 /// The number's place in the mask.
 fn place(w: &mut Walk, on: Scale) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) on.of × Near on }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) on.of × Near on }
     ensures { Valued w.old w.new Dest.Fresh (Holding on.of) (word_of (place_in on)) result }
 {
     let whole = arith::zext(w, Dest::Fresh, on.w, on.of);
@@ -265,7 +265,8 @@ fn place(w: &mut Walk, on: Scale) -> Operand
 
 pub fn flag(w: &mut Walk, dest: Dest, set: Set) -> Operand
     requires {
-        WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) set.on.of × Near set.on
+        WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) set.on.of
+        × Near set.on
     }
     ensures {
         Valued w.old w.new dest (Holding set.on.of) (word_of (in_set set.on set.mask)) result

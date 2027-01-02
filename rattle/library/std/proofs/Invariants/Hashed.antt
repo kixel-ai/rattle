@@ -21,7 +21,7 @@ from Rattle.std.specs.Collections.HashTable use
 from Rattle.std.specs.Collections.HashTable.Layout use IsSettling, Marks, Rearranges
 from Rattle.std.specs.Collections.HashTable.Lent use decode_loan
 from Rattle.std.specs.Collections.HashTable.Slots use
-    ArePicked, IsLaidOut, IsNotAmong, Picks, content, flags, is_full, key_in, picked
+    ArePicked, IsLaidOut, IsNotAmong, Picks, as_lent, content, flags, is_full, key_in, picked, seen_by
 from Rattle.std.specs.Collections.HashTable.Window use OnlyMarks
 from Rattle.std.specs.Collections.Hashed use
     KeepsStored, Passes, includes, is_entry, is_some, lookup
@@ -87,6 +87,13 @@ mod _ {A B : Type 0} where
     counts = it.counts ∙ same_count old new e;
   }
 
+mod _ {K V : Type 0} (side : MutValue V → V) where
+  pub flags_seen :
+      (loans : List (Option (K × MutValue V))) → flags (map (seen_by side) loans) ≡ flags loans
+  flags_seen [] = refl
+  flags_seen (none ∷ rest) = ap (λ it. false ∷ it) (flags_seen rest)
+  flags_seen (some _ ∷ rest) = ap (λ it. true ∷ it) (flags_seen rest)
+
 mod _ {A B : Type 0} {f : Ends → Model → A} {g : Ends → Model → B} (π : Ends) where
   same_flags : (ms : List Model) → flags (map (decode f π) ms) ≡ flags (map (decode g π) ms)
   same_flags [] = refl
@@ -108,6 +115,23 @@ mod _ {A B : Type 0} {f : Ends → Model → A} {g : Ends → Model → B} (π :
       → Picks is (map (decode f π) ms) count
       → Picks is (map (decode g π) ms) count
   reread_picks {is = is} {ms = ms} it = record { is = it.is ∙ same_picks is _ _ (same_flags ms) }
+
+-- The same of loans, which an invariant sees as they are.
+mod _ {K V K' V' : Type 0} {f : Ends → Model → K × MutValue V} {g : Ends → Model → K' × MutValue V'}
+    (π : Ends) where
+  same_lent : (ms : List Model)
+      → flags (as_lent (map (decode f π) ms)) ≡ flags (as_lent (map (decode g π) ms))
+  same_lent ms = flags_seen _ _ ∙ same_flags {f = f} {g = g} π ms ∙ sym (flags_seen _ _)
+
+  reread_lent : (ms : List Model) (i : ℕ)
+      → is_full (as_lent (map (decode f π) ms)) i ≡ true
+      → is_full (as_lent (map (decode g π) ms)) i ≡ true
+  reread_lent ms i e = sym (same_fulls _ _ (same_lent ms) i) ∙ e
+
+  recount_lent : {is : ℕ → Bool} {ms : List Model} {count : ℕ}
+      → Picks is (as_lent (map (decode f π) ms)) count
+      → Picks is (as_lent (map (decode g π) ms)) count
+  recount_lent {is = is} {ms = ms} it = record { is = it.is ∙ same_picks is _ _ (same_lent ms) }
 
 pub collections-hash_map-RawMap-is_parametric :
     asked_for.collections-hash_map-RawMap-is_parametric-goal
@@ -144,14 +168,14 @@ collections-hash_map-iter-IterMut-is_parametric _ _ _ π key value _ =
     let bare = decode_loan (λ _ m. m) λ _ m. m in
     (λ it. record {
       lower = record {
-        are_lent = λ i e. reread_full {f = bare} {g = read} π _ i (it.lower.are_lent i e);
-        counts = reread_picks {f = bare} {g = read} π it.lower.counts;
+        are_lent = λ i e. reread_lent {f = bare} {g = read} π _ i (it.lower.are_lent i e);
+        counts = recount_lent {f = bare} {g = read} π it.lower.counts;
       };
     },
       λ it. record {
         lower = record {
-          are_lent = λ i e. reread_full {f = read} {g = bare} π _ i (it.lower.are_lent i e);
-          counts = reread_picks {f = read} {g = bare} π it.lower.counts;
+          are_lent = λ i e. reread_lent {f = read} {g = bare} π _ i (it.lower.are_lent i e);
+          counts = recount_lent {f = read} {g = bare} π it.lower.counts;
         };
       })
 

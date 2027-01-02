@@ -248,7 +248,7 @@ fn base_is_invariant(loops: &Loops, g: &Graph, v: &Values, at: Label, base: Base
 
 /// Rewrites `base + (a + b)` to `(base + a) + b` if the first sum is loop invariant.
 fn regroup(w: &mut Walk, addr: Addr) -> Step
-    requires { WalkOk w.old × AddrLive (out_of w.old) addr }
+    requires { WalkOk w.old.as-it-is × AddrLive (out_of w.old.as-it-is) addr }
     ensures { StepWalk w.old w.new addr result }
 {
     let Index::Scaled { reg: index, scale } = addr.index else {
@@ -280,7 +280,7 @@ fn regroup(w: &mut Walk, addr: Addr) -> Step
 
 /// Rewrites `base + (a - b)` to `(base - b) + a` if only `a` changes in the loop.
 fn regroup_difference(w: &mut Walk, addr: Addr) -> Step
-    requires { WalkOk w.old × AddrLive (out_of w.old) addr }
+    requires { WalkOk w.old.as-it-is × AddrLive (out_of w.old.as-it-is) addr }
     ensures { StepWalk w.old w.new addr result }
 {
     let Index::Scaled { reg: index, scale } = addr.index else {
@@ -327,7 +327,7 @@ fn regroup_difference(w: &mut Walk, addr: Addr) -> Step
 /// folding it with `Never` loses nothing.
 trait Regroups {
     fn regroup(w: &mut Walk, addr: Addr) -> Step
-        requires { WalkOk w.old × AddrLive (out_of w.old) addr }
+        requires { WalkOk w.old.as-it-is × AddrLive (out_of w.old.as-it-is) addr }
         ensures { StepWalk w.old w.new addr result };
 }
 
@@ -349,7 +349,7 @@ impl Regroups for Never {
 
 /// Rewrites `(base + a) + b` to `(base + b) + a` if only `a` changes in the loop.
 fn regroup_base(w: &mut Walk, addr: Addr) -> Step
-    requires { WalkOk w.old × AddrLive (out_of w.old) addr }
+    requires { WalkOk w.old.as-it-is × AddrLive (out_of w.old.as-it-is) addr }
     ensures { StepWalk w.old w.new addr result }
 {
     let Index::Scaled { reg: index, scale } = addr.index else {
@@ -395,7 +395,7 @@ fn regroup_base(w: &mut Walk, addr: Addr) -> Step
 
 /// Whether a word at hand was loaded from the address with its base taken apart.
 fn was_loaded(w: &Walk, at: Addr) -> bool
-    requires { WalkOk w.now × AddrLive (out_of w.now) at }
+    requires { WalkOk w.now.as-it-is × AddrLive (out_of w.now.as-it-is) at }
 {
     let (Base::Reg { reg: base }, Index::None) = (at.base, at.index) else {
         return false;
@@ -421,7 +421,7 @@ fn was_loaded(w: &Walk, at: Addr) -> bool
 
 #[inline(always)]
 fn fold_once<R: Regroups>(w: &mut Walk, at: Addr) -> Step
-    requires { WalkOk w.old × AddrLive (out_of w.old) at }
+    requires { WalkOk w.old.as-it-is × AddrLive (out_of w.old.as-it-is) at }
     ensures { StepWalk w.old w.new at result }
 {
     let opens = was_loaded(w, at);
@@ -498,7 +498,7 @@ fn ordered(addr: Addr) -> Addr
 
 #[inline(always)]
 fn fold<R: Regroups>(w: &mut Walk, addr: Addr) -> Addr
-    requires { WalkOk w.old × AddrLive (out_of w.old) addr }
+    requires { WalkOk w.old.as-it-is × AddrLive (out_of w.old.as-it-is) addr }
     ensures { Folded w.old w.new addr result }
 {
     let mut at = addr;
@@ -540,7 +540,7 @@ fn is_eighth(out: &Func, v: &Values, whole: Reg, part: Reg) -> bool
 /// operand. The steps on loops read whole shifts, so only the last walk does. A shift from outside
 /// the loop costs it nothing, and stays.
 fn rescaled(w: &mut Walk, addr: Addr) -> Step
-    requires { WalkOk w.old × AddrLive (out_of w.old) addr }
+    requires { WalkOk w.old.as-it-is × AddrLive (out_of w.old.as-it-is) addr }
     ensures { StepWalk w.old w.new addr result }
 {
     let Index::Scaled {
@@ -578,7 +578,7 @@ fn rescaled(w: &mut Walk, addr: Addr) -> Step
 }
 
 pub fn folded(w: &mut Walk, addr: Addr) -> Addr
-    requires { WalkOk w.old × AddrLive (out_of w.old) addr }
+    requires { WalkOk w.old.as-it-is × AddrLive (out_of w.old.as-it-is) addr }
     ensures { Folded w.old w.new addr result }
 {
     let at = fold::<Allowed>(w, addr);
@@ -612,7 +612,7 @@ fn reach_of(at: Addr) -> Known
 
 /// The folded address `at` as a value.
 fn computed(w: &mut Walk, dest: Dest, at: Addr) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × AddrLive (out_of w.old) at }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × AddrLive (out_of w.old.as-it-is) at }
     ensures { Computed w.old w.new dest at result }
 {
     match at.base {
@@ -622,7 +622,7 @@ fn computed(w: &mut Walk, dest: Dest, at: Addr) -> Operand
 }
 
 pub fn lea(w: &mut Walk, dest: Dest, addr: Addr) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × AddrLive (out_of w.old) addr }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × AddrLive (out_of w.old.as-it-is) addr }
     ensures { Valued w.old w.new dest (AddrPremise addr) (inst_word (Inst.Lea no_reg addr)) result }
 {
     let at = folded(w, addr);

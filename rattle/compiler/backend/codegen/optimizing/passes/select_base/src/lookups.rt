@@ -39,7 +39,7 @@ pub struct Line {
 /// operands still hold what they held then.
 pub fn line_for<S: Chip>(cx: &mut CxOf<S>, op: LaneOp, word: Operand, reader: u32) -> Option<Line>
     requires ready_word {
-        Ready_ S-Chip.chip cx.old × Standing (point_of cx.old) word reader × Exact op
+        Ready_ S-Chip.chip cx.old.as-it-is × Standing (point_of cx.old.as-it-is) word reader × Exact op
     }
     ensures { LineFor S-Chip.chip cx.old cx.new op word result }
 {
@@ -71,7 +71,7 @@ pub fn line_for<S: Chip>(cx: &mut CxOf<S>, op: LaneOp, word: Operand, reader: u3
 
 /// The same, whoever else reads the word.
 pub fn line_before<S: Chip>(cx: &mut CxOf<S>, op: LaneOp, word: Operand) -> Option<Line>
-    requires ready_word { Ready_ S-Chip.chip cx.old × OperandOk cx.old word × Exact op }
+    requires ready_word { Ready_ S-Chip.chip cx.old.as-it-is × OperandOk cx.old.as-it-is word × Exact op }
     ensures { LineFor S-Chip.chip cx.old cx.new op word result }
 {
     let Operand::Reg { reg } = word else {
@@ -104,7 +104,7 @@ pub fn line_before<S: Chip>(cx: &mut CxOf<S>, op: LaneOp, word: Operand) -> Opti
 /// The operands of the line that made the word, if it is an `op` that nothing else reads and they
 /// still hold what they held then.
 pub fn made_by<S: Chip>(cx: &mut CxOf<S>, op: LaneOp, word: Operand) -> Option<Sides>
-    requires ready_word { Ready_ S-Chip.chip cx.old × OperandOk cx.old word × Exact op }
+    requires ready_word { Ready_ S-Chip.chip cx.old.as-it-is × OperandOk cx.old.as-it-is word × Exact op }
     ensures { MadeBy S-Chip.chip cx.old cx.new op word result }
 {
     let reader = cx.at;
@@ -116,7 +116,7 @@ pub fn made_by<S: Chip>(cx: &mut CxOf<S>, op: LaneOp, word: Operand) -> Option<S
 
 fn of_halves<S: Chip>(cx: &mut CxOf<S>, low: Operand, high: Operand) -> Option<Lookup>
     requires ready_halves {
-        Ready_ S-Chip.chip cx.old × OperandOk cx.old low × OperandOk cx.old high
+        Ready_ S-Chip.chip cx.old.as-it-is × OperandOk cx.old.as-it-is low × OperandOk cx.old.as-it-is high
     }
     ensures { Halved S-Chip.chip cx.old cx.new low high result }
 {
@@ -138,7 +138,7 @@ fn of_halves<S: Chip>(cx: &mut CxOf<S>, low: Operand, high: Operand) -> Option<L
 
 /// The look-up that `op` of these operands is, if it is one.
 pub fn lookup_of<S: Chip>(cx: &mut CxOf<S>, op: LaneOp, of: Sides) -> Option<Lookup>
-    requires ready_sides { Ready_ S-Chip.chip cx.old × SidesOk cx.old of }
+    requires ready_sides { Ready_ S-Chip.chip cx.old.as-it-is × SidesOk cx.old.as-it-is of }
     ensures { Finds S-Chip.chip cx.old cx.new op of result }
 {
     if !lanes::same(op, LaneOp::Each { op: BinOp::Or }) {

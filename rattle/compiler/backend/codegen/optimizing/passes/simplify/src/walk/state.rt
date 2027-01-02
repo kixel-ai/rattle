@@ -135,7 +135,7 @@ pub enum Dest {
 
 impl Walk<'_> {
     pub fn reset(&mut self)
-        requires { Setup self.old }
+        requires { Setup self.old.as-it-is }
         ensures { WalkOk self.new × Cleared self.old self.new }
     {
         for r in 0..self.f.nregs {
@@ -147,7 +147,7 @@ impl Walk<'_> {
     }
 
     pub fn target(&mut self, dest: Dest) -> Reg
-        requires { WalkOk self.old × Aimed (out_of self.old) dest }
+        requires { WalkOk self.old.as-it-is × Aimed (out_of self.old.as-it-is) dest }
         ensures {
             WalkOk self.new
             × Targeted self.old self.new dest result
@@ -171,7 +171,7 @@ impl Walk<'_> {
 
     /// As `target`, for a word of lanes.
     pub fn target_float(&mut self, dest: Dest) -> Reg
-        requires { WalkOk self.old × Aimed (out_of self.old) dest }
+        requires { WalkOk self.old.as-it-is × Aimed (out_of self.old.as-it-is) dest }
         ensures {
             WalkOk self.new
             × Targeted self.old self.new dest result
@@ -195,7 +195,7 @@ impl Walk<'_> {
 
     /// Adds `k` to what is known of the operand, in the code that this point dominates.
     pub fn narrow(&mut self, operand: Operand, k: Known)
-        requires { WalkOk self.old × Live (out_of self.old) operand }
+        requires { WalkOk self.old.as-it-is × Live (out_of self.old.as-it-is) operand }
         ensures { WalkOk self.new × Narrows self.old self.new operand k }
     {
         self.t.values.narrow(operand, k);
@@ -203,14 +203,14 @@ impl Walk<'_> {
 
     /// Records on the log that the operand is in scope, until the log is undone.
     pub fn keep(&mut self, operand: Operand)
-        requires { WalkOk self.old × Live (out_of self.old) operand }
+        requires { WalkOk self.old.as-it-is × Live (out_of self.old.as-it-is) operand }
         ensures { WalkOk self.new × Narrows self.old self.new operand any_known }
     {
         self.t.values.keep(operand);
     }
 
     pub fn undo_to(&mut self, mark: usize)
-        requires { WalkOk self.old × (mark ≤ (values_of self.old).nlog) }
+        requires { WalkOk self.old.as-it-is × (mark ≤ (values_of self.old.as-it-is).nlog) }
         ensures {
             WalkOk self.new
             × Undone (values_of self.old) (values_of self.new) mark
@@ -224,11 +224,11 @@ impl Walk<'_> {
     /// Emits the instruction, which writes `dst`.
     pub fn define(&mut self, inst: Inst, dst: Reg, k: Known) -> Operand
         requires {
-            WalkOk self.old
-            × All (Live (out_of self.old)) (inputs inst)
-            × (dst.id < (out_of self.old).nregs)
+            WalkOk self.old.as-it-is
+            × All (Live (out_of self.old.as-it-is)) (inputs inst)
+            × (dst.id < (out_of self.old.as-it-is).nregs)
             × Ordered (k_of k)
-            × InstRuns (out_of self.old) inst
+            × InstRuns (out_of self.old.as-it-is) inst
         }
         ensures {
             (result ≡ Operand.Reg dst) × WalkOk self.new × Pushed self.old self.new inst dst k
@@ -244,7 +244,7 @@ impl Walk<'_> {
 
     #[inline(always)]
     pub fn remember(&mut self, key: Key, value: Operand)
-        requires { WalkOk self.old × Live (out_of self.old) value × KeyFits key value }
+        requires { WalkOk self.old.as-it-is × Live (out_of self.old.as-it-is) value × KeyFits key value }
         ensures { WalkOk self.new × Noted self.old self.new key value }
     {
         let h = key.hash();
@@ -254,7 +254,7 @@ impl Walk<'_> {
     /// The same by the key's hash.
     #[inline(always)]
     fn remember_by(&mut self, key: Key, h: u64, value: Operand)
-        requires { WalkOk self.old × Live (out_of self.old) value × KeyFits key value }
+        requires { WalkOk self.old.as-it-is × Live (out_of self.old.as-it-is) value × KeyFits key value }
         ensures { WalkOk self.new × Noted self.old self.new key value }
     {
         self.t
@@ -266,9 +266,9 @@ impl Walk<'_> {
     /// instruction's.
     pub fn value(&mut self, dest: Dest, expr: Expr, k: Known) -> Operand
         requires {
-            WalkOk self.old
-            × Aimed (out_of self.old) dest
-            × All (Live (out_of self.old)) (inputs (inst_of expr no_reg))
+            WalkOk self.old.as-it-is
+            × Aimed (out_of self.old.as-it-is) dest
+            × All (Live (out_of self.old.as-it-is)) (inputs (inst_of expr no_reg))
             × Ordered (k_of k)
         }
         ensures { ValueOf self.old self.new dest expr k result }
@@ -291,7 +291,7 @@ fn unknown(v: &mut Values, reg: Reg)
 }
 
 pub fn in_reg(w: &mut Walk, dest: Dest, operand: Operand) -> Reg
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) operand }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) operand }
     ensures {
         HeldIn w.old w.new dest operand (Operand.Reg result)
         × ((x : Reg) → operand ≡ Operand.Reg x → (w.new ≡ w.old) × (result ≡ x))
@@ -305,7 +305,7 @@ pub fn in_reg(w: &mut Walk, dest: Dest, operand: Operand) -> Reg
 
 /// As `register_for`, for a number, which has no operand to hold first.
 fn register_for_number(w: &mut Walk, dest: Dest, bits: u64) -> Reg
-    requires { WalkOk w.old × Aimed (out_of w.old) dest }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest }
     ensures { HeldIn w.old w.new dest (Operand.Imm bits) (Operand.Reg result) }
 {
     let expr = Expr::Const { bits };
@@ -410,9 +410,9 @@ fn is_made_anew(w: &Walk, dest: Dest, expr: Expr, found: Reg) -> bool {
 #[inline(always)]
 fn register_for(w: &mut Walk, dest: Dest, expr: Expr, k: Known) -> Reg
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) dest
-        × All (Live (out_of w.old)) (inputs (inst_of expr no_reg))
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) dest
+        × All (Live (out_of w.old.as-it-is)) (inputs (inst_of expr no_reg))
         × Ordered (k_of k)
     }
     ensures { Registered w.old w.new dest expr k result }
@@ -514,7 +514,7 @@ fn waits(stage: Stage, operand: Operand) -> bool {
 
 /// Inside a loop, puts a constant in a register, so that it can be hoisted, unless it waits.
 pub fn held(w: &mut Walk, operand: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) operand }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) operand }
     ensures { HeldIn w.old w.new Dest.Fresh operand result }
 {
     if w.analyses.loops.depth[w.block.id as usize] > 0 && !waits(w.stage, operand) {
@@ -530,7 +530,7 @@ const LONG_BLOCK: u32 = 64;
 /// Whether the number goes in a register outside loops too: each use would set it again, in ten
 /// bytes.
 fn holds_long(w: &Walk, bits: u64) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let block = w.block.id as usize;
     bits > 0xFFFF_FFFF
@@ -541,7 +541,7 @@ fn holds_long(w: &Walk, bits: u64) -> bool
 
 /// Like `held`, but only for a constant that does not fit an instruction's 32 bits.
 pub fn held_if_wide(w: &mut Walk, s: Size, operand: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) operand }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) operand }
     ensures { HeldIn w.old w.new Dest.Fresh operand result }
 {
     match operand {
@@ -558,7 +558,7 @@ pub fn held_if_wide(w: &mut Walk, s: Size, operand: Operand) -> Operand
 }
 
 pub fn test_held(w: &mut Walk, test: Test) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { HeldTest w.old w.new test result }
 {
     match test {
@@ -578,7 +578,7 @@ pub fn test_held(w: &mut Walk, test: Test) -> Test
 }
 
 fn with_constants_held(w: &mut Walk, expr: Expr) -> Expr
-    requires { WalkOk w.old × All (Live (out_of w.old)) (inputs (inst_of expr no_reg)) }
+    requires { WalkOk w.old.as-it-is × All (Live (out_of w.old.as-it-is)) (inputs (inst_of expr no_reg)) }
     ensures { HeldExpr w.old w.new expr result }
 {
     match expr {

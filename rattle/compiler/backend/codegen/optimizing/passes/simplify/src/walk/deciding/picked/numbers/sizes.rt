@@ -47,7 +47,7 @@ pub fn signed(f: Float) -> u64
 
 /// Whether the select takes `yes`, which has no sign, where it is above `no`, which is no NaN.
 fn grows(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Float>
-    requires { WalkOk w.now × Live (out_of w.now) yes × Live (out_of w.now) no }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) yes × Live (out_of w.now.as-it-is) no }
     ensures { IfSome result (λ f. Grows w.now f test yes no) }
 {
     let Test::Float { cond, f, lhs, rhs } = test else {
@@ -69,7 +69,7 @@ fn grows(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Float>
 
 /// The same, where it is below.
 fn shrinks(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Float>
-    requires { WalkOk w.now × Live (out_of w.now) yes × Live (out_of w.now) no }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) yes × Live (out_of w.now.as-it-is) no }
     ensures { IfSome result (λ f. Shrinks w.now f test yes no) }
 {
     let Test::Float { cond, f, lhs, rhs } = test else {
@@ -96,7 +96,7 @@ fn may_widen(w: &Walk) -> bool {
 
 /// A general register that holds the word of `src`.
 fn in_general(w: &mut Walk, src: Operand) -> Reg
-    requires { WalkOk w.old × Live (out_of w.old) src }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) src }
     ensures { HeldIn w.old w.new Dest.Fresh src (Operand.Reg result) }
 {
     let word = resolved(w.out, &w.t.values, src);
@@ -141,11 +141,11 @@ fn above(f: Float, lhs: Operand, rhs: Operand) -> Test
 /// The select on words.
 pub fn greater(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures { Blended w.old w.new dst test yes no result }
 {
@@ -166,11 +166,11 @@ pub fn greater(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) ->
 /// The same for the lesser, which a NaN's word never is.
 pub fn lesser(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures { Blended w.old w.new dst test yes no result }
 {
@@ -190,10 +190,10 @@ pub fn lesser(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> 
 /// A select on words of such `f64` by a signed test, which lanes of words have.
 pub fn by_sign(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Choice>
     requires {
-        WalkOk w.now
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { PicksAs w.now test yes no result }
 {

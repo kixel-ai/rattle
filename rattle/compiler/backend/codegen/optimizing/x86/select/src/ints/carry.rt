@@ -109,7 +109,7 @@ struct Carried {
 
 /// Whether the operand is a flag that `absorb` can use, set on the line before the one at `at`.
 fn is_fresh_carry(cx: &mut Cx, flag: Operand, at: u32) -> bool
-    requires { Ready_ cx.old × OperandOk cx.old flag }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is flag }
     ensures { Did cx.old cx.new [] }
 {
     let Some(set) = made::by_set_for(cx, flag, at) else {
@@ -124,7 +124,7 @@ fn is_fresh_carry(cx: &mut Cx, flag: Operand, at: u32) -> bool
 /// Whether `x` is an add of a flag set on the line before, which becomes an `adc` itself, so the
 /// caller leaves it and adds its own carry to `x`.
 fn takes_carry(cx: &mut Cx, made: Made) -> bool
-    requires { Ready_ cx.old × OperandOk cx.old made.lhs × OperandOk cx.old made.rhs }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is made.lhs × OperandOk cx.old.as-it-is made.rhs }
     ensures { Did cx.old cx.new [] }
 {
     if made.op != BinOp::Add {
@@ -139,7 +139,7 @@ fn takes_carry(cx: &mut Cx, made: Made) -> bool
 /// The operation that gives `x` plus or minus CF. If an operation of the same kind made `x`, this
 /// one takes its operands, unless that one takes a carry itself.
 fn with_carry(cx: &mut Cx, kind: BinOp, s: Size, x: Operand) -> Carried
-    requires { Ready_ cx.old × OperandOk cx.old x × Counts kind }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is x × Counts kind }
     ensures { Did cx.old cx.new [] × Takes cx.new kind s x true result }
 {
     let op = if kind == BinOp::Add {
@@ -193,7 +193,8 @@ fn against_carry(kind: BinOp, x: Operand) -> Carried
 /// Returns whether it did.
 fn after_compare(cx: &mut Cx, kind: BinOp, s: Size, to: Reg, x: Operand, flag: Operand) -> bool
     requires {
-        Ready_ cx.old × RegOk cx.old to × OperandOk cx.old x × OperandOk cx.old flag × Counts kind
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is x × OperandOk cx.old.as-it-is flag
+        × Counts kind
     }
     ensures {
         (T (not result) → Did cx.old cx.new [])
@@ -231,7 +232,7 @@ pub struct Below {
 /// A sum carries against either term, so compare with the term that a product just made, and let
 /// the sum overwrite the other.
 fn newer_term(cx: &mut Cx, w: Width, sum: Operand, term: Operand) -> Operand
-    requires { Ready_ cx.old × OperandOk cx.old sum × OperandOk cx.old term }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is sum × OperandOk cx.old.as-it-is term }
     ensures { Did cx.old cx.new [] × SameCarry cx.old w sum term result }
 {
     let Some(made) = made::by_any_bin(cx, sum) else {
@@ -255,7 +256,7 @@ fn newer_term(cx: &mut Cx, w: Width, sum: Operand, term: Operand) -> Operand
 
 /// The comparison that set the flag, if one did and CF can say it.
 fn below_of(cx: &mut Cx, flag: Operand, reader: u32) -> Option<Below>
-    requires { Ready_ cx.old × OperandOk cx.old flag }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is flag }
     ensures { Did cx.old cx.new [] × BelowFor cx.old flag result }
 {
     let set = made::by_set_for(cx, flag, reader)?;
@@ -275,7 +276,7 @@ fn below_of(cx: &mut Cx, flag: Operand, reader: u32) -> Option<Below>
 
 /// Leaves the low bit of the flag in CF, by the comparison that made it if one did.
 pub fn raise(cx: &mut Cx, flag: Operand)
-    requires { Ready_ cx.old × OperandOk cx.old flag }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is flag }
     ensures { AsFlagged cx.old cx.new (low_bit flag) XCond.B }
 {
     let at = cx.at;
@@ -284,7 +285,7 @@ pub fn raise(cx: &mut Cx, flag: Operand)
 
 /// The same, where the instruction at `reader` reads the flag.
 fn raise_for(cx: &mut Cx, flag: Operand, reader: u32)
-    requires { Ready_ cx.old × OperandOk cx.old flag }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is flag }
     ensures { AsFlagged cx.old cx.new (low_bit flag) XCond.B }
 {
     match below_of(cx, flag, reader) {
@@ -304,7 +305,7 @@ fn chain_op(less: bool) -> AluOp
 
 /// A step of a carry chain, which leaves the word in a new register and the carry in CF.
 fn step(cx: &mut Cx, less: bool, a: Reg, b: Reg, c: Reg) -> machine::Reg
-    requires { Ready_ cx.old × ReadOk cx.old a × ReadOk cx.old b × ReadOk cx.old c }
+    requires { Ready_ cx.old.as-it-is × ReadOk cx.old.as-it-is a × ReadOk cx.old.as-it-is b × ReadOk cx.old.as-it-is c }
     ensures {
         Stepped cx.old cx.new result
           (three_of (ThreeOp.Sum less) a b c)
@@ -322,7 +323,8 @@ fn step(cx: &mut Cx, less: bool, a: Reg, b: Reg, c: Reg) -> machine::Reg
 /// One step of a carry chain, of which only the word is read.
 pub fn sum(cx: &mut Cx, less: bool, to: Reg, a: Reg, b: Reg, c: Reg)
     requires {
-        Ready_ cx.old × RegOk cx.old to × ReadOk cx.old a × ReadOk cx.old b × ReadOk cx.old c
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × ReadOk cx.old.as-it-is a × ReadOk cx.old.as-it-is b
+        × ReadOk cx.old.as-it-is c
     }
     ensures { LineSelected cx.old cx.new (MidInst.Three (ThreeOp.Sum less) to a b c) }
 {
@@ -337,7 +339,8 @@ pub fn sum(cx: &mut Cx, less: bool, to: Reg, a: Reg, b: Reg, c: Reg)
 /// One step of a carry chain, of which only the carry is read.
 pub fn carry(cx: &mut Cx, less: bool, to: Reg, a: Reg, b: Reg, c: Reg)
     requires {
-        Ready_ cx.old × RegOk cx.old to × ReadOk cx.old a × ReadOk cx.old b × ReadOk cx.old c
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × ReadOk cx.old.as-it-is a × ReadOk cx.old.as-it-is b
+        × ReadOk cx.old.as-it-is c
     }
     ensures { LineSelected cx.old cx.new (MidInst.Three (ThreeOp.Carry less) to a b c) }
 {
@@ -349,12 +352,12 @@ pub fn carry(cx: &mut Cx, less: bool, to: Reg, a: Reg, b: Reg, c: Reg)
 /// One step of a carry chain whose word and carry are both read.
 pub fn sum_and_carry(cx: &mut Cx, less: bool, sum: Reg, carry: Reg, a: Reg, b: Reg, c: Reg)
     requires {
-        Ready_ cx.old
-        × RegOk cx.old sum
-        × RegOk cx.old carry
-        × ReadOk cx.old a
-        × ReadOk cx.old b
-        × ReadOk cx.old c
+        Ready_ cx.old.as-it-is
+        × RegOk cx.old.as-it-is sum
+        × RegOk cx.old.as-it-is carry
+        × ReadOk cx.old.as-it-is a
+        × ReadOk cx.old.as-it-is b
+        × ReadOk cx.old.as-it-is c
     }
     ensures { CarriesBoth chip cx.old cx.new less sum carry a b c }
 {
@@ -367,11 +370,11 @@ pub fn sum_and_carry(cx: &mut Cx, less: bool, sum: Reg, carry: Reg, a: Reg, b: R
 /// `x + flag + n` by one `adc`.
 fn adc_of(cx: &mut Cx, s: Size, to: Reg, x: Operand, flag: Operand, n: Operand, reader: u32)
     requires {
-        Ready_ cx.old
-        × RegOk cx.old to
-        × OperandOk cx.old x
-        × OperandOk cx.old flag
-        × OperandOk cx.old n
+        Ready_ cx.old.as-it-is
+        × RegOk cx.old.as-it-is to
+        × OperandOk cx.old.as-it-is x
+        × OperandOk cx.old.as-it-is flag
+        × OperandOk cx.old.as-it-is n
     }
     ensures {
         (f : Value)
@@ -395,7 +398,9 @@ fn adc_of(cx: &mut Cx, s: Size, to: Reg, x: Operand, flag: Operand, n: Operand, 
 
 /// `(x + flag) + n`, where the flag is the carry of a chain and `n` is a number.
 fn number_after_chain(cx: &mut Cx, s: Size, to: Reg, sum: Operand, n: Operand) -> bool
-    requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old sum × OperandOk cx.old n }
+    requires {
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is sum × OperandOk cx.old.as-it-is n
+    }
     ensures {
         (T (not result) → Did cx.old cx.new [])
         × (T result → ForLines cx.old cx.new to (bin_of BinOp.Add s sum n))
@@ -427,7 +432,9 @@ fn number_after_chain(cx: &mut Cx, s: Size, to: Reg, sum: Operand, n: Operand) -
 
 /// `y + (flag + number)`, where the flag is the carry of a chain.
 fn number_in_chain(cx: &mut Cx, s: Size, to: Reg, sum: Operand, y: Operand) -> bool
-    requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old sum × OperandOk cx.old y }
+    requires {
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is sum × OperandOk cx.old.as-it-is y
+    }
     ensures {
         (T (not result) → Did cx.old cx.new [])
         × (T result → ForLines cx.old cx.new to (bin_of BinOp.Add s sum y))
@@ -456,7 +463,10 @@ fn number_in_chain(cx: &mut Cx, s: Size, to: Reg, sum: Operand, y: Operand) -> b
 /// Whether a comparison that CF can say set the flag, on the line before the one at `reader`, which
 /// adds it to `x`. Where a sum or a test made `x`, or a shift `y`, other rules save as much.
 fn is_fresh_below(cx: &mut Cx, flag: Operand, x: Operand, y: Operand, reader: u32) -> bool
-    requires { Ready_ cx.old × OperandOk cx.old flag × OperandOk cx.old x × OperandOk cx.old y }
+    requires {
+        Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is flag × OperandOk cx.old.as-it-is x
+        × OperandOk cx.old.as-it-is y
+    }
     ensures { Did cx.old cx.new [] × (T result → OneBit cx.old flag) }
 {
     let Some(set) = made::by_set_for(cx, flag, reader) else {
@@ -472,7 +482,7 @@ fn is_fresh_below(cx: &mut Cx, flag: Operand, x: Operand, y: Operand, reader: u3
 }
 
 fn is_taken(cx: &mut Cx, x: Operand, y: Operand, reader: u32) -> bool
-    requires { Ready_ cx.old × OperandOk cx.old x × OperandOk cx.old y }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is x × OperandOk cx.old.as-it-is y }
     ensures { Did cx.old cx.new [] }
 {
     if let Some(_) = made::by_set_for(cx, x, reader) {
@@ -486,7 +496,7 @@ fn is_taken(cx: &mut Cx, x: Operand, y: Operand, reader: u32) -> bool
 }
 
 fn is_made_by(cx: &mut Cx, x: Operand, op: BinOp, reader: u32) -> bool
-    requires { Ready_ cx.old × OperandOk cx.old x }
+    requires { Ready_ cx.old.as-it-is × OperandOk cx.old.as-it-is x }
     ensures { Did cx.old cx.new [] }
 {
     match made::by_bin(cx, x, reader) {
@@ -497,7 +507,9 @@ fn is_made_by(cx: &mut Cx, x: Operand, op: BinOp, reader: u32) -> bool
 
 /// `(x + flag) + y`, as in the high word of a sum of 128 bits whose running term comes last.
 fn word_after_compare(cx: &mut Cx, s: Size, to: Reg, sum: Operand, y: Operand) -> bool
-    requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old sum × OperandOk cx.old y }
+    requires {
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is sum × OperandOk cx.old.as-it-is y
+    }
     ensures {
         (T (not result) → Did cx.old cx.new [])
         × (T result → ForLines cx.old cx.new to (bin_of BinOp.Add s sum y))
@@ -530,7 +542,8 @@ fn word_after_compare(cx: &mut Cx, s: Size, to: Reg, sum: Operand, y: Operand) -
 /// `x + flag` or `x - flag` with the flag in CF, if it can be there. Returns whether it did.
 pub fn absorb(cx: &mut Cx, kind: BinOp, s: Size, to: Reg, x: Operand, flag: Operand) -> bool
     requires {
-        Ready_ cx.old × RegOk cx.old to × OperandOk cx.old x × OperandOk cx.old flag × Counts kind
+        Ready_ cx.old.as-it-is × RegOk cx.old.as-it-is to × OperandOk cx.old.as-it-is x × OperandOk cx.old.as-it-is flag
+        × Counts kind
     }
     ensures {
         (T (not result) → Did cx.old cx.new [])

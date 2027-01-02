@@ -21,7 +21,7 @@ pub fn shared_until<level l>(r: &mut Reader, s: &Written<'_, '_>, may_overlap: b
 where
     l >= 1,
     logic l
-    requires { RowsFit r.old s.now × (length r.old.l.arguments ≤ row_total r.old) }
+    requires { RowsFit r.old s.now.as-it-is × (length r.old.l.arguments ≤ row_total r.old) }
     ensures keeps { OnlyNotes r.old r.new }
     ensures meaning {
         (source : Source)
@@ -61,7 +61,7 @@ fn first_turn<level l>(r: &Reader, s: &Written<'_, '_>) -> u32
 where
     l >= 1,
     logic l
-    requires { CanRead r.now s.now }
+    requires { CanRead r.now s.now.as-it-is }
     ensures {
         (source : Source)
         → IsAbout source (both r.now s.now)

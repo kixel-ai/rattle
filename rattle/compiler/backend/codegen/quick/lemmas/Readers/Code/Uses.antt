@@ -9,7 +9,7 @@ from Rattle.flat.specs.Internal.Code.Lending use
     last_before, last_use, may_write, named_by, positions
 from Rattle.flat.specs.Internal.Code.Loans use FindsLastUse, Notes, OnlyNotes, Surveys
 from Rattle.flat.specs.Internal.Code.Reading use
-    IsAbout, Source, State, both, frame_in, is_loop, sets_memory, variable_at
+    IsAbout, IsAboutOf, Source, State, both, frame_in, is_loop, sets_memory, variable_at
 from Rattle.flat.specs.Lemmas.Readers.Code.Straight use
     all_held_later, held_later, reads_alone, reads_less, ready_again
 from Rattle.flat.specs.Lemmas.Tables.Building use follows_itself
@@ -125,8 +125,8 @@ mod _ (frame : Frame) where
   last_is_inside value = before_bound value (length frame.listing)
 
 pub about_noting : {source : Source} {old : State}
-    → IsAbout source old
-    → (table : List ℕ) → IsAbout source (both (record old.r { own.last_uses = table }) old.s)
+    → IsAboutOf source old
+    → (table : List ℕ) → IsAboutOf source (both (record old.r { own.last_uses = table }) old.s)
 about_noting about _ = record {
   is_ready = about.is_ready;
   follows = about.follows;

@@ -54,7 +54,7 @@ fn on_words(op: LaneOp, lhs: Operand, rhs: Operand) -> Line
 /// Whether the select is to be a blend. Only the last walk asks, since `vector` takes no loop with
 /// such lines.
 fn is_wanted(w: &Walk, dst: Reg) -> bool
-    requires { WalkOk w.now × (dst.id < (out_of w.now).nregs) }
+    requires { WalkOk w.now.as-it-is × (dst.id < (out_of w.now.as-it-is).nregs) }
 {
     w.stage == Stage::Last && class(w.out, dst) == Class::Float
 }
@@ -62,10 +62,10 @@ fn is_wanted(w: &Walk, dst: Reg) -> bool
 /// The line that makes the test on lanes, where both sides of the select fit its lowest lane.
 fn line_of(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Line>
     requires {
-        WalkOk w.now
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { TestLine w.now test yes no result }
 {
@@ -92,7 +92,7 @@ fn line_of(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Line>
 }
 
 fn is_number(w: &Walk, a: Operand, bits: u64) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
     ensures { T result → ReadsNumber w.now a bits }
 {
     let k = w.t.values.known_of(a);
@@ -103,10 +103,10 @@ fn is_number(w: &Walk, a: Operand, bits: u64) -> bool
 /// the blend may turn out to be the lesser or the greater of the two.
 fn as_float(w: &mut Walk, a: Operand, mask: Line) -> Operand
     requires {
-        WalkOk w.old
-        × Live (out_of w.old) a
-        × Live (out_of w.old) mask.lhs
-        × Live (out_of w.old) mask.rhs
+        WalkOk w.old.as-it-is
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) mask.lhs
+        × Live (out_of w.old.as-it-is) mask.rhs
     }
     ensures { AsFloat w.old w.new a mask result }
 {
@@ -131,13 +131,13 @@ fn as_float(w: &mut Walk, a: Operand, mask: Line) -> Operand
 /// `yes` where the word `set` is all ones, and `no` where it is 0.
 fn both(w: &mut Walk, dst: Reg, set: Operand, mask: Line, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) set
-        × Live (out_of w.old) mask.lhs
-        × Live (out_of w.old) mask.rhs
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) set
+        × Live (out_of w.old.as-it-is) mask.lhs
+        × Live (out_of w.old.as-it-is) mask.rhs
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new
@@ -157,13 +157,13 @@ fn both(w: &mut Walk, dst: Reg, set: Operand, mask: Line, yes: Operand, no: Oper
 /// The same, where one side may be 0 and the mask then leaves out the other line.
 fn by_mask(w: &mut Walk, dst: Reg, set: Operand, mask: Line, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) set
-        × Live (out_of w.old) mask.lhs
-        × Live (out_of w.old) mask.rhs
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) set
+        × Live (out_of w.old.as-it-is) mask.lhs
+        × Live (out_of w.old.as-it-is) mask.rhs
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new
@@ -190,12 +190,12 @@ fn by_mask(w: &mut Walk, dst: Reg, set: Operand, mask: Line, yes: Operand, no: O
 /// `yes` where the test of `mask` holds, and else `no`.
 fn by_test(w: &mut Walk, dst: Reg, mask: Line, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) mask.lhs
-        × Live (out_of w.old) mask.rhs
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) mask.lhs
+        × Live (out_of w.old.as-it-is) mask.rhs
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         (t : Test)
@@ -221,7 +221,8 @@ struct Joined {
 
 fn set_by(w: &Walk, flag: Operand, yes: Operand, no: Operand) -> Option<Line>
     requires {
-        WalkOk w.now × Live (out_of w.now) flag × Live (out_of w.now) yes × Live (out_of w.now) no
+        WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) flag × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { SetLine w.now flag yes no result }
 {
@@ -243,10 +244,10 @@ fn joins(op: BinOp) -> bool
 /// The two tests behind a flag that is to be other than 0.
 fn joined_by(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Joined>
     requires {
-        WalkOk w.now
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { JoinLine w.now test yes no result }
 {
@@ -276,14 +277,14 @@ fn joined_by(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Joined>
 
 fn by_both(w: &mut Walk, dst: Reg, j: Joined, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) j.first.lhs
-        × Live (out_of w.old) j.first.rhs
-        × Live (out_of w.old) j.second.lhs
-        × Live (out_of w.old) j.second.rhs
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) j.first.lhs
+        × Live (out_of w.old.as-it-is) j.first.rhs
+        × Live (out_of w.old.as-it-is) j.second.lhs
+        × Live (out_of w.old.as-it-is) j.second.rhs
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         (t : Test)
@@ -302,7 +303,7 @@ fn by_both(w: &mut Walk, dst: Reg, j: Joined, yes: Operand, no: Operand) -> Oper
 }
 
 fn is_float(w: &Walk, a: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
 {
     match a {
         Operand::Reg { reg } => class(w.out, reg) == Class::Float,
@@ -312,7 +313,7 @@ fn is_float(w: &Walk, a: Operand) -> bool
 
 /// Whether a loop carries the float, or it was made of the integer that the test may read.
 fn waits(w: &Walk, a: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) a }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) a }
 {
     match def(w.out, &w.t.values, a) {
         Inst::IntToFloat { .. } => true,
@@ -327,7 +328,7 @@ fn waits(w: &Walk, a: Operand) -> bool
 /// Whether a mask from a test of integers pays. It takes the moves between the two kinds of
 /// registers off the way of the floats, and costs more lines on the vector side.
 fn suits_flag(w: &Walk, test: Test, yes: Operand, no: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) yes × Live (out_of w.now) no }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) yes × Live (out_of w.now.as-it-is) no }
 {
     let Test::Int { .. } = test else {
         return false;
@@ -339,7 +340,7 @@ fn suits_flag(w: &Walk, test: Test, yes: Operand, no: Operand) -> bool
 }
 
 fn are_words(w: &Walk, yes: Operand, no: Operand) -> bool
-    requires { WalkOk w.now × Live (out_of w.now) yes × Live (out_of w.now) no }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) yes × Live (out_of w.now.as-it-is) no }
     ensures { T result → InWords w.now yes no }
 {
     let (a, b) = (w.t.values.known_of(yes), w.t.values.known_of(no));
@@ -349,11 +350,11 @@ fn are_words(w: &Walk, yes: Operand, no: Operand) -> bool
 /// The blend by a word in a general register.
 fn by_word(w: &mut Walk, dst: Reg, word: Operand, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) word
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) word
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new
@@ -370,12 +371,12 @@ fn by_word(w: &mut Walk, dst: Reg, word: Operand, yes: Operand, no: Operand) -> 
 /// A word of all ones or of none is the mask.
 fn by_flag(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
-        × InWords w.old yes no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
+        × InWords w.old.as-it-is yes no
     }
     ensures {
         Valued w.old w.new
@@ -392,10 +393,10 @@ fn by_flag(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Ope
 /// Whether the select picks floats, or numbers by a test that needs no general register.
 fn picks_floats(w: &Walk, test: Test, yes: Operand, no: Operand) -> bool
     requires {
-        WalkOk w.now
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
 {
     let Test::Int { lhs, .. } = test else {
@@ -408,10 +409,10 @@ fn picks_floats(w: &Walk, test: Test, yes: Operand, no: Operand) -> bool
 /// As `line_of`, for a test of integers.
 fn line_of_numbers(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Line>
     requires {
-        WalkOk w.now
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { TestLine w.now test yes no result }
 {
@@ -428,12 +429,12 @@ fn line_of_numbers(w: &Walk, test: Test, yes: Operand, no: Operand) -> Option<Li
 /// As `by_test`, where the sides of the test have to come to vector registers.
 fn by_numbers(w: &mut Walk, dst: Reg, mask: Line, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) mask.lhs
-        × Live (out_of w.old) mask.rhs
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) mask.lhs
+        × Live (out_of w.old.as-it-is) mask.rhs
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         (t : Test)
@@ -452,11 +453,11 @@ fn by_numbers(w: &mut Walk, dst: Reg, mask: Line, yes: Operand, no: Operand) -> 
 /// The blend by a test of integers on lanes, or by the opposite test.
 fn of_numbers(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures { Blended w.old w.new dst test yes no result }
 {
@@ -474,11 +475,11 @@ fn of_numbers(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> 
 /// The value of the select, if it is to be a blend.
 pub fn blend(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures { Blended w.old w.new dst test yes no result }
 {

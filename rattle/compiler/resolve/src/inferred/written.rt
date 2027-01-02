@@ -130,6 +130,9 @@ fn note_written_impl(
     if lang == LangItem::Model && has_member(written, "given") {
         item.take_given();
     }
+    if matches!(lang, LangItem::Model | LangItem::Owns) && has_member(written, "before") {
+        item.show_before();
+    }
     if lang == LangItem::Owns && has_member(written, "keeps_invariants") {
         item.keep_invariants();
     }

@@ -220,7 +220,7 @@ impl Reader {
         l >= 1,
         logic l
         requires exist { KnowsTypes self.old }
-        requires inside { CanRead self.old s.old }
+        requires inside { CanRead self.old s.old.as-it-is }
         ensures meaning { ReadsWhole (both self.old s.old) (both self.new s.new) }
         ensures exists { IsBacked self.new.l }
     {
@@ -255,7 +255,7 @@ impl Reader {
         l >= 1,
         logic l
         requires exist { HoldsExisting self.old }
-        requires inside { RowsFit self.old s.old × (self.old.l.arguments ≡ []) }
+        requires inside { RowsFit self.old s.old.as-it-is × (self.old.l.arguments ≡ []) }
         requires made { HaveArrived self.old.own.values self.old.own.owners 0 }
         ensures meaning { ReadsParameters (both self.old s.old) (both self.new s.new) }
         ensures exists { GoesOn self.old self.new }
@@ -284,7 +284,7 @@ impl Reader {
         l >= 1,
         logic l
         requires exist { KnowsTypes self.old × ArgumentsFit self.old.l }
-        requires inside { CanRead self.old s.old }
+        requires inside { CanRead self.old s.old.as-it-is }
         ensures meaning {
             Expects (both self.old s.old) (both self.new s.new) self.old.code.parameter_count
         }
@@ -313,7 +313,7 @@ impl Reader {
 
     /// A byte for each of the first eight.
     fn parameter_doubles(&self, s: &Written<'_, '_>) -> u64
-        requires { CanRead self.now s.now }
+        requires { CanRead self.now s.now.as-it-is }
     {
         let mut all = 0;
         if !self.has_doubles {
@@ -363,7 +363,7 @@ impl Reader {
         l >= 1,
         logic l
         requires exist { HoldsExisting self.old }
-        requires inside { RowsFit self.old s.old × (self.old.own.variables ≡ []) }
+        requires inside { RowsFit self.old s.old.as-it-is × (self.old.own.variables ≡ []) }
         ensures meaning {
             DeclaresVariables
               (both self.old s.old)
@@ -389,7 +389,7 @@ impl Reader {
 
     #[inline(always)]
     fn at(&self, s: &Written<'_, '_>, position: u32) -> Instruction
-        requires { CanRead self.now s.now × (position < row_total self.now) }
+        requires { CanRead self.now s.now.as-it-is × (position < row_total self.now) }
         ensures meaning { IsStoredAt (both self.now s.now) position result }
         ensures same { IsRowAt self.now s.now position result }
     {
@@ -418,12 +418,12 @@ impl Reader {
         requires exist { HoldsExisting self.old }
         requires between { IsBetween self.old }
         requires inside {
-            IsFitting self.old s.old position it
-            × AreAimed (rows_of self.old s.old) self.old position
+            IsFitting self.old s.old.as-it-is position it
+            × AreAimed (rows_of self.old s.old.as-it-is) self.old position
             × (opens (op_of it.op) ≡ false)
         }
         requires made {
-            HasLanded self.old s.old
+            HasLanded self.old s.old.as-it-is
             × ¬ (op_of it.op ≡ Meant.switch)
             × (closes (op_of it.op) ≡ false)
         }
@@ -459,12 +459,12 @@ impl Reader {
         logic l
         requires exist { HoldsExisting self.old }
         requires inside {
-            IsFitting self.old s.old position it
-            × AreAimed (rows_of self.old s.old) self.old position
+            IsFitting self.old s.old.as-it-is position it
+            × AreAimed (rows_of self.old s.old.as-it-is) self.old position
             × (opens (op_of it.op) ≡ false)
         }
         requires made {
-            HasLanded self.old s.old
+            HasLanded self.old s.old.as-it-is
             × ¬ (op_of it.op ≡ Meant.switch)
             × (closes (op_of it.op) ≡ false)
         }
@@ -497,10 +497,10 @@ impl Reader {
         logic l
         requires exist { HoldsExisting self.old }
         requires inside {
-            IsFitting self.old s.old position it
-            × AreAimed (rows_of self.old s.old) self.old position
+            IsFitting self.old s.old.as-it-is position it
+            × AreAimed (rows_of self.old s.old.as-it-is) self.old position
         }
-        requires made { HasLanded self.old s.old × (gives_no_value (op_of it.op) ≡ true) }
+        requires made { HasLanded self.old s.old.as-it-is × (gives_no_value (op_of it.op) ≡ true) }
         ensures meaning {
             ReadsFirst
               (both self.old s.old)
@@ -541,8 +541,8 @@ impl Reader {
         logic l
         requires exist { HoldsExisting self.old }
         requires inside {
-            TablesFit self.old s.old
-            × OperandExists self.old s.old it.a
+            TablesFit self.old s.old.as-it-is
+            × OperandExists self.old s.old.as-it-is it.a
             × (it.c < self.old.code.variables.len)
         }
         ensures meaning {
@@ -576,11 +576,11 @@ impl Reader {
         logic l
         requires exist { HoldsExisting self.old }
         requires inside {
-            TablesFit self.old s.old
-            × OperandExists self.old s.old it.a
-            × OperandExists self.old s.old it.b
+            TablesFit self.old s.old.as-it-is
+            × OperandExists self.old s.old.as-it-is it.a
+            × OperandExists self.old s.old.as-it-is it.b
         }
-        requires named { NamesType self.old s.old it.c }
+        requires named { NamesType self.old s.old.as-it-is it.c }
         ensures meaning {
             ReadsStatement
               (both self.old s.old)
@@ -615,11 +615,11 @@ impl Reader {
         logic l
         requires exist { HoldsExisting self.old }
         requires inside {
-            IsFitting self.old s.old position it
-            × AreAimed (rows_of self.old s.old) self.old position
+            IsFitting self.old s.old.as-it-is position it
+            × AreAimed (rows_of self.old s.old.as-it-is) self.old position
             × (opens (op_of it.op) ≡ false)
         }
-        requires made { HasLanded self.old s.old × (falls_through (op_of it.op) ≡ true) }
+        requires made { HasLanded self.old s.old.as-it-is × (falls_through (op_of it.op) ≡ true) }
         requires named { can_be_read (op_of it.op) ≡ true }
         ensures meaning {
             ReadsFirst
@@ -679,7 +679,7 @@ fn name_callee<level l>(
 where
     l >= 1,
     logic l
-    requires { CanRead r.now s.old × IsRowAt r.now s.old position it × (op_of it.op ≡ Meant.call) }
+    requires { CanRead r.now s.old.as-it-is × IsRowAt r.now s.old.as-it-is position it × (op_of it.op ≡ Meant.call) }
     ensures same { SameCode s.old s.new }
     ensures stays { Stays s.old.session.old s.new.session.old }
     ensures names { Names s.old.session.old s.new.session.old it.c result.0 result.1.len }
@@ -690,7 +690,7 @@ where
 
 #[inline(always)]
 fn listed(s: &Written<'_, '_>, index: u32) -> u32
-    requires { index < length (tables_in s.now).lists }
+    requires { index < length (tables_in s.now.as-it-is).lists }
     ensures { get_or (tables_in s.now).lists index 0 ≡ result }
 {
     s.store().lists.item(index)

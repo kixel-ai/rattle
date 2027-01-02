@@ -26,6 +26,7 @@ use Rattle.std.crate.contracts {𝓁} as private
 use Rattle.std.crate.goals {𝓁} as goals
 from Rattle.std.crate.proofs.Collections.HashTable.Lending {𝓁} use
     IsSlotOfPair, entry_in, last_of, lend_entries, lent_in, lent_out, loan_in, one_entry, start_in
+from Rattle.std.crate.proofs.Collections.HashTable.Loans {𝓁} use were_full
 use Rattle.std.crate.src
 from Rattle.std.specs.Collections.HashTable.Lent use decode_loan, definition, fentries
 from Rattle.std.specs.Collections.HashTable.Slots use as_lent, as_returned, is_full
@@ -349,7 +350,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           z ←
               obtain "entries"
                 (lent_out defines (concrete_of Self) (ghosts_in Self) κ T x.K.name x.V.name (mut_now m) v)
-          let full = when_full loan_of asked.0 old index asked.1.0
+          let loans = map (decode (decode_loan x.K.decode x.V.decode) asked.0) (unlisted (mut_now m))
+          let full = when_full loan_of asked.0 old index (sym (were_full loans refl index) ∙ asked.1.0)
           have [ "entries" ] [ "entry", "entries" ]
               (one_entry T z.0 (start_in v) old index full.2)
           is_place ← obtain "entry" itself

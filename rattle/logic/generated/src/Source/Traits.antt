@@ -16,7 +16,8 @@ from RattleGenerated.Logic.Claims {𝓁} use AllOf, AnyOf, any_among
 from RattleGenerated.Logic.Constants {𝓁} use holding_value, with_wide_words
 from RattleGenerated.Logic.Specs {𝓁} use
     BoundRule, LimitText, Rule, as_rule, change_by, guessed_limit, limit_text
-pub from RattleGenerated.Logic.Specs {𝓁} use limit_in, uniform_limit
+pub from RattleGenerated.Logic.Specs {𝓁} use limit_in, seen_limit_in, uniform_limit
+from RattleGenerated.PreState use Before, Views, before, of_three_written
 from RattleGenerated.Source.Functions {𝓁} use
     Curried, AtAll, Condition, ConditionOn, Limit, LimitOn, Signature, Triple, at_some_arguments,
     both_allow, each_limit, callable_of, constantly, panicking_if, whatever_is_passed, over_sources
@@ -27,7 +28,7 @@ from RattleOwnership.Name {𝓁} use concrete_of
 from RattleSpecs.Accounts use Account
 from native.Bool use eqb
 from native.List use take
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bool use Bool, cond, false, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use Lift, ◌⊎◌
 from std.Option use Option, none, some
@@ -244,6 +245,18 @@ mod _ (it : Method) where
       → RuleOf
   rule_if = as_rule _ _ _
 
+  -- The same, where a clause doesn't see every argument as it is before the call.
+  abbrev pub rule_if_seen :
+      let all = values_of it.signature.parameters in
+      (views : Views all) (ends : Before all views (Type 𝓁)) (allows : Before all views Effects)
+      (pre : Before all views (Type 𝓁)) (run : Unit {𝓁})
+      → (ThisCall → Curried all (it.signature.result.Value → Type 𝓁))
+      → RuleOf
+  rule_if_seen views =
+      let all = values_of it.signature.parameters in
+      let condition = before all views (Type 𝓁) in
+      of_three_written _ condition _ (before all views Effects) _ condition rule_if
+
   abbrev pub picking : (Ghosts : Type 𝓁) → Option Ghosts → (Ghosts → RuleOf) → Method
   picking Ghosts without_ghosts rule = record {
     signature = it.signature;
@@ -395,6 +408,25 @@ mod _ (parameters : List (Type 0)) where
       → it.Run
       → it.Said
 
+  -- The same, where a clause doesn't see every argument as it is before the call.
+  mod _ (views : Views parameters) where
+    abbrev pub SeenWord : SpecWords → Type (𝓁 + 1)
+    SeenWord it = Before parameters views Effects → it.Requires → it.Run → it.Ensures → it.Said
+
+    abbrev pub SeenText : Type (𝓁 + 2)
+    SeenText =
+        (it : SpecWords) (End Panic : ThisCall → Type 𝓁) (partial total : SeenWord it)
+        (total_if : Before parameters views (Type 𝓁) → SeenWord it) (requires : it.Requires)
+        (ensures : it.Ensures)
+        → it.Run
+        → it.Said
+
+    abbrev pub of_seen : {Ghosts : Type 𝓁} → (Ghosts → SeenText) → Ghosts → SpecText
+    of_seen text ghosts it End Panic partial total total_if =
+        let limit = before parameters views Effects in
+        text ghosts it End Panic (λ allows. partial (limit allows)) (λ allows. total (limit allows))
+          λ ends allows. total_if (before parameters views (Type 𝓁) ends) (limit allows)
+
   -- `pick` is given the triple's condition for ending, and its limit.
   abbrev pub read_spec :
       (Said : Type (𝓁 + 1)) (pick : Condition parameters → Limit parameters → Said)
@@ -457,6 +489,18 @@ mod _ (it : Method) where
   abbrev pub may_do_anything : it.triple.Ghosts → LimitOn it.signature
   may_do_anything _ _ = whatever_is_passed (values_of it.signature.parameters) any_effects
 
+  abbrev pub demanding : (it.triple.Ghosts → LimitOn it.signature) → Method
+  demanding limit =
+      let parameters = values_of it.signature.parameters in
+      record it {
+        demanded = some (record {
+          total_if = may_not_end;
+          allows = λ g call. both_allow parameters (limit g call) (may_do_anything g call);
+        });
+        total_if = λ _. constantly parameters Unit;
+        allows = λ _. whatever_is_passed parameters no_effects;
+      }
+
   -- A limit beside the ordinary clauses binds every impl, without promising termination.
   abbrev pub demanding_limit :
       (text : it.triple.Ghosts → LimitText (LimitOn it.signature))
@@ -465,16 +509,17 @@ mod _ (it : Method) where
             (guessed_limit (LimitOn it.signature) (text g)))
       → Method
   demanding_limit text same =
-      let parameters = values_of it.signature.parameters in
-      record it {
-        demanded = some (record {
-          total_if = may_not_end;
-          allows = λ g call. both_allow parameters
-            (limit_in (LimitOn it.signature) (text g) (same g) call) (may_do_anything g call);
-        });
-        total_if = λ _. constantly parameters Unit;
-        allows = λ _. whatever_is_passed parameters no_effects;
-      }
+      demanding λ g. limit_in (LimitOn it.signature) (text g) (same g)
+
+  -- The same, where the text doesn't see every argument as it is before the call.
+  abbrev pub demanding_seen_limit :
+      let all = values_of it.signature.parameters in
+      (views : Views all) (text : it.triple.Ghosts → LimitText (Before all views Effects))
+      → ((g : it.triple.Ghosts) → text g ≡
+          limit_text (Before all views Effects) (guessed_limit (Before all views Effects) (text g)))
+      → Method
+  demanding_seen_limit views text same =
+      demanding λ g. seen_limit_in (values_of it.signature.parameters) views (text g) (same g)
 
   abbrev pub inherited-total_if :
       (own : EndingOf) (is_unconfined : Bool) → IsQuiet it own may_not_end is_unconfined → EndingOf
@@ -526,6 +571,17 @@ abbrev pub rule_over : (parameters : List (Type 0)) (Result : Type 0)
       → Promise
       → Rule (Condition parameters) (Limit parameters) Promise
 rule_over _ _ = as_rule _ _ _
+
+abbrev pub rule_over_seen : (parameters : List (Type 0)) (Result : Type 0) (views : Views parameters)
+    → let Promise = ThisCall → Curried parameters (Result → Type 𝓁) in
+      (ends : Before parameters views (Type 𝓁)) (allows : Before parameters views Effects)
+      (pre : Before parameters views (Type 𝓁)) (run : Unit {𝓁})
+      → Promise
+      → Rule (Condition parameters) (Limit parameters) Promise
+rule_over_seen parameters Result views =
+    let condition = before parameters views (Type 𝓁) in
+    of_three_written _ condition _ (before parameters views Effects) _ condition
+      (rule_over parameters Result)
 
 -- What some method may do, at some arguments.
 abbrev pub MayDo : ThisCall → List Method → Effects

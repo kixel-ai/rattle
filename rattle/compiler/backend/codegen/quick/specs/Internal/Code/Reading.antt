@@ -39,6 +39,7 @@ from Rattle.specializer.types use code-Instruction as Instruction
 from RattleDenotation.Context use concrete
 from RattleDenotation.Denotation use Flow
 from RattleDenotation.Program use Program
+from RattleGenerated.PreState use unchanged_mut
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete
 use RattleSpecializer.Code
@@ -77,19 +78,27 @@ pub record State : Type 0 where
 abbrev pub both : Reader → Handle → State
 both r s = record { r = r; s = s }
 
+-- What a precondition sees of it: the borrow ends as it began.
+abbrev pub as_before : State → State
+as_before now = both now.r (record now.s { session = unchanged_mut now.s.session })
+
 pub record IsSmall (store : Store) : Type 0 where
   pub instructions : length store.instructions < 2 ^ 32
   pub lists : length store.lists < 2 ^ 32
   pub arms : length store.arms < 2 ^ 32
   pub keys : length store.keys < 2 ^ 32
 
-pub record IsAbout (source : Source) (now : State) : Type 1 where
+pub record IsAboutOf (source : Source) (now : State) : Type 1 where
   pub is_ready : CanServe now.s source.program
   pub follows : IsFollowing now.r.own now.s source.program
   pub has_store : store_of now.s ≡ source.store
   pub has_reading : Code.Extends source.reading (reading_of now.s)
   pub has_code : code_of now.r.code ≡ source.code
   pub is_small : IsSmall source.store
+
+-- It doesn't depend on a last value.
+abbrev pub IsAbout : (source : Source) (now : State) → Type 1
+IsAbout source now = IsAboutOf source (as_before now)
 
 abbrev pub IsRow : Instruction → (position : ℕ) → Source → Type 0
 IsRow row position source = instruction_of row ≡ at (frame_in source) position

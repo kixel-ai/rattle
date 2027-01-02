@@ -42,7 +42,7 @@ pub fn optimize<level l>(
 where
     l >= 1,
     logic l
-    requires { Sized function.old × MiddleReady middle.old × StateOk equations.old.state }
+    requires { Sized function.old × MiddleReady middle.old.as-it-is × StateOk equations.old.state }
     ensures ready { MiddleReady middle.new × StateOk equations.new.state }
     ensures sized { Sized function.new }
     ensures expanded {
@@ -108,7 +108,7 @@ fn look_up_twice<level l>(
 where
     l >= 1,
     logic l
-    requires { Sized function.old × MiddleReady middle.old × StateOk equations.old.state }
+    requires { Sized function.old × MiddleReady middle.old.as-it-is × StateOk equations.old.state }
     ensures ready { Sized function.new × MiddleReady middle.new × StateOk equations.new.state }
     ensures loads { LoadsFrom result (graph function.old) (graph function.new) }
 {
@@ -131,7 +131,7 @@ fn look_up<level l>(
 where
     l >= 1,
     logic l
-    requires { Sized function.old × MiddleReady middle.old × StateOk equations.old.state }
+    requires { Sized function.old × MiddleReady middle.old.as-it-is × StateOk equations.old.state }
     ensures ready { Sized function.new × MiddleReady middle.new × StateOk equations.new.state }
     ensures loads {
         Extends pool result
@@ -171,7 +171,7 @@ fn simplify_function<level l>(
 where
     l >= 1,
     logic l
-    requires { Sized function.old × MiddleReady middle.old × StateOk equations.old.state }
+    requires { Sized function.old × MiddleReady middle.old.as-it-is × StateOk equations.old.state }
     ensures ready { Sized function.new × MiddleReady middle.new × StateOk equations.new.state }
     ensures refines { meaning (graph function.old) ⊑ meaning (graph function.new) }
 {

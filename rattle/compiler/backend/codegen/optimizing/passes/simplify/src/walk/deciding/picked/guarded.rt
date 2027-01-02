@@ -45,7 +45,7 @@ fn reads(inst: Inst, word: Operand) -> bool {
 
 /// Whether one row of a short block reads the word. With another reader the select would stay.
 fn is_read_once(w: &Walk, word: Operand) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let rows = w.f.blocks[w.block.id as usize % BLOCKS].insts;
     let mut count: u32 = 0;
@@ -60,7 +60,7 @@ fn is_read_once(w: &Walk, word: Operand) -> bool
 
 /// For a select of this block between `kept` and another value, by a test of the two.
 pub fn extreme(w: &Walk, made: Operand, kept: Operand) -> Option<Extreme>
-    requires { WalkOk w.now × Live (out_of w.now) made × Live (out_of w.now) kept }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) made × Live (out_of w.now.as-it-is) kept }
     ensures { ExtremeOf w.now made kept result }
 {
     let Inst::Select {

@@ -103,10 +103,10 @@ fn of_numbers(v: &Values, of: OnFloats) -> Option<u64>
 
 fn numbered(w: &mut Walk, dst: Reg, of: OnFloats) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) (Operand.Reg of.lhs)
-        × Live (out_of w.old) (Operand.Reg of.rhs)
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.lhs)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.rhs)
     }
     ensures {
         WalkOk w.new
@@ -123,10 +123,10 @@ fn numbered(w: &mut Walk, dst: Reg, of: OnFloats) -> Operand
 
 pub fn value(w: &mut Walk, dst: Reg, of: OnFloats) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) (Operand.Reg of.lhs)
-        × Live (out_of w.old) (Operand.Reg of.rhs)
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.lhs)
+        × Live (out_of w.old.as-it-is) (Operand.Reg of.rhs)
     }
     ensures {
         WalkOk w.new

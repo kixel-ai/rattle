@@ -37,7 +37,7 @@ const FOUR_DOWN: u64 = u64::MAX - 3;
 
 /// The register from which a move into this class brought the word, or its own.
 pub fn before_move(w: &Walk, word: Reg, class: Class) -> Reg
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg word) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg word) }
     ensures { Moved_ w.now word result }
 {
     let Inst::Move { src, .. } = def(w.out, &w.t.values, reg(word)) else {
@@ -55,7 +55,7 @@ pub fn before_move(w: &Walk, word: Reg, class: Class) -> Reg
 
 /// What a load gives now, if a register of the class has it.
 pub fn loaded(w: &Walk, class: Class, width: Width, addr: Addr) -> Option<Operand>
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
     ensures { WordIs w.now width addr result }
 {
     let key = Key::Load {
@@ -84,7 +84,7 @@ fn spread(line: Line, word: Operand, lane: u8) -> Line
 /// The splat from the vector register that a move took the word from, if the lane is half that
 /// word.
 fn from_register(w: &Walk, line: Line, lane: Reg) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg lane) }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) (Operand.Reg lane) }
     ensures { SpreadsIf w.now line lane result }
 {
     let (word, nth) = match def(w.out, &w.t.values, reg(lane)) {
@@ -121,7 +121,7 @@ pub fn is_spread(op: VectorOp) -> bool
 
 /// The same splat, of the number before it was extended: a splat reads one lane of it.
 fn of_extended(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     let LaneOp::Vector { op } = line.op else {
@@ -144,7 +144,7 @@ fn of_extended(w: &Walk, line: Line) -> Option<Line>
 
 /// The same splat, from the word or the number that holds the lane.
 pub fn from_word(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { SameIf w.now line result }
 {
     let LaneOp::Pick { low: 0, high: 0 } = line.op else {
@@ -203,7 +203,7 @@ fn place_of(line: Line, nth: u8) -> Place
 
 /// Where the pick that wrote the word took the lane from.
 fn picked_from(w: &Walk, at: Place) -> Option<Place>
-    requires { WalkOk w.now × Live (out_of w.now) at.word }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) at.word }
     ensures { PickedFrom w.now at result }
 {
     let line = defined(w, at.word)?;
@@ -218,7 +218,7 @@ fn picked_from(w: &Walk, at: Place) -> Option<Place>
 
 /// The splat from the word from which a pick took the lane.
 fn from_pick(w: &Walk, line: Line) -> Option<Line>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs }
     ensures { line.op ≡ LaneOp.Pick 0 0 → SameIf w.now line result }
 {
     let (word, high) = (line.lhs, false);
@@ -232,7 +232,7 @@ fn from_pick(w: &Walk, line: Line) -> Option<Line>
 
 /// The word whose lanes the line puts back where they were before other picks moved them.
 pub fn put_back(w: &Walk, line: Line) -> Option<Operand>
-    requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
+    requires { WalkOk w.now.as-it-is × Live (out_of w.now.as-it-is) line.lhs × Live (out_of w.now.as-it-is) line.rhs }
     ensures { Undone w.now line result }
 {
     let LaneOp::Pick { low, high } = line.op else {
@@ -258,10 +258,10 @@ const LOWER_SWAPPED: LaneOp = LaneOp::Pick { low: 1, high: 0 };
 /// written first, if it comes later, so that the two stand side by side.
 pub fn after_lower(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) line.lhs
-        × Live (out_of w.old) line.rhs
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) line.lhs
+        × Live (out_of w.old.as-it-is) line.rhs
     }
     ensures { AfterLower w.old w.new dst line result }
 {

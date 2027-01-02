@@ -58,7 +58,7 @@ pub fn home(e: &Emitter<'_>, index: u32) -> (u8, u32)
 
 #[inline(always)]
 pub fn place(e: &Emitter<'_>, value: Value) -> Place
-    requires { CanPlace e.now value }
+    requires { CanPlace e.now.as-it-is value }
     ensures {
         (given : IsGiven e.now) (position : ℕ)
         → IsReadAt (setup_of given) position value

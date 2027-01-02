@@ -4,11 +4,12 @@
 -- The safe functions of `slice/disjoint.rt`.
 from RattleGenerated.Prelude use ThisTarget
 mod Disjoint {𝓁} ⦃this_target : ThisTarget⦄ where
-from Prim.Native.Nat use ◌<◌, ◌≤◌
+from Prim.Native.Nat use ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 use Rattle.core.crate.needs {𝓁} as needs
-from Rattle.core.crate.proofs.Sequences.Slice.Spans use found_below, has_lent, may_lend, whole_piece
+from Rattle.core.crate.proofs.Sequences.Slice.Spans use
+    found_below, has_lent, is_free_now, may_lend, whole_piece
 from Rattle.core.specs.Lemmas.Auto use auto
-from Rattle.core.specs.Sequences.Slice.Disjoint use GoesOn, IsInside, KeepOthers, Show
+from Rattle.core.specs.Sequences.Slice.Disjoint use GoesOn, IsFree, IsInside, KeepOthers, Show
 from native.List use length, length-replicate
 from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
 
@@ -18,6 +19,18 @@ slice-disjoint-first_fault-returns-clause-inside _ it _ place index at =
     let below = found_below it.args.indices.now place index at in
     it.loop-count.invariant.1 place index
       (omega only (below, it.loop-count-test.is, it.len.ensures.value)) at
+
+pub slice-disjoint-impl-Step-I-Output-for-Lending-a-b-T-I-step-lend-part-requires :
+    needs.slice-disjoint-impl-Step-I-Output-for-Lending-a-b-T-I-step-lend-part-requires-goal
+slice-disjoint-impl-Step-I-Output-for-Lending-a-b-T-I-step-lend-part-requires g it =
+    let (index, _, is, _, free) = it.requires.lower in
+    let span = g.I-GetDisjointMutIndex.span in
+    let (start, end) = it.span-start.result in
+    let same : it.element-indices.value ≡ index = grind only (is, it.element-indices.is) in
+    let whole : end ≡ start + (end - start) = omega only it.span-start.ensures.inside in
+    let spans : span index ≡ (start, start + (end - start)) =
+      ap span (sym same) ∙ sym it.span-start.ensures.value ∙ ap (λ last. (start, last)) whole in
+    is_free_now it.args.self.from _ (subst (IsFree _) spans free)
 
 pub slice-disjoint-impl-MutSlice-a-T-get_disjoint_mut-step_through-requires :
     needs.slice-disjoint-impl-MutSlice-a-T-get_disjoint_mut-step_through-requires-goal

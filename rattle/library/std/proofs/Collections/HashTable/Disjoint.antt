@@ -124,7 +124,8 @@ collections-hash_map-disjoint-impl-RawMap-K-V-values_at-take-requires _ it =
     let still =
       it.loop-index.invariant.0 slot (it.is_among.ensures.value it.if-is_among.is)
       ∙ at_content loans slot (full_is_inside loans slot was_full) in
-    ap is_some (content_at it.loop-index.entries slot still) ∙ was_full
+    let entries = it.loop-index.entries in
+    were_full entries refl slot ∙ ap is_some (content_at entries slot still) ∙ was_full
 
 pub collections-hash_map-disjoint-impl-RawMap-K-V-values_at-loop-index-preserved :
     needs.collections-hash_map-disjoint-impl-RawMap-K-V-values_at-loop-index-preserved-goal

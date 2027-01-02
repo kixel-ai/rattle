@@ -94,7 +94,7 @@ fn narrowest(bits: u64) -> Width
 /// The value of `word`, from one earlier word or from memory where its bytes lie in a row there,
 /// and else `word`.
 pub fn field(w: &mut Walk, dest: Dest, word: Operand) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) word }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) word }
     ensures { Valued w.old w.new dest (Holding word) (operand_word word) result }
 {
     if !passes_join(w.out, &w.t.values, word, 0) {
@@ -114,7 +114,7 @@ pub fn field(w: &mut Walk, dest: Dest, word: Operand) -> Operand
 }
 
 pub fn zext(w: &mut Walk, dest: Dest, from: Width, src: Operand) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) src }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × Live (out_of w.old.as-it-is) src }
     ensures { Valued w.old w.new dest (Holding src) (word_of (Zx (width_bits from) src)) result }
 {
     if !is_field(w.out, &w.t.values, src, 0, word::bytes(from)) {
@@ -151,10 +151,10 @@ fn part_of(op: BinOp, s: Size, by: Operand) -> Option<Part> {
 
 pub fn bin(w: &mut Walk, dst: Reg, op: BinOp, s: Size, a: Operand, b: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × Aimed (out_of w.old) (Dest.Reg dst)
-        × Live (out_of w.old) a
-        × Live (out_of w.old) b
+        WalkOk w.old.as-it-is
+        × Aimed (out_of w.old.as-it-is) (Dest.Reg dst)
+        × Live (out_of w.old.as-it-is) a
+        × Live (out_of w.old.as-it-is) b
     }
     ensures { Valued w.old w.new (Dest.Reg dst) (Both_ a b) (word_of (On s op a b)) result }
 {

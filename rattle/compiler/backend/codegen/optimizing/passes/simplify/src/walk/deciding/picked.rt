@@ -98,10 +98,10 @@ fn has_answers(out: &Func, v: &Values, x: Operand, q: Asked) -> bool
 /// A select of words as it stands, in a new register unless one holds it.
 pub fn choose(w: &mut Walk, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new Dest.Fresh
@@ -182,7 +182,7 @@ impl Nested<Wanted> for Walk<'_> {
 
 /// Proposes the answer for `x` as a flag, which `answers` checks.
 fn propose(w: &mut Walk, x: Operand, q: Asked) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) x × IsEquality q.cond }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) x × IsEquality q.cond }
     ensures { Emits w.old w.new (x ∷ []) (result ∷ []) }
 {
     let depth = MAX_DEPTH;
@@ -276,7 +276,7 @@ fn wants_flag(out: &Func, v: &Values, x: Operand, q: Asked) -> bool
 /// The outcome of the test as a flag, if it asks of such an `Ordering`.
 #[inline(always)]
 fn flag_of(w: &mut Walk, test: Test) -> Option<Operand>
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { FlagOf w.old w.new test result }
 {
     let Some((x, q)) = asked_by(w.out, &w.t.values, test) else {
@@ -295,7 +295,7 @@ fn flag_of(w: &mut Walk, test: Test) -> Option<Operand>
 
 /// The same test, of a flag where there is one, and else in its cheapest form.
 fn spread(w: &mut Walk, test: Test) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     match flag_of(w, test) {
@@ -314,7 +314,7 @@ fn spread(w: &mut Walk, test: Test) -> Test
 
 /// The test, asked of masks where it reads a fold of their flags.
 fn of_masks(w: &mut Walk, test: Test) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     match any::asked(w, test) {
@@ -325,7 +325,7 @@ fn of_masks(w: &mut Walk, test: Test) -> Test
 
 /// The test that ends a block, which may be a rung of a ladder.
 pub fn for_branch(w: &mut Walk, test: Test, is_rung: bool) -> Test
-    requires { WalkOk w.old × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × LiveTest (out_of w.old.as-it-is) test }
     ensures { KeptTest w.old w.new test result }
 {
     let left = split::left_of(w, test);
@@ -341,7 +341,7 @@ pub fn for_branch(w: &mut Walk, test: Test, is_rung: bool) -> Test
 }
 
 pub fn set(w: &mut Walk, dest: Dest, test: Test) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × LiveTest (out_of w.old.as-it-is) test }
     ensures { Valued w.old w.new dest (TestHolding test) (inst_word (Inst.Set test no_reg)) result }
 {
     match limbs::tested(w, dest, test) {
@@ -351,7 +351,7 @@ pub fn set(w: &mut Walk, dest: Dest, test: Test) -> Operand
 }
 
 fn set_word(w: &mut Walk, dest: Dest, test: Test) -> Operand
-    requires { WalkOk w.old × Aimed (out_of w.old) dest × LiveTest (out_of w.old) test }
+    requires { WalkOk w.old.as-it-is × Aimed (out_of w.old.as-it-is) dest × LiveTest (out_of w.old.as-it-is) test }
     ensures { Valued w.old w.new dest (TestHolding test) (inst_word (Inst.Set test no_reg)) result }
 {
     match flag_of(w, test) {
@@ -409,10 +409,10 @@ fn joins_floats(out: &Func, v: &Values, test: Test, yes: Operand, no: Operand) -
 /// A select of words in a new register, or the flag of its test.
 pub fn pick(w: &mut Walk, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new Dest.Fresh
@@ -429,10 +429,10 @@ pub fn pick(w: &mut Walk, test: Test, yes: Operand, no: Operand) -> Operand
 
 fn select_simple(w: &mut Walk, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures { Emits w.old w.new (of_test test (yes ∷ no ∷ [])) (result ∷ []) }
 {
@@ -446,10 +446,10 @@ fn select_simple(w: &mut Walk, test: Test, yes: Operand, no: Operand) -> Operand
 /// Proposes a select of words, with its test in the form that a branch on it takes.
 pub fn select_new(w: &mut Walk, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures { Emits w.old w.new (of_test test (yes ∷ no ∷ [])) (result ∷ []) }
 {
@@ -466,10 +466,10 @@ pub fn select_new(w: &mut Walk, test: Test, yes: Operand, no: Operand) -> Operan
 /// line.
 pub fn compared(w: &Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Option<Line>
     requires {
-        WalkOk w.now
-        × (dst.id < (out_of w.now).nregs)
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × (dst.id < (out_of w.now.as-it-is).nregs)
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { Picks w.now test yes no result }
 {
@@ -507,11 +507,11 @@ pub fn compared(w: &Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Op
 /// The vector register that a select of floats takes, where its test is decided.
 fn decided_float(w: &Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Option<Operand>
     requires {
-        WalkOk w.now
-        × (dst.id < (out_of w.now).nregs)
-        × LiveTest (out_of w.now) test
-        × Live (out_of w.now) yes
-        × Live (out_of w.now) no
+        WalkOk w.now.as-it-is
+        × (dst.id < (out_of w.now.as-it-is).nregs)
+        × LiveTest (out_of w.now.as-it-is) test
+        × Live (out_of w.now.as-it-is) yes
+        × Live (out_of w.now.as-it-is) no
     }
     ensures { Taken w.now dst test yes no result }
 {
@@ -543,10 +543,10 @@ fn is_set(flag: Operand) -> Test
 /// The select of `part` or `kept` by their order.
 fn ordered(w: &mut Walk, dst: Reg, found: Extreme, part: Operand, kept: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) part
-        × Live (out_of w.old) kept
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) part
+        × Live (out_of w.old.as-it-is) kept
     }
     ensures {
         Valued w.old w.new
@@ -568,11 +568,11 @@ fn ordered(w: &mut Walk, dst: Reg, found: Extreme, part: Operand, kept: Operand)
 /// The select of a carried value or of its extreme with an item.
 fn of_guarded(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures { Blended w.old w.new dst test yes no result }
 {
@@ -589,11 +589,11 @@ fn of_guarded(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> 
 
 pub fn select(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new
@@ -639,7 +639,7 @@ pub fn select(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> 
 
 /// The machine's choice in a new register, which keeps the width that both sides fit.
 fn chosen_apart(w: &mut Walk, line: Line) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) line.lhs × Live (out_of w.old) line.rhs }
+    requires { WalkOk w.old.as-it-is × Live (out_of w.old.as-it-is) line.lhs × Live (out_of w.old.as-it-is) line.rhs }
     ensures {
         WalkOk w.new
         × Live (out_of w.new) result
@@ -663,11 +663,11 @@ fn chosen_apart(w: &mut Walk, line: Line) -> Operand
 /// machine's choice, and then a select on the second test.
 fn of_either(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures { Blended w.old w.new dst test yes no result }
 {
@@ -683,11 +683,11 @@ fn of_either(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> O
 /// The select as two others, by the rule for its class.
 fn of_two(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures { Blended w.old w.new dst test yes no result }
 {
@@ -701,11 +701,11 @@ fn of_two(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Opti
 /// no such fact.
 fn within_sides(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new
@@ -724,10 +724,10 @@ fn within_sides(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -
 /// The select of two compared floats as the machine's own choice.
 fn of_compared(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Option<Operand>
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures { Blended w.old w.new dst test yes no result }
 {
@@ -741,11 +741,11 @@ fn of_compared(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) ->
 /// The select as a line on lanes, a blend, two selects or one.
 fn by_form(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
-        WalkOk w.old
-        × (dst.id < (out_of w.old).nregs)
-        × LiveTest (out_of w.old) test
-        × Live (out_of w.old) yes
-        × Live (out_of w.old) no
+        WalkOk w.old.as-it-is
+        × (dst.id < (out_of w.old.as-it-is).nregs)
+        × LiveTest (out_of w.old.as-it-is) test
+        × Live (out_of w.old.as-it-is) yes
+        × Live (out_of w.old.as-it-is) no
     }
     ensures {
         Valued w.old w.new

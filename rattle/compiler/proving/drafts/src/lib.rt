@@ -6,18 +6,24 @@
 //! A term for a type has terms for the types inside it. A function that would call itself for those
 //! returns a [`Draft`] that asks for them, and [`write`] fills them in with its stack on the heap.
 //!
+//! [`before_call`] gives a clause about the moment before a call what it may see of the parameters.
+//!
 //! [`Naming`] is the rule by which `statements` and `descriptions` both name a header's variables.
 
 #![targets("x86_64-linux")]
 #![total(derives)]
 #![never_panics]
 
+mod before;
 mod constants;
 mod identities;
 mod naming;
 
 use antt::{Fields, Term};
-pub use constants::{constants_named, names_an_isize, seeing_constants};
+pub use before::{
+    before_call, fixed_types, hidden, may_hold_mut, pre_state, seen, shown_by, shown_member, unchanged, views,
+};
+pub use constants::{constants_named, may_name, names_an_isize, seeing_constants};
 pub use identities::{as_parameter, as_self, without_identity};
 pub use naming::{Naming, Origin, numbered};
 

@@ -52,7 +52,7 @@ const MIN_ROWS_FOR_RATE: usize = 4096;
 /// Whether the table, at the rate so far, reaches `CARRYING_LIMIT` before the function ends. A
 /// store then looks at half as many rows, so that the later stores still carry some.
 fn fills_early(w: &Walk) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
 {
     let rows = w.t.table.len();
     rows > MIN_ROWS_FOR_RATE && rows * w.f.ninsts > CARRYING_LIMIT * w.out.ninsts
@@ -60,7 +60,7 @@ fn fills_early(w: &Walk) -> bool
 
 /// Gives the new version the recent loads of version `before` that the store did not touch.
 pub fn carry_loads(w: &mut Walk, before: u64, from: usize, width: Width, at: Addr)
-    requires { WalkOk w.old × IsIndexed at.index }
+    requires { WalkOk w.old.as-it-is × IsIndexed at.index }
     ensures { WalkOk w.new × Lasted w.old w.new (CopiesSome w.old before width at) }
 {
     let end = w.t.table.len();
@@ -83,7 +83,7 @@ pub fn carry_loads(w: &mut Walk, before: u64, from: usize, width: Width, at: Add
 
 /// Gives the new version the load that the row records, if the store did not touch it.
 fn carry_row(w: &mut Walk, row: usize, before: u64, width: Width, at: Addr, near: bool)
-    requires { WalkOk w.old × (row < (table_of w.old).nentries) × IsIndexed at.index }
+    requires { WalkOk w.old.as-it-is × (row < (table_of w.old.as-it-is).nentries) × IsIndexed at.index }
     ensures { WalkOk w.new × Lasted w.old w.new (CopiesRow w.old before width at row) }
 {
     if let Loaded::From {

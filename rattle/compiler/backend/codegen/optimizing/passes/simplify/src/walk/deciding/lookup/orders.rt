@@ -94,7 +94,7 @@ fn phi_of(roles: &Roles, x: Operand) -> Option<u32> {
 
 /// Whether the operand can be read at the end of the walk's block.
 fn stands(w: &Walk, x: Operand) -> bool
-    requires { WalkOk w.now }
+    requires { WalkOk w.now.as-it-is }
     ensures { T result → InScope w.now x }
 {
     let r = match x {
@@ -143,7 +143,7 @@ fn asked_of(test: Test, lhs: Operand, rhs: Operand) -> Option<Test> {
 
 impl Choice {
     fn stands(self, w: &Walk) -> bool
-        requires { WalkOk w.now }
+        requires { WalkOk w.now.as-it-is }
         ensures { T result → All (InScope w.now) (read_by self) }
     {
         let (lhs, rhs) = sides_of(self.test);
@@ -156,7 +156,7 @@ impl Choice {
     /// Writes the choice with its test unchanged: a switch's arms can decide only a test of its
     /// key.
     fn write(self, w: &mut Walk) -> Operand
-        requires { WalkOk w.old × All (Live (out_of w.old)) (read_by self) }
+        requires { WalkOk w.old.as-it-is × All (Live (out_of w.old.as-it-is)) (read_by self) }
         ensures { Emits w.old w.new (read_by self) (result ∷ []) }
     {
         let test = self.test;
@@ -170,7 +170,7 @@ impl Choice {
 /// Writes the choice with its test simplified as the walk will simplify the branch's, so that the
 /// arms decide it.
 fn pick(w: &mut Walk, c: Choice) -> Option<Operand>
-    requires { WalkOk w.old }
+    requires { WalkOk w.old.as-it-is }
     ensures { Wrote w.old w.new }
 {
     if !c.stands(w) {
@@ -182,7 +182,7 @@ fn pick(w: &mut Walk, c: Choice) -> Option<Operand>
 }
 
 fn pick_case(w: &mut Walk, c: Choice) -> Option<Operand>
-    requires { WalkOk w.old }
+    requires { WalkOk w.old.as-it-is }
     ensures { Wrote w.old w.new }
 {
     if same(c.yes, c.no) {
@@ -223,7 +223,7 @@ fn passed_on(f: &Func, g: &Graph, at: Label, phi: Operand) -> Option<Operand>
 /// What the operand, as block `at` reads it, is at the end of the walk's block.
 fn source(w: &Walk, look: &Tables, at: Label, x: Operand) -> Option<Operand>
     requires {
-        WalkOk w.now
+        WalkOk w.now.as-it-is
         × Good w.now.f.now
         × LookOk look.now
         × (at.id < w.now.f.now.nblocks)
@@ -257,7 +257,7 @@ fn case(cond: Cond, on: Operand, key: u64, yes: Operand, no: Operand) -> Choice 
 
 /// The choice among three values, by one test where two are the same.
 fn pick_of_three(w: &mut Walk, on: Operand, keys: [u64; 3], of: [Operand; 3]) -> Option<Operand>
-    requires { WalkOk w.old }
+    requires { WalkOk w.old.as-it-is }
     ensures { Wrote w.old w.new }
 {
     if same(of[0], of[2]) {
@@ -277,7 +277,7 @@ fn pick_by_test(
     yes: Operand,
     no: Operand,
 ) -> Option<Operand>
-    requires { WalkOk w.old × Good w.old.f.now × LookOk look.now × (at.id < w.old.f.now.nblocks) }
+    requires { WalkOk w.old.as-it-is × Good w.old.f.now × LookOk look.now × (at.id < w.old.f.now.nblocks) }
     ensures { Wrote w.old w.new }
 {
     let term = w.f.blocks[at.id as usize].term;
@@ -291,7 +291,7 @@ fn pick_by_test(
 }
 
 fn pick_by_key(w: &mut Walk, look: &Tables, at: Label, of: [Operand; 3]) -> Option<Operand>
-    requires { WalkOk w.old × Good w.old.f.now × LookOk look.now × (at.id < w.old.f.now.nblocks) }
+    requires { WalkOk w.old.as-it-is × Good w.old.f.now × LookOk look.now × (at.id < w.old.f.now.nblocks) }
     ensures { Wrote w.old w.new }
 {
     let term = w.f.blocks[at.id as usize].term;
@@ -311,7 +311,7 @@ fn pick_by_key(w: &mut Walk, look: &Tables, at: Label, of: [Operand; 3]) -> Opti
 /// Whether the value may be picked by selects: a switch has no other way to lose its branches, and
 /// a branch between larger values is left to `diamonds`.
 fn is_ours(w: &Walk, at: Label, value: Operand) -> bool
-    requires { WalkOk w.now × (at.id < w.now.f.now.nblocks) × Live (out_of w.now) value }
+    requires { WalkOk w.now.as-it-is × (at.id < w.now.f.now.nblocks) × Live (out_of w.now.as-it-is) value }
 {
     match w.f.blocks[at.id as usize].term {
         Term::Switch { .. } => true,
@@ -321,7 +321,7 @@ fn is_ours(w: &Walk, at: Label, value: Operand) -> bool
 
 /// Marks the phi with a hint for the value, and returns whether it did.
 fn hint(w: &mut Walk, look: &mut Tables, at: Label, nth: u32, value: Operand) -> bool
-    requires { WalkOk w.old × LookOk look.old × (at.id < w.old.f.now.nblocks) }
+    requires { WalkOk w.old.as-it-is × LookOk look.old × (at.id < w.old.f.now.nblocks) }
     ensures { Wrote w.old w.new × LookOk look.new }
 {
     let Operand::Reg { reg: key } = value else {
@@ -412,7 +412,7 @@ enum Waiting {
 type Next = Step<Task, Waiting, Option<Operand>>;
 
 fn given(w: &Walk, look: &Tables, ways: Ways) -> Next
-    requires { Ready_ w.now look.now × ToIn w.now.f.now ways }
+    requires { Ready_ w.now.as-it-is look.now × ToIn w.now.f.now ways }
     ensures { Leads w.now.f.now (2 * ways.depth) 0 result }
 {
     let Ways { at, to, depth } = ways;
@@ -436,7 +436,7 @@ fn given(w: &Walk, look: &Tables, ways: Ways) -> Next
 
 /// Proposes for the phis of `inner`, where the ways first meet, and then goes on from there.
 fn through(w: &Walk, look: &Tables, ways: Ways, inner: Label, from: u32) -> Next
-    requires { Ready_ w.now look.now × ToIn w.now.f.now ways × (inner.id < w.now.f.now.nblocks) }
+    requires { Ready_ w.now.as-it-is look.now × ToIn w.now.f.now ways × (inner.id < w.now.f.now.nblocks) }
     ensures { Leads w.now.f.now (2 * ways.depth + 2) from result }
 {
     match unmarked(w, look, inner, from) {
@@ -531,7 +531,7 @@ const FRAMES: usize = 2 * MAX_DEPTH as usize + 1;
 
 /// What the phi takes on the ways from the end of `at`.
 fn taken(w: &mut Walk, look: &mut Tables, at: Label, to: Target) -> Option<Operand>
-    requires { Ready_ w.old look.old × (at.id < w.old.f.now.nblocks) × TargetIn w.old.f.now to }
+    requires { Ready_ w.old.as-it-is look.old × (at.id < w.old.f.now.nblocks) × TargetIn w.old.f.now to }
     ensures { Wrote w.old w.new × LookOk look.new }
 {
     let depth = MAX_DEPTH;
@@ -546,7 +546,7 @@ fn taken(w: &mut Walk, look: &mut Tables, at: Label, to: Target) -> Option<Opera
 /// Proposes for each phi of `merge`, where the ways from the end of `at` meet.
 fn propose_phis(w: &mut Walk, look: &mut Tables, at: Label, merge: Label) -> bool
     requires {
-        Ready_ w.old look.old × (at.id < w.old.f.now.nblocks) × (merge.id < w.old.f.now.nblocks)
+        Ready_ w.old.as-it-is look.old × (at.id < w.old.f.now.nblocks) × (merge.id < w.old.f.now.nblocks)
     }
     ensures { Wrote w.old w.new × LookOk look.new }
 {
@@ -585,7 +585,7 @@ fn takes_answer(f: &Func, g: &Graph, roles: &Roles, v: &Values, look: &Tables, p
 
 /// Whether the value is read from a phi that takes an answer.
 fn meets_answer(w: &Walk, look: &Tables, value: Operand) -> bool
-    requires { WalkOk w.now × Good w.now.f.now × LookOk look.now × Live (out_of w.now) value }
+    requires { WalkOk w.now.as-it-is × Good w.now.f.now × LookOk look.now × Live (out_of w.now.as-it-is) value }
 {
     let Inst::Move { src, .. } = def(w.out, &w.t.values, value) else {
         return false;
@@ -600,7 +600,7 @@ fn meets_answer(w: &Walk, look: &Tables, value: Operand) -> bool
 
 /// Whether the block tests what was proposed above.
 fn tests_answer(w: &Walk, look: &Tables) -> bool
-    requires { WalkOk w.now × Good w.now.f.now × LookOk look.now }
+    requires { WalkOk w.now.as-it-is × Good w.now.f.now × LookOk look.now }
 {
     let term = w.f.blocks[w.block.id as usize].term;
     let Some(key) = tested_by(&term) else {
@@ -615,7 +615,7 @@ fn tests_answer(w: &Walk, look: &Tables) -> bool
 
 /// Puts what the block's own test reads on the log, since an argument has no line that writes it.
 fn keep_tested(w: &mut Walk)
-    requires { WalkOk w.old × Good w.old.f.now × (w.old.block.id < w.old.f.now.nblocks) }
+    requires { WalkOk w.old.as-it-is × Good w.old.f.now × (w.old.block.id < w.old.f.now.nblocks) }
     ensures { Proposes w.old w.new × (w.new.f ≡ w.old.f) × (w.new.block ≡ w.old.block) }
 {
     let Term::Branch { test, .. } = w.f.blocks[w.block.id as usize].term else {
@@ -628,7 +628,7 @@ fn keep_tested(w: &mut Walk)
 
 /// Where the ways from the walk's block meet, if selects should pick what they do.
 pub fn merge_below(w: &Walk, look: &Tables) -> Option<Label>
-    requires { WalkOk w.now × Good w.now.f.now × LookOk look.now }
+    requires { WalkOk w.now.as-it-is × Good w.now.f.now × LookOk look.now }
     ensures { MergeIn w.now.f.now result }
 {
     let follows = tests_answer(w, look);
@@ -648,7 +648,7 @@ pub fn merge_below(w: &Walk, look: &Tables) -> Option<Label>
 
 pub fn propose(w: &mut Walk, look: &mut Tables, merge: Label)
     requires {
-        WalkOk w.old
+        WalkOk w.old.as-it-is
         × Good w.old.f.now
         × LookOk look.old
         × (merge.id < w.old.f.now.nblocks)

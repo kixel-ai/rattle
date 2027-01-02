@@ -46,7 +46,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { IsFitting r.old s.old position it × (op_of it.op ≡ Code.construct) }
+    requires inside { IsFitting r.old s.old.as-it-is position it × (op_of it.op ≡ Code.construct) }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -94,7 +94,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { IsFitting r.old s.old position it × (op_of it.op ≡ Code.other) }
+    requires inside { IsFitting r.old s.old.as-it-is position it × (op_of it.op ≡ Code.other) }
     ensures meaning {
         (name : Mir.Intrinsic)
         → IsCopying name
@@ -153,7 +153,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old × IsType ty }
-    requires inside { IsFitting r.old s.old position it × (op_of it.op ≡ Code.call) }
+    requires inside { IsFitting r.old s.old.as-it-is position it × (op_of it.op ≡ Code.call) }
     ensures meaning {
         ComputesFor
           (both r.old s.old)
@@ -202,7 +202,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × (position < row_total r.old) }
+    requires inside { TablesFit r.old s.old.as-it-is × (position < row_total r.old) }
     ensures finds { FindsRoom (both r.old s.old) (both r.new s.new) position true false result }
     ensures is_large { ¬ (result ≡ 0) → ty.form ≡ Form.Memory }
     ensures exists { GoesOnWith r.old r.new result }
@@ -229,7 +229,7 @@ where
     logic l
     requires exist { HoldsExisting r.old }
     requires inside {
-        IsFitting r.old s.old position it × (has_list (op_of it.op) ≡ true) × (first ≤ it.b)
+        IsFitting r.old s.old.as-it-is position it × (has_list (op_of it.op) ≡ true) × (first ≤ it.b)
     }
     ensures meaning { Lists (both r.old s.old) (both r.new s.new) it position first }
     ensures exists { GoesOn r.old r.new }
@@ -250,7 +250,7 @@ where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
-    requires inside { TablesFit r.old s.old × OperandExists r.old s.old source }
+    requires inside { TablesFit r.old s.old.as-it-is × OperandExists r.old s.old.as-it-is source }
     ensures meaning { GetsArgument (both r.old s.old) (both r.new s.new) source result }
     ensures exists { GoesOnTo r.old r.new result }
     ensures same { KeepsValues r.old s.old r.new s.new }

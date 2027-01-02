@@ -49,7 +49,7 @@ fn shifts_in_lanes(op: BinOp, w: Width, whole: Width, fits: bool, signs: bool) -
 }
 
 fn holds_sign(b: &Body, s: Size, a: Operand, w: Width) -> bool
-    requires { Set b.now }
+    requires { Set b.now.as-it-is }
     ensures { result ≡ true → SignHeld (scene_of b.now) s a w }
 {
     let holds = signed_fit(b.f, b.t, &b.p.bounds, word::width_of(s), a, a);
@@ -69,7 +69,7 @@ pub fn by_register(
     w: Width,
 ) -> Group
     requires {
-        Set b.old × ShiftPair op lane word × (b.old.e.ok ≡ true → bits (width w) ≤ bits (size s))
+        Set b.old.as-it-is × ShiftPair op lane word × (b.old.e.ok ≡ true → bits (width w) ≤ bits (size s))
     }
     ensures {
         Owned b.new.e result

@@ -340,11 +340,11 @@ fn finish<'a>(b: Body<'a>, ok: bool) -> Emitter<'a>
 /// Counts the turns, ends the loop's block and starts the one after it.
 fn close_loop(e: &mut Emitter, w: Wide)
     requires {
-        IsReady e.old
+        IsReady e.old.as-it-is
         × (w.top.id < BLOCKS)
         × (w.after.id < BLOCKS)
-        × Begun (out_of e.old) w.top.id
-        × (Whole (out_of e.old) → w.done.id < regs_of e.old)
+        × Begun (out_of e.old.as-it-is) w.top.id
+        × (Whole (out_of e.old.as-it-is) → w.done.id < regs_of e.old.as-it-is)
     }
     ensures {
         Steady e.old e.new
@@ -361,15 +361,15 @@ fn close_loop(e: &mut Emitter, w: Wide)
 /// Goes back to the old loop, or past it if no turn is left.
 fn leave(e: &mut Emitter, f: &Func, t: &Turn, tables: &Tables, s: &Final, w: Wide, y: Try)
     requires {
-        IsReady e.old
+        IsReady e.old.as-it-is
         × (w.join.id < BLOCKS)
-        × Begun (out_of e.old) w.join.id
+        × Begun (out_of e.old.as-it-is) w.join.id
         × Found f.now t.now
         × TablesSized tables.now
         × Noted f.now tables.now
         × SumsFew f.now t.now tables.now.plan.roles
-        × (Whole (out_of e.old)
-            → Restorable f.now t.now tables.now.plan.roles s.now (regs_of e.old))
+        × (Whole (out_of e.old.as-it-is)
+            → Restorable f.now t.now tables.now.plan.roles s.now (regs_of e.old.as-it-is))
     }
     ensures {
         Steady e.old e.new
@@ -392,15 +392,15 @@ fn require_all(
     y: Try,
 ) -> Label
     requires {
-        IsReady e.old
+        IsReady e.old.as-it-is
         × Plain f.now t.now tables.now y
         × Turns w.trip.turns
         × (w.trip.way ≡ y.way)
         × Spares f.now t.now tables.now.plan.ranges w.trip.turns w.trip.way
-        × (Whole (out_of e.old)
+        × (Whole (out_of e.old.as-it-is)
             → Under f.now t.now tables.now.plan.roles tables.now.plan.ranges y w.done.id
               × Three w w.done.id
-              × (w.trip.all.id < regs_of e.old))
+              × (w.trip.all.id < regs_of e.old.as-it-is))
         × (w.has_tail ≡ true
             → TailOk f.now t.now tables.now.plan w.trip.turns w.trip.way × (w.laps ≡ false))
     }
@@ -445,7 +445,7 @@ fn require_all(
 
 /// Goes to the wide loop, if the lines before it had rules.
 fn enter(e: &mut Emitter, block: Label, top: Label, head: Label)
-    requires { IsReady e.old × (block.id < BLOCKS) × Begun (out_of e.old) block.id }
+    requires { IsReady e.old.as-it-is × (block.id < BLOCKS) × Begun (out_of e.old.as-it-is) block.id }
     ensures { Steady e.old e.new × Entering (out_of e.old) (out_of e.new) block top head e.old.ok }
 {
     let to = if e.ok { top } else { head };
@@ -454,7 +454,7 @@ fn enter(e: &mut Emitter, block: Label, top: Label, head: Label)
 
 /// Writes the rows and what follows the loop, and then `tests` if every row had a rule.
 fn write(b: &mut Body, f: &Func, t: &Turn, tables: &Tables, w: Wide, y: Try) -> bool
-    requires { Begins b.old f.now t.now tables.now w y }
+    requires { Begins b.old.as-it-is f.now t.now tables.now w y }
     ensures {
         Sized (out_of b.new.e)
         × (fixed_of b.new.e ≡ fixed_of b.old.e)

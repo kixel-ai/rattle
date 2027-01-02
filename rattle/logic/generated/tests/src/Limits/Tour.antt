@@ -14,6 +14,7 @@ from RattleDescriptions.Mode {𝓁} use DoesNoMore
 from RattleDescriptions.Spec {𝓁} use SourceRun, partial, says, total
 from RattleGenerated.Prelude.Allowed {𝓁} use
     Effects, all_but, at_some, maps_pages, no_effects, only_if, panics, panics_only_if, ◌∪◌
+from RattleGenerated.Prelude.Seeing {𝓁} use seen_whole
 from RattleGenerated.Prelude.TotalIf {0, 0, 0, 𝓁} use total_if
 from RattleGeneratedTests.Limits.Callers {𝓁} use main-proof, mapper-proof, quiet-proof
 from RattleGeneratedTests.Limits.Library {𝓁} use
@@ -64,7 +65,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     -- fn settle(is_busy: bool) -> u8 { if is_busy { spin() } else { 0 } }
     abbrev settle-spec : Type (𝓁 + 2)
     settle-spec =
-        total_if (λ _ is_busy. is_busy ≡ false) (λ _ _. no_effects) (λ _ _. Unit) run λ _ _ _. Unit
+        total_if (λ _ is_busy. is_busy ≡ false) (λ _ _. no_effects) (λ _ _. Unit) (seen_whole run)
+          λ _ _ _. Unit
 
     these_are_their_specs :
         (says _ pushing run ≡ push-spec)

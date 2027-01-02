@@ -735,15 +735,21 @@ pub(super) fn rebuild(
             continue;
         }
         // (a number the scope checker gave to a block no group of which is rebuilt here, a refused
-        // header's for one: begin and drop a header for each, so that this block takes its own)
+        // header's for one: begin and drop a header for each, so that this block takes its own. Named
+        // blocks and the others are counted together, and a named one's number bears a mark)
         let mut h = if *id == ModuleId::OF_THE_LINE {
             b.module_line(&own)
         } else {
-            let mut counted = blocks.sorted().filter(|it| *it.0 != ModuleId::OF_THE_LINE);
-            for _ in counted.next_back().map_or(0, |(k, _)| k.0 + 1)..id.0 {
+            let counted = |id: ModuleId| id.0 & !antt_tree::rows::Block::NAMED;
+            let built =
+                (blocks.sorted().map(|(id, _)| *id)).filter(|id| *id != ModuleId::OF_THE_LINE);
+            for _ in built.map(|id| counted(id) + 1).max().unwrap_or(0)..counted(*id) {
                 drop(b.module_group(&[]));
             }
-            b.module_group(&own)
+            match id.is_named() {
+                true => b.named_group(&own),
+                false => b.module_group(&own),
+            }
         };
         bounds(&mut h, lev - *nlev as usize..lev);
         let params = re.binders(&mut h, binders);
@@ -1057,6 +1063,90 @@ fn what_a_block_says_of_unfolding_is_rebuilt_the_same() {
             "{name}: {groups} groups, driven: {driven}"
         );
     }
+}
+
+/// Named blocks and `mod _` blocks share one count, and a named one's number bears a mark besides: blocks of both kinds in and after one
+/// another, with refused headers of both kinds between, are rebuilt under the numbers that the scope checker gave them. What is
+/// rebuilt is rebuilt the same once more, and is reported as the scope checker's own groups are.
+#[test]
+fn named_blocks_among_others_are_rebuilt_the_same() {
+    let src = "\
+data ℕ : Type 0 where
+  zero : ℕ
+
+mod _ (a : ℕ) where
+  abbrev one : ℕ
+  one = a
+
+mod Refused (b : Nope) where
+  abbrev lost : ℕ
+  lost = zero
+
+mod Outer {ℓ} (A : Type ℓ) where
+  abbrev two : A → A
+  two x = x
+
+  mod _ (c : ℕ) where
+    abbrev three : ℕ
+    three = c
+
+    mod Inner (d : A) where
+      abbrev four : A
+      four = d
+
+  abbrev five : A → A
+  five x = two x
+
+mod _ (e : Nope) where
+  abbrev lost-too : ℕ
+  lost-too = zero
+
+mod _ (f : ℕ) where
+  abbrev six : ℕ
+  six = f
+
+mod Last where
+  abbrev seven : ℕ
+  seven = zero
+";
+    super::entry::with_scoped_groups_of(src, |names, _, groups| {
+        let again = |groups: &[&Scoped]| -> Vec<Built<'static>> {
+            let mut b = Builder::alone(antt_terms::StackBudget::UNLIMITED);
+            let mut blocks = Blocks::default();
+            (groups.iter())
+                .map(|g| rebuild(&mut b, &mut blocks, names, g, None).expect("it is built"))
+                .collect()
+        };
+        let same = |built: &[Built<'static>]| {
+            assert_eq!(built.len(), groups.len());
+            for (built, g) in built.iter().zip(&groups) {
+                assert_eq!(canon(built.scoped()), canon(g));
+            }
+        };
+        let once = again(&groups);
+        same(&once);
+        same(&again(&once.iter().map(Built::scoped).collect::<Vec<_>>()));
+
+        let numbers = |g: &&Scoped| -> Vec<(bool, u32)> {
+            (g.modules.iter())
+                .map(|(id, _, _)| (id.is_named(), id.0 & !antt_tree::rows::Block::NAMED))
+                .collect()
+        };
+        assert_eq!(
+            groups.iter().map(numbers).collect::<Vec<_>>(),
+            [
+                vec![],
+                vec![(false, 0)],
+                vec![(true, 2)],
+                vec![(true, 2), (false, 3)],
+                vec![(true, 2), (false, 3), (true, 4)],
+                vec![(true, 2)],
+                vec![(false, 6)],
+                vec![(true, 7)],
+            ]
+        );
+    });
+    assert_eq!(super::entry::replayed_text(src), 8);
 }
 
 /// The same over the three ported libraries, the largest body of realistic antt there is. Their

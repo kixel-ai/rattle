@@ -945,9 +945,9 @@ fn over(
         ));
     let _ = std::fs::remove_dir_all(&scratch);
     let workers: Vec<_> = (0..(jobs as usize).clamp(1, files.len()))
-        .map(|_| {
+        .map(|worker| {
             let (files, next, root) = (files.clone(), next.clone(), root.clone());
-            let scratch = scratch.clone();
+            let scratch = scratch.join(worker.to_string());
             std::thread::spawn(move || {
                 antt_terms::with_large_stack(move |stack| {
                     let mut tally = Tally::default();

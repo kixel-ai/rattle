@@ -95,6 +95,11 @@ fn an_edit_of_an_abstract_body_moves_nothing_above_and_the_link_holds_the_steps_
     let made = last(&room, &core, &c, linked(&[&of_core, &of_a, &of_b])).expect("linked");
     assert!(made.accepted(), "{}", brief(&made));
     assert!(made.table.interfaces().is_some_and(|it| it.linked));
+    let changed = vec![("Core.Top", format!("{HEAD}\naxiom pub new : ⊥\n"))];
+    let why = last(&room, &changed, &c, linked(&[&of_core, &of_a, &of_b]))
+        .err()
+        .expect("changed source");
+    assert!(why.contains("same text or mounts for Core.Top"), "{why}");
     // (over what that check has left in the cache)
     let untold = last(&room, &core, &c, Taken::No).expect("it opens");
     assert!(!untold.accepted());
@@ -206,4 +211,26 @@ fn no_hash_ends_in_a_module_that_another_step_checked() {
     };
     assert!(shown("z") != shown("s z"));
     EVERYWHERE.set("Core");
+}
+
+/// C93. Two host sums can have the same 32-byte suffix. A step must be
+/// identified by its entire sum, and a changed record fails independently.
+#[test]
+fn the_link_uses_every_byte_of_a_hosts_sum_and_checks_the_record() {
+    let room = Room::new("linked-full-sum");
+    let (_, record, _) = interface_of(&room, ("Aa", HEAD), (&[], &[]), &[]);
+    let sum = room.0.join("Aa/carried/sum");
+    let original = std::fs::read(&sum).unwrap();
+    let check = |bytes| {
+        TAKEN.set(Taken::LinkedBy(vec![bytes]));
+        let handed = vec![("Aa", Vec::new()), ("Cc", vec![("Cc.Top", String::new())])];
+        step_if_it_opens(&room, ("Cc", &["Cc.Top"]), handed, &["Aa"], false)
+    };
+    assert!(check(record.clone()).is_ok());
+    std::fs::write(&sum, [b"different".as_slice(), &original].concat()).unwrap();
+    assert!(check(record.clone()).is_err_and(|why| why.contains("no step wrote")));
+    std::fs::write(&sum, &original).unwrap();
+    let mut changed: serde_json::Value = serde_json::from_slice(&record).unwrap();
+    changed["texts"]["Aa.Top"] = "edited".into();
+    assert!(check(changed.to_string().into_bytes()).is_err_and(|why| why.contains("checksum")));
 }

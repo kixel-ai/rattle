@@ -90,6 +90,7 @@ trait id path lang is_marker methods =
       in_trait 0
       (ItemKind.Trait (record {
         is_marker = is_marker;
+        is_must_use = false;
         has_contracts = false;
         is_unsafe = false;
         parts = [ Part.«Type» (codes "Self") ];
@@ -113,6 +114,8 @@ function owner its implementation = ItemKind.Function (record {
   is_extern_c = false;
   export = None;
   is_asm = false;
+  is_must_use = false;
+  is_output_must_use = false;
   is_cold = false;
 })
 
@@ -190,6 +193,7 @@ box_item =
         is_never_zero = false;
         align = 1;
         footprint = None;
+        is_must_use = false;
         is_transparent = false;
       }))
 

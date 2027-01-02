@@ -538,16 +538,17 @@ fn run(root: &str, in_a_library: bool, pasted: Pasted) -> Tally {
     let scratch = option_env!("CARGO_TARGET_TMPDIR")
         .map_or_else(std::env::temp_dir, PathBuf::from)
         .join(format!(
-            "antt-read-back-{}-{}",
+            "antt-read-back-{}-{}-{:?}",
             root.replace('/', "-"),
-            std::process::id()
+            std::process::id(),
+            std::thread::current().id()
         ));
     let _ = std::fs::remove_dir_all(&scratch);
     let (files, next) = (Arc::new(files), Arc::new(AtomicUsize::new(0)));
     let workers: Vec<_> = (0..jobs.clamp(1, files.len()))
-        .map(|_| {
-            let (files, next, dir, scratch) =
-                (files.clone(), next.clone(), dir.clone(), scratch.clone());
+        .map(|worker| {
+            let (files, next, dir) = (files.clone(), next.clone(), dir.clone());
+            let scratch = scratch.join(worker.to_string());
             std::thread::spawn(move || {
                 antt_terms::with_large_stack(move |stack| {
                     let mut tally = Tally::default();

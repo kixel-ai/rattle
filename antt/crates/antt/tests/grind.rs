@@ -227,7 +227,9 @@ fn run_as(command: &str, tag: &str, files: &[(&str, &str)]) -> std::process::Out
 fn run_with(words: &[&str], tag: &str, files: &[(&str, &str)]) -> std::process::Output {
     let dir = scratch(tag, files);
     let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
-    // (one cache for the whole test program: the libraries are elaborated once)
+    // The libraries need only be elaborated once. Share the cache, one
+    // writer at a time, even when the test harness runs tests in parallel.
+    let _writer = common::cache_writer();
     let out = Command::new(common::antt_program())
         .env(
             "ANTT_CACHE_DIR",

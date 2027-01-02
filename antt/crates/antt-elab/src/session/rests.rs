@@ -57,6 +57,142 @@ pub fn axioms_rested_on<'m>(modules: impl IntoIterator<Item = &'m ModuleReport>)
     all.into_iter().collect()
 }
 
+/// No kernel item need mention a module exported whole. Keep these edges
+/// separate from imports and from the item reads recorded in checked files.
+#[derive(Default)]
+pub(super) struct Whole {
+    pub failed: Option<String>,
+    pub aliases: std::collections::BTreeMap<String, Vec<String>>,
+    pub children: std::collections::BTreeMap<String, Vec<String>>,
+}
+
+impl Whole {
+    pub(super) fn add(&self, reports: &[ModuleReport], passes: &[String], own: &mut Vec<RestedOn>) {
+        if passes.is_empty() {
+            return;
+        }
+        let by_name = reports.iter().map(|m| (m.name.as_str(), m)).collect();
+        self.gather(&by_name, passes, own);
+    }
+
+    fn visit(&self, passes: &[String], mut visit: impl FnMut(&str)) {
+        let mut seen = std::collections::BTreeSet::new();
+        let mut todo = Vec::from_iter(passes.iter());
+        while let Some(name) = todo.pop() {
+            if !seen.insert(name) {
+                continue;
+            }
+            visit(name);
+            todo.extend(self.aliases.get(name).into_iter().flatten());
+            todo.extend(self.children.get(name).into_iter().flatten());
+        }
+    }
+
+    /// In an entry opened before its header was known, only imported
+    /// modules and their public exports have had their children read.
+    pub(super) fn missing_child(&self, passes: &[String]) -> Option<String> {
+        let mut missing = None;
+        self.visit(passes, |name| {
+            if let Some(children) = self.children.get(name) {
+                for child in children {
+                    if !self.children.contains_key(child) {
+                        missing.get_or_insert_with(|| child.clone());
+                    }
+                }
+            }
+        });
+        missing
+    }
+
+    fn gather(
+        &self,
+        by_name: &std::collections::BTreeMap<&str, &ModuleReport>,
+        passes: &[String],
+        own: &mut Vec<RestedOn>,
+    ) {
+        self.visit(passes, |name| {
+            if name == AXIOM_MODULE_NAME {
+                // Built-ins have no module report.
+                own.extend(BUILT_IN_AXIOMS.map(|whole| {
+                    RestedOn {
+                        module: AXIOM_MODULE_NAME.into(),
+                        name: whole
+                            .strip_prefix(AXIOM_PREFIX)
+                            .expect("built-in axiom")
+                            .into(),
+                    }
+                }));
+                return;
+            }
+            // A named block belongs to the enclosing file's report.
+            let mut at = Some(name);
+            while let Some(module) = at {
+                if let Some(m) = by_name.get(module) {
+                    own.extend(declared_or_rested_on(&m.name, &m.decls, &m.rests_on));
+                    break;
+                }
+                at = module.rsplit_once('.').map(|it| it.0);
+            }
+        });
+        own.sort();
+        own.dedup();
+    }
+
+    /// The final tables also know about named blocks, which cannot be
+    /// distinguished from items by the header alone.
+    pub(super) fn tables(&mut self, modules: &[ModuleReport], nodes: &crate::elab::around::Nodes) {
+        for module in modules {
+            let Some(node) = nodes.of(&module.name) else {
+                continue;
+            };
+            let targets = node
+                .rows()
+                .filter(|row| row.public)
+                .filter_map(|row| row.module());
+            for target in targets {
+                let passes = self.aliases.entry(module.name.clone()).or_default();
+                if !passes.iter().any(|name| name == &**target) {
+                    passes.push(target.to_string());
+                }
+            }
+        }
+    }
+
+    /// Settle the public reports after the last dependency has arrived, including
+    /// those that stood as judged. Keep the original lists for the parts' ties.
+    pub(super) fn settle(
+        &self,
+        modules: &mut [ModuleReport],
+        opts: &CheckOptions,
+    ) -> std::collections::BTreeMap<String, Vec<RestedOn>> {
+        let mut written = std::collections::BTreeMap::new();
+        if self.aliases.is_empty() {
+            return written;
+        }
+        let by_name = modules.iter().map(|m| (m.name.as_str(), m)).collect();
+        let mut updates = Vec::new();
+        for (i, m) in modules.iter().enumerate() {
+            let Some(passes) = self.aliases.get(&m.name) else {
+                continue;
+            };
+            if passes.is_empty() {
+                continue;
+            }
+            let mut all = m.rests_on.clone();
+            self.gather(&by_name, passes, &mut all);
+            if all != m.rests_on {
+                updates.push((i, all));
+            }
+        }
+        for (i, all) in updates {
+            let m = &mut modules[i];
+            written.insert(m.name.clone(), std::mem::replace(&mut m.rests_on, all));
+            m.hold_to(&opts.axioms);
+        }
+        written
+    }
+}
+
 /// The kernel's trust report, with `rested_on` in place of the axioms that the session holds: those go by which modules were opened, not
 /// by what rests on them. In the list they come after the definitions that were admitted with holes. Those, what came on trust and the items in whose checks native
 /// code answered go by name: the order in which a session admits modules varies with `-j` and the cache. `table` is the table of the same run.

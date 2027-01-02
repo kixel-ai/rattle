@@ -30,6 +30,7 @@ fn an_error_outside_any_declaration_is_not_a_rejected_declaration() {
     .expect("write");
     let out = Command::new(common::antt_program())
         .arg("check")
+        .arg("--no-cache")
         .arg(&file)
         .output()
         .expect("antt runs");
@@ -172,6 +173,7 @@ fn an_errors_advice_is_printed_after_what_it_found() {
     .expect("write");
     let out = Command::new(common::antt_program())
         .arg("check")
+        .arg("--no-cache")
         .arg("Advice.antt")
         .current_dir(&dir)
         .output()
@@ -200,6 +202,7 @@ fn a_dependency_cascade_is_one_line_per_root_cause() {
     .expect("write");
     let out = Command::new(common::antt_program())
         .arg("check")
+        .arg("--no-cache")
         .arg(&file)
         .output()
         .expect("antt runs");
@@ -247,7 +250,7 @@ fn a_cascade_does_not_take_another_modules_name_for_a_later_one_of_the_file() {
     }
     for run in 0..3 {
         let out = Command::new(common::antt_program())
-            .args(["check", "."])
+            .args(["check", "--no-cache", "."])
             .current_dir(&dir)
             .output()
             .expect("antt runs");
@@ -277,6 +280,7 @@ fn text_under_a_cofibration_that_never_holds_brings_no_dependency() {
     .expect("write");
     let out = Command::new(common::antt_program())
         .arg("check")
+        .arg("--no-cache")
         .arg(&file)
         .output()
         .expect("antt runs");

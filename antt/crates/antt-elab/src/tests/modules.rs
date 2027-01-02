@@ -24819,10 +24819,12 @@ fn a_declaration_keyed_inside_many_blocks_does_not_overflow_the_stack() {
         let f = format!("{}zero{}", "suc (".repeat(deep), ")".repeat(deep));
         inside_blocks(STACK, blocks, &format!("abbrev f : N\nf = {f}\n\n"), &t)
     };
+    // (512 blocks further out there is room for some 8,000, a little more or less with each change to a frame)
+    const DEEP: usize = 12_000;
     let followed = most_blocks_followed(1 << 17, |n| run(n, 2).1);
-    assert!(run(2, 16_000).1, "near the top there is stack enough for f");
+    assert!(run(2, DEEP).1, "near the top there is stack enough for f");
     for back in [0, 8, 64, 512] {
-        let (origin, admitted, _) = run(followed - back, 16_000);
+        let (origin, admitted, _) = run(followed - back, DEEP);
         assert!(
             !admitted,
             "f should find too little stack inside the blocks"

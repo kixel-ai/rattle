@@ -7,6 +7,7 @@
 //! #![edition = "2026"]         // only in a crate's root
 //! #![targets("x86_64-linux")]  // likewise
 //! #![dialect(Rust)]            // in any module
+//! #![deny(unstable_name_collisions)] // only in a crate's root
 //! ```
 
 ghost {
@@ -115,6 +116,8 @@ impl Extension {
 #[derive(Drop)]
 pub(crate) struct CrateSettings {
     edition: Edition,
+    /// Whether the root says `#![deny(unstable_name_collisions)]`.
+    denies_collisions: bool,
     /// Those of each module that picks a dialect.
     by_module: HashMap<ItemId, Settings>,
     /// That of each module that has a file.
@@ -126,6 +129,7 @@ impl CrateSettings {
     pub(crate) fn new(edition: Edition) -> Self {
         CrateSettings {
             edition,
+            denies_collisions: false,
             by_module: HashMap::new(),
             extensions: HashMap::new(),
             configuration: Configuration::without_features(Tests::Erased),
@@ -138,6 +142,13 @@ impl CrateSettings {
     }
 
     pub(crate) fn of(&self, names: &Names, module: ItemId) -> Settings {
+        Settings {
+            denies_collisions: self.denies_collisions,
+            ..self.of_dialect(names, module)
+        }
+    }
+
+    fn of_dialect(&self, names: &Names, module: ItemId) -> Settings {
         let mut next = Some(module);
         while !self.by_module.is_empty()
             && let Some(current) = next
@@ -159,7 +170,9 @@ impl CrateSettings {
     }
 
     pub(crate) fn is_same(&self, other: &CrateSettings) -> bool {
-        self.edition.settings() == other.edition.settings() && self.by_module == other.by_module
+        self.edition.settings() == other.edition.settings()
+            && self.denies_collisions == other.denies_collisions
+            && self.by_module == other.by_module
     }
 }
 
@@ -195,6 +208,7 @@ impl Definitions {
         only_attribute(root, "total")?;
         let edition = edition_of(root)?;
         self.settings = CrateSettings::new(edition);
+        self.settings.denies_collisions = denies_collisions(root);
         self.main = main_of(root);
         self.targets = targets(root, edition, dependencies)?;
         Ok(())
@@ -353,8 +367,21 @@ fn targets(
     Ok(targets)
 }
 
+/// The expander erases these unless they name this lint, which is the only one.
+fn denies_collisions(root: &File<'_>) -> bool {
+    let items = root.items();
+    for index in 0..items.len() {
+        if let ItemKind::InnerAttribute(attribute) = items.element(index).kind()
+            && matches!(attribute.name().as_str(), "deny" | "forbid")
+        {
+            return true;
+        }
+    }
+    false
+}
+
 pub(crate) fn is_option(attribute: Attribute<'_>) -> bool {
-    matches!(attribute.name().as_str(), "edition" | "targets")
+    matches!(attribute.name().as_str(), "deny" | "edition" | "forbid" | "targets")
 }
 
 fn only_attribute<'s>(root: &'s File<'_>, name: &str) -> Outcome<Option<Attribute<'s>>> {

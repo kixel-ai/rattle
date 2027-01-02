@@ -60,7 +60,7 @@ fn generic(parser: &mut Parser<'_>)
     attribute_list(parser);
     if parser.at(Lifetime) {
         parser.keep();
-        optional_bounds(parser);
+        optional_bounds(parser, false);
         parser.close(start, Form::LifetimeParameter);
     } else if parser.eat(Const) {
         parser.token(Identifier);
@@ -74,7 +74,7 @@ fn generic(parser: &mut Parser<'_>)
         parser.close(start, Form::LevelParameter);
     } else {
         parser.token(Identifier);
-        optional_bounds(parser);
+        optional_bounds(parser, false);
         if parser.eat(Eq) {
             parser.run(Task::Type)
         } else {
@@ -94,11 +94,11 @@ fn const_default(parser: &mut Parser<'_>)
     }
 }
 
-pub(super) fn optional_bounds(parser: &mut Parser<'_>)
-    ensures { Parses optional_bounds parser.old parser.new }
+pub(super) fn optional_bounds(parser: &mut Parser<'_>, supertraits: bool)
+    ensures { Parses (optional_bounds supertraits) parser.old parser.new }
 {
     if parser.eat(Colon) {
-        parser.run(Task::BoundList)
+        parser.run(Task::BoundList(supertraits))
     } else {
         parser.absent()
     }
@@ -193,7 +193,7 @@ fn predicate(parser: &mut Parser<'_>)
         parser.run(Task::Type)
     }
     parser.expect(Colon);
-    parser.run(Task::BoundList);
+    parser.run(Task::BoundList(false));
     parser.close(start, Form::Predicate);
 }
 

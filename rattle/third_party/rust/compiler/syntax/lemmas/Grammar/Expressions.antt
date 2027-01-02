@@ -19,7 +19,7 @@ from Rattle.syntax.specs.Lemmas.Grammar.Calculus use
 from Rattle.syntax.specs.Lemmas.Grammar.Calculus.Compound use called, close, marked, with_next
 from Rattle.syntax.specs.Lemmas.Grammar.Calculus.Loops use chained
 from Rattle.syntax.specs.Lemmas.Grammar.Calculus.Single use
-    absent, closure_hints, fail, nothing, skip, skip_byte
+    absent, closure_hints, fail, nothing, skip, skip_byte, skip_hints
 from Rattle.syntax.specs.Lemmas.Grammar.Conditions use
     Agrees, Extends, Fitting, Grows, Mark, Rule, by_fitting, element_of
 from Rattle.syntax.specs.Lemmas.Grammar.Endings use Context, as_a, as_a_block, as_an_expr, as_many
@@ -226,7 +226,7 @@ statements =
       (G.hinted G.statement) statements_step statements_fitting
 
 abbrev pub open_block : Rule
-open_block = at_block ⇒ skip ∣ fail
+open_block = at_block ⇒ (skip >> (at Pound and second_is Bang ⇒ skip_hints false true ∣ nothing)) ∣ fail
 
 abbrev block_steps : Rule
 block_steps = node Form.Block (open_block >> statements >> expect CloseBrace)

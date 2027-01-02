@@ -97,6 +97,7 @@ impl<'a> Machine<'a> {
         let steps = self.steps_left;
         self.evaluator.world.is_computing = true;
         mem::swap(statics, &mut self.evaluator.world.memory.lazy);
+        self.evaluator.world.memory.place_kept_statics();
         let value = self.run_and_freeze(entry, id, writable);
         mem::swap(statics, &mut self.evaluator.world.memory.lazy);
         Computation {

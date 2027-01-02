@@ -15,6 +15,7 @@ ghost { from RattleLemmas.Results use IfErr, IfOk };
 ghost { from native.List use get_elem? as slice_get };
 
 mod elements;
+mod moved;
 mod offsets;
 mod tuples;
 
@@ -223,7 +224,8 @@ impl<'src> Checker<'src> {
                     {
                         if self.can_name(item, field) {
                             let field_ty = self.instantiate_field(span, item, field, ty);
-                            return self.cx.add(ExprKind::Field(base, index), field_ty, span);
+                            let place = self.cx.add(ExprKind::Field(base, index), field_ty, span);
+                            return self.out_of_moved(place);
                         }
                         has_private = true;
                     }
@@ -354,7 +356,8 @@ impl<'src> Checker<'src> {
             return done(self.reject(name_span, Error::RepeatedField));
         }
 
-        let field_ty = self.field_type(name_span, begun.item, declared, begun.ty);
+        let declared_ty = self.field_type(name_span, begun.item, declared, begun.ty);
+        let field_ty = self.written_field_type(declared_ty);
         let later = OpenVariant {
             next: begun.next + 1,
             ..begun
@@ -375,7 +378,8 @@ impl<'src> Checker<'src> {
         requires { HasOpenVariant self.old.cx begun × HasField self.old.cx field }
         ensures { Continues self.old.cx self.new.cx result }
     {
-        let fields = self.cx.fill_field(begun.fields, field);
+        let given = self.field_for(begun, field);
+        let fields = self.cx.fill_field(begun.fields, given);
         self.next_named_field(OpenVariant { fields, ..begun }, written)
     }
 
@@ -522,7 +526,7 @@ impl<'src> Checker<'src> {
         };
         self.coerced(
             arguments.element(begun.next),
-            field_ty,
+            self.written_field_type(field_ty),
             Rest::PositionalField(later, path, arguments, field),
         )
     }
@@ -532,13 +536,14 @@ impl<'src> Checker<'src> {
         requires { HasOpenVariant self.old.cx begun }
         ensures { Grows self.old.cx self.new.cx × HasOpenVariant self.new.cx result }
     {
-        let (field, ty) = self.field_at(
+        let (field, declared) = self.field_at(
             begun.span,
             begun.item,
             begun.variant,
             begun.next,
             begun.ty,
         );
+        let ty = self.written_field_type(declared);
         let placeholder = self.placeholder(begun.span, ty);
         OpenVariant {
             next: begun.next.saturating_add(1),
@@ -608,7 +613,8 @@ impl<'src> Checker<'src> {
         requires { HasOpenVariant self.old.cx begun × HasField self.old.cx field }
         ensures { Continues self.old.cx self.new.cx result }
     {
-        let fields = self.cx.fill_field(begun.fields, field);
+        let given = self.field_for(begun, field);
+        let fields = self.cx.fill_field(begun.fields, given);
         self.next_positional_field(OpenVariant { fields, ..begun }, path, arguments)
     }
 

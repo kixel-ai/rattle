@@ -3,7 +3,7 @@
 
 //! Editing one piece of a crate's text.
 
-use crate::fixture::{accepted, app, core, id, resolve_source};
+use crate::fixture::{accepted, app, core, core_with, id, resolve_source};
 use base::{ItemId, Span};
 use pool::Pool;
 use resolve::{Changes, Definitions, Interface, Location, Source};
@@ -175,6 +175,41 @@ fn other_edits_are_not() {
     assert!(update("x: u8", "x: Missing").is_none());
 }
 
+/// Whether an update of the functions, and one of the file, takes this method's body in place of the one
+/// that it had.
+fn updates_body(before: &str, after: &str) -> (bool, bool) {
+    let root = "mod edited; trait Put { fn put(&self, a: u8, b: u8) -> u8; }";
+    let text = "
+        #![dialect(Rust)]
+        use core::marker::Sized;
+        impl<T: ?Sized + crate::Put> crate::Put for &T { fn put(&self, a: u8, b: u8) -> u8 { BODY } }
+    ";
+    let (root_file, old_file, new_file) = (
+        crate::fixture::parsed(root),
+        crate::fixture::parsed(&text.replace("BODY", before)),
+        crate::fixture::parsed(&text.replace("BODY", after)),
+    );
+    let (old, new) = (edited(&old_file), edited(&new_file));
+    let core = [core_with("pub mod marker { pub trait Sized {} }")];
+
+    let (mut resolved, located) = with_second(source(&root_file), old, &core);
+    let by_function = resolved
+        .definitions
+        .update_functions(old, &located, new)
+        .is_some();
+    (by_function, updates_second(source(&root_file), old, new, &core))
+}
+
+#[test]
+fn a_method_that_starts_or_stops_passing_calls_on_is_no_plain_edit() {
+    let (passes, swaps) = ("(**self).put(a, b)", "(**self).put(b, a)");
+    assert_eq!(updates_body(passes, swaps), (false, false));
+    assert_eq!(updates_body(swaps, passes), (false, false));
+    assert_eq!(updates_body(swaps, "a"), (true, true));
+    // A crate with a method that passes calls on has none of its files updated alone.
+    assert_eq!(updates_body(passes, "(**self).put(a,  b)"), (true, false));
+}
+
 #[test]
 fn a_file_resolves_alone_unless_other_headers_could_tell() {
     assert!(updates_file("// item", "struct New; impl Show for New {}"));
@@ -282,7 +317,8 @@ fn another_files_alias_may_name_a_type_that_is_not_back_yet() {
     assert!(updates_second(
         source(&root_file),
         edited(&old_file),
-        edited(&new_file)
+        edited(&new_file),
+        &[],
     ));
 }
 
@@ -290,12 +326,17 @@ fn edited<'s>(file: &'s std::sync::Arc<syntax::ParsedFile>) -> Source<'s> {
     Source::new(id("app::edited"), file)
 }
 
-fn updates_second<'s>(root: Source<'s>, old: Source<'s>, new: Source<'_>) -> bool {
-    let (pool, mut sources) = (Pool::new(1), Vec::new());
+/// The crate of these two files, and where the items of the second are.
+fn with_second<'s>(
+    root: Source<'s>,
+    second: Source<'s>,
+    dependencies: &[Interface],
+) -> (resolve::Resolved<'s>, Vec<(ItemId, Span)>) {
+    let mut sources = Vec::new();
     sources.push(root);
-    sources.push(old);
-    let mut resolved = resolve::resolve_crate(&pool, "app", &sources, &[]);
-    assert!(resolved.errors.is_empty());
+    sources.push(second);
+    let resolved = resolve::resolve_crate(&Pool::new(1), "app", &sources, dependencies);
+    assert_eq!(resolved.errors.first(), None);
 
     let mut located = Vec::new();
     for location in &resolved.locations {
@@ -303,9 +344,19 @@ fn updates_second<'s>(root: Source<'s>, old: Source<'s>, new: Source<'_>) -> boo
             located.push((location.id, location.item.span()));
         }
     }
+    (resolved, located)
+}
+
+fn updates_second<'s>(
+    root: Source<'s>,
+    old: Source<'s>,
+    new: Source<'_>,
+    dependencies: &[Interface],
+) -> bool {
+    let (mut resolved, located) = with_second(root, old, dependencies);
     resolved
         .definitions
-        .update_file(old, &located, new, &pool)
+        .update_file(old, &located, new, &Pool::new(1))
         .is_some()
 }
 
@@ -330,6 +381,7 @@ fn another_file_may_implement_a_trait_that_is_not_back_yet() {
     assert!(updates_second(
         source(&root_file),
         edited(&old_file),
-        edited(&new_file)
+        edited(&new_file),
+        &[],
     ));
 }

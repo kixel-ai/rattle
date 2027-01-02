@@ -50,8 +50,9 @@ pub(crate) enum Task {
     ArrayTypeRest(Mark),
     ResultType,
     Annotation,
-    BoundList,
-    MoreBounds(u32),
+    /// Whether they are supertraits.
+    BoundList(bool),
+    MoreBounds(bool, u32),
     TraitPath,
 
     // Patterns
@@ -186,10 +187,10 @@ fn step(parser: &mut Parser<'_>, task: Task)
         Task::ArrayTypeRest(start) => types::array_type_rest(parser, start),
         Task::ResultType => types::result_type(parser),
         Task::Annotation => types::annotation(parser),
-        Task::BoundList => types::bound_list(parser),
-        Task::MoreBounds(limit) => {
-            types::plus(parser);
-            types::bounds(parser, limit);
+        Task::BoundList(supertraits) => types::bound_list(parser, supertraits),
+        Task::MoreBounds(supertraits, limit) => {
+            types::plus(parser, supertraits);
+            types::bounds(parser, limit, supertraits);
         }
         Task::TraitPath => types::trait_path(parser),
 

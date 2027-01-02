@@ -34,6 +34,9 @@ impl Definitions {
             || self.changes_claim(new)
             || self.depends_on_reach
             || !self.places.is_empty()
+            // A body may stop passing calls on while its header stays, and callers would not be checked again.
+            // One that starts to is found below.
+            || self.passing_on.iter().any(|it| self.is_local(*it))
             || self.depends_on_macros(old)
             || self.depends_on_macros(new)
             || before.has_macros(old)
@@ -71,7 +74,10 @@ impl Definitions {
         let glob_count = others.len();
         self.names_mut().set_globs(others);
 
+        let passing_on = self.passing_on.clone();
         let locations = resolve_file(self, new, pool);
+        let passes_alike = self.passing_on == passing_on;
+        self.passing_on = passing_on;
         let has_traits = self.forget_stale();
         let has_same_globs =
             matches!(self.names().globs().get(glob_count..), Some(found) if are_globs_of(found, &globs, &modules));
@@ -82,7 +88,7 @@ impl Definitions {
         let later = removal_from(self, item_count, binding_count).swap(self);
         let restored = earlier.swap(self);
 
-        let locations = locations.filter(|_| has_same_globs && only_added && has_traits)?;
+        let locations = locations.filter(|_| has_same_globs && only_added && has_traits && passes_alike)?;
         let place = if is_leaf {
             Place::LeafFile
         } else {

@@ -208,6 +208,7 @@ impl Loaded {
             .copy_libraries(ItemId::root(krate), name_count(others), is_large(sources));
         definitions.paths = paths;
         definitions.forms = from.forms.clone();
+        definitions.passing_on = from.passing_on.clone();
         definitions.macros = from.macros.clone();
         definitions.index = Index::above(&inherited.index, shards);
         definitions.loaded = first.to_vec();
@@ -355,6 +356,8 @@ impl Definitions {
         if !has_same_names || !self.forms.add_all(interface.forms()) {
             return Err(self.why_it_disagrees(interface));
         }
+        self.passing_on
+            .extend(interface.passing_on().iter().copied());
         for &(lang, id) in interface.library().langs() {
             if self.items.lang(lang).unwrap_or(id) != id {
                 return Err(Error::DuplicateLangItem);

@@ -129,6 +129,13 @@ impl<'src> Checker<'src> {
         }
 
         let is_inherent = found.is_some();
+        if self.cx.settings().denies_collisions
+            && let Some((method, _)) = found
+            && method.item.is_in_library()
+            && self.hides_a_trait(pointer, ty, taken, in_scope)
+        {
+            return Err(resolve::Error::HidesTraitMethod);
+        }
         if found.is_none() {
             let lent = self.lent_to(in_scope, ty, taken);
             for &method in in_scope {
@@ -155,6 +162,33 @@ impl<'src> Checker<'src> {
         } else {
             Ok(found)
         }
+    }
+
+    /// Whether a trait that isn't the library's has a method that takes a `ty` in this way too.
+    #[cold]
+    fn hides_a_trait(
+        &mut self,
+        pointer: Option<Holder>,
+        ty: Ty,
+        taken: Receiver,
+        in_scope: &[Method<'src>],
+    ) -> bool
+        requires { HasTy self.old.cx ty × All (HasMethod self.old.cx) in_scope.now }
+        ensures { Grows self.old.cx self.new.cx }
+    {
+        let doubt = self.lookup_doubt;
+        let lent = self.lent_to(in_scope, ty, taken);
+        let mut is_hidden = false;
+        for &method in in_scope {
+            if !method.item.is_in_library()
+                && takes_self_in(&self.cx, method, pointer)
+                && self.implementor(method, ty, lent, taken).is_some()
+            {
+                is_hidden = true;
+            }
+        }
+        self.lookup_doubt = doubt;
+        is_hidden
     }
 
     /// Some of the library's types have a method for the usual form of a trait's. If it gives text or a

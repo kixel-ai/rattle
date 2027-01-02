@@ -20,6 +20,8 @@ pub enum Error {
     UnqualifiedAssociatedType,
     UnknownLifetime,
     AmbiguousName,
+    /// A library's own method would run in place of one of a trait that isn't the library's.
+    HidesTraitMethod,
     DuplicateName,
     FutureNameTaken,
     HidesItem,
@@ -95,6 +97,10 @@ pub enum Error {
     PanicWithResult,
     NotTransparent,
     BadAlignment,
+    PackedEnum,
+    PackedAndAligned,
+    PackedTwice,
+    DiscriminantTooWide,
     NotDerivable,
     DefaultVariant,
     UnknownLangItem,
@@ -257,6 +263,8 @@ impl Error {
             Error::UnqualifiedAssociatedType => "this needs its trait, as in `<T as Trait>::Name`",
             Error::UnknownLifetime => "this lifetime isn't declared",
             Error::AmbiguousName => "this name could mean more than one thing",
+            Error::HidesTraitMethod =>
+                "the library's own method of this name comes before your trait's, so call it through the trait, as `Trait::name(&value)`",
             Error::DuplicateName => "this name is already taken",
             Error::FutureNameTaken =>
                 "a module with the name of an `async fn` can't have an item `future`",
@@ -325,7 +333,8 @@ impl Error {
             Error::MissingType => "this needs a type",
             Error::DropByValue => "`drop` takes `&mut self`",
             Error::MissingBody => "this needs a body or a value",
-            Error::MissingRepr => "an enum with fields and written discriminants needs a `repr`",
+            Error::MissingRepr =>
+                "an enum with fields and written discriminants needs an integer `repr`",
             Error::MisplacedFinal => "only a trait's method can be `final`",
             Error::MisplacedBound => "a bound can't go here",
             Error::MissingBound => "this type needs a bound after its `:`",
@@ -357,6 +366,11 @@ impl Error {
             Error::NotTransparent =>
                 "`transparent` has to be the only `repr`, and all fields but one have to be `()` or `PhantomData`",
             Error::BadAlignment => "an alignment is a power of two, up to 4096",
+            Error::PackedEnum => "only a struct can be `packed`",
+            Error::PackedAndAligned => "a struct can't be both `packed` and `align`ed",
+            Error::PackedTwice => "this struct is already `packed`",
+            Error::DiscriminantTooWide =>
+                "a discriminant of a `repr(C)` enum is a C `int`, so it has to fit an `i32`",
             Error::NotDerivable => "this trait can't be derived",
             Error::DefaultVariant =>
                 "`derive(Default)` on an enum goes with `#[default]` on one unit variant",
@@ -559,7 +573,7 @@ impl Feature {
             Feature::ConstParameterType =>
                 "const parameters other than `bool`, `char` and integers of up to 64 bits",
             Feature::Repr =>
-                "a `repr` other than a struct's `C`, `transparent` or `align`, or an enum's integer type of up to 64 bits",
+                "a `repr` other than a struct's `C`, `transparent`, `packed` or `align`, or an enum's `C` or integer type of up to 64 bits",
             Feature::BindingWithTypes => "`Trait<Of<u8> = ..>`, except in a `dyn`",
             Feature::BindingWithWitnesses =>
                 "`Of<T> = ..`, if `Of` bounds its `T` by a trait that has associated types",

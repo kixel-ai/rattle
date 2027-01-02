@@ -95,7 +95,7 @@ The backends and the interpreter have these, but only their tests use them:
 - Functions such as `sin` are left to libraries.
 - `alloca`, generic statics, and C function pointers in statics.
 - Constants and tags that depend on the target, such as a negative `isize`, a field's offset or `repr(usize)`. Code that has one is lowered once for each target.
-- `repr(packed)`, `repr(u128)`, a niche in `NonZeroU128`, a valid range that wraps, unions, and the `repr(C)` layout of an enum with fields.
+- `repr(packed)`, where MIR's own layout isn't the same, `repr(u128)`, a niche in `NonZeroU128`, a valid range that wraps, unions, and the `repr(C)` layout of an enum with fields, with the same exception.
 - A `with_witness` that knows a `dyn`'s fixed parts, such as `Item = u8`, or which trait each part of a `dyn` of several is for, and a check that no label is inside a scope.
 - Volatile accesses, a weak compare-exchange, compiler fences, and hints for an optimizer such as `assume`.
 - Load-linked and store-conditional loops, so aarch64 will need its LSE instructions, and RISC-V its Zabha and Zacas extensions.

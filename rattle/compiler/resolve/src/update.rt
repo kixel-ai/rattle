@@ -25,6 +25,7 @@ use crate::definitions::Home;
 use crate::inferred::with_implied_lifetimes;
 use crate::names::{Binding, Namespace, Target};
 use crate::resolver::interfaces::is_in_doubt;
+use crate::resolver::passing_on::passes_on_otherwise;
 use crate::{Changes, Definitions, Error, Location, attributes, headers};
 use base::{ItemId, Name, Span};
 use std::collections::{HashMap, HashSet};
@@ -148,6 +149,13 @@ impl<'s> Edit<'s> {
                 item,
                 origin,
             });
+            // Callers would have to be checked again, though its header stays.
+            if let Written::Impl(it) = item.kind()
+                && it.trait_path().is_some()
+                && passes_on_otherwise(definitions, id, it)
+            {
+                return None;
+            }
             if let Written::Impl(it) = item.kind()
                 && it.trait_path().is_none()
                 && !new.needs_expanding(item)

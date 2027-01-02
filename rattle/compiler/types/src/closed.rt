@@ -105,7 +105,7 @@ impl Sort {
                 Sort::Data,
             PhantomData | UnsafeCell | MaybeUninit | MaybeNan | NonNull | ExternFn => Sort::Data,
             ManuallyDrop => Sort::Data,
-            Simd | Letters => Sort::Data,
+            Simd | Letters | Moved => Sort::Data,
             SimdElement | SupportedLaneCount => Sort::Trait,
             RefSlice | MutSlice | RefStr | RefCStr | RefDyn | MutDyn | BoxDyn => Sort::Data,
             PinDyn | PinBoxDyn => Sort::Data,
@@ -669,6 +669,7 @@ fn parameters_of_lang(lang: LangItem) -> Option<usize>
         LangItem::Result | LangItem::ControlFlow | LangItem::CloneForCopy | LangItem::DropForCopy =>
             Some(2),
         LangItem::Fn | LangItem::FnMut | LangItem::FnOnce | LangItem::DynFnOnce => Some(3),
+        LangItem::Moved => Some(3),
         _ => None,
     }
 }

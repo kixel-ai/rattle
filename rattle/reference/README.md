@@ -80,7 +80,7 @@ The reference translates these wrongly:
 - In a constant, a closure with no captures that is borrowed as a `dyn Fn` becomes a function pointer. The reference keeps the closure.
 - `#[track_caller]` is ignored, so a panic has no location.
 - `main` skips std's `enter_main` and `leave_main`, so what it prints isn't buffered.
-- `repr(packed)` is ignored, and so is `repr(C)` on an enum.
+- `repr(packed)` is ignored, and so is `repr(C)` on an enum. So a program that relies on such a layout can behave differently in stage 0.
 - An inherent method whose `self` is like `&Arc<Self>` isn't found by a method call.
 - A negative `$l:literal` isn't one operand, `$i:ident` misses some keywords, and `<-` and `...` are two tokens.
 - A `MutDyn<D>` isn't reborrowed if `D` is a parameter, so stage 0 skips four methods of `&mut dyn Iterator`.

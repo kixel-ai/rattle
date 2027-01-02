@@ -7,7 +7,8 @@ from Rattle.base.specs.Text use Text
 from Rattle.format.specs.Formatting use token_len
 from Rattle.syntax.specs.Tokens use
     after_comment, after_letters, block_len, closing_quote, closing_raw, closing_slash, hash_count,
-    is_hash, is_word_byte, quoted, quoted_up_to, raw_string, raw_up_to, unit_len, word_end
+    is_hash, is_word_byte, quoted, quoted_up_to, raw_string, raw_up_to, starts_raw_name, unit_len,
+    word_end
 from RattleLanguage.Options use is_some
 from RattleLemmas.Lists use prefix_length
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
@@ -72,10 +73,17 @@ block_fits : (text : Text)
 unfolding block_len
 block_fits text nonempty = grind_qf (slash_fits 0 1 2 (drop 2 text), length-drop 2 text)
 
+raw_name_fits : (text : Text) → starts_raw_name text ≡ true → 2 ≤ length text
+unfolding starts_raw_name
+raw_name_fits [] starts = grind_qf
+raw_name_fits (_ ∷ []) starts = grind_qf
+raw_name_fits (_ ∷ _ ∷ _) starts = omega
+
 pub token_fits :
     (text : Text) → 0 < length text → (0 < token_len text) × (token_len text ≤ length text)
 unfolding word_end unit_len quoted after_comment
 token_fits [] nonempty = absurd omega
-token_fits (byte ∷ rest) nonempty = grind_qf (word_fits rest, comment_fits rest,
+token_fits (byte ∷ rest) nonempty = grind_qf (word_fits rest, raw_name_fits rest,
+    word_fits (drop 2 rest), length-drop 2 rest, comment_fits rest,
     quote_fits byte false 1 rest omega, raw_string_fits (byte ∷ rest) nonempty,
     block_fits (byte ∷ rest) nonempty)

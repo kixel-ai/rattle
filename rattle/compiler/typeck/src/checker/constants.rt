@@ -4,7 +4,7 @@
 //! What a use of a constant stands for, and what a constant's own body may do.
 
 ghost {
-  from Rattle.typeck.specs.Ids use Grows, HasCallee, HasError, HasExpr, HasKind, HasSource, HasTys
+  from Rattle.typeck.specs.Ids use Grows, HasCallee, HasError, HasExpr, HasKind, HasSource, HasTy, HasTys
 };
 ghost { from RattleLemmas.Options use IfSome };
 
@@ -499,11 +499,32 @@ fn sees_memory(intrinsic: &types::Item) -> bool {
         )
 }
 
+/// Whether this is the call that the checker makes to read or to write a number that `packed` moves. A
+/// trait's method can't be a `const fn`, but these only copy bytes.
+fn converts_moved(cx: &Context, callee: Callee) -> bool
+    requires { HasCallee cx.now callee }
+{
+    if let Callee::Item(_, instance) = callee
+        && let &[to, from, ..] = cx.types(instance)
+    {
+        return is_moved(cx, to) || is_moved(cx, from);
+    }
+    false
+}
+
+fn is_moved(cx: &Context, ty: Ty) -> bool
+    requires { HasTy cx.now ty }
+{
+    matches!(cx.head(ty), Head::Named(id) if cx.is_lang(id, LangItem::Moved))
+}
+
 fn needs_run_time(cx: &Context, kind: ExprKind) -> bool
     requires { HasKind cx.now kind }
 {
     match kind {
-        ExprKind::Call(callee, _) => !is_constructor(cx, callee) && !is_const(cx, callee),
+        ExprKind::Call(callee, _) => {
+            !is_constructor(cx, callee) && !is_const(cx, callee) && !converts_moved(cx, callee)
+        }
         ExprKind::OverloadedDeref(_)
         | ExprKind::OverloadedIndex(..)
         | ExprKind::Elements(_)

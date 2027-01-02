@@ -193,6 +193,7 @@ fn spelling_after(text: &str, position: usize) -> (usize, &str) {
 }
 
 fn error_for(attribute: &str) -> Option<Error> {
+    let attribute = syntax::without_raw(attribute);
     if attribute == "dialect" {
         Some(Error::DialectInRsFile)
     } else if syntax::is_contract_attribute(attribute) {

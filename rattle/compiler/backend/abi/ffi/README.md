@@ -17,7 +17,7 @@ A function is `unsafe` unless it is marked `safe`. It takes and returns:
 
 - numbers, `bool` and `char`;
 - raw pointers, references, `NonNull` and `extern "C" fn`, and an `Option` of the last three;
-- enums with an integer `repr` and no fields;
+- enums with a `repr(C)` or an integer `repr`, and no fields;
 - `#[repr(C)]` structs with no `align`, whose fields are any of these but a `char` or an enum, or are arrays, slices or such structs. Another crate's private fields aren't checked.
 - Only as such a field: a `#[repr(transparent)]` struct around one of these. If its field is another crate's private one, it has to be a `MaybeUninit`.
 

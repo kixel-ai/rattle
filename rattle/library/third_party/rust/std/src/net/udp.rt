@@ -194,6 +194,86 @@ impl UdpSocket {
         self.0.set_ttl(ttl)
     }
 
+    /// Returns the UDP segmentation size used for generic segmentation offload.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn udp_segment(&self) -> io::Result<u32> {
+        self.0.udp_segment()
+    }
+
+    /// Sets the UDP segmentation size used for generic segmentation offload.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_udp_segment(&self, segment: u32) -> io::Result<()> {
+        self.0.set_udp_segment(segment)
+    }
+
+    /// Returns whether UDP generic receive offload is enabled.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn udp_gro(&self) -> io::Result<bool> {
+        self.0.udp_gro()
+    }
+
+    /// Enables or disables UDP generic receive offload.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_udp_gro(&self, is_on: bool) -> io::Result<()> {
+        self.0.set_udp_gro(is_on)
+    }
+
+    /// Returns whether IPv4 TOS metadata is enabled for received packets.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn ip_recvtos(&self) -> io::Result<bool> {
+        self.0.ip_recvtos()
+    }
+
+    /// Enables or disables IPv4 TOS metadata for received packets.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_ip_recvtos(&self, is_on: bool) -> io::Result<()> {
+        self.0.set_ip_recvtos(is_on)
+    }
+
+    /// Returns whether IPv4 packet-info metadata is enabled for received packets.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn ip_pktinfo(&self) -> io::Result<bool> {
+        self.0.ip_pktinfo()
+    }
+
+    /// Enables or disables IPv4 packet-info metadata for received packets.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_ip_pktinfo(&self, is_on: bool) -> io::Result<()> {
+        self.0.set_ip_pktinfo(is_on)
+    }
+
+    /// Returns the IPv4 path-MTU discovery mode.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn ip_mtu_discover(&self) -> io::Result<u32> {
+        self.0.ip_mtu_discover()
+    }
+
+    /// Sets the IPv4 path-MTU discovery mode.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_ip_mtu_discover(&self, value: u32) -> io::Result<()> {
+        self.0.set_ip_mtu_discover(value)
+    }
+
     #[partial]
     #[never_panics]
     #[unconfined]

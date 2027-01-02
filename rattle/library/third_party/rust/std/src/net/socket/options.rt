@@ -22,8 +22,15 @@ const SO_SNDTIMEO: u32 = 21;
 const SOL_TCP: u32 = 6;
 const TCP_NODELAY: u32 = 1;
 
+const SOL_UDP: u32 = 17;
+const UDP_SEGMENT: u32 = 103;
+const UDP_GRO: u32 = 104;
+
 const SOL_IP: u32 = 0;
 const IP_TTL: u32 = 2;
+const IP_PKTINFO: u32 = 8;
+const IP_MTU_DISCOVER: u32 = 10;
+const IP_RECVTOS: u32 = 13;
 const IP_MULTICAST_TTL: u32 = 33;
 const IP_MULTICAST_LOOP: u32 = 34;
 const IP_ADD_MEMBERSHIP: u32 = 35;
@@ -136,6 +143,91 @@ impl Socket {
     #[unconfined]
     pub(crate) fn set_ttl(&self, ttl: u32) -> io::Result<()> {
         done(linux::setsockopt_ip_ttl(self.0.descriptor, SOL_IP, IP_TTL, Some(&ttl.to_le_bytes()), 4))
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub(crate) fn udp_segment(&self) -> io::Result<u32> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_udp_segment(self.0.descriptor, SOL_UDP, UDP_SEGMENT, &mut value, &mut size))?;
+        Ok(u32::from_le_bytes([value[0], value[1], value[2], value[3]]))
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub(crate) fn set_udp_segment(&self, segment: u32) -> io::Result<()> {
+        done(linux::setsockopt_udp_segment(self.0.descriptor, SOL_UDP, UDP_SEGMENT, Some(&segment.to_le_bytes()), 4))
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub(crate) fn udp_gro(&self) -> io::Result<bool> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_udp_gro(self.0.descriptor, SOL_UDP, UDP_GRO, &mut value, &mut size))?;
+        Ok(value[0] != 0)
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub(crate) fn set_udp_gro(&self, is_on: bool) -> io::Result<()> {
+        done(linux::setsockopt_udp_gro(self.0.descriptor, SOL_UDP, UDP_GRO, Some(&flag(is_on)), 4))
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub(crate) fn ip_recvtos(&self) -> io::Result<bool> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_ip_recvtos(self.0.descriptor, SOL_IP, IP_RECVTOS, &mut value, &mut size))?;
+        Ok(value[0] != 0)
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub(crate) fn set_ip_recvtos(&self, is_on: bool) -> io::Result<()> {
+        done(linux::setsockopt_ip_recvtos(self.0.descriptor, SOL_IP, IP_RECVTOS, Some(&flag(is_on)), 4))
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub(crate) fn ip_pktinfo(&self) -> io::Result<bool> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_ip_pktinfo(self.0.descriptor, SOL_IP, IP_PKTINFO, &mut value, &mut size))?;
+        Ok(value[0] != 0)
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub(crate) fn set_ip_pktinfo(&self, is_on: bool) -> io::Result<()> {
+        done(linux::setsockopt_ip_pktinfo(self.0.descriptor, SOL_IP, IP_PKTINFO, Some(&flag(is_on)), 4))
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub(crate) fn ip_mtu_discover(&self) -> io::Result<u32> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_ip_mtu_discover(self.0.descriptor, SOL_IP, IP_MTU_DISCOVER, &mut value, &mut size))?;
+        Ok(u32::from_le_bytes([value[0], value[1], value[2], value[3]]))
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub(crate) fn set_ip_mtu_discover(&self, value: u32) -> io::Result<()> {
+        done(linux::setsockopt_ip_mtu_discover(self.0.descriptor, SOL_IP, IP_MTU_DISCOVER, Some(&value.to_le_bytes()), 4))
     }
 
     #[partial]

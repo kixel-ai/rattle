@@ -15,6 +15,7 @@ impl<T, A: Allocator> Vec<T, A> {
     #[inline]
     pub(crate) fn into_slots(self) -> Vec<Slot<T>, A>
         ensures { result ≡ specs.slot.filled self }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
         total_if { ⊤ }
         panics_only_if { ⊥ }
         spec defaults { record { ends = λ _. tt; panics = λ cause. absurd cause } }
@@ -33,6 +34,7 @@ impl<T, A: Allocator> Vec<Slot<T>, A> {
     pub(crate) fn into_values(self) -> Vec<T, A>
         requires { specs.slot.AreFull self }
         ensures { self ≡ specs.slot.filled result }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
         total_if { ⊤ }
         panics_only_if { ⊥ }
         spec defaults { record { ends = λ _. tt; panics = λ cause. absurd cause } }
@@ -63,6 +65,7 @@ impl<#[may_dangle] T, A: Allocator> Vec<Slot<T>, A> {
     pub(crate) fn set_slot_count(&mut self, count: usize)
         ensures keeps { self.new ≡ take count self.old ++ specs.slot.vacant (length self.new - length self.old) }
         ensures len { length self.new ≤ count }
+        spec { λ run. limited_to (λ _ _ _. no_effects) this-clauses run }
         total_if { ⊤ }
         panics_only_if { ⊥ }
         spec defaults { record { ends = λ _. tt; panics = λ cause. absurd cause } }

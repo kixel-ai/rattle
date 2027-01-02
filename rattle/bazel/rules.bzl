@@ -198,7 +198,7 @@ def _unproved_objects(ctx, crate):
     return crate.objects if ctx.attr.baseline else crate.dev_objects
 
 def _prove(ctx, is_program):
-    is_shared = not (is_program or ctx.attr.keeps_tests)
+    is_shared = not is_program
     return prove_crate(ctx, [dep[CrateInfo].interface for dep in ctx.attr.deps], _for_constants(ctx), is_shared)
 
 def _verdict(ctx, options, bodies, listed):
@@ -280,7 +280,9 @@ def _hosted_binary_impl(ctx):
 
 def _check_axioms(ctx):
     """Foreign code can run with no import, as a constructor does."""
-    listed = [crate_name(ctx)] + [path.partition("::")[0] for path in ctx.attr.axioms]
+    listed = [path.partition("::")[0] for path in ctx.attr.axioms]
+    if not ctx.attr.links_own:
+        listed.append(crate_name(ctx))
     for name in ctx.attr.crate[ForeignInfo].crates.to_list():
         if name not in listed:
             fail("the crate `%s` adds foreign code to this program, so `axioms` needs a path in it" % name)
@@ -332,7 +334,6 @@ _ATTRIBUTES = _STEP_ATTRIBUTES | _FUEL | FOREIGN_ATTRIBUTES | PROOF_ATTRIBUTES |
     "debug_assertions": attr.bool(doc = "Whether its `.rs` files have them.", default = True),
     "deps": attr.label_list(doc = "The crates that it names.", providers = [CrateInfo]),
     "keeps_tests": attr.bool(doc = "Whether it is another target's NAME.tests."),
-    "proves_on_build": attr.bool(doc = "If False, only a theorem_test or a verdict checks its proofs.", default = True),
     "root": attr.label(doc = "The file of its root module.", allow_single_file = [".rs", ".rt"], mandatory = True),
     "srcs": attr.label_list(doc = "All its source files, and those that they include.", allow_files = True),
     "with_tests": attr.label(doc = "Its NAME.tests, which is proved with it."),
@@ -372,7 +373,10 @@ _hosted_binary = rule(
 )
 _conditional_binary = rule(
     implementation = _conditional_binary_impl,
-    attrs = _LINK_ATTRIBUTES | _FALLBACK | _RUNTIME_CONFIG | PROOF_ATTRIBUTES | {"image": attr.label(executable = True, cfg = "target")},
+    attrs = _LINK_ATTRIBUTES | _FALLBACK | _RUNTIME_CONFIG | PROOF_ATTRIBUTES | {
+        "image": attr.label(executable = True, cfg = "target"),
+        "links_own": attr.bool(doc = "Whether its own crate links `cc_deps` or `rust_deps`, and not only libc."),
+    },
     executable = True,
 )
 
@@ -505,7 +509,7 @@ def rattle_binary(name, deps = [], cc_deps = None, rust_deps = None, axioms = []
     link_image(image, crate, name + ".imports")
     if foreign:
         proving = _among(attributes, ["large", "logic", "proof_megabytes"])
-        _conditional_binary(name = name, axioms = axioms, crate = crate, fallback = fallback, image = image, profile = profile, **(common | level | config | proving))
+        _conditional_binary(name = name, axioms = axioms, crate = crate, links_own = bool(cc_deps or rust_deps), fallback = fallback, image = image, profile = profile, **(common | level | config | proving))
     else:
         _hosted_binary(name = name, crate = crate, image = image, **(common | level | config))
 
@@ -517,8 +521,10 @@ def rattle_exports(name, crate, tags = [], **kwargs):
     _imports(name = name + ".imports", crate = crate, tags = tags)
     image_library(name, crate, name + ".imports", tags = tags, **kwargs)
 
-def rattle_join(name, crate, image, stack_size = 0, table_space = 0, foreign_stack = 0, tags = [], **kwargs):
+def rattle_join(name, crate, image, stack_size = 0, table_space = 0, foreign_stack = 0, tags = [], proved = None, **kwargs):
     """Adds a crate's code to an image that links its `rattle_exports`. No verdict covers the result."""
+    if proved != False:
+        fail("%s needs an explicit `proved = False`" % name)
     _hosted_binary(name = name, crate = crate, image = image, tags = tags, **(_sizes(stack_size, table_space, foreign_stack) | kwargs))
 
 def _harness(name, root, with_tests, proofs, attributes):

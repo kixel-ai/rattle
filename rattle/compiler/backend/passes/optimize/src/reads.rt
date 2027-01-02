@@ -157,6 +157,15 @@ fn add_vector(operation: &VectorOp<'_>, locals: &mut Table<Local>)
             add(*a, locals);
             add(*b, locals);
         }
+        VectorOp::AvgRound(a, b)
+        | VectorOp::RoundingShr(a, b)
+        | VectorOp::DotPairs(a, b)
+        | VectorOp::SumAbsDiff(a, b)
+        | VectorOp::WideningMul(a, b) => {
+            add(*a, locals);
+            add(*b, locals);
+        }
+        VectorOp::SaturatingNarrow(a) => add(*a, locals),
         VectorOp::SetLane(a, b, c) | VectorOp::ShuffleBy(a, b, c) => add_three(*a, *b, *c, locals),
         VectorOp::Select(mask, a, b)
         | VectorOp::MaskedLoad(mask, a, b)

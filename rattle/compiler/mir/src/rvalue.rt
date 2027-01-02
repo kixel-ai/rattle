@@ -148,6 +148,13 @@ pub enum VectorOp<'a> {
     /// The state, and then the words.
     Sha256Rounds(Operand, Operand),
     Sha256Schedule(Operand),
+    /// Codec-oriented lane operations. Their result shape is the destination's vector type.
+    AvgRound(Operand, Operand),
+    SaturatingNarrow(Operand),
+    RoundingShr(Operand, Operand),
+    DotPairs(Operand, Operand),
+    SumAbsDiff(Operand, Operand),
+    WideningMul(Operand, Operand),
 }
 
 copy_elements!(Operand, Projection, GenericArg);

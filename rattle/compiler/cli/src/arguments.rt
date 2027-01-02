@@ -10,6 +10,8 @@ use runtime::RuntimeConfig;
 pub const USAGE: &str = "\
 usage: rattle STEP --crate-name NAME --output FILE [OPTION]... INPUT...
 
+`rattle version` prints the compiler, AnTT and stated-logic source stamps.
+
 steps:
   build NAME=ROOT[,DEPENDENCY]...
                           compile these crates and link them, with no proofs; for a crate that is
@@ -74,6 +76,12 @@ options:
                             The typing step then writes only that it passed
   --mir                     make a verdict write the MIR that it verified, in place of an executable;
                             `verified compile` reads that file
+                            with interpret, read one such whole-program file
+  --mir-opt scalarize       run the MIR optimizer before exporting a verdict with `--mir`
+                            pass each crate's `--bodies` for inline and cold hints
+  --mir-metadata FILE       with theorem, write contract evidence beside the proof; with verdict,
+                            write optimization facts for the exported MIR
+  --mir-evidence FILE       use one theorem's evidence for `verdict --mir --mir-metadata FILE`
   --checked-logic FOLDER    the output of the logic step
   --contracts FILE          the contracts of a crate below; given its own, a theorem reuses them
   --antt NAME=FILE          a file of specs/ or proofs/, like Lib.antt=specs/Lib.antt;
@@ -192,6 +200,13 @@ pub enum Level {
     Baseline,
 }
 
+/// An optional transformation applied only to a MIR file written for another backend.
+#[derive(Clone, Copy)]
+pub enum MirOpt {
+    None,
+    Scalarize,
+}
+
 #[derive(Drop)]
 pub struct Arguments<'a> {
     pub step: Step,
@@ -223,6 +238,9 @@ pub struct Arguments<'a> {
     pub skips_callees: bool,
     pub warns_of_weak_contracts: bool,
     pub writes_mir: bool,
+    pub mir_opt: MirOpt,
+    pub mir_evidence: Vec<&'a str>,
+    pub mir_metadata: Option<&'a str>,
     pub refuses_fallback: bool,
     asks_for_notes: bool,
     pub checked_logic: Option<&'a str>,
@@ -285,6 +303,9 @@ impl<'a> Arguments<'a> {
             skips_callees: false,
             warns_of_weak_contracts: false,
             writes_mir: false,
+            mir_opt: MirOpt::None,
+            mir_metadata: None,
+            mir_evidence: Vec::new(),
             refuses_fallback: false,
             asks_for_notes: false,
             checked_logic: None,
@@ -336,6 +357,13 @@ impl<'a> Arguments<'a> {
                 arguments.is_sliced = true;
             } else if word.as_str() == "--mir" {
                 arguments.writes_mir = true;
+            } else if word.as_str() == "--mir-opt" {
+                let Some(value) = words.next() else {
+                    return Err(String::from("error: `--mir-opt` needs a value"));
+                };
+                arguments.set_mir_opt(value.as_str())?;
+            } else if let Some(value) = word.strip_prefix("--mir-opt=") {
+                arguments.set_mir_opt(value)?;
             } else if word.as_str() == "--whole-program" {
                 arguments.is_whole_program = true;
             } else if word.as_str() == "--unreliable" {
@@ -466,7 +494,7 @@ impl<'a> Arguments<'a> {
         // The driver removes a previous verdict's list even when the next step fails.
         let axioms = crate::disk::axioms_beside(self.output);
         let partial = crate::disk::partial_path(self.output);
-        match self.codegen_output.or(self.export_output) {
+        match self.codegen_output.or(self.export_output).or(self.mir_metadata) {
             _ if self.may_read(self.output) => Err(overwrites(self.output)),
             _ if self.may_read(&axioms) => Err(overwrites(&axioms)),
             _ if self.is_incremental && self.may_read(&partial) => Err(overwrites(&partial)),
@@ -513,9 +541,48 @@ impl<'a> Arguments<'a> {
     }
 
     fn check_mir(&self) -> Result<(), String> {
-        if self.writes_mir && (self.image.is_some() || !matches!(self.step, Step::Verdict)) {
-            return Err(String::from("error: only a verdict with no `--image` takes `--mir`"));
+        let verdict = matches!(self.step, Step::Verdict) && self.image.is_none();
+        if self.writes_mir && !verdict && !matches!(self.step, Step::Interpret) {
+            return Err(String::from(
+                "error: only a verdict with no `--image`, or `interpret`, takes `--mir`",
+            ));
         }
+        if !matches!(self.mir_opt, MirOpt::None) && !(verdict && self.writes_mir) {
+            return Err(String::from(
+                "error: `--mir-opt` needs a verdict with `--mir` and no `--image`",
+            ));
+        }
+        let transforms = !matches!(self.mir_opt, MirOpt::None) || self.mir_metadata.is_some();
+        if verdict && transforms && !self.axioms.is_empty() {
+            return Err(String::from(
+                "error: `--mir-opt` and `--mir-metadata` don't support a verdict with `--axiom`",
+            ));
+        }
+        let exporting = verdict && self.writes_mir && self.mir_metadata.is_some();
+        if !self.mir_evidence.is_empty() && !exporting {
+            return Err(String::from("error: `--mir-evidence` needs a MIR metadata export"));
+        }
+        if let Some(path) = self.mir_metadata {
+            if !exporting && !(matches!(self.step, Step::Theorem) && !self.is_trial) {
+                return Err(String::from(
+                    "error: `--mir-metadata` needs a theorem or a verdict with `--mir`",
+                ));
+            }
+            if path.is_empty() || path == crate::disk::axioms_beside(self.output).as_str() {
+                return Err(String::from("error: invalid MIR metadata output"));
+            }
+        }
+        Ok(())
+    }
+
+    fn set_mir_opt(&mut self, value: &str) -> Result<(), String> {
+        if !matches!(self.mir_opt, MirOpt::None) {
+            return Err(String::from("error: `--mir-opt` may be given only once"));
+        }
+        self.mir_opt = match value {
+            "scalarize" => MirOpt::Scalarize,
+            _ => return Err(format!("error: unknown MIR export optimization `{value}`")),
+        };
         Ok(())
     }
 
@@ -574,6 +641,7 @@ impl<'a> Arguments<'a> {
             || has_name(&self.contracts, path)
             || has_name(&self.records, path)
             || has_name(&self.bodies, path)
+            || has_name(&self.mir_evidence, path)
             || has_path(&self.spec_files, path, false)
             || has_path(&self.antt_files, path, false)
             || has_path(&self.logic, path, false)
@@ -667,6 +735,9 @@ impl<'a> Arguments<'a> {
             "--edition" => self.editions.push(parse_edition(value)?),
             "--env" => self.variables.push(parse_variable(value)?),
             "--output" => self.output = value,
+            "--mir-evidence" => self.mir_evidence.push(value),
+            "--mir-metadata" if self.mir_metadata.is_none() => self.mir_metadata = Some(value),
+            "--mir-metadata" => return Err(String::from("error: duplicate `--mir-metadata`")),
             "--interface" => self.interfaces.push(value),
             "--codegen-interface" => self.codegen_interfaces.push(value),
             "--export-output" if value.ends_with(".rtg") => self.export_output = Some(value),

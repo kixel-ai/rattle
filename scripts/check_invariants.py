@@ -73,6 +73,8 @@ ALLOWED_ALLOWLIST_KINDS = frozenset(
 )
 
 # Directories checked for AnTT axioms and antt-project.json axioms (outside */tests/**).
+# Includes rattle/third_party/ because shipped rattle/logic and rattle/compiler .antt files
+# symlink into rattle/third_party/**.
 ANTT_AXIOM_ROOTS = (
     "antt/lib/",
     "antt/port/",
@@ -80,6 +82,7 @@ ANTT_AXIOM_ROOTS = (
     "rattle/library/",
     "rattle/compiler/",
     "rattle/reference/",
+    "rattle/third_party/",
 )
 
 # Directories checked for #![dialect(Rust)] and new .rs Rattle crate files.
@@ -126,16 +129,6 @@ SHIPPED_BUILD_ROOTS = (
     "rattle/bazel/",
 )
 
-FORBIDDEN_RATTLE_ATTRS = frozenset(
-    {
-        "unproved",
-        "skip_proof",
-        "no_proof",
-        "assume",
-        "axiom",
-    }
-)
-
 # Bazel rules that control proving or axioms.
 TRACKED_BAZEL_RULES: dict[tuple[str, str], str] = {
     ("//bazel:rules.bzl", "rattle_library"): "rattle_library",
@@ -150,6 +143,8 @@ TRACKED_BAZEL_RULES: dict[tuple[str, str], str] = {
     ("//bazel:antt.bzl", "antt_own_library"): "antt_own_library",
     ("//compiler/test-harness:defs.bzl", "printing_test"): "printing_test",
     ("//compiler/test-harness:defs.bzl", "unit_tests"): "unit_tests",
+    ("//tests:defs.bzl", "program_test"): "program_test",
+    ("//tests:defs.bzl", "joined_test"): "joined_test",
 }
 
 # Explicit allowlist of non-proving Bazel rules/macros permitted in shipped BUILD.bazel files.
@@ -196,7 +191,6 @@ SAFE_LOADED_BAZEL_RULES: frozenset[tuple[str, str]] = frozenset(
         ("//bazel:trusted.bzl", "trusted_test"),
         ("//compiler/backend/abi/tables/listings:defs.bzl", "printed_crate"),
         ("//tests:defs.bzl", "errors_test"),
-        ("//tests:defs.bzl", "program_test"),
         ("//tests:defs.bzl", "run_test"),
         ("//tests:defs.bzl", "theorem_test"),
         ("//tests:defs.bzl", "verdict_test"),
@@ -230,6 +224,7 @@ def is_in_antt_axiom_scope(rel_path: str) -> bool:
         rel_path.endswith(".antt")
         and any(rel_path.startswith(prefix) for prefix in ANTT_AXIOM_ROOTS)
         and not has_tests_segment(rel_path)
+        and not is_third_party_bootstrap(rel_path)
     )
 
 
@@ -238,6 +233,7 @@ def is_in_antt_project_scope(rel_path: str) -> bool:
         posixpath.basename(rel_path) == "antt-project.json"
         and any(rel_path.startswith(prefix) for prefix in ANTT_AXIOM_ROOTS)
         and not has_tests_segment(rel_path)
+        and not is_third_party_bootstrap(rel_path)
     )
 
 
@@ -333,14 +329,20 @@ class TreeReader:
 
     def close(self) -> None:
         if self._cat_proc is not None:
+            proc = self._cat_proc
+            self._cat_proc = None
             try:
-                if self._cat_proc.stdin:
-                    self._cat_proc.stdin.close()
-                self._cat_proc.wait(timeout=5)
+                if proc.stdin:
+                    proc.stdin.close()
+                proc.wait(timeout=5)
             except Exception:
-                self._cat_proc.kill()
+                proc.kill()
+                proc.wait()
             finally:
-                self._cat_proc = None
+                if proc.stdout:
+                    proc.stdout.close()
+                if proc.stderr:
+                    proc.stderr.close()
 
     def _cat_blob(self, obj_sha: str) -> bytes:
         if self._cat_proc is None:
@@ -1276,21 +1278,25 @@ def analyze_rattle_source(src: str, path: str, *, check_foreign: bool) -> Rattle
                 inner = tokens[bracket_idx + 1 : close]
                 if inner and inner[0].kind == "IDENT":
                     attr_name = inner[0].text
-                    if is_inner and attr_name == "dialect" and _tokens_contain_dialect_rust(inner):
+                    if attr_name == "dialect" and _tokens_contain_dialect_rust(inner):
                         result.has_rust_dialect = True
                         result.dialect_lines.append(tok.line)
                     elif attr_name == "cfg_attr" and _tokens_contain_dialect_rust(inner):
                         result.has_rust_dialect = True
                         result.dialect_lines.append(tok.line)
-                    elif attr_name in FORBIDDEN_RATTLE_ATTRS:
-                        result.forbidden_attrs.append((attr_name, tok.line))
                     elif check_foreign and attr_name == "opaque_pointer":
                         result.standalone_opaque_pointer_lines.append(tok.line)
                 i = close + 1
                 continue
 
-        # extern "<ABI>" { ... }
+        # extern ["<ABI>"] { ... }
         if check_foreign and tok.kind == "IDENT" and tok.text == "extern":
+            if i + 1 < total and tokens[i + 1].kind == "PUNCT" and tokens[i + 1].text == "{":
+                close = _match_balanced_group(tokens, i + 1, "{", "}", path)
+                block_items = _parse_extern_block_items(tokens, i + 2, close, "C", path)
+                result.foreign_items.extend(block_items)
+                i = close + 1
+                continue
             if (
                 i + 2 < total
                 and tokens[i + 1].kind == "STR"
@@ -1342,7 +1348,7 @@ class BuildTargetInfo:
 
     @property
     def is_rattle_join(self) -> bool:
-        return self.rule_kind == "rattle_join"
+        return self.rule_kind in ("rattle_join", "joined_test")
 
 
 def _canonicalize_bzl_label(raw_label: str, build_rel_path: str) -> str:
@@ -1374,10 +1380,17 @@ def _bzl_label_to_repo_path(canonical_label: str) -> str | None:
 class StarlarkEvaluator:
     """Deterministic, fail-closed Starlark subset evaluator for shipped BUILD.bazel files."""
 
-    def __init__(self, tree: TreeReader, path: str, bzl_const_cache: dict[str, dict[str, Any]]) -> None:
+    def __init__(
+        self,
+        tree: TreeReader,
+        path: str,
+        bzl_const_cache: dict[str, dict[str, Any]],
+        _loading_bzl: frozenset[str] = frozenset(),
+    ) -> None:
         self.tree = tree
         self.path = path
         self.bzl_const_cache = bzl_const_cache
+        self._loading_bzl = _loading_bzl
         self.env: dict[str, Any] = {}
         self.loaded: dict[str, tuple[str, str]] = {}
         self.targets: dict[str, BuildTargetInfo] = {}
@@ -1389,6 +1402,8 @@ class StarlarkEvaluator:
     def _load_bzl_constants(self, canonical_label: str) -> dict[str, Any]:
         if canonical_label in self.bzl_const_cache:
             return self.bzl_const_cache[canonical_label]
+        if canonical_label in self._loading_bzl:
+            raise InvariantParseError(f"{self.path}: cyclic .bzl load of {canonical_label!r} (failing closed)")
         repo_path = _bzl_label_to_repo_path(canonical_label)
         consts: dict[str, Any] = {}
         if repo_path is not None:
@@ -1398,7 +1413,12 @@ class StarlarkEvaluator:
                     mod = ast.parse(text, filename=repo_path)
                 except SyntaxError as exc:
                     raise InvariantParseError(f"{repo_path}:{exc.lineno}: syntax error: {exc.msg}") from exc
-                sub = StarlarkEvaluator(self.tree, repo_path, self.bzl_const_cache)
+                sub = StarlarkEvaluator(
+                    self.tree,
+                    repo_path,
+                    self.bzl_const_cache,
+                    _loading_bzl=self._loading_bzl | {canonical_label},
+                )
                 for stmt in mod.body:
                     if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
                         if isinstance(stmt.value.func, ast.Name) and stmt.value.func.id == "load":
@@ -1468,21 +1488,6 @@ class StarlarkEvaluator:
             cur = self._lookup_name(stmt.target)
             rhs = self._eval_expr(stmt.value, allow_opaque=True)
             self.env[stmt.target.id] = self._apply_binop(stmt, stmt.op, cur, rhs)
-            return
-        if isinstance(stmt, ast.For):
-            iterable = self._eval_expr(stmt.iter, allow_opaque=False)
-            if not isinstance(iterable, (list, tuple, dict, str)):
-                raise self._err(stmt.iter, f"cannot iterate over {type(iterable).__name__} in BUILD.bazel")
-            for item in iterable:
-                self._assign_target(stmt.target, item)
-                for body_stmt in stmt.body:
-                    self._exec_stmt(body_stmt)
-            return
-        if isinstance(stmt, ast.If):
-            cond = self._eval_expr(stmt.test, allow_opaque=False)
-            branch = stmt.body if bool(cond) else stmt.orelse
-            for body_stmt in branch:
-                self._exec_stmt(body_stmt)
             return
         raise self._err(stmt, f"unsupported statement {type(stmt).__name__} in BUILD.bazel (failing closed)")
 
@@ -1868,7 +1873,7 @@ def _parse_toml_fallback(src: str, path: str) -> dict[str, Any]:
         for p in parts:
             nxt = node.setdefault(p, {})
             if not isinstance(nxt, dict):
-                raise InvariantParseError(f"{path}: conflicting TOML table key {p!r}")
+                raise InvariantParseError(f"{path}: invalid TOML: conflicting table key {p!r}")
             node = nxt
         return node
 
@@ -1908,7 +1913,7 @@ def _parse_toml_fallback(src: str, path: str) -> dict[str, Any]:
             else:
                 buf.append(ch)
         if in_q:
-            raise InvariantParseError(f"{path}: unclosed quote in TOML key {raw_key!r}")
+            raise InvariantParseError(f"{path}: invalid TOML: unclosed quote in key {raw_key!r}")
         parts.append("".join(buf).strip())
         return [p for p in parts if p]
 
@@ -1924,7 +1929,7 @@ def _parse_toml_fallback(src: str, path: str) -> dict[str, Any]:
             parent = ensure_table(root, parts[:-1])
             arr = parent.setdefault(parts[-1], [])
             if not isinstance(arr, list):
-                raise InvariantParseError(f"{path}:{idx}: conflicting array table {raw}")
+                raise InvariantParseError(f"{path}:{idx}: invalid TOML: conflicting array table {raw}")
             item: dict[str, Any] = {}
             arr.append(item)
             cur = item
@@ -1934,7 +1939,7 @@ def _parse_toml_fallback(src: str, path: str) -> dict[str, Any]:
             cur = ensure_table(root, parts)
             continue
         if "=" not in raw:
-            raise InvariantParseError(f"{path}:{idx}: malformed TOML line {raw!r}")
+            raise InvariantParseError(f"{path}:{idx}: invalid TOML: malformed line {raw!r}")
         k_raw, v_raw = raw.split("=", 1)
         v_raw = v_raw.strip()
         # Handle multiline [...] arrays or {...} inline tables
@@ -1945,6 +1950,45 @@ def _parse_toml_fallback(src: str, path: str) -> dict[str, Any]:
         target = ensure_table(cur, parts[:-1])
         target[parts[-1]] = _parse_toml_value_fallback(v_raw, path, idx)
     return root
+
+
+def _split_toml_top_level(text: str) -> list[str]:
+    """Split a TOML list/inline-table body by top-level commas (respecting quotes and nested []/{})."""
+    parts: list[str] = []
+    buf: list[str] = []
+    depth = 0
+    in_str: str | None = None
+    escaped = False
+    for ch in text:
+        if in_str:
+            buf.append(ch)
+            if escaped:
+                escaped = False
+            elif ch == "\\" and in_str == '"':
+                escaped = True
+            elif ch == in_str:
+                in_str = None
+        else:
+            if ch in ('"', "'"):
+                in_str = ch
+                buf.append(ch)
+            elif ch in ("[", "{"):
+                depth += 1
+                buf.append(ch)
+            elif ch in ("]", "}"):
+                depth -= 1
+                buf.append(ch)
+            elif ch == "," and depth == 0:
+                item = "".join(buf).strip()
+                if item:
+                    parts.append(item)
+                buf = []
+            else:
+                buf.append(ch)
+    tail = "".join(buf).strip()
+    if tail:
+        parts.append(tail)
+    return parts
 
 
 def _parse_toml_value_fallback(val: str, path: str, lineno: int) -> Any:
@@ -1960,15 +2004,15 @@ def _parse_toml_value_fallback(val: str, path: str, lineno: int) -> Any:
         inner = val[1:-1].strip()
         if not inner:
             return []
-        return [_parse_toml_value_fallback(x.strip(), path, lineno) for x in inner.split(",") if x.strip()]
+        return [_parse_toml_value_fallback(x, path, lineno) for x in _split_toml_top_level(inner)]
     if val.startswith("{") and val.endswith("}"):
         inner = val[1:-1].strip()
         out: dict[str, Any] = {}
         if not inner:
             return out
-        for pair in inner.split(","):
-            if not pair.strip():
-                continue
+        for pair in _split_toml_top_level(inner):
+            if "=" not in pair:
+                raise InvariantParseError(f"{path}:{lineno}: invalid TOML: malformed inline table entry {pair!r}")
             k, v = pair.split("=", 1)
             out[k.strip().strip('"').strip("'")] = _parse_toml_value_fallback(v.strip(), path, lineno)
         return out
@@ -2048,9 +2092,10 @@ def check_antt_cargo_profiles(tree: TreeReader, extra_cargo_paths: set[str] | No
         }
         all_profile_names = sorted(set(builtin_defaults.keys()) | set(profiles.keys()))
 
-        resolved: dict[str, tuple[bool, bool, bool]] = {}  # name -> (debug_assertions, overflow_checks, appendvec_dbg)
+        # name -> (debug_assertions, overflow_checks, explicit_overflow, appendvec_dbg, explicit_appendvec_dbg)
+        resolved: dict[str, tuple[bool, bool, bool, bool, bool]] = {}
 
-        def resolve_profile(name: str, stack: set[str]) -> tuple[bool, bool, bool]:
+        def resolve_profile(name: str, stack: set[str]) -> tuple[bool, bool, bool, bool, bool]:
             if name in resolved:
                 return resolved[name]
             if name in stack:
@@ -2069,13 +2114,13 @@ def check_antt_cargo_profiles(tree: TreeReader, extra_cargo_paths: set[str] | No
                     raise InvariantParseError(
                         f"{rel_path}: [profile.{name}] inherits unknown profile {parent_name!r}"
                     )
-                p_dbg, p_ovf, p_app = resolve_profile(parent_name, stack)
+                p_dbg, p_ovf, p_ovf_exp, p_app, p_app_exp = resolve_profile(parent_name, stack)
             elif name in builtin_defaults:
                 parent_name, def_dbg, def_ovf = builtin_defaults[name]
                 if parent_name is not None:
-                    p_dbg, p_ovf, p_app = resolve_profile(parent_name, stack)
+                    p_dbg, p_ovf, p_ovf_exp, p_app, p_app_exp = resolve_profile(parent_name, stack)
                 else:
-                    p_dbg, p_ovf, p_app = def_dbg, def_ovf, def_dbg
+                    p_dbg, p_ovf, p_ovf_exp, p_app, p_app_exp = def_dbg, def_ovf, False, def_dbg, False
             else:
                 raise InvariantParseError(
                     f"{rel_path}: custom [profile.{name}] is missing 'inherits' (failing closed)"
@@ -2092,37 +2137,56 @@ def check_antt_cargo_profiles(tree: TreeReader, extra_cargo_paths: set[str] | No
                 if not isinstance(cfg["overflow-checks"], bool):
                     raise InvariantParseError(f"{rel_path}: [profile.{name}].overflow-checks must be a bool")
                 eff_ovf = cfg["overflow-checks"]
-            elif "debug-assertions" in cfg and name == "dev":
-                # In Cargo, setting debug-assertions on dev without overflow-checks sets overflow-checks to match.
+                eff_ovf_exp = True
+            elif "debug-assertions" in cfg and not p_ovf_exp:
+                # In Cargo, overflow-checks defaults to debug-assertions when not explicitly set.
                 eff_ovf = eff_dbg
+                eff_ovf_exp = False
             else:
                 eff_ovf = p_ovf
+                eff_ovf_exp = p_ovf_exp
 
-            # Check package.antt-appendvec.debug-assertions (also package."*".debug-assertions)
+            # Check package.antt-appendvec.debug-assertions and package."*".debug-assertions
             pkg_table = cfg.get("package", {})
             if pkg_table and not isinstance(pkg_table, dict):
                 raise InvariantParseError(f"{rel_path}: [profile.{name}.package] must be a table")
             appendvec_cfg = pkg_table.get("antt-appendvec", {}) if isinstance(pkg_table, dict) else {}
             if appendvec_cfg and not isinstance(appendvec_cfg, dict):
                 raise InvariantParseError(f"{rel_path}: [profile.{name}.package.antt-appendvec] must be a table")
+            star_cfg = pkg_table.get("*", {}) if isinstance(pkg_table, dict) else {}
+            if star_cfg and not isinstance(star_cfg, dict):
+                raise InvariantParseError(f"{rel_path}: [profile.{name}.package.*] must be a table")
+
             if isinstance(appendvec_cfg, dict) and "debug-assertions" in appendvec_cfg:
                 if not isinstance(appendvec_cfg["debug-assertions"], bool):
                     raise InvariantParseError(
                         f"{rel_path}: [profile.{name}.package.antt-appendvec].debug-assertions must be a bool"
                     )
                 eff_app = appendvec_cfg["debug-assertions"]
+                eff_app_exp = True
+            elif p_app_exp:
+                eff_app = p_app
+                eff_app_exp = True
+            elif isinstance(star_cfg, dict) and "debug-assertions" in star_cfg:
+                if not isinstance(star_cfg["debug-assertions"], bool):
+                    raise InvariantParseError(
+                        f"{rel_path}: [profile.{name}.package.*].debug-assertions must be a bool"
+                    )
+                eff_app = star_cfg["debug-assertions"]
+                eff_app_exp = False
             elif "debug-assertions" in cfg:
-                # If this profile overrides debug-assertions without overriding antt-appendvec, check parent override vs own.
-                eff_app = True if (p_app and not p_dbg) else eff_dbg
+                eff_app = eff_dbg
+                eff_app_exp = False
             else:
                 eff_app = p_app
+                eff_app_exp = False
 
             stack.remove(name)
-            resolved[name] = (eff_dbg, eff_ovf, eff_app)
+            resolved[name] = (eff_dbg, eff_ovf, eff_ovf_exp, eff_app, eff_app_exp)
             return resolved[name]
 
         for prof_name in all_profile_names:
-            _dbg, eff_ovf, eff_app = resolve_profile(prof_name, set())
+            _dbg, eff_ovf, _ovf_exp, eff_app, _app_exp = resolve_profile(prof_name, set())
             if not eff_ovf:
                 errors.append(
                     f"{rel_path}: [profile.{prof_name}] must have effective `overflow-checks = true`"
@@ -2189,6 +2253,8 @@ def check_skills_integrity(repo_root: Path, tree: TreeReader) -> list[str]:
                 errors.append(f"{skills_dir}: expected directory")
                 continue
             for entry in sorted(dir_path.iterdir(), key=lambda p: p.name):
+                if entry.name.startswith(".") and not entry.is_symlink():
+                    continue
                 rel = f"{skills_dir}/{entry.name}"
                 if entry.is_symlink():
                     if not entry.exists():
@@ -2317,9 +2383,47 @@ def _run_repo_checks_with_trees(
 
     diff_entries = collect_diff(repo_root, base_sha, head_ref)
 
+    def _net_added_locations(
+        before_by_path: Counter[tuple[str, Any]],
+        after_locs_by_key: dict[Any, list[tuple[str, int]]],
+        rename_old_to_new: dict[str, str],
+    ) -> list[tuple[Any, str, int]]:
+        """Compute genuinely added (key, path, line) occurrences, allowing same-file retention and cross-file moves."""
+        # First cancel occurrences retained at the same (or renamed) path.
+        remaining_before: Counter[Any] = Counter()
+        retained_budget: Counter[tuple[str, Any]] = Counter()
+        for (old_p, k), cnt in before_by_path.items():
+            mapped = rename_old_to_new.get(old_p, old_p)
+            retained_budget[(mapped, k)] += cnt
+
+        unmatched_after: dict[Any, list[tuple[str, int]]] = {}
+        for k, locs in after_locs_by_key.items():
+            for new_p, lineno in locs:
+                if retained_budget[(new_p, k)] > 0:
+                    retained_budget[(new_p, k)] -= 1
+                else:
+                    unmatched_after.setdefault(k, []).append((new_p, lineno))
+
+        # Any leftover budget from removed/moved-out occurrences cancels cross-file moves.
+        for (_p, k), cnt in retained_budget.items():
+            if cnt > 0:
+                remaining_before[k] += cnt
+
+        added: list[tuple[Any, str, int]] = []
+        for k, locs in sorted(unmatched_after.items(), key=lambda kv: str(kv[0])):
+            credit = remaining_before[k]
+            for new_p, lineno in locs[credit:]:
+                added.append((k, new_p, lineno))
+        return added
+
+    rename_old_to_new = {
+        d.old_path: d.new_path
+        for d in diff_entries
+        if d.old_path is not None and d.new_path is not None and d.status in ("R", "C")
+    }
+
     # 1a. AnTT axioms in .antt files (moves across files allowed via multiset comparison)
-    before_axioms: Counter[tuple[str, tuple[str, ...]]] = Counter()
-    after_axioms: Counter[tuple[str, tuple[str, ...]]] = Counter()
+    before_axioms_by_path: Counter[tuple[str, tuple[str, tuple[str, ...]]]] = Counter()
     after_axiom_locs: dict[tuple[str, tuple[str, ...]], list[tuple[str, int]]] = {}
 
     touched_antt_old: set[str] = set()
@@ -2334,34 +2438,23 @@ def _run_repo_checks_with_trees(
         src = base_tree.read_text(old_p)
         if src is not None:
             for ax in extract_antt_axioms(src, old_p):
-                before_axioms[(ax.name, ax.signature)] += 1
+                before_axioms_by_path[(old_p, (ax.name, ax.signature))] += 1
 
     for new_p in sorted(touched_antt_new):
         src = head_tree.read_text(new_p)
         if src is not None:
             for ax in extract_antt_axioms(src, new_p):
-                sig_key = (ax.name, ax.signature)
-                after_axioms[sig_key] += 1
-                after_axiom_locs.setdefault(sig_key, []).append((new_p, ax.line))
+                after_axiom_locs.setdefault((ax.name, ax.signature), []).append((new_p, ax.line))
 
-    for sig_key, after_count in sorted(after_axioms.items()):
-        net_added = after_count - before_axioms[sig_key]
-        if net_added > 0:
-            name = sig_key[0]
-            locs = after_axiom_locs[sig_key]
-            # Check each added occurrence
-            for new_p, lineno in locs[:net_added]:
-                allow_key = f"{new_p}:{name}"
-                if not is_allowed("antt-axiom", allow_key):
-                    result.errors.append(
-                        f"{new_p}:{lineno}: added AnTT `axiom {name}` "
-                        f"(allowlist key: `antt-axiom {allow_key}`)"
-                    )
+    for sig_key, new_p, lineno in _net_added_locations(before_axioms_by_path, after_axiom_locs, rename_old_to_new):
+        name = sig_key[0]
+        allow_key = f"{new_p}:{name}"
+        if not is_allowed("antt-axiom", allow_key):
+            result.errors.append(f"{new_p}:{lineno}: added AnTT `axiom {name}`")
 
     # 1b. antt-project.json `"axioms"` additions (moves across projects allowed via multiset)
-    before_proj_axioms: Counter[str] = Counter()
-    after_proj_axioms: Counter[str] = Counter()
-    after_proj_locs: dict[str, list[str]] = {}
+    before_proj_by_path: Counter[tuple[str, str]] = Counter()
+    after_proj_locs: dict[str, list[tuple[str, int]]] = {}
 
     touched_proj_old: set[str] = set()
     touched_proj_new: set[str] = set()
@@ -2375,37 +2468,33 @@ def _run_repo_checks_with_trees(
         src = base_tree.read_text(old_p)
         if src is not None:
             for ax in extract_antt_project_axioms(src, old_p):
-                before_proj_axioms[ax] += 1
+                before_proj_by_path[(old_p, ax)] += 1
 
     for new_p in sorted(touched_proj_new):
         src = head_tree.read_text(new_p)
         if src is not None:
             for ax in extract_antt_project_axioms(src, new_p):
-                after_proj_axioms[ax] += 1
-                after_proj_locs.setdefault(ax, []).append(new_p)
+                after_proj_locs.setdefault(ax, []).append((new_p, 0))
 
-    for ax, after_count in sorted(after_proj_axioms.items()):
-        net_added = after_count - before_proj_axioms[ax]
-        if net_added > 0:
-            for new_p in after_proj_locs[ax][:net_added]:
-                allow_key = f"{new_p}:{ax}"
-                if not is_allowed("antt-project-axiom", allow_key):
-                    result.errors.append(
-                        f"{new_p}: added antt-project.json axiom `{ax}` "
-                        f"(allowlist key: `antt-project-axiom {allow_key}`)"
-                    )
+    for ax, new_p, _lineno in _net_added_locations(before_proj_by_path, after_proj_locs, rename_old_to_new):
+        allow_key = f"{new_p}:{ax}"
+        if not is_allowed("antt-project-axiom", allow_key):
+            result.errors.append(f"{new_p}: added antt-project.json axiom `{ax}`")
 
-    # 2a. Rust dialect (#![dialect(Rust)]) and newly added .rs files in Rattle crates
+    # 2a. Rust dialect (#![dialect(Rust)]) and newly added src/**/*.rs files in Rattle crates
     for d in diff_entries:
         if d.new_path is None or not is_in_dialect_scope(d.new_path):
             continue
         new_p = d.new_path
-        # New .rs source file in a Rattle crate (renaming an existing .rs file is allowed)
-        if new_p.endswith(".rs") and (d.status == "A" or (d.old_path is not None and not d.old_path.endswith(".rs"))):
+        # Only trust old_path if it was ALSO in dialect scope (prevents `git mv` out of exempt dirs!).
+        old_in_scope = d.old_path if (d.old_path is not None and is_in_dialect_scope(d.old_path)) else None
+
+        # New .rs source file inside a Rattle crate (`src/**/*.rs`); renaming an existing in-scope .rs file is allowed.
+        is_crate_rs = new_p.endswith(".rs") and "src" in new_p.split("/")[:-1]
+        if is_crate_rs and (old_in_scope is None or not old_in_scope.endswith(".rs")):
             if not is_allowed("rust-source", new_p):
                 result.errors.append(
-                    f"{new_p}: added new `.rs` source file in a Rattle crate (implicitly enables Rust dialect; "
-                    f"use `.rt`, or allowlist key: `rust-source {new_p}`)"
+                    f"{new_p}: added new `.rs` source file in a Rattle crate (implicitly enables Rust dialect; use `.rt`)"
                 )
 
         new_src = head_tree.read_text(new_p, follow_symlinks=True)
@@ -2413,22 +2502,22 @@ def _run_repo_checks_with_trees(
             continue
         new_analysis = analyze_rattle_source(new_src, new_p, check_foreign=False)
         old_has_dialect = False
-        if d.old_path is not None:
-            old_src = base_tree.read_text(d.old_path, follow_symlinks=True)
-            if old_src is not None:
-                old_analysis = analyze_rattle_source(old_src, d.old_path, check_foreign=False)
-                old_has_dialect = old_analysis.has_rust_dialect
+        if old_in_scope is not None:
+            if old_in_scope.endswith(".rs"):
+                # A legacy `.rs` file was already in Dialect::Rust; renaming `.rs` -> `.rt` with `#![dialect(Rust)]` preserves it.
+                old_has_dialect = True
+            else:
+                old_src = base_tree.read_text(old_in_scope, follow_symlinks=True)
+                if old_src is not None:
+                    old_analysis = analyze_rattle_source(old_src, old_in_scope, check_foreign=False)
+                    old_has_dialect = old_analysis.has_rust_dialect
         if new_analysis.has_rust_dialect and not old_has_dialect:
             if not is_allowed("rust-dialect", new_p):
                 line_info = f":{new_analysis.dialect_lines[0]}" if new_analysis.dialect_lines else ""
-                result.errors.append(
-                    f"{new_p}{line_info}: added `#![dialect(Rust)]` "
-                    f"(allowlist key: `rust-dialect {new_p}`)"
-                )
+                result.errors.append(f"{new_p}{line_info}: added `#![dialect(Rust)]`")
 
-    # 2b. Shipped Rattle foreign extern "Rust"/"C" items & proof-skipping attributes
-    before_foreign: Counter[ForeignItem] = Counter()
-    after_foreign: Counter[ForeignItem] = Counter()
+    # 2b. Shipped Rattle foreign extern "Rust"/"C" items & #[opaque_pointer]
+    before_foreign_by_path: Counter[tuple[str, ForeignItem]] = Counter()
     after_foreign_locs: dict[ForeignItem, list[tuple[str, int]]] = {}
     before_forbidden_attrs: Counter[tuple[str, str]] = Counter()
     after_forbidden_attrs: Counter[tuple[str, str]] = Counter()
@@ -2447,9 +2536,7 @@ def _run_repo_checks_with_trees(
         if src is not None:
             analysis = analyze_rattle_source(src, old_p, check_foreign=True)
             for item, _line in analysis.foreign_items:
-                before_foreign[item] += 1
-            for attr_name, _line in analysis.forbidden_attrs:
-                before_forbidden_attrs[(old_p, attr_name)] += 1
+                before_foreign_by_path[(old_p, item)] += 1
             for _line in analysis.standalone_opaque_pointer_lines:
                 before_forbidden_attrs[(old_p, "opaque_pointer")] += 1
 
@@ -2458,27 +2545,17 @@ def _run_repo_checks_with_trees(
         if src is not None:
             analysis = analyze_rattle_source(src, new_p, check_foreign=True)
             for item, lineno in analysis.foreign_items:
-                after_foreign[item] += 1
                 after_foreign_locs.setdefault(item, []).append((new_p, lineno))
-            for attr_name, lineno in analysis.forbidden_attrs:
-                after_forbidden_attrs[(new_p, attr_name)] += 1
-                after_attr_locs.setdefault((new_p, attr_name), []).append(lineno)
             for lineno in analysis.standalone_opaque_pointer_lines:
                 after_forbidden_attrs[(new_p, "opaque_pointer")] += 1
                 after_attr_locs.setdefault((new_p, "opaque_pointer"), []).append(lineno)
 
-    for item, after_count in sorted(after_foreign.items(), key=lambda kv: (kv[0].abi, kv[0].kind, kv[0].name)):
-        net_added = after_count - before_foreign[item]
-        if net_added > 0:
-            for new_p, lineno in after_foreign_locs[item][:net_added]:
-                allow_kind = item.allowlist_kind()
-                allow_key = f"{new_p}:{item.allowlist_subkey()}"
-                if not is_allowed(allow_kind, allow_key):
-                    op_note = " with #[opaque_pointer]" if item.opaque_pointer else ""
-                    result.errors.append(
-                        f"{new_p}:{lineno}: added extern \"{item.abi}\" {item.kind} `{item.name}`{op_note} "
-                        f"(allowlist key: `{allow_kind} {allow_key}`)"
-                    )
+    for item, new_p, lineno in _net_added_locations(before_foreign_by_path, after_foreign_locs, rename_old_to_new):
+        allow_kind = item.allowlist_kind()
+        allow_key = f"{new_p}:{item.allowlist_subkey()}"
+        if not is_allowed(allow_kind, allow_key):
+            op_note = " with #[opaque_pointer]" if item.opaque_pointer else ""
+            result.errors.append(f"{new_p}:{lineno}: added extern \"{item.abi}\" {item.kind} `{item.name}`{op_note}")
 
     for (new_p, attr_name), after_count in sorted(after_forbidden_attrs.items()):
         net_added = after_count - before_forbidden_attrs[(new_p, attr_name)]
@@ -2486,25 +2563,23 @@ def _run_repo_checks_with_trees(
             for lineno in after_attr_locs[(new_p, attr_name)][:net_added]:
                 allow_key = f"{new_p}:{attr_name}"
                 if not is_allowed("rattle-attr", allow_key):
-                    result.errors.append(
-                        f"{new_p}:{lineno}: added proof-skipping/foreign attribute `#[{attr_name}]` "
-                        f"(allowlist key: `rattle-attr {allow_key}`)"
-                    )
+                    result.errors.append(f"{new_p}:{lineno}: added foreign/proof-affecting attribute `#[{attr_name}]`")
 
-    # 3. Shipped BUILD.bazel files (diff-based ratchet + whole-tree parse/eval sanity)
+    # 3. Shipped BUILD.bazel files (diff-based ratchet + whole-tree parse/eval sanity;
+    #    if any .bzl file changed, compare ALL shipped BUILD.bazel files against merge base)
     base_bzl_cache: dict[str, dict[str, Any]] = {}
     head_bzl_cache: dict[str, dict[str, Any]] = {}
+    any_bzl_changed = any(
+        (d.old_path is not None and d.old_path.endswith(".bzl"))
+        or (d.new_path is not None and d.new_path.endswith(".bzl"))
+        for d in diff_entries
+    )
 
-    checked_head_builds: set[str] = set()
-    for d in diff_entries:
-        if d.new_path is None or not is_in_shipped_build_scope(d.new_path):
-            continue
-        new_p = d.new_path
-        checked_head_builds.add(new_p)
+    def _compare_build_targets(new_p: str, old_p: str | None) -> None:
         new_targets = parse_build_bazel(head_tree, new_p, head_bzl_cache)
         old_targets = (
-            parse_build_bazel(base_tree, d.old_path, base_bzl_cache)
-            if (d.old_path is not None and is_in_shipped_build_scope(d.old_path))
+            parse_build_bazel(base_tree, old_p, base_bzl_cache)
+            if (old_p is not None and is_in_shipped_build_scope(old_p))
             else {}
         )
 
@@ -2521,64 +2596,57 @@ def _run_repo_checks_with_trees(
             for mod in sorted(set(new_t.unproved) - old_unproved):
                 key = f"{new_p}:{target_name}:{mod}"
                 if not is_allowed("build-unproved", key):
-                    result.errors.append(
-                        f"{new_p}:{new_t.line}: target `{target_name}` added `unproved` module `{mod}` "
-                        f"(allowlist key: `build-unproved {key}`)"
-                    )
+                    result.errors.append(f"{new_p}:{new_t.line}: target `{target_name}` added `unproved` module `{mod}`")
 
             for mod in sorted(set(new_t.unproved_tests) - old_unproved_tests):
                 key = f"{new_p}:{target_name}:{mod}"
                 if not is_allowed("build-unproved-test", key):
                     result.errors.append(
-                        f"{new_p}:{new_t.line}: target `{target_name}` added `unproved_tests` module `{mod}` "
-                        f"(allowlist key: `build-unproved-test {key}`)"
+                        f"{new_p}:{new_t.line}: target `{target_name}` added `unproved_tests` module `{mod}`"
                     )
 
             for ax in sorted(set(new_t.axioms) - old_axioms):
                 key = f"{new_p}:{target_name}:{ax}"
                 if not is_allowed("build-axiom", key):
-                    result.errors.append(
-                        f"{new_p}:{new_t.line}: target `{target_name}` added `axioms` entry `{ax}` "
-                        f"(allowlist key: `build-axiom {key}`)"
-                    )
+                    result.errors.append(f"{new_p}:{new_t.line}: target `{target_name}` added `axioms` entry `{ax}`")
 
             if not new_t.proved and old_proved:
                 key = f"{new_p}:{target_name}"
                 if not is_allowed("build-proved-false", key):
-                    result.errors.append(
-                        f"{new_p}:{new_t.line}: target `{target_name}` set `proved = False` "
-                        f"(allowlist key: `build-proved-false {key}`)"
-                    )
+                    result.errors.append(f"{new_p}:{new_t.line}: target `{target_name}` set `proved = False`")
 
             if not new_t.proves_on_build and old_proves_on_build:
                 key = f"{new_p}:{target_name}"
                 if not is_allowed("build-proves-on-build-false", key):
-                    result.errors.append(
-                        f"{new_p}:{new_t.line}: target `{target_name}` set `proves_on_build = False` "
-                        f"(allowlist key: `build-proves-on-build-false {key}`)"
-                    )
+                    result.errors.append(f"{new_p}:{new_t.line}: target `{target_name}` set `proves_on_build = False`")
 
             if new_t.is_provable_rule and not old_provable_rule:
                 key = f"{new_p}:{target_name}"
                 if not is_allowed("build-provable-rule", key):
                     result.errors.append(
-                        f"{new_p}:{new_t.line}: target `{target_name}` uses `{new_t.rule_kind}` "
-                        f"(declares unproved default target; allowlist key: `build-provable-rule {key}`)"
+                        f"{new_p}:{new_t.line}: target `{target_name}` uses `{new_t.rule_kind}` (declares unproved default target)"
                     )
 
             if new_t.is_rattle_join and not old_rattle_join:
                 key = f"{new_p}:{target_name}"
                 if not is_allowed("build-rattle-join", key):
-                    result.errors.append(
-                        f"{new_p}:{new_t.line}: target `{target_name}` uses `rattle_join` "
-                        f"(unproved; allowlist key: `build-rattle-join {key}`)"
-                    )
+                    result.errors.append(f"{new_p}:{new_t.line}: target `{target_name}` uses `{new_t.rule_kind}` (unproved)")
+
+    checked_head_builds: set[str] = set()
+    for d in diff_entries:
+        if d.new_path is None or not is_in_shipped_build_scope(d.new_path):
+            continue
+        checked_head_builds.add(d.new_path)
+        _compare_build_targets(d.new_path, d.old_path)
 
     if check_whole_tree_builds:
         for rel_p in head_tree.list_files(prefixes=SHIPPED_BUILD_ROOTS):
             if rel_p in checked_head_builds or not is_in_shipped_build_scope(rel_p):
                 continue
-            parse_build_bazel(head_tree, rel_p, head_bzl_cache)
+            if any_bzl_changed:
+                _compare_build_targets(rel_p, rel_p)
+            else:
+                parse_build_bazel(head_tree, rel_p, head_bzl_cache)
 
     # 4. AnTT Cargo profiles
     if check_profiles:

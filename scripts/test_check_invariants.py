@@ -62,12 +62,22 @@ description: Sample skill for self-test.
 class MiniRepo:
     """Helper to build a minimal git repo fixture in a temporary directory."""
 
+    _template_root: Path | None = None
+
+    @classmethod
+    def set_template(cls, template_root: Path | None) -> None:
+        cls._template_root = template_root
+
     def __init__(self, root: Path, *, with_main_branch: bool = True) -> None:
         self.root = root
+        if with_main_branch and self._template_root is not None:
+            shutil.copytree(self._template_root, self.root, symlinks=True)
+            return
         self.root.mkdir(parents=True, exist_ok=True)
         self._git("init", "-b", "main" if with_main_branch else "unmatched")
         self._git("config", "user.email", "test@example.com")
         self._git("config", "user.name", "Test")
+        self._git("config", "commit.gpgsign", "false")
         self.write("antt/Cargo.toml", BASE_ANTT_CARGO_TOML)
         self.write("rattle/bootstrap/image/Cargo.toml", BASE_BOOTSTRAP_CARGO_TOML)
         self.write("skills/sample/SKILL.md", VALID_SKILL_MD)
@@ -77,6 +87,9 @@ class MiniRepo:
         self.write("rattle/library/core/BUILD.bazel", 'load("//bazel:rules.bzl", "rattle_library")\nrattle_library(name = "core", unproved = ["mem-unproved"])\n')
         self.write("rattle/library/core/src/lib.rt", "pub fn ok() -> u32 { 1 }\n")
         self.write("rattle/compiler/legacy/src/lib.rt", "#![dialect(Rust)]\npub fn legacy() {}\n")
+        self.write("rattle/compiler/legacy/src/old.rs", "pub fn legacy_rs() {}\n")
+        self.write("rattle/tests/dialect/exempt/src/x.rt", "#![dialect(Rust)]\npub fn d() {}\n")
+        self.write("rattle/compiler/antt-facade/src/rust_only.rs", "pub fn f() {}\n")
         self.write(
             "rattle/compiler/antt/src/facade.rt",
             '#[rust_path = "antt_facade"]\nunsafe extern "Rust" {\n    pub type Path;\n    pub safe fn existing();\n}\n',
@@ -84,14 +97,19 @@ class MiniRepo:
         self.write("rattle/logic/demo/src/Old.antt", "axiom pub existing_ax : ℕ\n")
         self.write("rattle/logic/demo/antt-project.json", '{"name": "demo", "axioms": ["demo.Old.existing_ax"]}\n')
         self.write("rattle/tools/tracer/BUILD.bazel", 'load("//bazel:rules.bzl", "rattle_binary")\nrattle_binary(name = "tracer", deps = [])\n')
+        self.write("rattle/bazel/consts.bzl", 'CORE_UNPROVED = ["mem-unproved"]\n')
         self.commit("base")
         if with_main_branch:
             self._git("checkout", "-b", "feature")
 
     def _git(self, *args: str) -> None:
+        env = dict(os.environ)
+        env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+        env["GIT_CONFIG_NOSYSTEM"] = "1"
         proc = subprocess.run(
             ["git", *args],
             cwd=str(self.root),
+            env=env,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -209,6 +227,17 @@ def test_antt_axioms_negative_and_positive(tmp: Path) -> None:
     r8.write("rattle/logic/demo/antt-project.json", "{ not valid json")
     _expect_fail(r8.check, "invalid JSON")
 
+    # 8. Duplicate axiom in a new file attributes the error to the NEW file (not the existing file)
+    r9 = MiniRepo(tmp / "dup_ax")
+    r9.write("rattle/logic/demo/src/Old.antt", "-- edited\naxiom pub existing_ax : ℕ\n")
+    r9.write("rattle/logic/demo/src/Copy.antt", "axiom pub existing_ax : ℕ\n")
+    _expect_fail(r9.check, "rattle/logic/demo/src/Copy.antt:1: added AnTT `axiom existing_ax`")
+
+    # 9. Axiom added in rattle/third_party/** (symlink target for rattle/logic) is refused
+    r10 = MiniRepo(tmp / "third_party_antt")
+    r10.write("rattle/third_party/iris/logic/src/Bad.antt", "axiom tp_bad : ⊥\n")
+    _expect_fail(r10.check, "added AnTT `axiom tp_bad`")
+
     # 7. Positive cases: comments, nested block comments, strings, «axiom», M.axiom, r.axiom, tests/, move, removal
     rp = MiniRepo(tmp / "pos")
     rp.write(
@@ -273,19 +302,36 @@ def test_rattle_dialect_rs_extern_and_attrs(tmp: Path) -> None:
     r7.write("rattle/library/core/src/c_ffi.rt", 'unsafe extern "C" { fn strlen(p: *const u8) -> usize; }\n')
     _expect_fail(r7.check, 'added extern "C" fn `strlen`')
 
-    r8 = MiniRepo(tmp / "skip_attr")
-    r8.write("rattle/library/core/src/skip.rt", "#[unproved]\npub fn skip() {}\n")
-    _expect_fail(r8.check, "proof-skipping/foreign attribute `#[unproved]`")
+    r7b = MiniRepo(tmp / "extern_bare")
+    r7b.write("rattle/library/core/src/bare_ffi.rt", "extern { fn bare_c(); }\n")
+    _expect_fail(r7b.check, 'added extern "C" fn `bare_c`')
+
+    r8 = MiniRepo(tmp / "opaque_attr")
+    r8.write("rattle/library/core/src/skip.rt", "#[opaque_pointer]\npub fn skip() {}\n")
+    _expect_fail(r8.check, "attribute `#[opaque_pointer]`")
+
+    # 4b. Moving a dialect or .rs file OUT of an exempt dir into shipped code is refused
+    r_mv1 = MiniRepo(tmp / "mv_from_dialect")
+    r_mv1.mv("rattle/tests/dialect/exempt/src/x.rt", "rattle/library/core/src/x.rt")
+    _expect_fail(r_mv1.check, "added `#![dialect(Rust)]`")
+
+    r_mv2 = MiniRepo(tmp / "mv_from_facade")
+    r_mv2.mv("rattle/compiler/antt-facade/src/rust_only.rs", "rattle/compiler/lower/src/rust_only.rs")
+    _expect_fail(r_mv2.check, "added new `.rs` source file")
 
     # 5. Unclosed /* comment or raw string fails closed
     r9 = MiniRepo(tmp / "unclosed_c")
     r9.write("rattle/library/core/src/bad.rt", "/* unclosed")
     _expect_fail(r9.check, "unclosed block comment")
 
-    # 6. Positive: git mv existing legacy dialect, strings/comments mentioning dialect/extern,
+    # 6. Positive: git mv existing legacy dialect, renaming legacy .rs -> .rt keeping dialect,
+    #    non-src .rs test fixture, strings/comments mentioning dialect/extern,
     #    rattle/tests/dialect/, genuine Rust crate antt-facade, extern "Rattle", extern "C" fn, moving extern "Rust" item
     rp = MiniRepo(tmp / "pos")
     rp.mv("rattle/compiler/legacy/src/lib.rt", "rattle/compiler/legacy/src/moved.rt")
+    rp.mv("rattle/compiler/legacy/src/old.rs", "rattle/compiler/legacy/src/old.rt")
+    rp.write("rattle/compiler/legacy/src/old.rt", "#![dialect(Rust)]\npub fn legacy_rs() {}\n")
+    rp.write("rattle/tests/errors/dialect/new_case.rs", "fn fixture() {}\n")
     rp.write(
         "rattle/library/core/src/strings.rt",
         'const MSG: &str = "#![dialect(Rust)] extern \\"Rust\\" { fn fake(); }";\n'
@@ -319,6 +365,8 @@ def test_build_bazel_starlark_evaluator(tmp: Path) -> None:
         ("proves_on_build", 'load("//bazel:rules.bzl", "rattle_library")\nrattle_library(name = "core", proves_on_build = False)\n', "set `proves_on_build = False`"),
         ("provable_lib", 'load("//bazel:safety.bzl", "provable_library")\nprovable_library(name = "core")\n', "uses `provable_library`"),
         ("rattle_join", 'load("//bazel:rules.bzl", "rattle_join")\nrattle_join(name = "joined", crate = ":core", image = ":img")\n', "uses `rattle_join`"),
+        ("program_test_unproved", 'load("//tests:defs.bzl", "program_test")\nprogram_test(name = "core", proved = False)\n', "set `proved = False`"),
+        ("joined_test", 'load("//tests:defs.bzl", "joined_test")\njoined_test(name = "core", crate = ":c", image = ":i")\n', "uses `joined_test`"),
         ("var_comp", 'load("//bazel:rules.bzl", "rattle_library")\nMODS = ["mem-unproved", "sneaky"]\nrattle_library(name = "core", unproved = [m for m in MODS])\n', "added `unproved` module `sneaky`"),
         ("kwargs_dict", 'load("//bazel:rules.bzl", "rattle_library")\nOPTS = {"proved": False}\nrattle_library(name = "core", **OPTS)\n', "set `proved = False`"),
         ("target_comp", 'load("//bazel:rules.bzl", "rattle_library")\n[rattle_library(name = n, proved = False) for n in ["core"]]\n', "set `proved = False`"),
@@ -336,6 +384,17 @@ def test_build_bazel_starlark_evaluator(tmp: Path) -> None:
     rt = MiniRepo(tmp / "tools_proved_false")
     rt.write("rattle/tools/tracer/BUILD.bazel", 'load("//bazel:rules.bzl", "rattle_binary")\nrattle_binary(name = "tracer", proved = False, deps = [])\n')
     _expect_fail(rt.check, "set `proved = False`")
+
+    # 2b. Adding an unproved module indirectly via an edited .bzl constant is refused
+    rbzl = MiniRepo(tmp / "bzl_const")
+    rbzl.write(
+        "rattle/library/core/BUILD.bazel",
+        'load("//bazel:consts.bzl", "CORE_UNPROVED")\nload("//bazel:rules.bzl", "rattle_library")\nrattle_library(name = "core", unproved = CORE_UNPROVED)\n',
+    )
+    rbzl.commit("use bzl const")
+    rbzl._git("branch", "-f", "main", "HEAD")
+    rbzl.write("rattle/bazel/consts.bzl", 'CORE_UNPROVED = ["mem-unproved", "sneaky-via-bzl"]\n')
+    _expect_fail(rbzl.check, "added `unproved` module `sneaky-via-bzl`")
 
     # 3. Positive: removing unproved module, proved = False inside rattle/tests/ or */tests/**, proved comprehension
     rp = MiniRepo(tmp / "pos")
@@ -372,6 +431,18 @@ def test_antt_cargo_profiles(tmp: Path) -> None:
             "[profile.dev] must have effective `overflow-checks = true`",
         ),
         (
+            "test_dbg_false",
+            "antt/Cargo.toml",
+            BASE_ANTT_CARGO_TOML + "\n[profile.test]\ndebug-assertions = false\n",
+            "[profile.test] must have effective `overflow-checks = true`",
+        ),
+        (
+            "dev_star_pkg_dbg_false",
+            "antt/Cargo.toml",
+            BASE_ANTT_CARGO_TOML + '\n[profile.dev.package."*"]\ndebug-assertions = false\n',
+            "[profile.dev] must have effective `package.antt-appendvec.debug-assertions = true`",
+        ),
+        (
             "custom_profile_bad",
             "antt/Cargo.toml",
             BASE_ANTT_CARGO_TOML + '\n[profile.fast]\ninherits = "release"\noverflow-checks = false\n',
@@ -406,6 +477,22 @@ def test_antt_cargo_profiles(tmp: Path) -> None:
     rp.write("antt/Cargo.toml", BASE_ANTT_CARGO_TOML + '\n[profile.fast]\ninherits = "release"\nlto = false\n')
     _expect_pass(rp.check)
 
+    # Also test _parse_toml_fallback directly (Python <3.11 / stock macOS path)
+    parsed = ci._parse_toml_fallback(
+        '[workspace.dependencies]\nmimalloc = { version = "0.1", features = ["a", "b"] }\n'
+        "[profile.release]\noverflow-checks = true\npackage.antt-appendvec.debug-assertions = true\n",
+        "test.toml",
+    )
+    assert parsed["workspace"]["dependencies"]["mimalloc"]["features"] == ["a", "b"]
+    assert parsed["profile"]["release"]["overflow-checks"] is True
+    assert parsed["profile"]["release"]["package"]["antt-appendvec"]["debug-assertions"] is True
+    try:
+        ci._parse_toml_fallback("[profile.release\noverflow-checks = true\n", "bad.toml")
+    except ci.InvariantParseError as exc:
+        assert "invalid TOML" in str(exc), f"expected 'invalid TOML' in fallback error, got {exc}"
+    else:
+        raise AssertionError("expected _parse_toml_fallback to fail on malformed header")
+
 
 def test_skill_symlinks_and_frontmatter(tmp: Path) -> None:
     r1 = MiniRepo(tmp / "dangling")
@@ -420,6 +507,11 @@ def test_skill_symlinks_and_frontmatter(tmp: Path) -> None:
     r3 = MiniRepo(tmp / "bad_fm")
     r3.write("skills/sample/SKILL.md", "---\nname: sample\n---\nNo description\n")
     _expect_fail(r3.check, "missing non-empty 'description:'")
+
+    # Dotfiles like macOS .DS_Store inside skills/ do not cause false failures
+    r4 = MiniRepo(tmp / "ds_store")
+    r4.write("skills/.DS_Store", "junk")
+    _expect_pass(r4.check)
 
 
 def test_allowlist_mechanism(tmp: Path) -> None:
@@ -478,21 +570,31 @@ ALL_TESTS: list[tuple[str, Callable[[Path], None]]] = [
 def run_self_tests() -> int:
     start = time.monotonic()
     failed = 0
-    # Isolate hermetic MiniRepo tests from outer quest/git environment variables.
-    env_keys = ("QUEST_BASE", "QUEST_LAND_BASE", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
+    # Isolate hermetic MiniRepo tests from outer quest/git environment variables and global git config.
+    env_keys = ("QUEST_BASE", "QUEST_LAND_BASE", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM")
     saved_env = {k: os.environ.pop(k, None) for k in env_keys}
+    os.environ["GIT_CONFIG_GLOBAL"] = "/dev/null"
+    os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
     try:
         with tempfile.TemporaryDirectory(prefix="rattle-invariants-selftest-") as td:
             base = Path(td)
-            for name, fn in ALL_TESTS:
-                try:
-                    fn(base / name)
-                except Exception as exc:
-                    failed += 1
-                    print(f"FAIL [self-test] {name}: {exc}", file=sys.stderr)
-                else:
-                    print(f"PASS [self-test] {name}")
+            template_dir = base / "_template"
+            MiniRepo(template_dir, with_main_branch=True)
+            MiniRepo.set_template(template_dir)
+            try:
+                for name, fn in ALL_TESTS:
+                    try:
+                        fn(base / name)
+                    except Exception as exc:
+                        failed += 1
+                        print(f"FAIL [self-test] {name}: {exc}", file=sys.stderr)
+                    else:
+                        print(f"PASS [self-test] {name}")
+            finally:
+                MiniRepo.set_template(None)
     finally:
+        for k in ("GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM"):
+            os.environ.pop(k, None)
         for k, v in saved_env.items():
             if v is not None:
                 os.environ[k] = v

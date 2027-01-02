@@ -536,6 +536,7 @@ full_gate_targets=(
   //library/arena //library/bump
   //compiler:proved //compiler:verdicts
   //compiler/cli/tests/recursion/... //tools/stack-depth/tests/... //tools/format/cli:cli_test
+  //tests/prover/libraries/...
 )
 
 if [[ "$tier" == gate ]]; then

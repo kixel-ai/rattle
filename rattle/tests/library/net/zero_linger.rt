@@ -1,0 +1,88 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+use std::io::{self, Read};
+use std::net::{TcpListener, TcpStream};
+
+#[partial]
+#[unconfined]
+fn connect(host: &str) -> io::Result<(TcpStream, TcpStream)> {
+    let listener = TcpListener::bind((host, 0))?;
+    let client = TcpStream::connect(listener.local_addr()?)?;
+    let (server, _) = listener.accept()?;
+    Ok((client, server))
+}
+
+#[partial]
+#[unconfined]
+fn readback_and_toggle(host: &str) -> io::Result<()> {
+    let (client, _server) = connect(host)?;
+    assert!(!client.zero_linger()?);
+
+    client.set_zero_linger(true)?;
+    assert!(client.zero_linger()?);
+
+    // Enabling zero-linger is idempotent.
+    client.set_zero_linger(true)?;
+    assert!(client.zero_linger()?);
+
+    client.set_zero_linger(false)?;
+    assert!(!client.zero_linger()?);
+
+    // Disabling zero-linger is idempotent.
+    client.set_zero_linger(false)?;
+    assert!(!client.zero_linger()?);
+    Ok(())
+}
+
+#[partial]
+#[unconfined]
+fn close_with_rst(host: &str) -> io::Result<()> {
+    let (client, mut server) = connect(host)?;
+    client.set_zero_linger(true)?;
+    assert!(client.zero_linger()?);
+
+    drop(client);
+    match server.read(&mut [0]) {
+        Err(error) => assert!(error.kind() == io::ErrorKind::ConnectionReset),
+        Ok(_) => panic!("expected ConnectionReset after closing with zero_linger enabled"),
+    }
+    Ok(())
+}
+
+#[partial]
+#[unconfined]
+fn close_cleanly_after_disabling(host: &str) -> io::Result<()> {
+    let (client, mut server) = connect(host)?;
+    client.set_zero_linger(true)?;
+    assert!(client.zero_linger()?);
+    client.set_zero_linger(false)?;
+    assert!(!client.zero_linger()?);
+
+    drop(client);
+    assert!(server.read(&mut [0])? == 0);
+    Ok(())
+}
+
+#[partial]
+#[unconfined]
+fn close_cleanly_by_default(host: &str) -> io::Result<()> {
+    let (client, mut server) = connect(host)?;
+    assert!(!client.zero_linger()?);
+
+    drop(client);
+    assert!(server.read(&mut [0])? == 0);
+    Ok(())
+}
+
+#[partial]
+#[unconfined]
+fn main() -> io::Result<()> {
+    for host in ["127.0.0.1", "::1"] {
+        readback_and_toggle(host)?;
+        close_with_rst(host)?;
+        close_cleanly_after_disabling(host)?;
+        close_cleanly_by_default(host)?;
+    }
+    Ok(())
+}

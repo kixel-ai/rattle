@@ -1,0 +1,86 @@
+-- Copyright 2026 Open Rattle contributors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The guards of locks with a level, each of which has just a raw guard.
+from RattleGenerated.Prelude use ThisTarget
+mod Leveling {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.std.contracts {𝓁} as contracts
+use Rattle.std.mir
+use Rattle.std.types {𝓁} as types
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use with_plain
+from RattleAssertions.Assertion {𝓁} use Resources, ◌⊢◌
+from RattleDescriptions.DataType {𝓁} use DataType, owning_fields, structure_in
+from RattleLanguage.Value use Value, aggregate, to_values
+from RattleOwnership.Builtin {𝓁} use HasBuiltins
+from RattleOwnership.Lifetime use Lifetime
+from RattleOwnership.Meaning {𝓁} use own
+from RattleOwnership.Model use Model
+from RattleOwnership.Name {𝓁} use Name, concrete_of
+from RattleOwnership.References use variant
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Stored.Setting {𝓁} use Defines
+from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, ◌⨾◌
+from RattleStatements.Proofs.DataType {𝓁} use owns_its_fields
+from RattleTypes.Builtin.Owned {𝓁} use data_in
+from RattleTyping.Items {𝓁} use arguments_of
+from std.List use [], ◌∷◌
+from std.Path use refl
+
+abbrev pub leveled : Name → Value → Value
+leveled Guard raw = aggregate (concrete_of Guard) 0 (to_values [ raw ])
+
+abbrev pub mutex_type : DataType
+mutex_type = contracts.sync-mutex-guards-LeveledMutexGuard-type mir.sync-mutex-guards-LeveledMutexGuard
+
+abbrev pub LeveledMutexGuard : Lifetime → Name → Name
+LeveledMutexGuard κ T = types.sync-mutex-guards-LeveledMutexGuard-name κ T
+
+abbrev pub reader_type : DataType
+reader_type = contracts.sync-rw_lock-guards-LeveledRwLockReadGuard-type mir.sync-rw_lock-guards-LeveledRwLockReadGuard
+
+abbrev pub LeveledRwLockReadGuard : Lifetime → Name → Name
+LeveledRwLockReadGuard κ T = types.sync-rw_lock-guards-LeveledRwLockReadGuard-name κ T
+
+abbrev pub writer_type : DataType
+writer_type = contracts.sync-rw_lock-guards-LeveledRwLockWriteGuard-type mir.sync-rw_lock-guards-LeveledRwLockWriteGuard
+
+abbrev pub LeveledRwLockWriteGuard : Lifetime → Name → Name
+LeveledRwLockWriteGuard κ T = types.sync-rw_lock-guards-LeveledRwLockWriteGuard-name κ T
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
+  pub mutex_made :
+        Defines mutex_type.head.id (owning_fields mutex_type S.declarations)
+      → (κ : Lifetime) (T : Name) (m : Model) (v : Value)
+      → own (types.sync-mutex-RawGuard-name κ T) m v
+        ⊢ own (LeveledMutexGuard κ T) (variant 0 [ m ]) (leveled (LeveledMutexGuard κ T) v)
+  mutex_made defines κ T m v =
+      let a = arguments_of (LeveledMutexGuard κ T) in
+      alone
+      ⨾ data_in (structure_in mutex_type S.declarations a) (variant 0 [ m ]) (leveled (LeveledMutexGuard κ T) v) refl
+      ⨾ with_plain (λ _. tt)
+      ⨾ (owns_its_fields mutex_type defines a).closes _ _
+
+  pub reader_made :
+        Defines reader_type.head.id (owning_fields reader_type S.declarations)
+      → (κ : Lifetime) (T : Name) (m : Model) (v : Value)
+      → own (types.sync-rw_lock-guards-RawReadGuard-name κ T) m v
+        ⊢ own (LeveledRwLockReadGuard κ T) (variant 0 [ m ]) (leveled (LeveledRwLockReadGuard κ T) v)
+  reader_made defines κ T m v =
+      let a = arguments_of (LeveledRwLockReadGuard κ T) in
+      alone
+      ⨾ data_in (structure_in reader_type S.declarations a) (variant 0 [ m ]) (leveled (LeveledRwLockReadGuard κ T) v) refl
+      ⨾ with_plain (λ _. tt)
+      ⨾ (owns_its_fields reader_type defines a).closes _ _
+
+  pub writer_made :
+        Defines writer_type.head.id (owning_fields writer_type S.declarations)
+      → (κ : Lifetime) (T : Name) (m : Model) (v : Value)
+      → own (types.sync-rw_lock-guards-RawWriteGuard-name κ T) m v
+        ⊢ own (LeveledRwLockWriteGuard κ T) (variant 0 [ m ]) (leveled (LeveledRwLockWriteGuard κ T) v)
+  writer_made defines κ T m v =
+      let a = arguments_of (LeveledRwLockWriteGuard κ T) in
+      alone
+      ⨾ data_in (structure_in writer_type S.declarations a) (variant 0 [ m ]) (leveled (LeveledRwLockWriteGuard κ T) v) refl
+      ⨾ with_plain (λ _. tt)
+      ⨾ (owns_its_fields writer_type defines a).closes _ _

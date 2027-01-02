@@ -59,7 +59,7 @@ abbrev pub mutex_head : TypeHead
 mutex_head = types.sync-mutex-Mutex-head
 
 abbrev pub guard_head : TypeHead
-guard_head = types.sync-mutex-MutexGuard-head
+guard_head = types.sync-mutex-RawGuard-head
 
 abbrev pub applied_to : TypeHead → Concrete → Concrete
 applied_to head c = instance_of head.declared (next_arg c no_args)
@@ -87,8 +87,8 @@ Unleveled = types.sync-mutex-Unleveled-name
 abbrev pub guard_type : Name → Concrete
 guard_type T = applied_to guard_head (concrete_of T)
 
-abbrev pub MutexGuard : Lifetime → Name → Name
-MutexGuard κ T = item (guard_type T) guard_head.id (guard_arguments κ T)
+abbrev pub RawGuard : Lifetime → Name → Name
+RawGuard κ T = item (guard_type T) guard_head.id (guard_arguments κ T)
 
 abbrev pub level_in : (L : Name) → Model → Option ℕ
 level_in L m = raw_level (number_in L m)
@@ -109,7 +109,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (sub_args sub_fixed (sub_args (sub_region longer) (sub_args sub_fixed sub_nothing))) =
         guard_shorter (mutex_holds T) (guard_type T) T m v longer
 
-    pub is_guard : (κ : Lifetime) (T : Name) → IsGuard (mutex_holds T) (MutexGuard κ T) T κ
+    pub is_guard : (κ : Lifetime) (T : Name) → IsGuard (mutex_holds T) (RawGuard κ T) T κ
     is_guard κ T = record {
       unpacks = λ m v. unpack _ _ _ it _ (guard_varies κ T m v);
       packs = λ m v. pack m v it _ (guard_arguments κ T);
@@ -129,11 +129,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub look_guard : {α κ : Lifetime} (T : Name) (τ : Token) (m : Model) (p : Pointer)
         → τ.lifetime ⊑ α
         → α ⊑ κ
-        → shared (MutexGuard κ T) α m p ∗ alive τ ⇛ guard_view (guard_type T) T α m p ∗ alive τ
+        → shared (RawGuard κ T) α m p ∗ alive τ ⇛ guard_view (guard_type T) T α m p ∗ alive τ
     look_guard T τ m p lasts implied =
         look _ _ _ _ _ it _ lasts (each_guard_shares T m p lasts implied)
 
-  mod _ (is_declared : S.declarations.types guard_head.id ≡ some mir.sync-mutex-MutexGuard)
+  mod _ (is_declared : S.declarations.types guard_head.id ≡ some mir.sync-mutex-RawGuard)
       (T : Name) (q : Share) (p lock value : Pointer) where
     abbrev pub guard_at : Assertion
     guard_at = points (guard_type T) q p (guard_value (guard_type T) lock value)

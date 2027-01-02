@@ -31,7 +31,9 @@ macro_rules! with_exponent {
 
 with_exponent!(u8 i8, u16 i16, u32 i32, u64 i64, usize isize, u128 i128);
 
-fn show(f: &mut Formatter<'_>, is_nonnegative: bool, magnitude: u128, marker: &str) -> Result {
+fn show(f: &mut Formatter<'_>, is_nonnegative: bool, magnitude: u128, marker: &str) -> Result
+    ensures { specs.fmt.Passes (λ _. Some false) f.old f.new result }
+{
     let (kept, dropped) = match f.precision() {
         Some(places) => rounded(magnitude, places),
         None => without_zeros(magnitude),

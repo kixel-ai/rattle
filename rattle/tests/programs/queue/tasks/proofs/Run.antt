@@ -116,7 +116,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               let Lock = lock_name it q
               let has_mutex = known_variant {types = [ concrete_of Lock ]} known c 0 refl
               p ← reserving "slot" "storage" refl
-              -- Queue(Mutex::with_level(Pending(no_items())))
+              -- Queue(Mutex::new(Pending(no_items())))
               list ←
                   invoking τ t
                     (callee helpers.no_items-contract
@@ -134,13 +134,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               assigning refl
               mutex ←
                   invoking τ t
-                    (callee std_contracts.sync-mutex-impl-Mutex-T-Leveled-with_level-contract
+                    (callee std_contracts.sync-mutex-impl-Mutex-T-new-contract
                       (record { T = P }) τ.lifetime refl
                       (tt, (record { satisfied = by_fact (⊑_trans in_a (pending_lives it G q)) }, tt)))
-                    (passing [] (record { lower = record { level = none } }) [ nil ] [ pending ]) [ "pending" ] "mutex"
+                    (passing [] tt [ nil ] [ pending ]) [ "pending" ] "mutex"
                     refl ⊑_refl suits may (alone ⨾ and_clauses λ _. asks_limited limit tt)
               m ← obtain "mutex" itself
-              no_level ← learn [ "mutex" ] (second _ ⨾ Written.observed_possible _)
               assigning refl
               storing "slot" refl itself
               is_place ← learn [ "slot" ] (points_place c whole p _)
@@ -149,7 +148,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   choosing _ mutex (mono itself (first _))
                   ⨾ same (place Lock m (field_pointer c 0 0 p)))
               update [ "mutex" ] [ "lock", "loan" ]
-                  (lend_lock c (lock_name it) q p m is_place no_level.1)
+                  (lend_lock c (lock_name it) q p m is_place)
               -- queue.spawn(first), before any worker starts
               let ρ = within q.life τ
               let early = within q.setup ρ
@@ -224,7 +223,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               inner ←
                   invoking τ t
                     (callee std_contracts.sync-mutex-impl-Mutex-T-L-into_inner-contract
-                      (record { T = P; L = std_contracts.sync-mutex-Leveled-source S.declarations })
+                      (record { T = P; L = std_contracts.sync-mutex-Unleveled-source S.declarations })
                       τ.lifetime refl
                       (tt, (record { satisfied = by_fact (⊑_trans in_a (pending_lives it G q)) },
                         (for_ever, tt))))

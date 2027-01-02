@@ -14,6 +14,7 @@ This crate turns a function's derivation into its goals, and a proof of the func
 | `NAME-LABEL-given` | The clauses of a statement that is proved by hand. Giving them for a labeled block is what asks for that. |
 | `NAME-LABEL-goal` | A statement that is proved by hand, in the separation logic (`resources/hands.rt`). |
 | `NAME-drop_at_exit-goal` | For a thread local's accessor, that the value's `drop` ends and doesn't panic. It has a default answer if each `drop` that it reaches is `#[total]`. |
+| `NAME-as_dyn-METHOD-goal` | For a value that becomes a `dyn`, that its type's `METHOD` keeps the contract that the `dyn` gives. It has a default answer if the `dyn` has the trait's default members and each `ensures` is `⊤` there or doesn't depend on the type (`callees/coercions.rt`). |
 | `NAME-lemma` | The function's theorem, from the answers. |
 
 A definition that doesn't depend on the function is shared. The crate gets it once, from the first proof that has it. So a static that has a name is checked once (`callees/statics/shared.rt`), and so are the laws of usual types (`certificate/rows.rt`), a type's facts (`ownership/facts/reading.rt`), own bounds (`callees/bounds/own.rt`) and calls within an allowance (`callees/bounds/allowances.rt`).
@@ -104,7 +105,7 @@ A closure with such a triple is proved the same way, and can only be passed as a
 A plain `Mutex` has no goals. With a `Leveled` one, these have an `-owes_nothing` goal, which is false if it has a level:
 
 - One that is taken in a function that does IO, has starred clauses or a statement by hand, or is both `async` and total.
-- One whose guard is returned, or is dropped by a function with a plain contract or as part of another value. So write `guard.unlock()` for `drop(guard)`, as a note under the goal says (`resources/passed_guards.rt`).
+- One whose guard is returned, or is unlocked by another function with a plain contract (`resources/passed_guards.rt`).
 - One that a loop takes in one turn and releases in the next, or that it releases without having taken it and then goes on. It may still replace the newest guard, if that is a variable.
 - One that is held during a call that uses the function's own bounds, such as the drop of a `T`, or of an `Option<T>` that is `None`. A partial caller may pass a method that never ends, even to a total function. Move the value out, and drop it after the guard.
 
@@ -289,7 +290,6 @@ What is said of `unlock()` holds for any function whose spec is `releasing`.
 - In a total function, calling `unlock()` on a parameter's guard that has a level. Its `-owes_nothing` goal is false. Give the function the spec `releasing`.
 - Taking locks in order of rising level, even if every thread does. Give the first lock the higher level.
 - Inferring a closure's `total_if`. If it calls a function whose `total_if` reads `this-call.lock_limit`, write that clause on the closure too.
-- Holding a lock with a level across an `await`. Its `-owes_nothing` goal is false.
 - Branches that assign two guards with levels in opposite orders. An `-owes_nothing` goal is false. Put the first lock's guard in the same variable on each branch. A branch that takes both should also come before those that take one.
 - Calling `unlock()` in a total `async fn`, or in a function with clauses about IO. Drop a plain `Mutex`'s guard instead.
 - Calling `unlock()` in a function with starred clauses or a statement by hand. A call that forgets its `ensures*` doesn't count.

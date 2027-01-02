@@ -1,0 +1,111 @@
+// Copyright 2026 Open Rattle contributors
+// SPDX-License-Identifier: Apache-2.0
+
+//! The guards that `lock` gives. Only the one from a `Leveled` mutex has a debt, so only that one has to be unlocked.
+
+use core::marker::Model;
+use core::ops::{Deref, DerefMut};
+use super::RawGuard;
+
+/// Unlocks the mutex when it is dropped. The mutex has no level, so its thread owes nothing.
+#[dyn_form(super::MutexGuardDyn)]
+pub struct MutexGuard<'a, T> {
+    pub(super) raw: RawGuard<'a, T>,
+    ghost owes_nothing: { raw.debt.is_owed ≡ false },
+}
+
+impl<T> Drop for MutexGuard<'_, T> {
+    #[inline]
+    fn drop(&mut self);
+}
+
+/// A contract sees it as the value that it guards.
+impl<'a, T> Model for MutexGuard<'a, T> {
+    ghost Value = { T };
+    ghost MutexGuard = { λ raw. raw.value };
+}
+
+impl<'a, T> MutexGuard<'a, T> {
+    #[inline]
+    pub(super) fn new(raw: RawGuard<'a, T>) -> Self
+        requires { raw.debt.is_owed ≡ false }
+        ensures { result ≡ raw.value }
+        panics_only_if { ⊥ }
+    {
+        MutexGuard { raw }
+    }
+
+    #[inline]
+    pub(super) fn into_raw(self) -> RawGuard<'a, T>
+        ensures { (result.debt.is_owed ≡ false) × (result.value ≡ self) }
+        panics_only_if { ⊥ }
+    {
+        let MutexGuard { raw } = self;
+        raw
+    }
+}
+
+impl<T> Deref for MutexGuard<'_, T> {
+    type Target = T;
+
+    ghost deref_gives = { λ guard target. target ≡ guard };
+
+    #[inline]
+    fn deref(&self) -> &T {
+        &*self.raw
+    }
+}
+
+impl<T> DerefMut for MutexGuard<'_, T> {
+    ghost deref_mut_gives = { λ guard target. target ≡ guard };
+    ghost writes_back = { λ _ value after. after ≡ value };
+
+    #[inline]
+    fn deref_mut(&mut self) -> &mut T {
+        &mut *self.raw
+    }
+}
+
+/// The guard of a `Leveled` mutex, whose thread has to wake whoever waits for it. It has no `Drop`, since
+/// a drop that is reached through a bound, as by `drop(guard)`, would forget that debt. Call `unlock`.
+pub struct LeveledMutexGuard<'a, T> {
+    pub(super) raw: RawGuard<'a, T>,
+}
+
+impl<'a, T> Model for LeveledMutexGuard<'a, T> {
+    ghost Value = { specs.mutex.Guard T };
+    ghost LeveledMutexGuard = { λ raw. raw };
+}
+
+impl<'a, T> LeveledMutexGuard<'a, T> {
+    /// Unlocks the mutex and pays the thread's debt. Locks may be released in any order.
+    #[inline]
+    #[partial]
+    pub fn unlock(self)
+        spec { λ run. releasing (λ _ _. specs.only_allocations) (λ _ self. self.debt) run }
+    {
+        let LeveledMutexGuard { raw } = self;
+        raw.unlock()
+    }
+}
+
+impl<T> Deref for LeveledMutexGuard<'_, T> {
+    type Target = T;
+
+    ghost deref_gives = { λ guard target. target ≡ guard.value };
+
+    #[inline]
+    fn deref(&self) -> &T {
+        &*self.raw
+    }
+}
+
+impl<T> DerefMut for LeveledMutexGuard<'_, T> {
+    ghost deref_mut_gives = { λ guard target. target ≡ guard.value };
+    ghost writes_back = { λ guard value after. after ≡ record guard { value = value } };
+
+    #[inline]
+    fn deref_mut(&mut self) -> &mut T {
+        &mut *self.raw
+    }
+}

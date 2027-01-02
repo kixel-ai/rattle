@@ -13,6 +13,16 @@ program_test(
 )
 
 program_test(
+    name = "forwarding_impl",
+    srcs = ["forwarding_impl.rt"],
+    output = "forwarding_impl.stdout",
+    # Its impl writes through a `dyn Write`, which promises nothing of the formatter's writer.
+    proved = False,
+    root = "forwarding_impl.rt",
+    deps = ["//library/std"],
+)
+
+program_test(
     name = "functions",
     srcs = ["functions.rt"],
     output = "functions.stdout",

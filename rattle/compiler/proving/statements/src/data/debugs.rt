@@ -25,11 +25,22 @@ use types::{
 };
 
 const MARK: &str = "derived";
+/// For one whose type hides its fields or is recursive, so that it says nothing of the text.
+const UNSHOWN: &str = "derived-unshown";
 
 /// Whether an impl is a derived `Debug` that goes by its type's fields.
 pub fn shows_fields(summaries: &Summaries, implementation: ItemId) -> bool {
+    has_mark(summaries, implementation, MARK)
+}
+
+/// Whether an impl is any other derived `Debug` that keeps its trait's defaults.
+pub fn hides_text(summaries: &Summaries, implementation: ItemId) -> bool {
+    has_mark(summaries, implementation, UNSHOWN)
+}
+
+fn has_mark(summaries: &Summaries, implementation: ItemId, mark: &str) -> bool {
     match summaries.find(implementation) {
-        Some(it) => it.wordings.iter().any(|said| said.part.as_str() == MARK),
+        Some(it) => it.wordings.iter().any(|said| said.part.as_str() == mark),
         None => false,
     }
 }
@@ -83,11 +94,19 @@ pub(crate) fn note_shown(all: &[Located<'_>], summaries: &mut Summaries) {
         if is_derived_debug(located)
             && let KindRef::Impl(it) = &located.item.kind()
             && let HeadRef::Named(ty) = it.self_ty().head_ref()
-            && ty.get().proof_view() != ProofView::Custom
-            && relates_fields(ty, described.contains(&ty.id()))
             && summaries.keeps_default(located.item.id(), "fmt_gives")
             && summaries.keeps_default(located.item.id(), "shows")
+            && let Some(kept) = summaries.find(located.item.id())
         {
+            if ty.get().proof_view() == ProofView::Custom
+                || !relates_fields(ty, described.contains(&ty.id()))
+            {
+                let mut summary = kept.clone();
+                summary.wordings.push(Wording::unparsed(UNSHOWN, ""));
+                summaries.insert(located.item.id(), summary);
+                continue;
+            }
+
             let mut summary = Summary::of_trait(Vec::new());
             summary.wordings.push(Wording::unparsed(MARK, ""));
             summaries.insert(located.item.id(), summary);

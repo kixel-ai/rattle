@@ -67,24 +67,26 @@ pub trait Display {
     /// Writes to a `String`. A `dyn` calls this one.
     #[partial]
     fn fmt(&self, f: &mut Formatter<'_>) -> Result
-        ensures {
+        ensures shows {
             elim (shows self.now) [
                 None ↦ ⊤
               | Some text ↦ specs.fmt.WritesSome (λ it. Some it) (λ _. Some false) text f.old f.new result
             ]
         }
+        ensures passes { specs.fmt.Passes (λ _. Some false) f.old f.new result }
     {
         self.fmt_to(f)
     }
 
     /// The same, for any writer. By default it calls `fmt`. A total default can't pass `self` to `call_fmt`.
     fn fmt_to<W: Write>(&self, f: &mut Formatter<'_, W>) -> Result
-        ensures {
+        ensures shows {
             elim (shows self.now) [
                 None ↦ ⊤
               | Some text ↦ specs.fmt.WritesSome W-Write.written W-Write.failed text f.old f.new result
             ]
         }
+        ensures passes { specs.fmt.Passes W-Write.failed f.old f.new result }
     {
         let (options, depth, is_at_line_start) = (f.options, f.depth, f.is_at_line_start);
         if let Some(out) = f.out.string_for_fmt() {
@@ -113,7 +115,7 @@ pub trait Display {
 #[inline]
 pub(crate) fn write_fmt<W: Write + Takes<A>, A: Drop>(out: &mut W, arguments: A) -> Result
     ensures passes {
-        W-Takes.is_faithful arguments ≡ true → specs.fmt.is_stated (W-Write.failed out.old) ≡ true
+        specs.fmt.is_stated (W-Write.failed out.old) ≡ true
           → specs.fmt.Reports (W-Write.failed out.new) result
     }
     total_if {
@@ -129,7 +131,7 @@ pub(crate) fn write_fmt<W: Write + Takes<A>, A: Drop>(out: &mut W, arguments: A)
     outcome
 }
 
-/// Panics at an error that no writer caused.
+/// Panics at an error that no writer caused. Proofs rule that out, so only an unproved program gets here.
 #[inline(never)]
 pub(crate) fn impl_failed() -> !
     ensures { ⊥ }
@@ -139,13 +141,12 @@ pub(crate) fn impl_failed() -> !
 }
 
 fn append<T: Display>(value: &T, options: formatter::Options, out: &mut String) -> Result
-    ensures {
+    ensures succeeds { specs.fmt.is_ok result ≡ true }
+    ensures shows {
         specs.fmt.is_stated (T-Display.shows value.now) ≡ true
-          → (specs.fmt.is_ok result ≡ true)
-            × (specs.fmt.has_no_options options.width options.precision options.debug_radix
-                (options.has_plus || options.is_alternate)
-                ≡ true
-              → (bytes : List ℕ) × specs.fmt.Fits (T-Display.shows value.now) bytes × (out.new ≡ out.old ++ bytes))
+          → specs.fmt.has_no_options options.width options.precision options.debug_radix
+              (options.has_plus || options.is_alternate) ≡ true
+          → (bytes : List ℕ) × specs.fmt.Fits (T-Display.shows value.now) bytes × (out.new ≡ out.old ++ bytes)
     }
     total_if { specs.ending.Ends (T-Display.fmt-total_if this-call) }
     panics_only_if { specs.ending.Panics (T-Display.fmt-allows this-call) }
@@ -165,7 +166,8 @@ pub trait Debug {
     ghost shows: { specs.debug.Stated fmt_gives } = { specs.debug.unstated fmt_gives };
 
     fn fmt(&self, f: &mut Formatter<'_>) -> Result
-        ensures { fmt_gives self.now f.old result f.new };
+        ensures gives { fmt_gives self.now f.old result f.new }
+        ensures passes { specs.fmt.Passes (λ _. Some false) f.old f.new result };
 }
 
 macro_rules! notations {
@@ -175,12 +177,13 @@ macro_rules! notations {
             ghost shows: { Self → Option specs.fmt.Text } = { λ _. None };
 
             fn fmt(&self, f: &mut Formatter<'_>) -> Result
-                ensures {
+                ensures shows {
                     elim (shows self.now) [
                         None ↦ ⊤
                       | Some text ↦ specs.fmt.WritesSome (λ it. Some it) (λ _. Some false) text f.old f.new result
                     ]
-                };
+                }
+                ensures passes { specs.fmt.Passes (λ _. Some false) f.old f.new result };
         }
     )*};
 }
@@ -248,7 +251,7 @@ pub trait Write {
               → specs.fmt.AppendsSome Self-Write.written (specs.fmt.Fits (Self-Takes.shows arguments)) self.old self.new
         }
         ensures passes {
-            Self-Takes.is_faithful arguments ≡ true → specs.fmt.is_stated (Self-Write.failed self.old) ≡ true
+            specs.fmt.is_stated (Self-Write.failed self.old) ≡ true
               → specs.fmt.Reports (Self-Write.failed self.new) result
         }
     {
@@ -265,11 +268,13 @@ pub trait Write {
 // `core::object` explains these twins.
 
 pub trait DynDisplay {
-    fn fmt(this: RefDyn<'_, Self>, f: &mut Formatter<'_>) -> Result;
+    fn fmt(this: RefDyn<'_, Self>, f: &mut Formatter<'_>) -> Result
+        ensures passes { specs.fmt.Passes (λ _. Some false) f.old f.new result };
 }
 
 pub trait DynDebug {
-    fn fmt(this: RefDyn<'_, Self>, f: &mut Formatter<'_>) -> Result;
+    fn fmt(this: RefDyn<'_, Self>, f: &mut Formatter<'_>) -> Result
+        ensures passes { specs.fmt.Passes (λ _. Some false) f.old f.new result };
 }
 
 pub trait DynWrite {
@@ -548,7 +553,8 @@ impl<T: Debug> Debug for Reverse<T> {
 
 /// Lets a long tuple show its later fields beside the others.
 trait DebugFields {
-    fn fmt_fields(&self, f: &mut Formatter<'_>, is_start: bool) -> Result;
+    fn fmt_fields(&self, f: &mut Formatter<'_>, is_start: bool) -> Result
+        ensures { specs.fmt.Passes (λ _. Some false) f.old f.new result };
 }
 
 macro_rules! shown_by_field {
@@ -720,10 +726,10 @@ impl<T: Debug, A: Allocator> Debug for Vec<T, A> {
 
 fn list<T: Debug>(f: &mut Formatter<'_>, elements: &[T]) -> Result
     ensures {
-        elim (specs.debug.list T-Debug.shows.text elements.now) [
+        specs.fmt.Debugs (elim (specs.debug.list T-Debug.shows.text elements.now) [
             None ↦ ⊤
           | Some text ↦ specs.fmt.Shows text f.old f.new result
-        ]
+        ]) f.old f.new result
     }
 {
     let (mut list, len, mut index) = (f.debug_list(), elements.len(), 0);

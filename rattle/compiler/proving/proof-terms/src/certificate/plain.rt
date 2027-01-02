@@ -4,7 +4,7 @@
 //! Claims that hold by the form of a contract, and so are no goals.
 
 use crate::builder::Builder;
-use crate::certificate::wordings::{is_true, is_true_at, member_in, term_of};
+use crate::certificate::wordings::{is_true, is_true_at, member_in, term_of, wording_of};
 use crate::items::Callable;
 use crate::terms::expr::{Expr, Node, Word};
 use antt::Part;
@@ -159,6 +159,35 @@ impl<'a> Builder<'a> {
             let part = format!("ensures-{}", field.as_str());
             self.check_empty_when_given(of, term_of(method, &part)?)?;
             answers.push((field.as_str(), x.unit()));
+        }
+        Some(x.value(&answers))
+    }
+
+    /// A method's `ensures` at its trait's default members, from `given`, which is the same for another type.
+    /// Each clause has to be `⊤` by then, or not to depend on the type.
+    pub(crate) fn ensured_by_same_clauses(
+        &self,
+        of: TraitRef<'_>,
+        method: &Summary,
+        given: Expr<'a>,
+    ) -> Option<Expr<'a>> {
+        let (x, summary) = (self.exprs, self.plan.summary(of.id())?);
+        if method.ensures_fields.is_empty() {
+            let is_same = !wording_of(method, "ensures")?.depends_on_self(summary);
+            return is_same.then_some(given);
+        }
+
+        let mut answers = Vec::new();
+        for field in &method.ensures_fields {
+            let clause = wording_of(method, &format!("ensures-{}", field.as_str()))?;
+            let answer = if !clause.depends_on_self(summary) {
+                x.field(given, field.as_str())
+            } else if self.has_empty_default(of, member_in(clause.term())?, clause.term()) {
+                x.unit()
+            } else {
+                return None;
+            };
+            answers.push((field.as_str(), answer));
         }
         Some(x.value(&answers))
     }

@@ -9,7 +9,7 @@
 use core::marker::{OnAccount, Owns, PhantomData};
 use crate::alloc::allocate_one;
 use crate::intrinsics;
-use crate::sync::{Condvar, Leveled, Mutex, MutexGuard};
+use crate::sync::{Condvar, Leveled, LeveledMutexGuard, Mutex};
 use crate::thread::{Errand, make_room, note_spawn, run_owing};
 
 /// The right to make one promise. A contract sees the level that it will have.
@@ -232,8 +232,8 @@ impl<B> Waiter<'_, B> {
     pub fn wait<'m, T>(
         &mut self,
         mutex: &'m Mutex<T, Leveled>,
-        guard: MutexGuard<'m, T>,
-    ) -> MutexGuard<'m, T>
+        guard: LeveledMutexGuard<'m, T>,
+    ) -> LeveledMutexGuard<'m, T>
         spec {
             λ run. total_triple (λ _ _ _ _ _. panics_only_if (Lift ⊥))
                 (λ account _ self mutex guard.

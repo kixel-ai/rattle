@@ -95,6 +95,11 @@ Passes failed before after result =
     is_stated (failed before.out.old) ≡ true
     → (after.out.new ≡ before.out.new) × Reports (failed after.out.old) result
 
+-- What `Debug`'s `fmt` ensures, for what its `fmt_gives` says.
+abbrev pub Debugs :
+    {Error : Type 0} (gave : Type 0) (before after : Formatter (List ℕ)) → Result (Unit {0}) Error → Type 0
+Debugs gave before after result = record { gives : gave; passes : Passes (λ _. some false) before after result }
+
 -- Besides, a plain formatter passes the bytes on, unless the result is an error.
 abbrev pub Writes :
     {W Error : Type 0} (written : W → Option (List ℕ)) (failed : W → Option Bool) (bytes : List ℕ)
@@ -127,9 +132,14 @@ abbrev pub Shows : {Error : Type 0} (text : Text) (before after : Formatter (Lis
     → Type 0
 Shows text before after result = WritesSome (λ it. some it) (λ _. some false) text before after result
 
+-- What a function that takes a `String`'s formatter gives. No outcome is an error.
+abbrev pub AllPass {ℓ} : {Error : Type 0}
+    (gives : MutValue (Formatter (List ℕ)) → Result (Unit {0}) Error → Type ℓ)
+    → Type ℓ
+AllPass gives = (f : _) (result : _) → gives f result → Passes (λ _. some false) f.old f.new result
+
 pub record Arguments : Type 0 where
   pub text : List ℕ
-  pub is_ok : Bool
   -- The next hole has no options.
   pub is_plain : Bool
 
@@ -137,12 +147,6 @@ pub record Arguments : Type 0 where
 abbrev pub Fills : (shown : Option Text) (after : List ℕ) (before filled : Arguments) → Type 0
 Fills shown after before filled =
     is_stated shown ≡ true
-    → before.is_ok ≡ true
-    → (filled.is_ok ≡ true)
-      × (filled.is_plain ≡ true)
+    → (filled.is_plain ≡ true)
       × (before.is_plain ≡ true
           → (bytes : List ℕ) × Fits shown bytes × (filled.text ≡ (before.text ++ bytes) ++ after))
-
--- What setting an option keeps. Each takes the type first, so that one macro serves both.
-abbrev pub KeepsOutcome : Type 0 → (before after : Arguments) → Type 0
-KeepsOutcome _ before after = after.is_ok ≡ before.is_ok

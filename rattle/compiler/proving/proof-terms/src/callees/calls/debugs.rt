@@ -1,7 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Proves that a derived `Debug` writes what it `shows`, by the steps of std's `specs/Derive.antt`.
+//! Proves that a derived `Debug` writes what it `shows`, by the steps of std's `specs/Derive.antt`. One that
+//! says nothing of its text still passes the writer on, and causes no error.
 
 use crate::builder::Builder;
 use crate::terms::expr::{Expr, count};
@@ -16,7 +17,8 @@ impl<'a> Builder<'a> {
         let OwnerRef::Impl(owner) = function.owner() else {
             return None;
         };
-        if !statements::shows_fields(self.plan.summaries(), owner.item().id()) {
+        let hides_text = statements::hides_text(self.plan.summaries(), owner.item().id());
+        if !hides_text && !statements::shows_fields(self.plan.summaries(), owner.item().id()) {
             return None;
         }
         let it = owner.with_trait()?;
@@ -28,6 +30,11 @@ impl<'a> Builder<'a> {
         if let Some((variant, matched)) = self.matched_variant(ty) {
             position = variants.iter().position(|it| it.name() == variant.name())?;
             is = matched;
+        } else if hides_text && variants.len() > 1 {
+            // An equation about a recursive type's model doesn't show the variant.
+            position = variants
+                .iter()
+                .position(|it| self.is_in_arm_of(it.name()))?;
         }
 
         let steps = statements::deriving_module(it.bound.of);
@@ -51,6 +58,9 @@ impl<'a> Builder<'a> {
             told = x.apply(x.global(&steps, "named"), &all);
         }
 
+        if hides_text {
+            return Some(x.apply(x.global(&steps, "unshown"), &[told]));
+        }
         let derived = self.cite_beside(self.own, owner.item(), "derived", &self.itself().arguments);
         let whole = x.field(receiver.original.typed.term, "now");
         let number = x.number(count(position));
@@ -58,5 +68,13 @@ impl<'a> Builder<'a> {
             x.global(&steps, "at_variant"),
             &[derived, number, whole, is, told, x.refl()],
         ))
+    }
+
+    fn is_in_arm_of(&self, variant: &str) -> bool {
+        let arm = self.exprs.word(&format!("in-{variant}"));
+        self.state
+            .entries()
+            .iter()
+            .any(|entry| entry.binder.name == arm)
     }
 }

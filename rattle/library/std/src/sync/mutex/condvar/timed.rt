@@ -10,13 +10,14 @@ use crate::fmt::Debug;
 use crate::sync::{MutexGuard, futex};
 use crate::time::Instant;
 use os::lock;
+use super::super::RawGuard;
 use super::Condvar;
 
 impl Condvar {
     /// Releases the mutex, waits for a notice or a timeout, and takes the lock again. A wake can be
     /// spurious. Reacquiring the mutex can take longer than the timeout.
     ///
-    /// The mutex must have no level, as for `wait`. It reads the clock, which panics if Linux refuses.
+    /// It reads the clock, which panics if Linux refuses.
     #[partial]
     #[unconfined]
     pub fn wait_timeout<'a, T>(
@@ -24,13 +25,11 @@ impl Condvar {
         guard: MutexGuard<'a, T>,
         timeout: Duration,
     ) -> (MutexGuard<'a, T>, WaitTimeoutResult)
-        requires { guard.debt.is_owed ≡ false }
-        ensures { result.0.debt.is_owed ≡ false }
     {
         let start = Instant::now();
         // Sample under the lock. The futex compares this count again when it starts to wait.
         let seen = self.notices.load(Ordering::Acquire);
-        let guard = guard.wait_at_most(&self.notices, seen, timeout);
+        let guard = MutexGuard::new(guard.into_raw().wait_at_most(&self.notices, seen, timeout));
         let timed_out = self.notices.load(Ordering::Acquire) == seen && start.elapsed() >= timeout;
         (guard, WaitTimeoutResult(timed_out))
     }
@@ -47,8 +46,6 @@ impl Condvar {
     ) -> (MutexGuard<'a, T>, WaitTimeoutResult)
     where
         F: FnMut(&mut T) -> bool + Unconditional + Drop,
-        requires { guard.debt.is_owed ≡ false }
-        ensures { result.0.debt.is_owed ≡ false }
     {
         let start = Instant::now();
         while condition(&mut *guard) {
@@ -63,7 +60,7 @@ impl Condvar {
     }
 }
 
-impl<T> MutexGuard<'_, T> {
+impl<T> RawGuard<'_, T> {
     /// `wait`, for at most this long.
     #[partial]
     fn wait_at_most(self, word: &AtomicU32, expected: u32, timeout: Duration) -> Self

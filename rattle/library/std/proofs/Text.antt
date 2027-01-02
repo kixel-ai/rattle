@@ -21,7 +21,8 @@ from Rattle.core.specs.Text.Str use is_utf8, repeated
 from Rattle.core.specs.Text.Utf8 use IsLast, Takes, encode, last_bits
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.std.specs.Borrow use contents
-from Rattle.std.specs.Fmt use Fits, Formatter, Text, Writes, WritesSome, hole_text, is_ok, is_stated
+from Rattle.std.specs.Fmt use
+    AllPass, Fits, Formatter, Text, Writes, WritesSome, hole_text, is_ok, is_stated
 from RattleGenerated.Prelude use Err, Ok, Result
 from std.Bool use false, Bool, true
 use Rattle.std.crate.needs {𝓁} as needs
@@ -31,7 +32,7 @@ from native.List use
 from std.List use List, [], append-nil, append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
-from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 no_bytes : (bytes : List ℕ) → length bytes ≡ 0 → bytes ≡ []
 no_bytes [] _ = refl
 no_bytes (_ ∷ _) h = absurd (grind only h)
@@ -60,9 +61,9 @@ followed_by _ _ _ _ _ _ _ _ _ one is_fine other =
         let b = other.1 (one.0 says).1.0 a.0 ok in
         (b.0, λ held is. grind only (append_assoc, b.1 _ (a.1 held is))))
 
-pub fmt-formatter-impl-Formatter-W-write_any-returns-then-is_empty :
-    needs.fmt-formatter-impl-Formatter-W-write_any-returns-then-is_empty-goal
-fmt-formatter-impl-Formatter-W-write_any-returns-then-is_empty _ it =
+pub fmt-formatter-impl-Formatter-W-write_piece-returns-then-is_empty :
+    needs.fmt-formatter-impl-Formatter-W-write_piece-returns-then-is_empty-goal
+fmt-formatter-impl-Formatter-W-write_piece-returns-then-is_empty _ it =
     (grind, λ _ plain _. (grind plain, λ _ is. grind (is, append-nil, no_bytes it.args.text.now)))
 
 pub fmt-Write-write_fmt-returns-in-Some-clause-shows :
@@ -124,9 +125,9 @@ fmt-pieces-impl-Takes-Hole-P-T-for-W-write_pieces-returns g it =
     let writes =
       in_turn g.W-Write.written g.W-Write.failed (g.W-Takes.shows hole.before)
         (g.T-Display.shows hole.value) hole.after.now it.args.f.old it.borrow-write_pieces.new
-        it.borrow-show.new it.args.f.new it.write_pieces.result it.show.result it.write_any.result
+        it.borrow-show.new it.args.f.new it.write_pieces.result it.show.result it.write_piece.result
         it.write_pieces.ensures.writes grind (it.show.ensures.shows it.new.ensures.value) grind
-        it.write_any.ensures.value in
+        it.write_piece.ensures.value in
     record { passes = grind; writes = writes }
 
 pub string-impl-String-from_utf8-invariant_of-result :
@@ -337,12 +338,12 @@ if_stated : {W Error : Type 0} (written : W → Option (List ℕ)) (failed : W �
 if_stated _ _ none _ _ _ _ = tt
 if_stated _ _ (some _) _ _ _ writes = writes refl
 
-pub fmt-Display-fmt_to-returns : needs.fmt-Display-fmt_to-returns-goal
-fmt-Display-fmt_to-returns g it =
+pub fmt-Display-fmt_to-returns-clause-shows : needs.fmt-Display-fmt_to-returns-clause-shows-goal
+fmt-Display-fmt_to-returns-clause-shows g it =
     let shown = g.Self-Display.shows it.args.self.now in
     let outcome = it.fmt-outcome-2.result in
     let gathered =
-      gathers shown it.new-inner.result it.borrow-fmt-2.new outcome it.fmt-outcome-2.ensures.value
+      gathers shown it.new-inner.result it.borrow-fmt-2.new outcome it.fmt-outcome-2.ensures.shows
         it.close-2.ensures.value in
     if_stated g.W-Write.written g.W-Write.failed shown it.args.f.old it.args.f.new outcome
       λ is. grind (auto, gathered is)
@@ -352,3 +353,11 @@ pub borrow-cow-impl-AddAssign-a-str-for-CowStr-a-add_assign-returns :
 borrow-cow-impl-AddAssign-a-str-for-CowStr-a-add_assign-returns it =
     let start = contents it.args.self.old in
     grind (no_bytes start, no_bytes it.args.text.now, append-nil start)
+
+-- The clone is the same function, so it passes too.
+pub fmt-functions-impl-Clone-for-FromFn-F-clone-invariant_of-result :
+    needs.fmt-functions-impl-Clone-for-FromFn-F-clone-invariant_of-result-goal
+fmt-functions-impl-Clone-for-FromFn-F-clone-invariant_of-result g it = record {
+  passes = subst (λ function. AllPass (g.F-Fn.post function))
+      (sym (g.F-Clone-exact (Unit {𝓁}) _ _ it.clone.ensures.value)) it.ranges.self-invariant.passes;
+}

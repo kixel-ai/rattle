@@ -362,7 +362,7 @@ A derived `default` ensures each field's `is_default`, by name (`src/data/defaul
 
 ## Derived `Debug`
 
-A derived `Debug` `shows` the variant's name and each field's text (`src/data/debugs.rt`), as in `tests/prover/derives/shown`. It says nothing of a variant if a field's impl says nothing, leads back to this one, or isn't the only one that fits, as when a named impl does too. It says nothing at all if the type is recursive, or has a model or an `impl Owns`. `specs/Impls.antt` may replace what it says.
+A derived `Debug` `shows` the variant's name and each field's text (`src/data/debugs.rt`), as in `tests/prover/derives/shown`. It says nothing of a variant if a field's impl says nothing, leads back to this one, or isn't the only one that fits, as when a named impl does too. It says nothing of the text at all if the type is recursive, or has a model or an `impl Owns`. Whatever it says, the compiler proves that only the writer can cause an error. `specs/Impls.antt` may replace what it says.
 
 ## Members that an impl leaves out
 

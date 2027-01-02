@@ -4,7 +4,7 @@
 
 Fix eight verified runtime, ABI, data-loss, and concurrency bugs across `rattle/library/std` (zero compiler or logic changes, zero new axioms): (1) `attach_reuseport_cbpf` taking owned sockets by value and closing them on return plus hardcoded 16-byte header sizes in `os::linux`, (2) `TcpStream::connect_timeout` initiating SYN on `Duration::ZERO` and mishandling `-EINTR`, (3) five DNS parser/`resolv.conf` edge cases from PR `#33`, (4) `fs::copy` truncating same-file copies to 0 bytes, (5) `fs::remove_dir_all` unlinking open directories, (6) `env::temp_dir` returning `""` on empty `TMPDIR` and `env::current_dir` failing past 4096 bytes, (7) `fmt::Printer` leaking stream holds on drop / underflowing `State.holds` on double `finish()` plus stage-1 `HOLDS_OUTPUT`/`HOLDS_ERROR` TLS teardown aborts, and (8) `std::panic::panic_any` silently dropping `&'static str` payloads.
 
-Non-goals: duplicating [`/quest/m4/typed-fd-apis-and-linear-logged-files.md`](/quest/m4/typed-fd-apis-and-linear-logged-files.md) (PR `#138`'s `BorrowedFd` migration and `remove_dir_all` `symlink_metadata` TOCTOU), [`/quest/m4/linear-leveled-locks-and-nonvacuous-fmt.md`](/quest/m4/linear-leveled-locks-and-nonvacuous-fmt.md) (PR `#135`), [`/quest/m4/stream-display-and-debug-into-writers.md`](/quest/m4/stream-display-and-debug-into-writers.md), or [`/quest/m4/harden-stdlib-atomics-drain-transmute-and-unproved.md`](/quest/m4/harden-stdlib-atomics-drain-transmute-and-unproved.md) (PR `#139`).
+Non-goals: duplicating [`/quest/m4/typed-fd-apis-and-linear-logged-files.md`](/quest/m4/typed-fd-apis-and-linear-logged-files.md) (PR `#138`'s `BorrowedFd` migration and `remove_dir_all` `symlink_metadata` TOCTOU), [leveled lock and `std::fmt` contract hardening](https://github.com/kixel-ai/rattle/pull/135) (PR `#135`), [`/quest/m4/stream-display-and-debug-into-writers.md`](/quest/m4/stream-display-and-debug-into-writers.md), or [`/quest/m4/harden-stdlib-atomics-drain-transmute-and-unproved.md`](/quest/m4/harden-stdlib-atomics-drain-transmute-and-unproved.md) (PR `#139`).
 
 ## Plan
 
@@ -37,7 +37,7 @@ Decided 2026-12-31 (orchestrator, `/quest-plan` review): ✅ change `attach_reus
 ## Related
 
 - [Replace raw-u32 fd APIs with BorrowedFd, type os::linux buffers, and separate LoggedFile](/quest/m4/typed-fd-apis-and-linear-logged-files.md) - sibling `m4` `std::os::linux` / `std::fs` quest (PR `#138`)
-- [Make LeveledMutexGuard linear, fix Barrier wraparound, and harden Display/Debug contracts](/quest/m4/linear-leveled-locks-and-nonvacuous-fmt.md) - sibling `m4` `std::fmt` quest (PR `#135`)
+- [Make LeveledMutexGuard linear, fix Barrier wraparound, and harden Display/Debug contracts](https://github.com/kixel-ai/rattle/pull/135) - sibling `m4` `std::fmt` quest (PR `#135`)
 - [Stream Display::fmt and Debug::fmt directly into any writer without String gathering](/quest/m4/stream-display-and-debug-into-writers.md) - sibling `m4` `std::fmt` quest touching `fmt/printing.rt`
 - [Fix Linux syscall models, Stage-0 reference divergence, and incremental relinker bugs](/quest/m2/fix-syscall-models-reference-compiler-and-relinker.md) - companion `m2` syscall-model audit quest
 

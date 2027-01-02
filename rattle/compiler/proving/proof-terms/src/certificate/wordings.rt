@@ -4,13 +4,17 @@
 //! The forms of clause that leave no goal. Each is read from antt's parse, and never from the text.
 
 use antt::{Form, Part};
-use statements::Summary;
+use statements::{Summary, Wording};
 
 /// What the author wrote for a part of a contract, or for a ghost member.
 pub(crate) fn term_of<'s>(summary: &'s Summary, part: &str) -> Option<Part<'s>> {
+    Some(wording_of(summary, part)?.term())
+}
+
+pub(crate) fn wording_of<'s>(summary: &'s Summary, part: &str) -> Option<&'s Wording> {
     for wording in &summary.wordings {
         if wording.part.as_str() == part {
-            return Some(wording.term());
+            return Some(wording);
         }
     }
     None

@@ -493,7 +493,9 @@ impl Debug for RefCStr<'_> {
     }
 }
 
-fn escape(f: &mut Formatter<'_>, character: char) -> fmt::Result {
+fn escape(f: &mut Formatter<'_>, character: char) -> fmt::Result
+    ensures { specs.fmt.Passes (λ _. Some false) f.old f.new result }
+{
     match character {
         '"' => f.write_str("\\\""),
         '\x01'..='\x08' | '\x0b' | '\x0c' | '\x0e'..='\x1f' | '\x7f' => write!(f, "\\x{:02x}", character as u32),

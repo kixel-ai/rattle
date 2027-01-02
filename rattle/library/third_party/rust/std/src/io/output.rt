@@ -45,7 +45,6 @@ pub trait Write {
         write_whole(self, bytes)
     }
 
-    /// It panics if an impl returns an error that the writer didn't cause.
     /// A caller can ignore the last case of `panics_only_if`, which only restates `AsText`'s `failed` and never holds.
     #[inline]
     final fn write_fmt<'a, A: Drop>(&'a mut self, arguments: A) -> Result<()>
@@ -58,7 +57,6 @@ pub trait Write {
         panics_only_if {
             specs.ending.Panics (AsText-Takes.write_pieces-allows this-call)
             ⊎ ((it : A) × A-Drop.drop-allows this-call it panic)
-            ⊎ (AsText-Takes.is_faithful arguments ≡ false)
             ⊎ ((it : _) × ¬ (AsText-Write-2.failed it ≡ Some (specs.fmt.is_stated it.error)))
         }
     {

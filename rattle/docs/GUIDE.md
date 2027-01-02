@@ -45,7 +45,7 @@ fn normalize(word: &str) -> String {
 }
 ```
 
-This only shows that the program is safe, so it may still panic, run forever or print the wrong answer. The two dialects can call each other, and [the dialect's README](../tests/dialect/README.md) describes how it differs from Rust. The rest of this guide is about plain Rattle.
+This only shows that the program is safe, so it may still panic, run forever or print the wrong answer. One thing does need a short proof: a handwritten `Display`, or another formatting trait, [has to show that only its writer can make it fail](../library/std/README.md#formatting-and-text). The two dialects can call each other, and [the dialect's README](../tests/dialect/README.md) describes how it differs from Rust. The rest of this guide is about plain Rattle.
 
 ## Contracts
 
@@ -247,7 +247,7 @@ Since generic code may lay out its types at run time, it can abort if a type is 
 
 ### Threads
 
-A plain `Mutex` doesn't need any proofs, but it may deadlock. To rule this out, use a `Mutex<T, Leveled>` or `RwLock<T, Leveled>`, which gives each lock a numeric level. You then prove that your code takes locks from the highest level to the lowest and releases every guard. Rattle proves a whole program free of deadlocks only if its `main` is `#[total]` (which can't read or write), but lock levels still help in partial and async code: while a leveled guard is held, every call must be total, catching self-deadlock and blocking under a lock. Unlike in Rust, `lock()` and `join()` don't need an `unwrap()`.
+A plain `Mutex` doesn't need any proofs, but it may deadlock. To rule this out, use a `Mutex<T, Leveled>` or `RwLock<T, Leveled>`, which gives each lock a numeric level. You then prove that your code takes locks from the highest level to the lowest. A leveled guard isn't released when it goes out of scope. Leaving out its `unlock()` is a compile error. Rattle proves a whole program free of deadlocks only if its `main` is `#[total]` (which can't read or write), but lock levels still help in partial and async code: while a leveled guard is held, every call must be total, catching self-deadlock and blocking under a lock. Unlike in Rust, `lock()` and `join()` don't need an `unwrap()`.
 
 For waiting on condition variables with leveled locks, use `Condvar::listen` (partial) or [`std::sync::promise`](../library/std/src/sync/promise.rt) (`Condvar::promise`, total deadlock-free waits). For fork-join and scoped worker pools, `std::thread::join` gives plain postconditions and `Scope::defer` creates type-erased `Deferred` jobs. Dropping a `JoinHandle` detaches its thread, and `Relaxed` atomics behave like acquires or releases.
 

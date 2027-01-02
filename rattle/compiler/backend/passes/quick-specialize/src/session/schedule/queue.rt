@@ -76,7 +76,9 @@ impl<T: Copy> Queue<T> {
     /// A thread's first task, which it passes to `take_tasks`. It may get none.
     #[never_panics]
     pub fn enter(&self) -> Option<Task<T>> {
-        self.pending.lock().enter();
+        let mut pending = self.pending.lock();
+        pending.enter();
+        pending.unlock();
         self.next(None)
     }
 
@@ -85,7 +87,9 @@ impl<T: Copy> Queue<T> {
     pub(crate) fn next(&self, known: Option<ItemId>) -> Option<Task<T>> {
         let mut pending = self.pending.lock();
         if !pending.items.is_empty() {
-            return Some(Task::Visit(pending.take_turn(self.threads)));
+            let turn = pending.take_turn(self.threads);
+            pending.unlock();
+            return Some(Task::Visit(turn));
         }
 
         let seen = pending.shown;
@@ -103,6 +107,7 @@ impl<T: Copy> Queue<T> {
             if task.is_some() {
                 pending.enter();
                 self.idle.fetch_sub(1, Relaxed);
+                pending.unlock();
                 return task;
             }
             is_busy = pending.busy > 0;
@@ -121,7 +126,9 @@ impl<T: Copy> Queue<T> {
         if self.threads > 1 {
             return None;
         }
-        self.pending.lock().fill_run(turn);
+        let mut pending = self.pending.lock();
+        pending.fill_run(turn);
+        pending.unlock();
         Some(SPECIALIZED_PER_RUN)
     }
 
@@ -139,7 +146,9 @@ impl<T: Copy> Queue<T> {
     pub(crate) fn add(&self, found: &mut Vec<T>) {
         if !found.is_empty() {
             let mut all = VecDeque::from(std::mem::replace(found, Vec::new()));
-            self.pending.lock().add(&mut all);
+            let mut pending = self.pending.lock();
+            pending.add(&mut all);
+            pending.unlock();
             self.changed.notify_all();
         }
     }
@@ -147,7 +156,9 @@ impl<T: Copy> Queue<T> {
     #[never_panics]
     pub(crate) fn give_back(&self, turn: &mut VecDeque<T>) {
         if !turn.is_empty() {
-            self.pending.lock().take_back(turn);
+            let mut pending = self.pending.lock();
+            pending.take_back(turn);
+            pending.unlock();
             self.changed.notify_all();
         }
     }
@@ -156,7 +167,9 @@ impl<T: Copy> Queue<T> {
         total_if { MayWait this-call.lock_limit }
         panics_only_if { ⊥ }
     {
-        self.pending.lock().show(trail);
+        let mut pending = self.pending.lock();
+        pending.show(trail);
+        pending.unlock();
         self.changed.notify_all();
     }
 
@@ -165,7 +178,9 @@ impl<T: Copy> Queue<T> {
         total_if { MayWait this-call.lock_limit }
         panics_only_if { ⊥ }
     {
-        let left = self.pending.lock().give_up();
+        let mut pending = self.pending.lock();
+        let left = pending.give_up();
+        pending.unlock();
         self.changed.notify_all();
         left
     }

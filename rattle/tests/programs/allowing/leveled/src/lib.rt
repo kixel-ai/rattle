@@ -10,7 +10,9 @@ pub fn double(slot: &Mutex<u8, Leveled>) -> u8
     panics_only_if { ⊥ }
 {
     let guard = slot.lock();
-    guard.wrapping_mul(2)
+    let doubled = guard.wrapping_mul(2);
+    guard.unlock();
+    doubled
 }
 
 pub fn clear(slot: &Mutex<u8, Leveled>)
@@ -27,7 +29,9 @@ pub fn peek(slot: &RwLock<u8, Leveled>) -> u8
     panics_only_if { ⊥ }
 {
     let guard = slot.read();
-    *guard
+    let value = *guard;
+    guard.unlock();
+    value
 }
 
 pub fn reset(slot: &RwLock<u8, Leveled>)
@@ -36,4 +40,5 @@ pub fn reset(slot: &RwLock<u8, Leveled>)
 {
     let mut guard = slot.write();
     *guard = 0;
+    guard.unlock();
 }

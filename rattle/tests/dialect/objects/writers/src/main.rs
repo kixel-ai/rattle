@@ -25,7 +25,7 @@ struct Greeting;
 
 impl Display for Greeting {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        greet(f)
+        write!(f, "{:>6}{:?}", Word("hello"), 1)
     }
 }
 

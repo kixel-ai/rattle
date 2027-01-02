@@ -13,3 +13,16 @@ pub get_offset {𝓁} : needs.get_offset-needs {𝓁}
 get_offset = record {
   as_dyn-get = λ _ _ _ _ _ required. record { requires = required; ensures = λ _ it. it };
 }
+
+pub promising-get_small-returns {𝓁} : needs.promising-get_small-returns-goal {𝓁}
+promising-get_small-returns _ it = it.get.ensures.small
+
+pub promising-impl-Small-for-Digit-get-returns {𝓁} : needs.promising-impl-Small-for-Digit-get-returns-goal {𝓁}
+promising-impl-Small-for-Digit-get-returns _ = record { given = refl; small = grind_qf }
+
+-- These say nothing of `as_dyn-get`, which has a default answer.
+pub promising-of_digit-returns {𝓁} : needs.promising-of_digit-returns-goal {𝓁}
+promising-of_digit-returns it = it.get_small.ensures.value
+
+pub promising-of_any_small-returns {𝓁} : needs.promising-of_any_small-returns-goal {𝓁}
+promising-of_any_small-returns _ it = it.get_small.ensures.value

@@ -5,9 +5,9 @@
 
 # A guard's drop has its plain contract even if it keeps the lock, but then it can't pay the debt.
 check_guard() {
-    local drops='/MutexGuard-T-drop-by_hand/,/deref-by_hand/'
+    local drops='/RawGuard-T-drop-by_hand/,/deref-by_hand/'
 
-    sed -i '/Drop for MutexGuard/,/^}/s/unsafe { lock::release(self.lock) }/let _lock = self.lock;/' "$here/std/src/sync/mutex.rt"
+    sed -i '/Drop for RawGuard/,/^}/s/unsafe { lock::release(self.lock) }/let _lock = self.lock;/' "$here/std/src/sync/mutex.rt"
     sed -i -e "$drops{/let \(callee\|declared\) =/,/returning refl/{/returning refl/!d}}" \
         -e "$drops{/have \[ .post. \]/d}" "$here/std/proofs/Concurrency/Sync/Mutex.antt"
     fails std "a guard's drop that keeps the lock" Sync/Mutex.antt caller.thread.owes paying debt_for
@@ -15,7 +15,7 @@ check_guard() {
 
 # hold LEVEL REST adds a partial function that takes a mutex at that level, and leaves its goals to the tactic.
 hold() {
-    local function="fn hold(mutex: &Mutex<u8, Leveled>) requires { mutex.now ≡ $1 } { let _guard = mutex.lock(); $2 }"
+    local function="fn hold(mutex: &Mutex<u8, Leveled>) requires { mutex.now ≡ $1 } { let guard = mutex.lock(); $2 }"
 
     edit counter/src/main.rt 'fn count<' "$function"$'\n''fn count<'
     echo 'pub from Rattle.core.specs.Lemmas.Auto use auto as hold-default_tactic' >> "$here/counter/proofs/Lib.antt"
@@ -85,7 +85,7 @@ END
 
 # give_back BODY adds a function that claims to pay a guard's debt.
 give_back() {
-    local function="fn give_back(guard: std::sync::MutexGuard<'_, u8>)
+    local function="fn give_back(guard: std::sync::LeveledMutexGuard<'_, u8>)
 spec { λ run. releasing (λ _ _. any_effects) (λ _ guard. guard.debt) run } { $1 }"
 
     edit counter/src/main.rt 'fn count<' "$function"$'\n''fn count<'
@@ -94,9 +94,9 @@ spec { λ run. releasing (λ _ _. any_effects) (λ _ guard. guard.debt) run } { 
 
 # pass_closure BOUND BODY adds a closure that claims to pay a guard's debt, and a function that takes it.
 pass_closure() {
-    local functions="fn keep<F: FnOnce(std::sync::MutexGuard<'static, u8>) + $1>(work: F) -> F { work }
+    local functions="fn keep<F: FnOnce(std::sync::LeveledMutexGuard<'static, u8>) + $1>(work: F) -> F { work }
 fn pass_closure() {
-    let _work = keep(|guard: std::sync::MutexGuard<'static, u8>| spec {
+    let _work = keep(|guard: std::sync::LeveledMutexGuard<'static, u8>| spec {
         λ run. total_triple (λ _ _ _. panics_only_if ⊥) (λ _ _ _. ⊤) run
           λ account _ guard _ account_after. specs.paying guard.debt account ≡ account_after
     } { $2 });
@@ -116,27 +116,37 @@ check_counter() {
     proves counter 'holding a mutex with no level for ever'
 
     hold 'Some 1' 'loop {}'
-    fails counter 'holding a mutex with a level for ever' lock-_guard-owes_nothing
+    fails counter 'holding a mutex with a level for ever' lock-guard-owes_nothing
 
-    hold 'Some 1' ''
-    proves counter 'dropping the guard of a mutex with a level'
+    hold 'Some 1' 'guard.unlock();'
+    proves counter 'unlocking a mutex with a level'
 
-    hold 'Some 1' 'drop(_guard);'
-    fails counter 'dropping that guard through a bound' lock-_guard-owes_nothing 'call `unlock()`'
+    # The guard is linear, whatever its level.
+    hold None ''
+    fails counter 'losing the guard of a leveled mutex' "a value that can't be dropped is lost here"
 
-    hold 'Some 1' 'mutex.lock();'
+    hold None 'drop(guard);'
+    fails counter 'dropping that guard through a bound' Drop LeveledMutexGuard
+
+    hold None 'drop(Some(guard));'
+    fails counter 'dropping it as part of another value' Drop LeveledMutexGuard
+
+    hold 'Some 1' 'unsafe { std::mem::forget_linear(guard) };'
+    fails counter 'forgetting the guard of a mutex with a level' lock-guard-owes_nothing
+
+    hold 'Some 1' 'mutex.lock().unlock(); guard.unlock();'
     fails counter 'taking a mutex with a level twice' lock-ends IsOwing
 
-    hold None 'Mutex::new(0u8).lock();'
+    hold None 'drop(Mutex::new(0u8).lock()); guard.unlock();'
     proves counter 'taking a plain mutex under one with no level'
 
-    hold 'Some 1' 'Mutex::new(0u8).lock();'
+    hold 'Some 1' 'drop(Mutex::new(0u8).lock()); guard.unlock();'
     fails counter 'taking a plain mutex under one with a level' lock-owes_nothing
 
-    give_back 'drop(guard)'
+    give_back 'unsafe { std::mem::forget_linear(guard) }'
     fails counter 'a releasing function that pays nothing' give_back paying
 
-    pass_closure core::marker::OnAccount 'drop(guard)'
+    pass_closure core::marker::OnAccount 'unsafe { std::mem::forget_linear(guard) }'
     fails counter 'a closure that pays nothing' pass_closure-closure-1 'goal returns'
 
     pass_closure Send 'guard.unlock()'

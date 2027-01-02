@@ -4,12 +4,12 @@
 -- For an impl of `Debug` that says what it shows, and uses a helper.
 
 from Prim.Native.Nat use suc, zero, ℕ
-from Rattle.std.specs.Debug use Adds, Entries, Opens, done, first_items, item, just, list
-from Rattle.std.specs.Fmt use Fits, Formatter, Shows, Text, is_ok, is_stated, join
+from Rattle.std.specs.Debug use Adds, Carries, Entries, Opens, done, first_items, item, just, list
+from Rattle.std.specs.Fmt use Debugs, Fits, Formatter, Shows, Text, is_ok, is_stated, join
 from RattleGenerated.Prelude use Result
 from RattleOwnership.References use MutValue
 from native.List use get_elem?, length
-from std.Bool use true
+from std.Bool use false, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -42,7 +42,14 @@ shows_less _ _ _ _ _ (passes, writes) implies = (passes,
 pub adds_nothing : (it : Entries) → Adds (just []) it it
 adds_nothing _ = (refl, λ _ ok. (ok,
     (λ _. (refl, (refl, λ never. absurd (cc only never))),
-      λ _ plain _. (plain, ([], refl, λ held is. grind only (is, append-nil))))))
+      λ _ plain _. (plain, ([], refl, λ held is. grind only (is, append-nil))))),
+    λ ok. (ok, refl))
+
+carries_then : (start middle end : Entries) → Carries start middle → Carries middle end → Carries start end
+carries_then _ _ _ one other ok =
+    let a = one ok in
+    let b = other a.0 in
+    (b.0, b.1 ∙ a.1)
 
 pub adds_then : (first second : Option Text) (start middle end : Entries)
     → Adds first start middle
@@ -52,9 +59,12 @@ adds_then (some first) (some second) start middle end one other = (other.0 ∙ o
     λ _ ok.
       let a = one.1 refl ok in
       let b = other.1 refl a.0 in
-      (b.0, shows_then first second start.formatter.old middle.formatter.old end.formatter.old done done a.1 b.1))
-adds_then (some _) none _ _ _ one other = (other.0 ∙ one.0, λ never. absurd (cc only never))
-adds_then none _ _ _ _ one other = (other.0 ∙ one.0, λ never. absurd (cc only never))
+      (b.0, shows_then first second start.formatter.old middle.formatter.old end.formatter.old done done a.1 b.1),
+    carries_then start middle end one.2 other.2)
+adds_then (some _) none start middle end one other =
+    (other.0 ∙ one.0, λ never. absurd (cc only never), carries_then start middle end one.2 other.2)
+adds_then none _ start middle end one other =
+    (other.0 ∙ one.0, λ never. absurd (cc only never), carries_then start middle end one.2 other.2)
 
 pub adds_less : (text other : Text) (before after : Entries)
     → Adds (some text) before after
@@ -63,7 +73,8 @@ pub adds_less : (text other : Text) (before after : Entries)
 adds_less text other before after adds implies = (adds.0,
     λ _ ok.
       let it = adds.1 refl ok in
-      (it.0, shows_less text other before.formatter.old after.formatter.old done it.1 implies))
+      (it.0, shows_less text other before.formatter.old after.formatter.old done it.1 implies),
+    adds.2)
 
 pub adds_bytes : (first second : List ℕ) (start middle end : Entries)
     → Adds (just first) start middle
@@ -80,7 +91,30 @@ pub adds_no_more : (text : Option Text) (start middle end : Entries)
 adds_no_more (some text) start middle end one other =
     adds_less _ text start end (adds_then (some text) (just []) start middle end one other)
       λ _ (front, _, fits, is, whole). rw (whole, is, append-nil front) fits
-adds_no_more none _ _ _ one other = (other.0 ∙ one.0, λ never. absurd (cc only never))
+adds_no_more none start middle end one other =
+    (other.0 ∙ one.0, λ never. absurd (cc only never), carries_then start middle end one.2 other.2)
+
+shown_whole : {Error : Type 0} (heading : List ℕ) (text : Option Text)
+    (f : MutValue (Formatter (List ℕ))) (first last : Entries) (result : Result (Unit {0}) Error)
+    → Opens heading f first
+    → Adds text first last
+    → last.formatter.new ≡ last.formatter.old
+    → is_ok result ≡ last.is_ok
+    → elim (join (just heading) text) [ none ↦ Unit {0} | some whole ↦ Shows whole f.old f.new result ]
+shown_whole _ none _ _ _ _ _ _ _ _ = tt
+shown_whole heading (some text) f first last result (lends, ok, _, opens) adds closes passes =
+    let (is_fine, rest) = adds.1 refl ok in
+    let (kept, writes) =
+      shows_then _ text f.old first.formatter.old last.formatter.old done done opens rest in
+    let end : f.new ≡ last.formatter.old = sym lends ∙ sym adds.0 ∙ closes in
+    rw end (λ _. ((kept refl).0, (refl, λ never. absurd (cc only (never, passes, is_fine)))),
+      λ _ plain _. writes refl plain refl)
+
+-- `Debug`'s clause for a text that is known, since that causes no error.
+pub gives_known : {Error : Type 0} {text : Text} {before after : Formatter (List ℕ)} {result : Result (Unit {0}) Error}
+    → Shows text before after result
+    → Debugs (Shows text before after result) before after result
+gives_known shown = record { gives = shown; passes = shown.0 }
 
 -- `Debug`'s clause, from the call that made the helper, what it added, its drop and the result of `finish`.
 pub finished : {Error : Type 0} (heading : List ℕ) (text : Option Text)
@@ -89,15 +123,17 @@ pub finished : {Error : Type 0} (heading : List ℕ) (text : Option Text)
     → Adds text first last
     → last.formatter.new ≡ last.formatter.old
     → is_ok result ≡ last.is_ok
-    → elim (join (just heading) text) [ none ↦ Unit {0} | some whole ↦ Shows whole f.old f.new result ]
-finished _ none _ _ _ _ _ _ _ _ = tt
-finished heading (some text) f first last result (lends, ok, _, opens) adds closes passes =
-    let (is_fine, rest) = adds.1 refl ok in
-    let (kept, writes) =
-      shows_then _ text f.old first.formatter.old last.formatter.old done done opens rest in
-    let end : f.new ≡ last.formatter.old = sym lends ∙ sym adds.0 ∙ closes in
-    rw end (λ _. ((kept refl).0, (refl, λ never. absurd (cc only (never, passes, is_fine)))),
-      λ _ plain _. writes refl plain refl)
+    → Debugs (elim (join (just heading) text) [ none ↦ Unit {0} | some whole ↦ Shows whole f.old f.new result ])
+      f.old f.new result
+finished heading text f first last result opened adds closes passes =
+    let (lends, ok, _, opens) = opened in
+    let carried = adds.2 ok in
+    let same : f.new.out.new ≡ f.old.out.new =
+      grind only (lends, adds.0, closes, carried.1, (opens.0 refl).0) in
+    record {
+      gives = shown_whole heading text f first last result opened adds closes passes;
+      passes = λ _. (same, (refl, λ never. absurd (cc only (never, passes, carried.0))));
+    }
 
 both_stated : (first second : Option Text)
     → is_stated first ≡ true

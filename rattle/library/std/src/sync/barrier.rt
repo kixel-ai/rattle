@@ -1,24 +1,26 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-use core::sync::atomic::Ordering::{AcqRel, Acquire};
-use core::sync::atomic::{AtomicU32, AtomicUsize};
 use crate::fmt::{self, Debug, Formatter};
-use super::futex;
+use super::{Condvar, Mutex};
 
 /// Makes a number of threads wait for one another. It can be used again at once.
 #[derive(Drop)]
 pub struct Barrier {
     threads: usize,
-    /// How many calls of `wait` there have been.
-    arrivals: AtomicUsize,
-    /// How many rounds have ended, wrapping around.
-    rounds: AtomicU32,
+    /// How many threads have arrived in this round, and how many of the last one have yet to leave.
+    /// It is a tuple because a static of another crate can't hold a type that is private to this one.
+    round: Mutex<(usize, usize)>,
+    changed: Condvar,
 }
 
 impl Barrier {
     pub const fn new(threads: usize) -> Barrier {
-        Barrier { threads, arrivals: AtomicUsize::new(0), rounds: futex::zero() }
+        Barrier {
+            threads,
+            round: Mutex::new((0, 0)),
+            changed: Condvar::new(),
+        }
     }
 
     #[partial]
@@ -29,22 +31,27 @@ impl Barrier {
             return BarrierWaitResult { is_leader: true };
         }
 
-        let ticket = self.arrivals.fetch_add(1, AcqRel);
-        if ticket % self.threads == self.threads - 1 {
-            self.rounds.fetch_add(1, AcqRel);
-            futex::wake_all(&self.rounds);
+        // Keep the next group out until every waiter has seen this round end.
+        // Neither counter ever exceeds threads - 1, even after arbitrarily many rounds.
+        let mut round = self.round.lock();
+        while round.1 != 0 {
+            round = self.changed.wait(round);
+        }
+        if round.0 == self.threads - 1 {
+            *round = (0, round.0);
+            self.changed.notify_all();
             return BarrierWaitResult { is_leader: true };
         }
 
-        // Compare rounds modulo the width of the futex word.
-        let round = (ticket / self.threads & 0xffff_ffff) as u32;
-        loop {
-            let ended = self.rounds.load(Acquire);
-            if ended.wrapping_sub(round).cast_signed() > 0 {
-                return BarrierWaitResult { is_leader: false };
-            }
-            futex::wait(&self.rounds, ended);
+        round.0 = round.0.wrapping_add(1);
+        while round.1 == 0 {
+            round = self.changed.wait(round);
         }
+        round.1 = round.1.wrapping_sub(1);
+        if round.1 == 0 {
+            self.changed.notify_all();
+        }
+        BarrierWaitResult { is_leader: false }
     }
 }
 

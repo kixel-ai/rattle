@@ -51,7 +51,6 @@ Decided 2026-12-30 (maintainer, `/quest-import`): ✅ sequence this atomic `[L]`
 
 ## Required
 
-- [Make LeveledMutexGuard linear, fix Barrier wraparound, and harden Display/Debug contracts](/quest/m4/linear-leveled-locks-and-nonvacuous-fmt.md) - lands unconditional `Passes` and linear leveled guards first (open PR `#135`, which deletes that quest file on merge; its streaming half moved here via `#183`), avoiding merge conflicts across `std::fmt`
 - [Prove ErasedWriter's Owns, totality, and effect design](/quest/m4/spike-erased-fmt-writer.md) - settles the type that `Formatter` writes to, and waits for [#224](https://github.com/kixel-ai/rattle/issues/224)
 
 ## Closes

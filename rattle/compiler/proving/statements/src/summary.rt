@@ -168,6 +168,16 @@ impl Wording {
     pub fn term(&self) -> antt::Part<'_> {
         antt::Part::whole(self.nodes.as_slice())
     }
+
+    /// Whether a method's clause may say something else for another type that has the trait, or for other
+    /// ghost members. `of` is the trait's summary.
+    pub fn depends_on_self(&self, of: &Summary) -> bool {
+        let text = self.text.as_str();
+        text.contains("Self-")
+            || crate::clauses::reads(text, "Self")
+            || crate::clauses::reads(text, "self")
+            || of.ghosts.iter().any(|it| crate::clauses::reads(text, it.name.as_str()))
+    }
 }
 
 #[derive(Clone, Drop)]

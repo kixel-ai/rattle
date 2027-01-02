@@ -3,7 +3,8 @@
 mod guards;
 mod object;
 
-pub use guards::{RwLockReadGuard, RwLockWriteGuard};
+pub use guards::{LeveledRwLockReadGuard, LeveledRwLockWriteGuard, RwLockReadGuard, RwLockWriteGuard};
+use guards::{RawReadGuard, RawWriteGuard};
 pub use object::{RefRwLock, RwLockReadGuardDyn, RwLockWriteGuardDyn};
 use core::cell::UnsafeCell;
 use core::marker::{Owns, PhantomData};
@@ -69,12 +70,19 @@ impl<T> RwLock<T> {
 
     #[partial]
     pub fn read(&self) -> RwLockReadGuard<'_, T>
+        panics_only_if { ⊥ }
+    {
+        RwLockReadGuard::new(self.take_read())
+    }
+
+    #[partial]
+    fn take_read(&self) -> RawReadGuard<'_, T>
         ensures { result.debt.is_owed ≡ false }
         panics_only_if { ⊥ }
     {
         let lock = &raw const self.lock as *mut RawLock;
         unsafe { semaphore::acquire(lock, READER, MAX_READERS, MAX_READERS) };
-        RwLockReadGuard {
+        RawReadGuard {
             lock,
             value: unsafe { &*(&raw const self.value as *const T) },
         }
@@ -82,29 +90,44 @@ impl<T> RwLock<T> {
 
     #[partial]
     pub fn write(&self) -> RwLockWriteGuard<'_, T>
+        panics_only_if { ⊥ }
+    {
+        RwLockWriteGuard::new(self.take_write())
+    }
+
+    #[partial]
+    fn take_write(&self) -> RawWriteGuard<'_, T>
         ensures { result.debt.is_owed ≡ false }
         panics_only_if { ⊥ }
     {
         let lock = &raw const self.lock as *mut RawLock;
         unsafe { semaphore::acquire(lock, WRITER, 0, 0) };
-        RwLockWriteGuard {
+        RawWriteGuard {
             lock,
             value: unsafe { &mut *(&raw const self.value as *mut T) },
         }
     }
 
     pub fn try_read(&self) -> Result<RwLockReadGuard<'_, T>, TryLockError> {
-        self.try_read_guard().ok_or(TryLockError::WouldBlock)
+        match self.try_take_read() {
+            Some(raw) => Ok(RwLockReadGuard::new(raw)),
+            None => Err(TryLockError::WouldBlock),
+        }
     }
 
     pub fn try_write(&self) -> Result<RwLockWriteGuard<'_, T>, TryLockError> {
-        self.try_write_guard().ok_or(TryLockError::WouldBlock)
+        match self.try_take_write() {
+            Some(raw) => Ok(RwLockWriteGuard::new(raw)),
+            None => Err(TryLockError::WouldBlock),
+        }
     }
 
-    fn try_read_guard(&self) -> Option<RwLockReadGuard<'_, T>> {
+    fn try_take_read(&self) -> Option<RawReadGuard<'_, T>>
+        ensures { elim result [ Some raw ↦ raw.debt.is_owed ≡ false | None ↦ ⊤ ] }
+    {
         let lock = &raw const self.lock as *mut RawLock;
         if unsafe { semaphore::try_acquire(lock, READER, MAX_READERS) } {
-            return Some(RwLockReadGuard {
+            return Some(RawReadGuard {
                 lock,
                 value: unsafe { &*(&raw const self.value as *const T) },
             });
@@ -112,10 +135,12 @@ impl<T> RwLock<T> {
         None
     }
 
-    fn try_write_guard(&self) -> Option<RwLockWriteGuard<'_, T>> {
+    fn try_take_write(&self) -> Option<RawWriteGuard<'_, T>>
+        ensures { elim result [ Some raw ↦ raw.debt.is_owed ≡ false | None ↦ ⊤ ] }
+    {
         let lock = &raw const self.lock as *mut RawLock;
         if unsafe { semaphore::try_acquire(lock, WRITER, 0) } {
-            return Some(RwLockWriteGuard {
+            return Some(RawWriteGuard {
                 lock,
                 value: unsafe { &mut *(&raw const self.value as *mut T) },
             });
@@ -136,9 +161,9 @@ impl<T> RwLock<T, Leveled> {
         }
     }
 
-    /// With a level, the thread has a debt until it drops the guard, and the same goes for `write`.
+    /// With a level, the thread has a debt until it unlocks the guard, and the same goes for `write`.
     #[partial]
-    pub fn read(&self) -> RwLockReadGuard<'_, T>
+    pub fn read(&self) -> LeveledRwLockReadGuard<'_, T>
         spec {
             λ run. acquiring (λ _ _. specs.only_allocations) (λ guard. guard.debt)
                 (λ call self. specs.MayLock self.now call.lock_limit) run
@@ -150,14 +175,16 @@ impl<T> RwLock<T, Leveled> {
     {
         let lock = &raw const self.lock as *mut RawLock;
         unsafe { semaphore::acquire(lock, READER, MAX_READERS, 0) };
-        RwLockReadGuard {
-            lock,
-            value: unsafe { &*(&raw const self.value as *const T) },
+        LeveledRwLockReadGuard {
+            raw: RawReadGuard {
+                lock,
+                value: unsafe { &*(&raw const self.value as *const T) },
+            },
         }
     }
 
     #[partial]
-    pub fn write(&self) -> RwLockWriteGuard<'_, T>
+    pub fn write(&self) -> LeveledRwLockWriteGuard<'_, T>
         spec {
             λ run. acquiring (λ _ _. specs.only_allocations) (λ guard. guard.debt)
                 (λ call self. specs.MayLock self.now call.lock_limit) run
@@ -169,9 +196,11 @@ impl<T> RwLock<T, Leveled> {
     {
         let lock = &raw const self.lock as *mut RawLock;
         unsafe { semaphore::acquire(lock, WRITER, 0, 0) };
-        RwLockWriteGuard {
-            lock,
-            value: unsafe { &mut *(&raw const self.value as *mut T) },
+        LeveledRwLockWriteGuard {
+            raw: RawWriteGuard {
+                lock,
+                value: unsafe { &mut *(&raw const self.value as *mut T) },
+            },
         }
     }
 }

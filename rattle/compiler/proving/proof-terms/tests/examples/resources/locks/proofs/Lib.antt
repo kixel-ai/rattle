@@ -67,8 +67,8 @@ pub endless {𝓁} : (generics : _) → needs.endless-needs {𝓁} generics
 endless _ = record {
   work-requires = λ known. known.requires.1;
   work-owes_nothing =
-      λ known. known.lock-_guard.ensures.value.is_owed ∙ ap is_some known.requires.0;
-  drop-_guard-releases = λ _ _. refl;
+      λ known. known.lock-guard.ensures.value.is_owed ∙ ap is_some known.requires.0;
+  unlock-releases = λ _. refl;
 }
 
 pub kept {𝓁} : needs.kept-needs {𝓁}
@@ -78,6 +78,6 @@ kept = record {
 
 pub sometimes {𝓁} : needs.sometimes-needs {𝓁}
 sometimes = record {
-  lock-_guard-ends = λ known stays_out. absurd (grind only (known.if-go.is, stays_out));
-  drop-_guard-releases = λ _ _. refl;
+  lock-guard-ends = λ known stays_out. absurd (grind only (known.if-go.is, stays_out));
+  unlock-releases = λ _. refl;
 }

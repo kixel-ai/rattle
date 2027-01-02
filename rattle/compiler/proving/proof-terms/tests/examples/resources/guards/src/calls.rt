@@ -1,16 +1,20 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Calls and drops under a lock. Each has to end only if that lock has a level.
+//! Calls under a lock, and drops of what it guards. Each has to end only if that lock has a level.
 
 use std::sync::{Leveled, Mutex};
 
 pub fn set_all(all: &Mutex<Vec<u8>, Leveled>, new: Vec<u8>) {
-    *all.lock() = new;
+    let mut guard = all.lock();
+    *guard = new;
+    guard.unlock();
 }
 
 pub fn set_boxed(boxed: &Mutex<Box<u8>, Leveled>, new: Box<u8>) {
-    *boxed.lock() = new;
+    let mut guard = boxed.lock();
+    *guard = new;
+    guard.unlock();
 }
 
 pub fn forget_all(all: &Mutex<Option<Vec<Box<u8>>>>) {
@@ -18,37 +22,47 @@ pub fn forget_all(all: &Mutex<Option<Vec<Box<u8>>>>) {
 }
 
 pub fn copy_all(all: &Mutex<Vec<u8>, Leveled>) -> Vec<u8> {
-    all.lock().push(1);
-    all.lock().clone()
+    let mut guard = all.lock();
+    guard.push(1);
+    guard.unlock();
+    let guard = all.lock();
+    let copy = guard.clone();
+    guard.unlock();
+    copy
 }
 
 /// Nothing says that a `T`'s drop ends.
 pub fn set_any<T: Drop>(mutex: &Mutex<T, Leveled>, new: T)
     requires { mutex.now ≡ None }
 {
-    *mutex.lock() = new;
+    let mut guard = mutex.lock();
+    *guard = new;
+    guard.unlock();
 }
 
 fn touch(mutex: &Mutex<bool, Leveled>)
     total_if { specs.MayLock mutex.now this-call.lock_limit }
 {
-    let _guard = mutex.lock();
+    mutex.lock().unlock();
 }
 
 /// The callee's lock limit is the outer lock's level, whatever this function's own is.
 pub fn touch_lower(outer: &Mutex<bool, Leveled>, inner: &Mutex<bool, Leveled>)
     requires { (outer.now ≡ Some 5) × (inner.now ≡ Some 3) }
 {
-    let _guard = outer.lock();
+    let guard = outer.lock();
     touch(inner);
+    guard.unlock();
 }
 
 pub fn touch_any(outer: &Mutex<bool, Leveled>, inner: &Mutex<bool, Leveled>)
     requires { outer.now ≡ None }
 {
-    let _guard = outer.lock();
+    let guard = outer.lock();
     touch(inner);
-    let _second = inner.lock();
+    let second = inner.lock();
+    second.unlock();
+    guard.unlock();
 }
 
 pub trait Job {
@@ -58,7 +72,8 @@ pub trait Job {
 pub fn hide<J: Job + 'static>(mutex: &Mutex<bool, Leveled>, job: &J)
     requires { mutex.now ≡ None }
 {
-    let _guard = mutex.lock();
+    let guard = mutex.lock();
     let hidden: &dyn Job = job;
     hidden.run();
+    guard.unlock();
 }

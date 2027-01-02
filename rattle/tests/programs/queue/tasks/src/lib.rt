@@ -5,7 +5,7 @@
 
 use std::marker::{Model, Owns};
 use std::mem::replace;
-use std::sync::{Leveled, Mutex};
+use std::sync::Mutex;
 use std::thread;
 
 type Task<'a> = Box<dyn FnOnce(&Queue<'a>) + Drop + Send + 'a>;
@@ -73,7 +73,7 @@ unsafe impl<'a, level l> Owns for Pending<'a> logic l {
     ghost definition = { specs.pending Self-mir lifetime-a Pending-ghosts };
 }
 
-pub struct Queue<'a>(Mutex<Pending<'a>, Leveled>);
+pub struct Queue<'a>(Mutex<Pending<'a>>);
 
 unsafe impl<'a, level l> Owns for Queue<'a> logic l {
     /// When a job is ready to run, and what it promises.
@@ -145,7 +145,7 @@ pub fn run<'a, F: FnOnce(&Queue<'a>) + Drop + Send + 'a>(first: F)
     ensures { specs.Keeps (specs.jobs Queue-ghosts) F-decode tag this-call.ends first }
     panics_only_if { ⊥ }
 {
-    let queue = Queue(Mutex::with_level(Pending(no_items())));
+    let queue = Queue(Mutex::new(Pending(no_items())));
     queue.spawn(first);
     queue.work_on_two_threads();
 

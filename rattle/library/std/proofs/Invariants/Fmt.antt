@@ -11,7 +11,7 @@ from Rattle.core.specs.Numbers.Writing use in_bits
 from Rattle.core.specs.Text.Str use is_utf8, repeated
 from Rattle.core.specs.Text.Utf8 use Encodes
 use Rattle.std.crate.given {𝓁} as asked_for
-from Rattle.std.specs.Debug use Adds, ArePlain, all_escaped, done, first_items
+from Rattle.std.specs.Debug use Adds, ArePlain, Entries, all_escaped, done, first_items
 from Rattle.std.specs.Fmt use Appends, Formatter, Passes, Shows, Text, Writes, is_stated
 use Rattle.std.types {𝓁} as types
 from RattleGenerated.Prelude use Ok
@@ -19,7 +19,8 @@ from native.Bool use eqb
 from native.List use drop, length, take
 from std.Bool use Bool, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
-from std.Option use Option
+from std.Option use Option, none, some
+from RattleOwnership.References use MutValue
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
@@ -33,6 +34,46 @@ fmt-list g = record {
       × (now.list.0.is_empty ≡ eqb now.index 0)
       × Adds (first_items g.T-Debug.shows.text now.args.elements.now now.index) now.list-initial.0 now.list.0;
   loop-index-measure = λ now. now.len - now.index;
+}
+
+-- What a helper has added since the call began, whose text nobody states.
+abbrev Added : (args now : MutValue Entries) → Type 0
+Added args now = (now.new ≡ args.new) × Adds none args.old now.old
+
+abbrev pub fmt-builders-impl-DebugList-entries : (g : _) → asked_for.fmt-builders-impl-DebugList-entries-given g
+fmt-builders-impl-DebugList-entries g = record {
+  loop-value = λ now. (now.self.new ≡ now.args.self.new) × Adds none now.args.self.old.0 now.self.old.0;
+}
+
+abbrev pub fmt-builders-impl-DebugMap-entries : (g : _) → asked_for.fmt-builders-impl-DebugMap-entries-given g
+fmt-builders-impl-DebugMap-entries g = record { loop-key = λ now. Added now.args.self now.self; }
+
+-- Nothing has failed since the call began.
+abbrev pub Passed : (args now : MutValue (Formatter (List ℕ))) → Type 0
+Passed args now = (now.new ≡ args.new) × SoFar (λ _. some false) args.old now.old
+
+abbrev pub fmt-text-push_all : (g : _) → asked_for.fmt-text-push_all-given g
+fmt-text-push_all g = record { loop-character = λ now. Passed now.args.f now.f; }
+
+abbrev pub fmt-impl-Display-for-CaseMapping-fmt : asked_for.fmt-impl-Display-for-CaseMapping-fmt-given
+fmt-impl-Display-for-CaseMapping-fmt = record { loop-character = λ now. Passed now.args.f now.f; }
+
+abbrev pub fmt-impl-Debug-for-Mask-T-N-fmt : (g : _) → asked_for.fmt-impl-Debug-for-Mask-T-N-fmt-given g
+fmt-impl-Debug-for-Mask-T-N-fmt g = record {
+  loop-index = λ now. Adds none now.list-initial.0 now.list.0;
+}
+
+abbrev pub ffi-c_string-impl-Debug-for-RefCStr-fmt : asked_for.ffi-c_string-impl-Debug-for-RefCStr-fmt-given
+ffi-c_string-impl-Debug-for-RefCStr-fmt = record {
+  loop-chunk = λ now. Passed now.args.f now.f;
+  loop-character = λ now. Passed now.args.f now.f;
+  loop-byte = λ now. Passed now.args.f now.f;
+}
+
+abbrev pub ffi-os_string-impl-Debug-for-RefOsStr-fmt : asked_for.ffi-os_string-impl-Debug-for-RefOsStr-fmt-given
+ffi-os_string-impl-Debug-for-RefOsStr-fmt = record {
+  loop-chunk = λ now. Passed now.args.f now.f;
+  loop-byte = λ now. Passed now.args.f now.f;
 }
 
 abbrev pub fmt-float-plain-write_zeros : (g : _) → asked_for.fmt-float-plain-write_zeros-given g

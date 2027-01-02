@@ -332,7 +332,9 @@ impl<K: Drop + Known<T>, T: Drop + Task<U>, U: Drop> Slot<K, T, U> {
             ends: Now::new(),
             of: PhantomData,
         };
-        let old = mem::replace(&mut *self.done.lock(), Some(done));
+        let mut held = self.done.lock();
+        let old = mem::replace(&mut *held, Some(done));
+        held.unlock();
         // It was `None`, but that isn't proved, and an output's drop may panic.
         mem::forget(old);
     }

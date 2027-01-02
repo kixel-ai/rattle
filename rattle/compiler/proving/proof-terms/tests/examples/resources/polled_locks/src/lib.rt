@@ -15,17 +15,19 @@ pub async fn set(mutex: &Mutex<u8, Leveled>) {
     pause().await;
 }
 
-pub async fn dropped(mutex: &Mutex<u8, Leveled>, go: bool) -> u8 {
+pub async fn returns_early(mutex: &Mutex<u8, Leveled>, go: bool) -> u8 {
     pause().await;
     let found = {
         let mut guard = mutex.lock();
         if go {
             *guard = 2;
         }
-        if *guard == 0 {
+        let found = *guard;
+        guard.unlock();
+        if found == 0 {
             return 1;
         }
-        *guard
+        found
     };
     pause().await;
     found
@@ -33,7 +35,9 @@ pub async fn dropped(mutex: &Mutex<u8, Leveled>, go: bool) -> u8 {
 
 pub async fn wait_for(mutex: &Mutex<bool, Leveled>) {
     loop {
-        let is_set = *mutex.lock();
+        let guard = mutex.lock();
+        let is_set = *guard;
+        guard.unlock();
         if is_set {
             return;
         }
@@ -54,11 +58,13 @@ pub async fn nested(from: &Mutex<bool, Leveled>, to: &Mutex<bool, Leveled>)
 
 pub async fn after<F: Future<Output = u8> + Drop>(mutex: &Mutex<u8, Leveled>, work: F) {
     let value = work.await;
-    *mutex.lock() = value;
+    let mut guard = mutex.lock();
+    *guard = value;
+    guard.unlock();
 }
 
 pub async fn again(mutex: &Mutex<u8, Leveled>, go: bool) {
-    *mutex.lock() = 1;
+    mutex.lock().unlock();
     if go {
         Box::pin(again(mutex, false)).await;
     }
@@ -70,20 +76,13 @@ async fn calm_pause() {}
 #[never_panics]
 pub async fn calmly(mutex: &Mutex<u8, Leveled>) {
     calm_pause().await;
-    *mutex.lock() = 1;
+    mutex.lock().unlock();
     mutex.lock().unlock();
 }
 
-pub async fn with_no_level(mutex: &Mutex<u8, Leveled>)
-    requires { mutex.now ≡ None }
-{
-    let guard = mutex.lock();
-    pause().await;
-    guard.unlock();
-}
-
+/// A plain guard may be held across an `await`, since it can be dropped there.
 pub async fn plain(mutex: &Mutex<u8>) {
     let guard = mutex.lock();
     pause().await;
-    guard.unlock();
+    drop(guard);
 }

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Dropping a guard releases its lock. A function that requires nothing is proved for every level.
+//! Each path unlocks what it locked. A function that requires nothing is proved for every level.
 
 mod branches;
 mod calls;
@@ -14,34 +14,51 @@ use std::sync::{Leveled, Mutex};
 pub fn touch(mutex: &Mutex<u8, Leveled>)
     total_if { specs.MayLock mutex.now this-call.lock_limit }
 {
-    let _guard = mutex.lock();
+    let guard = mutex.lock();
+    guard.unlock();
 }
 
 pub fn temporary(mutex: &Mutex<u8, Leveled>) {
-    *mutex.lock() = 1;
+    mutex.lock().unlock();
 }
 
 pub fn exchange<T>(mutex: &Mutex<T, Leveled>, value: T) -> T {
-    std::mem::replace(&mut *mutex.lock(), value)
+    let mut guard = mutex.lock();
+    let old = std::mem::replace(&mut *guard, value);
+    guard.unlock();
+    old
 }
 
 pub fn leave_early(mutex: &Mutex<u8, Leveled>, value: Option<u8>) -> Option<u8> {
     let mut guard = mutex.lock();
     if *guard == 0 {
+        guard.unlock();
         return None;
     }
-    *guard = value?;
-    Some(*guard)
+    let Some(new) = value else {
+        guard.unlock();
+        return None;
+    };
+    *guard = new;
+    guard.unlock();
+    Some(new)
 }
 
 pub fn each_turn(mutex: &Mutex<u8, Leveled>) {
-    while *mutex.lock() < 9 {
+    loop {
         let mut guard = mutex.lock();
         match *guard {
-            0 => break,
-            1 => continue,
+            0 => {
+                guard.unlock();
+                break;
+            }
+            1 => {
+                guard.unlock();
+                continue;
+            }
             _ => *guard = 0,
         }
+        guard.unlock();
     }
 }
 
@@ -50,14 +67,17 @@ pub fn hand_over_hand(outer: &Mutex<u8, Leveled>, inner: &Mutex<u8, Leveled>)
 {
     let mut guard = outer.lock();
     *guard = 1;
-    guard = inner.lock();
-    *guard = 2;
+    let mut next = inner.lock();
+    guard.unlock();
+    *next = 2;
+    next.unlock();
 }
 
 pub fn oldest_first(outer: &Mutex<u8, Leveled>, inner: &Mutex<u8, Leveled>)
     requires { (outer.now ≡ Some 5) × (inner.now ≡ Some 3) }
 {
     let first = outer.lock();
-    let _second = inner.lock();
+    let second = inner.lock();
     first.unlock();
+    second.unlock();
 }

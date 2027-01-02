@@ -4,7 +4,7 @@
 -- What the queue's contracts say, and what its two types own.
 from RattleGenerated.Prelude use ThisTarget
 mod specs ⦃this_target : ThisTarget⦄ where
-from Rattle.std.types use sync-mutex-Leveled-name, sync-mutex-Mutex-name
+from Rattle.std.types use sync-mutex-Mutex-name, sync-mutex-Unleveled-name
 from Rattle.tasks.specs.Jobs use Jobs as Predicates
 pub from Rattle.tasks.specs.Jobs use
     CanRun, DoesJobs, Drains, HasEmptied, IsWorker, Keeps, Spawned, decode_queue
@@ -40,4 +40,4 @@ queue Self a ghosts = queue_definition Self λ q.
       is_ready = ghosts.is_ready;
       is_kept = ghosts.is_kept;
       has_names = AreNames {𝓁} q;
-    })) (sync-mutex-Leveled-name)
+    })) (sync-mutex-Unleveled-name)

@@ -62,16 +62,16 @@ from std.Option use none
 from std.Path use refl
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  pub sync-mutex-impl-Mutex-T-relock-by_hand : goals.sync-mutex-impl-Mutex-T-relock
-  sync-mutex-impl-Mutex-T-relock-by_hand G B g uses _ _ =
-      let all = goals.sync-mutex-impl-Mutex-T-relock-uses in
+  pub sync-mutex-impl-Mutex-T-retake-by_hand : goals.sync-mutex-impl-Mutex-T-retake
+  sync-mutex-impl-Mutex-T-retake-by_hand G B g uses _ _ =
+      let all = goals.sync-mutex-impl-Mutex-T-retake-uses in
       let has = use_among G B.callees all uses in
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it = the_mutex K (has contracts.sync-mutex-Mutex-ownership refl) refl in
-      let defines = has contracts.sync-mutex-MutexGuard-ownership refl in
-      implementing_listed src.sync-mutex-impl-Mutex-T-relock [ concrete_of g.T.name ]
-        private_contracts.sync-mutex-impl-Mutex-T-relock-contract none B g K refl refl
+      let defines = has contracts.sync-mutex-RawGuard-ownership refl in
+      implementing_listed src.sync-mutex-impl-Mutex-T-retake [ concrete_of g.T.name ]
+        private_contracts.sync-mutex-impl-Mutex-T-retake-contract none B g K refl refl
         λ permitted (a, _) τ t during suits. do
           let instance allocating = may_allocate B.wanted permitted refl
           let T = g.T.name

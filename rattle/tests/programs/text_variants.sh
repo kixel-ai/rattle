@@ -16,9 +16,6 @@ check_text() {
     proves text 'naming the argument in its hole'
 
     edit $source '"#{}"' '"#{:4}"'
-    edit text/proofs/Lib.antt 'refl it.format!new.ensures.value.0' \
-        'refl (it.format!width.ensures.value ∙ it.format!new.ensures.value.0)'
-    edit text/proofs/Lib.antt 'std.Path use refl' 'std.Path use refl, ◌∙◌'
     fails text 'claiming the digits of a padded number' is_plain
 
     edit $source '"#{}"' '"#{:x}"'
@@ -47,4 +44,15 @@ check_text() {
 
     edit $source '"né".trim()' 'unsafe { std::str::from_utf8_unchecked(b"\xff") }'
     fails text 'making text from other bytes' from_utf8_unchecked-requires
+
+    # No impl may fail by itself, even if it doesn't say what it shows.
+    local trait
+    for trait in Display Debug LowerHex Pointer; do
+        edit $source 'fn again(n: u32)' "struct Broken;
+impl std::fmt::$trait for Broken {
+    fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { Err(std::fmt::Error) }
+}
+fn again(n: u32)"
+        fails text "a $trait that fails by itself" $trait-for-Broken-fmt-returns
+    done
 }

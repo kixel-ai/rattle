@@ -1,0 +1,40 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A clause that is the same for any type is kept with no answer, even beside one that the `dyn` leaves open.
+
+pub trait Small {
+    ghost gives: { Self → ℕ → Type 0 } = { λ _ _. ⊤ };
+
+    fn get(&self) -> u8
+        ensures given { gives self.now result }
+        ensures small { result < 10 };
+}
+
+pub struct Digit(u8);
+
+impl Small for Digit {
+    ghost gives = { λ _ result. result ≡ 7 };
+
+    fn get(&self) -> u8 {
+        7
+    }
+}
+
+pub fn get_small(it: &dyn Small) -> u8
+    ensures { result < 10 }
+{
+    it.get()
+}
+
+pub fn of_digit(it: &Digit) -> u8
+    ensures { result < 10 }
+{
+    get_small(it)
+}
+
+pub fn of_any_small<T: Small>(it: &T) -> u8
+    ensures { result < 10 }
+{
+    get_small(it)
+}

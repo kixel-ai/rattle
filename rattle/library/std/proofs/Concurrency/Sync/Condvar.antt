@@ -71,16 +71,16 @@ has_no_level it = by_cases it.mutex
     by_cases (suc _) e = let clash : true ≡ false = e in absurd (cc only clash)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  pub sync-mutex-impl-MutexGuard-T-wait-by_hand : goals.sync-mutex-impl-MutexGuard-T-wait
-  sync-mutex-impl-MutexGuard-T-wait-by_hand G B g uses met _ =
-      let all = goals.sync-mutex-impl-MutexGuard-T-wait-uses in
+  pub sync-mutex-impl-RawGuard-T-wait-by_hand : goals.sync-mutex-impl-RawGuard-T-wait
+  sync-mutex-impl-RawGuard-T-wait-by_hand G B g uses met _ =
+      let all = goals.sync-mutex-impl-RawGuard-T-wait-uses in
       let has = use_among G B.callees all uses in
-      let defines = has contracts.sync-mutex-MutexGuard-ownership refl in
+      let defines = has contracts.sync-mutex-RawGuard-ownership refl in
       let releases = os_contracts.lock-release-contract in
       let release_rows = os_contracts.lock-release-rows in
       let sleeps = private_contracts.sync-futex-wait-contract in
-      implementing_listed src.sync-mutex-impl-MutexGuard-T-wait [ concrete_of g.T.name ]
-        private_contracts.sync-mutex-impl-MutexGuard-T-wait-contract none B g
+      implementing_listed src.sync-mutex-impl-RawGuard-T-wait [ concrete_of g.T.name ]
+        private_contracts.sync-mutex-impl-RawGuard-T-wait-contract none B g
         (known_by G B.callees all uses) refl refl
         λ permitted (a, _) τ t during suits. do
           let instance allocating = may_allocate B.wanted permitted refl
@@ -173,16 +173,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (choosing _ (pair x numbers) (with_clause λ _. refl))
 
   -- The same, with a timeout: only the sleep differs.
-  pub sync-mutex-condvar-timed-impl-MutexGuard-T-wait_at_most-by_hand : goals.sync-mutex-condvar-timed-impl-MutexGuard-T-wait_at_most
-  sync-mutex-condvar-timed-impl-MutexGuard-T-wait_at_most-by_hand G B g uses met _ =
-      let all = goals.sync-mutex-condvar-timed-impl-MutexGuard-T-wait_at_most-uses in
+  pub sync-mutex-condvar-timed-impl-RawGuard-T-wait_at_most-by_hand : goals.sync-mutex-condvar-timed-impl-RawGuard-T-wait_at_most
+  sync-mutex-condvar-timed-impl-RawGuard-T-wait_at_most-by_hand G B g uses met _ =
+      let all = goals.sync-mutex-condvar-timed-impl-RawGuard-T-wait_at_most-uses in
       let has = use_among G B.callees all uses in
-      let defines = has contracts.sync-mutex-MutexGuard-ownership refl in
+      let defines = has contracts.sync-mutex-RawGuard-ownership refl in
       let releases = os_contracts.lock-release-contract in
       let release_rows = os_contracts.lock-release-rows in
       let sleeps = private_contracts.sync-futex-wait_at_most-contract in
-      implementing_listed src.sync-mutex-condvar-timed-impl-MutexGuard-T-wait_at_most [ concrete_of g.T.name ]
-        private_contracts.sync-mutex-condvar-timed-impl-MutexGuard-T-wait_at_most-contract none B g
+      implementing_listed src.sync-mutex-condvar-timed-impl-RawGuard-T-wait_at_most [ concrete_of g.T.name ]
+        private_contracts.sync-mutex-condvar-timed-impl-RawGuard-T-wait_at_most-contract none B g
         (known_by G B.callees all uses) refl refl
         λ permitted (a, _) τ t during suits. do
           let instance allocating = may_allocate B.wanted permitted refl

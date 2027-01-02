@@ -3,11 +3,11 @@
 
 //! A call that is given a guard pays its debt.
 
-use crate::{pay_after, pay_under, set_and_drop, set_and_pay, wait};
+use crate::{pay_after, pay_under, set_and_unlock, set_and_pay, wait};
 use std::sync::{Leveled, Mutex};
 
 pub fn by_helper(mutex: &Mutex<u8, Leveled>) {
-    set_and_drop(mutex.lock(), true);
+    set_and_unlock(mutex.lock(), true);
 }
 
 pub fn with_result(outer: &Mutex<u8, Leveled>, inner: &Mutex<u8, Leveled>) -> u8
@@ -23,8 +23,9 @@ pub fn oldest_first<T>(outer: &Mutex<T, Leveled>, inner: &Mutex<u8, Leveled>) ->
     ensures { result ≡ 1 }
 {
     let (mut flag, first) = (0, outer.lock());
-    let _second = inner.lock();
+    let second = inner.lock();
     set_and_pay(first, &mut flag);
+    second.unlock();
     flag
 }
 
@@ -49,13 +50,14 @@ pub fn each_turn(outer: &Mutex<u8, Leveled>, mutex: &Mutex<u8, Leveled>, mut lef
     total_if { 4 < this-call.lock_limit }
     panics_only_if { ⊥ }
 {
-    let _outer = outer.lock();
+    let held = outer.lock();
     let mut guard = mutex.lock();
     while left > 0 && *guard == 0 {
         guard = wait(guard, mutex);
         left -= 1;
     }
     guard.unlock();
+    held.unlock();
 }
 
 pub fn on_some_turns(mutex: &Mutex<u8, Leveled>, mut left: u8)
@@ -72,4 +74,5 @@ pub fn on_some_turns(mutex: &Mutex<u8, Leveled>, mut left: u8)
         *guard = left;
         left -= 1;
     }
+    guard.unlock();
 }

@@ -13,16 +13,22 @@ from RattleStatements.Proofs.OwnCalls use own_steps
 
 pub impl-Display-for-Id-fmt_to-returns {𝓁} :
     ⦃assumed : string-String-read-Hidden {𝓁}⦄ → needs.impl-Display-for-Id-fmt_to-returns-goal {𝓁}
-impl-Display-for-Id-fmt_to-returns _ it =
-    weakened (it.write!write_fmt.ensures.shows (grind)) (grind append-nil)
+impl-Display-for-Id-fmt_to-returns _ it = record {
+      shows = weakened (it.write!write_fmt.ensures.shows (grind)) (grind append-nil);
+      passes = it.write!write_fmt.ensures.passes;
+    }
 
 pub impl-Display-for-Edge-fmt_to-returns {𝓁} :
     ⦃assumed : string-String-read-Hidden {𝓁}⦄ → needs.impl-Display-for-Edge-fmt_to-returns-goal {𝓁}
-impl-Display-for-Edge-fmt_to-returns _ it =
-    weakened (it.write!write_fmt.ensures.shows (grind)) (grind (append-nil, append_assoc))
+impl-Display-for-Edge-fmt_to-returns _ it = record {
+      shows = weakened (it.write!write_fmt.ensures.shows (grind)) (grind (append-nil, append_assoc));
+      passes = it.write!write_fmt.ensures.passes;
+    }
 
 pub impl-Display-for-Short-fmt-returns {𝓁} : needs.impl-Display-for-Short-fmt-returns-goal {𝓁}
-impl-Display-for-Short-fmt-returns it = writes_some _ it.pad.ensures.value (grind)
+impl-Display-for-Short-fmt-returns it =
+    let shows = writes_some _ it.pad.ensures.value (grind) in
+    record { shows = shows; passes = shows.0 }
 
 pub main-write-always {𝓁} : needs.main-write-always-goal {𝓁}
 main-write-always it =

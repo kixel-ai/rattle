@@ -5,7 +5,7 @@
 
 #![dialect(Rust)]
 
-use std::fmt::{self, Display, Formatter};
+use std::fmt::{self, Display, Formatter, Write};
 use std::os::linux;
 
 struct Failing;
@@ -16,7 +16,18 @@ impl Display for Failing {
     }
 }
 
+struct Partial;
+
+impl Display for Partial {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.write_str("part")?;
+        Err(fmt::Error)
+    }
+}
+
 fn main() {
+    let mut text = String::from("kept ");
+    println!("{:?} {text}", write!(text, "a{}b", Partial));
     unsafe { linux::dup2(1, 2) };
     Failing.to_string();
 }

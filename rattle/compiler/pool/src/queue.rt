@@ -104,7 +104,9 @@ impl Queue {
         panics_only_if { ⊥ }
     {
         let count = helpers.len();
-        let id = self.state.lock().open(helpers);
+        let mut state = self.state.lock();
+        let id = state.open(helpers);
+        state.unlock();
         self.wake(count);
         id
     }
@@ -114,7 +116,10 @@ impl Queue {
         total_if { MayWait this-call.lock_limit }
         panics_only_if { ⊥ }
     {
-        self.state.lock().name_loop()
+        let mut state = self.state.lock();
+        let answer = state.name_loop();
+        state.unlock();
+        answer
     }
 
     /// Opens a loop, but offers none of its helpers yet.
@@ -124,7 +129,9 @@ impl Queue {
         panics_only_if { ⊥ }
     {
         let helpers = Vec::with_capacity(held.len());
-        self.state.lock().loops.push(OpenLoop { id, helpers, held });
+        let mut state = self.state.lock();
+        state.loops.push(OpenLoop { id, helpers, held });
+        state.unlock();
     }
 
     /// Offers this many more, or all that are left.
@@ -134,7 +141,9 @@ impl Queue {
         panics_only_if { ⊥ }
     {
         if count > 0 {
-            self.state.lock().offer(id, count);
+            let mut state = self.state.lock();
+            state.offer(id, count);
+            state.unlock();
             self.wake(count);
         }
     }
@@ -159,7 +168,10 @@ impl Queue {
         total_if { MayWait this-call.lock_limit }
         panics_only_if { ⊥ }
     {
-        self.state.lock().close(id)
+        let mut state = self.state.lock();
+        let answer = state.close(id);
+        state.unlock();
+        answer
     }
 
     /// Lets one more worker run, until `take_place_back`.
@@ -168,7 +180,9 @@ impl Queue {
         total_if { MayWait this-call.lock_limit }
         panics_only_if { ⊥ }
     {
-        let has_work = self.state.lock().lend_place();
+        let mut state = self.state.lock();
+        let has_work = state.lend_place();
+        state.unlock();
         if has_work {
             self.changed.notify_one();
         }
@@ -179,7 +193,9 @@ impl Queue {
         total_if { MayWait this-call.lock_limit }
         panics_only_if { ⊥ }
     {
-        self.state.lock().add_places(-1);
+        let mut state = self.state.lock();
+        state.add_places(-1);
+        state.unlock();
     }
 
     /// Waits for a helper and a place, or gives `None` once the pool has shut down.
@@ -213,7 +229,9 @@ impl Queue {
         total_if { MayWait this-call.lock_limit }
         panics_only_if { ⊥ }
     {
-        self.state.lock().is_shut_down = true;
+        let mut state = self.state.lock();
+        state.is_shut_down = true;
+        state.unlock();
         self.changed.notify_all();
     }
 }

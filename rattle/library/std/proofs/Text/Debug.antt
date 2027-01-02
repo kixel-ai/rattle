@@ -11,9 +11,9 @@ use Rattle.std.crate.needs {𝓁} as needs
 from Rattle.std.specs.Debug use
     Adds, ArePlain, Entries, IsPlain, Opens, all_escaped, braced, character, done, escaped,
     first_items, item, just, lead, quoted, variant
-from Rattle.std.specs.Fmt use Fits, Formatter, Shows, Text, Writes, exactly, is_ok, join, message
+from Rattle.std.specs.Fmt use Debugs, Fits, Formatter, Shows, Text, Writes, exactly, is_ok, join, message
 from Rattle.std.specs.Lemmas.Debug use
-    adds_bytes, adds_no_more, adds_nothing, adds_then, finished, shows_less, shows_then
+    adds_bytes, adds_no_more, adds_nothing, adds_then, finished, gives_known, shows_less, shows_then
 from Rattle.std.specs.Lemmas.Fmt use writes_some
 from RattleGenerated.Prelude use Result
 from RattleOwnership.References use MutValue
@@ -56,7 +56,7 @@ Puts bytes before after =
     × (before.is_ok ≡ true → (after.is_ok ≡ true) × Wrote bytes before.formatter.old after.formatter.old)
 
 put_out : (bytes : List ℕ) (before after : Entries) → Adds (just bytes) before after → Puts bytes before after
-put_out _ before _ (same, adds) = (same, λ ok.
+put_out _ before _ (same, adds, _) = (same, λ ok.
     let (still, (passes, writes)) = adds refl ok in
     (still, ((passes refl).0, λ plain.
       let (stays, (_, is, appends)) = writes refl plain refl in
@@ -64,11 +64,13 @@ put_out _ before _ (same, adds) = (same, λ ok.
 
 put_in : (bytes : List ℕ) (before after : Entries) → Puts bytes before after → Adds (just bytes) before after
 put_in bytes before after (same, puts) = (same, λ _ ok. ((puts ok).0,
-    writes_some bytes (wrote_in bytes before.formatter.old after.formatter.old done refl (puts ok).1) refl))
+    writes_some bytes (wrote_in bytes before.formatter.old after.formatter.old done refl (puts ok).1) refl),
+    λ ok. let put = puts ok in (put.0, put.1.0))
 
 pub fmt-pieces-impl-Display-for-ByDebug-T-fmt-returns :
     needs.fmt-pieces-impl-Display-for-ByDebug-T-fmt-returns-goal
-fmt-pieces-impl-Display-for-ByDebug-T-fmt-returns g it = g.T-Debug.shows.fits _ _ _ _ it.fmt.ensures.value
+fmt-pieces-impl-Display-for-ByDebug-T-fmt-returns g it =
+    record { shows = g.T-Debug.shows.fits _ _ _ _ it.fmt.ensures.gives; passes = it.fmt.ensures.passes }
 
 -- ---- Helpers
 
@@ -159,7 +161,8 @@ one_field : {Error : Type 0} (name : List ℕ) (shown : Option Text) (f : MutVal
     → Adds (just (cond filled.old.0.is_empty [] (cond filled.old.1 [ 44, 41 ] [ 41 ]))) filled.old.0 filled.new.0
     → filled.new.0.formatter.new ≡ filled.new.0.formatter.old
     → is_ok result ≡ filled.new.0.is_ok
-    → elim (variant name shown) [ none ↦ Unit {0} | some whole ↦ Shows whole f.old f.new result ]
+    → Debugs (elim (variant name shown) [ none ↦ Unit {0} | some whole ↦ Shows whole f.old f.new result ])
+      f.old f.new result
 one_field name shown f first filled result opens named adds flags closes dropped passes =
     let no_comma : filled.old.1 ≡ false = grind only (named, flags.1) in
     let value = join (just [ 40 ]) shown in
@@ -178,7 +181,7 @@ fmt-impl-Debug-for-Option-T-fmt-returns g it =
           way.debug_tuple.ensures.comma way.field.ensures.adds way.field.ensures.filled
           way.finish.ensures.adds (rw way.field.ensures.same way.drop-value.lower)
           way.finish.ensures.passes)
-      | inr way ↦ rw (way.in-None.is, way.value-is) (writes_some _ way.write_str.ensures.value refl)
+      | inr way ↦ rw (way.in-None.is, way.value-is) (gives_known (writes_some _ way.write_str.ensures.value refl))
     ]
 
 pub fmt-impl-Debug-for-core-result-Result-T-E-fmt-returns :
@@ -286,8 +289,8 @@ fmt-impl-Debug-for-char-fmt-returns it =
     let all =
       shows_then quote (Fits (join (some (escaped 0x27 c)) (some quote))) it.args.f.old it.borrow-write_str.new
         it.args.f.new it.write_str.result result (writes_some _ it.write_str.ensures.value refl) rest in
-    shows_less _ (character c) it.args.f.old it.args.f.new result all
-      λ _ (_, _, is, (inside, _, fits, is', back), whole). (inside, fits, rw (whole, is, back, is'))
+    gives_known (shows_less _ (character c) it.args.f.old it.args.f.new result all
+      λ _ (_, _, is, (inside, _, fits, is', back), whole). (inside, fits, rw (whole, is, back, is')))
 
 one_plain : (bytes : List ℕ) (count byte : ℕ)
     → ArePlain (take count bytes)
@@ -469,7 +472,7 @@ pub fmt-duration-show-returns : needs.fmt-duration-show-returns-goal
 fmt-duration-show-returns it =
     let start = it.args.f.old in
     let padded = it.match-width.f in
-    let signed = it.borrow-write_any.new in
+    let signed = it.borrow-write_piece.new in
     let bare = it.borrow-replace_options.new in
     let shown = it.borrow-show.new in
     let restored = it.borrow-replace_options-2.new in
@@ -477,8 +480,8 @@ fmt-duration-show-returns it =
     let number = it.show-outcome.ensures.value in
     let (passes, writes) =
       then_some start padded named done it.write_str.result (shows_nothing start padded grind grind) (
-        then_some padded signed named it.write_any.result it.write_str.result
-          (writes_some {text = message} _ it.write_any.ensures.value tt) (
+        then_some padded signed named it.write_piece.result it.write_str.result
+          (writes_some {text = message} _ it.write_piece.ensures.value tt) (
           then_some {first = message} signed restored named it.show-outcome.result it.write_str.result
             (grind, λ _ plain ok.
               let (still, (bytes, _, appends)) = number.1 refl (grind plain) ok in

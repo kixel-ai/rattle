@@ -36,7 +36,7 @@ pub(super) fn show(duration: Duration, f: &mut Formatter<'_>) -> fmt::Result
         }
         None => 0,
     };
-    f.write_any(sign)?;
+    f.write_piece(sign)?;
     let outer = f.replace_options(Options::new());
     let outcome = number.show(places, f);
     f.replace_options(outer);
@@ -117,7 +117,9 @@ fn digit_count(number: u64) -> usize {
 }
 
 #[partial]
-pub(super) fn debug_error(error: &TryFromFloatSecsError, f: &mut Formatter<'_>) -> fmt::Result {
+pub(super) fn debug_error(error: &TryFromFloatSecsError, f: &mut Formatter<'_>) -> fmt::Result
+    ensures { specs.fmt.Passes (λ _. Some false) f.old f.new result }
+{
     let kind = if error.is_negative() { Kind::Negative } else { Kind::OverflowOrNan };
     f.debug_struct("TryFromFloatSecsError").field("kind", &kind).finish()
 }

@@ -47,7 +47,9 @@ fn receive_locked<B>(slot: &Mutex<Slot<B>, Leveled>, mut waiter: Waiter<'_, B>) 
     loop {
         let inside = &mut *guard;
         if waiter.finds_set(&mut inside.flag) {
-            return inside.value;
+            let value = inside.value;
+            guard.unlock();
+            return value;
         }
         guard = waiter.wait(slot, guard);
     }

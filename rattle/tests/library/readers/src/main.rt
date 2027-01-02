@@ -11,7 +11,9 @@ fn get(slot: &RwLock<u8, Leveled>) -> u8
     panics_only_if { ⊥ }
 {
     let guard = slot.read();
-    *guard
+    let value = *guard;
+    guard.unlock();
+    value
 }
 
 fn set(slot: &RwLock<u8, Leveled>, value: u8)
@@ -20,10 +22,21 @@ fn set(slot: &RwLock<u8, Leveled>, value: u8)
 {
     let mut guard = slot.write();
     *guard = value;
+    guard.unlock();
+}
+
+/// A guard shows what it guards, and still has to be unlocked.
+#[partial]
+fn show(slot: &RwLock<u8, Leveled>) -> String {
+    let guard = slot.read();
+    let text = format!("{guard} {guard:?}");
+    guard.unlock();
+    text
 }
 
 fn main() -> u8 {
     let slot = Arc::new(RwLock::with_level(0u8));
+    assert!(show(&*slot) == "0 0");
     let theirs = slot.clone();
     thread::spawn_detached(move || set(&*theirs, 7));
     loop {

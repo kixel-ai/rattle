@@ -27,12 +27,14 @@ from Rattle.os.specs.Lock.Whole use LockNames, debt, lock_field, raw_lock_type
 from Rattle.os.specs.Locking {𝓁} use acquires, to_acquire, to_drop, to_release
 use Rattle.os.types {𝓁} as os_types
 use Rattle.std.contracts {𝓁} as contracts
+use Rattle.std.crate.contracts {𝓁} as private
 use Rattle.std.crate.goals {𝓁} as goals
 from Rattle.std.crate.proofs.Concurrency.Allocating {𝓁} use allocating_by
 from Rattle.std.crate.proofs.Concurrency.Sync.Guards {𝓁} use lend_value
+from Rattle.std.crate.proofs.Concurrency.Sync.Leveling {𝓁} use mutex_made
 from Rattle.std.crate.proofs.Concurrency.Sync.Releasing {𝓁} use after_paying, releasing_lock
 from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use
-    HasMutex, Leveled, Mutex, MutexGuard, Unleveled, guard_arguments, guard_head, guard_type,
+    HasMutex, Leveled, Mutex, RawGuard, Unleveled, guard_arguments, guard_head, guard_type,
     is_guard, lock_of_guard, look_guard, look_mutex, made, mutex_head, mutex_meaning, taken_apart,
     value_is_reference, value_of_guard
 use Rattle.std.crate.src
@@ -64,7 +66,7 @@ from RattleOwnership.Name {𝓁} use concrete_of, life_in
 from RattleOwnership.Needs use Needs
 from RattleOwnership.Place {𝓁} use points
 from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
-from RattleOwnership.References use mut, mut_now, scalar_model
+from RattleOwnership.References use mut, mut_now, scalar_model, variant
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Source {𝓁} use SourceType
@@ -315,16 +317,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 ⨾ made it g.T.name Unleveled m (left_of a.models) (first_value a.values)
                 ⨾ with_plain λ _. tt))
 
-  pub sync-mutex-impl-Mutex-T-lock-by_hand : goals.sync-mutex-impl-Mutex-T-lock
-  sync-mutex-impl-Mutex-T-lock-by_hand G B g uses _ _ =
-      let all = goals.sync-mutex-impl-Mutex-T-lock-uses in
+  pub sync-mutex-impl-Mutex-T-take-by_hand : goals.sync-mutex-impl-Mutex-T-take
+  sync-mutex-impl-Mutex-T-take-by_hand G B g uses _ _ =
+      let all = goals.sync-mutex-impl-Mutex-T-take-uses in
       let has = use_among G B.callees all uses in
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it = the_mutex K (has contracts.sync-mutex-Mutex-ownership refl) refl in
-      let defines = has contracts.sync-mutex-MutexGuard-ownership refl in
-      implementing_listed src.sync-mutex-impl-Mutex-T-lock [ concrete_of g.T.name ]
-        contracts.sync-mutex-impl-Mutex-T-lock-contract none B g K refl refl
+      let defines = has contracts.sync-mutex-RawGuard-ownership refl in
+      implementing_listed src.sync-mutex-impl-Mutex-T-take [ concrete_of g.T.name ]
+        private.sync-mutex-impl-Mutex-T-take-contract none B g K refl refl
         λ permitted (a, _) τ t during suits. do
           let instance allocating = may_allocate B.wanted permitted refl
           let T = g.T.name
@@ -456,7 +458,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it = the_mutex K (has contracts.sync-mutex-Mutex-ownership refl) refl in
-      let defines = has contracts.sync-mutex-MutexGuard-ownership refl in
+      let packs = has contracts.sync-mutex-guards-LeveledMutexGuard-ownership refl in
+      let defines = has contracts.sync-mutex-RawGuard-ownership refl in
       implementing_spec src.sync-mutex-impl-Mutex-T-Leveled-lock [ concrete_of g.T.name ]
         (usual_row contracts.sync-mutex-impl-Mutex-T-Leveled-lock-locking B g) K refl refl
         λ caller arguments. do
@@ -534,8 +537,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           addressing_part refl refl (value_is_reference it T L p z.2)
           past_copies refl
           assigning refl
-          past_copies refl
+          assigning refl
           returning refl
+          have [ "guard" ] [ "guard" ] (mutex_made ⦃B = G.runtime.builtins⦄ packs κ T m _)
           let after =
               owing_only (owed_with (debt_for held) caller.thread.owes) (account_of caller.thread)
           let acquired : Acquires (debt_for held) caller.picked.1 after =
@@ -547,23 +551,23 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   mono itself (
                     add_emp
                     ⨾ mono itself (
-                        choosing _ m (
+                        choosing _ (variant 0 [ m ]) (
                           with_plain (λ _.
                             (record { lower = record { is_owed = refl; level = refl } }, acquired))
                           ⨾ mono itself alone))))))
 
   -- ---- The guard
 
-  pub sync-mutex-impl-MutexGuard-T-unlock-by_hand : goals.sync-mutex-impl-MutexGuard-T-unlock
-  sync-mutex-impl-MutexGuard-T-unlock-by_hand _ _ _ _ _ _ true =
+  pub sync-mutex-impl-RawGuard-T-unlock-by_hand : goals.sync-mutex-impl-RawGuard-T-unlock
+  sync-mutex-impl-RawGuard-T-unlock-by_hand _ _ _ _ _ _ true =
       λ caller. absurd (not_both refl caller.suits.3)
-  sync-mutex-impl-MutexGuard-T-unlock-by_hand G B g uses met _ false =
-      let all = goals.sync-mutex-impl-MutexGuard-T-unlock-uses in
+  sync-mutex-impl-RawGuard-T-unlock-by_hand G B g uses met _ false =
+      let all = goals.sync-mutex-impl-RawGuard-T-unlock-uses in
       let has = use_among G B.callees all uses in
       let K = known_by G B.callees all uses in
-      let defines = has contracts.sync-mutex-MutexGuard-ownership refl in
-      implementing_spec src.sync-mutex-impl-MutexGuard-T-unlock [ concrete_of g.T.name ]
-        (usual_row contracts.sync-mutex-impl-MutexGuard-T-unlock-locking B g) K refl refl
+      let defines = has contracts.sync-mutex-RawGuard-ownership refl in
+      implementing_spec src.sync-mutex-impl-RawGuard-T-unlock [ concrete_of g.T.name ]
+        (usual_row private.sync-mutex-impl-RawGuard-T-unlock-locking B g) K refl refl
         λ caller arguments. do
           let a = caller.picked.0
           let κ = g.lifetime-0
@@ -611,15 +615,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                             ap (paying (debt_for held)) (sym caller.suits.2))
                           ⨾ mono itself alone))))))
 
-  pub sync-mutex-impl-Drop-for-MutexGuard-T-drop-by_hand :
-      goals.sync-mutex-impl-Drop-for-MutexGuard-T-drop
-  sync-mutex-impl-Drop-for-MutexGuard-T-drop-by_hand G B g uses met _ =
-      let all = goals.sync-mutex-impl-Drop-for-MutexGuard-T-drop-uses in
+  pub sync-mutex-impl-Drop-for-RawGuard-T-drop-by_hand :
+      goals.sync-mutex-impl-Drop-for-RawGuard-T-drop
+  sync-mutex-impl-Drop-for-RawGuard-T-drop-by_hand G B g uses met _ =
+      let all = goals.sync-mutex-impl-Drop-for-RawGuard-T-drop-uses in
       let has = use_among G B.callees all uses in
       let K = known_by G B.callees all uses in
-      let defines = has contracts.sync-mutex-MutexGuard-ownership refl in
-      implementing_listed src.sync-mutex-impl-Drop-for-MutexGuard-T-drop [ concrete_of g.T.name ]
-        contracts.sync-mutex-impl-Drop-for-MutexGuard-T-drop-contract none B g K
+      let defines = has contracts.sync-mutex-RawGuard-ownership refl in
+      implementing_listed src.sync-mutex-impl-Drop-for-RawGuard-T-drop [ concrete_of g.T.name ]
+        contracts.sync-mutex-impl-Drop-for-RawGuard-T-drop-contract none B g K
         refl refl
         λ permitted (a, _) τ t during suits. do
           let instance allocating = may_allocate B.wanted permitted refl
@@ -662,17 +666,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 ⨾ mono (points_room _ _ _) (scalar_in ⦃B = G.runtime.builtins⦄ Ty.unit unit)
                 ⨾ with_clause λ _. tt))
 
-  pub sync-mutex-impl-Drop-for-MutexGuard-T-drop-releasing-by_hand :
-      goals.sync-mutex-impl-Drop-for-MutexGuard-T-drop-releasing
-  sync-mutex-impl-Drop-for-MutexGuard-T-drop-releasing-by_hand _ _ _ _ _ _ true =
+  pub sync-mutex-impl-Drop-for-RawGuard-T-drop-releasing-by_hand :
+      goals.sync-mutex-impl-Drop-for-RawGuard-T-drop-releasing
+  sync-mutex-impl-Drop-for-RawGuard-T-drop-releasing-by_hand _ _ _ _ _ _ true =
       λ caller. absurd (not_both refl caller.suits.3)
-  sync-mutex-impl-Drop-for-MutexGuard-T-drop-releasing-by_hand G B g uses met _ false =
-      let all = goals.sync-mutex-impl-Drop-for-MutexGuard-T-drop-uses in
+  sync-mutex-impl-Drop-for-RawGuard-T-drop-releasing-by_hand G B g uses met _ false =
+      let all = goals.sync-mutex-impl-Drop-for-RawGuard-T-drop-uses in
       let has = use_among G B.callees all uses in
       let K = known_by G B.callees all uses in
-      let defines = has contracts.sync-mutex-MutexGuard-ownership refl in
-      implementing_spec src.sync-mutex-impl-Drop-for-MutexGuard-T-drop [ concrete_of g.T.name ]
-        (usual_row contracts.sync-mutex-impl-Drop-for-MutexGuard-T-drop-locking B g) K refl refl
+      let defines = has contracts.sync-mutex-RawGuard-ownership refl in
+      implementing_spec src.sync-mutex-impl-Drop-for-RawGuard-T-drop [ concrete_of g.T.name ]
+        (usual_row contracts.sync-mutex-impl-Drop-for-RawGuard-T-drop-locking B g) K refl refl
         λ caller arguments. do
           let a = caller.picked.0
           let T = g.T.name
@@ -730,14 +734,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                             ap (paying (debt_for held)) (sym caller.suits.2))
                           ⨾ mono itself alone))))))
 
-  pub sync-mutex-impl-Deref-for-MutexGuard-T-deref-by_hand :
-      goals.sync-mutex-impl-Deref-for-MutexGuard-T-deref
-  sync-mutex-impl-Deref-for-MutexGuard-T-deref-by_hand G B g uses _ _ =
-      let f = contracts.sync-mutex-impl-Deref-for-MutexGuard-T-deref-contract in
-      let all = goals.sync-mutex-impl-Deref-for-MutexGuard-T-deref-uses in
+  pub sync-mutex-impl-Deref-for-RawGuard-T-deref-by_hand :
+      goals.sync-mutex-impl-Deref-for-RawGuard-T-deref
+  sync-mutex-impl-Deref-for-RawGuard-T-deref-by_hand G B g uses _ _ =
+      let f = contracts.sync-mutex-impl-Deref-for-RawGuard-T-deref-contract in
+      let all = goals.sync-mutex-impl-Deref-for-RawGuard-T-deref-uses in
       let K = known_by G B.callees all uses in
-      let defines = use_among G B.callees all uses contracts.sync-mutex-MutexGuard-ownership refl in
-      implementing src.sync-mutex-impl-Deref-for-MutexGuard-T-deref
+      let defines = use_among G B.callees all uses contracts.sync-mutex-RawGuard-ownership refl in
+      implementing src.sync-mutex-impl-Deref-for-RawGuard-T-deref
         (f.at_generics S.declarations g).generic_args (goal_contract f none B g) K refl refl
         λ (a, _) τ _ during _. do
           let α = a.ghost.0 0
@@ -749,7 +753,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           have [ "pre" ] [ "guard" ] (
               first _
               ⨾ first _
-              ⨾ ref_out ⦃B = G.runtime.builtins⦄ α (MutexGuard g.lifetime-0 g.T.name) m
+              ⨾ ref_out ⦃B = G.runtime.builtins⦄ α (RawGuard g.lifetime-0 g.T.name) m
                   (first_value a.values))
           update [ "guard", "alive" ] [ "guard", "alive" ]
               (look_guard defines g.T.name τ m p lasts facts.1.3.0)
@@ -773,14 +777,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 ref_in ⦃B = G.runtime.builtins⦄ α g.T.name (left_of m) (ptr z.1)
                 ⨾ with_clause λ _. refl))
 
-  pub sync-mutex-impl-DerefMut-for-MutexGuard-T-deref_mut-by_hand :
-      goals.sync-mutex-impl-DerefMut-for-MutexGuard-T-deref_mut
-  sync-mutex-impl-DerefMut-for-MutexGuard-T-deref_mut-by_hand G B g uses _ _ =
-      let f = contracts.sync-mutex-impl-DerefMut-for-MutexGuard-T-deref_mut-contract in
-      let all = goals.sync-mutex-impl-DerefMut-for-MutexGuard-T-deref_mut-uses in
+  pub sync-mutex-impl-DerefMut-for-RawGuard-T-deref_mut-by_hand :
+      goals.sync-mutex-impl-DerefMut-for-RawGuard-T-deref_mut
+  sync-mutex-impl-DerefMut-for-RawGuard-T-deref_mut-by_hand G B g uses _ _ =
+      let f = contracts.sync-mutex-impl-DerefMut-for-RawGuard-T-deref_mut-contract in
+      let all = goals.sync-mutex-impl-DerefMut-for-RawGuard-T-deref_mut-uses in
       let K = known_by G B.callees all uses in
-      let defines = use_among G B.callees all uses contracts.sync-mutex-MutexGuard-ownership refl in
-      implementing src.sync-mutex-impl-DerefMut-for-MutexGuard-T-deref_mut
+      let defines = use_among G B.callees all uses contracts.sync-mutex-RawGuard-ownership refl in
+      implementing src.sync-mutex-impl-DerefMut-for-RawGuard-T-deref_mut
         (f.at_generics S.declarations g).generic_args (goal_contract f none B g) K refl refl
         λ (a, _) τ _ during _. do
           let lasts = ⊑_trans during (meet_left (a.ghost.0 0) B.witnesses.during)

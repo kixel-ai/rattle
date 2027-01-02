@@ -1,0 +1,37 @@
+// Copyright 2026 Rattle contributors
+// SPDX-License-Identifier: Apache-2.0
+
+//! A map of values that can't be dropped can't be dropped or cleared either. Nor can it lend an entry, which could be
+//! dropped with a value in hand.
+
+use std::collections::BTreeMap;
+
+struct Half(u32);
+
+fn dropped(map: BTreeMap<u32, Half>) {
+    drop(map);
+}
+
+fn forgotten(_map: BTreeMap<u32, Half>) {}
+
+fn cleared(map: &mut BTreeMap<u32, Half>) {
+    map.clear();
+}
+
+fn overwritten(map: &mut BTreeMap<u32, Half>) {
+    *map = BTreeMap::new();
+}
+
+fn ignored(map: &mut BTreeMap<u32, Half>) {
+    map.remove(&1);
+}
+
+fn retained(map: &mut BTreeMap<u32, Half>) {
+    map.retain(|_, _| false);
+}
+
+fn entered(map: &mut BTreeMap<u32, Half>) {
+    map.entry(1).or_insert(Half(1));
+}
+
+fn main() {}

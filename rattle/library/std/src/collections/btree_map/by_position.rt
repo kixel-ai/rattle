@@ -57,7 +57,7 @@ impl<K, V> RawMap<K, V> {
     }
 }
 
-impl<K: Drop, V: Drop> RawMap<K, V> {
+impl<K, V> RawMap<K, V> {
     pub(crate) fn remove_at(&mut self, position: Position) -> (K, V)
         ensures valid { specs.raw_tree.KeepsValid self.old self.new }
         ensures counts { self.new.len ≡ length self.new.entries }
@@ -103,6 +103,9 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
         &mut self,
         mut keep: F,
     )
+    where
+        K: Drop,
+        V: Drop,
         ensures valid { specs.raw_tree.KeepsValid self.old self.new }
         ensures retains {
             (after : F) × specs.sifting.Sifts F-FnMut.post keep self.old.entries self.new.entries after

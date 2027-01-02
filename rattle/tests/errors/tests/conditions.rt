@@ -7,6 +7,15 @@ fn negated() {}
 #[cfg_attr(test, total)]
 fn marked() {}
 
+#[cfg(unix)]
+fn unknown() {}
+
+#[cfg(target_pointer_width = "128")]
+fn wrong_width() {}
+
+#[cfg(all(target_pointer_width = "64"))]
+fn compound() {}
+
 #[test]
 #[doc = call!(x#"""#)]
 fn first() {}

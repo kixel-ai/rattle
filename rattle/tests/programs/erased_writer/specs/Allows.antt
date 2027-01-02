@@ -1,0 +1,20 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What each function may do beyond its bounds' methods, as `std`'s does for `fmt`.
+from Prim.Native.String use String
+from RattleDescriptions.Mode use Allowance, allocations, no_more
+from std.List use List, [], ◌∷◌
+
+abbrev pub allowances {𝓁} : List (String × Allowance {𝓁})
+allowances = [
+  ("erased", allocations),
+  ("format", allocations),
+  ("format::end", no_more),
+  ("format::field", no_more),
+  ("format::impl-MiniFormatter-a-W", no_more),
+  ("writers::impl-Write-for-Bracketing-W", no_more),
+  ("writers::impl-Write-for-Capped", no_more),
+  ("writers::impl-Write-for-Silent", no_more),
+  ("writers::bracket", no_more),
+]

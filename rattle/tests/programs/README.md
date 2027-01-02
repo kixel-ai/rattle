@@ -68,6 +68,8 @@ In `tied`, two threads each use a cell of their own, with no atomics.
 
 In `writers`, one `write_all` serves a buffer and a file that owns the log of system calls, both generically and through a `dyn`.
 
+In `erased_writer`, `std::fmt`'s claims hold for a writer that may fail, while its type is known. It also shows what is left of them once a `dyn` hides that type, and its variants are the claims that are refused. It is a prototype for [`stream-display-and-debug-into-writers.md`](/quest/m4/stream-display-and-debug-into-writers.md), which deletes it.
+
 `set` shows a search tree with an invariant, and a client that sees neither that nor its fields.
 
 ## What `main`'s contract claims

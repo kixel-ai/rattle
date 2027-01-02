@@ -1,0 +1,94 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+from Rattle.erased_writer.crate.invariants use texts
+use Rattle.erased_writer.crate.needs as needs
+from Rattle.erased_writer.specs use Told, just, list_text, rest_text
+from Rattle.erased_writer.specs.Lemmas use less, ran, then_told, unstated, wrote
+from Rattle.std.contracts use string-String-read-Hidden
+from Rattle.std.specs.Fmt use is_ok
+from RattleGenerated.Prelude use Ok
+from std.List use append-nil, append_assoc, map, [], ◌++◌, ◌∷◌
+from std.Option use none
+from std.Path use ap, refl, subst, ◌∙◌
+
+pub format-field-returns {𝓁} : ⦃hidden : string-String-read-Hidden {𝓁}⦄ → needs.format-field-returns-goal {𝓁}
+format-field-returns g it =
+    let W = g.W-Write in
+    let lead : Told W.written W.failed it.args.so_far (just it.args.lead.now) it.args.f.old
+          it.write_str.result it.borrow-write_str.new =
+      wrote (ap is_ok it.in_ok-so_far.is) it.write_str.ensures.value in
+    let value : Told W.written W.failed it.write_str.result (g.T-MiniDebug.shows it.args.value.now)
+          it.borrow-write_str.new it.fmt.result it.args.f.new =
+      ran (ap is_ok it.in_ok-write_str.is) it.fmt.ensures.passes it.fmt.ensures.shows in
+    then_told lead value
+
+pub format-impl-MiniDebug-for-Pair-A-B-fmt-returns {𝓁} :
+    ⦃hidden : string-String-read-Hidden {𝓁}⦄ → needs.format-impl-MiniDebug-for-Pair-A-B-fmt-returns-goal {𝓁}
+format-impl-MiniDebug-for-Pair-A-B-fmt-returns _ it =
+    let told =
+      then_told (then_told it.field-opened.ensures.value it.field-both.ensures.value) it.end.ensures.value in
+    record { passes = told.passes refl; shows = told.adds refl }
+
+pub writers-impl-Write-for-Capped-write_str-returns {𝓁} : needs.writers-impl-Write-for-Capped-write_str-returns-goal {𝓁}
+writers-impl-Write-for-Capped-write_str-returns it = grind append-nil
+
+pub format-impl-MiniDebug-for-Words-fmt-loop-item-init {𝓁} :
+    ⦃hidden : string-String-read-Hidden {𝓁}⦄ → needs.format-impl-MiniDebug-for-Words-fmt-loop-item-init-goal {𝓁}
+format-impl-MiniDebug-for-Words-fmt-loop-item-init g it =
+    let W = g.W-Write in
+    let opens : Told W.written W.failed (Ok tt) (just [ 91 ]) it.args.f.old
+          it.open-list.result.outcome it.open-list.result.f.old =
+      wrote refl it.open-list.ensures.opens in
+    (it.open-list.ensures.same, less opens λ _ is. grind)
+
+pub format-impl-MiniDebug-for-Words-fmt-loop-item-preserved {𝓁} :
+    ⦃hidden : string-String-read-Hidden {𝓁}⦄
+    → needs.format-impl-MiniDebug-for-Words-fmt-loop-item-preserved-goal {𝓁}
+format-impl-MiniDebug-for-Words-fmt-loop-item-preserved g it =
+    (it.entry.ensures.same ∙ it.loop-item.invariant.0,
+      less (then_told it.loop-item.invariant.1 it.entry.ensures.adds)
+        λ _ (_, _, before, (_, _, leads, is, adds), whole). grind append_assoc)
+
+pub format-impl-MiniDebug-for-Words-fmt-returns {𝓁} :
+    ⦃hidden : string-String-read-Hidden {𝓁}⦄ → needs.format-impl-MiniDebug-for-Words-fmt-returns-goal {𝓁}
+format-impl-MiniDebug-for-Words-fmt-returns g it =
+    let W = g.W-Write in
+    let whole : Told W.written W.failed (Ok tt)
+          (just (list_text (texts it.args.self.now.items)))
+          it.args.f.old it.finish.result it.args.f.new =
+      less
+        (then_told it.loop-item.invariant.1
+          (subst (Told W.written W.failed it.loop-item.list.outcome (just [ 93 ]) it.loop-item.list.f.old it.finish.result)
+            it.loop-item.invariant.0 it.finish.ensures.value))
+        λ _ (_, _, before, is, whole). grind in
+    record { passes = whole.passes refl; shows = whole.adds refl }
+
+pub format-impl-MiniDebug-for-Items-T-fmt-loop-item-init {𝓁} :
+    ⦃hidden : string-String-read-Hidden {𝓁}⦄ → needs.format-impl-MiniDebug-for-Items-T-fmt-loop-item-init-goal {𝓁}
+format-impl-MiniDebug-for-Items-T-fmt-loop-item-init g it =
+    let W = g.W-Write in
+    let opens : Told W.written W.failed (Ok tt) (just [ 91 ]) it.args.f.old
+          it.open-list.result.outcome it.open-list.result.f.old =
+      wrote refl it.open-list.ensures.opens in
+    (it.open-list.ensures.same, unstated opens)
+
+pub format-impl-MiniDebug-for-Items-T-fmt-loop-item-preserved {𝓁} :
+    ⦃hidden : string-String-read-Hidden {𝓁}⦄
+    → needs.format-impl-MiniDebug-for-Items-T-fmt-loop-item-preserved-goal {𝓁}
+format-impl-MiniDebug-for-Items-T-fmt-loop-item-preserved g it =
+    (it.entry.ensures.same ∙ it.loop-item.invariant.0, then_told it.loop-item.invariant.1 it.entry.ensures.adds)
+
+pub format-impl-MiniDebug-for-Items-T-fmt-returns {𝓁} :
+    ⦃hidden : string-String-read-Hidden {𝓁}⦄ → needs.format-impl-MiniDebug-for-Items-T-fmt-returns-goal {𝓁}
+format-impl-MiniDebug-for-Items-T-fmt-returns g it =
+    let W = g.W-Write in
+    let told : Told W.written W.failed (Ok tt) none it.args.f.old it.finish.result it.args.f.new =
+      then_told it.loop-item.invariant.1
+        (subst (Told W.written W.failed it.loop-item.list.outcome (just [ 93 ]) it.loop-item.list.f.old it.finish.result)
+          it.loop-item.invariant.0 it.finish.ensures.value) in
+    record { passes = told.passes refl; shows = λ never. absurd (cc only never) }

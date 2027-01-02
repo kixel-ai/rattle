@@ -1,0 +1,226 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A formatter that writes straight to any `Write`, and stops at the first error.
+//!
+//! Its clauses are `std::fmt`'s own, with the writer's `written` and `failed` where `Shows` has a `String`'s.
+
+use std::fmt::{Result, Write};
+use std::marker::Model;
+use std::string::String;
+
+ghost { from std.List use map };
+
+#[derive(Drop)]
+pub struct MiniFormatter<'a, W> {
+    pub out: &'a mut W,
+}
+
+impl<'a, W> Model for MiniFormatter<'a, W> {
+    ghost Value = { specs.fmt.Formatter W };
+    ghost MiniFormatter = { λ out. record { out = out; is_plain = true } };
+}
+
+impl<'a, W: Write> MiniFormatter<'a, W> {
+    #[total]
+    pub fn new(out: &'a mut W) -> Self
+        ensures { (result.out.old ≡ out.old) × (result.out.new ≡ out.new) × (result.is_plain ≡ true) }
+    {
+        MiniFormatter { out }
+    }
+
+    /// Unlike a drop, this shows what the writer ends as.
+    #[total]
+    pub fn close(self)
+        ensures { self.out.new ≡ self.out.old }
+    {
+        let MiniFormatter { out: _out } = self;
+    }
+
+    #[total]
+    pub fn write_str(&mut self, text: &str) -> Result
+        ensures { specs.fmt.Writes W-Write.written W-Write.failed text.now self.old self.new result }
+    {
+        self.out.write_str(text)
+    }
+}
+
+pub trait MiniDisplay {
+    ghost shows: { Self → specs.fmt.Text };
+
+    fn fmt<W: Write>(&self, f: &mut MiniFormatter<'_, W>) -> Result
+        ensures { specs.fmt.WritesSome W-Write.written W-Write.failed (shows self.now) f.old f.new result };
+}
+
+/// It may leave its text open, but still fails only if the writer does.
+pub trait MiniDebug {
+    ghost shows: { Self → Option specs.fmt.Text } = { λ _. None };
+
+    fn fmt<W: Write>(&self, f: &mut MiniFormatter<'_, W>) -> Result
+        ensures passes { specs.fmt.Passes W-Write.failed f.old f.new result }
+        ensures shows {
+            specs.fmt.is_stated (shows self.now) ≡ true
+              → specs.fmt.WritesSome W-Write.written W-Write.failed (specs.fmt.Fits (shows self.now)) f.old f.new result
+        };
+}
+
+#[derive(Drop)]
+pub struct Word {
+    pub text: String,
+}
+
+impl MiniDisplay for Word {
+    ghost shows = { λ it. specs.fmt.exactly it.text };
+
+    #[total]
+    fn fmt<W: Write>(&self, f: &mut MiniFormatter<'_, W>) -> Result {
+        f.write_str(self.text.as_str())
+    }
+}
+
+impl MiniDebug for Word {
+    ghost shows = { λ it. Some (specs.fmt.exactly it.text) };
+
+    #[total]
+    fn fmt<W: Write>(&self, f: &mut MiniFormatter<'_, W>) -> Result {
+        MiniDisplay::fmt(self, f)
+    }
+}
+
+/// It leaves its text open, as a `Debug` may.
+#[derive(Drop)]
+pub struct Secret;
+
+impl MiniDebug for Secret {
+    #[total]
+    fn fmt<W: Write>(&self, f: &mut MiniFormatter<'_, W>) -> Result {
+        f.write_str("?")
+    }
+}
+
+/// What `#[derive(Debug)]` would write: each step takes the last one's result. Pairs can nest.
+#[derive(Drop)]
+pub struct Pair<A, B> {
+    pub left: A,
+    pub right: B,
+}
+
+impl<A: MiniDebug, B: MiniDebug> MiniDebug for Pair<A, B> {
+    ghost shows = { λ it. specs.pair_text (A-MiniDebug.shows it.left) (B-MiniDebug.shows it.right) };
+
+    #[total]
+    fn fmt<W: Write>(&self, f: &mut MiniFormatter<'_, W>) -> Result {
+        let opened = field(Ok(()), f, "Pair(", &self.left);
+        let both = field(opened, f, ", ", &self.right);
+        end(both, f, ")")
+    }
+}
+
+/// Writes nothing after an error.
+#[total]
+fn field<T: MiniDebug, W: Write>(
+    so_far: Result,
+    f: &mut MiniFormatter<'_, W>,
+    lead: &str,
+    value: &T,
+) -> Result
+    ensures {
+        specs.Told W-Write.written W-Write.failed so_far
+          (specs.after lead.now (T-MiniDebug.shows value.now)) f.old result f.new
+    }
+{
+    so_far?;
+    f.write_str(lead)?;
+    value.fmt(f)
+}
+
+#[total]
+fn end<W: Write>(so_far: Result, f: &mut MiniFormatter<'_, W>, text: &str) -> Result
+    ensures {
+        specs.Told W-Write.written W-Write.failed so_far (specs.just text.now) f.old result f.new
+    }
+{
+    so_far?;
+    f.write_str(text)
+}
+
+/// A builder, which keeps the first error.
+pub struct MiniList<'b, 'a, W> {
+    f: &'b mut MiniFormatter<'a, W>,
+    outcome: Result,
+    is_empty: bool,
+}
+
+impl<'b, 'a, W: Write> MiniList<'b, 'a, W> {
+    #[total]
+    pub fn open(f: &'b mut MiniFormatter<'a, W>) -> Self
+        ensures same { result.f.new ≡ f.new }
+        ensures opens {
+            specs.fmt.Writes W-Write.written W-Write.failed [ 91 ] f.old result.f.old result.outcome
+        }
+        ensures empty { result.is_empty ≡ true }
+    {
+        let outcome = f.write_str("[");
+        MiniList { f, outcome, is_empty: true }
+    }
+
+    #[total]
+    pub fn entry<T: MiniDebug>(&mut self, value: &T)
+        ensures same { self.new.f.new ≡ self.old.f.new }
+        ensures adds {
+            specs.Told W-Write.written W-Write.failed self.old.outcome
+              (specs.after (specs.lead self.old.is_empty) (T-MiniDebug.shows value.now))
+              self.old.f.old self.new.outcome self.new.f.old
+        }
+        ensures filled { self.new.is_empty ≡ false }
+    {
+        let lead = if self.is_empty { "" } else { ", " };
+        self.outcome = field(self.outcome, self.f, lead, value);
+        self.is_empty = false;
+    }
+
+    #[total]
+    pub fn finish(self) -> Result
+        ensures {
+            specs.Told W-Write.written W-Write.failed self.outcome (specs.just [ 93 ]) self.f.old result self.f.new
+        }
+    {
+        let MiniList { f, outcome, .. } = self;
+        end(outcome, f, "]")
+    }
+}
+
+#[derive(Drop)]
+pub struct Words {
+    pub items: Vec<Word>,
+}
+
+impl MiniDebug for Words {
+    ghost shows = { λ it. Some (specs.fmt.exactly (specs.list_text (map (λ word. word.text) it.items))) };
+
+    #[total]
+    fn fmt<W: Write>(&self, f: &mut MiniFormatter<'_, W>) -> Result {
+        let mut list = MiniList::open(f);
+        for item in self.items.as_slice() {
+            list.entry(item);
+        }
+        list.finish()
+    }
+}
+
+/// The same, for items that may leave their texts open.
+#[derive(Drop)]
+pub struct Items<T> {
+    pub items: Vec<T>,
+}
+
+impl<T: MiniDebug> MiniDebug for Items<T> {
+    #[total]
+    fn fmt<W: Write>(&self, f: &mut MiniFormatter<'_, W>) -> Result {
+        let mut list = MiniList::open(f);
+        for item in self.items.as_slice() {
+            list.entry(item);
+        }
+        list.finish()
+    }
+}

@@ -709,6 +709,7 @@ source "$scripts/allowing/variants.sh"
 source "$scripts/assuming/variants.sh"
 source "$scripts/cells/variants.sh"
 source "$scripts/counter/guard_variants.sh"
+source "$scripts/erased_writer/variants.sh"
 source "$scripts/importing/variants.sh"
 source "$scripts/inputs/variants.sh"
 source "$scripts/keyed/variants.sh"
@@ -1192,7 +1193,7 @@ check_in_copy() {
     touch "$work/passed"
 }
 
-programs=${VARIANTS:-"quadratic vec counter promised guard endless dekker queue cat echo variable cp linux replace cancel later separate families shapes lending steps triples marks allowing owned local destructors set allocator chosen noting writers operations boxes macros hello pointers lent_fields any impl_trait keyed text tied asm_identity assuming importing"}
+programs=${VARIANTS:-"quadratic vec counter promised guard endless dekker queue cat echo variable cp linux replace cancel later separate families shapes lending steps triples marks allowing owned local destructors set allocator chosen noting writers operations boxes macros hello pointers lent_fields any impl_trait keyed text tied asm_identity assuming importing erased"}
 for program in $programs; do
     while (($(jobs -r | wc -l) >= 4)); do wait -n || true; done
     check_in_copy $program > "$work/$program.log" 2>&1 &

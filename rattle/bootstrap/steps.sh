@@ -21,53 +21,87 @@ name() {
   echo "${1##*[/:]}"
 }
 
-# The file of a crate's root module. A generated one is under build/.
-root() {
-  ls "${1%:*}"/src/{lib,main}.rt "build/${1%:*}/src/lib.rt" 2> /dev/null || true
+# Bootstrap and MIR export use the same logical paths with private generated roots.
+generated=build
+
+# The arrays that hold the crates' graph work in the Bash 3 of macOS. crates.sh has the bootstrap's crates.
+no_crates() {
+  crate_names=()
+  crate_roots=()
+  crate_edges=()
+  crate_flag_values=()
+  crate_flag_starts=()
+  crate_flag_counts=()
+}
+crate() {
+  crate_names+=("$1")
+  crate_roots+=("$2")
+  crate_edges+=("$3")
+  shift 3
+  crate_flag_starts+=("${#crate_flag_values[@]}")
+  crate_flag_counts+=("$#")
+  crate_flag_values+=("$@")
+}
+no_crates
+source bootstrap/crates.sh
+
+# know_crates LABEL..: takes the graph from Bazel instead, unless crates.sh has all of these.
+know_crates() {
+  local label lines
+  for label; do
+    crate_index "$label" > /dev/null || {
+      lines=$(bootstrap/list-crates.sh "$@") || return 1
+      no_crates
+      eval "$lines"
+      return 0
+    }
+  done
 }
 
-# Prefix shared by the single-file reader and the graph walker.
-crate_dep_prefix='^ *(deps = \[)?"//'
+crate_index() {
+  local wanted=$1 index
+  for ((index = 0; index < ${#crate_names[@]}; index++)); do
+    [ "${crate_names[$index]}" = "$wanted" ] && { printf '%s\n' "$index"; return 0; }
+  done
+  return 1
+}
 
+root() {
+  local index file
+  index=$(crate_index "$1") || { echo "unknown bootstrap crate: $1" >&2; return 1; }
+  file=${crate_roots[$index]}
+  case "$file" in
+    build/*) printf '%s/%s\n' "$generated" "${file#build/}" ;;
+    *) printf '%s\n' "$file" ;;
+  esac
+}
+
+# Prints one on each line.
 dependencies() {
-  [ "$1" = library/core ] || echo library/core
-  sed -En "s|${crate_dep_prefix}([^\"]*).*|\\2|p" "${1%:*}/BUILD.bazel"
+  local index dependency
+  index=$(crate_index "$1") || { echo "unknown bootstrap crate: $1" >&2; return 1; }
+  for dependency in ${crate_edges[$index]}; do echo "$dependency"; done
 }
 
 # Lists a crate and all those below it, each after its dependencies.
-# Read the build files within one awk process instead of forking once per edge list.
-crates() {
-  CRATE_DEP_PREFIX=$crate_dep_prefix awk -v root="$1" '
-    function dependencies(crate, edges,    file, n, rc, line) {
-      file = crate
-      sub(/:[^:]*$/, "", file)
-      file = file "/BUILD.bazel"
-      n = 0
-      if (crate != "library/core") edges[++n] = "library/core"
-      while ((rc = getline line < file) > 0) {
-        if (sub(prefix, "", line)) {
-          sub(/".*$/, "", line)
-          if (line != "") edges[++n] = line
-        }
-      }
-      close(file)
-      if (rc < 0) print "cannot read " file > "/dev/stderr"
-      return n
-    }
-    BEGIN {
-      prefix = ENVIRON["CRATE_DEP_PREFIX"]
-      stack[top = 1] = root
-      while (top) {
-        node = stack[top]
-        if (done[top--]) { print node; continue }
-        if (node in seen) continue
-        seen[node] = 1
-        stack[++top] = node; done[top] = 1
-        n = dependencies(node, edges)
-        for (i = n; i; --i) { stack[++top] = edges[i]; done[top] = 0 }
-      }
-    }'
-}
+crates() (
+  seen=()
+  seen_crate() {
+    local wanted=$1 item
+    for item in "${seen[@]}"; do [ "$item" = "$wanted" ] && return 0; done
+    return 1
+  }
+  visit() {
+    local dependency below
+    seen+=("$1")
+    below=$(dependencies "$1") || return 1
+    for dependency in $below; do
+      seen_crate "$dependency" || visit "$dependency" || return 1
+    done
+    echo "$1"
+  }
+  visit "$1"
+)
 
 # Fails if Cargo has put into this lock file a crate from outside that antt's lacks.
 require_same_crates() {
@@ -90,6 +124,12 @@ build_antt() {
   require_same_crates build/cargo/antt/Cargo.lock
   install -D build/cargo/$musl/release/antt build/cargo/release/antt
 }
+
+hash_antt() (
+  cd ../antt
+  { printf '%s\0' Cargo.toml Cargo.lock; find crates kernels \( -name '*.rs' -o -name '*.antt' -o -name Cargo.toml -o -name Cargo.lock \) -print0; } |
+    xargs -0 sha256sum -- | LC_ALL=C sort | sha256sum | cut -d' ' -f1
+)
 
 # Verify a single cached plain file + SHA-256 sidecar inside ENTRY fail-closed.
 # Checks plain files inline (rather than calling require_plain_files which exits) so an
@@ -232,24 +272,6 @@ build_antt_dev() {
   fi
 }
 
-# Dev/PR/gate counterpart to generate_sources: always runs `antt nf` fresh (never caches partial
-# listings keys) and writes generated sources via sync_file to preserve mtimes when unchanged.
-generate_sources_dev() {
-  mkdir -p build/compiler/{backend/abi/tables/listings,proving/logic-hashes,cli/source-hash}/src
-  local tmp
-  tmp=$(mktemp)
-  {
-    cat compiler/backend/abi/tables/listings/line.rt
-    antt nf --whole --no-cache compiler/backend/abi/tables/assembly/src/Print.antt text | tr -d '"'
-  } > "$tmp"
-  sync_file "$tmp" build/compiler/backend/abi/tables/listings/src/lib.rt 644
-  hash_logic | compiler/proving/logic-hashes/quote.sh > "$tmp"
-  sync_file "$tmp" build/compiler/proving/logic-hashes/src/lib.rt 644
-  hash_compiler | compiler/cli/source-hash/quote.sh > "$tmp"
-  sync_file "$tmp" build/compiler/cli/source-hash/src/lib.rt 644
-  rm -f "$tmp"
-}
-
 # Hash the inputs of a 1-stage dev compiler's static image + driver (used to gate build/rattle-dev reuse).
 hash_dev_image() {
   {
@@ -258,35 +280,62 @@ hash_dev_image() {
   } | sha256sum | cut -d' ' -f1
 }
 
-# Writes the three crates that are computed from other sources. Their build files do the same.
+# The three generated crates and the stamps that the Bazel rules compute independently. Always runs
+# `antt nf` fresh, and leaves an unchanged file's mtime alone for incremental builds.
 generate_sources() {
-  mkdir -p build/compiler/{backend/abi/tables/listings,proving/logic-hashes,cli/source-hash}/src
+  mkdir -p "$generated"
+  hash_antt > "$generated/antt.hash"
+  local version tmp
+  version=$(antt --version)
+  [[ $version == *" sources $(cat "$generated/antt.hash")" ]] || {
+    echo "error: stale antt. Build antt from ../antt before generating compiler sources." >&2
+    return 1
+  }
+  tmp=$(mktemp)
   {
     cat compiler/backend/abi/tables/listings/line.rt
     antt nf --whole --no-cache compiler/backend/abi/tables/assembly/src/Print.antt text | tr -d '"'
-  } > build/compiler/backend/abi/tables/listings/src/lib.rt
-  hash_logic | compiler/proving/logic-hashes/quote.sh > build/compiler/proving/logic-hashes/src/lib.rt
-  hash_compiler | compiler/cli/source-hash/quote.sh > build/compiler/cli/source-hash/src/lib.rt
+  } > "$tmp"
+  sync_file "$tmp" "$generated/compiler/backend/abi/tables/listings/src/lib.rt"
+  hash_logic | compiler/proving/logic-hashes/quote.sh > "$tmp"
+  sync_file "$tmp" "$generated/compiler/proving/logic-hashes/src/lib.rt"
+  compiler_version | compiler/cli/source-hash/quote.sh > "$tmp"
+  sync_file "$tmp" "$generated/compiler/cli/source-hash/src/lib.rt"
+  rm -f "$tmp"
+}
+
+# Prints what `rattle version` of a fresh compiler does. generate_sources has to have run, and AnTT and the logic
+# are hashed again, so that a change since then shows.
+compiler_version() {
+  local crate folders=(compiler/antt-facade "$generated/compiler/backend/abi/tables/listings/src" "$generated/compiler/proving/logic-hashes/src") files=()
+  for crate in $(crates compiler/cli/rattle); do
+    [ "$crate" = compiler/cli/source-hash:compiler_source ] || folders+=("$(dirname "$(root "$crate")")")
+  done
+  # Bazel's depsets remove duplicate generated files.  The generated crates are
+  # also reachable through the graph, so keep the bootstrap input set unique
+  # before hashing it.  Source paths in this repository contain no newlines.
+  find "${folders[@]}" \( -name '*.rt' -o -name '*.rs' \) -print | LC_ALL=C sort -u > "$generated/compiler.files"
+  while IFS= read -r file; do files+=("$file"); done < "$generated/compiler.files"
+  hash_antt > "$generated/antt.hash"
+  hash_logic > "$generated/stated_logic.hashes"
+  bazel/hash_compiler.sh "$generated/antt.hash" "$generated/stated_logic.hashes" "${files[@]}"
 }
 
 # Every stage puts this hash in the files that it writes.
 hash_compiler() {
-  local crate folders=()
-  for crate in $(crates compiler/cli/rattle | grep -v cli/source-hash); do
-    folders+=("$(dirname "$(root "$crate")")")
-  done
-  bash bazel/hash_sources.sh $(find "${folders[@]}" -name '*.rt')
+  compiler_version | cut -d' ' -f1
 }
 
 # Hash only compiler/* crates (plus library/core/src/intrinsics.rt, excluding other library/*
 # and cli/source-hash), so pure non-intrinsic library/* edits can reuse a verified compiler
-# binary from RATTLE_COMPILER_CACHE/by-compiler without bootstrapping.
+# binary from RATTLE_COMPILER_CACHE/by-compiler without bootstrapping. It has 16 digits, as hash_compiler's: a
+# cache key joins it to three whole hashes, and a file's name can have only 255 bytes.
 hash_compiler_only() {
   local crate folders=()
   for crate in $(crates compiler/cli/rattle | grep -v cli/source-hash | grep -v '^library/'); do
     folders+=("$(dirname "$(root "$crate")")")
   done
-  bash bazel/hash_sources.sh $(find "${folders[@]}" -name '*.rt') library/core/src/intrinsics.rt
+  bash bazel/hash_sources.sh $(find "${folders[@]}" -name '*.rt') library/core/src/intrinsics.rt | cut -c1-16
 }
 
 # Copy SRC to DST only when contents differ, keeping mtime stable for incremental Cargo builds.
@@ -325,34 +374,32 @@ verify_cached_rattle() {
   [ "$cached_sha" = "$actual_sha" ]
 }
 
-# Verify COMPILER embeds EXPECTED_ANTT, matches EXPECTED_LOGIC_FILE, and (when given) EXPECTED_COMPILER.
-check_rattle_stamps() (
-  local compiler=$1 expected_antt=$2 expected_logic=$3 expected_compiler=${4:-}
+# Verify that COMPILER embeds the AnTT build stamp EXPECTED_ANTT, and that its `rattle version` is what the file
+# EXPECTED_VERSION has. With `library-only`, the compiler's own hash may differ, for a compiler that the caller
+# found by hash_compiler_only: only its AnTT and logic then have to be the checkout's.
+check_rattle_stamps() {
+  local compiler=$1 expected_antt=$2 expected_version=$3 scope=${4:-exact} expected actual
   [ -x "$compiler" ] || { echo "error: $compiler is missing or not executable" >&2; return 1; }
   if [ -z "$expected_antt" ] || ! grep -aFq "$expected_antt" "$compiler"; then
     echo "error: $compiler has no AnTT source hash matching ${expected_antt:-<missing>}" >&2
     return 1
   fi
-  local tmp actual_compiler
-  tmp=$(mktemp -d)
-  trap 'rm -rf "$tmp"' EXIT
-  if [ -n "$expected_compiler" ]; then
-    printf 'fn main() {}\n' > "$tmp/stamp.rt"
-    "$compiler" interface --crate-name quest_stamp --output "$tmp/stamp.rti" "$tmp/stamp.rt" >/dev/null
-    actual_compiler=$(sed -n '1s/^rattle \([[:xdigit:]]\{16\}\) interface$/\1/p' "$tmp/stamp.rti")
-    if [ -z "$actual_compiler" ] || [ "$actual_compiler" != "$expected_compiler" ]; then
-      echo "error: $compiler has compiler hash ${actual_compiler:-<missing>}, expected $expected_compiler" >&2
-      return 1
-    fi
-  fi
-  strings -a "$compiler" |
-    grep -E '^(std|native|collections|seplogic|reals|Rattle[A-Za-z0-9]+) [[:xdigit:]]{64} ' |
-    LC_ALL=C sort -u > "$tmp/actual-logic"
-  if ! diff -u "$expected_logic" "$tmp/actual-logic" >&2; then
-    echo "error: $compiler has logic or AnTT library hashes from a different tree" >&2
+  expected=$(cat "$expected_version")
+  actual=$("$compiler" version 2> /dev/null) || actual=
+  [[ "$expected" =~ ^[a-f0-9]{16}\ [a-f0-9]{64}\ [a-f0-9]{64}$ && "$actual" =~ ^[a-f0-9]{16}\ [a-f0-9]{64}\ [a-f0-9]{64}$ ]] || {
+    echo "error: $compiler has the stamps '${actual:-<missing>}', expected '$expected'" >&2
     return 1
-  fi
-)
+  }
+  case "$scope" in
+    exact) ;;
+    library-only) expected=${expected#* } actual=${actual#* } ;;
+    *) echo "error: unknown stamp scope $scope" >&2; return 1 ;;
+  esac
+  [ "$actual" = "$expected" ] || {
+    echo "error: $compiler has compiler, AnTT or logic stamps from a different tree ($actual), expected $expected" >&2
+    return 1
+  }
+}
 
 # Returns 0 if any file changed between ANC and COMMIT_SHA affects compiler, AnTT, logic,
 # bootstrap, reference, core intrinsics, rustflags, or x86-model inputs (fail-closed if diff fails).
@@ -483,8 +530,9 @@ publish_compiler_cache() {
       install -m 755 "$compiler" "$tmp/rattle"
       printf '%s\n' "$sha" > "$tmp/rattle.sha256"
       # Another worktree may have published this key while we were building.
-      mv --no-clobber --no-target-directory "$tmp" "$entry" 2>/dev/null || verify_cached_rattle "$entry" || true
+      mv --no-clobber --no-target-directory "$tmp" "$entry" || true
       rm -rf "$tmp"
+      verify_cached_rattle "$entry" || { echo "error: could not publish $entry" >&2; return 1; }
     fi
   done
   record_compiler_cache_commit "$cache_root" "$full_key"
@@ -499,7 +547,7 @@ hash_image() {
       compiler/backend/abi/tables/assembly compiler/backend/abi/tables/listings \
       ! -type d -print0
     find ../antt -maxdepth 1 -name 'Cargo.*' -print0
-    printf '%s\0' ../antt/rust-toolchain.toml bootstrap/for-musl.sh bootstrap.sh bootstrap/steps.sh \
+    printf '%s\0' ../antt/rust-toolchain.toml bootstrap/for-musl.sh bootstrap.sh bootstrap/{crates,steps}.sh \
       bazel/rust.bzl compiler/cli/rattle/profile.txt
   } | LC_ALL=C sort -zu | xargs -0 sha256sum | sha256sum | cut -d' ' -f1
 }
@@ -540,13 +588,13 @@ write_call_table() {
 
 # Lists the libraries of //bazel:stated_logic with their hashes. It fails if it finds none.
 hash_logic() {
-  rm -rf build/call-table
-  write_call_table build/call-table/src
+  rm -rf "$generated/call-table"
+  write_call_table "$generated/call-table/src"
 
   sed -En '/name = "(compiler|stated)_logic"/,/^\)/ s|.*"//(.*)": "(.*)",|\1 \2|p' bazel/BUILD.bazel | grep . |
     sed 's|^antt:std|antt/lib|; s|^antt:native|antt/lib/native|; s|^antt:reals|antt/lib/reals|; s|^antt:|antt/port/|' |
-    sed 's|^logic/linux/table|build/call-table|' |
     while read -r folder library; do
+      [ "$folder" != logic/linux/table ] || folder=$generated/call-table
       files=$(find -L "$folder/src" -name '*.antt' -printf '%P\n' | sort)
       bash bazel/hash_library.sh "$library" "$folder/src" $files
     done
@@ -587,8 +635,20 @@ unproved_options() {
 # step COMPILER FOLDER CRATE STEP ARGUMENT..
 step() {
   local options=()
+  case "$4" in
+    link|imports|export) ;;
+    *)
+      if [[ $3 == */* ]]; then
+        local index start count
+        index=$(crate_index "$3") || { echo "unknown bootstrap crate: $3" >&2; return 1; }
+        start=${crate_flag_starts[$index]}
+        count=${crate_flag_counts[$index]}
+        options=("${crate_flag_values[@]:start:count}")
+      fi
+      options+=(--library-crates core,os,access,heap,global,alloc,std)
+      ;;
+  esac
   case "$4" in mir|object) options+=("${unproved[@]}") ;; esac
-  case "$4" in link|imports|export) ;; *) options+=(--library-crates core,os,access,heap,global,alloc,std) ;; esac
   ${RUN_UNDER:-} "$1" "$4" "${options[@]}" \
     --crate-name "$(name "$3")" --output "$2/$(name "$3").$4" "${@:5}"
 }
@@ -670,7 +730,7 @@ build_image() {
 
   lay_out_image
   require_plain_files build/stage2/{antt.shims,rattle.imports}
-  cp build/stage2/{antt.shims,rattle.imports} $workspace
+  cp build/stage2/{antt.shims,rattle.imports} "$workspace"
   cargo_in_workspace $workspace $profiled IMAGE_PROFILE="$PWD/$profiled/antt.profdata" -- \
     --offline --bin image -- -Lnative=. -Clink-arg=--build-id=sha1
 }

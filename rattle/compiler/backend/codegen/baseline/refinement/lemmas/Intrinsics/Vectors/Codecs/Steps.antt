@@ -1,0 +1,488 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What each step gives in one lane.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.assembler.specs.Assembler use Placement
+from Rattle.assembler.specs.Machine use Core, execute, signed_shr, wrap as wrap_word
+from Rattle.x64_refinement.specs.Instructions use
+    Add, Alu, Mov, Rax, Rcx, Rdi, Rdx, Reg, Sar, Shift, ShiftImm, Shl, Shr
+from Rattle.x64_refinement.specs.Internal.Codegen use small
+from Rattle.x64_refinement.specs.Internal.Frame use Repr, Scalar, an_int, scalar_repr, spare_of
+from Rattle.x64_refinement.specs.Internal.Intrinsic.Codecs use
+    CodecStep, LimitPairs, Saturate, Step, a_distance, a_product, a_sum
+from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanewise use lane_repr
+from Rattle.x64_refinement.specs.Lemmas.Activation use
+    Activation, Aim, At, Heap, PublicIn, go, the_context
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Arguments use giving, if_found
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Bytes use holds_of_word
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Choosing use typed_fits
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Codecs.Parts use
+    group_of, run_add_terms, run_alone, run_both
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Codecs.Words use
+    after_zero, codec_fits_word, codec_is_short, distances_are, mean-to_word, pair_fits,
+    rounded-to_word, total
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Fetching use AtLane, Yields
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Picking use block_length
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Shapes use
+    later_is_higher, sample, sample_encodes
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Types use VectorType, is_lane_value
+from Rattle.x64_refinement.specs.Lemmas.Invariant use Ready, Scope, kept, typed_repr
+from Rattle.x64_refinement.specs.Lemmas.Operands use run_extend
+from Rattle.x64_refinement.specs.Lemmas.Reprs use HasRepr
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Integers use to_word
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Narrowing use high_word, run_narrow
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Operators use wrapped_represents
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use run_sign_of
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Results use WithValue
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Fitting use EndsAt, fill, long_ends
+from Rattle.x64_refinement.specs.Lemmas.Values use IsWordSized, Represents, scalar_of_int
+from RattleDenotation.Context use Action, gives, has_type
+from RattleDenotation.Expressions use Locals, read
+from RattleDenotation.Vectors use as_vector
+from RattleIntegers.Integer use floor_div, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌
+from RattleLanguage.Operators use
+    average, average_lane, byte_distances, clamp, codec_lane, distance_sum, int_result, narrow,
+    pair_sum, product_lane, rounded_shift, widened_product, wrap
+from RattleLanguage.Options use bind, only_if
+from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+use RattleLanguage.Syntax as Mir
+from RattleLanguage.Syntax use
+    IntTy, Local, Operand, Ty, VectorOp, i128, i16, i32, i64, i8, saturating, u64, u8
+from RattleLanguage.Value use Value, eqb_IntTy, fits, int, width
+from RattleMachine.Thread use Computation
+from native.Bool use ltb
+from native.List use get_elem?, length
+from std.Bool use Bool, true, ◌&&◌
+from std.List use List, [], foldl, ◌∷◌
+from std.Option use Option, some
+from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
+
+-- ## What the lanes have to be
+
+only_item : (items : List Value) (item : Value)
+    → items ≡ [ item ]
+    → (i : ℕ) → i < 1
+    → get_elem? items i ≡ some item
+only_item _ item same zero _ = rw same refl
+only_item _ _ _ (suc _) never = absurd (omega only never)
+
+abbrev pair_of : (first second : ℤ) → ℕ → ℤ
+pair_of first _ zero = first
+pair_of _ second (suc _) = second
+
+both_items : (items : List Value) (ty : IntTy) (first second : ℤ)
+    → items ≡ [ int ty first, int ty second ]
+    → (i : ℕ) → i < 2
+    → get_elem? items i ≡ some (int ty (pair_of first second i))
+both_items _ _ _ _ same zero _ = rw same refl
+both_items _ _ _ _ same (suc zero) _ = rw same refl
+both_items _ _ _ _ _ (suc (suc _)) never = absurd (omega only never)
+
+all_three : (a b c : Bool) → (a && b && c) ≡ true → (a ≡ true) × (b ≡ true) × (c ≡ true)
+all_three _ _ _ all = grind_qf only all
+
+record IsAverage (ty : Ty) (left right : List Value) (result : Value) : Type 0 where
+  pub own : IntTy
+  pub a : ℤ
+  pub b : ℤ
+  pub is_ty : ty ≡ Ty.int own
+  pub is_left : left ≡ [ int own a ]
+  pub is_right : right ≡ [ int own b ]
+  pub is_lane : average_lane own ≡ true
+  pub is_result : result ≡ int own (floor_div (a +ℤ b +ℤ pos 1) 2)
+
+is_average : (ty : Ty) (left right : List Value) (result : Value)
+    → average ty left right ≡ some result
+    → IsAverage ty left right result
+is_average (Ty.int ty) [ int own a ] [ int other b ] result found =
+    let (passes, same) = only_if_found _ _ found in
+    let (is_lane, is_own, is_other) =
+      all_three (average_lane ty) (eqb_IntTy own ty) (eqb_IntTy other ty) passes in
+    record {
+      own = ty;
+      a = a;
+      b = b;
+      is_ty = refl;
+      is_left = ap (λ it. [ int it a ]) (eq_of_eqb_IntTy own ty is_own);
+      is_right = ap (λ it. [ int it b ]) (eq_of_eqb_IntTy other ty is_other);
+      is_lane = is_lane;
+      is_result = sym same;
+    }
+is_average _ _ _ _ never = absurd (cc only never)
+
+record IsNarrowed (ty : Ty) (values : List Value) (result : Value) : Type 0 where
+  pub to : IntTy
+  pub own : IntTy
+  pub n : ℤ
+  pub is_ty : ty ≡ Ty.int to
+  pub is_value : values ≡ [ int own n ]
+  pub is_codec : codec_lane own ≡ true
+  pub is_result : result ≡ int to (clamp to n)
+
+is_narrowed : (ty : Ty) (values : List Value) (result : Value)
+    → narrow ty values ≡ some result
+    → IsNarrowed ty values result
+is_narrowed (Ty.int ty) [ int own n ] _ found =
+    let (passes, same) = only_if_found _ _ found in
+    record {
+      to = ty;
+      own = own;
+      n = n;
+      is_ty = refl;
+      is_value = refl;
+      is_codec = grind_qf only passes;
+      is_result = sym same;
+    }
+is_narrowed _ _ _ never = absurd (cc only never)
+
+record IsRounded (ty : Ty) (left right : List Value) (result : Value) : Type 0 where
+  pub own : IntTy
+  pub n : ℤ
+  pub k : ℕ
+  pub is_ty : ty ≡ Ty.int own
+  pub is_left : left ≡ [ int own n ]
+  pub is_right : right ≡ [ int own (pos k) ]
+  pub is_codec : codec_lane own ≡ true
+  pub is_small : k < 32
+  pub is_result : result ≡ int own (floor_div (n +ℤ pos (2 ^ k / 2)) (2 ^ k))
+
+is_rounded : (ty : Ty) (left right : List Value) (result : Value)
+    → rounded_shift ty left right ≡ some result
+    → IsRounded ty left right result
+is_rounded (Ty.int ty) [ int own n ] [ int other (pos k) ] result found =
+    let (by, passes, shifts) = bind_found (only_if _ (pos k)) _ found in
+    let (are, is_by) = only_if_found _ _ passes in
+    let (is_codec, is_own, is_other) =
+      all_three (codec_lane ty) (eqb_IntTy own ty) (eqb_IntTy other ty) are in
+    let shifted : only_if (ltb k (width ty)) (int ty (floor_div (n +ℤ pos (2 ^ k / 2)) (2 ^ k)))
+        ≡ some result =
+      rw (← is_by) at shifts in
+    let (is_less, same) = only_if_found _ _ shifted in
+    record {
+      own = ty;
+      n = n;
+      k = k;
+      is_ty = refl;
+      is_left = ap (λ it. [ int it n ]) (eq_of_eqb_IntTy own ty is_own);
+      is_right = ap (λ it. [ int it (pos k) ]) (eq_of_eqb_IntTy other ty is_other);
+      is_codec = is_codec;
+      is_small = grind_qf only (is_less, codec_is_short ty is_codec);
+      is_result = sym same;
+    }
+is_rounded (Ty.int ty) [ int own n ] [ int other (negsuc k) ] _ found =
+    let (by, passes, shifts) =
+      bind_found (only_if (codec_lane ty && eqb_IntTy own ty && eqb_IntTy other ty) (negsuc k)) _
+        found in
+    let (_, is_by) = only_if_found _ _ passes in absurd (cc only (rw (← is_by) at shifts))
+is_rounded _ _ _ _ never = absurd (cc only never)
+
+record IsProduct (ty : Ty) (left right : List Value) (result : Value) : Type 0 where
+  pub to : IntTy
+  pub own : IntTy
+  pub a : ℤ
+  pub b : ℤ
+  pub is_ty : ty ≡ Ty.int to
+  pub is_left : left ≡ [ int own a ]
+  pub is_right : right ≡ [ int own b ]
+  pub is_result : result ≡ int to (a *ℤ b)
+
+is_product : (ty : Ty) (left right : List Value) (result : Value)
+    → widened_product ty left right ≡ some result
+    → IsProduct ty left right result
+is_product (Ty.int ty) [ int own a ] [ int other b ] _ found =
+    let (wide, _, more) = bind_found (product_lane own) _ found in
+    let (passes, same) = only_if_found _ _ more in
+    let is_other : eqb_IntTy other own ≡ true = grind_qf only passes in
+    record {
+      to = ty;
+      own = own;
+      a = a;
+      b = b;
+      is_ty = refl;
+      is_left = refl;
+      is_right = ap (λ it. [ int it b ]) (eq_of_eqb_IntTy other own is_other);
+      is_result = sym same;
+    }
+is_product _ _ _ _ never = absurd (cc only never)
+
+mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
+    {from : ℕ} (to : ℕ) {s : Core} where
+  run_saturate : (ty : IntTy) (n : ℤ) (result : Value)
+      → Saturate (an_int ty) at from to
+      → IsWordSized ty
+      → fits i64 n ≡ true
+      → s.register Rax ≡ to_word n
+      → result ≡ int ty (clamp ty n)
+      → WithValue aim tree h to s result
+      → At aim tree h from s
+  run_saturate ty n result code is_sized does_fit has_word is_result rest =
+      let is_long : fits i128 n ≡ true = grind_qf only does_fit in
+      run_sign_of at _ Rdx Rax true code.first λ _.
+        run_narrow at to saturating ty true n result code.rest is_sized (long_ends true n is_long)
+          (has_word, ap (fill true) has_word ∙ high_word true n does_fit) (ap some (sym is_result))
+          rest
+
+mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Scope this)
+    (locals : Locals) (loop lane from to : ℕ) {target : Local} (it : VectorType this target)
+    (here : AtLane aim scope locals loop it.count lane) where
+  abbrev Grouped :
+      (size : ℕ) (first second : Operand) (combine : List Value → List Value → Option Value)
+      → Option Action
+  Grouped size first second combine = bind (group_of this locals size first it.count lane) λ left.
+      bind (group_of this locals size second it.count lane) λ right. bind (combine left right) gives
+
+  abbrev Code : VectorOp → Type 0
+  Code operation = CodecStep this.plan loop (lane_repr this.plan target) operation at from to
+
+  -- MIR checks the type of the lane that this gives.
+  abbrev Stands : Heap → Core → Value → Type 0
+  Stands h t result =
+      (ty : Ty)
+      → has_type (the_context this) result ty ≡ true
+      → Represents (PublicIn this h.shared) (t.register Rax) result
+
+  stands_exactly : (h : Heap) (t : Core) (own : IntTy) (n : ℤ) (result : Value)
+      → IsWordSized own
+      → t.register Rax ≡ to_word n
+      → result ≡ int own n
+      → Stands h t result
+  stands_exactly h t own n _ is_sized has_word same =
+      subst⁻¹ (Stands h t) same
+        λ ty is_typed. (typed_fits this h.shared own n ty is_typed, has_word, is_sized)
+
+  grouped_yields :
+      (size : ℕ) (first second : Operand) (combine : List Value → List Value → Option Value)
+      → ((h : Heap) (s : Core) (tree : Computation) (left right : List Value) (result : Value)
+          → Ready scope scope.bottom locals h.shared (kept s)
+          → group_of this locals size first it.count lane ≡ some left
+          → group_of this locals size second it.count lane ≡ some right
+          → combine left right ≡ some result
+          → ((t : Core) → kept t ≡ kept s → Stands h t result → At aim tree h to t)
+          → At aim tree h from s)
+      → Yields aim scope locals from to (Grouped size first second combine)
+  grouped_yields size first second combine runs h s next ready rest =
+      if_found next (group_of this locals size first it.count lane) _ λ left is_left.
+        if_found next (group_of this locals size second it.count lane) _ λ right is_right.
+          if_found next (combine left right) gives λ result is_it. giving next result (
+            runs h s _ left right result ready is_left is_right is_it λ t keeps stands.
+              rest result h t (subst⁻¹ (Ready scope scope.bottom locals h.shared) keeps ready)
+                λ ty is_typed.
+                  holds_of_word this h.shared result _ (t.register Rdx) (stands ty is_typed))
+
+  record OnScalar (operation : VectorOp) : Type 0 where
+    pub kind : Scalar
+    pub is_kind : lane_repr this.plan target ≡ scalar_repr kind
+    pub code : Step this.plan loop kind operation at from to
+
+  on_scalar : (operation : VectorOp) → Code operation → OnScalar operation
+  on_scalar operation = by_repr (lane_repr this.plan target) refl
+    where
+      by_repr : (repr : Repr)
+          → lane_repr this.plan target ≡ repr
+          → CodecStep this.plan loop repr operation at from to
+          → OnScalar operation
+      by_repr (scalar_repr kind) same code = record { kind = kind; is_kind = same; code = code }
+      by_repr _ _ never = absurd never
+
+  lane_kind : {operation : VectorOp} (scalar : OnScalar operation) (own : IntTy)
+      → it.lane ≡ Ty.int own
+      → IsWordSized own × (an_int own ≡ scalar.kind)
+  lane_kind scalar own is_lane =
+      let encodes = sample_encodes it.is_laid_out this.host.is_linked.is_for_x86 in
+      let has =
+        typed_repr this (spare_of this.plan target) (sample it.lane)
+          (is_lane_value it (sample it.lane) encodes) in
+      let is_scalar : HasRepr this (scalar_repr scalar.kind) (int own (pos 0)) =
+        rw (is_lane, scalar.is_kind) at has in
+      scalar_of_int own (pos 0) scalar.kind is_scalar
+
+  pub average_yields : (a b : Operand)
+      → Code (Mir.avg_round a b)
+      → Yields aim scope locals from to (Grouped 1 a b (average it.lane))
+  average_yields a b given =
+      grouped_yields 1 a b (average it.lane)
+        λ h s tree left right result ready is_left is_right found rest.
+          let its = is_average it.lane left right result found in
+          let scalar = on_scalar (Mir.avg_round a b) given in
+          let code = scalar.code in
+          run_add_terms at here 0 (omega only) a b left right is_left is_right its.own its.own a_sum
+            tt (λ _. its.a) (λ _. its.b) (only_item left _ its.is_left)
+            (only_item right _ its.is_right) _ _ s ready code.first
+            λ t keeps is_total do_fit.
+              let is_sum = is_total ∙ ap to_word (after_zero (its.a +ℤ its.b)) in
+              let u = execute (ShiftImm Sar Rax 1) 0 0 (execute (Alu Add Rax (small 1)) 0 0 t) in
+              go code.rest.first tt tt refl (
+                go code.rest.rest tt tt refl (
+                  rest u keeps (
+                    stands_exactly h u its.own _ result (lane_kind scalar its.own its.is_ty).0
+                      (ap (λ word. signed_shr (wrap_word (word + 1 + 0)) (1 % 64)) is_sum
+                        ∙ mean-to_word its.own its.a its.b its.is_lane (do_fit 0 (omega only)))
+                      its.is_result)))
+
+  pub narrow_yields : (source : Operand)
+      → Code (Mir.saturating_narrow source)
+      → Yields aim scope locals from to (Grouped 1 source source λ values _. narrow it.lane values)
+  narrow_yields source given =
+      grouped_yields 1 source source (λ values _. narrow it.lane values)
+        λ h s tree values _ result ready is_read _ found rest.
+          let its = is_narrowed it.lane values result found in
+          let scalar = on_scalar (Mir.saturating_narrow source) given in
+          let (is_sized, is_kind) = lane_kind scalar its.to its.is_ty in
+          run_alone at here 0 (omega only) _ _ s source values its.own its.n ready scalar.code.first
+            is_read (only_item values _ its.is_value 0 (omega only))
+            λ t part.
+              run_saturate at to its.to its.n result
+                (subst⁻¹ (λ kind. Saturate kind at scalar.code.middle to) is_kind scalar.code.rest)
+                is_sized (codec_fits_word its.own its.n its.is_codec part.does_fit) part.has_word
+                its.is_result λ u keeps represents. rest u (keeps ∙ part.keeps) λ _ _. represents
+
+  pub rounded_yields : (value amount : Operand)
+      → Code (Mir.rounding_shr value amount)
+      → Yields aim scope locals from to (Grouped 1 value amount (rounded_shift it.lane))
+  rounded_yields value amount given =
+      grouped_yields 1 value amount (rounded_shift it.lane)
+        λ h s tree left right result ready is_left is_right found rest.
+          let its = is_rounded it.lane left right result found in
+          let scalar = on_scalar (Mir.rounding_shr value amount) given in
+          let code = scalar.code.rest in
+          run_both at here 0 (omega only) value amount left right is_left is_right its.own its.own _
+            _ s 0 its.n (pos its.k) ready scalar.code.first (omega only)
+            (only_item left _ its.is_left 0 (omega only),
+              only_item right _ its.is_right 0 (omega only))
+            λ t parts.
+              let is_amount : t.register Rax ≡ its.k =
+                omega only (parts.has_second, its.is_small) in
+              let u = foldl (λ now i. execute i 0 0 now) t [ Mov Rcx (Reg Rax), Mov Rax (small 1),
+                Shift Shl Rax, ShiftImm Shr Rax 1, Alu Add Rax (Reg Rdi), Shift Sar Rax ] in
+              go code.first tt tt refl (
+                go code.rest.first tt tt refl (
+                  go code.rest.rest.first tt tt refl (
+                    go code.rest.rest.rest.first tt tt refl (
+                      go code.rest.rest.rest.rest.first tt tt refl (
+                        go code.rest.rest.rest.rest.rest tt tt refl (
+                          rest u parts.keeps (
+                            stands_exactly h u its.own _ result
+                              (lane_kind scalar its.own its.is_ty).0
+                              (rw (is_amount, parts.has_first)
+                                (rounded-to_word its.own its.n its.k its.is_codec parts.do_fit.0
+                                  its.is_small))
+                              its.is_result)))))))
+
+  pub product_yields : (a b : Operand)
+      → Code (Mir.simd_widening_mul a b)
+      → Yields aim scope locals from to (Grouped 1 a b (widened_product it.lane))
+  product_yields a b given =
+      grouped_yields 1 a b (widened_product it.lane)
+        λ h s tree left right result ready is_left is_right found rest.
+          let its = is_product it.lane left right result found in
+          let scalar = on_scalar (Mir.simd_widening_mul a b) given in
+          run_add_terms at here 0 (omega only) a b left right is_left is_right its.own its.own
+            a_product tt (λ _. its.a) (λ _. its.b) (only_item left _ its.is_left)
+            (only_item right _ its.is_right) _ _ s ready scalar.code
+            λ t keeps is_total _. rest t keeps (
+              stands_exactly h t its.to _ result (lane_kind scalar its.to its.is_ty).0
+                (is_total ∙ ap to_word (after_zero (its.a *ℤ its.b))) its.is_result)
+
+  pub distances_yield : (a b : Operand)
+      → Code (Mir.sum_abs_diff a b)
+      → Yields aim scope locals from to (Grouped 8 a b (distance_sum it.lane))
+  distances_yield a b given =
+      grouped_yields 8 a b (distance_sum it.lane)
+        λ h s tree left right result ready is_left is_right found rest.
+          let (sum, has_sum, is_ty, is_result) = summed it.lane left right result found in
+          let bytes = distances_are left right sum has_sum in
+          let scalar = on_scalar (Mir.sum_abs_diff a b) given in
+          let is_eight : length left ≡ 8 = group_length a left is_left in
+          run_add_terms at here 3 (omega only) a b left right is_left is_right u8 u8 a_distance
+            (refl, refl) bytes.a bytes.b
+            (λ i inside. bytes.on_left i (omega only (inside, is_eight)))
+            (λ i inside. bytes.on_right i (omega only (inside, is_eight))) _ _ s ready scalar.code
+            λ t keeps is_total _.
+              let same = ap (total a_distance bytes.a bytes.b) (sym is_eight) ∙ bytes.is_total in
+              rest t keeps
+                (stands_exactly h t u64 (pos sum) result tt (is_total ∙ ap to_word same) is_result)
+    where
+      summed : (ty : Ty) (left right : List Value) (result : Value)
+          → distance_sum ty left right ≡ some result
+          → (sum : ℕ) × (byte_distances left right ≡ some sum)
+            × (ty ≡ Ty.int u64)
+            × (result ≡ int u64 (pos sum))
+      summed (Ty.int u64) left right result found =
+          let (sum, has_sum, same) = bind_found (byte_distances left right) _ found in
+          (sum, has_sum, refl, cc only same)
+      summed _ _ _ _ never = absurd (cc only never)
+
+      group_length : (source : Operand) (group : List Value)
+          → group_of this locals 8 source it.count lane ≡ some group
+          → length group ≡ 8
+      group_length source group found =
+          let (vector, _, narrowed) =
+            bind_found (bind (read (the_context this) locals source) as_vector) _ found in
+          let (is_whole, same) = only_if_found _ _ narrowed in
+          let has_room : lane * 8 + 8 ≤ length vector.values =
+            grind_qf only (is_whole, later_is_higher lane it.count 8 here.is_inside.0) in
+          ap length (sym same) ∙ block_length vector.values (lane * 8) 8 has_room
+
+  mod _ {a b : Operand} (scalar : OnScalar (Mir.dot_pairs a b)) (h : Heap) (s : Core)
+      (tree : Computation) (left right : List Value) (result : Value)
+      (ready : Ready scope scope.bottom locals h.shared (kept s))
+      (is_left : group_of this locals 2 a it.count lane ≡ some left)
+      (is_right : group_of this locals 2 b it.count lane ≡ some right)
+      (rest : (t : Core) → kept t ≡ kept s → Stands h t result → At aim tree h to t) where
+    run_pairs : (own other : IntTy) (w x y z : ℤ)
+        → left ≡ [ int own w, int own y ]
+        → right ≡ [ int other x, int other z ]
+        → ((middle : ℕ) (t : Core)
+            → LimitPairs scalar.kind at middle to
+            → kept t ≡ kept s
+            → t.register Rax ≡ to_word (w *ℤ x +ℤ y *ℤ z)
+            → (fits own w ≡ true) × (fits other x ≡ true)
+            → (fits own y ≡ true) × (fits other z ≡ true)
+            → At aim tree h middle t)
+        → At aim tree h from s
+    run_pairs own other w x y z are_left are_right limits =
+        run_add_terms at here 1 (omega only) a b left right is_left is_right own other a_product tt
+          (pair_of w y) (pair_of x z) (both_items left own w y are_left)
+          (both_items right other x z are_right) _ _ s ready scalar.code.first
+          λ t keeps is_total do_fit.
+            limits _ t scalar.code.rest keeps
+              (is_total ∙ ap (λ n. to_word (n +ℤ y *ℤ z)) (after_zero (w *ℤ x)))
+              (do_fit 0 (omega only)) (do_fit 1 (omega only))
+
+    run_typed_pairs : (ty : Ty) (first second : List Value)
+        → it.lane ≡ ty
+        → left ≡ first
+        → right ≡ second
+        → pair_sum ty first second ≡ some result
+        → At aim tree h from s
+    run_typed_pairs (Ty.int i32) [ int i16 w, int i16 y ] [ int i16 x, int i16 z ] is_ty are_left
+          are_right gives_it =
+        run_pairs i16 i16 w x y z are_left are_right λ middle t limits keeps has_sum _ _.
+          let same : int i32 (wrap i32 (w *ℤ x +ℤ y *ℤ z)) ≡ result = cc only gives_it in
+          let code =
+            subst⁻¹ (λ kind. LimitPairs kind at middle to) (lane_kind scalar i32 is_ty).1 limits in
+          run_extend at to (an_int i32) code (
+            rest _ keeps λ _ _.
+              subst (Represents (PublicIn this h.shared) _) same
+                (wrapped_represents (PublicIn this h.shared) i32 (w *ℤ x +ℤ y *ℤ z) _ tt has_sum))
+    run_typed_pairs (Ty.int i16) [ int u8 w, int u8 y ] [ int i8 x, int i8 z ] is_ty are_left
+          are_right gives_it =
+        run_pairs u8 i8 w x y z are_left are_right λ middle t limits keeps has_sum first second.
+          let code =
+            subst⁻¹ (λ kind. LimitPairs kind at middle to) (lane_kind scalar i16 is_ty).1 limits in
+          run_saturate at to i16 (w *ℤ x +ℤ y *ℤ z) result code tt (pair_fits w x y z first second)
+            has_sum (cc only gives_it)
+            λ u later represents. rest u (later ∙ keeps) λ _ _. represents
+    run_typed_pairs _ _ _ _ _ _ never = absurd (cc only never)
+
+  pub pairs_yield : (a b : Operand)
+      → Code (Mir.dot_pairs a b)
+      → Yields aim scope locals from to (Grouped 2 a b (pair_sum it.lane))
+  pairs_yield a b given =
+      grouped_yields 2 a b (pair_sum it.lane)
+        λ h s tree left right result ready is_left is_right found rest.
+          run_typed_pairs (on_scalar (Mir.dot_pairs a b) given) h s tree left right result ready
+            is_left is_right rest it.lane left right refl refl refl found

@@ -34,6 +34,7 @@ from RattleStatements.Proofs.Calls {𝓁} use by_impl, called, called_again, kno
 from RattleStatements.Use {𝓁} use calls_function, recurs_to
 from std.Bool use false, true
 from std.List use List, [], ◌∷◌
+from std.Option use some
 from std.Path use refl
 
 abbrev drop_trait : ℕ
@@ -132,7 +133,7 @@ node-drop = record {
 abbrev node-drop-size : Size node-drop
 node-drop-size = record {
   of = λ _. on_models [ node_source ] ℕ node_size;
-  is_settled = λ _ _ _. refl;
+  is_settled = some λ _ _ _. refl;
 }
 
 abbrev node-drop-uses : List Use

@@ -9,6 +9,70 @@ use std::alloc::AllocError;
 use std::slot::Slots;
 
 pub mod in_place {
+    use std::vec::Gap;
+
+    /// Merge two adjacent runs of the same key and discard the unused suffix.
+    #[never_panics]
+    pub fn compact(runs: Vec<(u8, u32)>) -> Vec<(u8, u32)>
+        requires { runs ≡ [ (7, 2), (7, 3), (0, 0) ] }
+        ensures { result ≡ [ (7, 5) ] }
+    {
+        let mut gap = Gap::whole(runs);
+        prove! { gap.room ≡ 0 };
+        let first = gap.take_first();
+        gap.push(first);
+        let (next, kept) = gap.neighbors_mut();
+        if next.0 == kept.0 {
+            kept.1 += next.1;
+        }
+        gap.drop_middle();
+        gap.close()
+    }
+
+    /// Removing a single-element subrange preserves both surrounding runs.
+    #[never_panics]
+    pub fn trim(items: Vec<u8>) -> Vec<u8>
+        requires { items ≡ [ 1, 2, 3, 4 ] }
+        ensures { result ≡ [ 1, 3, 4 ] }
+    {
+        let mut gap = Gap::new(items, 1, 2);
+        let count = gap.kept();
+        let left = *gap.last_kept();
+        let right = *gap.first();
+        prove! { (count ≡ 1) × (left ≡ 1) × (right ≡ 2) };
+        gap.take_last();
+        gap.close()
+    }
+
+    /// Swapping both neighbor loans leaves the untouched tail in place.
+    #[never_panics]
+    pub fn swap_neighbors(items: Vec<u8>) -> Vec<u8>
+        requires { items ≡ [ 1, 2, 3, 4 ] }
+        ensures { result ≡ [ 2, 1, 3, 4 ] }
+    {
+        let mut gap = Gap::new(items, 1, 3);
+        let (next, kept) = gap.neighbors_mut();
+        core::mem::swap(next, kept);
+        gap.close()
+    }
+
+    /// Every other accessor and editor also stays within `no_more`, on a middle that is read, edited, kept and dropped.
+    #[never_panics]
+    pub fn edit(items: Vec<u8>) -> Vec<u8>
+        requires { items ≡ [ 1, 2, 3, 4 ] }
+        ensures { result ≡ [ 9, 3, 4 ] }
+    {
+        let mut gap = Gap::whole(items);
+        *gap.first_mut() = 9;
+        gap.keep_first();
+        gap.drop_first();
+        gap.keep_first();
+        let (left, is_done) = (gap.len(), gap.is_empty());
+        let next = gap.middle()[0];
+        prove! { (left ≡ 1) × (is_done ≡ false) × (next ≡ 4) };
+        gap.close()
+    }
+
     #[never_panics]
     pub fn shouted(mut text: String) -> Vec<u8> {
         if text.capacity() > 4 {

@@ -8,11 +8,12 @@ from RattleDenotation.Context use Action, Context, concrete
 from RattleDenotation.Denotation use choose_nans, or_fault, run_actions
 from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Vectors use
-    Plan, as_all_ones, becomes_bytes, build, for_lanes, in_lane, loads, plan_for, shuffled
+    Plan, as_all_ones, becomes_bytes, build, for_lanes, grouped, in_lane, loads, plan_for, shuffled
 from RattleLanguage.Options use all, bind
 from RattleLanguage.Syntax use
-    Mask, Operand, Ty, VectorOp, all_ones_if, each_lane, gather, lane_indices, masked_load,
-    masked_store, scatter, select, set_lane, shuffle, shuffle_by, swizzle, to_bools, works_on_lanes
+    Mask, Operand, Ty, VectorOp, all_ones_if, avg_round, dot_pairs, each_lane, gather, lane_indices,
+    masked_load, masked_store, rounding_shr, saturating_narrow, scatter, select, set_lane, shuffle,
+    shuffle_by, simd_widening_mul, sum_abs_diff, swizzle, to_bools, works_on_lanes
 from RattleLanguage.Types use scalar, simd_of
 from RattleLanguage.Value use Value
 from RattleMirOptimizer.Copying use is_pure_vector
@@ -37,17 +38,15 @@ pub run_vector-then :
       ≡ (run_vector context locals destination operation pure >>= finish)
 run_vector-then context locals destination operation finish =
     let chosen = choose_nans (bind (becomes_bytes operation) (read context locals)) in
-    let planned = λ (nans : ℕ).
-      or_fault (bind destination λ ty. plan_for context locals ty nans operation) in
+    let planned =
+      λ (nans : ℕ). or_fault (bind destination λ ty. plan_for context locals ty nans operation) in
     let giving = λ (plan : Plan). run_actions plan.lanes >>= λ lanes. pure (plan.result lanes) in
     sym (
-      bind_assoc chosen (λ nans. planned nans >>= giving) finish ∙ λ i.
-      chosen >>= λ nans.
-      (bind_assoc (planned nans) giving finish ∙ λ j.
-        planned nans >>= λ plan.
-        (bind_assoc (run_actions plan.lanes) (λ lanes. pure (plan.result lanes)) finish ∙ λ k.
-          run_actions plan.lanes >>= λ lanes. pure-bind (plan.result lanes) finish k)
-          j)
+      bind_assoc chosen (λ nans. planned nans >>= giving) finish ∙ λ i. chosen >>= λ nans.
+      (bind_assoc (planned nans) giving finish ∙ λ j. planned nans >>= λ plan.
+      (bind_assoc (run_actions plan.lanes) (λ lanes. pure (plan.result lanes)) finish ∙ λ k.
+      run_actions plan.lanes >>= λ lanes. pure-bind (plan.result lanes) finish k)
+        j)
         i)
 
 abbrev has_quiet_lanes : Option Plan → Bool
@@ -79,8 +78,9 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
       → ((ty : Ty) (count lane : ℕ) → Quiet (action ty count lane))
       → QuietPlan (build context locals destination nans action)
   built action each = plan_after (concrete context destination) (elim [
-    | simd_of (scalar ty) count ↦
-        record { out = each_quiet count (action ty count) (each ty count) }
+    | simd_of (scalar ty) count ↦ record {
+      out = each_quiet count (action ty count) (each ty count);
+    }
     | _ ↦ record { out = refl }
   ])
 
@@ -92,13 +92,19 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
       → QuietPlan (loads context locals destination nans is_scattered mask pointer fallback)
   loading _ _ _ _ = built _ λ _ _ _. grind_qf
 
+  combining :
+      (size : ℕ) (first second : Operand) (combine : Ty → List Value → List Value → Option Value)
+      → QuietPlan (grouped context locals destination nans size first second combine)
+  combining _ _ _ _ = built _ λ _ _ _. grind_qf
+
   plan_is_quiet : (operation : VectorOp)
       → is_pure_vector context operation ≡ true
       → QuietPlan (plan_for context locals destination nans operation)
   plan_is_quiet (each_lane rvalue) p =
       built _ λ _ _ _. quiet_if (works_on_lanes rvalue) (pure_is_quiet context _ rvalue p)
-  plan_is_quiet (all_ones_if test) _ = built _ λ ty count lane.
-      ones_are_quiet ty (in_lane context locals destination nans test count lane)
+  plan_is_quiet (all_ones_if test) _ =
+      built _
+        λ ty count lane. ones_are_quiet ty (in_lane context locals destination nans test count lane)
   plan_is_quiet lane_indices _ = built _ λ _ _ _. grind_qf
   plan_is_quiet (select _ _ _) _ = built _ λ _ _ _. grind_qf
   plan_is_quiet (set_lane _ _ _) _ = built _ λ _ _ _. grind_qf
@@ -108,6 +114,12 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
   plan_is_quiet (to_bools _) _ = built _ λ _ _ _. grind_qf
   plan_is_quiet (masked_load mask pointer fallback) _ = loading false mask pointer fallback
   plan_is_quiet (gather mask pointers fallback) _ = loading true mask pointers fallback
+  plan_is_quiet (avg_round a b) _ = combining 1 a b _
+  plan_is_quiet (saturating_narrow a) _ = combining 1 a a _
+  plan_is_quiet (rounding_shr a b) _ = combining 1 a b _
+  plan_is_quiet (dot_pairs a b) _ = combining 2 a b _
+  plan_is_quiet (sum_abs_diff a b) _ = combining 8 a b _
+  plan_is_quiet (simd_widening_mul a b) _ = combining 1 a b _
   plan_is_quiet (masked_store _ _ _) never = absurd (false≢true never)
   plan_is_quiet (scatter _ _ _) never = absurd (false≢true never)
   plan_is_quiet _ _ = grind_qf
@@ -123,9 +135,8 @@ mod _ (setting : Setting) where
   skips_both _ _ first next =
       target_is (sym (pure-bind tt λ (_ : Unit {0}). pure tt)) (refines_bind first λ _ a _. next a)
 
-  skips_lanes : (lanes : List (Option Action))
-      → all is_quiet lanes ≡ true
-      → Skips (run_actions lanes)
+  skips_lanes :
+      (lanes : List (Option Action)) → all is_quiet lanes ≡ true → Skips (run_actions lanes)
   skips_lanes [] _ = refines_pure tt [] tt
   skips_lanes (first ∷ rest) p =
       let (now, later) = and_true (is_quiet first) (all is_quiet rest) p in
@@ -148,6 +159,5 @@ mod _ (setting : Setting) where
       (context : Context) (locals : Locals) (destination : Option Ty) (operation : VectorOp)
       → is_pure_vector context operation ≡ true
       → Skips (run_vector context locals destination operation pure)
-  skip_vector context locals destination operation p =
-      skips_both _ _ (skips_choice _) λ nans.
-        skips_plan _ (plan_after destination λ ty. plan_is_quiet context locals ty nans operation p)
+  skip_vector context locals destination operation p = skips_both _ _ (skips_choice _) λ nans.
+      skips_plan _ (plan_after destination λ ty. plan_is_quiet context locals ty nans operation p)

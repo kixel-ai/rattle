@@ -13,6 +13,7 @@ In a copy of the checkout, this leaves the recording compiler as `build/rattle`:
 
 ```sh
 rm -r compiler/backend/hooks && cp -r tools/frames/hooks compiler/backend
+crates=$(bootstrap/list-crates.sh) && echo "$crates" > bootstrap/crates.sh    # The hooks have other dependencies.
 ./bootstrap.sh PATH/TO/rattle &> log    # Its last stages print records.
 ```
 

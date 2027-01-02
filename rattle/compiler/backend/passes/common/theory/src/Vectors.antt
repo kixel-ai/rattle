@@ -5,9 +5,10 @@
 
 from Prim.Native.Nat use ℕ
 from RattleLanguage.Syntax use
-    BinaryOp, Mask, Operand, Rvalue, VectorOp, all_ones_if, each_lane, first_lanes, fold,
-    from_array, gather, get_lane, lane_indices, masked_load, masked_store, reinterpret, scatter,
-    set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, swizzle, to_array,
+    BinaryOp, Mask, Operand, Rvalue, VectorOp, all_ones_if, avg_round, dot_pairs, each_lane,
+    first_lanes, fold, from_array, gather, get_lane, lane_indices, masked_load, masked_store,
+    reinterpret, rounding_shr, saturating_narrow, scatter, set_bits, set_lane, sha256_rounds,
+    sha256_schedule, shuffle, shuffle_by, simd_widening_mul, sum_abs_diff, swizzle, to_array,
     to_bitmask, to_bools, top_bits, true_lanes
 from std.List use List
 from std.Option use Option
@@ -83,3 +84,21 @@ mod _ (R : Operand → Operand → Type 0) where
         → SameVector Lanes (sha256_rounds a a') (sha256_rounds b b')
     same_sha256_schedule :
         {a b : Operand} → R a b → SameVector Lanes (sha256_schedule a) (sha256_schedule b)
+    same_avg_round :
+        {a b a' b' : Operand} → R a b → R a' b' → SameVector Lanes (avg_round a a') (avg_round b b')
+    same_saturating_narrow :
+        {a b : Operand} → R a b → SameVector Lanes (saturating_narrow a) (saturating_narrow b)
+    same_rounding_shr : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (rounding_shr a a') (rounding_shr b b')
+    same_dot_pairs :
+        {a b a' b' : Operand} → R a b → R a' b' → SameVector Lanes (dot_pairs a a') (dot_pairs b b')
+    same_sum_abs_diff : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (sum_abs_diff a a') (sum_abs_diff b b')
+    same_simd_widening_mul : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (simd_widening_mul a a') (simd_widening_mul b b')

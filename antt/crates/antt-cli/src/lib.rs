@@ -5976,7 +5976,10 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             env!("CARGO_PKG_VERSION"),
             antt_elab::artifact::kernel_build(),
         );
-        out.line(format_args!("antt {version} (build {build})"));
+        out.line(format_args!(
+            "antt {version} (build {build}) sources {}",
+            env!("ANTT_TREE_HASH")
+        ));
         return out.ends(ExitCode::SUCCESS);
     }
     if args.first().is_some_and(|c| c == "fmt") {

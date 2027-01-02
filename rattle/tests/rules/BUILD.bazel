@@ -1,9 +1,10 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
+load("@rules_cc//cc:defs.bzl", "cc_library")
 load("//bazel:rules.bzl", "rattle_binary", "rattle_library", "rattle_test")
 load("//tests:defs.bzl", "theorem_test")
-load(":defs.bzl", "fails_test", "option_test", "proves_test", "with_notes_test", "without_notes_test")
+load(":defs.bzl", "option_test", "proves_test", "refused_test", "runs_test", "with_notes_test", "without_notes_test")
 
 rattle_library(name = "below")
 
@@ -133,7 +134,7 @@ proves_test(
 ]
 
 [
-    fails_test(
+    refused_test(
         name = target + "_fallback_test",
         message = message,
         target_under_test = ":%s_fallback" % target,
@@ -144,3 +145,30 @@ proves_test(
         ("unproved_foreign", "nothing would read its `fallback`"),
     ]
 ]
+
+# A theorem_test of a crate's tests has to type check them, as nothing else does if their harness is unproved.
+runs_test(
+    name = "tests_are_typed_test",
+    steps = [
+        "RattleTheorem",
+        "RattleTyping",
+    ],
+    target_under_test = ":below.tests",
+)
+
+cc_library(name = "linked")
+
+# What a crate itself links can run without an import, so its axioms have to say so.
+rattle_binary(
+    name = "unlisted_foreign",
+    axioms = ["below"],
+    cc_deps = [":linked"],
+    tags = ["manual"],
+    deps = [":below"],
+)
+
+refused_test(
+    name = "unlisted_foreign_test",
+    message = "the crate `unlisted_foreign` adds foreign code to this program",
+    target_under_test = ":unlisted_foreign",
+)

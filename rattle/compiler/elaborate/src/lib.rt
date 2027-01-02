@@ -544,7 +544,14 @@ fn add_dyn_call(
     }
     let draft = derived::dyn_call_method(cx, call.span, call.witness, declared)?;
     let path = dyn_calls::path(cx, index);
-    let (mut owner, mut method) = closures::items_of_shape(cx, path, call.shape, &[], declared)?;
+    let (mut owner, mut method) = closures::items_of_shape(
+        cx,
+        path,
+        call.shape,
+        &[],
+        declared,
+        None,
+    )?;
     owner.try_set_outlives(Vec::new())?;
     method.try_set_outlives(Vec::new())?;
     all.bodies

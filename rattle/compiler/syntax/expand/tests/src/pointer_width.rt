@@ -1,0 +1,53 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! The conditions that a `.rt` file can have.
+
+use expansion::{Conditions, Configuration, Error, Tests, erase_in_file};
+use syntax::Input;
+
+/// The words that are left of a `.rt` file.
+fn left(text: &str) -> Result<String, Error> {
+    let configuration = Configuration::without_features(Tests::Erased);
+    let conditions = Conditions {
+        configuration: &configuration,
+        allows_any: false,
+    };
+    let erased = match &erase_in_file(conditions, Input::source(text)) {
+        Ok(Some(file)) => file.text.clone(),
+        Ok(None) => String::from(text),
+        Err(errors) => return Err(errors[0].1),
+    };
+    let words: Vec<&str> = erased.split_whitespace().collect();
+    Ok(words.join(" "))
+}
+
+#[test]
+fn the_width_of_the_target_chooses_an_item() {
+    for (wide, narrow) in [
+        ("fn f() -> u8 { 8 }", "fn f() -> u8 { 4 }"),
+        ("mod word64;", "mod word32;"),
+        ("impl usize {}", "impl usize { fn g() {} }"),
+    ] {
+        let text = format!(
+            "#[cfg(target_pointer_width = \"64\")] {wide} #[cfg(target_pointer_width = \"32\")] {narrow}"
+        );
+        assert_eq!(left(&text), Ok(String::from(wide)));
+    }
+}
+
+#[test]
+fn no_other_condition_is_allowed() {
+    for condition in [
+        "unix",
+        "target_pointer_width",
+        "target_pointer_width = \"16\"",
+        "target_pointer_width = \"64\", test",
+        "target_os = \"linux\"",
+        "not(target_pointer_width = \"64\")",
+        "any(target_pointer_width = \"64\")",
+    ] {
+        let text = format!("#[cfg({condition})] fn f() {{}}");
+        assert_eq!(left(&text), Err(Error::OtherCondition));
+    }
+}

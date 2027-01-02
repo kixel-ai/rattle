@@ -80,3 +80,40 @@ pub(crate) fn write_temporary_beside(
         }
     }
 }
+
+/// A file that this process has locked. The lock goes when this is dropped. Closing the file alone would not do: a child that another
+/// thread is starting holds a copy of every open file until it runs its program, and the lock would last as long.
+pub(crate) struct Locked(std::fs::File);
+
+impl Locked {
+    pub(crate) fn alone(file: std::fs::File) -> Result<Locked, std::fs::TryLockError> {
+        file.try_lock().map(|()| Locked(file))
+    }
+
+    pub(crate) fn shared(file: std::fs::File) -> Result<Locked, std::fs::TryLockError> {
+        file.try_lock_shared().map(|()| Locked(file))
+    }
+}
+
+impl Drop for Locked {
+    fn drop(&mut self) {
+        // (if this fails, the lock goes with the last copy)
+        let _ = self.0.unlock();
+    }
+}
+
+#[test]
+fn a_lock_goes_though_a_copy_of_its_file_is_open() {
+    let path = std::env::temp_dir().join(format!("antt-locked-{}", std::process::id()));
+    let open = || std::fs::File::create(&path).expect("made");
+    for take in [Locked::alone, Locked::shared] {
+        let file = open();
+        let copy = file.try_clone().expect("copied");
+        let held = take(file).expect("free");
+        assert!(Locked::alone(open()).is_err());
+        drop(held);
+        assert!(Locked::alone(open()).is_ok());
+        drop(copy);
+    }
+    std::fs::remove_file(&path).expect("removed");
+}

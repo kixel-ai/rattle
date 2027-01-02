@@ -241,6 +241,21 @@ fn of_copy(missed: Missed) -> &'static str {
     }
 }
 
+/// A MIR export runs no code generator. Report only the optimizer's explicit misses.
+pub(crate) fn missed(units: &[Unit], rewrites: &[Rewrite], out: &mut Vec<Fallback>) {
+    let runs = Runs::of(rewrites);
+    for unit in units {
+        for named in unit.functions() {
+            if let Some(reason) = runs.missed(named.id()) {
+                add(named.name(), Loss::Unspecialized, Cause {
+                    pass: MIR_PASSES,
+                    reason: of_function(Some(reason)),
+                }, out);
+            }
+        }
+    }
+}
+
 fn add_mir(named: &Named<PackedFunction>, runs: &Runs, out: &mut Vec<Fallback>) {
     let function = named.item().get();
     if function.generics.parameter_count == 0 && !runs.changed.contains(&named.id().to_bits()) {

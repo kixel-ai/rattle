@@ -1,0 +1,195 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! One lane of a codec's step, in words, where nothing overflows. Another backend can use the
+//! instructions that processors have for whole vectors.
+
+ghost { from Prim.Native.Nat use ◌^◌ };
+ghost { from Rattle.mir.specs.Meaning use operand_of, vector_op_of };
+ghost { from Rattle.x64_backend.specs.Emits use Adds, Emits };
+ghost { from Rattle.x64_backend.specs.Meaning use repr_from, scalar_from, term_from };
+ghost { from Rattle.x64_backend.specs.Statements.Forms use is_codec_step };
+ghost { use Rattle.x64_refinement.specs.Internal.Intrinsic.Codecs as spec };
+ghost { from RattleLemmas.Results use OnOk };
+
+use crate::codegen::Codegen;
+use crate::frame::{Repr, Scalar};
+use crate::refusal::Refusal;
+use crate::vector::lanes::{Lanes, lane_repr, load_lane, vector_in};
+use assembler::AluOp::{Add, Sub};
+use assembler::Instruction::*;
+use assembler::Register::*;
+use assembler::ShiftOp::{Sar, Shl, Shr};
+use assembler::Source::{Imm, Mem, Reg};
+use assembler::Condition;
+use mir::{IntTy, Mode, Operand, VectorOp};
+
+#[derive(Clone, Copy)]
+enum Term {
+    Sum,
+    Product,
+    /// Between two bytes.
+    Distance,
+}
+
+/// Leaves the current lane's value in `rax`.
+pub fn codec_step(
+    pass: &mut Codegen<'_>,
+    lanes: Lanes,
+    lane: Repr,
+    op: VectorOp<'_>,
+) -> Result<(), Refusal>
+    requires { is_codec_step op ≡ true }
+    ensures {
+        OnOk result (
+          Emits pass.old pass.new
+            (λ plan. spec.CodecStep plan lanes.depth (repr_from lane) (vector_op_of op)))
+    }
+{
+    let Repr::Scalar(kind) = lane else {
+        return Err(Refusal::IllTyped);
+    };
+    match op {
+        VectorOp::AvgRound(a, b) => {
+            add_terms(pass, lanes, Term::Sum, 0, a, b)?;
+            pass.emit(Alu(Add, Rax, Imm(1)));
+            pass.emit(ShiftImm(Sar, Rax, 1));
+        }
+        VectorOp::SaturatingNarrow(source) => {
+            load_part(pass, lanes, 0, 0, source)?;
+            saturate(pass, kind);
+        }
+        VectorOp::RoundingShr(value, amount) => {
+            load_parts(pass, lanes, 0, 0, value, amount)?;
+            rounded_shift(pass);
+        }
+        VectorOp::DotPairs(a, b) => {
+            add_terms(pass, lanes, Term::Product, 1, a, b)?;
+            limit_pairs(pass, kind);
+        }
+        VectorOp::SumAbsDiff(a, b) => add_terms(pass, lanes, Term::Distance, 3, a, b)?,
+        VectorOp::WideningMul(a, b) => add_terms(pass, lanes, Term::Product, 0, a, b)?,
+        _ => unreachable!(),
+    }
+    Ok(())
+}
+
+/// Adds up a term for each of the `2 ^ log` lanes that this one comes from.
+fn add_terms(
+    pass: &mut Codegen<'_>,
+    lanes: Lanes,
+    term: Term,
+    log: u8,
+    first: Operand,
+    second: Operand,
+) -> Result<(), Refusal>
+    requires { log ≤ 3 }
+    ensures {
+        OnOk result (
+          Emits pass.old pass.new (λ plan.
+            spec.AddTerms plan lanes.depth (term_from term) log
+              (operand_of first)
+              (operand_of second)))
+    }
+{
+    pass.emit(Mov(R8, Imm(0)));
+    for offset in 0..1u32 << log {
+        load_parts(pass, lanes, log, offset, first, second)?;
+        combine(pass, term);
+        pass.emit(Alu(Add, R8, Reg(Rax)));
+    }
+    pass.emit(Mov(Rax, Reg(R8)));
+    Ok(())
+}
+
+/// Leaves the first vector's integer in `rdi`, and the second's in `rax`.
+fn load_parts(
+    pass: &mut Codegen<'_>,
+    lanes: Lanes,
+    log: u8,
+    offset: u32,
+    first: Operand,
+    second: Operand,
+) -> Result<(), Refusal>
+    requires { offset < 8 }
+    ensures {
+        OnOk result (
+          Emits pass.old pass.new (λ plan.
+            spec.BothParts plan lanes.depth log offset (operand_of first) (operand_of second)))
+    }
+{
+    load_part(pass, lanes, log, offset, first)?;
+    pass.emit(Mov(Rdi, Reg(Rax)));
+    load_part(pass, lanes, log, offset, second)?;
+    Ok(())
+}
+
+fn load_part(
+    pass: &mut Codegen<'_>,
+    lanes: Lanes,
+    log: u8,
+    offset: u32,
+    source: Operand,
+) -> Result<(), Refusal>
+    requires { offset < 8 }
+    ensures {
+        OnOk result (
+          Emits pass.old pass.new
+            (λ plan. spec.Part plan lanes.depth log offset (operand_of source)))
+    }
+{
+    let vector = vector_in(pass, source)?;
+    let Repr::Scalar(kind) = lane_repr(pass, vector)? else {
+        return Err(Refusal::IllTyped);
+    };
+
+    pass.emit(Mov(Rcx, Mem(lanes.index)));
+    pass.emit(ShiftImm(Shl, Rcx, log));
+    pass.emit(Alu(Add, Rcx, Imm(offset as i32)));
+    load_lane(pass, vector)?;
+    pass.extend(kind);
+    Ok(())
+}
+
+fn combine(pass: &mut Codegen<'_>, term: Term)
+    ensures { Adds pass.old pass.new (spec.Combine (term_from term)) }
+{
+    match term {
+        Term::Sum => pass.emit(Alu(Add, Rax, Reg(Rdi))),
+        Term::Product => pass.emit(Imul(Rax, Reg(Rdi))),
+        Term::Distance => {
+            pass.emit(Mov(Rcx, Reg(Rax)));
+            pass.emit(Alu(Sub, Rax, Reg(Rdi)));
+            pass.emit(Alu(Sub, Rdi, Reg(Rcx)));
+            pass.emit(Cmov(Condition::AboveOrEqual, Rax, Rdi));
+        }
+    }
+}
+
+fn saturate(pass: &mut Codegen<'_>, kind: Scalar)
+    ensures { Adds pass.old pass.new (spec.Saturate (scalar_from kind)) }
+{
+    pass.sign_of(Rdx, Rax, true);
+    pass.narrow(Mode::Saturating, kind, true);
+}
+
+fn limit_pairs(pass: &mut Codegen<'_>, kind: Scalar)
+    ensures { Adds pass.old pass.new (spec.LimitPairs (scalar_from kind)) }
+{
+    if let Scalar::Int(IntTy::I32) = kind {
+        pass.extend(kind);
+    } else {
+        saturate(pass, kind);
+    }
+}
+
+fn rounded_shift(pass: &mut Codegen<'_>)
+    ensures { Adds pass.old pass.new spec.RoundedShift }
+{
+    pass.emit(Mov(Rcx, Reg(Rax)));
+    pass.emit(Mov(Rax, Imm(1)));
+    pass.emit(Shift(Shl, Rax));
+    pass.emit(ShiftImm(Shr, Rax, 1));
+    pass.emit(Alu(Add, Rax, Reg(Rdi)));
+    pass.emit(Shift(Sar, Rax));
+}

@@ -35,11 +35,77 @@ let _count = all.len();
 
 Other functions' contracts are proved only of their MIR, and count only once a proved program uses them. A library may build with some functions unproved, if its rule has `unproved`. One with an `extern` block assumes its functions' contracts, so a false one lets it prove anything. Only an `unsafe` block can have written clauses. But a function with none is still assumed to be safe and, unless it is `#[unconfined]`, not to exit, which can be false too.
 
-A build with `proved = False` guarantees nothing, and safe code in it can corrupt memory. For example, a signature can lose a lifetime in an associated type, and only the prover refuses the use after free that this allows. A program that foreign code calls needs such a build. `rattle_join` always makes one, and checks no proof, even if its crate doesn't say `proved = False`. Every step but the verdict refuses to write an executable without `--unproved`.
+A build with `proved = False` guarantees nothing, and safe code in it can corrupt memory. For example, a signature can lose a lifetime in an associated type, and only the prover refuses the use after free that this allows. A program that foreign code calls needs such a build. `rattle_join` requires that choice explicitly and checks no proof. Every step but the verdict refuses to write an executable without `--unproved`.
 
 A proved executable runs [an `asm fn`](../logic/assembly/README.md)'s machine code, and not its body, unless the code needs AVX-512 and its crate isn't built for that. The guarantees above are proved with that code in the program. Only the function's contract relates it to the body. The code can use the bits of a NaN that it computes, so a verdict may rest on which NaN the processor makes. For FMA and AVX-512 on AMD's processors, our model assumes that this is Intel's choice (its notes N28 and N30).
 
 The exact statement about MIR is in [`logic/guarantees`](../logic/guarantees/README.md), or with an `asm fn`'s code in [`logic/routines`](../logic/routines/README.md).
+
+### MIR export metadata
+
+The theorem and verdict always check source MIR. `verdict --mir --mir-opt scalarize` runs
+the MIR rewrite pipeline afterward. Its [postcondition](../compiler/backend/build/specs/Internal.antt)
+requires proved rewrites applicable to those crates and compilation limits. Export leaves
+atomics in place and disables pointer specialization, whose exposed copies need native
+descriptors. Optimized export refuses a verdict containing machine code for an `asm fn`.
+Neither it nor the sidecar accepts a verdict that is conditional on foreign code.
+
+The [optional sidecar](REFERENCE.md#mir-metadata-version-1) describes the final bodies.
+For facts about arguments, the theorem step selects proved functions with the ordinary
+typed entry contract. It excludes extra proof rows and whole replacement specifications.
+It saves their IDs and eligible signature kinds in a separate file, stamped for the logic
+and tied to the checked AnTT interface by the checksums of its records and remaining bytes.
+The verdict matches these against its input theorems. Missing evidence grants no argument
+facts. Supply only trusted build products. These checksums and the sidecar's MIR checksum
+catch accidental mismatches and provide no authentication.
+
+Rattle's references alone give no aliasing guarantee. At an ordinary entry, the arguments'
+ownership assertions hold under separating conjunction, even for an unsafe caller. The
+[separation proof](../compiler/cli/rattle/proofs/Answers/Separation.antt) opens a live
+mutable loan together with any other loan that the body may access. The mutable loan owns
+its whole place. Another mutable loan owns its own, and a shared loan of an integer, or of
+an element of an integer array or slice, holds a share of its bytes. Their byte ranges
+therefore cannot overlap. For each parameter the exporter checks the integer type and, for
+fixed arrays, the positive extent. The [`Confined` rule](../compiler/cli/rattle/specs/Metadata.antt)
+covers every statement of the final body, including branches and loops. No statement
+may overwrite a parameter. Each access must go directly through a qualifying parameter
+at its owned type, possibly selecting subobjects within it, or be one of the bounded slice
+accesses described below. Stores need a mutable reference or slice. Calls, other offsets
+and accesses through other pointers disqualify the body. Disjointness of each mutable loan
+from every other one at entry then suffices for the entire call. The flag goes only on the
+mutable references to integers and integer arrays.
+
+Only safe nongeneric module functions qualify. A `noalias` flag promises neither capture
+freedom nor pointer inequality. Raw, shared and pinned pointers, zero-sized pointees and
+`UnsafeCell` receive no such flag. A slice is a MIR aggregate, so it cannot receive a
+pointer parameter flag either.
+
+There are two sources of `inbounds` facts.
+
+* A stack base must come directly from a lexically enclosing `WithStorage` of the same
+  type. Reject reassigned or rebound bases. Field and element projections use
+  [`with_field`](../logic/semantics/denotation/src/Expressions.antt) to select an existing
+  layout field on a defined execution. Each field fits in its parent, so each intermediate
+  and final address stays within the allocation, including its one-past end.
+* For an unchanged shared or mutable integer slice argument, the data pointer and length
+  must come from that same slice. The two strict subtractions `len - i - 1` establish
+  `i < len` on a defined execution, and so does the true edge of a comparison `i < len`.
+  The [slice lemmas](../compiler/cli/rattle/proofs/Answers/Separation.antt) locate the
+  element within the slice's ownership. A forward scan of the body carries these bounds to
+  later accesses with the same index and element type. A bound ends where its block or arm
+  does, at a write to a local that it names, and before a loop that may still write one.
+  When checks disappear entirely, reuse only unconditional bounds from the original entry
+  block on unchanged arguments, constants or the same strict addition or subtraction of a
+  constant from an unchanged argument. Other `Further` projections and raw wrapping offsets
+  get no record.
+
+Consumers must preserve MIR layouts and checks. A record gives no extra alignment or
+dereferenceability guarantee. The proofs cover the ownership and layout lemmas and the
+body and projection predicates. We still trust the selection and binding of evidence to
+source items, the scan for slice bounds, recognition of stack scopes, assembly of records with the
+right function, parameter and statement indices, serialization and external code generation.
+A mistake could apply an otherwise valid fact to a different access and let LLVM miscompile
+a proved program.
 
 ## What the compiler's own proofs say
 
@@ -206,6 +272,7 @@ These are rarer:
 | How the front end and the prover read the compiler's own source and contracts | Prove another compiler than the one that runs |
 | How the compiler reads a contract | Prove a different statement |
 | The prover's steps and the command line: that what AnTT accepted is the verdict's crates, making the executable's file, having it filled, heeding an error, closing and naming it, and writing the verdict's axioms, or those crates with `--mir` | Prove one program and compile another, or not say that a verdict is for another `--processor`, or rests on an axiom |
+| [MIR metadata](#mir-export-metadata) evidence, derivation, indices and serialization, and how an external backend uses them | Attach a false aliasing or bounds fact to an access and miscompile proved code |
 | With an `asm fn`, what `logic/assembly` says of each instruction and its bytes, and the command line's passing those bytes on | Run code that doesn't do what was proved. The backend's proof checks the first against the model of x86-64 |
 | MIR's semantics, and the statements of the theorems | Make a theorem mean less than it seems to |
 | Our description of Linux's system calls | Describe a kernel other than yours |

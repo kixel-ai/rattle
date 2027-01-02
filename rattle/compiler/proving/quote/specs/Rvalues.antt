@@ -132,3 +132,13 @@ quote_vector_op (mir.scatter mask pointer source) =
 quote_vector_op (mir.sha256_rounds state words) =
     constructor "sha256_rounds" · quote_operand state · quote_operand words
 quote_vector_op (mir.sha256_schedule words) = constructor "sha256_schedule" · quote_operand words
+quote_vector_op (mir.avg_round a b) = constructor "avg_round" · quote_operand a · quote_operand b
+quote_vector_op (mir.saturating_narrow source) =
+    constructor "saturating_narrow" · quote_operand source
+quote_vector_op (mir.rounding_shr value amount) =
+    constructor "rounding_shr" · quote_operand value · quote_operand amount
+quote_vector_op (mir.dot_pairs a b) = constructor "dot_pairs" · quote_operand a · quote_operand b
+quote_vector_op (mir.sum_abs_diff a b) =
+    constructor "sum_abs_diff" · quote_operand a · quote_operand b
+quote_vector_op (mir.simd_widening_mul a b) =
+    constructor "simd_widening_mul" · quote_operand a · quote_operand b

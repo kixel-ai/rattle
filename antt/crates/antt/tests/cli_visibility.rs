@@ -69,11 +69,18 @@ fn a_built_in_module_passed_on_is_read_back() {
             ),
         ],
     );
-    let (code, said) = s.antt(&["check", "-j", "4", "--no-cache"], "");
-    assert_eq!(code, Some(0), "{said}");
+    // (`A` passes on the whole module, so it answers for both axioms in it)
+    let of_a_check = |args: &[&str]| {
+        let (code, said) = s.antt(args, "");
+        assert_eq!(code, Some(1), "{said}");
+        for axiom in ["Prim.Axiom.lem", "Prim.Axiom.ac"] {
+            assert!(said.contains(axiom), "{axiom}: {said}");
+        }
+        said
+    };
+    of_a_check(&["check", "-j", "4", "--no-cache"]);
     for run in ["cold", "warm", "warm again"] {
-        let (code, said) = s.antt(&["check"], "");
-        assert_eq!(code, Some(0), "{run}: {said}");
+        let said = of_a_check(&["check"]);
         assert_eq!(
             said.contains("3 unchanged, loaded from the cache"),
             run != "cold",

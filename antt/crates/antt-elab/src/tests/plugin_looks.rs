@@ -2566,3 +2566,59 @@ fn a_missing_name_in_a_header_holds_no_table_behind_the_one_asked() {
     let head = crate::artifact::Header::parse(&file).expect("a head");
     assert!(head.saw.is_empty(), "{:?}", head.saw);
 }
+
+/// A refusal on a cyclic path cannot be turned into a different interpretation
+/// of the text by a plug-in's second choice, even over a warm cache.
+#[test]
+fn a_plugin_cannot_discard_a_cycle_and_pick_its_fallback() {
+    let dir =
+        std::env::temp_dir().join(format!("antt-looks-fallback-cycle-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let files = [
+        ("M", one_field()),
+        ("User", "from Sample.Syn2 use syntax ⟦◌⟧\nfrom M use N, z\n\nabbrev pub y : N\ny = ⟦A.a | z⟧\n".into()),
+        ("A", "from Sample.Syn2 use syntax ⟦◌⟧\nfrom M use N, s, z\n\nabbrev pub a : N\na = ⟦User.y | s z⟧\n".into()),
+    ];
+    for _ in 0..2 {
+        let result = over(&dir, &files, "User", true, false);
+        assert!(!result.0, "{result:?}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_plugin_cannot_discard_a_cycle_in_the_entry_file() {
+    // The literal name of the file is local, so the host gives it another
+    // spelling. Resolving that path leads back to the entry on the stack.
+    struct Alias(MemoryModules);
+    impl crate::session::Modules for Alias {
+        fn resolve(&mut self, from: Option<&str>, import: &str) -> Result<String, String> {
+            if import == "Lib.Alias" {
+                Ok("User".into())
+            } else {
+                self.0.resolve(from, import)
+            }
+        }
+        fn read(&mut self, name: &str) -> Result<crate::session::ModuleText, String> {
+            self.0.read(name)
+        }
+    }
+    antt_terms::with_large_stack(|stack| {
+        let plugins = Plugins::new(vec![Arc::new(Looker)]).unwrap();
+        let inner = MemoryModules(Map::from_iter(
+            [
+                ("M".to_string(), one_field()),
+                ("User".into(), String::new()),
+                ("Lib".into(), "pub mod Alias\n".into()),
+            ]
+            .into_iter()
+            .chain(texts(false)),
+        ));
+        let mut resolve = WithPlugins::new(Box::new(Alias(inner)), plugins).unwrap();
+        let text = "from Sample.Syn2 use syntax ⟦◌⟧\nfrom M use N, z\n\nabbrev pub y : N\ny = ⟦Lib.Alias.y | z⟧\n";
+        let c = crate::session::check_with(text, "User", &mut resolve, CheckOptions::on(stack));
+        let stopped = c.stopped.expect("the entry must stop on a cyclic path");
+        let why = stopped.message.finding().to_string();
+        assert!(why.contains("cycle"), "{why}");
+    });
+}

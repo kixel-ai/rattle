@@ -39,6 +39,12 @@ Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on t
 
 To reuse an already-verified `RATTLE_COMPILER_CACHE` entry without rebuilding, run `./bootstrap.sh --from-cache` (seedless; fails closed on cache miss or stamp mismatch). `--from-cache` runs no bootstrap stage and never verifies a seed migration or stage 4/5 equivalence; `./bootstrap.sh` and `./bootstrap.sh <seed>` always run stages 1–5.
 
+The `_relaxed` forms of the atomic intrinsics, such as `atomic_load_relaxed` and `fetch_add_relaxed`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them. This finds the commit that taught them to the front ends:
+
+```sh
+git log --first-parent --format=%H -S'"_relaxed"' -- compiler/lower/src/emitter/calls.rt | tail -n 1
+```
+
 A change that adds another such step has to add its row here, once it has been run.
 
 The intrinsics for the codec steps of vectors and for masked accesses, from `simd_avg_round` to `simd_masked_store`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them, and `b3c879a96` or later still builds this source. The commit that calls them from `core` adds the row, and its intermediate compiler is built from the commit that taught them to the front ends. From a checkout of `main`, this finds that commit:
@@ -47,10 +53,10 @@ The intrinsics for the codec steps of vectors and for masked accesses, from `sim
 git log --first-parent --format=%H -S'"simd_avg_round"' -- compiler/lower/src/emitter/vectors.rt | tail -n 1
 ```
 
-The `_relaxed` forms of the atomic intrinsics, such as `atomic_load_relaxed` and `fetch_add_relaxed`, are also at the first of their two commits, which this finds:
+The conditions `cfg(target_pointer_width = "32")` and `cfg(target_pointer_width = "64")` in a `.rt` file are also at the first of their two commits. Both front ends know them, but `core` has none yet, and an older compiler would stop at the first with `error: outside a .rs file, the only condition is cfg(test)`. This finds the commit that taught them to the front ends:
 
 ```sh
-git log --first-parent --format=%H -S'"_relaxed"' -- compiler/lower/src/emitter/calls.rt | tail -n 1
+git log --first-parent --format=%H -S'is_target_condition' -- compiler/syntax/expand/src/conditions.rt | tail -n 1
 ```
 
 The `--unproved` change needs no intermediate compiler. From `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
@@ -94,7 +100,7 @@ bootstrap/export-compiler-mir.sh OUTPUT [RATTLE]
 
 For a proved program, use the [whole-program MIR export](../docs/REFERENCE.md#exporting-mir) instead. `rattle verdict --mir` emits `proved-mir`, including any verified assembly routines. With foreign selectors such as `--axiom antt`, omit `--image` and consume `conditional-mir` with a backend that handles the embedded foreign crossings and axioms. Check the source hash and attestation before using either file. `verified compile` refuses foreign imports and machine code.
 
-It compiles the same crates as stage 2, in the same order and with the same options, but with the step `mir` in place of `object`. The order comes from the `deps` in each `BUILD.bazel`. It writes some generated sources under `build/`, so don't run it beside `bootstrap.sh`. `OUTPUT` mustn't exist, and appears only once all of it is written:
+It compiles the same crates as stage 2, in the same order and with the same options, but with the step `mir` in place of `object`. The order comes from the checked-in `bootstrap/crates.sh` manifest, which `bootstrap/check-crate-graph.sh` validates against Bazel. Generated sources and caches stay in a private temporary workspace, so parallel runs do not clobber `build/`. `OUTPUT` mustn't exist, and appears only once all of it is written:
 
 | File | Contents |
 |---|---|
@@ -120,8 +126,9 @@ bootstrap/build-static.sh OUTPUT/antt.shims libantt.a
 On Linux it has [the image's allocator](image/allocator.rs). Darwin uses Rust's system allocator because Apple's pthread mutex initialization can allocate while that image allocator is initializing. It has none of [the image's memory functions](image/memory.rs), which are for x86-64, so libc's are used instead. `bootstrap/check-static.sh` builds the library from a few shims, then links and runs a C program that calls them. To run the facade's own tests, which also need a build id:
 
 ```sh
-WORKSPACE_ONLY=1 bootstrap/build-static.sh OUTPUT/antt.shims libantt.a
-(cd build/cargo/static && cargo test --release --package antt-facade)
+workspace=$(WORKSPACE_ONLY=1 bootstrap/build-static.sh OUTPUT/antt.shims libantt.a)
+(cd "$workspace" && cargo test --release --package antt-facade)
+rm -rf "$workspace"
 ```
 
 On Linux, add `RUSTFLAGS=-Clink-arg=-Wl,--build-id=sha1` to that test command when its test binary needs a fixed GNU build id. On macOS no linker flag is needed. `bootstrap/check-static.sh` links the C fixture, checks its `LC_UUID` with `otool` and `dwarfdump`, prints the non-empty `src-…bid-…` identity read by AnTT, and runs the same executable twice. It requires an `.oantt` artifact after the first run and confirms that its timestamp is unchanged on the second run, which verifies cache reuse.

@@ -50,6 +50,7 @@ fn project(tag: &str, text: &str) -> (PathBuf, PathBuf) {
 
 /// `antt report` of a file with `HEAD` and `text`: the report.
 fn report(tag: &str, text: &str) -> serde_json::Value {
+    let _writer = common::cache_writer();
     let (dir, cache) = project(tag, &format!("{HEAD}{text}"));
     let out = Command::new(common::antt_program())
         .env("ANTT_CACHE_DIR", cache)
@@ -563,6 +564,7 @@ fn a_goal_that_prints_long_takes_about_as_long_to_prove() {
              from Prim.Native.Nat.Arith use arith\n\ng : {lists}ℕ → Bool\ng {blanks}= true\n\nrecord Holds (P : Type 0) : Type 0 where\n  it : P\n\n\
              {above}abbrev Need : ℕ → Type 0\nNeed n = Holds ({goal}) → {goal}\n{below}{calls}"
         );
+        let _writer = common::cache_writer();
         let (dir, cache) = project(tag, &text);
         let run = format!(
             "'{}' check '{}' > /dev/null; echo $?; times",
@@ -630,6 +632,7 @@ record Holds (P : Type 0) : Type 0 where
 t : (l : Mu One sigs one) → Holds (Flat l) → Flat l
 t l h = search arith
 ";
+    let _writer = common::cache_writer();
     let (dir, cache) = project("unread", text);
     let out = Command::new(common::antt_program())
         .env("ANTT_CACHE_DIR", cache)
@@ -967,6 +970,7 @@ bound = search arith
 abbrev public : (f : ℕ → R) → (f 0).seen ≤ (f 0).seen + 1
 public f = search arith
 ";
+    let _writer = common::cache_writer();
     let (dir, cache) = project("private", text);
     std::fs::write(dir.join("Other.antt"), other).unwrap();
     let out = Command::new(common::antt_program())
@@ -1012,6 +1016,7 @@ mod _ (K : (A : Alg) → A.R → ℕ → Type 0) (e : ℕ) (h : K nat_alg e 3) w
   arrow : ((A : Alg) (e : A.R) (a b : ℕ) → (K A e a → K A e b) ↔ K A e (a + b)) → K nat_alg e 1 → K nat_alg e 2
   arrow l = simp l h
 ";
+    let _writer = common::cache_writer();
     let (dir, cache) = project("bundle", text);
     let out = Command::new(common::antt_program())
         .env("ANTT_CACHE_DIR", cache)

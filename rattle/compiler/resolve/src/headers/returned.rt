@@ -19,7 +19,7 @@ use crate::{Error, Feature};
 use base::{ItemId, Span};
 use syntax::{Bound, List, Type};
 use types::proved::Inference;
-use types::{Head, Item, Lifetime, Origin, Ty, returned_type_name};
+use types::{Head, Item, ItemKind, Lifetime, Origin, Ty, returned_type_name};
 
 #[derive(Drop)]
 struct Hidden {
@@ -239,7 +239,19 @@ fn type_items(
 
     let (name, origin) = (returned_type_name(number), Origin::Opaque(function));
     let (path, mut items) = (entry.path.child(&name), Vec::new());
-    add_item(&mut items, opaque_type(scope, types, entry, &name, origin));
+    // An `impl Trait` is named at the call site. Keep the obligation on that opaque type,
+    // without imposing it on every concrete type implementing the trait.
+    let mut must_use = false;
+    for promise in promises {
+        must_use |= matches!(
+            scope.items().find(promise.trait_id),
+            Some(item) if matches!(item.kind(), ItemKind::Trait(declared) if declared.is_must_use())
+        );
+    }
+    add_item(
+        &mut items,
+        opaque_type(scope, types, entry, &name, origin, must_use),
+    );
     scope.keep_all(types, &path, origin, &mut closed, &mut items)?;
     Ok(items)
 }

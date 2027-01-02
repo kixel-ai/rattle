@@ -7,7 +7,7 @@ from Rattle.syntax.specs.Internal.Productions.Patterns use alternative, pattern
 from Rattle.syntax.specs.Internal.Steps use
     Mark, Nested, Rule, absent, after, braced_antt, close, comma, eat, expect, fail, group, hints,
     item_text, keep, keep_word, macro_call, marked, nested, node, nothing, optional, optional_token,
-    repeat, skip, skip_byte, skip_hints, token, while, with_next, ◌>>◌, ◌⇒◌, ◌∣◌
+    repeat, skip, skip_byte, closure_hints, token, while, with_next, ◌>>◌, ◌⇒◌, ◌∣◌
 from Rattle.syntax.specs.Internal.Tests use
     at_block, at_block_like, at_clause, at_expression_end, at_item, at_literal, at_path,
     at_plain_path, at_prove, at_range, at_suffix
@@ -275,11 +275,11 @@ partial_mark =
 unfoldable pub closure : (structs : Bool) → Rule
 closure structs =
     node Form.Closure (
-        partial_mark >> optional_token Move >> closure_parameter_list >> closure_body structs)
-
-abbrev pub hinted_closure : (structs : Bool) → Rule
-hinted_closure structs =
-    skip_hints true >> (at Or or at OrOr or at Move or at Pound ⇒ closure structs ∣ fail)
+        closure_hints
+        >> partial_mark
+        >> optional_token Move
+        >> closure_parameter_list
+        >> closure_body structs)
 
 unfoldable pub keyword_expression : (structs : Bool) → Rule
 keyword_expression structs =
@@ -293,7 +293,7 @@ keyword_expression structs =
     ∣ at Let ⇒ node Form.Let (skip >> pattern >> expect Eq >> binary COMPARISON structs)
     ∣ at Async and closure_is_second ⇒ node Form.AsyncClosure (skip >> closure structs)
     ∣ at Async ⇒ node Form.Async (skip >> optional_token Move >> clause_list >> block)
-    ∣ at Pound ⇒ hinted_closure structs
+    ∣ at Pound ⇒ closure structs
     ∣ fail
 
 unfoldable pub primary : (structs : Bool) → Rule

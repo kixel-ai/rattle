@@ -82,7 +82,7 @@ build_antt_dev
 lay_out_dev_workspace "$dev_workspace"
 
 echo 'Generating sources'
-generate_sources_dev
+generate_sources
 bootstrap/mounts/generate.sh
 
 stamp=$(build/cargo/release/antt --version |
@@ -95,7 +95,7 @@ sync_file "$tmp_stamp" "$dev_workspace/antt_source_stamp.rs" 644
 # Content-addressed crate cache (shared across worktrees when RATTLE_DEV_CACHE is set).
 # Hash seed content without its absolute path so separate worktrees share crate hits.
 seed_sha=$(sha256sum < "$seed" | cut -d' ' -f1)
-common=$(printf 'seed=%s\n' "$seed_sha"; sha256sum bootstrap-dev.sh bootstrap/steps.sh bootstrap/mounts/generate.sh)
+common=$(printf 'seed=%s\n' "$seed_sha"; sha256sum bootstrap-dev.sh bootstrap/{crates,steps}.sh bootstrap/mounts/generate.sh)
 cache_root=${RATTLE_DEV_CACHE:-$PWD/build/dev-cache}
 cache_root=$(realpath -m "$cache_root")
 mkdir -p "$cache_root" 2>/dev/null || true

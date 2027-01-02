@@ -76,7 +76,6 @@ These are the common ones. [`rules.bzl`](../bazel/rules.bzl) and [`proofs.bzl`](
 | `sliced` | Each verdict takes only the items that the program reaches, which is faster for a large library |
 | `baseline` | Forces one-pass baseline codegen (`--baseline`) |
 | `fallback` | Set `False` (`--no-fallback`) to fail instead of retrying with fewer optimizations |
-| `proves_on_build` | Set `False` to defer proving to `theorem_test` / `verdict_test` |
 | `needs_type_depth` | Proves the crate from this type depth up so raising `--//bazel:max_type_depth` does not re-prove it |
 | `table_space`, `foreign_stack` | Runtime generic-table virtual address space (default 256 MiB) and foreign-call stack budget (default 100 KiB) |
 | `cc_deps`, `rust_deps` | Foreign C/C++ and Rust library dependencies (links hosted image and produces a conditional verdict) |
@@ -85,8 +84,8 @@ These are the common ones. [`rules.bzl`](../bazel/rules.bzl) and [`proofs.bzl`](
 
 ### Build flags, CLI commands, and tools
 
-- **Implicit targets & Bazel flags:** `--output_groups=code` compiles a `rattle_library` without proving. `NAME.dev` and `NAME.tests.dev` cache incremental trial state in `RATTLE_DEV_STATE` and forward extra flags such as `-- --only PREFIX --no-callees`. `--define checked=take` replays pre-checked logic/stdlib proof archives from `build/checked/` (`--define checked=record` generates them); `--//bazel:rattle=//target` swaps the compiler binary. [`bazel/limits.bzl`](../bazel/limits.bzl) exposes 17 `--//bazel:*` limit flags, [`bazel/choice.bzl`](../bazel/choice.bzl) defines swappable variant flags (`select` + `alias`), [`bazel/safety.bzl`](../bazel/safety.bzl) defines `provable_library` / `provable_binary` (auto-applying a `ghost.patch`), and `rattle_exports` / `rattle_join` embed Rattle libraries into C/Rust images ([FFI README](../compiler/backend/abi/ffi/README.md)).
-- **`rattle` CLI subcommands:** Beyond `build` (`--unproved`, `--incremental`, `--watch` with in-place ELF patching) and `expand`, `rattle` exposes 18 steps including `verdict --mir` (emit an authenticated `proved-mir` or `conditional-mir` file for external backends), `theorem --trial --only PREFIX --no-callees --records FILE`, `--notes` (print functions declined/unsimplified by O3), `--no-fallback`, `interpret MIR... --seed N` (add `--unreliable` to simulate IO and system call failures deterministically), and `shims` (type-checked Rust FFI glue). Independent verification uses `//compiler/cli/verified`, `//compiler/cli/listing`, `Guarantee.antt` (`refl` claim checks), and [`bootstrap/recheck/recheck.sh`](../bootstrap/recheck/README.md) (`KERNEL=both` runs AnTT's proved kernel).
+- **Implicit targets & Bazel flags:** `--output_groups=code` compiles a `rattle_library` without proving. `NAME.dev` and `NAME.tests.dev` cache incremental trial state in `RATTLE_DEV_STATE` and forward extra flags such as `-- --only PREFIX --no-callees`. `--define checked=take` replays pre-checked logic/stdlib proof archives from `build/checked/` (`--define checked=record` generates them); `--//bazel:rattle=//target` swaps the compiler binary. By default that is `build/rattle`, and a build fails if its `rattle version` differs from this checkout's compiler, AnTT or logic; `--//bazel:allow_stale_rattle=true` takes it anyway, for a bisection or after an edit to `library/` alone. [`bazel/limits.bzl`](../bazel/limits.bzl) exposes 17 `--//bazel:*` limit flags, [`bazel/choice.bzl`](../bazel/choice.bzl) defines swappable variant flags (`select` + `alias`), [`bazel/safety.bzl`](../bazel/safety.bzl) defines `provable_library` / `provable_binary` (auto-applying a `ghost.patch`), and `rattle_exports` / `rattle_join` embed Rattle libraries into C/Rust images ([FFI README](../compiler/backend/abi/ffi/README.md)).
+- **`rattle` CLI subcommands:** `rattle version` prints the hashes of the source that the compiler was built from: its own, AnTT's and that of the logic. Beyond `build` (`--unproved`, `--incremental`, `--watch` with in-place ELF patching) and `expand`, `rattle` exposes 18 steps including `verdict --mir` (emit an authenticated `proved-mir` or `conditional-mir` file for external backends), `theorem --trial --only PREFIX --no-callees --records FILE`, `--notes` (print functions declined/unsimplified by O3), `--no-fallback`, `interpret MIR... --seed N` (add `--unreliable` to simulate IO and system call failures deterministically), and `shims` (type-checked Rust FFI glue). Independent verification uses `//compiler/cli/verified`, `//compiler/cli/listing`, `Guarantee.antt` (`refl` claim checks), and [`bootstrap/recheck/recheck.sh`](../bootstrap/recheck/README.md) (`KERNEL=both` runs AnTT's proved kernel).
 
 - `bazel build --//bazel:notes` passes `--notes` to `object`, `build` and `verdict`. The optimizer writes diagnostics to stderr, including for library crates.
 - **Tools in `rattle/tools/`:** [`stack-depth`](../tools/stack-depth/README.md) (`stack_test` verifies baseline call-graph stack bounds against `recursion.txt`), [`tracer`](../tools/tracer/README.md) (binary-patching multi-threaded critical-path profiler + proved `#[total]` `//tools/tracer/trace` marks), [`frames`](../tools/frames/README.md) (O3 inlined-frame DWARF injector for `perf`), [`profile`](../tools/profile/README.md) (PGO profile collector for `--profile`), [`format`](../tools/format/README.md) (formally verified `.rt` formatter supporting `#[rattlefmt::skip]`), and [`float-constants`](../tools/float-constants/README.md) (384-bit minimax polynomial fitter).
@@ -605,6 +604,71 @@ Code that is generic in the count needs `LaneCount<N>: SupportedLaneCount`. Code
 - [The borrow checker](../compiler/borrowck/README.md) follows a loan path by path (Polonius-style fallback), supports an unheld-loans pass for returned `impl Trait + 'a`, ranges `for<'a>` only over well-formed lifetimes, and defers GAT `where` clauses to call sites.
 
 The READMEs of [`core`](../library/core/README.md), [`alloc`](../library/alloc/README.md), [`std`](../library/std/README.md), [`arena`](../library/arena/README.md), [`bump`](../library/bump/README.md), [`heap`](../library/heap/README.md), [`os`](../library/os/README.md), [`access`](../library/access/README.md), and [`global`](../library/global/README.md) describe the libraries.
+
+## Exporting MIR
+
+Use `rattle verdict --mir` to write the checked program for another backend, in the format
+described above. These two options are independent and leave that format unchanged. Neither
+takes a verdict with `--axiom`, and `--mir-opt` takes no program with `asm fn` machine code.
+
+* `--mir-opt scalarize` or `--mir-opt=scalarize` runs the whole-program MIR optimizer
+  after the verdict. Inlining, specialization and loop unrolling can expose more places
+  for promotion and splitting to replace with scalar locals. Pass each crate's
+  `--bodies FILE` to honor its inline and cold hints. Without a file the optimizer
+  treats those functions as unmarked. Some bodies may stay unchanged. Use `--notes` to
+  see which functions the optimizer gave up on and why.
+* `--mir-metadata FILE` on the verdict writes optional facts about the serialized bodies.
+  On its own this can describe stack projections. To include facts about arguments, also
+  use `--mir-metadata FILE` on each relevant theorem step. It writes a separate binary
+  evidence file without changing the theorem. Supply each such file to the verdict with
+  `--mir-evidence FILE`. The verdict rejects stale or duplicate evidence for a function.
+
+For a standalone program, with the usual logic and crate options, run
+
+```sh
+rattle bodies --crate-name app --output app.bodies app.rt
+rattle theorem --crate-name app --output app.theorem --mir-metadata app.evidence \
+    "${logic[@]}" app.rt
+rattle verdict --crate-name app --output app.mir --mir --mir-opt scalarize --notes \
+    --bodies app.bodies --mir-metadata app.meta --mir-evidence app.evidence \
+    "${logic[@]}" app.theorem
+rattle interpret --mir --crate-name app --output app.result app.mir
+```
+
+`interpret --mir` reads one `proved-mir` file without machine code and checks its header, limits
+and entry point. The
+interpreter ignores the sidecar. Without `--mir`, it still takes per-crate MIR files.
+
+### MIR metadata version 1
+
+The file is ASCII with one space between fields and one newline after each line. All numbers
+are unsigned decimal. A header and final `end` enclose zero or more records in this format.
+
+```text
+rattle-mir-metadata 1 CHECKSUM
+noalias FUNCTION PARAMETER
+inbounds FUNCTION STATEMENT
+end
+```
+
+`CHECKSUM` is the MIR file's stored checksum (the last eight bytes read big-endian).
+`FUNCTION` is the function's 64-bit MIR item ID. A `noalias` record refers to one zero-based
+MIR parameter for the entire call. An `inbounds` record covers the place projections of one
+load, store, address calculation or variant read. Count statements from zero in MIR preorder,
+including each enclosing statement before its bodies, true before false, and switch arms in
+order before the default. A missing record grants no optimization.
+
+For example, `fn copy(x: &mut u32, y: &mut u32) { *x = *y; }` can get a `noalias`
+record for each argument. `fn apply(x: &mut u32, key: &u32) { *x ^= *key; }` can get one for
+`x`. Reads through shared integers and integer arrays, and checked accesses to integer slices,
+don't prevent a `noalias` record on a separate mutable reference. Shared references get no
+record themselves. An indexed slice access can get `inbounds` when its index
+is checked against that slice's length, including inside a loop. A slice argument is
+an aggregate and gets no `noalias` parameter flag.
+
+Validate the MIR and the complete sidecar, including its version, checksum, record kinds and
+indices, before using any fact. Discard stale, malformed or unsupported metadata. See
+[the trust boundary and derivation rules](THREAT_MODEL_DETAILS.md#mir-export-metadata).
 
 ## Output for tools
 

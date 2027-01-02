@@ -31,9 +31,8 @@ done
   # These three are generated from other sources, and may not exist yet.
   eval "$(declare -f crates | sed '1s/crates/all_crates/')"
   crates() { all_crates "$@" | grep -vE '(cli/source-hash|proving/logic-hashes|tables/listings):'; }
-  mkdir -p build
-  exec 9> build/quest-logic-hashes.lock
-  [ "${IN_JAIL:-}" ] || flock 9
+  generated=$work/generated
+  mkdir -p "$generated"/compiler/{backend/abi/tables/listings,proving/logic-hashes}/src
   for hash in hash_compiler hash_compiler_only hash_logic hash_image; do
     before=$(wc -l < "$work/read")
     "$hash" > /dev/null
@@ -68,13 +67,13 @@ done
 # compiled by the seed, so every intrinsic that core calls has to be in the seed already.
 fake=$work/fake
 mkdir -p "$fake/rattle"/{bootstrap,bazel,compiler/lower,library/core/src}
-cp bootstrap/build-seed.sh "$fake/rattle/bootstrap"
+cp bootstrap/{build-seed,crates}.sh "$fake/rattle/bootstrap"
 cp bazel/rust.bzl "$fake/rattle/bazel"
 cat bootstrap/steps.sh - > "$fake/rattle/bootstrap/steps.sh" <<'EOF'
-hash_compiler() { sha256sum < compiler/lower/intrinsics | cut -c 1-16; }
-hash_logic() { echo; }
+compiler_version() { echo "$(sha256sum < compiler/lower/intrinsics | cut -c 1-16) antt logic"; }
 check_rattle_stamps() {
-  [ "$2" = "$(printf '%064d' 7)" ] && grep -qx "stamp $4" "$1" || { echo "wrong stamp" >&2; return 1; }
+  [ $# = 3 ] && [ "$2" = "$(printf '%064d' 7)" ] && grep -qx "stamp $(cut -d ' ' -f 1 "$3")" "$1" ||
+    { echo "wrong stamp" >&2; return 1; }
 }
 EOF
 cat > "$fake/rattle/bootstrap-dev.sh" <<'EOF'
@@ -181,6 +180,18 @@ git reset --quiet --hard "$after"
 sed -i '/--optimize/d' bootstrap-dev.sh
 build_seed "$(commit 'old options')" 3
 [ "$(tail -n 1 "$BUILDS")" = built ] || fail "an older commit got an option"
+git reset --quiet --hard "$after"
+
+# One from before `rattle version` checks its stamps in its own way.
+cat >> bootstrap/steps.sh <<'EOF'
+unset -f compiler_version
+hash_compiler() { sha256sum < compiler/lower/intrinsics | cut -c 1-16; }
+hash_logic() { echo logic; }
+check_rattle_stamps() {
+  [ $# = 4 ] && [ "$(cat "$3")" = logic ] && grep -qx "stamp $4" "$1" || { echo "wrong stamp" >&2; return 1; }
+}
+EOF
+build_seed "$(commit 'old stamps')" 3
 git reset --quiet --hard "$after"
 
 # A missing step, a wrong stamp, a corrupt seed and an unknown commit all fail, and give no seed.

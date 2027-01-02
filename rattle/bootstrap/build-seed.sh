@@ -53,9 +53,15 @@ build_step() {
     shopt -s inherit_errexit
     source bootstrap/steps.sh
     antt=$(build/cargo/release/antt --version | sed -n "s/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p")
-    compiler=$(hash_compiler)
-    hash_logic | LC_ALL=C sort -u > "$1/expected-logic"
-    check_rattle_stamps "$PWD/build/rattle-dev" "$antt" "$1/expected-logic" "$compiler"
+    if declare -F compiler_version > /dev/null; then
+      compiler_version > "$1/expected-version"
+      check_rattle_stamps "$PWD/build/rattle-dev" "$antt" "$1/expected-version"
+    else
+      # A commit from before `rattle version` compares the logic and the compiler apart.
+      compiler=$(hash_compiler)
+      hash_logic | LC_ALL=C sort -u > "$1/expected-logic"
+      check_rattle_stamps "$PWD/build/rattle-dev" "$antt" "$1/expected-logic" "$compiler"
+    fi
   ' _ "$work" >&2 || return 1
   install_atomic "$tree/rattle/build/rattle-dev" "$3" && cmp "$tree/rattle/build/rattle-dev" "$3" >&2
 }

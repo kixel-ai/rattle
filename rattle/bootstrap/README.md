@@ -90,7 +90,7 @@ bootstrap/export-compiler-mir.sh OUTPUT [RATTLE]
 
 For a proved program, use the [whole-program MIR export](../docs/REFERENCE.md#exporting-mir) instead. `rattle verdict --mir` emits `proved-mir`, including any verified assembly routines. With foreign selectors such as `--axiom antt`, omit `--image` and consume `conditional-mir` with a backend that handles the embedded foreign crossings and axioms. Check the source hash and attestation before using either file. `verified compile` refuses foreign imports and machine code.
 
-It compiles the same crates as stage 2, in the same order and with the same options, but with the step `mir` in place of `object`. The order comes from the `deps` in each `BUILD.bazel`. It writes some generated sources under `build/`, so don't run it beside `bootstrap.sh`. `OUTPUT` mustn't exist, and appears only once all of it is written:
+It compiles the same crates as stage 2, in the same order and with the same options, but with the step `mir` in place of `object`. The order comes from the checked-in `bootstrap/crates.sh` manifest, which `bootstrap/check-crate-graph.sh` validates against Bazel. Generated sources and caches stay in a private temporary workspace, so parallel runs do not clobber `build/`. `OUTPUT` mustn't exist, and appears only once all of it is written:
 
 | File | Contents |
 |---|---|
@@ -116,8 +116,9 @@ bootstrap/build-static.sh OUTPUT/antt.shims libantt.a
 On Linux it has [the image's allocator](image/allocator.rs). Darwin uses Rust's system allocator because Apple's pthread mutex initialization can allocate while that image allocator is initializing. It has none of [the image's memory functions](image/memory.rs), which are for x86-64, so libc's are used instead. `bootstrap/check-static.sh` builds the library from a few shims, then links and runs a C program that calls them. To run the facade's own tests, which also need a build id:
 
 ```sh
-WORKSPACE_ONLY=1 bootstrap/build-static.sh OUTPUT/antt.shims libantt.a
-(cd build/cargo/static && cargo test --release --package antt-facade)
+workspace=$(WORKSPACE_ONLY=1 bootstrap/build-static.sh OUTPUT/antt.shims libantt.a)
+(cd "$workspace" && cargo test --release --package antt-facade)
+rm -rf "$workspace"
 ```
 
 On Linux, add `RUSTFLAGS=-Clink-arg=-Wl,--build-id=sha1` to that test command when its test binary needs a fixed GNU build id. On macOS no linker flag is needed. `bootstrap/check-static.sh` links the C fixture, checks its `LC_UUID` with `otool` and `dwarfdump`, prints the non-empty `src-…bid-…` identity read by AnTT, and runs the same executable twice. It requires an `.oantt` artifact after the first run and confirms that its timestamp is unchanged on the second run, which verifies cache reuse.

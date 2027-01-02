@@ -101,11 +101,11 @@ On a trusted single-user host, set `RATTLE_COMPILER_CACHE` to an external direct
 
 ## Testing
 
-The tests run unverified programs, so we recommend running them in a sandbox. These take about 90 and 45 minutes on 12 cores, and you should allow 32 GiB of memory and 100 GB of disk.
+The tests run unverified programs, so we recommend running them in a sandbox. Together these take over two hours on 12 cores, and you should allow 32 GiB of memory and 100 GB of disk.
 
 ```sh
-bazel test --define checked=off //...              # tests, and proofs of the logic, library and examples
-bazel test //compiler:proved //compiler:verdicts   # the compiler's own proofs
+bazel test --define checked=off //...              # tests, and proofs of the logic and of every crate
+bazel test //compiler:proved //compiler:verdicts   # the rest of the compiler's proofs, such as its verdicts
 ```
 
 Each proof step removes its temporary AnTT cache by default. To [recheck a verdict](bootstrap/recheck/README.md),

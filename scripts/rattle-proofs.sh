@@ -231,7 +231,7 @@ export QUEST_GATE_WORK="$work" QUEST_DEV_MODE="$dev_mode"
 export CARGO_BUILD_JOBS
 CARGO_BUILD_JOBS=$("$repo_root/scripts/build-jobs.sh" 6)
 
-# Compute expected source stamps and cache keys under lock using build_antt_dev + generate_sources_dev
+# Compute expected source stamps and cache keys under lock using build_antt_dev + generate_sources
 # so library-only PRs and warm dev worktrees avoid recompiling AnTT or Print.antt.
 compute_expected_stamps() {
   flock rattle/build/quest-logic-hashes.lock bash -euo pipefail -c '
@@ -240,12 +240,13 @@ compute_expected_stamps() {
     source bootstrap/steps.sh
     build_antt_dev
     export PATH="$PWD/build/cargo/release:$PATH"
-    generate_sources_dev
+    generate_sources
     antt_bin=$PWD/build/cargo/release/antt
     expected_antt=$("$antt_bin" --version | sed -n '\''s/.*build src-\([[:xdigit:]]\{64\}\)\..*/\1/p'\'')
     [ -n "$expected_antt" ] || { echo "error: missing AnTT source hash" >&2; exit 1; }
     printf "%s\n" "$expected_antt" > "$QUEST_GATE_WORK/expected-antt"
-    hash_compiler > "$QUEST_GATE_WORK/expected-compiler"
+    compiler_version > "$QUEST_GATE_WORK/expected-version"
+    expected_compiler=$(cut -d" " -f1 "$QUEST_GATE_WORK/expected-version")
     hash_compiler_only > "$QUEST_GATE_WORK/expected-compiler-only"
     hash_logic > "$QUEST_GATE_WORK/expected-logic"
     LC_ALL=C sort -u "$QUEST_GATE_WORK/expected-logic" -o "$QUEST_GATE_WORK/expected-logic"
@@ -253,7 +254,7 @@ compute_expected_stamps() {
     expected_image_sha256=$(hash_image)
     printf "%s\n" "$expected_image_sha256" > "$QUEST_GATE_WORK/expected-image"
     hash_dev_image "$QUEST_DEV_MODE" > "$QUEST_GATE_WORK/expected-dev-image"
-    printf "%s-%s-%s-%s\n" "$expected_antt" "$(cat "$QUEST_GATE_WORK/expected-compiler")" "$expected_logic_sha256" "$expected_image_sha256" > "$QUEST_GATE_WORK/full-key"
+    printf "%s-%s-%s-%s\n" "$expected_antt" "$expected_compiler" "$expected_logic_sha256" "$expected_image_sha256" > "$QUEST_GATE_WORK/full-key"
     printf "%s-%s-%s-%s\n" "$expected_antt" "$(cat "$QUEST_GATE_WORK/expected-compiler-only")" "$expected_logic_sha256" "$expected_image_sha256" > "$QUEST_GATE_WORK/compiler-only-key"
   '
 }
@@ -326,7 +327,6 @@ fi
 
 compute_expected_stamps
 expected_antt=$(cat "$work/expected-antt")
-expected_compiler=$(cat "$work/expected-compiler")
 expected_image=$(cat "$work/expected-image")
 expected_dev_image=$(cat "$work/expected-dev-image")
 full_key=$(cat "$work/full-key")
@@ -339,13 +339,13 @@ can_reuse_local_rattle() {
   elif [[ "$touched_image_files" -eq 1 ]]; then
     return 1
   fi
-  run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic" "$expected_compiler" 2>/dev/null
+  run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-version" 2>/dev/null
 }
 
 can_reuse_local_rattle_dev() {
   [[ -x rattle/build/rattle-dev && -f rattle/build/rattle-dev.image-hash ]] || return 1
   [[ "$(cat rattle/build/rattle-dev.image-hash)" == "$expected_dev_image" ]] || return 1
-  run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle-dev" "$expected_antt" "$work/expected-logic" "$expected_compiler" 2>/dev/null
+  run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle-dev" "$expected_antt" "$work/expected-version" 2>/dev/null
 }
 
 record_rattle_image_hash() {
@@ -389,7 +389,7 @@ build_rattle_dev() {
 }
 
 # Provision the compiler binary according to tier and touched areas.
-rattle_bazel_flag=""
+rattle_bazel_flags=()
 compiler_mode=""
 
 if [[ "$tier" == nightly || "$touched_bootstrap" -eq 1 ]]; then
@@ -421,7 +421,7 @@ if [[ "$tier" == nightly || "$touched_bootstrap" -eq 1 ]]; then
   echo "Running 5-stage bootstrap (stage4==stage5) from verified seed: $seed"
   rm -f rattle/build/rattle.image-hash
   "$repo_root/rattle/bootstrap.sh" "${bootstrap_flags[@]}" "$seed"
-  run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic" "$expected_compiler"
+  run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-version"
   if [[ -n "$cache_root" ]]; then
     antt_key=$(run_steps_helper hash_antt_dev_inputs)
     if run_steps_helper verify_cached_file "$cache_root/antt-dev/$antt_key" antt; then
@@ -429,19 +429,19 @@ if [[ "$tier" == nightly || "$touched_bootstrap" -eq 1 ]]; then
     fi
   fi
   compiler_mode="bootstrapped (5-stage verified)"
-  rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
+  rattle_bazel_flags=("--//bazel:rattle=//:bootstrapped")
 
 elif [[ "$touched_compiler_or_logic" -eq 0 ]]; then
   # Pure library / tools / tests change: never run a 5-stage rebuild; reuse verified compiler matching compiler-only + logic + AnTT.
   if can_reuse_local_rattle; then
-    rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
+    rattle_bazel_flags=("--//bazel:rattle=//:bootstrapped")
     compiler_mode="bootstrapped (local exact)"
   elif [[ -n "$cache_root" ]] && run_steps_helper verify_cached_rattle "$cache_root/$full_key"; then
     rm -f rattle/build/rattle.image-hash
     run_steps_helper install_atomic "$cache_root/$full_key/rattle" "$repo_root/rattle/build/rattle"
-    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic" "$expected_compiler"
+    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-version"
     record_rattle_image_hash
-    rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
+    rattle_bazel_flags=("--//bazel:rattle=//:bootstrapped")
     compiler_mode="bootstrapped (RATTLE_COMPILER_CACHE exact)"
   elif by_compiler_entry=$(resolve_by_compiler_entry); then
     # Verify local build/rattle SHA before skipping copy; atomically replace stale worktree binary.
@@ -452,18 +452,20 @@ elif [[ "$touched_compiler_or_logic" -eq 0 ]]; then
       rm -f rattle/build/rattle.image-hash
       run_steps_helper install_atomic "$by_compiler_entry/rattle" "$repo_root/rattle/build/rattle"
     fi
-    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic"
+    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-version" library-only
     record_rattle_image_hash
-    rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
+    # The library is part of the compiler's own hash, so //:bootstrapped would refuse this one. Its AnTT and
+    # logic were just compared, and the key that found it covers the compiler's other sources.
+    rattle_bazel_flags=("--//bazel:rattle=//:bootstrapped" "--//bazel:allow_stale_rattle=true")
     compiler_mode="bootstrapped (RATTLE_COMPILER_CACHE compiler-only reuse; library-only diff)"
   elif can_reuse_local_rattle_dev; then
-    rattle_bazel_flag="--//bazel:rattle=//:development"
+    rattle_bazel_flags=("--//bazel:rattle=//:development")
     compiler_mode="development (local exact rattle-dev, $dev_mode)"
   else
     echo "note: no matching cached compiler in RATTLE_COMPILER_CACHE; building 1-stage rattle-dev" >&2
     build_rattle_dev
-    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle-dev" "$expected_antt" "$work/expected-logic" "$expected_compiler"
-    rattle_bazel_flag="--//bazel:rattle=//:development"
+    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle-dev" "$expected_antt" "$work/expected-version"
+    rattle_bazel_flags=("--//bazel:rattle=//:development")
     compiler_mode="development (1-stage rattle-dev, $dev_mode)"
   fi
 
@@ -471,22 +473,22 @@ else
   # Compiler / logic / AnTT change in pr or gate tier: reuse exact 5-stage or local rattle-dev hit
   # if present, otherwise build fast 1-stage rattle-dev (single-target incremental Cargo + RATTLE_DEV_CACHE).
   if can_reuse_local_rattle; then
-    rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
+    rattle_bazel_flags=("--//bazel:rattle=//:bootstrapped")
     compiler_mode="bootstrapped (local exact)"
   elif [[ -n "$cache_root" ]] && run_steps_helper verify_cached_rattle "$cache_root/$full_key"; then
     rm -f rattle/build/rattle.image-hash
     run_steps_helper install_atomic "$cache_root/$full_key/rattle" "$repo_root/rattle/build/rattle"
-    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-logic" "$expected_compiler"
+    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-version"
     record_rattle_image_hash
-    rattle_bazel_flag="--//bazel:rattle=//:bootstrapped"
+    rattle_bazel_flags=("--//bazel:rattle=//:bootstrapped")
     compiler_mode="bootstrapped (RATTLE_COMPILER_CACHE exact)"
   elif can_reuse_local_rattle_dev; then
-    rattle_bazel_flag="--//bazel:rattle=//:development"
+    rattle_bazel_flags=("--//bazel:rattle=//:development")
     compiler_mode="development (local exact rattle-dev, $dev_mode)"
   else
     build_rattle_dev
-    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle-dev" "$expected_antt" "$work/expected-logic" "$expected_compiler"
-    rattle_bazel_flag="--//bazel:rattle=//:development"
+    run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle-dev" "$expected_antt" "$work/expected-version"
+    rattle_bazel_flags=("--//bazel:rattle=//:development")
     compiler_mode="development (1-stage rattle-dev, $dev_mode)"
   fi
 fi
@@ -500,7 +502,7 @@ if [[ -n "${RATTLE_BAZEL_OUTPUT_BASE:-}" ]]; then
 fi
 
 ram_mb=$(bazel_local_ram_mb)
-bazel_flags=("$rattle_bazel_flag" "--//bazel:antt=//:built_antt" "--local_resources=memory=$ram_mb")
+bazel_flags=("${rattle_bazel_flags[@]}" "--//bazel:antt=//:built_antt" "--local_resources=memory=$ram_mb")
 if [[ -n "${RATTLE_BAZEL_DISK_CACHE:-}" ]]; then
   disk_cache=$(realpath -m "$RATTLE_BAZEL_DISK_CACHE")
   mkdir -p "$disk_cache" 2>/dev/null || true

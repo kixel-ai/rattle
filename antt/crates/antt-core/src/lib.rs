@@ -385,8 +385,14 @@ fn check(
         true => text_of(file).map(Err),
         false => files::input(asked, file, threads, &mut missing).map(Ok),
     });
-    let inputs = inputs.collect::<Result<Vec<_>, _>>().map_err(Fell::Said)?;
-    missing.verify().map_err(Fell::Said)?;
+    // (no other order of checks would mend what these find)
+    let inputs = match inputs.collect::<Result<Vec<_>, _>>() {
+        Ok(inputs) => inputs,
+        Err(why) => return Ok(Err(why)),
+    };
+    if let Err(why) = missing.verify() {
+        return Ok(Err(why));
+    }
     let mut g = before(g, Client::of(Box::new(Yes)));
     // (room for the bytes of each text; fewer than 32 are built in)
     let texts = Vec::from_iter((0..inputs.len() + 32).map(|_| OnceCell::new()));

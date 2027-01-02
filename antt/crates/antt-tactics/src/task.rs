@@ -643,7 +643,6 @@ fn answer(
                     // (the prelude's own code says at each look why it lists no read of it; a plug-in's says nothing)
                     tc.m.notes_all_that_it_shows(!code.of_the_prelude);
                     let done = (code.run)(tc, given);
-                    tc.m.notes_all_that_it_shows(false);
                     tolls.set(tc.charged() - tc.steps());
                     done
                 })
@@ -651,6 +650,8 @@ fn answer(
         )
     };
     let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work));
+    // (here, since a limit can unwind past the end of the call)
+    tc.m.notes_all_that_it_shows(false);
     let at_its_ceiling = |no: &No| match no.fields.first() {
         Some(&("ceiling", Part::Number(n))) => Some(n as u64),
         _ => None,
